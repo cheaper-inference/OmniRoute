@@ -8,17 +8,19 @@
 import { getProviderModels } from "@omniroute/open-sse/config/providerModels.ts";
 
 import { getDbInstance } from "../core";
+import { getCustomModelRow as getCustomModelsRow } from "../models";
 import { type CompatByProtocolMap, readCompatList, isCompatProtocolKey } from "./compat";
 
 /** The model-compat override key for the preserveVideoUrl flag. */
 const KEY = "preserveVideoUrl";
 
-function getCustomModelRow(providerId: string, modelId: string): Record<string, unknown> | undefined {
+function getCustomModelRow(
+  providerId: string,
+  modelId: string
+): Record<string, unknown> | undefined {
   const db = getDbInstance();
   const row = db
-    .prepare(
-      "SELECT value FROM key_value WHERE namespace = 'modelCompatOverrides' AND key = ?"
-    )
+    .prepare("SELECT value FROM key_value WHERE namespace = 'modelCompatOverrides' AND key = ?")
     .get(`${providerId}::${modelId}`);
   if (!row) return undefined;
   try {
@@ -34,14 +36,29 @@ function getCustomModelRow(providerId: string, modelId: string): Record<string, 
  * `undefined` = unset → fall back to moonshot/kimi hardcoded behavior (caller decides).
  * `true` = keep video_url content parts in the translated request.
  * Per-protocol overrides live under `compatByProtocol[sourceFormat]`.
+ *
+ * Lookup order: the model's `customModels` row (where the dashboard/API write it for models the
+ * operator added or synced), then the legacy `provider::model` row, then the per-provider compat
+ * list. A custom row without an explicit value falls through, so a flag already stored in the
+ * compat list keeps applying.
  */
 export function getModelPreserveVideoUrl(
   providerId: string,
   modelId: string,
   sourceFormat?: string | null
 ): boolean | undefined {
-  const m = getCustomModelRow(providerId, modelId);
   const protocol = sourceFormat && isCompatProtocolKey(sourceFormat) ? sourceFormat : null;
+
+  const customRow = getCustomModelsRow(providerId, modelId);
+  if (customRow) {
+    const pc = protocol
+      ? (customRow.compatByProtocol as CompatByProtocolMap | undefined)?.[protocol]
+      : undefined;
+    if (pc && Object.prototype.hasOwnProperty.call(pc, KEY)) return Boolean(pc[KEY]);
+    if (Object.prototype.hasOwnProperty.call(customRow, KEY)) return Boolean(customRow[KEY]);
+  }
+
+  const m = getCustomModelRow(providerId, modelId);
 
   if (m) {
     if (protocol) {
