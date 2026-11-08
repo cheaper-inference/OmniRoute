@@ -273,6 +273,7 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "demonroute",
   "daoxe",
   "gisoo",
+  "jzstoken",
   "atlascloud",
   "llmtr",
   "martllm",
