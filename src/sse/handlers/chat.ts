@@ -3464,6 +3464,7 @@ async function handleSingleModelChat(
           model,
           passthroughModels: credentials.providerSpecificData?.passthroughModels,
           failureKind,
+          headers: result.response.headers,
         });
       }
 
