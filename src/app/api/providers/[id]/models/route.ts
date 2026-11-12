@@ -1005,8 +1005,11 @@ export async function GET(
       }
 
       // The discovery request carries the connection's Bearer key; refuse plain http.
-      if (provider === "infomaniak" && !isHttpsBaseUrl(baseUrl)) {
-        return NextResponse.json({ error: INFOMANIAK_HTTPS_REQUIRED_MESSAGE }, { status: 400 });
+      if (resolveProviderId(provider) === "infomaniak" && !isHttpsBaseUrl(baseUrl)) {
+        return NextResponse.json(
+          { error: sanitizeErrorMessage(INFOMANIAK_HTTPS_REQUIRED_MESSAGE) },
+          { status: 400 }
+        );
       }
 
       let base = baseUrl.replace(/\/$/, "");
