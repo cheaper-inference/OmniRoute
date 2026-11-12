@@ -278,7 +278,12 @@ export async function GET(
     const staleEncryptionResponse = buildStaleEncryptionKeyResponse(connection);
     if (staleEncryptionResponse) return staleEncryptionResponse;
 
-    const provider = connectionProvider;
+    // A connection imported under the Infomaniak alias (imk) keeps that id; discovery is keyed by
+    // the canonical one. Stored rows stay unchanged.
+    const provider =
+      connectionProvider && resolveProviderId(connectionProvider) === "infomaniak"
+        ? "infomaniak"
+        : connectionProvider;
     const codexFence = provider === "codex" ? captureCodexConnectionFence(connection, id) : null;
     if (!provider) {
       return NextResponse.json({ error: "Invalid connection provider" }, { status: 400 });
@@ -1005,7 +1010,7 @@ export async function GET(
       }
 
       // The discovery request carries the connection's Bearer key; refuse plain http.
-      if (resolveProviderId(provider) === "infomaniak" && !isHttpsBaseUrl(baseUrl)) {
+      if (provider === "infomaniak" && !isHttpsBaseUrl(baseUrl)) {
         return NextResponse.json(
           { error: sanitizeErrorMessage(INFOMANIAK_HTTPS_REQUIRED_MESSAGE) },
           { status: 400 }
