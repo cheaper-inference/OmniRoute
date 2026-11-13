@@ -768,7 +768,11 @@ export function createResponsesApiTransformStream(
           if (!dataMatch) continue;
 
           const dataStr = dataMatch[1].trim();
-          if (dataStr === "[DONE]") continue;
+          if (dataStr === "[DONE]") {
+            // Items are already closed once completion was deferred for trailing usage.
+            if (state.awaitingTrailingUsage && !state.completedSent) sendCompleted(controller);
+            continue;
+          }
 
           let parsed;
           try {
@@ -793,7 +797,15 @@ export function createResponsesApiTransformStream(
           }
 
           if (parsed.usage) {
-            state.usage = normalizeResponsesUsage(state.usage, parsed.usage);
+            // Some upstreams put zeros (or {}) on every chunk. That is a placeholder: keep the
+            // earlier value, or none, so the real trailing usage chunk is still awaited.
+            const next = normalizeResponsesUsage(state.usage, parsed.usage);
+            if (
+              next &&
+              (usageNumber(next.input_tokens) ?? 0) + (usageNumber(next.output_tokens) ?? 0) > 0
+            ) {
+              state.usage = next;
+            }
           }
 
           if (parsed.error && !state.completedSent) {
