@@ -508,14 +508,14 @@ test("Grok 4.7 Medium variants use standard speed and reasoning_effort (#20077)"
 });
 
 test("Cursor encodes model-specific speed and effort options", () => {
-  for (const [modelId, reasoningEffort, parameter, value, legacy] of [
-    ["composer-2.5", undefined, "fast", "false", false],
-    ["composer-2.5-fast", undefined, "fast", "true", true],
-    ["claude-sonnet-5-5", "medium", "reasoning_effort", "medium", false],
-    ["claude-haiku-5-5", "medium", "reasoning_effort", "medium", false],
-    ["claude-haiku-5-5-medium", "high", "effort", "medium", true],
-    ["deepseek-v41-flash-1017-medium", "high", "reasoning_effort", "medium", true],
-    ["deepseek-v41-flash-1017-max", "medium", "reasoning_effort", "max", true],
+  for (const [modelId, reasoningEffort, parameter, value] of [
+    ["composer-2.5", undefined, "fast", "false"],
+    ["composer-2.5-fast", undefined, "fast", "true"],
+    ["claude-sonnet-5-5", "medium", "reasoning_effort", "medium"],
+    ["claude-haiku-5-5", "medium", "reasoning_effort", "medium"],
+    ["claude-haiku-5-5-medium", "high", "effort", "medium"],
+    ["deepseek-v41-flash-1017-medium", "high", "reasoning_effort", "medium"],
+    ["deepseek-v41-flash-1017-max", "medium", "reasoning_effort", "max"],
   ] as const) {
     const run = findField(
       decodeFields(encodeAgentRunRequest({ modelId, reasoningEffort, userText: "hi" })),
@@ -523,7 +523,7 @@ test("Cursor encodes model-specific speed and effort options", () => {
     );
     assert.ok(run?.wireType === WT_LEN);
     const fields = decodeFields(run.bytes);
-    assert.equal(Boolean(findField(fields, 3)), legacy, modelId);
+    assert.equal(findField(fields, 3), undefined, modelId);
     const requested = findField(fields, 9);
     assert.ok(requested?.wireType === WT_LEN);
     const entries = decodeFields(requested.bytes).filter(({ fieldNumber }) => fieldNumber === 3);
