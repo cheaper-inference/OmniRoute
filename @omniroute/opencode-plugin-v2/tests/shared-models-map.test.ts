@@ -91,12 +91,14 @@ describe("mapRawModelToModelV2", () => {
     );
     assert.ok(!("variants" in without));
   });
-  it("omits limit.output when the gateway does not publish max_output_tokens", () => {
+  it("publishes limit.output as a finite number when max_output_tokens is absent", () => {
     const m = mapRawModelToModelV2(
       { id: "ovh-free/gpt-oss-120b", context_length: 128000 },
       { providerId: "omniroute", baseURL: "https://gw.example.com" }
     );
     assert.equal(m.limit.context, 128000);
-    assert.ok(!("output" in m.limit));
+    assert.equal(typeof m.limit.output, "number");
+    assert.ok(Number.isFinite(m.limit.output));
+    assert.equal(m.limit.output, 0);
   });
 });

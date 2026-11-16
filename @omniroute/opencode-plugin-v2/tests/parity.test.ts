@@ -229,17 +229,26 @@ describe("v1-vs-v2 catalog parity", () => {
       const expectedPayload = JSON.parse(
         JSON.stringify({ ...(expected as object), providerID: undefined, name: undefined })
       );
-      // Documented exclusion: v1 filled a missing gateway `max_output_tokens`
-      // with `limit.output: 0`; v2 leaves `limit.output` out instead of
-      // publishing a zero output limit the gateway never stated.
+      // Regression guard for the host Model.Info contract: `limit.output`
+      // must always be a finite number. v1 published 0 when the gateway did
+      // not state `max_output_tokens`, and v2 must publish the same zero
+      // instead of omitting the key — the host rejects the whole
+      // `/api/model` payload when it is missing.
       if (typeof entry.max_output_tokens !== "number") {
-        assert.equal(expectedPayload.limit.output, 0, `v1 recorded a zero output for ${entry.id}`);
         assert.equal(
-          "output" in viaShared.limit,
-          false,
-          `v2 omits limit.output for ${entry.id} when the gateway does not state it`
+          typeof viaShared.limit.output,
+          "number",
+          `v2 publishes a numeric limit.output for ${entry.id}`
         );
-        delete expectedPayload.limit.output;
+        assert.ok(
+          Number.isFinite(viaShared.limit.output),
+          `v2 publishes a finite limit.output for ${entry.id}`
+        );
+        assert.equal(
+          viaShared.limit.output,
+          0,
+          `v2 publishes the v1 zero fallback for ${entry.id}`
+        );
       }
 
       assert.deepEqual(
