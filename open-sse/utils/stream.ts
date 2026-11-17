@@ -80,7 +80,7 @@ import {
   projectStreamFailureEvent,
   type StreamFailurePayload,
 } from "./streamErrorFormat.ts";
-import { createStreamFailureAborter } from "./streamFailureBoundary.ts";
+import { createStreamFailureAborter, clearIdleTimerOnError } from "./streamFailureBoundary.ts";
 import { buildStreamFailureSnapshot } from "./streamFailureSnapshot.ts";
 import { nativeFinishFailure, readPassthroughChatId } from "./streamPassthroughFinish.ts";
 import { createReasoningStreamObserver } from "./responsesReasoningObservation.ts";
@@ -1861,24 +1861,7 @@ export function createSSEStream(options: StreamOptions = {}) {
         }
       },
 
-      // An exception thrown while translating errors both stream sides without running
-      // flush() or cancel(): clear the idle watchdog here, or its interval keeps the failed
-      // stream alive until the idle timeout. transformChunk is async, so await it: a throw in
-      // it is a rejection that a plain try/catch around the call would not see.
-      async transform(chunk, controller, final = false) {
-        try {
-          await this.transformChunk(chunk, controller, final);
-        } catch (error) {
-          clearIdleTimer();
-          throw error;
-        }
-      },
-
-      async transformChunk(
-        chunk: Uint8Array,
-        controller: TransformStreamDefaultController<Uint8Array>,
-        final = false
-      ) {
+      transform: clearIdleTimerOnError(clearIdleTimer, async (chunk, controller, final = false) => {
         if (streamTimedOut || upstreamErrorForwarded) return;
         const now = Date.now();
         if (!final) {
@@ -3071,7 +3054,7 @@ export function createSSEStream(options: StreamOptions = {}) {
           forwardPendingClaudeText(controller);
           abortWithPublicStreamError(controller, "Invalid Claude SSE frame", "invalid_sse_payload");
         }
-      },
+      }),
 
       async flush(controller) {
         flushing = true;
