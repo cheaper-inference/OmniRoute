@@ -125,15 +125,107 @@ const EXHAUSTION_MARKER_PATTERN =
 const CONTENT_EXHAUSTION_PATTERN =
   /\b(enough\s+credits?|not\s+enough\s+credits?|please\s+top\s+up|top\s+up\s+to\s+continue|purchase\s+(more\s+)?credits?|add\s+credits?\s+to\s+continue|credit\s+balance\s+(is\s+)?(too\s+low|exhausted|empty)|recharge\s+(your|the)\s+account|out\s+of\s+funds)\b/i;
 
+// Issue #20528 (streaming twin of #19278): a masked billing notice is a short
+// canned message (the observed Pollinations text is ~230 chars). Genuine prose
+// grows past this bound and releases the deferred content verdict — the same
+// anti-false-positive contract as FAKE_SUCCESS_MAX_CONTENT_LENGTH (#13461),
+// with headroom for longer provider wordings.
+const MASKED_STREAM_NOTICE_MAX = 512;
+
+// The deferral itself must stay narrow: ordinary short answers are committed
+// immediately even when an upstream error follows them in the same parse pass.
+// Hold only text that already looks like the observed billing notice prelude or
+// one of the exhaustion markers whose wording may still be arriving in pieces.
+const MASKED_STREAM_NOTICE_HINT_PATTERN =
+  /\b(account\s+behind\s+this\s+api(?:\s+key)?|enough\s+credits?|not\s+enough\s+credits?|please\s+top\s+up|top\s+up\s+to\s+continue|purchase\s+(more\s+)?credits?|add\s+credits?\s+to\s+continue|credit\s+balance|recharge\s+(your|the)\s+account|out\s+of\s+funds)\b/i;
+
+interface MaskedBillingPeekState {
+  text: string;
+  hasPositiveCompletionUsage: boolean;
+  holdInCurrentPass: boolean;
+}
+
+function createMaskedBillingPeekState(): MaskedBillingPeekState {
+  return { text: "", hasPositiveCompletionUsage: false, holdInCurrentPass: false };
+}
+
+function capturePositiveCompletionUsage(
+  parsed: Record<string, unknown>,
+  state: MaskedBillingPeekState
+): void {
+  const usage = isRecord(parsed.usage) ? parsed.usage : null;
+  if (typeof usage?.completion_tokens === "number" && usage.completion_tokens > 0) {
+    state.hasPositiveCompletionUsage = true;
+  }
+}
+
+function appendMaskedBillingText(state: MaskedBillingPeekState, text: string): void {
+  if (state.text.length >= MASKED_STREAM_NOTICE_MAX) return;
+  state.text += text.slice(0, MASKED_STREAM_NOTICE_MAX - state.text.length);
+}
+
+function canHoldMaskedBillingText(state: MaskedBillingPeekState): boolean {
+  return (
+    state.text.length > 0 &&
+    state.text.length < MASKED_STREAM_NOTICE_MAX &&
+    MASKED_STREAM_NOTICE_HINT_PATTERN.test(state.text) &&
+    !state.hasPositiveCompletionUsage
+  );
+}
+
+function buildMaskedBillingFailure(text: string): StreamingUpstreamFailure {
+  const snippet = text.length > 80 ? `${text.slice(0, 80)}…` : text;
+  return {
+    status: 402,
+    type: "insufficient_quota",
+    code: "credits_exhausted",
+    message: sanitizeErrorMessage(
+      `upstream exhaustion marker in streamed assistant content: ${snippet}`
+    ).slice(0, 300),
+    requestScoped: false,
+    retryable: false,
+  };
+}
+
+function maskedBillingFailureForPass(
+  state: MaskedBillingPeekState,
+  hasTerminalEvidence: boolean
+): StreamingUpstreamFailure | null {
+  if (!state.holdInCurrentPass || !hasTerminalEvidence) return null;
+  if (state.hasPositiveCompletionUsage || !CONTENT_EXHAUSTION_PATTERN.test(state.text)) {
+    return null;
+  }
+  return buildMaskedBillingFailure(state.text);
+}
+
 interface SsePeekFrameContext {
   sse: SseLifecycleFlags;
   openAi: OpenAiLifecycleFlags;
   deprecation: DeprecationPeekState;
+  maskedBilling: MaskedBillingPeekState;
   preContentTransportRecovery: boolean;
   onStructuredSse: () => void;
   onTerminator: () => void;
   onTransportReplayBoundary: () => void;
   onUpstreamFailure: (failure: StreamingUpstreamFailure | null) => void;
+}
+
+function evaluateSseTextSignal(
+  parsed: Record<string, unknown>,
+  text: string,
+  ctx: SsePeekFrameContext
+): StreamingPeekOutcome {
+  const res = evaluateDeprecationTextChunk(text, ctx.deprecation);
+  if (res.failure) ctx.onUpstreamFailure(res.failure);
+  if (res.outcome === "error") return res.outcome;
+  if (!isOpenAIChoicesPayload(parsed)) return res.outcome ?? null;
+
+  appendMaskedBillingText(ctx.maskedBilling, text);
+  if (res.outcome === "content" && canHoldMaskedBillingText(ctx.maskedBilling)) {
+    ctx.maskedBilling.holdInCurrentPass = true;
+    return null;
+  }
+  return res.outcome ?? null;
 }
 
 function evaluateSseContentSignal(
@@ -151,9 +243,8 @@ function evaluateSseContentSignal(
     return "content";
   }
   if (signal.text) {
-    const res = evaluateDeprecationTextChunk(signal.text, ctx.deprecation);
-    if (res.failure) ctx.onUpstreamFailure(res.failure);
-    if (res.outcome) return res.outcome;
+    const outcome = evaluateSseTextSignal(parsed, signal.text, ctx);
+    if (outcome) return outcome;
   } else if (
     claudeRealContent ||
     (!isEmptyResponsesAnnouncement(parsed, eventType) &&
@@ -174,6 +265,7 @@ function evaluateSseFrameOutcome(
   isTerminalUsageOnly: boolean
 ): StreamingPeekOutcome {
   ctx.onStructuredSse();
+  capturePositiveCompletionUsage(parsed, ctx.maskedBilling);
   applyOpenAiLifecycleEvent(parsed, ctx.openAi);
   if (ctx.openAi.hasTerminalMarker) ctx.onTerminator();
   if (ctx.preContentTransportRecovery && hasTransportReplayBoundary(parsed, eventType)) {
@@ -564,10 +656,12 @@ export async function validateResponseQuality(
     let sawTerminator = false;
     let transportReplayBoundary = false;
     const deprecation = createDeprecationPeekState();
+    const maskedBilling = createMaskedBillingPeekState();
     const sseFrameContext: SsePeekFrameContext = {
       sse,
       openAi,
       deprecation,
+      maskedBilling,
       preContentTransportRecovery,
       onStructuredSse: () => {
         sawStructuredSSE = true;
@@ -648,6 +742,7 @@ export async function validateResponseQuality(
       const lines = decodedSoFar.split(/\r?\n/);
       // Retain the potentially-incomplete trailing fragment.
       decodedSoFar = lines[lines.length - 1];
+      maskedBilling.holdInCurrentPass = false;
 
       for (const line of sseLineNormalizer.normalize(lines.slice(0, -1))) {
         const parsed = consumeSseLine(line);
@@ -663,10 +758,22 @@ export async function validateResponseQuality(
           isTerminalUsageOnlyChunk(parsed, eventType)
         );
         if (outcome) return outcome;
-        if (deprecation.sawContentSignal && sawTerminator) {
+        if (deprecation.sawContentSignal && sawTerminator && !maskedBilling.holdInCurrentPass) {
           deprecation.checkDone = true;
           return "content";
         }
+      }
+
+      if (maskedBilling.holdInCurrentPass) {
+        // Everything already buffered in this network read has been evaluated.
+        // Reject only when terminal evidence proves the short answer is complete;
+        // otherwise commit to the ordinary content verdict without another read.
+        const failure = maskedBillingFailureForPass(maskedBilling, sawTerminator);
+        if (failure) {
+          upstreamFailure = failure;
+          return "error";
+        }
+        return "content";
       }
       return null;
     }
