@@ -336,6 +336,47 @@ test("addedDocLines - only patch-added line numbers are selected", (t) => {
   const added = addedDocLines(dir, base, "docs.md");
   assert.deepEqual([...added], [2]);
 });
+
+test("addedDocLines - a deletion-only tracked file adds no line to verify", (t) => {
+  const dir = fs.mkdtempSync(nodePath.join(os.tmpdir(), "dcp-deleted-only-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const git = (...args) =>
+    execFileSync("git", ["-C", dir, ...args], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+  git("init", "-q");
+  git("config", "user.email", "test@example.com");
+  git("config", "user.name", "Test");
+  fs.writeFileSync(nodePath.join(dir, "docs.md"), "kept\nremoved claim 12 ms\n");
+  git("add", "docs.md");
+  git("commit", "-qm", "seed");
+  const base = git("rev-parse", "HEAD").trim();
+  fs.writeFileSync(nodePath.join(dir, "docs.md"), "kept\n");
+  const added = addedDocLines(dir, base, "docs.md");
+  assert.deepEqual([...added], []);
+  // An empty set means "no new line", never "verify the whole file".
+  assert.equal(doc_code_parity({ docs: [{ file: "docs.md", text: "" }] }).count.evaluated, 0);
+});
+
+test("addedDocLines - a file absent from the base is entirely new", (t) => {
+  const dir = fs.mkdtempSync(nodePath.join(os.tmpdir(), "dcp-new-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const git = (...args) =>
+    execFileSync("git", ["-C", dir, ...args], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+  git("init", "-q");
+  git("config", "user.email", "test@example.com");
+  git("config", "user.name", "Test");
+  fs.writeFileSync(nodePath.join(dir, "seed.md"), "seed\n");
+  git("add", "seed.md");
+  git("commit", "-qm", "seed");
+  const base = git("rev-parse", "HEAD").trim();
+  fs.writeFileSync(nodePath.join(dir, "new.md"), "new claim 12 ms\n");
+  assert.equal(addedDocLines(dir, base, "new.md"), null);
+});
 test("discoverTargets - deleted paths are excluded before any read", (t) => {
   const dir = fs.mkdtempSync(nodePath.join(os.tmpdir(), "dcp-deleted-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));

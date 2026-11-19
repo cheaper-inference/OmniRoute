@@ -418,13 +418,22 @@ export function filtrerSansPreuve(docs = [], proofs = {}) {
 
 /** Line numbers added in the base-relative patch of one documentation file. */
 export function addedDocLines(worktree, base, file) {
+  // A file absent from the base is new: every line is an added claim, and the
+  // whole file must be verified. `null` means exactly that.
+  try {
+    execFileSync("git", ["-C", worktree, "cat-file", "-e", `${base}:${file}`], {
+      stdio: "ignore",
+    });
+  } catch {
+    return null; // untracked at the base: the whole file is new
+  }
   let patch;
   try {
     patch = execFileSync("git", ["-C", worktree, "diff", "--unified=0", base, "--", file], {
       encoding: "utf8",
     });
   } catch {
-    return null; // untracked or unreadable: the whole file is new
+    return null; // unreadable: the whole file stays the evidence
   }
   const added = new Set();
   for (const m of patch.matchAll(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/gm)) {
@@ -432,7 +441,10 @@ export function addedDocLines(worktree, base, file) {
     const count = m[2] === undefined ? 1 : Number(m[2]);
     for (let n = start; n < start + count; n++) added.add(n);
   }
-  return added.size > 0 ? added : null;
+  // A tracked file with a deletion-only patch has no added line: the empty set
+  // is the truthful answer, not `null`. Returning `null` here would re-verify
+  // unchanged claims of the whole file and fail a pure-deletion PR.
+  return added;
 }
 
 function main() {

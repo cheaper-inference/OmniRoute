@@ -12,8 +12,7 @@
 // nenhuma violação real → gate falha com instrução de remoção.
 import fs from "node:fs";
 import path from "node:path";
-
-import { assertNoStale } from "./lib/allowlist.mjs";
+import { assertNoStale, enforceDiffScope } from "./lib/allowlist.mjs";
 import { isMainModule } from "../lib/is-main-module.mjs";
 
 const cwd = process.cwd();
@@ -125,6 +124,11 @@ function main() {
   const scanFiles = collectSqlScanFiles();
   const liveRawSql = findRawSql(scanFiles, new Set());
   assertNoStale(EXTERNAL_DB_ALLOWED, liveRawSql, "check-db-rules:raw-sql");
+  enforceDiffScope({
+    allowlist: EXTERNAL_DB_ALLOWED,
+    liveViolations: liveRawSql,
+    gateName: "check-db-rules",
+  });
 
   const rawSql = findRawSql(scanFiles);
   if (rawSql.length) {

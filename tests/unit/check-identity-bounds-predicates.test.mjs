@@ -145,6 +145,31 @@ test("owner_cleanup - limit: an old cleanup modifies its successor", () => {
     false
   );
 });
+// CI 20635 — a data registry (provider map, exemption inventory) is not an
+// ownership/cleanup instance: its mentions must not enter the scan.
+test("identity_bounds - a data registry mention is not an ownership violation", () => {
+  const r = identity_bounds({
+    targets: [
+      {
+        file: "scripts/quality/gate-manifest.mjs",
+        text: [
+          'const registry = JSON.parse(fs.readFileSync(registryPath, "utf8"));',
+          'if (registry?.schemaVersion !== 1) errors.push("unsupported registry schema");',
+          "for (const entry of registry.exemptions ?? []) {",
+        ].join("\n"),
+      },
+    ],
+  });
+  assert.equal(r.ok, true);
+  assert.equal(r.count.evaluated, 0);
+});
+test("identity_bounds - an unguarded registry delete stays REJECTED", () => {
+  const r = identity_bounds({
+    targets: [{ file: "x.mjs", text: "registry.delete(id);" }],
+  });
+  assert.equal(r.ok, false);
+  assert.equal(r.rejections[0].predicate, "owner_cleanup");
+});
 
 // 4. result_key / filtered result key
 const CODE_KEY = "const rows = getAllAccessTokens(all).filter((r) => r.connectionId);";

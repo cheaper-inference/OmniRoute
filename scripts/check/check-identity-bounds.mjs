@@ -203,7 +203,14 @@ const TRIGGERS = [
   ],
   ["numeric_bound", /\b(?:maxTokens?|ttl|bound|ceiling|limit)\s*[:=]/i],
   ["identity_item", /\b(?:frames?|choice0|choice0|identity|identity)\b/i],
-  ["owner_cleanup", /\b(?:registry|cleanup|refreshAndPublish|thisSetup)\b/],
+  // Ownership/cleanup semantics only: a bare "registry" mention describes a
+  // data registry (provider map, exemption inventory), not an instance whose
+  // entry is deleted. A line is evaluated when it argues about an owner, an
+  // existing instance, or an unguarded registry write.
+  [
+    "owner_cleanup",
+    /\b(?:thisSetup|refreshAndPublish)\b|\bexisting\s*\.\s*(?:stop|close|destroy|dispose|unregister)\s*\(|\bregistry\s*\.\s*(?:delete|set|unregister)\s*\(/,
+  ],
   ["result_key", /\b(?:getAllAccessTokens|onPersist|connectionId)\b/],
   ["checkpoint_resume", /\b(?:resume|checkpoint|resumed|admission)\b/i],
 ];
