@@ -23,6 +23,11 @@ import {
   readCodexQuotaOwner,
   withCodexConnectionWrite,
 } from "@/lib/db/codexConnectionFences";
+import {
+  getClaudeHeaderQuota,
+  isClaudeHeaderQuotaConnection,
+  toQuotaWindows,
+} from "@/lib/quota/claudeHeaderQuota";
 import { hasOllamaPurchasedCredits } from "@omniroute/open-sse/services/ollamaPurchasedCredits.ts";
 import { getCachedProviderConnectionById } from "@/lib/db/readCache";
 import { isCompleteUsageReading } from "@/lib/usage/usageReading";
@@ -1338,6 +1343,20 @@ async function refreshEntry(entry: QuotaCacheEntry) {
           ),
         true
       );
+    } else if (
+      entry.provider === "claude" &&
+      isClaudeHeaderQuotaConnection(connection.providerSpecificData)
+    ) {
+      // Setup-token connection: no usage endpoint. The entry came from response
+      // headers; keep it only while the reading is fresh, otherwise stop weighing it.
+      const headerQuotas = toQuotaWindows(
+        getClaudeHeaderQuota(entry.connectionId, connection.providerSpecificData)
+      ).quotas;
+      if (Object.keys(headerQuotas).length > 0) {
+        setQuotaCache(entry.connectionId, entry.provider, headerQuotas);
+      } else {
+        cache.delete(entry.connectionId);
+      }
     }
   } catch (err) {
     console.warn(
