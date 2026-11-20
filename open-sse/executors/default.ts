@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { BaseExecutor, type ExecuteInput } from "./base.ts";
+import { resolveClaudeMessagesBaseUrl } from "./claudeUpstreamUrl.ts";
 import { mapNvidiaGlm52ReasoningParams } from "./base/reasoningEffort.ts";
 import { mapBasetenReasoningParams } from "./base/basetenReasoning.ts";
 import { PROVIDERS, OAUTH_ENDPOINTS } from "../config/constants.ts";
@@ -397,6 +398,7 @@ export class DefaultExecutor extends BaseExecutor {
         });
       }
       case "claude":
+        return `${resolveClaudeMessagesBaseUrl(this.config.baseUrl)}?beta=true`;
       case "glm":
       case "glmt":
       case "kimi-coding":
