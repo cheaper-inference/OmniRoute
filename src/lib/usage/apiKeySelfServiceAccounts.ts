@@ -14,6 +14,11 @@
  *     failed refresh serves the old cache with `stale: true`.
  */
 
+import {
+  getClaudeHeaderQuota,
+  isClaudeHeaderQuotaConnection,
+  toQuotaWindows,
+} from "@/lib/quota/claudeHeaderQuota";
 import { getAccountDisplayName } from "@/lib/display/names";
 import { maskEmailLikeValue } from "@/shared/utils/maskEmail";
 import { supportsProviderQuota } from "@/shared/utils/providerQuotaVisibility";
@@ -383,6 +388,26 @@ async function resolveConnectionAccountQuota(
   // portal can ask for a new token. Contract: exact string `token_revoked`.
   if (connection.tokenRevoked) return unavailable("token_revoked");
   if (!supportsProviderQuota(connection.provider, connection)) return unavailable("not_supported");
+
+  // Setup-token claude connections cannot call the usage endpoint: serve the last
+  // quota observed in the upstream response headers (same window keys as OAuth).
+  if (
+    connection.provider === "claude" &&
+    isClaudeHeaderQuotaConnection(connection.providerSpecificData)
+  ) {
+    const reading = getClaudeHeaderQuota(connection.id, connection.providerSpecificData);
+    const headerQuotas = normalizeQuotaWindows(toQuotaWindows(reading).quotas);
+    if (!reading || !headerQuotas) return unavailable("not_available");
+    const observedAt = new Date(reading.observedAt).toISOString();
+    return {
+      ...base,
+      available: true as const,
+      quotas: headerQuotas,
+      quotaSource: "response_headers" as const,
+      observedAt,
+      fetchedAt: observedAt,
+    };
+  }
 
   const snapshot = await readQuotaSnapshot(connection.id, deps);
   if (!snapshot) return unavailable("fetch_failed");
