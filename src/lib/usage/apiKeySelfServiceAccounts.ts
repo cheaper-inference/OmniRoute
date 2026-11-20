@@ -86,6 +86,8 @@ interface AccountQuotaConnection {
   provider: string;
   label: string;
   lookupFailed?: boolean;
+  /** Terminal revocation (testStatus expired / lastErrorType token_revoked). */
+  tokenRevoked?: boolean;
   providerSpecificData?: unknown;
   /**
    * Upstream account email (fork, Claude link portal). Only filled when the key has explicit
@@ -127,7 +129,10 @@ function toConnection(value: unknown, includeEmail = false): AccountQuotaConnect
     return { id, provider, label: maskedLabel({ id }), lookupFailed: true };
   }
 
-  if (record.isActive === false) return null;
+  // A connection parked by revocation is reported even when deactivated, so the
+  // owner learns the token must be re-pasted instead of the account vanishing.
+  const tokenRevoked = record.provider === "claude" && record.lastErrorType === "token_revoked";
+  if (record.isActive === false && !tokenRevoked) return null;
   const provider = typeof record.provider === "string" ? record.provider : "";
   if (!id || !provider) return null;
 
@@ -138,6 +143,7 @@ function toConnection(value: unknown, includeEmail = false): AccountQuotaConnect
     provider,
     label: maskedLabel(record),
     providerSpecificData: record.providerSpecificData,
+    ...(tokenRevoked && { tokenRevoked: true }),
     ...(email && { email }),
   };
 }
@@ -372,6 +378,10 @@ async function resolveConnectionAccountQuota(
   });
 
   if (connection.lookupFailed) return unavailable("connection_lookup_failed");
+
+  // Terminal revocation wins over the skipped-usage path (`not_available`) so the
+  // portal can ask for a new token. Contract: exact string `token_revoked`.
+  if (connection.tokenRevoked) return unavailable("token_revoked");
   if (!supportsProviderQuota(connection.provider, connection)) return unavailable("not_supported");
 
   const snapshot = await readQuotaSnapshot(connection.id, deps);
