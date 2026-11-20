@@ -19490,7 +19490,30 @@ components:
           type: boolean
         reason:
           type: string
-          enum: [connection_lookup_failed, not_supported, fetch_failed, not_available]
+          enum:
+            - connection_lookup_failed
+            - not_supported
+            - fetch_failed
+            - not_available
+            - token_revoked
+        authMethod:
+          type: string
+          enum: [setup_token]
+          description: >-
+            Present only for the key that owns a Claude setup-token connection (see
+            docs/reference/API_REFERENCE.md).
+        linkedAt:
+          type: string
+          format: date-time
+          description: When the setup token was last linked or re-linked.
+        quotaSource:
+          type: string
+          enum: [response_headers]
+          description: The windows come from the upstream rate-limit response headers.
+        observedAt:
+          type: string
+          format: date-time
+          description: When those headers were last observed.
     ApiKeySelfServiceStatus:
       type: object
       properties:

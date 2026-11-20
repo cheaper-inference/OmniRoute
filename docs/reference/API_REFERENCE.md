@@ -1297,6 +1297,18 @@ With `rotacionar: true` and a hash-only key, the same record is regenerated (`re
 same id, scopes and permissions); the old value stops validating. Audited as
 `apiKey.corporateFetch` (actor = central e-mail; never the token or key value).
 
+### `accountQuotas` entries for Claude setup-token connections
+
+Entries of `accountQuotas` that belong to a connection linked with
+`POST /api/v1/me/connections/claude/token` carry extra, read-only fields:
+
+| Field          | Type                | Meaning                                                                                       |
+| -------------- | ------------------- | --------------------------------------------------------------------------------------------- |
+| `authMethod`   | `"setup_token"`     | How the connection was linked. Only present for the key that owns the connection.             |
+| `linkedAt`     | ISO 8601 string     | When the token was last linked or re-linked (omitted when unknown).                           |
+| `quotaSource`  | `"response_headers"`| The windows come from the `anthropic-ratelimit-unified-*` headers of upstream responses.      |
+| `observedAt`   | ISO 8601 string     | When those headers were last observed. Stale readings (over 1 h) are reported as unavailable. |
+
 ### `poolQuotas` — the calling key's own fair share
 
 When the key holds an allocation in one or more quota-sharing pools, `GET /api/v1/me/status`
