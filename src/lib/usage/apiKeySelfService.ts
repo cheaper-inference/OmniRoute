@@ -562,6 +562,7 @@ async function resolveAccountQuotas(
   if (!options.adminPreview && !hasSelfAccountQuotaScope(metadata.scopes)) return undefined;
   return resolveAccountQuotaEntries(
     {
+      id: metadata.id,
       allowedConnections: Array.isArray(metadata.allowedConnections)
         ? metadata.allowedConnections
         : [],
