@@ -42,6 +42,7 @@ import {
 import { gateOutboundRequest } from "../services/wafRateLimit.ts";
 import { readErrorBodyText } from "../utils/error.ts";
 import { ClaudeUsageLimitGuard } from "./claudeUsageLimit.ts";
+import { recordClaudeHeaderQuota } from "../../src/lib/quota/claudeHeaderQuota.ts";
 import {
   INTRA_RETRY_MAX_HINT_MS,
   readRateLimitRetryHintMs,
@@ -1795,6 +1796,15 @@ export class BaseExecutor {
             transformedBody = advisorRecovery.body;
             response = advisorRecovery.response;
           }
+        }
+
+        // Setup-token claude connections have no usage endpoint: keep the 5h/7d
+        // window state carried by the response headers (headers only, no body read;
+        // no-op for OAuth connections, never throws).
+        if (this.provider === "claude") {
+          recordClaudeHeaderQuota(activeCredentials.connectionId, response.headers, Date.now(), {
+            providerSpecificData: activeCredentials.providerSpecificData,
+          });
         }
 
         // Claude OAuth usage wall: accept the slow-lane offer / claim the weekly
