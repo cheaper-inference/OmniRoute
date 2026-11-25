@@ -153,12 +153,9 @@ test("Scenario A1: default enabledTypes=null leaves RU PII untouched and preserv
   process.env.PII_REDACTION_ENABLED = "true";
   process.env.PII_RESPONSE_SANITIZATION = "true";
   try {
-    // Bare 10/11-digit runs (+79991234567, 7707083893) already match pre-existing phone_br on main;
-    // all other RU samples must remain byte-identical, and zero RU rules/labels may fire for any sample.
-    const nonPhoneBrOverlap = VALID.filter(
-      (entry) => entry.value !== "+79991234567" && entry.value !== "7707083893"
-    );
-    for (const entry of nonPhoneBrOverlap) {
+    // With phone_us/phone_br validators active, all RU samples (including bare 10/11-digit runs)
+    // remain byte-identical when RU types are disabled, and zero RU rules/labels fire.
+    for (const entry of VALID) {
       const input = `${entry.context ?? "id: "}${entry.value} end`;
       const req = processPII(input, true);
       assert.equal(req.text, input, `default request masker must not redact ${entry.name}`);
@@ -211,14 +208,14 @@ test("Scenario A1: default enabledTypes=null leaves RU PII untouched and preserv
     assert.ok(resUsBr.text.includes("[CPF_REDACTED]"));
     for (const label of RU_LABELS) assert.ok(!resUsBr.text.includes(label));
 
-    // Even when all 28 types ("full") are explicitly enabled, phone_br keeps priority over inn_ru.
+    // When all 28 types ("full") are explicitly enabled, bare 10-digit INN is no longer stolen by phone_br.
     const fullSet = new Set<string>(PII_BUILTIN_TYPES);
     const reqFull = processPII("7707083893", true, { enabledTypes: fullSet });
-    assert.equal(reqFull.text, "[PHONE_REDACTED]");
+    assert.equal(reqFull.text, "[RU_INN_REDACTED]");
     setPiiSettings({ enabledTypes: [...PII_BUILTIN_TYPES], customPatterns: [] });
     clearPiiSettingsCache();
     const resFull = sanitizePII("7707083893");
-    assert.equal(resFull.text, "[PHONE_REDACTED]");
+    assert.equal(resFull.text, "[RU_INN_REDACTED]");
   } finally {
     resetAll();
   }
@@ -421,6 +418,58 @@ test("VIN supports Cyrillic context cues and lowercase values on both sanitizers
       assert.ok(res.text.includes("[VIN_REDACTED]"), `response failed for ${input}: ${res.text}`);
       assert.ok(!res.text.includes(raw), `response leaked ${raw}`);
     }
+  } finally {
+    resetAll();
+  }
+});
+
+test("phone_us and phone_br validators reject bare IDs, URLs, paths, and log filenames while keeping real phones", () => {
+  resetAll();
+  process.env.PII_RESPONSE_SANITIZATION = "true";
+  try {
+    const nonPhones = [
+      "32616542315",
+      "Закупка № 32616542315",
+      "https://zakupki.gov.ru/epz/order/notice/ea20/view/common-info.html?regNumber=32616542315",
+      "https://zakupki.gov.ru/.../32616542315",
+      "out-1764000000-123.log",
+      "/var/log/out-1764000000-123.log",
+      "https://example.com/call/+1-415-555-0199",
+    ];
+    for (const sample of nonPhones) {
+      const req = processPII(sample, true);
+      assert.equal(req.text, sample, `request must not redact non-phone: ${sample}`);
+      assert.equal(req.detections.length, 0, `request must not detect non-phone: ${sample}`);
+
+      const res = sanitizePII(sample);
+      assert.equal(res.text, sample, `response must not redact non-phone: ${sample}`);
+      assert.equal(res.detections.length, 0, `response must not detect non-phone: ${sample}`);
+    }
+
+    // Real formatted US/BR phones still redact as [PHONE_REDACTED]
+    const resUs = sanitizePII("Call +1 (415) 555-0199");
+    assert.equal(resUs.text, "Call [PHONE_REDACTED]");
+
+    const reqBr = processPII("Call +55 11 98765-4321", true);
+    assert.ok(reqBr.text.includes("[PHONE_REDACTED]"), reqBr.text);
+    const resBr = sanitizePII("Call +55 11 98765-4321");
+    assert.equal(resBr.text, "Call [PHONE_REDACTED]");
+
+    // Bare digits with explicit phone context cue still redact
+    const reqCue = processPII("phone: 21987654321", true);
+    assert.equal(reqCue.text, "phone: [PHONE_REDACTED]");
+    const resCue = sanitizePII("phone: 4155550199");
+    assert.equal(resCue.text, "phone: [PHONE_REDACTED]");
+
+    // RU phone stays untouched when RU opt-in is off, and redacts as [RU_PHONE_REDACTED] when opted in
+    const ruPhone = "+7 (999) 123-45-67";
+    assert.equal(processPII(ruPhone, true).text, ruPhone);
+    assert.equal(sanitizePII(ruPhone).text, ruPhone);
+
+    setPiiSettings({ enabledTypes: ["phone_ru"], customPatterns: [] });
+    clearPiiSettingsCache();
+    assert.equal(processPII(ruPhone, true, { enabledTypes: new Set(["phone_ru"]) }).text, "[RU_PHONE_REDACTED]");
+    assert.equal(sanitizePII(ruPhone).text, "[RU_PHONE_REDACTED]");
   } finally {
     resetAll();
   }

@@ -16,7 +16,12 @@
 import { isFeatureFlagEnabled, resolveFeatureFlag } from "@/shared/utils/featureFlags";
 import { getPiiRuleConfig, type PiiRuleConfig } from "@/lib/pii/piiRuleConfig";
 import { recordPiiDetections } from "@/lib/pii/piiDetectionStats";
-import { buildGdprPopiaRules, buildRuPiiRules, precedingContext } from "@/shared/utils/piiPatterns";
+import {
+  buildGdprPopiaRules,
+  buildRuPiiRules,
+  isValidGenericPhone,
+  precedingContext,
+} from "@/shared/utils/piiPatterns";
 
 const isEnabled = () => isFeatureFlagEnabled("PII_RESPONSE_SANITIZATION");
 
@@ -83,6 +88,7 @@ const PII_PATTERNS: PIIPattern[] = [
       /(?<=^|[^A-Za-z0-9])(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}(?=$|[^A-Za-z0-9])/g,
     replacement: "[PHONE_REDACTED]",
     severity: "medium",
+    validate: isValidGenericPhone,
   },
   {
     name: "phone_br",
@@ -90,6 +96,7 @@ const PII_PATTERNS: PIIPattern[] = [
       /(?<=^|[^A-Za-z0-9])(?:\+?55[-.\s]?)?\(?\d{2}\)?[-.\s]?(?:9\d{4}|[2-5]\d{3})[-.\s]?\d{4}(?=$|[^A-Za-z0-9])/g,
     replacement: "[PHONE_REDACTED]",
     severity: "medium",
+    validate: isValidGenericPhone,
   },
   {
     name: "cpf",

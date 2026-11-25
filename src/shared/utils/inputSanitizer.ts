@@ -12,7 +12,12 @@ import { parseEnvBoolean } from "@/shared/utils/envBoolean";
 import { resolveBlockThreshold, shouldBlockDetections } from "@/shared/utils/injectionSeverity";
 import { PII_REQUEST_TYPE_ALIASES } from "@/shared/constants/piiTypes";
 import type { CompiledPiiRule } from "@/shared/utils/piiCustomPatterns";
-import { buildGdprPopiaRules, buildRuPiiRules, precedingContext } from "@/shared/utils/piiPatterns";
+import {
+  buildGdprPopiaRules,
+  buildRuPiiRules,
+  isValidGenericPhone,
+  precedingContext,
+} from "@/shared/utils/piiPatterns";
 
 // ─── Prompt Injection Patterns ───────────────────────────────────────
 
@@ -174,6 +179,7 @@ const PII_PATTERNS: InputPiiPattern[] = [
     name: "phone_br",
     pattern: /\b\(?\d{2}\)?\s?\d{4,5}-?\d{4}\b/g,
     replacement: "[PHONE_REDACTED]",
+    validate: isValidGenericPhone,
   },
   {
     name: "ssn_us",

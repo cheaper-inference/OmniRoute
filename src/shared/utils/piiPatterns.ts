@@ -700,3 +700,27 @@ export function buildRuPiiRules(): CompiledGdprPopiaRule[] {
 export function precedingContext(text: string, index: number): string {
   return text.slice(Math.max(0, index - PII_CONTEXT_WINDOW), index);
 }
+
+const PHONE_CONTEXT_CUE =
+  /(?:^|[\s"'(\[,;:])(?:phone|tel|telephone|mobile|cell|fax|call|whatsapp|viber|telegram|тел(?:ефон)?|моб(?:ильный)?|звон(?:ить|ите)|номер\s+тел(?:ефона)?)\s*[:=#-]?\s*$/i;
+
+/**
+ * Validator for generic US/BR phone patterns (`phone_us`, `phone_br`).
+ * Rejects URLs, filesystem paths, log/artifact filenames (`out-*.log`),
+ * repeated-digit runs, and bare 10-11 digit IDs lacking `+`, parentheses,
+ * separators, or an explicit phone context cue.
+ */
+export function isValidGenericPhone(value: string, context: string): boolean {
+  const digits = digitsOnly(value);
+  if (digits.length < 10 || isRepeatedDigit(digits)) return false;
+
+  if (/(?:https?:\/\/|\/)\S*$/i.test(context)) return false;
+  if (/[?&][A-Za-z0-9_.-]*=$/.test(context)) return false;
+  if (/(?:^|[\s"'(\[/])[A-Za-z][A-Za-z0-9._-]*[-_]$/.test(context)) return false;
+
+  if (/[+()\s.-]/.test(value)) return true;
+
+  if (/(?:^|[\s"'(\[,;:])\+(?:1|55)$/.test(context)) return true;
+  if (/\+$/.test(context)) return false;
+  return PHONE_CONTEXT_CUE.test(context);
+}
