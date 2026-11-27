@@ -299,6 +299,14 @@ export const FREE_TIER_BOOSTS: Record<
     gate: "telegram",
     note: "Verifying the account on Telegram raises the free allowance from 500K to 1M tokens/day (+15M tokens/month; xkiro.com, 2026-11-27).",
   },
+  // evidence: public-page https://septorlabs.com/pricing.md (2026-11-27)
+  // "First **$10 purchased** (PAYG) raises free-model requests to **200/day**, even at $0 balance."
+  "septor-free": {
+    provider: "septor",
+    boostMonthlyTokens: 4_800_000,
+    gate: "deposit",
+    note: "A first $10 credit purchase raises the free-model allowance to 200 requests a day, even after the purchased balance runs out.",
+  },
 };
 
 function fmt(n: number): string {
@@ -488,6 +496,9 @@ export const FREE_QUOTA_UNIT: Record<string, FreeQuotaUnit> = {
   kenari: "requests",
   scaleway: "tokens",
   byteplus: "tokens",
+  kiosapi: "requests",
+  plugsky: "tokens",
+  septor: "requests",
 };
 
 /** Per-pool override of `FREE_QUOTA_UNIT`, for a pool published in a different unit. */

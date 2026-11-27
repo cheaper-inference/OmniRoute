@@ -40,6 +40,9 @@ export const FREE_TIER_BUDGETS: Record<string, number> = {
   "meganova-ai": 1_200_000,
   "free-ai": 800_000,
   kenari: 1_200_000,
+  kiosapi: 1_200_000,
+  plugsky: 7_500_000,
+  septor: 1_200_000,
 };
 
 /**
@@ -47,6 +50,8 @@ export const FREE_TIER_BUDGETS: Record<string, number> = {
  * non-personal use. Source: ToS attention table in docs/reference/FREE_TIERS.md.
  */
 export const FREE_TIER_TOS: Record<string, TosVerdict> = {
+  // https://cheapllm.shop/terms (2026-11-27): free inference cannot be shared through a router.
+  "cheapllm-shop": "avoid",
   "duckduckgo-web": "avoid",
   agy: "avoid",
   antigravity: "avoid", // Both registered IDs use the same Antigravity integration.

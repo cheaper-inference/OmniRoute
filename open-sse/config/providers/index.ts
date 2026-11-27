@@ -3,6 +3,11 @@ import { unorouterProvider } from "./registry/unorouter/index.ts";
 
 import { aimlapiProvider } from "./registry/aimlapi/index.ts";
 import { byteplusProvider } from "./registry/byteplus/index.ts";
+import { cheapllmShopProvider } from "./registry/cheapllm-shop/index.ts";
+import { gizmoProvider } from "./registry/gizmo/index.ts";
+import { kiosapiProvider } from "./registry/kiosapi/index.ts";
+import { plugskyProvider } from "./registry/plugsky/index.ts";
+import { septorProvider } from "./registry/septor/index.ts";
 import { mlxGemmaProvider } from "./registry/mlx/index.ts";
 import { mlxQwenProvider } from "./registry/mlx/index.ts";
 import { ollama_cloudProvider } from "./registry/ollama-cloud/index.ts";
@@ -533,6 +538,11 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   venice: veniceProvider,
   kiro: kiroProvider,
   byteplus: byteplusProvider,
+  "cheapllm-shop": cheapllmShopProvider,
+  gizmo: gizmoProvider,
+  kiosapi: kiosapiProvider,
+  plugsky: plugskyProvider,
+  septor: septorProvider,
   wafer: waferProvider,
   openadapter: openadapterProvider,
   dit: ditProvider,

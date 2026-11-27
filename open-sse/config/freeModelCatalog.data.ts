@@ -837,4 +837,83 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "kenari", modelId: "nemotron-3-ultra-550b-a55b:free", displayName: "Nemotron 3 Ultra 550B A55B", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "kenari-free", tos: "caution", hardStopGuaranteed: true },
   { provider: "kenari", modelId: "particle-1:free", displayName: "Particle-1", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "kenari-free", tos: "caution", hardStopGuaranteed: true },
   { provider: "kenari", modelId: "solar-mini4:free", displayName: "Solar Mini4", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "kenari-free", tos: "caution", hardStopGuaranteed: true },
+
+  // evidence: public-page https://gizmoplatforms.com/developers#billing (2026-11-27)
+  // Free API: 1,000 requests/calendar month. https://gizmoplatforms.com/models lists six free chat IDs.
+  // The same upstream IDs are available through another registered gateway. Count no independent quota.
+  // The provider restricts availability by location. The API reference documents HTTP 429 for quota limits.
+  { provider: "gizmo", modelId: "baidu/ernie-5.5-flash-preview:free", displayName: "ERNIE-5.5-Flash-Preview (free)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "gizmo-free", tos: "caution", gates: ["region"] },
+  { provider: "gizmo", modelId: "liquid/lfm-3-1.7b:free", displayName: "LFM3-1.7B (free)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "gizmo-free", tos: "caution", gates: ["region"] },
+  { provider: "gizmo", modelId: "nvidia/nemotron-3-ultra-550b-a55b:free", displayName: "Nemotron 3 Ultra (free)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "gizmo-free", tos: "caution", gates: ["region"] },
+  { provider: "gizmo", modelId: "nvidia/nemotron-3.5-lightning:free", displayName: "Nemotron 3.5 Lightning (free)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "gizmo-free", tos: "caution", gates: ["region"] },
+  { provider: "gizmo", modelId: "particle-ai/particle-1:free", displayName: "Particle-1 (free)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "gizmo-free", tos: "caution", gates: ["region"] },
+  { provider: "gizmo", modelId: "recursive/flint-v1.0:free", displayName: "Flint (free)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "gizmo-free", tos: "caution", gates: ["region"] },
+
+  // evidence: public-page https://kiosapi.id/docs (2026-11-27)
+  // "50 request/hari per akun (reset 07:00 WIB), wajib email terverifikasi."
+  // https://api.kiosapi.id/v1/models marks these three chat IDs free. 50 × 800 × 30 = 1.2M per account.
+  // https://kiosapi.id/terms §§4 and 6: fair use and no mass automation to abuse the free quota.
+  { provider: "kiosapi", modelId: "aisingapore/sea-lion-27b", displayName: "SEA-LION 27B", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "kiosapi-free", tos: "caution" },
+  { provider: "kiosapi", modelId: "google/gemma-4-26b", displayName: "Gemma 4 26B", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "kiosapi-free", tos: "caution" },
+  { provider: "kiosapi", modelId: "zai/glm-4.7-flash", displayName: "GLM 4.7 Flash", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "kiosapi-free", tos: "caution" },
+
+  // evidence: public-page https://plugsky.com/docs (2026-11-27)
+  // "older Free accounts get about 105 requests / 52,084 tokens" per rolling five-hour window.
+  // Approx. 250K tokens/day × 30 = 7.5M, shared by the two free IDs from https://api.plugsky.com/v1/models.
+  // "At the window limit the API returns 429 with Retry-After" and "no overage fees."
+  // https://plugsky.com/terms §3.1: evaluation tier with lower limits for the first 24 hours.
+  { provider: "plugsky", modelId: "plugsky-lite", displayName: "Plugsky Lite", monthlyTokens: 7_500_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "plugsky-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "plugsky", modelId: "plugsky-micro", displayName: "Plugsky Micro", monthlyTokens: 7_500_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "plugsky-free", tos: "caution", hardStopGuaranteed: true },
+
+  // evidence: public-page https://septorlabs.com/pricing.md (2026-11-27)
+  // "50 requests / day" and "250K tokens / day" on the catalog at https://septorlabs.com/models.
+  // 50 × 800 × 30 = 1.2M, the smaller monthly estimate. All marked routes share one pool.
+  // https://septorlabs.com/terms-of-service §9(b): independent upstreams can retain free-tier prompts.
+  { provider: "septor", modelId: "aya-expanse-32b-free", displayName: "Aya Expanse 32B (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "aya-vision-32b-free", displayName: "Aya Vision 32B (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "codestral-2508-free", displayName: "Codestral 25.08 (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "command-a-free", displayName: "Command A (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "command-a-plus-free", displayName: "Command A+ (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "command-a-reasoning-free", displayName: "Command A Reasoning (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "command-a-translate-free", displayName: "Command A Translate (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "command-a-vision-free", displayName: "Command A Vision (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "command-r-08-2024-free", displayName: "Command R (08-2024) (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "command-r-plus-08-2024-free", displayName: "Command R+ (08-2024) (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "command-r7b-12-2024-free", displayName: "Command R7B (12-2024) (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "deepseek-v4-flash-free", displayName: "DeepSeek V4 Flash (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "deepseek-v4.1-flash-free", displayName: "DeepSeek V4.1 Flash (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "dolphin-mistral-24b-venice-edition-free", displayName: "Dolphin Mistral 24B Venice Edition free", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "gemma-4-31b-it-free", displayName: "Gemma 4 31B IT (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "glm-5.3-flash-free", displayName: "GLM 5.3 Flash (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "gpt-oss-120b-free", displayName: "GPT-OSS 120B (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "hermes-3-llama-3.1-405b-free", displayName: "Hermes 3 Llama 3.1 405B free", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "kimi-k2.5-free", displayName: "Kimi K2.5 (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "laguna-s-2.1-free", displayName: "Laguna S 2.1 (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "llama-3.2-1b-instruct-free", displayName: "Llama 3.2 1B Instruct (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "mimo-v2.6-flash-free", displayName: "MiMo V2.6 Flash (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "minimax-m2-free", displayName: "MiniMax M2 (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "minimax-m2.5-free", displayName: "Minimax m2.5 free", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "minimax-m3-free", displayName: "MiniMax M3 (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "ministral-14b-2512-free", displayName: "Ministral 3 14B (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "ministral-3b-2512-free", displayName: "Ministral 3 3B (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "ministral-8b-2512-free", displayName: "Ministral 3 8B (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "mistral-large-2512-free", displayName: "Mistral Large 3 (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "mistral-medium-3-5-free", displayName: "Mistral Medium 3.5 (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "mistral-small-2603-free", displayName: "Mistral Small 4 (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "north-mini-code-free", displayName: "North Mini Code (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "north-small-translate-free", displayName: "North Small Translate (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "qwen3-coder-free", displayName: "Qwen3 Coder free", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "qwen3-next-80b-a3b-instruct-free", displayName: "Qwen3 next 80B a3b Instruct free", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "qwen3.7-max-free", displayName: "Qwen3.7 Max (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "qwen3.7-plus-free", displayName: "Qwen3.7 Plus (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "qwen3.8-27b-free", displayName: "Qwen3.8 27B (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "qwen3.8-flash-free", displayName: "Qwen3.8 Flash (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "qwen3.8-max-free", displayName: "Qwen3.8 Max (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "qwen3.8-omni-flash-free", displayName: "Qwen3.8 Omni Flash (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "sensenova-6.8-flash-lite-free", displayName: "SenseNova 6.8 Flash-Lite (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "step-3.5-flash-free", displayName: "Step 3.5 Flash (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "tiny-aya-earth-free", displayName: "Tiny Aya Earth (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "tiny-aya-fire-free", displayName: "Tiny Aya Fire (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "tiny-aya-global-free", displayName: "Tiny Aya Global (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+  { provider: "septor", modelId: "tiny-aya-water-free", displayName: "Tiny Aya Water (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
 ];
