@@ -1,12 +1,10 @@
 /**
- * Newer Gemini chat families (Gemini 3.x and `gemini-pro-agent`) reject a request whose
- * `contents` end on a `model` turn with HTTP 400 "Requests ending with a model turn are
- * not supported" (#10104, 9router#4345). OpenAI/Claude clients legitimately end a
- * conversation on an assistant turn (prefill, or a tool call not yet answered), so every
- * path that emits Gemini `contents` for these models must drop the trailing model turn.
- *
- * Vertex also applies this rule to Gemini 4.x chat models and accepts provider-qualified IDs.
- * Other callers keep the original Gemini 3.x and pro-agent scope.
+ * Newer Gemini chat families (Gemini 3.x, Gemini 4.x, and `gemini-pro-agent`) reject a
+ * request whose `contents` end on a `model` turn with HTTP 400 "Requests ending with a
+ * model turn are not supported" (#10104, 9router#4345, #21395). OpenAI/Claude clients
+ * legitimately end a conversation on an assistant turn (prefill, or a tool call not yet
+ * answered), so every path that emits Gemini `contents` for these models must drop the
+ * trailing model turn (accepting both bare and provider-qualified IDs).
  *
  * The gate is deliberately explicit rather than matching every id containing "gemini":
  * image generation has a separate request contract, and the older 2.5 family accepts the
@@ -14,17 +12,15 @@
  */
 export function isGeminiTrailingModelTurnRejectingModel(
   model: unknown,
-  provider?: "vertex"
+  _provider?: "vertex"
 ): boolean {
   if (typeof model !== "string") return false;
-  const vertex = provider === "vertex";
-  const lowerModel = model.toLowerCase();
-  const normalizedModel = vertex ? lowerModel.replace(/^[a-z0-9][a-z0-9.-]*\//, "") : lowerModel;
+  const bareModel = model.includes("/") ? (model.split("/").pop() ?? model) : model;
+  const normalizedModel = bareModel.toLowerCase();
   if (/(?:^|-)image(?:-|$)/.test(normalizedModel)) {
     return false;
   }
-  const match = /^gemini-(?:([34])(?:\.\d+)?(?:-[a-z0-9-]+)?|pro-agent)$/.exec(normalizedModel);
-  return match !== null && (match[1] !== "4" || vertex);
+  return /^gemini-(?:[34](?:\.\d+)?(?:-[a-z0-9-]+)?|pro-agent)$/.test(normalizedModel);
 }
 
 /**
