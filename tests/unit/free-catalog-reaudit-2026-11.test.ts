@@ -296,14 +296,15 @@ test("public free-token figures after the re-audit", () => {
   // E1a adds 6M + 4.8M + 4.8M + 3.6M + 3.456M + 2.4M + 2.4M to both headlines.
   // E1b adds MegaNova (1.2M), Free.ai (0.8M), and Kenari (1.2M) to both headlines.
   // Aion's 0.6M is card-gated (https://www.aionlabs.ai/docs/rate-limits/, 2026-11-27).
-  assert.equal(pub.steadyRecurringTokens, 120_436_000);
+  // W04 adds 7.5M Plugsky, 1.2M Kiosapi and 1.2M Septor (2026-11-27).
+  assert.equal(pub.steadyRecurringTokens, 130_336_000);
   // E2 removes 63.5M from first-month signup pools; Scaleway moves behind a payment method.
-  assert.equal(pub.firstMonthRealisticTokens, 120_436_000);
+  assert.equal(pub.firstMonthRealisticTokens, 130_336_000);
   assert.equal(pub.gatedRecurringTokens, 6_600_000);
   // https://router.bynara.id/api/plans and https://router.bynara.id/docs (2026-11-27): 7M/day with Telegram.
   assert.equal(pub.socialGatedRecurringTokens, 225_000_000);
-  // E1a adds the 24M DGrid deposit allowance to the previous 24M.
-  assert.equal(pub.boostMonthlyTokens, 48_000_000);
+  // W04 adds the 4.8M Septor deposit allowance (https://septorlabs.com/pricing.md, 2026-11-27).
+  assert.equal(pub.boostMonthlyTokens, 52_800_000);
 });
 
 test("row-sum reading and retired ledger after the re-audit", () => {
@@ -313,10 +314,11 @@ test("row-sum reading and retired ledger after the re-audit", () => {
   // E1c adds 210M from Nara and (38 - 9) × 15M from xKiro to the live reading.
   // Returning offers leave the retired reading: Nara -210M and xKiro -17 × 150M.
   // Eight xKiro IDs leave the free list and enter the ledger at 15M each.
-  assert.equal(m.liveTokens, 867_600_000);
+  // W04 adds two 7.5M token rows (https://plugsky.com/docs, 2026-11-27).
+  assert.equal(m.liveTokens, 882_600_000);
   assert.equal(m.retiredTokens, 8_550_500_000);
-  assert.equal(m.totalTokens, 9_418_100_000);
-  assert.equal(Math.round(m.retiredShare * 1000) / 10, 90.8);
+  assert.equal(m.totalTokens, 9_433_100_000);
+  assert.equal(Math.round(m.retiredShare * 1000) / 10, 90.6);
   assert.equal(RETIRED_FREE_ROWS.length, 125);
 });
 
@@ -325,20 +327,23 @@ test("catalog counts after the re-audit", () => {
   // #19385 ends one keyless offer covering one model with no published quota.
   // E1a adds seven quota pools and five API-key offers; Requesty and Onomeo already counted.
   // E1b adds three ungated quota pools and API-key offers. Aion's offer already counted.
-  assert.equal(c.publishedQuotaPools, 22);
+  // W04 adds the Plugsky, Kiosapi and Septor ungated quota pools.
+  assert.equal(c.publishedQuotaPools, 25);
   // E2 removes eight API-key offers after rechecking their routes or eligibility.
   // E1c adds two API-key offers: BytePlus trial and Nara Free.
-  assert.equal(c.providersWithFreeOffer.total, 51);
+  // W04 adds four API-key offers: Plugsky, Kiosapi, Septor and Gizmo.
+  assert.equal(c.providersWithFreeOffer.total, 55);
   assert.deepEqual(c.providersWithFreeOffer.byAccess, {
-    "api-key": 45,
+    "api-key": 49,
     keyless: 5,
     "tool-account": 1,
     "web-chat": 0,
   });
   // E1b added 35 access rows. E2 removes 65 on net, representing 48 unique model IDs.
   // E1c adds 53 access rows representing 43 previously uncounted model IDs.
-  assert.equal(c.accessRows, 275);
-  assert.equal(c.freeModels, 247);
+  // W04 adds 58 access rows, including six Gizmo IDs already counted through another provider.
+  assert.equal(c.accessRows, 333);
+  assert.equal(c.freeModels, 299);
 });
 
 // --- Retired pools and their ledger --------------------------------------------------------
@@ -445,10 +450,11 @@ test("every free row with a quota carries dated evidence that matches its econom
   const policy = read("../../config/quality/free-catalog-evidence.json");
   const seed = read("../../config/quality/free-catalog-legacy-seed.json");
   const key = (m: { provider: string; modelId: string }) => `${m.provider}/${m.modelId}`;
-  // Require evidence for the original OpenRouter addition and every E1c live row.
+  // Require evidence for the original OpenRouter addition and the E1c and N1 live rows.
   const added = new Set(
-    ["byteplus", "nara", "openrouter", "xkiro"].flatMap((provider) =>
-      PROVIDER_EXPECTATIONS[provider].live.map(({ modelId }) => key({ provider, modelId }))
+    ["byteplus", "nara", "openrouter", "xkiro", "gizmo", "kiosapi", "plugsky", "septor"].flatMap(
+      (provider) =>
+        PROVIDER_EXPECTATIONS[provider].live.map(({ modelId }) => key({ provider, modelId }))
     )
   );
   const baseKeys = new Set(FREE_MODEL_BUDGETS.map(key).filter((k) => !added.has(k)));
@@ -467,9 +473,12 @@ test("every free row with a quota carries dated evidence that matches its econom
   // The seven E1a pools document 43 live model rows, on top of the previous 40 records.
   // E1b adds 39 quota records, including Aion's six card-gated rows.
   // E1c adds 39 net recurring quota records (29 xKiro, nine OpenRouter, one Nara).
-  assert.equal(quota.length, 161);
+  // W04 adds 52 quota records (47 Septor, three Kiosapi and two Plugsky).
+  assert.equal(quota.length, 213);
   for (const e of quota) {
-    const sourceDate = ["E1a", "E1b", "E1c"].includes(PROVIDER_EXPECTATIONS[e.provider]?.lastWave)
+    const sourceDate = ["E1a", "E1b", "E1c", "N1"].includes(
+      PROVIDER_EXPECTATIONS[e.provider]?.lastWave
+    )
       ? "2026-11-27"
       : "2026-11-23";
     assert.equal(e.checkedAt, sourceDate, key(e));
@@ -510,8 +519,8 @@ test("the xKiro Telegram bonus is a social boost, never a deposit boost", () => 
   );
   assert.match(FREE_TIER_BOOSTS["xkiro-free"].note, /Telegram/);
   const pub = computePublicFreeHeadline();
-  // E1a adds the 24M DGrid deposit allowance to the previous 24M.
-  assert.equal(pub.boostMonthlyTokens, 48_000_000);
+  // Includes Septor's 4.8M deposit allowance (https://septorlabs.com/pricing.md, 2026-11-27).
+  assert.equal(pub.boostMonthlyTokens, 52_800_000);
   // https://router.bynara.id/api/plans and https://router.bynara.id/docs (2026-11-27): 7M/day with Telegram.
   assert.equal(pub.socialGatedRecurringTokens, 225_000_000);
 });
