@@ -44,6 +44,11 @@ import {
 } from "../services/openrouterFreeWindow.ts";
 import { gateOutboundRequest } from "../services/wafRateLimit.ts";
 import { readErrorBodyText } from "../utils/error.ts";
+import {
+  createClientAbortError,
+  isClientAbortError,
+  raceClientAbort,
+} from "../utils/clientAbort.ts";
 import { ClaudeUsageLimitGuard } from "./claudeUsageLimit.ts";
 import {
   INTRA_RETRY_MAX_HINT_MS,
@@ -797,7 +802,9 @@ export class BaseExecutor {
       onCredentialsRefreshed,
       contextEditing,
     } = input;
-    signal?.throwIfAborted();
+    if (signal?.aborted) {
+      throw createClientAbortError(signal);
+    }
     assertValidationCredentials(input.validationDispatch, credentials);
     const fallbackCount = this.getFallbackCount();
     let lastError: unknown = null;
@@ -832,9 +839,15 @@ export class BaseExecutor {
             }
           : null;
 
-        const refreshed = await runWithOnPersist(proactiveOnPersist, () =>
-          this.refreshCredentials(credentials, log || null)
+        const refreshed = await raceClientAbort(
+          runWithOnPersist(proactiveOnPersist, () =>
+            this.refreshCredentials(credentials, log || null)
+          ),
+          signal
         );
+        if (signal?.aborted) {
+          throw createClientAbortError(signal);
+        }
 
         // API-key connections (no refresh token) answer with the shared
         // NO_REFRESH_NEEDED sentinel: nothing was attempted, so there is
@@ -892,6 +905,9 @@ export class BaseExecutor {
           }
         }
       } catch (error) {
+        if (signal?.aborted || isClientAbortError(error)) {
+          throw isClientAbortError(error) ? error : createClientAbortError(signal);
+        }
         // tokenRefresh.ts:1352 documents that onPersist throws are re-thrown so
         // the caller is aware of the persistence failure. Honor that contract:
         // log at error level (not warn), with sanitized message — and let the
@@ -922,6 +938,9 @@ export class BaseExecutor {
     const copilotIdentity = createCopilotIdentityFallback(this.provider, log);
 
     for (let urlIndex = 0; urlIndex < fallbackCount; urlIndex++) {
+      if (signal?.aborted) {
+        throw createClientAbortError(signal);
+      }
       const requestCredentials = withForcedResponsesUpstream(
         this.provider,
         body,
@@ -1943,7 +1962,9 @@ export class BaseExecutor {
         };
       } catch (error) {
         // The request signal ends this execution. The per-attempt timeout can still fail over.
-        signal?.throwIfAborted();
+        if (signal?.aborted || isClientAbortError(error)) {
+          throw isClientAbortError(error) ? error : createClientAbortError(signal);
+        }
         const err = error instanceof Error ? error : new Error(String(error));
         if (err.name === "TimeoutError") {
           log?.warn?.("TIMEOUT", `Fetch timeout after ${fetchStartTimeoutMs}ms on ${url}`);
