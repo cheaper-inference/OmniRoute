@@ -491,3 +491,42 @@ test("metering evidence in the stop frame does not absorb the answer tail", asyn
   );
   assert.match(output, /"usage_evidence":\{"input":\{"source":"reported"/);
 });
+
+// The metering skip is positional. The same key names inside structured data are user data:
+// skipping them by name alone would leave a credential in a tool argument unredacted.
+test("a credential inside structured data under a metering key name is still redacted", async () => {
+  const key = `sk-${"C".repeat(48)}`;
+  // Gemini/Antigravity tool arguments arrive as a real object, so the walker descends into
+  // them. `usage` here is tool data, not the frame's metering block.
+  const frame =
+    `data: ${JSON.stringify({
+      response: {
+        candidates: [
+          {
+            content: {
+              parts: [{ functionCall: { name: "lookup", args: { usage: { text: key } } } }],
+            },
+          },
+        ],
+      },
+    })}\n\n`;
+
+  const output = await runTransform(createCredentialSseTransform(), [frame, "data: [DONE]\n\n"]);
+
+  assert.equal(output.includes(key), false, "tool data keeps the redaction scope it had");
+  assert.match(output, /\[REDACTED:openai\]/);
+});
+
+test("an inherited property name does not skip redaction", async () => {
+  const key = `sk-${"D".repeat(48)}`;
+  const frame =
+    `data: ${JSON.stringify({
+      choices: [{ index: 0, delta: { tool_calls: [{ index: 0, function: { arguments: "" } }] } }],
+      constructor: { text: key },
+      toString: { text: key },
+    })}\n\n`;
+
+  const output = await runTransform(createCredentialSseTransform(), [frame, "data: [DONE]\n\n"]);
+
+  assert.equal(output.includes(key), false, "inherited object names are walked, not skipped");
+});
