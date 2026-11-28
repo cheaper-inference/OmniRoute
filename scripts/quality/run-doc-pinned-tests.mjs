@@ -12,8 +12,9 @@
  * A selected file no suite collects (an e2e spec, a test in a directory outside every glob) is
  * listed by `plan` and never run with a guessed command.
  *
- * usage: node scripts/quality/run-doc-pinned-tests.mjs <selection.txt> <plan|unit|vitest|integration>
- *   plan         print what each suite would run; run nothing
+ * usage: node scripts/quality/run-doc-pinned-tests.mjs <selection.txt|-> <plan|unit|vitest|integration>
+ *   -            read the selection from stdin
+ *   plan         print what each suite would run, and with which command; run nothing
  *   unit …       run that suite's share of the selection (one ci.yml step per suite, because
  *                the integration suite needs its own DATA_DIR / INITIAL_PASSWORD)
  */
@@ -208,7 +209,9 @@ function summarize(lines) {
 function printPlan({ runs, unsupported }) {
   const lines = [];
   for (const run of runs) {
+    const command = run.command.slice(0, run.command.length - run.files.length).join(" ");
     lines.push(`- ${run.suite} — \`${run.label}\`: ${run.files.length} file(s)`);
+    lines.push(`  - command: \`node ${command} <files>\``);
     for (const file of run.files) lines.push(`  - \`${file}\``);
   }
   if (unsupported.length) {
@@ -249,9 +252,11 @@ function runSuite(suite, runs) {
 function main() {
   const [listPath, mode] = process.argv.slice(2);
   if (!listPath || !["plan", ...SUITES].includes(mode)) {
-    throw new Error(`usage: run-doc-pinned-tests.mjs <selection.txt> <plan|${SUITES.join("|")}>`);
+    throw new Error(`usage: run-doc-pinned-tests.mjs <selection.txt|-> <plan|${SUITES.join("|")}>`);
   }
-  const files = readWorkspaceFile(listPath).split(/\r?\n/);
+  const files = (listPath === "-" ? fs.readFileSync(0, "utf8") : readWorkspaceFile(listPath)).split(
+    /\r?\n/
+  );
   const { scripts } = JSON.parse(readWorkspaceFile("package.json"));
   const plan = planDocPinnedRuns({ files, scripts, readConfig: readWorkspaceFile });
   if (mode === "plan") {

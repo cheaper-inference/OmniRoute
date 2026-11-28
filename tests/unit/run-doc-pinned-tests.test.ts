@@ -245,6 +245,50 @@ test("CLI: plan lists every suite and the files no suite of this job runs, and r
   assert.match(run.stdout, /tests\/e2e\/flow\.spec\.ts/);
 });
 
+// Real files, real package.json and Vitest configs; nothing is executed.
+test("CLI: plan reads stdin and prints the Vitest command of real colocated tests", () => {
+  const files = [
+    "tests/unit/ui/compression-guidance-7530.test.tsx",
+    "src/app/(dashboard)/dashboard/cache/__tests__/CachePage.test.tsx",
+    "open-sse/mcp-server/__tests__/a2aLifecycle.test.ts",
+    "@omniroute/opencode-plugin-v2/tests/api-package.test.ts",
+  ];
+  for (const file of files) assert.ok(fs.existsSync(path.join(REPO_ROOT, file)), file);
+  const { NODE_TEST_CONTEXT: _context, GITHUB_STEP_SUMMARY: _summary, ...env } = process.env;
+  const run = spawnSync(process.execPath, [SCRIPT, "-", "plan"], {
+    cwd: REPO_ROOT,
+    encoding: "utf8",
+    env,
+    input: `${files.join("\n")}\n`,
+  });
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  const section = (label: string) => {
+    const start = run.stdout.indexOf(`- vitest — \`${label}\``);
+    assert.ok(start >= 0, `${label} is planned`);
+    const next = run.stdout.indexOf("\n- ", start + 1);
+    return run.stdout.slice(start, next < 0 ? undefined : next);
+  };
+  const ui = section("test:vitest:ui");
+  assert.ok(
+    ui.includes(
+      "command: `node node_modules/vitest/vitest.mjs run --config vitest.config.ts <files>`"
+    )
+  );
+  for (const file of files.slice(0, 3)) assert.ok(ui.includes(`\`${file}\``), file);
+  const mcp = section("test:vitest");
+  assert.ok(
+    mcp.includes(
+      "command: `node node_modules/vitest/vitest.mjs run --config vitest.mcp.config.ts <files>`"
+    )
+  );
+  assert.ok(mcp.includes("open-sse/mcp-server/__tests__/a2aLifecycle.test.ts"));
+  assert.ok(!mcp.includes("tests/unit/ui/compression-guidance-7530.test.tsx"));
+  // Collected by no suite of this job: listed, never run.
+  const rest = run.stdout.slice(run.stdout.indexOf("- not run here"));
+  assert.ok(rest.includes("@omniroute/opencode-plugin-v2/tests/api-package.test.ts"));
+  assert.doesNotMatch(run.stdout, /Test Files|RUN {2}v/, "plan must not start Vitest");
+});
+
 test("CLI: nothing selected for a suite is a green no-op; bad arguments fail closed", () => {
   const root = fixture({ "tests/unit/docs/reads-agents.test.mjs": PASSING });
   const idle = cli(root, "selection.txt", "integration");
