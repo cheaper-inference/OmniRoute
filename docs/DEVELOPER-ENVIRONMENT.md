@@ -2,9 +2,24 @@
 
 This page explains the project's local `.env` behavior and how to handle environment files and secrets when developing OmniRoute.
 
-## .env postinstall behavior
+## Checkout setup
 
-The project may generate a local `.env` file during `npm install` / `postinstall` for developer convenience. This file is intended only for local development and testing and must never be committed to version control.
+Run these commands in a checkout with its own dependency tree.
+
+```bash
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+The setup script prepares the `root-dev` profile, verifies the installed dependencies, syncs
+`.env` from `.env.example`, and installs Husky. Run `npm run env:sync` again after pulling changes
+to the template. Existing values are preserved.
+
+CI installs with `npm ci --ignore-scripts` and uses
+[the reviewed policy](../config/quality/npm-install-scripts.json) for jobs that need Bun or
+OpenCode. It runs the native runtime checks and syncs `.env` for both fresh installs and restored
+dependency caches. To see which hook a profile selects, run
+`node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates --dry-run`.
 
 Key points:
 

@@ -50,8 +50,7 @@ if (fs.existsSync(rootAppDir) && fs.statSync(rootAppDir).isDirectory()) {
 const mode = process.argv[2] === "start" ? "start" : "dev";
 const dev = mode === "dev";
 
-// Self-heal a stale better-sqlite3 native binary after a Node version switch
-// (nvm 22 <-> 24) before bootstrap touches the DB. No-op when the ABI matches.
+// Report loader failures with a manual repair hint before bootstrap touches the DB.
 if (dev) {
   ensureNativeSqlite();
 }

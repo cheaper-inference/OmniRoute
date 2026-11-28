@@ -21,11 +21,6 @@ coverage, and reconciliation steps.
 > process. Node's [Windows libuv fix](https://github.com/nodejs/node/pull/61999) addresses
 > this runtime crash; keep the test assertions and runner exit checks enabled.
 
-> **npm v11+ users (Node 24+):** After `npm install`, verify native modules were installed:
-> `node -e "require('better-sqlite3')"`. If it fails with `MODULE_NOT_FOUND`,
-> run `npm approve-scripts better-sqlite3 && npm install`. See
-> [Troubleshooting](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module).
-
 - **Git**
 
 ### Clone & Install
@@ -33,19 +28,27 @@ coverage, and reconciliation steps.
 ```bash
 git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+Use a checkout with its own dependency tree for installation. To match CI's npm version, use the
+pin in [config/ci/toolchain.json](config/ci/toolchain.json).
+
+`setup:dev` prepares the locked Bun executable, verifies the installed native runtimes, syncs
+`.env`, and installs Husky hooks. Prepare the OpenCode executable before running the integration
+suite locally.
+
+```bash
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
 ### Environment Variables
 
-```bash
-# Create your .env from the template
-cp .env.example .env
-
-# Generate required secrets
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
-```
+Run `npm run env:sync` to create `.env` from the template or add missing entries. It generates
+the machine ID salt for a new environment and preserves existing values. The server provisions
+the JWT and API key secrets on first start.
 
 Key variables for development:
 
@@ -53,7 +56,7 @@ Key variables for development:
 | ---------------------- | ------------------------ | --------------------- |
 | `PORT`                 | `20128`                  | Server port           |
 | `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Base URL for frontend |
-| `JWT_SECRET`           | (generate above)         | JWT signing secret    |
+| `JWT_SECRET`           | (generated at startup)   | JWT signing secret    |
 | `INITIAL_PASSWORD`     | `CHANGEME`               | First login password  |
 | `APP_LOG_LEVEL`        | `info`                   | Log verbosity level   |
 

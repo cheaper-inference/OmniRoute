@@ -57,7 +57,7 @@ test("a11y-build builds the production dashboard once on the build pool and uplo
   assert.match(build.if ?? "", /github\.repository == 'cheaper-inference\/OmniRoute'/);
 
   const isolated = indexOfStep(build, isIsolatedRuntime, "isolated DATA_DIR");
-  const install = indexOfStep(build, (s) => s.run?.trim() === "npm ci", "npm ci");
+  const install = indexOfStep(build, (s) => s.uses === "./.github/actions/npm-ci-retry", "npm ci");
   const compile = indexOfStep(build, (s) => s.run?.trim() === "npm run build", "npm run build");
   const archive = indexOfStep(
     build,
