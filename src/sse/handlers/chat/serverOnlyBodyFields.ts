@@ -1,3 +1,7 @@
+import {
+  COMBO_CHECKPOINT_RESUME_FIELD,
+  COMBO_REPLACEMENT_FIELD,
+} from "@omniroute/open-sse/services/combo/reasoningCheckpoint.ts";
 import { SUPPRESS_REQUEST_PERSISTENCE_FIELD } from "@omniroute/open-sse/services/combo/requestPersistence.ts";
 
 /**
@@ -10,6 +14,8 @@ export const SERVER_ONLY_BODY_FIELDS = [
   "_omnirouteReasoningRouteTrace",
   "_omniroutePreviousResponseResumed",
   SUPPRESS_REQUEST_PERSISTENCE_FIELD,
+  COMBO_CHECKPOINT_RESUME_FIELD,
+  COMBO_REPLACEMENT_FIELD,
 ] as const;
 
 /** A copy of `body` without the server-only fields; anything that is not an object comes back as is. */

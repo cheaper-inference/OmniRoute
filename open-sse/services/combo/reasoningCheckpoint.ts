@@ -50,6 +50,13 @@ export const REASONING_HOLDBACK_MAX_BYTES = 64 * 1024;
  */
 export const COMBO_CHECKPOINT_RESUME_FIELD = "_omnirouteComboCheckpointResume";
 
+/**
+ * Body field the combo sets on the one replacement dispatch of a resumed stream. That dispatch
+ * stays within the single budgeted request: the upstream handler neither reopens the stream at
+ * the same target nor continues it (`executeProviderRequest.ts`). Stripped like the field above.
+ */
+export const COMBO_REPLACEMENT_FIELD = "_omnirouteComboReplacement";
+
 /** Code points of the delivered text the replacement must echo before its own words. */
 const ANCHOR_CODE_POINTS = 64;
 

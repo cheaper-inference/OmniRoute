@@ -65,6 +65,11 @@ test("every server-only field is discarded and the caller's object is left alone
   const input: Record<string, unknown> = { model: "m", keep: 1 };
   for (const field of SERVER_ONLY_BODY_FIELDS) input[field] = true;
   assert.ok(SERVER_ONLY_BODY_FIELDS.includes(SUPPRESS_REQUEST_PERSISTENCE_FIELD));
+  // The combo's own internal fields: a client must not be able to turn them on either.
+  const { COMBO_CHECKPOINT_RESUME_FIELD, COMBO_REPLACEMENT_FIELD } =
+    await import("../../open-sse/services/combo/reasoningCheckpoint.ts");
+  assert.ok(SERVER_ONLY_BODY_FIELDS.includes(COMBO_CHECKPOINT_RESUME_FIELD));
+  assert.ok(SERVER_ONLY_BODY_FIELDS.includes(COMBO_REPLACEMENT_FIELD));
   const cleaned = discardServerOnlyBodyFields(input);
   assert.deepEqual(cleaned, { model: "m", keep: 1 });
   assert.equal(SUPPRESS_REQUEST_PERSISTENCE_FIELD in input, true);

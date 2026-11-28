@@ -16,7 +16,7 @@ const core = await import("../../src/lib/db/core.ts");
 const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
 const { closeCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
 const { STREAM_RECOVERY } = await import("../../open-sse/config/constants.ts");
-const { COMBO_CHECKPOINT_RESUME_FIELD } =
+const { COMBO_CHECKPOINT_RESUME_FIELD, COMBO_REPLACEMENT_FIELD } =
   await import("../../open-sse/services/combo/reasoningCheckpoint.ts");
 
 const ENV_KEYS = ["STREAM_RECOVERY_ENABLED", "STREAM_RECOVERY_MIDSTREAM_ENABLED"] as const;
@@ -123,4 +123,56 @@ test("a request marked for the combo's resumption is not continued by the upstre
       "the marker never reaches the upstream"
     );
   }
+});
+
+// The replacement dispatch of a resumed stream is one budgeted request. With stream recovery on, a
+// replacement that fails before its first content must not be reopened at the same target.
+async function runFailingFirstStream(extraBody: Record<string, unknown>) {
+  let calls = 0;
+  globalThis.fetch = (async () => {
+    calls += 1;
+    if (calls === 1) {
+      const body = new ReadableStream<Uint8Array>({
+        pull(controller) {
+          controller.error(Object.assign(new Error("connection reset"), { code: "ECONNRESET" }));
+        },
+      });
+      return new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } });
+    }
+    return new Response(chunk("recovered") + "data: [DONE]\n\n", {
+      status: 200,
+      headers: { "content-type": "text/event-stream" },
+    });
+  }) as typeof fetch;
+  const body = {
+    model: "gpt-4o-mini",
+    stream: true,
+    messages: [{ role: "user", content: "hi" }],
+    ...extraBody,
+  };
+  const result = await handleChatCore({
+    body,
+    modelInfo: { provider: "openai", model: "gpt-4o-mini", extendedContext: false },
+    credentials: { apiKey: "sk-test-replacement" },
+    clientRawRequest: {
+      endpoint: "/v1/chat/completions",
+      body,
+      headers: new Headers({ accept: "text/event-stream" }),
+    },
+    userAgent: "unit-test",
+    isCombo: false,
+    log: { info() {}, error() {}, warn() {}, debug() {} },
+    correlationId: "req-replacement",
+  } as unknown as Parameters<typeof handleChatCore>[0]);
+  const response = (result as { response?: Response }).response;
+  await response?.text().catch(() => "");
+  return calls;
+}
+
+test("without the marker an early failure is reopened at the same target", async () => {
+  assert.equal(await runFailingFirstStream({}), 2);
+});
+
+test("a replacement dispatch is never reopened at its own target", async () => {
+  assert.equal(await runFailingFirstStream({ [COMBO_REPLACEMENT_FIELD]: true }), 1);
 });
