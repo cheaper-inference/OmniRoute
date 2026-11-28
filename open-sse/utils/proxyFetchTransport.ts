@@ -16,6 +16,7 @@ import { sanitizeTransportError } from "./proxyTransportError.ts";
 import { redactProxyDetailsInMessage } from "./proxyFetchRedaction.ts";
 import { dispatchDirectFetch } from "./proxyFetchDirectTransport.ts";
 import { tryTlsSend, isTlsSendEligible } from "./proxyFetchTlsTransport.ts";
+import { waitForRetry } from "./sleep.ts";
 import {
   getEffectiveSignal,
   isDedicatedCodexImageRequest,
@@ -145,14 +146,16 @@ async function sendRelay(
   target: string
 ): Promise<Response> {
   const request = relayRequest(config, target, options);
+  const signal = getEffectiveSignal(input, options);
   const dedicatedCodexImageRequest = isDedicatedCodexImageRequest(input, target, options);
   const max = requestHasNonReplayableBody(input, options) || dedicatedCodexImageRequest ? 1 : 2;
   let lastError: unknown;
   for (let attempt = 0; attempt < max; attempt++) {
+    signal?.throwIfAborted();
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), RELAY_FETCH_TIMEOUT_MS);
-    const onAbort = () => controller.abort();
-    options.signal?.addEventListener("abort", onAbort, { once: true });
+    const onAbort = () => controller.abort(signal?.reason);
+    signal?.addEventListener("abort", onAbort, { once: true });
     try {
       return await withPayloadTraffic(
         rawUndici(deps),
@@ -166,14 +169,14 @@ async function sendRelay(
         signal: controller.signal,
       });
     } catch (error) {
-      validateRelayRetry(error, controller.signal, options.signal, request.url, attempt, max);
+      validateRelayRetry(error, controller.signal, signal, request.url, attempt, max);
       if (!canResendAfterTransportError(input, options, error)) throw error;
       lastError = error;
-      await new Promise((resolve) => setTimeout(resolve, RETRY_BACKOFF_MS));
     } finally {
       clearTimeout(timer);
-      options.signal?.removeEventListener("abort", onAbort);
+      signal?.removeEventListener("abort", onAbort);
     }
+    await waitForRetry(RETRY_BACKOFF_MS, signal);
   }
   throw lastError;
 }
@@ -246,10 +249,12 @@ async function sendProxy(
   target: string,
   source: string
 ): Promise<Response> {
+  const signal = getEffectiveSignal(input, options);
   const dedicatedCodexImageRequest = isDedicatedCodexImageRequest(input, target, options);
   const max = requestHasNonReplayableBody(input, options) || dedicatedCodexImageRequest ? 1 : 2;
   let lastError: unknown;
   for (let attempt = 0; attempt < max; attempt++) {
+    signal?.throwIfAborted();
     try {
       const response = await sendProxyAttempt(
         input,
@@ -263,7 +268,7 @@ async function sendProxy(
       recordProxiedSuccess(proxyUrl, target);
       return response;
     } catch (error) {
-      if (getEffectiveSignal(input, options)?.aborted) throw error;
+      if (signal?.aborted) throw error;
       if (
         attempt !== 0 ||
         max <= 1 ||
@@ -272,7 +277,7 @@ async function sendProxy(
       )
         throw finalProxyError(error, proxyUrl, target, source);
       lastError = error;
-      await new Promise((resolve) => setTimeout(resolve, RETRY_BACKOFF_MS));
+      await waitForRetry(RETRY_BACKOFF_MS, signal);
     }
   }
   throw lastError;

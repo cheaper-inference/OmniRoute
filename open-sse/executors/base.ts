@@ -8,6 +8,7 @@ import { getApiKeyCodexServiceTier } from "../../src/lib/providers/codexApiKeySe
 import { resolveProviderUserAgentOverride } from "./providerUserAgentOverride.ts";
 import { getRegistryEntry, requireCompatibleBaseUrl } from "../config/providerRegistry.ts";
 import { resolveFetchStartTimeout } from "../utils/fetchStartTimeoutPolicy.ts";
+import { waitForRetry } from "../utils/sleep.ts";
 import {
   resolveAlternateFormat,
   type AlternateFormat,
@@ -788,6 +789,7 @@ export class BaseExecutor {
       onCredentialsRefreshed,
       contextEditing,
     } = input;
+    signal?.throwIfAborted();
     assertValidationCredentials(input.validationDispatch, credentials);
     const fallbackCount = this.getFallbackCount();
     let lastError: unknown = null;
@@ -1026,6 +1028,7 @@ export class BaseExecutor {
       try {
         /** Bound connection startup while using the provider-specific wire transport. */
         const fetchWithStartTimeout = async (requestUrl: string, requestOptions: RequestInit) => {
+          signal?.throwIfAborted();
           // GHSA-4f49: guard here (not only next to the first buildUrl) so retries
           // and fallback URLs are validated too, before any bytes leave the host.
           this.assertOutboundUrlAllowed(requestUrl);
@@ -1844,7 +1847,7 @@ export class BaseExecutor {
               "WAF_RETRY",
               `400 content-blocked intra-retry ${wafAttempt}/${BaseExecutor.WAF_RETRY_CONFIG.maxAttempts} on ${url} — waiting ${wafBackoff}ms`
             );
-            await new Promise((resolve) => setTimeout(resolve, wafBackoff));
+            await waitForRetry(wafBackoff, signal);
             urlIndex--; // re-run this urlIndex on the next loop iteration
             continue;
           }
@@ -1875,7 +1878,7 @@ export class BaseExecutor {
             "RETRY",
             `429 intra-retry ${attempt}/${BaseExecutor.RETRY_CONFIG.maxAttempts} on ${url} — waiting ${waitMs}ms${hintMs !== null ? " (upstream hint)" : ""}`
           );
-          await new Promise((resolve) => setTimeout(resolve, waitMs));
+          await waitForRetry(waitMs, signal);
           urlIndex--; // re-run this urlIndex on the next loop iteration
           continue;
         }
@@ -1900,7 +1903,8 @@ export class BaseExecutor {
           model: (serializedBody as Record<string, unknown> | null)?.model,
         };
       } catch (error) {
-        // Distinguish timeout errors from other abort errors
+        // The request signal ends this execution. The per-attempt timeout can still fail over.
+        signal?.throwIfAborted();
         const err = error instanceof Error ? error : new Error(String(error));
         if (err.name === "TimeoutError") {
           log?.warn?.("TIMEOUT", `Fetch timeout after ${fetchStartTimeoutMs}ms on ${url}`);

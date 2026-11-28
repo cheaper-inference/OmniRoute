@@ -34,6 +34,7 @@ import {
   type FetchWithDispatcher,
 } from "./proxyFetchTransportSupport.ts";
 import { isTlsSendEligible, tryTlsSend } from "./proxyFetchTlsTransport.ts";
+import { waitForRetry } from "./sleep.ts";
 import type { ProxyFetchDeps, ProxyTransportRuntime } from "./proxyFetchTransport.ts";
 
 function targetPart(target: string, key: "hostname" | "host"): string {
@@ -143,6 +144,7 @@ async function sendDirectWithRetry(
   const hostname = targetPart(target, "hostname") || undefined;
   let lastError: unknown;
   for (let attempt = 0; attempt < max; attempt++) {
+    directOptions.signal?.throwIfAborted();
     try {
       return await directFetchWithBoundedResponseStart(
         input,
@@ -171,7 +173,7 @@ async function sendDirectWithRetry(
         !dedicatedCodexImageRequest && canResendAfterTransportError(input, options, error);
       validateDirectFailure(error, directOptions.signal);
       if (retryDirectFailure(error, attempt, max, replayTimeout, timeoutFor, target, canResend)) {
-        await directRetryBackoff(error);
+        await directRetryBackoff(error, directOptions.signal);
         lastError = error;
         continue;
       }
@@ -207,9 +209,8 @@ function directAttemptDispatcher(
   return attempt === 0 ? getDefaultDispatcher(hostname) : getRetryDispatcher(hostname);
 }
 
-async function directRetryBackoff(error: unknown): Promise<void> {
-  if (!isDirectResponseStartTimeout(error))
-    await new Promise((resolve) => setTimeout(resolve, RETRY_BACKOFF_MS));
+async function directRetryBackoff(error: unknown, signal?: AbortSignal | null): Promise<void> {
+  if (!isDirectResponseStartTimeout(error)) await waitForRetry(RETRY_BACKOFF_MS, signal);
 }
 
 function retryDirectFailure(
