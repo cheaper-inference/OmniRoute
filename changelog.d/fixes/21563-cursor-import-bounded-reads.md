@@ -1,0 +1,1 @@
+- **fix(cursor):** the Cursor token auto-import reads a bounded set of database rows and always closes the reader. (thanks @ricatix)
