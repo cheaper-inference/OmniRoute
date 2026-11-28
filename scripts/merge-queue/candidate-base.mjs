@@ -103,15 +103,26 @@ function assertBatchRefNamesHead(id, headSha, trailerBatch, ref) {
  * SHAs of the parents of commit `sha`, read from the commit object itself. In a shallow
  * repository `rev-list` / `log` hide the parents cut at the shallow boundary; the object keeps
  * them (and its hash covers them).
+ *
+ * Read as git reads them: the `parent <40 hex>` lines that follow the `tree` line without a
+ * gap, and nothing after the first other line. A "parent" line further down (after `author` /
+ * `committer`, or inside a gpgsig block) is an extra header git ignores: taking it would let a
+ * hand-made root commit name any commit as its parent.
  * @param {import("./gitexec.mjs").Git} git
  * @param {string} sha
  * @returns {string[]}
  */
 function parentsOf(git, sha) {
   const [header] = git.run(["cat-file", "-p", sha]).stdout.split("\n\n", 1);
-  const lines = header.split("\n");
-  if (!/^tree [0-9a-f]{40}$/.test(lines[0] ?? "")) throw new Error(`${sha} is not a commit`);
-  return lines.filter((line) => line.startsWith("parent ")).map((line) => line.slice(7));
+  const [tree, ...rest] = header.split("\n");
+  if (!/^tree [0-9a-f]{40}$/.test(tree ?? "")) throw new Error(`${sha} is not a commit`);
+  const parents = [];
+  for (const line of rest) {
+    const parent = /^parent ([0-9a-f]{40})$/.exec(line);
+    if (!parent) break;
+    parents.push(parent[1]);
+  }
+  return parents;
 }
 
 const hasCommit = (git, sha) =>
@@ -154,7 +165,6 @@ function assertBaseOnFirstParentChain(git, baseSha, headSha, maxSteps) {
       const [firstParent] = parentsOf(git, sha);
       steps += 1;
       if (firstParent === undefined) throw stopped("the chain ends at a commit with no parent");
-      if (!isSha(firstParent)) throw stopped("unreadable parent line");
       if (firstParent === baseSha) break;
       sha = firstParent;
     }

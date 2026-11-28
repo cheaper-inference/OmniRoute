@@ -170,6 +170,20 @@ function runMain(sandbox, argv, { cwd, env = {}, maxSteps }) {
 const resolved = (candidate) => `BASE_SHA=${candidate.base}\nTARGET=${BASE}\nSOURCE=trailer\n`;
 const FETCH = (sha) => `git fetch --no-tags --depth=1 origin ${sha}`;
 const GONE = (sandbox) => pathToFileURL(join(sandbox.root, "gone")).href;
+/**
+ * A commit object written byte for byte (`git hash-object`): headers in an order, or with a
+ * signature block, that no sandbox command composes.
+ */
+const writeCommit = (sandbox, text) =>
+  sandbox.work(["hash-object", "-t", "commit", "-w", "--stdin"], { input: text }).stdout;
+const WHO = "Sandbox Dev <dev@example.invalid> 1700000000 +0000";
+const mergeMessage = (n, head, baseSha) =>
+  buildMergeMessage({
+    pr: { n, head, title: `feat: change ${n}`, author: "someone", labeledAt: "" },
+    base: BASE,
+    baseSha,
+    batchId: "b1",
+  });
 /** Every commit object the repository holds. */
 function commitsIn(git) {
   return git
@@ -258,6 +272,91 @@ test("shallow checkout: a base that does not exist is refused", (t) => {
   assert.equal(res.out, "");
   assert.match(res.err, /is not proven on the first-parent chain of /);
   assert.match(res.err, /\(walked 3 step\(s\), stopped at [0-9a-f]{40}\)\n$/);
+});
+
+test("a `parent` line outside the parent block is no parent: shallow and complete both refuse", (t) => {
+  // tree, author, committer and only THEN "parent <sha>": git reads the parents as the lines
+  // right after `tree`, so for git this is a ROOT commit carrying an unknown extra header. A
+  // reader that took any header line starting with "parent " would follow it and accept, on
+  // the shallow checkout, a base that is not in the candidate's history at all.
+  const sandbox = sandboxFor(t);
+  const claimed = sandbox.baseSha();
+  const tree = sandbox.work(["rev-parse", `${claimed}^{tree}`]).stdout;
+  const forged = writeCommit(
+    sandbox,
+    `tree ${tree}\nauthor ${WHO}\ncommitter ${WHO}\nparent ${claimed}\n\n` +
+      mergeMessage(1, claimed, claimed)
+  );
+  assert.equal(sandbox.work(["rev-list", "--count", forged]).stdout, "1", "a root commit for git");
+  const candidate = pushCandidate(sandbox, forged, candidateRef(BASE, "b1", forged));
+
+  const shallow = shallowCheckout(sandbox, candidate);
+  const raso = runMain(sandbox, [], { cwd: shallow.dir, env: { GITHUB_REF: candidate.ref } });
+  assert.equal(raso.code, 1);
+  assert.equal(raso.out, "");
+  assert.equal(
+    raso.err,
+    `[candidate-base] Omni-Queue-Base ${claimed} is not proven on the first-parent chain of ` +
+      `${forged}: the chain ends at a commit with no parent ` +
+      `(walked 1 step(s), stopped at ${forged})\n`
+  );
+  assert.deepEqual(raso.fetches, []);
+
+  const complete = fullCheckout(sandbox, candidate);
+  const full = runMain(sandbox, [], { cwd: complete.dir, env: { GITHUB_REF: candidate.ref } });
+  assert.equal(full.code, 1);
+  assert.equal(full.out, "");
+  assert.equal(
+    full.err,
+    `[candidate-base] Omni-Queue-Base ${claimed} is not an ancestor of ${forged}\n`
+  );
+});
+
+test("signed merge commits: the parents are read from the block before the gpgsig header", (t) => {
+  const sandbox = sandboxFor(t);
+  const on = sandbox.baseSha();
+  // An unsigned candidate lends its PR heads and trees; each merge commit is then rewritten
+  // with a multi-line gpgsig header (synthetic: nothing here verifies it). The block holds a
+  // blank continuation line, as PGP armor does, and a continuation line that reads
+  // " parent <sha>": neither ends the header nor adds a parent.
+  const plain = publishCandidate(sandbox, 3);
+  const gpgsig = [
+    "gpgsig -----BEGIN PGP SIGNATURE-----",
+    " ",
+    " iQEzBAABCAAdFiEEc3ludGhldGljLXNpZ25hdHVyZQUCZ1AAAAAKCRBzeW50aGV0aWM=",
+    ` parent ${"d".repeat(40)}`,
+    " =AbCd",
+    " -----END PGP SIGNATURE-----",
+  ].join("\n");
+  let tip = on;
+  const chain = [];
+  [...plain.chain].reverse().forEach((unsigned, i) => {
+    const tree = sandbox.work(["rev-parse", `${unsigned}^{tree}`]).stdout;
+    const head = plain.heads[i];
+    tip = writeCommit(
+      sandbox,
+      `tree ${tree}\nparent ${tip}\nparent ${head}\nauthor ${WHO}\ncommitter ${WHO}\n` +
+        `${gpgsig}\n\n${mergeMessage(i + 1, head, on)}`
+    );
+    chain.unshift(tip);
+  });
+  // git reads the same shape: three two-parent commits on the first-parent line.
+  const count = (...flags) => sandbox.work(["rev-list", "--count", ...flags, `${on}..${tip}`]);
+  assert.deepEqual([count("--first-parent").stdout, count("--merges").stdout], ["3", "3"]);
+  const candidate = pushCandidate(sandbox, tip, candidateRef(BASE, "b1", tip), { base: on });
+
+  const shallow = shallowCheckout(sandbox, candidate);
+  const raso = runMain(sandbox, [], { cwd: shallow.dir, env: { GITHUB_REF: candidate.ref } });
+  assert.equal(raso.err, "");
+  assert.equal(raso.code, 0);
+  assert.equal(raso.out, resolved(candidate));
+  assert.deepEqual(raso.fetches, [...chain.slice(1), on].map(FETCH));
+  assert.deepEqual(commitsIn(shallow.git), [...chain, on].sort());
+
+  const complete = fullCheckout(sandbox, candidate);
+  const full = runMain(sandbox, [], { cwd: complete.dir, env: { GITHUB_REF: candidate.ref } });
+  assert.equal(full.code, 0, full.err);
+  assert.equal(full.out, resolved(candidate));
 });
 
 test("shallow checkout: the walk stops at its limit and says where", (t) => {
