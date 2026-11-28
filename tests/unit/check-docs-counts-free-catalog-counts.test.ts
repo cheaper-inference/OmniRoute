@@ -171,6 +171,13 @@ test('the reference\'s bold heading form "(N today: …)" is the provider total 
   const [edit] = plan.edits;
   assert.equal(line.slice(edit.start, edit.end), "49");
   assert.equal(edit.to, "50");
+  // The row count's bold label has the same shape and is a different claim.
+  assert.deepEqual(
+    providers.extract?.(
+      "- **Catalog rows with free access** (214 today: one row per provider and model."
+    ),
+    []
+  );
   // The per-access counts in the same parentheses are not the total.
   assert.deepEqual(
     providers.extract?.("(43 with an API key, 5 without a key, 1 through a tool account)"),
