@@ -15,10 +15,15 @@ export const defaultTemplateProps: TemplateProps = {
   accent: "#0B84F3",
 };
 
+/** Props arrive as JSON, so a field typed as string may still hold a number or boolean. */
+function nonEmptyString(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value : null;
+}
+
 export function withDefaults(props: TemplateProps): Required<TemplateProps> {
   return {
-    text: props.text || defaultTemplateProps.text!,
-    subtitle: props.subtitle ?? "",
+    text: nonEmptyString(props.text) ?? defaultTemplateProps.text!,
+    subtitle: nonEmptyString(props.subtitle) ?? "",
     background: props.background || defaultTemplateProps.background!,
     color: props.color || defaultTemplateProps.color!,
     accent: props.accent || defaultTemplateProps.accent!,

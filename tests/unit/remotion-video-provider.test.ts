@@ -11,9 +11,18 @@ process.env.DATA_DIR = mkdtempSync(join(tmpdir(), "omniroute-remotion-"));
 const { handleVideoGeneration } = await import("../../open-sse/handlers/videoGeneration.ts");
 const { getVideoProvider, parseVideoModel } =
   await import("../../open-sse/config/videoRegistry.ts");
-const { buildRemotionRenderPayload } =
+const { buildRemotionRenderPayload, MAX_RENDER_PAYLOAD_BYTES } =
   await import("../../open-sse/handlers/videoGeneration/remotionHandler.ts");
 const { LOCAL_PROVIDERS } = await import("../../src/shared/constants/providers/local.ts");
+const renderServerValidation = await import("../../packages/remotion-renderer/validation.mjs");
+const dbCore = await import("../../src/lib/db/core.ts");
+const { waitForCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
+
+test.after(async () => {
+  // The handler's saveCallLog writes are fire-and-forget: wait for them, then close the DB.
+  await waitForCallLogSaves(5_000);
+  await dbCore.shutdownDbInstance();
+});
 
 type Captured = { url: string; body: Record<string, unknown> };
 
@@ -219,4 +228,163 @@ test("a caller abort returns the aborted result", async () => {
   );
   assert.equal(result.success, false);
   assert.equal(result.status, 499);
+});
+
+// ── Review follow-ups (PR #21552) ──────────────────────────────────────────
+
+test("rejects a request whose serialized payload exceeds the render server's 64 KB cap", async () => {
+  const captured: Captured[] = [];
+  const props: Record<string, string> = {};
+  for (let i = 0; i < 32; i += 1) props[`p${i}`] = "é".repeat(2000); // 2 bytes each in UTF-8
+  const result = await withFetch(mockRenderServer(captured), () =>
+    handleVideoGeneration({
+      body: { model: "remotion/title-card", prompt: "x", props },
+      credentials: null,
+      log: null,
+    })
+  );
+  assert.equal(MAX_RENDER_PAYLOAD_BYTES, renderServerValidation.MAX_BODY_BYTES);
+  assert.equal(result.success, false);
+  assert.equal(result.status, 400);
+  assert.match(result.error, /the limit is 65536/);
+  assert.equal(captured.length, 0);
+});
+
+test("rejects colour props that are not plain colours, such as url()", async () => {
+  const captured: Captured[] = [];
+  for (const background of [
+    "url(https://example.com/x.png)",
+    "red; background-image: url(x)",
+    "linear-gradient(red, blue)",
+  ]) {
+    const result = await withFetch(mockRenderServer(captured), () =>
+      handleVideoGeneration({
+        body: { model: "remotion/title-card", prompt: "x", props: { background } },
+        credentials: null,
+        log: null,
+      })
+    );
+    assert.equal(result.status, 400, background);
+    assert.match(result.error, /props\.background: must be a colour/);
+  }
+  assert.equal(captured.length, 0);
+});
+
+test("accepts plain colour props", async () => {
+  const captured: Captured[] = [];
+  const result = await withFetch(mockRenderServer(captured), () =>
+    handleVideoGeneration({
+      body: {
+        model: "remotion/lower-third",
+        prompt: "x",
+        props: { background: "transparent", color: "#fff", accent: "rgba(11, 132, 243, 0.8)" },
+      },
+      credentials: null,
+      log: null,
+    })
+  );
+  assert.equal(result.success, true);
+  assert.equal(captured.length, 1);
+});
+
+function okResponseWhoseBodyFails(error: Error): Response {
+  return {
+    ok: true,
+    status: 200,
+    json: async () => {
+      throw error;
+    },
+  } as unknown as Response;
+}
+
+test("a timeout while reading the body maps to 504, not an invalid-response 502", async () => {
+  const timeout = Object.assign(new Error("timed out"), { name: "TimeoutError" });
+  const result = await withFetch(
+    (async () => okResponseWhoseBodyFails(timeout)) as typeof fetch,
+    () =>
+      handleVideoGeneration({
+        body: { model: "remotion/title-card", prompt: "x" },
+        credentials: null,
+        log: null,
+      })
+  );
+  assert.equal(result.success, false);
+  assert.equal(result.status, 504);
+  assert.match(result.error, /timed out/);
+});
+
+test("a caller abort while reading the body maps to 499", async () => {
+  const controller = new AbortController();
+  const fetchImpl = (async () => ({
+    ok: true,
+    status: 200,
+    json: async () => {
+      controller.abort();
+      throw Object.assign(new Error("aborted"), { name: "AbortError" });
+    },
+  })) as unknown as typeof fetch;
+  const result = await withFetch(fetchImpl, () =>
+    handleVideoGeneration({
+      body: { model: "remotion/title-card", prompt: "x" },
+      credentials: null,
+      log: null,
+      signal: controller.signal,
+    })
+  );
+  assert.equal(result.status, 499);
+});
+
+test("an unparseable 200 body is still an invalid-response 502", async () => {
+  const result = await withFetch(
+    (async () => okResponseWhoseBodyFails(new SyntaxError("Unexpected token"))) as typeof fetch,
+    () =>
+      handleVideoGeneration({
+        body: { model: "remotion/title-card", prompt: "x" },
+        credentials: null,
+        log: null,
+      })
+  );
+  assert.equal(result.status, 502);
+  assert.match(result.error, /did not return a video/);
+});
+
+test("render server cleanProps keeps text on top of 32 explicit props", () => {
+  const raw: Record<string, unknown> = { text: "hello" };
+  for (let i = 0; i < 31; i += 1) raw[`p${i}`] = i;
+  raw.subtitle = "kept";
+  raw.extra = "dropped";
+  const props = renderServerValidation.cleanProps(raw);
+  assert.equal(props.text, "hello");
+  assert.equal(props.subtitle, "kept");
+  assert.equal("extra" in props, false);
+  assert.equal(Object.keys(props).length, 33);
+});
+
+test("render server validation rejects non-colour style props and accepts valid ones", () => {
+  const base = {
+    composition: "title-card",
+    width: 1280,
+    height: 720,
+    fps: 30,
+    durationInFrames: 150,
+  };
+  assert.equal(renderServerValidation.validateRenderRequest({ ...base, inputProps: {} }), null);
+  assert.equal(
+    renderServerValidation.validateRenderRequest({
+      ...base,
+      inputProps: { background: "#0B1020", color: "white", accent: "rgb(1,2,3)" },
+    }),
+    null
+  );
+  assert.match(
+    renderServerValidation.validateRenderRequest({
+      ...base,
+      inputProps: { accent: "url(http://169.254.169.254/)" },
+    }),
+    /inputProps\.accent must be a colour/
+  );
+  assert.match(
+    renderServerValidation.validateRenderRequest({ ...base, composition: "nope" }),
+    /unknown composition/
+  );
 });

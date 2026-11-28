@@ -13,6 +13,16 @@ import { abortedVideoResult } from "./abort.ts";
 
 const MAX_PROP_KEYS = 32;
 const MAX_PROP_STRING = 2000;
+/** Matches the render server's request-body cap (packages/remotion-renderer/server.mjs). */
+export const MAX_RENDER_PAYLOAD_BYTES = 64 * 1024;
+
+/**
+ * Props the templates drop into CSS. Only plain colours are accepted, so a value
+ * such as `url(https://…)` can never make the renderer's Chrome fetch anything.
+ * Keep in sync with COLOR_PATTERN in packages/remotion-renderer/server.mjs.
+ */
+export const REMOTION_COLOR_PROPS = ["background", "color", "accent"] as const;
+const COLOR_PATTERN = /^(#[0-9a-fA-F]{3,8}|[a-zA-Z]{1,20}|rgba?\([0-9.,%\s]{1,40}\))$/;
 
 const propValue = z.union([z.string().max(MAX_PROP_STRING), z.number().finite(), z.boolean()]);
 
@@ -29,6 +39,19 @@ export const RemotionRenderRequestSchema = z.object({
     .record(z.string().max(64), propValue)
     .refine((value) => Object.keys(value).length <= MAX_PROP_KEYS, {
       message: `props accepts at most ${MAX_PROP_KEYS} keys`,
+    })
+    .superRefine((value, ctx) => {
+      for (const key of REMOTION_COLOR_PROPS) {
+        const color = value[key];
+        if (color === undefined) continue;
+        if (typeof color !== "string" || !COLOR_PATTERN.test(color.trim())) {
+          ctx.addIssue({
+            code: "custom",
+            path: [key],
+            message: "must be a colour such as #0B84F3, rgb(11,132,243) or transparent",
+          });
+        }
+      }
     })
     .optional(),
 });
@@ -132,6 +155,15 @@ export async function handleRemotionVideoGeneration({
   }
 
   const payload = buildRemotionRenderPayload(model, parsed.data);
+  const serialized = JSON.stringify(payload);
+  const payloadBytes = Buffer.byteLength(serialized, "utf8");
+  if (payloadBytes > MAX_RENDER_PAYLOAD_BYTES) {
+    return {
+      success: false,
+      status: 400,
+      error: `Invalid Remotion request — prompt and props total ${payloadBytes} bytes; the limit is ${MAX_RENDER_PAYLOAD_BYTES}`,
+    };
+  }
   const timeoutMs = clampPollTimeoutMs(body.timeout_ms, 300_000);
   const renderUrl = `${baseUrl.replace(/\/+$/, "")}/render`;
   const signals = [AbortSignal.timeout(timeoutMs), ...(signal ? [signal] : [])];
@@ -147,10 +179,17 @@ export async function handleRemotionVideoGeneration({
     const response = await fetch(renderUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+      body: serialized,
       signal: AbortSignal.any(signals),
     });
-    const data = await response.json().catch(() => null);
+    // An abort or timeout while the body streams must reach the catch below so it
+    // maps to 499/504; only an unparseable body counts as an invalid response.
+    const data = await response.json().catch((err: unknown) => {
+      if (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError")) {
+        throw err;
+      }
+      return null;
+    });
 
     if (!response.ok) {
       const message = sanitizeErrorMessage(

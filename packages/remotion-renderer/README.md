@@ -51,6 +51,9 @@ prop; `props` sets the rest.
 | `remotion/lower-third`  | Name bar sliding in from the left (overlay-friendly) |
 
 Props every template reads: `text`, `subtitle`, `background`, `color`, `accent`.
+`background`, `color` and `accent` must be plain colours (`#0B84F3`, `rgb(11,132,243)`,
+`rgba(...)`, or a name such as `white` or `transparent`); anything else, such as
+`url(...)` or a gradient, is rejected, so the renderer never fetches external resources.
 
 ```bash
 curl http://localhost:20128/v1/videos/generations \
@@ -70,6 +73,8 @@ The response is `{ "created": ..., "data": [{ "b64_json": "...", "format": "mp4"
 
 Limits: `size` 64–3840 per side (odd values are rounded down to even), `fps`
 1–60, `duration` 1–60 seconds, up to 32 `props` of string, number or boolean.
+The whole render request (prompt plus props) must fit in 64 KB: OmniRoute rejects a
+larger one with a 400, and the server answers 413.
 
 ## Server API
 

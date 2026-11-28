@@ -7,7 +7,9 @@ export const KineticText = (props: TemplateProps) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames, width } = useVideoConfig();
   const words = text.split(/\s+/).filter(Boolean);
-  const step = Math.max(2, Math.floor((durationInFrames * 0.7) / Math.max(1, words.length)));
+  // Fractional spacing keeps every word's start inside the first 70% of the clip,
+  // however many words there are. A single word starts at frame 0.
+  const step = (durationInFrames * 0.7) / Math.max(1, words.length);
 
   return (
     <AbsoluteFill
