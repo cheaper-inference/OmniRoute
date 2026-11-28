@@ -90,6 +90,7 @@ const {
 // ANNOUNCEMENT_SEVERITY_ENABLED (public announcement severity + expiry reader, default off) takes it to 139.
 // ELECTRON_LOCAL_PORT_FALLBACK_ENABLED (desktop next-free-port search, default off) takes it to 139.
 // PLUGIN_MARKETPLACE_INTEGRITY_ENABLED (signed marketplace install, default off) takes it to 139.
+// STREAM_LENGTH_CONTINUATION_ENABLED (bounded continuation after a genuine length finish, default off) takes it to 139.
 const EXPECTED_FEATURE_FLAG_COUNT = 139;
 // tool_call wrapper repair, default on) to 86; OPENCODE_V2_CLIENT_FINGERPRINT_ENABLED
 // (#16571, OpenCode v2 client fingerprint, default off) to 87.
