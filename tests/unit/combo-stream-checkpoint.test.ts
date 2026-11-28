@@ -4,13 +4,20 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
-const previousDataDir = process.env.DATA_DIR;
+// Every setting this file changes, with the value to put back when it ends (`test:unit:fast` runs
+// all files in one process).
+const ENV_SETTINGS = {
+  APP_LOG_TO_FILE: "false",
+  DISABLE_SQLITE_AUTO_BACKUP: "true",
+  EMPTY_STREAM_SIBLING_RECOVERY_ENABLED: "false",
+  STREAM_RECOVERY_ENABLED: "false",
+};
+const previousEnv = Object.fromEntries(
+  ["DATA_DIR", ...Object.keys(ENV_SETTINGS)].map((key) => [key, process.env[key]])
+);
 const data = fs.mkdtempSync(path.join(os.tmpdir(), "combo-stream-checkpoint-"));
 process.env.DATA_DIR = data;
-process.env.APP_LOG_TO_FILE = "false";
-process.env.DISABLE_SQLITE_AUTO_BACKUP = "true";
-process.env.EMPTY_STREAM_SIBLING_RECOVERY_ENABLED = "false";
-process.env.STREAM_RECOVERY_ENABLED = "false";
+Object.assign(process.env, ENV_SETTINGS);
 
 type Options = import("../../open-sse/services/combo/types.ts").HandleComboChatOptions;
 type ReasoningCheckpoint =
@@ -177,8 +184,10 @@ test.after(async () => {
   await dispatchEvent("request.completed", {});
   await closeCallLogSaves(2000);
   resetDbInstance();
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
+  for (const [key, value] of Object.entries(previousEnv)) {
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
 });
 // Modules that captured DATA_DIR keep the path until the process ends: remove it only then.
 process.on("exit", () => fs.rmSync(data, { recursive: true, force: true }));
