@@ -6,7 +6,10 @@ import { getEncoding } from "js-tiktoken";
 import { applyRtkCompression } from "../../../open-sse/services/compression/engines/rtk/index.ts";
 import { loadRtkFilters } from "../../../open-sse/services/compression/engines/rtk/filterLoader.ts";
 import { STRUCTURAL_REGISTRY } from "../../../open-sse/services/compression/engines/rtk/renderers/index.ts";
-import { renderJsonOutput } from "../../../open-sse/services/compression/engines/rtk/renderers/jsonOutput.ts";
+import {
+  jsonCommandType,
+  renderJsonOutput,
+} from "../../../open-sse/services/compression/engines/rtk/renderers/jsonOutput.ts";
 import { detectCommandType } from "../../../open-sse/services/compression/engines/rtk/commandDetector.ts";
 
 const FIXTURES = path.join(import.meta.dirname, "fixtures", "rtk", "structural");
@@ -144,6 +147,35 @@ describe("structural JSON compaction", () => {
       out.text,
       run(INDENTED, "aws ec2 describe-vpcs --output yaml", { flag: false }).text
     );
+  });
+
+  it("routes cat of a .json file and stays linear on a hostile command", () => {
+    for (const command of [
+      "cat data.json",
+      "cat\tdata.json | head",
+      "cat  -n a/b.json",
+      "CAT x.JSON",
+    ]) {
+      assert.equal(jsonCommandType(command), "json-output", command);
+    }
+    for (const command of [
+      "cat",
+      "cat\t",
+      "cat data.jsonl",
+      "cat data.txt",
+      "cat.json",
+      "echo data.json",
+    ]) {
+      assert.equal(jsonCommandType(command), null, command);
+    }
+    // whitespace-only tails used to cost O(n^2): `cat` + many tabs and no ".json"
+    for (const filler of ["\t", " ", "\t "]) {
+      const hostile = `cat${filler}${filler.repeat(60_000)}`;
+      const started = performance.now();
+      assert.equal(jsonCommandType(hostile), null);
+      const elapsed = performance.now() - started;
+      assert.ok(elapsed < 250, `${JSON.stringify(filler)} took ${Math.round(elapsed)}ms`);
+    }
   });
 
   it("JSON already compact comes back untouched", () => {

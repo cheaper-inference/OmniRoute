@@ -69,9 +69,18 @@ export function renderJsonOutput(text: string, _detection: CommandDetectionResul
   return { text: compact, changed: true, renderer: "json-compact" };
 }
 
-const JSON_CAT_RE = /^cat\s+.*\.json\b/i;
+const CAT_COMMAND_RE = /^cat\s/i;
+const JSON_FILE_RE = /\.json\b/i;
 const AWS_COMMAND_RE = /^aws\b/i;
 const AWS_OUTPUT_FLAG_RE = /(?:^|\s)--output(?:=|\s+)(\S+)/i;
+
+/**
+ * `cat` of a `.json` file. Two linear tests instead of `^cat\s+.*\.json`, whose `\s+` followed by
+ * `.*` backtracks quadratically on `cat` plus a long run of whitespace.
+ */
+function isCatOfJsonFile(command: string): boolean {
+  return CAT_COMMAND_RE.test(command) && JSON_FILE_RE.test(command.slice(4));
+}
 
 /**
  * The structural format a command produces JSON for, or null. `jq` and `cat x.json` print JSON by
@@ -79,7 +88,7 @@ const AWS_OUTPUT_FLAG_RE = /(?:^|\s)--output(?:=|\s+)(\S+)/i;
  * same one the legacy detector uses, so the `renderers` allowlist reads the same on both paths.
  */
 export function jsonCommandType(command: string): "json-output" | "aws" | null {
-  if (/^jq\b/i.test(command) || JSON_CAT_RE.test(command)) return "json-output";
+  if (/^jq\b/i.test(command) || isCatOfJsonFile(command)) return "json-output";
   if (!AWS_COMMAND_RE.test(command)) return null;
   const format = AWS_OUTPUT_FLAG_RE.exec(command)?.[1]?.replace(/^["']|["']$/g, "");
   return format === undefined || format.toLowerCase() === "json" ? "aws" : null;
