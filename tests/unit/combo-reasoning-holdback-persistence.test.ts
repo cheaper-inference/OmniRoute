@@ -33,7 +33,9 @@ const { clearPendingRequests, getPendingById, trackPendingRequest } =
 const originalFetch = globalThis.fetch;
 const DRAFT = "TOP-SECRET-DRAFT-TEXT-4711";
 
-function draftBody() {
+const DELIVERED = "DELIVERED-TEXT-SENTINEL-0815";
+
+function draftBody(afterCut = false) {
   const original = {
     model: "gpt-4o-mini",
     stream: false,
@@ -41,8 +43,8 @@ function draftBody() {
   };
   const withDraft = makeCheckpointRequest(
     original,
-    { text: "", reasoning: DRAFT, truncated: false },
-    "before-answer"
+    { text: afterCut ? DELIVERED : "", reasoning: DRAFT, truncated: false },
+    afterCut ? "after-cut" : "before-answer"
   );
   assert.ok(withDraft, "the fixture must carry a draft");
   return { original, withDraft };
@@ -67,7 +69,7 @@ async function latestCallLog() {
 }
 
 /** Drive the real handleChatCore with a draft-bearing body against a failing upstream. */
-async function persistedAfter(mark: boolean) {
+async function persistedAfter(mark: boolean, afterCut = false) {
   await waitForCallLogSaves(CALL_LOG_SETTLE_TIMEOUT_MS);
   core.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
@@ -78,7 +80,7 @@ async function persistedAfter(mark: boolean) {
     sent.push(String(init?.body ?? ""));
     throw new Error("Connection refused");
   };
-  const { original, withDraft } = draftBody();
+  const { original, withDraft } = draftBody(afterCut);
   const result = await handleChatCore({
     body: mark ? markUpstreamOnlyBody(structuredClone(withDraft)) : structuredClone(withDraft),
     modelInfo: { provider: "openai", model: "gpt-4o-mini", extendedContext: false },
@@ -176,4 +178,15 @@ test("the live request preview of an upstream-only body shows neither the draft 
   } finally {
     clearPendingRequests();
   }
+});
+
+test("a stream-resumption body carries the delivered text and the draft upstream only", async () => {
+  const control = await persistedAfter(false, true);
+  assert.ok(JSON.stringify(control.detail).includes(DELIVERED), "the control run keeps the text");
+  const { detail, sent } = await persistedAfter(true, true);
+  assert.ok(sent.some((payload) => payload.includes(DELIVERED) && payload.includes(DRAFT)));
+  assert.equal(detail.requestBody, null);
+  const stored = JSON.stringify(detail);
+  assert.equal(stored.includes(DELIVERED), false, "no persisted field may hold the delivered text");
+  assert.equal(stored.includes(DRAFT), false, "no persisted field may hold the draft");
 });
