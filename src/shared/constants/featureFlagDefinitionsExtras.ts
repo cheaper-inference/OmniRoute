@@ -7,6 +7,7 @@ import { CODEBUDDY_TELEMETRY_ENABLED_FLAG } from "./featureFlagDefinitionsCodebu
 import { AGENT_SESSION_MESSAGES_ENABLED_FLAG } from "./agentSessionFeatureFlagDefinitions";
 import { ANNOUNCEMENT_SEVERITY_ENABLED_FLAG } from "./featureFlagDefinitionsAnnouncementSeverity";
 import { ELECTRON_LOCAL_PORT_FALLBACK_ENABLED_FLAG } from "./featureFlagDefinitionsElectronPortFallback";
+import { PLUGIN_MARKETPLACE_INTEGRITY_ENABLED_FLAG } from "./featureFlagDefinitionsMarketplaceIntegrity";
 
 /**
  * Flags kept out of featureFlagDefinitions.ts because that file sits at its file-size cap.
@@ -35,4 +36,5 @@ export const EXTRA_FEATURE_FLAG_DEFINITIONS: FeatureFlagDefinition[] = [
   },
   ANNOUNCEMENT_SEVERITY_ENABLED_FLAG,
   ELECTRON_LOCAL_PORT_FALLBACK_ENABLED_FLAG,
+  PLUGIN_MARKETPLACE_INTEGRITY_ENABLED_FLAG,
 ];
