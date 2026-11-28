@@ -112,16 +112,25 @@ function buildTinyWavFile(): File {
   );
 }
 
+function buildProbeHeaders(apiKey?: string, anthropic = false): Record<string, string> {
+  const headers: Record<string, string> = {};
+  if (anthropic) headers["anthropic-version"] = "2023-06-01";
+  if (apiKey) {
+    // Anthropic-compatible hybrid proxies may authenticate with the Bearer token.
+    headers.Authorization = `Bearer ${apiKey}`;
+    if (anthropic) headers["x-api-key"] = apiKey;
+  }
+  return headers;
+}
+
 async function probeChatFallback({
   baseUrl,
-  apiKey,
+  headers,
   modelId,
-  extraHeaders = {},
 }: {
   baseUrl: string;
-  apiKey: string;
+  headers: Record<string, string>;
   modelId: string;
-  extraHeaders?: Record<string, string>;
 }) {
   const chatUrl = `${baseUrl.replace(/\/$/, "")}/chat/completions`;
   return safeOutboundFetch(chatUrl, {
@@ -129,9 +138,8 @@ async function probeChatFallback({
     guard: getProviderValidationGuard(),
     method: "POST",
     headers: {
-      Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
-      ...extraHeaders,
+      ...headers,
     },
     body: JSON.stringify({
       model: modelId,
@@ -143,11 +151,11 @@ async function probeChatFallback({
 
 async function probeAudioTranscriptionFallback({
   baseUrl,
-  apiKey,
+  headers,
   modelId,
 }: {
   baseUrl: string;
-  apiKey: string;
+  headers: Record<string, string>;
   modelId: string;
 }) {
   const formData = new FormData();
@@ -158,7 +166,7 @@ async function probeAudioTranscriptionFallback({
     ...SAFE_OUTBOUND_FETCH_PRESETS.validationRead,
     guard: getProviderValidationGuard(),
     method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}` },
+    headers,
     body: formData,
   });
 }
@@ -173,7 +181,7 @@ function sanitizeAuditBaseUrl(baseUrl: string) {
   }
 }
 
-// POST /api/provider-nodes/validate - Validate API key against base URL
+// POST /api/provider-nodes/validate - Validate a compatible provider endpoint
 export async function POST(request) {
   const authError = await requireManagementAuth(request);
   if (authError) return authError;
@@ -218,6 +226,8 @@ export async function POST(request) {
       );
     }
 
+    const probeHeaders = buildProbeHeaders(apiKey, type === "anthropic-compatible");
+
     // Anthropic Compatible Validation
     if (type === "anthropic-compatible") {
       if (compatMode === "cc") {
@@ -254,11 +264,7 @@ export async function POST(request) {
         ...SAFE_OUTBOUND_FETCH_PRESETS.validationRead,
         guard: getProviderValidationGuard(),
         method: "GET",
-        headers: {
-          "x-api-key": apiKey,
-          "anthropic-version": "2023-06-01",
-          Authorization: `Bearer ${apiKey}`, // Add Bearer token for hybrid proxies
-        },
+        headers: probeHeaders,
       });
 
       if (res.ok) return NextResponse.json({ valid: true, error: null });
@@ -271,9 +277,8 @@ export async function POST(request) {
       if (trimmedModelId) {
         const chatRes = await probeChatFallback({
           baseUrl: normalizedBase,
-          apiKey: apiKey ?? "",
+          headers: probeHeaders,
           modelId: trimmedModelId,
-          extraHeaders: { "x-api-key": apiKey ?? "", "anthropic-version": "2023-06-01" },
         });
         if (chatRes.ok) return NextResponse.json({ valid: true, error: null, method: "chat" });
         return NextResponse.json({
@@ -298,7 +303,7 @@ export async function POST(request) {
       }
       const transcriptionRes = await probeAudioTranscriptionFallback({
         baseUrl: openAiBase,
-        apiKey: apiKey ?? "",
+        headers: probeHeaders,
         modelId: trimmedModelId,
       });
       if (transcriptionRes.ok) {
@@ -315,7 +320,7 @@ export async function POST(request) {
     const res = await safeOutboundFetch(modelsUrl, {
       ...SAFE_OUTBOUND_FETCH_PRESETS.validationRead,
       guard: getProviderValidationGuard(),
-      headers: { Authorization: `Bearer ${apiKey}` },
+      headers: probeHeaders,
     });
 
     if (res.ok) return NextResponse.json({ valid: true, error: null });
@@ -325,7 +330,7 @@ export async function POST(request) {
     if (trimmedModelId) {
       const chatRes = await probeChatFallback({
         baseUrl: openAiBase,
-        apiKey: apiKey ?? "",
+        headers: probeHeaders,
         modelId: trimmedModelId,
       });
       if (chatRes.ok) return NextResponse.json({ valid: true, error: null, method: "chat" });
