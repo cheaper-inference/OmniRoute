@@ -72,7 +72,7 @@ for (const fail of [false, true]) {
       },
     });
     assert.equal(observed.command, "curl");
-    assert.ok(observed.argv.includes("smtps://smtp.gmail.com:465"));
+    assert.equal(observed.argv[observed.argv.indexOf("--url") + 1], "smtps://smtp.gmail.com:465");
     for (const [name, value] of Object.entries(env)) {
       assert.ok(observed.argv.every((arg) => !arg.includes(value)));
       assert.equal(observed.childEnv[name], undefined);
