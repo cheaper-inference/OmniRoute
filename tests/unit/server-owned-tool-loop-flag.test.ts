@@ -94,6 +94,7 @@ describe("feature-flags-settings count update", () => {
     // AGENT_SESSION_MESSAGES_ENABLED (#14864, opt-in session turn capture, default off) to 138.
     // AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED (default off) to 139.
     // ANNOUNCEMENT_SEVERITY_ENABLED (public announcement severity + expiry reader, default off) to 139.
+    // ELECTRON_LOCAL_PORT_FALLBACK_ENABLED (desktop next-free-port search, default off) to 139.
     assert.equal(FEATURE_FLAG_DEFINITIONS.length, 139);
     // COMPRESSION_CACHE_AUTOMATIC_PREFIX_ESTIMATE (#17114, default off) to 114.
     // CURSOR_GROK_47_DROP_MAX_EFFORT (#17386, default off) to 112.

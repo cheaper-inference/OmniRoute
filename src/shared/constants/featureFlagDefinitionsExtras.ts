@@ -6,6 +6,7 @@ import { QUOTA_DAILY_REVALIDATION_FLAG } from "./featureFlagDefinitionsQuotaReva
 import { CODEBUDDY_TELEMETRY_ENABLED_FLAG } from "./featureFlagDefinitionsCodebuddy";
 import { AGENT_SESSION_MESSAGES_ENABLED_FLAG } from "./agentSessionFeatureFlagDefinitions";
 import { ANNOUNCEMENT_SEVERITY_ENABLED_FLAG } from "./featureFlagDefinitionsAnnouncementSeverity";
+import { ELECTRON_LOCAL_PORT_FALLBACK_ENABLED_FLAG } from "./featureFlagDefinitionsElectronPortFallback";
 
 /**
  * Flags kept out of featureFlagDefinitions.ts because that file sits at its file-size cap.
@@ -33,4 +34,5 @@ export const EXTRA_FEATURE_FLAG_DEFINITIONS: FeatureFlagDefinition[] = [
     warningLevel: "info",
   },
   ANNOUNCEMENT_SEVERITY_ENABLED_FLAG,
+  ELECTRON_LOCAL_PORT_FALLBACK_ENABLED_FLAG,
 ];
