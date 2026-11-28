@@ -9,6 +9,7 @@ import { ANNOUNCEMENT_SEVERITY_ENABLED_FLAG } from "./featureFlagDefinitionsAnno
 import { ELECTRON_LOCAL_PORT_FALLBACK_ENABLED_FLAG } from "./featureFlagDefinitionsElectronPortFallback";
 import { PLUGIN_MARKETPLACE_INTEGRITY_ENABLED_FLAG } from "./featureFlagDefinitionsMarketplaceIntegrity";
 import { STREAM_LENGTH_CONTINUATION_ENABLED_FLAG } from "./featureFlagDefinitionsStreamLengthContinuation";
+import { MANAGED_UPDATE_ROLLBACK_FLAG } from "./featureFlagDefinitionsManagedUpdate";
 
 /**
  * Flags kept out of featureFlagDefinitions.ts because that file sits at its file-size cap.
@@ -39,4 +40,5 @@ export const EXTRA_FEATURE_FLAG_DEFINITIONS: FeatureFlagDefinition[] = [
   ELECTRON_LOCAL_PORT_FALLBACK_ENABLED_FLAG,
   PLUGIN_MARKETPLACE_INTEGRITY_ENABLED_FLAG,
   STREAM_LENGTH_CONTINUATION_ENABLED_FLAG,
+  MANAGED_UPDATE_ROLLBACK_FLAG,
 ];
