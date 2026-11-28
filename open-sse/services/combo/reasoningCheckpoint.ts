@@ -57,6 +57,23 @@ export const COMBO_CHECKPOINT_RESUME_FIELD = "_omnirouteComboCheckpointResume";
  */
 export const COMBO_REPLACEMENT_FIELD = "_omnirouteComboReplacement";
 
+/**
+ * What the combo's marks on a dispatched body mean to the upstream handler: a dispatch whose cut
+ * the combo resumes, or the replacement itself, leaves the same-target continuation to the
+ * combo, and the replacement is also never reopened at its own target.
+ */
+export function readComboDispatchFlags(body: unknown): {
+  yieldsToCombo: boolean;
+  recoveryOptions: { maxEarlyRetries?: number };
+} {
+  const marks = (body ?? {}) as Record<string, unknown>;
+  const replacement = marks[COMBO_REPLACEMENT_FIELD] === true;
+  return {
+    yieldsToCombo: replacement || marks[COMBO_CHECKPOINT_RESUME_FIELD] === true,
+    recoveryOptions: replacement ? { maxEarlyRetries: 0 } : {},
+  };
+}
+
 /** Code points of the delivered text the replacement must echo before its own words. */
 const ANCHOR_CODE_POINTS = 64;
 

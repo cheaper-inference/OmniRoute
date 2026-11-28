@@ -87,10 +87,7 @@ import { buildContinuationLogHooks } from "./recoveryTraceLogging.ts";
 import { formatStreamRecoveryRetryWarning } from "./streamErrorResult.ts";
 import { injectSystemPromptPostTranslation } from "../../services/systemPrompt.ts";
 import type { ToolDisclosureConfig } from "../../utils/toolDisclosure.ts";
-import {
-  COMBO_CHECKPOINT_RESUME_FIELD,
-  COMBO_REPLACEMENT_FIELD,
-} from "../../services/combo/reasoningCheckpoint.ts";
+import { readComboDispatchFlags } from "../../services/combo/reasoningCheckpoint.ts";
 
 export type ChatCoreExecutorResult = {
   upstreamHttpSelection?: HttpAttemptSelection | null;
@@ -247,9 +244,8 @@ export async function executeProviderRequest(
   const body = rawBody;
   // The combo marked this attempt: it resumes a cut at its next target, so the same-target
   // continuation after commitment stays out of the way (a pre-content retry is unaffected).
-  const comboResumesCut = body?.[COMBO_CHECKPOINT_RESUME_FIELD] === true;
   // The replacement dispatch of a resumed stream is one budgeted request: no same-target reopen.
-  const comboReplacement = body?.[COMBO_REPLACEMENT_FIELD] === true;
+  const comboDispatch = readComboDispatchFlags(body);
   const recordResponseKeyHealth = (
     response: Response,
     creds: Record<string, unknown>,
@@ -611,7 +607,7 @@ export async function executeProviderRequest(
                   const goalOverride = !operatorExplicit && agentGoalPolicy.streamRecoveryEnabled;
                   streamRecoveryEnabled = sr.enabled || goalOverride;
                   continueMidStreamEnabled =
-                    sr.continueMidStream === true && !comboResumesCut && !comboReplacement;
+                    sr.continueMidStream === true && !comboDispatch.yieldsToCombo;
                   throughputWatchdog = sr.throughputWatchdog;
                   if (goalOverride && !sr.enabled) {
                     log?.info?.(
@@ -718,7 +714,7 @@ export async function executeProviderRequest(
                         )
                       ),
                     continueStream,
-                    ...(comboReplacement ? { maxEarlyRetries: 0 } : {}),
+                    ...comboDispatch.recoveryOptions,
                     ...buildContinuationLogHooks(log, correlationId),
                     throughputWatchdog,
                     onWatchdogAbort: () =>
