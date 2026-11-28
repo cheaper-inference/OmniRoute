@@ -129,3 +129,89 @@ test("a credential in the reopened tail is still redacted", async () => {
   assert.ok(!output.includes(secret), "the key must not reach the client");
   assert.ok(output.includes("REDACTED"), "the drained tail is masked before it is emitted");
 });
+
+test("reopening a channel does not release a key that is still arriving", async () => {
+  // The reasoning buffer ends mid-key, still under the 20-character body the catalog needs.
+  // Releasing it on reopen splits the key across two deltas: the prefix leaves in clear and
+  // the remainder no longer carries the `sk-` anchor, so neither half can ever be matched.
+  const head = `sk-${"A".repeat(10)}`;
+  const rest = "B".repeat(30);
+  const output = await runTransform(createCredentialSseTransform(), [
+    thinking(`${"r ".repeat(300)}${head}`),
+    answer("a ".repeat(350)),
+    thinking(rest),
+    done,
+  ]);
+  const reasoning = channelRuns(frames(output))
+    .filter((run) => run.field === "reasoning_content")
+    .map((run) => run.text)
+    .join("");
+
+  assert.ok(!reasoning.includes(`${head}${rest}`), "the completed key must not reach the client");
+  assert.ok(!output.includes(`${head}${rest}`), "the key must not reach the client in any field");
+});
+
+test("a frame that lists content first still emits the held reasoning tail first", async () => {
+  const mixed = (payload: Record<string, string>) =>
+    `data: ${JSON.stringify({ choices: [{ index: 0, delta: payload }] })}\n\n`;
+  const output = await runTransform(createCredentialSseTransform(), [
+    thinking("old "),
+    mixed({ content: "answer ", reasoning_content: "new " }),
+    done,
+  ]);
+  const runs = channelRuns(frames(output));
+
+  assert.deepEqual(
+    runs.map((run) => run.field),
+    ["reasoning_content", "content"],
+    "the reopened channel still comes first"
+  );
+  assert.equal(runs[0].text, "old new ", "the held tail precedes the incoming reasoning text");
+  assert.equal(runs[1].text, "answer ");
+});
+
+test("a tool-call delta reopens the quiet reasoning channel first", async () => {
+  const toolCall =
+    `data: ${JSON.stringify({
+      choices: [
+        {
+          index: 0,
+          delta: {
+            tool_calls: [
+              { index: 0, id: "call_1", type: "function", function: { name: "f", arguments: '{"a"' } },
+            ],
+          },
+        },
+      ],
+    })}\n\n`;
+  const output = await runTransform(createCredentialSseTransform(), [
+    thinking("r ".repeat(350)),
+    toolCall,
+    done,
+  ]);
+  // Walk frames up to the one that carries the tool call: with the old path the held
+  // 512-character window stayed in memory and landed after it, so the prefix is short.
+  let reasoningBeforeTool = "";
+  let sawToolCall = false;
+  for (const frame of frames(output)) {
+    const delta = frame.choices?.[0]?.delta ?? {};
+    const held = delta.reasoning_content;
+    if (typeof held === "string") reasoningBeforeTool += held;
+    if ("tool_calls" in delta) {
+      sawToolCall = true;
+      break;
+    }
+  }
+
+  assert.ok(sawToolCall, "the tool call reaches the client");
+  assert.equal(
+    reasoningBeforeTool.length,
+    700,
+    "the quiet reasoning channel is drained before the tool call, not after it"
+  );
+  assert.equal(
+    channelRuns(frames(output)).filter((run) => run.field === "reasoning_content").length,
+    1,
+    "the drained tail is not emitted twice"
+  );
+});

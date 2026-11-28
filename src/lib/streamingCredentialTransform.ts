@@ -542,6 +542,11 @@ function markUnclosedBeginHead(text: string): string {
   return `${text.slice(0, at)}[REDACTED:private_key]`;
 }
 
+/** A delta field's string value, or "" when absent — the reopened tail always precedes it. */
+function existingString(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
 function drainOverflow(state: DrainState, buffers: TextBuffers, field: BufferedField): string {
   const raw = buffers[field];
   const desired = Math.max(0, raw.length - Math.min(state.windowSize, state.maxBufferedBytes));
@@ -585,11 +590,25 @@ function drainWindow(
   return redactOutsideDataUrls(raw.slice(0, emitLength));
 }
 
+/**
+ * Release what a reopened channel has held, but never bytes that could still begin or
+ * complete a credential match: the same cut the windowed drain applies, without the window
+ * floor, so a reopen emits everything that is definitively safe and keeps the rest buffered
+ * for the normal drain or the stop flush. Releasing the whole field here would split a key
+ * across two deltas — the prefix leaves through `redactOutsideDataUrls`, which cannot match a
+ * pattern that has not finished arriving, and the tail follows in the next delta.
+ */
 function drainWholeField(state: DrainState, buffers: TextBuffers, field: BufferedField): string {
   const raw = buffers[field];
   if (!raw) return "";
-  state.replace(buffers, field, "");
-  return markUnclosedBeginHead(redactOutsideDataUrls(raw));
+  let emitLength = credentialSafeCut(raw, raw.length);
+  const partial = findCredentialPartialTailIndex(raw);
+  if (partial !== undefined && emitLength > partial) emitLength = partial;
+  const unclosedBegin = findUnclosedBeginIndex(raw);
+  if (unclosedBegin !== undefined && emitLength > unclosedBegin) emitLength = unclosedBegin;
+  emitLength = backOffSurrogate(raw, emitLength);
+  state.replace(buffers, field, raw.slice(emitLength));
+  return redactOutsideDataUrls(raw.slice(0, emitLength));
 }
 
 function appendAndDrain(
@@ -700,7 +719,19 @@ export function createCredentialSseTransform(
     return flushed;
   };
 
-  const activeFields = new Map<string, BufferedField>();
+  /** The channel that most recently spoke, per Chat Completions choice. */
+  const activeChannels = new Map<string, { field: BufferedField; index: string }>();
+  /**
+   * Text this transform wrote into an incoming delta itself. The walker visits that key
+   * afterwards, so without this it would buffer the reopened tail a second time and the
+   * client would see it again at end of stream instead of in this frame.
+   */
+  const selfWritten = new Map<string, string>();
+  const TEXT_BUFFER_FIELDS: Record<string, true> = {
+    content: true,
+    reasoning: true,
+    reasoning_content: true,
+  };
 
   /**
    * Reopen a channel that went quiet before another channel started. Its held tail
@@ -708,6 +739,11 @@ export function createCredentialSseTransform(
    * client that renders blocks in arrival order shows reasoning after the answer
    * (issue #21545). Only Chat Completions is handled here: its delta can carry both
    * fields in one frame, and key insertion order defines what the client sees first.
+   *
+   * The held tail always goes *before* the incoming text. When the incoming frame
+   * already carries the reopened key, that value is processed later by the walker, so
+   * the tail is prepended to it here; appending would emit "new old" for a frame that
+   * lists `content` before `reasoning_content`.
    */
   const reopenInactiveChannel = (
     root: unknown,
@@ -719,38 +755,61 @@ export function createCredentialSseTransform(
     if (isStopSignal || !root || typeof root !== "object" || !("choices" in root)) return;
     const choices = root.choices;
     if (!Array.isArray(choices)) return;
-    const previous = activeFields.get(String(index));
-    if (!previous || previous === field) return;
-    if (
-      previous === "toolArgs" ||
-      previous === "partialJson" ||
-      field === "toolArgs" ||
-      field === "partialJson"
-    )
-      return;
-    const buffers = store.get(index);
-    if (!buffers[previous]) return;
     const choiceIndex = Number(String(index).split("_")[0] ?? 0);
-    let delta: Record<string, unknown> | undefined;
-    for (const entry of choices) {
-      if (!entry || typeof entry !== "object") continue;
+    const previous = activeChannels.get(String(choiceIndex));
+    if (!previous) return;
+    if (previous.field === field && previous.index === String(index)) return;
+    const choicesEntry = choices.find((entry) => {
+      if (!entry || typeof entry !== "object") return false;
       const idx = "index" in entry && typeof entry.index === "number" ? entry.index : 0;
-      if (idx !== choiceIndex) continue;
-      if ("delta" in entry && entry.delta && typeof entry.delta === "object") {
-        // Mutation target for the reopened field; the object shape is checked above.
-        delta = entry.delta as Record<string, unknown>;
-      }
-      break;
-    }
-    if (!delta) return;
-    const tail = drainWholeField(state, buffers, previous);
+      return idx === choiceIndex;
+    }) as { delta?: Record<string, unknown> } | undefined;
+    const delta = choicesEntry?.delta;
+    if (!delta || typeof delta !== "object") return;
+
+    const buffers = store.get(previous.index);
+    if (!buffers[previous.field]) return;
+    const tail = drainWholeField(state, buffers, previous.field);
     if (!tail) return;
-    // Drop the incoming key first, so the assignment that follows the processor call
-    // re-appends it after the reopened field.
-    delete delta[fieldName ?? String(field)];
-    const previousKey = String(previous);
-    const already = delta[previousKey];
-    delta[previousKey] = (typeof already === "string" ? already : "") + tail;
+
+    if (TEXT_BUFFER_FIELDS[previous.field]) {
+      // Reopened text: the walker appends the incoming value after this assignment, so
+      // the incoming key stays last and the held tail reads first.
+      if (field === "toolArgs" || field === "partialJson") {
+        // Tool arguments are the incoming channel; their own key must follow the text.
+        const toolCalls = delta.tool_calls;
+        if (toolCalls !== undefined) delete delta.tool_calls;
+        delta[String(previous.field)] = tail + existingString(delta[String(previous.field)]);
+        if (toolCalls !== undefined) delta.tool_calls = toolCalls;
+        return;
+      }
+      const previousKey = fieldName === String(previous.field) ? fieldName : String(previous.field);
+      delete delta[fieldName ?? String(field)];
+      const merged = tail + existingString(delta[previousKey]);
+      delta[previousKey] = merged;
+      selfWritten.set(`${previous.index}|${previous.field}`, merged);
+      return;
+    }
+
+    // Reopened tool arguments: emit the held JSON fragment as this call's arguments,
+    // ordered before the text the incoming frame starts.
+    const toolIdx = Number(String(previous.index).split("_")[1] ?? 0);
+    const textKey = fieldName ?? String(field);
+    delete delta[textKey];
+    const calls = Array.isArray(delta.tool_calls) ? delta.tool_calls : [];
+    delta.tool_calls = calls;
+    const slot = calls.findIndex(
+      (call) => !!call && typeof call === "object" && (call as { index?: unknown }).index === toolIdx
+    );
+    const entry = { index: toolIdx, function: { arguments: tail } };
+    if (slot >= 0) {
+      const existing = calls[slot] as { function?: { arguments?: unknown } };
+      existing.function = {
+        arguments: tail + existingString(existing.function?.arguments),
+      };
+    } else {
+      calls.push(entry);
+    }
   };
 
   const processor = (
@@ -764,9 +823,18 @@ export function createCredentialSseTransform(
   ): string => {
     const field = bufferField(category, fieldName);
     if (isSnapshot) return redactOutsideDataUrls(text);
+    const writtenKey = `${String(index)}|${String(field)}`;
+    if (selfWritten.get(writtenKey) === text) {
+      // Already sanitized when the reopen wrote it; buffering it again would emit it at
+      // end of stream, after the channel that reopened this one.
+      selfWritten.delete(writtenKey);
+      return text;
+    }
     reopenInactiveChannel(root, index, field, fieldName, isStopSignal);
     const processed = appendAndDrain(state, store, field, index, text, isStopSignal);
-    if (!isStopSignal && text) activeFields.set(String(index), field);
+    if (!isStopSignal && text) {
+      activeChannels.set(String(index).split("_")[0] ?? "0", { field, index: String(index) });
+    }
     return processed;
   };
 
