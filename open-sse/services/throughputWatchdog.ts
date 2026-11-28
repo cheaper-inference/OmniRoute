@@ -202,11 +202,16 @@ export class ThroughputWatchdog {
     const windowBytes = this.samples.reduce((sum, sample) => sum + sample.bytes, 0);
     const elapsed = at - (this.startedAt ?? at);
     const rate = windowBytes / Math.max(1, this.windowMs / 1000);
-    const settled = this.windowRestartedAt === null || at - this.windowRestartedAt >= this.windowMs;
-    const ready = elapsed >= this.warmupMs + this.windowMs && settled;
+    const ready = this.isReady(at, elapsed);
     const measurable = windowBytes === 0 || windowBytes >= this.minimumBytes;
     const abort = ready && !this.protectedPhase && measurable && rate < this.minimumRate;
     return this.decision(abort, windowBytes, rate);
+  }
+
+  /** Warm-up and a full window are over, and any restartWindow() has had a full window too. */
+  private isReady(at: number, elapsed: number): boolean {
+    if (elapsed < this.warmupMs + this.windowMs) return false;
+    return this.windowRestartedAt === null || at - this.windowRestartedAt >= this.windowMs;
   }
 
   private decision(
