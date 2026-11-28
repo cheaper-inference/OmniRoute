@@ -2350,12 +2350,13 @@ async function handleSingleModelChat(
         staleCodexReselected = true;
         continue;
       }
+      const releaseAttempt = () => {
+        releaseOAuthSession();
+        agyLease.release(leaseId);
+      };
       const museBindFailure =
         museOwner &&
-        muse.bindMuseOwner(museOwner, credentials, refreshedCredentials, () => {
-          releaseOAuthSession();
-          agyLease.release(leaseId);
-        });
+        muse.bindMuseOwner(museOwner, credentials, refreshedCredentials, releaseAttempt);
       if (museBindFailure) return museBindFailure;
       const storeEnabled = isOpenAIResponsesStoreEnabled(
         refreshedCredentials?.providerSpecificData ?? credentials?.providerSpecificData
@@ -2429,12 +2430,8 @@ async function handleSingleModelChat(
           ? { ...preferredFailoverSettings, enabled: false }
           : preferredFailoverSettings
       );
-      const transportRejection = await authorizeRequiredApiKeyStream(requestSignal);
-      if (transportRejection) {
-        releaseOAuthSession();
-        agyLease.release(leaseId);
-        return transportRejection;
-      }
+      const transportRejection = await authorizeRequiredApiKeyStream(requestSignal, releaseAttempt);
+      if (transportRejection) return transportRejection;
       // 4. Execute chat via core after breaker gate checks (with optional TLS tracking)
       if (telemetry) telemetry.startPhase("connect");
       let execution: Awaited<ReturnType<typeof dispatchChatWithAffinityEviction>>;

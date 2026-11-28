@@ -34,19 +34,24 @@ export function rejectUnavailableRequiredApiKeyStream(): Response {
   return requiredApiKeyUnavailable();
 }
 
-/** Called after key policy checks and before provider dispatch. */
+/** Called after key policy checks, with optional cleanup before returning a rejection. */
 export async function authorizeRequiredApiKeyStream(
-  signal?: AbortSignal | null
+  signal?: AbortSignal | null,
+  onRejection?: () => void
 ): Promise<Response | null> {
   const authorization = authorizations.getStore();
   if (!authorization) return null;
-  if (signal?.aborted) return cancelledResponse();
+  const reject = (response: Response) => {
+    onRejection?.();
+    return response;
+  };
+  if (signal?.aborted) return reject(cancelledResponse());
   if (authorization.authorized) return null;
 
   const key = await resolveRequiredApiKey();
-  if (signal?.aborted) return cancelledResponse();
+  if (signal?.aborted) return reject(cancelledResponse());
   if (authorization.authorized) return null;
-  if (!key) return rejectUnavailableRequiredApiKeyStream();
+  if (!key) return reject(rejectUnavailableRequiredApiKeyStream());
 
   authorization.authorized = true;
   authorization.decision.resolve("authorized");
