@@ -456,3 +456,38 @@ test("unclosed private key header in the finish_reason chunk is still stamped", 
   assert.ok(!output.includes(header), "key header must not leak in clear");
   assert.match(output, /\[REDACTED:private_key\]/);
 });
+
+// Antigravity folds `usage` (including usage_evidence enum labels) into the same frame that
+// carries the stop signal, which is exactly when the transform flushes a buffered answer tail.
+// Walking into that subtree classified `usage_evidence.input.source` ("reported") as answer
+// text, so the tail was appended to that label and the visible delta arrived empty.
+test("metering evidence in the stop frame does not absorb the answer tail", async () => {
+  const answer = "Rock ready. Speak.";
+  const output = await runTransform(createCredentialSseTransform(), [
+    chatChunk({ role: "assistant" }),
+    chatChunk({ content: answer }),
+    chatChunk({}, "stop", {
+      usage: {
+        prompt_tokens: 7,
+        completion_tokens: 5,
+        total_tokens: 233,
+        usage_evidence: {
+          input: { source: "reported" },
+          output: { source: "reported" },
+          cacheRead: { source: "unknown" },
+          cacheCreation: { source: "unknown" },
+        },
+      },
+    }),
+    "data: [DONE]\n\n",
+  ]);
+
+  const { content } = accumulateChat(parseChatEvents(output));
+  assert.equal(content, answer, "answer text must reach the delta, not the evidence label");
+  assert.equal(
+    output.includes(`"source":"${answer}reported"`),
+    false,
+    "evidence labels stay intact"
+  );
+  assert.match(output, /"usage_evidence":\{"input":\{"source":"reported"/);
+});
