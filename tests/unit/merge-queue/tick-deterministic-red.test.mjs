@@ -427,6 +427,27 @@ test("deterministicChecks: optional, default []; a list of distinct non-empty ch
     assert.equal(result.ok, true, JSON.stringify(result.errors));
     assert.deepEqual(result.config.deterministicChecks, value);
   }
+  // A required or aggregate check always keeps its re-run: the gate a landing rests on is never
+  // classified early, and an aggregate only repeats the failure of another job.
+  const gate = "must not be a required or aggregate check";
+  for (const [value, errors] of [
+    [["Lint", "Gate / CI"], [`deterministicChecks[1]: ${gate}`]],
+    [["Merge integrity (changelog + generated skills)"], [`deterministicChecks[0]: ${gate}`]],
+    [
+      ["Gate / Quality", "Lint", "Gate / CI"],
+      [`deterministicChecks[0]: ${gate}`, `deterministicChecks[2]: ${gate}`],
+    ],
+  ]) {
+    const result = validateConfig({ ...raw, deterministicChecks: value });
+    assert.equal(result.ok, false, JSON.stringify(value));
+    assert.deepEqual(result.errors, errors, JSON.stringify(value));
+  }
+  const aggregateOnly = validateConfig({
+    ...raw,
+    aggregateChecks: [...raw.aggregateChecks, "Summary"],
+    deterministicChecks: ["Summary"],
+  });
+  assert.deepEqual(aggregateOnly.errors, [`deterministicChecks[0]: ${gate}`]);
   for (const [value, errors] of [
     ["Lint", ["deterministicChecks: expected an array of check names"]],
     [null, ["deterministicChecks: expected an array of check names"]],

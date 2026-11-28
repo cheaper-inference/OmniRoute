@@ -230,7 +230,8 @@ function validateLanes(raw, errors) {
  * @property {number} infraRetries             re-runs of the same candidate on infra failure
  * @property {0|1} flakyReruns                 optional, default 1: re-runs of a red candidate's
  *                                             failed jobs (same run) before it is classified
- * @property {string[]} deterministicChecks    optional, default []: checks whose `failure` a re-run
+ * @property {string[]} deterministicChecks    optional, default [], none of them a required or
+ *                                             aggregate check: checks whose `failure` a re-run
  *                                             cannot change (lint, typecheck, ratchets, docs,
  *                                             i18n): a red candidate with one is classified at
  *                                             once, without waiting for its other jobs or a re-run
@@ -374,6 +375,15 @@ export function validateConfig(raw) {
     });
     if (new Set(deterministicChecks).size !== deterministicChecks.length)
       errors.push("deterministicChecks: duplicate check names");
+    // A required check is the gate a landing rests on, and an aggregate one only repeats the
+    // failure of another job: neither is ever classified without its re-run.
+    const gates = [raw.requiredChecks, raw.aggregateChecks].flatMap((list) =>
+      Array.isArray(list) ? list : []
+    );
+    deterministicChecks.forEach((name, i) => {
+      if (gates.includes(name))
+        errors.push(`deterministicChecks[${i}]: must not be a required or aggregate check`);
+    });
   }
   if (typeof raw.preferGreenPrChecks !== "boolean")
     errors.push("preferGreenPrChecks: expected boolean");

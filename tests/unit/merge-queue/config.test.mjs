@@ -127,6 +127,13 @@ const ConfigSchema = z
     return lanes[0] !== lanes[1] && !lanes.some((l) => others.includes(l));
   })
   .refine((c) => !c.requiredChecks.some((name) => c.advisoryChecks.includes(name)))
+  // a required or aggregate check is never classified without its re-run
+  .refine(
+    (c) =>
+      !c.deterministicChecks.some((name) =>
+        [...c.requiredChecks, ...c.aggregateChecks].includes(name)
+      )
+  )
   .refine((c) => ![...c.requiredChecks, ...c.aggregateChecks].includes(c.landing.statusContext));
 
 test("the shipped config passes the Zod schema and the runtime validator", () => {
@@ -635,6 +642,13 @@ const MUTATIONS = {
   "blank deterministic check": (c) => (c.deterministicChecks = ["Lint", " "]),
   "numeric deterministic check": (c) => (c.deterministicChecks = [7]),
   "duplicate deterministic checks": (c) => (c.deterministicChecks = ["Lint", "Lint"]),
+  "deterministic check that is a required check": (c) =>
+    c.deterministicChecks.push("Merge integrity (changelog + generated skills)"),
+  "deterministic check that is an aggregate check": (c) => (c.deterministicChecks = ["Gate / CI"]),
+  "deterministic check that is an aggregate, not required, check": (c) => {
+    c.aggregateChecks.push("Summary");
+    c.deterministicChecks.push("Summary");
+  },
   "string boolean": (c) => (c.preferGreenPrChecks = "true"),
   "empty pr green check": (c) => (c.prGreenCheck = ""),
   "pr checks required not an array": (c) => (c.prChecksRequired = "Gate / CI"),
