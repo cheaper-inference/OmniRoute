@@ -61,6 +61,12 @@ export function mergeCustomModelMetadata<T extends Record<string, unknown>>(
     if (definedCustom.apiFormat === "chat-completions") delete definedCustom.apiFormat;
   }
 
+  // #21284: An imported or discovered model should not be demoted to "manual",
+  // "custom", or "endpoint-override" provenance when an operator custom overlay is applied.
+  if (base.source !== undefined && definedCustom.source !== undefined) {
+    delete definedCustom.source;
+  }
+
   return { ...base, ...definedCustom };
 }
 
