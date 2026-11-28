@@ -315,11 +315,25 @@ test("parseUpstreamError keeps the legacy Retry-After when no cap is passed", as
   assert.equal(parsed.retryAfterMs, 7_200_000);
 });
 
-test("parseUpstreamError caps only the Retry-After header-derived wait", async () => {
-  const capped = await parseUpstreamError(upstream429("7200"), "openai", CAP_MS);
-  assert.equal(capped.retryAfterMs, CAP_MS);
+test("parseUpstreamError splits the client wait from the capped internal wait", async () => {
+  // Cap 60 s, upstream Retry-After 3600: the client-facing value stays 3600 s; only the
+  // internal wait (cooldown, lockout, rotation, key health) is bounded.
+  const parsed = await parseUpstreamError(upstream429("3600"), "openai", 60_000);
+  assert.equal(parsed.retryAfterMs, 3_600_000);
+  assert.equal(parsed.internalRetryAfterMs, 60_000);
   const small = await parseUpstreamError(upstream429("45"), "openai", CAP_MS);
   assert.equal(small.retryAfterMs, 45_000);
+  assert.equal(small.internalRetryAfterMs, 45_000);
+  const plain = await parseUpstreamError(upstream429("3600"), "openai");
+  assert.equal(plain.retryAfterMs, 3_600_000);
+  assert.equal(plain.internalRetryAfterMs, 3_600_000);
+});
+
+test("parseUpstreamError discards an invalid header for the internal wait only", async () => {
+  const parsed = await parseUpstreamError(upstream429("60junk"), "openai", CAP_MS);
+  assert.equal(parsed.internalRetryAfterMs, null);
+  const legacy = await parseUpstreamError(upstream429("60junk"), "openai");
+  assert.equal(parsed.retryAfterMs, legacy.retryAfterMs, "client-facing value is unchanged");
 });
 
 test("parseUpstreamError does not cap a wait that came from the body", async () => {
@@ -329,4 +343,5 @@ test("parseUpstreamError does not cap a wait that came from the body", async () 
   );
   const parsed = await parseUpstreamError(response, "openai", CAP_MS);
   assert.notEqual(parsed.retryAfterMs, CAP_MS);
+  assert.equal(parsed.internalRetryAfterMs, parsed.retryAfterMs);
 });

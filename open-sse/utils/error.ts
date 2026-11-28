@@ -525,76 +525,22 @@ export async function readErrorBodyText(response: Response): Promise<string> {
   return text + decoder.decode();
 }
 
+// Cap maximum retry time at 24 hours to prevent infinite wait
+const MAX_RETRY_MS = 24 * 60 * 60 * 1000;
+
 /**
- * Parse upstream provider error response
- * @param {Response} response - Fetch response from provider
- * @param {string} provider - Provider name (for Antigravity-specific parsing)
- * @param {number} [retryAfterHeaderMaxMs] - B12 per-provider ceiling for a wait taken from the
- *   Retry-After HEADER (body-derived hints are never capped); omitted = legacy behavior
- * @returns {Promise<{statusCode: number, message: string, retryAfterMs: number|null, responseBody: unknown}>}
+ * Wait (ms) an upstream error asks for: Retry-After header first, then the structured and
+ * prose hints in the body. `retryAfterHeaderMaxMs` (B12) switches the header reading to the
+ * strict, capped one used for INTERNAL waits; omitted = the legacy reading sent to clients.
  */
-export async function parseUpstreamError(
+function deriveRetryAfterMs(
   response: Response,
-  provider: string | null = null,
+  rawText: string,
+  messageStr: string,
+  provider: string | null,
   retryAfterHeaderMaxMs?: number
-) {
-  // Cap maximum retry time at 24 hours to prevent infinite wait
-  const MAX_RETRY_MS = 24 * 60 * 60 * 1000;
-  let message = "";
+): number | null {
   let retryAfterMs: number | null = null;
-  let responseBody: unknown = null;
-  let errorCode: unknown = undefined;
-  let errorType: unknown = undefined;
-  let rawText = "";
-
-  try {
-    const text = await readErrorBodyText(response);
-    rawText = text;
-    responseBody = normalizePayloadForLog(text);
-
-    // Try parse as JSON
-    try {
-      const parsed = JSON.parse(text);
-      // Handle array responses (e.g., from some Gemini APIs)
-      const json = (Array.isArray(parsed) && parsed.length > 0 ? parsed[0] : parsed) || {};
-      // ClinePass wraps upstream errors in a {success:false, error} envelope.
-      // Extract the upstream error string (an upstream JSON field, not a local
-      // stack) — still routed through sanitizeErrorMessage/buildErrorBody by
-      // every consumer below (Rule #12).
-      const { error: clinepassEnvError } = unwrapClinepassEnvelope(json, provider);
-      const extracted = extractJsonErrorFields(json, clinepassEnvError?.message);
-      message =
-        typeof extracted.message === "string"
-          ? extracted.message
-          : `Upstream error: ${response.status}`;
-      errorCode = extracted.errorCode;
-      errorType = extracted.errorType;
-    } catch {
-      message = text;
-    }
-  } catch (err) {
-    // Every caller relies on this returning the upstream status, so an over-cap body
-    // is reported in the message: nothing of it is parsed, and the read closed the body.
-    message =
-      err instanceof NonStreamingResponseTooLargeError
-        ? "Provider error body exceeded response size limit"
-        : `Upstream error: ${response.status}`;
-    responseBody = { _rawText: message };
-  }
-
-  // Code-only Responses failures still belong to the request, not account health.
-  const safety = classifyProviderSafetyError({
-    status: response.status,
-    code: errorCode,
-    type: errorType,
-    message,
-  });
-  if (safety) {
-    errorCode = safety.code;
-    errorType = "invalid_request_error";
-  }
-  const messageStr = message;
-
   const retryAfterHeader = response.headers?.get?.("retry-after");
   if (retryAfterHeaderMaxMs !== undefined) {
     retryAfterMs = readCappedUpstreamRetryAfterMs(
@@ -648,6 +594,84 @@ export async function parseUpstreamError(
   if (retryAfterMs && retryAfterMs > MAX_RETRY_MS) {
     retryAfterMs = MAX_RETRY_MS;
   }
+  return retryAfterMs;
+}
+
+/**
+ * Parse upstream provider error response
+ * @param {Response} response - Fetch response from provider
+ * @param {string} provider - Provider name (for Antigravity-specific parsing)
+ * @param {number} [retryAfterHeaderMaxMs] - B12 per-provider ceiling for a wait taken from the
+ *   Retry-After HEADER (body-derived hints are never capped); omitted = legacy behavior
+ * @returns {Promise<{statusCode: number, message: string, retryAfterMs: number|null, responseBody: unknown}>}
+ */
+export async function parseUpstreamError(
+  response: Response,
+  provider: string | null = null,
+  retryAfterHeaderMaxMs?: number
+) {
+  let message = "";
+  let responseBody: unknown = null;
+  let errorCode: unknown = undefined;
+  let errorType: unknown = undefined;
+  let rawText = "";
+
+  try {
+    const text = await readErrorBodyText(response);
+    rawText = text;
+    responseBody = normalizePayloadForLog(text);
+
+    // Try parse as JSON
+    try {
+      const parsed = JSON.parse(text);
+      // Handle array responses (e.g., from some Gemini APIs)
+      const json = (Array.isArray(parsed) && parsed.length > 0 ? parsed[0] : parsed) || {};
+      // ClinePass wraps upstream errors in a {success:false, error} envelope.
+      // Extract the upstream error string (an upstream JSON field, not a local
+      // stack) — still routed through sanitizeErrorMessage/buildErrorBody by
+      // every consumer below (Rule #12).
+      const { error: clinepassEnvError } = unwrapClinepassEnvelope(json, provider);
+      const extracted = extractJsonErrorFields(json, clinepassEnvError?.message);
+      message =
+        typeof extracted.message === "string"
+          ? extracted.message
+          : `Upstream error: ${response.status}`;
+      errorCode = extracted.errorCode;
+      errorType = extracted.errorType;
+    } catch {
+      message = text;
+    }
+  } catch (err) {
+    // Every caller relies on this returning the upstream status, so an over-cap body
+    // is reported in the message: nothing of it is parsed, and the read closed the body.
+    message =
+      err instanceof NonStreamingResponseTooLargeError
+        ? "Provider error body exceeded response size limit"
+        : `Upstream error: ${response.status}`;
+    responseBody = { _rawText: message };
+  }
+
+  // Code-only Responses failures still belong to the request, not account health.
+  const safety = classifyProviderSafetyError({
+    status: response.status,
+    code: errorCode,
+    type: errorType,
+    message,
+  });
+  if (safety) {
+    errorCode = safety.code;
+    errorType = "invalid_request_error";
+  }
+  const messageStr = message;
+
+  const retryAfterMs = deriveRetryAfterMs(response, rawText, messageStr, provider);
+  // B12: the capped value is for internal waits only (cooldown, lockout, rotation, key
+  // health). `retryAfterMs` is what the client-facing Retry-After is built from and is
+  // never capped here: CLIENT_RETRY_AFTER_MAX_SECONDS owns that ceiling.
+  const internalRetryAfterMs =
+    retryAfterHeaderMaxMs === undefined
+      ? retryAfterMs
+      : deriveRetryAfterMs(response, rawText, messageStr, provider, retryAfterHeaderMaxMs);
 
   const responseHeaders: Record<string, string> | null = response.headers
     ? Object.fromEntries(response.headers.entries())
@@ -659,6 +683,7 @@ export async function parseUpstreamError(
     errorCode,
     errorType,
     retryAfterMs,
+    internalRetryAfterMs,
     responseBody,
     responseHeaders,
   };

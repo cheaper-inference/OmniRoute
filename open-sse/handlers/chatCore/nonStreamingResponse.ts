@@ -423,7 +423,11 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
             message: errMessage,
             headers: errHeaders,
             upstreamErrorBody: errUpstreamBody,
-            retryAfterMs: err.retryAfterMs ?? null,
+            // B12: an internal wait that is null (header discarded under a ceiling) stays null.
+            retryAfterMs:
+              err.internalRetryAfterMs !== undefined
+                ? err.internalRetryAfterMs
+                : (err.retryAfterMs ?? null),
             targetModel: currentModel,
           })
         );

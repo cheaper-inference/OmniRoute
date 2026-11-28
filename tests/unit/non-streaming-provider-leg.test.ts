@@ -709,7 +709,7 @@ test("Retry-After header is parsed from upstream response into retryAfterMs", as
   }
 });
 
-test("Retry-After above the provider ceiling is capped; a smaller one and an invalid one behave", async () => {
+test("provider ceiling bounds the internal wait while the client Retry-After stays as upstream sent it", async () => {
   const run = async (retryAfter: string, retryAfterHeaderMaxMs?: number) => {
     const result = await runNonStreamingProviderLeg(
       baseInput({
@@ -725,12 +725,24 @@ test("Retry-After above the provider ceiling is capped; a smaller one and an inv
       })
     );
     assert.equal(result.kind, "error");
-    return result.kind === "error" ? result.result.retryAfterMs : undefined;
+    if (result.kind !== "error") throw new Error("unreachable");
+    return result.result;
   };
-  assert.equal(await run("7200", 1_800_000), 1_800_000);
-  assert.equal(await run("30", 1_800_000), 30_000);
-  assert.equal(await run("7200"), 7_200_000, "no ceiling keeps the legacy wait");
-  assert.equal((await run("60junk", 1_800_000)) ?? null, null, "invalid header is discarded");
+  const capped = await run("3600", 60_000);
+  assert.equal(capped.retryAfterMs, 3_600_000, "client-facing wait is untouched");
+  assert.equal(capped.response.headers.get("retry-after"), "3600");
+  assert.equal(capped.internalRetryAfterMs, 60_000, "internal wait is capped");
+
+  const small = await run("30", 1_800_000);
+  assert.equal(small.retryAfterMs, 30_000);
+  assert.equal(small.internalRetryAfterMs, 30_000);
+
+  const plain = await run("7200");
+  assert.equal(plain.retryAfterMs, 7_200_000);
+  assert.equal(plain.internalRetryAfterMs, 7_200_000, "no ceiling keeps the legacy wait");
+
+  const junk = await run("60junk", 1_800_000);
+  assert.equal(junk.internalRetryAfterMs ?? null, null, "invalid header is discarded internally");
 });
 
 test("upstream error type is preserved in ChatCoreErrorResult", async () => {

@@ -44,6 +44,8 @@ export interface ChatCoreErrorResult {
   errorCode?: string;
   errorType?: string;
   retryAfterMs?: number;
+  /** B12: wait for internal use (cooldown, lockout); capped by the provider ceiling when set. */
+  internalRetryAfterMs?: number | null;
   originalError?: unknown;
   rawMessage?: string;
   upstreamHeaders?: Headers;

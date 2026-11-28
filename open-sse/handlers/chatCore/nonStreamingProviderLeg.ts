@@ -695,7 +695,9 @@ export async function runNonStreamingProviderLeg(
     }
 
     // Parse Retry-After from upstream response headers
-    retryAfterMs = parseRetryAfterMs(providerResponse, input.retryAfterHeaderMaxMs);
+    // B12: the client-facing wait is read as before; only `internalRetryAfterMs` is capped.
+    retryAfterMs = parseRetryAfterMs(providerResponse);
+    const internalRetryAfterMs = parseRetryAfterMs(providerResponse, input.retryAfterHeaderMaxMs);
 
     // -- Model-unavailable -> family fallback (initial only) --------------------
     if (allowModelFallback && isModelUnavailableError(statusCode, message, provider)) {
@@ -889,6 +891,7 @@ export async function runNonStreamingProviderLeg(
       { passthrough: sourceFormat === FORMATS.CLAUDE }
     );
     errorResult.rawMessage = message;
+    errorResult.internalRetryAfterMs = internalRetryAfterMs;
     errorResult.upstreamHeaders = providerResponse.headers;
     errorResult.upstreamErrorBody = parsedErrorBody;
     return {
