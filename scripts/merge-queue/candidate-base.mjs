@@ -36,6 +36,8 @@ import { createGit } from "./gitexec.mjs";
 // Longest first-parent walk of a shallow checkout (assertBaseOnFirstParentChain): one step per
 // merge commit of the candidate. A batch has 32 PRs at most today.
 export const MAX_STEPS = 256;
+// Waits before the second and the third attempt of a fetch (fetchCommit).
+const FETCH_RETRY_WAITS_MS = [2000, 5000];
 
 /**
  * @param {{message: string, headSha: string, ref?: string|null}} input
@@ -127,8 +129,37 @@ function parentsOf(git, sha) {
 
 const hasCommit = (git, sha) =>
   git.run(["cat-file", "-e", `${sha}^{commit}`], { allowFail: true }).code === 0;
-/** One commit from origin, alone: its tree, none of its history. */
-const fetchCommit = (git, sha) => git.run(["fetch", "--no-tags", "--depth=1", "origin", sha]);
+
+/** Blocks for `ms` (this module is synchronous and has no dependency). */
+function sleepSync(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
+/**
+ * One commit from origin, alone: its tree, none of its history. Tried three times, with a short,
+ * growing wait in between: this runs in the job every other CI job waits for, and the queue reads
+ * a failure of that job as a red batch (a spent retry, maybe a bisection), not as infrastructure.
+ * A transient GitHub error must not cost that. After the third failure it throws git's own error.
+ * @param {import("./gitexec.mjs").Git} git
+ * @param {string} sha
+ * @param {{sleep: (ms: number) => void, note: (text: string) => void}} io
+ */
+function fetchCommit(git, sha, { sleep, note }) {
+  const attempts = FETCH_RETRY_WAITS_MS.length + 1;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      git.run(["fetch", "--no-tags", "--depth=1", "origin", sha]);
+      return;
+    } catch (error) {
+      if (attempt === attempts) throw new Error(`${error.message} (after ${attempts} attempts)`);
+      const wait = FETCH_RETRY_WAITS_MS[attempt - 1];
+      note(
+        `fetch of ${sha} failed (attempt ${attempt} of ${attempts}): retrying in ${wait / 1000} s`
+      );
+      sleep(wait);
+    }
+  }
+}
 
 /**
  * Shallow checkout: proves that `baseSha` is on the first-parent chain of `headSha`, or throws.
@@ -137,22 +168,29 @@ const fetchCommit = (git, sha) => git.run(["fetch", "--no-tags", "--depth=1", "o
  * one merge commit per PR, each with the previous commit as its FIRST parent, and the base the
  * composer started from in the Omni-Queue-Base trailer. So the walk reads the first parent of
  * each commit from the commit object and fetches that one commit (`--depth=1`) to go on, until
- * the parent IS the base: one small fetch per merge commit, and never a commit of a PR branch
- * (the second parents), whose history is what makes deepening this repository cost gigabytes.
+ * the parent IS the base: one fetch per merge commit, and never a commit of a PR branch (the
+ * second parents), whose history is what makes deepening this repository cost gigabytes.
  * The commit objects are hash-linked, so the chain read is the real ancestry.
+ *
+ * A fetch is not always small: the server can send again objects an earlier step already
+ * downloaded (in review, one 405 KB blob came in 5 consecutive fetches), so the cost grows with
+ * the size of the files the top of the batch touches, not only with the number of merge
+ * commits. Measured on batches of 4 and 8 PRs (1.5 MB and 2.6 MB); a chain of about 100 merge
+ * commits needs measuring before anything depends on this path.
  *
  * Stricter than `merge-base --is-ancestor` on purpose: a base reachable only through a second
  * parent (a commit of a PR's own branch) is refused. The composer never writes one, and
  * base-relative gates comparing against it would not see that PR's changes.
  *
- * Fails closed: a commit without a parent, more than `maxSteps` steps, a failed fetch or an
- * unreadable object all throw, saying how far the walk went. Once proven, the base commit itself
- * is fetched when missing: the steps after this one read its tree (`git show`).
+ * Fails closed: a commit without a parent, more than `maxSteps` steps, a fetch that failed three
+ * times or an unreadable object all throw, saying how far the walk went. Once proven, the base
+ * commit itself is fetched when missing: the steps after this one read its tree (`git show`).
  *
  * @param {import("./gitexec.mjs").Git} git
- * @param {string} baseSha @param {string} headSha @param {number} maxSteps
+ * @param {string} baseSha @param {string} headSha
+ * @param {{maxSteps: number, sleep: (ms: number) => void, note: (text: string) => void}} io
  */
-function assertBaseOnFirstParentChain(git, baseSha, headSha, maxSteps) {
+function assertBaseOnFirstParentChain(git, baseSha, headSha, { maxSteps, ...io }) {
   const refusal = `Omni-Queue-Base ${baseSha} is not proven on the first-parent chain of ${headSha}`;
   let sha = headSha;
   let steps = 0;
@@ -161,7 +199,7 @@ function assertBaseOnFirstParentChain(git, baseSha, headSha, maxSteps) {
   try {
     for (;;) {
       if (steps === maxSteps) throw stopped(`not found within ${maxSteps} step(s)`);
-      if (!hasCommit(git, sha)) fetchCommit(git, sha);
+      if (!hasCommit(git, sha)) fetchCommit(git, sha, io);
       const [firstParent] = parentsOf(git, sha);
       steps += 1;
       if (firstParent === undefined) throw stopped("the chain ends at a commit with no parent");
@@ -169,7 +207,7 @@ function assertBaseOnFirstParentChain(git, baseSha, headSha, maxSteps) {
       sha = firstParent;
     }
     sha = baseSha;
-    if (!hasCommit(git, baseSha)) fetchCommit(git, baseSha);
+    if (!hasCommit(git, baseSha)) fetchCommit(git, baseSha, io);
   } catch (error) {
     throw error.message.startsWith(refusal) ? error : stopped(error.message);
   }
@@ -202,9 +240,10 @@ function parseArgs(argv) {
  * CLI entry. @returns {number} exit code
  * @param {string[]} [argv]
  * @param {{env?: object, cwd?: string, stdout?: (s: string) => void,
- *          stderr?: (s: string) => void, log?: (line: string) => void, maxSteps?: number}} [io]
+ *          stderr?: (s: string) => void, log?: (line: string) => void, maxSteps?: number,
+ *          sleep?: (ms: number) => void}} [io]
  *   log receives every git command the run executes (gitexec's own redacted trace); maxSteps
- *   replaces MAX_STEPS (tests)
+ *   replaces MAX_STEPS and sleep the wait between two attempts of a fetch (tests)
  */
 export function main(argv = process.argv.slice(2), io = {}) {
   const env = io.env ?? process.env;
@@ -219,8 +258,11 @@ export function main(argv = process.argv.slice(2), io = {}) {
     const result = resolveCandidateBase({ message, headSha, ref });
     if (result.source === "trailer") {
       if (git.out(["rev-parse", "--is-shallow-repository"]) === "true") {
-        const maxSteps = io.maxSteps ?? MAX_STEPS;
-        assertBaseOnFirstParentChain(git, result.baseSha, headSha, maxSteps);
+        assertBaseOnFirstParentChain(git, result.baseSha, headSha, {
+          maxSteps: io.maxSteps ?? MAX_STEPS,
+          sleep: io.sleep ?? sleepSync,
+          note: (text) => stderr(`[candidate-base] ${text}\n`),
+        });
       } else {
         assertBaseIsAncestor(git, result.baseSha, headSha);
       }

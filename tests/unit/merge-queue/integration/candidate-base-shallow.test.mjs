@@ -136,9 +136,13 @@ function fullCheckout(sandbox, { tip, branch }, name = "runner-full") {
 /**
  * main() in `cwd`, with every git command it runs recorded. main() builds its git client from
  * process.env: the inherited GIT_* keys are dropped and the sandbox isolation applied for the
- * call (no user or system git configuration).
+ * call (no user or system git configuration). The wait between fetch attempts is recorded, not
+ * slept (`sleeps`), unless `realSleep`; `onSleep(n)` / `onCommand(line)` let a test change the
+ * world between two attempts.
  */
-function runMain(sandbox, argv, { cwd, env = {}, maxSteps }) {
+function runMain(sandbox, argv, options) {
+  const { cwd, env = {}, maxSteps, realSleep = false, onSleep, onCommand } = options;
+  const sleeps = [];
   const patch = { ...inheritedGitEnvCleared(), ...sandbox.isolationEnv };
   const saved = Object.keys(patch).map((key) => [key, process.env[key]]);
   const apply = (entries) => {
@@ -158,13 +162,25 @@ function runMain(sandbox, argv, { cwd, env = {}, maxSteps }) {
       env,
       stdout: (s) => (out += s),
       stderr: (s) => (err += s),
-      log: (line) => commands.push(line),
+      log: (line) => {
+        commands.push(line);
+        onCommand?.(line, commands);
+      },
       ...(maxSteps === undefined ? {} : { maxSteps }),
+      ...(realSleep
+        ? {}
+        : {
+            sleep: (ms) => {
+              sleeps.push(ms);
+              onSleep?.(sleeps.length);
+            },
+          }),
     });
   } finally {
     apply(saved);
   }
-  return { code, out, err, commands, fetches: commands.filter((c) => c.startsWith("git fetch ")) };
+  const fetches = commands.filter((c) => c.startsWith("git fetch "));
+  return { code, out, err, commands, fetches, sleeps };
 }
 
 const resolved = (candidate) => `BASE_SHA=${candidate.base}\nTARGET=${BASE}\nSOURCE=trailer\n`;
@@ -209,13 +225,13 @@ for (const merges of [1, 4, 40]) {
     assert.equal(res.err, "");
     assert.equal(res.code, 0);
     assert.equal(res.out, resolved(candidate));
-    // Linear cost: one single-commit fetch per merge commit below the top one (the checkout
-    // already holds the top), in chain order, then the base itself.
+    // One single-commit fetch per merge commit below the top one (the checkout already holds
+    // the top), in chain order, then the base itself.
     const below = candidate.chain.slice(1);
     assert.equal(below.length, merges - 1);
     assert.deepEqual(res.fetches, [...below, candidate.base].map(FETCH));
     // No commit of a PR branch (the second parents) was downloaded: the repository holds the
-    // chain and the base, nothing else. That is what keeps the cost linear in the batch size.
+    // chain and the base, nothing else: the history of the PR branches stays out.
     assert.deepEqual(commitsIn(runner.git), [...candidate.chain, candidate.base].sort());
     for (const head of candidate.heads) {
       const has = runner.git.run(["cat-file", "-e", `${head}^{commit}`], { allowFail: true });
@@ -389,7 +405,7 @@ test("shallow checkout: the walk stops at its limit and says where", (t) => {
   assert.equal(ok.out, resolved(candidate));
 });
 
-test("shallow checkout: a failed fetch fails closed and says how far the walk went", (t) => {
+test("shallow checkout: a fetch that fails three times fails closed, without a fourth try", (t) => {
   const sandbox = sandboxFor(t);
   const candidate = publishCandidate(sandbox, 3);
   const runner = shallowCheckout(sandbox, candidate);
@@ -400,8 +416,55 @@ test("shallow checkout: a failed fetch fails closed and says how far the walk we
   const next = candidate.chain[1];
   assert.match(res.err, /is not proven on the first-parent chain of /);
   assert.match(res.err, new RegExp(`git fetch --no-tags --depth=1 origin ${next} failed`));
+  assert.match(res.err, /\(after 3 attempts\)/);
   assert.match(res.err, new RegExp(`\\(walked 1 step\\(s\\), stopped at ${next}\\)\\n$`));
-  assert.deepEqual(res.fetches, [FETCH(next)]);
+  assert.deepEqual(res.fetches, [FETCH(next), FETCH(next), FETCH(next)]);
+  assert.deepEqual(res.sleeps, [2000, 5000], "a short, growing wait between the attempts");
+});
+
+test("shallow checkout: a fetch that fails twice and passes on the third try resolves", (t) => {
+  // A transient GitHub error must not fail the job every other CI job waits for.
+  const sandbox = sandboxFor(t);
+  const candidate = publishCandidate(sandbox, 3);
+  const runner = shallowCheckout(sandbox, candidate);
+  const origin = pathToFileURL(sandbox.originDir).href;
+  runner.git.run(["remote", "set-url", "origin", GONE(sandbox)]);
+  const res = runMain(sandbox, [], {
+    cwd: runner.dir,
+    env: { GITHUB_REF: candidate.ref },
+    // Origin comes back during the second wait.
+    onSleep: (n) => n === 2 && runner.git.run(["remote", "set-url", "origin", origin]),
+  });
+  assert.equal(res.code, 0, res.err);
+  assert.equal(res.out, resolved(candidate));
+  const [, m2, m1] = candidate.chain;
+  assert.deepEqual(res.fetches, [m2, m2, m2, m1, candidate.base].map(FETCH));
+  assert.deepEqual(res.sleeps, [2000, 5000]);
+  // The retries are told on stderr (stdout is the step's output file).
+  assert.match(res.err, /attempt 1 of 3.*retrying in 2 s/);
+  assert.match(res.err, /attempt 2 of 3.*retrying in 5 s/);
+});
+
+test("shallow checkout: without an injected sleep the wait between attempts is real", (t) => {
+  const sandbox = sandboxFor(t);
+  const candidate = publishCandidate(sandbox, 1);
+  const runner = shallowCheckout(sandbox, candidate);
+  const origin = pathToFileURL(sandbox.originDir).href;
+  runner.git.run(["remote", "set-url", "origin", GONE(sandbox)]);
+  const started = Date.now();
+  const res = runMain(sandbox, [], {
+    cwd: runner.dir,
+    env: { GITHUB_REF: candidate.ref },
+    realSleep: true,
+    // Origin is back before the second attempt starts (the hook runs as that fetch is logged).
+    onCommand: (line, all) =>
+      all.filter((c) => c.startsWith("git fetch ")).length === 2 &&
+      line.startsWith("git fetch ") &&
+      runner.git.run(["remote", "set-url", "origin", origin]),
+  });
+  assert.equal(res.code, 0, res.err);
+  assert.deepEqual(res.fetches, [FETCH(candidate.base), FETCH(candidate.base)]);
+  assert.ok(Date.now() - started >= 1900, "the first wait is 2 s");
 });
 
 test("shallow checkout: a base that cannot be fetched after the proof fails closed", (t) => {
@@ -413,8 +476,9 @@ test("shallow checkout: a base that cannot be fetched after the proof fails clos
   const res = runMain(sandbox, [], { cwd: runner.dir, env: { GITHUB_REF: candidate.ref } });
   assert.equal(res.code, 1);
   assert.equal(res.out, "");
+  assert.match(res.err, /\(after 3 attempts\)/);
   assert.match(res.err, new RegExp(`stopped at ${candidate.base}\\)\\n$`));
-  assert.deepEqual(res.fetches, [FETCH(candidate.base)]);
+  assert.deepEqual(res.fetches, Array(3).fill(FETCH(candidate.base)));
 });
 
 test("shallow checkout: a batch ref without the trailer fails as before, without fetching", (t) => {
@@ -477,12 +541,29 @@ const stepOf = (workflow, find) => {
   return step;
 };
 
-/** Runs a step's `run:` the way the runner does (bash -eo pipefail), real git, a no-op `node`. */
-function runStep(sandbox, step, { cwd, env }) {
+/**
+ * Runs a step's `run:` the way the runner does (bash -eo pipefail), real git, a no-op `node`.
+ * `sleep` records its argument instead of waiting (`sleeps`), and after `originBackAfter` calls it
+ * points origin at the real repository again: a fetch that fails, then works.
+ */
+function runStep(sandbox, step, { cwd, env, originBackAfter = 0 }) {
   const bin = join(sandbox.root, "fake-bin");
   mkdirSync(bin, { recursive: true });
-  writeFileSync(join(bin, "node"), "#!/usr/bin/env bash\nexit 0\n");
-  chmodSync(join(bin, "node"), 0o755);
+  const sleepLog = join(sandbox.root, "sleep-log");
+  writeFileSync(sleepLog, "");
+  const fakes = {
+    node: "exit 0",
+    sleep: [
+      'printf "%s\\n" "$1" >> "$FAKE_SLEEP_LOG"',
+      'if [ "$(wc -l < "$FAKE_SLEEP_LOG")" -eq "$FAKE_ORIGIN_BACK_AFTER" ]; then',
+      '  git remote set-url origin "$FAKE_ORIGIN_URL"',
+      "fi",
+    ].join("\n"),
+  };
+  for (const [name, body] of Object.entries(fakes)) {
+    writeFileSync(join(bin, name), `#!/usr/bin/env bash\n${body}\n`);
+    chmodSync(join(bin, name), 0o755);
+  }
   const script = join(sandbox.root, "step.sh");
   writeFileSync(script, step.run);
   const output = join(sandbox.root, "github-output");
@@ -500,10 +581,14 @@ function runStep(sandbox, step, { cwd, env }) {
       ...sandbox.isolationEnv,
       PATH: `${bin}:${process.env.PATH}`,
       GITHUB_OUTPUT: output,
+      FAKE_SLEEP_LOG: sleepLog,
+      FAKE_ORIGIN_BACK_AFTER: String(originBackAfter),
+      FAKE_ORIGIN_URL: pathToFileURL(sandbox.originDir).href,
       ...env,
     },
   });
-  return { code: res.status, stdout: res.stdout, stderr: res.stderr };
+  const sleeps = readFileSync(sleepLog, "utf8").split("\n").filter(Boolean);
+  return { code: res.status, stdout: res.stdout, stderr: res.stderr, sleeps };
 }
 
 /** A pull request as the runner sees it: only its merge commit, shallow. */
@@ -532,7 +617,6 @@ for (const workflow of ["ci.yml", "quality.yml"]) {
     const step = stepOf(workflow, (s) => s.name === FETCH_BASE);
     const pr = pullRequestCheckout(sandbox, "pr");
     const gone = pathToFileURL(join(sandbox.root, "gone")).href;
-    const origin = pathToFileURL(sandbox.originDir).href;
 
     // Nothing to fetch: the step leaves an empty or all-zero base to the check after it
     // (origin is unreachable here: a fetch attempt would fail the step).
@@ -541,13 +625,22 @@ for (const workflow of ["ci.yml", "quality.yml"]) {
       const res = runStep(sandbox, step, { cwd: pr.dir, env: { BASE_SHA } });
       assert.equal(res.code, 0, `${JSON.stringify(BASE_SHA)}: ${res.stderr}`);
     }
-    // A real commit that cannot be fetched fails the step (and the job): fail closed.
+    // A real commit that cannot be fetched fails the step (and the job), after three attempts
+    // with a short, growing wait: fail closed, but not on a transient error.
     const unreachable = runStep(sandbox, step, { cwd: pr.dir, env: { BASE_SHA: pr.base } });
     assert.notEqual(unreachable.code, 0);
+    assert.deepEqual(unreachable.sleeps, ["2", "5"]);
+    assert.match(unreachable.stdout, /failed after 3 attempts/);
+    assert.equal(pr.has(pr.base), false);
 
-    pr.git.run(["remote", "set-url", "origin", origin]);
-    const fetched = runStep(sandbox, step, { cwd: pr.dir, env: { BASE_SHA: pr.base } });
+    // Two failures, then origin answers: the third attempt fetches the commit.
+    const fetched = runStep(sandbox, step, {
+      cwd: pr.dir,
+      env: { BASE_SHA: pr.base },
+      originBackAfter: 2,
+    });
     assert.equal(fetched.code, 0, fetched.stderr);
+    assert.deepEqual(fetched.sleeps, ["2", "5"]);
     assert.equal(pr.has(pr.base), true);
     assert.equal(pr.git.out(["show", `${pr.base}:base-only.txt`]), "base moved");
 
@@ -566,6 +659,7 @@ for (const workflow of ["ci.yml", "quality.yml"]) {
       env: { EVENT_NAME: "pull_request", BASE_SHA: pr.base, HEAD_SHA: pr.head },
     });
     assert.equal(res.code, 0, res.stderr);
+    assert.deepEqual(res.sleeps, [], "no wait when the first attempt works");
     assert.equal(readFileSync(join(pr.dir, "changed-files.txt"), "utf8"), "src/feature.ts\n");
     // Every other event still enables every lane without touching git.
     pr.git.run(["remote", "set-url", "origin", pathToFileURL(join(sandbox.root, "gone")).href]);
@@ -575,5 +669,24 @@ for (const workflow of ["ci.yml", "quality.yml"]) {
     });
     assert.equal(push.code, 0, push.stderr);
     assert.match(readFileSync(join(sandbox.root, "github-output"), "utf8"), /^code=true$/m);
+  });
+
+  test(`${workflow}: the fetch of the two pull request commits is tried three times`, (t) => {
+    const sandbox = sandboxFor(t);
+    const step = stepOf(workflow, (s) => s.id === "classify");
+    const env = (pr) => ({ EVENT_NAME: "pull_request", BASE_SHA: pr.base, HEAD_SHA: pr.head });
+    const gone = pathToFileURL(join(sandbox.root, "gone")).href;
+
+    const pr = pullRequestCheckout(sandbox, "pr");
+    pr.git.run(["remote", "set-url", "origin", gone]);
+    const failed = runStep(sandbox, step, { cwd: pr.dir, env: env(pr) });
+    assert.notEqual(failed.code, 0, "no diff without the two commits");
+    assert.deepEqual(failed.sleeps, ["2", "5"], "three attempts, no fourth");
+    assert.match(failed.stdout, /failed after 3 attempts/);
+
+    const back = runStep(sandbox, step, { cwd: pr.dir, env: env(pr), originBackAfter: 2 });
+    assert.equal(back.code, 0, back.stderr);
+    assert.deepEqual(back.sleeps, ["2", "5"]);
+    assert.equal(readFileSync(join(pr.dir, "changed-files.txt"), "utf8"), "src/feature.ts\n");
   });
 }

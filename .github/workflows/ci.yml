@@ -117,7 +117,16 @@ jobs:
           elif git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
             echo "Base commit $BASE_SHA is already in the checkout."
           else
-            git fetch --no-tags --depth=1 origin "$BASE_SHA"
+            # Up to 3 attempts (waits of 2 s, then 5 s): every other job waits for this one, and a
+            # transient GitHub error must not fail it.
+            for attempt in 1 2 3; do
+              if git fetch --no-tags --depth=1 origin "$BASE_SHA"; then break; fi
+              if [ "$attempt" -eq 3 ]; then
+                echo "::error::git fetch of base commit $BASE_SHA failed after 3 attempts"
+                exit 1
+              fi
+              sleep "$((attempt * 3 - 1))"
+            done
           fi
       - name: Validate recurring free catalog evidence
         env:
@@ -158,7 +167,16 @@ jobs:
 
           # The shallow checkout holds the PR's merge commit only. The diff compares two trees,
           # so the two commits are enough: no history between them is needed.
-          git fetch --no-tags --depth=1 origin "$BASE_SHA" "$HEAD_SHA"
+          # Up to 3 attempts (waits of 2 s, then 5 s): every other job waits for this one, and a
+          # transient GitHub error must not fail it.
+          for attempt in 1 2 3; do
+            if git fetch --no-tags --depth=1 origin "$BASE_SHA" "$HEAD_SHA"; then break; fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::git fetch of the pull request base and head commits failed after 3 attempts"
+              exit 1
+            fi
+            sleep "$((attempt * 3 - 1))"
+          done
           git diff --name-only "$BASE_SHA" "$HEAD_SHA" > changed-files.txt
           node scripts/quality/classify-pr-changes.mjs changed-files.txt >> "$GITHUB_OUTPUT"
 

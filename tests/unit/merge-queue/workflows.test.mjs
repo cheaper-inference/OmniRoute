@@ -1766,13 +1766,40 @@ for (const [profile, file] of Object.entries(PROFILES)) {
     assert.equal(steps[fetchBase].env.BASE_SHA, steps[catalog].env.BASE_SHA);
     assert.equal(steps[fetchBase].if, undefined);
     assert.equal(steps[fetchBase]["continue-on-error"], undefined);
-    assert.match(steps[fetchBase].run, /git fetch --no-tags --depth=1 origin "\$BASE_SHA"\n/);
+    const retried = (fetch) => [
+      "for attempt in 1 2 3; do",
+      `if ${fetch}; then break; fi`,
+      'if [ "$attempt" -eq 3 ]; then',
+    ];
+    const linesOf = (step) => step.run.split("\n").map((line) => line.trim());
+    /** `fetch` runs inside the three-attempt loop of `step`, which fails after the third. */
+    const assertRetried = (step, fetch) => {
+      const lines = linesOf(step);
+      const at = lines.indexOf("for attempt in 1 2 3; do");
+      assert.ok(at >= 0, `${step.name ?? step.id}: three attempts`);
+      assert.deepEqual(lines.slice(at, at + 3), retried(fetch));
+      const done = lines.indexOf("done", at);
+      const body = lines.slice(at, done);
+      assert.ok(
+        body.some((line) => /failed after 3 attempts"$/.test(line)),
+        "says so"
+      );
+      assert.ok(body.includes("exit 1"), "fails closed after the third attempt");
+      assert.ok(body.includes('sleep "$((attempt * 3 - 1))"'), "waits 2 s, then 5 s");
+      // The fetch command appears nowhere outside the loop.
+      assert.equal(lines.filter((line) => line.includes("git fetch --")).length, 1);
+      return at;
+    };
+    assertRetried(steps[fetchBase], 'git fetch --no-tags --depth=1 origin "$BASE_SHA"');
     // Pull request: both commits of the diff are fetched before the diff.
     const classify = steps.find((s) => s.id === "classify");
     assert.equal(classify.env.BASE_SHA, "${{ github.event.pull_request.base.sha }}");
     assert.equal(classify.env.HEAD_SHA, "${{ github.event.pull_request.head.sha }}");
-    const lines = classify.run.split("\n").map((line) => line.trim());
-    const fetch = lines.indexOf('git fetch --no-tags --depth=1 origin "$BASE_SHA" "$HEAD_SHA"');
+    const lines = linesOf(classify);
+    const fetch = assertRetried(
+      classify,
+      'git fetch --no-tags --depth=1 origin "$BASE_SHA" "$HEAD_SHA"'
+    );
     const diff = lines.indexOf('git diff --name-only "$BASE_SHA" "$HEAD_SHA" > changed-files.txt');
     assert.ok(fetch >= 0 && fetch < diff, "the two commits are fetched before the diff");
     assert.ok(lines.indexOf("exit 0") < fetch, "only a pull request reaches the fetch");
