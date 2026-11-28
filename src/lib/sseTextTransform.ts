@@ -326,7 +326,15 @@ export function createSseTextTransform(
   ) => string,
   onFlush?: (lastJson: any, isJsonStream?: boolean, lastContentJson?: any) => any,
   onCancel?: () => void,
-  opts?: { processToolArgs?: boolean; releaseResponsesLane?: (index: string) => void }
+  opts?: {
+    processToolArgs?: boolean;
+    releaseResponsesLane?: (index: string) => void;
+    drainInactiveChannels?: (
+      choiceIndex: number,
+      activeField: string,
+      templateJson: any
+    ) => Array<Record<string, unknown>>;
+  }
 ): TransformStream {
   const encoder = new TextEncoder();
   const decoder = new TextDecoder("utf-8");
@@ -432,6 +440,46 @@ export function createSseTextTransform(
 
           const isStopSignal = checkIfStopSignal(json);
           const isSnapshot = checkIfSnapshot(json);
+
+          // If inactive channel draining is supported, drain any held tails of other channels
+          // on the same choice before processing the active channel (#21545).
+          if (
+            opts?.drainInactiveChannels &&
+            Array.isArray(json.choices) &&
+            !isClaudeStreamEvent(json)
+          ) {
+            for (const choice of json.choices) {
+              const choiceIdx = typeof choice?.index === "number" ? choice.index : 0;
+              const delta = choice?.delta;
+              if (delta && typeof delta === "object") {
+                let activeField: string | null = null;
+                if (typeof delta.reasoning_content === "string") {
+                  activeField = "reasoning_content";
+                } else if (typeof delta.reasoning === "string") {
+                  activeField = "reasoning";
+                } else if (typeof delta.content === "string") {
+                  activeField = "content";
+                } else if (Array.isArray(delta.tool_calls) || delta.function_call) {
+                  activeField = "toolArgs";
+                } else if (typeof delta.partial_json === "string") {
+                  activeField = "partialJson";
+                }
+
+                if (activeField) {
+                  const drainedFrames = opts.drainInactiveChannels(choiceIdx, activeField, json);
+                  if (drainedFrames && drainedFrames.length > 0) {
+                    for (const frame of drainedFrames) {
+                      if (pendingEventLine) {
+                        controller.enqueue(encoder.encode(pendingEventLine + "\n"));
+                        pendingEventLine = "";
+                      }
+                      controller.enqueue(encoder.encode(prefix + JSON.stringify(frame) + "\n\n"));
+                    }
+                  }
+                }
+              }
+            }
+          }
 
           // Recursively sanitize string properties, skipping recognized system metadata
           // (`classifyField` returns null for METADATA_KEYS — `provider`,
@@ -695,7 +743,7 @@ export function createSseTextTransform(
         controller.error(err);
       }
     },
-    cancel(reason: any) {
+    cancel(_reason: any) {
       if (onCancel) {
         onCancel();
       }

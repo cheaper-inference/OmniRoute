@@ -737,10 +737,89 @@ export function createCredentialSseTransform(
     return appendAndDrain(state, store, field, index, text, isStopSignal);
   };
 
+  const drainInactiveChannels = (
+    choiceIndex: number,
+    activeField: string,
+    templateJson: any
+  ): Array<Record<string, unknown>> => {
+    const frames: Array<Record<string, unknown>> = [];
+    const prefix = `${choiceIndex}_`;
+
+    for (const [key, buffers] of store.takeAll()) {
+      if (!key.startsWith(prefix)) continue;
+      const toolIdx = parseInt(key.slice(prefix.length), 10) || 0;
+
+      for (const field of [
+        "reasoning",
+        "reasoning_content",
+        "content",
+        "toolArgs",
+        "partialJson",
+      ] as const) {
+        if (field === activeField) continue;
+        const raw = buffers[field];
+        if (!raw || raw.length === 0) continue;
+
+        let emitLength = raw.length;
+        const unclosedBegin = findUnclosedBeginIndex(raw);
+        if (unclosedBegin !== undefined && unclosedBegin < emitLength) {
+          emitLength = unclosedBegin;
+        }
+        const partial = findCredentialPartialTailIndex(raw);
+        if (partial !== undefined && partial < emitLength) {
+          emitLength = partial;
+        }
+        emitLength = backOffSurrogate(raw, emitLength);
+
+        let toEmit = "";
+        let rest = "";
+
+        if (emitLength >= raw.length) {
+          toEmit = markUnclosedBeginHead(redactOutsideDataUrls(raw));
+          rest = "";
+        } else {
+          toEmit = redactOutsideDataUrls(raw.slice(0, emitLength));
+          rest = raw.slice(emitLength);
+        }
+
+        state.replace(buffers, field, rest);
+
+        if (toEmit.length > 0) {
+          const frame = JSON.parse(JSON.stringify(templateJson));
+          delete frame.usage;
+          const delta: Record<string, unknown> = {};
+          if (field === "toolArgs") {
+            delta.tool_calls = [
+              {
+                index: toolIdx,
+                function: { arguments: toEmit },
+              },
+            ];
+          } else if (field === "partialJson") {
+            delta.partial_json = toEmit;
+          } else {
+            delta[field] = toEmit;
+          }
+          frame.choices = [
+            {
+              index: choiceIndex,
+              delta,
+            },
+          ];
+          frames.push(frame);
+        }
+      }
+    }
+
+    bufferedBytes = countBufferedBytes(store);
+    return frames;
+  };
+
   return createSseTextTransform(processor, onFlush, undefined, {
     processToolArgs: true,
     // Only after a Responses lane is drained: dropping the buffer also drops its
     // WeakMap-backed overflow continuation state without recycling identities.
     releaseResponsesLane: (index) => store.buffers.delete(index),
+    drainInactiveChannels,
   });
 }
