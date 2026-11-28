@@ -1,0 +1,1 @@
+- **fix(cli-tools):** the Pi configuration no longer writes the `sk_omniroute` placeholder; it keeps the saved key or asks for one. (thanks @Jaaay50)
