@@ -76,6 +76,21 @@ export class SseEventBuffer {
     return events;
   }
 
+  /**
+   * At a clean end of the source: a final bare CR is a line ending (nothing can follow it to make
+   * it a CRLF), so it can complete the event that waits on it. Returns that event with its
+   * original bytes, or nothing when the tail is not a complete event (a data line with no blank
+   * delimiter stays a tail for `drain`).
+   */
+  endOfStream(): Uint8Array[] {
+    const tail = this.pending;
+    if (tail.byteLength === 0 || tail[tail.byteLength - 1] !== CR) return [];
+    const probe = concat(tail, Uint8Array.of(LF));
+    if (findEventEnd(probe) !== probe.byteLength) return [];
+    this.pending = new Uint8Array(0);
+    return [tail];
+  }
+
   /** The unfinished tail (empty when the stream ended on an event boundary). */
   drain(): Uint8Array {
     const rest = this.pending;

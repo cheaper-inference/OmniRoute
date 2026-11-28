@@ -194,6 +194,21 @@ test("an SSE event buffer cuts on bytes: CRLF, a CR at a chunk edge, a split mul
   assert.equal(findEventEnd(encoder.encode("data: x\r\n\r")), -1);
 });
 
+test("a final bare CR is a line ending only at a clean end of the source", () => {
+  const buffer = new SseEventBuffer();
+  assert.equal(buffer.push(encoder.encode("data: x\r\r")).length, 0, "mid-stream it waits");
+  const ended = buffer.endOfStream();
+  assert.equal(ended.length, 1);
+  assert.equal(decoder.decode(ended[0]), "data: x\r\r", "the original bytes, nothing added");
+  assert.equal(decoder.decode(buffer.drain()), "");
+  // A data line with no blank delimiter is not an event, even at the end of the source.
+  const open = new SseEventBuffer();
+  open.push(encoder.encode("data: x\r"));
+  assert.deepEqual(open.endOfStream(), []);
+  assert.equal(decoder.decode(open.drain()), "data: x\r");
+  assert.deepEqual(new SseEventBuffer().endOfStream(), []);
+});
+
 test("stitchSuffix removes the exact anchor echo once and never normalizes", () => {
   assert.equal(
     stitchSuffix("A resposta começa aqui 🌱", "A resposta começa aqui 🌱 e continua."),
@@ -712,6 +727,94 @@ test("wrapper: a client abort during the opening aborts the replacement and rele
   assert.deepEqual(outcomes, [{ kind: "refused", reason: "aborted" }]);
 });
 
+test("wrapper: a completed answer whose last frame ends in a bare CR pair is not resumed", async () => {
+  let opened = 0;
+  const finish = first({}, "stop").replace(/\n\n$/, "\r\r");
+  const frames = [...PREFIX, finish];
+  const { wrapped, outcomes } = wrap(sse(source(frames).stream), {
+    openNext: async () => {
+      opened++;
+      return null;
+    },
+  });
+  assert.equal((await readClient(wrapped)).raw, frames.join(""));
+  assert.equal(opened, 0, "the stop frame is complete at a clean end of the source");
+  assert.deepEqual(outcomes, []);
+});
+
+test("wrapper: a cut followed by [DONE] resumes without waiting for the source to close", async () => {
+  const src = source([...PREFIX, cutFrame, DONE], "stall");
+  const { wrapped, outcomes } = wrap(sse(src.stream));
+  const client = await Promise.race([
+    readClient(wrapped),
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000)),
+  ]);
+  assert.ok(client, "the client must not wait for a source that stays open");
+  assert.equal(client.text, "A resposta começa aqui 🌱 e continua.");
+  assert.equal(client.doneCount, 1);
+  assert.equal(outcomes.length, 1);
+  assert.equal((outcomes[0] as { kind: string }).kind, "resumed");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(src.state.cancels, 1, "the open source is released once");
+});
+
+test("wrapper: a cut that is never followed by an end releases the original failure at the deadline", async () => {
+  const src = source([...PREFIX, cutFrame], "stall");
+  const { wrapped, outcomes } = wrap(sse(src.stream), {
+    resumeTimeoutMs: 80,
+    openNext: () => new Promise<Response | null>(() => {}),
+  });
+  const reader = wrapped.body!.getReader();
+  let seen = "";
+  const give = Date.now() + 3000;
+  while (!seen.includes("stream_terminated") && Date.now() < give) {
+    const next = await Promise.race([
+      reader.read(),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 200)),
+    ]);
+    if (next === null || next.done) continue;
+    seen += decoder.decode(next.value, { stream: true });
+  }
+  assert.ok(seen.includes("stream_terminated"), "the held failure must reach the client");
+  assert.deepEqual(outcomes, [{ kind: "refused", reason: "timeout" }]);
+  void reader.cancel().catch(noop);
+});
+
+test("wrapper: content or a second finish after the replacement's finish refuses it", async () => {
+  for (const tail of [
+    [DONE, replacementContent(" texto depois do fim")],
+    [replacementContent(" texto depois do fim"), DONE],
+    [second({}, "length"), DONE],
+  ]) {
+    const frames = [...PREFIX, cutFrame, DONE];
+    const { wrapped, outcomes } = wrap(sse(source(frames).stream), {
+      openNext: async () =>
+        sse(
+          source([
+            replacementContent("A resposta começa aqui 🌱 e continua."),
+            replacementStop,
+            ...tail,
+          ]).stream
+        ),
+    });
+    assert.equal((await readClient(wrapped)).raw, frames.join(""));
+    assert.deepEqual(outcomes, [{ kind: "refused", reason: "replacement-unsupported" }]);
+  }
+});
+
+test("wrapper: a replacement that closes inside its last event is not accepted", async () => {
+  const frames = [...PREFIX, cutFrame, DONE];
+  const unterminated = replacementStop.replace(/\n\n$/, "\n");
+  const { wrapped, outcomes } = wrap(sse(source(frames).stream), {
+    openNext: async () =>
+      sse(
+        source([replacementContent("A resposta começa aqui 🌱 e continua."), unterminated]).stream
+      ),
+  });
+  assert.equal((await readClient(wrapped)).raw, frames.join(""));
+  assert.deepEqual(outcomes, [{ kind: "refused", reason: "replacement-no-terminal" }]);
+});
+
 // ─── handleComboChat: the routing path ─────────────────────────────────────────
 
 let sequence = 0;
@@ -750,6 +853,7 @@ async function run(
     body?: Record<string, unknown>;
     logs?: string[];
     signal?: AbortSignal;
+    invocationId?: string;
   } = {}
 ) {
   const fixture = setup(opts.config, opts.models);
@@ -764,6 +868,7 @@ async function run(
       ...(opts.body ?? {}),
     },
     ...(opts.signal ? { signal: opts.signal } : {}),
+    ...(opts.invocationId ? { invocationId: opts.invocationId } : {}),
     settings: {
       resilienceSettings: { streamRecovery: { enabled: false }, modelLockout: { enabled: false } },
     },
@@ -784,7 +889,7 @@ async function run(
     },
     log: { info: sink, warn: sink, error: sink, debug: sink },
   } as Options);
-  return { response, dispatched, logs };
+  return { response, dispatched, logs, comboName: fixture.combo.name };
 }
 
 const firstTargetFrames = [...PREFIX, cutFrame, DONE];

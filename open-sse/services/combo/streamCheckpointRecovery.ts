@@ -134,11 +134,17 @@ class ReplacementFold {
   usage: JsonRecord | null = null;
   identity: StreamIdentity | null = null;
   unsupported = false;
+  private done = false;
 
   add(event: Uint8Array): void {
     const frame = classifyChatFrame(eventPayload(event));
     switch (frame.kind) {
       case "delta":
+        // The first finish ends the answer: later content or another finish is not one to stitch.
+        if (this.answerEnded() && (frame.content || frame.finishReason !== null)) {
+          this.unsupported = true;
+          return;
+        }
         this.text += frame.content;
         this.finishReason = frame.finishReason ?? this.finishReason;
         this.usage = frame.usage ?? this.usage;
@@ -148,6 +154,9 @@ class ReplacementFold {
         this.usage = frame.usage;
         this.identity ??= frame.identity;
         return;
+      case "done":
+        this.done = true;
+        return;
       case "cut":
       case "unsupported":
         this.unsupported = true;
@@ -155,6 +164,10 @@ class ReplacementFold {
       default:
         return;
     }
+  }
+
+  private answerEnded(): boolean {
+    return this.finishReason !== null || this.done;
   }
 
   result(): ReplacementResult {
@@ -219,8 +232,8 @@ async function readReplacement(
         break;
       }
     }
-    const rest = buffer.drain();
-    if (rest.byteLength > 0) fold.add(rest);
+    // Only events the source completed count: an unterminated tail is not an event.
+    for (const event of buffer.endOfStream()) fold.add(event);
     return fold.result();
   } catch {
     release();
@@ -253,6 +266,11 @@ class CheckpointStream {
   private cancelled = false;
   private sourceSettled = false;
   private enqueued = false;
+  /** The cut's deadline, from the moment the cut is seen until the resumption settles. */
+  private cutTimer: ReturnType<typeof setTimeout> | null = null;
+  private resuming = false;
+  private doneAfterCut = false;
+  private readonly attempt = new AbortController();
 
   constructor(
     source: ReadableStream<Uint8Array>,
@@ -275,6 +293,7 @@ class CheckpointStream {
     if (this.cancelled) return;
     this.cancelled = true;
     this.master.abort(reason);
+    this.clearCutDeadline();
     this.detach();
     if (!this.sourceSettled) {
       this.sourceSettled = true;
@@ -310,6 +329,7 @@ class CheckpointStream {
     }
     if (chunk === null) await this.onSourceEnd(controller, undefined);
     else this.onChunk(controller, chunk);
+    if (this.doneAfterCut && this.phase === "held") await this.endAtDone(controller);
   }
 
   // ── forwarding ──
@@ -323,6 +343,7 @@ class CheckpointStream {
   private finish(controller: Controller, error?: unknown): void {
     if (this.finished) return;
     this.finished = true;
+    this.clearCutDeadline();
     this.detach();
     // The consumer may have cancelled between the last read and here; closing then throws.
     try {
@@ -391,6 +412,7 @@ class CheckpointStream {
       case "cut":
         this.phase = "held";
         this.hold(event);
+        this.startCutDeadline();
         return;
       case "done":
       case "unsupported":
@@ -407,6 +429,8 @@ class CheckpointStream {
     const failureTail = kind === "cut" || kind === "done" || kind === "ignore" || kind === "usage";
     if (failureTail && this.heldBytes + event.byteLength <= MAX_EVENT_BYTES) {
       this.hold(event);
+      // [DONE] ends the failure: there is nothing left to wait for from the source.
+      if (kind === "done") this.doneAfterCut = true;
       return;
     }
     this.passthrough(controller);
@@ -417,6 +441,24 @@ class CheckpointStream {
 
   private async onSourceEnd(controller: Controller, error: unknown): Promise<void> {
     this.sourceSettled = true;
+    // At a clean end a final bare CR completes the event that waits on it.
+    if (error === undefined) {
+      for (const event of this.splitter.endOfStream()) this.onEvent(controller, event);
+    }
+    await this.settleAtEnd(controller, error);
+  }
+
+  /** `[DONE]` closed the held failure while the source stayed open: release it, then settle. */
+  private async endAtDone(controller: Controller): Promise<void> {
+    this.doneAfterCut = false;
+    if (!this.sourceSettled) {
+      this.sourceSettled = true;
+      void this.reader.cancel().catch(() => undefined);
+    }
+    await this.settleAtEnd(controller, undefined);
+  }
+
+  private async settleAtEnd(controller: Controller, error: unknown): Promise<void> {
     const rest = this.splitter.drain();
     if (this.phase === "passthrough") {
       this.emit(controller, rest);
@@ -457,17 +499,45 @@ class CheckpointStream {
     const refused = this.refusal(checkpoint);
     if (refused || !checkpoint) return { kind: "refused", reason: refused ?? "no-checkpoint" };
 
-    const attempt = new AbortController();
-    const timeout = new Error(COMBO_PER_MODEL_TIMEOUT_REASON);
-    const timer = setTimeout(() => attempt.abort(timeout), this.options.resumeTimeoutMs);
+    // The deadline runs from the cut: it is already ticking, and aborts this attempt when due.
+    const attempt = this.attempt;
+    this.resuming = true;
+    if (!this.cutTimer) this.startCutDeadline();
     const onMaster = () => attempt.abort(this.master.signal.reason);
     this.master.signal.addEventListener("abort", onMaster, { once: true });
     try {
       return await this.runReplacement(controller, checkpoint, attempt.signal);
     } finally {
-      clearTimeout(timer);
+      this.clearCutDeadline();
       this.master.signal.removeEventListener("abort", onMaster);
     }
+  }
+
+  // ── the deadline ──
+
+  private startCutDeadline(): void {
+    if (this.cutTimer) return;
+    this.cutTimer = setTimeout(() => this.onCutDeadline(), this.options.resumeTimeoutMs);
+  }
+
+  private clearCutDeadline(): void {
+    if (this.cutTimer) clearTimeout(this.cutTimer);
+    this.cutTimer = null;
+  }
+
+  /** Due while a replacement runs: abort it. Due while still waiting for the source: give up. */
+  private onCutDeadline(): void {
+    this.cutTimer = null;
+    if (this.resuming) {
+      this.attempt.abort(new Error(COMBO_PER_MODEL_TIMEOUT_REASON));
+      return;
+    }
+    const controller = this.controller;
+    if (!controller || this.finished || this.cancelled || this.phase !== "held") return;
+    // Neither a replacement nor the source's end came in time: the client gets the failure now,
+    // and whatever the source sends after it goes through untouched.
+    this.options.onOutcome?.({ kind: "refused", reason: "timeout" });
+    this.passthrough(controller);
   }
 
   private async runReplacement(
