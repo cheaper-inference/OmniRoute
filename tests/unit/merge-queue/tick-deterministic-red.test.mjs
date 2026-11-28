@@ -202,6 +202,7 @@ for (const [title, failedSteps] of [
   ["the dependency install", ["Run ./.github/actions/npm-ci-retry"]],
   ["the checkout", ["Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"]],
   ["its own command and an artifact upload", ["ESLint (JSON report)", "Upload ESLint results"]],
+  ["a step that pulls a container image", ["hadolint (Dockerfile)"]],
   ["no step GitHub names", []],
 ]) {
   test(`a listed check that failed in ${title} is not deterministic: the wait and the re-run are kept`, async () => {
@@ -300,9 +301,11 @@ test("deterministicFailures: only a failure in a step of the job's own; unknown 
       failedSteps: steps === undefined ? undefined : new Map([[lint.id, steps]]),
     });
   assert.deepEqual(withSteps(["ESLint (JSON report)"]), ["Lint"]);
-  assert.deepEqual(withSteps(["Run npm run check:cycles:ratchet", "hadolint (Dockerfile)"]), [
+  assert.deepEqual(withSteps(["Run npm run check:cycles:ratchet", "Run npm run typecheck:core"]), [
     "Lint",
   ]);
+  assert.deepEqual(withSteps(["hadolint (Dockerfile)"]), [], "a container image pull");
+  assert.deepEqual(withSteps(["Run npm run check:cycles:ratchet", "hadolint (Dockerfile)"]), []);
   assert.deepEqual(withSteps(["Run ./.github/actions/npm-ci-retry"]), []);
   assert.deepEqual(withSteps(["ESLint (JSON report)", "Upload ESLint results"]), []);
   assert.deepEqual(withSteps([]), [], "no failed step named: not known to be the job's own");
@@ -319,7 +322,7 @@ test("deterministicFailures: only a failure in a step of the job's own; unknown 
   );
 });
 
-test("isSetupStep: GitHub's own steps, checkout, tool setup, installs, caches and artifact transfers", () => {
+test("isSetupStep: GitHub's own steps, checkout, tool setup, installs, caches, artifact transfers and container images", () => {
   // Step names as GET /actions/runs/{id}/jobs reports them for the jobs of ci.yml / quality.yml.
   for (const name of [
     "Set up job",
@@ -346,6 +349,10 @@ test("isSetupStep: GitHub's own steps, checkout, tool setup, installs, caches an
     "Upload ratchet report",
     "Install security scanners (gitleaks/osv/oasdiff)",
     "Prepare pinned workflow scanners",
+    // steps that run a container image (a pull from a registry): ci.yml, job Lint
+    "hadolint (Dockerfile)",
+    "Run docker run --rm -i hadolint/hadolint hadolint - < Dockerfile",
+    "Build Docker image",
   ]) {
     assert.equal(isSetupStep(name), true, name);
   }
@@ -364,7 +371,7 @@ test("isSetupStep: GitHub's own steps, checkout, tool setup, installs, caches an
     "ESLint (baseline congelado — warning novo = vermelho)",
     "Validate all languages",
     "i18n UI coverage floor (≥ 65 % per locale)",
-    "hadolint (Dockerfile)",
+    "Run npm run check:dockerignore",
     "Verify colocated compression worker",
     "Archive Next.js build for downstream jobs",
     "Docs accuracy (fabricated-docs + i18n mirrors, strict)",

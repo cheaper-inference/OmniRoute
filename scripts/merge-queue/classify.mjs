@@ -159,8 +159,10 @@ export function normalizeCheckName(name) {
 /**
  * Steps that prepare a job instead of judging the code, by the name GitHub reports (the step's
  * `name:`, or "Run <action or command>" without one): the runner's own steps, checkout, tool
- * setup, dependency install, caches and artifact transfers. They fail on the network or the
- * runner, so a job that failed in one of them may pass when it runs again.
+ * setup, dependency install, caches, artifact transfers, and steps that run a container image
+ * (a pull from a registry: "hadolint (Dockerfile)" of ci.yml's Lint job). They fail on the
+ * network or the runner, so a job that failed in one of them may pass when it runs again; a real
+ * finding of such a step gets the re-run too.
  */
 const SETUP_STEP_PATTERNS = [
   /^(?:set up job|complete job)$/i,
@@ -172,6 +174,7 @@ const SETUP_STEP_PATTERNS = [
   /\bcache\b/i,
   /\b(?:upload|download)-artifact\b/i,
   /^(?:install|prepare|restore|download|upload)\b/i,
+  /hadolint|\bdocker\b/i, // a container image: "hadolint (Dockerfile)", "Run docker run …"
 ];
 
 /** True when `name` is the name of a preparation step (SETUP_STEP_PATTERNS). */
