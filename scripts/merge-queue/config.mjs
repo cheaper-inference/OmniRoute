@@ -231,8 +231,8 @@ function validateLanes(raw, errors) {
  * @property {0|1} flakyReruns                 optional, default 1: re-runs of a red candidate's
  *                                             failed jobs (same run) before it is classified
  * @property {string[]} deterministicChecks    optional, default []: checks whose `failure` a re-run
- *                                             cannot change (lint, typecheck, build, ratchets,
- *                                             docs): a red candidate with one is classified at
+ *                                             cannot change (lint, typecheck, ratchets, docs,
+ *                                             i18n): a red candidate with one is classified at
  *                                             once, without waiting for its other jobs or a re-run
  * @property {boolean} preferGreenPrChecks
  * @property {string} prGreenCheck             PR-level check preferred when selecting a batch

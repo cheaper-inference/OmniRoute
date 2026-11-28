@@ -1,9 +1,10 @@
 // A red candidate whose failure is deterministic is classified at once (config.deterministicChecks):
-// re-running a lint, typecheck, build, ratchet, docs or i18n job cannot change its verdict, so the
+// re-running a lint, typecheck, ratchet, docs or i18n job cannot change its verdict, so the
 // queue neither waits for the candidate's other jobs nor re-runs the failed ones.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { load } from "js-yaml";
 import * as realChecks from "../../../scripts/merge-queue/checks.mjs";
 import { deterministicFailures, isSetupStep } from "../../../scripts/merge-queue/classify.mjs";
 import { DEFAULT_CONFIG_PATH, validateConfig } from "../../../scripts/merge-queue/config.mjs";
@@ -158,7 +159,7 @@ test("a deterministic failure on a base without a verdict: the base check starts
 });
 
 test("the same failure in a check that is not listed keeps the wait and the re-run", async () => {
-  const h = harness({ deterministicChecks: ["Build"] });
+  const h = harness({ deterministicChecks: ["Docs Sync (Strict)"] });
   const ticked = await redWhileRunning(h, [LINT_RED, UNIT_RUNNING]);
   assertWaitsForTheRerun(h, ticked);
   // The run concludes: the failed jobs are re-run once, as before.
@@ -359,7 +360,7 @@ test("isSetupStep: GitHub's own steps, checkout, tool setup, installs, caches, a
   for (const name of [
     "ESLint (JSON report)",
     "Run npm run typecheck:core",
-    "Run npm run build",
+    "Run npm run check:cycles:ratchet",
     "Run npm run check:node-runtime",
     "Run npm run check:docs-all",
     "Run npm run check:generated-artifacts",
@@ -372,8 +373,8 @@ test("isSetupStep: GitHub's own steps, checkout, tool setup, installs, caches, a
     "Validate all languages",
     "i18n UI coverage floor (≥ 65 % per locale)",
     "Run npm run check:dockerignore",
-    "Verify colocated compression worker",
-    "Archive Next.js build for downstream jobs",
+    "Boundary ratchet (open-sse → src)",
+    "Migration numbering and commutation",
     "Docs accuracy (fabricated-docs + i18n mirrors, strict)",
     "",
   ]) {
@@ -441,18 +442,74 @@ test("deterministicChecks: optional, default []; a list of distinct non-empty ch
   }
 });
 
-/** The `name:` of every job of a workflow file (the name GitHub gives the job's check run). */
-function jobNames(file) {
-  const text = readFileSync(new URL(`../../../.github/workflows/${file}`, import.meta.url), "utf8");
-  const jobs = text.slice(text.search(/^jobs:\s*$/m));
-  return [...jobs.matchAll(/^ {4}name: (.+)$/gm)].map((m) => m[1].trim());
+/**
+ * The jobs of ci.yml and quality.yml by the `name:` GitHub gives each job's check run: the
+ * workflow file, the job id and its steps.
+ */
+function workflowJobs() {
+  const jobs = new Map();
+  for (const file of ["ci.yml", "quality.yml"]) {
+    const url = new URL(`../../../.github/workflows/${file}`, import.meta.url);
+    const workflow = load(readFileSync(url, "utf8"));
+    for (const [id, job] of Object.entries(workflow.jobs)) {
+      jobs.set(String(job.name ?? id), { file, id, steps: job.steps ?? [] });
+    }
+  }
+  return jobs;
 }
+
+const packageScripts = JSON.parse(
+  readFileSync(new URL("../../../package.json", import.meta.url), "utf8")
+).scripts;
+
+/**
+ * A command line that runs tests: the node test runner, vitest or playwright as a command, or
+ * an npm test script. "vitest" inside another word (`npm run check:vitest-exclusions`, a static
+ * check) is not a test run.
+ */
+const TEST_RUNNERS = [
+  /\bnode\b[^\n]*\s--test\b/,
+  /(?:^|[\s;&|(])(?:npx\s+)?vitest(?=\s|$)/m,
+  /\bplaywright\b/,
+  /\bnpm\s+(?:run\s+)?test\b/,
+];
+const runsTests = (command) => TEST_RUNNERS.some((re) => re.test(command));
+
+/**
+ * Why step `step` of a workflow job runs tests, or null: its `run` names a test runner, or an
+ * `npm run <script>` of it does (package.json, followed through nested `npm run`).
+ */
+function testRunOf(step) {
+  const run = String(step.run ?? "");
+  if (runsTests(run)) return run.trim().split("\n")[0];
+  const seen = new Set();
+  const viaScript = (command) => {
+    for (const [, name] of command.matchAll(/\bnpm run (?:--silent )?([\w:.-]+)/g)) {
+      if (seen.has(name)) continue;
+      seen.add(name);
+      const body = packageScripts[name] ?? "";
+      if (runsTests(body)) return `npm run ${name} → ${body}`;
+      const nested = viaScript(body);
+      if (nested) return nested;
+    }
+    return null;
+  };
+  return viaScript(run);
+}
+
+/** "<step>: <why>" for every step of job `name` that runs tests. */
+const testSteps = (jobs, name) =>
+  jobs
+    .get(name)
+    .steps.map((step) => [step.name ?? step.uses ?? String(step.run).trim(), testRunOf(step)])
+    .filter(([, why]) => why)
+    .map(([step, why]) => `${step}: ${why}`);
 
 test("the shipped deterministicChecks name real jobs of ci.yml / quality.yml, and no required, aggregate or test job", () => {
   const listed = raw.deterministicChecks;
   assert.ok(Array.isArray(listed) && listed.length > 0, "the shipped config lists some");
   assert.ok(listed.includes("Lint"));
-  const jobs = new Set([...jobNames("ci.yml"), ...jobNames("quality.yml")]);
+  const jobs = workflowJobs();
   assert.ok(jobs.has("Lint") && jobs.has("Fast Quality Gates"), "the job names were read");
   // A renamed job would otherwise switch the rule off for that job without a word.
   assert.deepEqual(
@@ -476,4 +533,27 @@ test("the shipped deterministicChecks name real jobs of ci.yml / quality.yml, an
   // "Fast Quality Gates" runs the impacted unit tests in one of its steps, and the base check's
   // unit shards report as "Fast Quality Gates (n/4)", the same name without its shard suffix.
   assert.ok(!listed.includes("Fast Quality Gates"));
+  // "Build" runs two standalone worker tests (node --test) after the production build.
+  assert.ok(!listed.includes("Build"));
+});
+
+test("no step of a job listed in the shipped deterministicChecks runs tests", () => {
+  const jobs = workflowJobs();
+  // The guard reads real steps: it finds the test steps of the two jobs that are left out.
+  assert.deepEqual(testSteps(jobs, "Build"), [
+    "Verify colocated compression worker: node --import tsx/esm --test " +
+      "tests/integration/compression-worker-standalone.int.test.ts",
+    "Verify colocated LLMLingua worker: node --import tsx/esm --test " +
+      "tests/integration/llmlingua-worker-standalone.int.test.ts",
+  ]);
+  assert.equal(testSteps(jobs, "Fast Quality Gates").length, 1);
+  assert.match(testSteps(jobs, "Fast Quality Gates")[0], /^Impacted unit tests \(TIA subset/);
+  assert.match(testSteps(jobs, "Unit Tests (${{ matrix.shard }}/8)").join("\n"), /test/);
+  // An npm script that runs tests is found through package.json.
+  assert.ok(packageScripts["test:vitest"], "package.json has the vitest script");
+  assert.match(testRunOf({ run: "npm run test:vitest" }), /^npm run test:vitest/);
+  assert.equal(testRunOf({ run: "npm run check:vitest-exclusions" }), null, "a static check");
+  for (const name of raw.deterministicChecks) {
+    assert.deepEqual(testSteps(jobs, name), [], `${name} runs tests: not deterministic`);
+  }
 });

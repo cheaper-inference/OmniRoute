@@ -37,7 +37,6 @@
   "flakyReruns": 1,
   "deterministicChecks": [
     "Lint",
-    "Build",
     "Quality Ratchet",
     "Docs Sync (Strict)",
     "i18n Validation (all languages)",

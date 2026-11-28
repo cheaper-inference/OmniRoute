@@ -920,8 +920,8 @@ An `infra` verdict keeps the infra path and a `base-red` verdict blames nobody: 
 `flakyReruns: 0` turns it off.
 
 **A deterministic failure is not re-run (`deterministicChecks`).** A job that lints, type-checks,
-builds, or checks a ratchet, the docs or the translations gives the same verdict on the same
-commit: re-running it only delays the classification by the rest of the CI run plus the re-run.
+or checks a ratchet, the docs or the translations gives the same verdict on the same commit:
+re-running it only delays the classification by the rest of the CI run plus the re-run.
 When a failure of the candidate belongs to a check listed in `deterministicChecks` and concluded
 `failure`, the tick classifies the candidate in that same tick: it does not wait for the other
 jobs, asks GitHub for no re-run and stores no `inFlight.rerun`. One such failure is enough,
@@ -948,11 +948,15 @@ known at that moment.
   deterministic, so a listed job must not reach the network in any other step that can fail it on
   a candidate. Never list a required or aggregate check.
   `tests/unit/merge-queue/tick-deterministic-red.test.mjs` fails when an entry is not a job name
-  of `ci.yml` or `quality.yml`, so a renamed job cannot switch the rule off unnoticed.
-- The shipped list: `Lint`, `Build`, `Quality Ratchet`, `Docs Sync (Strict)`,
+  of `ci.yml` or `quality.yml`, so a renamed job cannot switch the rule off unnoticed, and when a
+  step of a listed job runs tests (the node test runner, vitest, playwright or an npm test script,
+  also through an `npm run` script).
+- The shipped list: `Lint`, `Quality Ratchet`, `Docs Sync (Strict)`,
   `i18n Validation (all languages)`, `i18n UI Coverage`, `i18n Glossary (zh-CN, ko)`,
-  `No new ESLint warnings` and `Docs Gates (fast-path)`. `Fast Quality Gates` is left out: one of
-  its steps runs the impacted unit tests.
+  `No new ESLint warnings` and `Docs Gates (fast-path)`. Two jobs are left out because one of their
+  steps runs tests, and a flaky test there would dequeue the PR of a batch of one without a
+  re-run: `Fast Quality Gates` (the impacted unit tests) and `Build` (two standalone worker tests
+  after the production build).
 
 How it goes, tick by tick:
 
@@ -1336,7 +1340,7 @@ differ.
 | `checksTimeoutMinutes`   | integer 10 to 1440                                           | none; shipped `240`                                                        | A candidate without a verdict after this long is a `checks-timeout`, handled like an infra failure.                                                                                                                                                                                                                                                                                                                                                       |
 | `infraRetries`           | integer 0 to 5                                               | none; shipped `1`                                                          | Retries of the same SHA after an infrastructure failure before the `infra` pause.                                                                                                                                                                                                                                                                                                                                                                         |
 | `flakyReruns`            | `0` or `1`                                                   | `1`; shipped `1`                                                           | Re-runs of a red batch's failed jobs before it is bisected, tested against the base or dequeued (`flaky-rerun`); `0` turns them off.                                                                                                                                                                                                                                                                                                                      |
-| `deterministicChecks`    | list of distinct check names                                 | `[]`; shipped the lint, build, ratchet, docs and i18n jobs                 | Checks whose `failure` a re-run cannot change. A red batch with one is classified at once: no wait for its other jobs and no re-run (see [Re-running](#re-running-the-failed-jobs-before-blaming-flakyreruns)).                                                                                                                                                                                                                                           |
+| `deterministicChecks`    | list of distinct check names                                 | `[]`; shipped the lint, ratchet, docs and i18n jobs                        | Checks whose `failure` a re-run cannot change. A red batch with one is classified at once: no wait for its other jobs and no re-run (see [Re-running](#re-running-the-failed-jobs-before-blaming-flakyreruns)).                                                                                                                                                                                                                                           |
 | `preferGreenPrChecks`    | boolean                                                      | none; shipped `true`                                                       | When choosing a batch, PRs whose `prGreenCheck` is green come first.                                                                                                                                                                                                                                                                                                                                                                                      |
 | `prGreenCheck`           | check name                                                   | none; shipped `Gate / Quality`                                             | The PR-level check `preferGreenPrChecks` looks at.                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `prChecksRequired`       | list of distinct check names                                 | `[]`; shipped `Gate / CI`, `Gate / Quality`, `API Route Typecheck`         | Green on a PR head to enter a batch: worst of the suites reporting it; if they disagree, a run superseded by a newer run of the same workflow and event drops ([Eligibility](#eligibility)).                                                                                                                                                                                                                                                              |
