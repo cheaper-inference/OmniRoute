@@ -14,6 +14,7 @@
  */
 import { STREAM_RECOVERY } from "../config/constants.ts";
 import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
+import { notifyStreamHoldRelease } from "./streamHoldSignal.ts";
 import { makeContinuationBody, trimContinuationOverlap } from "./streamRecovery.ts";
 
 export const LENGTH_CONTINUATION_FLAG = "STREAM_LENGTH_CONTINUATION_ENABLED";
@@ -110,7 +111,19 @@ function asksForOneChoice(body: unknown): boolean {
   return body.n === 1;
 }
 
-/** Static checks on the request; the turn's content is checked as the stream is read. */
+function hasLinkedSession(body: unknown): boolean {
+  if (!isRecord(body)) return false;
+  return LINKED_SESSION_KEYS.some((key) => {
+    const value = body[key];
+    return value !== undefined && value !== null && value !== "";
+  });
+}
+
+/**
+ * Static checks on the request; the turn's content is checked as the stream is read. The
+ * linked-session keys are read on both bodies: a translator may drop one (the Responses
+ * translator removes `conversation`) before the upstream body is built.
+ */
 export function isLengthContinuationRequestEligible(
   clientBody: unknown,
   upstreamBody: unknown
@@ -119,10 +132,7 @@ export function isLengthContinuationRequestEligible(
   if (!Array.isArray(upstreamBody.messages) || upstreamBody.messages.length === 0) return false;
   if (!asksForOneChoice(clientBody) || !asksForOneChoice(upstreamBody)) return false;
   if (upstreamBody.audio !== undefined && upstreamBody.audio !== null) return false;
-  return !LINKED_SESSION_KEYS.some((key) => {
-    const value = upstreamBody[key];
-    return value !== undefined && value !== null && value !== "";
-  });
+  return !hasLinkedSession(upstreamBody) && !hasLinkedSession(clientBody);
 }
 
 // ── SSE helpers ──────────────────────────────────────────────────────────────
@@ -362,16 +372,18 @@ async function drainExtension(
     }
   } finally {
     track(null);
-    await extReader.cancel().catch(() => {});
+    // Not awaited: the verdict must not depend on the extension source finishing its shutdown.
+    void extReader.cancel().catch(() => {});
   }
 }
 
 function foldExtension(raw: string): { fold: Fold; done: boolean } {
   const fold = newFold();
   let done = false;
-  const { events, rest } = takeEvents(raw.endsWith("\n") ? raw : `${raw}\n\n`);
-  for (const chunk of [...events, rest]) {
-    if (!chunk) continue;
+  // Only complete events count: SSE discards an unfinished event at end of stream, so a
+  // terminal cut before its blank line was never delivered to a client reading the extension.
+  const { events } = takeEvents(raw);
+  for (const chunk of events) {
     const parsed = parseEvent(chunk);
     if (parsed.done) done = true;
     if (parsed.json) foldEvent(fold, parsed.json);
@@ -392,9 +404,9 @@ function judgeExtension(fold: Fold, done: boolean, delivered: string): Extension
     return fail("unsafe-content");
   const suffix = trimContinuationOverlap(delivered, fold.text);
   const overlap = fold.text.length - suffix.length;
-  if (overlap < Math.min(STREAM_RECOVERY.MIN_CONTINUATION_OVERLAP_CHARS, delivered.length))
-    return fail("uncertain-seam");
-  if (suffix.length === 0) return fail("no-suffix");
+  if (overlap < STREAM_RECOVERY.MIN_CONTINUATION_OVERLAP_CHARS) return fail("uncertain-seam");
+  // Judge the text on its trimmed form; the suffix itself is emitted untouched.
+  if (suffix.trim().length === 0) return fail("no-suffix");
   return { kind: "ok", suffix, finishReason: fold.finishReason, usage: fold.usage, done };
 }
 
@@ -470,6 +482,7 @@ class LengthContinuationRelay {
   private upstreamReleased = false;
   private extension: AbortController | null = null;
   private extensionReader: ReadableStreamDefaultReader<Uint8Array> | null = null;
+  private output: ReadableStream<Uint8Array> | null = null;
 
   constructor(
     stream: ReadableStream<Uint8Array>,
@@ -480,10 +493,16 @@ class LengthContinuationRelay {
   }
 
   toStream(): ReadableStream<Uint8Array> {
-    return new ReadableStream<Uint8Array>({
+    this.output = new ReadableStream<Uint8Array>({
       pull: (controller) => this.pull(controller),
       cancel: (reason) => this.cancel(reason),
     });
+    return this.output;
+  }
+
+  /** Tell the reader's side that frames held back on purpose are about to be released. */
+  private announceRelease(): void {
+    if (this.output) notifyStreamHoldRelease(this.output);
   }
 
   private report(outcome: LengthContinuationOutcome): void {
@@ -523,8 +542,14 @@ class LengthContinuationRelay {
     if (event.done) this.sawDone = true;
     if (event.json && isRecord(event.json.usage)) this.fold.usage = event.json.usage;
     if (this.heldBytes <= this.options.maxBufferedBytes) return "";
+    return this.abandonHolding();
+  }
+
+  /** The cap was passed: release the held frames unchanged and pass everything else through. */
+  private abandonHolding(): string {
     this.mode = "passthrough";
     this.report({ outcome: "fallback", reason: "retention-cap" });
+    this.announceRelease();
     const out = heldVerbatim(this.held);
     this.held = [];
     return out;
@@ -544,10 +569,7 @@ class LengthContinuationRelay {
     this.held = [event];
     this.heldBytes = byteLength(event.raw);
     if (this.heldBytes <= this.options.maxBufferedBytes) return "";
-    this.mode = "passthrough";
-    this.report({ outcome: "fallback", reason: "retention-cap" });
-    this.held = [];
-    return event.raw;
+    return this.abandonHolding();
   }
 
   private async openSource(
@@ -621,6 +643,13 @@ class LengthContinuationRelay {
     }
   }
 
+  /** Settle the held terminal and announce the release just before the client gets it. */
+  private async settleAndRelease(): Promise<string> {
+    const text = await this.settle();
+    this.announceRelease();
+    return text;
+  }
+
   /** Decide, run the extension, and return everything the client still has to receive. */
   private async settle(): Promise<string> {
     const lengthJson = this.lengthEvent?.json ?? null;
@@ -670,9 +699,11 @@ class LengthContinuationRelay {
     this.upstreamReleased = true;
     const tail = this.pending + this.decoder.decode();
     this.pending = "";
-    if (this.mode === "held") {
+    if (this.mode === "held" && this.heldBytes + byteLength(tail) > this.options.maxBufferedBytes) {
+      this.enqueueText(controller, this.abandonHolding() + tail);
+    } else if (this.mode === "held") {
       if (tail) this.held.push({ raw: tail, done: false, json: null });
-      this.enqueueText(controller, await this.settle());
+      this.enqueueText(controller, await this.settleAndRelease());
     } else {
       this.enqueueText(controller, tail);
     }
@@ -685,6 +716,12 @@ class LengthContinuationRelay {
     this.pending = rest;
     let out = "";
     for (const raw of events) out += this.consume(raw);
+    if (
+      this.mode === "held" &&
+      this.heldBytes + byteLength(this.pending) > this.options.maxBufferedBytes
+    ) {
+      out += this.abandonHolding();
+    }
     if (this.mode === "scan" && this.pending.length > MAX_UNTERMINATED_EVENT_CHARS) {
       this.mode = "passthrough";
     }
@@ -707,8 +744,11 @@ class LengthContinuationRelay {
     }
     const out = this.consumeDecoded(decoded);
     if (this.mode === "held" && this.sawDone) {
-      await this.releaseUpstream();
-      this.enqueueText(controller, await this.settle());
+      // What came before the terminal in this same chunk is the client's text: send it first.
+      this.enqueueText(controller, out);
+      // Not awaited: settling must not depend on the original source finishing its shutdown.
+      void this.releaseUpstream();
+      this.enqueueText(controller, await this.settleAndRelease());
       if (!this.cancelled) controller.close();
       return true;
     }

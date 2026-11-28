@@ -87,11 +87,17 @@ function parseFrames(raw: string): ParsedFrames {
       out.doneCount += 1;
       continue;
     }
-    const json = JSON.parse(data) as {
+    type Chunk = {
       id?: string;
       choices?: { delta?: { content?: string }; finish_reason?: string | null }[];
       usage?: Record<string, unknown>;
     };
+    let json: Chunk;
+    try {
+      json = JSON.parse(data) as Chunk;
+    } catch {
+      continue; // an unfinished event the stream passed through verbatim
+    }
     if (json.id && !out.ids.includes(json.id)) out.ids.push(json.id);
     const choice = json.choices?.[0];
     if (typeof choice?.delta?.content === "string") out.text += choice.delta.content;
@@ -444,6 +450,10 @@ test("usage missing from one execution drops the partial usage so the existing e
 test("a client abort while the extension is pending aborts its signal and ends the stream", async () => {
   const controller = new AbortController();
   let reopenSignal: AbortSignal | undefined;
+  let reopenStarted!: () => void;
+  const started = new Promise<void>((resolve) => {
+    reopenStarted = resolve;
+  });
   const wrapped = wrapLengthContinuation(
     streamOf(delta("Primeiro trecho."), terminal("length"), DONE),
     { model: "m", messages: [{ role: "user", content: "hi" }], stream: true },
@@ -455,22 +465,39 @@ test("a client abort while the extension is pending aborts its signal and ends t
       clientOutputLimit: null,
       reopen: (_body, signal) => {
         reopenSignal = signal;
+        reopenStarted();
         return new Promise(() => {}); // never answers: only the abort can end it
       },
     }
   );
   const reader = wrapped.getReader();
-  const pending = reader.read();
-  await new Promise((resolve) => setTimeout(resolve, 20));
-  assert.ok(reopenSignal, "the extension request was opened");
-  controller.abort();
-  await reader.cancel("client left");
-  assert.equal(reopenSignal!.aborted, true);
-  const settled = await Promise.race([
-    pending.then(() => "settled"),
-    new Promise((resolve) => setTimeout(() => resolve("hung"), 500)),
+  const head = await reader.read();
+  assert.equal(decoder.decode(head.value), delta("Primeiro trecho."), "the delivered text first");
+  // This read stays pending while the terminal is held and the extension runs.
+  const pendingRead = reader.read();
+  // The extension attempt is confirmed to be running before anything is aborted.
+  await Promise.race([
+    started,
+    new Promise((_, reject) => setTimeout(() => reject(new Error("reopen never started")), 1_000)),
   ]);
-  assert.equal(settled, "settled");
+  assert.ok(reopenSignal, "the extension request was opened");
+  assert.equal(reopenSignal!.aborted, false, "nothing has aborted the extension yet");
+  // Abort only the client signal: no reader.cancel() may stand in for the propagation.
+  controller.abort();
+  assert.equal(reopenSignal!.aborted, true, "the client abort reaches the extension signal");
+  const settled = await Promise.race([
+    pendingRead,
+    new Promise<"hung">((resolve) => setTimeout(() => resolve("hung"), 500)),
+  ]);
+  assert.notEqual(settled, "hung", "the pending read settles after the abort");
+  let result = settled as ReadableStreamReadResult<Uint8Array>;
+  let received = "";
+  while (!result.done) {
+    received += decoder.decode(result.value, { stream: true });
+    result = await reader.read();
+  }
+  assert.equal(received, [terminal("length"), DONE].join(""), "the held terminal is the fallback");
+  await reader.cancel("cleanup").catch(() => {});
 });
 
 test("the extension deadline ends a stalled second stream and keeps the original length", async () => {
@@ -586,4 +613,185 @@ test("the flag is a registered opt-in that is off by default", () => {
   assert.ok(definition, "STREAM_LENGTH_CONTINUATION_ENABLED is registered");
   assert.equal(definition!.defaultValue, "false");
   assert.equal(definition!.type, "boolean");
+});
+
+test("request eligibility also reads the client body: a key the translation removed still blocks", () => {
+  const upstream = { model: "m", messages: [{ role: "user", content: "hi" }] };
+  for (const key of ["conversation", "previous_response_id", "session_id", "thread_id"]) {
+    assert.equal(
+      isLengthContinuationRequestEligible({ input: "hi", [key]: "linked" }, upstream),
+      false,
+      `${key} on the client body`
+    );
+  }
+  assert.equal(
+    isLengthContinuationRequestEligible({ input: "hi", conversation: "" }, upstream),
+    true,
+    "an empty value is not a linked session"
+  );
+  assert.equal(
+    isLengthContinuationRequestEligible({ input: "hi", conversation: null }, upstream),
+    true
+  );
+});
+
+const STOP_NO_DELIMITER = terminal("stop").trimEnd();
+
+test("an extension whose stop terminal is cut before the blank line is not accepted", async () => {
+  const first = [delta("Primeiro trecho."), terminal("length"), DONE];
+  const result = await run({
+    first,
+    second: [delta("o trecho. Fim."), STOP_NO_DELIMITER],
+  });
+  assert.equal(result.client, first.join(""), "the original length frames are delivered");
+  assert.deepEqual(result.outcomes, [{ outcome: "fallback", reason: "no-terminal" }]);
+});
+
+test("a complete stop terminal at the end of the extension, with no [DONE], still qualifies", async () => {
+  const result = await run({
+    first: [delta("Primeiro trecho."), terminal("length"), DONE],
+    second: [delta("o trecho. Fim."), terminal("stop")],
+  });
+  assert.equal(result.frames.text, "Primeiro trecho. Fim.");
+  assert.deepEqual(result.frames.finishReasons, ["stop"]);
+  assert.deepEqual(result.outcomes, [{ outcome: "continued", suffixChars: 5 }]);
+});
+
+test("a short delivered answer cannot be spliced on a two-character overlap", async () => {
+  const first = [delta("Hi"), terminal("length"), DONE];
+  const result = await run({ first, second: [delta("Hi there"), terminal("stop"), DONE] });
+  assert.equal(result.client, first.join(""));
+  assert.deepEqual(result.outcomes, [{ outcome: "fallback", reason: "uncertain-seam" }]);
+});
+
+test("an overlap of exactly the minimum with a useful suffix is still accepted", async () => {
+  const result = await run({
+    first: [delta("abcdefgh"), terminal("length"), DONE],
+    second: [delta("abcdefgh ijk"), terminal("stop"), DONE],
+  });
+  assert.equal(result.frames.text, "abcdefgh ijk");
+  assert.deepEqual(result.outcomes, [{ outcome: "continued", suffixChars: 4 }]);
+});
+
+test("a suffix made only of whitespace adds nothing and is refused", async () => {
+  const first = [delta("Primeiro trecho."), terminal("length"), DONE];
+  const result = await run({ first, second: [delta("o trecho.   \n"), terminal("stop"), DONE] });
+  assert.equal(result.client, first.join(""));
+  assert.deepEqual(result.outcomes, [{ outcome: "fallback", reason: "no-suffix" }]);
+});
+
+test("a suffix with text keeps its leading whitespace", async () => {
+  const result = await run({
+    first: [delta("Primeiro trecho."), terminal("length"), DONE],
+    second: [delta("o trecho.  Fim."), terminal("stop"), DONE],
+  });
+  assert.equal(result.frames.text, "Primeiro trecho.  Fim.");
+});
+
+test("an unfinished event after the length counts against the held cap and is flushed in order", async () => {
+  const first = [
+    delta("Primeiro trecho."),
+    terminal("length"),
+    `data: {"id":"x","pad":"${"a".repeat(120)}`,
+    "b".repeat(200),
+  ];
+  const result = await run({
+    first,
+    maxBufferedBytes: 400,
+    second: [delta("o trecho. Fim."), terminal("stop"), DONE],
+  });
+  assert.equal(result.reopenCalls, 0, "no extension once the cap is passed");
+  assert.equal(result.client, first.join(""), "held frames and the unfinished tail, in order");
+  assert.deepEqual(result.outcomes, [{ outcome: "fallback", reason: "retention-cap" }]);
+});
+
+test("an unfinished event larger than the cap in one chunk is flushed the same way", async () => {
+  const first = [
+    delta("Primeiro trecho."),
+    terminal("length") + `data: {"pad":"${"a".repeat(400)}`,
+  ];
+  const result = await run({
+    first,
+    maxBufferedBytes: 300,
+    second: [delta("o trecho. Fim."), terminal("stop"), DONE],
+  });
+  assert.equal(result.reopenCalls, 0);
+  assert.equal(result.client, first.join(""));
+  assert.deepEqual(result.outcomes, [{ outcome: "fallback", reason: "retention-cap" }]);
+});
+
+const COALESCED_SECOND = [delta("o trecho. Fim."), terminal("stop"), DONE];
+
+test("text, length and [DONE] in one chunk give the client the same text as separate chunks", async () => {
+  const parts = [delta("Primeiro trecho."), terminal("length"), DONE];
+  const separate = await run({ first: parts, second: COALESCED_SECOND });
+  const coalesced = await run({ first: [parts.join("")], second: COALESCED_SECOND });
+  assert.equal(coalesced.frames.text, "Primeiro trecho. Fim.");
+  assert.equal(coalesced.client, separate.client);
+  assert.deepEqual(coalesced.outcomes, separate.outcomes);
+
+  const separateFallback = await run({ first: parts, second: null });
+  const coalescedFallback = await run({ first: [parts.join("")], second: null });
+  assert.equal(coalescedFallback.frames.text, "Primeiro trecho.");
+  assert.equal(coalescedFallback.client, parts.join(""));
+  assert.equal(coalescedFallback.client, separateFallback.client);
+});
+
+const NEVER = () => new Promise<void>(() => {});
+
+async function settlesWithin<T>(promise: Promise<T>, ms: number): Promise<boolean> {
+  return Promise.race([
+    promise.then(() => true),
+    new Promise<boolean>((r) => setTimeout(() => r(false), ms)),
+  ]);
+}
+
+test("an extension body whose cancel never settles does not block the fallback", async () => {
+  const first = [delta("Primeiro trecho."), terminal("length"), DONE];
+  const slowClose = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(encoder.encode(delta("o trecho. Fim.") + terminal("stop") + DONE));
+    },
+    cancel: NEVER,
+  });
+  const wrapped = wrapLengthContinuation(
+    streamOf(...first),
+    { model: "m", messages: [{ role: "user", content: "hi" }], stream: true },
+    {
+      signal: new AbortController().signal,
+      continuationTimeoutMs: 30_000,
+      maxExtraOutputTokens: 2_048,
+      maxBufferedBytes: 65_536,
+      clientOutputLimit: null,
+      reopen: async () => slowClose,
+    }
+  );
+  const all = readAll(wrapped);
+  assert.equal(await settlesWithin(all, 1_000), true, "the stream finished");
+  assert.equal(parseFrames(await all).text, "Primeiro trecho. Fim.");
+});
+
+test("an original source whose cancel never settles does not block the settlement", async () => {
+  const everything = [delta("Primeiro trecho."), terminal("length"), DONE].join("");
+  const upstream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(encoder.encode(everything)); // never closes
+    },
+    cancel: NEVER,
+  });
+  const wrapped = wrapLengthContinuation(
+    upstream,
+    { model: "m", messages: [{ role: "user", content: "hi" }], stream: true },
+    {
+      signal: new AbortController().signal,
+      continuationTimeoutMs: 30_000,
+      maxExtraOutputTokens: 2_048,
+      maxBufferedBytes: 65_536,
+      clientOutputLimit: null,
+      reopen: async () => streamOf(...COALESCED_SECOND),
+    }
+  );
+  const all = readAll(wrapped);
+  assert.equal(await settlesWithin(all, 1_000), true, "the stream finished");
+  assert.equal(parseFrames(await all).text, "Primeiro trecho. Fim.");
 });
