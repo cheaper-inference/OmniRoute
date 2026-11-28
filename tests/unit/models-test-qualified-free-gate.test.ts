@@ -33,12 +33,43 @@ test("paid models stay blocked in every form", () => {
 test("a free model id under the wrong provider qualifier is not borrowed", () => {
   // Only the provider's own id/alias is stripped; another provider's prefix is kept.
   assert.equal(isFreeTestTarget("openrouter", "horde/google/gemma-4-31b"), false);
-  assert.equal(stripProviderQualifier("aihorde", "groq/openai/gpt-oss-120b"), "groq/openai/gpt-oss-120b");
+  assert.equal(
+    stripProviderQualifier("aihorde", "groq/openai/gpt-oss-120b"),
+    "groq/openai/gpt-oss-120b"
+  );
 });
 
 test("stripProviderQualifier removes only the provider's own id or alias", () => {
   assert.equal(stripProviderQualifier("aihorde", "horde/google/gemma-4-31b"), "google/gemma-4-31b");
-  assert.equal(stripProviderQualifier("aihorde", "aihorde/google/gemma-4-31b"), "google/gemma-4-31b");
+  assert.equal(
+    stripProviderQualifier("aihorde", "aihorde/google/gemma-4-31b"),
+    "google/gemma-4-31b"
+  );
   assert.equal(stripProviderQualifier("aihorde", "google/gemma-4-31b"), "google/gemma-4-31b");
-  assert.equal(stripProviderQualifier("uncloseai", "unc/turboderp/Qwen3.8-27B-exl3"), "turboderp/Qwen3.8-27B-exl3");
+  assert.equal(
+    stripProviderQualifier("uncloseai", "unc/turboderp/Qwen3.8-27B-exl3"),
+    "turboderp/Qwen3.8-27B-exl3"
+  );
+});
+
+test("stripProviderQualifier leaves ids alone when there is no usable qualifier", () => {
+  // An empty provider (and so an empty alias) never matches, even for a leading "/".
+  assert.equal(stripProviderQualifier("", "/google/gemma-4-31b"), "/google/gemma-4-31b");
+  assert.equal(isFreeTestTarget("", "google/gemma-4-31b"), false);
+  // A provider with no catalog entry falls back to its own id as alias; only that prefix strips.
+  assert.equal(stripProviderQualifier("not-a-provider", "not-a-provider/x/y"), "x/y");
+  assert.equal(
+    stripProviderQualifier("not-a-provider", "horde/google/gemma-4-31b"),
+    "horde/google/gemma-4-31b"
+  );
+  // The qualifier must be a whole leading segment, not a prefix of one, and is stripped once.
+  assert.equal(
+    stripProviderQualifier("aihorde", "hordex/google/gemma-4-31b"),
+    "hordex/google/gemma-4-31b"
+  );
+  assert.equal(stripProviderQualifier("aihorde", "horde"), "horde");
+  assert.equal(
+    stripProviderQualifier("aihorde", "horde/horde/google/gemma-4-31b"),
+    "horde/google/gemma-4-31b"
+  );
 });

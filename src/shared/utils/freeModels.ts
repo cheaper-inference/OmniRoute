@@ -128,7 +128,9 @@ export function isFreeModel(provider: string, model: FreeModelCandidate): boolea
  * (`google/gemma-4-31b`) is left as is.
  */
 export function stripProviderQualifier(provider: string, modelId: string): string {
-  const prefix = [provider, getProviderAlias(provider)].find((p) => p && modelId.startsWith(`${p}/`));
+  const prefix = [provider, getProviderAlias(provider)].find(
+    (p) => p && modelId.startsWith(`${p}/`)
+  );
   return prefix ? modelId.slice(prefix.length + 1) : modelId;
 }
 
@@ -138,7 +140,10 @@ export function stripProviderQualifier(provider: string, modelId: string): strin
  * unqualified id must still be a free entry for this same provider.
  */
 export function isFreeTestTarget(provider: string, modelId: string): boolean {
-  return providerHasFreeModels(provider) && isFreeModel(provider, { id: stripProviderQualifier(provider, modelId) });
+  return (
+    providerHasFreeModels(provider) &&
+    isFreeModel(provider, { id: stripProviderQualifier(provider, modelId) })
+  );
 }
 
 /** Reusable free predicate for fetched payloads — provider must have a documented free tier. */
