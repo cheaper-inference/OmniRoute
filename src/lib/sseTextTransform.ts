@@ -117,14 +117,25 @@ const CLAUDE_OPAQUE_KEYS = new Set(["tool_use_id", "encrypted_index"]);
  * Metering subtrees the redaction walker never descends into. Their strings are enum labels
  * (`"reported"`, `"estimated"`, `"legacy_estimate"`), not user text, and `usage` may arrive in
  * the same frame as the stop signal — exactly when a buffered answer tail is flushed.
+ *
+ * The names only mean metering at the frame root, or beside the provider payload under
+ * `response`. The same names inside structured data (tool arguments, `functionCall.args`) are
+ * user data and still get redacted, and `Object.hasOwn` keeps inherited names such as
+ * `constructor` or `toString` from matching at all.
  */
-const USAGE_SUBTREE_KEYS: Record<string, true> = {
+const METERING_KEYS: Record<string, true> = {
   usage: true,
   usage_evidence: true,
   usageEvidence: true,
   usageMetadata: true,
   usage_metadata: true,
 };
+
+const METERING_PARENT_KEYS: Record<string, true> = { "": true, response: true };
+
+export function isMeteringKeyAtPosition(key: string, parentKey: string): boolean {
+  return Object.hasOwn(METERING_KEYS, key) && Object.hasOwn(METERING_PARENT_KEYS, parentKey);
+}
 
 // Redact every other string of a Claude frame in place (search results, citations, tool
 // input), without touching the buffers. The coverage matches the generic walker: a metadata
@@ -437,7 +448,7 @@ export function createSseTextTransform(
                 // `usage.usage_evidence.input.source` ("reported") be classified as content
                 // and share the sliding-window buffer, so the buffered answer tail was
                 // appended to that label and the visible delta came out empty.
-                if (USAGE_SUBTREE_KEYS[key]) continue;
+                if (isMeteringKeyAtPosition(key, parentKey)) continue;
                 sanitizeObject(obj[key], choiceIdx, toolIdx, isArray ? parentKey : key);
               }
             }
