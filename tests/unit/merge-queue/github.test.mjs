@@ -1241,6 +1241,7 @@ test("listWorkflowRunJobs lists every attempt's jobs (filter=all, every page) wi
   assert.deepEqual(Object.keys(jobs[0]).sort(), [
     "checkRunId",
     "conclusion",
+    "failedSteps",
     "htmlUrl",
     "id",
     "name",

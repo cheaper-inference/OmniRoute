@@ -39,6 +39,9 @@ export const FAILURE = Object.freeze({
 });
 export const FAILURE_KEY = "tests/unit/widget.test.ts widget renders its label";
 
+/** The step a failed job of the fake GitHub failed in, unless gh.failedSteps names others. */
+export const FAILED_STEP = "Run the job's own command";
+
 export function fakeSha(seed) {
   return createHash("sha1").update(String(seed)).digest("hex");
 }
@@ -144,6 +147,12 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
     nonJobsListed: true,
     /** ids of check runs listed as jobs (job URL form) but without a runner, whatever they report */
     runnerless: new Set(),
+    /**
+     * check run id → the names of the steps of its job that concluded `failure`, as
+     * listWorkflowRunJobs reports them (`failedSteps`). A failed check run without an entry
+     * failed in one step of the job's own (FAILED_STEP).
+     */
+    failedSteps: new Map(),
   };
 
   const write = (method, args) => {
@@ -294,7 +303,8 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
      * is its check run's id; a job that ran has a runner, one never started (queued) or skipped
      * has none. A check run of gh.nonJobs is listed too (unless gh.nonJobsListed is false) in the
      * shape GitHub gives an API-created check run: `htmlUrl` …/runs/<id>, no runner. 404 for an
-     * unknown run.
+     * unknown run. `failedSteps`: gh.failedSteps for that check run, else FAILED_STEP for a
+     * failed one.
      */
     async listWorkflowRunJobs(runId) {
       read("listWorkflowRunJobs", [runId]);
@@ -324,6 +334,8 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
               ? `https://github.com/${REPOSITORY}/runs/${cr.id}`
               : `https://github.com/${REPOSITORY}/actions/runs/${runId}/job/${cr.id}`,
             runnerId: !forged && ran && !gh.runnerless.has(cr.id) ? 1_000_000_000 + cr.id : null,
+            failedSteps:
+              gh.failedSteps.get(cr.id) ?? (cr.conclusion === "failure" ? [FAILED_STEP] : []),
           });
         }
       }

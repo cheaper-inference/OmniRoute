@@ -934,6 +934,13 @@ known at that moment.
 - A listed check that concluded `cancelled`, `timed_out`, `startup_failure`, `action_required` or
   `stale`, or whose failure the classifier reads as infrastructure (a lost runner), is not
   deterministic: the batch keeps the wait and the re-run.
+- Nor is a listed check that failed while the job was being prepared. The tick reads the failed
+  steps of the job from the job listing it already makes for the verdict. A failed step that is
+  GitHub's own (`Set up job`, `Post …`, `Complete job`), a checkout, a tool setup, a dependency
+  install (`npm ci`, `npm-ci-retry`), a cache, an artifact upload or download, or a step named
+  `Install …`, `Prepare …`, `Restore …`, `Download …` or `Upload …` keeps the wait and the re-run:
+  a network failure there says nothing about the code. So does a job whose failed step the listing
+  does not name.
 - List only jobs that run no test and that no network step can fail on a candidate. Never list a
   required or aggregate check. `tests/unit/merge-queue/tick-deterministic-red.test.mjs` fails when
   an entry is not a job name of `ci.yml` or `quality.yml`, so a renamed job cannot switch the rule

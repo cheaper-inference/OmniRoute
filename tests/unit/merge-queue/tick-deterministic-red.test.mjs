@@ -5,9 +5,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import * as realChecks from "../../../scripts/merge-queue/checks.mjs";
-import { deterministicFailures } from "../../../scripts/merge-queue/classify.mjs";
+import { deterministicFailures, isSetupStep } from "../../../scripts/merge-queue/classify.mjs";
 import { DEFAULT_CONFIG_PATH, validateConfig } from "../../../scripts/merge-queue/config.mjs";
 import { candidateRef } from "../../../scripts/merge-queue/contracts.mjs";
+import { normalizeWorkflowJob } from "../../../scripts/merge-queue/github.mjs";
 import { BASE, REPOSITORY, createHarness, fakeSha } from "./helpers/tick-fakes.mjs";
 
 const raw = JSON.parse(readFileSync(DEFAULT_CONFIG_PATH, "utf8"));
@@ -56,7 +57,8 @@ async function startBatch(h, prs) {
 /**
  * The CI of candidate `f` so far: one push workflow run of its ref, still in progress, whose
  * jobs are `jobs` ({name, conclusion}; no conclusion = the job is still running). The aggregate
- * gates have not reported: they wait for every job.
+ * gates have not reported: they wait for every job. `failedSteps` of a job: the names of its
+ * failed steps as the job listing gives them (default: the fake's, one step of the job's own).
  */
 function reportJobs(h, f, jobs) {
   h.clock.advance(1);
@@ -65,9 +67,10 @@ function reportJobs(h, f, jobs) {
     headBranch: f.candidateRef,
     status: "in_progress",
   });
-  const runs = jobs.map(({ name, conclusion = null, annotations = [] }) => {
+  const runs = jobs.map(({ name, conclusion = null, annotations = [], failedSteps = null }) => {
     const id = h.world.runSeq++;
     if (annotations.length) h.gh.annotations.set(id, annotations);
+    if (failedSteps) h.gh.failedSteps.set(id, failedSteps);
     return {
       id,
       name,
@@ -195,6 +198,27 @@ test("two failures, one deterministic and one of a test job: no re-run", async (
   assert.equal(Object.hasOwn(state.inFlight, "rerun"), false);
 });
 
+for (const [title, failedSteps] of [
+  ["the dependency install", ["Run ./.github/actions/npm-ci-retry"]],
+  ["the checkout", ["Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"]],
+  ["its own command and an artifact upload", ["ESLint (JSON report)", "Upload ESLint results"]],
+  ["no step GitHub names", []],
+]) {
+  test(`a listed check that failed in ${title} is not deterministic: the wait and the re-run are kept`, async () => {
+    const h = harness();
+    const ticked = await redWhileRunning(h, [{ ...LINT_RED, failedSteps }, UNIT_RUNNING]);
+    assertWaitsForTheRerun(h, ticked);
+  });
+}
+
+test("a listed check that failed in a step of its own is deterministic, whatever the step is called", async () => {
+  const h = harness();
+  const failedSteps = ["Run npm run typecheck:core"];
+  const { state } = await redWhileRunning(h, [{ ...LINT_RED, failedSteps }, UNIT_RUNNING]);
+  assert.deepEqual(rerunCalls(h), []);
+  assert.equal(state.history[1].detail, `Lint; ${SKIPPED} Lint`);
+});
+
 for (const [title, deterministicChecks] of [
   ["left out", null],
   ["empty", []],
@@ -219,11 +243,14 @@ test("flakyReruns 0: a deterministic failure is classified as before, with no sk
 let nextId = 1;
 const failed = (name, conclusion = "failure") => ({ id: nextId++, name, conclusion });
 const sig = (infra = false) => ({ check: "x", key: "", infra });
+/** Every failure failed in a step of its own (`steps`), as the job listing would say. */
+const stepsOf = (failures, steps = ["Run npm run lint"]) =>
+  new Map((failures ?? []).map((run) => [run.id, steps]));
 
 test("deterministicFailures: a listed check that concluded failure, compared without its shard suffix", () => {
   const checks = ["Lint", "Docs Shards"];
   const pick = (failures, signatures = failures.map(() => sig())) =>
-    deterministicFailures({ failures, signatures, checks });
+    deterministicFailures({ failures, signatures, checks, failedSteps: stepsOf(failures) });
   assert.deepEqual(pick([failed("Lint")]), ["Lint"]);
   assert.deepEqual(pick([failed("Docs Shards (2/4)"), failed("Docs Shards (3/4)")]), [
     "Docs Shards",
@@ -248,12 +275,136 @@ test("deterministicFailures: a listed check that concluded failure, compared wit
     "Docs Shards",
   ]);
   for (const none of [undefined, null, []]) {
+    const failures = [failed("Lint")];
     assert.deepEqual(
-      deterministicFailures({ failures: [failed("Lint")], signatures: [sig()], checks: none }),
+      deterministicFailures({
+        failures,
+        signatures: [sig()],
+        checks: none,
+        failedSteps: stepsOf(failures),
+      }),
       []
     );
   }
   assert.deepEqual(deterministicFailures({ failures: null, signatures: null, checks }), []);
+});
+
+test("deterministicFailures: only a failure in a step of the job's own; unknown steps keep the re-run", () => {
+  const checks = ["Lint"];
+  const lint = failed("Lint");
+  const withSteps = (steps) =>
+    deterministicFailures({
+      failures: [lint],
+      signatures: [sig()],
+      checks,
+      failedSteps: steps === undefined ? undefined : new Map([[lint.id, steps]]),
+    });
+  assert.deepEqual(withSteps(["ESLint (JSON report)"]), ["Lint"]);
+  assert.deepEqual(withSteps(["Run npm run check:cycles:ratchet", "hadolint (Dockerfile)"]), [
+    "Lint",
+  ]);
+  assert.deepEqual(withSteps(["Run ./.github/actions/npm-ci-retry"]), []);
+  assert.deepEqual(withSteps(["ESLint (JSON report)", "Upload ESLint results"]), []);
+  assert.deepEqual(withSteps([]), [], "no failed step named: not known to be the job's own");
+  assert.deepEqual(withSteps(undefined), [], "no step listing at all");
+  assert.deepEqual(
+    deterministicFailures({
+      failures: [lint],
+      signatures: [sig()],
+      checks,
+      failedSteps: new Map(),
+    }),
+    [],
+    "the job is not in the listing"
+  );
+});
+
+test("isSetupStep: GitHub's own steps, checkout, tool setup, installs, caches and artifact transfers", () => {
+  // Step names as GET /actions/runs/{id}/jobs reports them for the jobs of ci.yml / quality.yml.
+  for (const name of [
+    "Set up job",
+    "Complete job",
+    "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+    "Post Run ./.github/actions/npm-ci-retry",
+    "Initialize containers",
+    "Stop containers",
+    "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+    "Base checkout for the i18n drift baseline (PR / omni-queue candidate)",
+    "Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+    "Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+    "Setup Node",
+    "Set up Python",
+    "Run ./.github/actions/npm-ci-retry",
+    "Run npm ci",
+    "npm install",
+    "Restore ESLint file cache",
+    "Run actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9",
+    "Run actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
+    "Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+    "Download ESLint results",
+    "Upload ESLint results",
+    "Upload ratchet report",
+    "Install security scanners (gitleaks/osv/oasdiff)",
+    "Prepare pinned workflow scanners",
+  ]) {
+    assert.equal(isSetupStep(name), true, name);
+  }
+  for (const name of [
+    "ESLint (JSON report)",
+    "Run npm run typecheck:core",
+    "Run npm run build",
+    "Run npm run check:node-runtime",
+    "Run npm run check:docs-all",
+    "Run npm run check:generated-artifacts",
+    "Run npm run check:tracked-artifacts",
+    "Run npm run check:lockfile",
+    "Run npm run quality:collect",
+    "Ratchet check",
+    "Complexity + cognitive ratchets",
+    "ESLint (baseline congelado — warning novo = vermelho)",
+    "Validate all languages",
+    "i18n UI coverage floor (≥ 65 % per locale)",
+    "hadolint (Dockerfile)",
+    "Verify colocated compression worker",
+    "Archive Next.js build for downstream jobs",
+    "Docs accuracy (fabricated-docs + i18n mirrors, strict)",
+    "",
+  ]) {
+    assert.equal(isSetupStep(name), false, name);
+  }
+  assert.equal(isSetupStep(undefined), false);
+});
+
+test("normalizeWorkflowJob keeps the names of the steps that concluded failure", () => {
+  const job = (steps) => normalizeWorkflowJob({ id: 1, run_id: 2, steps });
+  assert.deepEqual(
+    job([
+      { name: "Set up job", status: "completed", conclusion: "success", number: 1 },
+      { name: "ESLint (JSON report)", status: "completed", conclusion: "failure", number: 8 },
+      { name: "Upload ESLint results", status: "completed", conclusion: "success", number: 9 },
+      {
+        name: "Run npm run typecheck:core",
+        status: "completed",
+        conclusion: "skipped",
+        number: 39,
+      },
+      { name: "Complete job", status: "completed", conclusion: "success", number: 83 },
+    ]).failedSteps,
+    ["ESLint (JSON report)"]
+  );
+  assert.deepEqual(
+    job([
+      { name: "Run ./.github/actions/npm-ci-retry", conclusion: "failure" },
+      { name: "Quality gates (all, non-fail-fast)", conclusion: null },
+      { name: "Lint", conclusion: "cancelled" },
+      { name: 7, conclusion: "failure" },
+      null,
+    ]).failedSteps,
+    ["Run ./.github/actions/npm-ci-retry", "7"]
+  );
+  for (const none of [undefined, null, [], "steps", {}]) {
+    assert.deepEqual(job(none).failedSteps, [], JSON.stringify(none));
+  }
 });
 
 // ─────────────────────────────────── config.deterministicChecks ───────────────────────────────────

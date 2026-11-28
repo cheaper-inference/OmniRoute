@@ -392,6 +392,9 @@ export function normalizeWorkflowRun(raw) {
  *                                  (contracts.isRealWorkflowJob); null when absent
  * @property {number|null} runnerId  `runner_id`: null for a job that never ran and for such a
  *                                   check run
+ * @property {string[]} failedSteps  names of the job's `steps` that concluded `failure`; [] when
+ *                                   the payload lists none (a job that did not fail, or one
+ *                                   whose steps GitHub does not name)
  */
 
 /** @returns {WorkflowJob} */
@@ -408,6 +411,9 @@ export function normalizeWorkflowJob(raw) {
     checkRunId: Number.isSafeInteger(checkRunId) ? checkRunId : null,
     htmlUrl: typeof raw.html_url === "string" && raw.html_url ? raw.html_url : null,
     runnerId: Number.isSafeInteger(raw.runner_id) ? raw.runner_id : null,
+    failedSteps: (Array.isArray(raw.steps) ? raw.steps : [])
+      .filter((step) => step?.conclusion === "failure")
+      .map((step) => String(step.name ?? "")),
   };
 }
 
