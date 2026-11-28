@@ -10,6 +10,8 @@ import { ELECTRON_LOCAL_PORT_FALLBACK_ENABLED_FLAG } from "./featureFlagDefiniti
 import { PLUGIN_MARKETPLACE_INTEGRITY_ENABLED_FLAG } from "./featureFlagDefinitionsMarketplaceIntegrity";
 import { STREAM_LENGTH_CONTINUATION_ENABLED_FLAG } from "./featureFlagDefinitionsStreamLengthContinuation";
 import { MANAGED_UPDATE_ROLLBACK_FLAG } from "./featureFlagDefinitionsManagedUpdate";
+import { COMBO_REASONING_HOLDBACK_ENABLED_FLAG } from "./featureFlagDefinitionsComboReasoningHoldback";
+import { COMBO_STREAM_CHECKPOINT_ENABLED_FLAG } from "./featureFlagDefinitionsComboStreamCheckpoint";
 
 /**
  * Flags kept out of featureFlagDefinitions.ts because that file sits at its file-size cap.
@@ -41,4 +43,6 @@ export const EXTRA_FEATURE_FLAG_DEFINITIONS: FeatureFlagDefinition[] = [
   PLUGIN_MARKETPLACE_INTEGRITY_ENABLED_FLAG,
   STREAM_LENGTH_CONTINUATION_ENABLED_FLAG,
   MANAGED_UPDATE_ROLLBACK_FLAG,
+  COMBO_REASONING_HOLDBACK_ENABLED_FLAG,
+  COMBO_STREAM_CHECKPOINT_ENABLED_FLAG,
 ];

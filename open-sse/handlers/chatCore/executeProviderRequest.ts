@@ -88,6 +88,7 @@ import { buildContinuationLogHooks } from "./recoveryTraceLogging.ts";
 import { formatStreamRecoveryRetryWarning } from "./streamErrorResult.ts";
 import { injectSystemPromptPostTranslation } from "../../services/systemPrompt.ts";
 import type { ToolDisclosureConfig } from "../../utils/toolDisclosure.ts";
+import { readComboDispatchFlags } from "../../services/combo/reasoningCheckpoint.ts";
 
 export type ChatCoreExecutorResult = {
   upstreamHttpSelection?: HttpAttemptSelection | null;
@@ -242,6 +243,10 @@ export async function executeProviderRequest(
     userAgent: _userAgent,
   } = deps;
   const body = rawBody;
+  // The combo marked this attempt: it resumes a cut at its next target, so the same-target
+  // continuation after commitment stays out of the way (a pre-content retry is unaffected).
+  // The replacement dispatch of a resumed stream is one budgeted request: no same-target reopen.
+  const comboDispatch = readComboDispatchFlags(body);
   const recordResponseKeyHealth = (
     response: Response,
     creds: Record<string, unknown>,
@@ -602,7 +607,8 @@ export async function executeProviderRequest(
                   const operatorExplicit = isStreamRecoveryExplicitlyConfigured(settings);
                   const goalOverride = !operatorExplicit && agentGoalPolicy.streamRecoveryEnabled;
                   streamRecoveryEnabled = sr.enabled || goalOverride;
-                  continueMidStreamEnabled = sr.continueMidStream === true;
+                  continueMidStreamEnabled =
+                    sr.continueMidStream === true && !comboDispatch.yieldsToCombo;
                   throughputWatchdog = sr.throughputWatchdog;
                   if (goalOverride && !sr.enabled) {
                     log?.info?.(
@@ -725,6 +731,7 @@ export async function executeProviderRequest(
                         )
                       ),
                     continueStream,
+                    ...comboDispatch.recoveryOptions,
                     ...buildContinuationLogHooks(log, correlationId),
                     throughputWatchdog,
                     onWatchdogAbort: () =>

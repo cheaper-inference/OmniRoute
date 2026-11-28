@@ -264,6 +264,22 @@ export function recordComboDecision(
   });
 }
 
+/**
+ * A target dispatched after the trace was finalized (a stream resumption's replacement): turn
+ * its `not_reached` decision into `dispatched`, or record `dispatched` when it has none.
+ */
+export function recordLateDispatch(invocationId: string, step: string, target: string): void {
+  const trace = traces.get(invocationId);
+  if (!trace) return;
+  const late = trace.decisions.find((d) => d.step === step && d.decision === "not_reached");
+  if (late) {
+    late.decision = "dispatched";
+    late.ts = Date.now();
+    return;
+  }
+  recordComboDecision(invocationId, { step, target, decision: "dispatched" });
+}
+
 /** One skip reason's targets, for the ALL_TARGETS_SKIPPED diagnostics body. */
 export interface SkippedTargetGroup {
   reason: ComboSkipReason;

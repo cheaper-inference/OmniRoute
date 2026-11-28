@@ -47,6 +47,7 @@ A boolean flag is considered **enabled** when its effective value is `"true"`,
 ## Flag Catalog
 
 139 flags across 6 categories. **Default** is the definition default — the value
+140 flags across 6 categories. **Default** is the definition default — the value
 used when neither a DB override nor an environment variable is present.
 
 ### Security (17)
@@ -133,6 +134,8 @@ same effective policy.
 
 ### Runtime (65)
 
+### Runtime (66)
+
 | Key                                            | Type    | Default | Restart | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | ---------------------------------------------- | ------- | ------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `UNIVERSAL_CONTEXT_HANDOFF_ENABLED`            | boolean | `true`  |         | Generate and inject conversation summaries when combo routing switches models. Disable to treat model switches independently and prevent background handoff requests for all existing and future combos.                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -206,6 +209,8 @@ same effective policy.
 | `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED`         | boolean | `false` | ✓       | Let the desktop app start its embedded server on the next free port (20129 to 20133, in order) when 20128 is taken. The window, tray and client snippets use the port the server itself confirmed; another program answering on 20128 never opens a window. Local graphical mode with the default port only (explicit `PORT`/`OMNIROUTE_PORT`, split ports, remote, dev, headless and legacy bundles keep one port); no random port. Read from the desktop app's environment at startup, not from the dashboard override. Off by default: 20128 only.                                                                                           |
 | `STREAM_LENGTH_CONTINUATION_ENABLED`           | boolean | `false` |         | After a genuine upstream `finish_reason` of `length` on a single-choice Chat Completions stream that already delivered text, hold the terminal and make ONE extra request to the same connection, prefilled with the delivered text: at most 2048 extra output tokens, 30 s, 64 KiB held. One terminal and one `[DONE]` reach the client, with usage summed over both runs. A limit the client set (`max_tokens`, `max_completion_tokens`, `max_output_tokens`) is never extended. Tool calls, refusals, several choices and linked sessions are not continued; any failure delivers the original `length`. Off by default: frames unchanged.   |
 | `MANAGED_UPDATE_ROLLBACK_ENABLED`              | boolean | `false` |         | Let the dashboard update button hand a global npm install on Linux, run as the CLI-managed service, to a detached coordinator that snapshots data and package, installs the exact version, proves the new process ready and restores the previous version and data once if it cannot. The service stops during the swap; the verdict is read by id (`GET /api/system/version?operationId=`). Off by default: today's flow. Docker, Electron, Windows, source installs and systemd or pm2 services always keep it. CLI: `omniroute update --rollback-on-failure`.                                                                                |
+| `COMBO_REASONING_HOLDBACK_ENABLED`             | boolean | `false` |         | Let a sequential combo hold a streaming Chat Completions target's reasoning back until its first answer token, instead of committing the stream when reasoning starts. Only combos that set `retainReasoningBeforeAnswer: true` in their own config opt in; global combo defaults never do. Holds at most 64 KiB, within the target's first-output budget. On a cut or timeout during reasoning the combo moves on, and forwards the draft (quoted, untrusted) only to providers listed in `reasoningCheckpointProviders`; signed or encrypted reasoning is never forwarded. Off by default.                                                    |
+| `COMBO_STREAM_CHECKPOINT_ENABLED`              | boolean | `false` |         | Let a sequential combo resume a streaming Chat Completions answer at its next target when the stream is cut after output reached the client. Only combos that set `resumeStreamFromCheckpoint: true` in their own config opt in, and only providers listed in `reasoningCheckpointProviders` can take over; global combo defaults never do. The replacement is given the delivered text, quoted, with an exact anchor, read whole (64 KiB, 30 s) and checked before the client sees its suffix; otherwise the client keeps its prefix and gets the original failure. Off by default.                                                            |
 
 ### CLI (8)
 
@@ -311,6 +316,10 @@ Returns every flag with its effective value, source, and a summary.
   ],
   "summary": {
     "total": 139,
+    // ... all 140 flags
+  ],
+  "summary": {
+    "total": 140,
     "active": 0,
     "inactive": 0,
     "overriddenByDb": 0,
