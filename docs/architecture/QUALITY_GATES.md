@@ -218,12 +218,13 @@ files showed 23 of them clean in the build program; sixteen of those surfaced ab
 
 ### Job: `quality-gate`
 
-Runs after `test-coverage`. Blocks merge on failure.
+Runs after `lint` (it reads the lint job's ESLint report), in parallel with the unit shards and
+`test-coverage`: it does not wait for coverage. Blocks merge on failure.
 
 | Script                       | Validates                                                                                                                                                   | Blocking                  |
 | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| `quality:collect`            | Emits `quality-metrics.json` (ESLint warning count, coverage from merged shard report)                                                                      | Yes (upstream of ratchet) |
-| `quality:ratchet`            | Each metric in `quality-baseline.json` has not regressed (ESLint warnings ≤ baseline; coverage ≥ baseline)                                                  | Yes                       |
+| `quality:collect`            | Emits `quality-metrics.json` (ESLint warning/error counts from the lint job's report, OpenAPI and i18n UI coverage; no coverage report in this job)         | Yes (upstream of ratchet) |
+| `quality:ratchet`            | Each metric in `quality-baseline.json` except `coverage.*` has not regressed (`--allow-missing --except coverage.`; ESLint warnings ≤ baseline)             | Yes                       |
 | `check:duplication`          | Code duplication (jscpd@4) does not exceed baseline in `quality-baseline.json`                                                                              | Yes                       |
 | `check:complexity`           | File-level cyclomatic complexity does not exceed the cap (core ESLint `complexity` + `max-lines-per-function`)                                              | Yes                       |
 | `check:cognitive-complexity` | Cognitive complexity ratchet (`eslint-plugin-sonarjs`) — separate ESLint pass; CI runs both merged as the single `check:complexity-ratchets` step           | Yes                       |
@@ -232,6 +233,35 @@ Runs after `test-coverage`. Blocks merge on failure.
 | `check:type-coverage`        | Percent-typed ratchet (`type-coverage`) does not regress; largely subsumes `typecheck:noimplicit:core`                                                      | Yes                       |
 | `check:codeql-ratchet`       | Open CodeQL alert count does not regress (reads via `gh api`; graceful-skip without token) — refresh cadence and manual trigger: see "CodeQL ratchet" below | Yes                       |
 | `check:type-scale-ratchet`   | Kit type scale: sizes under 12 px and `font-bold` in `src/` only go down (`typeScaleSubFloorSizes`, `typeScaleFontBold`); also in the pre-commit hook       | Yes                       |
+
+#### The coverage ratchet runs in `test-coverage`
+
+The `coverage.*` metrics of `quality-baseline.json` are not judged in `quality-gate`. The
+`test-coverage` job ("Coverage") judges them itself, right after the step that builds the merged
+report (`coverage/coverage-summary.json`):
+
+```bash
+node scripts/quality/collect-metrics.mjs --only coverage.
+node scripts/quality/check-quality-ratchet.mjs --only coverage. --summary coverage/coverage-ratchet.md
+node scripts/quality/check-quality-ratchet.mjs --only coverage. --require-tighten
+```
+
+- `--only <prefix>` keeps the metrics whose name starts with the prefix, `--except <prefix>`
+  keeps every other metric (`scripts/quality/lib/metric-filter.mjs`). With `--only coverage.`
+  the collector reads the coverage summary and nothing else: no ESLint walk and no lint
+  artifact, so `test-coverage` does not depend on `lint`.
+- The run in `test-coverage` is strict: it has no `--allow-missing`, so a `coverage.*` metric of
+  the baseline that the report does not carry fails the job. A filter that selects no baseline
+  metric (a typo in the prefix) exits 2 instead of passing with zero metrics.
+- Every metric of the baseline is judged by exactly one of the two jobs;
+  `tests/unit/build/quality-ratchet-coverage-split.test.mjs` reads the baseline and `ci.yml` and
+  fails when the two slices overlap or leave a metric out.
+
+Why the split: `quality-gate` used to wait for `test-coverage` only to read the coverage
+summary, which put the whole job at the end of the CI critical path, and its `--allow-missing`
+turned an absent coverage report into a skipped coverage ratchet. The deterministic ratchets
+now run whatever happens to the unit shards or to the coverage job. A coverage regression fails
+the `test-coverage` job (check "Coverage"), no longer "Quality Ratchet".
 
 ### Job: `quality-extended`
 
@@ -651,7 +681,9 @@ for now (their tools do not produce a per-file diff cheaply) — candidates for 
 
 The ratchet engine (`scripts/quality/check-quality-ratchet.mjs`) reads `quality-baseline.json`
 and compares it against the freshly collected `quality-metrics.json`. Any metric that regresses
-beyond its epsilon fails the build.
+beyond its epsilon fails the build. In `ci.yml` the engine runs twice, on disjoint slices of the
+baseline: `--only coverage.` in `test-coverage` and `--except coverage.` in `quality-gate` (see
+[The coverage ratchet runs in `test-coverage`](#the-coverage-ratchet-runs-in-test-coverage)).
 
 Current tracked metrics:
 

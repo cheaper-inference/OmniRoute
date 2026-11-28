@@ -313,15 +313,17 @@ jobs:
     runs-on: ubuntu-latest
     # needs lint so eslint-results artifact is available (same inventory as the
     # blocking lint step). Allow lint failure so other ratchets still run.
-    needs: [changes, test-coverage, lint]
-    # Run even when test-coverage was SKIPPED/FAILED (e.g. a single flaky Coverage
-    # Shard breaks the shard→coverage→ratchet chain). The DETERMINISTIC ratchets
-    # (eslint / complexity / cognitive-complexity / duplication / codeql) do NOT need
-    # the coverage artifact and MUST still run so cycle drift is measured on the
-    # release PR — otherwise a flake silently skips the whole gate (incident: v3.8.36
-    # release PR #4854, where the drift cascade only surfaced post-merge in #5029).
-    # The coverage.* metrics degrade gracefully: the download is continue-on-error and
-    # the ratchet runs with --allow-missing, so absent coverage is skipped, not failed.
+    # No test-coverage in `needs`: this job judges every baseline metric EXCEPT coverage.*
+    # (`--except coverage.`). The coverage.* slice is judged by the Coverage job itself, right
+    # after it builds the merged report (`--only coverage.`, strict). Waiting ~70 min for
+    # Coverage only to read its summary kept these 4 minutes at the end of the critical path.
+    # The DETERMINISTIC ratchets (eslint / complexity / cognitive-complexity / duplication /
+    # codeql) therefore run whatever happens to the unit shards or to Coverage (failed,
+    # skipped, flaky), so cycle drift is always measured on the release PR (incident: v3.8.36
+    # release PR #4854, where a skipped gate let the drift cascade surface post-merge in
+    # #5029). tests/unit/build/quality-ratchet-coverage-split.test.mjs proves that the two
+    # jobs partition config/quality/quality-baseline.json.
+    needs: [changes, lint]
     # Path filter: code-only — pure docs/i18n PRs have nothing for these ratchets to guard.
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || ((github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true') && needs.changes.outputs.code == 'true' && (needs.lint.result == 'success' || needs.lint.result == 'failure'))) }}
     # security-events: read lets the CodeQL ratchet read open code-scanning alerts
@@ -354,16 +356,6 @@ jobs:
           # stale per-file verdicts, which is exactly how 215 pre-existing errors stayed
           # invisible for a whole cycle. Exact key or a cold full lint (~13 min) — never a
           # partial cache from another configuration.
-      # Coverage mergeada (coverage-summary.json) p/ o ratchet de cobertura.
-      # continue-on-error: o artifact pode não existir se a job test-coverage foi
-      # SKIPPED (shard flaky). Nesse caso collect-metrics pula coverage.* (ausente sem
-      # erro) e o ratchet roda com --allow-missing — as métricas determinísticas
-      # (eslint/complexity/cognitive) seguem BLOQUEANTES.
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        continue-on-error: true
-        with:
-          name: coverage-report
-          path: coverage/
       # Prefer lint job's ESLint JSON (one inventory, two consumers).
       - name: Download ESLint results
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -374,21 +366,20 @@ jobs:
         env:
           ESLINT_RESULTS_JSON: .artifacts/eslint-results.json
       # Catraca: falha se qualquer métrica regredir vs quality-baseline.json (commitado).
-      # Hoje: contagem de warnings do ESLint. Fase 4 estende com cobertura (lida do
-      # coverage mergeado). Tamanho de arquivo e duplicação têm gates dedicados.
-      # --allow-missing: pula métricas do baseline ausentes do collect (coverage.* quando
-      # o artifact não veio) em vez de falhar — mantém os gates determinísticos ativos.
+      # Tamanho de arquivo e duplicação têm gates dedicados.
+      # --except coverage.: the coverage.* metrics are judged by the Coverage job (see the
+      # comment on `needs`), never here.
+      # --allow-missing: a baseline metric this job does not collect and that has no
+      # `dedicatedGate` flag (rtlPhysicalClasses, measured by check:rtl-ratchet) is skipped
+      # instead of failing.
       - name: Ratchet check
-        run: node scripts/quality/check-quality-ratchet.mjs --allow-missing --summary .artifacts/quality-ratchet.md
+        run: node scripts/quality/check-quality-ratchet.mjs --allow-missing --except coverage. --summary .artifacts/quality-ratchet.md
       # Fase 6A.5: require-tighten — BLOQUEANTE (promovido de advisory no fim do ciclo
       # v3.8.27). Falha quando uma métrica MELHOROU sem o baseline ter sido apertado no
-      # mesmo PR (força capturar ganhos permanentes). As métricas coverage.* carregam
-      # tightenSlack para o gap anti-flake (CI mergeado > baseline) não disparar falso-
-      # positivo. Verificado limpo (exit 0) no tip de release/v3.8.27 com a cobertura
-      # mergeada == baseline (ver a nota _require_tighten_flip_blocking em
-      # config/quality/quality-baseline.json).
+      # mesmo PR (força capturar ganhos permanentes). The coverage.* half of this check runs
+      # in the Coverage job.
       - name: Require-tighten (blocking)
-        run: node scripts/quality/check-quality-ratchet.mjs --allow-missing --require-tighten
+        run: node scripts/quality/check-quality-ratchet.mjs --allow-missing --except coverage. --require-tighten
       # Catraca de duplicação (jscpd@4 sobre src+open-sse). Roda neste job (paralelo)
       # para não pesar no caminho crítico do lint.
       - name: Duplication ratchet
@@ -1455,6 +1446,31 @@ jobs:
             --check-coverage \
             --statements 60 --lines 60 --functions 60 --branches 60
           node scripts/ci/prepare-v8-coverage.mjs verify-report coverage
+      # Coverage ratchet: the coverage.* metrics of config/quality/quality-baseline.json, judged
+      # here, on the report this job has just built, instead of in the Quality Ratchet job
+      # (which waited for this whole job only to read coverage-summary.json, at the end of the
+      # critical path). The three steps run only when the report step passed.
+      # --only coverage.: collect reads coverage/coverage-summary.json and nothing else (no
+      # ESLint walk, no lint artifact: this job does not depend on Lint). The other metrics are
+      # judged by Quality Ratchet with `--except coverage.`.
+      # FAIL CLOSED: no --allow-missing here. A coverage metric of the baseline that the report
+      # does not carry fails the step.
+      - name: Collect coverage metrics
+        run: node scripts/quality/collect-metrics.mjs --only coverage.
+      - name: Coverage ratchet
+        run: node scripts/quality/check-quality-ratchet.mjs --only coverage. --summary coverage/coverage-ratchet.md
+      # Same rule as "Require-tighten (blocking)" of Quality Ratchet, for the coverage.* slice.
+      # The coverage.* metrics carry tightenSlack so the anti-flake gap (merged CI coverage >
+      # baseline) is not a false positive (note _require_tighten_flip_blocking in
+      # config/quality/quality-baseline.json).
+      - name: Coverage require-tighten (blocking)
+        run: node scripts/quality/check-quality-ratchet.mjs --only coverage. --require-tighten
+      - name: Append coverage ratchet summary
+        if: always()
+        run: |
+          if [ -f coverage/coverage-ratchet.md ]; then
+            cat coverage/coverage-ratchet.md >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Build coverage summary
         if: always()
         run: |

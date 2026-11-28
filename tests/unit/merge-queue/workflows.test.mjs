@@ -2414,8 +2414,6 @@ function exceptionBehaviour(t, gate, site) {
 
 // Steps advisory before this task, for their own reasons, on every event (literal `true`).
 const PRE_EXISTING_ADVISORY = new Map([
-  // The coverage artifact is absent when a flaky shard skipped Coverage; --allow-missing follows.
-  ["ci.yml:quality-gate:actions/download-artifact", "coverage-report download"],
   // check:circular-deps is a drift item of the profile, never blocking.
   ["ci.yml:quality-extended:Circular deps (dpdm; advisory)", "drift gate"],
   // A failed install surfaces as INCOMPLETE in the ratchets after it (a red step), never a pass.
