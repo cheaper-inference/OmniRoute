@@ -257,6 +257,8 @@ export const TRANSITIVE_SPAWN_INFRA_MODULES: Record<string, string> = {
     "worker_threads Worker for the in-repo LLMLingua ONNX worker; fixed script.",
   "src/lib/services/portProbe.ts":
     "spawn() of fixed listener lookups (lsof -nP -t -iTCP:<port> -sTCP:LISTEN, ss -tlnp, netstat), no shell; the only input is a numeric port; reached by /api/headroom/status through headroom/process.ts (#21630, owner-approved 2026-12-02).",
+  "open-sse/utils/antigravityGoTlsClient.ts":
+    "spawn()s the fixed in-repo antigravity-go-tls loopback sidecar binary with fixed empty argv; token passed on stdin, no shell, no request-controlled binary/args.",
 };
 
 const G09_BASELINE =

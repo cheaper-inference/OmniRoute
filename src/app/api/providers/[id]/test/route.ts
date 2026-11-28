@@ -41,7 +41,11 @@ import { isCredentialProbeInconclusive } from "@/lib/credentialHealth/probePolic
 import { shouldClearErrorStateOnValidProbe } from "@/lib/usage/providerLimits";
 import { isConnectionUnavailableToAuxiliaryActivity } from "@/lib/exclusiveLeaseIsolation";
 import * as apiKeyTestResult from "./apiKeyTestResult";
-import { classifyOAuthProbeInconclusive, OAUTH_TEST_CONFIG } from "./oauthTestConfig";
+import {
+  classifyOAuthProbeInconclusive,
+  getOAuthTestFetcher,
+  OAUTH_TEST_CONFIG,
+} from "./oauthTestConfig";
 import { isGeoBlockedError } from "@omniroute/open-sse/services/errorClassifier.ts";
 import * as retirement from "@/lib/providers/chatgptWebRetirementResponse";
 import {
@@ -386,7 +390,7 @@ export async function testOAuthConnection(
     };
   }
 
-  const fetchProbe = config.fetchProbe ?? fetch;
+  const fetchProbe = config.fetchProbe ?? getOAuthTestFetcher(connection);
 
   // Check if token exists
   if (!connection.accessToken) {

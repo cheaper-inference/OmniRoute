@@ -25,6 +25,7 @@ import {
   ANTIGRAVITY_BOOTSTRAP_BASE_URLS,
   getAntigravityOnboardUrls,
 } from "../config/antigravityUpstream.ts";
+import { createAntigravityCliFetch } from "../utils/antigravityGoFetch.ts";
 
 const LOAD_CODE_ASSIST_PATH = "/v1internal:loadCodeAssist";
 const BOOTSTRAP_TIMEOUT_MS = 8_000;
@@ -366,6 +367,10 @@ export async function ensureAntigravityProjectAssigned(
   signal?: AbortSignal,
   onAgeRestriction?: OnAgeRestriction
 ): Promise<string | undefined> {
+  const effectiveFetch =
+    clientProfile === "cli" && fetchImpl === fetch
+      ? createAntigravityCliFetch("cli", { provider: "antigravity", fallbackFetch: fetchImpl })
+      : fetchImpl;
   const cacheKey = getProjectCacheKey(accessToken, clientProfile);
   if (projectCache.has(cacheKey)) {
     const cached = projectCache.get(cacheKey)!;
@@ -376,7 +381,7 @@ export async function ensureAntigravityProjectAssigned(
   }
 
   const loadCodeAssist = () =>
-    tryLoadCodeAssist(accessToken, fetchImpl, clientProfile, signal, onAgeRestriction);
+    tryLoadCodeAssist(accessToken, effectiveFetch, clientProfile, signal, onAgeRestriction);
   const { projectId, tierId, ageRestricted } = await loadCodeAssist();
   if (ageRestricted) return undefined;
 
@@ -402,7 +407,7 @@ export async function ensureAntigravityProjectAssigned(
         try {
           const status = await tryOnboardUser(
             accessToken,
-            fetchImpl,
+            effectiveFetch,
             clientProfile,
             tierId,
             signal
