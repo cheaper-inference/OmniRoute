@@ -43,7 +43,9 @@ const ALIASES = [
   ["@omniroute/open-sse/", "open-sse/"],
   ["@/", "src/"],
 ];
-const IMPORT_SPECIFIER_RE = /\b(?:from|import|require)\s*\(?\s*(["'])([^"'\n]+)\1/g;
+// Bounded whitespace on purpose: two adjacent unbounded \s* around the optional "(" would
+// backtrack quadratically on a long run of spaces.
+const IMPORT_SPECIFIER_RE = /\b(?:from|import|require)\s{0,16}\(?\s{0,16}(["'])([^"'\n]+)\1/g;
 // The static text between a backtick and the first interpolation of a template.
 const TEMPLATE_PREFIX_RE = /`([^`$\\\n]*)\$\{/g;
 
