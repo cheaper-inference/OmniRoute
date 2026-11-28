@@ -947,7 +947,16 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     if (restatement.ruleId) {
       statusCode = restatement.status;
       retryAfterMs = restatement.retryAfterMs;
-      internalRetryAfterMs = restatement.retryAfterMs;
+      // B12: a restatement that merely preserves an upstream hint must not undo the ceiling.
+      // Restating from the internal hint keeps a positive (capped) one and only falls back to
+      // the rule's synthetic delay when no internal hint survived.
+      internalRetryAfterMs = applyStatusRestatement({
+        provider,
+        status: restatement.fromStatus,
+        message,
+        body: upstreamErrorBody,
+        retryAfterMs: internalRetryAfterMs,
+      }).retryAfterMs;
       log?.info?.(
         "STATUS_RESTATE",
         `${provider} ${restatement.fromStatus}→${statusCode} (${restatement.ruleId})`

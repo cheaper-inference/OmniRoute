@@ -19,6 +19,7 @@ const { createPreparedRequestLogger, runWithCapture, captureCurrentProviderBody 
 const { persistAttemptLogs } = await import("../../open-sse/handlers/chatCore/attemptLogging.ts");
 const { runStreamingResponse } =
   await import("../../open-sse/handlers/chatCore/streamingResponse.ts");
+const { resolveResilienceSettings } = await import("../../src/lib/resilience/settings.ts");
 
 before(() => coreDb.ensureDbInitialized());
 after(async () => {
@@ -465,4 +466,54 @@ test("explicit and fetch captures dedupe equivalent header casing, order and whi
     globalThis.fetch = originalFetch;
     f.cleanup();
   }
+});
+
+// B12: with a status restatement (agentrouter 403 quota text -> 429) the provider ceiling must
+// still bound the INTERNAL wait when the restatement only preserves the upstream Retry-After.
+// Only the rule's synthetic delay may replace the internal wait, and only when no upstream
+// hint was preserved. The client-facing Retry-After is never capped.
+async function restatedWaits(opts: { retryAfter?: string; capMs: number }) {
+  const f = await fixture("agentrouter");
+  const classified: Array<{ statusCode: number; retryAfterMs?: number | null }> = [];
+  try {
+    const headers: Record<string, string> = { "content-type": "application/json" };
+    if (opts.retryAfter !== undefined) headers["retry-after"] = opts.retryAfter;
+    const quota403 = new Response(JSON.stringify({ error: { message: "用户额度不足" } }), {
+      status: 403,
+      headers,
+    });
+    const out = await runStreamingResponse({
+      ...f.deps,
+      resilienceSettings: resolveResilienceSettings(null),
+      retryAfterHeaderMaxMs: opts.capMs,
+      applyProviderFailureClassification: async (args: {
+        statusCode: number;
+        retryAfterMs?: number | null;
+      }) => {
+        classified.push({ statusCode: args.statusCode, retryAfterMs: args.retryAfterMs });
+      },
+      executeProviderRequest: () =>
+        runWithCapture(f.capture, async () => f.send("restate", quota403)),
+    });
+    assert.equal(classified.length, 1);
+    assert.equal(classified[0].statusCode, 429, "the rule restates 403 to 429");
+    return {
+      internalMs: classified[0].retryAfterMs,
+      clientHeader: out?.response?.response?.headers.get("retry-after") ?? null,
+    };
+  } finally {
+    f.cleanup();
+  }
+}
+
+test("restatement that preserves the upstream Retry-After keeps the capped internal wait", async () => {
+  const waits = await restatedWaits({ retryAfter: "3600", capMs: 60_000 });
+  assert.equal(waits.internalMs, 60_000, "internal wait stays at the ceiling");
+  assert.equal(waits.clientHeader, "3600", "client Retry-After is never capped");
+});
+
+test("restatement without an upstream Retry-After applies its synthetic delay internally", async () => {
+  const waits = await restatedWaits({ capMs: 30_000 });
+  assert.equal(waits.internalMs, 60_000, "the rule's synthetic delay replaces the internal wait");
+  assert.equal(waits.clientHeader, "60");
 });
