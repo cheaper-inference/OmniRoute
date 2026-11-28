@@ -134,7 +134,9 @@ jobs:
             exit 0
           fi
 
-          git diff --name-only "$BASE_SHA" "$HEAD_SHA" > changed-files.txt
+          # --no-renames: with rename detection the diff lists only the destination, so
+          # `git mv src/lib/foo.ts docs/foo.ts` read as docs-only and skipped build and tests.
+          git diff --name-only --no-renames "$BASE_SHA" "$HEAD_SHA" > changed-files.txt
           node scripts/quality/classify-pr-changes.mjs changed-files.txt >> "$GITHUB_OUTPUT"
 
   lint:

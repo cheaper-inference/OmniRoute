@@ -100,7 +100,8 @@ jobs:
             } >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          git diff --name-only "$BASE_SHA" "$HEAD_SHA" > changed-files.txt
+          # --no-renames, like ci.yml: a rename is classified by both of its paths.
+          git diff --name-only --no-renames "$BASE_SHA" "$HEAD_SHA" > changed-files.txt
           node scripts/quality/classify-pr-changes.mjs changed-files.txt >> "$GITHUB_OUTPUT"
 
   # Full build/package/boot authority lives in CI; no permanently skipped duplicate.

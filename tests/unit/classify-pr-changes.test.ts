@@ -362,3 +362,72 @@ for (const wf of ["ci.yml", "quality.yml"]) {
     );
   });
 }
+
+// ── A rename must be classified by BOTH of its paths ──
+// `git diff --name-only` detects renames by default and lists only the destination, so
+// `git mv src/lib/foo.ts docs/foo.ts` read as a docs-only change: code=false, and the PR skipped
+// build, typecheck and every test suite. --no-renames lists the deleted source path too.
+test("a file renamed from code into docs classifies as code when the diff lists both paths", () => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "classify-rename-"));
+  const git = (...args: string[]) => {
+    const res = spawnSync(
+      "git",
+      ["-c", "user.name=t", "-c", "user.email=t@example.invalid", ...args],
+      {
+        cwd,
+        encoding: "utf8",
+      }
+    );
+    assert.equal(res.status, 0, res.stderr);
+    return res.stdout;
+  };
+  try {
+    git("init", "-q");
+    fs.mkdirSync(path.join(cwd, "src/lib"), { recursive: true });
+    fs.mkdirSync(path.join(cwd, "docs"), { recursive: true });
+    fs.writeFileSync(path.join(cwd, "src/lib/foo.ts"), "export const foo = 1;\n".repeat(20));
+    git("add", "-A");
+    git("commit", "-q", "-m", "base");
+    git("mv", "src/lib/foo.ts", "docs/foo.ts");
+    git("commit", "-q", "-m", "move");
+    const names = (...flags: string[]) =>
+      git("diff", "--name-only", ...flags, "HEAD~1", "HEAD")
+        .split("\n")
+        .filter(Boolean);
+    // The hole: with rename detection the diff names the destination only.
+    assert.deepEqual(names("-M"), ["docs/foo.ts"]);
+    assert.equal(classifyPaths(names("-M")).code, false);
+    // The fix: both paths, so the removed source file makes it a code change.
+    assert.deepEqual(names("--no-renames"), ["docs/foo.ts", "src/lib/foo.ts"]);
+    assert.deepEqual(classifyPaths(names("--no-renames")), {
+      code: true,
+      docs: true,
+      i18n: false,
+      workflow: false,
+      testsOnly: false,
+    });
+  } finally {
+    fs.rmSync(cwd, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+});
+
+test("every workflow diff that feeds classify-pr-changes lists both paths of a rename", () => {
+  const dir = path.join(REPO_ROOT, ".github", "workflows");
+  const callers: string[] = [];
+  for (const name of fs.readdirSync(dir).sort()) {
+    const lines = fs.readFileSync(path.join(dir, name), "utf8").split("\n");
+    lines.forEach((line, index) => {
+      if (!/node scripts\/quality\/classify-pr-changes\.mjs\b/.test(line)) return;
+      callers.push(name);
+      // The list the classifier reads is written by the diff right above its call.
+      const list = /classify-pr-changes\.mjs (\S+)/.exec(line)?.[1];
+      assert.ok(list, `${name}:${index + 1} must pass the changed-file list`);
+      const diff = lines
+        .slice(0, index)
+        .findLast((candidate) => candidate.includes("git diff") && candidate.includes(`> ${list}`));
+      assert.ok(diff, `${name}:${index + 1} has no diff writing ${list}`);
+      assert.match(diff, /git diff --name-only --no-renames /, `${name}: ${diff.trim()}`);
+    });
+  }
+  assert.deepEqual(callers, ["ci.yml", "quality.yml"]);
+});
