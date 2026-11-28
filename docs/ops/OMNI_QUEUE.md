@@ -714,6 +714,27 @@ lanes.
   does not drop the candidate (lane labels, like the PR gates, are not re-read before landing);
   removing the queue label still does.
 
+**The hotfix cap (`lanes.maxConsecutive`).** Every hotfix batch is a full CI run of one PR, so a
+run of hotfixes keeps the FIFO standing. With `lanes.maxConsecutive` (shipped: 2), once that many
+hotfix batches started in a row the next hotfix is held while another batch can start now: a base
+repair, else a FIFO batch of the eligible PRs that are in no lane (a held hotfix PR is never put
+in it). The hotfix goes at the batch start after that one. When nothing else can start (no
+eligible PR, a FIFO batch that still waits for `batch.maxWaitMinutes`, nothing composable) the
+hotfix is not held: the queue never idles with a hotfix waiting. The base-repair lane is never
+held, and under a `base-red` pause nothing changes.
+
+The count is the state field `laneStreak`: a hotfix batch the tick starts adds one, a FIFO batch
+starts it over (the field is removed), a base-repair batch leaves it. A red hotfix batch counts
+like a green one. An infra retry, a recomposition (the base moved, the candidate was lost) and a
+bisection segment are not counted; a hotfix PR composed again after a pause was lifted is a new
+batch and is. A hotfix that goes past the cap keeps adding, so the next one is held as soon as a
+FIFO batch can start. The tick's log says
+`hotfix lane held: <n> lane batches in a row (lanes.maxConsecutive <m>); FIFO batch first` (or
+`; base repair first`), the `batch-started` event of that FIFO batch names the same
+`hotfix lane held: …` text, and a hotfix that goes past the cap logs
+`hotfix lane not held: …, but no other batch can start now`. Without the key there is no cap and
+`laneStreak` is not written; a stored one is removed at the next batch start.
+
 The two lane labels are repeated as literals in the tick's job filter of
 `.github/workflows/omni-queue.yml` (see [Eligibility](#eligibility), "Label names live in two
 places").
@@ -1117,6 +1138,7 @@ it is needed:
 | `landWithdrawals`                       | refused `failure` land statuses, retried                                                                                              | below                                                                |
 | `landWithdrawalsOverflow`               | the same, for refusals that found `landWithdrawals` full                                                                              | below                                                                |
 | `batchWindow`                           | the adaptive batch size                                                                                                               | [Batch selection](#batch-selection)                                  |
+| `laneStreak`                            | hotfix batches started in a row since the last FIFO batch, for `lanes.maxConsecutive` (absent = 0)                                    | [The two lanes](#the-two-lanes-lanes)                                |
 | `repairTried`                           | base-repair heads that failed like the base (PR number → head SHA)                                                                    | [Batch selection](#batch-selection)                                  |
 | `repairInfraDrops`                      | infrastructure drops of a base-repair head under a base-red pause (PR number → `head`, `baseSha`, `drops`)                            | [The two lanes](#the-two-lanes-lanes)                                |
 | `failedTicks`, `failedSince`, `stalled` | the count of failed ticks in a row, and the open stalled episode (with `stalled.quietTicks` while an episode of failed ticks is held) | [Health](#health)                                                    |
@@ -2937,6 +2959,10 @@ every tick would fail at setup. The watchdog workflow goes too: the older script
 `scripts/merge-queue/watchdog.mjs`, so every run of `.github/workflows/omni-queue-watchdog.yml`
 would fail; close its open issue by hand.
 
+The code before the hotfix cap refuses `lanes.maxConsecutive` as unknown in the same way, so the
+key goes back with the code. To drop the cap alone, delete the key from
+`config/merge-queue/config.json` on the default branch: no rollback is needed.
+
 The state needs work only where the older code refuses it or would lose a blessing. Its
 `validateState` refuses a state document whose history holds an event type it does not know
 (`EVENT_TYPES` in `scripts/merge-queue/contracts.mjs`): its ticks, and `npm run queue -- status`,
@@ -2996,6 +3022,7 @@ the state, and what the code before them does with each:
 | `landingsWithoutVerdict`                                               | ignores it, carries it along and never deletes it                                                 | nothing                                                                                                                                                                                                                                                | remove it: the first new tick would count on from the old run (a stall at 3)                                                                                                  |
 | `stalled.quietTicks`, `stalled.kinds`                                  | ignores them                                                                                      | nothing                                                                                                                                                                                                                                                | nothing (the row of `stalled` applies)                                                                                                                                        |
 | `repairInfraDrops`                                                     | ignores it: a repair dropped for infrastructure pauses the base (`infra`) as any batch            | nothing                                                                                                                                                                                                                                                | nothing: the first tick prunes the entries of closed PRs and changed heads                                                                                                    |
+| `laneStreak`                                                           | ignores it and carries it along: it has no hotfix cap, so no hotfix is held                       | nothing                                                                                                                                                                                                                                                | nothing: at most the first hotfix waits for one FIFO batch, when the stored count is at the cap                                                                               |
 | stored withdrawals as work                                             | does not visit a base whose only work is a stored withdrawal, nor does its watchdog judge it      | nothing more than step 1, which empties both lists                                                                                                                                                                                                     | nothing                                                                                                                                                                       |
 
 `pr-checks-not-green` is never stored, so it needs nothing.
