@@ -161,6 +161,64 @@ grouping. This is the structural counterpart to `deduplicateThreshold`: dedup ha
 grouping handles "the same shape with small differences". Both flags are part of the `rtkConfig` JSON
 persisted in the `key_value` table (see Configuration above), so the setting survives restarts.
 
+## Structural Renderers (opt-in)
+
+A tool result can be summarised by its format instead of cut by the filters. This is off by
+default and needs all of: the feature flag `OMNIROUTE_RTK_STRUCTURAL_RENDERERS_ENABLED` (see
+[Feature Flags](../reference/FEATURE_FLAGS.md)), `rtkConfig.enableRenderers: true`,
+`rtkConfig.applyToToolResults: true` and a request whose compression policy allows RTK (a `safe`
+request never runs RTK, so it never reaches this path). With any of them off, the output is
+byte-identical to the legacy pipeline. The flag is read once per request at the compression entry
+point and travels with the request to the memoization key and to the compression worker; it cannot
+be set from `stepConfig`.
+
+The first format is a unified `git diff` (`engines/rtk/renderers/gitDiff.ts`, `renderUnifiedDiff`).
+It keeps every file header, significant metadata (created, deleted, renamed, copied and
+mode-changed files), every hunk header and every changed line, adds a `# +N -M` count per file
+computed from the whole input, and drops blob ids and unchanged context. Dispatch lives in
+`engines/rtk/renderers/structural.ts`:
+
+- It runs on the original output, before any filter, dedup or truncation. An accepted summary goes
+  straight to token accounting and raw-output retention.
+- The format comes from the correlated shell command (`git diff` / `git show`) when there is one,
+  otherwise from a diff signature on the first line. Non-shell tools, assistant text and code
+  blocks are never routed here; in a Responses body only an eligible `local_shell_call_output`
+  is. Anthropic `tool_result` blocks marked `is_error: true` or carrying `cache_control` are
+  returned untouched, as before.
+- A recognised diff that cannot be summarised faithfully is returned **unchanged**: combined (merge)
+  diffs, conflict markers, binary sections (`Binary files … differ`, `GIT binary patch`), hunks
+  whose declared line counts do not match, word-diff output (`--word-diff`, `--color-words`, or a
+  hunk with no changed line), truncated sections or trailing text. The same applies
+  when the summary exceeds `maxLinesPerResult` / `maxCharsPerResult` (after the intensity scaling of
+  `effectiveMaxLines`, which never goes below one line, so a `maxLinesPerResult` of `0` is a
+  one-line budget here exactly as on the legacy path) or is not smaller in tokens.
+- Analysis ceiling: input over 512 KiB, 8,192 lines or 16 KiB (UTF-8 bytes) on one line skips the parser and uses
+  the legacy RTK; the rule `rtk:structural:over-budget` is recorded so the incidence can be measured.
+- A project or global filter that matches the command, any explicitly enabled filter, or the matched
+  filter being explicitly disabled keeps the legacy path. The `rtkConfig.renderers` allowlist is
+  matched against the format name (`git-diff`, and the listing formats below).
+
+### File listings
+
+`engines/rtk/renderers/fileListing.ts` summarises directory and file listings. Every name and path
+is kept; only columns that carry no path information are dropped. Allowlist names in parentheses.
+
+| Source (`rtkConfig.renderers` name)                     | Recognised by                                                                                                                                                | Summary                                                                                                                                                                                                                                                                        |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ls -l` (`shell-ls`)                                    | correlated command with a short option cluster containing `l`                                                                                                | `total` line, then `mode size name` per entry (symlinks keep `name -> target`). Link counts and dates are dropped; an identical owner/group on every line becomes one `owner:group` line, otherwise it stays per entry.                                                        |
+| `find` (`shell-find`)                                   | correlated command                                                                                                                                           | Paths grouped by directory as `dir/ (N)` plus the N indented names, in order of first appearance. A directory with fewer than 3 entries keeps its full paths.                                                                                                                  |
+| `tree` (`shell-tree`)                                   | correlated command, or (no command) a root line, a connector on line 2 and a footer whose counts match                                                       | Two spaces per level instead of drawing characters (Unicode, ASCII and non-breaking-space layouts), `/` after a directory that has children, footer kept verbatim.                                                                                                             |
+| Native `Glob` and directory listings (`native-listing`) | tool name `glob`, `glob_file_search`, `ls`, `list`, `list_dir`, `list_directory`, `listfiles`, `list_files`, `find_files`, `file_search` or `dir` (any case) | One path per line, optionally behind a `Found N files` header whose count must match. Grouped as for `find`, but a run of paths ends when the directory changes, because the order of a Glob result is meaningful. The `tool_result` / tool message envelope is never touched. |
+
+A listing is returned **unchanged** when any line is not classified: a diagnostic
+(`find: …: Permission denied`, `ls: cannot open …`), a truncation note, search matches
+(`path:12:text`), a wrong `Found N` or tree footer count, mixed CRLF/LF endings (a lone CR may be
+part of a name), or an option that changes the layout (`ls -i`/`-R`/`--full-time`, `find -exec`
+/`-printf`/`-print0`/`-ls`, `tree -f`/`-F`/`-s`/`-J`). CRLF listings are read and summarised with
+LF. `ls` without `-l`, a pipe into anything but `head`/`tail`/`sort`/`uniq`/`cat` and a `find` or
+`ls` result with no correlated command stay on the legacy path. Without a saving in tokens, or
+above the RTK line and character limits, the original is kept as well.
+
 ## Code Comment Stripping (`stripCodeComments` / `preserveDocstrings`)
 
 When `rtkConfig.applyToCodeBlocks` is enabled, RTK can also strip comments from fenced code blocks:
