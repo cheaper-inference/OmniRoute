@@ -6,6 +6,8 @@ import { renderTestGreen } from "./testGreen.ts";
 import { renderTerraformPlan } from "./terraformPlan.ts";
 import { renderStructuredTable } from "./structuredTable.ts";
 import { renderFileListing, renderNativeListing } from "./fileListing.ts";
+import { renderSearchMatches } from "./searchMatches.ts";
+import { renderGitStatus } from "./gitStatus.ts";
 
 // preenchido nas tasks 2–5
 const REGISTRY: Record<string, (text: string, d: CommandDetectionResult) => RenderResult> = {};
@@ -67,4 +69,6 @@ export const STRUCTURAL_REGISTRY: Record<string, Renderer> = {
   "shell-find": renderFileListing,
   "shell-tree": renderFileListing,
   "native-listing": renderNativeListing,
+  "shell-grep": renderSearchMatches,
+  "git-status": renderGitStatus,
 };

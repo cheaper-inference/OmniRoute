@@ -12,6 +12,8 @@ import {
   type ListingDialect,
 } from "./fileListing.ts";
 import { STRUCTURAL_REGISTRY } from "./index.ts";
+import { gitStatusCommandKind, startsLikePorcelainV1 } from "./gitStatus.ts";
+import { startsLikeSearchMatches } from "./searchMatches.ts";
 import type { RenderResult, Renderer } from "./types.ts";
 
 /**
@@ -80,7 +82,10 @@ interface StructuralRoute {
  * `tryStructuralRender` apply to those routes unchanged.
  */
 type NativeToolRouteSelector = (text: string, toolName: string) => StructuralRoute | null;
-const NATIVE_TOOL_ROUTES = new Map<string, NativeToolRouteSelector>();
+const NATIVE_TOOL_ROUTES = new Map<string, NativeToolRouteSelector>([
+  // Content-mode output of a native Grep tool (`path:line:text`, optional envelope lines).
+  ["grep", (text) => (startsLikeSearchMatches(text) ? searchRoute(null) : null)],
+]);
 
 /** Native Glob and the directory-listing tools: a flat list of paths (first-line check only). */
 function nativeListingRoute(text: string): StructuralRoute | null {
@@ -92,6 +97,7 @@ for (const name of NATIVE_LISTING_TOOL_NAMES) NATIVE_TOOL_ROUTES.set(name, nativ
 const DIFF_COMMAND_RE = /^git\s+(?:diff|show)\b/i;
 const DIFF_FILE_HEADER_RE = /^diff --(?:git|cc|combined) /m;
 const DIFF_STRONG_START_RE = /^diff --(?:git|cc|combined) /;
+const SEARCH_COMMAND_RE = /^(?:rg|grep|ag)\b/i;
 
 function diffRoute(command: string | null): StructuralRoute {
   return { type: "git-diff", render: STRUCTURAL_REGISTRY["git-diff"], command };
@@ -102,6 +108,34 @@ function listingRoute(dialect: ListingDialect, command: string | null): Structur
   return { type, render: STRUCTURAL_REGISTRY[type], command };
 }
 
+function searchRoute(command: string | null): StructuralRoute {
+  return { type: "shell-grep", render: STRUCTURAL_REGISTRY["shell-grep"], command };
+}
+
+function statusRoute(command: string): StructuralRoute {
+  return { type: "git-status", render: STRUCTURAL_REGISTRY["git-status"], command };
+}
+
+/** Route for a correlated shell command; `full: false` never reads the text body. */
+function selectCommandRoute(text: string, command: string, full: boolean) {
+  if (DIFF_COMMAND_RE.test(command)) {
+    return !full || DIFF_FILE_HEADER_RE.test(text) ? diffRoute(command) : null;
+  }
+  if (SEARCH_COMMAND_RE.test(command)) {
+    return !full || startsLikeSearchMatches(text) ? searchRoute(command) : null;
+  }
+  const status = gitStatusCommandKind(command);
+  if (status) {
+    // `-z` and porcelain v2 are recognised by the command alone: the renderer declines them, so
+    // they come back whole instead of reaching a truncating filter.
+    return status === "integral" || !full || startsLikePorcelainV1(text)
+      ? statusRoute(command)
+      : null;
+  }
+  const dialect = listingDialectForCommand(command);
+  return dialect ? listingRoute(dialect, command) : null;
+}
+
 /**
  * Pick the format from the correlated command when there is one, else from a strong signature
  * of the text itself. `full: false` is the cheap pre-check used for over-budget inputs: it never
@@ -109,13 +143,7 @@ function listingRoute(dialect: ListingDialect, command: string | null): Structur
  */
 function selectShellRoute(text: string, rawCommand: string | null | undefined, full: boolean) {
   const command = lastCommandSegment(rawCommand?.trim() ?? "") || null;
-  if (command) {
-    if (DIFF_COMMAND_RE.test(command)) {
-      return !full || DIFF_FILE_HEADER_RE.test(text) ? diffRoute(command) : null;
-    }
-    const dialect = listingDialectForCommand(command);
-    return dialect ? listingRoute(dialect, command) : null;
-  }
+  if (command) return selectCommandRoute(text, command, full);
   if (DIFF_STRONG_START_RE.test(full ? text : text.slice(0, 16))) return diffRoute(null);
   return full && hasTreeSignature(text) ? listingRoute("tree", null) : null;
 }
