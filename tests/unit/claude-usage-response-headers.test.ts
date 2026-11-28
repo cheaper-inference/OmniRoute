@@ -186,6 +186,33 @@ describe("Claude plan windows from response rate-limit headers", () => {
     assert.deepEqual(other.modelQuotas, {}, "observations never cross credentials");
   });
 
+  it("does not let a new weekly header make retained windows newer than the endpoint", async () => {
+    observeClaudeUsageHeaders(
+      "tok-mixed",
+      unifiedHeaders({
+        "anthropic-ratelimit-unified-5h-utilization": "0.80",
+        "anthropic-ratelimit-unified-7d_oi-utilization": "1",
+      })
+    );
+    mock.timers.tick(1_000);
+    installFetch(() =>
+      Response.json({
+        five_hour: { utilization: 3 },
+        seven_day: { utilization: 20 },
+        seven_day_overage_included: { utilization: 0 },
+      })
+    );
+    await usage("tok-mixed");
+    mock.timers.tick(1_000);
+    observeClaudeUsageHeaders("tok-mixed", unifiedHeaders());
+
+    const result = await usage("tok-mixed");
+    assert.equal(oauthCalls, 1);
+    assert.equal(result.quotas?.["session (5h)"]?.used, 3);
+    assert.equal(result.quotas?.["weekly (7d)"]?.used, 26);
+    assert.equal((result.modelQuotas?.["weekly fable (7d)"] as { used: number })?.used, 0);
+  });
+
   it("a newer observation wins over a cached read and keeps its per-model windows", async () => {
     installFetch(() =>
       Response.json({

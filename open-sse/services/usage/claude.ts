@@ -122,6 +122,17 @@ const UNIFIED_WINDOWS = [
   ["7d_oi", "seven_day_overage_included"],
 ] as const;
 
+function retainOmittedWindows(current: ObservedClaudeUsage, previous: ObservedClaudeUsage): void {
+  for (const [field, value] of Object.entries(previous.body)) {
+    const timestamp = previous.windowObservedAt[field];
+    if (field in current.body || current.observedAt - timestamp >= CLAUDE_USAGE_SUCCESS_TTL_MS) {
+      continue;
+    }
+    current.body[field] = value;
+    current.windowObservedAt[field] = timestamp;
+  }
+}
+
 /**
  * Remember the plan-window utilization Anthropic reports on every OAuth response
  * (`anthropic-ratelimit-unified-{5h,7d,7d_oi}-utilization` 0..1 and `-reset` epoch seconds).
@@ -149,20 +160,11 @@ export function observeClaudeUsageHeaders(
   }
   if (Object.keys(body).length === 0) return;
   const key = hashClaudeCredential(accessToken);
+  const current = { body, observedAt: now, windowObservedAt };
   const previous = observedUsage.get(key);
   // Responses from other models omit Fable's window; omission is not a quota reset.
-  for (const [field, value] of Object.entries(previous?.body ?? {})) {
-    const timestamp = previous?.windowObservedAt[field];
-    if (
-      !(field in body) &&
-      timestamp !== undefined &&
-      now - timestamp < CLAUDE_USAGE_SUCCESS_TTL_MS
-    ) {
-      body[field] = value;
-      windowObservedAt[field] = timestamp;
-    }
-  }
-  observedUsage.set(key, { body, observedAt: now, windowObservedAt });
+  if (previous) retainOmittedWindows(current, previous);
+  observedUsage.set(key, current);
 }
 
 /** When the endpoint read behind `usage` was taken (NaN when unknown, 0 when there is none). */
@@ -197,18 +199,27 @@ function preferNewerObservedUsage(key: string, usage: ClaudeUsageResult): Claude
     )
   );
   const normalized = normalizeClaudeUsageQuotas(observedBody);
-  if (Number.isFinite(readAt) && observed.observedAt <= readAt) {
+  const newerBody = Object.fromEntries(
+    Object.entries(observedBody).filter(
+      ([field]) => !Number.isFinite(readAt) || observed.windowObservedAt[field] > readAt
+    )
+  );
+  if (!Object.keys(newerBody).length) {
     // A successful usage poll may still omit the response-only Fable window.
     if (!Object.keys(normalized.modelQuotas).length) return usage;
     return { ...usage, modelQuotas: { ...normalized.modelQuotas, ...usage.modelQuotas } };
   }
-  if (!Object.keys(observedBody).length) return usage;
 
   const recentRead = recentEndpointRead(cached, observed.observedAt);
-  const modelQuotas = { ...recentRead?.modelQuotas, ...normalized.modelQuotas };
+  const newer = normalizeClaudeUsageQuotas(newerBody);
+  const modelQuotas = {
+    ...normalized.modelQuotas,
+    ...recentRead?.modelQuotas,
+    ...newer.modelQuotas,
+  };
   const fresh: ClaudeUsageResult = {
     ...usage,
-    quotas: normalized.quotas,
+    quotas: { ...normalized.quotas, ...recentRead?.quotas, ...newer.quotas },
     modelQuotas: Object.keys(modelQuotas).length ? modelQuotas : undefined,
     extraUsage: recentRead?.extraUsage ?? null,
     bootstrap: usage.bootstrap ?? null,
