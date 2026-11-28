@@ -364,11 +364,12 @@ describe("structural unified diff: refuses what it cannot prove complete", () =>
     "+++ b/a.txt",
   ];
   const withTail = (...tail: string[]) => `${[...SECTION_HEAD, ...tail].join("\n")}\n`;
-  const keptWhole = (text: string, label: string) => {
-    const out = run(text);
+  const keptWholeFor = (text: string, command: string | null, label: string) => {
+    const out = run(text, command);
     assert.equal(out.text, text, label);
     assert.ok(!out.techniques.includes(STRUCTURAL_TECHNIQUE), label);
   };
+  const keptWhole = (text: string, label: string) => keptWholeFor(text, "git diff", label);
 
   it("accepts only the exact no-newline marker inside a hunk", () => {
     const cases: Record<string, string> = {
@@ -411,6 +412,36 @@ describe("structural unified diff: refuses what it cannot prove complete", () =>
     const valid = withTail("@@ -1,1 +1,1 @@", "-old", "+new", "\\ No newline at end of file");
     assert.ok(run(valid).techniques.includes(STRUCTURAL_TECHNIQUE));
     assert.ok(run(valid.replace(/\n/g, "\r\n")).techniques.includes(STRUCTURAL_TECHNIQUE));
+  });
+
+  it("keeps word-diff output whole: its lines carry no unified-diff prefix", () => {
+    // `git diff --word-diff=plain` prints the changed words inline, so the indentation of the
+    // line below is not a context-line marker and the replacement is not "unchanged".
+    const plain = withTail("@@ -1 +1 @@", "  return [-before;-]{+after;+}");
+    const withMarkup = withTail(
+      "@@ -1,2 +1,2 @@",
+      "  const a = 1;",
+      "  return [-before;-]{+after;+}"
+    );
+    for (const command of [
+      "git diff --word-diff=plain --no-color",
+      "git diff --word-diff",
+      "git diff --word-diff=porcelain",
+      "git diff --word-diff=color",
+      "git show --color-words",
+      "git diff --color-words=.",
+      "git diff --word-diff-regex=[a-z]+",
+      "git diff --word-d=plain",
+    ]) {
+      keptWholeFor(plain, command, command);
+      keptWholeFor(withMarkup, command, command);
+    }
+    // without a command only the content can tell: a hunk with no changed line is not a diff
+    keptWholeFor(plain, null, "no command");
+    // an ordinary unified diff, with or without the explicit `none` mode, is still summarised
+    for (const command of ["git diff", "git diff --word-diff=none", "git diff --color=never"]) {
+      assert.ok(run(MULTI_DIFF, command).techniques.includes(STRUCTURAL_TECHNIQUE), command);
+    }
   });
 
   it("refuses a file section that ends before its hunks", () => {
@@ -837,7 +868,10 @@ describe("structural flag capture", () => {
       config: stacked,
       rtkStructuralRenderersEnabled: true,
     });
-    const off = applyCompression(bodyOf(), "stacked", { config: stacked });
+    const off = applyCompression(bodyOf(), "stacked", {
+      config: stacked,
+      rtkStructuralRenderersEnabled: false,
+    });
     assert.ok(toolText(on).includes("+4 -3"));
     assert.ok(!toolText(off).includes("+4 -3"));
   });
