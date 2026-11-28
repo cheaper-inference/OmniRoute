@@ -1,0 +1,1 @@
+- **feat(oauth):** add a Nous Research device-code login (`nous-oauth`) that uses a Nous Portal plan instead of a pasted API key ([#21526](https://github.com/cheaper-inference/OmniRoute/pull/21526)) — thanks @THEROCKSSS

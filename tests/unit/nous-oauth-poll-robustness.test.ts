@@ -75,3 +75,43 @@ test("nous poll: a body-read transport failure returns pending", async () => {
     restore();
   }
 });
+
+test("nous poll: every request carries a timeout signal", async () => {
+  const original = globalThis.fetch;
+  let signal: AbortSignal | null | undefined;
+  globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+    signal = init?.signal;
+    return new Response(JSON.stringify({ error: "authorization_pending" }), {
+      status: 400,
+      headers: { "content-type": "application/json" },
+    });
+  }) as typeof fetch;
+  try {
+    const result = await nous.pollToken(nous.config, "dc");
+    assert.equal(result.ok, false);
+    assert.equal((result.data as { error?: string }).error, "authorization_pending");
+  } finally {
+    globalThis.fetch = original;
+  }
+  assert.ok(signal instanceof AbortSignal, "pollToken must pass an AbortSignal to fetch");
+  assert.equal(signal?.aborted, false, "the signal must still be live when the request starts");
+});
+
+test("nous poll: a timed-out attempt keeps polling", async () => {
+  const restore = mockFetch(() => {
+    throw Object.assign(new Error("The operation was aborted due to timeout"), {
+      name: "TimeoutError",
+    });
+  });
+  try {
+    const result = await nous.pollToken(nous.config, "dc");
+    assert.equal(result.ok, false);
+    assert.equal(
+      (result.data as { error?: string }).error,
+      "authorization_pending",
+      "a timeout is transient — the device ticket must survive it"
+    );
+  } finally {
+    restore();
+  }
+});

@@ -33,6 +33,9 @@ function form(fields: Record<string, string>): URLSearchParams {
   return new URLSearchParams(fields);
 }
 
+/** One poll attempt must not hang the request; the client retries on the next tick. */
+const REQUEST_TIMEOUT_MS = 20_000;
+
 async function postForm(url: string, body: URLSearchParams): Promise<Response> {
   return fetch(url, {
     method: "POST",
@@ -41,6 +44,7 @@ async function postForm(url: string, body: URLSearchParams): Promise<Response> {
       "Content-Type": "application/x-www-form-urlencoded",
     },
     body,
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
 }
 
