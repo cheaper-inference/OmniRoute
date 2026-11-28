@@ -131,10 +131,14 @@ const METERING_KEYS: Record<string, true> = {
   usage_metadata: true,
 };
 
-const METERING_PARENT_KEYS: Record<string, true> = { "": true, response: true };
-
-export function isMeteringKeyAtPosition(key: string, parentKey: string): boolean {
-  return Object.hasOwn(METERING_KEYS, key) && Object.hasOwn(METERING_PARENT_KEYS, parentKey);
+/**
+ * Metering sits on the frame itself (`usage` at the root) or one level in, under the
+ * provider payload (`response.usageMetadata`). A `response` key deeper than that is data:
+ * a Gemini tool argument at `functionCall.args.response.usage` is not the frame's metering.
+ */
+export function isMeteringKeyAtPosition(key: string, parentKey: string, depth: number): boolean {
+  if (!Object.hasOwn(METERING_KEYS, key)) return false;
+  return depth === 0 || (depth === 1 && parentKey === "response");
 }
 
 // Redact every other string of a Claude frame in place (search results, citations, tool
@@ -391,7 +395,8 @@ export function createSseTextTransform(
             obj: any,
             currentChoiceIdx = 0,
             currentToolIdx = 0,
-            parentKey = ""
+            parentKey = "",
+            depth = 0
           ) => {
             if (!obj || typeof obj !== "object") return;
             if (isOpaqueReasoningDetail(obj, parentKey)) return;
@@ -448,8 +453,8 @@ export function createSseTextTransform(
                 // `usage.usage_evidence.input.source` ("reported") be classified as content
                 // and share the sliding-window buffer, so the buffered answer tail was
                 // appended to that label and the visible delta came out empty.
-                if (isMeteringKeyAtPosition(key, parentKey)) continue;
-                sanitizeObject(obj[key], choiceIdx, toolIdx, isArray ? parentKey : key);
+                if (isMeteringKeyAtPosition(key, parentKey, depth)) continue;
+                sanitizeObject(obj[key], choiceIdx, toolIdx, isArray ? parentKey : key, depth + 1);
               }
             }
           };
