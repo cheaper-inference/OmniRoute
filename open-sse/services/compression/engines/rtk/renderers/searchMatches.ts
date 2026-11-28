@@ -162,6 +162,26 @@ function shortClusterNumbering(cluster: string, valueOptions: Set<string>): bool
   return numbered;
 }
 
+function longOptionNumbering(name: string): boolean | undefined {
+  if (name === "--line-number" || name === "--vimgrep") return true;
+  return name === "--no-line-number" ? false : undefined;
+}
+
+/** The effect of one command-line token on line numbering, or undefined when it has none. */
+function tokenNumbering(token: string, valueOptions: Set<string>): boolean | undefined {
+  if (token.startsWith("--")) return longOptionNumbering(token.split("=", 1)[0]);
+  return /^-[A-Za-z]/.test(token) ? shortClusterNumbering(token, valueOptions) : undefined;
+}
+
+/** The value-taking short options of the search program, or null for any other program. */
+function searchProgramOptions(token: string | undefined): Set<string> | null {
+  const program = programName(token);
+  if (program === "rg") return RG_VALUE_OPTIONS;
+  return program === "grep" || program === "egrep" || program === "fgrep"
+    ? GREP_VALUE_OPTIONS
+    : null;
+}
+
 /**
  * Whether the correlated `rg` / `grep` command prints `path:line:text` (true) or `path:text`
  * (false): neither prints line numbers unless asked (`-n`, `--line-number`, `--vimgrep`), and the
@@ -170,21 +190,12 @@ function shortClusterNumbering(cluster: string, valueOptions: Set<string>): bool
  */
 export function commandNumbersLines(command: string | null | undefined): boolean | null {
   const tokens = (command ?? "").trim().split(/\s+/, MAX_COMMAND_TOKENS);
-  const program = programName(tokens[0]);
-  if (program !== "rg" && program !== "grep" && program !== "egrep" && program !== "fgrep") {
-    return null;
-  }
-  const valueOptions = program === "rg" ? RG_VALUE_OPTIONS : GREP_VALUE_OPTIONS;
+  const valueOptions = searchProgramOptions(tokens[0]);
+  if (!valueOptions) return null;
   let numbered = false;
   for (const token of tokens.slice(1)) {
     if (token === "--" || COMMAND_SEPARATORS.has(token)) break;
-    if (token.startsWith("--")) {
-      const name = token.split("=", 1)[0];
-      if (name === "--line-number" || name === "--vimgrep") numbered = true;
-      else if (name === "--no-line-number") numbered = false;
-    } else if (/^-[A-Za-z]+/.test(token)) {
-      numbered = shortClusterNumbering(token, valueOptions) ?? numbered;
-    }
+    numbered = tokenNumbering(token, valueOptions) ?? numbered;
   }
   return numbered;
 }
