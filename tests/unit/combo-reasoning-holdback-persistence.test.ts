@@ -11,6 +11,7 @@ import { CALL_LOG_SETTLE_TIMEOUT_MS } from "../helpers/callLogSettle.ts";
 
 const previousDataDir = process.env.DATA_DIR;
 const originalEnableRequestLogs = process.env.ENABLE_REQUEST_LOGS;
+const originalAutoBackup = process.env.DISABLE_SQLITE_AUTO_BACKUP;
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-holdback-persist-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
 process.env.ENABLE_REQUEST_LOGS = "true";
@@ -106,6 +107,8 @@ test.after(async () => {
   core.resetDbInstance();
   if (originalEnableRequestLogs === undefined) delete process.env.ENABLE_REQUEST_LOGS;
   else process.env.ENABLE_REQUEST_LOGS = originalEnableRequestLogs;
+  if (originalAutoBackup === undefined) delete process.env.DISABLE_SQLITE_AUTO_BACKUP;
+  else process.env.DISABLE_SQLITE_AUTO_BACKUP = originalAutoBackup;
   if (previousDataDir === undefined) delete process.env.DATA_DIR;
   else process.env.DATA_DIR = previousDataDir;
 });
