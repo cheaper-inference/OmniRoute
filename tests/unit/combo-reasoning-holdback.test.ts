@@ -4,13 +4,20 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
-const previousDataDir = process.env.DATA_DIR;
+// Every setting this file changes, with the value to put back when it ends (`test:unit:fast` runs
+// all files in one process).
+const ENV_SETTINGS = {
+  APP_LOG_TO_FILE: "false",
+  DISABLE_SQLITE_AUTO_BACKUP: "true",
+  EMPTY_STREAM_SIBLING_RECOVERY_ENABLED: "false",
+  STREAM_RECOVERY_ENABLED: "false",
+};
+const previousEnv = Object.fromEntries(
+  ["DATA_DIR", ...Object.keys(ENV_SETTINGS)].map((key) => [key, process.env[key]])
+);
 const data = fs.mkdtempSync(path.join(os.tmpdir(), "combo-reasoning-holdback-"));
 process.env.DATA_DIR = data;
-process.env.APP_LOG_TO_FILE = "false";
-process.env.DISABLE_SQLITE_AUTO_BACKUP = "true";
-process.env.EMPTY_STREAM_SIBLING_RECOVERY_ENABLED = "false";
-process.env.STREAM_RECOVERY_ENABLED = "false";
+Object.assign(process.env, ENV_SETTINGS);
 
 type Options = import("../../open-sse/services/combo/types.ts").HandleComboChatOptions;
 
@@ -94,6 +101,24 @@ async function readAll(response: Response): Promise<string> {
   return await response.text();
 }
 
+/** Read exactly the bytes of `expected` from a response whose source stays open, then release it. */
+async function readPrefix(response: Response, expected: string): Promise<string> {
+  const reader = response.body!.getReader();
+  let seen = "";
+  const stream = new TextDecoder();
+  const deadline = Date.now() + 2000;
+  while (seen.length < expected.length && Date.now() < deadline) {
+    const next = await Promise.race([
+      reader.read(),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 200)),
+    ]);
+    if (next === null || next.done) break;
+    seen += stream.decode(next.value, { stream: true });
+  }
+  void reader.cancel().catch(noop);
+  return seen;
+}
+
 function sseText(raw: string) {
   let text = "";
   let thinking = "";
@@ -140,8 +165,10 @@ test.after(async () => {
   await dispatchEvent("request.completed", {});
   await closeCallLogSaves(2000);
   resetDbInstance();
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
+  for (const [key, value] of Object.entries(previousEnv)) {
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
 });
 // Modules that captured DATA_DIR keep the path until the process ends: remove it only then.
 process.on("exit", () => fs.rmSync(data, { recursive: true, force: true }));
@@ -193,12 +220,14 @@ for (const [name, frame] of [
     `data: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: "content_filter" }] })}\n\n`,
   ],
 ] as const) {
-  test(`${name} commits after retained reasoning`, async () => {
-    const frames = [reasoning("draft"), frame, DONE];
-    const response = sse(source(frames).stream);
-    const result = await hold(response);
+  test(`${name} commits after retained reasoning, without waiting for a later event`, async () => {
+    // The source stays open after the candidate event: a hold that waited for [DONE] or EOF
+    // would still be waiting at the deadline.
+    const frames = [reasoning("draft"), frame];
+    const response = sse(source(frames, "stall").stream);
+    const result = await hold(response, { deadlineAt: Date.now() + 2000 });
     assert.equal(result.kind, "commit");
-    assert.equal(await readAll(response), frames.join(""));
+    assert.equal(await readPrefix(response, frames.join("")), frames.join(""));
   });
 }
 
@@ -208,11 +237,12 @@ test("an unrecognized format commits at once and keeps every byte", async () => 
     index: 0,
     delta: { type: "thinking_delta", thinking: "hmm" },
   })}\n\n`;
-  const frames = [claude, `data: {"type":"message_stop"}\n\n`];
-  const response = sse(source(frames).stream);
-  const result = await hold(response);
+  // The source stays open after the first frame: the hold must not wait for a later event.
+  const frames = [claude];
+  const response = sse(source(frames, "stall").stream);
+  const result = await hold(response, { deadlineAt: Date.now() + 2000 });
   assert.equal(result.kind, "commit");
-  assert.equal(await readAll(response), frames.join(""));
+  assert.equal(await readPrefix(response, frames.join("")), frames.join(""));
 });
 
 test("gateway lifecycle frames (usage-only chunk, ping, progress tick) do not commit", async () => {
@@ -246,9 +276,11 @@ test("a multi-choice stream commits at once (n > 1 is out of scope)", async () =
       { index: 1, delta: { reasoning_content: "y" } },
     ],
   })}\n\n`;
-  const response = sse(source([frame, content("late"), DONE]).stream);
-  const result = await hold(response);
+  // Nothing follows the multi-choice frame and the source stays open.
+  const response = sse(source([frame], "stall").stream);
+  const result = await hold(response, { deadlineAt: Date.now() + 2000 });
   assert.equal(result.kind, "commit");
+  void response.body?.cancel().catch(noop);
 });
 
 test("a body that closes without any frame is left to the existing empty-turn handling", async () => {
