@@ -267,7 +267,7 @@
           ]
         },
         "test-integration": {
-          "when": "full-code",
+          "when": "code",
           "disposition": "required",
           "domains": [
             "build",

@@ -1750,10 +1750,10 @@ jobs:
     timeout-minutes: 15
     # needs: changes (not build) — no artifact consumed; see test-unit note.
     needs: changes
-    # Full-matrix lane (2026-10-27): ordinary PRs skip it; push, dispatch, merge_group and the
-    # Mergify queue candidate run it (admission condition full-code). Before a manual merge:
-    # gh workflow run ci.yml --ref <branch>.
-    if: ${{ github.event_name != 'pull_request' || (needs.changes.outputs.code == 'true' && needs.changes.outputs.queueCandidate == 'true') }}
+    # Every ready code PR since 2026-11-28 (admission condition code, the unit suite's guard).
+    # From 2026-10-27 it was a full-matrix lane that ordinary PRs skipped, so a PR that broke
+    # an integration test was green on its own and red in the omni-queue batch (#21405, #21356).
+    if: ${{ github.event_name != 'pull_request' || (needs.changes.outputs.code == 'true' && (github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true')) }}
     strategy:
       fail-fast: false
       matrix:

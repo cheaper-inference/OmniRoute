@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { load } from "js-yaml";
 
@@ -244,6 +244,38 @@ test("ready PRs run the fast lane, skip the full matrix, and classification stil
     assert.equal(condition(workflow.jobs[id].if, docsOnly), false, id);
   assert.equal(condition(workflow.jobs["docs-sync-strict"].if, docsOnly), true);
   assert.equal(workflow.jobs["admission-verdict"].if, ADMISSION_IF);
+});
+
+// 2026-11-28: integration ran only in the omni-queue batch, so a PR that broke it was green on
+// its own and red in the batch (#21405: tests/integration/integration-wiring.test.ts; #21356:
+// tests/integration/mcp-origin-host-e2e.test.ts). It now runs with the unit suite's guard.
+test("the integration suite runs on every ready code PR, like the unit suite", () => {
+  const integration = workflow.jobs["test-integration"];
+  assert.equal(integration.if, workflow.jobs["test-unit"].if);
+  assert.equal(scheduled("test-integration", jobValues(ready)), true);
+  assert.equal(
+    scheduled("test-integration", jobValues({ ...ready, "needs.changes.outputs.code": "false" })),
+    false,
+    "a docs-only or catalog-only PR skips it"
+  );
+  assert.equal(
+    scheduled("test-integration", jobValues({ ...ready, "github.event.pull_request.draft": true })),
+    false,
+    "an ordinary draft skips it"
+  );
+  assert.equal(scheduled("test-integration", jobValues(omniQueuePush)), true);
+  const run = integration.steps.find((step) => step.run === "npm run test:integration:ci");
+  assert.equal(run.env.TEST_SHARD, "${{ matrix.shard }}/2");
+  assert.deepEqual(integration.strategy.matrix.shard, [1, 2]);
+  // The two shards split one glob, so the files of both incidents are in a PR's run.
+  const { scripts } = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url)));
+  assert.ok(
+    scripts["test:integration:ci"].includes(
+      " --test-shard=$TEST_SHARD tests/integration/*.test.ts "
+    )
+  );
+  for (const file of ["integration-wiring.test.ts", "mcp-origin-host-e2e.test.ts"])
+    assert.ok(existsSync(new URL(`../integration/${file}`, import.meta.url)), file);
 });
 
 // 2026-11-03: Mergify (its queue summary) and the Blacksmith app (its footer) edit a queue

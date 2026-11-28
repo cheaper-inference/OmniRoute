@@ -372,18 +372,39 @@ for (const profile of ["ci", "quality"]) {
   });
 }
 
-// Full-matrix lane (2026-10-27): E2E, Electron, package, integration, ecosystem, protocol
-// clients and Bun run on push / dispatch / merge_group and on the Mergify queue candidate,
-// not on every push to an ordinary PR (the org's Free plan caps hosted runners at 20 jobs).
+// Full-matrix lane (2026-10-27): E2E, Electron, package, ecosystem, protocol clients and Bun
+// run on push / dispatch / merge_group and on the Mergify queue candidate, not on every push
+// to an ordinary PR (the org's Free plan caps hosted runners at 20 jobs). Integration left
+// this lane on 2026-11-28: it only ran in the omni-queue batch, so a PR that broke it was
+// green on its own and red in the batch (#21405, #21356).
 const FULL_LANE = Object.entries(policy.profiles.ci.jobs)
   .filter(([, job]) => job.when.startsWith("full-"))
   .map(([id]) => id);
 
 test("full-matrix lanes cover the heavy jobs and nothing the fast lane needs", () => {
-  for (const id of ["test-e2e", "electron-package-smoke", "package-artifact", "test-integration"])
+  for (const id of ["test-e2e", "electron-package-smoke", "package-artifact", "test-ecosystem"])
     assert.ok(FULL_LANE.includes(id), `${id} belongs to the full-matrix lane`);
-  for (const id of ["lint", "build", "test-unit", "test-vitest", "test-coverage", "test-security"])
+  for (const id of [
+    "lint",
+    "build",
+    "test-unit",
+    "test-vitest",
+    "test-coverage",
+    "test-security",
+    "test-integration",
+  ])
     assert.ok(!FULL_LANE.includes(id), `${id} must keep running on every code PR`);
+});
+
+test("an ordinary code PR cannot skip the integration suite", () => {
+  const needs = needsFor("ci");
+  for (const id of FULL_LANE) needs[id].result = "skipped";
+  needs["test-integration"].result = "skipped";
+  assert.notEqual(run(needs).verdict, "PASS");
+  assert.equal(
+    policy.profiles.ci.jobs["test-integration"].when,
+    policy.profiles.ci.jobs["test-unit"].when
+  );
 });
 
 test("an ordinary code PR may skip the full-matrix lanes; the queue candidate and push may not", () => {
@@ -398,7 +419,7 @@ test("an ordinary code PR may skip the full-matrix lanes; the queue candidate an
 test("a full-matrix lane that ran and failed still fails an ordinary PR", () => {
   const needs = needsFor("ci");
   for (const id of FULL_LANE) needs[id].result = "skipped";
-  needs["test-integration"].result = "failure";
+  needs["test-ecosystem"].result = "failure";
   assert.notEqual(run(needs).verdict, "PASS");
 });
 
