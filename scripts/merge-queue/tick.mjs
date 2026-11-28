@@ -2866,6 +2866,7 @@ class Tick {
       signatures,
       checks: this.config.deterministicChecks,
       failedSteps: this.failedSteps,
+      annotations,
     });
     const rerun = this.rerunApplies(f, verdict, deterministic)
       ? await this.rerunFailed(f, failures, verdict)

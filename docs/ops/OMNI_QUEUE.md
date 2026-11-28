@@ -952,6 +952,10 @@ deterministic failure.
   of the `Lint` job) keeps the wait and the re-run: a network failure there says nothing about the
   code, and a real finding of such a step is re-run once, as before. So does a job whose failed
   step the listing does not name.
+- Nor is a listed check whose step hit the step's own `timeout-minutes`. Such a job concludes
+  `failure` like any other, and its annotation reads
+  `The action '<step>' has timed out after N minutes.`: a slow runner, not the code, so the batch
+  keeps the wait and the re-run.
 - List only jobs that run no test. Inside a listed job, the preparation steps and the steps that
   pull a container image keep the re-run (the item above); every other step counts as
   deterministic, so a listed job must not reach the network in any other step that can fail it on

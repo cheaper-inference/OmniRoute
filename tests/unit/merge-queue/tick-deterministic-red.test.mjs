@@ -219,6 +219,34 @@ for (const [title, failedSteps] of [
   });
 }
 
+/** What GitHub annotates on a job whose step hit the step's own `timeout-minutes`. */
+const stepTimeout = (step, minutes = 5) => ({
+  path: ".github",
+  title: null,
+  message: `The action '${step}' has timed out after ${minutes} minutes.`,
+  level: "failure",
+});
+
+test("a listed check whose step timed out keeps the wait and the re-run", async () => {
+  const h = harness();
+  // The job concludes `failure` and the step is the job's own: only the annotation tells.
+  const step = "Run npm run check:build-typecheck";
+  const timedOut = { ...LINT_RED, failedSteps: [step], annotations: [stepTimeout(step)] };
+  const ticked = await redWhileRunning(h, [timedOut, UNIT_RUNNING]);
+  assertWaitsForTheRerun(h, ticked);
+  // The same step failing on its own verdict (exit code 1) is deterministic.
+  const own = harness();
+  const exit = { path: ".github", title: null, message: "Process completed with exit code 1." };
+  const failedOwn = {
+    ...LINT_RED,
+    failedSteps: [step],
+    annotations: [{ ...exit, level: "failure" }],
+  };
+  const { state } = await redWhileRunning(own, [failedOwn, UNIT_RUNNING]);
+  assert.deepEqual(rerunCalls(own), []);
+  assert.equal(state.history[1].detail, `Lint; ${SKIPPED} Lint`);
+});
+
 test("a listed check that failed in a step of its own is deterministic, whatever the step is called", async () => {
   const h = harness();
   const failedSteps = ["Run npm run typecheck:core"];
@@ -525,6 +553,54 @@ test("deterministicFailures: only a failure in a step of the job's own; unknown 
     }),
     [],
     "the job is not in the listing"
+  );
+});
+
+test("deterministicFailures: a step that hit its own time limit is not the job's verdict", () => {
+  const checks = ["Lint"];
+  const lint = failed("Lint");
+  const withAnnotations = (annotations, run = lint) =>
+    deterministicFailures({
+      failures: [run],
+      signatures: [sig()],
+      checks,
+      failedSteps: stepsOf([run], ["Run npm run check:build-typecheck"]),
+      annotations: annotations === undefined ? undefined : { [run.id]: annotations },
+    });
+  const exit = { path: ".github", title: null, message: "Process completed with exit code 1." };
+  assert.deepEqual(withAnnotations([{ ...exit, level: "failure" }]), ["Lint"]);
+  assert.deepEqual(withAnnotations([]), ["Lint"]);
+  assert.deepEqual(withAnnotations(undefined), ["Lint"], "no annotations read");
+  for (const message of [
+    "The action 'Run npm run check:build-typecheck' has timed out after 5 minutes.",
+    "The action 'ESLint (JSON report)' has timed out after 1 minute.",
+    "the action 'x' HAS TIMED OUT AFTER 90 MINUTES",
+  ]) {
+    const annotation = { path: ".github", title: null, message, level: "failure" };
+    assert.deepEqual(withAnnotations([annotation]), [], message);
+    assert.deepEqual(withAnnotations([{ ...exit, level: "failure" }, annotation]), [], message);
+    // in the title, or in the check run's output, it reads the same
+    assert.deepEqual(withAnnotations([{ ...annotation, title: message, message: "" }]), []);
+    assert.deepEqual(
+      withAnnotations([], { ...lint, output: { title: null, summary: message } }),
+      []
+    );
+  }
+  // An ordinary failure that mentions a timeout of its own is still the job's verdict.
+  const mention = { path: "a.ts", title: null, message: "request timed out", level: "failure" };
+  assert.deepEqual(withAnnotations([mention]), ["Lint"]);
+  // Another job's time-out says nothing about this one.
+  const other = failed("Lint");
+  assert.deepEqual(
+    deterministicFailures({
+      failures: [lint, other],
+      signatures: [sig(), sig()],
+      checks,
+      failedSteps: stepsOf([lint, other]),
+      annotations: { [other.id]: [stepTimeout("x")] },
+    }),
+    ["Lint"],
+    "one deterministic failure is enough"
   );
 });
 
