@@ -23,12 +23,19 @@ import {
   expandComboSystemPromptIfPresent,
   resolveTargetFingerprint,
 } from "../comboAgentMiddleware.ts";
-import { recordComboRequest } from "../comboMetrics.ts";
+import { getComboMetrics, recordComboRequest } from "../comboMetrics.ts";
 import { isEventStreamResponse } from "./firstOutputStream.ts";
 import { markUpstreamOnlyBody } from "./requestPersistence.ts";
-import { clampGlobalAttempts, toRecordedTarget } from "./comboPredicates.ts";
+import {
+  clampGlobalAttempts,
+  requestScopedReplayKey,
+  shouldSkipForPredictedTtft,
+  toRecordedTarget,
+} from "./comboPredicates.ts";
+import { recordComboDecision, recordLateDispatch } from "./decisionTrace.ts";
 import {
   COMBO_CHECKPOINT_RESUME_FIELD,
+  COMBO_REPLACEMENT_FIELD,
   makeCheckpointRequest,
   type ReasoningCheckpoint,
 } from "./reasoningCheckpoint.ts";
@@ -129,7 +136,32 @@ type ReplacementContext = {
   deps: AttemptLoopDeps;
   providers: Set<string>;
   evaluateGates: EvaluateGates;
+  /** The follower a replacement was dispatched to, once there is one. */
+  dispatchedTo?: ResolvedComboTarget;
 };
+
+/**
+ * Why a later target cannot take over a cut, by the rules the attempt loop applies to every
+ * target: a model that already refused this request as request-scoped, and a recorded average
+ * start time over the combo's predictive limit (same enablement as the loop).
+ */
+export function followerSkipReason(
+  ctx: Pick<ReplacementContext, "state" | "deps">,
+  target: ResolvedComboTarget
+): "request_scoped" | "predictive_ttft" | null {
+  const { state, deps } = ctx;
+  if (state.requestScopedRejectedModelKeys?.has(requestScopedReplayKey(target.modelStr))) {
+    return "request_scoped";
+  }
+  const limit = deps.config.predictiveTtftMs;
+  if (deps.config.zeroLatencyOptimizationsEnabled === true && limit && limit > 0) {
+    const metrics = getComboMetrics(deps.combo.name);
+    const key = target.executionKey || target.modelStr;
+    const m = metrics?.byTarget[key] ?? metrics?.byModel[target.modelStr];
+    if (m && shouldSkipForPredictedTtft(m, limit)) return "predictive_ttft";
+  }
+  return null;
+}
 
 function replacementBody(
   deps: AttemptLoopDeps,
@@ -160,6 +192,18 @@ async function admittedFollower(
     if (signal.aborted) return null;
     const target = ctx.state.orderedTargets[j];
     if (!providerIsListed(ctx.providers, target, target.modelStr)) continue;
+    const skip = followerSkipReason(ctx, target);
+    if (skip) {
+      if (skip === "predictive_ttft") {
+        recordComboDecision(ctx.deps.traceInvocationId, {
+          step: target.executionKey,
+          target: target.modelStr,
+          decision: "skipped_before_dispatch",
+          reason: "predictive_ttft",
+        });
+      }
+      continue;
+    }
     const gate = await ctx.evaluateGates({ index: j, state: ctx.state, deps: ctx.deps });
     if (gate.kind === "proceed" && !gate.protectedPriorityTarget) {
       return { index: j, target, gate };
@@ -178,8 +222,20 @@ function createOpenNext(ctx: ReplacementContext): OpenNextComboStream {
     const built = replacementBody(deps, follower.target, checkpoint);
     if (!built) return null;
     // The body quotes the delivered text and the draft: upstream only, never persisted.
-    const body = markUpstreamOnlyBody(built);
+    // The replacement is one budgeted request: the upstream handler must not reopen it.
+    const body = markUpstreamOnlyBody({ ...built, [COMBO_REPLACEMENT_FIELD]: true });
     state.globalAttempts++;
+    ctx.dispatchedTo = follower.target;
+    // The loop finalized the trace before the stream could be cut: a target that dispatches
+    // here must not stay `not_reached`.
+    if (!state.dispatchedTargets.has(follower.target.executionKey)) {
+      state.dispatchedTargets.add(follower.target.executionKey);
+      recordLateDispatch(
+        deps.traceInvocationId,
+        follower.target.executionKey,
+        follower.target.modelStr
+      );
+    }
     state.comboAttemptOrder.push({
       provider: follower.target.provider ?? "unknown",
       model: follower.target.modelStr,
@@ -196,19 +252,17 @@ function createOpenNext(ctx: ReplacementContext): OpenNextComboStream {
       failoverBeforeRetry: true,
       modelAbortSignal: signal,
     } as SingleModelTarget);
-    recordReplacementDispatch(ctx, follower.target, dispatched.ok);
+    ctx.state.recordedAttempts++;
     return dispatched;
   };
 }
 
-function recordReplacementDispatch(
-  ctx: ReplacementContext,
-  target: ResolvedComboTarget,
-  ok: boolean
-): void {
-  ctx.state.recordedAttempts++;
+/** The replacement's outcome, recorded once the wrapper has judged it: a success only when it served the client. */
+function recordReplacementOutcome(ctx: ReplacementContext, outcome: StreamResumeOutcome): void {
+  const target = ctx.dispatchedTo;
+  if (!target) return;
   recordComboRequest(ctx.deps.combo.name, target.modelStr, {
-    success: ok,
+    success: outcome.kind === "resumed",
     latencyMs: Date.now() - ctx.deps.startTime,
     fallbackCount: ctx.state.fallbackCount,
     strategy: ctx.deps.strategy,
@@ -260,19 +314,23 @@ export function wrapComboAttemptForResume(
   if (!providers || !hasListedFollower(state, index, providers)) return result;
   if (!isEventStreamResponse(response)) return result;
   const modelStr = state.orderedTargets[index].modelStr;
+  const replacement: ReplacementContext = {
+    index,
+    state,
+    deps,
+    providers,
+    evaluateGates: ctx.evaluateGates,
+  };
   const wrapped = wrapComboStreamWithCheckpoint(response, {
     signal: deps.signal ?? new AbortController().signal,
     resumeTimeoutMs: STREAM_RESUME_TIMEOUT_MS,
     maxCheckpointBytes: STREAM_CHECKPOINT_MAX_BYTES,
     maxReplacementBytes: STREAM_REPLACEMENT_MAX_BYTES,
-    openNext: createOpenNext({
-      index,
-      state,
-      deps,
-      providers,
-      evaluateGates: ctx.evaluateGates,
-    }),
-    onOutcome: (outcome) => logOutcome(deps, modelStr, outcome),
+    openNext: createOpenNext(replacement),
+    onOutcome: (outcome) => {
+      recordReplacementOutcome(replacement, outcome);
+      logOutcome(deps, modelStr, outcome);
+    },
   });
   return { ok: true, response: wrapped };
 }

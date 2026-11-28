@@ -25,6 +25,11 @@ const { wrapComboStreamWithCheckpoint, stitchSuffix } =
   await import("../../open-sse/services/combo/streamCheckpointRecovery.ts");
 const { SseEventBuffer, findEventEnd } =
   await import("../../open-sse/services/combo/streamCheckpointFrames.ts");
+const { followerSkipReason } =
+  await import("../../open-sse/services/combo/streamCheckpointAttempt.ts");
+const { getComboTrace } = await import("../../open-sse/services/combo/decisionTrace.ts");
+const { getComboMetrics, recordComboRequest } =
+  await import("../../open-sse/services/comboMetrics.ts");
 
 const FLAG = "COMBO_STREAM_CHECKPOINT_ENABLED";
 const RESUME_FIELD = "_omnirouteComboCheckpointResume";
@@ -815,6 +820,31 @@ test("wrapper: a replacement that closes inside its last event is not accepted",
   assert.deepEqual(outcomes, [{ kind: "refused", reason: "replacement-no-terminal" }]);
 });
 
+test("a follower is skipped for a request-scoped refusal of its model or a predicted slow start", () => {
+  const target = { modelStr: "ckpt-b/second", executionKey: "step-b" } as never;
+  const base = () => ({
+    state: { requestScopedRejectedModelKeys: new Set<string>() },
+    deps: {
+      combo: { name: `ckpt-skip-${++sequence}` },
+      config: { zeroLatencyOptimizationsEnabled: true, predictiveTtftMs: 100 },
+      log: { info: noop, warn: noop, debug: noop },
+      traceInvocationId: "none",
+    },
+  });
+  const plain = base();
+  assert.equal(followerSkipReason(plain as never, target), null);
+  const refused = base();
+  refused.state.requestScopedRejectedModelKeys.add("ckpt-b/second");
+  assert.equal(followerSkipReason(refused as never, target), "request_scoped");
+  const slow = base();
+  for (let i = 0; i < 10; i++) {
+    recordComboRequest(slow.deps.combo.name, "ckpt-b/second", { success: true, latencyMs: 5000 });
+  }
+  assert.equal(followerSkipReason(slow as never, target), "predictive_ttft");
+  slow.deps.config.zeroLatencyOptimizationsEnabled = false;
+  assert.equal(followerSkipReason(slow as never, target), null, "same enablement as the loop");
+});
+
 // ─── handleComboChat: the routing path ─────────────────────────────────────────
 
 let sequence = 0;
@@ -1292,6 +1322,48 @@ test("the replacement carries the delivered text upstream only, and no other dis
   assert.equal(dispatched[1].body[UPSTREAM_ONLY], true);
   // The marked body is the one that quotes the delivered text.
   assert.equal(sentCheckpoint(dispatched[1]).quoted.delivered_text, "A resposta começa aqui 🌱");
+});
+
+test("the follower that serves the suffix is traced as dispatched, not as not_reached", async () => {
+  process.env[FLAG] = "true";
+  const invocationId = `ckpt-trace-${++sequence}`;
+  const { response } = await run(
+    ({ model }) =>
+      model === a
+        ? sse(source(pieces(firstTargetFrames, 7)).stream)
+        : sse(source(replacementFrames).stream),
+    { invocationId }
+  );
+  await readClient(response);
+  const decisions = (getComboTrace(invocationId)?.decisions ?? []).filter((d) => d.target === b);
+  assert.deepEqual(
+    decisions.map((d) => d.decision),
+    ["dispatched"]
+  );
+});
+
+test("a replacement the wrapper drops is not counted as a success", async () => {
+  process.env[FLAG] = "true";
+  const { response, comboName } = await run(({ model }) =>
+    model === a
+      ? sse(source(pieces(firstTargetFrames, 7)).stream)
+      : sse(source([replacementContent("Totalmente outra coisa."), replacementStop, DONE]).stream)
+  );
+  await readClient(response);
+  const metrics = getComboMetrics(comboName);
+  assert.equal(metrics?.totalRequests, 2, "both dispatches are counted");
+  assert.equal(metrics?.totalSuccesses, 1, "only the first target served the client");
+});
+
+test("a replacement that serves the client is counted as a success", async () => {
+  process.env[FLAG] = "true";
+  const { response, comboName } = await run(({ model }) =>
+    model === a
+      ? sse(source(pieces(firstTargetFrames, 7)).stream)
+      : sse(source(replacementFrames).stream)
+  );
+  await readClient(response);
+  assert.equal(getComboMetrics(comboName)?.totalSuccesses, 2);
 });
 
 // ─── combo schema ──────────────────────────────────────────────────────────────
