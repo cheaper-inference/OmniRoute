@@ -3,29 +3,35 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b85",
+    "batchId": "b86",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b85-40b664b9e215",
-    "candidateSha": "40b664b9e215bad2364e32fb6335398ef4617b14",
-    "baseSha": "72fd7bea63f82a434f212439800ff7d33b646869",
-    "treeSha": "5997ba56ccba7f24098d828f8d432d5ce0f6c3c1",
+    "candidateRef": "omni-queue/release-v3.8.55/b86-64b5dabab874",
+    "candidateSha": "64b5dabab874531507cf06bfe3a7cc9fec04436c",
+    "baseSha": "40b664b9e215bad2364e32fb6335398ef4617b14",
+    "treeSha": "3d05b099b4ed80ebb93998c4ee93a6b933b3f8b3",
     "prs": [
       {
-        "n": 21536,
-        "head": "5026bb807ae9a828faaf2269d09c67dbde8bf30e",
-        "title": "fix(sse): keep the DuckDuckGo challenge program out of the server process by default",
+        "n": 21495,
+        "head": "959c5dac8b20b166d98bfeaac6a5faa1e33141db",
+        "title": "feat(merge-queue): send one email per queue episode",
         "author": "diegosouzapw",
-        "labeledAt": "2026-11-28T21:48:03Z"
+        "labeledAt": "2026-11-28T21:46:27Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-11-28T22:10:14.284Z",
+    "stage": "testing",
+    "startedAt": "2026-11-28T23:24:48.694Z",
     "attempts": 0,
     "bisect": null,
-    "lane": "hotfix",
-    "landAttempts": 1
+    "lane": "hotfix"
   },
   "baseChecks": [
+    {
+      "baseSha": "40b664b9e215bad2364e32fb6335398ef4617b14",
+      "ref": "omni-queue/release-v3.8.55/b85-40b664b9e215",
+      "status": "green",
+      "startedAt": "2026-11-28T22:10:14.284Z",
+      "signatures": []
+    },
     {
       "baseSha": "72fd7bea63f82a434f212439800ff7d33b646869",
       "ref": "omni-queue/release-v3.8.55/b84-72fd7bea63f8",
@@ -88,13 +94,6 @@
       "status": "green",
       "startedAt": "2026-11-28T07:24:48.250Z",
       "signatures": []
-    },
-    {
-      "baseSha": "d2b6a48c8806e4ea961e0425c443025f3a656608",
-      "ref": "omni-queue/release-v3.8.55/b73-d2b6a48c8806",
-      "status": "green",
-      "startedAt": "2026-11-28T06:05:13.557Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -119,56 +118,15 @@
     }
   },
   "counters": {
-    "batchSeq": 85,
-    "ciRuns": 91,
-    "landedPrs": 87,
-    "landedBatches": 35,
+    "batchSeq": 86,
+    "ciRuns": 92,
+    "landedPrs": 88,
+    "landedBatches": 36,
     "redBatches": 18,
     "bisections": 6,
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-11-25T15:00:29.439Z",
-      "type": "land-rejected",
-      "batchId": "b39",
-      "prs": [
-        20421
-      ],
-      "sha": "6534fbfae0fef60c0c62af1e8091294f29d00e3d",
-      "detail": "batch changed before landing: #20421 head moved to f37ddf5691d1",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45640149323"
-    },
-    {
-      "at": "2026-11-25T15:00:42.245Z",
-      "type": "batch-started",
-      "batchId": "b40",
-      "prs": [
-        20991,
-        21192,
-        21175
-      ],
-      "sha": "7a2e81529f01c3ba696e8a822da5cb95de5e16ac",
-      "detail": "3 PR(s) on b4ff3daa62a5; window 5",
-      "labeledAt": {
-        "20991": "2026-11-25T13:27:07Z",
-        "21175": "2026-11-25T13:27:11Z",
-        "21192": "2026-11-25T13:27:07Z"
-      },
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45640149323"
-    },
-    {
-      "at": "2026-11-25T16:16:28.084Z",
-      "type": "checks-green",
-      "batchId": "b40",
-      "prs": [
-        20991,
-        21192,
-        21175
-      ],
-      "sha": "7a2e81529f01c3ba696e8a822da5cb95de5e16ac",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45652212248"
-    },
     {
       "at": "2026-11-25T16:16:41.667Z",
       "type": "would-land",
@@ -2783,12 +2741,43 @@
       ],
       "sha": "40b664b9e215bad2364e32fb6335398ef4617b14",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46201179158"
+    },
+    {
+      "at": "2026-11-28T23:21:41.150Z",
+      "type": "land-blessed",
+      "batchId": "b85",
+      "prs": [
+        21536
+      ],
+      "sha": "40b664b9e215bad2364e32fb6335398ef4617b14",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46201179158"
+    },
+    {
+      "at": "2026-11-28T23:21:44.743Z",
+      "type": "landed",
+      "batchId": "b85",
+      "prs": [
+        21536
+      ],
+      "sha": "40b664b9e215bad2364e32fb6335398ef4617b14",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46201179158"
+    },
+    {
+      "at": "2026-11-28T23:24:52.609Z",
+      "type": "batch-started",
+      "batchId": "b86",
+      "prs": [
+        21495
+      ],
+      "sha": "64b5dabab874531507cf06bfe3a7cc9fec04436c",
+      "detail": "1 PR(s) on 40b664b9e215; lane hotfix",
+      "labeledAt": {
+        "21495": "2026-11-28T21:46:27Z"
+      },
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46201179158"
     }
   ],
-  "updatedAt": "2026-11-28T23:21:38.310Z",
-  "batchWindow": 3,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-11-28T23:21:38.310Z"
-  }
+  "updatedAt": "2026-11-28T23:24:54.522Z",
+  "batchWindow": 3
 }
