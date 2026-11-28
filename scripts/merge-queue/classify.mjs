@@ -156,6 +156,26 @@ export function normalizeCheckName(name) {
   return text(name).replace(SHARD_SUFFIX_RE, "").trim();
 }
 
+/**
+ * The checks of red candidate `failures` whose failure a re-run cannot change
+ * (config.deterministicChecks, tick.rerunApplies): a failure of a listed check, compared as
+ * extractSignatures names it (no shard suffix), that concluded exactly `failure` (a cancelled,
+ * timed out or never started job says nothing about the code) and that the classifier does not
+ * read as infrastructure (`signatures`, one per failure, as extractSignatures returns them).
+ * @param {{failures: CheckRun[], signatures: FailureSignature[], checks: string[]}} input
+ * @returns {string[]} the names of those checks, without shard suffix, each once
+ */
+export function deterministicFailures({ failures, signatures, checks }) {
+  const listed = new Set((checks ?? []).map(normalizeCheckName));
+  const names = new Set();
+  (failures ?? []).forEach((run, i) => {
+    const name = normalizeCheckName(run?.name);
+    if (run?.conclusion !== "failure" || signatures?.[i]?.infra || !listed.has(name)) return;
+    names.add(name);
+  });
+  return [...names];
+}
+
 function signatureKey(run, annotations) {
   const parts = specificFailures(annotations)
     .map((a) => {

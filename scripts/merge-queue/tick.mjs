@@ -2852,18 +2852,25 @@ class Tick {
       baseCheck: this.baseVerdict(f.baseSha),
       aggregateChecks: this.config.aggregateChecks,
     });
-    const rerun = this.rerunApplies(f, verdict)
+    const deterministic = classifyModule.deterministicFailures({
+      failures,
+      signatures,
+      checks: this.config.deterministicChecks,
+    });
+    const rerun = this.rerunApplies(f, verdict, deterministic)
       ? await this.rerunFailed(f, failures, verdict)
-      : { wait: false };
+      : { wait: false, skipped: this.rerunSkipped(f, verdict, deterministic) };
     if (rerun.wait) return; // nothing classified yet: the candidate's runs have not concluded
     // A batch red again after its failed jobs were re-run is the same red batch: counted once.
     if (!f.rerun) this.s.counters.redBatches += 1;
+    const noRerun = rerun.refused ? `re-run refused (${rerun.refused})` : rerun.skipped;
     this.event("checks-red", {
       batchId: f.batchId,
       prs: prNumbers(f.prs),
       sha: f.candidateSha,
-      detail: rerun.refused ? `${names}; re-run refused (${rerun.refused})` : names,
+      detail: noRerun ? `${names}; ${noRerun}` : names,
     });
+    if (rerun.skipped) this.note(`${f.batchId}: ${rerun.skipped}`);
     this.note(`${f.batchId} red (${names}): ${verdict.kind}`);
     if (rerun.flaky) {
       this.event("flaky-rerun", rerun.flaky); // the verdict waits for the re-run (waitForRerun)
@@ -2878,10 +2885,14 @@ class Tick {
    * retry or a segment of a hang bisection), only when the verdict would blame a PR or test the
    * base (`pr-red`, `needs-base-check`), once per candidate (no `rerun` record for its ref), and
    * only with config.flakyReruns. An `infra` verdict keeps the infra path (a job that hit its
-   * time limit included); `base-red` blames nobody.
+   * time limit included); `base-red` blames nobody. Never when one of its failures is
+   * `deterministic` (classify.deterministicFailures, config.deterministicChecks): that failure
+   * alone makes the candidate red and a re-run cannot change it, so the candidate is classified
+   * at once, without waiting for its other jobs.
    */
-  rerunApplies(f, verdict) {
+  rerunApplies(f, verdict, deterministic = []) {
     return (
+      deterministic.length === 0 &&
       this.config.flakyReruns > 0 &&
       f.kind === "batch" &&
       f.attempts === 0 &&
@@ -2889,6 +2900,16 @@ class Tick {
       f.rerun?.ref !== f.candidateRef &&
       (verdict.kind === "pr-red" || verdict.kind === "needs-base-check")
     );
+  }
+
+  /**
+   * Why red candidate `f` is classified without the re-run that was due (rerunApplies but for
+   * its `deterministic` failures): the text of the log line and of the `checks-red` detail.
+   * Undefined when no re-run was due anyway, or when no failure is deterministic.
+   */
+  rerunSkipped(f, verdict, deterministic) {
+    if (!deterministic.length || !this.rerunApplies(f, verdict)) return undefined;
+    return `re-run skipped: deterministic failure in ${jobList(deterministic)}`;
   }
 
   /**

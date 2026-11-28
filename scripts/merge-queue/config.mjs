@@ -46,7 +46,14 @@ const CONFIG_KEYS = [
 ];
 
 /** Keys that may be left out: each one has a default (applied by validateConfig). */
-const OPTIONAL_CONFIG_KEYS = ["flakyReruns", "prChecksRequired", "lanes", "voice", "parkedLabel"];
+const OPTIONAL_CONFIG_KEYS = [
+  "flakyReruns",
+  "deterministicChecks",
+  "prChecksRequired",
+  "lanes",
+  "voice",
+  "parkedLabel",
+];
 const DEFAULT_VOICE = "app";
 /** Keys of `lanes` (both required when `lanes` is present). */
 const LANE_KEYS = ["hotfixLabel", "baseRepairLabel"];
@@ -217,6 +224,10 @@ function validateLanes(raw, errors) {
  * @property {number} infraRetries             re-runs of the same candidate on infra failure
  * @property {0|1} flakyReruns                 optional, default 1: re-runs of a red candidate's
  *                                             failed jobs (same run) before it is classified
+ * @property {string[]} deterministicChecks    optional, default []: checks whose `failure` a re-run
+ *                                             cannot change (lint, typecheck, build, ratchets,
+ *                                             docs): a red candidate with one is classified at
+ *                                             once, without waiting for its other jobs or a re-run
  * @property {boolean} preferGreenPrChecks
  * @property {string} prGreenCheck             PR-level check preferred when selecting a batch
  * @property {string[]} prChecksRequired       optional, default []: PR-level checks that must be
@@ -327,6 +338,19 @@ export function validateConfig(raw) {
   const flakyReruns = Object.hasOwn(raw, "flakyReruns") ? raw.flakyReruns : DEFAULT_FLAKY_RERUNS;
   if (flakyReruns !== 0 && flakyReruns !== 1)
     errors.push("flakyReruns: expected 0 (off) or 1 (re-run a red candidate's failed jobs once)");
+  const deterministicChecks = Object.hasOwn(raw, "deterministicChecks")
+    ? raw.deterministicChecks
+    : [];
+  if (!Array.isArray(deterministicChecks))
+    errors.push("deterministicChecks: expected an array of check names");
+  else {
+    deterministicChecks.forEach((name, i) => {
+      if (!nonEmptyString(name))
+        errors.push(`deterministicChecks[${i}]: expected a non-empty check name`);
+    });
+    if (new Set(deterministicChecks).size !== deterministicChecks.length)
+      errors.push("deterministicChecks: duplicate check names");
+  }
   if (typeof raw.preferGreenPrChecks !== "boolean")
     errors.push("preferGreenPrChecks: expected boolean");
   if (!nonEmptyString(raw.prGreenCheck)) errors.push("prGreenCheck: invalid");
@@ -377,6 +401,7 @@ export function validateConfig(raw) {
           batch,
           landing,
           flakyReruns,
+          deterministicChecks,
           prChecksRequired,
           lanes,
           voice,

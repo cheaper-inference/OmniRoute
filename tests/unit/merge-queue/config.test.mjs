@@ -89,6 +89,8 @@ const ConfigSchema = z
     infraRetries: z.number().int().min(0).max(5),
     // optional: re-runs of a red candidate's failed jobs before it is classified (0 = off)
     flakyReruns: z.number().int().min(0).max(1).default(1),
+    // optional: checks whose failure a re-run cannot change (classified without the re-run)
+    deterministicChecks: z.array(z.string().trim().min(1)).refine(unique).default([]),
     preferGreenPrChecks: z.boolean(),
     prGreenCheck: z.string().trim().min(1),
     // optional: PR-level checks that must be green on a PR's head before it enters a batch
@@ -606,6 +608,10 @@ const MUTATIONS = {
   "negative flakyReruns": (c) => (c.flakyReruns = -1),
   "fractional flakyReruns": (c) => (c.flakyReruns = 0.5),
   "string flakyReruns": (c) => (c.flakyReruns = "1"),
+  "deterministic checks not an array": (c) => (c.deterministicChecks = "Lint"),
+  "blank deterministic check": (c) => (c.deterministicChecks = ["Lint", " "]),
+  "numeric deterministic check": (c) => (c.deterministicChecks = [7]),
+  "duplicate deterministic checks": (c) => (c.deterministicChecks = ["Lint", "Lint"]),
   "string boolean": (c) => (c.preferGreenPrChecks = "true"),
   "empty pr green check": (c) => (c.prGreenCheck = ""),
   "pr checks required not an array": (c) => (c.prChecksRequired = "Gate / CI"),
@@ -660,6 +666,8 @@ const MUTATIONS = {
   "valid: no aggregate checks": (c) => (c.aggregateChecks = []),
   "valid: flakyReruns off": (c) => (c.flakyReruns = 0),
   "valid: flakyReruns left out (default 1)": (c) => delete c.flakyReruns,
+  "valid: no deterministic check": (c) => (c.deterministicChecks = []),
+  "valid: deterministicChecks left out (default [])": (c) => delete c.deterministicChecks,
   "valid: no PR gate required": (c) => (c.prChecksRequired = []),
   "valid: prChecksRequired left out (default [])": (c) => delete c.prChecksRequired,
   "valid: adaptive off": (c) => (c.batch.adaptive = false),

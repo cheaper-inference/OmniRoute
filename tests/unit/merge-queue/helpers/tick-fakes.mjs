@@ -903,6 +903,9 @@ export const OWNER_IDENTITY = Object.freeze({
  * scenarios written before the re-run test what follows it, the classification of a red
  * candidate; with 1, each of their red ticks would first become a re-run tick (and one more tick
  * for the re-run's verdict). The re-run tests ask for it with `flakyReruns: 1`.
+ * config.deterministicChecks is [] here for the same reason (the shipped config lists jobs): the
+ * re-run scenarios name their failing jobs freely ("Lint"); tick-deterministic-red.test.mjs sets
+ * the list it tests on `h.config`.
  * @param {{mode?: "shadow"|"live", landing?: "merge-ff"|"squash-api", readOnly?: boolean,
  *          infraRetries?: number, actor?: "app"|"owner", landToken?: boolean,
  *          flakyReruns?: number, voice?: "app"|"owner", signing?: "none"|"ssh"}} [options]
@@ -939,6 +942,7 @@ export function createHarness({
     },
     infraRetries,
     flakyReruns,
+    deterministicChecks: [],
   };
   /** A PR gate check run as github.listCheckRuns normalizes it. */
   const gateCheckRun = ({ id, name, state, suiteId, pull }) => {

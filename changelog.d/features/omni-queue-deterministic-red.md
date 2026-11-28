@@ -1,0 +1,1 @@
+- **feat(merge-queue):** Classify a red batch at once when a job listed in `deterministicChecks` (lint, build, ratchets, docs, i18n) failed, without waiting for the rest of its CI or re-running the failed jobs.

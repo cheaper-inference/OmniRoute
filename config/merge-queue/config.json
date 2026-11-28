@@ -28,6 +28,17 @@
   "checksTimeoutMinutes": 240,
   "infraRetries": 1,
   "flakyReruns": 1,
+  "deterministicChecks": [
+    "Lint",
+    "Build",
+    "Quality Ratchet",
+    "Docs Sync (Strict)",
+    "i18n Validation (all languages)",
+    "i18n UI Coverage",
+    "i18n Glossary (zh-CN, ko)",
+    "No new ESLint warnings",
+    "Docs Gates (fast-path)"
+  ],
   "preferGreenPrChecks": true,
   "prGreenCheck": "Gate / Quality",
   "prChecksRequired": ["Gate / CI", "Gate / Quality", "API Route Typecheck"],
