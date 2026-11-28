@@ -94,10 +94,41 @@ function nativeListingRoute(text: string): StructuralRoute | null {
 }
 for (const name of NATIVE_LISTING_TOOL_NAMES) NATIVE_TOOL_ROUTES.set(name, nativeListingRoute);
 
+/** Compose options that take a separate value (`-f compose.yaml`, `--project-name demo`). */
+const COMPOSE_VALUE_OPTIONS = new Set([
+  "-f",
+  "--file",
+  "-p",
+  "--project-name",
+  "--project-directory",
+  "--profile",
+  "--env-file",
+  "--ansi",
+  "--progress",
+  "--parallel",
+]);
+const MAX_COMMAND_TOKENS = 64;
+
+/** `docker logs ...`, or `docker compose [options] logs ...` (the options come before the subcommand). */
+function isDockerLogsCommand(command: string): boolean {
+  const tokens = command.split(/\s+/, MAX_COMMAND_TOKENS);
+  if (tokens[0]?.toLowerCase() !== "docker") return false;
+  if (tokens[1]?.toLowerCase() === "logs") return true;
+  if (tokens[1]?.toLowerCase() !== "compose") return false;
+  let at = 2;
+  while (at < tokens.length && tokens[at].startsWith("-")) {
+    at += COMPOSE_VALUE_OPTIONS.has(tokens[at]) ? 2 : 1;
+  }
+  return tokens[at]?.toLowerCase() === "logs";
+}
 const DIFF_COMMAND_RE = /^git\s+(?:diff|show)\b/i;
 const DIFF_FILE_HEADER_RE = /^diff --(?:git|cc|combined) /m;
 const DIFF_STRONG_START_RE = /^diff --(?:git|cc|combined) /;
 const SEARCH_COMMAND_RE = /^(?:rg|grep|ag)\b/i;
+
+function logsRoute(command: string): StructuralRoute {
+  return { type: "docker-logs", render: STRUCTURAL_REGISTRY["docker-logs"], command };
+}
 
 function diffRoute(command: string | null): StructuralRoute {
   return { type: "git-diff", render: STRUCTURAL_REGISTRY["git-diff"], command };
@@ -155,6 +186,7 @@ function statusRoute(command: string): StructuralRoute {
 
 /** Route for a correlated shell command; `full: false` never reads the text body. */
 function selectCommandRoute(text: string, command: string, full: boolean) {
+  if (isDockerLogsCommand(command)) return logsRoute(command);
   if (DIFF_COMMAND_RE.test(command)) {
     return !full || DIFF_FILE_HEADER_RE.test(text) ? diffRoute(command) : null;
   }
