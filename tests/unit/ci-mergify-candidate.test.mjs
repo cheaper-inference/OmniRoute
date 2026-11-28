@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { load } from "js-yaml";
+import { evaluateAdmission } from "../../scripts/quality/admission-verdict.mjs";
 
 const workflow = load(
   readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8")
@@ -139,8 +140,8 @@ test("an official queue draft enables every applicable required CI lane", () => 
   assert.equal(values["needs.changes.outputs.queueCandidate"], "true");
   for (const id of required) {
     const job = workflow.jobs[id];
-    // The doc-pinned tests apply to a docs-only diff, and this candidate carries code.
-    assert.equal(scheduled(id, values), policy.profiles.ci.jobs[id].when !== "pr-docs-only", id);
+    // The doc-pinned tests apply to a diff without code, and this candidate carries code.
+    assert.equal(scheduled(id, values), policy.profiles.ci.jobs[id].when !== "pr-without-code", id);
     if (String(job.if).includes("needs.changes.")) {
       assert.ok([job.needs].flat().includes("changes"), `${id} must receive classifier outputs`);
     }
@@ -195,7 +196,7 @@ test("an omni-queue candidate push enables every applicable required CI lane", (
   const values = jobValues(omniQueuePush);
   assert.equal(values["needs.changes.outputs.queueCandidate"], "false", "not a Mergify draft");
   for (const id of required) {
-    const prOnly = ["pr", "pr-docs-only"].includes(policy.profiles.ci.jobs[id].when);
+    const prOnly = ["pr", "pr-without-code"].includes(policy.profiles.ci.jobs[id].when);
     assert.equal(scheduled(id, values), !prOnly, id);
   }
   assert.equal(condition(workflow.jobs["admission-verdict"].if, values), true);
@@ -224,8 +225,8 @@ const fullLane = new Set(
 
 test("ready PRs run the fast lane, skip the full matrix, and classification still rules", () => {
   for (const id of required) {
-    // `ready` carries code: the doc-pinned tests are for a docs-only diff (asserted below).
-    const skipped = fullLane.has(id) || policy.profiles.ci.jobs[id].when === "pr-docs-only";
+    // `ready` carries code: the doc-pinned tests are for a diff without code (asserted below).
+    const skipped = fullLane.has(id) || policy.profiles.ci.jobs[id].when === "pr-without-code";
     assert.equal(
       scheduled(id, jobValues(ready)),
       !skipped,
@@ -255,34 +256,143 @@ test("ready PRs run the fast lane, skip the full matrix, and classification stil
 // tests read a document as a file. #21358 trimmed AGENTS.md, was green on its own and broke
 // tests/unit/routing-strategy-docs-sync-15159.test.ts in the omni-queue batch b58. The
 // test-doc-pinned job runs, on the PR, the tests whose path literals name a changed document.
-test("the doc-pinned tests run on a pull request with documents and no code, and only there", () => {
+// Second round: message catalogs are the same hole (classifier: i18n only, code=false), so the
+// job runs on every pull request without code that changes documents or catalogs.
+const withoutCode = (docs, i18n) => ({
+  ...ready,
+  "needs.changes.outputs.code": "false",
+  "needs.changes.outputs.docs": docs,
+  "needs.changes.outputs.i18n": i18n,
+});
+const nonPullRequest = (event, ref) => ({
+  ...omniQueuePush,
+  "github.event_name": event,
+  "github.ref": ref,
+});
+// name → [context, the job runs, the admission condition applies]
+const DOC_PINNED_CASES = {
+  "a docs PR": [withoutCode("true", "false"), true, true],
+  "a catalog-only PR": [withoutCode("false", "true"), true, true],
+  "a docs and catalogs PR": [withoutCode("true", "true"), true, true],
+  "a code PR (the suites run every test)": [ready, false, false],
+  "a PR that changes neither": [withoutCode("false", "false"), false, false],
+  "a Mergify queue draft without code": [
+    { ...queue, "needs.changes.outputs.code": "false" },
+    true,
+    true,
+  ],
+  "a fork PR without code": [
+    { ...withoutCode("true", "false"), "github.event.pull_request.head.repo.id": 42 },
+    true,
+    true,
+  ],
+  "an omni-queue candidate push": [omniQueuePush, false, false],
+  "a merge group": [
+    nonPullRequest("merge_group", "refs/heads/gh-readonly-queue/main/pr-1"),
+    false,
+    false,
+  ],
+  "a manual dispatch": [nonPullRequest("workflow_dispatch", "refs/heads/main"), false, false],
+  "a push to main": [nonPullRequest("push", "refs/heads/main"), false, false],
+  "a push with a docs-only classification": [
+    { ...nonPullRequest("push", "refs/heads/main"), "needs.changes.outputs.code": "false" },
+    false,
+    false,
+  ],
+  "a failed classification": [
+    {
+      ...withoutCode("", ""),
+      "needs.changes.result": "failure",
+      "needs.changes.outputs.code": "",
+      "needs.changes.outputs.testsOnly": "",
+    },
+    false,
+    false,
+  ],
+};
+
+/** The admission report for the same context the job guard is evaluated in. */
+function admissionReport(values) {
+  const output = (name) => values[`needs.changes.outputs.${name}`];
+  const needs = Object.fromEntries(
+    Object.keys(policy.profiles.ci.jobs).map((id) => [id, { result: "success" }])
+  );
+  needs.changes = {
+    result: values["needs.changes.result"],
+    outputs: {
+      code: output("code"),
+      docs: output("docs"),
+      i18n: output("i18n"),
+      workflow: "false",
+      testsOnly: output("testsOnly"),
+    },
+  };
+  return evaluateAdmission(
+    policy,
+    "ci",
+    {
+      event: values["github.event_name"],
+      sha: "a".repeat(40),
+      runId: "1",
+      runAttempt: "1",
+      draft: values["github.event.pull_request.draft"] ?? undefined,
+      headRef: values["github.head_ref"],
+      author: {
+        id: values["github.event.pull_request.user.id"],
+        login: values["github.event.pull_request.user.login"],
+        type: values["github.event.pull_request.user.type"],
+      },
+      repositoryId: values["github.event.repository.id"],
+      headRepositoryId: values["github.event.pull_request.head.repo.id"],
+      baseRepositoryId: values["github.event.pull_request.base.repo.id"],
+    },
+    needs
+  );
+}
+const docPinnedApplies = (values) =>
+  admissionReport(values).jobs.find((job) => job.id === "test-doc-pinned").applicable;
+
+test("the doc-pinned tests run on a pull request without code that changes documents or catalogs", () => {
   const job = workflow.jobs["test-doc-pinned"];
   assert.equal(job.name, "Doc-pinned Tests");
   assert.ok([job.needs].flat().includes("changes"));
   assert.ok(Number(job["timeout-minutes"]) > 0);
-  const docsPr = { ...ready, "needs.changes.outputs.code": "false" };
-  assert.equal(scheduled("test-doc-pinned", jobValues(docsPr)), true);
-  const never = {
-    "a code PR (the suites run every test)": ready,
-    "a catalog-only PR": { ...docsPr, "needs.changes.outputs.docs": "false" },
-    "an ordinary draft": { ...docsPr, "github.event.pull_request.draft": true },
-    "an omni-queue candidate push": omniQueuePush,
-    "a push with a docs-only classification": {
-      ...omniQueuePush,
-      "github.ref": "refs/heads/main",
-      "needs.changes.outputs.code": "false",
-    },
-    "a manual dispatch": { ...omniQueuePush, "github.event_name": "workflow_dispatch" },
-    "a merge group": { ...omniQueuePush, "github.event_name": "merge_group" },
-  };
-  for (const [name, values] of Object.entries(never))
-    assert.equal(scheduled("test-doc-pinned", jobValues(values)), false, name);
+  for (const [name, [values, runs]] of Object.entries(DOC_PINNED_CASES))
+    assert.equal(scheduled("test-doc-pinned", jobValues(values)), runs, name);
 
   // Required by Gate / CI exactly where it runs.
   assert.ok(workflow.jobs["admission-verdict"].needs.includes("test-doc-pinned"));
-  assert.equal(policy.profiles.ci.jobs["test-doc-pinned"].when, "pr-docs-only");
+  assert.equal(policy.profiles.ci.jobs["test-doc-pinned"].when, "pr-without-code");
   assert.equal(policy.profiles.ci.jobs["test-doc-pinned"].disposition, "required");
   assert.equal(job["continue-on-error"], undefined);
+});
+
+// Gate / CI fails a required job that applies and did not succeed, and a job that does not
+// apply may be skipped. So the two predicates must agree: a job that runs where the condition
+// does not apply would go unrequired, and a condition that applies where the job skips would
+// fail every such candidate.
+test("the doc-pinned job guard and its admission condition agree case by case", () => {
+  for (const [name, [values, runs, applies]] of Object.entries(DOC_PINNED_CASES)) {
+    const context = jobValues(values);
+    assert.equal(scheduled("test-doc-pinned", context), runs, `${name}: job guard`);
+    assert.equal(docPinnedApplies(context), applies, `${name}: admission condition`);
+    assert.equal(runs, applies, name);
+  }
+  assert.equal(admissionReport(jobValues(DOC_PINNED_CASES["a docs PR"][0])).verdict, "PASS");
+  // A failed classification never passes, whatever the job did.
+  const failed = jobValues(DOC_PINNED_CASES["a failed classification"][0]);
+  assert.equal(admissionReport(failed).verdict, "FAIL");
+  // The one divergence: an ordinary draft is no candidate. Its jobs skip, the verdict job is
+  // not requested, and the evaluator rejects a draft outright.
+  const draft = jobValues({
+    ...withoutCode("true", "false"),
+    "github.event.pull_request.draft": true,
+  });
+  assert.equal(scheduled("test-doc-pinned", draft), false);
+  assert.equal(condition(workflow.jobs["admission-verdict"].if, draft), false);
+  const report = admissionReport(draft);
+  assert.equal(report.verdict, "FAIL");
+  assert.ok(report.errors.includes("draft or unknown PR readiness"));
 });
 
 test("the doc-pinned job reads the pull request only through env, and runs the batch's suites", () => {

@@ -134,8 +134,8 @@ for (const profile of ["ci", "quality"]) {
       if (rule.disposition !== "required") continue;
       // The merge queue's base-check shards never apply to a pull request (a Mergify draft
       // included): there a skip passes, and a failure, a cancel or a missing result still fail.
-      // The doc-pinned tests apply to a docs-only pull request, and this one carries code.
-      const applicable = !["omni-queue-base-check", "pr-docs-only"].includes(rule.when);
+      // The doc-pinned tests apply to a pull request without code, and this one carries code.
+      const applicable = !["omni-queue-base-check", "pr-without-code"].includes(rule.when);
       for (const status of ["failure", "cancelled", "skipped", "pending"]) {
         const changed = structuredClone(needs);
         changed[id].result = status;
@@ -206,37 +206,52 @@ test("docs-only can skip code lanes, but not the applicable docs gate", () => {
   assert.notEqual(run(needs).verdict, "PASS");
 });
 
-// 2026-11-28: a docs-only PR skips the unit, Vitest and integration jobs, and tests that read a
-// document as a file ran only in the omni-queue batch (#21358 turned batch b58 red). The
-// test-doc-pinned job runs them on the PR; it is required there and nowhere else.
-test("a docs-only PR must run the doc-pinned tests; a code PR and a push need not", () => {
-  assert.equal(policy.profiles.ci.jobs["test-doc-pinned"].when, "pr-docs-only");
+// 2026-11-28: a PR that changes only documents or message catalogs skips the unit, Vitest and
+// integration jobs, and tests that read such a file ran only in the omni-queue batch (#21358
+// turned batch b58 red). The test-doc-pinned job runs them on the PR; it is required there and
+// nowhere else.
+test("a PR without code must run the doc-pinned tests; a code PR and a push need not", () => {
+  assert.equal(policy.profiles.ci.jobs["test-doc-pinned"].when, "pr-without-code");
   assert.equal(policy.profiles.ci.jobs["test-doc-pinned"].disposition, "required");
-  const docsOnly = () => {
-    const needs = needsFor("ci", {
-      code: "false",
+  const withoutCode = {
+    "docs-only": {
       docs: "true",
       i18n: "false",
-      workflow: "false",
-      testsOnly: "false",
-    });
-    for (const [id, job] of Object.entries(policy.profiles.ci.jobs)) {
-      if (["code", "code-e2e", "code-or-i18n", "i18n"].includes(job.when))
-        needs[id].result = "skipped";
-    }
-    return needs;
+      skips: ["code", "code-e2e", "code-or-i18n", "i18n"],
+    },
+    "catalog-only": {
+      docs: "false",
+      i18n: "true",
+      skips: ["code", "code-e2e", "code-or-docs", "docs"],
+    },
+    "docs and catalogs": { docs: "true", i18n: "true", skips: ["code", "code-e2e"] },
   };
-  assert.equal(run(docsOnly()).verdict, "PASS");
-  for (const status of ["skipped", "failure", "cancelled", "pending"]) {
-    const needs = docsOnly();
-    needs["test-doc-pinned"].result = status;
-    const result = run(needs);
-    assert.equal(result.verdict, "FAIL", status);
-    assert.ok(result.errors.some((error) => error.startsWith("test-doc-pinned: ")));
+  for (const [name, { docs, i18n, skips }] of Object.entries(withoutCode)) {
+    const candidate = () => {
+      const needs = needsFor("ci", {
+        code: "false",
+        docs,
+        i18n,
+        workflow: "false",
+        testsOnly: "false",
+      });
+      for (const [id, job] of Object.entries(policy.profiles.ci.jobs)) {
+        if (skips.includes(job.when)) needs[id].result = "skipped";
+      }
+      return needs;
+    };
+    assert.equal(run(candidate()).verdict, "PASS", name);
+    for (const status of ["skipped", "failure", "cancelled", "pending"]) {
+      const needs = candidate();
+      needs["test-doc-pinned"].result = status;
+      const result = run(needs);
+      assert.equal(result.verdict, "FAIL", `${name}: ${status}`);
+      assert.ok(result.errors.some((error) => error.startsWith("test-doc-pinned: ")));
+    }
+    const missing = candidate();
+    delete missing["test-doc-pinned"];
+    assert.equal(run(missing).verdict, "FAIL", `${name}: missing`);
   }
-  const missing = docsOnly();
-  delete missing["test-doc-pinned"];
-  assert.equal(run(missing).verdict, "FAIL");
 
   // With code in the diff the unit, Vitest and integration jobs run every test.
   const codePr = needsFor("ci");
@@ -244,20 +259,6 @@ test("a docs-only PR must run the doc-pinned tests; a code PR and a push need no
   assert.equal(run(codePr).verdict, "PASS");
   codePr["test-doc-pinned"].result = "failure";
   assert.equal(run(codePr).verdict, "FAIL", "a job that ran and failed is never waived");
-
-  // A catalog-only PR changes no document.
-  const catalogOnly = needsFor("ci", {
-    code: "false",
-    docs: "false",
-    i18n: "true",
-    workflow: "false",
-    testsOnly: "false",
-  });
-  for (const [id, job] of Object.entries(policy.profiles.ci.jobs)) {
-    if (["code", "code-e2e", "code-or-docs", "docs", "pr-docs-only"].includes(job.when))
-      catalogOnly[id].result = "skipped";
-  }
-  assert.equal(run(catalogOnly).verdict, "PASS");
 
   for (const event of ["push", "workflow_dispatch", "merge_group"]) {
     const needs = needsFor("ci");

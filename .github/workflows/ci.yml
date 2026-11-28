@@ -1784,18 +1784,19 @@ jobs:
           TEST_SHARD: ${{ matrix.shard }}/2
         run: npm run test:integration:ci
 
-  # A docs-only PR skips the unit, Vitest and integration jobs (code == 'false'), but some
-  # tests read a document as a file (AGENTS.md, docs/ops/OMNI_QUEUE.md, docs/openapi.yaml, ...).
-  # They ran only in the omni-queue batch: #21358 trimmed AGENTS.md, was green on its own and
-  # turned batch b58 red. This job runs, on the PR, the tests whose path literals name a
-  # changed document, with the commands of the suites that run them in the batch. With code
-  # in the diff those suites run every test, so the job skips (admission: pr-docs-only).
+  # A PR that changes only documents or message catalogs skips the unit, Vitest and integration
+  # jobs (code == 'false'), but some tests read such a file (AGENTS.md, docs/ops/OMNI_QUEUE.md,
+  # docs/openapi.yaml, src/i18n/messages/en.json, ...). They ran only in the omni-queue batch:
+  # #21358 trimmed AGENTS.md, was green on its own and turned batch b58 red. This job runs, on
+  # the PR, the tests that name a changed document or catalog, with the commands of the suites
+  # that run them in the batch. With code in the diff those suites run every test, so the job
+  # skips. The `if` must stay identical to the admission condition pr-without-code.
   test-doc-pinned:
     name: Doc-pinned Tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: changes
-    if: ${{ github.event_name == 'pull_request' && (github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true') && needs.changes.outputs.docs == 'true' && needs.changes.outputs.code != 'true' }}
+    if: ${{ github.event_name == 'pull_request' && (github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true') && needs.changes.outputs.code != 'true' && (needs.changes.outputs.docs == 'true' || needs.changes.outputs.i18n == 'true') }}
     env:
       JWT_SECRET: ci-test-secret-with-sufficient-length-for-validation
       API_KEY_SECRET: ci-test-api-key-secret-long
@@ -1809,7 +1810,7 @@ jobs:
           package-manager-cache: false
           node-version: ${{ env.CI_NODE_VERSION }}
       # The two commits the classifier diffs, so the selection reads the file list that made
-      # this a docs-only run. --no-renames also lists the old path of a renamed document: a
+      # this a run without code. --no-renames also lists the old path of a renamed document: a
       # test that still reads it fails in the batch. The selector needs no dependencies, so an
       # empty selection ends the job here, before any install.
       - name: Select the tests pinned to the changed documents
@@ -1825,11 +1826,11 @@ jobs:
           COUNT="$(grep -c . doc-pinned-tests.txt || true)"
           echo "count=$COUNT" >> "$GITHUB_OUTPUT"
           if [ "$COUNT" = "0" ]; then
-            echo "Doc-pinned tests: none. No test under tests/ reads the changed documents." >> "$GITHUB_STEP_SUMMARY"
-            echo "No test under tests/ reads the changed documents: nothing to run."
+            echo "Doc-pinned tests: none. No test reads the changed documents or message catalogs." >> "$GITHUB_STEP_SUMMARY"
+            echo "No test reads the changed documents or message catalogs: nothing to run."
             exit 0
           fi
-          echo "Doc-pinned tests: $COUNT test file(s) read the changed documents." >> "$GITHUB_STEP_SUMMARY"
+          echo "Doc-pinned tests: $COUNT test file(s) read the changed documents or message catalogs." >> "$GITHUB_STEP_SUMMARY"
           node scripts/quality/run-doc-pinned-tests.mjs doc-pinned-tests.txt plan
       - uses: ./.github/actions/npm-ci-retry
         id: install

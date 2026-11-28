@@ -284,9 +284,9 @@
           ]
         },
         "test-doc-pinned": {
-          "when": "pr-docs-only",
+          "when": "pr-without-code",
           "disposition": "required",
-          "domains": ["docs"]
+          "domains": ["docs", "i18n"]
         },
         "test-security": {
           "when": "code",
