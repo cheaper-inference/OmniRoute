@@ -1132,6 +1132,42 @@ test("testCodexAppServerConnection: env token + remote psd URL reports unconfigu
   }
 });
 
+test("testCodexAppServerConnection: readyz 200 with missing websocket transport returns valid: false (#21515)", async () => {
+  const { testCodexAppServerConnection } =
+    await import("../../src/app/api/providers/[id]/test/codexAppServerHealth.ts");
+  const { __setCodexWebSocketTransportForTesting } =
+    await import("../../open-sse/executors/codex.ts");
+
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async (url: unknown) => {
+    if (String(url).endsWith("/readyz")) {
+      return new Response("ok", { status: 200 });
+    }
+    return new Response("not found", { status: 404 });
+  }) as typeof fetch;
+
+  __setCodexWebSocketTransportForTesting(null);
+  try {
+    const result = await testCodexAppServerConnection({
+      provider: "codex-app-server",
+      providerSpecificData: {
+        codexAppServerUrl: "ws://127.0.0.1:1456",
+        codexAppServerToken: "test-token",
+      },
+    });
+    assert.ok(result);
+    assert.equal(result!.valid, false);
+    assert.match(String(result!.error), /WebSocket transport is unavailable/);
+    assert.equal(
+      (result!.diagnosis as { code?: string })?.code,
+      "app_server_transport_unavailable"
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+    __setCodexWebSocketTransportForTesting(undefined);
+  }
+});
+
 // ── Suffix normalization & effort precedence (#14277) ───────────────────────
 
 test("CodexAppServerExecutor: turn/start receives baseModel and suffix-derived effort (#14277)", async () => {
