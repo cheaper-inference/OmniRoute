@@ -1,0 +1,27 @@
+{
+  "name": "@omniroute/remotion-renderer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Optional local Remotion render server for OmniRoute's remotion/* video models. Installed and run by the operator; not part of the OmniRoute workspace.",
+  "type": "module",
+  "license": "SEE LICENSE IN README.md",
+  "scripts": {
+    "start": "node server.mjs",
+    "studio": "remotion studio src/index.ts"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.547",
+    "@remotion/renderer": "4.0.547",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "4.0.547"
+  },
+  "devDependencies": {
+    "@remotion/cli": "4.0.547",
+    "@types/react": "^19.0.0",
+    "typescript": "^5.6.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

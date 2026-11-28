@@ -123,8 +123,8 @@ function connectionStateFor(
   );
 }
 
-// Local providers (SD WebUI, ComfyUI) are listed only once they are set up (#390).
-const LOCAL_PROVIDERS = ["sdwebui", "comfyui"];
+// Local providers (SD WebUI, ComfyUI, Remotion) are listed only once they are set up (#390).
+const LOCAL_PROVIDERS = ["sdwebui", "comfyui", "remotion"];
 
 /** The providers a tab lists: a local one only when it is configured. */
 function listedProviders(tab: Modality, configuredLocal: ReadonlySet<string>) {

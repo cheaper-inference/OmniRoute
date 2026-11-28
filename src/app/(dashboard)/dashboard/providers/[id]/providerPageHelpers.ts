@@ -331,6 +331,7 @@ export const CONFIGURABLE_BASE_URL_PROVIDERS = new Set([
   "firecrawl",
   "petals",
   "comfyui",
+  "remotion",
   // #12704 — Modal is bring-your-own-deploy: every user runs their model on a
   // unique endpoint (https://<workspace>--<app>.modal.run/v1), so there is no
   // fixed host to preset. The server-side validator (src/lib/providers/
@@ -365,6 +366,7 @@ export const DEFAULT_PROVIDER_BASE_URLS: Record<string, string> = {
   firecrawl: "https://api.firecrawl.dev",
   petals: "https://chat.petals.dev/api/v1/generate",
   comfyui: "http://localhost:8188",
+  remotion: "http://localhost:3123",
   // #7447 — default stays the international host so existing/new
   // international Kimi/Moonshot users see the same prefilled value as
   // before; a CN-region user overrides it (see placeholder hint below).
@@ -481,6 +483,7 @@ const DEFAULT_BASED_PLACEHOLDER_PROVIDERS = new Set([
   "bailian-coding-plan",
   "xiaomi-mimo",
   "comfyui",
+  "remotion",
   "firecrawl",
 ]);
 
