@@ -1,4 +1,5 @@
 import { readResponseTextWithinCap } from "../utils/responseBodyCap.ts";
+import { sanitizeErrorMessage } from "../utils/error.ts";
 import {
   BaseExecutor,
   mergeUpstreamExtraHeaders,
@@ -33,7 +34,7 @@ import {
   encodeSse,
   getBufferedKiroToolInput,
   kiroRequestDeclaresToolCallWrapperName,
-  validateKiroToolCallWrapperInput,
+  normalizeKiroToolCallWrapperInput,
   validateKiroToolName,
   validateKiroToolUse,
   type PendingKiroWrapperToolCall,
@@ -670,16 +671,17 @@ export class KiroExecutor extends BaseExecutor {
     };
 
     const failInvalidToolCall = (controller: TransformStreamDefaultController, message: string) => {
+      const safeMessage = sanitizeErrorMessage(message);
       const error = {
         error: {
-          message,
+          message: safeMessage,
           type: "invalid_request_error",
           code: "invalid_kiro_tool_call",
         },
       };
       state.invalidToolCall = true;
       state.finishEmitted = true;
-      if (!opts.onInvalidToolCall?.(message)) {
+      if (!opts.onInvalidToolCall?.(safeMessage)) {
         controller.enqueue(encodeSse(`data: ${JSON.stringify(error)}\n\n`));
         controller.enqueue(encodeSse("data: [DONE]\n\n"));
       }
@@ -690,9 +692,10 @@ export class KiroExecutor extends BaseExecutor {
       controller: TransformStreamDefaultController
     ): boolean => {
       for (const toolCall of state.pendingWrapperToolCalls.values()) {
-        const toolInput = getBufferedKiroToolInput(toolCall);
+        let argumentsStr: string;
         try {
-          validateKiroToolCallWrapperInput(toolInput);
+          const input = normalizeKiroToolCallWrapperInput(getBufferedKiroToolInput(toolCall));
+          argumentsStr = typeof input === "string" ? input : JSON.stringify(input);
         } catch (error) {
           failInvalidToolCall(controller, error instanceof Error ? error.message : String(error));
           return false;
@@ -701,12 +704,8 @@ export class KiroExecutor extends BaseExecutor {
         const toolIndex = state.toolCallIndex++;
         state.seenToolIds.set(toolCall.toolCallId, toolIndex);
         emitToolCallStart(controller, toolCall.toolCallId, toolCall.toolName, toolIndex);
-        const argumentsStr =
-          typeof toolInput === "string" ? toolInput : JSON.stringify(toolInput ?? {});
-        if (argumentsStr) {
-          emitToolCallArguments(controller, toolIndex, argumentsStr);
-          state.toolArgsEmitted.set(toolCall.toolCallId, argumentsStr);
-        }
+        emitToolCallArguments(controller, toolIndex, argumentsStr);
+        state.toolArgsEmitted.set(toolCall.toolCallId, argumentsStr);
       }
       state.pendingWrapperToolCalls.clear();
       return true;
