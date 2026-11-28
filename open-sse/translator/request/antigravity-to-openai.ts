@@ -3,6 +3,7 @@ import { FORMATS } from "../formats.ts";
 import { adjustMaxTokens } from "../helpers/maxTokensHelper.ts";
 import { createGeminiToolCallIdPairing } from "../helpers/geminiToolCallIds.ts";
 import { geminiFunctionParameters } from "../helpers/geminiFunctionParameters.ts";
+import { SCHEMA_SIZE_LIMIT_FIELDS } from "../helpers/schemaCoercion.ts";
 import { fixToolPairs } from "../../services/contextManager.ts";
 import { normalizeEffort } from "@/shared/reasoning/effortStandardization";
 
@@ -136,35 +137,56 @@ export function antigravityToOpenAIRequest(model, body, stream) {
   return result;
 }
 
-// Recursively convert Antigravity schema types (OBJECT, STRING, etc.) to lowercase
-// and strip unsupported fields like enumDescriptions.
-function normalizeSchemaTypes(schema: unknown): unknown {
-  if (!schema || typeof schema !== "object") return schema;
+const NESTED_SCHEMA_KEYS = [
+  "items",
+  "additionalItems",
+  "prefixItems",
+  "contains",
+  "allOf",
+  "anyOf",
+  "oneOf",
+  "not",
+  "if",
+  "then",
+  "else",
+  "unevaluatedItems",
+  "unevaluatedProperties",
+  "contentSchema",
+] as const;
 
-  const result: JsonRecord = Array.isArray(schema)
-    ? ([...(schema as unknown[])] as unknown as JsonRecord)
-    : { ...(schema as JsonRecord) };
+// ProtoJSON represents int64 constraints as strings. Preserve values that cannot
+// be represented exactly as non-negative JavaScript integers.
+function normalizeProtoJsonLimits(schema: JsonRecord): void {
+  for (const key of SCHEMA_SIZE_LIMIT_FIELDS) {
+    const value = schema[key];
+    if (typeof value !== "string" || !/^\d+$/.test(value.trim())) continue;
 
-  if (typeof result.type === "string") {
-    result.type = result.type.toLowerCase();
+    const limit = Number(value);
+    if (Number.isSafeInteger(limit)) schema[key] = limit;
+  }
+}
+
+function normalizeSchema(schema: unknown): void {
+  if (!schema || typeof schema !== "object") return;
+  if (Array.isArray(schema)) {
+    for (const child of schema) normalizeSchema(child);
+    return;
   }
 
-  // Strip enumDescriptions — not supported by upstream APIs
-  delete result.enumDescriptions;
+  const record = schema as JsonRecord;
+  if (typeof record.type === "string") record.type = record.type.toLowerCase();
+  delete record.enumDescriptions;
+  normalizeProtoJsonLimits(record);
 
-  if (result.properties && typeof result.properties === "object") {
-    const normalized: JsonRecord = {};
-    for (const [key, val] of Object.entries(result.properties as JsonRecord)) {
-      normalized[key] = normalizeSchemaTypes(val);
+  // Only visit subschemas. Defaults, examples, and enum values may contain
+  // objects whose keys happen to match schema keywords.
+  for (const key of NESTED_SCHEMA_KEYS) normalizeSchema(record[key]);
+  for (const key of ["properties", "dependentSchemas", "dependencies"]) {
+    const map = record[key];
+    if (map && typeof map === "object") {
+      for (const child of Object.values(map)) normalizeSchema(child);
     }
-    result.properties = normalized;
   }
-
-  if (result.items) {
-    result.items = normalizeSchemaTypes(result.items);
-  }
-
-  return result;
 }
 
 // Clean a JSON Schema for Antigravity while PRESERVING the `required` array at every level.
@@ -176,9 +198,8 @@ function normalizeSchemaTypes(schema: unknown): unknown {
 function cleanSchemaPreservingRequired(schema: unknown): unknown {
   if (!schema || typeof schema !== "object") return schema;
 
-  // Reuse the existing recursion to lowercase types + strip enumDescriptions, then
-  // remove draft-meta keywords and reconcile `required` against the surviving properties.
-  const normalized = normalizeSchemaTypes(structuredClone(schema));
+  const normalized = structuredClone(schema);
+  normalizeSchema(normalized);
   stripDraftMeta(normalized);
   preserveRequired(normalized);
   return normalized;

@@ -10,17 +10,21 @@ import {
 
 type JsonRecord = Record<string, unknown>;
 
-const NUMERIC_SCHEMA_FIELDS = [
-  "minimum",
-  "maximum",
-  "exclusiveMinimum",
-  "exclusiveMaximum",
+export const SCHEMA_SIZE_LIMIT_FIELDS: ReadonlySet<string> = new Set([
   "minLength",
   "maxLength",
   "minItems",
   "maxItems",
   "minProperties",
   "maxProperties",
+]);
+
+const NUMERIC_SCHEMA_FIELDS = [
+  "minimum",
+  "maximum",
+  "exclusiveMinimum",
+  "exclusiveMaximum",
+  ...SCHEMA_SIZE_LIMIT_FIELDS,
   "multipleOf",
 ] as const;
 
@@ -68,13 +72,19 @@ function keepOpaqueObjectSchemasOpen(schema: JsonRecord): void {
   }
 }
 
-function coerceNumericString(value: unknown): unknown {
+function coerceNumericString(field: string, value: unknown): unknown {
   if (typeof value !== "string") return value;
   const trimmed = value.trim();
   if (trimmed.length === 0) return value;
 
   const parsed = Number(trimmed);
-  return Number.isFinite(parsed) ? parsed : value;
+  if (!Number.isFinite(parsed)) return value;
+  // Size limits are integer counts. Preserve the original value if converting
+  // a string would take it outside JavaScript's safe integer range.
+  if (SCHEMA_SIZE_LIMIT_FIELDS.has(field) && Math.abs(parsed) > Number.MAX_SAFE_INTEGER) {
+    return value;
+  }
+  return parsed;
 }
 
 function mapRecordValues(record: JsonRecord): JsonRecord {
@@ -109,7 +119,7 @@ export function coerceSchemaNumericFields(schema: unknown): unknown {
 
   for (const field of NUMERIC_SCHEMA_FIELDS) {
     if (field in result) {
-      result[field] = coerceNumericString(result[field]);
+      result[field] = coerceNumericString(field, result[field]);
     }
   }
 
@@ -605,7 +615,7 @@ export function stripInvalidSchemaConstructs(schema: unknown): unknown {
     // every slot this function recurses into (incl. contains / propertyNames /
     // additionalItems, which coerceSchemaNumericFields does not visit).
     if ((NUMERIC_SCHEMA_FIELDS as readonly string[]).includes(key)) {
-      result[key] = coerceNumericString(value);
+      result[key] = coerceNumericString(key, value);
       continue;
     }
     if (ARRAY_SCHEMA_KEYS.includes(key)) {
