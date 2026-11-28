@@ -7,8 +7,12 @@ import test from "node:test";
 import { load } from "js-yaml";
 import * as realChecks from "../../../scripts/merge-queue/checks.mjs";
 import { deterministicFailures, isSetupStep } from "../../../scripts/merge-queue/classify.mjs";
-import { DEFAULT_CONFIG_PATH, validateConfig } from "../../../scripts/merge-queue/config.mjs";
-import { candidateRef } from "../../../scripts/merge-queue/contracts.mjs";
+import {
+  DEFAULT_CONFIG_PATH,
+  loadConfig,
+  validateConfig,
+} from "../../../scripts/merge-queue/config.mjs";
+import { baseRedTitle, candidateRef } from "../../../scripts/merge-queue/contracts.mjs";
 import { normalizeWorkflowJob } from "../../../scripts/merge-queue/github.mjs";
 import { BASE, REPOSITORY, createHarness, fakeSha } from "./helpers/tick-fakes.mjs";
 
@@ -23,8 +27,8 @@ const SKIPPED = "re-run skipped: deterministic failure in";
  * the real checks verdict (a candidate is red at its first failed job) and `deterministicChecks`
  * as config.deterministicChecks (`null`: the key is left out).
  */
-function harness({ deterministicChecks = ["Lint"], flakyReruns = 1 } = {}) {
-  const h = createHarness({ mode: "live", flakyReruns });
+function harness({ deterministicChecks = ["Lint"], flakyReruns = 1, mode = "live" } = {}) {
+  const h = createHarness({ mode, flakyReruns });
   h.deps.modules = { ...h.modules, checks: realChecks };
   if (deterministicChecks === null) delete h.config.deterministicChecks;
   else h.config.deterministicChecks = deterministicChecks;
@@ -60,13 +64,15 @@ async function startBatch(h, prs) {
  * jobs are `jobs` ({name, conclusion}; no conclusion = the job is still running). The aggregate
  * gates have not reported: they wait for every job. `failedSteps` of a job: the names of its
  * failed steps as the job listing gives them (default: the fake's, one step of the job's own).
+ * `concluded`: the run has finished instead (conclusion `failure`).
  */
-function reportJobs(h, f, jobs) {
+function reportJobs(h, f, jobs, { concluded = false } = {}) {
   h.clock.advance(1);
   const at = h.clock.now();
   const checkSuiteId = h.workflowRun(f.candidateSha, {
     headBranch: f.candidateRef,
-    status: "in_progress",
+    status: concluded ? "completed" : "in_progress",
+    conclusion: concluded ? "failure" : null,
   });
   const runs = jobs.map(({ name, conclusion = null, annotations = [], failedSteps = null }) => {
     const id = h.world.runSeq++;
@@ -219,6 +225,205 @@ test("a listed check that failed in a step of its own is deterministic, whatever
   const { state } = await redWhileRunning(h, [{ ...LINT_RED, failedSteps }, UNIT_RUNNING]);
   assert.deepEqual(rerunCalls(h), []);
   assert.equal(state.history[1].detail, `Lint; ${SKIPPED} Lint`);
+});
+
+// ───────────── the other kinds of candidate, and the cases where no re-run was due ─────────────
+
+/** Writes the queue made on pull request #n (labels, comments). */
+const prWrites = (h, n) =>
+  h.gh.writes.filter(
+    (w) =>
+      ["addLabels", "removeLabel", "createIssueComment", "commentOnce"].includes(w.method) &&
+      w.args[0] === n
+  );
+
+test("a bisection segment of one PR with a deterministic failure: its PR is dequeued in the same tick, no re-run", async () => {
+  const h = harness();
+  const first = await redWhileRunning(h, [LINT_RED, UNIT_RUNNING]); // b1 red: bisection starts
+  const segment = first.state.inFlight;
+  assert.deepEqual(
+    segment.prs.map((p) => p.n),
+    [1],
+    "the first segment: one PR"
+  );
+  assert.equal(segment.bisect.rootBatchId, "b1");
+  reportJobs(h, segment, [LINT_RED, UNIT_RUNNING]);
+  const result = await h.tick();
+  const state = await h.state();
+  assert.deepEqual(rerunCalls(h), [], "neither the batch nor the segment was re-run");
+  const red = state.history.filter((e) => e.type === "checks-red");
+  assert.deepEqual(
+    red.map((e) => [e.batchId, e.detail]),
+    [
+      ["b1", `Lint; ${SKIPPED} Lint`],
+      [segment.batchId, `Lint; ${SKIPPED} Lint`],
+    ]
+  );
+  const culprit = state.history.filter((e) => e.type === "culprit-found");
+  assert.deepEqual(
+    culprit.map((e) => e.prs),
+    [[1]]
+  );
+  assert.equal(state.counters.culprits, 1);
+  assert.ok(!h.gh.pulls.get(1).labels.includes(h.config.label), "#1 left the queue");
+  assert.ok(h.gh.pulls.get(2).labels.includes(h.config.label), "#2 stays queued");
+  assert.ok(decided(result, `${segment.batchId}: ${SKIPPED} Lint`), result.decisions.join("\n"));
+  assert.ok(!decided(result, "waiting for"), result.decisions.join("\n"));
+});
+
+test("a hotfix lane batch with a deterministic failure is treated like a batch of one: dequeued in the same tick", async () => {
+  const h = harness();
+  await greenBase(h);
+  h.addPr(1);
+  h.addLane(1, h.config.lanes.hotfixLabel);
+  await h.tick();
+  const f = (await h.state()).inFlight;
+  assert.equal(f.lane, "hotfix");
+  reportJobs(h, f, [LINT_RED, UNIT_RUNNING]);
+  await h.tick();
+  const state = await h.state();
+  assert.deepEqual(rerunCalls(h), []);
+  assert.deepEqual(types(state).slice(0, 3), ["batch-started", "checks-red", "culprit-found"]);
+  assert.equal(state.history[1].detail, `Lint; ${SKIPPED} Lint`);
+  assert.equal(state.inFlight, null);
+  assert.equal(state.counters.culprits, 1);
+  assert.ok(!h.gh.pulls.get(1).labels.includes(h.config.label), "the queue label is removed");
+});
+
+test("a re-run already asked for is waited for, even when its attempt shows a deterministic failure", async () => {
+  const h = harness();
+  await greenBase(h);
+  const f = await startBatch(h, [1, 2]);
+  // First attempt, concluded: Lint failed while installing (not deterministic), a test failed.
+  const setup = { ...LINT_RED, failedSteps: ["Run ./.github/actions/npm-ci-retry"] };
+  const [lint] = reportJobs(h, f, [setup, UNIT_RED], { concluded: true });
+  await h.tick();
+  let state = await h.state();
+  const run = h.gh.workflowRuns.find((r) => r.headBranch === f.candidateRef);
+  assert.deepEqual(rerunCalls(h), [run.id], "the failed jobs are re-run once");
+  assert.deepEqual(types(state), ["batch-started", "checks-red", "flaky-rerun"]);
+  assert.equal(state.inFlight.rerun.ref, f.candidateRef);
+  // The re-run is in flight; its Lint job already failed, this time in a step of its own.
+  h.startRerun(f.candidateSha);
+  h.clock.advance(5);
+  const at = h.clock.now();
+  h.gh.checkRuns
+    .get(f.candidateSha)
+    .push({ ...lint, id: h.world.runSeq++, startedAt: at, completedAt: at });
+  h.clock.advance(1);
+  const waiting = await h.tick();
+  state = await h.state();
+  assert.deepEqual(rerunCalls(h), [run.id], "no second call");
+  assert.deepEqual(types(state), ["batch-started", "checks-red", "flaky-rerun"], "not classified");
+  assert.equal(state.inFlight.candidateSha, f.candidateSha);
+  assert.equal(state.counters.bisections, 0);
+  assert.ok(
+    decided(waiting, "b1: waiting for the re-run of its failed jobs"),
+    waiting.decisions.join("\n")
+  );
+  assert.ok(!decided(waiting, SKIPPED), waiting.decisions.join("\n"));
+  // The re-run concludes red: classified now, and no re-run was skipped (it happened).
+  Object.assign(run, { status: "completed", conclusion: "failure" });
+  h.clock.advance(1);
+  const settled = await h.tick();
+  state = await h.state();
+  assert.deepEqual(rerunCalls(h), [run.id]);
+  assert.deepEqual(types(state).slice(3, 5), ["checks-red", "bisect-split"]);
+  assert.equal(state.history[3].detail, "Unit Tests (3/8), Lint", "no skip suffix");
+  assert.ok(!decided(settled, SKIPPED), settled.decisions.join("\n"));
+  assert.equal(state.counters.redBatches, 1, "the same red batch, counted once");
+});
+
+test("a base-red verdict with a listed job failed: nobody is blamed, and no re-run was skipped", async () => {
+  const h = harness();
+  // The bare base already fails Lint (a red base check on this tip), and its issue is open.
+  const sha = fakeSha("base-0");
+  const { state: seeded, version } = await h.store.load(BASE);
+  seeded.baseChecks = [
+    {
+      baseSha: sha,
+      ref: candidateRef(BASE, "b0", sha),
+      status: "red",
+      startedAt: "2026-11-13T10:30:00.000Z",
+      signatures: [{ check: "Lint", key: "", infra: false }],
+    },
+  ];
+  assert.equal((await h.store.save(BASE, seeded, version, "seed: base red")).ok, true);
+  h.gh.issues.push({
+    number: 500,
+    title: baseRedTitle(BASE),
+    body: "",
+    labels: ["base-red"],
+    state: "open",
+  });
+  const { result, state } = await redWhileRunning(h, [LINT_RED, UNIT_RUNNING], { green: false });
+  assert.deepEqual(rerunCalls(h), [], "a base-red verdict is never re-run");
+  assert.equal(state.paused.reason, "base-red");
+  const red = state.history.find((e) => e.type === "checks-red");
+  assert.equal(red.detail, "Lint", "no re-run was due: nothing was skipped");
+  assert.ok(!decided(result, SKIPPED), result.decisions.join("\n"));
+  assert.ok(!types(state).includes("culprit-found"));
+  assert.ok(!types(state).includes("bisect-split"));
+  assert.equal(state.counters.culprits, 0);
+  for (const n of [1, 2]) {
+    assert.deepEqual(
+      h.writesOf("removeLabel").filter((w) => w.args[0] === n),
+      [],
+      `#${n}`
+    );
+    assert.ok(h.gh.pulls.get(n).labels.includes(h.config.label), `#${n} keeps its label`);
+  }
+});
+
+test("shadow mode with a deterministic failure: what live mode would do is recorded as before, with no re-run", async () => {
+  const shadowTick = async (options) => {
+    const h = harness({ mode: "shadow", ...options });
+    const ticked = await redWhileRunning(h, [LINT_RED, UNIT_RUNNING], { prs: [1] });
+    return { h, ...ticked };
+  };
+  const { h, state } = await shadowTick();
+  assert.deepEqual(rerunCalls(h), [], "shadow mode re-runs flaky jobs, not a deterministic one");
+  assert.deepEqual(prWrites(h, 1), [], "no label removal and no comment on the PR");
+  assert.deepEqual(h.gh.pulls.get(1).labels, [h.config.label]);
+  assert.deepEqual(types(state), ["batch-started", "checks-red", "culprit-found"]);
+  assert.equal(state.history[1].detail, `Lint; ${SKIPPED} Lint`);
+  assert.equal(state.history[2].detail, "Lint; shadow mode: label kept, no comment");
+  assert.equal(state.inFlight, null);
+  assert.deepEqual(state.shadow.processed, { 1: h.gh.pulls.get(1).headSha });
+  // The same events as shadow mode without the re-run (flakyReruns 0), where nothing changed.
+  const before = await shadowTick({ flakyReruns: 0, deterministicChecks: [] });
+  assert.deepEqual(types(state), types(before.state));
+  assert.equal(before.state.history[2].detail, state.history[2].detail);
+  assert.deepEqual(prWrites(before.h, 1), []);
+});
+
+test("the shipped list and the shipped window floor together: a red root batch of six is bisected at once and the window goes to 4", async () => {
+  const shipped = loadConfig();
+  assert.equal(shipped.flakyReruns, 1);
+  assert.equal(shipped.batch.windowFloor, 4);
+  assert.equal(shipped.batch.startSize, 6);
+  assert.ok(shipped.deterministicChecks.includes("Lint"));
+  const h = createHarness({ mode: "live", flakyReruns: shipped.flakyReruns });
+  h.deps.modules = { ...h.modules, checks: realChecks };
+  // What the fixture pins for the older scenarios, as production has it.
+  h.config.deterministicChecks = shipped.deterministicChecks;
+  h.config.batch = shipped.batch;
+  const prs = [1, 2, 3, 4, 5, 6];
+  const { result, state } = await redWhileRunning(h, [LINT_RED, UNIT_RUNNING], { prs });
+  assert.deepEqual(rerunCalls(h), []);
+  assert.deepEqual(types(state), ["batch-started", "checks-red", "bisect-split", "batch-started"]);
+  assert.match(state.history[0].detail, /; window 6$/);
+  assert.equal(state.history[1].detail, `Lint; ${SKIPPED} Lint`);
+  assert.equal(state.batchWindow, 4, "halved to the floor, not to 3");
+  assert.ok(
+    decided(result, "batch window 6 → 4 (b1 red on its own PRs)"),
+    result.decisions.join("\n")
+  );
+  assert.deepEqual(
+    state.inFlight.prs.map((p) => p.n),
+    [1, 2, 3],
+    "the first half is tested next"
+  );
 });
 
 for (const [title, deterministicChecks] of [
