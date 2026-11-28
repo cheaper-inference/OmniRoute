@@ -41,6 +41,7 @@ import {
 } from "../../config/codexTurnState.ts";
 import { HTTP_STATUS, STREAM_RECOVERY } from "../../config/constants.ts";
 import { parseRetryAfterMs } from "../../services/apiKeyRotator.ts";
+import { readCappedUpstreamRetryAfterMs } from "../../services/upstreamRetryAfter.ts";
 import { createRecoverableStream, makeContinuationBody } from "../../services/streamRecovery.ts";
 import { persistCodexChildQuotaResponse } from "../../services/codexAccount/index.ts";
 import {
@@ -161,6 +162,8 @@ export type ExecuteProviderRequestDeps = {
   ) => void;
   requestedModel: string;
   resilienceSettings: ResilienceSettings;
+  /** B12: per-provider ceiling (ms) for a wait taken from the upstream Retry-After header. */
+  retryAfterHeaderMaxMs?: number;
   settings: Record<string, unknown> | null | undefined;
   toolDisclosure?: ToolDisclosureConfig | null;
   skipUpstreamRetry: boolean;
@@ -225,6 +228,7 @@ export async function executeProviderRequest(
     recordKeyHealthStatus,
     requestedModel,
     resilienceSettings,
+    retryAfterHeaderMaxMs,
     settings,
     skipUpstreamRetry,
     nonReplayableRequest = false,
@@ -257,7 +261,9 @@ export async function executeProviderRequest(
           transport,
           failureDetail,
           response.status === HTTP_STATUS.RATE_LIMITED
-            ? parseRetryAfterMs(response.headers.get("retry-after"))
+            ? retryAfterHeaderMaxMs === undefined
+              ? parseRetryAfterMs(response.headers.get("retry-after"))
+              : readCappedUpstreamRetryAfterMs(response.headers, retryAfterHeaderMaxMs, Date.now())
             : null
         ),
       response.ok

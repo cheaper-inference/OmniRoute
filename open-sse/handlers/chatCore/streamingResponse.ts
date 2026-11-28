@@ -197,6 +197,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     providerRequestCapture,
     reqLogger,
     resilienceSettings,
+    retryAfterHeaderMaxMs,
     sessionAffinityKey,
     skillRequestId,
     sourceFormat,
@@ -257,6 +258,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
       },
       target: {
         provider,
+        retryAfterHeaderMaxMs,
         requestedModel: effectiveModel,
         sourceFormat,
         targetFormat,
@@ -916,7 +918,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
       message = parsedMessage;
       retryAfterMs = parsedRetryAfterMs;
     } else {
-      const details = await parseUpstreamError(providerResponse, provider);
+      const details = await parseUpstreamError(providerResponse, provider, retryAfterHeaderMaxMs);
       statusCode = details.statusCode;
       message = appendGoogleDailyQuotaViolation(details.message, details.responseBody);
       retryAfterMs = details.retryAfterMs;
@@ -969,7 +971,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
               syncExecuteTranslatedBody(translatedBody);
               return executeProviderRequest(currentModel, false);
             },
-            parseError: (response) => parseUpstreamError(response, provider),
+            parseError: (response) => parseUpstreamError(response, provider, retryAfterHeaderMaxMs),
           });
     } catch (error) {
       if (!pipelineRecovered) {

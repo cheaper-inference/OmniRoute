@@ -117,6 +117,20 @@ first: upstream retry hint, then per-connection `providerSpecificData.rotationOv
 then the per-provider retry delay, then env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`, then the
 scaled backoff. Auto removes the field. It only affects the rate-limit reason, never terminal states.
 
+**Internal `Retry-After` ceiling per provider.** An optional
+`resilienceSettings.providerQuotaOverrides[<providerId>].retryAfterHeaderMaxSeconds` (integer,
+1–2592000, `PATCH /api/resilience`, empty by default) bounds a NEW internal wait that comes from
+the upstream `Retry-After` header: the connection/model cooldown in `checkFallbackError()`, the
+streaming and non-streaming error parsers, the key-health pause and the Codex rotation cooldown.
+It resolves into the effective profile as `retryAfterHeaderMaxMs`
+(`open-sse/services/upstreamRetryAfter.ts`). Rules:
+
+- Only waits created after the setting is saved are capped; cooldowns already stored expire at their original time.
+- With the ceiling set, `Retry-After` is read strictly: positive whole seconds or a future HTTP date. `60junk`, `-1`, `0`, `1.5` and expired dates are discarded, and a valid `X-RateLimit-Reset` then still applies with its original duration (it is never capped).
+- Explicit rule cooldowns, the daily (TPD), weekly and session quota paths, body/`RetryInfo` hints and the synthetic gateway restatement keep their own deadlines.
+- It does not change `CLIENT_RETRY_AFTER_MAX_SECONDS`, the ceiling on the `Retry-After` sent back to clients.
+- A provider with no value keeps the previous behavior exactly. There is no feature flag.
+
 **Anti-thundering-herd guard:** prevents concurrent failures from over-extending cooldown or double-incrementing `backoffLevel`.
 
 **Concurrency-limit 429s do not climb the backoff ladder.** A `429` whose body reports a

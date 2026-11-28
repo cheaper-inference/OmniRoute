@@ -13,6 +13,7 @@ import type { ModelCooldownErrorPayload } from "@/types";
 import { buildPassthroughErrorResponse } from "./upstreamErrorPassthrough.ts";
 import { isRegisteredFeatureFlagEnabled } from "./registeredFeatureFlag.ts";
 import { resolveRetryAfterInstant } from "./retryAfterInstant.ts";
+import { readCappedUpstreamRetryAfterMs } from "../services/upstreamRetryAfter.ts";
 import { parseAntigravityRetryTime, parseProseRetryDelayMs } from "./proseRetryDelay.ts";
 import { parseDetailedRetryHintFromJsonBody } from "../services/retryAfterJson.ts";
 import {
@@ -528,9 +529,15 @@ export async function readErrorBodyText(response: Response): Promise<string> {
  * Parse upstream provider error response
  * @param {Response} response - Fetch response from provider
  * @param {string} provider - Provider name (for Antigravity-specific parsing)
+ * @param {number} [retryAfterHeaderMaxMs] - B12 per-provider ceiling for a wait taken from the
+ *   Retry-After HEADER (body-derived hints are never capped); omitted = legacy behavior
  * @returns {Promise<{statusCode: number, message: string, retryAfterMs: number|null, responseBody: unknown}>}
  */
-export async function parseUpstreamError(response: Response, provider: string | null = null) {
+export async function parseUpstreamError(
+  response: Response,
+  provider: string | null = null,
+  retryAfterHeaderMaxMs?: number
+) {
   // Cap maximum retry time at 24 hours to prevent infinite wait
   const MAX_RETRY_MS = 24 * 60 * 60 * 1000;
   let message = "";
@@ -589,7 +596,13 @@ export async function parseUpstreamError(response: Response, provider: string | 
   const messageStr = message;
 
   const retryAfterHeader = response.headers?.get?.("retry-after");
-  if (retryAfterHeader && !retryAfterMs) {
+  if (retryAfterHeaderMaxMs !== undefined) {
+    retryAfterMs = readCappedUpstreamRetryAfterMs(
+      response.headers,
+      retryAfterHeaderMaxMs,
+      Date.now()
+    );
+  } else if (retryAfterHeader && !retryAfterMs) {
     const retryAfterSec = Number.parseInt(retryAfterHeader, 10);
     if (Number.isFinite(retryAfterSec) && retryAfterSec > 0) {
       retryAfterMs = retryAfterSec * 1000;

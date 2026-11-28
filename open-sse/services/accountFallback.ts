@@ -88,6 +88,10 @@ import {
   isAnthropicCreditProvider,
 } from "./accountFallback/anthropicAccountCredit.ts";
 import { isTpdRateLimit, resolveTpdCooldownMs, nextConfiguredResetMs } from "./dailyQuotaReset.ts";
+import {
+  readCappedUpstreamRetryAfterMs,
+  resolveRetryAfterHeaderMaxMs,
+} from "./upstreamRetryAfter.ts";
 
 // Pre-compiled regex constants for hot-path retry parsing (avoid per-call compilation)
 const RETRY_AFTER_RE = /retry\s+after\s+(\d+)\s*s/i;
@@ -200,6 +204,8 @@ export type ProviderProfile = {
   providerCooldownMs: number;
   maxBackoffMultiplier?: number;
   backoffEscalationCount?: number;
+  /** B12: internal ceiling on a NEW wait taken from the upstream Retry-After header. */
+  retryAfterHeaderMaxMs?: number;
 };
 type JsonRecord = Record<string, unknown>;
 type RateLimitReasonValue = (typeof RateLimitReason)[keyof typeof RateLimitReason];
@@ -663,6 +669,10 @@ function buildProviderProfile(
     maxBackoffMultiplier: PROVIDER_PROFILES[category].maxBackoffMultiplier,
     backoffEscalationCount: PROVIDER_PROFILES[category].backoffEscalationCount,
     providerCooldownMs: PROVIDER_PROFILES[category].providerCooldownMs,
+    retryAfterHeaderMaxMs: resolveRetryAfterHeaderMaxMs(
+      providerId ? getCanonicalLockProvider(providerId) : null,
+      resilience
+    ),
   } satisfies ProviderProfile;
 }
 
@@ -2034,7 +2044,8 @@ export function checkFallbackError(
 
   function parseResetFromHeaders(
     headers: Headers | Record<string, string> | null,
-    nowMs: number = Date.now()
+    nowMs: number = Date.now(),
+    retryAfterMaxMs?: number
   ): number | null {
     if (!headers) return null;
     const recordHeaders = headers as Record<string, string>;
@@ -2045,7 +2056,12 @@ export function checkFallbackError(
         ? (headers as Headers).get("retry-after")
         : recordHeaders["retry-after"] || recordHeaders["Retry-After"];
 
-    if (retryAfter) {
+    if (retryAfterMaxMs !== undefined) {
+      // B12: a capped provider reads Retry-After strictly. An invalid or expired value is
+      // discarded so the independent X-RateLimit-Reset below still applies, uncapped.
+      const waitMs = readCappedUpstreamRetryAfterMs(headers, retryAfterMaxMs, nowMs);
+      if (waitMs !== null) return nowMs + waitMs;
+    } else if (retryAfter) {
       const seconds = Number.parseInt(retryAfter, 10);
       if (!Number.isNaN(seconds) && String(seconds) === String(retryAfter).trim()) {
         // Relative hint: anchor it to the caller's clock so the caller can subtract the
@@ -2077,7 +2093,7 @@ export function checkFallbackError(
     provenance: RetryHintProvenance;
   } | null {
     const nowMs = Date.now();
-    const resetTime = parseResetFromHeaders(headers, nowMs);
+    const resetTime = parseResetFromHeaders(headers, nowMs, profile?.retryAfterHeaderMaxMs);
     if (resetTime) {
       const waitMs = Math.max(resetTime - nowMs, 0);
       // Header hints bypass maxCooldownMs downstream, so clamp them here: an

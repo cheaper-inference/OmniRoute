@@ -32,6 +32,7 @@ import { cacheCreationFields } from "../../utils/cacheWriteUsage.ts";
 import { sanitizeUsagePayloadForRequest } from "../../utils/usageTracking.ts";
 import { readBuyerCostMicro } from "../../utils/buyerCostMicro.ts";
 import { createErrorResult, formatProviderError, readErrorBodyText } from "../../utils/error.ts";
+import { readCappedUpstreamRetryAfterMs } from "../../services/upstreamRetryAfter.ts";
 import { isLocalStreamLifecycleError } from "@/shared/utils/circuitBreaker";
 import {
   ANTIGRAVITY_PRE_RESPONSE_TIMEOUT_CODE,
@@ -100,6 +101,8 @@ export interface ProviderLegInput {
   targetFormat?: string;
   clientResponseFormat?: string;
   provider?: string;
+  /** B12: per-provider ceiling (ms) for a wait taken from the upstream Retry-After header. */
+  retryAfterHeaderMaxMs?: number;
   model?: string;
   connectionId?: string;
   getCurrentConnectionId?: () => string;
@@ -250,7 +253,10 @@ function checkConnectionIdentity(
   return null;
 }
 
-function parseRetryAfterMs(response: Response): number | null {
+function parseRetryAfterMs(response: Response, retryAfterHeaderMaxMs?: number): number | null {
+  if (retryAfterHeaderMaxMs !== undefined) {
+    return readCappedUpstreamRetryAfterMs(response.headers, retryAfterHeaderMaxMs, Date.now());
+  }
   const retryAfterHeader = response.headers?.get?.("retry-after");
   if (!retryAfterHeader) return null;
   const retryAfterSec = Number.parseInt(retryAfterHeader, 10);
@@ -689,7 +695,7 @@ export async function runNonStreamingProviderLeg(
     }
 
     // Parse Retry-After from upstream response headers
-    retryAfterMs = parseRetryAfterMs(providerResponse);
+    retryAfterMs = parseRetryAfterMs(providerResponse, input.retryAfterHeaderMaxMs);
 
     // -- Model-unavailable -> family fallback (initial only) --------------------
     if (allowModelFallback && isModelUnavailableError(statusCode, message, provider)) {

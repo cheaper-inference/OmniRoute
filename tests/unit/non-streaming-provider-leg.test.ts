@@ -709,6 +709,30 @@ test("Retry-After header is parsed from upstream response into retryAfterMs", as
   }
 });
 
+test("Retry-After above the provider ceiling is capped; a smaller one and an invalid one behave", async () => {
+  const run = async (retryAfter: string, retryAfterHeaderMaxMs?: number) => {
+    const result = await runNonStreamingProviderLeg(
+      baseInput({
+        retryAfterHeaderMaxMs,
+        executeProviderRequest: async () =>
+          makeExecutorResult(
+            { error: { message: "Rate limited", type: "rate_limit_error" } },
+            429,
+            {
+              "Retry-After": retryAfter,
+            }
+          ),
+      })
+    );
+    assert.equal(result.kind, "error");
+    return result.kind === "error" ? result.result.retryAfterMs : undefined;
+  };
+  assert.equal(await run("7200", 1_800_000), 1_800_000);
+  assert.equal(await run("30", 1_800_000), 30_000);
+  assert.equal(await run("7200"), 7_200_000, "no ceiling keeps the legacy wait");
+  assert.equal((await run("60junk", 1_800_000)) ?? null, null, "invalid header is discarded");
+});
+
 test("upstream error type is preserved in ChatCoreErrorResult", async () => {
   const input = baseInput({
     executeProviderRequest: async () =>
