@@ -14,6 +14,7 @@ import {
 import { STRUCTURAL_REGISTRY } from "./index.ts";
 import { gitStatusCommandKind, startsLikePorcelainV1 } from "./gitStatus.ts";
 import { startsLikeSearchMatches } from "./searchMatches.ts";
+import { jsonCommandType, startsLikeJsonContainer } from "./jsonOutput.ts";
 import type { RenderResult, Renderer } from "./types.ts";
 
 /**
@@ -203,8 +204,16 @@ function selectCommandRoute(text: string, command: string, full: boolean) {
   }
   const test = selectTestRoute(text, command, full);
   if (test) return test;
+  const json = jsonRoute(command, text);
+  if (json) return json;
   const dialect = listingDialectForCommand(command);
   return dialect ? listingRoute(dialect, command) : null;
+}
+
+function jsonRoute(command: string, text: string): StructuralRoute | null {
+  const type = jsonCommandType(command);
+  if (!type || !startsLikeJsonContainer(text)) return null;
+  return { type, render: STRUCTURAL_REGISTRY[type], command };
 }
 
 /**

@@ -9,6 +9,7 @@ import { renderStructuredTable } from "./structuredTable.ts";
 import { renderFileListing, renderNativeListing } from "./fileListing.ts";
 import { renderSearchMatches } from "./searchMatches.ts";
 import { renderGitStatus } from "./gitStatus.ts";
+import { renderJsonOutput } from "./jsonOutput.ts";
 
 // preenchido nas tasks 2–5
 const REGISTRY: Record<string, (text: string, d: CommandDetectionResult) => RenderResult> = {};
@@ -76,4 +77,6 @@ export const STRUCTURAL_REGISTRY: Record<string, Renderer> = {
   "test-jest": renderTestSummary,
   "test-pytest": renderTestSummary,
   "docker-logs": renderRepeatedLogs,
+  "json-output": renderJsonOutput,
+  aws: renderJsonOutput,
 };
