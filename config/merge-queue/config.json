@@ -48,7 +48,11 @@
   "preferGreenPrChecks": true,
   "prGreenCheck": "Gate / Quality",
   "prChecksRequired": ["Gate / CI", "Gate / Quality", "API Route Typecheck"],
-  "lanes": { "hotfixLabel": "omni-queue-hotfix", "baseRepairLabel": "omni-queue-base-repair" },
+  "lanes": {
+    "hotfixLabel": "omni-queue-hotfix",
+    "baseRepairLabel": "omni-queue-base-repair",
+    "maxConsecutive": 2
+  },
   "protectedPaths": [
     "**/AGENTS.md",
     "**/CLAUDE.md",

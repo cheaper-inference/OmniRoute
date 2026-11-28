@@ -103,8 +103,15 @@ const ConfigSchema = z
     // optional: PR-level checks that must be green on a PR's head before it enters a batch
     prChecksRequired: z.array(z.string().trim().min(1)).refine(unique).default([]),
     protectedPaths: z.array(z.string().trim().min(1)).min(1).refine(unique),
-    // optional: the hotfix lane and the base-repair lane, each selected by its own label
-    lanes: z.strictObject({ hotfixLabel: label, baseRepairLabel: label }).optional(),
+    // optional: the hotfix lane and the base-repair lane, each selected by its own label;
+    // maxConsecutive (optional): the most hotfix batches in a row
+    lanes: z
+      .strictObject({
+        hotfixLabel: label,
+        baseRepairLabel: label,
+        maxConsecutive: z.number().int().min(1).optional(),
+      })
+      .optional(),
     mode: z.enum(["shadow", "live"]),
     // optional: who performs the queue's comments, label removals and issue writes
     voice: z.enum(["app", "owner"]).default("app"),
@@ -112,9 +119,12 @@ const ConfigSchema = z
   .refine((c) => c.label !== c.protectedApprovalLabel)
   .refine(
     (c) =>
-      ![c.label, c.protectedApprovalLabel, ...c.blockLabels, ...Object.values(c.lanes ?? {})].some(
-        (other) => other.toLowerCase() === c.parkedLabel.toLowerCase()
-      )
+      ![
+        c.label,
+        c.protectedApprovalLabel,
+        ...c.blockLabels,
+        ...(c.lanes ? [c.lanes.hotfixLabel, c.lanes.baseRepairLabel] : []),
+      ].some((other) => other.toLowerCase() === c.parkedLabel.toLowerCase())
   )
   // lane labels: distinct from each other and from every other label the queue reads
   // (case-insensitive, as GitHub label names)
@@ -397,6 +407,7 @@ test("lanes: optional, default none; two label names distinct from the queue's o
   assert.deepEqual(raw.lanes, {
     hotfixLabel: "omni-queue-hotfix",
     baseRepairLabel: "omni-queue-base-repair",
+    maxConsecutive: 2,
   });
   assert.deepEqual(loadConfig().lanes, raw.lanes);
   const absent = clone();
@@ -670,6 +681,10 @@ const MUTATIONS = {
   "lane label equals the protected label": (c) =>
     (c.lanes.baseRepairLabel = c.protectedApprovalLabel.toUpperCase()),
   "lane label equals a block label": (c) => (c.lanes.hotfixLabel = c.blockLabels[0]),
+  "lanes.maxConsecutive zero": (c) => (c.lanes.maxConsecutive = 0),
+  "negative lanes.maxConsecutive": (c) => (c.lanes.maxConsecutive = -1),
+  "fractional lanes.maxConsecutive": (c) => (c.lanes.maxConsecutive = 1.5),
+  "string lanes.maxConsecutive": (c) => (c.lanes.maxConsecutive = "2"),
   "unknown mode": (c) => (c.mode = "on"),
   "unknown voice": (c) => (c.voice = "bot"),
   "voice not a string": (c) => (c.voice = true),
@@ -714,6 +729,9 @@ const MUTATIONS = {
   },
   "valid: lanes left out (no lanes)": (c) => delete c.lanes,
   "valid: other lane label names": (c) => (c.lanes = { hotfixLabel: "hf", baseRepairLabel: "fix" }),
+  "valid: lanes.maxConsecutive left out (no cap)": (c) => delete c.lanes.maxConsecutive,
+  "valid: lanes.maxConsecutive 1": (c) => (c.lanes.maxConsecutive = 1),
+  "valid: lanes.maxConsecutive 32": (c) => (c.lanes.maxConsecutive = 32),
   "valid: startSize equal to maxSize": (c) => (c.batch.startSize = c.batch.maxSize),
   "valid: startSize equal to minSize": (c) => {
     c.batch.startSize = c.batch.minSize;

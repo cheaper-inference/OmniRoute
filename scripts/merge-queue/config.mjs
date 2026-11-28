@@ -55,8 +55,10 @@ const OPTIONAL_CONFIG_KEYS = [
   "parkedLabel",
 ];
 const DEFAULT_VOICE = "app";
-/** Keys of `lanes` (both required when `lanes` is present). */
+/** Label keys of `lanes` (both required when `lanes` is present). */
 const LANE_KEYS = ["hotfixLabel", "baseRepairLabel"];
+/** Optional key of `lanes`: the most hotfix batches in a row (left out: no cap). */
+const LANE_CAP_KEY = "maxConsecutive";
 /** Re-runs of a red candidate's failed jobs before it is classified (tick onRed): once. */
 const DEFAULT_FLAKY_RERUNS = 1;
 /**
@@ -163,8 +165,9 @@ function validateLanding(raw, errors) {
  * Validate the optional `lanes` block of `raw` (the whole config), push every problem onto
  * `errors` and return it, or null when it is left out (no lanes). Both labels are label names,
  * distinct from each other and from `label`, `protectedApprovalLabel` and `blockLabels`, compared
- * case-insensitively as GitHub compares label names. Absence is `raw.lanes === undefined`, so the
- * runbook's key probe (a Proxy that owns no key) still sees both keys read.
+ * case-insensitively as GitHub compares label names. `maxConsecutive` is optional (left out: no
+ * cap, the key stays absent): an integer of at least 1. Absence is `raw.lanes === undefined`, so
+ * the runbook's key probe (a Proxy that owns no key) still sees every key read.
  */
 function validateLanes(raw, errors) {
   const lanes = raw.lanes;
@@ -174,8 +177,11 @@ function validateLanes(raw, errors) {
     return null;
   }
   for (const key of Object.keys(lanes)) {
-    if (!LANE_KEYS.includes(key)) errors.push(`lanes.${key}: unknown key`);
+    if (!LANE_KEYS.includes(key) && key !== LANE_CAP_KEY) errors.push(`lanes.${key}: unknown key`);
   }
+  const cap = lanes[LANE_CAP_KEY];
+  if (cap !== undefined && !(Number.isSafeInteger(cap) && cap >= 1))
+    errors.push(`lanes.${LANE_CAP_KEY}: expected an integer of at least 1`);
   const valid = [];
   for (const key of LANE_KEYS) {
     const value = lanes[key];
@@ -240,11 +246,16 @@ function validateLanes(raw, errors) {
  * @property {string[]} prChecksRequired       optional, default []: PR-level checks that must be
  *                                             green on a PR's head before it can enter a batch
  * @property {string[]} protectedPaths         globs (contracts.matchesGlob) of protected surfaces
- * @property {{hotfixLabel: string, baseRepairLabel: string}|null} lanes  optional, default null
+ * @property {{hotfixLabel: string, baseRepairLabel: string, maxConsecutive?: number}|null} lanes
+ *                                             optional, default null
  *                                             (no lanes): the label of each lane (eligibility
  *                                             laneOf). A hotfix PR is composed alone ahead of the
  *                                             FIFO; a base-repair PR alone too, and it is the
- *                                             only thing a base-red pause processes
+ *                                             only thing a base-red pause processes.
+ *                                             maxConsecutive (optional, default no cap): after
+ *                                             that many hotfix batches in a row
+ *                                             (state.laneStreak) a FIFO batch that can start goes
+ *                                             before the next hotfix (tick startBatch)
  * @property {"shadow"|"live"} mode
  * @property {"app"|"owner"} voice             optional, default "app": whose token posts the queue's
  *                                             comments, removes its labels and writes its issues
