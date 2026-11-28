@@ -21,7 +21,7 @@ const core = await import("../../src/lib/db/core.ts");
 const settingsDb = await import("../../src/lib/db/settings.ts");
 const { checkFallbackError, getProviderProfile, getRuntimeProviderProfile } =
   await import("../../open-sse/services/accountFallback.ts");
-const { readCappedUpstreamRetryAfterMs, resolveRetryAfterHeaderMaxMs } =
+const { readCappedUpstreamRetryAfterMs, resolveRetryAfterHeaderMaxMs, resolveRetryAfterResetAtMs } =
   await import("../../open-sse/services/upstreamRetryAfter.ts");
 const { parseUpstreamError } = await import("../../open-sse/utils/error.ts");
 const { RateLimitReason } = await import("../../open-sse/config/constants.ts");
@@ -87,6 +87,22 @@ test("readCappedUpstreamRetryAfterMs discards invalid, zero, negative and expire
   assert.equal(readCappedUpstreamRetryAfterMs({}, CAP_MS, NOW), null);
   assert.equal(readCappedUpstreamRetryAfterMs(null, CAP_MS, NOW), null);
   assert.equal(readCappedUpstreamRetryAfterMs(undefined, CAP_MS, NOW), null);
+});
+
+// --- resolveRetryAfterResetAtMs ---
+
+test("resolveRetryAfterResetAtMs keeps the legacy reading when no ceiling is given", () => {
+  assert.equal(resolveRetryAfterResetAtMs({ "retry-after": "7200" }, NOW), NOW + 7_200_000);
+  assert.equal(resolveRetryAfterResetAtMs({ "Retry-After": "-1" }, NOW), NOW - 1_000);
+  const date = new Date(NOW - HOUR_MS).toUTCString();
+  assert.equal(resolveRetryAfterResetAtMs({ "retry-after": date }, NOW), NOW - HOUR_MS);
+  assert.equal(resolveRetryAfterResetAtMs({}, NOW), null);
+  assert.equal(resolveRetryAfterResetAtMs({ "retry-after": "abc" }, NOW), null);
+});
+
+test("resolveRetryAfterResetAtMs applies the ceiling and discards invalid values when given", () => {
+  assert.equal(resolveRetryAfterResetAtMs({ "retry-after": "7200" }, NOW, CAP_MS), NOW + CAP_MS);
+  assert.equal(resolveRetryAfterResetAtMs({ "retry-after": "-1" }, NOW, CAP_MS), null);
 });
 
 // --- resolveRetryAfterHeaderMaxMs ---

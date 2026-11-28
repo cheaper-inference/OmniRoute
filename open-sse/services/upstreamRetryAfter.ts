@@ -86,3 +86,32 @@ export function readCappedUpstreamRetryAfterMs(
 ): number | null {
   return parseCappedRetryAfterValue(readRetryAfterValue(headers), maxMs, nowMs);
 }
+
+/**
+ * Absolute instant (epoch ms) a Retry-After header points at, measured against the caller's
+ * single clock reading `nowMs`, or `null` when the header yields none.
+ *
+ * Without a ceiling (`maxMs` undefined) this is the legacy reading, unchanged: whole seconds
+ * anchored to `nowMs`, otherwise any date `new Date()` accepts, even a past one. With a
+ * ceiling it is the strict, capped reading of `readCappedUpstreamRetryAfterMs`.
+ */
+export function resolveRetryAfterResetAtMs(
+  headers: HeaderBag,
+  nowMs: number,
+  maxMs?: number
+): number | null {
+  if (maxMs !== undefined) {
+    const waitMs = readCappedUpstreamRetryAfterMs(headers, maxMs, nowMs);
+    return waitMs === null ? null : nowMs + waitMs;
+  }
+  const retryAfter = readRetryAfterValue(headers);
+  if (!retryAfter) return null;
+  const seconds = Number.parseInt(retryAfter, 10);
+  if (!Number.isNaN(seconds) && String(seconds) === String(retryAfter).trim()) {
+    // Relative hint: anchored to the caller's clock so the caller can subtract the same
+    // instant back (two Date.now() reads dropped the milliseconds in between).
+    return nowMs + seconds * 1000;
+  }
+  const dateMs = new Date(retryAfter).getTime();
+  return Number.isNaN(dateMs) ? null : dateMs;
+}

@@ -88,10 +88,7 @@ import {
   isAnthropicCreditProvider,
 } from "./accountFallback/anthropicAccountCredit.ts";
 import { isTpdRateLimit, resolveTpdCooldownMs, nextConfiguredResetMs } from "./dailyQuotaReset.ts";
-import {
-  readCappedUpstreamRetryAfterMs,
-  resolveRetryAfterHeaderMaxMs,
-} from "./upstreamRetryAfter.ts";
+import { resolveRetryAfterHeaderMaxMs, resolveRetryAfterResetAtMs } from "./upstreamRetryAfter.ts";
 
 // Pre-compiled regex constants for hot-path retry parsing (avoid per-call compilation)
 const RETRY_AFTER_RE = /retry\s+after\s+(\d+)\s*s/i;
@@ -2050,28 +2047,10 @@ export function checkFallbackError(
     if (!headers) return null;
     const recordHeaders = headers as Record<string, string>;
 
-    // Retry-After header
-    const retryAfter =
-      typeof (headers as Headers).get === "function"
-        ? (headers as Headers).get("retry-after")
-        : recordHeaders["retry-after"] || recordHeaders["Retry-After"];
-
-    if (retryAfterMaxMs !== undefined) {
-      // B12: a capped provider reads Retry-After strictly. An invalid or expired value is
-      // discarded so the independent X-RateLimit-Reset below still applies, uncapped.
-      const waitMs = readCappedUpstreamRetryAfterMs(headers, retryAfterMaxMs, nowMs);
-      if (waitMs !== null) return nowMs + waitMs;
-    } else if (retryAfter) {
-      const seconds = Number.parseInt(retryAfter, 10);
-      if (!Number.isNaN(seconds) && String(seconds) === String(retryAfter).trim()) {
-        // Relative hint: anchor it to the caller's clock so the caller can subtract the
-        // same instant back. Reading Date.now() here and again at the subtraction drops
-        // the milliseconds in between (a "retry-after: 7" hint came out as 6999 ms).
-        return nowMs + seconds * 1000;
-      }
-      const date = new Date(retryAfter);
-      if (!Number.isNaN(date.getTime())) return date.getTime();
-    }
+    // Retry-After header (strict and capped when the provider has a B12 ceiling; an invalid
+    // or expired value is discarded so the independent X-RateLimit-Reset below still applies).
+    const retryAfterAt = resolveRetryAfterResetAtMs(headers, nowMs, retryAfterMaxMs);
+    if (retryAfterAt !== null) return retryAfterAt;
 
     // X-RateLimit-Reset
     const rlReset =
