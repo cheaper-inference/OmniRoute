@@ -28,9 +28,16 @@ test.after(async () => {
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
-test("API key prompt compression defaults on and round-trips an explicit opt-out", async () => {
+test("API key prompt compression defaults to disabled and round-trips an explicit opt-in (#21534)", async () => {
   const created = await apiKeysDb.createApiKey("raw-prompts", "machine1234567890");
 
+  assert.equal((await apiKeysDb.getApiKeyById(created.id))?.compressionEnabled, false);
+  assert.equal((await apiKeysDb.getApiKeyMetadata(created.key))?.compressionEnabled, false);
+
+  assert.equal(
+    await apiKeysDb.updateApiKeyPermissions(created.id, { compressionEnabled: true }),
+    true
+  );
   assert.equal((await apiKeysDb.getApiKeyById(created.id))?.compressionEnabled, true);
   assert.equal((await apiKeysDb.getApiKeyMetadata(created.key))?.compressionEnabled, true);
 
@@ -40,12 +47,6 @@ test("API key prompt compression defaults on and round-trips an explicit opt-out
   );
   assert.equal((await apiKeysDb.getApiKeyById(created.id))?.compressionEnabled, false);
   assert.equal((await apiKeysDb.getApiKeyMetadata(created.key))?.compressionEnabled, false);
-
-  assert.equal(
-    await apiKeysDb.updateApiKeyPermissions(created.id, { compressionEnabled: true }),
-    true
-  );
-  assert.equal((await apiKeysDb.getApiKeyMetadata(created.key))?.compressionEnabled, true);
 });
 
 test("API key update schema accepts only boolean compressionEnabled values", () => {

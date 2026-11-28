@@ -46,7 +46,7 @@ function fixture() {
     stream_default_mode TEXT NOT NULL DEFAULT 'legacy', cache_default_mode TEXT NOT NULL DEFAULT 'legacy',
     disable_non_public_models INTEGER NOT NULL DEFAULT 0, allow_usage_command INTEGER NOT NULL DEFAULT 0,
     usage_limit_enabled INTEGER NOT NULL DEFAULT 0, daily_usage_limit_usd REAL, weekly_usage_limit_usd REAL, five_hour_usage_limit_usd REAL,
-    chaos_mode_enabled INTEGER NOT NULL DEFAULT 0, compression_enabled INTEGER NOT NULL DEFAULT 1,
+    chaos_mode_enabled INTEGER NOT NULL DEFAULT 0, compression_enabled INTEGER NOT NULL DEFAULT 0,
     allow_auto_combos INTEGER NOT NULL DEFAULT 1, allow_cc_discovery_aliases INTEGER NOT NULL DEFAULT 1,
     catalog_scope TEXT NOT NULL DEFAULT 'all', forced_model TEXT
   );

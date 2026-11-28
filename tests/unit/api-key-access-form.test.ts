@@ -284,6 +284,11 @@ test("initial state matches the legacy modal: behaviour toggles", () => {
   });
 });
 
+test("initial state: missing compressionEnabled defaults to false (#21534)", () => {
+  const base: ApiKeyAccessData = { id: "k", name: "k" };
+  assert.equal(createInitialFormState(base).compressionEnabled, false);
+});
+
 test("initial state: allowAll follows modelAccessMode, falling back to 'empty list = all'", () => {
   const base: ApiKeyAccessData = { id: "k", name: "k" };
   assert.equal(createInitialFormState({ ...base, modelAccessMode: "restricted" }).allowAll, false);

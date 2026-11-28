@@ -222,7 +222,7 @@ export async function POST(request) {
         chaosModeEnabled: chaosModeEnabled === true,
         expiresAt: expiresAt ?? null,
         streamDefaultMode: "legacy",
-        compressionEnabled: true,
+        compressionEnabled: false,
         cacheDefaultMode: "legacy",
       },
       // One-time secret: never cacheable.

@@ -55,9 +55,8 @@ export function parseIsActive(value: unknown): boolean {
 }
 
 export function parseCompressionEnabled(value: unknown): boolean {
-  // DEFAULT 1 — preserve compression for legacy rows unless explicitly disabled.
-  if (value === 0 || value === "0" || value === false) return false;
-  return true;
+  // Opt-in (#21534) — only explicitly enabled (1 / "1" / true) rows enable prompt compression.
+  return value === true || value === 1 || value === "1";
 }
 
 export function parseAllowAutoCombos(value: unknown): boolean {
