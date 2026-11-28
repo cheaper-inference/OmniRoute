@@ -70,6 +70,14 @@ const MACHINE_ID_KEYS = [
   "storage.machineId",
   "telemetry.machineId",
 ] as const;
+const EXACT_CREDENTIAL_KEYS = [...ACCESS_TOKEN_KEYS, ...REFRESH_TOKEN_KEYS, ...MACHINE_ID_KEYS];
+const FUZZY_ROW_LIMIT = 25;
+const FUZZY_KEY_FILTERS = {
+  accessToken: "key LIKE '%accessToken%'",
+  refreshToken: "key LIKE '%refreshToken%' AND key NOT LIKE '%accessToken%'",
+  machineId: "key LIKE '%machineId%'",
+} as const;
+const SAFE_SQLITE_CODE = /^SQLITE_[A-Z0-9_]{1,40}$/;
 
 /**
  * Normalize a value read from Cursor's `state.vscdb`. Some entries are
@@ -145,6 +153,46 @@ export function fuzzyExtractCursorTokensFromRows(
     if (!tokens.machineId && lower.includes("machineid")) tokens.machineId = value;
   }
   return tokens;
+}
+
+function readFuzzyCredential(db: SqliteAdapter, field: keyof ExtractedCursorTokens) {
+  // Limit each field independently so unrelated authentication keys and other
+  // credential fields cannot fill its result window.
+  const rows = db
+    .prepare<VscDbRow>(
+      "SELECT key, value FROM itemTable " +
+        "WHERE (key LIKE '%cursorAuth/%' OR key LIKE '%machineId%') " +
+        `AND ${FUZZY_KEY_FILTERS[field]} ORDER BY key LIMIT ?`
+    )
+    .all(FUZZY_ROW_LIMIT);
+  return fuzzyExtractCursorTokensFromRows(rows)[field];
+}
+
+function readAndCloseCursorDatabase(db: SqliteAdapter, allowFuzzy: boolean): ExtractedCursorTokens {
+  try {
+    const exact = db.prepare<VscDbRow>("SELECT key, value FROM itemTable WHERE key = ? LIMIT 1");
+    const rows: VscDbRow[] = [];
+    for (const key of EXACT_CREDENTIAL_KEYS) {
+      const row = exact.get(key);
+      if (row) rows.push(row);
+    }
+
+    const tokens = extractCursorTokensFromRows(rows);
+    if (!allowFuzzy || (tokens.accessToken && tokens.machineId)) return tokens;
+
+    return {
+      accessToken: tokens.accessToken || readFuzzyCredential(db, "accessToken"),
+      refreshToken: tokens.refreshToken || readFuzzyCredential(db, "refreshToken"),
+      machineId: tokens.machineId || readFuzzyCredential(db, "machineId"),
+    };
+  } finally {
+    db.close();
+  }
+}
+
+function safeSqliteErrorCode(error: unknown): string {
+  const code = typeof error === "object" && error !== null && "code" in error ? error.code : null;
+  return typeof code === "string" && SAFE_SQLITE_CODE.test(code) ? code : "unknown";
 }
 
 /**
@@ -240,7 +288,7 @@ export async function tryAgentAuth(): Promise<{
  * lookup if exact keys are missing — guards against silent breakage when
  * Cursor renames a key in a future release.
  *
- * Linux and Windows code paths are unchanged.
+ * The fuzzy fallback runs only on macOS.
  *
  * `options.timeoutMs` bounds the SQLite busy-timeout on the open (default
  * 2000ms, byte-identical for existing callers). The unattended sweep path
@@ -320,7 +368,13 @@ export async function tryIdeAuth(options?: { timeoutMs?: number }): Promise<{
     // every driver path (see driverFactory.ts::toNodeSqliteOptions()). The
     // sweep path overrides `timeoutMs` to a much shorter value (see the
     // options.timeoutMs doc comment above).
-    db = tryOpenSync(dbPath, { readonly: true, fileMustExist: true, timeout: timeoutMs });
+    db = tryOpenSync(
+      dbPath,
+      { readonly: true, fileMustExist: true, timeout: timeoutMs },
+      (driver, error) => {
+        console.debug("Failed to open Cursor IDE database:", driver, safeSqliteErrorCode(error));
+      }
+    );
     if (!db) {
       if (platform === "darwin") {
         return {
@@ -331,41 +385,18 @@ export async function tryIdeAuth(options?: { timeoutMs?: number }): Promise<{
       return { found: false, error: "Cursor IDE database driver unavailable" };
     }
   } catch (error) {
+    console.error("Failed to open Cursor IDE database:", safeSqliteErrorCode(error));
     if (platform === "darwin") {
-      const message = error instanceof Error ? error.message : String(error);
       return {
         found: false,
-        error: `Found Cursor database at ${dbPath} but could not open it: ${message}`,
+        error: `Found Cursor database at ${dbPath} but could not open it`,
       };
     }
     return { found: false, error: "Cursor IDE database not found" };
   }
 
   try {
-    const desiredKeys = [...ACCESS_TOKEN_KEYS, ...REFRESH_TOKEN_KEYS, ...MACHINE_ID_KEYS];
-    const placeholders = desiredKeys.map(() => "?").join(",");
-    const rows = db
-      .prepare(`SELECT key, value FROM itemTable WHERE key IN (${placeholders})`)
-      .all(...desiredKeys) as VscDbRow[];
-
-    let tokens = extractCursorTokensFromRows(rows);
-
-    // Fuzzy fallback: only on macOS — original report (and observed schema
-    // drift) is on darwin; other platforms keep exact-key behavior.
-    if (platform === "darwin" && (!tokens.accessToken || !tokens.machineId)) {
-      const fallbackRows = db
-        .prepare(
-          "SELECT key, value FROM itemTable " +
-            "WHERE key LIKE '%cursorAuth/%' " +
-            "OR key LIKE '%machineId%' " +
-            "OR key LIKE '%serviceMachineId%'"
-        )
-        .all() as VscDbRow[];
-      tokens = fuzzyExtractCursorTokensFromRows(fallbackRows, tokens);
-    }
-
-    db.close();
-
+    const tokens = readAndCloseCursorDatabase(db, platform === "darwin");
     if (!tokens.accessToken) {
       return { found: false, error: "Tokens not found in database" };
     }
@@ -378,8 +409,7 @@ export async function tryIdeAuth(options?: { timeoutMs?: number }): Promise<{
       source: "cursor-ide",
     };
   } catch (error) {
-    db?.close();
-    console.error("Failed to read Cursor IDE database:", error);
+    console.error("Failed to read Cursor IDE database:", safeSqliteErrorCode(error));
     return { found: false, error: "Failed to read database" };
   }
 }
