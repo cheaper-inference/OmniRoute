@@ -80,10 +80,13 @@ jobs:
       # empty on every other event.
       candidateBase: ${{ steps.candidate.outputs.BASE_SHA }}
     steps:
+      # Shallow on purpose. Every other job waits for this one (`needs: changes`), and the
+      # full clone (fetch-depth: 0: every branch and tag) took ~150 s for ~1 s of work. The
+      # steps below fetch exactly the commits they compare against.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          fetch-depth: 0
+          fetch-depth: 1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           package-manager-cache: false
@@ -92,11 +95,30 @@ jobs:
         run: npm run check:gate-manifest
       # github.event.before is all zeros on a new omni-queue/** branch; the candidate names its
       # base in the Omni-Queue-Base trailer of its top merge commit (a base-check candidate is
-      # its own base). Fails closed when a batch candidate carries no valid base.
+      # its own base). Fails closed when a batch candidate carries no valid base. The base must
+      # be proven: on this shallow checkout the script walks the candidate's first-parent chain
+      # (one `git fetch --depth=1` per merge commit of the batch, never a PR branch) until it
+      # meets the base, then fetches the base commit itself. It fails closed otherwise.
       - name: Resolve the omni-queue candidate base
         id: candidate
         if: startsWith(github.ref, 'refs/heads/omni-queue/')
         run: node scripts/merge-queue/candidate-base.mjs >> "$GITHUB_OUTPUT"
+      # The check below reads the base tree with `git show`, and the shallow checkout holds only
+      # the tested commit. A candidate's base is already here (candidate-base.mjs fetched it);
+      # every other base is fetched alone (--depth=1). An empty or all-zero base (a manual
+      # dispatch, a brand-new branch) is not a commit: it is left to the check, which treats it
+      # as it always did. A real commit that cannot be fetched fails the job.
+      - name: Fetch the comparison base commit
+        env:
+          BASE_SHA: ${{ steps.candidate.outputs.BASE_SHA || github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: |
+          if [[ ! "$BASE_SHA" =~ ^[0-9a-f]{40}$ || "$BASE_SHA" =~ ^0+$ ]]; then
+            echo "No base commit to fetch."
+          elif git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            echo "Base commit $BASE_SHA is already in the checkout."
+          else
+            git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          fi
       - name: Validate recurring free catalog evidence
         env:
           BASE_SHA: ${{ steps.candidate.outputs.BASE_SHA || github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
@@ -134,6 +156,9 @@ jobs:
             exit 0
           fi
 
+          # The shallow checkout holds the PR's merge commit only. The diff compares two trees,
+          # so the two commits are enough: no history between them is needed.
+          git fetch --no-tags --depth=1 origin "$BASE_SHA" "$HEAD_SHA"
           git diff --name-only "$BASE_SHA" "$HEAD_SHA" > changed-files.txt
           node scripts/quality/classify-pr-changes.mjs changed-files.txt >> "$GITHUB_OUTPUT"
 

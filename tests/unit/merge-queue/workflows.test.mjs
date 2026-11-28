@@ -1715,7 +1715,9 @@ for (const [profile, file] of Object.entries(PROFILES)) {
     const checkout = changes.steps.find((s) =>
       String(s.uses ?? "").startsWith("actions/checkout@")
     );
-    assert.equal(checkout.with["fetch-depth"], 0, "the base must be in the clone");
+    // Shallow: candidate-base.mjs proves the base along the candidate's first-parent chain
+    // (integration/candidate-base-shallow.test.mjs); every other base is fetched alone.
+    assert.equal(checkout.with["fetch-depth"], 1, "the changes job checks out shallow");
     const idx = changes.steps.findIndex((s) => s.id === "candidate");
     const resolver = changes.steps[idx];
     assert.equal(resolver.if, "startsWith(github.ref, 'refs/heads/omni-queue/')");
@@ -1750,6 +1752,34 @@ for (const [profile, file] of Object.entries(PROFILES)) {
     pr.github.event.pull_request = { base: { sha: "f".repeat(40) } };
     assert.equal(condition(resolver.if, pr), false, "a PR named omni-queue/* is not a candidate");
     assert.equal(render(baseExpr, withStep(pr, "")), "f".repeat(40));
+  });
+
+  test(`${file}: the changes job fetches the commits it compares from its shallow checkout`, () => {
+    const steps = wf.jobs.changes.steps;
+    const candidate = steps.findIndex((s) => s.id === "candidate");
+    const fetchBase = steps.findIndex((s) => s.name === "Fetch the comparison base commit");
+    const catalog = steps.findIndex((s) => s.run === "npm run check:free-catalog-evidence");
+    assert.ok(candidate >= 0 && candidate < fetchBase, "after the candidate base is resolved");
+    assert.ok(fetchBase < catalog, "before the evidence check reads the base tree");
+    // The fetched commit is the one the evidence check compares against, on every event, and
+    // a failed fetch fails the job.
+    assert.equal(steps[fetchBase].env.BASE_SHA, steps[catalog].env.BASE_SHA);
+    assert.equal(steps[fetchBase].if, undefined);
+    assert.equal(steps[fetchBase]["continue-on-error"], undefined);
+    assert.match(steps[fetchBase].run, /git fetch --no-tags --depth=1 origin "\$BASE_SHA"\n/);
+    // Pull request: both commits of the diff are fetched before the diff.
+    const classify = steps.find((s) => s.id === "classify");
+    assert.equal(classify.env.BASE_SHA, "${{ github.event.pull_request.base.sha }}");
+    assert.equal(classify.env.HEAD_SHA, "${{ github.event.pull_request.head.sha }}");
+    const lines = classify.run.split("\n").map((line) => line.trim());
+    const fetch = lines.indexOf('git fetch --no-tags --depth=1 origin "$BASE_SHA" "$HEAD_SHA"');
+    const diff = lines.indexOf('git diff --name-only "$BASE_SHA" "$HEAD_SHA" > changed-files.txt');
+    assert.ok(fetch >= 0 && fetch < diff, "the two commits are fetched before the diff");
+    assert.ok(lines.indexOf("exit 0") < fetch, "only a pull request reaches the fetch");
+    // No event value is interpolated into a script: each arrives through `env:`.
+    for (const step of steps) {
+      assert.doesNotMatch(String(step.run ?? ""), /\$\{\{/, step.name ?? step.id ?? step.run);
+    }
   });
 
   test(`${file}: third-party uploads with service secrets skip omni-queue/** candidates`, () => {

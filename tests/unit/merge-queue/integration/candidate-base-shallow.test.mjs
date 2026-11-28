@@ -1,0 +1,480 @@
+// omni-queue: the `changes` jobs of ci.yml / quality.yml check out shallow (fetch-depth: 1).
+//
+// - scripts/merge-queue/candidate-base.mjs must still PROVE the base named by the candidate's
+//   Omni-Queue-Base trailer. In a shallow repository it walks the candidate's first-parent chain
+//   (one `fetch --depth=1` per merge commit, never a commit of a PR branch) until it meets the
+//   base, and fails closed when it does not. A complete repository behaves as before: no fetch.
+// - The workflow steps that compare against a base commit fetch that commit first.
+//
+// Real git throughout: a bare "origin" (helpers/git-sandbox.mjs) and a checkout made the way
+// actions/checkout makes one for a push (init, fetch --depth=1 of the pushed SHA, checkout -B).
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import test from "node:test";
+import { pathToFileURL } from "node:url";
+import { load } from "js-yaml";
+import { MAX_STEPS, main } from "../../../../scripts/merge-queue/candidate-base.mjs";
+import {
+  baseCheckRef,
+  buildMergeMessage,
+  candidateRef,
+} from "../../../../scripts/merge-queue/contracts.mjs";
+import { createSandbox, inheritedGitEnvCleared } from "./helpers/git-sandbox.mjs";
+
+const BASE = "release/v1.0.0";
+const ROOT = new URL("../../../../", import.meta.url);
+const loadWorkflow = (name) =>
+  load(readFileSync(new URL(`.github/workflows/${name}`, ROOT), "utf8"));
+
+function sandboxFor(t) {
+  const sandbox = createSandbox({ base: BASE });
+  t.after(() => sandbox.cleanup());
+  return sandbox;
+}
+
+// History is written with `git fast-import` (one process per stream): hundreds of commits cost
+// what one `git commit` does, and the objects are ordinary commits and merges.
+let clock = 1700000000;
+const data = (text) => `data ${Buffer.byteLength(text)}\n${text}`;
+/** One fast-import commit on `ref`: parents `from` (default: the ref's tip) and `merge`. */
+function commitRecord(ref, message, { from, merge, path, content }) {
+  return [
+    `commit ${ref}\ncommitter Sandbox Dev <dev@example.invalid> ${++clock} +0000\n`,
+    data(message),
+    from ? `\nfrom ${from}` : "",
+    merge ? `\nmerge ${merge}` : "",
+    `\nM 100644 inline ${path}\n`,
+    data(content),
+    "\n",
+  ].join("");
+}
+const fastImport = (sandbox, stream) => sandbox.work(["fast-import", "--quiet"], { input: stream });
+const tipOf = (sandbox, ref) => sandbox.work(["rev-parse", "--verify", `${ref}^{commit}`]).stdout;
+
+/**
+ * Publishes a batch candidate on origin: `merges` queue merge commits (one PR each) on top of
+ * `on`, every one carrying the trailers of the real composer. `trailerBase` is the SHA the
+ * Omni-Queue-Base trailer names (default: `on`, as the composer writes it), or a function of the
+ * PR head SHAs. Returns the candidate with `heads` (the second parents, PR 1 first) and `chain`
+ * (its merge commits, top first: the first-parent line down to `on`, excluded).
+ */
+let candidates = 0;
+function publishCandidate(sandbox, merges, { on = sandbox.baseSha(), trailerBase = on } = {}) {
+  const space = `refs/heads/candidate-${++candidates}`;
+  const numbers = Array.from({ length: merges }, (_, i) => i + 1);
+  const file = (n) => ({ path: `pr-${n}.txt`, content: `pr ${n}\n` });
+  // The PR heads first: every merge message names its PR's head SHA.
+  fastImport(
+    sandbox,
+    numbers
+      .map((n) => commitRecord(`${space}/pr-${n}`, `feat: change ${n}\n`, { from: on, ...file(n) }))
+      .join("")
+  );
+  const refs = new Map(
+    sandbox
+      .work(["for-each-ref", "--format=%(refname) %(objectname)", `${space}/`])
+      .stdout.split("\n")
+      .map((line) => line.split(" "))
+  );
+  const heads = numbers.map((n) => refs.get(`${space}/pr-${n}`));
+  const base = typeof trailerBase === "function" ? trailerBase(heads) : trailerBase;
+  const mergeRecord = (n) => {
+    const head = heads[n - 1];
+    const message = buildMergeMessage({
+      pr: { n, head, title: `feat: change ${n}`, author: "someone", labeledAt: "" },
+      base: BASE,
+      baseSha: base,
+      batchId: "b1",
+    });
+    return commitRecord(`${space}/merged`, message, {
+      from: n === 1 ? on : null,
+      merge: head,
+      ...file(n),
+    });
+  };
+  fastImport(sandbox, numbers.map(mergeRecord).join(""));
+  const tip = tipOf(sandbox, `${space}/merged`);
+  // The shape the composer produces: one two-parent commit per PR on the first-parent line.
+  const count = (...flags) =>
+    sandbox.work(["rev-list", "--count", ...flags, `${on}..${tip}`]).stdout;
+  assert.deepEqual([count("--first-parent"), count("--merges")], [`${merges}`, `${merges}`]);
+  const chain = sandbox.work(["rev-list", "--first-parent", `${on}..${tip}`]).stdout.split("\n");
+  return pushCandidate(sandbox, tip, candidateRef(BASE, "b1", tip), { base, on, heads, chain });
+}
+
+function pushCandidate(sandbox, tip, branch, extra = {}) {
+  sandbox.work(["push", "--quiet", "origin", `${tip}:refs/heads/${branch}`]);
+  return { ...extra, tip, branch, ref: `refs/heads/${branch}` };
+}
+
+/** What actions/checkout leaves for a push of `tip` to `branch` with fetch-depth: 1. */
+function shallowCheckout(sandbox, { tip, branch }, name = "runner") {
+  const dir = sandbox.newDir(name);
+  const git = sandbox.scratchGit(dir);
+  git.run(["init", "--quiet"]);
+  git.run(["remote", "add", "origin", pathToFileURL(sandbox.originDir).href]);
+  const tracking = `refs/remotes/origin/${branch}`;
+  git.run(["fetch", "--no-tags", "--depth=1", "origin", `+${tip}:${tracking}`]);
+  git.run(["checkout", "--quiet", "--force", "-B", branch, tracking]);
+  assert.equal(git.out(["rev-parse", "--is-shallow-repository"]), "true");
+  assert.equal(git.out(["rev-list", "--count", "HEAD"]), "1", "the top commit only");
+  return { dir, git };
+}
+
+/** A complete clone (fetch-depth: 0), on the candidate. */
+function fullCheckout(sandbox, { tip, branch }, name = "runner-full") {
+  const dir = join(sandbox.root, name);
+  sandbox.scratchGit(sandbox.root).run(["clone", "--quiet", sandbox.originDir, dir]);
+  const git = sandbox.scratchGit(dir);
+  git.run(["checkout", "--quiet", "--force", "-B", branch, tip]);
+  assert.equal(git.out(["rev-parse", "--is-shallow-repository"]), "false");
+  return { dir, git };
+}
+
+/**
+ * main() in `cwd`, with every git command it runs recorded. main() builds its git client from
+ * process.env: the inherited GIT_* keys are dropped and the sandbox isolation applied for the
+ * call (no user or system git configuration).
+ */
+function runMain(sandbox, argv, { cwd, env = {}, maxSteps }) {
+  const patch = { ...inheritedGitEnvCleared(), ...sandbox.isolationEnv };
+  const saved = Object.keys(patch).map((key) => [key, process.env[key]]);
+  const apply = (entries) => {
+    for (const [key, value] of entries) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  };
+  const commands = [];
+  let out = "";
+  let err = "";
+  let code;
+  apply(Object.entries(patch));
+  try {
+    code = main(argv, {
+      cwd,
+      env,
+      stdout: (s) => (out += s),
+      stderr: (s) => (err += s),
+      log: (line) => commands.push(line),
+      ...(maxSteps === undefined ? {} : { maxSteps }),
+    });
+  } finally {
+    apply(saved);
+  }
+  return { code, out, err, commands, fetches: commands.filter((c) => c.startsWith("git fetch ")) };
+}
+
+const resolved = (candidate) => `BASE_SHA=${candidate.base}\nTARGET=${BASE}\nSOURCE=trailer\n`;
+const FETCH = (sha) => `git fetch --no-tags --depth=1 origin ${sha}`;
+const GONE = (sandbox) => pathToFileURL(join(sandbox.root, "gone")).href;
+/** Every commit object the repository holds. */
+function commitsIn(git) {
+  return git
+    .out(["cat-file", "--batch-all-objects", "--batch-check=%(objecttype) %(objectname)"])
+    .split("\n")
+    .filter((line) => line.startsWith("commit "))
+    .map((line) => line.slice(7))
+    .sort();
+}
+
+// ───────────────────────────── candidate-base.mjs ─────────────────────────────
+
+test("the walk is bounded by a limit far above the largest batch", () => {
+  assert.equal(MAX_STEPS, 256);
+});
+
+for (const merges of [1, 4, 40]) {
+  test(`shallow checkout: a batch of ${merges} is proven along its first-parent chain`, (t) => {
+    const sandbox = sandboxFor(t);
+    const candidate = publishCandidate(sandbox, merges);
+    const runner = shallowCheckout(sandbox, candidate);
+    const res = runMain(sandbox, [], { cwd: runner.dir, env: { GITHUB_REF: candidate.ref } });
+    assert.equal(res.err, "");
+    assert.equal(res.code, 0);
+    assert.equal(res.out, resolved(candidate));
+    // Linear cost: one single-commit fetch per merge commit below the top one (the checkout
+    // already holds the top), in chain order, then the base itself.
+    const below = candidate.chain.slice(1);
+    assert.equal(below.length, merges - 1);
+    assert.deepEqual(res.fetches, [...below, candidate.base].map(FETCH));
+    // No commit of a PR branch (the second parents) was downloaded: the repository holds the
+    // chain and the base, nothing else. That is what keeps the cost linear in the batch size.
+    assert.deepEqual(commitsIn(runner.git), [...candidate.chain, candidate.base].sort());
+    for (const head of candidate.heads) {
+      const has = runner.git.run(["cat-file", "-e", `${head}^{commit}`], { allowFail: true });
+      assert.notEqual(has.code, 0, `PR head ${head} must not be in the checkout`);
+    }
+    assert.equal(runner.git.out(["rev-parse", "--is-shallow-repository"]), "true");
+    // The base tree is readable: the steps after this one use git show.
+    assert.equal(runner.git.out(["show", `${candidate.base}:README.md`]), "sandbox");
+  });
+}
+
+test("shallow checkout: a base already in the checkout is not fetched again", (t) => {
+  const sandbox = sandboxFor(t);
+  const candidate = publishCandidate(sandbox, 3);
+  const runner = shallowCheckout(sandbox, candidate);
+  runner.git.run(["fetch", "--no-tags", "--depth=1", "origin", candidate.base]);
+  // No ref either (GITHUB_REF unset): the walk needs only the commit.
+  const res = runMain(sandbox, [], { cwd: runner.dir });
+  assert.equal(res.code, 0, res.err);
+  assert.equal(res.out, resolved(candidate));
+  assert.deepEqual(res.fetches, candidate.chain.slice(1).map(FETCH));
+});
+
+test("shallow checkout: a base reachable only through a second parent is refused", (t) => {
+  // The trailer names the head of PR 1: a real ancestor of the candidate (the control below),
+  // but through the SECOND parent of the first merge commit. The composer never writes that:
+  // the base is the commit the first merge was made on, so it is on the first-parent chain.
+  // A base inside a PR's own branch would also hide that PR from every base-relative gate
+  // (the comparison would start after its changes). The shallow proof therefore refuses it.
+  const sandbox = sandboxFor(t);
+  const candidate = publishCandidate(sandbox, 3, { trailerBase: (heads) => heads[0] });
+  sandbox.work(["merge-base", "--is-ancestor", candidate.base, candidate.tip]);
+  const runner = shallowCheckout(sandbox, candidate);
+  const res = runMain(sandbox, [], { cwd: runner.dir, env: { GITHUB_REF: candidate.ref } });
+  assert.equal(res.code, 1);
+  assert.equal(res.out, "");
+  // The walk went down the three merge commits and the commit they were composed on (the
+  // sandbox seed, a root commit) without meeting the named base.
+  assert.equal(
+    res.err,
+    `[candidate-base] Omni-Queue-Base ${candidate.base} is not proven on the first-parent chain of ` +
+      `${candidate.tip}: the chain ends at a commit with no parent ` +
+      `(walked 4 step(s), stopped at ${candidate.on})\n`
+  );
+  assert.deepEqual(res.fetches, [...candidate.chain.slice(1), candidate.on].map(FETCH));
+});
+
+test("shallow checkout: a base that does not exist is refused", (t) => {
+  const sandbox = sandboxFor(t);
+  const candidate = publishCandidate(sandbox, 2, { trailerBase: "e".repeat(40) });
+  const runner = shallowCheckout(sandbox, candidate);
+  const res = runMain(sandbox, [], { cwd: runner.dir, env: { GITHUB_REF: candidate.ref } });
+  assert.equal(res.code, 1);
+  assert.equal(res.out, "");
+  assert.match(res.err, /is not proven on the first-parent chain of /);
+  assert.match(res.err, /\(walked 3 step\(s\), stopped at [0-9a-f]{40}\)\n$/);
+});
+
+test("shallow checkout: the walk stops at its limit and says where", (t) => {
+  const sandbox = sandboxFor(t);
+  const candidate = publishCandidate(sandbox, 5);
+  const [, m4, m3, m2, m1] = candidate.chain;
+  const short = shallowCheckout(sandbox, candidate, "runner-short");
+  const res = runMain(sandbox, [], {
+    cwd: short.dir,
+    env: { GITHUB_REF: candidate.ref },
+    maxSteps: 4,
+  });
+  // Never "the candidate is its own base", never a base without the proof.
+  assert.equal(res.code, 1);
+  assert.equal(res.out, "");
+  assert.equal(
+    res.err,
+    `[candidate-base] Omni-Queue-Base ${candidate.base} is not proven on the first-parent chain of ` +
+      `${candidate.tip}: not found within 4 step(s) (walked 4 step(s), stopped at ${m1})\n`
+  );
+  assert.deepEqual(res.fetches, [m4, m3, m2].map(FETCH), "bounded");
+  // One more step is exactly what five merge commits need.
+  const enough = shallowCheckout(sandbox, candidate, "runner-enough");
+  const ok = runMain(sandbox, [], {
+    cwd: enough.dir,
+    env: { GITHUB_REF: candidate.ref },
+    maxSteps: 5,
+  });
+  assert.equal(ok.code, 0, ok.err);
+  assert.equal(ok.out, resolved(candidate));
+});
+
+test("shallow checkout: a failed fetch fails closed and says how far the walk went", (t) => {
+  const sandbox = sandboxFor(t);
+  const candidate = publishCandidate(sandbox, 3);
+  const runner = shallowCheckout(sandbox, candidate);
+  runner.git.run(["remote", "set-url", "origin", GONE(sandbox)]);
+  const res = runMain(sandbox, [], { cwd: runner.dir, env: { GITHUB_REF: candidate.ref } });
+  assert.equal(res.code, 1);
+  assert.equal(res.out, "");
+  const next = candidate.chain[1];
+  assert.match(res.err, /is not proven on the first-parent chain of /);
+  assert.match(res.err, new RegExp(`git fetch --no-tags --depth=1 origin ${next} failed`));
+  assert.match(res.err, new RegExp(`\\(walked 1 step\\(s\\), stopped at ${next}\\)\\n$`));
+  assert.deepEqual(res.fetches, [FETCH(next)]);
+});
+
+test("shallow checkout: a base that cannot be fetched after the proof fails closed", (t) => {
+  const sandbox = sandboxFor(t);
+  const candidate = publishCandidate(sandbox, 1);
+  const runner = shallowCheckout(sandbox, candidate);
+  // One merge commit: the proof needs no fetch, the base tree does.
+  runner.git.run(["remote", "set-url", "origin", GONE(sandbox)]);
+  const res = runMain(sandbox, [], { cwd: runner.dir, env: { GITHUB_REF: candidate.ref } });
+  assert.equal(res.code, 1);
+  assert.equal(res.out, "");
+  assert.match(res.err, new RegExp(`stopped at ${candidate.base}\\)\\n$`));
+  assert.deepEqual(res.fetches, [FETCH(candidate.base)]);
+});
+
+test("shallow checkout: a batch ref without the trailer fails as before, without fetching", (t) => {
+  const sandbox = sandboxFor(t);
+  const tip = sandbox.publishPr(1, { "plain.txt": "plain\n" });
+  const candidate = pushCandidate(sandbox, tip, candidateRef(BASE, "b2", tip));
+  const runner = shallowCheckout(sandbox, candidate);
+  const res = runMain(sandbox, [], { cwd: runner.dir, env: { GITHUB_REF: candidate.ref } });
+  assert.equal(res.code, 1);
+  assert.equal(res.out, "");
+  assert.match(res.err, /no Omni-Queue-Base trailer/);
+  assert.deepEqual(res.fetches, []);
+});
+
+test("shallow checkout: a base-check candidate is its own base, without fetching", (t) => {
+  const sandbox = sandboxFor(t);
+  const landed = publishCandidate(sandbox, 2);
+  const candidate = pushCandidate(sandbox, landed.tip, baseCheckRef(BASE, landed.tip));
+  const runner = shallowCheckout(sandbox, candidate);
+  const res = runMain(sandbox, [], { cwd: runner.dir, env: { GITHUB_REF: candidate.ref } });
+  assert.equal(res.code, 0, res.err);
+  assert.equal(res.out, `BASE_SHA=${landed.tip}\nTARGET=\nSOURCE=self\n`);
+  assert.deepEqual(res.fetches, []);
+});
+
+test("complete repository: same answers as before, and never a fetch", (t) => {
+  const sandbox = sandboxFor(t);
+  const candidate = publishCandidate(sandbox, 3);
+  const runner = fullCheckout(sandbox, candidate);
+  // An unreachable origin: any fetch would fail the run.
+  runner.git.run(["remote", "set-url", "origin", GONE(sandbox)]);
+  const ok = runMain(sandbox, [], { cwd: runner.dir, env: { GITHUB_REF: candidate.ref } });
+  assert.equal(ok.err, "");
+  assert.equal(ok.code, 0);
+  assert.equal(ok.out, resolved(candidate));
+  assert.deepEqual(ok.fetches, []);
+  assert.ok(ok.commands.some((c) => c.startsWith("git merge-base --is-ancestor ")));
+  assert.ok(!ok.commands.some((c) => c.startsWith("git cat-file ")), "no walk");
+
+  const stray = sandbox.publishUnrelatedPr(99, { "stray.txt": "stray\n" });
+  const forged = publishCandidate(sandbox, 2, { trailerBase: stray });
+  const other = fullCheckout(sandbox, forged, "runner-forged");
+  other.git.run(["remote", "set-url", "origin", GONE(sandbox)]);
+  const bad = runMain(sandbox, [], { cwd: other.dir, env: { GITHUB_REF: forged.ref } });
+  assert.equal(bad.code, 1);
+  assert.equal(bad.out, "");
+  assert.equal(
+    bad.err,
+    `[candidate-base] Omni-Queue-Base ${stray} is not an ancestor of ${forged.tip}\n`
+  );
+  assert.deepEqual(bad.fetches, []);
+});
+
+// ───────────────────────────── the workflow steps, on a shallow checkout ─────────────────────────────
+
+const FETCH_BASE = "Fetch the comparison base commit";
+const stepOf = (workflow, find) => {
+  const step = loadWorkflow(workflow).jobs.changes.steps.find(find);
+  assert.ok(step, `${workflow}: changes step`);
+  return step;
+};
+
+/** Runs a step's `run:` the way the runner does (bash -eo pipefail), real git, a no-op `node`. */
+function runStep(sandbox, step, { cwd, env }) {
+  const bin = join(sandbox.root, "fake-bin");
+  mkdirSync(bin, { recursive: true });
+  writeFileSync(join(bin, "node"), "#!/usr/bin/env bash\nexit 0\n");
+  chmodSync(join(bin, "node"), 0o755);
+  const script = join(sandbox.root, "step.sh");
+  writeFileSync(script, step.run);
+  const output = join(sandbox.root, "github-output");
+  writeFileSync(output, "");
+  const inherited = Object.fromEntries(
+    Object.entries(process.env).filter(
+      ([key]) => !key.startsWith("GIT_") && !key.startsWith("GITHUB_")
+    )
+  );
+  const res = spawnSync("bash", ["--noprofile", "--norc", "-eo", "pipefail", script], {
+    cwd,
+    encoding: "utf8",
+    env: {
+      ...inherited,
+      ...sandbox.isolationEnv,
+      PATH: `${bin}:${process.env.PATH}`,
+      GITHUB_OUTPUT: output,
+      ...env,
+    },
+  });
+  return { code: res.status, stdout: res.stdout, stderr: res.stderr };
+}
+
+/** A pull request as the runner sees it: only its merge commit, shallow. */
+function pullRequestCheckout(sandbox, name) {
+  const base = sandbox.advanceBase({ "base-only.txt": "base moved\n" });
+  const head = sandbox.publishPr(7, { "src/feature.ts": "export {};\n" }, { from: base });
+  sandbox.work(["checkout", "--quiet", "--detach", base]);
+  sandbox.work(["merge", "--quiet", "--no-ff", "-m", "Merge 7 into base", head]);
+  const merge = sandbox.work(["rev-parse", "HEAD"]).stdout;
+  sandbox.work(["push", "--quiet", "origin", `${merge}:refs/pull/7/merge`]);
+  const dir = sandbox.newDir(name);
+  const git = sandbox.scratchGit(dir);
+  git.run(["init", "--quiet"]);
+  git.run(["remote", "add", "origin", pathToFileURL(sandbox.originDir).href]);
+  git.run(["fetch", "--no-tags", "--depth=1", "origin", `+${merge}:refs/remotes/pull/7/merge`]);
+  git.run(["checkout", "--quiet", "--force", "refs/remotes/pull/7/merge"]);
+  const has = (sha) =>
+    git.run(["cat-file", "-e", `${sha}^{commit}`], { allowFail: true }).code === 0;
+  assert.equal(has(base) || has(head), false, "neither side of the diff is in the checkout");
+  return { dir, git, base, head, has };
+}
+
+for (const workflow of ["ci.yml", "quality.yml"]) {
+  test(`${workflow}: the base commit is fetched only when it is a real, missing commit`, (t) => {
+    const sandbox = sandboxFor(t);
+    const step = stepOf(workflow, (s) => s.name === FETCH_BASE);
+    const pr = pullRequestCheckout(sandbox, "pr");
+    const gone = pathToFileURL(join(sandbox.root, "gone")).href;
+    const origin = pathToFileURL(sandbox.originDir).href;
+
+    // Nothing to fetch: the step leaves an empty or all-zero base to the check after it
+    // (origin is unreachable here: a fetch attempt would fail the step).
+    pr.git.run(["remote", "set-url", "origin", gone]);
+    for (const BASE_SHA of ["", "0".repeat(40), "not-a-sha", "--upload-pack=x"]) {
+      const res = runStep(sandbox, step, { cwd: pr.dir, env: { BASE_SHA } });
+      assert.equal(res.code, 0, `${JSON.stringify(BASE_SHA)}: ${res.stderr}`);
+    }
+    // A real commit that cannot be fetched fails the step (and the job): fail closed.
+    const unreachable = runStep(sandbox, step, { cwd: pr.dir, env: { BASE_SHA: pr.base } });
+    assert.notEqual(unreachable.code, 0);
+
+    pr.git.run(["remote", "set-url", "origin", origin]);
+    const fetched = runStep(sandbox, step, { cwd: pr.dir, env: { BASE_SHA: pr.base } });
+    assert.equal(fetched.code, 0, fetched.stderr);
+    assert.equal(pr.has(pr.base), true);
+    assert.equal(pr.git.out(["show", `${pr.base}:base-only.txt`]), "base moved");
+
+    // Already in the checkout (a candidate, after candidate-base.mjs fetched it): no fetch.
+    pr.git.run(["remote", "set-url", "origin", gone]);
+    const present = runStep(sandbox, step, { cwd: pr.dir, env: { BASE_SHA: pr.base } });
+    assert.equal(present.code, 0, present.stderr);
+  });
+
+  test(`${workflow}: a pull request is classified from the two fetched commits`, (t) => {
+    const sandbox = sandboxFor(t);
+    const step = stepOf(workflow, (s) => s.id === "classify");
+    const pr = pullRequestCheckout(sandbox, "pr");
+    const res = runStep(sandbox, step, {
+      cwd: pr.dir,
+      env: { EVENT_NAME: "pull_request", BASE_SHA: pr.base, HEAD_SHA: pr.head },
+    });
+    assert.equal(res.code, 0, res.stderr);
+    assert.equal(readFileSync(join(pr.dir, "changed-files.txt"), "utf8"), "src/feature.ts\n");
+    // Every other event still enables every lane without touching git.
+    pr.git.run(["remote", "set-url", "origin", pathToFileURL(join(sandbox.root, "gone")).href]);
+    const push = runStep(sandbox, step, {
+      cwd: pr.dir,
+      env: { EVENT_NAME: "push", BASE_SHA: "", HEAD_SHA: "" },
+    });
+    assert.equal(push.code, 0, push.stderr);
+    assert.match(readFileSync(join(sandbox.root, "github-output"), "utf8"), /^code=true$/m);
+  });
+}
