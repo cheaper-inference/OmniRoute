@@ -177,6 +177,40 @@ describe("structural search matches (shell)", () => {
     }
   });
 
+  it("reads a numeric prefix as a line number only when the command prints line numbers", () => {
+    // the `123` below is file content (`rg --no-line-number '^123:'`), not a location
+    const content = Array.from(
+      { length: 14 },
+      (_, i) => `src/data.txt:123:${"a long matching value ".repeat(6)}${i}`
+    ).join("\n");
+    const text = `${content}\n`;
+    for (const command of [
+      "rg -H --no-line-number '^123:' src/",
+      "rg -n -N '^123:' src/",
+      "rg -nN needle src",
+      "rg -n --no-line-number needle src",
+      "rg -H '^123:' src/",
+      "grep -r '^123:' src/",
+      "grep -rH needle src",
+      "cd app && rg -N needle",
+    ]) {
+      assertUntouched(run(text, command), text, command);
+    }
+    for (const command of [
+      "rg -n '^123:' src/",
+      "rg -N -n '^123:' src/",
+      "rg --no-line-number --line-number needle src",
+      "rg --vimgrep needle src",
+      "grep -rn needle src",
+      "grep -rnH needle src",
+      "grep --line-number -r needle src",
+    ]) {
+      assert.ok(run(text, command).techniques.includes(SEARCH_TECHNIQUE), command);
+    }
+    // a native Grep tool has no command: its numbered output stays supported
+    assert.ok(run(text, null, { toolName: "Grep" }).techniques.includes(SEARCH_TECHNIQUE));
+  });
+
   it("flag off is byte-identical to the legacy path", () => {
     const off = run(RG_OUTPUT, "rg -n needle", { flag: false });
     assert.equal(off.text, runLegacy(RG_OUTPUT, "rg -n needle"));

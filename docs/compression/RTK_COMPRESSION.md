@@ -206,6 +206,9 @@ order, it keeps the path, the total number of matches, the first five matches ve
 included) and an `(+N omitted)` count; a one-line `N matches in M files` header opens the summary.
 The command is recognised from the correlated shell call (`rg`, `grep`, `ag`) and the output must
 also open like a match listing, otherwise the legacy path runs.
+For `rg` and `grep` the command also has to ask for line numbers (`-n`, `--line-number`,
+`--vimgrep`; the last of `-n` / `-N` / `--no-line-number` wins): without them a numeric prefix is
+file content, not a location, so the output comes back unchanged.
 
 The native `Grep` tool is routed by its tool name (case-insensitive) through `NATIVE_TOOL_ROUTES`
 in `structural.ts`, because RTK never runs shell filters on non-shell tools. Content-mode output is

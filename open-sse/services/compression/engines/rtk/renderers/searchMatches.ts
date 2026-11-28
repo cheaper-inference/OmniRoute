@@ -138,10 +138,60 @@ function renderGroups(groups: Map<string, Group>): string[] {
   return out;
 }
 
-export function renderSearchMatches(
-  text: string,
-  _detection: CommandDetectionResult
-): RenderResult {
+// ── Output mode of the correlated command ───────────────────────────────────────────────────
+
+/** Short options that take a value (the rest of that cluster is the value, not more flags). */
+const RG_VALUE_OPTIONS = new Set("efgmABCjMrtTEd");
+const GREP_VALUE_OPTIONS = new Set("efmABCdD");
+const COMMAND_SEPARATORS = new Set(["|", "||", "&&", ";", "&"]);
+const MAX_COMMAND_TOKENS = 128;
+
+function programName(token: string | undefined): string {
+  const word = token ?? "";
+  return word.slice(word.lastIndexOf("/") + 1).toLowerCase();
+}
+
+/** The effect of one short-option cluster (`-rn`, `-nN`) on line numbering, or undefined. */
+function shortClusterNumbering(cluster: string, valueOptions: Set<string>): boolean | undefined {
+  let numbered: boolean | undefined;
+  for (const flag of cluster.slice(1)) {
+    if (flag === "n") numbered = true;
+    else if (flag === "N") numbered = false;
+    else if (valueOptions.has(flag)) break;
+  }
+  return numbered;
+}
+
+/**
+ * Whether the correlated `rg` / `grep` command prints `path:line:text` (true) or `path:text`
+ * (false): neither prints line numbers unless asked (`-n`, `--line-number`, `--vimgrep`), and the
+ * last of `-n` / `-N` / `--no-line-number` wins. Null when the command says nothing about it (no
+ * command, as for a native Grep tool, or another program): the output shape alone decides then.
+ */
+export function commandNumbersLines(command: string | null | undefined): boolean | null {
+  const tokens = (command ?? "").trim().split(/\s+/, MAX_COMMAND_TOKENS);
+  const program = programName(tokens[0]);
+  if (program !== "rg" && program !== "grep" && program !== "egrep" && program !== "fgrep") {
+    return null;
+  }
+  const valueOptions = program === "rg" ? RG_VALUE_OPTIONS : GREP_VALUE_OPTIONS;
+  let numbered = false;
+  for (const token of tokens.slice(1)) {
+    if (token === "--" || COMMAND_SEPARATORS.has(token)) break;
+    if (token.startsWith("--")) {
+      const name = token.split("=", 1)[0];
+      if (name === "--line-number" || name === "--vimgrep") numbered = true;
+      else if (name === "--no-line-number") numbered = false;
+    } else if (/^-[A-Za-z]+/.test(token)) {
+      numbered = shortClusterNumbering(token, valueOptions) ?? numbered;
+    }
+  }
+  return numbered;
+}
+
+export function renderSearchMatches(text: string, detection: CommandDetectionResult): RenderResult {
+  // `123` in `path:123:text` is a location only when the command asked for line numbers.
+  if (commandNumbersLines(detection.command) === false) return NO_RENDER(text);
   const parsed = parseSearch(text);
   if (!parsed) return NO_RENDER(text);
   const out: string[] = [];
