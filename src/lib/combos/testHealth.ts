@@ -1,7 +1,9 @@
 type JsonRecord = Record<string, unknown>;
 
 const COMBO_TEST_MAX_TOKENS = 64;
-const STREAMING_MODEL_TEST_MAX_TOKENS = 64;
+// Same reason as the model-test probe: a thinking model that cannot turn thinking off
+// spends a 64-token budget on invisible reasoning and answers with no visible text.
+const STREAMING_MODEL_TEST_MAX_TOKENS = 256;
 const COMBO_TEST_PROMPT = "Reply with exactly: pong";
 
 function asRecord(value: unknown): JsonRecord {
