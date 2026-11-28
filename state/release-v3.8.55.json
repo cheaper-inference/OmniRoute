@@ -3,35 +3,35 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b84",
+    "batchId": "b85",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b84-72fd7bea63f8",
-    "candidateSha": "72fd7bea63f82a434f212439800ff7d33b646869",
-    "baseSha": "bfb6ca36965816af704339f5f805c446131c3f2a",
-    "treeSha": "5e918eca1e110f7b3ed26f0d8cde5335892cfeab",
+    "candidateRef": "omni-queue/release-v3.8.55/b85-40b664b9e215",
+    "candidateSha": "40b664b9e215bad2364e32fb6335398ef4617b14",
+    "baseSha": "72fd7bea63f82a434f212439800ff7d33b646869",
+    "treeSha": "5997ba56ccba7f24098d828f8d432d5ce0f6c3c1",
     "prs": [
       {
-        "n": 21420,
-        "head": "088e24181c2179d94e0e1f8eaf583680a31a3d5d",
-        "title": "fix(sse): resolve the Codex wreq-js loader from the standalone entrypoint (#19285)",
+        "n": 21536,
+        "head": "5026bb807ae9a828faaf2269d09c67dbde8bf30e",
+        "title": "fix(sse): keep the DuckDuckGo challenge program out of the server process by default",
         "author": "diegosouzapw",
-        "labeledAt": "2026-11-27T13:31:39Z"
-      },
-      {
-        "n": 20145,
-        "head": "6d6aa982c24bdd857391736bef9057f8c0dc83f4",
-        "title": "fix(resilience): keep an upstream Retry-After hint to the millisecond",
-        "author": "matiasbaglieri",
-        "labeledAt": "2026-11-27T14:41:36Z"
+        "labeledAt": "2026-11-28T21:48:03Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-11-28T20:54:00.300Z",
+    "stage": "testing",
+    "startedAt": "2026-11-28T22:10:14.284Z",
     "attempts": 0,
     "bisect": null,
-    "landAttempts": 1
+    "lane": "hotfix"
   },
   "baseChecks": [
+    {
+      "baseSha": "72fd7bea63f82a434f212439800ff7d33b646869",
+      "ref": "omni-queue/release-v3.8.55/b84-72fd7bea63f8",
+      "status": "green",
+      "startedAt": "2026-11-28T20:54:00.300Z",
+      "signatures": []
+    },
     {
       "baseSha": "bfb6ca36965816af704339f5f805c446131c3f2a",
       "ref": "omni-queue/release-v3.8.55/b83-bfb6ca369658",
@@ -94,13 +94,6 @@
       "status": "green",
       "startedAt": "2026-11-28T06:05:13.557Z",
       "signatures": []
-    },
-    {
-      "baseSha": "3e23a8afe026a4980926c2fcab5b1fcfabb995c4",
-      "ref": "omni-queue/release-v3.8.55/b71-3e23a8afe026",
-      "status": "green",
-      "startedAt": "2026-11-27T20:12:55.431Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -125,62 +118,15 @@
     }
   },
   "counters": {
-    "batchSeq": 84,
-    "ciRuns": 90,
-    "landedPrs": 85,
-    "landedBatches": 34,
+    "batchSeq": 85,
+    "ciRuns": 91,
+    "landedPrs": 87,
+    "landedBatches": 35,
     "redBatches": 18,
     "bisections": 6,
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-11-25T13:03:26.920Z",
-      "type": "checks-green",
-      "batchId": "b38",
-      "prs": [
-        21168,
-        21169,
-        21172,
-        21174
-      ],
-      "sha": "a3f02f39d8741d851cf85f91975f9fba6f26fd49",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45619671982"
-    },
-    {
-      "at": "2026-11-25T13:03:35.020Z",
-      "type": "land-rejected",
-      "batchId": "b38",
-      "prs": [
-        21168,
-        21169,
-        21172,
-        21174
-      ],
-      "sha": "a3f02f39d8741d851cf85f91975f9fba6f26fd49",
-      "detail": "batch changed before landing: #21168 queue label removed; #21169 queue label removed; #21172 queue label removed; #21174 queue label removed",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45619671982"
-    },
-    {
-      "at": "2026-11-25T13:38:33.868Z",
-      "type": "batch-started",
-      "batchId": "b39",
-      "prs": [
-        20991,
-        21192,
-        21175,
-        20421
-      ],
-      "sha": "6534fbfae0fef60c0c62af1e8091294f29d00e3d",
-      "detail": "4 PR(s) on b4ff3daa62a5; window 5",
-      "labeledAt": {
-        "20421": "2026-11-25T13:34:37Z",
-        "20991": "2026-11-25T13:27:07Z",
-        "21175": "2026-11-25T13:27:11Z",
-        "21192": "2026-11-25T13:27:07Z"
-      },
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45625506082"
-    },
     {
       "at": "2026-11-25T15:00:17.803Z",
       "type": "checks-green",
@@ -2802,12 +2748,45 @@
       ],
       "sha": "72fd7bea63f82a434f212439800ff7d33b646869",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46194774660"
+    },
+    {
+      "at": "2026-11-28T22:07:34.499Z",
+      "type": "land-blessed",
+      "batchId": "b84",
+      "prs": [
+        21420,
+        20145
+      ],
+      "sha": "72fd7bea63f82a434f212439800ff7d33b646869",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46194774660"
+    },
+    {
+      "at": "2026-11-28T22:07:37.821Z",
+      "type": "landed",
+      "batchId": "b84",
+      "prs": [
+        21420,
+        20145
+      ],
+      "sha": "72fd7bea63f82a434f212439800ff7d33b646869",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46194774660"
+    },
+    {
+      "at": "2026-11-28T22:10:17.567Z",
+      "type": "batch-started",
+      "batchId": "b85",
+      "prs": [
+        21536
+      ],
+      "sha": "40b664b9e215bad2364e32fb6335398ef4617b14",
+      "detail": "1 PR(s) on 72fd7bea63f8; lane hotfix",
+      "labeledAt": {
+        "21536": "2026-11-28T21:48:03Z"
+      },
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46194774660"
     }
   ],
-  "updatedAt": "2026-11-28T22:07:31.699Z",
-  "batchWindow": 2,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-11-28T22:07:31.699Z"
-  }
+  "updatedAt": "2026-11-28T22:10:19.302Z",
+  "batchWindow": 3
 }
