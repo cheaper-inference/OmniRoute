@@ -188,7 +188,8 @@ computed from the whole input, and drops blob ids and unchanged context. Dispatc
   returned untouched, as before.
 - A recognised diff that cannot be summarised faithfully is returned **unchanged**: combined (merge)
   diffs, conflict markers, binary sections (`Binary files … differ`, `GIT binary patch`), hunks
-  whose declared line counts do not match, truncated sections or trailing text. The same applies
+  whose declared line counts do not match, word-diff output (`--word-diff`, `--color-words`, or a
+  hunk with no changed line), truncated sections or trailing text. The same applies
   when the summary exceeds `maxLinesPerResult` / `maxCharsPerResult` (after the intensity scaling of
   `effectiveMaxLines`, which never goes below one line, so a `maxLinesPerResult` of `0` is a
   one-line budget here exactly as on the legacy path) or is not smaller in tokens.

@@ -132,6 +132,10 @@ function readHunk(lines: string[], start: number): HunkRead {
     i++;
   }
   if (state.oldLeft > 0 || state.newLeft > 0) return null;
+  // Git never prints a hunk without a changed line. One made only of "context" is another format
+  // read as a unified diff (word-diff, whose lines carry no prefix), and summarising it would
+  // report `+0 -0` for a real change.
+  if (state.adds + state.dels === 0) return null;
   return { next: i, kept: state.kept, adds: state.adds, dels: state.dels };
 }
 
@@ -235,15 +239,42 @@ function readFileSection(lines: string[], start: number): Section | null {
   return { kept: [...kept, ...hunks.body], next: hunks.next };
 }
 
+/** Long options of `git diff`/`git show` that switch to a word-by-word format (unique prefixes too). */
+const WORD_DIFF_OPTIONS = [
+  { name: "--word-diff", minLength: "--word-diff".length - 3, valued: true },
+  { name: "--word-diff-regex", minLength: "--word-diff-r".length, valued: false },
+  { name: "--color-words", minLength: "--color-w".length, valued: false },
+];
+
+function isWordDiffOption(token: string): boolean {
+  if (!token.startsWith("--")) return false;
+  const equals = token.indexOf("=");
+  const name = equals === -1 ? token : token.slice(0, equals);
+  const value = equals === -1 ? undefined : token.slice(equals + 1);
+  return WORD_DIFF_OPTIONS.some(
+    (option) =>
+      name.length >= option.minLength &&
+      option.name.startsWith(name) &&
+      !(option.valued && value === "none")
+  );
+}
+
+/** Whether the correlated command asks git for a word diff, which is not a unified diff. */
+function commandRequestsWordDiff(command: string | null): boolean {
+  return command !== null && command.split(/\s+/, 128).some(isWordDiffOption);
+}
+
 /**
  * Summarise a plain `diff --git` listing: keep every file header, significant metadata (create,
  * delete, rename, copy, mode), every hunk header and every changed line, add a per-file `+N -M`
  * count computed from the whole input, and drop blob ids and unchanged context.
  *
  * Refuses (`changed: false`) anything it cannot prove complete: combined or conflicted diffs,
- * binary sections, hunks whose declared line counts do not match, truncated or trailing text.
+ * binary sections, hunks whose declared line counts do not match, truncated or trailing text,
+ * and word-diff output (a `--word-diff`/`--color-words` command, or a hunk with no changed line).
  */
-export function renderUnifiedDiff(text: string, _detection: CommandDetectionResult): RenderResult {
+export function renderUnifiedDiff(text: string, detection: CommandDetectionResult): RenderResult {
+  if (commandRequestsWordDiff(detection.command)) return NO_RENDER(text);
   const lines = text.split("\n");
   if (lines[lines.length - 1] === "") lines.pop();
   if (lines.length === 0) return NO_RENDER(text);
