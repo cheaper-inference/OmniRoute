@@ -1421,6 +1421,29 @@
       "stream": "https://playground.ai.cloudflare.com"
     }
   },
+  "cloudgpu": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://cloudgpu.app/v1/chat/completions",
+      "stream": "https://cloudgpu.app/v1/chat/completions"
+    }
+  },
   "clova-studio": {
     "format": "clova",
     "headers": {

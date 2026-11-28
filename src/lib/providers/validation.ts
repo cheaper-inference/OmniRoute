@@ -117,6 +117,7 @@ import { validateInceptionProvider } from "./validation/inception";
 import { validateClineProvider } from "./validation/cline";
 import { validateKilocodeProvider } from "./validation/kilocode";
 import { validateMegabrainProvider } from "./validation/megabrain";
+import { validateCloudgpuProvider } from "./validation/cloudgpu";
 import { validateAdobeFireflyProvider } from "./validation/adobeFirefly";
 import {
   validateV0VercelProvider,
@@ -299,6 +300,7 @@ export async function validateProviderApiKey({
     // MegaBrain's /api/openrouter/models is public too; its validator probes the
     // authenticated /api/profile/limits instead.
     megabrain: validateMegabrainProvider,
+    cloudgpu: validateCloudgpuProvider,
     deepgram: validateDeepgramProvider,
     assemblyai: validateAssemblyAIProvider,
     "rev-ai": validateRevAiProvider,

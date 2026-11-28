@@ -174,6 +174,16 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     apiHint:
       "Create a free Zylo API key at https://zyloai.net, then use https://api.zyloai.net/v1 as the OpenAI-compatible base URL.",
   },
+  cloudgpu: {
+    id: "cloudgpu",
+    serviceKinds: ["llm"],
+    alias: "cgpu",
+    name: "CloudGPU",
+    icon: "cloud",
+    color: "#2563EB",
+    textIcon: "CG",
+    website: "https://cloudgpu.app/api",
+  },
   fastrouter: {
     id: "fastrouter",
     serviceKinds: ["llm"],
