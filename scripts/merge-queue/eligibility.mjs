@@ -413,8 +413,10 @@ export function currentSuitePredicate(workflowRuns) {
 /**
  * The size the adaptive window never shrinks below: config.batch.windowFloor (validateConfig
  * writes batch.minSize when the key is left out), else batch.minSize, else 1 (a config built by
- * hand). It bounds the window only: selectBatch still starts a batch with fewer PRs than this
- * when no more are eligible (batch.minSize and batch.maxWaitMinutes decide that).
+ * hand). It bounds the window, not the batch: with fewer eligible PRs than the window, selectBatch
+ * applies its usual wait (batch.maxWaitMinutes) and then starts a smaller batch, down to
+ * batch.minSize. So at a floor of 4 one or two freshly approved PRs wait up to that long, where a
+ * window shrunk to 1 or 2 started them at once.
  * @param {QueueConfig} config
  * @returns {number}
  */

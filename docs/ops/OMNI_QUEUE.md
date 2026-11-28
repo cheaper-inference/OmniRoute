@@ -654,9 +654,11 @@ tick that moves it logs `batch window <before> → <after> (<why>)`.
 **The floor (`batch.windowFloor`).** Halving alone takes a window of 6 to 3 and then to 1 after two
 red batches, and one-PR batches land slowly. With the shipped floor of 4 the window goes 6 → 4 and
 stays at 4 however many red batches follow. Without the key the floor is `batch.minSize`. The
-floor bounds the window only, never the batch: with fewer eligible PRs than the window, a smaller
-batch still starts once the oldest approval has waited `batch.maxWaitMinutes`, down to
-`batch.minSize` PRs.
+floor bounds the window, not the batch: with fewer eligible PRs than the window, the wait is the
+usual one, and a smaller batch starts once the oldest approval has waited
+`batch.maxWaitMinutes`, down to `batch.minSize` PRs. The price of the floor is that wait: with
+the window held at 4, one or two freshly approved PRs wait up to `batch.maxWaitMinutes` for more,
+where a window shrunk to 1 or 2 started them at once.
 
 Shadow mode moves the window the same way. Without `batch.adaptive` every FIFO batch takes up to
 `batch.maxSize` and no `batchWindow` is written.
@@ -930,6 +932,13 @@ with `; re-run skipped: deterministic failure in <checks>`, and the tick's log s
 follows is the usual classification (base check, base-red, bisection, culprit) on the failures
 known at that moment.
 
+The suffix is written only when a re-run was due and was skipped. A candidate that gets no re-run
+anyway does not carry it: an infra retry, a base check, a segment of a hang bisection, any
+candidate with `flakyReruns: 0`, and a `base-red` or `infra` verdict. And the rule does not
+interrupt a re-run already asked for: while `inFlight.rerun` is stored for the candidate's ref and
+that re-run has not concluded, the tick keeps waiting, even when the new attempt already shows a
+deterministic failure.
+
 - The check name is compared without its matrix shard suffix, as in the classification.
 - A listed check that concluded `cancelled`, `timed_out`, `startup_failure`, `action_required` or
   `stale`, or whose failure the classifier reads as infrastructure (a lost runner), is not
@@ -989,7 +998,10 @@ that turns red goes back to `testing` and its land status is withdrawn. Shadow m
 it is one of the few things it writes. A dry-run only says it would.
 
 The cost: a real failure that is not deterministic is blamed later, after the rest of the CI run
-plus the re-run. Jobs that often turn green on their re-run are flaky tests to fix.
+plus the re-run. Jobs that often turn green on their re-run are flaky tests to fix. A candidate
+classified early for a deterministic failure has its own cost: the queue cancels no workflow run,
+so the candidate's other jobs run to their end on GitHub, next to the CI of the segment or batch
+that follows. That is runner time; it changes no verdict.
 
 **The App needs Actions: Read and write.** The tick job asks for `permission-actions: write` when
 it mints its token. Grant it to the App, and accept it on the installation, before a tick runs with
@@ -1326,7 +1338,7 @@ differ.
 | `batch.maxSize`          | integer 1 to 32                                              | none; shipped `12`                                                         | Most PRs in one batch. With `batch.adaptive` the ceiling the window can grow to.                                                                                                                                                                                                                                                                                                                                                                          |
 | `batch.adaptive`         | boolean                                                      | `false`; shipped `true`                                                    | The batch size is a window (`batchWindow` in the state): halved after a root batch whose own PRs made it red, one more after a full root batch lands or would land. A lane batch or a bisection segment never moves it; a suspected hang (a job that hit its time limit) does not halve it; nor does a red verdict that rests on a base check that timed out (see [Batch selection](#batch-selection)). `false`: every batch takes up to `batch.maxSize`. |
 | `batch.startSize`        | integer from `batch.minSize` to `batch.maxSize`              | `batch.maxSize`; shipped `6`                                               | With `batch.adaptive`, the window of a state that has none yet.                                                                                                                                                                                                                                                                                                                                                                                           |
-| `batch.windowFloor`      | integer from `batch.minSize` to `batch.startSize`            | `batch.minSize`; shipped `4`                                               | With `batch.adaptive`, the smallest window: a red root batch halves the window no lower than this. It never makes a batch wait for that many PRs (see [Batch selection](#batch-selection)).                                                                                                                                                                                                                                                               |
+| `batch.windowFloor`      | integer from `batch.minSize` to `batch.startSize`            | `batch.minSize`; shipped `4`                                               | With `batch.adaptive`, the smallest window: a red root batch halves the window no lower than this. With fewer eligible PRs than the window the usual wait applies (`batch.maxWaitMinutes`): at a floor of 4, one or two freshly approved PRs wait up to that long, where a window of 1 or 2 started them at once.                                                                                                                                         |
 | `batch.minSize`          | integer 1 to 32, not above `batch.maxSize`                   | none; shipped `1`                                                          | Fewest eligible PRs to start a batch. Below it the queue waits, whatever `batch.maxWaitMinutes` says.                                                                                                                                                                                                                                                                                                                                                     |
 | `batch.maxWaitMinutes`   | integer 0 to 1440                                            | none; shipped `10`                                                         | With fewer eligible PRs than the batch size (`batch.maxSize`, or the window with `batch.adaptive`), how long the oldest approval waits for more before a smaller batch starts.                                                                                                                                                                                                                                                                            |
 | `landing.mode`           | `merge-ff` or `squash-api`                                   | none; shipped `merge-ff`                                                   | How a green batch lands (see [Landing modes](#landing-modes-landingmode)).                                                                                                                                                                                                                                                                                                                                                                                |

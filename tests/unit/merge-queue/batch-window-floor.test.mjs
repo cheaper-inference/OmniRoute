@@ -1,6 +1,7 @@
 // The adaptive batch window never shrinks below config.batch.windowFloor: two red batches in a
-// row no longer take it down to one or two PRs. The floor bounds the window only: a batch still
-// starts with fewer PRs when no more are eligible (selectBatch, batch.minSize).
+// row no longer take it down to one or two PRs. The floor bounds the window, not the batch: with
+// fewer eligible PRs than the window the usual wait applies (batch.maxWaitMinutes), then a smaller
+// batch starts (selectBatch, down to batch.minSize).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -166,7 +167,7 @@ test("without batch.windowFloor the window still halves down to batch.minSize: 3
   assert.equal(state.batchWindow, 1);
 });
 
-// ───────────────────────── the floor never makes a batch wait (selectBatch) ─────────────────────────
+// ──────────── below the window the usual wait applies, never a longer one (selectBatch) ────────────
 
 const iso = (minutesBeforeNow) =>
   new Date(Date.parse(NOW) - minutesBeforeNow * 60000).toISOString();
@@ -191,7 +192,7 @@ function candidate(n, labeledMinutesAgo) {
   };
 }
 
-test("selectBatch at the floor: two eligible PRs past maxWaitMinutes start a batch of two", () => {
+test("selectBatch at the floor: fewer eligible PRs than the window wait batch.maxWaitMinutes, then start a smaller batch", () => {
   const config = { ...floored, preferGreenPrChecks: true };
   const ctx = { config, freezeIssues: [], state: at(4), now: NOW };
   assert.equal(currentBatchWindow(config, ctx.state), 4);
@@ -200,13 +201,20 @@ test("selectBatch at the floor: two eligible PRs past maxWaitMinutes start a bat
   assert.deepEqual(
     waited.batch.map((p) => p.n),
     [1, 2],
-    "the floor does not hold a small batch back"
+    "past the wait the floor does not hold a small batch back"
   );
-  // Both approvals are recent: the batch waits for more, as with any window.
+  // Both approvals are recent: the batch waits for more, as with any window it does not fill.
   const young = selectBatch([candidate(1, 5), candidate(2, 3)], { ...ctx, batchSize: 4 });
   assert.equal(young.waiting, true);
   assert.deepEqual(young.batch, []);
   assert.match(young.reason, /^2\/4 eligible; oldest approval waited 5 of 10 min$/);
+  // The price of the floor: a window shrunk to 2 (no floor) started the same two PRs at once.
+  const shrunk = selectBatch([candidate(1, 5), candidate(2, 3)], { ...ctx, batchSize: 2 });
+  assert.equal(shrunk.waiting, false);
+  assert.deepEqual(
+    shrunk.batch.map((p) => p.n),
+    [1, 2]
+  );
   // One PR alone past the wait starts too: batch.minSize (1), not the floor, is the least.
   const lone = selectBatch([candidate(1, 11)], { ...ctx, batchSize: 4 });
   assert.deepEqual(
