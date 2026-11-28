@@ -530,3 +530,28 @@ test("an inherited property name does not skip redaction", async () => {
 
   assert.equal(output.includes(key), false, "inherited object names are walked, not skipped");
 });
+
+test("a nested response key does not borrow the frame-level metering position", async () => {
+  const key = `sk-${"E".repeat(48)}`;
+  // Only root-level `usage` and `response.usage*` are metering. A `response` key inside tool
+  // data is the caller's own field name, and its `usage` child is data too.
+  const frame =
+    `data: ${JSON.stringify({
+      response: {
+        candidates: [
+          {
+            content: {
+              parts: [
+                { functionCall: { name: "lookup", args: { response: { usage: { text: key } } } } },
+              ],
+            },
+          },
+        ],
+      },
+    })}\n\n`;
+
+  const output = await runTransform(createCredentialSseTransform(), [frame, "data: [DONE]\n\n"]);
+
+  assert.equal(output.includes(key), false, "a deeper response.usage is data, not metering");
+  assert.match(output, /\[REDACTED:openai\]/);
+});
