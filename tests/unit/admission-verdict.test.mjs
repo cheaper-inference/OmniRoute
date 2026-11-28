@@ -134,7 +134,8 @@ for (const profile of ["ci", "quality"]) {
       if (rule.disposition !== "required") continue;
       // The merge queue's base-check shards never apply to a pull request (a Mergify draft
       // included): there a skip passes, and a failure, a cancel or a missing result still fail.
-      const applicable = rule.when !== "omni-queue-base-check";
+      // The doc-pinned tests apply to a pull request without code, and this one carries code.
+      const applicable = !["omni-queue-base-check", "pr-without-code"].includes(rule.when);
       for (const status of ["failure", "cancelled", "skipped", "pending"]) {
         const changed = structuredClone(needs);
         changed[id].result = status;
@@ -203,6 +204,68 @@ test("docs-only can skip code lanes, but not the applicable docs gate", () => {
   assert.equal(run(needs).verdict, "PASS");
   needs["docs-sync-strict"].result = "skipped";
   assert.notEqual(run(needs).verdict, "PASS");
+});
+
+// 2026-11-28: a PR that changes only documents or message catalogs skips the unit, Vitest and
+// integration jobs, and tests that read such a file ran only in the omni-queue batch (#21358
+// turned batch b58 red). The test-doc-pinned job runs them on the PR; it is required there and
+// nowhere else.
+test("a PR without code must run the doc-pinned tests; a code PR and a push need not", () => {
+  assert.equal(policy.profiles.ci.jobs["test-doc-pinned"].when, "pr-without-code");
+  assert.equal(policy.profiles.ci.jobs["test-doc-pinned"].disposition, "required");
+  const withoutCode = {
+    "docs-only": {
+      docs: "true",
+      i18n: "false",
+      skips: ["code", "code-e2e", "code-or-i18n", "i18n"],
+    },
+    "catalog-only": {
+      docs: "false",
+      i18n: "true",
+      skips: ["code", "code-e2e", "code-or-docs", "docs"],
+    },
+    "docs and catalogs": { docs: "true", i18n: "true", skips: ["code", "code-e2e"] },
+  };
+  for (const [name, { docs, i18n, skips }] of Object.entries(withoutCode)) {
+    const candidate = () => {
+      const needs = needsFor("ci", {
+        code: "false",
+        docs,
+        i18n,
+        workflow: "false",
+        testsOnly: "false",
+      });
+      for (const [id, job] of Object.entries(policy.profiles.ci.jobs)) {
+        if (skips.includes(job.when)) needs[id].result = "skipped";
+      }
+      return needs;
+    };
+    assert.equal(run(candidate()).verdict, "PASS", name);
+    for (const status of ["skipped", "failure", "cancelled", "pending"]) {
+      const needs = candidate();
+      needs["test-doc-pinned"].result = status;
+      const result = run(needs);
+      assert.equal(result.verdict, "FAIL", `${name}: ${status}`);
+      assert.ok(result.errors.some((error) => error.startsWith("test-doc-pinned: ")));
+    }
+    const missing = candidate();
+    delete missing["test-doc-pinned"];
+    assert.equal(run(missing).verdict, "FAIL", `${name}: missing`);
+  }
+
+  // With code in the diff the unit, Vitest and integration jobs run every test.
+  const codePr = needsFor("ci");
+  codePr["test-doc-pinned"].result = "skipped";
+  assert.equal(run(codePr).verdict, "PASS");
+  codePr["test-doc-pinned"].result = "failure";
+  assert.equal(run(codePr).verdict, "FAIL", "a job that ran and failed is never waived");
+
+  for (const event of ["push", "workflow_dispatch", "merge_group"]) {
+    const needs = needsFor("ci");
+    needs["pr-test-policy"].result = "skipped";
+    needs["test-doc-pinned"].result = "skipped";
+    assert.equal(run(needs, { ...context, event }).verdict, "PASS", event);
+  }
 });
 
 test("catalog-only still requires i18n validation", () => {
@@ -372,18 +435,39 @@ for (const profile of ["ci", "quality"]) {
   });
 }
 
-// Full-matrix lane (2026-10-27): E2E, Electron, package, integration, ecosystem, protocol
-// clients and Bun run on push / dispatch / merge_group and on the Mergify queue candidate,
-// not on every push to an ordinary PR (the org's Free plan caps hosted runners at 20 jobs).
+// Full-matrix lane (2026-10-27): E2E, Electron, package, ecosystem, protocol clients and Bun
+// run on push / dispatch / merge_group and on the Mergify queue candidate, not on every push
+// to an ordinary PR (the org's Free plan caps hosted runners at 20 jobs). Integration left
+// this lane on 2026-11-28: it only ran in the omni-queue batch, so a PR that broke it was
+// green on its own and red in the batch (#21405, #21356).
 const FULL_LANE = Object.entries(policy.profiles.ci.jobs)
   .filter(([, job]) => job.when.startsWith("full-"))
   .map(([id]) => id);
 
 test("full-matrix lanes cover the heavy jobs and nothing the fast lane needs", () => {
-  for (const id of ["test-e2e", "electron-package-smoke", "package-artifact", "test-integration"])
+  for (const id of ["test-e2e", "electron-package-smoke", "package-artifact", "test-ecosystem"])
     assert.ok(FULL_LANE.includes(id), `${id} belongs to the full-matrix lane`);
-  for (const id of ["lint", "build", "test-unit", "test-vitest", "test-coverage", "test-security"])
+  for (const id of [
+    "lint",
+    "build",
+    "test-unit",
+    "test-vitest",
+    "test-coverage",
+    "test-security",
+    "test-integration",
+  ])
     assert.ok(!FULL_LANE.includes(id), `${id} must keep running on every code PR`);
+});
+
+test("an ordinary code PR cannot skip the integration suite", () => {
+  const needs = needsFor("ci");
+  for (const id of FULL_LANE) needs[id].result = "skipped";
+  needs["test-integration"].result = "skipped";
+  assert.notEqual(run(needs).verdict, "PASS");
+  assert.equal(
+    policy.profiles.ci.jobs["test-integration"].when,
+    policy.profiles.ci.jobs["test-unit"].when
+  );
 });
 
 test("an ordinary code PR may skip the full-matrix lanes; the queue candidate and push may not", () => {
@@ -398,7 +482,7 @@ test("an ordinary code PR may skip the full-matrix lanes; the queue candidate an
 test("a full-matrix lane that ran and failed still fails an ordinary PR", () => {
   const needs = needsFor("ci");
   for (const id of FULL_LANE) needs[id].result = "skipped";
-  needs["test-integration"].result = "failure";
+  needs["test-ecosystem"].result = "failure";
   assert.notEqual(run(needs).verdict, "PASS");
 });
 

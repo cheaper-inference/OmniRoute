@@ -24,6 +24,7 @@ The CI and Quality Gates workflows each emit a stable verdict: `Gate / CI` and
 as required or advisory. An applicable required job must succeed: missing,
 cancelled, skipped, pending and unknown results cannot establish PASS. A valid
 docs-only or catalog-only classification can make a code lane inapplicable;
+a PR without code then owes the `test-doc-pinned` job (condition `pr-without-code`) instead;
 a draft PR is not an accepted candidate. A `hotfix` label does not waive evidence.
 
 Both workflows cover PRs into main/release branches, pushes to `main`, manual dispatch
@@ -34,9 +35,12 @@ and merge groups use hosted runners for jobs that otherwise select self-hosted
 runners; sufficient hosted capacity must be verified before rollout.
 
 An ordinary PR runs the fast selection. The `full-code` and `full-code-e2e` lanes of the
-admission policy (E2E, integration, package artifact, Electron smoke, Bun SQLite, ecosystem
-and protocol clients) run only on a Mergify queue draft or on a full run:
-`gh workflow run ci.yml --ref <branch>`.
+admission policy (E2E, package artifact, Electron smoke, Bun SQLite, ecosystem and protocol
+clients) run only on a Mergify queue draft or on a full run:
+`gh workflow run ci.yml --ref <branch>`. The integration suite (`test-integration`, two
+shards) left those lanes on 2026-11-28 and runs on every ready code PR: while it ran only in
+the omni-queue batch, a PR that broke an integration test was green on its own and red in the
+batch.
 
 Each JSON receipt identifies the checked-out SHA, workflow run and attempt.
 The CLI rejects a checkout/event SHA mismatch. Workflow tests bind policy membership
@@ -572,6 +576,39 @@ Runs after `build`. Blocks merge on failure.
 | ---------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `test:vitest`    | MCP server (110 tools), autoCombo, cache — vitest runner | Yes                                                                                                           |
 | `test:vitest:ui` | UI component tests — vitest runner                       | **Blocking** — pre-existing failures are explicitly excluded in `vitest.config.ts`; new failures fail the job |
+
+### Job: `test-doc-pinned`
+
+Runs on a pull request without code that changes documents or message catalogs
+(`code != 'true'` and `docs == 'true'` or `i18n == 'true'`). Blocks merge on failure
+(admission condition `pr-without-code`, which mirrors the job's `if`).
+
+Such a PR skips the unit, Vitest and integration jobs, but some tests read a document or a
+catalog as a file (`AGENTS.md`, `docs/ops/OMNI_QUEUE.md`, `docs/openapi.yaml`,
+`src/i18n/messages/en.json`). Until 2026-11-28 they ran only in the omni-queue batch, where a
+docs PR that broke one turned the whole batch red.
+
+| Script                                        | Does                                                                                                                                          |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scripts/quality/select-doc-pinned-tests.mjs` | Lists the tracked test files that name a changed document or catalog, or a directory that contains it                                         |
+| `scripts/quality/run-doc-pinned-tests.mjs`    | Runs that list with the commands of `test:unit:ci:shard`, `test:integration:ci`, `test:vitest` and `test:vitest:ui`, read from `package.json` |
+
+A test names a file by a path literal, by an import (relative, or through the `@/` and
+`@omniroute/open-sse/` aliases), or by a template with interpolation, whose static directory
+counts (`docs/i18n/${locale}/...` names `docs/i18n`). One level of helpers is followed: a
+non-test module under `tests/` or `scripts/` that names the changed file pins every test that
+imports it or names its path. The selection errs on the side of running a test. A file no
+suite of this job collects (an e2e spec, a test of a sub-package) is listed in the job summary
+and not run.
+
+An empty selection ends the job before any install. With code in the diff the job skips: the
+unit, Vitest and integration jobs run every test.
+
+What the selection still cannot see, and so still runs only in the batch:
+
+- a document reached through two or more helper modules (a helper of a helper);
+- a document read by a script the test spawns without naming the script's path as a literal,
+  or by a module under `src/` or `open-sse/` that the test imports.
 
 ### Nightly workflows (scheduled, advisory)
 

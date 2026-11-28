@@ -177,7 +177,9 @@ jobs:
             fi
             sleep "$((attempt * 3 - 1))"
           done
-          git diff --name-only "$BASE_SHA" "$HEAD_SHA" > changed-files.txt
+          # --no-renames: with rename detection the diff lists only the destination, so
+          # `git mv src/lib/foo.ts docs/foo.ts` read as docs-only and skipped build and tests.
+          git diff --name-only --no-renames "$BASE_SHA" "$HEAD_SHA" > changed-files.txt
           node scripts/quality/classify-pr-changes.mjs changed-files.txt >> "$GITHUB_OUTPUT"
 
   lint:
@@ -1809,10 +1811,10 @@ jobs:
     timeout-minutes: 15
     # needs: changes (not build) — no artifact consumed; see test-unit note.
     needs: changes
-    # Full-matrix lane (2026-10-27): ordinary PRs skip it; push, dispatch, merge_group and the
-    # Mergify queue candidate run it (admission condition full-code). Before a manual merge:
-    # gh workflow run ci.yml --ref <branch>.
-    if: ${{ github.event_name != 'pull_request' || (needs.changes.outputs.code == 'true' && needs.changes.outputs.queueCandidate == 'true') }}
+    # Every ready code PR since 2026-11-28 (admission condition code, the unit suite's guard).
+    # From 2026-10-27 it was a full-matrix lane that ordinary PRs skipped, so a PR that broke
+    # an integration test was green on its own and red in the omni-queue batch (#21405, #21356).
+    if: ${{ github.event_name != 'pull_request' || (needs.changes.outputs.code == 'true' && (github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true')) }}
     strategy:
       fail-fast: false
       matrix:
@@ -1840,6 +1842,76 @@ jobs:
         env:
           TEST_SHARD: ${{ matrix.shard }}/2
         run: npm run test:integration:ci
+
+  # A PR that changes only documents or message catalogs skips the unit, Vitest and integration
+  # jobs (code == 'false'), but some tests read such a file (AGENTS.md, docs/ops/OMNI_QUEUE.md,
+  # docs/openapi.yaml, src/i18n/messages/en.json, ...). They ran only in the omni-queue batch:
+  # #21358 trimmed AGENTS.md, was green on its own and turned batch b58 red. This job runs, on
+  # the PR, the tests that name a changed document or catalog, with the commands of the suites
+  # that run them in the batch. With code in the diff those suites run every test, so the job
+  # skips. The `if` must stay identical to the admission condition pr-without-code.
+  test-doc-pinned:
+    name: Doc-pinned Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: changes
+    if: ${{ github.event_name == 'pull_request' && (github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true') && needs.changes.outputs.code != 'true' && (needs.changes.outputs.docs == 'true' || needs.changes.outputs.i18n == 'true') }}
+    env:
+      JWT_SECRET: ci-test-secret-with-sufficient-length-for-validation
+      API_KEY_SECRET: ci-test-api-key-secret-long
+      DISABLE_SQLITE_AUTO_BACKUP: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          package-manager-cache: false
+          node-version: ${{ env.CI_NODE_VERSION }}
+      # The two commits the classifier diffs, so the selection reads the file list that made
+      # this a run without code. --no-renames also lists the old path of a renamed document: a
+      # test that still reads it fails in the batch. The selector needs no dependencies, so an
+      # empty selection ends the job here, before any install.
+      - name: Select the tests pinned to the changed documents
+        id: select
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin "$BASE_SHA" "$HEAD_SHA"
+          git diff --name-only --no-renames "$BASE_SHA" "$HEAD_SHA" > changed-files.txt
+          node scripts/quality/select-doc-pinned-tests.mjs changed-files.txt > doc-pinned-tests.txt
+          COUNT="$(grep -c . doc-pinned-tests.txt || true)"
+          echo "count=$COUNT" >> "$GITHUB_OUTPUT"
+          if [ "$COUNT" = "0" ]; then
+            echo "Doc-pinned tests: none. No test reads the changed documents or message catalogs." >> "$GITHUB_STEP_SUMMARY"
+            echo "No test reads the changed documents or message catalogs: nothing to run."
+            exit 0
+          fi
+          echo "Doc-pinned tests: $COUNT test file(s) read the changed documents or message catalogs." >> "$GITHUB_STEP_SUMMARY"
+          node scripts/quality/run-doc-pinned-tests.mjs doc-pinned-tests.txt plan
+      - uses: ./.github/actions/npm-ci-retry
+        id: install
+        if: ${{ steps.select.outputs.count != '0' }}
+        with:
+          cache: ${{ github.event_name == 'pull_request' }}
+      - if: ${{ steps.select.outputs.count != '0' }}
+        run: npm run check:node-runtime
+      # One step per suite: a red suite does not hide the next one, and only the integration
+      # suite gets the shared DATA_DIR / INITIAL_PASSWORD of the test-integration job.
+      - name: Unit tests pinned to the changed documents
+        if: ${{ steps.select.outputs.count != '0' }}
+        run: node scripts/quality/run-doc-pinned-tests.mjs doc-pinned-tests.txt unit
+      - name: Vitest tests pinned to the changed documents
+        if: ${{ !cancelled() && steps.select.outputs.count != '0' && steps.install.outcome == 'success' }}
+        run: node scripts/quality/run-doc-pinned-tests.mjs doc-pinned-tests.txt vitest
+      - name: Integration tests pinned to the changed documents
+        if: ${{ !cancelled() && steps.select.outputs.count != '0' && steps.install.outcome == 'success' }}
+        env:
+          INITIAL_PASSWORD: ci-test-password-for-integration
+          DATA_DIR: /tmp/omniroute-ci-doc-pinned
+        run: node scripts/quality/run-doc-pinned-tests.mjs doc-pinned-tests.txt integration
 
   test-security:
     name: Security Tests
@@ -1964,6 +2036,7 @@ jobs:
       - test-coverage
       - test-e2e
       - test-integration
+      - test-doc-pinned
       - test-security
       - test-ecosystem
       - test-protocols-e2e
