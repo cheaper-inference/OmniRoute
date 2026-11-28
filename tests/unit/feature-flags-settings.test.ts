@@ -87,17 +87,15 @@ const {
 // CODEBUDDY_TELEMETRY_ENABLED (#18398, codebuddy-intl turn reports, default off) takes it to 137.
 // AGENT_SESSION_MESSAGES_ENABLED (#14864, opt-in session turn capture, default off) takes it to 138.
 // AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED (default off) takes it to 139.
-// ANNOUNCEMENT_SEVERITY_ENABLED (public announcement severity + expiry reader, default off) takes it to 139.
-// ELECTRON_LOCAL_PORT_FALLBACK_ENABLED (desktop next-free-port search, default off) takes it to 139.
-// PLUGIN_MARKETPLACE_INTEGRITY_ENABLED (signed marketplace install, default off) takes it to 139.
-// STREAM_LENGTH_CONTINUATION_ENABLED (bounded continuation after a genuine length finish, default off) takes it to 139.
-// MANAGED_UPDATE_ROLLBACK_ENABLED (dashboard update with automatic rollback, default off) takes it to 139.
-const EXPECTED_FEATURE_FLAG_COUNT = 139;
-// COMBO_REASONING_HOLDBACK_ENABLED (opt-in reasoning holdback before the first answer, default off) takes it to 139.
-// COMBO_STREAM_CHECKPOINT_ENABLED (opt-in resume of a cut combo stream at the next target, default off) takes it to 140.
-const EXPECTED_FEATURE_FLAG_COUNT = 140;
-// OMNIROUTE_RTK_STRUCTURAL_RENDERERS_ENABLED (opt-in RTK structural diff rendering, default off) to 139.
-const EXPECTED_FEATURE_FLAG_COUNT = 139;
+// ANNOUNCEMENT_SEVERITY_ENABLED (public announcement severity + expiry reader, default off) takes it to 140.
+// ELECTRON_LOCAL_PORT_FALLBACK_ENABLED (desktop next-free-port search, default off) takes it to 141.
+// PLUGIN_MARKETPLACE_INTEGRITY_ENABLED (signed marketplace install, default off) takes it to 142.
+// STREAM_LENGTH_CONTINUATION_ENABLED (bounded continuation after a genuine length finish, default off) takes it to 143.
+// MANAGED_UPDATE_ROLLBACK_ENABLED (dashboard update with automatic rollback, default off) takes it to 144.
+// COMBO_REASONING_HOLDBACK_ENABLED (opt-in reasoning holdback before the first answer, default off) takes it to 145.
+// COMBO_STREAM_CHECKPOINT_ENABLED (opt-in resume of a cut combo stream at the next target, default off) takes it to 146.
+// OMNIROUTE_RTK_STRUCTURAL_RENDERERS_ENABLED (opt-in RTK structural diff rendering, default off) takes it to 147.
+const EXPECTED_FEATURE_FLAG_COUNT = 147;
 // tool_call wrapper repair, default on) to 86; OPENCODE_V2_CLIENT_FINGERPRINT_ENABLED
 // (#16571, OpenCode v2 client fingerprint, default off) to 87.
 // tool_call wrapper repair, default on) to 86; CLAUDE_OAUTH_SUMMARIZED_THINKING_UNREDACTED

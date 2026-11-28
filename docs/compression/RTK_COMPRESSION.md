@@ -197,7 +197,8 @@ computed from the whole input, and drops blob ids and unchanged context. Dispatc
   the legacy RTK; the rule `rtk:structural:over-budget` is recorded so the incidence can be measured.
 - A project or global filter that matches the command, any explicitly enabled filter, or the matched
   filter being explicitly disabled keeps the legacy path. The `rtkConfig.renderers` allowlist is
-  matched against the format name (`git-diff`, `shell-grep`, `git-status`, a runner name for test output, and the listing formats below).
+  matched against the format name (`git-diff`, `shell-grep`, `git-status`, `docker-logs`, `json-output`,
+  `aws`, a runner name for test output, and the listing formats below).
 
 ### File listings
 
