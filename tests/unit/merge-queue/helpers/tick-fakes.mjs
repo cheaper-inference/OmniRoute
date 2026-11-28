@@ -905,7 +905,9 @@ export const OWNER_IDENTITY = Object.freeze({
  * for the re-run's verdict). The re-run tests ask for it with `flakyReruns: 1`.
  * config.deterministicChecks is [] here for the same reason (the shipped config lists jobs): the
  * re-run scenarios name their failing jobs freely ("Lint"); tick-deterministic-red.test.mjs sets
- * the list it tests on `h.config`.
+ * the list it tests on `h.config`. config.batch.windowFloor is batch.minSize here (the shipped
+ * config says 4), so the window scenarios still halve down to minSize; batch-window-floor.test.mjs
+ * sets the floor it tests on `h.config`.
  * @param {{mode?: "shadow"|"live", landing?: "merge-ff"|"squash-api", readOnly?: boolean,
  *          infraRetries?: number, actor?: "app"|"owner", landToken?: boolean,
  *          flakyReruns?: number, voice?: "app"|"owner", signing?: "none"|"ssh"}} [options]
@@ -943,6 +945,7 @@ export function createHarness({
     infraRetries,
     flakyReruns,
     deterministicChecks: [],
+    batch: { ...base.batch, windowFloor: base.batch.minSize },
   };
   /** A PR gate check run as github.listCheckRuns normalizes it. */
   const gateCheckRun = ({ id, name, state, suiteId, pull }) => {

@@ -73,8 +73,9 @@
 // amendFailedTick): a batch it loaded at the landing stage and did not land had its land status
 // withdrawn by the tick and goes back to "testing", and the withdrawals GitHub refused are stored.
 // With config.batch.adaptive the batch size is state.batchWindow (eligibility.currentBatchWindow):
-// halved when a root batch is red on its own PRs (onPrRed), one more when a root batch that
-// filled it lands or would land (growBatchWindow).
+// halved when a root batch is red on its own PRs (onPrRed), never below config.batch.windowFloor
+// (eligibility.batchWindowFloor), one more when a root batch that filled it lands or would land
+// (growBatchWindow).
 // LANES (config.lanes; eligibility.laneOf / selectLane): at a batch start an eligible PR whose
 // lane label an approver applied is composed ALONE ahead of the FIFO (inFlight.lane), a hotfix
 // first, then a base repair; a lane batch never waits and never moves the window, and a hotfix
@@ -3563,7 +3564,7 @@ class Tick {
     }
     // A root batch confirmed red by its own PRs (a base-red verdict, an infra failure and a
     // flaky job that passed its re-run never reach here; bisection segments returned above): the
-    // next root batches are smaller, down to batch.minSize. A suspected hang (a job that timed
+    // next root batches are smaller, down to batch.windowFloor. A suspected hang (a job that timed
     // out, not a failing test) and an unconfirmed verdict (a base check that timed out, for the
     // parked batch it settles and for any later batch on that base) leave the window as it is.
     // A lane batch (always one PR) never moves the window either.
@@ -4163,13 +4164,15 @@ class Tick {
 
   /**
    * Move the adaptive window (config.batch.adaptive only; without it nothing is stored) to
-   * `next(window)`, clamped to [minSize, maxSize], and store it in state.batchWindow.
+   * `next(window)`, clamped to [windowFloor, maxSize] (eligibility.batchWindowFloor), and store
+   * it in state.batchWindow.
    */
   moveBatchWindow(next, why) {
     if (!this.config.batch?.adaptive) return;
-    const { minSize, maxSize } = this.config.batch;
+    const { maxSize } = this.config.batch;
+    const floor = eligibilityModule.batchWindowFloor(this.config);
     const before = this.batchWindow();
-    const after = Math.min(maxSize, Math.max(minSize ?? 1, next(before)));
+    const after = Math.min(maxSize, Math.max(floor, next(before)));
     this.s.batchWindow = after;
     if (after !== before) this.note(`batch window ${before} → ${after} (${why})`);
   }

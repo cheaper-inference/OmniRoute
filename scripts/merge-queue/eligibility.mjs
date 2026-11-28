@@ -411,23 +411,36 @@ export function currentSuitePredicate(workflowRuns) {
 }
 
 /**
+ * The size the adaptive window never shrinks below: config.batch.windowFloor (validateConfig
+ * writes batch.minSize when the key is left out), else batch.minSize, else 1 (a config built by
+ * hand). It bounds the window only: selectBatch still starts a batch with fewer PRs than this
+ * when no more are eligible (batch.minSize and batch.maxWaitMinutes decide that).
+ * @param {QueueConfig} config
+ * @returns {number}
+ */
+export function batchWindowFloor(config) {
+  return config.batch.windowFloor ?? config.batch.minSize ?? 1;
+}
+
+/**
  * The batch size the next root batch fills (ctx.batchSize of selectBatch). Without
  * config.batch.adaptive it is config.batch.maxSize. With it, the window stored in
  * state.batchWindow, or config.batch.startSize (default maxSize) when the state has none (a new
  * state, or one written before the window existed: a loaded state's batchWindow, when present, is
- * a positive integer, as contracts.validateState checks); always clamped to [minSize, maxSize], so
- * a window stored before the config was lowered never exceeds the new maxSize.
+ * a positive integer, as contracts.validateState checks); always clamped to [windowFloor, maxSize]
+ * (batchWindowFloor), so a window stored before the config changed never exceeds the new maxSize
+ * and is never below the new floor.
  * @param {QueueConfig} config
  * @param {QueueState|null} state
  * @returns {number}
  */
 export function currentBatchWindow(config, state) {
-  const { maxSize, minSize } = config.batch;
+  const { maxSize } = config.batch;
   if (!config.batch.adaptive) return maxSize;
   const stored = state?.batchWindow;
   const start = config.batch.startSize ?? maxSize;
   const window = Number.isSafeInteger(stored) && stored >= 1 ? stored : start;
-  return Math.min(maxSize, Math.max(minSize ?? 1, window));
+  return Math.min(maxSize, Math.max(batchWindowFloor(config), window));
 }
 
 /**

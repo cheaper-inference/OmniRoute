@@ -374,7 +374,7 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  *                                       existed; code before it carries it along and ignores it)
  * @property {number} [batchWindow]      config.batch.adaptive only: the size of the next root
  *                                       batch (eligibility.currentBatchWindow reads it, clamped to
- *                                       [minSize, maxSize]); absent until the window first moves
+ *                                       [windowFloor, maxSize]); absent until the window first moves
  *                                       (and in documents written before it existed): startSize.
  *                                       When present, validateState requires a positive integer
  *                                       (the clamp to the configured sizes happens on read)

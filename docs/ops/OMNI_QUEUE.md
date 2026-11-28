@@ -632,15 +632,16 @@ the tick's log (`waiting: …`).
 ### The adaptive batch size (`batch.adaptive`)
 
 With `batch.adaptive` (the shipped config: `true`, `batch.startSize` 6, `batch.maxSize` 12,
-`batch.minSize` 1) the batch size is a window, stored in the state field `batchWindow`. A state
-without it uses `batch.startSize`. The window read is always clamped to `batch.minSize` ..
-`batch.maxSize`, so lowering `batch.maxSize` takes effect at once. The dashboard's header line
+`batch.windowFloor` 4, `batch.minSize` 1) the batch size is a window, stored in the state field
+`batchWindow`. A state without it uses `batch.startSize`. The window read is always clamped to
+`batch.windowFloor` .. `batch.maxSize`, so lowering `batch.maxSize` or raising
+`batch.windowFloor` takes effect at once. The dashboard's header line
 shows `batch window W (max M)`; the `batch-started` event of a FIFO batch names `window W`; a
 tick that moves it logs `batch window <before> → <after> (<why>)`.
 
 - **It grows by one** when a root batch (not a bisection segment, not a lane batch) that held at
   least as many PRs as the window lands, or would land in shadow mode, up to `batch.maxSize`.
-- **It halves** (rounded down, not below `batch.minSize`) when a root batch is red on its own PRs:
+- **It halves** (rounded down, not below `batch.windowFloor`) when a root batch is red on its own PRs:
   classified PR-red against a base verdict (the bare base is green, or red with other failures).
   A batch of one counts too (its PR is the culprit).
 - **It is not halved** for a suspected hang (`hang-suspected`: a job that hit its time limit, not a
@@ -649,6 +650,13 @@ tick that moves it logs `batch window <before> → <after> (<why>)`.
   infrastructure failure or a timeout of the candidate, and for a batch that is green after its
   failed jobs were re-run (that batch lands, and grows the window when it was full).
 - **It never moves** for a lane batch (hotfix or base repair) or a bisection segment, green or red.
+
+**The floor (`batch.windowFloor`).** Halving alone takes a window of 6 to 3 and then to 1 after two
+red batches, and one-PR batches land slowly. With the shipped floor of 4 the window goes 6 → 4 and
+stays at 4 however many red batches follow. Without the key the floor is `batch.minSize`. The
+floor bounds the window only, never the batch: with fewer eligible PRs than the window, a smaller
+batch still starts once the oldest approval has waited `batch.maxWaitMinutes`, down to
+`batch.minSize` PRs.
 
 Shadow mode moves the window the same way. Without `batch.adaptive` every FIFO batch takes up to
 `batch.maxSize` and no `batchWindow` is written.
@@ -1303,6 +1311,7 @@ differ.
 | `batch.maxSize`          | integer 1 to 32                                              | none; shipped `12`                                                         | Most PRs in one batch. With `batch.adaptive` the ceiling the window can grow to.                                                                                                                                                                                                                                                                                                                                                                          |
 | `batch.adaptive`         | boolean                                                      | `false`; shipped `true`                                                    | The batch size is a window (`batchWindow` in the state): halved after a root batch whose own PRs made it red, one more after a full root batch lands or would land. A lane batch or a bisection segment never moves it; a suspected hang (a job that hit its time limit) does not halve it; nor does a red verdict that rests on a base check that timed out (see [Batch selection](#batch-selection)). `false`: every batch takes up to `batch.maxSize`. |
 | `batch.startSize`        | integer from `batch.minSize` to `batch.maxSize`              | `batch.maxSize`; shipped `6`                                               | With `batch.adaptive`, the window of a state that has none yet.                                                                                                                                                                                                                                                                                                                                                                                           |
+| `batch.windowFloor`      | integer from `batch.minSize` to `batch.startSize`            | `batch.minSize`; shipped `4`                                               | With `batch.adaptive`, the smallest window: a red root batch halves the window no lower than this. It never makes a batch wait for that many PRs (see [Batch selection](#batch-selection)).                                                                                                                                                                                                                                                               |
 | `batch.minSize`          | integer 1 to 32, not above `batch.maxSize`                   | none; shipped `1`                                                          | Fewest eligible PRs to start a batch. Below it the queue waits, whatever `batch.maxWaitMinutes` says.                                                                                                                                                                                                                                                                                                                                                     |
 | `batch.maxWaitMinutes`   | integer 0 to 1440                                            | none; shipped `10`                                                         | With fewer eligible PRs than the batch size (`batch.maxSize`, or the window with `batch.adaptive`), how long the oldest approval waits for more before a smaller batch starts.                                                                                                                                                                                                                                                                            |
 | `landing.mode`           | `merge-ff` or `squash-api`                                   | none; shipped `merge-ff`                                                   | How a green batch lands (see [Landing modes](#landing-modes-landingmode)).                                                                                                                                                                                                                                                                                                                                                                                |
