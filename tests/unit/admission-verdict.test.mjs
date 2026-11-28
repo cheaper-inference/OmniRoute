@@ -134,7 +134,8 @@ for (const profile of ["ci", "quality"]) {
       if (rule.disposition !== "required") continue;
       // The merge queue's base-check shards never apply to a pull request (a Mergify draft
       // included): there a skip passes, and a failure, a cancel or a missing result still fail.
-      const applicable = rule.when !== "omni-queue-base-check";
+      // The doc-pinned tests apply to a docs-only pull request, and this one carries code.
+      const applicable = !["omni-queue-base-check", "pr-docs-only"].includes(rule.when);
       for (const status of ["failure", "cancelled", "skipped", "pending"]) {
         const changed = structuredClone(needs);
         changed[id].result = status;
@@ -203,6 +204,67 @@ test("docs-only can skip code lanes, but not the applicable docs gate", () => {
   assert.equal(run(needs).verdict, "PASS");
   needs["docs-sync-strict"].result = "skipped";
   assert.notEqual(run(needs).verdict, "PASS");
+});
+
+// 2026-11-28: a docs-only PR skips the unit, Vitest and integration jobs, and tests that read a
+// document as a file ran only in the omni-queue batch (#21358 turned batch b58 red). The
+// test-doc-pinned job runs them on the PR; it is required there and nowhere else.
+test("a docs-only PR must run the doc-pinned tests; a code PR and a push need not", () => {
+  assert.equal(policy.profiles.ci.jobs["test-doc-pinned"].when, "pr-docs-only");
+  assert.equal(policy.profiles.ci.jobs["test-doc-pinned"].disposition, "required");
+  const docsOnly = () => {
+    const needs = needsFor("ci", {
+      code: "false",
+      docs: "true",
+      i18n: "false",
+      workflow: "false",
+      testsOnly: "false",
+    });
+    for (const [id, job] of Object.entries(policy.profiles.ci.jobs)) {
+      if (["code", "code-e2e", "code-or-i18n", "i18n"].includes(job.when))
+        needs[id].result = "skipped";
+    }
+    return needs;
+  };
+  assert.equal(run(docsOnly()).verdict, "PASS");
+  for (const status of ["skipped", "failure", "cancelled", "pending"]) {
+    const needs = docsOnly();
+    needs["test-doc-pinned"].result = status;
+    const result = run(needs);
+    assert.equal(result.verdict, "FAIL", status);
+    assert.ok(result.errors.some((error) => error.startsWith("test-doc-pinned: ")));
+  }
+  const missing = docsOnly();
+  delete missing["test-doc-pinned"];
+  assert.equal(run(missing).verdict, "FAIL");
+
+  // With code in the diff the unit, Vitest and integration jobs run every test.
+  const codePr = needsFor("ci");
+  codePr["test-doc-pinned"].result = "skipped";
+  assert.equal(run(codePr).verdict, "PASS");
+  codePr["test-doc-pinned"].result = "failure";
+  assert.equal(run(codePr).verdict, "FAIL", "a job that ran and failed is never waived");
+
+  // A catalog-only PR changes no document.
+  const catalogOnly = needsFor("ci", {
+    code: "false",
+    docs: "false",
+    i18n: "true",
+    workflow: "false",
+    testsOnly: "false",
+  });
+  for (const [id, job] of Object.entries(policy.profiles.ci.jobs)) {
+    if (["code", "code-e2e", "code-or-docs", "docs", "pr-docs-only"].includes(job.when))
+      catalogOnly[id].result = "skipped";
+  }
+  assert.equal(run(catalogOnly).verdict, "PASS");
+
+  for (const event of ["push", "workflow_dispatch", "merge_group"]) {
+    const needs = needsFor("ci");
+    needs["pr-test-policy"].result = "skipped";
+    needs["test-doc-pinned"].result = "skipped";
+    assert.equal(run(needs, { ...context, event }).verdict, "PASS", event);
+  }
 });
 
 test("catalog-only still requires i18n validation", () => {

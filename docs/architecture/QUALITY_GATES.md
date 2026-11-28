@@ -24,6 +24,7 @@ The CI and Quality Gates workflows each emit a stable verdict: `Gate / CI` and
 as required or advisory. An applicable required job must succeed: missing,
 cancelled, skipped, pending and unknown results cannot establish PASS. A valid
 docs-only or catalog-only classification can make a code lane inapplicable;
+a docs-only PR then owes the `test-doc-pinned` job (condition `pr-docs-only`) instead;
 a draft PR is not an accepted candidate. A `hotfix` label does not waive evidence.
 
 Both workflows cover PRs into main/release branches, pushes to `main`, manual dispatch
@@ -545,6 +546,25 @@ Runs after `build`. Blocks merge on failure.
 | ---------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `test:vitest`    | MCP server (110 tools), autoCombo, cache — vitest runner | Yes                                                                                                           |
 | `test:vitest:ui` | UI component tests — vitest runner                       | **Blocking** — pre-existing failures are explicitly excluded in `vitest.config.ts`; new failures fail the job |
+
+### Job: `test-doc-pinned`
+
+Runs on a pull request whose diff is documents only (`docs == 'true'` and `code != 'true'`).
+Blocks merge on failure (admission condition `pr-docs-only`).
+
+A docs-only PR skips the unit, Vitest and integration jobs, but some tests read a document as
+a file (`AGENTS.md`, `docs/ops/OMNI_QUEUE.md`, `docs/openapi.yaml`). Until 2026-11-28 they ran
+only in the omni-queue batch, where a docs PR that broke one turned the whole batch red.
+
+| Script                                        | Does                                                                                                                                          |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scripts/quality/select-doc-pinned-tests.mjs` | Lists the test files under `tests/` whose path literals name a changed document, or a directory that contains it                              |
+| `scripts/quality/run-doc-pinned-tests.mjs`    | Runs that list with the commands of `test:unit:ci:shard`, `test:integration:ci`, `test:vitest` and `test:vitest:ui`, read from `package.json` |
+
+An empty selection ends the job before any install. With code in the diff the job skips: the
+unit, Vitest and integration jobs run every test. The selection cannot see a document that a
+test reads through a helper module or through a script it spawns; those tests still run only
+in the batch.
 
 ### Nightly workflows (scheduled, advisory)
 

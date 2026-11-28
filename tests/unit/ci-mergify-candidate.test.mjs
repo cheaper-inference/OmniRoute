@@ -139,7 +139,8 @@ test("an official queue draft enables every applicable required CI lane", () => 
   assert.equal(values["needs.changes.outputs.queueCandidate"], "true");
   for (const id of required) {
     const job = workflow.jobs[id];
-    assert.equal(scheduled(id, values), true, id);
+    // The doc-pinned tests apply to a docs-only diff, and this candidate carries code.
+    assert.equal(scheduled(id, values), policy.profiles.ci.jobs[id].when !== "pr-docs-only", id);
     if (String(job.if).includes("needs.changes.")) {
       assert.ok([job.needs].flat().includes("changes"), `${id} must receive classifier outputs`);
     }
@@ -194,7 +195,7 @@ test("an omni-queue candidate push enables every applicable required CI lane", (
   const values = jobValues(omniQueuePush);
   assert.equal(values["needs.changes.outputs.queueCandidate"], "false", "not a Mergify draft");
   for (const id of required) {
-    const prOnly = policy.profiles.ci.jobs[id].when === "pr";
+    const prOnly = ["pr", "pr-docs-only"].includes(policy.profiles.ci.jobs[id].when);
     assert.equal(scheduled(id, values), !prOnly, id);
   }
   assert.equal(condition(workflow.jobs["admission-verdict"].if, values), true);
@@ -222,12 +223,15 @@ const fullLane = new Set(
 );
 
 test("ready PRs run the fast lane, skip the full matrix, and classification still rules", () => {
-  for (const id of required)
+  for (const id of required) {
+    // `ready` carries code: the doc-pinned tests are for a docs-only diff (asserted below).
+    const skipped = fullLane.has(id) || policy.profiles.ci.jobs[id].when === "pr-docs-only";
     assert.equal(
       scheduled(id, jobValues(ready)),
-      !fullLane.has(id),
-      `${id} ${fullLane.has(id) ? "is full-matrix only" : "must run on a ready PR"}`
+      !skipped,
+      `${id} ${skipped ? "does not run on a ready code PR" : "must run on a ready PR"}`
     );
+  }
   const docsOnly = jobValues({
     ...queue,
     "needs.changes.outputs.code": "false",
@@ -243,7 +247,96 @@ test("ready PRs run the fast lane, skip the full matrix, and classification stil
   ])
     assert.equal(condition(workflow.jobs[id].if, docsOnly), false, id);
   assert.equal(condition(workflow.jobs["docs-sync-strict"].if, docsOnly), true);
+  assert.equal(condition(workflow.jobs["test-doc-pinned"].if, docsOnly), true);
   assert.equal(workflow.jobs["admission-verdict"].if, ADMISSION_IF);
+});
+
+// 2026-11-28: a docs-only PR skips the unit, Vitest and integration jobs (code=false), but some
+// tests read a document as a file. #21358 trimmed AGENTS.md, was green on its own and broke
+// tests/unit/routing-strategy-docs-sync-15159.test.ts in the omni-queue batch b58. The
+// test-doc-pinned job runs, on the PR, the tests whose path literals name a changed document.
+test("the doc-pinned tests run on a pull request with documents and no code, and only there", () => {
+  const job = workflow.jobs["test-doc-pinned"];
+  assert.equal(job.name, "Doc-pinned Tests");
+  assert.ok([job.needs].flat().includes("changes"));
+  assert.ok(Number(job["timeout-minutes"]) > 0);
+  const docsPr = { ...ready, "needs.changes.outputs.code": "false" };
+  assert.equal(scheduled("test-doc-pinned", jobValues(docsPr)), true);
+  const never = {
+    "a code PR (the suites run every test)": ready,
+    "a catalog-only PR": { ...docsPr, "needs.changes.outputs.docs": "false" },
+    "an ordinary draft": { ...docsPr, "github.event.pull_request.draft": true },
+    "an omni-queue candidate push": omniQueuePush,
+    "a push with a docs-only classification": {
+      ...omniQueuePush,
+      "github.ref": "refs/heads/main",
+      "needs.changes.outputs.code": "false",
+    },
+    "a manual dispatch": { ...omniQueuePush, "github.event_name": "workflow_dispatch" },
+    "a merge group": { ...omniQueuePush, "github.event_name": "merge_group" },
+  };
+  for (const [name, values] of Object.entries(never))
+    assert.equal(scheduled("test-doc-pinned", jobValues(values)), false, name);
+
+  // Required by Gate / CI exactly where it runs.
+  assert.ok(workflow.jobs["admission-verdict"].needs.includes("test-doc-pinned"));
+  assert.equal(policy.profiles.ci.jobs["test-doc-pinned"].when, "pr-docs-only");
+  assert.equal(policy.profiles.ci.jobs["test-doc-pinned"].disposition, "required");
+  assert.equal(job["continue-on-error"], undefined);
+});
+
+test("the doc-pinned job reads the pull request only through env, and runs the batch's suites", () => {
+  const { steps, env } = workflow.jobs["test-doc-pinned"];
+  // No expression is expanded inside a script: event values reach the shell as env only.
+  for (const step of steps.filter((step) => step.run))
+    assert.ok(!step.run.includes("${{"), `expression inside run: ${step.name}`);
+  assert.equal(steps[0].with["persist-credentials"], false);
+
+  const select = steps.find((step) => step.id === "select");
+  assert.deepEqual(select.env, {
+    BASE_SHA: "${{ github.event.pull_request.base.sha }}",
+    HEAD_SHA: "${{ github.event.pull_request.head.sha }}",
+  });
+  // The classifier's two commits; --no-renames also lists the old path of a renamed document.
+  assert.ok(select.run.includes('git fetch --no-tags --depth=1 origin "$BASE_SHA" "$HEAD_SHA"'));
+  assert.ok(
+    select.run.includes(
+      'git diff --name-only --no-renames "$BASE_SHA" "$HEAD_SHA" > changed-files.txt'
+    )
+  );
+  assert.ok(
+    select.run.includes(
+      "node scripts/quality/select-doc-pinned-tests.mjs changed-files.txt > doc-pinned-tests.txt"
+    )
+  );
+  assert.ok(select.run.includes('>> "$GITHUB_STEP_SUMMARY"'), "an empty selection says so");
+
+  // Nothing selected: no install, no run, a green job in seconds.
+  const afterSelect = steps.slice(steps.indexOf(select) + 1);
+  assert.ok(afterSelect.length >= 4);
+  for (const step of afterSelect)
+    assert.ok(
+      String(step.if).includes("steps.select.outputs.count != '0'"),
+      step.name ?? step.uses
+    );
+
+  const runner = (suite) =>
+    steps.find(
+      (step) =>
+        step.run === `node scripts/quality/run-doc-pinned-tests.mjs doc-pinned-tests.txt ${suite}`
+    );
+  for (const suite of ["unit", "vitest", "integration"]) assert.ok(runner(suite), suite);
+  // The integration suite gets the environment of the test-integration job; the unit and
+  // Vitest runs keep one throwaway DATA_DIR per test process (tests/_setup/isolateDataDir.ts).
+  const integrationEnv = workflow.jobs["test-integration"].env;
+  assert.equal(runner("integration").env.INITIAL_PASSWORD, integrationEnv.INITIAL_PASSWORD);
+  assert.ok(runner("integration").env.DATA_DIR);
+  for (const key of ["JWT_SECRET", "API_KEY_SECRET", "DISABLE_SQLITE_AUTO_BACKUP"])
+    assert.equal(env[key], workflow.jobs["test-unit"].env[key], key);
+  for (const scope of [env, runner("unit").env ?? {}, runner("vitest").env ?? {}]) {
+    assert.equal(scope.DATA_DIR, undefined);
+    assert.equal(scope.INITIAL_PASSWORD, undefined);
+  }
 });
 
 // 2026-11-28: integration ran only in the omni-queue batch, so a PR that broke it was green on

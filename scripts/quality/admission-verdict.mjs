@@ -26,6 +26,11 @@ const CONDITIONS = new Set([
   // "self", written by scripts/merge-queue/candidate-base.mjs) and skip on every other event.
   // Not applicable means a skip passes, while a failure or a cancel still fails the gate.
   "omni-queue-base-check",
+  // A pull request whose diff is documents only (2026-11-28). The unit, Vitest and integration
+  // jobs skip it, so ci.yml's test-doc-pinned job runs the tests that read a changed document.
+  // On a code PR and on push / dispatch / merge_group those jobs already run every test, so
+  // there a skip passes, while a failure or a cancel still fails the gate.
+  "pr-docs-only",
 ]);
 const RESULTS = new Set(["success", "failure", "cancelled", "skipped"]);
 const FLAGS = ["code", "docs", "i18n", "workflow", "testsOnly"];
@@ -62,6 +67,8 @@ function applies(when, flags, event, context, outputs) {
       return true;
     case "pr":
       return event === "pull_request";
+    case "pr-docs-only":
+      return event === "pull_request" && flags.docs && !flags.code;
     case "code-or-docs":
       return flags.code || flags.docs;
     case "code-or-i18n":

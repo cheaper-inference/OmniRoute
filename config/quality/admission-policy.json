@@ -283,6 +283,11 @@
             "workflow"
           ]
         },
+        "test-doc-pinned": {
+          "when": "pr-docs-only",
+          "disposition": "required",
+          "domains": ["docs"]
+        },
         "test-security": {
           "when": "code",
           "disposition": "required",
