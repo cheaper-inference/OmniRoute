@@ -25,7 +25,7 @@ import {
   type RadarOffer,
 } from "./offersFeedSchema";
 import { RadarIntelFeedSchema, type RadarIntelFeed } from "./intelFeedSchema";
-import { applyFeed, type MergedEntry, type FeedModel } from "./applyFeed";
+import { applyFeed, type FeedModel, type MergedEntry } from "./applyFeed";
 import { findDefaultReferral } from "./referrals";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import {
@@ -100,6 +100,7 @@ export function baselineToMergedEntries(budgets: typeof FREE_MODEL_BUDGETS): Mer
     tos: b.tos,
     trainsOnPrompts: b.trainsOnPrompts,
     eligibilityGate: b.eligibilityGate,
+    gates: b.gates?.slice(),
     enabled: true,
     origin: "baseline" as const,
   }));
@@ -168,6 +169,7 @@ export function getRadarCatalog(deps: GetRadarCatalogDeps = {}): RadarCatalogRes
   const olderThanRelease = generatedAt === null || generatedAt.slice(0, 10) < curatedAt;
   const entries = applyFeed({
     baseline,
+    // The schema requires the nullable fields that non-strict Zod inference marks optional.
     feed: olderThanRelease ? [] : (feed.models as FeedModel[]),
     localOverrides: localOverrides ?? persistedState?.localOverrides ?? new Map(),
     tombstones: tombstones ?? persistedState?.tombstones ?? new Set(),

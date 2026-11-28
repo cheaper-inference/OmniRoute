@@ -1,21 +1,25 @@
 import {
-  computeFreeModelTotals,
   computePublicFreeHeadline,
   computeRowSumMirror,
-  type FreeModelBudget,
 } from "@omniroute/open-sse/config/freeModelCatalog.ts";
 import {
   FREE_CATALOG_CURATED_AT,
   FREE_MODEL_BUDGETS,
 } from "@omniroute/open-sse/config/freeModelCatalog.data.ts";
 import { REGISTRY } from "@omniroute/open-sse/config/providerRegistry.ts";
-import type { MergedEntry } from "@/lib/radar/applyFeed";
 import type { RadarFeedRowSum } from "@/lib/radar/feedSchema";
 import { getRadarCatalog } from "@/lib/radar";
 import { sumUsageTokensThisMonth } from "@/lib/db/usageSummary";
 import type { FreeTierSummary } from "@/shared/types/freeTierSummary";
 import { isAuthenticated } from "@/shared/utils/apiAuth";
 import { listNoCredentialProviders } from "@/shared/utils/providerCredentialRequirement";
+
+import {
+  computeBudgetTotals,
+  hasKnownGates,
+  toBudgetEntries,
+  type BudgetEntry,
+} from "./toBudgetEntry";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -26,28 +30,6 @@ const CORS = {
 const RELEASE_BY_KEY = new Map(
   FREE_MODEL_BUDGETS.map((entry) => [`${entry.provider}:${entry.modelId}`, entry])
 );
-
-type BudgetEntry = FreeModelBudget & { enabled?: boolean };
-
-/** Project the overlay onto the existing budget fields. */
-function toBudgetEntry(entry: MergedEntry): BudgetEntry {
-  return {
-    provider: entry.provider,
-    modelId: entry.modelId,
-    displayName: entry.displayName,
-    monthlyTokens: entry.monthlyTokens,
-    creditTokens: entry.creditTokens,
-    freeType: entry.freeType,
-    poolKey: entry.poolKey,
-    tos: entry.tos,
-    trainsOnPrompts: entry.trainsOnPrompts,
-    eligibilityGate: entry.eligibilityGate,
-    // The release catalog curates this fact about the upstream provider.
-    hardStopGuaranteed: RELEASE_BY_KEY.get(`${entry.provider}:${entry.modelId}`)
-      ?.hardStopGuaranteed,
-    enabled: entry.enabled,
-  };
-}
 
 function resolveRowSum(
   feedRowSum: RadarFeedRowSum | null | undefined,
@@ -73,7 +55,7 @@ function resolveRowSum(
   }
 
   const { method, liveTokens, retiredTokens, totalTokens, retiredShare } = computeRowSumMirror({
-    entries: releaseEntries,
+    entries: releaseEntries?.filter(hasKnownGates),
     asOf,
   });
   return {
@@ -97,22 +79,15 @@ function resolveServedCatalog({ entries, meta }: RadarCatalog): {
   const overlay = meta !== null && !meta.olderThanRelease ? meta : null;
   // The accessor has already applied local model state to the shipped catalog
   // when the feed is stale.
-  const servedEntries = overlay || meta?.olderThanRelease ? entries.map(toBudgetEntry) : undefined;
+  const servedEntries = overlay || meta?.olderThanRelease ? toBudgetEntries(entries) : undefined;
   return { overlay, servedEntries };
 }
 
-/**
- * The public headline over the served entries. Release-curated counting gates are
- * applied to the new figures; the legacy totals keep the existing overlay projection.
- */
 function computeServedHeadline(
   servedEntries: BudgetEntry[] | undefined
 ): Pick<FreeTierSummary, "realTokens" | "socialGatedTokens"> {
   const headline = computePublicFreeHeadline({
-    entries: servedEntries?.map((entry) => ({
-      ...entry,
-      gates: RELEASE_BY_KEY.get(`${entry.provider}:${entry.modelId}`)?.gates,
-    })),
+    entries: servedEntries?.filter(hasKnownGates),
   });
   return {
     realTokens: headline.steadyRecurringTokens,
@@ -165,7 +140,7 @@ export async function GET(req: Request): Promise<Response> {
   // access to the operator's local usage and remaining tokens.
   const authed = await isAuthenticated(req);
   const { overlay, servedEntries } = resolveServedCatalog(catalog);
-  const totals = computeFreeModelTotals({ excludeTosAvoid, entries: servedEntries });
+  const totals = computeBudgetTotals(servedEntries, excludeTosAvoid);
   const servedAt = new Date();
 
   const body: FreeTierSummary = {

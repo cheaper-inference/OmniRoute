@@ -19,12 +19,13 @@ import {
   TableRow,
 } from "@omniroute/ui-kit/table";
 import Card from "@/shared/components/Card";
+import type { FreeTierSummaryRow } from "@/shared/types/freeTierSummary";
 
 // ────────────────────────────────────────────────────────────────────────────
 // Types
 // ────────────────────────────────────────────────────────────────────────────
 
-export interface FreeBudgetPerModel {
+export interface FreeBudgetPerModel extends Pick<FreeTierSummaryRow, "eligibilityGate" | "gates"> {
   provider: string;
   modelId: string;
   displayName: string;
@@ -48,9 +49,9 @@ export interface FreeBudgetData {
   boostMonthlyTokens?: number;
   /** Providers that are permanently free but publish no token cap (rate/concurrency-limited). */
   uncappedProviders?: string[];
-  /** Pool-deduped tokens/mo behind a regional identity check — real quota, never in the headline. */
+  /** Pool-deduped tokens/mo behind non-social access requirements. */
   gatedRecurringTokens?: number;
-  /** Providers behind that check. */
+  /** Providers contributing to the gated total. */
   gatedProviders?: string[];
   headline?: string;
   /** ISO timestamp of the last catalog update. Absent/null → freshness is not shown. */
@@ -132,7 +133,7 @@ const DEFAULT_LABELS: FreeBudgetLabels = {
   uncapped:
     "Permanently free, no published cap (rate-limited) — real access, not counted in the headline:",
   gated: (tokens) =>
-    `~${tokens}/mo more behind a regional identity check — real quota, not counted in the headline:`,
+    `~${tokens}/mo more behind an access requirement (ID check, card or deposit). Real quota, not counted in the headline:`,
   tosRestricted: (count) =>
     `${count} model${count === 1 ? "" : "s"} flagged as ToS-restricted — you decide`,
   provider: "Provider",
@@ -186,7 +187,10 @@ function buildBarSegments(perModel: FreeBudgetPerModel[]): BarSegment[] {
   const seenPools = new Map<string, BarSegment>();
   const looseSegments: BarSegment[] = [];
 
-  for (const m of perModel) {
+  const openModels = perModel.filter(
+    (model) => !model.eligibilityGate && !model.gates?.some((gate) => gate !== "new-accounts-only")
+  );
+  for (const m of openModels) {
     if (!RECURRING_TYPES.has(m.freeType)) continue;
     if (m.monthlyTokens <= 0) continue;
 
@@ -694,7 +698,7 @@ export default function FreeBudgetCard() {
           segmentHint: t("segmentHint"),
           boost: (tokens) => t("boost", { tokens }),
           uncapped: t("uncapped"),
-          gated: (tokens) => t("gated", { tokens }),
+          gated: (tokens) => t("gatedQuota", { tokens }),
           tosRestricted: (count) => t("tosRestricted", { count }),
           provider: t("provider"),
           model: t("model"),
