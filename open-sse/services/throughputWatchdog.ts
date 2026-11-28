@@ -6,6 +6,8 @@
  * count as assistant output (and tool/reasoning phases suspend judgement).
  */
 
+import { hasAnyReasoningSignal } from "../utils/reasoningFields.ts";
+
 export interface ThroughputWatchdogOptions {
   enabled?: boolean;
   warmupMs?: number;
@@ -73,6 +75,7 @@ function parseEvent(event: string): ParsedEvent {
       if (typeof deltaRecord[key] === "string") useful += deltaRecord[key] as string;
     }
     if (
+      hasAnyReasoningSignal(deltaRecord) ||
       typeof deltaRecord.reasoning_content === "string" ||
       typeof deltaRecord.reasoning === "string"
     ) {
@@ -160,6 +163,7 @@ export class ThroughputWatchdog {
   private readonly decoder = new TextDecoder();
   private samples: Array<{ at: number; bytes: number }> = [];
   private protectedPhase = false;
+  private lastProtectedAt: number | null = null;
 
   constructor(options: ThroughputWatchdogOptions = {}) {
     this.enabled = options.enabled === true;
@@ -181,8 +185,14 @@ export class ThroughputWatchdog {
     for (const event of events) {
       const parsed = parseEvent(event);
       useful += parsed.usefulBytes;
-      if (parsed.protectedPhase) this.protectedPhase = true;
-      if (parsed.usefulBytes > 0) this.protectedPhase = false;
+      if (parsed.protectedPhase) {
+        this.protectedPhase = true;
+      } else if (parsed.usefulBytes > 0) {
+        this.protectedPhase = false;
+      }
+    }
+    if (this.protectedPhase) {
+      this.lastProtectedAt = at;
     }
     if (useful > 0) this.samples.push({ at, bytes: useful });
     const cutoff = at - this.windowMs;
@@ -190,7 +200,9 @@ export class ThroughputWatchdog {
     const windowBytes = this.samples.reduce((sum, sample) => sum + sample.bytes, 0);
     const elapsed = at - (this.startedAt ?? at);
     const rate = windowBytes / Math.max(1, this.windowMs / 1000);
-    const ready = elapsed >= this.warmupMs + this.windowMs;
+    const ready =
+      elapsed >= this.warmupMs + this.windowMs &&
+      (this.lastProtectedAt === null || at - this.lastProtectedAt >= this.windowMs);
     const measurable = windowBytes === 0 || windowBytes >= this.minimumBytes;
     const abort = ready && !this.protectedPhase && measurable && rate < this.minimumRate;
     return this.decision(abort, windowBytes, rate);
