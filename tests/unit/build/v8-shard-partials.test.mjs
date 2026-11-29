@@ -412,17 +412,17 @@ for (const [name, change, message] of [
   [
     "another candidate",
     rewriteManifest(2, (manifest) => (manifest.candidateSha = "b".repeat(40))),
-    /^Incompatible coverage shard identity$/,
+    /^Incompatible coverage shard identity \{"shard":2,"field":"candidateSha"\}$/,
   ],
   [
     "another attempt",
     rewriteManifest(2, (manifest) => (manifest.runAttempt = "2")),
-    /^Incompatible coverage shard identity$/,
+    /^Incompatible coverage shard identity \{"shard":2,"field":"runAttempt"\}$/,
   ],
   [
     "another run",
     rewriteManifest(2, (manifest) => (manifest.runId = "123")),
-    /^Incompatible coverage shard identity$/,
+    /^Incompatible coverage shard identity \{"shard":2,"field":"runId"\}$/,
   ],
   [
     "another shard under this shard's name",
@@ -432,7 +432,7 @@ for (const [name, change, message] of [
         recursive: true,
       });
     },
-    /^Incompatible coverage shard identity$/,
+    /^Incompatible coverage shard identity \{"shard":2,"field":"shard"\}$/,
   ],
   [
     "a missing shard",
@@ -696,59 +696,82 @@ test("prepare and merge-shard refuse a partial renamed as a raw artifact", posix
   assert.equal(merged.message, 'V8_EVIDENCE_INCOMPLETE:partial-in-raw-inventory {"shard":3}');
 });
 
+// Two checkouts of one tiny fixture repository, under different paths.
+async function twoCheckouts(label) {
+  const dir = fresh(label);
+  const firstRoot = join(dir, "packed-under");
+  const secondRoot = join(dir, "merged-under");
+  await mkdir(firstRoot, { recursive: true });
+  const env = {
+    ...process.env,
+    GIT_AUTHOR_NAME: "Coverage Fixture",
+    GIT_AUTHOR_EMAIL: "coverage@example.test",
+    GIT_COMMITTER_NAME: "Coverage Fixture",
+    GIT_COMMITTER_EMAIL: "coverage@example.test",
+  };
+  const git = (args, options = {}) => {
+    const result = spawnSync("git", args, { cwd: firstRoot, env, encoding: "utf8", ...options });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout.trim();
+  };
+  await writeFile(join(firstRoot, "tool.mjs"), "export const tool = (value) => value + 1;\n");
+  git(["init", "--quiet"]);
+  git(["add", "tool.mjs"]);
+  git(["commit", "--quiet", "-m", "fixture"]);
+  const sha = git(["rev-parse", "HEAD"]);
+  git(["clone", "--quiet", firstRoot, secondRoot], { cwd: dir });
+  return { dir, firstRoot, secondRoot, identity: { candidateSha: sha, runId, runAttempt: "1" } };
+}
+
+// One shard of the fixture: raw coverage written under packedRoot, sealed there, merged under
+// mergedRoot into <downloads>/coverage-partial-1-<index>.
+async function fixturePartial(
+  { dir, identity },
+  { index, total, packedRoot, mergedRoot, downloads }
+) {
+  const input = join(dir, "raw-" + index);
+  await mkdir(input, { recursive: true });
+  await writeFile(
+    join(input, rawName(0)),
+    JSON.stringify({
+      result: [
+        script(pathToFileURL(join(packedRoot, "tool.mjs")).href, [
+          block("tool", [[0, 40, index + 1]]),
+        ]),
+      ],
+    })
+  );
+  await packCoverageShard({
+    ...identity,
+    inputDirectory: input,
+    outputDirectory: join(dir, "sealed-" + index),
+    shard: index + "/" + total,
+    sourceRoot: packedRoot,
+  });
+  return mergeCoverageShard({
+    ...identity,
+    artifactDirectory: join(dir, "sealed-" + index),
+    outputDirectory: join(downloads, "coverage-partial-1-" + index),
+    shard: index + "/" + total,
+    sourceRoot: mergedRoot,
+  });
+}
+
 test(
   "a partial merged under another checkout path still matches its sealed manifest",
   posix,
   async () => {
     // A shard may fold an artifact sealed under another root: the partial names the root it
     // relocated the coverage to, the sealed manifest keeps the root it was packed under.
-    const dir = fresh("relocated");
-    const firstRoot = join(dir, "packed-under");
-    const secondRoot = join(dir, "merged-under");
-    await mkdir(firstRoot, { recursive: true });
-    const env = {
-      ...process.env,
-      GIT_AUTHOR_NAME: "Coverage Fixture",
-      GIT_AUTHOR_EMAIL: "coverage@example.test",
-      GIT_COMMITTER_NAME: "Coverage Fixture",
-      GIT_COMMITTER_EMAIL: "coverage@example.test",
-    };
-    const git = (args, options = {}) => {
-      const result = spawnSync("git", args, { cwd: firstRoot, env, encoding: "utf8", ...options });
-      assert.equal(result.status, 0, result.stderr);
-      return result.stdout.trim();
-    };
-    await writeFile(join(firstRoot, "tool.mjs"), "export const tool = (value) => value + 1;\n");
-    git(["init", "--quiet"]);
-    git(["add", "tool.mjs"]);
-    git(["commit", "--quiet", "-m", "fixture"]);
-    const sha = git(["rev-parse", "HEAD"]);
-    git(["clone", "--quiet", firstRoot, secondRoot], { cwd: dir });
-    const input = join(dir, "raw");
-    await mkdir(input);
-    await writeFile(
-      join(input, rawName(0)),
-      JSON.stringify({
-        result: [
-          script(pathToFileURL(join(firstRoot, "tool.mjs")).href, [block("tool", [[0, 40, 2]])]),
-        ],
-      })
-    );
-    const identity = { candidateSha: sha, runId, runAttempt: "1" };
+    const fixture = await twoCheckouts("relocated");
+    const { dir, firstRoot, secondRoot, identity } = fixture;
     const downloads = join(dir, "partials");
-    await packCoverageShard({
-      ...identity,
-      inputDirectory: input,
-      outputDirectory: join(dir, "sealed"),
-      shard: "1/1",
-      sourceRoot: firstRoot,
-    });
-    const manifest = await mergeCoverageShard({
-      ...identity,
-      artifactDirectory: join(dir, "sealed"),
-      outputDirectory: join(downloads, "coverage-partial-1-1"),
-      shard: "1/1",
-      sourceRoot: secondRoot,
+    const manifest = await fixturePartial(fixture, {
+      index: 1,
+      total: 1,
+      packedRoot: firstRoot,
+      mergedRoot: secondRoot,
+      downloads,
     });
     assert.equal(manifest.sourceRoot, secondRoot);
     assert.equal(manifest.partial.relocatedFiles, 1);
@@ -770,6 +793,54 @@ test(
   }
 );
 
+test("combine refuses partials merged under different checkout roots", posix, async () => {
+  // Shards on runners with different checkout paths (the self-hosted slots) merge partials that
+  // name different roots. A partial carries no transform evidence, so combine cannot project
+  // one layout onto the other: it refuses up front, with the reason and where to read more.
+  const fixture = await twoCheckouts("two-roots");
+  const { dir, firstRoot, secondRoot, identity } = fixture;
+  const downloads = join(dir, "partials");
+  for (const [index, root] of [
+    [1, firstRoot],
+    [2, secondRoot],
+  ])
+    await fixturePartial(fixture, {
+      index,
+      total: 2,
+      packedRoot: root,
+      mergedRoot: root,
+      downloads,
+    });
+  const error = await refusal(combineCoveragePartials, {
+    ...identity,
+    directory: downloads,
+    outputDirectory: join(dir, "aggregate"),
+    total: 2,
+    sourceRoot: secondRoot,
+  });
+  assert.equal(
+    error.message,
+    "V8_EVIDENCE_INCOMPLETE:partial-checkout-roots-differ partials from different checkout roots: " +
+      "the per-shard merge needs every shard on the same path; see docs/ops/RUNNER_BOX.md " +
+      JSON.stringify({ shard: 2, sourceRoot: secondRoot, firstSourceRoot: firstRoot })
+  );
+  // The same two shards merged under one root combine.
+  const same = join(dir, "same-root");
+  for (const index of [1, 2])
+    await fixturePartial(
+      { dir: join(dir, "again"), identity },
+      { index, total: 2, packedRoot: firstRoot, mergedRoot: firstRoot, downloads: same }
+    );
+  const receipt = await combineCoveragePartials({
+    ...identity,
+    directory: same,
+    outputDirectory: join(dir, "same-aggregate"),
+    total: 2,
+    sourceRoot: secondRoot,
+  });
+  assert.equal(receipt.status, "COMPLETE");
+});
+
 test("a shard refuses to merge an artifact that is not its own", posix, async () => {
   const artifactDirectory = join(plain.run.directory, "coverage-shard-1-2");
   const merge = (extra) =>
@@ -783,8 +854,14 @@ test("a shard refuses to merge an artifact that is not its own", posix, async ()
       sourceRoot: root,
       ...extra,
     });
-  assert.equal((await merge({ shard: "1/3" })).message, "Incompatible coverage shard identity");
-  assert.equal((await merge({ runAttempt: "2" })).message, "Incompatible coverage shard identity");
+  assert.equal(
+    (await merge({ shard: "1/3" })).message,
+    'Incompatible coverage shard identity {"shard":1,"field":"shard"}'
+  );
+  assert.equal(
+    (await merge({ runAttempt: "2" })).message,
+    'Incompatible coverage shard identity {"shard":2,"field":"runAttempt"}'
+  );
   assert.equal((await merge({ shard: "9/3" })).message, "Invalid coverage shard");
   const existing = fresh("existing");
   await mkdir(existing);

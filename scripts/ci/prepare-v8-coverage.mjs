@@ -873,22 +873,11 @@ async function admitCoverageArtifact({
     artifactNames = ["generated", "manifest.json", "raw"];
   if (JSON.stringify((await readdir(artifact)).sort(byCodeUnit)) !== JSON.stringify(artifactNames))
     throw new Error("Invalid coverage artifact layout");
-  if (
-    manifest.schemaVersion !== 1 ||
-    Object.entries(producerBinding).some(([key, value]) => manifest[key] !== value) ||
-    manifest.shard !== `${index}/${total}` ||
-    manifest.pathPolicy !== PATH_POLICY ||
-    typeof manifest.sourceRoot !== "string" ||
-    !isAbsolute(manifest.sourceRoot) ||
-    resolve(manifest.sourceRoot) !== manifest.sourceRoot ||
-    manifest.nodeVersion !== process.version ||
-    manifest.c8Version !== c8Version ||
-    !Array.isArray(manifest.inputs) ||
-    !manifest.inputs.length ||
-    manifest.inputFiles !== manifest.inputs.length ||
-    !Array.isArray(manifest.sourceFiles)
-  )
-    throw new Error("Incompatible coverage shard identity");
+  const field = identityMismatch(manifest, { producerBinding, index, total });
+  if (field)
+    throw new Error(
+      `Incompatible coverage shard identity ${JSON.stringify({ shard: index, field })}`
+    );
   const declared = new Set();
   for (const source of manifest.sourceFiles) {
     if (!safePath(source.path) || declared.has(source.path))
@@ -954,6 +943,33 @@ async function admitCoverageArtifact({
     generatedEvidenceBytes: manifest.transformEvidence?.payloadBytes || 0,
     inputs,
   };
+}
+
+/** The first identity field of a sealed manifest that does not fit its producer, or null. */
+function identityMismatch(manifest, { producerBinding, index, total }) {
+  const sourceRoot = manifest.sourceRoot;
+  const checks = [
+    ["schemaVersion", manifest.schemaVersion === 1],
+    ...Object.entries(producerBinding).map(([key, value]) => [key, manifest[key] === value]),
+    ["shard", manifest.shard === `${index}/${total}`],
+    ["pathPolicy", manifest.pathPolicy === PATH_POLICY],
+    [
+      "sourceRoot",
+      typeof sourceRoot === "string" &&
+        isAbsolute(sourceRoot) &&
+        resolve(sourceRoot) === sourceRoot,
+    ],
+    ["nodeVersion", manifest.nodeVersion === process.version],
+    ["c8Version", manifest.c8Version === c8Version],
+    [
+      "inputs",
+      Array.isArray(manifest.inputs) &&
+        manifest.inputs.length > 0 &&
+        manifest.inputFiles === manifest.inputs.length,
+    ],
+    ["sourceFiles", Array.isArray(manifest.sourceFiles)],
+  ];
+  return checks.find(([, ok]) => !ok)?.[0] ?? null;
 }
 
 /**
@@ -1229,6 +1245,7 @@ async function foldCoverageArtifacts(options, partials) {
       throw new Error("V8_EVIDENCE_INCOMPLETE:downloaded-shard-inventory-mismatch");
   }
   const statements = [];
+  let firstRoot;
   const inputs = [];
   const verifiedSources = new Map();
   const manifestHashes = [];
@@ -1245,7 +1262,23 @@ async function foldCoverageArtifacts(options, partials) {
       verifiedSources,
       partial: partials,
     });
-    if (partials) statements.push(admitted.statement);
+    if (partials) {
+      // A partial carries no transform evidence: shards under different checkout paths cannot
+      // be projected onto one layout, so they are refused before anything is folded.
+      firstRoot ??= admitted.manifest.sourceRoot;
+      if (admitted.manifest.sourceRoot !== firstRoot)
+        throw new Error(
+          "V8_EVIDENCE_INCOMPLETE:partial-checkout-roots-differ partials from different checkout " +
+            "roots: the per-shard merge needs every shard on the same path; see " +
+            "docs/ops/RUNNER_BOX.md " +
+            JSON.stringify({
+              shard: index,
+              sourceRoot: admitted.manifest.sourceRoot,
+              firstSourceRoot: firstRoot,
+            })
+        );
+      statements.push(admitted.statement);
+    }
     for (const input of admitted.inputs) inputs.push(input);
     manifestHashes.push(admitted.manifestSha256);
     generatedEvidenceBytes += admitted.generatedEvidenceBytes;

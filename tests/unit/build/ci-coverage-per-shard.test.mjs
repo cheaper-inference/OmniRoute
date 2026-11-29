@@ -272,7 +272,10 @@ test("the steps that decide run end to end and fail closed", posix, async (t) =>
         GITHUB_RUN_ATTEMPT: "2",
       });
       assert.equal(refused.status, 1);
-      assert.match(refused.stderr, /^\[coverage-evidence\] Incompatible coverage shard identity$/m);
+      assert.match(
+        refused.stderr,
+        /^\[coverage-evidence\] Incompatible coverage shard identity \{"shard":1,"field":"runAttempt"\}$/m
+      );
     }
     const merged = step(unit, UNIT_STEPS[1], { TEST_SHARD: index + "/" + total });
     assert.equal(merged.status, 0, merged.stdout + merged.stderr);
@@ -365,7 +368,10 @@ test("the steps that decide run end to end and fail closed", posix, async (t) =>
   );
   const foreign = await report();
   assert.equal(foreign.status, 1);
-  assert.match(foreign.stderr, /^\[coverage-evidence\] Incompatible coverage shard identity$/m);
+  assert.match(
+    foreign.stderr,
+    /^\[coverage-evidence\] Incompatible coverage shard identity \{"shard":3,"field":"candidateSha"\}$/m
+  );
   await writeFile(manifestPath, original);
 
   // A partial that never arrived.
