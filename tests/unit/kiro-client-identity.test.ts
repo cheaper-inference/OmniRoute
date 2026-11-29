@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import test from "node:test";
 
 import { KiroExecutor } from "../../open-sse/executors/kiro.ts";
+import { opaqueTokenFingerprint } from "../../open-sse/utils/opaqueTokenFingerprint.ts";
 import {
   clearKiroModelCache,
   fetchKiroAvailableModels,
@@ -34,7 +34,7 @@ function identityMatches(
   client: "streaming" | "runtime"
 ): boolean {
   const headers = new Headers(headersInit);
-  const machineId = createHash("sha256").update(seed).digest("hex");
+  const machineId = opaqueTokenFingerprint(seed);
   const identity = `KiroIDE-1.4.154-${machineId}`;
   const metrics = client === "streaming" ? "E" : "N,E";
   const agent = headers.get("user-agent") ?? "";

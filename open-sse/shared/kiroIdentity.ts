@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { opaqueTokenFingerprint } from "../utils/opaqueTokenFingerprint.ts";
 
 const KIRO_IDE_VERSION = "1.4.154";
 const KIRO_SDK_VERSION = "1.0.0";
@@ -27,7 +27,7 @@ export function buildKiroIdentityHeaders(
     nonEmptyString(providerSpecificData?.profileArn) ||
     nonEmptyString(accessToken) ||
     "kiro-anonymous";
-  const machineId = createHash("sha256").update(seed).digest("hex");
+  const machineId = opaqueTokenFingerprint(seed);
   const identity = `KiroIDE-${KIRO_IDE_VERSION}-${machineId}`;
   const sdk = `aws-sdk-js/${KIRO_SDK_VERSION}`;
   return {
