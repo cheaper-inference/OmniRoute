@@ -366,6 +366,24 @@ request. The header is absent on every other response.
 
 ---
 
+## Adding a Flag
+
+1. Create one file in `src/shared/constants/featureFlags/`, named after the key (`<KEY>.ts`),
+   with a single default export: `export default { key: "<KEY>", … } satisfies FeatureFlagDefinition;`.
+   Copy a flag of the same category for the fields.
+2. Run `npm run gen:feature-flags`. It rewrites `src/shared/constants/featureFlags/index.ts`,
+   which lists the flags by category, then key. `npm run check:feature-flags-index` fails when
+   that index is stale; it runs in the CI lint job and in the pre-commit hook when a commit
+   touches the folder.
+3. Add the flag's row to the table of its category in the [Flag Catalog](#flag-catalog). Do not
+   write a flag total anywhere.
+4. For dashboard text that can be translated, set `descriptionI18nKey` to
+   `featureFlags.definitions.<KEY>.description` and add `featureFlags.definitions.<KEY>.label`
+   and `.description` to `src/i18n/messages/en.json` only. The other locales come from the
+   translation wave.
+
+---
+
 ## See Also
 
 - [Environment Variables Reference](./ENVIRONMENT.md) — most flags have a
