@@ -35,6 +35,9 @@ const SHA256 = /^[a-f0-9]{64}$/;
 const SHA = /^[a-f0-9]{40}$/;
 const VERIFY_WORKER = "omnirouteV8CoverageVerifier";
 const DEFAULT_VERIFY_WORKERS = 4;
+// "auto" stays serial below this many inputs: threads take longer to start than a handful of
+// inputs takes to verify. A real Coverage job has tens of thousands.
+const AUTO_VERIFY_MIN_INPUTS = 16;
 const MAX_VERIFY_WORKERS = 16;
 // Raw bytes that may be verified ahead of the fold. Inputs range from kilobytes to tens of
 // megabytes, so a byte budget bounds memory where a fixed count would stall behind one large
@@ -452,16 +455,20 @@ export async function packCoverageShard(options) {
 }
 
 /**
- * Threads that verify raw inputs. One keeps every step on the calling thread, which is the
- * serial path the parallel one must reproduce byte for byte.
+ * Threads that verify raw inputs. No request keeps every step on the calling thread: that
+ * serial path is what the parallel one must reproduce byte for byte, and what every caller
+ * of the function gets unless it asks otherwise. "auto", which only the command line passes,
+ * takes the machine's cores up to DEFAULT_VERIFY_WORKERS once there are enough inputs.
  */
 export function resolveVerificationWorkers({
   requested,
   files,
   parallelism = availableParallelism(),
 }) {
-  let count = Math.min(parallelism, DEFAULT_VERIFY_WORKERS);
-  if (requested !== undefined && requested !== "") {
+  let count = 1;
+  if (requested === "auto") {
+    if (files >= AUTO_VERIFY_MIN_INPUTS) count = Math.min(parallelism, DEFAULT_VERIFY_WORKERS);
+  } else if (requested !== undefined) {
     if (!/^[1-9][0-9]?$/.test(String(requested)) || Number(requested) > MAX_VERIFY_WORKERS)
       throw new Error("Invalid V8_PREPARE_WORKERS");
     count = Number(requested);
@@ -856,7 +863,7 @@ export async function prepareCoverageShards(options) {
   }
   inputs.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : a.index - b.index));
   const workers = resolveVerificationWorkers({
-    requested: options.workers ?? process.env.V8_PREPARE_WORKERS,
+    requested: options.workers,
     files: inputs.length,
   });
   const context = verificationContext({ total, sourceRoot, tree, verifiedSources });
@@ -1081,6 +1088,8 @@ async function main() {
           selection,
           runHeadSha,
           repository,
+          // Only the command line verifies in parallel; V8_PREPARE_WORKERS=1 keeps it serial.
+          workers: process.env.V8_PREPARE_WORKERS || "auto",
           onLayoutConflict: (observation) =>
             console.error(`[coverage-evidence] Layout conflict: ${JSON.stringify(observation)}`),
           onVerification: ({ workers, inputs }) =>

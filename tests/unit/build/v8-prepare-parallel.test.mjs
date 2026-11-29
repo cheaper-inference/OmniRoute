@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { tmpdir, userInfo } from "node:os";
+import { availableParallelism, tmpdir, userInfo } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -30,7 +30,7 @@ const candidateSha = spawnSync("git", ["rev-parse", "HEAD"], {
 const runId = "987654321";
 const runAttempt = "1";
 const TOTAL = 3;
-const PER_SHARD = 5;
+const PER_SHARD = 6;
 const SAMPLES = TOTAL * PER_SHARD;
 const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const sourceUrl = (path) => pathToFileURL(join(root, path)).href;
@@ -227,16 +227,20 @@ async function tampered(edits) {
 test("the worker count comes from the request, bounded by the inputs", () => {
   const count = (requested, files = 100, parallelism = 16) =>
     resolveVerificationWorkers({ requested, files, parallelism });
-  assert.equal(count(undefined), 4);
-  assert.equal(count(""), 4);
-  assert.equal(count(undefined, 100, 2), 2);
-  assert.equal(count(undefined, 3), 3);
+  // No request: the calling thread. Only "auto" (the command line) asks for the machine's cores.
+  assert.equal(count(undefined), 1);
+  assert.equal(count("auto"), 4);
+  assert.equal(count("auto", 100, 2), 2);
+  // A handful of inputs is verified faster than threads start.
+  assert.equal(count("auto", 16), 4);
+  assert.equal(count("auto", 15), 1);
+  assert.equal(count("4", 3), 3);
   assert.equal(count("1"), 1);
   assert.equal(count(1), 1);
   assert.equal(count("8"), 8);
   assert.equal(count("8", 5), 5);
   assert.equal(count("16"), 16);
-  for (const invalid of ["0", "17", "-1", "1.5", "two", "4 ", 0])
+  for (const invalid of ["0", "17", "-1", "1.5", "two", "4 ", 0, ""])
     assert.throws(() => count(invalid), /^Error: Invalid V8_PREPARE_WORKERS$/, String(invalid));
 });
 
@@ -267,9 +271,20 @@ test("parallel verification yields the serial aggregate and receipt", posix, asy
     assert.equal(parallel.sha256, serial.sha256, workers + " workers: same aggregate bytes");
     assert.deepEqual(parallel.receipt, serial.receipt, workers + " workers: same receipt");
   }
-  const byDefault = await prepared({});
-  assert.equal(byDefault.sha256, serial.sha256);
-  assert.deepEqual(byDefault.receipt, serial.receipt);
+});
+
+test("a caller that asks for no workers gets the serial path", posix, async () => {
+  // Every other test of the repository calls the preparer this way: no thread may start.
+  const modes = [];
+  const onVerification = (mode) => modes.push(mode);
+  const serial = await prepared({ onVerification });
+  const automatic = await prepared({ workers: "auto", onVerification });
+  assert.deepEqual(modes, [
+    { workers: 1, inputs: SAMPLES },
+    { workers: Math.min(availableParallelism(), 4), inputs: SAMPLES },
+  ]);
+  assert.equal(automatic.sha256, serial.sha256);
+  assert.deepEqual(automatic.receipt, serial.receipt);
 });
 
 test("workers that finish out of order do not change the result", posix, async () => {
@@ -454,15 +469,18 @@ test("V8_PREPARE_WORKERS selects the serial path from the command line", posix, 
   };
   const serial = run("1");
   assert.equal(serial.status, 0, serial.stderr);
-  assert.match(serial.stderr, /^\[coverage-evidence\] Verifying 15 inputs on the main thread$/m);
+  const announced = (threads) =>
+    new RegExp(
+      "^\\[coverage-evidence\\] Verifying " + SAMPLES + " inputs on " + threads + "$",
+      "m"
+    );
+  assert.match(serial.stderr, announced("the main thread"));
   const aggregate = digest(await readFile(join(serial.outputDirectory, "coverage-merged.json")));
   for (const workers of ["3", undefined]) {
     const parallel = run(workers);
     assert.equal(parallel.status, 0, parallel.stderr);
-    assert.match(
-      parallel.stderr,
-      /^\[coverage-evidence\] Verifying 15 inputs on \d+ worker threads$/m
-    );
+    // No variable: the command line is the one caller that takes the machine's cores.
+    assert.match(parallel.stderr, announced("\\d+ worker threads"));
     assert.equal(
       parallel.stdout,
       serial.stdout,
