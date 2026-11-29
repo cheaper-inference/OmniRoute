@@ -435,3 +435,26 @@ test("a hotfix link counts in the hotfix streak: past lanes.maxConsecutive a FIF
   );
   assert.equal(state.laneStreak, 1, "the last link was a hotfix");
 });
+
+// ──────────────────── with the lean tick (config.inFlightSnapshot "batch") ────────────────────
+
+test("inFlightSnapshot batch extends the chain as full does: a link is composed with a candidate in flight", async () => {
+  const trace = async (snapshot) => {
+    const h = await queued(range(1, 10));
+    h.config.inFlightSnapshot = snapshot;
+    const chains = [];
+    let state = await h.state();
+    for (let i = 0; i < 40 && (i === 0 || state.inFlight || state.stack); i++) {
+      state = await step(h);
+      chains.push([state.inFlight, ...(state.stack ?? [])].filter(Boolean).map((f) => nums(f.prs)));
+    }
+    return { chains, merged: merged(h) };
+  };
+  const full = await trace("full");
+  const batch = await trace("batch");
+  assert.ok(
+    full.chains.some((chain, i) => i > 0 && chain.length > 1),
+    "the scenario extends the chain on a tick that starts with a candidate in flight"
+  );
+  assert.deepEqual(batch, full);
+});

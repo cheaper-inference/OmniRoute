@@ -5135,7 +5135,7 @@ class Tick {
       ? await readLandingFiles(this.gh, await this.gh.getBranchSha(pull.baseRef), pull.headSha)
       : null;
     if (landing?.why) {
-      this.note(
+      note(
         `#${pull.number}: diff from the tip of ${pull.baseRef} to ${head12(pull.headSha)} ` +
           `incomplete (${landing.why}): protected-approved required`
       );
@@ -5291,6 +5291,9 @@ class Tick {
   leanSnapshot() {
     const f = this.s.inFlight;
     if (this.config.inFlightSnapshot !== "batch" || !f) return null;
+    // A chain of stacked candidates (config.parallel.stacked) composes its next link while a
+    // candidate is in flight (extendStack), out of the labeled PRs no link holds: read them all.
+    if (this.stackDepth() > 1) return null;
     return new Set([
       ...prNumbers(f.prs ?? []),
       ...(this.suspectRequest?.prs ?? []).map((pr) => pr.n),
