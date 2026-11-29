@@ -11,6 +11,7 @@ import { gzip, gunzip } from "node:zlib";
 import { verifyCoverageSelection } from "./select-v8-coverage.mjs";
 import { createSourceMapLayoutProjector } from "./v8-source-map-layouts.mjs";
 import {
+  createMapDigestMemo,
   initializeTransformCache,
   matchingTransformProofs,
   packTransformEvidence,
@@ -160,6 +161,8 @@ function verificationContext({ total, sourceRoot, tree, verifiedSources }) {
     },
     // Candidate source identity → the embedded text last verified against it.
     trustedTexts: new Map(),
+    // Script URL → the source map last digested for the transform proofs.
+    mapDigest: createMapDigestMemo(),
   };
 }
 
@@ -488,7 +491,8 @@ export async function verifyCoverageSample(item, context) {
         item.generated,
         maps.get(path)?.[0],
         path,
-        script.url
+        script.url,
+        (map) => context.mapDigest(script.url, map)
       ),
     };
   });

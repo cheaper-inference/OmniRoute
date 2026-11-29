@@ -18,6 +18,9 @@ const helperPath = join(root, "scripts/ci/prepare-v8-coverage.mjs");
 const { packCoverageShard, prepareCoverageShards, resolveVerificationWorkers } = await import(
   pathToFileURL(helperPath).href
 );
+const { createMapDigestMemo, matchingTransformProofs } = await import(
+  pathToFileURL(join(root, "scripts/ci/v8-transform-evidence.mjs")).href
+);
 const posix = { skip: process.platform === "win32" };
 const candidateSha = spawnSync("git", ["rev-parse", "HEAD"], {
   cwd: root,
@@ -450,4 +453,91 @@ test("V8_PREPARE_WORKERS selects the serial path from the command line", posix, 
   const invalid = run("0");
   assert.equal(invalid.status, 1);
   assert.match(invalid.stderr, /^\[coverage-evidence\] Invalid V8_PREPARE_WORKERS$/m);
+});
+
+// The digest the proofs are matched against: sha256 of the map with its keys sorted.
+function referenceDigest(value) {
+  const stable = (item) =>
+    Array.isArray(item)
+      ? item.map(stable)
+      : item && typeof item === "object"
+        ? Object.fromEntries(
+            Object.keys(item)
+              .sort()
+              .map((key) => [key, stable(item[key])])
+          )
+        : item;
+  return digest(JSON.stringify(stable(value)));
+}
+
+test("the map digest memo never answers for a different map", () => {
+  const memo = createMapDigestMemo();
+  const original = () => ({
+    version: 3,
+    sources: ["file:///origin/a.ts"],
+    sourcesContent: ["const a = 1;\n"],
+    names: [],
+    mappings: ";AAAA",
+  });
+  const map = original();
+  assert.equal(memo("a", map), referenceDigest(original()));
+  // Deep-equal maps share the digest, whatever their key order.
+  const reordered = Object.fromEntries(Object.entries(original()).reverse());
+  assert.equal(memo("a", reordered), referenceDigest(original()));
+  // Relocation rewrites the sample's map by assignment after its digest was taken.
+  map.sources = ["file:///target/a.ts"];
+  map.sourceRoot = "";
+  const relocated = { ...original(), sources: ["file:///target/a.ts"], sourceRoot: "" };
+  assert.notEqual(referenceDigest(relocated), referenceDigest(original()));
+  // The remembered map must be a snapshot: the sample itself now equals the relocated map.
+  assert.equal(memo("a", relocated), referenceDigest(relocated), "no digest of the earlier state");
+  assert.equal(memo("a", original()), referenceDigest(original()));
+  assert.equal(memo("a", relocated), referenceDigest(relocated));
+  // Keys are independent, and only plain objects are remembered.
+  assert.equal(memo("b", relocated), referenceDigest(relocated));
+  assert.equal(memo("c", ["x"]), referenceDigest(["x"]));
+  assert.equal(memo("c", { 0: "x" }), referenceDigest({ 0: "x" }));
+  assert.equal(memo("d", "ab"), referenceDigest("ab"));
+  assert.equal(memo("d", { 0: "a", 1: "b" }), referenceDigest({ 0: "a", 1: "b" }));
+});
+
+test("transform proofs match the same with and without the digest memo", () => {
+  const map = { version: 3, sources: ["file:///r/a.ts"], names: [], mappings: ";AAAA" };
+  const cache = { lineLengths: [10, 4], data: map, url: null };
+  const descriptor = (normalizedMapSha256) => ({
+    sourcePath: "a.ts",
+    sourceUrl: "file:///r/a.ts",
+    kind: "identical-code",
+    normalizedBodySha256: "b".repeat(64),
+    normalizedMapSha256,
+    layouts: [
+      { suffixKind: "inline-source-map", trailerLineIndex: 1, lineLengths: [10, 4] },
+      {
+        suffixKind: "inline-source-map-and-source-url",
+        trailerLineIndex: 1,
+        lineLengths: [10, 4, 0, 9],
+      },
+    ],
+    payloadSha256: "c".repeat(64),
+    codeSha256: "d".repeat(64),
+    mapSha256: "e".repeat(64),
+  });
+  const index = new Map([["a.ts", [descriptor(referenceDigest(map)), descriptor("f".repeat(64))]]]);
+  const memo = createMapDigestMemo();
+  const digestOf = (value) => memo("file:///r/a.ts", value);
+  const plain = matchingTransformProofs(index, cache, "a.ts", "file:///r/a.ts");
+  assert.equal(plain.length, 1);
+  assert.equal(plain[0].suffixKind, "inline-source-map");
+  for (let round = 0; round < 3; round++) {
+    assert.deepEqual(
+      matchingTransformProofs(index, structuredClone(cache), "a.ts", "file:///r/a.ts", digestOf),
+      plain
+    );
+  }
+  // A map that changed is digested again and no longer matches the proof.
+  const changed = { ...cache, data: { ...map, mappings: ";AACA" } };
+  assert.deepEqual(matchingTransformProofs(index, changed, "a.ts", "file:///r/a.ts", digestOf), []);
+  assert.deepEqual(matchingTransformProofs(index, changed, "a.ts", "file:///r/a.ts"), []);
+  // No evidence for the source: nothing to match, with or without a map.
+  assert.deepEqual(matchingTransformProofs(index, cache, "b.ts", "file:///r/b.ts", digestOf), []);
 });
