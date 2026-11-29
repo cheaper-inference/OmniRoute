@@ -165,6 +165,27 @@ export const EVENT_TYPES = Object.freeze([
   // with one comment on the dashboard issue mentioning the approvers; detail = the reasons
 ]);
 
+/**
+ * `rerun` of a "checks-red" event: what the queue did about re-running the failed jobs when it
+ * classified that red. "requested": the re-run was asked for (a "flaky-rerun" event follows);
+ * "refused": GitHub refused it; "skipped-deterministic": a failure of config.deterministicChecks
+ * made it pointless; "none": no re-run was due (a base check, a candidate already re-run,
+ * flakyReruns 0, an infra retry, a hang bisection, a base-red verdict).
+ */
+export const EVENT_RERUN_STATES = Object.freeze([
+  "skipped-deterministic",
+  "requested",
+  "refused",
+  "none",
+]);
+
+/**
+ * `kind` of a "batch-started" event: a root batch (cut from the queue, a lane batch included) or
+ * a bisection segment (which names its root batch in `root`). An infra retry and a base check
+ * have events of their own ("infra-retry", "base-check-started"), never a "batch-started".
+ */
+export const BATCH_EVENT_KINDS = Object.freeze(["root", "segment"]);
+
 /** Reason codes returned by eligibility (`eligibility.mjs`). */
 export const INELIGIBLE_REASONS = Object.freeze([
   "not-open",
@@ -346,6 +367,24 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  * @property {string} [url]     run / issue / PR link
  * @property {Object<string, string>} [labeledAt]  "batch-started" only: PR number → ISO time of
  *                              its approving label (label→merge metrics on the dashboard)
+ *
+ * Structured fields, all optional (an event written before they existed has none, and a reader
+ * must not require them); validateState refuses one of the wrong type:
+ * @property {{name: string, conclusion: string}[]} [failedChecks]  "checks-red": the failed
+ *                              checks, named without shard suffix (as a failure signature), each
+ *                              name and conclusion once
+ * @property {string} [rerun]   "checks-red": one of EVENT_RERUN_STATES
+ * @property {boolean} [afterRerun]  "checks-green" / "checks-red": the verdict came after the
+ *                              candidate's failed jobs were re-run (green = they were flaky)
+ * @property {string[]} [rerunChecks]  with afterRerun: the checks that were re-run (no shard
+ *                              suffix, each once)
+ * @property {string} [kind]    "batch-started": one of BATCH_EVENT_KINDS
+ * @property {string} [root]    "batch-started" of a segment: the batch id of its root batch
+ * @property {number} [window]  "batch-started" of a root batch of an adaptive queue: the batch
+ *                              window in force when it was composed
+ * @property {string} [lane]    "batch-started" of a lane batch: one of QUEUE_LANES
+ * @property {boolean} [recomposed]  "batch-started": the same PRs composed again (the base moved,
+ *                              the batch changed before landing, the candidate was lost)
  */
 
 /**
@@ -560,10 +599,33 @@ function isRerunRecord(r) {
   );
 }
 
-/** History event: known type, ISO `at`, and `prs` (when present) a list of PR numbers. */
+const isStringList = (v) => Array.isArray(v) && v.every((s) => typeof s === "string");
+const isFailedCheck = (c) =>
+  isRecord(c) && typeof c.name === "string" && typeof c.conclusion === "string";
+
+/** The optional structured fields of a history event (HistoryEvent): each absent or well typed. */
+const EVENT_FIELD_CHECKS = Object.freeze({
+  failedChecks: (v) => Array.isArray(v) && v.every(isFailedCheck),
+  rerun: (v) => EVENT_RERUN_STATES.includes(v),
+  afterRerun: (v) => typeof v === "boolean",
+  rerunChecks: isStringList,
+  kind: (v) => BATCH_EVENT_KINDS.includes(v),
+  root: (v) => typeof v === "string" && v !== "",
+  window: (v) => Number.isSafeInteger(v) && v >= 1,
+  lane: (v) => QUEUE_LANES.includes(v),
+  recomposed: (v) => typeof v === "boolean",
+});
+
+/**
+ * History event: known type, ISO `at`, `prs` (when present) a list of PR numbers, and every
+ * structured field it carries of its documented type. Any other field is carried along unread.
+ */
 function isValidEvent(e) {
   if (!isRecord(e) || !EVENT_TYPES.includes(e.type) || !isIso(e.at)) return false;
-  return e.prs === undefined || (Array.isArray(e.prs) && e.prs.every(isPrNumber));
+  if (e.prs !== undefined && !(Array.isArray(e.prs) && e.prs.every(isPrNumber))) return false;
+  return Object.entries(EVENT_FIELD_CHECKS).every(
+    ([field, valid]) => e[field] === undefined || valid(e[field])
+  );
 }
 
 /**

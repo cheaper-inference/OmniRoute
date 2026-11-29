@@ -528,6 +528,46 @@ function jobList(jobs) {
   return more > 0 ? `${shown}, +${more} more` : shown;
 }
 
+/** Check names without their shard suffix (as a failure signature names a check), each once. */
+function checkNames(names) {
+  return [...new Set(names.map((name) => classifyModule.normalizeCheckName(name)))];
+}
+
+/**
+ * `failedChecks` of a checks-red event: the failed checks of `failures`, named without shard
+ * suffix, each name and conclusion once (two shards of one check that failed alike are one entry).
+ */
+function failedChecksOf(failures) {
+  const seen = new Map();
+  for (const run of failures) {
+    const name = classifyModule.normalizeCheckName(run?.name);
+    const conclusion = String(run?.conclusion ?? "failed");
+    seen.set(`${name}\n${conclusion}`, { name, conclusion });
+  }
+  return [...seen.values()];
+}
+
+/**
+ * `rerun` of a checks-red event (contracts.EVENT_RERUN_STATES) from what onRed did about the
+ * re-run: asked for it (`flaky`), had it refused, skipped it for a deterministic failure, or
+ * none was due. A candidate with one run re-run and another refused counts as requested.
+ */
+function rerunState(rerun) {
+  if (rerun?.flaky) return "requested";
+  if (rerun?.refused) return "refused";
+  return rerun?.skipped ? "skipped-deterministic" : "none";
+}
+
+/**
+ * The fields of a verdict event (checks-green, checks-red) that came after candidate `f`'s
+ * failed jobs were re-run (inFlight.rerun on its ref, asked for by the queue or adopted in
+ * flight): `afterRerun` and the checks that were re-run. Empty for a candidate never re-run.
+ */
+function afterRerunFields(f) {
+  if (!f.rerun || f.rerun.ref !== f.candidateRef) return {};
+  return { afterRerun: true, rerunChecks: checkNames(f.rerun.jobs) };
+}
+
 /**
  * Start of the `error` event that names check runs in the candidate's own check suites that are
  * no job of its push runs (Tick.noteForeignChecks): how a later tick finds it, once per batch.
@@ -1538,6 +1578,7 @@ class Tick {
         prs: prNumbers(f.prs),
         sha: f.candidateSha,
         detail: flaky ? `green after re-running ${jobList(f.rerun.jobs)} (flaky)` : undefined,
+        ...afterRerunFields(f),
       });
     }
     if (f.kind === "base-check") {
@@ -2851,6 +2892,8 @@ class Tick {
         batchId: f.batchId,
         sha: f.candidateSha,
         detail: `base-check red: ${names}`,
+        failedChecks: failedChecksOf(failures),
+        rerun: rerunState(null),
       });
       // A job that hits its time limit on the bare base is a failure of that job on the base,
       // even next to other failures: recorded as a hang, a batch that hangs on the same job
@@ -2884,6 +2927,9 @@ class Tick {
       prs: prNumbers(f.prs),
       sha: f.candidateSha,
       detail: noRerun ? `${names}; ${noRerun}` : names,
+      failedChecks: failedChecksOf(failures),
+      rerun: rerunState(rerun),
+      ...afterRerunFields(f),
     });
     if (rerun.skipped) this.note(`${f.batchId}: ${rerun.skipped}`);
     this.note(`${f.batchId} red (${names}): ${verdict.kind}`);
@@ -3684,9 +3730,14 @@ class Tick {
    * Compose `prs` (or the head segment of `bisect`) on the current base and push it. `onto` (shadow
    * bisection only) = the would-land commit to compose on instead of the base tip, so the shadow
    * run tests the same combination the live queue would. `held` (a FIFO batch started ahead of a
-   * held hotfix, startBeforeHeldHotfix) is named on the batch-started event.
+   * held hotfix, startBeforeHeldHotfix) is named on the batch-started event. `recomposed` (the
+   * same PRs composed again, recompose) is recorded on it.
    */
-  async composeAndPush(prs, bisect, { onto = null, lane = null, held = null } = {}) {
+  async composeAndPush(
+    prs,
+    bisect,
+    { onto = null, lane = null, held = null, recomposed = false } = {}
+  ) {
     this.s.counters.batchSeq += 1;
     const batchId = batchIdFor(this.s.counters.batchSeq);
     const git = this.gitRepo();
@@ -3805,6 +3856,7 @@ class Tick {
         (stacked.length ? `; stacked ${formatPrs(stacked)} (no merge commit of their own)` : "") +
         (excluded.length ? `; excluded ${excluded.join(", ")}` : ""),
       labeledAt: approvalTimes(included),
+      ...this.batchStartedFields(bisect, lane, recomposed),
     });
     this.note(`${batchId}: pushed ${formatPrs(included)} as ${ref}`);
     return true;
@@ -3850,12 +3902,29 @@ class Tick {
   }
 
   /**
-   * Compose the next bisection segment; PRs withdrawn since the split are left out and segments
-   * with nothing composable are skipped. `checked` = segments[0] was just revalidated.
+   * The structured fields of a batch-started event (contracts HistoryEvent): `kind` and, for a
+   * bisection segment, its `root` batch; for a root batch its `lane`, or the `window` in force
+   * on an adaptive queue (what the detail's "lane …" / "window …" say); `recomposed` when the
+   * same PRs are composed again.
    */
-  async composeSegments(bisect, { onto = null, checked = false } = {}) {
+  batchStartedFields(bisect, lane, recomposed) {
+    const again = recomposed ? { recomposed: true } : {};
+    if (bisect) return { kind: "segment", root: bisect.rootBatchId, ...again };
+    if (lane) return { kind: "root", lane, ...again };
+    if (!this.config.batch?.adaptive) return { kind: "root", ...again };
+    return { kind: "root", window: this.batchWindow(), ...again };
+  }
+
+  /**
+   * Compose the next bisection segment; PRs withdrawn since the split are left out and segments
+   * with nothing composable are skipped. `checked` = segments[0] was just revalidated;
+   * `recomposed` = segments[0] is a segment composed before (recompose): only its own candidate
+   * is recorded as recomposed, never a later segment this call moves on to.
+   */
+  async composeSegments(bisect, { onto = null, checked = false, recomposed = false } = {}) {
     let current = bisect;
     let fresh = checked;
+    let again = recomposed;
     while (current && current.segments.length) {
       const segment = fresh
         ? current.segments[0]
@@ -3863,8 +3932,9 @@ class Tick {
       fresh = false;
       if (segment.length) {
         const next = { ...current, segments: [segment, ...current.segments.slice(1)] };
-        if (await this.composeAndPush(segment, next, { onto })) return;
+        if (await this.composeAndPush(segment, next, { onto, recomposed: again })) return;
       }
+      again = false;
       current =
         current.segments.length > 1 ? { ...current, segments: current.segments.slice(1) } : null;
     }
@@ -3883,11 +3953,11 @@ class Tick {
       if (!segments.length) return this.note(`bisection of ${bisect.rootBatchId} finished`);
       return this.composeSegments(
         { ...bisect, segments },
-        { onto, checked: checked && prs.length > 0 }
+        { onto, checked: checked && prs.length > 0, recomposed: prs.length > 0 }
       );
     }
     const fresh = checked ? prs : await this.withdrawStale(prs, null);
-    if (fresh.length) await this.composeAndPush(fresh, null, { lane });
+    if (fresh.length) await this.composeAndPush(fresh, null, { lane, recomposed: true });
   }
 
   // ─────────────────────────── queue snapshot / selection ───────────────────────────
