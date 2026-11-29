@@ -1,0 +1,1 @@
+- **docs(providers):** Kiro setup guide documents an API-key Cloudflare Worker gateway for the "This version of Kiro is no longer supported" error ([#21695](https://github.com/cheaper-inference/OmniRoute/pull/21695)) — thanks @harshaxyZ
