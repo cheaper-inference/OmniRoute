@@ -313,15 +313,17 @@ jobs:
     runs-on: ubuntu-latest
     # needs lint so eslint-results artifact is available (same inventory as the
     # blocking lint step). Allow lint failure so other ratchets still run.
-    needs: [changes, test-coverage, lint]
-    # Run even when test-coverage was SKIPPED/FAILED (e.g. a single flaky Coverage
-    # Shard breaks the shard→coverage→ratchet chain). The DETERMINISTIC ratchets
-    # (eslint / complexity / cognitive-complexity / duplication / codeql) do NOT need
-    # the coverage artifact and MUST still run so cycle drift is measured on the
-    # release PR — otherwise a flake silently skips the whole gate (incident: v3.8.36
-    # release PR #4854, where the drift cascade only surfaced post-merge in #5029).
-    # The coverage.* metrics degrade gracefully: the download is continue-on-error and
-    # the ratchet runs with --allow-missing, so absent coverage is skipped, not failed.
+    # No test-coverage in `needs`: this job judges every baseline metric EXCEPT coverage.*
+    # (`--except coverage.`). The coverage.* slice is judged by the Coverage job itself, right
+    # after it builds the merged report (`--only coverage.`, strict). Waiting ~70 min for
+    # Coverage only to read its summary kept these 4 minutes at the end of the critical path.
+    # The DETERMINISTIC ratchets (eslint / complexity / cognitive-complexity / duplication /
+    # codeql) therefore run whatever happens to the unit shards or to Coverage (failed,
+    # skipped, flaky), so cycle drift is always measured on the release PR (incident: v3.8.36
+    # release PR #4854, where a skipped gate let the drift cascade surface post-merge in
+    # #5029). tests/unit/build/quality-ratchet-coverage-split.test.mjs proves that the two
+    # jobs partition config/quality/quality-baseline.json.
+    needs: [changes, lint]
     # Path filter: code-only — pure docs/i18n PRs have nothing for these ratchets to guard.
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || ((github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true') && needs.changes.outputs.code == 'true' && (needs.lint.result == 'success' || needs.lint.result == 'failure'))) }}
     # security-events: read lets the CodeQL ratchet read open code-scanning alerts
@@ -354,16 +356,6 @@ jobs:
           # stale per-file verdicts, which is exactly how 215 pre-existing errors stayed
           # invisible for a whole cycle. Exact key or a cold full lint (~13 min) — never a
           # partial cache from another configuration.
-      # Coverage mergeada (coverage-summary.json) p/ o ratchet de cobertura.
-      # continue-on-error: o artifact pode não existir se a job test-coverage foi
-      # SKIPPED (shard flaky). Nesse caso collect-metrics pula coverage.* (ausente sem
-      # erro) e o ratchet roda com --allow-missing — as métricas determinísticas
-      # (eslint/complexity/cognitive) seguem BLOQUEANTES.
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        continue-on-error: true
-        with:
-          name: coverage-report
-          path: coverage/
       # Prefer lint job's ESLint JSON (one inventory, two consumers).
       - name: Download ESLint results
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -374,21 +366,20 @@ jobs:
         env:
           ESLINT_RESULTS_JSON: .artifacts/eslint-results.json
       # Catraca: falha se qualquer métrica regredir vs quality-baseline.json (commitado).
-      # Hoje: contagem de warnings do ESLint. Fase 4 estende com cobertura (lida do
-      # coverage mergeado). Tamanho de arquivo e duplicação têm gates dedicados.
-      # --allow-missing: pula métricas do baseline ausentes do collect (coverage.* quando
-      # o artifact não veio) em vez de falhar — mantém os gates determinísticos ativos.
+      # Tamanho de arquivo e duplicação têm gates dedicados.
+      # --except coverage.: the coverage.* metrics are judged by the Coverage job (see the
+      # comment on `needs`), never here.
+      # --allow-missing: a baseline metric this job does not collect and that has no
+      # `dedicatedGate` flag (rtlPhysicalClasses, measured by check:rtl-ratchet) is skipped
+      # instead of failing.
       - name: Ratchet check
-        run: node scripts/quality/check-quality-ratchet.mjs --allow-missing --summary .artifacts/quality-ratchet.md
+        run: node scripts/quality/check-quality-ratchet.mjs --allow-missing --except coverage. --summary .artifacts/quality-ratchet.md
       # Fase 6A.5: require-tighten — BLOQUEANTE (promovido de advisory no fim do ciclo
       # v3.8.27). Falha quando uma métrica MELHOROU sem o baseline ter sido apertado no
-      # mesmo PR (força capturar ganhos permanentes). As métricas coverage.* carregam
-      # tightenSlack para o gap anti-flake (CI mergeado > baseline) não disparar falso-
-      # positivo. Verificado limpo (exit 0) no tip de release/v3.8.27 com a cobertura
-      # mergeada == baseline (ver a nota _require_tighten_flip_blocking em
-      # config/quality/quality-baseline.json).
+      # mesmo PR (força capturar ganhos permanentes). The coverage.* half of this check runs
+      # in the Coverage job.
       - name: Require-tighten (blocking)
-        run: node scripts/quality/check-quality-ratchet.mjs --allow-missing --require-tighten
+        run: node scripts/quality/check-quality-ratchet.mjs --allow-missing --except coverage. --require-tighten
       # Catraca de duplicação (jscpd@4 sobre src+open-sse). Roda neste job (paralelo)
       # para não pesar no caminho crítico do lint.
       - name: Duplication ratchet
@@ -1160,7 +1151,13 @@ jobs:
     # one day the mean was 19 min and the slowest 24; 19 of them (26%) ended within 3 min of
     # the limit. A shard whose steps had all passed (tests 19 min, raw coverage upload 4 min)
     # died as job-timeout `cancelled` (run 43651743993) and failed Gate / CI until a re-run.
-    timeout-minutes: 35
+    # 42 on a pull request, 35 everywhere else (2026-11-29). The 35 minutes belong to the steps
+    # that decide. A pull request also runs the two coverage shadow steps at the end of the job,
+    # whose ceilings (4 + 2, and one to spare) the job limit must hold: a step ceiling fails only
+    # its step, but the job limit cancels the job, shadow or not. Every other event (a push, an
+    # omni-queue candidate, merge_group, a dispatch, and nightly-release-green.yml, which mirrors
+    # the 35) runs no shadow step and keeps 35, so a stuck shard costs the queue no extra minute.
+    timeout-minutes: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'omni-queue/') && 42 || 35 }}
     # needs: changes (not build) — this job never downloads the next-build artifact;
     # gating it on Build only serialized ~20min of wall-clock for nothing. Jobs that
     # DO consume the artifact (e2e, package-artifact, electron-package-smoke) keep
@@ -1198,9 +1195,14 @@ jobs:
           cache: ${{ github.event_name == 'pull_request' }}
       # QW-d (plano mestre): fonte única — o MESMO npm script dos runs locais (adiciona o
       # setupPolyfill que o comando inline omitia; o glob canônico vive só no package.json).
-      # D3 (plano mestre): a coverage é coletada NESTE mesmo run (c8/NODE_V8_COVERAGE propaga
+      # D3 (plano mestre): a coverage é coletada NESTE mesmo run (NODE_V8_COVERAGE propaga
       # aos filhos através do npm) — elimina a matrix Coverage Shard ×8, que re-executava a
       # suíte inteira só para medir o gate. Padrão usado pelo CI do próprio nodejs/node.
+      # No `c8` wrapper around the suite: all it did for the tests was export
+      # NODE_V8_COVERAGE, and once they ended it rendered a per-shard JSON report that no
+      # step reads. The step sets the variable itself, on the test command only — the helper
+      # `node` calls before it must not write raw files of their own. Packaging reads that
+      # same raw directory; the one report is rendered by the Coverage job from all shards.
       # Heap: os shards rodam sob instrumentacao de cobertura do V8, que retem muito
       # mais memoria que a suite crua. Com o teto antigo de 4096 MB os shards passaram
       # a abortar com SIGABRT (exit 134, "Ineffective mark-compacts near heap limit")
@@ -1213,28 +1215,23 @@ jobs:
         env:
           TEST_SHARD: ${{ matrix.shard }}/8
           TMPDIR: ${{ runner.temp }}/v8-tsx-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
-          # NODE_OPTIONS (nao so o flag em test:unit:ci:shard) porque quem estoura o
-          # heap e o processo `c8` que embrulha a suite — ele agrega ~577 MB de JSON
-          # de cobertura bruta. Subir o teto so no node filho deixa o pai no default
-          # do V8 (~4 GB) e o OOM continua igual, em ~4083 MB. Mesmo padrao ja usado
-          # pelo job de merge de cobertura mais abaixo.
+          # Raised for the `c8` process that used to wrap the suite: it merged ~577 MB of
+          # raw coverage JSON for its report and hit the V8 default heap (~4 GB, OOM at
+          # ~4083 MB). That wrapper is gone. The value stays as it was: every Node process
+          # of the step inherits it, and the script appends the --import preloads to it.
           NODE_OPTIONS: --max-old-space-size=8192
         run: |
           trap 'status=$?; { df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP"; du -sh coverage-shard; } || :; exit "$status"' EXIT
-          rm -rf coverage-shard coverage-shard-report
+          rm -rf coverage-shard
+          mkdir -p coverage-shard
           # Capture the transforms this producer actually executes; a reused or
           # shared TSX cache cannot establish generated-layout provenance.
           node scripts/ci/prepare-v8-coverage.mjs init-cache "$TMPDIR" "$TEST_SHARD" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_WORKSPACE"
           V8_CACHE_PRELOAD="$(node -p 'require("node:url").pathToFileURL(process.argv[1]).href' "$GITHUB_WORKSPACE/scripts/ci/atomic-tsx-cache.mjs")"
           V8_NATIVE_PRELOAD="$(node -p 'require("node:url").pathToFileURL(process.argv[1]).href' "$GITHUB_WORKSPACE/scripts/ci/native-worker-v8-layout.mjs")"
+          NODE_V8_COVERAGE="$GITHUB_WORKSPACE/coverage-shard" \
           OMNIROUTE_CI_SYNC_TSX_CACHE="$TMPDIR" NODE_OPTIONS="$NODE_OPTIONS --import=$V8_CACHE_PRELOAD --import=$V8_NATIVE_PRELOAD" \
-          npx c8 --merge-async \
-            --temp-directory=coverage-shard \
-            --reports-dir=coverage-shard-report \
-            --reporter=json \
-            --exclude=tests/** \
-            --exclude=**/*.test.* \
-            npm run test:unit:ci:shard
+          npm run test:unit:ci:shard
       - name: Package successful shard coverage
         env:
           TEST_SHARD: ${{ matrix.shard }}/8
@@ -1253,6 +1250,44 @@ jobs:
         with:
           name: failed-unit-coverage-${{ github.run_attempt }}-${{ matrix.shard }}
           path: coverage-shard/*.json
+          if-no-files-found: error
+      # SHADOW of the per-shard coverage merge. The shard folds the artifact it has just sealed
+      # into one partial aggregate, with the verification and the fold the Coverage job runs on
+      # every raw input (prepare-v8-coverage.mjs merge-shard), and uploads it as its own
+      # artifact. Nothing decides on it: the Coverage job compares it with the aggregate it
+      # builds itself (docs/architecture/QUALITY_GATES.md, "Shadow: coverage merged per shard").
+      # Both steps come after the raw artifact is sealed and uploaded, may fail without failing
+      # the shard (a failure is a warning with its reason), and have their own ceilings.
+      # PULL REQUESTS ONLY: the shadow must not cost the merge queue a minute. On a push, an
+      # omni-queue candidate, a merge_group or a dispatch neither step runs and no partial is
+      # published. A pull request runs this same stretch of the pipeline (eight shards with raw
+      # coverage, then Coverage), many more times a day, and is not what a batch waits for.
+      - name: Merge shard coverage into a partial (shadow)
+        id: coverage_partial
+        if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'omni-queue/') }}
+        continue-on-error: true
+        timeout-minutes: 4
+        env:
+          TEST_SHARD: ${{ matrix.shard }}/8
+          # The heap the Coverage job gives the same fold; the default limit is half of it.
+          NODE_OPTIONS: --max-old-space-size=8192
+        run: |
+          if ! node scripts/ci/prepare-v8-coverage.mjs merge-shard coverage-shard-upload coverage-partial-upload "$TEST_SHARD" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_WORKSPACE" > coverage-partial-summary.json 2> coverage-partial.log; then
+            cat coverage-partial.log
+            echo "::warning title=Coverage shadow::merge-shard failed on shard $TEST_SHARD: $(tail -n 1 coverage-partial.log)"
+            exit 1
+          fi
+          cat coverage-partial.log coverage-partial-summary.json
+      - name: Upload shard partial coverage (shadow)
+        if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'omni-queue/') && steps.coverage_partial.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: coverage-partial-${{ github.run_attempt }}-${{ matrix.shard }}
+          path: coverage-partial-upload/
+          compression-level: 0
+          retention-days: 3
           if-no-files-found: error
 
   test-bun-sqlite:
@@ -1281,15 +1316,11 @@ jobs:
         with:
           # PR acceleration is not release-candidate provenance.
           cache: ${{ github.event_name == 'pull_request' }}
-      - name: Install Bun (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          powershell -c "iwr bun.sh/install.ps1 -useb | iex"
-          echo "$env:USERPROFILE\.bun\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
-      - name: Install Bun (non-Windows)
-        if: runner.os != 'Windows'
-        run: npm install -g bun
+      # #21014: npm-ci-retry above already provisions the exact lockfile-pinned
+      # bun@1.4.2 binary via @oven/bun-* optionalDependencies (AGENTS.md:348) —
+      # never execute remote install scripts or unpinned global installs.
+      - name: Verify lockfile-pinned Bun binary
+        run: npx --no-install bun --version
       - run: npm run test:bun:db
 
   test-vitest:
@@ -1455,6 +1486,31 @@ jobs:
             --check-coverage \
             --statements 60 --lines 60 --functions 60 --branches 60
           node scripts/ci/prepare-v8-coverage.mjs verify-report coverage
+      # Coverage ratchet: the coverage.* metrics of config/quality/quality-baseline.json, judged
+      # here, on the report this job has just built, instead of in the Quality Ratchet job
+      # (which waited for this whole job only to read coverage-summary.json, at the end of the
+      # critical path). The three steps run only when the report step passed.
+      # --only coverage.: collect reads coverage/coverage-summary.json and nothing else (no
+      # ESLint walk, no lint artifact: this job does not depend on Lint). The other metrics are
+      # judged by Quality Ratchet with `--except coverage.`.
+      # FAIL CLOSED: no --allow-missing here. A coverage metric of the baseline that the report
+      # does not carry fails the step.
+      - name: Collect coverage metrics
+        run: node scripts/quality/collect-metrics.mjs --only coverage.
+      - name: Coverage ratchet
+        run: node scripts/quality/check-quality-ratchet.mjs --only coverage. --summary coverage/coverage-ratchet.md
+      # Same rule as "Require-tighten (blocking)" of Quality Ratchet, for the coverage.* slice.
+      # The coverage.* metrics carry tightenSlack so the anti-flake gap (merged CI coverage >
+      # baseline) is not a false positive (note _require_tighten_flip_blocking in
+      # config/quality/quality-baseline.json).
+      - name: Coverage require-tighten (blocking)
+        run: node scripts/quality/check-quality-ratchet.mjs --only coverage. --require-tighten
+      - name: Append coverage ratchet summary
+        if: always()
+        run: |
+          if [ -f coverage/coverage-ratchet.md ]; then
+            cat coverage/coverage-ratchet.md >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Build coverage summary
         if: always()
         run: |
@@ -1508,6 +1564,69 @@ jobs:
             coverage/coverage-selection.json
             coverage/coverage-preparation.json
             coverage/lcov.info
+          if-no-files-found: warn
+      # SHADOW of the per-shard coverage merge. The report above folded every raw input of every
+      # shard; these steps fold the eight partials the shards merged themselves (combine), render
+      # the same report without thresholds into its own directory, and compare the two: the four
+      # totals, the execution count at every offset of every function, the files that differ.
+      # They are the last steps of the job, run only when everything above passed, may fail
+      # without failing the job (a failure is a warning with its reason) and nothing reads their
+      # result. PULL REQUESTS ONLY, like the shard steps that publish the partials: on any other
+      # event none of the three runs, nothing is downloaded and the job ends where it ended.
+      # Criterion for switching the job to the per-shard merge:
+      # docs/architecture/QUALITY_GATES.md, "Shadow: coverage merged per shard".
+      - name: Download shard partial coverage (shadow)
+        if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'omni-queue/') }}
+        continue-on-error: true
+        timeout-minutes: 3
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: coverage-partial-*
+          path: coverage-partials/
+          merge-multiple: false
+      - name: Combine partials and compare with the reference (shadow)
+        if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'omni-queue/') }}
+        continue-on-error: true
+        timeout-minutes: 8
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+          # Serial: a partial is as large as the whole aggregate, one in memory at a time.
+          V8_PREPARE_WORKERS: "1"
+          RUN_HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: |
+          warn() { echo "::warning title=Coverage shadow::$1"; }
+          mkdir -p coverage-shadow
+          if ! node scripts/ci/prepare-v8-coverage.mjs combine coverage-partials coverage-shadow-verified 8 "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_WORKSPACE" coverage/coverage-selection.json "$RUN_HEAD_SHA" "$GITHUB_REPOSITORY" > coverage-shadow/coverage-combination.json 2> coverage-shadow/combine.log; then
+            cat coverage-shadow/combine.log
+            warn "combine failed: $(tail -n 1 coverage-shadow/combine.log)"
+            exit 1
+          fi
+          cat coverage-shadow/combine.log coverage-shadow/coverage-combination.json
+          # The reporter and the exclusions of the report that decides; no threshold, no lcov.
+          npx c8 report \
+            --temp-directory coverage-shadow-verified \
+            --reports-dir coverage-shadow \
+            --merge-async \
+            --reporter=json-summary \
+            --exclude=tests/** \
+            --exclude=**/*.test.* \
+            || { warn "the report of the per-shard aggregate failed"; exit 1; }
+          if ! node scripts/ci/compare-v8-coverage-shadow.mjs coverage-shards-verified/coverage-merged.json coverage-shadow-verified/coverage-merged.json coverage/coverage-summary.json coverage-shadow/coverage-summary.json coverage/coverage-preparation.json coverage-shadow/coverage-combination.json coverage-shadow/coverage-shadow-compare.json "$GITHUB_WORKSPACE"; then
+            warn "the comparison could not be made"
+            exit 1
+          fi
+      - name: Upload shadow comparison
+        if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'omni-queue/') }}
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: coverage-shadow-compare
+          path: |
+            coverage-shadow/coverage-shadow-compare.json
+            coverage-shadow/coverage-combination.json
+            coverage-shadow/coverage-summary.json
+          retention-days: 14
           if-no-files-found: warn
 
   sonarqube:
