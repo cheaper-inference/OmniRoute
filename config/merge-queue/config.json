@@ -61,6 +61,10 @@
     "baseRepairLabel": "omni-queue-base-repair",
     "maxConsecutive": 2
   },
+  "parallel": {
+    "prefixes": 1,
+    "stacked": 1
+  },
   "protectedPaths": [
     "**/AGENTS.md",
     "**/CLAUDE.md",

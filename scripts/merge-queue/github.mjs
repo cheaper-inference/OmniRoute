@@ -183,6 +183,9 @@ export class GitHubError extends Error {
  *            /actions/runs/{runId}/rerun-failed-jobs: GitHub re-runs the run's failed jobs (and
  *            the jobs that need them) as its next attempt; needs the Actions write permission.
  *            Refusals (403 running already or no permission, 404, 422) throw GitHubError
+ * @property {(runId: number) => Promise<void>} cancelWorkflowRun   POST /actions/runs/{runId}/cancel:
+ *            the run of a candidate the queue abandoned (tick cancelAbandoned); a completed run
+ *            answers 409 (GitHubError)
  * @property {(branch: string) => Promise<{type: string, rulesetId: number|null}[]>} getBranchRules
  *            the ACTIVE rules that apply to a branch name (GET /rules/branches/<branch>, every
  *            page, every ruleset that matches the name, organization ones included); GitHub
@@ -1189,6 +1192,13 @@ export function createGitHubClient(options) {
         throw new Error(`rerunFailedJobs: invalid workflow run id: ${runId}`);
       }
       await request("POST", r(`/actions/runs/${runId}/rerun-failed-jobs`));
+    },
+
+    async cancelWorkflowRun(runId) {
+      if (!Number.isSafeInteger(runId) || runId <= 0) {
+        throw new Error(`cancelWorkflowRun: invalid workflow run id: ${runId}`);
+      }
+      await request("POST", r(`/actions/runs/${runId}/cancel`));
     },
 
     async readJobLogTail(

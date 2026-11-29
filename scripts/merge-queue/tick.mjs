@@ -173,6 +173,7 @@ import * as classifyModule from "./classify.mjs";
 import * as composeModule from "./compose.mjs";
 import { DEFAULT_CONFIG_PATH, isManagedBase, loadConfig } from "./config.mjs";
 import {
+  ABANDONED_LIMIT,
   ALERTED_EPISODES_LIMIT,
   BASE_CHECK_LIMIT,
   BASE_RED_LABEL,
@@ -336,6 +337,7 @@ export const GH_WRITE_METHODS = Object.freeze([
   "deleteBranch",
   "dispatchWorkflow",
   "rerunFailedJobs",
+  "cancelWorkflowRun",
   "createRuleset",
   "updateRuleset",
 ]);
@@ -733,6 +735,17 @@ function prGreenCheckState(runs, name) {
   return "pending";
 }
 
+/** Most candidates one chain holds (config.parallel.stacked), the candidate in flight included. */
+const MAX_STACK_DEPTH = 4;
+
+/** `bisect` without its knownRed mark (a composed segment is no longer known red). */
+function withoutKnownRed(bisect) {
+  if (!bisect || bisect.knownRed === undefined) return bisect;
+  const copy = { ...bisect };
+  delete copy.knownRed;
+  return copy;
+}
+
 class Tick {
   /**
    * @param {TickDeps} deps
@@ -957,6 +970,18 @@ class Tick {
     return refs;
   }
 
+  /**
+   * Every candidate ref `state` names: the in-flight candidate and its parked red (refsOf), the
+   * probes of a parallel round and the abandoned candidates whose runs are not cancelled yet.
+   */
+  stateRefs(state) {
+    const refs = this.refsOf(state?.inFlight);
+    for (const probe of state?.round?.probes ?? []) refs.add(probe.candidateRef);
+    for (const gone of state?.abandoned ?? []) refs.add(gone.candidateRef);
+    for (const link of state?.stack ?? []) refs.add(link.candidateRef);
+    return refs;
+  }
+
   parkedRef(parked) {
     try {
       return candidateRef(this.base, parked.batchId, parked.candidateSha);
@@ -1056,8 +1081,11 @@ class Tick {
   async run() {
     if (this.action === "bless") return this.runBless();
     const { store } = this.deps;
-    const { state, version } = await store.load(this.base);
+    const { state, version, dropped = [] } = await store.load(this.base);
     this.s = structuredClone(state);
+    for (const field of dropped) {
+      this.note(`stored ${field} dropped: it no longer holds with the rest of the state`);
+    }
     /** The stored document and its CAS version (markLanding saves once mid-tick). */
     this.loaded = { state, version };
     // A batch stored at the landing stage may carry the land status: the tick that blessed it
@@ -1065,7 +1093,7 @@ class Tick {
     this.landing = state.inFlight?.stage === "landing" ? structuredClone(state.inFlight) : null;
     // Refs of the stored in-flight work stay on origin until the save that supersedes them
     // succeeds: if this save loses the CAS race, the redo still finds them.
-    const loadedRefs = this.refsOf(state.inFlight);
+    const loadedRefs = this.stateRefs(state);
     try {
       return await this.runLoaded(loadedRefs);
     } catch (error) {
@@ -1095,6 +1123,9 @@ class Tick {
     // The next segment of a bisection whose segment recordEarlierLanding found landed: composed
     // only now that the action is applied, and never under a pause.
     await this.composeDeferredSegments();
+    // Candidates a saved state abandoned (decision 14): their runs are cancelled only now that
+    // the save which took them out of the in-flight state went through.
+    await this.cancelAbandoned();
 
     // A paused base processes nothing, with one exception: under a base-red pause (config.lanes
     // set) the base-repair lane runs, a repair in flight and a new repair batch of one.
@@ -1112,18 +1143,27 @@ class Tick {
       this.leaveLandingStage(f);
       this.note(`paused: in-flight ${f.batchId} left as is`);
     }
+    // A parallel bisection round (config.parallel): never together with an in-flight candidate.
+    if (this.s.round && !this.s.paused) await this.processRound();
+    else if (this.s.round) this.note(`paused: round of ${this.s.round.rootBatchId} left as is`);
     // Now, before anything that can hang until the job's timeout (the snapshot, a composition): a
     // batch this tick loaded at the landing stage and no longer keeps there loses its blessing.
     // The end-of-tick pass below is the same call (once per batch), for what the rest changes.
     await this.withdrawAbandoned();
 
+    // The chain of stacked candidates (config.parallel.stacked) follows the verdict above.
+    // Under a pause too: a pause that took the candidate in flight away (base-red) abandons it.
+    if (this.s.stack?.length) await this.settleStack();
     const queue = await this.snapshotQueue();
     await this.attachSuspects();
-    if (!this.s.paused && !this.s.inFlight) await this.startBatch(queue);
-    else if (this.repairOnlyPause() && !this.s.inFlight) {
+    const idle = !this.s.inFlight && !this.s.round;
+    if (!this.s.paused && idle) await this.startBatch(queue);
+    else if (this.repairOnlyPause() && idle) {
       await this.startBatch(queue, { repairOnly: true });
     } else if (this.s.paused) this.note(`paused (${this.s.paused.reason}): nothing composed`);
 
+    if (!this.s.paused) await this.extendStack(queue);
+    this.keepChainsConsistent();
     await this.withdrawAbandoned();
     await this.recordIfFull();
     await this.cleanupRefs(loadedRefs);
@@ -1966,9 +2006,11 @@ class Tick {
     const composition = await orUnrun("composition check", () =>
       this.m.land.verifyComposition({
         git: this.gitRepo(),
-        expectedBaseSha: f.baseSha,
+        // a stacked link: the whole chain from the tip its merges name (Omni-Queue-Base), the
+        // links already landed included, so every PR of what lands is checked
+        expectedBaseSha: f.stackBase ?? f.baseSha,
         candidateSha: f.candidateSha,
-        prs: f.prs,
+        prs: f.chainPrs ? [...f.chainPrs, ...f.prs] : f.prs,
         // squash-api lands the PR heads and then compares the base tree with the stored one
         ...(mergeFf ? {} : { treeSha: f.treeSha }),
         // each merge commit must carry the tree its two parents merge to: right parents and
@@ -2816,6 +2858,7 @@ class Tick {
     this.landedBatch = f.batchId; // its land status stays: the commits are on the base
     // config.reuse: a validation of the base that was just left behind can never be reused.
     if (this.s.validated) this.s.validated = this.s.validated.filter((v) => v.baseSha === sha);
+    this.landedTip = sha; // the commit a stacked link may have been composed on (settleStack)
     delete this.s.landingsWithoutVerdict; // a landing: the run without a verdict is over
     delete this.s.batchDiscard;
     delete this.s.autoPauseEpisodes;
@@ -3904,6 +3947,24 @@ class Tick {
     const hang = (red.signatures ?? []).filter((s) => s.hang);
     const culpritContext = { hang, timedOutRuns: red.timedOutRuns, baseSha: red.baseSha };
     this.s.inFlight = null;
+    if (bisect && this.roundApplies(prs, bisect.hang)) {
+      // config.parallel: the red segment is known red; a round of its prefixes narrows it.
+      const known = {
+        ...bisect,
+        segments: [prs, ...bisect.segments.slice(1)],
+        steps: bisect.steps + 1,
+        knownRed: prNumbers(prs),
+      };
+      this.event("bisect-split", {
+        batchId,
+        prs: prNumbers(prs),
+        sha: candidateSha,
+        detail: `segment of ${prs.length} red: a round of its prefixes next`,
+      });
+      return this.composeSegments(known, {
+        onto: this.shadowStack(known, red.baseSha, [red.candidateRef]),
+      });
+    }
     if (bisect) {
       const advanced = this.m.bisect.advanceBisection(bisect, "red");
       if (advanced.culprit) {
@@ -3955,17 +4016,21 @@ class Tick {
     const { valid, dropped } = await this.revalidate(prs);
     const withdrawn = dropped.map((d) => d.pr);
     const merging = dropped.filter((d) => withdrawalMergesLeftover(d.code)).map((d) => d.pr);
+    // config.parallel: a root batch nobody left is known red as a whole, and a round of its
+    // prefixes starts at once (the serial path splits it in halves).
+    const round = dropped.length === 0 && this.roundApplies(valid, hang.length > 0);
     const started = valid.length
       ? this.m.bisect.startBisection(valid, batchId, {
           hang: hang.length > 0,
-          split: merging.length === 0 && valid.length > 1,
+          split: !round && merging.length === 0 && valid.length > 1,
         })
       : null;
+    if (round) started.knownRed = prNumbers(valid);
     this.s.counters.bisections += 1;
     const gone = withdrawn.length ? `${formatPrs(withdrawn)} withdrawn, ` : "";
-    const next = started
-      ? `testing ${formatPrs(started.segments[0])} first`
-      : "nothing left to test";
+    let next = "nothing left to test";
+    if (round) next = "a round of its prefixes next";
+    else if (started) next = `testing ${formatPrs(started.segments[0])} first`;
     this.event("bisect-split", {
       batchId,
       prs: prNumbers(prs),
@@ -4059,6 +4124,432 @@ class Tick {
     this.note(`culprit #${pr.n} dequeued`);
   }
 
+  // ─────────────────────────── parallel bisection rounds ───────────────────────────
+
+  /** config.parallel.prefixes: the prefixes one bisection round tests at once (1 = serial). */
+  parallelPrefixes() {
+    const k = this.config.parallel?.prefixes ?? 1;
+    return Number.isSafeInteger(k) && k > 1 ? k : 1;
+  }
+
+  /** A red set of `prs` is narrowed by a round of prefixes (more than 2 PRs, no hang). */
+  roundApplies(prs, hang) {
+    return this.parallelPrefixes() > 1 && !hang && prs.length > 2;
+  }
+
+  /**
+   * Start a parallel round over `segment` (= bisect.segments[0], known red on the tip): its
+   * cumulative prefixes (bisect.prefixCuts), each composed on the same tip and pushed, are stored
+   * as state.round; nothing is in flight. A prefix that does not compose as asked (a PR excluded,
+   * the tip moved between two compositions) abandons the round: the segment is split in halves,
+   * the serial path.
+   */
+  async startRound(bisect, segment, onto) {
+    const cuts = bisectModule.prefixCuts(segment.length, this.parallelPrefixes());
+    const probes = [];
+    for (const size of cuts) {
+      const prefix = segment.slice(0, size);
+      const flight = await this.composeAndPush(prefix, bisect, {
+        onto,
+        probe: { size, of: segment.length },
+      });
+      if (!flight || !this.isProbeOf(flight, prefix, probes[0]?.baseSha ?? flight.baseSha)) {
+        const pushed = flight ? [...probes, { ...flight, status: "testing" }] : probes;
+        for (const p of pushed) this.abandonCandidate(p, "round fell back to halves");
+        this.s.inFlight = null;
+        delete this.s.round;
+        this.note(
+          `round of ${bisect.rootBatchId}: prefix of ${size} not composed as asked; halves`
+        );
+        const split = this.m.bisect.advanceBisection(withoutKnownRed(bisect), "red");
+        return this.composeSegments(split.bisect, { onto });
+      }
+      probes.push({
+        batchId: flight.batchId,
+        candidateRef: flight.candidateRef,
+        candidateSha: flight.candidateSha,
+        baseSha: flight.baseSha,
+        treeSha: flight.treeSha,
+        prs: flight.prs,
+        size,
+        startedAt: flight.startedAt,
+        status: "testing",
+      });
+    }
+    this.s.inFlight = null;
+    this.s.round = {
+      rootBatchId: bisect.rootBatchId,
+      segment,
+      bisect,
+      onto: onto ?? null,
+      startedAt: this.now(),
+      probes,
+    };
+    this.event("bisect-split", {
+      batchId: probes[0].batchId,
+      prs: prNumbers(segment),
+      sha: probes[0].baseSha,
+      detail:
+        `round of ${probes.length} prefixes of ${segment.length} PRs (${cuts.join(", ")}), ` +
+        `all on ${head12(probes[0].baseSha)}`,
+    });
+    this.note(
+      `round of ${bisect.rootBatchId}: prefixes ${cuts.join(", ")} of ${formatPrs(segment)}`
+    );
+  }
+
+  /** The composed prefix holds exactly `prefix` at the approved heads, on `baseSha`. */
+  isProbeOf(flight, prefix, baseSha) {
+    return (
+      flight.baseSha === baseSha &&
+      flight.prs.length === prefix.length &&
+      flight.prs.every((pr, i) => pr.n === prefix[i].n && pr.head === prefix[i].head)
+    );
+  }
+
+  /**
+   * Read the verdicts of the round's prefixes, smallest first, until the round is decided
+   * (bisect.decideRound): the first red prefix decides at once, the larger ones are abandoned.
+   * A timeout counts as red: a red verdict only narrows the range, it never blames a PR.
+   */
+  async processRound() {
+    const round = this.s.round;
+    const sorted = [...round.probes].sort((a, b) => a.size - b.size);
+    for (const probe of sorted) {
+      if (bisectModule.decideRound(round.probes, round.segment.length).decided) break;
+      if (probe.status !== "testing") continue;
+      const { verdict } = await this.evaluate(probe.candidateSha, probe.startedAt, {
+        ref: probe.candidateRef,
+        batchId: probe.batchId,
+      });
+      if (verdict.verdict === "pending") continue;
+      probe.status = verdict.verdict === "green" ? "green" : "red";
+      const failed = (verdict.failures ?? []).map((run) => run.name);
+      const advisory = verdict.advisoryFailures ?? [];
+      this.event(probe.status === "green" ? "checks-green" : "checks-red", {
+        batchId: probe.batchId,
+        prs: prNumbers(probe.prs),
+        sha: probe.candidateSha,
+        detail: withAdvisory(
+          `prefix ${probe.size} of ${round.segment.length} (parallel round)` +
+            (verdict.verdict === "timeout" ? "; no verdict in time, counted as red" : "") +
+            (failed.length ? `; failed: ${checkNames(failed)}` : ""),
+          advisory
+        ),
+        ...advisoryFields(advisory),
+      });
+    }
+    const decision = bisectModule.decideRound(round.probes, round.segment.length);
+    if (!decision.decided) {
+      const waiting = round.probes.filter((p) => p.status === "testing").length;
+      return this.note(`round of ${round.rootBatchId}: ${waiting} prefix(es) pending`);
+    }
+    return this.settleRound(round, decision);
+  }
+
+  /**
+   * A decided round: the largest green prefix below the first red one becomes the candidate in
+   * flight, already green, and lands through onGreen (re-read of its PRs, composition check,
+   * blessing): the tree that lands is the tree its run tested. The range between it and the first
+   * red prefix is known red on the tip it leaves (bisect.afterRound). Every other prefix leaves
+   * the state; one still running is abandoned (its runs are cancelled after the save).
+   */
+  async settleRound(round, decision) {
+    const { green, red } = decision;
+    const landing = green > 0 ? round.probes.find((p) => p.size === green) : null;
+    const next = bisectModule.afterRound(
+      round.bisect,
+      round.segment,
+      decision,
+      round.probes.length
+    );
+    const left = round.probes.filter((p) => p !== landing && p.status === "testing");
+    for (const p of left) this.abandonCandidate(p, `round decided at prefix ${red}`);
+    delete this.s.round;
+    const suspects = round.segment.slice(green, red);
+    this.event("bisect-split", {
+      batchId: (landing ?? round.probes[0]).batchId,
+      prs: prNumbers(round.segment),
+      sha: (landing ?? round.probes[0]).candidateSha,
+      detail:
+        (landing ? `prefix of ${green} green, lands first` : "no prefix green") +
+        `; the culprit is within ${formatPrs(suspects)}` +
+        (left.length ? `; abandoned ${left.map((p) => p.batchId).join(", ")}` : ""),
+    });
+    if (!landing) return this.composeSegments(next, { onto: round.onto });
+    this.s.inFlight = {
+      batchId: landing.batchId,
+      kind: "batch",
+      candidateRef: landing.candidateRef,
+      candidateSha: landing.candidateSha,
+      baseSha: landing.baseSha,
+      treeSha: landing.treeSha,
+      prs: landing.prs,
+      stage: "testing",
+      startedAt: landing.startedAt,
+      attempts: 0,
+      bisect: next,
+    };
+    return this.onGreen(this.s.inFlight);
+  }
+
+  /** Candidate `c` leaves the state without a verdict the queue uses (decision 14). */
+  abandonCandidate(c, why) {
+    const entry = {
+      batchId: c.batchId,
+      candidateRef: c.candidateRef,
+      candidateSha: c.candidateSha,
+      at: this.now(),
+      why,
+    };
+    this.s.abandoned = [...(this.s.abandoned ?? []), entry].slice(-ABANDONED_LIMIT);
+    this.note(`abandoned ${c.batchId} (${head12(c.candidateSha)}): ${why}`);
+  }
+
+  /**
+   * Cancel the runs still in progress of every candidate the LOADED state abandoned: the save
+   * that took it out of the in-flight state went through, so nothing waits for those runs any
+   * more. Then the entry goes (its ref is deleted after this tick's save, deleteSuperseded). A
+   * listing or a cancel GitHub refuses is a note: the run ends on its own, unread. Dry-run cancels
+   * nothing and keeps the entries.
+   */
+  async cancelAbandoned() {
+    const stored = this.loaded?.state?.abandoned ?? [];
+    if (!stored.length || this.dryRun) return;
+    const settled = new Set();
+    for (const gone of stored) {
+      settled.add(gone.candidateRef);
+      try {
+        const runs = await this.candidatePushRuns(gone);
+        const live = runs.filter((run) => run.status !== "completed");
+        let cancelled = 0;
+        for (const run of live) {
+          // One refusal (409: the run ended meanwhile) never stops the other cancels.
+          try {
+            await this.gh.cancelWorkflowRun(run.id);
+            cancelled += 1;
+          } catch (error) {
+            this.note(`abandoned ${gone.batchId}: run ${run.id} not cancelled (${error.message})`);
+          }
+        }
+        this.note(`abandoned ${gone.batchId}: ${cancelled} of ${live.length} run(s) cancelled`);
+      } catch (error) {
+        this.note(`abandoned ${gone.batchId}: runs not cancelled (${error.message})`);
+      }
+    }
+    const kept = (this.s.abandoned ?? []).filter((a) => !settled.has(a.candidateRef));
+    if (kept.length) this.s.abandoned = kept;
+    else delete this.s.abandoned;
+  }
+
+  // ─────────────────────────── stacked candidates ───────────────────────────
+
+  /**
+   * config.parallel.stacked: the most candidates in flight as one chain (1 = one candidate, as
+   * without the key). Live merge-ff only: a link lands only on the tip its link below left, and a
+   * squash landing or a shadow would-land never leaves the candidate itself as the tip.
+   */
+  stackDepth() {
+    const k = this.config.parallel?.stacked ?? 1;
+    const fastForward = this.config.mode === "live" && this.config.landing?.mode === "merge-ff";
+    return fastForward && Number.isSafeInteger(k) && k > 1 ? Math.min(k, MAX_STACK_DEPTH) : 1;
+  }
+
+  /**
+   * The chain above the candidate in flight (state.stack) after this tick's verdict: intact while
+   * its first link is composed on the candidate in flight (the verdicts of the links are read);
+   * the candidate in flight landed and the tip is the commit the first link was composed on: that
+   * link becomes the candidate in flight (one landing per tick, it lands from the next tick on);
+   * anything else (a red candidate, a recomposition, a base check, a park): the chain is built on
+   * a commit that will not be the tip, and every link of it is abandoned.
+   */
+  async settleStack() {
+    const f = this.s.inFlight;
+    const [first] = this.s.stack;
+    if (f && f.candidateSha === first.baseSha) {
+      if (!this.s.paused) await this.readStackVerdicts();
+      return;
+    }
+    if (!f && this.landedTip && this.landedTip === first.baseSha) return this.promoteStack();
+    const why = f
+      ? `the link below is now ${f.batchId} (${head12(f.candidateSha)})`
+      : "the link below left without landing";
+    return this.abandonStack(why, 0);
+  }
+
+  /** The first link of the chain becomes the candidate in flight, on the tip it was composed on. */
+  promoteStack() {
+    const [link, ...rest] = this.s.stack;
+    this.s.inFlight = {
+      batchId: link.batchId,
+      kind: "batch",
+      candidateRef: link.candidateRef,
+      candidateSha: link.candidateSha,
+      baseSha: link.baseSha,
+      treeSha: link.treeSha,
+      prs: link.prs,
+      stage: "testing",
+      startedAt: link.startedAt,
+      attempts: 0,
+      bisect: null,
+      ...(link.lane ? { lane: link.lane } : {}),
+      stackBase: link.compareSha,
+      chainPrs: link.chainPrs,
+    };
+    if (rest.length) this.s.stack = rest;
+    else delete this.s.stack;
+    this.note(`${link.batchId}: next link of the chain, on the landed tip ${head12(link.baseSha)}`);
+  }
+
+  /** Read the verdict of each link still testing; a red link abandons itself and the links above. */
+  async readStackVerdicts() {
+    const stack = this.s.stack;
+    for (let i = 0; i < stack.length; i++) {
+      const link = stack[i];
+      if (link.status !== "testing") continue;
+      const { verdict } = await this.evaluate(link.candidateSha, link.startedAt, {
+        ref: link.candidateRef,
+        batchId: link.batchId,
+      });
+      if (verdict.verdict === "pending") continue;
+      if (verdict.verdict === "green") {
+        link.status = "green";
+        continue;
+      }
+      const failed = (verdict.failures ?? []).map((run) => run.name);
+      this.event("checks-red", {
+        batchId: link.batchId,
+        prs: prNumbers(link.prs),
+        sha: link.candidateSha,
+        detail:
+          `link ${i + 2} of the chain: abandoned with the links above it, its PRs wait for a ` +
+          "batch of their own" +
+          (failed.length ? `; failed: ${checkNames(failed)}` : ""),
+      });
+      // Its PRs are not stacked again on this candidate: they wait for a batch of their own.
+      const held = new Set([...(this.s.inFlight.stackRedPrs ?? []), ...prNumbers(link.prs)]);
+      this.s.inFlight.stackRedPrs = [...held].sort((a, b) => a - b);
+      return this.abandonStack(`link ${link.batchId} red`, i);
+    }
+  }
+
+  /** Links `from` and above leave the chain; a link still testing is abandoned (decision 14). */
+  abandonStack(why, from) {
+    const stack = this.s.stack;
+    for (const link of stack.slice(from)) {
+      if (link.status === "testing") this.abandonCandidate(link, why);
+      else this.note(`${link.batchId} leaves the chain: ${why}`);
+    }
+    const kept = stack.slice(0, from);
+    if (kept.length) this.s.stack = kept;
+    else delete this.s.stack;
+  }
+
+  /**
+   * Last word before the save, whatever path this tick took: a chain whose first link is not on
+   * the candidate in flight (it left: red, recomposed, a pause took it away) is abandoned, and so
+   * is a round next to a candidate in flight. The saved document never holds either.
+   */
+  keepChainsConsistent() {
+    const stack = this.s.stack;
+    if (stack?.length && this.s.inFlight?.candidateSha !== stack[0].baseSha) {
+      this.abandonStack("the candidate below left the state", 0);
+    }
+    if (this.s.round && this.s.inFlight) {
+      for (const probe of this.s.round.probes) {
+        if (probe.status === "testing") this.abandonCandidate(probe, "a candidate is in flight");
+      }
+      delete this.s.round;
+    }
+  }
+
+  /**
+   * config.parallel.stacked: compose the next link of the chain on the top link's commit, while the
+   * candidate in flight is a root batch under test (no bisection, no base check, no round, not a
+   * base repair). Its PRs: the next lane batch (a hotfix is the next link, never the head) or the
+   * next FIFO batch, among the eligible PRs no link holds. Its merge commits name the landed tip
+   * in Omni-Queue-Base (compareSha), not the link below: the base-relative gates of its CI judge
+   * everything the chain brings on top of the tip, so a regression split over two links is seen
+   * by the upper one (report 5.2).
+   */
+  async extendStack(queue) {
+    for (let i = 1; i < MAX_STACK_DEPTH; i++) {
+      if (!(await this.extendStackOnce(queue))) return;
+    }
+  }
+
+  /** One more link on the chain (extendStack); true when one was composed and stored. */
+  async extendStackOnce(queue) {
+    const k = this.stackDepth();
+    const f = this.s.inFlight;
+    if (k < 2 || !f || this.s.round || f.kind !== "batch" || f.bisect) return false;
+    if (f.stage !== "testing" || f.lane === "base-repair") return false;
+    const stack = this.s.stack ?? [];
+    if (stack.length >= k - 1) return false;
+    const top = stack.at(-1) ?? f;
+    const chainPrs = [...f.prs, ...stack.flatMap((link) => link.prs)];
+    const taken = new Set([...chainPrs.map((pr) => pr.n), ...(f.stackRedPrs ?? [])]);
+    const candidates = queue.candidates.filter(
+      (c) => !taken.has(c.pr.number) && !this.touched.has(c.pr.number) && !this.stoppedRepair(c.pr)
+    );
+    if (!candidates.length) return false;
+    const picked = this.nextLink(candidates, { ...queue.ctx, state: this.s, now: this.now() });
+    if (!picked) return false;
+    const compareSha = f.baseSha;
+    const flight = await this.composeAndPush(picked.prs, null, {
+      onto: { sha: top.candidateSha, refs: [top.candidateRef] },
+      lane: picked.lane,
+      link: { compareSha, below: top.batchId },
+    });
+    if (!flight) return false;
+    if (flight.baseSha !== top.candidateSha) {
+      this.abandonCandidate(flight, `not composed on the link below (${top.batchId})`);
+      return false;
+    }
+    this.s.stack = [
+      ...stack,
+      {
+        batchId: flight.batchId,
+        candidateRef: flight.candidateRef,
+        candidateSha: flight.candidateSha,
+        baseSha: flight.baseSha,
+        compareSha,
+        treeSha: flight.treeSha,
+        prs: flight.prs,
+        chainPrs,
+        startedAt: flight.startedAt,
+        status: "testing",
+        ...(picked.lane ? { lane: picked.lane } : {}),
+      },
+    ];
+    // A link counts in the hotfix streak as a root batch does (config.lanes.maxConsecutive).
+    this.countLaneStreak(picked.lane);
+    return true;
+  }
+
+  /**
+   * The PRs of the next link (extendStackOnce): the next lane batch, unless it is a base repair
+   * (null: it waits for an idle queue) or a hotfix past config.lanes.maxConsecutive while a FIFO
+   * batch can go first, else the next FIFO batch.
+   * @returns {{prs: PrRef[], lane: string|null}|null}
+   */
+  nextLink(candidates, ctx) {
+    const lane = this.m.eligibility.selectLane(candidates, ctx, { repairOnly: false });
+    if (lane?.lane === "base-repair") {
+      this.note("chain not extended: a base repair waits");
+      return null;
+    }
+    const cap = this.config.lanes?.maxConsecutive;
+    const capped = lane?.lane === "hotfix" && cap !== undefined && (this.s.laneStreak ?? 0) >= cap;
+    if (lane && !capped) return { prs: lane.batch, lane: lane.lane };
+    const fifo = candidates.filter((c) => this.m.eligibility.laneOf(c.pr, ctx) === null);
+    const selection = fifo.length
+      ? this.m.eligibility.selectBatch(fifo, { ...ctx, batchSize: this.batchWindow() })
+      : null;
+    if (selection?.batch?.length) return { prs: selection.batch, lane: null };
+    return lane ? { prs: lane.batch, lane: lane.lane } : null;
+  }
+
   // ─────────────────────────── composition ───────────────────────────
 
   /**
@@ -4081,6 +4572,8 @@ class Tick {
       recomposed = false,
       segmentOf = null,
       mergedAfter = null,
+      probe = null,
+      link = null,
     } = options;
     // config.dependsOn: dependencies first, a dependent without its dependencies held back.
     const chain = this.config.dependsOn ? await this.dependencyOrder(batchPrs) : null;
@@ -4095,7 +4588,7 @@ class Tick {
       if (this.fetchObject(onto.sha, onto.refs)) baseSha = onto.sha;
       else this.note(`shadow stack ${head12(onto.sha)} unavailable: composing on the base tip`);
     }
-    const stackNote = baseSha === tip ? "" : ` (shadow stack over ${head12(tip)})`;
+    const stackNote = baseSha === tip || link ? "" : ` (shadow stack over ${head12(tip)})`;
     const result = this.m.compose.composeCandidate({
       git,
       base: this.base,
@@ -4103,6 +4596,7 @@ class Tick {
       prs,
       batchId,
       heads,
+      ...(link ? { trailerBaseSha: link.compareSha } : {}),
       ...(this.deps.signing ? { signing: this.deps.signing } : {}),
     });
     // Signing asked for and not (fully) done: the batch goes on unsigned (never blocked), and the
@@ -4133,6 +4627,10 @@ class Tick {
       this.event("pr-dequeued", { batchId, prs: [pr.n], detail: "base-conflict" });
     }
     for (const pr of result.alreadyInBase ?? []) {
+      if (link && baseSha !== tip) {
+        this.note(`#${pr.n} already in the chain below ${link.below}`);
+        continue;
+      }
       if (baseSha !== tip) {
         // Contained in a would-land shadow stack, not in the real base: it would land with that
         // stack, so it is done for this head in shadow mode (labels stay; nothing landed).
@@ -4175,7 +4673,7 @@ class Tick {
     const startedAt = this.now();
     if (!reused) await this.pushRef(result.candidateSha, ref);
     const chains = chain ? chain.record(included) : null;
-    this.s.inFlight = {
+    const flight = {
       batchId: reused?.batchId ?? batchId,
       kind: "batch",
       candidateRef: ref,
@@ -4191,6 +4689,8 @@ class Tick {
       ...(reused ? { reusedFrom: reused.batchId } : {}),
       ...(chains ? { dependsOn: chains } : {}),
     };
+    // A probe of a parallel round (startRound) is stored by the round, not as the candidate.
+    if (!probe && !link) this.s.inFlight = flight;
     for (const { n, head } of included) {
       const parked = this.s.parked?.[String(n)];
       if (parked?.head === head) parked.retried = true;
@@ -4222,6 +4722,8 @@ class Tick {
         windowNote +
         (held ? `; ${held}` : "") +
         (mergedAfter ? `; merged leftover: ${formatPrs(mergedAfter)} withdrawn` : "") +
+        (probe ? `; prefix ${probe.size} of ${probe.of} (parallel round)` : "") +
+        (link ? `; stacked on ${link.below}, compared with ${head12(link.compareSha)}` : "") +
         (stacked.length ? `; stacked ${formatPrs(stacked)} (no merge commit of their own)` : "") +
         (excluded.length ? `; excluded ${excluded.join(", ")}` : "") +
         (reused ? `; ${reused.detail}` : ""),
@@ -4234,7 +4736,7 @@ class Tick {
         ? `${reused.batchId} (instead of ${batchId}): ${formatPrs(included)} ${reused.detail}`
         : `${batchId}: pushed ${formatPrs(included)} as ${ref}`
     );
-    return true;
+    return probe || link ? flight : true;
   }
 
   // ─────────────────────────── validation reuse / declared dependencies ───────────────────────────
@@ -4519,8 +5021,26 @@ class Tick {
         ({ current, segment, merged } = await this.mergeLeftover(current, segment, leaving));
       }
       fresh = false;
+      if (
+        segment.length &&
+        bisectModule.isKnownRed(current.knownRed, segment) &&
+        this.parallelPrefixes() > 1
+      ) {
+        const known = { ...current, segments: [segment, ...current.segments.slice(1)] };
+        if (segment.length > 2) return this.startRound(known, segment, onto);
+        if (segment.length === 2) {
+          // Known red with two PRs: split without a run (a round of one prefix is a half).
+          const split = this.m.bisect.advanceBisection(withoutKnownRed(known), "red").bisect;
+          current = { ...split, steps: known.steps };
+          fresh = true;
+          continue;
+        }
+      }
       if (segment.length) {
-        const next = { ...current, segments: [segment, ...current.segments.slice(1)] };
+        const next = {
+          ...withoutKnownRed(current),
+          segments: [segment, ...current.segments.slice(1)],
+        };
         const marks = { onto, recomposed: again, mergedAfter: merged };
         if (await this.composeAndPush(segment, next, marks)) return;
       }
@@ -5031,7 +5551,7 @@ class Tick {
   async cleanupRefs(loadedRefs = new Set()) {
     const prefix = `${CANDIDATE_PREFIX}${sanitizeBase(this.base)}/`;
     const keep = new Set([
-      ...this.refsOf(this.s.inFlight),
+      ...this.stateRefs(this.s),
       ...loadedRefs,
       ...this.withdrawalRefs(),
       ...reuseModule.validatedRefs(this.s),
@@ -5059,7 +5579,7 @@ class Tick {
    */
   async deleteSuperseded(loadedRefs) {
     const keep = new Set([
-      ...this.refsOf(this.s.inFlight),
+      ...this.stateRefs(this.s),
       ...this.withdrawalRefs(),
       ...reuseModule.validatedRefs(this.s),
     ]);

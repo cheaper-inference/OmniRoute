@@ -418,7 +418,16 @@ async function cmdStatus(ctx) {
         );
       }
       const f = state.inFlight;
-      if (!f) out("in flight: nothing");
+      const round = state.round;
+      if (!f && round) {
+        out(
+          `in flight: parallel round of ${round.rootBatchId} · ${round.probes.length} prefix(es) ` +
+            `of ${round.segment.length} PRs · started ${fmtTime(round.startedAt)}`
+        );
+        for (const p of round.probes) {
+          out(`  ${p.batchId} prefix ${p.size} · ${p.status} · candidate ${short(p.candidateSha)}`);
+        }
+      } else if (!f) out("in flight: nothing");
       else {
         out(
           `in flight: ${f.kind} ${f.batchId} · stage ${f.stage} · candidate ${short(f.candidateSha)} ` +
@@ -432,6 +441,10 @@ async function cmdStatus(ctx) {
               `${f.bisect.steps} step(s), culprits ${f.bisect.culprits.map((c) => `#${c.n}`).join(" ") || "-"}`
           );
         }
+      }
+      for (const link of state.stack ?? []) {
+        const prs = link.prs.map((pr) => `#${pr.n}`).join(" ");
+        out(`  stacked ${link.batchId} · ${link.status} · on ${short(link.baseSha)} · ${prs}`);
       }
       const c = state.counters;
       out(

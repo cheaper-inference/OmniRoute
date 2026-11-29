@@ -485,11 +485,16 @@ export function prGatesReason(pr, ctx) {
 }
 
 function prInFlight(state, n) {
+  const has = (list) => Array.isArray(list) && list.some((p) => p?.n === n);
+  const segments = (bisect) => Array.isArray(bisect?.segments) && bisect.segments.some(has);
+  // a parallel round's set (tick startRound) and the links of a chain (tick extendStack)
+  const round = state?.round;
+  if (round && (has(round.segment) || segments(round.bisect))) return true;
+  if (Array.isArray(state?.stack) && state.stack.some((link) => has(link?.prs))) return true;
   const f = state?.inFlight;
   if (!f) return false;
-  const has = (list) => Array.isArray(list) && list.some((p) => p?.n === n);
   if (has(f.prs)) return true;
-  if (Array.isArray(f.bisect?.segments) && f.bisect.segments.some((seg) => has(seg))) return true;
+  if (segments(f.bisect)) return true;
   return has(f.pendingRed?.prs);
 }
 
