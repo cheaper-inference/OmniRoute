@@ -515,7 +515,6 @@ test("acceptance mirrors the Mergify merge_conditions of .mergify.yml", () => {
   assert.deepEqual(raw.advisoryChecks, [
     "Docs Lint (prose — advisory)",
     "i18n Validation (all languages)",
-    "Protocol Clients E2E (live server, advisory)",
     "SonarQube",
     "PR Coverage Comment",
   ]);

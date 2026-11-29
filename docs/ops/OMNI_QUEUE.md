@@ -826,11 +826,28 @@ while its workflow run, and the gate that needs it, pass (measured on the `dast-
 `failure`). Without the list, a pull request the gate accepted would turn its batch red on such a
 job, and the bisection would take it out of the queue for a check that blocks no merge.
 
-The shipped list is the five advisory jobs of the policy's `ci` profile, by the name of their check
-run: `Docs Lint (prose — advisory)`, `i18n Validation (all languages)`,
-`Protocol Clients E2E (live server, advisory)`, `SonarQube` and `PR Coverage Comment`. The
-`quality` profile has none. On a candidate the first three run; the last two are skipped there by
-their own `if:` and are listed so that the list is exactly the policy's.
+The shipped list is four of the five advisory jobs of the policy's `ci` profile, by the name of
+their check run: `Docs Lint (prose — advisory)`, `i18n Validation (all languages)`, `SonarQube`
+and `PR Coverage Comment`. The `quality` profile has none. On a candidate the first two run; the
+last two are skipped there by their own `if:` and are listed so that the list follows the policy.
+
+Two jobs that run under `continue-on-error` are not in the list, and their check run in `failure`
+still makes a candidate red:
+
+- `Protocol Clients E2E (live server, advisory)`, the fifth advisory job of the policy: advisory
+  for the gate, deciding for the queue. Ordinary pull requests skip that job (it runs on push,
+  dispatch, `merge_group` and queue candidates), so the queue's verdict is today the only place
+  where its failure stops a merge, and `ci.yml` keeps it advisory only "until #10049 is resolved",
+  an issue closed on 2026-08-13. Leaving it out of the verdict would loosen a guard, and that is
+  the owner's decision. When it is made, one of two things changes: the policy requires the job
+  (`"disposition": "required"`, and its `continue-on-error` goes), or the queue ignores it too
+  (its name joins `advisoryChecks`). Either way its entry in `KEPT_DECIDING` of
+  `tests/unit/merge-queue/advisory-contract.test.mjs` goes in the same pull request: the test
+  fails on an exception that no longer holds;
+- `Bun SQLite Compatibility (windows-latest)`, the Windows leg of `test-bun-sqlite`. The policy
+  requires that job, and `ci.yml` runs its Windows leg under
+  `continue-on-error: ${{ matrix.os == 'windows-latest' }}`. The list is the policy's advisory
+  jobs, so this leg is not in it and keeps deciding.
 
 What a name in the list changes, and what it does not:
 
@@ -847,9 +864,12 @@ What a name in the list changes, and what it does not:
 To add or remove a name, change the job's `disposition` in `config/quality/admission-policy.json`
 and `advisoryChecks` in the same pull request. `tests/unit/merge-queue/advisory-contract.test.mjs`
 fails when the two disagree: an advisory job of a workflow that runs on `omni-queue/**` that the
-list does not name, or a name in the list that is no such job (a job the gate requires, a job
-that was renamed, the name of no job). A name is compared as written with the check run's name, so
-an advisory job must have a plain `name:` (no expression, no matrix); the test says so otherwise.
+list does not name (but for the exceptions `KEPT_DECIDING` names, each with its reason), or a name
+in the list that is no such job (a job the gate requires, a job that was renamed, the name of no
+job). It also fails when a second job of those workflows has the name of a listed check: the
+verdict matches a check run by its name alone, so that job's failure would be ignored too. A name
+is compared as written with the check run's name, so an advisory job must have a plain `name:` (no
+expression, no matrix); the test says so otherwise.
 
 ## One check profile for candidates and Release-Green
 
@@ -1551,7 +1571,7 @@ differ.
 | `landing.signing`        | `none` or `ssh`                                              | `none`; shipped `ssh`                                                      | `ssh` signs every merge commit the queue composes with the key of the secret OMNI_QUEUE_SIGNING_KEY; refused unless `landing.actor` is `owner` (see [Signed merge commits](#signed-merge-commits-landingsigning)).                                                                                                                                                                                                                                        |
 | `landing.statusContext`  | `omni-queue/<name>`, `[A-Za-z0-9._/-]{1,100}`                | `omni-queue/land`; shipped `omni-queue/land`                               | The land status the release ruleset requires. Must not be a required, aggregate or approval context.                                                                                                                                                                                                                                                                                                                                                      |
 | `requiredChecks`         | list of check names, at least one                            | none; shipped three checks                                                 | Checks that must conclude `success` on a candidate (see [Accepting a candidate](#accepting-a-candidate)).                                                                                                                                                                                                                                                                                                                                                 |
-| `advisoryChecks`         | list of check names, none in `requiredChecks`                | none; shipped the five advisory jobs of `Gate / CI`                        | Checks whose failure does not make a candidate red (see [Advisory checks](#advisory-checks-advisorychecks)).                                                                                                                                                                                                                                                                                                                                              |
+| `advisoryChecks`         | list of check names, none in `requiredChecks`                | none; shipped four advisory jobs of `Gate / CI`                            | Checks whose failure does not make a candidate red (see [Advisory checks](#advisory-checks-advisorychecks)).                                                                                                                                                                                                                                                                                                                                              |
 | `aggregateChecks`        | list of check names                                          | none; shipped `Gate / CI`, `Gate / Quality`                                | `if: always()` gates left out of the classification next to another failure (see [Red candidates](#red-candidates-classification-base-check-bisection)).                                                                                                                                                                                                                                                                                                  |
 | `checksTimeoutMinutes`   | integer 10 to 1440                                           | none; shipped `240`                                                        | A candidate without a verdict after this long is a `checks-timeout`, handled like an infra failure.                                                                                                                                                                                                                                                                                                                                                       |
 | `infraRetries`           | integer 0 to 5                                               | none; shipped `1`                                                          | Retries of the same SHA after an infrastructure failure before the `infra` pause.                                                                                                                                                                                                                                                                                                                                                                         |

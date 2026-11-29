@@ -9,14 +9,18 @@ import { evaluateChecks } from "../../../scripts/merge-queue/checks.mjs";
 
 const config = loadConfig();
 const [GATE_CI, GATE_QUALITY, INTEGRITY] = config.requiredChecks;
-/** The advisory jobs of the ci profile of config/quality/admission-policy.json, as ci.yml names them. */
+/**
+ * The advisory jobs of the ci profile of config/quality/admission-policy.json, as ci.yml names
+ * them, but for PROTOCOLS: advisory for the gate and still deciding in the queue (the exception
+ * of advisory-contract.test.mjs).
+ */
 const ADVISORY_JOBS = [
   "Docs Lint (prose — advisory)",
   "i18n Validation (all languages)",
-  "Protocol Clients E2E (live server, advisory)",
   "SonarQube",
   "PR Coverage Comment",
 ];
+const PROTOCOLS = "Protocol Clients E2E (live server, advisory)";
 const STARTED = "2026-11-13T10:00:00.000Z";
 const NOW = "2026-11-13T11:00:00.000Z";
 
@@ -87,6 +91,17 @@ for (const name of ADVISORY_JOBS) {
     assert.deepEqual(result.failures, []);
   });
 }
+
+test("Protocol Clients E2E is no advisory check of the queue: its failure is red with every required check green", () => {
+  assert.equal(config.advisoryChecks.includes(PROTOCOLS), false);
+  for (const conclusion of ["failure", "cancelled", "timed_out"]) {
+    const failed = run(PROTOCOLS, conclusion);
+    const result = evaluate([...required(), failed]);
+    assert.equal(result.verdict, "red", conclusion);
+    assert.deepEqual(result.failures, [failed], conclusion);
+    assert.deepEqual(result.advisoryFailures, [], conclusion);
+  }
+});
 
 test("a job the gate requires is no advisory check: its failure is red", () => {
   for (const name of ["Lint", "Build", "i18n UI Coverage", "Docs Sync (Strict)"]) {

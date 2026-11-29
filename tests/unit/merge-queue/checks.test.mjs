@@ -75,7 +75,6 @@ test("the committed config names the required and advisory checks this suite ass
   assert.deepEqual(config.advisoryChecks, [
     "Docs Lint (prose — advisory)",
     "i18n Validation (all languages)",
-    "Protocol Clients E2E (live server, advisory)",
     "SonarQube",
     "PR Coverage Comment",
   ]);

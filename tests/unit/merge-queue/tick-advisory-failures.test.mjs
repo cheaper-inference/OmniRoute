@@ -17,6 +17,8 @@ const BASE0 = fakeSha("base-0");
 const NOW = "2026-11-13T12:00:00.000Z";
 const DOCS_LINT = "Docs Lint (prose — advisory)";
 const I18N = "i18n Validation (all languages)";
+const SONAR = "SonarQube";
+/** Advisory for the gate, still deciding in the queue (the exception of advisory-contract.test.mjs). */
 const PROTOCOLS = "Protocol Clients E2E (live server, advisory)";
 const REQUIRED = ["Gate / CI", "Gate / Quality", "Merge integrity (changelog + generated skills)"];
 const ofType = (state, type) => state.history.filter((e) => e.type === type);
@@ -28,7 +30,7 @@ const failed = (name, conclusion = "failure") => ({ name, conclusion });
 function harness(options = {}) {
   const h = createHarness({ mode: "live", flakyReruns: 0, ...options });
   h.deps.modules = { ...h.modules, checks: realChecks };
-  for (const name of [DOCS_LINT, I18N, PROTOCOLS]) {
+  for (const name of [DOCS_LINT, I18N, SONAR]) {
     assert.ok(h.config.advisoryChecks.includes(name), `${name} is an advisory check`);
   }
   return h;
@@ -98,7 +100,7 @@ test("a failed advisory job with every required check green: the batch lands, an
     ...REQUIRED.map(ok),
     ok("Lint"),
     failed(DOCS_LINT),
-    failed(PROTOCOLS, "cancelled"),
+    failed(SONAR, "cancelled"),
   ]);
   await h.tick();
   const state = await h.state();
@@ -106,9 +108,9 @@ test("a failed advisory job with every required check green: the batch lands, an
   const [green] = ofType(state, "checks-green");
   assert.deepEqual(green.advisoryFailures, [
     { name: DOCS_LINT, conclusion: "failure" },
-    { name: PROTOCOLS, conclusion: "cancelled" },
+    { name: SONAR, conclusion: "cancelled" },
   ]);
-  assert.equal(green.detail, `advisory failure ignored: ${DOCS_LINT}, ${PROTOCOLS}`);
+  assert.equal(green.detail, `advisory failure ignored: ${DOCS_LINT}, ${SONAR}`);
   assert.deepEqual(validateState(state), []);
   assert.deepEqual(h.writesOf("rerunFailedJobs"), [], "an advisory failure is never re-run");
   assert.equal(state.counters.redBatches, 0);
@@ -165,6 +167,21 @@ test("a red candidate with a failed advisory job too: checks-red blames the othe
   const [rerun] = ofType(state, "flaky-rerun");
   assert.equal(rerun.detail.includes(I18N), false, "the re-run names only the jobs that decide");
   assert.deepEqual(validateState(state), []);
+});
+
+test("a failed Protocol Clients E2E with every required check green is red: the queue still decides on it", async () => {
+  const h = harness();
+  await greenBase(h);
+  const f = await startBatch(h, [1, 2]);
+  reportJobs(h, f, [...REQUIRED.map(ok), failed(PROTOCOLS), failed(DOCS_LINT)]);
+  await h.tick();
+  const state = await h.state();
+  assert.deepEqual(ofType(state, "checks-green"), []);
+  assert.equal(types(state).includes("landed"), false);
+  const [red] = ofType(state, "checks-red");
+  assert.deepEqual(red.failedChecks, [{ name: PROTOCOLS, conclusion: "failure" }]);
+  assert.deepEqual(red.advisoryFailures, [{ name: DOCS_LINT, conclusion: "failure" }]);
+  assert.equal(red.detail, `${PROTOCOLS}; advisory failure ignored: ${DOCS_LINT}`);
 });
 
 test("checks-red without a failed advisory job is as it was", async () => {
