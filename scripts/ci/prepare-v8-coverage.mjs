@@ -139,6 +139,8 @@ async function sourceIdentity(root, path, tree) {
 
 function absolutePath(value, base) {
   if (typeof value !== "string") throw new Error("Invalid coverage path");
+  // One-off queried URLs never repeat (see remember()).
+  if (value.includes("?") || value.includes("#")) return resolveAbsolutePath(value, base);
   let known = absolutePaths.get(base);
   if (!known) absolutePaths.set(base, (known = new Map()));
   let result = known.get(value);
@@ -169,8 +171,13 @@ function c8CoveragePolicy(cwd) {
   return { policy, exclude };
 }
 
-/** A pure result, computed once per key. A computation that throws is not remembered. */
+/**
+ * A pure result, computed once per URL or path. A computation that throws is not remembered,
+ * and neither is a URL with a query or a fragment: tests import modules under one-off queries
+ * (?case=…, ?t=<clock>), so those keys never repeat and a memo of them would only grow.
+ */
 function remember(memo, key, compute) {
+  if (key.includes("?") || key.includes("#")) return compute(key);
   if (!memo.has(key)) memo.set(key, compute(key));
   return memo.get(key);
 }
@@ -197,7 +204,8 @@ function verificationContext({ total, sourceRoot, tree, verifiedSources }) {
     },
     // Candidate source identity → the embedded text last verified against it.
     trustedTexts: new Map(),
-    // Script URL → the source map last digested for the transform proofs.
+    // Source file → the source map last digested for the transform proofs. One entry per
+    // file, whatever the query it was imported under: the digest depends on the map alone.
     mapDigest: createMapDigestMemo(),
     // Script URL → the name c8 merges it under; source map URL → the key c8 stores it under.
     mergeUrls: new Map(),
@@ -535,7 +543,7 @@ export async function verifyCoverageSample(item, context) {
         maps.get(path)?.[0],
         path,
         script.url,
-        (map) => context.mapDigest(script.url, map)
+        (map) => context.mapDigest(absolute, map)
       ),
     };
   });
