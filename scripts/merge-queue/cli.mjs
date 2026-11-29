@@ -795,6 +795,7 @@ async function gitCommonDir(exec) {
  * the review plans and output directories (next to the main checkout unless --plans / --out).
  */
 async function runReadyCommand(command, ctx, deps) {
+  if (ctx.positionals.length) throw new UsageError(`${command} takes no positional arguments`);
   const eligibility = { ...(await import("./eligibility.mjs")), ...(ctx.eligibility ?? {}) };
   const common = await gitCommonDir(deps.exec ?? defaultExec);
   const home = common ? join(common, "..") : process.cwd();
@@ -897,7 +898,6 @@ export async function runCli(argv, deps = {}) {
         return await cmdWhy(ctx);
       case "ready":
       case "approve":
-        if (positionals.length) throw new UsageError(`${command} takes no positional arguments`);
         return await runReadyCommand(command, ctx, deps);
     }
   } catch (error) {

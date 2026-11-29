@@ -426,6 +426,98 @@ test("approve counts the PRs it just labeled in the chain of the next items", as
   assert.deepEqual(second.steps, [{ n: 10, head: sha("head-10") }]);
 });
 
+test("approve removes the labels again when the head moves while it labels", async (t) => {
+  const ctx = await setup(t);
+  readyPull(ctx.fake, 10, { files: [".github/workflows/ci.yml"] });
+  const list = await readyList(ctx);
+  const pushed = sha("pushed-during-approve");
+  // The Sonar read is the last await before the labels: an author push lands there.
+  const fetch = async () => {
+    ctx.fake.pulls.get(10).head.sha = pushed;
+    return { ok: true, json: async () => ({ paging: { total: 0 } }) };
+  };
+  // The fresh assessment sees the old head; the push arrives after it.
+  const realGetPull = ctx.gh.getPull.bind(ctx.gh);
+  let reads = 0;
+  ctx.gh.getPull = async (n) => {
+    reads += 1;
+    const pull = await realGetPull(n);
+    // 1st read: the assessment (before Sonar); 2nd: just before the labels (still the old head
+    // in this race: the push lands during labeling); 3rd: after the labels.
+    return reads === 2 ? { ...pull, headSha: sha("head-10") } : pull;
+  };
+  assert.equal(await ctx.run(["approve", "--list", list], { fetch }), 1);
+  assert.deepEqual(labelPosts(ctx.fake), [
+    `10:${config.protectedApprovalLabel}`,
+    `10:${config.label}`,
+  ]);
+  const removed = ctx.fake.requests
+    .filter((r) => r.method === "DELETE" && r.path.startsWith("/issues/10/labels/"))
+    .map((r) => decodeURIComponent(r.path.split("/").pop()));
+  assert.deepEqual(removed, [config.label, config.protectedApprovalLabel]);
+  assert.deepEqual(ctx.fake.pulls.get(10).labels, []);
+  assert.match(
+    ctx.lines.err[0],
+    /head moved to [0-9a-f]{12} while labeling .*labels were removed again/
+  );
+  assert.ok(ctx.lines.out.includes("labeled: none"));
+});
+
+test("approve does not label a head that moved before its labels, once the assessment is done", async (t) => {
+  const ctx = await setup(t);
+  readyPull(ctx.fake, 10);
+  const list = await readyList(ctx);
+  const fetch = async () => {
+    ctx.fake.pulls.get(10).head.sha = sha("pushed-before-labels");
+    return { ok: true, json: async () => ({ paging: { total: 0 } }) };
+  };
+  assert.equal(await ctx.run(["approve", "--list", list], { fetch }), 1);
+  assert.deepEqual(labelPosts(ctx.fake), []);
+  assert.match(ctx.lines.err[0], /stopped at #10: head moved to/);
+});
+
+test("approve refuses a PR retargeted to another base after the list", async (t) => {
+  const ctx = await setup(t);
+  readyPull(ctx.fake, 10);
+  const list = await readyList(ctx);
+  ctx.fake.pulls.get(10).base.ref = "release/v3.8.56";
+  assert.equal(await ctx.run(["approve", "--list", list]), 1);
+  assert.deepEqual(labelPosts(ctx.fake), []);
+  assert.match(
+    ctx.lines.err[0],
+    /now targets release\/v3\.8\.56, the list was made for release\/v3\.8\.55/
+  );
+});
+
+test("approve says which labels stayed when the second label fails", async (t) => {
+  const ctx = await setup(t);
+  readyPull(ctx.fake, 11, { files: [".github/workflows/ci.yml"] });
+  const list = await readyList(ctx);
+  const real = ctx.gh.addLabels.bind(ctx.gh);
+  ctx.gh.addLabels = async (n, labels) => {
+    if (labels[0] === config.label) throw new Error("HTTP 502");
+    return real(n, labels);
+  };
+  assert.equal(await ctx.run(["approve", "--list", list]), 1);
+  assert.deepEqual(labelPosts(ctx.fake), [`11:${config.protectedApprovalLabel}`]);
+  assert.ok(ctx.lines.out.includes(`left on #11: ${config.protectedApprovalLabel}`));
+  assert.match(ctx.lines.err[0], /stopped at #11: labeling failed: HTTP 502/);
+});
+
+test("ready and approve take no positional arguments; --dry-run sends no write at all", async (t) => {
+  const ctx = await setup(t);
+  readyPull(ctx.fake, 10);
+  readyPull(ctx.fake, 11, { files: [".github/workflows/ci.yml"] });
+  assert.equal(await ctx.run(["ready", "10"]), 2);
+  assert.match(ctx.lines.err[0], /ready takes no positional arguments/);
+  const list = await readyList(ctx);
+  assert.equal(await ctx.run(["approve", "10", "--list", list]), 2);
+  const before = ctx.fake.requests.length;
+  assert.equal(await ctx.run(["approve", "--list", list, "--dry-run"]), 0);
+  const writes = ctx.fake.requests.slice(before).filter((r) => r.method !== "GET");
+  assert.deepEqual(writes, []);
+});
+
 // ───────────────────────────── helpers ─────────────────────────────
 
 test("touchesAgentSurface and reviewOf", (t) => {
@@ -531,6 +623,8 @@ test("createChainChecker fetches the tip and refs/pull/N/head from the remote", 
   git(local, "init", "--quiet", "-b", "main");
   git(local, "remote", "add", "origin", repo.dir);
   mkdirSync(join(local, "_unused"), { recursive: true });
+  // A copy left by an earlier run must not stand in for a head that no longer fetches.
+  git(local, "fetch", "--quiet", "origin", `+refs/pull/7/head:refs/omni-queue-ready/pr/9`);
   const checker = createChainChecker({ createGit, cwd: local });
   const { tipSha, heads } = checker.prepare(BASE, [7, 8, 9]);
   assert.equal(tipSha, repo.base);

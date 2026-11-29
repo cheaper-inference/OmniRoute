@@ -218,6 +218,10 @@ export function checkChain(git, { tipSha, steps, candidate }) {
 export function fetchChainInputs(git, { base, numbers, remote = "origin" }) {
   const fetchArgs = ["fetch", "--no-tags", "--no-write-fetch-head", "--quiet", remote];
   const prSpec = (n) => `+refs/pull/${n}/head:${readyPrRef(n)}`;
+  // Drop the local copies first: a head that fails to fetch must read as absent, never as the
+  // copy an earlier run left behind.
+  git.run(["update-ref", "-d", READY_BASE_REF], { allowFail: true });
+  for (const n of numbers) git.run(["update-ref", "-d", readyPrRef(n)], { allowFail: true });
   git.run([...fetchArgs, `+refs/heads/${base}:${READY_BASE_REF}`]);
   const heads = {};
   const all = numbers.length
@@ -358,7 +362,7 @@ export async function assessPull(ctx, n, env) {
     if (chain) reasons.push(chain);
   }
   if (!reasons.length) item.sonar = await sonarOf(fetchFn, { owner: gh.owner, repo: gh.repo, n });
-  return { ready: reasons.length === 0, reasons, item, files };
+  return { ready: reasons.length === 0, reasons, item, files, pull };
 }
 
 /**
@@ -608,7 +612,10 @@ function selectItems(ctx, list) {
 }
 
 /** Why `item` cannot be labeled now (null when it can), given its fresh assessment `res`. */
-function refusal(ctx, item, res) {
+function refusal(ctx, list, item, res) {
+  if (res.pull.baseRef !== list.base) {
+    return `it now targets ${res.pull.baseRef}, the list was made for ${list.base}`;
+  }
   if (res.item.headSha !== item.headSha) {
     return `head is ${short(res.item.headSha)}, the list approved ${short(item.headSha)}`;
   }
@@ -620,6 +627,43 @@ function refusal(ctx, item, res) {
     return "needs protected-approved now, and the list did not say so";
   }
   return null;
+}
+
+/**
+ * Apply `labels` to `item` in order, pinned to its listed head: the head is read again just
+ * before the first label and again after the last one. A head that moved in between (a push while
+ * the chain and Sonar were read, or while labeling) gets every label this call applied removed
+ * again, since the approval job binds the approval to the head of the label event, which the list
+ * never named. Returns {ok: true} or {ok: false, why, left}: `left` = the labels this call applied
+ * that are still on the PR (a failed label or a failed removal).
+ */
+async function labelPinned(ctx, item, labels) {
+  const { gh } = ctx;
+  const headNow = async () => (await gh.getPull(item.number)).headSha;
+  const moved = (sha) =>
+    `head moved to ${short(sha)} while labeling (listed ${short(item.headSha)})`;
+  const before = await headNow();
+  if (before !== item.headSha) return { ok: false, why: moved(before), left: [] };
+  const applied = [];
+  try {
+    for (const label of labels) {
+      await gh.addLabels(item.number, [label]);
+      applied.push(label);
+    }
+  } catch (error) {
+    return { ok: false, why: `labeling failed: ${error.message}`, left: applied };
+  }
+  const after = await headNow();
+  if (after === item.headSha) return { ok: true };
+  const left = [];
+  for (const label of [...applied].reverse()) {
+    try {
+      await gh.removeLabel(item.number, label);
+    } catch {
+      left.push(label);
+    }
+  }
+  return { ok: false, why: `${moved(after)}; the labels were removed again`, left };
 }
 
 /** `approve` (see the header). 0 when every chosen item was labeled (or would be: --dry-run). */
@@ -655,7 +699,7 @@ export async function cmdApproveList(ctx) {
   }
   for (const item of chosen) {
     const res = await assessPull(ctx, item.number, env);
-    const why = refusal(ctx, item, res);
+    const why = refusal(ctx, list, item, res);
     if (why) return stop(item, why);
     const labels = res.item.protected
       ? [config.protectedApprovalLabel, config.label]
@@ -665,10 +709,10 @@ export async function cmdApproveList(ctx) {
       out(`#${item.number} @ ${head}: would apply ${labels.join(", then ")}`);
       continue;
     }
-    try {
-      for (const label of labels) await gh.addLabels(item.number, [label]);
-    } catch (error) {
-      return stop(item, `labeling failed: ${error.message}`);
+    const labeled = await labelPinned(ctx, item, labels);
+    if (!labeled.ok) {
+      if (labeled.left.length) out(`left on #${item.number}: ${labeled.left.join(", ")}`);
+      return stop(item, labeled.why);
     }
     out(`#${item.number} @ ${head}: applied ${labels.join(", then ")}`);
     done.push(item.number);
