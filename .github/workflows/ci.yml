@@ -1029,6 +1029,76 @@ jobs:
           path: ${{ runner.temp }}/e2e-build.tar.gz
           retention-days: 1
 
+  # Static pre-flight of a merge candidate (C5, 2026-11-29; item 1.1 of the omni-queue upgrade
+  # plan). A batch whose merged code no longer type-checks, or whose generated skills or migration
+  # numbers collide, used to be red only when Lint ended (~13 min) or later. These gates take
+  # about a minute once npm ci is done, and the job is in `deterministicChecks` of
+  # config/merge-queue/config.json: the queue classifies the candidate on its failure in the same
+  # tick, without waiting for the rest of the run and without a re-run (M1).
+  #
+  # It fails with `failure` and never cancels the run: the queue reads a cancel with no
+  # annotation as infrastructure. Each failed gate writes an error annotation that names the gate
+  # and, when its output names one, the first file of this checkout it points at.
+  # Every gate here also runs in Lint, so a pull request gains nothing from it: full matrix only,
+  # like Package Artifact (admission condition full-code).
+  candidate-preflight:
+    name: Candidate Pre-flight (static)
+    runs-on: ubuntu-latest
+    needs: changes
+    if: ${{ github.event_name != 'pull_request' || needs.changes.outputs.queueCandidate == 'true' }}
+    timeout-minutes: 15
+    env:
+      JWT_SECRET: ci-lint-secret-with-sufficient-length-for-validation
+      API_KEY_SECRET: ci-lint-api-key-secret-long
+      DISABLE_SQLITE_AUTO_BACKUP: "true"
+    steps:
+      # Depth 1: no gate here reads history.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          package-manager-cache: false
+          node-version: ${{ env.CI_NODE_VERSION }}
+      - uses: ./.github/actions/npm-ci-retry
+        with:
+          # PR acceleration is not release-candidate provenance.
+          cache: ${{ github.event_name == 'pull_request' }}
+      - name: Pre-flight gates (static, non-fail-fast)
+        run: |
+          set -uo pipefail
+          gates=(typecheck:core check:agent-skills-sync check:migration-numbering check:known-symbols)
+          failed=()
+          for g in "${gates[@]}"; do
+            echo "::group::$g"
+            log="$(mktemp)"
+            rc=0
+            npm run "$g" > "$log" 2>&1 || rc=$?
+            cat "$log"
+            echo "::endgroup::"
+            if [ "$rc" -ne 0 ]; then
+              failed+=("$g")
+              # The first path in the gate's output that is a file of this checkout.
+              file=""
+              while IFS= read -r candidate; do
+                if [ -f "$candidate" ]; then file="$candidate"; break; fi
+              done < <(grep -oE '[A-Za-z0-9_./@-]+[.](ts|tsx|mts|mjs|cjs|js|json|md|sql|yml|yaml)' "$log" | head -n 50)
+              reason="$(grep -m1 -iE 'error|fail|drift|stale|mismatch|duplicate' "$log" | cut -c1-300)"
+              if [ -n "$file" ]; then
+                echo "::error file=$file,title=Pre-flight: $g::$g failed (exit $rc) at $file: ${reason:-see the step log}"
+              else
+                echo "::error title=Pre-flight: $g::$g failed (exit $rc): ${reason:-see the step log}"
+              fi
+            fi
+            rm -f "$log"
+          done
+          if (( ${#failed[@]} )); then
+            printf 'Pre-flight: %d gate(s) failed: %s\n' "${#failed[@]}" "${failed[*]}" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "Pre-flight: ${#gates[@]} gate(s) green" >> "$GITHUB_STEP_SUMMARY"
+
   package-artifact:
     name: Package Artifact
     runs-on: ubuntu-latest
@@ -2083,6 +2153,7 @@ jobs:
     timeout-minutes: 5
     needs:
       - changes
+      - candidate-preflight
       - lint
       - quality-gate
       - quality-extended

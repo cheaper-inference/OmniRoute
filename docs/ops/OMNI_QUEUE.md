@@ -1227,7 +1227,12 @@ deterministic failure.
   step of a listed job runs tests (the node test runner, vitest, playwright or an npm test script,
   also through an `npm run` script).
 - The shipped list: `Lint`, `Quality Ratchet`, `Docs Sync (Strict)`, `i18n UI Coverage`,
-  `i18n Glossary (zh-CN, ko)`, `No new ESLint warnings` and `Docs Gates (fast-path)`.
+  `i18n Glossary (zh-CN, ko)`, `No new ESLint warnings`, `Docs Gates (fast-path)` and
+  `Candidate Pre-flight (static)`. The last one (`ci.yml` → `candidate-preflight`, full matrix only)
+  runs four static gates of `Lint` (`typecheck:core`, `check:agent-skills-sync`,
+  `check:migration-numbering`, `check:known-symbols`) in about a minute after `npm ci`, so a batch
+  that breaks one of them is classified minutes before `Lint` ends. It fails with `failure` and an
+  error annotation that names the gate and the file; it never cancels the run.
   `i18n Validation (all languages)` is not in it: the gate ignores that job, so it is an advisory
   check and its failure is never classified. Two jobs are left out because one of their
   steps runs tests, and a flaky test there would dequeue the PR of a batch of one without a
