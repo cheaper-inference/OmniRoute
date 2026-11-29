@@ -232,7 +232,7 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
         listed: answer.files.length,
         truncated: Boolean(answer.truncated),
         mergeBase: null,
-        baseSha: gh.branches.get(base) ?? null,
+        baseSha: answer.baseSha ?? base,
       };
     },
     async listIssueTimeline(n) {

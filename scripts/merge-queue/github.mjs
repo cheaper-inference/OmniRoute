@@ -282,22 +282,29 @@ export const COMPARE_FILES_CAP = 300;
  */
 
 /**
- * The landing files of a PR: the paths the three-dot diff from the current tip of `baseRef` to
- * `headSha` changes (gh.compareFiles), the only files merging the head into that tip can change.
- * `files` is null, with `why`, when GitHub returned a list that may be short (truncated) or the
- * read failed: the caller then keeps the PR's own file list, a superset.
+ * The landing files of a PR: the paths the three-dot diff from `baseTip` (the base tip just read,
+ * a SHA) to `headSha` changes (gh.compareFiles), the only files merging the head into that tip can
+ * change. `files` is null, with `why`, when GitHub cut the list short (COMPARE_FILES_CAP): the
+ * protected rule then treats the surface as incomplete and requires the protected label
+ * (eligibility.protectedSurfaceFiles). Never falls back to the PR's own file list, which is not a
+ * superset: a stacked PR that undoes a landed change of the PR below does not list that file.
+ * Throws when the comparison cannot be read, or was made against another tip than `baseTip`
+ * (the tip moved between the two reads): the caller skips the PR or fails its tick.
  * @returns {Promise<{files: string[]|null, why: string|null}>}
  */
-export async function readLandingFiles(gh, baseRef, headSha) {
-  try {
-    const compared = await gh.compareFiles(baseRef, headSha);
-    if (compared.truncated) {
-      return { files: null, why: `GitHub listed ${compared.listed} files, its cap` };
-    }
-    return { files: compared.files, why: null };
-  } catch (error) {
-    return { files: null, why: error?.message ?? String(error) };
+export async function readLandingFiles(gh, baseTip, headSha) {
+  if (!isSha(baseTip)) throw new Error(`landing files: base tip not read (${baseTip})`);
+  const compared = await gh.compareFiles(baseTip, headSha);
+  if (compared.baseSha !== baseTip) {
+    throw new Error(
+      `landing files: compared against ${String(compared.baseSha).slice(0, 12)}, not the tip ` +
+        `${baseTip.slice(0, 12)}`
+    );
   }
+  if (compared.truncated) {
+    return { files: null, why: `GitHub listed ${compared.listed} files, its cap` };
+  }
+  return { files: compared.files, why: null };
 }
 
 /** "a/b c" → "a/b%20c": encodes each path segment, keeps the separators. */

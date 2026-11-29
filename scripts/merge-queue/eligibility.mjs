@@ -503,20 +503,33 @@ export function parkedReason(pr, ctx) {
 }
 
 /**
- * The paths the protected-surface rule judges for `pr`, and whether that list is whole. With
- * config.protectedSurfaceFromBase and pr.landingFiles read: the landing files (what merging the
- * head into the current base tip changes, so a stacked PR no longer carries the paths of a PR
- * below it that already landed), whole by construction. Otherwise the PR's own file list, whole
- * unless pr.filesComplete is false (today's rule, a superset of the landing files).
+ * The paths the protected-surface rule judges for `pr`, whether that list is whole, and why not.
+ * With config.protectedSurfaceFromBase: the landing files (pr.landingFiles, what merging the head
+ * into the current base tip changes, so a stacked PR no longer carries the paths of a PR below it
+ * that already landed); without them (GitHub cut the diff short) the surface is incomplete and the
+ * protected label is required: the PR's own file list is no fallback, a stacked PR that undoes a
+ * landed change of the PR below does not list that file. Without the option: the PR's own file
+ * list, whole unless pr.filesComplete is false (today's rule).
  * @param {PrSnapshot} pr
  * @param {QueueConfig} config
- * @returns {{files: string[], complete: boolean}}
+ * @returns {{files: string[], complete: boolean, why: string|null}}
  */
 export function protectedSurfaceFiles(pr, config) {
-  if (config?.protectedSurfaceFromBase === true && Array.isArray(pr.landingFiles)) {
-    return { files: pr.landingFiles, complete: true };
+  if (config?.protectedSurfaceFromBase === true) {
+    if (Array.isArray(pr.landingFiles))
+      return { files: pr.landingFiles, complete: true, why: null };
+    return {
+      files: pr.files ?? [],
+      complete: false,
+      why: "diff from the base tip incomplete: GitHub did not list every file",
+    };
   }
-  return { files: pr.files ?? [], complete: pr.filesComplete !== false };
+  const complete = pr.filesComplete !== false;
+  return {
+    files: pr.files ?? [],
+    complete,
+    why: complete ? null : "file list incomplete: GitHub did not list every file",
+  };
 }
 
 /**
@@ -647,7 +660,7 @@ export function evaluateEligibility(pr, ctx) {
     const parts = count
       ? [`${count} file(s) matching ${globs.map((g) => `\`${g}\``).join(", ")}`]
       : [];
-    if (manifestIncomplete) parts.push("file list incomplete: GitHub did not list every file");
+    if (manifestIncomplete) parts.push(judged.why);
     const surface = parts.join("; ");
     const hasProtected = hasLabel(pr.labels, config.protectedApprovalLabel);
     const prot = hasProtected ? approvalFor(pr, ctx, "protected") : null;

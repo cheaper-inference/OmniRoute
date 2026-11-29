@@ -551,14 +551,21 @@ missing ones, so the PR is treated as a protected surface: it needs `protected-a
 
 **Stacked PRs (`protectedSurfaceFromBase`).** GitHub keeps the base a PR was opened on: a PR
 stacked on another one still lists the files of the PR below after that one lands, and so
-inherits its protected paths (#21572 listed 31 files; the diff from the base tip held 16). With
-`protectedSurfaceFromBase: true` the tick judges `protectedPaths` on the three-dot diff from the
-current base tip to the PR head (`GET /compare/<base>...<head>`, previous names of renames
-included), which holds every file merging that head into the tip can change. A protected file
-that only the PR below changes still counts while that PR has not landed, since the diff starts
-at the old merge base. When GitHub cuts the comparison short (300 files) or the read fails, the
-tick judges the PR's file list as before, a superset. `omni-queue why <PR>` says which list it
-judged.
+inherits its protected paths (#21572 listed 31 files; the diff from the base tip held 16). The
+same list can also miss a file: a stacked PR that undoes a landed change of the PR below does not
+list that file, yet landing it changes the file back. With `protectedSurfaceFromBase: true` the
+tick reads the base tip and judges `protectedPaths` on the three-dot diff from that tip to the PR
+head (`GET /compare/<tip>...<head>`, previous names of renames included), which holds every file
+merging that head into the tip can change when the two have one merge base. A protected file that
+only the PR below changes still counts while that PR has not landed, since the diff starts at the
+old merge base. When GitHub cuts the comparison short (300 files) the surface counts as
+incomplete and the PR needs `protected-approved` (`protected-approval-missing`, detail `diff
+from the base tip incomplete`); the PR's file list is never used instead. A comparison that
+cannot be read, or that GitHub made against another tip than the one just read, skips the PR for
+that tick (and fails the tick when it happens while a batch is re-read before landing).
+`omni-queue why <PR>` says which diff it judged. Known limit: with two merge bases (criss-cross
+history) GitHub compares from one of them, and a head that merges the base by hand can then
+change a file the diff does not list.
 
 **What `protectedPaths` covers.** Besides the agent-instruction surfaces, the list holds the
 queue's own control plane: `.github/workflows/**`, `.github/actions/**`, `scripts/merge-queue/**`,
@@ -3509,8 +3516,8 @@ next red root batch.
 
 The rule is general: `validateConfig` refuses every key it does not know, so code and
 configuration always go back together. The keys the latest series of pull requests added are
-`deterministicChecks`, `batch.windowFloor`, `lanes.maxConsecutive` and `batch.onRed`: the code
-from before the series refuses each of them.
+`deterministicChecks`, `batch.windowFloor`, `lanes.maxConsecutive`, `batch.onRed` and
+`protectedSurfaceFromBase`: the code from before the series refuses each of them.
 
 The state needs work only where the older code refuses it or would lose a blessing. Its
 `validateState` refuses a state document whose history holds an event type it does not know
@@ -3552,6 +3559,11 @@ flight, and a bisection that started as one segment, are stored as a bisection w
 which the code before the merge loads and finishes (green: it lands; red: it is split in halves).
 After a rollback the queue simply tests one candidate per leftover half again, and no longer
 re-reads the root batch before the first split.
+
+`protectedSurfaceFromBase` goes back with the code too: the code before it refuses the key as
+unknown, so delete the key from `config/merge-queue/config.json` in the same rollback. To go back
+to judging the PR's file list alone, set it to `false` on the default branch: no rollback is
+needed. It adds no state field, no event type and no structured field.
 
 The suspects of a red candidate (see [Suspects of a red candidate](#suspects-of-a-red-candidate-a-hint))
 need no step either, in either direction. They add no event type, no state field and no

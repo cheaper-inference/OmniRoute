@@ -690,7 +690,7 @@ async function cmdWhy(ctx) {
   const state = isManagedBase(config, pull.baseRef) ? await loadState(gh, pull.baseRef) : null;
   // As Tick.snapshotPull: the landing files only with protectedSurfaceFromBase.
   const landing = config.protectedSurfaceFromBase
-    ? await readLandingFiles(gh, pull.baseRef, pull.headSha)
+    ? await readLandingFiles(gh, await gh.getBranchSha(pull.baseRef), pull.headSha)
     : null;
   const snapshot = {
     number: pull.number,
@@ -740,7 +740,7 @@ async function cmdWhy(ctx) {
   if (landing?.files) {
     out(`  judged on the diff from the tip of ${pull.baseRef} (${landing.files.length} file(s))`);
   } else if (landing) {
-    out(`  judged on the PR file list (diff from the base tip not read whole: ${landing.why})`);
+    out(`  diff from the tip of ${pull.baseRef} incomplete (${landing.why}): treated as protected`);
   }
   out(`${config.prGreenCheck} on head: ${snapshot.prGreenCheck ?? "none"}`);
   const gates = Object.entries(snapshot.prChecks);

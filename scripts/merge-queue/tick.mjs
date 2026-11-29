@@ -4306,16 +4306,17 @@ class Tick {
       await this.gh.listCommitStatuses(pull.headSha),
     ];
     this.pullFiles.set(pull.number, { head: pull.headSha, files: manifest.files });
-    // With protectedSurfaceFromBase: what merging the head into the current base tip changes
-    // (eligibility.protectedSurfaceFiles). A list GitHub cut short, or a failed read, leaves
-    // landingFiles out and the protected rule reads the PR's file list, as without the option.
+    // With protectedSurfaceFromBase: what merging the head into the base tip, read here, changes
+    // (eligibility.protectedSurfaceFiles). A diff GitHub cut short leaves landingFiles out, and the
+    // surface counts as incomplete (protected label required). A read error, or a comparison made
+    // against another tip, throws: snapshotQueue skips the PR this tick, revalidate fails the tick.
     const landing = this.config.protectedSurfaceFromBase
-      ? await readLandingFiles(this.gh, pull.baseRef, pull.headSha)
+      ? await readLandingFiles(this.gh, await this.gh.getBranchSha(pull.baseRef), pull.headSha)
       : null;
     if (landing?.why) {
       this.note(
-        `#${pull.number}: protected surface judged on the PR file list (${pull.baseRef}...` +
-          `${head12(pull.headSha)} not read whole: ${landing.why})`
+        `#${pull.number}: diff from the tip of ${pull.baseRef} to ${head12(pull.headSha)} ` +
+          `incomplete (${landing.why}): protected-approved required`
       );
     }
     const gates = greenCheck ? (this.config.prChecksRequired ?? []) : [];

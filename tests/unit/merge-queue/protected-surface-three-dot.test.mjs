@@ -82,7 +82,11 @@ test("landingFiles is ignored unless the option is on (default config = today)",
   assert.equal(config.protectedSurfaceFromBase, false, "shipped off");
   const pr = makePr({ files: STACKED_LIST, landingFiles: ["src/a.ts"] });
   const { protectedSurfaceFromBase: _drop, ...noKey } = offConfig;
-  assert.deepEqual(protectedSurfaceFiles(pr, noKey), { files: STACKED_LIST, complete: true });
+  assert.deepEqual(protectedSurfaceFiles(pr, noKey), {
+    files: STACKED_LIST,
+    complete: true,
+    why: null,
+  });
   assert.deepEqual(codes(evaluateEligibility(pr, ctxFor(noKey))), ["protected-approval-missing"]);
 });
 
@@ -117,25 +121,44 @@ test("renames from or to a protected path count (both names are judged)", () => 
   }
 });
 
-test("without landingFiles (diff cut short or unread) the rule is today's, fail closed", () => {
-  // A listed protected path counts.
-  const listed = evaluateEligibility(makePr({ files: STACKED_LIST }), ctxFor(onConfig));
-  assert.deepEqual(codes(listed), ["protected-approval-missing"]);
-  // A PR file list GitHub cut short counts as protected, as today.
-  const short = makePr({ files: ["src/a.ts"], filesComplete: false });
-  const result = evaluateEligibility(short, ctxFor(onConfig));
+test("a stacked PR that undoes a landed protected change is caught by the diff from the tip", () => {
+  // PR A changed .github/workflows/ci.yml and landed; B, stacked on A, changes it back. GitHub
+  // keeps B's base at the old tip, so B's own file list shows a.txt only.
+  const pr = makePr({ files: ["a.txt"], landingFiles: [".github/workflows/ci.yml", "a.txt"] });
+  const result = evaluateEligibility(pr, ctxFor(onConfig));
   assert.equal(result.protectedSurface, true);
-  assert.match(result.reasons[0].detail, /file list incomplete/);
-  assert.deepEqual(
-    evaluateEligibility(short, ctxFor(onConfig)),
-    evaluateEligibility(short, ctxFor(offConfig)),
-    "same verdict as with the option off"
-  );
+  assert.deepEqual(codes(result), ["protected-approval-missing"]);
+});
+
+test("without landingFiles (diff cut short) the surface is incomplete: fail closed", () => {
+  // Same stacked PR, its diff from the tip cut short: the PR's own file list, which does NOT
+  // list the protected file landing changes, must not be trusted instead.
+  const pr = makePr({ files: ["a.txt"] });
+  assert.deepEqual(protectedSurfaceFiles(pr, onConfig), {
+    files: ["a.txt"],
+    complete: false,
+    why: "diff from the base tip incomplete: GitHub did not list every file",
+  });
+  const result = evaluateEligibility(pr, ctxFor(onConfig));
+  assert.equal(result.eligible, false);
+  assert.equal(result.protectedSurface, true);
+  assert.deepEqual(codes(result), ["protected-approval-missing"]);
+  assert.match(result.reasons[0].detail, /diff from the base tip incomplete/);
+  assert.match(result.actions[0].body, /cannot rule out protected surfaces/);
+  // Option off, today's rule reads that list and cannot see the file: what the option closes.
+  assert.equal(evaluateEligibility(pr, ctxFor(offConfig)).protectedSurface, false);
+  // Option off, a PR file list GitHub cut short still counts as protected, as today.
+  const short = evaluateEligibility(makePr({ filesComplete: false }), ctxFor(offConfig));
+  assert.match(short.reasons[0].detail, /file list incomplete/);
 });
 
 test("a whole landing diff stands in for a PR file list GitHub cut short", () => {
   const pr = makePr({ files: ["src/a.ts"], filesComplete: false, landingFiles: ["src/a.ts"] });
-  assert.deepEqual(protectedSurfaceFiles(pr, onConfig), { files: ["src/a.ts"], complete: true });
+  assert.deepEqual(protectedSurfaceFiles(pr, onConfig), {
+    files: ["src/a.ts"],
+    complete: true,
+    why: null,
+  });
   assert.equal(evaluateEligibility(pr, ctxFor(onConfig)).protectedSurface, false);
 });
 
@@ -166,18 +189,19 @@ async function client(t) {
   return { fake, gh };
 }
 
-const comparePath = (head) => `/compare/${BASE}...${head}`;
+const comparePath = (base, head) => `/compare/${base}...${head}`;
+const TIP = sha("tip");
 
 test("compareFiles reads base...head and lists previous names of renames", async (t) => {
   const { fake, gh } = await client(t);
   const head = sha("stacked-head");
   fake.inject({
     method: "GET",
-    path: comparePath(head),
+    path: comparePath(BASE, head),
     status: 200,
     body: {
       status: "diverged",
-      base_commit: { sha: sha("tip") },
+      base_commit: { sha: TIP },
       merge_base_commit: { sha: sha("mb") },
       files: [
         { filename: "src/a.ts", status: "modified" },
@@ -190,9 +214,22 @@ test("compareFiles reads base...head and lists previous names of renames", async
     listed: 2,
     truncated: false,
     mergeBase: sha("mb"),
-    baseSha: sha("tip"),
+    baseSha: TIP,
   });
-  assert.equal(fake.requests.at(-1).path, comparePath(head));
+  assert.equal(fake.requests.at(-1).path, comparePath(BASE, head));
+});
+
+test("readLandingFiles compares from the tip SHA it is given", async (t) => {
+  const { fake, gh } = await client(t);
+  const head = sha("pinned-head");
+  fake.inject({
+    method: "GET",
+    path: comparePath(TIP, head),
+    status: 200,
+    body: { base_commit: { sha: TIP }, files: [{ filename: "a.txt", status: "modified" }] },
+  });
+  assert.deepEqual(await readLandingFiles(gh, TIP, head), { files: ["a.txt"], why: null });
+  assert.equal(fake.requests.at(-1).path, comparePath(TIP, head));
 });
 
 test("compareFiles marks a list at GitHub's cap as truncated; readLandingFiles drops it", async (t) => {
@@ -202,36 +239,55 @@ test("compareFiles marks a list at GitHub's cap as truncated; readLandingFiles d
     filename: `f/${i}.txt`,
     status: "added",
   }));
-  fake.inject({ method: "GET", path: comparePath(head), status: 200, body: { files }, times: 2 });
-  const compared = await gh.compareFiles(BASE, head);
+  fake.inject({
+    method: "GET",
+    path: comparePath(TIP, head),
+    status: 200,
+    body: { base_commit: { sha: TIP }, files },
+    times: 2,
+  });
+  const compared = await gh.compareFiles(TIP, head);
   assert.equal(compared.truncated, true);
   assert.equal(compared.listed, COMPARE_FILES_CAP);
-  const landing = await readLandingFiles(gh, BASE, head);
-  assert.equal(landing.files, null);
-  assert.match(landing.why, /GitHub listed 300 files, its cap/);
+  assert.deepEqual(await readLandingFiles(gh, TIP, head), {
+    files: null,
+    why: "GitHub listed 300 files, its cap",
+  });
 });
 
-test("readLandingFiles: an error or a response without a file list gives no landing files", async (t) => {
+test("readLandingFiles throws on a read error, a malformed answer, another tip or no tip", async (t) => {
   const { fake, gh } = await client(t);
   const gone = sha("gone-head");
-  fake.inject({ method: "GET", path: comparePath(gone), status: 404, body: { message: "x" } });
-  const notFound = await readLandingFiles(gh, BASE, gone);
-  assert.equal(notFound.files, null);
-  assert.ok(notFound.why);
+  fake.inject({ method: "GET", path: comparePath(TIP, gone), status: 404, body: { message: "x" } });
+  await assert.rejects(readLandingFiles(gh, TIP, gone));
   const odd = sha("odd-head");
-  fake.inject({ method: "GET", path: comparePath(odd), status: 200, body: { status: "ahead" } });
-  assert.deepEqual(await readLandingFiles(gh, BASE, odd), {
-    files: null,
-    why: `compare ${BASE}...${odd.slice(0, 12)}: no file list in the response`,
+  fake.inject({
+    method: "GET",
+    path: comparePath(TIP, odd),
+    status: 200,
+    body: { status: "ahead" },
   });
+  await assert.rejects(
+    readLandingFiles(gh, TIP, odd),
+    new RegExp(`compare ${TIP}...${odd.slice(0, 12)}: no file list in the response`)
+  );
   const nameless = sha("nameless-head");
   fake.inject({
     method: "GET",
-    path: comparePath(nameless),
+    path: comparePath(TIP, nameless),
     status: 200,
-    body: { files: [{ status: "modified" }] },
+    body: { base_commit: { sha: TIP }, files: [{ status: "modified" }] },
   });
-  assert.match((await readLandingFiles(gh, BASE, nameless)).why, /an entry has no filename/);
+  await assert.rejects(readLandingFiles(gh, TIP, nameless), /an entry has no filename/);
+  const moved = sha("moved-head");
+  fake.inject({
+    method: "GET",
+    path: comparePath(TIP, moved),
+    status: 200,
+    body: { base_commit: { sha: sha("other") }, files: [] },
+  });
+  await assert.rejects(readLandingFiles(gh, TIP, moved), /not the tip/);
+  await assert.rejects(readLandingFiles(gh, null, moved), /base tip not read/);
   await assert.rejects(gh.compareFiles(BASE, "not-a-sha"), /invalid sha/);
 });
 
@@ -263,7 +319,7 @@ test("tick: with the option off the diff from the tip is never read", async () =
   );
 });
 
-test("tick: with the option on the snapshot carries the landing files of the base tip", async () => {
+test("tick: with the option on the snapshot carries the landing files of the tip it read", async () => {
   const { h, judged } = recordingHarness(true);
   const head = h.addPr(1);
   h.gh.files.set(1, STACKED_LIST);
@@ -271,19 +327,35 @@ test("tick: with the option on the snapshot carries the landing files of the bas
   await h.tick();
   assert.deepEqual(judged[0].files, STACKED_LIST, "the PR file list is kept as it is");
   assert.deepEqual(judged[0].landingFiles, ["src/a.ts"]);
-  assert.ok(h.gh.reads.some((r) => r.method === "compareFiles" && r.args[1] === head));
+  const read = h.gh.reads.find((r) => r.method === "compareFiles");
+  assert.deepEqual(read.args, [h.gh.branches.get(judged[0].baseRef), head]);
 });
 
-test("tick: a truncated or failed comparison leaves the PR file list judged, with a note", async () => {
-  for (const answer of [{ files: ["src/a.ts"], truncated: true }, new Error("boom 502")]) {
+test("tick: a truncated comparison leaves landingFiles out, with a note", async () => {
+  const { h, judged } = recordingHarness(true);
+  const head = h.addPr(1);
+  h.gh.files.set(1, STACKED_LIST);
+  h.gh.compares.set(head, { files: ["src/a.ts"], truncated: true });
+  const result = await h.tick();
+  assert.equal(Object.hasOwn(judged[0], "landingFiles"), false);
+  assert.ok(
+    result.decisions.some((d) => /#1: diff from the tip .+ protected-approved required/.test(d)),
+    result.decisions.join("\n")
+  );
+});
+
+test("tick: a failed comparison, or one against another tip, skips the PR this tick", async () => {
+  for (const answer of [new Error("boom 502"), { files: ["src/a.ts"], baseSha: "f".repeat(40) }]) {
     const { h, judged } = recordingHarness(true);
     const head = h.addPr(1);
-    h.gh.files.set(1, STACKED_LIST);
     h.gh.compares.set(head, answer);
     const result = await h.tick();
-    assert.equal(Object.hasOwn(judged[0], "landingFiles"), false);
+    assert.equal(
+      judged.some((pr) => pr.number === 1),
+      false
+    );
     assert.ok(
-      result.decisions.some((d) => /#1: protected surface judged on the PR file list/.test(d)),
+      result.decisions.some((d) => /#1: snapshot failed/.test(d)),
       result.decisions.join("\n")
     );
   }
