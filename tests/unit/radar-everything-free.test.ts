@@ -228,3 +228,24 @@ test("unpublished Intel clears only its own persisted feed", async () => {
   assert.equal(db.getRadarIntelCache(), null);
   assert.deepEqual(db.getRadarCache(), { ...catalogCache, generatedAt: null });
 });
+
+test("Intel accessor keeps a valid cache hidden without opt-in", () => {
+  let reads = 0;
+  const hidden = getRadarIntel({
+    getFlag: () => true,
+    getSettings: () => ({ optIn: false }),
+    getCache: () => {
+      reads += 1;
+      return intelCache;
+    },
+  });
+  assert.deepEqual(hidden, { intel: null, meta: null });
+  assert.equal(reads, 0);
+
+  const shown = getRadarIntel({
+    getFlag: () => true,
+    getSettings: () => ({ optIn: true }),
+    getCache: () => intelCache,
+  });
+  assert.equal(shown.intel?.version, version);
+});
