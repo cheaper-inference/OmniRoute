@@ -499,5 +499,8 @@ test("profile header deadline survives relay retry backoff and a caller abort st
     "a caller abort during the relay backoff must not fire another attempt"
   );
   assert.equal(resolveLate, undefined, "no late response can arrive without a retry");
+  assert.equal(cancellations, 0, "there is no late body to cancel without a retry");
+  assert.equal(lateBody.locked, false, "the late body is never read");
+  assert.equal(settled, true, "the profile still settles at its own deadline");
   assert.equal(getEventListeners(callerSignal!, "abort").length, 0);
 });
