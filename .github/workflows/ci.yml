@@ -1198,9 +1198,14 @@ jobs:
           cache: ${{ github.event_name == 'pull_request' }}
       # QW-d (plano mestre): fonte única — o MESMO npm script dos runs locais (adiciona o
       # setupPolyfill que o comando inline omitia; o glob canônico vive só no package.json).
-      # D3 (plano mestre): a coverage é coletada NESTE mesmo run (c8/NODE_V8_COVERAGE propaga
+      # D3 (plano mestre): a coverage é coletada NESTE mesmo run (NODE_V8_COVERAGE propaga
       # aos filhos através do npm) — elimina a matrix Coverage Shard ×8, que re-executava a
       # suíte inteira só para medir o gate. Padrão usado pelo CI do próprio nodejs/node.
+      # No `c8` wrapper around the suite: all it did for the tests was export
+      # NODE_V8_COVERAGE, and once they ended it rendered a per-shard JSON report that no
+      # step reads. The step sets the variable itself, on the test command only — the helper
+      # `node` calls before it must not write raw files of their own. Packaging reads that
+      # same raw directory; the one report is rendered by the Coverage job from all shards.
       # Heap: os shards rodam sob instrumentacao de cobertura do V8, que retem muito
       # mais memoria que a suite crua. Com o teto antigo de 4096 MB os shards passaram
       # a abortar com SIGABRT (exit 134, "Ineffective mark-compacts near heap limit")
@@ -1213,28 +1218,23 @@ jobs:
         env:
           TEST_SHARD: ${{ matrix.shard }}/8
           TMPDIR: ${{ runner.temp }}/v8-tsx-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
-          # NODE_OPTIONS (nao so o flag em test:unit:ci:shard) porque quem estoura o
-          # heap e o processo `c8` que embrulha a suite — ele agrega ~577 MB de JSON
-          # de cobertura bruta. Subir o teto so no node filho deixa o pai no default
-          # do V8 (~4 GB) e o OOM continua igual, em ~4083 MB. Mesmo padrao ja usado
-          # pelo job de merge de cobertura mais abaixo.
+          # Raised for the `c8` process that used to wrap the suite: it merged ~577 MB of
+          # raw coverage JSON for its report and hit the V8 default heap (~4 GB, OOM at
+          # ~4083 MB). That wrapper is gone. The value stays as it was: every Node process
+          # of the step inherits it, and the script appends the --import preloads to it.
           NODE_OPTIONS: --max-old-space-size=8192
         run: |
           trap 'status=$?; { df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP"; du -sh coverage-shard; } || :; exit "$status"' EXIT
-          rm -rf coverage-shard coverage-shard-report
+          rm -rf coverage-shard
+          mkdir -p coverage-shard
           # Capture the transforms this producer actually executes; a reused or
           # shared TSX cache cannot establish generated-layout provenance.
           node scripts/ci/prepare-v8-coverage.mjs init-cache "$TMPDIR" "$TEST_SHARD" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_WORKSPACE"
           V8_CACHE_PRELOAD="$(node -p 'require("node:url").pathToFileURL(process.argv[1]).href' "$GITHUB_WORKSPACE/scripts/ci/atomic-tsx-cache.mjs")"
           V8_NATIVE_PRELOAD="$(node -p 'require("node:url").pathToFileURL(process.argv[1]).href' "$GITHUB_WORKSPACE/scripts/ci/native-worker-v8-layout.mjs")"
+          NODE_V8_COVERAGE="$GITHUB_WORKSPACE/coverage-shard" \
           OMNIROUTE_CI_SYNC_TSX_CACHE="$TMPDIR" NODE_OPTIONS="$NODE_OPTIONS --import=$V8_CACHE_PRELOAD --import=$V8_NATIVE_PRELOAD" \
-          npx c8 --merge-async \
-            --temp-directory=coverage-shard \
-            --reports-dir=coverage-shard-report \
-            --reporter=json \
-            --exclude=tests/** \
-            --exclude=**/*.test.* \
-            npm run test:unit:ci:shard
+          npm run test:unit:ci:shard
       - name: Package successful shard coverage
         env:
           TEST_SHARD: ${{ matrix.shard }}/8

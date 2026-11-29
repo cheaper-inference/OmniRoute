@@ -507,7 +507,7 @@ test("the selection receipt is produced, consumed and archived under the coverag
   assert.equal(sonarDownload.with.path, "coverage/", "lcov.info remains at the artifact root");
 });
 
-test("the producer initializes and packages one exclusive runtime cache around the unchanged c8 collection", () => {
+test("the producer initializes and packages one exclusive runtime cache around the V8 coverage collection", () => {
   const unit = workflow.jobs["test-unit"];
   const collect = unit.steps.find((step) => step.run?.includes("npm run test:unit:ci:shard"));
   const pack = unit.steps.find((step) => step.name === "Package successful shard coverage");
@@ -518,7 +518,7 @@ test("the producer initializes and packages one exclusive runtime cache around t
   assert.equal(pack.env.TMPDIR, collect.env.TMPDIR);
   assert.ok(
     collect.run.indexOf("prepare-v8-coverage.mjs init-cache") <
-      collect.run.indexOf("npx c8 --merge-async")
+      collect.run.indexOf("npm run test:unit:ci:shard")
   );
   assert.match(
     collect.run,
