@@ -857,7 +857,10 @@ What a name in the list changes, and what it does not:
 - while it runs it still holds the verdict, like every check run: nothing pending is the rule.
   That costs no time, because the gates need these jobs (`needs:`) and conclude after them;
 - the failure is recorded: `checks-green` and `checks-red` carry `advisoryFailures` and end their
-  detail with `advisory failure ignored: <checks>` (see [Structured fields](#structured-fields));
+  detail with `advisory failure ignored: <checks>` (see [Structured fields](#structured-fields)).
+  The dashboard cuts each detail at 160 characters, which on a red candidate with many failed
+  jobs takes that ending: the row then adds `· advisory failed: <checks>` after the cut detail,
+  from the field;
 - a required check stays required: a name in `requiredChecks` cannot be listed (the config is
   refused), and a failure of any check that is not listed is red, as before.
 

@@ -703,6 +703,23 @@ function renderQueueRows(queue, link) {
   return lines;
 }
 
+/** Most characters of an event's detail in a row of the event table. */
+const EVENT_DETAIL_CHARS = 160;
+/** Most characters of the check names advisoryMarker adds to a row. */
+const ADVISORY_MARKER_CHARS = 120;
+
+/**
+ * The failed advisory checks of event `e` (its `advisoryFailures` field, each name once), to
+ * follow a detail the row had to cut: the tick names them at the END of the detail
+ * ("…; advisory failure ignored: a, b"), so the cut takes them first. "" when the event has none.
+ */
+function advisoryMarker(e) {
+  const failed = Array.isArray(e.advisoryFailures) ? e.advisoryFailures : [];
+  const names = [...new Set(failed.map((check) => String(check?.name ?? "")))].filter(Boolean);
+  if (!names.length) return "";
+  return ` · advisory failed: ${escapeMarkdown(names.join(", "), ADVISORY_MARKER_CHARS)}`;
+}
+
 /** Table rows of the last RECENT_EVENTS events, newest first (no header). */
 function renderEventRows(history, link) {
   const recent = (history ?? []).slice(-RECENT_EVENTS).reverse();
@@ -710,7 +727,10 @@ function renderEventRows(history, link) {
   for (const e of recent) {
     const url = safeUrl(e.url);
     const sha = isSha(e.sha) ? ` ${code(short(e.sha))}` : "";
-    const detail = `${escapeMarkdown(e.detail ?? "", 160)}${sha}${url ? ` [link](${url})` : ""}`;
+    const shown = escapeMarkdown(e.detail ?? "", EVENT_DETAIL_CHARS);
+    const cut = shown !== escapeMarkdown(e.detail ?? "", Number.MAX_SAFE_INTEGER);
+    const text = `${shown}${cut ? advisoryMarker(e) : ""}`;
+    const detail = `${text}${sha}${url ? ` [link](${url})` : ""}`;
     lines.push(
       `| ${formatTime(e.at)} | ${code(e.type)} | ${e.batchId ? code(e.batchId) : "—"} | ` +
         `${(e.prs ?? []).map((n) => link.pr(n)).join(", ") || "—"} | ${detail.trim() || "—"} |`
