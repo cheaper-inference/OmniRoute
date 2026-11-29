@@ -232,8 +232,8 @@ function validateLanes(raw, errors) {
  *                                             adaptive (optional, default
  *                                             false): the batch size is a window
  *                                             (state.batchWindow) that starts at startSize
- *                                             (optional, default maxSize), halves after a red root
- *                                             batch, never below windowFloor (optional, default
+ *                                             (optional, default maxSize), shrinks after a red root
+ *                                             batch (onRed), never below windowFloor (optional, default
  *                                             minSize; from minSize to startSize), and grows by
  *                                             one after a full one lands; without it every batch
  *                                             is up to maxSize. onRed (optional, "halve" or

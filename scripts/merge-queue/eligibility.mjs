@@ -429,7 +429,7 @@ export function batchWindowFloor(config) {
  * [windowFloor, maxSize] (tick moveBatchWindow): one less with config.batch.onRed "step", else
  * half of it, rounded down ("halve", which validateConfig writes when the key is left out).
  * @param {QueueConfig} config
- * @param {number} window   the window the red batch was cut to (currentBatchWindow)
+ * @param {number} window   the current window (currentBatchWindow), which the red batch may not have filled
  * @returns {number}
  */
 export function batchWindowAfterRed(config, window) {

@@ -501,18 +501,18 @@ test("the dashboard's batch line names the rule in force", () => {
   };
   assert.equal(
     line(withRule("step")),
-    "Landing `merge-ff` · batch window 6 (max 12), one less after a red batch · label `omni-queue`"
+    "Landing `merge-ff` · batch window 6 (max 12), one less after a red root batch · label `omni-queue`"
   );
   for (const onRed of [undefined, "halve"]) {
     assert.equal(
       line(withRule(onRed)),
-      "Landing `merge-ff` · batch window 6 (max 12), halved after a red batch · label `omni-queue`",
+      "Landing `merge-ff` · batch window 6 (max 12), halved after a red root batch · label `omni-queue`",
       nameOf(onRed)
     );
   }
   assert.equal(
     line(withRule("step"), { ...initialState(BASE, NOW), batchWindow: 11 }),
-    "Landing `merge-ff` · batch window 11 (max 12), one less after a red batch · label `omni-queue`"
+    "Landing `merge-ff` · batch window 11 (max 12), one less after a red root batch · label `omni-queue`"
   );
   // Without the adaptive window there is no rule to name.
   const fixed = withRule("step");

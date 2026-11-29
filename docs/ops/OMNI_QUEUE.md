@@ -638,7 +638,7 @@ With `batch.adaptive` (the shipped config: `true`, `batch.startSize` 6, `batch.m
 stored in the state field `batchWindow`. A state without it uses `batch.startSize`. The window
 read is always clamped to `batch.windowFloor` .. `batch.maxSize`, so lowering `batch.maxSize` or
 raising `batch.windowFloor` takes effect at once. The dashboard's header line shows
-`batch window W (max M), <rule> after a red batch`, where the rule is `halved` or `one less`
+`batch window W (max M), <rule> after a red root batch`, where the rule is `halved` or `one less`
 (`batch.onRed`); the `batch-started` event of a FIFO batch names `window W`; a tick that moves it
 logs `batch window <before> → <after> (<why>)`.
 
@@ -674,13 +674,14 @@ grows it, the floor and the ceiling are the same with both.
 
 Operating with `step`:
 
-- The window stays high. In the simulations behind the key, calibrated with this queue's history,
-  `step` landed more PRs per day when authors took a culprit PR out of the queue before its
-  bisection isolated it, and as many when nobody did. In a period when nobody does, a larger share
-  of the root batches is red (about 45%, where `halve` gave about 25%) and more of the queue's
-  time goes to bisection: the PRs landed per day do not fall, the longest waits can grow. The
-  remedy is a lower `batch.maxSize` (8), which applies from the next root batch on, not a return
-  to `halve`.
+- The window stays high. With one more per full green root batch and one less per red one, it
+  settles where roughly half of the root batches are red (near ln 2 / p for a culprit rate p).
+  Simulations of this queue calibrated with its history (model estimates, kept outside this
+  repository) suggested that `step` lands more PRs per day when authors take a culprit PR out of
+  the queue before its bisection isolates it, and about as many when nobody does; in a period when
+  nobody does, more of the queue's time goes to bisection and the longest waits can grow. A lower
+  `batch.maxSize` (8) helps only while the window sits above 8 (read `batch window W` on the
+  dashboard first); it applies from the next root batch on.
 - Switching `batch.onRed`, either way, is one edit of `config/merge-queue/config.json` on the
   default branch. The state needs no edit: both rules read and write the same `batchWindow`, and
   the next red root batch moves it by the rule then in force.
@@ -1321,7 +1322,7 @@ that completes renders its body, a paused base's ticks included, and rewrites th
 the body changed (the `Last change` footer line aside). From top to bottom:
 
 - the mode (`Mode: shadow` or `Mode: live`) and one line with the landing mode, the batch size
-  (`batch ≤ M`, or `batch window W (max M), <rule> after a red batch` with `batch.adaptive`) and
+  (`batch ≤ M`, or `batch window W (max M), <rule> after a red root batch` with `batch.adaptive`) and
   the queue label;
 - **Health**: the status (`ok`, `idle`, `waiting` or `stalled`), its reasons and the heartbeat line
   (see [Health](#health));

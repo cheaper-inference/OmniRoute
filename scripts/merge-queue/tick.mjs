@@ -3278,7 +3278,7 @@ class Tick {
       case "pr-red":
         // A pr-red resting on a base check that timed out (verdict.baseTimedOut: no base-red
         // evidence) is bisected like any red batch but is not a confirmed red batch: the
-        // adaptive window does not halve.
+        // adaptive window does not shrink.
         return this.onPrRed({ ...f, failures, signatures }, { confirmed: !verdict.baseTimedOut });
       default:
         throw new Error(`unknown red classification: ${verdict.kind}`);
@@ -3322,7 +3322,7 @@ class Tick {
       parked.batchId
     );
     // A timed-out base check gave no evidence either way: the parked batch goes the PR-red way
-    // (bisection / culprit) but is not a confirmed red batch, so the window does not halve.
+    // (bisection / culprit) but is not a confirmed red batch, so the window does not shrink.
     return this.onPrRed(
       { ...parked, failures: parkedFailures, baseSha: f.baseSha, candidateRef: ref },
       { confirmed: status !== "timeout" }

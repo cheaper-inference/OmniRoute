@@ -611,6 +611,8 @@ const MUTATIONS = {
   "batch windowFloor zero": (c) => (c.batch.windowFloor = 0),
   "fractional batch windowFloor": (c) => (c.batch.windowFloor = 1.5),
   "string batch windowFloor": (c) => (c.batch.windowFloor = "4"),
+  "batch onRed unknown": (c) => (c.batch.onRed = "half"),
+  "batch onRed null": (c) => (c.batch.onRed = null),
   "batch windowFloor above a default startSize": (c) => {
     delete c.batch.startSize;
     c.batch.windowFloor = c.batch.maxSize + 1;
@@ -744,6 +746,8 @@ const MUTATIONS = {
   "valid: windowFloor left out (default minSize)": (c) => delete c.batch.windowFloor,
   "valid: windowFloor equal to startSize": (c) => (c.batch.windowFloor = c.batch.startSize),
   "valid: windowFloor equal to minSize": (c) => (c.batch.windowFloor = c.batch.minSize),
+  "valid: onRed left out (default halve)": (c) => delete c.batch.onRed,
+  "valid: onRed halve": (c) => (c.batch.onRed = "halve"),
   "valid: zero wait and zero retries": (c) => {
     c.batch.maxWaitMinutes = 0;
     c.infraRetries = 0;

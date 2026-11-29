@@ -749,7 +749,7 @@ function keepRows(rows, keep, excess) {
 }
 
 /**
- * The batch size: "batch window W (max M), <rule> after a red batch" with config.batch.adaptive
+ * The batch size: "batch window W (max M), <rule> after a red root batch" with config.batch.adaptive
  * (W = the size of the next root batch, eligibility.currentBatchWindow; the rule is "one less"
  * with config.batch.onRed "step", else "halved"), else "batch ≤ M".
  */
@@ -758,7 +758,7 @@ function batchLine(config, state) {
   if (!Number.isSafeInteger(max)) return "batch ≤ ?";
   if (!config.batch.adaptive) return `batch ≤ ${max}`;
   const rule = config.batch.onRed === "step" ? "one less" : "halved";
-  return `batch window ${currentBatchWindow(config, state)} (max ${max}), ${rule} after a red batch`;
+  return `batch window ${currentBatchWindow(config, state)} (max ${max}), ${rule} after a red root batch`;
 }
 
 /**
