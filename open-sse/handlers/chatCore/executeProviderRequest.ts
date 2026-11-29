@@ -87,6 +87,7 @@ import { buildContinuationLogHooks } from "./recoveryTraceLogging.ts";
 import { formatStreamRecoveryRetryWarning } from "./streamErrorResult.ts";
 import { injectSystemPromptPostTranslation } from "../../services/systemPrompt.ts";
 import type { ToolDisclosureConfig } from "../../utils/toolDisclosure.ts";
+import type { ModelServiceTierSelection } from "../../utils/modelServiceTier.ts";
 
 export type ChatCoreExecutorResult = {
   upstreamHttpSelection?: HttpAttemptSelection | null;
@@ -110,6 +111,7 @@ export type TrustedEffortContext = {
   originModel?: string;
   resolvedThinkingEffort?: string | null;
   defaultThinkingEffort?: string | null;
+  modelServiceTier?: ModelServiceTierSelection;
 };
 
 type ChatLog =

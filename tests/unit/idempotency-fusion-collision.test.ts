@@ -23,6 +23,17 @@ import { composeIdempotencyKey } from "../../open-sse/handlers/chatCore/idempote
 const MSGS = [{ role: "user", content: "Client asks about our PST coverage" }];
 const JUDGE_MSGS = [...MSGS, { role: "user", content: "You are the judge. Synthesize: ..." }];
 
+test("service tier and effort from model modifiers distinguish otherwise identical requests", () => {
+  const base = { rawKey: "tier-retry", provider: "openai", model: "gpt-6.1-sol", messages: MSGS };
+  const keys = [
+    composeIdempotencyKey(base),
+    composeIdempotencyKey({ ...base, modelServiceTier: { tier: "priority", effort: "low" } }),
+    composeIdempotencyKey({ ...base, modelServiceTier: { tier: "priority", effort: "high" } }),
+    composeIdempotencyKey({ ...base, modelServiceTier: { tier: "default", effort: "high" } }),
+  ];
+  assert.equal(new Set(keys).size, keys.length);
+});
+
 test("no raw header -> null (idempotency disabled for the request)", () => {
   assert.equal(
     composeIdempotencyKey({

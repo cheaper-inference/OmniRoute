@@ -9,6 +9,7 @@
  */
 
 import { createHash } from "node:crypto";
+import type { ModelServiceTierSelection } from "../utils/modelServiceTier.ts";
 
 const MAX_INFLIGHT = 1000;
 
@@ -163,6 +164,7 @@ export function computeRequestHash(
     originModel?: string | null;
     resolvedThinkingEffort?: string | null;
     defaultThinkingEffort?: string | null;
+    modelServiceTier?: ModelServiceTierSelection;
   }
 ): string {
   const body = requestBody as Record<string, unknown>;
@@ -194,6 +196,7 @@ export function computeRequestHash(
             originModel: trustedContext.originModel ?? null,
             resolvedThinkingEffort: trustedContext.resolvedThinkingEffort ?? null,
             defaultThinkingEffort: trustedContext.defaultThinkingEffort ?? null,
+            modelServiceTier: trustedContext.modelServiceTier,
           },
         }),
   };

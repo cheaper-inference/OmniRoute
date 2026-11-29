@@ -26,6 +26,7 @@ import {
 import * as log from "../utils/logger";
 import { updateProviderCredentials } from "../services/tokenRefresh";
 import { detectFormatFromEndpoint } from "@omniroute/open-sse/services/provider.ts";
+import { parseModelServiceTier } from "@omniroute/open-sse/utils/modelServiceTier.ts";
 import { resolveChatCoreTargetFormat } from "@omniroute/open-sse/handlers/chatCore/targetFormat.ts";
 import { handleChatCore } from "@omniroute/open-sse/handlers/chatCore.ts";
 import {
@@ -157,7 +158,8 @@ export async function resolveModelOrError(
     };
   }
 
-  const modelInfo = await getModelInfoOrRetirementResponse(modelStr);
+  const tierModifier = parseModelServiceTier(modelStr);
+  const modelInfo = await getModelInfoOrRetirementResponse(tierModifier?.model ?? modelStr);
   if ("error" in modelInfo) return modelInfo;
   const sourceFormat = detectFormatFromEndpoint(body, endpointPath);
 
@@ -374,7 +376,9 @@ export async function resolveModelOrError(
     extendedContext,
     apiFormat,
     resolvedThinkingEffort: modelInfo.resolvedThinkingEffort,
-    modelInfo,
+    modelInfo: tierModifier?.selection
+      ? { ...modelInfo, modelServiceTier: tierModifier.selection }
+      : modelInfo,
   };
 }
 
