@@ -365,8 +365,8 @@ test("flakyReruns: 0 or 1, default 1, anything else refused with a clear message
 
 test("owner decisions D-Q1..D-Q3 and the live mode are pinned", () => {
   assert.equal(raw.landing.mode, "merge-ff");
-  // the batch window starts at 6, may grow to 12 (owner, cut-over part 2) and never shrinks
-  // below 4
+  // the batch window starts at 6, may grow to 12 (owner, cut-over part 2), never shrinks
+  // below 4 and loses one PR, not half, after a red batch
   assert.deepEqual(raw.batch, {
     maxSize: 12,
     minSize: 1,
@@ -374,7 +374,7 @@ test("owner decisions D-Q1..D-Q3 and the live mode are pinned", () => {
     adaptive: true,
     startSize: 6,
     windowFloor: 4,
-    onRed: "halve",
+    onRed: "step",
   });
   assert.equal(raw.label, "omni-queue");
   assert.notEqual(raw.label, "queue", "must not collide with the retired Mergify label");

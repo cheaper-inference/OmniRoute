@@ -34,6 +34,16 @@ const moved = (result) => result.decisions.filter((line) => line.startsWith("bat
 
 // ───────────────────────────────────── config.batch.onRed ─────────────────────────────────────
 
+test("the shipped config takes one off the window after a red batch; the sizes are unchanged", () => {
+  assert.equal(raw.batch.onRed, "step");
+  assert.equal(raw.batch.maxSize, 12);
+  assert.equal(raw.batch.startSize, 6);
+  assert.equal(raw.batch.windowFloor, 4);
+  const result = validateConfig(raw);
+  assert.deepEqual(result.errors, [], "the shipped config validates");
+  assert.equal(result.config.batch.onRed, "step");
+});
+
 test('batch.onRed: optional, default "halve"; "halve" or "step"', () => {
   const { onRed: _shipped, ...withoutKey } = raw.batch;
   const absent = validateConfig({ ...raw, batch: withoutKey });

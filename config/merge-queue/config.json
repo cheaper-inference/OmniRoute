@@ -14,7 +14,7 @@
     "adaptive": true,
     "startSize": 6,
     "windowFloor": 4,
-    "onRed": "halve"
+    "onRed": "step"
   },
   "landing": {
     "mode": "merge-ff",

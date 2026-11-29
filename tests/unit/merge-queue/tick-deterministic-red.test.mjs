@@ -425,10 +425,11 @@ test("shadow mode with a deterministic failure: what live mode would do is recor
   assert.deepEqual(prWrites(before.h, 1), []);
 });
 
-test("the shipped list and the shipped window floor together: a red root batch of six is bisected at once and the window goes to 4", async () => {
+test("the shipped list and the shipped window together: a red root batch of six is bisected at once and the window goes to 5", async () => {
   const shipped = loadConfig();
   assert.equal(shipped.flakyReruns, 1);
   assert.equal(shipped.batch.windowFloor, 4);
+  assert.equal(shipped.batch.onRed, "step");
   assert.equal(shipped.batch.startSize, 6);
   assert.ok(shipped.deterministicChecks.includes("Lint"));
   const h = createHarness({ mode: "live", flakyReruns: shipped.flakyReruns });
@@ -442,9 +443,9 @@ test("the shipped list and the shipped window floor together: a red root batch o
   assert.deepEqual(types(state), ["batch-started", "checks-red", "bisect-split", "batch-started"]);
   assert.match(state.history[0].detail, /; window 6$/);
   assert.equal(state.history[1].detail, `Lint; ${SKIPPED} Lint`);
-  assert.equal(state.batchWindow, 4, "halved to the floor, not to 3");
+  assert.equal(state.batchWindow, 5, "one less (batch.onRed step), not halved to the floor");
   assert.ok(
-    decided(result, "batch window 6 → 4 (b1 red on its own PRs)"),
+    decided(result, "batch window 6 → 5 (b1 red on its own PRs)"),
     result.decisions.join("\n")
   );
   assert.deepEqual(

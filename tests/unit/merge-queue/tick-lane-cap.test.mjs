@@ -593,12 +593,13 @@ function reportJobs(h, f, jobs, { concluded = false } = {}) {
   h.clock.advance(1);
 }
 
-test("the shipped cap, deterministic list and window floor together: the FIFO batch held for runs its bisection before the hotfix", async () => {
+test("the shipped cap, deterministic list and window together: the FIFO batch held for runs its bisection before the hotfix", async () => {
   const shipped = loadConfig();
   assert.equal(shipped.lanes.maxConsecutive, 2);
   assert.equal(shipped.flakyReruns, 1);
   assert.equal(shipped.batch.startSize, 6);
   assert.equal(shipped.batch.windowFloor, 4);
+  assert.equal(shipped.batch.onRed, "step");
   assert.ok(shipped.deterministicChecks.includes("Lint"));
   const h = createHarness({ mode: "live", flakyReruns: shipped.flakyReruns });
   h.deps.modules = { ...h.modules, checks: realChecks };
@@ -614,13 +615,13 @@ test("the shipped cap, deterministic list and window floor together: the FIFO ba
   assert.deepEqual(flight(state), [[10, 11, 12, 13, 14, 15], null, undefined]);
   assert.deepEqual(laneNotes(result), [HELD_FOR_FIFO(2, 2)]);
   assert.match(lastStart(state).detail, /; window 6; hotfix lane held: 2 lane batches in a row/);
-  // Lint fails while the unit tests still run: classified at once, bisected, the window 6 → 4.
+  // Lint fails while the unit tests still run: classified at once, bisected, the window 6 → 5.
   const root = state.inFlight;
   reportJobs(h, root, [{ name: "Lint", conclusion: "failure" }, { name: "Unit Tests (3/8)" }]);
   ({ result, state } = await tick(h));
   assert.deepEqual(h.writesOf("rerunFailedJobs"), [], "a deterministic failure is not re-run");
   assert.ok(types(state).includes("bisect-split"));
-  assert.equal(state.batchWindow, 4, "halved to the floor, not to 3");
+  assert.equal(state.batchWindow, 5, "one less (batch.onRed step), not halved to the floor");
   // The bisection (#12 fails Lint, every other segment is green) never passes through the lane
   // rule: no segment is counted, and the hotfix waits until it ends.
   const segments = [];
@@ -643,9 +644,9 @@ test("the shipped cap, deterministic list and window floor together: the FIFO ba
   for (const n of [10, 11, 13, 14, 15]) assert.equal(h.gh.pulls.get(n).merged, true, `#${n}`);
   assert.deepEqual(flight(state), [[3], "hotfix", 1], "the held hotfix starts when it ends");
   assert.deepEqual(laneNotes(result), []);
-  // The next FIFO batch takes the window the red batch left: 4 of the 6 eligible.
+  // The next FIFO batch takes the window the red batch left: 5 of the 6 eligible.
   for (const n of [20, 21, 22, 23, 24, 25]) h.addPr(n);
   ({ state } = await landAndStartNext(h));
-  assert.deepEqual(flight(state), [[20, 21, 22, 23], null, undefined]);
-  assert.match(lastStart(state).detail, /; window 4$/);
+  assert.deepEqual(flight(state), [[20, 21, 22, 23, 24], null, undefined]);
+  assert.match(lastStart(state).detail, /; window 5$/);
 });
