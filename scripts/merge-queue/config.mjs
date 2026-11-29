@@ -62,10 +62,23 @@ const LANE_CAP_KEY = "maxConsecutive";
 /** Re-runs of a red candidate's failed jobs before it is classified (tick onRed): once. */
 const DEFAULT_FLAKY_RERUNS = 1;
 /**
- * Keys of `batch`; `adaptive`, `startSize` and `windowFloor` are optional (defaults: false,
- * maxSize, minSize).
+ * Keys of `batch`; `adaptive`, `startSize`, `windowFloor` and `onRed` are optional (defaults:
+ * false, maxSize, minSize, "halve").
  */
-const BATCH_KEYS = ["maxSize", "minSize", "maxWaitMinutes", "adaptive", "startSize", "windowFloor"];
+const BATCH_KEYS = [
+  "maxSize",
+  "minSize",
+  "maxWaitMinutes",
+  "adaptive",
+  "startSize",
+  "windowFloor",
+  "onRed",
+];
+/**
+ * `batch.onRed`: what a red root batch does to the adaptive window (eligibility
+ * batchWindowAfterRed). The first is the default.
+ */
+const BATCH_ON_RED = ["halve", "step"];
 
 const isRecord = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const nonEmptyString = (v) => typeof v === "string" && v.trim().length > 0;
@@ -215,14 +228,17 @@ function validateLanes(raw, errors) {
  * @property {string} bases                    RegExp source matched against the PR base
  * @property {string[]} blockLabels
  * @property {{maxSize: number, minSize: number, maxWaitMinutes: number, adaptive: boolean,
- *             startSize: number, windowFloor: number}} batch   adaptive (optional, default
+ *             startSize: number, windowFloor: number, onRed: "halve"|"step"}} batch
+ *                                             adaptive (optional, default
  *                                             false): the batch size is a window
  *                                             (state.batchWindow) that starts at startSize
  *                                             (optional, default maxSize), halves after a red root
  *                                             batch, never below windowFloor (optional, default
  *                                             minSize; from minSize to startSize), and grows by
  *                                             one after a full one lands; without it every batch
- *                                             is up to maxSize
+ *                                             is up to maxSize. onRed (optional, "halve" or
+ *                                             "step", default "halve"): with "step" a red root
+ *                                             batch takes one off the window instead of halving it
  * @property {{mode: "merge-ff"|"squash-api", actor: "app"|"owner", identity?: {name: string, email: string}, statusContext: string, signing: "none"|"ssh"}} landing
  *                                             actor "owner" lands with `identity` (a noreply address);
  *                                             statusContext is the commit status the queue publishes;
@@ -351,7 +367,11 @@ export function validateConfig(raw) {
               `batch.startSize (${startSize})`
           : "batch.windowFloor: expected an integer from batch.minSize to batch.startSize"
       );
-    batch = { ...raw.batch, adaptive, startSize, windowFloor };
+    // Absent, onRed is "halve": a red root batch halves the window, as before the key existed.
+    const onRed = Object.hasOwn(raw.batch, "onRed") ? raw.batch.onRed : BATCH_ON_RED[0];
+    if (!BATCH_ON_RED.includes(onRed))
+      errors.push(`batch.onRed: expected one of ${BATCH_ON_RED.join(", ")}`);
+    batch = { ...raw.batch, adaptive, startSize, windowFloor, onRed };
   }
   const landing = validateLanding(raw.landing, errors);
   stringList(raw.requiredChecks, "requiredChecks", errors, { min: 1 });

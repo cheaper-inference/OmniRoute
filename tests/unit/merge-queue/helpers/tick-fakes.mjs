@@ -919,7 +919,9 @@ export const OWNER_IDENTITY = Object.freeze({
  * re-run scenarios name their failing jobs freely ("Lint"); tick-deterministic-red.test.mjs sets
  * the list it tests on `h.config`. config.batch.windowFloor is batch.minSize here (the shipped
  * config says 4), so the window scenarios still halve down to minSize; batch-window-floor.test.mjs
- * sets the floor it tests on `h.config`. config.lanes has no maxConsecutive here (the shipped
+ * sets the floor it tests on `h.config`. config.batch.onRed is "halve" here, so the window
+ * scenarios still halve; batch-window-on-red.test.mjs sets the rule it tests on `h.config`.
+ * config.lanes has no maxConsecutive here (the shipped
  * config says 2), so the lane scenarios still start any number of hotfix batches in a row;
  * tick-lane-cap.test.mjs sets the cap it tests on `h.config`.
  * @param {{mode?: "shadow"|"live", landing?: "merge-ff"|"squash-api", readOnly?: boolean,
@@ -959,7 +961,7 @@ export function createHarness({
     infraRetries,
     flakyReruns,
     deterministicChecks: [],
-    batch: { ...base.batch, windowFloor: base.batch.minSize },
+    batch: { ...base.batch, windowFloor: base.batch.minSize, onRed: "halve" },
     lanes: {
       hotfixLabel: base.lanes.hotfixLabel,
       baseRepairLabel: base.lanes.baseRepairLabel,

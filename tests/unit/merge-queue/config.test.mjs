@@ -78,6 +78,8 @@ const ConfigSchema = z
         startSize: z.number().int().optional(),
         // optional: the window never shrinks below it (from minSize to startSize)
         windowFloor: z.number().int().optional(),
+        // optional: what a red root batch does to the window
+        onRed: z.enum(["halve", "step"]).default("halve"),
       })
       .refine((b) => b.minSize <= b.maxSize)
       .refine(
@@ -372,6 +374,7 @@ test("owner decisions D-Q1..D-Q3 and the live mode are pinned", () => {
     adaptive: true,
     startSize: 6,
     windowFloor: 4,
+    onRed: "halve",
   });
   assert.equal(raw.label, "omni-queue");
   assert.notEqual(raw.label, "queue", "must not collide with the retired Mergify label");

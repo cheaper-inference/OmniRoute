@@ -75,7 +75,8 @@
 // With config.batch.adaptive the batch size is state.batchWindow (eligibility.currentBatchWindow):
 // halved when a root batch is red on its own PRs (onPrRed), never below config.batch.windowFloor
 // (eligibility.batchWindowFloor), one more when a root batch that filled it lands or would land
-// (growBatchWindow).
+// (growBatchWindow). With config.batch.onRed "step" the red batch takes one off the window instead
+// of halving it (eligibility.batchWindowAfterRed); nothing else about the window depends on it.
 // LANES (config.lanes; eligibility.laneOf / selectLane): at a batch start an eligible PR whose
 // lane label an approver applied is composed ALONE ahead of the FIFO (inFlight.lane), a hotfix
 // first, then a base repair; a lane batch never waits and never moves the window, and a hotfix
@@ -3683,9 +3684,13 @@ class Tick {
     // next root batches are smaller, down to batch.windowFloor. A suspected hang (a job that timed
     // out, not a failing test) and an unconfirmed verdict (a base check that timed out, for the
     // parked batch it settles and for any later batch on that base) leave the window as it is.
-    // A lane batch (always one PR) never moves the window either.
+    // A lane batch (always one PR) never moves the window either. How much smaller is
+    // config.batch.onRed's to say (eligibility.batchWindowAfterRed): half, or one less.
     if (!hang.length && confirmed && !red.lane) {
-      this.moveBatchWindow((w) => Math.floor(w / 2), `${batchId} red on its own PRs`);
+      this.moveBatchWindow(
+        (w) => eligibilityModule.batchWindowAfterRed(this.config, w),
+        `${batchId} red on its own PRs`
+      );
     }
     if (prs.length === 1) {
       return this.dequeueCulprit(prs[0], failures, candidateSha, batchId, culpritContext);

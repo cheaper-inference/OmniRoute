@@ -13,7 +13,8 @@
     "maxWaitMinutes": 10,
     "adaptive": true,
     "startSize": 6,
-    "windowFloor": 4
+    "windowFloor": 4,
+    "onRed": "halve"
   },
   "landing": {
     "mode": "merge-ff",

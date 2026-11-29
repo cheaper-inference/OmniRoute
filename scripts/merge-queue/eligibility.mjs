@@ -425,6 +425,18 @@ export function batchWindowFloor(config) {
 }
 
 /**
+ * The window after a root batch that was red on its own PRs (tick onPrRed), before the clamp to
+ * [windowFloor, maxSize] (tick moveBatchWindow): one less with config.batch.onRed "step", else
+ * half of it, rounded down ("halve", which validateConfig writes when the key is left out).
+ * @param {QueueConfig} config
+ * @param {number} window   the window the red batch was cut to (currentBatchWindow)
+ * @returns {number}
+ */
+export function batchWindowAfterRed(config, window) {
+  return config.batch.onRed === "step" ? window - 1 : Math.floor(window / 2);
+}
+
+/**
  * The batch size the next root batch fills (ctx.batchSize of selectBatch). Without
  * config.batch.adaptive it is config.batch.maxSize. With it, the window stored in
  * state.batchWindow, or config.batch.startSize (default maxSize) when the state has none (a new

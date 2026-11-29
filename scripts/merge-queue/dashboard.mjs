@@ -749,14 +749,16 @@ function keepRows(rows, keep, excess) {
 }
 
 /**
- * The batch size: "batch window W (max M)" with config.batch.adaptive (W = the size of the next
- * root batch, eligibility.currentBatchWindow), else "batch ≤ M".
+ * The batch size: "batch window W (max M), <rule> after a red batch" with config.batch.adaptive
+ * (W = the size of the next root batch, eligibility.currentBatchWindow; the rule is "one less"
+ * with config.batch.onRed "step", else "halved"), else "batch ≤ M".
  */
 function batchLine(config, state) {
   const max = config?.batch?.maxSize;
   if (!Number.isSafeInteger(max)) return "batch ≤ ?";
   if (!config.batch.adaptive) return `batch ≤ ${max}`;
-  return `batch window ${currentBatchWindow(config, state)} (max ${max})`;
+  const rule = config.batch.onRed === "step" ? "one less" : "halved";
+  return `batch window ${currentBatchWindow(config, state)} (max ${max}), ${rule} after a red batch`;
 }
 
 /**

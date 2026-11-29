@@ -634,19 +634,21 @@ the tick's log (`waiting: …`).
 ### The adaptive batch size (`batch.adaptive`)
 
 With `batch.adaptive` (the shipped config: `true`, `batch.startSize` 6, `batch.maxSize` 12,
-`batch.windowFloor` 4, `batch.minSize` 1) the batch size is a window, stored in the state field
-`batchWindow`. A state without it uses `batch.startSize`. The window read is always clamped to
-`batch.windowFloor` .. `batch.maxSize`, so lowering `batch.maxSize` or raising
-`batch.windowFloor` takes effect at once. The dashboard's header line
-shows `batch window W (max M)`; the `batch-started` event of a FIFO batch names `window W`; a
-tick that moves it logs `batch window <before> → <after> (<why>)`.
+`batch.windowFloor` 4, `batch.onRed` `halve`, `batch.minSize` 1) the batch size is a window,
+stored in the state field `batchWindow`. A state without it uses `batch.startSize`. The window
+read is always clamped to `batch.windowFloor` .. `batch.maxSize`, so lowering `batch.maxSize` or
+raising `batch.windowFloor` takes effect at once. The dashboard's header line shows
+`batch window W (max M), <rule> after a red batch`, where the rule is `halved` or `one less`
+(`batch.onRed`); the `batch-started` event of a FIFO batch names `window W`; a tick that moves it
+logs `batch window <before> → <after> (<why>)`.
 
 - **It grows by one** when a root batch (not a bisection segment, not a lane batch) that held at
   least as many PRs as the window lands, or would land in shadow mode, up to `batch.maxSize`.
-- **It halves** (rounded down, not below `batch.windowFloor`) when a root batch is red on its own PRs:
+- **It shrinks** (not below `batch.windowFloor`) when a root batch is red on its own PRs:
   classified PR-red against a base verdict (the bare base is green, or red with other failures).
-  A batch of one counts too (its PR is the culprit).
-- **It is not halved** for a suspected hang (`hang-suspected`: a job that hit its time limit, not a
+  A batch of one counts too (its PR is the culprit). `batch.onRed` says by how much: `halve` (the
+  default when the key is left out) halves the window, rounded down; `step` takes one off.
+- **It does not shrink** for a suspected hang (`hang-suspected`: a job that hit its time limit, not a
   failing test), for a PR-red verdict that rests on a base check that timed out (the parked batch
   that base check settles, and any later batch on that base), for a base-red verdict, for an
   infrastructure failure or a timeout of the candidate, and for a batch that is green after its
@@ -654,13 +656,37 @@ tick that moves it logs `batch window <before> → <after> (<why>)`.
 - **It never moves** for a lane batch (hotfix or base repair) or a bisection segment, green or red.
 
 **The floor (`batch.windowFloor`).** Halving alone takes a window of 6 to 3 and then to 1 after two
-red batches, and one-PR batches land slowly. With the shipped floor of 4 the window goes 6 → 4 and
-stays at 4 however many red batches follow. Without the key the floor is `batch.minSize`. The
+red batches, and one-PR batches land slowly. With the shipped floor of 4 a window that halves goes
+6 → 4 and one that steps goes 6 → 5 → 4; either stays at 4 however many red batches follow.
+Without the key the floor is `batch.minSize`. The
 floor bounds the window, not the batch: with fewer eligible PRs than the window, the wait is the
 usual one, and a smaller batch starts once the oldest approval has waited
 `batch.maxWaitMinutes`, down to `batch.minSize` PRs. The price of the floor is that wait: with
 the window held at 4, one or two freshly approved PRs wait up to `batch.maxWaitMinutes` for more,
 where a window shrunk to 1 or 2 started them at once.
+
+**The drop (`batch.onRed`).** A red root batch is not lost: its bisection lands every PR of it
+but the culprits. `halve` answers one red batch with a window half the size, and the window comes
+back one PR per full green root batch: from 12, six of them in a row. `step` takes one PR off, so
+the window stays near what the queue's demand filled: 12 → 11 → 10 after two red batches, 12
+again after two full green ones. Only the size of the drop differs: what shrinks the window, what
+grows it, the floor and the ceiling are the same with both.
+
+Operating with `step`:
+
+- The window stays high. In the simulations behind the key, calibrated with this queue's history,
+  `step` landed more PRs per day when authors took a culprit PR out of the queue before its
+  bisection isolated it, and as many when nobody did. In a period when nobody does, a larger share
+  of the root batches is red (about 45%, where `halve` gave about 25%) and more of the queue's
+  time goes to bisection: the PRs landed per day do not fall, the longest waits can grow. The
+  remedy is a lower `batch.maxSize` (8), which applies from the next root batch on, not a return
+  to `halve`.
+- Switching `batch.onRed`, either way, is one edit of `config/merge-queue/config.json` on the
+  default branch. The state needs no edit: both rules read and write the same `batchWindow`, and
+  the next red root batch moves it by the rule then in force.
+- The code before the key refuses `batch.onRed` as unknown, so in a rollback the key leaves the
+  config with the code and the state stays as it is: see
+  [Rolling the code back](#rolling-the-code-back).
 
 Shadow mode moves the window the same way. Without `batch.adaptive` every FIFO batch takes up to
 `batch.maxSize` and no `batchWindow` is written.
@@ -1295,7 +1321,8 @@ that completes renders its body, a paused base's ticks included, and rewrites th
 the body changed (the `Last change` footer line aside). From top to bottom:
 
 - the mode (`Mode: shadow` or `Mode: live`) and one line with the landing mode, the batch size
-  (`batch ≤ M`, or `batch window W (max M)` with `batch.adaptive`) and the queue label;
+  (`batch ≤ M`, or `batch window W (max M), <rule> after a red batch` with `batch.adaptive`) and
+  the queue label;
 - **Health**: the status (`ok`, `idle`, `waiting` or `stalled`), its reasons and the heartbeat line
   (see [Health](#health));
 - the pause banner, when the base is paused: reason, since, the detail (cut at 300 characters), the
@@ -1498,9 +1525,10 @@ differ.
 | `bases`                  | anchored RegExp source                                       | none; shipped `^release/v\d+\.\d+\.\d+$`                                   | Which base branches the queue manages.                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `blockLabels`            | list of label names                                          | none; shipped `hold`, `hold-vps`, `do-not-merge`, `wip`                    | A PR with one of them is not eligible (`blocked-label`).                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `batch.maxSize`          | integer 1 to 32                                              | none; shipped `12`                                                         | Most PRs in one batch. With `batch.adaptive` the ceiling the window can grow to.                                                                                                                                                                                                                                                                                                                                                                          |
-| `batch.adaptive`         | boolean                                                      | `false`; shipped `true`                                                    | The batch size is a window (`batchWindow` in the state): halved after a root batch whose own PRs made it red, one more after a full root batch lands or would land. A lane batch or a bisection segment never moves it; a suspected hang (a job that hit its time limit) does not halve it; nor does a red verdict that rests on a base check that timed out (see [Batch selection](#batch-selection)). `false`: every batch takes up to `batch.maxSize`. |
+| `batch.adaptive`         | boolean                                                      | `false`; shipped `true`                                                    | The batch size is a window (`batchWindow` in the state): shrunk after a root batch whose own PRs made it red (`batch.onRed`), one more after a full root batch lands or would land. A lane batch or a bisection segment never moves it; nor does a suspected hang (a job that hit its time limit) or a red verdict that rests on a base check that timed out (see [Batch selection](#batch-selection)). `false`: every batch takes up to `batch.maxSize`. |
 | `batch.startSize`        | integer from `batch.minSize` to `batch.maxSize`              | `batch.maxSize`; shipped `6`                                               | With `batch.adaptive`, the window of a state that has none yet.                                                                                                                                                                                                                                                                                                                                                                                           |
-| `batch.windowFloor`      | integer from `batch.minSize` to `batch.startSize`            | `batch.minSize`; shipped `4`                                               | With `batch.adaptive`, the smallest window: a red root batch halves the window no lower than this. With fewer eligible PRs than the window the usual wait applies (`batch.maxWaitMinutes`): at a floor of 4, one or two freshly approved PRs wait up to that long, where a window of 1 or 2 started them at once.                                                                                                                                         |
+| `batch.windowFloor`      | integer from `batch.minSize` to `batch.startSize`            | `batch.minSize`; shipped `4`                                               | With `batch.adaptive`, the smallest window: a red root batch shrinks the window no lower than this. With fewer eligible PRs than the window the usual wait applies (`batch.maxWaitMinutes`): at a floor of 4, one or two freshly approved PRs wait up to that long, where a window of 1 or 2 started them at once.                                                                                                                                        |
+| `batch.onRed`            | `halve` or `step`                                            | `halve`; shipped `halve`                                                   | With `batch.adaptive`, what a root batch that is red on its own PRs does to the window: `halve` halves it, rounded down; `step` takes one off. Never below `batch.windowFloor` either way, and nothing else about the window depends on it (see [Batch selection](#batch-selection)).                                                                                                                                                                     |
 | `batch.minSize`          | integer 1 to 32, not above `batch.maxSize`                   | none; shipped `1`                                                          | Fewest eligible PRs to start a batch. Below it the queue waits, whatever `batch.maxWaitMinutes` says.                                                                                                                                                                                                                                                                                                                                                     |
 | `batch.maxWaitMinutes`   | integer 0 to 1440                                            | none; shipped `10`                                                         | With fewer eligible PRs than the batch size (`batch.maxSize`, or the window with `batch.adaptive`), how long the oldest approval waits for more before a smaller batch starts.                                                                                                                                                                                                                                                                            |
 | `landing.mode`           | `merge-ff` or `squash-api`                                   | none; shipped `merge-ff`                                                   | How a green batch lands (see [Landing modes](#landing-modes-landingmode)).                                                                                                                                                                                                                                                                                                                                                                                |
@@ -3104,6 +3132,13 @@ would fail; close its open issue by hand.
 The code before the hotfix cap refuses `lanes.maxConsecutive` as unknown in the same way, so the
 key goes back with the code. To drop the cap alone, delete the key from
 `config/merge-queue/config.json` on the default branch: no rollback is needed.
+
+The code before `batch.onRed` refuses that key as unknown in the same way, so it goes back with
+the code too. To go back to halving alone, set `batch.onRed` to `halve` (or delete the key) in
+`config/merge-queue/config.json` on the default branch: no rollback is needed. The key adds
+nothing to the state: the older code loads a document a `step` queue wrote, reads its
+`batchWindow` as it is (clamped to `batch.windowFloor` .. `batch.maxSize`) and halves it at its
+next red root batch.
 
 The state needs work only where the older code refuses it or would lose a blessing. Its
 `validateState` refuses a state document whose history holds an event type it does not know
