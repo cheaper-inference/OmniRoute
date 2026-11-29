@@ -3,29 +3,48 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b94",
+    "batchId": "b95",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b94-72d00fe55fe6",
-    "candidateSha": "72d00fe55fe6ca2095ec6176fb520331f6a23952",
-    "baseSha": "6347e47f8cb9b61a327a33ce2ee379951274aa66",
-    "treeSha": "3e4be0f33d172a849fff86345162b5f4161fc0f5",
+    "candidateRef": "omni-queue/release-v3.8.55/b95-4dcad7d0e168",
+    "candidateSha": "4dcad7d0e1683fddbd11730f7dcd4b9eee2161ad",
+    "baseSha": "72d00fe55fe6ca2095ec6176fb520331f6a23952",
+    "treeSha": "260946509bafe067c19ff269d1dd4032c08b1c35",
     "prs": [
       {
-        "n": 21462,
-        "head": "a5a8dd73552fd277c04a216a1718e3a943690ad2",
-        "title": "docs(readme): add the daily star ranking badges and top-five card",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-28T16:30:27Z"
+        "n": 21112,
+        "head": "84a2f3462399f313f6cb472d7aaa49296085a6af",
+        "title": "fix(compression): start packaged Turbopack workers from disk",
+        "author": "KiaroSama",
+        "labeledAt": "2026-11-28T05:52:56Z"
+      },
+      {
+        "n": 21113,
+        "head": "d011d9ec2a8082db3966f82a3102188d11a84f6a",
+        "title": "fix(usage): retain Gemini cache reads in partial stream usage",
+        "author": "KiaroSama",
+        "labeledAt": "2026-11-28T05:53:01Z"
+      },
+      {
+        "n": 21114,
+        "head": "553f07e9db648350c8952aba26cc096744cbe314",
+        "title": "fix(usage): keep reported DeepSeek cache-hit counts",
+        "author": "KiaroSama",
+        "labeledAt": "2026-11-28T05:53:05Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-11-29T10:04:46.710Z",
+    "stage": "testing",
+    "startedAt": "2026-11-29T11:23:29.841Z",
     "attempts": 0,
-    "bisect": null,
-    "lane": "hotfix",
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "72d00fe55fe6ca2095ec6176fb520331f6a23952",
+      "ref": "omni-queue/release-v3.8.55/b94-72d00fe55fe6",
+      "status": "green",
+      "startedAt": "2026-11-29T10:04:46.710Z",
+      "signatures": []
+    },
     {
       "baseSha": "6347e47f8cb9b61a327a33ce2ee379951274aa66",
       "ref": "omni-queue/release-v3.8.55/b93-6347e47f8cb9",
@@ -88,13 +107,6 @@
       "status": "green",
       "startedAt": "2026-11-28T20:54:00.300Z",
       "signatures": []
-    },
-    {
-      "baseSha": "bfb6ca36965816af704339f5f805c446131c3f2a",
-      "ref": "omni-queue/release-v3.8.55/b83-bfb6ca369658",
-      "status": "green",
-      "startedAt": "2026-11-28T19:38:12.213Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -119,56 +131,15 @@
     }
   },
   "counters": {
-    "batchSeq": 94,
-    "ciRuns": 100,
-    "landedPrs": 103,
-    "landedBatches": 43,
+    "batchSeq": 95,
+    "ciRuns": 101,
+    "landedPrs": 104,
+    "landedBatches": 44,
     "redBatches": 19,
     "bisections": 7,
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-11-26T08:57:53.386Z",
-      "type": "land-blessed",
-      "batchId": "b48",
-      "prs": [
-        21150,
-        21252,
-        21261,
-        21096
-      ],
-      "sha": "d89f84adee8eaa49a7f4b949e628a6f959414c8f",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45787541219"
-    },
-    {
-      "at": "2026-11-26T08:57:56.018Z",
-      "type": "landed",
-      "batchId": "b48",
-      "prs": [
-        21150,
-        21252,
-        21261,
-        21096
-      ],
-      "sha": "d89f84adee8eaa49a7f4b949e628a6f959414c8f",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45787541219"
-    },
-    {
-      "at": "2026-11-26T09:16:41.292Z",
-      "type": "batch-started",
-      "batchId": "b49",
-      "prs": [
-        21123
-      ],
-      "sha": "d05e121ae501a0827ae4690bb7d555c18dc38b56",
-      "detail": "1 PR(s) on d89f84adee8e; window 5",
-      "labeledAt": {
-        "21123": "2026-11-26T09:00:09Z"
-      },
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45790398045"
-    },
     {
       "at": "2026-11-26T10:41:16.692Z",
       "type": "checks-green",
@@ -2794,12 +2765,47 @@
       ],
       "sha": "72d00fe55fe6ca2095ec6176fb520331f6a23952",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46256649614"
+    },
+    {
+      "at": "2026-11-29T11:19:45.434Z",
+      "type": "land-blessed",
+      "batchId": "b94",
+      "prs": [
+        21462
+      ],
+      "sha": "72d00fe55fe6ca2095ec6176fb520331f6a23952",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46256649614"
+    },
+    {
+      "at": "2026-11-29T11:19:48.050Z",
+      "type": "landed",
+      "batchId": "b94",
+      "prs": [
+        21462
+      ],
+      "sha": "72d00fe55fe6ca2095ec6176fb520331f6a23952",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46256649614"
+    },
+    {
+      "at": "2026-11-29T11:23:33.152Z",
+      "type": "batch-started",
+      "batchId": "b95",
+      "prs": [
+        21112,
+        21113,
+        21114
+      ],
+      "sha": "4dcad7d0e1683fddbd11730f7dcd4b9eee2161ad",
+      "detail": "3 PR(s) on 72d00fe55fe6; window 3",
+      "labeledAt": {
+        "21112": "2026-11-28T05:52:56Z",
+        "21113": "2026-11-28T05:53:01Z",
+        "21114": "2026-11-28T05:53:05Z"
+      },
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46256649614"
     }
   ],
-  "updatedAt": "2026-11-29T11:19:42.423Z",
-  "batchWindow": 3,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-11-29T11:19:42.423Z"
-  }
+  "updatedAt": "2026-11-29T11:23:35.101Z",
+  "batchWindow": 3
 }
