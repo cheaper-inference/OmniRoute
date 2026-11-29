@@ -1,3 +1,6 @@
+// Under the unit shard every verification thread of this file writes its own raw V8 coverage
+// file: identity is compared on 2 and 4 threads, each error path on one thread count.
+//
 // The coverage preparer verifies raw inputs on worker threads and folds them on the calling
 // thread, in the order of the serial loop. The serial path (one worker) is the oracle: the
 // aggregate bytes, the receipt and the reported error must not depend on the worker count nor
@@ -347,7 +350,7 @@ test("the byte budget bounds what is verified ahead of the fold", posix, async (
     "two inputs do run ahead"
   );
   // A budget smaller than any input still lets one input run at a time.
-  const starved = await prepared({ workers: 4, verification: { windowBytes: 1 } });
+  const starved = await prepared({ workers: 2, verification: { windowBytes: 1 } });
   assert.equal(starved.sha256, serial.sha256);
 });
 
@@ -401,7 +404,7 @@ test(
     const directory = await tampered([{ position: 6, bytes: forged, attest: ["packed", "raw"] }]);
     const expected =
       "V8_EVIDENCE_INCOMPLETE:generated-evidence-embedded-source (" + INSTRUMENTED_PATH + ")";
-    for (const workers of [1, 2, 4]) {
+    for (const workers of [1, 2]) {
       const error = await failure(optionsFor(directory, { workers }));
       assert.equal(error.message, expected, workers + " workers");
     }
@@ -422,7 +425,7 @@ test("a source map key that is not a file URL keeps its error across threads", p
   const serial = await failure(optionsFor(directory, { workers: 1 }));
   assert.equal(serial.code, "ERR_INVALID_URL_SCHEME");
   assert.ok(serial instanceof TypeError);
-  for (const workers of [2, 4]) {
+  for (const workers of [3]) {
     const parallel = await failure(optionsFor(directory, { workers }));
     assert.equal(parallel.message, serial.message);
     assert.equal(parallel.code, serial.code);
@@ -439,7 +442,7 @@ test("an error keeps its native class across threads", posix, async () => {
   ]);
   const serial = await failure(optionsFor(directory, { workers: 1 }));
   assert.ok(serial instanceof URIError, serial.name);
-  for (const workers of [2, 4]) {
+  for (const workers of [3]) {
     const parallel = await failure(optionsFor(directory, { workers }));
     assert.ok(parallel instanceof URIError, parallel.name);
     assert.equal(parallel.name, serial.name);
@@ -884,7 +887,7 @@ test(
     const serial = await run({ workers: 1 });
     assert.match(serial.message, /^V8_EVIDENCE_INCOMPLETE:source-map-layout-/);
     assert.equal(serial.diagnostics.sourceCount, 1);
-    for (const workers of [2, 4])
+    for (const workers of [3])
       assert.deepEqual(await run({ workers }), serial, workers + " workers");
   }
 );
