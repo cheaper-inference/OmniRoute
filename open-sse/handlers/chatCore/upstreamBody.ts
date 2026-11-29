@@ -24,6 +24,7 @@ import {
   type ConnectionCacheOverride,
 } from "../../utils/cacheControlPolicy.ts";
 import { FORMATS } from "../../translator/formats.ts";
+import { isGpt62Model } from "../../config/gpt62Models.ts";
 import { stripInternalBodyFields } from "../../config/cliFingerprints.ts";
 import { readBodyReasoningEffort } from "../../executors/base/reasoningEffort.ts";
 import { sanitizeRequestForResolvedTarget } from "../../services/targetRequestSanitizer.ts";
@@ -400,6 +401,22 @@ type PrepareUpstreamBodyOptions = {
   log?: LoggerLike;
 };
 
+function applyOpenAiGpt62Selector(body: Body, options: PrepareUpstreamBodyOptions): Body {
+  const { provider, targetFormat, modelToCall, originModel, resolvedThinkingEffort } = options;
+  if (
+    provider !== "openai" ||
+    targetFormat !== FORMATS.OPENAI_RESPONSES ||
+    modelToCall !== originModel ||
+    !isGpt62Model(modelToCall) ||
+    !resolvedThinkingEffort ||
+    readBodyReasoningEffort(body) !== null
+  ) {
+    return body;
+  }
+  const reasoning = body.reasoning && typeof body.reasoning === "object" ? body.reasoning : {};
+  return { ...body, reasoning: { ...reasoning, effort: resolvedThinkingEffort } };
+}
+
 function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
   const { translatedBody, modelToCall, provider, targetFormat, log } = opts;
   // Capture intent before constraints remove unsupported fields. Removed explicit
@@ -436,6 +453,7 @@ function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
   bodyToSend = normalizeClaudeAdaptiveThinking(bodyToSend, modelToCall);
   bodyToSend = normalizeClaudeDisabledThinkingEffort(bodyToSend, modelToCall, provider);
   bodyToSend = normalizeClaudeHaikuConstraints(bodyToSend, modelToCall);
+  bodyToSend = applyOpenAiGpt62Selector(bodyToSend, opts);
   if (targetFormat === FORMATS.OPENAI && !hadExplicitReasoning) {
     const isOriginModel = modelToCall === opts.originModel;
     bodyToSend = applyDefaultReasoningEffort(
