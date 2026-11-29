@@ -50,10 +50,11 @@ const RAW_NAME = /^[a-zA-Z0-9_.-]+\.json$/;
 const SHA256 = /^[a-f0-9]{64}$/;
 const SHA = /^[a-f0-9]{40}$/;
 // A shard partial: the shard's own raw inputs already folded into one aggregate, sealed in the
-// layout of a raw artifact so the consumer admits and verifies it with the same code.
+// layout of a raw artifact so the consumer admits and verifies it with the same code. The sealed
+// manifest of the raw artifact it was folded from travels with it, byte for byte.
 const PARTIAL_POLICY = "v8-shard-partial-v1";
 const PARTIAL_INPUT = "coverage-partial.json";
-const PARTIAL_ARTIFACT = /^coverage-partial-([1-9][0-9]{0,2})-([1-9][0-9]{0,2})$/;
+const PACK_MANIFEST = "pack-manifest.json";
 function byCodeUnit(a, b) {
   if (a < b) return -1;
   return a > b ? 1 : 0;
@@ -853,33 +854,30 @@ async function admitCoverageArtifact({
   sourceRoot,
   tree,
   verifiedSources,
+  partial = false,
 }) {
   const inputs = [];
   if (!(await lstat(artifact)).isDirectory()) throw new Error("Invalid coverage artifact layout");
   await regular(join(artifact, "manifest.json"));
   const manifestBytes = await readFile(join(artifact, "manifest.json"));
   const manifest = JSON.parse(manifestBytes.toString("utf8"));
-  const artifactNames = manifest.transformEvidence?.entries?.length
-    ? ["generated", "manifest.json", "raw"]
-    : ["manifest.json", "raw"];
+  // A partial and a raw artifact never stand in for each other, whatever the directory is named.
+  const statement = partial ? partialStatement(manifest, index) : undefined;
+  if (!partial && manifest.partial !== undefined)
+    throw new Error(
+      `V8_EVIDENCE_INCOMPLETE:partial-in-raw-inventory ${JSON.stringify({ shard: index })}`
+    );
+  let artifactNames = ["manifest.json", "raw"];
+  if (partial) artifactNames = ["manifest.json", PACK_MANIFEST, "raw"];
+  else if (manifest.transformEvidence?.entries?.length)
+    artifactNames = ["generated", "manifest.json", "raw"];
   if (JSON.stringify((await readdir(artifact)).sort(byCodeUnit)) !== JSON.stringify(artifactNames))
     throw new Error("Invalid coverage artifact layout");
-  if (
-    manifest.schemaVersion !== 1 ||
-    Object.entries(producerBinding).some(([key, value]) => manifest[key] !== value) ||
-    manifest.shard !== `${index}/${total}` ||
-    manifest.pathPolicy !== PATH_POLICY ||
-    typeof manifest.sourceRoot !== "string" ||
-    !isAbsolute(manifest.sourceRoot) ||
-    resolve(manifest.sourceRoot) !== manifest.sourceRoot ||
-    manifest.nodeVersion !== process.version ||
-    manifest.c8Version !== c8Version ||
-    !Array.isArray(manifest.inputs) ||
-    !manifest.inputs.length ||
-    manifest.inputFiles !== manifest.inputs.length ||
-    !Array.isArray(manifest.sourceFiles)
-  )
-    throw new Error("Incompatible coverage shard identity");
+  const field = identityMismatch(manifest, { producerBinding, index, total });
+  if (field)
+    throw new Error(
+      `Incompatible coverage shard identity ${JSON.stringify({ shard: index, field })}`
+    );
   const declared = new Set();
   for (const source of manifest.sourceFiles) {
     if (!safePath(source.path) || declared.has(source.path))
@@ -933,31 +931,67 @@ async function admitCoverageArtifact({
     manifest.packedBytes !== manifest.inputs.reduce((sum, item) => sum + item.packedBytes, 0)
   )
     throw new Error("Incomplete coverage shard inventory");
+  if (partial) {
+    await regular(join(artifact, PACK_MANIFEST));
+    verifyPackStatement(await readFile(join(artifact, PACK_MANIFEST)), manifest, statement, index);
+  }
   return {
     manifest,
+    manifestBytes,
+    statement,
     manifestSha256: hash(manifestBytes),
     generatedEvidenceBytes: manifest.transformEvidence?.payloadBytes || 0,
     inputs,
   };
 }
 
-/** The inputs in fold order, and what verifies them. Fails before anything is written. */
-function planCoverageFold(inputs, options, scope) {
+/** The first identity field of a sealed manifest that does not fit its producer, or null. */
+function identityMismatch(manifest, { producerBinding, index, total }) {
+  const sourceRoot = manifest.sourceRoot;
+  const checks = [
+    ["schemaVersion", manifest.schemaVersion === 1],
+    ...Object.entries(producerBinding).map(([key, value]) => [key, manifest[key] === value]),
+    ["shard", manifest.shard === `${index}/${total}`],
+    ["pathPolicy", manifest.pathPolicy === PATH_POLICY],
+    [
+      "sourceRoot",
+      typeof sourceRoot === "string" &&
+        isAbsolute(sourceRoot) &&
+        resolve(sourceRoot) === sourceRoot,
+    ],
+    ["nodeVersion", manifest.nodeVersion === process.version],
+    ["c8Version", manifest.c8Version === c8Version],
+    [
+      "inputs",
+      Array.isArray(manifest.inputs) &&
+        manifest.inputs.length > 0 &&
+        manifest.inputFiles === manifest.inputs.length,
+    ],
+    ["sourceFiles", Array.isArray(manifest.sourceFiles)],
+  ];
+  return checks.find(([, ok]) => !ok)?.[0] ?? null;
+}
+
+/**
+ * The inputs in fold order, and what verifies them. Fails before anything is written.
+ * "producers": the shard indices that must each contribute instrumented coverage.
+ */
+function planCoverageFold(inputs, options, scope, producers) {
   inputs.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : a.index - b.index));
   const workers = resolveVerificationWorkers({
     requested: options.workers,
     files: inputs.length,
   });
-  return { inputs, workers, context: verificationContext(scope) };
+  return { inputs, workers, producers, context: verificationContext(scope) };
 }
 
 /**
  * Verifies the planned inputs and folds them, strictly in order, into one aggregate in the
- * format c8 reads. Every producer present in the inputs must contribute instrumented coverage.
+ * format c8 reads. Every expected producer must contribute instrumented coverage, whether or
+ * not it brought an input.
  */
-async function foldCoverageInputs({ inputs, workers, context }, options) {
+async function foldCoverageInputs({ inputs, workers, producers, context }, options) {
   const { verifiedSources } = context;
-  const shards = new Set(inputs.map((item) => item.index)).size;
   options.onVerification?.({ workers, inputs: inputs.length });
   let verification;
   const instrumentedShards = new Set();
@@ -1065,7 +1099,7 @@ async function foldCoverageInputs({ inputs, workers, context }, options) {
       };
       throw firstLayoutError;
     }
-    if (instrumentedShards.size !== shards)
+    if (producers.some((index) => !instrumentedShards.has(index)))
       throw new Error("A shard has no instrumented candidate coverage");
     if (!mergedScripts.size) throw new Error("Empty merged candidate coverage");
     // The final process merge also sorts the URLs and assigns the script IDs.
@@ -1110,7 +1144,7 @@ export async function mergeCoverageShard(options) {
     verifiedSources,
   });
   const scope = { total: shard.total, sourceRoot, tree, verifiedSources };
-  const plan = planCoverageFold(admitted.inputs, options, scope);
+  const plan = planCoverageFold(admitted.inputs, options, scope, [shard.index]);
   const { output, stage } = await freshStage(options.outputDirectory);
   try {
     const { aggregate, ...folded } = await foldCoverageInputs(plan, options);
@@ -1118,6 +1152,7 @@ export async function mergeCoverageShard(options) {
     const packed = await compress(bytes, { level: 1 });
     await mkdir(join(stage, "raw"));
     await writeFile(join(stage, "raw", `${PARTIAL_INPUT}.gz`), packed, { flag: "wx" });
+    await writeFile(join(stage, PACK_MANIFEST), admitted.manifestBytes, { flag: "wx" });
     const manifest = {
       schemaVersion: 1,
       ...binding,
@@ -1161,17 +1196,6 @@ export async function mergeCoverageShard(options) {
   }
 }
 
-/** A partial left by an attempt the selection did not choose for that shard. */
-function supersededPartial(name, chosen, { total, consumerAttempt }) {
-  const match = PARTIAL_ARTIFACT.exec(name);
-  return (
-    match !== null &&
-    Number(match[2]) <= total &&
-    Number(match[1]) <= Number(consumerAttempt) &&
-    !chosen.has(name)
-  );
-}
-
 /** "prepare": the raw artifacts of every shard, folded input by input into one aggregate. */
 export async function prepareCoverageShards(options) {
   return foldCoverageArtifacts(options, false);
@@ -1179,8 +1203,9 @@ export async function prepareCoverageShards(options) {
 
 /**
  * "combine": the partials of every shard, folded shard by shard into one aggregate. A partial
- * goes through the admission, the verification and the fold of a raw input. It carries no
- * transform evidence, so two shards that disagree on the layout of one source are refused.
+ * goes through the admission, the verification and the fold of a raw input, and its statement
+ * is checked against the sealed raw manifest it carries. It carries no transform evidence, so
+ * two shards that disagree on the layout of one source are refused.
  */
 export async function combineCoveragePartials(options) {
   return foldCoverageArtifacts(options, true);
@@ -1194,29 +1219,22 @@ async function foldCoverageArtifacts(options, partials) {
   const sourceRoot = resolve(options.sourceRoot || process.cwd());
   const tree = gitTree(sourceRoot, binding.candidateSha);
   const directory = resolve(options.directory);
+  const kind = partials ? "partial" : "raw";
+  const prefix = partials ? "coverage-partial" : "coverage-shard";
   const producers = options.selection
-    ? verifyCoverageSelection(options.selection, options)
+    ? verifyCoverageSelection(options.selection, { ...options, kind })
     : Array.from({ length: total }, (_, i) => ({
         index: i + 1,
         producerAttempt: binding.runAttempt,
-        artifactName: `coverage-shard-${binding.runAttempt}-${i + 1}`,
+        artifactName: `${prefix}-${binding.runAttempt}-${i + 1}`,
       }));
-  const artifactName = (producer) =>
-    partials
-      ? `coverage-partial-${producer.producerAttempt}-${producer.index}`
-      : producer.artifactName;
-  const supersededPartials = [];
   if (partials) {
+    // The chosen partials and nothing else: the job downloads them by artifact id, so an
+    // entry of another attempt or another run is refused, never skipped.
     const present = await readdir(directory);
-    const chosen = new Set(producers.map(artifactName));
+    const chosen = new Set(producers.map((producer) => producer.artifactName));
     const missing = [...chosen].filter((name) => !present.includes(name)).sort(byCodeUnit);
-    const unexpected = [];
-    // A rerun leaves the partial of the earlier attempt behind: it is never read.
-    for (const name of present.filter((entry) => !chosen.has(entry)).sort(byCodeUnit))
-      (supersededPartial(name, chosen, { total, consumerAttempt: binding.runAttempt })
-        ? supersededPartials
-        : unexpected
-      ).push(name);
+    const unexpected = present.filter((entry) => !chosen.has(entry)).sort(byCodeUnit);
     if (missing.length || unexpected.length) {
       const detail = JSON.stringify({ missing, unexpected });
       throw new Error(`V8_EVIDENCE_INCOMPLETE:downloaded-partial-inventory-mismatch ${detail}`);
@@ -1227,6 +1245,7 @@ async function foldCoverageArtifacts(options, partials) {
       throw new Error("V8_EVIDENCE_INCOMPLETE:downloaded-shard-inventory-mismatch");
   }
   const statements = [];
+  let firstRoot;
   const inputs = [];
   const verifiedSources = new Map();
   const manifestHashes = [];
@@ -1234,20 +1253,42 @@ async function foldCoverageArtifacts(options, partials) {
   for (let index = 1; index <= total; index++) {
     const producer = producers[index - 1];
     const admitted = await admitCoverageArtifact({
-      artifact: join(directory, artifactName(producer)),
+      artifact: join(directory, producer.artifactName),
       index,
       total,
       producerBinding: { ...binding, runAttempt: producer.producerAttempt },
       sourceRoot,
       tree,
       verifiedSources,
+      partial: partials,
     });
-    if (partials) statements.push(partialStatement(admitted, index));
+    if (partials) {
+      // A partial carries no transform evidence: shards under different checkout paths cannot
+      // be projected onto one layout, so they are refused before anything is folded.
+      firstRoot ??= admitted.manifest.sourceRoot;
+      if (admitted.manifest.sourceRoot !== firstRoot)
+        throw new Error(
+          "V8_EVIDENCE_INCOMPLETE:partial-checkout-roots-differ partials from different checkout " +
+            "roots: the per-shard merge needs every shard on the same path; see " +
+            "docs/ops/RUNNER_BOX.md " +
+            JSON.stringify({
+              shard: index,
+              sourceRoot: admitted.manifest.sourceRoot,
+              firstSourceRoot: firstRoot,
+            })
+        );
+      statements.push(admitted.statement);
+    }
     for (const input of admitted.inputs) inputs.push(input);
     manifestHashes.push(admitted.manifestSha256);
     generatedEvidenceBytes += admitted.generatedEvidenceBytes;
   }
-  const plan = planCoverageFold(inputs, options, { total, sourceRoot, tree, verifiedSources });
+  const plan = planCoverageFold(
+    inputs,
+    options,
+    { total, sourceRoot, tree, verifiedSources },
+    producers.map((producer) => producer.index)
+  );
   const { output, stage } = await freshStage(options.outputDirectory);
   try {
     const { aggregate, ...folded } = await foldCoverageInputs(plan, options);
@@ -1267,7 +1308,6 @@ async function foldCoverageArtifacts(options, partials) {
         partialBytes: sum(inputs, "bytes"),
         partialManifestHashes: manifestHashes,
         packManifestHashes: statements.map((statement) => statement.packManifestSha256),
-        supersededPartials,
         aggregateBytes: Buffer.byteLength(aggregate),
         aggregateSha256: hash(aggregate),
         relocatedFiles: folded.relocatedFiles,
@@ -1300,7 +1340,7 @@ async function foldCoverageArtifacts(options, partials) {
 }
 
 /** The statement a shard sealed with its partial; anything else is not a partial. */
-function partialStatement({ manifest, inputs }, index) {
+function partialStatement(manifest, index) {
   const statement = manifest.partial;
   if (
     statement?.policy !== PARTIAL_POLICY ||
@@ -1308,14 +1348,62 @@ function partialStatement({ manifest, inputs }, index) {
     !["inputFiles", "inputBytes", "packedBytes"].every(
       (key) => Number.isSafeInteger(statement[key]) && statement[key] > 0
     ) ||
+    !Number.isSafeInteger(statement.generatedEvidenceBytes) ||
     manifest.transformEvidence !== undefined ||
-    inputs.length !== 1 ||
-    inputs[0].name !== PARTIAL_INPUT
+    !Array.isArray(manifest.inputs) ||
+    manifest.inputs.length !== 1 ||
+    manifest.inputs[0]?.name !== PARTIAL_INPUT
   )
     throw new Error(
       `V8_EVIDENCE_INCOMPLETE:partial-manifest-invalid ${JSON.stringify({ shard: index })}`
     );
   return statement;
+}
+
+// Not sourceRoot: merge-shard may fold an artifact sealed under another checkout path, and the
+// partial names the root it relocated the coverage to (in CI both are $GITHUB_WORKSPACE).
+const PACK_IDENTITY = [
+  "candidateSha",
+  "runId",
+  "runAttempt",
+  "shard",
+  "pathPolicy",
+  "nodeVersion",
+  "c8Version",
+];
+
+/**
+ * The partial's statement against the sealed raw manifest it carries: the manifest is the one
+ * the statement names (its hash), of the same producer, and holds the raw inputs, bytes and
+ * candidate sources the statement declares.
+ */
+function verifyPackStatement(packBytes, manifest, statement, index) {
+  const mismatch = new Error(
+    `V8_EVIDENCE_INCOMPLETE:partial-pack-mismatch ${JSON.stringify({ shard: index })}`
+  );
+  if (hash(packBytes) !== statement.packManifestSha256) throw mismatch;
+  let pack;
+  try {
+    pack = JSON.parse(packBytes.toString("utf8"));
+  } catch {
+    throw mismatch;
+  }
+  const inputs = Array.isArray(pack?.inputs) ? pack.inputs : [];
+  const sum = (key) => inputs.reduce((total, item) => total + item?.[key], 0);
+  if (
+    pack?.schemaVersion !== 1 ||
+    pack.partial !== undefined ||
+    PACK_IDENTITY.some((key) => pack[key] !== manifest[key]) ||
+    !isDeepStrictEqual(pack.sourceFiles, manifest.sourceFiles) ||
+    pack.inputFiles !== statement.inputFiles ||
+    inputs.length !== statement.inputFiles ||
+    pack.inputBytes !== statement.inputBytes ||
+    sum("bytes") !== statement.inputBytes ||
+    pack.packedBytes !== statement.packedBytes ||
+    sum("packedBytes") !== statement.packedBytes ||
+    (pack.transformEvidence?.payloadBytes || 0) !== statement.generatedEvidenceBytes
+  )
+    throw mismatch;
 }
 
 export async function verifyCoverageReport({ reportDirectory }) {
