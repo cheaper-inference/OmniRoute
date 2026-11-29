@@ -1,6 +1,6 @@
-// Unit coverage is merged per shard and the Coverage job decides on the eight partials: each
+// Unit coverage is merged per shard and the Coverage job decides on the 16 partials: each
 // unit shard folds the raw coverage it sealed into one partial and uploads it, and Coverage
-// selects the partial of each shard's chosen attempt, downloads it by id, folds the eight with
+// selects the partial of each shard's chosen attempt, downloads it by id, folds them with
 // "combine" and renders the report that the thresholds and the ratchet judge. Every event runs
 // these steps, none of them may fail silently, and the raw coverage of a green shard is not
 // uploaded any more (docs/architecture/QUALITY_GATES.md, "Unit coverage: merged per shard").
@@ -313,7 +313,8 @@ test("the steps that decide run end to end and fail closed", posix, async (t) =>
         attempt +
         "-" +
         (offset + 1),
-      artifactDigest: "sha256:" + String(offset + 1).repeat(64),
+      // 64 hex digits for any shard number (a decimal "10".repeat(64) has 128).
+      artifactDigest: "sha256:" + (offset + 1).toString(16).padStart(2, "0").repeat(32),
       jobStartedAt: "2026-11-18T12:00:00.000Z",
       artifactCreatedAt: "2026-11-18T12:01:00.000Z",
       jobCompletedAt: "2026-11-18T12:02:00.000Z",

@@ -454,27 +454,27 @@ jobs:
       # TIA: build the impact map at runtime (gitignored, ~21MB) and run only the
       # unit tests impacted by this PR's changed files. On hub/unmapped changes the
       # selector returns __RUN_ALL__ — full-suite authority is ci.yml's `test-unit`
-      # 8-shard job (test:unit:ci:shard), NOT an unsharded re-run here. Stacking an
+      # 16-shard job (test:unit:ci:shard), NOT an unsharded re-run here. Stacking an
       # unsharded test:unit:ci on top of it doubled wall time without extra coverage.
       # (quality.yml had its own 4-shard `fast-unit` + `fast-vitest` for PR->release from
       # 2026-06-23; ci.yml runs on those PRs since #14420 (2026-10-01), so both were an
       # exact duplicate — ~62 runner-min and 5 hosted jobs per PR — and were removed.)
       #
       # BLOCKING for the *impacted subset* (flipped 2026-06-17). Fail-safe full
-      # coverage remains required via ci.yml `Unit Tests (N/8)` (test-unit).
+      # coverage remains required via ci.yml `Unit Tests (N/16)` (test-unit).
       - name: Impacted unit tests (TIA subset; blocking)
         env:
           GITHUB_BASE_REF: ${{ github.base_ref }}
           # omni-queue/** candidates: select against the batch base, not HEAD~1.
           GITHUB_BASE_SHA: ${{ needs.changes.outputs.candidateBase }}
           CANDIDATE_SOURCE: ${{ needs.changes.outputs.candidateSource }}
-          # Ready release code PRs and omni-queue batches run all eight ci.yml unit
+          # Ready release code PRs and omni-queue batches run all 16 ci.yml unit
           # shards on the same SHA as this step.
           TIA_CI_UNIT_SHARDS: >-
             ${{ ((github.event_name == 'pull_request' && startsWith(github.base_ref, 'release/') &&
                   github.event.pull_request.draft == false && needs.changes.outputs.code == 'true') ||
                  (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/omni-queue/') &&
-                  needs.changes.outputs.candidateSource == 'trailer')) && '8' || '' }}
+                  needs.changes.outputs.candidateSource == 'trailer')) && '16' || '' }}
         run: |
           # omni-queue base-check (the bare base, its own base): a base-relative selection is
           # empty, so a test that fails in a red batch's subset could never fail here and the
@@ -510,7 +510,7 @@ jobs:
           # run race-free regardless of concurrency.
           if echo "$SEL" | grep -q "__RUN_ALL__"; then
             echo "TIA selection: __RUN_ALL__ (fail-safe or broad selection) — full-suite authority stays with ci.yml test-unit" >> "$GITHUB_STEP_SUMMARY"
-            echo "TIA selection: __RUN_ALL__ — deferring FULL unit suite to ci.yml test-unit (8-shard)."
+            echo "TIA selection: __RUN_ALL__ — deferring FULL unit suite to ci.yml test-unit (16-shard)."
             echo "Not re-running unsharded test:unit:ci here (duplicate of test-unit coverage)."
             exit 0
           fi
@@ -608,7 +608,7 @@ jobs:
             ${{ ((github.event_name == 'pull_request' && startsWith(github.base_ref, 'release/') &&
                   github.event.pull_request.draft == false && needs.changes.outputs.code == 'true') ||
                  (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/omni-queue/') &&
-                  needs.changes.outputs.candidateSource == 'trailer')) && '8' || '' }}
+                  needs.changes.outputs.candidateSource == 'trailer')) && '16' || '' }}
         run: npm run test:unit:ci:shard
 
   # ── Pacote 4 (plano mestre testes+CI, aprovado 2026-07-04) ─────────────────────────
