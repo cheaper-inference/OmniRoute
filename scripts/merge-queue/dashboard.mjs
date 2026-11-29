@@ -44,7 +44,7 @@ import { currentBatchWindow } from "./eligibility.mjs";
  * @property {string|null} labeledAt
  * @property {import("./eligibility.mjs").WaitsOn|null} [waitsOn]  who a PR that is not eligible
  *   waits on and since when (eligibility.waitsOn; the tick sets it): the queue table prints it
- *   and assessHealth rule 7 reads it. Absent or null: neither does
+ *   and the approver-wait notice of the Health section reads it. Absent or null: neither does
  */
 
 export const RECENT_EVENTS = 20;
@@ -230,15 +230,12 @@ export const STALL_LANDINGS_WITHOUT_VERDICT = 3;
 export const STALL_WITHDRAWAL_MINUTES = 60;
 
 /**
- * A labeled PR that has waited for an approver's label for longer than this many minutes: stalled
- * (rule 7 of assessHealth). The same number as STALL_PAUSED_MINUTES: a pause and a missing label
- * both wait for a person.
+ * A labeled PR that has waited for an approver's label for longer than this many minutes is named
+ * in the Health section (approverWaitNotice). A notice, never a stall: the queue does not wait
+ * for such a PR, so the verdict, its episodes, events and comments do not know about it.
  */
-export const STALL_APPROVER_WAIT_MINUTES = 120;
-/** `kind` of rule 7 among assessHealthDetail's causes (and in a stored episode's `kinds`). */
-export const APPROVER_WAIT_KIND = "approver-wait";
-
-/** Most PRs rule 7's reason line names; the others are counted ("and N more"). */
+export const APPROVER_WAIT_NOTICE_MINUTES = 120;
+/** Most PRs the approver-wait notice names; the others are counted ("and N more"). */
 const APPROVER_WAIT_LISTED = 10;
 
 /** Events that are not the queue doing something (the eligible-wait rule skips them). */
@@ -290,20 +287,22 @@ function staleWithdrawals(state, over) {
 }
 
 /**
- * Rule 7 of assessHealth: the labeled PRs of `queue` that are not eligible and have waited for an
- * approver's label (QueueEntry.waitsOn.approverCodes, from eligibility.waitsOn) for more than
- * STALL_APPROVER_WAIT_MINUTES (`over`: assessHealth's limit test), counted from waitsOn.since.
- * Null when there is none (or no queue); else ONE stall for all of them, from the oldest wait,
- * whose reason names each PR, its reason codes and since when (oldest first, at most
- * APPROVER_WAIT_LISTED).
+ * The approver-wait notice: the labeled PRs of `queue` that are not eligible and have waited for
+ * an approver's label (QueueEntry.waitsOn.approverCodes, from eligibility.waitsOn) for more than
+ * APPROVER_WAIT_NOTICE_MINUTES (exclusive, as every limit here), counted from waitsOn.since. Null
+ * when there is none (or no queue: main()'s failure path); else ONE line for all of them that
+ * names each PR, its reason codes and since when (oldest first, at most APPROVER_WAIT_LISTED) and
+ * says what it is not. Absolute times only, so the line is the same from one tick to the next.
  */
-function approverWaits(queue, over) {
+function approverWaitNotice(queue, now) {
+  const nowMs = Date.parse(now ?? "");
+  const limitMs = APPROVER_WAIT_NOTICE_MINUTES * 60_000;
   const waiting = [];
   for (const e of Array.isArray(queue) ? queue : []) {
     const listed = e?.eligible ? null : e?.waitsOn?.approverCodes;
     const codes = Array.isArray(listed) ? listed.filter((c) => typeof c === "string") : [];
-    const t = codes.length ? over(e.waitsOn.since, STALL_APPROVER_WAIT_MINUTES) : null;
-    if (t !== null) waiting.push({ n: Number(e.number), codes, t });
+    const t = codes.length ? Date.parse(e.waitsOn.since ?? "") : Number.NaN;
+    if (nowMs - t > limitMs) waiting.push({ n: Number(e.number), codes, t });
   }
   if (!waiting.length) return null;
   waiting.sort((a, b) => a.t - b.t || a.n - b.n);
@@ -312,13 +311,11 @@ function approverWaits(queue, over) {
     .map((w) => `#${w.n} (${w.codes.map(code).join(", ")}) since ${formatTime(isoAt(w.t))}`);
   const more = waiting.length - named.length;
   const rest = more ? `; and ${more} more` : "";
-  return {
-    kind: APPROVER_WAIT_KIND,
-    t: waiting[0].t,
-    reason:
-      `${waiting.length} labeled PR(s) waiting on an approver for more than ` +
-      `${STALL_APPROVER_WAIT_MINUTES} min: ${named.join("; ")}${rest}`,
-  };
+  return (
+    `${waiting.length} labeled PR(s) waiting on an approver for more than ` +
+    `${APPROVER_WAIT_NOTICE_MINUTES} min: ${named.join("; ")}${rest} ` +
+    "(not a stall: the queue does not wait for them)"
+  );
 }
 
 /**
@@ -344,11 +341,7 @@ function approverWaits(queue, over) {
  *     `since`; staleWithdrawals);
  *  6. STALL_LANDINGS_WITHOUT_VERDICT landings in a row or more ended without a verdict and none
  *     landed since (state.landingsWithoutVerdict, counted by the tick before each blessing;
- *     since: its `since`): a landing that keeps failing on a base that keeps moving;
- *  7. a labeled PR that is not eligible has waited for an approver's label for more than
- *     STALL_APPROVER_WAIT_MINUTES (approverWaits; since: the oldest such wait). The queue itself
- *     may be landing other PRs meanwhile: the rule pauses nothing and changes no eligibility, it
- *     only reports. Needs `queue`, like rule 3.
+ *     since: its `since`): a landing that keeps failing on a base that keeps moving.
  * `since` = the earliest `since` of the rules that hold (normalized ISO): stable from one tick to
  * the next while the same conditions hold, so it keys one alert per episode.
  * Not stalled: "waiting" when paused, when a batch is held for a release freeze, or when eligible
@@ -367,15 +360,24 @@ export function assessHealth(input) {
 /**
  * assessHealth with, for a stalled verdict, `causes`: one {kind, since} per rule that holds, in the
  * order of `reasons`. `kind` names the rule, stably whatever its line says: `paused:<reason>`,
- * `in-flight`, `waiting`, `failed-ticks`, `withdrawal`, `landings`, `approver-wait`
- * (APPROVER_WAIT_KIND); `since` is that rule's own
+ * `in-flight`, `waiting`, `failed-ticks`, `withdrawal`, `landings`; `since` is that rule's own
  * start. tick.trackStall compares an open episode's kinds with these (a new cause, a new
  * episode). Other verdicts carry `causes: []`.
+ * Every verdict also carries `notices`: lines the Health section prints after the verdict's own
+ * and that are no part of it (the approver-wait notice, approverWaitNotice). A notice never
+ * changes `status`, `reasons`, `since` or `causes`: tick.trackStall, the stalled episode and its
+ * comment do not know about it.
  * @param {{state: QueueState, queue: QueueEntry[]|null, config: QueueConfig, now: string}} input
  * @returns {{status: "ok"|"idle"|"waiting"|"stalled", reasons: string[], since: string|null,
- *            causes: {kind: string, since: string}[]}}
+ *            causes: {kind: string, since: string}[], notices: string[]}}
  */
-export function assessHealthDetail({ state, queue, config, now }) {
+export function assessHealthDetail(input) {
+  const notice = approverWaitNotice(input.queue, input.now);
+  return { ...healthVerdict(input), notices: notice ? [notice] : [] };
+}
+
+/** The verdict of assessHealthDetail: the rules of assessHealth, without the notices. */
+function healthVerdict({ state, queue, config, now }) {
   const nowMs = Date.parse(now ?? "");
   const stalls = [];
   const elapsed = (iso) => {
@@ -507,9 +509,6 @@ export function assessHealthDetail({ state, queue, config, now }) {
     });
   }
 
-  const approverWait = approverWaits(queue, over);
-  if (approverWait) stalls.push(approverWait);
-
   if (stalls.length) {
     return {
       status: "stalled",
@@ -546,6 +545,7 @@ export const NO_HEARTBEAT_LINE = "Heartbeat: none: a tick that failed wrote this
 /**
  * The Health section (lines, ending with a blank one). `completed` = rendered by a tick that
  * reached its end (the heartbeat line); false for main()'s failure path (NO_HEARTBEAT_LINE).
+ * The notices of assessHealthDetail come after the verdict's lines, whatever the status.
  */
 function renderHealth(health, now, completed) {
   const since = health.since ? ` since ${formatTime(health.since)}` : "";
@@ -554,6 +554,7 @@ function renderHealth(health, now, completed) {
     "",
     `Status: **${health.status}**${since}`,
     ...health.reasons.map((r) => `- ${r}`),
+    ...(health.notices ?? []).map((n) => `- ${n}`),
     "",
     completed ? heartbeatLine(now) : NO_HEARTBEAT_LINE,
     "",
@@ -856,7 +857,7 @@ export function renderDashboard(input) {
   const metrics = renderMetrics(computeMetrics(state, now, { queue: entries }), shadow);
   // Rendered with the queue = by a tick that reached its end (the heartbeat line); without it,
   // by main()'s failure path.
-  const health = renderHealth(assessHealth({ state, queue, config, now }), now, queueRead);
+  const health = renderHealth(assessHealthDetail({ state, queue, config, now }), now, queueRead);
 
   const table = (header, rows, shown, empty, noun) => {
     if (!rows.length) return [empty];
