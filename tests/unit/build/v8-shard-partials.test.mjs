@@ -696,6 +696,80 @@ test("prepare and merge-shard refuse a partial renamed as a raw artifact", posix
   assert.equal(merged.message, 'V8_EVIDENCE_INCOMPLETE:partial-in-raw-inventory {"shard":3}');
 });
 
+test(
+  "a partial merged under another checkout path still matches its sealed manifest",
+  posix,
+  async () => {
+    // A shard may fold an artifact sealed under another root: the partial names the root it
+    // relocated the coverage to, the sealed manifest keeps the root it was packed under.
+    const dir = fresh("relocated");
+    const firstRoot = join(dir, "packed-under");
+    const secondRoot = join(dir, "merged-under");
+    await mkdir(firstRoot, { recursive: true });
+    const env = {
+      ...process.env,
+      GIT_AUTHOR_NAME: "Coverage Fixture",
+      GIT_AUTHOR_EMAIL: "coverage@example.test",
+      GIT_COMMITTER_NAME: "Coverage Fixture",
+      GIT_COMMITTER_EMAIL: "coverage@example.test",
+    };
+    const git = (args, options = {}) => {
+      const result = spawnSync("git", args, { cwd: firstRoot, env, encoding: "utf8", ...options });
+      assert.equal(result.status, 0, result.stderr);
+      return result.stdout.trim();
+    };
+    await writeFile(join(firstRoot, "tool.mjs"), "export const tool = (value) => value + 1;\n");
+    git(["init", "--quiet"]);
+    git(["add", "tool.mjs"]);
+    git(["commit", "--quiet", "-m", "fixture"]);
+    const sha = git(["rev-parse", "HEAD"]);
+    git(["clone", "--quiet", firstRoot, secondRoot], { cwd: dir });
+    const input = join(dir, "raw");
+    await mkdir(input);
+    await writeFile(
+      join(input, rawName(0)),
+      JSON.stringify({
+        result: [
+          script(pathToFileURL(join(firstRoot, "tool.mjs")).href, [block("tool", [[0, 40, 2]])]),
+        ],
+      })
+    );
+    const identity = { candidateSha: sha, runId, runAttempt: "1" };
+    const downloads = join(dir, "partials");
+    await packCoverageShard({
+      ...identity,
+      inputDirectory: input,
+      outputDirectory: join(dir, "sealed"),
+      shard: "1/1",
+      sourceRoot: firstRoot,
+    });
+    const manifest = await mergeCoverageShard({
+      ...identity,
+      artifactDirectory: join(dir, "sealed"),
+      outputDirectory: join(downloads, "coverage-partial-1-1"),
+      shard: "1/1",
+      sourceRoot: secondRoot,
+    });
+    assert.equal(manifest.sourceRoot, secondRoot);
+    assert.equal(manifest.partial.relocatedFiles, 1);
+    const receipt = await combineCoveragePartials({
+      ...identity,
+      directory: downloads,
+      outputDirectory: join(dir, "aggregate"),
+      total: 1,
+      sourceRoot: secondRoot,
+    });
+    assert.equal(receipt.status, "COMPLETE");
+    const merged = JSON.parse(
+      await readFile(join(dir, "aggregate", "coverage-merged.json"), "utf8")
+    );
+    assert.deepEqual(
+      merged.result.map((item) => item.url),
+      [pathToFileURL(join(secondRoot, "tool.mjs")).href]
+    );
+  }
+);
+
 test("a shard refuses to merge an artifact that is not its own", posix, async () => {
   const artifactDirectory = join(plain.run.directory, "coverage-shard-1-2");
   const merge = (extra) =>

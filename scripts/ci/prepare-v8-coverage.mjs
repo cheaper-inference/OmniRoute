@@ -1327,12 +1327,13 @@ function partialStatement(manifest, index) {
   return statement;
 }
 
+// Not sourceRoot: merge-shard may fold an artifact sealed under another checkout path, and the
+// partial names the root it relocated the coverage to (in CI both are $GITHUB_WORKSPACE).
 const PACK_IDENTITY = [
   "candidateSha",
   "runId",
   "runAttempt",
   "shard",
-  "sourceRoot",
   "pathPolicy",
   "nodeVersion",
   "c8Version",
