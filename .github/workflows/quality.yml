@@ -714,9 +714,16 @@ jobs:
       API_KEY_SECRET: ci-lint-api-key-secret-long
       DISABLE_SQLITE_AUTO_BACKUP: "true"
     steps:
+      # Shallow on a pull request and an omni-queue candidate (C8, 2026-11-29): both checks read
+      # trees, never history. check:changelog-integrity reads the base CHANGELOG with
+      # `git show <base>:CHANGELOG.md` (the PR's origin/<base> tip fetched below, or the candidate
+      # base candidate-base.mjs proves and fetches on a shallow checkout, as in Change
+      # Classification), and the skills generator reads the working tree. Push to main, dispatch
+      # and merge_group keep the full clone: there the check falls back to the highest
+      # origin/release/v* branch, which only a full clone lists.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          fetch-depth: 0
+          fetch-depth: ${{ (github.event_name == 'pull_request' || startsWith(github.ref, 'refs/heads/omni-queue/')) && 1 || 0 }}
           persist-credentials: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
         with:
@@ -731,6 +738,20 @@ jobs:
         id: candidate
         if: startsWith(github.ref, 'refs/heads/omni-queue/')
         run: node scripts/merge-queue/candidate-base.mjs >> "$GITHUB_OUTPUT"
+      # The base branch tip the full clone used to list as origin/<base>, alone (--depth=1).
+      - name: Fetch the pull request base branch tip
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          for attempt in 1 2 3; do
+            if git fetch --no-tags --depth=1 origin "+refs/heads/$BASE_REF:refs/remotes/origin/$BASE_REF"; then break; fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::git fetch of the base branch $BASE_REF failed after 3 attempts"
+              exit 1
+            fi
+            sleep "$((attempt * 3 - 1))"
+          done
       - name: CHANGELOG integrity (nenhum bullet da base pode sumir no merge-result)
         env:
           CHANGELOG_BASE_REF: ${{ steps.candidate.outputs.BASE_SHA }}

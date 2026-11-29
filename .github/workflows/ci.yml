@@ -1171,12 +1171,16 @@ jobs:
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
+          # Depth 1 (C8, 2026-11-29; was 50): the stamp is the ref's own tip (the PR head, or the
+          # pushed SHA of an omni-queue candidate, a fresh ref that never moves), and a commit is
+          # its own ancestor, so the tip alone proves it. A PR head that moved after this run
+          # started fails the check; that run is cancelled by the new push's run anyway.
           if [ -n "$PR_NUMBER" ]; then
-            git fetch --no-tags --depth=50 origin \
+            git fetch --no-tags --depth=1 origin \
               "+refs/pull/$PR_NUMBER/head:refs/remotes/origin/pr-head"
             echo "ref=origin/pr-head" >> "$GITHUB_OUTPUT"
           else
-            git fetch --no-tags --depth=50 origin \
+            git fetch --no-tags --depth=1 origin \
               "+refs/heads/$GITHUB_REF_NAME:refs/remotes/origin/$GITHUB_REF_NAME"
             echo "ref=origin/$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
           fi

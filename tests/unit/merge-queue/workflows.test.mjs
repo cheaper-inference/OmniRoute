@@ -1905,7 +1905,17 @@ test("quality.yml: merge integrity and impact selection compare against the cand
   const wf = loadWorkflow("quality.yml");
   const mi = wf.jobs["merge-integrity"];
   assert.equal(mi.needs, undefined, "merge-integrity reads no classifier output");
-  assert.equal(mi.steps[0].with["fetch-depth"], 0);
+  // Shallow on a PR and a candidate (C8), full elsewhere (the release/v* fallback lists branches).
+  const depth = mi.steps[0].with["fetch-depth"];
+  assert.equal(render(depth, pushContext(CANDIDATE_REF)), 1);
+  assert.equal(render(depth, pushContext("refs/pull/7/merge", { eventName: "pull_request" })), 1);
+  assert.equal(render(depth, pushContext("refs/heads/main")), 0);
+  const baseTip = mi.steps.find((s) => s.name === "Fetch the pull request base branch tip");
+  assert.equal(baseTip.if, "github.event_name == 'pull_request'");
+  assert.match(
+    baseTip.run,
+    /--depth=1 origin "\+refs\/heads\/\$BASE_REF:refs\/remotes\/origin\/\$BASE_REF"/
+  );
   const idx = mi.steps.findIndex((s) => s.id === "candidate");
   assert.equal(mi.steps[idx].if, "startsWith(github.ref, 'refs/heads/omni-queue/')");
   assert.equal(
