@@ -1378,26 +1378,40 @@ The failing test and its messages come from the job log: the check run annotatio
 `Process completed with exit code 1`. For each red candidate the tick reads at most:
 
 - the log of each failed job, aggregate gates (`aggregateChecks`) left out, for at most 4 jobs
-  (with more, it reads nothing). Of each log it keeps the last 1 MiB, read as a stream, and gives up
-  past 64 MiB. GitHub answers `GET /actions/jobs/{id}/logs` with a redirect to a download URL,
-  which the tick reads without the token: 2 requests per log;
+  (with more, it reads nothing). Of each log it keeps the last 512 KiB, read as a stream, and
+  gives up past 64 MiB. GitHub answers `GET /actions/jobs/{id}/logs` with a redirect to a
+  download URL, which the tick reads without the token: 2 requests per log;
 - the source of the failing tests of the jobs that R1 and R2 leave silent, at the candidate SHA
-  (contents API), for at most 10 files (with more, it records nothing). A file over 1 MB costs a
-  second request for its blob;
+  (contents API), for at most 10 files (with more, it records nothing). Only a path relative to
+  the repository, already normalized, without `..` and named like a test file is read; any
+  other path the log names is skipped. A file over 1 MB costs a second request for its blob;
 - the files of `src/app` at that SHA, once, only when a failing Playwright spec is still silent: 2
   requests (the listing of `src`, then the recursive tree of `src/app`).
 
-All of it must answer within 60 s. The PRs' files come from the snapshot the tick takes of every
-queued PR anyway, so they cost nothing. A red candidate therefore costs 2 to 8 requests for the
-logs, up to 10 for the sources and 2 for `src/app`: 20 at most, plus a blob request per source
-over 1 MB. A bisection segment that turns red costs the same again. A green candidate, an
-infrastructure red, a base red and a hang read nothing.
+The PRs' files come from the snapshot the tick takes of every queued PR anyway, so they cost
+nothing. Each read is made once, without a retry, and gets only the time left before a deadline
+set 60 s after the tick starts on the suspects. When the deadline passes, the read in flight is
+aborted, no other read starts, and the tick goes on only once that read has stopped: no read
+outlives the tick. The text the rules read is capped (64 KiB of each log's failure excerpt, 64 KiB
+of each job's annotations, 4,096 characters per line, 512 KiB per test source) and the rules take
+time in proportion to the PRs' files: the deadline cannot interrupt that work, so it is kept under
+a second on the largest input it can get (pinned by `tests/unit/merge-queue/suspects.test.mjs`).
+A red candidate therefore costs 2 to 8 requests for the logs, up to 10 for the sources and 2 for
+`src/app`: 20 at most, plus a blob request per source over 1 MB, all within 60 s. A bisection
+segment that turns red costs the same again. A green candidate, an infrastructure red, a base red
+and a hang read nothing.
 
-No field is written when a read fails, the budget is exceeded, the time limit passes, or a PR's
-files were not read this tick at the candidate's head. The tick then logs one line
+A candidate of one PR never gets suspects: a batch of one, or the last segment of a bisection, is
+the culprit already. Nothing is read for it and the tick logs nothing about suspects.
+
+No field is written when a log or a source cannot be read, the budget is exceeded or the deadline
+passes. Nor is one written when a PR of the candidate is not in the tick's queue snapshot at the
+head the candidate merged, because it left the queue or its head moved. The tick then logs one line
 (`<batch>: suspects not computed (hint only): <why>`) and goes on as it would without the hint. A
-red batch parked behind a base check gets no suspects either: the `pr-red` that settles it
-records no new `checks-red` event.
+`src/app` tree that cannot be read (GitHub truncated it, or the request failed) only skips R4: what
+R1, R2 and R3s found is written, and the tick's line says R4 was skipped. A red batch parked behind
+a base check gets no suspects either: the `pr-red` that settles it records no new `checks-red`
+event.
 
 The rules were measured offline on the red jobs of the first attempt of each red root batch from
 2026-11-25 to 2026-11-29. Of the 8 jobs that a culprit PR made red, 7 named that PR alone. None
@@ -1592,7 +1606,8 @@ the body changed (the `Last change` footer line aside). From top to bottom:
 - **In flight**: the batch or base check, its lane, stage, start and infra retries, the candidate
   with a link to its checks, the base, the PRs, a parked red batch and a bisection. Under a
   bisection, one line with the suspects of the newest `checks-red` event of that bisection, when
-  it names someone: `Suspects: #N (rule R2: changes the test: …) in Unit Tests (3/8)` (see
+  it names someone: `Suspects: #N (rule R2: changes the test: …) in Unit Tests (3/8)`, without the
+  PRs that already landed in that bisection (see
   [Suspects of a red candidate](#suspects-of-a-red-candidate-a-hint)). A hint, printed without any
   mention;
 - **Queue**: every labeled PR, eligible first. The status of a PR that is not eligible says who
