@@ -100,6 +100,54 @@ NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FO
 DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT
 OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+## addyosmani/agent-skills
+
+Seven agent skills under `config/quality/skill-templates/` are adapted from
+[`addyosmani/agent-skills`](https://github.com/addyosmani/agent-skills), release 0.6.18, commit
+`e997ac5b9a74eab332d5e9793bb38a38c8cfdd74`: `constraint-driven-development`,
+`context-engineering`, `deprecation-and-migration`, `doubt-driven-development`,
+`observability-and-instrumentation`, `shipping-and-launch` and `source-driven-development`.
+
+Each adapted `SKILL.md` opens with a note that the repository's `AGENTS.md` takes precedence. The
+changes point the skills at OmniRoute's existing rules instead of the generic practice:
+
+- `constraint-driven-development` is rewritten around the existing quality bar (`AGENTS.md`,
+  `docs/architecture/QUALITY_GATES.md`, `config/quality/`). It writes no `CONSTRAINTS.md`, edits no
+  instruction file and installs nothing. The upstream `references/floor-guard.md` and
+  `scripts/quality-gate.mjs` are not included.
+- `doubt-driven-development` drops `references/shared/orchestration-patterns.md`, which describes
+  the upstream pack's own agents, and puts cross-model prompt files in `_artifacts/`.
+- `context-engineering` reads the existing `AGENTS.md` hierarchy instead of writing rules files,
+  and sends plans and hand-offs to `_tasks/`.
+- `deprecation-and-migration` and `shipping-and-launch` describe forward-only migrations, the
+  release flow, omni-queue and `changelog.d/`. A rollback is a revert pull request, never a direct
+  push.
+- `observability-and-instrumentation` and `source-driven-development` add OmniRoute specifics:
+  pino loggers, error sanitization, opt-in PII, `docs/ops/`, the workspaces and the bundled Next.js
+  docs.
+- The reference checklists under `observability-and-instrumentation/references/shared/` and
+  `shipping-and-launch/references/shared/` are copied without content changes; Prettier
+  reformatted their Markdown and code samples.
+
+MIT License
+
+Copyright (c) 2025 Addy Osmani
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+associated documentation files (the "Software"), to deal in the Software without restriction,
+including without limitation the rights to use, copy, modify, merge, publish, distribute,
+sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial
+portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT
+OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
 ## lipis/flag-icons
 
 The country flag SVGs in `docs/assets/flags/` are copied from the `flags/4x3/` directory of
