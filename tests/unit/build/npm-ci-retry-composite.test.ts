@@ -49,7 +49,7 @@ test("composite restores node_modules via actions/cache with an exact, fully-qua
     "scripts/check/check-install-scripts.mjs",
     "scripts/lib/is-main-module.mjs",
     "scripts/build/buildToolRunner.mjs",
-    "scripts/build/resolveNpmEntry.ts",
+    "scripts/ci/npm-cli-entry.mjs",
     "scripts/ci/verify-ci-install.mjs",
   ]) {
     assert.ok(w.key.includes(script), `cache key must include ${script}`);
