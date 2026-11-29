@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { CORS_HEADERS } from "../utils/cors.ts";
 import { audioErrorResponse, upstreamErrorResponse } from "../utils/audioResponse.ts";
 import { Buffer } from "node:buffer";
@@ -126,6 +127,26 @@ function resolveAudioContentType(file: Blob & { name?: unknown }): string {
 function readFormString(formData: FormData | undefined, key: string): string {
   const value = formData?.get(key);
   return typeof value === "string" ? value.trim() : "";
+}
+
+const timestampGranularitySchema = z.enum(["word", "segment"]);
+
+function readOpenAiTimestampGranularities(formData: FormData): string[] {
+  if (formData.get("response_format") !== "verbose_json") return [];
+
+  const values = [
+    ...formData.getAll("timestamp_granularities[]"),
+    ...formData.getAll("timestamp_granularities"),
+  ];
+  const granularities = new Set<string>();
+  for (const value of values) {
+    if (typeof value !== "string") continue;
+    for (const part of value.split(",")) {
+      const parsed = timestampGranularitySchema.safeParse(part.trim().toLowerCase());
+      if (parsed.success) granularities.add(parsed.data);
+    }
+  }
+  return [...granularities];
 }
 
 /**
@@ -1242,13 +1263,7 @@ export async function handleAudioTranscription({
 
   // Default: OpenAI/Groq/Qwen3-compatible multipart proxy
   const extraFields: Record<string, string> = {};
-  for (const key of [
-    "language",
-    "prompt",
-    "response_format",
-    "temperature",
-    "timestamp_granularities[]",
-  ]) {
+  for (const key of ["language", "prompt", "response_format", "temperature"]) {
     const val = formData.get(key);
     if (val !== null && val !== undefined) {
       extraFields[key] = String(val);
@@ -1258,6 +1273,7 @@ export async function handleAudioTranscription({
   const { body: multipartBody, contentType: multipartCT } = await buildMultipartBody(file, {
     model: modelId,
     ...extraFields,
+    "timestamp_granularities[]": readOpenAiTimestampGranularities(formData),
   });
 
   try {
