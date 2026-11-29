@@ -454,7 +454,7 @@ jobs:
       # TIA: build the impact map at runtime (gitignored, ~21MB) and run only the
       # unit tests impacted by this PR's changed files. On hub/unmapped changes the
       # selector returns __RUN_ALL__ — full-suite authority is ci.yml's `test-unit`
-      # 8-shard job (test:unit:ci:shard), NOT an unsharded re-run here. Stacking an
+      # 16-shard job (test:unit:ci:shard), NOT an unsharded re-run here. Stacking an
       # unsharded test:unit:ci on top of it doubled wall time without extra coverage.
       # (quality.yml had its own 4-shard `fast-unit` + `fast-vitest` for PR->release from
       # 2026-06-23; ci.yml runs on those PRs since #14420 (2026-10-01), so both were an
@@ -510,7 +510,7 @@ jobs:
           # run race-free regardless of concurrency.
           if echo "$SEL" | grep -q "__RUN_ALL__"; then
             echo "TIA selection: __RUN_ALL__ (fail-safe or broad selection) — full-suite authority stays with ci.yml test-unit" >> "$GITHUB_STEP_SUMMARY"
-            echo "TIA selection: __RUN_ALL__ — deferring FULL unit suite to ci.yml test-unit (8-shard)."
+            echo "TIA selection: __RUN_ALL__ — deferring FULL unit suite to ci.yml test-unit (16-shard)."
             echo "Not re-running unsharded test:unit:ci here (duplicate of test-unit coverage)."
             exit 0
           fi
