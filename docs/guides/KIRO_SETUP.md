@@ -213,7 +213,7 @@ Then add it to OmniRoute as a normal OpenAI-compatible provider, not as the buil
 1. **Dashboard -> Providers -> Add Provider -> OpenAI Compatible**, API type **Chat Completions**.
 2. Prefix: any short value other than `kiro` (that prefix is reserved), for example `kiroproxy`.
 3. Base URL: `https://kiro-openai-proxy.<your-subdomain>.workers.dev/v1`.
-4. API key: your `PROXY_KEYS` gateway key, or your own `ksk_` key to use per-user credits.
+4. API key: your `PROXY_KEYS` gateway key, or a `ksk_` key. OmniRoute stores one key per connection, so either way every caller of this provider uses the credits behind it.
 5. Save, run the key check, enable the connection, then **Import from /models**.
 
 Models are then addressed as `kiroproxy/<model-id>`. In one test setup the check passed, all 22 models
@@ -221,13 +221,15 @@ imported, and a test message ("What is 1 + 1?") returned `2`.
 
 Notes:
 
-- Anyone who can call your OmniRoute provider spends the Kiro credits behind its key. Use a key you
-  are willing to share, or give each person their own `ksk_` key.
+- Anyone who can call your OmniRoute provider spends the Kiro credits behind the connection's stored
+  key. OmniRoute sends that stored key to the Worker on every call. Use a key you are willing to share.
 - Kiro bills in credits, not tokens, so OmniRoute's token usage for this provider is an estimate.
-  The Worker adds `usage.kiro_credits` to each response and a `GET /credits` route that returns the
+  The Worker adds `usage.kiro_credits` to `/v1/chat/completions` responses only when Kiro reports it
+  for the call (`/v1/responses` is passed through unchanged and does not get the field), and it has a `GET /credits` route that returns the
   account's usage and limits as reported by Kiro (unofficial, best effort).
 - This relies on Kiro CLI behavior that is not a documented public API. If requests start failing
-  again, bump `CLI_VERSION` / `KAS_VERSION` at the top of `worker.js` to a current Kiro CLI.
+  again, bump `CLI_VERSION` / `KAS_VERSION` at the top of `worker.js` to a current Kiro CLI, then run
+  `npx wrangler deploy`. Editing the local file does not update the deployed Worker.
 
 ---
 
