@@ -55,23 +55,20 @@ test("the unit shard step keeps its command, its exit trap and its coverage vari
   assert.match(unitStep.run, /NODE_V8_COVERAGE="\$GITHUB_WORKSPACE\/coverage-shard" \\\n/);
 });
 
-test("Vitest repeats a failed test once, with the annotations, only on a candidate push", () => {
+test("the Vitest job has no retry: its own --retry repeats a test in the same worker", () => {
+  // A test that fails only on a cold path passes the second time there, with the module
+  // state of the first attempt, and a real defect would land green.
   const job = jobs["test-vitest"];
-  const flags = "--retry=1 --reporter=./scripts/ci/vitest-retry-reporter.mjs";
-  assert.equal(job.env.VITEST_RETRY_ARGS, "${{ " + CANDIDATE_PUSH + " && '" + flags + "' || '' }}");
-  assert.ok(existsSync(join(ROOT, "scripts/ci/vitest-retry-reporter.mjs")));
-  // With the variable empty, each command is the one the step ran before.
-  const commands = job.steps
-    .filter((step) => step.run?.includes("npm run test:vitest"))
-    .map((step) => step.run.split("\n").filter((line) => line && !line.startsWith("#")));
   const junit = " -- --reporter=default --reporter=junit --outputFile.junit=trunk-junit/";
-  assert.deepEqual(commands, [
-    ["npm run test:vitest" + junit + "vitest-mcp.xml $VITEST_RETRY_ARGS"],
-    ["npm run test:vitest:ui" + junit + "vitest-ui.xml $VITEST_RETRY_ARGS"],
-  ]);
-  assert.ok(
-    !read(".github/workflows/ci.yml").replace(job.env.VITEST_RETRY_ARGS, "").includes(flags)
+  assert.deepEqual(
+    job.steps.map((step) => step.run).filter((run) => run?.includes("npm run test:vitest")),
+    [
+      "npm run test:vitest" + junit + "vitest-mcp.xml",
+      "npm run test:vitest:ui" + junit + "vitest-ui.xml",
+    ]
   );
+  assert.ok(!/--retry|RETRY_ARGS/.test(JSON.stringify(job)));
+  assert.ok(!existsSync(join(ROOT, "scripts/ci/vitest-retry-reporter.mjs")));
 });
 
 for (const [name, unsharded] of [
