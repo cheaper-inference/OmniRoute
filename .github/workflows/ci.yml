@@ -1891,7 +1891,9 @@ jobs:
       - test-security
       - test-ecosystem
       - test-protocols-e2e
-      - coverage-pr-comment
+    # Not needed (C4, 2026-11-29): coverage-pr-comment only posts the Coverage summary as a PR
+    # comment, after Coverage. It is an independent advisory (config/quality/admission-policy.json),
+    # like SonarQube, and still runs; the gate no longer waits for it.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
