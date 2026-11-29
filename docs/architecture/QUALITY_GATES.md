@@ -284,19 +284,25 @@ partial` (the latest attempt of the shard, successful, with its packaging, merge
 
 It fails closed. `combine` stops the job before c8 runs when a partial is missing, is of another
 attempt, run or candidate, was altered (its packed or raw hash), is a raw artifact under a
-partial's name, is not one the receipt chose, or states raw inputs, bytes or candidate sources
-other than the sealed manifest it carries. `prepare` and `merge-shard` refuse a partial under a
-raw artifact's name, and every expected shard must bring instrumented coverage.
-`tests/unit/build/v8-shard-partials.test.mjs` and `tests/unit/build/v8-partial-selection.test.mjs`
-pin the refusals; `tests/unit/build/ci-coverage-per-shard.test.mjs` pins the workflow and runs
-its steps end to end.
+partial's name, is not one the receipt chose, was merged under another checkout root than the
+others, or states raw inputs, bytes or candidate sources other than the sealed manifest it
+carries. `prepare` and `merge-shard` refuse a partial under a raw artifact's name, and every
+expected shard must bring instrumented coverage. The check against the sealed manifest is
+declarative: it proves that the partial and the manifest it carries agree, not that the partial
+was folded from those raw files, so a partial forged and sealed again with a matching manifest
+passes, as a forged raw artifact passed before. `tests/unit/build/v8-shard-partials.test.mjs` and
+`tests/unit/build/v8-partial-selection.test.mjs` pin the refusals;
+`tests/unit/build/ci-coverage-per-shard.test.mjs` pins the workflow and runs its steps end to end.
 
-Measured on run 46251359087 (the shadow at full size): `merge-shard` took 61–88 s per shard; a
-partial weighs 25–29 MB where the raw artifact of the shard weighed 2.6–2.8 GB, so the shard no
-longer spends about 4 minutes uploading raw files and `test-coverage` downloads 211 MB instead of
-21.8 GB; `combine` and the comparison took 26 s. `test-coverage` no longer frees runner disk first
-(the step existed for the raw artifacts; the runner had 87 GB free before it ran). The
-`test-unit` limit is 35 minutes on every event.
+Measured on the real runs (46251359087 and 46277472990): a partial weighs 25–29 MB where the raw
+artifact of the shard weighed 2.6–2.8 GB. A shard runs 40–70 s longer: `merge-shard` takes
+55–90 s and the raw upload it replaces took 15–26 s. The slowest shard measured with the merge
+inside took 27.8 minutes, about 7 under the `test-unit` limit of 35 (on every event); the merge
+step has its own 6-minute ceiling, so a hung merge fails the step and the shard still keeps its
+raw files. The time comes back in `test-coverage`: it no longer downloads the raw artifacts
+(126–259 s; 211 MB of partials instead of 21.8 GB), no longer frees runner disk first (52–147 s;
+a hosted runner had 87 GB free before that step ran), and no longer runs the raw fold, which made
+Merge + report + gate take 711–764 s; `combine` took 26–29 s.
 
 **One change in the numbers.** The per-shard fold agrees with the full fold of every raw input on
 the execution count at every offset of every function (87,079 functions compared on that run,
@@ -317,18 +323,17 @@ requests, next to the full fold, and `scripts/ci/compare-v8-coverage-shadow.mjs`
 totals to stay within the measured order noise (0.05% of the reference), which the nesting
 difference above exceeds by construction, so the criterion of the switch is `equivalent`: the
 same inputs, scripts, functions and source maps, the same count at every offset, and statements,
-lines and functions identical. `node scripts/quality/coverage-shadow-evidence.mjs --out <dir>`
-downloads the comparisons still retained and prints how many were equivalent, the longest
-streak, the branch delta and every run that was not equivalent, with its reason. The full fold
+lines and functions identical. The full fold
 (`prepare`, which `select-v8-coverage.mjs` still serves when no kind is named) and the comparison
 stay for local use: fold the same sealed raw artifacts both ways and compare.
 
-**Known limit.** A partial carries no transform evidence, so `combine` refuses two shards that
-disagree on the layout of one source instead of projecting one onto the other. Hosted runners
-check out under one path, so shards there never disagree. The repository variable that sends
-the test shards of a pull request to the self-hosted slots (off since 2026-10-28) runs them under
-different paths: turned on, the Coverage job of those pull requests fails with a
-`source-map-layout-` refusal until partials carry that evidence.
+**Known limit.** A partial carries no transform evidence, so `combine` cannot project one
+shard's layout of a source onto another's: it refuses partials merged under different checkout
+roots up front (`partial-checkout-roots-differ`). Hosted runners check out under one path, so
+shards there never differ. The repository variable that sends the test shards of a pull request
+to the self-hosted slots (off since 2026-10-28) runs them under different paths: turned on, the
+Coverage job of every such pull request fails with that refusal until partials carry that
+evidence (`docs/ops/RUNNER_BOX.md`).
 
 One case is known to change execution counts: a function-level sample (no block detail) that
 carries a count. V8 reports functions without block detail only when they never ran, and none

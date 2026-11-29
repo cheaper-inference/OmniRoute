@@ -1151,10 +1151,11 @@ jobs:
     # one day the mean was 19 min and the slowest 24; 19 of them (26%) ended within 3 min of
     # the limit. A shard whose steps had all passed (tests 19 min, raw coverage upload 4 min)
     # died as job-timeout `cancelled` (run 43651743993) and failed Gate / CI until a re-run.
-    # 35 on every event since the per-shard coverage merge decides (2026-11-29): the shard no
-    # longer uploads its raw coverage (2.6–2.8 GB per shard, the upload took about 4 minutes) and
-    # merges it into a partial instead (merge-shard 61–88 s on run 46251359087, a 25–29 MB
-    # artifact). nightly-release-green.yml mirrors this limit.
+    # 35 on every event since the per-shard coverage merge decides (2026-11-29). The shard no
+    # longer uploads its raw coverage (2.6–2.8 GB, 15–26 s on the real runs) and merges it into a
+    # 25–29 MB partial instead (merge-shard 55–90 s), so a shard runs 40–70 s longer; the slowest
+    # shard measured with the merge inside took 27.8 min, about 7 min under the limit. The time
+    # comes back in Coverage (see its limit). nightly-release-green.yml mirrors this limit.
     timeout-minutes: 35
     # needs: changes (not build) — this job never downloads the next-build artifact;
     # gating it on Build only serialized ~20min of wall-clock for nothing. Jobs that
@@ -1244,6 +1245,10 @@ jobs:
       # uploads its raw coverage; a red one keeps it (next step). The partial keeps the default
       # retention of the raw artifact it replaces, so a rerun of Coverage can still read it.
       - name: Merge shard coverage into a partial
+        # Its own ceiling (measured 55–90 s): a hung merge fails this step, so the failure()
+        # fallback below still keeps the raw files. Run into the job limit, the job would end
+        # cancelled and the fallback would not run.
+        timeout-minutes: 6
         env:
           TEST_SHARD: ${{ matrix.shard }}/8
           # The heap the Coverage job gives the fold of the partials.
@@ -1380,6 +1385,10 @@ jobs:
     # 60, not 45 (2026-11-14): grown into again. Two PRs of one day died at exactly 45 min as
     # job-timeout `cancelled` (runs 43619286507, 43625515181); the re-run that passed took
     # 39m45s.
+    # The history above is of the raw fold. Since 2026-11-29 the job folds the eight shard
+    # partials instead: the raw download (126–259 s), the `prepare` fold inside Merge + report +
+    # gate (711–764 s for the whole step) and the disk cleanup (52–147 s) are gone, and combine
+    # took 26–29 s on the two real runs. The limits stay until the new job time is measured.
     timeout-minutes: ${{ startsWith(github.ref, 'refs/heads/omni-queue/') && 75 || 60 }}
     needs: test-unit
     if: ${{ !cancelled() && needs.test-unit.result == 'success' }}
@@ -1388,9 +1397,9 @@ jobs:
       API_KEY_SECRET: ci-test-api-key-secret-long
     steps:
       # No disk cleanup: it existed for the eight raw shard artifacts (21.8 GB packed on run
-      # 46251359087; "No space left on device" on 2026-11-03, job 125909618697). The job now
-      # downloads eight partials (211 MB) and writes one aggregate (225 MB); a hosted runner had
-      # 87 GB free before the cleanup ran (job 141123536004).
+      # 46251359087; "No space left on device" on 2026-11-03, job 125909618697) and took
+      # 52–147 s. The job now downloads eight partials (211 MB) and writes one aggregate
+      # (225 MB); a hosted runner had 87 GB free before the cleanup ran (job 141123536004).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
@@ -1522,9 +1531,10 @@ jobs:
         with:
           files: coverage/lcov.info
           # `files` does not stop the uploader from also searching the workspace: on the
-          # v3.8.53 release push (run 42180292091) it found the 22207 per-shard JSON files
-          # under coverage-shards/, hit the 5-minute ceiling and never uploaded anything,
-          # while continue-on-error kept the step green. lcov.info is the only report.
+          # v3.8.53 release push (run 42180292091) it found the 22207 raw shard JSON files the
+          # job downloaded then (it downloads partials now), hit the 5-minute ceiling and never
+          # uploaded anything, while continue-on-error kept the step green. lcov.info is the
+          # only report.
           disable_search: true
           token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: false

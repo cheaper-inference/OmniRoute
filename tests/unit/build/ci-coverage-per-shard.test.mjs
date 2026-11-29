@@ -67,6 +67,10 @@ test("each unit shard merges the artifact it sealed and uploads the partial, on 
       ' coverage-partial-upload "$TEST_SHARD" ' +
       BINDING,
   ]);
+  // A hung merge must fail its step, not run into the job limit: a job cancelled at its limit
+  // skips the failure() fallback below, and the shard's raw coverage would be lost with it.
+  assert.equal(merge["timeout-minutes"], 6, "measured 55–90 s; the ceiling leaves 4×");
+  assert.ok(merge["timeout-minutes"] < unit["timeout-minutes"]);
   assert.equal(merge.env.TEST_SHARD, pack.env.TEST_SHARD);
   assert.equal(merge.env.NODE_V8_COVERAGE, undefined);
   assert.equal(merge.env.NODE_OPTIONS, named(coverage, "Merge + report + gate").env.NODE_OPTIONS);
