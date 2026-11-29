@@ -1,5 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
 import {
   buildPythonSearchPath,
@@ -119,13 +122,16 @@ test("buildPythonSearchPath on win32 skips user dirs when LOCALAPPDATA/APPDATA a
   );
 });
 
-test("buildPythonSearchPath keeps the POSIX output byte-identical", () => {
+test("buildPythonSearchPath keeps the Linux output byte-identical and finds macOS framework Python", () => {
   const env = { HOME: "/home/dev", PATH: "/usr/bin" };
   const expected =
     "/home/dev/.local/share/mise/shims:/home/dev/.pyenv/shims:/home/dev/.asdf/shims:" +
     "/home/dev/.local/bin:/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/bin";
   assert.equal(buildPythonSearchPath(env, "linux"), expected);
-  assert.equal(buildPythonSearchPath(env, "darwin"), expected);
+  const frameworkBin = "/Library/Frameworks/Python.framework/Versions/3.14/bin";
+  const darwinPaths = buildPythonSearchPath(env, "darwin").split(":");
+  assert.ok(darwinPaths.includes(frameworkBin));
+  assert.equal(darwinPaths.filter((dir) => dir !== frameworkBin).join(":"), expected);
 });
 
 test("resolvePythonCandidates probes python3.14 first", () => {
@@ -174,8 +180,34 @@ test("findHeadroomBinary keeps `which` on POSIX and returns null when absent", (
 
 test("findPython310 on win32 falls back to the py launcher with the Windows PATH", () => {
   const { calls, execFile } = fakeExec({ python: "Python 3.9.13", py: "Python 3.12.4" });
-  const found = findPython310({ platform: "win32", env: WIN_ENV, execFile });
+  const found = findPython310({ platform: "win32", env: WIN_ENV, execFile }, null);
   assert.equal(found, "py", "python 3.9 is too old, the py launcher resolves 3.12");
   assert.ok(calls.every((call) => call.args.length === 1 && call.args[0] === "--version"));
   assert.ok(calls.every((call) => call.path?.includes("C:\\Python314;")));
 });
+
+test(
+  "findPython310 prefers the interpreter beside the resolved Headroom symlink",
+  {
+    skip: process.platform === "win32" && "POSIX virtualenv fixture",
+  },
+  (t) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "headroom-venv-"));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const venvBin = path.join(dir, "headroom venv", "bin");
+    fs.mkdirSync(venvBin, { recursive: true });
+    const headroom = path.join(venvBin, "headroom");
+    const link = path.join(dir, "headroom");
+    const python = path.join(venvBin, "python3");
+    fs.writeFileSync(headroom, "");
+    fs.symlinkSync(headroom, link);
+    const { execFile } = fakeExec({
+      which: link,
+      [python]: "Python 3.12.4",
+      "python3.14": "Python 3.14.0",
+    });
+    const deps = { platform: "linux" as const, env: {}, execFile };
+    assert.equal(findPython310(deps), python);
+    assert.equal(findPython310({ ...deps, env: { HEADROOM_PYTHON: "python3.14" } }), "python3.14");
+  }
+);
