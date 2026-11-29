@@ -11,6 +11,12 @@
 // bisection simply continues). A singleton is declared culprit only after its OWN red run —
 // never inferred from a sibling — so one flaky run can never dequeue an innocent PR.
 //
+// A PR withdrawn on the way (label removed, head moved, closed) has the same effect as a culprit
+// when the tick finds it gone from the segment it is about to compose, the only one it re-reads:
+// that PR may be what made the set red, so the tick merges everything still pending into one
+// segment (tick.mergeLeftover). What it stores is an ordinary one-segment state: advanceBisection
+// needs no rule of its own for it.
+//
 // Cost (candidate runs, the initial red batch included) for one culprit in a batch of n is at
 // most 1 + 2·ceil(log2 n): 6 PRs → 5 to 7 runs, 8 PRs → 5 to 7 runs. Pinned by
 // tests/unit/merge-queue/bisect.test.mjs.

@@ -3790,11 +3790,20 @@ class Tick {
    * same PRs composed again: recompose, compositionMismatch) is recorded on it, and so is
    * `segmentOf` ({rootBatchId}): the root batch of a discarded segment composed again without its
    * bisection (compositionMismatch), which the event still names as a segment of that root.
+   * `merged` (the leftover of a bisection composed as one segment, mergeLeftover) is named on the
+   * event too.
    */
   async composeAndPush(
     prs,
     bisect,
-    { onto = null, lane = null, held = null, recomposed = false, segmentOf = null } = {}
+    {
+      onto = null,
+      lane = null,
+      held = null,
+      recomposed = false,
+      segmentOf = null,
+      merged = null,
+    } = {}
   ) {
     this.s.counters.batchSeq += 1;
     const batchId = batchIdFor(this.s.counters.batchSeq);
@@ -3911,6 +3920,7 @@ class Tick {
         `${included.length} PR(s) on ${head12(result.baseSha ?? baseSha)}${stackNote}` +
         windowNote +
         (held ? `; ${held}` : "") +
+        (merged ? `; ${merged}` : "") +
         (stacked.length ? `; stacked ${formatPrs(stacked)} (no merge commit of their own)` : "") +
         (excluded.length ? `; excluded ${excluded.join(", ")}` : ""),
       labeledAt: approvalTimes(included),
@@ -3978,26 +3988,56 @@ class Tick {
    * Compose the next bisection segment; PRs withdrawn since the split are left out and segments
    * with nothing composable are skipped. `checked` = segments[0] was just revalidated;
    * `recomposed` = segments[0] is a segment composed before (recompose): only its own candidate
-   * is recorded as recomposed, never a later segment this call moves on to.
+   * is recorded as recomposed, never a later segment this call moves on to. When the re-read of
+   * segments[0] finds a PR withdrawn and other segments wait behind it, the leftover is composed
+   * as one segment (mergeLeftover).
    */
   async composeSegments(bisect, { onto = null, checked = false, recomposed = false } = {}) {
     let current = bisect;
     let fresh = checked;
     let again = recomposed;
     while (current && current.segments.length) {
-      const segment = fresh
+      let segment = fresh
         ? current.segments[0]
         : await this.withdrawStale(current.segments[0], current.rootBatchId);
+      let merged = null;
+      if (!fresh && current.segments.length > 1 && segment.length < current.segments[0].length) {
+        ({ current, segment, merged } = await this.mergeLeftover(current, segment));
+      }
       fresh = false;
       if (segment.length) {
         const next = { ...current, segments: [segment, ...current.segments.slice(1)] };
-        if (await this.composeAndPush(segment, next, { onto, recomposed: again })) return;
+        if (await this.composeAndPush(segment, next, { onto, recomposed: again, merged })) return;
       }
       again = false;
       current =
         current.segments.length > 1 ? { ...current, segments: current.segments.slice(1) } : null;
     }
     this.note(`bisection of ${bisect.rootBatchId} finished`);
+  }
+
+  /**
+   * A PR of the segment about to be composed was withdrawn (`kept` = what withdrawStale left of
+   * `bisect.segments[0]`) while other segments wait behind it. That segment is always part of the
+   * smallest set known red, so the PR that left may be what made it red: the red verdicts that
+   * split the batch no longer say where a culprit is. Everything without a verdict (`kept` and
+   * the waiting segments, re-read too, in the order of the root batch) becomes ONE segment and
+   * gets one candidate run instead of one per leftover half. Green: it all lands and the
+   * bisection ends with no culprit. Red: advanceBisection splits it in halves, as after any red
+   * segment. Nothing is stored about the merge: the state is an ordinary one-segment bisection.
+   * @returns {Promise<{current: BisectState, segment: PrRef[], merged: string}>}
+   */
+  async mergeLeftover(bisect, kept) {
+    const [head, ...waiting] = bisect.segments;
+    const withdrawn = head.filter((pr) => !kept.includes(pr));
+    const rest = await this.withdrawStale(waiting.flat(), bisect.rootBatchId);
+    const segment = [...kept, ...rest];
+    const merged = `leftover merged after ${formatPrs(withdrawn)} was withdrawn`;
+    this.note(
+      `bisection of ${bisect.rootBatchId}: ${formatPrs(withdrawn)} withdrawn from the red set; ` +
+        `the ${waiting.length + 1} pending segments are composed as one`
+    );
+    return { current: { ...bisect, segments: [segment] }, segment, merged };
   }
 
   /**
