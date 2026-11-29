@@ -1249,15 +1249,36 @@ npm run queue -- history --archive --since 2026-11-20 --base release/v3.8.55 --b
 - Cost: one request per snapshot, one at a time, plus one per 100 commits listed. The live queue
   saved 22 to 65 times a day in its first ten days, so a day of history costs about 25 to 70
   requests (about 380 snapshots took 141 seconds on 2026-11-29).
-- It fails instead of printing a history with a hole: a listed commit whose file cannot be read,
-  or that is not the state of that base, ends the command with an error and no output. When a full
-  snapshot does not hold the last event of the one before it (more than 200 events between two
-  saves, which a tick never does), it prints a warning on stderr and goes on.
+- **Budget.** The command runs with your token (`gh auth token`). The tokens of one account share
+  its 5,000 requests an hour, and with `landing.actor: "owner"` the live queue lands with the
+  owner's account: a long read from that account takes from what the landings need. A range with
+  more than 600 snapshots to read is refused after the listing, before any is read, and the
+  message says how many requests it would take. Ask for fewer days, or allow it with
+  `--max-snapshots <n>`. The client retries a rate-limited request only when GitHub asks for a
+  wait of at most 120 seconds; a longer one ends the command with an error.
+- It fails instead of printing a history with a hole. A listed commit whose file cannot be read,
+  or that is not the state of that base (invalid JSON committed by hand and fixed later, for
+  example), is skipped with a warning on stderr only when the readable snapshots before and after
+  it overlap: the later one holds the last event of the earlier one, so nothing stored between
+  them is missing. Without that proof (it is the first or the last snapshot of the range, or its
+  neighbours do not overlap) the command ends with an error and no output; an earlier `--since`
+  can give it a neighbour. When a full snapshot does not hold the last event of the one before it
+  (more than 200 events between two saves, which a tick never does), it prints a warning on
+  stderr and goes on.
 - `--bisections` rebuilds each bisection from the structured fields of the events (see
-  [Structured fields](#structured-fields)): the root batch, its PRs, the culprits, what landed,
-  the candidates it cost, whether it has ended. A bisection with `ended: true` and no culprit is a
-  red batch none of whose PRs was red alone. One whose start is outside the range, or whose events
-  predate the fields, has `partial: true`: ask for an earlier `--since`.
+  [Structured fields](#structured-fields)), one JSON line each: `root` (the root batch), `prs`,
+  `culprits`, `landed`, `withdrawn` (PRs dequeued or left out on the way), `unresolved` (PRs that
+  reached no outcome), `steps` (candidates it cost), `recompositions`, `startedAt`, `endedAt`,
+  `durationMs`, `ended`, and:
+  - `outcome`: `completed` when every PR of the root landed, was blamed or was withdrawn;
+    `abandoned` when the queue left it; `null` while it runs. **Only a `completed` bisection with
+    no culprit is a red batch that none of its PRs reproduced alone.**
+  - `abandonReason`: `base-red`, `infra`, `parked` or `composition-mismatch` (the event that
+    dropped its candidate, with no segment after it), `superseded` (a new root batch started while
+    a segment was in flight), or `unresolved` (it ended with PRs that reached no outcome: segments
+    never composed, or a PR left out of a segment without an event, as when its head moved).
+  - `partial: true`: its start is outside the range, or its events predate the fields; ask for
+    an earlier `--since`.
 
 **The state branch is the archive: never rewrite it.** No force push, no squash, no deletion and
 re-creation of `omni-queue-state` "to clean it up": the commits before the cut are the only copy
@@ -1405,22 +1426,38 @@ when this table and `EVENT_TYPES` differ.
 
 Some events carry, next to the text of `detail`, the same facts as fields a program can read
 (`HistoryEvent` in `scripts/merge-queue/contracts.mjs`). All are optional: an event written before
-they existed has none, and a reader must not require them. `validateState` refuses a field of the
-wrong type.
+they existed has none, and a reader must not require them. `validateState` checks the shape of a
+field (a non-empty string, a boolean, a whole number of at least 1, a list), on every event type,
+and never its value: the values below are what this version writes, and a value it does not know
+loads. The tick leaves out a field whose value would not pass (it says so in its log) rather than
+write an event that fails the save.
 
 - `checks-red`:
   - `failedChecks`: the failed checks as `{name, conclusion}`, named without shard suffix
     (`Unit Tests (3/8)` is `Unit Tests`), each name and conclusion once;
   - `rerun`: what the queue did about re-running the failed jobs when it classified that red:
-    `requested` (a `flaky-rerun` event follows), `refused` (GitHub refused the call),
-    `skipped-deterministic` (a failure of `deterministicChecks`), or `none` (no re-run was due: a
-    base check, a candidate already re-run, `flakyReruns` 0, an infra retry, a hang bisection, a
-    `base-red` verdict).
-- `checks-green` and `checks-red`, when the verdict came after the candidate's failed jobs were
-  re-run: `afterRerun: true` and `rerunChecks` (the checks that were re-run, without shard suffix).
-  A `checks-green` with `afterRerun` is a false red: the jobs that failed first passed on their
-  re-run. A re-run adopted in flight (a tick died after asking for it) leaves no `flaky-rerun`
-  event and no first `checks-red`, but its verdict carries `afterRerun` all the same.
+    - `requested`: every failed run was asked to re-run (a `flaky-rerun` event follows);
+    - `partly-refused`: some were asked and GitHub refused others (a `flaky-rerun` follows too);
+    - `refused`: none was re-run: GitHub refused every call, or the candidate's workflow runs
+      could not be listed;
+    - `skipped-deterministic`: a failure of `deterministicChecks` made the re-run pointless;
+    - `gave-up`: a re-run was asked for, or found in flight, and the queue stopped waiting for it
+      (it never started within 30 minutes, or had not concluded by `checksTimeoutMinutes`). The
+      failure classified is the one from before the re-run;
+    - `none`: nothing was asked now. No re-run was due (a base check, `flakyReruns` 0, an infra
+      retry, a hang bisection, an `infra` or `base-red` verdict, a candidate whose runs were
+      re-run already), or it was due and the candidate's other runs had not concluded by
+      `checksTimeoutMinutes`.
+- `checks-green` and `checks-red`, when the verdict read the result of a re-run of the candidate's
+  jobs: `afterRerun: true`, and `rerunChecks` (the checks that were re-run, without shard suffix)
+  when the queue knows which. A `checks-green` with `afterRerun` is a false red: the jobs that
+  failed first passed on their re-run. The field follows the re-run, not who asked for it: a
+  re-run adopted in flight, one that had already concluded when the tick first saw the candidate
+  (a tick that died after asking for it), and one a person started all count, although they leave
+  no `flaky-rerun` event. A red classified after the queue gave up on a re-run never carries it.
+- `land-rejected`: `held: true` when the candidate stays in flight (a green batch held by a release
+  freeze), `held: false` when it was dropped to be composed again (the base moved, the batch
+  changed before landing). An event written before the field says neither.
 - `batch-started`:
   - `kind`: `root` (a batch cut from the queue, a lane batch included) or `segment` (a bisection
     segment); an infra retry and a base check have their own events and no `batch-started`;
@@ -1431,7 +1468,9 @@ wrong type.
   - `window`: for a root batch with `batch.adaptive`, the window in force when it was composed;
   - `lane`: for a lane batch, `hotfix` or `base-repair`;
   - `recomposed: true`: the same PRs composed again (the base moved, the batch changed before
-    landing, the candidate was lost).
+    landing, the candidate was lost, or the candidate was discarded for a composition mismatch:
+    that one keeps `kind: segment` and its `root` when the discarded candidate was a segment,
+    although its bisection is not continued).
 
 No event ends a bisection. `npm run queue -- history --archive … --bisections` derives it (see
 [History beyond the last 200 events](#history-beyond-the-last-200-events)).
@@ -1499,7 +1538,7 @@ npm run queue -- resume <base>                     # workflow_dispatch action=re
 npm run queue -- bless <base> --sha <sha> --reason <text>   # workflow_dispatch action=bless
 npm run queue -- why <PR>                          # eligibility verdict and reasons
 npm run queue -- history [--base <branch>] [--limit <n>]
-npm run queue -- history --archive --since <YYYY-MM-DD> [--until <YYYY-MM-DD>] [--base <branch>] [--bisections]
+npm run queue -- history --archive --since <YYYY-MM-DD> [--until <YYYY-MM-DD>] [--base <branch>] [--bisections] [--max-snapshots <n>]
 ```
 
 `add` only applies the label: the approval is recorded by the `approval` job, under the identity
@@ -1519,7 +1558,8 @@ What the read commands show:
 - `history --archive` prints every stored event of the UTC days asked for as JSON lines, whole,
   oldest first, read from the commits of the state file (see
   [History beyond the last 200 events](#history-beyond-the-last-200-events)); `--bisections` prints
-  one line per bisection instead.
+  one line per bisection instead, and `--max-snapshots <n>` allows a range that reads more than
+  600 snapshots.
 - `why` evaluates the eligibility rules for one PR, with the local config, as a tick does: the PR
   gates (`prChecksRequired`, read from the head's check runs as the tick reads them) and the lane (a
   base repair's PR gates do not apply). It prints the verdict, the reasons, the approval,
@@ -3072,10 +3112,20 @@ fail on that base until the events are gone. It loads a document with fields it 
 carries them along without acting on them.
 
 The structured fields of the events (see [Structured fields](#structured-fields)) and
-`history --archive` need no step in a rollback. The older `validateState` reads only `type`, `at`
-and `prs` of an event, so it loads events that carry the fields and saves them back untouched;
-the events it writes itself have none, which the newer code accepts. No event type was added. The
-archive is no file: it is read from the commits of the state file, which the older code keeps
+`history --archive` need no step in a rollback, in either direction:
+
+- **From this code to the code before the fields.** The older `validateState` reads only `type`,
+  `at` and `prs` of an event, so it loads events that carry the fields and saves them back
+  untouched; the events it writes itself have none, which the newer code accepts. No event type
+  was added.
+- **From a later version to this code.** `validateState` checks the shape of a field, never its
+  value, and the same shape on every event type. A later version that writes a new value of
+  `rerun`, `kind` or `lane`, or puts one of these fields on another event, leaves up to 200 such
+  events in the history, and this code loads them. Only a later version that changes the shape
+  of a field (a list where this code expects a string, say) would need its events removed first,
+  like an unknown event type.
+
+The archive is no file: it is read from the commits of the state file, which the older code keeps
 writing in the same way, and its CLI simply has no `--archive`.
 
 In this order; each step works in the state the step before it leaves:

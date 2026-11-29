@@ -12,10 +12,11 @@
 // Cost: one listing request per 100 commits of the file, then one Contents request per snapshot
 // (a document over 1 MB costs a second one, github.getFileContent). The live queue saved 22 to 65
 // times a day in its first ten days (about 82 KB each): some 25 to 70 requests per day of
-// history, one at a time. The CLI runs with the owner's token, the one the live queue's landings
-// depend on (5,000 requests an hour): a range that needs more than ARCHIVE_MAX_SNAPSHOTS reads is
-// refused unless the caller raises the budget. The client retries a rate-limited request only
-// when the wait GitHub asks for is at most 120 s; a longer one throws and the command fails.
+// history, one at a time. The CLI runs with the caller's token, usually the owner's, and the
+// tokens of one account share its 5,000 requests an hour, which the live queue's landings need
+// too: a range that needs more than ARCHIVE_MAX_SNAPSHOTS reads is refused unless the caller
+// raises the budget. The client retries a rate-limited request only when the wait GitHub asks
+// for is at most 120 s; a longer one throws and the command fails.
 
 import { HISTORY_LIMIT, STATE_BRANCH, stateFilePath } from "./contracts.mjs";
 
@@ -39,7 +40,7 @@ export const ARCHIVE_TAIL_MINUTES = 120;
 
 /**
  * Snapshot reads (one API request each) a range may ask for unless the caller allows more: about
- * two weeks of the live queue, and an eighth of the hourly budget of the token.
+ * two weeks of the live queue, and an eighth of an account's hourly budget.
  */
 export const ARCHIVE_MAX_SNAPSHOTS = 600;
 
