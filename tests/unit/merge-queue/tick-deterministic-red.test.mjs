@@ -851,7 +851,7 @@ test("no step of a job listed in the shipped deterministicChecks runs tests", ()
   ]);
   assert.equal(testSteps(jobs, "Fast Quality Gates").length, 1);
   assert.match(testSteps(jobs, "Fast Quality Gates")[0], /^Impacted unit tests \(TIA subset/);
-  assert.match(testSteps(jobs, "Unit Tests (${{ matrix.shard }}/8)").join("\n"), /test/);
+  assert.match(testSteps(jobs, "Unit Tests (${{ matrix.shard }}/16)").join("\n"), /test/);
   // An npm script that runs tests is found through package.json.
   assert.ok(packageScripts["test:vitest"], "package.json has the vitest script");
   assert.match(testRunOf({ run: "npm run test:vitest" }), /^npm run test:vitest/);
