@@ -365,7 +365,7 @@ test("Codex image quota 429 skips only the exhausted account's images until its 
   assert.ok(chatCredentials && "connectionId" in chatCredentials);
   assert.equal(chatCredentials.connectionId, firstId);
 
-  now = reset;
+  now = reset + 1; // model lockouts end once their reset has passed
   assert.equal((await generate(firstOnly.key)).status, 200);
   assert.equal(attempts.at(-1), "Bearer first-image-account");
 });

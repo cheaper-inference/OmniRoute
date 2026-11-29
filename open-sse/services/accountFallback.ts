@@ -799,7 +799,7 @@ function getFailureWindowMs(profile: ProviderProfile | null = null, fallbackMs =
 
 function cleanupModelLockKey(key: string, now = Date.now()) {
   const entry = modelLockouts.get(key);
-  if (entry && now >= entry.until) {
+  if (entry && now > entry.until) {
     modelLockouts.delete(key);
   }
 
