@@ -593,6 +593,11 @@ docs PR that broke one turned the whole batch red.
 | `scripts/quality/select-doc-pinned-tests.mjs` | Lists the tracked test files that name a changed document or catalog, or a directory that contains it                                         |
 | `scripts/quality/run-doc-pinned-tests.mjs`    | Runs that list with the commands of `test:unit:ci:shard`, `test:integration:ci`, `test:vitest` and `test:vitest:ui`, read from `package.json` |
 
+The changed files are read from the pull request's merge commit, first parent against the
+merge (`git diff --name-only --no-renames HEAD^1 HEAD`): what the PR changes on top of the base
+tip, with both paths of a rename. The job names no event SHA and fetches nothing, and it fails
+if the checkout is not a two-parent merge.
+
 A test names a file by a path literal, by an import (relative, or through the `@/` and
 `@omniroute/open-sse/` aliases), or by a template with interpolation, whose static directory
 counts (`docs/i18n/${locale}/...` names `docs/i18n`). One level of helpers is followed: a
