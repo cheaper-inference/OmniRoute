@@ -1197,11 +1197,18 @@ known at that moment.
 **A confirmed retry is not re-run (`confirmedRetryChecks`).** On a candidate, a unit shard runs
 the test files that failed once more in the same job (`scripts/ci/run-tests-with-retry.mjs`,
 "Test failed twice" and "Test passed on retry" annotations) and prints its verdict as one line of
-the job log: `[test-retry] result: {...}`. When a failure of the candidate belongs to a check
+the job log: `[test-retry] result: {...}`. Only a candidate of two PRs or more that is not a lane
+batch: the second run used the same runner, so a fault of that runner (a port held by an orphan
+process, a slow or full disk, a shared `TMPDIR`) can fail the same tests again, and only the
+bisection of a larger batch runs them once more on new runners; a batch of one, or a lane batch,
+would be dequeued on that evidence alone. When a failure of such a candidate belongs to a check
 listed in `confirmedRetryChecks` (compared without the shard suffix), failed in a step of the
 job's own like a `deterministicChecks` failure, carries a "Test failed twice" annotation and no
 "Test passed on retry" one, the tick reads that job's log (at most 2 logs per red candidate, 60 s
-each). When the last result line says `retried: true`, `verdict: "confirmed"`, exit code 1, at
+each). The result line counts only when it comes after the log line of every "Test failed
+twice" annotation of that job (`##[error]<file> › <test>`), its `failedTwice` names each of
+those tests, and the job has no "Test retry inconclusive" annotation: a mark printed earlier, by
+a test or by a script that could not finish, is never read as the verdict. When that line says `retried: true`, `verdict: "confirmed"`, exit code 1, at
 least one test in `failedTwice` and none in `passedOnRetry`, the failure is treated as
 deterministic: the same tick classifies the candidate, without waiting for its other jobs and
 without a re-run, the `checks-red` detail ends with `; re-run skipped: deterministic failure in

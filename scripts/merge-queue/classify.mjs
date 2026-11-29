@@ -258,6 +258,10 @@ const RETRY_RESULT_MARK = "[test-retry] result: ";
 /** The annotation titles of that script that say a failure was confirmed, or was not. */
 const FAILED_TWICE_TITLE = "test failed twice";
 const PASSED_ON_RETRY_TITLE = "test passed on retry";
+const RETRY_INCONCLUSIVE_TITLE = "test retry inconclusive";
+/** How an `::error::` workflow command appears in the job log. */
+const ERROR_COMMAND = "##[error]";
+const titleOf = (a) => text(a?.title).trim().toLowerCase();
 
 /**
  * The result run-tests-with-retry.mjs printed in a job log (`logText`, as readJobLogTail returns
@@ -269,17 +273,28 @@ const PASSED_ON_RETRY_TITLE = "test passed on retry";
  */
 export function retryResultOf(logText) {
   const lines = text(logText).split("\n");
-  for (let i = lines.length - 1; i >= 0; i--) {
-    const at = lines[i].indexOf(RETRY_RESULT_MARK);
-    if (at === -1) continue;
-    try {
-      const result = JSON.parse(lines[i].slice(at + RETRY_RESULT_MARK.length));
-      return result && typeof result === "object" && !Array.isArray(result) ? result : null;
-    } catch {
-      return null;
-    }
+  const at = lastIndexWhere(lines, (line) => line.includes(RETRY_RESULT_MARK));
+  return at === -1 ? null : resultOfLine(lines[at]);
+}
+
+/** The JSON object after RETRY_RESULT_MARK on `line`, or null. */
+function resultOfLine(line) {
+  try {
+    const result = JSON.parse(
+      line.slice(line.indexOf(RETRY_RESULT_MARK) + RETRY_RESULT_MARK.length)
+    );
+    return result && typeof result === "object" && !Array.isArray(result) ? result : null;
+  } catch {
+    return null;
   }
-  return null;
+}
+
+/** Index of the last item of `list` that `accept` takes, or -1. */
+function lastIndexWhere(list, accept) {
+  for (let i = list.length - 1; i >= 0; i--) {
+    if (accept(list[i])) return i;
+  }
+  return -1;
 }
 
 /**
@@ -299,6 +314,42 @@ export function isConfirmedRetry(result) {
     Array.isArray(result.passedOnRetry) &&
     result.passedOnRetry.length === 0
   );
+}
+
+/**
+ * M11: true when job log `logText` holds the verdict `confirmed` that run-tests-with-retry.mjs
+ * printed in this job's attempt, as the job's own check run `annotations` attest:
+ *  - at least one failure annotation "Test failed twice", and no "Test passed on retry" nor
+ *    "Test retry inconclusive" (what the script writes when its evidence could not be finished:
+ *    then it may print no result line at all);
+ *  - the log line of each "Test failed twice" annotation (`##[error]<message>`, first line) is in
+ *    the log, and the last result line comes after every one of them: the script prints its
+ *    result after its annotations, so a mark printed before them (by a test, an earlier step or
+ *    an earlier run of the script) is never read as its verdict;
+ *  - that result isConfirmedRetry, and its `failedTwice` names each of those tests
+ *    ("<file> › <name>").
+ * Anything else is false: the queue keeps today's path.
+ * @param {string} logText
+ * @param {Annotation[]} annotations
+ */
+export function confirmedRetryIn(logText, annotations) {
+  const own = annotations ?? [];
+  const has = (title) => own.some((a) => titleOf(a) === title);
+  const twice = own.filter((a) => isFailureLevel(a) && titleOf(a) === FAILED_TWICE_TITLE);
+  if (!twice.length || has(PASSED_ON_RETRY_TITLE) || has(RETRY_INCONCLUSIVE_TITLE)) return false;
+  const lines = text(logText).split("\n");
+  const markAt = lastIndexWhere(lines, (line) => line.includes(RETRY_RESULT_MARK));
+  if (markAt === -1) return false;
+  const messages = twice.map((a) => text(a.message).split("\n")[0].trim());
+  const beforeMark = (message) => {
+    const at = lastIndexWhere(lines, (line) => line.includes(`${ERROR_COMMAND}${message}`));
+    return at !== -1 && at < markAt;
+  };
+  if (!messages.every(beforeMark)) return false;
+  const result = resultOfLine(lines[markAt]);
+  if (!isConfirmedRetry(result)) return false;
+  const named = new Set(result.failedTwice.map((t) => `${text(t?.file)} › ${text(t?.name)}`));
+  return messages.every((message) => named.has(message));
 }
 
 /**

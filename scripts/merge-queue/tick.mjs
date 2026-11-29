@@ -3198,8 +3198,9 @@ class Tick {
    * M11: the check, as one name without shard suffix, of the first failure of red candidate `f`
    * whose job (a check of config.confirmedRetryChecks) ran its failed test files once more and
    * saw every one of them fail again: classify.retryEvidenceRuns picks the runs worth a read
-   * (annotations already read, `annotations`), and classify.isConfirmedRetry reads the verdict
-   * that scripts/ci/run-tests-with-retry.mjs left in the job log. That failure is deterministic
+   * (annotations already read, `annotations`), and classify.confirmedRetryIn reads the verdict
+   * that scripts/ci/run-tests-with-retry.mjs left in this attempt's job log, after its
+   * annotations. Only for a candidate of two PRs or more that is not a lane batch. That failure is deterministic
    * for rerunApplies: the re-run would repeat what the job did already. At most
    * RETRY_EVIDENCE_LOGS logs, each read once within RETRY_EVIDENCE_TIMEOUT_MS. No list, no such
    * job, a log that cannot be read or any other verdict: [] and today's path (wait for the
@@ -3208,7 +3209,11 @@ class Tick {
    */
   async confirmedRetryFailures(f, failures, signatures, annotations) {
     const checks = this.config.confirmedRetryChecks ?? [];
-    if (!checks.length) return [];
+    // The second run of the failed files ran on the SAME runner: a fault of that runner (a port
+    // held by an orphan process, a slow or full disk, a shared TMPDIR) fails them again. Only a
+    // candidate of several PRs, out of the lanes, may skip the re-run: its bisection runs every
+    // segment again on new runners. A batch of one, or a lane batch, would be dequeued at once.
+    if (!checks.length || (f.prs ?? []).length < 2 || f.lane) return [];
     const runs = classifyModule.retryEvidenceRuns({
       failures,
       signatures,
@@ -3227,7 +3232,7 @@ class Tick {
         );
         continue;
       }
-      if (classifyModule.isConfirmedRetry(classifyModule.retryResultOf(log))) {
+      if (classifyModule.confirmedRetryIn(log, annotations?.[run.id] ?? [])) {
         this.note(`${f.batchId}: every failed test of ${run.name} failed twice in its job`);
         return [classifyModule.normalizeCheckName(run.name)];
       }

@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import * as realChecks from "../../../scripts/merge-queue/checks.mjs";
 import {
+  confirmedRetryIn,
   isConfirmedRetry,
   retryEvidenceRuns,
   retryResultOf,
@@ -50,6 +51,7 @@ const CONFIRMED = {
 const logOf = (result) =>
   [
     "2026-11-29T11:59:00.0000000Z ✖ a (3ms)",
+    "2026-11-29T11:59:30.0000000Z ##[error]tests/unit/a.test.ts › a",
     resultLine(result),
     "##[error]Process completed with exit code 1.",
   ].join("\n");
@@ -82,9 +84,9 @@ async function greenBase(h) {
  * Batch [1, 2] on a green base whose CI still runs: `jobs` ({name, conclusion, annotations, log};
  * no conclusion = running) on one push run of the candidate's ref; ticked once.
  */
-async function redWhileRunning(h, jobs) {
+async function redWhileRunning(h, jobs, { queue = (q) => [1, 2].forEach((n) => q.addPr(n)) } = {}) {
   await greenBase(h);
-  for (const n of [1, 2]) h.addPr(n);
+  queue(h);
   await h.tick();
   const f = (await h.state()).inFlight;
   assert.ok(f, "a batch is in flight");
@@ -232,6 +234,32 @@ test("config: confirmedRetryChecks defaults to [] and follows the rules of deter
   ]);
 });
 
+test("confirmedRetryIn: the result line of this attempt, after its own annotations, naming them", () => {
+  const notes = [twice("a")];
+  assert.equal(confirmedRetryIn(logOf(CONFIRMED), notes), true);
+  // The script printed no result (its evidence failed after the annotations): an earlier mark,
+  // printed by a test before the annotations, is not its verdict.
+  const silent = [
+    resultLine(CONFIRMED),
+    "2026-11-29T11:59:30.0000000Z ##[error]tests/unit/a.test.ts › a",
+    "##[error]Process completed with exit code 1.",
+  ].join("\n");
+  assert.equal(confirmedRetryIn(silent, notes), false);
+  const inconclusive = { ...passedOnRetry, title: "Test retry inconclusive", level: "failure" };
+  assert.equal(confirmedRetryIn(logOf(CONFIRMED), [...notes, inconclusive]), false);
+  assert.equal(confirmedRetryIn(logOf(CONFIRMED), [...notes, passedOnRetry]), false);
+  assert.equal(confirmedRetryIn(logOf(CONFIRMED), []), false, "no annotation of this attempt");
+  assert.equal(confirmedRetryIn(logOf(CONFIRMED), [{ ...twice("a"), level: "warning" }]), false);
+  // The annotation's test must be in the log before the result, and in its failedTwice.
+  assert.equal(confirmedRetryIn(logOf(CONFIRMED), [twice("other")]), false);
+  const other = { ...CONFIRMED, failedTwice: [{ ...failed, name: "other" }] };
+  const log = logOf(other).replace("› a", "› a\n##[error]tests/unit/a.test.ts › other");
+  assert.equal(confirmedRetryIn(log, [twice("a")]), false, "failedTwice does not name a");
+  assert.equal(confirmedRetryIn(logOf({ ...CONFIRMED, verdict: "mixed" }), notes), false);
+  assert.equal(confirmedRetryIn("", notes), false);
+  assert.equal(confirmedRetryIn(`${logOf(CONFIRMED)}\r`, notes), true);
+});
+
 // ───────────────────────────── tick ─────────────────────────────
 
 test("a unit shard whose failures all failed twice, other jobs still running: no wait, no re-run, bisection in the same tick", async () => {
@@ -305,4 +333,31 @@ test("a check that is not listed keeps today's path, whatever its log says", asy
   const h = harness({ confirmedRetryChecks: ["Integration Tests"] });
   assertTodaysPath(h, await redWhileRunning(h, [unitRed(logOf(CONFIRMED)), UNIT_RUNNING]));
   assert.deepEqual(logReads(h), []);
+});
+
+test("a batch of one keeps today's path: the re-run on a clean runner is its only second chance", async () => {
+  const h = harness();
+  const ticked = await redWhileRunning(h, [unitRed(logOf(CONFIRMED)), UNIT_RUNNING], {
+    queue: (q) => q.addPr(1),
+  });
+  assert.deepEqual(
+    ticked.f.prs.map((pr) => pr.n),
+    [1]
+  );
+  assertTodaysPath(h, ticked);
+  assert.deepEqual(logReads(h), [], "no log read");
+});
+
+test("a lane batch keeps today's path, whatever its log says", async () => {
+  const h = harness();
+  const ticked = await redWhileRunning(h, [unitRed(logOf(CONFIRMED)), UNIT_RUNNING], {
+    queue: (q) => {
+      q.addPr(1);
+      q.addLane(1, q.config.lanes.hotfixLabel);
+      q.addPr(2);
+    },
+  });
+  assert.equal(ticked.f.lane, "hotfix");
+  assertTodaysPath(h, ticked);
+  assert.deepEqual(logReads(h), [], "no log read");
 });
