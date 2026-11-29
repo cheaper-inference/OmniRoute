@@ -219,3 +219,160 @@ export async function readArchive({ gh, base, since, until, branch = STATE_BRANC
   );
   return { events, snapshots: commits.length, warnings };
 }
+
+// ───────────────────────────── bisections ─────────────────────────────
+
+/** "b12-r1" (an infra retry of b12) → "b12": the candidate a batch id belongs to. */
+const candidateOf = (batchId) => String(batchId ?? "").replace(/-r[1-9][0-9]*$/, "");
+
+/**
+ * Events after which a segment's candidate is no longer in flight. Anything else about it (a red
+ * or green verdict, a re-run, an infra retry, its base check, an error) leaves it in flight.
+ */
+const SEGMENT_CLOSERS = new Set([
+  "culprit-found",
+  "landed",
+  "would-land",
+  "bisect-split",
+  "land-rejected",
+  "pr-parked",
+  "composition-mismatch",
+  "base-red-paused",
+]);
+
+const addOnce = (list, numbers) => {
+  for (const n of numbers ?? []) if (!list.includes(n)) list.push(n);
+};
+
+/**
+ * The bisections found in events (any order; sorted by "at" here), oldest first. The queue has no
+ * event that ends a bisection, so each is rebuilt from what its candidates left:
+ *  - it starts at the "bisect-split" of a batch that is no segment: that batch is the root, and
+ *    the event's prs are the PRs under bisection;
+ *  - its candidates are the "batch-started" events with kind "segment" and root = that batch id
+ *    (steps; those with recomposed are also counted as recompositions). Their outcome events
+ *    carry the segment's own batch id, with "-r<n>" after an infra retry, which is enough to tie
+ *    them to the root through the segment's batch-started;
+ *  - culprits are the PRs of the "culprit-found" events of its candidates, landed those of their
+ *    "landed" / "would-land" events;
+ *  - it has ended when its newest candidate is no longer in flight (SEGMENT_CLOSERS) and no other
+ *    followed: the queue composes the next segment in the tick that settles the one before, so a
+ *    stored history never shows the gap between two segments. A bisection that never started a
+ *    candidate (every PR withdrawn before its first segment was composed) has ended at its
+ *    split. One left with a candidate in flight (a pause that dropped it, a parked batch) ends
+ *    when the next root batch starts: the queue has one candidate in flight at a time;
+ *  - "no culprit" is an ended bisection with culprits empty: the root batch was red and none of
+ *    its PRs was red alone. unresolved lists the root's PRs that neither landed nor were blamed
+ *    (withdrawn, or back in the queue).
+ * partial: the events do not hold the whole bisection in structured form: the batch-started of
+ * its root batch (kind "root") or its root split is not among them (it began before the first
+ * event, or was written before kind/root existed: then a segment's own split even reads as a
+ * root), or a batch-started without kind falls inside it. Its numbers are a lower bound at
+ * best. A red batch of one PR is dequeued without a bisection and is not listed.
+ * @param {object[]} events   history events (contracts HistoryEvent)
+ * @returns {{root: string, prs: number[]|null, startedAt: string|null, endedAt: string|null,
+ *            ended: boolean, partial: boolean, culprits: number[], landed: number[],
+ *            unresolved: number[], steps: number, recompositions: number,
+ *            durationMs: number|null}[]}
+ */
+export function summarizeBisections(events) {
+  const ordered = [...events].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  const records = [];
+  const byRoot = new Map();
+  const rootOfCandidate = new Map();
+  const rootBatches = new Set();
+  const open = (root, fields) => {
+    const record = {
+      root,
+      prs: null,
+      startedAt: null,
+      lastAt: null,
+      inFlight: null,
+      settled: false,
+      partial: true,
+      culprits: [],
+      landed: [],
+      steps: 0,
+      recompositions: 0,
+      ...fields,
+    };
+    records.push(record);
+    byRoot.set(root, record);
+    return record;
+  };
+  /** The queue moved on to something else: every record but "keep" is over. */
+  const settleOthers = (keep) => {
+    for (const record of records) {
+      if (record !== keep) Object.assign(record, { settled: true, inFlight: null });
+    }
+  };
+  const segmentOf = (event) => {
+    const root = rootOfCandidate.get(candidateOf(event.batchId));
+    const record = root === undefined ? null : byRoot.get(root);
+    return record && !record.settled ? record : null;
+  };
+  const startSegment = (event) => {
+    const record = byRoot.get(event.root) ?? open(event.root);
+    if (record.settled) return;
+    settleOthers(record);
+    record.steps += 1;
+    if (event.recomposed === true) record.recompositions += 1;
+    record.inFlight = candidateOf(event.batchId);
+    record.lastAt = event.at;
+    rootOfCandidate.set(record.inFlight, record.root);
+  };
+
+  for (const event of ordered) {
+    if (event.type === "batch-started") {
+      if (event.kind === "segment" && typeof event.root === "string") startSegment(event);
+      else if (event.kind === "root") {
+        settleOthers(null);
+        rootBatches.add(candidateOf(event.batchId));
+      }
+      // Written before the fields existed: it may be a segment of a bisection still open.
+      else for (const record of records) if (!record.settled) record.partial = true;
+      continue;
+    }
+    const record = segmentOf(event);
+    if (!record) {
+      if (event.type !== "bisect-split") continue;
+      settleOthers(null);
+      open(String(event.batchId), {
+        prs: [...(event.prs ?? [])],
+        startedAt: event.at,
+        lastAt: event.at,
+        partial: !rootBatches.has(candidateOf(event.batchId)),
+      });
+      continue;
+    }
+    if (event.type === "culprit-found") addOnce(record.culprits, event.prs);
+    if (event.type === "landed" || event.type === "would-land") addOnce(record.landed, event.prs);
+    if (SEGMENT_CLOSERS.has(event.type) && record.inFlight === candidateOf(event.batchId)) {
+      record.inFlight = null;
+    }
+    record.lastAt = event.at;
+  }
+
+  return records.map((record) => {
+    const ended = record.inFlight === null;
+    const endedAt = ended ? record.lastAt : null;
+    const resolved = new Set([...record.culprits, ...record.landed]);
+    return {
+      root: record.root,
+      prs: record.prs,
+      startedAt: record.startedAt,
+      endedAt,
+      ended,
+      partial: record.partial,
+      culprits: record.culprits,
+      landed: record.landed,
+      unresolved: ended ? (record.prs ?? []).filter((n) => !resolved.has(n)) : [],
+      steps: record.steps,
+      recompositions: record.recompositions,
+      durationMs:
+        ended && record.startedAt !== null
+          ? Date.parse(endedAt) - Date.parse(record.startedAt)
+          : null,
+    };
+  });
+}

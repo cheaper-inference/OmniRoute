@@ -12,9 +12,10 @@
 //   npm run queue -- why <PR>           eligibility verdict + reasons, computed locally
 //   npm run queue -- history [--base <branch>] [--limit <n>]
 //   npm run queue -- history --archive --since <YYYY-MM-DD> [--until <YYYY-MM-DD>]
-//                            [--base <branch>]
+//                            [--base <branch>] [--bisections]
 //                                       every stored event of those UTC days as JSON lines, read
-//                                       from the commits of the state file (history-archive.mjs)
+//                                       from the commits of the state file (history-archive.mjs);
+//                                       --bisections prints one line per bisection instead
 //   global: --repo <owner/repo>  (default: `gh repo view`)
 //
 // Token: `gh auth token` (execFile, never a shell). Reads state from contracts.STATE_BRANCH via
@@ -46,7 +47,12 @@ import {
   validateState,
 } from "./contracts.mjs";
 import { createGitHubClient } from "./github.mjs";
-import { ArchiveRangeError, archiveRange, readArchive } from "./history-archive.mjs";
+import {
+  ArchiveRangeError,
+  archiveRange,
+  readArchive,
+  summarizeBisections,
+} from "./history-archive.mjs";
 
 export const QUEUE_WORKFLOW = "omni-queue.yml";
 
@@ -85,6 +91,7 @@ export const USAGE = [
   "                                           every stored event of those UTC days, one JSON",
   "                                           object per line, oldest first (read from the",
   "                                           commits of the state file; writes nothing)",
+  "          [--bisections]                   one JSON line per bisection of those events instead",
   "",
   "options:",
   "  --repo <owner/repo>                      repository (default: gh repo view)",
@@ -93,7 +100,7 @@ export const USAGE = [
 
 const COMMANDS = ["status", "add", "remove", "pause", "resume", "bless", "why", "history"];
 const VALUE_FLAGS = ["--base", "--limit", "--reason", "--repo", "--sha", "--since", "--until"];
-const BOOLEAN_FLAGS = ["--archive"];
+const BOOLEAN_FLAGS = ["--archive", "--bisections"];
 const ALLOWED_FLAGS = {
   status: ["--base"],
   add: [],
@@ -102,7 +109,7 @@ const ALLOWED_FLAGS = {
   resume: [],
   bless: ["--sha", "--reason"],
   why: [],
-  history: ["--base", "--limit", "--archive", "--since", "--until"],
+  history: ["--base", "--limit", "--archive", "--since", "--until", "--bisections"],
 };
 
 class UsageError extends Error {}
@@ -373,8 +380,9 @@ function archiveDays(flags) {
 
 /**
  * `history --archive`: the stored events of one base inside the days asked for, as JSON lines on
- * stdout (nothing else goes there), oldest first. Without --base it takes the one managed base
- * that has a state or labeled PRs, and asks for --base when there are several. Reads only.
+ * stdout (nothing else goes there), oldest first; with --bisections, one line per bisection found
+ * in them instead (history-archive.summarizeBisections). Without --base it takes the one managed
+ * base that has a state or labeled PRs, and asks for --base when there are several. Reads only.
  */
 async function cmdHistoryArchive(ctx) {
   const { gh, config, flags, out, err } = ctx;
@@ -394,14 +402,15 @@ async function cmdHistoryArchive(ctx) {
   }
   const archive = await readArchive({ gh, base, ...days });
   for (const warning of archive.warnings) err(`warning: ${warning}`);
-  for (const event of archive.events) out(JSON.stringify(event));
+  const lines = flags.bisections ? summarizeBisections(archive.events) : archive.events;
+  for (const line of lines) out(JSON.stringify(line));
   return 0;
 }
 
 async function cmdHistory(ctx) {
   const { gh, config, flags, out } = ctx;
   if (flags.archive) return cmdHistoryArchive(ctx);
-  for (const flag of ["since", "until"]) {
+  for (const flag of ["since", "until", "bisections"]) {
     if (flags[flag] !== undefined) throw new UsageError(`--${flag} needs --archive`);
   }
   let limit = 20;
