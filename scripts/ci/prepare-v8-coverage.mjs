@@ -43,6 +43,9 @@ const MAX_VERIFY_WORKERS = 16;
 // megabytes, so a byte budget bounds memory where a fixed count would stall behind one large
 // input or hold dozens of them.
 const VERIFY_AHEAD_BYTES = 256 * 1024 * 1024;
+// How long the fold waits for the input at its head. A thread that neither answers nor exits
+// would otherwise hold the job until its own timeout, an hour later and with no message.
+const VERIFY_STALL_MS = 5 * 60 * 1000;
 
 function identity({ candidateSha, runId, runAttempt }) {
   if (
@@ -656,8 +659,9 @@ function serveVerification({ total, sourceRoot, tree, verifiedSources, shards, f
   });
   parentPort.on("message", async ({ position, item }) => {
     try {
-      // Test-only faults: a worker that stops, or one that answers late.
+      // Test-only faults: a worker that stops, one that never answers, one that answers late.
       if (faults?.exitAt === position || faults?.exitAt === "all") process.exit(70);
+      if (faults?.hangAt === position) await new Promise(() => {});
       if (faults?.delayMs?.[position])
         await new Promise((done) => setTimeout(done, faults.delayMs[position]));
       const sample = await verifyCoverageSample({ ...item, ...shards.get(item.index) }, context);
@@ -675,11 +679,19 @@ function serveVerification({ total, sourceRoot, tree, verifiedSources, shards, f
  * first failing input of the fold, as the serial loop does. Backpressure: inputs are
  * dispatched ahead of the fold only while they stay under "window" inputs and "windowBytes"
  * raw bytes (one input always may run), and a sample is released once the caller folded it.
+ * An input that is not answered within "stallMs" of the fold reaching it fails the fold.
  */
 function startVerification(
   inputs,
   context,
-  { workers, window = Infinity, windowBytes = VERIFY_AHEAD_BYTES, faults, ...probe }
+  {
+    workers,
+    window = Infinity,
+    windowBytes = VERIFY_AHEAD_BYTES,
+    stallMs = VERIFY_STALL_MS,
+    faults,
+    ...probe
+  }
 ) {
   const outcomes = new Map();
   const waiting = new Map();
@@ -690,11 +702,20 @@ function startVerification(
   let taken = 0;
   let aheadBytes = 0;
   let closing = false;
+  const settled = new Set();
+  // The first outcome of an input stands: a failure is never replaced by a late answer.
   const settle = (position, outcome) => {
+    if (settled.has(position)) return;
+    settled.add(position);
     const waiter = waiting.get(position);
     waiting.delete(position);
     if (waiter) waiter(outcome);
     else outcomes.set(position, outcome);
+  };
+  const failure = (reason, position, detail) => {
+    const { index, name } = inputs[position];
+    const report = JSON.stringify({ shard: index, rawInput: name, ...detail });
+    return new Error(`V8_EVIDENCE_INCOMPLETE:verification-worker-${reason} ${report}`);
   };
   const slots = Array.from({ length: workers }, () => ({ position: null, alive: true }));
   const dispatch = () => {
@@ -712,13 +733,7 @@ function startVerification(
   const lost = (slot, detail) => {
     if (closing || !slot.alive) return;
     slot.alive = false;
-    const failed = (position) => {
-      const { index, name } = inputs[position];
-      const report = JSON.stringify({ shard: index, rawInput: name, ...detail });
-      settle(position, {
-        error: new Error(`V8_EVIDENCE_INCOMPLETE:verification-worker-failed ${report}`),
-      });
-    };
+    const failed = (position) => settle(position, { error: failure("failed", position, detail) });
     if (slot.position !== null) failed(slot.position);
     slot.position = null;
     // No worker left: every input nobody verified fails. None is ever skipped.
@@ -744,6 +759,10 @@ function startVerification(
       dispatch();
     });
     slot.worker.on("error", (error) => lost(slot, { reason: String(error?.message ?? error) }));
+    // An answer this thread cannot read is a failed input, not a missing one.
+    slot.worker.on("messageerror", (error) =>
+      lost(slot, { reason: `unreadable answer: ${String(error?.message ?? error)}` })
+    );
     slot.worker.on("exit", (exitCode) => lost(slot, { exitCode }));
   }
   function spawnVerifier() {
@@ -765,11 +784,23 @@ function startVerification(
       while (taken < position) aheadBytes -= inputs[taken++].bytes;
       dispatch();
       return new Promise((done, fail) => {
-        const deliver = ({ sample, error }) => (error ? fail(error) : done(sample));
+        let watchdog;
+        const deliver = ({ sample, error }) => {
+          clearTimeout(watchdog);
+          if (error) fail(error);
+          else done(sample);
+        };
         if (outcomes.has(position)) {
           deliver(outcomes.get(position));
           outcomes.delete(position);
-        } else waiting.set(position, deliver);
+          return;
+        }
+        waiting.set(position, deliver);
+        // The caller closes the pool when the fold fails, which ends the silent thread.
+        watchdog = setTimeout(
+          () => settle(position, { error: failure("stalled", position, { stalledMs: stallMs }) }),
+          stallMs
+        );
       });
     },
     close,

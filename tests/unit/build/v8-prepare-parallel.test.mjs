@@ -482,6 +482,30 @@ test("an error crosses a thread with its class, name, fields, cause and members"
   assert.equal(sent("plain text").message, "plain text");
 });
 
+test("a worker that never answers fails the preparation instead of hanging", posix, async () => {
+  const started = Date.now();
+  const error = await failure(
+    optionsFor(fixture.directory, {
+      workers: 2,
+      // Long enough for the threads to start on a busy machine, short enough for a test.
+      verification: { stallMs: 8_000, faults: { hangAt: 7 } },
+    })
+  );
+  assert.match(error.message, /^V8_EVIDENCE_INCOMPLETE:verification-worker-stalled /);
+  assert.deepEqual(JSON.parse(error.message.slice(error.message.indexOf("{"))), {
+    shard: (7 % TOTAL) + 1,
+    rawInput: rawName(7),
+    stalledMs: 8_000,
+  });
+  assert.ok(Date.now() - started < 60_000, "the deadline, not a job timeout, ends the wait");
+  // The deadline is per input at the head of the fold: a slow input within it still passes.
+  const slow = await prepared({
+    workers: 2,
+    verification: { stallMs: 30_000, faults: { delayMs: { 7: 800 } } },
+  });
+  assert.equal(slow.receipt.status, "COMPLETE");
+});
+
 test("a worker that dies fails the preparation instead of skipping its input", posix, async () => {
   const error = await failure(
     optionsFor(fixture.directory, { workers: 2, verification: { faults: { exitAt: 7 } } })
