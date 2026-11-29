@@ -1,0 +1,221 @@
+// scripts/merge-queue/history-archive.mjs — the queue history beyond the last HISTORY_LIMIT
+// events of the state document, and what a reader derives from it. Read-only: nothing here writes.
+//
+// Where the history comes from. Every save of state/<base>.json is one commit of the WHOLE
+// document on contracts.STATE_BRANCH (state.mjs, Contents API), and an event leaves the document
+// only after HISTORY_LIMIT newer ones. No save adds that many events, so every event ever stored
+// is in at least one commit of that file: the full history is the union of the "history" of those
+// snapshots. There is no second file and no second write that could disagree with the state; the
+// price is that the state branch must never be rewritten (docs/ops/OMNI_QUEUE.md, "History beyond
+// the last 200 events").
+//
+// Cost: one listing request per 100 commits of the file, then one Contents request per snapshot
+// (a document over 1 MB costs a second one, github.getFileContent). The live queue saved 22 to 65
+// times a day in its first ten days (about 82 KB each): some 25 to 70 requests per day of
+// history, one at a time through the client, which waits out a rate limit on its own.
+
+import { HISTORY_LIMIT, STATE_BRANCH, stateFilePath } from "./contracts.mjs";
+
+/**
+ * Snapshots listed BEFORE the first instant of --since. An event's "at" is the runner's clock when
+ * the tick emitted it, and the commit that first stores it is dated by GitHub when the tick
+ * saves: later, unless the runner's clock runs ahead of GitHub's. The lead only has to cover that
+ * skew (seconds in practice); an hour costs two or three snapshots.
+ */
+export const ARCHIVE_LEAD_MINUTES = 60;
+
+/**
+ * Snapshots listed AFTER the last instant of --until. A tick stores an event when it saves, at the
+ * end of its run, and the tick job runs for at most 30 minutes (timeout-minutes of the tick job
+ * in .github/workflows/omni-queue.yml); a tick whose save loses the compare-and-swap is redone
+ * and emits its events again with a new "at". So an event of the last day is first stored at most
+ * 30 minutes after it, plus the same clock skew: two hours leave room for a longer job timeout.
+ * Later snapshots still hold it (for 200 more events) but are not needed.
+ */
+export const ARCHIVE_TAIL_MINUTES = 120;
+
+/** A snapshot of the state file could not be read or is not a state document of the base. */
+export class ArchiveError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "ArchiveError";
+  }
+}
+
+/** --since / --until are not UTC days in order (a usage error for the CLI). */
+export class ArchiveRangeError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "ArchiveRangeError";
+  }
+}
+
+const isRecord = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
+/** JSON with the keys of every object sorted: equal values give equal text, whatever the order. */
+export function canonicalJson(value) {
+  if (Array.isArray(value)) return "[" + value.map((item) => canonicalJson(item)).join(",") + "]";
+  if (!isRecord(value)) return JSON.stringify(value) ?? "null";
+  const entries = Object.keys(value)
+    .filter((key) => value[key] !== undefined)
+    .sort()
+    .map((key) => JSON.stringify(key) + ":" + canonicalJson(value[key]));
+  return "{" + entries.join(",") + "}";
+}
+
+const DAY_MS = 24 * 60 * 60_000;
+
+/** First instant (ms) of UTC day "YYYY-MM-DD"; throws ArchiveRangeError on anything else. */
+function dayStart(day, flag) {
+  const text = String(day ?? "");
+  const ms = /^\d{4}-\d{2}-\d{2}$/.test(text) ? Date.parse(text + "T00:00:00.000Z") : NaN;
+  if (Number.isNaN(ms) || new Date(ms).toISOString().slice(0, 10) !== text) {
+    throw new ArchiveRangeError(
+      flag + " must be a UTC day as YYYY-MM-DD, got " + JSON.stringify(text)
+    );
+  }
+  return ms;
+}
+
+/**
+ * The events asked for and the snapshots that can hold them. Events: "at" in [from, to), whole
+ * UTC days, --until included (no --until: no upper bound). Snapshots: commits dated from
+ * ARCHIVE_LEAD_MINUTES before "from" to ARCHIVE_TAIL_MINUTES after "to".
+ * @param {{since: string, until?: string}} input   UTC days "YYYY-MM-DD"
+ * @returns {{from: string, to: string|null, listSince: string, listUntil: string|null}}
+ */
+export function archiveRange({ since, until } = {}) {
+  const from = dayStart(since, "--since");
+  const iso = (ms) => new Date(ms).toISOString();
+  const listSince = iso(from - ARCHIVE_LEAD_MINUTES * 60_000);
+  if (until === undefined || until === null) {
+    return { from: iso(from), to: null, listSince, listUntil: null };
+  }
+  const last = dayStart(until, "--until");
+  if (last < from) {
+    throw new ArchiveRangeError("--until " + until + " is before --since " + since);
+  }
+  const to = last + DAY_MS;
+  return {
+    from: iso(from),
+    to: iso(to),
+    listSince,
+    listUntil: iso(to + ARCHIVE_TAIL_MINUTES * 60_000),
+  };
+}
+
+/**
+ * Union of history snapshots fed oldest first. An event is its canonical JSON: the same event
+ * seen in any number of snapshots is one event. Events that are really identical (same instant,
+ * same fields) carry no counter or index to tell them apart: they count as many times as the
+ * single snapshot that shows them most, so two of them stored side by side stay two, and one
+ * seen in two hundred snapshots stays one.
+ *
+ * A gap is reported when a snapshot whose window is full (limit events) does not hold the last
+ * event of the snapshot before it: more than limit events were stored between the two, so some
+ * may be in no snapshot. A tick never does that; a document edited by hand can.
+ * @param {{keep?: (event: object) => boolean, limit?: number}} [options]
+ *   keep: the events to return (default all); the gap check reads every event either way
+ */
+export function createArchiveMerger({ keep = () => true, limit = HISTORY_LIMIT } = {}) {
+  const counted = new Map();
+  const events = [];
+  const gaps = [];
+  let previous = null;
+  return {
+    add(id, history) {
+      const seen = new Map();
+      for (const event of history) {
+        const key = canonicalJson(event);
+        const times = (seen.get(key) ?? 0) + 1;
+        seen.set(key, times);
+        if (times <= (counted.get(key) ?? 0) || !keep(event)) continue;
+        counted.set(key, times);
+        events.push(event);
+      }
+      if (previous?.last && history.length >= limit && !seen.has(previous.last)) {
+        gaps.push({ after: previous.id, before: id });
+      }
+      previous = { id, last: history.length ? canonicalJson(history.at(-1)) : previous?.last };
+    },
+    result() {
+      // Stable: events of one instant keep the order they were stored in.
+      const ordered = [...events].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+      return { events: ordered, gaps: [...gaps] };
+    },
+  };
+}
+
+/**
+ * @param {{id: string, history: object[]}[]} snapshots   oldest first
+ * @param {{keep?: (event: object) => boolean, limit?: number}} [options]
+ * @returns {{events: object[], gaps: {after: string, before: string}[]}}
+ */
+export function mergeSnapshots(snapshots, options) {
+  const merger = createArchiveMerger(options);
+  for (const { id, history } of snapshots) merger.add(id, history);
+  return merger.result();
+}
+
+/** The "history" of the state file at one commit; ArchiveError when it cannot be trusted. */
+async function readSnapshot(gh, { path, sha, base, branch }) {
+  const where = branch + ":" + path + " at commit " + sha.slice(0, 12);
+  const refuse = (why) => {
+    throw new ArchiveError(where + " " + why + "; refusing to print a history with a hole");
+  };
+  const file = await gh.getFileContent(path, sha);
+  if (!file) refuse("cannot be read (was " + branch + " rewritten?)");
+  let doc;
+  try {
+    doc = JSON.parse(file.content);
+  } catch (error) {
+    refuse("is not valid JSON (" + error.message + ")");
+  }
+  if (!isRecord(doc) || !Array.isArray(doc.history)) refuse("has no history list");
+  if (doc.base !== base) refuse("is the state of " + JSON.stringify(doc.base ?? null));
+  const bad = doc.history.findIndex(
+    (e) => !isRecord(e) || typeof e.type !== "string" || Number.isNaN(Date.parse(e.at))
+  );
+  if (bad >= 0) refuse("has a history entry without a type and a time (history[" + bad + "])");
+  return doc.history;
+}
+
+/**
+ * The stored events of base with "at" inside the days asked for, oldest first: the union of the
+ * history of every snapshot of its state file that can hold one (archiveRange). Only reads
+ * (gh.listPathCommits, gh.getFileContent). Throws ArchiveError rather than return a history with
+ * a hole when a listed commit cannot be read or is not a state document of the base.
+ * @param {{gh: object, base: string, since: string, until?: string, branch?: string}} input
+ * @returns {Promise<{events: object[], snapshots: number, warnings: string[]}>}
+ *   snapshots: how many were read; warnings: pairs of snapshots that do not overlap
+ */
+export async function readArchive({ gh, base, since, until, branch = STATE_BRANCH }) {
+  const range = archiveRange({ since, until });
+  const path = stateFilePath(base);
+  const commits = await gh.listPathCommits(path, {
+    ref: branch,
+    since: range.listSince,
+    ...(range.listUntil ? { until: range.listUntil } : {}),
+  });
+  const from = Date.parse(range.from);
+  const to = range.to === null ? Infinity : Date.parse(range.to);
+  const merger = createArchiveMerger({
+    keep: (event) => Date.parse(event.at) >= from && Date.parse(event.at) < to,
+  });
+  // Oldest first, one at a time: each snapshot is merged and dropped before the next is read.
+  for (const { sha } of [...commits].reverse()) {
+    merger.add(sha, await readSnapshot(gh, { path, sha, base, branch }));
+  }
+  const { events, gaps } = merger.result();
+  const warnings = gaps.map(
+    ({ after, before }) =>
+      "the snapshots at commits " +
+      after.slice(0, 12) +
+      " and " +
+      before.slice(0, 12) +
+      " of " +
+      path +
+      " do not overlap: events between them may be missing"
+  );
+  return { events, snapshots: commits.length, warnings };
+}

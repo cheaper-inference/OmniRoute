@@ -125,6 +125,11 @@ export class GitHubError extends Error {
  * @property {(path: string, ref: string) => Promise<{content: string, sha: string}|null>} getFileContent
  * @property {(path: string, ref: string) => Promise<{name: string, path: string, type: string,
  *            sha: string}[]>} listDirectory   [] when the directory or the ref is absent
+ * @property {(path: string, opts: {ref: string, since?: string, until?: string,
+ *            maxPages?: number}) => Promise<{sha: string, date: string}[]>} listPathCommits
+ *            the commits reachable from `ref` that changed `path`, newest first, each with its
+ *            committer date; `since` / `until` (ISO) bound that date. [] when the ref is absent.
+ *            Never truncated: more than `maxPages` pages (default 100, of 100 commits) throws
  * @property {(path: string, input: {branch: string, message: string, content: string,
  *            sha?: string|null}) => Promise<{ok: true, sha: string}|{ok: false,
  *            conflict: true}>} putFileContent   409/422 sha mismatch → conflict
@@ -167,6 +172,8 @@ const DEFAULT_USER_AGENT = "omni-queue";
 const API_VERSION = "2022-11-28";
 const PER_PAGE = 100;
 const MAX_PAGES = 50;
+/** listPathCommits reads at most this many pages (of PER_PAGE commits) before it throws. */
+const PATH_COMMITS_MAX_PAGES = 100;
 const MAX_STATUS_DESCRIPTION = 140;
 const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
 
@@ -882,6 +889,32 @@ export function createGitHubClient(options) {
         type: String(e.type ?? ""),
         sha: String(e.sha ?? ""),
       }));
+    },
+
+    async listPathCommits(path, { ref, since, until, maxPages = PATH_COMMITS_MAX_PAGES } = {}) {
+      const commits = [];
+      let next = r("/commits");
+      let query = { per_page: PER_PAGE, sha: ref, path, since, until };
+      for (let page = 0; next; page++) {
+        // Unlike paginate, never a shorter list in silence: the caller unions what it reads.
+        if (page >= maxPages) {
+          throw new Error(
+            `listPathCommits: ${path} has more than ${maxPages} page(s) of commits here: ` +
+              "narrow the range"
+          );
+        }
+        const res = await request("GET", next, { query, allowStatuses: page === 0 ? [404] : [] });
+        if (res.status === 404) return [];
+        for (const raw of unwrapItems(res.data)) {
+          commits.push({
+            sha: String(raw?.sha ?? ""),
+            date: String(raw?.commit?.committer?.date ?? ""),
+          });
+        }
+        next = parseLinkHeader(res.headers.get("link")).next ?? null;
+        query = undefined; // the next URL already carries every query parameter
+      }
+      return commits;
     },
 
     async putFileContent(path, { branch, message, content, sha }) {

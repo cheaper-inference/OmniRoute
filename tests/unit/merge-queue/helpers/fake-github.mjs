@@ -98,7 +98,10 @@
 //   - DELETE /issues/comments/:id removes a comment (404 when absent);
 //   - PATCH /issues/:n with state "closed" stamps closed_at (fake.now), with "open" clears it;
 //   - GET /issues honors `since` (updated_at at or after it), as GitHub does;
-//   - GET /contents/<dir> lists the direct children [{type: "file"|"dir", name, path, sha}].
+//   - GET /contents/<dir> lists the direct children [{type: "file"|"dir", name, path, sha}];
+//   - every commit is dated fake.now() when it is created; GET /commits?sha=&path=&since=&until=
+//     lists, newest first, the first-parent commits of `sha` that changed `path` and are dated
+//     inside [since, until] (404 for an unknown `sha`).
 
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
@@ -349,7 +352,7 @@ export async function startFakeGitHub(options = {}) {
 
   function putCommit({ tree, parents, message }) {
     const sha = fakeSha({ tree, parents, message, n: fake.commits.size });
-    fake.commits.set(sha, { sha, tree, parents, message });
+    fake.commits.set(sha, { sha, tree, parents, message, date: fake.now() });
     return sha;
   }
 
@@ -603,6 +606,32 @@ export async function startFakeGitHub(options = {}) {
       },
     ],
 
+    [
+      "GET",
+      /^\/commits$/,
+      (req) => {
+        const start = resolveRef(req.query.sha ?? fake.repoInfo.default_branch);
+        if (!start) return notFound();
+        const path = req.query.path ?? null;
+        const blobAt = (commit) =>
+          fake.trees.get(commit.tree).find((e) => e.path === path)?.sha ?? null;
+        const since = req.query.since ? Date.parse(req.query.since) : -Infinity;
+        const until = req.query.until ? Date.parse(req.query.until) : Infinity;
+        const list = [];
+        for (let c = fake.commits.get(start); c; c = fake.commits.get(c.parents[0])) {
+          const parent = c.parents.length ? fake.commits.get(c.parents[0]) : null;
+          const touched = !path || blobAt(c) !== (parent ? blobAt(parent) : null);
+          const at = Date.parse(c.date);
+          if (!touched || at < since || at > until) continue;
+          list.push({
+            sha: c.sha,
+            commit: { message: c.message, committer: { date: c.date }, author: { date: c.date } },
+            parents: c.parents.map((sha) => ({ sha })),
+          });
+        }
+        return paginated(req, list);
+      },
+    ],
     [
       "GET",
       /^\/commits\/([0-9a-f]{40})\/check-runs$/,
