@@ -24,6 +24,25 @@ interface RuntimeStatus {
   envPath: string;
 }
 
+function stripSurroundingQuotes(value: string): string {
+  if (value.length < 2) return value;
+  const first = value[0];
+  const last = value[value.length - 1];
+  const isQuoted = (first === '"' && last === '"') || (first === "'" && last === "'");
+  return isQuoted ? value.slice(1, -1) : value;
+}
+
+function parseEnvLine(rawLine: string): { isAssignment: boolean; key?: string; value?: string } {
+  const line = rawLine.trim();
+  if (!line || line.startsWith("#")) return { isAssignment: false };
+  const withoutExport = line.startsWith("export ") ? line.slice(7).trim() : line;
+  const sep = withoutExport.indexOf("=");
+  if (sep <= 0) return { isAssignment: false };
+  const key = withoutExport.slice(0, sep).trim();
+  const value = stripSurroundingQuotes(withoutExport.slice(sep + 1).trim()).trim();
+  return { isAssignment: true, key, value };
+}
+
 function extractMistralApiKey(raw: string): string | null {
   const trimmed = raw.trim();
   if (!trimmed) return null;
@@ -31,49 +50,65 @@ function extractMistralApiKey(raw: string): string | null {
   const lines = trimmed.split(/\r?\n/);
   let sawKeyValueSyntax = false;
   for (const rawLine of lines) {
-    const line = rawLine.trim();
-    if (!line || line.startsWith("#")) continue;
-    const withoutExport = line.startsWith("export ") ? line.slice(7).trim() : line;
-    const sep = withoutExport.indexOf("=");
-    if (sep > 0) {
-      sawKeyValueSyntax = true;
-      const key = withoutExport.slice(0, sep).trim();
-      if (key === "MISTRAL_API_KEY") {
-        let value = withoutExport.slice(sep + 1).trim();
-        if (
-          value.length >= 2 &&
-          ((value.startsWith('"') && value.endsWith('"')) ||
-            (value.startsWith("'") && value.endsWith("'")))
-        ) {
-          value = value.slice(1, -1);
-        }
-        return value.trim() || null;
-      }
-    }
+    const parsed = parseEnvLine(rawLine);
+    if (!parsed.isAssignment) continue;
+    sawKeyValueSyntax = true;
+    if (parsed.key === "MISTRAL_API_KEY") return parsed.value || null;
   }
 
   if (sawKeyValueSyntax) return null;
-  if (lines.filter((l) => l.trim() && !l.trim().startsWith("#")).length === 1) {
-    return trimmed;
-  }
-  return null;
+  const nonEmpty = lines.filter((l) => l.trim() && !l.trim().startsWith("#"));
+  return nonEmpty.length === 1 ? trimmed : null;
 }
 
-export default function ImportMistralVibeAuthModal({
+function MistralVibeAutoDetectPanel({
+  checkingLocal,
+  runtimeStatus,
+  loading,
   onClose,
-  onSuccess,
-}: ImportMistralVibeAuthModalProps) {
+  onAutoImport,
+}: {
+  checkingLocal: boolean;
+  runtimeStatus: RuntimeStatus | null;
+  loading: boolean;
+  onClose: () => void;
+  onAutoImport: () => void;
+}) {
   const t = useTranslations("providers");
-  const notify = useNotificationStore();
+  return (
+    <SegmentedPanel value="auto" className="flex flex-col gap-3">
+      {checkingLocal ? (
+        <p className="text-sm text-text-muted">{t("checking")}</p>
+      ) : runtimeStatus?.hasLocalEnvKey ? (
+        <Notice variant="success" icon="check_circle">
+          {t("mistralVibeLocalEnvFound", { envPath: runtimeStatus.envPath })}
+        </Notice>
+      ) : (
+        <Notice variant="warning" icon="info">
+          {t("mistralVibeLocalEnvMissing", {
+            envPath: runtimeStatus?.envPath || "$VIBE_HOME/.env",
+          })}
+        </Notice>
+      )}
+      <div className="flex justify-end gap-2">
+        <Button variant="ghost" onClick={onClose} disabled={loading}>
+          {t("cancel")}
+        </Button>
+        <Button
+          onClick={onAutoImport}
+          loading={loading}
+          disabled={checkingLocal || !runtimeStatus?.hasLocalEnvKey}
+        >
+          {t("mistralVibeAutoImportButton")}
+        </Button>
+      </div>
+    </SegmentedPanel>
+  );
+}
 
-  const [tab, setTab] = useState<"auto" | "upload" | "paste">("auto");
+function useMistralVibeRuntimeStatus() {
   const [runtimeStatus, setRuntimeStatus] = useState<RuntimeStatus | null>(null);
   const [checkingLocal, setCheckingLocal] = useState(true);
-  const [pasteText, setPasteText] = useState("");
-  const [detectedKey, setDetectedKey] = useState<string | null>(null);
-  const [parseError, setParseError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -91,6 +126,52 @@ export default function ImportMistralVibeAuthModal({
     };
   }, []);
 
+  return { runtimeStatus, checkingLocal };
+}
+
+async function postVibeImport(
+  url: string,
+  body: Record<string, unknown>,
+  failMessage: string,
+  successMessage: string,
+  onSuccess: () => void,
+  setLoading: (loading: boolean) => void,
+  setError: (error: string | null) => void,
+  notifySuccess: (msg: string) => void
+) {
+  setLoading(true);
+  setError(null);
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = (await res.json().catch(() => ({}))) as { error?: string };
+    if (!res.ok) {
+      setError(data.error || failMessage);
+      return;
+    }
+    notifySuccess(successMessage);
+    onSuccess();
+  } catch {
+    setError(failMessage);
+  } finally {
+    setLoading(false);
+  }
+}
+
+function useMistralVibeImportModal(onSuccess: () => void) {
+  const t = useTranslations("providers");
+  const notify = useNotificationStore();
+  const [tab, setTab] = useState<"auto" | "upload" | "paste">("auto");
+  const { runtimeStatus, checkingLocal } = useMistralVibeRuntimeStatus();
+  const [pasteText, setPasteText] = useState("");
+  const [detectedKey, setDetectedKey] = useState<string | null>(null);
+  const [parseError, setParseError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
   function applyInputText(raw: string) {
     if (!raw.trim()) {
       setDetectedKey(null);
@@ -98,71 +179,69 @@ export default function ImportMistralVibeAuthModal({
       return;
     }
     const key = extractMistralApiKey(raw);
-    if (!key) {
-      setDetectedKey(null);
-      setParseError(t("mistralVibeInvalidInput"));
-      return;
-    }
     setDetectedKey(key);
-    setParseError(null);
+    setParseError(key ? null : t("mistralVibeInvalidInput"));
   }
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = (ev) => {
-      applyInputText(String(ev.target?.result ?? ""));
-    };
+    reader.onload = (ev) => applyInputText(String(ev.target?.result ?? ""));
     reader.readAsText(file);
   }
 
-  async function handleAutoImport() {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/oauth/mistral-vibe/auto-import", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({}),
-      });
-      const data = (await res.json().catch(() => ({}))) as { error?: string };
-      if (!res.ok) {
-        setError(data.error || t("mistralVibeAutoImportFailed"));
-        return;
-      }
-      notify.success(t("mistralVibeAutoImportSuccess"));
-      onSuccess();
-    } catch {
-      setError(t("mistralVibeAutoImportFailed"));
-    } finally {
-      setLoading(false);
-    }
-  }
+  const runImport = (url: string, body: Record<string, unknown>, failKey: string, okKey: string) =>
+    postVibeImport(
+      url,
+      body,
+      t(failKey),
+      t(okKey),
+      onSuccess,
+      setLoading,
+      setError,
+      notify.success
+    );
 
-  async function handleImportToken() {
-    if (!detectedKey) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/oauth/mistral-vibe/import-token", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: detectedKey }),
-      });
-      const data = (await res.json().catch(() => ({}))) as { error?: string };
-      if (!res.ok) {
-        setError(data.error || t("mistralVibeImportFailed"));
-        return;
-      }
-      notify.success(t("mistralVibeImportSuccess"));
-      onSuccess();
-    } catch {
-      setError(t("mistralVibeImportFailed"));
-    } finally {
-      setLoading(false);
-    }
-  }
+  return {
+    tab,
+    setTab,
+    runtimeStatus,
+    checkingLocal,
+    pasteText,
+    setPasteText,
+    detectedKey,
+    parseError,
+    loading,
+    error,
+    setError,
+    applyInputText,
+    handleFileChange,
+    handleAutoImport: () =>
+      runImport(
+        "/api/oauth/mistral-vibe/auto-import",
+        {},
+        "mistralVibeAutoImportFailed",
+        "mistralVibeAutoImportSuccess"
+      ),
+    handleImportToken: () =>
+      detectedKey
+        ? runImport(
+            "/api/oauth/mistral-vibe/import-token",
+            { token: detectedKey },
+            "mistralVibeImportFailed",
+            "mistralVibeImportSuccess"
+          )
+        : Promise.resolve(),
+  };
+}
+
+export default function ImportMistralVibeAuthModal({
+  onClose,
+  onSuccess,
+}: ImportMistralVibeAuthModalProps) {
+  const t = useTranslations("providers");
+  const state = useMistralVibeImportModal(onSuccess);
 
   return (
     <Modal isOpen onClose={onClose} title={t("mistralVibeImportTitle")} size="md">
@@ -174,10 +253,10 @@ export default function ImportMistralVibeAuthModal({
         </p>
 
         <SegmentedTabs
-          value={tab}
+          value={state.tab}
           onChange={(next) => {
-            setTab(next as typeof tab);
-            setError(null);
+            state.setTab(next as typeof state.tab);
+            state.setError(null);
           }}
           className="gap-4"
         >
@@ -191,80 +270,91 @@ export default function ImportMistralVibeAuthModal({
             ]}
           />
 
-          <SegmentedPanel value="auto" className="flex flex-col gap-3">
-            {checkingLocal ? (
-              <p className="text-sm text-text-muted">{t("checking")}</p>
-            ) : runtimeStatus?.hasLocalEnvKey ? (
-              <Notice variant="success" icon="check_circle">
-                {t("mistralVibeLocalEnvFound", { envPath: runtimeStatus.envPath })}
-              </Notice>
-            ) : (
-              <Notice variant="warning" icon="info">
-                {t("mistralVibeLocalEnvMissing", {
-                  envPath: runtimeStatus?.envPath || "$VIBE_HOME/.env",
-                })}
-              </Notice>
-            )}
-            <div className="flex justify-end gap-2">
-              <Button variant="ghost" onClick={onClose} disabled={loading}>
-                {t("cancel")}
-              </Button>
-              <Button
-                onClick={handleAutoImport}
-                loading={loading}
-                disabled={checkingLocal || !runtimeStatus?.hasLocalEnvKey}
-              >
-                {t("mistralVibeAutoImportButton")}
-              </Button>
-            </div>
-          </SegmentedPanel>
+          <MistralVibeAutoDetectPanel
+            checkingLocal={state.checkingLocal}
+            runtimeStatus={state.runtimeStatus}
+            loading={state.loading}
+            onClose={onClose}
+            onAutoImport={state.handleAutoImport}
+          />
 
-          <SegmentedPanel value="upload" className="flex flex-col gap-3">
-            <Input
-              type="file"
-              accept=".env,.txt,text/plain"
-              aria-label={t("mistralVibeUploadLabel")}
-              onChange={handleFileChange}
-              inputClassName="cursor-pointer py-1 file:mr-3 file:rounded file:border-0 file:bg-bg-subtle file:px-3 file:py-1 file:text-sm file:font-medium file:text-text-main"
-            />
-          </SegmentedPanel>
+          <MistralVibeUploadPanel onFileChange={state.handleFileChange} />
 
-          <SegmentedPanel value="paste" className="flex flex-col gap-3">
-            <Textarea
-              mono
-              className="h-28 resize-none text-sm"
-              aria-label={t("mistralVibePasteLabel")}
-              placeholder={t("mistralVibePastePlaceholder")}
-              value={pasteText}
-              onChange={(e) => {
-                setPasteText(e.target.value);
-                applyInputText(e.target.value);
-              }}
-            />
-          </SegmentedPanel>
+          <MistralVibePastePanel
+            pasteText={state.pasteText}
+            onTextChange={(nextText) => {
+              state.setPasteText(nextText);
+              state.applyInputText(nextText);
+            }}
+          />
         </SegmentedTabs>
 
-        {tab !== "auto" && parseError && <p className="text-sm text-error">{parseError}</p>}
-
-        {tab !== "auto" && detectedKey && (
+        {state.tab !== "auto" && state.parseError && (
+          <p className="text-sm text-error">{state.parseError}</p>
+        )}
+        {state.tab !== "auto" && state.detectedKey && (
           <Notice variant="success" icon="check_circle">
             {t("mistralVibeValidKeyDetected")}
           </Notice>
         )}
+        {state.error && <p className="text-sm text-error">{state.error}</p>}
 
-        {error && <p className="text-sm text-error">{error}</p>}
-
-        {tab !== "auto" && (
+        {state.tab !== "auto" && (
           <div className="flex justify-end gap-2 pt-2">
-            <Button variant="ghost" onClick={onClose} disabled={loading}>
+            <Button variant="ghost" onClick={onClose} disabled={state.loading}>
               {t("cancel")}
             </Button>
-            <Button onClick={handleImportToken} loading={loading} disabled={!detectedKey}>
-              {loading ? t("mistralVibeSaving") : t("mistralVibeSaveConnection")}
+            <Button
+              onClick={state.handleImportToken}
+              loading={state.loading}
+              disabled={!state.detectedKey}
+            >
+              {state.loading ? t("mistralVibeSaving") : t("mistralVibeSaveConnection")}
             </Button>
           </div>
         )}
       </div>
     </Modal>
+  );
+}
+
+function MistralVibeUploadPanel({
+  onFileChange,
+}: {
+  onFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+}) {
+  const t = useTranslations("providers");
+  return (
+    <SegmentedPanel value="upload" className="flex flex-col gap-3">
+      <Input
+        type="file"
+        accept=".env,.txt,text/plain"
+        aria-label={t("mistralVibeUploadLabel")}
+        onChange={onFileChange}
+        inputClassName="cursor-pointer py-1 file:mr-3 file:rounded file:border-0 file:bg-bg-subtle file:px-3 file:py-1 file:text-sm file:font-medium file:text-text-main"
+      />
+    </SegmentedPanel>
+  );
+}
+
+function MistralVibePastePanel({
+  pasteText,
+  onTextChange,
+}: {
+  pasteText: string;
+  onTextChange: (value: string) => void;
+}) {
+  const t = useTranslations("providers");
+  return (
+    <SegmentedPanel value="paste" className="flex flex-col gap-3">
+      <Textarea
+        mono
+        className="h-28 resize-none text-sm"
+        aria-label={t("mistralVibePasteLabel")}
+        placeholder={t("mistralVibePastePlaceholder")}
+        value={pasteText}
+        onChange={(e) => onTextChange(e.target.value)}
+      />
+    </SegmentedPanel>
   );
 }

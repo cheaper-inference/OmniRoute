@@ -154,6 +154,24 @@ export function calculatePercentage(used, total) {
   return Math.round(((total - used) / total) * 100);
 }
 
+const MISTRAL_VIBE_PLAN_LABELS: Record<string, string> = {
+  FREE: "Free",
+  INDIVIDUAL: "Pro",
+  EDU: "Student",
+  TEAM: "Team",
+  API: "Studio",
+};
+
+function resolveMistralVibePersistedPlan(psd: Record<string, unknown>): string | null {
+  const planType =
+    typeof psd.vibePlanType === "string" ? psd.vibePlanType.trim().toLowerCase() : "";
+  if (planType === "api") return MISTRAL_VIBE_PLAN_LABELS.API;
+  const planName =
+    typeof psd.vibePlanName === "string" ? psd.vibePlanName.trim().toUpperCase() : "";
+  if (!planName) return null;
+  return MISTRAL_VIBE_PLAN_LABELS[planName] ?? normalizePlanCandidate(psd.vibePlanName);
+}
+
 /**
  * Resolve the best available plan label using live usage first, then persisted
  * provider-specific connection metadata.
@@ -181,6 +199,7 @@ export function resolvePlanValue(plan, providerSpecificData, providerId) {
     // usage service then reports the literal string "unknown" — see
     // open-sse/services/usage/codex.ts).
     psd.chatgptPlanType,
+    resolveMistralVibePersistedPlan(psd),
   ];
 
   if (livePlan && normalizePlanTier(livePlan).key !== "free") {

@@ -115,6 +115,120 @@ export async function fetchVibeWhoami(apiKey: string): Promise<JsonRecord> {
   }
 }
 
+type PollErrorResult = {
+  ok: false;
+  data: { error: string; error_description?: string };
+};
+
+function interpretVibePollStatus(
+  processId: string,
+  status: number,
+  data: Record<string, unknown>
+): PollErrorResult | { ok: true; exchangeToken: string } {
+  const state = text(data.status);
+  if (status === 410 || state === "expired") {
+    forgetVibeSignIn(processId);
+    return {
+      ok: false,
+      data: { error: "expired_token", error_description: "The sign-in page expired." },
+    };
+  }
+  if (state === "denied") {
+    forgetVibeSignIn(processId);
+    return {
+      ok: false,
+      data: { error: "access_denied", error_description: "The sign-in was refused." },
+    };
+  }
+  if (state === "error") {
+    forgetVibeSignIn(processId);
+    return {
+      ok: false,
+      data: {
+        error: "invalid_grant",
+        error_description: sanitizeErrorMessage(
+          text(data.message) || "Mistral ended the sign-in with an error."
+        ),
+      },
+    };
+  }
+  if (state === "pending" || (!state && status < 300)) {
+    return { ok: false, data: { error: "authorization_pending" } };
+  }
+  if (state !== "completed") {
+    return {
+      ok: false,
+      data: {
+        error: "invalid_response",
+        error_description: `Mistral answered the sign-in with an unknown status: ${state || status}`,
+      },
+    };
+  }
+  const exchangeToken = text(data.exchange_token);
+  if (!exchangeToken) {
+    forgetVibeSignIn(processId);
+    return {
+      ok: false,
+      data: {
+        error: "invalid_grant",
+        error_description: "The sign-in completed without an exchange token. Start again.",
+      },
+    };
+  }
+  return { ok: true, exchangeToken };
+}
+
+async function exchangeVibeCodeForToken(
+  processId: string,
+  exchangeToken: string,
+  verifier: string
+) {
+  const exchangeUrl = `${MISTRAL_VIBE_SIGN_IN_URL}/${encodeURIComponent(processId)}/exchange`;
+  const exchanged = await askConsole(exchangeUrl, {
+    method: "POST",
+    body: { exchange_token: exchangeToken, code_verifier: verifier },
+  });
+  forgetVibeSignIn(processId);
+
+  if (exchanged.status === 403 && Number(exchanged.data.error_code) === 9004) {
+    return {
+      ok: false,
+      data: {
+        error: "access_denied",
+        error_description:
+          "This Mistral workspace cannot issue a Vibe key. Sign in again and pick a Vibe plan workspace.",
+      },
+    };
+  }
+  const apiKey = text(exchanged.data.api_key);
+  if (exchanged.status >= 300 || !apiKey) {
+    return {
+      ok: false,
+      data: {
+        error: "invalid_grant",
+        error_description: sanitizeErrorMessage(
+          text(exchanged.data.message) ||
+            `Mistral did not finish the sign-in (${exchanged.status}).`
+        ),
+      },
+    };
+  }
+
+  // The plan decides which budget the key spends, so record it at sign-in
+  // time; on-demand refresh reads whoami again anyway.
+  const whoami = await fetchVibeWhoami(apiKey);
+  return {
+    ok: true,
+    data: {
+      access_token: apiKey,
+      token_type: "Bearer",
+      plan_type: whoami.planType,
+      plan_name: whoami.planName,
+      workspace_name: whoami.workspaceName,
+    },
+  };
+}
+
 export const mistralVibe = {
   config: MISTRAL_VIBE_CONFIG,
   flowType: "device_code" as const,
@@ -186,110 +300,17 @@ export const mistralVibe = {
     }
 
     const { status, data } = await askConsole(pending.pollUrl);
-    const state = text(data.status);
+    const pollState = interpretVibePollStatus(processId, status, data);
+    if (!pollState.ok) return pollState;
 
-    if (status === 410 || state === "expired") {
-      forgetVibeSignIn(processId);
-      return {
-        ok: false,
-        data: { error: "expired_token", error_description: "The sign-in page expired." },
-      };
-    }
-    if (state === "denied") {
-      forgetVibeSignIn(processId);
-      return {
-        ok: false,
-        data: { error: "access_denied", error_description: "The sign-in was refused." },
-      };
-    }
-    if (state === "error") {
-      forgetVibeSignIn(processId);
-      return {
-        ok: false,
-        data: {
-          error: "invalid_grant",
-          error_description: sanitizeErrorMessage(
-            text(data.message) || "Mistral ended the sign-in with an error."
-          ),
-        },
-      };
-    }
-    if (state === "pending" || (!state && status < 300)) {
-      return { ok: false, data: { error: "authorization_pending" } };
-    }
-    if (state !== "completed") {
-      return {
-        ok: false,
-        data: {
-          error: "invalid_response",
-          error_description: `Mistral answered the sign-in with an unknown status: ${state || status}`,
-        },
-      };
-    }
-
-    const exchangeToken = text(data.exchange_token);
     const verifier = text(codeVerifier);
-    if (!exchangeToken) {
-      forgetVibeSignIn(processId);
-      return {
-        ok: false,
-        data: {
-          error: "invalid_grant",
-          error_description: "The sign-in completed without an exchange token. Start again.",
-        },
-      };
-    }
     if (!verifier) {
       return { ok: false, data: { error: "invalid_request" } };
     }
 
-    const exchangeUrl = `${MISTRAL_VIBE_SIGN_IN_URL}/${encodeURIComponent(processId)}/exchange`;
-    const exchanged = await askConsole(exchangeUrl, {
-      method: "POST",
-      body: { exchange_token: exchangeToken, code_verifier: verifier },
-    });
-    forgetVibeSignIn(processId);
-
-    if (exchanged.status === 403 && Number(exchanged.data.error_code) === 9004) {
-      return {
-        ok: false,
-        data: {
-          error: "access_denied",
-          error_description:
-            "This Mistral workspace cannot issue a Vibe key. Sign in again and pick a Vibe plan workspace.",
-        },
-      };
-    }
-    const apiKey = text(exchanged.data.api_key);
-    if (exchanged.status >= 300 || !apiKey) {
-      return {
-        ok: false,
-        data: {
-          error: "invalid_grant",
-          error_description: sanitizeErrorMessage(
-            text(exchanged.data.message) ||
-              `Mistral did not finish the sign-in (${exchanged.status}).`
-          ),
-        },
-      };
-    }
-
-    // The plan decides which budget the key spends, so record it at sign-in
-    // time; on-demand refresh reads whoami again anyway.
-    const whoami = await fetchVibeWhoami(apiKey);
-
     // Shaped like an OAuth token response so providers.ts::pollForToken's
     // generic `result.data.access_token` check and mapTokens() both apply.
-    return {
-      ok: true,
-      data: {
-        access_token: apiKey,
-        token_type: "Bearer",
-        plan_type: whoami.planType,
-        plan_name: whoami.planName,
-        workspace_name: whoami.workspaceName,
-      },
-    };
+    return exchangeVibeCodeForToken(processId, pollState.exchangeToken, verifier);
   },
 
   importToken: async (

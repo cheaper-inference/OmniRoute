@@ -31,7 +31,10 @@ export function deriveConfigFromRegistryModelsUrl(
       method: "GET",
       authHeader: "Authorization",
       authPrefix: "Bearer ",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(entry.extraHeaders ?? {}),
+      },
       parseResponse: parseRegistryModelsResponse,
     };
   }

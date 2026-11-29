@@ -114,132 +114,7 @@ function removeIsolatedVibeHome(dir: string): void {
   }
 }
 
-/**
- * Run one prompt through `vibe-acp`, streaming the deltas into `sink`.
- * Resolves with the turn's stop reason (`end_turn`, `max_tokens`, `cancelled`…).
- */
-export function runVibeAcpTurn(
-  input: ExecuteInput,
-  options: VibeAcpTurnExtendedOptions,
-  sink: VibeAcpStreamSink
-): { promise: Promise<string>; cancel: () => void } {
-  const { model, body, credentials, signal, log } = input;
-  const apiKey = resolveVibeApiKey(credentials);
-  const promptText = buildVibePromptText(body);
-  const vibeHome = createIsolatedVibeHome(options.vibeHomeParent);
-
-  let child: ChildProcess | null = null;
-  let stdinClosed = false;
-  let settled = false;
-  let cleaned = false;
-  let idCounter = 1;
-  let sessionId: string | null = null;
-  let lastStderr = "";
-
-  const pendingRequests = new Map<
-    number,
-    { resolve: (result: JsonRecord) => void; reject: (err: Error) => void }
-  >();
-
-  let resolveTurn: (value: string) => void = () => {};
-  let rejectTurn: (error: Error) => void = () => {};
-  const promise = new Promise<string>((resolve, reject) => {
-    resolveTurn = resolve;
-    rejectTurn = reject;
-  });
-
-  const settle = (fn: () => void) => {
-    if (settled) return;
-    settled = true;
-    fn();
-  };
-
-  const rejectAllPending = (reason: Error) => {
-    for (const { reject } of pendingRequests.values()) {
-      reject(reason);
-    }
-    pendingRequests.clear();
-  };
-
-  const finish = (stopReason: string) => {
-    rejectAllPending(new Error("ACP turn finished"));
-    settle(() => resolveTurn(stopReason));
-  };
-
-  const fail = (message: string) => {
-    const safe = sanitizeErrorMessage(message);
-    rejectAllPending(new Error(safe));
-    if (settled) return;
-    settle(() => {
-      sink.fail(safe);
-      rejectTurn(new Error(safe));
-    });
-  };
-
-  const killChild = (force = false) => {
-    if (!child || child.killed) return;
-    try {
-      child.kill(force ? "SIGKILL" : "SIGTERM");
-    } catch {
-      /* already gone */
-    }
-  };
-
-  const sendRequest = (method: string, params: unknown): Promise<JsonRecord> => {
-    if (!child || stdinClosed || child.stdin?.destroyed) {
-      return Promise.reject(new Error("Mistral Vibe ACP stdin is closed"));
-    }
-    const id = idCounter++;
-    return new Promise<JsonRecord>((resolve, reject) => {
-      pendingRequests.set(id, { resolve, reject });
-      try {
-        child!.stdin?.write(JSON.stringify({ jsonrpc: "2.0", id, method, params }) + "\n");
-      } catch (err) {
-        pendingRequests.delete(id);
-        reject(err instanceof Error ? err : new Error(String(err)));
-      }
-    });
-  };
-
-  const notify = (method: string, params: unknown): void => {
-    if (!child || stdinClosed || child.stdin?.destroyed) return;
-    try {
-      child.stdin?.write(JSON.stringify({ jsonrpc: "2.0", method, params }) + "\n");
-    } catch {
-      /* the close handler reports the failure */
-    }
-  };
-
-  const closeStdin = () => {
-    if (stdinClosed) return;
-    stdinClosed = true;
-    try {
-      child?.stdin?.end();
-    } catch {
-      /* ignore */
-    }
-  };
-
-  const stop = (stopReason: string) => {
-    finish(stopReason);
-    closeStdin();
-    const timer = setTimeout(() => killChild(true), KILL_GRACE_MS);
-    timer.unref?.();
-  };
-
-  const abort = () => {
-    if (settled) return;
-    if (sessionId) notify("session/cancel", { sessionId });
-    finish("cancelled");
-    killChild();
-    const timer = setTimeout(() => killChild(true), KILL_GRACE_MS);
-    timer.unref?.();
-  };
-
-  const binary = options.binary || resolveVibeAcpBinary(credentials);
-  const args = Array.isArray(options.args) ? options.args : [];
-  log?.info?.("MISTRAL_VIBE", `acp turn start model=${model} bin=${binary} vibeHome=${vibeHome}`);
-
+function buildVibeAcpEnv(vibeHome: string, apiKey: string | null): NodeJS.ProcessEnv {
   // The agent must never inherit a console-credential override: the connection's
   // key is the only identity this turn may use, and VIBE_HOME keeps its writes
   // inside the throwaway directory.
@@ -254,56 +129,240 @@ export function runVibeAcpTurn(
     delete env.MISTRAL_API_KEY;
   }
   delete env.VIBE_API_KEY;
+  return env;
+}
 
-  const timeoutMs =
-    typeof options.timeoutMs === "number" && options.timeoutMs > 0
-      ? options.timeoutMs
-      : DEFAULT_TURN_TIMEOUT_MS;
-  const timeoutTimer = setTimeout(() => {
-    if (settled) return;
-    fail(`Mistral Vibe ACP turn exceeded ${Math.round(timeoutMs / 1000)}s.`);
-    killChild();
-  }, timeoutMs);
-  timeoutTimer.unref?.();
+type PendingAcpRequest = { resolve: (result: JsonRecord) => void; reject: (err: Error) => void };
 
-  const onAbort = () => abort();
-  if (signal) signal.addEventListener("abort", onAbort);
+function dispatchAcpSessionUpdate(update: JsonRecord, sink: VibeAcpStreamSink): void {
+  const kind = update.sessionUpdate;
+  if (kind === "agent_message_chunk") {
+    const delta = extractContentText(update.content);
+    if (delta) sink.text(delta);
+    return;
+  }
+  if (kind === "agent_thought_chunk") {
+    const delta = extractContentText(update.content);
+    if (delta) sink.reasoning(delta);
+    return;
+  }
+  if (kind === "usage_update") {
+    sink.usage({ used: update.used, size: update.size, cost: update.cost });
+  }
+}
 
-  const cleanup = () => {
-    if (cleaned) return;
-    cleaned = true;
-    clearTimeout(timeoutTimer);
-    signal?.removeEventListener("abort", onAbort);
-    removeIsolatedVibeHome(vibeHome);
+function handleAcpResponseMessage(
+  message: AcpMessage,
+  pendingRequests: Map<number, PendingAcpRequest>,
+  fail: (message: string) => void
+): void {
+  if (message.id !== undefined && message.id !== null) {
+    const numericId = typeof message.id === "number" ? message.id : Number(message.id);
+    const pending = pendingRequests.get(numericId);
+    if (pending) {
+      pendingRequests.delete(numericId);
+      if (message.error) {
+        const detail = message.error.message || `code ${message.error.code ?? "unknown"}`;
+        pending.reject(new Error(`Mistral Vibe ACP error: ${detail}`));
+      } else {
+        pending.resolve(asRecord(message.result));
+      }
+      return;
+    }
+  }
+  if (message.error) {
+    const detail = message.error.message || `code ${message.error.code ?? "unknown"}`;
+    fail(`Mistral Vibe ACP error: ${detail}`);
+  }
+}
+
+interface AcpMessageContext {
+  sink: VibeAcpStreamSink;
+  pendingRequests: Map<number, PendingAcpRequest>;
+  respond: (id: number | string, result: unknown) => void;
+  respondError: (id: number | string, code: number, message: string) => void;
+  fail: (message: string) => void;
+}
+
+function dispatchAcpMessage(message: AcpMessage, ctx: AcpMessageContext): void {
+  if (message.method && message.id !== undefined && message.id !== null) {
+    if (message.method === "session/request_permission") {
+      // The proxy cannot vouch for a tool the client never asked for.
+      ctx.respond(message.id, { outcome: { outcome: "cancelled" } });
+      return;
+    }
+    ctx.respondError(message.id, -32601, `Unsupported client method ${message.method}`);
+    return;
+  }
+  if (message.method === "session/update") {
+    dispatchAcpSessionUpdate(asRecord(message.params?.update), ctx.sink);
+    return;
+  }
+  handleAcpResponseMessage(message, ctx.pendingRequests, ctx.fail);
+}
+
+interface AcpTurnController {
+  promise: Promise<string>;
+  pendingRequests: Map<number, PendingAcpRequest>;
+  isSettled: () => boolean;
+  setChild: (child: ChildProcess) => void;
+  setSessionId: (id: string) => void;
+  sendRequest: (method: string, params: unknown) => Promise<JsonRecord>;
+  respond: (id: number | string, result: unknown) => void;
+  respondError: (id: number | string, code: number, message: string) => void;
+  finish: (stopReason: string) => void;
+  fail: (message: string) => void;
+  killChild: (force?: boolean) => void;
+  stop: (stopReason: string) => void;
+  abort: () => void;
+}
+
+function createAcpFrameTransport() {
+  let child: ChildProcess | null = null;
+  let stdinClosed = false;
+
+  const writeFrame = (payload: unknown): boolean => {
+    if (!child || stdinClosed || child.stdin?.destroyed) return false;
+    try {
+      child.stdin?.write(JSON.stringify(payload) + "\n");
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const closeStdin = () => {
+    if (stdinClosed) return;
+    stdinClosed = true;
+    try {
+      child?.stdin?.end();
+    } catch {
+      /* ignore */
+    }
+  };
+  const killChild = (force = false) => {
+    if (!child || child.killed) return;
+    try {
+      child.kill(force ? "SIGKILL" : "SIGTERM");
+    } catch {
+      /* already gone */
+    }
   };
 
-  try {
-    child = spawn(binary, args, {
-      env,
-      stdio: ["pipe", "pipe", "pipe"],
-      windowsHide: true,
-      shell: false,
+  return {
+    setChild: (c: ChildProcess) => {
+      child = c;
+    },
+    isWritable: () => Boolean(child && !stdinClosed && !child.stdin?.destroyed),
+    writeFrame,
+    closeStdin,
+    killChild,
+  };
+}
+
+function createAcpTurnController(sink: VibeAcpStreamSink): AcpTurnController {
+  const io = createAcpFrameTransport();
+  let settled = false;
+  let idCounter = 1;
+  let sessionId: string | null = null;
+  const pendingRequests = new Map<number, PendingAcpRequest>();
+
+  let resolveTurn: (value: string) => void = () => {};
+  let rejectTurn: (error: Error) => void = () => {};
+  const promise = new Promise<string>((resolve, reject) => {
+    resolveTurn = resolve;
+    rejectTurn = reject;
+  });
+
+  const settle = (fn: () => void) => {
+    if (settled) return;
+    settled = true;
+    fn();
+  };
+  const rejectAllPending = (reason: Error) => {
+    for (const { reject } of pendingRequests.values()) reject(reason);
+    pendingRequests.clear();
+  };
+  const finish = (stopReason: string) => {
+    rejectAllPending(new Error("ACP turn finished"));
+    settle(() => resolveTurn(stopReason));
+  };
+  const fail = (message: string) => {
+    const safe = sanitizeErrorMessage(message);
+    rejectAllPending(new Error(safe));
+    if (settled) return;
+    settle(() => {
+      sink.fail(safe);
+      rejectTurn(new Error(safe));
     });
-  } catch (error) {
-    cleanup();
-    fail(
-      `Mistral Vibe ACP could not start (${binary}): ${
-        error instanceof Error ? error.message : String(error)
-      }`
-    );
-    return { promise, cancel: abort };
-  }
+  };
+  const stop = (stopReason: string) => {
+    finish(stopReason);
+    io.closeStdin();
+    setTimeout(() => io.killChild(true), KILL_GRACE_MS).unref?.();
+  };
+  const abort = () => {
+    if (settled) return;
+    if (sessionId)
+      io.writeFrame({ jsonrpc: "2.0", method: "session/cancel", params: { sessionId } });
+    finish("cancelled");
+    io.killChild();
+    setTimeout(() => io.killChild(true), KILL_GRACE_MS).unref?.();
+  };
+  const sendRequest = (method: string, params: unknown): Promise<JsonRecord> => {
+    if (!io.isWritable()) return Promise.reject(new Error("Mistral Vibe ACP stdin is closed"));
+    const id = idCounter++;
+    return new Promise<JsonRecord>((resolve, reject) => {
+      pendingRequests.set(id, { resolve, reject });
+      if (!io.writeFrame({ jsonrpc: "2.0", id, method, params })) {
+        pendingRequests.delete(id);
+        reject(new Error("Failed to write Mistral Vibe ACP request"));
+      }
+    });
+  };
+
+  return {
+    promise,
+    pendingRequests,
+    isSettled: () => settled,
+    setChild: io.setChild,
+    setSessionId: (id) => {
+      sessionId = id;
+    },
+    sendRequest,
+    respond: (id, result) => {
+      io.writeFrame({ jsonrpc: "2.0", id, result });
+    },
+    respondError: (id, code, message) => {
+      io.writeFrame({ jsonrpc: "2.0", id, error: { code, message } });
+    },
+    finish,
+    fail,
+    killChild: io.killChild,
+    stop,
+    abort,
+  };
+}
+
+function attachAcpChildListeners(
+  child: ChildProcess,
+  binary: string,
+  ctrl: AcpTurnController,
+  sink: VibeAcpStreamSink,
+  cleanup: () => void,
+  log: ExecuteInput["log"]
+): void {
+  let lastStderr = "";
+  let buffer = "";
 
   child.on("error", (error) => {
     const message =
       (error as NodeJS.ErrnoException).code === "ENOENT"
         ? `Mistral Vibe ACP binary not found (${binary}). Install it with \`pip install mistral-vibe\` or set the ACP binary on the connection.`
         : `Mistral Vibe ACP process error: ${error.message}`;
-    fail(message);
+    ctrl.fail(message);
     cleanup();
   });
 
-  let buffer = "";
   child.stdout?.on("data", (chunk: Buffer) => {
     buffer += chunk.toString("utf8");
     let newline: number;
@@ -311,14 +370,17 @@ export function runVibeAcpTurn(
       const line = buffer.slice(0, newline).trim();
       buffer = buffer.slice(newline + 1);
       if (!line) continue;
-      let message: AcpMessage;
       try {
-        message = JSON.parse(line) as AcpMessage;
+        dispatchAcpMessage(JSON.parse(line) as AcpMessage, {
+          sink,
+          pendingRequests: ctrl.pendingRequests,
+          respond: ctrl.respond,
+          respondError: ctrl.respondError,
+          fail: ctrl.fail,
+        });
       } catch {
         // Startup banners and stray log lines are not protocol frames.
-        continue;
       }
-      handleMessage(message);
     }
   });
 
@@ -330,156 +392,138 @@ export function runVibeAcpTurn(
 
   child.on("close", (code) => {
     cleanup();
-    if (settled) return;
+    if (ctrl.isSettled()) return;
     if (code === 0) {
-      // A clean exit without a prompt result still ends the turn normally;
-      // the text already streamed is the answer.
-      finish("end_turn");
+      ctrl.finish("end_turn");
       return;
     }
     const detail = lastStderr.trim() ? `: ${lastStderr.trim()}` : ".";
-    fail(`Mistral Vibe ACP exited with code ${code}${detail}`);
+    ctrl.fail(`Mistral Vibe ACP exited with code ${code}${detail}`);
   });
+}
 
-  function respond(id: number | string, result: unknown): void {
-    if (!child || stdinClosed || child.stdin?.destroyed) return;
-    try {
-      child.stdin?.write(JSON.stringify({ jsonrpc: "2.0", id, result }) + "\n");
-    } catch {
-      /* ignore */
-    }
-  }
+async function runAcpProtocolSequence(
+  options: VibeAcpTurnExtendedOptions,
+  promptText: string,
+  ctrl: AcpTurnController,
+  sink: VibeAcpStreamSink
+): Promise<void> {
+  try {
+    await ctrl.sendRequest("initialize", {
+      protocolVersion: MISTRAL_VIBE_ACP_PROTOCOL_VERSION,
+      clientCapabilities: {},
+      clientInfo: { name: "omniroute", version: "1.0" },
+    });
 
-  function respondError(id: number | string, code: number, message: string): void {
-    if (!child || stdinClosed || child.stdin?.destroyed) return;
-    try {
-      child.stdin?.write(JSON.stringify({ jsonrpc: "2.0", id, error: { code, message } }) + "\n");
-    } catch {
-      /* ignore */
-    }
-  }
+    const sessionResult = await ctrl.sendRequest("session/new", {
+      cwd: options.cwd || process.cwd(),
+      mcpServers: [],
+    });
+    const openedId = sessionResult.sessionId;
+    if (!openedId) throw new Error("Mistral Vibe ACP opened a session without an id.");
+    const sessionId = String(openedId);
+    ctrl.setSessionId(sessionId);
 
-  function handleMessage(message: AcpMessage): void {
-    // ── Agent → client request (needs our answer) ────────────────────────
-    if (message.method && message.id !== undefined && message.id !== null) {
-      if (message.method === "session/request_permission") {
-        // The proxy cannot vouch for a tool the client never asked for.
-        respond(message.id, {
-          outcome: { outcome: "cancelled" },
-        });
-        return;
-      }
-      // Unknown client-side request: answer with a JSON-RPC method-not-found so
-      // the agent fails that capability instead of waiting forever.
-      respondError(message.id, -32601, `Unsupported client method ${message.method}`);
-      return;
-    }
-
-    // ── Notifications ────────────────────────────────────────────────────
-    if (message.method === "session/update") {
-      const update = asRecord(message.params?.update);
-      const kind = update.sessionUpdate;
-      if (kind === "agent_message_chunk") {
-        const delta = extractContentText(update.content);
-        if (delta) sink.text(delta);
-        return;
-      }
-      if (kind === "agent_thought_chunk") {
-        const delta = extractContentText(update.content);
-        if (delta) sink.reasoning(delta);
-        return;
-      }
-      if (kind === "usage_update") {
-        sink.usage({
-          used: update.used,
-          size: update.size,
-          cost: update.cost,
-        });
-      }
-      return;
-    }
-
-    // ── Responses ────────────────────────────────────────────────────────
-    if (message.id !== undefined && message.id !== null) {
-      const numericId = typeof message.id === "number" ? message.id : Number(message.id);
-      const pending = pendingRequests.get(numericId);
-      if (pending) {
-        pendingRequests.delete(numericId);
-        if (message.error) {
-          const detail = message.error.message || `code ${message.error.code ?? "unknown"}`;
-          pending.reject(new Error(`Mistral Vibe ACP error: ${detail}`));
-        } else {
-          pending.resolve(asRecord(message.result));
-        }
-        return;
-      }
-    }
-
-    if (message.error) {
-      const detail = message.error.message || `code ${message.error.code ?? "unknown"}`;
-      fail(`Mistral Vibe ACP error: ${detail}`);
-    }
-  }
-
-  async function runProtocol(): Promise<void> {
-    try {
-      await sendRequest("initialize", {
-        protocolVersion: MISTRAL_VIBE_ACP_PROTOCOL_VERSION,
-        clientCapabilities: {},
-        clientInfo: { name: "omniroute", version: "1.0" },
-      });
-
-      const sessionResult = await sendRequest("session/new", {
-        cwd: options.cwd || process.cwd(),
-        mcpServers: [],
-      });
-      const openedId = sessionResult.sessionId;
-      if (!openedId) {
-        throw new Error("Mistral Vibe ACP opened a session without an id.");
-      }
-      sessionId = String(openedId);
-
-      if (options.model) {
-        await sendRequest("session/set_config_option", {
-          sessionId,
-          configId: "model",
-          value: options.model,
-        });
-      }
-      if (options.thinking) {
-        await sendRequest("session/set_config_option", {
-          sessionId,
-          configId: "thinking",
-          value: options.thinking,
-        });
-      }
-      if (typeof options.maxTurns === "number" && options.maxTurns > 0) {
-        await sendRequest("session/set_config_option", {
-          sessionId,
-          configId: "max_turns",
-          value: String(Math.trunc(options.maxTurns)),
-        });
-      }
-
-      const promptResult = await sendRequest("session/prompt", {
+    if (options.model) {
+      await ctrl.sendRequest("session/set_config_option", {
         sessionId,
-        prompt: [{ type: "text", text: promptText }],
+        configId: "model",
+        value: options.model,
       });
+    }
+    if (options.thinking) {
+      await ctrl.sendRequest("session/set_config_option", {
+        sessionId,
+        configId: "thinking",
+        value: options.thinking,
+      });
+    }
+    if (typeof options.maxTurns === "number" && options.maxTurns > 0) {
+      await ctrl.sendRequest("session/set_config_option", {
+        sessionId,
+        configId: "max_turns",
+        value: String(Math.trunc(options.maxTurns)),
+      });
+    }
 
-      const stopReason =
-        typeof promptResult.stopReason === "string" ? promptResult.stopReason : "end_turn";
-      const usage = asRecord(promptResult.usage);
-      if (Object.keys(usage).length) sink.usage(usage);
-      stop(stopReason === "cancelled" ? "cancelled" : stopReason);
-    } catch (error) {
-      if (!settled) {
-        fail(error instanceof Error ? error.message : String(error));
-        killChild();
-      }
+    const promptResult = await ctrl.sendRequest("session/prompt", {
+      sessionId,
+      prompt: [{ type: "text", text: promptText }],
+    });
+    const stopReason =
+      typeof promptResult.stopReason === "string" ? promptResult.stopReason : "end_turn";
+    const usage = asRecord(promptResult.usage);
+    if (Object.keys(usage).length) sink.usage(usage);
+    ctrl.stop(stopReason === "cancelled" ? "cancelled" : stopReason);
+  } catch (error) {
+    if (!ctrl.isSettled()) {
+      ctrl.fail(error instanceof Error ? error.message : String(error));
+      ctrl.killChild();
     }
   }
+}
 
-  void runProtocol();
+/**
+ * Run one prompt through `vibe-acp`, streaming the deltas into `sink`.
+ * Resolves with the turn's stop reason (`end_turn`, `max_tokens`, `cancelled`…).
+ */
+export function runVibeAcpTurn(
+  input: ExecuteInput,
+  options: VibeAcpTurnExtendedOptions,
+  sink: VibeAcpStreamSink
+): { promise: Promise<string>; cancel: () => void } {
+  const { model, body, credentials, signal, log } = input;
+  const apiKey = resolveVibeApiKey(credentials);
+  const promptText = buildVibePromptText(body);
+  const vibeHome = createIsolatedVibeHome(options.vibeHomeParent);
+  const ctrl = createAcpTurnController(sink);
 
-  return { promise, cancel: abort };
+  const binary = options.binary || resolveVibeAcpBinary(credentials);
+  const args = Array.isArray(options.args) ? options.args : [];
+  log?.info?.("MISTRAL_VIBE", `acp turn start model=${model} bin=${binary} vibeHome=${vibeHome}`);
+
+  const timeoutMs =
+    typeof options.timeoutMs === "number" && options.timeoutMs > 0
+      ? options.timeoutMs
+      : DEFAULT_TURN_TIMEOUT_MS;
+  const timeoutTimer = setTimeout(() => {
+    if (ctrl.isSettled()) return;
+    ctrl.fail(`Mistral Vibe ACP turn exceeded ${Math.round(timeoutMs / 1000)}s.`);
+    ctrl.killChild();
+  }, timeoutMs);
+  timeoutTimer.unref?.();
+
+  const onAbort = () => ctrl.abort();
+  if (signal) signal.addEventListener("abort", onAbort);
+
+  let cleaned = false;
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    clearTimeout(timeoutTimer);
+    signal?.removeEventListener("abort", onAbort);
+    removeIsolatedVibeHome(vibeHome);
+  };
+
+  try {
+    const child = spawn(binary, args, {
+      env: buildVibeAcpEnv(vibeHome, apiKey),
+      stdio: ["pipe", "pipe", "pipe"],
+      windowsHide: true,
+      shell: false,
+    });
+    ctrl.setChild(child);
+    attachAcpChildListeners(child, binary, ctrl, sink, cleanup, log);
+  } catch (error) {
+    cleanup();
+    ctrl.fail(
+      `Mistral Vibe ACP could not start (${binary}): ${
+        error instanceof Error ? error.message : String(error)
+      }`
+    );
+    return { promise: ctrl.promise, cancel: ctrl.abort };
+  }
+
+  void runAcpProtocolSequence(options, promptText, ctrl, sink);
+  return { promise: ctrl.promise, cancel: ctrl.abort };
 }

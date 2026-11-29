@@ -41,6 +41,34 @@ async function syncToCloudIfEnabled(): Promise<void> {
   }
 }
 
+async function parseAutoImportBody(
+  request: Request
+): Promise<{ connectionId?: string } | { errorResponse: NextResponse }> {
+  const rawText = await request.text().catch(() => "");
+  if (!rawText.trim()) return {};
+  let rawJson: unknown;
+  try {
+    rawJson = JSON.parse(rawText);
+  } catch {
+    return {
+      errorResponse: NextResponse.json(
+        { success: false, error: "Invalid JSON request body." },
+        { status: 400 }
+      ),
+    };
+  }
+  const parsedBody = autoImportBodySchema.safeParse(rawJson);
+  if (!parsedBody.success) {
+    return {
+      errorResponse: NextResponse.json(
+        { success: false, error: "Invalid request body." },
+        { status: 400 }
+      ),
+    };
+  }
+  return { connectionId: parsedBody.data.connectionId };
+}
+
 /**
  * POST /api/oauth/mistral-vibe/auto-import
  *
@@ -55,27 +83,9 @@ export async function POST(request: Request) {
   if (authError) return authError;
 
   try {
-    let connectionId: string | undefined;
-    const rawText = await request.text().catch(() => "");
-    if (rawText.trim()) {
-      let rawJson: unknown;
-      try {
-        rawJson = JSON.parse(rawText);
-      } catch {
-        return NextResponse.json(
-          { success: false, error: "Invalid JSON request body." },
-          { status: 400 }
-        );
-      }
-      const parsedBody = autoImportBodySchema.safeParse(rawJson);
-      if (!parsedBody.success) {
-        return NextResponse.json(
-          { success: false, error: "Invalid request body." },
-          { status: 400 }
-        );
-      }
-      connectionId = parsedBody.data.connectionId;
-    }
+    const bodyResult = await parseAutoImportBody(request);
+    if ("errorResponse" in bodyResult) return bodyResult.errorResponse;
+    const { connectionId } = bodyResult;
 
     const imported = readVibeEnvImport();
     if (!imported) {

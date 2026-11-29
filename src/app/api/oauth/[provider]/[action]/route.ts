@@ -665,7 +665,7 @@ export async function POST(
       }
 
       if (result.success) {
-        // Normalize: if name is missing, use email as fallback display label
+        // Normalize: if name is missing, use email or displayName as fallback display label
         if (!result.tokens.name && (result.tokens.email || result.tokens.displayName)) {
           result.tokens.name = result.tokens.email || result.tokens.displayName;
         }
@@ -677,29 +677,48 @@ export async function POST(
 
         let connection: any;
         // Email-less providers: honor an explicit connectionId re-auth signal
-        // (#16984) — see the exchange branch comment above.
-        if (result.tokens.email || connectionId) {
+        // (#16984) — see the exchange branch comment above. Mistral Vibe has no
+        // email either, so also dedup by its issued API key (`accessToken`).
+        if (
+          result.tokens.email ||
+          connectionId ||
+          (provider === "mistral-vibe" && result.tokens.accessToken)
+        ) {
           const existing = await getProviderConnections({ provider });
           // Codex accounts sharing an email require workspaceId/chatgptUserId
           // agreement to be treated as the same account (#7737).
-          const match = findExistingOAuthConnectionMatch(
-            existing,
-            provider,
-            result.tokens,
-            connectionId
-          );
+          let match =
+            result.tokens.email || connectionId
+              ? findExistingOAuthConnectionMatch(existing, provider, result.tokens, connectionId)
+              : undefined;
+          if (!match && provider === "mistral-vibe" && result.tokens.accessToken) {
+            match = existing.find(
+              (c: any) =>
+                c.authType === "oauth" &&
+                typeof c.accessToken === "string" &&
+                safeEqual(c.accessToken, result.tokens.accessToken)
+            );
+          }
           const matchId = typeof match?.id === "string" ? match.id : null;
           if (matchId) {
+            const tokensForUpdate =
+              provider === "mistral-vibe" && !result.tokens.name
+                ? { ...result.tokens, name: match?.name || "Mistral Vibe CLI" }
+                : result.tokens;
             connection = await updateProviderConnection(matchId, {
-              ...buildOAuthTokenUpdate(result.tokens, expiresAt, match),
+              ...buildOAuthTokenUpdate(tokensForUpdate, expiresAt, match),
               testStatus: "active",
               isActive: true,
             });
           }
         }
         if (!connection) {
+          const tokensForCreate =
+            provider === "mistral-vibe" && !result.tokens.name
+              ? { ...result.tokens, name: "Mistral Vibe CLI" }
+              : result.tokens;
           connection = await createProviderConnection(
-            buildOAuthConnectionCreatePayload(provider, result.tokens, expiresAt)
+            buildOAuthConnectionCreatePayload(provider, tokensForCreate, expiresAt)
           );
         }
 
@@ -714,6 +733,8 @@ export async function POST(
           connection: {
             id: connection.id,
             provider: connection.provider,
+            email: connection.email,
+            displayName: connection.displayName || connection.name,
           },
         });
       }
@@ -919,15 +940,23 @@ export async function POST(
         });
         const matchId = typeof match?.id === "string" ? match.id : null;
         if (matchId) {
+          const tokensForUpdate =
+            provider === "mistral-vibe" && !tokenData.name
+              ? { ...tokenData, name: match?.name || "Mistral Vibe CLI" }
+              : tokenData;
           connection = await updateProviderConnection(matchId, {
-            ...buildOAuthTokenUpdate(keepDeviceIdentity(tokenData, match), expiresAt, match),
+            ...buildOAuthTokenUpdate(keepDeviceIdentity(tokensForUpdate, match), expiresAt, match),
             ...(degradedProject ? antigravityPersistStatus(degradedProject) : {}),
             isActive: true,
           });
         }
         if (!connection) {
+          const tokensForCreate =
+            provider === "mistral-vibe" && !tokenData.name
+              ? { ...tokenData, name: "Mistral Vibe CLI" }
+              : tokenData;
           connection = await createProviderConnection(
-            buildOAuthConnectionCreatePayload(provider, tokenData, expiresAt, degradedProject)
+            buildOAuthConnectionCreatePayload(provider, tokensForCreate, expiresAt, degradedProject)
           );
         }
 
@@ -943,7 +972,7 @@ export async function POST(
             id: connection.id,
             provider: connection.provider,
             email: connection.email,
-            displayName: connection.displayName,
+            displayName: connection.displayName || connection.name,
           },
         });
       } catch (importErr: any) {

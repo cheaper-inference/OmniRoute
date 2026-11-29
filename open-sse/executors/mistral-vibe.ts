@@ -85,6 +85,130 @@ function normalizeAcpUsage(raw: JsonRecord | null): JsonRecord | undefined {
   return undefined;
 }
 
+function formatSseChunk(
+  responseId: string,
+  created: number,
+  model: string,
+  delta: JsonRecord,
+  finishReason: string | null,
+  usage?: JsonRecord | null
+): string {
+  const chunk: JsonRecord = {
+    id: responseId,
+    object: "chat.completion.chunk",
+    created,
+    model,
+    choices: [{ index: 0, delta, finish_reason: finishReason }],
+  };
+  if (usage) chunk.usage = usage;
+  return `data: ${JSON.stringify(chunk)}\n\n`;
+}
+
+function startAcpSseTurn(
+  controller: ReadableStreamDefaultController<Uint8Array>,
+  isConsumerGone: () => boolean,
+  input: ExecuteInput,
+  model: string,
+  acpOptions: VibeAcpTurnExtendedOptions,
+  responseId: string,
+  created: number
+): () => void {
+  const encoder = new TextEncoder();
+  let closed = false;
+  let roleEmitted = false;
+  let lastUsage: JsonRecord | null = null;
+
+  const emit = (frame: string) => {
+    if (!isConsumerGone() && !closed) controller.enqueue(encoder.encode(frame));
+  };
+  const ensureRole = () => {
+    if (roleEmitted) return;
+    roleEmitted = true;
+    emit(formatSseChunk(responseId, created, model, { role: "assistant", content: "" }, null));
+  };
+  const closeStream = () => {
+    if (closed) return;
+    closed = true;
+    if (!isConsumerGone()) {
+      try {
+        controller.close();
+      } catch {
+        /* stream already closed */
+      }
+    }
+  };
+
+  const turn = runVibeAcpTurn(input, acpOptions, {
+    text(delta) {
+      ensureRole();
+      emit(formatSseChunk(responseId, created, model, { content: delta }, null));
+    },
+    reasoning(delta) {
+      ensureRole();
+      emit(formatSseChunk(responseId, created, model, { reasoning_content: delta }, null));
+    },
+    usage(usage) {
+      lastUsage = usage;
+    },
+    fail(message) {
+      emit(`data: ${JSON.stringify(buildErrorBody(502, sanitizeErrorMessage(message)))}\n\n`);
+      emit("data: [DONE]\n\n");
+      closeStream();
+    },
+  });
+
+  turn.promise.then(
+    (stopReason) => {
+      if (closed) return;
+      ensureRole();
+      emit(
+        formatSseChunk(
+          responseId,
+          created,
+          model,
+          {},
+          mapAcpStopReason(stopReason),
+          normalizeAcpUsage(lastUsage)
+        )
+      );
+      emit("data: [DONE]\n\n");
+      closeStream();
+    },
+    () => closeStream()
+  );
+
+  return turn.cancel;
+}
+
+function createAcpSseStream(
+  input: ExecuteInput,
+  model: string,
+  acpOptions: VibeAcpTurnExtendedOptions,
+  responseId: string,
+  created: number
+): ReadableStream<Uint8Array> {
+  let consumerGone = false;
+  let cancelTurn: (() => void) | null = null;
+
+  return new ReadableStream<Uint8Array>({
+    start(controller) {
+      cancelTurn = startAcpSseTurn(
+        controller,
+        () => consumerGone,
+        input,
+        model,
+        acpOptions,
+        responseId,
+        created
+      );
+    },
+    cancel() {
+      consumerGone = true;
+      cancelTurn?.();
+    },
+  });
+}
+
 export class MistralVibeExecutor extends BaseExecutor {
   private readonly options: MistralVibeExecutorOptions;
 
@@ -181,135 +305,23 @@ export class MistralVibeExecutor extends BaseExecutor {
       input.body && typeof input.body === "object" && !Array.isArray(input.body)
         ? (input.body as JsonRecord)
         : {};
-    const thinking = resolveVibeThinkingLevel(body);
-    const maxTurns =
-      typeof body.max_turns === "number" && Number.isFinite(body.max_turns)
-        ? body.max_turns
-        : undefined;
-
     const acpOptions: VibeAcpTurnExtendedOptions = {
       ...this.options.acpOptions,
       model: model || undefined,
-      thinking,
-      maxTurns,
+      thinking: resolveVibeThinkingLevel(body),
+      maxTurns:
+        typeof body.max_turns === "number" && Number.isFinite(body.max_turns)
+          ? body.max_turns
+          : undefined,
     };
 
     const responseId = `chatcmpl-vibe-${Date.now()}`;
     const created = Math.floor(Date.now() / 1000);
-
     if (!input.stream) {
       return this.executeAcpNonStreaming(input, model, acpOptions, responseId, created);
     }
 
-    let consumerGone = false;
-    let cancelTurn: (() => void) | null = null;
-
-    const sseStream = new ReadableStream<Uint8Array>({
-      start(controller) {
-        const encoder = new TextEncoder();
-        let closed = false;
-        let roleEmitted = false;
-        let lastUsage: JsonRecord | null = null;
-
-        const emit = (frame: string) => {
-          if (consumerGone || closed) return;
-          controller.enqueue(encoder.encode(frame));
-        };
-
-        const ensureRole = () => {
-          if (roleEmitted) return;
-          roleEmitted = true;
-          emit(
-            `data: ${JSON.stringify({
-              id: responseId,
-              object: "chat.completion.chunk",
-              created,
-              model,
-              choices: [
-                { index: 0, delta: { role: "assistant", content: "" }, finish_reason: null },
-              ],
-            })}\n\n`
-          );
-        };
-
-        const closeStream = () => {
-          if (closed) return;
-          closed = true;
-          if (!consumerGone) {
-            try {
-              controller.close();
-            } catch {
-              /* stream already closed */
-            }
-          }
-        };
-
-        const turn = runVibeAcpTurn(input, acpOptions, {
-          text(delta) {
-            ensureRole();
-            emit(
-              `data: ${JSON.stringify({
-                id: responseId,
-                object: "chat.completion.chunk",
-                created,
-                model,
-                choices: [{ index: 0, delta: { content: delta }, finish_reason: null }],
-              })}\n\n`
-            );
-          },
-          reasoning(delta) {
-            ensureRole();
-            emit(
-              `data: ${JSON.stringify({
-                id: responseId,
-                object: "chat.completion.chunk",
-                created,
-                model,
-                choices: [{ index: 0, delta: { reasoning_content: delta }, finish_reason: null }],
-              })}\n\n`
-            );
-          },
-          usage(usage) {
-            lastUsage = usage;
-          },
-          fail(message) {
-            const body = buildErrorBody(502, sanitizeErrorMessage(message));
-            emit(`data: ${JSON.stringify(body)}\n\n`);
-            emit("data: [DONE]\n\n");
-            closeStream();
-          },
-        });
-        cancelTurn = turn.cancel;
-
-        turn.promise.then(
-          (stopReason) => {
-            if (closed) return;
-            ensureRole();
-            const normalizedUsage = normalizeAcpUsage(lastUsage);
-            const finalChunk: JsonRecord = {
-              id: responseId,
-              object: "chat.completion.chunk",
-              created,
-              model,
-              choices: [{ index: 0, delta: {}, finish_reason: mapAcpStopReason(stopReason) }],
-            };
-            if (normalizedUsage) finalChunk.usage = normalizedUsage;
-            emit(`data: ${JSON.stringify(finalChunk)}\n\n`);
-            emit("data: [DONE]\n\n");
-            closeStream();
-          },
-          () => {
-            // `sink.fail` already emitted the sanitized error and closed the stream.
-            closeStream();
-          }
-        );
-      },
-      cancel() {
-        consumerGone = true;
-        cancelTurn?.();
-      },
-    });
-
+    const sseStream = createAcpSseStream(input, model, acpOptions, responseId, created);
     return {
       response: new Response(sseStream, {
         status: 200,

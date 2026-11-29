@@ -31,6 +31,92 @@ interface MistralVibeConnectionSectionProps {
   }) => void;
 }
 
+function readVibeMeta(providerSpecificData?: Record<string, unknown>) {
+  const planType =
+    typeof providerSpecificData?.vibePlanType === "string"
+      ? providerSpecificData.vibePlanType
+      : null;
+  const workspaceName =
+    typeof providerSpecificData?.vibeWorkspaceName === "string"
+      ? providerSpecificData.vibeWorkspaceName
+      : typeof providerSpecificData?.vibeOrganizationName === "string"
+        ? providerSpecificData.vibeOrganizationName
+        : null;
+  return { planType, workspaceName };
+}
+
+function MistralVibeAcpSettings({
+  runtimeStatus,
+  acpBinary,
+  vibeHome,
+  onChange,
+}: {
+  runtimeStatus: RuntimeStatus | null;
+  acpBinary: string;
+  vibeHome: string;
+  onChange: MistralVibeConnectionSectionProps["onChange"];
+}) {
+  const t = useTranslations("providers");
+  if (!runtimeStatus) return null;
+  const command = runtimeStatus.commandPath || runtimeStatus.acpBinary || "vibe-acp";
+  return (
+    <>
+      {runtimeStatus.runnable ? (
+        <Notice variant="success" icon="check_circle">
+          {t("mistralVibeRuntimeReady", { command })}
+        </Notice>
+      ) : (
+        <Notice variant="warning" icon="warning">
+          {t("mistralVibeRuntimeMissing")}
+        </Notice>
+      )}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <Input
+          label={t("mistralVibeAcpBinaryLabel")}
+          value={acpBinary}
+          onChange={(e) => onChange({ vibeAcpBinary: e.target.value })}
+          placeholder={t("mistralVibeAcpBinaryPlaceholder")}
+          inputClassName="text-xs font-mono"
+        />
+        <Input
+          label={t("mistralVibeHomeLabel")}
+          value={vibeHome}
+          onChange={(e) => onChange({ vibeHome: e.target.value })}
+          placeholder={t("mistralVibeHomePlaceholder")}
+          inputClassName="text-xs font-mono"
+        />
+      </div>
+    </>
+  );
+}
+
+function MistralVibeHttpSettings({
+  httpCallSourceAttribution,
+  runtimeStatus,
+  onChange,
+}: {
+  httpCallSourceAttribution: boolean;
+  runtimeStatus: RuntimeStatus | null;
+  onChange: MistralVibeConnectionSectionProps["onChange"];
+}) {
+  const t = useTranslations("providers");
+  return (
+    <div className="flex flex-col gap-3">
+      <Toggle
+        checked={httpCallSourceAttribution}
+        onChange={(checked) => onChange({ vibeHttpCallSourceAttribution: checked })}
+        label={t("mistralVibeCallSourceLabel")}
+        description={t("mistralVibeCallSourceHint")}
+      />
+      {httpCallSourceAttribution && runtimeStatus?.httpCallSourceFlagEnabled === false && (
+        <Notice variant="warning" icon="flag">
+          {t("mistralVibeCallSourceFlagOffNotice")}
+        </Notice>
+      )}
+    </div>
+  );
+}
+
 /**
  * Per-connection transport & attribution controls for `mistral-vibe` / `mvibe`.
  * Renders nothing for any other provider.
@@ -63,17 +149,7 @@ export default function MistralVibeConnectionSection({
   }, [isMistralVibe]);
 
   if (!isMistralVibe) return null;
-
-  const planType =
-    typeof providerSpecificData?.vibePlanType === "string"
-      ? providerSpecificData.vibePlanType
-      : null;
-  const workspaceName =
-    typeof providerSpecificData?.vibeWorkspaceName === "string"
-      ? providerSpecificData.vibeWorkspaceName
-      : typeof providerSpecificData?.vibeOrganizationName === "string"
-        ? providerSpecificData.vibeOrganizationName
-        : null;
+  const { planType, workspaceName } = readVibeMeta(providerSpecificData);
 
   return (
     <Card.Section className="flex flex-col gap-4">
@@ -93,9 +169,7 @@ export default function MistralVibeConnectionSection({
           { value: "http", label: t("mistralVibeTransportHttp") },
         ]}
         onChange={(e) =>
-          onChange({
-            vibeTransportMode: e.target.value === "http" ? "http" : "acp",
-          })
+          onChange({ vibeTransportMode: e.target.value === "http" ? "http" : "acp" })
         }
         hint={
           transportMode === "http"
@@ -104,52 +178,19 @@ export default function MistralVibeConnectionSection({
         }
       />
 
-      {transportMode === "acp" && runtimeStatus && (
-        <>
-          {runtimeStatus.runnable ? (
-            <Notice variant="success" icon="check_circle">
-              {t("mistralVibeRuntimeReady", {
-                command: runtimeStatus.commandPath || runtimeStatus.acpBinary || "vibe-acp",
-              })}
-            </Notice>
-          ) : (
-            <Notice variant="warning" icon="warning">
-              {t("mistralVibeRuntimeMissing")}
-            </Notice>
-          )}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Input
-              label={t("mistralVibeAcpBinaryLabel")}
-              value={acpBinary}
-              onChange={(e) => onChange({ vibeAcpBinary: e.target.value })}
-              placeholder={t("mistralVibeAcpBinaryPlaceholder")}
-              inputClassName="text-xs font-mono"
-            />
-            <Input
-              label={t("mistralVibeHomeLabel")}
-              value={vibeHome}
-              onChange={(e) => onChange({ vibeHome: e.target.value })}
-              placeholder={t("mistralVibeHomePlaceholder")}
-              inputClassName="text-xs font-mono"
-            />
-          </div>
-        </>
-      )}
-
-      {transportMode === "http" && (
-        <div className="flex flex-col gap-3">
-          <Toggle
-            checked={httpCallSourceAttribution}
-            onChange={(checked) => onChange({ vibeHttpCallSourceAttribution: checked })}
-            label={t("mistralVibeCallSourceLabel")}
-            description={t("mistralVibeCallSourceHint")}
-          />
-          {httpCallSourceAttribution && runtimeStatus?.httpCallSourceFlagEnabled === false && (
-            <Notice variant="warning" icon="flag">
-              {t("mistralVibeCallSourceFlagOffNotice")}
-            </Notice>
-          )}
-        </div>
+      {transportMode === "acp" ? (
+        <MistralVibeAcpSettings
+          runtimeStatus={runtimeStatus}
+          acpBinary={acpBinary}
+          vibeHome={vibeHome}
+          onChange={onChange}
+        />
+      ) : (
+        <MistralVibeHttpSettings
+          httpCallSourceAttribution={httpCallSourceAttribution}
+          runtimeStatus={runtimeStatus}
+          onChange={onChange}
+        />
       )}
     </Card.Section>
   );
