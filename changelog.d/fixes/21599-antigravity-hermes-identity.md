@@ -1,0 +1,1 @@
+- **fix(antigravity):** More Hermes identity variants in system prompts are normalized before dispatch. (thanks @tmttimo5ratag)
