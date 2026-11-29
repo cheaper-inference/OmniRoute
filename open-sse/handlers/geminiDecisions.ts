@@ -2,6 +2,8 @@
  * Native Gemini Decision 1 transport. The wire protocol differs from Gemini
  * generateContent, OpenAI chat and TypeSafe System One. Keep it isolated.
  */
+import { defaultDecisionTransport, readBoundedJson } from "../services/decision/transport.ts";
+
 export const GOOGLE_DECISIONS_URL =
   "https://generativelanguage.googleapis.com/v1beta/decisions";
 export const GOOGLE_DECISIONS_MODEL = "gemini-decision-1";
@@ -56,16 +58,16 @@ async function parseGoogleResponse(
 ): Promise<GeminiDecisionTransportResult> {
   const sizeHeader = Number(response.headers.get("content-length") || "0");
   if (sizeHeader > MAX_RESPONSE_BYTES) {
-    return invalidGoogleResponse("Upstream Decisions response exceeded size limit", started);
-  }
-  const text = await response.text();
-  if (text.length > MAX_RESPONSE_BYTES) {
+    await response.body?.cancel().catch(() => {});
     return invalidGoogleResponse("Upstream Decisions response exceeded size limit", started);
   }
   let body: unknown;
   try {
-    body = JSON.parse(text);
-  } catch {
+    body = await readBoundedJson(response, MAX_RESPONSE_BYTES);
+  } catch (error) {
+    if (error instanceof Error && error.message === "oversized") {
+      return invalidGoogleResponse("Upstream Decisions response exceeded size limit", started);
+    }
     body = null;
   }
   if (!body || typeof body !== "object" || Array.isArray(body)) {
@@ -108,8 +110,8 @@ export async function executeGeminiDecision(
   if (options.signal?.aborted) controller.abort();
 
   try {
-    const response = await (options.fetchImpl ?? fetch)(GOOGLE_DECISIONS_URL, {
-      method: "POST",
+    const init = {
+      method: "POST" as const,
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
@@ -121,9 +123,14 @@ export async function executeGeminiDecision(
         questions: input.questions,
       }),
       signal: controller.signal,
-    });
+      redirect: "error" as const,
+    };
+    const response = options.fetchImpl
+      ? await options.fetchImpl(GOOGLE_DECISIONS_URL, init)
+      : await defaultDecisionTransport(GOOGLE_DECISIONS_URL, { ...init, timeoutMs });
     return await parseGoogleResponse(response, started);
-  } catch {
+  } catch (error) {
+    timedOut ||= (error as { code?: unknown } | null)?.code === "TIMEOUT";
     return {
       status: options.signal?.aborted ? 499 : timedOut ? 504 : 502,
       body: null,

@@ -80,6 +80,7 @@ test("Google transport removes gateway prefix, sends x-goog-api-key, preserves u
     assert.equal(String(url), GOOGLE_DECISIONS_URL);
     assert.equal(new Headers(init?.headers).get("x-goog-api-key"), "test-secret");
     assert.equal(new Headers(init?.headers).get("authorization"), null);
+    assert.equal(init?.redirect, "error");
     const outgoing = JSON.parse(String(init?.body));
     assert.equal(outgoing.model, "gemini-decision-1");
     assert.deepEqual(outgoing.questions, request.questions);
@@ -126,4 +127,13 @@ test("decision model is not chat-selectable even with a stored synthetic chat en
     });
   }
   assert.equal(getModelEndpointDecision("gemini", "gemini-3.7-flash").chatSelectable, true);
+});
+
+test("Gemini rejects an oversized upstream response without a declared length", async () => {
+  const result = await executeGeminiDecision(request, "test-secret", {
+    fetchImpl: (async () => new Response("x".repeat(2 * 1024 * 1024 + 1))) as typeof fetch,
+  });
+  assert.equal(result.status, 502);
+  assert.equal(result.body, null);
+  assert.match(result.transportError ?? "", /size limit/);
 });

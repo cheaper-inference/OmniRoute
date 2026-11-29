@@ -81,7 +81,7 @@ export const ENDPOINT_CATEGORIES: readonly EndpointCategory[] = [
   {
     id: "decisions",
     label: "Decisions",
-    description: "System One and Gemini typed decisions",
+    description: "Typed decisions: System One (Jev), OpenAI and Gemini Decisions",
     prefixes: ["/v1/systemone", "/v1/decisions"],
   },
   {

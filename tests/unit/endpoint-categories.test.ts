@@ -75,18 +75,6 @@ test("resolveEndpointCategory: maps /v1/rerank to 'rerank'", () => {
   assert.equal(resolveEndpointCategory("/v1/rerank"), "rerank");
 });
 
-test("resolveEndpointCategory: prevents read-only API keys from calling Gemini Decisions", () => {
-  for (const path of ["/v1/decisions", "/api/v1/decisions", "/v1/v1/decisions"]) {
-    assert.equal(
-      resolveEndpointCategory(resolveCanonicalEndpointPath(path)),
-      "decisions",
-      path
-    );
-  }
-  assert.equal(resolveEndpointCategory("/v1/decisions/other"), "decisions");
-  assert.equal(resolveEndpointCategory("/v1/systemone"), "decisions");
-});
-
 test("resolveEndpointCategory: maps /v1/models to 'models'", () => {
   assert.equal(resolveEndpointCategory("/v1/models"), "models");
 });
@@ -212,6 +200,11 @@ test("resolveEndpointCategory: maps /v1/systemone to 'decisions'", () => {
   assert.equal(resolveEndpointCategory("/v1/systemone"), "decisions");
 });
 
-test("resolveEndpointCategory: native Gemini Decisions shares the endpoint access category, not the System One wire protocol", () => {
+// #18838: /v1/decisions now exists and serves the OpenAI Decisions wire format, which is
+// still not a System One path (no translation between the two). It shares the "decisions"
+// permission category so a key whose endpoint allowlist excludes typed decisions cannot reach
+// it; an uncategorized route would bypass that allowlist.
+test("resolveEndpointCategory: native OpenAI /v1/decisions shares the decisions permission category", () => {
   assert.equal(resolveEndpointCategory("/v1/decisions"), "decisions");
+  assert.equal(resolveEndpointCategory("/v1/decisions/extra"), "decisions");
 });
