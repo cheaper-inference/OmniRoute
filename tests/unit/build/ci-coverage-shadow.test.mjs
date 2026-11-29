@@ -1,9 +1,10 @@
 // The per-shard coverage merge runs in SHADOW next to the merge that decides: its steps may
 // fail without failing a job, run after every step that decides, and nothing reads them.
+// They run on pull requests only: a merge-queue candidate must not wait for the shadow.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import test from "node:test";
@@ -37,6 +38,108 @@ const commands = (step) =>
     .filter((line) => line && !line.startsWith("#"));
 const SHADOW_WORDS =
   /coverage[_-]partial|coverage-shadow|merge-shard|\bcombine\b|compare-v8-coverage-shadow/;
+const SHADOW_EVENT =
+  "github.event_name == 'pull_request' && !startsWith(github.head_ref, 'omni-queue/')";
+const PULL_REQUEST = { event_name: "pull_request", head_ref: "fix/some-branch" };
+// Every event the workflow runs on that is not a contributor's pull request.
+const OTHER_EVENTS = {
+  "a push to main": { event_name: "push", ref: "refs/heads/main", head_ref: "" },
+  "an omni-queue candidate": {
+    event_name: "push",
+    ref: "refs/heads/omni-queue/release-v3.8.55/b1-0123456789ab",
+    head_ref: "",
+  },
+  "a merge group": { event_name: "merge_group", head_ref: "" },
+  "a dispatch": { event_name: "workflow_dispatch", head_ref: "" },
+  "a pull request of a candidate branch": {
+    event_name: "pull_request",
+    head_ref: "omni-queue/release-v3.8.55/b1-0123456789ab",
+  },
+};
+
+/**
+ * A step condition as GitHub evaluates it, for the operators the shadow uses: ==, &&, !,
+ * startsWith() and context lookups. Anything else throws, so a rewritten condition has to be
+ * modelled here before it can pass.
+ */
+function evaluate(condition, context) {
+  const source = String(condition)
+    .trim()
+    .replace(/^\$\{\{/, "")
+    .replace(/\}\}$/, "");
+  const tokens = source.match(/&&|==|[!(),]|'[^']{0,200}'|[A-Za-z_][\w.-]{0,80}|\S/g) ?? [];
+  let position = 0;
+  const take = (expected) => {
+    const token = tokens[position++];
+    if (expected && token !== expected) throw new Error("expected " + expected + " in " + source);
+    return token;
+  };
+  const primary = () => {
+    const token = take();
+    if (token === "(") {
+      const value = conjunction();
+      take(")");
+      return value;
+    }
+    if (token?.startsWith("'")) return token.slice(1, -1);
+    if (token === "startsWith") {
+      take("(");
+      const text = conjunction();
+      take(",");
+      const prefix = conjunction();
+      take(")");
+      return String(text).startsWith(String(prefix));
+    }
+    if (!/^[A-Za-z_][\w.-]{0,80}$/.test(token ?? "") || !token.includes("."))
+      throw new Error("unsupported token " + token + " in " + source);
+    // A missing context property is the empty string, as on GitHub.
+    return token.split(".").reduce((value, key) => value?.[key], context) ?? "";
+  };
+  const unary = () => {
+    if (tokens[position] !== "!") {
+      const left = primary();
+      return tokens[position] === "==" ? (take("=="), left === primary()) : left;
+    }
+    take("!");
+    return !unary();
+  };
+  function conjunction() {
+    let value = unary();
+    while (tokens[position] === "&&") {
+      take("&&");
+      const right = unary();
+      value = value && right;
+    }
+    return value;
+  }
+  const result = conjunction();
+  if (position !== tokens.length) throw new Error("unsupported condition " + source);
+  return Boolean(result);
+}
+/** Whether a step runs for an event, the steps before it having passed. */
+const runs = (step, github, outcomes = { coverage_partial: "success" }) =>
+  step.if === undefined ||
+  evaluate(step.if, {
+    github,
+    steps: Object.fromEntries(Object.entries(outcomes).map(([id, outcome]) => [id, { outcome }])),
+  });
+
+/** What is wrong with the events the five shadow steps of a workflow run on. Empty: nothing. */
+function eventFindings(workflow) {
+  const findings = [];
+  for (const [job, names] of [
+    ["test-unit", UNIT_SHADOW],
+    ["test-coverage", COVERAGE_SHADOW],
+  ]) {
+    for (const name of names) {
+      const step = named(workflow.jobs[job], name);
+      if (!runs(step, PULL_REQUEST)) findings.push(name + ": does not run on a pull request");
+      for (const [event, github] of Object.entries(OTHER_EVENTS))
+        if (runs(step, github)) findings.push(name + ": runs on " + event);
+    }
+  }
+  return findings;
+}
 
 function assertShadowTail(job, names, deciding) {
   const tail = job.steps.slice(-names.length);
@@ -89,10 +192,14 @@ test("each unit shard merges its own coverage after it sealed and uploaded the r
     merge.run,
     /echo "::warning title=Coverage shadow::merge-shard failed on shard \$TEST_SHARD: /
   );
-  assert.equal(merge.if, undefined, "only when every step before it passed");
+  assert.equal(merge.if, "${{ " + SHADOW_EVENT + " }}");
   // The partial is its own artifact, kept for days, and uploaded only when the merge worked.
   assert.match(upload.uses, /^actions\/upload-artifact@[a-f0-9]{40}$/);
-  assert.equal(upload.if, "${{ steps." + merge.id + ".outcome == 'success' }}");
+  assert.equal(
+    upload.if,
+    "${{ " + SHADOW_EVENT + " && steps." + merge.id + ".outcome == 'success' }}"
+  );
+  assert.equal(runs(upload, PULL_REQUEST, { [merge.id]: "failure" }), false, "no merge, no upload");
   assert.equal(upload.with.name, "coverage-partial-${{ github.run_attempt }}-${{ matrix.shard }}");
   assert.equal(upload.with.path, "coverage-partial-upload/");
   assert.ok(upload.with["retention-days"] <= 7, "short retention");
@@ -125,7 +232,8 @@ test("the Coverage job compares the per-shard merge after every step that decide
     "Upload coverage artifacts",
   ]);
   for (const step of [download, combine, upload]) {
-    assert.equal(step.if, undefined, step.name + " runs only when the report that decides passed");
+    // No status function: on a pull request, and only when the report that decides passed.
+    assert.equal(step.if, "${{ " + SHADOW_EVENT + " }}", step.name);
     assert.equal(step.id, undefined, step.name + " exposes nothing to other steps");
   }
   const ceilings = [download, combine, upload].reduce(
@@ -201,6 +309,40 @@ test("the Coverage job compares the per-shard merge after every step that decide
   // The artifact other jobs read is the one it was.
   const published = named(coverage, "Upload coverage artifacts");
   assert.doesNotMatch(published.with.path, /shadow|partial/);
+});
+
+test("the shadow runs on pull requests and on no other event", () => {
+  assert.deepEqual(eventFindings(ci), [], "the real workflow");
+  // The model of the conditions tells the events apart, and refuses what it cannot read.
+  assert.equal(evaluate("${{ " + SHADOW_EVENT + " }}", { github: PULL_REQUEST }), true);
+  assert.equal(evaluate("${{ !startsWith('ab', 'a') }}", {}), false);
+  assert.throws(() => evaluate("${{ always() }}", {}), /unsupported/);
+  assert.throws(() => evaluate("${{ github.event_name != 'push' }}", {}), /unsupported/);
+  // Each of the five steps needs the condition on its own: without it, or with half of it,
+  // that step would run on a candidate.
+  const mutations = {
+    "the condition removed": (step) => delete step.if,
+    "only the event checked": (step) => (step.if = "${{ github.event_name == 'pull_request' }}"),
+    "only the branch checked": (step) =>
+      (step.if = "${{ !startsWith(github.head_ref, 'omni-queue/') }}"),
+  };
+  for (const [job, names] of [
+    ["test-unit", UNIT_SHADOW],
+    ["test-coverage", COVERAGE_SHADOW],
+  ]) {
+    for (const name of names) {
+      for (const [label, mutate] of Object.entries(mutations)) {
+        const mutated = structuredClone(ci);
+        mutate(named(mutated.jobs[job], name));
+        const findings = eventFindings(mutated);
+        assert.ok(findings.length > 0, name + " with " + label + " must be refused");
+        assert.ok(
+          findings.every((finding) => finding.startsWith(name + ": runs on ")),
+          findings.join("; ")
+        );
+      }
+    }
+  }
 });
 
 test("no job, gate or policy reads the shadow", () => {
@@ -300,13 +442,21 @@ test("the shadow steps run end to end and only warn when they fail", posix, asyn
     V8_PREPARE_WORKERS: "1",
     ...extra,
   });
-  const step = (job, name, env) =>
-    spawnSync("/bin/bash", ["-e", "-c", named(job, name).run], {
+  // A step whose condition is false for the event runs nothing at all.
+  const step = (job, name, env, github = PULL_REQUEST) => {
+    const current = named(job, name);
+    if (!runs(current, github)) return { skipped: true };
+    return spawnSync("/bin/bash", ["-e", "-c", current.run], {
       cwd: dir,
       encoding: "utf8",
       timeout: 60_000,
       env: environment(env),
     });
+  };
+  // What the shadow steps of a job write in the workspace ("coverage-partials" is the
+  // directory this fixture downloads into).
+  const written = async (prefix) =>
+    (await readdir(dir)).filter((name) => name.startsWith(prefix) && name !== "coverage-partials");
   const source = pathToFileURL(join(root, "scripts/quality/audit-dependencies.mjs")).href;
   const raw = (index) => ({
     result: [
@@ -344,6 +494,16 @@ test("the shadow steps run end to end and only warn when they fail", posix, asyn
       sourceRoot: root,
     });
     if (index === 1) {
+      // On a push, a candidate, a merge group or a dispatch the shard runs neither shadow step.
+      for (const [event, github] of Object.entries(OTHER_EVENTS)) {
+        for (const name of UNIT_SHADOW)
+          assert.deepEqual(
+            step(unit, name, { TEST_SHARD: "1/" + total }, github),
+            { skipped: true },
+            name + " on " + event
+          );
+      }
+      assert.deepEqual(await written("coverage-partial"), [], "no partial outside a pull request");
       // Another attempt than the one that sealed the artifact: a warning, a failed step.
       const refused = step(unit, UNIT_SHADOW[0], {
         TEST_SHARD: "1/" + total,
@@ -400,6 +560,14 @@ test("the shadow steps run end to end and only warn when they fail", posix, asyn
   const decided = step(coverage, "Merge + report + gate");
   assert.equal(decided.status, 0, decided.stdout + decided.stderr);
   const reference = await readFile(join(dir, "coverage/coverage-summary.json"), "utf8");
+
+  // Outside a pull request the Coverage job ends here: none of the three shadow steps runs,
+  // with the partials at hand or not, and nothing of the shadow is written.
+  for (const [event, github] of Object.entries(OTHER_EVENTS)) {
+    for (const name of COVERAGE_SHADOW)
+      assert.deepEqual(step(coverage, name, {}, github), { skipped: true }, name + " on " + event);
+  }
+  assert.deepEqual(await written("coverage-shadow"), [], "the shadow wrote nothing");
 
   const shadow = step(coverage, COVERAGE_SHADOW[1]);
   assert.equal(shadow.status, 0, shadow.stdout + shadow.stderr);

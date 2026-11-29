@@ -281,6 +281,9 @@ export function renderShadowComparison(report) {
   const lines = [
     "### Coverage shadow: per-shard merge against the reference",
     "",
+    "Runs on pull requests only. No check reads this comparison: the report and the ratchet " +
+      "above decide.",
+    "",
     report.acceptable
       ? "**Acceptable**: the execution count is the same at every offset of every function, " +
         "statements, lines and functions are identical, and branches are within the known order noise."

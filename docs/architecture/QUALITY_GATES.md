@@ -268,7 +268,10 @@ the `test-coverage` job (check "Coverage"), no longer "Quality Ratchet".
 The step that builds the merged report (`prepare-v8-coverage.mjs prepare`) verifies and folds
 every raw V8 file of the eight unit shards in the `test-coverage` job: about 37,500 files and
 84 GB per run. A second way to build the same aggregate runs next to it, in shadow, until it
-can replace it:
+can replace it. The shadow runs on pull requests only (not on a branch named `omni-queue/**`):
+on a push, an omni-queue candidate, a `merge_group` or a dispatch none of its steps runs and no
+artifact of it is published or downloaded, so it costs the merge queue no time. On a pull
+request:
 
 - each `test-unit` shard, after it sealed and uploaded its raw artifact, folds that artifact
   into one partial aggregate (`prepare-v8-coverage.mjs merge-shard`) and uploads it as
@@ -284,7 +287,8 @@ same way. Nothing reads the shadow: its five steps have `continue-on-error: true
 `timeout-minutes`, come last in their jobs, and a failure is a `Coverage shadow` warning with
 its reason. `tests/unit/build/ci-coverage-shadow.test.mjs` pins that and runs the steps end to
 end. The `test-unit` job limit went from 35 to 42 minutes to hold the two shard ceilings (4 and
-2 minutes); the limit cancels the whole job, so the steps that decide keep the 35 they had.
+2 minutes); the limit cancels the whole job, so the steps that decide keep the 35 they had,
+and only a pull request can use the extra minutes.
 
 The comparison is in the job summary and in the artifact `coverage-shadow-compare`
 (`coverage-shadow-compare.json`, kept 14 days). It reports:
@@ -313,13 +317,20 @@ noise, 0.05% of the reference's branch total. On that sample the difference sat 
 of 6), so the first shadow runs are also what calibrates it.
 
 **Switching the job to the per-shard merge** is a separate change, made after at least 20
-omni-queue candidates in a row report `acceptable: true`. Two things must be solved in it and
-are out of the shadow's scope:
+pull-request CI runs in a row report `acceptable: true`. The evidence of a pull request holds
+for a candidate because this stretch of the pipeline is the same on both: the eight
+`test-unit` shards run the suite with raw V8 coverage and seal it with `pack`, and
+`test-coverage` selects the producers, runs `prepare` and renders the report with the same
+commands. What differs between the events lies outside it: the install cache, the lcov
+reporter, the job limits, and the runner pool of the shards when that is switched on (below).
+Two things must be solved in the switch and are out of the shadow's scope:
 
 - a partial carries no transform evidence, so `combine` refuses two shards that disagree on
-  the layout of one source instead of projecting one onto the other. Candidates run every shard
-  on hosted runners under one checkout path and never hit it; a pull request whose shards run
-  on self-hosted slots with different paths would;
+  the layout of one source instead of projecting one onto the other. Hosted runners check out
+  under one path, so shards there never disagree. When the repository variable that sends the
+  test shards of a pull request to the self-hosted slots is on, the shards run under different
+  paths, and the shadow of such a run ends in a `combine failed` warning instead of a
+  comparison;
 - the partial artifacts are not in the receipt `select-v8-coverage.mjs` writes: `combine`
   follows the producers it chose (shard and attempt) and the comparison checks each partial
   against the raw artifact `prepare` read, which stops existing once `prepare` is gone.

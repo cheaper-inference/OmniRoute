@@ -1154,6 +1154,8 @@ jobs:
     # 42, not 35 (2026-11-29): the 35 minutes still belong to the steps that decide. The other 7
     # are the ceilings of the two shadow steps at the end of the job (4 + 2, and one to spare):
     # a step ceiling fails only its step, but the job ceiling cancels the job, shadow or not.
+    # Those steps run on pull requests only, so only there can a shard use the extra minutes;
+    # the limit itself is one number for every event (nightly-release-green.yml mirrors it).
     timeout-minutes: 42
     # needs: changes (not build) — this job never downloads the next-build artifact;
     # gating it on Build only serialized ~20min of wall-clock for nothing. Jobs that
@@ -1255,8 +1257,13 @@ jobs:
       # builds itself (docs/architecture/QUALITY_GATES.md, "Shadow: coverage merged per shard").
       # Both steps come after the raw artifact is sealed and uploaded, may fail without failing
       # the shard (a failure is a warning with its reason), and have their own ceilings.
+      # PULL REQUESTS ONLY: the shadow must not cost the merge queue a minute. On a push, an
+      # omni-queue candidate, a merge_group or a dispatch neither step runs and no partial is
+      # published. A pull request runs this same stretch of the pipeline (eight shards with raw
+      # coverage, then Coverage), many more times a day, and is not what a batch waits for.
       - name: Merge shard coverage into a partial (shadow)
         id: coverage_partial
+        if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'omni-queue/') }}
         continue-on-error: true
         timeout-minutes: 4
         env:
@@ -1271,7 +1278,7 @@ jobs:
           fi
           cat coverage-partial.log coverage-partial-summary.json
       - name: Upload shard partial coverage (shadow)
-        if: ${{ steps.coverage_partial.outcome == 'success' }}
+        if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'omni-queue/') && steps.coverage_partial.outcome == 'success' }}
         continue-on-error: true
         timeout-minutes: 2
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -1563,9 +1570,12 @@ jobs:
       # totals, the execution count at every offset of every function, the files that differ.
       # They are the last steps of the job, run only when everything above passed, may fail
       # without failing the job (a failure is a warning with its reason) and nothing reads their
-      # result. Criterion for switching the job to the per-shard merge:
+      # result. PULL REQUESTS ONLY, like the shard steps that publish the partials: on any other
+      # event none of the three runs, nothing is downloaded and the job ends where it ended.
+      # Criterion for switching the job to the per-shard merge:
       # docs/architecture/QUALITY_GATES.md, "Shadow: coverage merged per shard".
       - name: Download shard partial coverage (shadow)
+        if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'omni-queue/') }}
         continue-on-error: true
         timeout-minutes: 3
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -1574,6 +1584,7 @@ jobs:
           path: coverage-partials/
           merge-multiple: false
       - name: Combine partials and compare with the reference (shadow)
+        if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'omni-queue/') }}
         continue-on-error: true
         timeout-minutes: 8
         env:
@@ -1604,6 +1615,7 @@ jobs:
             exit 1
           fi
       - name: Upload shadow comparison
+        if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'omni-queue/') }}
         continue-on-error: true
         timeout-minutes: 2
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

@@ -357,6 +357,7 @@ test("the summary states the verdict, the four totals and what diverged", () => 
     })
   );
   assert.match(text, /^### Coverage shadow: per-shard merge against the reference$/m);
+  assert.match(text, /^Runs on pull requests only\. No check reads this comparison: /m);
   assert.match(text, /^\*\*Acceptable\*\*: the execution count is the same at every offset/m);
   assert.match(
     text,
