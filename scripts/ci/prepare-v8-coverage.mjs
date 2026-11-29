@@ -138,6 +138,21 @@ function c8CoveragePolicy(cwd) {
   return { policy, exclude };
 }
 
+/** c8 asks the same question about the same file in every sample; the answer never changes. */
+function memoizedCoveragePolicy(cwd) {
+  const { policy, exclude } = c8CoveragePolicy(cwd);
+  const decisions = new Map();
+  return {
+    policy,
+    exclude: {
+      shouldInstrument(filename) {
+        if (!decisions.has(filename)) decisions.set(filename, exclude.shouldInstrument(filename));
+        return decisions.get(filename);
+      },
+    },
+  };
+}
+
 function verifyEmbeddedSources(data, origin, target, sources, exclude) {
   for (const [url, cache] of Object.entries(data["source-map-cache"] || {})) {
     const absolute = absolutePath(url);
@@ -551,7 +566,7 @@ function serveVerification({ total, sourceRoot, tree, verifiedSources, shards, f
     sourceRoot,
     tree: new Set(tree),
     verifiedSources,
-    ...c8CoveragePolicy(sourceRoot),
+    ...memoizedCoveragePolicy(sourceRoot),
   };
   parentPort.on("message", async ({ position, item }) => {
     try {
@@ -788,7 +803,13 @@ export async function prepareCoverageShards(options) {
     requested: options.workers ?? process.env.V8_PREPARE_WORKERS,
     files: inputs.length,
   });
-  const context = { total, sourceRoot, tree, verifiedSources, ...c8CoveragePolicy(sourceRoot) };
+  const context = {
+    total,
+    sourceRoot,
+    tree,
+    verifiedSources,
+    ...memoizedCoveragePolicy(sourceRoot),
+  };
   const { output, stage } = await freshStage(options.outputDirectory);
   options.onVerification?.({ workers, inputs: inputs.length });
   let verification;
