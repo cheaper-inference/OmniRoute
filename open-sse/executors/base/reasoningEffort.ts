@@ -349,6 +349,20 @@ function stripEffortValue(b: Record<string, unknown>, c: EffortCarriers): Record
   return next;
 }
 
+function mapLlmtrReasoning(body: Record<string, unknown>, controls: EffortCarriers) {
+  const native = body.reasoning;
+  if (native == null && controls.effort == null) return body;
+
+  const effort = typeof controls.effort === "string" ? controls.effort.toLowerCase() : "";
+  const next = stripEffortValue(body, controls);
+  // LLMTR Chat Completions accepts a boolean switch for reasoning.
+  next.reasoning =
+    typeof native === "boolean"
+      ? native
+      : controls.reasoning?.enabled !== false && effort !== "none" && effort !== "off";
+  return next;
+}
+
 /**
  * True for Mistral models that take no `reasoning_effort`: the Devstral family, and models
  * Mistral's own catalog lists without `supportsReasoning`. Reads that catalog directly because
@@ -445,6 +459,7 @@ export function sanitizeReasoningEffortForProvider(
   }
 
   const c = readEffortCarriers(working);
+  if (provider === "llmtr") return mapLlmtrReasoning(working, c);
   if (c.effort === undefined) return working;
   const effortStr = typeof c.effort === "string" ? c.effort.toLowerCase() : "";
   const modelStr = model || "";

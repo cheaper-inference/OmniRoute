@@ -1658,4 +1658,15 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     apiHint:
       "Create an API key in your Gisoo account, then paste it here as a Bearer token. OpenAI-compatible base URL: https://gisoo.pro/api/v1. Prepaid credit; no free tier.",
   },
+  llmtr: {
+    id: "llmtr",
+    serviceKinds: ["llm"],
+    alias: "lt",
+    name: "LLMTR",
+    icon: "hub",
+    color: "#121E40",
+    textIcon: "LT",
+    passthroughModels: true,
+    website: "https://llmtr.com",
+  },
 };
