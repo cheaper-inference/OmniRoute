@@ -49,6 +49,12 @@ const MAX_REPORTED_LAYOUT_SOURCES = 32;
 const RAW_NAME = /^[a-zA-Z0-9_.-]+\.json$/;
 const SHA256 = /^[a-f0-9]{64}$/;
 const SHA = /^[a-f0-9]{40}$/;
+// A shard partial: the shard's own raw inputs already folded into one aggregate, sealed in the
+// layout of a raw artifact so the consumer admits and verifies it with the same code.
+const PARTIAL_POLICY = "v8-shard-partial-v1";
+const PARTIAL_INPUT = "coverage-partial.json";
+const PARTIAL_ARTIFACT = /^coverage-partial-([1-9][0-9]{0,2})-([1-9][0-9]{0,2})$/;
+const byCodeUnit = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const VERIFY_WORKER = "omnirouteV8CoverageVerifier";
 const DEFAULT_VERIFY_WORKERS = 4;
 // "auto" stays serial below this many inputs: threads take longer to start than a handful of
@@ -1079,7 +1085,104 @@ async function foldCoverageInputs({ inputs, workers, context }, options) {
   }
 }
 
+/**
+ * "merge-shard": a shard folds the artifact it has just sealed into one partial aggregate.
+ * The artifact is admitted, verified and folded by the code "prepare" runs on the consumer,
+ * so the partial holds exactly what the consumer would have computed from this shard alone.
+ */
+export async function mergeCoverageShard(options) {
+  const binding = identity(options);
+  const shard = shardIdentity(options.shard);
+  const sourceRoot = resolve(options.sourceRoot || process.cwd());
+  const tree = gitTree(sourceRoot, binding.candidateSha);
+  const verifiedSources = new Map();
+  const admitted = await admitCoverageArtifact({
+    artifact: resolve(options.artifactDirectory),
+    index: shard.index,
+    total: shard.total,
+    producerBinding: binding,
+    sourceRoot,
+    tree,
+    verifiedSources,
+  });
+  const scope = { total: shard.total, sourceRoot, tree, verifiedSources };
+  const plan = planCoverageFold(admitted.inputs, options, scope);
+  const { output, stage } = await freshStage(options.outputDirectory);
+  try {
+    const { aggregate, ...folded } = await foldCoverageInputs(plan, options);
+    const bytes = Buffer.from(aggregate);
+    const packed = await compress(bytes, { level: 1 });
+    await mkdir(join(stage, "raw"));
+    await writeFile(join(stage, "raw", `${PARTIAL_INPUT}.gz`), packed, { flag: "wx" });
+    const manifest = {
+      schemaVersion: 1,
+      ...binding,
+      shard: `${shard.index}/${shard.total}`,
+      sourceRoot,
+      pathPolicy: PATH_POLICY,
+      nodeVersion: process.version,
+      c8Version,
+      // The partial names the same candidate sources its raw inputs did.
+      sourceFiles: admitted.manifest.sourceFiles,
+      inputFiles: 1,
+      inputBytes: bytes.length,
+      packedBytes: packed.length,
+      inputs: [
+        {
+          name: PARTIAL_INPUT,
+          bytes: bytes.length,
+          sha256: hash(bytes),
+          packedBytes: packed.length,
+          packedSha256: hash(packed),
+        },
+      ],
+      partial: {
+        policy: PARTIAL_POLICY,
+        // The sealed raw artifact this partial was folded from, and what it held.
+        packManifestSha256: admitted.manifestSha256,
+        inputFiles: admitted.manifest.inputFiles,
+        inputBytes: admitted.manifest.inputBytes,
+        packedBytes: admitted.manifest.packedBytes,
+        generatedEvidenceBytes: admitted.generatedEvidenceBytes,
+        ...folded,
+      },
+    };
+    await writeFile(join(stage, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n", {
+      flag: "wx",
+    });
+    await rename(stage, output);
+    return manifest;
+  } finally {
+    await rm(stage, { recursive: true, force: true });
+  }
+}
+
+/** A partial left by an attempt the selection did not choose for that shard. */
+function supersededPartial(name, chosen, { total, consumerAttempt }) {
+  const match = PARTIAL_ARTIFACT.exec(name);
+  return (
+    match !== null &&
+    Number(match[2]) <= total &&
+    Number(match[1]) <= Number(consumerAttempt) &&
+    !chosen.has(name)
+  );
+}
+
+/** "prepare": the raw artifacts of every shard, folded input by input into one aggregate. */
 export async function prepareCoverageShards(options) {
+  return foldCoverageArtifacts(options, false);
+}
+
+/**
+ * "combine": the partials of every shard, folded shard by shard into one aggregate. A partial
+ * goes through the admission, the verification and the fold of a raw input. It carries no
+ * transform evidence, so two shards that disagree on the layout of one source are refused.
+ */
+export async function combineCoveragePartials(options) {
+  return foldCoverageArtifacts(options, true);
+}
+
+async function foldCoverageArtifacts(options, partials) {
   const binding = identity(options);
   const total = options.total;
   if (!Number.isSafeInteger(total) || total < 1 || total > 256)
@@ -1094,9 +1197,32 @@ export async function prepareCoverageShards(options) {
         producerAttempt: binding.runAttempt,
         artifactName: `coverage-shard-${binding.runAttempt}-${i + 1}`,
       }));
-  const expected = producers.map((producer) => producer.artifactName).sort();
-  if (JSON.stringify((await readdir(directory)).sort()) !== JSON.stringify(expected))
-    throw new Error("V8_EVIDENCE_INCOMPLETE:downloaded-shard-inventory-mismatch");
+  const artifactName = (producer) =>
+    partials
+      ? `coverage-partial-${producer.producerAttempt}-${producer.index}`
+      : producer.artifactName;
+  const supersededPartials = [];
+  if (partials) {
+    const present = await readdir(directory);
+    const chosen = new Set(producers.map(artifactName));
+    const missing = [...chosen].filter((name) => !present.includes(name)).sort(byCodeUnit);
+    const unexpected = [];
+    // A rerun leaves the partial of the earlier attempt behind: it is never read.
+    for (const name of present.filter((entry) => !chosen.has(entry)).sort(byCodeUnit))
+      (supersededPartial(name, chosen, { total, consumerAttempt: binding.runAttempt })
+        ? supersededPartials
+        : unexpected
+      ).push(name);
+    if (missing.length || unexpected.length) {
+      const detail = JSON.stringify({ missing, unexpected });
+      throw new Error(`V8_EVIDENCE_INCOMPLETE:downloaded-partial-inventory-mismatch ${detail}`);
+    }
+  } else {
+    const expected = producers.map((producer) => producer.artifactName).sort();
+    if (JSON.stringify((await readdir(directory)).sort()) !== JSON.stringify(expected))
+      throw new Error("V8_EVIDENCE_INCOMPLETE:downloaded-shard-inventory-mismatch");
+  }
+  const statements = [];
   const inputs = [];
   const verifiedSources = new Map();
   const manifestHashes = [];
@@ -1104,7 +1230,7 @@ export async function prepareCoverageShards(options) {
   for (let index = 1; index <= total; index++) {
     const producer = producers[index - 1];
     const admitted = await admitCoverageArtifact({
-      artifact: join(directory, producer.artifactName),
+      artifact: join(directory, artifactName(producer)),
       index,
       total,
       producerBinding: { ...binding, runAttempt: producer.producerAttempt },
@@ -1112,6 +1238,7 @@ export async function prepareCoverageShards(options) {
       tree,
       verifiedSources,
     });
+    if (partials) statements.push(partialStatement(admitted, index));
     for (const input of admitted.inputs) inputs.push(input);
     manifestHashes.push(admitted.manifestSha256);
     generatedEvidenceBytes += admitted.generatedEvidenceBytes;
@@ -1122,6 +1249,28 @@ export async function prepareCoverageShards(options) {
     const { aggregate, ...folded } = await foldCoverageInputs(plan, options);
     await writeFile(join(stage, "coverage-merged.json"), aggregate, { flag: "wx" });
     await rename(stage, output);
+    const sum = (list, key) => list.reduce((total, item) => total + item[key], 0);
+    if (partials)
+      return {
+        ...binding,
+        producerAttempts: producers.map((producer) => producer.producerAttempt),
+        shards: total,
+        method: PARTIAL_POLICY,
+        // What the shards folded, and the sealed raw artifacts they folded it from.
+        inputFiles: sum(statements, "inputFiles"),
+        inputBytes: sum(statements, "inputBytes"),
+        packedBytes: sum(statements, "packedBytes"),
+        partialBytes: sum(inputs, "bytes"),
+        partialManifestHashes: manifestHashes,
+        packManifestHashes: statements.map((statement) => statement.packManifestSha256),
+        supersededPartials,
+        aggregateBytes: Buffer.byteLength(aggregate),
+        aggregateSha256: hash(aggregate),
+        relocatedFiles: folded.relocatedFiles,
+        projectedFiles: folded.projectedFiles,
+        pathPolicy: PATH_POLICY,
+        status: "COMPLETE",
+      };
     return {
       ...binding,
       producerAttempts: producers.map((producer) => producer.producerAttempt),
@@ -1144,6 +1293,25 @@ export async function prepareCoverageShards(options) {
   } finally {
     await rm(stage, { recursive: true, force: true });
   }
+}
+
+/** The statement a shard sealed with its partial; anything else is not a partial. */
+function partialStatement({ manifest, inputs }, index) {
+  const statement = manifest.partial;
+  if (
+    statement?.policy !== PARTIAL_POLICY ||
+    !SHA256.test(statement.packManifestSha256 || "") ||
+    !["inputFiles", "inputBytes", "packedBytes"].every(
+      (key) => Number.isSafeInteger(statement[key]) && statement[key] > 0
+    ) ||
+    manifest.transformEvidence !== undefined ||
+    inputs.length !== 1 ||
+    inputs[0].name !== PARTIAL_INPUT
+  )
+    throw new Error(
+      `V8_EVIDENCE_INCOMPLETE:partial-manifest-invalid ${JSON.stringify({ shard: index })}`
+    );
+  return statement;
 }
 
 export async function verifyCoverageReport({ reportDirectory }) {
@@ -1195,9 +1363,48 @@ async function main() {
     repository,
   ] = process.argv.slice(2);
   const selection =
-    operation === "prepare" && selectionPath
+    (operation === "prepare" || operation === "combine") && selectionPath
       ? JSON.parse(await readFile(selectionPath, "utf8"))
       : undefined;
+  const announce = ({ workers, inputs }) =>
+    console.error(
+      `[coverage-evidence] Verifying ${inputs} inputs on ${
+        workers > 1 ? `${workers} worker threads` : "the main thread"
+      }`
+    );
+  if (operation === "merge-shard")
+    return mergeCoverageShard({
+      artifactDirectory: input,
+      outputDirectory: output,
+      shard,
+      candidateSha,
+      runId,
+      runAttempt,
+      sourceRoot,
+      workers: process.env.V8_PREPARE_WORKERS || "auto",
+      onVerification: announce,
+    });
+  if (operation === "combine")
+    return combineCoveragePartials({
+      directory: input,
+      outputDirectory: output,
+      total: Number(shard),
+      candidateSha,
+      runId,
+      runAttempt,
+      sourceRoot,
+      selection,
+      runHeadSha,
+      repository,
+      // A partial is one input per shard, each the size of the whole aggregate: threads pay
+      // off long before the input count "auto" waits for.
+      workers:
+        process.env.V8_PREPARE_WORKERS ||
+        String(Math.min(availableParallelism(), DEFAULT_VERIFY_WORKERS)),
+      onLayoutConflict: (observation) =>
+        console.error(`[coverage-evidence] Layout conflict: ${JSON.stringify(observation)}`),
+      onVerification: announce,
+    });
   return operation === "pack"
     ? packCoverageShard({
         inputDirectory: input,
@@ -1225,18 +1432,13 @@ async function main() {
           workers: process.env.V8_PREPARE_WORKERS || "auto",
           onLayoutConflict: (observation) =>
             console.error(`[coverage-evidence] Layout conflict: ${JSON.stringify(observation)}`),
-          onVerification: ({ workers, inputs }) =>
-            console.error(
-              `[coverage-evidence] Verifying ${inputs} inputs on ${
-                workers > 1 ? `${workers} worker threads` : "the main thread"
-              }`
-            ),
+          onVerification: announce,
         })
       : operation === "verify-report"
         ? verifyCoverageReport({ reportDirectory: input })
         : Promise.reject(
             new Error(
-              "Usage: init-cache <directory> <shard> <sha> <run-id> <attempt> <root> | pack/prepare <input> <output> <shard-or-total> <sha> <run-id> <attempt> <root> [cache-directory or selection head-sha repository] | verify-report <dir>"
+              "Usage: init-cache <directory> <shard> <sha> <run-id> <attempt> <root> | pack/prepare/merge-shard/combine <input> <output> <shard-or-total> <sha> <run-id> <attempt> <root> [cache-directory or selection head-sha repository] | verify-report <dir>"
             )
           );
 }
