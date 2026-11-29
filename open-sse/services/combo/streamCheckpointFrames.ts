@@ -35,9 +35,13 @@ function isPopulated(value: unknown): boolean {
 /** Index just past the first complete event in `bytes` (its blank line), or -1. */
 export function findEventEnd(bytes: Uint8Array): number {
   let lineStart = 0;
-  for (let i = 0; i < bytes.length; i++) {
+  let i = 0;
+  while (i < bytes.length) {
     const byte = bytes[i];
-    if (byte !== LF && byte !== CR) continue;
+    if (byte !== LF && byte !== CR) {
+      i++;
+      continue;
+    }
     let next = i + 1;
     if (byte === CR) {
       // A CR at the very end may be the first half of a CRLF: wait for the next byte.
@@ -46,7 +50,7 @@ export function findEventEnd(bytes: Uint8Array): number {
     }
     if (i === lineStart) return next;
     lineStart = next;
-    i = next - 1;
+    i = next;
   }
   return -1;
 }
