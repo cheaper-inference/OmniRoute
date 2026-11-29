@@ -17,6 +17,10 @@
  * `changes` job in ci.yml / quality.yml); no job is gated on it yet. The legacy
  * flags above keep their stdout format. Unknown paths map to
  * `core` (fail-safe, same spirit as code=true).
+ *
+ * Third level — `e2eSurface` (2026-11-29): whether the diff touches what the browser E2E
+ * suite exercises directly (see touchesE2eSurface). ci.yml's `test-e2e` job and the admission
+ * condition `e2e-surface` both read this one flag, so they cannot disagree about a diff.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -240,6 +244,39 @@ export function classifyDomain(raw) {
   return "core";
 }
 
+// The browser E2E suite's own inputs outside tests/e2e/ and playwright.config.*: the shard
+// balancer the test-e2e job runs and the timings it reads.
+const E2E_HARNESS_FILES = new Set([
+  "scripts/quality/balance-e2e-shards.mjs",
+  "config/quality/e2e-timings.json",
+]);
+
+/**
+ * Whether an ordinary pull request must run the browser E2E matrix itself instead of leaving
+ * it to the merge-queue candidate: the diff touches the interface (the `ui` domain of
+ * classifyDomain(), no second path list) or the suite's own files. #21442 changed a dashboard
+ * modal, skipped E2E on its own CI and failed a spec in the omni-queue batch b89.
+ * Only a path that classifyPaths() calls code counts (tests/e2e/README.md is a document), and
+ * none is under tests/ outside tests/e2e/, so a true result implies code=true and
+ * testsOnly=false there: the job needs the build, which runs on code only.
+ * @param {string[]} files relative paths from git diff
+ * @returns {boolean}
+ */
+export function touchesE2eSurface(files) {
+  return files.some((raw) => {
+    const f = String(raw || "")
+      .trim()
+      .replace(/\\/g, "/");
+    if (!f) return false;
+    const onSurface =
+      f.startsWith("tests/e2e/") ||
+      f.startsWith("playwright.config.") ||
+      E2E_HARNESS_FILES.has(f) ||
+      classifyDomain(f) === "ui";
+    return onSurface && classifyPaths([f]).code;
+  });
+}
+
 /**
  * @param {string[]} files relative paths from git diff
  * @returns {string[]} sorted, de-duplicated domains (empty for an empty diff)
@@ -285,6 +322,7 @@ function main() {
     `code=${c.code}\ndocs=${c.docs}\ni18n=${c.i18n}\nworkflow=${c.workflow}\ntestsOnly=${c.testsOnly}\n`
   );
   process.stdout.write(`domains=${classifyDomains(files).join(",")}\n`);
+  process.stdout.write(`e2eSurface=${touchesE2eSurface(files)}\n`);
 }
 
 const isMain =

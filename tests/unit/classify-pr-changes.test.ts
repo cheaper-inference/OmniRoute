@@ -21,6 +21,7 @@ import {
   classifyDomain,
   classifyDomains,
   classifyPaths,
+  touchesE2eSurface,
 } from "../../scripts/quality/classify-pr-changes.mjs";
 
 test("pure docs PR → docs only (no code unit/lint bag)", () => {
@@ -346,7 +347,8 @@ const LEGACY_STDOUT_CASES: Array<[string[], string, string]> = [
 for (const [files, legacy, domains] of LEGACY_STDOUT_CASES) {
   test(`classifier CLI emits the five workflow flags and domains for ${files.join(", ")}`, () => {
     const out = runCli(files);
-    assert.equal(out, `${legacy}domains=${domains}\n`);
+    // None of these diffs touches the browser E2E surface (asserted on its own below).
+    assert.equal(out, `${legacy}domains=${domains}\ne2eSurface=false\n`);
   });
 }
 
@@ -430,4 +432,125 @@ test("every workflow diff that feeds classify-pr-changes lists both paths of a r
     });
   }
   assert.deepEqual(callers, ["ci.yml", "quality.yml"]);
+});
+
+// ── The browser E2E surface: what makes an ordinary PR run the E2E matrix itself ──
+// 2026-11-29: #21442 changed the create-key modal, its own CI skipped the E2E matrix (a
+// full-matrix lane then) and tests/e2e/api-keys-flow.spec.ts failed in the omni-queue batch
+// b89, which cost a bisection. `e2eSurface` is true when the diff touches the `ui` domain of
+// classifyDomain() or the E2E suite's own files; ci.yml's test-e2e job and the admission
+// condition `e2e-surface` both read it.
+const PR_21442 = [
+  "changelog.d/fixes/kea-9789-api-key-name-validation.md",
+  "src/app/(dashboard)/dashboard/api-manager/ApiManagerPageClient.tsx",
+  "src/app/(dashboard)/dashboard/api-manager/keyTemplatePolicyUtils.ts",
+  "src/i18n/routeNamespaces.generated.json",
+  "tests/unit/ui/api-key-create-name-validation.test.tsx",
+];
+
+const E2E_SURFACE_CASES: Array<[string, string[], boolean]> = [
+  ["the real file list of #21442", PR_21442, true],
+  ["a dashboard page", ["src/app/(dashboard)/dashboard/combos/page.tsx"], true],
+  ["a shared component", ["src/shared/components/Modal.tsx"], true],
+  ["an E2E spec", ["tests/e2e/api-keys-flow.spec.ts"], true],
+  ["an E2E helper", ["tests/e2e/helpers/auth.ts"], true],
+  ["the Playwright config", ["playwright.config.ts"], true],
+  ["the shard balancer", ["scripts/quality/balance-e2e-shards.mjs"], true],
+  ["the shard timings", ["config/quality/e2e-timings.json"], true],
+  ["a backslash path", ["src\\app\\(dashboard)\\dashboard\\page.tsx"], true],
+  [
+    "backend code with one shared component",
+    ["open-sse/handlers/chatCore.ts", "src/shared/components/Modal.tsx"],
+    true,
+  ],
+  [
+    "backend code only",
+    ["open-sse/handlers/chatCore.ts", "src/lib/db/core.ts", "src/app/api/v1/models/route.ts"],
+    false,
+  ],
+  ["unit tests only", ["tests/unit/foo.test.ts", "tests/integration/bar.test.ts"], false],
+  [
+    "a unit test that lives beside a dashboard page",
+    ["src/app/(dashboard)/dashboard/combos/__tests__/page.test.tsx"],
+    false,
+  ],
+  ["a document beside a shared component", ["src/shared/components/README.md"], false],
+  // classifyPaths() calls it docs, so the build the E2E job needs would not run for it.
+  ["a document under tests/e2e/", ["tests/e2e/README.md"], false],
+  ["documents only", ["docs/architecture/QUALITY_GATES.md", "README.md"], false],
+  ["message catalogs only", ["src/i18n/messages/en.json"], false],
+  ["a workflow", [".github/workflows/ci.yml"], false],
+  ["another script under scripts/quality", ["scripts/quality/admission-verdict.mjs"], false],
+  ["an empty diff", [], false],
+  ["blank lines only", ["", "  "], false],
+];
+
+for (const [name, files, expected] of E2E_SURFACE_CASES) {
+  test(`e2eSurface: ${name} → ${expected}`, () => {
+    assert.equal(touchesE2eSurface(files), expected);
+  });
+}
+
+// ci.yml's test-e2e needs the build job (code=true) and skips a tests-only diff, so a surface
+// that was not code, or was tests-only, could never run the job the gate would then demand.
+test("e2eSurface: every diff on the surface is code and is never tests-only", () => {
+  for (const [name, files, expected] of E2E_SURFACE_CASES) {
+    if (!expected) continue;
+    const flags = classifyPaths(files);
+    assert.equal(flags.code, true, name);
+    assert.equal(flags.testsOnly, false, name);
+  }
+});
+
+test("e2eSurface: the interface is the ui domain of classifyDomain(), not a second path list", () => {
+  const all = POSITIVE_CASES.flatMap(([, files]) => files);
+  const ui = all.filter((file) => classifyDomain(file) === "ui");
+  assert.ok(ui.length > 0, "the domain cases include ui paths");
+  for (const file of ui) assert.equal(touchesE2eSurface([file]), true, file);
+});
+
+test("e2eSurface: the classifier CLI prints it last, after the flags and the domains", () => {
+  assert.equal(
+    runCli(PR_21442),
+    "code=true\ndocs=true\ni18n=true\nworkflow=false\ntestsOnly=false\n" +
+      "domains=docs,i18n,tests,ui\ne2eSurface=true\n"
+  );
+  assert.ok(runCli(["tests/e2e/smoke.spec.ts"]).endsWith("domains=tests\ne2eSurface=true\n"));
+  assert.ok(runCli(["src/lib/db/core.ts"]).endsWith("domains=db\ne2eSurface=false\n"));
+});
+
+// --no-renames (ci.yml's diff) lists the old path too, so a page moved out of the dashboard
+// still counts; with rename detection the diff would name only the destination.
+test("e2eSurface: a page renamed out of the dashboard counts by its old path", () => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "classify-e2e-rename-"));
+  const git = (...args: string[]) => {
+    const res = spawnSync(
+      "git",
+      ["-c", "user.name=t", "-c", "user.email=t@example.invalid", ...args],
+      { cwd, encoding: "utf8" }
+    );
+    assert.equal(res.status, 0, res.stderr);
+    return res.stdout;
+  };
+  try {
+    git("init", "-q");
+    const page = "src/app/(dashboard)/dashboard/widgets/WidgetPanel.tsx";
+    fs.mkdirSync(path.join(cwd, path.dirname(page)), { recursive: true });
+    fs.mkdirSync(path.join(cwd, "src/lib/widgets"), { recursive: true });
+    fs.writeFileSync(path.join(cwd, page), "export const panel = 1;\n".repeat(20));
+    git("add", "-A");
+    git("commit", "-q", "-m", "base");
+    git("mv", page, "src/lib/widgets/WidgetPanel.tsx");
+    git("commit", "-q", "-m", "move");
+    const names = (...flags: string[]) =>
+      git("diff", "--name-only", ...flags, "HEAD~1", "HEAD")
+        .split("\n")
+        .filter(Boolean);
+    assert.deepEqual(names("-M"), ["src/lib/widgets/WidgetPanel.tsx"]);
+    assert.equal(touchesE2eSurface(names("-M")), false);
+    assert.deepEqual(names("--no-renames"), [page, "src/lib/widgets/WidgetPanel.tsx"]);
+    assert.equal(touchesE2eSurface(names("--no-renames")), true);
+  } finally {
+    fs.rmSync(cwd, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
 });
