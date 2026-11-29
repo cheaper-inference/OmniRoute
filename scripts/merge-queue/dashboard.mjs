@@ -42,6 +42,9 @@ import { currentBatchWindow } from "./eligibility.mjs";
  * @property {boolean} eligible
  * @property {{code: string, detail: string}[]} reasons
  * @property {string|null} labeledAt
+ * @property {import("./eligibility.mjs").WaitsOn|null} [waitsOn]  who a PR that is not eligible
+ *   waits on and since when (eligibility.waitsOn; the tick sets it): the queue table prints it
+ *   and assessHealth rule 7 reads it. Absent or null: neither does
  */
 
 export const RECENT_EVENTS = 20;
@@ -680,6 +683,25 @@ export function orderQueue(queue) {
   });
 }
 
+const WAIT_ACTOR_TEXT = Object.freeze({ approver: "an approver", author: "the author" });
+
+/**
+ * The start of the Status cell of a PR that is not eligible, before its reasons: who must act and
+ * since when (QueueEntry.waitsOn), in fixed words (never a login: the dashboard notifies nobody).
+ * Empty for an entry without waitsOn.
+ */
+function waitsOnText(waitsOn) {
+  if (!waitsOn || !Array.isArray(waitsOn.who)) return "";
+  const who = Object.keys(WAIT_ACTOR_TEXT)
+    .filter((actor) => waitsOn.who.includes(actor))
+    .map((actor) => WAIT_ACTOR_TEXT[actor]);
+  const needs = who.length ? `needs ${who.join(" and ")}` : "waits, nobody needs to act";
+  const since = Number.isNaN(Date.parse(waitsOn.since ?? ""))
+    ? ""
+    : `, since ${formatTime(waitsOn.since)}`;
+  return `${needs}${since}: `;
+}
+
 const QUEUE_HEADER = ["| # | PR | Author | Approved | Status |", "| --- | --- | --- | --- | --- |"];
 const EVENTS_HEADER = [
   "| Time (UTC) | Event | Batch | PRs | Detail |",
@@ -692,7 +714,7 @@ function renderQueueRows(queue, link) {
   orderQueue(queue).forEach((e, i) => {
     const status = e.eligible
       ? "✅ eligible"
-      : `⛔ ${(e.reasons ?? [])
+      : `⛔ ${waitsOnText(e.waitsOn)}${(e.reasons ?? [])
           .map((r) => `${code(r.code)}${r.detail ? ` ${escapeMarkdown(r.detail, 120)}` : ""}`)
           .join("; ")}`;
     lines.push(

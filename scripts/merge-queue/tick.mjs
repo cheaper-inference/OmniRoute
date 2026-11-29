@@ -4151,6 +4151,8 @@ class Tick {
         eligible,
         reasons: verdict.reasons ?? [],
         labeledAt: verdict.approval?.labeledAt ?? null,
+        // Who the PR waits on, from this tick's own reads (dashboard: queue table, health rule 7).
+        waitsOn: eligible ? null : eligibilityModule.waitsOn(pr, verdict, ctx),
       });
       if (eligible) candidates.push({ pr, eligibility: verdict });
     }
