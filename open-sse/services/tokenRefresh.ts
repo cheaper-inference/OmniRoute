@@ -806,6 +806,66 @@ function refreshIdentity(
     : provider;
 }
 
+/**
+ * Reuse a newer token persisted for this connection (another instance may have refreshed it).
+ * Returns { result } when the caller must return it, or undefined to continue refreshing.
+ */
+async function resolveFromDbConnection(
+  provider,
+  credentials,
+  identity: string,
+  log
+): Promise<{ result: unknown } | undefined> {
+  if (!credentials.connectionId) return undefined;
+  try {
+    const { getProviderConnectionById } = await import("@/lib/db/providers");
+    const dbConnection = await getProviderConnectionById(credentials.connectionId);
+    if (
+      provider === "qwenwork-enterprise" &&
+      dbConnection?.refreshToken &&
+      (dbConnection.provider !== provider || refreshIdentity(provider, dbConnection) !== identity)
+    )
+      return { result: null };
+    if (dbConnection && dbConnection.refreshToken) {
+      const now = Date.now();
+      const dbExpiresAt = parseTokenExpiryMs(dbConnection.expiresAt);
+
+      if (dbConnection.refreshToken !== credentials.refreshToken) {
+        log?.info?.(
+          "TOKEN_REFRESH",
+          `Stale token detected in memory for ${provider}. Using refreshed token from DB.`
+        );
+
+        if (dbExpiresAt > now + 60000) {
+          log?.info?.("TOKEN_REFRESH", `DB token is still valid. Skipping OAuth refresh.`);
+          return {
+            result: {
+              accessToken: dbConnection.accessToken,
+              refreshToken: dbConnection.refreshToken,
+              expiresAt: dbConnection.expiresAt,
+              ...(provider === "chatgpt"
+                ? { providerSpecificData: dbConnection.providerSpecificData }
+                : {}),
+            },
+          };
+        }
+        credentials.refreshToken = dbConnection.refreshToken;
+        credentials.accessToken = dbConnection.accessToken;
+        if (provider === "chatgpt") {
+          credentials.expiresAt = dbConnection.expiresAt;
+          credentials.providerSpecificData = dbConnection.providerSpecificData;
+        }
+      }
+    }
+  } catch (e) {
+    log?.warn?.(
+      "TOKEN_REFRESH",
+      `Failed to check DB for stale token: ${e instanceof Error ? e.message : String(e)}`
+    );
+  }
+  return undefined;
+}
+
 async function _refreshWithFreshCredentials(provider, credentials, log, proxyConfig) {
   const identity = refreshIdentity(provider, credentials);
   const rotated = lookupRotation(identity, credentials.refreshToken);
@@ -817,58 +877,11 @@ async function _refreshWithFreshCredentials(provider, credentials, log, proxyCon
     return rotated.result;
   }
 
-  if (credentials.connectionId) {
-    try {
-      const { getProviderConnectionById } = await import("@/lib/db/providers");
-      const dbConnection = await getProviderConnectionById(credentials.connectionId);
-      if (
-        provider === "qwenwork-enterprise" &&
-        dbConnection?.refreshToken &&
-        (dbConnection.provider !== provider || refreshIdentity(provider, dbConnection) !== identity)
-      )
-        return null;
-      if (dbConnection && dbConnection.refreshToken) {
-        const now = Date.now();
-        const dbExpiresAt = parseTokenExpiryMs(dbConnection.expiresAt);
-
-        if (dbConnection.refreshToken !== credentials.refreshToken) {
-          log?.info?.(
-            "TOKEN_REFRESH",
-            `Stale token detected in memory for ${provider}. Using refreshed token from DB.`
-          );
-
-          if (dbExpiresAt > now + 60000) {
-            log?.info?.("TOKEN_REFRESH", `DB token is still valid. Skipping OAuth refresh.`);
-            return {
-              accessToken: dbConnection.accessToken,
-              refreshToken: dbConnection.refreshToken,
-              expiresAt: dbConnection.expiresAt,
-              ...(provider === "chatgpt"
-                ? { providerSpecificData: dbConnection.providerSpecificData }
-                : {}),
-            };
-          }
-          credentials.refreshToken = dbConnection.refreshToken;
-          credentials.accessToken = dbConnection.accessToken;
-          if (provider === "chatgpt") {
-            credentials.expiresAt = dbConnection.expiresAt;
-            credentials.providerSpecificData = dbConnection.providerSpecificData;
-          }
-        }
-      }
-    } catch (e) {
-      log?.warn?.(
-        "TOKEN_REFRESH",
-        `Failed to check DB for stale token: ${e instanceof Error ? e.message : String(e)}`
-      );
-    }
-  }
+  const fromDb = await resolveFromDbConnection(provider, credentials, identity, log);
+  if (fromDb) return fromDb.result as Awaited<ReturnType<typeof _getAccessTokenInternal>>;
 
   // The server already rejected this exact refresh token as dead; do not present it again.
-  const rejectedKey = getRefreshCacheKey(
-    refreshIdentity(provider, credentials),
-    credentials.refreshToken
-  );
+  const rejectedKey = getRefreshCacheKey(identity, credentials.refreshToken);
   const skipped = skipRejectedRefresh(rejectedKey, provider, log);
   if (skipped) return skipped;
 
