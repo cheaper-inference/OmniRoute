@@ -1,4 +1,4 @@
-import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
+import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
 import {
   createRoutingEvent,
   emitRoutingEvent,
@@ -7,7 +7,8 @@ import {
 } from "../../services/routing/index.ts";
 
 export function resolveFamilyFallbackBillingModel(requested: string, served: string): string {
-  return served !== requested && isFeatureFlagEnabled("FAMILY_FALLBACK_BILL_SERVED_MODEL_ENABLED")
+  return served !== requested &&
+    isRegisteredFeatureFlagEnabled("FAMILY_FALLBACK_BILL_SERVED_MODEL_ENABLED")
     ? served
     : requested;
 }

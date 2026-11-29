@@ -6,7 +6,7 @@ import type { HttpAttemptSelection } from "../../utils/providerHttpAttempts.ts";
  */
 
 import { isUnpricedMeteredCost, meteredBudgetCost } from "@/lib/usage/meteredBudgetPolicy";
-import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
+import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
 import { readCpaAuthIndex, toFailureUsageAggregate } from "./failureUsage.ts";
 import { recordNonStreamingKeyUsage } from "./nonStreamingUsageStats.ts";
 import {
@@ -488,7 +488,9 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         cacheSource: "upstream",
       });
       // The execution pipeline can return an HTTP error before the leg extracts usage.
-      const failureUsage = isFeatureFlagEnabled("NONSTREAM_UPSTREAM_FAILURE_BILLED_USAGE_ENABLED")
+      const failureUsage = isRegisteredFeatureFlagEnabled(
+        "NONSTREAM_UPSTREAM_FAILURE_BILLED_USAGE_ENABLED"
+      )
         ? (legResult.usage ?? extractUsageFromResponse(errUpstreamBody, provider))
         : null;
       persistFailureUsage(
@@ -781,7 +783,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       looksLikeSSE ? { _streamed: true, _format: "sse-json", summary: responseBody } : responseBody
     );
     effectiveServiceTier = resolveReportedServiceTier(responseBody) ?? effectiveServiceTier;
-    const accountRefusedReplyAsFailure = isFeatureFlagEnabled(
+    const accountRefusedReplyAsFailure = isRegisteredFeatureFlagEnabled(
       "NONSTREAM_REFUSED_REPLY_FAILURE_ACCOUNTING_ENABLED"
     );
     if (!accountRefusedReplyAsFailure && onRequestSuccess) {
@@ -798,7 +800,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     });
     if (
       provider === "claude" &&
-      isFeatureFlagEnabled("CLAUDE_NONSTREAM_EXTRA_USAGE_BACKGROUND_SYNC_ENABLED")
+      isRegisteredFeatureFlagEnabled("CLAUDE_NONSTREAM_EXTRA_USAGE_BACKGROUND_SYNC_ENABLED")
     ) {
       void extraUsageSync;
     } else {
