@@ -65,6 +65,7 @@ import { resolveZaiUrl } from "./default/zaiFormatOverride.ts";
 import { normalizePoolConfig, rejectStrictPool } from "./default/poolConfig.ts";
 import { isForceStreamProvider } from "./default/forceStreamBody.ts";
 import { acquireNvidiaConcurrencySlot } from "./default/nvidiaConcurrencyGate.ts";
+import { applyNvidiaNimChatContract } from "./default/nvidiaNimChatContract.ts";
 import { normalizeOpenAIToolCallIds } from "./default/openaiToolCallIds.ts";
 import { applyCustomHeaders } from "./default/customHeaders.ts";
 import { executeCustomJson } from "./customJson.ts";
@@ -977,7 +978,9 @@ export class DefaultExecutor extends BaseExecutor {
       const outboundModel = typeof bodyRecord.model === "string" ? bodyRecord.model : model;
       withDefaults = mapNvidiaGlm52ReasoningParams(bodyRecord, this.provider, outboundModel);
       withDefaults = mapBasetenReasoningParams(withDefaults, this.provider, outboundModel);
-      stripUnsupportedParams(this.provider, outboundModel, withDefaults as Record<string, unknown>);
+      const outboundBody = withDefaults as Record<string, unknown>;
+      stripUnsupportedParams(this.provider, outboundModel, outboundBody);
+      applyNvidiaNimChatContract(this.provider, outboundModel, outboundBody);
     }
 
     // Apply modelIdPrefix from RegistryEntry (e.g. "accounts/fireworks/models/")
