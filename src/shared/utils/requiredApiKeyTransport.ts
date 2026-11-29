@@ -107,6 +107,21 @@ export async function waitForRequiredApiKeyAuthorization(
   }
 }
 
+/** Dispatch without keepalive while still authorizing the key on native transport. */
+export async function dispatchWithRequiredApiKeyAuthorization(
+  dispatch: () => Promise<Response>,
+  signal: AbortSignal,
+  deadlineController: AbortController
+): Promise<Response> {
+  if (!usesNativeRequiredApiKeyTransport()) return dispatch();
+  const { handler, earlyResponse } = await waitForRequiredApiKeyAuthorization(
+    dispatch,
+    signal,
+    deadlineController
+  );
+  return earlyResponse ?? handler;
+}
+
 export async function withRequiredApiKeyKeepalive(
   dispatch: () => Promise<Response>,
   options: EarlyStreamKeepaliveOptions & {
