@@ -13,28 +13,27 @@ function isCustomCompatibleProvider(providerId: string): boolean {
 }
 
 /**
- * A registered provider whose static catalog is intentionally empty and which is
- * discovered live via `modelsUrl` (e.g. zed-hosted). Providers the dashboard
- * marks as passthrough are excluded: the picker renders their alias/custom rows
- * instead, so a live fetch would never be shown.
+ * Pickers discover registered providers with an empty catalog (e.g. zed-hosted)
+ * and supplement Command Code's static catalog with its per-connection models.
+ * Passthrough providers render only alias and custom rows in the picker.
  */
-function isLiveOnlyCatalogProvider(providerId: string): boolean {
+function isLiveCatalogProvider(providerId: string): boolean {
   const uiEntry = (AI_PROVIDERS as Record<string, { passthroughModels?: boolean }>)[providerId];
   if (!uiEntry || uiEntry.passthroughModels) return false;
   const entry = getRegistryEntry(providerId);
-  return !!entry && entry.models.length === 0 && !!entry.modelsUrl;
+  return !!entry?.modelsUrl && (entry.models.length === 0 || providerId === "command-code");
 }
 
 /** Whether the picker should fetch this provider's live catalog when it opens. */
 export function shouldFetchLiveModels(providerId: string): boolean {
   if (!providerId) return false;
-  return isCustomCompatibleProvider(providerId) || isLiveOnlyCatalogProvider(providerId);
+  return isCustomCompatibleProvider(providerId) || isLiveCatalogProvider(providerId);
 }
 
 /**
  * Whether a fetched live catalog is worth keeping. Custom nodes keep the
- * historical "more than one model" heuristic; live-only providers have no other
- * source, so a single model is enough.
+ * historical "more than one model" heuristic. For registered providers, a
+ * single discovered model can supplement or supply the catalog.
  */
 export function hasUsableLiveModels(providerId: string, models: unknown[] | null): boolean {
   if (!Array.isArray(models)) return false;
