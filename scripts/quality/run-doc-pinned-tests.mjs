@@ -37,6 +37,12 @@ const IMPORT_TARGET_RE = /^[\w.@/-]+$/;
 const TEST_GLOB_RE = /^tests\/[\w.*{},()/-]+$/;
 const VITEST_COMMAND_RE = /^vitest run --config ([\w.-]+)$/;
 
+/** Code-unit order, the same under every locale: the order a bare `sort()` gives strings. */
+function byCodeUnit(a, b) {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+}
+
 /**
  * Glob → anchored RegExp for the subset the test scripts use: `*`, `**`, `{a,b}`.
  * @param {string} glob
@@ -44,15 +50,17 @@ const VITEST_COMMAND_RE = /^vitest run --config ([\w.-]+)$/;
 export function globToRegExp(glob) {
   const literal = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   let source = "";
-  for (let index = 0; index < glob.length; index += 1) {
+  let index = 0;
+  while (index < glob.length) {
     if (glob.startsWith("**/", index)) {
       source += "(?:[^/]+/)*";
-      index += 2;
+      index += 3;
     } else if (glob.startsWith("**", index)) {
       source += ".*";
-      index += 1;
+      index += 2;
     } else if (glob[index] === "*") {
       source += "[^/]*";
+      index += 1;
     } else if (glob[index] === "{") {
       const end = glob.indexOf("}", index);
       if (end < 0) throw new Error(`unsupported glob: ${glob}`);
@@ -61,9 +69,10 @@ export function globToRegExp(glob) {
         .split(",")
         .map(literal)
         .join("|")})`;
-      index = end;
+      index = end + 1;
     } else {
       source += literal(glob[index]);
+      index += 1;
     }
   }
   return new RegExp(`^${source}$`);
@@ -117,8 +126,15 @@ export function parseNodeTestCommand(command) {
  * @returns {string[]}
  */
 export function vitestIncludes(configText) {
-  const match = /\binclude:\s*\[([^\]]*)\]/.exec(String(configText).replace(/^\s*\/\/.*$/gm, ""));
-  const patterns = match ? [...match[1].matchAll(/(["'])([^"'\n]+)\1/g)].map((hit) => hit[2]) : [];
+  const code = String(configText)
+    .split("\n")
+    .filter((line) => !line.trimStart().startsWith("//"))
+    .join("\n");
+  const open = /\binclude:\s{0,64}\[/.exec(code);
+  const from = open ? open.index + open[0].length : -1;
+  const to = open ? code.indexOf("]", from) : -1;
+  const list = to < 0 ? "" : code.slice(from, to);
+  const patterns = [...list.matchAll(/(["'])([^"'\n]+)\1/g)].map((hit) => hit[2]);
   if (!patterns.length) throw new Error("no include list in the Vitest config");
   return patterns;
 }
@@ -146,7 +162,7 @@ export function planDocPinnedRuns({ files, scripts, readConfig }) {
     ),
   ]
     .filter(Boolean)
-    .sort();
+    .sort(byCodeUnit);
   if (!selected.length) return { runs: [], unsupported: [] };
 
   const runners = [];

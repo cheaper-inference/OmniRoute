@@ -49,6 +49,12 @@ const IMPORT_SPECIFIER_RE = /\b(?:from|import|require)\s{0,16}\(?\s{0,16}(["'])(
 // The static text between a backtick and the first interpolation of a template.
 const TEMPLATE_PREFIX_RE = /`([^`$\\\n]*)\$\{/g;
 
+/** Code-unit order, the same under every locale: the order a bare `sort()` gives strings. */
+function byCodeUnit(a, b) {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+}
+
 /**
  * Root-relative POSIX form of a path; "" when it is blank, absolute, the root itself or outside
  * the repository.
@@ -59,7 +65,8 @@ export function normalizeRepoPath(raw) {
     .trim()
     .replace(/\\/g, "/");
   if (!text || text.startsWith("/")) return "";
-  const normalized = path.posix.normalize(text).replace(/\/+$/, "");
+  let normalized = path.posix.normalize(text);
+  while (normalized.endsWith("/")) normalized = normalized.slice(0, -1);
   if (normalized === "." || normalized === ".." || normalized.startsWith("../")) return "";
   return normalized;
 }
@@ -77,7 +84,7 @@ export function changedDocuments(changed) {
     const { docs, i18n, code } = classifyPaths([file]);
     if ((docs || i18n) && !code) documents.add(file);
   }
-  return [...documents].sort();
+  return [...documents].sort(byCodeUnit);
 }
 
 function ancestorDirectories(file) {
@@ -194,11 +201,11 @@ export function selectDocPinnedTests({ changed, tests, helpers = [] }) {
       }
     }
   }
-  return [...selected].sort();
+  return [...selected].sort(byCodeUnit);
 }
 
 function* readTracked(root, wanted) {
-  for (const file of [...trackedFiles(root)].sort()) {
+  for (const file of [...trackedFiles(root)].sort(byCodeUnit)) {
     if (file.includes("node_modules/") || !wanted(file)) continue;
     let code;
     try {
