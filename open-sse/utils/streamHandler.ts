@@ -4,7 +4,6 @@ import { createCompletionDrain } from "./streamCompletionDrain.ts";
 import { createClientTerminalWatcher } from "./streamTerminal.ts";
 import type { StreamControllerOptions } from "./streamControllerTypes.ts";
 import { trackPendingRequest } from "@/lib/usageDb";
-import { isUpstreamNetworkError } from "@/shared/utils/httpClientAbortGuard.mjs";
 import { STREAM_ACTIVE_TIMEOUT_MS, STREAM_IDLE_TIMEOUT_MS } from "../config/constants.ts";
 import { FORMATS } from "../translator/formats.ts";
 import { buildErrorBody } from "./error.ts";
@@ -40,6 +39,19 @@ const STREAM_CONNECTION_LOSS_CODES = new Set([
   "ERR_HTTP2_STREAM_ERROR",
   "ERR_HTTP2_STREAM_CANCEL",
   "ERR_STREAM_PREMATURE_CLOSE",
+  // undici / proxy transport failures (same set as isUpstreamNetworkError in
+  // src/shared/utils/httpClientAbortGuard.mjs, kept local so open-sse does not
+  // import that build-free .mjs).
+  "PROXY_UNREACHABLE",
+  "PROXY_REQUEST_FAILED",
+  "UND_ERR_SOCKET",
+  "UND_ERR_CONNECT_TIMEOUT",
+  "UND_ERR_HEADERS_TIMEOUT",
+  "UND_ERR_BODY_TIMEOUT",
+  "ECONNREFUSED",
+  "EHOSTUNREACH",
+  "ENETUNREACH",
+  "EAI_AGAIN",
 ]);
 
 class StreamStallError extends Error {}
@@ -200,14 +212,17 @@ function isDeadlineAbortReason(reason: unknown): reason is Error {
 function isRetryableStreamInterruption(error: unknown, statusCode: number): boolean {
   if (statusCode < 500 || isClientDisconnectError(error)) return false;
   if (error instanceof StreamStallError) return true;
-  if (isUpstreamNetworkError(error)) return true;
   if (!error || typeof error !== "object") return false;
 
-  const { name, code, cause } = error as {
+  const { name, message, code, cause } = error as {
     name?: string;
+    message?: string;
     code?: string;
     cause?: { code?: string };
   };
+  // undici wraps transport failures as `TypeError: fetch failed` (before headers)
+  // or `TypeError: terminated` (after them, with the socket code on the cause).
+  if (name === "TypeError" && message === "fetch failed") return true;
   return (
     name === "StreamIdleTimeoutError" ||
     name === "BodyTimeoutError" ||
