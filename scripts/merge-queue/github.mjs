@@ -265,6 +265,83 @@ export function retryDelayMs(attempt, headers, { baseDelayMs, maxDelayMs, nowMs 
   return clamp(baseDelayMs * 2 ** attempt);
 }
 
+const ROUTE_SHA_RE = /^[0-9a-f]{40}$/;
+const ROUTE_NUMBER_RE = /^\d+$/;
+/** Segments followed by a free path (a file, a ref, a branch name with slashes): cut there. */
+const ROUTE_TAIL_SEGMENTS = new Set(["contents", "ref", "matching-refs", "branches"]);
+/** Segments followed by one name segment (a label, a workflow file). */
+const ROUTE_NAME_SEGMENTS = new Set(["labels", "workflows"]);
+
+/**
+ * The route of an API path, for counting requests by kind: "/repos/acme/w/pulls/7/files" →
+ * "/repos/{owner}/{repo}/pulls/{n}/files". Numbers become {n}, full SHAs {sha}, a label or
+ * workflow file {name}, and whatever follows contents/, ref/, matching-refs/ or branches/ one
+ * {path}. `prefix` is the path of the API root (GitHub Enterprise Server's /api/v3), dropped.
+ * @param {string} pathname @param {string} [prefix]
+ */
+export function apiRoute(pathname, prefix = "") {
+  const text = String(pathname ?? "");
+  const path = prefix && text.startsWith(`${prefix}/`) ? text.slice(prefix.length) : text;
+  const parts = path.split("/").filter(Boolean);
+  const repos = parts[0] === "repos";
+  const out = [];
+  for (const [i, part] of parts.entries()) {
+    if (repos && i === 1) out.push("{owner}");
+    else if (repos && i === 2) out.push("{repo}");
+    else if (ROUTE_SHA_RE.test(part)) out.push("{sha}");
+    else if (ROUTE_NUMBER_RE.test(part)) out.push("{n}");
+    else if (ROUTE_NAME_SEGMENTS.has(parts[i - 1])) out.push("{name}");
+    else out.push(part);
+    if (ROUTE_TAIL_SEGMENTS.has(part) && i < parts.length - 1) {
+      out.push("{path}");
+      break;
+    }
+  }
+  return `/${out.join("/")}`;
+}
+
+/**
+ * Requests per route (`"GET /repos/{owner}/{repo}/pulls/{n}"` → count) of every client in
+ * `clients` that counts them (createGitHubClient's apiCalls), summed; others are skipped.
+ * @param {unknown[]} clients @returns {Record<string, number>}
+ */
+export function sumApiCalls(clients) {
+  const total = {};
+  for (const client of new Set(clients)) {
+    if (typeof client?.apiCalls !== "function") continue;
+    for (const [route, count] of Object.entries(client.apiCalls())) {
+      total[route] = (total[route] ?? 0) + count;
+    }
+  }
+  return total;
+}
+
+/** `after` minus `before` (sumApiCalls), the routes with no new request left out. */
+export function diffApiCalls(before, after) {
+  const diff = {};
+  for (const [route, count] of Object.entries(after ?? {})) {
+    const added = count - (before?.[route] ?? 0);
+    if (added > 0) diff[route] = added;
+  }
+  return diff;
+}
+
+/**
+ * One log line: the total, then the `top` busiest routes ("GET …/pulls/{n} ×106"), most first,
+ * ties by route name.
+ * @param {Record<string, number>} counts @param {{top?: number}} [options]
+ */
+export function formatApiCalls(counts, { top = 8 } = {}) {
+  const entries = Object.entries(counts ?? {}).sort(
+    ([a, x], [b, y]) => y - x || (a < b ? -1 : Number(a > b))
+  );
+  const total = entries.reduce((sum, [, count]) => sum + count, 0);
+  if (!entries.length) return "API calls: 0";
+  const shown = entries.slice(0, top).map(([route, count]) => `${route} ×${count}`);
+  const rest = entries.length > top ? `, +${entries.length - top} more route(s)` : "";
+  return `API calls: ${total} (${shown.join(", ")}${rest})`;
+}
+
 /** "a/b c" → "a/b%20c": encodes each path segment, keeps the separators. */
 export function encodePath(path) {
   return String(path)
@@ -553,6 +630,13 @@ export function createGitHubClient(options) {
   const [, owner, repo] = m;
   const apiBase = String(apiUrl).replace(/\/+$/, "");
   const apiOrigin = new URL(apiBase).origin;
+  const apiPrefix = new URL(apiBase).pathname.replace(/\/+$/, "");
+  /** HTTP requests sent to the API, by "METHOD route" (apiRoute): every attempt, retries too. */
+  const calls = new Map();
+  const countCall = (method, url) => {
+    const key = `${method} ${apiRoute(url.pathname, apiPrefix)}`;
+    calls.set(key, (calls.get(key) ?? 0) + 1);
+  };
   const repoPath = `/repos/${owner}/${repo}`;
 
   const redact = (text) =>
@@ -601,6 +685,7 @@ export function createGitHubClient(options) {
         // The signal also bounds reading the body: a stalled response cannot hold the tick.
         const bound = AbortSignal.timeout(timeoutMs);
         const signal = callerSignal ? AbortSignal.any([bound, callerSignal]) : bound;
+        countCall(method, url);
         res = await fetchImpl(url.href, { method, headers, body: payload, signal });
         text = await res.text();
       } catch (error) {
@@ -735,6 +820,11 @@ export function createGitHubClient(options) {
     repo,
     request,
     paginate,
+
+    /** Requests sent so far by this client, per "METHOD route" (a copy). */
+    apiCalls() {
+      return Object.fromEntries(calls);
+    },
 
     async listOpenPulls({ base } = {}) {
       const query = { state: "open", ...(base ? { base } : {}) };
@@ -1146,6 +1236,7 @@ export function createGitHubClient(options) {
         return new GitHubError(0, "GET", shown, `network: ${why}`);
       };
       const get = async (target, headers, redirect) => {
+        if (new URL(target).origin === apiOrigin) countCall("GET", new URL(target));
         try {
           return await fetchImpl(target, { method: "GET", headers, redirect, signal });
         } catch (error) {

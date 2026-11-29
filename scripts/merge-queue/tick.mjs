@@ -208,7 +208,7 @@ import {
 } from "./dashboard.mjs";
 import * as eligibilityModule from "./eligibility.mjs";
 import { createGit } from "./gitexec.mjs";
-import { createGitHubClient } from "./github.mjs";
+import { createGitHubClient, diffApiCalls, formatApiCalls, sumApiCalls } from "./github.mjs";
 import * as landModule from "./land.mjs";
 import { readQueueRefsProtection } from "./refs-guard.mjs";
 import { StateConflictError, createStateStore, updateStateWithRetry } from "./state.mjs";
@@ -5774,7 +5774,10 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
   }
 
   let exitCode = 0;
+  // The tick's GitHub requests, counted by each client (github.apiCalls), one line per base.
+  const apiCalls = () => sumApiCalls([deps.gh, deps.landGh, deps.voiceGh]);
   for (const base of bases) {
+    const callsBefore = apiCalls();
     try {
       let result = null;
       for (let attempt = 1; attempt <= 3 && !result; attempt++) {
@@ -5820,6 +5823,8 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
           `omni-queue ${base}: could not record the error: ${redact(recordError.message)}`
         );
       }
+    } finally {
+      log(`omni-queue ${base}: ${formatApiCalls(diffApiCalls(callsBefore, apiCalls()))}`);
     }
   }
   return exitCode;
