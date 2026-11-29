@@ -2,6 +2,7 @@ name: Docker install validation
 
 on:
   pull_request:
+    branches: ["release/**", main]
     paths:
       - Dockerfile
       - Dockerfile.bun
@@ -53,7 +54,8 @@ jobs:
             args+=(--target "$TARGET")
           fi
           if [[ "$DOCKERFILE" == Dockerfile ]]; then
-            args+=(--build-arg OMNIROUTE_BUILD_MEMORY_MB=12288)
+            # Same build args as docker-publish.yml: webpack, sized for a 16 GB runner.
+            args+=(--build-arg OMNIROUTE_USE_TURBOPACK=0 --build-arg OMNIROUTE_BUILD_MEMORY_MB=12288)
           fi
           docker buildx build --no-cache --load --platform "$PLATFORM" \
             --file "$DOCKERFILE" --tag "omniroute-install:$VARIANT" "${args[@]}" .
