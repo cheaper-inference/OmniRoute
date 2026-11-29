@@ -595,6 +595,10 @@ export async function registerNodejs(): Promise<void> {
   await import("@omniroute/open-sse/utils/proxyFetch.ts");
   console.log("[STARTUP] Global fetch proxy patch initialized");
 
+  void import("@/lib/observability/usageMetrics")
+    .then(({ startUsageMetrics }) => startUsageMetrics())
+    .catch(() => console.warn("[STARTUP] Usage metrics failed to start"));
+
   // Subscribe the proxy set-aside webhook bridge (side-effect import only).
   await import("@/lib/proxyEvents/proxyTransitionBridge");
 
