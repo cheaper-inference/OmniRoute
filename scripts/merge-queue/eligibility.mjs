@@ -70,6 +70,7 @@ import { isManagedBase } from "./config.mjs";
  * @property {QueueConfig} config
  * @property {{number: number, title: string, body: string}[]} freezeIssues  open release-freeze issues
  * @property {QueueState|null} state   state of the PR's base (in-flight / shadow bookkeeping)
+ * @property {string|null} [baseSha]   current base tip for parked PRs
  * @property {string} now              ISO
  * @property {string} [lane]           the PR's lane (laneOf; the tick sets it when it builds the
  *                                     queue): on lane "base-repair" the PR-gate rule
@@ -375,13 +376,18 @@ export function prChecksNeedWorkflowRuns(runs, names) {
  * `workflow_dispatch` run of the same workflow on the same head never cancel each other. In each
  * group only the run with the highest id is current, and so is its check suite; the suite of an
  * older run of the group is not. A run whose event is missing or empty is a group of its own: it
- * supersedes nothing and nothing supersedes it. A suite that maps to no listed run with a
- * workflow id (another app's suite, or one the listing did not show) is current: what is unknown
- * never turns a gate green.
+ * supersedes nothing and nothing supersedes it. So is a run that completed `skipped`: every job
+ * of it was skipped, so it validated nothing and reports no gate. That is a PR title/body edit
+ * run of ci.yml, quality.yml or api-route-typecheck.yml (an `edited` event without a base
+ * change: a concurrency group of its own, every job skipped): newer than the real run on the
+ * same head, it must not drop that run's suite, or a gate the real runs disagree on reads
+ * missing until the next push. A run still in progress (not `skipped` yet) supersedes as before:
+ * the stricter reading. A suite that maps to no listed run with a workflow id (another app's
+ * suite, or one the listing did not show) is current: what is unknown never turns a gate green.
  * Known limit, not handled: two PRs that share one head SHA share their `pull_request` runs'
  * group, so the newest `pull_request` run of either supersedes the other's.
  * @param {{id: number, workflowId: number|null, checkSuiteId: number|null,
- *          event?: string|null}[]} workflowRuns
+ *          event?: string|null, status?: string|null, conclusion?: string|null}[]} workflowRuns
  * @returns {(suiteId: number) => boolean}
  */
 export function currentSuitePredicate(workflowRuns) {
@@ -391,7 +397,8 @@ export function currentSuitePredicate(workflowRuns) {
   for (const run of workflowRuns ?? []) {
     if (run?.workflowId == null || run.checkSuiteId == null) continue;
     known.add(run.checkSuiteId);
-    if (typeof run.event !== "string" || !run.event) {
+    const ranNothing = run.status === "completed" && run.conclusion === "skipped";
+    if (typeof run.event !== "string" || !run.event || ranNothing) {
       current.add(run.checkSuiteId); // a group of its own
       continue;
     }
@@ -453,6 +460,15 @@ function prInFlight(state, n) {
   if (has(f.prs)) return true;
   if (Array.isArray(f.bisect?.segments) && f.bisect.segments.some((seg) => has(seg))) return true;
   return has(f.pendingRed?.prs);
+}
+
+/** Why this head is still parked, if it cannot use its one retry. */
+export function parkedReason(pr, ctx) {
+  const entry = ctx.state?.parked?.[String(pr.number)];
+  if (!entry || entry.head !== pr.headSha) return null;
+  if (entry.retried) return { code: "parked", detail: "until the head changes" };
+  if (ctx.baseSha && ctx.baseSha !== entry.baseSha) return null;
+  return { code: "parked", detail: `${entry.reason}; will retry once when the base moves` };
 }
 
 /**
@@ -537,6 +553,9 @@ export function evaluateEligibility(pr, ctx) {
       );
     }
   }
+
+  const parked = parkedReason(pr, ctx);
+  if (labeled && parked) reasons.push(parked);
 
   if (inFlight) reason("in-flight", "PR is part of the candidate under test");
 

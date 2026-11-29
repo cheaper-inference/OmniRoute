@@ -60,6 +60,7 @@ const ConfigSchema = z
     schemaVersion: z.literal(1),
     label,
     protectedApprovalLabel: label,
+    parkedLabel: label.default("omni-queue-parked"),
     approvers: z
       .array(z.string().regex(/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/))
       .min(1)
@@ -100,6 +101,12 @@ const ConfigSchema = z
     voice: z.enum(["app", "owner"]).default("app"),
   })
   .refine((c) => c.label !== c.protectedApprovalLabel)
+  .refine(
+    (c) =>
+      ![c.label, c.protectedApprovalLabel, ...c.blockLabels, ...Object.values(c.lanes ?? {})].some(
+        (other) => other.toLowerCase() === c.parkedLabel.toLowerCase()
+      )
+  )
   // lane labels: distinct from each other and from every other label the queue reads
   // (case-insensitive, as GitHub label names)
   .refine((c) => {
@@ -120,6 +127,34 @@ test("the shipped config passes the Zod schema and the runtime validator", () =>
   assert.equal(loadConfig().label, "omni-queue");
 });
 
+test("parkedLabel defaults, accepts an override and rejects colliding and invalid labels", () => {
+  const { parkedLabel: _, ...config } = raw;
+  assert.equal(validateConfig(config).config?.parkedLabel, "omni-queue-parked");
+  for (const value of ["queue-quarantine", "parked for retry"]) {
+    const input = { ...config, parkedLabel: value };
+    assert.equal(ConfigSchema.safeParse(input).success, true);
+    assert.equal(validateConfig(input).config?.parkedLabel, value);
+  }
+  for (const value of [
+    config.label,
+    config.protectedApprovalLabel,
+    ...config.blockLabels,
+    ...Object.values(config.lanes),
+    " bad",
+    null,
+  ]) {
+    const input = {
+      ...config,
+      parkedLabel: typeof value === "string" ? value.toUpperCase() : value,
+    };
+    assert.equal(ConfigSchema.safeParse(input).success, false);
+    assert.ok(validateConfig(input).errors.some((e) => e.startsWith("parkedLabel:")));
+  }
+  const defaultCollision = { ...config, blockLabels: ["OMNI-QUEUE-PARKED"] };
+  assert.equal(ConfigSchema.safeParse(defaultCollision).success, false);
+  assert.ok(validateConfig(defaultCollision).errors.some((e) => e.startsWith("parkedLabel:")));
+});
+
 test("the shipped config lands as the owner with the noreply identity", () => {
   assert.deepEqual(LANDING_ACTORS, ["app", "owner"]);
   assert.deepEqual(raw.landing, {
@@ -130,16 +165,17 @@ test("the shipped config lands as the owner with the noreply identity", () => {
       email: "8016841+diegosouzapw@users.noreply.github.com",
     },
     statusContext: "omni-queue/land",
-    // shipped OFF: production turns signing on in a separate change, after a rehearsal
-    signing: "none",
+    signing: "ssh",
   });
 });
 
-test("the shipped config keeps the App's voice and unsigned merge commits (both features off)", () => {
+test("the shipped config speaks as the owner and signs merge commits", () => {
   assert.deepEqual(VOICES, ["app", "owner"]);
-  assert.equal(raw.voice, "app");
-  assert.equal(raw.landing.signing, "none");
-  assert.equal(raw.mode, "shadow");
+  assert.equal(raw.voice, "owner");
+  assert.equal(raw.landing.signing, "ssh");
+  // live since the cut-over (docs/ops/OMNI_QUEUE.md → "Cut-over and rollback", step 9)
+  assert.equal(raw.mode, "live");
+  assert.deepEqual(validateConfig(raw).errors, [], "the shipped config validates");
 });
 
 test("voice: app (the default) or owner; anything else is refused", () => {
@@ -298,7 +334,7 @@ test("flakyReruns: 0 or 1, default 1, anything else refused with a clear message
   }
 });
 
-test("owner decisions D-Q1..D-Q3 and the shadow start are pinned", () => {
+test("owner decisions D-Q1..D-Q3 and the live mode are pinned", () => {
   assert.equal(raw.landing.mode, "merge-ff");
   // the batch window starts at 6 and may grow to 12 (owner, cut-over part 2)
   assert.deepEqual(raw.batch, {
@@ -309,8 +345,9 @@ test("owner decisions D-Q1..D-Q3 and the shadow start are pinned", () => {
     startSize: 6,
   });
   assert.equal(raw.label, "omni-queue");
-  assert.notEqual(raw.label, "queue", "must not collide with the Mergify label during shadow");
-  assert.equal(raw.mode, "shadow");
+  assert.notEqual(raw.label, "queue", "must not collide with the retired Mergify label");
+  assert.equal(raw.mode, "live");
+  assert.deepEqual(validateConfig(raw).errors, [], "the shipped config validates");
   assert.deepEqual(raw.approvers, ["diegosouzapw"]);
 });
 
@@ -319,7 +356,7 @@ test("prChecksRequired: the three PR gates shipped; default []; distinct non-emp
   // (.github/workflows/api-route-typecheck.yml): a check that blocks a merge today blocks here.
   assert.deepEqual(raw.prChecksRequired, ["Gate / CI", "Gate / Quality", "API Route Typecheck"]);
   assert.deepEqual(validateConfig(raw).errors, [], "the shipped config validates");
-  assert.equal(raw.mode, "shadow");
+  assert.equal(raw.mode, "live");
   const absent = clone();
   delete absent.prChecksRequired;
   const ok = validateConfig(absent);
@@ -540,7 +577,10 @@ const MUTATIONS = {
   "identity with a non-noreply email": (c) => (c.landing.identity.email = "x@gmail.com"),
   "identity with an empty name": (c) => (c.landing.identity.name = ""),
   "identity with an extra key": (c) => (c.landing.identity.signingKey = "x"),
-  "app actor with an identity": (c) => (c.landing.actor = "app"),
+  "app actor with an identity": (c) => {
+    c.landing.actor = "app";
+    c.landing.signing = "none";
+  },
   "empty status context": (c) => (c.landing.statusContext = ""),
   "status context with a space": (c) => (c.landing.statusContext = "a b"),
   "status context equal to a required check": (c) => {
@@ -604,11 +644,13 @@ const MUTATIONS = {
   "valid: owner voice with the app actor": (c) => {
     c.voice = "owner";
     c.landing.actor = "app";
+    c.landing.signing = "none";
     delete c.landing.identity;
   },
   "valid: squash-api landing": (c) => (c.landing.mode = "squash-api"),
   "valid: app actor without identity": (c) => {
     c.landing.actor = "app";
+    c.landing.signing = "none";
     delete c.landing.identity;
   },
   "valid: landing with only a mode": (c) => (c.landing = { mode: "merge-ff" }),
