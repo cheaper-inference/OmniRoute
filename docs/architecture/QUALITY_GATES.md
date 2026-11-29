@@ -34,13 +34,29 @@ and the merged combination is Release-Green's job (`docs/ops/RUNNER_BOX.md` → 
 and merge groups use hosted runners for jobs that otherwise select self-hosted
 runners; sufficient hosted capacity must be verified before rollout.
 
-An ordinary PR runs the fast selection. The `full-code` and `full-code-e2e` lanes of the
-admission policy (E2E, package artifact, Electron smoke, Bun SQLite, ecosystem and protocol
-clients) run only on a Mergify queue draft or on a full run:
+An ordinary PR runs the fast selection. The `full-code` lanes of the admission policy
+(package artifact, Electron smoke, Bun SQLite, ecosystem and protocol clients) run only on a
+Mergify queue draft or on a full run:
 `gh workflow run ci.yml --ref <branch>`. The integration suite (`test-integration`, two
 shards) left those lanes on 2026-11-28 and runs on every ready code PR: while it ran only in
 the omni-queue batch, a PR that broke an integration test was green on its own and red in the
 batch.
+
+Browser E2E (`test-e2e`, nine shards, condition `e2e-surface`) left them on 2026-11-29 for the
+same reason: #21442 changed a dashboard modal, skipped E2E on its own CI and failed a spec in
+the omni-queue batch. A full run still runs it for every diff with code that is not tests-only.
+A ready PR runs it, and `Gate / CI` requires it, when the diff touches the E2E surface; other
+PRs skip it. The surface is one classifier output, `e2eSurface`
+(`touchesE2eSurface()` in `scripts/quality/classify-pr-changes.mjs`), read by both the job's
+`if` and the admission condition:
+
+- the `ui` change domain: `src/app/(dashboard)/**` and `src/shared/components/**`, without
+  their tests and documents;
+- the suite's own files: `tests/e2e/**`, `playwright.config.*`,
+  `scripts/quality/balance-e2e-shards.mjs` and `config/quality/e2e-timings.json`.
+
+A PR that changes only pages outside the dashboard (`src/app/login/`, `src/app/landing/`),
+message catalogs or backend code still meets the E2E specs first in the omni-queue batch.
 
 Each JSON receipt identifies the checked-out SHA, workflow run and attempt.
 The CLI rejects a checkout/event SHA mismatch. Workflow tests bind policy membership
