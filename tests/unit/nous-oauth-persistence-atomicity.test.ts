@@ -51,6 +51,10 @@ test("nous-oauth: the rotated pair is persisted before the access token is retur
   const persistGate = new Promise<void>((resolve) => {
     releasePersist = resolve;
   });
+  let markPersistStarted!: () => void;
+  const persistStarted = new Promise<void>((resolve) => {
+    markPersistStarted = resolve;
+  });
   let persistFinished = false;
   let tokenResolved = false;
 
@@ -60,6 +64,7 @@ test("nous-oauth: the rotated pair is persisted before the access token is retur
     null,
     null,
     async () => {
+      markPersistStarted();
       await persistGate;
       persistFinished = true;
     }
@@ -68,7 +73,14 @@ test("nous-oauth: the rotated pair is persisted before the access token is retur
     tokenResolved = true;
   });
 
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  // A fixed sleep does not establish that the callback has started — it only
+  // makes the race less likely to be observed. Wait for the callback to enter.
+  await Promise.race([
+    persistStarted,
+    new Promise((_, reject) =>
+      setTimeout(() => reject(new Error("persist callback never started")), 2_000)
+    ),
+  ]);
   assert.equal(persistFinished, false, "the persist callback is still held open by the test");
   assert.equal(tokenResolved, false, "no token may be returned while the persist is still running");
 

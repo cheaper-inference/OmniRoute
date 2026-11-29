@@ -52,7 +52,15 @@ async function postForm(url: string, body: URLSearchParams): Promise<Response> {
 async function readOAuthResponse(response: Response): Promise<Record<string, unknown>> {
   const text = await response.text();
   try {
-    return JSON.parse(text) as Record<string, unknown>;
+    const parsed: unknown = JSON.parse(text);
+    // JSON.parse accepts `null`, arrays, strings and numbers. Callers read
+    // `error` / `access_token` off the result, so anything that is not a plain
+    // object must take the invalid_response path instead of throwing a
+    // TypeError on a null envelope (a 503 answering `null` is a real shape).
+    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return { error: "invalid_response", error_description: text.slice(0, 200) };
+    }
+    return parsed as Record<string, unknown>;
   } catch {
     return { error: "invalid_response", error_description: text.slice(0, 200) };
   }

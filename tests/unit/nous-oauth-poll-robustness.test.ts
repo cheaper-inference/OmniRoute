@@ -76,6 +76,51 @@ test("nous poll: a body-read transport failure returns pending", async () => {
   }
 });
 
+test("nous poll: a 503 whose body is JSON null keeps polling", async () => {
+  // JSON.parse("null") succeeds, so without an envelope check the caller reads
+  // `error` off null and throws instead of treating the 503 as transient.
+  const restore = mockFetch(
+    () => new Response("null", { status: 503, headers: { "content-type": "application/json" } })
+  );
+  try {
+    const result = await nous.pollToken(nous.config, "dc");
+    assert.equal(result.ok, false);
+    assert.equal((result.data as { error?: string }).error, "authorization_pending");
+  } finally {
+    restore();
+  }
+});
+
+test("nous poll: a 200 whose body is JSON null is not a token", async () => {
+  const restore = mockFetch(
+    () => new Response("null", { status: 200, headers: { "content-type": "application/json" } })
+  );
+  try {
+    const result = await nous.pollToken(nous.config, "dc");
+    assert.equal(result.ok, false);
+    assert.equal(
+      (result.data as { error?: string }).error,
+      "invalid_response",
+      "a null envelope must be reported, not read through"
+    );
+  } finally {
+    restore();
+  }
+});
+
+test("nous poll: an array envelope is rejected like any other non-object", async () => {
+  const restore = mockFetch(
+    () => new Response("[]", { status: 429, headers: { "content-type": "application/json" } })
+  );
+  try {
+    const result = await nous.pollToken(nous.config, "dc");
+    assert.equal(result.ok, false);
+    assert.equal((result.data as { error?: string }).error, "authorization_pending");
+  } finally {
+    restore();
+  }
+});
+
 test("nous poll: every request carries a timeout signal", async () => {
   const original = globalThis.fetch;
   let signal: AbortSignal | null | undefined;

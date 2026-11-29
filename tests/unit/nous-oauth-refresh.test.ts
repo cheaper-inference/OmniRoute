@@ -22,6 +22,11 @@ function mockFetch(handler: (args: FetchArgs) => Promise<Response>) {
 }
 
 test("nous refresh posts the rotating refresh grant to the Portal", async () => {
+  // The default path must be measured with the default client id: a
+  // NOUS_OAUTH_CLIENT_ID exported by the caller's shell would otherwise make
+  // this assertion compare the override against "hermes-cli" and fail.
+  const savedClientId = process.env.NOUS_OAUTH_CLIENT_ID;
+  delete process.env.NOUS_OAUTH_CLIENT_ID;
   const mock = mockFetch(
     async () =>
       new Response(JSON.stringify({ access_token: "a2", refresh_token: "r2", expires_in: 3599 }), {
@@ -42,6 +47,11 @@ test("nous refresh posts the rotating refresh grant to the Portal", async () => 
     assert.equal(body.get("client_id"), "hermes-cli");
   } finally {
     mock.restore();
+    if (savedClientId === undefined) {
+      delete process.env.NOUS_OAUTH_CLIENT_ID;
+    } else {
+      process.env.NOUS_OAUTH_CLIENT_ID = savedClientId;
+    }
   }
 });
 
