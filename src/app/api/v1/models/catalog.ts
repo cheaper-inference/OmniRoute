@@ -65,6 +65,7 @@ import { ensureCursorAutoCatalogEntry } from "@/lib/providerModels/cursorAutoCat
 import { mergeCustomModelMetadata } from "@/lib/providers/modelMetadataPrecedence";
 import { getOpenRouterCatalog } from "@/lib/catalog/openrouterCatalog";
 import { hasEligibleConnectionForModel } from "@/domain/connectionModelRules";
+import { canUseQoderImageCredentials } from "@omniroute/open-sse/services/qoderCapabilities.ts";
 import {
   INTERNAL_PROXY_ERROR,
   getCanonicalModelMetadata,
@@ -1790,6 +1791,10 @@ async function buildUnifiedModelsResponseCore(
         // Keep the last good snapshot (or none) if Horde is unreachable.
       }
     }
+    const qoderImageConnections = getConnectionsForProvider(
+      "qoder",
+      providerIdToAlias.qoder
+    ).filter(canUseQoderImageCredentials);
     for (const imgModel of getAllImageModels()) {
       await maybeYieldCatalogBuild();
       if (!isProviderActive(imgModel.provider)) continue;
@@ -1799,6 +1804,11 @@ async function buildUnifiedModelsResponseCore(
           ? parsedImageModel.model
           : getSpecialtyModelRelativeId(imgModel.id, imgModel.provider);
       if (!providerSupportsModel(imgModel.provider, rawModelId)) continue;
+      if (
+        imgModel.provider === "qoder" &&
+        !hasEligibleConnectionForModel(qoderImageConnections, rawModelId)
+      )
+        continue;
       if (isModelHiddenBulk(imgModel.provider, rawModelId, null, "images")) continue;
       models.push({
         id: imgModel.id,
@@ -2361,6 +2371,18 @@ async function buildUnifiedModelsResponseCore(
           apiKeyPermissions,
           maybeYieldCatalogBuild
         );
+        const allowedIds = keyMeta.allowedConnections;
+        if (allowedIds?.length) {
+          const scopedQoderPatConnections = qoderImageConnections.filter((conn) =>
+            allowedIds.includes(conn.id)
+          );
+          finalModels = finalModels.filter(
+            (model) =>
+              model.owned_by !== "qoder" ||
+              model.type !== "image" ||
+              hasEligibleConnectionForModel(scopedQoderPatConnections, model.id)
+          );
+        }
       }
     }
     // ?configuredOnly — hide models that have no eligible DB connection.
