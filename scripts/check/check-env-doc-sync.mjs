@@ -396,7 +396,10 @@ const CI_SCRIPT_INPUTS = new Map([
   ],
   [path.join("scripts", "perf", "messages-route-memory-profile.ts"), new Set(["NODE_V8_COVERAGE"])],
   // Set by ci.yml on omni-queue candidate pushes only; a CI switch, never runtime config.
-  [path.join("scripts", "ci", "run-tests-with-retry.mjs"), new Set(["OMNI_TEST_RETRY"])],
+  [
+    path.join("scripts", "ci", "run-tests-with-retry.mjs"),
+    new Set(["OMNI_TEST_RETRY", "OMNI_TEST_RETRY_BUDGET_SECONDS"]),
+  ],
   // R1 uses a repository Actions variable and a read-only runner token.
   [
     path.join("scripts", "release", "derived-refresh-autoland.mjs"),

@@ -1223,13 +1223,17 @@ jobs:
           # ~4083 MB). That wrapper is gone. The value stays as it was: every Node process
           # of the step inherits it, and the script appends the --import preloads to it.
           NODE_OPTIONS: --max-old-space-size=8192
-          # An omni-queue candidate runs the test files that failed once more, in this step
-          # (scripts/ci/run-tests-with-retry.mjs, called by the npm script): a test that
-          # passes the second time is annotated "Flaky test (passed on retry)" and the step
-          # is green; one that fails again is annotated "Test failed twice" and the step
-          # keeps its failure. The second run writes its raw coverage to the same directory.
+          # An omni-queue candidate runs the unit test files that failed once more, in this
+          # step (scripts/ci/run-tests-with-retry.mjs, called by the npm script). The step is
+          # green only when every test that failed has a passing result of its own in that
+          # second run ("Flaky test (passed on retry)"); a test that fails again is annotated
+          # "Test failed twice", and whatever the second run cannot settle keeps the failure
+          # ("Test retry inconclusive", "Test retry skipped"). The second run writes its raw
+          # coverage to the same directory and is stopped after the budget below, in seconds,
+          # so that it cannot take the shard past the job's timeout.
           # Never on a pull request: its author must see the flaky test the PR adds.
           OMNI_TEST_RETRY: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/omni-queue/') && '1' || '0' }}
+          OMNI_TEST_RETRY_BUDGET_SECONDS: "180"
         run: |
           trap 'status=$?; { df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP"; du -sh coverage-shard; } || :; exit "$status"' EXIT
           rm -rf coverage-shard

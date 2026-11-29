@@ -1,7 +1,7 @@
 // Wiring of the candidate-only test retry (scripts/ci/run-tests-with-retry.mjs): which
 // event turns it on, and that the scripts it wraps still run what they ran before.
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -26,26 +26,47 @@ const integrationStep = jobs["test-integration"].steps.find(
   (step) => step.run === "npm run test:integration:ci"
 );
 
+const SWITCH = "${{ " + CANDIDATE_PUSH + " && '1' || '0' }}";
+
 test("only a push to an omni-queue candidate branch turns the retry on", () => {
-  const expected = "${{ " + CANDIDATE_PUSH + " && '1' || '0' }}";
-  assert.equal(unitStep.env.OMNI_TEST_RETRY, expected);
+  assert.equal(unitStep.env.OMNI_TEST_RETRY, SWITCH);
+  // The second run is stopped long before the job's own timeout could cancel the shard.
+  assert.equal(unitStep.env.OMNI_TEST_RETRY_BUDGET_SECONDS, "180");
+  assert.ok(180 < jobs["test-unit"]["timeout-minutes"] * 60 * 0.2);
   // The integration files of a shard share one DATA_DIR: a file that fails on what another
   // left there can pass alone on a second run. That job keeps its single run.
   assert.deepEqual(Object.keys(integrationStep.env), ["TEST_SHARD"]);
+});
 
-  // No other job, workflow or composite action may switch it on (a pull request, a
-  // merge_group, a dispatch and a push to main keep today's single run).
-  const set = [];
-  for (const directory of [".github/workflows", ".github/actions"]) {
+test("nothing else can set the retry switch: no YAML key, export, GITHUB_ENV or npm script", () => {
+  // A pull request, a merge_group, a dispatch and a push to main keep today's single run.
+  // Any mention is suspect, whatever its form: "export X=1", "echo X=1 >> $GITHUB_ENV",
+  // an env key in another job, a prefix in an npm script.
+  const mentions = (directory) => {
+    const found = [];
     for (const entry of readdirSync(join(ROOT, directory), { recursive: true })) {
-      if (!/\.ya?ml$/.test(entry)) continue;
       const path = directory + "/" + entry.split("\\").join("/");
+      if (path.includes("/node_modules/") || !statSync(join(ROOT, path)).isFile()) continue;
       for (const line of read(path).split("\n")) {
-        if (/^\s*OMNI_TEST_RETRY\s*:/.test(line)) set.push(path + ": " + line.trim());
+        if (line.includes("OMNI_TEST_RETRY")) found.push(path + ": " + line.trim());
       }
     }
-  }
-  assert.deepEqual(set, [".github/workflows/ci.yml: OMNI_TEST_RETRY: " + expected]);
+    return found;
+  };
+  assert.deepEqual(mentions(".github"), [
+    ".github/workflows/ci.yml: OMNI_TEST_RETRY: " + SWITCH,
+    '.github/workflows/ci.yml: OMNI_TEST_RETRY_BUDGET_SECONDS: "180"',
+  ]);
+  assert.ok(!read("package.json").includes("OMNI_TEST_RETRY"));
+  assert.deepEqual(
+    [...new Set(mentions("scripts").map((found) => found.split(": ")[0]))],
+    ["scripts/check/check-env-doc-sync.mjs", "scripts/ci/run-tests-with-retry.mjs"]
+  );
+  // The script reads the switch; it never sets it, and gives its commands no other
+  // environment than its own.
+  const script = read("scripts/ci/run-tests-with-retry.mjs");
+  assert.ok(!/\.OMNI_TEST_RETRY\w*\s*=[^=]/.test(script));
+  assert.ok(!/\benv:/.test(script));
 });
 
 test("the unit shard step keeps its command, its exit trap and its coverage variable", () => {
