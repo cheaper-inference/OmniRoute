@@ -144,3 +144,46 @@ test("streaming content followed by tool calls drains content tail before tool c
     "content tail must not arrive after tool calls have started"
   );
 });
+
+test("a frame that carries both lanes still emits the held reasoning tail first (#21545)", async () => {
+  // Some upstreams put the reopened channel and the new one in the same delta. The lane that
+  // speaks first keeps its tail (the walker appends after it); every other held lane has to be
+  // drained before this frame, or the answer lands ahead of the reasoning it continues.
+  const t = createCredentialSseTransform({ windowSize: 4 });
+  const joined = (
+    await runTransform(t, [
+      `data: {"choices":[{"index":0,"delta":{"reasoning_content":"old "}}]}\n\n`,
+      `data: {"choices":[{"index":0,"delta":{"content":"answer ","reasoning_content":"new "}}]}\n\n`,
+      "data: [DONE]\n\n",
+    ])
+  ).join("");
+
+  const runs: Array<{ field: string; text: string }> = [];
+  for (const line of joined.split("\n")) {
+    if (!line.startsWith("data:")) continue;
+    const payload = line.slice(5).trim();
+    if (!payload || payload === "[DONE]") continue;
+    let parsed: { choices?: Array<{ delta?: Record<string, unknown> }> };
+    try {
+      parsed = JSON.parse(payload);
+    } catch {
+      continue;
+    }
+    for (const [field, value] of Object.entries(parsed.choices?.[0]?.delta ?? {})) {
+      if (typeof value !== "string" || !value) continue;
+      const last = runs[runs.length - 1];
+      if (last && last.field === field) last.text += value;
+      else runs.push({ field, text: value });
+    }
+  }
+
+  assert.equal(runs[0]?.field, "reasoning_content", "reasoning speaks first");
+  assert.ok(runs[0].text.startsWith("old "), `the held tail leads: ${JSON.stringify(runs[0].text)}`);
+  const contentAt = runs.findIndex((run) => run.field === "content");
+  assert.ok(contentAt > 0, "the answer arrives after the tail");
+  assert.equal(
+    runs.slice(0, contentAt).every((run) => run.field === "reasoning_content"),
+    true,
+    "no answer text before the reasoning tail"
+  );
+});

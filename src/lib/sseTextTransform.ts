@@ -452,17 +452,30 @@ export function createSseTextTransform(
               const choiceIdx = typeof choice?.index === "number" ? choice.index : 0;
               const delta = choice?.delta;
               if (delta && typeof delta === "object") {
+                // The lane that speaks first in this delta keeps its held tail: the walker
+                // appends the incoming text after it, so it already lands in wire order.
+                // Every other lane holding a tail is drained before this frame, even when it
+                // also appears here. A frame that lists `content` then `reasoning_content`
+                // would otherwise put the answer ahead of the reasoning tail it continues.
                 let activeField: string | null = null;
-                if (typeof delta.reasoning_content === "string") {
-                  activeField = "reasoning_content";
-                } else if (typeof delta.reasoning === "string") {
-                  activeField = "reasoning";
-                } else if (typeof delta.content === "string") {
-                  activeField = "content";
-                } else if (Array.isArray(delta.tool_calls) || delta.function_call) {
-                  activeField = "toolArgs";
-                } else if (typeof delta.partial_json === "string") {
-                  activeField = "partialJson";
+                for (const key of Object.keys(delta)) {
+                  const candidate =
+                    key === "reasoning_content" && typeof delta[key] === "string"
+                      ? "reasoning_content"
+                      : key === "reasoning" && typeof delta[key] === "string"
+                        ? "reasoning"
+                        : key === "content" && typeof delta[key] === "string"
+                          ? "content"
+                          : (key === "tool_calls" || key === "function_call") &&
+                              (Array.isArray(delta[key]) || !!delta[key])
+                            ? "toolArgs"
+                            : key === "partial_json" && typeof delta[key] === "string"
+                              ? "partialJson"
+                              : null;
+                  if (candidate) {
+                    activeField = candidate;
+                    break;
+                  }
                 }
 
                 if (activeField) {
