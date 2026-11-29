@@ -4,7 +4,9 @@
 // vitest. main-green validates main with main's own ci.yml (shardCountFromCi), so main's
 // hosted suites must run main's shard counts, not those of the branch the workflow runs from.
 //
-//   node scripts/ci/release-green-suite-matrix.mjs <path to ci.yml>   -> JSON array on stdout
+//   node scripts/ci/release-green-suite-matrix.mjs < ci.yml   -> JSON array on stdout
+//
+// The ci.yml comes on stdin, never as a path argument: the script opens no file it is told to.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -28,10 +30,10 @@ export function suiteMatrix(yamlText) {
   ];
 }
 
-function main(path) {
-  const matrix = path ? suiteMatrix(readFileSync(path, "utf8")) : null;
+function main() {
+  const matrix = suiteMatrix(readFileSync(0, "utf8"));
   if (!matrix) {
-    console.error("release-green-suite-matrix: no readable unit and integration shards in " + path);
+    console.error("release-green-suite-matrix: no readable unit and integration shards on stdin");
     return 1;
   }
   process.stdout.write(JSON.stringify(matrix) + "\n");
@@ -39,5 +41,5 @@ function main(path) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  process.exitCode = main(process.argv[2]);
+  process.exitCode = main();
 }
