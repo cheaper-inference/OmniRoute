@@ -194,6 +194,7 @@ import {
   resumeRefusal,
   sanitizeBase,
   storedWithdrawalCount,
+  validEventFields,
 } from "./contracts.mjs";
 import * as dashboardModule from "./dashboard.mjs";
 import {
@@ -797,9 +798,18 @@ class Tick {
     this.deps.log?.(`[omni-queue ${this.base}] ${line}`);
   }
 
+  /**
+   * Record one history event. A structured field whose value validateState would refuse is left
+   * out (contracts.validEventFields) and said in the log: an event must never make the save that
+   * stores it fail, whatever a stored record (edited by hand, or corrupted) handed its emitter.
+   */
   event(type, fields = {}) {
     const url = fields.url ?? this.deps.runUrl ?? undefined;
-    this.s = appendEvent(this.s, stripUndefined({ at: this.now(), type, ...fields, url }));
+    const asked = stripUndefined({ at: this.now(), type, ...fields, url });
+    const kept = validEventFields(asked);
+    const dropped = Object.keys(asked).filter((key) => !Object.hasOwn(kept, key));
+    if (dropped.length) this.note(`${type}: ${dropped.join(", ")} left out (invalid value)`);
+    this.s = appendEvent(this.s, kept);
   }
 
   checksUrl(sha) {

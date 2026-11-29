@@ -11,6 +11,7 @@ import {
   EVENT_RERUN_STATES,
   candidateRef,
   initialState,
+  validEventFields,
   validateState,
 } from "../../../scripts/merge-queue/contracts.mjs";
 import { BASE, REPOSITORY, createHarness, fakeSha } from "./helpers/tick-fakes.mjs";
@@ -30,6 +31,7 @@ const FIELDS = [
   "window",
   "lane",
   "recomposed",
+  "held",
 ];
 /** The structured fields of an event, and nothing else. */
 const fields = (event) =>
@@ -356,7 +358,7 @@ const withEvent = (event) => ({
   history: [{ at: NOW, batchId: "b1", ...event }],
 });
 
-test("the enumerations of the structured fields", () => {
+test("the values the queue writes in rerun and kind", () => {
   assert.deepEqual(
     [...EVENT_RERUN_STATES],
     ["skipped-deterministic", "requested", "refused", "none"]
@@ -381,44 +383,139 @@ test("validateState accepts events without the structured fields and with them",
     { type: "batch-started", kind: "root", lane: "base-repair", recomposed: true },
     { type: "batch-started", kind: "segment", root: "b1" },
     { type: "batch-started", kind: "segment", root: "b1-r1", recomposed: true },
+    { type: "land-rejected", held: true },
+    { type: "land-rejected", held: false },
   ];
   for (const event of valid) {
     assert.deepEqual(validateState(withEvent(event)), [], JSON.stringify(event));
   }
 });
 
-test("validateState refuses a structured field of the wrong type", () => {
-  const invalid = [
-    { failedChecks: "Gate / CI" },
-    { failedChecks: ["Gate / CI"] },
-    { failedChecks: [{ name: "Gate / CI" }] },
-    { failedChecks: [{ name: 1, conclusion: "failure" }] },
-    { failedChecks: [{ name: "Gate / CI", conclusion: null }] },
-    { rerun: "yes" },
-    { rerun: true },
-    { rerun: null },
-    { afterRerun: "true" },
-    { afterRerun: 1 },
-    { rerunChecks: "Gate / CI" },
-    { rerunChecks: [1] },
-    { kind: "retry" },
-    { kind: "base-check" },
-    { kind: 1 },
-    { root: "" },
-    { root: 1 },
-    { window: 0 },
-    { window: 1.5 },
-    { window: "6" },
-    { lane: "fifo" },
-    { lane: null },
-    { recomposed: "yes" },
-    { recomposed: 1 },
+// A rollback must load what a newer version wrote: up to 200 of its events stay in the history.
+// So the validator checks the shape of a field, never a closed list of values, and the same shape
+// on every event type.
+test("validateState accepts a value it does not know, on any event type", () => {
+  const fromTheFuture = [
+    { type: "checks-red", rerun: "valor-do-futuro" },
+    { type: "batch-started", kind: "outro" },
+    { type: "batch-started", kind: "segment", root: "anything-that-names-a-batch" },
+    { type: "batch-started", lane: "express" },
+    { type: "landed", rerun: "x", kind: "y", lane: "z", root: "w", window: 99, held: true },
+    { type: "error", afterRerun: true, rerunChecks: ["a"], recomposed: false },
+    { type: "checks-green", failedChecks: [{ name: "n", conclusion: "c", extra: 1 }] },
+    { type: "landed", someFieldOfTheFuture: { any: ["shape"] } },
   ];
-  for (const extra of invalid) {
+  for (const event of fromTheFuture) {
+    assert.deepEqual(validateState(withEvent(event)), [], JSON.stringify(event));
+  }
+});
+
+const WRONG_SHAPES = [
+  { failedChecks: "Gate / CI" },
+  { failedChecks: ["Gate / CI"] },
+  { failedChecks: [{ name: "Gate / CI" }] },
+  { failedChecks: [{ name: 1, conclusion: "failure" }] },
+  { failedChecks: [{ name: "Gate / CI", conclusion: null }] },
+  { rerun: "" },
+  { rerun: true },
+  { rerun: null },
+  { afterRerun: "true" },
+  { afterRerun: 1 },
+  { rerunChecks: "Gate / CI" },
+  { rerunChecks: [1] },
+  { kind: "" },
+  { kind: 1 },
+  { root: "" },
+  { root: 1 },
+  { window: 0 },
+  { window: 1.5 },
+  { window: "6" },
+  { lane: "" },
+  { lane: null },
+  { recomposed: "yes" },
+  { recomposed: 1 },
+  { held: "yes" },
+  { held: 0 },
+];
+
+test("validateState refuses a structured field of the wrong shape", () => {
+  for (const extra of WRONG_SHAPES) {
     assert.deepEqual(
       validateState(withEvent({ type: "batch-started", ...extra })),
       ["history[]"],
       JSON.stringify(extra)
     );
   }
+});
+
+// ───────────────────────────── the emitter never writes what the validator refuses ─────────────
+
+test("validEventFields drops every structured field the validator would refuse, and nothing else", () => {
+  for (const extra of WRONG_SHAPES) {
+    const event = {
+      at: NOW,
+      type: "batch-started",
+      batchId: "b1",
+      prs: [1],
+      detail: "d",
+      ...extra,
+    };
+    const kept = validEventFields(event);
+    const [field] = Object.keys(extra);
+    assert.equal(field in kept, false, JSON.stringify(extra));
+    assert.deepEqual(kept, {
+      at: NOW,
+      type: "batch-started",
+      batchId: "b1",
+      prs: [1],
+      detail: "d",
+    });
+    assert.deepEqual(validateState(withEvent(kept)), [], JSON.stringify(extra));
+  }
+  const good = {
+    at: NOW,
+    type: "batch-started",
+    kind: "segment",
+    root: "b1",
+    recomposed: true,
+    window: 3,
+    lane: "hotfix",
+    held: false,
+    rerun: "none",
+    afterRerun: true,
+    rerunChecks: ["a"],
+    failedChecks: GATE_RED,
+    unknown: { stays: true },
+  };
+  assert.deepEqual(validEventFields(good), good);
+  // An absent field (undefined) is dropped like an invalid one: no key is left behind.
+  assert.deepEqual(validEventFields({ at: NOW, type: "landed", root: undefined }), {
+    at: NOW,
+    type: "landed",
+  });
+});
+
+test("a stored bisection with an empty rootBatchId (a state edited by hand) still saves: batch-started leaves root out", async () => {
+  const h = createHarness({ mode: "live" });
+  await greenBase(h);
+  h.world.culprits.add(4);
+  const f = await startBatch(h, [1, 2, 3, 4]);
+  h.runCi(f.candidateSha);
+  await h.tick(); // red: [1, 2] in flight, a segment of b1
+  const { state, version } = await h.store.load(BASE);
+  // validateState does not read bisect.rootBatchId: this document loads.
+  state.inFlight.bisect.rootBatchId = "";
+  assert.equal((await h.store.save(BASE, state, version, "hand edit")).ok, true);
+  h.runCi(state.inFlight.candidateSha);
+  const result = await h.tick(); // [1, 2] lands: [3, 4] composed from the edited bisection
+  const after = await h.state();
+  const started = ofType(after, "batch-started").at(-1);
+  assert.deepEqual(started.prs, [3, 4]);
+  assert.deepEqual(fields(started), { kind: "segment" }, "no root rather than an invalid one");
+  assert.match(started.detail, /^bisect of : 2 PR\(s\)/, "the text is as it was");
+  assert.ok(
+    result.decisions.some((line) => line.includes("batch-started: root left out")),
+    result.decisions.join("\n")
+  );
+  assert.deepEqual(validateState(after), []);
 });

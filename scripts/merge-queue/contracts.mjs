@@ -369,7 +369,7 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  *                              its approving label (label→merge metrics on the dashboard)
  *
  * Structured fields, all optional (an event written before they existed has none, and a reader
- * must not require them); validateState refuses one of the wrong type:
+ * must not require them); validateState refuses one of the wrong shape, never an unknown value:
  * @property {{name: string, conclusion: string}[]} [failedChecks]  "checks-red": the failed
  *                              checks, named without shard suffix (as a failure signature), each
  *                              name and conclusion once
@@ -385,6 +385,9 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  * @property {string} [lane]    "batch-started" of a lane batch: one of QUEUE_LANES
  * @property {boolean} [recomposed]  "batch-started": the same PRs composed again (the base moved,
  *                              the batch changed before landing, the candidate was lost)
+ * @property {boolean} [held]   "land-rejected": true when the candidate stays in flight (a green
+ *                              batch held by a release freeze), false when it was dropped to be
+ *                              composed again; absent in an event written before the field
  */
 
 /**
@@ -600,25 +603,52 @@ function isRerunRecord(r) {
 }
 
 const isStringList = (v) => Array.isArray(v) && v.every((s) => typeof s === "string");
+const isName = (v) => typeof v === "string" && v !== "";
+const isFlag = (v) => typeof v === "boolean";
 const isFailedCheck = (c) =>
   isRecord(c) && typeof c.name === "string" && typeof c.conclusion === "string";
 
-/** The optional structured fields of a history event (HistoryEvent): each absent or well typed. */
+/**
+ * The optional structured fields of a history event (HistoryEvent), each absent or of this SHAPE.
+ * Shape only, and the same on every event type: never a closed list of values (EVENT_RERUN_STATES,
+ * BATCH_EVENT_KINDS and QUEUE_LANES are what this version writes, not what it accepts). The
+ * history keeps 200 events, so after a rollback this code loads what a newer version wrote: a
+ * value it does not know must not make the state invalid, or every tick would fail until the
+ * history was edited by hand.
+ */
 const EVENT_FIELD_CHECKS = Object.freeze({
   failedChecks: (v) => Array.isArray(v) && v.every(isFailedCheck),
-  rerun: (v) => EVENT_RERUN_STATES.includes(v),
-  afterRerun: (v) => typeof v === "boolean",
+  rerun: isName,
+  afterRerun: isFlag,
   rerunChecks: isStringList,
-  kind: (v) => BATCH_EVENT_KINDS.includes(v),
-  root: (v) => typeof v === "string" && v !== "",
+  kind: isName,
+  root: isName,
   window: (v) => Number.isSafeInteger(v) && v >= 1,
-  lane: (v) => QUEUE_LANES.includes(v),
-  recomposed: (v) => typeof v === "boolean",
+  lane: isName,
+  recomposed: isFlag,
+  held: isFlag,
 });
 
 /**
+ * `fields` without the structured fields validateState would refuse (and without those that are
+ * undefined): what the tick passes every event through, so that no emitter can write an event
+ * that makes the next save fail. Any other key is returned as it is.
+ * @param {object} fields
+ * @returns {object}
+ */
+export function validEventFields(fields) {
+  return Object.fromEntries(
+    Object.entries(fields).filter(
+      ([key, value]) =>
+        !Object.hasOwn(EVENT_FIELD_CHECKS, key) ||
+        (value !== undefined && EVENT_FIELD_CHECKS[key](value))
+    )
+  );
+}
+
+/**
  * History event: known type, ISO `at`, `prs` (when present) a list of PR numbers, and every
- * structured field it carries of its documented type. Any other field is carried along unread.
+ * structured field it carries of its documented shape. Any other field is carried along unread.
  */
 function isValidEvent(e) {
   if (!isRecord(e) || !EVENT_TYPES.includes(e.type) || !isIso(e.at)) return false;
