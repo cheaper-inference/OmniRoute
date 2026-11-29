@@ -1,29 +1,43 @@
 // scripts/merge-queue/ready.mjs — the owner's block approval, pinned to head SHAs.
 //
 //   npm run queue -- ready [--base <branch>] [--out <dir>] [--external] [--plans <dir>]
+//                          [--holds <file>]
 //   npm run queue -- approve --list <file.json> [--only 1,3,5] [--dry-run]
-//                            [--include-agent-surface]
+//                            [--include-agent-surface] [--holds <file>]
 //
 // "ready" lists the open PRs of one managed base that could take the queue label now and do not
 // carry it yet: every gate of config.prChecksRequired green on the head, mergeable, no blocking
-// label, no release-freeze and no open base-red issue for the base, and a clean chain: the PR's
-// head merges onto the base tip plus, in order, every labeled PR whose files cross its own
-// (git merge-tree --write-tree, then commit-tree, at each step; exit 1 with a tree written is a
-// conflict, anything else an error, and an error never reads as a conflict). Each line also says whether the PR
-// needs protected-approved (config.protectedPaths), whether it touches an agent-instruction
-// surface (AGENT_SURFACE_GLOBS: the owner's explicit OK per PR, left out of the block by
-// default), the CodeQL check and the open SonarCloud issues of the PR, who wrote it (own
-// session or external) and its title. It writes a JSON file with the head SHAs and a numbered
-// markdown file for the owner to read; it changes nothing on GitHub.
+// label, not held, no release-freeze and no open base-red issue for the base, and a clean chain:
+// the PR's head merges onto the base tip plus, in order, every labeled PR whose files cross its
+// own (git merge-tree --write-tree, then commit-tree, at each step; exit 1 with a tree written is
+// a conflict, anything else an error, and an error never reads as a conflict). Each line also
+// says whether the PR needs protected-approved (config.protectedPaths), whether it touches an
+// agent-instruction surface (AGENT_SURFACE_GLOBS: the owner's explicit OK per PR, left out of the
+// block by default), the CodeQL check and the open SonarCloud issues of the PR, and its title. It
+// writes a JSON file with the head SHAs and a numbered markdown file for the owner to read; it
+// changes nothing on GitHub and writes no ref in the local repository.
+//
+// SCOPE. By default only our own PRs: author in config.approvers, or a head branch in this
+// repository (not a fork). --external lists the others, and only those with a review plan in
+// _tasks/pipeline/prs/1-analyzed/<N>-*.plan.md (read-only); the rest is counted on one line.
+//
+// HELD. A PR with a blocking label (config.blockLabels) or a line "#N reason" in the holds file
+// (--holds, default holds.txt next to the lists) is listed as held, with the reason, and stays
+// out of the block.
+//
+// API BUDGET. The token is the owner's, whose hourly REST quota also lands the queue. One run:
+// GraphQL pages of 100 PRs (state, head, base, labels, mergeable, author, files, and the gate and
+// CodeQL check runs of the head); the cheap rules first; REST only for the PRs that pass them (the
+// file list, read once per head and kept in cache.json next to the lists); then the git chain and
+// Sonar. It refuses to start, and stops, below RATE_FLOOR remaining (core or graphql) and prints
+// what it spent.
 //
 // "approve" takes that JSON after the owner's OK: for each chosen item it reads the PR again and
-// labels it only when the head is still the SHA of the list and the PR is still ready, applying
-// protected-approved first when the item needs it, then the queue label. It stops at the first
-// problem and prints what it did. The labels are applied with the caller's own token (gh), so
-// the approval job of omni-queue.yml records the approval for the labeler, as for a label put
-// by hand.
-//
-// --external reads the review plans, read-only: _tasks/pipeline/prs/1-analyzed/<N>-*.plan.md.
+// labels it only when the head is still the SHA of the list, the base is the list's and the PR is
+// still ready, applying protected-approved first when the item needs it, then the queue label.
+// It stops at the first problem and prints what it did. The labels are applied with the caller's
+// own token (gh), so the approval job of omni-queue.yml records the approval for the labeler, as
+// for a label put by hand.
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -39,6 +53,13 @@ import {
 } from "./contracts.mjs";
 
 export const READY_SCHEMA = "omni-queue-ready/1";
+export const CACHE_SCHEMA = "omni-queue-ready-cache/1";
+/** Below this many remaining requests (core or graphql), ready and approve do not run. */
+export const RATE_FLOOR = 2000;
+/** ready re-reads /rate_limit before every RATE_CHECK_EVERY PRs it reads over REST. */
+const RATE_CHECK_EVERY = 10;
+const PAGE_SIZE = 100;
+const MAX_SUITES = 30;
 
 /** Agent-instruction surfaces: the owner approves each PR that touches one by name. */
 export const AGENT_SURFACE_GLOBS = Object.freeze([
@@ -49,12 +70,11 @@ export const AGENT_SURFACE_GLOBS = Object.freeze([
   "skills/**/SKILL.md",
 ]);
 
-/** Local refs the chain check fetches into (never pushed anywhere). */
-export const READY_BASE_REF = "refs/omni-queue-ready/base";
-export const readyPrRef = (n) => `refs/omni-queue-ready/pr/${n}`;
+/** Refs an earlier version of ready wrote; removed when seen (nothing writes them now). */
+const LEGACY_REF_PREFIX = "refs/omni-queue-ready/";
 
 /** Reasons of evaluateEligibility that say nothing about a PR that is not labeled yet. */
-const IGNORED_REASONS = new Set(["no-label", "shadow-processed"]);
+const IGNORED_REASONS = new Set(["no-label", "shadow-processed", "blocked-label"]);
 const CODEQL_CHECK = "CodeQL";
 const SONAR_API = "https://sonarcloud.io/api/issues/search";
 const SONAR_TIMEOUT_MS = 10_000;
@@ -66,7 +86,6 @@ const byNumber = (a, b) => a.number - b.number;
 const hashes = (numbers) => numbers.map((n) => `#${n}`).join(" ");
 
 /** Control characters flattened: file names are chosen by the PR author. */
-// eslint-disable-next-line no-control-regex
 const cleanPath = (path) => String(path ?? "").replace(/[\u0000-\u001f\u007f]/g, "_");
 
 /** True when one of `files` is an agent-instruction surface. */
@@ -78,6 +97,224 @@ export function touchesAgentSurface(files) {
 export function isOwnAuthor(config, author) {
   const who = lower(author);
   return config.approvers.some((a) => lower(a) === who);
+}
+
+/** Our own PR: written by an approver, or from a branch of this repository (not a fork). */
+export function isOwnPull(config, pull) {
+  return isOwnAuthor(config, pull.author) || pull.crossRepo === false;
+}
+
+// ───────────────────────────── API budget ─────────────────────────────
+
+/**
+ * Counts the requests a GitHub client sends (wrap its fetchImpl): REST, GraphQL, and the GraphQL
+ * points the responses report (added by the caller from rateLimit.cost).
+ */
+export function createRequestCounter() {
+  const counts = { rest: 0, graphql: 0, points: 0 };
+  return {
+    counts,
+    wrap: (fetchFn) => (url, init) => {
+      if (new URL(url).pathname.endsWith("/graphql")) counts.graphql += 1;
+      else counts.rest += 1;
+      return fetchFn(url, init);
+    },
+  };
+}
+
+/** {core, graphql} requests remaining (GET /rate_limit, which spends none of them). */
+export async function readRateLimit(gh) {
+  const res = await gh.request("GET", "/rate_limit");
+  const resources = res.data?.resources ?? {};
+  return { core: resources.core?.remaining ?? 0, graphql: resources.graphql?.remaining ?? 0 };
+}
+
+/** Why the remaining quota is too low to go on, or null. */
+function lowQuota(remaining) {
+  const low = ["core", "graphql"].filter((k) => remaining[k] < RATE_FLOOR);
+  if (!low.length) return null;
+  const named = low.map((k) => `${k} ${remaining[k]}`).join(", ");
+  return `API quota below ${RATE_FLOOR} remaining (${named})`;
+}
+
+function apiLine(ctx) {
+  const c = ctx.counter?.counts;
+  if (!c) return "API: not counted";
+  return `API spent: ${c.rest} REST requests, ${c.graphql} GraphQL requests (${c.points} points)`;
+}
+
+// ───────────────────────────── GraphQL batch ─────────────────────────────
+
+/** The query of one page of open PRs on a base, with one check-run alias per gate. */
+export function buildReadyQuery(gateCount) {
+  const gateVars = Array.from({ length: gateCount }, (_, i) => `, $c${i}: String!`).join("");
+  const runFields = "nodes { databaseId name status conclusion title }";
+  const aliases = Array.from(
+    { length: gateCount },
+    (_, i) => `c${i}: checkRuns(first: 10, filterBy: {checkName: $c${i}}) { ${runFields} }`
+  ).join(" ");
+  return [
+    `query OmniQueueReady($owner: String!, $repo: String!, $base: String!, $baseRef: String!, $after: String, $cq: String!${gateVars}) {`,
+    "  rateLimit { cost remaining }",
+    "  repository(owner: $owner, name: $repo) {",
+    "    ref(qualifiedName: $baseRef) { target { oid } }",
+    `    pullRequests(states: OPEN, baseRefName: $base, first: ${PAGE_SIZE}, after: $after, orderBy: {field: CREATED_AT, direction: ASC}) {`,
+    "      pageInfo { hasNextPage endCursor }",
+    "      nodes {",
+    "        number title isDraft baseRefName headRefOid isCrossRepository mergeable",
+    "        mergeStateStatus changedFiles author { login } labels(first: 50) { nodes { name } }",
+    "        files(first: 100) { nodes { path } }",
+    `        commits(last: 1) { nodes { commit { checkSuites(first: ${MAX_SUITES}) { pageInfo { hasNextPage } nodes { databaseId app { slug }`,
+    `          ${aliases} cq: checkRuns(first: 5, filterBy: {checkName: $cq}) { ${runFields} }`,
+    "        } } } } }",
+    "      }",
+    "    }",
+    "  }",
+    "}",
+  ].join("\n");
+}
+
+const MERGEABLE = { MERGEABLE: true, CONFLICTING: false };
+
+/** One GraphQL pull request node → the fields the rules read (check runs as the REST client's). */
+export function liteFromNode(node, gateCount) {
+  const commit = node.commits?.nodes?.[0]?.commit;
+  const suites = commit?.checkSuites;
+  const aliases = [...Array.from({ length: gateCount }, (_, i) => `c${i}`), "cq"];
+  const checkRuns = [];
+  for (const suite of suites?.nodes ?? []) {
+    for (const alias of aliases) {
+      for (const run of suite?.[alias]?.nodes ?? []) {
+        checkRuns.push({
+          id: run.databaseId,
+          name: String(run.name ?? ""),
+          status: lower(run.status),
+          conclusion: run.conclusion ? lower(run.conclusion) : null,
+          checkSuiteId: suite.databaseId ?? null,
+          appSlug: suite.app?.slug ?? null,
+          output: { title: run.title ?? null },
+        });
+      }
+    }
+  }
+  const files = (node.files?.nodes ?? []).map((f) => f.path);
+  return {
+    number: node.number,
+    title: String(node.title ?? ""),
+    draft: node.isDraft === true,
+    baseRef: node.baseRefName,
+    headSha: node.headRefOid,
+    crossRepo: node.isCrossRepository !== false,
+    author: node.author?.login ?? "",
+    labels: (node.labels?.nodes ?? []).map((l) => l.name),
+    mergeable: MERGEABLE[node.mergeable] ?? null,
+    mergeableState: node.mergeable === "CONFLICTING" ? "dirty" : lower(node.mergeStateStatus),
+    changedFiles: Number.isSafeInteger(node.changedFiles) ? node.changedFiles : null,
+    files,
+    listed: files.length,
+    checkRuns,
+    checksComplete: Boolean(commit) && suites?.pageInfo?.hasNextPage !== true,
+  };
+}
+
+/** Default GraphQL transport: POST /graphql with the client's token; errors throw. */
+export function graphqlVia(gh) {
+  return async (query, variables) => {
+    const res = await gh.request("POST", "/graphql", { body: { query, variables } });
+    const errors = res.data?.errors;
+    if (Array.isArray(errors) && errors.length) {
+      const first = sanitizeTitle(String(errors[0]?.message ?? "error")).slice(0, 200);
+      throw new Error(`GraphQL: ${first}`);
+    }
+    return res.data?.data ?? {};
+  };
+}
+
+/**
+ * Every open PR on `base` in pages of PAGE_SIZE, plus the base tip, through ctx.graphql. Adds the
+ * points to ctx.counter; stops with {stopped} when the graphql quota falls below RATE_FLOOR.
+ * @returns {Promise<{pulls: object[], tipSha: string|null, stopped: string|null}>}
+ */
+export async function fetchBasePulls(ctx, base) {
+  const gates = ctx.config.prChecksRequired ?? [];
+  const query = buildReadyQuery(gates.length);
+  const variables = {
+    owner: ctx.gh.owner,
+    repo: ctx.gh.repo,
+    base,
+    baseRef: `refs/heads/${base}`,
+    after: null,
+    cq: CODEQL_CHECK,
+    ...Object.fromEntries(gates.map((name, i) => [`c${i}`, name])),
+  };
+  const pulls = [];
+  let tipSha = null;
+  for (;;) {
+    const data = await ctx.graphql(query, variables);
+    if (ctx.counter) ctx.counter.counts.points += data.rateLimit?.cost ?? 0;
+    const repository = data.repository ?? {};
+    tipSha = tipSha ?? repository.ref?.target?.oid ?? null;
+    const page = repository.pullRequests ?? {};
+    for (const node of page.nodes ?? []) pulls.push(liteFromNode(node, gates.length));
+    if (!page.pageInfo?.hasNextPage) return { pulls, tipSha, stopped: null };
+    const remaining = data.rateLimit?.remaining;
+    if (Number.isSafeInteger(remaining) && remaining < RATE_FLOOR) {
+      return { pulls, tipSha, stopped: `GraphQL quota below ${RATE_FLOOR} (${remaining} left)` };
+    }
+    variables.after = page.pageInfo.endCursor;
+  }
+}
+
+// ───────────────────────────── holds, cache, reviews ─────────────────────────────
+
+/** "#N reason" (or "N reason") per line → Map<number, reason>; other lines are ignored. */
+export function parseHolds(text) {
+  const holds = new Map();
+  for (const raw of String(text ?? "").split("\n")) {
+    const line = raw.trim();
+    const m = /^#?(\d{1,10})(?=\s|$)/.exec(line);
+    if (!m) continue;
+    const reason = sanitizeTitle(line.slice(m[0].length).trim()).slice(0, 200);
+    holds.set(Number(m[1]), reason || "held");
+  }
+  return holds;
+}
+
+/** Why `pull` is held (blocking labels, the holds file), or null. */
+export function holdReason(config, holds, pull) {
+  const parts = (pull.labels ?? [])
+    .filter((l) => (config.blockLabels ?? []).some((b) => lower(b) === lower(l)))
+    .map((l) => `label ${l}`);
+  const listed = holds?.get(pull.number);
+  if (listed) parts.push(listed);
+  return parts.length ? parts.join("; ") : null;
+}
+
+function loadCache(path) {
+  try {
+    const cache = JSON.parse(readFileSync(path, "utf8"));
+    if (cache?.schema === CACHE_SCHEMA && cache.files && typeof cache.files === "object") {
+      return cache;
+    }
+  } catch {
+    // no cache yet, or an unreadable one: start empty
+  }
+  return { schema: CACHE_SCHEMA, files: {} };
+}
+
+/** The REST file list of `lite`'s head: from the cache when the head is the same. */
+async function headFiles(ctx, cache, lite) {
+  const hit = cache.files[String(lite.number)];
+  if (hit?.head === lite.headSha && Array.isArray(hit.files)) {
+    return { files: hit.files, listed: hit.listed };
+  }
+  const manifest = await ctx.gh.listPullFileManifest(lite.number);
+  cache.files[String(lite.number)] = {
+    head: lite.headSha,
+    files: manifest.files,
+    listed: manifest.listed,
+  };
+  return manifest;
 }
 
 /**
@@ -210,31 +447,37 @@ export function checkChain(git, { tipSha, steps, candidate }) {
   return { clean: true, skipped };
 }
 
-/**
- * Fetch the base tip and the PR heads from `remote` into READY_BASE_REF / readyPrRef(n) of the
- * repository `git` runs in. Returns {tipSha, heads: {n: sha|null}}: a head that cannot be fetched
- * (deleted fork) is null. The leading "+" only lets these local bookkeeping refs move.
- */
-export function fetchChainInputs(git, { base, numbers, remote = "origin" }) {
-  const fetchArgs = ["fetch", "--no-tags", "--no-write-fetch-head", "--quiet", remote];
-  const prSpec = (n) => `+refs/pull/${n}/head:${readyPrRef(n)}`;
-  // Drop the local copies first: a head that fails to fetch must read as absent, never as the
-  // copy an earlier run left behind.
-  git.run(["update-ref", "-d", READY_BASE_REF], { allowFail: true });
-  for (const n of numbers) git.run(["update-ref", "-d", readyPrRef(n)], { allowFail: true });
-  git.run([...fetchArgs, `+refs/heads/${base}:${READY_BASE_REF}`]);
-  const heads = {};
-  const all = numbers.length
-    ? git.run([...fetchArgs, ...numbers.map(prSpec)], { allowFail: true })
-    : null;
-  for (const n of numbers) {
-    if (all.code !== 0) git.run([...fetchArgs, prSpec(n)], { allowFail: true });
-    const ref = `${readyPrRef(n)}^{commit}`;
-    const res = git.run(["rev-parse", "--verify", "--quiet", ref], { allowFail: true });
-    heads[n] = res.code === 0 ? res.stdout.trim() : null;
+const hasCommit = (git, sha) =>
+  isSha(sha) && git.run(["cat-file", "-e", `${sha}^{commit}`], { allowFail: true }).code === 0;
+
+/** Remove the refs an earlier version of ready left under refs/omni-queue-ready/. */
+function dropLegacyRefs(git) {
+  const res = git.run(["for-each-ref", "--format=%(refname)", LEGACY_REF_PREFIX], {
+    allowFail: true,
+  });
+  for (const ref of res.stdout.split("\n").filter((r) => r.startsWith(LEGACY_REF_PREFIX))) {
+    git.run(["update-ref", "-d", ref], { allowFail: true });
   }
-  const tipSha = git.out(["rev-parse", "--verify", `${READY_BASE_REF}^{commit}`]);
-  return { tipSha, heads };
+}
+
+/**
+ * Make the base tip and the PR heads (SHAs from GitHub) present in the repository `git` runs in,
+ * fetching from `remote` only what is missing: `refs/heads/<base>` and `refs/pull/<n>/head`, with
+ * no destination and --no-write-fetch-head, so no ref is written. A head is usable only when the
+ * very SHA GitHub reported is present afterwards (a push in between leaves it absent).
+ * @param {{base: string, tipSha: string, prs: {n: number, head: string}[], remote?: string}} input
+ * @returns {{tipSha: string|null, heads: Object<number, string|null>}}
+ */
+export function fetchChainObjects(git, { base, tipSha, prs, remote = "origin" }) {
+  dropLegacyRefs(git);
+  const fetchArgs = ["fetch", "--no-tags", "--no-write-fetch-head", "--quiet", remote];
+  const specs = prs.filter((p) => !hasCommit(git, p.head)).map((p) => `refs/pull/${p.n}/head`);
+  if (!hasCommit(git, tipSha)) specs.unshift(`refs/heads/${base}`);
+  if (specs.length && git.run([...fetchArgs, ...specs], { allowFail: true }).code !== 0) {
+    for (const spec of specs) git.run([...fetchArgs, spec], { allowFail: true });
+  }
+  const heads = Object.fromEntries(prs.map((p) => [p.n, hasCommit(git, p.head) ? p.head : null]));
+  return { tipSha: hasCommit(git, tipSha) ? tipSha : null, heads };
 }
 
 /**
@@ -244,7 +487,7 @@ export function fetchChainInputs(git, { base, numbers, remote = "origin" }) {
 export function createChainChecker({ createGit, cwd, remote = "origin" }) {
   const git = createGit({ cwd, identity: PROBE_IDENTITY });
   return {
-    prepare: (base, numbers) => fetchChainInputs(git, { base, numbers, remote }),
+    prepare: (input) => fetchChainObjects(git, { ...input, remote }),
     check: (input) => checkChain(git, input),
   };
 }
@@ -273,10 +516,10 @@ export async function baseBlockers(gh, eligibility, base) {
 
 /** The chain reason of `pull` (null when its chain is clean). */
 function chainReason(ctx, env, pull, files) {
+  if (!env.tipSha) return { code: "chain-error", detail: "the base tip could not be fetched" };
   const fetchedHead = env.heads[pull.number] ?? null;
   if (fetchedHead !== pull.headSha) {
-    const detail = `fetched head ${short(fetchedHead)}, GitHub says ${short(pull.headSha)}`;
-    return { code: "head-unfetched", detail };
+    return { code: "head-unfetched", detail: `head ${short(pull.headSha)} not fetched` };
   }
   const mine = new Set(files);
   const steps = env.labeled
@@ -295,25 +538,13 @@ function chainReason(ctx, env, pull, files) {
   }
 }
 
-/**
- * Whether one open PR is ready for the queue label now.
- * `ctx.chain` decides the chain (null skips it); `env` comes from baseEnv.
- * @returns {Promise<{ready: boolean, reasons: {code: string, detail: string}[], item: object,
- *   files: string[]}>}
- */
-export async function assessPull(ctx, n, env) {
-  const { gh, config, eligibility, fetchFn } = ctx;
-  const pull = await gh.getPull(n);
-  const [manifest, checkRuns] = await Promise.all([
-    gh.listPullFileManifest(n),
-    gh.listCheckRuns(pull.headSha),
-  ]);
-  const files = manifest.files;
-  const snapshot = {
+/** The eligibility snapshot of a PR (REST pull or GraphQL lite pull). */
+function snapshotOf(pull, files, listed, prChecks) {
+  return {
     number: pull.number,
-    state: pull.state,
+    state: pull.state ?? "open",
     draft: pull.draft,
-    merged: pull.merged,
+    merged: pull.merged === true,
     baseRef: pull.baseRef,
     headSha: pull.headSha,
     title: pull.title,
@@ -322,11 +553,16 @@ export async function assessPull(ctx, n, env) {
     mergeable: pull.mergeable,
     mergeableState: pull.mergeableState,
     files,
-    filesComplete: Number.isSafeInteger(pull.changedFiles) && manifest.listed >= pull.changedFiles,
+    filesComplete: Number.isSafeInteger(pull.changedFiles) && listed >= pull.changedFiles,
     timeline: [],
     headStatuses: [],
-    prChecks: await readPrGates(gh, eligibility, config, pull, checkRuns),
+    ...(prChecks ? { prChecks } : {}),
   };
+}
+
+/** The rules over one snapshot: {reasons, protectedSurface}. */
+function judgeSnapshot(ctx, env, snapshot) {
+  const { config, eligibility } = ctx;
   const judge = {
     config,
     freezeIssues: env.freezeIssues,
@@ -337,59 +573,86 @@ export async function assessPull(ctx, n, env) {
   const lane = eligibility.laneOf(snapshot, judge);
   const verdict = eligibility.evaluateEligibility(snapshot, lane ? { ...judge, lane } : judge);
   const reasons = (verdict.reasons ?? []).filter((r) => !IGNORED_REASONS.has(r.code));
-  if (pull.labels.includes(config.label)) {
+  if (snapshot.labels.includes(config.label)) {
     reasons.push({ code: "already-labeled", detail: `label ${config.label} is applied` });
   }
   const parked = eligibility.parkedReason(snapshot, judge);
   if (parked) reasons.push(parked);
-  if (pull.mergeable === null) {
+  if (snapshot.mergeable === null) {
     reasons.push({ code: "mergeable-unknown", detail: "GitHub has not computed mergeability" });
   }
-  const item = {
+  return { reasons, protectedSurface: Boolean(verdict.protectedSurface) };
+}
+
+function itemOf(ctx, pull, snapshot, judged, checkRuns) {
+  return {
     number: pull.number,
     headSha: pull.headSha,
     title: sanitizeTitle(pull.title),
     author: pull.author,
-    external: !isOwnAuthor(config, pull.author),
-    protected: Boolean(verdict.protectedSurface),
-    agentSurface: !snapshot.filesComplete || touchesAgentSurface(files),
+    external: !isOwnPull(ctx.config, pull),
+    protected: judged.protectedSurface,
+    agentSurface: !snapshot.filesComplete || touchesAgentSurface(snapshot.files),
     codeql: codeqlOf(checkRuns),
     sonar: null,
     crosses: [],
   };
-  if (!reasons.length && ctx.chain) {
-    const chain = chainReason(ctx, env, pull, files);
-    if (chain) reasons.push(chain);
-  }
-  if (!reasons.length) item.sonar = await sonarOf(fetchFn, { owner: gh.owner, repo: gh.repo, n });
-  return { ready: reasons.length === 0, reasons, item, files, pull };
 }
 
 /**
- * What the assessment of one base reads once: blockers, labeled PRs (with their files), queue
- * state, tip and fetched heads. `numbers` are the PRs to assess.
+ * Whether one open PR is ready for the queue label now, read fresh over REST (approve): the pull,
+ * its file list and its check runs. `ctx.chain` decides the chain (null skips it).
+ * @returns {Promise<{ready: boolean, reasons: {code: string, detail: string}[], item: object,
+ *   files: string[], pull: object}>}
  */
-async function baseEnv(ctx, base, pulls, numbers) {
-  const { gh, eligibility } = ctx;
-  const { blockers, freezeIssues } = await baseBlockers(gh, eligibility, base);
-  const labeled = [];
-  for (const p of pulls.filter((pull) => pull.labels.includes(ctx.config.label))) {
-    labeled.push({ number: p.number, files: await gh.listPullFiles(p.number) });
+export async function assessPull(ctx, n, env) {
+  const { gh, config, eligibility } = ctx;
+  const raw = await gh.getPull(n);
+  const pull = { ...raw, crossRepo: raw.headRepoFullName !== `${gh.owner}/${gh.repo}` };
+  const [manifest, checkRuns] = await Promise.all([
+    gh.listPullFileManifest(n),
+    gh.listCheckRuns(pull.headSha),
+  ]);
+  const prChecks = await readPrGates(gh, eligibility, config, pull, checkRuns);
+  const snapshot = snapshotOf(pull, manifest.files, manifest.listed, prChecks);
+  const judged = judgeSnapshot(ctx, env, snapshot);
+  const reasons = [...judged.reasons];
+  const held = holdReason(config, ctx.holds, pull);
+  if (held) reasons.push({ code: "held", detail: held });
+  const item = itemOf(ctx, pull, snapshot, judged, checkRuns);
+  if (!reasons.length && ctx.chain) {
+    const chain = chainReason(ctx, env, pull, manifest.files);
+    if (chain) reasons.push(chain);
   }
-  const state = await ctx.loadState(base);
-  if (!ctx.chain) {
-    return {
-      blockers,
-      freezeIssues,
-      labeled,
-      state,
-      tipSha: await gh.getBranchSha(base),
-      heads: {},
-    };
-  }
-  const all = [...new Set([...labeled.map((l) => l.number), ...numbers])];
-  const { tipSha, heads } = ctx.chain.prepare(base, all);
-  return { blockers, freezeIssues, labeled, state, tipSha, heads };
+  return { ready: reasons.length === 0, reasons, item, files: manifest.files, pull };
+}
+
+/** The cheap rules over a GraphQL lite pull (no REST): its reasons, [] when it may be ready. */
+function cheapReasons(ctx, env, lite) {
+  const gates = ctx.config.prChecksRequired ?? [];
+  const exact =
+    lite.checksComplete && !ctx.eligibility.prChecksNeedWorkflowRuns(lite.checkRuns, gates);
+  const prChecks = exact
+    ? Object.fromEntries(
+        gates.map((name) => [name, ctx.eligibility.prCheckState(lite.checkRuns, name)])
+      )
+    : null;
+  return judgeSnapshot(ctx, env, snapshotOf(lite, lite.files, lite.listed, prChecks)).reasons;
+}
+
+/** The full rules over a lite pull that passed the cheap ones: REST file list (cached), gates. */
+async function deepAssess(ctx, env, cache, lite) {
+  const { gh, config, eligibility } = ctx;
+  const manifest = await headFiles(ctx, cache, lite);
+  const checkRuns = lite.checksComplete ? lite.checkRuns : await gh.listCheckRuns(lite.headSha);
+  const prChecks = await readPrGates(gh, eligibility, config, lite, checkRuns);
+  const snapshot = snapshotOf(lite, manifest.files, manifest.listed, prChecks);
+  const judged = judgeSnapshot(ctx, env, snapshot);
+  return {
+    reasons: judged.reasons,
+    item: itemOf(ctx, lite, snapshot, judged, checkRuns),
+    files: manifest.files,
+  };
 }
 
 // ───────────────────────────── output ─────────────────────────────
@@ -424,6 +687,7 @@ export function renderReadyMarkdown(list) {
     "",
     `Generated ${list.generatedAt} (scope: ${list.scope}).`,
   ];
+  if (list.incomplete) lines.push("", `**Incomplete: ${list.incomplete}.**`);
   if (list.baseBlockers.length) {
     const named = list.baseBlockers.map((b) => `${b.code} #${b.issue}`).join(", ");
     lines.push("", `**Base blocked: ${named}.** Nothing can be approved until it clears.`);
@@ -441,6 +705,11 @@ export function renderReadyMarkdown(list) {
       "",
       `Agent surface items (${agent.join(", ")}) stay out of the block unless named with --only and --include-agent-surface.`
     );
+  }
+  if (list.withoutReview) lines.push("", `Without a review plan (left out): ${list.withoutReview}`);
+  lines.push("", `## Held (${list.held.length})`, "");
+  for (const p of list.held) {
+    lines.push(`- #${p.number} @ ${short(p.headSha)} ${p.title}: held by ${p.heldBy}`);
   }
   lines.push("", `## Not ready (${list.notReady.length})`, "");
   for (const p of list.notReady) {
@@ -462,7 +731,7 @@ function managedBases(config, pulls) {
   return bases.sort((a, b) => a.localeCompare(b));
 }
 
-function resolveBase(ctx, pulls) {
+async function resolveBase(ctx) {
   const { config, flags } = ctx;
   if (flags.base) {
     if (!isManagedBase(config, flags.base)) {
@@ -470,7 +739,7 @@ function resolveBase(ctx, pulls) {
     }
     return flags.base;
   }
-  const bases = managedBases(config, pulls);
+  const bases = managedBases(config, await ctx.gh.listOpenPulls());
   if (bases.length !== 1) {
     const seen = bases.join(", ") || "no managed base";
     throw ctx.usage(`ready needs --base (open PRs target ${seen})`);
@@ -478,77 +747,164 @@ function resolveBase(ctx, pulls) {
   return bases[0];
 }
 
-/** `ready` (see the header). Returns 0; writes the list under --out (or ctx.defaultOutDir). */
-export async function cmdReady(ctx) {
-  const { gh, config, flags, out, now } = ctx;
-  const pulls = await gh.listOpenPulls();
-  const base = resolveBase(ctx, pulls);
-  const onBase = pulls.filter((p) => p.baseRef === base).sort(byNumber);
-  const scope = flags.external ? "external" : "all";
-  const candidates = onBase.filter(
-    (p) =>
-      !p.draft &&
-      !p.labels.includes(config.label) &&
-      (!flags.external || !isOwnAuthor(config, p.author))
-  );
-  const env = await baseEnv(
-    ctx,
+const notReadyEntry = (pull, reasons) => ({
+  number: pull.number,
+  headSha: pull.headSha,
+  title: sanitizeTitle(pull.title),
+  reasons: reasons.map((r) => ({ code: r.code, detail: sanitizeTitle(r.detail) })),
+});
+
+/** What the assessment of one base reads once: blockers, queue state and the GraphQL pages. */
+async function baseEnv(ctx, base) {
+  const { blockers, freezeIssues } = await baseBlockers(ctx.gh, ctx.eligibility, base);
+  const state = await ctx.loadState(base);
+  const batch = await fetchBasePulls(ctx, base);
+  const labeled = batch.pulls
+    .filter((p) => p.labels.includes(ctx.config.label))
+    .map((p) => ({ number: p.number, files: p.files, head: p.headSha }));
+  return { blockers, freezeIssues, state, labeled, tipSha: batch.tipSha, heads: {}, batch };
+}
+
+/** Fetch the objects the chains need (the tip, `prs` and the labeled PRs crossing them). */
+function prepareChain(ctx, env, base, prs) {
+  if (!ctx.chain) return;
+  const wanted = new Map(prs.map((p) => [p.n, p.head]));
+  for (const l of env.labeled) wanted.set(l.number, l.head);
+  const res = ctx.chain.prepare({
     base,
-    onBase,
-    candidates.map((p) => p.number)
-  );
-  const ready = [];
-  const notReady = [];
-  const filesOf = new Map();
-  for (const p of candidates) {
-    const res = await assessPull(ctx, p.number, env);
-    if (res.ready && !env.blockers.length) {
-      if (flags.external) res.item.review = reviewOf(ctx.plansDir, p.number);
-      ready.push(res.item);
-      filesOf.set(p.number, new Set(res.files));
+    tipSha: env.tipSha,
+    prs: [...wanted].map(([n, head]) => ({ n, head })),
+  });
+  env.tipSha = res.tipSha;
+  Object.assign(env.heads, res.heads);
+}
+
+/**
+ * Split the open PRs of the batch: out of scope (other authors, or external without a review
+ * plan: counted), held, failing a cheap rule, or survivors for the REST pass.
+ */
+function triage(ctx, env) {
+  const { config, flags } = ctx;
+  const out = { survivors: [], held: [], notReady: [], withoutReview: 0, reviews: new Map() };
+  for (const lite of env.batch.pulls.filter((p) => !p.draft && !p.labels.includes(config.label))) {
+    if (isOwnPull(config, lite) === Boolean(flags.external)) continue;
+    if (flags.external) {
+      const review = reviewOf(ctx.plansDir, lite.number);
+      if (!review) {
+        out.withoutReview += 1;
+        continue;
+      }
+      out.reviews.set(lite.number, review);
+    }
+    const heldBy = holdReason(config, ctx.holds, lite);
+    if (heldBy) {
+      out.held.push({ ...notReadyEntry(lite, []), heldBy });
       continue;
     }
-    const reasons = res.ready
-      ? [{ code: "base-blocked", detail: "the base is blocked" }]
-      : res.reasons;
-    notReady.push({
-      number: p.number,
-      headSha: res.item.headSha,
-      title: res.item.title,
-      reasons: reasons.map((r) => ({ code: r.code, detail: sanitizeTitle(r.detail) })),
-    });
+    const reasons = cheapReasons(ctx, env, lite);
+    if (reasons.length) out.notReady.push(notReadyEntry(lite, reasons));
+    else out.survivors.push(lite);
   }
+  return out;
+}
+
+/** The REST pass over the survivors, with the quota re-read every RATE_CHECK_EVERY PRs. */
+async function deepPass(ctx, env, cache, triaged) {
+  const passed = [];
+  let incomplete = null;
+  for (const [i, lite] of triaged.survivors.entries()) {
+    if (!incomplete && i > 0 && i % RATE_CHECK_EVERY === 0) {
+      incomplete = lowQuota(await readRateLimit(ctx.gh));
+    }
+    if (incomplete) {
+      triaged.notReady.push(notReadyEntry(lite, [{ code: "not-assessed", detail: incomplete }]));
+      continue;
+    }
+    const res = await deepAssess(ctx, env, cache, lite);
+    if (res.reasons.length) triaged.notReady.push(notReadyEntry(lite, res.reasons));
+    else passed.push({ lite, ...res });
+  }
+  return { passed, incomplete };
+}
+
+function markCrossings(ready, filesOf) {
   ready.forEach((item, i) => {
     item.index = i + 1;
-    const mine = filesOf.get(item.number);
+    const mine = new Set(filesOf.get(item.number));
     item.crosses = ready
-      .filter(
-        (o) => o.number !== item.number && [...filesOf.get(o.number)].some((f) => mine.has(f))
-      )
+      .filter((o) => o.number !== item.number && filesOf.get(o.number).some((f) => mine.has(f)))
       .map((o) => o.number);
   });
+}
+
+/** `ready` (see the header). Writes the list under --out (or ctx.defaultOutDir). */
+export async function cmdReady(ctx) {
+  const { gh, flags, out, err, now } = ctx;
+  const refused = lowQuota(await readRateLimit(gh));
+  if (refused) {
+    err(`refusing to run: ${refused}`);
+    return 1;
+  }
+  const base = await resolveBase(ctx);
+  const dir = resolve(flags.out ?? ctx.defaultOutDir);
+  const cachePath = join(dir, "cache.json");
+  const cache = loadCache(cachePath);
+  const env = await baseEnv(ctx, base);
+  const triaged = triage(ctx, env);
+  const deep = await deepPass(ctx, env, cache, triaged);
+  prepareChain(
+    ctx,
+    env,
+    base,
+    deep.passed.map((p) => ({ n: p.lite.number, head: p.lite.headSha }))
+  );
+  const ready = [];
+  const filesOf = new Map();
+  for (const p of deep.passed) {
+    const blocked = env.blockers.length
+      ? { code: "base-blocked", detail: "the base is blocked" }
+      : null;
+    const chain = ctx.chain ? chainReason(ctx, env, p.lite, p.files) : null;
+    const reasons = [blocked ?? chain].filter(Boolean);
+    if (reasons.length) {
+      triaged.notReady.push(notReadyEntry(p.lite, reasons));
+      continue;
+    }
+    p.item.sonar = await sonarOf(ctx.fetchFn, { owner: gh.owner, repo: gh.repo, n: p.lite.number });
+    if (flags.external) p.item.review = triaged.reviews.get(p.lite.number) ?? null;
+    ready.push(p.item);
+    filesOf.set(p.lite.number, p.files);
+  }
+  markCrossings(ready, filesOf);
+  const live = new Set(env.batch.pulls.map((p) => String(p.number)));
+  cache.files = Object.fromEntries(Object.entries(cache.files).filter(([n]) => live.has(n)));
   const list = {
     schema: READY_SCHEMA,
     generatedAt: now(),
     repository: `${gh.owner}/${gh.repo}`,
     base,
     baseSha: env.tipSha,
-    scope,
+    scope: flags.external ? "external" : "own",
+    incomplete: env.batch.stopped ?? deep.incomplete,
     baseBlockers: env.blockers,
     items: ready,
-    notReady,
+    held: triaged.held.sort(byNumber),
+    withoutReview: triaged.withoutReview,
+    notReady: triaged.notReady.sort(byNumber),
   };
   const markdown = renderReadyMarkdown(list);
-  const dir = resolve(flags.out ?? ctx.defaultOutDir);
   mkdirSync(dir, { recursive: true });
-  const name = `ready-${sanitizeBase(base)}-${scope}-${stamp(list.generatedAt)}`;
+  const name = `ready-${sanitizeBase(base)}-${list.scope}-${stamp(list.generatedAt)}`;
   const jsonPath = join(dir, `${name}.json`);
   writeFileSync(jsonPath, `${JSON.stringify(list, null, 2)}\n`);
   writeFileSync(join(dir, `${name}.md`), markdown);
+  writeFileSync(cachePath, `${JSON.stringify(cache)}\n`);
   for (const line of markdown.trimEnd().split("\n")) out(line);
   out("");
   out(`list: ${jsonPath}`);
   out(`after the owner's OK: npm run queue -- approve --list ${jsonPath} [--only 1,3]`);
+  if (list.incomplete) err(`stopped early: ${list.incomplete}`);
+  out(apiLine(ctx));
   return 0;
 }
 
@@ -632,7 +988,7 @@ function refusal(ctx, list, item, res) {
 /**
  * Apply `labels` to `item` in order, pinned to its listed head: the head is read again just
  * before the first label and again after the last one. A head that moved in between (a push while
- * the chain and Sonar were read, or while labeling) gets every label this call applied removed
+ * the chain was read, or while labeling) gets every label this call applied removed
  * again, since the approval job binds the approval to the head of the label event, which the list
  * never named. Returns {ok: true} or {ok: false, why, left}: `left` = the labels this call applied
  * that are still on the PR (a failed label or a failed removal).
@@ -668,13 +1024,18 @@ async function labelPinned(ctx, item, labels) {
 
 /** `approve` (see the header). 0 when every chosen item was labeled (or would be: --dry-run). */
 export async function cmdApproveList(ctx) {
-  const { gh, config, flags, out, err } = ctx;
+  const { config, flags, out, err } = ctx;
   if (!flags.list) throw ctx.usage("approve needs --list <ready list .json>");
   const list = readList(ctx, flags.list);
   const chosen = selectItems(ctx, list);
   if (!chosen.length) {
     out("nothing to approve");
     return 0;
+  }
+  const refused = lowQuota(await readRateLimit(ctx.gh));
+  if (refused) {
+    err(`refusing to run: ${refused}`);
+    return 1;
   }
   const dry = Boolean(flags["dry-run"]);
   const done = [];
@@ -683,20 +1044,21 @@ export async function cmdApproveList(ctx) {
     out(`labeled: ${hashes(done) || "none"}`);
     const rest = chosen.slice(chosen.indexOf(item) + 1).map((i) => i.number);
     if (rest.length) out(`not attempted: ${hashes(rest)}`);
+    out(apiLine(ctx));
     return 1;
   };
-  const pulls = (await gh.listOpenPulls()).filter((p) => p.baseRef === list.base);
-  const env = await baseEnv(
-    ctx,
-    list.base,
-    pulls,
-    chosen.map((i) => i.number)
-  );
+  const env = await baseEnv(ctx, list.base);
   if (env.blockers.length) {
     const named = env.blockers.map((b) => `${b.code} #${b.issue}`).join(", ");
     err(`${list.base} is blocked (${named}): nothing labeled`);
     return 1;
   }
+  prepareChain(
+    ctx,
+    env,
+    list.base,
+    chosen.map((i) => ({ n: i.number, head: i.headSha }))
+  );
   for (const item of chosen) {
     const res = await assessPull(ctx, item.number, env);
     const why = refusal(ctx, list, item, res);
@@ -717,11 +1079,21 @@ export async function cmdApproveList(ctx) {
     out(`#${item.number} @ ${head}: applied ${labels.join(", then ")}`);
     done.push(item.number);
     // A PR labeled now counts in the chains of the next items, as it will in the queue.
-    env.labeled.push({ number: item.number, files: res.files });
+    env.labeled.push({ number: item.number, files: res.files, head: item.headSha });
     env.heads[item.number] = item.headSha;
   }
   if (!dry) out("approval is recorded by the omni-queue workflow when the labeler is an approver");
+  out(apiLine(ctx));
   return 0;
+}
+
+/** The holds of the central (see the header); a missing default file means none. */
+export function loadHolds(path, { required = false } = {}) {
+  if (!path || !existsSync(path)) {
+    if (required) throw new Error(`holds file not found: ${path}`);
+    return new Map();
+  }
+  return parseHolds(readFileSync(path, "utf8"));
 }
 
 /** Default directory of the review plans: _tasks/ next to the git common dir (main checkout). */
