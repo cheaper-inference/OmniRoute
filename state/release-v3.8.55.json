@@ -3,20 +3,13 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b99",
+    "batchId": "b100",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b99-b5584cce00e1",
-    "candidateSha": "b5584cce00e197912b793ea0674580ef08305850",
+    "candidateRef": "omni-queue/release-v3.8.55/b100-1757b56bee97",
+    "candidateSha": "1757b56bee97060a145285fcb87b0877281c68e1",
     "baseSha": "f38efd8a7a9e3a13383d08182ea997ac345442b5",
-    "treeSha": "fd77ea84dd4030fe2ef90845556a768b2c85eeef",
+    "treeSha": "e9f98e2a01bde44a38414e7dfbe9f6ea0bc58d89",
     "prs": [
-      {
-        "n": 21459,
-        "head": "ac5ec1f88287e0e518a7afc15e3bbc6ccf191299",
-        "title": "fix(dashboard): drop repeated page titles and the duplicated translator submit label",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-28T12:45:15Z"
-      },
       {
         "n": 21479,
         "head": "47156b40128e53ac3ef0e26053325e4ee8bccb5f",
@@ -30,44 +23,58 @@
         "title": "fix(dashboard): hide unmaskable short emails in combo account labels",
         "author": "diegosouzapw",
         "labeledAt": "2026-11-28T12:45:22Z"
-      },
-      {
-        "n": 21473,
-        "head": "c78a12d471d281d4e79ca60a0d8f005397c7304c",
-        "title": "fix(dashboard): validate the BigQuery log-export destination before creating it and list every error",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-28T13:04:42Z"
-      },
-      {
-        "n": 21403,
-        "head": "0a40f8b0ac47f520258568debbc6311f689797d9",
-        "title": "fix(ci): require synced llm.txt mirrors in the PR that changes the root llm.txt",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-28T13:53:25Z"
-      },
-      {
-        "n": 21450,
-        "head": "1fc7176a97cd890a0dda01309fd313e94bf9de6d",
-        "title": "fix(dashboard): create the Add webhook draft disabled and delete it on every close path",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-28T15:24:32Z"
       }
     ],
     "stage": "testing",
-    "startedAt": "2026-11-29T15:35:45.563Z",
+    "startedAt": "2026-11-29T16:59:49.912Z",
     "attempts": 0,
-    "bisect": null,
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.55/b99-b5584cce00e1",
-      "requestedAt": "2026-11-29T16:25:12.314Z",
-      "afterMs": 1795969402000,
-      "runIds": [
-        46279308317
+    "bisect": {
+      "rootBatchId": "b99",
+      "segments": [
+        [
+          {
+            "n": 21479,
+            "head": "47156b40128e53ac3ef0e26053325e4ee8bccb5f",
+            "title": "feat(ci): snapshot the collector's reach metrics for the nightly refresh",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-11-28T12:45:17Z"
+          },
+          {
+            "n": 21405,
+            "head": "e2abb53d35be62ca06c68675ff1293dd4edd3ac3",
+            "title": "fix(dashboard): hide unmaskable short emails in combo account labels",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-11-28T12:45:22Z"
+          }
+        ],
+        [
+          {
+            "n": 21473,
+            "head": "c78a12d471d281d4e79ca60a0d8f005397c7304c",
+            "title": "fix(dashboard): validate the BigQuery log-export destination before creating it and list every error",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-11-28T13:04:42Z"
+          },
+          {
+            "n": 21403,
+            "head": "0a40f8b0ac47f520258568debbc6311f689797d9",
+            "title": "fix(ci): require synced llm.txt mirrors in the PR that changes the root llm.txt",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-11-28T13:53:25Z"
+          },
+          {
+            "n": 21450,
+            "head": "1fc7176a97cd890a0dda01309fd313e94bf9de6d",
+            "title": "fix(dashboard): create the Add webhook draft disabled and delete it on every close path",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-11-28T15:24:32Z"
+          }
+        ]
       ],
-      "jobs": [
-        "Gate / CI",
-        "E2E Tests (5/9)"
-      ]
+      "culprits": [],
+      "landed": [],
+      "steps": 0,
+      "hang": false
     }
   },
   "baseChecks": [
@@ -164,85 +171,15 @@
     }
   },
   "counters": {
-    "batchSeq": 99,
-    "ciRuns": 105,
+    "batchSeq": 100,
+    "ciRuns": 106,
     "landedPrs": 117,
     "landedBatches": 48,
     "redBatches": 20,
-    "bisections": 7,
+    "bisections": 8,
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-11-26T15:52:22.498Z",
-      "type": "landed",
-      "batchId": "b53",
-      "prs": [
-        21232,
-        21281
-      ],
-      "sha": "16e2c146fb5b8e4ee6364fb679ffe412880757fb",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45853179592"
-    },
-    {
-      "at": "2026-11-26T15:53:13.395Z",
-      "type": "batch-started",
-      "batchId": "b54",
-      "prs": [
-        21290,
-        21243,
-        21291,
-        21296,
-        21297,
-        20148,
-        21286
-      ],
-      "sha": "0a1fe5ef8f5cbc5496200314bcec11aba9d545f0",
-      "detail": "7 PR(s) on 16e2c146fb5b; window 7",
-      "labeledAt": {
-        "20148": "2026-11-26T15:50:25Z",
-        "21243": "2026-11-26T15:10:28Z",
-        "21286": "2026-11-26T15:50:28Z",
-        "21290": "2026-11-26T15:08:59Z",
-        "21291": "2026-11-26T15:11:02Z",
-        "21296": "2026-11-26T15:11:04Z",
-        "21297": "2026-11-26T15:11:07Z"
-      },
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45853179592"
-    },
-    {
-      "at": "2026-11-26T17:10:25.582Z",
-      "type": "checks-green",
-      "batchId": "b54",
-      "prs": [
-        21290,
-        21243,
-        21291,
-        21296,
-        21297,
-        20148,
-        21286
-      ],
-      "sha": "0a1fe5ef8f5cbc5496200314bcec11aba9d545f0",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45865369474"
-    },
-    {
-      "at": "2026-11-26T17:10:49.485Z",
-      "type": "land-blessed",
-      "batchId": "b54",
-      "prs": [
-        21290,
-        21243,
-        21291,
-        21296,
-        21297,
-        20148,
-        21286
-      ],
-      "sha": "0a1fe5ef8f5cbc5496200314bcec11aba9d545f0",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45865369474"
-    },
     {
       "at": "2026-11-26T17:10:52.588Z",
       "type": "landed",
@@ -2845,8 +2782,66 @@
       "sha": "b5584cce00e197912b793ea0674580ef08305850",
       "detail": "re-running the failed jobs of b99 once (Gate / CI, E2E Tests (5/9)) before bisecting",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46283740438"
+    },
+    {
+      "at": "2026-11-29T16:59:35.984Z",
+      "type": "checks-red",
+      "batchId": "b99",
+      "prs": [
+        21459,
+        21479,
+        21405,
+        21473,
+        21403,
+        21450
+      ],
+      "sha": "b5584cce00e197912b793ea0674580ef08305850",
+      "detail": "Gate / CI, E2E Tests (5/9)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46286892236"
+    },
+    {
+      "at": "2026-11-29T16:59:35.985Z",
+      "type": "bisect-split",
+      "batchId": "b99",
+      "prs": [
+        21459,
+        21479,
+        21405,
+        21473,
+        21403,
+        21450
+      ],
+      "sha": "b5584cce00e197912b793ea0674580ef08305850",
+      "detail": "batch of 6 red: testing #21459, #21479, #21405 first",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46286892236"
+    },
+    {
+      "at": "2026-11-29T16:59:40.602Z",
+      "type": "pr-dequeued",
+      "batchId": "b99",
+      "prs": [
+        21459
+      ],
+      "detail": "withdrawn: queue label removed",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46286892236"
+    },
+    {
+      "at": "2026-11-29T16:59:53.459Z",
+      "type": "batch-started",
+      "batchId": "b100",
+      "prs": [
+        21479,
+        21405
+      ],
+      "sha": "1757b56bee97060a145285fcb87b0877281c68e1",
+      "detail": "bisect of b99: 2 PR(s) on f38efd8a7a9e",
+      "labeledAt": {
+        "21405": "2026-11-28T12:45:22Z",
+        "21479": "2026-11-28T12:45:17Z"
+      },
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46286892236"
     }
   ],
-  "updatedAt": "2026-11-29T16:29:37.568Z",
-  "batchWindow": 6
+  "updatedAt": "2026-11-29T17:04:23.088Z",
+  "batchWindow": 3
 }
