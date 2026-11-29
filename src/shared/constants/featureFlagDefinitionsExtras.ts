@@ -1,3 +1,4 @@
+import { MODEL_AVAILABILITY_EVIDENCE_ENABLED_FLAG } from "./featureFlagDefinitionsModelAvailability";
 import type { FeatureFlagDefinition } from "./featureFlagTypes";
 import { CLAUDE_CODE_META_FEATURE_FLAG_DEFINITIONS } from "./featureFlagDefinitionsClaudeCodeMeta";
 import { QUOTA_SELF_PANEL_FLAG } from "./featureFlagDefinitionsQuotaSelf";
@@ -72,4 +73,18 @@ export const EXTRA_FEATURE_FLAG_DEFINITIONS: FeatureFlagDefinition[] = [
     category: "runtime",
     requiresRestart: false,
   },
+  {
+    key: "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED",
+    label: "AI Horde Image Catalog Background Refresh",
+    description:
+      "List AI Horde image models from the last successful snapshot while the catalog refreshes in the background. AI Horde image models are absent from the list until the first refresh succeeds. Off by default.",
+    descriptionI18nKey:
+      "featureFlags.definitions.AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED.description",
+    category: "runtime",
+    defaultValue: "false",
+    type: "boolean",
+    requiresRestart: false,
+    warningLevel: "info",
+  },
+  MODEL_AVAILABILITY_EVIDENCE_ENABLED_FLAG,
 ];
