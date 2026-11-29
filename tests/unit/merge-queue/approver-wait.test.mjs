@@ -1,5 +1,7 @@
-// omni-queue: who a labeled PR that is not eligible waits on (eligibility.waitsOn), and how the
-// dashboard's queue table says it.
+// omni-queue: who a labeled PR that is not eligible waits on (eligibility.waitsOn), how the
+// dashboard's queue table says it, and the health rule for a PR that has waited on an approver
+// for too long (dashboard.assessHealth rule 7): its episode in the tick, in every mode, without
+// one more GitHub read and without the alert e-mail.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { loadConfig } from "../../../scripts/merge-queue/config.mjs";
@@ -7,8 +9,16 @@ import {
   APPROVAL_CONTEXTS,
   APPROVAL_STATUS_SKEW_SECONDS,
   initialState,
+  validateState,
 } from "../../../scripts/merge-queue/contracts.mjs";
-import { renderDashboard } from "../../../scripts/merge-queue/dashboard.mjs";
+import {
+  APPROVER_WAIT_KIND,
+  STALL_APPROVER_WAIT_MINUTES,
+  assessHealth,
+  assessHealthDetail,
+  renderDashboard,
+  stalledComment,
+} from "../../../scripts/merge-queue/dashboard.mjs";
 import * as eligibility from "../../../scripts/merge-queue/eligibility.mjs";
 import { APP_BOT, BASE, createHarness, fakeSha } from "./helpers/tick-fakes.mjs";
 
@@ -310,7 +320,123 @@ test("the queue table is unchanged for an entry without waitsOn, and ignores a m
   }
 });
 
+// ───────────────────────────── health rule 7 ─────────────────────────────
+
+const waiting = (number, minutesBefore, now, codes = ["protected-approval-missing"]) =>
+  entry(number, codes[0], {
+    who: ["approver"],
+    since: new Date(Date.parse(now) - minutesBefore * 60_000).toISOString(),
+    approverCodes: codes,
+  });
+const health = (queue, now = NOW) =>
+  assessHealthDetail({ state: initialState(BASE, "2026-11-13T08:00:00Z"), queue, config, now });
+
+test("assessHealth rule 7: a labeled PR waiting on an approver for 120 minutes is not stalled, 121 is", () => {
+  assert.equal(STALL_APPROVER_WAIT_MINUTES, 120);
+  const at = health([waiting(7, 120, NOW)]);
+  assert.equal(at.status, "idle");
+  assert.deepEqual(at.causes, []);
+  const over = health([waiting(7, 121, NOW)]);
+  assert.equal(over.status, "stalled");
+  assert.equal(over.since, "2026-11-13T09:59:00.000Z");
+  assert.deepEqual(over.causes, [{ kind: APPROVER_WAIT_KIND, since: "2026-11-13T09:59:00.000Z" }]);
+  assert.deepEqual(over.reasons, [
+    "1 labeled PR(s) waiting on an approver for more than 120 min: " +
+      "#7 (`protected-approval-missing`) since 2026-11-13 09:59Z",
+  ]);
+  assert.deepEqual(
+    assessHealth({
+      state: initialState(BASE, NOW),
+      queue: [waiting(7, 121, NOW)],
+      config,
+      now: NOW,
+    }).reasons,
+    over.reasons
+  );
+});
+
+test("assessHealth rule 7: several PRs are one cause, oldest first, and only those past the limit", () => {
+  const got = health([
+    waiting(9, 500, NOW, ["label-not-by-approver"]),
+    waiting(3, 130, NOW),
+    waiting(4, 30, NOW),
+    waiting(2, 500, NOW, ["label-not-by-approver", "protected-approval-missing"]),
+  ]);
+  assert.equal(got.status, "stalled");
+  assert.equal(got.since, "2026-11-13T03:40:00.000Z");
+  assert.deepEqual(got.causes, [{ kind: APPROVER_WAIT_KIND, since: "2026-11-13T03:40:00.000Z" }]);
+  assert.deepEqual(got.reasons, [
+    "3 labeled PR(s) waiting on an approver for more than 120 min: " +
+      "#2 (`label-not-by-approver`, `protected-approval-missing`) since 2026-11-13 03:40Z; " +
+      "#9 (`label-not-by-approver`) since 2026-11-13 03:40Z; " +
+      "#3 (`protected-approval-missing`) since 2026-11-13 09:50Z",
+  ]);
+});
+
+test("assessHealth rule 7: the line names at most 10 PRs and counts the rest", () => {
+  const queue = Array.from({ length: 13 }, (_, i) => waiting(i + 1, 300 - i, NOW));
+  const [line] = health(queue).reasons;
+  assert.match(line, /^13 labeled PR\(s\) waiting on an approver/);
+  assert.equal(line.split("#").length - 1, 10);
+  assert.ok(line.endsWith("; and 3 more"), line);
+});
+
+test("assessHealth rule 7: no queue, an eligible PR, a PR that waits on nobody or on its author, and an unreadable time never count", () => {
+  const old = new Date(Date.parse(NOW) - 600 * 60_000).toISOString();
+  const none = [
+    entry(1, "draft", { who: ["author"], since: old, approverCodes: [] }),
+    entry(2, "base-frozen", { who: ["approver"], since: old, approverCodes: [] }),
+    entry(3, "protected-approval-missing", { who: [], since: old, approverCodes: [] }),
+    entry(4, "protected-approval-missing"),
+    entry(5, "protected-approval-missing", {
+      who: ["approver"],
+      since: null,
+      approverCodes: ["protected-approval-missing"],
+    }),
+    entry(6, "protected-approval-missing", { who: ["approver"], since: old, approverCodes: "x" }),
+  ];
+  assert.equal(health(none).status, "idle");
+  assert.equal(health(null).status, "idle");
+  // Eligible again (the label arrived): a stale waitsOn on the entry is not read.
+  const eligible = { ...waiting(7, 600, NOW), eligible: true, reasons: [] };
+  const kinds = health([eligible]).causes.map((c) => c.kind);
+  assert.ok(!kinds.includes(APPROVER_WAIT_KIND), kinds.join(", "));
+});
+
+test("the Health section and the episode's comment name the PRs that wait on an approver", () => {
+  const queue = [waiting(21, 200, NOW), waiting(22, 150, NOW, ["label-not-by-approver"])];
+  const body = render(queue, NOW);
+  assert.ok(body.includes("Status: **stalled** since 2026-11-13 08:40Z"), body);
+  const { reasons, since } = health(queue);
+  assert.ok(
+    body.includes(`
+- ${reasons[0]}
+`),
+    body
+  );
+  const comment = stalledComment({
+    base: BASE,
+    stalled: { since, reasons, kinds: [APPROVER_WAIT_KIND] },
+    config: { ...config, approvers: ["octo-approver"] },
+  });
+  assert.ok(comment.includes("@octo-approver"), comment);
+  assert.ok(
+    comment.includes(
+      "\n- 2 labeled PR(s) waiting on an approver for more than 120 min: " +
+        "#21 (`protected-approval-missing`) since 2026-11-13 08:40Z; " +
+        "#22 (`label-not-by-approver`) since 2026-11-13 09:30Z\n"
+    ),
+    comment
+  );
+});
+
 // ───────────────────────────── the tick ─────────────────────────────
+
+const nums = (prs) => prs.map((p) => p.n);
+const stalledEvents = (state) => state.history.filter((e) => e.type === "queue-stalled");
+/** Comments on the dashboard issue (the fake dashboard module answers issue #1). */
+const DASHBOARD_ISSUE = 1;
+const dashboardComments = (h) => h.gh.comments.get(DASHBOARD_ISSUE) ?? [];
 /** The harness with the real eligibility rules (its own fake knows no approval status). */
 function realHarness(options) {
   const h = createHarness(options);
@@ -334,7 +460,205 @@ function approve(h, n, kind = "queue") {
     ...(h.gh.statuses.get(pull.headSha) ?? []),
   ]);
 }
+/** Open PR #n, labeled `minute` minutes after 11:00 and approved, whose diff touches a workflow. */
+function protectedPr(h, n, options) {
+  h.addPr(n, options);
+  h.gh.files.set(n, [PROTECTED_FILE]);
+  approve(h, n);
+}
+/** An approver applies protected-approved to #n now, and the approval job records it. */
+function protectedApproved(h, n) {
+  const minute = (Date.parse(h.clock.now()) - Date.parse("2026-11-13T11:00:00.000Z")) / 60_000;
+  h.addLane(n, h.config.protectedApprovalLabel, { minute });
+  approve(h, n, "protected");
+}
 const queueOf = (h) => h.world.renders.at(-1).queue;
+// PR numbers start at 11: the fake dashboard module answers issue #1, whose comments would
+// otherwise share a list with those of pull request #1.
+const LABELED_1 = "2026-11-13T11:01:00.000Z"; // addPr(11, { minute: 1 })
+
+test("tick: a PR waiting for protected-approved opens one stalled episode after 120 minutes; it ends when the label arrives", async () => {
+  const h = realHarness({ mode: "live" });
+  h.config.approvers = [...h.config.approvers, "octo-approver"];
+  protectedPr(h, 11, { minute: 1 });
+  await h.tick(); // 12:00: labeled 59 minutes ago
+  assert.deepEqual(queueOf(h)[0].waitsOn, {
+    who: ["approver"],
+    since: LABELED_1,
+    approverCodes: ["protected-approval-missing"],
+  });
+  h.clock.advance(61); // 13:01: 120 minutes
+  await h.tick();
+  let state = await h.state();
+  assert.equal(state.stalled, undefined, "the limit is exclusive");
+  assert.deepEqual(dashboardComments(h), []);
+
+  h.clock.advance(1);
+  await h.tick();
+  state = await h.state();
+  assert.equal(state.stalled.since, LABELED_1);
+  assert.deepEqual(state.stalled.kinds, [APPROVER_WAIT_KIND]);
+  assert.equal(state.stalled.notified, true);
+  assert.deepEqual(state.stalled.reasons, [
+    "1 labeled PR(s) waiting on an approver for more than 120 min: " +
+      "#11 (`protected-approval-missing`) since 2026-11-13 11:01Z",
+  ]);
+  assert.equal(stalledEvents(state).length, 1);
+  assert.equal(stalledEvents(state)[0].detail, state.stalled.reasons[0]);
+  // The episode is the stalled field as it was: no new field, in it or beside it.
+  assert.deepEqual(validateState(state), []);
+  assert.deepEqual(Object.keys(state.stalled).sort(), [
+    "kinds",
+    "notified",
+    "openedAt",
+    "reasons",
+    "since",
+  ]);
+  assert.equal(dashboardComments(h).length, 1);
+  assert.ok(dashboardComments(h)[0].body.includes("@octo-approver"));
+  assert.ok(
+    dashboardComments(h)[0].body.includes(`
+- ${state.stalled.reasons[0]}
+`)
+  );
+  // The cause informs: nothing is paused, the PR keeps its label, and the only comment on the PR
+  // is the one eligibility already asked for (key protected:<head12>), posted once.
+  assert.equal(state.paused, null);
+  assert.deepEqual(h.gh.pulls.get(11).labels, [h.config.label]);
+  assert.deepEqual(
+    (h.gh.comments.get(11) ?? []).map((c) => c.key),
+    [`protected:${fakeSha("head-11").slice(0, 12)}`]
+  );
+
+  h.clock.advance(30);
+  await h.tick();
+  state = await h.state();
+  assert.equal(stalledEvents(state).length, 1, "one event per episode");
+  assert.equal(dashboardComments(h).length, 1, "one comment per episode");
+  assert.equal((h.gh.comments.get(11) ?? []).length, 1);
+
+  protectedApproved(h, 11);
+  h.clock.advance(1);
+  await h.tick();
+  state = await h.state();
+  assert.equal(state.stalled, undefined, "the episode is over");
+  assert.deepEqual(nums(state.inFlight.prs), [11], "and the PR is batched");
+  assert.equal(dashboardComments(h).length, 1);
+});
+
+test("tick: two PRs waiting on an approver are one episode; the second one crossing the limit raises nothing more", async () => {
+  const h = realHarness({ mode: "live" });
+  protectedPr(h, 11, { minute: 1 });
+  protectedPr(h, 12, { minute: 40 });
+  h.clock.advance(62); // 13:02: #1 waited 121 minutes, #2 82
+  await h.tick();
+  let state = await h.state();
+  assert.match(state.stalled.reasons[0], /^1 labeled PR\(s\) .*: #11 \(/);
+  h.clock.advance(40); // #2 has waited 122 minutes
+  await h.tick();
+  state = await h.state();
+  assert.equal(stalledEvents(state).length, 1);
+  assert.equal(dashboardComments(h).length, 1);
+  // The dashboard's Health section follows the queue: both are named now.
+  const [line] = assessHealth({
+    state,
+    queue: queueOf(h),
+    config: h.config,
+    now: h.clock.now(),
+  }).reasons;
+  assert.match(line, /^2 labeled PR\(s\) .*: #11 \(.*; #12 \(/);
+  // #1 gets its label: #2 still waits, the same episode goes on.
+  protectedApproved(h, 11);
+  h.clock.advance(1);
+  await h.tick();
+  state = await h.state();
+  assert.deepEqual(nums(state.inFlight.prs), [11]);
+  assert.equal(state.stalled.since, LABELED_1, "the episode it opened as");
+  assert.equal(stalledEvents(state).length, 1);
+  assert.equal(dashboardComments(h).length, 1);
+});
+
+test("tick: the episode ends when the waiting PR leaves the queue (its label removed, or closed)", async () => {
+  for (const leave of [(pull) => (pull.labels = []), (pull) => (pull.state = "closed")]) {
+    const h = realHarness({ mode: "live" });
+    protectedPr(h, 11, { minute: 1 });
+    h.clock.advance(62);
+    await h.tick();
+    assert.deepEqual((await h.state()).stalled.kinds, [APPROVER_WAIT_KIND]);
+    leave(h.gh.pulls.get(11));
+    h.clock.advance(5);
+    await h.tick();
+    const state = await h.state();
+    assert.equal(state.stalled, undefined);
+    assert.equal(stalledEvents(state).length, 1);
+    assert.equal(dashboardComments(h).length, 1);
+  }
+});
+
+test("tick: both PRs past the limit when the episode opens are named in its one comment", async () => {
+  const h = realHarness({ mode: "live" });
+  protectedPr(h, 11, { minute: 1 });
+  protectedPr(h, 12, { minute: 2 });
+  h.clock.advance(180);
+  await h.tick();
+  const state = await h.state();
+  assert.equal(stalledEvents(state).length, 1);
+  assert.equal(dashboardComments(h).length, 1);
+  assert.match(dashboardComments(h)[0].body, /\n- 2 labeled PR\(s\) .*: #11 \(.*; #12 \(/);
+});
+
+test("tick: a frozen base, a protected-approved label still being recorded and a red gate open no episode", async () => {
+  const h = realHarness({ mode: "live" });
+  protectedPr(h, 11, { minute: 1 });
+  h.addPr(12, { minute: 2 });
+  approve(h, 12);
+  h.world.prGates.set(12, "failure"); // waits on its author
+  h.gh.issues.push({
+    number: 900,
+    title: `Release freeze: ${BASE}`,
+    body: "",
+    labels: ["release-freeze"],
+    state: "open",
+  });
+  const waitsOf = () => queueOf(h).map((e) => [e.number, e.waitsOn.who, e.waitsOn.approverCodes]);
+  h.clock.advance(300);
+  await h.tick();
+  assert.equal((await h.state()).stalled, undefined, "a freeze is the approvers' own act");
+  assert.deepEqual(waitsOf(), [
+    [11, ["approver"], []],
+    [12, ["approver", "author"], []],
+  ]);
+  // The freeze lifts and protected-approved is applied; its status is not recorded yet.
+  h.gh.issues.find((i) => i.number === 900).state = "closed";
+  const minute = (Date.parse(h.clock.now()) - Date.parse("2026-11-13T11:00:00.000Z")) / 60_000;
+  h.addLane(11, h.config.protectedApprovalLabel, { minute });
+  h.clock.advance(2);
+  await h.tick();
+  assert.equal((await h.state()).stalled, undefined);
+  assert.deepEqual(
+    queueOf(h).map((e) => e.reasons.map((r) => r.code)),
+    [["protected-approval-missing"], ["pr-checks-not-green"]]
+  );
+  assert.deepEqual(waitsOf(), [
+    [11, [], []],
+    [12, ["author"], []],
+  ]);
+  assert.deepEqual(dashboardComments(h), []);
+});
+
+test("tick: a queue label applied by someone who is not an approver is counted too", async () => {
+  const h = realHarness({ mode: "live" });
+  h.addPr(11, { minute: 1 });
+  h.gh.timelines.get(11)[0].actor = "mallory";
+  h.clock.advance(62);
+  await h.tick();
+  const state = await h.state();
+  assert.deepEqual(state.stalled.kinds, [APPROVER_WAIT_KIND]);
+  assert.match(
+    state.stalled.reasons[0],
+    /#11 \(`label-not-by-approver`\) since 2026-11-13 11:01Z$/
+  );
+});
 
 test("tick: a quarantined PR shows that it waits for the base, then on its author, since it was parked", async () => {
   const h = realHarness({ mode: "live" });
@@ -365,4 +689,115 @@ test("tick: a quarantined PR shows that it waits for the base, then on its autho
   h.clock.advance(300);
   await h.tick();
   assert.deepEqual(queueOf(h)[0].waitsOn, { who: ["author"], since: parkedAt, approverCodes: [] });
+  assert.equal((await h.state()).stalled, undefined, "a quarantine is not an approver's wait");
+});
+
+test("tick, shadow mode: the episode opens and its comment goes on the dashboard issue, as for every other cause; the PR gets none", async () => {
+  const h = realHarness({ mode: "shadow" });
+  protectedPr(h, 11, { minute: 1 });
+  h.clock.advance(62);
+  await h.tick();
+  const state = await h.state();
+  assert.deepEqual(state.stalled.kinds, [APPROVER_WAIT_KIND]);
+  assert.equal(state.stalled.notified, true);
+  assert.equal(dashboardComments(h).length, 1);
+  assert.deepEqual(h.gh.comments.get(11) ?? [], [], "shadow mode never comments on a pull request");
+});
+
+test("tick, dry-run: nothing is written", async () => {
+  const h = realHarness({ mode: "live" });
+  protectedPr(h, 11, { minute: 1 });
+  h.clock.advance(62);
+  const before = h.gh.writes.length;
+  const result = await h.tick({ action: "dry-run" });
+  assert.equal(h.gh.writes.length, before);
+  assert.equal((await h.state()).stalled, undefined, "the state is not saved");
+  assert.ok(
+    result.decisions.some((line) => /would post the stalled alert/.test(line)),
+    result.decisions.join("\n")
+  );
+});
+
+test("tick: the wait costs no GitHub read; an open episode reads exactly what a tick before it read", async () => {
+  const h = realHarness({ mode: "live" });
+  protectedPr(h, 11, { minute: 1 });
+  h.addPr(12, { minute: 2 });
+  approve(h, 12);
+  h.world.prGates.set(12, "pending");
+  await h.tick(); // the first tick of the base (creates its state)
+  const readsOf = async () => {
+    const from = h.gh.reads.length;
+    await h.tick();
+    return h.gh.reads.slice(from).map((r) => `${r.method} ${JSON.stringify(r.args)}`);
+  };
+  h.clock.advance(10);
+  const quiet = await readsOf(); // 12:10: nobody has waited 120 minutes
+  h.clock.advance(60);
+  const opening = await readsOf(); // 13:10: the episode opens
+  assert.deepEqual((await h.state()).stalled.kinds, [APPROVER_WAIT_KIND]);
+  h.clock.advance(10);
+  const open = await readsOf(); // 13:20: the episode is open and delivered
+  assert.deepEqual(opening, quiet);
+  assert.deepEqual(open, quiet);
+});
+
+// ───────────────────────────── the alert e-mail ─────────────────────────────
+
+test("e-mail: an episode of the approver wait alone sends no alert e-mail; a pause beside it still sends its own", async () => {
+  const h = realHarness({ mode: "live", actor: "owner", landToken: false });
+  const alerts = [];
+  h.deps.sendAlert = async (alert) => {
+    alerts.push(alert);
+    return { sent: true };
+  };
+  protectedPr(h, 11, { minute: 1 });
+  h.clock.advance(62);
+  await h.tick();
+  let state = await h.state();
+  assert.deepEqual(state.stalled.kinds, [APPROVER_WAIT_KIND]);
+  assert.equal(state.stalled.notified, true);
+  assert.deepEqual(alerts, [], "no e-mail for a PR that waits on an approver");
+  assert.equal(state.alertedEpisodes, undefined);
+
+  // A batch that cannot land (no OMNI_QUEUE_LAND_TOKEN) pauses the base with reason error: that
+  // pause sends the e-mail it always sent, and only that one.
+  h.addPr(12, { minute: 70 });
+  approve(h, 12);
+  h.clock.advance(5);
+  await h.tick();
+  h.runCi((await h.state()).inFlight.candidateSha);
+  h.clock.advance(5);
+  await h.tick();
+  state = await h.state();
+  assert.equal(state.paused.reason, "error");
+  assert.ok(state.stalled.kinds.includes(APPROVER_WAIT_KIND), "the wait is still a cause");
+  assert.deepEqual(state.alertedEpisodes, [`pause:error:${state.paused.since}`]);
+  assert.equal(alerts.length, 1);
+  assert.equal(alerts[0].subject, `omni-queue on ${BASE}: error`);
+  h.clock.advance(5);
+  await h.tick();
+  assert.equal(alerts.length, 1);
+});
+
+// ───────────────────────────── the state ─────────────────────────────
+
+test("state: no new field; a document written before the rule and one holding its episode both validate", () => {
+  const reason = health([waiting(7, 200, NOW)]).reasons[0];
+  const before = {
+    ...initialState(BASE, NOW),
+    stalled: { since: iso(300), reasons: ["paused manually"], openedAt: iso(100), notified: true },
+  };
+  assert.deepEqual(validateState(before), []);
+  const after = {
+    ...initialState(BASE, NOW),
+    stalled: {
+      since: iso(200),
+      reasons: [reason],
+      openedAt: iso(79),
+      kinds: [APPROVER_WAIT_KIND],
+      notified: true,
+    },
+    history: [{ at: iso(79), type: "queue-stalled", detail: reason }],
+  };
+  assert.deepEqual(validateState(after), []);
 });

@@ -4515,6 +4515,8 @@ class Tick {
    * dashboard.assessHealth judges the rest. The first stalled verdict
    * of an episode records state.stalled and a queue-stalled event; while state.stalled exists the
    * episode goes on and nothing more is raised; a verdict that is not stalled clears it.
+   * A stalled episode never sends the alert e-mail (this.episodeEmails holds pauses and
+   * quarantines only): a PR that waits on an approver (rule 7) is told on the dashboard alone.
    * @returns {import("./contracts.mjs").StalledEpisode|null} the open episode whose comment is
    *   not delivered yet (opened by this tick, or by an earlier one whose comment failed)
    */

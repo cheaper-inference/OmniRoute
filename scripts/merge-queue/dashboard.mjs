@@ -229,6 +229,18 @@ export const STALL_LANDINGS_WITHOUT_VERDICT = 3;
  */
 export const STALL_WITHDRAWAL_MINUTES = 60;
 
+/**
+ * A labeled PR that has waited for an approver's label for longer than this many minutes: stalled
+ * (rule 7 of assessHealth). The same number as STALL_PAUSED_MINUTES: a pause and a missing label
+ * both wait for a person.
+ */
+export const STALL_APPROVER_WAIT_MINUTES = 120;
+/** `kind` of rule 7 among assessHealthDetail's causes (and in a stored episode's `kinds`). */
+export const APPROVER_WAIT_KIND = "approver-wait";
+
+/** Most PRs rule 7's reason line names; the others are counted ("and N more"). */
+const APPROVER_WAIT_LISTED = 10;
+
 /** Events that are not the queue doing something (the eligible-wait rule skips them). */
 const NOT_ACTIVITY = new Set(["error", "queue-stalled"]);
 
@@ -278,6 +290,38 @@ function staleWithdrawals(state, over) {
 }
 
 /**
+ * Rule 7 of assessHealth: the labeled PRs of `queue` that are not eligible and have waited for an
+ * approver's label (QueueEntry.waitsOn.approverCodes, from eligibility.waitsOn) for more than
+ * STALL_APPROVER_WAIT_MINUTES (`over`: assessHealth's limit test), counted from waitsOn.since.
+ * Null when there is none (or no queue); else ONE stall for all of them, from the oldest wait,
+ * whose reason names each PR, its reason codes and since when (oldest first, at most
+ * APPROVER_WAIT_LISTED).
+ */
+function approverWaits(queue, over) {
+  const waiting = [];
+  for (const e of Array.isArray(queue) ? queue : []) {
+    const listed = e?.eligible ? null : e?.waitsOn?.approverCodes;
+    const codes = Array.isArray(listed) ? listed.filter((c) => typeof c === "string") : [];
+    const t = codes.length ? over(e.waitsOn.since, STALL_APPROVER_WAIT_MINUTES) : null;
+    if (t !== null) waiting.push({ n: Number(e.number), codes, t });
+  }
+  if (!waiting.length) return null;
+  waiting.sort((a, b) => a.t - b.t || a.n - b.n);
+  const named = waiting
+    .slice(0, APPROVER_WAIT_LISTED)
+    .map((w) => `#${w.n} (${w.codes.map(code).join(", ")}) since ${formatTime(isoAt(w.t))}`);
+  const more = waiting.length - named.length;
+  const rest = more ? `; and ${more} more` : "";
+  return {
+    kind: APPROVER_WAIT_KIND,
+    t: waiting[0].t,
+    reason:
+      `${waiting.length} labeled PR(s) waiting on an approver for more than ` +
+      `${STALL_APPROVER_WAIT_MINUTES} min: ${named.join("; ")}${rest}`,
+  };
+}
+
+/**
  * Is the queue of a base making progress? Pure: reads only its input. A rule's limit is
  * exclusive (120 minutes paused is not stalled, 121 is). Stalled when any of:
  *  1. paused for more than STALL_PAUSED_MINUTES (since: the pause's `since`); a pause whose
@@ -300,7 +344,11 @@ function staleWithdrawals(state, over) {
  *     `since`; staleWithdrawals);
  *  6. STALL_LANDINGS_WITHOUT_VERDICT landings in a row or more ended without a verdict and none
  *     landed since (state.landingsWithoutVerdict, counted by the tick before each blessing;
- *     since: its `since`): a landing that keeps failing on a base that keeps moving.
+ *     since: its `since`): a landing that keeps failing on a base that keeps moving;
+ *  7. a labeled PR that is not eligible has waited for an approver's label for more than
+ *     STALL_APPROVER_WAIT_MINUTES (approverWaits; since: the oldest such wait). The queue itself
+ *     may be landing other PRs meanwhile: the rule pauses nothing and changes no eligibility, it
+ *     only reports. Needs `queue`, like rule 3.
  * `since` = the earliest `since` of the rules that hold (normalized ISO): stable from one tick to
  * the next while the same conditions hold, so it keys one alert per episode.
  * Not stalled: "waiting" when paused, when a batch is held for a release freeze, or when eligible
@@ -319,7 +367,8 @@ export function assessHealth(input) {
 /**
  * assessHealth with, for a stalled verdict, `causes`: one {kind, since} per rule that holds, in the
  * order of `reasons`. `kind` names the rule, stably whatever its line says: `paused:<reason>`,
- * `in-flight`, `waiting`, `failed-ticks`, `withdrawal`, `landings`; `since` is that rule's own
+ * `in-flight`, `waiting`, `failed-ticks`, `withdrawal`, `landings`, `approver-wait`
+ * (APPROVER_WAIT_KIND); `since` is that rule's own
  * start. tick.trackStall compares an open episode's kinds with these (a new cause, a new
  * episode). Other verdicts carry `causes: []`.
  * @param {{state: QueueState, queue: QueueEntry[]|null, config: QueueConfig, now: string}} input
@@ -457,6 +506,9 @@ export function assessHealthDetail({ state, queue, config, now }) {
         `${formatTime(isoAt(t))}, none landed since: the landing keeps failing`,
     });
   }
+
+  const approverWait = approverWaits(queue, over);
+  if (approverWait) stalls.push(approverWait);
 
   if (stalls.length) {
     return {
