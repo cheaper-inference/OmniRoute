@@ -80,7 +80,8 @@ export function globToRegExp(glob) {
 
 /**
  * One `node scripts/dev/with-env.mjs KEY=VALUE node <flags> <globs>` command of a test script.
- * The shard flag is dropped: the selection is the shard.
+ * The shard flag is dropped: the selection is the shard. A leading candidate retry wrapper
+ * (`node scripts/ci/run-tests-with-retry.mjs`) runs that same command, so it is dropped too.
  * @param {string} command
  * @returns {{env: Record<string, string>, args: string[], globs: string[]}}
  */
@@ -88,10 +89,12 @@ export function parseNodeTestCommand(command) {
   const fail = () => {
     throw new Error(`unsupported test command: ${command}`);
   };
-  const tokens = String(command)
+  const words = String(command)
     .trim()
     .split(/\s+/)
     .map((token) => token.replace(/^"(.*)"$/, "$1"));
+  const wrapped = words[0] === "node" && words[1] === "scripts/ci/run-tests-with-retry.mjs";
+  const tokens = wrapped ? words.slice(2) : words;
   if (tokens[0] !== "node" || tokens[1] !== "scripts/dev/with-env.mjs") fail();
   let index = 2;
   const env = {};
