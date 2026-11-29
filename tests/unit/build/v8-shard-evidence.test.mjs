@@ -114,7 +114,7 @@ async function exerciseWorkflow(t, count) {
     join(dir, "coverage/coverage-selection.json"),
     JSON.stringify({
       schemaVersion: 1,
-      policy: "v8-shard-provenance-v1",
+      policy: "v8-shard-partial-provenance-v1",
       repository,
       candidateSha,
       runHeadSha,
@@ -126,7 +126,7 @@ async function exerciseWorkflow(t, count) {
         producerAttempt: runAttempt,
         jobId: String(101 + offset),
         artifactId: String(201 + offset),
-        artifactName: `coverage-shard-${runAttempt}-${offset + 1}`,
+        artifactName: `coverage-partial-${runAttempt}-${offset + 1}`,
         artifactDigest: `sha256:${String(offset + 1).repeat(64)}`,
         jobStartedAt: "2026-11-18T12:00:00.000Z",
         artifactCreatedAt: "2026-11-18T12:01:00.000Z",
@@ -156,11 +156,21 @@ async function exerciseWorkflow(t, count) {
     await writeFile(join(raw, rawName), JSON.stringify(rawCoverage(index)));
     let artifact = raw;
     if (pack) {
-      artifact = join(dir, `packed-${index}`);
-      await (
-        await helpers()
-      ).packCoverageShard({
+      // The shard seals its raw coverage, then merges it into the partial it uploads.
+      const { mergeCoverageShard, packCoverageShard } = await helpers();
+      const packed = join(dir, `packed-${index}`);
+      await packCoverageShard({
         inputDirectory: raw,
+        outputDirectory: packed,
+        shard: `${index}/${total}`,
+        candidateSha,
+        runId,
+        runAttempt,
+        sourceRoot: root,
+      });
+      artifact = join(dir, `partial-${index}`);
+      await mergeCoverageShard({
+        artifactDirectory: packed,
         outputDirectory: artifact,
         shard: `${index}/${total}`,
         candidateSha,
@@ -172,7 +182,7 @@ async function exerciseWorkflow(t, count) {
     const output =
       download.with["merge-multiple"] === true
         ? target
-        : join(target, `coverage-shard-${runAttempt}-${index}`);
+        : join(target, `coverage-partial-${runAttempt}-${index}`);
     await cp(artifact, output, { recursive: true });
   }
   // The helper reads the same candidate sources even though the downloaded

@@ -1151,13 +1151,11 @@ jobs:
     # one day the mean was 19 min and the slowest 24; 19 of them (26%) ended within 3 min of
     # the limit. A shard whose steps had all passed (tests 19 min, raw coverage upload 4 min)
     # died as job-timeout `cancelled` (run 43651743993) and failed Gate / CI until a re-run.
-    # 42 on a pull request, 35 everywhere else (2026-11-29). The 35 minutes belong to the steps
-    # that decide. A pull request also runs the two coverage shadow steps at the end of the job,
-    # whose ceilings (4 + 2, and one to spare) the job limit must hold: a step ceiling fails only
-    # its step, but the job limit cancels the job, shadow or not. Every other event (a push, an
-    # omni-queue candidate, merge_group, a dispatch, and nightly-release-green.yml, which mirrors
-    # the 35) runs no shadow step and keeps 35, so a stuck shard costs the queue no extra minute.
-    timeout-minutes: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'omni-queue/') && 42 || 35 }}
+    # 35 on every event since the per-shard coverage merge decides (2026-11-29): the shard no
+    # longer uploads its raw coverage (2.6–2.8 GB per shard, the upload took about 4 minutes) and
+    # merges it into a partial instead (merge-shard 61–88 s on run 46251359087, a 25–29 MB
+    # artifact). nightly-release-green.yml mirrors this limit.
+    timeout-minutes: 35
     # needs: changes (not build) — this job never downloads the next-build artifact;
     # gating it on Build only serialized ~20min of wall-clock for nothing. Jobs that
     # DO consume the artifact (e2e, package-artifact, electron-package-smoke) keep
@@ -1237,11 +1235,25 @@ jobs:
           TEST_SHARD: ${{ matrix.shard }}/8
           TMPDIR: ${{ runner.temp }}/v8-tsx-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
         run: node scripts/ci/prepare-v8-coverage.mjs pack coverage-shard coverage-shard-upload "$TEST_SHARD" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_WORKSPACE" "$TMPDIR"
-      - name: Upload complete shard coverage
+      # The shard folds the artifact it has just sealed into one partial aggregate, with the
+      # admission, the verification and the fold "prepare" runs on raw inputs
+      # (prepare-v8-coverage.mjs merge-shard), and uploads that partial; the Coverage job folds
+      # the eight partials into the report that decides (docs/architecture/QUALITY_GATES.md,
+      # "Unit coverage: merged per shard"). Every event runs both steps and both decide: a shard
+      # whose partial is not uploaded fails, and Coverage does not run. A green shard no longer
+      # uploads its raw coverage; a red one keeps it (next step). The partial keeps the default
+      # retention of the raw artifact it replaces, so a rerun of Coverage can still read it.
+      - name: Merge shard coverage into a partial
+        env:
+          TEST_SHARD: ${{ matrix.shard }}/8
+          # The heap the Coverage job gives the fold of the partials.
+          NODE_OPTIONS: --max-old-space-size=8192
+        run: node scripts/ci/prepare-v8-coverage.mjs merge-shard coverage-shard-upload coverage-partial-upload "$TEST_SHARD" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_WORKSPACE"
+      - name: Upload shard partial coverage
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: coverage-shard-${{ github.run_attempt }}-${{ matrix.shard }}
-          path: coverage-shard-upload/
+          name: coverage-partial-${{ github.run_attempt }}-${{ matrix.shard }}
+          path: coverage-partial-upload/
           compression-level: 0
           if-no-files-found: error
       - name: Preserve raw coverage from failed shards
@@ -1250,44 +1262,6 @@ jobs:
         with:
           name: failed-unit-coverage-${{ github.run_attempt }}-${{ matrix.shard }}
           path: coverage-shard/*.json
-          if-no-files-found: error
-      # SHADOW of the per-shard coverage merge. The shard folds the artifact it has just sealed
-      # into one partial aggregate, with the verification and the fold the Coverage job runs on
-      # every raw input (prepare-v8-coverage.mjs merge-shard), and uploads it as its own
-      # artifact. Nothing decides on it: the Coverage job compares it with the aggregate it
-      # builds itself (docs/architecture/QUALITY_GATES.md, "Shadow: coverage merged per shard").
-      # Both steps come after the raw artifact is sealed and uploaded, may fail without failing
-      # the shard (a failure is a warning with its reason), and have their own ceilings.
-      # PULL REQUESTS ONLY: the shadow must not cost the merge queue a minute. On a push, an
-      # omni-queue candidate, a merge_group or a dispatch neither step runs and no partial is
-      # published. A pull request runs this same stretch of the pipeline (eight shards with raw
-      # coverage, then Coverage), many more times a day, and is not what a batch waits for.
-      - name: Merge shard coverage into a partial (shadow)
-        id: coverage_partial
-        if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'omni-queue/') }}
-        continue-on-error: true
-        timeout-minutes: 4
-        env:
-          TEST_SHARD: ${{ matrix.shard }}/8
-          # The heap the Coverage job gives the same fold; the default limit is half of it.
-          NODE_OPTIONS: --max-old-space-size=8192
-        run: |
-          if ! node scripts/ci/prepare-v8-coverage.mjs merge-shard coverage-shard-upload coverage-partial-upload "$TEST_SHARD" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_WORKSPACE" > coverage-partial-summary.json 2> coverage-partial.log; then
-            cat coverage-partial.log
-            echo "::warning title=Coverage shadow::merge-shard failed on shard $TEST_SHARD: $(tail -n 1 coverage-partial.log)"
-            exit 1
-          fi
-          cat coverage-partial.log coverage-partial-summary.json
-      - name: Upload shard partial coverage (shadow)
-        if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'omni-queue/') && steps.coverage_partial.outcome == 'success' }}
-        continue-on-error: true
-        timeout-minutes: 2
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: coverage-partial-${{ github.run_attempt }}-${{ matrix.shard }}
-          path: coverage-partial-upload/
-          compression-level: 0
-          retention-days: 3
           if-no-files-found: error
 
   test-bun-sqlite:
@@ -1413,14 +1387,10 @@ jobs:
       JWT_SECRET: ci-test-secret-with-sufficient-length-for-validation
       API_KEY_SECRET: ci-test-api-key-secret-long
     steps:
-      # Same disk exhaustion as the unit shards: merging the 8 raw shard JSONs filled the
-      # hosted runner disk on 2026-11-03 (job 125909618697, "No space left on device").
-      - name: Free hosted runner disk
-        if: ${{ runner.environment == 'github-hosted' }}
-        run: |
-          df -h /
-          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
-          df -h /
+      # No disk cleanup: it existed for the eight raw shard artifacts (21.8 GB packed on run
+      # 46251359087; "No space left on device" on 2026-11-03, job 125909618697). The job now
+      # downloads eight partials (211 MB) and writes one aggregate (225 MB); a hosted runner had
+      # 87 GB free before the cleanup ran (job 141123536004).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
@@ -1438,16 +1408,19 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           mkdir -p coverage
-          node scripts/ci/select-v8-coverage.mjs coverage/coverage-selection.json 8
+          node scripts/ci/select-v8-coverage.mjs coverage/coverage-selection.json 8 partial
+      # The partial of each shard's chosen attempt, by artifact id: nothing else is downloaded.
       - name: Download all shard coverage
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           artifact-ids: ${{ steps.coverage_selection.outputs.artifact_ids }}
-          path: coverage-shards/
+          path: coverage-partials/
           merge-multiple: false
       - name: Merge + report + gate
-        # Verify and merge each raw report in order without storing a second
-        # raw copy. c8 reads the aggregate for source mapping and reporting.
+        # Verify the eight partials and fold them, shard by shard, into the one aggregate c8
+        # reads for source mapping and reporting (prepare-v8-coverage.mjs combine). Fails closed:
+        # a partial missing, of another attempt, run or candidate, altered, or whose statement
+        # disagrees with the sealed raw manifest it carries stops the job before c8 runs.
         # lcov on a PR only when SonarQube runs (#20725). #18336 (2026-10-26) dropped it on
         # pull_request because its only PR consumer was the informational Codecov upload while
         # SonarQube was off; once vars.SONARQUBE_ENABLED came back the `sonarqube` job scanned
@@ -1455,6 +1428,8 @@ jobs:
         # Sonar the PR gate still only needs the json/text summaries, so lcov stays skipped.
         env:
           NODE_OPTIONS: --max-old-space-size=8192
+          # Serial: a partial is as large as a whole shard's aggregate, one in memory at a time.
+          V8_PREPARE_WORKERS: "1"
           EVENT_NAME: ${{ github.event_name }}
           SONARQUBE_ENABLED: ${{ vars.SONARQUBE_ENABLED }}
           RUN_HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
@@ -1466,7 +1441,7 @@ jobs:
           mkdir -p coverage
           # Retained producers keep their original attempts. The receipt binds all
           # eight job/artifact identities and the aggregate sent to c8.
-          node scripts/ci/prepare-v8-coverage.mjs prepare coverage-shards coverage-shards-verified 8 "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_WORKSPACE" coverage/coverage-selection.json "$RUN_HEAD_SHA" "$GITHUB_REPOSITORY" > coverage/coverage-preparation.json
+          node scripts/ci/prepare-v8-coverage.mjs combine coverage-partials coverage-partials-verified 8 "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_WORKSPACE" coverage/coverage-selection.json "$RUN_HEAD_SHA" "$GITHUB_REPOSITORY" > coverage/coverage-preparation.json
           cat coverage/coverage-preparation.json
           # Gate aligned to the project's local coverage bar: `npm run test:coverage`
           # gates at 60/60/60/60, so CI must match it (the previous CI floor of 40
@@ -1475,7 +1450,7 @@ jobs:
           # coverage ratchet (quality-baseline.json) layers "must not drop vs baseline"
           # on top of this floor.
           npx c8 report \
-            --temp-directory coverage-shards-verified \
+            --temp-directory coverage-partials-verified \
             --reports-dir coverage \
             --merge-async \
             --reporter=text-summary \
@@ -1564,69 +1539,6 @@ jobs:
             coverage/coverage-selection.json
             coverage/coverage-preparation.json
             coverage/lcov.info
-          if-no-files-found: warn
-      # SHADOW of the per-shard coverage merge. The report above folded every raw input of every
-      # shard; these steps fold the eight partials the shards merged themselves (combine), render
-      # the same report without thresholds into its own directory, and compare the two: the four
-      # totals, the execution count at every offset of every function, the files that differ.
-      # They are the last steps of the job, run only when everything above passed, may fail
-      # without failing the job (a failure is a warning with its reason) and nothing reads their
-      # result. PULL REQUESTS ONLY, like the shard steps that publish the partials: on any other
-      # event none of the three runs, nothing is downloaded and the job ends where it ended.
-      # Criterion for switching the job to the per-shard merge:
-      # docs/architecture/QUALITY_GATES.md, "Shadow: coverage merged per shard".
-      - name: Download shard partial coverage (shadow)
-        if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'omni-queue/') }}
-        continue-on-error: true
-        timeout-minutes: 3
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          pattern: coverage-partial-*
-          path: coverage-partials/
-          merge-multiple: false
-      - name: Combine partials and compare with the reference (shadow)
-        if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'omni-queue/') }}
-        continue-on-error: true
-        timeout-minutes: 8
-        env:
-          NODE_OPTIONS: --max-old-space-size=8192
-          # Serial: a partial is as large as the whole aggregate, one in memory at a time.
-          V8_PREPARE_WORKERS: "1"
-          RUN_HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
-        run: |
-          warn() { echo "::warning title=Coverage shadow::$1"; }
-          mkdir -p coverage-shadow
-          if ! node scripts/ci/prepare-v8-coverage.mjs combine coverage-partials coverage-shadow-verified 8 "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_WORKSPACE" coverage/coverage-selection.json "$RUN_HEAD_SHA" "$GITHUB_REPOSITORY" > coverage-shadow/coverage-combination.json 2> coverage-shadow/combine.log; then
-            cat coverage-shadow/combine.log
-            warn "combine failed: $(tail -n 1 coverage-shadow/combine.log)"
-            exit 1
-          fi
-          cat coverage-shadow/combine.log coverage-shadow/coverage-combination.json
-          # The reporter and the exclusions of the report that decides; no threshold, no lcov.
-          npx c8 report \
-            --temp-directory coverage-shadow-verified \
-            --reports-dir coverage-shadow \
-            --merge-async \
-            --reporter=json-summary \
-            --exclude=tests/** \
-            --exclude=**/*.test.* \
-            || { warn "the report of the per-shard aggregate failed"; exit 1; }
-          if ! node scripts/ci/compare-v8-coverage-shadow.mjs coverage-shards-verified/coverage-merged.json coverage-shadow-verified/coverage-merged.json coverage/coverage-summary.json coverage-shadow/coverage-summary.json coverage/coverage-preparation.json coverage-shadow/coverage-combination.json coverage-shadow/coverage-shadow-compare.json "$GITHUB_WORKSPACE"; then
-            warn "the comparison could not be made"
-            exit 1
-          fi
-      - name: Upload shadow comparison
-        if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'omni-queue/') }}
-        continue-on-error: true
-        timeout-minutes: 2
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: coverage-shadow-compare
-          path: |
-            coverage-shadow/coverage-shadow-compare.json
-            coverage-shadow/coverage-combination.json
-            coverage-shadow/coverage-summary.json
-          retention-days: 14
           if-no-files-found: warn
 
   sonarqube:

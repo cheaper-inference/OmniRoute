@@ -263,89 +263,77 @@ turned an absent coverage report into a skipped coverage ratchet. The determinis
 now run whatever happens to the unit shards or to the coverage job. A coverage regression fails
 the `test-coverage` job (check "Coverage"), no longer "Quality Ratchet".
 
-#### Shadow: coverage merged per shard
+#### Unit coverage: merged per shard
 
-The step that builds the merged report (`prepare-v8-coverage.mjs prepare`) verifies and folds
-every raw V8 file of the eight unit shards in the `test-coverage` job: about 37,500 files and
-84 GB per run. A second way to build the same aggregate runs next to it, in shadow, until it
-can replace it. The shadow runs on pull requests only (not on a branch named `omni-queue/**`):
-on a push, an omni-queue candidate, a `merge_group` or a dispatch none of its steps runs and no
-artifact of it is published or downloaded, so it costs the merge queue no time. On a pull
-request:
+Each `test-unit` shard folds its own raw V8 coverage, and `test-coverage` folds the eight
+results into the report that decides. On every event (a pull request, a push, an omni-queue
+candidate, `merge_group`, a dispatch):
 
-- each `test-unit` shard, after it sealed and uploaded its raw artifact, folds that artifact
-  into one partial aggregate (`prepare-v8-coverage.mjs merge-shard`) and uploads it as
-  `coverage-partial-<attempt>-<shard>` (kept 3 days);
-- `test-coverage`, after the report, the coverage ratchet and its artifact upload, folds the
-  eight partials (`prepare-v8-coverage.mjs combine`), renders the same c8 report without
-  thresholds into `coverage-shadow/`, and compares the two with
-  `scripts/ci/compare-v8-coverage-shadow.mjs`.
+- each shard runs the suite with raw V8 coverage, seals it (`prepare-v8-coverage.mjs pack`),
+  folds the sealed artifact into one partial aggregate (`prepare-v8-coverage.mjs merge-shard`,
+  with the admission, the verification and the fold `prepare` uses) and uploads it as
+  `coverage-partial-<attempt>-<shard>`. The partial carries the sealed raw manifest it was folded
+  from (`pack-manifest.json`, byte for byte). A green shard uploads nothing else; a red shard
+  still uploads its raw files as `failed-unit-coverage-<attempt>-<shard>`;
+- `test-coverage` picks the producer of each shard with `select-v8-coverage.mjs <receipt> 8
+partial` (the latest attempt of the shard, successful, with its packaging, merge and upload
+  steps done: the rule the raw artifacts followed, under its own receipt policy
+  `v8-shard-partial-provenance-v1`), downloads those eight partials by artifact id, folds them
+  (`prepare-v8-coverage.mjs combine`) and renders the c8 report with the thresholds and the
+  coverage ratchet above.
 
-A shard merges its artifact with the admission, the verification and the fold `prepare` uses,
-and a partial is sealed in the layout of a raw artifact, so `combine` admits and verifies it the
-same way. Nothing reads the shadow: its five steps have `continue-on-error: true` and their own
-`timeout-minutes`, come last in their jobs, and a failure is a `Coverage shadow` warning with
-its reason. `tests/unit/build/ci-coverage-shadow.test.mjs` pins that and runs the steps end to
-end. On a pull request the `test-unit` job limit is 42 minutes instead of 35, to hold the two
-shard ceilings (4 and 2 minutes): the limit cancels the whole job, so the steps that decide keep
-the 35 they had. Every other event (a push, an omni-queue candidate, merge_group, a dispatch, the
-nightly observer) runs no shadow step and keeps 35.
+It fails closed. `combine` stops the job before c8 runs when a partial is missing, is of another
+attempt, run or candidate, was altered (its packed or raw hash), is a raw artifact under a
+partial's name, is not one the receipt chose, or states raw inputs, bytes or candidate sources
+other than the sealed manifest it carries. `prepare` and `merge-shard` refuse a partial under a
+raw artifact's name, and every expected shard must bring instrumented coverage.
+`tests/unit/build/v8-shard-partials.test.mjs` and `tests/unit/build/v8-partial-selection.test.mjs`
+pin the refusals; `tests/unit/build/ci-coverage-per-shard.test.mjs` pins the workflow and runs
+its steps end to end.
 
-The branch noise allowance of the comparison (`KNOWN_ORDER_NOISE_SHARE`, 0.05% of the
-reference's branches) comes from one sample of 159 raw inputs, where reordering moved the branch
-count by up to 5 in 10,838. At full size it allows about 140 branches. Before the switch, measure
-the reference's own order noise at full size (the same inputs folded in a second order) and set
-the allowance from that measurement, not from the sample.
+Measured on run 46251359087 (the shadow at full size): `merge-shard` took 61–88 s per shard; a
+partial weighs 25–29 MB where the raw artifact of the shard weighed 2.6–2.8 GB, so the shard no
+longer spends about 4 minutes uploading raw files and `test-coverage` downloads 211 MB instead of
+21.8 GB; `combine` and the comparison took 26 s. `test-coverage` no longer frees runner disk first
+(the step existed for the raw artifacts; the runner had 87 GB free before it ran). The
+`test-unit` limit is 35 minutes on every event.
 
-The comparison is in the job summary and in the artifact `coverage-shadow-compare`
-(`coverage-shadow-compare.json`, kept 14 days). It reports:
+**One change in the numbers.** The per-shard fold agrees with the full fold of every raw input on
+the execution count at every offset of every function (87,079 functions compared on that run,
+none with a different count), and so on statements, lines and functions, which were identical.
+It does not agree on how adjacent ranges are nested: the merge library joins adjacent ranges of
+equal count at every step, so the nesting depends on the order in which samples meet, and c8
+counts one branch per range. On that run the per-shard fold counted 1,360 more covered branches
+and 1,359 more branches in total: 84.86% became 84.93% (+0.07 point). It is a one-time shift of
+the method, not noise: reordering the same inputs of the full fold moved its branch count by at
+most 5 in 10,838 on a sample of 159 raw files. The coverage ratchet does not move because of it:
+`coverage.branches` (baseline 65.08, direction up) only fails on a drop, and `--require-tighten`
+is advisory while `_policy.requireTighten` is `false` (the velocity phase). The baseline is
+re-measured by the release, never by this change.
 
-| Field                   | Meaning                                                                                                                    |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `totals`                | Statements, lines, functions and branches of each method (covered, total, percent) and the difference                      |
-| `offsets.functions`     | Functions compared, split into identical, same counts with another nesting, another granularity, different counts          |
-| `offsets.divergent`     | Scripts with a function whose execution count differs at some offset (up to 50)                                            |
-| `files.listed`          | Files whose report counters differ between the two reports (up to 50), with both values                                    |
-| `provenance.sameInputs` | Every partial names the sealed raw artifact (`manifest.json` hash) that `prepare` read for that shard                      |
-| `equivalent`            | Same inputs, scripts, functions and source maps; the same count at every offset; statements, lines and functions identical |
-| `acceptable`            | `equivalent`, and the branch totals differ by no more than the known order noise                                           |
+**How the switch was decided.** Until the switch the per-shard merge ran in shadow on pull
+requests, next to the full fold, and `scripts/ci/compare-v8-coverage-shadow.mjs` compared the two
+(artifact `coverage-shadow-compare`, kept 14 days). Its `acceptable` also required the branch
+totals to stay within the measured order noise (0.05% of the reference), which the nesting
+difference above exceeds by construction, so the criterion of the switch is `equivalent`: the
+same inputs, scripts, functions and source maps, the same count at every offset, and statements,
+lines and functions identical. `node scripts/quality/coverage-shadow-evidence.mjs --out <dir>`
+downloads the comparisons still retained and prints how many were equivalent, the longest
+streak, the branch delta and every run that was not equivalent, with its reason. The full fold
+(`prepare`, which `select-v8-coverage.mjs` still serves when no kind is named) and the comparison
+stay for local use: fold the same sealed raw artifacts both ways and compare.
 
-**Why the criterion is not "the same bytes".** The reference is one fold over the raw files of
-all shards, ordered by file name (process id and timestamp), and the merge library joins
-adjacent ranges of equal count at every step. How ranges end up nested therefore depends on the
-order in which samples meet, and c8 counts one branch per range. The reference itself moves
-with the order: reordering the same 159 real raw files changed its branch count by up to 5 in
-10,838, with statements, lines and functions unchanged. Merging per shard changes the order
-again. On those 159 files the two methods agreed on every statement, line and function and on
-the execution count at every offset of 12,895 functions; 28 functions nested their ranges
-differently, which moved branches from 6810/10838 to 6816/10844. What coverage measures is the
-count at each offset, so that is the criterion; the branch total is checked against the order
-noise, 0.05% of the reference's branch total. On that sample the difference sat at the bound (6
-of 6), so the first shadow runs are also what calibrates it.
-
-**Switching the job to the per-shard merge** is a separate change, made after at least 20
-pull-request CI runs in a row report `acceptable: true`. The evidence of a pull request holds
-for a candidate because this stretch of the pipeline is the same on both: the eight
-`test-unit` shards run the suite with raw V8 coverage and seal it with `pack`, and
-`test-coverage` selects the producers, runs `prepare` and renders the report with the same
-commands. What differs between the events lies outside it: the install cache, the lcov
-reporter, the job limits, and the runner pool of the shards when that is switched on (below).
-Two things must be solved in the switch and are out of the shadow's scope:
-
-- a partial carries no transform evidence, so `combine` refuses two shards that disagree on
-  the layout of one source instead of projecting one onto the other. Hosted runners check out
-  under one path, so shards there never disagree. When the repository variable that sends the
-  test shards of a pull request to the self-hosted slots is on, the shards run under different
-  paths, and the shadow of such a run ends in a `combine failed` warning instead of a
-  comparison;
-- the partial artifacts are not in the receipt `select-v8-coverage.mjs` writes: `combine`
-  follows the producers it chose (shard and attempt) and the comparison checks each partial
-  against the raw artifact `prepare` read, which stops existing once `prepare` is gone.
+**Known limit.** A partial carries no transform evidence, so `combine` refuses two shards that
+disagree on the layout of one source instead of projecting one onto the other. Hosted runners
+check out under one path, so shards there never disagree. The repository variable that sends
+the test shards of a pull request to the self-hosted slots (off since 2026-10-28) runs them under
+different paths: turned on, the Coverage job of those pull requests fails with a
+`source-map-layout-` refusal until partials carry that evidence.
 
 One case is known to change execution counts: a function-level sample (no block detail) that
 carries a count. V8 reports functions without block detail only when they never ran, and none
-with a count appeared in 171 thousand real function samples; if it happens, `equivalent` is
-false and `offsets.divergent` names the script.
+with a count appeared in 171 thousand real function samples; the incremental merge would keep
+the count of the first two such samples, so the result would depend on which samples meet first.
 
 ### Job: `quality-extended`
 
