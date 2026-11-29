@@ -24,6 +24,10 @@ jobs:
     name: ${{ matrix.variant.name }} / linux/${{ matrix.arch }}
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     timeout-minutes: 180
+    # Same policy as docker-publish.yml: the Bun images are best-effort (their build has been
+    # OOM-killed on hosted runners), and the Devin bridge downloads its CLI from static.devin.ai,
+    # which has answered 403 to hosted runners. Their failures are reported, not blocking.
+    continue-on-error: ${{ matrix.variant.best-effort == true }}
     strategy:
       fail-fast: false
       max-parallel: 4
@@ -34,9 +38,14 @@ jobs:
           - { name: node-web, file: Dockerfile, target: runner-web }
           - { name: node-cli, file: Dockerfile, target: runner-cli }
           - { name: node-cli-no-docker, file: Dockerfile, target: runner-cli-no-docker }
-          - { name: bun-base, file: Dockerfile.bun, target: runner-base }
-          - { name: bun-web, file: Dockerfile.bun, target: runner-web }
-          - { name: devin-bridge, file: docker/devin-bridge/Dockerfile, target: "" }
+          - { name: bun-base, file: Dockerfile.bun, target: runner-base, best-effort: true }
+          - { name: bun-web, file: Dockerfile.bun, target: runner-web, best-effort: true }
+          - {
+              name: devin-bridge,
+              file: docker/devin-bridge/Dockerfile,
+              target: "",
+              best-effort: true,
+            }
     env:
       PLATFORM: linux/${{ matrix.arch }}
       DOCKERFILE: ${{ matrix.variant.file }}
@@ -55,7 +64,7 @@ jobs:
           if [[ -n "$TARGET" ]]; then
             args+=(--target "$TARGET")
           fi
-          if [[ "$DOCKERFILE" == Dockerfile ]]; then
+          if [[ "$DOCKERFILE" == Dockerfile || "$DOCKERFILE" == Dockerfile.bun ]]; then
             # Same build args as docker-publish.yml: webpack, sized for a 16 GB runner.
             args+=(--build-arg OMNIROUTE_USE_TURBOPACK=0 --build-arg OMNIROUTE_BUILD_MEMORY_MB=12288)
           fi

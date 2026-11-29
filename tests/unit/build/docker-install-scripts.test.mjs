@@ -129,3 +129,14 @@ test("the amd64 validation of the published variants runs the publish Trivy gate
   assert.equal(gate.with["ignore-unfixed"], true);
   assert.equal(gate.with["exit-code"], "1");
 });
+
+test("the validation builds with the publish args and keeps the publish's best-effort variants", () => {
+  const workflow = parse(read(".github/workflows/docker-install-validation.yml"));
+  const job = workflow.jobs.validate;
+  assert.equal(job["continue-on-error"], "${{ matrix.variant.best-effort == true }}");
+  const bestEffort = job.strategy.matrix.variant.filter((v) => v["best-effort"]).map((v) => v.name);
+  assert.deepEqual(bestEffort, ["bun-base", "bun-web", "devin-bridge"]);
+  const build = job.steps.find((step) => step.name?.startsWith("Build a clean image")).run;
+  assert.match(build, /"\$DOCKERFILE" == Dockerfile \|\| "\$DOCKERFILE" == Dockerfile\.bun/);
+  assert.match(build, /OMNIROUTE_USE_TURBOPACK=0 --build-arg OMNIROUTE_BUILD_MEMORY_MB=12288/);
+});
