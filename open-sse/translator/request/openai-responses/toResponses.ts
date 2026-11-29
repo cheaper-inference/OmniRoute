@@ -29,6 +29,7 @@ import {
   toString,
   clampCallId,
   imageUrlToText,
+  normalizeResponsesToolChoice,
   normalizeVerbosity,
   normalizeResponsesReasoningEffort,
 } from "./helpers.ts";
@@ -511,7 +512,7 @@ export function openaiToOpenAIResponsesRequest(
       const tool = toRecord(toolValue);
       if (tool.type === "function") {
         const fn = toRecord(tool.function);
-        const name = toString(fn.name);
+        const name = toString(fn.name).trim();
         return {
           type: "function",
           name,
@@ -529,21 +530,8 @@ export function openaiToOpenAIResponsesRequest(
     });
   }
 
-  // Translate tool_choice: Chat {type,function:{name}} → Responses {type,name}
   if (root.tool_choice !== undefined) {
-    if (typeof root.tool_choice === "string") {
-      result.tool_choice = root.tool_choice;
-    } else if (typeof root.tool_choice === "object" && !Array.isArray(root.tool_choice)) {
-      const tc = toRecord(root.tool_choice);
-      if (tc.type === "function" && tc.function) {
-        const fn = toRecord(tc.function);
-        result.tool_choice = { type: "function", name: fn.name };
-      } else {
-        result.tool_choice = root.tool_choice;
-      }
-    } else {
-      result.tool_choice = root.tool_choice;
-    }
+    result.tool_choice = normalizeResponsesToolChoice(root.tool_choice);
   }
 
   // Pass through relevant fields
