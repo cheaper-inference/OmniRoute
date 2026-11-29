@@ -25,7 +25,10 @@ const candidateSha = spawnSync("git", ["rev-parse", "HEAD"], {
 const runId = "987654321";
 const repository = "cheaper-inference/OmniRoute";
 const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
-const byCodeUnit = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+function byCodeUnit(a, b) {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+}
 const sourceUrl = (path) => pathToFileURL(join(root, path)).href;
 const INSTRUMENTED = sourceUrl("scripts/quality/audit-dependencies.mjs");
 const SECOND = sourceUrl("scripts/ci/select-v8-coverage.mjs");

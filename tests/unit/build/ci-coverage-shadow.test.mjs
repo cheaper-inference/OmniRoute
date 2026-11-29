@@ -208,16 +208,22 @@ test("each unit shard merges its own coverage after it sealed and uploaded the r
   assert.notEqual(raw.with.path, upload.with.path);
 });
 
-test("the unit shard budget grows by the ceilings of its shadow steps", () => {
+test("the unit shard budget grows by the ceilings of its shadow steps, on pull requests only", () => {
   // A step ceiling fails only the step. The job ceiling cancels the job, shadow or not, so the
-  // steps that decide keep the 35 minutes they had.
+  // steps that decide keep the 35 minutes they had, and the extra minutes exist only where the
+  // shadow steps run (the same condition): a candidate, a push or the observer keeps 35.
   const shadow = unit.steps.slice(-UNIT_SHADOW.length);
   const ceilings = shadow.reduce((sum, step) => sum + step["timeout-minutes"], 0);
   assert.ok(ceilings <= 7, "the shadow may cost a shard at most 7 minutes: " + ceilings);
-  assert.ok(
-    unit["timeout-minutes"] >= 35 + ceilings,
-    unit["timeout-minutes"] + " >= 35 + " + ceilings
-  );
+  const prefix = "${{ " + SHADOW_EVENT + " && ";
+  const budget = String(unit["timeout-minutes"]);
+  assert.ok(budget.startsWith(prefix) && budget.endsWith(" }}"), budget);
+  const [onPullRequest, elsewhere] = budget
+    .slice(prefix.length, -" }}".length)
+    .split(" || ")
+    .map(Number);
+  assert.equal(elsewhere, 35, "every other event keeps the budget of the steps that decide");
+  assert.ok(onPullRequest >= elsewhere + ceilings, onPullRequest + " >= 35 + " + ceilings);
 });
 
 test("the Coverage job compares the per-shard merge after every step that decides", () => {

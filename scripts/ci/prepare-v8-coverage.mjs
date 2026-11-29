@@ -54,7 +54,10 @@ const SHA = /^[a-f0-9]{40}$/;
 const PARTIAL_POLICY = "v8-shard-partial-v1";
 const PARTIAL_INPUT = "coverage-partial.json";
 const PARTIAL_ARTIFACT = /^coverage-partial-([1-9][0-9]{0,2})-([1-9][0-9]{0,2})$/;
-const byCodeUnit = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+function byCodeUnit(a, b) {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+}
 const VERIFY_WORKER = "omnirouteV8CoverageVerifier";
 const DEFAULT_VERIFY_WORKERS = 4;
 // "auto" stays serial below this many inputs: threads take longer to start than a handful of
@@ -779,7 +782,7 @@ function startVerification(
       slot.worker = spawnVerifier();
     } catch (error) {
       // The spawn error is the one to report: a thread that fails to stop must not replace it.
-      close().catch(() => {});
+      close().catch(() => undefined);
       throw error;
     }
     slot.worker.on("message", ({ position, sample, error }) => {
@@ -1250,7 +1253,7 @@ async function foldCoverageArtifacts(options, partials) {
     const { aggregate, ...folded } = await foldCoverageInputs(plan, options);
     await writeFile(join(stage, "coverage-merged.json"), aggregate, { flag: "wx" });
     await rename(stage, output);
-    const sum = (list, key) => list.reduce((total, item) => total + item[key], 0);
+    const sum = (list, key) => list.reduce((acc, item) => acc + item[key], 0);
     if (partials)
       return {
         ...binding,
@@ -1367,12 +1370,10 @@ async function main() {
     (operation === "prepare" || operation === "combine") && selectionPath
       ? JSON.parse(await readFile(selectionPath, "utf8"))
       : undefined;
-  const announce = ({ workers, inputs }) =>
-    console.error(
-      `[coverage-evidence] Verifying ${inputs} inputs on ${
-        workers > 1 ? `${workers} worker threads` : "the main thread"
-      }`
-    );
+  const announce = ({ workers, inputs }) => {
+    const where = workers > 1 ? String(workers) + " worker threads" : "the main thread";
+    console.error(`[coverage-evidence] Verifying ${inputs} inputs on ${where}`);
+  };
   if (operation === "merge-shard")
     return mergeCoverageShard({
       artifactDirectory: input,

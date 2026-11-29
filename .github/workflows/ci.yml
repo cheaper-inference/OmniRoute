@@ -1151,12 +1151,13 @@ jobs:
     # one day the mean was 19 min and the slowest 24; 19 of them (26%) ended within 3 min of
     # the limit. A shard whose steps had all passed (tests 19 min, raw coverage upload 4 min)
     # died as job-timeout `cancelled` (run 43651743993) and failed Gate / CI until a re-run.
-    # 42, not 35 (2026-11-29): the 35 minutes still belong to the steps that decide. The other 7
-    # are the ceilings of the two shadow steps at the end of the job (4 + 2, and one to spare):
-    # a step ceiling fails only its step, but the job ceiling cancels the job, shadow or not.
-    # Those steps run on pull requests only, so only there can a shard use the extra minutes;
-    # the limit itself is one number for every event (nightly-release-green.yml mirrors it).
-    timeout-minutes: 42
+    # 42 on a pull request, 35 everywhere else (2026-11-29). The 35 minutes belong to the steps
+    # that decide. A pull request also runs the two coverage shadow steps at the end of the job,
+    # whose ceilings (4 + 2, and one to spare) the job limit must hold: a step ceiling fails only
+    # its step, but the job limit cancels the job, shadow or not. Every other event (a push, an
+    # omni-queue candidate, merge_group, a dispatch, and nightly-release-green.yml, which mirrors
+    # the 35) runs no shadow step and keeps 35, so a stuck shard costs the queue no extra minute.
+    timeout-minutes: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'omni-queue/') && 42 || 35 }}
     # needs: changes (not build) — this job never downloads the next-build artifact;
     # gating it on Build only serialized ~20min of wall-clock for nothing. Jobs that
     # DO consume the artifact (e2e, package-artifact, electron-package-smoke) keep

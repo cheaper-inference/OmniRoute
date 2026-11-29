@@ -19,7 +19,10 @@ const METRICS = ["statements", "lines", "functions", "branches"];
 // Reordering the same 159 raw inputs moved the branch count of the reference by up to 5 in
 // 10,838 (measured 2026-11-28, docs/architecture/QUALITY_GATES.md). Rounded up.
 const KNOWN_ORDER_NOISE_SHARE = 0.0005;
-const byCodeUnit = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+function byCodeUnit(a, b) {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+}
 const round2 = (value) => Math.round(value * 100) / 100;
 const plural = (count, word) => String(count) + " " + word + (count === 1 ? "" : "s");
 const signed = (value) => (value > 0 ? "+" + value : String(value));

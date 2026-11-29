@@ -286,9 +286,16 @@ and a partial is sealed in the layout of a raw artifact, so `combine` admits and
 same way. Nothing reads the shadow: its five steps have `continue-on-error: true` and their own
 `timeout-minutes`, come last in their jobs, and a failure is a `Coverage shadow` warning with
 its reason. `tests/unit/build/ci-coverage-shadow.test.mjs` pins that and runs the steps end to
-end. The `test-unit` job limit went from 35 to 42 minutes to hold the two shard ceilings (4 and
-2 minutes); the limit cancels the whole job, so the steps that decide keep the 35 they had,
-and only a pull request can use the extra minutes.
+end. On a pull request the `test-unit` job limit is 42 minutes instead of 35, to hold the two
+shard ceilings (4 and 2 minutes): the limit cancels the whole job, so the steps that decide keep
+the 35 they had. Every other event (a push, an omni-queue candidate, merge_group, a dispatch, the
+nightly observer) runs no shadow step and keeps 35.
+
+The branch noise allowance of the comparison (`KNOWN_ORDER_NOISE_SHARE`, 0.05% of the
+reference's branches) comes from one sample of 159 raw inputs, where reordering moved the branch
+count by up to 5 in 10,838. At full size it allows about 140 branches. Before the switch, measure
+the reference's own order noise at full size (the same inputs folded in a second order) and set
+the allowance from that measurement, not from the sample.
 
 The comparison is in the job summary and in the artifact `coverage-shadow-compare`
 (`coverage-shadow-compare.json`, kept 14 days). It reports:
