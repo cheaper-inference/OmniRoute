@@ -1,0 +1,1 @@
+- **fix(sse):** Credential redaction drains a quiet channel's held tail before another channel starts, so a streamed answer no longer arrives interleaved with its own reasoning (#21545)

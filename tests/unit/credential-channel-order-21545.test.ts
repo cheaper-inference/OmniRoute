@@ -187,3 +187,50 @@ test("a frame that carries both lanes still emits the held reasoning tail first 
     "no answer text before the reasoning tail"
   );
 });
+
+/** Reasoning text as the client accumulates it, across every frame. */
+function reasoningReceived(chunks: string[]): string {
+  let acc = "";
+  for (const chunk of chunks) {
+    for (const line of chunk.split("\n")) {
+      if (!line.startsWith("data:")) continue;
+      const payload = line.slice(5).trim();
+      if (!payload || payload === "[DONE]") continue;
+      let parsed: { choices?: Array<{ delta?: Record<string, unknown> }> };
+      try {
+        parsed = JSON.parse(payload);
+      } catch {
+        continue;
+      }
+      const value = parsed.choices?.[0]?.delta?.reasoning_content;
+      if (typeof value === "string") acc += value;
+    }
+  }
+  return acc;
+}
+
+test("a credential still arriving at the reopen boundary is not released in clear (#21545)", async () => {
+  // The drain must not release bytes that could still complete a match. A labelled key or an
+  // Authorization header split by the reopen loses its anchor once the prefix is out, and the
+  // remainder is then unmatchable in every later drain.
+  const samples = [
+    { head: "Authorization: Bearer ey", rest: "J".repeat(60) },
+    { head: "x-api-key: ab", rest: "Q".repeat(40) },
+  ];
+
+  for (const { head, rest } of samples) {
+    const received = reasoningReceived(
+      await runTransform(createCredentialSseTransform({ windowSize: 4 }), [
+        `data: {"choices":[{"index":0,"delta":{"reasoning_content":"r ${head}"}}]}\n\n`,
+        `data: {"choices":[{"index":0,"delta":{"content":"answer"}}]}\n\n`,
+        `data: {"choices":[{"index":0,"delta":{"reasoning_content":"${rest}"}}]}\n\n`,
+        "data: [DONE]\n\n",
+      ])
+    );
+    assert.equal(
+      received.includes(`${head}${rest}`),
+      false,
+      `joined credential reached the client: ${JSON.stringify(received.slice(-90))}`
+    );
+  }
+});

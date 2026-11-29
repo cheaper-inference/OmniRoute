@@ -760,7 +760,11 @@ export function createCredentialSseTransform(
         const raw = buffers[field];
         if (!raw || raw.length === 0) continue;
 
-        let emitLength = raw.length;
+        // Never release bytes that could still begin or complete a credential match: the
+        // same cut the windowed drain applies, without the window floor. A labelled value or
+        // an Authorization header that is still arriving would otherwise leave in clear here
+        // and the remainder would have lost its anchor.
+        let emitLength = credentialSafeCut(raw, raw.length);
         const unclosedBegin = findUnclosedBeginIndex(raw);
         if (unclosedBegin !== undefined && unclosedBegin < emitLength) {
           emitLength = unclosedBegin;
