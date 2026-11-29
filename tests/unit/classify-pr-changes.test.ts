@@ -437,9 +437,10 @@ test("every workflow diff that feeds classify-pr-changes lists both paths of a r
 // ── The browser E2E surface: what makes an ordinary PR run the E2E matrix itself ──
 // 2026-11-29: #21442 changed the create-key modal, its own CI skipped the E2E matrix (a
 // full-matrix lane then) and tests/e2e/api-keys-flow.spec.ts failed in the omni-queue batch
-// b89, which cost a bisection. `e2eSurface` is true when the diff touches the `ui` domain of
-// classifyDomain() or the E2E suite's own files; ci.yml's test-e2e job and the admission
-// condition `e2e-surface` both read it.
+// b89, which cost a bisection. `e2eSurface` is true when the diff touches the interface (the
+// `ui` domain of classifyDomain(), the rest of src/app/ outside src/app/api/, the vendored UI
+// kit) or the E2E suite's own files; ci.yml's test-e2e job and the admission condition
+// `e2e-surface` both read it.
 const PR_21442 = [
   "changelog.d/fixes/kea-9789-api-key-name-validation.md",
   "src/app/(dashboard)/dashboard/api-manager/ApiManagerPageClient.tsx",
@@ -457,6 +458,26 @@ const E2E_SURFACE_CASES: Array<[string, string[], boolean]> = [
   ["the Playwright config", ["playwright.config.ts"], true],
   ["the shard balancer", ["scripts/quality/balance-e2e-shards.mjs"], true],
   ["the shard timings", ["config/quality/e2e-timings.json"], true],
+  ["the server Playwright starts", ["scripts/dev/run-next-playwright.mjs"], true],
+  // Pages and the app shell outside the dashboard: the specs open /login, /landing, /terms,
+  // /status and the error pages, and every page renders inside the root layout.
+  ["a page outside the dashboard", ["src/app/login/page.tsx"], true],
+  ["the root layout", ["src/app/layout.tsx"], true],
+  ["the global stylesheet", ["src/app/globals.css"], true],
+  ["an error page", ["src/app/not-found.tsx"], true],
+  ["a UI kit component", ["packages/ui-kit/src/tooltip.tsx"], true],
+  ["a UI kit stylesheet", ["packages/ui-kit/src/variable-textarea.css"], true],
+  ["an API route", ["src/app/api/v1/chat/completions/route.ts"], false],
+  ["a request handler", ["open-sse/handlers/chatCore.ts"], false],
+  ["a database module", ["src/lib/db/core.ts"], false],
+  // Tests and documents keep the classifier's own reading: domain tests, and docs (no code).
+  ["a unit test beside a page outside the dashboard", ["src/app/login/page.test.tsx"], false],
+  ["a test folder under src/app", ["src/app/landing/__tests__/hero.test.tsx"], false],
+  ["a document under src/app", ["src/app/login/README.md"], false],
+  ["a UI kit document", ["packages/ui-kit/PATCHES.md"], false],
+  ["a UI kit test", ["packages/ui-kit/src/__tests__/tooltip.test.tsx"], false],
+  ["another script under scripts/dev", ["scripts/dev/with-env.mjs"], false],
+  ["a shared hook outside those paths", ["src/shared/hooks/useThing.ts"], false],
   ["a backslash path", ["src\\app\\(dashboard)\\dashboard\\page.tsx"], true],
   [
     "backend code with one shared component",
@@ -502,7 +523,7 @@ test("e2eSurface: every diff on the surface is code and is never tests-only", ()
   }
 });
 
-test("e2eSurface: the interface is the ui domain of classifyDomain(), not a second path list", () => {
+test("e2eSurface: every path of the ui domain of classifyDomain() is on the surface", () => {
   const all = POSITIVE_CASES.flatMap(([, files]) => files);
   const ui = all.filter((file) => classifyDomain(file) === "ui");
   assert.ok(ui.length > 0, "the domain cases include ui paths");

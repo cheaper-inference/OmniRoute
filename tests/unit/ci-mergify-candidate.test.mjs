@@ -768,7 +768,7 @@ for (const name of ["ci.yml", "quality.yml"]) {
 // change was the omni-queue batch. #21442 changed the create-key modal, was green on its own
 // with E2E skipped by design, and failed tests/e2e/api-keys-flow.spec.ts in batch b89 (a
 // bisection: hours of queue for everyone). The job now also runs on a ready PR whose diff
-// touches the E2E surface: the classifier's e2eSurface, the ui domain or the suite's own files.
+// touches the E2E surface: the classifier's e2eSurface, the interface or the suite's own files.
 const onSurface = { ...ready, "needs.changes.outputs.e2eSurface": "true" };
 // name → [context, the job runs, the admission condition applies]
 const E2E_CASES = {
@@ -862,6 +862,14 @@ const E2E_FILE_LISTS = {
     true,
   ],
   "a shared component": [["src/shared/components/Modal.tsx"], true],
+  "a page outside the dashboard": [["src/app/login/page.tsx"], true],
+  "the root layout and the global stylesheet": [
+    ["src/app/layout.tsx", "src/app/globals.css"],
+    true,
+  ],
+  "a UI kit component": [["packages/ui-kit/src/tooltip.tsx"], true],
+  "the server Playwright starts": [["scripts/dev/run-next-playwright.mjs"], true],
+  "an API route": [["src/app/api/v1/chat/completions/route.ts"], false],
   "an E2E spec alone": [["tests/e2e/api-keys-flow.spec.ts"], true],
   "the Playwright config": [["playwright.config.ts"], true],
   "the shard balancer and its timings": [

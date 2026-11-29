@@ -74,8 +74,8 @@ jobs:
       i18n: ${{ steps.classify.outputs.i18n }}
       workflow: ${{ steps.classify.outputs.workflow }}
       testsOnly: ${{ steps.classify.outputs.testsOnly }}
-      # The diff touches the browser E2E surface (ui domain or the suite's own files): test-e2e
-      # then runs on the PR itself (admission condition e2e-surface).
+      # The diff touches the browser E2E surface (the interface or the suite's own files, see
+      # touchesE2eSurface): test-e2e then runs on the PR itself (admission condition e2e-surface).
       e2eSurface: ${{ steps.classify.outputs.e2eSurface }}
       # Exposure only (one-CI-policy step 1, RFC #8084): no job depends on it yet.
       domains: ${{ steps.classify.outputs.domains }}
@@ -1674,9 +1674,10 @@ jobs:
     # Tests-only diffs outside tests/e2e/ cannot change the served app. A hotfix
     # label is not evidence for this candidate and cannot waive required tests.
     # Push, dispatch, merge_group and the Mergify queue candidate always run it. A ready PR
-    # runs it when its diff touches the E2E surface (changes.outputs.e2eSurface: the ui domain
-    # or the suite's own files) since 2026-11-29: as a pure full-matrix lane (2026-10-27) its
-    # first run against a UI change was the omni-queue batch (#21442 turned b89 red). Other
+    # runs it when its diff touches the E2E surface (changes.outputs.e2eSurface: the dashboard,
+    # the other pages and the app shell under src/app/ outside api/, shared components, the UI
+    # kit, or the suite's own files) since 2026-11-29: as a pure full-matrix lane (2026-10-27)
+    # its first run against a UI change was the omni-queue batch (#21442 turned b89 red). Other
     # PRs skip it; before a manual merge: gh workflow run ci.yml --ref <branch>.
     # Must stay identical to the admission condition e2e-surface.
     if: ${{ needs.changes.outputs.testsOnly != 'true' && (github.event_name != 'pull_request' || needs.changes.outputs.queueCandidate == 'true' || (github.event.pull_request.draft == false && needs.changes.outputs.e2eSurface == 'true')) }}

@@ -245,17 +245,29 @@ export function classifyDomain(raw) {
 }
 
 // The browser E2E suite's own inputs outside tests/e2e/ and playwright.config.*: the shard
-// balancer the test-e2e job runs and the timings it reads.
+// balancer the test-e2e job runs, the timings it reads and the server Playwright starts.
 const E2E_HARNESS_FILES = new Set([
   "scripts/quality/balance-e2e-shards.mjs",
   "config/quality/e2e-timings.json",
+  "scripts/dev/run-next-playwright.mjs",
 ]);
+
+// The interface outside the `ui` domain: the pages and the app shell outside the dashboard
+// (the specs open /login, /landing, /terms, /status and the error pages; every page renders in
+// the root layout and globals.css) and the vendored kit the dashboard is built from. API routes
+// are backend. Shared hooks and stores elsewhere stay out: no path prefix delimits them.
+function isInterfaceOutsideUiDomain(f) {
+  return (
+    (f.startsWith("src/app/") && !f.startsWith("src/app/api/")) || f.startsWith("packages/ui-kit/")
+  );
+}
 
 /**
  * Whether an ordinary pull request must run the browser E2E matrix itself instead of leaving
  * it to the merge-queue candidate: the diff touches the interface (the `ui` domain of
- * classifyDomain(), no second path list) or the suite's own files. #21442 changed a dashboard
- * modal, skipped E2E on its own CI and failed a spec in the omni-queue batch b89.
+ * classifyDomain(), the rest of src/app/ outside src/app/api/, packages/ui-kit/) or the suite's
+ * own files. #21442 changed a dashboard modal, skipped E2E on its own CI and failed a spec in
+ * the omni-queue batch b89.
  * Only a path that classifyPaths() calls code counts (tests/e2e/README.md is a document), and
  * none is under tests/ outside tests/e2e/, so a true result implies code=true and
  * testsOnly=false there: the job needs the build, which runs on code only.
@@ -268,11 +280,14 @@ export function touchesE2eSurface(files) {
       .trim()
       .replace(/\\/g, "/");
     if (!f) return false;
+    const domain = classifyDomain(f);
     const onSurface =
       f.startsWith("tests/e2e/") ||
       f.startsWith("playwright.config.") ||
       E2E_HARNESS_FILES.has(f) ||
-      classifyDomain(f) === "ui";
+      domain === "ui" ||
+      // A unit test beside a page or a kit component is domain `tests`, as in the ui domain.
+      (domain !== "tests" && isInterfaceOutsideUiDomain(f));
     return onSurface && classifyPaths([f]).code;
   });
 }

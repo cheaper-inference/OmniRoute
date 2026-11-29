@@ -22,9 +22,9 @@ const CONDITIONS = new Set([
   "full-code",
   // Browser E2E (2026-11-29). On the full matrix it applies to every diff with code that is not
   // tests-only, as full-code-e2e did. On an ordinary pull request it applies when the diff
-  // touches the E2E surface (changes.outputs.e2eSurface, from classify-pr-changes.mjs: the ui
-  // domain or the suite's own files): while E2E ran only on the full matrix, a PR that broke a
-  // spec was green on its own and red in the omni-queue batch (#21442, b89). Elsewhere a skip
+  // touches the E2E surface (changes.outputs.e2eSurface, from classify-pr-changes.mjs: the
+  // interface or the suite's own files): while E2E ran only on the full matrix, a PR that broke
+  // a spec was green on its own and red in the omni-queue batch (#21442, b89). Elsewhere a skip
   // passes, while a failure or a cancel still fails the gate. Must stay identical to the
   // test-e2e job's `if` in ci.yml.
   "e2e-surface",
