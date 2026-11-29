@@ -70,6 +70,20 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     website: "https://haiper.ai",
     authHint: "Get API key at haiper.ai/haiper-api",
   },
+  higgsfield: {
+    id: "higgsfield",
+    serviceKinds: [],
+    alias: "hfld",
+    name: "Higgsfield",
+    icon: "image",
+    color: "#0F172A",
+    textIcon: "HF",
+    website: "https://docs.higgsfield.ai",
+    authHint:
+      "Use your Higgsfield developer API key as KEY_ID:KEY_SECRET. OmniRoute authenticates with Authorization: Key <KEY_ID>:<KEY_SECRET> against https://api.higgsfield.ai. Plan/subscription oat_ tokens belong on mcp.higgsfield.ai and are not accepted here.",
+    apiHint:
+      "Higgsfield image generation is async: OmniRoute POSTs to /{model}, polls /requests/{id}/status, and returns the finished image. Video and Plan MCP wallets are out of scope for this provider entry.",
+  },
   leonardo: {
     id: "leonardo",
     serviceKinds: [],

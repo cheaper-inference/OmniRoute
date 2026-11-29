@@ -467,6 +467,23 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
     models: [{ id: "gen2", name: "Gen 2 Image" }],
     supportedSizes: ["16:9", "9:16", "1:1", "4:3", "3:4"],
   },
+  higgsfield: {
+    id: "higgsfield",
+    baseUrl: "https://api.higgsfield.ai",
+    statusUrl: "https://api.higgsfield.ai/requests",
+    authType: "apikey",
+    authHeader: "key",
+    format: "higgsfield-image",
+    models: [
+      { id: "higgsfield-ai/soul/standard", name: "Soul Standard" },
+      { id: "higgsfield-ai/soul/cinema", name: "Soul Cinema" },
+      { id: "higgsfield-ai/cinema-studio", name: "Cinema Studio" },
+      { id: "higgsfield-ai/soul/v2/image-to-image", name: "Soul V2 Image-to-Image" },
+      { id: "bytedance/seedream/v5.0/pro/text-to-image", name: "Seedream 5.0 Pro Text-to-Image" },
+      { id: "bytedance/seedream/v5.0/pro/edit", name: "Seedream 5.0 Pro Edit" },
+    ],
+    supportedSizes: ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "21:9"],
+  },
   // #2482: MiniMax already has entries in musicRegistry/audioRegistry/videoRegistry,
   // but was missing an image provider entirely, so MiniMax image-model requests
   // fell through the format dispatch below to a 400/unmatched-format response.

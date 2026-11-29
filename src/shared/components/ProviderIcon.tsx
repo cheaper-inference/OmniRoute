@@ -251,6 +251,7 @@ const GENERIC_PROVIDER_IDS = new Set([
   "gitlab-duo",
   "gitlab",
   "haiper",
+  "higgsfield",
   "ideogram",
   "inworld",
   "kilo-gateway",

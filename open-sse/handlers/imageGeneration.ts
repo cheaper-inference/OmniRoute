@@ -58,6 +58,7 @@ import { handleComfyUIImageGeneration } from "./imageGeneration/providers/comfyU
 import { handleImagen3ImageGeneration } from "./imageGeneration/providers/imagen3.ts";
 import { handleIdeogramImageGeneration } from "./imageGeneration/providers/ideogram.ts";
 import { handleHaiperImageGeneration } from "./imageGeneration/providers/haiper.ts";
+import { handleHiggsfieldImageGeneration } from "./imageGeneration/providers/higgsfield.ts";
 import { handleLeonardoImageGeneration } from "./imageGeneration/providers/leonardo.ts";
 import { handleMagnificImageGeneration } from "./imageGeneration/providers/magnific.ts";
 import { handleNvidiaNimImageGeneration } from "./imageGeneration/providers/nvidiaNim.ts";
@@ -858,6 +859,16 @@ export async function handleImageGeneration({
 
   if (providerConfig.format === "haiper-image") {
     return handleHaiperImageGeneration({ model, provider, providerConfig, body, credentials, log });
+  }
+  if (providerConfig.format === "higgsfield-image") {
+    return handleHiggsfieldImageGeneration({
+      model,
+      provider,
+      providerConfig,
+      body,
+      credentials,
+      log,
+    });
   }
   if (providerConfig.format === "leonardo-image") {
     return handleLeonardoImageGeneration({

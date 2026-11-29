@@ -123,6 +123,7 @@ import { perplexity_webProvider } from "./registry/perplexity/web/index.ts";
 import { minimaxProvider } from "./registry/minimax/index.ts";
 import { minimax_cnProvider } from "./registry/minimax/cn/index.ts";
 import { haiperProvider } from "./registry/haiper/index.ts";
+import { higgsfieldProvider } from "./registry/higgsfield/index.ts";
 import { bytezProvider } from "./registry/bytez/index.ts";
 import { blackboxProvider } from "./registry/blackbox/index.ts";
 import { blackbox_webProvider } from "./registry/blackbox/web/index.ts";
@@ -424,6 +425,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   minimax: minimaxProvider,
   "minimax-cn": minimax_cnProvider,
   haiper: haiperProvider,
+  higgsfield: higgsfieldProvider,
   bytez: bytezProvider,
   blackbox: blackboxProvider,
   "blackbox-web": blackbox_webProvider,
