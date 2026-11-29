@@ -801,6 +801,12 @@ function applyAntigravitySubscriptionInfoToPsd(
  * Persist Antigravity tier from live loadCodeAssist and Argon eligibility on quota refresh (not
  * only OAuth).
  *
+ * Reached only through `fetchAndPersistProviderLimits` — the usage panel's `GET
+ * /api/usage/<connectionId>` and the quota-cache sync. Chat traffic never gets here, because the
+ * one chat-side caller (`maybeSyncClaudeExtraUsageState`) returns early for anything that is not
+ * `claude`, so an exclusion list edited by hand survives until the next usage fetch and is
+ * rewritten then.
+ *
  * `deps.updateProviderConnection` exists so the write path can be exercised without a database;
  * production always uses the real updater.
  */
