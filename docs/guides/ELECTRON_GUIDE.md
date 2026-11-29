@@ -241,6 +241,12 @@ Uses `electron-updater` with the GitHub provider (`cheaper-inference/OmniRoute`)
 2. `prepare-electron-standalone.mjs` → re-stages into `.next/electron-standalone` and rewrites absolute paths inside `server.js` + `required-server-files.json` so the bundle is relocatable.
 3. `electron-builder` packages `main.js`, `preload.js`, `node_modules`, and `extraResources: { ../.next/electron-standalone → app }`.
 
+### Install with lifecycle scripts disabled
+
+Run `npm ci --ignore-scripts` in `electron/`. The desktop lockfile has no approved install hooks. The release workflow uses the same script-free root install for the shared standalone and the per-runner fallback, then hydrates platform optionals before packaging.
+
+`prepare:bundle` requires the staged `better-sqlite3` package and the Node-API prebuild for the host. For cross-packaging, set `ELECTRON_TARGET_PLATFORM` and `ELECTRON_TARGET_ARCHS` to match the installer targets. The Linux release uses `linux` and `x64,arm64` to check both glibc prebuilds.
+
 ### Build targets
 
 | OS      | Targets                                   |
