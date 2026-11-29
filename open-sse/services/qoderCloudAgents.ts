@@ -1,9 +1,8 @@
-import { createHash } from "node:crypto";
-
 import { FormData, Request as UndiciRequest } from "undici";
 import { z } from "zod";
 
 import { QODER_CLOUD_API_BASE } from "../config/providers/registry/qoder/imageModels.ts";
+import { opaqueTokenFingerprint } from "../utils/opaqueTokenFingerprint.ts";
 import { sleep } from "../utils/sleep.ts";
 
 const REQUEST_TIMEOUT_MS = 20_000;
@@ -147,7 +146,7 @@ type Setup = Awaited<ReturnType<typeof prepareSetup>>;
 const setups = new Map<string, Promise<Setup>>();
 
 function imageSetup(pat: string, stale?: Promise<Setup>): Promise<Setup> {
-  const key = createHash("sha256").update(pat).digest("hex");
+  const key = opaqueTokenFingerprint(pat);
   const cached = setups.get(key);
   if (cached && cached !== stale) return cached;
   if (setups.size >= SETUP_CACHE_LIMIT && !cached) {
