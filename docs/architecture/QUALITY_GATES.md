@@ -48,27 +48,51 @@ the omni-queue batch. A full run still runs it for every diff with code that is 
 A ready PR runs it, and `Gate / CI` requires it, when the diff touches the E2E surface; other
 PRs skip it. The surface is one classifier output, `e2eSurface`
 (`touchesE2eSurface()` in `scripts/quality/classify-pr-changes.mjs`), read by both the job's
-`if` and the admission condition:
+`if` and the admission condition. It reads what the PR changes on top of the base tip: the files
+of the merge commit the run checks out, against its first parent
+(`scripts/quality/pr-merge-files.mjs`, passed with `--e2e-surface-from`). The other flags read
+`base.sha..head.sha`, and on a PR behind its base that diff also lists, reversed, what the base
+changed since the branch point (#21344, 103 commits behind: 333 files against 8). When the merge
+commit's list cannot be read, `e2eSurface` is `true`. The surface:
 
 - the interface: the `ui` change domain (`src/app/(dashboard)/**` and
   `src/shared/components/**`), the rest of `src/app/**` without `src/app/api/**` and without
   the route handlers (the pages outside the dashboard, the layouts, `globals.css`, the error
   pages) and the vendored kit `packages/ui-kit/**`, in each case without their tests and
   documents;
-- the suite's own files: `tests/e2e/**`, `playwright.config.*`,
-  `scripts/quality/balance-e2e-shards.mjs`, `config/quality/e2e-timings.json` and
-  `scripts/dev/run-next-playwright.mjs` (the server Playwright starts).
+- the entries every page goes through: `src/proxy.ts` and `src/server/authz/**` (the authz
+  pipeline decides access to every page, the way to `/login` included), `next.config.*`,
+  `postcss.config.*`, `package-lock.json` (a bump of `next`, `react` or `@playwright/test`
+  changes the app or the suite's own runner), `src/i18n/request.ts` and
+  `src/i18n/routeNamespaces.generated.json`, without their tests and documents;
+- the suite's own files: `tests/e2e/**` without the `*.test.*` files there (`ecosystem`,
+  `protocol-clients` and `system-failover` belong to other jobs; Playwright's `testMatch` is
+  `**/*.spec.ts`, so what counts is the specs and the modules beside them that they import),
+  `playwright.config.*`, `scripts/quality/balance-e2e-shards.mjs`,
+  `config/quality/e2e-timings.json` and `scripts/dev/run-next-playwright.mjs` (the server
+  Playwright starts).
 
 Left out on purpose, so such a PR still meets the E2E specs first in the omni-queue batch:
 
-- `src/i18n/messages/en.json`: a catalog-only diff is not code, so the build the E2E job needs
-  does not run for it, and the translation wave belongs to the release;
+- `package.json` alone: its scripts change often and do not change the app (a dependency bump
+  also changes `package-lock.json`, which counts);
+- `public/**`: static files the server serves as they are;
+- `src/i18n/messages/**`: a catalog-only diff is not code, so the build the E2E job needs does
+  not run for it, and the translation wave belongs to the release;
 - shared hooks and stores outside those paths: no path prefix delimits them without an import
   graph;
 - backend code: `src/app/api/**` and every Next route handler
   (`route.ts`, `.tsx`, `.js`, `.mjs`) elsewhere under `src/app/**`, such as `src/app/a2a/route.ts`
   and `src/app/healthz/route.ts`. A handler under `src/app/(dashboard)/**` stays in the `ui`
   domain.
+
+PRs that owe the nine shards before `Gate / CI` since this condition, besides feature PRs on the
+surface:
+
+- the release PR to `main`, once it leaves draft: its merge commit carries the whole cycle;
+- the sync-back PRs (`main` into the next `release/vX.Y.Z`) whose merge brings an interface
+  file or one of the entries above;
+- the robot PR from `chore/derived-refresh` when it changes `config/quality/e2e-timings.json`.
 
 Each JSON receipt identifies the checked-out SHA, workflow run and attempt.
 The CLI rejects a checkout/event SHA mismatch. Workflow tests bind policy membership
@@ -787,7 +811,7 @@ into invisible flakes:
 
 | Runner           | Policy                                                                                                     | Why                                                                                                                    |
 | ---------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Playwright (e2e) | `retries: 1` in CI only, with `trace: on-first-retry`                                                      | Browser/network timing is genuinely nondeterministic; one retry with a trace turns a flake into a diagnosable artifact |
+| Playwright (e2e) | `retries: 2` in CI only, with `trace: on-first-retry`                                                      | Browser/network timing is genuinely nondeterministic; any retry with a trace turns a flake into a diagnosable artifact |
 | Vitest           | NO global retry. A proven-flaky test gets an explicit per-test retry (visible in the diff, reviewed in PR) | Keeps the quarantine list in the repo, never opaque                                                                    |
 | node:test (unit) | NO retry, ever                                                                                             | A flaky unit test is a bug in the test — fix it, don't re-roll it                                                      |
 

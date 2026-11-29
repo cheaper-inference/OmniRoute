@@ -518,7 +518,8 @@ test("ci.yml gates every full-matrix job on the queue candidate, not on PR readi
 // PR's change was the omni-queue batch. #21442 changed the create-key modal, was green on its
 // own (E2E skipped by design) and failed tests/e2e/api-keys-flow.spec.ts in batch b89, which
 // cost a bisection. A PR whose diff touches the E2E surface (the classifier's e2eSurface: the
-// ui domain or the suite's own files) now owes the matrix itself.
+// interface, an entry every page goes through or the suite's own files) now owes the matrix
+// itself.
 const E2E_SKIPPED_OR_WORSE = ["skipped", "failure", "cancelled", "pending"];
 const prOutputs = (patch = {}) => ({
   code: "true",

@@ -14,7 +14,7 @@ const CONDITIONS = new Set([
   "code-or-i18n",
   "code-e2e",
   "pr",
-  // Full matrix (2026-10-27): the heavy lanes (E2E, Electron, package, ecosystem,
+  // Full matrix (2026-10-27): the heavy lanes (Electron, package, ecosystem,
   // protocol clients, Bun) run on push / dispatch / merge_group and on the
   // Mergify merge-queue candidate, not on every push to an ordinary PR. The org's Free
   // plan caps hosted runners at 20 concurrent jobs and those lanes were ~18 of each
@@ -23,7 +23,8 @@ const CONDITIONS = new Set([
   // Browser E2E (2026-11-29). On the full matrix it applies to every diff with code that is not
   // tests-only, as full-code-e2e did. On an ordinary pull request it applies when the diff
   // touches the E2E surface (changes.outputs.e2eSurface, from classify-pr-changes.mjs: the
-  // interface or the suite's own files): while E2E ran only on the full matrix, a PR that broke
+  // interface, an entry every page goes through or the suite's own files, read from the PR's
+  // merge commit): while E2E ran only on the full matrix, a PR that broke
   // a spec was green on its own and red in the omni-queue batch (#21442, b89). Elsewhere a skip
   // passes, while a failure or a cancel still fails the gate. Must stay identical to the
   // test-e2e job's `if` in ci.yml.
