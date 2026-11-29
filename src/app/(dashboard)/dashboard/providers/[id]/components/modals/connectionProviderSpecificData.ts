@@ -1,3 +1,4 @@
+import type { ByteplusEndpointMode } from "@omniroute/open-sse/config/byteplus.ts";
 import { parseExcludedModelsInput, parseRoutingTagsInput } from "../../providerInputParsers";
 import {
   assignCcCompatibleRequestDefaults,
@@ -23,6 +24,7 @@ type FormData = QuotaScrapingFieldValues &
     ccCompatibleRedactThinking: boolean;
     ccCompatibleSummarizeThinking: boolean;
     commandCodeZdrEnabled?: boolean;
+    endpointMode?: ByteplusEndpointMode;
     consoleApiKey: string;
     customUserAgent: string;
     huggingfaceBillTo: string;
@@ -50,6 +52,26 @@ type ProviderSpecificData = Record<string, unknown>;
 // newApiUserId (the New-Api-User header value). See agentrouterQuotaFetcher.ts.
 // tokenrouter stores its optional Management Key here (open-sse/services/usage/tokenrouter.ts).
 const CONSOLE_API_KEY_PROVIDERS = new Set(["bailian-coding-plan", "agentrouter", "tokenrouter"]);
+
+export function getByteplusConnectionSettings(
+  provider: string | undefined,
+  formData: Pick<FormData, "endpointMode" | "validationModelId">
+): ProviderSpecificData {
+  if (provider !== "byteplus") return {};
+  return {
+    endpointMode: formData.endpointMode,
+    validationModelId: formData.validationModelId?.trim() || null,
+  };
+}
+
+function assignValidationSettingsOnEdit(o: {
+  provider: string | undefined;
+  formData: Pick<FormData, "endpointMode" | "validationModelId">;
+  target: ProviderSpecificData;
+}) {
+  if (o.formData.validationModelId) o.target.validationModelId = o.formData.validationModelId;
+  Object.assign(o.target, getByteplusConnectionSettings(o.provider, o.formData));
+}
 
 export function assignM365RefreshToken(
   provider: string | undefined,
@@ -91,7 +113,7 @@ export function buildAddProviderSpecificData(options: {
     isCloudflare,
     isCcCompatible,
   } = options;
-  const data: ProviderSpecificData = {};
+  const data = getByteplusConnectionSettings(provider, formData);
   if (formData.customUserAgent.trim()) data.customUserAgent = formData.customUserAgent.trim();
   openRouterPreset.applyTo(data);
   if (formData.routingTags.trim()) data.tags = parseRoutingTagsInput(formData.routingTags);
@@ -195,7 +217,7 @@ export function assignEditApiKeyProviderSpecificData(options: {
   }
   assignCommandCodeZdrOnEdit(o.provider, o.formData, o.target);
   assignQuotaScrapingProviderData(o.provider, o.formData, o.target);
-  if (o.formData.validationModelId) o.target.validationModelId = o.formData.validationModelId;
+  assignValidationSettingsOnEdit(o);
   if (o.isGooglePse) o.target.cx = o.formData.cx.trim() || undefined;
   if (o.provider === "aws-polly") {
     o.target.accessKeyId = o.formData.awsAccessKeyId.trim() || undefined;

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BYTEPLUS_ENDPOINT_MODES } from "@omniroute/open-sse/config/byteplus.ts";
 import {
   OPENROUTER_PRESET_MAX_LENGTH,
   isOpenRouterPresetValue,
@@ -28,6 +29,7 @@ const CACHE_PASSTHROUGH_VALUES = new Set(["strip", "openai-format", "claude-form
 const REASONING_CONTROL_VALUES = new Set(["chat-template", "openai"]);
 const PEAK_HOUR_PROTECTION_MODES = new Set(["block", "avoid"]);
 const PEAK_HOUR_PROTECTION_DAYS = new Set(["mon", "tue", "wed", "thu", "fri", "sat", "sun"]);
+const endpointModeSchema = z.enum(BYTEPLUS_ENDPOINT_MODES).optional();
 export const MAX_PROVIDER_SPECIFIC_TIMEOUT_MS = 86_400_000; // 24h — operator cap, anti-DoS
 
 /** Shared guard for optional positive-number providerSpecificData knobs. */
@@ -231,6 +233,13 @@ export function validateProviderSpecificData(
   if (!data) return;
 
   validateQuotaEndpointField(data.quotaEndpoint, ctx);
+  if (!endpointModeSchema.safeParse(data.endpointMode).success) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "providerSpecificData.endpointMode must be standard or coding",
+      path: ["endpointMode"],
+    });
+  }
 
   const gheUrl = data.gheUrl;
   if (gheUrl !== undefined) {
