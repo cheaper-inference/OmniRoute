@@ -304,7 +304,7 @@ function normalizeStatus(value: string | null): string {
   return (value || "").trim().toLowerCase();
 }
 function isTerminalConnectionStatus(connection: { testStatus?: string | null }): boolean {
-  const status = normalizeStatus(connection.testStatus);
+  const status = normalizeStatus(connection.testStatus ?? null);
   return status === "credits_exhausted" || status === "banned" || status === "expired";
 }
 
