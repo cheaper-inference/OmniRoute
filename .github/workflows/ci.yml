@@ -1151,7 +1151,10 @@ jobs:
     # one day the mean was 19 min and the slowest 24; 19 of them (26%) ended within 3 min of
     # the limit. A shard whose steps had all passed (tests 19 min, raw coverage upload 4 min)
     # died as job-timeout `cancelled` (run 43651743993) and failed Gate / CI until a re-run.
-    timeout-minutes: 35
+    # 42, not 35 (2026-11-29): the 35 minutes still belong to the steps that decide. The other 7
+    # are the ceilings of the two shadow steps at the end of the job (4 + 2, and one to spare):
+    # a step ceiling fails only its step, but the job ceiling cancels the job, shadow or not.
+    timeout-minutes: 42
     # needs: changes (not build) — this job never downloads the next-build artifact;
     # gating it on Build only serialized ~20min of wall-clock for nothing. Jobs that
     # DO consume the artifact (e2e, package-artifact, electron-package-smoke) keep
@@ -1244,6 +1247,37 @@ jobs:
         with:
           name: failed-unit-coverage-${{ github.run_attempt }}-${{ matrix.shard }}
           path: coverage-shard/*.json
+          if-no-files-found: error
+      # SHADOW of the per-shard coverage merge. The shard folds the artifact it has just sealed
+      # into one partial aggregate, with the verification and the fold the Coverage job runs on
+      # every raw input (prepare-v8-coverage.mjs merge-shard), and uploads it as its own
+      # artifact. Nothing decides on it: the Coverage job compares it with the aggregate it
+      # builds itself (docs/architecture/QUALITY_GATES.md, "Shadow: coverage merged per shard").
+      # Both steps come after the raw artifact is sealed and uploaded, may fail without failing
+      # the shard (a failure is a warning with its reason), and have their own ceilings.
+      - name: Merge shard coverage into a partial (shadow)
+        id: coverage_partial
+        continue-on-error: true
+        timeout-minutes: 4
+        env:
+          TEST_SHARD: ${{ matrix.shard }}/8
+        run: |
+          if ! node scripts/ci/prepare-v8-coverage.mjs merge-shard coverage-shard-upload coverage-partial-upload "$TEST_SHARD" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_WORKSPACE" > coverage-partial-summary.json 2> coverage-partial.log; then
+            cat coverage-partial.log
+            echo "::warning title=Coverage shadow::merge-shard failed on shard $TEST_SHARD: $(tail -n 1 coverage-partial.log)"
+            exit 1
+          fi
+          cat coverage-partial.log coverage-partial-summary.json
+      - name: Upload shard partial coverage (shadow)
+        if: ${{ steps.coverage_partial.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: coverage-partial-${{ github.run_attempt }}-${{ matrix.shard }}
+          path: coverage-partial-upload/
+          compression-level: 0
+          retention-days: 3
           if-no-files-found: error
 
   test-bun-sqlite:
@@ -1520,6 +1554,64 @@ jobs:
             coverage/coverage-selection.json
             coverage/coverage-preparation.json
             coverage/lcov.info
+          if-no-files-found: warn
+      # SHADOW of the per-shard coverage merge. The report above folded every raw input of every
+      # shard; these steps fold the eight partials the shards merged themselves (combine), render
+      # the same report without thresholds into its own directory, and compare the two: the four
+      # totals, the execution count at every offset of every function, the files that differ.
+      # They are the last steps of the job, run only when everything above passed, may fail
+      # without failing the job (a failure is a warning with its reason) and nothing reads their
+      # result. Criterion for switching the job to the per-shard merge:
+      # docs/architecture/QUALITY_GATES.md, "Shadow: coverage merged per shard".
+      - name: Download shard partial coverage (shadow)
+        continue-on-error: true
+        timeout-minutes: 3
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: coverage-partial-*
+          path: coverage-partials/
+          merge-multiple: false
+      - name: Combine partials and compare with the reference (shadow)
+        continue-on-error: true
+        timeout-minutes: 8
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+          # Serial: a partial is as large as the whole aggregate, one in memory at a time.
+          V8_PREPARE_WORKERS: "1"
+          RUN_HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: |
+          warn() { echo "::warning title=Coverage shadow::$1"; }
+          mkdir -p coverage-shadow
+          if ! node scripts/ci/prepare-v8-coverage.mjs combine coverage-partials coverage-shadow-verified 8 "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_WORKSPACE" coverage/coverage-selection.json "$RUN_HEAD_SHA" "$GITHUB_REPOSITORY" > coverage-shadow/coverage-combination.json 2> coverage-shadow/combine.log; then
+            cat coverage-shadow/combine.log
+            warn "combine failed: $(tail -n 1 coverage-shadow/combine.log)"
+            exit 1
+          fi
+          cat coverage-shadow/combine.log coverage-shadow/coverage-combination.json
+          # The reporter and the exclusions of the report that decides; no threshold, no lcov.
+          npx c8 report \
+            --temp-directory coverage-shadow-verified \
+            --reports-dir coverage-shadow \
+            --merge-async \
+            --reporter=json-summary \
+            --exclude=tests/** \
+            --exclude=**/*.test.* \
+            || { warn "the report of the per-shard aggregate failed"; exit 1; }
+          if ! node scripts/ci/compare-v8-coverage-shadow.mjs coverage-shards-verified/coverage-merged.json coverage-shadow-verified/coverage-merged.json coverage/coverage-summary.json coverage-shadow/coverage-summary.json coverage/coverage-preparation.json coverage-shadow/coverage-combination.json coverage-shadow/coverage-shadow-compare.json "$GITHUB_WORKSPACE"; then
+            warn "the comparison could not be made"
+            exit 1
+          fi
+      - name: Upload shadow comparison
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: coverage-shadow-compare
+          path: |
+            coverage-shadow/coverage-shadow-compare.json
+            coverage-shadow/coverage-combination.json
+            coverage-shadow/coverage-summary.json
+          retention-days: 14
           if-no-files-found: warn
 
   sonarqube:

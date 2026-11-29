@@ -14,11 +14,15 @@ test("the final coverage report merges incrementally without dropping the gate",
         .map((step) => step.run || "")
         .filter((run) => /npx c8(?: report)?\s/.test(run))
   );
-  // The shards only write raw V8 coverage; the aggregate report is the single c8 run.
-  assert.equal(runs.length, 1);
+  // The shards only write raw V8 coverage. Two steps render a report: the one that decides,
+  // and the shadow of the per-shard merge, which reports the same way but gates nothing.
+  assert.equal(runs.length, 2);
   for (const run of runs) assert.match(run, /--merge-async\b/);
   assert.ok(runs.every((run) => !run.includes("npm run test:unit:ci:shard")));
-  const aggregate = runs.find((run) => run.includes("npx c8 report"));
+  const gated = runs.filter((run) => run.includes("--check-coverage"));
+  assert.equal(gated.length, 1, "exactly one report enforces the thresholds");
+  const [aggregate] = gated;
+  assert.match(aggregate, /npx c8 report/);
   assert.match(aggregate, /--check-coverage\b/);
   assert.match(aggregate, /--statements 60 --lines 60 --functions 60 --branches 60/);
 });

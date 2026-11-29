@@ -1396,11 +1396,8 @@ async function main() {
       selection,
       runHeadSha,
       repository,
-      // A partial is one input per shard, each the size of the whole aggregate: threads pay
-      // off long before the input count "auto" waits for.
-      workers:
-        process.env.V8_PREPARE_WORKERS ||
-        String(Math.min(availableParallelism(), DEFAULT_VERIFY_WORKERS)),
+      // One input per shard: under the input count "auto" waits for, so serial unless asked.
+      workers: process.env.V8_PREPARE_WORKERS || "auto",
       onLayoutConflict: (observation) =>
         console.error(`[coverage-evidence] Layout conflict: ${JSON.stringify(observation)}`),
       onVerification: announce,

@@ -2457,6 +2457,14 @@ const PRE_EXISTING_ADVISORY = new Map([
   ["quality.yml:fast-gates:Install security scanners (gitleaks/osv/oasdiff)", "install"],
   // TS7 shadow: the 6.x typecheck and the TS7 ratchet in the bag stay authoritative.
   ["quality.yml:fast-gates:Typecheck (core) — TS7 native shadow (advisory)", "shadow"],
+  // Coverage shadow (merge per shard): the report, its thresholds and the coverage ratchet stay
+  // authoritative; these steps come after them and nothing reads their result
+  // (tests/unit/build/ci-coverage-shadow.test.mjs).
+  ["ci.yml:test-unit:Merge shard coverage into a partial (shadow)", "shadow"],
+  ["ci.yml:test-unit:Upload shard partial coverage (shadow)", "shadow"],
+  ["ci.yml:test-coverage:Download shard partial coverage (shadow)", "shadow"],
+  ["ci.yml:test-coverage:Combine partials and compare with the reference (shadow)", "shadow"],
+  ["ci.yml:test-coverage:Upload shadow comparison", "shadow"],
 ]);
 // Jobs advisory before this task, for their own reasons, on every event (literal `true`).
 const PRE_EXISTING_ADVISORY_JOBS = new Map([
