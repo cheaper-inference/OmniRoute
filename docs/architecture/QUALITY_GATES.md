@@ -613,10 +613,22 @@ touched** (`scripts/check/newCodeMode.mjs`: the merge-base is materialized in a 
   innocent PR; the drift is re-frozen at release reconciliation and watched by the headroom job.
 
 `check:file-size` uses the base ref on its own terms (`scripts/check/check-file-size.mjs`, #8522):
-it checks every source and test file in the tree, reads each one's line count at the PR base
-with `git show`, and fails a file only when it grows past the larger of its baseline ceiling
-(`frozen` / `testFrozen`, or `cap` / `testCap` for a file outside the baseline) and its base
-size. A file that already drifted on the base therefore never reds an innocent PR.
+it checks every source and test file in the tree and reads each one's line count at the PR base
+with `git show`. A file frozen in the baseline (`frozen` / `testFrozen`) that exists on the
+base fails as soon as it grows past its base size, whatever the headroom up to its frozen
+ceiling: in PR mode a frozen file does not grow (delta <= 0). Any other file fails only when it
+grows past the larger of its ceiling (the frozen size for a frozen file the base does not have,
+`cap` / `testCap` for a file outside the baseline) and its base size. A file that already
+drifted on the base therefore never reds an innocent PR, and the failure message gives the base
+and current sizes and how many lines to cut.
+
+Why delta <= 0 rather than "up to the frozen ceiling": the headroom between a frozen file's size
+and its ceiling is a budget the open PRs compete for. Two PRs that each fit it overflow it
+together in the merge-queue candidate, which reds the batch and starts a bisection. A per-PR
+delta <= 0 composes: the deltas of a batch sum to <= 0 too. An omni-queue candidate is checked
+against its candidate base (see below), so there the rule judges the batch's summed delta; the
+`ci.yml` lint job and the other absolute runs (no `--base-ref`) still allow growth up to the
+frozen ceiling.
 
 `check:boundary:ratchet` applies the same rule to its single number
 (`scripts/quality/measure-boundary.mjs --ratchet --base-ref <sha>`): on PR events both
