@@ -53,7 +53,7 @@ function readOctal(block: Buffer, start: number, length: number): number {
   const text = cString(block, start, length).trim();
   if (text === "") return 0;
   if (!/^[0-7]+$/.test(text)) throw invalid();
-  const value = parseInt(text, 8);
+  const value = Number.parseInt(text, 8);
   if (!Number.isSafeInteger(value)) throw invalid();
   return value;
 }
