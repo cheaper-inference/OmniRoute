@@ -247,6 +247,24 @@ jobs:
           # stale per-file verdicts, which is exactly how 215 pre-existing errors stayed
           # invisible for a whole cycle. Exact key or a cold full lint (~13 min) — never a
           # partial cache from another configuration.
+      # gitleaks for the impacted unit tests below, not for an audit (the secret scan runs in ci.yml
+      # quality-extended): tests/unit/build/check-secrets.test.ts skips its gitleaks cases when the
+      # binary is absent, and the ci.yml unit shards do not install it. Same pinned version and
+      # authenticated download as ci.yml (gh release download, 5000 req/hr); a failed install leaves
+      # those cases skipped, as before C7.
+      - name: Install gitleaks for the impacted unit tests
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          mkdir -p "$HOME/.local/bin"
+          GITLEAKS_VERSION=v8.30.1
+          rm -rf /tmp/gl && mkdir -p /tmp/gl
+          gh release download "$GITLEAKS_VERSION" --repo gitleaks/gitleaks --pattern '*linux_x64.tar.gz' --dir /tmp/gl
+          tar -xzf /tmp/gl/*linux_x64.tar.gz -C "$HOME/.local/bin" gitleaks
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/gitleaks" version || true
       - name: Forgotten sibling tests (advisory)
         env:
           GITHUB_BASE_SHA: ${{ github.event.pull_request.base.sha || needs.changes.outputs.candidateBase }}

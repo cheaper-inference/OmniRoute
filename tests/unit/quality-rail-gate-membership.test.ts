@@ -21,12 +21,49 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { load } from "js-yaml";
+import { loopGateArrays } from "../../scripts/quality/release-green-static-profile.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const read = (file: string) =>
   fs.readFileSync(path.join(repoRoot, ".github/workflows", file), "utf-8");
 const quality = read("quality.yml");
 const ci = read("ci.yml");
+type Step = { name?: string; run?: string; if?: string; "continue-on-error"?: unknown };
+type Job = { steps?: Step[]; "continue-on-error"?: unknown };
+const ciJobs = (load(ci) as { jobs: Record<string, Job> }).jobs;
+const NON_FAIL_FAST = "${{ !cancelled() }}";
+// The one step-level advisory the profile allows: external state, on an omni-queue candidate only.
+const CANDIDATE_ADVISORY =
+  "${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/omni-queue/') }}";
+
+/** The ci.yml step of `job` whose `run` has a line matching `line`, asserted to block. */
+function blockingStep(job: string, line: RegExp, gate: string): Step {
+  const found = (ciJobs[job]?.steps ?? []).filter((s) =>
+    String(s.run ?? "")
+      .split("\n")
+      .some((l) => line.test(`run: ${l.trim()}`) || line.test(`- run: ${l.trim()}`))
+  );
+  assert.equal(found.length, 1, `ci.yml ${job}: one step runs ${gate}`);
+  const [step] = found;
+  assert.equal(ciJobs[job]["continue-on-error"], undefined, `ci.yml ${job} keeps its verdict`);
+  const advisory = step["continue-on-error"];
+  assert.ok(
+    advisory === undefined || (gate === "vuln-ratchet" && advisory === CANDIDATE_ADVISORY),
+    `${gate} must block (continue-on-error: ${String(advisory)})`
+  );
+  // Runs on every event of the job (or, for the PR-metadata check, on every pull request), and
+  // after an earlier red step: never skipped by a condition of its own.
+  const cond = step.if ?? "";
+  assert.ok(
+    cond === "" ||
+      cond === NON_FAIL_FAST ||
+      (gate === "ai-attribution" &&
+        cond === "${{ !cancelled() && github.event_name == 'pull_request' }}"),
+    `${gate} must not be skipped by its condition: ${cond}`
+  );
+  return step;
+}
 
 /** Extract one top-level job block from a workflow (2-space indented key). */
 function jobBlock(workflow: string, job: string, file = "quality.yml"): string {
@@ -39,16 +76,9 @@ function jobBlock(workflow: string, job: string, file = "quality.yml"): string {
 
 /** The gate names of the fast-gates loop arrays (gates=(…), new_code_gates=(…)). */
 function loopGates(block: string): Set<string> {
-  return new Set(
-    [...block.matchAll(/(?:^|\n)\s*(?:gates|new_code_gates)=\(([\s\S]*?)\n\s*\)/g)].flatMap(
-      (match) =>
-        match[1]
-          .replace(/#[^\n]*/g, "")
-          .trim()
-          .split(/\s+/)
-          .filter(Boolean)
-    )
-  );
+  const steps = (load(quality) as { jobs: Record<string, Job> }).jobs["fast-gates"].steps ?? [];
+  assert.ok(block.length > 0);
+  return new Set(steps.flatMap((s) => loopGateArrays(s.run).flat()));
 }
 
 // gate → [ci.yml job, the command line that runs it there].
@@ -106,6 +136,8 @@ test("each gate quality.yml shared with ci.yml runs in its ci.yml job only", () 
   assert.ok(fast.size > 0, "the fast-gates loop arrays are parsed");
   for (const [gate, [job, line]] of Object.entries(MOVED_TO_CI)) {
     assert.match(jobBlock(ci, job, "ci.yml"), line, `ci.yml ${job} must run ${gate}`);
+    // …in a step that blocks there (no continue-on-error, no condition that skips it).
+    blockingStep(job, line, gate);
     assert.ok(!fast.has(gate), `${gate} must not run again in quality.yml fast-gates`);
   }
   // The three typechecks were literal steps of the loop, not array entries.
@@ -115,6 +147,26 @@ test("each gate quality.yml shared with ci.yml runs in its ci.yml job only", () 
   // A plain `cycles` entry would run check-cycles.mjs without --ratchet, which exits 1 on ANY
   // cycle (#15306): neither loop array may carry it.
   assert.ok(!fast.has("cycles"));
+});
+
+test("ci.yml Lint is non-fail-fast like the loop its gates came from (#8542)", () => {
+  // A red gate must not hide the next one. On an omni-queue candidate that decides the
+  // classification: a base red on one gate and a batch that adds a second failure must show both,
+  // or the batch reads as base-red (a pause) instead of pr-red (bisection).
+  const steps = ciJobs.lint.steps ?? [];
+  const firstGate = steps.findIndex((s) => s.run === "npm run check:node-runtime");
+  assert.ok(firstGate > 0, "Lint starts its gates after the npm ci step");
+  const gates = steps.slice(firstGate).filter((s) => typeof s.run === "string");
+  assert.ok(gates.length >= 30, `Lint gate steps (${gates.length})`);
+  for (const step of gates) {
+    assert.match(
+      String(step.if ?? ""),
+      /^\$\{\{ (!cancelled\(\)( && .+)?|always\(\)) \}\}$/,
+      `${step.name ?? step.run}: runs after an earlier red step`
+    );
+  }
+  // The setup steps keep the default: nothing runs on a checkout or an install that failed.
+  for (const step of steps.slice(0, firstGate)) assert.equal(step.if, undefined, String(step.uses));
 });
 
 test("the gates only quality.yml runs stay in fast-gates", () => {

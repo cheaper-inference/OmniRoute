@@ -635,4 +635,9 @@ test("provider asset provenance gate runs once, in the blocking ci.yml Lint job"
   assert.match(ci, /pull_request:\s*\n\s*branches: \[main, "release\/\*\*"\]/);
   const quality = readFileSync(join(REPO_ROOT, ".github/workflows/quality.yml"), "utf8");
   assert.doesNotMatch(quality, /\bprovider-asset-provenance\b/);
+  // Lint is non-fail-fast since C7: an earlier red Lint step does not skip this gate.
+  assert.match(
+    ciLintJob,
+    /- run: npm run check:provider-asset-provenance\n\s+if: \$\{\{ !cancelled\(\) \}\}/
+  );
 });

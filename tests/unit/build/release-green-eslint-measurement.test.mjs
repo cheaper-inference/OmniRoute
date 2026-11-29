@@ -125,11 +125,16 @@ test("the lint job produces the ESLint artifact even after an earlier lint step 
   assert.equal(steps[report]?.run, "npm run lint:json -- --max-warnings 0");
   const upload = steps.findIndex((step) => step.name === "Upload ESLint results");
   assert.ok(report > 0 && upload > report);
-  const failable = steps
-    .slice(0, report)
-    .filter((step) => step.run && !runsAfterFailure(step))
-    .map((step) => step.run);
-  assert.ok(failable.length > 0, "the report really follows failable lint steps");
+  // C7: the Lint gates are non-fail-fast, so every gate step before the report also runs after a
+  // failed step; the report must still follow real gate steps (check:node-runtime, audit:deps),
+  // and the steps that can skip it are only the setup ones (checkout, setup-node, npm ci).
+  const gatesBefore = steps.slice(0, report).filter((step) => step.run);
+  assert.ok(gatesBefore.length > 0, "the report really follows failable lint steps");
+  assert.deepEqual(
+    gatesBefore.filter((step) => !runsAfterFailure(step)).map((step) => step.run),
+    [],
+    "no gate before the report can skip it"
+  );
   assert.ok(runsAfterFailure(steps[report]), "ESLint (JSON report) runs after a failed step");
   assert.ok(runsAfterFailure(steps[upload]), "the upload runs after a failed step");
   const cache = steps.find((step) => step.name === "Restore ESLint file cache");

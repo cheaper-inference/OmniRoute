@@ -2519,6 +2519,8 @@ const PRE_EXISTING_ADVISORY = new Map([
   ["ci.yml:coverage-pr-comment:Download coverage artifact", "artifact"],
   ["ci.yml:test-e2e:Upload test results to Trunk (advisory)", "upload"],
   ["ci.yml:ci-summary:Download i18n results", "artifact"],
+  // gitleaks for the impacted unit tests (check-secrets.test.ts skips its cases without it).
+  ["quality.yml:fast-gates:Install gitleaks for the impacted unit tests", "install"],
   // TS7 shadow: the 6.x typecheck and the TS7 ratchet in the bag stay authoritative.
   ["quality.yml:fast-gates:Typecheck (core) — TS7 native shadow (advisory)", "shadow"],
 ]);
@@ -3039,10 +3041,11 @@ test("a workflow_dispatch of an omni-queue ref is not a candidate", (t) => {
   assert.equal(res.code, 1, "a bag gate blocks a dispatch");
 });
 
-test("ci.yml installs the pinned gitleaks, osv-scanner and oasdiff once; quality.yml none", () => {
+test("ci.yml and quality.yml install the same pinned scanners where they are used", () => {
   // A scanner release during a batch's CI must not red check:secrets / check:openapi-breaking on
-  // the candidate (those gates judge the tree). C7: they run once, in ci.yml quality-extended, so
-  // one install there is the only one; quality.yml runs no scanner audit and installs none.
+  // the candidate (those gates judge the tree), nor give one tool two versions on one candidate.
+  // C7: the audits run once, in ci.yml quality-extended; quality.yml keeps gitleaks only, for the
+  // impacted unit tests of fast-gates (check-secrets.test.ts skips its gitleaks cases without it).
   const TOOLS = { "gitleaks/gitleaks": "gitleaks", "google/osv-scanner": "osv-scanner" };
   const toolOf = (repo) => TOOLS[repo] ?? (/\/oasdiff$/i.test(repo) ? "oasdiff" : null);
   const installs = {};
@@ -3068,8 +3071,10 @@ test("ci.yml installs the pinned gitleaks, osv-scanner and oasdiff once; quality
   for (const [tool, sites] of Object.entries(installs)) {
     assert.deepEqual(
       sites.map(([where]) => where),
-      ["ci.yml:quality-extended"],
-      `${tool}: installed once, where its audits run`
+      tool === "gitleaks"
+        ? ["ci.yml:quality-extended", "quality.yml:fast-gates"]
+        : ["ci.yml:quality-extended"],
+      `${tool}: installed once per job that uses it`
     );
     for (const [where, tag] of sites) {
       assert.match(tag, /^v\d+\.\d+\.\d+$/, `${tool} at ${where} is pinned, not ${tag}`);
