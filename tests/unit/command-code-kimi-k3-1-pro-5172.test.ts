@@ -30,7 +30,7 @@ test("command-code static catalog lists Kimi K3.1 Pro with reasoning metadata", 
   assert.equal(row.name, "Kimi K3.1 Pro (CC)");
   assert.equal(row.supportsReasoning, true);
   assert.equal(row.contextLength, 1_048_576);
-  assert.equal(row.maxOutputTokens, 384_000);
+  assert.equal(row.maxOutputTokens, 200_000);
   // Same effort vocabulary as every other reasoning row on this provider.
   const sibling = findRow(command_codeProvider.models, "moonshotai/Kimi-K2.6");
   assert.ok(sibling, "moonshotai/Kimi-K2.6 sibling must still be registered");
