@@ -1895,6 +1895,8 @@ npm run queue -- bless <base> --sha <sha> --reason <text>   # workflow_dispatch 
 npm run queue -- why <PR>                          # eligibility verdict and reasons
 npm run queue -- history [--base <branch>] [--limit <n>]
 npm run queue -- history --archive --since <YYYY-MM-DD> [--until <YYYY-MM-DD>] [--base <branch>] [--bisections] [--max-snapshots <n>]
+npm run queue -- ready [--base <branch>] [--out <dir>] [--external] [--plans <dir>]
+npm run queue -- approve --list <file.json> [--only 1,3,5] [--dry-run] [--include-agent-surface]
 ```
 
 `add` only applies the label: the approval is recorded by the `approval` job, under the identity
@@ -1981,6 +1983,51 @@ to the repository); the tick checks no approver for them. Only `bless` checks th
 and the triggering actor are both in `approvers`. A resume never blesses anything by itself: the
 batch in flight is followed again, and before it is blessed every check of [Before the land status
 is written](#before-the-land-status-is-written) runs again.
+
+### Block approval: `ready` and `approve`
+
+The owner approves many PRs with one OK on a list pinned to their head SHAs
+(`scripts/merge-queue/ready.mjs`).
+
+1. The session that runs the queue runs `npm run queue -- ready --base <branch>`. It lists the
+   open PRs of that base that do not carry the queue label yet and could take it now: every gate
+   of `prChecksRequired` green on the head, `mergeable` true (a mergeability GitHub has not
+   computed yet is `mergeable-unknown`), no blocking label, not parked, no open release-freeze for
+   the base and no open `base-red` issue titled for it. The chain must also be clean: the head
+   merges onto the base tip, then onto the tip plus each labeled PR whose files cross its own, in
+   number order (`git merge-tree --write-tree`, then `git commit-tree`, in the checkout the
+   command runs in, after fetching the tip and `refs/pull/<N>/head` into `refs/omni-queue-ready/*`).
+   An exit 1 with a tree written is a conflict (`chain-conflict`); anything else, including the
+   exit 1 git gives for an unknown commit, is `chain-error`, never a conflict.
+2. Each ready line is numbered and says: own session or external author; `needs
+protected-approved` (`protectedPaths`); `AGENT SURFACE` (`AGENTS.md`, `CLAUDE.md`,
+   `GEMINI.md`, `llm.txt`, `skills/**/SKILL.md`, or a file list GitHub cut short); the CodeQL
+   check when it is not green; the open SonarCloud issues of the PR (public
+   `api/issues/search`, `unknown` when it does not answer); and the other ready PRs that touch
+   the same files. The PRs that are not ready follow, each with its reasons. The list is written
+   as JSON (with the head SHAs) and markdown under `_artifacts/omni-queue/ready/` of the main
+   checkout (`--out` elsewhere). `ready` writes nothing on GitHub.
+3. `--external` keeps only PRs of authors outside `approvers` (the daily list of contributor
+   PRs) and adds the verdict and stars of the review plan
+   `_tasks/pipeline/prs/1-analyzed/<N>-*.plan.md` (`--plans` elsewhere; read-only), marked
+   `older head` when the plan reviewed another head.
+4. After the owner's OK on the screen, the same session runs
+   `npm run queue -- approve --list <file.json>`, or `--only 1,3,5` for some items. For each
+   item, in order, it reads the PR again and labels it only when the head is still the listed SHA
+   and every rule of step 1 still holds, with the PRs labeled earlier in the same run counted in
+   the chain. It applies `protected-approved` first when the PR needs it, then the queue label,
+   and refuses an item that needs `protected-approved` now when the list did not say so, or a PR
+   retargeted to another base. It reads the head again just before the first label and after the
+   last one: a head that moved gets the labels this run applied removed again (the `approval` job
+   binds the approval to the head of the label event). It stops at the first problem and prints
+   the PRs it labeled, the labels left on a PR when a label failed (`left on #<N>: …`), and the
+   ones it did not try. `--dry-run` prints what it would label.
+5. Agent surfaces stay out of the block: without `--only` they are skipped, and naming one with
+   `--only` needs `--include-agent-surface`, after the owner's explicit OK for that PR.
+
+The labels go out with the caller's `gh` token, so the `approval` job records the approval for
+that login, as for a label applied by hand. A push after the list changes the head: `approve`
+then refuses that item, and a new `ready` lists the new head.
 
 ## Shadow mode and live mode
 

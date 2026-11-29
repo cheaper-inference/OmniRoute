@@ -17,6 +17,13 @@
 //                                       from the commits of the state file (history-archive.mjs);
 //                                       --bisections prints one line per bisection instead;
 //                                       --max-snapshots <n> allows more than 600 snapshot reads
+//   npm run queue -- ready [--base <branch>] [--out <dir>] [--external] [--plans <dir>]
+//                                       the open PRs ready for the label, pinned to their head
+//                                       SHAs (JSON + numbered markdown); changes nothing
+//   npm run queue -- approve --list <file.json> [--only 1,3,5] [--dry-run]
+//                            [--include-agent-surface]
+//                                       label the items of a ready list whose head is still the
+//                                       listed SHA and that are still ready (ready.mjs)
 //   global: --repo <owner/repo>  (default: `gh repo view`)
 //
 // Token: `gh auth token` (execFile, never a shell). Reads state from contracts.STATE_BRANCH via
@@ -31,7 +38,7 @@
 // Exit codes: 0 success · 1 runtime/API error (or a partial failure of add/remove) · 2 usage.
 
 import { execFile } from "node:child_process";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { DEFAULT_CONFIG_PATH, isManagedBase, loadConfig } from "./config.mjs";
@@ -47,6 +54,7 @@ import {
   stateFilePath,
   validateState,
 } from "./contracts.mjs";
+import { createGit } from "./gitexec.mjs";
 import { createGitHubClient } from "./github.mjs";
 import {
   ArchiveRangeError,
@@ -54,6 +62,13 @@ import {
   readArchive,
   summarizeBisections,
 } from "./history-archive.mjs";
+import {
+  cmdApproveList,
+  cmdReady,
+  createChainChecker,
+  defaultPlansDir,
+  readPrGates,
+} from "./ready.mjs";
 
 export const QUEUE_WORKFLOW = "omni-queue.yml";
 
@@ -95,24 +110,59 @@ export const USAGE = [
   "          [--bisections]                   one JSON line per bisection of those events instead",
   "          [--max-snapshots <n>]            allow a range that reads more than 600 snapshots",
   "                                           (one API request each, with your token)",
+  "  ready [--base <branch>] [--out <dir>]    open PRs ready for the label and not labeled yet,",
+  "                                           pinned to their head SHAs: writes a JSON list and a",
+  "                                           numbered markdown (default dir _artifacts/omni-queue/",
+  "                                           ready); changes nothing on GitHub",
+  "        [--external]                       only PRs of external authors, with their review plan",
+  "        [--plans <dir>]                    review plans (default: _tasks/pipeline/prs/1-analyzed",
+  "                                           of the main checkout; read-only)",
+  "  approve --list <file.json>               label the listed PRs whose head is still the listed",
+  "                                           SHA and that are still ready; protected-approved",
+  "                                           first when needed; stops at the first problem",
+  "        [--only 1,3,5]                     only those items of the list",
+  "        [--dry-run]                        say what would be labeled, label nothing",
+  "        [--include-agent-surface]          allow items that touch an agent surface (owner OK",
+  "                                           by name, with --only)",
   "",
   "options:",
   "  --repo <owner/repo>                      repository (default: gh repo view)",
   "  -h, --help                               show this help",
 ].join("\n");
 
-const COMMANDS = ["status", "add", "remove", "pause", "resume", "bless", "why", "history"];
+const COMMANDS = [
+  "status",
+  "add",
+  "remove",
+  "pause",
+  "resume",
+  "bless",
+  "why",
+  "history",
+  "ready",
+  "approve",
+];
 const VALUE_FLAGS = [
   "--base",
   "--limit",
+  "--list",
   "--max-snapshots",
+  "--only",
+  "--out",
+  "--plans",
   "--reason",
   "--repo",
   "--sha",
   "--since",
   "--until",
 ];
-const BOOLEAN_FLAGS = ["--archive", "--bisections"];
+const BOOLEAN_FLAGS = [
+  "--archive",
+  "--bisections",
+  "--dry-run",
+  "--external",
+  "--include-agent-surface",
+];
 const ALLOWED_FLAGS = {
   status: ["--base"],
   add: [],
@@ -130,6 +180,8 @@ const ALLOWED_FLAGS = {
     "--bisections",
     "--max-snapshots",
   ],
+  ready: ["--base", "--out", "--external", "--plans"],
+  approve: ["--list", "--only", "--dry-run", "--include-agent-surface"],
 };
 
 class UsageError extends Error {}
@@ -650,29 +702,6 @@ function prGreenState(checkRuns, name) {
   return "failure";
 }
 
-/**
- * {gate name → state} of the PR gates (config.prChecksRequired) on `pull`'s head, read as the tick
- * reads them (Tick.snapshotPull, Tick.gateSuites): eligibility.prCheckState of each name over the
- * head's check runs; only when a gate is ambiguous (eligibility.prChecksNeedWorkflowRuns) are the
- * head's workflow runs listed, and a listing that fails leaves every suite current.
- */
-async function prGates(gh, eligibility, config, pull, checkRuns) {
-  const gates = config.prChecksRequired ?? [];
-  let suiteIsCurrent;
-  if (gates.length && eligibility.prChecksNeedWorkflowRuns(checkRuns, gates)) {
-    try {
-      const runs = await gh.listWorkflowRuns({ headSha: pull.headSha });
-      const own = (runs ?? []).filter((run) => run?.headSha === pull.headSha);
-      suiteIsCurrent = eligibility.currentSuitePredicate(own);
-    } catch {
-      suiteIsCurrent = undefined; // the stricter reading, as the tick's
-    }
-  }
-  return Object.fromEntries(
-    gates.map((name) => [name, eligibility.prCheckState(checkRuns, name, suiteIsCurrent)])
-  );
-}
-
 async function cmdWhy(ctx) {
   const { gh, config, positionals, out, now } = ctx;
   const [n] = parsePrNumbers(positionals);
@@ -705,7 +734,7 @@ async function cmdWhy(ctx) {
     headStatuses,
     prGreenCheck: prGreenState(checkRuns, config.prGreenCheck),
     // The PR gates as a tick reads them (Tick.snapshotPull): each of config.prChecksRequired.
-    prChecks: await prGates(gh, eligibility, config, pull, checkRuns),
+    prChecks: await readPrGates(gh, eligibility, config, pull, checkRuns),
   };
   const judge = {
     config,
@@ -750,6 +779,42 @@ async function cmdWhy(ctx) {
   return 0;
 }
 
+/** The git common dir of the checkout the CLI runs in (null outside a repository). */
+async function gitCommonDir(exec) {
+  try {
+    const res = await exec("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
+    return String(res.stdout ?? "").trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * `ready` and `approve` (ready.mjs) with the CLI's context plus: the chain checker (git in the
+ * current checkout; deps.chain replaces it, null skips the chain), the Sonar fetch (deps.fetch),
+ * the review plans and output directories (next to the main checkout unless --plans / --out).
+ */
+async function runReadyCommand(command, ctx, deps) {
+  if (ctx.positionals.length) throw new UsageError(`${command} takes no positional arguments`);
+  const eligibility = { ...(await import("./eligibility.mjs")), ...(ctx.eligibility ?? {}) };
+  const common = await gitCommonDir(deps.exec ?? defaultExec);
+  const home = common ? join(common, "..") : process.cwd();
+  const readyCtx = {
+    ...ctx,
+    eligibility,
+    chain:
+      deps.chain === undefined
+        ? createChainChecker({ createGit, cwd: deps.cwd ?? process.cwd() })
+        : deps.chain,
+    fetchFn: deps.fetch ?? globalThis.fetch,
+    plansDir: ctx.flags.plans ? resolve(ctx.flags.plans) : defaultPlansDir(common),
+    defaultOutDir: deps.outDir ?? join(home, "_artifacts", "omni-queue", "ready"),
+    loadState: (base) => loadState(ctx.gh, base),
+    usage: (message) => new UsageError(message),
+  };
+  return command === "ready" ? cmdReady(readyCtx) : cmdApproveList(readyCtx);
+}
+
 // ───────────────────────────── entry ─────────────────────────────
 
 /**
@@ -761,7 +826,8 @@ async function cmdWhy(ctx) {
  *          confirmTimeoutMs?: number, confirmIntervalMs?: number}} [deps]
  *   injected in tests: gh (API client), exec (replaces `gh` the binary), apiUrl (client base),
  *   eligibility (replaces ./eligibility.mjs), env (replaces process.env), sleep and the
- *   confirmation timeout/interval of pause/resume
+ *   confirmation timeout/interval of pause/resume; for ready/approve: chain (chain checker, null
+ *   = no chain check), fetch (SonarCloud), cwd (git checkout), outDir (default --out)
  * @returns {Promise<number>} exit code
  */
 export async function runCli(argv, deps = {}) {
@@ -830,6 +896,9 @@ export async function runCli(argv, deps = {}) {
         return await cmdDispatch(ctx, command);
       case "why":
         return await cmdWhy(ctx);
+      case "ready":
+      case "approve":
+        return await runReadyCommand(command, ctx, deps);
     }
   } catch (error) {
     if (error instanceof UsageError) {
