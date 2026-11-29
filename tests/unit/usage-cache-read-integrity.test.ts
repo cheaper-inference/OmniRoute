@@ -22,6 +22,7 @@ const { getUserDatabaseSettings, updateDatabaseSettings } =
   await import("../../src/lib/db/databaseSettings.ts");
 const { rollupUsageHistoryBeforeDate } = await import("../../src/lib/usage/aggregateHistory.ts");
 const { recordUsagePurgedBefore } = await import("../../src/lib/usage/usagePurgedBefore.ts");
+const { parseBillingShapeCounts } = await import("../../src/lib/usage/teamCostShapes.ts");
 const { getUsageStats } = await import("../../src/lib/usage/usageStats.ts");
 
 const day = "2020-01-01";
@@ -89,7 +90,7 @@ for (const [driver, open] of Object.entries(openAdapters)) {
 
     const clean = () =>
       db.exec(
-        "DELETE FROM usage_history; DELETE FROM daily_usage_summary; DELETE FROM key_value WHERE namespace = 'usageRollup'"
+        "DELETE FROM usage_history; DELETE FROM daily_usage_summary; DELETE FROM daily_team_usage_summary; DELETE FROM key_value WHERE namespace = 'usageRollup'"
       );
 
     for (const [archived, late] of [
@@ -166,6 +167,74 @@ for (const [driver, open] of Object.entries(openAdapters)) {
         );
       }
     );
+
+    await t.test("retains valid Team costs and cache counts when other rows overflow", async () => {
+      clean();
+      setAggregation(true);
+      const timestamp = `${day}T12:00:00.000Z`;
+      const team = `cache-fixture-${driver}`;
+      db.prepare("INSERT INTO teams (id, name, created_at, updated_at) VALUES (?, ?, ?, ?)").run(
+        team,
+        team,
+        timestamp,
+        timestamp
+      );
+      db.prepare(
+        `INSERT INTO usage_history
+           (provider, model, timestamp, billing_team_id, tokens_input, tokens_output, tokens_cache_read, success, provider_cost_usd)
+         VALUES
+           ('cache-fixture','team',@timestamp,@team,200,10,9223372036854775807,1,NULL),
+           ('cache-fixture','team',@timestamp,@team,200,10,9223372036854775807,1,0.12),
+           ('cache-fixture','team',@timestamp,@team,200,10,24,1,NULL),
+           ('cache-fixture','team',@timestamp,@team,200,10,7,0,0.02)`
+      ).run({ timestamp, team });
+      for (let repeat = 0; repeat < 2; repeat++) {
+        assert.equal((await rollupUsageHistoryBeforeDate(cutoff)).errors, 0);
+      }
+
+      const stats = db
+        .prepare(
+          `SELECT total_requests AS requests, successful_requests AS successes,
+                total_cache_read_tokens AS cacheRead, successful_cache_read_tokens AS successfulCacheRead,
+                token_shapes_json AS shapes, successful_token_shapes_json AS successfulShapes
+         FROM daily_team_usage_summary WHERE team_id = ?`
+        )
+        .get(team) as {
+        requests: number;
+        successes: number;
+        cacheRead: number;
+        successfulCacheRead: number;
+        shapes: string;
+        successfulShapes: string;
+      };
+      assert.equal(stats.requests, 4);
+      assert.equal(stats.successes, 3);
+      assert.equal(stats.cacheRead, 31);
+      assert.equal(stats.successfulCacheRead, 24);
+      const all = parseBillingShapeCounts(stats.shapes, 4);
+      const successful = parseBillingShapeCounts(stats.successfulShapes, 3);
+      assert.equal(all.unpricedRequests, 1);
+      assert.equal(successful.unpricedRequests, 1);
+      assert.equal(all.invalid, true);
+      assert.equal(successful.invalid, true);
+      assert.deepEqual(
+        all.entries.flatMap(({ shape }) => shape.providerCostUsd ?? []).sort(),
+        [0.02, 0.12]
+      );
+      assert.deepEqual(
+        successful.entries.flatMap(({ shape }) => shape.providerCostUsd ?? []),
+        [0.12]
+      );
+      assert.deepEqual(
+        db
+          .prepare(
+            "SELECT COUNT(*) AS remaining FROM usage_history WHERE team_rollup_processed_at IS NULL"
+          )
+          .get(),
+        { remaining: 0 }
+      );
+      await assertBothReaders(31, false);
+    });
 
     await t.test("marks a subtotal exceeding the safe range as unknown", async () => {
       clean();

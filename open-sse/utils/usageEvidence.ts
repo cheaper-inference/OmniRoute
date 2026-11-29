@@ -131,7 +131,7 @@ export function carryUsageEvidence<T>(from: unknown, to: T): T {
   Object.assign(to, { usage_evidence: e }, hasEstimatedUsageEvidence(e) ? { estimated: true } : {});
   return to;
 }
-/** Reject malformed cache counts without creating measured misses. */
+/** Normalize cache reads and reject malformed counts without creating measured misses. */
 export function withoutInvalidCacheCounters<T extends Record<string, unknown>>(usage: T): T {
   let changed = false,
     invalidWrite = false,
@@ -141,14 +141,16 @@ export function withoutInvalidCacheCounters<T extends Record<string, unknown>>(u
     for (const name of names) {
       const isWrite = name.includes("creation") || name.includes("write");
       const value = result[name];
-      if (
-        value != null &&
-        (isWrite ? !usableTokenCounter(value) : parseCacheReadCounter(value) === null)
-      ) {
+      if (value == null) continue;
+      const count = isWrite ? value : parseCacheReadCounter(value);
+      if (!usableTokenCounter(count)) {
         delete result[name];
         changed = true;
         if (isWrite) invalidWrite = true;
         else invalidRead = true;
+      } else if (value !== count) {
+        result[name] = count;
+        changed = true;
       }
     }
     return result;

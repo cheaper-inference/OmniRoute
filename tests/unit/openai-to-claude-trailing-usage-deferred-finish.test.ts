@@ -373,6 +373,11 @@ const CACHE_READ_CASES: Array<[name: string, details: Record<string, unknown>, e
     ["Responses detail explicit zero", { input_tokens_details: { cached_tokens: 0 } }, 0],
     ["flat Claude-compatible explicit zero", { cache_read_input_tokens: 0 }, 0],
     ["positive count", { prompt_tokens_details: { cached_tokens: 43264 } }, 43264],
+    [
+      "oversized read is bounded by the prompt",
+      { prompt_tokens_details: { cached_tokens: "60000" } },
+      50000,
+    ],
     ["omitted count", { prompt_tokens_details: {}, input_tokens_details: {} }],
     [
       "invalid counts",
@@ -383,12 +388,19 @@ const CACHE_READ_CASES: Array<[name: string, details: Record<string, unknown>, e
       },
     ],
     [
-      "valid fallback after invalid count",
+      "zero fallback alongside an invalid count is unknown",
       {
         prompt_tokens_details: { cached_tokens: NaN },
         input_tokens_details: { cached_tokens: 0 },
       },
-      0,
+    ],
+    [
+      "positive fallback after invalid count",
+      {
+        prompt_tokens_details: { cached_tokens: NaN },
+        input_tokens_details: { cached_tokens: 24 },
+      },
+      24,
     ],
   ];
 

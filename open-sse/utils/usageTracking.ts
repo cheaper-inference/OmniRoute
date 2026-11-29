@@ -723,12 +723,14 @@ export function sanitizeUsagePayloadForRequest(
     // message_delta is output-only by spec. #10705 0-input repair would
     // overwrite a valid message_start input count with an estimate.
     const delta = payload.usage;
-    const deltaInput =
-      tokenNumber(delta.input_tokens) +
-      tokenNumber(delta.cache_read_input_tokens) +
-      tokenNumber(delta.cache_creation_input_tokens);
-    if (deltaInput === 0) return false;
-    return replaceUsage(payload, "usage", FORMATS.CLAUDE);
+    const cleaned = withoutInvalidCacheCounters(delta);
+    const sanitized =
+      getReportedInputTokens(cleaned, FORMATS.CLAUDE) === 0
+        ? cleaned
+        : (sanitizeProviderUsageForRequest(cleaned, body, FORMATS.CLAUDE, basis) ?? cleaned);
+    if (sanitized === delta) return false;
+    payload.usage = sanitized;
+    return true;
   }
   if (payload.response?.usage) {
     return replaceUsage(payload.response, "usage", FORMATS.OPENAI_RESPONSES);

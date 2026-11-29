@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   sanitizeProviderUsageForRequest,
+  sanitizeUsagePayloadForRequest,
   normalizeUsage,
   filterUsageForFormat,
   extractUsage,
@@ -58,6 +59,53 @@ test("cache-only raw identity and normalized fresh Claude wire count", () => {
   t.observe({ type: "message_start", message: { usage: raw } });
   assert.equal(t.getUsage()?.prompt_tokens, 10);
   assert.equal(filterUsageForFormat(t.getUsage(), "claude")?.input_tokens, 0);
+});
+
+test("native Claude cache strings become numeric before the input plausibility check", () => {
+  for (const fresh of [0, 10]) {
+    const raw = { input_tokens: fresh, output_tokens: 3, cache_read_input_tokens: "24" };
+    const normalized = sanitizeProviderUsageForRequest(
+      raw as unknown as Parameters<typeof sanitizeProviderUsageForRequest>[0],
+      body,
+      "claude"
+    );
+    const wire = filterUsageForFormat(normalized, "claude");
+    assert.equal(wire?.input_tokens, fresh);
+    assert.equal(wire?.cache_read_input_tokens, 24);
+    assert.equal(wire?.usage_evidence?.input.source, "reported");
+    assert.equal(wire?.usage_evidence?.cacheRead.source, "reported");
+    assert.equal(raw.cache_read_input_tokens, "24");
+  }
+});
+
+test("native Claude cache strings in message_delta do not trigger an input estimate", () => {
+  for (const [raw, expected] of [
+    ["24", 24],
+    ["0", 0],
+  ] as const) {
+    const payload = {
+      type: "message_delta",
+      usage: { output_tokens: 3, cache_read_input_tokens: raw },
+    };
+    assert.equal(
+      sanitizeUsagePayloadForRequest(
+        payload as unknown as Parameters<typeof sanitizeUsagePayloadForRequest>[0],
+        body,
+        "claude"
+      ),
+      true
+    );
+    assert.deepEqual(payload.usage, {
+      output_tokens: 3,
+      cache_read_input_tokens: expected,
+      usage_evidence: {
+        input: { source: "unknown" },
+        output: { source: "reported" },
+        cacheRead: { source: "reported" },
+        cacheCreation: { source: "unknown" },
+      },
+    });
+  }
 });
 
 test("Claude wire usage reports the same cache read it subtracts from inclusive input", () => {
