@@ -2035,6 +2035,7 @@
     "recentRequestsEmpty": "No requests yet.",
     "recentRequestsModel": "Model",
     "recentRequestsTokens": "In / Out",
+    "recentRequestsOutputRate": "tok/s",
     "recentRequestsWhen": "When",
     "downloadDmg": "Download DMG (macOS)",
     "downloadDmgDescription": "A new version of the OmniRoute desktop app is available. Please download and install the macOS DMG installer to update (current: v{version}).",
@@ -13146,6 +13147,10 @@
       "startedAt": "Started At",
       "endedAt": "Ended At",
       "duration": "Duration",
+      "generationWindow": "Output window",
+      "maxOutputGap": "Longest output gap",
+      "outputRate": "Output rate",
+      "outputRateValue": "{value} tokens/sec",
       "addedWait": "Added Wait",
       "model": "Model",
       "provider": "Provider",
@@ -13211,6 +13216,7 @@
     "throughputPostFirstToken": "Post-first-token",
     "throughputEndToEnd": "End-to-end",
     "throughputRate": "{value} tokens/sec",
+    "throughputMeasuredExplanation": "Post-first-token uses the time between the first and last provider reads carrying output and excludes the first token. End-to-end uses all output tokens and the full request duration. Buffered delivery can inflate the measured rate.",
     "throughputExplanation": "Both rates use the larger of output and reasoning token counts. Post-first-token excludes a valid TTFT; otherwise it uses the full duration. End-to-end always uses the full duration. A buffered response can have a high burst delivery rate without faster model generation."
   },
   "proxyLogger": {

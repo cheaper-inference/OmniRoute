@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { sseChunkCarriesOutput } from "../../open-sse/utils/sseOutputSignal.ts";
+import {
+  providerEventCarriesOutput,
+  sseChunkCarriesOutput,
+} from "../../open-sse/utils/sseOutputSignal.ts";
 
 // TTFT is measured to the first SSE chunk that carries output the user can see
 // (text, reasoning or a tool call), in whatever format the client receives.
@@ -11,6 +14,31 @@ const sse = (type: string, payload: Record<string, unknown>) =>
   `event: ${type}\ndata: ${JSON.stringify({ type, ...payload })}\n\n`;
 const chat = (delta: Record<string, unknown>) =>
   data({ object: "chat.completion.chunk", choices: [{ index: 0, delta, finish_reason: null }] });
+
+test("provider timing ignores malformed output types and Claude lifecycle frames", () => {
+  const malformedType = { toString: null };
+  assert.equal(
+    providerEventCarriesOutput({
+      type: "content_block_start",
+      content_block: { type: malformedType },
+    }),
+    false
+  );
+  assert.equal(
+    providerEventCarriesOutput({
+      type: "response.output_item.added",
+      item: { type: malformedType },
+    }),
+    false
+  );
+  assert.equal(
+    providerEventCarriesOutput({
+      type: "message_start",
+      message: { role: "assistant", content: [{ type: "text", text: "snapshot" }] },
+    }),
+    false
+  );
+});
 
 test("OpenAI chat chunks: content, reasoning and tool calls count; role-only and keepalive do not", () => {
   assert.equal(sseChunkCarriesOutput(chat({ role: "assistant", content: "" })), false);

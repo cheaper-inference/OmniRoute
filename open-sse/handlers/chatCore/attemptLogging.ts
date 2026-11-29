@@ -276,11 +276,12 @@ export type PersistAttemptLogsArgs = {
   cacheSource?: "upstream" | "semantic";
   /**
    * #13130: time to the first forwarded stream chunk (ms), as measured by
-   * streamTiming for THIS attempt. Persisted to call_logs.ttft_ms so the
-   * dashboard TPS divides by generation time (duration - TTFT). Streaming
-   * completions pass it; non-streaming paths leave it undefined (column NULL).
+   * streamTiming for THIS attempt. Streaming completions pass it;
+   * non-streaming paths leave it undefined (column NULL).
    */
   ttft?: number | null;
+  generationMs?: number;
+  maxOutputGapMs?: number | null;
   /**
    * Encrypted-reasoning observation from the stream loops (flag + wall-clock
    * duration only). Efforts are read at the sink from the request bodies.
@@ -678,6 +679,8 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
     connectionId: finalConnectionId || undefined,
     duration: Date.now() - startTime,
     ttftMs: typeof ttft === "number" && Number.isFinite(ttft) && ttft >= 0 ? ttft : null,
+    generationMs: args.generationMs,
+    maxOutputGapMs: args.maxOutputGapMs,
     tokens: tokens || {},
     // Estimated-token flag, computed here where tokens still carry the marker
     // (it does not survive spreads or JSON round-trips to the sink).

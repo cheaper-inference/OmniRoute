@@ -989,6 +989,7 @@ export function createSSEStream(options: StreamOptions = {}) {
     if (reportedCost !== undefined) buyerCostMicro = reportedCost;
   };
   const observeProviderPayload = (payload: unknown) => {
+    timing.observeProviderOutput(payload);
     observeBuyerCostMicro(payload);
     nativeClaudeUsage.observe(payload);
     nativeContent.observe(payload);

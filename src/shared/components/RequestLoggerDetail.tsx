@@ -26,6 +26,7 @@ import {
 } from "@/shared/components/RequestLoggerDetail.sections";
 import { getResilienceBadges } from "@/shared/components/requestLoggerResilience";
 import { cn } from "@/shared/utils/cn";
+import { computeLogTps, formatLogRate } from "@/shared/utils/logTps";
 import Badge from "./Badge";
 import Button from "./Button";
 import Icon from "./Icon";
@@ -376,6 +377,39 @@ function getRequestTimeRange(log: TimelineLog & { detailState?: string }) {
       completed: log.detailState ? log.detailState === "in-memory" : log.completed,
     },
     Date.now()
+  );
+}
+
+function RequestLogGenerationMetrics({
+  generationMs,
+  maxOutputGapMs,
+  tokens,
+}: {
+  generationMs?: number | null;
+  maxOutputGapMs?: number | null;
+  tokens?: { out?: number | null; reasoning?: number | null };
+}) {
+  const t = useTranslations("requestLogger.detail");
+  if (generationMs == null || generationMs <= 0) return null;
+  const rate = computeLogTps(tokens?.out, tokens?.reasoning, null, null, generationMs);
+  const metrics = [
+    { label: t("generationWindow"), value: formatDuration(generationMs) },
+    {
+      label: t("maxOutputGap"),
+      value: maxOutputGapMs == null ? null : formatDuration(maxOutputGapMs),
+    },
+    {
+      label: t("outputRate"),
+      value: rate > 0 ? t("outputRateValue", { value: formatLogRate(rate) }) : null,
+    },
+  ];
+  return metrics.map(({ label, value }) =>
+    value == null ? null : (
+      <div key={label}>
+        <div className="text-3xs text-text-muted uppercase tracking-wider mb-1">{label}</div>
+        <div className="text-sm font-medium">{value}</div>
+      </div>
+    )
   );
 }
 
@@ -787,15 +821,17 @@ export function RequestLoggerDetailPanel({
             </div>
             {typeof log.ttft === "number" && log.ttft > 0 && (
               <div>
-                <div
-                  className="text-3xs text-text-muted uppercase tracking-wider mb-1"
-                  title={`${tColumns("ttft")}: time to first forwarded stream token; generation ran for ${formatDuration(Math.max(0, (log.duration || 0) - log.ttft))} (#13130)`}
-                >
+                <div className="text-3xs text-text-muted uppercase tracking-wider mb-1">
                   {tColumns("ttft")}
                 </div>
                 <div className="text-sm font-medium">{formatDuration(log.ttft)}</div>
               </div>
             )}
+            <RequestLogGenerationMetrics
+              generationMs={timingLog.generationMs}
+              maxOutputGapMs={timingLog.maxOutputGapMs}
+              tokens={timingLog.tokens}
+            />
             <div>
               <div className="text-3xs text-text-muted uppercase tracking-wider mb-1">
                 {t("input")}

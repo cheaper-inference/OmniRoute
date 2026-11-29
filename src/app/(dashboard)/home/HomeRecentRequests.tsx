@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Card } from "@/shared/components";
+import Card from "@/shared/components/Card";
 import { fmtCompact } from "@/shared/utils/formatting";
+import { computeLogTps, formatLogRate } from "@/shared/utils/logTps";
 import {
   Table,
   TableBody,
@@ -47,7 +48,8 @@ type CallLogRow = {
   path?: string;
   sourceFormat?: string | null;
   targetFormat?: string | null;
-  tokens?: { in?: number; out?: number };
+  tokens?: { in?: number; out?: number; reasoning?: number | null };
+  generationMs?: number | null;
   error?: string | null;
   active?: boolean;
   completed?: boolean;
@@ -183,12 +185,20 @@ export default function HomeRecentRequests({ enabled = true }: { enabled?: boole
                 <TableHead className="w-2" />
                 <TableHead>{t("recentRequestsModel")}</TableHead>
                 <TableHead numeric>{t("recentRequestsTokens")}</TableHead>
+                <TableHead numeric>{t("recentRequestsOutputRate")}</TableHead>
                 <TableHead numeric>{t("recentRequestsWhen")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {rows.map((row, i) => {
                 const state = requestState(row);
+                const outputRate = computeLogTps(
+                  row.tokens?.out,
+                  row.tokens?.reasoning,
+                  null,
+                  null,
+                  row.generationMs ?? 0
+                );
                 return (
                   <TableRow key={row.id || i}>
                     <TableCell>
@@ -200,6 +210,9 @@ export default function HomeRecentRequests({ enabled = true }: { enabled?: boole
                     <TableCell numeric>
                       <span className="text-primary">{fmtCompact(row.tokens?.in)}↑</span>{" "}
                       <span className="text-success">{fmtCompact(row.tokens?.out)}↓</span>
+                    </TableCell>
+                    <TableCell numeric className="text-text-muted">
+                      {formatLogRate(outputRate)}
                     </TableCell>
                     <TableCell numeric className="text-text-muted">
                       {state === "active" ? (

@@ -440,6 +440,8 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     errorCode: streamErrorCode,
     firstOutputMs,
     itlMs: streamItlMs,
+    generationMs,
+    maxOutputGapMs,
     interrupted: _streamInterrupted,
     cacheEvidence: streamCacheEvidence,
     partialUsage: streamPartialUsage,
@@ -617,9 +619,9 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       claudeCacheUsageMeta: cacheUsageLogMeta,
       geminiPromptCache: cacheUsageLogMeta?.geminiPromptCache,
       cacheSource: "upstream",
-      // #13130: persist TTFT so call_logs.ttft_ms lets the dashboard compute
-      // generation-time TPS instead of wall-clock TPS.
       ttft,
+      generationMs,
+      maxOutputGapMs,
       reasoningMeta: streamReasoningMeta ?? null,
     });
 

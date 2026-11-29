@@ -88,12 +88,13 @@ describe("HomeRecentRequests table", () => {
     expect(container.querySelector("thead")!.className).not.toMatch(/sticky/);
   });
 
-  it("marks the two number columns as numeric instead of right-aligning them by class", async () => {
+  it("marks the number columns as numeric instead of right-aligning them by class", async () => {
     await render();
     const heads = Array.from(container.querySelectorAll("thead th"));
     expect(heads.map((th) => th.classList.contains("ci-table__head--numeric"))).toEqual([
       false,
       false,
+      true,
       true,
       true,
     ]);
@@ -103,7 +104,45 @@ describe("HomeRecentRequests table", () => {
       false,
       true,
       true,
+      true,
     ]);
     expect(container.querySelector(".text-right")).toBeNull();
+  });
+
+  it("shows measured output rates and leaves historical and single-read rows empty", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json([
+          {
+            id: "measured",
+            model: "measured",
+            status: 200,
+            generationMs: 2000,
+            tokens: { out: 301 },
+          },
+          {
+            id: "legacy",
+            model: "legacy",
+            status: 200,
+            duration: 5000,
+            ttft: 500,
+            tokens: { out: 301 },
+          },
+          { id: "burst", model: "burst", status: 200, generationMs: 0, tokens: { out: 301 } },
+        ])
+      )
+    );
+    await render();
+    const headers = Array.from(container.querySelectorAll("thead th"));
+    const rateColumn = headers.findIndex(
+      (header) => header.textContent === "recentRequestsOutputRate"
+    );
+    expect(rateColumn).toBeGreaterThan(0);
+    const rates = Array.from(
+      container.querySelectorAll("tbody tr"),
+      (row) => row.children[rateColumn]?.textContent
+    );
+    expect(rates).toEqual(["150", "—", "—"]);
   });
 });
