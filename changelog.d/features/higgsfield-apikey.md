@@ -1,0 +1,1 @@
+- **feat(providers):** add Higgsfield API-key image provider (`higgsfield`) against `https://api.higgsfield.ai` with `Authorization: Key KEY_ID:KEY_SECRET`, async submit/poll for Soul/Cinema Studio/Seedream image models. Plan MCP (`oat_` / `mcp.higgsfield.ai`) and video stay out of scope for this entry — thanks @palpal2312
