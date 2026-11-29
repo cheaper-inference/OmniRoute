@@ -194,6 +194,14 @@ export const EMBEDDING_PROVIDERS: Record<string, EmbeddingProvider> = {
     models: [{ id: "Qwen/Qwen3-Embedding-8B", name: "Qwen3 Embedding 8B", dimensions: 4096 }],
   },
 
+  hcnsec: {
+    id: "hcnsec",
+    baseUrl: "https://api.hcnsec.cn/v1/embeddings",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [{ id: "Qwen3-Embedding-8B", name: "Qwen3 Embedding 8B" }],
+  },
+
   openai: {
     id: "openai",
     baseUrl: "https://api.openai.com/v1/embeddings",

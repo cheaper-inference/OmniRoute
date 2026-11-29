@@ -373,7 +373,10 @@ function getSpeechFormats(providerId: string): string[] {
 }
 
 function getVoiceList(providerId: string) {
-  return VOICE_PRESETS[providerId] ?? VOICE_PRESETS.default;
+  const presets = VOICE_PRESETS[providerId];
+  if (presets) return presets;
+  const defaultVoice = AUDIO_SPEECH_PROVIDERS[providerId]?.defaultVoice;
+  return defaultVoice ? [{ id: defaultVoice, label: defaultVoice }] : VOICE_PRESETS.default;
 }
 
 /** Parse a human-readable error from the API error response */
