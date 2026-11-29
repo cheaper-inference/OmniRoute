@@ -2020,14 +2020,20 @@ refs/pull/<N>/head`, no destination, `--no-write-fetch-head`), and a head counts
    markdown under `_artifacts/omni-queue/ready/` of the main checkout (`--out` elsewhere).
    `ready` writes nothing on GitHub.
 5. API budget. The `gh` token is the owner's, and its hourly REST quota also lands the queue.
-   `ready` reads the open PRs of the base in GraphQL pages of 100 (state, head, base, labels,
-   mergeable, author, files, and the gate and CodeQL check runs of the head), applies the cheap
-   rules on that, and uses REST only for the PRs that pass them: the file list, read once per head
-   and kept in `cache.json` next to the lists, and the workflow runs when a gate is ambiguous.
-   It reads `/rate_limit` first and refuses to run with fewer than 2,000 requests left (core or
-   GraphQL), checks again every 10 PRs it reads over REST, stops there when the quota fell (the
-   list is marked `Incomplete`), and prints `API spent: <n> REST requests, <n> GraphQL requests
-(<n> points)`.
+   `ready` reads the open PRs of the base in GraphQL pages of 100: state, head, base, 20 labels,
+   mergeable, author, 100 file paths, and the head's check-run rollup (name, status, conclusion of
+   its first 100 runs); no timeline. A page GitHub answers with 502 or 504, or does not answer in
+   time, is asked again with 50 PRs, then 25, at most twice, in one attempt each, and the smaller
+   size stays for the next pages; a page that still fails ends the reading, and the list is
+   marked `Incomplete` with what was read (with nothing read, `ready` exits 1 and writes no list).
+   Each page prints its PRs and points. The cheap rules run on the pages, and REST is used only
+   for the PRs that pass them: the head's check runs in full (the rollup names neither the suite
+   nor the App), the file list, read once per head and kept in `cache.json` next to the lists,
+   and the workflow runs when a gate is ambiguous. It reads `/rate_limit` first and refuses to
+   run with fewer than 2,000 requests left (core or GraphQL), checks again every 10 PRs it reads
+   over REST, stops there when the quota fell (the list is marked `Incomplete`), and prints
+   `API spent: <n> REST requests, <n> GraphQL requests (<n> points)`. `approve` labels nothing
+   when it cannot read every page.
 6. After the owner's OK on the screen, the same session runs
    `npm run queue -- approve --list <file.json>`, or `--only 1,3,5` for some items. For each
    item, in order, it reads the PR again over REST and labels it only when the head is still the

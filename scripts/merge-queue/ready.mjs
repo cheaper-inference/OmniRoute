@@ -26,8 +26,8 @@
 // out of the block.
 //
 // API BUDGET. The token is the owner's, whose hourly REST quota also lands the queue. One run:
-// GraphQL pages of 100 PRs (state, head, base, labels, mergeable, author, files, and the gate and
-// CodeQL check runs of the head); the cheap rules first; REST only for the PRs that pass them (the
+// GraphQL pages of 100 PRs (50, then 25, after a 502/504: state, head, base, labels, mergeable,
+// author, files, and the check-run rollup of the head); the cheap rules first; REST only for the PRs that pass them (the
 // file list, read once per head and kept in cache.json next to the lists); then the git chain and
 // Sonar. It refuses to start, and stops, below RATE_FLOOR remaining (core or graphql) and prints
 // what it spent.
@@ -58,8 +58,6 @@ export const CACHE_SCHEMA = "omni-queue-ready-cache/1";
 export const RATE_FLOOR = 2000;
 /** ready re-reads /rate_limit before every RATE_CHECK_EVERY PRs it reads over REST. */
 const RATE_CHECK_EVERY = 10;
-const PAGE_SIZE = 100;
-const MAX_SUITES = 30;
 
 /** Agent-instruction surfaces: the owner approves each PR that touches one by name. */
 export const AGENT_SURFACE_GLOBS = Object.freeze([
@@ -145,27 +143,25 @@ function apiLine(ctx) {
 
 // ───────────────────────────── GraphQL batch ─────────────────────────────
 
-/** The query of one page of open PRs on a base, with one check-run alias per gate. */
-export function buildReadyQuery(gateCount) {
-  const gateVars = Array.from({ length: gateCount }, (_, i) => `, $c${i}: String!`).join("");
-  const runFields = "nodes { databaseId name status conclusion title }";
-  const aliases = Array.from(
-    { length: gateCount },
-    (_, i) => `c${i}: checkRuns(first: 10, filterBy: {checkName: $c${i}}) { ${runFields} }`
-  ).join(" ");
+/**
+ * The query of one page of open PRs on a base ($first of them). Kept light, because GitHub
+ * answers a heavy page with a 502 or 504: the head's statusCheckRollup only (name, status and
+ * conclusion of its first 100 check runs), 20 labels, 100 file paths, no timeline.
+ */
+export function buildReadyQuery() {
   return [
-    `query OmniQueueReady($owner: String!, $repo: String!, $base: String!, $baseRef: String!, $after: String, $cq: String!${gateVars}) {`,
+    "query OmniQueueReady($owner: String!, $repo: String!, $base: String!, $baseRef: String!, $after: String, $first: Int!) {",
     "  rateLimit { cost remaining }",
     "  repository(owner: $owner, name: $repo) {",
     "    ref(qualifiedName: $baseRef) { target { oid } }",
-    `    pullRequests(states: OPEN, baseRefName: $base, first: ${PAGE_SIZE}, after: $after, orderBy: {field: CREATED_AT, direction: ASC}) {`,
+    "    pullRequests(states: OPEN, baseRefName: $base, first: $first, after: $after, orderBy: {field: CREATED_AT, direction: ASC}) {",
     "      pageInfo { hasNextPage endCursor }",
     "      nodes {",
     "        number title isDraft baseRefName headRefOid isCrossRepository mergeable",
-    "        mergeStateStatus changedFiles author { login } labels(first: 50) { nodes { name } }",
+    "        mergeStateStatus changedFiles author { login } labels(first: 20) { nodes { name } }",
     "        files(first: 100) { nodes { path } }",
-    `        commits(last: 1) { nodes { commit { checkSuites(first: ${MAX_SUITES}) { pageInfo { hasNextPage } nodes { databaseId app { slug }`,
-    `          ${aliases} cq: checkRuns(first: 5, filterBy: {checkName: $cq}) { ${runFields} }`,
+    "        commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) {",
+    "          pageInfo { hasNextPage } nodes { __typename ... on CheckRun { name status conclusion } }",
     "        } } } } }",
     "      }",
     "    }",
@@ -176,27 +172,26 @@ export function buildReadyQuery(gateCount) {
 
 const MERGEABLE = { MERGEABLE: true, CONFLICTING: false };
 
-/** One GraphQL pull request node → the fields the rules read (check runs as the REST client's). */
-export function liteFromNode(node, gateCount) {
-  const commit = node.commits?.nodes?.[0]?.commit;
-  const suites = commit?.checkSuites;
-  const aliases = [...Array.from({ length: gateCount }, (_, i) => `c${i}`), "cq"];
-  const checkRuns = [];
-  for (const suite of suites?.nodes ?? []) {
-    for (const alias of aliases) {
-      for (const run of suite?.[alias]?.nodes ?? []) {
-        checkRuns.push({
-          id: run.databaseId,
-          name: String(run.name ?? ""),
-          status: lower(run.status),
-          conclusion: run.conclusion ? lower(run.conclusion) : null,
-          checkSuiteId: suite.databaseId ?? null,
-          appSlug: suite.app?.slug ?? null,
-          output: { title: run.title ?? null },
-        });
-      }
-    }
-  }
+/**
+ * One GraphQL pull request node → the fields the cheap rules read. Its check runs come from the
+ * rollup, which names neither the suite nor the App: each run counts on its own and as an
+ * Actions run. That reading only decides which PRs go on to the REST pass, where the head's
+ * check runs are read again in full (deepAssess); it never makes a PR ready by itself.
+ */
+export function liteFromNode(node) {
+  const rollup = node.commits?.nodes?.[0]?.commit?.statusCheckRollup;
+  const contexts = rollup?.contexts;
+  const checkRuns = (contexts?.nodes ?? [])
+    .filter((c) => c?.__typename === "CheckRun")
+    .map((run, i) => ({
+      id: i + 1,
+      name: String(run.name ?? ""),
+      status: lower(run.status),
+      conclusion: run.conclusion ? lower(run.conclusion) : null,
+      checkSuiteId: null,
+      appSlug: "github-actions",
+      output: { title: null },
+    }));
   const files = (node.files?.nodes ?? []).map((f) => f.path);
   return {
     number: node.number,
@@ -213,14 +208,17 @@ export function liteFromNode(node, gateCount) {
     files,
     listed: files.length,
     checkRuns,
-    checksComplete: Boolean(commit) && suites?.pageInfo?.hasNextPage !== true,
+    checksComplete: contexts?.pageInfo?.hasNextPage !== true,
   };
 }
 
-/** Default GraphQL transport: POST /graphql with the client's token; errors throw. */
+/**
+ * Default GraphQL transport: POST /graphql with the client's token, ONE attempt (the client's
+ * own retries would replay a page GitHub just timed out on, at full size). Errors throw.
+ */
 export function graphqlVia(gh) {
   return async (query, variables) => {
-    const res = await gh.request("POST", "/graphql", { body: { query, variables } });
+    const res = await gh.request("POST", "/graphql", { body: { query, variables }, retry: false });
     const errors = res.data?.errors;
     if (Array.isArray(errors) && errors.length) {
       const first = sanitizeTitle(String(errors[0]?.message ?? "error")).slice(0, 200);
@@ -230,38 +228,71 @@ export function graphqlVia(gh) {
   };
 }
 
+/** Page sizes, largest first: a page GitHub times out on is asked again at the next one. */
+export const PAGE_SIZES = Object.freeze([100, 50, 25]);
+/** Repeats of one page after a timeout, each at the next smaller size. */
+const PAGE_RETRIES = 2;
+
+/** A GitHub-side timeout of a heavy page: 502, 504, or no answer in time. */
+function isPageTimeout(error) {
+  const status = error?.status;
+  if (status === 502 || status === 504) return true;
+  return status === 0 && /timed out/.test(String(error?.message ?? ""));
+}
+
 /**
- * Every open PR on `base` in pages of PAGE_SIZE, plus the base tip, through ctx.graphql. Adds the
- * points to ctx.counter; stops with {stopped} when the graphql quota falls below RATE_FLOOR.
+ * Every open PR on `base`, plus the base tip, through ctx.graphql, in pages of PAGE_SIZES[0]. A
+ * page that times out (isPageTimeout) is asked again at the next smaller size, at most
+ * PAGE_RETRIES times; the smaller size is kept for the pages after it. Prints the points of each
+ * page and adds them to ctx.counter. Stops with {stopped} (what was read so far is kept) when a
+ * page still fails, on any other error, or when the graphql quota falls below RATE_FLOOR.
  * @returns {Promise<{pulls: object[], tipSha: string|null, stopped: string|null}>}
  */
 export async function fetchBasePulls(ctx, base) {
-  const gates = ctx.config.prChecksRequired ?? [];
-  const query = buildReadyQuery(gates.length);
+  const query = buildReadyQuery();
   const variables = {
     owner: ctx.gh.owner,
     repo: ctx.gh.repo,
     base,
     baseRef: `refs/heads/${base}`,
     after: null,
-    cq: CODEQL_CHECK,
-    ...Object.fromEntries(gates.map((name, i) => [`c${i}`, name])),
   };
   const pulls = [];
   let tipSha = null;
-  for (;;) {
-    const data = await ctx.graphql(query, variables);
-    if (ctx.counter) ctx.counter.counts.points += data.rateLimit?.cost ?? 0;
+  let size = 0;
+  let retries = 0;
+  for (let page = 1; ;) {
+    let data;
+    try {
+      data = await ctx.graphql(query, { ...variables, first: PAGE_SIZES[size] });
+    } catch (error) {
+      const message = sanitizeTitle(String(error?.message ?? error)).slice(0, 200);
+      if (!isPageTimeout(error) || retries >= PAGE_RETRIES || size >= PAGE_SIZES.length - 1) {
+        return { pulls, tipSha, stopped: `GraphQL page ${page} failed: ${message}` };
+      }
+      retries += 1;
+      size += 1;
+      ctx.out(`GraphQL page ${page}: ${message}; asking again with ${PAGE_SIZES[size]} PRs`);
+      continue;
+    }
+    retries = 0;
+    const cost = data.rateLimit?.cost ?? 0;
+    if (ctx.counter) ctx.counter.counts.points += cost;
     const repository = data.repository ?? {};
     tipSha = tipSha ?? repository.ref?.target?.oid ?? null;
-    const page = repository.pullRequests ?? {};
-    for (const node of page.nodes ?? []) pulls.push(liteFromNode(node, gates.length));
-    if (!page.pageInfo?.hasNextPage) return { pulls, tipSha, stopped: null };
+    const nodes = repository.pullRequests?.nodes ?? [];
+    for (const node of nodes) pulls.push(liteFromNode(node));
+    ctx.out(
+      `GraphQL page ${page}: ${nodes.length} PRs (first ${PAGE_SIZES[size]}), ${cost} points`
+    );
+    const info = repository.pullRequests?.pageInfo;
+    if (!info?.hasNextPage) return { pulls, tipSha, stopped: null };
     const remaining = data.rateLimit?.remaining;
     if (Number.isSafeInteger(remaining) && remaining < RATE_FLOOR) {
       return { pulls, tipSha, stopped: `GraphQL quota below ${RATE_FLOOR} (${remaining} left)` };
     }
-    variables.after = page.pageInfo.endCursor;
+    variables.after = info.endCursor;
+    page += 1;
   }
 }
 
@@ -644,7 +675,8 @@ function cheapReasons(ctx, env, lite) {
 async function deepAssess(ctx, env, cache, lite) {
   const { gh, config, eligibility } = ctx;
   const manifest = await headFiles(ctx, cache, lite);
-  const checkRuns = lite.checksComplete ? lite.checkRuns : await gh.listCheckRuns(lite.headSha);
+  // The head's check runs in full (suites, Apps, titles): the rollup only sorted the PRs out.
+  const checkRuns = await gh.listCheckRuns(lite.headSha);
   const prChecks = await readPrGates(gh, eligibility, config, lite, checkRuns);
   const snapshot = snapshotOf(lite, manifest.files, manifest.listed, prChecks);
   const judged = judgeSnapshot(ctx, env, snapshot);
@@ -850,6 +882,11 @@ export async function cmdReady(ctx) {
   const cachePath = join(dir, "cache.json");
   const cache = loadCache(cachePath);
   const env = await baseEnv(ctx, base);
+  if (env.batch.stopped && !env.batch.pulls.length) {
+    err(`nothing read: ${env.batch.stopped}`);
+    out(apiLine(ctx));
+    return 1;
+  }
   const triaged = triage(ctx, env);
   const deep = await deepPass(ctx, env, cache, triaged);
   prepareChain(
@@ -1048,6 +1085,12 @@ export async function cmdApproveList(ctx) {
     return 1;
   };
   const env = await baseEnv(ctx, list.base);
+  if (env.batch.stopped) {
+    // The labeled PRs of the chains come from these pages: without all of them, label nothing.
+    err(`could not read every open PR of ${list.base} (${env.batch.stopped}): nothing labeled`);
+    out(apiLine(ctx));
+    return 1;
+  }
   if (env.blockers.length) {
     const named = env.blockers.map((b) => `${b.code} #${b.issue}`).join(", ");
     err(`${list.base} is blocked (${named}): nothing labeled`);

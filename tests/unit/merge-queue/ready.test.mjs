@@ -46,23 +46,13 @@ function graphqlFrom(fake) {
       .filter((p) => p.state === "open" && p.base.ref === v.base)
       .sort((a, b) => a.number - b.number);
     const start = v.after ? Number(v.after) : 0;
-    const aliases = Object.keys(v).filter((k) => /^c\d+$/.test(k) || k === "cq");
-    const runsOf = (headSha, suiteId, name) =>
-      (fake.checkRuns.get(headSha) ?? [])
-        .filter((r) => r.check_suite.id === suiteId && r.name === name)
-        .map((r) => ({
-          databaseId: r.id,
-          name: r.name,
-          status: r.status.toUpperCase(),
-          conclusion: r.conclusion ? r.conclusion.toUpperCase() : null,
-          title: r.output?.title ?? null,
-        }));
-    const nodes = open.slice(start, start + 100).map((p) => {
+    const nodes = open.slice(start, start + v.first).map((p) => {
       const files = fake.files.get(p.number) ?? [];
-      const suites = (fake.checkSuites.get(p.head.sha) ?? []).map((s) => ({
-        databaseId: s.id,
-        app: { slug: s.app?.slug ?? null },
-        ...Object.fromEntries(aliases.map((a) => [a, { nodes: runsOf(p.head.sha, s.id, v[a]) }])),
+      const contexts = (fake.checkRuns.get(p.head.sha) ?? []).map((r) => ({
+        __typename: "CheckRun",
+        name: r.name,
+        status: r.status.toUpperCase(),
+        conclusion: r.conclusion ? r.conclusion.toUpperCase() : null,
       }));
       return {
         number: p.number,
@@ -78,17 +68,26 @@ function graphqlFrom(fake) {
         labels: { nodes: p.labels.map((l) => ({ name: l.name })) },
         files: { nodes: files.slice(0, 100).map((f) => ({ path: f.filename })) },
         commits: {
-          nodes: [{ commit: { checkSuites: { pageInfo: { hasNextPage: false }, nodes: suites } } }],
+          nodes: [
+            {
+              commit: {
+                statusCheckRollup: {
+                  contexts: { pageInfo: { hasNextPage: false }, nodes: contexts },
+                },
+              },
+            },
+          ],
         },
       };
     });
+    const end = start + v.first;
     return {
       data: {
         rateLimit: { cost: 3, remaining: 4900 },
         repository: {
           ref: { target: { oid: TIP } },
           pullRequests: {
-            pageInfo: { hasNextPage: start + 100 < open.length, endCursor: String(start + 100) },
+            pageInfo: { hasNextPage: end < open.length, endCursor: String(end) },
             nodes,
           },
         },
@@ -127,10 +126,19 @@ async function setup(t, { sonar = {} } = {}) {
   const resolver = graphqlFrom(fake);
   // Answers of GET /rate_limit, in order (the last one repeats).
   const rates = [{ core: 5000, graphql: 5000 }];
+  // Statuses of the next GraphQL answers (null or nothing = answered normally), and the page sizes.
+  const graphqlFailures = [];
+  const pageSizes = [];
   let rateCalls = 0;
   const transport = async (url, init) => {
     const path = new URL(url).pathname;
-    if (path === "/graphql") return jsonResponse(resolver(JSON.parse(init.body)));
+    if (path === "/graphql") {
+      const body = JSON.parse(init.body);
+      pageSizes.push(body.variables.first);
+      const failure = graphqlFailures.shift();
+      if (failure) return new Response("<html>Bad Gateway</html>", { status: failure });
+      return jsonResponse(resolver(body));
+    }
     if (path === "/rate_limit") {
       const r = rates[Math.min(rateCalls++, rates.length - 1)];
       return jsonResponse({
@@ -176,7 +184,19 @@ async function setup(t, { sonar = {} } = {}) {
     rates.splice(0, rates.length, ...list);
     rateCalls = 0;
   };
-  return { fake, gh, lines, run, outDir, chain, counter, setRates, rateCalls: () => rateCalls };
+  return {
+    fake,
+    gh,
+    lines,
+    run,
+    outDir,
+    chain,
+    counter,
+    setRates,
+    rateCalls: () => rateCalls,
+    graphqlFailures,
+    pageSizes,
+  };
 }
 
 /** An open PR on BASE whose PR gates are green on its head (fork: true = an external fork). */
@@ -345,6 +365,58 @@ test("ready stays under 300 requests for 193 open PRs, and a second run reuses t
   assert.ok(second.rest < first.rest);
   assert.equal(readList(outDir).items.length, 15);
   t.diagnostic(`second run: ${second.rest} REST + ${second.graphql} GraphQL`);
+});
+
+test("ready asks a page that times out again with fewer PRs, and keeps the smaller size", async (t) => {
+  const ctx = await setup(t);
+  for (let i = 0; i < 60; i++) readyPull(ctx.fake, 100 + i, { draft: i >= 3 });
+  // 502 on the 1st page at 100, then 504 on the 2nd page at 50: answered at 50, then 25.
+  ctx.graphqlFailures.push(502, null, 504);
+  assert.equal(await ctx.run(["ready", "--base", BASE]), 0, ctx.lines.err.join("\n"));
+  assert.deepEqual(ctx.pageSizes, [100, 50, 50, 25]);
+  const list = readList(ctx.outDir);
+  assert.equal(list.incomplete, null);
+  assert.deepEqual(
+    list.items.map((i) => i.number),
+    [100, 101, 102]
+  );
+  const pages = ctx.lines.out.filter((l) => l.startsWith("GraphQL page"));
+  assert.deepEqual(pages, [
+    "GraphQL page 1: POST /graphql → 502: <html>Bad Gateway</html>; asking again with 50 PRs",
+    "GraphQL page 1: 50 PRs (first 50), 3 points",
+    "GraphQL page 2: POST /graphql → 504: <html>Bad Gateway</html>; asking again with 25 PRs",
+    "GraphQL page 2: 10 PRs (first 25), 3 points",
+  ]);
+  assert.equal(ctx.counter.counts.graphql, 4, "one attempt per request: no client retries");
+});
+
+test("ready keeps what it read when a page still times out, and fails only with nothing read", async (t) => {
+  const ctx = await setup(t);
+  for (let i = 0; i < 120; i++) readyPull(ctx.fake, 1000 + i, { draft: i >= 2 });
+  ctx.graphqlFailures.push(null, 502, 502, 504);
+  assert.equal(await ctx.run(["ready", "--base", BASE]), 0, ctx.lines.err.join("\n"));
+  assert.deepEqual(ctx.pageSizes, [100, 100, 50, 25]);
+  const list = readList(ctx.outDir);
+  assert.match(list.incomplete, /^GraphQL page 2 failed: .*504/);
+  assert.deepEqual(
+    list.items.map((i) => i.number),
+    [1000, 1001]
+  );
+  assert.match(readMd(ctx.outDir), /\*\*Incomplete: GraphQL page 2 failed/);
+  assert.match(ctx.lines.err.join("\n"), /stopped early: GraphQL page 2 failed/);
+
+  rmSync(listFile(ctx.outDir));
+  ctx.graphqlFailures.push(502, 504, 502);
+  assert.equal(await ctx.run(["ready", "--base", BASE]), 1);
+  assert.match(ctx.lines.err[0], /^nothing read: GraphQL page 1 failed: .*502/);
+  assert.equal(listFile(ctx.outDir), null, "no list without a single page");
+  // approve labels nothing without every page (the chains need every labeled PR).
+  ctx.graphqlFailures.push(null);
+  assert.equal(await ctx.run(["ready", "--base", BASE]), 0);
+  ctx.graphqlFailures.push(null, 502, 502, 502);
+  assert.equal(await ctx.run(["approve", "--list", listFile(ctx.outDir)]), 1);
+  assert.match(ctx.lines.err[0], /could not read every open PR .*nothing labeled/);
+  assert.deepEqual(labelPosts(ctx.fake), []);
 });
 
 test("ready refuses to start below the quota floor and stops in the middle when it falls", async (t) => {
