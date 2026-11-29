@@ -49,6 +49,7 @@ const CONFIG_KEYS = [
 const OPTIONAL_CONFIG_KEYS = [
   "flakyReruns",
   "deterministicChecks",
+  "confirmedRetryChecks",
   "prChecksRequired",
   "lanes",
   "voice",
@@ -258,6 +259,13 @@ function validateLanes(raw, errors) {
  *                                             typecheck, ratchets, docs, i18n): a red candidate
  *                                             with one is classified at once, without waiting
  *                                             for its other jobs or a re-run
+ * @property {string[]} confirmedRetryChecks   optional, default [], same rules as
+ *                                             deterministicChecks: test jobs that run their
+ *                                             failed files once more in the job
+ *                                             (scripts/ci/run-tests-with-retry.mjs). A failure
+ *                                             of one whose log carries the verdict
+ *                                             `confirmed` (every failed test failed twice) is
+ *                                             classified like a deterministic one (M11)
  * @property {boolean} preferGreenPrChecks
  * @property {string} prGreenCheck             PR-level check preferred when selecting a batch
  * @property {string[]} prChecksRequired       optional, default []: PR-level checks that must be
@@ -278,6 +286,37 @@ function validateLanes(raw, errors) {
  * @property {"app"|"owner"} voice             optional, default "app": whose token posts the queue's
  *                                             comments, removes its labels and writes its issues
  */
+
+/**
+ * An optional list of check names, `raw[key]` (default []), that lets the queue classify a red
+ * candidate without the re-run of its failed jobs (deterministicChecks, confirmedRetryChecks):
+ * non-empty names, no duplicate, none of them a required or aggregate check (a required check is
+ * the gate a landing rests on, and an aggregate one only repeats the failure of another job:
+ * neither is ever classified without its re-run) and none an advisory one (an advisory check
+ * never makes a candidate red, checks.evaluateChecks, so its failure is never one the queue
+ * classifies). Problems go to `errors`.
+ */
+function classifiedCheckList(raw, key, errors) {
+  const list = Object.hasOwn(raw, key) ? raw[key] : [];
+  if (!Array.isArray(list)) {
+    errors.push(`${key}: expected an array of check names`);
+    return list;
+  }
+  list.forEach((name, i) => {
+    if (!nonEmptyString(name)) errors.push(`${key}[${i}]: expected a non-empty check name`);
+  });
+  if (new Set(list).size !== list.length) errors.push(`${key}: duplicate check names`);
+  const gates = [raw.requiredChecks, raw.aggregateChecks].flatMap((names) =>
+    Array.isArray(names) ? names : []
+  );
+  const advisory = [raw.advisoryChecks].flatMap((names) => (Array.isArray(names) ? names : []));
+  list.forEach((name, i) => {
+    if (gates.includes(name))
+      errors.push(`${key}[${i}]: must not be a required or aggregate check`);
+    if (advisory.includes(name)) errors.push(`${key}[${i}]: must not be an advisory check`);
+  });
+  return list;
+}
 
 /**
  * @param {unknown} raw
@@ -396,33 +435,8 @@ export function validateConfig(raw) {
   const flakyReruns = Object.hasOwn(raw, "flakyReruns") ? raw.flakyReruns : DEFAULT_FLAKY_RERUNS;
   if (flakyReruns !== 0 && flakyReruns !== 1)
     errors.push("flakyReruns: expected 0 (off) or 1 (re-run a red candidate's failed jobs once)");
-  const deterministicChecks = Object.hasOwn(raw, "deterministicChecks")
-    ? raw.deterministicChecks
-    : [];
-  if (!Array.isArray(deterministicChecks))
-    errors.push("deterministicChecks: expected an array of check names");
-  else {
-    deterministicChecks.forEach((name, i) => {
-      if (!nonEmptyString(name))
-        errors.push(`deterministicChecks[${i}]: expected a non-empty check name`);
-    });
-    if (new Set(deterministicChecks).size !== deterministicChecks.length)
-      errors.push("deterministicChecks: duplicate check names");
-    // A required check is the gate a landing rests on, and an aggregate one only repeats the
-    // failure of another job: neither is ever classified without its re-run.
-    const gates = [raw.requiredChecks, raw.aggregateChecks].flatMap((list) =>
-      Array.isArray(list) ? list : []
-    );
-    // An advisory check never makes a candidate red (checks.evaluateChecks), so its failure is
-    // never one the queue classifies.
-    const advisory = [raw.advisoryChecks].flatMap((list) => (Array.isArray(list) ? list : []));
-    deterministicChecks.forEach((name, i) => {
-      if (gates.includes(name))
-        errors.push(`deterministicChecks[${i}]: must not be a required or aggregate check`);
-      if (advisory.includes(name))
-        errors.push(`deterministicChecks[${i}]: must not be an advisory check`);
-    });
-  }
+  const deterministicChecks = classifiedCheckList(raw, "deterministicChecks", errors);
+  const confirmedRetryChecks = classifiedCheckList(raw, "confirmedRetryChecks", errors);
   if (typeof raw.preferGreenPrChecks !== "boolean")
     errors.push("preferGreenPrChecks: expected boolean");
   if (!nonEmptyString(raw.prGreenCheck)) errors.push("prGreenCheck: invalid");
@@ -474,6 +488,7 @@ export function validateConfig(raw) {
           landing,
           flakyReruns,
           deterministicChecks,
+          confirmedRetryChecks,
           prChecksRequired,
           lanes,
           voice,

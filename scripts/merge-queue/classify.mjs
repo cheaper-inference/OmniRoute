@@ -229,18 +229,101 @@ export function isStepTimeout(run, annotations) {
  */
 export function deterministicFailures({ failures, signatures, checks, failedSteps, annotations }) {
   const listed = new Set((checks ?? []).map(normalizeCheckName));
-  const ownStepFailed = (run) => {
-    const steps = failedSteps?.get(run?.id) ?? [];
-    return steps.length > 0 && !steps.some(isSetupStep);
-  };
   const names = new Set();
   (failures ?? []).forEach((run, i) => {
     const name = normalizeCheckName(run?.name);
-    if (run?.conclusion !== "failure" || signatures?.[i]?.infra || !listed.has(name)) return;
-    if (isStepTimeout(run, annotations?.[run?.id] ?? [])) return;
-    if (ownStepFailed(run)) names.add(name);
+    if (!listed.has(name)) return;
+    if (ownStepFailure(run, signatures?.[i], failedSteps, annotations)) names.add(name);
   });
   return [...names];
+}
+
+/**
+ * The tests of failed run `run` failed in a step of the job's own (deterministicFailures): it
+ * concluded exactly `failure`, its `signature` is not infrastructure, `failedSteps` names at
+ * least one failed step and none is a preparation step, and no step hit its own time limit.
+ */
+function ownStepFailure(run, signature, failedSteps, annotations) {
+  if (run?.conclusion !== "failure" || signature?.infra) return false;
+  if (isStepTimeout(run, annotations?.[run?.id] ?? [])) return false;
+  const steps = failedSteps?.get(run?.id) ?? [];
+  return steps.length > 0 && !steps.some(isSetupStep);
+}
+
+/**
+ * The line scripts/ci/run-tests-with-retry.mjs prints with the verdict of its second run
+ * (`publish`), followed by that result as JSON on the same line.
+ */
+const RETRY_RESULT_MARK = "[test-retry] result: ";
+/** The annotation titles of that script that say a failure was confirmed, or was not. */
+const FAILED_TWICE_TITLE = "test failed twice";
+const PASSED_ON_RETRY_TITLE = "test passed on retry";
+
+/**
+ * The result run-tests-with-retry.mjs printed in a job log (`logText`, as readJobLogTail returns
+ * its end): the JSON object after the LAST line that carries RETRY_RESULT_MARK. Null when no line
+ * carries it, or when the last one does not end in a JSON object (a line cut short, or a test
+ * that printed the mark): the last mark decides, an earlier one is never read instead.
+ * @param {string} logText
+ * @returns {object|null}
+ */
+export function retryResultOf(logText) {
+  const lines = text(logText).split("\n");
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const at = lines[i].indexOf(RETRY_RESULT_MARK);
+    if (at === -1) continue;
+    try {
+      const result = JSON.parse(lines[i].slice(at + RETRY_RESULT_MARK.length));
+      return result && typeof result === "object" && !Array.isArray(result) ? result : null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+/**
+ * True when `result` (retryResultOf) is the verdict `confirmed` of a second run that took
+ * place: `retried`, at least one test in `failedTwice`, none in `passedOnRetry`, and the
+ * first run's exit code a test failure (1). Every other verdict (mixed, passedOnRetry,
+ * inconclusive, skipped) or shape is false.
+ * @param {object|null} result
+ */
+export function isConfirmedRetry(result) {
+  return (
+    result?.retried === true &&
+    result.verdict === "confirmed" &&
+    result.exitCode === 1 &&
+    Array.isArray(result.failedTwice) &&
+    result.failedTwice.length > 0 &&
+    Array.isArray(result.passedOnRetry) &&
+    result.passedOnRetry.length === 0
+  );
+}
+
+/**
+ * M11: the failed runs of red candidate `failures` whose log is worth reading for a confirmed
+ * retry (isConfirmedRetry): a check of `checks` (config.confirmedRetryChecks, compared without
+ * shard suffix) whose tests failed in a step of the job's own (ownStepFailure, as for
+ * deterministicFailures), with at least one "Test failed twice" failure annotation and no
+ * "Test passed on retry" one among `annotations` (check run id → its annotations). The
+ * annotations only spare the reads that cannot confirm anything; the verdict is the log's.
+ * @param {{failures: CheckRun[], signatures: FailureSignature[], checks: string[],
+ *          failedSteps?: Map<number, string[]>,
+ *          annotations?: Object<number, Annotation[]>}} input
+ * @returns {CheckRun[]}
+ */
+export function retryEvidenceRuns({ failures, signatures, checks, failedSteps, annotations }) {
+  const listed = new Set((checks ?? []).map(normalizeCheckName));
+  const titled = (list, title) => list.some((a) => text(a?.title).trim().toLowerCase() === title);
+  return (failures ?? []).filter((run, i) => {
+    if (!listed.has(normalizeCheckName(run?.name))) return false;
+    if (!ownStepFailure(run, signatures?.[i], failedSteps, annotations)) return false;
+    const own = annotations?.[run?.id] ?? [];
+    return (
+      titled(own.filter(isFailureLevel), FAILED_TWICE_TITLE) && !titled(own, PASSED_ON_RETRY_TITLE)
+    );
+  });
 }
 
 function signatureKey(run, annotations) {

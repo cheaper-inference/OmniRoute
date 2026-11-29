@@ -50,6 +50,7 @@
     "No new ESLint warnings",
     "Docs Gates (fast-path)"
   ],
+  "confirmedRetryChecks": [],
   "preferGreenPrChecks": true,
   "prGreenCheck": "Gate / Quality",
   "prChecksRequired": ["Gate / CI", "Gate / Quality", "API Route Typecheck"],

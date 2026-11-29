@@ -222,6 +222,11 @@ import {
 } from "./voice.mjs";
 import { WATCHDOG_LIMIT_MINUTES } from "./watchdog.mjs";
 
+/** M11: most job logs one red candidate reads for a confirmed retry (confirmedRetryFailures). */
+const RETRY_EVIDENCE_LOGS = 2;
+/** M11: the time limit of each of those reads. */
+const RETRY_EVIDENCE_TIMEOUT_MS = 60_000;
+
 export { StateConflictError };
 
 /** A bless the tick refused (actor, SHA, reason or commit): nothing was written. */
@@ -3018,13 +3023,17 @@ class Tick {
       baseCheck: this.baseVerdict(f.baseSha),
       aggregateChecks: this.config.aggregateChecks,
     });
-    const deterministic = classifyModule.deterministicFailures({
+    let deterministic = classifyModule.deterministicFailures({
       failures,
       signatures,
       checks: this.config.deterministicChecks,
       failedSteps: this.failedSteps,
       annotations,
     });
+    // M11: a test job that already ran its failed files again, and saw each fail again.
+    if (!deterministic.length && this.rerunApplies(f, verdict)) {
+      deterministic = await this.confirmedRetryFailures(f, failures, signatures, annotations);
+    }
     const rerun = this.rerunApplies(f, verdict, deterministic)
       ? await this.rerunFailed(f, failures, verdict)
       : { wait: false, skipped: this.rerunSkipped(f, verdict, deterministic) };
@@ -3183,6 +3192,47 @@ class Tick {
       f.rerun?.ref !== f.candidateRef &&
       (verdict.kind === "pr-red" || verdict.kind === "needs-base-check")
     );
+  }
+
+  /**
+   * M11: the check, as one name without shard suffix, of the first failure of red candidate `f`
+   * whose job (a check of config.confirmedRetryChecks) ran its failed test files once more and
+   * saw every one of them fail again: classify.retryEvidenceRuns picks the runs worth a read
+   * (annotations already read, `annotations`), and classify.isConfirmedRetry reads the verdict
+   * that scripts/ci/run-tests-with-retry.mjs left in the job log. That failure is deterministic
+   * for rerunApplies: the re-run would repeat what the job did already. At most
+   * RETRY_EVIDENCE_LOGS logs, each read once within RETRY_EVIDENCE_TIMEOUT_MS. No list, no such
+   * job, a log that cannot be read or any other verdict: [] and today's path (wait for the
+   * candidate's runs, re-run its failed jobs).
+   * @returns {Promise<string[]>}
+   */
+  async confirmedRetryFailures(f, failures, signatures, annotations) {
+    const checks = this.config.confirmedRetryChecks ?? [];
+    if (!checks.length) return [];
+    const runs = classifyModule.retryEvidenceRuns({
+      failures,
+      signatures,
+      checks,
+      failedSteps: this.failedSteps,
+      annotations,
+    });
+    for (const run of runs.slice(0, RETRY_EVIDENCE_LOGS)) {
+      let log;
+      try {
+        log = await this.gh.readJobLogTail(run.id, { timeoutMs: RETRY_EVIDENCE_TIMEOUT_MS });
+      } catch (error) {
+        this.note(
+          `${f.batchId}: log of ${run.name} unreadable, its retry verdict unknown: ` +
+            `${error?.message ?? error}`
+        );
+        continue;
+      }
+      if (classifyModule.isConfirmedRetry(classifyModule.retryResultOf(log))) {
+        this.note(`${f.batchId}: every failed test of ${run.name} failed twice in its job`);
+        return [classifyModule.normalizeCheckName(run.name)];
+      }
+    }
+    return [];
   }
 
   /**
