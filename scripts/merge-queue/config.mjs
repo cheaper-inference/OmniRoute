@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { APPROVAL_CONTEXTS, SCHEMA_VERSION } from "./contracts.mjs";
+import { SNAPSHOT_CONCURRENCY_MAX } from "./pool.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 export const DEFAULT_CONFIG_PATH = join(ROOT, "config", "merge-queue", "config.json");
@@ -53,6 +54,7 @@ const OPTIONAL_CONFIG_KEYS = [
   "lanes",
   "voice",
   "parkedLabel",
+  "snapshotConcurrency",
 ];
 const DEFAULT_VOICE = "app";
 /** Label keys of `lanes` (both required when `lanes` is present). */
@@ -275,6 +277,8 @@ function validateLanes(raw, errors) {
  *                                             before the next hotfix (tick startBatch); a base
  *                                             repair is neither held nor promoted
  * @property {"shadow"|"live"} mode
+ * @property {number} [snapshotConcurrency]    optional, default 8 (pool.mjs), at most 10: labeled
+ *                                             PRs the tick reads at once (1 = one at a time)
  * @property {"app"|"owner"} voice             optional, default "app": whose token posts the queue's
  *                                             comments, removes its labels and writes its issues
  */
@@ -462,6 +466,12 @@ export function validateConfig(raw) {
   }
   if (!QUEUE_MODES.includes(raw.mode))
     errors.push(`mode: expected one of ${QUEUE_MODES.join(", ")}`);
+  // Left out = pool.SNAPSHOT_CONCURRENCY_DEFAULT (tick readSnapshots); 1 reads one PR at a time.
+  if (Object.hasOwn(raw, "snapshotConcurrency")) {
+    positiveInt(raw.snapshotConcurrency, "snapshotConcurrency", errors, {
+      max: SNAPSHOT_CONCURRENCY_MAX,
+    });
+  }
   const voice = Object.hasOwn(raw, "voice") ? raw.voice : DEFAULT_VOICE;
   if (!VOICES.includes(voice)) errors.push(`voice: expected one of ${VOICES.join(", ")}`);
   return errors.length

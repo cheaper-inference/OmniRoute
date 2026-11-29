@@ -210,6 +210,7 @@ import * as eligibilityModule from "./eligibility.mjs";
 import { createGit } from "./gitexec.mjs";
 import { createGitHubClient, diffApiCalls, formatApiCalls, sumApiCalls } from "./github.mjs";
 import * as landModule from "./land.mjs";
+import { SNAPSHOT_CONCURRENCY_DEFAULT, settleWithLimit } from "./pool.mjs";
 import { readQueueRefsProtection } from "./refs-guard.mjs";
 import { StateConflictError, createStateStore, updateStateWithRetry } from "./state.mjs";
 import { SUSPECT_BUDGET, collectSuspects } from "./suspects.mjs";
@@ -4298,7 +4299,7 @@ class Tick {
    * name in config.prChecksRequired); nothing is listed when neither needs them. The head's
    * workflow runs are listed too, only when a gate is ambiguous (gateSuites).
    */
-  async snapshotPull(number, { greenCheck = true } = {}) {
+  async snapshotPull(number, { greenCheck = true, note = (line) => this.note(line) } = {}) {
     const pull = await this.gh.getPull(number);
     const [manifest, timeline, headStatuses] = [
       await this.gh.listPullFileManifest(pull.number),
@@ -4310,7 +4311,9 @@ class Tick {
     const wantGreen = greenCheck && this.config.preferGreenPrChecks;
     const runs = wantGreen || gates.length ? await this.gh.listCheckRuns(pull.headSha) : null;
     const prGreenCheck = wantGreen ? prGreenCheckState(runs, this.config.prGreenCheck) : null;
-    const suiteIsCurrent = gates.length ? await this.gateSuites(pull, runs, gates) : undefined;
+    const suiteIsCurrent = gates.length
+      ? await this.gateSuites(pull, runs, gates, note)
+      : undefined;
     const prChecks = greenCheck
       ? Object.fromEntries(
           gates.map((name) => [name, eligibilityModule.prCheckState(runs, name, suiteIsCurrent)])
@@ -4349,13 +4352,13 @@ class Tick {
    * its newest run's suite is current (eligibility.currentSuitePredicate). A listing that fails
    * leaves every suite current, the stricter reading, and the tick goes on.
    */
-  async gateSuites(pull, runs, gates) {
+  async gateSuites(pull, runs, gates, note = (line) => this.note(line)) {
     if (!eligibilityModule.prChecksNeedWorkflowRuns(runs, gates)) return undefined;
     let workflowRuns;
     try {
       workflowRuns = await this.gh.listWorkflowRuns({ headSha: pull.headSha });
     } catch (error) {
-      this.note(
+      note(
         `#${pull.number}: workflow runs of head ${head12(pull.headSha)} not listed ` +
           `(${error.message}); every check suite of its gates counts`
       );
@@ -4387,10 +4390,11 @@ class Tick {
     const ctx = { config: this.config, freezeIssues, state: this.s, baseSha, now: this.now() };
     const entries = [];
     const candidates = [];
+    const read = await this.readSnapshots(labeled);
     for (const summary of labeled) {
       let pr;
       try {
-        pr = await this.snapshotPull(summary.number);
+        pr = await read(summary);
       } catch (error) {
         this.note(`#${summary.number}: snapshot failed (${error.message}); skipped this tick`);
         continue;
@@ -4428,6 +4432,36 @@ class Tick {
       (a, b) => (a.labeledAt ?? "￿").localeCompare(b.labeledAt ?? "￿") || a.number - b.number
     );
     return { entries, candidates, ctx };
+  }
+
+  /**
+   * The reader of snapshotQueue: summary → its PrSnapshot (snapshotPull), called once per labeled
+   * PR in queue order. With config.snapshotConcurrency 1 each PR is read when asked for, as the
+   * loop reaches it. Above 1 (default pool.SNAPSHOT_CONCURRENCY_DEFAULT) every PR is read first,
+   * that many at once (pool.settleWithLimit), and the reader hands each result back in queue
+   * order, with the lines its reads logged (gateSuites) and its error at the same place: same
+   * reads, same decisions, same log, only the wait overlaps. The eligibility actions (comments,
+   * label removals) still run one PR at a time, after the reads.
+   */
+  async readSnapshots(labeled) {
+    const limit = this.config.snapshotConcurrency ?? SNAPSHOT_CONCURRENCY_DEFAULT;
+    if (limit <= 1) return (summary) => this.snapshotPull(summary.number);
+    const results = await settleWithLimit(labeled, limit, async (summary) => {
+      const notes = [];
+      try {
+        const pr = await this.snapshotPull(summary.number, { note: (line) => notes.push(line) });
+        return { pr, notes };
+      } catch (error) {
+        return { error, notes };
+      }
+    });
+    const byNumber = new Map(labeled.map((summary, i) => [summary.number, results[i].value]));
+    return async (summary) => {
+      const { pr, error, notes } = byNumber.get(summary.number);
+      for (const line of notes) this.note(line);
+      if (error) throw error;
+      return pr;
+    };
   }
 
   async pruneParked(pulls) {

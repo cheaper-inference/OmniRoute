@@ -80,5 +80,6 @@
     ".mergify.yml"
   ],
   "mode": "live",
-  "voice": "owner"
+  "voice": "owner",
+  "snapshotConcurrency": 8
 }
