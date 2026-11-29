@@ -9207,6 +9207,8 @@
     "headroomProxySave": "Save",
     "headroomProxyStart": "Start",
     "headroomProxyStop": "Stop",
+    "headroomProxyRunningManaged": "Running (managed by OmniRoute)",
+    "headroomProxyRunningExternal": "Running (managed externally)",
     "headroomProxyExternalHint": "This URL is not loopback, so OmniRoute will not spawn the local CLI.",
     "cliproxyapiStatus": "CLIProxyAPI Status",
     "cliproxyapiNotDetected": "Not detected",
