@@ -3,49 +3,41 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b91",
+    "batchId": "b92",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b91-89356822217c",
-    "candidateSha": "89356822217cbf7c7afebb47eb4c9e3d135dfef4",
-    "baseSha": "507308b8a362544d95e8ba1917430271c664f6fc",
-    "treeSha": "6678f0f89ceed307a65557e981493f34c6c169af",
+    "candidateRef": "omni-queue/release-v3.8.55/b92-222067166143",
+    "candidateSha": "222067166143c62e4a9b3032af3bd521110bab54",
+    "baseSha": "89356822217cbf7c7afebb47eb4c9e3d135dfef4",
+    "treeSha": "10ddffe5b66386f63e4b7f6c07de771be7b7be1b",
     "prs": [
       {
-        "n": 21437,
-        "head": "b508fe132345ad0fb1b9989d3a76b6c5aa8f3b7f",
-        "title": "fix(api): record webhook create, update and delete in the audit log",
+        "n": 21474,
+        "head": "0feadb3e806e92e413b521a1a797b609219b4db9",
+        "title": "fix(translator): record the user's source format for sent translations and show 0 ms latency in the Monitor",
         "author": "diegosouzapw",
-        "labeledAt": "2026-11-28T01:59:12Z"
+        "labeledAt": "2026-11-28T05:47:35Z"
+      },
+      {
+        "n": 20080,
+        "head": "faa3d9ea9acb94e8774ecb13110063e40d70e25b",
+        "title": "test(dashboard): preserve explicit false vision capability on import",
+        "author": "KiaroSama",
+        "labeledAt": "2026-11-28T05:52:51Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-11-29T06:07:35.480Z",
+    "stage": "testing",
+    "startedAt": "2026-11-29T07:27:12.206Z",
     "attempts": 0,
-    "bisect": {
-      "rootBatchId": "b89",
-      "segments": [
-        [
-          {
-            "n": 21437,
-            "head": "b508fe132345ad0fb1b9989d3a76b6c5aa8f3b7f",
-            "title": "fix(api): record webhook create, update and delete in the audit log",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-28T01:59:12Z"
-          }
-        ]
-      ],
-      "culprits": [],
-      "landed": [
-        21066,
-        21458,
-        21303
-      ],
-      "steps": 1,
-      "hang": false
-    },
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "89356822217cbf7c7afebb47eb4c9e3d135dfef4",
+      "ref": "omni-queue/release-v3.8.55/b91-89356822217c",
+      "status": "green",
+      "startedAt": "2026-11-29T06:07:35.480Z",
+      "signatures": []
+    },
     {
       "baseSha": "507308b8a362544d95e8ba1917430271c664f6fc",
       "ref": "omni-queue/release-v3.8.55/b90-507308b8a362",
@@ -108,13 +100,6 @@
       "status": "green",
       "startedAt": "2026-11-28T16:57:32.761Z",
       "signatures": []
-    },
-    {
-      "baseSha": "a805b064c2c0d7293506f9d4dea3e81ca2457b9c",
-      "ref": "omni-queue/release-v3.8.55/b80-r1-a805b064c2c0",
-      "status": "green",
-      "startedAt": "2026-11-28T15:40:36.852Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -139,56 +124,15 @@
     }
   },
   "counters": {
-    "batchSeq": 91,
-    "ciRuns": 97,
-    "landedPrs": 99,
-    "landedBatches": 40,
+    "batchSeq": 92,
+    "ciRuns": 98,
+    "landedPrs": 100,
+    "landedBatches": 41,
     "redBatches": 19,
     "bisections": 7,
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-11-26T05:19:16.575Z",
-      "type": "land-blessed",
-      "batchId": "b45",
-      "prs": [
-        21095,
-        21194
-      ],
-      "sha": "8b19a44c124b5814f6313306152ffddbac44dbe7",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45760748768"
-    },
-    {
-      "at": "2026-11-26T05:19:19.259Z",
-      "type": "landed",
-      "batchId": "b45",
-      "prs": [
-        21095,
-        21194
-      ],
-      "sha": "8b19a44c124b5814f6313306152ffddbac44dbe7",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45760748768"
-    },
-    {
-      "at": "2026-11-26T05:19:57.697Z",
-      "type": "batch-started",
-      "batchId": "b46",
-      "prs": [
-        21214,
-        21242,
-        21124
-      ],
-      "sha": "eb728bade305b219dd9cc78949073ef3dd7d9fa6",
-      "detail": "3 PR(s) on 8b19a44c124b; window 3",
-      "labeledAt": {
-        "21124": "2026-11-26T04:21:37Z",
-        "21214": "2026-11-26T00:10:35Z",
-        "21242": "2026-11-26T00:10:40Z"
-      },
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45760748768"
-    },
     {
       "at": "2026-11-26T06:39:11.902Z",
       "type": "checks-green",
@@ -2845,12 +2789,45 @@
       ],
       "sha": "89356822217cbf7c7afebb47eb4c9e3d135dfef4",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46237759876"
+    },
+    {
+      "at": "2026-11-29T07:23:45.511Z",
+      "type": "land-blessed",
+      "batchId": "b91",
+      "prs": [
+        21437
+      ],
+      "sha": "89356822217cbf7c7afebb47eb4c9e3d135dfef4",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46237759876"
+    },
+    {
+      "at": "2026-11-29T07:23:48.933Z",
+      "type": "landed",
+      "batchId": "b91",
+      "prs": [
+        21437
+      ],
+      "sha": "89356822217cbf7c7afebb47eb4c9e3d135dfef4",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46237759876"
+    },
+    {
+      "at": "2026-11-29T07:27:15.762Z",
+      "type": "batch-started",
+      "batchId": "b92",
+      "prs": [
+        21474,
+        20080
+      ],
+      "sha": "222067166143c62e4a9b3032af3bd521110bab54",
+      "detail": "2 PR(s) on 89356822217c; window 2",
+      "labeledAt": {
+        "20080": "2026-11-28T05:52:51Z",
+        "21474": "2026-11-28T05:47:35Z"
+      },
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46237759876"
     }
   ],
-  "updatedAt": "2026-11-29T07:23:42.129Z",
-  "batchWindow": 2,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-11-29T07:23:42.128Z"
-  }
+  "updatedAt": "2026-11-29T07:27:18.196Z",
+  "batchWindow": 2
 }
