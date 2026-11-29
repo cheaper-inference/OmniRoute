@@ -5,6 +5,8 @@ on:
     branches: ["release/**", main]
     paths:
       - Dockerfile
+      - package-lock.json
+      - .npmrc
       - Dockerfile.bun
       - docker/devin-bridge/Dockerfile
       - .github/workflows/docker-install-validation.yml

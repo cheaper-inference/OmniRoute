@@ -33,15 +33,17 @@ for (const file of ["Dockerfile", "Dockerfile.bun", "docker/devin-bridge/Dockerf
   });
 }
 
-test("the pinned Node builder and Wolfi runner share the reviewed npm overlay", () => {
+test("the builder pins npm, and the Wolfi runner keeps its apk npm-12", () => {
   const source = instructions("Dockerfile");
   const bootstrap = source.split("\n").find((line) => line.includes(`npm@${npm}`));
   assert.match(bootstrap, /--ignore-scripts/);
   assert.doesNotMatch(bootstrap, /npm-cve-patch/);
-  assert.match(
-    source,
-    /^COPY --from=base \/usr\/local\/lib\/node_modules\/npm \/usr\/local\/lib\/node_modules\/npm$/m
-  );
+  // npm 11's bundled minimatch and glob carry CVEs that Wolfi's npm-12 package has
+  // fixed (#21293), and npm 12 runs only allow-listed lifecycle scripts for the app's
+  // runtime installers. The runner must not take npm from the builder stage.
+  const runtime = source.split(/^FROM [^\n]+ AS runtime-os$/m)[1].split(/^FROM\s/m)[0];
+  assert.match(runtime, /\bapk add --no-cache nodejs-26 npm-12\b/);
+  assert.doesNotMatch(source, /^COPY --from=base \/usr\/local\/lib\/node_modules\/npm\b/m);
 });
 
 test("the bridge checks the SQLite prebuild without a package rebuild or compiler", () => {

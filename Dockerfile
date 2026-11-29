@@ -270,16 +270,10 @@ WORKDIR /app
 # Same `node` user and UID/GID 1000 as the Debian image, so an existing /app/data volume keeps
 # working after an upgrade. The Node floor (26.12.1) is the eMudhra root-store rule that
 # tests/unit/build/docker-ca-baseline.test.mjs enforces for the Debian base.
-RUN apk add --no-cache nodejs-26 libsecret libstdc++ ca-certificates-bundle tzdata \
+RUN apk add --no-cache nodejs-26 npm-12 libsecret libstdc++ ca-certificates-bundle tzdata \
   && addgroup -g 1000 node \
   && adduser -u 1000 -G node -h /home/node -s /bin/sh -D node \
-  && node -e "const [a,b,c]=process.versions.node.split('.').map(Number); if (a<26 || (a===26 && (b<12 || (b===12 && c<1)))) { console.error('node ' + process.version + ' is below the 26.12.1 floor'); process.exit(1); } console.log('node', process.version);"
-
-COPY --from=base /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
-RUN mkdir -p /usr/local/bin \
-  && ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
-  && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
-  && test "$(npm --version)" = 11.15.0 \
+  && node -e "const [a,b,c]=process.versions.node.split('.').map(Number); if (a<26 || (a===26 && (b<12 || (b===12 && c<1)))) { console.error('node ' + process.version + ' is below the 26.12.1 floor'); process.exit(1); } console.log('node', process.version);" \
   && npm --version
 
 # ── Runner base ────────────────────────────────────────────────────────────

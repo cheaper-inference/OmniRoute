@@ -178,7 +178,7 @@ test("#9292: the qodercli install runs as root and the stage hands back to the n
 });
 
 test("#9292: runner stages preserve the system npm prefix and its bin directory on PATH", () => {
-  // npm's configured system prefix and its bin directory must stay on PATH.
+  // Wolfi's npm installs global bins under /usr/bin, which is already on PATH.
   for (const name of ["runtime-os", "runner-base", "runner-web", CLI_CORE, ...CLI_FLAVORS]) {
     const overrides = stage(name).instructions.filter((i) =>
       /^ENV\s+(?:(?:PATH|NPM_CONFIG_PREFIX)\b|.*\s(?:PATH|NPM_CONFIG_PREFIX)=)/.test(i)
@@ -189,8 +189,8 @@ test("#9292: runner stages preserve the system npm prefix and its bin directory 
   const runtime = stage("runtime-os");
   assert.match(runtime.base, /^cgr\.dev\/chainguard\/wolfi-base(?::[^@\s]+)?@sha256:[a-f0-9]{64}$/);
   assert.ok(
-    runtime.instructions.some((i) => /ln -s [^ ]+\/npm-cli\.js \/usr\/local\/bin\/npm/.test(i)),
-    "runtime-os must expose the pinned npm binary on the system PATH"
+    runtime.instructions.some((i) => /\bapk add\b[^&|;]*\snpm-12(?=\s|$)/.test(i)),
+    "runtime-os must install npm-12 via apk"
   );
 });
 

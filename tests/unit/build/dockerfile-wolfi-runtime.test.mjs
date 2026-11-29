@@ -46,14 +46,9 @@ test("Docker runtime uses digest-pinned Wolfi and the builder keeps its Node 26 
 test("Wolfi installs Node and npm, preserves UID and GID 1000, and checks the Node floor", () => {
   const { instructions } = stage("runtime-os");
   const packages = apkAddArguments(instructions);
-  assert.ok(packages.includes("nodejs-26"), "runtime-os must install Node via apk");
-  assert.ok(packages.every((name) => !/^npm(?:-|$)/.test(name)));
-  assert.match(
-    instructions,
-    /COPY --from=base \/usr\/local\/lib\/node_modules\/npm \/usr\/local\/lib\/node_modules\/npm/
-  );
-  assert.match(instructions, /ln -s [^ ]+\/npm-cli\.js \/usr\/local\/bin\/npm/);
-  assert.match(instructions, /test "\$\(npm --version\)" = 11\.15\.0/);
+  for (const name of ["nodejs-26", "npm-12"]) {
+    assert.ok(packages.includes(name), `runtime-os must install ${name} via apk`);
+  }
   assert.match(instructions, /\baddgroup -g 1000 node(?=\s|$)/);
   assert.match(instructions, /\badduser -u 1000 -G node(?=\s)[^&|;\n]*\snode(?=\s|$)/);
   assert.match(
