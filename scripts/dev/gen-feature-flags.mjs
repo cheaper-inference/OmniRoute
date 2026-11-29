@@ -66,13 +66,17 @@ export function readFlagFile(fileName, source, categories) {
 
 /** Flag entries of a folder, sorted by category order then key, plus the problems found. */
 export function readFlagEntries(flagsDir, categories) {
-  const files = fs
+  const names = fs
     .readdirSync(flagsDir)
-    .filter((name) => name.endsWith(".ts") && name !== INDEX_FILE_NAME)
+    .filter((name) => name !== INDEX_FILE_NAME)
     .sort(compareText);
+  const isFlagFile = (name) =>
+    name.endsWith(".ts") && fs.statSync(path.join(flagsDir, name)).isFile();
   const entries = [];
-  const problems = [];
-  for (const name of files) {
+  const problems = names
+    .filter((name) => !isFlagFile(name))
+    .map((name) => `${name}: not a .ts flag file`);
+  for (const name of names.filter(isFlagFile)) {
     const entry = readFlagFile(
       name,
       fs.readFileSync(path.join(flagsDir, name), "utf8"),

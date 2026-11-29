@@ -149,6 +149,20 @@ test("--check fails on a flag file whose key is not its file name", () => {
   }
 });
 
+test("--check fails on a file of the folder that is not a .ts flag file", () => {
+  const { dir, types } = fixture();
+  try {
+    fs.writeFileSync(path.join(dir, "GAMMA_MODE.tsx"), flagSource("GAMMA_MODE", "network"));
+    fs.writeFileSync(path.join(dir, "notes.md"), "# notes\n");
+    assert.deepEqual(featureFlagIndexProblems(dir, types), [
+      "GAMMA_MODE.tsx: not a .ts flag file",
+      "notes.md: not a .ts flag file",
+    ]);
+  } finally {
+    cleanup(dir);
+  }
+});
+
 test("the generator reads the category order from the FeatureFlagDefinition union", () => {
   assert.deepEqual(categories, ["security", "network", "policies", "runtime", "cli", "health"]);
 });
