@@ -212,6 +212,7 @@ import { createGitHubClient } from "./github.mjs";
 import * as landModule from "./land.mjs";
 import { readQueueRefsProtection } from "./refs-guard.mjs";
 import { StateConflictError, createStateStore, updateStateWithRetry } from "./state.mjs";
+import { SUSPECT_BUDGET, collectSuspects } from "./suspects.mjs";
 import {
   VOICE_FALLBACK_PREFIX,
   createOwnerLoginReader,
@@ -792,6 +793,10 @@ class Tick {
      * re-run even when no `inFlight.rerun` record says so (verdictAfterRerun).
      */
     this.rerunConcluded = new Set();
+    /** PR number → {head, files} of every PR this tick read (snapshotPull): attachSuspects. */
+    this.pullFiles = new Map();
+    /** The red candidate whose suspects attachSuspects computes this tick (requestSuspects). */
+    this.suspectRequest = null;
     this.freezeCache = null;
     this.repoWeb = String(deps.remoteUrl ?? "").startsWith("http")
       ? String(deps.remoteUrl).replace(/\.git$/, "")
@@ -842,6 +847,7 @@ class Tick {
    * Record one history event. A structured field whose value validateState would refuse is left
    * out (contracts.validEventFields) and said in the log: an event must never make the save that
    * stores it fail, whatever a stored record (edited by hand, or corrupted) handed its emitter.
+   * Returns the event as stored (attachSuspects adds its field to a checks-red one later).
    */
   event(type, fields = {}) {
     const url = fields.url ?? this.deps.runUrl ?? undefined;
@@ -850,6 +856,7 @@ class Tick {
     const dropped = Object.keys(asked).filter((key) => !Object.hasOwn(kept, key));
     if (dropped.length) this.note(`${type}: ${dropped.join(", ")} left out (invalid value)`);
     this.s = appendEvent(this.s, kept);
+    return kept;
   }
 
   checksUrl(sha) {
@@ -1101,6 +1108,7 @@ class Tick {
     await this.withdrawAbandoned();
 
     const queue = await this.snapshotQueue();
+    await this.attachSuspects();
     if (!this.s.paused && !this.s.inFlight) await this.startBatch(queue);
     else if (this.repairOnlyPause() && !this.s.inFlight) {
       await this.startBatch(queue, { repairOnly: true });
@@ -3024,7 +3032,7 @@ class Tick {
     // A batch red again after its failed jobs were re-run is the same red batch: counted once.
     if (!f.rerun) this.s.counters.redBatches += 1;
     const noRerun = rerun.refused ? `re-run refused (${rerun.refused})` : rerun.skipped;
-    this.event("checks-red", {
+    const red = this.event("checks-red", {
       batchId: f.batchId,
       prs: prNumbers(f.prs),
       sha: f.candidateSha,
@@ -3035,11 +3043,112 @@ class Tick {
     });
     if (rerun.skipped) this.note(`${f.batchId}: ${rerun.skipped}`);
     this.note(`${f.batchId} red (${names}): ${verdict.kind}`);
+    // Blamed on its PRs, and no re-run still to wait for: the suspects, a hint (attachSuspects).
+    if (verdict.kind === "pr-red" && !rerun.flaky) {
+      this.requestSuspects(f, failures, annotations, red);
+    }
     if (rerun.flaky) {
       this.event("flaky-rerun", rerun.flaky); // the verdict waits for the re-run (waitForRerun)
       return;
     }
     return this.followRedVerdict(f, failures, signatures, verdict, names);
+  }
+
+  /**
+   * M14: remember red candidate `f` (classified red because of its PRs, after the re-run) for
+   * attachSuspects, with its failed jobs (`failures`): only the real jobs that concluded
+   * `failure`, never an aggregate gate (config.aggregateChecks: its log only names the jobs it
+   * waited on), each with the text of its annotations (`annotations`, already read). `event` is
+   * the checks-red event the suspects go into. No such job: nothing to read, nothing remembered.
+   */
+  requestSuspects(f, failures, annotations, event) {
+    const aggregate = new Set(this.config.aggregateChecks ?? []);
+    const jobs = failures
+      .filter(
+        (run) =>
+          run?.conclusion === "failure" &&
+          Number.isSafeInteger(run.id) &&
+          (run.appSlug ?? "github-actions") === "github-actions" &&
+          !aggregate.has(classifyModule.normalizeCheckName(run.name))
+      )
+      .map((run) => ({
+        id: run.id,
+        name: String(run.name),
+        annotations: (annotations[run.id] ?? [])
+          .map((a) => `${a.title ?? ""}\n${a.message ?? ""}`)
+          .join("\n"),
+      }));
+    if (!jobs.length) return;
+    this.suspectRequest = {
+      event,
+      batchId: f.batchId,
+      sha: f.candidateSha,
+      prs: (f.prs ?? []).map((pr) => ({ n: pr.n, head: pr.head })),
+      jobs,
+    };
+  }
+
+  /**
+   * M14: the suspects of the candidate requestSuspects remembered (suspects.collectSuspects),
+   * written into its checks-red event as `suspects` ([] = nobody named). Runs after
+   * snapshotQueue, whose PR snapshots carry each PR's files: no read of its own for them. Reads
+   * within config-free fixed limits (suspects.SUSPECT_BUDGET; deps.suspectBudget in tests): the
+   * failed jobs' logs, the failing tests' sources at the candidate SHA, the src/app tree for a
+   * Playwright spec. A hint and nothing else: no label, no withdrawal, no change to the
+   * bisection. A PR whose files this tick did not read at the candidate's head, a failed read,
+   * the budget or the time limit: no field, one line in the log, the tick goes on as before.
+   */
+  async attachSuspects() {
+    const request = this.suspectRequest;
+    this.suspectRequest = null;
+    if (!request) return;
+    const { event, batchId, sha } = request;
+    const prs = [];
+    for (const pr of request.prs) {
+      const known = this.pullFiles.get(pr.n);
+      if (known?.head !== pr.head) {
+        this.note(
+          `${batchId}: suspects not computed (hint only): the files of #${pr.n} at ` +
+            `${head12(pr.head)} were not read this tick`
+        );
+        return;
+      }
+      prs.push({ number: pr.n, files: known.files });
+    }
+    const budget = { ...SUSPECT_BUDGET, ...(this.deps.suspectBudget ?? {}) };
+    let found;
+    try {
+      found = await collectSuspects({
+        jobs: request.jobs,
+        prs,
+        budget,
+        readLog: (job) =>
+          this.gh.readJobLogTail(job.id, {
+            maxBytes: budget.logBytes,
+            tailBytes: budget.tailBytes,
+            timeoutMs: budget.timeoutMs,
+          }),
+        readSource: async (file) => (await this.gh.getFileContent(file, sha))?.content ?? null,
+        readAppFiles: () => this.gh.listTreeFiles("src/app", sha),
+      });
+    } catch (error) {
+      this.note(`${batchId}: suspects not computed (hint only): ${error?.message ?? error}`);
+      return;
+    }
+    const kept = validEventFields({ suspects: found.suspects });
+    if (!("suspects" in kept) || !this.s.history.includes(event)) {
+      this.note(`${batchId}: suspects not recorded (hint only): no valid field or no event`);
+      return;
+    }
+    event.suspects = kept.suspects;
+    const named = kept.suspects
+      .map((s) => `${s.prs.map((n) => `#${n}`).join(", ")} (${s.rule}) in ${s.job}`)
+      .join("; ");
+    const { logs, sources, appTree } = found.reads;
+    this.note(
+      `${batchId}: suspects (hint only): ${named || "nobody named"}; read ${logs} log(s), ` +
+        `${sources} source(s), ${appTree} src/app tree(s)`
+    );
   }
 
   /**
@@ -4185,6 +4294,7 @@ class Tick {
       await this.gh.listIssueTimeline(pull.number),
       await this.gh.listCommitStatuses(pull.headSha),
     ];
+    this.pullFiles.set(pull.number, { head: pull.headSha, files: manifest.files });
     const gates = greenCheck ? (this.config.prChecksRequired ?? []) : [];
     const wantGreen = greenCheck && this.config.preferGreenPrChecks;
     const runs = wantGreen || gates.length ? await this.gh.listCheckRuns(pull.headSha) : null;

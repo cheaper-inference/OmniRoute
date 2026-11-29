@@ -412,6 +412,12 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  * @property {boolean} [held]   "land-rejected": true when the candidate stays in flight (a green
  *                              batch held by a release freeze), false when it was dropped to be
  *                              composed again; absent in an event written before the field
+ * @property {{job: string, rule: string, prs: number[], evidence?: string}[]} [suspects]
+ *                              "checks-red" of a candidate classified red because of its PRs: per
+ *                              failed job that points at someone, the rule of suspects.mjs that
+ *                              answered, the PR(s) it names and a short evidence; [] = computed,
+ *                              nobody named; absent = not computed (another verdict, an error, the
+ *                              budget). A hint: nothing in the queue acts on it
  */
 
 /**
@@ -631,6 +637,13 @@ const isName = (v) => typeof v === "string" && v !== "";
 const isFlag = (v) => typeof v === "boolean";
 const isFailedCheck = (c) =>
   isRecord(c) && typeof c.name === "string" && typeof c.conclusion === "string";
+const isSuspect = (s) =>
+  isRecord(s) &&
+  isName(s.job) &&
+  isName(s.rule) &&
+  Array.isArray(s.prs) &&
+  s.prs.every(isPrNumber) &&
+  (s.evidence === undefined || typeof s.evidence === "string");
 
 /**
  * The optional structured fields of a history event (HistoryEvent), each absent or of this SHAPE.
@@ -653,6 +666,7 @@ const EVENT_FIELD_CHECKS = Object.freeze({
   recomposed: isFlag,
   mergedAfter: (v) => Array.isArray(v) && v.every(isPrNumber),
   held: isFlag,
+  suspects: (v) => Array.isArray(v) && v.every(isSuspect),
 });
 
 /**

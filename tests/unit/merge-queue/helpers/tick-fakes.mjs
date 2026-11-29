@@ -153,6 +153,13 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
      * failed in one step of the job's own (FAILED_STEP).
      */
     failedSteps: new Map(),
+    /**
+     * job id → its log as readJobLogTail answers it (a string, or a function returning the
+     * answer, e.g. a promise that never settles); a job without an entry answers 404
+     */
+    jobLogs: new Map(),
+    /** `<ref>:<dir>` → the files listTreeFiles answers (none when absent) */
+    treeFiles: new Map(),
   };
 
   const write = (method, args) => {
@@ -369,6 +376,21 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
     async mergePull(n, opts) {
       write("mergePull", [n, opts]);
       return { merged: false, sha: null, status: 405, message: "not used by these tests" };
+    },
+    async readJobLogTail(jobId, opts) {
+      read("readJobLogTail", [jobId, opts]);
+      if (!gh.jobLogs.has(jobId)) {
+        throw Object.assign(new Error(`GET /actions/jobs/${jobId}/logs → 404: Not Found`), {
+          name: "GitHubError",
+          status: 404,
+        });
+      }
+      const log = gh.jobLogs.get(jobId);
+      return typeof log === "function" ? log() : log;
+    },
+    async listTreeFiles(dir, ref) {
+      read("listTreeFiles", [dir, ref]);
+      return copy(gh.treeFiles.get(`${ref}:${dir}`) ?? []);
     },
     async getFileContent(path, ref) {
       read("getFileContent", [path, ref]);
