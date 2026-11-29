@@ -83,6 +83,7 @@ export function normalizeWebFetchCredentials(value: unknown): WebFetchCredential
 
   return {
     ...(typeof credentials.apiKey === "string" && { apiKey: credentials.apiKey }),
+    ...(typeof credentials.connectionId === "string" && { connectionId: credentials.connectionId }),
     ...(typeof credentials.baseUrl === "string" && { baseUrl: credentials.baseUrl }),
     ...(providerSpecificData && { providerSpecificData }),
   };
