@@ -1,3 +1,4 @@
+import { matchesSelectedKimiConnection } from "./kimiAccountPolicy.ts";
 import { getRegisteredConnectionStore } from "../utils/registeredConnectionStore.ts";
 import { resolvePersistedRetryCooldown } from "./combo/persistedConnectionCooldown.ts";
 
@@ -19,7 +20,7 @@ export async function assertKimiWireEligibility(
       { connectionId, modelStr: model },
       async (id) => {
         const row = (await store.getProviderConnectionById(id)) as Record<string, unknown> | null;
-        return row?.provider === provider ? row : null;
+        return matchesSelectedKimiConnection(provider, id, row) ? row : null;
       },
       true
     );

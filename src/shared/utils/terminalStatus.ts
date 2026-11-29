@@ -1,4 +1,7 @@
-import { isKimiAccountRestricted } from "@omniroute/open-sse/services/kimiAccountPolicy.ts";
+import {
+  isKimiAccountRestricted,
+  matchesSelectedKimiConnection,
+} from "@omniroute/open-sse/services/kimiAccountPolicy.ts";
 import { getCachedSettings } from "@/lib/db/readCache";
 import { shouldAutoDisableBannedConnection } from "./autoDisableBanned";
 import { getProviderConnectionById, updateProviderConnection } from "@/lib/db/providers";
@@ -59,12 +62,12 @@ export async function writeTerminalStatus(
         : null;
     const disable =
       connection != null &&
-      connection.provider === provider &&
+      matchesSelectedKimiConnection(provider, connectionId, connection) &&
       shouldAutoDisableBannedConnection({
         enabled: true,
         scope: settings?.autoDisableBannedScope,
         authType: connection.authType,
-        providerId: provider,
+        providerId: connection.provider,
       });
     if (disable) update.isActive = false;
     await updateProviderConnection(connectionId, update, { permanentBan: disable === true });

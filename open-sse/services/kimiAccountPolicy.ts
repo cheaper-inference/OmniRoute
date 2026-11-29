@@ -2,6 +2,17 @@ export function isKimiCodingProvider(provider: unknown): boolean {
   return provider === "kimi-coding" || provider === "kimi-coding-apikey";
 }
 
+/** OAuth and API-key profiles share a selection pool for the same Kimi Coding account ID. */
+export function matchesSelectedKimiConnection(
+  provider: unknown,
+  connectionId: string,
+  row: { id?: unknown; provider?: unknown } | null | undefined
+): boolean {
+  return (
+    row?.id === connectionId && isKimiCodingProvider(provider) && isKimiCodingProvider(row.provider)
+  );
+}
+
 /** A recorded upstream account restriction survives token refresh and quota checks. */
 export function isKimiAccountRestricted(provider: unknown, testStatus: unknown): boolean {
   if (!isKimiCodingProvider(provider) || typeof testStatus !== "string") return false;

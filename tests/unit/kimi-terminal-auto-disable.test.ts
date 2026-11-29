@@ -51,11 +51,16 @@ const forbidden = "Access denied for this account.";
 const deactivated = "Your account has been suspended.";
 const offlineTest = { allowLocalRuntimeProbe: false, allowLocalSpawn: false };
 
-async function account(name: string, authType: "oauth" | "apikey" = "oauth") {
-  const provider = authType === "oauth" ? "kimi-coding" : "kimi-coding-apikey";
+async function account(
+  name: string,
+  authType: "oauth" | "apikey" = "oauth",
+  requestedProvider?: "kimi-coding" | "kimi-coding-apikey"
+) {
+  const storedProvider = authType === "oauth" ? "kimi-coding" : "kimi-coding-apikey";
+  const provider = requestedProvider ?? storedProvider;
   const email = name.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "@example.invalid";
   const conn = await createProviderConnection({
-    provider,
+    provider: storedProvider,
     authType,
     name,
     ...(authType === "oauth" ? { email } : {}),
@@ -311,6 +316,32 @@ async function directKimiRequest(connection: Awaited<ReturnType<typeof account>>
     body: { model, messages: [{ role: "user", content: "stale call" }] },
   });
   return result instanceof Response ? result : result.response;
+}
+
+for (const [authType, requestedProvider] of [
+  ["apikey", "kimi-coding"],
+  ["oauth", "kimi-coding-apikey"],
+] as const) {
+  test(`the pooled ${requestedProvider} route honors the selected ${authType} account and its subscription policy`, async (t) => {
+    await updateSettings({
+      autoDisableBannedAccounts: true,
+      autoDisableBannedScope: "subscription",
+    });
+    const connection = await account(`pooled-${authType}`, authType, requestedProvider);
+    assert.notEqual(connection.credentials.provider, requestedProvider);
+    assert.equal(connection.credentials.authType, authType);
+    const wire = t.mock.method(globalThis, "fetch", async () => Response.json({}));
+    assert.equal((await directKimiRequest(connection)).status, 200);
+    assert.equal(wire.mock.callCount(), 1);
+    const blocked = await connection.refuse(deactivated);
+    assert.equal(blocked.testStatus, "deactivated");
+    assert.equal(blocked.isActive, authType === "apikey");
+    assert.equal(isBanDisabled(blocked), authType === "oauth");
+    assert.equal((await connection.select())?.connectionId, undefined);
+    const retry = await directKimiRequest(connection).catch(() => null);
+    assert.equal(retry?.ok ?? false, false);
+    assert.equal(wire.mock.callCount(), 1, "the stale pooled selection must never send again");
+  });
 }
 
 test("a physical Kimi retry using credentials selected before refusal cannot send with no account cap", async (t) => {
