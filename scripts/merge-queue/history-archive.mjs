@@ -74,13 +74,19 @@ export class ArchiveRangeError extends Error {
 
 const isRecord = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 
+/** Code-unit order, the same under every locale: the order a bare `sort()` gives strings. */
+function byCodeUnit(a, b) {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+}
+
 /** JSON with the keys of every object sorted: equal values give equal text, whatever the order. */
 export function canonicalJson(value) {
   if (Array.isArray(value)) return "[" + value.map((item) => canonicalJson(item)).join(",") + "]";
   if (!isRecord(value)) return JSON.stringify(value) ?? "null";
   const entries = Object.keys(value)
     .filter((key) => value[key] !== undefined)
-    .sort()
+    .sort(byCodeUnit)
     .map((key) => JSON.stringify(key) + ":" + canonicalJson(value[key]));
   return "{" + entries.join(",") + "}";
 }
