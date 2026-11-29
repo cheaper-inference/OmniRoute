@@ -332,6 +332,12 @@ runBuildTool(
   ],
   { cwd: ROOT, stdio: "inherit" }
 );
+// Both db workers are --format=esm bundles beneath a CommonJS root; give the
+// directory its own ESM scope (as for logExport below) so Node loads them as ESM.
+const dbWorkerScope = join(dirname(conversationCountWorkerDest), "package.json");
+if (!existsSync(dbWorkerScope)) {
+  writeFileSync(dbWorkerScope, JSON.stringify({ type: "module" }) + "\n");
+}
 
 const callLogWorkerSrc = join(ROOT, "src", "lib", "usage", "callLogArtifactWorker.ts");
 const callLogWorkerDest = join(DIST_DIR, "src", "lib", "usage", "callLogArtifactWorker.js");
