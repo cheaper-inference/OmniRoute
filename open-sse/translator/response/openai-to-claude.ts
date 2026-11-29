@@ -306,6 +306,20 @@ function firstNumber(...candidates: unknown[]): number {
   return 0;
 }
 
+// Keep accepting positive numeric strings from the legacy Chat cache fields,
+// but don't treat a numeric string zero as an explicitly reported counter.
+function legacyPositiveCacheRead(value: unknown): unknown {
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (trimmed.length > 0) {
+      const parsed = Number(trimmed);
+      return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+    }
+    return undefined;
+  }
+  return value;
+}
+
 // Normalize an upstream usage block to prompt/output/cache counters, accepting
 // both OpenAI chat-completions naming (prompt_tokens / completion_tokens /
 // prompt_tokens_details) and Responses naming (input_tokens / output_tokens /
@@ -315,18 +329,31 @@ function firstNumber(...candidates: unknown[]): number {
 function readUsageCounters(usage) {
   const promptDetails = usage.prompt_tokens_details;
   const inputDetails = usage.input_tokens_details;
+  const promptTokens = firstNumber(usage.prompt_tokens, usage.input_tokens);
+  const reportedCacheReadTokens = [
+    legacyPositiveCacheRead(promptDetails?.cached_tokens),
+    legacyPositiveCacheRead(usage.cached_tokens),
+    inputDetails?.cached_tokens,
+    usage.cache_read_input_tokens,
+  ].find(usableTokenCounter);
+  const cachedTokens = Math.max(0, Math.min(promptTokens, reportedCacheReadTokens ?? 0));
+  const writeInPrompt = (promptDetails ?? inputDetails)?.cache_creation_in_prompt !== false;
+  const reportedCacheCreation = firstNumber(
+    promptDetails?.cache_creation_tokens ?? inputDetails?.cache_creation_tokens
+  );
+  const cacheCreateTokens = Math.max(
+    0,
+    writeInPrompt
+      ? Math.min(promptTokens - cachedTokens, reportedCacheCreation)
+      : reportedCacheCreation
+  );
   return {
-    promptTokens: firstNumber(usage.prompt_tokens, usage.input_tokens),
+    promptTokens,
     outputTokens: firstNumber(usage.completion_tokens, usage.output_tokens),
-    reportedCacheReadTokens: [
-      promptDetails?.cached_tokens,
-      inputDetails?.cached_tokens,
-      usage.cache_read_input_tokens,
-    ].find(usableTokenCounter),
-    cacheCreateTokens: firstNumber(
-      promptDetails?.cache_creation_tokens ?? inputDetails?.cache_creation_tokens
-    ),
-    writeInPrompt: (promptDetails ?? inputDetails)?.cache_creation_in_prompt !== false,
+    reportedCacheReadTokens,
+    cachedTokens,
+    cacheCreateTokens,
+    writeInPrompt,
     reasoningTokens: firstNumber(
       usage.completion_tokens_details?.reasoning_tokens ??
         usage.output_tokens_details?.reasoning_tokens ??
@@ -343,6 +370,7 @@ function trackUsageFromChunk(chunk, state) {
     promptTokens,
     outputTokens,
     reportedCacheReadTokens,
+    cachedTokens,
     cacheCreateTokens,
     writeInPrompt,
     reasoningTokens,
@@ -351,7 +379,7 @@ function trackUsageFromChunk(chunk, state) {
   // #2215 reports cache creation outside prompt_tokens.
   const inputTokens = Math.max(
     0,
-    promptTokens - (reportedCacheReadTokens ?? 0) - (writeInPrompt ? cacheCreateTokens : 0)
+    promptTokens - cachedTokens - (writeInPrompt ? cacheCreateTokens : 0)
   );
 
   state.usage = {
@@ -361,8 +389,8 @@ function trackUsageFromChunk(chunk, state) {
   };
 
   // A reported zero is evidence of no cached input, not an unknown count.
-  if (reportedCacheReadTokens !== undefined) {
-    state.usage.cache_read_input_tokens = reportedCacheReadTokens;
+  if (reportedCacheReadTokens === 0 || cachedTokens > 0) {
+    state.usage.cache_read_input_tokens = cachedTokens;
   }
 
   // Add cache_creation_input_tokens if present
