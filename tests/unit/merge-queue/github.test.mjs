@@ -1482,3 +1482,71 @@ test("getBranchRules: path, pagination, normalization", async (t) => {
   // No rule applies to a name: an empty list, not an error.
   assert.deepEqual(await gh.getBranchRules("feature/x"), []);
 });
+
+// ───────────────────────────── job logs and trees (M14 suspects) ─────────────────────────────
+
+test("readJobLogTail follows GitHub's redirect without the token and keeps the log's tail from a line start", async (t) => {
+  const { fake, gh } = await setup(t);
+  const lines = Array.from({ length: 2000 }, (_, i) => `line ${String(i).padStart(4, "0")}`);
+  fake.jobLogs.set(42, lines.join("\n"));
+  const whole = await gh.readJobLogTail(42);
+  assert.equal(whole, lines.join("\n"));
+  const tail = await gh.readJobLogTail(42, { tailBytes: 100 });
+  assert.ok(tail.length <= 100, tail);
+  assert.ok(tail.startsWith("line "), "cut at a line start");
+  assert.ok(tail.endsWith("line 1999"));
+  const asked = fake.requests.filter((r) => r.path === "/actions/jobs/42/logs");
+  assert.equal(asked.length, 2);
+  assert.equal(asked[0].headers.authorization, `Bearer ${TOKEN}`);
+  const downloads = fake.requests.filter((r) => r.path.startsWith("!/_blob/job-logs/42"));
+  assert.equal(downloads.length, 2);
+  for (const download of downloads) {
+    assert.equal(download.headers.authorization, undefined, "the token never goes to the download");
+  }
+});
+
+test("readJobLogTail refuses a log over maxBytes, a failed download and a redirect off https, without printing the download URL", async (t) => {
+  const { fake, gh } = await setup(t);
+  fake.jobLogs.set(7, "x".repeat(5000));
+  await assert.rejects(gh.readJobLogTail(7, { maxBytes: 1000 }), /larger than 1000 bytes/);
+  await assert.rejects(gh.readJobLogTail(8), (error) => {
+    assert.equal(error.status, 404);
+    return true;
+  });
+  fake.jobLogs.set(9, "gone");
+  fake.inject({ path: "!/_blob/job-logs/9", status: 404, body: { message: "BlobNotFound" } });
+  await assert.rejects(gh.readJobLogTail(9), (error) => {
+    assert.equal(error.status, 404);
+    assert.match(error.message, /\/actions\/jobs\/9\/logs/);
+    assert.doesNotMatch(error.message, /_blob|sig=/);
+    return true;
+  });
+  fake.inject({
+    path: "/actions/jobs/10/logs",
+    status: 302,
+    body: {},
+    headers: { location: "http://elsewhere.invalid/log?sig=secret" },
+  });
+  await assert.rejects(gh.readJobLogTail(10), /unexpected location/);
+});
+
+test("listTreeFiles lists every file under a directory at a commit, [] when absent, and refuses a truncated tree", async (t) => {
+  const { fake, gh } = await setup(t);
+  const commit = fake.commitFiles({
+    files: {
+      "src/app/page.tsx": "a",
+      "src/app/(dashboard)/dashboard/api-manager/page.tsx": "b",
+      "src/app/api/v1/route.ts": "c",
+      "src/lib/x.ts": "d",
+      "src/apps.ts": "e",
+    },
+  });
+  assert.deepEqual((await gh.listTreeFiles("src/app", commit)).sort(), [
+    "src/app/(dashboard)/dashboard/api-manager/page.tsx",
+    "src/app/api/v1/route.ts",
+    "src/app/page.tsx",
+  ]);
+  assert.deepEqual(await gh.listTreeFiles("src/none", commit), []);
+  fake.inject({ path: /^\/git\/trees\//, status: 200, body: { tree: [], truncated: true } });
+  await assert.rejects(gh.listTreeFiles("src/app", commit), /truncated/);
+});

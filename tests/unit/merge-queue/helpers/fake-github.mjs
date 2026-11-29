@@ -85,6 +85,14 @@
 //                       creates blobs/tree/commit (tree = parent tree + files) and moves the
 //                       branch when given
 //   fake.readFile(branch, path) → string | null
+//   fake.dirTrees    Map<sha, {tree, dir}>  the tree id GET /contents/<dir> gives a sub-directory
+//                       (a fake id, as GitHub gives the directory's own tree); GET /git/trees/<sha>
+//                       answers it (or a commit's root tree) as {sha, tree, truncated: false},
+//                       with ?recursive every file below it, paths relative to it
+//   fake.jobLogs     Map<jobId, string>  GET /actions/jobs/<id>/logs answers 302 to a download URL
+//                       on this server (/_blob/job-logs/<id>?sig=…, outside /repos/…, served
+//                       without any token check, as the storage GitHub redirects to) that returns
+//                       the text; 404 for a job without an entry
 //
 // Default behaviors that mimic GitHub:
 //   - list endpoints paginate with `per_page`/`page` and a Link header (rel="next"/"last");
@@ -113,6 +121,12 @@ export const QUEUE_REFS_RULESET_ID = 4242;
 const QUEUE_REFS_RULE_TYPES = Object.freeze(["creation", "update", "deletion", "non_fast_forward"]);
 
 const json = (status, body, headers = {}) => ({ status, body, headers });
+const rawText = (status, text) => ({
+  status,
+  body: text,
+  headers: { "content-type": "text/plain" },
+  raw: true,
+});
 const notFound = () => json(404, { message: "Not Found" });
 const gitBlobSha = (buf) =>
   createHash("sha1")
@@ -169,6 +183,8 @@ export async function startFakeGitHub(options = {}) {
     trees: new Map(),
     commits: new Map(),
     refs: new Map(),
+    dirTrees: new Map(),
+    jobLogs: new Map(),
   };
 
   const user = (login = fake.actor) => ({ login, type: /\[bot\]$/.test(login) ? "Bot" : "User" });
@@ -347,6 +363,13 @@ export async function startFakeGitHub(options = {}) {
     const sorted = [...entries].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
     const sha = fakeSha({ tree: sorted });
     fake.trees.set(sha, sorted);
+    return sha;
+  }
+
+  /** The fake tree id of directory `dir` inside root tree `tree` (GET /git/trees answers it). */
+  function dirTreeSha(tree, dir) {
+    const sha = fakeSha({ tree, dir });
+    fake.dirTrees.set(sha, { tree, dir });
     return sha;
   }
 
@@ -680,7 +703,8 @@ export async function startFakeGitHub(options = {}) {
         const ref = req.query.ref ?? fake.repoInfo.default_branch;
         const commitSha = resolveRef(ref);
         if (!commitSha) return json(404, { message: `No commit found for the ref ${ref}` });
-        const entries = fake.trees.get(fake.commits.get(commitSha).tree);
+        const rootTree = fake.commits.get(commitSha).tree;
+        const entries = fake.trees.get(rootTree);
         const entry = entries.find((e) => e.path === path);
         if (!entry) {
           const dir = `${path.replace(/\/+$/, "")}/`;
@@ -693,7 +717,7 @@ export async function startFakeGitHub(options = {}) {
               type,
               name,
               path: `${dir}${name}`,
-              sha: rest.length ? "" : e.sha,
+              sha: rest.length ? dirTreeSha(rootTree, `${dir}${name}`) : e.sha,
             });
           }
           if (!children.size) return notFound();
@@ -746,6 +770,37 @@ export async function startFakeGitHub(options = {}) {
         );
         return json(201, { sha: putBlob(buf) });
       },
+    ],
+    [
+      "GET",
+      /^\/git\/trees\/([0-9a-f]{40})$/,
+      (req, [sha]) => {
+        const sub = fake.dirTrees.get(sha);
+        const rootTree =
+          sub?.tree ?? (fake.commits.get(sha)?.tree || (fake.trees.has(sha) ? sha : null));
+        if (!rootTree) return notFound();
+        const prefix = sub ? `${sub.dir}/` : "";
+        const below = fake.trees
+          .get(rootTree)
+          .filter((e) => e.path.startsWith(prefix))
+          .map((e) => ({ ...e, path: e.path.slice(prefix.length) }));
+        const tree = req.query.recursive ? below : below.filter((e) => !e.path.includes("/"));
+        return json(200, { sha, tree, truncated: false });
+      },
+    ],
+    [
+      "GET",
+      /^\/actions\/jobs\/(\d+)\/logs$/,
+      (_req, [id]) =>
+        fake.jobLogs.has(Number(id))
+          ? json(302, null, { location: `${fake.url}/_blob/job-logs/${id}?sig=download-secret` })
+          : notFound(),
+    ],
+    [
+      "GET",
+      /^!\/_blob\/job-logs\/(\d+)$/,
+      (_req, [id]) =>
+        fake.jobLogs.has(Number(id)) ? rawText(200, fake.jobLogs.get(Number(id))) : notFound(),
     ],
     [
       "GET",
@@ -1046,7 +1101,9 @@ export async function startFakeGitHub(options = {}) {
       let result;
       const bearer = String(incoming.headers.authorization ?? "").replace(/^Bearer /, "");
       const actingAs = fake.tokenActors.get(bearer) ?? null;
-      if (fake.token && bearer !== fake.token && !actingAs) {
+      // The download URL GitHub redirects a job log to is a storage URL: no token is checked there.
+      const download = path.startsWith("!/_blob/");
+      if (fake.token && bearer !== fake.token && !actingAs && !download) {
         result = json(401, { message: "Bad credentials" });
       } else {
         const actor = fake.actor;
@@ -1063,7 +1120,11 @@ export async function startFakeGitHub(options = {}) {
       const send = () => {
         if (res.destroyed) return;
         res.writeHead(result.status, headers);
-        res.end(result.body === null || result.status === 204 ? "" : JSON.stringify(result.body));
+        if (result.raw) {
+          res.end(result.body);
+        } else {
+          res.end(result.body === null || result.status === 204 ? "" : JSON.stringify(result.body));
+        }
       };
       if (result.delayMs > 0) {
         const timer = setTimeout(send, result.delayMs);
