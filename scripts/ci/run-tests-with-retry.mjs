@@ -1,22 +1,33 @@
 #!/usr/bin/env node
 // Runs one `node --test` command. On an omni-queue candidate (OMNI_TEST_RETRY=1) a failing
-// run is followed by ONE more run of the test files that failed, in the same job:
+// run is followed by ONE more run of the test files that failed, in the same job.
 //
-//   ::warning title=Flaky test (passed on retry)::<file> › <test>   failed, then passed
-//   ::error title=Test failed twice::<file> › <test>                failed both times
-//   ::error title=Test retry inconclusive::<reason>                 the second run settled nothing
-//   ::notice title=Test retry skipped::<reason>                     there was no second run
+// That second run is evidence, never a pardon: after a first run that failed, this script
+// always exits with the first run's exit code, whatever the second run does. A file that
+// passes alone the second time may be flaky, or may have failed because another file of the
+// shard held a lock or a port; only a re-run of the whole job on a clean runner, which the
+// merge queue asks for, can make the candidate green. What the second run adds:
 //
-// The step is green only when the second run exits 0 AND reports a passing result for every
-// test that failed in the first run, by file, name, line and column. Anything short of that
-// keeps a failing exit code. Without OMNI_TEST_RETRY=1 the command runs once, with its
-// arguments untouched, and its exit code is returned.
+//   ::error title=Test failed twice::<file> › <test>      same test failed again: confirmed
+//   ::warning title=Test passed on retry::<file> › <test> flaky, or interference between files
+//   ::error title=Test retry inconclusive::<reason>       the second run settled nothing
+//   ::notice title=Test retry skipped::<reason>           there was no second run
+//
+// and a JSON summary with a verdict: confirmed (every failure failed again), mixed,
+// passedOnRetry (none failed again), inconclusive or skipped. "Failed twice" is only said of
+// a test with the same file, name, line and column that failed in both runs, the second of
+// which reached its summary.
+//
+// Without OMNI_TEST_RETRY=1 the command runs once, with its arguments untouched, and its
+// exit code is returned.
 //
 // Why whole files and not `--test-rerun-failures`: that flag starts every test file of the
 // shard again and replaces the tests that passed with no-ops, so a test that needs what an
-// earlier test of its file left in memory fails the second time for a new reason, and a
-// flaky test reads as a confirmed failure. A failed file run again whole, in a new
-// process, repeats what the first run did.
+// earlier test of its file left in memory fails the second time for a new reason. A failed
+// file run again whole, in a new process, repeats what the first run did, with one
+// difference: the second run drops --test-shard (over the failed files alone the runner
+// would shard again and select other files, or none), so its test processes see another
+// process.execArgv.
 import { spawn } from "node:child_process";
 import { appendFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { constants, tmpdir } from "node:os";
@@ -26,6 +37,8 @@ import { pathToFileURL } from "node:url";
 /** More failed files than this is a broken candidate, not a flaky test: nothing is retried. */
 export const MAX_FAILED_FILES = 10;
 const DEFAULT_BUDGET_SECONDS = 180;
+// A larger delay than a timer can hold fires at once and would stop the second run at birth.
+const MAX_BUDGET_SECONDS = 900;
 // Between the SIGTERM and the SIGKILL of a second run that outlived its budget.
 const KILL_GRACE_MS = 5000;
 const TAG = "[test-retry]";
@@ -36,10 +49,13 @@ const FLAGS_WITHOUT_VALUE = new Set(["--test-force-exit", "--test-only"]);
 const DERIVED_FAILURES = new Set(["subtestsFailed", "cancelledByParent"]);
 const FILE_FAILED = "(test file failed)";
 // What `node --test` exits with when tests failed. An abort, a signal or a usage error
-// exits with something else, and a second run that passes must not hide those.
+// exits with something else.
 const TESTS_FAILED_EXIT_CODE = 1;
 // node --test reads its file arguments as glob patterns and has no escape for these.
 const GLOB_CHARACTER = /[*?[\]{}]/;
+// With coverage on, exit code 1 can come from a threshold and not from a test.
+const COVERAGE_OPTION = /^--(experimental-test-coverage|test-coverage-)/;
+const NOT_RETRYABLE = "the command is not a node --test command this script can run again";
 
 /**
  * Splits `... node [options] --test [options] <files or globs>` so the second run can keep
@@ -53,7 +69,8 @@ export function splitTestCommand(argv) {
   const unsupported = (arg) =>
     arg === "--test-shard" ||
     arg.startsWith("--test-reporter") ||
-    arg.startsWith("--test-rerun-failures");
+    arg.startsWith("--test-rerun-failures") ||
+    COVERAGE_OPTION.test(arg);
   // An option whose value is the next argument could take a file name as its value.
   const valueInNextArgument = (option) => !option.includes("=") && !FLAGS_WITHOUT_VALUE.has(option);
   if (argv.some(unsupported) || argv.slice(testAt + 1, end).some(valueInNextArgument)) return null;
@@ -61,20 +78,28 @@ export function splitTestCommand(argv) {
   return {
     command,
     // The runner shards the list it is given: over the failed files alone the same shard
-    // selects other files, or none (and then exits 0).
+    // selects other files, or none.
     retryCommand: command.filter((arg) => !arg.startsWith("--test-shard=")),
     patterns: argv.slice(end),
   };
 }
 
+/** The second run's time limit. Throws on a value that is not 1 to 900 whole seconds. */
 export function retryBudgetSeconds(env) {
-  const seconds = Number(env.OMNI_TEST_RETRY_BUDGET_SECONDS || DEFAULT_BUDGET_SECONDS);
-  return Number.isFinite(seconds) && seconds > 0 ? seconds : DEFAULT_BUDGET_SECONDS;
+  const value = env.OMNI_TEST_RETRY_BUDGET_SECONDS;
+  if (value === undefined || value === "") return DEFAULT_BUDGET_SECONDS;
+  if (/^[0-9]+$/.test(value) && Number(value) >= 1 && Number(value) <= MAX_BUDGET_SECONDS)
+    return Number(value);
+  throw new RangeError(
+    `OMNI_TEST_RETRY_BUDGET_SECONDS must be a whole number of seconds from 1 to ` +
+      `${MAX_BUDGET_SECONDS}, not ${JSON.stringify(value)}`
+  );
 }
 
 const display = (file, cwd) => relative(cwd, file).split(sep).join("/");
 const key = (test) => JSON.stringify([test.file, test.name, test.line, test.column]);
 const label = (test) => `${test.file} › ${test.name}`;
+const strip = ({ derived: _derived, ...test }) => test;
 
 function count(tests) {
   const counts = new Map();
@@ -90,7 +115,6 @@ function unique(tests) {
 export function readAttempt(text, cwd) {
   const attempt = {
     complete: false,
-    success: false,
     // Failed tests as the runner's summary counts them, and as its events report them.
     counted: undefined,
     reported: 0,
@@ -98,10 +122,11 @@ export function readAttempt(text, cwd) {
     // Every failed test that fails the run, and every test that ran and passed.
     failed: [],
     passed: [],
-    // Files that reported a failure without being the test file the runner started.
-    foreign: new Set(),
   };
   const entries = new Set();
+  // Files that reported a failure without being the test file the runner started.
+  const foreign = new Set();
+  const rootHooks = new Set();
   for (const line of text.split("\n")) {
     let event;
     try {
@@ -111,7 +136,6 @@ export function readAttempt(text, cwd) {
     }
     if (event.event === "summary") {
       attempt.complete = true;
-      attempt.success = event.success === true;
       attempt.counted = event.counts?.failed + event.counts?.cancelled;
     }
     if (event.event !== "fail" && event.event !== "pass") continue;
@@ -119,12 +143,12 @@ export function readAttempt(text, cwd) {
     // proves nothing.
     if (event.todo || (event.event === "pass" && event.skip)) continue;
     if (event.event === "fail" && event.type === "test") attempt.reported++;
-    if (!event.file) {
+    if (typeof event.file !== "string" || !event.file) {
       if (event.event === "fail") attempt.unlocated++;
       continue;
     }
     const file = display(event.file, cwd);
-    // A file that never reported a test is reported by the runner, under its own path.
+    // A file that failed outside its tests, or ran none, is reported under its own path.
     const isFile = resolve(cwd, String(event.name)) === resolve(cwd, file);
     const test = {
       file,
@@ -133,40 +157,56 @@ export function readAttempt(text, cwd) {
       column: event.column,
     };
     if (event.event === "pass") {
-      // A file with no test passes as a file. That vouches for no test, and not for the
-      // same file having failed to run.
+      // A file with no test passes as a file. That vouches for no test.
       if (!isFile) attempt.passed.push(test);
       continue;
     }
     attempt.failed.push({ ...test, derived: DERIVED_FAILURES.has(event.failureType) });
+    if (isFile && event.failureType === "hookFailed") rootHooks.add(file);
     const entry = event.entryFile ?? (isFile ? event.file : undefined);
     if (entry && resolve(cwd, entry) === resolve(cwd, event.file)) entries.add(file);
-    else attempt.foreign.add(file);
+    else foreign.add(file);
   }
-  const causes = unique(attempt.failed.filter((test) => !test.derived));
+  const failures = unique(attempt.failed.filter((test) => !test.derived)).map(strip);
   return {
     ...attempt,
-    foreign: [...attempt.foreign].sort(),
+    foreign: [...foreign].sort(),
+    rootHooks: [...rootHooks].sort(),
     failedFiles: [...entries].sort(),
     // What the annotations name: one line per test that failed on its own account.
-    failures: causes.map(({ derived: _derived, ...test }) => test),
+    failures,
+    // Files that failed as a whole: a load error, process.exit(), an exception outside a test.
+    brokenFiles: [...new Set(failures.filter((t) => t.name === FILE_FAILED).map((t) => t.file))],
   };
 }
 
-/** Whether a failed first run can be followed by a second one. */
+/** Whether a failed first run is worth a second one. */
 export function decideRetry(first, limit) {
   const refuse = (reason) => ({ retry: false, reason });
   if (first.exitCode !== TESTS_FAILED_EXIT_CODE)
     return refuse(`the test runner exited ${first.exitCode}, which is not a test failure`);
   if (!first.complete) return refuse("the test runner ended before its summary");
-  if (first.counted !== first.reported)
+  if (first.counted !== first.reported) {
+    const mismatch = `the test runner counted ${first.counted} failed tests and reported ${first.reported}`;
     return refuse(
-      `the test runner counted ${first.counted} failed tests and reported ${first.reported}`
+      first.rootHooks.length
+        ? `${mismatch}; probable cause: a root-level before() or after() hook failed in ` +
+            `${first.rootHooks.join(", ")}, which the runner counts as a failed test without ` +
+            "reporting one"
+        : mismatch
     );
+  }
   if (first.unlocated) return refuse("a failure was reported without a test file");
   if (!first.failed.length) return refuse("no failed test was reported");
+  // No second run can say "the same test failed again" of a file that never got to its
+  // tests, so it would only spend the budget.
+  if (first.brokenFiles.length)
+    return refuse(
+      `a test file failed outside its tests (${first.brokenFiles.join(", ")}): a load error, ` +
+        "process.exit() or an exception outside a test cannot be confirmed test by test"
+    );
   // The second run starts files. A test registered by a helper module is named by the
-  // helper, which run alone registers nothing and exits 0.
+  // helper, which run alone registers nothing.
   if (first.foreign.length)
     return refuse(
       `a failure was reported from a file that is not a test entry file (${first.foreign.join(", ")})`
@@ -180,11 +220,20 @@ export function decideRetry(first, limit) {
 }
 
 /**
- * Compares the two runs. Exit code 0 needs the second run's exit code 0, its summary saying
- * that every test passed, no failed test in its events, and a passing result for each
- * failed test of the first run.
+ * Labels each failed test of the first run by what the second run shows for that test. The
+ * result never changes the exit code; it tells the merge queue how much the first failure
+ * is worth.
  */
-export function judgeRetry(first, second, secondExitCode) {
+export function compareRuns(first, second) {
+  if (!second.complete)
+    return {
+      verdict: "inconclusive",
+      failedTwice: [],
+      passedOnRetry: [],
+      failedOnRetryOnly: [],
+      unproven: first.failures,
+      inconclusive: "the second run ended before its summary",
+    };
   const failedFirst = count(first.failed);
   const passedFirst = count(first.passed);
   const failedAgain = count(second.failed);
@@ -194,30 +243,33 @@ export function judgeRetry(first, second, secondExitCode) {
   const proven = (test) =>
     !failedAgain.has(key(test)) &&
     passedAgain.get(key(test)) === failedFirst.get(key(test)) + (passedFirst.get(key(test)) ?? 0);
-  const strip = ({ derived: _derived, ...test }) => test;
+  const failedTwice = first.failures.filter((test) => failedAgain.has(key(test)));
+  const failedOnRetryOnly = second.failures.filter((test) => !failedFirst.has(key(test)));
+  // Neither failed again nor passed: not registered, skipped, or cut short by its file.
   const unproven = unique(
     first.failed.filter((test) => !failedAgain.has(key(test)) && !proven(test))
   ).map(strip);
-  const verdict = {
-    exitCode: secondExitCode,
-    flaky: first.failures.filter(proven),
-    failedTwice: second.failures.filter((test) => failedFirst.has(key(test))),
-    failedOnRetryOnly: second.failures.filter((test) => !failedFirst.has(key(test))),
+  const verdict =
+    failedTwice.length === first.failures.length
+      ? "confirmed"
+      : failedTwice.length
+        ? "mixed"
+        : unproven.length || failedOnRetryOnly.length
+          ? "inconclusive"
+          : "passedOnRetry";
+  const inconclusive = unproven.length
+    ? `the second run has no passing result for ${unproven.map(label).join(", ")}`
+    : verdict === "inconclusive"
+      ? "no failed test failed again, and other tests failed on the second run"
+      : undefined;
+  return {
+    verdict,
+    failedTwice,
+    passedOnRetry: first.failures.filter(proven),
+    failedOnRetryOnly,
     unproven,
+    ...(inconclusive && { inconclusive }),
   };
-  const doubt = !second.complete
-    ? "the second run ended before its summary"
-    : secondExitCode !== 0
-      ? null // red already, and the annotations say which tests failed
-      : second.failed.length || second.counted !== 0 || !second.success
-        ? "the second run exited 0 but did not report that every test passed"
-        : unproven.length
-          ? `the second run has no passing result for ${unproven.map(label).join(", ")}`
-          : null;
-  if (!doubt) return verdict;
-  // Without the whole second run, "passed on retry" is a guess.
-  const flaky = second.complete ? verdict.flaky : [];
-  return { ...verdict, flaky, exitCode: secondExitCode || 1, inconclusive: doubt };
 }
 
 const escapeData = (text) =>
@@ -229,7 +281,7 @@ export function annotation(level, title, message) {
 
 /**
  * Runs a command with this process's stdio. With a budget, the command gets its own process
- * group and the whole group is stopped when the time is up.
+ * group, and that group is signalled when the time is up.
  */
 function run(argv, { budgetMs } = {}) {
   return new Promise((done) => {
@@ -258,7 +310,8 @@ function run(argv, { budgetMs } = {}) {
     const settle = (exitCode) => {
       clearTimeout(budget);
       clearTimeout(grace);
-      // Whatever the stopped command left behind must not outlive the step.
+      // Kills what the stopped command left in its process group. A process that moved to a
+      // group of its own (a detached grandchild) is out of reach and survives.
       if (timedOut) send("SIGKILL");
       process.off("SIGINT", send);
       process.off("SIGTERM", send);
@@ -274,8 +327,8 @@ function run(argv, { budgetMs } = {}) {
   });
 }
 
-async function attempt(command, files, reportPath, options) {
-  const { exitCode, timedOut } = await run(
+function attempt(command, files, reportPath, options) {
+  return run(
     [
       ...command,
       // Node's default, spelled out because a second reporter replaces the default.
@@ -287,18 +340,21 @@ async function attempt(command, files, reportPath, options) {
     ],
     options
   );
+}
+
+function report(reportPath) {
   let text = "";
   try {
     text = readFileSync(reportPath, "utf8");
   } catch {
     // No report: the runner never started. readAttempt() reads that as incomplete.
   }
-  return { exitCode, timedOut, ...readAttempt(text, process.cwd()) };
+  return readAttempt(text, process.cwd());
 }
 
-function publish(report) {
-  const json = JSON.stringify(report, null, 2);
-  console.log(`${TAG} result: ${JSON.stringify(report)}`);
+function publish(result) {
+  const json = JSON.stringify(result, null, 2);
+  console.log(`${TAG} result: ${JSON.stringify(result)}`);
   if (!process.env.GITHUB_STEP_SUMMARY) return;
   // A fence longer than any run of backticks in a test name.
   const longest = Math.max(0, ...(json.match(/`+/g) ?? []).map((run) => run.length));
@@ -314,57 +370,94 @@ function publish(report) {
 function skipped(reason, exitCode, failedFiles = []) {
   console.log(`${TAG} not retrying: ${reason}`);
   console.log(annotation("notice", "Test retry skipped", reason));
-  publish({ retried: false, reason, exitCode, failedFiles });
-  return exitCode;
+  publish({ retried: false, verdict: "skipped", reason, exitCode, failedFiles });
 }
 
-async function retryOnce(split) {
-  const directory = mkdtempSync(join(tmpdir(), "omni-test-retry-"));
-  try {
-    const first = await attempt(split.command, split.patterns, join(directory, "1.ndjson"));
-    if (first.exitCode === 0) return 0;
-    const decision = decideRetry(first, MAX_FAILED_FILES);
-    if (!decision.retry) return skipped(decision.reason, first.exitCode, first.failedFiles);
-    const seconds = retryBudgetSeconds(process.env);
-    console.log(
-      `${TAG} ${first.failedFiles.length} test file(s) failed; running them once more ` +
-        `(at most ${seconds} s): ${first.failedFiles.join(" ")}`
-    );
-    const second = await attempt(
-      split.retryCommand,
-      first.failedFiles,
-      join(directory, "2.ndjson"),
-      { budgetMs: seconds * 1000 }
-    );
-    if (second.timedOut) {
-      // A run that was stopped settles nothing: the first run's result stands.
-      const reason = `the second run did not finish in ${seconds} s and was stopped`;
-      console.log(annotation("error", "Test retry inconclusive", reason));
-      publish({
-        retried: true,
-        failedFiles: first.failedFiles,
-        exitCode: first.exitCode,
-        flaky: [],
+/** Runs the failed files once more and says what that shows. Returns nothing on purpose. */
+async function gatherEvidence(split, first, directory, seconds) {
+  const decision = decideRetry(first, MAX_FAILED_FILES);
+  if (!decision.retry) return skipped(decision.reason, first.exitCode, first.failedFiles);
+  console.log(
+    `${TAG} ${first.failedFiles.length} test file(s) failed; running them once more ` +
+      `(at most ${seconds} s) for evidence. The exit code stays ${first.exitCode}: ` +
+      first.failedFiles.join(" ")
+  );
+  const reportPath = join(directory, "2.ndjson");
+  const { timedOut } = await attempt(split.retryCommand, first.failedFiles, reportPath, {
+    budgetMs: seconds * 1000,
+  });
+  const comparison = timedOut
+    ? {
+        verdict: "inconclusive",
         failedTwice: [],
+        passedOnRetry: [],
         failedOnRetryOnly: [],
         unproven: first.failures,
-        inconclusive: reason,
-      });
-      return first.exitCode;
+        inconclusive: `the second run did not finish in ${seconds} s and was stopped`,
+      }
+    : compareRuns(first, report(reportPath));
+  for (const test of comparison.failedTwice)
+    console.log(annotation("error", "Test failed twice", label(test)));
+  for (const test of comparison.failedOnRetryOnly)
+    console.log(annotation("error", "Test failed only on retry", label(test)));
+  for (const test of comparison.passedOnRetry)
+    console.log(
+      annotation(
+        "warning",
+        "Test passed on retry",
+        `${label(test)} (the step still fails; a re-run of the whole job decides)`
+      )
+    );
+  if (comparison.inconclusive)
+    console.log(annotation("error", "Test retry inconclusive", comparison.inconclusive));
+  publish({
+    retried: true,
+    exitCode: first.exitCode,
+    failedFiles: first.failedFiles,
+    ...comparison,
+  });
+}
+
+/** Never throws: after a failed run, nothing here may replace that run's exit code. */
+async function evidence(gather) {
+  try {
+    await gather();
+  } catch (error) {
+    try {
+      console.log(
+        annotation("error", "Test retry inconclusive", `the retry failed: ${error.message}`)
+      );
+    } catch {
+      // Not even the log works. The first run's exit code is still returned.
     }
-    const verdict = judgeRetry(first, second, second.exitCode);
-    for (const test of verdict.failedTwice)
-      console.log(annotation("error", "Test failed twice", label(test)));
-    for (const test of verdict.failedOnRetryOnly)
-      console.log(annotation("error", "Test failed only on retry", label(test)));
-    for (const test of verdict.flaky)
-      console.log(annotation("warning", "Flaky test (passed on retry)", label(test)));
-    if (verdict.inconclusive)
-      console.log(annotation("error", "Test retry inconclusive", verdict.inconclusive));
-    publish({ retried: true, failedFiles: first.failedFiles, ...verdict });
-    return verdict.exitCode;
+  }
+}
+
+async function runWithEvidence(split, seconds) {
+  let directory;
+  try {
+    directory = mkdtempSync(join(tmpdir(), "omni-test-retry-"));
+  } catch (error) {
+    // Nowhere to keep the report: the command runs as it is.
+    const { exitCode } = await run([...split.command, ...split.patterns]);
+    if (exitCode !== 0)
+      await evidence(() => skipped(`no directory for the report (${error.message})`, exitCode));
+    return exitCode;
+  }
+  try {
+    const reportPath = join(directory, "1.ndjson");
+    const { exitCode } = await attempt(split.command, split.patterns, reportPath);
+    if (exitCode !== 0)
+      await evidence(() =>
+        gatherEvidence(split, { exitCode, ...report(reportPath) }, directory, seconds)
+      );
+    return exitCode;
   } finally {
-    rmSync(directory, { recursive: true, force: true });
+    try {
+      rmSync(directory, { recursive: true, force: true });
+    } catch {
+      // A leftover report file changes nothing.
+    }
   }
 }
 
@@ -374,11 +467,24 @@ async function main(argv) {
     return 2;
   }
   if (process.env.OMNI_TEST_RETRY !== "1") return (await run(argv)).exitCode;
+  let seconds;
+  try {
+    seconds = retryBudgetSeconds(process.env);
+  } catch (error) {
+    console.error(`${TAG} ${error.message}`);
+    return 2;
+  }
   const split = splitTestCommand(argv);
-  if (split) return retryOnce(split);
+  if (split) return runWithEvidence(split, seconds);
   const { exitCode } = await run(argv);
-  if (exitCode === 0) return 0;
-  return skipped("the command is not a node --test command this script can run again", exitCode);
+  if (exitCode !== 0) {
+    const coverage = argv.find((arg) => COVERAGE_OPTION.test(arg));
+    const reason = coverage
+      ? `the command measures coverage (${coverage.split("=")[0]}): its exit code may not come from a failed test`
+      : NOT_RETRYABLE;
+    await evidence(() => skipped(reason, exitCode));
+  }
+  return exitCode;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

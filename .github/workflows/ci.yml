@@ -1224,14 +1224,15 @@ jobs:
           # of the step inherits it, and the script appends the --import preloads to it.
           NODE_OPTIONS: --max-old-space-size=8192
           # An omni-queue candidate runs the unit test files that failed once more, in this
-          # step (scripts/ci/run-tests-with-retry.mjs, called by the npm script). The step is
-          # green only when every test that failed has a passing result of its own in that
-          # second run ("Flaky test (passed on retry)"); a test that fails again is annotated
-          # "Test failed twice", and whatever the second run cannot settle keeps the failure
-          # ("Test retry inconclusive", "Test retry skipped"). The second run writes its raw
-          # coverage to the same directory and is stopped after the budget below, in seconds,
-          # so that it cannot take the shard past the job's timeout.
-          # Never on a pull request: its author must see the flaky test the PR adds.
+          # step (scripts/ci/run-tests-with-retry.mjs, called by the npm script). That second
+          # run is evidence for the merge queue, never a pardon: the step exits with the first
+          # run's code, a failed shard stays failed, and only the queue's re-run of the whole
+          # job on a clean runner can turn the candidate green. The annotations say what the
+          # second run showed: "Test failed twice" (the same test failed again), "Test passed
+          # on retry" (a flaky test, or two files that interfere), "Test retry inconclusive",
+          # "Test retry skipped". The second run is stopped after the budget below, in
+          # seconds, so that it cannot take the shard past the job's timeout.
+          # Not on a pull request: nothing reads that evidence there.
           OMNI_TEST_RETRY: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/omni-queue/') && '1' || '0' }}
           OMNI_TEST_RETRY_BUDGET_SECONDS: "180"
         run: |

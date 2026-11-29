@@ -1,5 +1,6 @@
-// Wiring of the candidate-only test retry (scripts/ci/run-tests-with-retry.mjs): which
-// event turns it on, and that the scripts it wraps still run what they ran before.
+// Wiring of the candidate-only second run of failed unit tests
+// (scripts/ci/run-tests-with-retry.mjs): which event turns it on, and that the script it
+// wraps still runs what it ran before.
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -110,6 +111,9 @@ test(UNIT + " runs each invocation through the retry script, otherwise unchanged
     assert.equal(invocation.split(WRAPPER).length, 2, "wrapped once");
     assert.equal(invocation.split(SHARD).length, 2, "sharded once");
   }
+  // The invocations are chained by && and nothing else. The retry script exits with the
+  // first run's code, so a failed invocation ends the step: one second run per step at most.
+  assert.ok(!/;|\|\||&&\s*&&|[^&]&[^&]/.test(scripts[UNIT]));
   // Without the wrapper and the shard, the command is the one the unsharded script runs.
   assert.equal(scripts[UNIT].replaceAll(WRAPPER, "").replaceAll(SHARD, ""), unsharded);
 });
