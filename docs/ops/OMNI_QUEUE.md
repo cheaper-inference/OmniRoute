@@ -466,14 +466,13 @@ full list is in [What appears as the owner and what appears as the App](#what-ap
   timeout) is handled as the App's own errors are: the next tick redoes the write. The failure path
   of a failed tick (the stalled alert, a missing dashboard) writes the same way and logs the
   fallback. See [Owner voice unavailable](#owner-voice-unavailable).
-- **The owner is not notified of the owner's own comments.** With `voice: "owner"` every queue
-  comment is a comment of the owner's account, and GitHub does not notify an account of its own
-  activity, a mention of itself included (unless that account turned on the e-mail option "Your
-  own updates" in its notification settings, which then covers everything the account does).
-  Other participants of the thread are notified as usual. So a queue comment that asks the owner
-  to act (`protected-approved` missing, a queue stalled) reaches the owner only when the owner
-  reads the pull request or the dashboard. Seen on #21344: the queue commented two minutes after
-  the label that `protected-approved` was missing, and the label came 18 hours later. See
+- **A queue comment is the owner's own comment.** With `voice: "owner"` the author of every queue
+  comment is the owner's account, mentions of the approvers included. Observed on #21344: the
+  queue's comment that `protected-approved` was missing, posted by the owner's account two
+  minutes after the queue label, brought the owner no notification, and the label came 18 hours
+  later. GitHub's notification settings list "Your own updates, such as when you open, comment
+  on, or close an issue or pull request" among the e-mail options an account may turn on. So do
+  not count on a queue comment to reach the owner: see
   [Who is told, and when](#who-is-told-and-when).
 - **Shadow mode** still writes nothing on a pull request. It writes the dashboard issue, its
   stalled alert and the base-red comments, so with `voice: "owner"` shadow mode uses the token
@@ -522,8 +521,9 @@ dropped from the batch, so a retargeted PR never lands on the branch it left.
 works out who must act before it can be batched (`waitsOn` in
 `scripts/merge-queue/eligibility.mjs`), from what it already read for the rules above: no extra
 request, nothing stored. The dashboard's queue table prints it at the start of the PR's status,
-with the time the wait began (see [Dashboard](#dashboard)). It only informs: no rule reads it, and
-it never applies or removes a label.
+with the time the wait began (see [Dashboard](#dashboard)), and the Health section names the PRs
+that have waited on an approver for more than 120 minutes (see [Health](#health)). It only
+informs: no rule reads it, and it never applies or removes a label.
 
 | Who                           | Reason codes                                                                                                                                                                                                                                                                 |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1325,8 +1325,8 @@ the body changed (the `Last change` footer line aside). From top to bottom:
 
 - the mode (`Mode: shadow` or `Mode: live`) and one line with the landing mode, the batch size
   (`batch ≤ M`, or `batch window W (max M)` with `batch.adaptive`) and the queue label;
-- **Health**: the status (`ok`, `idle`, `waiting` or `stalled`), its reasons and the heartbeat line
-  (see [Health](#health));
+- **Health**: the status (`ok`, `idle`, `waiting` or `stalled`), its reasons, the notice of labeled
+  PRs waiting on an approver when there is one, and the heartbeat line (see [Health](#health));
 - the pause banner, when the base is paused: reason, since, the detail (cut at 300 characters), the
   base tip when paused, the issue, and what to do. An automatic pause adds
   `auto-resumes: <probe>; next check <time>`. For `base-red` it reads "Resumes automatically
@@ -1376,7 +1376,6 @@ dashboard that moves; an hour that stopped moving means no tick of that base has
 | ticks fail | 3 ticks in a row failed (`failedTicks`)                                                                                                                                                                                                          | `STALL_ERROR_STREAK`                                  |
 | withdrawal | an entry of `landWithdrawals` or `landWithdrawalsOverflow` was first refused more than 60 minutes ago (since: the oldest such entry's `since`)                                                                                                   | `STALL_WITHDRAWAL_MINUTES`                            |
 | landings   | 3 landings in a row ended without a verdict and none landed since (`landingsWithoutVerdict`, counted before each blessing whatever the candidate)                                                                                                | `STALL_LANDINGS_WITHOUT_VERDICT`                      |
-| approver   | a labeled PR that is not eligible has waited for an approver's label for more than 120 minutes, counted from its queue label: `protected-approval-missing` or `label-not-by-approver`                                                            | `STALL_APPROVER_WAIT_MINUTES`                         |
 
 A green batch held by a release freeze is waiting, not stalled: `inFlight.freezeHold` records the
 hold (`since`, set by the first held tick; `endedAt`, set by the first tick that does not hold it
@@ -1397,8 +1396,7 @@ comment on the dashboard issue that mentions the approvers. Until that comment i
 dashboard issue when there is none. While the episode lasts, a reason that only changes its words or
 numbers raises nothing. A cause of another kind (the rule that fired: a pause of a given reason, a
 candidate in flight, eligible PRs waiting, failed ticks, a stored withdrawal, landings without a
-verdict, a labeled PR waiting on an approver; `kinds` in `stalled`) that begins after the episode
-opened opens a new episode: its own
+verdict; `kinds` in `stalled`) that begins after the episode opened opens a new episode: its own
 `queue-stalled` event and comment, keyed by that cause's start (an error pause during an episode of
 failed ticks, a withdrawal refused for an hour during a long pause). A completed tick whose verdict is not stalled ends it (the field goes), except an
 episode that failed ticks opened (its reasons name `ticks in a row failed`): that one ends only after
@@ -1408,30 +1406,33 @@ stalled verdict in between starts the count again), so failures broken by one co
 one episode with one comment. A failed tick never ends one. A base whose queue stalls again later
 gets a new episode and a new comment.
 
-**A labeled PR waiting on an approver.** The last rule is the only one that holds while the queue
-itself works: other PRs may be in flight and landing. It reports, and nothing else: it pauses
-nothing, changes no eligibility and touches no label. A PR counts when it waits on an approver for
-`protected-approval-missing` or `label-not-by-approver` (see the table in
-[Eligibility](#eligibility)) and more than 120 minutes have passed since its queue label. It does
-not count while its base is frozen (a freeze is the approvers' own act), while it is in flight, in
-the tick that removes its queue label, or while `protected-approved` is applied and its status is
-being recorded. All such PRs are one cause with one line, oldest first, at most 10 named
-(`and <n> more`):
+**Notice: labeled PRs waiting on an approver.** This is not one of the rules above: it never
+changes the status, opens no episode, raises no `queue-stalled` event and posts no comment or
+e-mail, because the queue does not wait for such a PR. After the verdict's lines, whatever the
+status, the Health section prints one more line when a labeled PR that is not eligible has waited
+on an approver for more than 120 minutes (`APPROVER_WAIT_NOTICE_MINUTES`) since its queue label:
 
-`<n> labeled PR(s) waiting on an approver for more than 120 min: #<pr> (<reason codes>) since <time>; …`
+`<n> labeled PR(s) waiting on an approver for more than 120 min: #<pr> (<reason codes>) since <time>; … (not a stall: the queue does not wait for them)`
 
-So one PR is told once per episode, and a second PR that crosses the limit inside an open episode
-shows in the Health section and raises no new comment. Such an episode may last for days while the
-queue works, so it never hides another cause: while the open episode names this cause alone, a
-cause of any other kind opens a new episode whenever it began (a pause that started before the
-episode opened is still told when it passes its limit). The other way round the general rule
-holds: a PR that passes the limit inside an episode opened for something else shows in the Health
-section and is not told on its own. The cause goes by itself when the label arrives or the PR
-leaves the queue (closed, merged, or its queue label removed, which is also how a head that
-changed after the label ends). It is read from the labeled PRs, so a tick that fails does not
-judge it. It adds no field to the state (its kind in `stalled.kinds` is `approver-wait`)
-and never sends the alert e-mail (see [Alerts by e-mail](#alerts-by-e-mail)); the code before it
-simply does not raise it, so a rollback needs nothing.
+All such PRs share the line, oldest first, at most 10 named (`and <n> more`). Two reasons count,
+`protected-approval-missing` and `label-not-by-approver`, and only while an approver's label is
+all the PR lacks and the need is as old as the queue label. A PR is not counted:
+
+- when its author must act too (a draft, a blocking label, a failed gate, a conflict);
+- while its base is frozen, while it is in flight, in quarantine, or in the tick that removes its
+  queue label;
+- while `protected-approved` is applied and its status is being recorded;
+- while its head has no approval of the queue label yet (`approval-missing`): that is a status
+  still being written or a head pushed after the label, and a pushed head may touch a protected
+  path since minutes ago;
+- when it needs `protected-approved` only because GitHub cut its file list short (no listed file
+  is protected).
+
+What to do for a PR it names: for `protected-approval-missing`, review the protected files and
+apply `protected-approved`; for `label-not-by-approver`, apply the queue label yourself; to
+decline, remove the queue label. The line goes when the label arrives or the PR leaves the queue.
+It is read from the labeled PRs, so the dashboard a failed tick writes has none. Nothing is
+stored for it, and the code before it simply prints no such line: a rollback needs nothing.
 
 **`landingsWithoutVerdict`.** The tick counts each landing attempt in the save before its blessing
 (`count`, and `since` at the first) and deletes the field when a landing answers (any verdict: landed,
@@ -2604,8 +2605,7 @@ check the Actions policies and that `ci.yml` / `quality.yml` still trigger on `o
 In live mode, omni-queue attempts an e-mail when a base starts an `error`, `infra`,
 `tree-divergence` or `base-red` pause, or when a batch enters quarantine (`pr-parked`).
 Manual pauses, shadow ticks and dry runs leave e-mail off. A stalled episode sends no e-mail of
-its own: a pause that stalls was already e-mailed as a pause, and a labeled PR that waits on an
-approver ([Health](#health)) is told on the dashboard only.
+its own, and neither does the notice of labeled PRs waiting on an approver ([Health](#health)).
 
 Set all three secrets on the `omni-queue` environment. E-mail is off by default and stays off
 if any secret is missing.
@@ -2692,41 +2692,43 @@ script exits the process at once.
 What the dashboard alert covers, by its rules (see [Health](#health)): a pause of more than 120
 minutes, an `error` or `tree-divergence` pause at once, a candidate in flight too long, eligible PRs
 with nothing started, three failed ticks in a row, a land-status withdrawal GitHub has refused for
-more than an hour, three landings in a row without a verdict, and a labeled PR that has waited on
-an approver for more than 120 minutes. What the watchdog adds: a base
+more than an hour, and three landings in a row without a verdict. What the watchdog adds: a base
 whose ticks stopped saving, a base with labeled PRs and no state file, an undelivered alert, an
 unreadable state file and an invalid config.
 
 One comment per episode, and a new episode for each new kind of cause that begins while one is open
 (see [Health](#health)): a pause for an error during a run of failed ticks is told on its own.
 
-**Who a comment reaches under `voice: "owner"`.** The dashboard comment and every comment on a
-pull request are then the owner's own comments, and GitHub does not notify an account of its own
-activity (see [Who speaks](#who-speaks-voice)). With the owner as the only approver, the
-mention in the stalled comment notifies nobody. What does notify the owner is the alert e-mail
-(pauses and quarantines only, and off until its three secrets are set, see
+**Do not count on a comment to reach the owner.** With `voice: "owner"` the dashboard comment and
+every comment on a pull request are written by the owner's own account (see
+[Who speaks](#who-speaks-voice) for what was observed). What is sent to the owner another way is
+the alert e-mail (pauses and quarantines only, and off until its three secrets are set, see
 [Alerts by e-mail](#alerts-by-e-mail)) and the watchdog issue, which `github-actions[bot]` opens
-with a mention of the approvers. Everything else has to be read: the dashboard's Health section
-and queue table, and `npm run queue -- status`.
+with a mention of the approvers. The rest is read on the dashboard issue of the base: the Health
+section (the verdict, and the notice of labeled PRs waiting on an approver) and the queue table
+(who each PR waits on, and since when). `npm run queue -- status` prints the pause, the candidate
+in flight and the labeled PRs, but neither the health verdict nor who a PR waits on;
+`npm run queue -- why <PR>` prints one PR's verdict and reasons.
 
 What a labeled PR that is not eligible gets, by reason (comments are live mode only):
 
-| Reason                                                                                               | Comment on the PR                                                     | Stall cause                |
-| ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | -------------------------- |
-| `protected-approval-missing`                                                                         | one per head, none while `protected-approved` is still being recorded | after 120 minutes          |
-| `label-not-by-approver`                                                                              | one per PR                                                            | after 120 minutes          |
-| `base-frozen`                                                                                        | one per PR and base                                                   | no                         |
-| `head-changed-after-label`, `conflicting`                                                            | one per head, and the queue label is removed                          | no (the PR left the queue) |
-| `parked`                                                                                             | one per head, when it is parked                                       | no                         |
-| `draft`, `blocked-label`, `approval-missing`, `pr-checks-not-green`, `in-flight`, `shadow-processed` | none                                                                  | no                         |
+| Reason                                                                                               | Comment on the PR                                                     | Named in the Health notice                                |
+| ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------- |
+| `protected-approval-missing`                                                                         | one per head, none while `protected-approved` is still being recorded | after 120 minutes, when it is counted ([Health](#health)) |
+| `label-not-by-approver`                                                                              | one per PR                                                            | after 120 minutes, when it is counted                     |
+| `base-frozen`                                                                                        | one per PR and base                                                   | no                                                        |
+| `head-changed-after-label`, `conflicting`                                                            | one per head, and the queue label is removed                          | no (the PR left the queue)                                |
+| `parked`                                                                                             | one per head, when it is parked                                       | no                                                        |
+| `draft`, `blocked-label`, `approval-missing`, `pr-checks-not-green`, `in-flight`, `shadow-processed` | none                                                                  | no                                                        |
 
-Every one of them shows in the dashboard's queue table with who must act and since when.
+Every one of them shows in the dashboard's queue table with who must act and since when. None
+opens a stalled episode.
 
 What still tells nobody (each shows on the dashboard or in the history only):
 
-- a labeled PR that waits on `draft`, `blocked-label`, `approval-missing` or
-  `pr-checks-not-green`: no comment and no stall cause (it is not eligible, so the waiting rule
-  does not count it either);
+- a labeled PR that is not eligible, whatever the reason: it is on the dashboard only (the queue
+  table, and the Health notice for a wait on an approver), next to the one comment some reasons
+  post on the PR (the table above). It is not eligible, so the waiting rule does not count it;
 - a check run on a candidate that is no real job of its push runs: one `error` event, nothing more;
 - a `would-land` event that says `live mode would pause: …` or `… could not run (…)` in shadow
   mode;
@@ -2765,12 +2767,7 @@ its cause:
   day](#a-withdrawal-github-refused-or-one-refused-for-a-day);
 - `<n> landings in a row ended without a verdict, the first at …, none landed since: the landing keeps failing`:
   read the `error` events of the failed ticks (the error each landing threw) and the base's history
-  for what keeps moving it;
-- `<n> labeled PR(s) waiting on an approver for more than 120 min: #<pr> (<reason codes>) since …`:
-  the queue itself is working; each PR named waits for an approver. For
-  `protected-approval-missing`, review the protected files and apply `protected-approved`; for
-  `label-not-by-approver`, apply the queue label yourself. To decline, remove the queue label.
-  Either way the PR leaves this line (`npm run queue -- why <PR>` shows the detail).
+  for what keeps moving it.
 
 The episode ends by itself at the first completed tick that finds none of these (an episode that
 failed ticks opened, after two completed ticks in a row); nothing needs to be closed by hand. The
