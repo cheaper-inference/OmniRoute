@@ -67,7 +67,10 @@ test("one culprit: the bisection ends with it, the rest landed", async () => {
     partial: false,
     culprits: [5],
     landed: [1, 2, 3, 4, 6],
+    withdrawn: [],
     unresolved: [],
+    outcome: "completed",
+    abandonReason: null,
     steps: h.world.pushes.length - 1,
     recompositions: 0,
     durationMs: Date.parse(endedAt) - Date.parse(at(state, "bisect-split", "b1")),
@@ -130,7 +133,11 @@ test("segments emptied at composition: the bisection ended without a candidate",
       partial: false,
       culprits: [],
       landed: [],
-      unresolved: [1, 2],
+      // Both were withdrawn (pr-dequeued): each PR reached an outcome of its own.
+      withdrawn: [1, 2],
+      unresolved: [],
+      outcome: "completed",
+      abandonReason: null,
       steps: 0,
       recompositions: 0,
       durationMs: 0,
@@ -144,8 +151,8 @@ test("a bisection still running is not ended", async () => {
   let state = await step(h); // b1 red: [1, 2] in flight
   let [b] = summarizeBisections(state.history);
   assert.deepEqual(
-    [b.root, b.ended, b.endedAt, b.durationMs, b.steps],
-    ["b1", false, null, null, 1]
+    [b.root, b.ended, b.endedAt, b.durationMs, b.steps, b.outcome, b.abandonReason],
+    ["b1", false, null, null, 1, null, null]
   );
   assert.deepEqual(b.unresolved, [], "nothing is unresolved while it runs");
   state = await step(h); // [1, 2] landed: [3, 4] in flight
@@ -153,7 +160,7 @@ test("a bisection still running is not ended", async () => {
   assert.deepEqual([b.ended, b.landed, b.steps], [false, [1, 2], 2]);
   state = await h.drain();
   [b] = summarizeBisections(state.history);
-  assert.deepEqual([b.ended, b.culprits, b.landed], [true, [4], [1, 2, 3]]);
+  assert.deepEqual([b.ended, b.culprits, b.landed, b.outcome], [true, [4], [1, 2, 3], "completed"]);
 });
 
 test("a root batch recomposed before it went red: the bisection belongs to the recomposed batch", async () => {
@@ -196,6 +203,44 @@ test("a segment recomposed in the middle counts as one more step, and as a recom
   );
   assert.equal(b.steps, state.history.filter((e) => e.root === "b1").length);
   assert.equal(b.steps, 5, "[1, 2], [1, 2] again, [3, 4], [3], [4]");
+});
+
+test("a PR withdrawn between segments is withdrawn, and the bisection completes", async () => {
+  const h = await queued([1, 2, 3, 4], [4]);
+  await step(h); // b1 composed
+  await step(h); // b1 red: [1, 2] in flight
+  h.gh.pulls.get(3).labels = []; // #3 loses the queue label while [1, 2] is tested
+  const state = await h.drain();
+  const [b] = summarizeBisections(state.history);
+  assert.deepEqual(
+    [b.culprits, b.landed, b.withdrawn, b.unresolved, b.outcome],
+    [[4], [1, 2], [3], [], "completed"]
+  );
+});
+
+test("a green segment held by a release freeze keeps the bisection running until it lands", async () => {
+  const h = await queued([1, 2, 3, 4], [4]);
+  await step(h); // b1 composed
+  await step(h); // b1 red: [1, 2] in flight
+  const freeze = {
+    number: 900,
+    title: "Release freeze: " + BASE,
+    body: "",
+    labels: ["release-freeze"],
+    state: "open",
+  };
+  h.gh.issues.push(freeze);
+  let state = await step(h); // [1, 2] green on a frozen base: held
+  assert.deepEqual(
+    state.history.filter((e) => e.type === "land-rejected").map((e) => e.held),
+    [true]
+  );
+  let [b] = summarizeBisections(state.history);
+  assert.deepEqual([b.ended, b.outcome, b.steps], [false, null, 1]);
+  freeze.state = "closed";
+  state = await h.drain();
+  [b] = summarizeBisections(state.history);
+  assert.deepEqual([b.ended, b.outcome, b.culprits, b.landed], [true, "completed", [4], [1, 2, 3]]);
 });
 
 // ───────────────────────────── from written events ─────────────────────────────
@@ -246,17 +291,47 @@ test("events that do not end a candidate leave the bisection running", () => {
   assert.equal(summarizeBisections(events)[0].ended, false, "its base check is part of it");
 });
 
-test("a bisection the queue left (a pause, a parked batch) ends when the next root batch starts", () => {
+test("a bisection the queue left is abandoned, with the reason: base-red, infra, parked, mismatch", () => {
+  for (const [type, reason] of [
+    ["base-red-paused", "base-red"],
+    ["infra-paused", "infra"],
+    ["pr-parked", "parked"],
+    ["composition-mismatch", "composition-mismatch"],
+  ]) {
+    const events = [
+      rootSplit("b1", [1, 2, 3, 4]),
+      segment("b2", "b1", [1, 2]),
+      ev("checks-red", { batchId: "b2", prs: [1, 2] }),
+      ev(type, { batchId: "b2", prs: [1, 2] }),
+    ];
+    const [b] = summarizeBisections(events);
+    assert.deepEqual(
+      [b.ended, b.endedAt, b.outcome, b.abandonReason, b.unresolved],
+      [true, events.at(-1).at, "abandoned", reason, [1, 2, 3, 4]],
+      type
+    );
+  }
+});
+
+test("a mismatched segment composed again takes the bisection up: not abandoned", () => {
   const events = [
-    rootSplit("b1", [1, 2, 3, 4]),
-    segment("b2", "b1", [1, 2]),
-    ev("checks-red", { batchId: "b2", prs: [1, 2] }),
-    ev("base-red-paused", { batchId: "b2", prs: [1, 2] }),
+    rootSplit("b1", [1, 2]),
+    segment("b2", "b1", [1]),
+    ev("composition-mismatch", { batchId: "b2", prs: [1] }),
+    segment("b3", "b1", [1], { recomposed: true }),
   ];
   let [b] = summarizeBisections(events);
-  assert.deepEqual([b.ended, b.endedAt], [true, events.at(-1).at], "base-red: back to the queue");
-  assert.deepEqual(b.unresolved, [1, 2, 3, 4]);
+  assert.deepEqual([b.ended, b.outcome, b.abandonReason, b.steps], [false, null, null, 2]);
+  events.push(ev("landed", { batchId: "b3", prs: [1] }));
+  [b] = summarizeBisections(events);
+  // #2 never got a candidate: the mismatch dropped the rest of the bisection.
+  assert.deepEqual(
+    [b.ended, b.outcome, b.abandonReason, b.landed, b.unresolved],
+    [true, "abandoned", "unresolved", [1], [2]]
+  );
+});
 
+test("a new root batch while a segment is in flight: the bisection was superseded", () => {
   const left = [rootSplit("b5", [1, 2]), segment("b6", "b5", [1])];
   assert.equal(summarizeBisections(left)[0].ended, false);
   left.push(ev("paused", { detail: "manual" }), ev("resumed"));
@@ -264,11 +339,106 @@ test("a bisection the queue left (a pause, a parked batch) ends when the next ro
   const lastOfIt = left.at(-3).at;
   left.push(ev("batch-started", { batchId: "b7", prs: [1, 2], kind: "root", window: 3 }));
   left.push(ev("landed", { batchId: "b6", prs: [1] })); // a stray late event changes nothing
-  [b] = summarizeBisections(left);
+  const [b] = summarizeBisections(left);
   assert.deepEqual(
-    [b.ended, b.endedAt, b.landed, b.unresolved],
-    [true, lastOfIt, [], [1, 2]],
+    [b.ended, b.endedAt, b.landed, b.unresolved, b.outcome, b.abandonReason],
+    [true, lastOfIt, [], [1, 2], "abandoned", "superseded"],
     "the queue has one candidate in flight: a new root batch means the bisection is over"
+  );
+});
+
+test("a land-rejected ends the segment only when it says the candidate was dropped (held false)", () => {
+  const start = [rootSplit("b1", [1, 2]), segment("b2", "b1", [1, 2])];
+  const after = (event) => summarizeBisections([...start, event])[0];
+  // A release freeze holds the green segment: it is still in flight.
+  const held = after(ev("land-rejected", { batchId: "b2", prs: [1, 2], held: true }));
+  assert.deepEqual([held.ended, held.outcome], [false, null]);
+  // Written before the field existed: nothing says the candidate was dropped.
+  const old = after(ev("land-rejected", { batchId: "b2", prs: [1, 2], detail: "base moved" }));
+  assert.deepEqual([old.ended, old.outcome], [false, null]);
+  // Dropped and never composed again (every PR was withdrawn on the way): over, nothing resolved.
+  const dropped = after(ev("land-rejected", { batchId: "b2", prs: [1, 2], held: false }));
+  assert.deepEqual(
+    [dropped.ended, dropped.outcome, dropped.abandonReason, dropped.unresolved],
+    [true, "abandoned", "unresolved", [1, 2]]
+  );
+  // Held, then the freeze lifts and it lands.
+  const landed = summarizeBisections([
+    ...start,
+    ev("land-rejected", { batchId: "b2", prs: [1, 2], held: true }),
+    ev("landed", { batchId: "b2", prs: [1, 2] }),
+  ])[0];
+  assert.deepEqual([landed.ended, landed.outcome, landed.landed], [true, "completed", [1, 2]]);
+});
+
+test("PRs that left the bisection are withdrawn, not unresolved", () => {
+  const events = [
+    rootSplit("b1", [1, 2, 3, 4, 5, 6]),
+    // Withdrawn before its segment was composed (the event names the root batch).
+    ev("pr-dequeued", { batchId: "b1", prs: [1], detail: "withdrawn: queue label removed" }),
+    // Left out while the segment was composed (the events name the new batch, before it starts).
+    ev("pr-dequeued", { batchId: "b2", prs: [2], detail: "base-conflict" }),
+    ev("pr-skipped-conflict", { batchId: "b2", prs: [3] }),
+    segment("b2", "b1", [4, 5, 6]),
+    // The batch changed before landing: composed again without #4.
+    ev("land-rejected", { batchId: "b2", prs: [4], held: false }),
+    segment("b3", "b1", [5, 6], { recomposed: true }),
+    ev("landed", { batchId: "b3", prs: [5, 6] }),
+    // Not of this bisection: another PR, and a PR of it dequeued for a batch that never started.
+    ev("pr-dequeued", { prs: [99], detail: "withdrawn: queue label removed" }),
+  ];
+  const [b] = summarizeBisections(events);
+  assert.deepEqual(
+    [b.withdrawn, b.landed, b.culprits, b.unresolved, b.outcome, b.abandonReason],
+    [[1, 2, 3, 4], [5, 6], [], [], "completed", null]
+  );
+  assert.deepEqual([b.steps, b.recompositions], [2, 1]);
+});
+
+test("a PR that reached no outcome keeps the bisection from counting as completed", () => {
+  // #3 was left out of its segment without an event (its head moved): nothing says where it went.
+  const events = [
+    rootSplit("b1", [1, 2, 3]),
+    segment("b2", "b1", [1, 2]),
+    ev("landed", { batchId: "b2", prs: [1, 2] }),
+  ];
+  const [b] = summarizeBisections(events);
+  assert.deepEqual(
+    [b.ended, b.culprits, b.unresolved, b.outcome, b.abandonReason],
+    [true, [], [3], "abandoned", "unresolved"],
+    "no culprit, but not a red that nobody reproduced: one PR was never tested alone"
+  );
+});
+
+test("a mismatched segment composed again that goes red starts a bisection of its own", () => {
+  const events = [
+    ev("batch-started", { batchId: "b1", prs: [1, 2, 3, 4], kind: "root", window: 6 }),
+    rootSplit("b1", [1, 2, 3, 4]),
+    segment("b2", "b1", [1, 2]),
+    ev("composition-mismatch", { batchId: "b2", prs: [1, 2] }),
+    segment("b3", "b1", [1, 2], { recomposed: true }), // composed without the bisection state
+    ev("checks-red", { batchId: "b3", prs: [1, 2] }),
+    ev("bisect-split", { batchId: "b3", prs: [1, 2] }), // red: bisected as a batch of its own
+    segment("b4", "b3", [1]),
+    ev("landed", { batchId: "b4", prs: [1] }),
+    segment("b5", "b3", [2]),
+    ev("culprit-found", { batchId: "b5", prs: [2] }),
+  ];
+  const summary = summarizeBisections(events);
+  assert.deepEqual(
+    summary.map((b) => [
+      b.root,
+      b.prs,
+      b.partial,
+      b.outcome,
+      b.abandonReason,
+      b.culprits,
+      b.landed,
+    ]),
+    [
+      ["b1", [1, 2, 3, 4], false, "abandoned", "unresolved", [], []],
+      ["b3", [1, 2], false, "completed", null, [2], [1]],
+    ]
   );
 });
 
@@ -315,7 +485,10 @@ test("a bisection whose start is not in the events, or whose events predate the 
       partial: true,
       culprits: [4],
       landed: [3],
+      withdrawn: [],
       unresolved: [],
+      outcome: "completed",
+      abandonReason: null,
       steps: 3,
       recompositions: 0,
       durationMs: null,

@@ -227,7 +227,9 @@ const candidateOf = (batchId) => String(batchId ?? "").replace(/-r[1-9][0-9]*$/,
 
 /**
  * Events after which a segment's candidate is no longer in flight. Anything else about it (a red
- * or green verdict, a re-run, an infra retry, its base check, an error) leaves it in flight.
+ * or green verdict, a re-run, an infra retry, its base check, an error) leaves it in flight, and
+ * so does a "land-rejected" that does not say held: false (a green segment held by a release
+ * freeze, or an event written before the field existed).
  */
 const SEGMENT_CLOSERS = new Set([
   "culprit-found",
@@ -238,7 +240,19 @@ const SEGMENT_CLOSERS = new Set([
   "pr-parked",
   "composition-mismatch",
   "base-red-paused",
+  "infra-paused",
 ]);
+
+/** Closers after which the queue left the bisection, and why (unless a segment follows). */
+const ABANDON_REASONS = Object.freeze({
+  "base-red-paused": "base-red",
+  "infra-paused": "infra",
+  "pr-parked": "parked",
+  "composition-mismatch": "composition-mismatch",
+});
+
+/** Events that take one PR out of what is being composed. */
+const WITHDRAWALS = new Set(["pr-dequeued", "would-dequeue", "pr-skipped-conflict"]);
 
 const addOnce = (list, numbers) => {
   for (const n of numbers ?? []) if (!list.includes(n)) list.push(n);
@@ -255,15 +269,25 @@ const addOnce = (list, numbers) => {
  *    them to the root through the segment's batch-started;
  *  - culprits are the PRs of the "culprit-found" events of its candidates, landed those of their
  *    "landed" / "would-land" events;
+ *  - withdrawn are the PRs that left it on the way: a "pr-dequeued", "would-dequeue" or
+ *    "pr-skipped-conflict" that names the root batch (withdrawn before a segment was composed)
+ *    or one of its candidates (left out while that segment was composed), and the PRs of a
+ *    candidate that are not in the candidate recomposed from it;
  *  - it has ended when its newest candidate is no longer in flight (SEGMENT_CLOSERS) and no other
  *    followed: the queue composes the next segment in the tick that settles the one before, so a
  *    stored history never shows the gap between two segments. A bisection that never started a
  *    candidate (every PR withdrawn before its first segment was composed) has ended at its
- *    split. One left with a candidate in flight (a pause that dropped it, a parked batch) ends
- *    when the next root batch starts: the queue has one candidate in flight at a time;
- *  - "no culprit" is an ended bisection with culprits empty: the root batch was red and none of
- *    its PRs was red alone. unresolved lists the root's PRs that neither landed nor were blamed
- *    (withdrawn, or back in the queue).
+ *    split. One left with a candidate in flight ends when the next root batch starts: the queue
+ *    has one candidate in flight at a time.
+ * outcome (null while it runs):
+ *  - "completed": it ended and every PR of the root reached an outcome of its own: landed,
+ *    blamed, or withdrawn. Only a completed bisection with no culprit is a red batch that none of
+ *    its PRs reproduced alone;
+ *  - "abandoned": the queue left it. abandonReason says why: "base-red", "infra", "parked" or
+ *    "composition-mismatch" (the event that dropped its candidate, with no segment after it),
+ *    "superseded" (a new root batch started while its candidate was in flight), or "unresolved"
+ *    (it ended with PRs that reached no outcome: segments never composed, or a PR left out
+ *    without an event). unresolved lists those PRs.
  * partial: the events do not hold the whole bisection in structured form: the batch-started of
  * its root batch (kind "root") or its root split is not among them (it began before the first
  * event, or was written before kind/root existed: then a segment's own split even reads as a
@@ -272,7 +296,8 @@ const addOnce = (list, numbers) => {
  * @param {object[]} events   history events (contracts HistoryEvent)
  * @returns {{root: string, prs: number[]|null, startedAt: string|null, endedAt: string|null,
  *            ended: boolean, partial: boolean, culprits: number[], landed: number[],
- *            unresolved: number[], steps: number, recompositions: number,
+ *            withdrawn: number[], unresolved: number[], outcome: "completed"|"abandoned"|null,
+ *            abandonReason: string|null, steps: number, recompositions: number,
  *            durationMs: number|null}[]}
  */
 export function summarizeBisections(events) {
@@ -281,6 +306,10 @@ export function summarizeBisections(events) {
   const byRoot = new Map();
   const rootOfCandidate = new Map();
   const rootBatches = new Set();
+  /** candidate → the PRs left out while it was being composed (its batch-started comes after). */
+  const leftOut = new Map();
+  /** candidate → its own split: a segment that went red outside its bisection is a root too. */
+  const splits = new Map();
   const open = (root, fields) => {
     const record = {
       root,
@@ -288,10 +317,13 @@ export function summarizeBisections(events) {
       startedAt: null,
       lastAt: null,
       inFlight: null,
+      inFlightPrs: [],
+      abandon: null,
       settled: false,
       partial: true,
       culprits: [],
       landed: [],
+      withdrawn: [],
       steps: 0,
       recompositions: 0,
       ...fields,
@@ -303,7 +335,9 @@ export function summarizeBisections(events) {
   /** The queue moved on to something else: every record but "keep" is over. */
   const settleOthers = (keep) => {
     for (const record of records) {
-      if (record !== keep) Object.assign(record, { settled: true, inFlight: null });
+      if (record === keep || record.settled) continue;
+      if (record.inFlight !== null) record.abandon ??= "superseded";
+      Object.assign(record, { settled: true, inFlight: null });
     }
   };
   const segmentOf = (event) => {
@@ -312,15 +346,43 @@ export function summarizeBisections(events) {
     return record && !record.settled ? record : null;
   };
   const startSegment = (event) => {
-    const record = byRoot.get(event.root) ?? open(event.root);
+    const split = splits.get(candidateOf(event.root));
+    const record =
+      byRoot.get(event.root) ??
+      open(
+        event.root,
+        split ? { prs: [...(split.prs ?? [])], startedAt: split.at, partial: false } : {}
+      );
     if (record.settled) return;
     settleOthers(record);
+    const candidate = candidateOf(event.batchId);
     record.steps += 1;
-    if (event.recomposed === true) record.recompositions += 1;
-    record.inFlight = candidateOf(event.batchId);
-    record.lastAt = event.at;
-    rootOfCandidate.set(record.inFlight, record.root);
+    if (event.recomposed === true) {
+      record.recompositions += 1;
+      // What the replaced candidate held and this one does not left the bisection.
+      addOnce(
+        record.withdrawn,
+        record.inFlightPrs.filter((n) => !(event.prs ?? []).includes(n))
+      );
+    }
+    addOnce(record.withdrawn, leftOut.get(candidate));
+    Object.assign(record, {
+      inFlight: candidate,
+      inFlightPrs: [...(event.prs ?? [])],
+      abandon: null,
+      lastAt: event.at,
+    });
+    rootOfCandidate.set(candidate, record.root);
   };
+  const withdraw = (event) => {
+    const named = byRoot.get(String(event.batchId)) ?? segmentOf(event);
+    if (named && !named.settled) return addOnce(named.withdrawn, event.prs);
+    const candidate = candidateOf(event.batchId);
+    if (candidate)
+      leftOut.set(candidate, [...(leftOut.get(candidate) ?? []), ...(event.prs ?? [])]);
+  };
+  const closes = (event) =>
+    SEGMENT_CLOSERS.has(event.type) && (event.type !== "land-rejected" || event.held === false);
 
   for (const event of ordered) {
     if (event.type === "batch-started") {
@@ -331,6 +393,10 @@ export function summarizeBisections(events) {
       }
       // Written before the fields existed: it may be a segment of a bisection still open.
       else for (const record of records) if (!record.settled) record.partial = true;
+      continue;
+    }
+    if (WITHDRAWALS.has(event.type)) {
+      withdraw(event);
       continue;
     }
     const record = segmentOf(event);
@@ -345,10 +411,13 @@ export function summarizeBisections(events) {
       });
       continue;
     }
+    const candidate = candidateOf(event.batchId);
     if (event.type === "culprit-found") addOnce(record.culprits, event.prs);
     if (event.type === "landed" || event.type === "would-land") addOnce(record.landed, event.prs);
-    if (SEGMENT_CLOSERS.has(event.type) && record.inFlight === candidateOf(event.batchId)) {
+    if (event.type === "bisect-split") splits.set(candidate, event);
+    if (closes(event) && record.inFlight === candidate) {
       record.inFlight = null;
+      record.abandon = ABANDON_REASONS[event.type] ?? null;
     }
     record.lastAt = event.at;
   }
@@ -356,7 +425,13 @@ export function summarizeBisections(events) {
   return records.map((record) => {
     const ended = record.inFlight === null;
     const endedAt = ended ? record.lastAt : null;
-    const resolved = new Set([...record.culprits, ...record.landed]);
+    const settledPrs = new Set([...record.culprits, ...record.landed]);
+    const withdrawn = record.withdrawn.filter(
+      (n) => !settledPrs.has(n) && (record.prs === null || record.prs.includes(n))
+    );
+    for (const n of withdrawn) settledPrs.add(n);
+    const unresolved = ended ? (record.prs ?? []).filter((n) => !settledPrs.has(n)) : [];
+    const abandoned = record.abandon !== null || unresolved.length > 0;
     return {
       root: record.root,
       prs: record.prs,
@@ -366,7 +441,10 @@ export function summarizeBisections(events) {
       partial: record.partial,
       culprits: record.culprits,
       landed: record.landed,
-      unresolved: ended ? (record.prs ?? []).filter((n) => !resolved.has(n)) : [],
+      withdrawn,
+      unresolved,
+      outcome: !ended ? null : abandoned ? "abandoned" : "completed",
+      abandonReason: ended && abandoned ? (record.abandon ?? "unresolved") : null,
       steps: record.steps,
       recompositions: record.recompositions,
       durationMs:
