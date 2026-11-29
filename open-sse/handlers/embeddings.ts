@@ -54,6 +54,7 @@ import {
 } from "./bedrockEmbeddings.ts";
 import { resolveBedrockRegion } from "../config/bedrock.ts";
 import { getGitHubCopilotChatHeaders } from "../config/providerHeaderProfiles.ts";
+import { prepareCloudflareWorkersAiEmbeddings } from "./cloudflareWorkersAiEmbeddings.ts";
 
 interface ClientRawRequest {
   endpoint: string;
@@ -67,6 +68,7 @@ interface EmbeddingCredentials {
   apiKey?: string | null;
   accessToken?: string | null;
   copilotToken?: string | null;
+  accountId?: string;
   providerSpecificData?: Record<string, unknown> | null;
 }
 
@@ -531,7 +533,22 @@ async function prepareEmbeddingRequest(
     normalizeProviderResponse: null,
   };
   try {
-    await applyStructuredTransport(runtime, prepared, auth.token);
+    if (runtime.provider === "cloudflare-ai") {
+      const modelWidth = runtime.providerConfig.models.find(
+        (model) => model.id === runtime.model
+      )?.dimensions;
+      Object.assign(
+        prepared,
+        prepareCloudflareWorkersAiEmbeddings(
+          prepared.upstreamUrl,
+          prepared.upstreamBody,
+          runtime.credentials,
+          modelWidth
+        )
+      );
+    } else {
+      await applyStructuredTransport(runtime, prepared, auth.token);
+    }
     return prepared;
   } catch (error) {
     return failure(400, sanitizeErrorMessage(error));
@@ -887,7 +904,8 @@ async function handleUpstreamFailure(
       // The upstream response has priority over a best-effort cooldown write.
     }
   }
-  return failure(response.status, errorText, stripStaleEncodingHeaders(response.headers));
+  const error = runtime.provider === "cloudflare-ai" ? sanitizeErrorMessage(errorText) : errorText;
+  return failure(response.status, error, stripStaleEncodingHeaders(response.headers));
 }
 
 function normalizeEmbeddingData(
@@ -1019,9 +1037,8 @@ async function executeEmbedding(
     const response = await dispatchEmbeddingRequest(prepared, singleTexts, runtime.reqLogger);
     // Fan-out providers make one upstream call per body/text; count each one.
     const requestCount = prepared.bedrock?.bodies.length ?? singleTexts?.length ?? 1;
-    return response.ok
-      ? handleUpstreamSuccess(runtime, prepared, response, requestCount)
-      : handleUpstreamFailure(runtime, response);
+    if (!response.ok) return handleUpstreamFailure(runtime, response);
+    return await handleUpstreamSuccess(runtime, prepared, response, requestCount);
   } catch (error) {
     if (error instanceof BedrockItemRejectedError) {
       return failure(400, `Embedding provider error: ${sanitizeErrorMessage(error.message)}`);
