@@ -681,7 +681,35 @@ function renderPause(paused, blockers = 0) {
   return parts.join("\n");
 }
 
-function renderInFlight(f, link) {
+/**
+ * M14: the suspects of the newest checks-red event of bisection `b` (of its root batch or of a
+ * segment, known by the batch-started events that name that root), on one line; null when that
+ * event names nobody or carries no suspects. A hint (tick.attachSuspects): nothing acts on it.
+ * Every value is escaped and PRs are printed as numbers: the line notifies nobody.
+ */
+function suspectsLine(b, history, link) {
+  const root = b?.rootBatchId;
+  if (!root || !Array.isArray(history)) return null;
+  const batches = new Set([root]);
+  for (const e of history) {
+    if (e?.type === "batch-started" && e.root === root && e.batchId) batches.add(e.batchId);
+  }
+  const red = history.findLast((e) => e?.type === "checks-red" && batches.has(e.batchId));
+  const named = (Array.isArray(red?.suspects) ? red.suspects : [])
+    .map((s) => ({ ...s, prs: (s?.prs ?? []).filter((n) => Number.isSafeInteger(n) && n > 0) }))
+    .filter((s) => s.prs.length);
+  if (!named.length) return null;
+  const parts = named.map((s) => {
+    const evidence = s.evidence ? `: ${escapeMarkdown(s.evidence, 120)}` : "";
+    return (
+      `${s.prs.map((n) => link.pr(n)).join(", ")} (rule ${escapeMarkdown(s.rule, 20)}${evidence}) ` +
+      `in ${escapeMarkdown(s.job, 80)}`
+    );
+  });
+  return `- Suspects: ${parts.join("; ")}`;
+}
+
+function renderInFlight(f, link, history) {
   if (!f) return ["_Nothing in flight._"];
   // Absolute start time only: a relative age would change the body on every tick.
   // The lane of a lane batch (contracts.QUEUE_LANES); any other value is not printed.
@@ -719,6 +747,8 @@ function renderInFlight(f, link) {
     }
     if (b.landed?.length)
       lines.push(`- Landed so far: ${b.landed.map((n) => link.pr(n)).join(", ")}`);
+    const suspects = suspectsLine(b, history, link);
+    if (suspects) lines.push(suspects);
   }
   return lines;
 }
@@ -905,7 +935,7 @@ export function renderDashboard(input) {
     if (withdrawals) out.push(withdrawals, "");
     const stopped = stoppedRepairLines(state, config);
     if (stopped.length) out.push(...stopped, "");
-    out.push("### In flight", "", ...renderInFlight(state?.inFlight, link), "");
+    out.push("### In flight", "", ...renderInFlight(state?.inFlight, link, state?.history), "");
     out.push(
       ...(queueRead
         ? [
