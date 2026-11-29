@@ -7,7 +7,6 @@ lastUpdated: 2026-09-01
 # Radar Free-Model Catalog
 
 > **Source of truth:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`
-> **Last updated:** 2026-09-01 — v3.8.51
 > **Hosted-service evidence boundary:** server-side rules described here were verified on
 > 2026-09-01 against the intentionally private Radar server at exact revision
 > `main@dce70f004364912f3f144cdb69f4cbcde16093ed`. That implementation is not distributed in
@@ -127,6 +126,10 @@ When both are on, the sync path is:
    [Security model](#security-model)). Radar has exactly four server-side network paths:
    `syncRadar()` for the catalog, `syncRadarReferrals()` for referrals, and
    `syncRadarOffers()` / `syncRadarIntel()` for supporter-only offers and Intel.
+
+The catalog check runs every 24 hours. When the verified feed still carries the
+cached version and tier, sync keeps the cached payload, renews `fetchedAt`, and the
+next check comes 24 hours later instead of on the next hourly tick.
 
 The **supporter key** is an optional Bearer token (`radar_settings.supporter_key`)
 that lets the feed service decide which tier to serve (see
@@ -496,6 +499,8 @@ optional `provider`, `familyId`, and `enabledOnly` filters are evaluated after o
 display name, `familyId`, quota, capabilities, enabled state, origin, and `disabledBy`; setup URLs,
 steps, connections, e-mail addresses, keys, and referral data are never returned. This tool is
 read-only and never invokes `/api/radar/sync`.
+When the cached feed predates the installed catalog, `meta.olderThanRelease` is `true` and
+the tool returns models from the installed catalog with local overrides and tombstones applied.
 
 ### Provenance markers
 
@@ -552,6 +557,28 @@ off stays byte-identical (no auth prompt just to learn the surface doesn't exist
 once the flag is on, an unauthenticated request gets `401` before any DB read or
 write. `GET /api/radar/settings` never returns the raw supporter key regardless of
 auth state — only the masked form and a `hasSupporterKey` boolean.
+
+### How to send a promotion lead
+
+Use the [Radar promotion lead form on GitHub](https://github.com/cheaper-inference/OmniRoute/issues/new?template=promotion_lead.yml)
+to tell us about a provider offer. Enter the provider name, the offer link on its own site, and
+what the offer includes. If the provider has no offer page, link to its homepage and explain
+where you saw the offer in the details.
+
+Add the end date if you know it, where you saw the offer, and a separate source link if you
+have one. Complete both confirmations. The reward checkbox is optional.
+
+A person checks each lead before any offer is published.
+
+### Offers club policy
+
+1. A post is a lead, not proof. We check every offer before it goes on the list. If we find it on the provider's own site, it gets a "Verified" badge and the date we checked. If we can't find it there, it can still go on the list, marked as not verified.
+2. What gets in: sign-up credits, recurring credits, time-limited promotions, models that are free for a limited time, bonuses from a provider's official referral program, and deals we negotiated ourselves.
+3. What never gets in: third-party codes, shared keys, shortened links, links outside the provider's domain, multi-account tricks, billing loopholes, "connect your wallet" offers, and anything that needs third-party software. Real offers only. No tricks.
+4. Some links are referral links. Most of them are ours. For a few promotions we keep the link of the person who brought the offer to us. Every referral link says "Referral link" next to the button, and the plain official link sits right beside it. We only list referral programs whose terms allow public posting.
+5. Promotions don't change our free-token numbers. While a promotion is active, it shows up as a labeled extra on top of the official number, and it goes away when the promotion ends. Only promotions the provider states in tokens count toward that extra. Dollar credits stay in dollars.
+6. Bots only find offers. A person approves each one, one at a time. A bot only takes an offer down when it expires or when the page we checked is down twice in a row.
+7. By default we don't keep the name, handle or text of whoever sent a lead. Want a shot at a reward? Tick the box in the lead form. The first person to send an offer that turns out to be valid gets a reward once the offer goes live.
 
 ---
 
@@ -670,7 +697,7 @@ Two triggers keep the referrals cache warm, both independent of the catalog's ow
 24h cadence:
 
 - **Sync-on-read** — `GET /api/radar/referrals` itself calls `syncRadarReferrals()`
-  inline whenever the cache is missing or older than `REFERRALS_STALE_MS` (1h,
+  inline whenever the cache is missing or at least `REFERRALS_STALE_MS` old (6h,
   `shouldSyncReferralsOnRead()`), before serving the response. This is what makes fixed
   links "always current" for the very next dashboard load, without waiting on any
   background timer.
