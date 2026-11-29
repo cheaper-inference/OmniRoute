@@ -72,7 +72,7 @@ release action and does not change `RADAR_ENABLED` or the independent feed-sync 
 ## Flag: `RADAR_ENABLED` (default off)
 
 Radar is gated end-to-end by the `RADAR_ENABLED` feature flag
-(`src/shared/constants/featureFlagDefinitions.ts`, category `policies`,
+(`src/shared/constants/featureFlags/RADAR_ENABLED.ts`, category `policies`,
 `defaultValue: "false"`).
 
 **When the flag is off, the surface does not exist:**

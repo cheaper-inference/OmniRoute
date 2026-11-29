@@ -584,13 +584,11 @@ export function buildCodebaseIndex(root = ROOT) {
   // literal `process.env.<KEY>`, so the code-read index cannot see those reads.
   // Every key in FEATURE_FLAG_DEFINITIONS is therefore a real, env-overridable
   // knob (docs/reference/FEATURE_FLAGS.md documents the catalog 1:1).
-  // The catalog also spreads per-area modules: prefix-named (searchFeatureFlagDefinitions.ts,
-  // #17933) and suffix-named splits kept under the file-size cap
-  // (featureFlagDefinitionsFal.ts, featureFlagDefinitionsCodeAssist.ts, #18060).
-  // Each flag now lives in its own file, src/shared/constants/featureFlags/<KEY>.ts.
+  // Each flag is defined in its own file, src/shared/constants/featureFlags/<KEY>.ts.
+  // Files named *featureFlagDefinitions*.ts in src/shared/constants are read too: the
+  // registry used to spread per-area modules such as searchFeatureFlagDefinitions.ts (#17933)
+  // and featureFlagDefinitionsCodeAssist.ts (#18060), and a branch may still carry one.
   function readFeatureFlagContract() {
-    // featureFlagDefinitions.ts plus the per-area modules it spreads in
-    // (featureFlagDefinitionsSystemOne.ts, searchFeatureFlagDefinitions.ts, …).
     const dir = path.join(root, "src", "shared", "constants");
     const flagsDir = path.join(dir, "featureFlags");
     let files = [];

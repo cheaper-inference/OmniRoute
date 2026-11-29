@@ -7,10 +7,11 @@ lastUpdated: 2026-10-05
 # Feature Flags
 
 > Runtime toggles that change OmniRoute's behavior **without a redeploy**.
-> Every flag listed here is defined in
-> [`src/shared/constants/featureFlagDefinitions.ts`](../../src/shared/constants/featureFlagDefinitions.ts)
-> — the single source of truth. The dashboard and the REST API both read from
-> that file, so the table below is generated to match it 1:1.
+> Every flag listed here is defined in its own file, `src/shared/constants/featureFlags/<KEY>.ts`
+> — the single source of truth. The generated
+> [`featureFlags/index.ts`](../../src/shared/constants/featureFlags/index.ts) lists them and
+> `src/shared/constants/featureFlagDefinitions.ts` re-exports that list. The dashboard and the
+> REST API both read it, so the table below is generated to match it 1:1.
 
 ---
 
@@ -30,7 +31,8 @@ precedence (highest wins):
 1. **DB override** — a value stored in the `key_value` table under the
    `feature_flags` namespace (set via the dashboard or the REST API).
 2. **Environment variable** — `process.env[<KEY>]`, if set and non-empty.
-3. **Definition default** — the `defaultValue` from `featureFlagDefinitions.ts`.
+3. **Definition default** — the `defaultValue` in the flag's file,
+   `src/shared/constants/featureFlags/<KEY>.ts`.
 
 A boolean flag is considered **enabled** when its effective value is `"true"`,
 `"1"`, or `"yes"` (see `isFeatureFlagEnabled()`).
@@ -382,6 +384,23 @@ request. The header is absent on every other response.
    and `.description` to `src/i18n/messages/en.json` only. The other locales come from the
    translation wave.
 
+### Migrating an open pull request
+
+A pull request opened before the one-file-per-flag layout adds its flag to
+`featureFlagDefinitionsExtras.ts`, to another `featureFlagDefinitions*.ts` module or to the
+list in `featureFlagDefinitions.ts`. Those modules no longer exist, so merging the release
+conflicts there (modified on the branch, deleted on the release). Resolving the conflict by
+deleting the module drops the flag. For each flag the pull request adds:
+
+1. Create `src/shared/constants/featureFlags/<KEY>.ts` with the same object as its default export
+   (`export default { … } satisfies FeatureFlagDefinition;`), properties in the same order.
+2. Delete `featureFlagDefinitionsExtras.ts` and any other old flag module, and take the release
+   version of `featureFlagDefinitions.ts`.
+3. Run `npm run gen:feature-flags` and commit the flag file with the regenerated `index.ts`.
+
+`tests/unit/feature-flags-read-keys-registered.test.ts` fails when the code reads a flag key that
+is not registered, which is how a flag lost in that conflict usually shows up.
+
 ---
 
 ## See Also
@@ -389,8 +408,9 @@ request. The header is absent on every other response.
 - [Environment Variables Reference](./ENVIRONMENT.md) — most flags have a
   same-named environment variable documented there (the DB override takes
   precedence over it).
-- [`src/shared/constants/featureFlagDefinitions.ts`](../../src/shared/constants/featureFlagDefinitions.ts)
-  — source of truth for every flag.
+- [`src/shared/constants/featureFlags/index.ts`](../../src/shared/constants/featureFlags/index.ts)
+  — the generated list of the flag files (`<KEY>.ts` in the same folder), the source of truth
+  for every flag.
 - [`src/shared/utils/featureFlags.ts`](../../src/shared/utils/featureFlags.ts)
   — resolution logic (`resolveFeatureFlag`, `isFeatureFlagEnabled`,
   `resolveAllFeatureFlags`).
