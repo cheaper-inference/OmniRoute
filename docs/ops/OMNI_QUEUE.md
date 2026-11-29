@@ -949,23 +949,29 @@ the segments still waiting are merged into one: the red verdicts that split them
 the culprit, so the rest gets one candidate (a second culprit turns it red and the bisection goes
 on from there).
 
-The same happens when a PR is **withdrawn** from the red set: its queue label was removed, its
-head moved, it was closed, merged or retargeted, or it fails another eligibility rule (the re-read
-the queue does before landing). That PR may be what made the set red, so everything that has no
-verdict yet is composed as **one candidate**, in the order of the root batch. The queue looks for a
-withdrawal at two moments, and never in between:
+The same happens when a PR is **withdrawn** from the red set by one of three signals: its queue
+label was removed, it was closed without being merged, or its head moved since it joined the batch
+(a new push). That PR may be what made the set red, so everything that has no verdict yet is
+composed as **one candidate**, in the order of the root batch. Any other reason the re-read drops a
+PR for is no such withdrawal (see [What does not merge the
+leftover](#what-does-not-merge-the-leftover)). The queue looks for a withdrawal at two moments, and
+never in between:
 
 1. **When the bisection starts.** The root batch has its red verdict (after its re-run, when one
    was due) and the whole batch is re-read once, before the first split. A PR that left is out
    (`pr-dequeued` with `withdrawn: <why>`, under the root batch's id), and the batch is then not
    split: the first candidate of the bisection is the batch without the PRs that left, as one
    segment. The `bisect-split` event says so
-   (`batch of <n> red: #<m> withdrawn, testing … first`). When nobody left, the batch is split in
-   halves as usual and the first half is not read a second time.
-2. **Before each segment is composed.** Only the PRs of that segment are re-read. That segment
-   always belongs to the smallest set the queue knows to be red. When one of its PRs left and
-   other segments wait behind it, the queue re-reads those too and composes what is left of the
-   segment plus every waiting segment as one candidate.
+   (`batch of <n> red: #<m> withdrawn, testing … first`). When nobody left, or PRs left only for
+   another reason, the rest is split in halves as usual (those PRs are out, with their
+   `pr-dequeued`, and named in the same detail) and the first half is not read a second time.
+2. **Before each segment is composed.** Only the PRs of that segment are re-read. That segment is
+   part of a set known to be red: the red segment it was split from or, when the segments before
+   it were green (say, the red came from a flaky run), the root batch alone. When one of its PRs
+   left and other segments wait behind it, the queue re-reads those too and composes what is left
+   of the segment plus every waiting segment as one candidate. When the PRs that left emptied the
+   segment and a single segment waits behind it, there is nothing to merge: that segment is
+   composed as it is, with no `mergedAfter`.
 
 The `batch-started` event of such a candidate ends with `; merged leftover: #<n> withdrawn` and
 carries `mergedAfter`, the numbers of the PRs whose withdrawal caused it (see [Structured
@@ -979,7 +985,11 @@ fields](#structured-fields)).
 
 For the author and the approver: removing the queue label of a known culprit shortens the
 bisection from the next boundary on, and if it is removed before the bisection starts, the first
-candidate is already the batch without it.
+candidate is already the batch without it. **Removing the queue label of an innocent PR, or pushing
+to it, during a bisection makes it longer**: the queue cannot tell it from a culprit, merges the
+leftover and searches it again from the top. Example: 8 PRs, culprit #3, #1 unlabelled while
+`[1..4]` runs: 8 candidates instead of 6, about 80 minutes each. An innocent PR is best left
+alone until the bisection ends.
 
 Example: batch `b64` (2026-11-27, five PRs) was red, and so was its first half of three. The
 culprit's author removed its queue label three minutes after the batch's verdict, while that half
@@ -994,7 +1004,19 @@ each split. Before, only the first half was read at that point, so the extra is 
 its head), 12 requests once. From there on a bisection nobody leaves composes the same candidates
 and reads the same PRs as before.
 
-What does not change:
+#### What does not merge the leftover
+
+- A PR the re-read drops for any other reason only leaves its segment when that segment is
+  composed, as before, and nothing is merged: a block label (`hold`, `hold-vps`, `do-not-merge`,
+  `wip`), the queue label applied again by someone who is not an approver
+  (`label-not-by-approver`), a conflict (`conflicting`), a retarget (`base changed to …`), a
+  PR already merged (in shadow mode, one Mergify merged meanwhile), or any other eligibility
+  rule. Before the first split such a PR is out and the rest is split in halves.
+- Some reasons do not drop the PR at all, as before: a release freeze on the base (the candidate
+  is held, see `base-frozen`), the quarantine (`parked`), and the reasons the batch itself causes
+  (`in-flight`, `shadow-processed`).
+
+#### What does not change
 
 - **No candidate is cancelled.** A withdrawal is read at a boundary: when the bisection starts,
   and once the candidate in flight has its verdict and the next segment is composed.
@@ -1350,7 +1372,10 @@ npm run queue -- history --archive --since 2026-11-20 --base release/v3.8.55 --b
   held the merged leftover after a withdrawal), `startedAt`, `endedAt`, `durationMs`, `ended`, and:
   - `outcome`: `completed` when every PR of the root landed, was blamed or was withdrawn;
     `abandoned` when the queue left it; `null` while it runs. **Only a `completed` bisection with
-    no culprit is a red batch that none of its PRs reproduced alone.**
+    no culprit and an empty `withdrawn` is a red batch that none of its PRs reproduced alone**: a
+    PR that left may be what made it red. A bisection whose PRs were all withdrawn before its first
+    split is `completed` with no candidate (`steps` 0), and `counters.bisections` counts it all
+    the same, as it did before the merge.
   - `abandonReason`: `base-red`, `infra`, `parked` or `composition-mismatch` (the event that
     dropped its candidate, with no segment after it), `superseded` (a new root batch started while
     a segment was in flight), or `unresolved` (it ended with PRs that reached no outcome: segments
@@ -1548,10 +1573,12 @@ write an event that fails the save.
   - `recomposed: true`: the same PRs composed again (the base moved, the batch changed before
     landing, the candidate was lost, or the candidate was discarded for a composition mismatch:
     that one keeps `kind: segment` and its `root` when the discarded candidate was a segment,
-    although its bisection is not continued);
+    although its bisection is not continued). A lost segment composed again after a withdrawal
+    carries `mergedAfter` as well, and then its PRs differ: it holds the merged leftover;
   - `mergedAfter`: for a segment that holds everything its bisection had left without a verdict
-    as one candidate, the numbers of the PRs whose withdrawal caused it (see [A PR withdrawn
-    during a bisection](#a-pr-withdrawn-during-a-bisection)). No other candidate carries it.
+    as one candidate, the numbers of the PRs whose withdrawal (queue label removed, closed
+    unmerged, head moved) caused it (see [A PR withdrawn during a
+    bisection](#a-pr-withdrawn-during-a-bisection)). No other candidate carries it.
 
 No event ends a bisection. `npm run queue -- history --archive … --bisections` derives it (see
 [History beyond the last 200 events](#history-beyond-the-last-200-events)).

@@ -375,8 +375,8 @@ const addOnce = (list, numbers) => {
  *    has one candidate in flight at a time.
  * outcome (null while it runs):
  *  - "completed": it ended and every PR of the root reached an outcome of its own: landed,
- *    blamed, or withdrawn. Only a completed bisection with no culprit is a red batch that none of
- *    its PRs reproduced alone;
+ *    blamed, or withdrawn. Only a completed bisection with no culprit and no withdrawn PR is a red
+ *    batch that none of its PRs reproduced alone (a PR that left may be what made it red);
  *  - "abandoned": the queue left it. abandonReason says why: "base-red", "infra", "parked" or
  *    "composition-mismatch" (the event that dropped its candidate, with no segment after it),
  *    "superseded" (a new root batch started while its candidate was in flight), or "unresolved"
