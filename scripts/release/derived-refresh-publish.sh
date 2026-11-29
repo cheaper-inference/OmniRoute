@@ -54,7 +54,7 @@ if [[ -n "$NUM" && "$OLD_BASE" == "$BASE" && -n "$REMOTE_SHA" &&
   $'\t'"$PR_LABELS"$'\t' == *$'\t'"$QUEUE_LABEL"$'\t'* ]]; then
   TIP_EPOCH=$(git log -1 --format=%ct "$REMOTE_SHA")
   NOW_EPOCH="${DERIVED_REFRESH_NOW_EPOCH:-$(date +%s)}"
-  if [ "$NOW_EPOCH" -le "$((TIP_EPOCH + 72 * 60 * 60))" ]; then
+  if [[ "$NOW_EPOCH" -le "$((TIP_EPOCH + 72 * 60 * 60))" ]]; then
     echo "PR #$NUM from \`$BRANCH\` is in the merge queue. Left its head as is. The next run after it lands opens a fresh one." >> "$GITHUB_STEP_SUMMARY"
     exit 0
   fi
