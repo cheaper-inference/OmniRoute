@@ -318,14 +318,12 @@ export function filterGlobalModelList(
 }
 
 /**
- * Appends a single global-search step to the combo's model list, skipping it
- * if an exact provider/model/account duplicate is already present. Returns
- * the original array reference when nothing changed so callers can skip a
- * state update.
+ * Appends one step, including an exact provider/model/account repeat. Repeats
+ * stay distinct entries so fusion can call each copy and fallback can walk
+ * A → B → A. Batch helpers still collapse accidental duplicates.
  */
 export function addGlobalModelStep(entries: unknown[], step: unknown): unknown[] {
-  if (hasExactModelStepDuplicate(entries, step)) return entries;
-  return [...entries, step];
+  return [...(entries || []), step];
 }
 
 /**
