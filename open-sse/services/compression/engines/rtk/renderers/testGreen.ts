@@ -47,8 +47,9 @@ export function hasFailureSignal(stripped: string): boolean {
   if (/AssertionError/.test(stripped)) return true;
 
   // "failed" with a nonzero count, e.g. "1 failed" or "failed: 3"
-  const failedMatch = stripped.match(/(\d+)\s+failed/i) ?? stripped.match(/failed[:\s]+(\d+)/i);
-  return Boolean(failedMatch && parseInt(failedMatch[1], 10) > 0);
+  const failedMatch =
+    stripped.match(/(\d{1,9})\s{1,8}failed/i) ?? stripped.match(/failed[:\s]{1,8}(\d{1,9})/i);
+  return Boolean(failedMatch && Number.parseInt(failedMatch[1], 10) > 0);
 }
 
 function extractSummaryLine(text: string): string | null {
@@ -108,8 +109,11 @@ interface LineScan {
   summary: string[];
 }
 
-const ANSI_OSC_RE = /\u001b\][^\u0007\u001b]{0,512}(?:\u0007|\u001b\\)/g;
-const ANSI_CSI_RE = /\u001b\[[0-?]{0,32}[ -/]{0,4}[@-~]/g;
+// Built from code points so the source holds no control characters (ESC = 0x1b, BEL = 0x07).
+const ESC = String.fromCodePoint(0x1b);
+const BEL = String.fromCodePoint(0x07);
+const ANSI_OSC_RE = new RegExp(`${ESC}\\][^${BEL}${ESC}]{0,512}(?:${BEL}|${ESC}\\\\)`, "g");
+const ANSI_CSI_RE = new RegExp(`${ESC}\\[[0-?]{0,32}[ -/]{0,4}[@-~]`, "g");
 
 /**
  * ANSI-free lines (CRLF folded to LF), or null when the output carries terminal redraw codes or
