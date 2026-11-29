@@ -198,6 +198,7 @@ import {
   validEventFields,
 } from "./contracts.mjs";
 import * as dashboardModule from "./dashboard.mjs";
+import * as dependsOnModule from "./depends-on.mjs";
 import {
   FAILED_TICKS_REASON,
   assessHealthDetail,
@@ -211,6 +212,7 @@ import { createGit } from "./gitexec.mjs";
 import { createGitHubClient } from "./github.mjs";
 import * as landModule from "./land.mjs";
 import { readQueueRefsProtection } from "./refs-guard.mjs";
+import * as reuseModule from "./reuse.mjs";
 import { StateConflictError, createStateStore, updateStateWithRetry } from "./state.mjs";
 import { SUSPECT_BUDGET, collectSuspects } from "./suspects.mjs";
 import {
@@ -477,6 +479,7 @@ export function withdrawalMergesLeftover(code) {
 
 const head12 = (sha) => String(sha ?? "").slice(0, 12);
 const prNumbers = (prs) => (prs ?? []).map((pr) => pr.n);
+const formatNumbers = (numbers) => numbers.map((n) => `#${n}`).join(", ");
 const formatPrs = (prs) =>
   prNumbers(prs)
     .map((n) => `#${n}`)
@@ -795,6 +798,8 @@ class Tick {
     this.rerunConcluded = new Set();
     /** PR number → {head, files} of every PR this tick read (snapshotPull): attachSuspects. */
     this.pullFiles = new Map();
+    /** PR number → its "Depends-On" numbers, as read this tick (config.dependsOn only). */
+    this.dependsOnRead = new Map();
     /** The red candidate whose suspects attachSuspects computes this tick (requestSuspects). */
     this.suspectRequest = null;
     this.freezeCache = null;
@@ -1567,13 +1572,13 @@ class Tick {
       startedAt,
       now: this.now(),
     });
-    return { verdict, observedMs: newestResultTime(runs) };
+    return { verdict, observedMs: newestResultTime(runs), runs };
   }
 
   async processInFlight() {
     const f = this.s.inFlight;
     const reusedSha = f.attempts > 0 || f.kind === "base-check";
-    const { verdict, observedMs } = await this.evaluate(f.candidateSha, f.startedAt, {
+    const { verdict, observedMs, runs } = await this.evaluate(f.candidateSha, f.startedAt, {
       ref: f.candidateRef,
       since: reusedSha ? f.startedAt : null,
       batchId: f.batchId,
@@ -1587,6 +1592,7 @@ class Tick {
         this.leaveLandingStage(f);
         return;
       case "green":
+        this.recordValidated(f, runs);
         return this.onGreen(f, verdict.advisoryFailures ?? []);
       case "red":
         return this.onRed(f, verdict.failures ?? [], verdict.advisoryFailures ?? []);
@@ -1728,6 +1734,12 @@ class Tick {
       if (why) {
         dropped.push({ pr, why, code, mergedAtHead: snap.merged && snap.headSha === pr.head });
       } else valid.push(pr);
+    }
+    if (this.config.dependsOn && valid.length) {
+      // The chains stored at composition, read again: a dependent leaves with its dependency.
+      const { kept, left } = await this.recheckDependencies(valid);
+      for (const { pr, why, code } of left) dropped.push({ pr, why, code, mergedAtHead: false });
+      return { valid: kept, dropped, frozen };
     }
     return { valid, dropped, frozen };
   }
@@ -3997,18 +4009,19 @@ class Tick {
    * left without a verdict: mergeLeftover, or the re-read of the root batch in onPrRed) is named
    * on the event too, in its detail and in its `mergedAfter` field.
    */
-  async composeAndPush(
-    prs,
-    bisect,
-    {
+  async composeAndPush(batchPrs, bisect, options = {}) {
+    const {
       onto = null,
       lane = null,
       held = null,
       recomposed = false,
       segmentOf = null,
       mergedAfter = null,
-    } = {}
-  ) {
+    } = options;
+    // config.dependsOn: dependencies first, a dependent without its dependencies held back.
+    const chain = this.config.dependsOn ? await this.dependencyOrder(batchPrs) : null;
+    const prs = chain ? chain.ordered : batchPrs;
+    if (chain && !prs.length) return false;
     this.s.counters.batchSeq += 1;
     const batchId = batchIdFor(this.s.counters.batchSeq);
     const git = this.gitRepo();
@@ -4077,15 +4090,30 @@ class Tick {
       this.note(`${batchId}: nothing composable out of ${formatPrs(prs)}`);
       return false;
     }
-    const ref = candidateRef(this.base, batchId, result.candidateSha);
-    const startedAt = this.now();
-    await this.pushRef(result.candidateSha, ref);
+    // The composition left a dependency out (a conflict, a moved head): compose without the
+    // dependents it leaves alone, before anything is pushed.
+    const unchained = chain ? chain.recheck(included) : null;
+    if (unchained) return this.composeAndPush(unchained, bisect, options);
+    const composedBase = result.baseSha ?? baseSha;
+    const reused =
+      composedBase === tip
+        ? await this.reuseValidation({
+            baseSha: composedBase,
+            treeSha: result.treeSha,
+            included,
+            batchId,
+          })
+        : null;
+    const ref = reused?.candidateRef ?? candidateRef(this.base, batchId, result.candidateSha);
+    const startedAt = reused?.startedAt ?? this.now();
+    if (!reused) await this.pushRef(result.candidateSha, ref);
+    const chains = chain ? chain.record(included) : null;
     this.s.inFlight = {
       batchId,
       kind: "batch",
       candidateRef: ref,
-      candidateSha: result.candidateSha,
-      baseSha: result.baseSha ?? baseSha,
+      candidateSha: reused?.candidateSha ?? result.candidateSha,
+      baseSha: composedBase,
       treeSha: result.treeSha ?? null,
       prs: included,
       stage: "testing",
@@ -4093,12 +4121,14 @@ class Tick {
       attempts: 0,
       bisect: bisect ? { ...bisect, segments: [included, ...bisect.segments.slice(1)] } : null,
       ...(lane ? { lane } : {}),
+      ...(reused ? { reusedFrom: reused.batchId } : {}),
+      ...(chains ? { dependsOn: chains } : {}),
     };
     for (const { n, head } of included) {
       const parked = this.s.parked?.[String(n)];
       if (parked?.head === head) parked.retried = true;
     }
-    this.s.counters.ciRuns += 1;
+    if (!reused) this.s.counters.ciRuns += 1;
     const excluded = [
       ...(result.excludedBatchConflict ?? []).map((pr) => `#${pr.n} batch-conflict`),
       ...(result.excludedBaseConflict ?? []).map((pr) => `#${pr.n} base-conflict`),
@@ -4118,7 +4148,7 @@ class Tick {
     this.event("batch-started", {
       batchId,
       prs: prNumbers(included),
-      sha: result.candidateSha,
+      sha: this.s.inFlight.candidateSha,
       detail:
         `${bisect ? `bisect of ${bisect.rootBatchId}: ` : ""}` +
         `${included.length} PR(s) on ${head12(result.baseSha ?? baseSha)}${stackNote}` +
@@ -4126,13 +4156,170 @@ class Tick {
         (held ? `; ${held}` : "") +
         (mergedAfter ? `; merged leftover: ${formatPrs(mergedAfter)} withdrawn` : "") +
         (stacked.length ? `; stacked ${formatPrs(stacked)} (no merge commit of their own)` : "") +
-        (excluded.length ? `; excluded ${excluded.join(", ")}` : ""),
+        (excluded.length ? `; excluded ${excluded.join(", ")}` : "") +
+        (reused ? `; ${reused.detail}` : ""),
       labeledAt: approvalTimes(included),
       ...this.batchStartedFields(bisect ?? segmentOf, lane, recomposed),
       ...(mergedAfter ? { mergedAfter: prNumbers(mergedAfter) } : {}),
     });
-    this.note(`${batchId}: pushed ${formatPrs(included)} as ${ref}`);
+    this.note(
+      reused
+        ? `${batchId}: ${formatPrs(included)} reuses ${ref} (${reused.detail})`
+        : `${batchId}: pushed ${formatPrs(included)} as ${ref}`
+    );
     return true;
+  }
+
+  // ─────────────────────────── validation reuse / declared dependencies ───────────────────────────
+
+  /**
+   * config.reuse: a green batch candidate (not a base-check) with a known tree is stored in
+   * state.validated with its job list (reuse.validatedEntry), for reuseValidation. A candidate
+   * stored before keeps its first green time: a re-read does not make it younger.
+   */
+  recordValidated(f, runs) {
+    const reuse = this.config.reuse;
+    if (!reuse?.enabled || f.kind === "base-check" || !f.treeSha) return;
+    const now = this.now();
+    const fresh = reuseModule.validatedEntry(f, runs, { config: this.config, now });
+    const prior = (this.s.validated ?? []).find((v) => v.candidateSha === f.candidateSha);
+    const entry = prior ? { ...fresh, greenAt: prior.greenAt } : fresh;
+    this.s.validated = reuseModule.withValidated(this.s.validated, entry, {
+      now,
+      maxAgeMinutes: reuse.maxAgeMinutes,
+    });
+  }
+
+  /**
+   * config.reuse (reuse.mjs): the stored green candidate that the composition just made on the
+   * base tip (same base, same heads, same tree) may stand for, once every proof read now holds:
+   * the remote ref still names it, GitHub's commit carries the stored tree, and its push runs on
+   * that ref re-read green with the recorded job list. Null (a normal CI cycle) on anything else,
+   * a read that fails included.
+   * @returns {Promise<{batchId: string, candidateRef: string, candidateSha: string,
+   *   startedAt: string, detail: string}|null>}
+   */
+  async reuseValidation({ baseSha, treeSha, included, batchId }) {
+    if (!this.config.reuse?.enabled) return null;
+    const now = this.now();
+    const { entry, reason } = reuseModule.findReusable(
+      this.s.validated,
+      { baseSha, treeSha, prs: included },
+      { config: this.config, now }
+    );
+    if (!entry) {
+      if (reason) this.note(`${batchId}: no validation reused (${reason})`);
+      return null;
+    }
+    let proof;
+    try {
+      const refSha = await this.gh.getBranchSha(entry.candidateRef);
+      const commitTree = refSha ? (await this.gh.getCommit(entry.candidateSha)).treeSha : null;
+      const runs = refSha
+        ? await this.pushCheckRuns(entry.candidateSha, entry.candidateRef, batchId)
+        : [];
+      const verdict = this.m.checks.evaluateChecks({
+        checkRuns: runs,
+        config: this.config,
+        startedAt: entry.startedAt,
+        now,
+      });
+      proof = reuseModule.proveReuse(entry, { refSha, commitTree, runs, verdict });
+    } catch (error) {
+      proof = { ok: false, reason: `proof not read: ${error.message}` };
+    }
+    if (!proof.ok) {
+      this.note(`${batchId}: validation of ${entry.batchId} not reused (${proof.reason})`);
+      return null;
+    }
+    const age = reuseModule.greenAgeMinutes(entry, now);
+    return {
+      batchId: entry.batchId,
+      candidateRef: entry.candidateRef,
+      candidateSha: entry.candidateSha,
+      startedAt: entry.startedAt,
+      detail:
+        `reuses the green validation of ${entry.batchId} (${head12(entry.candidateSha)}, ` +
+        `tree ${head12(entry.treeSha)}, ${age} min old)`,
+    };
+  }
+
+  /**
+   * config.dependsOn: the "Depends-On: #N" lines of each PR of `prs` (read fresh from GitHub when
+   * this tick has not read the PR yet), keyed by PR number.
+   */
+  async declaredDependencies(prs) {
+    const deps = new Map();
+    for (const pr of prs) {
+      let declared = this.dependsOnRead.get(pr.n);
+      if (!declared) {
+        declared = dependsOnModule.parseDependsOn((await this.gh.getPull(pr.n)).body);
+        this.dependsOnRead.set(pr.n, declared);
+      }
+      deps.set(pr.n, declared);
+    }
+    return deps;
+  }
+
+  /** The dependencies named in `deps` and absent from `inList` that are merged into this base. */
+  async mergedDependencies(deps, inList) {
+    const merged = new Set();
+    const outside = new Set([...deps.values()].flat().filter((d) => !inList.has(d)));
+    for (const n of outside) {
+      const pull = await this.gh.getPull(n);
+      if (pull.merged && pull.baseRef === this.base) merged.add(n);
+    }
+    return merged;
+  }
+
+  /**
+   * config.dependsOn (depends-on.mjs): `prs` with every dependency before its dependents, each
+   * dependent held back (it stays queued) unless its dependencies are in the batch or merged.
+   * recheck(included): the PRs to compose instead when the composition left a dependency out
+   * (null: the composition keeps every chain whole); record(included): inFlight.dependsOn.
+   */
+  async dependencyOrder(prs) {
+    const deps = await this.declaredDependencies(prs);
+    const merged = await this.mergedDependencies(deps, new Set(prs.map((pr) => pr.n)));
+    const rules = { dependsOn: (n) => deps.get(n) ?? [], isMerged: (n) => merged.has(n) };
+    const { ordered, held } = dependsOnModule.orderChains(prs, rules);
+    for (const { pr, waitsOn } of held) {
+      this.note(`#${pr.n} waits for ${formatNumbers(waitsOn)} (Depends-On): left out of the batch`);
+    }
+    return {
+      ordered,
+      recheck: (included) => {
+        const again = dependsOnModule.orderChains(included, rules);
+        if (!again.held.length) return null;
+        for (const { pr, waitsOn } of again.held) {
+          this.note(`#${pr.n} left the composition with ${formatNumbers(waitsOn)} (Depends-On)`);
+        }
+        return again.ordered;
+      },
+      record: (included) => dependsOnModule.recordChains(included, rules.dependsOn),
+    };
+  }
+
+  /**
+   * config.dependsOn, in revalidate: the chains stored at composition (inFlight.dependsOn) read
+   * again against the bodies and heads read now (depends-on.recheckChains).
+   * @returns {Promise<{kept: PrRef[], left: {pr: PrRef, why: string, code: string}[]}>}
+   */
+  async recheckDependencies(valid) {
+    const deps = await this.declaredDependencies(valid);
+    const merged = await this.mergedDependencies(deps, new Set(valid.map((pr) => pr.n)));
+    // A PR of the batch in flight is compared with what that batch stored (nothing stored for
+    // it: it declared no dependency). Any other PR (a later segment, a recomposition) has no
+    // record: its dependencies must be merged or in the list.
+    const f = this.s.inFlight;
+    const stored = Object.fromEntries(
+      (f?.prs ?? []).map((pr) => [String(pr.n), f.dependsOn?.[String(pr.n)] ?? []])
+    );
+    return dependsOnModule.recheckChains(valid, {
+      stored,
+      dependsOn: (n) => deps.get(n) ?? [],
+      isMerged: (n) => merged.has(n),
+    });
   }
 
   /**
@@ -4306,6 +4493,9 @@ class Tick {
       await this.gh.listCommitStatuses(pull.headSha),
     ];
     this.pullFiles.set(pull.number, { head: pull.headSha, files: manifest.files });
+    if (this.config.dependsOn) {
+      this.dependsOnRead.set(pull.number, dependsOnModule.parseDependsOn(pull.body));
+    }
     const gates = greenCheck ? (this.config.prChecksRequired ?? []) : [];
     const wantGreen = greenCheck && this.config.preferGreenPrChecks;
     const runs = wantGreen || gates.length ? await this.gh.listCheckRuns(pull.headSha) : null;
@@ -4337,6 +4527,7 @@ class Tick {
       headStatuses,
       prGreenCheck,
       ...(prChecks ? { prChecks } : {}),
+      ...(this.config.dependsOn ? { dependsOn: this.dependsOnRead.get(pull.number) } : {}),
     };
   }
 
@@ -4616,8 +4807,12 @@ class Tick {
       (c) => !this.touched.has(c.pr.number) && !this.stoppedRepair(c.pr)
     );
     const ctx = { ...queue.ctx, state: this.s, now: this.now() };
-    const lane = candidates.length
-      ? this.m.eligibility.selectLane(candidates, ctx, { repairOnly })
+    // A lane batch is one PR: one that declares a dependency waits for a FIFO batch instead.
+    const laneable = this.config.dependsOn
+      ? candidates.filter((c) => !(c.pr.dependsOn ?? []).length)
+      : candidates;
+    const lane = laneable.length
+      ? this.m.eligibility.selectLane(laneable, ctx, { repairOnly })
       : null;
     if (lane) {
       if (await this.startBeforeHeldHotfix(lane, candidates, ctx)) return true;
@@ -4742,7 +4937,11 @@ class Tick {
    * those a stored withdrawal still names (withdrawalRefs).
    */
   async deleteSuperseded(loadedRefs) {
-    const keep = new Set([...this.refsOf(this.s.inFlight), ...this.withdrawalRefs()]);
+    const keep = new Set([
+      ...this.refsOf(this.s.inFlight),
+      ...this.withdrawalRefs(),
+      ...reuseModule.validatedRefs(this.s),
+    ]);
     for (const ref of loadedRefs) {
       if (keep.has(ref)) continue;
       try {

@@ -50,6 +50,8 @@
     "No new ESLint warnings",
     "Docs Gates (fast-path)"
   ],
+  "reuse": { "enabled": false, "maxAgeMinutes": 120 },
+  "dependsOn": false,
   "preferGreenPrChecks": true,
   "prGreenCheck": "Gate / Quality",
   "prChecksRequired": ["Gate / CI", "Gate / Quality", "API Route Typecheck"],
