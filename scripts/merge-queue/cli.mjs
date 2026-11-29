@@ -24,6 +24,13 @@
 //                            [--include-agent-surface]
 //                                       label the items of a ready list whose head is still the
 //                                       listed SHA and that are still ready (ready.mjs)
+//   npm run queue -- approval-shadow --since <YYYY-MM-DD> [--until <YYYY-MM-DD>] [--base <branch>]
+//                            [--summary] [--max-snapshots <n>]
+//                                       plan A.1: one JSON line per entry of the queue label in
+//                                       those days, with its shadow approval tier (L0 to L3), the
+//                                       owner's and the queue's decision (approval-shadow.mjs);
+//                                       --summary prints the distribution, the agreement and the
+//                                       culprit-rate SPRT instead; writes nothing
 //   global: --repo <owner/repo>  (default: `gh repo view`)
 //
 // Token: `gh auth token` (execFile, never a shell). Reads state from contracts.STATE_BRANCH via
@@ -69,6 +76,7 @@ import {
   defaultPlansDir,
   readPrGates,
 } from "./ready.mjs";
+import { buildEntries, collectPulls, summarize } from "./approval-shadow.mjs";
 
 export const QUEUE_WORKFLOW = "omni-queue.yml";
 
@@ -124,6 +132,11 @@ export const USAGE = [
   "        [--dry-run]                        say what would be labeled, label nothing",
   "        [--include-agent-surface]          allow items that touch an agent surface (owner OK",
   "                                           by name, with --only)",
+  "  approval-shadow --since <YYYY-MM-DD> [--until <YYYY-MM-DD>] [--base <branch>] [--summary]",
+  "                                           one JSON line per queue-label entry of those UTC",
+  "                                           days: shadow approval tier L0 to L3 and what the",
+  "                                           owner and the queue decided (writes nothing);",
+  "                                           --summary: distribution, agreement and SPRT",
   "",
   "options:",
   "  --repo <owner/repo>                      repository (default: gh repo view)",
@@ -141,6 +154,7 @@ const COMMANDS = [
   "history",
   "ready",
   "approve",
+  "approval-shadow",
 ];
 const VALUE_FLAGS = [
   "--base",
@@ -162,6 +176,7 @@ const BOOLEAN_FLAGS = [
   "--dry-run",
   "--external",
   "--include-agent-surface",
+  "--summary",
 ];
 const ALLOWED_FLAGS = {
   status: ["--base"],
@@ -182,6 +197,7 @@ const ALLOWED_FLAGS = {
   ],
   ready: ["--base", "--out", "--external", "--plans"],
   approve: ["--list", "--only", "--dry-run", "--include-agent-surface"],
+  "approval-shadow": ["--base", "--since", "--until", "--summary", "--max-snapshots"],
 };
 
 class UsageError extends Error {}
@@ -825,6 +841,84 @@ async function runReadyCommand(command, ctx, deps) {
   return command === "ready" ? cmdReady(readyCtx) : cmdApproveList(readyCtx);
 }
 
+/** GitHub's compare API returns at most this many files: a longer list is incomplete. */
+const COMPARE_MAX_FILES = 300;
+
+/**
+ * The files of base...sha (the PR's own change at that head), or null when GitHub cannot say:
+ * the entry then keeps the final files and is marked filesAt "final-head" (approximate). A head
+ * already in the base (landed since, status "behind" or "identical") has an empty three-dot diff
+ * that says nothing about the change, so it counts as unknown too.
+ */
+async function compareFiles(gh, baseRef, sha) {
+  let res;
+  try {
+    res = await gh.request("GET", `/repos/${gh.owner}/${gh.repo}/compare/${baseRef}...${sha}`);
+  } catch {
+    return null; // a vanished commit or a refused compare: approximate, never fatal
+  }
+  if (["behind", "identical"].includes(res.data?.status)) return null;
+  const files = (res.data?.files ?? []).map((f) => ({
+    path: f.filename,
+    additions: f.additions ?? 0,
+    deletions: f.deletions ?? 0,
+    changeType: String(f.status ?? "modified").toUpperCase(),
+  }));
+  if (!files.length) return null;
+  return { files, complete: files.length < COMPARE_MAX_FILES };
+}
+
+/**
+ * `approval-shadow` (plan A.1): every entry of the queue label on one base in the days asked
+ * for, classified in shadow (approval-shadow.mjs), as JSON lines on stdout; --summary prints one
+ * JSON object instead. Reads the pull requests through GraphQL and the queue's history from the
+ * state file's commits (the same budget as `history --archive`). Writes nothing.
+ */
+async function cmdApprovalShadow(ctx) {
+  const { gh, config, flags, positionals, out, err, now } = ctx;
+  if (positionals.length) throw new UsageError("approval-shadow takes no positional arguments");
+  const days = archiveDays({ ...flags, limit: undefined });
+  let base;
+  if (flags.base) base = requireManagedBase(config, flags.base);
+  else {
+    const { bases } = await discoverBases(ctx);
+    if (bases.length !== 1) {
+      throw new UsageError(`approval-shadow reads one base: pass --base (${bases.join(", ")})`);
+    }
+    [base] = bases;
+  }
+  const range = archiveRange(days);
+  const archive = await readArchive({ gh, base, ...days });
+  for (const warning of archive.warnings) err(`warning: ${warning}`);
+  const graphql = async (query, variables) => {
+    const res = await gh.request("POST", "/graphql", { body: { query, variables } });
+    if (res.data?.errors?.length) {
+      throw new Error(`GraphQL: ${res.data.errors.map((e) => e.message).join("; ")}`);
+    }
+    return res.data?.data ?? {};
+  };
+  const pulls = await collectPulls(graphql, {
+    owner: gh.owner,
+    repo: gh.repo,
+    base,
+    since: range.from,
+    until: range.to,
+    label: config.label,
+    today: now().slice(0, 10),
+    compare: (baseRef, sha) => compareFiles(gh, baseRef, sha),
+  });
+  const partial = pulls.filter((p) => !p.timelineComplete).map((p) => `#${p.number}`);
+  if (partial.length) err(`warning: timeline cut at 250 events for ${partial.join(", ")}`);
+  const entries = buildEntries(pulls, archive.events, {
+    config,
+    since: range.from,
+    until: range.to,
+  });
+  if (flags.summary) out(JSON.stringify(summarize(entries), null, 2));
+  else for (const entry of entries) out(JSON.stringify(entry));
+  return 0;
+}
+
 // ───────────────────────────── entry ─────────────────────────────
 
 /**
@@ -909,6 +1003,8 @@ export async function runCli(argv, deps = {}) {
       case "ready":
       case "approve":
         return await runReadyCommand(command, ctx, deps);
+      case "approval-shadow":
+        return await cmdApprovalShadow(ctx);
     }
   } catch (error) {
     if (error instanceof UsageError) {
