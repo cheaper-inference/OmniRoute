@@ -32,7 +32,7 @@
         "labeledAt": "2026-11-28T16:03:19Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-11-29T19:46:29.018Z",
     "attempts": 0,
     "bisect": null,
@@ -47,7 +47,8 @@
         "Gate / Quality",
         "Fast Quality Gates"
       ]
-    }
+    },
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -152,25 +153,6 @@
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-11-27T00:17:04.433Z",
-      "type": "checks-red",
-      "batchId": "b58",
-      "prs": [
-        21356,
-        21351,
-        21341,
-        21358,
-        21295,
-        21306,
-        21313,
-        21359,
-        21337
-      ],
-      "sha": "1dd7e050a4d86287557fb077731a378391ad2f69",
-      "detail": "Gate / CI, Unit Tests (3/8), Integration Tests (2/2)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45915798583"
-    },
     {
       "at": "2026-11-27T00:17:04.434Z",
       "type": "flaky-rerun",
@@ -2775,8 +2757,30 @@
       "sha": "d125512f8f740499596b738fc7d952026890f3eb",
       "detail": "re-running the failed jobs of b103 once (Gate / Quality, Fast Quality Gates) before bisecting",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46307275748"
+    },
+    {
+      "at": "2026-11-29T20:51:22.070Z",
+      "type": "checks-green",
+      "batchId": "b103",
+      "prs": [
+        21460,
+        21452,
+        21425
+      ],
+      "sha": "d125512f8f740499596b738fc7d952026890f3eb",
+      "detail": "green after re-running Gate / Quality, Fast Quality Gates (flaky)",
+      "afterRerun": true,
+      "rerunChecks": [
+        "Gate / Quality",
+        "Fast Quality Gates"
+      ],
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46308532357"
     }
   ],
-  "updatedAt": "2026-11-29T20:40:33.183Z",
-  "batchWindow": 3
+  "updatedAt": "2026-11-29T20:51:37.225Z",
+  "batchWindow": 3,
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-11-29T20:51:37.224Z"
+  }
 }
