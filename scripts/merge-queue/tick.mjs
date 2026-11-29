@@ -1139,7 +1139,8 @@ class Tick {
     await this.withdrawAbandoned();
 
     // The chain of stacked candidates (config.parallel.stacked) follows the verdict above.
-    if (this.s.stack?.length && !this.s.paused) await this.settleStack();
+    // Under a pause too: a pause that took the candidate in flight away (base-red) abandons it.
+    if (this.s.stack?.length) await this.settleStack();
     const queue = await this.snapshotQueue();
     await this.attachSuspects();
     const idle = !this.s.inFlight && !this.s.round;
@@ -1149,6 +1150,7 @@ class Tick {
     } else if (this.s.paused) this.note(`paused (${this.s.paused.reason}): nothing composed`);
 
     if (!this.s.paused) await this.extendStack(queue);
+    this.keepChainsConsistent();
     await this.withdrawAbandoned();
     await this.recordIfFull();
     await this.cleanupRefs(loadedRefs);
@@ -4272,7 +4274,10 @@ class Tick {
   async settleStack() {
     const f = this.s.inFlight;
     const [first] = this.s.stack;
-    if (f && f.candidateSha === first.baseSha) return this.readStackVerdicts();
+    if (f && f.candidateSha === first.baseSha) {
+      if (!this.s.paused) await this.readStackVerdicts();
+      return;
+    }
     if (!f && this.landedTip && this.landedTip === first.baseSha) return this.promoteStack();
     const why = f
       ? `the link below is now ${f.batchId} (${head12(f.candidateSha)})`
@@ -4346,6 +4351,24 @@ class Tick {
     const kept = stack.slice(0, from);
     if (kept.length) this.s.stack = kept;
     else delete this.s.stack;
+  }
+
+  /**
+   * Last word before the save, whatever path this tick took: a chain whose first link is not on
+   * the candidate in flight (it left: red, recomposed, a pause took it away) is abandoned, and so
+   * is a round next to a candidate in flight. The saved document never holds either.
+   */
+  keepChainsConsistent() {
+    const stack = this.s.stack;
+    if (stack?.length && this.s.inFlight?.candidateSha !== stack[0].baseSha) {
+      this.abandonStack("the candidate below left the state", 0);
+    }
+    if (this.s.round && this.s.inFlight) {
+      for (const probe of this.s.round.probes) {
+        if (probe.status === "testing") this.abandonCandidate(probe, "a candidate is in flight");
+      }
+      delete this.s.round;
+    }
   }
 
   /**

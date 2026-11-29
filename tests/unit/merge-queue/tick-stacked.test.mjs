@@ -20,10 +20,10 @@ const merged = (h) =>
     .map((p) => p.number)
     .sort((a, b) => a - b);
 
-async function greenBase(h) {
+async function greenBase(h, check = null) {
   const { state, version } = await h.store.load(BASE);
   state.baseChecks = [
-    {
+    check ?? {
       baseSha: BASE0,
       ref: candidateRef(BASE, "b0", BASE0),
       status: "green",
@@ -35,11 +35,15 @@ async function greenBase(h) {
 }
 
 /** A live merge-ff harness, batches of `size`, chains of `stacked`, prs queued. */
-async function queued(prs, culprits = [], { stacked = 3, size = 2, mode = "live" } = {}) {
+async function queued(
+  prs,
+  culprits = [],
+  { stacked = 3, size = 2, mode = "live", check = null } = {}
+) {
   const h = createHarness({ mode });
   h.config.batch = { ...h.config.batch, startSize: size, maxSize: size };
   if (stacked) h.config.parallel = { prefixes: 1, stacked };
-  await greenBase(h);
+  await greenBase(h, check);
   for (const n of culprits) h.world.culprits.add(n);
   for (const n of prs) h.addPr(n);
   return h;
@@ -303,4 +307,51 @@ test("validateState: links chained on the candidate in flight, each on the one b
   const older = structuredClone(state);
   delete older.stack;
   assert.deepEqual(validateState(older), [], "what an older engine writes back stays valid");
+});
+
+// ─────────────────────────────── pauses ───────────────────────────────
+
+test("a base-red pause in the tick the bottom goes red abandons the chain, and the pause is saved", async () => {
+  // A base check that found the base red, as a first queue on a broken base records it.
+  const a = createHarness({ mode: "live" });
+  a.config.batch = { ...a.config.batch, startSize: 2, maxSize: 2 };
+  a.world.brokenBases.add(BASE0);
+  a.addPr(1);
+  a.addPr(2);
+  for (let i = 0; i < 5; i++) await step(a);
+  const red = (await a.state()).baseChecks.find((c) => c.baseSha === BASE0);
+  assert.ok(red, "the base check of the broken base is recorded");
+
+  const h = await queued(range(1, 6), [], { check: red });
+  h.world.brokenBases.add(BASE0);
+  const { links } = await chained(h);
+  assert.equal(links.length, 3);
+  const state = await step(h); // the bottom is red like its base: base-red pause
+  assert.equal(state.paused?.reason, "base-red", "the pause is saved");
+  assert.equal(state.inFlight, null);
+  assert.equal(state.stack, undefined, "no chain without a candidate below it");
+  assert.deepEqual(
+    state.abandoned.map((x) => x.batchId),
+    [links[1].batchId, links[2].batchId]
+  );
+  await h.tick(); // the next tick reads and saves the document
+  assert.deepEqual(validateState(await h.state()), []);
+});
+
+test("a manual pause leaves the chain as is: no verdict read, nothing landed or extended", async () => {
+  const h = await queued(range(1, 8));
+  const { state: before } = await chained(h);
+  const { state, version } = await h.store.load(BASE);
+  state.paused = {
+    reason: "manual",
+    since: state.updatedAt,
+    baseSha: null,
+    detail: "x",
+    issue: null,
+  };
+  assert.equal((await h.store.save(BASE, state, version, "pause")).ok, true);
+  const after = await step(h);
+  assert.deepEqual(after.stack, before.stack);
+  assert.deepEqual(h.world.lands, []);
+  assert.equal(h.world.pushes.length, 3);
 });
