@@ -6135,6 +6135,8 @@
     "nameLabel": "Name",
     "prefixLabel": "Prefix",
     "baseUrlLabel": "Base URL",
+    "azureDeploymentPoolLabel": "Deployment pool",
+    "azureDeploymentPoolHint": "Enter deployment names separated by commas. Leave blank to use this resource for deployments with no declared pool.",
     "apiTypeLabel": "API Type",
     "prefixHint": "Required. Unique prefix for model names.",
     "providerIdSuffixLabel": "Provider ID suffix",
