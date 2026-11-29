@@ -156,6 +156,93 @@ export function normalizeCheckName(name) {
   return text(name).replace(SHARD_SUFFIX_RE, "").trim();
 }
 
+/**
+ * Steps that prepare a job instead of judging the code, by the name GitHub reports (the step's
+ * `name:`, or "Run <action or command>" without one): the runner's own steps, checkout, tool
+ * setup, dependency install, caches, artifact transfers, and steps that run a container image
+ * (a pull from a registry: "hadolint (Dockerfile)" of ci.yml's Lint job). They fail on the
+ * network or the runner, so a job that failed in one of them may pass when it runs again; a real
+ * finding of such a step gets the re-run too.
+ */
+const SETUP_STEP_PATTERNS = [
+  /^(?:set up job|complete job)$/i,
+  /^post /i,
+  /^(?:initialize|stop) containers$/i,
+  /\bcheckout\b/i,
+  /\bset[ -]?up\b/i, // "Setup Node", "Set up Python", actions/setup-node
+  /\bnpm[ -]ci\b|\bnpm install\b/i, // "npm ci", ./.github/actions/npm-ci-retry
+  /\bcache\b/i,
+  /\b(?:upload|download)-artifact\b/i,
+  /^(?:install|prepare|restore|download|upload)\b/i,
+  /hadolint|\bdocker\b/i, // a container image: "hadolint (Dockerfile)", "Run docker run …"
+];
+
+/** True when `name` is the name of a preparation step (SETUP_STEP_PATTERNS). */
+export function isSetupStep(name) {
+  const step = text(name).trim();
+  return SETUP_STEP_PATTERNS.some((re) => re.test(step));
+}
+
+/**
+ * What GitHub writes on a job whose step hit the step's own `timeout-minutes`: "The action
+ * '<step>' has timed out after N minutes." The job then concludes `failure`, like a step that
+ * failed on its own verdict.
+ */
+const STEP_TIMED_OUT_RE = /has timed out after \d+ minutes?/i;
+
+/**
+ * True when a step of failed run `run` hit the step's own time limit (STEP_TIMED_OUT_RE in an
+ * annotation or in the run's output).
+ * @param {CheckRun} run
+ * @param {Annotation[]} annotations
+ */
+export function isStepTimeout(run, annotations) {
+  const haystack = [
+    ...(annotations ?? []).map(annotationText),
+    text(run?.output?.title),
+    text(run?.output?.summary),
+    text(run?.output?.text),
+  ].join("\n");
+  return STEP_TIMED_OUT_RE.test(haystack);
+}
+
+/**
+ * The checks of red candidate `failures` whose failure a re-run cannot change
+ * (config.deterministicChecks, tick.rerunApplies): a failure of a listed check, compared as
+ * extractSignatures names it (no shard suffix), that
+ *  - concluded exactly `failure` (a cancelled, timed out or never started job says nothing about
+ *    the code);
+ *  - the classifier does not read as infrastructure (`signatures`, one per failure, as
+ *    extractSignatures returns them);
+ *  - failed in a step of the job's own: `failedSteps` (check run id → the names of the job's
+ *    failed steps, github.normalizeWorkflowJob) names at least one and none is a preparation
+ *    step (isSetupStep). A job whose failed steps are unknown is not deterministic;
+ *  - did not fail because a step hit the step's own time limit (isStepTimeout on
+ *    `annotationsByRunId`, the annotations the signatures were built from): a slow runner, not
+ *    the code.
+ * A job that hit the JOB's time limit never gets here: it concludes `cancelled` or `timed_out`
+ * (isHangShaped), not `failure`.
+ * @param {{failures: CheckRun[], signatures: FailureSignature[], checks: string[],
+ *          failedSteps?: Map<number, string[]>,
+ *          annotations?: Object<number, Annotation[]>}} input
+ * @returns {string[]} the names of those checks, without shard suffix, each once
+ */
+export function deterministicFailures({ failures, signatures, checks, failedSteps, annotations }) {
+  const listed = new Set((checks ?? []).map(normalizeCheckName));
+  const ownStepFailed = (run) => {
+    const steps = failedSteps?.get(run?.id) ?? [];
+    return steps.length > 0 && !steps.some(isSetupStep);
+  };
+  const names = new Set();
+  (failures ?? []).forEach((run, i) => {
+    const name = normalizeCheckName(run?.name);
+    if (run?.conclusion !== "failure" || signatures?.[i]?.infra || !listed.has(name)) return;
+    if (isStepTimeout(run, annotations?.[run?.id] ?? [])) return;
+    if (ownStepFailed(run)) names.add(name);
+  });
+  return [...names];
+}
+
 function signatureKey(run, annotations) {
   const parts = specificFailures(annotations)
     .map((a) => {
