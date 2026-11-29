@@ -3170,19 +3170,28 @@ The code before the hotfix cap refuses `lanes.maxConsecutive` as unknown in the 
 key goes back with the code. To drop the cap alone, delete the key from
 `config/merge-queue/config.json` on the default branch: no rollback is needed.
 
+The rule is general: `validateConfig` refuses every key it does not know, so code and
+configuration always go back together. The keys the latest series of pull requests added are
+`deterministicChecks`, `batch.windowFloor` and `lanes.maxConsecutive`: the code from before the
+series refuses each of them.
+
 The state needs work only where the older code refuses it or would lose a blessing. Its
 `validateState` refuses a state document whose history holds an event type it does not know
 (`EVENT_TYPES` in `scripts/merge-queue/contracts.mjs`): its ticks, and `npm run queue -- status`,
 fail on that base until the events are gone. It loads a document with fields it does not know and
 carries them along without acting on them.
 
-The advisory list (see [Advisory checks](#advisory-checks-advisorychecks)) needs no step either.
-The code before it validates `advisoryChecks` and `deterministicChecks` as the same lists of
-names, so it accepts the shipped lists as they are: it only does not refuse a name that is in
-both, and it writes no `advisoryFailures`, one more structured field (below). To go back to the
-lists alone, revert `config/merge-queue/config.json` together with
-`tests/unit/merge-queue/advisory-contract.test.mjs`, which fails on a list that is not the
-policy's: a failed advisory job then makes a candidate red again.
+The advisory list (see [Advisory checks](#advisory-checks-advisorychecks)) asks nothing of the
+state or of the configuration in a rollback. The code before it validates `advisoryChecks` and
+`deterministicChecks` as the same lists of names, so it accepts the shipped lists as they are: it
+only does not refuse a name that is in both, and it writes no `advisoryFailures`, one more
+structured field (below). To take the change itself back, revert its commits whole: the lists in
+`config/merge-queue/config.json`, the refusal in `validateConfig`, the event field, the dashboard
+row and their tests. Not the configuration alone, nor the configuration with the contract test:
+`checks.test.mjs`, `config.test.mjs`, `checks-advisory.test.mjs` and
+`tick-advisory-failures.test.mjs` pin the shipped lists and would fail. After the revert a failed
+advisory job makes a candidate red again, and `i18n Validation (all languages)` is a deterministic
+check again.
 
 The structured fields of the events (see [Structured fields](#structured-fields)) and
 `history --archive` need no step in a rollback, in either direction:
