@@ -127,7 +127,7 @@ a time, only when idle**, with the idle check and the restart in the same comman
   17–24. The listeners were deleted. Do not turn the variable back on without listeners sized for
   a unit shard.
 - **Unit coverage needs every shard on one checkout path.** Each unit shard merges its own V8
-  coverage into a partial and the `Coverage` job folds the eight partials
+  coverage into a partial and the `Coverage` job folds the 16 partials
   (`docs/architecture/QUALITY_GATES.md`, "Unit coverage: merged per shard"). A partial carries
   no transform evidence, so `prepare-v8-coverage.mjs combine` refuses partials merged under
   different checkout roots (`partial-checkout-roots-differ`). With the variable on, the shards of

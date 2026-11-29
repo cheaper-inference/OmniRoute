@@ -461,20 +461,20 @@ jobs:
       # exact duplicate — ~62 runner-min and 5 hosted jobs per PR — and were removed.)
       #
       # BLOCKING for the *impacted subset* (flipped 2026-06-17). Fail-safe full
-      # coverage remains required via ci.yml `Unit Tests (N/8)` (test-unit).
+      # coverage remains required via ci.yml `Unit Tests (N/16)` (test-unit).
       - name: Impacted unit tests (TIA subset; blocking)
         env:
           GITHUB_BASE_REF: ${{ github.base_ref }}
           # omni-queue/** candidates: select against the batch base, not HEAD~1.
           GITHUB_BASE_SHA: ${{ needs.changes.outputs.candidateBase }}
           CANDIDATE_SOURCE: ${{ needs.changes.outputs.candidateSource }}
-          # Ready release code PRs and omni-queue batches run all eight ci.yml unit
+          # Ready release code PRs and omni-queue batches run all 16 ci.yml unit
           # shards on the same SHA as this step.
           TIA_CI_UNIT_SHARDS: >-
             ${{ ((github.event_name == 'pull_request' && startsWith(github.base_ref, 'release/') &&
                   github.event.pull_request.draft == false && needs.changes.outputs.code == 'true') ||
                  (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/omni-queue/') &&
-                  needs.changes.outputs.candidateSource == 'trailer')) && '8' || '' }}
+                  needs.changes.outputs.candidateSource == 'trailer')) && '16' || '' }}
         run: |
           # omni-queue base-check (the bare base, its own base): a base-relative selection is
           # empty, so a test that fails in a red batch's subset could never fail here and the
@@ -608,7 +608,7 @@ jobs:
             ${{ ((github.event_name == 'pull_request' && startsWith(github.base_ref, 'release/') &&
                   github.event.pull_request.draft == false && needs.changes.outputs.code == 'true') ||
                  (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/omni-queue/') &&
-                  needs.changes.outputs.candidateSource == 'trailer')) && '8' || '' }}
+                  needs.changes.outputs.candidateSource == 'trailer')) && '16' || '' }}
         run: npm run test:unit:ci:shard
 
   # ── Pacote 4 (plano mestre testes+CI, aprovado 2026-07-04) ─────────────────────────

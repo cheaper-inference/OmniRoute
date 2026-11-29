@@ -1226,8 +1226,8 @@ jobs:
         # 16, not 8 (C9, 2026-11-29): the shards were the critical path of a candidate's CI
         # (test steps of 11-21 min, then Coverage). Half the files per shard halves the test
         # step; the fixed cost per job (checkout, setup, pack, merge) is ~4 min, so the 8 more
-        # jobs cost ~34 job-min per run. Shards deal files by measured duration, not by count:
-        # scripts/ci/unit-shard-balance.mjs over config/quality/unit-timings.json.
+        # jobs cost ~34 job-min per run. Node's round-robin deal stays: a duration-balanced deal
+        # was modelled at ~0.7 min better on the slowest shard, not worth a timings file.
         shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
     env:
       JWT_SECRET: ci-test-secret-with-sufficient-length-for-validation
@@ -1292,13 +1292,6 @@ jobs:
           # Not on a pull request: nothing reads that evidence there.
           OMNI_TEST_RETRY: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/omni-queue/') && '1' || '0' }}
           OMNI_TEST_RETRY_BUDGET_SECONDS: "180"
-          # Deal this shard's files by measured duration (longest first to the least loaded
-          # shard) instead of node's round-robin by count: run-tests-with-retry.mjs replaces
-          # --test-shard=i/N and the globs with the plan's files for shard i
-          # (scripts/ci/unit-shard-balance.mjs, config/quality/unit-timings.json). Every shard
-          # computes the same plan from the same commit, so the shards stay disjoint and
-          # complete; an unreadable timings file fails the step, never a smaller shard.
-          OMNI_UNIT_SHARD_BALANCE: "1"
         run: |
           trap 'status=$?; { df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP"; du -sh coverage-shard; } || :; exit "$status"' EXIT
           rm -rf coverage-shard
@@ -1319,7 +1312,7 @@ jobs:
       # The shard folds the artifact it has just sealed into one partial aggregate, with the
       # admission, the verification and the fold "prepare" runs on raw inputs
       # (prepare-v8-coverage.mjs merge-shard), and uploads that partial; the Coverage job folds
-      # the eight partials into the report that decides (docs/architecture/QUALITY_GATES.md,
+      # the 16 partials into the report that decides (docs/architecture/QUALITY_GATES.md,
       # "Unit coverage: merged per shard"). Every event runs both steps and both decide: a shard
       # whose partial is not uploaded fails, and Coverage does not run. A green shard no longer
       # uploads its raw coverage; a red one keeps it (next step). The partial keeps the default
@@ -1465,7 +1458,7 @@ jobs:
     # 60, not 45 (2026-11-14): grown into again. Two PRs of one day died at exactly 45 min as
     # job-timeout `cancelled` (runs 43619286507, 43625515181); the re-run that passed took
     # 39m45s.
-    # The history above is of the raw fold. Since 2026-11-29 the job folds the eight shard
+    # The history above is of the raw fold. Since 2026-11-29 the job folds the shard
     # partials instead: the raw download (126–259 s), the `prepare` fold inside Merge + report +
     # gate (711–764 s for the whole step) and the disk cleanup (52–147 s) are gone, and combine
     # took 26–29 s on the two real runs. The limits stay until the new job time is measured.
@@ -1478,7 +1471,7 @@ jobs:
     steps:
       # No disk cleanup: it existed for the eight raw shard artifacts (21.8 GB packed on run
       # 46251359087; "No space left on device" on 2026-11-03, job 125909618697) and took
-      # 52–147 s. The job now downloads eight partials (211 MB) and writes one aggregate
+      # 52–147 s. The job now downloads the partials (211 MB for eight) and writes one aggregate
       # (225 MB); a hosted runner had 87 GB free before the cleanup ran (job 141123536004).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -1506,7 +1499,7 @@ jobs:
           path: coverage-partials/
           merge-multiple: false
       - name: Merge + report + gate
-        # Verify the eight partials and fold them, shard by shard, into the one aggregate c8
+        # Verify the 16 partials and fold them, shard by shard, into the one aggregate c8
         # reads for source mapping and reporting (prepare-v8-coverage.mjs combine). Fails closed:
         # a partial missing, of another attempt, run or candidate, altered, or whose statement
         # disagrees with the sealed raw manifest it carries stops the job before c8 runs.
@@ -1529,7 +1522,7 @@ jobs:
           fi
           mkdir -p coverage
           # Retained producers keep their original attempts. The receipt binds all
-          # eight job/artifact identities and the aggregate sent to c8.
+          # 16 job/artifact identities and the aggregate sent to c8.
           node scripts/ci/prepare-v8-coverage.mjs combine coverage-partials coverage-partials-verified 16 "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_WORKSPACE" coverage/coverage-selection.json "$RUN_HEAD_SHA" "$GITHUB_REPOSITORY" > coverage/coverage-preparation.json
           cat coverage/coverage-preparation.json
           # Gate aligned to the project's local coverage bar: `npm run test:coverage`
