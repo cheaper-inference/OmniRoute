@@ -186,7 +186,11 @@ test(
     for (const [offset, manifest] of partial.manifests.entries()) {
       const index = offset + 1;
       const artifact = join(partial.directory, "coverage-partial-1-" + index);
-      assert.deepEqual((await readdir(artifact)).sort(byCodeUnit), ["manifest.json", "raw"]);
+      assert.deepEqual((await readdir(artifact)).sort(byCodeUnit), [
+        "manifest.json",
+        "pack-manifest.json",
+        "raw",
+      ]);
       assert.deepEqual(await readdir(join(artifact, "raw")), ["coverage-partial.json.gz"]);
       assert.deepEqual(
         JSON.parse(await readFile(join(artifact, "manifest.json"), "utf8")),
@@ -195,6 +199,9 @@ test(
       const packManifest = await readFile(
         join(run.directory, "coverage-shard-1-" + index, "manifest.json")
       );
+      // The sealed raw manifest travels with the partial, byte for byte: the consumer checks
+      // the statement against it without downloading the raw artifact.
+      assert.ok((await readFile(join(artifact, "pack-manifest.json"))).equals(packManifest));
       assert.equal(manifest.schemaVersion, 1);
       assert.equal(manifest.candidateSha, candidateSha);
       assert.equal(manifest.runId, runId);
@@ -267,7 +274,6 @@ test(
       partialBytes: plain.partial.manifests.reduce((sum, manifest) => sum + manifest.inputBytes, 0),
       partialManifestHashes: actual.receipt.partialManifestHashes,
       packManifestHashes: expected.receipt.manifestHashes,
-      supersededPartials: [],
       aggregateBytes: expected.receipt.aggregateBytes,
       aggregateSha256: expected.receipt.aggregateSha256,
       relocatedFiles: 0,
@@ -473,6 +479,80 @@ for (const [name, change, message] of [
     },
     /^V8_EVIDENCE_INCOMPLETE:partial-manifest-invalid \{"shard":3\}$/,
   ],
+  [
+    "a partial whose statement claims other raw inputs than its sealed manifest",
+    rewriteManifest(2, (manifest) => (manifest.partial.inputFiles += 1)),
+    /^V8_EVIDENCE_INCOMPLETE:partial-pack-mismatch \{"shard":2\}$/,
+  ],
+  [
+    "a partial whose statement claims other raw bytes than its sealed manifest",
+    rewriteManifest(2, (manifest) => (manifest.partial.inputBytes += 1)),
+    /^V8_EVIDENCE_INCOMPLETE:partial-pack-mismatch \{"shard":2\}$/,
+  ],
+  [
+    "a sealed manifest replaced after the merge",
+    async (directory) => {
+      const path = join(directory, "coverage-partial-1-2", "pack-manifest.json");
+      await writeFile(
+        path,
+        (await readFile(path, "utf8")).replace('"inputFiles": 4', '"inputFiles": 5')
+      );
+    },
+    /^V8_EVIDENCE_INCOMPLETE:partial-pack-mismatch \{"shard":2\}$/,
+  ],
+  [
+    "the sealed manifest of another shard, with a statement that names it",
+    async (directory) => {
+      const other = await readFile(join(directory, "coverage-partial-1-1", "pack-manifest.json"));
+      await writeFile(join(directory, "coverage-partial-1-2", "pack-manifest.json"), other);
+      await rewriteManifest(
+        2,
+        (manifest) => (manifest.partial.packManifestSha256 = digest(other))
+      )(directory);
+    },
+    /^V8_EVIDENCE_INCOMPLETE:partial-pack-mismatch \{"shard":2\}$/,
+  ],
+  [
+    "a partial without its sealed manifest",
+    (directory) => rm(join(directory, "coverage-partial-1-2", "pack-manifest.json")),
+    /^Invalid coverage artifact layout$/,
+  ],
+  [
+    "a partial left by an attempt the selection did not choose",
+    (directory) =>
+      cp(join(directory, "coverage-partial-1-1"), join(directory, "coverage-partial-2-1"), {
+        recursive: true,
+      }),
+    /^V8_EVIDENCE_INCOMPLETE:downloaded-partial-inventory-mismatch \{"missing":\[\],"unexpected":\["coverage-partial-2-1"\]\}$/,
+  ],
+  [
+    "a partial whose aggregate holds no instrumented candidate coverage",
+    async (directory) => {
+      // A re-sealed partial whose only script is Node's own, which the report never maps to a
+      // candidate file: the hashes match, the statement matches its sealed manifest, and the
+      // shard still has to bring coverage of its own.
+      const artifact = join(directory, "coverage-partial-1-2");
+      const bytes = Buffer.from(
+        JSON.stringify({
+          result: [script("node:internal/main/test_runner", [block("t", [[0, 10, 1]])])],
+        })
+      );
+      const packed = gzipSync(bytes);
+      await writeFile(join(artifact, "raw", "coverage-partial.json.gz"), packed);
+      await rewriteManifest(2, (manifest) => {
+        manifest.inputs[0] = {
+          ...manifest.inputs[0],
+          bytes: bytes.length,
+          sha256: digest(bytes),
+          packedBytes: packed.length,
+          packedSha256: digest(packed),
+        };
+        manifest.inputBytes = bytes.length;
+        manifest.packedBytes = packed.length;
+      })(directory);
+    },
+    /^A shard has no instrumented candidate coverage$/,
+  ],
 ]) {
   test("combine refuses " + name, posix, async () => {
     const error = await refusedCombine(await altered(change));
@@ -500,14 +580,16 @@ test("combine refuses partials whose shards disagree on the map of one source", 
 });
 
 test(
-  "combine follows the producers the selection chose and ignores a superseded attempt",
+  "combine folds the producers the selection chose and refuses anything else it is given",
   posix,
   async () => {
-    // Shard 3 was rerun: its attempt 2 is the producer, and its attempt 1 partial is still there.
+    // Shard 3 was rerun: its attempt 2 is the producer. The Coverage job downloads the chosen
+    // partials by artifact id, so the attempt-1 partial of shard 3 is never among them.
     const rerun = await sealed({ total: 3, samples: SEPARATE, attempt: "2" });
     const second = await partials(rerun);
     const directory = fresh("mixed");
     await cp(plain.partial.directory, directory, { recursive: true });
+    await rm(join(directory, "coverage-partial-1-3"), { recursive: true });
     await cp(
       join(second.directory, "coverage-partial-2-3"),
       join(directory, "coverage-partial-2-3"),
@@ -518,7 +600,7 @@ test(
     const runHeadSha = "a".repeat(40);
     const selection = {
       schemaVersion: 1,
-      policy: "v8-shard-provenance-v1",
+      policy: "v8-shard-partial-provenance-v1",
       repository,
       candidateSha,
       runHeadSha,
@@ -530,7 +612,7 @@ test(
         producerAttempt: index === 3 ? "2" : "1",
         jobId: String(100 + index),
         artifactId: String(200 + index),
-        artifactName: "coverage-shard-" + (index === 3 ? "2" : "1") + "-" + index,
+        artifactName: "coverage-partial-" + (index === 3 ? "2" : "1") + "-" + index,
         artifactDigest: "sha256:" + String(index).repeat(64),
         jobStartedAt: index === 3 ? "2026-11-18T13:00:00.000Z" : "2026-11-18T12:00:00.000Z",
         artifactCreatedAt: index === 3 ? "2026-11-18T13:01:00.000Z" : "2026-11-18T12:01:00.000Z",
@@ -542,21 +624,77 @@ test(
     const mixed = { ...plain.partial, directory, attempt: "2" };
     const actual = await combined(mixed, { selection, runHeadSha, repository });
     assert.deepEqual(actual.receipt.producerAttempts, ["1", "1", "2"]);
-    assert.deepEqual(actual.receipt.supersededPartials, ["coverage-partial-1-3"]);
     assert.equal(
       actual.sha256,
       (await combined(plain.partial)).sha256,
       "the same inputs, the same counts"
     );
-    // Without the partial of the attempt that was chosen, the superseded one is not used.
+    // The superseded partial, had it been downloaded too, is refused, not silently skipped.
+    await cp(
+      join(plain.partial.directory, "coverage-partial-1-3"),
+      join(directory, "coverage-partial-1-3"),
+      {
+        recursive: true,
+      }
+    );
+    const extra = await refusedCombine(mixed, { selection, runHeadSha, repository });
+    assert.match(
+      extra.message,
+      /^V8_EVIDENCE_INCOMPLETE:downloaded-partial-inventory-mismatch \{"missing":\[\],"unexpected":\["coverage-partial-1-3"\]\}$/
+    );
+    // Without the partial of the attempt that was chosen, the superseded one does not stand in.
     await rm(join(directory, "coverage-partial-2-3"), { recursive: true });
     const error = await refusedCombine(mixed, { selection, runHeadSha, repository });
     assert.match(
       error.message,
-      /^V8_EVIDENCE_INCOMPLETE:downloaded-partial-inventory-mismatch \{"missing":\["coverage-partial-2-3"\],"unexpected":\[\]\}$/
+      /^V8_EVIDENCE_INCOMPLETE:downloaded-partial-inventory-mismatch \{"missing":\["coverage-partial-2-3"\],"unexpected":\["coverage-partial-1-3"\]\}$/
     );
+    // A receipt of raw artifacts does not admit partials.
+    await rm(join(directory, "coverage-partial-1-3"), { recursive: true });
+    await cp(
+      join(second.directory, "coverage-partial-2-3"),
+      join(directory, "coverage-partial-2-3"),
+      {
+        recursive: true,
+      }
+    );
+    const raw = structuredClone(selection);
+    raw.policy = "v8-shard-provenance-v1";
+    for (const producer of raw.producers)
+      producer.artifactName = producer.artifactName.replace("coverage-partial-", "coverage-shard-");
+    const wrongKind = await refusedCombine(mixed, { selection: raw, runHeadSha, repository });
+    assert.equal(wrongKind.message, "V8_EVIDENCE_INCOMPLETE:receipt-policy-invalid");
   }
 );
+
+test("prepare and merge-shard refuse a partial renamed as a raw artifact", posix, async () => {
+  const directory = fresh("renamed");
+  await cp(plain.run.directory, directory, { recursive: true });
+  await rm(join(directory, "coverage-shard-1-3"), { recursive: true });
+  await cp(
+    join(plain.partial.directory, "coverage-partial-1-3"),
+    join(directory, "coverage-shard-1-3"),
+    {
+      recursive: true,
+    }
+  );
+  const error = await refusal(prepareCoverageShards, {
+    directory,
+    outputDirectory: fresh("refused-prepare"),
+    ...binding(plain.run),
+  });
+  assert.equal(error.message, 'V8_EVIDENCE_INCOMPLETE:partial-in-raw-inventory {"shard":3}');
+  const merged = await refusal(mergeCoverageShard, {
+    artifactDirectory: join(directory, "coverage-shard-1-3"),
+    outputDirectory: fresh("refused-remerge"),
+    shard: "3/3",
+    candidateSha,
+    runId,
+    runAttempt: "1",
+    sourceRoot: root,
+  });
+  assert.equal(merged.message, 'V8_EVIDENCE_INCOMPLETE:partial-in-raw-inventory {"shard":3}');
+});
 
 test("a shard refuses to merge an artifact that is not its own", posix, async () => {
   const artifactDirectory = join(plain.run.directory, "coverage-shard-1-2");
