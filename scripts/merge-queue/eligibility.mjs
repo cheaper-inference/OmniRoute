@@ -55,6 +55,10 @@ import { isManagedBase } from "./config.mjs";
  * @property {string[]} files           changed paths, including previous names of renames
  * @property {boolean} [filesComplete]  false = GitHub listed fewer files than the PR changes
  *                                      (3,000-file cap): treated as a protected surface
+ * @property {string[]} [landingFiles]  the three-dot diff from the base tip to the head
+ *                                      (github.readLandingFiles), whole: read only with
+ *                                      config.protectedSurfaceFromBase, absent when GitHub cut
+ *                                      it short or the read failed (protectedSurfaceFiles)
  * @property {TimelineEvent[]} timeline
  * @property {CommitStatus[]} headStatuses   statuses on headSha (approval contexts live here)
  * @property {"success"|"failure"|"pending"|null} prGreenCheck  latest config.prGreenCheck on head
@@ -499,6 +503,23 @@ export function parkedReason(pr, ctx) {
 }
 
 /**
+ * The paths the protected-surface rule judges for `pr`, and whether that list is whole. With
+ * config.protectedSurfaceFromBase and pr.landingFiles read: the landing files (what merging the
+ * head into the current base tip changes, so a stacked PR no longer carries the paths of a PR
+ * below it that already landed), whole by construction. Otherwise the PR's own file list, whole
+ * unless pr.filesComplete is false (today's rule, a superset of the landing files).
+ * @param {PrSnapshot} pr
+ * @param {QueueConfig} config
+ * @returns {{files: string[], complete: boolean}}
+ */
+export function protectedSurfaceFiles(pr, config) {
+  if (config?.protectedSurfaceFromBase === true && Array.isArray(pr.landingFiles)) {
+    return { files: pr.landingFiles, complete: true };
+  }
+  return { files: pr.files ?? [], complete: pr.filesComplete !== false };
+}
+
+/**
  * All §3.3 rules. Never performs I/O; returns the side effects as `actions`:
  *  - label by a non-approver → comment once (key "not-approver"), label kept, ineligible;
  *  - head changed after the label → comment + removeLabel;
@@ -524,9 +545,10 @@ export function evaluateEligibility(pr, ctx) {
   /** @type {Action[]} */
   const actions = [];
   const reason = (code, detail) => reasons.push({ code, detail });
-  const manifestIncomplete = pr.filesComplete === false;
+  const judged = protectedSurfaceFiles(pr, config);
+  const manifestIncomplete = !judged.complete;
   const protectedSurface =
-    manifestIncomplete || (pr.files ?? []).some((f) => isProtectedFile(f, config.protectedPaths));
+    manifestIncomplete || judged.files.some((f) => isProtectedFile(f, config.protectedPaths));
   /** @type {Approval} */
   let approval = { valid: false, actor: null, labeledAt: null, reason: "no-label" };
 
@@ -618,9 +640,9 @@ export function evaluateEligibility(pr, ctx) {
   if (protectedSurface && labeled) {
     // File paths are chosen by the PR author (markdown/mention/marker injection): report only
     // the count and the matching globs, which come from the trusted config.
-    const count = (pr.files ?? []).filter((f) => isProtectedFile(f, config.protectedPaths)).length;
+    const count = judged.files.filter((f) => isProtectedFile(f, config.protectedPaths)).length;
     const globs = config.protectedPaths.filter((g) =>
-      (pr.files ?? []).some((f) => isProtectedFile(f, [g]))
+      judged.files.some((f) => isProtectedFile(f, [g]))
     );
     const parts = count
       ? [`${count} file(s) matching ${globs.map((g) => `\`${g}\``).join(", ")}`]
@@ -762,10 +784,9 @@ function approverWaitCodes(pr, verdict, ctx, codes, actors, who) {
   const leaving = (verdict.actions ?? []).some((a) => a?.type === "removeLabel");
   const blocked = ["base-frozen", "in-flight", "parked", "approval-missing"].some(has);
   if (leaving || blocked || who.includes("author")) return [];
-  const listedProtected = (pr.files ?? []).some((f) =>
-    isProtectedFile(f, ctx.config.protectedPaths)
-  );
-  const truncatedOnly = pr.filesComplete === false && !listedProtected;
+  const judged = protectedSurfaceFiles(pr, ctx.config);
+  const listedProtected = judged.files.some((f) => isProtectedFile(f, ctx.config.protectedPaths));
+  const truncatedOnly = !judged.complete && !listedProtected;
   return APPROVER_WAIT_CODES.filter(
     (code) =>
       actors.get(code) === "approver" && !(truncatedOnly && code === "protected-approval-missing")

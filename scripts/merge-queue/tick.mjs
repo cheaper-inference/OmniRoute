@@ -208,7 +208,7 @@ import {
 } from "./dashboard.mjs";
 import * as eligibilityModule from "./eligibility.mjs";
 import { createGit } from "./gitexec.mjs";
-import { createGitHubClient } from "./github.mjs";
+import { createGitHubClient, readLandingFiles } from "./github.mjs";
 import * as landModule from "./land.mjs";
 import { readQueueRefsProtection } from "./refs-guard.mjs";
 import { StateConflictError, createStateStore, updateStateWithRetry } from "./state.mjs";
@@ -4306,6 +4306,18 @@ class Tick {
       await this.gh.listCommitStatuses(pull.headSha),
     ];
     this.pullFiles.set(pull.number, { head: pull.headSha, files: manifest.files });
+    // With protectedSurfaceFromBase: what merging the head into the current base tip changes
+    // (eligibility.protectedSurfaceFiles). A list GitHub cut short, or a failed read, leaves
+    // landingFiles out and the protected rule reads the PR's file list, as without the option.
+    const landing = this.config.protectedSurfaceFromBase
+      ? await readLandingFiles(this.gh, pull.baseRef, pull.headSha)
+      : null;
+    if (landing?.why) {
+      this.note(
+        `#${pull.number}: protected surface judged on the PR file list (${pull.baseRef}...` +
+          `${head12(pull.headSha)} not read whole: ${landing.why})`
+      );
+    }
     const gates = greenCheck ? (this.config.prChecksRequired ?? []) : [];
     const wantGreen = greenCheck && this.config.preferGreenPrChecks;
     const runs = wantGreen || gates.length ? await this.gh.listCheckRuns(pull.headSha) : null;
@@ -4333,6 +4345,7 @@ class Tick {
       // may hide a protected path, so eligibility then requires protected-approved.
       filesComplete:
         Number.isSafeInteger(pull.changedFiles) && manifest.listed >= pull.changedFiles,
+      ...(landing?.files ? { landingFiles: landing.files } : {}),
       timeline,
       headStatuses,
       prGreenCheck,

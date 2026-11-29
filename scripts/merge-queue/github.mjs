@@ -78,6 +78,10 @@ export class GitHubError extends Error {
  * @property {(n: number) => Promise<{files: string[], listed: number}>} listPullFileManifest
  *            files as listPullFiles; listed = entries GitHub returned (it stops at 3,000), to
  *            compare with Pull.changedFiles
+ * @property {(base: string, head: string) => Promise<CompareFiles>} compareFiles
+ *            files of the three-dot diff base...head (GET /compare): what merging `head` into
+ *            the current tip of branch `base` changes. Same paths as listPullFiles (previous
+ *            names of renames included); throws when GitHub returns no file list
  * @property {(n: number) => Promise<import("./eligibility.mjs").TimelineEvent[]>} listIssueTimeline
  * @property {(n: number, labels: string[]) => Promise<void>} addLabels
  * @property {(n: number, label: string) => Promise<void>} removeLabel   404 = already absent (ok)
@@ -263,6 +267,37 @@ export function retryDelayMs(attempt, headers, { baseDelayMs, maxDelayMs, nowMs 
     if (Number.isFinite(reset) && reset > 0) return server(reset * 1000 - nowMs + 1000);
   }
   return clamp(baseDelayMs * 2 ** attempt);
+}
+
+/** GitHub's compare API lists at most this many files of a comparison (GET /compare). */
+export const COMPARE_FILES_CAP = 300;
+
+/**
+ * @typedef {object} CompareFiles
+ * @property {string[]} files      changed paths, including previous names of renames
+ * @property {number} listed       entries GitHub returned
+ * @property {boolean} truncated   listed reached COMPARE_FILES_CAP: more files may be unlisted
+ * @property {string|null} mergeBase  merge_base_commit.sha
+ * @property {string|null} baseSha    base_commit.sha (the tip `base` resolved to)
+ */
+
+/**
+ * The landing files of a PR: the paths the three-dot diff from the current tip of `baseRef` to
+ * `headSha` changes (gh.compareFiles), the only files merging the head into that tip can change.
+ * `files` is null, with `why`, when GitHub returned a list that may be short (truncated) or the
+ * read failed: the caller then keeps the PR's own file list, a superset.
+ * @returns {Promise<{files: string[]|null, why: string|null}>}
+ */
+export async function readLandingFiles(gh, baseRef, headSha) {
+  try {
+    const compared = await gh.compareFiles(baseRef, headSha);
+    if (compared.truncated) {
+      return { files: null, why: `GitHub listed ${compared.listed} files, its cap` };
+    }
+    return { files: compared.files, why: null };
+  } catch (error) {
+    return { files: null, why: error?.message ?? String(error) };
+  }
 }
 
 /** "a/b c" → "a/b%20c": encodes each path segment, keeps the separators. */
@@ -751,6 +786,32 @@ export function createGitHubClient(options) {
     },
 
     listPullFileManifest,
+
+    async compareFiles(base, head) {
+      if (typeof base !== "string" || !base) throw new Error(`invalid base: ${base}`);
+      assertSha(head);
+      const { data } = await request("GET", r(`/compare/${encodePath(base)}...${head}`));
+      if (!Array.isArray(data?.files)) {
+        throw new Error(`compare ${base}...${head.slice(0, 12)}: no file list in the response`);
+      }
+      const files = new Set();
+      for (const f of data.files) {
+        if (typeof f?.filename !== "string" || !f.filename) {
+          throw new Error(`compare ${base}...${head.slice(0, 12)}: an entry has no filename`);
+        }
+        files.add(f.filename);
+        if (typeof f.previous_filename === "string" && f.previous_filename) {
+          files.add(f.previous_filename);
+        }
+      }
+      return {
+        files: [...files],
+        listed: data.files.length,
+        truncated: data.files.length >= COMPARE_FILES_CAP,
+        mergeBase: data.merge_base_commit?.sha ?? null,
+        baseSha: data.base_commit?.sha ?? null,
+      };
+    },
 
     async listIssueTimeline(n) {
       assertNumber(n);

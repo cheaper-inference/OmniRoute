@@ -106,6 +106,11 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
     branches: new Map(),
     pulls: new Map(),
     files: new Map(),
+    /**
+     * head sha → what compareFiles answers for it ({files, truncated?}), or an Error it throws;
+     * a head without an entry answers 404 (no comparison)
+     */
+    compares: new Map(),
     timelines: new Map(),
     statuses: new Map(),
     /** commit SHAs the repository holds (getCommit answers 404 for any other) */
@@ -216,6 +221,19 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
       read("listPullFileManifest", [n]);
       const files = copy(gh.files.get(n) ?? []);
       return { files, listed: files.length };
+    },
+    async compareFiles(base, head) {
+      read("compareFiles", [base, head]);
+      const answer = gh.compares.get(head);
+      if (answer instanceof Error) throw answer;
+      if (!answer) throw new Error(`GET /compare/${base}...${head} → 404`);
+      return {
+        files: copy(answer.files),
+        listed: answer.files.length,
+        truncated: Boolean(answer.truncated),
+        mergeBase: null,
+        baseSha: gh.branches.get(base) ?? null,
+      };
     },
     async listIssueTimeline(n) {
       read("listIssueTimeline", [n]);

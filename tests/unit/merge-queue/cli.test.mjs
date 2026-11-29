@@ -985,3 +985,40 @@ test("status and why show the automatic pause probe and next check", async (t) =
     );
   }
 });
+
+test("why with protectedSurfaceFromBase judges the diff from the base tip, else the PR list", async (t) => {
+  const { run, lines, fake } = await setup(t);
+  const pull = fake.addPull({ number: 54, labels: ["omni-queue"] });
+  // The PR below changed AGENTS.md and landed; GitHub still lists it for this stacked PR.
+  fake.files.set(54, [
+    { filename: "AGENTS.md", status: "modified" },
+    { filename: "src/a.ts", status: "modified" },
+  ]);
+  const path = `/compare/${pull.base.ref}...${pull.head.sha}`;
+  fake.inject({
+    method: "GET",
+    path,
+    status: 200,
+    body: { files: [{ filename: "src/a.ts", status: "modified" }] },
+  });
+  const on = { ...config, protectedSurfaceFromBase: true };
+  assert.equal(await run(["why", "54"], { config: on }), 0);
+  let text = lines.out.join("\n");
+  assert.match(text, /protected surface: no/);
+  assert.match(text, /judged on the diff from the tip of .+ \(1 file\(s\)\)/);
+  // The comparison fails: the PR's file list is judged, as without the option.
+  fake.inject({ method: "GET", path, status: 404, body: { message: "Not Found" } });
+  lines.out.length = 0;
+  assert.equal(await run(["why", "54"], { config: on }), 0);
+  text = lines.out.join("\n");
+  assert.match(text, /protected surface: yes/);
+  assert.match(text, /judged on the PR file list \(diff from the base tip not read whole: /);
+  // Option off: no comparison read, no extra line.
+  const before = fake.requests.filter((r) => r.path.startsWith("/compare/")).length;
+  lines.out.length = 0;
+  assert.equal(await run(["why", "54"]), 0);
+  text = lines.out.join("\n");
+  assert.match(text, /protected surface: yes/);
+  assert.ok(!/judged on/.test(text), text);
+  assert.equal(fake.requests.filter((r) => r.path.startsWith("/compare/")).length, before);
+});

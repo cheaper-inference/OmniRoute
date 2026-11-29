@@ -79,6 +79,7 @@
     "config/merge-queue/**",
     ".mergify.yml"
   ],
+  "protectedSurfaceFromBase": false,
   "mode": "live",
   "voice": "owner"
 }

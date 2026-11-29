@@ -105,6 +105,7 @@ const ConfigSchema = z
     // optional: PR-level checks that must be green on a PR's head before it enters a batch
     prChecksRequired: z.array(z.string().trim().min(1)).refine(unique).default([]),
     protectedPaths: z.array(z.string().trim().min(1)).min(1).refine(unique),
+    protectedSurfaceFromBase: z.boolean().optional(),
     // optional: the hotfix lane and the base-repair lane, each selected by its own label;
     // maxConsecutive (optional): the most hotfix batches in a row
     lanes: z
