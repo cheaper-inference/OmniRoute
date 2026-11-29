@@ -202,14 +202,19 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
     async getPull(n) {
       read("getPull", [n]);
       const p = gh.pulls.get(n);
-      if (!p) throw new Error(`GET /pulls/${n} → 404`);
+      if (!p) {
+        throw Object.assign(new Error(`GET /pulls/${n} → 404`), {
+          name: "GitHubError",
+          status: 404,
+        });
+      }
       return {
         ...summary(p),
         state: p.state,
         merged: p.merged,
         mergeable: p.mergeable,
         mergeableState: "clean",
-        body: "",
+        body: p.body ?? "",
         changedFiles: (gh.files.get(n) ?? []).length,
       };
     },

@@ -55,7 +55,13 @@ const OPTIONAL_CONFIG_KEYS = [
   "voice",
   "parkedLabel",
   "protectedSurfaceFromBase",
+  "reuse",
+  "dependsOn",
 ];
+/** Keys of `reuse` (validation reuse, tick reuseValidation): both required when it is present. */
+const REUSE_KEYS = ["enabled", "maxAgeMinutes"];
+/** Longest age of a green verdict that `reuse.maxAgeMinutes` accepts: one day. */
+export const REUSE_MAX_AGE_LIMIT_MINUTES = 24 * 60;
 const DEFAULT_VOICE = "app";
 /** Label keys of `lanes` (both required when `lanes` is present). */
 const LANE_KEYS = ["hotfixLabel", "baseRepairLabel"];
@@ -247,6 +253,9 @@ function validateLanes(raw, errors) {
  *                                             signing (optional, default "none"): "ssh" signs every
  *                                             merge commit the queue composes (owner actor only)
  * @property {string[]} requiredChecks         check names that must be `success` on the candidate
+ * @property {{enabled: boolean, maxAgeMinutes: number}} [reuse]  validation reuse (tick
+ *   reuseValidation); absent or not enabled: off
+ * @property {boolean} [dependsOn]  honour "Depends-On: #N" lines (depends-on.mjs); absent: off
  * @property {string[]} advisoryChecks         check names whose failure is tolerated
  * @property {string[]} aggregateChecks        always() gate checks that fail whenever a job they
  *                                             need fails; ignored by classify next to other failures
@@ -322,6 +331,26 @@ function classifiedCheckList(raw, key, errors) {
     if (advisory.includes(name)) errors.push(`${key}[${i}]: must not be an advisory check`);
   });
   return list;
+}
+
+/**
+ * `reuse` (optional; left out or `enabled: false`: no validation is reused, every batch runs its
+ * own CI): {enabled, maxAgeMinutes}, the oldest green verdict a new composition of the same base
+ * and heads reuses.
+ */
+function validateReuse(raw, errors) {
+  if (raw.reuse === undefined) return;
+  if (!isRecord(raw.reuse)) {
+    errors.push("reuse: expected object");
+    return;
+  }
+  for (const key of Object.keys(raw.reuse)) {
+    if (!REUSE_KEYS.includes(key)) errors.push(`reuse.${key}: unknown key`);
+  }
+  if (typeof raw.reuse.enabled !== "boolean") errors.push("reuse.enabled: expected boolean");
+  positiveInt(raw.reuse.maxAgeMinutes, "reuse.maxAgeMinutes", errors, {
+    max: REUSE_MAX_AGE_LIMIT_MINUTES,
+  });
 }
 
 /**
@@ -488,6 +517,10 @@ export function validateConfig(raw) {
   }
   if (!QUEUE_MODES.includes(raw.mode))
     errors.push(`mode: expected one of ${QUEUE_MODES.join(", ")}`);
+  validateReuse(raw, errors);
+  if (Object.hasOwn(raw, "dependsOn") && typeof raw.dependsOn !== "boolean") {
+    errors.push("dependsOn: expected boolean");
+  }
   const voice = Object.hasOwn(raw, "voice") ? raw.voice : DEFAULT_VOICE;
   if (!VOICES.includes(voice)) errors.push(`voice: expected one of ${VOICES.join(", ")}`);
   return errors.length

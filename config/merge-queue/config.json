@@ -51,6 +51,8 @@
     "Docs Gates (fast-path)"
   ],
   "confirmedRetryChecks": [],
+  "reuse": { "enabled": false, "maxAgeMinutes": 120 },
+  "dependsOn": false,
   "preferGreenPrChecks": true,
   "prGreenCheck": "Gate / Quality",
   "prChecksRequired": ["Gate / CI", "Gate / Quality", "API Route Typecheck"],

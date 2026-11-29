@@ -686,6 +686,50 @@ export function validEventFields(fields) {
   );
 }
 
+/** inFlight.dependsOn (tick dependencyOrder): PR number → [{n, head}], head null = merged. */
+function isDependsOnRecord(record) {
+  return (
+    isRecord(record) &&
+    Object.entries(record).every(
+      ([n, deps]) =>
+        /^[1-9]\d{0,6}$/.test(n) &&
+        Array.isArray(deps) &&
+        deps.every(
+          (d) => isRecord(d) && isPrNumber(d.n) && (d.head === null || SHA_RE.test(d.head ?? ""))
+        )
+    )
+  );
+}
+
+/** One job of a ValidatedCandidate (reuse.jobsOf). */
+const isValidatedJob = (j) =>
+  isRecord(j) &&
+  typeof j.name === "string" &&
+  (j.conclusion === null || typeof j.conclusion === "string");
+
+/** One entry of state.validated (reuse.mjs ValidatedCandidate). */
+function isValidatedCandidate(v) {
+  return (
+    isRecord(v) &&
+    typeof v.batchId === "string" &&
+    SAFE_SEGMENT_RE.test(v.batchId) &&
+    typeof v.candidateRef === "string" &&
+    v.candidateRef.startsWith(CANDIDATE_PREFIX) &&
+    [v.candidateSha, v.baseSha, v.treeSha].every((sha) => SHA_RE.test(sha ?? "")) &&
+    Array.isArray(v.prs) &&
+    v.prs.every((pr) => isRecord(pr) && isPrNumber(pr.n) && SHA_RE.test(pr.head ?? "")) &&
+    isIso(v.startedAt) &&
+    isIso(v.greenAt) &&
+    Array.isArray(v.requiredChecks) &&
+    v.requiredChecks.every((c) => typeof c === "string") &&
+    Array.isArray(v.jobs) &&
+    v.jobs.every(isValidatedJob)
+  );
+}
+
+/** Most entries of state.validated (reuse.withValidated keeps the newest). */
+export const VALIDATED_LIMIT = 8;
+
 /**
  * History event: known type, ISO `at`, `prs` (when present) a list of PR numbers, and every
  * structured field it carries of its documented shape. Any other field is carried along unread.
@@ -788,6 +832,15 @@ export function validateState(state) {
       if (f.freezeHold !== undefined && !isFreezeHold(f.freezeHold)) {
         errors.push("inFlight.freezeHold");
       }
+      if (
+        f.reusedFrom !== undefined &&
+        !(typeof f.reusedFrom === "string" && SAFE_SEGMENT_RE.test(f.reusedFrom))
+      ) {
+        errors.push("inFlight.reusedFrom");
+      }
+      if (f.dependsOn !== undefined && !isDependsOnRecord(f.dependsOn)) {
+        errors.push("inFlight.dependsOn");
+      }
       if (f.bisect !== null) {
         const b = f.bisect;
         if (!isRecord(b) || !Array.isArray(b.segments) || !Array.isArray(b.culprits)) {
@@ -843,6 +896,16 @@ export function validateState(state) {
   }
   if (state.repairInfraDrops !== undefined && !isRepairInfraDrops(state.repairInfraDrops)) {
     errors.push("repairInfraDrops");
+  }
+  if (
+    state.validated !== undefined &&
+    !(
+      Array.isArray(state.validated) &&
+      state.validated.length <= VALIDATED_LIMIT &&
+      state.validated.every(isValidatedCandidate)
+    )
+  ) {
+    errors.push("validated");
   }
   if (
     state.failedTicks !== undefined &&
