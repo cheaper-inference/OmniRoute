@@ -4713,9 +4713,9 @@ class Tick {
         ? `; window ${this.batchWindow()}`
         : "";
     this.event("batch-started", {
-      batchId: this.s.inFlight.batchId,
+      batchId: flight.batchId,
       prs: prNumbers(included),
-      sha: this.s.inFlight.candidateSha,
+      sha: flight.candidateSha,
       detail:
         `${bisect ? `bisect of ${bisect.rootBatchId}: ` : ""}` +
         `${included.length} PR(s) on ${head12(result.baseSha ?? baseSha)}${stackNote}` +
