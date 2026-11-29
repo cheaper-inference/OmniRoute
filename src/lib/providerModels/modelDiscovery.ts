@@ -797,7 +797,7 @@ export async function getCachedDiscoveredModels(
     : models;
 }
 
-function prepareDiscoveredModels(providerId: string, models: unknown) {
+export function prepareDiscoveredModels(providerId: string, models: unknown) {
   // #11088 (option 1): the synced store is endpoint-agnostic. Images/embeddings
   // models must persist so per-connection endpoint routing (#11088) and the
   // /v1/models catalog can see them. Chat selectability is applied at read time
