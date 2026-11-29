@@ -90,6 +90,10 @@ import {
   scheduleCallLogRotation,
 } from "./callLogRotation";
 
+function positiveInteger(value: number | undefined): number | undefined {
+  return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : undefined;
+}
+
 // Re-exported for existing importers (usageDb.ts, compliance/index.ts, purge-logs route,
 // and the call-log rotation/cap test suite) — the implementation now lives in
 // ./callLogRotation.ts (extracted to satisfy the file-size gate, #10125).
@@ -1031,8 +1035,8 @@ if (shouldPersistToDisk && process.env.NODE_ENV !== "test") {
 export async function getCallLogs(filter: CallLogFilter = {}) {
   const db = getDbInstance();
   const { where, params } = buildCallLogFilterSql(filter);
-  const limit = Number.isInteger(filter.limit) && filter.limit > 0 ? filter.limit : 200;
-  const offset = Number.isInteger(filter.offset) && filter.offset > 0 ? filter.offset : 0;
+  const limit = positiveInteger(filter.limit) ?? 200;
+  const offset = positiveInteger(filter.offset) ?? 0;
   const sql = `
     SELECT cl.*,
       pn.name AS provider_node_name, pn.prefix AS provider_node_prefix,
