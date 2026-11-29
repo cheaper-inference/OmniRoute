@@ -9,12 +9,14 @@ import * as realChecks from "../../../scripts/merge-queue/checks.mjs";
 import {
   BATCH_EVENT_KINDS,
   EVENT_RERUN_STATES,
+  baseCheckRef,
   candidateRef,
   initialState,
   validEventFields,
   validateState,
 } from "../../../scripts/merge-queue/contracts.mjs";
-import { BASE, REPOSITORY, createHarness, fakeSha } from "./helpers/tick-fakes.mjs";
+import { RERUN_START_MINUTES } from "../../../scripts/merge-queue/tick.mjs";
+import { BASE, FAILURE_KEY, REPOSITORY, createHarness, fakeSha } from "./helpers/tick-fakes.mjs";
 
 const BASE0 = fakeSha("base-0");
 const NOW = "2026-11-13T12:00:00.000Z";
@@ -235,6 +237,283 @@ test("a re-run adopted in flight (no flaky-rerun event) still ends in a checks-g
   assert.deepEqual(fields(green), { afterRerun: true, rerunChecks: ["Gate / CI"] });
 });
 
+// ───────────────────────────── a verdict after a re-run, or not ─────────────────────────────
+
+/** Minutes from the clock of h to the checks timeout of candidate f. */
+const minutesToChecksTimeout = (h, f) =>
+  (Date.parse(f.startedAt) + h.config.checksTimeoutMinutes * 60_000 - Date.parse(h.clock.now())) /
+  60_000;
+
+test("the re-run never started: the OLD failure is classified, so no afterRerun; rerun says gave-up", async () => {
+  const h = createHarness({ mode: "live", flakyReruns: 1 });
+  h.gh.rerunHidden = true; // GitHub accepts the call and never shows a second attempt
+  await redBatchTicked(h);
+  h.clock.advance(RERUN_START_MINUTES);
+  await h.tick();
+  const state = await h.state();
+  assert.deepEqual(types(state).slice(0, 4), [
+    "batch-started",
+    "checks-red",
+    "flaky-rerun",
+    "checks-red",
+  ]);
+  const reds = ofType(state, "checks-red");
+  assert.deepEqual(fields(reds[0]), { failedChecks: GATE_RED, rerun: "requested" });
+  assert.deepEqual(fields(reds[1]), { failedChecks: GATE_RED, rerun: "gave-up" });
+});
+
+test("the re-run did not conclude by the checks timeout: gave-up, no afterRerun", async () => {
+  const h = createHarness({ mode: "live", flakyReruns: 1 });
+  const { f } = await redBatchTicked(h);
+  h.startRerun(f.candidateSha);
+  h.clock.advance(minutesToChecksTimeout(h, f));
+  await h.tick();
+  const reds = ofType(await h.state(), "checks-red");
+  assert.equal(reds.length, 2);
+  assert.deepEqual(fields(reds[1]), { failedChecks: GATE_RED, rerun: "gave-up" });
+});
+
+test("a re-run found in flight past the checks timeout (no record): gave-up, no afterRerun", async () => {
+  const h = createHarness({ mode: "live", flakyReruns: 1 });
+  await greenBase(h);
+  h.world.culprits.add(2);
+  const f = await startBatch(h, [1, 2]);
+  h.runCi(f.candidateSha);
+  await h.gh.rerunFailedJobs(pushRunOf(h, f).id); // a tick asked and died before its save
+  h.startRerun(f.candidateSha);
+  h.clock.advance(minutesToChecksTimeout(h, f));
+  await h.tick();
+  const state = await h.state();
+  const reds = ofType(state, "checks-red");
+  assert.equal(reds.length, 1);
+  assert.deepEqual(fields(reds[0]), { failedChecks: GATE_RED, rerun: "gave-up" });
+  assert.equal(types(state).includes("flaky-rerun"), false);
+});
+
+test("a re-run found already concluded, red again (no record): checks-red is after the re-run", async () => {
+  const h = createHarness({ mode: "live", flakyReruns: 1 });
+  await greenBase(h);
+  h.world.culprits.add(2);
+  const f = await startBatch(h, [1, 2]);
+  h.runCi(f.candidateSha);
+  // A tick asked for the re-run and died before its save; the re-run concluded before the next.
+  await h.gh.rerunFailedJobs(pushRunOf(h, f).id);
+  h.rerunCi(f.candidateSha, { pass: false });
+  await h.tick();
+  const state = await h.state();
+  assert.equal(h.writesOf("rerunFailedJobs").length, 1, "the queue does not ask again");
+  assert.deepEqual(types(state), ["batch-started", "checks-red", "bisect-split", "batch-started"]);
+  assert.deepEqual(fields(ofType(state, "checks-red")[0]), {
+    failedChecks: GATE_RED,
+    rerun: "none",
+    afterRerun: true,
+    rerunChecks: ["Gate / CI"],
+  });
+});
+
+test("a re-run found already concluded, green (no record): checks-green is after the re-run", async () => {
+  const h = createHarness({ mode: "live", flakyReruns: 1 });
+  await greenBase(h);
+  h.world.culprits.add(2);
+  const f = await startBatch(h, [1, 2]);
+  h.runCi(f.candidateSha);
+  await h.gh.rerunFailedJobs(pushRunOf(h, f).id);
+  h.rerunCi(f.candidateSha, { pass: true });
+  await h.tick();
+  const state = await h.state();
+  assert.deepEqual(types(state).slice(0, 2), ["batch-started", "checks-green"]);
+  const [green] = ofType(state, "checks-green");
+  // No record says which jobs were re-run: the fact alone.
+  assert.deepEqual(fields(green), { afterRerun: true });
+  assert.equal("detail" in green, false);
+  assert.ok(types(state).includes("landed"));
+});
+
+test("a person re-ran the failed jobs by hand before the tick: the verdict is after a re-run", async () => {
+  for (const pass of [true, false]) {
+    const h = createHarness({ mode: "live", flakyReruns: 0 }); // the queue itself never re-runs
+    await greenBase(h);
+    h.world.culprits.add(2);
+    const f = await startBatch(h, [1, 2]);
+    h.runCi(f.candidateSha);
+    h.manualRerun(f.candidateSha);
+    h.rerunCi(f.candidateSha, { pass });
+    await h.tick();
+    const state = await h.state();
+    const verdict = ofType(state, pass ? "checks-green" : "checks-red")[0];
+    assert.deepEqual(
+      fields(verdict),
+      pass ? { afterRerun: true } : { failedChecks: GATE_RED, rerun: "none", afterRerun: true }
+    );
+  }
+});
+
+test("one run re-run and another refused: partly-refused; the red that follows is after the re-run", async () => {
+  const h = createHarness({ mode: "live", flakyReruns: 1 });
+  await greenBase(h);
+  h.world.culprits.add(2);
+  const f = await startBatch(h, [1, 2]);
+  h.runCi(f.candidateSha); // workflow CI: Gate / CI fails
+  // A second push run of the ref (workflow Lint), concluded, its job failed.
+  const suite = h.workflowRun(f.candidateSha, {
+    headBranch: f.candidateRef,
+    status: "completed",
+    conclusion: "failure",
+  });
+  const lint = h.gh.workflowRuns.at(-1);
+  const id = h.world.runSeq++;
+  h.gh.annotations.set(id, [
+    { path: "src/lint.ts", title: "lint fails", message: "boom", level: "failure" },
+  ]);
+  h.gh.checkRuns.get(f.candidateSha).push({
+    id,
+    name: "Lint",
+    status: "completed",
+    conclusion: "failure",
+    startedAt: h.clock.now(),
+    completedAt: h.clock.now(),
+    htmlUrl: null,
+    appSlug: "github-actions",
+    output: { title: null, summary: null, text: null },
+    checkSuiteId: suite,
+  });
+  h.gh.writeError = (method, args) =>
+    method === "rerunFailedJobs" && args[0] === lint.id
+      ? Object.assign(new Error("refused → 403"), { status: 403 })
+      : null;
+  await h.tick();
+  let state = await h.state();
+  assert.deepEqual(types(state), ["batch-started", "checks-red", "flaky-rerun"]);
+  assert.deepEqual(fields(state.history[1]), {
+    failedChecks: [
+      { name: "Gate / CI", conclusion: "failure" },
+      { name: "Lint", conclusion: "failure" },
+    ],
+    rerun: "partly-refused",
+  });
+  assert.equal(state.history[1].detail, "Gate / CI, Lint; re-run refused (403)");
+
+  h.rerunCi(f.candidateSha, { pass: true }); // the accepted re-run passes; Lint stays red
+  await h.tick();
+  state = await h.state();
+  const second = ofType(state, "checks-red")[1];
+  assert.equal(second.detail, "Lint");
+  assert.deepEqual(fields(second), {
+    failedChecks: [{ name: "Lint", conclusion: "failure" }],
+    rerun: "none",
+    afterRerun: true,
+    rerunChecks: ["Gate / CI"],
+  });
+});
+
+test("a re-run refused because the workflow runs could not be listed says refused", async () => {
+  const h = createHarness({ mode: "live", flakyReruns: 1 });
+  await greenBase(h);
+  h.world.culprits.add(2);
+  const f = await startBatch(h, [1, 2]);
+  h.runCi(f.candidateSha);
+  // The verdict reads the runs first; the listing fails only when the re-run asks for it.
+  const list = h.gh.listWorkflowRuns.bind(h.gh);
+  let calls = 0;
+  h.gh.listWorkflowRuns = async (...args) => {
+    calls += 1;
+    if (calls > 1) throw new Error("GET /actions/runs → 502");
+    return list(...args);
+  };
+  await h.tick();
+  const [red] = ofType(await h.state(), "checks-red");
+  assert.equal(red.detail, "Gate / CI; re-run refused (workflow runs unreadable)");
+  assert.deepEqual(fields(red), { failedChecks: GATE_RED, rerun: "refused" });
+});
+
+// ───────────────────────────── other red verdicts ─────────────────────────────
+
+test("a base-red verdict: the failed checks, no re-run (it blames nobody)", async () => {
+  const h = createHarness({ mode: "live", flakyReruns: 1 });
+  h.world.brokenBases.add(BASE0);
+  const { state: seeded, version } = await h.store.load(BASE);
+  seeded.baseChecks = [
+    {
+      baseSha: BASE0,
+      ref: baseCheckRef(BASE, BASE0),
+      status: "red",
+      startedAt: "2026-11-13T10:30:00.000Z",
+      signatures: [{ check: "Gate / CI", key: FAILURE_KEY, infra: false }],
+    },
+  ];
+  assert.equal((await h.store.save(BASE, seeded, version, "seed: base red")).ok, true);
+  const f = await startBatch(h, [1, 2]);
+  h.runCi(f.candidateSha);
+  await h.tick();
+  const state = await h.state();
+  assert.deepEqual(types(state).slice(0, 3), ["batch-started", "checks-red", "base-red-paused"]);
+  assert.deepEqual(fields(state.history[1]), { failedChecks: GATE_RED, rerun: "none" });
+  assert.deepEqual(h.writesOf("rerunFailedJobs"), []);
+});
+
+test("a hang bisection: the segments name the retried root batch, and a timed-out segment is never re-run", async () => {
+  const h = createHarness({ mode: "live", infraRetries: 1, flakyReruns: 1 });
+  await greenBase(h);
+  h.world.hangs.add(3);
+  await startBatch(h, [1, 2, 3, 4]);
+  const ciTick = async () => {
+    const { inFlight } = await h.state();
+    h.runCi(inFlight.candidateSha, { kind: inFlight.kind });
+    await h.tick();
+    return h.state();
+  };
+  await ciTick(); // the batch times out: retried once as infrastructure (b1-r1)
+  await ciTick(); // times out again: a suspected hang, bisected
+  await ciTick(); // [1, 2] green: lands; [3, 4] next
+  const state = await ciTick(); // [3, 4] times out once: split at once
+  assert.deepEqual(h.writesOf("rerunFailedJobs"), [], "a timeout is never re-run");
+  const started = ofType(state, "batch-started");
+  assert.deepEqual(
+    started.map((e) => [e.batchId, e.prs, e.kind, e.root]),
+    [
+      ["b1", [1, 2, 3, 4], "root", undefined],
+      ["b2", [1, 2], "segment", "b1-r1"],
+      ["b3", [3, 4], "segment", "b1-r1"],
+      ["b4", [3], "segment", "b1-r1"],
+    ]
+  );
+  const segmentRed = ofType(state, "checks-red").at(-1);
+  assert.equal(segmentRed.batchId, "b3");
+  assert.equal(segmentRed.rerun, "none");
+  assert.equal(segmentRed.afterRerun, undefined);
+  assert.ok(
+    segmentRed.failedChecks.some((c) => c.name === "Unit Tests" && c.conclusion === "timed_out"),
+    JSON.stringify(segmentRed.failedChecks)
+  );
+});
+
+test("an infra retry: the first red and the retry's own red both name their checks, neither is re-run", async () => {
+  const h = createHarness({ mode: "live", infraRetries: 1, flakyReruns: 1 });
+  await greenBase(h);
+  const f = await startBatch(h, [1]);
+  h.runCi(f.candidateSha, { infra: true });
+  await h.tick();
+  let state = await h.state();
+  assert.deepEqual(types(state), ["batch-started", "checks-red", "infra-retry"]);
+  assert.equal(state.inFlight.batchId, "b1-r1");
+  h.world.culprits.add(1); // the retry fails on the PR's own test
+  h.runCi(state.inFlight.candidateSha);
+  await h.tick();
+  state = await h.state();
+  const reds = ofType(state, "checks-red");
+  assert.deepEqual(
+    reds.map((e) => [e.batchId, fields(e)]),
+    [
+      [
+        "b1",
+        { failedChecks: [{ name: "Gate / CI", conclusion: "startup_failure" }], rerun: "none" },
+      ],
+      ["b1-r1", { failedChecks: GATE_RED, rerun: "none" }],
+    ]
+  );
+  assert.deepEqual(h.writesOf("rerunFailedJobs"), [], "an infra retry is never re-run");
+});
+
 // ───────────────────────────── batch-started ─────────────────────────────
 
 test("batch-started of a root batch: kind root and the window it was cut to", async () => {
@@ -361,7 +640,7 @@ const withEvent = (event) => ({
 test("the values the queue writes in rerun and kind", () => {
   assert.deepEqual(
     [...EVENT_RERUN_STATES],
-    ["skipped-deterministic", "requested", "refused", "none"]
+    ["skipped-deterministic", "requested", "partly-refused", "refused", "gave-up", "none"]
   );
   assert.deepEqual([...BATCH_EVENT_KINDS], ["root", "segment"]);
 });

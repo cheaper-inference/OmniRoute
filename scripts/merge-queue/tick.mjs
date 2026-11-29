@@ -550,23 +550,21 @@ function failedChecksOf(failures) {
 
 /**
  * `rerun` of a checks-red event (contracts.EVENT_RERUN_STATES) from what onRed did about the
- * re-run: asked for it (`flaky`), had it refused, skipped it for a deterministic failure, or
- * none was due. A candidate with one run re-run and another refused counts as requested.
+ * re-run: asked for it (`flaky`; with a refusal next to it, partly refused), had it refused,
+ * skipped it for a deterministic failure, or asked for nothing.
  */
 function rerunState(rerun) {
-  if (rerun?.flaky) return "requested";
+  if (rerun?.flaky) return rerun.refused ? "partly-refused" : "requested";
   if (rerun?.refused) return "refused";
   return rerun?.skipped ? "skipped-deterministic" : "none";
 }
 
 /**
- * The fields of a verdict event (checks-green, checks-red) that came after candidate `f`'s
- * failed jobs were re-run (inFlight.rerun on its ref, asked for by the queue or adopted in
- * flight): `afterRerun` and the checks that were re-run. Empty for a candidate never re-run.
+ * The fields of a verdict event (checks-green, checks-red) that read the result of a re-run:
+ * `afterRerun`, and `rerunChecks` when `jobs` (the job names that were re-run) are known.
  */
-function afterRerunFields(f) {
-  if (!f.rerun || f.rerun.ref !== f.candidateRef) return {};
-  return { afterRerun: true, rerunChecks: checkNames(f.rerun.jobs) };
+function afterRerunFields(jobs) {
+  return { afterRerun: true, ...(jobs?.length ? { rerunChecks: checkNames(jobs) } : {}) };
 }
 
 /**
@@ -752,6 +750,12 @@ class Tick {
      * failed while it was being prepared (classify.deterministicFailures).
      */
     this.failedSteps = new Map();
+    /**
+     * Candidate refs with a push run that concluded a later attempt (a re-run, whoever asked
+     * for it), as the tick listed them (pushCheckRuns): the verdict read this tick is after a
+     * re-run even when no `inFlight.rerun` record says so (verdictAfterRerun).
+     */
+    this.rerunConcluded = new Set();
     this.freezeCache = null;
     this.repoWeb = String(deps.remoteUrl ?? "").startsWith("http")
       ? String(deps.remoteUrl).replace(/\.git$/, "")
@@ -1453,6 +1457,7 @@ class Tick {
       const ours = run.event === "push" && run.headBranch === ref && run.headSha === sha;
       if (!ours || run.checkSuiteId === null || run.checkSuiteId === undefined) continue;
       suites.add(run.checkSuiteId);
+      if (run.runAttempt > 1 && run.status === "completed") this.rerunConcluded.add(ref);
       for (const job of await this.gh.listWorkflowRunJobs(run.id)) {
         // A listed entry is no proof: GitHub lists a check run created through the Checks API
         // among the jobs of the run whose suite holds it. Only a real job of THIS run counts.
@@ -1588,7 +1593,7 @@ class Tick {
         prs: prNumbers(f.prs),
         sha: f.candidateSha,
         detail: flaky ? `green after re-running ${jobList(f.rerun.jobs)} (flaky)` : undefined,
-        ...afterRerunFields(f),
+        ...this.verdictAfterRerun(f, flaky ? f.rerun.jobs : null),
       });
     }
     if (f.kind === "base-check") {
@@ -2882,8 +2887,32 @@ class Tick {
     return issues.find((issue) => issue.title === title) ?? null;
   }
 
+  /**
+   * The re-run fields of a verdict on candidate `f` (afterRerunFields), or none: the verdict is
+   * after a re-run when `jobs` says which jobs were re-run (the record of the re-run, or the runs
+   * found re-run already), or when the tick listed a concluded later attempt of one of the
+   * candidate's push runs (a re-run by a tick that died before its save, or by a person).
+   */
+  verdictAfterRerun(f, jobs) {
+    if (jobs?.length) return afterRerunFields(jobs);
+    return this.rerunConcluded.has(f.candidateRef) ? afterRerunFields(null) : {};
+  }
+
+  /**
+   * `rerun` and the re-run fields of the checks-red event of batch `f`. `waited` is what
+   * waitForRerun answered and `rerun` what the re-run step did. A red classified after the queue
+   * gave up on a re-run (it never started, or did not conclude in time) is the failure from
+   * BEFORE the re-run: `gave-up`, and never `afterRerun`.
+   */
+  redRerunFields(f, waited, rerun) {
+    if (waited === "gave-up" || rerun.gaveUp) return { rerun: "gave-up" };
+    const jobs = waited === "concluded" ? f.rerun.jobs : rerun.rerunJobs;
+    return { rerun: rerunState(rerun), ...this.verdictAfterRerun(f, jobs) };
+  }
+
   async onRed(f, failures) {
-    if (await this.waitForRerun(f, failures)) return;
+    const waited = await this.waitForRerun(f, failures);
+    if (waited === "wait") return;
     const names = failures.map((run) => run.name).join(", ") || "unknown";
     const annotations = await this.annotationsFor(failures);
     const signatures = this.m.classify.extractSignatures(failures, annotations);
@@ -2938,8 +2967,7 @@ class Tick {
       sha: f.candidateSha,
       detail: noRerun ? `${names}; ${noRerun}` : names,
       failedChecks: failedChecksOf(failures),
-      rerun: rerunState(rerun),
-      ...afterRerunFields(f),
+      ...this.redRerunFields(f, waited, rerun),
     });
     if (rerun.skipped) this.note(`${f.batchId}: ${rerun.skipped}`);
     this.note(`${f.batchId} red (${names}): ${verdict.kind}`);
@@ -3021,7 +3049,10 @@ class Tick {
    * A wait takes a batch stored at the landing stage back to testing (no blessing while it is
    * red). A failed listing or a refused call is returned as `refused` for the `checks-red`
    * detail. A dry-run plans the re-run without calling GitHub (like a push).
-   * @returns {Promise<{wait: boolean, refused?: string, flaky?: object}>}
+   * A re-run in flight that is past that bound and not waited for is answered as `gaveUp`; failed
+   * runs that were all re-run already as `rerunJobs` (the jobs of those runs that still fail).
+   * @returns {Promise<{wait: boolean, refused?: string, flaky?: object, gaveUp?: boolean,
+   *                    rerunJobs?: string[]}>}
    */
   async rerunFailed(f, failures, verdict) {
     let runs;
@@ -3041,7 +3072,8 @@ class Tick {
           : `${f.batchId}: ${open.length} run(s) of ${f.candidateRef} not concluded after ` +
               `${this.config.checksTimeoutMinutes} min: failed jobs not re-run`
       );
-      return { wait: false };
+      // A re-run in flight that is not waited for any longer: the old failure is classified.
+      return { wait: false, gaveUp: inFlight.length > 0 };
     }
     if (inFlight.length) {
       const rerun = this.rerunRecord(f, failures, inFlight);
@@ -3072,7 +3104,9 @@ class Tick {
           ? `${f.batchId}: its failed push run(s) were re-run already: not re-run again`
           : `${f.batchId}: no failed push run to re-run`
       );
-      return { wait: false };
+      // Re-run already (a tick that died after asking, or a person): this red is the re-run's.
+      if (!failed.length) return { wait: false };
+      return { wait: false, rerunJobs: this.rerunRecord(f, failures, failed).jobs };
     }
     const accepted = [];
     const refusals = [];
@@ -3141,22 +3175,25 @@ class Tick {
   }
 
   /**
-   * True while red candidate `f`, whose failed jobs were re-run (inFlight.rerun on this ref),
-   * waits for the re-run's verdict. Only the runs in `rerun.runIds` (the runs it re-ran or
-   * adopted) are looked at:
+   * Whether red candidate `f`, whose failed jobs were re-run (inFlight.rerun on this ref), still
+   * waits for the re-run's verdict: "wait", "concluded" (the failures read are the re-run's),
+   * "gave-up" (the queue stops waiting: the failures read are the ones from before the re-run),
+   * or null for a candidate with no re-run on its ref. Only the runs in `rerun.runIds` (the runs
+   * it re-ran or adopted) are looked at:
    *  - one of them at attempt 2 or later is not completed: waited for up to
    *    config.checksTimeoutMinutes from the candidate's start (never cut short by
-   *    RERUN_START_MINUTES);
-   *  - such an attempt is completed: no wait, its verdict is the one read;
+   *    RERUN_START_MINUTES), then given up;
+   *  - such an attempt is completed: concluded, its verdict is the one read;
    *  - none of them shows a later attempt yet (or the runs cannot be read): waited for while
    *    every failure of a re-run job started at or before `rerun.afterMs` (the old failure, not
    *    the re-run's verdict), at most RERUN_START_MINUTES after the request; then the re-run is
-   *    taken as never started, and the old failure is classified.
+   *    taken as never started and given up, and the old failure is classified.
    * A wait takes a batch stored at the landing stage back to testing.
+   * @returns {Promise<"wait"|"concluded"|"gave-up"|null>}
    */
   async waitForRerun(f, failures) {
     const rerun = f.rerun;
-    if (!rerun || rerun.ref !== f.candidateRef) return false;
+    if (!rerun || rerun.ref !== f.candidateRef) return null;
     let runs = null;
     try {
       runs = await this.candidatePushRuns(f);
@@ -3176,34 +3213,35 @@ class Tick {
             `${f.batchId}: the re-run of its failed jobs has not concluded after ` +
               `${this.config.checksTimeoutMinutes} min: classifying the failure`
           );
-          return false;
+          return "gave-up";
         }
         this.note(
           `${f.batchId}: waiting for the re-run of its failed jobs (${jobList(rerun.jobs)}): ` +
             `${inFlight.length} run(s) of ${f.candidateRef} not concluded`
         );
         this.leaveLandingStage(f);
-        return true;
+        return "wait";
       }
-      if (runs.some((run) => run.runAttempt > 1)) return false; // concluded: read its verdict
+      if (runs.some((run) => run.runAttempt > 1)) return "concluded"; // read its verdict
     }
     const watched = failures.filter((run) => rerun.jobs.includes(run.name));
     const old = (run) => {
       const at = resultTime(run);
       return at === null || at <= rerun.afterMs;
     };
-    if (!watched.length || !watched.every(old)) return false;
+    // A re-run job that no longer fails, or fails with a newer result: the re-run's verdict.
+    if (!watched.length || !watched.every(old)) return "concluded";
     const waited = Date.parse(this.now()) - Date.parse(rerun.requestedAt);
     if (waited >= RERUN_START_MINUTES * 60_000) {
       this.note(
         `${f.batchId}: the re-run of its failed jobs has not started after ` +
           `${RERUN_START_MINUTES} min: classifying the old failure`
       );
-      return false;
+      return "gave-up";
     }
     this.note(`${f.batchId}: waiting for the re-run of its failed jobs (${jobList(rerun.jobs)})`);
     this.leaveLandingStage(f);
-    return true;
+    return "wait";
   }
 
   /**
