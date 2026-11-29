@@ -3,29 +3,55 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b105",
+    "batchId": "b106",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b105-9a5996ee4bd9",
-    "candidateSha": "9a5996ee4bd94de31fd2f2745d4fbb22cd75d2d7",
-    "baseSha": "18674db84745e48420c04ce8f6507540ed806acd",
-    "treeSha": "0eeb3c914b6adea2397c9c7e4b11220600df9130",
+    "candidateRef": "omni-queue/release-v3.8.55/b106-9e848c5588b6",
+    "candidateSha": "9e848c5588b6ed43a8ebd477e352dacfdaf7105b",
+    "baseSha": "9a5996ee4bd94de31fd2f2745d4fbb22cd75d2d7",
+    "treeSha": "f617b041c4babf508b8541cbff8472439b2edcd9",
     "prs": [
       {
-        "n": 21483,
-        "head": "d9ad292ed147c9fbced6ece36368eb5228278f11",
-        "title": "chore(docs): sum both Docker Hub repositories in the README docker pulls badge",
+        "n": 21493,
+        "head": "89f0829433fdd251a79c7310bbfd367d8094ab96",
+        "title": "fix(translator): pair a tool result that arrived without an id with its call",
         "author": "diegosouzapw",
-        "labeledAt": "2026-11-29T04:34:01Z"
+        "labeledAt": "2026-11-28T16:06:04Z"
+      },
+      {
+        "n": 21453,
+        "head": "d00166ecf8a37b584660b1fe24d6745d58e73da7",
+        "title": "chore(quality): add an install-scripts gate over every npm lockfile",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-11-28T16:30:49Z"
+      },
+      {
+        "n": 21448,
+        "head": "3a6ded8c737a097a4b7030b5c643fbc108ae98e8",
+        "title": "test(deps): cover with-env on Windows and record why keytar stays",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-11-28T16:42:18Z"
+      },
+      {
+        "n": 21106,
+        "head": "f810f0e70a71f378590be4ed974bbcd0f5c43674",
+        "title": "fix(usage): preserve reported OpenAI Chat stream totals",
+        "author": "KiaroSama",
+        "labeledAt": "2026-11-28T18:23:41Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-11-29T21:38:34.772Z",
+    "stage": "testing",
+    "startedAt": "2026-11-29T22:15:12.798Z",
     "attempts": 0,
-    "bisect": null,
-    "lane": "hotfix",
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "9a5996ee4bd94de31fd2f2745d4fbb22cd75d2d7",
+      "ref": "omni-queue/release-v3.8.55/b105-9a5996ee4bd9",
+      "status": "green",
+      "startedAt": "2026-11-29T21:38:34.772Z",
+      "signatures": []
+    },
     {
       "baseSha": "18674db84745e48420c04ce8f6507540ed806acd",
       "ref": "omni-queue/release-v3.8.55/b104-18674db84745",
@@ -88,13 +114,6 @@
       "status": "green",
       "startedAt": "2026-11-29T11:23:29.841Z",
       "signatures": []
-    },
-    {
-      "baseSha": "72d00fe55fe6ca2095ec6176fb520331f6a23952",
-      "ref": "omni-queue/release-v3.8.55/b94-72d00fe55fe6",
-      "status": "green",
-      "startedAt": "2026-11-29T10:04:46.710Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -119,52 +138,15 @@
     }
   },
   "counters": {
-    "batchSeq": 105,
-    "ciRuns": 111,
-    "landedPrs": 127,
-    "landedBatches": 53,
+    "batchSeq": 106,
+    "ciRuns": 112,
+    "landedPrs": 128,
+    "landedBatches": 54,
     "redBatches": 21,
     "bisections": 8,
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-11-27T03:47:10.508Z",
-      "type": "pr-dequeued",
-      "batchId": "b58",
-      "prs": [
-        21356
-      ],
-      "detail": "withdrawn: queue label removed",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45936123266"
-    },
-    {
-      "at": "2026-11-27T03:47:24.598Z",
-      "type": "batch-started",
-      "batchId": "b60",
-      "prs": [
-        21351,
-        21341
-      ],
-      "sha": "20eefcd81b7c46d9b68b444099f728a06e48386d",
-      "detail": "bisect of b58: 2 PR(s) on 9671192011be",
-      "labeledAt": {
-        "21341": "2026-11-26T23:37:22Z",
-        "21351": "2026-11-26T23:37:00Z"
-      },
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45936123266"
-    },
-    {
-      "at": "2026-11-27T05:10:28.646Z",
-      "type": "checks-green",
-      "batchId": "b60",
-      "prs": [
-        21351,
-        21341
-      ],
-      "sha": "20eefcd81b7c46d9b68b444099f728a06e48386d",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45944161022"
-    },
     {
       "at": "2026-11-27T05:10:45.014Z",
       "type": "land-blessed",
@@ -2709,13 +2691,51 @@
       ],
       "sha": "9a5996ee4bd94de31fd2f2745d4fbb22cd75d2d7",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46316173902"
+    },
+    {
+      "at": "2026-11-29T22:09:58.997Z",
+      "type": "land-blessed",
+      "batchId": "b105",
+      "prs": [
+        21483
+      ],
+      "sha": "9a5996ee4bd94de31fd2f2745d4fbb22cd75d2d7",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46316173902"
+    },
+    {
+      "at": "2026-11-29T22:10:11.258Z",
+      "type": "landed",
+      "batchId": "b105",
+      "prs": [
+        21483
+      ],
+      "sha": "9a5996ee4bd94de31fd2f2745d4fbb22cd75d2d7",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46316173902"
+    },
+    {
+      "at": "2026-11-29T22:15:17.565Z",
+      "type": "batch-started",
+      "batchId": "b106",
+      "prs": [
+        21493,
+        21453,
+        21448,
+        21106
+      ],
+      "sha": "9e848c5588b6ed43a8ebd477e352dacfdaf7105b",
+      "detail": "4 PR(s) on 9a5996ee4bd9; window 4",
+      "labeledAt": {
+        "21106": "2026-11-28T18:23:41Z",
+        "21448": "2026-11-28T16:42:18Z",
+        "21453": "2026-11-28T16:30:49Z",
+        "21493": "2026-11-28T16:06:04Z"
+      },
+      "kind": "root",
+      "window": 4,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46316173902"
     }
   ],
-  "updatedAt": "2026-11-29T22:09:55.213Z",
-  "batchWindow": 3,
-  "laneStreak": 2,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-11-29T22:09:55.213Z"
-  }
+  "updatedAt": "2026-11-29T22:15:19.693Z",
+  "batchWindow": 3
 }
