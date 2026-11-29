@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { PageHeader } from "@omniroute/ui-kit/page-header";
 import { CardSkeleton } from "@/shared/components";
 import ProviderLimits from "../usage/components/ProviderLimits";
+import DailyCreditCheckIn from "./DailyCreditCheckIn";
 
 export default function QuotaPage() {
   const tSidebar = useTranslations("sidebar");
@@ -35,6 +36,7 @@ export default function QuotaPage() {
         title={tSidebar("providerQuota")}
         description={tHeader("limitsDescription")}
       />
+      <DailyCreditCheckIn />
       <Suspense fallback={<CardSkeleton />}>
         <ProviderLimits autoRefreshInterval={autoRefreshEnabled ? autoRefreshInterval : 0} />
       </Suspense>
