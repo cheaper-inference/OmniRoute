@@ -21,7 +21,7 @@ const SUSPECT = {
 const LINE =
   "- Suspects: #22 (rule R2: changes the test: tests/unit/widget.test.ts) in Unit Tests \\(3/8\\)";
 
-function render({ history, bisect = true }) {
+function render({ history, bisect = true, landed = [] }) {
   const cand = sha("cand");
   return renderDashboard({
     base: BASE,
@@ -44,7 +44,7 @@ function render({ history, bisect = true }) {
               rootBatchId: "b8",
               segments: [[pr(21)], [pr(22)]],
               culprits: [],
-              landed: [],
+              landed,
               steps: 1,
             }
           : null,
@@ -129,4 +129,17 @@ test("the line mentions nobody and carries no markup: job, rule and evidence are
   assert.ok(line.startsWith("- Suspects: #22, #23 (rule R1 &lt;b&gt;: cited: "), line);
   assert.doesNotMatch(line, /@(?!&#8203;)/);
   assert.doesNotMatch(line, /<|https:\/\//);
+});
+
+test("a PR that landed already in the bisection (a green segment) is left out of the line", () => {
+  const history = [
+    started("b8", { kind: "root" }),
+    red("b8", [{ ...SUSPECT, prs: [21, 22] }]),
+    started("b9", { kind: "segment", root: "b8" }),
+  ];
+  const both = render({ history });
+  assert.match(both, /^- Suspects: #21, #22 \(rule R2/m);
+  const one = render({ history, landed: [21] });
+  assert.match(one, /^- Suspects: #22 \(rule R2/m);
+  assert.doesNotMatch(render({ history, landed: [21, 22] }), /Suspects:/);
 });

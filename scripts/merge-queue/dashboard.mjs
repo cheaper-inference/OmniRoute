@@ -684,7 +684,8 @@ function renderPause(paused, blockers = 0) {
 /**
  * M14: the suspects of the newest checks-red event of bisection `b` (of its root batch or of a
  * segment, known by the batch-started events that name that root), on one line; null when that
- * event names nobody or carries no suspects. A hint (tick.attachSuspects): nothing acts on it.
+ * event names nobody or carries no suspects. A PR that landed already in this bisection (a green
+ * segment) is left out of it. A hint (tick.attachSuspects): nothing acts on it.
  * Every value is escaped and PRs are printed as numbers: the line notifies nobody.
  */
 function suspectsLine(b, history, link) {
@@ -695,8 +696,10 @@ function suspectsLine(b, history, link) {
     if (e?.type === "batch-started" && e.root === root && e.batchId) batches.add(e.batchId);
   }
   const red = history.findLast((e) => e?.type === "checks-red" && batches.has(e.batchId));
+  const landed = new Set((b.landed ?? []).map(Number));
+  const open = (n) => Number.isSafeInteger(n) && n > 0 && !landed.has(n);
   const named = (Array.isArray(red?.suspects) ? red.suspects : [])
-    .map((s) => ({ ...s, prs: (s?.prs ?? []).filter((n) => Number.isSafeInteger(n) && n > 0) }))
+    .map((s) => ({ ...s, prs: (Array.isArray(s?.prs) ? s.prs : []).filter(open) }))
     .filter((s) => s.prs.length);
   if (!named.length) return null;
   const parts = named.map((s) => {
