@@ -1,3 +1,4 @@
+import { hasKimiAccountRestriction, isKimiCodingProvider } from "./kimiAccountPolicy.ts";
 import {
   ACCOUNT_DEACTIVATED_SIGNALS,
   CREDITS_EXHAUSTED_SIGNALS,
@@ -656,6 +657,15 @@ export function classifyProviderError(
     // below, which would otherwise drop this refusal as unclassified.
     if (isOpencodeFreeTierProvider(provider) && isFreeTierClientRefusal(bodyStr)) {
       return PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR;
+    }
+
+    // The same stored subscription can be selected through either Kimi Coding profile.
+    // A typed account restriction applies to that connection across both spellings.
+    if (
+      isKimiCodingProvider(provider) &&
+      hasKimiAccountRestriction(upstreamErrorBody ?? responseBody)
+    ) {
+      return PROVIDER_ERROR_TYPES.FORBIDDEN;
     }
 
     if (provider && getProviderCategory(provider) === "apikey") {

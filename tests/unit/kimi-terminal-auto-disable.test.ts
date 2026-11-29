@@ -74,13 +74,18 @@ async function account(
   const credentials = await select();
   assert.equal(credentials?.connectionId, id, "the new connection must initially be routable");
 
-  async function refuse(message: string, beforeResponse?: () => Promise<unknown>) {
+  async function refuse(
+    refusal: string | { type: string; message: string },
+    beforeResponse?: () => Promise<unknown>
+  ) {
     let wireAttempts = 0;
     const previousFetch = globalThis.fetch;
     globalThis.fetch = async () => {
       wireAttempts++;
       await beforeResponse?.();
-      return Response.json({ error: { type: "permission_error", message } }, { status: 403 });
+      const error =
+        typeof refusal === "string" ? { type: "permission_error", message: refusal } : refusal;
+      return Response.json({ error }, { status: 403 });
     };
     try {
       const body = { model, stream: false, messages: [{ role: "user", content: name }] };
@@ -343,6 +348,51 @@ for (const [authType, requestedProvider] of [
     assert.equal(wire.mock.callCount(), 1, "the stale pooled selection must never send again");
   });
 }
+
+for (const [authType, requestedProvider, scope, active] of [
+  ["apikey", "kimi-coding", "subscription", true],
+  ["oauth", "kimi-coding-apikey", "subscription", false],
+  ["apikey", "kimi-coding-apikey", "all", false],
+  ["apikey", "kimi-coding-apikey", "subscription", true],
+] as const) {
+  test(`Kimi account_banned 403 excludes a stored ${authType} on ${requestedProvider} (${scope})`, async (t) => {
+    await updateSettings({ autoDisableBannedAccounts: true, autoDisableBannedScope: scope });
+    const connection = await account(
+      `typed-ban-${authType}-${requestedProvider}-${scope}`,
+      authType,
+      requestedProvider
+    );
+    const banned = await connection.refuse({
+      type: "account_banned",
+      message: "This account is permanently banned.",
+    });
+    const selected = (await connection.select())?.connectionId === connection.id;
+    const wire = t.mock.method(globalThis, "fetch", async () => Response.json({}));
+    const retry = await directKimiRequest(connection).catch(() => null);
+    assert.deepEqual({ selected, sends: wire.mock.callCount() }, { selected: false, sends: 0 });
+    assert.equal(retry?.ok ?? false, false);
+    assert.match(String(banned.testStatus), /^(banned|deactivated)$/);
+    assert.equal(String(banned.errorCode), "403");
+    assert.equal(banned.isActive, active);
+    assert.equal(isBanDisabled(banned), !active);
+  });
+}
+
+test("a generic Kimi API-key permission error keeps its existing routing behavior", async (t) => {
+  await updateSettings({ autoDisableBannedAccounts: true, autoDisableBannedScope: "all" });
+  const connection = await account("generic permission 403", "apikey");
+  const state = await connection.refuse({
+    type: "permission_error",
+    message: "Permission denied.",
+  });
+  assert.equal(state.testStatus, "active");
+  assert.equal(state.isActive, true);
+  assert.equal(isBanDisabled(state), false);
+  assert.equal((await connection.select())?.connectionId, connection.id);
+  const wire = t.mock.method(globalThis, "fetch", async () => Response.json({}));
+  assert.equal((await directKimiRequest(connection)).status, 200);
+  assert.equal(wire.mock.callCount(), 1);
+});
 
 test("a physical Kimi retry using credentials selected before refusal cannot send with no account cap", async (t) => {
   await updateSettings({ autoDisableBannedAccounts: false });
