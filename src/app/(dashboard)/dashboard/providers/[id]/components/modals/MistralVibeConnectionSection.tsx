@@ -76,14 +76,16 @@ function MistralVibeAcpSettings({
           value={acpBinary}
           onChange={(e) => onChange({ vibeAcpBinary: e.target.value })}
           placeholder={t("mistralVibeAcpBinaryPlaceholder")}
-          inputClassName="text-xs font-mono"
+          inputClassName="text-xs"
+          mono
         />
         <Input
           label={t("mistralVibeHomeLabel")}
           value={vibeHome}
           onChange={(e) => onChange({ vibeHome: e.target.value })}
           placeholder={t("mistralVibeHomePlaceholder")}
-          inputClassName="text-xs font-mono"
+          inputClassName="text-xs"
+          mono
         />
       </div>
     </>
