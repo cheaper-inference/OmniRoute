@@ -11,17 +11,24 @@
 // bisection simply continues). A singleton is declared culprit only after its OWN red run —
 // never inferred from a sibling — so one flaky run can never dequeue an innocent PR.
 //
-// A PR withdrawn on the way (label removed, head moved, closed) has the same effect as a culprit
-// when the tick finds it gone from the segment it is about to compose, the only one it re-reads:
-// that PR may be what made the set red, so the tick merges everything still pending into one
-// segment (tick.mergeLeftover). The same before the first split: the tick re-reads the whole root
-// batch once, and when a PR left it the rest starts as one segment (startBisection, split: false).
+// A PR withdrawn on the way by its author's hand (queue label removed, head moved, closed unmerged:
+// tick.withdrawalMergesLeftover) has the same effect as a culprit when the tick finds it gone from
+// the segment it is about to compose, the only one it re-reads: that PR may be what made the set
+// red, so the tick merges everything still pending into one segment (tick.mergeLeftover). The same
+// before the first split: the tick re-reads the whole root batch once, and when such a PR left it
+// the rest starts as one segment (startBisection, split: false). A PR dropped for any other reason
+// (a block label, a conflict, a retarget, a merge by another path...) only leaves its segment.
 // Either way what is stored is an ordinary one-segment state: advanceBisection needs no rule of its
 // own for it.
 //
 // Cost (candidate runs, the initial red batch included) for one culprit in a batch of n is at
 // most 1 + 2·ceil(log2 n): 6 PRs → 5 to 7 runs, 8 PRs → 5 to 7 runs. Pinned by
-// tests/unit/merge-queue/bisect.test.mjs.
+// tests/unit/merge-queue/bisect.test.mjs. That bound holds while no PR leaves by label, close or
+// push. Each such withdrawal merges the leftover of m PRs and the search starts over on it: up to
+// 1 + 2·ceil(log2 m) more runs, whatever the runs before it. The tick cannot tell a culprit's
+// withdrawal from an innocent's: when the culprit leaves, the merged leftover is green and saves
+// runs; when an innocent PR leaves, the search repeats. 8 PRs, culprit #3, innocent #1 unlabelled
+// while [1..4] runs: 8 runs instead of 6 (pinned by tick-bisect-remerge.test.mjs).
 
 /**
  * @typedef {import("./contracts.mjs").PrRef} PrRef

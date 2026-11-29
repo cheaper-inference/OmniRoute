@@ -1,5 +1,6 @@
-// Bisection of a red batch when a suspect PR is withdrawn on the way (its label removed, its head
-// moved, closed: whatever tick.revalidate drops). The withdrawal is read at a boundary: once for
+// Bisection of a red batch when a suspect PR is withdrawn on the way by its label removed, its head
+// moved or its closing (tick.withdrawalMergesLeftover; any other reason tick.revalidate drops a PR
+// for only takes it out of its segment, as before). The withdrawal is read at a boundary: once for
 // the whole root batch when its bisection starts, then for each segment when it is composed. From
 // there everything that has no verdict yet is composed as ONE candidate, in the order of the root
 // batch, instead of one candidate per leftover half. Nothing in flight is cancelled, a failed read
@@ -14,6 +15,7 @@ import {
   validateState,
 } from "../../../scripts/merge-queue/contracts.mjs";
 import { summarizeBisections } from "../../../scripts/merge-queue/history-archive.mjs";
+import { withdrawalMergesLeftover } from "../../../scripts/merge-queue/tick.mjs";
 import { BASE, createHarness, fakeSha } from "./helpers/tick-fakes.mjs";
 
 const BASE0 = fakeSha("base-0");
@@ -441,13 +443,6 @@ for (const [name, withdraw, why] of [
     },
     /^withdrawn: closed$/,
   ],
-  [
-    "retargeted",
-    (pull) => {
-      pull.baseRef = "main";
-    },
-    /^withdrawn: base changed to main$/,
-  ],
 ]) {
   test(
     "a suspect PR " + name + " is withdrawn like one that lost the label: the leftover is merged",
@@ -469,6 +464,195 @@ for (const [name, withdraw, why] of [
     }
   );
 }
+
+// ───────────────────────────── what does not merge the leftover ─────────────────────────────
+
+test("withdrawalMergesLeftover: only a removed queue label, a PR closed unmerged or a new head merge the leftover", () => {
+  for (const code of ["queue-label-removed", "closed", "head-moved"]) {
+    assert.equal(withdrawalMergesLeftover(code), true, code);
+  }
+  for (const code of [
+    "already-merged",
+    "base-changed",
+    "blocked-label",
+    "label-not-by-approver",
+    "conflicting",
+    "draft",
+    "approval-missing",
+    "protected-approval-missing",
+    "pr-checks-not-green",
+    "head-changed-after-label",
+    "base-frozen",
+    "parked",
+    "in-flight",
+    "shadow-processed",
+    // revalidate joins several eligibility codes: none of them is one of the three
+    "blocked-label, conflicting",
+    "",
+    null,
+    undefined,
+  ]) {
+    assert.equal(withdrawalMergesLeftover(code), false, String(code));
+  }
+});
+
+/** The same five steps as a60efc08: [1, 2, 3] red, [1, 2] next without #1, no merge. */
+async function leavesWithoutMerge(withdraw, why, options = {}) {
+  const h = await queued([1, 2, 3, 4, 5], [1], options);
+  await step(h); // b1 composed
+  await step(h); // b1 red: [1, 2, 3] first
+  withdraw(h);
+  const state = await step(h); // [1, 2, 3] red: [1, 2] next, short of #1, and nothing merged
+  assert.deepEqual(nums(state.inFlight.prs), [2]);
+  assert.deepEqual(state.inFlight.bisect.segments.map(nums), [[2], [3], [4, 5]]);
+  const dequeued = ofType(state, "pr-dequeued");
+  assert.deepEqual(
+    dequeued.map((e) => e.prs),
+    [[1]]
+  );
+  assert.match(dequeued[0].detail, why);
+  const started = ofType(state, "batch-started").at(-1);
+  assert.equal("mergedAfter" in started, false);
+  assert.doesNotMatch(started.detail, /merged leftover/);
+  assert.equal(
+    h.logs.some((line) => /composed as one/.test(line)),
+    false
+  );
+  return { h, state };
+}
+
+for (const [name, withdraw, why] of [
+  [
+    "retargeted",
+    (h) => {
+      h.gh.pulls.get(1).baseRef = "main";
+    },
+    /^withdrawn: base changed to main$/,
+  ],
+  [
+    "given a block label",
+    (h) => {
+      h.gh.pulls.get(1).labels.push("hold");
+    },
+    /^withdrawn: blocked-label$/,
+  ],
+]) {
+  test(`a suspect PR ${name} leaves its segment as before: the halves go on, nothing merged`, async () => {
+    const { h } = await leavesWithoutMerge(withdraw, why);
+    const state = await h.drain();
+    assert.deepEqual(candidates(state), [[1, 2, 3, 4, 5], [1, 2, 3], [2], [3], [4, 5]]);
+    assert.deepEqual(merged(h), [2, 3, 4, 5]);
+    assert.equal(state.counters.culprits, 0);
+    assert.equal(summarizeBisections(state.history)[0].merges, 0);
+  });
+}
+
+test("shadow mode: a PR the other path merged meanwhile leaves its segment as already merged, nothing merged", async () => {
+  const { state } = await leavesWithoutMerge(
+    (h) => {
+      Object.assign(h.gh.pulls.get(1), { merged: true, state: "closed" }); // same head
+    },
+    /^withdrawn: already merged$/,
+    { mode: "shadow" }
+  );
+  assert.deepEqual(state.inFlight.bisect.landed, []);
+});
+
+test("a PR given a block label before the first split: the batch without it is split in halves, nothing merged", async () => {
+  const h = await queued([1, 2, 3, 4, 5], [5]);
+  await step(h); // b1 composed
+  h.gh.pulls.get(5).labels.push("hold");
+  const state = await step(h); // b1 red: the re-read drops #5, the rest is split as usual
+  assert.deepEqual(state.inFlight.bisect.segments.map(nums), [
+    [1, 2],
+    [3, 4],
+  ]);
+  assert.equal(
+    ofType(state, "bisect-split")[0].detail,
+    "batch of 5 red: #5 withdrawn, testing #1, #2 first"
+  );
+  const started = ofType(state, "batch-started").at(-1);
+  assert.equal("mergedAfter" in started, false);
+  assert.doesNotMatch(started.detail, /merged leftover/);
+});
+
+test("before the first split, only the PRs that left by label, close or push are named in mergedAfter", async () => {
+  const h = await queued([1, 2, 3, 4, 5], [5]);
+  await step(h); // b1 composed
+  h.gh.pulls.get(2).labels.push("hold");
+  unlabel(h, 5);
+  const state = await step(h);
+  assert.deepEqual(state.inFlight.bisect.segments.map(nums), [[1, 3, 4]], "one segment");
+  assert.equal(
+    ofType(state, "bisect-split")[0].detail,
+    "batch of 5 red: #2, #5 withdrawn, testing #1, #3, #4 first"
+  );
+  assert.deepEqual(ofType(state, "batch-started").at(-1).mergedAfter, [5]);
+});
+
+test("a batch of 2 with one PR blocked before the first split: the other is tested alone, no merge", async () => {
+  const h = await queued([1, 2], [2]);
+  await step(h); // b1 composed
+  h.gh.pulls.get(1).labels.push("hold");
+  let state = await step(h);
+  assert.deepEqual(state.inFlight.bisect.segments.map(nums), [[2]]);
+  assert.equal("mergedAfter" in ofType(state, "batch-started").at(-1), false);
+  state = await step(h); // red: blamed by its own red run
+  assert.deepEqual(
+    ofType(state, "culprit-found").map((e) => e.prs),
+    [[2]]
+  );
+});
+
+test("nothing to merge: the whole segment left and one segment waits: composed as it is, no merge recorded", async () => {
+  const h = await queued([1, 2, 3, 4], [1, 3]);
+  await step(h); // b1 composed
+  await step(h); // b1 red: [1, 2] first
+  await step(h); // [1, 2] red: [1] next
+  let state = await step(h); // [1] red, the culprit: the rest [2, 3, 4] as one candidate
+  assert.deepEqual(nums(state.inFlight.prs), [2, 3, 4]);
+  unlabel(h, 2);
+  unlabel(h, 3);
+  state = await step(h); // [2, 3, 4] red: [2, 3] next, both gone; [4] is what waits
+  assert.deepEqual(nums(state.inFlight.prs), [4]);
+  assert.deepEqual(state.inFlight.bisect.segments.map(nums), [[4]]);
+  const started = ofType(state, "batch-started").at(-1);
+  assert.equal("mergedAfter" in started, false);
+  assert.doesNotMatch(started.detail, /merged leftover/);
+  assert.equal(
+    h.logs.some((line) => /composed as one/.test(line)),
+    false
+  );
+  state = await step(h);
+  assert.equal(summarizeBisections(state.history)[0].merges, 0);
+});
+
+test("the cost of an INNOCENT PR leaving by its label: 8 PRs, culprit #3, #1 unlabelled while [1..4] runs", async () => {
+  const h = await queued([1, 2, 3, 4, 5, 6, 7, 8], [3]);
+  await step(h); // b1 composed
+  await step(h); // b1 red: [1, 2, 3, 4] first
+  unlabel(h, 1);
+  const state = await h.drain();
+  // 8 candidates where the code before the merge spent 6 (root, [1..4], [2], [3, 4], [3],
+  // [4..8]): the merge cannot tell an innocent withdrawal from a culprit's, and searches the
+  // merged leftover [2..8] again from the top.
+  assert.deepEqual(candidates(state), [
+    [1, 2, 3, 4, 5, 6, 7, 8],
+    [1, 2, 3, 4],
+    [2, 3, 4, 5, 6, 7, 8],
+    [2, 3, 4, 5],
+    [2, 3],
+    [2],
+    [3],
+    [4, 5, 6, 7, 8],
+  ]);
+  assert.equal(candidates(state).length, 8);
+  assert.deepEqual(
+    ofType(state, "culprit-found").map((e) => e.prs),
+    [[3]]
+  );
+  assert.deepEqual(merged(h), [2, 4, 5, 6, 7, 8]);
+});
 
 // ───────────────────────────── nobody leaves ─────────────────────────────
 
