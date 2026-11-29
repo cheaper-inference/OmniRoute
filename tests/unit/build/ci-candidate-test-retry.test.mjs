@@ -29,7 +29,9 @@ const integrationStep = jobs["test-integration"].steps.find(
 test("only a push to an omni-queue candidate branch turns the retry on", () => {
   const expected = "${{ " + CANDIDATE_PUSH + " && '1' || '0' }}";
   assert.equal(unitStep.env.OMNI_TEST_RETRY, expected);
-  assert.equal(integrationStep.env.OMNI_TEST_RETRY, expected);
+  // The integration files of a shard share one DATA_DIR: a file that fails on what another
+  // left there can pass alone on a second run. That job keeps its single run.
+  assert.deepEqual(Object.keys(integrationStep.env), ["TEST_SHARD"]);
 
   // No other job, workflow or composite action may switch it on (a pull request, a
   // merge_group, a dispatch and a push to main keep today's single run).
@@ -43,10 +45,7 @@ test("only a push to an omni-queue candidate branch turns the retry on", () => {
       }
     }
   }
-  assert.deepEqual(set, [
-    ".github/workflows/ci.yml: OMNI_TEST_RETRY: " + expected,
-    ".github/workflows/ci.yml: OMNI_TEST_RETRY: " + expected,
-  ]);
+  assert.deepEqual(set, [".github/workflows/ci.yml: OMNI_TEST_RETRY: " + expected]);
 });
 
 test("the unit shard step keeps its command, its exit trap and its coverage variable", () => {
@@ -71,39 +70,42 @@ test("the Vitest job has no retry: its own --retry repeats a test in the same wo
   assert.ok(!existsSync(join(ROOT, "scripts/ci/vitest-retry-reporter.mjs")));
 });
 
-for (const [name, unsharded] of [
-  [
-    "test:unit:ci:shard",
-    scripts["test:unit:ci"].replace("npm run test:unit:serial", scripts["test:unit:serial"]),
-  ],
-  ["test:integration:ci", scripts["test:integration"]],
-]) {
-  test(name + " runs each invocation through the retry script, otherwise unchanged", () => {
-    const invocations = scripts[name].split(" && ");
-    assert.equal(invocations.length, unsharded.split(" && ").length);
-    for (const invocation of invocations) {
-      assert.ok(invocation.startsWith(WRAPPER + "node scripts/dev/with-env.mjs "), invocation);
-      assert.equal(invocation.split(WRAPPER).length, 2, "wrapped once");
-      assert.equal(invocation.split(SHARD).length, 2, "sharded once");
-    }
-    // Without the wrapper and the shard, the command is the one the unsharded script runs.
-    assert.equal(scripts[name].replaceAll(WRAPPER, "").replaceAll(SHARD, ""), unsharded);
-  });
+test("test:integration:ci does not go through the retry script", () => {
+  assert.ok(!scripts["test:integration:ci"].includes("run-tests-with-retry"));
+  assert.equal(scripts["test:integration:ci"].replace(SHARD, ""), scripts["test:integration"]);
+});
 
-  test(name + " is a command the retry script can run a second time", () => {
-    for (const invocation of scripts[name].split(" && ")) {
-      // These commands have no quoted space: sh splits them at spaces and drops the quotes.
-      const argv = invocation
-        .slice(WRAPPER.length)
-        .split(" ")
-        .map((word) => word.replaceAll('"', "").replace("$TEST_SHARD", "3/8"));
-      const split = splitTestCommand(argv);
-      assert.ok(split, invocation);
-      assert.ok(split.command.includes("--test-shard=3/8"));
-      assert.ok(!split.retryCommand.includes("--test-shard=3/8"));
-      assert.equal(split.retryCommand.length, split.command.length - 1);
-      assert.ok(split.patterns.length > 0);
-      assert.ok(split.patterns.every((pattern) => pattern.startsWith("tests/")));
-    }
-  });
-}
+const UNIT = "test:unit:ci:shard";
+const unsharded = scripts["test:unit:ci"].replace(
+  "npm run test:unit:serial",
+  scripts["test:unit:serial"]
+);
+
+test(UNIT + " runs each invocation through the retry script, otherwise unchanged", () => {
+  const invocations = scripts[UNIT].split(" && ");
+  assert.equal(invocations.length, unsharded.split(" && ").length);
+  for (const invocation of invocations) {
+    assert.ok(invocation.startsWith(WRAPPER + "node scripts/dev/with-env.mjs "), invocation);
+    assert.equal(invocation.split(WRAPPER).length, 2, "wrapped once");
+    assert.equal(invocation.split(SHARD).length, 2, "sharded once");
+  }
+  // Without the wrapper and the shard, the command is the one the unsharded script runs.
+  assert.equal(scripts[UNIT].replaceAll(WRAPPER, "").replaceAll(SHARD, ""), unsharded);
+});
+
+test(UNIT + " is a command the retry script can run a second time", () => {
+  for (const invocation of scripts[UNIT].split(" && ")) {
+    // These commands have no quoted space: sh splits them at spaces and drops the quotes.
+    const argv = invocation
+      .slice(WRAPPER.length)
+      .split(" ")
+      .map((word) => word.replaceAll('"', "").replace("$TEST_SHARD", "3/8"));
+    const split = splitTestCommand(argv);
+    assert.ok(split, invocation);
+    assert.ok(split.command.includes("--test-shard=3/8"));
+    assert.ok(!split.retryCommand.includes("--test-shard=3/8"));
+    assert.equal(split.retryCommand.length, split.command.length - 1);
+    assert.ok(split.patterns.length > 0);
+    assert.ok(split.patterns.every((pattern) => pattern.startsWith("tests/")));
+  }
+});

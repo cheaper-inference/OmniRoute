@@ -1787,8 +1787,6 @@ jobs:
       - name: Integration tests (shard ${{ matrix.shard }}/2)
         env:
           TEST_SHARD: ${{ matrix.shard }}/2
-          # Candidate-only second run of the failed test files; see the unit shard step.
-          OMNI_TEST_RETRY: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/omni-queue/') && '1' || '0' }}
         run: npm run test:integration:ci
 
   test-security:
