@@ -64,21 +64,49 @@ jobs:
       # "self" on an omni-queue base-check candidate (the bare base), "trailer" on a batch.
       candidateSource: ${{ steps.candidate.outputs.SOURCE }}
     steps:
+      # Shallow on purpose, like ci.yml: every other job waits for this one, and the full
+      # clone took ~150 s for ~1 s of work. The steps below fetch the commits they compare.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-          fetch-depth: 0
+          fetch-depth: 1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           package-manager-cache: false
           node-version: ${{ env.CI_NODE_VERSION }}
       - name: Validate gate inventory
         run: npm run check:gate-manifest
-      # Same as ci.yml: a new omni-queue/** branch has no usable github.event.before.
+      # Same as ci.yml: a new omni-queue/** branch has no usable github.event.before, and the
+      # script proves the base along the candidate's first-parent chain on the shallow checkout.
       - name: Resolve the omni-queue candidate base
         id: candidate
         if: startsWith(github.ref, 'refs/heads/omni-queue/')
         run: node scripts/merge-queue/candidate-base.mjs >> "$GITHUB_OUTPUT"
+      # The check below reads the base tree with `git show`, and the shallow checkout holds only
+      # the tested commit. A candidate's base is already here (candidate-base.mjs fetched it);
+      # every other base is fetched alone (--depth=1). An empty or all-zero base (a manual
+      # dispatch, a brand-new branch) is not a commit: it is left to the check, which treats it
+      # as it always did. A real commit that cannot be fetched fails the job.
+      - name: Fetch the comparison base commit
+        env:
+          BASE_SHA: ${{ steps.candidate.outputs.BASE_SHA || github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: |
+          if [[ ! "$BASE_SHA" =~ ^[0-9a-f]{40}$ || "$BASE_SHA" =~ ^0+$ ]]; then
+            echo "No base commit to fetch."
+          elif git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            echo "Base commit $BASE_SHA is already in the checkout."
+          else
+            # Up to 3 attempts (waits of 2 s, then 5 s): every other job waits for this one, and a
+            # transient GitHub error must not fail it.
+            for attempt in 1 2 3; do
+              if git fetch --no-tags --depth=1 origin "$BASE_SHA"; then break; fi
+              if [ "$attempt" -eq 3 ]; then
+                echo "::error::git fetch of base commit $BASE_SHA failed after 3 attempts"
+                exit 1
+              fi
+              sleep "$((attempt * 3 - 1))"
+            done
+          fi
       - name: Validate recurring free catalog evidence
         env:
           BASE_SHA: ${{ steps.candidate.outputs.BASE_SHA || github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
@@ -100,7 +128,19 @@ jobs:
             } >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          git diff --name-only "$BASE_SHA" "$HEAD_SHA" > changed-files.txt
+          # Shallow checkout: the two commits of the diff are fetched, no history between them.
+          # Up to 3 attempts (waits of 2 s, then 5 s): every other job waits for this one, and a
+          # transient GitHub error must not fail it.
+          for attempt in 1 2 3; do
+            if git fetch --no-tags --depth=1 origin "$BASE_SHA" "$HEAD_SHA"; then break; fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::git fetch of the pull request base and head commits failed after 3 attempts"
+              exit 1
+            fi
+            sleep "$((attempt * 3 - 1))"
+          done
+          # --no-renames, like ci.yml: a rename is classified by both of its paths.
+          git diff --name-only --no-renames "$BASE_SHA" "$HEAD_SHA" > changed-files.txt
           node scripts/quality/classify-pr-changes.mjs changed-files.txt >> "$GITHUB_OUTPUT"
 
   # Full build/package/boot authority lives in CI; no permanently skipped duplicate.

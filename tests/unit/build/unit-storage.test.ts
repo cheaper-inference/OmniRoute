@@ -57,11 +57,16 @@ test(
     const packageIndex = steps.findIndex(
       (step) => step.name === "Package successful shard coverage"
     );
-    const complete = steps[packageIndex + 1];
+    // The sealed artifact is merged into a partial, and the partial is what a green shard
+    // publishes (its raw coverage is no longer uploaded).
+    const merge = steps[packageIndex + 1];
+    const complete = steps[packageIndex + 2];
     assert.ok(packageIndex > steps.indexOf(collect));
-    assert.equal(complete.name, "Upload complete shard coverage");
+    assert.equal(merge.name, "Merge shard coverage into a partial");
+    assert.match(merge.run!, / merge-shard coverage-shard-upload coverage-partial-upload /);
+    assert.equal(complete.name, "Upload shard partial coverage");
     assert.equal(complete.if, undefined, "complete evidence is published only on success");
-    assert.equal(complete.with?.path, "coverage-shard-upload/");
+    assert.equal(complete.with?.path, "coverage-partial-upload/");
     assert.equal(complete.with?.["if-no-files-found"], "error");
     const failed = steps.find((step) => step.name === "Preserve raw coverage from failed shards")!;
     assert.equal(failed.if, "failure()");
