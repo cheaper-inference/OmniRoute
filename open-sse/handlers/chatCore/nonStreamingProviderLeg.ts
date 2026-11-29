@@ -21,7 +21,7 @@ import type {
   ProviderExecutionOutcome,
   ProviderExecutionPolicy,
 } from "./providerExecutionPipeline.ts";
-import { bufferedResponsesFailure } from "./bufferedResponsesFailure.ts";
+import { bufferedResponsesFailure, readBufferedQuotaError } from "./bufferedResponsesFailure.ts";
 import { translateNonStreamingClientResponse } from "./nonStreamingClientTranslate.ts";
 import { parseNonStreamingResponseBody, isJsonRecord } from "./nonStreamingResponseParse.ts";
 import { NonStreamingResponseTooLargeError } from "./nonStreamingResponseBody.ts";
@@ -1092,7 +1092,8 @@ export async function runNonStreamingProviderLeg(
     isEmptyContentResponse(responseBody, {
       provider,
       trustedEmptyTurn: hasTrustedEmptyTurn(executorResult.response),
-    })
+    }) &&
+    !readBufferedQuotaError(responseBody)
   ) {
     const buyerCostMicro = readBuyerCostMicro(responseBody);
     const errMsg = "Provider returned empty content";
