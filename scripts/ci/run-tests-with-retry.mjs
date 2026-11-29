@@ -33,6 +33,7 @@ import { appendFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { constants, tmpdir } from "node:os";
 import { join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
+import { balanceShardCommand, readTimings } from "./unit-shard-balance.mjs";
 
 /** More failed files than this is a broken candidate, not a flaky test: nothing is retried. */
 export const MAX_FAILED_FILES = 10;
@@ -467,11 +468,34 @@ async function runWithEvidence(split, seconds) {
   }
 }
 
-async function main(argv) {
-  if (!argv.length) {
+/**
+ * With OMNI_UNIT_SHARD_BALANCE=1, the command's --test-shard=i/N and globs become the files the
+ * duration plan gives shard i (scripts/ci/unit-shard-balance.mjs). Returns the command to run,
+ * an empty list when the shard has no file in this segment, or null on an error (reported).
+ */
+export function shardCommand(argv, env = process.env, cwd = process.cwd()) {
+  if (env.OMNI_UNIT_SHARD_BALANCE !== "1") return argv;
+  try {
+    const balanced = balanceShardCommand(argv, readTimings(cwd), cwd);
+    if (!balanced) return argv;
+    console.log(`[unit-balance] this shard runs ${balanced.files.length} files of the segment`);
+    return balanced.files.length ? balanced.argv : [];
+  } catch (error) {
+    // Fails closed: a shard that fell back to node's round-robin would skip or repeat files
+    // the other shards' plan placed differently.
+    console.error(`[unit-balance] cannot plan the shard: ${error.message}`);
+    return null;
+  }
+}
+
+async function main(input) {
+  if (!input.length) {
     console.error("Usage: run-tests-with-retry.mjs <command> [args]");
     return 2;
   }
+  const argv = shardCommand(input);
+  if (argv === null) return 2;
+  if (!argv.length) return 0;
   if (process.env.OMNI_TEST_RETRY !== "1") return (await run(argv)).exitCode;
   let seconds;
   try {

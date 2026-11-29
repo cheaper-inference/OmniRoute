@@ -1190,7 +1190,7 @@ jobs:
         run: xvfb-run -a npm run electron:smoke:packaged
 
   test-unit:
-    name: Unit Tests (${{ matrix.shard }}/8)
+    name: Unit Tests (${{ matrix.shard }}/16)
     # Same dynamic-runner rule as Build (own-origin only; fallback ubuntu-latest).
     # PINNED to hosted, deliberately not on the USE_VPS_RUNNER switch (gap 19). One variable
     # governed the build and the test jobs, which want OPPOSITE machines: the build needs the
@@ -1223,7 +1223,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        # 16, not 8 (C9, 2026-11-29): the shards were the critical path of a candidate's CI
+        # (test steps of 11-21 min, then Coverage). Half the files per shard halves the test
+        # step; the fixed cost per job (checkout, setup, pack, merge) is ~4 min, so the 8 more
+        # jobs cost ~34 job-min per run. Shards deal files by measured duration, not by count:
+        # scripts/ci/unit-shard-balance.mjs over config/quality/unit-timings.json.
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
     env:
       JWT_SECRET: ci-test-secret-with-sufficient-length-for-validation
       API_KEY_SECRET: ci-test-api-key-secret-long
@@ -1266,9 +1271,9 @@ jobs:
       # teste sem ser. O teto vive em `test:unit:ci:shard` (package.json) e agora
       # acompanha os 8192 MB ja usados pelas variantes nao-shardadas; os runners
       # GitHub-hosted tem 16 GB.
-      - name: Unit tests (shard ${{ matrix.shard }}/8) with V8 coverage
+      - name: Unit tests (shard ${{ matrix.shard }}/16) with V8 coverage
         env:
-          TEST_SHARD: ${{ matrix.shard }}/8
+          TEST_SHARD: ${{ matrix.shard }}/16
           TMPDIR: ${{ runner.temp }}/v8-tsx-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
           # Raised for the `c8` process that used to wrap the suite: it merged ~577 MB of
           # raw coverage JSON for its report and hit the V8 default heap (~4 GB, OOM at
@@ -1287,6 +1292,13 @@ jobs:
           # Not on a pull request: nothing reads that evidence there.
           OMNI_TEST_RETRY: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/omni-queue/') && '1' || '0' }}
           OMNI_TEST_RETRY_BUDGET_SECONDS: "180"
+          # Deal this shard's files by measured duration (longest first to the least loaded
+          # shard) instead of node's round-robin by count: run-tests-with-retry.mjs replaces
+          # --test-shard=i/N and the globs with the plan's files for shard i
+          # (scripts/ci/unit-shard-balance.mjs, config/quality/unit-timings.json). Every shard
+          # computes the same plan from the same commit, so the shards stay disjoint and
+          # complete; an unreadable timings file fails the step, never a smaller shard.
+          OMNI_UNIT_SHARD_BALANCE: "1"
         run: |
           trap 'status=$?; { df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP"; du -sh coverage-shard; } || :; exit "$status"' EXIT
           rm -rf coverage-shard
@@ -1301,7 +1313,7 @@ jobs:
           npm run test:unit:ci:shard
       - name: Package successful shard coverage
         env:
-          TEST_SHARD: ${{ matrix.shard }}/8
+          TEST_SHARD: ${{ matrix.shard }}/16
           TMPDIR: ${{ runner.temp }}/v8-tsx-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
         run: node scripts/ci/prepare-v8-coverage.mjs pack coverage-shard coverage-shard-upload "$TEST_SHARD" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_WORKSPACE" "$TMPDIR"
       # The shard folds the artifact it has just sealed into one partial aggregate, with the
@@ -1318,7 +1330,7 @@ jobs:
         # cancelled and the fallback would not run.
         timeout-minutes: 6
         env:
-          TEST_SHARD: ${{ matrix.shard }}/8
+          TEST_SHARD: ${{ matrix.shard }}/16
           # The heap the Coverage job gives the fold of the partials.
           NODE_OPTIONS: --max-old-space-size=8192
         run: node scripts/ci/prepare-v8-coverage.mjs merge-shard coverage-shard-upload coverage-partial-upload "$TEST_SHARD" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_WORKSPACE"
@@ -1485,7 +1497,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           mkdir -p coverage
-          node scripts/ci/select-v8-coverage.mjs coverage/coverage-selection.json 8 partial
+          node scripts/ci/select-v8-coverage.mjs coverage/coverage-selection.json 16 partial
       # The partial of each shard's chosen attempt, by artifact id: nothing else is downloaded.
       - name: Download all shard coverage
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -1518,7 +1530,7 @@ jobs:
           mkdir -p coverage
           # Retained producers keep their original attempts. The receipt binds all
           # eight job/artifact identities and the aggregate sent to c8.
-          node scripts/ci/prepare-v8-coverage.mjs combine coverage-partials coverage-partials-verified 8 "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_WORKSPACE" coverage/coverage-selection.json "$RUN_HEAD_SHA" "$GITHUB_REPOSITORY" > coverage/coverage-preparation.json
+          node scripts/ci/prepare-v8-coverage.mjs combine coverage-partials coverage-partials-verified 16 "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_WORKSPACE" coverage/coverage-selection.json "$RUN_HEAD_SHA" "$GITHUB_REPOSITORY" > coverage/coverage-preparation.json
           cat coverage/coverage-preparation.json
           # Gate aligned to the project's local coverage bar: `npm run test:coverage`
           # gates at 60/60/60/60, so CI must match it (the previous CI floor of 40
