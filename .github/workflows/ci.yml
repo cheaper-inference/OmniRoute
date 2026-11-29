@@ -1791,6 +1791,9 @@ jobs:
   # the PR, the tests that name a changed document or catalog, with the commands of the suites
   # that run them in the batch. With code in the diff those suites run every test, so the job
   # skips. The `if` must stay identical to the admission condition pr-without-code.
+  # No step may name an event SHA or fetch one: the job installs with the dependency cache and
+  # runs workspace scripts, and a head SHA that reaches a fetch reads as cache poisoning to
+  # CodeQL's workflow analysis (PR #21581). The merge commit already holds both sides.
   test-doc-pinned:
     name: Doc-pinned Tests
     runs-on: ubuntu-latest
@@ -1804,24 +1807,32 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          # Depth 2: on a pull_request the checkout is GitHub's merge commit. Its first parent
+          # is the base tip and its second the pull request head, so the file list needs no
+          # event SHA and no fetch.
+          fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           package-manager-cache: false
           node-version: ${{ env.CI_NODE_VERSION }}
-      # The two commits the classifier diffs, so the selection reads the file list that made
-      # this a run without code. --no-renames also lists the old path of a renamed document: a
-      # test that still reads it fails in the batch. The selector needs no dependencies, so an
-      # empty selection ends the job here, before any install.
+      # HEAD^1..HEAD is what the pull request changes on top of the base tip, which is what the
+      # omni-queue batch will test. The classifier diffs base.sha..head.sha instead, and on a
+      # pull request behind its base that also lists, reversed, what the base changed since. So
+      # this list is a subset of the classifier's, and its "no code" verdict still holds here.
+      # --no-renames also lists the old path of a renamed document: a test that still reads it
+      # fails in the batch. A HEAD that is not a two-parent merge fails the step: an empty list
+      # would read as "nothing to run". The selector needs no dependencies, so an empty
+      # selection ends the job here, before any install.
       - name: Select the tests pinned to the changed documents
         id: select
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          git fetch --no-tags --depth=1 origin "$BASE_SHA" "$HEAD_SHA"
-          git diff --name-only --no-renames "$BASE_SHA" "$HEAD_SHA" > changed-files.txt
+          if ! git rev-parse --verify --quiet "HEAD^2" > /dev/null; then
+            echo "::error::Doc-pinned Tests expects the pull request merge commit, and HEAD has no second parent: the changed files cannot be read."
+            exit 1
+          fi
+          git diff --name-only --no-renames "HEAD^1" HEAD > changed-files.txt
           node scripts/quality/select-doc-pinned-tests.mjs changed-files.txt > doc-pinned-tests.txt
           COUNT="$(grep -c . doc-pinned-tests.txt || true)"
           echo "count=$COUNT" >> "$GITHUB_OUTPUT"

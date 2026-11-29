@@ -1,6 +1,18 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import { load } from "js-yaml";
 import { evaluateAdmission } from "../../scripts/quality/admission-verdict.mjs";
 
@@ -395,25 +407,41 @@ test("the doc-pinned job guard and its admission condition agree case by case", 
   assert.ok(report.errors.includes("draft or unknown PR readiness"));
 });
 
-test("the doc-pinned job reads the pull request only through env, and runs the batch's suites", () => {
+// The file list comes from the checked-out merge commit, never from an event SHA: CodeQL's
+// workflow analysis (PR #21581, "Cache Poisoning via execution of untrusted code") follows
+// github.event.pull_request.head.sha into a git fetch and from there to the cached install and
+// the workspace scripts this job runs. With no event value and no fetch there is no such path.
+test("the doc-pinned job reads the merge commit, never an event SHA, and runs the batch's suites", () => {
   const { steps, env } = workflow.jobs["test-doc-pinned"];
-  // No expression is expanded inside a script: event values reach the shell as env only.
+  // No expression is expanded inside a script, and no event value reaches the job at all:
+  // not in a script, not through env, not as an action input.
   for (const step of steps.filter((step) => step.run))
     assert.ok(!step.run.includes("${{"), `expression inside run: ${step.name}`);
+  for (const scope of [env, ...steps.flatMap((step) => [step.env, step.with, step.run])]) {
+    assert.ok(
+      !JSON.stringify(scope ?? "").includes("github.event."),
+      `event value in the job: ${JSON.stringify(scope)}`
+    );
+  }
+  for (const step of steps.filter((step) => step.run))
+    assert.doesNotMatch(step.run, /\bgit\s+(fetch|pull|clone)\b/, "the job fetches nothing");
+  // Depth 2: the pull request's merge commit and both of its parents.
+  assert.match(steps[0].uses, /^actions\/checkout@/);
+  assert.equal(steps[0].with["fetch-depth"], 2);
+  assert.equal(steps[0].with.ref, undefined, "the default ref: the event's merge commit");
   assert.equal(steps[0].with["persist-credentials"], false);
 
   const select = steps.find((step) => step.id === "select");
-  assert.deepEqual(select.env, {
-    BASE_SHA: "${{ github.event.pull_request.base.sha }}",
-    HEAD_SHA: "${{ github.event.pull_request.head.sha }}",
-  });
-  // The classifier's two commits; --no-renames also lists the old path of a renamed document.
-  assert.ok(select.run.includes('git fetch --no-tags --depth=1 origin "$BASE_SHA" "$HEAD_SHA"'));
-  assert.ok(
-    select.run.includes(
-      'git diff --name-only --no-renames "$BASE_SHA" "$HEAD_SHA" > changed-files.txt'
-    )
+  assert.equal(select.env, undefined);
+  // HEAD^1 is the base tip, HEAD^2 the pull request head; --no-renames also lists the old path
+  // of a renamed document. A HEAD with one parent fails the step before any list is written.
+  const guard = select.run.indexOf('git rev-parse --verify --quiet "HEAD^2"');
+  const diff = select.run.indexOf(
+    'git diff --name-only --no-renames "HEAD^1" HEAD > changed-files.txt'
   );
+  assert.ok(guard >= 0, "the step proves HEAD is a two-parent merge");
+  assert.ok(diff > guard, "and only then reads the diff");
+  assert.match(select.run.slice(guard, diff), /\bexit 1\b/);
   assert.ok(
     select.run.includes(
       "node scripts/quality/select-doc-pinned-tests.mjs changed-files.txt > doc-pinned-tests.txt"
@@ -447,6 +475,116 @@ test("the doc-pinned job reads the pull request only through env, and runs the b
     assert.equal(scope.DATA_DIR, undefined);
     assert.equal(scope.INITIAL_PASSWORD, undefined);
   }
+});
+
+// The step's own shell, on a toy repository: the real selector and runner scripts, a base that
+// moved after the pull request branched, and GitHub's merge commit of the two.
+function docPinnedSandbox(t) {
+  const repo = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
+  const root = mkdtempSync(join(tmpdir(), "doc-pinned-step-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const git = (...args) => {
+    const run = spawnSync(
+      "git",
+      [
+        "-c",
+        "user.name=t",
+        "-c",
+        "user.email=t@example.invalid",
+        "-c",
+        "commit.gpgsign=false",
+        ...args,
+      ],
+      { cwd: root, encoding: "utf8" }
+    );
+    assert.equal(run.status, 0, `git ${args.join(" ")}: ${run.stderr}`);
+    return run.stdout.trim();
+  };
+  const put = (file, text) => {
+    mkdirSync(dirname(join(root, file)), { recursive: true });
+    writeFileSync(join(root, file), text);
+  };
+  for (const file of [
+    "package.json",
+    "vitest.config.ts",
+    "vitest.mcp.config.ts",
+    "scripts/quality/select-doc-pinned-tests.mjs",
+    "scripts/quality/run-doc-pinned-tests.mjs",
+    "scripts/quality/classify-pr-changes.mjs",
+    "scripts/quality/lib/pathLiteralEdges.mjs",
+  ]) {
+    mkdirSync(dirname(join(root, file)), { recursive: true });
+    cpSync(join(repo, file), join(root, file));
+  }
+  put("AGENTS.md", "agents v1\n");
+  put("docs/GUIDE.md", "guide v1\n");
+  put("src/lib/value.ts", "export const value = 1;\n");
+  put("tests/unit/reads-agents.test.mjs", 'const text = read("AGENTS.md");\n');
+  put("tests/unit/reads-guide.test.mjs", 'const text = read("docs/GUIDE.md");\n');
+  git("init", "-q", "-b", "base");
+  git("add", "-A");
+  git("commit", "-q", "-m", "base");
+  // The pull request: one document.
+  git("checkout", "-q", "-b", "pr");
+  put("AGENTS.md", "agents v2\n");
+  git("commit", "-q", "-am", "docs: edit AGENTS.md");
+  const head = git("rev-parse", "HEAD");
+  // Meanwhile the base moved: code and another document, neither part of the pull request.
+  git("checkout", "-q", "base");
+  put("src/lib/value.ts", "export const value = 2;\n");
+  put("docs/GUIDE.md", "guide v2\n");
+  git("commit", "-q", "-am", "feat: base moved");
+  // refs/pull/N/merge: first parent the base tip, second parent the pull request head.
+  git("merge", "-q", "--no-ff", "-m", "Merge pr into base", "pr");
+  const merge = git("rev-parse", "HEAD");
+  assert.equal(git("rev-parse", "HEAD^2"), head);
+  const step = workflow.jobs["test-doc-pinned"].steps.find((step) => step.id === "select");
+  const runStep = (commit) => {
+    git("checkout", "-q", "--detach", commit);
+    for (const file of ["changed-files.txt", "doc-pinned-tests.txt", "output.txt", "summary.md"])
+      rmSync(join(root, file), { force: true });
+    const { NODE_TEST_CONTEXT: _context, ...parent } = process.env;
+    const run = spawnSync("bash", ["--noprofile", "--norc", "-eo", "pipefail", "-c", step.run], {
+      cwd: root,
+      encoding: "utf8",
+      env: {
+        ...parent,
+        GITHUB_OUTPUT: join(root, "output.txt"),
+        GITHUB_STEP_SUMMARY: join(root, "summary.md"),
+      },
+    });
+    const read = (file) =>
+      existsSync(join(root, file)) ? readFileSync(join(root, file), "utf8") : null;
+    return {
+      run,
+      changed: read("changed-files.txt"),
+      selected: read("doc-pinned-tests.txt"),
+      output: read("output.txt"),
+    };
+  };
+  return { head, merge, runStep, git };
+}
+
+test("the doc-pinned select step lists what the PR changes on top of the base tip", (t) => {
+  const { merge, runStep } = docPinnedSandbox(t);
+  const { run, changed, selected, output } = runStep(merge);
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  // Not src/lib/value.ts and not docs/GUIDE.md: the base changed those, the PR did not. The
+  // classifier's base.sha..head.sha diff would list both, reversed.
+  assert.equal(changed, "AGENTS.md\n");
+  assert.equal(selected, "tests/unit/reads-agents.test.mjs\n");
+  assert.equal(output, "count=1\n");
+});
+
+test("the doc-pinned select step fails closed when HEAD is not a two-parent merge", (t) => {
+  const { head, runStep } = docPinnedSandbox(t);
+  const { run, changed, selected, output } = runStep(head);
+  assert.notEqual(run.status, 0, "a single-parent HEAD must not read as an empty, green selection");
+  assert.match(run.stdout + run.stderr, /merge commit/);
+  // Nothing a later step could read as "nothing selected".
+  assert.equal(changed, null);
+  assert.equal(selected, null);
+  assert.equal(output, null);
 });
 
 // 2026-11-28: integration ran only in the omni-queue batch, so a PR that broke it was green on
