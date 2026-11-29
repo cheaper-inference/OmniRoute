@@ -287,6 +287,7 @@
     "retentionOpt": "Chỉ giữ lại N bản sao lưu gần nhất",
     "passphrasePrompt": "Mật khẩu mã hóa:",
     "noPassphrase": "Cần có mật khẩu cho bản sao lưu được mã hóa.",
+    "restoreDecryptFailed": "Sao lưu {name} không thể giải mã (mật khẩu sai hoặc tệp bị hỏng); không có gì được thay đổi.",
     "cloudFailed": "Cảnh báo: tải lên đám mây không thành công. Bản sao lưu cục bộ đã được lưu.",
     "cloudUploaded": "Đã tải bản sao lưu lên đám mây: {url}",
     "auto": {
@@ -973,7 +974,8 @@
       "description": "Quản lý cấu hình phục hồi",
       "threshold": "Ngưỡng lỗi",
       "resetTimeout": "Thời gian chờ đặt lại tính bằng ms",
-      "baseCooldown": "Thời gian chờ cơ sở tính bằng ms"
+      "baseCooldown": "Thời gian chờ cơ sở tính bằng ms",
+      "p2cLatencyWeight": "trọng số độ trễ p2c, 0 (tắt) đến 20"
     }
   },
   "nodes": {
@@ -1283,7 +1285,9 @@
     "description": "Khởi chạy Claude Code trỏ đến OmniRoute (cục bộ hoặc từ xa, với --profile)",
     "token": "Token mà ứng dụng Claude cần gửi (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "Không thể truy cập OmniRoute tại {port}. Hãy khởi động bằng 'omniroute serve'.",
-    "notFound": "Không tìm thấy CLI 'claude' trong PATH."
+    "notFound": "Không tìm thấy CLI 'claude' trong PATH.",
+    "toolsHelp": "Khởi chạy công cụ mã hoá (tự động khởi động gateway, danh sách mô hình từ các nhà cung cấp đã kết nối của bạn):\n  omniroute launch <tool> [options] [-- toolArgs...]\n  omniroute launch --list           liệt kê các công cụ có thể khởi chạy\n  omniroute launch <tool> --help    các tùy chọn cho việc khởi chạy công cụ (--model, --all-models, ...)\n\nNếu không có tên công cụ, khởi chạy sẽ mở Claude Code với các tùy chọn trên (đã lỗi thời).",
+    "gatewayDescription": "Kiểm tra hoặc điều khiển gateway mà omniroute launch đã khởi động"
   },
   "run": {
     "description": "Khởi chạy một CLI được hỗ trợ thông qua OmniRoute"
