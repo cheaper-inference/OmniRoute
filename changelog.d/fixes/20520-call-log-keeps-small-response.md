@@ -1,0 +1,1 @@
+- **fix(logging):** When pipeline capture is off (the default), a call-log artifact over the size cap now drops only the request body if that is enough to fit, so a small upstream error response, such as an OpenRouter 422, stays in the log detail (refs [#20520](https://github.com/cheaper-inference/OmniRoute/issues/20520)) — thanks @domenicomassafra
