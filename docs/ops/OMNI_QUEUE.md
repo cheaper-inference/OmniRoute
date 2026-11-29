@@ -1350,6 +1350,63 @@ with `; re-run refused (<status>)`, and the batch is classified in the same tick
   treated as PR-red. In this repository node:test and vitest emit no failure annotations, so the
   check-name match is the usual one.
 
+### Suspects of a red candidate (a hint)
+
+When a candidate is classified red because of its PRs (`pr-red`, after the re-run of its failed
+jobs when one was due), the tick names, for each failed job, the PR or PRs the job's failure points
+at, and writes them into that candidate's `checks-red` event as `suspects` (see [Structured
+fields](#structured-fields)). The rules are in `scripts/merge-queue/suspects.mjs`; the tick calls
+them from `requestSuspects` and `attachSuspects` in `scripts/merge-queue/tick.mjs`.
+
+It is a hint and nothing else. No label is added or removed, no PR is withdrawn, and the bisection
+runs in its usual order. The dashboard shows it (see [Dashboard](#dashboard)); the person who reads
+it decides what to do.
+
+The rules are tried in this order, and the first one that names someone answers for that job, with
+every PR it names:
+
+1. **R1**: a repository path that the failure text cites is a file of the PR.
+2. **R2**: the PR changes the test file that failed.
+3. **R3s**: a path literal that the failing test names in its own source (its module level and the
+   top-level test blocks that failed) is a file or a module of the PR. A directory does not count.
+4. **R4**: a route literal of a failing Playwright spec resolves to a route folder of `src/app`
+   that holds a file of the PR.
+
+When no rule names anyone, the event carries `suspects: []`.
+
+The failing test and its messages come from the job log: the check run annotations only say
+`Process completed with exit code 1`. For each red candidate the tick reads at most:
+
+- the log of each failed job, aggregate gates (`aggregateChecks`) left out, for at most 4 jobs
+  (with more, it reads nothing). Of each log it keeps the last 1 MiB, read as a stream, and gives up
+  past 64 MiB. GitHub answers `GET /actions/jobs/{id}/logs` with a redirect to a download URL,
+  which the tick reads without the token: 2 requests per log;
+- the source of the failing tests of the jobs that R1 and R2 leave silent, at the candidate SHA
+  (contents API), for at most 10 files (with more, it records nothing). A file over 1 MB costs a
+  second request for its blob;
+- the files of `src/app` at that SHA, once, only when a failing Playwright spec is still silent: 2
+  requests (the listing of `src`, then the recursive tree of `src/app`).
+
+All of it must answer within 60 s. The PRs' files come from the snapshot the tick takes of every
+queued PR anyway, so they cost nothing. A red candidate therefore costs 2 to 8 requests for the
+logs, up to 10 for the sources and 2 for `src/app`: 20 at most, plus a blob request per source
+over 1 MB. A bisection segment that turns red costs the same again. A green candidate, an
+infrastructure red, a base red and a hang read nothing.
+
+No field is written when a read fails, the budget is exceeded, the time limit passes, or a PR's
+files were not read this tick at the candidate's head. The tick then logs one line
+(`<batch>: suspects not computed (hint only): <why>`) and goes on as it would without the hint. A
+red batch parked behind a base check gets no suspects either: the `pr-red` that settles it
+records no new `checks-red` event.
+
+The rules were measured offline on the red jobs of the first attempt of each red root batch from
+2026-11-25 to 2026-11-29. Of the 8 jobs that a culprit PR made red, 7 named that PR alone. None
+named a wrong PR, and the 4 controls (a flaky test, a red base in two jobs, an infrastructure
+failure) stayed silent. The one silent culprit job was an integration test that reaches the
+changed module through the server, which would need a dependency map. On the 44 green batches of
+the same period, the same failing tests named someone in 31 of 484 pairs (6.4%). A PR that touches
+what a test reads has not necessarily broken it, which is why the field is only a hint.
+
 ## State
 
 The queue state lives on the branch `omni-queue-state` (`STATE_BRANCH`), one JSON file per base:
@@ -1533,7 +1590,11 @@ the body changed (the `Last change` footer line aside). From top to bottom:
 - the stored land-status withdrawals, when either list holds entries:
   `Stored land-status withdrawals (retried on every tick): <n> in landWithdrawals, <m> in landWithdrawalsOverflow.`;
 - **In flight**: the batch or base check, its lane, stage, start and infra retries, the candidate
-  with a link to its checks, the base, the PRs, a parked red batch and a bisection;
+  with a link to its checks, the base, the PRs, a parked red batch and a bisection. Under a
+  bisection, one line with the suspects of the newest `checks-red` event of that bisection, when
+  it names someone: `Suspects: #N (rule R2: changes the test: …) in Unit Tests (3/8)` (see
+  [Suspects of a red candidate](#suspects-of-a-red-candidate-a-hint)). A hint, printed without any
+  mention;
 - **Queue**: every labeled PR, eligible first. The status of a PR that is not eligible says who
   must act and since when, then its reasons: `needs an approver, since <time>: …`,
   `needs the author, since <time>: …`, `needs an approver and the author, since <time>: …` or
@@ -1701,6 +1762,12 @@ write an event that fails the save.
       retry, a hang bisection, an `infra` or `base-red` verdict, a candidate whose runs were
       re-run already), or it was due and the candidate's other runs had not concluded by
       `checksTimeoutMinutes`.
+- `checks-red` of a candidate classified red because of its PRs: `suspects`, one
+  `{job, rule, prs, evidence}` per failed job that points at someone (see [Suspects of a red
+  candidate](#suspects-of-a-red-candidate-a-hint)). `rule` is `R1`, `R2`, `R3s` or `R4`, `prs`
+  the PRs that rule names, and `evidence` a short reason of at most 160 characters. `[]` means
+  computed and nobody named; no field means not computed (another verdict, a failed read, the
+  budget). A hint: nothing in the queue acts on it.
 - `checks-green` and `checks-red`, when the verdict read the result of a re-run of the candidate's
   jobs: `afterRerun: true`, and `rerunChecks` (the checks that were re-run, without shard suffix)
   when the queue knows which. A `checks-green` with `afterRerun` is a false red: the jobs that
@@ -3447,6 +3514,12 @@ flight, and a bisection that started as one segment, are stored as a bisection w
 which the code before the merge loads and finishes (green: it lands; red: it is split in halves).
 After a rollback the queue simply tests one candidate per leftover half again, and no longer
 re-reads the root batch before the first split.
+
+The suspects of a red candidate (see [Suspects of a red candidate](#suspects-of-a-red-candidate-a-hint))
+need no step either, in either direction. They add no event type, no state field and no
+configuration key, only `suspects`, one more structured field of `checks-red`: the code before it
+loads that field and carries it along unread, and the events it writes have none. To take the
+change back, revert its commits; nothing is left to clean in the state.
 
 The archive is no file: it is read from the commits of the state file, which the older code keeps
 writing in the same way, and its CLI simply has no `--archive`.
