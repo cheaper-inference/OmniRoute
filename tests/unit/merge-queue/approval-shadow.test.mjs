@@ -149,7 +149,7 @@ function fixture() {
         { oid: "b".repeat(40), committedDate: T(0.5), statuses: [approval(1.01)] },
       ],
     },
-    // culprit: in red batch b2, dequeued
+    // culprit: in red batch b2, the bisection's verdict
     {
       number: 2,
       files: [file("docs/x.md")],
@@ -182,13 +182,22 @@ function fixture() {
       timeline: [labeled(-30), labeled(6), unlabeled(7, "omni-queue", true)],
       commits: [],
     },
+    // left red batch b1 by a push, no verdict
+    {
+      number: 6,
+      files: [file("src/d.ts")],
+      author: "diegosouzapw",
+      timeline: [labeled(1)],
+      commits: [],
+    },
   ];
   const events = [
-    { at: T(1.5), type: "batch-started", batchId: "b1", prs: [1, 2] },
-    { at: T(2.5), type: "checks-red", batchId: "b1", prs: [1, 2], detail: "Gate / CI, Lint" },
+    { at: T(1.5), type: "batch-started", batchId: "b1", prs: [1, 2, 6] },
+    { at: T(2.5), type: "checks-red", batchId: "b1", prs: [1, 2, 6], detail: "Gate / CI, Lint" },
+    { at: T(2.55), type: "pr-dequeued", batchId: "b1", prs: [6], detail: "withdrawn: head moved" },
     { at: T(2.6), type: "batch-started", batchId: "b2", prs: [2] },
     { at: T(3.5), type: "checks-red", batchId: "b2", prs: [2], detail: "Unit Tests (1/8)" },
-    { at: T(3.6), type: "pr-dequeued", batchId: "b2", prs: [2], detail: "withdrawn: head moved" },
+    { at: T(3.6), type: "culprit-found", batchId: "b2", prs: [2], detail: "Unit Tests (1/8)" },
     { at: T(4), type: "batch-started", batchId: "b3", prs: [1] },
     { at: T(5), type: "landed", batchId: "b3", prs: [1], sha: "d".repeat(40) },
     { at: T(8), type: "pr-dequeued", batchId: "b9", prs: [5], detail: "withdrawn: label" },
@@ -196,14 +205,19 @@ function fixture() {
   return { pulls, events };
 }
 
-test("indexHistory: a dequeue from a batch already red is a culprit, with the red jobs", () => {
+test("indexHistory: only a bisection verdict is a culprit; leaving a red batch is recorded apart", () => {
   const { events } = fixture();
   const idx = indexHistory(events);
   assert.deepEqual(
     idx.get(2).culprits.map((c) => [c.batchId, c.jobs]),
     [["b2", "Unit Tests (1/8)"]]
   );
-  assert.equal(idx.get(5).culprits.length, 0, "b9 never went red");
+  assert.equal(idx.get(6).culprits.length, 0);
+  assert.deepEqual(
+    idx.get(6).leftRed.map((c) => [c.batchId, c.jobs]),
+    [["b1", "Gate / CI, Lint"]]
+  );
+  assert.equal(idx.get(5).leftRed.length, 0, "b9 never went red");
   assert.deepEqual(
     idx.get(1).batches.map((b) => b.batchId),
     ["b1", "b3"]
@@ -214,7 +228,7 @@ test("buildEntries: one record per label entry, with SHA, batches, tier and the 
   const { pulls, events } = fixture();
   const entries = buildEntries(pulls, events, { config, since: SINCE });
   const by = (pr, i = 1) => entries.find((e) => e.pr === pr && e.entryIndex === i);
-  assert.equal(entries.length, 6, "the label of #5 before the range is not an entry");
+  assert.equal(entries.length, 7, "the label of #5 before the range is not an entry");
 
   const landed = by(1);
   assert.equal(landed.outcome, "landed");
@@ -250,6 +264,12 @@ test("buildEntries: one record per label entry, with SHA, batches, tier and the 
   assert.equal(removed.entryIndex, 2);
   assert.equal(removed.outcome, "queue-removed");
   assert.equal(removed.verdict, null);
+  assert.equal(removed.removedByQueue, "bot");
+
+  assert.equal(by(6).outcome, "left-red-batch");
+  assert.equal(by(6).culpritBatch, "b1");
+  assert.equal(by(6).verdict, null, "no verdict: not a culprit");
+  assert.equal(by(6).agreement, null);
 });
 
 test("buildEntries: --until bounds the entries", () => {
@@ -257,17 +277,17 @@ test("buildEntries: --until bounds the entries", () => {
   const entries = buildEntries(pulls, events, { config, since: SINCE, until: T(2) });
   assert.deepEqual(
     entries.map((e) => e.pr),
-    [1, 2, 3]
+    [1, 2, 3, 6]
   );
 });
 
 test("summarize: distribution, agreement, culprit rate and the SPRT on tested entries", () => {
   const { pulls, events } = fixture();
   const s = summarize(buildEntries(pulls, events, { config, since: SINCE }));
-  assert.equal(s.entries, 6);
-  assert.equal(s.pulls, 5);
+  assert.equal(s.entries, 7);
+  assert.equal(s.pulls, 6);
   assert.equal(s.tiers.L0.entries, 1);
-  assert.equal(s.tiers.L1.entries, 3);
+  assert.equal(s.tiers.L1.entries, 4);
   assert.equal(s.tiers.L3.entries, 2);
   assert.equal(s.tiers.L1.agreementRate, 0.5);
   assert.equal(s.l0Classes.docs.incidents, 1);
@@ -279,6 +299,119 @@ test("summarize: distribution, agreement, culprit rate and the SPRT on tested en
   assert.equal(s.sprt.culprits, 1);
   assert.equal(s.sprt.decision, "continue");
   assert.equal(s.landedWithProtectedMismatch, 0);
+  // The upper bound also reads #6 (left red batch b1) as a culprit, as G02 counted.
+  assert.equal(s.upperBound.tested, 3);
+  assert.equal(s.upperBound.culprits, 2);
+  assert.equal(s.entriesWithFinalHeadFiles, 7, "no fixture carries a head SHA or compare data");
+});
+
+// Review S1 to S4 (READY/review/approval-shadow-proofs.test.mjs), with the corrected reading.
+const unlabeledBot = (h) => unlabeled(h, "omni-queue", true);
+
+test("S1: co-members of a red batch that leave for already-in-base or base-conflict are no culprits", () => {
+  const events = [
+    { at: T(1), type: "batch-started", batchId: "b1", prs: [10, 11, 12] },
+    { at: T(2), type: "checks-red", batchId: "b1", prs: [10, 11, 12], detail: "Unit Tests (1/8)" },
+    { at: T(2.1), type: "culprit-found", batchId: "b1", prs: [10] },
+    { at: T(2.2), type: "pr-dequeued", batchId: "b1", prs: [11], detail: "already-in-base" },
+    { at: T(2.3), type: "pr-dequeued", batchId: "b1", prs: [12], detail: "base-conflict" },
+  ];
+  const pulls = [10, 11, 12].map((n) => ({
+    number: n,
+    files: [file("src/x" + n + ".ts")],
+    author: "diegosouzapw",
+    timeline: [labeled(0.5), unlabeledBot(2.4)],
+    commits: [],
+    mergedAt: n === 11 ? T(2.15) : null,
+  }));
+  const entries = buildEntries(pulls, events, { config, since: SINCE });
+  assert.deepEqual(Object.fromEntries(entries.map((e) => [e.pr, e.outcome])), {
+    10: "culprit",
+    11: "landed",
+    12: "queue-removed",
+  });
+  assert.equal(summarize(entries).culprits, 1);
+});
+
+test("S2: each entry is classified from the files of the head it approved", () => {
+  const head1 = "1".repeat(40);
+  const head2 = "2".repeat(40);
+  const pull = {
+    number: 20,
+    author: "diegosouzapw",
+    headSha: head2,
+    files: [file("docs/a.md"), file("src/lib/db/core.ts")],
+    filesBySha: { [head1]: { files: [file("docs/a.md")], complete: true } },
+    timeline: [labeled(1), unlabeledBot(2), labeled(3)],
+    commits: [
+      { oid: head1, committedDate: T(0), statuses: [approval(1.01)] },
+      { oid: head2, committedDate: T(2.5), statuses: [approval(3.01)] },
+    ],
+    mergedAt: T(5),
+  };
+  const [e1, e2] = buildEntries([pull], [], { config, since: SINCE });
+  assert.equal(e1.sha, head1);
+  assert.equal(e1.tier, "L0");
+  assert.equal(e1.filesAt, "entry-head");
+  assert.equal(e2.sha, head2);
+  assert.equal(e2.tier, "L2");
+  assert.equal(e2.filesAt, "entry-head");
+  // Without the files of the approved head the entry says it is approximate.
+  const [approx] = buildEntries([{ ...pull, filesBySha: {} }], [], { config, since: SINCE });
+  assert.equal(approx.filesAt, "final-head");
+  assert.equal(approx.tier, "L2");
+});
+
+test("S3: the approved head is the commit with the earliest approval status in the window", () => {
+  const ok = (h) => ({ context: "omni-queue/approval", state: "SUCCESS", createdAt: T(h) });
+  const pull = {
+    number: 30,
+    author: "diegosouzapw",
+    files: [file("src/a.ts")],
+    timeline: [labeled(1)],
+    mergedAt: null,
+    commits: [
+      { oid: "b".repeat(40), committedDate: T(0.5), statuses: [ok(1.5)] },
+      { oid: "a".repeat(40), committedDate: T(0), statuses: [ok(1.01)] },
+    ],
+  };
+  const [e] = buildEntries([pull], [], { config, since: SINCE });
+  assert.equal(e.sha, "a".repeat(40));
+  assert.equal(e.shaSource, "approval-status");
+});
+
+test("S4: under voice owner, a removal the queue made is told apart from the owner's", () => {
+  assert.equal(config.voice, "owner");
+  const base = { author: "diegosouzapw", files: [file("docs/a.md")], mergedAt: null, commits: [] };
+  const byOwnerLogin = unlabeled(2); // the queue writes with the owner's login
+  const viaHistory = { ...base, number: 40, timeline: [labeled(1), byOwnerLogin] };
+  const viaComment = {
+    ...base,
+    number: 41,
+    timeline: [
+      labeled(1),
+      byOwnerLogin,
+      { type: "queue-comment", at: T(1.99), key: "head-changed:abc" },
+    ],
+  };
+  const reallyOwner = { ...base, number: 42, timeline: [labeled(1), byOwnerLogin] };
+  const events = [
+    { at: T(2.01), type: "pr-dequeued", prs: [40], detail: "base-conflict" },
+    // the queue noticing the owner's removal is no removal by the queue
+    { at: T(2.02), type: "pr-dequeued", prs: [42], detail: "withdrawn: queue label removed" },
+  ];
+  const entries = buildEntries([viaHistory, viaComment, reallyOwner], events, {
+    config,
+    since: SINCE,
+  });
+  const by = Object.fromEntries(entries.map((e) => [e.pr, e]));
+  assert.equal(by[40].outcome, "queue-removed");
+  assert.equal(by[40].removedByQueue, "base-conflict");
+  assert.equal(by[40].agreement, null);
+  assert.equal(by[41].outcome, "queue-removed");
+  assert.equal(by[41].removedByQueue, "head-changed");
+  assert.equal(by[42].outcome, "owner-withdrew");
+  assert.equal(by[42].agreement, false);
 });
 
 // ───────────── statistics ─────────────
@@ -491,6 +624,49 @@ test("collectPulls: a single day over 1,000 results throws instead of dropping s
   );
 });
 
+test("collectPulls: reads the files of an approved head that is not the final one", async () => {
+  const old = "1".repeat(40);
+  const { graphql } = fakeGraphql({
+    searchPages: () => ({ nodes: [node(8, [["omni-queue", T(1)]])] }),
+    details: {
+      PR_8: detail(8, {
+        headRefOid: "2".repeat(40),
+        baseRefName: "release/v1.2.3",
+        commits: {
+          nodes: [
+            {
+              commit: {
+                oid: old,
+                committedDate: T(0),
+                status: { contexts: [approval(1.01)] },
+              },
+            },
+          ],
+        },
+      }),
+    },
+  });
+  const asked = [];
+  const compare = async (base, sha) => {
+    asked.push([base, sha]);
+    return { files: [file("docs/a.md")], complete: true };
+  };
+  const pulls = await collectPulls(graphql, {
+    owner: "o",
+    repo: "r",
+    base: "release/v1.2.3",
+    since: SINCE,
+    until: null,
+    label: "omni-queue",
+    today: "2026-11-29",
+    compare,
+  });
+  assert.deepEqual(asked, [["release/v1.2.3", old]]);
+  const [entry] = buildEntries(pulls, [], { config, since: SINCE });
+  assert.equal(entry.filesAt, "entry-head");
+  assert.equal(entry.tier, "L0");
+});
+
 test("normalizePullNode: bots, missing fields, a cut timeline", () => {
   const n = normalizePullNode({
     id: "x",
@@ -503,6 +679,21 @@ test("normalizePullNode: bots, missing fields, a cut timeline", () => {
   assert.deepEqual(n.timeline, []);
   assert.deepEqual(n.files, []);
   assert.equal(n.filesTotal, null);
+  const withComments = normalizePullNode({
+    id: "y",
+    number: 10,
+    headRefOid: "f".repeat(40),
+    comments: {
+      nodes: [
+        { createdAt: T(1), body: "text\n\n<!-- omni-queue:conflict:abc123 -->" },
+        { createdAt: T(2), body: "a human comment" },
+      ],
+    },
+  });
+  assert.equal(withComments.headSha, "f".repeat(40));
+  assert.deepEqual(withComments.timeline, [
+    { type: "queue-comment", at: T(1), key: "conflict:abc123" },
+  ]);
 });
 
 // ───────────── CLI ─────────────

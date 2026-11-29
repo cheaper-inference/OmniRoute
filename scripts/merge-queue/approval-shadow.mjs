@@ -183,6 +183,48 @@ function l0ClassOf(path) {
   return null;
 }
 
+/** L3 reasons from the words of a code path (L3_PATH_WORDS). */
+function wordReasons(words, acc) {
+  for (const [reason, list] of Object.entries(L3_PATH_WORDS)) {
+    if (words.some((w) => list.includes(w))) acc.L3.add(reason);
+  }
+}
+
+/** Reasons a single file gives (added to the L3 and L2 sets of acc). */
+function fileReasons(f, config, acc) {
+  const path = f.path;
+  if (matchesAny(path, config.protectedPaths)) {
+    acc.protectedSurface = true;
+    acc.L3.add("protected-path");
+  }
+  for (const rule of L3_PATH_RULES) {
+    if (matchesAny(path, rule.globs)) acc.L3.add(rule.reason);
+  }
+  const test = isTestPath(path);
+  const words = pathWords(path);
+  if (!test && !isDocPath(path)) wordReasons(words, acc);
+  const changed = lower(f.changeType ?? "modified") !== "added";
+  if (test && changed) acc.L2.add("existing-test-changed");
+  if (changed && words.some((w) => ALLOWLIST_WORDS.includes(w))) acc.L2.add("allowlist-changed");
+  if (matchesAny(path, L2_CORE_GLOBS)) acc.L2.add("medium-risk-core");
+}
+
+/** Reasons the pull request as a whole gives: its file list and where its branch lives. */
+function pullReasons(pull, files, config, acc) {
+  if (pull.filesComplete === false) acc.L3.add("file-list-incomplete");
+  if (!files.length) acc.L3.add("no-files");
+  const authorIsApprover = config.approvers.some((a) => lower(a) === lower(pull.author));
+  if (pull.isCrossRepository && !authorIsApprover) acc.L3.add("fork-without-endorsement");
+  if (acc.lines > L1_MAX_LINES) acc.L2.add("over-" + L1_MAX_LINES + "-lines");
+}
+
+/** "docs", "i18n-mirror" or both joined by "+" when every file is mechanical; else null. */
+function l0ClassOfFiles(files) {
+  if (!files.length) return null;
+  const classes = new Set(files.map((f) => l0ClassOf(f.path)));
+  return classes.has(null) ? null : [...classes].sort(byCodeUnit).join("+");
+}
+
 /**
  * The tier of one pull request at one entry, with every reason found (the tier is the highest).
  * @param {{files: {path: string, additions?: number, deletions?: number, changeType?: string}[],
@@ -193,51 +235,17 @@ function l0ClassOf(path) {
  */
 export function classifyPull(pull, config) {
   const files = pull.files ?? [];
-  const reasons = { L3: new Set(), L2: new Set() };
   const lines = files.reduce((sum, f) => sum + (f.additions ?? 0) + (f.deletions ?? 0), 0);
-  let protectedSurface = false;
-  if (pull.filesComplete === false) reasons.L3.add("file-list-incomplete");
-  if (!files.length) reasons.L3.add("no-files");
-  const authorIsApprover = config.approvers.some((a) => lower(a) === lower(pull.author));
-  if (pull.isCrossRepository && !authorIsApprover) reasons.L3.add("fork-without-endorsement");
-  for (const f of files) {
-    const path = f.path;
-    if (matchesAny(path, config.protectedPaths)) {
-      protectedSurface = true;
-      reasons.L3.add("protected-path");
-    }
-    for (const rule of L3_PATH_RULES) {
-      if (matchesAny(path, rule.globs)) reasons.L3.add(rule.reason);
-    }
-    const test = isTestPath(path);
-    if (!test && !isDocPath(path)) {
-      const words = pathWords(path);
-      for (const [reason, list] of Object.entries(L3_PATH_WORDS)) {
-        if (words.some((w) => list.includes(w))) reasons.L3.add(reason);
-      }
-    }
-    const changed = lower(f.changeType ?? "modified") !== "added";
-    if (test && changed) reasons.L2.add("existing-test-changed");
-    if (changed && pathWords(path).some((w) => ALLOWLIST_WORDS.includes(w))) {
-      reasons.L2.add("allowlist-changed");
-    }
-    if (matchesAny(path, L2_CORE_GLOBS)) reasons.L2.add("medium-risk-core");
-  }
-  if (lines > L1_MAX_LINES) reasons.L2.add("over-" + L1_MAX_LINES + "-lines");
-  const classes = new Set(files.map((f) => l0ClassOf(f.path)));
-  const l0Class =
-    files.length && !classes.has(null) ? [...classes].sort(byCodeUnit).join("+") : null;
+  const acc = { L3: new Set(), L2: new Set(), protectedSurface: false, lines };
+  for (const f of files) fileReasons(f, config, acc);
+  pullReasons(pull, files, config, acc);
+  const base = { l0Class: null, protectedSurface: acc.protectedSurface, lines };
   const sorted = (set) => [...set].sort(byCodeUnit);
-  if (reasons.L3.size) {
-    return { tier: "L3", reasons: sorted(reasons.L3), l0Class: null, protectedSurface, lines };
-  }
-  if (l0Class) {
-    return { tier: "L0", reasons: ["mechanical:" + l0Class], l0Class, protectedSurface, lines };
-  }
-  if (reasons.L2.size) {
-    return { tier: "L2", reasons: sorted(reasons.L2), l0Class: null, protectedSurface, lines };
-  }
-  return { tier: "L1", reasons: ["low-risk"], l0Class: null, protectedSurface, lines };
+  if (acc.L3.size) return { ...base, tier: "L3", reasons: sorted(acc.L3) };
+  const l0Class = l0ClassOfFiles(files);
+  if (l0Class) return { ...base, tier: "L0", reasons: ["mechanical:" + l0Class], l0Class };
+  if (acc.L2.size) return { ...base, tier: "L2", reasons: sorted(acc.L2) };
+  return { ...base, tier: "L1", reasons: ["low-risk"] };
 }
 
 function byCodeUnit(a, b) {
@@ -247,142 +255,281 @@ function byCodeUnit(a, b) {
 const byAt = (a, b) => (toMs(a.at) ?? 0) - (toMs(b.at) ?? 0);
 
 /**
- * What the queue's history says about each pull request: the batches it was in, the red ones,
- * and when it left one as a culprit. A culprit is a "culprit-found" event, or a "pr-dequeued"
- * of a batch that already had a "checks-red" (the way every known culprit left so far: head
- * moved or label removed during the bisection, G02).
+ * pr-dequeued details by which a PR leaves a red batch on its own author's move (pushed, label
+ * removed, closed): how known culprits have left so far (tick.mjs, LEFTOVER_MERGING_WITHDRAWALS),
+ * but also how an innocent PR leaves. Without a bisection verdict they are "left-red-batch", not
+ * culprits; summarize counts them only in the upper bound.
+ */
+const AUTHOR_WITHDRAWALS = Object.freeze([
+  "withdrawn: head moved",
+  "withdrawn: queue label removed",
+  "withdrawn: closed",
+]);
+const isAuthorWithdrawal = (detail) =>
+  AUTHOR_WITHDRAWALS.some((prefix) => String(detail ?? "").startsWith(prefix));
+
+/** Queue events that come with the queue removing the label itself (tick.mjs, removeLabel). */
+function isQueueRemovalEvent(e) {
+  if (e.type === "culprit-found" || e.type === "landed") return true;
+  return e.type === "pr-dequeued" && !String(e.detail ?? "").startsWith("withdrawn:");
+}
+
+function historyRecord(byPr, n) {
+  const key = Number(n);
+  if (!byPr.has(key)) {
+    byPr.set(key, { batches: [], culprits: [], leftRed: [], landed: [], queueActions: [] });
+  }
+  return byPr.get(key);
+}
+
+function noteEvent(rec, e, redBatch) {
+  if (e.type === "batch-started") rec.batches.push({ batchId: e.batchId, at: e.at });
+  if (e.type === "landed") rec.landed.push({ batchId: e.batchId, at: e.at, sha: e.sha });
+  if (isQueueRemovalEvent(e)) rec.queueActions.push({ at: e.at, why: e.detail ?? e.type });
+  const found = { at: e.at, batchId: e.batchId ?? null, jobs: redBatch?.detail ?? null };
+  if (e.type === "culprit-found") {
+    rec.culprits.push({ ...found, jobs: e.detail ?? found.jobs, detail: e.detail ?? null });
+  } else if (e.type === "pr-dequeued" && redBatch && isAuthorWithdrawal(e.detail)) {
+    rec.leftRed.push({ ...found, detail: e.detail ?? null });
+  }
+}
+
+/**
+ * What the queue's history says about each pull request: the batches it was in, its bisection
+ * verdicts ("culprit-found": the only culprit), the red batches it left on its author's move
+ * (leftRed), and the moments the queue itself took the label off (queueActions).
  * @param {object[]} events   history events, any order
  */
 export function indexHistory(events) {
-  const sorted = [...(events ?? [])].sort(byAt);
   const red = new Map(); // batchId → last checks-red event
   const byPr = new Map();
-  const touch = (n) => {
-    const key = Number(n);
-    if (!byPr.has(key)) byPr.set(key, { batches: [], culprits: [], landed: [] });
-    return byPr.get(key);
-  };
-  for (const e of sorted) {
+  for (const e of [...(events ?? [])].sort(byAt)) {
     if (e.type === "checks-red" && e.batchId) red.set(e.batchId, e);
-    for (const n of e.prs ?? []) {
-      const rec = touch(n);
-      if (e.type === "batch-started") rec.batches.push({ batchId: e.batchId, at: e.at });
-      if (e.type === "landed") rec.landed.push({ batchId: e.batchId, at: e.at, sha: e.sha });
-      const redBatch = e.batchId ? red.get(e.batchId) : undefined;
-      const dequeuedFromRed = e.type === "pr-dequeued" && redBatch;
-      if (e.type === "culprit-found" || dequeuedFromRed) {
-        rec.culprits.push({
-          at: e.at,
-          batchId: e.batchId ?? null,
-          jobs: redBatch?.detail ?? null,
-          detail: e.detail ?? null,
-        });
-      }
-    }
+    const redBatch = e.batchId ? red.get(e.batchId) : undefined;
+    for (const n of e.prs ?? []) noteEvent(historyRecord(byPr, n), e, redBatch);
   }
   return byPr;
 }
 
 /**
- * The approval status the queue wrote right after an entry tells which head it approved: the
- * commit whose newest omni-queue/approval status was created inside [entry − 60 s, next entry).
- * Without one, the newest commit dated no later than the entry (shaSource "commit-date").
+ * The commit with the EARLIEST omni-queue/approval status inside [entry − 60 s, next entry):
+ * the status the label caused, written by approve.mjs right after it (a later one in the window
+ * belongs to a later push). GraphQL returns one status per context and commit, its newest.
  */
-function headAtEntry(commits, fromMs, toMs_) {
+function approvedCommit(commits, fromMs, toMs_) {
   let best = null;
   for (const c of commits ?? []) {
-    for (const s of c.statuses ?? []) {
-      if (s.context !== "omni-queue/approval") continue;
-      const ms = toMs(s.createdAt);
-      if (ms === null || ms < fromMs - 60_000 || ms >= toMs_) continue;
-      if (!best || ms < best.ms) best = { sha: c.oid, ms };
-    }
+    const s = (c.statuses ?? []).find((x) => x.context === "omni-queue/approval");
+    const ms = toMs(s?.createdAt);
+    const inside = ms !== null && ms >= fromMs - 60_000 && ms < toMs_;
+    if (inside && (!best || ms < best.ms)) best = { sha: c.oid, ms };
   }
-  if (best) return { sha: best.sha, shaSource: "approval-status" };
+  return best;
+}
+
+/** The newest commit dated no later than the entry. */
+function lastCommitBefore(commits, fromMs) {
   let dated = null;
   for (const c of commits ?? []) {
     const ms = toMs(c.committedDate);
     if (ms !== null && ms <= fromMs && (!dated || ms >= dated.ms)) dated = { sha: c.oid, ms };
   }
-  return dated ? { sha: dated.sha, shaSource: "commit-date" } : { sha: null, shaSource: "unknown" };
+  return dated;
+}
+
+/** The head an entry approved: by its approval status, else by commit date (approximate). */
+function headAtEntry(commits, fromMs, toMs_) {
+  const approved = approvedCommit(commits, fromMs, toMs_);
+  if (approved) return { sha: approved.sha, shaSource: "approval-status" };
+  const dated = lastCommitBefore(commits, fromMs);
+  if (dated) return { sha: dated.sha, shaSource: "commit-date" };
+  return { sha: null, shaSource: "unknown" };
 }
 
 const BAD_OUTCOMES = Object.freeze(["culprit", "owner-withdrew", "closed"]);
+
+/** A queue action counts for a label removal this close to it (same tick, two clocks). */
+export const QUEUE_SIGNAL_WINDOW_MS = 10 * 60_000;
+
+/** Comment keys the queue posts when it takes the label off (tick.mjs, eligibility.mjs). */
+const QUEUE_REMOVAL_COMMENTS = Object.freeze([
+  "head-changed",
+  "conflict",
+  "base-conflict",
+  "already-landed",
+  "culprit",
+  "landed",
+]);
 
 const inWindow = (at, fromMs, toMs_) => {
   const ms = toMs(at);
   return ms !== null && ms >= fromMs && ms < toMs_;
 };
+const near = (a, b) =>
+  Math.abs((toMs(a) ?? Infinity) - (toMs(b) ?? -Infinity)) <= QUEUE_SIGNAL_WINDOW_MS;
+
+/**
+ * Why the queue removed the label at this unlabel, or null when the owner (or a session under
+ * the owner's login) did. Under voice "owner" the queue removes labels with the owner's login,
+ * so the actor alone does not tell: a queue event of the PR (history) or a queue comment with a
+ * removal marker at the same moment does.
+ */
+function queueRemoval(unlabel, pull, hist) {
+  if (unlabel.actorIsBot) return "bot";
+  const action = (hist?.queueActions ?? []).find((a) => near(a.at, unlabel.at));
+  if (action) return action.why;
+  const comment = (pull.timeline ?? []).find(
+    (t) => t.type === "queue-comment" && near(t.at, unlabel.at)
+  );
+  const key = comment ? String(comment.key).split(":")[0] : null;
+  return QUEUE_REMOVAL_COMMENTS.includes(key) ? key : null;
+}
+
+/** The facts of one entry's window [fromMs, toMs_). */
+function entryFacts(ctx) {
+  const { fromMs, toMs_, pull, hist, config } = ctx;
+  const timeline = pull.timeline ?? [];
+  const within = (at) => inWindow(at, fromMs, toMs_);
+  const unlabel = timeline.find(
+    (t) => t.type === "unlabeled" && lower(t.label) === lower(config.label) && within(t.at)
+  );
+  return {
+    unlabel,
+    queueWhy: unlabel ? queueRemoval(unlabel, pull, hist) : null,
+    culprit: (hist?.culprits ?? []).find((c) => within(c.at)),
+    leftRed: (hist?.leftRed ?? []).find((c) => within(c.at)),
+    merged: pull.mergedAt && within(pull.mergedAt) ? pull.mergedAt : null,
+    closed: timeline.find((t) => t.type === "closed" && within(t.at)),
+    batches: (hist?.batches ?? []).filter((b) => within(b.at)),
+  };
+}
+
+/** [outcome, verdictAt] in order of precedence. */
+function outcomeOf(facts, hasNext) {
+  if (facts.culprit) return ["culprit", facts.culprit.at];
+  if (facts.merged) return ["landed", facts.merged];
+  if (facts.leftRed) return ["left-red-batch", facts.leftRed.at];
+  if (hasNext) return ["relabeled", null];
+  if (facts.unlabel && facts.queueWhy) return ["queue-removed", null];
+  if (facts.unlabel) return ["owner-withdrew", facts.unlabel.at];
+  if (facts.closed) return ["closed", facts.closed.at];
+  return ["open", null];
+}
+
+function protectedApprovedBy(pull, config, untilMs) {
+  const isApprover = (login) => config.approvers.some((a) => lower(a) === lower(login));
+  return (pull.timeline ?? []).some(
+    (t) =>
+      t.type === "labeled" &&
+      lower(t.label) === lower(config.protectedApprovalLabel) &&
+      isApprover(t.actor) &&
+      (toMs(t.at) ?? Infinity) < untilMs
+  );
+}
 
 /**
  * The owner's and the queue's decision on one entry, and whether the shadow tier agrees.
- *  outcome: landed · culprit · owner-withdrew (label removed by an approver, never relabeled,
- *  not merged) · relabeled (removed or invalidated, then labeled again: a new entry) ·
- *  queue-removed (the queue took the label off, not as a culprit) · closed · open
- *  verdict: good (landed) · bad (culprit, owner-withdrew, closed) · null (still open, relabeled,
- *  queue-removed: nothing decided yet)
+ *  outcome: landed · culprit (a bisection verdict, "culprit-found") · left-red-batch (left a red
+ *  batch by a push, a label removal or a close, no verdict) · relabeled (labeled again: a new
+ *  entry) · queue-removed (the queue took the label off: head changed, conflict, ...) ·
+ *  owner-withdrew (label removed by the owner, never relabeled, not merged) · closed · open
+ *  verdict: good (landed) · bad (culprit, owner-withdrew, closed) · null (nothing decided)
  *  agreement (L0 to L2 only: the tier would approve without a human): good → true, bad → false
  */
 function decide(entry, ctx) {
-  const { fromMs, toMs_, hasNext, pull, hist, config } = ctx;
-  const timeline = pull.timeline ?? [];
-  const label = lower(config.label);
-  const isApprover = (login) => config.approvers.some((a) => lower(a) === lower(login));
-  const unlabel = timeline.find(
-    (t) => t.type === "unlabeled" && lower(t.label) === label && inWindow(t.at, fromMs, toMs_)
-  );
-  const culprit = (hist?.culprits ?? []).find((c) => inWindow(c.at, fromMs, toMs_));
-  const merged = pull.mergedAt && inWindow(pull.mergedAt, fromMs, toMs_) ? pull.mergedAt : null;
-  const closed = timeline.find((t) => t.type === "closed" && inWindow(t.at, fromMs, toMs_));
-  const batches = (hist?.batches ?? []).filter((b) => inWindow(b.at, fromMs, toMs_));
-  const protectedEvents = timeline.filter(
-    (t) => t.type === "labeled" && lower(t.label) === lower(config.protectedApprovalLabel)
-  );
-  const protectedApproved = protectedEvents.some(
-    (t) => isApprover(t.actor) && (toMs(t.at) ?? Infinity) < (toMs(merged) ?? toMs_)
-  );
-  let outcome;
-  let verdictAt = null;
-  if (culprit) {
-    outcome = "culprit";
-    verdictAt = culprit.at;
-  } else if (merged) {
-    outcome = "landed";
-    verdictAt = merged;
-  } else if (hasNext) {
-    outcome = "relabeled";
-  } else if (unlabel && (unlabel.actorIsBot || !isApprover(unlabel.actor))) {
-    outcome = "queue-removed";
-  } else if (unlabel) {
-    outcome = "owner-withdrew";
-    verdictAt = unlabel.at;
-  } else if (closed) {
-    outcome = "closed";
-    verdictAt = closed.at;
-  } else {
-    outcome = "open";
-  }
+  const facts = entryFacts(ctx);
+  const [outcome, verdictAt] = outcomeOf(facts, ctx.hasNext);
   let verdict = null;
   if (outcome === "landed") verdict = "good";
   if (BAD_OUTCOMES.includes(outcome)) verdict = "bad";
-  const auto = entry.tier !== "L3";
-  let agreement = null;
-  if (auto && verdict) agreement = verdict === "good";
+  const agreement = entry.tier !== "L3" && verdict ? verdict === "good" : null;
+  const red = facts.culprit ?? facts.leftRed;
   return {
     outcome,
     verdict,
     verdictAt,
     agreement,
-    protectedApproved,
-    unlabeledAt: unlabel?.at ?? null,
-    unlabeledBy: unlabel?.actor ?? null,
-    mergedAt: merged,
-    batches: batches.map((b) => b.batchId),
-    culpritBatch: culprit?.batchId ?? null,
-    culpritJobs: culprit?.jobs ?? null,
-    tested: batches.length > 0,
+    protectedApproved: protectedApprovedBy(ctx.pull, ctx.config, toMs(facts.merged) ?? ctx.toMs_),
+    unlabeledAt: facts.unlabel?.at ?? null,
+    unlabeledBy: facts.unlabel?.actor ?? null,
+    removedByQueue: facts.queueWhy,
+    mergedAt: facts.merged,
+    batches: facts.batches.map((b) => b.batchId),
+    culpritBatch: red?.batchId ?? null,
+    culpritJobs: red?.jobs ?? null,
+    tested: facts.batches.length > 0,
   };
 }
+
+/**
+ * The files of the head an entry approved: from compare base...sha (collectPulls) when it is not
+ * the final head, else the final files; filesAt says which ("final-head" = approximate).
+ */
+function filesAtEntry(pull, sha) {
+  const atSha = sha ? pull.filesBySha?.[sha] : undefined;
+  if (atSha) return { files: atSha.files, filesComplete: atSha.complete, filesAt: "entry-head" };
+  const atHead = Boolean(sha) && sha === pull.headSha;
+  return {
+    files: pull.files ?? [],
+    filesComplete: pull.filesComplete,
+    filesAt: atHead ? "entry-head" : "final-head",
+  };
+}
+
+/**
+ * The label entries of one pull request inside [fromRange, toRange): each with its window up to
+ * the next entry, and the head it approved.
+ */
+export function entryWindows(pull, { label, fromRange, toRange }) {
+  const entries = (pull.timeline ?? [])
+    .filter((t) => t.type === "labeled" && lower(t.label) === lower(label))
+    .sort(byAt);
+  const out = [];
+  entries.forEach((ev, i) => {
+    const fromMs = toMs(ev.at);
+    if (fromMs === null || fromMs < fromRange || fromMs >= toRange) return;
+    const next = entries[i + 1];
+    const toMs_ = next ? (toMs(next.at) ?? Infinity) : Infinity;
+    const head = headAtEntry(pull.commits, fromMs, toMs_);
+    out.push({ ev, index: i + 1, fromMs, toMs_, hasNext: Boolean(next), ...head });
+  });
+  return out;
+}
+
+function entryRecord(pull, w, config) {
+  const at = filesAtEntry(pull, w.sha);
+  const shadow = classifyPull(
+    { ...pull, files: at.files, filesComplete: at.filesComplete },
+    config
+  );
+  return {
+    pr: pull.number,
+    entryAt: w.ev.at,
+    entryIndex: w.index,
+    labeledBy: w.ev.actor ?? null,
+    sha: w.sha,
+    shaSource: w.shaSource,
+    filesAt: at.filesAt,
+    title: pull.title ?? null,
+    author: pull.author ?? null,
+    authorKind: authorKind(pull, config),
+    session: null,
+    sessionHint: pull.headRefName ?? null,
+    isCrossRepository: Boolean(pull.isCrossRepository),
+    files: at.files.length,
+    lines: shadow.lines,
+    tier: shadow.tier,
+    reasons: shadow.reasons,
+    l0Class: shadow.l0Class,
+    protectedSurface: shadow.protectedSurface,
+  };
+}
+
+/** [since, until) as milliseconds, until open-ended when absent. */
+export const rangeOf = (since, until) => ({
+  fromRange: toMs(since) ?? 0,
+  toRange: until ? (toMs(until) ?? Infinity) : Infinity,
+});
 
 /**
  * One record per label entry.
@@ -392,51 +539,14 @@ function decide(entry, ctx) {
  */
 export function buildEntries(pulls, events, { config, since, until = null }) {
   const hist = indexHistory(events);
-  const fromRange = toMs(since) ?? 0;
-  const toRange = until ? (toMs(until) ?? Infinity) : Infinity;
-  const label = lower(config.label);
+  const range = { label: config.label, ...rangeOf(since, until) };
   const out = [];
   for (const pull of pulls) {
-    const entries = (pull.timeline ?? [])
-      .filter((t) => t.type === "labeled" && lower(t.label) === label)
-      .sort(byAt);
-    entries.forEach((ev, i) => {
-      const fromMs = toMs(ev.at);
-      if (fromMs === null || fromMs < fromRange || fromMs >= toRange) return;
-      const next = entries[i + 1];
-      const toMs_ = next ? (toMs(next.at) ?? Infinity) : Infinity;
-      const head = headAtEntry(pull.commits, fromMs, toMs_);
-      const shadow = classifyPull(pull, config);
-      const record = {
-        pr: pull.number,
-        entryAt: ev.at,
-        entryIndex: i + 1,
-        labeledBy: ev.actor ?? null,
-        sha: head.sha,
-        shaSource: head.shaSource,
-        title: pull.title ?? null,
-        author: pull.author ?? null,
-        authorKind: authorKind(pull, config),
-        session: null,
-        sessionHint: pull.headRefName ?? null,
-        isCrossRepository: Boolean(pull.isCrossRepository),
-        files: (pull.files ?? []).length,
-        lines: shadow.lines,
-        tier: shadow.tier,
-        reasons: shadow.reasons,
-        l0Class: shadow.l0Class,
-        protectedSurface: shadow.protectedSurface,
-      };
-      const decision = decide(record, {
-        fromMs,
-        toMs_,
-        hasNext: Boolean(next),
-        pull,
-        hist: hist.get(Number(pull.number)),
-        config,
-      });
-      out.push({ ...record, ...decision });
-    });
+    for (const w of entryWindows(pull, range)) {
+      const record = entryRecord(pull, w, config);
+      const ctx = { ...w, pull, hist: hist.get(Number(pull.number)), config };
+      out.push({ ...record, ...decide(record, ctx) });
+    }
   }
   return out.sort((a, b) => byAt({ at: a.entryAt }, { at: b.entryAt }) || a.pr - b.pr);
 }
@@ -463,17 +573,17 @@ export function sprt(observations, opts = {}) {
   let llr = 0;
   let culprits = 0;
   let n = 0;
+  let decision = "continue";
   for (const x of observations) {
     n += 1;
     if (x) culprits += 1;
     llr += x ? step1 : step0;
-    if (llr >= upper)
-      return { n, culprits, llr, lower: lowerBound, upper, decision: "p>=p1", decidedAt: n };
-    if (llr <= lowerBound) {
-      return { n, culprits, llr, lower: lowerBound, upper, decision: "p<=p0", decidedAt: n };
-    }
+    if (llr >= upper) decision = "p>=p1";
+    if (llr <= lowerBound) decision = "p<=p0";
+    if (decision !== "continue") break;
   }
-  return { n, culprits, llr, lower: lowerBound, upper, decision: "continue", decidedAt: null };
+  const decidedAt = decision === "continue" ? null : n;
+  return { n, culprits, llr, lower: lowerBound, upper, decision, decidedAt };
 }
 
 /** Wilson score interval (95%) of k successes in n. */
@@ -486,63 +596,95 @@ export function wilson(k, n, z = 1.959964) {
   return { p, low: Math.max(0, centre - half), high: Math.min(1, centre + half) };
 }
 
+const DECIDED = Object.freeze(["landed", "culprit"]);
+const DECIDED_UPPER = Object.freeze(["landed", "culprit", "left-red-batch"]);
+
+function addAgreement(target, e) {
+  if (e.agreement === true) target.agree += 1;
+  if (e.agreement === false) target.disagree += 1;
+}
+
+function addToTier(t, e) {
+  t.entries += 1;
+  t.outcomes[e.outcome] = (t.outcomes[e.outcome] ?? 0) + 1;
+  addAgreement(t, e);
+  if (!e.tested || !DECIDED.includes(e.outcome)) return;
+  t.tested += 1;
+  if (e.outcome === "culprit") t.culprits += 1;
+}
+
+function addToL0(l0Classes, e) {
+  const c = (l0Classes[e.l0Class] ??= { entries: 0, agree: 0, disagree: 0, incidents: 0 });
+  c.entries += 1;
+  addAgreement(c, e);
+  if (e.outcome === "culprit" || e.outcome === "left-red-batch") c.incidents += 1;
+}
+
+const rateOf = (c) => {
+  const decided = c.agree + c.disagree;
+  return decided ? c.agree / decided : null;
+};
+
+/**
+ * The culprit rate over the tested entries with a verdict, in the order of their verdicts:
+ * observations, totals, Wilson interval and SPRT. "bad" lists the outcomes read as 1 among the
+ * "kept" ones (the upper bound also reads a left red batch as a culprit, as G02 did).
+ */
+function culpritTest(entries, kept, bad, sprtOpts) {
+  const tested = entries
+    .filter((e) => e.tested && kept.includes(e.outcome))
+    .sort((a, b) => byAt({ at: a.verdictAt }, { at: b.verdictAt }));
+  const observations = tested.map((e) => (bad.includes(e.outcome) ? 1 : 0));
+  const culprits = observations.filter(Boolean).length;
+  return {
+    tested: observations.length,
+    culprits,
+    culpritRate: wilson(culprits, observations.length),
+    // n and culprits here stop where the test decided (decidedAt); the totals are above.
+    sprt: { ...SPRT_DEFAULTS, ...sprtOpts, ...sprt(observations, sprtOpts) },
+  };
+}
+
+const emptyTier = () => ({
+  entries: 0,
+  outcomes: {},
+  agree: 0,
+  disagree: 0,
+  tested: 0,
+  culprits: 0,
+});
+
 /** Distribution, agreement per tier and per L0 class, and the SPRT on the tested entries. */
 export function summarize(entries, opts = {}) {
-  const tiers = {};
-  for (const t of TIERS) {
-    tiers[t] = { entries: 0, outcomes: {}, agree: 0, disagree: 0, tested: 0, culprits: 0 };
-  }
+  const tiers = Object.fromEntries(TIERS.map((t) => [t, emptyTier()]));
   const l0Classes = {};
   for (const e of entries) {
-    const t = tiers[e.tier];
-    t.entries += 1;
-    t.outcomes[e.outcome] = (t.outcomes[e.outcome] ?? 0) + 1;
-    if (e.agreement === true) t.agree += 1;
-    if (e.agreement === false) t.disagree += 1;
-    if (e.tested && (e.outcome === "landed" || e.outcome === "culprit")) {
-      t.tested += 1;
-      if (e.outcome === "culprit") t.culprits += 1;
-    }
-    if (e.tier === "L0") {
-      const c = (l0Classes[e.l0Class] ??= { entries: 0, agree: 0, disagree: 0, incidents: 0 });
-      c.entries += 1;
-      if (e.agreement === true) c.agree += 1;
-      if (e.agreement === false) c.disagree += 1;
-      if (e.outcome === "culprit") c.incidents += 1;
-    }
+    addToTier(tiers[e.tier], e);
+    if (e.tier === "L0") addToL0(l0Classes, e);
   }
   for (const t of Object.values(tiers)) {
-    const decided = t.agree + t.disagree;
-    t.agreementRate = decided ? t.agree / decided : null;
+    t.agreementRate = rateOf(t);
     t.culpritRate = wilson(t.culprits, t.tested);
   }
   for (const c of Object.values(l0Classes)) {
-    const decided = c.agree + c.disagree;
-    c.agreementRate = decided ? c.agree / decided : null;
+    c.agreementRate = rateOf(c);
     c.readyForA2 =
       c.entries >= A2_MIN_ENTRIES &&
       c.incidents === 0 &&
       (c.agreementRate ?? 0) >= A2_MIN_AGREEMENT;
   }
-  const tested = entries
-    .filter((e) => e.tested && (e.outcome === "landed" || e.outcome === "culprit"))
-    .sort((a, b) => byAt({ at: a.verdictAt }, { at: b.verdictAt }));
-  const observations = tested.map((e) => (e.outcome === "culprit" ? 1 : 0));
-  const seq = sprt(observations, opts.sprt);
-  const culprits = observations.filter(Boolean).length;
   const protectedMismatch = entries.filter(
     (e) => e.protectedSurface !== e.protectedApproved && e.outcome === "landed"
   ).length;
   return {
     entries: entries.length,
     pulls: new Set(entries.map((e) => e.pr)).size,
+    entriesWithFinalHeadFiles: entries.filter((e) => e.filesAt === "final-head").length,
     tiers,
     l0Classes,
-    tested: observations.length,
-    culprits,
-    culpritRate: wilson(culprits, observations.length),
-    // n and culprits here stop where the test decided (decidedAt); the totals are above.
-    sprt: { ...SPRT_DEFAULTS, ...opts.sprt, ...seq },
+    ...culpritTest(entries, DECIDED, ["culprit"], opts.sprt),
+    // Upper bound: a PR that left a red batch on its author's move also counts as a culprit.
+    upperBound: culpritTest(entries, DECIDED_UPPER, ["culprit", "left-red-batch"], opts.sprt),
     landedWithProtectedMismatch: protectedMismatch,
   };
 }
@@ -556,12 +698,13 @@ const SEARCH_QUERY =
   " createdAt label { name } } } } } } } }";
 
 const PULL_FIELDS =
-  "id number title state mergedAt closedAt isCrossRepository headRefName baseRefName" +
+  "id number title state mergedAt closedAt isCrossRepository headRefName headRefOid baseRefName" +
   " author { __typename login }" +
   " files(first: 100) { totalCount pageInfo { hasNextPage endCursor } nodes { path additions" +
   " deletions changeType } }" +
   " commits(last: 100) { nodes { commit { oid committedDate status { contexts { context state" +
   " createdAt } } } } }" +
+  " comments(last: 100) { nodes { createdAt body } }" +
   " timelineItems(itemTypes: [LABELED_EVENT, UNLABELED_EVENT, CLOSED_EVENT, REOPENED_EVENT]," +
   " first: 250) { pageInfo { hasNextPage } nodes { __typename" +
   " ... on LabeledEvent { createdAt label { name } actor { __typename login } }" +
@@ -583,6 +726,9 @@ const TIMELINE_TYPES = {
   ReopenedEvent: "reopened",
 };
 
+/** The hidden marker of a queue comment (contracts.commentMarker): its key, or null. */
+const MARKER_RE = /<!-- omni-queue:([A-Za-z0-9:._-]{1,200}) -->/;
+
 const fileOf = (f) => ({
   path: f.path,
   additions: f.additions ?? 0,
@@ -590,9 +736,8 @@ const fileOf = (f) => ({
   changeType: f.changeType ?? null,
 });
 
-/** GraphQL PullRequest node → the shape buildEntries reads. */
-export function normalizePullNode(node) {
-  const timeline = (node.timelineItems?.nodes ?? [])
+function timelineOf(node) {
+  const events = (node.timelineItems?.nodes ?? [])
     .filter((t) => TIMELINE_TYPES[t?.__typename])
     .map((t) => ({
       type: TIMELINE_TYPES[t.__typename],
@@ -601,6 +746,16 @@ export function normalizePullNode(node) {
       actor: t.actor?.login ?? null,
       actorIsBot: t.actor?.__typename === "Bot",
     }));
+  // Queue comments (any author: under voice "owner" the queue writes as the owner).
+  for (const c of node.comments?.nodes ?? []) {
+    const m = MARKER_RE.exec(String(c?.body ?? ""));
+    if (m) events.push({ type: "queue-comment", at: c.createdAt, key: m[1] });
+  }
+  return events;
+}
+
+/** GraphQL PullRequest node → the shape buildEntries reads. */
+export function normalizePullNode(node) {
   return {
     id: node.id,
     number: node.number,
@@ -610,13 +765,14 @@ export function normalizePullNode(node) {
     closedAt: node.closedAt ?? null,
     isCrossRepository: Boolean(node.isCrossRepository),
     headRefName: node.headRefName ?? null,
+    headSha: node.headRefOid ?? null,
     baseRefName: node.baseRefName ?? null,
     author: node.author?.login ?? null,
     authorIsBot: node.author?.__typename === "Bot",
     files: (node.files?.nodes ?? []).map(fileOf),
     filesTotal: node.files?.totalCount ?? null,
     filesNext: node.files?.pageInfo?.hasNextPage ? node.files.pageInfo.endCursor : null,
-    timeline,
+    timeline: timelineOf(node),
     timelineComplete: !node.timelineItems?.pageInfo?.hasNextPage,
     commits: (node.commits?.nodes ?? []).map((c) => ({
       oid: c.commit?.oid,
@@ -629,63 +785,87 @@ export function normalizePullNode(node) {
 const DAY_MS = 24 * 60 * 60_000;
 const isoDay = (ms) => new Date(ms).toISOString().slice(0, 10);
 
+/** Has a label entry of "label" inside [fromMs, toMs_) (search result node). */
+function hasEntryIn(node, label, fromMs, toMs_) {
+  return (node.timelineItems?.nodes ?? []).some((t) => {
+    const ms = toMs(t.createdAt);
+    return lower(t.label?.name) === lower(label) && ms !== null && ms >= fromMs && ms < toMs_;
+  });
+}
+
+/**
+ * One search query, every page, into "wanted" (id → number); false, with nothing added, when it
+ * has more than the 1,000 results the search API returns.
+ */
+async function searchOnce(graphql, q, keep, wanted) {
+  let after = null;
+  for (let page = 0; ; page++) {
+    const result = (await graphql(SEARCH_QUERY, { q, after })).search;
+    if (page === 0 && result.issueCount > 1000) return false;
+    for (const n of result.nodes ?? []) if (keep(n)) wanted.set(n.id, n.number);
+    if (!result.pageInfo?.hasNextPage) return true;
+    after = result.pageInfo.endCursor;
+  }
+}
+
+/** The search over created days [fromDay, toDay], halved until each part fits. */
+async function searchCreated(graphql, query, keep, wanted, [fromDay, toDay]) {
+  if (await searchOnce(graphql, query + " created:" + fromDay + ".." + toDay, keep, wanted)) return;
+  const a = toMs(fromDay + "T00:00:00Z");
+  const b = toMs(toDay + "T00:00:00Z");
+  if (b - a < DAY_MS) throw new Error("more than 1000 pull requests created on " + fromDay);
+  const mid = a + Math.floor((b - a) / DAY_MS / 2) * DAY_MS;
+  await searchCreated(graphql, query, keep, wanted, [fromDay, isoDay(mid)]);
+  await searchCreated(graphql, query, keep, wanted, [isoDay(mid + DAY_MS), toDay]);
+}
+
+/** The rest of a file list longer than one page. */
+async function completeFiles(graphql, pull) {
+  let cursor = pull.filesNext;
+  while (cursor) {
+    const files = (await graphql(FILES_QUERY, { id: pull.id, after: cursor })).node?.files;
+    for (const f of files?.nodes ?? []) pull.files.push(fileOf(f));
+    cursor = files?.pageInfo?.hasNextPage ? files.pageInfo.endCursor : null;
+  }
+  pull.filesComplete = pull.filesTotal === null || pull.files.length >= pull.filesTotal;
+}
+
+/** The files of every approved head that is not the final head (compare base...sha). */
+async function addEntryFiles(pull, compare, range) {
+  pull.filesBySha = {};
+  if (!compare) return;
+  for (const w of entryWindows(pull, range)) {
+    if (!w.sha || w.sha === pull.headSha || pull.filesBySha[w.sha]) continue;
+    const got = await compare(pull.baseRefName, w.sha);
+    if (got) pull.filesBySha[w.sha] = got;
+  }
+}
+
 /**
  * Pull requests of the base updated since the first day, through the search API (at most 1,000
  * results per query: the created range is halved until each part fits), keeping those with a
- * label entry inside [since, until).
+ * label entry inside [since, until). With "compare" (base, sha) → {files, complete} | null, the
+ * files of each approved head that is not the final one are read too (entry-head files).
  * @param {(query: string, variables: object) => Promise<object>} graphql  returns "data"
  */
-export async function collectPulls(graphql, { owner, repo, base, since, until, label, today }) {
-  const fromMs = toMs(since);
-  const toMs_ = until ? toMs(until) : Infinity;
+export async function collectPulls(graphql, opts) {
+  const { owner, repo, base, since, until, label, today, compare } = opts;
+  const range = { label, ...rangeOf(since, until) };
+  const keep = (n) => hasEntryIn(n, label, range.fromRange, range.toRange);
+  const query =
+    "repo:" + owner + "/" + repo + " is:pr base:" + base + " updated:>=" + isoDay(range.fromRange);
   const wanted = new Map();
-  const searchPart = async (createdFrom, createdTo) => {
-    const range = createdFrom ? " created:" + createdFrom + ".." + createdTo : "";
-    const q =
-      "repo:" + owner + "/" + repo + " is:pr base:" + base + " updated:>=" + isoDay(fromMs) + range;
-    let after = null;
-    let first = true;
-    for (;;) {
-      const data = await graphql(SEARCH_QUERY, { q, after });
-      const page = data.search;
-      if (first && page.issueCount > 1000) return false;
-      first = false;
-      for (const n of page.nodes ?? []) {
-        const hit = (n.timelineItems?.nodes ?? []).some((t) => {
-          const ms = toMs(t.createdAt);
-          return lower(t.label?.name) === lower(label) && ms !== null && ms >= fromMs && ms < toMs_;
-        });
-        if (hit) wanted.set(n.id, n.number);
-      }
-      if (!page.pageInfo?.hasNextPage) return true;
-      after = page.pageInfo.endCursor;
-    }
-  };
-  const split = async (fromDay, toDay) => {
-    if (await searchPart(fromDay, toDay)) return;
-    const a = toMs(fromDay + "T00:00:00Z");
-    const b = toMs(toDay + "T00:00:00Z");
-    if (b - a < DAY_MS) throw new Error("more than 1000 pull requests created on " + fromDay);
-    const mid = a + Math.floor((b - a) / DAY_MS / 2) * DAY_MS;
-    await split(fromDay, isoDay(mid));
-    await split(isoDay(mid + DAY_MS), toDay);
-  };
-  if (!(await searchPart(null, null))) await split("2015-01-01", today);
-  const pulls = [];
+  if (!(await searchOnce(graphql, query, keep, wanted))) {
+    await searchCreated(graphql, query, keep, wanted, ["2015-01-01", today]);
+  }
   const ids = [...wanted.keys()];
+  const pulls = [];
   for (let start = 0; start < ids.length; start += 10) {
     const data = await graphql(NODES_QUERY, { ids: ids.slice(start, start + 10) });
-    for (const node of data.nodes ?? []) {
-      if (!node) continue;
+    for (const node of (data.nodes ?? []).filter(Boolean)) {
       const pull = normalizePullNode(node);
-      let cursor = pull.filesNext;
-      while (cursor) {
-        const more = await graphql(FILES_QUERY, { id: pull.id, after: cursor });
-        const files = more.node?.files;
-        for (const f of files?.nodes ?? []) pull.files.push(fileOf(f));
-        cursor = files?.pageInfo?.hasNextPage ? files.pageInfo.endCursor : null;
-      }
-      pull.filesComplete = pull.filesTotal === null || pull.files.length >= pull.filesTotal;
+      await completeFiles(graphql, pull);
+      await addEntryFiles(pull, compare, range);
       pulls.push(pull);
     }
   }

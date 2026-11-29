@@ -774,6 +774,29 @@ async function cmdWhy(ctx) {
   return 0;
 }
 
+/** GitHub's compare API returns at most this many files: a longer list is incomplete. */
+const COMPARE_MAX_FILES = 300;
+
+/**
+ * The files of base...sha (the PR's own change at that head), or null when GitHub cannot say:
+ * the entry then keeps the final files and is marked filesAt "final-head" (approximate).
+ */
+async function compareFiles(gh, baseRef, sha) {
+  let res;
+  try {
+    res = await gh.request("GET", `/repos/${gh.owner}/${gh.repo}/compare/${baseRef}...${sha}`);
+  } catch {
+    return null; // a vanished commit or a refused compare: approximate, never fatal
+  }
+  const files = (res.data?.files ?? []).map((f) => ({
+    path: f.filename,
+    additions: f.additions ?? 0,
+    deletions: f.deletions ?? 0,
+    changeType: String(f.status ?? "modified").toUpperCase(),
+  }));
+  return { files, complete: files.length < COMPARE_MAX_FILES };
+}
+
 /**
  * `approval-shadow` (plan A.1): every entry of the queue label on one base in the days asked
  * for, classified in shadow (approval-shadow.mjs), as JSON lines on stdout; --summary prints one
@@ -781,7 +804,8 @@ async function cmdWhy(ctx) {
  * state file's commits (the same budget as `history --archive`). Writes nothing.
  */
 async function cmdApprovalShadow(ctx) {
-  const { gh, config, flags, out, err, now } = ctx;
+  const { gh, config, flags, positionals, out, err, now } = ctx;
+  if (positionals.length) throw new UsageError("approval-shadow takes no positional arguments");
   const days = archiveDays({ ...flags, limit: undefined });
   let base;
   if (flags.base) base = requireManagedBase(config, flags.base);
@@ -810,6 +834,7 @@ async function cmdApprovalShadow(ctx) {
     until: range.to,
     label: config.label,
     today: now().slice(0, 10),
+    compare: (baseRef, sha) => compareFiles(gh, baseRef, sha),
   });
   const partial = pulls.filter((p) => !p.timelineComplete).map((p) => `#${p.number}`);
   if (partial.length) err(`warning: timeline cut at 250 events for ${partial.join(", ")}`);
@@ -904,9 +929,6 @@ export async function runCli(argv, deps = {}) {
       case "why":
         return await cmdWhy(ctx);
       case "approval-shadow":
-        if (positionals.length) {
-          throw new UsageError("approval-shadow takes no positional arguments");
-        }
         return await cmdApprovalShadow(ctx);
     }
   } catch (error) {
