@@ -3,54 +3,35 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b103",
+    "batchId": "b104",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b103-d125512f8f74",
-    "candidateSha": "d125512f8f740499596b738fc7d952026890f3eb",
-    "baseSha": "b26a616120692d445e5808dd374dfc27c4513d00",
-    "treeSha": "644ca3287b49e7e913d5a94d09836e23eae59dbf",
+    "candidateRef": "omni-queue/release-v3.8.55/b104-18674db84745",
+    "candidateSha": "18674db84745e48420c04ce8f6507540ed806acd",
+    "baseSha": "d125512f8f740499596b738fc7d952026890f3eb",
+    "treeSha": "1133ce354e9a0019a96053c9f806cd653a86d47b",
     "prs": [
       {
-        "n": 21460,
-        "head": "9a48b7abe4a6f149b9693b49cd28f22585cdfd6b",
-        "title": "fix(security): scope the staged secret scan so existing fixtures do not block commits",
+        "n": 21704,
+        "head": "6cb1561e12bb488b7cfc59cc3fbbcf7ab517c1f8",
+        "title": "chore(ci): land the omni-queue upgrade train (engine stack, CI holes, retry evidence, per-shard coverage)",
         "author": "diegosouzapw",
-        "labeledAt": "2026-11-28T15:59:12Z"
-      },
-      {
-        "n": 21452,
-        "head": "ac6958d593ed28c42da442ae50a5c1fb6ae83ebc",
-        "title": "fix(quality): block high-severity npm advisories in the dependency audit gate",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-28T15:59:41Z"
-      },
-      {
-        "n": 21425,
-        "head": "472096f49d1f4f3082f1850c1083953afe960072",
-        "title": "fix(catalog): keep LLM7's last published quota in the retired ledger",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-28T16:03:19Z"
+        "labeledAt": "2026-11-29T20:02:12Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-11-29T19:46:29.018Z",
+    "stage": "testing",
+    "startedAt": "2026-11-29T20:56:53.205Z",
     "attempts": 0,
     "bisect": null,
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.55/b103-d125512f8f74",
-      "requestedAt": "2026-11-29T20:35:37.955Z",
-      "afterMs": 1795984467000,
-      "runIds": [
-        46302768775
-      ],
-      "jobs": [
-        "Gate / Quality",
-        "Fast Quality Gates"
-      ]
-    },
-    "landAttempts": 1
+    "lane": "hotfix"
   },
   "baseChecks": [
+    {
+      "baseSha": "d125512f8f740499596b738fc7d952026890f3eb",
+      "ref": "omni-queue/release-v3.8.55/b103-d125512f8f74",
+      "status": "green",
+      "startedAt": "2026-11-29T19:46:29.018Z",
+      "signatures": []
+    },
     {
       "baseSha": "b26a616120692d445e5808dd374dfc27c4513d00",
       "ref": "omni-queue/release-v3.8.55/b102-b26a61612069",
@@ -113,13 +94,6 @@
       "status": "green",
       "startedAt": "2026-11-29T08:45:13.605Z",
       "signatures": []
-    },
-    {
-      "baseSha": "222067166143c62e4a9b3032af3bd521110bab54",
-      "ref": "omni-queue/release-v3.8.55/b92-222067166143",
-      "status": "green",
-      "startedAt": "2026-11-29T07:27:12.206Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -144,72 +118,15 @@
     }
   },
   "counters": {
-    "batchSeq": 103,
-    "ciRuns": 109,
-    "landedPrs": 123,
-    "landedBatches": 51,
+    "batchSeq": 104,
+    "ciRuns": 110,
+    "landedPrs": 126,
+    "landedBatches": 52,
     "redBatches": 21,
     "bisections": 8,
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-11-27T00:17:04.434Z",
-      "type": "flaky-rerun",
-      "batchId": "b58",
-      "prs": [
-        21356,
-        21351,
-        21341,
-        21358,
-        21295,
-        21306,
-        21313,
-        21359,
-        21337
-      ],
-      "sha": "1dd7e050a4d86287557fb077731a378391ad2f69",
-      "detail": "re-running the failed jobs of b58 once (Gate / CI, Unit Tests (3/8), Integration Tests (2/2)) before bisecting",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45915798583"
-    },
-    {
-      "at": "2026-11-27T00:50:58.534Z",
-      "type": "checks-red",
-      "batchId": "b58",
-      "prs": [
-        21356,
-        21351,
-        21341,
-        21358,
-        21295,
-        21306,
-        21313,
-        21359,
-        21337
-      ],
-      "sha": "1dd7e050a4d86287557fb077731a378391ad2f69",
-      "detail": "Gate / CI, Unit Tests (3/8), Integration Tests (2/2)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45919102204"
-    },
-    {
-      "at": "2026-11-27T00:50:58.535Z",
-      "type": "bisect-split",
-      "batchId": "b58",
-      "prs": [
-        21356,
-        21351,
-        21341,
-        21358,
-        21295,
-        21306,
-        21313,
-        21359,
-        21337
-      ],
-      "sha": "1dd7e050a4d86287557fb077731a378391ad2f69",
-      "detail": "batch of 9 red: testing #21356, #21351, #21341, #21358, #21295 first",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45919102204"
-    },
     {
       "at": "2026-11-27T00:51:18.527Z",
       "type": "batch-started",
@@ -2775,12 +2692,50 @@
         "Fast Quality Gates"
       ],
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46308532357"
+    },
+    {
+      "at": "2026-11-29T20:51:39.884Z",
+      "type": "land-blessed",
+      "batchId": "b103",
+      "prs": [
+        21460,
+        21452,
+        21425
+      ],
+      "sha": "d125512f8f740499596b738fc7d952026890f3eb",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46308532357"
+    },
+    {
+      "at": "2026-11-29T20:51:42.951Z",
+      "type": "landed",
+      "batchId": "b103",
+      "prs": [
+        21460,
+        21452,
+        21425
+      ],
+      "sha": "d125512f8f740499596b738fc7d952026890f3eb",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46308532357"
+    },
+    {
+      "at": "2026-11-29T20:56:56.821Z",
+      "type": "batch-started",
+      "batchId": "b104",
+      "prs": [
+        21704
+      ],
+      "sha": "18674db84745e48420c04ce8f6507540ed806acd",
+      "detail": "1 PR(s) on d125512f8f74; lane hotfix",
+      "labeledAt": {
+        "21704": "2026-11-29T20:02:12Z"
+      },
+      "kind": "root",
+      "lane": "hotfix",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46308532357"
     }
   ],
-  "updatedAt": "2026-11-29T20:51:37.225Z",
+  "updatedAt": "2026-11-29T20:56:59.160Z",
   "batchWindow": 3,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-11-29T20:51:37.224Z"
-  }
+  "laneStreak": 1
 }
