@@ -61,16 +61,16 @@ Quick reference for WCAG 2.2 AA conformance. Use `frontend-ui-engineering` while
 
 ### Buttons vs. Links
 
+<!-- prettier-ignore -->
 ```html
 <!-- Use <button> for actions -->
-<button onClick="{handleDelete}">Delete Task</button>
+<button onClick={handleDelete}>Delete Task</button>
 
 <!-- Use <a> for navigation -->
 <a href="/tasks/123">View Task</a>
 
 <!-- NEVER use div/span as buttons -->
-<div onClick="{handleDelete}">Delete</div>
-<!-- BAD -->
+<div onClick={handleDelete}>Delete</div>  <!-- BAD -->
 ```
 
 ### Form Labels

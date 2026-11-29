@@ -13,11 +13,13 @@ Code you can't observe is code you can't operate. Observability is the ability t
 
 ## In OmniRoute
 
-- **Logging is pino.** Use the existing loggers (`src/shared/utils/logger.ts`, `open-sse/utils/logger.ts`) with structured context; don't add a second logging library.
+- **Use the logger of the code you're in.** `src/` logs through pino (`src/shared/utils/logger.ts`), and the pino-shaped examples below (`logger.warn({ … }, "message")`, `logger.child(…)`) apply there. `open-sse/` has its own console logger with a different API (`open-sse/utils/logger.ts`: `logger(tag)` and `createLogger(requestId)`, text output by default and JSON with `APP_LOG_FORMAT=json`). Don't add a third logging library.
 - **Error bodies go through `buildErrorBody()` or `sanitizeErrorMessage()`** (`open-sse/utils/error.ts`, Hard Rule #12). Never put `err.stack` or a raw `err.message` in an HTTP, SSE or executor response.
 - **Never log credentials or the SQLite encryption key.** Credentials are encrypted at rest; keep them out of log lines and span attributes too.
 - **PII redaction is opt-in** (Hard Rule #20). Instrumentation never turns `PII_REDACTION_ENABLED` or `PII_RESPONSE_SANITIZATION` on by default.
-- **What exists today:** the observability snapshot in `src/lib/monitoring/observability.ts`, the health autopilots described in `docs/ops/MONITORING_GUIDE.md`, and call-log export (`docs/frameworks/LOG-EXPORT.md`). Neither OpenTelemetry nor `prom-client` is a dependency; adding one needs an entry in `config/quality/dependency-allowlist.json`, so propose it to the owner before building on it.
+- **What exists today:** a request ID that the authz pipeline sets as `x-request-id` (generated, or the client's own on client API routes; `src/server/authz/pipeline.ts`) and that `src/shared/utils/requestId.ts` carries through the call stack (`withRequestId`, `getRequestId`, `addRequestIdHeader`); a dependency-free OTLP/HTTP trace exporter (`open-sse/services/routing/otel.ts`, enabled by `OMNIROUTE_OTEL_ENDPOINT` or `OTEL_EXPORTER_OTLP_ENDPOINT`); per-request phase timings with p50/p95/p99 at `/api/telemetry/summary`; the observability snapshot in `src/lib/monitoring/observability.ts`; the health autopilots described in `docs/ops/MONITORING_GUIDE.md`; and call-log export (`docs/frameworks/LOG-EXPORT.md`). Extend these before adding anything. There is no Express app for the middleware example below, the exporter avoids the `@opentelemetry/*` SDK on purpose, and `prom-client` is not a dependency either; a new package needs an entry in `config/quality/dependency-allowlist.json`, so propose it to the owner before building on it.
+- **No staging environment.** Where this skill says staging, use a local server (`npm run dev`) or, when the operator authorizes it, the operator's VPS (`AGENTS.md` calls it the production VPS; `docs/ops/HOMOLOGATION.md` calls it the homologation VPS, and `npm run homolog` runs its real-environment suite).
+- **Instrumentation is production code.** Under `src/` or `open-sse/` it ships with automated tests in the same PR (Hard Rule #8). A live check on a server is extra evidence, not a substitute.
 
 ## When to Use
 
@@ -117,7 +119,7 @@ export const runLog = (entryPoint: "scheduler" | "replay_endpoint" | "cli", runI
 
 Both fields have to cross the same boundaries as the correlation ID — queue metadata, HTTP headers — or a worker re-derives the entry point and guesses. A field that merely correlates with an entry point is a hint, not an attribution: anything that can invoke the job can reproduce it.
 
-**Never log secrets, tokens, passwords, or full PII.** This is a hard rule from the `security-and-hardening` skill — telemetry pipelines are a classic data-leak path. Allowlist fields; don't log whole request bodies.
+**Never log secrets, tokens, passwords, or full PII.** In OmniRoute this follows from `AGENTS.md` → Security (credentials encrypted at rest, never log SQLite encryption keys); it is not one of the numbered Hard Rules. Telemetry pipelines are a classic data-leak path. Allowlist fields; don't log whole request bodies.
 
 ### 4. Metrics
 
@@ -185,7 +187,7 @@ Rules for every alert you create:
 
 #### Writing Runbooks
 
-Rule 2 above requires every alert to link to a runbook. A runbook's job is to answer three questions without requiring the reader to think: what is happening, what to check first, and who to call if that doesn't resolve it. In OmniRoute, operational guides live in `docs/ops/` (start from `docs/ops/MONITORING_GUIDE.md`); name the file after the alert and run `npm run check:docs-all` after adding it.
+Rule 2 above requires every alert to link to a runbook. A runbook's job is to answer three questions without requiring the reader to think: what is happening, what to check first, and who to call if that doesn't resolve it. In OmniRoute, operational guides live in `docs/ops/` (start from `docs/ops/MONITORING_GUIDE.md`); name the file after the alert, give it the `title` frontmatter every `docs/ops/` page carries (`check:docs-frontmatter` fails without it), and run `npm run check:docs-all` after adding it.
 
 **Minimum viable runbook (three lines):**
 
@@ -204,7 +206,7 @@ Rule 2 above requires every alert to link to a runbook. A runbook's job is to an
 
 ### 7. Verify the telemetry itself
 
-Instrumentation is code; it can be wrong. Before calling the work done, trigger the paths and look at the actual output. OmniRoute has no staging environment: run these checks against a local server (`npm run dev`), or as a documented live test on the production VPS when the operator authorizes one (Hard Rule #18).
+Instrumentation is code; it can be wrong. Before calling the work done, trigger the paths and look at the actual output, on a local server or the operator's VPS (see "In OmniRoute" above). These checks come on top of the automated tests the change needs, not instead of them.
 
 - Force an error in staging → find it in the logs by `requestId`, confirm fields are structured (not `[object Object]`)
 - Send test traffic → confirm metric series appear with the expected labels and sane values

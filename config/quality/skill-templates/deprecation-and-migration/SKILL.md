@@ -15,10 +15,11 @@ Most engineering organizations are good at building things. Few are good at remo
 
 ## In OmniRoute
 
-- **Migrations are forward-only.** `src/lib/db/migrations/` holds versioned, idempotent SQL files that run in a transaction at startup; there are no down files. Create one with `npm run db:new-migration -- <description>`, never rename a merged one, and undo a merged migration with a new migration (`DROP TABLE IF EXISTS`, `DROP INDEX IF EXISTS`, …) rather than deleting the file. Details: `docs/ops/DATABASE_GUIDE.md`.
-- **The database is SQLite**, reached only through `src/lib/db/` modules (Hard Rules #2 and #5). SQLite has one writer at a time, so a large `UPDATE` or an index build blocks every other write until it finishes: batch backfills.
-- **Removed providers stay removed.** A provider removed at its operator's request is recorded in `docs/reference/REMOVED_PROVIDERS.md` and is never reintroduced.
-- **Feature flags** are defined in `src/shared/constants/featureFlagDefinitions.ts`. The two PII flags keep `defaultValue: "false"` (Hard Rule #20).
+- **Migrations are forward-only.** `src/lib/db/migrations/` holds versioned, idempotent SQL files that run at startup; there are no down files. Create one with `npm run db:new-migration -- <description>`. A merged migration is never deleted or renamed: undo it with a new migration (`DROP TABLE IF EXISTS`, `DROP INDEX IF EXISTS`, …). Details: `docs/ops/DATABASE_GUIDE.md`.
+- **A migration holds the write lock until it finishes.** The database is SQLite, reached only through `src/lib/db/` modules (Hard Rules #2 and #5), and SQLite has one writer at a time. Each migration file runs as one transaction during database initialization, so splitting a backfill into several statements inside one migration does not release the lock; `docs/ops/DATABASE_GUIDE.md` uses a single `UPDATE … WHERE …`. A large `UPDATE` or an index build blocks every other write until it finishes.
+- **Feature flags are instance-wide.** A flag resolves to one value for the whole instance: database override, then environment variable, then the definition's default (`src/shared/utils/featureFlags.ts`). There is no per-user targeting and no percentage routing, so the per-user flag example and the Strangler percentages below are guidance for hosted services. Flags are registered in `src/shared/constants/featureFlagDefinitions.ts`, which sits at its file-size cap: a new flag goes in its own module, listed in `src/shared/constants/featureFlagDefinitionsExtras.ts`. The two data-mutating PII flags, `PII_REDACTION_ENABLED` and `PII_RESPONSE_SANITIZATION`, keep `defaultValue: "false"` (Hard Rule #20).
+- **Removed providers stay removed.** A provider removed at its operator's request, or by a project-owner decision, gets a row in `docs/reference/REMOVED_PROVIDERS.md` and its identifiers in `tests/unit/removed-providers-blocklist.test.ts`, in the same PR, and is never reintroduced. Follow the removal checklist on that page.
+- **Some references stay on purpose.** Removing a system does not mean deleting every mention of it: merged migrations stay even when they name a removed table or provider, and the removed-provider register and its blocklist test name the provider deliberately. Outside a provider takedown (whose checklist is in `REMOVED_PROVIDERS.md`), translated mirrors (`docs/i18n/**`, `llm.txt` mirrors) are not edited in a feature PR (`AGENTS.md` → Documentation accuracy).
 
 ## When to Use
 
@@ -98,7 +99,7 @@ NewService handles both automatically.
 
 1. Replace `import { client } from 'old-service'` with `import { client } from 'new-service'`
 2. Update configuration (see examples below)
-3. Run the migration verification script: `npx migrate-check`
+3. Run the verification step: `<a command that proves the migration worked>`
 ```
 
 ### Step 3: Migrate Incrementally
@@ -126,6 +127,8 @@ Only after all consumers have migrated:
 4. Remove the deprecation notices
 5. Celebrate — removing code is an achievement
 ```
+
+In OmniRoute, "remove" stops at the references listed under "In OmniRoute" above.
 
 ## Migration Patterns
 
@@ -201,7 +204,7 @@ Each step is independently deployable and reversible: if step 4 misbehaves, roll
 
 - **Additive first, destructive last and alone.** Adds (new nullable column, new table, new index) are safe in any deploy; drops and renames get their own deploy _after_ no code references the old shape.
 - **Every migration has a known way back.** A migration you can't reverse is a deploy you can't roll back. In OmniRoute the way back is a new forward migration that undoes the schema; `npm run test:migrations:fresh` applies every migration to an empty database.
-- **Backfill in batches, off the hot path.** A single `UPDATE` over millions of rows locks the table; chunk it and throttle.
+- **Backfill in batches, off the hot path.** A single `UPDATE` over millions of rows locks the table; chunk it and throttle. In OmniRoute, chunking only helps outside a migration, because each migration file is one transaction (see "In OmniRoute" above).
 - **Build large indexes without blocking writes** (e.g. Postgres `CREATE INDEX CONCURRENTLY`). SQLite, which OmniRoute uses, has no concurrent build: an index on a large table blocks writers while it builds.
 - **Decouple from code by feature flag** when the cutover is risky, exactly as in the Feature Flag Migration pattern above.
 
@@ -252,7 +255,7 @@ After completing a deprecation:
 - [ ] Migration guide exists with concrete steps and examples
 - [ ] All active consumers have been migrated (verified by metrics/logs)
 - [ ] Old code, tests, documentation, and configuration are fully removed
-- [ ] No references to the deprecated system remain in the codebase
+- [ ] No references to the deprecated system remain in the codebase, apart from the ones OmniRoute keeps on purpose (see "In OmniRoute")
 - [ ] Deprecation notices are removed (they served their purpose)
 
 After a database schema migration:

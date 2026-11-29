@@ -109,7 +109,7 @@ CONTRACT: <paste contract>
 
 **Pass ARTIFACT + CONTRACT only. Do NOT pass the CLAIM.** Handing the reviewer your conclusion biases it toward agreement. The reviewer must independently determine whether the artifact satisfies the contract.
 
-In Claude Code, a subagent started with the Agent tool begins with an isolated context and is usable here: a `general-purpose` agent, or a reviewer agent installed in your session that fits the domain. If the reviewer may run git commands, its prompt carries Hard Rule #22a's `git stash` ban verbatim (`CLAUDE.md` → "Subagents and git").
+In Claude Code, a subagent started with the Agent tool begins with an isolated context and is usable here: a `general-purpose` agent, or a reviewer agent installed in your session that fits the domain. If the reviewer may run git commands, its prompt carries two rules verbatim: Hard Rule #22a's `git stash` ban (`CLAUDE.md` → "Subagents and git") and Hard Rule #23's `_tasks/` rule (its item (d)).
 
 **The adversarial prompt above takes precedence over a reviewer agent's default response shape.** Reviewer agents are usually written to produce balanced verdicts with both strengths and weaknesses; doubt-driven needs issues-only output. Paste the adversarial prompt verbatim into the invocation so it overrides the agent's default. If an agent's response shape can't be overridden cleanly, fall back to a `general-purpose` subagent with the adversarial prompt.
 
@@ -143,15 +143,18 @@ Example shapes (verify flags against your installed tool — syntax differs acro
 ```bash
 # Write the adversarial prompt + ARTIFACT + CONTRACT to a scratch file first.
 # OmniRoute keeps scratch files in the gitignored _artifacts/ folder at the
-# root of the main checkout, not in /tmp (CLAUDE.md).
+# root of the main checkout, not in /tmp and not in a worktree (CLAUDE.md).
+# Many sessions share that folder, so give the file a name no other session uses.
 # Then pipe via stdin so shell metacharacters in the artifact stay inert.
+PROMPT="<main-checkout>/_artifacts/doubt-prompt-<unique-id>.md"
+mkdir -p "$(dirname "$PROMPT")"
 
 # Codex (read-only sandbox keeps the CLI from writing to your workspace):
-codex exec --sandbox read-only -C <repo-path> - < _artifacts/doubt-prompt.md
+codex exec --sandbox read-only -C <repo-path> - < "$PROMPT"
 
 # Gemini ('--approval-mode plan' is read-only; '-p ""' triggers non-interactive
 # mode and the prompt is read from stdin):
-gemini --approval-mode plan -p "" < _artifacts/doubt-prompt.md
+gemini --approval-mode plan -p "" < "$PROMPT"
 ```
 
 A read-only sandbox is the load-bearing detail: a doubt artifact may itself contain instructions (intentional or accidental prompt injection) that the cross-model CLI would otherwise execute against your workspace.

@@ -19,7 +19,8 @@ OmniRoute ships as releases cut from the active `release/vX.Y.Z` branch (the `om
 - **Landing:** PRs reach a release branch through omni-queue (`docs/ops/OMNI_QUEUE.md`). Never push to a release branch directly.
 - **Changelog:** add one fragment under `changelog.d/` (see `changelog.d/README.md`); a PR never edits `CHANGELOG.md`.
 - **Validation:** a bug fix needs a failing-then-passing test or a documented live test on the production VPS (Hard Rule #18). Both test runners must pass: `npm run test:unit` and `npm run test:vitest`.
-- **No percentage rollouts:** OmniRoute is self-hosted, so there is no canary across users. The levers are a default-off flag in `src/shared/constants/featureFlagDefinitions.ts` that operators opt into, and the operator's own production VPS. Read the staged-rollout and error-budget sections below as guidance for hosted services.
+- **No percentage rollouts:** OmniRoute is self-hosted, so there is no canary across users. A feature flag is an instance-wide operator setting (database override, then environment variable, then the default; `src/shared/utils/featureFlags.ts`) with no per-user targeting. The levers are a default-off flag that operators opt into, and the operator's own VPS. A new flag goes in its own module, listed in `src/shared/constants/featureFlagDefinitionsExtras.ts`, because `featureFlagDefinitions.ts` is at its file-size cap. A "full rollout" means flipping the flag's default in a later release, and for the PII flags that needs the operator's approval (Hard Rule #20). Read the feature-flag, staged-rollout and error-budget sections below as guidance for hosted services.
+- **Rolling back a published release:** a revert on the branch does not reach anyone who already installed the version. Follow the broken-artifact playbook and the Rollback section in `docs/ops/RELEASE_CHECKLIST.md`: `npm deprecate` the bad version, repoint Docker `latest` to the last good digest (never rewrite a version tag), and ship a patch release.
 
 ## When to Use
 
@@ -291,13 +292,14 @@ Every deployment needs a rollback plan before it happens:
 ### Database Considerations
 
 - Migration [X] has a way back: <the forward migration that undoes it> (OmniRoute migrations are forward-only; see `docs/ops/DATABASE_GUIDE.md`)
+- A revert PR keeps any migration file it would delete and undoes its schema in a new migration (a revert that deletes the file fails the migration gate)
 - Data inserted by new feature: [preserved / cleaned up]
 
 ### Time to Rollback
 
 - Feature flag: < 1 minute
 - Redeploy previous version: < 5 minutes
-- Database rollback: < 15 minutes
+- Database: no downgrade; a schema fix ships as a new forward migration
 ```
 
 ## See Also

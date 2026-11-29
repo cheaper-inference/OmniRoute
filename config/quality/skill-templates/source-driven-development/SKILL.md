@@ -62,7 +62,7 @@ STACK DETECTED:
 
 If versions are missing or ambiguous, **ask the user**. Don't guess — the version determines which patterns are correct.
 
-In OmniRoute, read the root `package.json` and the workspace that owns the code you are changing (`open-sse/package.json` for the streaming engine, `electron/package.json` for the desktop app). `engines.node` in the root `package.json` is the supported Node version.
+In OmniRoute, the root `package.json` declares the dependencies of both `src/` and `open-sse/` (`open-sse/package.json` declares none), and most of them are version ranges: read the exact installed version from `package-lock.json`. The other npm workspaces, `packages/browser-pool` and `packages/ui-kit`, declare their own. The desktop app in `electron/` is a separate npm project, not a workspace, with its own `electron/package.json` and `electron/package-lock.json`. `engines.node` in the root `package.json` is the supported Node range, so a Node API you use must exist at its lowest bound.
 
 ### Step 2: Fetch Official Documentation
 

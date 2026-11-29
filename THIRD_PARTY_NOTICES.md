@@ -113,21 +113,34 @@ changes point the skills at OmniRoute's existing rules instead of the generic pr
 
 - `constraint-driven-development` is rewritten around the existing quality bar (`AGENTS.md`,
   `docs/architecture/QUALITY_GATES.md`, `config/quality/`). It writes no `CONSTRAINTS.md`, edits no
-  instruction file and installs nothing. The upstream `references/floor-guard.md` and
-  `scripts/quality-gate.mjs` are not included.
+  instruction file and installs nothing. It maps the "weakened bar" moves to the existing gates,
+  states their limits, and separates loosening the bar from the tightening a feature PR may do.
+  The upstream `references/floor-guard.md` and `scripts/quality-gate.mjs` are not included.
 - `doubt-driven-development` drops `references/shared/orchestration-patterns.md`, which describes
-  the upstream pack's own agents, and puts cross-model prompt files in `_artifacts/`.
+  the upstream pack's own agents. Reviewer subagents that may run git carry Hard Rules #22a and
+  #23, and cross-model prompt files go in `_artifacts/` at the root of the main checkout.
 - `context-engineering` reads the existing `AGENTS.md` hierarchy instead of writing rules files,
-  and sends plans and hand-offs to `_tasks/`.
-- `deprecation-and-migration` and `shipping-and-launch` describe forward-only migrations, the
-  release flow, omni-queue and `changelog.d/`. A rollback is a revert pull request, never a direct
-  push.
-- `observability-and-instrumentation` and `source-driven-development` add OmniRoute specifics:
-  pino loggers, error sanitization, opt-in PII, `docs/ops/`, the workspaces and the bundled Next.js
-  docs.
+  sends plans and hand-offs to `_tasks/` (committed and pushed), points at the `docs/` deep-dives,
+  marks its example paths as illustrative and drops the PostgreSQL MCP example.
+- `deprecation-and-migration` describes forward-only SQLite migrations, which run as one
+  transaction each, instance-wide feature flags and where a new flag goes, the removed-provider
+  register and its blocklist test, and the references a removal keeps. "A tested down path"
+  becomes "a known way back".
+- `shipping-and-launch` describes the release flow, the release freeze, omni-queue,
+  `changelog.d/` and Hard Rule #18, and treats per-user and percentage rollouts as guidance for
+  hosted services. A rollback is a revert pull request that keeps migration files, a published
+  release follows the broken-artifact playbook, and a database is never downgraded.
+- `observability-and-instrumentation` separates the pino logger in `src/` from the console logger
+  in `open-sse/`, points at the request ID, OTLP exporter and telemetry summary OmniRoute already
+  has, and adds error sanitization, opt-in PII, testing and the `docs/ops/` runbook format. With
+  no staging environment, checks run locally or on the operator's VPS.
+- `source-driven-development` describes where dependency versions live (the root `package.json`
+  and lockfile, the npm workspaces, the separate `electron/` project), the `engines.node` range and
+  the Next.js docs bundled in `node_modules/next/dist/docs/`.
 - The reference checklists under `observability-and-instrumentation/references/shared/` and
-  `shipping-and-launch/references/shared/` are copied without content changes; Prettier
-  reformatted their Markdown and code samples.
+  `shipping-and-launch/references/shared/` are copied without content changes. Prettier
+  reformatted their Markdown and code samples, except one HTML example in the accessibility
+  checklist, which keeps its upstream form behind a `prettier-ignore` comment.
 
 MIT License
 

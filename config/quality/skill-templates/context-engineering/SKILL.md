@@ -53,7 +53,7 @@ To judge whether you have enough context, a good rules file covers: the tech sta
 
 Load the relevant spec section when starting a feature. Don't load the entire spec if only one section applies.
 
-In OmniRoute, plans, specs and research live in the private `_tasks/` repository (`AGENTS.md` → "Planning & Research Artifacts"); architecture deep-dives are under `docs/architecture/`.
+In OmniRoute, plans, specs and research live in the private `_tasks/` repository (`AGENTS.md` → "Planning & Research Artifacts"). Deep-dives are spread across `docs/` (`architecture/`, `routing/`, `frameworks/`, `security/`, `ops/`); the Repository map and Reference Documentation sections of `AGENTS.md` say which one an area needs.
 
 **Effective:** "Here's the authentication section of our spec: [auth spec content]"
 
@@ -106,7 +106,7 @@ A fresh session is safe at a completed task boundary, not at an arbitrary token 
 4. the exact verification commands and outcomes;
 5. unresolved questions, risks, and required approvals.
 
-In OmniRoute, write the hand-off to `_tasks/hands-off/<YYYY-MM-DD>_<branch>_v<version>_sess-<id>/` and commit it inside that repository with `git -C _tasks …`, never in the main repo. `_tasks/` is append/edit-only (Hard Rule #23).
+In OmniRoute, write the hand-off to `_tasks/hands-off/<YYYY-MM-DD>_<branch>_v<version>_sess-<id>/` and commit and push it inside that repository (`git -C _tasks add -A && git -C _tasks commit && git -C _tasks push`; the push is the real backup), never in the main repo. `_tasks/` is append/edit-only (Hard Rule #23).
 
 Commit the completed task only when the user or repository workflow authorizes it. Otherwise, leave the working tree intact and record that the changes are uncommitted.
 
@@ -115,6 +115,8 @@ In the fresh session, read the rules, spec, plan, task status, and actual `git s
 An external harness may automate exit and restart between these boundaries. That loop must treat the artifacts and repository state as the source of truth, preserve human approval gates, and distinguish a completed task from a crashed process. The skill defines the handoff contract; process supervision and model selection belong to the harness.
 
 ## Context Packing Strategies
+
+File paths in this skill's examples (`src/routes/auth.ts`, `src/lib/db.ts`, `src/graphql/user.ts`, …) are illustrative, not OmniRoute files.
 
 ### The Brain Dump
 
@@ -227,7 +229,6 @@ For richer context, use Model Context Protocol servers:
 | ------------------- | ------------------------------------------------- |
 | **Context7**        | Auto-fetches relevant documentation for libraries |
 | **Chrome DevTools** | Live browser state, DOM, console, network         |
-| **PostgreSQL**      | Direct database schema and query results          |
 | **Filesystem**      | Project file access and search                    |
 | **GitHub**          | Issue, PR, and repository context                 |
 
