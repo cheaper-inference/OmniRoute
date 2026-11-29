@@ -111,6 +111,12 @@ function unique(tests) {
   return [...new Map(tests.map((test) => [key(test), test])).values()];
 }
 
+/** Code-unit order, the same under every locale: the order a bare `sort()` gives strings. */
+function byCodeUnit(a, b) {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+}
+
 /** Reads the reporter's JSON lines for one run. */
 export function readAttempt(text, cwd) {
   const attempt = {
@@ -170,9 +176,9 @@ export function readAttempt(text, cwd) {
   const failures = unique(attempt.failed.filter((test) => !test.derived)).map(strip);
   return {
     ...attempt,
-    foreign: [...foreign].sort(),
-    rootHooks: [...rootHooks].sort(),
-    failedFiles: [...entries].sort(),
+    foreign: [...foreign].sort(byCodeUnit),
+    rootHooks: [...rootHooks].sort(byCodeUnit),
+    failedFiles: [...entries].sort(byCodeUnit),
     // What the annotations name: one line per test that failed on its own account.
     failures,
     // Files that failed as a whole: a load error, process.exit(), an exception outside a test.
