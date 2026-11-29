@@ -87,6 +87,15 @@ export const RETIRED_FREE_ROWS: RetiredFreeRow[] = [
     "unverifiable",
     "https://api.navy/ (2026-11-23) — HTTP 403 (Cloudflare challenge) to get.mjs, curl and WebFetch; https://api.navy/v1/models publishes no free quota"
   ),
+  // Keep the last quota LLM7 published. The catalog's former 150M had no supporting evidence.
+  ...block(
+    "llm7",
+    "llm7-free",
+    ["gpt-4o-mini-2024-07-18"],
+    3_000_000,
+    "unverifiable",
+    "https://docs.llm7.io/limits listed 100,000 tokens per 24 hours on 2026-11-18 and answered 404 on 2026-11-23"
+  ),
   ...block(
     "bluesminds",
     "bluesminds",
