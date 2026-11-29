@@ -12,7 +12,10 @@
 // Cost: one listing request per 100 commits of the file, then one Contents request per snapshot
 // (a document over 1 MB costs a second one, github.getFileContent). The live queue saved 22 to 65
 // times a day in its first ten days (about 82 KB each): some 25 to 70 requests per day of
-// history, one at a time through the client, which waits out a rate limit on its own.
+// history, one at a time. The CLI runs with the owner's token, the one the live queue's landings
+// depend on (5,000 requests an hour): a range that needs more than ARCHIVE_MAX_SNAPSHOTS reads is
+// refused unless the caller raises the budget. The client retries a rate-limited request only
+// when the wait GitHub asks for is at most 120 s; a longer one throws and the command fails.
 
 import { HISTORY_LIMIT, STATE_BRANCH, stateFilePath } from "./contracts.mjs";
 
@@ -34,11 +37,29 @@ export const ARCHIVE_LEAD_MINUTES = 60;
  */
 export const ARCHIVE_TAIL_MINUTES = 120;
 
-/** A snapshot of the state file could not be read or is not a state document of the base. */
+/**
+ * Snapshot reads (one API request each) a range may ask for unless the caller allows more: about
+ * two weeks of the live queue, and an eighth of the hourly budget of the token.
+ */
+export const ARCHIVE_MAX_SNAPSHOTS = 600;
+
+/**
+ * A snapshot of the state file could not be read or is not a state document of the base. `why` is
+ * the reason alone (the message adds where, and that no history with a hole is printed).
+ */
 export class ArchiveError extends Error {
-  constructor(message) {
+  constructor(message, why = message) {
     super(message);
     this.name = "ArchiveError";
+    this.why = why;
+  }
+}
+
+/** The range needs more snapshot reads than the budget allows. */
+export class ArchiveBudgetError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "ArchiveBudgetError";
   }
 }
 
@@ -114,6 +135,12 @@ export function archiveRange({ since, until } = {}) {
  * A gap is reported when a snapshot whose window is full (limit events) does not hold the last
  * event of the snapshot before it: more than limit events were stored between the two, so some
  * may be in no snapshot. A tick never does that; a document edited by hand can.
+ *
+ * A snapshot that cannot be read is handed to skip() with its error. It is passed over only when
+ * the readable snapshots around it overlap, the same proof: the next one holds the last event of
+ * the one before, so it holds everything stored between them, whatever the unreadable commit
+ * held. Without that proof (no readable snapshot before it, none after it, or no overlap) the
+ * error is thrown: by add() for the snapshot that fails to prove it, or by result().
  * @param {{keep?: (event: object) => boolean, limit?: number}} [options]
  *   keep: the events to return (default all); the gap check reads every event either way
  */
@@ -121,8 +148,13 @@ export function createArchiveMerger({ keep = () => true, limit = HISTORY_LIMIT }
   const counted = new Map();
   const events = [];
   const gaps = [];
+  const skipped = [];
+  let pending = [];
   let previous = null;
   return {
+    skip(id, error) {
+      pending.push({ id, error });
+    },
     add(id, history) {
       const seen = new Map();
       for (const event of history) {
@@ -133,15 +165,21 @@ export function createArchiveMerger({ keep = () => true, limit = HISTORY_LIMIT }
         counted.set(key, times);
         events.push(event);
       }
-      if (previous?.last && history.length >= limit && !seen.has(previous.last)) {
+      const overlaps = previous?.last !== undefined && seen.has(previous.last);
+      if (pending.length) {
+        if (!overlaps) throw pending[0].error;
+        skipped.push(...pending);
+        pending = [];
+      } else if (previous?.last && history.length >= limit && !overlaps) {
         gaps.push({ after: previous.id, before: id });
       }
       previous = { id, last: history.length ? canonicalJson(history.at(-1)) : previous?.last };
     },
     result() {
+      if (pending.length) throw pending[0].error;
       // Stable: events of one instant keep the order they were stored in.
       const ordered = [...events].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-      return { events: ordered, gaps: [...gaps] };
+      return { events: ordered, gaps: [...gaps], skipped: [...skipped] };
     },
   };
 }
@@ -149,7 +187,8 @@ export function createArchiveMerger({ keep = () => true, limit = HISTORY_LIMIT }
 /**
  * @param {{id: string, history: object[]}[]} snapshots   oldest first
  * @param {{keep?: (event: object) => boolean, limit?: number}} [options]
- * @returns {{events: object[], gaps: {after: string, before: string}[]}}
+ * @returns {{events: object[], gaps: {after: string, before: string}[],
+ *            skipped: {id: string, error: Error}[]}}
  */
 export function mergeSnapshots(snapshots, options) {
   const merger = createArchiveMerger(options);
@@ -161,7 +200,7 @@ export function mergeSnapshots(snapshots, options) {
 async function readSnapshot(gh, { path, sha, base, branch }) {
   const where = branch + ":" + path + " at commit " + sha.slice(0, 12);
   const refuse = (why) => {
-    throw new ArchiveError(where + " " + why + "; refusing to print a history with a hole");
+    throw new ArchiveError(where + " " + why + "; refusing to print a history with a hole", why);
   };
   const file = await gh.getFileContent(path, sha);
   if (!file) refuse("cannot be read (was " + branch + " rewritten?)");
@@ -183,13 +222,26 @@ async function readSnapshot(gh, { path, sha, base, branch }) {
 /**
  * The stored events of base with "at" inside the days asked for, oldest first: the union of the
  * history of every snapshot of its state file that can hold one (archiveRange). Only reads
- * (gh.listPathCommits, gh.getFileContent). Throws ArchiveError rather than return a history with
- * a hole when a listed commit cannot be read or is not a state document of the base.
- * @param {{gh: object, base: string, since: string, until?: string, branch?: string}} input
+ * (gh.listPathCommits, gh.getFileContent).
+ *  - Budget: a range with more than maxSnapshots commits to read throws ArchiveBudgetError after
+ *    the listing and before any snapshot is read.
+ *  - A listed commit that cannot be read, or is not a state document of the base, is skipped
+ *    with a warning when the snapshots around it overlap (createArchiveMerger); otherwise
+ *    ArchiveError is thrown rather than return a history with a hole.
+ * @param {{gh: object, base: string, since: string, until?: string, branch?: string,
+ *          maxSnapshots?: number}} input
  * @returns {Promise<{events: object[], snapshots: number, warnings: string[]}>}
- *   snapshots: how many were read; warnings: pairs of snapshots that do not overlap
+ *   snapshots: how many commits were listed and read; warnings: commits skipped, and pairs of
+ *   snapshots that do not overlap
  */
-export async function readArchive({ gh, base, since, until, branch = STATE_BRANCH }) {
+export async function readArchive({
+  gh,
+  base,
+  since,
+  until,
+  branch = STATE_BRANCH,
+  maxSnapshots = ARCHIVE_MAX_SNAPSHOTS,
+}) {
   const range = archiveRange({ since, until });
   const path = stateFilePath(base);
   const commits = await gh.listPathCommits(path, {
@@ -197,6 +249,19 @@ export async function readArchive({ gh, base, since, until, branch = STATE_BRANC
     since: range.listSince,
     ...(range.listUntil ? { until: range.listUntil } : {}),
   });
+  if (commits.length > maxSnapshots) {
+    throw new ArchiveBudgetError(
+      path +
+        " has " +
+        commits.length +
+        " snapshots in this range: reading them takes " +
+        commits.length +
+        " API requests with your token, over the limit of " +
+        maxSnapshots +
+        ". Ask for fewer days, or allow it with --max-snapshots " +
+        commits.length
+    );
+  }
   const from = Date.parse(range.from);
   const to = range.to === null ? Infinity : Date.parse(range.to);
   const merger = createArchiveMerger({
@@ -204,19 +269,39 @@ export async function readArchive({ gh, base, since, until, branch = STATE_BRANC
   });
   // Oldest first, one at a time: each snapshot is merged and dropped before the next is read.
   for (const { sha } of [...commits].reverse()) {
-    merger.add(sha, await readSnapshot(gh, { path, sha, base, branch }));
+    let history;
+    try {
+      history = await readSnapshot(gh, { path, sha, base, branch });
+    } catch (error) {
+      if (!(error instanceof ArchiveError)) throw error;
+      merger.skip(sha, error);
+      continue;
+    }
+    merger.add(sha, history);
   }
-  const { events, gaps } = merger.result();
-  const warnings = gaps.map(
-    ({ after, before }) =>
-      "the snapshots at commits " +
-      after.slice(0, 12) +
-      " and " +
-      before.slice(0, 12) +
-      " of " +
-      path +
-      " do not overlap: events between them may be missing"
-  );
+  const { events, gaps, skipped } = merger.result();
+  const warnings = [
+    ...skipped.map(
+      ({ id, error }) =>
+        "skipped commit " +
+        id.slice(0, 12) +
+        " of " +
+        path +
+        ": it " +
+        error.why +
+        "; the snapshots before and after it overlap, so no event is missing"
+    ),
+    ...gaps.map(
+      ({ after, before }) =>
+        "the snapshots at commits " +
+        after.slice(0, 12) +
+        " and " +
+        before.slice(0, 12) +
+        " of " +
+        path +
+        " do not overlap: events between them may be missing"
+    ),
+  ];
   return { events, snapshots: commits.length, warnings };
 }
 

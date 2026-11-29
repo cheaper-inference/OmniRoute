@@ -14,7 +14,9 @@ import { parseArgs, runCli, USAGE } from "../../../scripts/merge-queue/cli.mjs";
 import { createGitHubClient } from "../../../scripts/merge-queue/github.mjs";
 import {
   ARCHIVE_LEAD_MINUTES,
+  ARCHIVE_MAX_SNAPSHOTS,
   ARCHIVE_TAIL_MINUTES,
+  ArchiveBudgetError,
   ArchiveError,
   ArchiveRangeError,
   archiveRange,
@@ -403,6 +405,136 @@ test("a snapshot that is not a state document of the base fails the command", as
   }
 });
 
+/** A commit of the state file made by hand (not through the store): any content, any date. */
+function handCommit({ clock, fake }, content, at) {
+  clock.now = at;
+  return fake.commitFiles({ branch: STATE_BRANCH, files: { [PATH]: content } });
+}
+
+test("an unreadable commit between two snapshots that overlap is skipped with a warning", async (t) => {
+  const ctx = await setup(t);
+  const { gh, save } = ctx;
+  const e1 = event("2026-11-20T10:00:00.000Z", "batch-started");
+  const good = await save([e1], "2026-11-20T10:00:05.000Z");
+  // Somebody broke the file by hand, then put the document back; the queue went on after that.
+  const broken = handCommit(ctx, "{ not json", "2026-11-20T10:30:00.000Z");
+  handCommit(ctx, serializeState(good), "2026-11-20T10:40:00.000Z");
+  const e2 = event("2026-11-20T11:00:00.000Z", "checks-green");
+  await save([e2], "2026-11-20T11:00:05.000Z");
+  const archive = await readArchive({ gh, base: BASE, since: "2026-11-20" });
+  assert.deepEqual(archive.events, [e1, e2], "nothing is missing: the snapshots around it overlap");
+  assert.equal(archive.snapshots, 4);
+  assert.equal(archive.warnings.length, 1);
+  assert.match(archive.warnings[0], new RegExp("skipped commit " + broken.slice(0, 12)));
+  assert.match(archive.warnings[0], /is not valid JSON/);
+  assert.match(archive.warnings[0], /overlap, so no event is missing/);
+});
+
+test("several unreadable commits in a row between overlapping snapshots are all skipped", async (t) => {
+  const ctx = await setup(t);
+  const e1 = event("2026-11-20T10:00:00.000Z");
+  await ctx.save([e1], "2026-11-20T10:00:05.000Z");
+  handCommit(ctx, "{ not json", "2026-11-20T10:10:00.000Z");
+  handCommit(ctx, "[]", "2026-11-20T10:20:00.000Z");
+  // The stored document is unreadable for the store now: the next one is written by hand.
+  const e2 = event("2026-11-20T11:00:00.000Z", "checks-green");
+  const doc = {
+    version: 1,
+    base: BASE,
+    paused: null,
+    inFlight: null,
+    baseChecks: [],
+    shadow: { processed: {} },
+    counters: {},
+    history: [e1, e2],
+    updatedAt: "2026-11-20T11:00:05.000Z",
+  };
+  handCommit(ctx, serializeState(doc), "2026-11-20T11:00:05.000Z");
+  const archive = await readArchive({ gh: ctx.gh, base: BASE, since: "2026-11-20" });
+  assert.deepEqual(archive.events, [e1, e2]);
+  assert.equal(archive.warnings.length, 2);
+});
+
+test("an unreadable commit between two snapshots that do NOT overlap fails as before", async (t) => {
+  const ctx = await setup(t);
+  const good = await ctx.save([event("2026-11-20T10:00:00.000Z")], "2026-11-20T10:00:05.000Z");
+  const broken = handCommit(ctx, "{ not json", "2026-11-20T10:30:00.000Z");
+  // The next readable document does not hold the last event of the one before the broken commit:
+  // what the broken commit held, and what came between, may be in no snapshot.
+  const other = Array.from({ length: 3 }, (_, i) =>
+    event(new Date(Date.parse("2026-11-20T12:00:00.000Z") + i * 1000).toISOString(), "error")
+  );
+  handCommit(ctx, serializeState({ ...good, history: other }), "2026-11-20T12:10:00.000Z");
+  await assert.rejects(readArchive({ gh: ctx.gh, base: BASE, since: "2026-11-20" }), (error) => {
+    assert.ok(error instanceof ArchiveError);
+    assert.match(error.message, new RegExp(broken.slice(0, 12)));
+    assert.match(error.message, /is not valid JSON/);
+    assert.match(error.message, /refusing to print a history with a hole/);
+    return true;
+  });
+});
+
+test("an unreadable commit with no readable snapshot before it, or none after it, fails", async (t) => {
+  const first = await setup(t);
+  handCommit(first, "{ not json", "2026-11-20T09:00:00.000Z");
+  const seeded = {
+    version: 1,
+    base: BASE,
+    paused: null,
+    inFlight: null,
+    baseChecks: [],
+    shadow: { processed: {} },
+    counters: {},
+    history: [event("2026-11-20T10:00:00.000Z")],
+    updatedAt: "2026-11-20T10:00:05.000Z",
+  };
+  handCommit(first, serializeState(seeded), "2026-11-20T10:00:05.000Z");
+  await assert.rejects(
+    readArchive({ gh: first.gh, base: BASE, since: "2026-11-20" }),
+    /is not valid JSON/,
+    "nothing before it proves that the next snapshot holds what it held"
+  );
+
+  const last = await setup(t);
+  await last.save([event("2026-11-20T10:00:00.000Z")], "2026-11-20T10:00:05.000Z");
+  handCommit(last, "{ not json", "2026-11-20T10:30:00.000Z");
+  await assert.rejects(
+    readArchive({ gh: last.gh, base: BASE, since: "2026-11-20" }),
+    /is not valid JSON/,
+    "the newest events may be only in it"
+  );
+});
+
+test("a range that needs more snapshot reads than the budget is refused before any is read", async (t) => {
+  assert.equal(ARCHIVE_MAX_SNAPSHOTS, 600);
+  const { fake, gh, save } = await setup(t);
+  const all = [];
+  for (let i = 0; i < 5; i++) {
+    const e = event(minutes("2026-11-20T10:00:00.000Z", i * 10), "landed", { prs: [i + 1] });
+    all.push(e);
+    await save([e], minutes(e.at, 1));
+  }
+  fake.requests.length = 0;
+  await assert.rejects(
+    readArchive({ gh, base: BASE, since: "2026-11-20", maxSnapshots: 4 }),
+    (error) => {
+      assert.ok(error instanceof ArchiveBudgetError);
+      assert.match(error.message, /5 snapshots/);
+      assert.match(error.message, /5 API requests/);
+      assert.match(error.message, /limit of 4/);
+      assert.match(error.message, /--max-snapshots 5/);
+      return true;
+    }
+  );
+  assert.deepEqual(
+    fake.requests.map((r) => r.path),
+    ["/commits"],
+    "only the listing was asked: no snapshot was read"
+  );
+  const archive = await readArchive({ gh, base: BASE, since: "2026-11-20", maxSnapshots: 5 });
+  assert.deepEqual(archive.events, all);
+});
+
 test("a base without a state file, or a missing state branch, has an empty archive", async (t) => {
   const { gh, save } = await setup(t);
   assert.deepEqual((await readArchive({ gh, base: BASE, since: "2026-11-20" })).events, []);
@@ -562,4 +694,53 @@ test("history --archive warns on stderr when two snapshots do not overlap; stdou
   for (const line of lines.out) assert.doesNotThrow(() => JSON.parse(line));
   assert.equal(lines.err.length, 1);
   assert.match(lines.err[0], /^warning: .*events between them may be missing/);
+});
+
+test("history --archive refuses a range over the snapshot budget unless --max-snapshots allows it", async (t) => {
+  const { fake, gh, save } = await setup(t);
+  for (let i = 0; i < 3; i++) {
+    const e = event(minutes("2026-11-20T10:00:00.000Z", i * 10), "landed", { prs: [i + 1] });
+    await save([e], minutes(e.at, 1));
+  }
+  const { lines, run } = cli(gh);
+  const argv = ["history", "--archive", "--since", "2026-11-20", "--base", BASE];
+  assert.equal(await run([...argv, "--max-snapshots", "2"]), 1);
+  assert.deepEqual(lines.out, []);
+  assert.match(lines.err[0], /^error: .*3 snapshots.*limit of 2.*--max-snapshots 3/);
+  lines.err.length = 0;
+  assert.equal(await run([...argv, "--max-snapshots", "3"]), 0);
+  assert.equal(lines.out.length, 3);
+  assert.deepEqual(lines.err, []);
+  assert.equal(await run(argv), 0, "three snapshots are far under the default budget");
+
+  fake.requests.length = 0;
+  for (const [extra, message] of [
+    [["--max-snapshots", "0"], /--max-snapshots must be a whole number from 1/],
+    [["--max-snapshots", "many"], /--max-snapshots must be a whole number from 1/],
+  ]) {
+    lines.err.length = 0;
+    assert.equal(await run([...argv, ...extra]), 2);
+    assert.match(lines.err[0], message);
+  }
+  lines.err.length = 0;
+  assert.equal(await run(["history", "--max-snapshots", "5", "--base", BASE]), 2);
+  assert.match(lines.err[0], /--max-snapshots needs --archive/);
+  assert.deepEqual(fake.requests, []);
+  assert.match(USAGE, /--max-snapshots <n>/);
+});
+
+test("history --archive goes on past an unreadable commit its neighbours cover, with a warning on stderr", async (t) => {
+  const ctx = await setup(t);
+  const e1 = event("2026-11-20T10:00:00.000Z", "batch-started");
+  const good = await ctx.save([e1], "2026-11-20T10:00:05.000Z");
+  handCommit(ctx, "{ not json", "2026-11-20T10:30:00.000Z");
+  handCommit(ctx, serializeState(good), "2026-11-20T10:40:00.000Z");
+  const { lines, run } = cli(ctx.gh);
+  assert.equal(await run(["history", "--archive", "--since", "2026-11-20", "--base", BASE]), 0);
+  assert.deepEqual(
+    lines.out.map((line) => JSON.parse(line)),
+    [e1]
+  );
+  assert.equal(lines.err.length, 1);
+  assert.match(lines.err[0], /^warning: skipped commit [0-9a-f]{12} /);
 });

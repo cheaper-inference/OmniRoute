@@ -15,7 +15,8 @@
 //                            [--base <branch>] [--bisections]
 //                                       every stored event of those UTC days as JSON lines, read
 //                                       from the commits of the state file (history-archive.mjs);
-//                                       --bisections prints one line per bisection instead
+//                                       --bisections prints one line per bisection instead;
+//                                       --max-snapshots <n> allows more than 600 snapshot reads
 //   global: --repo <owner/repo>  (default: `gh repo view`)
 //
 // Token: `gh auth token` (execFile, never a shell). Reads state from contracts.STATE_BRANCH via
@@ -92,6 +93,8 @@ export const USAGE = [
   "                                           object per line, oldest first (read from the",
   "                                           commits of the state file; writes nothing)",
   "          [--bisections]                   one JSON line per bisection of those events instead",
+  "          [--max-snapshots <n>]            allow a range that reads more than 600 snapshots",
+  "                                           (one API request each, with your token)",
   "",
   "options:",
   "  --repo <owner/repo>                      repository (default: gh repo view)",
@@ -99,7 +102,16 @@ export const USAGE = [
 ].join("\n");
 
 const COMMANDS = ["status", "add", "remove", "pause", "resume", "bless", "why", "history"];
-const VALUE_FLAGS = ["--base", "--limit", "--reason", "--repo", "--sha", "--since", "--until"];
+const VALUE_FLAGS = [
+  "--base",
+  "--limit",
+  "--max-snapshots",
+  "--reason",
+  "--repo",
+  "--sha",
+  "--since",
+  "--until",
+];
 const BOOLEAN_FLAGS = ["--archive", "--bisections"];
 const ALLOWED_FLAGS = {
   status: ["--base"],
@@ -109,7 +121,15 @@ const ALLOWED_FLAGS = {
   resume: [],
   bless: ["--sha", "--reason"],
   why: [],
-  history: ["--base", "--limit", "--archive", "--since", "--until", "--bisections"],
+  history: [
+    "--base",
+    "--limit",
+    "--archive",
+    "--since",
+    "--until",
+    "--bisections",
+    "--max-snapshots",
+  ],
 };
 
 class UsageError extends Error {}
@@ -363,7 +383,10 @@ async function cmdStatus(ctx) {
   return 0;
 }
 
-/** The days of `history --archive`, checked before any request (a usage error otherwise). */
+/**
+ * The days of `history --archive` and its snapshot budget (--max-snapshots, when given), checked
+ * before any request (a usage error otherwise).
+ */
 function archiveDays(flags) {
   if (flags.limit !== undefined) {
     throw new UsageError("--limit does not apply to --archive (use --since and --until)");
@@ -375,14 +398,20 @@ function archiveDays(flags) {
     if (error instanceof ArchiveRangeError) throw new UsageError(error.message);
     throw error;
   }
-  return { since: flags.since, until: flags.until };
+  const days = { since: flags.since, until: flags.until };
+  if (flags["max-snapshots"] === undefined) return days;
+  if (!/^[1-9][0-9]{0,5}$/.test(flags["max-snapshots"])) {
+    throw new UsageError("--max-snapshots must be a whole number from 1 to 999999");
+  }
+  return { ...days, maxSnapshots: Number(flags["max-snapshots"]) };
 }
 
 /**
  * `history --archive`: the stored events of one base inside the days asked for, as JSON lines on
  * stdout (nothing else goes there), oldest first; with --bisections, one line per bisection found
  * in them instead (history-archive.summarizeBisections). Without --base it takes the one managed
- * base that has a state or labeled PRs, and asks for --base when there are several. Reads only.
+ * base that has a state or labeled PRs, and asks for --base when there are several. Reads only,
+ * and refuses a range that needs more snapshot reads than the budget (history-archive.readArchive).
  */
 async function cmdHistoryArchive(ctx) {
   const { gh, config, flags, out, err } = ctx;
@@ -410,7 +439,7 @@ async function cmdHistoryArchive(ctx) {
 async function cmdHistory(ctx) {
   const { gh, config, flags, out } = ctx;
   if (flags.archive) return cmdHistoryArchive(ctx);
-  for (const flag of ["since", "until", "bisections"]) {
+  for (const flag of ["since", "until", "bisections", "max-snapshots"]) {
     if (flags[flag] !== undefined) throw new UsageError(`--${flag} needs --archive`);
   }
   let limit = 20;
