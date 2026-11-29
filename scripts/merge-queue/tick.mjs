@@ -1071,8 +1071,11 @@ class Tick {
   async run() {
     if (this.action === "bless") return this.runBless();
     const { store } = this.deps;
-    const { state, version } = await store.load(this.base);
+    const { state, version, dropped = [] } = await store.load(this.base);
     this.s = structuredClone(state);
+    for (const field of dropped) {
+      this.note(`stored ${field} dropped: it no longer holds with the rest of the state`);
+    }
     /** The stored document and its CAS version (markLanding saves once mid-tick). */
     this.loaded = { state, version };
     // A batch stored at the landing stage may carry the land status: the tick that blessed it

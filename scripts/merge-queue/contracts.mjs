@@ -804,7 +804,7 @@ function roundErrors(state) {
     if (!isCandidateRecord(p)) errors.push(at);
     if (!PROBE_STATUSES.includes(p?.status)) errors.push(`${at}.status`);
     if (!isIso(p?.startedAt)) errors.push(`${at}.startedAt`);
-    if (!SHA_RE.test(p?.baseSha ?? "") || p.baseSha !== r.probes[0].baseSha) {
+    if (!SHA_RE.test(p?.baseSha ?? "") || p.baseSha !== r.probes[0]?.baseSha) {
       errors.push(`${at}.baseSha`);
     }
     if (!Number.isSafeInteger(p?.size) || p.size <= size || p.size >= segment.length) {
@@ -812,7 +812,7 @@ function roundErrors(state) {
     } else size = p.size;
     const prefix = segment.slice(0, p?.size ?? 0);
     const prs = Array.isArray(p?.prs) ? p.prs : [];
-    if (prs.length !== prefix.length || prs.some((pr, j) => pr?.n !== prefix[j].n)) {
+    if (prs.length !== prefix.length || prs.some((pr, j) => pr?.n !== prefix[j]?.n)) {
       errors.push(`${at}.prs`);
     }
   });
@@ -857,6 +857,59 @@ function stackErrors(state) {
     below = link?.candidateSha;
   });
   return errors;
+}
+
+/**
+ * The fields of the parallel rounds and the stacked chains (round, stack, abandoned and the
+ * optional inFlight marks) that do not hold together with the rest of `state` are dropped, not
+ * refused: an older engine carries them along untouched while it changes inFlight (a rollback
+ * and back), and what they describe is then stale. Dropping them only loses runs: nothing is in
+ * flight that the document does not name, and the cleanup deletes their refs. Never mutates its
+ * input. The save still refuses an inconsistent document.
+ * @returns {{state: object, dropped: string[]}}
+ */
+export function dropStaleParallelFields(state) {
+  if (!isRecord(state)) return { state, dropped: [] };
+  const copy = { ...state };
+  const dropped = [];
+  const stale = (check) => {
+    try {
+      return check().length > 0;
+    } catch {
+      return true;
+    }
+  };
+  if (copy.round !== undefined && copy.round !== null && stale(() => roundErrors(copy))) {
+    delete copy.round;
+    dropped.push("round");
+  }
+  if (copy.stack !== undefined && stale(() => stackErrors(copy))) {
+    delete copy.stack;
+    dropped.push("stack");
+  }
+  if (copy.abandoned !== undefined && stale(() => abandonedErrors(copy.abandoned))) {
+    delete copy.abandoned;
+    dropped.push("abandoned");
+  }
+  const f = isRecord(copy.inFlight) ? { ...copy.inFlight } : null;
+  const marks = [
+    ["stackBase", () => !SHA_RE.test(f.stackBase ?? "") || !Array.isArray(f.chainPrs)],
+    ["chainPrs", () => !Array.isArray(f.chainPrs) || !f.chainPrs.length],
+    ["stackRedPrs", () => !isPrNumberList(f.stackRedPrs)],
+  ];
+  for (const [key, bad] of f ? marks : []) {
+    if (f[key] !== undefined && bad()) {
+      delete f[key];
+      dropped.push(`inFlight.${key}`);
+    }
+  }
+  if (f?.bisect?.knownRed !== undefined && !isPrNumberList(f.bisect.knownRed)) {
+    f.bisect = { ...f.bisect };
+    delete f.bisect.knownRed;
+    dropped.push("inFlight.bisect.knownRed");
+  }
+  if (f) copy.inFlight = f;
+  return { state: copy, dropped };
 }
 
 /**

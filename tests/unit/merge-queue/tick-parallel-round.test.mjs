@@ -12,8 +12,15 @@ import {
   isKnownRed,
   prefixCuts,
 } from "../../../scripts/merge-queue/bisect.mjs";
-import { candidateRef, validateState } from "../../../scripts/merge-queue/contracts.mjs";
+import {
+  STATE_BRANCH,
+  candidateRef,
+  dropStaleParallelFields,
+  stateFilePath,
+  validateState,
+} from "../../../scripts/merge-queue/contracts.mjs";
 import { flightOf } from "../../../scripts/merge-queue/dashboard.mjs";
+import { serializeState } from "../../../scripts/merge-queue/state.mjs";
 import { BASE, createHarness, fakeSha } from "./helpers/tick-fakes.mjs";
 
 const BASE0 = fakeSha("base-0");
@@ -427,18 +434,79 @@ test("validateState: a round is never together with a candidate; probes are cumu
   assert.ok(bad((s) => (s.round.probes = [])).includes("round.probes"));
 });
 
-test("rollback: a document without the round fields (what an older engine writes) stays valid", async () => {
+/**
+ * Store `state` as an older engine writes it: the raw document, past the new validation (the
+ * older engine carries round / stack / abandoned along untouched while it changes inFlight).
+ */
+async function storeAsOlderEngine(h, mutate) {
+  const { state, version } = await h.store.load(BASE);
+  mutate(state);
+  const result = await h.gh.putFileContent(stateFilePath(BASE), {
+    branch: STATE_BRANCH,
+    message: "older engine",
+    content: serializeState(state),
+    sha: version,
+  });
+  assert.ok(result?.ok, "stored");
+}
+
+/** A root batch an older engine composed: a candidate the new state does not know. */
+function olderCandidate(prs) {
+  const sha = fakeSha("older-engine");
+  return {
+    batchId: "b9",
+    kind: "batch",
+    candidateRef: candidateRef(BASE, "b9", sha),
+    candidateSha: sha,
+    baseSha: BASE0,
+    treeSha: null,
+    prs,
+    stage: "testing",
+    startedAt: "2026-11-13T12:30:00.000Z",
+    attempts: 0,
+    bisect: null,
+  };
+}
+
+test("rollback and back: a round an older engine carried next to its own batch is dropped on load, not refused", async () => {
   const h = await queued(range(1, 8), [5]);
   await step(h);
-  const state = await step(h);
-  const older = structuredClone(state);
-  delete older.round;
-  assert.deepEqual(validateState(older), []);
-  // an older engine sees nothing in flight and starts a new batch: here, with parallel off
-  h.config.parallel = undefined;
-  const { version } = await h.store.load(BASE);
-  assert.equal((await h.store.save(BASE, older, version, "rollback")).ok, true);
-  const after = await drain(h);
+  const started = await step(h);
+  const probes = started.round.probes.map((p) => p.candidateRef);
+  await storeAsOlderEngine(h, (s) => {
+    s.inFlight = olderCandidate(s.round.segment);
+  });
+  const result = await h.tick();
+  assert.ok(
+    result.decisions.some(
+      (d) => d === "stored round dropped: it no longer holds with the rest of the state"
+    ),
+    result.decisions.join("\n")
+  );
+  const after = await h.state();
   assert.equal(after.round, undefined);
-  assert.deepEqual(merged(h), [1, 2, 3, 4, 6, 7, 8]);
+  assert.equal(after.inFlight.batchId, "b9", "the older engine's batch goes on");
+  assert.deepEqual(validateState(after), []);
+  for (const ref of probes) assert.equal(h.gh.branches.has(ref), false, `${ref} deleted`);
+});
+
+test("dropStaleParallelFields: keeps what holds, drops what does not, never throws", () => {
+  const segment = range(1, 3).map((n) => ({
+    n,
+    head: fakeSha(n),
+    title: "t",
+    author: "a",
+    labeledAt: "2026-11-13T12:00:00.000Z",
+  }));
+  const malformed = { round: { probes: [7], segment: [null, 3] }, inFlight: null, abandoned: [{}] };
+  const { state, dropped } = dropStaleParallelFields(malformed);
+  assert.deepEqual(dropped, ["round", "abandoned"]);
+  assert.equal("round" in state, false);
+  assert.ok(malformed.round, "the input is not mutated");
+  assert.deepEqual(
+    validateState({ round: { probes: [7], segment } }).length > 0,
+    true,
+    "no TypeError"
+  );
+  assert.deepEqual(dropStaleParallelFields({ inFlight: null }).dropped, []);
 });

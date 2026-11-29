@@ -216,6 +216,57 @@ test("status shows in-flight state and labeled PRs per discovered base", async (
   assert.equal(lines.err.length, 0);
 });
 
+test("status shows a parallel round and the links of a chain as in flight", async (t) => {
+  const { run, lines, fake } = await setup(t);
+  const at = "2026-11-13T09:00:00Z";
+  const ref = (n) => ({ n, head: sha(`h${n}`), title: `t${n}`, author: "a", labeledAt: at });
+  const probe = (id, size) => ({
+    batchId: id,
+    candidateRef: `omni-queue/release-v3.8.54/${id}-${sha(id).slice(0, 12)}`,
+    candidateSha: sha(id),
+    baseSha: sha("tip"),
+    treeSha: null,
+    prs: [ref(1), ref(2), ref(3)].slice(0, size),
+    size,
+    startedAt: at,
+    status: "testing",
+  });
+  const segment = [ref(1), ref(2), ref(3)];
+  writeState(fake, {
+    ...sampleState(),
+    inFlight: null,
+    round: {
+      rootBatchId: "b3",
+      segment,
+      bisect: { rootBatchId: "b3", segments: [segment], culprits: [], landed: [], steps: 1 },
+      onto: null,
+      startedAt: at,
+      probes: [probe("b4", 1), probe("b5", 2)],
+    },
+  });
+  assert.equal(await run(["status", "--base", BASE]), 0);
+  const text = lines.out.join("\n");
+  assert.match(text, /in flight: parallel round of b3 · 2 prefix\(es\) of 3 PRs/);
+  assert.match(text, /b5 prefix 2 · testing/);
+  assert.ok(!text.includes("in flight: nothing"), text);
+  lines.out.length = 0;
+  const state = sampleState();
+  writeState(fake, {
+    ...state,
+    stack: [
+      {
+        ...probe("b9", 1),
+        baseSha: state.inFlight.candidateSha,
+        compareSha: state.inFlight.baseSha,
+        prs: [ref(9)],
+        chainPrs: state.inFlight.prs,
+      },
+    ],
+  });
+  assert.equal(await run(["status", "--base", BASE]), 0);
+  assert.match(lines.out.join("\n"), /stacked b9 · testing · on [0-9a-f]{12} · #9/);
+});
+
 test("status counts the stored land-status withdrawals of each list when there are any", async (t) => {
   const { run, lines, fake } = await setup(t);
   const entry = (name) => ({

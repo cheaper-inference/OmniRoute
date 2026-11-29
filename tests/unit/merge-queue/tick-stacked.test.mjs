@@ -7,7 +7,13 @@
 // chain. A hotfix is the next link. Without the key (or with 1) nothing of this exists.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { candidateRef, validateState } from "../../../scripts/merge-queue/contracts.mjs";
+import {
+  STATE_BRANCH,
+  candidateRef,
+  stateFilePath,
+  validateState,
+} from "../../../scripts/merge-queue/contracts.mjs";
+import { serializeState } from "../../../scripts/merge-queue/state.mjs";
 import { BASE, createHarness, fakeSha } from "./helpers/tick-fakes.mjs";
 
 const BASE0 = fakeSha("base-0");
@@ -304,9 +310,59 @@ test("validateState: links chained on the candidate in flight, each on the one b
   assert.ok(bad((s) => s.stack.push(s.stack[2])).includes("stack"));
   assert.ok(bad((s) => (s.stack[0].chainPrs = [])).includes("stack[0].chainPrs"));
   assert.ok(bad((s) => (s.inFlight.stackBase = "x")).includes("inFlight.stackBase"));
-  const older = structuredClone(state);
-  delete older.stack;
-  assert.deepEqual(validateState(older), [], "what an older engine writes back stays valid");
+});
+
+/**
+ * Store `state` as an older engine writes it: the raw document, past the new validation (the
+ * older engine carries round / stack / abandoned along untouched while it changes inFlight).
+ */
+async function storeAsOlderEngine(h, mutate) {
+  const { state, version } = await h.store.load(BASE);
+  mutate(state);
+  const result = await h.gh.putFileContent(stateFilePath(BASE), {
+    branch: STATE_BRANCH,
+    message: "older engine",
+    content: serializeState(state),
+    sha: version,
+  });
+  assert.ok(result?.ok, "stored");
+}
+
+/** A root batch an older engine composed: a candidate the new state does not know. */
+function olderCandidate(prs) {
+  const sha = fakeSha("older-engine");
+  return {
+    batchId: "b9",
+    kind: "batch",
+    candidateRef: candidateRef(BASE, "b9", sha),
+    candidateSha: sha,
+    baseSha: BASE0,
+    treeSha: null,
+    prs,
+    stage: "testing",
+    startedAt: "2026-11-13T12:30:00.000Z",
+    attempts: 0,
+    bisect: null,
+  };
+}
+
+test("rollback and back: a chain an older engine carried while it changed the candidate is dropped on load", async () => {
+  const h = await queued(range(1, 6), [1]);
+  const { links } = await chained(h);
+  await storeAsOlderEngine(h, (s) => {
+    s.inFlight = olderCandidate([s.inFlight.prs[0]]); // it bisected the red bottom
+  });
+  const result = await h.tick();
+  assert.ok(
+    result.decisions.includes(
+      "stored stack dropped: it no longer holds with the rest of the state"
+    ),
+    result.decisions.join("\n")
+  );
+  const after = await h.state();
+  assert.equal(after.stack, undefined);
+  assert.deepEqual(validateState(after), []);
+  for (const l of links.slice(1)) assert.equal(h.gh.branches.has(l.candidateRef), false);
 });
 
 // ─────────────────────────────── pauses ───────────────────────────────
