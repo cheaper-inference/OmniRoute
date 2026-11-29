@@ -2242,6 +2242,10 @@ async function handleSingleModelChat(
       const releaseOAuthSession = credentials.releaseOAuthSession ?? (() => {});
       // Undefined whenever the lease flag is off, which makes every release/hold below a no-op.
       const leaseId: string | undefined = credentials.routing?.leaseId;
+      const releaseAttempt = () => {
+        releaseOAuthSession();
+        agyLease.release(leaseId);
+      };
       if (agy.on) agy.attempted.add(credentials.connectionId);
       // #10348: redact the account prefix by default. Gated on the narrow
       // AUTH_LOG_INCLUDE_ACCOUNT_ID flag (default off) rather than the broad
@@ -2294,8 +2298,7 @@ async function handleSingleModelChat(
           throw error;
         }
         if (connectionRouting.response) {
-          releaseOAuthSession();
-          agyLease.release(leaseId);
+          releaseAttempt();
           return connectionRouting.response;
         }
         requestBody = connectionRouting.body;
@@ -2310,8 +2313,7 @@ async function handleSingleModelChat(
         )
       );
       if (effectivePolicyRejection) {
-        releaseOAuthSession();
-        agyLease.release(leaseId);
+        releaseAttempt();
         return effectivePolicyRejection;
       }
       let injectedHandoff = null;
@@ -2349,10 +2351,6 @@ async function handleSingleModelChat(
         staleCodexReselected = true;
         continue;
       }
-      const releaseAttempt = () => {
-        releaseOAuthSession();
-        agyLease.release(leaseId);
-      };
       const museBindFailure =
         museOwner &&
         muse.bindMuseOwner(museOwner, credentials, refreshedCredentials, releaseAttempt);
@@ -2489,8 +2487,7 @@ async function handleSingleModelChat(
           runtimeOptions
         );
       } catch (error) {
-        releaseOAuthSession();
-        agyLease.release(leaseId);
+        releaseAttempt();
         throw error;
       }
       if (telemetry) telemetry.endPhase();
