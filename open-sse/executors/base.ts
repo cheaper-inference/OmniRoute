@@ -18,6 +18,7 @@ import {
   mergeCcHeaders,
   mergeClientAnthropicBeta,
   normalizeAnthropicHeaderVariants,
+  stripClaudeCodeIdentityHeaders,
   maybeAppendSkillsBeta,
   syncSkillsBeta,
 } from "../config/anthropicHeaders.ts";
@@ -150,6 +151,10 @@ import { sanitizeReasoningEffortForProvider } from "./base/reasoningEffort.ts";
 // importers (mimoThinking service + tests) that import it from "./base.ts".
 export { sanitizeReasoningEffortForProvider } from "./base/reasoningEffort.ts";
 import { mergeAbortSignals } from "./base/mergeAbortSignals.ts";
+import {
+  isOfficialAnthropicApiKeyRequest,
+  stripClaudeCodeSystemIdentity,
+} from "./base/anthropicApiKeyIdentity.ts";
 export { mergeAbortSignals } from "./base/mergeAbortSignals.ts";
 import { assertValidationCredentials, validationFetch } from "./base/validationDispatch.ts";
 import type { ProviderCredentials, StrictValidationDispatch } from "./base/validationDispatch.ts";
@@ -925,6 +930,12 @@ export class BaseExecutor {
         undefined,
         body
       );
+      const sanitizeAnthropicApiKeyIdentity = isOfficialAnthropicApiKeyRequest(
+        this.provider,
+        url,
+        headers["x-api-key"],
+        requestCredentials?.accessToken
+      );
       applyConfiguredUserAgent(headers, requestCredentials?.providerSpecificData);
       if (this.provider === "huggingface") {
         applyHuggingFaceBillToHeader(headers, requestCredentials?.providerSpecificData);
@@ -1533,6 +1544,7 @@ export class BaseExecutor {
           claudeOAuth: this.provider === "claude" && hasClaudeOAuthToken,
         });
         reapplyStrippedFields(transformedBody, strippedFields);
+        if (sanitizeAnthropicApiKeyIdentity) stripClaudeCodeSystemIdentity(transformedBody);
         stripInternalBodyFields(transformedBody);
 
         const shouldFingerprint =
@@ -1556,6 +1568,7 @@ export class BaseExecutor {
         }
 
         mergeUpstreamExtraHeaders(finalHeaders, upstreamExtraHeaders);
+        if (sanitizeAnthropicApiKeyIdentity) stripClaudeCodeIdentityHeaders(finalHeaders);
         if (this.provider === "cline" || this.provider === "clinepass") {
           applyClineProtocolHeaders(finalHeaders, {
             taskId: headers["X-Task-ID"],
