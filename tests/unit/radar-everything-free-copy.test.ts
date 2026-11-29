@@ -36,15 +36,19 @@ const REMOVED_KEYS = {
   radarIntelPage: ["supporterBadge"],
 };
 
-function leaves(value: object): string[] {
-  return Object.values(value).flatMap((entry) =>
-    typeof entry === "object" && entry !== null ? leaves(entry) : [String(entry)]
-  );
+function leaves(value: object, prefix: string): Array<[string, string]> {
+  return Object.entries(value).flatMap(([key, entry]) => {
+    const path = `${prefix}.${key}`;
+    return typeof entry === "object" && entry !== null
+      ? leaves(entry, path)
+      : [[path, String(entry)]];
+  });
 }
 
 test("Radar and free-tier English copy no longer advertises key-based access", () => {
   const forbidden =
-    /30-day|supporter key|supporter offers|one-time purchase|lifetime|star \+ follow|star to unlock|Community \(/i;
+    /30-day|supporter key|supporter offers|one-time purchase|star \+ follow|star to unlock|Community \(/i;
+  const forbiddenWithLifetime = new RegExp(`${forbidden.source}|lifetime`, forbidden.flags);
   for (const namespace of [
     "radarPage",
     "radarOffersPage",
@@ -53,13 +57,17 @@ test("Radar and free-tier English copy no longer advertises key-based access", (
     "radarCombosPage",
     "freeBudget",
   ] as const) {
-    for (const text of leaves(en[namespace])) {
-      assert.doesNotMatch(text, forbidden, `${namespace}: ${text}`);
+    for (const [key, text] of leaves(en[namespace], namespace)) {
+      const pattern = key === "freeBudget.live.priceCompare" ? forbidden : forbiddenWithLifetime;
+      assert.doesNotMatch(text, pattern, `${key}: ${text}`);
     }
   }
-  for (const text of leaves(en.gamification.badges["radar-supporter"])) {
+  for (const [, text] of leaves(en.gamification.badges["radar-supporter"], "radar-supporter")) {
     assert.doesNotMatch(text, /verify|live .*feed/i, text);
   }
+  const priceCompare = en.freeBudget.live.priceCompare;
+  assert.doesNotMatch(priceCompare, /\d/);
+  assert.match(priceCompare, /(?=.*\{yearly\})(?=.*\{lifetime\})/);
 });
 
 test("English messages retire the keys for the removed access tiers", () => {

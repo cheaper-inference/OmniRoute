@@ -8,6 +8,7 @@ test("the star invitation opens the repo directly without any GitHub API or trac
     "src/shared/constants/projectLinks.ts",
     "src/shared/hooks/useLocalDismissal.ts",
     "bin/cli/starHint.mjs",
+    "src/app/(dashboard)/dashboard/free-tiers/FreeTierHeadline.tsx",
   ];
   for (const file of files) {
     const source = readFileSync(file, "utf8");

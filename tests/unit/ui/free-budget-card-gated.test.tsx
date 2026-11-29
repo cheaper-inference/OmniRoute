@@ -1,17 +1,8 @@
 // @vitest-environment jsdom
-import React, { act } from "react";
-import { createRoot } from "react-dom/client";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-
-// The kit Table (KEA-7886) mounts a persistent horizontal scrollbar that measures the table
-// with ResizeObserver, which jsdom does not implement.
-beforeAll(() => {
-  globalThis.ResizeObserver ??= class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  } as unknown as typeof ResizeObserver;
-});
+import React from "react";
+import { render, screen } from "@testing-library/react";
+import { freeTierSummary } from "../../fixtures/free-tier-dashboard-summary";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next-intl", () => ({
   useLocale: () => "en",
@@ -22,94 +13,29 @@ const { default: FreeBudgetCard } =
   await import("../../../src/app/(dashboard)/dashboard/usage/components/FreeBudgetCard");
 
 const summary = {
-  steadyRecurringTokens: 1_503_225_000,
-  steadyWithRecurringCreditsTokens: 1_504_225_000,
-  firstMonthRealisticTokens: 2_129_725_000,
-  usedThisMonth: 0,
-  remaining: 1_503_225_000,
-  modelCount: 453,
-  poolCount: 35,
-  perModel: [],
-  boostMonthlyTokens: 24_000_000,
-  uncappedProviders: ["gemini"],
+  ...freeTierSummary,
   gatedRecurringTokens: 6_000_000,
   gatedProviders: ["modelscope"],
-  catalogUpdatedAt: null,
-  noCredentialProviders: [],
 };
+const NOW = Date.parse(summary.source.servedAt);
 
 describe("FreeBudgetCard", () => {
-  beforeAll(() => {
-    (
-      globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }
-    ).IS_REACT_ACT_ENVIRONMENT = true;
-  });
+  afterEach(() => vi.unstubAllGlobals());
 
-  afterEach(() => {
-    document.body.innerHTML = "";
-    vi.unstubAllGlobals();
-  });
-
-  it("renders the gated callout with its providers when gatedRecurringTokens > 0", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response(JSON.stringify(summary), { status: 200 }))
-    );
-    const el = document.createElement("div");
-    document.body.appendChild(el);
-    const root = createRoot(el);
-    await act(async () => {
-      root.render(<FreeBudgetCard />);
-    });
-    await act(async () => {});
+  it("renders the gated callout with its providers when gatedRecurringTokens > 0", () => {
+    const fetcher = vi.fn().mockResolvedValue(Response.json(summary));
+    vi.stubGlobal("fetch", fetcher);
+    const { container: el } = render(<FreeBudgetCard data={summary} nowMs={NOW} />);
     expect(el.textContent).toContain("gated");
     expect(el.textContent).toContain("modelscope");
+    expect(screen.getByText("gated").parentElement?.textContent).toContain("modelscope");
+    expect(fetcher).not.toHaveBeenCalled();
   });
 
-  it("hides the callout when the gated total is zero", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(
-        async () =>
-          new Response(
-            JSON.stringify({ ...summary, gatedRecurringTokens: 0, gatedProviders: [] }),
-            { status: 200 }
-          )
-      )
-    );
-    const el = document.createElement("div");
-    document.body.appendChild(el);
-    await act(async () => {
-      createRoot(el).render(<FreeBudgetCard />);
-    });
-    await act(async () => {});
+  it("hides the callout when the gated total is zero", () => {
+    const data = { ...summary, gatedRecurringTokens: 0, gatedProviders: [] };
+    const { container: el } = render(<FreeBudgetCard data={data} nowMs={NOW} />);
     expect(el.textContent).not.toContain("gated");
+    expect(screen.queryByText("modelscope")).toBeNull();
   });
-
-  it.each(["HTTP", "network"] as const)(
-    "replaces the loading status with a warning after a failure (%s)",
-    async (failure) => {
-      const request = Promise.withResolvers<Response>();
-      vi.stubGlobal("fetch", vi.fn().mockReturnValue(request.promise));
-      const el = document.createElement("div");
-      const root = createRoot(el);
-
-      try {
-        await act(async () => {
-          root.render(<FreeBudgetCard />);
-        });
-        expect(el.querySelector('[role="status"]')?.textContent).toBe("loading");
-
-        await act(async () => {
-          if (failure === "HTTP") request.resolve(new Response(null, { status: 503 }));
-          else request.reject(new Error("Request failed"));
-        });
-        const warning = el.querySelector('[data-variant="warning"]');
-        expect(warning?.textContent).toBe("loadFailed");
-        expect(warning?.querySelector("button")).toBeNull();
-      } finally {
-        await act(async () => root.unmount());
-      }
-    }
-  );
 });
