@@ -1800,7 +1800,10 @@ for (const [profile, file] of Object.entries(PROFILES)) {
       classify,
       'git fetch --no-tags --depth=1 origin "$BASE_SHA" "$HEAD_SHA"'
     );
-    const diff = lines.indexOf('git diff --name-only "$BASE_SHA" "$HEAD_SHA" > changed-files.txt');
+    // --no-renames: a rename is classified by both of its paths (the PR-hole fix).
+    const diff = lines.indexOf(
+      'git diff --name-only --no-renames "$BASE_SHA" "$HEAD_SHA" > changed-files.txt'
+    );
     assert.ok(fetch >= 0 && fetch < diff, "the two commits are fetched before the diff");
     assert.ok(lines.indexOf("exit 0") < fetch, "only a pull request reaches the fetch");
     // No event value is interpolated into a script: each arrives through `env:`.
