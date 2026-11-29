@@ -3,29 +3,35 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b107",
+    "batchId": "b108",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b107-b93dc7418306",
-    "candidateSha": "b93dc7418306759bc193b6c9f13bb583f8d37742",
-    "baseSha": "9e848c5588b6ed43a8ebd477e352dacfdaf7105b",
-    "treeSha": "cc5d8b21dc2e0e53fecce353c445001c8b2a4695",
+    "candidateRef": "omni-queue/release-v3.8.55/b108-d28204ad048d",
+    "candidateSha": "d28204ad048d0dd95380c3252772d3e816960724",
+    "baseSha": "b93dc7418306759bc193b6c9f13bb583f8d37742",
+    "treeSha": "0b532264c667da74ee56730a2d48cc7546b5afaf",
     "prs": [
       {
-        "n": 21734,
-        "head": "044ad2a8285531611b6087696b5344d15c684f4d",
-        "title": "ci: run 16 unit shards and give the secrets scan room for its generated map (upgrade train 2a)",
+        "n": 21733,
+        "head": "8f4ef567dd546323574ad1a6130ce472437208f3",
+        "title": "chore(ci): land the second omni-queue upgrade train (16 unit shards, parallel bisection, stacked batches, lean tick, block approval)",
         "author": "diegosouzapw",
-        "labeledAt": "2026-11-29T22:34:51Z"
+        "labeledAt": "2026-11-29T23:16:02Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-11-29T23:14:43.240Z",
+    "stage": "testing",
+    "startedAt": "2026-11-29T23:47:50.293Z",
     "attempts": 0,
     "bisect": null,
-    "lane": "hotfix",
-    "landAttempts": 1
+    "lane": "hotfix"
   },
   "baseChecks": [
+    {
+      "baseSha": "b93dc7418306759bc193b6c9f13bb583f8d37742",
+      "ref": "omni-queue/release-v3.8.55/b107-b93dc7418306",
+      "status": "green",
+      "startedAt": "2026-11-29T23:14:43.240Z",
+      "signatures": []
+    },
     {
       "baseSha": "9e848c5588b6ed43a8ebd477e352dacfdaf7105b",
       "ref": "omni-queue/release-v3.8.55/b106-9e848c5588b6",
@@ -88,13 +94,6 @@
       "status": "green",
       "startedAt": "2026-11-29T13:51:34.608Z",
       "signatures": []
-    },
-    {
-      "baseSha": "4b9ba72c7ff96bcc0a56f250760bfa108be401fd",
-      "ref": "omni-queue/release-v3.8.55/b96-4b9ba72c7ff9",
-      "status": "green",
-      "startedAt": "2026-11-29T12:33:27.284Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -119,62 +118,15 @@
     }
   },
   "counters": {
-    "batchSeq": 107,
-    "ciRuns": 113,
-    "landedPrs": 132,
-    "landedBatches": 55,
+    "batchSeq": 108,
+    "ciRuns": 114,
+    "landedPrs": 133,
+    "landedBatches": 56,
     "redBatches": 22,
     "bisections": 8,
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-11-27T06:28:03.723Z",
-      "type": "batch-started",
-      "batchId": "b62",
-      "prs": [
-        21306,
-        21313,
-        21359,
-        21337
-      ],
-      "sha": "943e080319ac78c399eb6ee12f1532533ed3cf95",
-      "detail": "bisect of b58: 4 PR(s) on d3f06ea66810",
-      "labeledAt": {
-        "21306": "2026-11-26T23:38:42Z",
-        "21313": "2026-11-26T23:38:49Z",
-        "21337": "2026-11-26T23:39:04Z",
-        "21359": "2026-11-26T23:38:55Z"
-      },
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45951920646"
-    },
-    {
-      "at": "2026-11-27T07:43:58.956Z",
-      "type": "checks-green",
-      "batchId": "b62",
-      "prs": [
-        21306,
-        21313,
-        21359,
-        21337
-      ],
-      "sha": "943e080319ac78c399eb6ee12f1532533ed3cf95",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45960446447"
-    },
-    {
-      "at": "2026-11-27T07:44:17.356Z",
-      "type": "land-blessed",
-      "batchId": "b62",
-      "prs": [
-        21306,
-        21313,
-        21359,
-        21337
-      ],
-      "sha": "943e080319ac78c399eb6ee12f1532533ed3cf95",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45960446447"
-    },
     {
       "at": "2026-11-27T07:44:20.577Z",
       "type": "landed",
@@ -2758,13 +2710,46 @@
       ],
       "sha": "b93dc7418306759bc193b6c9f13bb583f8d37742",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46324533505"
+    },
+    {
+      "at": "2026-11-29T23:43:22.647Z",
+      "type": "land-blessed",
+      "batchId": "b107",
+      "prs": [
+        21734
+      ],
+      "sha": "b93dc7418306759bc193b6c9f13bb583f8d37742",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46324533505"
+    },
+    {
+      "at": "2026-11-29T23:43:25.706Z",
+      "type": "landed",
+      "batchId": "b107",
+      "prs": [
+        21734
+      ],
+      "sha": "b93dc7418306759bc193b6c9f13bb583f8d37742",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46324533505"
+    },
+    {
+      "at": "2026-11-29T23:47:53.126Z",
+      "type": "batch-started",
+      "batchId": "b108",
+      "prs": [
+        21733
+      ],
+      "sha": "d28204ad048d0dd95380c3252772d3e816960724",
+      "detail": "1 PR(s) on b93dc7418306; lane hotfix",
+      "labeledAt": {
+        "21733": "2026-11-29T23:16:02Z"
+      },
+      "kind": "root",
+      "lane": "hotfix",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46324533505"
     }
   ],
-  "updatedAt": "2026-11-29T23:43:19.376Z",
+  "updatedAt": "2026-11-29T23:47:55.263Z",
   "batchWindow": 5,
-  "laneStreak": 1,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-11-29T23:43:19.376Z"
-  }
+  "laneStreak": 2
 }
