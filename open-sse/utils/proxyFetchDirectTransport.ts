@@ -202,7 +202,7 @@ function directAttemptDispatcher(
   hostname: string | undefined,
   attempt: number
 ) {
-  if (connectGuard) return getGuardedDispatcher(connectGuard);
+  if (connectGuard) return getGuardedDispatcher(connectGuard, hostname);
   if (dedicatedCodexImageRequest) return getDedicatedCodexImageDispatcher(imageTimeout);
   return attempt === 0 ? getDefaultDispatcher(hostname) : getRetryDispatcher(hostname);
 }
