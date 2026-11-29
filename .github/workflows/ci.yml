@@ -141,7 +141,13 @@ jobs:
           # --no-renames: with rename detection the diff lists only the destination, so
           # `git mv src/lib/foo.ts docs/foo.ts` read as docs-only and skipped build and tests.
           git diff --name-only --no-renames "$BASE_SHA" "$HEAD_SHA" > changed-files.txt
-          node scripts/quality/classify-pr-changes.mjs changed-files.txt >> "$GITHUB_OUTPUT"
+          # e2eSurface alone reads what the PR changes on top of the base tip: the files of the
+          # merge commit this run checks out against its first parent (no event value, works on a
+          # shallow checkout). base.sha..head.sha also lists, reversed, what the base changed since
+          # the PR branched: #21344, 103 commits behind, listed 333 files against 8 and owed E2E
+          # for interface files it never touched. No list: e2eSurface fails closed to true.
+          node scripts/quality/pr-merge-files.mjs merge-files.txt || echo "::warning::No file list of the pull request merge commit: e2eSurface is true."
+          node scripts/quality/classify-pr-changes.mjs changed-files.txt --e2e-surface-from merge-files.txt >> "$GITHUB_OUTPUT"
 
   lint:
     name: Lint

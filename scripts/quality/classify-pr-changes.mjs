@@ -334,24 +334,47 @@ export function classifyDomains(files) {
   return CHANGE_DOMAINS.filter((d) => seen.has(d));
 }
 
+// Both CI callers pass workspace-relative files (changed-files.txt, merge-files.txt); confine
+// each to the working directory so a stray/hostile path can never read outside the checkout
+// (path-traversal guard).
+function workspacePath(listPath) {
+  const resolved = path.resolve(process.cwd(), listPath);
+  const rel = path.relative(process.cwd(), resolved);
+  if (rel.startsWith("..") || path.isAbsolute(rel)) {
+    console.error(`[classify-pr-changes] list path escapes the workspace: ${listPath}`);
+    process.exit(1);
+  }
+  return resolved;
+}
+
+function readList(resolved) {
+  return fs
+    .readFileSync(resolved, "utf8")
+    .split(/\r?\n/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+// --e2e-surface-from <list>: e2eSurface reads that list instead of the main one (ci.yml passes
+// the files of the pull request's merge commit, see scripts/quality/pr-merge-files.mjs). No
+// readable list means no proof that the diff is off the surface: e2eSurface is then true.
+function e2eSurfaceFrom(surfaceList, files) {
+  if (surfaceList === undefined) return touchesE2eSurface(files);
+  if (!surfaceList) return true;
+  const resolved = workspacePath(surfaceList);
+  if (!fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) return true;
+  return touchesE2eSurface(readList(resolved));
+}
+
 function main() {
-  const listPath = process.argv[2];
+  const args = process.argv.slice(2);
+  const flagAt = args.indexOf("--e2e-surface-from");
+  const surfaceList = flagAt === -1 ? undefined : (args[flagAt + 1] ?? "");
+  if (flagAt !== -1) args.splice(flagAt, 2);
+  const listPath = args[0];
   let files;
   if (listPath && listPath !== "-") {
-    // Both CI callers pass a workspace-relative file (changed-files.txt); confine
-    // the argument to the working directory so a stray/hostile path can never
-    // read outside the checkout (path-traversal guard).
-    const resolved = path.resolve(process.cwd(), listPath);
-    const rel = path.relative(process.cwd(), resolved);
-    if (rel.startsWith("..") || path.isAbsolute(rel)) {
-      console.error(`[classify-pr-changes] list path escapes the workspace: ${listPath}`);
-      process.exit(1);
-    }
-    files = fs
-      .readFileSync(resolved, "utf8")
-      .split(/\r?\n/)
-      .map((s) => s.trim())
-      .filter(Boolean);
+    files = readList(workspacePath(listPath));
   } else {
     const stdin = fs.readFileSync(0, "utf8");
     files = stdin
@@ -366,7 +389,7 @@ function main() {
     `code=${c.code}\ndocs=${c.docs}\ni18n=${c.i18n}\nworkflow=${c.workflow}\ntestsOnly=${c.testsOnly}\n`
   );
   process.stdout.write(`domains=${classifyDomains(files).join(",")}\n`);
-  process.stdout.write(`e2eSurface=${touchesE2eSurface(files)}\n`);
+  process.stdout.write(`e2eSurface=${e2eSurfaceFrom(surfaceList, files)}\n`);
 }
 
 const isMain =
