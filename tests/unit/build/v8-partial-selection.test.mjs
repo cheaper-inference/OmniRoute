@@ -65,7 +65,14 @@ const artifact = (index, attempt, prefix = "coverage-partial") => ({
 });
 
 /** Attempt 1 ran every shard; attempt 2 reran the shards listed in "rerun". */
-function api({ rerun = [8], firstFailed = rerun, jobs: shape = {}, artifacts: extra = [] } = {}) {
+function api({
+  rerun = [8],
+  firstFailed = rerun,
+  jobs: shape = {},
+  artifacts: extra = [],
+  clones = [],
+  editClone = () => {},
+} = {}) {
   const jobs = { 1: [], 2: [] };
   const artifacts = [...extra];
   for (let index = 1; index <= 8; index++) {
@@ -78,6 +85,13 @@ function api({ rerun = [8], firstFailed = rerun, jobs: shape = {}, artifacts: ex
       jobs[2].push(job(index, 2, shape[2 + "-" + index]));
       artifacts.push(artifact(index, 2));
     }
+  }
+  // A partial rerun: GitHub lists each retained success again under attempt 2, with a new job
+  // id and run_attempt but the execution times of the original.
+  for (const index of clones) {
+    const clone = { ...structuredClone(jobs[1][index - 1]), id: 200 + index, run_attempt: 2 };
+    editClone(clone);
+    jobs[2].push(clone);
   }
   const run = {
     id: Number(options.runId),
@@ -170,4 +184,32 @@ test("a producer without its partial, or without the steps that made it, is refu
     return { total_count: jobs.length, jobs };
   };
   await refused(sevenShards, "producer-matrix-incomplete");
+});
+
+test("a partial rerun keeps the retained producers and their partials, not GitHub's clones", async () => {
+  const clones = [1, 2, 3, 4, 5, 6, 7];
+  const receipt = await selectCoverageArtifacts(options, { getJson: api({ clones }) });
+  assert.deepEqual(
+    receipt.producers.map((producer) => producer.producerAttempt),
+    ["1", "1", "1", "1", "1", "1", "1", "2"]
+  );
+  assert.deepEqual(
+    receipt.producers.map((producer) => producer.jobId),
+    ["101", "102", "103", "104", "105", "106", "107", "208"]
+  );
+  assert.deepEqual(
+    receipt.producers.map((producer) => producer.artifactName),
+    [1, 2, 3, 4, 5, 6, 7]
+      .map((index) => "coverage-partial-1-" + index)
+      .concat("coverage-partial-2-8")
+  );
+  // A clone whose history differs from the job it stands for, or that failed, is refused.
+  await refused(
+    api({ clones, editClone: (clone) => (clone.steps[1].completed_at = time(1, 2)) }),
+    "retained-producer-history-mismatch"
+  );
+  await refused(
+    api({ clones, editClone: (clone) => (clone.conclusion = "failure") }),
+    "latest-producer-not-successful"
+  );
 });
