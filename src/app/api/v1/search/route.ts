@@ -102,9 +102,9 @@ async function resolveSearchCredentials(
   allowedConnections: string[] | null
 ): Promise<SearchCredentialLookup> {
   const credentials = withoutKeyScopeBlocked(
-    await getProviderCredentialsWithQuotaPreflight(providerId, null, allowedConnections).catch(
-      () => null
-    )
+    await getProviderCredentialsWithQuotaPreflight(providerId, null, allowedConnections, null, {
+      serviceKind: "webSearch",
+    }).catch(() => null)
   );
   if (credentials && !isAllRateLimitedCredentials(credentials)) {
     if (
@@ -121,7 +121,8 @@ async function resolveSearchCredentials(
         fallbackId,
         null,
         allowedConnections,
-        searchKeyLockModel(providerId)
+        searchKeyLockModel(providerId),
+        { serviceKind: "webSearch" }
       ).catch(() => null)
     );
     if (fallbackCredentials && !isAllRateLimitedCredentials(fallbackCredentials)) {

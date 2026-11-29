@@ -2,6 +2,7 @@ import { getDbInstance } from "../core";
 import { encryptConnectionFields } from "../encryption";
 import { invalidateDbCache } from "../readCache";
 import { parseProviderSpecificData } from "../webSessionDedup";
+import { omitMediaServiceSettings } from "@/shared/constants/serviceKinds";
 
 interface StatementLike<TRow = unknown> {
   get: (...params: unknown[]) => TRow | undefined;
@@ -37,7 +38,9 @@ export async function mergeConnectionProviderSpecificData(
     const existing = parseProviderSpecificData(
       (row as { provider_specific_data?: unknown }).provider_specific_data
     );
-    const merged = { ...existing, ...patch };
+    // Runtime patches can carry a full metadata snapshot. Media switches are
+    // written by the operator against the current row in updateProviderConnection.
+    const merged = { ...existing, ...omitMediaServiceSettings(patch) };
     // A patch carrying a declared secret field in plaintext (a quota fetcher refreshing
     // a console cookie, an executor minting a bearer) is enveloped exactly like a
     // full-row write; values already stored as envelopes are left as they are.

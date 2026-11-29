@@ -9,6 +9,7 @@ import {
 import { buildErrorBody, sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 import { CORS_HEADERS, handleCorsOptions } from "@/shared/utils/cors";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
+import type { ConnectionMediaKind } from "@/shared/constants/serviceKinds";
 import {
   isKeyScopeBlockedCredentials,
   keyScopeBlockedResponse,
@@ -55,6 +56,7 @@ export async function proxyElevenLabsRequest(
   options: {
     model?: string;
     contentType?: string;
+    serviceKind?: ConnectionMediaKind;
     /** Internal combo dispatch already performed policy + connection-scope checks. */
     preauthorizedConnections?: string[] | null;
   } = {}
@@ -72,7 +74,9 @@ export async function proxyElevenLabsRequest(
   const selection = await getProviderCredentialsWithQuotaPreflight(
     "elevenlabs",
     null,
-    allowedConnections
+    allowedConnections,
+    null,
+    { serviceKind: options.serviceKind }
   );
   if (isKeyScopeBlockedCredentials(selection)) {
     return keyScopeBlockedResponse("elevenlabs", selection);

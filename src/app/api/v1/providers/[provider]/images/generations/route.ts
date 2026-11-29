@@ -98,7 +98,8 @@ export async function POST(request, { params }) {
     rawProvider,
     null,
     scope.allowedConnections,
-    requestedModel
+    requestedModel,
+    { serviceKind: "image" }
   );
   if (!credentials) {
     return errorResponse(

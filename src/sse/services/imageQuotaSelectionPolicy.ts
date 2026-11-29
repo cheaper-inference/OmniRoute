@@ -5,8 +5,11 @@
  * terminal-state, and model eligibility gates remain in force.
  */
 export function imageQuotaPreflightOptions(provider: string): {
+  serviceKind: "image";
   bypassQuotaPolicy?: true;
   requirePaidCodexPlan?: true;
 } {
-  return provider === "codex" ? { bypassQuotaPolicy: true, requirePaidCodexPlan: true } : {};
+  return provider === "codex"
+    ? { serviceKind: "image", bypassQuotaPolicy: true, requirePaidCodexPlan: true }
+    : { serviceKind: "image" };
 }

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CONNECTION_SCOPED_MEDIA_KINDS } from "@/shared/constants/serviceKinds";
 import {
   OPENROUTER_PRESET_MAX_LENGTH,
   isOpenRouterPresetValue,
@@ -29,6 +30,12 @@ const REASONING_CONTROL_VALUES = new Set(["chat-template", "openai"]);
 const PEAK_HOUR_PROTECTION_MODES = new Set(["block", "avoid"]);
 const PEAK_HOUR_PROTECTION_DAYS = new Set(["mon", "tue", "wed", "thu", "fri", "sat", "sun"]);
 export const MAX_PROVIDER_SPECIFIC_TIMEOUT_MS = 86_400_000; // 24h — operator cap, anti-DoS
+
+export const connectionMediaKindSchema = z.enum(CONNECTION_SCOPED_MEDIA_KINDS);
+const disabledMediaKindsSchema = z
+  .array(connectionMediaKindSchema)
+  .max(CONNECTION_SCOPED_MEDIA_KINDS.length)
+  .optional();
 
 /** Shared guard for optional positive-number providerSpecificData knobs. */
 function validatePositiveNumberField(value: unknown, key: string, ctx: z.RefinementCtx): void {
@@ -231,6 +238,13 @@ export function validateProviderSpecificData(
   if (!data) return;
 
   validateQuotaEndpointField(data.quotaEndpoint, ctx);
+  if (!disabledMediaKindsSchema.safeParse(data.disabledKinds).success) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "disabledKinds must be an array of supported media service kinds",
+      path: ["disabledKinds"],
+    });
+  }
 
   const gheUrl = data.gheUrl;
   if (gheUrl !== undefined) {
