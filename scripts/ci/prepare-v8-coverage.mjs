@@ -600,7 +600,18 @@ export async function verifyCoverageSample(item, context) {
   };
 }
 
-function encodeError(error) {
+const NATIVE_ERRORS = {
+  AggregateError,
+  EvalError,
+  RangeError,
+  ReferenceError,
+  SyntaxError,
+  TypeError,
+  URIError,
+};
+
+/** An error as plain data: a thread boundary keeps neither its class nor its own fields. */
+export function encodeError(error) {
   if (!(error instanceof Error)) return { thrown: String(error) };
   const { name, message, stack, cause } = error;
   return {
@@ -609,16 +620,28 @@ function encodeError(error) {
     stack,
     fields: { ...error },
     ...(cause === undefined ? {} : { cause: encodeError(cause) }),
+    ...(Array.isArray(error.errors) ? { errors: error.errors.map(encodeError) } : {}),
   };
 }
 
-function decodeError(encoded) {
+/** The error the serial path would have thrown: same class, name, message, fields, cause. */
+export function decodeError(encoded) {
   if (Object.hasOwn(encoded, "thrown")) return new Error(encoded.thrown);
-  const Type = { RangeError, SyntaxError, TypeError }[encoded.name] || Error;
-  const error = new Type(
-    encoded.message,
-    Object.hasOwn(encoded, "cause") ? { cause: decodeError(encoded.cause) } : undefined
-  );
+  const options = Object.hasOwn(encoded, "cause")
+    ? { cause: decodeError(encoded.cause) }
+    : undefined;
+  const Type = Object.hasOwn(NATIVE_ERRORS, encoded.name) ? NATIVE_ERRORS[encoded.name] : Error;
+  const error =
+    Type === AggregateError
+      ? new AggregateError((encoded.errors || []).map(decodeError), encoded.message, options)
+      : new Type(encoded.message, options);
+  // A class this module cannot rebuild still reports its own name.
+  if (error.name !== encoded.name)
+    Object.defineProperty(error, "name", {
+      value: encoded.name,
+      configurable: true,
+      writable: true,
+    });
   error.stack = encoded.stack;
   return Object.assign(error, encoded.fields);
 }

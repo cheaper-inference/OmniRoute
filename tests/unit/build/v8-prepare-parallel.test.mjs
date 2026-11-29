@@ -16,9 +16,13 @@ import { gzipSync } from "node:zlib";
 
 const root = resolve(fileURLToPath(new URL("../../../", import.meta.url)));
 const helperPath = join(root, "scripts/ci/prepare-v8-coverage.mjs");
-const { packCoverageShard, prepareCoverageShards, resolveVerificationWorkers } = await import(
-  pathToFileURL(helperPath).href
-);
+const {
+  decodeError,
+  encodeError,
+  packCoverageShard,
+  prepareCoverageShards,
+  resolveVerificationWorkers,
+} = await import(pathToFileURL(helperPath).href);
 const { createMapDigestMemo, matchingTransformProofs } = await import(
   pathToFileURL(join(root, "scripts/ci/v8-transform-evidence.mjs")).href
 );
@@ -424,6 +428,58 @@ test("a source map key that is not a file URL keeps its error across threads", p
     assert.equal(parallel.code, serial.code);
     assert.ok(parallel instanceof TypeError);
   }
+});
+
+test("an error keeps its native class across threads", posix, async () => {
+  // fileURLToPath refuses this script URL with a URIError, not a TypeError.
+  const raw = rawCoverage(4);
+  raw.result[1].url = SECOND.replace("select-v8-coverage", "%E0%A4%A");
+  const directory = await tampered([
+    { position: 4, bytes: Buffer.from(JSON.stringify(raw)), attest: ["packed", "raw"] },
+  ]);
+  const serial = await failure(optionsFor(directory, { workers: 1 }));
+  assert.ok(serial instanceof URIError, serial.name);
+  for (const workers of [2, 4]) {
+    const parallel = await failure(optionsFor(directory, { workers }));
+    assert.ok(parallel instanceof URIError, parallel.name);
+    assert.equal(parallel.name, serial.name);
+    assert.equal(parallel.message, serial.message);
+    assert.equal(parallel.code, serial.code);
+  }
+});
+
+test("an error crosses a thread with its class, name, fields, cause and members", () => {
+  const sent = (error) => decodeError(structuredClone(encodeError(error)));
+  for (const Type of [EvalError, RangeError, ReferenceError, SyntaxError, TypeError, URIError]) {
+    const received = sent(new Type("refused", { cause: new RangeError("inner") }));
+    assert.ok(received instanceof Type, Type.name);
+    assert.equal(received.name, Type.name);
+    assert.equal(received.message, "refused");
+    assert.ok(received.cause instanceof RangeError);
+    assert.equal(received.cause.message, "inner");
+  }
+  const system = Object.assign(new Error("ENOENT: no such file"), { code: "ENOENT", errno: -2 });
+  assert.deepEqual({ ...sent(system) }, { code: "ENOENT", errno: -2 });
+  assert.equal(sent(system).cause, undefined);
+  assert.equal(Object.hasOwn(sent(system), "cause"), false);
+  const aggregate = sent(new AggregateError([new URIError("first"), new Error("second")], "both"));
+  assert.ok(aggregate instanceof AggregateError);
+  assert.equal(aggregate.message, "both");
+  assert.ok(aggregate.errors[0] instanceof URIError);
+  assert.deepEqual(
+    aggregate.errors.map((error) => error.message),
+    ["first", "second"]
+  );
+  // A class of another module comes back as an Error that still carries its name.
+  class QuotaError extends Error {
+    name = "QuotaError";
+  }
+  const foreign = sent(Object.assign(new QuotaError("over"), { code: "E_QUOTA" }));
+  assert.ok(foreign instanceof Error);
+  assert.equal(foreign.name, "QuotaError");
+  assert.equal(foreign.code, "E_QUOTA");
+  assert.equal(String(foreign), "QuotaError: over");
+  assert.equal(sent("plain text").message, "plain text");
 });
 
 test("a worker that dies fails the preparation instead of skipping its input", posix, async () => {
