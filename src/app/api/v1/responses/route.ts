@@ -20,6 +20,7 @@ import {
 import { SSE_HEARTBEAT_INTERVAL_MS } from "@omniroute/open-sse/config/constants";
 import { resolveStreamFlag } from "@omniroute/open-sse/utils/aiSdkCompat";
 import { errorResponse } from "@omniroute/open-sse/utils/error";
+import { formatResponsesContextOverflow } from "@omniroute/open-sse/utils/streamErrorFormat";
 import {
   withEarlyStreamKeepalive,
   OPENAI_RESPONSES_ERROR_FRAME,
@@ -239,12 +240,14 @@ async function postHandler(request: any) {
       const { signal: streamSignal, deadlineController } = createStreamDeadlineSignal(
         request.signal
       );
+      const keepaliveFrame = buildRequestKeepaliveFrame(resolvedBody);
       const handlerResponse = releaseChatAdmissionAfterHandler(
-        handleChat(resolved, null, resolvedBody, correlationId, streamSignal),
+        handleChat(resolved, null, resolvedBody, correlationId, streamSignal).then((response) =>
+          formatResponsesContextOverflow(response, keepaliveFrame)
+        ),
         admission.lease,
         { signal: streamSignal }
       );
-      const keepaliveFrame = buildRequestKeepaliveFrame(resolvedBody);
       return await withEarlyStreamKeepalive(handlerResponse, {
         signal: streamSignal,
         thresholdMs,

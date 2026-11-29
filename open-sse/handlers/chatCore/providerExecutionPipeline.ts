@@ -29,6 +29,7 @@ import {
   isFamilyFallbackEligible,
 } from "../../services/modelFamilyFallback.ts";
 import { COOLDOWN_MS } from "../../config/errorConfig.ts";
+import { classifyCopilotContextError } from "../../executors/github/contextError.ts";
 import { normalizeHeaders } from "../../utils/headers.ts";
 import { shouldSkipCredentialRefresh } from "./skipCredentialRefresh.ts";
 import {
@@ -278,10 +279,20 @@ interface UpstreamErrorFields {
   type?: string;
 }
 
-function readUpstreamErrorFields(body: unknown): UpstreamErrorFields {
+function readUpstreamErrorFields(
+  body: unknown,
+  provider: string,
+  status: number
+): UpstreamErrorFields {
   const err = (body as { error?: Record<string, unknown> } | null)?.error;
   const text = (value: unknown) => (typeof value === "string" && value ? value : undefined);
-  return { message: text(err?.message), code: text(err?.code), type: text(err?.type) };
+  const message = text(err?.message);
+  const code = text(err?.code);
+  const contextError = classifyCopilotContextError(provider, status, code, message);
+  if (contextError) {
+    return { message, code: contextError.code, type: "invalid_request_error" };
+  }
+  return { message, code, type: text(err?.type) };
 }
 
 async function toOutcome(
@@ -313,7 +324,7 @@ async function toOutcome(
     const text = await readResponseTextWithinCap(attempt.response.clone());
     try {
       body = JSON.parse(text);
-      fields = readUpstreamErrorFields(body);
+      fields = readUpstreamErrorFields(body, provider, status);
       if (fields.message) message = fields.message;
     } catch {
       // Non-JSON upstream body (plain-text 429, HTML error page). parseUpstreamError
