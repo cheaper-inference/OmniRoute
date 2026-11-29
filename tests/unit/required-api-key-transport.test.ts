@@ -24,6 +24,8 @@ const {
   runWithRequiredApiKey,
   usesNativeRequiredApiKeyTransport,
 } = await import("@/shared/utils/requiredApiKeyContext");
+const { authorizeRequiredApiKeyStream, waitForRequiredApiKeyAuthorization } =
+  await import("@/shared/utils/requiredApiKeyTransport");
 
 const model = "openai/gpt-4.1";
 const imageModel = "openai/gpt-image-2";
@@ -155,6 +157,31 @@ async function assertUnavailable(response: Response) {
   assert.equal(response.status, 403);
   assert.match(response.headers.get("content-type") ?? "", /^application\/json/);
   assert.equal((await response.json()).error.code, "required_api_key_unavailable");
+}
+
+for (const available of [false, true]) {
+  test(`dispatch cleanup runs ${available ? "zero times on authorization" : "once on rejection"}`, async (t) => {
+    const binding = await newBinding();
+    if (!available) await harness.apiKeysDb.revokeApiKey(binding.apiKeyId);
+    const cleanup = t.mock.fn();
+    const controller = new AbortController();
+    const { handler, earlyResponse } = await runWithRequiredApiKey(
+      binding,
+      () =>
+        waitForRequiredApiKeyAuthorization(
+          async () => {
+            const rejection = await authorizeRequiredApiKeyStream(controller.signal, cleanup);
+            assert.equal(cleanup.mock.callCount(), available ? 0 : 1);
+            return rejection ?? new Response(null, { status: 204 });
+          },
+          controller.signal,
+          controller
+        ),
+      nativeOptions
+    );
+    assert.equal((await handler).status, available ? 204 : 403);
+    await earlyResponse?.body?.cancel();
+  });
 }
 
 for (const [path, handler, body] of [
