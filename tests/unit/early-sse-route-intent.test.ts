@@ -46,6 +46,17 @@ for (const route of ROUTES) {
   });
 }
 
+test("the chat strict-budget branch dispatches with required API key authorization", () => {
+  const source = fs.readFileSync(
+    path.join("src", "app", "api", "v1", "chat", "completions", "route.ts"),
+    "utf8"
+  );
+  assert.match(
+    source,
+    /hasStrictChaosBudget\(parsedBody\?\.model,\s*request\.headers\)\s*\?\s*await dispatchWithRequiredApiKeyAuthorization\(\s*dispatch,\s*routeDeadlineSignal,\s*routeDeadlineController\s*\)/
+  );
+});
+
 test("the Responses keepalive wrapper delegates to early SSE with or without native key authorization", () => {
   const source = fs.readFileSync(
     path.join("src", "shared", "utils", "requiredApiKeyTransport.ts"),
