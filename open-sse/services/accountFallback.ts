@@ -28,6 +28,7 @@ import {
 import * as rot from "./rotationConfig.ts";
 import { getM365FailureScope } from "./m365ErrorPolicy.ts";
 import { isContentPolicyRefusal } from "../utils/contentPolicyError.ts";
+import { isAntigravityRequestRefusal } from "./antigravity429Guard.ts";
 import { isRequestScopedMisalignmentRefusal } from "../utils/providerSafety.ts";
 import { isRegistryPassthroughProvider } from "./passthroughRegistry.ts";
 import {
@@ -2001,6 +2002,10 @@ export function checkFallbackError(
       reason: "content_policy_refusal",
       skipProviderBreaker: true,
     };
+  }
+
+  if (isAntigravityRequestRefusal(provider, status, structuredError?.code)) {
+    return { shouldFallback: false, cooldownMs: 0, skipProviderBreaker: true };
   }
 
   const previousResponseBindingMiss =

@@ -19,6 +19,7 @@ import { isPerAccountCatalogProvider } from "./perAccountCatalogFilter.ts";
 import { describeUpstreamFailure } from "@/shared/utils/upstreamError";
 import { isRequestScopedMisalignmentRefusal } from "@omniroute/open-sse/utils/providerSafety.ts";
 import { isMusePolicyRefusal } from "@omniroute/open-sse/services/musePolicyRefusal.ts";
+import { isAntigravityRequestRefusal } from "@omniroute/open-sse/services/antigravity429Guard.ts";
 import { buildAllExpiredCredentials } from "./authExpiredCredentials.ts";
 import { echoableModelLockStatus } from "./modelLockUpstreamStatus.ts";
 import {
@@ -2719,6 +2720,8 @@ export async function markAccountUnavailable(
   // Preserve the transport's original 429; cooling Opus would hide the cause and
   // prevent healthy small requests from using the same connection afterward.
   if (isCIPayloadQuotaFailure(provider, status, options.structuredError?.code))
+    return { shouldFallback: false, cooldownMs: 0 };
+  if (isAntigravityRequestRefusal(provider, status, options.structuredError?.code))
     return { shouldFallback: false, cooldownMs: 0 };
 
   const currentMutex = markMutexes.get(connectionId) || Promise.resolve();
