@@ -29,6 +29,7 @@ import {
   parseJsonObject,
   readExistingConfig,
 } from "../_lib/readExistingConfig";
+import { syncCodexNativeImages } from "@/lib/cliTools/codexNativeImagesConfig";
 
 const getCodexConfigPath = () => getCliConfigPaths("codex").config;
 const getCodexAuthPath = () => getCliConfigPaths("codex").auth;
@@ -249,6 +250,13 @@ export async function POST(request: Request) {
       if (catalog.catalogPath) doc.model_catalog_json = toTomlPath(catalog.catalogPath);
     }
 
+    await syncCodexNativeImages(validation.data.nativeImages, {
+      doc,
+      codexDir,
+      baseUrl: normalizedBaseUrl,
+      apiKey,
+    });
+
     // Write merged config
     const configContent = toToml(doc);
     await fs.writeFile(configPath, configContent);
@@ -300,6 +308,12 @@ export async function DELETE(request: Request) {
     // Read and parse existing config; a file that does not parse is refused, not rewritten.
     const doc = await readExistingConfig(configPath, parseConfig);
     if (doc === null) {
+      await syncCodexNativeImages(false, {
+        doc: {},
+        codexDir: getCodexDir(),
+        baseUrl: "",
+        apiKey: "",
+      });
       return NextResponse.json({
         success: true,
         message: "No config file to reset",
@@ -308,6 +322,13 @@ export async function DELETE(request: Request) {
 
     // Carry the user's intent forward off the deprecated Codex feature flag (#1327).
     migrateFeatureFlags(doc);
+
+    await syncCodexNativeImages(false, {
+      doc,
+      codexDir: getCodexDir(),
+      baseUrl: "",
+      apiKey: "",
+    });
 
     // Remove OmniRoute related root fields
     deleteOwnedRootUrl(doc);

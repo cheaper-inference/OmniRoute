@@ -92,6 +92,13 @@ export const cliModelConfigSchema = z.object({
  */
 export const codexSettingsConfigSchema = cliModelConfigSchema.extend({
   modelCatalog: z.boolean().optional(),
+  /**
+   * When true, bare GPT Image ids that Codex also serves are dispatched through
+   * the ChatGPT OAuth image route, and Codex subprocesses receive the gateway
+   * image env. Omitted leaves the current switch untouched. Qualified ids
+   * (`openai/gpt-image-2`, `cx/gpt-image-2`) are never rewritten.
+   */
+  nativeImages: z.boolean().optional(),
 });
 
 /**

@@ -38,6 +38,7 @@ import { getComboByName } from "@/lib/db/combos";
 import { getAllCustomModels } from "@/lib/db/models";
 import { resolveProxyForConnection } from "@/lib/db/settings";
 import { resolveImageRouteModel } from "@/lib/images/imageRouteModel";
+import { preferCodexNativeImageModel } from "@/lib/images/codexNativeImageModel";
 import {
   isMicrosoftDesignerWebProviderRetiredError,
   isMicrosoftDesignerWebRetiredProviderId,
@@ -225,6 +226,10 @@ async function postHandler(request, context) {
     }
     throw error;
   }
+
+  // Bare ids such as `gpt-image-2` stay on their default provider unless the
+  // operator turned on Codex native images. Prefixed ids are not rewritten.
+  body.model = await preferCodexNativeImageModel(body.model);
 
   // Parse model to get provider
   let { provider, model: requestedModel } = parseImageModel(body.model);
