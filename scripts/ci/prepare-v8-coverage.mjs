@@ -1,3 +1,19 @@
+// Coverage evidence of the unit shards: "pack" seals the raw V8 files of one shard, "prepare"
+// authenticates the shards of a run and folds them into the one aggregate c8 reports on.
+//
+// "prepare" verifies the raw inputs on worker threads when it runs from the command line
+// (min(cores, 4), or V8_PREPARE_WORKERS threads) and folds them on the main thread in the
+// order of the serial loop, so the aggregate is the serial one byte for byte.
+// V8_PREPARE_WORKERS=1 is the switch back to the serial path: nothing else changes.
+// prepareCoverageShards() called as a function stays serial unless "workers" is passed.
+//
+// Memory: every worker is a V8 isolate of this process and takes the job's
+// --max-old-space-size (8192 MB in NODE_OPTIONS) as its own heap limit; resourceLimits is
+// ignored while that flag is set. A runaway worker would therefore exhaust the runner
+// instead of failing with a message. Measured use is far from that: 0.8 GB resident with 4
+// threads over 1,528 real raw inputs, 2.1 GB at the worst observed. What bounds it is the byte
+// budget of inputs verified ahead of the fold (VERIFY_AHEAD_BYTES) and one remembered source
+// map and source text per file and thread. If a job ever runs short, lower the thread count.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
