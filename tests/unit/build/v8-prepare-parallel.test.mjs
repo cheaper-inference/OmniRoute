@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -33,17 +34,26 @@ const INSTRUMENTED = sourceUrl("scripts/quality/audit-dependencies.mjs");
 const SECOND = sourceUrl("scripts/ci/select-v8-coverage.mjs");
 const EXCLUDED = sourceUrl("tests/unit/build/v8-shard-evidence.test.mjs");
 const UNTRACKED = sourceUrl("_v8-prepare-parallel-untracked.js");
+const INSTRUMENTED_PATH = "scripts/quality/audit-dependencies.mjs";
+const INSTRUMENTED_TEXT = readFileSync(join(root, INSTRUMENTED_PATH), "utf8");
 // Fold position p belongs to shard (p % TOTAL) + 1, so the sorted names interleave the shards.
 const rawName = (position) => "coverage-7000-" + String(1794431026000 + position) + "-0.json";
 
 // Every sample differs, and the incremental merge is sensitive to their order: function-level
 // entries with a count, block entries with adjacent ranges, and a source map entry that the
 // last sample wins.
-function rawCoverage(position) {
+function rawCoverage(position, embedded = INSTRUMENTED_TEXT) {
   const block = position % 3 !== 0;
+  // The embedded source text is checked against the candidate blob in every sample.
   const map = {
     lineLengths: [40, 12],
-    data: { version: 3, sources: [INSTRUMENTED], names: [], mappings: ";AAAA" },
+    data: {
+      version: 3,
+      sources: [INSTRUMENTED],
+      sourcesContent: [embedded],
+      names: [],
+      mappings: ";AAAA",
+    },
     url: null,
   };
   return {
@@ -358,6 +368,22 @@ test("an error raised by a worker keeps its message, type and cause", posix, asy
   const absentParallel = await failure(optionsFor(missing, { workers: 4 }));
   assert.equal(absentParallel.message, absentSerial.message);
 });
+
+test(
+  "a source text verified in an earlier input does not vouch for a different one",
+  posix,
+  async () => {
+    // Positions 0 and 3 (same shard, same text) are verified first; position 6 embeds other text.
+    const forged = Buffer.from(JSON.stringify(rawCoverage(6, INSTRUMENTED_TEXT + "\n// forged\n")));
+    const directory = await tampered([{ position: 6, bytes: forged, attest: ["packed", "raw"] }]);
+    const expected =
+      "V8_EVIDENCE_INCOMPLETE:generated-evidence-embedded-source (" + INSTRUMENTED_PATH + ")";
+    for (const workers of [1, 2, 4]) {
+      const error = await failure(optionsFor(directory, { workers }));
+      assert.equal(error.message, expected, workers + " workers");
+    }
+  }
+);
 
 test("a worker that dies fails the preparation instead of skipping its input", posix, async () => {
   const error = await failure(

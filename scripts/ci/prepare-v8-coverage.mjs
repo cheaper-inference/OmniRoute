@@ -138,22 +138,32 @@ function c8CoveragePolicy(cwd) {
   return { policy, exclude };
 }
 
-/** c8 asks the same question about the same file in every sample; the answer never changes. */
-function memoizedCoveragePolicy(cwd) {
-  const { policy, exclude } = c8CoveragePolicy(cwd);
+/**
+ * What one thread keeps while it verifies raw samples. The memos only skip work whose
+ * result is already known; they never change what a sample is checked against.
+ */
+function verificationContext({ total, sourceRoot, tree, verifiedSources }) {
+  const { policy, exclude } = c8CoveragePolicy(sourceRoot);
   const decisions = new Map();
   return {
+    total,
+    sourceRoot,
+    tree,
+    verifiedSources,
     policy,
+    // c8 asks the same question about the same file in every sample.
     exclude: {
       shouldInstrument(filename) {
         if (!decisions.has(filename)) decisions.set(filename, exclude.shouldInstrument(filename));
         return decisions.get(filename);
       },
     },
+    // Candidate source identity → the embedded text last verified against it.
+    trustedTexts: new Map(),
   };
 }
 
-function verifyEmbeddedSources(data, origin, target, sources, exclude) {
+function verifyEmbeddedSources(data, origin, target, sources, exclude, trusted) {
   for (const [url, cache] of Object.entries(data["source-map-cache"] || {})) {
     const absolute = absolutePath(url);
     const path = absolute && inside(origin, absolute);
@@ -174,8 +184,11 @@ function verifyEmbeddedSources(data, origin, target, sources, exclude) {
       if (text == null) continue;
       const source = absolutePath(map.sources[index], root);
       const expected = source && sources.get(inside(origin, source));
-      if (typeof text !== "string" || !expected || hash(text) !== expected.sha256)
+      // The same text embedded by an earlier sample was already hashed against this blob.
+      const known = typeof text === "string" && expected && trusted?.get(expected) === text;
+      if (typeof text !== "string" || !expected || (!known && hash(text) !== expected.sha256))
         throw new Error(`V8_EVIDENCE_INCOMPLETE:generated-evidence-embedded-source (${path})`);
+      if (!known) trusted?.set(expected, text);
     }
   }
 }
@@ -425,10 +438,8 @@ export function resolveVerificationWorkers({
  * authentication, parsing, validation, relocation and the transform proofs. The caller
  * folds the returned sample in input order; nothing here reads or writes shared state.
  */
-export async function verifyCoverageSample(
-  item,
-  { total, sourceRoot, tree, verifiedSources, policy, exclude }
-) {
+export async function verifyCoverageSample(item, context) {
+  const { total, sourceRoot, tree, verifiedSources, policy, exclude } = context;
   await regular(item.file);
   const packed = await readFile(item.file);
   if (packed.length !== item.packedBytes || hash(packed) !== item.packedSha256)
@@ -438,7 +449,14 @@ export async function verifyCoverageSample(
     throw new Error("Raw coverage hash mismatch");
   const data = parseCoverage(bytes, `${item.index}/${total}`, item.name);
   validateCoverage(data);
-  verifyEmbeddedSources(data, item.origin, sourceRoot, verifiedSources, exclude);
+  verifyEmbeddedSources(
+    data,
+    item.origin,
+    sourceRoot,
+    verifiedSources,
+    exclude,
+    context.trustedTexts
+  );
   const maps = new Map();
   for (const [url, cache] of Object.entries(data["source-map-cache"] || {})) {
     const absolute = absolutePath(url);
@@ -561,13 +579,12 @@ function decodeError(encoded) {
 
 /** Worker thread: verifies one input at a time and posts the sample, or its error, back. */
 function serveVerification({ total, sourceRoot, tree, verifiedSources, shards, faults }) {
-  const context = {
+  const context = verificationContext({
     total,
     sourceRoot,
     tree: new Set(tree),
     verifiedSources,
-    ...memoizedCoveragePolicy(sourceRoot),
-  };
+  });
   parentPort.on("message", async ({ position, item }) => {
     try {
       // Test-only faults: a worker that stops, or one that answers late.
@@ -803,13 +820,7 @@ export async function prepareCoverageShards(options) {
     requested: options.workers ?? process.env.V8_PREPARE_WORKERS,
     files: inputs.length,
   });
-  const context = {
-    total,
-    sourceRoot,
-    tree,
-    verifiedSources,
-    ...memoizedCoveragePolicy(sourceRoot),
-  };
+  const context = verificationContext({ total, sourceRoot, tree, verifiedSources });
   const { output, stage } = await freshStage(options.outputDirectory);
   options.onVerification?.({ workers, inputs: inputs.length });
   let verification;
