@@ -35,7 +35,7 @@ import {
 import { resolveModelAliasWithSeedFallbackOnBody } from "@/lib/modelAliasResolver";
 import { usesNativeRequiredApiKeyTransport } from "@/shared/utils/requiredApiKeyContext";
 import {
-  waitForRequiredApiKeyAuthorization,
+  dispatchWithRequiredApiKeyAuthorization,
   withRequiredApiKeyKeepalive,
 } from "@/shared/utils/requiredApiKeyTransport";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
@@ -93,20 +93,6 @@ function hasStrictChaosBudget(model: unknown, headers: Headers): boolean {
   if (typeof model !== "string" || model.toLowerCase() !== "auto/chaos") return false;
   const { budgetCap, budgetFallback } = resolveRequestAutoControls(headers);
   return budgetCap !== undefined && budgetFallback === "strict";
-}
-
-async function dispatchWithoutKeepalive(
-  dispatch: () => Promise<Response>,
-  signal: AbortSignal,
-  deadlineController: AbortController
-): Promise<Response> {
-  if (!usesNativeRequiredApiKeyTransport()) return dispatch();
-  const { handler, earlyResponse } = await waitForRequiredApiKeyAuthorization(
-    dispatch,
-    signal,
-    deadlineController
-  );
-  return earlyResponse ?? handler;
 }
 
 // Minimal request-shape validation (Rule #7 / T06 gate). This is the hottest path in the
@@ -440,7 +426,11 @@ export async function POST(request) {
         );
       // Let the chaos budget check finish before committing HTTP 200 to a keepalive stream.
       const streamedResponse = hasStrictChaosBudget(parsedBody?.model, request.headers)
-        ? await dispatchWithoutKeepalive(dispatch, routeDeadlineSignal, routeDeadlineController)
+        ? await dispatchWithRequiredApiKeyAuthorization(
+            dispatch,
+            routeDeadlineSignal,
+            routeDeadlineController
+          )
         : await withRequiredApiKeyKeepalive(dispatch, {
             signal: routeDeadlineSignal,
             thresholdMs: resolveKeepaliveThreshold(parsedBody?.model),

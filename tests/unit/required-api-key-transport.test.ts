@@ -18,8 +18,11 @@ const { BaseGuardrail, guardrailRegistry } = await import("@/lib/guardrails");
 const { perConnectionAdmissionController } = await import("@/shared/middleware/chatBodyAdmission");
 const { PLAYGROUND_IMAGE_STREAM_HEADER } = await import("@/shared/utils/playgroundImageStream");
 const { runWithRequiredApiKey } = await import("@/shared/utils/requiredApiKeyContext");
-const { authorizeRequiredApiKeyStream, waitForRequiredApiKeyAuthorization } =
-  await import("@/shared/utils/requiredApiKeyTransport");
+const {
+  authorizeRequiredApiKeyStream,
+  dispatchWithRequiredApiKeyAuthorization,
+  waitForRequiredApiKeyAuthorization,
+} = await import("@/shared/utils/requiredApiKeyTransport");
 
 const model = "openai/gpt-4.1";
 const imageModel = "openai/gpt-image-2";
@@ -150,8 +153,45 @@ function parkGuardrail() {
 async function assertUnavailable(response: Response) {
   assert.equal(response.status, 403);
   assert.match(response.headers.get("content-type") ?? "", /^application\/json/);
-  assert.equal((await response.json()).error.code, "required_api_key_unavailable");
+  const { error } = await response.json();
+  assert.equal(error.code, "required_api_key_unavailable");
+  assert.equal(error.message, "Required API key is unavailable");
 }
+
+for (const available of [false, true]) {
+  test(`native dispatch without keepalive ${available ? "calls the provider once with a valid key" : "rejects an unavailable key before calling the provider"}`, async (t) => {
+    const binding = available
+      ? await newBinding()
+      : { apiKeyId: "missing-key", resolve: async () => null };
+    const controller = new AbortController();
+    const provider = t.mock.fn(() => new Response(null, { status: 200 }));
+    const dispatch = async () => {
+      const rejection = await authorizeRequiredApiKeyStream(controller.signal);
+      return rejection ?? provider();
+    };
+
+    const response = await runWithRequiredApiKey(
+      binding,
+      () => dispatchWithRequiredApiKeyAuthorization(dispatch, controller.signal, controller),
+      nativeOptions
+    );
+
+    if (available) assert.equal(response.status, 200);
+    else await assertUnavailable(response);
+    assert.equal(provider.mock.callCount(), available ? 1 : 0);
+  });
+}
+
+test("dispatch without keepalive calls dispatch directly outside native transport", async (t) => {
+  const controller = new AbortController();
+  const response = new Response(null, { status: 200 });
+  const dispatch = t.mock.fn(async () => response);
+
+  const pending = dispatchWithRequiredApiKeyAuthorization(dispatch, controller.signal, controller);
+
+  assert.equal(dispatch.mock.callCount(), 1);
+  assert.equal(await pending, response);
+});
 
 for (const available of [false, true]) {
   test(`dispatch cleanup runs ${available ? "zero times on authorization" : "once on rejection"}`, async (t) => {
