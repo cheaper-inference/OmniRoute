@@ -43,6 +43,8 @@ describe("ProviderSummaryCard category counts", () => {
       <ProviderSummaryCard
         activeCategory={null}
         activeServiceKind={null}
+        connectionStatus="all"
+        onConnectionStatusChange={() => {}}
         onServiceKindChange={() => {}}
         disabledConfigured={false}
         displayMode={"grid" as never}

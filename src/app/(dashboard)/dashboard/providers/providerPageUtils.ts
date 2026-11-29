@@ -1,3 +1,4 @@
+import { z } from "zod";
 import {
   getStaticProviderCatalogGroup,
   resolveProviderCatalogEntry,
@@ -31,6 +32,7 @@ import { getFeaturedProviderRank } from "./featuredProviders";
 
 export interface ProviderStatsSnapshot {
   total?: number;
+  allDisabled?: boolean;
   [key: string]: unknown;
 }
 
@@ -112,6 +114,13 @@ const PROVIDER_SERVICE_KIND_URL_VALUES = new Set([
   "embedding",
 ]);
 
+const providerConnectionStatusSchema = z.enum(["all", "active", "inactive", "no-connection"]);
+export type ProviderConnectionStatusFilter = z.infer<typeof providerConnectionStatusSchema>;
+
+export function parseProviderConnectionStatus(value: unknown): ProviderConnectionStatusFilter {
+  return providerConnectionStatusSchema.safeParse(value).data ?? "all";
+}
+
 export interface ProviderFilterUrlState {
   searchQuery?: string;
   modelSearchQuery?: string;
@@ -119,6 +128,7 @@ export interface ProviderFilterUrlState {
   category?: string | null;
   showFreeOnly?: boolean;
   mediaKind?: string | null;
+  connectionStatus?: ProviderConnectionStatusFilter;
 }
 
 /**
@@ -130,6 +140,7 @@ export interface ProviderFilterUrlState {
  *   ?mode=all|configured|compact  display mode (All / Configured / Compact)
  *   ?cat=<key>      active summary category (oauth, ide, free, no-auth, …)
  *   ?media=<key>    media/service-kind filter (image, video, music, …)
+ *   ?status=<key>   connection status (active, inactive, no-connection)
  *
  * "Free Tier" is encoded as `?cat=free` (showFreeOnly). Params carrying no
  * filter are removed so the URL stays canonical and shareable.
@@ -155,6 +166,7 @@ export function syncProviderFiltersToUrl(state: ProviderFilterUrlState): void {
   setOrRemove("mode", state.displayMode && state.displayMode !== "all" ? state.displayMode : null);
   setOrRemove("cat", state.showFreeOnly ? "free" : state.category || null);
   setOrRemove("media", state.mediaKind || null);
+  setOrRemove("status", state.connectionStatus === "all" ? null : state.connectionStatus);
 
   if (changed) {
     window.history.replaceState(window.history.state, "", url.toString());
@@ -189,6 +201,9 @@ export function readProviderFiltersFromUrl(params: URLSearchParams): ProviderFil
   if (media && PROVIDER_SERVICE_KIND_URL_VALUES.has(media)) {
     state.mediaKind = media;
   }
+
+  const connectionStatus = parseProviderConnectionStatus(params.get("status"));
+  if (connectionStatus !== "all") state.connectionStatus = connectionStatus;
 
   return state;
 }
@@ -492,6 +507,11 @@ function connectionSearchHaystacks(conn: ProviderSearchConnection): string[] {
   ];
 }
 
+function getProviderConnectionStatus(stats: ProviderStatsSnapshot): ProviderConnectionStatusFilter {
+  if (!stats?.total) return "no-connection";
+  return stats.allDisabled ? "inactive" : "active";
+}
+
 export function filterConfiguredProviderEntries<TProvider>(
   entries: ProviderEntry<TProvider>[],
   showConfiguredOnly: boolean,
@@ -500,9 +520,13 @@ export function filterConfiguredProviderEntries<TProvider>(
   modelSearchQuery?: string,
   serviceKindFilter?: string | null,
   liveModelsByProviderId?: LiveModelsByProviderId,
-  connections?: ProviderSearchConnection[]
+  connections?: ProviderSearchConnection[],
+  connectionStatus: ProviderConnectionStatusFilter = "all"
 ): ProviderEntry<TProvider>[] {
-  let filtered = entries;
+  let filtered =
+    connectionStatus === "all"
+      ? entries
+      : entries.filter((entry) => getProviderConnectionStatus(entry.stats) === connectionStatus);
 
   // #4240: category (serviceKind) filter — keep providers whose declared OR
   // registry-derived serviceKinds include the selected kind. Composes with the

@@ -48,7 +48,11 @@ import {
   upsertProviderNodeById,
   loadProviderPageData,
 } from "./providerPageUtils";
-import type { ProviderEntry, OpenRouterProviderStatsEntry } from "./providerPageUtils";
+import type {
+  OpenRouterProviderStatsEntry,
+  ProviderConnectionStatusFilter,
+  ProviderEntry,
+} from "./providerPageUtils";
 import { OpenRouterProviderStatsProvider } from "./context/openRouterProviderStatsContext";
 import {
   shouldSyncProviderDisplayMode,
@@ -244,6 +248,7 @@ function ProvidersPageContent() {
   const [testingMode, setTestingMode] = useState<string | null>(null);
   const [testResults, setTestResults] = useState<any>(null);
   const [providerDisplayMode, setProviderDisplayMode] = useState<ProviderDisplayMode>("all");
+  const [connectionStatus, setConnectionStatus] = useState<ProviderConnectionStatusFilter>("all");
   const [oauthEnvRepairStatus, setOauthEnvRepairStatus] = useState<{
     available: boolean;
     missingCount: number;
@@ -296,6 +301,8 @@ function ProvidersPageContent() {
     setShowFreeOnly,
     activeServiceKind,
     setActiveServiceKind,
+    connectionStatus,
+    setConnectionStatus,
   });
 
   useEffect(() => {
@@ -555,23 +562,29 @@ function ProvidersPageContent() {
 
   const effectiveProviderDisplayMode =
     providerDisplayMode === "configured" && connections.length === 0 ? "all" : providerDisplayMode;
-  const effectiveShowConfiguredOnly = shouldFilterProviderEntriesForDisplayMode(
-    effectiveProviderDisplayMode,
-    connections.length
-  );
   const isCompactProviderDisplay = effectiveProviderDisplayMode === "compact";
+  const effectiveShowConfiguredOnly =
+    !(isCompactProviderDisplay && connectionStatus === "no-connection") &&
+    shouldFilterProviderEntriesForDisplayMode(effectiveProviderDisplayMode, connections.length);
+
+  const filterEntries = <TProvider,>(
+    entries: ProviderEntry<TProvider>[],
+    freeOnly = showFreeOnly
+  ) =>
+    filterConfiguredProviderEntries(
+      entries,
+      effectiveShowConfiguredOnly,
+      searchQuery,
+      freeOnly,
+      modelSearchQuery,
+      activeServiceKind,
+      liveModelsByProviderId,
+      connections,
+      connectionStatus
+    );
 
   const oauthProviderEntriesAll = buildStaticProviderEntries("oauth", getProviderStats);
-  const oauthProviderEntries = filterConfiguredProviderEntries(
-    oauthProviderEntriesAll,
-    effectiveShowConfiguredOnly,
-    searchQuery,
-    showFreeOnly,
-    modelSearchQuery,
-    activeServiceKind,
-    liveModelsByProviderId,
-    connections
-  );
+  const oauthProviderEntries = filterEntries(oauthProviderEntriesAll);
 
   const rawNoAuthEntriesAll = buildStaticProviderEntries("no-auth", getProviderStats);
   // Partition rather than drop: blocked no-auth providers stay surfaced on the page
@@ -581,166 +594,51 @@ function ProvidersPageContent() {
   // aggregate/count/model list that consumes it is unchanged.
   const { visible: noAuthEntriesAll, blocked: blockedNoAuthEntries } =
     partitionNoAuthEntriesByBlocked(rawNoAuthEntriesAll, blockedProviders);
-  const noAuthEntries = filterConfiguredProviderEntries(
-    noAuthEntriesAll,
-    effectiveShowConfiguredOnly,
-    searchQuery,
-    showFreeOnly,
-    modelSearchQuery,
-    activeServiceKind,
-    liveModelsByProviderId,
-    connections
-  );
+  const visibleBlockedNoAuthEntries =
+    connectionStatus === "all" ? blockedNoAuthEntries : filterEntries(blockedNoAuthEntries);
+  const noAuthEntries = filterEntries(noAuthEntriesAll);
 
   const apiKeyProviderEntriesAll = buildStaticProviderEntries("apikey", getProviderStats);
   const llmProviderEntriesAll = apiKeyProviderEntriesAll.filter(isPrimaryLlmProviderEntry);
-  const llmProviderEntries = filterConfiguredProviderEntries(
-    llmProviderEntriesAll,
-    effectiveShowConfiguredOnly,
-    searchQuery,
-    showFreeOnly,
-    modelSearchQuery,
-    activeServiceKind,
-    liveModelsByProviderId,
-    connections
-  );
+  const llmProviderEntries = filterEntries(llmProviderEntriesAll);
   const aggregatorProviderEntriesAll = apiKeyProviderEntriesAll.filter((entry) =>
     AGGREGATOR_PROVIDER_IDS.has(entry.providerId)
   );
-  const aggregatorProviderEntries = filterConfiguredProviderEntries(
-    aggregatorProviderEntriesAll,
-    effectiveShowConfiguredOnly,
-    searchQuery,
-    showFreeOnly,
-    modelSearchQuery,
-    activeServiceKind,
-    liveModelsByProviderId,
-    connections
-  );
+  const aggregatorProviderEntries = filterEntries(aggregatorProviderEntriesAll);
   const imageProviderEntriesAll = apiKeyProviderEntriesAll.filter((entry) =>
     IMAGE_ONLY_PROVIDER_IDS.has(entry.providerId)
   );
-  const imageProviderEntries = filterConfiguredProviderEntries(
-    imageProviderEntriesAll,
-    effectiveShowConfiguredOnly,
-    searchQuery,
-    showFreeOnly,
-    modelSearchQuery,
-    activeServiceKind,
-    liveModelsByProviderId,
-    connections
-  );
+  const imageProviderEntries = filterEntries(imageProviderEntriesAll);
   const enterpriseProviderEntriesAll = apiKeyProviderEntriesAll.filter((entry) =>
     ENTERPRISE_CLOUD_PROVIDER_IDS.has(entry.providerId)
   );
-  const enterpriseProviderEntries = filterConfiguredProviderEntries(
-    enterpriseProviderEntriesAll,
-    effectiveShowConfiguredOnly,
-    searchQuery,
-    showFreeOnly,
-    modelSearchQuery,
-    activeServiceKind,
-    liveModelsByProviderId,
-    connections
-  );
+  const enterpriseProviderEntries = filterEntries(enterpriseProviderEntriesAll);
   const videoProviderEntriesAll = apiKeyProviderEntriesAll.filter((entry) =>
     VIDEO_PROVIDER_IDS.has(entry.providerId)
   );
-  const videoProviderEntries = filterConfiguredProviderEntries(
-    videoProviderEntriesAll,
-    effectiveShowConfiguredOnly,
-    searchQuery,
-    showFreeOnly,
-    modelSearchQuery,
-    activeServiceKind,
-    liveModelsByProviderId,
-    connections
-  );
+  const videoProviderEntries = filterEntries(videoProviderEntriesAll);
   const embeddingRerankProviderEntriesAll = apiKeyProviderEntriesAll.filter((entry) =>
     EMBEDDING_RERANK_PROVIDER_IDS.has(entry.providerId)
   );
-  const embeddingRerankProviderEntries = filterConfiguredProviderEntries(
-    embeddingRerankProviderEntriesAll,
-    effectiveShowConfiguredOnly,
-    searchQuery,
-    showFreeOnly,
-    modelSearchQuery,
-    activeServiceKind,
-    liveModelsByProviderId,
-    connections
-  );
+  const embeddingRerankProviderEntries = filterEntries(embeddingRerankProviderEntriesAll);
 
   const webCookieProviderEntriesAll = buildStaticProviderEntries("web-cookie", getProviderStats);
-  const webCookieProviderEntries = filterConfiguredProviderEntries(
-    webCookieProviderEntriesAll,
-    effectiveShowConfiguredOnly,
-    searchQuery,
-    showFreeOnly,
-    modelSearchQuery,
-    activeServiceKind,
-    liveModelsByProviderId,
-    connections
-  );
+  const webCookieProviderEntries = filterEntries(webCookieProviderEntriesAll);
 
   const localProviderEntriesAll = buildStaticProviderEntries("local", getProviderStats);
-  const localProviderEntries = filterConfiguredProviderEntries(
-    localProviderEntriesAll,
-    effectiveShowConfiguredOnly,
-    searchQuery,
-    showFreeOnly,
-    modelSearchQuery,
-    activeServiceKind,
-    liveModelsByProviderId,
-    connections
-  );
+  const localProviderEntries = filterEntries(localProviderEntriesAll);
 
   const searchProviderEntriesAll = buildStaticProviderEntries("search", getProviderStats);
-  const searchProviderEntries = filterConfiguredProviderEntries(
-    searchProviderEntriesAll,
-    effectiveShowConfiguredOnly,
-    searchQuery,
-    showFreeOnly,
-    modelSearchQuery,
-    activeServiceKind,
-    liveModelsByProviderId,
-    connections
-  );
+  const searchProviderEntries = filterEntries(searchProviderEntriesAll);
 
   const audioProviderEntriesAll = buildStaticProviderEntries("audio", getProviderStats);
-  const audioProviderEntries = filterConfiguredProviderEntries(
-    audioProviderEntriesAll,
-    effectiveShowConfiguredOnly,
-    searchQuery,
-    showFreeOnly,
-    modelSearchQuery,
-    activeServiceKind,
-    liveModelsByProviderId,
-    connections
-  );
+  const audioProviderEntries = filterEntries(audioProviderEntriesAll);
 
   const cloudAgentProviderEntriesAll = buildStaticProviderEntries("cloud-agent", getProviderStats);
-  const cloudAgentProviderEntries = filterConfiguredProviderEntries(
-    cloudAgentProviderEntriesAll,
-    effectiveShowConfiguredOnly,
-    searchQuery,
-    showFreeOnly,
-    modelSearchQuery,
-    activeServiceKind,
-    liveModelsByProviderId,
-    connections
-  );
+  const cloudAgentProviderEntries = filterEntries(cloudAgentProviderEntriesAll);
 
   const upstreamProxyEntriesAll = buildStaticProviderEntries("upstream-proxy", getProviderStats);
-  const upstreamProxyEntries = filterConfiguredProviderEntries(
-    upstreamProxyEntriesAll,
-    effectiveShowConfiguredOnly,
-    searchQuery,
-    showFreeOnly,
-    modelSearchQuery,
-    activeServiceKind,
-    liveModelsByProviderId,
-    connections
-  );
+  const upstreamProxyEntries = filterEntries(upstreamProxyEntriesAll);
 
   const compatibleProviderEntriesAll = [
     ...compatibleProviders.map((provider) => ({
@@ -765,16 +663,7 @@ function ProvidersPageContent() {
       toggleAuthType: "apikey" as const,
     })),
   ];
-  const compatibleProviderEntries = filterConfiguredProviderEntries(
-    compatibleProviderEntriesAll,
-    effectiveShowConfiguredOnly,
-    searchQuery,
-    showFreeOnly,
-    modelSearchQuery,
-    activeServiceKind,
-    liveModelsByProviderId,
-    connections
-  );
+  const compatibleProviderEntries = filterEntries(compatibleProviderEntriesAll);
 
   const staticProviderEntriesAll = dedupeProviderEntries([
     ...oauthProviderEntriesAll,
@@ -792,16 +681,7 @@ function ProvidersPageContent() {
     ...compatibleProviderEntriesAll,
   ]);
   const freeSectionEntriesAll = dashboardProviderEntriesAll.filter(providerEntryHasFree);
-  const freeSectionEntries = filterConfiguredProviderEntries(
-    freeSectionEntriesAll,
-    effectiveShowConfiguredOnly,
-    searchQuery,
-    undefined,
-    modelSearchQuery,
-    activeServiceKind,
-    liveModelsByProviderId,
-    connections
-  );
+  const freeSectionEntries = filterEntries(freeSectionEntriesAll, false);
 
   // IDE providers: subset of oauth/apikey providers that are editors/IDEs with
   // built-in AI subscription. Rendered in a dedicated "IDE Providers" section
@@ -809,16 +689,7 @@ function ProvidersPageContent() {
   const ideProviderEntriesAll = [...oauthProviderEntriesAll, ...apiKeyProviderEntriesAll].filter(
     (e) => IDE_PROVIDER_IDS.has(e.providerId)
   );
-  const ideProviderEntries = filterConfiguredProviderEntries(
-    ideProviderEntriesAll,
-    effectiveShowConfiguredOnly,
-    searchQuery,
-    showFreeOnly,
-    modelSearchQuery,
-    activeServiceKind,
-    liveModelsByProviderId,
-    connections
-  );
+  const ideProviderEntries = filterEntries(ideProviderEntriesAll);
 
   const oauthOnlyEntriesAll = oauthProviderEntriesAll
     .filter((e) => e.toggleAuthType === "oauth")
@@ -831,16 +702,7 @@ function ProvidersPageContent() {
       return p.serviceKinds?.includes("webFetch") === true;
     }) as DashboardProviderEntry[]
   );
-  const webFetchEntries = filterConfiguredProviderEntries(
-    webFetchEntriesAll,
-    effectiveShowConfiguredOnly,
-    searchQuery,
-    showFreeOnly,
-    modelSearchQuery,
-    activeServiceKind,
-    liveModelsByProviderId,
-    connections
-  );
+  const webFetchEntries = filterEntries(webFetchEntriesAll);
   const visibleWebFetchEntries = resolveVisibleWebFetchEntries(webFetchEntries, activeCategory);
 
   const compactProviderEntries = buildCompactProviderEntriesForPage({
@@ -865,6 +727,11 @@ function ProvidersPageContent() {
     localProviderEntries,
     cloudAgentProviderEntries,
   });
+  const statusHasNoMatches =
+    connectionStatus !== "all" &&
+    compactProviderEntries.length === 0 &&
+    !(showSection("webfetch") && visibleWebFetchEntries.length > 0) &&
+    !(showSection("noauth") && visibleBlockedNoAuthEntries.length > 0);
 
   const summaryStats = {
     all: countConfigured(dashboardProviderEntriesAll),
@@ -931,6 +798,8 @@ function ProvidersPageContent() {
         <ProviderSummaryCard
           activeCategory={activeCategory}
           activeServiceKind={activeServiceKind}
+          connectionStatus={connectionStatus}
+          onConnectionStatusChange={setConnectionStatus}
           onServiceKindChange={setActiveServiceKind}
           disabledConfigured={connections.length === 0}
           displayMode={effectiveProviderDisplayMode}
@@ -1010,11 +879,22 @@ function ProvidersPageContent() {
               compact
               data-testid="provider-compact-empty"
               icon={<Icon name="search_off" size={18} />}
-              title={providerText(t, "noProvidersMatch", "No providers match your search.")}
+              title={
+                connectionStatus === "all"
+                  ? providerText(t, "noProvidersMatch", "No providers match your search.")
+                  : t("noProvidersMatchFilters")
+              }
             />
           )
         ) : (
           <>
+            {statusHasNoMatches && (
+              <KitEmptyState
+                compact
+                icon={<Icon name="search_off" size={18} />}
+                title={t("noProvidersMatchFilters")}
+              />
+            )}
             {/* API Key Compatible Providers — dynamic (OpenAI/Anthropic compatible) */}
             {showSection("compatible") && (
               <div className="flex flex-col gap-4">
@@ -1375,11 +1255,11 @@ function ProvidersPageContent() {
             {/* No Auth Providers */}
             {showSection("noauth") &&
               !showFreeOnly &&
-              (noAuthEntriesAll.length > 0 || blockedNoAuthEntries.length > 0) && (
+              (noAuthEntriesAll.length > 0 || visibleBlockedNoAuthEntries.length > 0) && (
                 <NoAuthProvidersSection
                   visibleEntries={noAuthEntries}
                   count={countConfigured(noAuthEntriesAll)}
-                  blockedEntries={blockedNoAuthEntries}
+                  blockedEntries={visibleBlockedNoAuthEntries}
                   blockedProviders={blockedProviders}
                   onBlockedChange={setBlockedProviders}
                   onError={(msg) => notify.error(msg)}
