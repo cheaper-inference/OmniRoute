@@ -266,15 +266,19 @@ test("ci.yml: the classify step builds the merge list without event values or ev
   const script = readFileSync(join(REPO, MERGE_FILES), "utf8");
   assert.ok(!script.includes("process.env"), "the script reads no environment value");
   assert.match(script, /"diff", "--name-only", "--no-renames"/);
+  // The merge list carries no event value: the script reads the parents of the merge commit.
+  const listCommand = run.slice(list, classify);
+  assert.ok(!listCommand.includes("github.event"), "no event value in the merge-list command");
+  assert.ok(!/\$\{?(BASE|HEAD)_SHA\b/.test(listCommand), "no event SHA in the merge-list command");
+  // The job runs workspace code, so it restores no cache: that is the condition of CodeQL's cache
+  // poisoning rule. Fetching the comparison commits elsewhere in the job (a shallow checkout
+  // does) is then harmless.
   for (const step of workflow.jobs.changes.steps) {
-    if (!step.run) continue;
-    const eventShaVars = Object.entries(step.env ?? {})
-      .filter(([, value]) => String(value).includes("github.event.") && /[._]sha\b/.test(value))
-      .map(([key]) => key);
-    for (const line of step.run.split("\n").filter((text) => /\bgit\s+fetch\b/.test(text))) {
-      assert.ok(!line.includes("github.event"), `event value fetched: ${line.trim()}`);
-      for (const key of eventShaVars)
-        assert.ok(!line.includes(`$${key}`), `event SHA fetched (${key}): ${line.trim()}`);
-    }
+    const uses = String(step.uses ?? "");
+    assert.ok(!uses.startsWith("actions/cache"), `a cache step in changes: ${step.name ?? uses}`);
+    if (uses.startsWith("actions/setup-node"))
+      assert.equal(String(step.with?.["package-manager-cache"]), "false", "no npm cache");
+    if (uses.includes("npm-ci-retry"))
+      assert.ok(String(step.with?.cache ?? "false") === "false", "npm-ci-retry restores no cache");
   }
 });
