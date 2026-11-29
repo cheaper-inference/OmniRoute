@@ -1,5 +1,8 @@
+import { randomUUID } from "node:crypto";
 import fs from "fs/promises";
 import path from "path";
+import { buildErrorBody } from "@omniroute/open-sse/utils/error";
+import { getCliConfigPaths } from "@/shared/services/cliRuntime";
 import {
   buildCodexModelCatalog,
   loadBundledCodexCatalog,
@@ -12,11 +15,22 @@ export const CODEX_CATALOG_FILENAME = "omniroute-models.json";
 export const getCodexCatalogPath = (codexDir: string) =>
   path.join(codexDir, CODEX_CATALOG_FILENAME);
 
+export const getCodexDesktopCatalogUrl = (baseUrl: string) => `${baseUrl}/models?catalog=codex`;
+const desktopTemplatePath = (codexDir: string) =>
+  path.join(codexDir, "omniroute-catalog-template.json");
+
 export type CodexCatalogWriteResult =
   | { catalogPath: string; count: number; warning?: undefined }
   | { warning: string; catalogPath?: undefined; count?: undefined };
 
 type CatalogListEntry = { id?: unknown; type?: unknown; context_length?: unknown };
+
+function readCatalogChatModels(body: { data?: unknown }): CatalogModelInput[] {
+  if (!Array.isArray(body?.data)) return [];
+  return (body.data as CatalogListEntry[])
+    .filter((m) => typeof m?.id === "string" && (!m.type || m.type === "chat"))
+    .map((m) => ({ id: m.id, context_length: m.context_length }));
+}
 
 /**
  * List OmniRoute's chat models through the same unified catalog `/v1/models` serves
@@ -33,11 +47,40 @@ export async function listOmniRouteChatModels(request: Request): Promise<Catalog
     new Request(new URL("/v1/models", request.url), { method: "GET", headers })
   );
   if (!response.ok) return [];
-  const body = (await response.json()) as { data?: unknown };
-  if (!Array.isArray(body?.data)) return [];
-  return (body.data as CatalogListEntry[])
-    .filter((m) => typeof m?.id === "string" && (!m.type || m.type === "chat"))
-    .map((m) => ({ id: m.id, context_length: m.context_length }));
+  return readCatalogChatModels(await response.json());
+}
+
+/** Capture only Codex's bundled metadata. The remote picker uses each caller's live model list. */
+export async function prepareCodexDesktopCatalog(codexDir: string): Promise<void> {
+  const bundled = await loadBundledCodexCatalog(codexDir);
+  const target = desktopTemplatePath(codexDir);
+  const temp = `${target}.${randomUUID()}.tmp`;
+  try {
+    await fs.writeFile(temp, JSON.stringify(bundled), { flag: "wx", mode: 0o600 });
+    await fs.rename(temp, target);
+  } finally {
+    await fs.rm(temp, { force: true });
+  }
+}
+
+/** Convert the authorized OpenAI listing into a provider-specific Codex catalog. */
+export async function codexDesktopCatalogResponse(response: Response) {
+  const headers = new Headers(response.headers);
+  headers.delete("content-length");
+  headers.delete("etag");
+  headers.set("cache-control", "private, no-store");
+  try {
+    const codexDir = path.dirname(getCliConfigPaths("codex").config);
+    const template = JSON.parse(await fs.readFile(desktopTemplatePath(codexDir), "utf8"));
+    const models = readCatalogChatModels(await response.json());
+    const catalog = buildCodexModelCatalog(template, models);
+    return Response.json(catalog, { headers });
+  } catch {
+    return Response.json(buildErrorBody(503, "Codex Desktop model catalog unavailable"), {
+      status: 503,
+      headers,
+    });
+  }
 }
 
 type WriteCatalogOptions = {
@@ -125,10 +168,9 @@ export async function writeCodexModelCatalog({
   return { catalogPath, count };
 }
 
-/** Remove the catalog file OmniRoute wrote; a missing file is not an error. */
-export async function removeCodexModelCatalog(codexDir: string): Promise<void> {
+async function removeCatalogFile(filePath: string): Promise<void> {
   try {
-    await fs.unlink(getCodexCatalogPath(codexDir));
+    await fs.unlink(filePath);
   } catch (error) {
     const code = (error as NodeJS.ErrnoException)?.code;
     if (code !== "ENOENT") {
@@ -138,4 +180,11 @@ export async function removeCodexModelCatalog(codexDir: string): Promise<void> {
       );
     }
   }
+}
+
+export async function removeCodexModelCatalog(codexDir: string): Promise<void> {
+  await Promise.all([
+    removeCatalogFile(getCodexCatalogPath(codexDir)),
+    removeCatalogFile(desktopTemplatePath(codexDir)),
+  ]);
 }

@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import fs from "fs/promises";
 import path from "path";
 import { parse as parseToml, stringify as stringifyToml } from "smol-toml";
+import { buildErrorBody } from "@omniroute/open-sse/utils/error";
 import { requireCliToolsAuth } from "@/lib/api/requireCliToolsAuth";
 import {
   ensureCliConfigWriteAllowed,
@@ -19,7 +20,9 @@ import { normalizeCodexBaseUrl } from "@/shared/utils/codexBaseUrl";
 import { migrateCodexFeatureFlags } from "@/shared/utils/codexConfig";
 import {
   getCodexCatalogPath,
+  getCodexDesktopCatalogUrl,
   listOmniRouteChatModels,
+  prepareCodexDesktopCatalog,
   removeCodexModelCatalog,
   writeCodexModelCatalog,
   type CodexCatalogWriteResult,
@@ -41,6 +44,16 @@ type TomlDoc = Record<string, unknown>;
 const asRecord = (value: unknown): TomlDoc =>
   value && typeof value === "object" && !Array.isArray(value) ? (value as TomlDoc) : {};
 
+const CODEX_DESKTOP_KEY = "OMNIROUTE_API_KEY";
+
+function isDesktopProvider(provider: TomlDoc) {
+  return (
+    provider.env_key === CODEX_DESKTOP_KEY &&
+    typeof provider.base_url === "string" &&
+    provider.model_catalog_url === getCodexDesktopCatalogUrl(provider.base_url)
+  );
+}
+
 // The whole document is parsed and written back with a full TOML parser, so every value the
 // merge does not own (arrays, inline tables, quoted keys, arrays of tables) stays valid TOML.
 // A config.toml that Codex itself could not load throws here and is refused, never rewritten.
@@ -50,6 +63,60 @@ const asRecord = (value: unknown): TomlDoc =>
 const parseConfig = (content: string): TomlDoc =>
   parseToml(content, { integersAsBigInt: true }) as TomlDoc;
 const toToml = (doc: TomlDoc) => stringifyToml(doc, { numbersAsFloat: true }) + "\n";
+
+const ownsLocalCatalog = (value: unknown, codexDir: string) =>
+  typeof value === "string" && toTomlPath(value) === toTomlPath(getCodexCatalogPath(codexDir));
+
+function recordCodexConfigured() {
+  try {
+    saveCliToolLastConfigured("codex");
+  } catch {
+    /* non-critical */
+  }
+}
+
+async function registerDesktopProvider(baseUrl: string) {
+  const configPath = getCodexConfigPath();
+  const codexDir = path.dirname(configPath);
+  const doc = (await readExistingConfig(configPath, parseConfig)) ?? {};
+  if ("model_catalog_json" in doc && !ownsLocalCatalog(doc.model_catalog_json, codexDir)) {
+    return NextResponse.json(
+      buildErrorBody(
+        409,
+        "Codex's model_catalog_json overrides provider-specific catalogs. Remove the setting before adding OmniRoute to Codex Desktop."
+      ),
+      { status: 409 }
+    );
+  }
+
+  await fs.mkdir(codexDir, { recursive: true });
+  await createMultiBackup("codex", [configPath]);
+  try {
+    await prepareCodexDesktopCatalog(codexDir);
+  } catch (error) {
+    console.log("Error preparing Codex Desktop model catalog:", error);
+    return NextResponse.json(
+      buildErrorBody(503, "Could not prepare the model catalog from the installed Codex CLI"),
+      { status: 503 }
+    );
+  }
+
+  const normalizedBaseUrl = normalizeCodexBaseUrl(baseUrl, "responses");
+  delete doc.model_catalog_json;
+  doc.model_providers = {
+    ...asRecord(doc.model_providers),
+    omniroute: {
+      name: "OmniRoute",
+      base_url: normalizedBaseUrl,
+      wire_api: "responses",
+      env_key: CODEX_DESKTOP_KEY,
+      model_catalog_url: getCodexDesktopCatalogUrl(normalizedBaseUrl),
+    },
+  };
+  await fs.writeFile(configPath, toToml(doc));
+  recordCodexConfigured();
+  return NextResponse.json({ success: true, configPath });
+}
 
 // migrateCodexFeatureFlags reads `[features]` from `_sections`; the parsed document is that map.
 const migrateFeatureFlags = (doc: TomlDoc) =>
@@ -170,6 +237,9 @@ export async function POST(request: Request) {
     if (isValidationFailure(validation)) {
       return NextResponse.json({ error: validation.error }, { status: 400 });
     }
+    if (validation.data.mode === "desktop") {
+      return await registerDesktopProvider(validation.data.baseUrl);
+    }
     const { baseUrl, model, reasoningEffort, wireApi, modelMappings, modelCatalog } =
       validation.data;
     // Canonical key resolution (#13563): by keyId -> submitted apiKey -> sk_omniroute.
@@ -257,12 +327,7 @@ export async function POST(request: Request) {
     authData.OPENAI_API_KEY = apiKey;
     await fs.writeFile(authPath, JSON.stringify(authData, null, 2));
 
-    // Persist last-configured timestamp
-    try {
-      saveCliToolLastConfigured("codex");
-    } catch {
-      /* non-critical */
-    }
+    recordCodexConfigured();
 
     return NextResponse.json({
       success: true,
@@ -279,6 +344,43 @@ export async function POST(request: Request) {
     console.log("Error updating codex settings:", error);
     return NextResponse.json({ error: "Failed to update codex settings" }, { status: 500 });
   }
+}
+
+async function removeLegacyAuthKey(authPath: string) {
+  try {
+    const existingAuth = await fs.readFile(authPath, "utf-8");
+    const authData = JSON.parse(existingAuth);
+    delete authData.OPENAI_API_KEY;
+    if (Object.keys(authData).length === 0) {
+      await fs.unlink(authPath);
+    } else {
+      await fs.writeFile(authPath, JSON.stringify(authData, null, 2));
+    }
+  } catch {
+    /* No auth file */
+  }
+}
+
+function removeOmniRouteConfig(doc: TomlDoc, codexDir: string) {
+  const providers = asRecord(doc.model_providers);
+  const desktop = isDesktopProvider(asRecord(providers.omniroute));
+  const legacyAuth = !desktop && ("omniroute" in providers || doc.model_provider === "omniroute");
+  if (!desktop) {
+    migrateFeatureFlags(doc);
+    deleteOwnedRootUrl(doc);
+  }
+  if (doc.model_provider === "omniroute") {
+    if (!desktop) delete doc.model;
+    delete doc.model_provider;
+  }
+  if ("omniroute" in providers) {
+    delete providers.omniroute;
+    if (Object.keys(providers).length === 0) delete doc.model_providers;
+  }
+  if (ownsLocalCatalog(doc.model_catalog_json, codexDir)) {
+    delete doc.model_catalog_json;
+  }
+  return legacyAuth;
 }
 
 // DELETE - Remove OmniRoute settings only (keep other settings)
@@ -306,54 +408,14 @@ export async function DELETE(request: Request) {
       });
     }
 
-    // Carry the user's intent forward off the deprecated Codex feature flag (#1327).
-    migrateFeatureFlags(doc);
-
-    // Remove OmniRoute related root fields
-    deleteOwnedRootUrl(doc);
-
-    if (doc.model_provider === "omniroute") {
-      delete doc.model;
-      delete doc.model_provider;
-    }
-
-    // Remove omniroute provider section
-    const providers = asRecord(doc.model_providers);
-    if ("omniroute" in providers) {
-      delete providers.omniroute;
-      if (Object.keys(providers).length === 0) delete doc.model_providers;
-    }
-
-    // Remove the model catalog only when it is the one OmniRoute wrote
     const codexDir = getCodexDir();
-    const catalogValue = doc.model_catalog_json;
-    if (
-      typeof catalogValue === "string" &&
-      toTomlPath(catalogValue) === toTomlPath(getCodexCatalogPath(codexDir))
-    ) {
-      delete doc.model_catalog_json;
-    }
+    const legacyAuth = removeOmniRouteConfig(doc, codexDir);
 
     // Write updated config
     const configContent = toToml(doc);
     await fs.writeFile(configPath, configContent);
 
-    // Remove OPENAI_API_KEY from auth.json
-    const authPath = getCodexAuthPath();
-    try {
-      const existingAuth = await fs.readFile(authPath, "utf-8");
-      const authData = JSON.parse(existingAuth);
-      delete authData.OPENAI_API_KEY;
-
-      // Write back or delete if empty
-      if (Object.keys(authData).length === 0) {
-        await fs.unlink(authPath);
-      } else {
-        await fs.writeFile(authPath, JSON.stringify(authData, null, 2));
-      }
-    } catch {
-      /* No auth file */
-    }
+    if (legacyAuth) await removeLegacyAuthKey(getCodexAuthPath());
 
     await removeCodexModelCatalog(codexDir);
 
