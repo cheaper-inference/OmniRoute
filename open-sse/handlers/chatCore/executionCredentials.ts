@@ -115,6 +115,17 @@ function buildCodexThinkingMetadata(
   };
 }
 
+/** DotHoosh picks its wire per model: carry the target format and use the registry base URL. */
+function applyDothooshExecutionMetadata(
+  providerSpecificData: Record<string, unknown>,
+  provider: string,
+  targetFormat: unknown
+): void {
+  if (provider !== "dothoosh") return;
+  providerSpecificData.targetFormat = targetFormat;
+  delete providerSpecificData.baseUrl;
+}
+
 export function resolveExecutionCredentials(opts: {
   credentials: CredentialsLike;
   nativeCodexPassthrough: boolean;
@@ -212,6 +223,7 @@ export function resolveExecutionCredentials(opts: {
     providerSpecificData.targetFormat = targetFormat;
   }
 
+  applyDothooshExecutionMetadata(providerSpecificData, provider, targetFormat);
   applyKimiExecutionMetadata(providerSpecificData, provider, targetFormat, modelInfo);
   // Request-local resolved catalog metadata; never persist this on the connection.
   const codexThinking = buildCodexThinkingMetadata(provider, modelInfo, requestBody);

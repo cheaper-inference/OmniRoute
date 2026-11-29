@@ -137,6 +137,7 @@ function isRowInventoryProvider(provider: unknown, requestedModel: string): prov
     typeof provider === "string" &&
     (isSelfHostedChatProvider(provider) ||
       provider === "chatgpt" ||
+      provider === "dothoosh" ||
       (provider === "codex" && !isCodexImageModel(requestedModel)))
   );
 }

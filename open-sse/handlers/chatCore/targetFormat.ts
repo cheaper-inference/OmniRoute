@@ -15,6 +15,7 @@
 import { PROVIDER_ID_TO_ALIAS, getModelTargetFormat } from "../../config/providerModels.ts";
 import { getRegistryEntry } from "../../config/providerRegistry.ts";
 import { resolveAlternateFormat } from "../../config/providers/alternateFormats.ts";
+import { chooseDotHooshFormat } from "../../config/providers/registry/dothoosh/index.ts";
 import { getTargetFormat } from "../../services/provider.ts";
 import { FORMATS } from "../../translator/formats.ts";
 
@@ -27,6 +28,7 @@ export function resolveChatCoreTargetFormat(opts: {
   sourceFormat?: string;
   customModelTargetFormat: string | undefined;
   providerSpecificData: unknown;
+  supportedFormats?: readonly string[];
   nativeXaiResponsesPassthrough?: boolean;
   nativeOpenAICompatibleResponsesPassthrough?: boolean;
 }) {
@@ -45,6 +47,17 @@ export function resolveChatCoreTargetFormat(opts: {
   const explicitConnectionTargetFormat = (
     providerSpecificData as { targetFormat?: unknown } | null | undefined
   )?.targetFormat;
+  if (provider === "dothoosh") {
+    return {
+      alias,
+      targetFormat: chooseDotHooshFormat(
+        resolvedModel,
+        opts.supportedFormats,
+        sourceFormat,
+        explicitConnectionTargetFormat
+      ),
+    };
+  }
   const inferredAgentRouterTargetFormat =
     provider === "agentrouter" &&
     !(typeof explicitConnectionTargetFormat === "string" && explicitConnectionTargetFormat)

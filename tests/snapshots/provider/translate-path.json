@@ -2177,6 +2177,29 @@
       "stream": "https://api.dit.ai/v1/chat/completions"
     }
   },
+  "dothoosh": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://gateway.dothoosh.com/v1/chat/completions",
+      "stream": "https://gateway.dothoosh.com/v1/chat/completions"
+    }
+  },
   "doubao": {
     "format": "openai",
     "headers": {

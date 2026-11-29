@@ -1,4 +1,5 @@
 import { isRetiredGitHubCopilotModelId } from "@omniroute/open-sse/config/providers/registry/github/retiredModels.ts";
+import { readDotHooshFormats } from "@omniroute/open-sse/config/providers/registry/dothoosh/index.ts";
 import type { VertexModelMetadataProvenance } from "@/lib/providerModels/vertexModelMetadata";
 
 import { asRecord, toNonEmptyString } from "./shared";
@@ -21,6 +22,7 @@ export interface SyncedAvailableModel {
   apiFormat?: string;
   targetFormat?: string;
   upstreamProtocol?: string;
+  supportedFormats?: string[];
   supportedEndpoints?: string[];
   endpointCapabilitySource?: "declared" | "inferred" | "defaulted" | "operator";
   supportedThinkingEfforts?: string[];
@@ -69,6 +71,8 @@ function normalizeSyncedAvailableModel(model: unknown): SyncedAvailableModel | n
       ).sort()
     : undefined;
 
+  const supportedFormats = readDotHooshFormats(record.supportedFormats);
+
   return {
     id,
     name,
@@ -95,6 +99,7 @@ function normalizeSyncedAvailableModel(model: unknown): SyncedAvailableModel | n
       ? { upstreamProtocol: toNonEmptyString(record.upstreamProtocol)! }
       : {}),
     ...(supportedEndpoints && supportedEndpoints.length > 0 ? { supportedEndpoints } : {}),
+    ...(supportedFormats.length > 0 ? { supportedFormats } : {}),
     ...(["declared", "inferred", "defaulted", "operator"].includes(
       String(record.endpointCapabilitySource)
     )
@@ -133,7 +138,10 @@ function normalizeSyncedAvailableModel(model: unknown): SyncedAvailableModel | n
     ...(typeof record.supportsTools === "boolean" ? { supportsTools: record.supportsTools } : {}),
     ...(typeof record.supportsVideo === "boolean" ? { supportsVideo: record.supportsVideo } : {}),
     ...(typeof record.isFree === "boolean" ? { isFree: record.isFree } : {}),
-    ...(record.supportsVision === true ? { supportsVision: true } : {}),
+    ...(record.supportsVision === true ||
+    (supportedFormats.length > 0 && record.supportsVision === false)
+      ? { supportsVision: record.supportsVision }
+      : {}),
     ...(typeof record.dimensions === "number" && record.dimensions > 0
       ? { dimensions: record.dimensions }
       : {}),

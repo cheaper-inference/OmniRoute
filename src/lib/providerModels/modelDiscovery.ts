@@ -1,3 +1,4 @@
+import { readDotHooshFormats } from "@omniroute/open-sse/config/providers/registry/dothoosh/index.ts";
 import { z } from "zod";
 import { declaredInputModalities } from "./inputModalities";
 import {
@@ -690,9 +691,11 @@ export function normalizeDiscoveredModels(
       topProvider.context_length
     );
     const isVertexProvider = providerId === "vertex" || providerId === "vertex-partner";
+    const isDotHoosh = providerId === "dothoosh";
+    const preserveContextWindow = isVertexProvider || isDotHoosh;
     const inputTokenLimit = firstPositiveNumber(
       record.inputTokenLimit,
-      ...(isVertexProvider ? [] : [contextWindow])
+      ...(preserveContextWindow ? [] : [contextWindow])
     );
     // Mistral publishes NO per-model output cap in its model cards — the context
     // window is the combined prompt+output budget, so `max_context_length` above
@@ -715,6 +718,7 @@ export function normalizeDiscoveredModels(
     // models reached the catalog with no vision flag and vision-capable models
     // (which work at request time) showed up as non-vision after import.
     const supportsVision = detectVisionInput(record);
+    const supportedFormats = isDotHoosh ? readDotHooshFormats(record.supportedFormats) : [];
     // Persist only evidence present in this discovery payload. Static catalog
     // membership is intentionally not evidence about this connection's economics.
     const explicitlyPaid =
@@ -745,11 +749,12 @@ export function normalizeDiscoveredModels(
         ? { upstreamProtocol: toNonEmptyString(record.upstreamProtocol)! }
         : {}),
       ...(supportedEndpoints && supportedEndpoints.length > 0 ? { supportedEndpoints } : {}),
+      ...(supportedFormats.length > 0 ? { supportedFormats } : {}),
       ...(endpointCapabilitySource ? { endpointCapabilitySource } : {}),
       ...(supportedThinkingEfforts !== undefined ? { supportedThinkingEfforts } : {}),
       ...(defaultThinkingEffort !== undefined ? { defaultThinkingEffort } : {}),
       ...(typeof inputTokenLimit === "number" ? { inputTokenLimit } : {}),
-      ...(isVertexProvider && typeof contextWindow === "number" ? { contextWindow } : {}),
+      ...(preserveContextWindow && typeof contextWindow === "number" ? { contextWindow } : {}),
       ...(typeof outputTokenLimit === "number" ? { outputTokenLimit } : {}),
       // The narrowed `object` is not assignable to VertexModelMetadataProvenance; the
       // read path (src/lib/db/models/synced.ts) casts the same field the same way, so
@@ -773,7 +778,9 @@ export function normalizeDiscoveredModels(
       // Keep a paid verdict through the cache round trip: dropping false would
       // let a :free suffix or a prior optimistic flag grant access again.
       ...(explicitlyPaid ? { isFree: false } : isFree ? { isFree: true } : {}),
-      ...(supportsVision ? { supportsVision: true } : {}),
+      ...(supportsVision || (isDotHoosh && record.supportsVision === false)
+        ? { supportsVision }
+        : {}),
       ...(typeof modality.dimensions === "number" && modality.dimensions > 0
         ? { dimensions: modality.dimensions }
         : {}),
