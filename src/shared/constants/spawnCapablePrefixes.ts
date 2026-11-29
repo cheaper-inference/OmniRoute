@@ -33,6 +33,7 @@ export const SPAWN_CAPABLE_PREFIXES: ReadonlyArray<string> = [
   "/api/cli-tools/claude-settings", // GET probes the `claude` binary via getCliRuntimeStatus()
   "/api/cli-tools/cline-settings", // GET probes the `cline` binary via getCliRuntimeStatus()
   "/api/cli-tools/codewhale-settings", // GET probes the `codewhale` binary via getCliRuntimeStatus()
+  "/api/cli-tools/codex-profiles", // PUT rebuilds the managed catalog and reloads the daemon.
   "/api/cli-tools/codex-settings", // GET probes the `codex` binary via getCliRuntimeStatus()
   "/api/cli-tools/crush-settings", // GET probes the `crush` binary via getCliRuntimeStatus()
   "/api/cli-tools/deepseek-tui-settings", // GET probes the `deepseek-tui` binary via getCliRuntimeStatus()

@@ -15,6 +15,7 @@ const CONFIG_PATH = path.join(CODEX_DIR, "config.toml");
 const CATALOG_PATH = path.join(CODEX_DIR, "omniroute-models.json");
 const BUNDLED_PATH = path.join(TEST_ROOT, "bundled.json");
 const SEEN_CODEX_HOME = path.join(TEST_ROOT, "seen-codex-home.txt");
+const SEEN_DAEMON_RESTART = path.join(TEST_ROOT, "seen-daemon-restart.txt");
 const FAKE_CODEX_OK = path.join(BIN_DIR, "codex-ok");
 const FAKE_CODEX_BROKEN = path.join(BIN_DIR, "codex-broken");
 
@@ -38,6 +39,8 @@ await fs.writeFile(
       {
         slug: "gpt-5.5",
         display_name: "GPT-5.5",
+        context_window: 272000,
+        max_context_window: 400000,
         supported_reasoning_levels: [],
         support_verbosity: true,
         shell_type: "unified_exec",
@@ -54,7 +57,17 @@ await fs.writeFile(
 );
 await fs.writeFile(
   FAKE_CODEX_OK,
-  `#!/bin/sh\nprintf '%s' "$CODEX_HOME" > '${SEEN_CODEX_HOME}'\n[ "$1 $2 $3" = "debug models --bundled" ] || exit 2\ncat '${BUNDLED_PATH}'\n`,
+  `#!/bin/sh
+case "$1 $2 $3" in
+  "debug models --bundled")
+    printf '%s' "$CODEX_HOME" > '${SEEN_CODEX_HOME}'
+    cat '${BUNDLED_PATH}'
+    ;;
+  "app-server daemon version") printf '%s\n' '{"appServer":{"status":"running"}}' ;;
+  "app-server daemon restart") printf '%s' "$CODEX_HOME" > '${SEEN_DAEMON_RESTART}' ;;
+  *) exit 2 ;;
+esac
+`,
   { mode: 0o755 }
 );
 await fs.writeFile(FAKE_CODEX_BROKEN, "#!/bin/sh\necho 'unknown subcommand' >&2\nexit 1\n", {
@@ -62,6 +75,7 @@ await fs.writeFile(FAKE_CODEX_BROKEN, "#!/bin/sh\necho 'unknown subcommand' >&2\
 });
 
 const route = await import("../../src/app/api/cli-tools/codex-settings/route.ts");
+const profiles = await import("../../src/app/api/cli-tools/codex-profiles/route.ts");
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 
 const authCookie = async (): Promise<string> => {
@@ -105,6 +119,22 @@ const exists = async (filePath: string) =>
 const freshCodexDir = async () => {
   await fs.rm(CODEX_DIR, { recursive: true, force: true });
   await fs.rm(SEEN_CODEX_HOME, { force: true });
+  await fs.rm(SEEN_DAEMON_RESTART, { force: true });
+};
+
+const profileRequest = async (method: "GET" | "POST" | "PUT" | "PATCH", body?: object) =>
+  profiles[method](
+    new Request("http://localhost/api/cli-tools/codex-profiles", {
+      method,
+      headers: { cookie: await authCookie(), "Content-Type": "application/json" },
+      body: body && JSON.stringify(body),
+    })
+  );
+
+const selectedCatalogWindow = async () => {
+  const { models } = JSON.parse(await fs.readFile(CATALOG_PATH, "utf8"));
+  const entry = models.find((model: { slug: string }) => model.slug === "cx/gpt-5.5");
+  return [entry.context_window, entry.max_context_window];
 };
 
 test.after(async () => {
@@ -149,6 +179,66 @@ test("POST with modelCatalog writes an OmniRoute catalog and points Codex at it"
   assert.equal(bundledCopy.visibility, "hide");
   // The API key never lands in the catalog
   assert.ok(!JSON.stringify(catalog).includes("sk-test-only"));
+});
+
+test("Codex profiles restore their selected model's context window and can return to the default", async () => {
+  await freshCodexDir();
+  process.env.CLI_CODEX_BIN = FAKE_CODEX_OK;
+
+  assert.equal((await post({ modelCatalog: true, contextWindow: 950000 })).status, 200);
+  assert.deepEqual(await selectedCatalogWindow(), [950000, 950000]);
+  assert.match(await fs.readFile(CONFIG_PATH, "utf8"), /^model_context_window = 950000$/m);
+  assert.equal((await profileRequest("POST", { name: "Long context" })).status, 200);
+
+  assert.equal((await post({ contextWindow: null })).status, 200);
+  assert.deepEqual(await selectedCatalogWindow(), [272000, 400000]);
+  assert.doesNotMatch(await fs.readFile(CONFIG_PATH, "utf8"), /^model_context_window\s*=/m);
+  assert.equal((await profileRequest("POST", { name: "Model default" })).status, 200);
+
+  const saved = await (await profileRequest("GET")).json();
+  assert.deepEqual(
+    saved.profiles.map(({ id, contextWindow }: { id: string; contextWindow: number | null }) => [
+      id,
+      contextWindow,
+    ]),
+    [
+      ["long-context", 950000],
+      ["model-default", null],
+    ]
+  );
+
+  assert.equal((await profileRequest("PUT", { profileId: "long-context" })).status, 200);
+  assert.deepEqual(await selectedCatalogWindow(), [950000, 950000]);
+  assert.equal((await profileRequest("PUT", { profileId: "model-default" })).status, 200);
+  assert.deepEqual(await selectedCatalogWindow(), [272000, 400000]);
+});
+
+test("editing a saved profile applies its window only on activation", async () => {
+  await freshCodexDir();
+  process.env.CLI_CODEX_BIN = FAKE_CODEX_OK;
+
+  assert.equal((await post({})).status, 200);
+  assert.equal((await profileRequest("POST", { name: "Editable" })).status, 200);
+  const edit = (contextWindow: unknown) =>
+    profileRequest("PATCH", { profileId: "editable", contextWindow });
+  const activate = () => profileRequest("PUT", { profileId: "editable" });
+
+  assert.equal((await edit(256000)).status, 200);
+  assert.equal((await edit(256000.5)).status, 400);
+  assert.equal(await exists(CATALOG_PATH), false);
+  const applied = await activate();
+  assert.equal(applied.status, 200);
+  assert.equal((await applied.json()).daemonRestarted, true);
+  assert.equal(await fs.readFile(SEEN_DAEMON_RESTART, "utf8"), CODEX_DIR);
+  assert.deepEqual(await selectedCatalogWindow(), [256000, 256000]);
+
+  assert.equal((await edit(null)).status, 200);
+  assert.deepEqual(await selectedCatalogWindow(), [256000, 256000]);
+  assert.equal((await activate()).status, 200);
+  assert.doesNotMatch(
+    await fs.readFile(CONFIG_PATH, "utf8"),
+    /^model_(context_window|catalog_json)\s*=/m
+  );
 });
 
 test("POST without modelCatalog leaves Codex's catalog untouched", async () => {
