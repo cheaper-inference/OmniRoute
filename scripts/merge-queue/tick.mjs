@@ -727,6 +727,9 @@ function prGreenCheckState(runs, name) {
   return "pending";
 }
 
+/** Most candidates one chain holds (config.parallel.stacked), the candidate in flight included. */
+const MAX_STACK_DEPTH = 4;
+
 /** `bisect` without its knownRed mark (a composed segment is no longer known red). */
 function withoutKnownRed(bisect) {
   if (!bisect || bisect.knownRed === undefined) return bisect;
@@ -965,6 +968,7 @@ class Tick {
     const refs = this.refsOf(state?.inFlight);
     for (const probe of state?.round?.probes ?? []) refs.add(probe.candidateRef);
     for (const gone of state?.abandoned ?? []) refs.add(gone.candidateRef);
+    for (const link of state?.stack ?? []) refs.add(link.candidateRef);
     return refs;
   }
 
@@ -1134,6 +1138,8 @@ class Tick {
     // The end-of-tick pass below is the same call (once per batch), for what the rest changes.
     await this.withdrawAbandoned();
 
+    // The chain of stacked candidates (config.parallel.stacked) follows the verdict above.
+    if (this.s.stack?.length && !this.s.paused) await this.settleStack();
     const queue = await this.snapshotQueue();
     await this.attachSuspects();
     const idle = !this.s.inFlight && !this.s.round;
@@ -1142,6 +1148,7 @@ class Tick {
       await this.startBatch(queue, { repairOnly: true });
     } else if (this.s.paused) this.note(`paused (${this.s.paused.reason}): nothing composed`);
 
+    if (!this.s.paused) await this.extendStack(queue);
     await this.withdrawAbandoned();
     await this.recordIfFull();
     await this.cleanupRefs(loadedRefs);
@@ -1976,9 +1983,11 @@ class Tick {
     const composition = await orUnrun("composition check", () =>
       this.m.land.verifyComposition({
         git: this.gitRepo(),
-        expectedBaseSha: f.baseSha,
+        // a stacked link: the whole chain from the tip its merges name (Omni-Queue-Base), the
+        // links already landed included, so every PR of what lands is checked
+        expectedBaseSha: f.stackBase ?? f.baseSha,
         candidateSha: f.candidateSha,
-        prs: f.prs,
+        prs: f.chainPrs ? [...f.chainPrs, ...f.prs] : f.prs,
         // squash-api lands the PR heads and then compares the base tree with the stored one
         ...(mergeFf ? {} : { treeSha: f.treeSha }),
         // each merge commit must carry the tree its two parents merge to: right parents and
@@ -2818,6 +2827,7 @@ class Tick {
   async afterLanded(f, sha) {
     const { label, protectedApprovalLabel } = this.config;
     this.landedBatch = f.batchId; // its land status stays: the commits are on the base
+    this.landedTip = sha; // the commit a stacked link may have been composed on (settleStack)
     delete this.s.landingsWithoutVerdict; // a landing: the run without a verdict is over
     delete this.s.batchDiscard;
     delete this.s.autoPauseEpisodes;
@@ -4238,6 +4248,178 @@ class Tick {
     else delete this.s.abandoned;
   }
 
+  // ─────────────────────────── stacked candidates ───────────────────────────
+
+  /**
+   * config.parallel.stacked: the most candidates in flight as one chain (1 = one candidate, as
+   * without the key). Live merge-ff only: a link lands only on the tip its link below left, and a
+   * squash landing or a shadow would-land never leaves the candidate itself as the tip.
+   */
+  stackDepth() {
+    const k = this.config.parallel?.stacked ?? 1;
+    const fastForward = this.config.mode === "live" && this.config.landing?.mode === "merge-ff";
+    return fastForward && Number.isSafeInteger(k) && k > 1 ? Math.min(k, MAX_STACK_DEPTH) : 1;
+  }
+
+  /**
+   * The chain above the candidate in flight (state.stack) after this tick's verdict: intact while
+   * its first link is composed on the candidate in flight (the verdicts of the links are read);
+   * the candidate in flight landed and the tip is the commit the first link was composed on: that
+   * link becomes the candidate in flight (one landing per tick, it lands from the next tick on);
+   * anything else (a red candidate, a recomposition, a base check, a park): the chain is built on
+   * a commit that will not be the tip, and every link of it is abandoned.
+   */
+  async settleStack() {
+    const f = this.s.inFlight;
+    const [first] = this.s.stack;
+    if (f && f.candidateSha === first.baseSha) return this.readStackVerdicts();
+    if (!f && this.landedTip && this.landedTip === first.baseSha) return this.promoteStack();
+    const why = f
+      ? `the link below is now ${f.batchId} (${head12(f.candidateSha)})`
+      : "the link below left without landing";
+    return this.abandonStack(why, 0);
+  }
+
+  /** The first link of the chain becomes the candidate in flight, on the tip it was composed on. */
+  promoteStack() {
+    const [link, ...rest] = this.s.stack;
+    this.s.inFlight = {
+      batchId: link.batchId,
+      kind: "batch",
+      candidateRef: link.candidateRef,
+      candidateSha: link.candidateSha,
+      baseSha: link.baseSha,
+      treeSha: link.treeSha,
+      prs: link.prs,
+      stage: "testing",
+      startedAt: link.startedAt,
+      attempts: 0,
+      bisect: null,
+      ...(link.lane ? { lane: link.lane } : {}),
+      stackBase: link.compareSha,
+      chainPrs: link.chainPrs,
+    };
+    if (rest.length) this.s.stack = rest;
+    else delete this.s.stack;
+    this.note(`${link.batchId}: next link of the chain, on the landed tip ${head12(link.baseSha)}`);
+  }
+
+  /** Read the verdict of each link still testing; a red link abandons itself and the links above. */
+  async readStackVerdicts() {
+    const stack = this.s.stack;
+    for (let i = 0; i < stack.length; i++) {
+      const link = stack[i];
+      if (link.status !== "testing") continue;
+      const { verdict } = await this.evaluate(link.candidateSha, link.startedAt, {
+        ref: link.candidateRef,
+        batchId: link.batchId,
+      });
+      if (verdict.verdict === "pending") continue;
+      if (verdict.verdict === "green") {
+        link.status = "green";
+        continue;
+      }
+      const failed = (verdict.failures ?? []).map((run) => run.name);
+      this.event("checks-red", {
+        batchId: link.batchId,
+        prs: prNumbers(link.prs),
+        sha: link.candidateSha,
+        detail:
+          `link ${i + 2} of the chain: abandoned with the links above it, its PRs wait for a ` +
+          "batch of their own" +
+          (failed.length ? `; failed: ${checkNames(failed)}` : ""),
+      });
+      // Its PRs are not stacked again on this candidate: they wait for a batch of their own.
+      const held = new Set([...(this.s.inFlight.stackRedPrs ?? []), ...prNumbers(link.prs)]);
+      this.s.inFlight.stackRedPrs = [...held].sort((a, b) => a - b);
+      return this.abandonStack(`link ${link.batchId} red`, i);
+    }
+  }
+
+  /** Links `from` and above leave the chain; a link still testing is abandoned (decision 14). */
+  abandonStack(why, from) {
+    const stack = this.s.stack;
+    for (const link of stack.slice(from)) {
+      if (link.status === "testing") this.abandonCandidate(link, why);
+      else this.note(`${link.batchId} leaves the chain: ${why}`);
+    }
+    const kept = stack.slice(0, from);
+    if (kept.length) this.s.stack = kept;
+    else delete this.s.stack;
+  }
+
+  /**
+   * config.parallel.stacked: compose the next link of the chain on the top link's commit, while the
+   * candidate in flight is a root batch under test (no bisection, no base check, no round, not a
+   * base repair). Its PRs: the next lane batch (a hotfix is the next link, never the head) or the
+   * next FIFO batch, among the eligible PRs no link holds. Its merge commits name the landed tip
+   * in Omni-Queue-Base (compareSha), not the link below: the base-relative gates of its CI judge
+   * everything the chain brings on top of the tip, so a regression split over two links is seen
+   * by the upper one (report 5.2).
+   */
+  async extendStack(queue) {
+    for (let i = 1; i < MAX_STACK_DEPTH; i++) {
+      if (!(await this.extendStackOnce(queue))) return;
+    }
+  }
+
+  /** One more link on the chain (extendStack); true when one was composed and stored. */
+  async extendStackOnce(queue) {
+    const k = this.stackDepth();
+    const f = this.s.inFlight;
+    if (k < 2 || !f || this.s.round || f.kind !== "batch" || f.bisect) return;
+    if (f.stage !== "testing" || f.lane === "base-repair") return;
+    const stack = this.s.stack ?? [];
+    if (stack.length >= k - 1) return;
+    const top = stack.at(-1) ?? f;
+    const chainPrs = [...f.prs, ...stack.flatMap((link) => link.prs)];
+    const taken = new Set([...chainPrs.map((pr) => pr.n), ...(f.stackRedPrs ?? [])]);
+    const candidates = queue.candidates.filter(
+      (c) => !taken.has(c.pr.number) && !this.touched.has(c.pr.number) && !this.stoppedRepair(c.pr)
+    );
+    if (!candidates.length) return;
+    const ctx = { ...queue.ctx, state: this.s, now: this.now() };
+    const lane = this.m.eligibility.selectLane(candidates, ctx, { repairOnly: false });
+    if (lane?.lane === "base-repair") return this.note("chain not extended: a base repair waits");
+    let prs = lane?.batch ?? null;
+    if (!prs) {
+      const fifo = candidates.filter((c) => this.m.eligibility.laneOf(c.pr, ctx) !== "base-repair");
+      const selection = this.m.eligibility.selectBatch(fifo, {
+        ...ctx,
+        batchSize: this.batchWindow(),
+      });
+      prs = selection.batch?.length ? selection.batch : null;
+    }
+    if (!prs) return;
+    const compareSha = f.baseSha;
+    const flight = await this.composeAndPush(prs, null, {
+      onto: { sha: top.candidateSha, refs: [top.candidateRef] },
+      lane: lane?.lane ?? null,
+      link: { compareSha, below: top.batchId },
+    });
+    if (!flight) return;
+    if (flight.baseSha !== top.candidateSha) {
+      return this.abandonCandidate(flight, `not composed on the link below (${top.batchId})`);
+    }
+    this.s.stack = [
+      ...stack,
+      {
+        batchId: flight.batchId,
+        candidateRef: flight.candidateRef,
+        candidateSha: flight.candidateSha,
+        baseSha: flight.baseSha,
+        compareSha,
+        treeSha: flight.treeSha,
+        prs: flight.prs,
+        chainPrs,
+        startedAt: flight.startedAt,
+        status: "testing",
+        ...(lane?.lane ? { lane: lane.lane } : {}),
+      },
+    ];
+    return true;
+  }
+
   // ─────────────────────────── composition ───────────────────────────
 
   /**
@@ -4263,6 +4445,7 @@ class Tick {
       segmentOf = null,
       mergedAfter = null,
       probe = null,
+      link = null,
     } = {}
   ) {
     this.s.counters.batchSeq += 1;
@@ -4274,7 +4457,7 @@ class Tick {
       if (this.fetchObject(onto.sha, onto.refs)) baseSha = onto.sha;
       else this.note(`shadow stack ${head12(onto.sha)} unavailable: composing on the base tip`);
     }
-    const stackNote = baseSha === tip ? "" : ` (shadow stack over ${head12(tip)})`;
+    const stackNote = baseSha === tip || link ? "" : ` (shadow stack over ${head12(tip)})`;
     const result = this.m.compose.composeCandidate({
       git,
       base: this.base,
@@ -4282,6 +4465,7 @@ class Tick {
       prs,
       batchId,
       heads,
+      ...(link ? { trailerBaseSha: link.compareSha } : {}),
       ...(this.deps.signing ? { signing: this.deps.signing } : {}),
     });
     // Signing asked for and not (fully) done: the batch goes on unsigned (never blocked), and the
@@ -4312,6 +4496,10 @@ class Tick {
       this.event("pr-dequeued", { batchId, prs: [pr.n], detail: "base-conflict" });
     }
     for (const pr of result.alreadyInBase ?? []) {
+      if (link && baseSha !== tip) {
+        this.note(`#${pr.n} already in the chain below ${link.below}`);
+        continue;
+      }
       if (baseSha !== tip) {
         // Contained in a would-land shadow stack, not in the real base: it would land with that
         // stack, so it is done for this head in shadow mode (labels stay; nothing landed).
@@ -4351,7 +4539,7 @@ class Tick {
       ...(lane ? { lane } : {}),
     };
     // A probe of a parallel round (startRound) is stored by the round, not as the candidate.
-    if (!probe) this.s.inFlight = flight;
+    if (!probe && !link) this.s.inFlight = flight;
     for (const { n, head } of included) {
       const parked = this.s.parked?.[String(n)];
       if (parked?.head === head) parked.retried = true;
@@ -4384,6 +4572,7 @@ class Tick {
         (held ? `; ${held}` : "") +
         (mergedAfter ? `; merged leftover: ${formatPrs(mergedAfter)} withdrawn` : "") +
         (probe ? `; prefix ${probe.size} of ${probe.of} (parallel round)` : "") +
+        (link ? `; stacked on ${link.below}, compared with ${head12(link.compareSha)}` : "") +
         (stacked.length ? `; stacked ${formatPrs(stacked)} (no merge commit of their own)` : "") +
         (excluded.length ? `; excluded ${excluded.join(", ")}` : ""),
       labeledAt: approvalTimes(included),
@@ -4391,7 +4580,7 @@ class Tick {
       ...(mergedAfter ? { mergedAfter: prNumbers(mergedAfter) } : {}),
     });
     this.note(`${batchId}: pushed ${formatPrs(included)} as ${ref}`);
-    return probe ? flight : true;
+    return probe || link ? flight : true;
   }
 
   /**

@@ -163,6 +163,7 @@ function knownApprovals(state) {
     add(f.prs);
     for (const seg of f.bisect?.segments ?? []) add(seg);
     add(f.pendingRed?.prs);
+    for (const link of state?.stack ?? []) add(link.prs);
     for (const seg of f.pendingRed?.bisect?.segments ?? []) add(seg);
   }
   return map;

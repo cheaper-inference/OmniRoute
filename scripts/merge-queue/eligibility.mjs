@@ -485,6 +485,8 @@ function prInFlight(state, n) {
   if (!f) return false;
   const has = (list) => Array.isArray(list) && list.some((p) => p?.n === n);
   if (has(f.prs)) return true;
+  // a link of the chain stacked above the candidate (tick extendStack)
+  if (Array.isArray(state.stack) && state.stack.some((link) => has(link?.prs))) return true;
   if (Array.isArray(f.bisect?.segments) && f.bisect.segments.some((seg) => has(seg))) return true;
   return has(f.pendingRed?.prs);
 }

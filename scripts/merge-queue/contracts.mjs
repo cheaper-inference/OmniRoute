@@ -270,6 +270,21 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  */
 
 /**
+ * @typedef {object} StackLink  One stacked candidate (QueueState.stack).
+ * @property {string} batchId
+ * @property {string} candidateRef
+ * @property {string} candidateSha
+ * @property {string} baseSha        the commit it was composed on: the candidate of the link below
+ * @property {string} compareSha     the landed tip its merge commits name in Omni-Queue-Base
+ * @property {string|null} treeSha
+ * @property {PrRef[]} prs           its own PRs
+ * @property {PrRef[]} chainPrs      the PRs of the links between compareSha and baseSha
+ * @property {string} startedAt
+ * @property {"testing"|"green"|"red"} status
+ * @property {"hotfix"} [lane]       a hotfix composed as the next link
+ */
+
+/**
  * @typedef {object} Abandoned  A candidate taken out of the state; its runs are cancelled later.
  * @property {string} batchId
  * @property {string} candidateRef
@@ -469,6 +484,10 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  *                                       prefixes in flight at once; never together with inFlight.
  *                                       Absent otherwise (older code ignores it: it starts a new
  *                                       root batch and its cleanup deletes the probe refs)
+ * @property {StackLink[]} [stack]       config.parallel.stacked only: the links of the chain above
+ *                                       inFlight, in order, each composed on the one below; absent
+ *                                       otherwise (older code ignores it and its cleanup deletes
+ *                                       their refs)
  * @property {Abandoned[]} [abandoned]   candidates that left the state without a verdict the queue
  *                                       uses (decision 14): a later tick cancels their runs, then
  *                                       drops the entry; absent when there is none
@@ -808,6 +827,38 @@ function abandonedErrors(list) {
   );
 }
 
+/** Most links state.stack holds (config.parallel.stacked 4 = the candidate in flight + 3). */
+export const STACK_LIMIT = 3;
+
+/**
+ * Optional state.stack (tick extendStack): the links composed above the candidate in flight, each
+ * on the commit of the one below (the first on inFlight.candidateSha), each naming in compareSha
+ * the tip its merges name in Omni-Queue-Base, and the PRs between that tip and itself in chainPrs.
+ */
+function stackErrors(state) {
+  const stack = state.stack;
+  if (!Array.isArray(stack) || !stack.length || stack.length > STACK_LIMIT) return ["stack"];
+  if (!isRecord(state.inFlight)) return ["stack: without a candidate in flight"];
+  const errors = [];
+  let below = state.inFlight.candidateSha;
+  stack.forEach((link, i) => {
+    const at = `stack[${i}]`;
+    if (!isCandidateRecord(link)) errors.push(at);
+    if (!PROBE_STATUSES.includes(link?.status)) errors.push(`${at}.status`);
+    if (!isIso(link?.startedAt)) errors.push(`${at}.startedAt`);
+    if (link?.baseSha !== below) errors.push(`${at}.baseSha`);
+    if (!SHA_RE.test(link?.compareSha ?? "")) errors.push(`${at}.compareSha`);
+    if (link?.lane !== undefined && !QUEUE_LANES.includes(link.lane)) errors.push(`${at}.lane`);
+    for (const key of ["prs", "chainPrs"]) {
+      const list = link?.[key];
+      if (!Array.isArray(list) || !list.length) errors.push(`${at}.${key}`);
+      else list.forEach((pr, j) => errors.push(...prRefErrors(pr, `${at}.${key}[${j}]`)));
+    }
+    below = link?.candidateSha;
+  });
+  return errors;
+}
+
 /**
  * Structural validation of a state document read from STATE_BRANCH.
  * @returns {string[]} errors (empty = valid)
@@ -921,6 +972,16 @@ export function validateState(state) {
   }
   if (state.round !== undefined && state.round !== null) errors.push(...roundErrors(state));
   if (state.abandoned !== undefined) errors.push(...abandonedErrors(state.abandoned));
+  if (state.stack !== undefined) errors.push(...stackErrors(state));
+  if (state.inFlight?.stackRedPrs !== undefined && !isPrNumberList(state.inFlight.stackRedPrs)) {
+    errors.push("inFlight.stackRedPrs");
+  }
+  if (state.inFlight?.stackBase !== undefined || state.inFlight?.chainPrs !== undefined) {
+    const f = state.inFlight;
+    if (!SHA_RE.test(f.stackBase ?? "")) errors.push("inFlight.stackBase");
+    if (!Array.isArray(f.chainPrs) || !f.chainPrs.length) errors.push("inFlight.chainPrs");
+    else f.chainPrs.forEach((pr, i) => errors.push(...prRefErrors(pr, `inFlight.chainPrs[${i}]`)));
+  }
   if (!Array.isArray(state.baseChecks)) errors.push("baseChecks");
   if (!isRecord(state.shadow) || !isRecord(state.shadow.processed)) errors.push("shadow");
   const c = state.counters;

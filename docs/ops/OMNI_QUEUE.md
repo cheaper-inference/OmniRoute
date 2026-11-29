@@ -1440,25 +1440,27 @@ candidate in flight (refs, SHAs, PRs, stage, attempts, bisection), the last 10 b
 shadow bookkeeping, counters and the last 200 history events. Optional fields, each absent until
 it is needed:
 
-| Field                                   | What it holds                                                                                                                         | Explained in                                                             |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `paused.auto`                           | probe, attempts and the next scheduled check                                                                                          | [Automatic pauses](#automatic-pauses)                                    |
-| `autoPauseEpisodes`                     | first pause time and attempts carried across automatic resumes until a landing or manual resume                                       | [Automatic pauses](#automatic-pauses)                                    |
-| `inFlight.landAttempts`                 | landings of the candidate that ended without a verdict                                                                                | below, and [Who lands](#who-lands-landingactor)                          |
-| `inFlight.rerun`                        | the re-run of the candidate's failed jobs                                                                                             | [Re-running](#re-running-the-failed-jobs-before-blaming-flakyreruns)     |
-| `inFlight.lane`                         | the lane of a lane batch (`hotfix` or `base-repair`)                                                                                  | [Batch selection](#batch-selection)                                      |
-| `inFlight.freezeHold`                   | a green batch held by a release freeze (`since`, `endedAt`)                                                                           | [Health](#health)                                                        |
-| `landWithdrawals`                       | refused `failure` land statuses, retried                                                                                              | below                                                                    |
-| `landWithdrawalsOverflow`               | the same, for refusals that found `landWithdrawals` full                                                                              | below                                                                    |
-| `batchWindow`                           | the adaptive batch size                                                                                                               | [Batch selection](#batch-selection)                                      |
-| `laneStreak`                            | hotfix batches started in a row since the last FIFO batch or idle queue, for `lanes.maxConsecutive` (absent = 0)                      | [The two lanes](#the-two-lanes-lanes)                                    |
-| `repairTried`                           | base-repair heads that failed like the base (PR number → head SHA)                                                                    | [Batch selection](#batch-selection)                                      |
-| `repairInfraDrops`                      | infrastructure drops of a base-repair head under a base-red pause (PR number → `head`, `baseSha`, `drops`)                            | [The two lanes](#the-two-lanes-lanes)                                    |
-| `failedTicks`, `failedSince`, `stalled` | the count of failed ticks in a row, and the open stalled episode (with `stalled.quietTicks` while an episode of failed ticks is held) | [Health](#health)                                                        |
-| `landingsWithoutVerdict`                | the base's run of landings that ended without a verdict (`count`, `since`)                                                            | [Health](#health)                                                        |
-| `round`                                 | a parallel bisection round: its known-red `segment`, the bisection and its prefixes in flight (`probes`); never with `inFlight`       | [Parallel bisection rounds](#parallel-bisection-rounds-parallelprefixes) |
-| `abandoned`                             | candidates taken out of the state whose runs the next tick cancels (`batchId`, `candidateRef`, `candidateSha`, `at`, `why`)           | [Parallel bisection rounds](#parallel-bisection-rounds-parallelprefixes) |
-| `inFlight.bisect.knownRed`              | the PR numbers of a set known red on the current tip (a round narrows it instead of composing it again)                               | [Parallel bisection rounds](#parallel-bisection-rounds-parallelprefixes) |
+| Field                                     | What it holds                                                                                                                                                                                                   | Explained in                                                             |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `paused.auto`                             | probe, attempts and the next scheduled check                                                                                                                                                                    | [Automatic pauses](#automatic-pauses)                                    |
+| `autoPauseEpisodes`                       | first pause time and attempts carried across automatic resumes until a landing or manual resume                                                                                                                 | [Automatic pauses](#automatic-pauses)                                    |
+| `inFlight.landAttempts`                   | landings of the candidate that ended without a verdict                                                                                                                                                          | below, and [Who lands](#who-lands-landingactor)                          |
+| `inFlight.rerun`                          | the re-run of the candidate's failed jobs                                                                                                                                                                       | [Re-running](#re-running-the-failed-jobs-before-blaming-flakyreruns)     |
+| `inFlight.lane`                           | the lane of a lane batch (`hotfix` or `base-repair`)                                                                                                                                                            | [Batch selection](#batch-selection)                                      |
+| `inFlight.freezeHold`                     | a green batch held by a release freeze (`since`, `endedAt`)                                                                                                                                                     | [Health](#health)                                                        |
+| `landWithdrawals`                         | refused `failure` land statuses, retried                                                                                                                                                                        | below                                                                    |
+| `landWithdrawalsOverflow`                 | the same, for refusals that found `landWithdrawals` full                                                                                                                                                        | below                                                                    |
+| `batchWindow`                             | the adaptive batch size                                                                                                                                                                                         | [Batch selection](#batch-selection)                                      |
+| `laneStreak`                              | hotfix batches started in a row since the last FIFO batch or idle queue, for `lanes.maxConsecutive` (absent = 0)                                                                                                | [The two lanes](#the-two-lanes-lanes)                                    |
+| `repairTried`                             | base-repair heads that failed like the base (PR number → head SHA)                                                                                                                                              | [Batch selection](#batch-selection)                                      |
+| `repairInfraDrops`                        | infrastructure drops of a base-repair head under a base-red pause (PR number → `head`, `baseSha`, `drops`)                                                                                                      | [The two lanes](#the-two-lanes-lanes)                                    |
+| `failedTicks`, `failedSince`, `stalled`   | the count of failed ticks in a row, and the open stalled episode (with `stalled.quietTicks` while an episode of failed ticks is held)                                                                           | [Health](#health)                                                        |
+| `landingsWithoutVerdict`                  | the base's run of landings that ended without a verdict (`count`, `since`)                                                                                                                                      | [Health](#health)                                                        |
+| `round`                                   | a parallel bisection round: its known-red `segment`, the bisection and its prefixes in flight (`probes`); never with `inFlight`                                                                                 | [Parallel bisection rounds](#parallel-bisection-rounds-parallelprefixes) |
+| `abandoned`                               | candidates taken out of the state whose runs the next tick cancels (`batchId`, `candidateRef`, `candidateSha`, `at`, `why`)                                                                                     | [Parallel bisection rounds](#parallel-bisection-rounds-parallelprefixes) |
+| `inFlight.bisect.knownRed`                | the PR numbers of a set known red on the current tip (a round narrows it instead of composing it again)                                                                                                         | [Parallel bisection rounds](#parallel-bisection-rounds-parallelprefixes) |
+| `stack`                                   | the links of the chain above the candidate in flight, each composed on the one below (`baseSha`), with the tip their trailers name (`compareSha`), the PRs below them (`chainPrs`) and their verdict (`status`) | [Stacked batches](#stacked-batches-parallelstacked)                      |
+| `inFlight.stackBase`, `inFlight.chainPrs` | a link that became the candidate in flight: the tip its trailers name and the PRs of the links below it, checked again at its landing                                                                           | [Stacked batches](#stacked-batches-parallelstacked)                      |
 
 Three fields belong to the land status (see [Who lands](#who-lands-landingactor)):
 
@@ -1863,6 +1865,34 @@ nothing in flight, starts a new root batch from the labelled PRs (the serial bis
 finds the culprit), and its cleanup deletes the probe refs no state names. Only the round's
 runs are lost.
 
+## Stacked batches (`parallel.stacked`)
+
+With `parallel.stacked` K above 1 (live mode, `landing.mode` merge-ff), up to K candidates are in
+flight as one chain. While the candidate in flight is a root batch under test, the tick composes
+the next batch on that candidate's commit (then on the top link's), and runs its CI at once. The
+links are stored in `stack`, in order.
+
+- Base of comparison: every link's merge commits name in `Omni-Queue-Base` the tip the chain
+  started from (the landed tip), not the link below. Its CI compares the whole chain with that
+  tip, so the base-relative gates (ratchets, AI attribution, test masking) judge everything the
+  chain brings: a regression split over two links is seen by the upper one, and a green link
+  proves the links below it with it.
+- Landing in order only: a link lands after the one below it landed, when the tip is the commit
+  it was composed on (merge-ff keeps the tested commit as the tip). It becomes the candidate in
+  flight (`inFlight.stackBase`, `inFlight.chainPrs`) and lands through the usual landing, one
+  landing per tick. Its composition check walks the whole chain from the tip its trailers name,
+  every PR of every link included; its own PRs are re-read before the blessing.
+- A red link abandons itself and the links above it (`abandoned`: their runs are cancelled by the
+  next tick); its PRs stay labelled and wait for a batch of their own. A candidate in flight that
+  leaves without landing (red, recomposed, parked, base check) abandons the whole chain.
+- A hotfix is the next link of the chain, never its head; a base repair waits for an idle queue.
+- A chain is never built on a bisection segment, a base check or a parallel round.
+
+Rollback to an engine without chains: it ignores `stack` (its cleanup deletes those refs) and
+`inFlight.stackBase`; at the landing of a promoted link its composition check reads the trailers
+against `inFlight.baseSha` and refuses it (composition mismatch), so the PRs are recomposed on
+the tip: nothing untested lands.
+
 ## Configuration keys
 
 `config/merge-queue/config.json`, validated by `validateConfig` in `scripts/merge-queue/config.mjs`.
@@ -1913,6 +1943,7 @@ differ.
 | `lanes.baseRepairLabel`  | label name, distinct from every other label of the config    | no `lanes` = no lanes; shipped `omni-queue-base-repair`                    | Applied by an approver: composed alone (PR gates not required), the only work of a `base-red` pause; its landing lifts the pause. Never in a FIFO batch. Repeated in the tick's job filter. A repair that fails like the base is not composed again at that head (`repairTried`): push a fix (a new head is tried again), or remove this label (anyone who can label the PR can): the PR rejoins the FIFO.                                                |
 | `lanes.maxConsecutive`   | integer, at least 1                                          | no cap; shipped `2`                                                        | The hotfix cap: after this many hotfix batches in a row (`laneStreak` in the state) the next hotfix waits for one FIFO batch, when one can start now, and goes after it; otherwise it goes at once. A base repair is neither held nor moved ahead of a hotfix (see [The two lanes](#the-two-lanes-lanes)).                                                                                                                                                |
 | `parallel.prefixes`      | integer, 1 to 4                                              | `1` (serial halves); shipped `1`                                           | How many cumulative prefixes of a known-red set one bisection round tests at the same time (see [Parallel bisection rounds](#parallel-bisection-rounds-parallelprefixes)). `1` is the serial bisection in halves.                                                                                                                                                                                                                                         |
+| `parallel.stacked`       | integer, 1 to 4                                              | `1` (one candidate in flight); shipped `1`                                 | How many candidates may be in flight as one chain, each composed on the one below, in live merge-ff mode (see [Stacked batches](#stacked-batches-parallelstacked)). `1` is one candidate at a time.                                                                                                                                                                                                                                                       |
 
 ## CLI
 

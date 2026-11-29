@@ -61,7 +61,9 @@ const LANE_KEYS = ["hotfixLabel", "baseRepairLabel"];
 /** Optional key of `lanes`: the most hotfix batches in a row (left out: no cap). */
 const LANE_CAP_KEY = "maxConsecutive";
 /** Keys of the optional `parallel` block (left out: one candidate in flight, serial halves). */
-const PARALLEL_KEYS = ["prefixes"];
+const PARALLEL_KEYS = ["prefixes", "stacked"];
+/** Most candidates one chain of stacked batches holds (tick MAX_STACK_DEPTH). */
+const MAX_STACKED = 4;
 /** Most prefixes a parallel bisection round may hold (bisect.MAX_PARALLEL_PREFIXES). */
 const MAX_PARALLEL_PREFIXES = 4;
 /** Re-runs of a red candidate's failed jobs before it is classified (tick onRed): once. */
@@ -279,10 +281,12 @@ function validateLanes(raw, errors) {
  *                                             (state.laneStreak) a FIFO batch that can start goes
  *                                             before the next hotfix (tick startBatch); a base
  *                                             repair is neither held nor promoted
- * @property {{prefixes: number}} [parallel] optional, absent by default (= prefixes 1): how
+ * @property {{prefixes: number, stacked?: number}} [parallel] optional, absent by default (= prefixes 1): how
  *                                             many cumulative prefixes of a known-red segment
  *                                             one bisection round tests at the same time (tick
- *                                             startRound), 1 to 4; 1 = serial halves
+ *                                             startRound), 1 to 4; 1 = serial halves.
+ *                                             stacked (optional, default 1): candidates in
+ *                                             flight as one chain (tick extendStack), 1 to 4
  * @property {"shadow"|"live"} mode
  * @property {"app"|"owner"} voice             optional, default "app": whose token posts the queue's
  *                                             comments, removes its labels and writes its issues
@@ -292,19 +296,24 @@ function validateLanes(raw, errors) {
  * Validate the optional `parallel` block of `raw`: `prefixes` = how many cumulative prefixes of
  * a known-red segment one bisection round tests at the same time (tick startRound), an integer
  * from 1 (serial halves, the behaviour without the block) to MAX_PARALLEL_PREFIXES. Left out,
- * the key stays absent and the tick reads 1.
+ * the key stays absent and the tick reads 1. `stacked` (optional, default 1) = how many
+ * candidates may be in flight as one chain, each composed on the one below (tick extendStack),
+ * from 1 (one candidate, as today) to MAX_STACKED; live merge-ff only.
  */
 function validateParallel(raw, errors) {
   const parallel = raw.parallel;
   if (parallel === undefined) return;
   if (!isRecord(parallel)) {
-    errors.push("parallel: expected an object {prefixes}");
+    errors.push("parallel: expected an object {prefixes, stacked?}");
     return;
   }
   for (const key of Object.keys(parallel)) {
     if (!PARALLEL_KEYS.includes(key)) errors.push(`parallel.${key}: unknown key`);
   }
   positiveInt(parallel.prefixes, "parallel.prefixes", errors, { max: MAX_PARALLEL_PREFIXES });
+  if (parallel.stacked !== undefined) {
+    positiveInt(parallel.stacked, "parallel.stacked", errors, { max: MAX_STACKED });
+  }
 }
 
 /**

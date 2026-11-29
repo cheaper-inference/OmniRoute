@@ -59,7 +59,8 @@
     "maxConsecutive": 2
   },
   "parallel": {
-    "prefixes": 1
+    "prefixes": 1,
+    "stacked": 1
   },
   "protectedPaths": [
     "**/AGENTS.md",

@@ -115,7 +115,12 @@ const ConfigSchema = z
       })
       .optional(),
     // optional: how many cumulative prefixes one bisection round tests at once (1 = serial)
-    parallel: z.strictObject({ prefixes: z.number().int().min(1).max(4) }).optional(),
+    parallel: z
+      .strictObject({
+        prefixes: z.number().int().min(1).max(4),
+        stacked: z.number().int().min(1).max(4).optional(),
+      })
+      .optional(),
     mode: z.enum(["shadow", "live"]),
     // optional: who performs the queue's comments, label removals and issue writes
     voice: z.enum(["app", "owner"]).default("app"),
@@ -767,6 +772,11 @@ const MUTATIONS = {
   "valid: parallel left out (serial halves)": (c) => delete c.parallel,
   "valid: parallel with 1 prefix": (c) => (c.parallel = { prefixes: 1 }),
   "valid: parallel with 4 prefixes": (c) => (c.parallel = { prefixes: 4 }),
+  "valid: parallel stacked 1": (c) => (c.parallel = { prefixes: 1, stacked: 1 }),
+  "valid: parallel stacked 4": (c) => (c.parallel = { prefixes: 2, stacked: 4 }),
+  "parallel stacked 5": (c) => (c.parallel = { prefixes: 1, stacked: 5 }),
+  "parallel stacked 0": (c) => (c.parallel = { prefixes: 1, stacked: 0 }),
+  "parallel stacked without prefixes": (c) => (c.parallel = { stacked: 2 }),
   "parallel with 5 prefixes": (c) => (c.parallel = { prefixes: 5 }),
   "parallel with 0 prefixes": (c) => (c.parallel = { prefixes: 0 }),
   "parallel with a fractional count": (c) => (c.parallel = { prefixes: 2.5 }),

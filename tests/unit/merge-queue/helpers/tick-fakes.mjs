@@ -763,11 +763,17 @@ export function createFakeModules(world) {
       git.addWithAncestry?.(baseSha);
       return { baseSha, heads };
     },
-    composeCandidate({ git, base, baseSha, prs, batchId, heads }) {
+    composeCandidate({ git, base, baseSha, prs, batchId, heads, trailerBaseSha = null }) {
       if (git.objects && !git.objects.has(baseSha)) {
         throw new Error(`compose: base ${baseSha} is not in the scratch repository`);
       }
-      world.composeCalls.push({ base, baseSha, prs: prs.map((p) => p.n), batchId });
+      world.composeCalls.push({
+        base,
+        baseSha,
+        prs: prs.map((p) => p.n),
+        batchId,
+        ...(trailerBaseSha ? { trailerBaseSha } : {}),
+      });
       const included = [];
       const excludedBatchConflict = [];
       const excludedBaseConflict = [];
@@ -800,6 +806,7 @@ export function createFakeModules(world) {
       const candidateSha = fakeSha(`${baseSha}|${batchId}|${included.map((p) => p.head)}`);
       world.compositions.set(candidateSha, {
         baseSha,
+        trailerBaseSha: trailerBaseSha ?? baseSha,
         prs: included.map((p) => p.n),
         heads: included.map((p) => p.head),
       });
@@ -862,9 +869,24 @@ export function createFakeModules(world) {
       const fail = (detail) => ({ ok: false, detail });
       if (!prs?.length) return fail("the batch names no pull request");
       if (git.objects && !git.objects.has(candidateSha)) return fail("candidate not local");
-      const composition = world.compositions.get(candidateSha);
-      if (!composition) return fail("not a composition");
-      if (composition.baseSha !== expectedBaseSha) return fail("composed on another base");
+      // The first-parent chain expectedBaseSha..candidateSha: one composition, or a stacked chain of
+      // them (each composed on the one below), every merge commit naming expectedBaseSha.
+      const links = [];
+      let below = candidateSha;
+      while (below !== expectedBaseSha) {
+        const link = world.compositions.get(below);
+        if (!link) return fail(links.length ? "composed on another base" : "not a composition");
+        if (links.length > 8) return fail("composed on another base");
+        links.unshift(link);
+        below = link.baseSha;
+      }
+      if (links.some((link) => (link.trailerBaseSha ?? link.baseSha) !== expectedBaseSha)) {
+        return fail("a merge commit names another Omni-Queue-Base");
+      }
+      const composition = {
+        prs: links.flatMap((link) => link.prs),
+        heads: links.flatMap((link) => link.heads),
+      };
       const named = prs.map((p) => `${p.n}@${p.head}`).join(",");
       const merged = composition.prs.map((n, i) => `${n}@${composition.heads[i]}`).join(",");
       if (named !== merged) return fail(`the candidate merges ${merged}, the batch says ${named}`);
