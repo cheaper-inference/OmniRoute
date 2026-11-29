@@ -46,6 +46,7 @@ import { isMicrosoftDesignerWebRetiredProviderId } from "@/shared/constants/desi
 import { reconcileCodexUsageHistory } from "./providers/usageIdentityReconciliation";
 import { isRuntimeRetiredProviderId } from "@/shared/constants/providerRetirement";
 import { applyCodexChildCooldownClearOnUpdate } from "./providers/codexAccountState";
+import { sameQwenworkEnterpriseIdentity } from "@/lib/providers/qwenworkIdentity";
 import { sameM365Account } from "@/lib/providers/m365Identity";
 
 import {
@@ -526,6 +527,17 @@ export async function createProviderConnection(data: JsonRecord) {
             providerSpecificData: parseProviderSpecificData(row.provider_specific_data),
           },
           data
+        )
+      ) || null;
+  } else if (data.authType === "oauth" && data.provider === "qwenwork-enterprise") {
+    const candidates = db
+      .prepare("SELECT * FROM provider_connections WHERE provider = ? AND auth_type = 'oauth'")
+      .all(data.provider) as JsonRecord[];
+    existing =
+      candidates.find((row) =>
+        sameQwenworkEnterpriseIdentity(
+          parseProviderSpecificData(row.provider_specific_data),
+          providerSpecificData
         )
       ) || null;
   } else if (data.authType === "oauth" && data.provider === "codex" && chatgptUserId) {

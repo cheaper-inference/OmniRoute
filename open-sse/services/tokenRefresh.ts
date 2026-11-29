@@ -66,6 +66,7 @@ import { refreshCursorToken } from "./tokenRefresh/providers/cursor.ts";
 import { refreshOpenferenceToken } from "./tokenRefresh/providers/openference.ts";
 import { refreshRenderhourToken } from "./tokenRefresh/providers/renderhour.ts";
 import { refreshKiroToken } from "./tokenRefresh/providers/kiro.ts";
+import { qwenworkOrigin, refreshQwenworkToken } from "./qwenwork.ts";
 import { refreshQoderToken } from "./tokenRefresh/providers/qoder.ts";
 import { refreshGitHubToken } from "./tokenRefresh/providers/github.ts";
 import { refreshCopilotToken } from "./tokenRefresh/providers/copilot.ts";
@@ -465,6 +466,10 @@ async function _getAccessTokenInternal(provider, credentials, log, proxyConfig: 
     case "renderhour":
       return await refreshRenderhourToken(credentials.refreshToken, log, proxyConfig);
 
+    case "qwenwork":
+    case "qwenwork-enterprise":
+      return await refreshQwenworkToken(provider, credentials, proxyConfig);
+
     case "qoder":
       return await refreshQoderToken(credentials.refreshToken, log, proxyConfig);
 
@@ -538,6 +543,8 @@ export function supportsTokenRefresh(provider) {
     "openference",
     "renderhour",
     "qoder",
+    "qwenwork",
+    "qwenwork-enterprise",
     "github",
     "kiro",
     "amazon-q",
@@ -602,6 +609,7 @@ export async function getAccessToken(
   // executor.refreshCredentials(creds, log))` plumb the persist callback through
   // executors (e.g. CodexExecutor) without modifying their signature.
   const effectiveOnPersist = onPersist ?? getActiveOnPersist();
+  if (lacksQwenworkEnterpriseHost(provider, credentials)) return null;
 
   const connectionId = credentials.connectionId;
 
@@ -676,7 +684,10 @@ export async function getAccessToken(
   }
 
   // ── Layer 2: token-hash fallback (no connectionId) ─────────────────────────
-  const cacheKey = getRefreshCacheKey(provider, credentials.refreshToken);
+  const cacheKey = getRefreshCacheKey(
+    refreshIdentity(provider, credentials),
+    credentials.refreshToken
+  );
 
   if (refreshPromiseCache.has(cacheKey)) {
     log?.info?.("TOKEN_REFRESH", `Reusing in-flight refresh for ${provider}`);
@@ -775,8 +786,29 @@ function rememberRejectedRefresh(key: string, provider: string, result) {
   rejectedRefreshTokens.set(key, { result, until: Date.now() + REJECTED_REFRESH_TTL_MS });
 }
 
+/** QwenWork Enterprise cannot refresh until its tenant host is known. */
+function lacksQwenworkEnterpriseHost(
+  provider: string,
+  credentials: { providerSpecificData?: Record<string, unknown> }
+): boolean {
+  return (
+    provider === "qwenwork-enterprise" &&
+    !qwenworkOrigin(provider, credentials.providerSpecificData?.enterpriseHost)
+  );
+}
+
+function refreshIdentity(
+  provider: string,
+  credentials: { providerSpecificData?: Record<string, unknown> }
+) {
+  return provider === "qwenwork-enterprise"
+    ? `${provider}:${String(credentials.providerSpecificData?.enterpriseHost ?? "")}`
+    : provider;
+}
+
 async function _refreshWithFreshCredentials(provider, credentials, log, proxyConfig) {
-  const rotated = lookupRotation(provider, credentials.refreshToken);
+  const identity = refreshIdentity(provider, credentials);
+  const rotated = lookupRotation(identity, credentials.refreshToken);
   if (rotated) {
     log?.info?.(
       "TOKEN_REFRESH",
@@ -789,6 +821,12 @@ async function _refreshWithFreshCredentials(provider, credentials, log, proxyCon
     try {
       const { getProviderConnectionById } = await import("@/lib/db/providers");
       const dbConnection = await getProviderConnectionById(credentials.connectionId);
+      if (
+        provider === "qwenwork-enterprise" &&
+        dbConnection?.refreshToken &&
+        (dbConnection.provider !== provider || refreshIdentity(provider, dbConnection) !== identity)
+      )
+        return null;
       if (dbConnection && dbConnection.refreshToken) {
         const now = Date.now();
         const dbExpiresAt = parseTokenExpiryMs(dbConnection.expiresAt);
@@ -827,7 +865,10 @@ async function _refreshWithFreshCredentials(provider, credentials, log, proxyCon
   }
 
   // The server already rejected this exact refresh token as dead; do not present it again.
-  const rejectedKey = getRefreshCacheKey(provider, credentials.refreshToken);
+  const rejectedKey = getRefreshCacheKey(
+    refreshIdentity(provider, credentials),
+    credentials.refreshToken
+  );
   const skipped = skipRejectedRefresh(rejectedKey, provider, log);
   if (skipped) return skipped;
 
@@ -843,7 +884,7 @@ async function _refreshWithFreshCredentials(provider, credentials, log, proxyCon
     (result as { refreshToken?: string }).refreshToken
   ) {
     recordRotation(
-      provider,
+      identity,
       oldRefreshToken,
       result as {
         accessToken: string;

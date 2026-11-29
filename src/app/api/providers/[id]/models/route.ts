@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { isQwenworkProvider } from "@omniroute/open-sse/services/qwenwork.ts";
+import { getQwenworkCatalog } from "@omniroute/open-sse/services/qwenworkCatalog.ts";
 import { FalClient } from "@omniroute/open-sse/handlers/fal/client";
 import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch";
 import { isFalNativeEnabled } from "@/shared/utils/featureFlags";
@@ -263,7 +265,10 @@ export async function GET(
             model &&
             typeof model === "object" &&
             typeof model.id === "string" &&
-            !(usesCuratedModelsOnly && isDiscoveryImportedCustomSource(model.source))
+            !(
+              (usesCuratedModelsOnly || provider === "qwenwork-enterprise") &&
+              isDiscoveryImportedCustomSource(model.source)
+            )
               ? [model]
               : []
           );
@@ -546,6 +551,30 @@ export async function GET(
         })
       );
     };
+
+    if (isQwenworkProvider(provider)) {
+      const catalog = await getQwenworkCatalog(
+        provider,
+        {
+          accessToken,
+          connectionId,
+          email: typeof connection.email === "string" ? connection.email : undefined,
+          providerSpecificData: connection.providerSpecificData as Record<string, unknown>,
+        },
+        { signal: request.signal, force: refresh, proxy }
+      ).catch(() => null);
+      if (!catalog) return errorResponse(502, "QwenWork model discovery failed.");
+      const models = catalog.configs.map((model) => ({
+        id: model.key,
+        name: model.display_name || model.key,
+        context_length: model.max_input_tokens,
+        max_output_tokens: model.max_output_tokens,
+        supportsReasoning: model.is_reasoning,
+      }));
+      return catalog.source === "api" && models.length > 0
+        ? buildApiDiscoveryResponse(models)
+        : buildResponse({ provider, connectionId, models, source: catalog.source });
+    }
 
     if (provider === "reka") {
       // reka has no remote model-discovery endpoint — the local catalog is the
