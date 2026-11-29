@@ -59,7 +59,7 @@ runs:
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: node_modules
-        key: node-modules-ignore-scripts-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.node.outputs.version }}-${{ steps.npm.outputs.version }}-${{ inputs.install-scripts-profile }}-${{ hashFiles('package.json', 'package-lock.json', '.npmrc', 'config/ci/toolchain.json', 'config/quality/npm-install-scripts.json', 'scripts/ci/prepare-install-scripts.mjs', 'scripts/check/check-install-scripts.mjs', 'scripts/lib/is-main-module.mjs', 'scripts/build/buildToolRunner.mjs', 'scripts/build/resolveNpmEntry.ts', 'scripts/ci/verify-ci-install.mjs', '.github/actions/npm-ci-retry/action.yml') }}
+        key: node-modules-ignore-scripts-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.node.outputs.version }}-${{ steps.npm.outputs.version }}-${{ inputs.install-scripts-profile }}-${{ hashFiles('package.json', 'package-lock.json', '.npmrc', 'config/ci/toolchain.json', 'config/quality/npm-install-scripts.json', 'scripts/ci/prepare-install-scripts.mjs', 'scripts/check/check-install-scripts.mjs', 'scripts/lib/is-main-module.mjs', 'scripts/build/buildToolRunner.mjs', 'scripts/ci/npm-cli-entry.mjs', 'scripts/ci/verify-ci-install.mjs', '.github/actions/npm-ci-retry/action.yml') }}
 
     - name: npm ci (with retry)
       if: steps.node-modules.outputs.cache-hit != 'true'

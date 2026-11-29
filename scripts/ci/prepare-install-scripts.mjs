@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { checkLockfile } from "../check/check-install-scripts.mjs";
 import { isNativeExecutable } from "../build/buildToolRunner.mjs";
-import { resolveBundledNpmEntry } from "../build/resolveNpmEntry.ts";
+import { resolveNpmCliEntry } from "./npm-cli-entry.mjs";
 
 const LOCKFILE = "package-lock.json";
 const POLICY = "config/quality/npm-install-scripts.json";
@@ -135,7 +135,7 @@ function prepareKeytar({ root, entry, pkg, dryRun, verify }) {
   );
   if (dryRun) return;
   if (!verify) {
-    const npm = resolveBundledNpmEntry("npm-cli.js");
+    const npm = resolveNpmCliEntry("npm-cli.js");
     assert.ok(npm || !WINDOWS, "npm-cli.js is required for a shell-free Windows rebuild");
     // npm's name@version selector can match multiple copies. Its directory selector
     // scopes the reviewed rebuild to the exact package we just validated.
