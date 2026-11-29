@@ -398,6 +398,10 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  * @property {string} [lane]    "batch-started" of a lane batch: one of QUEUE_LANES
  * @property {boolean} [recomposed]  "batch-started": the same PRs composed again (the base moved,
  *                              the batch changed before landing, the candidate was lost)
+ * @property {number[]} [mergedAfter]  "batch-started" of a segment that holds everything a
+ *                              bisection had left without a verdict, as ONE candidate: the PRs
+ *                              whose withdrawal caused it (tick mergeLeftover, or the re-read of
+ *                              the root batch when its bisection starts)
  * @property {boolean} [held]   "land-rejected": true when the candidate stays in flight (a green
  *                              batch held by a release freeze), false when it was dropped to be
  *                              composed again; absent in an event written before the field
@@ -639,6 +643,7 @@ const EVENT_FIELD_CHECKS = Object.freeze({
   window: (v) => Number.isSafeInteger(v) && v >= 1,
   lane: isName,
   recomposed: isFlag,
+  mergedAfter: (v) => Array.isArray(v) && v.every(isPrNumber),
   held: isFlag,
 });
 

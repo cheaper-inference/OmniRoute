@@ -14,8 +14,10 @@
 // A PR withdrawn on the way (label removed, head moved, closed) has the same effect as a culprit
 // when the tick finds it gone from the segment it is about to compose, the only one it re-reads:
 // that PR may be what made the set red, so the tick merges everything still pending into one
-// segment (tick.mergeLeftover). What it stores is an ordinary one-segment state: advanceBisection
-// needs no rule of its own for it.
+// segment (tick.mergeLeftover). The same before the first split: the tick re-reads the whole root
+// batch once, and when a PR left it the rest starts as one segment (startBisection, split: false).
+// Either way what is stored is an ordinary one-segment state: advanceBisection needs no rule of its
+// own for it.
 //
 // Cost (candidate runs, the initial red batch included) for one culprit in a batch of n is at
 // most 1 + 2·ceil(log2 n): 6 PRs → 5 to 7 runs, 8 PRs → 5 to 7 runs. Pinned by
@@ -42,18 +44,24 @@ export function splitHalves(prs) {
  * `hang`: the batch went red with a job timeout on every attempt (a suspected hanging test). The
  * tick then does not retry a segment whose job times out again: every retry would cost a full
  * timeout for a failure that already repeated. advanceBisection keeps the flag.
+ * `split: false`: `batch` is what is left of a red root batch that PRs were withdrawn from before
+ * its first split. One of them may be what made it red, so the rest is tested whole first, as ONE
+ * segment (a single PR is enough), and split by advanceBisection only if it is red too.
  * @param {PrRef[]} batch
  * @param {string} rootBatchId
- * @param {{hang?: boolean}} [options]
- * @returns {BisectState}   segments = splitHalves(batch), steps = 0
+ * @param {{hang?: boolean, split?: boolean}} [options]
+ * @returns {BisectState}   segments = splitHalves(batch), or [batch] with split false; steps = 0
  */
-export function startBisection(batch, rootBatchId, { hang = false } = {}) {
+export function startBisection(batch, rootBatchId, { hang = false, split = true } = {}) {
   if (typeof rootBatchId !== "string" || !rootBatchId) {
     throw new Error("startBisection: rootBatchId is required");
   }
+  if (!split && (!Array.isArray(batch) || batch.length < 1)) {
+    throw new Error("startBisection: need at least 1 PR when not splitting");
+  }
   return {
     rootBatchId,
-    segments: splitHalves(batch),
+    segments: split ? splitHalves(batch) : [batch],
     culprits: [],
     landed: [],
     steps: 0,

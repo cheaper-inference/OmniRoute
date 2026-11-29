@@ -73,6 +73,7 @@ test("one culprit: the bisection ends with it, the rest landed", async () => {
     abandonReason: null,
     steps: h.world.pushes.length - 1,
     recompositions: 0,
+    merges: 0,
     durationMs: Date.parse(endedAt) - Date.parse(at(state, "bisect-split", "b1")),
   });
   assert.equal(b.steps, 6, "every candidate after the root batch");
@@ -140,6 +141,7 @@ test("segments emptied at composition: the bisection ended without a candidate",
       abandonReason: null,
       steps: 0,
       recompositions: 0,
+      merges: 0,
       durationMs: 0,
     },
   ]);
@@ -491,6 +493,7 @@ test("a bisection whose start is not in the events, or whose events predate the 
       abandonReason: null,
       steps: 3,
       recompositions: 0,
+      merges: 0,
       durationMs: null,
     },
   ]);

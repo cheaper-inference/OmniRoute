@@ -356,15 +356,17 @@ const addOnce = (list, numbers) => {
  *  - it starts at the "bisect-split" of a batch that is no segment: that batch is the root, and
  *    the event's prs are the PRs under bisection;
  *  - its candidates are the "batch-started" events with kind "segment" and root = that batch id
- *    (steps; those with recomposed are also counted as recompositions). Their outcome events
+ *    (steps; those with recomposed are also counted as recompositions, those with mergedAfter as
+ *    merges: the leftover composed as one candidate after a withdrawal). Their outcome events
  *    carry the segment's own batch id, with "-r<n>" after an infra retry, which is enough to tie
  *    them to the root through the segment's batch-started;
  *  - culprits are the PRs of the "culprit-found" events of its candidates, landed those of their
  *    "landed" / "would-land" events;
  *  - withdrawn are the PRs that left it on the way: a "pr-dequeued", "would-dequeue" or
  *    "pr-skipped-conflict" that names the root batch (withdrawn before a segment was composed)
- *    or one of its candidates (left out while that segment was composed), and the PRs of a
- *    candidate that are not in the candidate recomposed from it;
+ *    or one of its candidates (left out while that segment was composed), the PRs of a
+ *    candidate that are not in the candidate recomposed from it, and the PRs a candidate names
+ *    in mergedAfter;
  *  - it has ended when its newest candidate is no longer in flight (SEGMENT_CLOSERS) and no other
  *    followed: the queue composes the next segment in the tick that settles the one before, so a
  *    stored history never shows the gap between two segments. A bisection that never started a
@@ -390,7 +392,7 @@ const addOnce = (list, numbers) => {
  *            ended: boolean, partial: boolean, culprits: number[], landed: number[],
  *            withdrawn: number[], unresolved: number[], outcome: "completed"|"abandoned"|null,
  *            abandonReason: string|null, steps: number, recompositions: number,
- *            durationMs: number|null}[]}
+ *            merges: number, durationMs: number|null}[]}
  */
 export function summarizeBisections(events) {
   const ordered = [...events].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
@@ -418,6 +420,7 @@ export function summarizeBisections(events) {
       withdrawn: [],
       steps: 0,
       recompositions: 0,
+      merges: 0,
       ...fields,
     };
     records.push(record);
@@ -456,6 +459,11 @@ export function summarizeBisections(events) {
         record.withdrawn,
         record.inFlightPrs.filter((n) => !(event.prs ?? []).includes(n))
       );
+    }
+    if (Array.isArray(event.mergedAfter)) {
+      record.merges += 1;
+      // The PRs whose withdrawal merged the leftover left the bisection, whatever else says so.
+      addOnce(record.withdrawn, event.mergedAfter);
     }
     addOnce(record.withdrawn, leftOut.get(candidate));
     Object.assign(record, {
@@ -539,6 +547,7 @@ export function summarizeBisections(events) {
       abandonReason: ended && abandoned ? (record.abandon ?? "unresolved") : null,
       steps: record.steps,
       recompositions: record.recompositions,
+      merges: record.merges,
       durationMs:
         ended && record.startedAt !== null
           ? Date.parse(endedAt) - Date.parse(record.startedAt)
