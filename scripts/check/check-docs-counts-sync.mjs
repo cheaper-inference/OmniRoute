@@ -706,8 +706,38 @@ function hasPairedSteady(claim, steady, surface = null) {
 const CATALOG_ROW_SUM =
   /\b(?:sum\s+of\s+(?:every|all(?:\s+the)?)\s+(?:catalog\s+rows?|rows?\s+in\s+the\s+catalog)|(?:every|all(?:\s+the)?)\s+(?:catalog\s+)?rows?\s+added\s+up|adding\s+up\s+every\s+catalog\s+row)\b/i;
 const ENDED_OFFERS_INCLUDED = /\bended\s+offers\s+included\b/i;
-const METHOD_LINK =
-  /(?<!!)\[[^\]\n]+\]\(<?(?:[^\s()<>"']*\/)?FREE_TIERS\.md#how-we-count>?\)|<a\s+[^>]*\bhref=["'](?:[^\s<>"']*\/)?FREE_TIERS\.md#how-we-count["']/i;
+const METHOD_TARGET = "free_tiers.md#how-we-count";
+
+/** True for `FREE_TIERS.md#how-we-count`, alone or after a path, with or without `<…>`. */
+function isMethodTarget(target) {
+  const bare = target.startsWith("<") && target.endsWith(">") ? target.slice(1, -1) : target;
+  const path = bare.toLowerCase();
+  if (!path.endsWith(METHOD_TARGET)) return false;
+  const prefix = path.slice(0, -METHOD_TARGET.length);
+  return prefix === "" || prefix.endsWith("/");
+}
+
+/** The quoted href of one `<a …>` tag, or null. */
+function hrefOf(tag) {
+  const attribute = /\shref=(["'])/i.exec(tag);
+  if (!attribute) return null;
+  const from = attribute.index + attribute[0].length;
+  const to = tag.indexOf(attribute[1], from);
+  return to === -1 ? null : tag.slice(from, to);
+}
+
+// A real link to the method section: a markdown link (not an image) or an anchor tag. The targets
+// are compared as strings, so the patterns stay linear.
+function hasMethodLink(text) {
+  for (const link of text.matchAll(/(?<!!)\[[^\]\n]+\]\(([^()\s]+)\)/g)) {
+    if (isMethodTarget(link[1])) return true;
+  }
+  for (const [tag] of text.matchAll(/<a\s[^>]*>/gi)) {
+    const href = hrefOf(tag);
+    if (href !== null && isMethodTarget(href)) return true;
+  }
+  return false;
+}
 const FOOTNOTE_MARKER = String.raw`[ \t]*(?:<sub>[ \t]*)?\\?\*(?!\*)[ \t]*(?=\S)`;
 const FOOTNOTE_START = new RegExp(`^${FOOTNOTE_MARKER}`, "gim");
 // A wrapped note stays together up to the next paragraph, bullet, heading or closing sub tag.
@@ -744,12 +774,12 @@ function footnoteProblems(content, claim, steady, headings, methodPage) {
     if (!CATALOG_ROW_SUM.test(note.text)) parts.push("the sum of every catalog row");
     if (!ENDED_OFFERS_INCLUDED.test(note.text)) parts.push('"ended offers included"');
     if (!hasPairedSteady(claim, steady, note)) parts.push("the real figure");
-    if (!methodPage && !METHOD_LINK.test(note.text)) {
+    if (!methodPage && !hasMethodLink(note.text)) {
       parts.push("a link to FREE_TIERS.md#how-we-count");
     }
     return parts;
   });
-  const best = missing.reduce((a, b) => (a.length <= b.length ? a : b));
+  const best = missing.reduce((a, b) => (a.length <= b.length ? a : b), missing[0]);
   return best.map((part) => `the asterisk footnote is missing ${part}`);
 }
 
