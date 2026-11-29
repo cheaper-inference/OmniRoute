@@ -512,7 +512,13 @@ test("acceptance mirrors the Mergify merge_conditions of .mergify.yml", () => {
     "Gate / Quality",
     "Merge integrity (changelog + generated skills)",
   ]);
-  assert.deepEqual(raw.advisoryChecks, ["Build (advisory)"]);
+  assert.deepEqual(raw.advisoryChecks, [
+    "Docs Lint (prose — advisory)",
+    "i18n Validation (all languages)",
+    "Protocol Clients E2E (live server, advisory)",
+    "SonarQube",
+    "PR Coverage Comment",
+  ]);
   assert.equal(raw.checksTimeoutMinutes, 240);
 });
 

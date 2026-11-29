@@ -72,7 +72,13 @@ test("the committed config names the required and advisory checks this suite ass
     "Gate / Quality",
     "Merge integrity (changelog + generated skills)",
   ]);
-  assert.deepEqual(config.advisoryChecks, ["Build (advisory)"]);
+  assert.deepEqual(config.advisoryChecks, [
+    "Docs Lint (prose — advisory)",
+    "i18n Validation (all languages)",
+    "Protocol Clients E2E (live server, advisory)",
+    "SonarQube",
+    "PR Coverage Comment",
+  ]);
   assert.equal(config.checksTimeoutMinutes, 240);
 });
 
