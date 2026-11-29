@@ -1695,6 +1695,7 @@ class Tick {
         prs: prNumbers(f.prs),
         sha: f.candidateSha,
         detail: message,
+        held: true, // the candidate stays in flight; the other land-rejected events drop theirs
       });
     }
     this.note(message);
@@ -1852,6 +1853,7 @@ class Tick {
         prs: dropped.map((d) => d.pr.n),
         sha: f.candidateSha,
         detail: `batch changed before landing: ${detail}`,
+        held: false,
       });
       this.note(`not landing ${f.batchId}: ${detail}`);
       return this.recompose(valid, f.bisect, {
@@ -2177,6 +2179,7 @@ class Tick {
       prs: prNumbers(f.prs),
       sha: f.candidateSha,
       detail: `base moved${detail ? `: ${detail}` : ""}; recomposing`,
+      held: false,
     });
     this.note(`${f.batchId}: base moved, recomposing ${formatPrs(f.prs)}`);
     return this.recompose(f.prs, f.bisect, { checked: true, lane: f.lane });
@@ -2227,9 +2230,14 @@ class Tick {
     await this.withdrawAbandoned();
     // Revalidate already checked the exact heads against GitHub. Do not reuse the stored
     // bisection or stack, and deduplicate PRs from the suspect record. With no usable PRs
-    // runLoaded selects from the fresh queue snapshot.
+    // runLoaded selects from the fresh queue snapshot. The new candidate is recorded as what it
+    // is, the discarded one composed again: recomposed, and a segment of the same root when the
+    // discarded one was a segment (the history then shows where its bisection went).
     const prs = [...new Map(valid.map((pr) => [pr.n, pr])).values()];
-    if (prs.length) await this.composeAndPush(prs, null, { lane: f.lane });
+    if (prs.length) {
+      const segmentOf = f.bisect ? { rootBatchId: f.bisect.rootBatchId } : null;
+      await this.composeAndPush(prs, null, { lane: f.lane, recomposed: true, segmentOf });
+    }
   }
 
   /** The landing cannot go on: pause with reason "error" (a resume recomposes the batch). */
@@ -3779,12 +3787,14 @@ class Tick {
    * bisection only) = the would-land commit to compose on instead of the base tip, so the shadow
    * run tests the same combination the live queue would. `held` (a FIFO batch started ahead of a
    * held hotfix, startBeforeHeldHotfix) is named on the batch-started event. `recomposed` (the
-   * same PRs composed again, recompose) is recorded on it.
+   * same PRs composed again: recompose, compositionMismatch) is recorded on it, and so is
+   * `segmentOf` ({rootBatchId}): the root batch of a discarded segment composed again without its
+   * bisection (compositionMismatch), which the event still names as a segment of that root.
    */
   async composeAndPush(
     prs,
     bisect,
-    { onto = null, lane = null, held = null, recomposed = false } = {}
+    { onto = null, lane = null, held = null, recomposed = false, segmentOf = null } = {}
   ) {
     this.s.counters.batchSeq += 1;
     const batchId = batchIdFor(this.s.counters.batchSeq);
@@ -3904,7 +3914,7 @@ class Tick {
         (stacked.length ? `; stacked ${formatPrs(stacked)} (no merge commit of their own)` : "") +
         (excluded.length ? `; excluded ${excluded.join(", ")}` : ""),
       labeledAt: approvalTimes(included),
-      ...this.batchStartedFields(bisect, lane, recomposed),
+      ...this.batchStartedFields(bisect ?? segmentOf, lane, recomposed),
     });
     this.note(`${batchId}: pushed ${formatPrs(included)} as ${ref}`);
     return true;
@@ -3951,13 +3961,14 @@ class Tick {
 
   /**
    * The structured fields of a batch-started event (contracts HistoryEvent): `kind` and, for a
-   * bisection segment, its `root` batch; for a root batch its `lane`, or the `window` in force
-   * on an adaptive queue (what the detail's "lane …" / "window …" say); `recomposed` when the
-   * same PRs are composed again.
+   * bisection segment (`segment`: its bisection, or the {rootBatchId} of the segment it
+   * replaces), its `root` batch; for a root batch its `lane`, or the `window` in force on an
+   * adaptive queue (what the detail's "lane …" / "window …" say); `recomposed` when the same PRs
+   * are composed again.
    */
-  batchStartedFields(bisect, lane, recomposed) {
+  batchStartedFields(segment, lane, recomposed) {
     const again = recomposed ? { recomposed: true } : {};
-    if (bisect) return { kind: "segment", root: bisect.rootBatchId, ...again };
+    if (segment) return { kind: "segment", root: segment.rootBatchId, ...again };
     if (lane) return { kind: "root", lane, ...again };
     if (!this.config.batch?.adaptive) return { kind: "root", ...again };
     return { kind: "root", window: this.batchWindow(), ...again };

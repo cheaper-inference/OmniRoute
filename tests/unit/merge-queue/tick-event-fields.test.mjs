@@ -630,6 +630,116 @@ test("an infra retry and a base check keep their own events: no batch-started fo
   assert.deepEqual(fields(state.history[2]), {});
 });
 
+// ───────────────────────────── land-rejected: held or dropped ─────────────────────────────
+
+/** An open release-freeze issue on BASE (close it with .state = "closed"). */
+const freezeIssue = () => ({
+  number: 900,
+  title: "Release freeze: " + BASE,
+  body: "",
+  labels: ["release-freeze"],
+  state: "open",
+});
+
+test("a green segment held by a release freeze: land-rejected says held, the segment stays in flight and lands after", async () => {
+  const h = createHarness({ mode: "live" });
+  await greenBase(h);
+  h.world.culprits.add(4);
+  const f = await startBatch(h, [1, 2, 3, 4]);
+  h.runCi(f.candidateSha);
+  await h.tick(); // red: [1, 2] in flight, a segment of b1
+  const segment = (await h.state()).inFlight;
+  h.runCi(segment.candidateSha);
+  const freeze = freezeIssue();
+  h.gh.issues.push(freeze);
+  await h.tick();
+  await h.tick();
+  let state = await h.state();
+  const rejected = ofType(state, "land-rejected");
+  assert.equal(rejected.length, 1, "held once");
+  assert.match(rejected[0].detail, /^base-frozen: /);
+  assert.equal(rejected[0].batchId, segment.batchId);
+  assert.deepEqual(fields(rejected[0]), { held: true });
+  assert.equal(state.inFlight.batchId, segment.batchId, "the same candidate is still in flight");
+  assert.equal(ofType(state, "batch-started").length, 2, "nothing was composed again");
+
+  freeze.state = "closed";
+  await h.tick();
+  state = await h.state();
+  assert.ok(state.history.some((e) => e.type === "landed" && e.batchId === segment.batchId));
+});
+
+test("a land-rejected that drops the candidate says held false: the base moved, the batch changed", async () => {
+  const moved = createHarness({ mode: "live" });
+  let f = await startBatch(moved, [1, 2]);
+  moved.runCi(f.candidateSha);
+  moved.world.baseMovesOnLand = fakeSha("manual-merge");
+  await moved.tick();
+  let [rejected] = ofType(await moved.state(), "land-rejected");
+  assert.match(rejected.detail, /^base moved/);
+  assert.deepEqual(fields(rejected), { held: false });
+
+  const changed = createHarness({ mode: "live" });
+  f = await startBatch(changed, [1, 2, 3]);
+  changed.runCi(f.candidateSha);
+  changed.gh.pulls.get(2).headSha = fakeSha("new-push");
+  await changed.tick();
+  [rejected] = ofType(await changed.state(), "land-rejected");
+  assert.match(rejected.detail, /^batch changed before landing/);
+  assert.deepEqual(fields(rejected), { held: false });
+});
+
+// ───────────────────────────── a candidate discarded for a composition mismatch ─────────────
+
+/** Overwrite fields of the stored in-flight record (a state edited by hand, or corrupted). */
+async function tamperInFlight(h, patch) {
+  const { state, version } = await h.store.load(BASE);
+  state.inFlight = { ...state.inFlight, ...patch };
+  assert.equal((await h.store.save(BASE, state, version, "tampered")).ok, true);
+}
+
+test("a root batch discarded for a composition mismatch: the same PRs composed again are recomposed", async () => {
+  const h = createHarness({ mode: "live" });
+  const f = await startBatch(h, [1]);
+  // The stored record names a PR the candidate does not merge (#2 is open, labeled, approved).
+  await tamperInFlight(h, { prs: [...f.prs, { ...f.prs[0], n: 2, head: h.addPr(2) }] });
+  h.runCi(f.candidateSha);
+  await h.tick();
+  const state = await h.state();
+  assert.ok(types(state).includes("composition-mismatch"));
+  const started = ofType(state, "batch-started");
+  assert.deepEqual(
+    started.map((e) => [e.batchId, e.prs, fields(e)]),
+    [
+      ["b1", [1], { kind: "root", window: h.config.batch.startSize }],
+      ["b2", [1, 2], { kind: "root", window: h.config.batch.startSize, recomposed: true }],
+    ]
+  );
+});
+
+test("a segment discarded for a composition mismatch: composed again as a segment of the same root, recomposed", async () => {
+  const h = createHarness({ mode: "live" });
+  await greenBase(h);
+  h.world.culprits.add(4);
+  const f = await startBatch(h, [1, 2, 3, 4]);
+  h.runCi(f.candidateSha);
+  await h.tick(); // red: [1, 2] in flight, a segment of b1
+  const segment = (await h.state()).inFlight;
+  assert.equal(segment.bisect.rootBatchId, "b1");
+  const three = h.gh.pulls.get(3);
+  await tamperInFlight(h, {
+    prs: [...segment.prs, { ...segment.prs[0], n: 3, head: three.headSha }],
+  });
+  h.runCi(segment.candidateSha);
+  await h.tick();
+  const state = await h.state();
+  assert.ok(types(state).includes("composition-mismatch"));
+  assert.equal(state.inFlight.bisect, null, "the stored bisection is not reused");
+  const started = ofType(state, "batch-started").at(-1);
+  assert.deepEqual(started.prs, [1, 2, 3]);
+  assert.deepEqual(fields(started), { kind: "segment", root: "b1", recomposed: true });
+});
+
 // ───────────────────────────── validateState ─────────────────────────────
 
 const withEvent = (event) => ({
