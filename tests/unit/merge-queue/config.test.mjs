@@ -100,6 +100,7 @@ const ConfigSchema = z
     flakyReruns: z.number().int().min(0).max(1).default(1),
     // optional: checks whose failure a re-run cannot change (classified without the re-run)
     deterministicChecks: z.array(z.string().trim().min(1)).refine(unique).default([]),
+    confirmedRetryChecks: z.array(z.string().trim().min(1)).refine(unique).default([]),
     preferGreenPrChecks: z.boolean(),
     prGreenCheck: z.string().trim().min(1),
     // optional: PR-level checks that must be green on a PR's head before it enters a batch

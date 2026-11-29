@@ -1212,6 +1212,31 @@ with `; re-run skipped: deterministic failure in <checks>`, and the tick's log s
 follows is the usual classification (base check, base-red, bisection, culprit) on the failures
 known at that moment.
 
+**A confirmed retry is not re-run (`confirmedRetryChecks`).** On a candidate, a unit shard runs
+the test files that failed once more in the same job (`scripts/ci/run-tests-with-retry.mjs`,
+"Test failed twice" and "Test passed on retry" annotations) and prints its verdict as one line of
+the job log: `[test-retry] result: {...}`. Only a candidate of two PRs or more that is not a lane
+batch: the second run used the same runner, so a fault of that runner (a port held by an orphan
+process, a slow or full disk, a shared `TMPDIR`) can fail the same tests again, and only the
+bisection of a larger batch runs them once more on new runners; a batch of one, or a lane batch,
+would be dequeued on that evidence alone. When a failure of such a candidate belongs to a check
+listed in `confirmedRetryChecks` (compared without the shard suffix), failed in a step of the
+job's own like a `deterministicChecks` failure, carries a "Test failed twice" annotation and no
+"Test passed on retry" one, the tick reads that job's log (at most 2 logs per red candidate, 60 s
+each). The result line counts only when it comes after the log line of every "Test failed
+twice" annotation of that job (`##[error]<file> › <test>`), its `failedTwice` names each of
+those tests, and the job has no "Test retry inconclusive" annotation: a mark printed earlier, by
+a test or by a script that could not finish, is never read as the verdict. When that line says `retried: true`, `verdict: "confirmed"`, exit code 1, at
+least one test in `failedTwice` and none in `passedOnRetry`, the failure is treated as
+deterministic: the same tick classifies the candidate, without waiting for its other jobs and
+without a re-run, the `checks-red` detail ends with `; re-run skipped: deterministic failure in
+<check>` and `rerun` is `skipped-deterministic`. The log line is `<batch>: every failed test of
+<job> failed twice in its job`. Any other verdict (`mixed`, `passedOnRetry`, `inconclusive`,
+`skipped`), a log that cannot be read (`<batch>: log of <job> unreadable, its retry verdict
+unknown: <why>`) or no result line keeps the path above: wait for the runs, re-run the failed
+jobs. The list is empty by default and as shipped: with it empty the tick reads no log for this.
+The suspects of the same red candidate read that log again.
+
 The suffix is written only when a re-run was due and was skipped. A candidate that gets no re-run
 anyway does not carry it: an infra retry, a base check, a segment of a hang bisection, any
 candidate with `flakyReruns: 0`, and a `base-red` or `infra` verdict. And the rule does not
@@ -1889,6 +1914,7 @@ differ.
 | `infraRetries`             | integer 0 to 5                                               | none; shipped `1`                                                          | Retries of the same SHA after an infrastructure failure before the `infra` pause.                                                                                                                                                                                                                                                                                                                                                                         |
 | `flakyReruns`              | `0` or `1`                                                   | `1`; shipped `1`                                                           | Re-runs of a red batch's failed jobs before it is bisected, tested against the base or dequeued (`flaky-rerun`); `0` turns them off.                                                                                                                                                                                                                                                                                                                      |
 | `deterministicChecks`      | distinct check names, none required, aggregate or advisory   | `[]`; shipped the lint, ratchet, docs and i18n jobs                        | Checks whose `failure` a re-run cannot change. A red batch with one is classified at once: no wait for its other jobs and no re-run (see [Re-running](#re-running-the-failed-jobs-before-blaming-flakyreruns)).                                                                                                                                                                                                                                           |
+| `confirmedRetryChecks`     | same rules as `deterministicChecks`                          | `[]` (off); shipped `[]`                                                   | Test jobs that run their failed files once more in the job (`scripts/ci/run-tests-with-retry.mjs`, "Unit Tests"). A failure of one whose log ends with the verdict `confirmed` is classified like a `deterministicChecks` one (see [A confirmed retry](#a-confirmed-retry-is-not-re-run-confirmedretrychecks)).                                                                                                                                           |
 | `preferGreenPrChecks`      | boolean                                                      | none; shipped `true`                                                       | When choosing a batch, PRs whose `prGreenCheck` is green come first.                                                                                                                                                                                                                                                                                                                                                                                      |
 | `prGreenCheck`             | check name                                                   | none; shipped `Gate / Quality`                                             | The PR-level check `preferGreenPrChecks` looks at.                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `prChecksRequired`         | list of distinct check names                                 | `[]`; shipped `Gate / CI`, `Gate / Quality`, `API Route Typecheck`         | Green on a PR head to enter a batch: worst of the suites reporting it; if they disagree, a run superseded by a newer run of the same workflow and event drops ([Eligibility](#eligibility)).                                                                                                                                                                                                                                                              |
@@ -3563,8 +3589,9 @@ next red root batch.
 
 The rule is general: `validateConfig` refuses every key it does not know, so code and
 configuration always go back together. The keys the latest series of pull requests added are
-`deterministicChecks`, `batch.windowFloor`, `lanes.maxConsecutive`, `batch.onRed` and
-`protectedSurfaceFromBase`: the code from before the series refuses each of them.
+`deterministicChecks`, `batch.windowFloor`, `lanes.maxConsecutive`, `batch.onRed`,
+`protectedSurfaceFromBase` and `confirmedRetryChecks`: the code from before the series refuses
+each of them.
 
 The state needs work only where the older code refuses it or would lose a blessing. Its
 `validateState` refuses a state document whose history holds an event type it does not know
