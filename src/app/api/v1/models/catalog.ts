@@ -21,7 +21,11 @@ import {
 } from "@omniroute/open-sse/config/imageRegistry";
 import { aiHordeImageCatalog } from "@omniroute/open-sse/services/aihordeImageCatalog";
 import { getAllRerankModels } from "@omniroute/open-sse/config/rerankRegistry";
-import { getAllAudioModels } from "@omniroute/open-sse/config/audioRegistry";
+import {
+  getAllAudioModels,
+  getSpeechProviderForConnection,
+} from "@omniroute/open-sse/config/audioRegistry";
+import { isCustomSpeechModel, SPEECH_ENDPOINT } from "@/shared/utils/customSpeechModel";
 import { getAllModerationModels } from "@omniroute/open-sse/config/moderationRegistry";
 import { getAllVideoModels } from "@omniroute/open-sse/config/videoRegistry";
 import { getAllMusicModels } from "@omniroute/open-sse/config/musicRegistry";
@@ -1834,13 +1838,21 @@ async function buildUnifiedModelsResponseCore(
       });
     }
 
-    // Add audio models (filtered by active providers)
-    for (const audioModel of getAllAudioModels()) {
+    const customModelsMap = await getAllCustomModels().catch(() => {
+      console.log("Could not fetch custom models");
+      return {};
+    });
+
+    // Add built-in and custom audio models using the audio routing prefix.
+    for (const audioModel of getAllAudioModels(customModelsMap)) {
       await maybeYieldCatalogBuild();
-      if (!isProviderActive(audioModel.provider)) continue;
+      const connectionProvider = audioModel.credentialProviderId ?? audioModel.provider;
+      if (!isProviderActive(connectionProvider) || blockedProviders.has(audioModel.provider))
+        continue;
       const rawModelId = getSpecialtyModelRelativeId(audioModel.id, audioModel.provider);
-      if (!providerSupportsModel(audioModel.provider, rawModelId)) continue;
-      if (isModelHiddenBulk(audioModel.provider, rawModelId, null, "audio")) continue;
+      if (!providerSupportsModel(connectionProvider, rawModelId)) continue;
+      if (isModelHiddenBulk(audioModel.provider, rawModelId, connectionProvider, "audio")) continue;
+      if (audioModel.custom && shouldHideByExposure(connectionProvider, rawModelId)) continue;
       models.push({
         id: audioModel.id,
         object: "model",
@@ -1848,6 +1860,15 @@ async function buildUnifiedModelsResponseCore(
         owned_by: audioModel.provider,
         type: "audio",
         subtype: audioModel.subtype,
+        ...(audioModel.custom
+          ? {
+              name: audioModel.name,
+              root: rawModelId,
+              custom: true,
+              api_format: SPEECH_ENDPOINT,
+              supported_endpoints: [SPEECH_ENDPOINT],
+            }
+          : {}),
       });
     }
 
@@ -1907,13 +1928,13 @@ async function buildUnifiedModelsResponseCore(
 
     // Add custom models (user-defined)
     try {
-      const customModelsMap = (await getAllCustomModels()) as Record<string, unknown>;
       for (const [providerId, rawProviderCustomModels] of Object.entries(customModelsMap)) {
         await maybeYieldCatalogBuild();
         // Curated providers publish no upstream catalog, but an operator-added id is a
         // local decision: it must reach /v1/models or it is unusable for routing (#18018).
         // Rows a discovery sync imported are stale on those providers and stay out (#8451).
         const curatedProvider = providerUsesCuratedModelsOnly(providerId);
+        const speechProvider = getSpeechProviderForConnection(providerId);
         // Skip Gemini — handled by syncedAvailableModels above
         if (providerId === "gemini") continue;
         if (providerId === "reka") continue;
@@ -1943,6 +1964,7 @@ async function buildUnifiedModelsResponseCore(
 
         for (const model of providerCustomModels) {
           await maybeYieldCatalogBuild();
+          if (speechProvider && isCustomSpeechModel(model)) continue;
           const modelId = typeof model.id === "string" ? model.id : null;
           if (!modelId) continue;
           // A stored row can carry a stacked copy of this node's own prefix
