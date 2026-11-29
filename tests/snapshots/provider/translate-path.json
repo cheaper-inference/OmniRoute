@@ -6084,6 +6084,29 @@
       "stream": "https://api.stepfun.com/v1/chat/completions"
     }
   },
+  "subq": {
+    "format": "systemone",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.subq.ai/v1/systemone",
+      "stream": "https://api.subq.ai/v1/systemone"
+    }
+  },
   "sumopod": {
     "format": "openai",
     "headers": {
