@@ -1,1 +1,1 @@
-Bypass replies return JSON when the request omits `stream`
+- **fix(sse):** Bypass replies return JSON when the request omits `stream`. (thanks @minhnhat166)
