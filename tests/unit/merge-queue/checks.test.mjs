@@ -78,7 +78,7 @@ test("the committed config names the required and advisory checks this suite ass
     "SonarQube",
     "PR Coverage Comment",
   ]);
-  assert.equal(config.checksTimeoutMinutes, 120);
+  assert.equal(config.checksTimeoutMinutes, 240);
 });
 
 test("latestByName drops a run only when a later re-run started after it finished", () => {

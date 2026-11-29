@@ -38,7 +38,7 @@
     "PR Coverage Comment"
   ],
   "aggregateChecks": ["Gate / CI", "Gate / Quality"],
-  "checksTimeoutMinutes": 120,
+  "checksTimeoutMinutes": 240,
   "infraRetries": 1,
   "flakyReruns": 1,
   "deterministicChecks": [
