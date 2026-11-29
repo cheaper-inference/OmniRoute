@@ -1,6 +1,6 @@
 {
   "instructions": "Monthly catalog scoreboard\n\n1. Run the live detector with --out <dir> to produce <dir>/report.json.\n   npm run quality:catalog-drift -- --out <dir>\n2. Generate the evidence age report.\n   npm run quality:evidence-age -- --json <evidence-age.json> --md <evidence-age.md>\n3. Check each sampled provider against its official source using our catalog.\n   Save a JSON array with id, class, sourceUrl (HTTPS), checkedAt (YYYY-MM-DD\n   in the scoreboard month), and a note for every class other than C.\n   C = correct, D = outdated, E = incorrect, S = missing data, I = unverifiable.\n4. Calculate the monthly scoreboard from those files.\n   npm run quality:catalog-scoreboard -- --month YYYY-MM --sample <sample.json> --classification <classification.json> --drift-report <report.json> --evidence-age <evidence-age.json> --out <monthly.json>\n   Add --public-providers to include provider details. Use --promote <latest.json>\n   when publication is approved.\n5. When publication is approved, open a PR from chore/catalog-scoreboard-<YYYY-MM>.\n\nRun this command once to freeze the sample from the reviewed catalog.\n   npm run quality:catalog-scoreboard -- --freeze-sample <sample.json> --frozen-at YYYY-MM-DD\nLarge: every provider with a monthly pool above zero, by pool size, at most 24. Random: drawn with the seed from the remaining providers in code-unit order until the sample has 40.",
-  "largeDescription": "The providers with a monthly pool above zero in our catalog on 2026-11-28, at most 24, by pool size.",
+  "largeDescription": "The providers with a monthly pool above zero in our catalog on 2026-11-29, at most 24, by pool size.",
   "strata": {
     "large": 10,
     "random": 30
@@ -134,7 +134,7 @@
     "vertex": 0,
     "xkiro": 15000000
   },
-  "frozenAt": "2026-11-28",
+  "frozenAt": "2026-11-29",
   "seed": 20261118,
   "providers": {
     "large": [
