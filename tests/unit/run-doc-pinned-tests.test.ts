@@ -298,3 +298,12 @@ test("CLI: nothing selected for a suite is a green no-op; bad arguments fail clo
     assert.notEqual(cli(root, ...args).status, 0, JSON.stringify(args));
   }
 });
+
+test("the candidate retry wrapper in front of a unit command is transparent", () => {
+  const inner =
+    "node scripts/dev/with-env.mjs DISABLE_SQLITE_AUTO_BACKUP=true node --import tsx/esm " +
+    '--test --test-shard=$TEST_SHARD "tests/unit/**/*.test.mjs"';
+  const wrapped = parseNodeTestCommand("node scripts/ci/run-tests-with-retry.mjs " + inner);
+  assert.deepEqual(wrapped, parseNodeTestCommand(inner));
+  assert.throws(() => parseNodeTestCommand("node scripts/ci/run-tests-with-retry.mjs node -e 1"));
+});
