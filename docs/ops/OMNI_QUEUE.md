@@ -1219,6 +1219,54 @@ text (a pause detail that names commits, an error that names several PRs).
   applied (see [Ruleset](#ruleset)), only the App can write that branch: the ruleset has to be
   disabled first for a commit by hand.
 
+### History beyond the last 200 events
+
+The state file keeps the last 200 events, a few days of a busy base. Older events are not stored
+anywhere else, and they do not need to be: every save of `state/<sanitized-base>.json` is a commit
+of the whole document on `omni-queue-state`, and an event leaves the document only after 200 newer
+ones. No save adds that many, so every event ever stored is in at least one commit of that file.
+The full history is derived from those commits (`scripts/merge-queue/history-archive.mjs`); the
+queue writes nothing extra for it.
+
+```bash
+# every stored event of those UTC days, one JSON object per line, oldest first
+npm run queue -- history --archive --since 2026-11-20 --until 2026-11-26 --base release/v3.8.55
+# one JSON line per bisection found in those events, instead of the events
+npm run queue -- history --archive --since 2026-11-20 --base release/v3.8.55 --bisections
+```
+
+- `--since` and `--until` are UTC days and both are included; without `--until` the range runs to
+  the newest save. Without `--base` the command takes the one managed base that has a state or
+  labeled PRs, and asks for `--base` when there are several.
+- It only reads: it lists the commits of the state file (GitHub's commit listing for one path, by
+  date) and reads the file at each one. An event is printed once however many snapshots hold it;
+  two events are the same when their JSON is equal with the keys sorted. Events that are really
+  identical (same instant, same fields) have no counter to tell them apart: they are printed as
+  many times as the single snapshot that shows them most.
+- The commits listed start one hour before the first day (the runner's clock, which dates an
+  event, can run ahead of GitHub's, which dates the commit) and end two hours after the last day
+  (a tick stores its events when it saves, at most 30 minutes after it emitted them).
+- Cost: one request per snapshot, one at a time, plus one per 100 commits listed. The live queue
+  saved 22 to 65 times a day in its first ten days, so a day of history costs about 25 to 70
+  requests (about 380 snapshots took 141 seconds on 2026-11-29).
+- It fails instead of printing a history with a hole: a listed commit whose file cannot be read,
+  or that is not the state of that base, ends the command with an error and no output. When a full
+  snapshot does not hold the last event of the one before it (more than 200 events between two
+  saves, which a tick never does), it prints a warning on stderr and goes on.
+- `--bisections` rebuilds each bisection from the structured fields of the events (see
+  [Structured fields](#structured-fields)): the root batch, its PRs, the culprits, what landed,
+  the candidates it cost, whether it has ended. A bisection with `ended: true` and no culprit is a
+  red batch none of whose PRs was red alone. One whose start is outside the range, or whose events
+  predate the fields, has `partial: true`: ask for an earlier `--since`.
+
+**The state branch is the archive: never rewrite it.** No force push, no squash, no deletion and
+re-creation of `omni-queue-state` "to clean it up": the commits before the cut are the only copy
+of the events that left the 200-event window. An ordinary commit by hand (a repair of the state,
+the edit a rollback asks for) is fine: the older commits stay. There is no file that grows and
+nothing to prune by day. If the branch ever has to be cut, export first
+(`npm run queue -- history --archive --since <first day> --base <base> > history.jsonl`) and keep
+the export: after the cut the command only sees what the new commits hold.
+
 ## Dashboard
 
 One issue per base, titled `🚦 omni-queue: <base>` and labelled `omni-queue-dashboard`. Every tick
@@ -1353,6 +1401,41 @@ when this table and `EVENT_TYPES` differ.
 | `error`                | A tick failed (the detail is its error message); a landing pause with reason `error` (for example, a token refusal, repeated batch discard, unprotected queue refs or no base); a land-status withdrawal GitHub refused (`<batchId>: could not withdraw …`); a stored withdrawal refused for a day (`… has been refused for more than 24 h, since …; the queue keeps retrying it`); a refused withdrawal that found the `landWithdrawals` list (20) full, kept in `landWithdrawalsOverflow` (`landWithdrawals is full …`; it pauses a base that is not paused, or replaces a `base-red` pause, also one a tick loads together with overflow entries); a refused resume (`resume refused: …`, the pause stays); a candidate gone from origin (`… is gone from origin; recomposing …`), whose PRs are recomposed; check runs on the candidate that are no job of its push runs (`check runs on the candidate that are not jobs of its push runs, ignored for the verdict: …`, once per batch); a base repair dropped after an infrastructure failure under a `base-red` pause (`… failed for infrastructure after … dropped; the base-red pause stays`); a batch composed unsigned although `landing.signing` is `ssh` (`<batchId>: <n> merge commit(s) composed unsigned: …`, once per batch); the owner voice falling back to the App's token (`owner voice unavailable, written with the App's token instead: …`, at most once per tick). A tick that hit a rate limit while landing fails with `landing <batchId> hit a rate limit (…)`. The detail says which. | Read the detail: each pause detail, and each other `error` detail an operator must act on, has an entry in [Incidents](#incidents). For the three-attempt limit, see [Landing paused after three attempts](#landing-paused-after-three-attempts). |
 | `queue-stalled`        | The queue stopped making progress: paused for more than 120 minutes (with reason `error` or `tree-divergence`, at once), a candidate in flight for more than `checksTimeoutMinutes` + 60, eligible PRs and nothing started for more than `batch.maxWaitMinutes` + 30, three ticks in a row that failed, a stored withdrawal refused for more than 60 minutes, or three landings in a row without a verdict. One per episode, with one comment on the dashboard issue that mentions the approvers (see [Health](#health)). The detail lists the reasons.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | See [The queue stalled](#the-queue-stalled).                                                                                                                                                                                                      |
 
+### Structured fields
+
+Some events carry, next to the text of `detail`, the same facts as fields a program can read
+(`HistoryEvent` in `scripts/merge-queue/contracts.mjs`). All are optional: an event written before
+they existed has none, and a reader must not require them. `validateState` refuses a field of the
+wrong type.
+
+- `checks-red`:
+  - `failedChecks`: the failed checks as `{name, conclusion}`, named without shard suffix
+    (`Unit Tests (3/8)` is `Unit Tests`), each name and conclusion once;
+  - `rerun`: what the queue did about re-running the failed jobs when it classified that red:
+    `requested` (a `flaky-rerun` event follows), `refused` (GitHub refused the call),
+    `skipped-deterministic` (a failure of `deterministicChecks`), or `none` (no re-run was due: a
+    base check, a candidate already re-run, `flakyReruns` 0, an infra retry, a hang bisection, a
+    `base-red` verdict).
+- `checks-green` and `checks-red`, when the verdict came after the candidate's failed jobs were
+  re-run: `afterRerun: true` and `rerunChecks` (the checks that were re-run, without shard suffix).
+  A `checks-green` with `afterRerun` is a false red: the jobs that failed first passed on their
+  re-run. A re-run adopted in flight (a tick died after asking for it) leaves no `flaky-rerun`
+  event and no first `checks-red`, but its verdict carries `afterRerun` all the same.
+- `batch-started`:
+  - `kind`: `root` (a batch cut from the queue, a lane batch included) or `segment` (a bisection
+    segment); an infra retry and a base check have their own events and no `batch-started`;
+  - `root`: for a segment, the batch id of its root batch. The other events of a segment
+    (`checks-red`, `checks-green`, `culprit-found`, `landed`, `would-land`) carry the segment's
+    own `batchId` (`<id>-r<n>` after an infra retry), which ties them to the root through this
+    field;
+  - `window`: for a root batch with `batch.adaptive`, the window in force when it was composed;
+  - `lane`: for a lane batch, `hotfix` or `base-repair`;
+  - `recomposed: true`: the same PRs composed again (the base moved, the batch changed before
+    landing, the candidate was lost).
+
+No event ends a bisection. `npm run queue -- history --archive … --bisections` derives it (see
+[History beyond the last 200 events](#history-beyond-the-last-200-events)).
+
 ## Configuration keys
 
 `config/merge-queue/config.json`, validated by `validateConfig` in `scripts/merge-queue/config.mjs`.
@@ -1416,6 +1499,7 @@ npm run queue -- resume <base>                     # workflow_dispatch action=re
 npm run queue -- bless <base> --sha <sha> --reason <text>   # workflow_dispatch action=bless
 npm run queue -- why <PR>                          # eligibility verdict and reasons
 npm run queue -- history [--base <branch>] [--limit <n>]
+npm run queue -- history --archive --since <YYYY-MM-DD> [--until <YYYY-MM-DD>] [--base <branch>] [--bisections]
 ```
 
 `add` only applies the label: the approval is recorded by the `approval` job, under the identity
@@ -1432,6 +1516,10 @@ What the read commands show:
   (`STATUS_STALE_MINUTES`).
 - `history` prints the last 20 events (`--limit` from 1 to 9999), newest first, each detail cut at
   200 characters.
+- `history --archive` prints every stored event of the UTC days asked for as JSON lines, whole,
+  oldest first, read from the commits of the state file (see
+  [History beyond the last 200 events](#history-beyond-the-last-200-events)); `--bisections` prints
+  one line per bisection instead.
 - `why` evaluates the eligibility rules for one PR, with the local config, as a tick does: the PR
   gates (`prChecksRequired`, read from the head's check runs as the tick reads them) and the lane (a
   base repair's PR gates do not apply). It prints the verdict, the reasons, the approval,
@@ -2982,6 +3070,13 @@ The state needs work only where the older code refuses it or would lose a blessi
 (`EVENT_TYPES` in `scripts/merge-queue/contracts.mjs`): its ticks, and `npm run queue -- status`,
 fail on that base until the events are gone. It loads a document with fields it does not know and
 carries them along without acting on them.
+
+The structured fields of the events (see [Structured fields](#structured-fields)) and
+`history --archive` need no step in a rollback. The older `validateState` reads only `type`, `at`
+and `prs` of an event, so it loads events that carry the fields and saves them back untouched;
+the events it writes itself have none, which the newer code accepts. No event type was added. The
+archive is no file: it is read from the commits of the state file, which the older code keeps
+writing in the same way, and its CLI simply has no `--archive`.
 
 In this order; each step works in the state the step before it leaves:
 
