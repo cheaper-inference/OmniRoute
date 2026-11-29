@@ -24,6 +24,7 @@ import {
   isClaudeCodeCompatibleProvider,
   isOpenAICompatibleProvider,
 } from "@/shared/constants/providers";
+import { getCompatibleProviderIcon } from "@/shared/utils/compatibleProviderIcon";
 
 import { useDevinAgenticAuthStatus } from "../hooks/useDevinAgenticAuthStatus";
 import { CategoryDot } from "./CategoryDot";
@@ -474,12 +475,7 @@ const ProviderCard = forwardRef<ProviderCardHandle, ProviderCardProps>(function 
     "cloud-agent": t("cloudAgentProviders"),
   };
 
-  const staticIconPath = (() => {
-    if (isCompatible || isAnthropicCompatible || isCcCompatible) {
-      return "/providers/cli-generic.svg";
-    }
-    return null;
-  })();
+  const staticIconPath = getCompatibleProviderIcon(providerId)?.src ?? null;
 
   const handleToggle = (event: MouseEvent<HTMLDivElement>) => {
     event.preventDefault();
