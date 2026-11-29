@@ -3,42 +3,55 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b87",
+    "batchId": "b88",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b87-ddb7708d7391",
-    "candidateSha": "ddb7708d7391c6465f71a0e8f0eef6f246265503",
-    "baseSha": "64b5dabab874531507cf06bfe3a7cc9fec04436c",
-    "treeSha": "affe13cd217f216a19303ad84c14b9b3adf170a6",
+    "candidateRef": "omni-queue/release-v3.8.55/b88-86bac472e1d2",
+    "candidateSha": "86bac472e1d2a93864953f4f267cf10a19fccbe7",
+    "baseSha": "ddb7708d7391c6465f71a0e8f0eef6f246265503",
+    "treeSha": "456852a8dc9635d287fc8a1e09e1cb7e127d6ab2",
     "prs": [
       {
-        "n": 21362,
-        "head": "be647b61576e3b3d7758f184684ce4af44b25d48",
-        "title": "docs(contributing): add a 10-minute free plan fix guide and issue form",
+        "n": 21300,
+        "head": "13df89f5ebc4775f559a3226c2f6f5c86ba49d7a",
+        "title": "chore(release): credit each member of a merge train landed by omni-queue",
         "author": "diegosouzapw",
-        "labeledAt": "2026-11-27T14:42:12Z"
+        "labeledAt": "2026-11-27T20:44:59Z"
       },
       {
-        "n": 21349,
-        "head": "b3ea831f1b9a2ddb5fc809f026d79cc49a932b02",
-        "title": "fix(sse): return 404 model_not_found for unknown models on inference routes",
+        "n": 21264,
+        "head": "51558aa1c1be4df6267874b91703051e320134e2",
+        "title": "docs(readme): dark-theme polish to match the site's use of the kit palette",
         "author": "diegosouzapw",
-        "labeledAt": "2026-11-27T15:09:57Z"
+        "labeledAt": "2026-11-27T20:56:34Z"
       },
       {
-        "n": 20146,
-        "head": "558919c3acb2017ab7e11a3ef0823e1cbe98bfb2",
-        "title": "fix(resilience): ignore nonpositive numeric Retry-After values",
-        "author": "marcello-pichini",
-        "labeledAt": "2026-11-27T16:28:45Z"
+        "n": 21344,
+        "head": "87babb3823c6671f1b7bd2a9561fb47d2ecd6a4d",
+        "title": "feat(radar): export gates, quota units, the row-sum ladder and retired rows from the highest release only",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-11-27T21:19:40Z"
+      },
+      {
+        "n": 21451,
+        "head": "5df9d5de819e7f3c3c220e6d30cdbc19c0ac405d",
+        "title": "fix(ci): pin garak, schemathesis, cyclonedx and the Bun CI install",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-11-27T22:06:18Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-11-29T00:42:41.289Z",
+    "stage": "testing",
+    "startedAt": "2026-11-29T01:56:05.437Z",
     "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "ddb7708d7391c6465f71a0e8f0eef6f246265503",
+      "ref": "omni-queue/release-v3.8.55/b87-ddb7708d7391",
+      "status": "green",
+      "startedAt": "2026-11-29T00:42:41.289Z",
+      "signatures": []
+    },
     {
       "baseSha": "64b5dabab874531507cf06bfe3a7cc9fec04436c",
       "ref": "omni-queue/release-v3.8.55/b86-64b5dabab874",
@@ -101,13 +114,6 @@
       "status": "green",
       "startedAt": "2026-11-28T12:30:00.877Z",
       "signatures": []
-    },
-    {
-      "baseSha": "cb4234d6abca7d3335c732ccd39e4bf27b908059",
-      "ref": "omni-queue/release-v3.8.55/b77-cb4234d6abca",
-      "status": "green",
-      "startedAt": "2026-11-28T11:16:18.043Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -132,42 +138,15 @@
     }
   },
   "counters": {
-    "batchSeq": 87,
-    "ciRuns": 93,
-    "landedPrs": 89,
-    "landedBatches": 37,
+    "batchSeq": 88,
+    "ciRuns": 94,
+    "landedPrs": 92,
+    "landedBatches": 38,
     "redBatches": 18,
     "bisections": 6,
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-11-25T21:14:53.896Z",
-      "type": "manual-bless",
-      "sha": "0dd6645a1e95b9d1b4041990e96832f5b787101b",
-      "detail": "by @diegosouzapw: cut-over: mode live (#20902), runbook step 9, owner approved 2026-11-25",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45702526902"
-    },
-    {
-      "at": "2026-11-25T21:19:02.367Z",
-      "type": "resumed",
-      "detail": "manual resume (was manual)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45703184014"
-    },
-    {
-      "at": "2026-11-25T21:40:23.992Z",
-      "type": "batch-started",
-      "batchId": "b42",
-      "prs": [
-        21033
-      ],
-      "sha": "176919ddb80754ad24922790dde53a85f21249d5",
-      "detail": "1 PR(s) on e9fc8bcdf985; window 5",
-      "labeledAt": {
-        "21033": "2026-11-25T21:25:03Z"
-      },
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45706394194"
-    },
     {
       "at": "2026-11-25T22:50:56.540Z",
       "type": "checks-green",
@@ -2797,12 +2776,53 @@
       ],
       "sha": "ddb7708d7391c6465f71a0e8f0eef6f246265503",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46213069625"
+    },
+    {
+      "at": "2026-11-29T01:52:50.106Z",
+      "type": "land-blessed",
+      "batchId": "b87",
+      "prs": [
+        21362,
+        21349,
+        20146
+      ],
+      "sha": "ddb7708d7391c6465f71a0e8f0eef6f246265503",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46213069625"
+    },
+    {
+      "at": "2026-11-29T01:52:53.356Z",
+      "type": "landed",
+      "batchId": "b87",
+      "prs": [
+        21362,
+        21349,
+        20146
+      ],
+      "sha": "ddb7708d7391c6465f71a0e8f0eef6f246265503",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46213069625"
+    },
+    {
+      "at": "2026-11-29T01:56:09.069Z",
+      "type": "batch-started",
+      "batchId": "b88",
+      "prs": [
+        21300,
+        21264,
+        21344,
+        21451
+      ],
+      "sha": "86bac472e1d2a93864953f4f267cf10a19fccbe7",
+      "detail": "4 PR(s) on ddb7708d7391; window 4",
+      "labeledAt": {
+        "21264": "2026-11-27T20:56:34Z",
+        "21300": "2026-11-27T20:44:59Z",
+        "21344": "2026-11-27T21:19:40Z",
+        "21451": "2026-11-27T22:06:18Z"
+      },
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46213069625"
     }
   ],
-  "updatedAt": "2026-11-29T01:52:47.080Z",
-  "batchWindow": 3,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-11-29T01:52:47.080Z"
-  }
+  "updatedAt": "2026-11-29T01:56:11.002Z",
+  "batchWindow": 4
 }
