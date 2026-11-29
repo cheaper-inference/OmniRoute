@@ -255,7 +255,8 @@ function validateLanes(raw, errors) {
  *                                             maxConsecutive (optional, default no cap): after
  *                                             that many hotfix batches in a row
  *                                             (state.laneStreak) a FIFO batch that can start goes
- *                                             before the next hotfix (tick startBatch)
+ *                                             before the next hotfix (tick startBatch); a base
+ *                                             repair is neither held nor promoted
  * @property {"shadow"|"live"} mode
  * @property {"app"|"owner"} voice             optional, default "app": whose token posts the queue's
  *                                             comments, removes its labels and writes its issues

@@ -380,8 +380,9 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  *                                       (the clamp to the configured sizes happens on read)
  * @property {number} [laneStreak]       config.lanes.maxConsecutive only: the hotfix lane batches
  *                                       the tick started in a row since the last FIFO root batch
- *                                       (tick startBatch; a retry, a recomposition and a bisection
- *                                       segment are not counted). Absent = 0 (and in documents
+ *                                       started or the queue was last idle (tick startBatch; a
+ *                                       retry, a recomposition and a bisection segment are not
+ *                                       counted). Absent = 0 (and in documents
  *                                       written before it existed; older code carries it along
  *                                       and ignores it). When present, a non-negative integer
  * @property {{kind: "parked"|"composition-mismatch", reason: string, count: number}} [batchDiscard]

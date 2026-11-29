@@ -87,8 +87,9 @@
 // base is recorded in state.repairTried and never recomposed at that head (repairNotFixing).
 // Every other pause reason processes nothing, lanes included. The hotfix lane has a cap
 // (config.lanes.maxConsecutive; left out: none): after that many hotfix batches in a row
-// (state.laneStreak) the next hotfix is held while another batch can start, a base repair or a
-// FIFO batch of the PRs in no lane, and goes after it (startBeforeHeldHotfix).
+// (state.laneStreak; a FIFO batch that starts or an idle queue ends the run) the next hotfix is
+// held while a FIFO batch of the PRs in no lane can start, and goes after it
+// (startBeforeHeldHotfix). The cap neither holds nor promotes a base repair.
 // Network side effects before a state save are safe to repeat when the save loses the CAS race
 // (the next tick re-observes GitHub), except that an episode e-mail can be sent again:
 //   - candidate refs are unique per SHA (never force-pushed) and orphans are deleted by cleanup;
@@ -4207,8 +4208,9 @@ class Tick {
    * Start the next batch: a lane batch of one first (eligibility.selectLane: a hotfix, else a
    * base repair), else the FIFO (selectBatch), which never takes a base-repair PR (its PR gates
    * are not checked: it is only ever composed alone). `repairOnly` (a base-red pause): a
-   * base-repair batch or nothing. A hotfix batch past the lane's cap lets one other batch start
-   * first (startBeforeHeldHotfix); every root batch composed here is counted (countLaneStreak).
+   * base-repair batch or nothing. A hotfix batch past the lane's cap lets a FIFO batch start
+   * first (startBeforeHeldHotfix); every root batch composed here is counted (countLaneStreak),
+   * and an idle queue (no eligible PR to compose) ends the run of hotfix batches.
    */
   async startBatch(queue, { repairOnly = false } = {}) {
     const candidates = queue.candidates.filter(
@@ -4226,7 +4228,10 @@ class Tick {
     }
     if (repairOnly) return this.note(`paused (${this.s.paused.reason}): nothing composed`);
     const fifo = candidates.filter((c) => this.m.eligibility.laneOf(c.pr, ctx) !== "base-repair");
-    if (!fifo.length) return this.note("queue idle: no eligible PR");
+    if (!fifo.length) {
+      delete this.s.laneStreak; // "in a row" means without the queue going idle in between
+      return this.note("queue idle: no eligible PR");
+    }
     const selection = this.m.eligibility.selectBatch(fifo, {
       ...ctx,
       batchSize: this.batchWindow(),
@@ -4239,9 +4244,10 @@ class Tick {
 
   /**
    * startBatch composed a root batch of lane `lane` (null: a FIFO batch): keep state.laneStreak,
-   * the hotfix batches started in a row since the last FIFO root batch. A hotfix batch adds one, a
-   * FIFO batch starts the count over (the field is removed: absent = 0), a base-repair batch
-   * leaves it. Without config.lanes.maxConsecutive nothing is counted and a stored count goes.
+   * the hotfix batches started in a row since the last FIFO root batch or idle queue. A hotfix
+   * batch adds one, a FIFO batch starts the count over as soon as it starts, whatever its verdict
+   * (the field is removed: absent = 0), a base-repair batch leaves it. Without
+   * config.lanes.maxConsecutive nothing is counted and a stored count goes.
    */
   countLaneStreak(lane) {
     if (!this.config.lanes?.maxConsecutive || !lane) delete this.s.laneStreak;
@@ -4250,13 +4256,14 @@ class Tick {
 
   /**
    * The cap of the hotfix lane (config.lanes.maxConsecutive; left out: no cap). Once that many
-   * hotfix batches started in a row (state.laneStreak), the hotfix batch `lane` is held while
-   * another batch can start now: a base repair (that lane is never held or counted), else a FIFO
-   * batch of the PRs in no lane (a held hotfix PR stays out of it: it is only ever composed
-   * alone), which starts the count over. With nothing else to start (no eligible PR, a FIFO that
-   * still waits, nothing composable) the hotfix is not held and the count goes on: the queue never
-   * idles with a hotfix waiting. Never applies under a base-red pause (no hotfix is selected).
-   * @returns {Promise<boolean>} true when another batch started in the hotfix batch's place
+   * hotfix batches started in a row (state.laneStreak), the hotfix batch `lane` is held when a
+   * FIFO batch of the PRs in no lane can start now and does start: that batch goes first (a held
+   * hotfix PR stays out of it: it is only ever composed alone) and starts the count over.
+   * Otherwise (no eligible PR outside the lanes, a FIFO that still waits, nothing composable) the
+   * hotfix is not held and the count goes on: the queue never idles with a hotfix waiting. The
+   * cap neither holds nor promotes the base-repair lane: a repair keeps its place after the
+   * hotfix, and under a base-red pause no hotfix is selected at all.
+   * @returns {Promise<boolean>} true when a FIFO batch started in the hotfix batch's place
    */
   async startBeforeHeldHotfix(lane, candidates, ctx) {
     const max = this.config.lanes?.maxConsecutive;
@@ -4264,24 +4271,21 @@ class Tick {
     if (lane.lane !== "hotfix" || !max || streak < max) return false;
     const run = `${streak} lane batches in a row (lanes.maxConsecutive ${max})`;
     const held = `hotfix lane held: ${run}`;
-    const repair = this.m.eligibility.selectLane(candidates, ctx, { repairOnly: true });
-    if (repair) {
-      this.note(`${held}; base repair first`);
-      if (await this.composeAndPush(repair.batch, null, { lane: repair.lane })) return true;
-    }
     const fifo = candidates.filter((c) => !this.m.eligibility.laneOf(c.pr, ctx));
     const selection = fifo.length
       ? this.m.eligibility.selectBatch(fifo, { ...ctx, batchSize: this.batchWindow() })
       : null;
-    if (selection?.batch?.length) {
-      this.note(`${held}; FIFO batch first`);
-      if (await this.composeAndPush(selection.batch, null, { held })) {
-        this.countLaneStreak(null);
-        return true;
-      }
+    if (!selection?.batch?.length) {
+      this.note(`hotfix lane not held: ${run}, no FIFO batch can start now`);
+      return false;
     }
-    this.note(`hotfix lane not held: ${run}, but no other batch can start now`);
-    return false;
+    if (!(await this.composeAndPush(selection.batch, null, { held }))) {
+      this.note(`hotfix lane not held: ${run}, the FIFO batch could not start`);
+      return false;
+    }
+    this.countLaneStreak(null);
+    this.note(`${held}; FIFO batch first`);
+    return true;
   }
 
   // ─────────────────────────── housekeeping ───────────────────────────

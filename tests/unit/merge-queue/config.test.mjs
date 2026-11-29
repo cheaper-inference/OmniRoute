@@ -165,7 +165,8 @@ test("parkedLabel defaults, accepts an override and rejects colliding and invali
     config.label,
     config.protectedApprovalLabel,
     ...config.blockLabels,
-    ...Object.values(config.lanes),
+    config.lanes.hotfixLabel,
+    config.lanes.baseRepairLabel,
     " bad",
     null,
   ]) {

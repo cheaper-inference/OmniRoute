@@ -31,9 +31,12 @@ const lastStart = (state) => state.history.findLast((e) => e.type === "batch-sta
 const flight = (state) => [nums(state.inFlight.prs), state.inFlight.lane ?? null, state.laneStreak];
 const run = (streak, max) => `${streak} lane batches in a row (lanes.maxConsecutive ${max})`;
 const HELD_FOR_FIFO = (streak, max) => `hotfix lane held: ${run(streak, max)}; FIFO batch first`;
-const HELD_FOR_REPAIR = (streak, max) => `hotfix lane held: ${run(streak, max)}; base repair first`;
+/** No FIFO batch to start: no PR outside the lanes is eligible, or the FIFO still waits. */
 const NOT_HELD = (streak, max) =>
-  `hotfix lane not held: ${run(streak, max)}, but no other batch can start now`;
+  `hotfix lane not held: ${run(streak, max)}, no FIFO batch can start now`;
+/** A FIFO batch was selected and its composition started nothing. */
+const NOT_STARTED = (streak, max) =>
+  `hotfix lane not held: ${run(streak, max)}, the FIFO batch could not start`;
 const laneNotes = (result) => result.decisions.filter((line) => line.startsWith("hotfix lane "));
 
 /** A live harness whose hotfix lane has the cap `maxConsecutive` (the fixture leaves it out). */
@@ -186,7 +189,7 @@ test("a FIFO batch with nothing composable does not hold the hotfix", async () =
   await landAndStartNext(h);
   const { result, state } = await landAndStartNext(h);
   assert.deepEqual(flight(state), [[3], "hotfix", 3], "started by the same tick");
-  assert.deepEqual(laneNotes(result), [HELD_FOR_FIFO(2, 2), NOT_HELD(2, 2)]);
+  assert.deepEqual(laneNotes(result), [NOT_STARTED(2, 2)], "one note, and it does not say held");
   assert.ok(
     state.history.some((e) => e.type === "pr-dequeued" && e.detail === "base-conflict"),
     "the FIFO PR left the queue as it does in any batch"
@@ -205,32 +208,138 @@ test("lanes.maxConsecutive 1: every hotfix batch is followed by a FIFO batch tha
   assert.deepEqual(flight(state), [[2], "hotfix", 1]);
 });
 
-// ───────────────────────────── the base-repair lane is never held ─────────────────────────────
+// ──────────────── the count has no clock: an idle queue and a started FIFO batch end it ────────────────
 
-test("a base repair is never held and never counted: it keeps its place ahead of the FIFO", async () => {
+test("an idle queue ends the run: hotfixes after it start from zero", async () => {
   const h = capped(2);
-  await seedState(h, { laneStreak: 5 });
+  for (const n of [1, 2]) hotfix(h, n);
+  await tick(h);
+  let { result, state } = await landAndStartNext(h);
+  assert.deepEqual(flight(state), [[2], "hotfix", 2], "at the cap");
+  ({ result, state } = await landAndStartNext(h)); // #2 lands and nothing is left to start
+  assert.equal(state.inFlight, null);
+  assert.ok(result.decisions.includes("queue idle: no eligible PR"));
+  assert.equal("laneStreak" in state, false, "the idle queue removed the count");
+  assert.deepEqual(validateState(state), []);
+  // Later a hotfix and a FIFO PR arrive together: the hotfix goes first, as the first of a run.
+  hotfix(h, 3);
+  h.addPr(10);
+  ({ result, state } = await tick(h));
+  assert.deepEqual(flight(state), [[3], "hotfix", 1]);
+  assert.deepEqual(laneNotes(result), []);
+});
+
+test("the count starts over when the FIFO batch starts, not when it gets a verdict", async () => {
+  const h = capped(2);
+  for (const n of [1, 2, 3, 4, 5]) hotfix(h, n);
+  h.addPr(10);
+  await tick(h);
+  await landAndStartNext(h);
+  let { result, state } = await landAndStartNext(h);
+  assert.deepEqual(flight(state), [[10], null, undefined], "the FIFO batch started: count over");
+  // That batch is lost to infrastructure (the retry fails too), the queue pauses and is resumed.
+  const fifo = state.inFlight;
+  h.runCi(fifo.candidateSha, { infra: true });
+  await tick(h);
+  h.runCi(fifo.candidateSha, { infra: true });
+  ({ state } = await tick(h));
+  assert.equal(state.paused.reason, "infra");
+  assert.deepEqual([state.inFlight, state.laneStreak], [null, undefined]);
+  assert.equal(h.gh.pulls.get(10).merged, false, "the FIFO PR did not land");
+  // Up to lanes.maxConsecutive hotfix batches go again before the FIFO batch gets its turn.
+  ({ result, state } = await tick(h, { action: "resume" }));
+  assert.deepEqual(flight(state), [[3], "hotfix", 1]);
+  ({ result, state } = await landAndStartNext(h));
+  assert.deepEqual(flight(state), [[4], "hotfix", 2]);
+  ({ result, state } = await landAndStartNext(h));
+  assert.deepEqual(flight(state), [[10], null, undefined], "then #5 is held for the FIFO batch");
+  assert.deepEqual(laneNotes(result), [HELD_FOR_FIFO(2, 2)]);
+});
+
+// ─────────────────── the base-repair lane: not held, not counted, not promoted ───────────────────
+
+test("a held hotfix lets the FIFO batch go, then the hotfix, then the base repair: the cap does not promote a repair", async () => {
+  const h = capped(2);
+  await seedState(h, { laneStreak: 2 });
   hotfix(h, 1);
   repair(h, 2);
   h.addPr(10);
   let { result, state } = await tick(h);
-  assert.deepEqual(flight(state), [[2], "base-repair", 5], "the repair, and the count untouched");
-  assert.deepEqual(laneNotes(result), [HELD_FOR_REPAIR(5, 2)]);
-  assert.match(lastStart(state).detail, /; lane base-repair$/);
+  assert.deepEqual(flight(state), [[10], null, undefined], "the FIFO batch, not the repair");
+  assert.deepEqual(laneNotes(result), [HELD_FOR_FIFO(2, 2)]);
   ({ result, state } = await landAndStartNext(h));
-  assert.deepEqual(flight(state), [[10], null, undefined], "then the FIFO batch");
-  assert.deepEqual(laneNotes(result), [HELD_FOR_FIFO(5, 2)]);
-  ({ state } = await landAndStartNext(h));
-  assert.deepEqual(flight(state), [[1], "hotfix", 1], "then the hotfix");
+  assert.deepEqual(
+    flight(state),
+    [[1], "hotfix", 1],
+    "then the hotfix, ahead of the repair as always"
+  );
+  ({ result, state } = await landAndStartNext(h));
+  assert.deepEqual(flight(state), [[2], "base-repair", 1], "then the repair; it is not counted");
+  assert.match(lastStart(state).detail, /; lane base-repair$/);
+  assert.deepEqual(laneNotes(result), []);
+});
 
-  // Without a hotfix waiting a base repair goes as it always did, whatever the count.
-  const g = capped(2);
-  await seedState(g, { laneStreak: 5 });
-  repair(g, 2);
-  g.addPr(10);
-  ({ result, state } = await tick(g));
+test("a hotfix past the cap with a base repair waiting and no FIFO batch goes first, as without a cap", async () => {
+  const h = capped(2);
+  await seedState(h, { laneStreak: 2 });
+  hotfix(h, 1);
+  for (const n of [2, 3]) repair(h, n);
+  let { result, state } = await tick(h);
+  assert.deepEqual(flight(state), [[1], "hotfix", 3], "a hotfix before a base repair");
+  assert.deepEqual(laneNotes(result), [NOT_HELD(2, 2)]);
+  ({ result, state } = await landAndStartNext(h));
+  assert.deepEqual(flight(state), [[2], "base-repair", 3]);
+  ({ result, state } = await landAndStartNext(h));
+  assert.deepEqual(flight(state), [[3], "base-repair", 3], "repairs leave the count as it is");
+  assert.deepEqual(laneNotes(result), []);
+});
+
+test("a base repair is never held: without a hotfix waiting it goes ahead of the FIFO, whatever the count", async () => {
+  const h = capped(2);
+  await seedState(h, { laneStreak: 5 });
+  repair(h, 2);
+  h.addPr(10);
+  const { result, state } = await tick(h);
   assert.deepEqual(flight(state), [[2], "base-repair", 5]);
   assert.deepEqual(laneNotes(result), []);
+});
+
+// ───────────────────────────────────────── shadow mode ─────────────────────────────────────────
+
+test("shadow mode: the cap orders the would-land batches the same way", async () => {
+  const h = createHarness({ mode: "shadow" });
+  h.config.lanes = { ...h.config.lanes, maxConsecutive: 2 };
+  for (const n of [1, 2, 3]) hotfix(h, n);
+  h.addPr(10);
+  h.addPr(11);
+  /** The batch in flight goes green: the next tick records it as would-land and starts the next. */
+  const wouldLandAndStartNext = async () => {
+    const f = (await h.state()).inFlight;
+    h.runCi(f.candidateSha);
+    const ticked = await tick(h);
+    assert.ok(
+      ticked.state.history.some((e) => e.type === "would-land" && e.batchId === f.batchId),
+      `${f.batchId} would land`
+    );
+    assert.deepEqual(validateState(ticked.state), []);
+    return ticked;
+  };
+  let { result, state } = await tick(h);
+  const seen = [flight(state)];
+  const notes = [];
+  for (let i = 0; i < 3; i++) {
+    ({ result, state } = await wouldLandAndStartNext());
+    seen.push(flight(state));
+    notes.push(laneNotes(result));
+  }
+  assert.deepEqual(seen, [
+    [[1], "hotfix", 1],
+    [[2], "hotfix", 2],
+    [[10, 11], null, undefined],
+    [[3], "hotfix", 1],
+  ]);
+  assert.deepEqual(notes, [[], [HELD_FOR_FIFO(2, 2)], []]);
+  assert.deepEqual(h.world.lands, [], "shadow lands nothing");
 });
 
 /** Break the base and run a 2-PR batch into a base-red pause on BASE0. */
