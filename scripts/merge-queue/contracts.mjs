@@ -384,6 +384,10 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  * @property {{name: string, conclusion: string}[]} [failedChecks]  "checks-red": the failed
  *                              checks, named without shard suffix (as a failure signature), each
  *                              name and conclusion once
+ * @property {{name: string, conclusion: string}[]} [advisoryFailures]  "checks-green" /
+ *                              "checks-red": the failed checks of config.advisoryChecks, which
+ *                              the verdict ignored (named and listed as failedChecks); absent
+ *                              when none failed
  * @property {string} [rerun]   "checks-red": one of EVENT_RERUN_STATES
  * @property {boolean} [afterRerun]  "checks-green" / "checks-red": the verdict read the result of
  *                              a re-run of the candidate's jobs (a concluded later attempt of one
@@ -631,6 +635,7 @@ const isFailedCheck = (c) =>
  */
 const EVENT_FIELD_CHECKS = Object.freeze({
   failedChecks: (v) => Array.isArray(v) && v.every(isFailedCheck),
+  advisoryFailures: (v) => Array.isArray(v) && v.every(isFailedCheck),
   rerun: isName,
   afterRerun: isFlag,
   rerunChecks: isStringList,
