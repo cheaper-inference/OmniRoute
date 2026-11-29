@@ -247,6 +247,38 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  */
 
 /**
+ * @typedef {object} Probe  One prefix of a parallel round (QueueState.round.probes).
+ * @property {string} batchId
+ * @property {string} candidateRef
+ * @property {string} candidateSha
+ * @property {string} baseSha        the tip every probe of the round was composed on
+ * @property {string|null} treeSha
+ * @property {PrRef[]} prs           round.segment.slice(0, size)
+ * @property {number} size
+ * @property {string} startedAt
+ * @property {"testing"|"green"|"red"} status
+ */
+
+/**
+ * @typedef {object} Round  A parallel bisection round (tick startRound / processRound).
+ * @property {string} rootBatchId
+ * @property {PrRef[]} segment       the known-red set the round narrows (bisect.segments[0])
+ * @property {BisectState} bisect
+ * @property {{sha: string, refs: string[]}|null} onto  shadow stack the probes were composed on
+ * @property {string} startedAt
+ * @property {Probe[]} probes        ascending sizes, all below segment.length
+ */
+
+/**
+ * @typedef {object} Abandoned  A candidate taken out of the state; its runs are cancelled later.
+ * @property {string} batchId
+ * @property {string} candidateRef
+ * @property {string} candidateSha
+ * @property {string} at
+ * @property {string} why
+ */
+
+/**
  * @typedef {object} BisectState
  * @property {string} rootBatchId   batch that first went red
  * @property {PrRef[][]} segments   pending segments in order; segments[0] is the one under test
@@ -255,6 +287,10 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  * @property {number} steps         candidate runs spent on this bisection
  * @property {boolean} [hang]       started for a job timeout repeated on every attempt (suspected
  *                                  hanging test): a segment whose job times out is not retried
+ * @property {number[]} [knownRed]  config.parallel only: the PR numbers of a set known red when
+ *                                  composed on the current tip (a red segment, or the range a
+ *                                  parallel round left between its green and its red prefix);
+ *                                  absent otherwise and in documents written before it existed
  */
 
 /**
@@ -429,6 +465,13 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  *   automatically lifted pauses that can recur before a successful landing or manual resume
  * @property {string[]} [alertedEpisodes]  e-mail alert keys, oldest first, at most 50
  * @property {InFlight|null} inFlight
+ * @property {Round|null} [round]        config.parallel only: a parallel bisection round, its
+ *                                       prefixes in flight at once; never together with inFlight.
+ *                                       Absent otherwise (older code ignores it: it starts a new
+ *                                       root batch and its cleanup deletes the probe refs)
+ * @property {Abandoned[]} [abandoned]   candidates that left the state without a verdict the queue
+ *                                       uses (decision 14): a later tick cancels their runs, then
+ *                                       drops the entry; absent when there is none
  * @property {BaseCheck[]} baseChecks    most recent first, at most BASE_CHECK_LIMIT
  * @property {{processed: Object<string, string>}} shadow  PR number (string) → head SHA already
  *                                       settled in shadow mode: it would have landed, or live
@@ -561,7 +604,9 @@ export function storedWithdrawalCount(state) {
  * @param {boolean} labeled
  */
 export function hasQueueWork(state, labeled) {
-  return Boolean(state?.inFlight || state?.paused || storedWithdrawalCount(state) > 0 || labeled);
+  return Boolean(
+    state?.inFlight || state?.round || state?.paused || storedWithdrawalCount(state) > 0 || labeled
+  );
 }
 
 /** @returns {QueueState} */
@@ -698,6 +743,71 @@ function isValidEvent(e) {
   );
 }
 
+/** Most entries state.abandoned holds (a round abandons at most its probes but one). */
+export const ABANDONED_LIMIT = 20;
+const PROBE_STATUSES = Object.freeze(["testing", "green", "red"]);
+
+function isPrNumberList(list) {
+  return Array.isArray(list) && list.every((n) => Number.isSafeInteger(n) && n > 0);
+}
+
+function isCandidateRecord(c) {
+  return (
+    isRecord(c) &&
+    typeof c.batchId === "string" &&
+    SAFE_SEGMENT_RE.test(c.batchId) &&
+    typeof c.candidateRef === "string" &&
+    c.candidateRef.startsWith(CANDIDATE_PREFIX) &&
+    SHA_RE.test(c.candidateSha ?? "")
+  );
+}
+
+/**
+ * Optional state.round (a parallel bisection round, tick startRound): never together with an
+ * in-flight candidate; every probe a cumulative prefix of `segment` (its first `size` PRs, sizes
+ * strictly increasing and below the segment's length), all composed on the same base.
+ */
+function roundErrors(state) {
+  const r = state.round;
+  if (!isRecord(r)) return ["round"];
+  const errors = [];
+  if (state.inFlight !== null) errors.push("round: together with inFlight");
+  if (typeof r.rootBatchId !== "string" || !r.rootBatchId) errors.push("round.rootBatchId");
+  if (!isIso(r.startedAt)) errors.push("round.startedAt");
+  if (!Array.isArray(r.segment) || r.segment.length < 2) errors.push("round.segment");
+  else r.segment.forEach((pr, i) => errors.push(...prRefErrors(pr, `round.segment[${i}]`)));
+  if (!isRecord(r.bisect) || !Array.isArray(r.bisect.segments)) errors.push("round.bisect");
+  if (!Array.isArray(r.probes) || r.probes.length < 1) return [...errors, "round.probes"];
+  const segment = Array.isArray(r.segment) ? r.segment : [];
+  let size = 0;
+  r.probes.forEach((p, i) => {
+    const at = `round.probes[${i}]`;
+    if (!isCandidateRecord(p)) errors.push(at);
+    if (!PROBE_STATUSES.includes(p?.status)) errors.push(`${at}.status`);
+    if (!isIso(p?.startedAt)) errors.push(`${at}.startedAt`);
+    if (!SHA_RE.test(p?.baseSha ?? "") || p.baseSha !== r.probes[0].baseSha) {
+      errors.push(`${at}.baseSha`);
+    }
+    if (!Number.isSafeInteger(p?.size) || p.size <= size || p.size >= segment.length) {
+      errors.push(`${at}.size`);
+    } else size = p.size;
+    const prefix = segment.slice(0, p?.size ?? 0);
+    const prs = Array.isArray(p?.prs) ? p.prs : [];
+    if (prs.length !== prefix.length || prs.some((pr, j) => pr?.n !== prefix[j].n)) {
+      errors.push(`${at}.prs`);
+    }
+  });
+  return errors;
+}
+
+/** Optional state.abandoned: candidates whose runs a later tick cancels (tick cancelAbandoned). */
+function abandonedErrors(list) {
+  if (!Array.isArray(list) || list.length > ABANDONED_LIMIT) return ["abandoned"];
+  return list.flatMap((a, i) =>
+    isCandidateRecord(a) && isIso(a.at) && typeof a.why === "string" ? [] : [`abandoned[${i}]`]
+  );
+}
+
 /**
  * Structural validation of a state document read from STATE_BRANCH.
  * @returns {string[]} errors (empty = valid)
@@ -806,6 +916,11 @@ export function validateState(state) {
       }
     }
   }
+  if (state.inFlight?.bisect?.knownRed !== undefined) {
+    if (!isPrNumberList(state.inFlight.bisect.knownRed)) errors.push("inFlight.bisect.knownRed");
+  }
+  if (state.round !== undefined && state.round !== null) errors.push(...roundErrors(state));
+  if (state.abandoned !== undefined) errors.push(...abandonedErrors(state.abandoned));
   if (!Array.isArray(state.baseChecks)) errors.push("baseChecks");
   if (!isRecord(state.shadow) || !isRecord(state.shadow.processed)) errors.push("shadow");
   const c = state.counters;

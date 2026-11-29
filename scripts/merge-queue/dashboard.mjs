@@ -126,13 +126,39 @@ function median(sorted) {
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
+/**
+ * The candidate the dashboard and the health check read as in flight: state.inFlight, or, while
+ * a parallel bisection round runs (state.round), the round as one candidate (its smallest prefix,
+ * holding the round's whole segment and started when the round started).
+ * @param {QueueState|null} state
+ */
+export function flightOf(state) {
+  if (state?.inFlight) return state.inFlight;
+  const round = state?.round;
+  const first = round?.probes?.[0];
+  if (!first) return null;
+  return {
+    batchId: first.batchId,
+    kind: "batch",
+    candidateRef: first.candidateRef,
+    candidateSha: first.candidateSha,
+    baseSha: first.baseSha,
+    treeSha: first.treeSha ?? null,
+    prs: round.segment,
+    stage: "testing",
+    startedAt: round.startedAt,
+    attempts: 0,
+    bisect: round.bisect ?? null,
+  };
+}
+
 /** PR number → labeledAt known from the in-flight candidate (and its bisection / parked red). */
 function knownApprovals(state) {
   const map = new Map();
   const add = (prs) => {
     for (const pr of prs ?? []) if (pr?.labeledAt) map.set(pr.n, pr.labeledAt);
   };
-  const f = state?.inFlight;
+  const f = flightOf(state);
   if (f) {
     add(f.prs);
     for (const seg of f.bisect?.segments ?? []) add(seg);
@@ -419,7 +445,7 @@ function healthVerdict({ state, queue, config, now }) {
     }
   }
 
-  const f = state?.inFlight ?? null;
+  const f = flightOf(state);
   const hold = f?.freezeHold ?? null;
   const held = Boolean(hold) && hold.endedAt === undefined;
   const heldText = held
@@ -938,7 +964,7 @@ export function renderDashboard(input) {
     if (withdrawals) out.push(withdrawals, "");
     const stopped = stoppedRepairLines(state, config);
     if (stopped.length) out.push(...stopped, "");
-    out.push("### In flight", "", ...renderInFlight(state?.inFlight, link, state?.history), "");
+    out.push("### In flight", "", ...renderInFlight(flightOf(state), link, state?.history), "");
     out.push(
       ...(queueRead
         ? [

@@ -114,6 +114,8 @@ const ConfigSchema = z
         maxConsecutive: z.number().int().min(1).optional(),
       })
       .optional(),
+    // optional: how many cumulative prefixes one bisection round tests at once (1 = serial)
+    parallel: z.strictObject({ prefixes: z.number().int().min(1).max(4) }).optional(),
     mode: z.enum(["shadow", "live"]),
     // optional: who performs the queue's comments, label removals and issue writes
     voice: z.enum(["app", "owner"]).default("app"),
@@ -762,6 +764,15 @@ const MUTATIONS = {
   "valid: windowFloor equal to minSize": (c) => (c.batch.windowFloor = c.batch.minSize),
   "valid: onRed left out (default halve)": (c) => delete c.batch.onRed,
   "valid: onRed halve": (c) => (c.batch.onRed = "halve"),
+  "valid: parallel left out (serial halves)": (c) => delete c.parallel,
+  "valid: parallel with 1 prefix": (c) => (c.parallel = { prefixes: 1 }),
+  "valid: parallel with 4 prefixes": (c) => (c.parallel = { prefixes: 4 }),
+  "parallel with 5 prefixes": (c) => (c.parallel = { prefixes: 5 }),
+  "parallel with 0 prefixes": (c) => (c.parallel = { prefixes: 0 }),
+  "parallel with a fractional count": (c) => (c.parallel = { prefixes: 2.5 }),
+  "parallel without prefixes": (c) => (c.parallel = {}),
+  "parallel with an unknown key": (c) => (c.parallel = { prefixes: 2, stack: 2 }),
+  "parallel not an object": (c) => (c.parallel = 3),
   "valid: zero wait and zero retries": (c) => {
     c.batch.maxWaitMinutes = 0;
     c.infraRetries = 0;

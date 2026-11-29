@@ -88,6 +88,7 @@ const WRITE_METHODS = [
   "deleteBranch",
   "dispatchWorkflow",
   "rerunFailedJobs",
+  "cancelWorkflowRun",
 ];
 
 /**
@@ -447,6 +448,18 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
      * later, when the attempt concludes (h.rerunCi). With `gh.rerunHidden` the call is accepted and
      * the run still shows its completed attempt (the re-run has not started).
      */
+    /** Cancels a workflow run still in progress (it concludes "cancelled"); 409 once completed. */
+    async cancelWorkflowRun(runId) {
+      write("cancelWorkflowRun", [runId]);
+      const run = gh.workflowRuns.find((r) => r.id === runId);
+      if (!run || run.status === "completed") {
+        throw Object.assign(new Error(`POST /actions/runs/${runId}/cancel → 409`), {
+          name: "GitHubError",
+          status: 409,
+        });
+      }
+      Object.assign(run, { status: "completed", conclusion: "cancelled" });
+    },
     async rerunFailedJobs(runId) {
       write("rerunFailedJobs", [runId]);
       const run = gh.workflowRuns.find((r) => r.id === runId);

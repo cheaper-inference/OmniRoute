@@ -53,12 +53,17 @@ const OPTIONAL_CONFIG_KEYS = [
   "lanes",
   "voice",
   "parkedLabel",
+  "parallel",
 ];
 const DEFAULT_VOICE = "app";
 /** Label keys of `lanes` (both required when `lanes` is present). */
 const LANE_KEYS = ["hotfixLabel", "baseRepairLabel"];
 /** Optional key of `lanes`: the most hotfix batches in a row (left out: no cap). */
 const LANE_CAP_KEY = "maxConsecutive";
+/** Keys of the optional `parallel` block (left out: one candidate in flight, serial halves). */
+const PARALLEL_KEYS = ["prefixes"];
+/** Most prefixes a parallel bisection round may hold (bisect.MAX_PARALLEL_PREFIXES). */
+const MAX_PARALLEL_PREFIXES = 4;
 /** Re-runs of a red candidate's failed jobs before it is classified (tick onRed): once. */
 const DEFAULT_FLAKY_RERUNS = 1;
 /**
@@ -274,10 +279,33 @@ function validateLanes(raw, errors) {
  *                                             (state.laneStreak) a FIFO batch that can start goes
  *                                             before the next hotfix (tick startBatch); a base
  *                                             repair is neither held nor promoted
+ * @property {{prefixes: number}} [parallel] optional, absent by default (= prefixes 1): how
+ *                                             many cumulative prefixes of a known-red segment
+ *                                             one bisection round tests at the same time (tick
+ *                                             startRound), 1 to 4; 1 = serial halves
  * @property {"shadow"|"live"} mode
  * @property {"app"|"owner"} voice             optional, default "app": whose token posts the queue's
  *                                             comments, removes its labels and writes its issues
  */
+
+/**
+ * Validate the optional `parallel` block of `raw`: `prefixes` = how many cumulative prefixes of
+ * a known-red segment one bisection round tests at the same time (tick startRound), an integer
+ * from 1 (serial halves, the behaviour without the block) to MAX_PARALLEL_PREFIXES. Left out,
+ * the key stays absent and the tick reads 1.
+ */
+function validateParallel(raw, errors) {
+  const parallel = raw.parallel;
+  if (parallel === undefined) return;
+  if (!isRecord(parallel)) {
+    errors.push("parallel: expected an object {prefixes}");
+    return;
+  }
+  for (const key of Object.keys(parallel)) {
+    if (!PARALLEL_KEYS.includes(key)) errors.push(`parallel.${key}: unknown key`);
+  }
+  positiveInt(parallel.prefixes, "parallel.prefixes", errors, { max: MAX_PARALLEL_PREFIXES });
+}
 
 /**
  * @param {unknown} raw
@@ -439,6 +467,7 @@ export function validateConfig(raw) {
   }
   stringList(raw.protectedPaths, "protectedPaths", errors, { min: 1 });
   const lanes = validateLanes(raw, errors);
+  validateParallel(raw, errors);
   const parkedLabel = raw.parkedLabel === undefined ? "omni-queue-parked" : raw.parkedLabel;
   if (typeof parkedLabel !== "string" || !LABEL_RE.test(parkedLabel)) {
     errors.push("parkedLabel: invalid");
