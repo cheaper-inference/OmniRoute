@@ -208,7 +208,7 @@ import {
 } from "./dashboard.mjs";
 import * as eligibilityModule from "./eligibility.mjs";
 import { createGit } from "./gitexec.mjs";
-import { createGitHubClient } from "./github.mjs";
+import { createGitHubClient, readLandingFiles } from "./github.mjs";
 import * as landModule from "./land.mjs";
 import { readQueueRefsProtection } from "./refs-guard.mjs";
 import { StateConflictError, createStateStore, updateStateWithRetry } from "./state.mjs";
@@ -4306,6 +4306,19 @@ class Tick {
       await this.gh.listCommitStatuses(pull.headSha),
     ];
     this.pullFiles.set(pull.number, { head: pull.headSha, files: manifest.files });
+    // With protectedSurfaceFromBase: what merging the head into the base tip, read here, changes
+    // (eligibility.protectedSurfaceFiles). A diff GitHub cut short leaves landingFiles out, and the
+    // surface counts as incomplete (protected label required). A read error, or a comparison made
+    // against another tip, throws: snapshotQueue skips the PR this tick, revalidate fails the tick.
+    const landing = this.config.protectedSurfaceFromBase
+      ? await readLandingFiles(this.gh, await this.gh.getBranchSha(pull.baseRef), pull.headSha)
+      : null;
+    if (landing?.why) {
+      this.note(
+        `#${pull.number}: diff from the tip of ${pull.baseRef} to ${head12(pull.headSha)} ` +
+          `incomplete (${landing.why}): protected-approved required`
+      );
+    }
     const gates = greenCheck ? (this.config.prChecksRequired ?? []) : [];
     const wantGreen = greenCheck && this.config.preferGreenPrChecks;
     const runs = wantGreen || gates.length ? await this.gh.listCheckRuns(pull.headSha) : null;
@@ -4333,6 +4346,7 @@ class Tick {
       // may hide a protected path, so eligibility then requires protected-approved.
       filesComplete:
         Number.isSafeInteger(pull.changedFiles) && manifest.listed >= pull.changedFiles,
+      ...(landing?.files ? { landingFiles: landing.files } : {}),
       timeline,
       headStatuses,
       prGreenCheck,

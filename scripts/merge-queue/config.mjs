@@ -53,6 +53,7 @@ const OPTIONAL_CONFIG_KEYS = [
   "lanes",
   "voice",
   "parkedLabel",
+  "protectedSurfaceFromBase",
 ];
 const DEFAULT_VOICE = "app";
 /** Label keys of `lanes` (both required when `lanes` is present). */
@@ -263,6 +264,11 @@ function validateLanes(raw, errors) {
  * @property {string[]} prChecksRequired       optional, default []: PR-level checks that must be
  *                                             green on a PR's head before it can enter a batch
  * @property {string[]} protectedPaths         globs (contracts.matchesGlob) of protected surfaces
+ * @property {boolean} protectedSurfaceFromBase optional, default false: judge protectedPaths on
+ *                                             the three-dot diff from the current base tip to
+ *                                             the PR head (what landing changes) instead of the
+ *                                             PR's file list; a diff GitHub cuts short or a
+ *                                             failed read falls back to the file list
  * @property {{hotfixLabel: string, baseRepairLabel: string, maxConsecutive?: number}|null} lanes
  *                                             optional, default null
  *                                             (no lanes): the label of each lane (eligibility
@@ -438,6 +444,12 @@ export function validateConfig(raw) {
       errors.push("prChecksRequired: duplicate check names");
   }
   stringList(raw.protectedPaths, "protectedPaths", errors, { min: 1 });
+  // Left out = false (the PR's file list), and the key stays absent from the config.
+  if (
+    Object.hasOwn(raw, "protectedSurfaceFromBase") &&
+    typeof raw.protectedSurfaceFromBase !== "boolean"
+  )
+    errors.push("protectedSurfaceFromBase: expected boolean");
   const lanes = validateLanes(raw, errors);
   const parkedLabel = raw.parkedLabel === undefined ? "omni-queue-parked" : raw.parkedLabel;
   if (typeof parkedLabel !== "string" || !LABEL_RE.test(parkedLabel)) {

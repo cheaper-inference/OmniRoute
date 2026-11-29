@@ -55,7 +55,7 @@ import {
   validateState,
 } from "./contracts.mjs";
 import { createGit } from "./gitexec.mjs";
-import { createGitHubClient } from "./github.mjs";
+import { createGitHubClient, readLandingFiles } from "./github.mjs";
 import {
   ArchiveRangeError,
   archiveRange,
@@ -717,6 +717,10 @@ async function cmdWhy(ctx) {
     gh.listIssues({ labels: [FREEZE_LABEL], state: "open" }),
   ]);
   const state = isManagedBase(config, pull.baseRef) ? await loadState(gh, pull.baseRef) : null;
+  // As Tick.snapshotPull: the landing files only with protectedSurfaceFromBase.
+  const landing = config.protectedSurfaceFromBase
+    ? await readLandingFiles(gh, await gh.getBranchSha(pull.baseRef), pull.headSha)
+    : null;
   const snapshot = {
     number: pull.number,
     state: pull.state,
@@ -730,6 +734,7 @@ async function cmdWhy(ctx) {
     mergeable: pull.mergeable,
     mergeableState: pull.mergeableState,
     files,
+    ...(landing?.files ? { landingFiles: landing.files } : {}),
     timeline,
     headStatuses,
     prGreenCheck: prGreenState(checkRuns, config.prGreenCheck),
@@ -761,6 +766,11 @@ async function cmdWhy(ctx) {
       `${a.labeledAt ? ` at ${fmtTime(a.labeledAt)}` : ""}${a.reason ? ` (${a.reason})` : ""}`
   );
   out(`protected surface: ${verdict.protectedSurface ? "yes" : "no"}`);
+  if (landing?.files) {
+    out(`  judged on the diff from the tip of ${pull.baseRef} (${landing.files.length} file(s))`);
+  } else if (landing) {
+    out(`  diff from the tip of ${pull.baseRef} incomplete (${landing.why}): treated as protected`);
+  }
   out(`${config.prGreenCheck} on head: ${snapshot.prGreenCheck ?? "none"}`);
   const gates = Object.entries(snapshot.prChecks);
   out(
