@@ -1,7 +1,7 @@
 // Wiring of the candidate-only test retry (scripts/ci/run-tests-with-retry.mjs): which
 // event turns it on, and that the scripts it wraps still run what they ran before.
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -53,6 +53,25 @@ test("the unit shard step keeps its command, its exit trap and its coverage vari
   assert.ok(unitStep.run.trimEnd().endsWith("npm run test:unit:ci:shard"));
   assert.ok(unitStep.run.startsWith("trap 'status=$?; "));
   assert.match(unitStep.run, /NODE_V8_COVERAGE="\$GITHUB_WORKSPACE\/coverage-shard" \\\n/);
+});
+
+test("Vitest repeats a failed test once, with the annotations, only on a candidate push", () => {
+  const job = jobs["test-vitest"];
+  const flags = "--retry=1 --reporter=./scripts/ci/vitest-retry-reporter.mjs";
+  assert.equal(job.env.VITEST_RETRY_ARGS, "${{ " + CANDIDATE_PUSH + " && '" + flags + "' || '' }}");
+  assert.ok(existsSync(join(ROOT, "scripts/ci/vitest-retry-reporter.mjs")));
+  // With the variable empty, each command is the one the step ran before.
+  const commands = job.steps
+    .filter((step) => step.run?.includes("npm run test:vitest"))
+    .map((step) => step.run.split("\n").filter((line) => line && !line.startsWith("#")));
+  const junit = " -- --reporter=default --reporter=junit --outputFile.junit=trunk-junit/";
+  assert.deepEqual(commands, [
+    ["npm run test:vitest" + junit + "vitest-mcp.xml $VITEST_RETRY_ARGS"],
+    ["npm run test:vitest:ui" + junit + "vitest-ui.xml $VITEST_RETRY_ARGS"],
+  ]);
+  assert.ok(
+    !read(".github/workflows/ci.yml").replace(job.env.VITEST_RETRY_ARGS, "").includes(flags)
+  );
 });
 
 for (const [name, unsharded] of [
