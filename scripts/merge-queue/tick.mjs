@@ -745,6 +745,8 @@ class Tick {
     this.shadow = this.config.mode !== "live";
     this.violations = [];
     this.gh = this.dryRun ? readOnlyGitHub(deps.gh, this.violations) : deps.gh;
+    /** Rate-limited responses before this tick: one more makes readSnapshots read in series. */
+    this.rateLimitHitsAtStart = this.rateLimitHits();
     /** landing.actor "owner": the landing itself runs with the owner's token, the rest with the App's. */
     this.ownerLands = this.config.landing?.actor === "owner";
     const landGh = this.ownerLands ? (deps.landGh ?? null) : null;
@@ -4471,8 +4473,10 @@ class Tick {
    * label removals) still run one PR at a time, after the reads.
    */
   async readSnapshots(labeled) {
-    const limit = this.config.snapshotConcurrency ?? SNAPSHOT_CONCURRENCY_DEFAULT;
-    if (limit <= 1) return (summary) => this.snapshotPull(summary.number);
+    const configured = this.config.snapshotConcurrency ?? SNAPSHOT_CONCURRENCY_DEFAULT;
+    if (configured <= 1) return (summary) => this.snapshotPull(summary.number);
+    // One PR at a time from the first rate-limited response of this tick to its end.
+    const limit = () => (this.rateLimitHits() > this.rateLimitHitsAtStart ? 1 : configured);
     const results = await settleWithLimit(labeled, limit, async (summary) => {
       const notes = [];
       try {
@@ -4489,6 +4493,11 @@ class Tick {
       if (error) throw error;
       return pr;
     };
+  }
+
+  /** Rate-limited responses the App's client received (github.rateLimitHits; 0 for a fake). */
+  rateLimitHits() {
+    return this.gh.rateLimitHits?.() ?? 0;
   }
 
   async pruneParked(pulls) {
@@ -5695,6 +5704,7 @@ export function createTickDeps(env, overrides = {}) {
     apiUrl: env.GITHUB_API_URL || undefined,
     botLogin: `${config.appSlug}[bot]`,
     log,
+    sharedRateLimitPause: true,
   });
   const owner = config.landing.actor === "owner";
   // Explicit override (tests/sandbox) > the owner's landing identity > the bot user the workflow
@@ -5731,6 +5741,7 @@ export function createTickDeps(env, overrides = {}) {
         apiUrl: env.GITHUB_API_URL || undefined,
         botLogin: `${config.appSlug}[bot]`,
         log,
+        sharedRateLimitPause: true,
       })
     : null;
   const landGh = !owner ? gh : ownerGh;

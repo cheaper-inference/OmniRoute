@@ -283,7 +283,7 @@ function validateLanes(raw, errors) {
  *                                             before the next hotfix (tick startBatch); a base
  *                                             repair is neither held nor promoted
  * @property {"shadow"|"live"} mode
- * @property {number} [snapshotConcurrency]    optional, default 8 (pool.mjs), at most 10: labeled
+ * @property {number} [snapshotConcurrency]    optional, default 4 (pool.mjs), at most 10: labeled
  *                                             PRs the tick reads at once (1 = one at a time)
  * @property {"full"|"batch"} [inFlightSnapshot] optional, default "full": with a candidate in
  *                                             flight, read every labeled PR or only the batch's

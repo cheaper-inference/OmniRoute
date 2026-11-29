@@ -117,7 +117,7 @@ const ConfigSchema = z
     mode: z.enum(["shadow", "live"]),
     // optional: who performs the queue's comments, label removals and issue writes
     voice: z.enum(["app", "owner"]).default("app"),
-    // optional: labeled PRs a tick reads at once (default 8, pool.mjs)
+    // optional: labeled PRs a tick reads at once (default 4, pool.mjs)
     snapshotConcurrency: z.number().int().min(1).max(10).optional(),
     // optional: with a candidate in flight, read every labeled PR or only the batch's
     inFlightSnapshot: z.enum(["full", "batch"]).optional(),
@@ -770,7 +770,7 @@ const MUTATIONS = {
     c.batch.maxWaitMinutes = 0;
     c.infraRetries = 0;
   },
-  "valid: snapshotConcurrency left out (default 8)": (c) => delete c.snapshotConcurrency,
+  "valid: snapshotConcurrency left out (default 4)": (c) => delete c.snapshotConcurrency,
   "valid: snapshotConcurrency 1 (one PR at a time)": (c) => (c.snapshotConcurrency = 1),
   "valid: snapshotConcurrency 10": (c) => (c.snapshotConcurrency = 10),
   "invalid: snapshotConcurrency 0": (c) => (c.snapshotConcurrency = 0),

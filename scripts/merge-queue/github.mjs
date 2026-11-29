@@ -623,6 +623,7 @@ export function createGitHubClient(options) {
     nowMs = () => Date.now(),
     botLogin,
     requestTimeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
+    sharedRateLimitPause = false,
   } = options ?? {};
   if (!token || typeof token !== "string") throw new Error("createGitHubClient: token required");
   const m = /^([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/.exec(String(repository ?? ""));
@@ -631,6 +632,40 @@ export function createGitHubClient(options) {
   const apiBase = String(apiUrl).replace(/\/+$/, "");
   const apiOrigin = new URL(apiBase).origin;
   const apiPrefix = new URL(apiBase).pathname.replace(/\/+$/, "");
+  /**
+   * Shared rate-limit pause. A rate-limited response (isRateLimited: 429, or a 403 with
+   * Retry-After, x-ratelimit-remaining 0 or a rate-limit message) holds EVERY request of this
+   * client until the wait it asks for (retryDelayMs) has passed, not only the refused one:
+   * readers running side by side (tick readSnapshots) would otherwise each send a request into
+   * the same limit window, and GitHub asks for requests in series there. A request that would
+   * have to wait longer than maxDelayMs, or that may not be retried (retry: false), is not sent:
+   * it throws a rate-limited GitHubError at once, as the refused request does. rateLimitHits
+   * counts the rate-limited responses (the tick reads one PR at a time after one). Only with
+   * options.sharedRateLimitPause (the tick's clients, createTickDeps); otherwise each request
+   * backs off alone, as before.
+   */
+  let pausedUntilMs = 0;
+  let rateLimitHits = 0;
+  /** @param {number} after the pause the caller already waited out itself (its own retry) */
+  async function awaitSharedPause(method, shown, retry, after) {
+    if (!sharedRateLimitPause || pausedUntilMs <= after) return;
+    const wait = pausedUntilMs - nowMs();
+    if (wait <= 0) return;
+    if (wait > maxDelayMs || !retry) {
+      const seconds = Math.ceil(wait / 1000);
+      throw markRateLimited(
+        new GitHubError(
+          429,
+          method,
+          shown,
+          `not sent: this client is rate-limited for ${seconds} s more (another request hit the limit)`
+        ),
+        true
+      );
+    }
+    log(`${method} ${shown}: waits ${wait} ms for the rate limit another request hit`);
+    await sleep(wait);
+  }
   /** HTTP requests sent to the API, by "METHOD route" (apiRoute): every attempt, retries too. */
   const calls = new Map();
   const countCall = (method, url) => {
@@ -678,9 +713,11 @@ export function createGitHubClient(options) {
       headers["Content-Type"] = "application/json";
       payload = JSON.stringify(body);
     }
+    let waitedOut = 0;
     for (let attempt = 0; ; attempt++) {
       let res;
       let text;
+      await awaitSharedPause(method, shown, retry, waitedOut);
       try {
         // The signal also bounds reading the body: a stalled response cannot hold the tick.
         const bound = AbortSignal.timeout(timeoutMs);
@@ -715,6 +752,15 @@ export function createGitHubClient(options) {
       }
       // A rate-limited request was not processed, so it is always safe to replay.
       const rateLimited = isRateLimited(status, res.headers, data);
+      if (rateLimited) {
+        rateLimitHits += 1;
+        const pause = retryDelayMs(attempt, res.headers, {
+          baseDelayMs,
+          maxDelayMs,
+          nowMs: nowMs(),
+        });
+        pausedUntilMs = Math.max(pausedUntilMs, nowMs() + pause);
+      }
       const retryable = retry && ((status >= 500 && retryServerErrors) || rateLimited);
       if (retryable && attempt < maxRetries) {
         const delay = retryDelayMs(attempt, res.headers, {
@@ -738,6 +784,8 @@ export function createGitHubClient(options) {
           );
         }
         log(`${method} ${shown} → ${status}; retry ${attempt + 1}/${maxRetries} in ${delay} ms`);
+        // Its own wait covers the shared pause it set: not waited twice.
+        waitedOut = pausedUntilMs;
         await sleep(delay);
         continue;
       }
@@ -824,6 +872,11 @@ export function createGitHubClient(options) {
     /** Requests sent so far by this client, per "METHOD route" (a copy). */
     apiCalls() {
       return Object.fromEntries(calls);
+    },
+
+    /** Rate-limited responses this client received so far (see awaitSharedPause). */
+    rateLimitHits() {
+      return rateLimitHits;
     },
 
     async listOpenPulls({ base } = {}) {
@@ -1230,6 +1283,8 @@ export function createGitHubClient(options) {
       // One signal bounds both requests and the reading of the body; the caller may abort it.
       const bound = AbortSignal.timeout(timeoutMs);
       const signal = callerSignal ? AbortSignal.any([bound, callerSignal]) : bound;
+      // Tried once: under a shared rate-limit pause it is not sent at all.
+      await awaitSharedPause("GET", shown, false, 0);
       const failure = (error) => {
         const timedOut = error?.name === "TimeoutError" || error?.name === "AbortError";
         const why = timedOut ? `timed out after ${timeoutMs} ms` : redact(error?.message ?? error);
