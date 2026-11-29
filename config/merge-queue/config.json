@@ -50,7 +50,7 @@
     "No new ESLint warnings",
     "Docs Gates (fast-path)"
   ],
-  "confirmedRetryChecks": [],
+  "confirmedRetryChecks": ["Unit Tests"],
   "reuse": { "enabled": false, "maxAgeMinutes": 120 },
   "dependsOn": false,
   "preferGreenPrChecks": true,
@@ -62,7 +62,7 @@
     "maxConsecutive": 2
   },
   "parallel": {
-    "prefixes": 1,
+    "prefixes": 3,
     "stacked": 1
   },
   "protectedPaths": [
@@ -86,9 +86,9 @@
     "config/merge-queue/**",
     ".mergify.yml"
   ],
-  "protectedSurfaceFromBase": false,
+  "protectedSurfaceFromBase": true,
   "mode": "live",
   "voice": "owner",
   "snapshotConcurrency": 4,
-  "inFlightSnapshot": "full"
+  "inFlightSnapshot": "batch"
 }
