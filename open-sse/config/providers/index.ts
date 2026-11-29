@@ -71,6 +71,7 @@ import { oneminaiProvider } from "./registry/oneminai/index.ts";
 import { nvidiaProvider } from "./registry/nvidia/index.ts";
 import { api_airforceProvider } from "./registry/api-airforce/index.ts";
 import { mistralProvider } from "./registry/mistral/index.ts";
+import { mistralVibeProvider } from "./registry/mistral-vibe/index.ts";
 import { togetherProvider } from "./registry/together/index.ts";
 import { cohereProvider } from "./registry/cohere/index.ts";
 import { cursorProvider, cursor_apiProvider } from "./registry/cursor/index.ts";
@@ -373,6 +374,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   nvidia: nvidiaProvider,
   "api-airforce": api_airforceProvider,
   mistral: mistralProvider,
+  "mistral-vibe": mistralVibeProvider,
   together: togetherProvider,
   cohere: cohereProvider,
   cursor: cursorProvider,

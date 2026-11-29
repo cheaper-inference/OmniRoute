@@ -8,6 +8,10 @@ import {
   resolveGrokBuildConfigPath,
 } from "@/shared/services/grokBuildConfig";
 import {
+  parseMistralVibeConfig,
+  resolveMistralVibeConfigPath,
+} from "@/shared/services/mistralVibeConfig";
+import {
   hasOmniRoutePiProvider,
   hasUnownedOmniRoutePiProvider,
   readPiModelsJson,
@@ -52,7 +56,9 @@ export async function checkToolConfigStatus(
       _configPathOverride ??
       (toolId === "grok-build"
         ? resolveGrokBuildConfigPath(process.env, getCliConfigHome())
-        : getCliPrimaryConfigPath(toolId));
+        : toolId === "mistral-vibe"
+          ? resolveMistralVibeConfigPath(process.env)
+          : getCliPrimaryConfigPath(toolId));
     if (!configPath) return "unknown";
 
     const content = await fs.readFile(configPath, "utf-8");
@@ -64,6 +70,14 @@ export async function checkToolConfigStatus(
         settings.model.api_backend === "chat_completions"
         ? "configured"
         : "not_configured";
+    }
+
+    if (toolId === "mistral-vibe") {
+      const settings = parseMistralVibeConfig(content);
+      if (!settings.hasOmniRoute || !settings.provider?.api_base) {
+        return "not_configured";
+      }
+      return entryStatus(settings.provider.api_base);
     }
 
     // Codex uses TOML config — parse as raw text, not JSON

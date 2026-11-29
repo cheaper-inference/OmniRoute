@@ -25,6 +25,11 @@ import {
   MINIMAX_CODE_SCOPE,
   resolveMinimaxCodeAccountBase,
 } from "@omniroute/open-sse/config/minimaxCode.ts";
+import {
+  MISTRAL_VIBE_BUDGET_URL,
+  MISTRAL_VIBE_SIGN_IN_URL,
+  MISTRAL_VIBE_WHOAMI_URL,
+} from "@omniroute/open-sse/config/mistralVibe.ts";
 import { resolvePublicCred } from "@omniroute/open-sse/utils/publicCreds.ts";
 import { CURSOR_AGENT_CLI_VERSION } from "@omniroute/open-sse/utils/cursorAgentCliVersionPin.ts";
 import { buildGitLabOAuthEndpoints, GITLAB_DUO_DEFAULT_BASE_URL } from "../gitlab";
@@ -226,6 +231,23 @@ export const MUSE_CODE_CONFIG = {
   deviceCodeUrl: "https://auth.meta.com/oidc/device/authorization/",
   tokenUrl: "https://auth.meta.com/oidc/device/token/",
   mintUrl: "https://api.meta.ai/muse-code/key",
+};
+
+// Mistral Vibe CLI — Browser Sign-In (no client_id, no redirect).
+//
+// The console runs the sign-in process server-side; the user confirms it on a
+// console.mistral.ai page. `flowType` is "device_code" so the dashboard's
+// existing sign-in panel drives it, but the grant is Vibe's own: the PKCE
+// verifier/challenge pair gates the exchange, nothing else. No `clientId` is
+// embedded (there is none to embed) and everything the flow needs is derived
+// from these three URLs — see open-sse/config/mistralVibe.ts.
+export const MISTRAL_VIBE_CONFIG = {
+  signInUrl: MISTRAL_VIBE_SIGN_IN_URL,
+  whoamiUrl: MISTRAL_VIBE_WHOAMI_URL,
+  budgetUrl: MISTRAL_VIBE_BUDGET_URL,
+  codeChallengeMethod: "S256",
+  // Vibe sends 64 random bytes base64url (128 chars) as the verifier.
+  pkceVerifierBytes: 64,
 };
 
 // MiniMax Code OAuth Configuration (Device Code Flow, RFC 8628 + S256-PKCE).
@@ -626,5 +648,6 @@ export const PROVIDERS = {
   ZED_HOSTED: "zed-hosted",
   MUSE_CODE: "muse-code",
   MINIMAX_CODE: "minimax-code",
+  MISTRAL_VIBE: "mistral-vibe",
   COPILOT_M365_WEB: "copilot-m365-web",
 };

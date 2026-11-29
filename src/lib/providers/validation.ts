@@ -505,7 +505,10 @@ export async function validateProviderApiKey({
       return await validateOpenAILikeProvider({
         apiKey,
         baseUrl,
-        headers: entry.headers || {},
+        headers: {
+          ...(entry.headers || {}),
+          ...(entry.extraHeaders || {}),
+        },
         providerSpecificData,
         modelId,
         modelsUrl: usesAlibabaRegionalEndpoint ? "" : entry.testKeyModelsUrl || entry.modelsUrl,

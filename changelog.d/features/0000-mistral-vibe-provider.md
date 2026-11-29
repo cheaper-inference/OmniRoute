@@ -1,0 +1,1 @@
+- **feat(providers):** add Mistral Vibe CLI (`mistral-vibe`, alias `mvibe`) as an OAuth provider with ACP (`vibe-acp`) and direct HTTP transports, browser PKCE sign-in, `$VIBE_HOME/.env` import, `config.toml` CLI setup, and opt-in `MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED` attribution

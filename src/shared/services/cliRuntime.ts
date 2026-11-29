@@ -8,6 +8,8 @@ import { getPiModelsPath } from "./piConfig";
 import { getCachedLoginShellPath, mergeShellPath } from "./loginShellPath";
 import { withSettingsFallback } from "./cliInstallFallback";
 import { GROK_BUILD_RUNTIME_ENTRY, AMP_RUNTIME_ENTRY } from "./cliRuntimeGrokBuild";
+import { MISTRAL_VIBE_RUNTIME_ENTRY } from "./cliRuntimeMistralVibe";
+import { resolveMistralVibeConfigPath } from "./mistralVibeConfig";
 import { WHYCODES_RUNTIME_ENTRY } from "./cliRuntimeWhyCodes";
 import { isLocationTrusted, findKnownPathMatch } from "./cliRuntimeKnownPath";
 import { buildHealthcheckPath } from "./cliRuntimeHealthcheckPath";
@@ -356,6 +358,7 @@ const CLI_TOOLS: Record<string, any> = {
       authProfiles: "auth-profiles",
     },
   },
+  "mistral-vibe": MISTRAL_VIBE_RUNTIME_ENTRY,
   whycodes: WHYCODES_RUNTIME_ENTRY,
 };
 
@@ -672,6 +675,12 @@ export const getKnownToolPaths = (toolId: string): string[] => {
     omp: [
       ["omp.cmd", "omp"],
       ["omp.exe", "omp"],
+    ],
+    "mistral-vibe": [
+      ["vibe.exe", "vibe"],
+      ["vibe.cmd", "vibe"],
+      ["vibe-acp.exe", "vibe-acp"],
+      ["vibe-acp.cmd", "vibe-acp"],
     ],
   };
 
@@ -1182,6 +1191,13 @@ export const getCliConfigPaths = (toolId: string) => {
   if (toolId === "pi") {
     return {
       config: getPiModelsPath(),
+    };
+  }
+
+  // mistral-vibe: honours VIBE_HOME (default ~/.vibe) instead of CLI_CONFIG_HOME.
+  if (toolId === "mistral-vibe") {
+    return {
+      config: resolveMistralVibeConfigPath(),
     };
   }
 

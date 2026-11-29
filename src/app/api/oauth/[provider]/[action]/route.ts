@@ -102,6 +102,7 @@ const IMPORT_TOKEN_PROVIDERS = new Set([
   "claude",
   "antigravity",
   "agy",
+  "mistral-vibe",
 ]);
 
 /**

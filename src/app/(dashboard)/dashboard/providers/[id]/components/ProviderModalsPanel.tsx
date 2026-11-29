@@ -31,6 +31,7 @@ import { ImportCodexAuthModal, ApplyCodexAuthModal } from "./modals/ImportCodexA
 import { ImportClaudeAuthModal, ApplyClaudeAuthModal } from "./modals/ImportClaudeAuthModal";
 import ImportGrokCliAuthModal from "./modals/ImportGrokCliAuthModal";
 import { ImportAgyAuthModal } from "./modals/ImportAgyAuthModal";
+import ImportMistralVibeAuthModal from "./modals/ImportMistralVibeAuthModal";
 import { type ConnectionRowConnection } from "./ConnectionRow";
 import { type BatchTestResults } from "../hooks/useProviderConnections";
 import { type ConnectionDeleteConfirmState } from "../hooks/useConnectionDeleteConfirm";
@@ -140,6 +141,9 @@ interface ProviderModalsPanelProps {
   // Grok Build auth
   importGrokCliModalOpen: boolean;
   setImportGrokCliModalOpen: (open: boolean) => void;
+  // Mistral Vibe auth
+  importMistralVibeModalOpen?: boolean;
+  setImportMistralVibeModalOpen?: (open: boolean) => void;
   // Batch test results
   batchTestResults: BatchTestResults | null;
   setBatchTestResults: (r: BatchTestResults | null) => void;
@@ -228,6 +232,8 @@ export default function ProviderModalsPanel({
   setImportAgyModalOpen,
   importGrokCliModalOpen,
   setImportGrokCliModalOpen,
+  importMistralVibeModalOpen,
+  setImportMistralVibeModalOpen,
   batchTestResults,
   setBatchTestResults,
   emailsVisible,
@@ -455,6 +461,16 @@ export default function ProviderModalsPanel({
           onClose={() => setImportAgyModalOpen?.(false)}
           onSuccess={() => {
             setImportAgyModalOpen?.(false);
+            void fetchConnections();
+          }}
+        />
+      )}
+      {providerId === "mistral-vibe" && importMistralVibeModalOpen && (
+        <ImportMistralVibeAuthModal
+          key="import-mistral-vibe-modal"
+          onClose={() => setImportMistralVibeModalOpen?.(false)}
+          onSuccess={() => {
+            setImportMistralVibeModalOpen?.(false);
             void fetchConnections();
           }}
         />

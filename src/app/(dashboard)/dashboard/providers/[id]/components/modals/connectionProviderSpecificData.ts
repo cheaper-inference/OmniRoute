@@ -13,6 +13,11 @@ import {
   type GlmTeamQuotaFieldValues,
 } from "./glmTeamQuotaProviderData";
 
+import {
+  isMistralVibeTransportMode,
+  type MistralVibeTransportMode,
+} from "@omniroute/open-sse/config/mistralVibe.ts";
+
 type FormData = QuotaScrapingFieldValues &
   GlmTeamQuotaFieldValues & {
     accountId: string;
@@ -42,6 +47,10 @@ type FormData = QuotaScrapingFieldValues &
     tunnelId: string;
     connectorName: string;
     runtimeKey?: string;
+    vibeTransportMode?: MistralVibeTransportMode;
+    vibeHttpCallSourceAttribution?: boolean;
+    vibeAcpBinary?: string;
+    vibeHome?: string;
   };
 type ProviderSpecificData = Record<string, unknown>;
 
@@ -152,6 +161,25 @@ function assignCommandCodeZdrOnEdit(
   if (provider === "command-code") target.zdrEnabled = formData.commandCodeZdrEnabled === true;
 }
 
+export function assignMistralVibeConnectionData(
+  provider: string | undefined,
+  formData: Pick<
+    FormData,
+    "vibeTransportMode" | "vibeHttpCallSourceAttribution" | "vibeAcpBinary" | "vibeHome"
+  >,
+  target: ProviderSpecificData
+): void {
+  if (provider !== "mistral-vibe" && provider !== "mvibe") return;
+  target.transportMode = isMistralVibeTransportMode(formData.vibeTransportMode)
+    ? formData.vibeTransportMode
+    : "acp";
+  target.httpCallSourceAttribution = formData.vibeHttpCallSourceAttribution === true;
+  const acpBinary = formData.vibeAcpBinary?.trim();
+  target.acpBinary = acpBinary || null;
+  const vibeHome = formData.vibeHome?.trim();
+  target.vibeHome = vibeHome || null;
+}
+
 export function assignEditApiKeyProviderSpecificData(options: {
   provider: string;
   formData: FormData;
@@ -237,4 +265,5 @@ export function assignEditApiKeyProviderSpecificData(options: {
     o.target.connectorName = o.formData.connectorName.trim() || undefined;
   }
   assignM365RefreshToken(o.provider, o.formData, o.target);
+  assignMistralVibeConnectionData(o.provider, o.formData, o.target);
 }

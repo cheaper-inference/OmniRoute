@@ -566,6 +566,9 @@ Controls how OmniRoute discovers and launches CLI sidecars (Claude Code, Codex, 
 | `MINIMAX_CODE_REGION` | `en` | `open-sse/executors/minimaxCodeGateway.ts` | Region of the MiniMax account. It decides the account endpoint that refreshes the token and the profile directory the credential is read from. |
 | `HERMES_HOME`                     | `~/.hermes`                      | `src/lib/cli-helper/config-generator/hermesHome.ts` | Hermes Agent home directory where OmniRoute reads/writes the Hermes CLI config. Matches the env var the Hermes PowerShell installer sets on Windows (`%LOCALAPPDATA%\hermes`).                                                                    |
 | `WHYCODES_HOME` | `~/.whycodes` | `src/lib/cli-helper/config-generator/whycodesHome.ts` | WhyCodes instance root where OmniRoute reads/writes `config.toml`. Same env var WhyCodes reads; defaults to `~/.whycodes` (`%USERPROFILE%\.whycodes` on Windows). |
+| `VIBE_HOME` | `~/.vibe` | `src/lib/oauth/utils/vibeAuthImport.ts` | Mistral Vibe home directory where OmniRoute reads `.env` and writes `config.toml` / `.env`. Same env var Vibe itself reads; defaults to `~/.vibe`. |
+| `VIBE_ACP_BIN` | `vibe-acp` | `open-sse/services/mistralVibeBinary.ts` | Override path or binary name for the Mistral Vibe ACP executable (must resolve to `vibe-acp` or `vibe-acp.exe`). |
+| `MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED` | `false` | `open-sse/executors/mistral-vibe/httpTransport.ts` | Opt-in feature flag (see [FEATURE_FLAGS.md](./FEATURE_FLAGS.md); a dashboard DB override wins). Allows `mistral-vibe` connections in HTTP mode with `plan_type` `"chat"` and per-connection `httpCallSourceAttribution` enabled to stamp `metadata.call_source = "vibe_code"` on `/chat/completions`. |
 
 ### CLI Profile Auto-Sync
 
