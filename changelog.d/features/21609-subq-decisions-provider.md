@@ -1,0 +1,1 @@
+- **feat(providers):** Add SubQ Snap Preview as a System One decisions provider. (thanks @m4tinbeigi-official)
