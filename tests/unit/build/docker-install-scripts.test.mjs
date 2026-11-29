@@ -118,7 +118,12 @@ test("the amd64 validation of the published variants runs the publish Trivy gate
   const gate = steps.find((step) => step.name?.startsWith("Trivy gate"));
   assert.ok(report && gate, "report and gate steps exist");
   for (const step of [report, gate]) {
-    assert.equal(step.if, scan, "only amd64 and the four variants the publish scans");
+    assert.equal(
+      step.if,
+      `steps.build.outcome == 'success' && ${scan}`,
+      "every image that builds on amd64 among the four published variants is scanned"
+    );
+    assert.equal(step["continue-on-error"], undefined, "the scan is never best-effort");
     assert.equal(step.uses, "aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25");
     assert.equal(step.with["image-ref"], "omniroute-install:${{ matrix.variant.name }}");
     assert.equal(step.with.trivyignores, ".trivyignore");
@@ -133,7 +138,13 @@ test("the amd64 validation of the published variants runs the publish Trivy gate
 test("the validation builds with the publish args and keeps the publish's best-effort variants", () => {
   const workflow = parse(read(".github/workflows/docker-install-validation.yml"));
   const job = workflow.jobs.validate;
-  assert.equal(job["continue-on-error"], "${{ matrix.variant.best-effort == true }}");
+  // Best-effort covers build and boot only, never the Trivy gate (no job-level escape hatch).
+  assert.equal(job["continue-on-error"], undefined);
+  const buildStep = job.steps.find((step) => step.id === "build");
+  const smokeStep = job.steps.find((step) => step.id === "smoke");
+  assert.equal(buildStep["continue-on-error"], "${{ matrix.variant.best-effort == true }}");
+  assert.equal(smokeStep["continue-on-error"], "${{ matrix.variant.best-effort == true }}");
+  assert.equal(smokeStep.if, "steps.build.outcome == 'success'");
   const bestEffort = job.strategy.matrix.variant.filter((v) => v["best-effort"]).map((v) => v.name);
   assert.deepEqual(bestEffort, ["bun-base", "bun-web", "devin-bridge"]);
   const build = job.steps.find((step) => step.name?.startsWith("Build a clean image")).run;

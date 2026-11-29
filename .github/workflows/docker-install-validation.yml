@@ -24,10 +24,6 @@ jobs:
     name: ${{ matrix.variant.name }} / linux/${{ matrix.arch }}
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     timeout-minutes: 180
-    # Same policy as docker-publish.yml: the Bun images are best-effort (their build has been
-    # OOM-killed on hosted runners), and the Devin bridge downloads its CLI from static.devin.ai,
-    # which has answered 403 to hosted runners. Their failures are reported, not blocking.
-    continue-on-error: ${{ matrix.variant.best-effort == true }}
     strategy:
       fail-fast: false
       max-parallel: 4
@@ -57,7 +53,13 @@ jobs:
           persist-credentials: false
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
+      # Same policy as docker-publish.yml: the Bun images are best-effort to BUILD (their build
+      # has been OOM-killed on hosted runners), and the Devin bridge downloads its CLI from
+      # static.devin.ai, which has answered 403 to hosted runners. Only their build and boot are
+      # best-effort: an image that builds always goes through the blocking Trivy gate below.
       - name: Build a clean image for the native architecture
+        id: build
+        continue-on-error: ${{ matrix.variant.best-effort == true }}
         shell: bash
         run: |
           args=()
@@ -72,6 +74,9 @@ jobs:
             --file "$DOCKERFILE" --tag "omniroute-install:$VARIANT" "${args[@]}" .
 
       - name: Boot and exercise the built image without external network access
+        id: smoke
+        if: steps.build.outcome == 'success'
+        continue-on-error: ${{ matrix.variant.best-effort == true }}
         shell: bash
         run: |
           JWT_SECRET="$(openssl rand -hex 48)"
@@ -157,7 +162,7 @@ jobs:
       # amd64 only, the four variants the publish scans. A fixable CRITICAL or HIGH fails;
       # every severity, MEDIUM included, is counted in the job summary.
       - name: Trivy report (all findings, JSON)
-        if: matrix.arch == 'amd64' && contains(fromJSON('["node-base","node-web","bun-base","bun-web"]'), matrix.variant.name)
+        if: steps.build.outcome == 'success' && matrix.arch == 'amd64' && contains(fromJSON('["node-base","node-web","bun-base","bun-web"]'), matrix.variant.name)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: omniroute-install:${{ matrix.variant.name }}
@@ -168,7 +173,7 @@ jobs:
           exit-code: "0"
 
       - name: Trivy job summary (total and fixable findings)
-        if: matrix.arch == 'amd64' && contains(fromJSON('["node-base","node-web","bun-base","bun-web"]'), matrix.variant.name)
+        if: steps.build.outcome == 'success' && matrix.arch == 'amd64' && contains(fromJSON('["node-base","node-web","bun-base","bun-web"]'), matrix.variant.name)
         run: |
           set -euo pipefail
           count() {
@@ -186,7 +191,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Trivy gate, fixable CRITICAL/HIGH (blocking)
-        if: matrix.arch == 'amd64' && contains(fromJSON('["node-base","node-web","bun-base","bun-web"]'), matrix.variant.name)
+        if: steps.build.outcome == 'success' && matrix.arch == 'amd64' && contains(fromJSON('["node-base","node-web","bun-base","bun-web"]'), matrix.variant.name)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: omniroute-install:${{ matrix.variant.name }}
@@ -196,3 +201,12 @@ jobs:
           ignore-unfixed: true
           trivyignores: .trivyignore
           exit-code: "1"
+
+      - name: Report a best-effort variant that did not pass
+        if: steps.build.outcome == 'failure' || steps.smoke.outcome == 'failure'
+        env:
+          BUILD: ${{ steps.build.outcome }}
+          SMOKE: ${{ steps.smoke.outcome }}
+        run: |
+          echo "::warning::best-effort variant $VARIANT on $PLATFORM: build=$BUILD smoke=$SMOKE"
+          echo "Best-effort variant \`$VARIANT\` on $PLATFORM did not pass: build=$BUILD, smoke=$SMOKE." >> "$GITHUB_STEP_SUMMARY"
