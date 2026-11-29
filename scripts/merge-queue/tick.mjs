@@ -1592,7 +1592,8 @@ class Tick {
         this.leaveLandingStage(f);
         return;
       case "green":
-        this.recordValidated(f, runs);
+        // config.reuse: kept for recordValidated, once landOrWouldLand verified the composition.
+        this.greenRuns = runs;
         return this.onGreen(f, verdict.advisoryFailures ?? []);
       case "red":
         return this.onRed(f, verdict.failures ?? [], verdict.advisoryFailures ?? []);
@@ -1973,6 +1974,8 @@ class Tick {
     // A mismatch is a verdict, including in shadow mode.
     if (composition && !composition.ok)
       return this.compositionMismatch(f, composition.detail, valid);
+    // config.reuse: only a candidate that IS the composition of its PRs is kept for reuse.
+    if (composition && this.greenRuns) this.recordValidated(f, this.greenRuns);
     // Second lock: the record and the candidate are only as trustworthy as the refs holding them.
     // Live blesses nothing while GitHub does not enforce the queue-refs ruleset on both; shadow
     // only says what live would do. Before the attempts limit: an unprotected ref stops the
@@ -2281,6 +2284,10 @@ class Tick {
    * pauses, since the freshly assembled candidate also failed the integrity check.
    */
   async compositionMismatch(f, detail, valid = []) {
+    // A refused candidate is never reused (config.reuse): its stored validation goes with it.
+    if (this.s.validated) {
+      this.s.validated = this.s.validated.filter((v) => v.candidateSha !== f.candidateSha);
+    }
     const count = this.countBatchDiscard("composition-mismatch");
     const mismatch =
       `the stored in-flight batch ${f.batchId} does not match its candidate ` +
@@ -2802,6 +2809,8 @@ class Tick {
   async afterLanded(f, sha) {
     const { label, protectedApprovalLabel } = this.config;
     this.landedBatch = f.batchId; // its land status stays: the commits are on the base
+    // config.reuse: a validation of the base that was just left behind can never be reused.
+    if (this.s.validated) this.s.validated = this.s.validated.filter((v) => v.baseSha === sha);
     delete this.s.landingsWithoutVerdict; // a landing: the run without a verdict is over
     delete this.s.batchDiscard;
     delete this.s.autoPauseEpisodes;
@@ -4104,12 +4113,15 @@ class Tick {
             batchId,
           })
         : null;
+    // A reused candidate keeps its batch id: its ref stays candidateRef(base, batchId, sha), the
+    // name every later reader (parked red batch, withdrawals, cleanup) rebuilds. Its clock starts
+    // now, so the checks timeout counts from the reuse.
     const ref = reused?.candidateRef ?? candidateRef(this.base, batchId, result.candidateSha);
-    const startedAt = reused?.startedAt ?? this.now();
+    const startedAt = this.now();
     if (!reused) await this.pushRef(result.candidateSha, ref);
     const chains = chain ? chain.record(included) : null;
     this.s.inFlight = {
-      batchId,
+      batchId: reused?.batchId ?? batchId,
       kind: "batch",
       candidateRef: ref,
       candidateSha: reused?.candidateSha ?? result.candidateSha,
@@ -4146,7 +4158,7 @@ class Tick {
         ? `; window ${this.batchWindow()}`
         : "";
     this.event("batch-started", {
-      batchId,
+      batchId: this.s.inFlight.batchId,
       prs: prNumbers(included),
       sha: this.s.inFlight.candidateSha,
       detail:
@@ -4164,7 +4176,7 @@ class Tick {
     });
     this.note(
       reused
-        ? `${batchId}: ${formatPrs(included)} reuses ${ref} (${reused.detail})`
+        ? `${reused.batchId} (instead of ${batchId}): ${formatPrs(included)} ${reused.detail}`
         : `${batchId}: pushed ${formatPrs(included)} as ${ref}`
     );
     return true;
@@ -4266,10 +4278,46 @@ class Tick {
     const merged = new Set();
     const outside = new Set([...deps.values()].flat().filter((d) => !inList.has(d)));
     for (const n of outside) {
-      const pull = await this.gh.getPull(n);
+      let pull;
+      try {
+        pull = await this.gh.getPull(n);
+      } catch (error) {
+        // An issue or a number with no pull request: a dependency that is never met.
+        if (error?.status === 404) continue;
+        throw error;
+      }
       if (pull.merged && pull.baseRef === this.base) merged.add(n);
     }
     return merged;
+  }
+
+  /**
+   * config.dependsOn, before any batch is selected: which candidates may take a lane (every
+   * dependency merged into the base) and which may enter the FIFO selection (every dependency
+   * merged or itself a FIFO candidate that may enter, depends-on.orderChains). A dependent that
+   * can never go now (a dependency closed unmerged, not eligible, not a pull request, a cycle) is
+   * left out before the batch window is cut, so it never takes the place of a PR that can go.
+   * @returns {Promise<{lane: Set<number>, fifo: Set<number>}>}
+   */
+  async dependencyReadiness(candidates, ctx) {
+    const deps = new Map(candidates.map((c) => [c.pr.number, c.pr.dependsOn ?? []]));
+    const merged = await this.mergedDependencies(deps, new Set());
+    const lane = new Set(
+      candidates
+        .filter((c) => deps.get(c.pr.number).every((d) => merged.has(d)))
+        .map((c) => c.pr.number)
+    );
+    const pool = candidates
+      .filter((c) => this.m.eligibility.laneOf(c.pr, ctx) !== "base-repair")
+      .map((c) => ({ n: c.pr.number }));
+    const { ordered, held } = dependsOnModule.orderChains(pool, {
+      dependsOn: (n) => deps.get(n) ?? [],
+      isMerged: (n) => merged.has(n),
+    });
+    for (const { pr, waitsOn } of held) {
+      this.note(`#${pr.n} waits for ${formatNumbers(waitsOn)} (Depends-On): not selected`);
+    }
+    return { lane, fifo: new Set(ordered.map((pr) => pr.n)) };
   }
 
   /**
@@ -4807,10 +4855,9 @@ class Tick {
       (c) => !this.touched.has(c.pr.number) && !this.stoppedRepair(c.pr)
     );
     const ctx = { ...queue.ctx, state: this.s, now: this.now() };
-    // A lane batch is one PR: one that declares a dependency waits for a FIFO batch instead.
-    const laneable = this.config.dependsOn
-      ? candidates.filter((c) => !(c.pr.dependsOn ?? []).length)
-      : candidates;
+    const ready = this.config.dependsOn ? await this.dependencyReadiness(candidates, ctx) : null;
+    // A lane batch is one PR: only one whose dependencies are all merged takes a lane.
+    const laneable = ready ? candidates.filter((c) => ready.lane.has(c.pr.number)) : candidates;
     const lane = laneable.length
       ? this.m.eligibility.selectLane(laneable, ctx, { repairOnly })
       : null;
@@ -4821,7 +4868,11 @@ class Tick {
       return started;
     }
     if (repairOnly) return this.note(`paused (${this.s.paused.reason}): nothing composed`);
-    const fifo = candidates.filter((c) => this.m.eligibility.laneOf(c.pr, ctx) !== "base-repair");
+    const fifo = candidates.filter(
+      (c) =>
+        this.m.eligibility.laneOf(c.pr, ctx) !== "base-repair" &&
+        (!ready || ready.fifo.has(c.pr.number))
+    );
     if (!fifo.length) {
       delete this.s.laneStreak; // "in a row" means without the queue going idle in between
       return this.note("queue idle: no eligible PR");
@@ -4914,6 +4965,7 @@ class Tick {
       ...this.refsOf(this.s.inFlight),
       ...loadedRefs,
       ...this.withdrawalRefs(),
+      ...reuseModule.validatedRefs(this.s),
     ]);
     let refs;
     try {

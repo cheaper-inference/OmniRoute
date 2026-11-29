@@ -300,11 +300,17 @@ test("X.1 recheckChains: a moved head, a dependency gone or a changed list takes
   );
 
   const unrecorded = recheckChains([pr(1)], rules({ stored: {} }));
-  assert.equal(unrecorded.left[0].why, "dependency #2 is not in the batch");
+  assert.equal(unrecorded.left[0].why, "dependency #2 is not in the batch before it");
   const ordered = recheckChains([pr(2), pr(1)], rules({ stored: null }));
   assert.deepEqual(
     ordered.kept.map((p) => p.n),
     [2, 1],
     "no record: only the order counts"
+  );
+  const reversed = recheckChains([pr(1), pr(2)], rules({ stored: null }));
+  assert.deepEqual(
+    reversed.left.map((l) => [l.pr.n, l.why]),
+    [[1, "dependency #2 is not in the batch before it"]],
+    "no record: a dependency after its dependent breaks the chain"
   );
 });

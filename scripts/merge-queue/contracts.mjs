@@ -686,10 +686,6 @@ export function validEventFields(fields) {
   );
 }
 
-/**
- * History event: known type, ISO `at`, `prs` (when present) a list of PR numbers, and every
- * structured field it carries of its documented shape. Any other field is carried along unread.
- */
 /** inFlight.dependsOn (tick dependencyOrder): PR number → [{n, head}], head null = merged. */
 function isDependsOnRecord(record) {
   return (
@@ -734,6 +730,10 @@ function isValidatedCandidate(v) {
 /** Most entries of state.validated (reuse.withValidated keeps the newest). */
 export const VALIDATED_LIMIT = 8;
 
+/**
+ * History event: known type, ISO `at`, `prs` (when present) a list of PR numbers, and every
+ * structured field it carries of its documented shape. Any other field is carried along unread.
+ */
 function isValidEvent(e) {
   if (!isRecord(e) || !EVENT_TYPES.includes(e.type) || !isIso(e.at)) return false;
   if (e.prs !== undefined && !(Array.isArray(e.prs) && e.prs.every(isPrNumber))) return false;

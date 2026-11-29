@@ -289,10 +289,6 @@ function validateLanes(raw, errors) {
  */
 
 /**
- * @param {unknown} raw
- * @returns {{ok: true, config: QueueConfig, errors: []} | {ok: false, config: null, errors: string[]}}
- */
-/**
  * `reuse` (optional; left out or `enabled: false`: no validation is reused, every batch runs its
  * own CI): {enabled, maxAgeMinutes}, the oldest green verdict a new composition of the same base
  * and heads reuses.
@@ -312,6 +308,10 @@ function validateReuse(raw, errors) {
   });
 }
 
+/**
+ * @param {unknown} raw
+ * @returns {{ok: true, config: QueueConfig, errors: []} | {ok: false, config: null, errors: string[]}}
+ */
 export function validateConfig(raw) {
   const errors = [];
   if (!isRecord(raw)) return { ok: false, config: null, errors: ["config: expected object"] };

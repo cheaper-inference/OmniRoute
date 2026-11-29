@@ -87,7 +87,7 @@ export function recordChains(prs, dependsOn) {
  * `stored` (its key present: the batch in flight composed it) leaves when its body's list
  * differs from the recorded one, or a recorded dependency is neither merged into the base nor
  * still in `valid` at the recorded head. A PR without a record leaves when a declared dependency
- * is neither merged nor in `valid`. Leaving is transitive (fixpoint).
+ * is neither merged nor in `valid` before it. Leaving is transitive (fixpoint).
  * @template {{n: number, head: string}} P
  * @param {P[]} valid
  * @param {{stored: Object<string, {n: number, head: string|null}[]>|null,
@@ -101,9 +101,10 @@ export function recheckChains(valid, { stored, dependsOn, isMerged }) {
   while (changed) {
     changed = false;
     const heads = new Map(kept.map((pr) => [pr.n, pr.head]));
+    const position = new Map(kept.map((pr, i) => [pr.n, i]));
     const next = [];
     for (const pr of kept) {
-      const why = chainBreak(pr, { stored, dependsOn, isMerged, heads });
+      const why = chainBreak(pr, { stored, dependsOn, isMerged, heads, position });
       if (why) {
         left.push({ pr, why, code: why.code });
         changed = true;
@@ -117,12 +118,13 @@ export function recheckChains(valid, { stored, dependsOn, isMerged }) {
   };
 }
 
-function chainBreak(pr, { stored, dependsOn, isMerged, heads }) {
+function chainBreak(pr, { stored, dependsOn, isMerged, heads, position }) {
   const declared = dependsOn(pr.n);
   const recorded = stored && Object.hasOwn(stored, String(pr.n)) ? stored[String(pr.n)] : null;
   if (!recorded) {
-    const missing = declared.find((d) => !isMerged(d) && !heads.has(d));
-    return missing === undefined ? null : dependencyLeft(missing, "is not in the batch");
+    const before = (d) => position.has(d) && position.get(d) < position.get(pr.n);
+    const missing = declared.find((d) => !isMerged(d) && !before(d));
+    return missing === undefined ? null : dependencyLeft(missing, "is not in the batch before it");
   }
   const recordedNumbers = recorded.map((d) => d.n).sort((a, b) => a - b);
   if (declared.join(",") !== recordedNumbers.join(",")) {

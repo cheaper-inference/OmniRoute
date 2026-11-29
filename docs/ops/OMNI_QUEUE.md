@@ -1836,7 +1836,9 @@ No event ends a bisection. `npm run queue -- history --archive … --bisections`
 The workflow reads the copy on the default branch. Every key without a default is required, except
 `landing.identity`, which is required or refused depending on `landing.actor` (see its row), and
 `landing.signing: "ssh"`, which needs `landing.actor: "owner"`. An unknown key, top-level or in
-`batch`, `landing`, `landing.identity` or `lanes`, is refused.
+`batch`, `landing`, `landing.identity` or `lanes`, is refused. Rolling the engine back past the change that
+added `reuse` and `dependsOn` reverts `config.json` with it: the older `validateConfig` refuses both
+as unknown keys.
 "Shipped" is the value in the config file of this repository.
 `tests/unit/merge-queue/runbook.test.mjs` fails when this table and the keys `validateConfig` reads
 differ.
