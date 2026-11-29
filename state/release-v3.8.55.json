@@ -3,29 +3,62 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b97",
+    "batchId": "b98",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b97-af62dc42f6b2",
-    "candidateSha": "af62dc42f6b267ca87a3f73ced96dd1441de3e09",
-    "baseSha": "4b9ba72c7ff96bcc0a56f250760bfa108be401fd",
-    "treeSha": "056677f11b2ffb2de1a4c92e164617d2ed63d705",
+    "candidateRef": "omni-queue/release-v3.8.55/b98-f38efd8a7a9e",
+    "candidateSha": "f38efd8a7a9e3a13383d08182ea997ac345442b5",
+    "baseSha": "af62dc42f6b267ca87a3f73ced96dd1441de3e09",
+    "treeSha": "aedbe12de4e524919a061870be6e521abf9a3342",
     "prs": [
       {
-        "n": 21670,
-        "head": "52009f4a11389c7953cb41745b0d69da9c24bbde",
-        "title": "ci: merge unit coverage per shard in shadow next to the reference fold",
+        "n": 21298,
+        "head": "052867f47b013fb300dc5e38910fd011828ee691",
+        "title": "fix(i18n): apply the locale glossary to Google translations",
         "author": "diegosouzapw",
-        "labeledAt": "2026-11-29T11:50:20Z"
+        "labeledAt": "2026-11-28T10:21:41Z"
+      },
+      {
+        "n": 20549,
+        "head": "e783a12faeefe5503fbbd8e1f825719f3054f045",
+        "title": "fix(analytics): show exact partial Input Tokens when cache reads are unknown",
+        "author": "KiaroSama",
+        "labeledAt": "2026-11-28T11:08:06Z"
+      },
+      {
+        "n": 19679,
+        "head": "4cbcf6430f5f49d3f67c631da2356ce71e4151d3",
+        "title": "test(ci): stabilize inherited scanner and auth fixtures",
+        "author": "KiaroSama",
+        "labeledAt": "2026-11-28T11:11:38Z"
+      },
+      {
+        "n": 21488,
+        "head": "84900b668df7e54744fff06d86217907120b4c0d",
+        "title": "chore(i18n): sync the llm.txt mirrors with the provider categories line",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-11-28T11:31:38Z"
+      },
+      {
+        "n": 21215,
+        "head": "935fcbbc06b5424d6d91904535b67d5870b04ac6",
+        "title": "docs(radar): add a form to send promotion leads and the offers club policy",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-11-28T12:45:11Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-11-29T13:51:34.608Z",
+    "stage": "testing",
+    "startedAt": "2026-11-29T14:46:24.513Z",
     "attempts": 0,
-    "bisect": null,
-    "lane": "hotfix",
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "af62dc42f6b267ca87a3f73ced96dd1441de3e09",
+      "ref": "omni-queue/release-v3.8.55/b97-af62dc42f6b2",
+      "status": "green",
+      "startedAt": "2026-11-29T13:51:34.608Z",
+      "signatures": []
+    },
     {
       "baseSha": "4b9ba72c7ff96bcc0a56f250760bfa108be401fd",
       "ref": "omni-queue/release-v3.8.55/b96-4b9ba72c7ff9",
@@ -88,13 +121,6 @@
       "status": "green",
       "startedAt": "2026-11-29T00:42:41.289Z",
       "signatures": []
-    },
-    {
-      "baseSha": "64b5dabab874531507cf06bfe3a7cc9fec04436c",
-      "ref": "omni-queue/release-v3.8.55/b86-64b5dabab874",
-      "status": "green",
-      "startedAt": "2026-11-28T23:24:48.694Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -119,62 +145,15 @@
     }
   },
   "counters": {
-    "batchSeq": 97,
-    "ciRuns": 103,
-    "landedPrs": 111,
-    "landedBatches": 46,
+    "batchSeq": 98,
+    "ciRuns": 104,
+    "landedPrs": 112,
+    "landedBatches": 47,
     "redBatches": 19,
     "bisections": 7,
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-11-26T13:13:48.140Z",
-      "type": "land-blessed",
-      "batchId": "b51",
-      "prs": [
-        20949,
-        21161
-      ],
-      "sha": "4de5c9b65f4cd1f966dbdf09c9d6ff510baa97a1",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45827011467"
-    },
-    {
-      "at": "2026-11-26T13:13:51.772Z",
-      "type": "landed",
-      "batchId": "b51",
-      "prs": [
-        20949,
-        21161
-      ],
-      "sha": "4de5c9b65f4cd1f966dbdf09c9d6ff510baa97a1",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45827011467"
-    },
-    {
-      "at": "2026-11-26T13:14:39.280Z",
-      "type": "batch-started",
-      "batchId": "b52",
-      "prs": [
-        21247,
-        19850,
-        21251,
-        21187,
-        21069,
-        20383
-      ],
-      "sha": "49f6a0fc52b0f43aa6084c84fda59e4c7f172d92",
-      "detail": "6 PR(s) on 4de5c9b65f4c; window 6",
-      "labeledAt": {
-        "19850": "2026-11-26T12:47:50Z",
-        "20383": "2026-11-26T13:06:50Z",
-        "21069": "2026-11-26T13:06:44Z",
-        "21187": "2026-11-26T13:06:16Z",
-        "21247": "2026-11-26T11:54:29Z",
-        "21251": "2026-11-26T13:05:40Z"
-      },
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45827011467"
-    },
     {
       "at": "2026-11-26T14:29:34.879Z",
       "type": "checks-green",
@@ -2790,12 +2769,51 @@
       ],
       "sha": "af62dc42f6b267ca87a3f73ced96dd1441de3e09",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46274134718"
+    },
+    {
+      "at": "2026-11-29T14:41:39.686Z",
+      "type": "land-blessed",
+      "batchId": "b97",
+      "prs": [
+        21670
+      ],
+      "sha": "af62dc42f6b267ca87a3f73ced96dd1441de3e09",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46274134718"
+    },
+    {
+      "at": "2026-11-29T14:41:43.014Z",
+      "type": "landed",
+      "batchId": "b97",
+      "prs": [
+        21670
+      ],
+      "sha": "af62dc42f6b267ca87a3f73ced96dd1441de3e09",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46274134718"
+    },
+    {
+      "at": "2026-11-29T14:46:29.004Z",
+      "type": "batch-started",
+      "batchId": "b98",
+      "prs": [
+        21298,
+        20549,
+        19679,
+        21488,
+        21215
+      ],
+      "sha": "f38efd8a7a9e3a13383d08182ea997ac345442b5",
+      "detail": "5 PR(s) on af62dc42f6b2; window 5",
+      "labeledAt": {
+        "19679": "2026-11-28T11:11:38Z",
+        "20549": "2026-11-28T11:08:06Z",
+        "21215": "2026-11-28T12:45:11Z",
+        "21298": "2026-11-28T10:21:41Z",
+        "21488": "2026-11-28T11:31:38Z"
+      },
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46274134718"
     }
   ],
-  "updatedAt": "2026-11-29T14:41:35.932Z",
-  "batchWindow": 5,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-11-29T14:41:35.932Z"
-  }
+  "updatedAt": "2026-11-29T14:46:31.006Z",
+  "batchWindow": 5
 }
