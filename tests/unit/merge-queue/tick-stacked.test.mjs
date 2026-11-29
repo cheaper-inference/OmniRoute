@@ -411,3 +411,27 @@ test("a manual pause leaves the chain as is: no verdict read, nothing landed or 
   assert.deepEqual(h.world.lands, []);
   assert.equal(h.world.pushes.length, 3);
 });
+
+test("a hotfix link counts in the hotfix streak: past lanes.maxConsecutive a FIFO link goes first", async () => {
+  const h = await queued(range(1, 2), [], { stacked: 4 });
+  h.config.lanes = { ...h.config.lanes, maxConsecutive: 1 };
+  const { links } = await chained(h);
+  assert.equal(links.length, 1);
+  for (const n of [5, 6]) {
+    h.addPr(n);
+    h.addLane(n, h.config.lanes.hotfixLabel);
+  }
+  h.addPr(3);
+  h.addPr(4);
+  const state = await step(h, { ci: false });
+  assert.deepEqual(
+    state.stack.map((l) => [nums(l.prs), l.lane ?? null]),
+    [
+      [[5], "hotfix"],
+      [[3, 4], null],
+      [[6], "hotfix"],
+    ],
+    "hotfix, then the FIFO batch the cap lets first, then the next hotfix"
+  );
+  assert.equal(state.laneStreak, 1, "the last link was a hotfix");
+});

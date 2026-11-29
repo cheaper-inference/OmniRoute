@@ -510,3 +510,26 @@ test("dropStaleParallelFields: keeps what holds, drops what does not, never thro
   );
   assert.deepEqual(dropStaleParallelFields({ inFlight: null }).dropped, []);
 });
+
+test("one cancel GitHub refuses (409) never stops the other abandoned runs from being cancelled", async () => {
+  const h = await queued(range(1, 8), [1]);
+  await step(h);
+  let state = await step(h);
+  const [, p4, p6] = state.round.probes;
+  for (const p of [p4, p6]) {
+    h.workflowRun(p.candidateSha, { headBranch: p.candidateRef, status: "in_progress" });
+  }
+  const runOf = (p) => h.gh.workflowRuns.findLast((r) => r.headSha === p.candidateSha).id;
+  const refused = runOf(p4);
+  h.gh.writeError = (method, args) =>
+    method === "cancelWorkflowRun" && args[0] === refused ? new Error("409 run completed") : null;
+  state = await step(h, { only: [2] });
+  assert.equal(state.abandoned.length, 2);
+  state = await step(h);
+  assert.deepEqual(
+    h.writesOf("cancelWorkflowRun").map((w) => w.args[0]),
+    [runOf(p6)],
+    "the second run is cancelled after the first was refused"
+  );
+  assert.equal(state.abandoned, undefined);
+});

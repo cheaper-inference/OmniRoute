@@ -4149,14 +4149,18 @@ class Tick {
       if (verdict.verdict === "pending") continue;
       probe.status = verdict.verdict === "green" ? "green" : "red";
       const failed = (verdict.failures ?? []).map((run) => run.name);
+      const advisory = verdict.advisoryFailures ?? [];
       this.event(probe.status === "green" ? "checks-green" : "checks-red", {
         batchId: probe.batchId,
         prs: prNumbers(probe.prs),
         sha: probe.candidateSha,
-        detail:
+        detail: withAdvisory(
           `prefix ${probe.size} of ${round.segment.length} (parallel round)` +
-          (verdict.verdict === "timeout" ? "; no verdict in time, counted as red" : "") +
-          (failed.length ? `; failed: ${checkNames(failed)}` : ""),
+            (verdict.verdict === "timeout" ? "; no verdict in time, counted as red" : "") +
+            (failed.length ? `; failed: ${checkNames(failed)}` : ""),
+          advisory
+        ),
+        ...advisoryFields(advisory),
       });
     }
     const decision = bisectModule.decideRound(round.probes, round.segment.length);
@@ -4242,8 +4246,17 @@ class Tick {
       try {
         const runs = await this.candidatePushRuns(gone);
         const live = runs.filter((run) => run.status !== "completed");
-        for (const run of live) await this.gh.cancelWorkflowRun(run.id);
-        this.note(`abandoned ${gone.batchId}: ${live.length} run(s) cancelled`);
+        let cancelled = 0;
+        for (const run of live) {
+          // One refusal (409: the run ended meanwhile) never stops the other cancels.
+          try {
+            await this.gh.cancelWorkflowRun(run.id);
+            cancelled += 1;
+          } catch (error) {
+            this.note(`abandoned ${gone.batchId}: run ${run.id} not cancelled (${error.message})`);
+          }
+        }
+        this.note(`abandoned ${gone.batchId}: ${cancelled} of ${live.length} run(s) cancelled`);
       } catch (error) {
         this.note(`abandoned ${gone.batchId}: runs not cancelled (${error.message})`);
       }
@@ -4393,39 +4406,29 @@ class Tick {
   async extendStackOnce(queue) {
     const k = this.stackDepth();
     const f = this.s.inFlight;
-    if (k < 2 || !f || this.s.round || f.kind !== "batch" || f.bisect) return;
-    if (f.stage !== "testing" || f.lane === "base-repair") return;
+    if (k < 2 || !f || this.s.round || f.kind !== "batch" || f.bisect) return false;
+    if (f.stage !== "testing" || f.lane === "base-repair") return false;
     const stack = this.s.stack ?? [];
-    if (stack.length >= k - 1) return;
+    if (stack.length >= k - 1) return false;
     const top = stack.at(-1) ?? f;
     const chainPrs = [...f.prs, ...stack.flatMap((link) => link.prs)];
     const taken = new Set([...chainPrs.map((pr) => pr.n), ...(f.stackRedPrs ?? [])]);
     const candidates = queue.candidates.filter(
       (c) => !taken.has(c.pr.number) && !this.touched.has(c.pr.number) && !this.stoppedRepair(c.pr)
     );
-    if (!candidates.length) return;
-    const ctx = { ...queue.ctx, state: this.s, now: this.now() };
-    const lane = this.m.eligibility.selectLane(candidates, ctx, { repairOnly: false });
-    if (lane?.lane === "base-repair") return this.note("chain not extended: a base repair waits");
-    let prs = lane?.batch ?? null;
-    if (!prs) {
-      const fifo = candidates.filter((c) => this.m.eligibility.laneOf(c.pr, ctx) !== "base-repair");
-      const selection = this.m.eligibility.selectBatch(fifo, {
-        ...ctx,
-        batchSize: this.batchWindow(),
-      });
-      prs = selection.batch?.length ? selection.batch : null;
-    }
-    if (!prs) return;
+    if (!candidates.length) return false;
+    const picked = this.nextLink(candidates, { ...queue.ctx, state: this.s, now: this.now() });
+    if (!picked) return false;
     const compareSha = f.baseSha;
-    const flight = await this.composeAndPush(prs, null, {
+    const flight = await this.composeAndPush(picked.prs, null, {
       onto: { sha: top.candidateSha, refs: [top.candidateRef] },
-      lane: lane?.lane ?? null,
+      lane: picked.lane,
       link: { compareSha, below: top.batchId },
     });
-    if (!flight) return;
+    if (!flight) return false;
     if (flight.baseSha !== top.candidateSha) {
-      return this.abandonCandidate(flight, `not composed on the link below (${top.batchId})`);
+      this.abandonCandidate(flight, `not composed on the link below (${top.batchId})`);
+      return false;
     }
     this.s.stack = [
       ...stack,
@@ -4440,10 +4443,35 @@ class Tick {
         chainPrs,
         startedAt: flight.startedAt,
         status: "testing",
-        ...(lane?.lane ? { lane: lane.lane } : {}),
+        ...(picked.lane ? { lane: picked.lane } : {}),
       },
     ];
+    // A link counts in the hotfix streak as a root batch does (config.lanes.maxConsecutive).
+    this.countLaneStreak(picked.lane);
     return true;
+  }
+
+  /**
+   * The PRs of the next link (extendStackOnce): the next lane batch, unless it is a base repair
+   * (null: it waits for an idle queue) or a hotfix past config.lanes.maxConsecutive while a FIFO
+   * batch can go first, else the next FIFO batch.
+   * @returns {{prs: PrRef[], lane: string|null}|null}
+   */
+  nextLink(candidates, ctx) {
+    const lane = this.m.eligibility.selectLane(candidates, ctx, { repairOnly: false });
+    if (lane?.lane === "base-repair") {
+      this.note("chain not extended: a base repair waits");
+      return null;
+    }
+    const cap = this.config.lanes?.maxConsecutive;
+    const capped = lane?.lane === "hotfix" && cap !== undefined && (this.s.laneStreak ?? 0) >= cap;
+    if (lane && !capped) return { prs: lane.batch, lane: lane.lane };
+    const fifo = candidates.filter((c) => this.m.eligibility.laneOf(c.pr, ctx) === null);
+    const selection = fifo.length
+      ? this.m.eligibility.selectBatch(fifo, { ...ctx, batchSize: this.batchWindow() })
+      : null;
+    if (selection?.batch?.length) return { prs: selection.batch, lane: null };
+    return lane ? { prs: lane.batch, lane: lane.lane } : null;
   }
 
   // ─────────────────────────── composition ───────────────────────────

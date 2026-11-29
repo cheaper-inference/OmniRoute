@@ -1865,6 +1865,13 @@ nothing in flight, starts a new root batch from the labelled PRs (the serial bis
 finds the culprit), and its cleanup deletes the probe refs no state names. Only the round's
 runs are lost.
 
+Rolling back the engine alone (the code under `scripts/merge-queue/`, not `config.json`): the
+previous `config.mjs` refuses the unknown `parallel` key, so the same revert removes the
+`parallel` block from `config/merge-queue/config.json` (without it the new engine reads 1 for
+both counts). Coming back, the new engine drops on load a `round`, a `stack` or `abandoned` the
+previous engine carried along while it changed `inFlight` (a note names each one), instead of
+refusing the document.
+
 ## Stacked batches (`parallel.stacked`)
 
 With `parallel.stacked` K above 1 (live mode, `landing.mode` merge-ff), up to K candidates are in
