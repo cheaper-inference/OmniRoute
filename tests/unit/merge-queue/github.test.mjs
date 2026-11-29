@@ -1541,7 +1541,7 @@ test("listTreeFiles lists every file under a directory at a commit, [] when abse
       "src/apps.ts": "e",
     },
   });
-  assert.deepEqual((await gh.listTreeFiles("src/app", commit)).sort(), [
+  assert.deepEqual(await gh.listTreeFiles("src/app", commit), [
     "src/app/(dashboard)/dashboard/api-manager/page.tsx",
     "src/app/api/v1/route.ts",
     "src/app/page.tsx",
