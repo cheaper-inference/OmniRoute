@@ -215,16 +215,21 @@ export function findGitleaks() {
 // attempts (480 s) still fit inside the workflow's 10 min per-gate limit (GATE_TIMEOUT).
 export const DEFAULT_DIR_TIMEOUT_MS = 240_000;
 
+// Ceiling for the CHECK_SECRETS_DIR_TIMEOUT_MS override: two attempts at 600 s each already
+// exceed the workflow's 10 min GATE_TIMEOUT, so a larger value would only hide a hung scan.
+export const MAX_DIR_TIMEOUT_MS = 600_000;
+
 /**
  * The per-directory limit: CHECK_SECRETS_DIR_TIMEOUT_MS when it is a positive integer
- * (milliseconds), DEFAULT_DIR_TIMEOUT_MS otherwise.
+ * (milliseconds), capped at MAX_DIR_TIMEOUT_MS; DEFAULT_DIR_TIMEOUT_MS otherwise.
  *
  * @param {Record<string, string | undefined>} env
  * @returns {number}
  */
 export function resolveDirTimeoutMs(env = process.env) {
   const value = Number(env.CHECK_SECRETS_DIR_TIMEOUT_MS);
-  return Number.isInteger(value) && value > 0 ? value : DEFAULT_DIR_TIMEOUT_MS;
+  if (!Number.isInteger(value) || value <= 0) return DEFAULT_DIR_TIMEOUT_MS;
+  return Math.min(value, MAX_DIR_TIMEOUT_MS);
 }
 
 /** True when execFileSync stopped the child because it ran past its `timeout`. */
