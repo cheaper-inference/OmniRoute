@@ -4,6 +4,9 @@ import { CLAUDE_CODE_META_FLAGS } from "../../open-sse/utils/claudeCodeMetaReque
 import { FEATURE_FLAG_DEFINITIONS } from "../../src/shared/constants/featureFlagDefinitions.ts";
 
 const { handleBypassRequest } = await import("../../open-sse/utils/bypassHandler.ts");
+const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+
+test.after(() => resetDbInstance());
 
 test("as três chaves existem, são booleanas, da categoria cli e nascem desligadas", () => {
   const expectedWarning = {
@@ -130,7 +133,7 @@ test("prefixo ligado: JSON no formato Claude", async () => {
 test("prefixo ligado: SSE no formato Claude entrega o texto literal", async () => {
   process.env[CLAUDE_CODE_META_FLAGS.commandPrefix] = "true";
   const result = handleBypassRequest(
-    claudeBody(POLICY_TURN, "You are a classifier."),
+    claudeBody(POLICY_TURN, "You are a classifier.", { stream: true }),
     "claude-x",
     UA
   );
@@ -174,7 +177,11 @@ test("caminhos ligado: o bloco <filepaths> chega literal em JSON e em SSE (camin
   const payload = (await json.response.json()) as ClaudeMessage;
   assert.equal(payload.content.map((b) => b.text).join(""), expected);
   assert.ok(payload.content.every((b) => b.type === "text"));
-  const stream = handleBypassRequest(claudeBody(turn, FILEPATHS_SYSTEM), "claude-x", UA);
+  const stream = handleBypassRequest(
+    claudeBody(turn, FILEPATHS_SYSTEM, { stream: true }),
+    "claude-x",
+    UA
+  );
   assert.ok(stream);
   assert.equal(claudeStreamText(await stream.response.text()), expected);
 });
