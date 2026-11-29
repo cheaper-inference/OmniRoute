@@ -37,6 +37,7 @@ type GeminiToOpenAIState = {
   activeTextualReasoningTag?: string;
   textualReasoningContentBuffer?: string;
   cacheEvidence?: "hit" | "miss" | "unreported" | "invalid";
+  reportedTotalTokens?: number;
   usage?: {
     prompt_tokens: number;
     completion_tokens: number;
@@ -723,24 +724,47 @@ export function geminiToOpenAIResponse(chunk, state) {
       usageMeta.candidatesTokenCount >= 0
         ? usageMeta.candidatesTokenCount
         : (previousUsage?.completion_tokens ?? 0);
-    const totalTokens =
-      typeof usageMeta.totalTokenCount === "number" &&
-      Number.isFinite(usageMeta.totalTokenCount) &&
-      usageMeta.totalTokenCount >= 0
-        ? usageMeta.totalTokenCount
-        : (previousUsage?.total_tokens ?? 0);
 
-    // prompt_tokens = promptTokenCount (includes cached tokens, matching claude-to-openai.js behavior)
+    const hasTotalTokenCount = Object.prototype.hasOwnProperty.call(usageMeta, "totalTokenCount");
+    const rawTotal = usageMeta.totalTokenCount;
+    const isValidReportedTotal =
+      typeof rawTotal === "number" && Number.isFinite(rawTotal) && rawTotal >= 0;
+
+    if (isValidReportedTotal && rawTotal > 0) {
+      state.reportedTotalTokens = rawTotal;
+    }
+
     const promptTokens = promptTokenCountRaw;
 
-    // Fallback calculation if candidatesTokenCount is 0 but totalTokenCount exists
-    if (candidatesTokens === 0 && totalTokens > 0) {
-      candidatesTokens = totalTokens - promptTokenCountRaw - thoughtsTokens;
+    // Fallback calculation if candidatesTokenCount is 0 but an authoritative totalTokenCount exists
+    const candidateFallbackTotal =
+      isValidReportedTotal && rawTotal > 0
+        ? rawTotal
+        : !hasTotalTokenCount && typeof state.reportedTotalTokens === "number"
+          ? state.reportedTotalTokens
+          : 0;
+
+    if (candidatesTokens === 0 && candidateFallbackTotal > 0) {
+      candidatesTokens = candidateFallbackTotal - promptTokenCountRaw - thoughtsTokens;
       if (candidatesTokens < 0) candidatesTokens = 0;
     }
 
     // completion_tokens = candidatesTokenCount + thoughtsTokenCount (match Go code)
     const completionTokens = candidatesTokens + thoughtsTokens;
+
+    const derivedTotal = promptTokens + completionTokens;
+    let totalTokens: number;
+    if (isValidReportedTotal) {
+      if (rawTotal === 0 && !previousUsage) {
+        totalTokens = derivedTotal;
+      } else {
+        totalTokens = rawTotal;
+      }
+    } else if (!hasTotalTokenCount && typeof state.reportedTotalTokens === "number") {
+      totalTokens = state.reportedTotalTokens;
+    } else {
+      totalTokens = derivedTotal;
+    }
 
     const previousCachedTokens = previousUsage?.prompt_tokens_details?.cached_tokens;
 
