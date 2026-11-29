@@ -393,14 +393,20 @@ function entryFacts(ctx) {
   const unlabel = timeline.find(
     (t) => t.type === "unlabeled" && lower(t.label) === lower(config.label) && within(t.at)
   );
+  const batches = (hist?.batches ?? []).filter((b) => within(b.at));
+  const mine = new Set(batches.map((b) => b.batchId));
+  const known = new Set((hist?.batches ?? []).map((b) => b.batchId));
+  // A verdict belongs to the entry whose window started its batch, even when it is recorded
+  // after the next label (a dequeue noticed late); a batch of no window goes by time.
+  const ofEntry = (c) => mine.has(c.batchId) || (!known.has(c.batchId) && within(c.at));
   return {
     unlabel,
     queueWhy: unlabel ? queueRemoval(unlabel, pull, hist) : null,
-    culprit: (hist?.culprits ?? []).find((c) => within(c.at)),
-    leftRed: (hist?.leftRed ?? []).find((c) => within(c.at)),
+    culprit: (hist?.culprits ?? []).find(ofEntry),
+    leftRed: (hist?.leftRed ?? []).find(ofEntry),
     merged: pull.mergedAt && within(pull.mergedAt) ? pull.mergedAt : null,
     closed: timeline.find((t) => t.type === "closed" && within(t.at)),
-    batches: (hist?.batches ?? []).filter((b) => within(b.at)),
+    batches,
   };
 }
 

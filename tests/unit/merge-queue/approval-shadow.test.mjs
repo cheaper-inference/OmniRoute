@@ -808,3 +808,26 @@ test("cli approval-shadow: an older approved head is classified from compare bas
     assert.equal(approx.tier, "L1");
   }
 });
+
+test("a red batch left after the next label still belongs to the entry that started it", () => {
+  const events = [
+    { at: T(1), type: "batch-started", batchId: "b58", prs: [50] },
+    { at: T(2), type: "checks-red", batchId: "b58", prs: [50], detail: "Unit Tests (3/8)" },
+    { at: T(3.5), type: "pr-dequeued", batchId: "b58", prs: [50], detail: "withdrawn: head moved" },
+    { at: T(4), type: "batch-started", batchId: "b71", prs: [50] },
+    { at: T(5), type: "landed", batchId: "b71", prs: [50] },
+  ];
+  const pull = {
+    number: 50,
+    author: "diegosouzapw",
+    files: [file("src/a.ts")],
+    timeline: [labeled(0.5), labeled(3)],
+    commits: [],
+    mergedAt: T(5),
+  };
+  const [first, second] = buildEntries([pull], events, { config, since: SINCE });
+  assert.equal(first.outcome, "left-red-batch");
+  assert.equal(first.culpritBatch, "b58");
+  assert.equal(second.outcome, "landed");
+  assert.deepEqual(second.batches, ["b71"]);
+});
