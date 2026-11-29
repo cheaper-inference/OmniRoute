@@ -778,7 +778,8 @@ function startVerification(
     try {
       slot.worker = spawnVerifier();
     } catch (error) {
-      close();
+      // The spawn error is the one to report: a thread that fails to stop must not replace it.
+      close().catch(() => {});
       throw error;
     }
     slot.worker.on("message", ({ position, sample, error }) => {
