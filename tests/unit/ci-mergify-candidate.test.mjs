@@ -15,6 +15,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { load } from "js-yaml";
 import { evaluateAdmission } from "../../scripts/quality/admission-verdict.mjs";
+import { classifyPaths, touchesE2eSurface } from "../../scripts/quality/classify-pr-changes.mjs";
 
 const workflow = load(
   readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8")
@@ -42,6 +43,8 @@ const ready = {
   "needs.changes.outputs.docs": "true",
   "needs.changes.outputs.i18n": "true",
   "needs.changes.outputs.testsOnly": "false",
+  // A diff off the browser E2E surface (2026-11-29); the E2E cases below set it.
+  "needs.changes.outputs.e2eSurface": "false",
   "needs.lint.result": "success",
   "needs.test-unit.result": "success",
 };
@@ -238,7 +241,10 @@ const fullLane = new Set(
 test("ready PRs run the fast lane, skip the full matrix, and classification still rules", () => {
   for (const id of required) {
     // `ready` carries code: the doc-pinned tests are for a diff without code (asserted below).
-    const skipped = fullLane.has(id) || policy.profiles.ci.jobs[id].when === "pr-without-code";
+    // It is off the browser E2E surface too, so test-e2e skips (the E2E cases are below).
+    const skipped =
+      fullLane.has(id) ||
+      ["pr-without-code", "e2e-surface"].includes(policy.profiles.ci.jobs[id].when);
     assert.equal(
       scheduled(id, jobValues(ready)),
       !skipped,
@@ -337,6 +343,7 @@ function admissionReport(values) {
       i18n: output("i18n"),
       workflow: "false",
       testsOnly: output("testsOnly"),
+      e2eSurface: output("e2eSurface"),
     },
   };
   return evaluateAdmission(
@@ -756,3 +763,181 @@ for (const name of ["ci.yml", "quality.yml"]) {
     }
   });
 }
+
+// 2026-11-29: browser E2E was a full-matrix lane, so the first run of a spec against a PR's
+// change was the omni-queue batch. #21442 changed the create-key modal, was green on its own
+// with E2E skipped by design, and failed tests/e2e/api-keys-flow.spec.ts in batch b89 (a
+// bisection: hours of queue for everyone). The job now also runs on a ready PR whose diff
+// touches the E2E surface: the classifier's e2eSurface, the ui domain or the suite's own files.
+const onSurface = { ...ready, "needs.changes.outputs.e2eSurface": "true" };
+// name → [context, the job runs, the admission condition applies]
+const E2E_CASES = {
+  "a PR on the E2E surface": [onSurface, true, true],
+  "a fork PR on the E2E surface": [
+    { ...onSurface, "github.event.pull_request.head.repo.id": 42 },
+    true,
+    true,
+  ],
+  "a backend-only PR": [ready, false, false],
+  "a tests-only PR": [{ ...ready, "needs.changes.outputs.testsOnly": "true" }, false, false],
+  "a PR without code": [withoutCode("true", "false"), false, false],
+  "a Mergify queue draft off the surface": [queue, true, true],
+  "a Mergify queue draft on the surface": [
+    { ...queue, "needs.changes.outputs.e2eSurface": "true" },
+    true,
+    true,
+  ],
+  "a tests-only Mergify queue draft": [
+    { ...queue, "needs.changes.outputs.testsOnly": "true" },
+    false,
+    false,
+  ],
+  "a Mergify queue draft without code": [
+    { ...queue, "needs.changes.outputs.code": "false" },
+    false,
+    false,
+  ],
+  "an omni-queue candidate push": [omniQueuePush, true, true],
+  "a merge group": [
+    nonPullRequest("merge_group", "refs/heads/gh-readonly-queue/main/pr-1"),
+    true,
+    true,
+  ],
+  "a manual dispatch": [nonPullRequest("workflow_dispatch", "refs/heads/main"), true, true],
+  "a push to main": [nonPullRequest("push", "refs/heads/main"), true, true],
+};
+const e2eApplies = (values) =>
+  admissionReport(values).jobs.find((job) => job.id === "test-e2e").applicable;
+
+test("browser E2E runs on the full matrix and on a ready PR that touches its surface", () => {
+  const job = workflow.jobs["test-e2e"];
+  assert.deepEqual(job.needs, ["build", "changes"]);
+  assert.equal(job["continue-on-error"], undefined);
+  // The guard reads the classifier's flag, and the changes job exposes exactly that output.
+  assert.ok(String(job.if).includes("needs.changes.outputs.e2eSurface == 'true'"));
+  assert.equal(
+    workflow.jobs.changes.outputs.e2eSurface,
+    "${{ steps.classify.outputs.e2eSurface }}"
+  );
+  for (const [name, [values, runs]] of Object.entries(E2E_CASES))
+    assert.equal(scheduled("test-e2e", jobValues(values)), runs, name);
+
+  // Required by Gate / CI exactly where it runs.
+  assert.ok(workflow.jobs["admission-verdict"].needs.includes("test-e2e"));
+  assert.equal(policy.profiles.ci.jobs["test-e2e"].when, "e2e-surface");
+  assert.equal(policy.profiles.ci.jobs["test-e2e"].disposition, "required");
+});
+
+// Same contract as the doc-pinned job: a job that runs where the condition does not apply
+// would go unrequired, and a condition that applies where the job skips fails the candidate.
+test("the browser E2E job guard and its admission condition agree case by case", () => {
+  for (const [name, [values, runs, applies]] of Object.entries(E2E_CASES)) {
+    const context = jobValues(values);
+    assert.equal(scheduled("test-e2e", context), runs, `${name}: job guard`);
+    assert.equal(e2eApplies(context), applies, `${name}: admission condition`);
+    assert.equal(runs, applies, name);
+  }
+  assert.equal(admissionReport(jobValues(onSurface)).verdict, "PASS");
+  // The one divergence, as for every job: an ordinary draft is no candidate. Its jobs skip
+  // (the build this job needs included), the verdict job is not requested, and the evaluator
+  // rejects a draft outright.
+  const draft = jobValues({ ...onSurface, "github.event.pull_request.draft": true });
+  assert.equal(condition(workflow.jobs["test-e2e"].if, draft), false);
+  assert.equal(scheduled("test-e2e", draft), false);
+  assert.equal(condition(workflow.jobs["admission-verdict"].if, draft), false);
+  assert.ok(admissionReport(draft).errors.includes("draft or unknown PR readiness"));
+});
+
+// The same changed-file list decides both sides: the classifier's flags feed the job guard in
+// ci.yml and the admission condition in the policy, so neither can drift from the other.
+const E2E_FILE_LISTS = {
+  "#21442 (the create-key modal)": [
+    [
+      "changelog.d/fixes/kea-9789-api-key-name-validation.md",
+      "src/app/(dashboard)/dashboard/api-manager/ApiManagerPageClient.tsx",
+      "src/app/(dashboard)/dashboard/api-manager/keyTemplatePolicyUtils.ts",
+      "src/i18n/routeNamespaces.generated.json",
+      "tests/unit/ui/api-key-create-name-validation.test.tsx",
+    ],
+    true,
+  ],
+  "a shared component": [["src/shared/components/Modal.tsx"], true],
+  "an E2E spec alone": [["tests/e2e/api-keys-flow.spec.ts"], true],
+  "the Playwright config": [["playwright.config.ts"], true],
+  "the shard balancer and its timings": [
+    ["scripts/quality/balance-e2e-shards.mjs", "config/quality/e2e-timings.json"],
+    true,
+  ],
+  "backend code": [["open-sse/handlers/chatCore.ts", "src/lib/db/core.ts"], false],
+  "unit tests only": [["tests/unit/foo.test.ts"], false],
+  "documents only": [["docs/architecture/QUALITY_GATES.md"], false],
+  "message catalogs only": [["src/i18n/messages/en.json"], false],
+};
+
+test("a changed-file list starts browser E2E on the PR exactly when Gate / CI requires it", () => {
+  for (const [name, [files, expected]] of Object.entries(E2E_FILE_LISTS)) {
+    const flags = classifyPaths(files);
+    const context = jobValues({
+      ...ready,
+      "needs.changes.outputs.code": String(flags.code),
+      "needs.changes.outputs.docs": String(flags.docs),
+      "needs.changes.outputs.i18n": String(flags.i18n),
+      "needs.changes.outputs.testsOnly": String(flags.testsOnly),
+      "needs.changes.outputs.e2eSurface": String(touchesE2eSurface(files)),
+    });
+    assert.equal(scheduled("test-e2e", context), expected, `${name}: job guard`);
+    assert.equal(e2eApplies(context), expected, `${name}: admission condition`);
+    // The gate fails closed: on the surface, a skipped matrix is never a pass.
+    const report = admissionReport(context);
+    const skipped = evaluateAdmission(
+      policy,
+      "ci",
+      { event: "pull_request", sha: report.sha, runId: "1", runAttempt: "1", draft: false },
+      {
+        ...Object.fromEntries(report.jobs.map((job) => [job.id, { result: "success" }])),
+        "test-e2e": { result: "skipped" },
+        changes: {
+          result: "success",
+          outputs: {
+            code: String(flags.code),
+            docs: String(flags.docs),
+            i18n: String(flags.i18n),
+            workflow: "false",
+            testsOnly: String(flags.testsOnly),
+            e2eSurface: String(touchesE2eSurface(files)),
+          },
+        },
+      }
+    );
+    assert.equal(
+      skipped.errors.includes("test-e2e: required result is skipped"),
+      expected,
+      `${name}: a skipped matrix`
+    );
+  }
+});
+
+// The job runs PR code with a restored install and browser cache. It reads the event's merge
+// commit through the default checkout and takes no event SHA and no fetch (the path CodeQL's
+// workflow analysis follows to "cache poisoning", PR #21581), and the build it needs publishes
+// its artifact on a PR run too.
+test("browser E2E on a PR reads the merge commit and the build artifact of its own run", () => {
+  const { steps } = workflow.jobs["test-e2e"];
+  assert.match(steps[0].uses, /^actions\/checkout@/);
+  assert.equal(steps[0].with.ref, undefined, "the default ref: the event's merge commit");
+  assert.equal(steps[0].with["persist-credentials"], false);
+  for (const step of steps) {
+    for (const scope of [step.env, step.with, step.run]) {
+      const text = JSON.stringify(scope ?? "");
+      assert.doesNotMatch(text, /[._]sha\b/, `event SHA in the job: ${text}`);
+      assert.ok(!text.includes("github.event.pull_request"), `event value in the job: ${text}`);
+    }
+    if (step.run) assert.doesNotMatch(step.run, /\bgit\s+(fetch|pull|clone)\b/);
+  }
+  const upload = workflow.jobs.build.steps.find((step) => step.with?.name === "next-build");
+  assert.match(upload.uses, /^actions\/upload-artifact@/);
+  assert.equal(upload.if, undefined, "the build publishes its artifact on every run");
+  const download = steps.find((step) => String(step.uses).startsWith("actions/download-artifact@"));
+  assert.equal(download.with.name, "next-build");
+  assert.equal(scheduled("build", jobValues(onSurface)), true);
+});

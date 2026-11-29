@@ -249,7 +249,7 @@
           ]
         },
         "test-e2e": {
-          "when": "full-code-e2e",
+          "when": "e2e-surface",
           "disposition": "required",
           "domains": [
             "build",

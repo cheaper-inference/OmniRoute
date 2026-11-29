@@ -554,3 +554,11 @@ test("e2eSurface: a page renamed out of the dashboard counts by its old path", (
     fs.rmSync(cwd, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
 });
+
+// Only ci.yml has the E2E job. quality.yml's classify step prints the line as well (same
+// script) and exposes no output for it: its admission profile has no condition that reads it.
+test("workflow ci.yml: changes job exposes outputs.e2eSurface and the push literal is true", () => {
+  const src = fs.readFileSync(path.join(REPO_ROOT, ".github", "workflows", "ci.yml"), "utf8");
+  assert.match(src, /^ {6}e2eSurface: \$\{\{ steps\.classify\.outputs\.e2eSurface \}\}$/m);
+  assert.ok(src.includes('echo "e2eSurface=true"'), "non-PR events run the whole matrix");
+});

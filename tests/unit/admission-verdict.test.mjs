@@ -27,6 +27,8 @@ const queueContext = {
   headRepositoryId: 1157102282,
   baseRepositoryId: 1157102282,
 };
+// e2eSurface (2026-11-29) defaults to a diff off the browser E2E surface, as every fixture
+// below was written; the tests of the e2e-surface condition set it themselves.
 function needsFor(
   profile,
   outputs = { code: "true", docs: "true", i18n: "true", workflow: "true", testsOnly: "false" }
@@ -36,7 +38,7 @@ function needsFor(
       id,
       {
         result: "success",
-        ...(id === "changes" ? { outputs } : {}),
+        ...(id === "changes" ? { outputs: { e2eSurface: "false", ...outputs } } : {}),
       },
     ])
   );
@@ -439,14 +441,16 @@ for (const profile of ["ci", "quality"]) {
 // run on push / dispatch / merge_group and on the Mergify queue candidate, not on every push
 // to an ordinary PR (the org's Free plan caps hosted runners at 20 jobs). Integration left
 // this lane on 2026-11-28: it only ran in the omni-queue batch, so a PR that broke it was
-// green on its own and red in the batch (#21405, #21356).
+// green on its own and red in the batch (#21405, #21356). Browser E2E left it on 2026-11-29
+// for the same reason (#21442, batch b89): its condition is e2e-surface, tested below.
 const FULL_LANE = Object.entries(policy.profiles.ci.jobs)
   .filter(([, job]) => job.when.startsWith("full-"))
   .map(([id]) => id);
 
 test("full-matrix lanes cover the heavy jobs and nothing the fast lane needs", () => {
-  for (const id of ["test-e2e", "electron-package-smoke", "package-artifact", "test-ecosystem"])
+  for (const id of ["electron-package-smoke", "package-artifact", "test-ecosystem"])
     assert.ok(FULL_LANE.includes(id), `${id} belongs to the full-matrix lane`);
+  assert.ok(!FULL_LANE.includes("test-e2e"), "test-e2e runs on a PR that touches its surface");
   for (const id of [
     "lint",
     "build",
@@ -508,4 +512,117 @@ test("ci.yml gates every full-matrix job on the queue candidate, not on PR readi
     const needs = [workflow.jobs[id].needs].flat();
     assert.ok(needs.includes("changes"), `${id} must depend on changes to read queueCandidate`);
   }
+});
+
+// 2026-11-29: browser E2E ran only on the full matrix, so the first run of a spec against a
+// PR's change was the omni-queue batch. #21442 changed the create-key modal, was green on its
+// own (E2E skipped by design) and failed tests/e2e/api-keys-flow.spec.ts in batch b89, which
+// cost a bisection. A PR whose diff touches the E2E surface (the classifier's e2eSurface: the
+// ui domain or the suite's own files) now owes the matrix itself.
+const E2E_SKIPPED_OR_WORSE = ["skipped", "failure", "cancelled", "pending"];
+const prOutputs = (patch = {}) => ({
+  code: "true",
+  docs: "false",
+  i18n: "false",
+  workflow: "false",
+  testsOnly: "false",
+  e2eSurface: "false",
+  ...patch,
+});
+function prNeeds(patch) {
+  const needs = needsFor("ci", prOutputs(patch));
+  for (const id of FULL_LANE) needs[id].result = "skipped";
+  for (const id of ["docs-lint", "i18n", "test-doc-pinned"]) needs[id].result = "skipped";
+  return needs;
+}
+
+test("a PR on the E2E surface must run browser E2E; skipped is not a pass", () => {
+  assert.equal(policy.profiles.ci.jobs["test-e2e"].when, "e2e-surface");
+  assert.equal(policy.profiles.ci.jobs["test-e2e"].disposition, "required");
+  assert.equal(run(prNeeds({ e2eSurface: "true" })).verdict, "PASS");
+  for (const status of E2E_SKIPPED_OR_WORSE) {
+    const needs = prNeeds({ e2eSurface: "true" });
+    needs["test-e2e"].result = status;
+    const result = run(needs);
+    assert.equal(result.verdict, "FAIL", status);
+    assert.ok(result.errors.includes(`test-e2e: required result is ${status}`), status);
+  }
+  const missing = prNeeds({ e2eSurface: "true" });
+  delete missing["test-e2e"];
+  assert.equal(run(missing).verdict, "FAIL", "missing");
+  const applicable = (needs) => run(needs).jobs.find((job) => job.id === "test-e2e").applicable;
+  assert.equal(applicable(prNeeds({ e2eSurface: "true" })), true);
+  assert.equal(applicable(prNeeds()), false);
+});
+
+test("a PR off the E2E surface may skip browser E2E, and a run that failed still fails", () => {
+  const offSurface = {
+    "backend only": {},
+    "unit tests only": { testsOnly: "true" },
+    "code and documents": { docs: "true" },
+  };
+  for (const [name, patch] of Object.entries(offSurface)) {
+    const needs = prNeeds(patch);
+    if (patch.docs === "true") needs["docs-lint"].result = "success";
+    needs["test-e2e"].result = "skipped";
+    assert.equal(run(needs).verdict, "PASS", name);
+    for (const status of ["failure", "cancelled"]) {
+      needs["test-e2e"].result = status;
+      assert.equal(run(needs).verdict, "FAIL", `${name}: ${status}`);
+    }
+  }
+});
+
+test("the full matrix owes browser E2E whatever the surface flag says", () => {
+  for (const e2eSurface of ["true", "false"]) {
+    const needs = needsFor("ci", prOutputs({ e2eSurface }));
+    for (const id of ["docs-lint", "i18n", "test-doc-pinned"]) needs[id].result = "skipped";
+    assert.equal(run(needs, queueContext).verdict, "PASS", `queue, e2eSurface ${e2eSurface}`);
+    needs["test-e2e"].result = "skipped";
+    assert.equal(run(needs, queueContext).verdict, "FAIL", `queue, e2eSurface ${e2eSurface}`);
+  }
+  // A tests-only queue candidate skips it, as before the surface flag existed.
+  const testsOnly = needsFor("ci", prOutputs({ testsOnly: "true" }));
+  for (const id of ["docs-lint", "i18n", "test-doc-pinned"]) testsOnly[id].result = "skipped";
+  testsOnly["test-e2e"].result = "skipped";
+  assert.equal(run(testsOnly, queueContext).verdict, "PASS");
+  // Push, dispatch and merge group never read the classifier: the whole tree is the surface.
+  for (const event of ["push", "workflow_dispatch", "merge_group"]) {
+    const needs = needsFor("ci", prOutputs({ testsOnly: "true" }));
+    for (const id of ["pr-test-policy", "test-doc-pinned"]) needs[id].result = "skipped";
+    assert.equal(run(needs, { ...context, event }).verdict, "PASS", event);
+    needs["test-e2e"].result = "skipped";
+    const result = run(needs, { ...context, event });
+    assert.equal(result.verdict, "FAIL", event);
+    assert.ok(result.errors.includes("test-e2e: required result is skipped"), event);
+  }
+});
+
+// ci.yml's changes job exposes e2eSurface; quality.yml's does not, and no condition of the
+// quality profile reads it. A profile that uses the condition without the flag fails closed.
+test("only a profile with the e2e-surface condition needs the E2E-surface flag", () => {
+  for (const value of [undefined, "", "maybe", true]) {
+    const needs = prNeeds({ e2eSurface: "true" });
+    if (value === undefined) delete needs.changes.outputs.e2eSurface;
+    else needs.changes.outputs.e2eSurface = value;
+    const result = run(needs);
+    assert.equal(result.verdict, "FAIL", String(value));
+    assert.ok(result.errors.includes("missing or malformed change classification"), String(value));
+  }
+  const quality = needsFor("quality");
+  delete quality.changes.outputs.e2eSurface;
+  quality["base-check-unit"].result = "skipped";
+  assert.equal(run(quality, context, "quality").verdict, "PASS");
+  // A quality-profile job that adopted the condition would need the flag too.
+  const adopted = structuredClone(policy);
+  adopted.profiles.quality.jobs["fast-gates"].when = "e2e-surface";
+  assert.equal(run(quality, context, "quality", adopted).verdict, "FAIL");
+});
+
+test("the retired full-code-e2e condition is rejected, not silently accepted", () => {
+  const candidatePolicy = structuredClone(policy);
+  candidatePolicy.profiles.ci.jobs["test-e2e"].when = "full-code-e2e";
+  const result = run(needsFor("ci"), context, "ci", candidatePolicy);
+  assert.equal(result.verdict, "FAIL");
+  assert.ok(result.errors.includes("invalid job policy: test-e2e"));
 });
