@@ -208,6 +208,8 @@ const STRIP_RULES: StripRule[] = [
   // task-budgets beta travels with it. `output_config.effort` stays: the adaptive-thinking
   // Claude models there need it. Non-Claude opencode-go ids accept the field.
   { provider: "opencode-go", match: /claude/i, dropOutputConfigFields: ["task_budget"] },
+  // OpenCode Go's GPT models reject temperature on /responses but accept top_p.
+  { provider: "opencode-go", match: /(?:^|\/)gpt-[^/]+$/i, drop: ["temperature"] },
 ];
 
 function matches(rule: StripRule, model: string): boolean {
