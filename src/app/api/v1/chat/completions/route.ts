@@ -5,6 +5,7 @@ import { logAdmissionRejection } from "@/sse/handlers/admissionRejectionLog";
 import { generateRequestId } from "@/shared/utils/requestId";
 import { resolveIncomingCorrelationId } from "@/shared/utils/correlationPreserve.ts";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
+import { resolveRequestAutoControls } from "@omniroute/open-sse/services/autoCombo/requestControls.ts";
 import {
   handleSelfHostedCompletions,
   isSelfHostedEntryConfigured,
@@ -33,7 +34,10 @@ import {
 } from "@/shared/utils/compressionHeaderEcho";
 import { resolveModelAliasWithSeedFallbackOnBody } from "@/lib/modelAliasResolver";
 import { usesNativeRequiredApiKeyTransport } from "@/shared/utils/requiredApiKeyContext";
-import { withRequiredApiKeyKeepalive } from "@/shared/utils/requiredApiKeyTransport";
+import {
+  waitForRequiredApiKeyAuthorization,
+  withRequiredApiKeyKeepalive,
+} from "@/shared/utils/requiredApiKeyTransport";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
 import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
 import {
@@ -83,6 +87,26 @@ function ensureInitialized() {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function hasStrictChaosBudget(model: unknown, headers: Headers): boolean {
+  if (typeof model !== "string" || model.toLowerCase() !== "auto/chaos") return false;
+  const { budgetCap, budgetFallback } = resolveRequestAutoControls(headers);
+  return budgetCap !== undefined && budgetFallback === "strict";
+}
+
+async function dispatchWithoutKeepalive(
+  dispatch: () => Promise<Response>,
+  signal: AbortSignal,
+  deadlineController: AbortController
+): Promise<Response> {
+  if (!usesNativeRequiredApiKeyTransport()) return dispatch();
+  const { handler, earlyResponse } = await waitForRequiredApiKeyAuthorization(
+    dispatch,
+    signal,
+    deadlineController
+  );
+  return earlyResponse ?? handler;
 }
 
 // Minimal request-shape validation (Rule #7 / T06 gate). This is the hottest path in the
@@ -414,16 +438,19 @@ export async function POST(request) {
           admission.lease,
           { signal: routeDeadlineSignal }
         );
-      const streamedResponse = await withRequiredApiKeyKeepalive(dispatch, {
-        signal: routeDeadlineSignal,
-        thresholdMs: resolveKeepaliveThreshold(parsedBody?.model),
-        keepaliveFrame: OPENAI_KEEPALIVE_FRAME,
-        startupFrame: OPENAI_STARTUP_FRAME,
-        errorFrame: OPENAI_CHAT_ERROR_FRAME,
-        correlationId: reqId,
-        extraHeaders: { "X-Correlation-Id": reqId },
-        deadlineController: routeDeadlineController,
-      });
+      // Let the chaos budget check finish before committing HTTP 200 to a keepalive stream.
+      const streamedResponse = hasStrictChaosBudget(parsedBody?.model, request.headers)
+        ? await dispatchWithoutKeepalive(dispatch, routeDeadlineSignal, routeDeadlineController)
+        : await withRequiredApiKeyKeepalive(dispatch, {
+            signal: routeDeadlineSignal,
+            thresholdMs: resolveKeepaliveThreshold(parsedBody?.model),
+            keepaliveFrame: OPENAI_KEEPALIVE_FRAME,
+            startupFrame: OPENAI_STARTUP_FRAME,
+            errorFrame: OPENAI_CHAT_ERROR_FRAME,
+            correlationId: reqId,
+            extraHeaders: { "X-Correlation-Id": reqId },
+            deadlineController: routeDeadlineController,
+          });
       return withCompressionHeaderEcho(
         applyFallbackHeaders(streamedResponse),
         compressionRequestHeader
