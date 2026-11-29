@@ -52,8 +52,12 @@ export const EVIDENCE_MAX_CHARS = 160;
 export const PARSE_MAX_CHARS = 2 * EXCERPT_MAX_CHARS + 1;
 /** Most characters of one line parseFailure reads (a longer line is cut). */
 export const LINE_MAX_CHARS = 4096;
-/** Most characters of a test source the rules read (a longer source is cut). */
-export const SOURCE_MAX_CHARS = 512 * 1024;
+/**
+ * Most characters of a test source the rules read. collectSuspects leaves a longer source out
+ * (its test gets no R3s / R4: a cut source could lose its failing block and be read whole);
+ * the readers given one directly read its start only.
+ */
+export const SOURCE_MAX_CHARS = 256 * 1024;
 /** Most "›" parts of one line read as a Playwright location, titles and lines kept per test. */
 const PLAYWRIGHT_MAX_PARTS = 16;
 const TITLES_PER_TEST = 20;
@@ -879,7 +883,10 @@ async function collect({ jobs, prs, readLog, readSource, readAppFiles }, budget,
   for (const file of wanted) {
     reads.sources += 1;
     const text = await timedRead(clock, (opts) => readSource(file, opts));
-    sources.set(file, typeof text === "string" ? text.slice(0, SOURCE_MAX_CHARS) : null);
+    const fits = typeof text === "string" && text.length <= SOURCE_MAX_CHARS;
+    if (typeof text === "string" && !fits)
+      skipped.push(`${file} over ${SOURCE_MAX_CHARS} characters`);
+    sources.set(file, fits ? text : null);
   }
   let routes = null;
   let routesFailed = false;

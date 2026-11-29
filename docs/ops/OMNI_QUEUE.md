@@ -1393,8 +1393,8 @@ nothing. Each read is made once, without a retry, and gets only the time left be
 set 60 s after the tick starts on the suspects. When the deadline passes, the read in flight is
 aborted, no other read starts, and the tick goes on only once that read has stopped: no read
 outlives the tick. The text the rules read is capped (64 KiB of each log's failure excerpt, 64 KiB
-of each job's annotations, 4,096 characters per line, 512 KiB per test source) and the rules take
-time in proportion to the PRs' files: the deadline cannot interrupt that work, so it is kept under
+of each job's annotations, 4,096 characters per line; a test source over 256 KiB is left out, so
+its test gets no R3s or R4) and the rules take time in proportion to the PRs' files: the deadline cannot interrupt that work, so it is kept under
 a second on the largest input it can get (pinned by `tests/unit/merge-queue/suspects.test.mjs`).
 A red candidate therefore costs 2 to 8 requests for the logs, up to 10 for the sources and 2 for
 `src/app`: 20 at most, plus a blob request per source over 1 MB, all within 60 s. A bisection

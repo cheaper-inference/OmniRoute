@@ -402,19 +402,20 @@ const MIB = 1024 * 1024;
 const fill = (unit, bytes) => unit.repeat(Math.ceil(bytes / unit.length)).slice(0, bytes);
 
 /**
- * Runs `fn` and fails when it takes 1 s or more (the deadline cannot stop synchronous work). The
- * best of up to 3 runs counts: a machine busy with other test files must not fail it, while a
- * quadratic blow-up (seconds to minutes) still does.
+ * Runs `fn` and fails when it costs 1 s of CPU or more (the deadline cannot stop synchronous
+ * work). CPU time, not wall time, and the best of up to 3 runs: other test files running at the
+ * same time must not fail it, while a quadratic blow-up (seconds to minutes) still does.
  */
 function underOneSecond(name, fn) {
   let best = Number.POSITIVE_INFINITY;
   let value;
   for (let run = 0; run < 3 && best >= 1000; run++) {
-    const started = performance.now();
+    const started = process.cpuUsage();
     value = fn();
-    best = Math.min(best, performance.now() - started);
+    const used = process.cpuUsage(started);
+    best = Math.min(best, (used.user + used.system) / 1000);
   }
-  assert.ok(best < 1000, `${name}: ${best.toFixed(0)} ms`);
+  assert.ok(best < 1000, `${name}: ${best.toFixed(0)} ms of CPU`);
   return value;
 }
 
@@ -470,10 +471,10 @@ test("the rules stay linear in the PRs' files: 10 PRs of 3,000 files against man
   const many = parseFailure(cited);
   underOneSecond("R1", () => suspectsForJob({ job: "j", parsed: many }, prs, { only: ["R1"] }));
   let source = "";
-  for (let i = 0; source.length < 512 * 1024; i++) source += `const x${i} = 'src/lib/m${i}.ts';\n`;
+  for (let i = 0; source.length < 256 * 1024; i++) source += `const x${i} = 'src/lib/m${i}.ts';\n`;
   const test1 = { tests: [{ file: "tests/unit/a.test.ts", titles: [], lines: [] }], cited: [] };
   const sources = new Map([["tests/unit/a.test.ts", source]]);
-  underOneSecond("R3s, 512 KiB source", () =>
+  underOneSecond("R3s, 256 KiB source", () =>
     suspectsForJob({ job: "j", parsed: test1 }, prs, { sources, only: ["R3s"] })
   );
   // realistic: a 119 KiB test that names a file of the last PR
@@ -586,7 +587,7 @@ test("past the deadline: the read in flight is aborted and settles before collec
   assert.deepEqual(events, atReturn, "nothing started or ended after the return");
 });
 
-test("hostile sources: literals, scoping and routes stay under a second on a 1 MiB source", () => {
+test("hostile sources: literals, scoping and routes stay under a second of CPU on a 1 MiB source", () => {
   for (const [name, unit] of [
     ["quotes", "'a/b' "],
     ["join((((", "join("],
@@ -606,4 +607,17 @@ test("hostile sources: literals, scoping and routes stay under a second on a 1 M
   );
   underOneSecond("routes: many openers", () => routeLiterals(fill("'/a", MIB)));
   underOneSecond("routes: '/a/a/a", () => routeLiterals(`'${fill("/a", MIB)}`));
+});
+
+test("collectSuspects leaves out a test source longer than it reads, rather than reading it cut", async () => {
+  const r = readersFor("b75", jobsOf("b75").logs);
+  const { jobs } = jobsOf("b75");
+  const big = "x".repeat(256 * 1024 + 1);
+  const { suspects, skipped } = await collectSuspects({
+    jobs,
+    ...r,
+    readSource: async () => big,
+  });
+  assert.deepEqual(suspects, [], "no R3s on a source that is not read");
+  assert.match(skipped.join("; "), /tests\/integration\/integration-wiring\.test\.ts over 262144/);
 });
