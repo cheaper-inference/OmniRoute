@@ -44,6 +44,12 @@ const SKIP_DIRS = new Set(["node_modules", "dist-electron", ".next", ".build", "
  * o MAIOR entre o valor congelado e o valor na base -- assim um PR inocente
  * (head === base no arquivo) nao e penalizado por drift herdado (#8522).
  *
+ * PR mode, frozen file that exists on the base: the limit is its size on the base,
+ * whatever the headroom up to the frozen ceiling (delta <= 0). The headroom is a budget
+ * the open PRs compete for: two PRs that each fit it overflow it together in the
+ * merge-queue candidate. Per-PR deltas <= 0 compose: a batch's deltas sum to <= 0.
+ * A frozen file absent from the base keeps its frozen ceiling.
+ *
  * @param {Object} currentLocByFile — LOC atuais (head)
  * @param {Object} frozen — baseline congelado
  * @param {number} cap — teto para arquivos novos
@@ -56,10 +62,10 @@ export function evaluateFileSizes(currentLocByFile, frozen, cap, baseLocByFile) 
   const redundant = [];
   for (const [file, loc] of Object.entries(currentLocByFile)) {
     if (file in frozen) {
-      const threshold = baseLocByFile
-        ? Math.max(frozen[file], baseLocByFile[file] ?? frozen[file])
-        : frozen[file];
-      if (loc > threshold)
+      const baseLoc = baseLocByFile?.[file];
+      if (baseLoc !== undefined && loc > baseLoc)
+        violations.push(prGrowthViolation(file, loc, baseLoc, frozen[file]));
+      else if (baseLoc === undefined && loc > frozen[file])
         violations.push(`${file}: ${loc} > congelado ${frozen[file]} (não pode crescer)`);
       else if (loc < frozen[file]) improvements.push([file, loc]);
       else if (loc <= cap) redundant.push(file);
@@ -76,6 +82,16 @@ export function evaluateFileSizes(currentLocByFile, frozen, cap, baseLocByFile) 
     }
   }
   return { violations, improvements, redundant };
+}
+
+function prGrowthViolation(file, loc, baseLoc, frozenLoc) {
+  return (
+    `${file}: ${loc} lines > ${baseLoc} on the PR base (frozen ${frozenLoc}): ` +
+    `cut ${loc - baseLoc} line(s). ` +
+    "In PR mode a frozen file must not grow: PRs that each fit the headroom up to the " +
+    "frozen size can overflow it together in a merge-queue candidate, while per-PR " +
+    "deltas <= 0 always sum to <= 0."
+  );
 }
 
 function countLines(file) {

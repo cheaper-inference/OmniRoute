@@ -130,3 +130,90 @@ test("redundant applies to the test-file path too", () => {
   );
   assert.deepEqual(r.redundant, ["tests/unit/small.test.ts"]);
 });
+
+// --- PR mode (--base-ref): a frozen file that exists on the PR base must not grow ---
+// The headroom between a frozen file's current size and its frozen ceiling is a budget the
+// open PRs compete for: two PRs that each fit it can overflow it together in the merge-queue
+// candidate. In PR mode the limit is therefore the file's size on the base (delta <= 0),
+// which composes: the deltas of a batch sum to <= 0 too.
+
+test("PR mode: frozen file that grows within the headroom to its ceiling is a violation", () => {
+  const r = evaluateFileSizes({ "src/chat.ts": 3230 }, { "src/chat.ts": 3237 }, cap, {
+    "src/chat.ts": 3226,
+  });
+  assert.equal(r.violations.length, 1);
+  assert.match(r.violations[0], /^src\/chat\.ts: 3230 lines > 3226 on the PR base/);
+  assert.deepEqual(r.improvements, []);
+});
+
+test("PR mode: frozen file at its base size passes", () => {
+  const r = evaluateFileSizes({ "src/chat.ts": 3226 }, { "src/chat.ts": 3237 }, cap, {
+    "src/chat.ts": 3226,
+  });
+  assert.deepEqual(r.violations, []);
+});
+
+test("PR mode: frozen file that shrinks below its base size is an improvement", () => {
+  const r = evaluateFileSizes({ "src/chat.ts": 3200 }, { "src/chat.ts": 3237 }, cap, {
+    "src/chat.ts": 3226,
+  });
+  assert.deepEqual(r.violations, []);
+  assert.deepEqual(r.improvements, [["src/chat.ts", 3200]]);
+});
+
+test("PR mode: base already above the frozen ceiling and head equal to it passes", () => {
+  const r = evaluateFileSizes({ "src/a.ts": 1010 }, { "src/a.ts": 1000 }, cap, {
+    "src/a.ts": 1010,
+  });
+  assert.deepEqual(r.violations, []);
+  assert.deepEqual(r.improvements, []);
+});
+
+test("PR mode: base above the frozen ceiling and head above the base is a violation", () => {
+  const r = evaluateFileSizes({ "src/a.ts": 1011 }, { "src/a.ts": 1000 }, cap, {
+    "src/a.ts": 1010,
+  });
+  assert.equal(r.violations.length, 1);
+  assert.match(r.violations[0], /^src\/a\.ts: 1011 lines > 1010 on the PR base \(frozen 1000\)/);
+});
+
+test("PR mode: frozen file absent from the base keeps its frozen ceiling", () => {
+  const atCeiling = evaluateFileSizes({ "src/moved.ts": 1000 }, { "src/moved.ts": 1000 }, cap, {});
+  assert.deepEqual(atCeiling.violations, []);
+  const over = evaluateFileSizes({ "src/moved.ts": 1001 }, { "src/moved.ts": 1000 }, cap, {});
+  assert.equal(over.violations.length, 1);
+  assert.match(over.violations[0], /src\/moved\.ts: 1001 > congelado 1000/);
+});
+
+test("PR mode: new file above the cap is a violation", () => {
+  const r = evaluateFileSizes({ "src/new.ts": 801 }, {}, cap, {});
+  assert.equal(r.violations.length, 1);
+  assert.match(r.violations[0], /src\/new\.ts: 801 > cap 800/);
+});
+
+test("PR mode: file outside the baseline keeps the cap rule (max of cap and base size)", () => {
+  const grewUnderCap = evaluateFileSizes({ "src/b.ts": 700 }, {}, cap, { "src/b.ts": 600 });
+  assert.deepEqual(grewUnderCap.violations, []);
+  const driftedUnchanged = evaluateFileSizes({ "src/b.ts": 900 }, {}, cap, { "src/b.ts": 900 });
+  assert.deepEqual(driftedUnchanged.violations, []);
+  const driftedGrew = evaluateFileSizes({ "src/b.ts": 901 }, {}, cap, { "src/b.ts": 900 });
+  assert.equal(driftedGrew.violations.length, 1);
+});
+
+test("PR mode: the growth violation names the base and head sizes, the cut and the reason", () => {
+  const r = evaluateFileSizes({ "src/chat.ts": 3230 }, { "src/chat.ts": 3237 }, cap, {
+    "src/chat.ts": 3226,
+  });
+  assert.equal(
+    r.violations[0],
+    "src/chat.ts: 3230 lines > 3226 on the PR base (frozen 3237): cut 4 line(s). " +
+      "In PR mode a frozen file must not grow: PRs that each fit the headroom up to the " +
+      "frozen size can overflow it together in a merge-queue candidate, while per-PR " +
+      "deltas <= 0 always sum to <= 0."
+  );
+});
+
+test("without a base the frozen ceiling still allows growth up to it", () => {
+  const r = evaluateFileSizes({ "src/chat.ts": 3237 }, { "src/chat.ts": 3237 }, cap);
+  assert.deepEqual(r.violations, []);
+});
