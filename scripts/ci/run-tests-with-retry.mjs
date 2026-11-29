@@ -17,7 +17,7 @@ import { spawn } from "node:child_process";
 import { appendFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { constants, tmpdir } from "node:os";
 import { join, relative, resolve, sep } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { pathToFileURL } from "node:url";
 
 /** More failed files than this is a broken candidate, not a flaky test: nothing is retried. */
 export const MAX_FAILED_FILES = 10;
@@ -27,6 +27,9 @@ const FLAGS_WITHOUT_VALUE = new Set(["--test-force-exit", "--test-only"]);
 // A parent fails because a child did; a cancelled test never ran. Neither is a cause.
 const DERIVED_FAILURES = new Set(["subtestsFailed", "cancelledByParent"]);
 const FILE_FAILED = "(test file failed)";
+// What `node --test` exits with when tests failed. An abort, a signal or a usage error
+// exits with something else, and a second run that passes must not hide those.
+const TESTS_FAILED_EXIT_CODE = 1;
 
 /**
  * Splits `... node [options] --test [options] <files or globs>` so the second run can keep
@@ -102,6 +105,8 @@ export function readAttempt(text, cwd) {
 /** Whether a failed first run can be followed by a second one. */
 export function decideRetry(first, limit) {
   const refuse = (reason) => ({ retry: false, reason });
+  if (first.exitCode !== TESTS_FAILED_EXIT_CODE)
+    return refuse(`the test runner exited ${first.exitCode}, which is not a test failure`);
   if (!first.complete) return refuse("the test runner ended before its summary");
   if (first.unlocated) return refuse("a failure was reported without a test file");
   if (!first.failedFiles.length) return refuse("no failed test file was reported");

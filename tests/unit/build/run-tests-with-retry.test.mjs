@@ -266,22 +266,30 @@ test("decideRetry refuses whatever the first run cannot vouch for", async () => 
     line({ event: "fail", file, name: "t", line: 1, column: 1, failureType: "x", ...extra });
   const done = line({ event: "summary", success: false });
   const cwd = "/work";
-  const ok = readAttempt(fail("/work/a.test.mjs") + done, cwd);
+  // 1 is the exit code node --test uses for failed tests.
+  const read = (text, exitCode = 1) => ({ exitCode, ...readAttempt(text, cwd) });
+  const ok = read(fail("/work/a.test.mjs") + done);
   assert.deepEqual(decideRetry(ok, 10), { retry: true });
   assert.deepEqual(ok.failedFiles, ["a.test.mjs"]);
 
   // The runner died before its summary: files it never reached would be skipped for good.
-  const cut = readAttempt(fail("/work/a.test.mjs"), cwd);
+  const cut = read(fail("/work/a.test.mjs"));
   assert.equal(decideRetry(cut, 10).retry, false);
   assert.match(decideRetry(cut, 10).reason, /ended before its summary/);
   // A half-written last line is the same case.
-  assert.equal(readAttempt(fail("/work/a.test.mjs") + '{"event":"summ', cwd).complete, false);
+  assert.equal(read(fail("/work/a.test.mjs") + '{"event":"summ').complete, false);
 
-  const nothing = readAttempt(done, cwd);
-  assert.match(decideRetry(nothing, 10).reason, /no failed test file/);
-  const unlocated = readAttempt(fail(undefined) + done, cwd);
-  assert.match(decideRetry(unlocated, 10).reason, /without a test file/);
-  const outside = readAttempt(fail("/elsewhere/a.test.mjs") + done, cwd);
+  // An abort (134), a signal (143) or any other code is not "some tests failed": a second
+  // run that passes must not hide it.
+  for (const exitCode of [134, 143, 2]) {
+    const crashed = read(fail("/work/a.test.mjs") + done, exitCode);
+    assert.equal(decideRetry(crashed, 10).retry, false, String(exitCode));
+    assert.match(decideRetry(crashed, 10).reason, new RegExp("exited " + exitCode));
+  }
+
+  assert.match(decideRetry(read(done), 10).reason, /no failed test file/);
+  assert.match(decideRetry(read(fail(undefined) + done), 10).reason, /without a test file/);
+  const outside = read(fail("/elsewhere/a.test.mjs") + done);
   assert.deepEqual(decideRetry(outside, 10), { retry: true });
   assert.deepEqual(outside.failedFiles, ["../elsewhere/a.test.mjs"]);
 });
