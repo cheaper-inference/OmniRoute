@@ -165,6 +165,38 @@ export const EVENT_TYPES = Object.freeze([
   // with one comment on the dashboard issue mentioning the approvers; detail = the reasons
 ]);
 
+/**
+ * `rerun` of a "checks-red" event, as this version writes it (validateState accepts any non-empty
+ * string): what the queue did about re-running the failed jobs when it classified that red.
+ *  - "requested": every failed run was asked to re-run (a "flaky-rerun" event follows);
+ *  - "partly-refused": some were asked, GitHub refused others (a "flaky-rerun" follows too);
+ *  - "refused": none was re-run: GitHub refused every call, or the candidate's workflow runs
+ *    could not be listed;
+ *  - "skipped-deterministic": a failure of config.deterministicChecks made it pointless;
+ *  - "gave-up": a re-run was asked for (or found in flight) and the queue stopped waiting: it
+ *    never started, or had not concluded by config.checksTimeoutMinutes. The failure classified
+ *    is the one from before the re-run;
+ *  - "none": nothing was asked now: no re-run was due (a base check, flakyReruns 0, an infra
+ *    retry, a hang bisection, an infra or base-red verdict, a candidate whose runs were re-run
+ *    already), or it was due and the candidate's other runs had not concluded by
+ *    config.checksTimeoutMinutes.
+ */
+export const EVENT_RERUN_STATES = Object.freeze([
+  "skipped-deterministic",
+  "requested",
+  "partly-refused",
+  "refused",
+  "gave-up",
+  "none",
+]);
+
+/**
+ * `kind` of a "batch-started" event: a root batch (cut from the queue, a lane batch included) or
+ * a bisection segment (which names its root batch in `root`). An infra retry and a base check
+ * have events of their own ("infra-retry", "base-check-started"), never a "batch-started".
+ */
+export const BATCH_EVENT_KINDS = Object.freeze(["root", "segment"]);
+
 /** Reason codes returned by eligibility (`eligibility.mjs`). */
 export const INELIGIBLE_REASONS = Object.freeze([
   "not-open",
@@ -346,6 +378,46 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  * @property {string} [url]     run / issue / PR link
  * @property {Object<string, string>} [labeledAt]  "batch-started" only: PR number → ISO time of
  *                              its approving label (label→merge metrics on the dashboard)
+ *
+ * Structured fields, all optional (an event written before they existed has none, and a reader
+ * must not require them); validateState refuses one of the wrong shape, never an unknown value:
+ * @property {{name: string, conclusion: string}[]} [failedChecks]  "checks-red": the failed
+ *                              checks, named without shard suffix (as a failure signature), each
+ *                              name and conclusion once
+ * @property {{name: string, conclusion: string}[]} [advisoryFailures]  "checks-green" /
+ *                              "checks-red": the failed checks of config.advisoryChecks, which
+ *                              the verdict ignored (named and listed as failedChecks); absent
+ *                              when none failed
+ * @property {string} [rerun]   "checks-red": one of EVENT_RERUN_STATES
+ * @property {boolean} [afterRerun]  "checks-green" / "checks-red": the verdict read the result of
+ *                              a re-run of the candidate's jobs (a concluded later attempt of one
+ *                              of its push runs, whoever asked for it); green = they were flaky.
+ *                              Never on a red classified after the queue gave up on the re-run
+ * @property {string[]} [rerunChecks]  with afterRerun, when the queue knows which: the checks
+ *                              that were re-run (no shard suffix, each once)
+ * @property {string} [kind]    "batch-started": one of BATCH_EVENT_KINDS
+ * @property {string} [root]    "batch-started" of a segment: the batch id of its root batch
+ * @property {number} [window]  "batch-started" of a root batch of an adaptive queue: the batch
+ *                              window in force when it was composed
+ * @property {string} [lane]    "batch-started" of a lane batch: one of QUEUE_LANES
+ * @property {boolean} [recomposed]  "batch-started": the same PRs composed again (the base moved,
+ *                              the batch changed before landing, the candidate was lost); with
+ *                              mergedAfter too (a lost segment composed again after a withdrawal)
+ *                              the PRs differ: it holds the merged leftover
+ * @property {number[]} [mergedAfter]  "batch-started" of a segment that holds everything a
+ *                              bisection had left without a verdict, as ONE candidate: the PRs
+ *                              whose withdrawal (label removed, closed, head moved: tick
+ *                              withdrawalMergesLeftover) caused it (tick mergeLeftover, or the
+ *                              re-read of the root batch when its bisection starts)
+ * @property {boolean} [held]   "land-rejected": true when the candidate stays in flight (a green
+ *                              batch held by a release freeze), false when it was dropped to be
+ *                              composed again; absent in an event written before the field
+ * @property {{job: string, rule: string, prs: number[], evidence?: string}[]} [suspects]
+ *                              "checks-red" of a candidate classified red because of its PRs: per
+ *                              failed job that points at someone, the rule of suspects.mjs that
+ *                              answered, the PR(s) it names and a short evidence; [] = computed,
+ *                              nobody named; absent = not computed (another verdict, an error, the
+ *                              budget). A hint: nothing in the queue acts on it
  */
 
 /**
@@ -374,10 +446,17 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  *                                       existed; code before it carries it along and ignores it)
  * @property {number} [batchWindow]      config.batch.adaptive only: the size of the next root
  *                                       batch (eligibility.currentBatchWindow reads it, clamped to
- *                                       [minSize, maxSize]); absent until the window first moves
+ *                                       [windowFloor, maxSize]); absent until the window first moves
  *                                       (and in documents written before it existed): startSize.
  *                                       When present, validateState requires a positive integer
  *                                       (the clamp to the configured sizes happens on read)
+ * @property {number} [laneStreak]       config.lanes.maxConsecutive only: the hotfix lane batches
+ *                                       the tick started in a row since the last FIFO root batch
+ *                                       started or the queue was last idle (tick startBatch; a
+ *                                       retry, a recomposition and a bisection segment are not
+ *                                       counted). Absent = 0 (and in documents
+ *                                       written before it existed; older code carries it along
+ *                                       and ignores it). When present, a non-negative integer
  * @property {{kind: "parked"|"composition-mismatch", reason: string, count: number}} [batchDiscard]
  *                                     run of consecutive batch discards with the same result
  * @property {Record<string, {head: string, baseSha: string, reason: string, at: string, retried: boolean}>} [parked]
@@ -553,10 +632,70 @@ function isRerunRecord(r) {
   );
 }
 
-/** History event: known type, ISO `at`, and `prs` (when present) a list of PR numbers. */
+const isStringList = (v) => Array.isArray(v) && v.every((s) => typeof s === "string");
+const isName = (v) => typeof v === "string" && v !== "";
+const isFlag = (v) => typeof v === "boolean";
+const isFailedCheck = (c) =>
+  isRecord(c) && typeof c.name === "string" && typeof c.conclusion === "string";
+const isSuspect = (s) =>
+  isRecord(s) &&
+  isName(s.job) &&
+  isName(s.rule) &&
+  Array.isArray(s.prs) &&
+  s.prs.every(isPrNumber) &&
+  (s.evidence === undefined || typeof s.evidence === "string");
+
+/**
+ * The optional structured fields of a history event (HistoryEvent), each absent or of this SHAPE.
+ * Shape only, and the same on every event type: never a closed list of values (EVENT_RERUN_STATES,
+ * BATCH_EVENT_KINDS and QUEUE_LANES are what this version writes, not what it accepts). The
+ * history keeps 200 events, so after a rollback this code loads what a newer version wrote: a
+ * value it does not know must not make the state invalid, or every tick would fail until the
+ * history was edited by hand.
+ */
+const EVENT_FIELD_CHECKS = Object.freeze({
+  failedChecks: (v) => Array.isArray(v) && v.every(isFailedCheck),
+  advisoryFailures: (v) => Array.isArray(v) && v.every(isFailedCheck),
+  rerun: isName,
+  afterRerun: isFlag,
+  rerunChecks: isStringList,
+  kind: isName,
+  root: isName,
+  window: (v) => Number.isSafeInteger(v) && v >= 1,
+  lane: isName,
+  recomposed: isFlag,
+  mergedAfter: (v) => Array.isArray(v) && v.every(isPrNumber),
+  held: isFlag,
+  suspects: (v) => Array.isArray(v) && v.every(isSuspect),
+});
+
+/**
+ * `fields` without the structured fields validateState would refuse (and without those that are
+ * undefined): what the tick passes every event through, so that no emitter can write an event
+ * that makes the next save fail. Any other key is returned as it is.
+ * @param {object} fields
+ * @returns {object}
+ */
+export function validEventFields(fields) {
+  return Object.fromEntries(
+    Object.entries(fields).filter(
+      ([key, value]) =>
+        !Object.hasOwn(EVENT_FIELD_CHECKS, key) ||
+        (value !== undefined && EVENT_FIELD_CHECKS[key](value))
+    )
+  );
+}
+
+/**
+ * History event: known type, ISO `at`, `prs` (when present) a list of PR numbers, and every
+ * structured field it carries of its documented shape. Any other field is carried along unread.
+ */
 function isValidEvent(e) {
   if (!isRecord(e) || !EVENT_TYPES.includes(e.type) || !isIso(e.at)) return false;
-  return e.prs === undefined || (Array.isArray(e.prs) && e.prs.every(isPrNumber));
+  if (e.prs !== undefined && !(Array.isArray(e.prs) && e.prs.every(isPrNumber))) return false;
+  return Object.entries(EVENT_FIELD_CHECKS).every(
+    ([field, valid]) => e[field] === undefined || valid(e[field])
+  );
 }
 
 /**
@@ -694,6 +833,7 @@ export function validateState(state) {
   ) {
     errors.push("batchWindow");
   }
+  if (state.laneStreak !== undefined && !isCount(state.laneStreak)) errors.push("laneStreak");
   if (state.batchDiscard !== undefined && !isBatchDiscard(state.batchDiscard)) {
     errors.push("batchDiscard");
   }

@@ -39,6 +39,9 @@ export const FAILURE = Object.freeze({
 });
 export const FAILURE_KEY = "tests/unit/widget.test.ts widget renders its label";
 
+/** The step a failed job of the fake GitHub failed in, unless gh.failedSteps names others. */
+export const FAILED_STEP = "Run the job's own command";
+
 export function fakeSha(seed) {
   return createHash("sha1").update(String(seed)).digest("hex");
 }
@@ -144,6 +147,20 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
     nonJobsListed: true,
     /** ids of check runs listed as jobs (job URL form) but without a runner, whatever they report */
     runnerless: new Set(),
+    /**
+     * check run id → the names of the steps of its job that concluded `failure`, as
+     * listWorkflowRunJobs reports them (`failedSteps`). A failed check run without an entry
+     * failed in one step of the job's own (FAILED_STEP).
+     */
+    failedSteps: new Map(),
+    /**
+     * job id → its log as readJobLogTail answers it (a string, or a function of the call's
+     * options {signal, timeoutMs, …} returning the answer, e.g. a promise that never settles); a
+     * job without an entry answers 404
+     */
+    jobLogs: new Map(),
+    /** `<ref>:<dir>` → the files listTreeFiles answers (none when absent) */
+    treeFiles: new Map(),
   };
 
   const write = (method, args) => {
@@ -294,7 +311,8 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
      * is its check run's id; a job that ran has a runner, one never started (queued) or skipped
      * has none. A check run of gh.nonJobs is listed too (unless gh.nonJobsListed is false) in the
      * shape GitHub gives an API-created check run: `htmlUrl` …/runs/<id>, no runner. 404 for an
-     * unknown run.
+     * unknown run. `failedSteps`: gh.failedSteps for that check run, else FAILED_STEP for a
+     * failed one.
      */
     async listWorkflowRunJobs(runId) {
       read("listWorkflowRunJobs", [runId]);
@@ -324,6 +342,8 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
               ? `https://github.com/${REPOSITORY}/runs/${cr.id}`
               : `https://github.com/${REPOSITORY}/actions/runs/${runId}/job/${cr.id}`,
             runnerId: !forged && ran && !gh.runnerless.has(cr.id) ? 1_000_000_000 + cr.id : null,
+            failedSteps:
+              gh.failedSteps.get(cr.id) ?? (cr.conclusion === "failure" ? [FAILED_STEP] : []),
           });
         }
       }
@@ -358,8 +378,23 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
       write("mergePull", [n, opts]);
       return { merged: false, sha: null, status: 405, message: "not used by these tests" };
     },
-    async getFileContent(path, ref) {
-      read("getFileContent", [path, ref]);
+    async readJobLogTail(jobId, opts) {
+      read("readJobLogTail", [jobId, opts]);
+      if (!gh.jobLogs.has(jobId)) {
+        throw Object.assign(new Error(`GET /actions/jobs/${jobId}/logs → 404: Not Found`), {
+          name: "GitHubError",
+          status: 404,
+        });
+      }
+      const log = gh.jobLogs.get(jobId);
+      return typeof log === "function" ? log(opts) : log;
+    },
+    async listTreeFiles(dir, ref, opts) {
+      read("listTreeFiles", [dir, ref, opts]);
+      return copy(gh.treeFiles.get(`${ref}:${dir}`) ?? []);
+    },
+    async getFileContent(path, ref, opts) {
+      read("getFileContent", opts === undefined ? [path, ref] : [path, ref, opts]);
       const file = gh.contents.get(`${ref}:${path}`);
       return file ? { ...file } : null;
     },
@@ -903,6 +938,16 @@ export const OWNER_IDENTITY = Object.freeze({
  * scenarios written before the re-run test what follows it, the classification of a red
  * candidate; with 1, each of their red ticks would first become a re-run tick (and one more tick
  * for the re-run's verdict). The re-run tests ask for it with `flakyReruns: 1`.
+ * config.deterministicChecks is [] here for the same reason (the shipped config lists jobs): the
+ * re-run scenarios name their failing jobs freely ("Lint"); tick-deterministic-red.test.mjs sets
+ * the list it tests on `h.config`. config.batch.windowFloor is batch.minSize here (the shipped
+ * config says 4), so the window scenarios still halve down to minSize; batch-window-floor.test.mjs
+ * sets the floor it tests on `h.config`. config.batch.onRed is "halve" here (the shipped config
+ * says "step"), so the window scenarios still halve; batch-window-on-red.test.mjs sets the rule
+ * it tests on `h.config`.
+ * config.lanes has no maxConsecutive here (the shipped
+ * config says 2), so the lane scenarios still start any number of hotfix batches in a row;
+ * tick-lane-cap.test.mjs sets the cap it tests on `h.config`.
  * @param {{mode?: "shadow"|"live", landing?: "merge-ff"|"squash-api", readOnly?: boolean,
  *          infraRetries?: number, actor?: "app"|"owner", landToken?: boolean,
  *          flakyReruns?: number, voice?: "app"|"owner", signing?: "none"|"ssh"}} [options]
@@ -939,6 +984,12 @@ export function createHarness({
     },
     infraRetries,
     flakyReruns,
+    deterministicChecks: [],
+    batch: { ...base.batch, windowFloor: base.batch.minSize, onRed: "halve" },
+    lanes: {
+      hotfixLabel: base.lanes.hotfixLabel,
+      baseRepairLabel: base.lanes.baseRepairLabel,
+    },
   };
   /** A PR gate check run as github.listCheckRuns normalizes it. */
   const gateCheckRun = ({ id, name, state, suiteId, pull }) => {
