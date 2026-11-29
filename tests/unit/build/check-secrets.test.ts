@@ -13,6 +13,8 @@ import {
   parseGitleaksJson,
   evaluateSecretsRatchet,
   readBaselineSecretsValue,
+  resolveDirTimeoutMs,
+  DEFAULT_DIR_TIMEOUT_MS,
   // @ts-expect-error — .mjs helper has no type declarations; runtime shape is known.
 } from "../../../scripts/check/check-secrets.mjs";
 
@@ -578,5 +580,126 @@ test(
       assert.equal(detected.status, 1, detected.stderr);
       assert.ok(detected.stderr.includes(`[generic-api-key] ${file}:1`), detected.stderr);
     });
+  }
+);
+
+// ---------------------------------------------------------------------------
+// Directory scan: one retry on timeout, fail closed on a second timeout
+// ---------------------------------------------------------------------------
+
+test("resolveDirTimeoutMs: default 240 s, positive integer override, junk ignored", () => {
+  const resolve = resolveDirTimeoutMs as (env: Record<string, string | undefined>) => number;
+  assert.equal(DEFAULT_DIR_TIMEOUT_MS, 240_000);
+  assert.equal(resolve({}), 240_000);
+  assert.equal(resolve({ CHECK_SECRETS_DIR_TIMEOUT_MS: "1500" }), 1500);
+  for (const junk of ["", "0", "-5", "1.5", "abc"]) {
+    assert.equal(resolve({ CHECK_SECRETS_DIR_TIMEOUT_MS: junk }), 240_000, junk);
+  }
+});
+
+// A fake gitleaks that counts its calls in FAKE_GITLEAKS_STATE. The first FAKE_GITLEAKS_SLOW
+// calls sleep past the limit; later calls print FAKE_GITLEAKS_REPORT and exit FAKE_GITLEAKS_EXIT.
+const FAKE_GITLEAKS = [
+  "#!/bin/sh",
+  'calls=$(cat "$FAKE_GITLEAKS_STATE" 2>/dev/null || echo 0)',
+  "calls=$((calls + 1))",
+  'echo "$calls" > "$FAKE_GITLEAKS_STATE"',
+  'if [ "$calls" -le "$FAKE_GITLEAKS_SLOW" ]; then exec sleep 5; fi',
+  'if [ -n "$FAKE_GITLEAKS_REPORT" ]; then printf \'%s\\n\' "$FAKE_GITLEAKS_REPORT"; fi',
+  'exit "$FAKE_GITLEAKS_EXIT"',
+  "",
+].join("\n");
+
+function scanWithFakeGitleaks(fake: {
+  slow: number;
+  report?: string;
+  exit?: number;
+  githubActions?: string;
+}) {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), "secret-scan-timeout-"));
+  try {
+    const repo = path.join(work, "repo");
+    const binDir = path.join(work, "fake-bin");
+    fs.mkdirSync(path.join(repo, "src"), { recursive: true });
+    fs.mkdirSync(binDir);
+    fs.writeFileSync(path.join(binDir, "gitleaks"), FAKE_GITLEAKS, { mode: 0o755 });
+    const state = path.join(work, "calls");
+    const result = spawnSync(process.execPath, [scanner], {
+      cwd: repo,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        PATH: [binDir, process.env.PATH].join(path.delimiter),
+        CHECK_SECRETS_DIR_TIMEOUT_MS: "1000",
+        GITHUB_ACTIONS: fake.githubActions ?? "",
+        FAKE_GITLEAKS_STATE: state,
+        FAKE_GITLEAKS_SLOW: String(fake.slow),
+        FAKE_GITLEAKS_REPORT: fake.report ?? "[]",
+        FAKE_GITLEAKS_EXIT: String(fake.exit ?? 0),
+      },
+    });
+    assert.ifError(result.error);
+    const calls = Number(fs.readFileSync(state, "utf8").trim());
+    return { ...result, calls };
+  } finally {
+    fs.rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+}
+
+const RETRY_LINE = /gitleaks timed out on src after 1 s; retrying once/g;
+
+test(
+  "dir scan: a gitleaks run past the limit is retried once and the retry's clean report counts",
+  { skip: process.platform === "win32" },
+  () => {
+    const result = scanWithFakeGitleaks({ slow: 1 });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.calls, 2);
+    assert.equal(result.stderr.match(RETRY_LINE)?.length, 1, result.stderr);
+    assert.match(result.stdout, /^secretFindings=0$/m);
+    assert.doesNotMatch(result.stderr, /infrastructure timeout/);
+  }
+);
+
+test(
+  "dir scan: a second timeout fails closed (exit 2) as an infrastructure timeout",
+  { skip: process.platform === "win32" },
+  () => {
+    const result = scanWithFakeGitleaks({ slow: 2, githubActions: "true" });
+    assert.equal(result.status, 2, result.stderr);
+    assert.equal(result.calls, 2, "no third attempt");
+    assert.equal(result.stderr.match(RETRY_LINE)?.length, 1, result.stderr);
+    assert.match(result.stderr, /ERRO ao executar gitleaks em 'src'.*ETIMEDOUT/);
+    assert.match(
+      result.stderr,
+      /infrastructure timeout: gitleaks timed out twice on 'src' \(limit 1 s per attempt\)/
+    );
+    assert.match(result.stdout, /^::error title=check-secrets infrastructure timeout::/m);
+    assert.doesNotMatch(result.stdout, /secretFindings=/, "no count without a finished scan");
+  }
+);
+
+test(
+  "dir scan: findings are not retried and still count",
+  { skip: process.platform === "win32" },
+  () => {
+    const report = JSON.stringify([makeFinding({ file: "src/leak.ts" })]);
+    const result = scanWithFakeGitleaks({ slow: 0, report, exit: 1 });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.calls, 1);
+    assert.doesNotMatch(result.stderr, /retrying once/);
+    assert.match(result.stdout, /^secretFindings=1$/m);
+  }
+);
+
+test(
+  "dir scan: a gitleaks crash is not retried and still fails the gate",
+  { skip: process.platform === "win32" },
+  () => {
+    const result = scanWithFakeGitleaks({ slow: 0, report: "", exit: 3 });
+    assert.equal(result.status, 2, result.stderr);
+    assert.equal(result.calls, 1);
+    assert.doesNotMatch(result.stderr, /retrying once|infrastructure timeout/);
+    assert.match(result.stderr, /ERRO ao executar gitleaks em 'src'/);
   }
 );
