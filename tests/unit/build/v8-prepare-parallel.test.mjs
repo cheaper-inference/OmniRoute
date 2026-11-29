@@ -388,6 +388,28 @@ test(
   }
 );
 
+test("a source map key that is not a file URL keeps its error across threads", posix, async () => {
+  // The key is only refused where the fold stores the caches, after the projection.
+  const raw = rawCoverage(4);
+  raw["source-map-cache"]["https://example.invalid/bundle.js"] = {
+    lineLengths: [1],
+    data: null,
+    url: null,
+  };
+  const directory = await tampered([
+    { position: 4, bytes: Buffer.from(JSON.stringify(raw)), attest: ["packed", "raw"] },
+  ]);
+  const serial = await failure(optionsFor(directory, { workers: 1 }));
+  assert.equal(serial.code, "ERR_INVALID_URL_SCHEME");
+  assert.ok(serial instanceof TypeError);
+  for (const workers of [2, 4]) {
+    const parallel = await failure(optionsFor(directory, { workers }));
+    assert.equal(parallel.message, serial.message);
+    assert.equal(parallel.code, serial.code);
+    assert.ok(parallel instanceof TypeError);
+  }
+});
+
 test("a worker that dies fails the preparation instead of skipping its input", posix, async () => {
   const error = await failure(
     optionsFor(fixture.directory, { workers: 2, verification: { faults: { exitAt: 7 } } })

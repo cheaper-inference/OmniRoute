@@ -68,14 +68,27 @@ function safePath(path) {
   );
 }
 
+// Path arithmetic is pure, and every raw sample names the same few thousand files. Both
+// lookups remember results only: a call that throws is evaluated again and throws again.
+const insidePaths = new Map();
+const absolutePaths = new Map();
+
 function inside(root, absolute) {
-  const path = relative(root, absolute);
-  return path &&
-    !isAbsolute(path) &&
-    path !== ".." &&
-    !path.startsWith(`..${process.platform === "win32" ? "\\" : "/"}`)
-    ? path.split(process.platform === "win32" ? "\\" : "/").join("/")
-    : null;
+  let known = insidePaths.get(root);
+  if (!known) insidePaths.set(root, (known = new Map()));
+  let result = known.get(absolute);
+  if (result === undefined) {
+    const path = relative(root, absolute);
+    result =
+      path &&
+      !isAbsolute(path) &&
+      path !== ".." &&
+      !path.startsWith(`..${process.platform === "win32" ? "\\" : "/"}`)
+        ? path.split(process.platform === "win32" ? "\\" : "/").join("/")
+        : null;
+    known.set(absolute, result);
+  }
+  return result;
 }
 
 function gitTree(root, sha) {
@@ -120,6 +133,17 @@ async function sourceIdentity(root, path, tree) {
 
 function absolutePath(value, base) {
   if (typeof value !== "string") throw new Error("Invalid coverage path");
+  let known = absolutePaths.get(base);
+  if (!known) absolutePaths.set(base, (known = new Map()));
+  let result = known.get(value);
+  if (result === undefined) {
+    result = resolveAbsolutePath(value, base);
+    known.set(value, result);
+  }
+  return result;
+}
+
+function resolveAbsolutePath(value, base) {
   if (value.startsWith("file:")) return fileURLToPath(value);
   if (isAbsolute(value)) return value;
   if (base && !/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(value)) return resolve(base, value);
@@ -137,6 +161,12 @@ function c8CoveragePolicy(cwd) {
     relativePath: !policy.allowExternal,
   });
   return { policy, exclude };
+}
+
+/** A pure result, computed once per key. A computation that throws is not remembered. */
+function remember(memo, key, compute) {
+  if (!memo.has(key)) memo.set(key, compute(key));
+  return memo.get(key);
 }
 
 /**
@@ -163,6 +193,9 @@ function verificationContext({ total, sourceRoot, tree, verifiedSources }) {
     trustedTexts: new Map(),
     // Script URL → the source map last digested for the transform proofs.
     mapDigest: createMapDigestMemo(),
+    // Script URL → the name c8 merges it under; source map URL → the key c8 stores it under.
+    mergeUrls: new Map(),
+    cacheKeys: new Map(),
   };
 }
 
@@ -514,27 +547,29 @@ export async function verifyCoverageSample(item, context) {
   });
   // c8 normalizes script and cache keys separately before each merge. Null: c8 drops the
   // script. The fold assigns the URL after the projection, as the serial loop always did.
-  const mergeUrls = actualScripts.map((script) => {
-    let url = script.url;
-    if (url.startsWith("node:")) url = url.slice(5) + ".js";
-    if (url.startsWith("file://")) {
-      try {
-        url = fileURLToPath(url);
-      } catch {
-        return null;
+  const mergeUrls = actualScripts.map((script) =>
+    remember(context.mergeUrls, script.url, (scriptUrl) => {
+      let url = scriptUrl;
+      if (url.startsWith("node:")) url = url.slice(5) + ".js";
+      if (url.startsWith("file://")) {
+        try {
+          url = fileURLToPath(url);
+        } catch {
+          return null;
+        }
       }
-    }
-    return (!policy.omitRelative || isAbsolute(url)) &&
-      (policy.excludeAfterRemap || exclude.shouldInstrument(url))
-      ? url
-      : null;
-  });
+      return (!policy.omitRelative || isAbsolute(url)) &&
+        (policy.excludeAfterRemap || exclude.shouldInstrument(url))
+        ? url
+        : null;
+    })
+  );
   // An invalid cache key fails only where the fold stores the caches, after the projection.
   let cacheKeys;
   let cacheKeyError;
   try {
-    cacheKeys = Object.keys(data["source-map-cache"] || {}).map(
-      (url) => pathToFileURL(fileURLToPath(url)).href
+    cacheKeys = Object.keys(data["source-map-cache"] || {}).map((url) =>
+      remember(context.cacheKeys, url, (key) => pathToFileURL(fileURLToPath(key)).href)
     );
   } catch (error) {
     cacheKeyError = error;
