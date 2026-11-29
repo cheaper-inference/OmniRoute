@@ -236,11 +236,12 @@ function validateLanes(raw, errors) {
  * @property {number} infraRetries             re-runs of the same candidate on infra failure
  * @property {0|1} flakyReruns                 optional, default 1: re-runs of a red candidate's
  *                                             failed jobs (same run) before it is classified
- * @property {string[]} deterministicChecks    optional, default [], none of them a required or
- *                                             aggregate check: checks whose `failure` a re-run
- *                                             cannot change (lint, typecheck, ratchets, docs,
- *                                             i18n): a red candidate with one is classified at
- *                                             once, without waiting for its other jobs or a re-run
+ * @property {string[]} deterministicChecks    optional, default [], none of them a required,
+ *                                             aggregate or advisory check: checks whose
+ *                                             `failure` a re-run cannot change (lint,
+ *                                             typecheck, ratchets, docs, i18n): a red candidate
+ *                                             with one is classified at once, without waiting
+ *                                             for its other jobs or a re-run
  * @property {boolean} preferGreenPrChecks
  * @property {string} prGreenCheck             PR-level check preferred when selecting a batch
  * @property {string[]} prChecksRequired       optional, default []: PR-level checks that must be
@@ -392,9 +393,14 @@ export function validateConfig(raw) {
     const gates = [raw.requiredChecks, raw.aggregateChecks].flatMap((list) =>
       Array.isArray(list) ? list : []
     );
+    // An advisory check never makes a candidate red (checks.evaluateChecks), so its failure is
+    // never one the queue classifies.
+    const advisory = [raw.advisoryChecks].flatMap((list) => (Array.isArray(list) ? list : []));
     deterministicChecks.forEach((name, i) => {
       if (gates.includes(name))
         errors.push(`deterministicChecks[${i}]: must not be a required or aggregate check`);
+      if (advisory.includes(name))
+        errors.push(`deterministicChecks[${i}]: must not be an advisory check`);
     });
   }
   if (typeof raw.preferGreenPrChecks !== "boolean")
