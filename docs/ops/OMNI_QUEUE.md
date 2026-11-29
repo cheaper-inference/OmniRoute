@@ -3499,8 +3499,10 @@ next red root batch.
 
 The rule is general: `validateConfig` refuses every key it does not know, so code and
 configuration always go back together. The keys the latest series of pull requests added are
-`deterministicChecks`, `batch.windowFloor`, `lanes.maxConsecutive` and `batch.onRed`: the code
-from before the series refuses each of them.
+`deterministicChecks`, `batch.windowFloor`, `lanes.maxConsecutive`, `batch.onRed`,
+`snapshotConcurrency` and `inFlightSnapshot`: the code from before the series refuses each of
+them. `snapshotConcurrency` is shipped at its default (4) and `inFlightSnapshot` at `full`, today's
+behavior: to go back to the code before them, delete both from the config with the rollback.
 
 The state needs work only where the older code refuses it or would lose a blessing. Its
 `validateState` refuses a state document whose history holds an event type it does not know
