@@ -539,7 +539,7 @@ test("acceptance mirrors the Mergify merge_conditions of .mergify.yml", () => {
     "SonarQube",
     "PR Coverage Comment",
   ]);
-  assert.equal(raw.checksTimeoutMinutes, 120);
+  assert.equal(raw.checksTimeoutMinutes, 240);
 });
 
 test("aggregate gates are the two always() gate jobs of ci.yml and quality.yml", () => {
