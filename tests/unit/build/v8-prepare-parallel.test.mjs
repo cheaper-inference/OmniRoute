@@ -3,11 +3,12 @@
 // aggregate bytes, the receipt and the reported error must not depend on the worker count nor
 // on the order in which the workers finish.
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { createRequire } from "node:module";
+import { tmpdir, userInfo } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -563,3 +564,229 @@ test("transform proofs match the same with and without the digest memo", () => {
   // No evidence for the source: nothing to match, with or without a map.
   assert.deepEqual(matchingTransformProofs(index, cache, "b.ts", "file:///r/b.ts", digestOf), []);
 });
+
+// ── Two checkout roots, transform proofs and layout projection ──
+// The fixtures above never relocate a path nor project a layout. Here the shards alternate
+// between two checkouts of one small candidate whose paths differ in length, as an omni-ci
+// slot and a hosted runner do: the consumer relocates half of the samples, matches each
+// against the transform its producer executed, and projects its ranges and line lengths.
+const requireHere = createRequire(import.meta.url);
+const TSX_SOURCE = "src/branch.ts";
+const TSX_TEXT = "export const value = true;\n";
+const MOVED_TOTAL = 4;
+const MOVED_PER_SHARD = 3;
+
+function generatedSample(sourceRoot, { count, query = "", names = [] }) {
+  const path = join(sourceRoot, TSX_SOURCE);
+  const url = pathToFileURL(path).href;
+  const banner = "__filename=" + JSON.stringify(path) + ";(()=>{";
+  const code = banner + "\nconst value=true;\n})()\n";
+  const map = {
+    version: 3,
+    mappings: ";AAAA",
+    names: [],
+    ignoreList: [],
+    sources: [path],
+    sourcesContent: [TSX_TEXT],
+  };
+  const executable =
+    code +
+    "\n//# sourceMappingURL=data:application/json;base64," +
+    Buffer.from(JSON.stringify(map)).toString("base64") +
+    "\n\n//# sourceURL=" +
+    url;
+  const raw = {
+    result: [
+      {
+        scriptId: "1",
+        url: url + query,
+        functions: [
+          {
+            functionName: "",
+            ranges: [{ startOffset: 0, endOffset: executable.length, count }],
+            isBlockCoverage: true,
+          },
+          {
+            functionName: "",
+            ranges: [
+              { startOffset: banner.length - 5, endOffset: code.length - 4, count },
+              { startOffset: banner.length + 1, endOffset: banner.length + 12, count: count % 2 },
+            ],
+            isBlockCoverage: true,
+          },
+        ],
+      },
+    ],
+    "source-map-cache": {
+      [url + query]: {
+        lineLengths: executable.split("\n").map((line) => line.length),
+        data: { ...map, names, sources: [url], sourceRoot: "" },
+        url: null,
+      },
+    },
+  };
+  return { code, map, raw };
+}
+
+// Queried imports of one module share its map; "foreign" gives one of them another map.
+async function movedFixture(t, { foreign = false } = {}) {
+  const dir = await mkdtemp(join(tmpdir(), "v8-prepare-moved-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const firstRoot = join(dir, "omni-ci-checkout");
+  const secondRoot = join(dir, "hosted-checkout");
+  await mkdir(join(firstRoot, "src"), { recursive: true });
+  await writeFile(join(firstRoot, TSX_SOURCE), TSX_TEXT);
+  const identity = {
+    GIT_AUTHOR_NAME: "Coverage Fixture",
+    GIT_AUTHOR_EMAIL: "coverage@example.test",
+    GIT_COMMITTER_NAME: "Coverage Fixture",
+    GIT_COMMITTER_EMAIL: "coverage@example.test",
+  };
+  const git = (args, input) =>
+    execFileSync("git", args, {
+      cwd: firstRoot,
+      env: { ...process.env, ...identity },
+      input,
+      encoding: "utf8",
+      stdio: ["pipe", "pipe", "pipe"],
+    }).trim();
+  git(["init", "--quiet"]);
+  const blob = git(["hash-object", "-w", "--stdin"], TSX_TEXT);
+  const subtree = git(["mktree"], "100644 blob " + blob + "\tbranch.ts\n");
+  const tree = git(["mktree"], "040000 tree " + subtree + "\tsrc\n");
+  const sha = git(["commit-tree", tree, "-m", "coverage fixture"]);
+  git(["update-ref", "HEAD", sha]);
+  git(["clone", "--quiet", "--local", firstRoot, secondRoot]);
+  const directory = join(dir, "downloads");
+  await mkdir(directory);
+  const uid = process.geteuid ? process.geteuid() : userInfo().username;
+  for (let index = 1; index <= MOVED_TOTAL; index++) {
+    const sourceRoot = index % 2 ? firstRoot : secondRoot;
+    const shard = index + "/" + MOVED_TOTAL;
+    const inputDirectory = join(dir, "raw-" + index);
+    const cacheDirectory = join(dir, "exclusive-cache-" + index);
+    await mkdir(inputDirectory);
+    await mkdir(join(cacheDirectory, "tsx-" + uid), { recursive: true });
+    for (let sample = 0; sample < MOVED_PER_SHARD; sample++) {
+      // Names sort by sample first, so the fold alternates between the two roots.
+      const position = sample * MOVED_TOTAL + index;
+      // The first root also imports the module through query strings, as tests do.
+      const queried = index % 2 === 1 && sample > 0;
+      const value = generatedSample(sourceRoot, {
+        count: position,
+        query: queried ? "?case=" + position : "",
+        names: foreign && index === 3 && sample === 2 ? ["foreign"] : [],
+      });
+      await writeFile(
+        join(inputDirectory, "coverage-" + String(position).padStart(2, "0") + ".json"),
+        JSON.stringify(value.raw)
+      );
+      if (sample === 0)
+        await writeFile(
+          join(cacheDirectory, "tsx-" + uid, "17950-" + "a".repeat(40)),
+          JSON.stringify({ code: value.code, map: JSON.stringify(value.map) })
+        );
+    }
+    await writeFile(
+      join(cacheDirectory, "producer.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        policy: "exclusive-tsx-cache-v1",
+        candidateSha: sha,
+        runId,
+        runAttempt,
+        shard,
+        sourceRoot,
+        nodeVersion: process.version,
+        c8Version: requireHere("c8/package.json").version,
+        tsxVersion: requireHere("tsx/package.json").version,
+      })
+    );
+    await packCoverageShard({
+      inputDirectory,
+      outputDirectory: join(directory, "coverage-shard-" + runAttempt + "-" + index),
+      shard,
+      candidateSha: sha,
+      runId,
+      runAttempt,
+      sourceRoot,
+      transformCacheDirectory: cacheDirectory,
+    });
+  }
+  let outputs = 0;
+  return (extra) => ({
+    directory,
+    outputDirectory: join(dir, "prepared-" + ++outputs),
+    total: MOVED_TOTAL,
+    candidateSha: sha,
+    runId,
+    runAttempt,
+    sourceRoot: firstRoot,
+    ...extra,
+  });
+}
+
+test(
+  "relocated, proven and projected samples give the serial aggregate on every thread count",
+  posix,
+  async (t) => {
+    const options = await movedFixture(t);
+    const run = async (extra) => {
+      const chosen = options(extra);
+      const receipt = await prepareCoverageShards(chosen);
+      return {
+        receipt,
+        aggregate: await readFile(join(chosen.outputDirectory, "coverage-merged.json")),
+      };
+    };
+    const serial = await run({ workers: 1 });
+    // The fixture does exercise what the other fixtures leave out.
+    assert.equal(serial.receipt.inputFiles, MOVED_TOTAL * MOVED_PER_SHARD);
+    assert.equal(serial.receipt.relocatedFiles, (MOVED_TOTAL / 2) * MOVED_PER_SHARD);
+    assert.equal(serial.receipt.projectedFiles, (MOVED_TOTAL / 2) * MOVED_PER_SHARD);
+    assert.equal(
+      serial.receipt.layoutProjection.projectedScriptSamples,
+      (MOVED_TOTAL / 2) * MOVED_PER_SHARD
+    );
+    assert.ok(serial.receipt.generatedEvidenceBytes > 0);
+    const merged = JSON.parse(serial.aggregate.toString("utf8"));
+    assert.equal(merged.result.length, 1);
+    assert.equal(
+      merged.result[0].functions[0].ranges[0].count,
+      (MOVED_TOTAL * MOVED_PER_SHARD * (MOVED_TOTAL * MOVED_PER_SHARD + 1)) / 2,
+      "every sample of both roots is counted once"
+    );
+    for (const workers of [2, 4]) {
+      const delayMs = { 0: 200, 1: 150 };
+      const parallel = await run({ workers, verification: { faults: { delayMs } } });
+      assert.ok(parallel.aggregate.equals(serial.aggregate), workers + " workers: aggregate bytes");
+      assert.deepEqual(parallel.receipt, serial.receipt, workers + " workers: receipt");
+    }
+  }
+);
+
+test(
+  "a queried import with another map is refused the same on every thread count",
+  posix,
+  async (t) => {
+    const options = await movedFixture(t, { foreign: true });
+    const run = async (extra) => {
+      const conflicts = [];
+      const chosen = options({
+        ...extra,
+        onLayoutConflict: (conflict) => conflicts.push(conflict),
+      });
+      let caught;
+      await prepareCoverageShards(chosen).catch((error) => {
+        caught = error;
+      });
+      assert.ok(caught instanceof Error, "the preparation must fail");
+      return { message: caught.message, diagnostics: caught.layoutDiagnostics, conflicts };
+    };
+    const serial = await run({ workers: 1 });
+    assert.match(serial.message, /^V8_EVIDENCE_INCOMPLETE:source-map-layout-/);
+    assert.equal(serial.diagnostics.sourceCount, 1);
+    for (const workers of [2, 4])
+      assert.deepEqual(await run({ workers }), serial, workers + " workers");
+  }
+);
