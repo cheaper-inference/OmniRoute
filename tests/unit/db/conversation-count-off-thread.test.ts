@@ -3,10 +3,10 @@
  *
  * The total walks every conversation's turn nodes. On a large storage.sqlite with a cold page
  * cache that blocked the event loop for tens of seconds per poll of the Conversations page.
- * With OMNIROUTE_CONVERSATION_COUNT_OFF_THREAD the count runs in a worker thread on a
+ * The count runs in a worker thread on a
  * read-only connection, shares one run between concurrent callers, is reused for a short
- * window, and falls back to the synchronous count when the worker cannot answer. Off (the
- * default) is the existing synchronous path.
+ * window, and falls back to the synchronous count when the worker cannot answer.
+ * OMNIROUTE_CONVERSATION_COUNT_OFF_THREAD=false keeps the synchronous path.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -62,7 +62,11 @@ async function getList(): Promise<{ total: number; ids: string[] }> {
 
 const enabled = { enabled: true, cacheMs: 30_000, timeoutMs: 5_000 };
 
-test("flag off: the route returns the synchronous total and the same rows", async () => {
+test("disabled: the route returns the synchronous total and the same rows", async () => {
+  process.env.OMNIROUTE_CONVERSATION_COUNT_OFF_THREAD = "false";
+  offThread.__setConversationCountRunnerForTests(() => {
+    throw new Error("worker must not run when disabled");
+  });
   const expected = agentic.listMultiTurnConversations({ limit: 50 });
   const { total, ids } = await getList();
   assert.equal(total, expected.total);
@@ -73,8 +77,7 @@ test("flag off: the route returns the synchronous total and the same rows", asyn
   );
 });
 
-test("flag on: the total is counted by the worker on the database file, not on the event loop", async () => {
-  process.env.OMNIROUTE_CONVERSATION_COUNT_OFF_THREAD = "true";
+test("default: the total is counted by the worker on the database file, not on the event loop", async () => {
   const calls: string[] = [];
   let release: (total: number) => void = () => {};
   offThread.__setConversationCountRunnerForTests((filePath) => {
@@ -104,7 +107,7 @@ test("flag on: the total is counted by the worker on the database file, not on t
   assert.deepEqual(ids.sort(), ["conv_count_a", "conv_count_b"]);
 });
 
-test("flag on: concurrent requests share one count and a fresh result is reused", async () => {
+test("enabled: concurrent requests share one count and a fresh result is reused", async () => {
   let runs = 0;
   let release: (total: number) => void = () => {};
   offThread.__setConversationCountRunnerForTests(() => {
@@ -126,7 +129,7 @@ test("flag on: concurrent requests share one count and a fresh result is reused"
   assert.equal(runs, 1);
 });
 
-test("flag on: an expired total is returned while one refresh runs", async () => {
+test("enabled: an expired total is returned while one refresh runs", async () => {
   const short = { enabled: true, cacheMs: 1, timeoutMs: 5_000 };
   let runs = 0;
   let release: (total: number) => void = () => {};
@@ -151,7 +154,7 @@ test("flag on: an expired total is returned while one refresh runs", async () =>
   );
 });
 
-test("flag on: a worker failure falls back to the synchronous total and is not cached", async () => {
+test("enabled: a worker failure falls back to the synchronous total and is not cached", async () => {
   let runs = 0;
   offThread.__setConversationCountRunnerForTests(async () => {
     runs++;
@@ -168,7 +171,7 @@ test("flag on: a worker failure falls back to the synchronous total and is not c
   assert.equal(runs, 2);
 });
 
-test("flag on: a runner that throws before returning a promise still falls back", async () => {
+test("enabled: a runner that throws before returning a promise still falls back", async () => {
   offThread.__setConversationCountRunnerForTests(() => {
     throw new Error("Conversation count worker is missing");
   });
@@ -178,7 +181,7 @@ test("flag on: a runner that throws before returning a promise still falls back"
   );
 });
 
-test("flag on: a failed refresh drops the stale total so the next request falls back", async () => {
+test("enabled: a failed refresh drops the stale total so the next request falls back", async () => {
   const short = { enabled: true, cacheMs: 1, timeoutMs: 5_000 };
   let runs = 0;
   offThread.__setConversationCountRunnerForTests(async () => {
@@ -205,9 +208,9 @@ test("the real worker counts on its own read-only connection", async () => {
   assert.equal(result.total, 2);
 });
 
-test("env parsing: off unless explicitly enabled; bad numbers fall back to defaults", () => {
+test("env parsing: on unless explicitly disabled; bad numbers fall back to defaults", () => {
   assert.deepEqual(offThread.parseConversationCountOffThreadEnv({}), {
-    enabled: false,
+    enabled: true,
     cacheMs: 300_000,
     timeoutMs: 120_000,
   });
@@ -217,9 +220,11 @@ test("env parsing: off unless explicitly enabled; bad numbers fall back to defau
     OMNIROUTE_CONVERSATION_COUNT_TIMEOUT_MS: "abc",
   });
   assert.deepEqual(on, { enabled: true, cacheMs: 0, timeoutMs: 120_000 });
-  assert.equal(
-    offThread.parseConversationCountOffThreadEnv({ OMNIROUTE_CONVERSATION_COUNT_OFF_THREAD: "yes" })
-      .enabled,
-    false
-  );
+  for (const off of ["false", " FALSE ", "0"]) {
+    assert.equal(
+      offThread.parseConversationCountOffThreadEnv({ OMNIROUTE_CONVERSATION_COUNT_OFF_THREAD: off })
+        .enabled,
+      false
+    );
+  }
 });

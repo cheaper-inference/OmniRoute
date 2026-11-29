@@ -1,20 +1,19 @@
 /**
- * Opt-in off-thread total for GET /api/conversations.
+ * Off-thread total for GET /api/conversations.
  *
  * The list total (`countMultiTurnConversations`) walks every conversation's turn nodes. On a
  * multi-GB storage.sqlite whose pages are not in the page cache, one run reads the whole
  * conversation_turn_nodes index from disk and holds the event loop for tens of seconds, and
- * the Conversations page polls it every few seconds. With
- * OMNIROUTE_CONVERSATION_COUNT_OFF_THREAD enabled the count runs in a worker thread on its
+ * the Conversations page polls it every few seconds. The count runs in a worker thread on its
  * own read-only connection: concurrent requests share one run (single flight), a result is
  * reused for OMNIROUTE_CONVERSATION_COUNT_CACHE_MS, and once it expires the previous total is
  * returned while one refresh runs. The page rows still come from the main connection; that
  * query reads only the requested page.
  *
- * Off (the default) keeps the existing synchronous path. Whenever the worker cannot give an
- * answer (non better-sqlite3 driver, in-memory DB, worker failure, timeout) the request falls
- * back to that same synchronous count, so enabling the flag never returns a different total
- * than today; it can only move the wait off the event loop.
+ * Whenever the worker cannot give an answer (non better-sqlite3 driver, in-memory DB, worker
+ * failure, timeout) the request falls back to the synchronous count, so the total is never
+ * different from the event-loop count; only the wait moves off the event loop.
+ * OMNIROUTE_CONVERSATION_COUNT_OFF_THREAD=false (or 0) restores the event-loop count.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -52,7 +51,7 @@ export function parseConversationCountOffThreadEnv(
 ): ConversationCountOffThreadConfig {
   const flag = env.OMNIROUTE_CONVERSATION_COUNT_OFF_THREAD?.trim().toLowerCase() ?? "";
   return {
-    enabled: flag === "true" || flag === "1",
+    enabled: flag !== "false" && flag !== "0",
     cacheMs: parseNonNegativeInt(
       env.OMNIROUTE_CONVERSATION_COUNT_CACHE_MS,
       DEFAULT_CACHE_MS,
@@ -191,14 +190,14 @@ async function countOffThread(config: ConversationCountOffThreadConfig): Promise
   try {
     return await inflight;
   } catch {
-    // Same answer as with the flag off; failures are not cached.
+    // Same answer as the event-loop count; failures are not cached.
     return countMultiTurnConversations();
   }
 }
 
 /**
- * GET /api/conversations data. Flag off: exactly listMultiTurnConversations(). Flag on: the
- * same rows, with the total counted off the event loop.
+ * GET /api/conversations data: the rows of listMultiTurnConversations() with the total counted
+ * off the event loop. Disabled: exactly listMultiTurnConversations().
  */
 export async function listMultiTurnConversationsForRoute(
   filter: { limit?: number; offset?: number } = {},
