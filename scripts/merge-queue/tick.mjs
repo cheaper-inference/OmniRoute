@@ -564,6 +564,26 @@ function failedChecksOf(failures) {
 }
 
 /**
+ * The `advisoryFailures` field of a verdict event (checks-green, checks-red): the failed checks
+ * of config.advisoryChecks the verdict ignored (`advisory`, checks.evaluateChecks), as
+ * failedChecksOf names them; no field when none failed.
+ */
+function advisoryFields(advisory) {
+  return advisory?.length ? { advisoryFailures: failedChecksOf(advisory) } : {};
+}
+
+/**
+ * `detail` of a verdict event followed by the failed advisory checks the verdict ignored
+ * ("…; advisory failure ignored: a, b"), or `detail` as it is when none failed.
+ */
+function withAdvisory(detail, advisory) {
+  if (!advisory?.length) return detail;
+  const names = [...new Set(advisory.map((run) => run.name))];
+  const ignored = `advisory failure ignored: ${jobList(names)}`;
+  return detail ? `${detail}; ${ignored}` : ignored;
+}
+
+/**
  * `rerun` of a checks-red event (contracts.EVENT_RERUN_STATES) from what onRed did about the
  * re-run: asked for it (`flaky`; with a refusal next to it, partly refused), had it refused,
  * skipped it for a deterministic failure, or asked for nothing.
@@ -1558,9 +1578,9 @@ class Tick {
         this.leaveLandingStage(f);
         return;
       case "green":
-        return this.onGreen(f);
+        return this.onGreen(f, verdict.advisoryFailures ?? []);
       case "red":
-        return this.onRed(f, verdict.failures ?? []);
+        return this.onRed(f, verdict.failures ?? [], verdict.advisoryFailures ?? []);
       case "timeout": {
         // "no-ci-run": GitHub never started CI for the candidate (skip marker, nothing triggered).
         const noRun = verdict.reason === "no-ci-run";
@@ -1596,7 +1616,7 @@ class Tick {
     ].slice(0, BASE_CHECK_LIMIT);
   }
 
-  async onGreen(f) {
+  async onGreen(f, advisory = []) {
     const seen = this.hasEvent(
       (e) => e.type === "checks-green" && e.batchId === f.batchId && e.sha === f.candidateSha
     );
@@ -1607,7 +1627,11 @@ class Tick {
         batchId: f.batchId,
         prs: prNumbers(f.prs),
         sha: f.candidateSha,
-        detail: flaky ? `green after re-running ${jobList(f.rerun.jobs)} (flaky)` : undefined,
+        detail: withAdvisory(
+          flaky ? `green after re-running ${jobList(f.rerun.jobs)} (flaky)` : undefined,
+          advisory
+        ),
+        ...advisoryFields(advisory),
         ...this.verdictAfterRerun(f, flaky ? f.rerun.jobs : null),
       });
     }
@@ -2947,7 +2971,7 @@ class Tick {
     return { rerun: rerunState(rerun), ...this.verdictAfterRerun(f, jobs) };
   }
 
-  async onRed(f, failures) {
+  async onRed(f, failures, advisory = []) {
     const waited = await this.waitForRerun(f, failures);
     if (waited === "wait") return;
     const names = failures.map((run) => run.name).join(", ") || "unknown";
@@ -2967,8 +2991,9 @@ class Tick {
       this.event("checks-red", {
         batchId: f.batchId,
         sha: f.candidateSha,
-        detail: `base-check red: ${names}`,
+        detail: withAdvisory(`base-check red: ${names}`, advisory),
         failedChecks: failedChecksOf(failures),
+        ...advisoryFields(advisory),
         rerun: rerunState(null),
       });
       // A job that hits its time limit on the bare base is a failure of that job on the base,
@@ -3002,8 +3027,9 @@ class Tick {
       batchId: f.batchId,
       prs: prNumbers(f.prs),
       sha: f.candidateSha,
-      detail: noRerun ? `${names}; ${noRerun}` : names,
+      detail: withAdvisory(noRerun ? `${names}; ${noRerun}` : names, advisory),
       failedChecks: failedChecksOf(failures),
+      ...advisoryFields(advisory),
       ...this.redRerunFields(f, waited, rerun),
     });
     if (rerun.skipped) this.note(`${f.batchId}: ${rerun.skipped}`);
@@ -4268,6 +4294,7 @@ class Tick {
         eligible,
         reasons: verdict.reasons ?? [],
         labeledAt: verdict.approval?.labeledAt ?? null,
+        waitsOn: eligible ? null : eligibilityModule.waitsOn(pr, verdict, ctx),
       });
       if (eligible) candidates.push({ pr, eligibility: verdict });
     }

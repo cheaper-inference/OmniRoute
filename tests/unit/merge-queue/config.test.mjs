@@ -144,6 +144,8 @@ const ConfigSchema = z
         [...c.requiredChecks, ...c.aggregateChecks].includes(name)
       )
   )
+  // an advisory check never makes a candidate red: its failure is never classified
+  .refine((c) => !c.deterministicChecks.some((name) => c.advisoryChecks.includes(name)))
   .refine((c) => ![...c.requiredChecks, ...c.aggregateChecks].includes(c.landing.statusContext));
 
 test("the shipped config passes the Zod schema and the runtime validator", () => {
@@ -510,7 +512,12 @@ test("acceptance mirrors the Mergify merge_conditions of .mergify.yml", () => {
     "Gate / Quality",
     "Merge integrity (changelog + generated skills)",
   ]);
-  assert.deepEqual(raw.advisoryChecks, ["Build (advisory)"]);
+  assert.deepEqual(raw.advisoryChecks, [
+    "Docs Lint (prose — advisory)",
+    "i18n Validation (all languages)",
+    "SonarQube",
+    "PR Coverage Comment",
+  ]);
   assert.equal(raw.checksTimeoutMinutes, 240);
 });
 
@@ -661,6 +668,12 @@ const MUTATIONS = {
     c.aggregateChecks.push("Summary");
     c.deterministicChecks.push("Summary");
   },
+  "deterministic check that is an advisory check": (c) =>
+    c.deterministicChecks.push(c.advisoryChecks[0]),
+  "advisory check added to the deterministic ones": (c) => {
+    c.advisoryChecks.push("Prose");
+    c.deterministicChecks.push("Prose");
+  },
   "string boolean": (c) => (c.preferGreenPrChecks = "true"),
   "empty pr green check": (c) => (c.prGreenCheck = ""),
   "pr checks required not an array": (c) => (c.prChecksRequired = "Gate / CI"),
@@ -720,6 +733,7 @@ const MUTATIONS = {
   "valid: flakyReruns off": (c) => (c.flakyReruns = 0),
   "valid: flakyReruns left out (default 1)": (c) => delete c.flakyReruns,
   "valid: no deterministic check": (c) => (c.deterministicChecks = []),
+  "valid: an advisory check that is no deterministic one": (c) => c.advisoryChecks.push("Prose"),
   "valid: deterministicChecks left out (default [])": (c) => delete c.deterministicChecks,
   "valid: no PR gate required": (c) => (c.prChecksRequired = []),
   "valid: prChecksRequired left out (default [])": (c) => delete c.prChecksRequired,

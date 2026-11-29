@@ -660,6 +660,130 @@ export function evaluateEligibility(pr, ctx) {
 }
 
 /**
+ * Who can act on a labeled PR that is not eligible (waitsOn): an approver (config.approvers: a
+ * label only they can apply, or a freeze only they lift) or the PR's author.
+ */
+export const WAIT_ACTORS = Object.freeze(["approver", "author"]);
+
+/** Reason codes whose way out is always the same actor's (the other codes are read in waitsOn). */
+const REASON_ACTOR = Object.freeze({
+  draft: "author",
+  "base-mismatch": "author",
+  "blocked-label": "author",
+  conflicting: "author",
+  "base-frozen": "approver",
+  "label-not-by-approver": "approver",
+  "head-changed-after-label": "approver",
+});
+
+/**
+ * Reason codes that wait for a label only an approver can apply while the PR stays in the queue:
+ * the ones the dashboard's approver-wait notice counts (WaitsOn.approverCodes). Not "base-frozen"
+ * (the freeze is the approvers' own act) nor "head-changed-after-label" (live mode removes the
+ * queue label in the same tick).
+ */
+const APPROVER_WAIT_CODES = Object.freeze(["label-not-by-approver", "protected-approval-missing"]);
+
+/**
+ * @typedef {object} WaitsOn  Who a labeled PR that is not eligible waits on, and since when.
+ * @property {("approver"|"author")[]} who  who must act before the PR can be batched, in the
+ *                                    order of WAIT_ACTORS; [] = nobody: every reason settles by
+ *                                    itself (a gate still running, an approval being recorded, a
+ *                                    candidate in flight, a quarantine waiting for the base)
+ * @property {string|null} since      ISO: when the wait began: the time the PR was quarantined
+ *                                    when it is parked, else the queue label's (the approval is
+ *                                    bound to the head, so that label is always the current
+ *                                    head's); null when the timeline shows no such event
+ * @property {string[]} approverCodes the reasons (APPROVER_WAIT_CODES) that have held the PR
+ *                                    since `since` and that an approver's label alone ends
+ *                                    (approverWaitCodes); [] otherwise. The dashboard's
+ *                                    approver-wait notice counts a PR by them
+ */
+
+/**
+ * The actor of one reason of `pr`, or null when it settles by itself:
+ *  - protected-approval-missing: an approver, unless `protectedApprovalLabel` is on the PR and
+ *    approve.mjs may still be recording it (approvalFor "approval-missing": the same case
+ *    evaluateEligibility stays silent about);
+ *  - pr-checks-not-green: the author when a gate of config.prChecksRequired failed on the head;
+ *    nobody while it is only pending or has not reported yet;
+ *  - parked: the author once the head had its one retry (it stays out until the head changes);
+ *    nobody before that (the retry comes when the base moves);
+ *  - the codes of REASON_ACTOR; anything else (approval-missing, in-flight, shadow-processed, a
+ *    code this version does not know): nobody.
+ */
+function reasonActor(code, pr, ctx) {
+  const { config } = ctx;
+  if (code === "protected-approval-missing") {
+    const recording =
+      hasLabel(pr.labels, config.protectedApprovalLabel) &&
+      approvalFor(pr, ctx, "protected").reason === "approval-missing";
+    return recording ? null : "approver";
+  }
+  if (code === "pr-checks-not-green") {
+    const failed = (config.prChecksRequired ?? []).some(
+      (name) => pr.prChecks?.[name] === "failure"
+    );
+    return failed ? "author" : null;
+  }
+  if (code === "parked") return ctx.state?.parked?.[String(pr.number)]?.retried ? "author" : null;
+  return REASON_ACTOR[code] ?? null;
+}
+
+/**
+ * WaitsOn.approverCodes of `pr`: its reasons of APPROVER_WAIT_CODES whose actor is an approver
+ * (`actors`: reasonActor per code), or [] when the approver's label alone would not let the PR
+ * in, or when nothing says the need is as old as the queue label:
+ *  - the author must act too (`who`: a draft, a blocking label, a failed gate, a conflict, a
+ *    quarantine past its retry);
+ *  - its base is frozen, it is in flight, it is in quarantine (its time is the quarantine's), or
+ *    this verdict asks for its queue label to go;
+ *  - "approval-missing": the head has no approval of the queue label yet. That is a status still
+ *    being written or a head pushed after the label (the two look the same for up to
+ *    APPROVAL_STATUS_SKEW_SECONDS), and a pushed head may need protected-approved since minutes
+ *    ago, not since the label. With the approval recorded, the head is the labeled one;
+ *  - protected-approval-missing only because GitHub cut the file list short (no listed file is
+ *    protected): one tick may see the truncation and the next may not.
+ */
+function approverWaitCodes(pr, verdict, ctx, codes, actors, who) {
+  const has = (code) => codes.includes(code);
+  const leaving = (verdict.actions ?? []).some((a) => a?.type === "removeLabel");
+  const blocked = ["base-frozen", "in-flight", "parked", "approval-missing"].some(has);
+  if (leaving || blocked || who.includes("author")) return [];
+  const listedProtected = (pr.files ?? []).some((f) =>
+    isProtectedFile(f, ctx.config.protectedPaths)
+  );
+  const truncatedOnly = pr.filesComplete === false && !listedProtected;
+  return APPROVER_WAIT_CODES.filter(
+    (code) =>
+      actors.get(code) === "approver" && !(truncatedOnly && code === "protected-approval-missing")
+  );
+}
+
+/**
+ * Who the labeled PR `pr` waits on, from what this tick already read (its snapshot, its verdict
+ * and the state): no I/O. Null for an eligible PR and for a verdict without reasons. It only
+ * informs (the dashboard's queue table and approver-wait notice): no rule of
+ * evaluateEligibility reads it.
+ * @param {PrSnapshot} pr
+ * @param {Eligibility} verdict  evaluateEligibility(pr, ctx)
+ * @param {EligibilityContext} ctx
+ * @returns {WaitsOn|null}
+ */
+export function waitsOn(pr, verdict, ctx) {
+  const codes = [...new Set((verdict?.reasons ?? []).map((r) => r?.code))];
+  if (verdict?.eligible || !codes.length) return null;
+  const actors = new Map(codes.map((code) => [code, reasonActor(code, pr, ctx)]));
+  const parked = codes.includes("parked") ? ctx.state?.parked?.[String(pr.number)] : null;
+  const who = WAIT_ACTORS.filter((actor) => codes.some((code) => actors.get(code) === actor));
+  return {
+    who,
+    since: parked?.at ?? verdict.approval?.labeledAt ?? null,
+    approverCodes: approverWaitCodes(pr, verdict, ctx, codes, actors, who),
+  };
+}
+
+/**
  * The lane of `pr` (contracts.QUEUE_LANES), or null: a lane label of config.lanes counts only
  * when the PR carries it and its latest `labeled` timeline event was by an approver (as the queue
  * label; a lane label binds no approval status, the normal approval still applies). A PR carrying
