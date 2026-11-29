@@ -805,6 +805,114 @@ test("auto/vision delivers the original image with a warm caption cache", async 
   assert.equal(completionCalls().length, questions.length + 1);
 });
 
+test("auto/vision reads the first turn's image after a text-only model received a caption", async (t) => {
+  const model = "auto/vision";
+  const textModel = "mistral/codestral-latest";
+  const visionModel = "gpt-6.1-terra";
+  const image =
+    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8v5SB8XYDQwNDw38GBgAohQUBn9IsNQAAAABJRU5ErkJggg==";
+  const textOnly = await seedConnection("mistral", { apiKey: "mistral-history-test" });
+  const vision = await seedConnection("codex", {
+    authType: "oauth",
+    accessToken: "codex-history-test",
+  });
+  const key = await seedApiKey({
+    allowedConnections: [textOnly.id, vision.id],
+    allowedModels: [textModel, `codex/${visionModel}`],
+    allowedCombos: [model],
+  });
+  await settingsDb.updateSettings({
+    modalityBridgeVisionEnabled: true,
+    modalityBridgeVisionMode: "auto",
+    modalityBridgeVisionModel: model,
+    modalityBridgeCacheEnabled: true,
+    visionBridgeRerouteTextOnly: false,
+  });
+
+  const caption = "A grid of colored shapes.";
+  const describe = t.mock.fn(async () => caption);
+  const bridge = new VisionBridgeGuardrail({ deps: { callVisionModel: describe } });
+  const bridgeCalls = t.mock.method(bridge, "preCall");
+  guardrailRegistry.register(bridge);
+  t.after(() => resetGuardrailsForTests());
+
+  const completionBodies: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url, init: RequestInit = {}) => {
+    const endpoint = new URL(String(url));
+    if (!/\/(?:chat\/completions|responses)$/.test(endpoint.pathname)) {
+      return new Response(null, { status: 404 }); // Auxiliary provider quota probes.
+    }
+    const serialized = String(init.body);
+    const body = JSON.parse(serialized);
+    completionBodies.push(serialized);
+    if (endpoint.hostname === "api.mistral.ai") {
+      assert.equal(body.model, "codestral-latest");
+      return buildOpenAIResponse("The diagram shows a grid.", body.model);
+    }
+    assert.match(String(url), /\/backend-api\/codex\/responses$/);
+    assert.equal(body.model, visionModel);
+    return buildOpenAIResponsesSSE({ text: "Vision reply", model: visionModel });
+  });
+  async function send(target: string, messages: unknown[]) {
+    const response = await handleChat(
+      buildRequest({
+        authKey: key.key,
+        headers: { "x-omniroute-no-cache": "true" },
+        body: { model: target, messages, stream: false },
+      })
+    );
+    const reply = await response.json();
+    assert.equal(response.status, 200, JSON.stringify(reply));
+    return reply.choices[0].message.content;
+  }
+
+  const opening = "Describe this diagram.";
+  const firstTurn = {
+    role: "user",
+    content: [
+      { type: "text", text: opening },
+      { type: "image_url", image_url: { url: image, detail: "high" } },
+    ],
+  };
+  const firstReply = await send(textModel, [firstTurn]);
+  assert.equal(firstReply, "The diagram shows a grid.");
+  assert.equal(completionBodies.length, 1);
+  const firstWire = JSON.parse(completionBodies[0]);
+  assert.deepEqual(
+    firstWire.messages.find((msg: { role: string }) => msg.role === "user").content,
+    [
+      { type: "text", text: opening },
+      { type: "text", text: `[Image 1]: ${caption}` },
+    ]
+  );
+  const [bridgeInput] = bridgeCalls.mock.calls[0].arguments;
+  assert.deepEqual((bridgeInput as { messages: unknown[] }).messages, [firstTurn]);
+
+  const followUp = "Which shape is below the orange diamond?";
+  const history = [
+    firstTurn,
+    { role: "assistant", content: firstReply },
+    { role: "user", content: followUp },
+  ];
+  assert.equal(await send(model, history), "Vision reply");
+  assert.equal(completionBodies.length, 2);
+  assert.equal(describe.mock.callCount(), 1);
+  const secondWire = JSON.parse(completionBodies[1]);
+  const conversation = secondWire.input.filter((msg: { role: string }) =>
+    ["user", "assistant"].includes(msg.role)
+  );
+  assert.deepEqual(
+    conversation.map((msg: { role: string }) => msg.role),
+    ["user", "assistant", "user"]
+  );
+  assert.deepEqual(conversation[0].content, [
+    { type: "input_text", text: opening },
+    { type: "input_image", image_url: image, detail: "high" },
+  ]);
+  assert.deepEqual(conversation[1].content, [{ type: "output_text", text: firstReply }]);
+  assert.deepEqual(conversation[2].content, [{ type: "input_text", text: followUp }]);
+});
+
 test("auto/vision sends remote image URLs only to compatible transports", async (t) => {
   const model = "auto/vision";
   const miniMaxModel = "minimax-m3";
