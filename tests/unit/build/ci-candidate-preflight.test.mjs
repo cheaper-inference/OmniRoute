@@ -70,9 +70,17 @@ test("it never cancels, never runs a test, and every gate also runs in Lint", ()
   }
 });
 
+// Like the real npm: without --silent it prints the "> pkg@version script" banner, whose second
+// line names a config file of the checkout (tsconfig.typecheck-core.json is created below).
 const FAKE_NPM = `#!/usr/bin/env bash
-printf '%s\\n' "$2" >> "$FAKE_NPM_LOG"
-if [ "$2" = "\${FAKE_FAIL:-}" ]; then printf '%s\\n' "$FAKE_OUT"; exit 2; fi
+silent=0
+for arg in "$@"; do [ "$arg" = "--silent" ] && silent=1; done
+gate="\${@: -1}"
+printf '%s\\n' "$gate" >> "$FAKE_NPM_LOG"
+if [ "$silent" -eq 0 ]; then
+  printf '\\n> omniroute@3.8.55 %s\\n> tsc --pretty false -p tsconfig.typecheck-core.json\\n\\n' "$gate"
+fi
+if [ "$gate" = "\${FAKE_FAIL:-}" ]; then printf '%s\\n' "$FAKE_OUT"; exit 2; fi
 echo ok
 `;
 
@@ -85,11 +93,12 @@ function runGates(t, env) {
   chmodSync(join(bin, "npm"), 0o755);
   mkdirSync(join(dir, "src", "lib"), { recursive: true });
   writeFileSync(join(dir, "src", "lib", "broken.ts"), "export {};\n");
+  writeFileSync(join(dir, "tsconfig.typecheck-core.json"), "{}\n");
   const files = { FAKE_NPM_LOG: join(dir, "npm-log"), GITHUB_STEP_SUMMARY: join(dir, "summary") };
   writeFileSync(files.FAKE_NPM_LOG, "");
   writeFileSync(files.GITHUB_STEP_SUMMARY, "");
   writeFileSync(join(dir, "step.sh"), gatesStep().run);
-  const res = spawnSync("bash", ["--noprofile", "--norc", "-eo", "pipefail", "step.sh"], {
+  const res = spawnSync("bash", ["--noprofile", "--norc", "-e", "-o", "pipefail", "step.sh"], {
     cwd: dir,
     encoding: "utf8",
     env: { PATH: `${bin}:${process.env.PATH}`, ...files, ...env },
@@ -139,4 +148,44 @@ test("red without a file of the checkout: the annotation still names the gate", 
   assert.equal(res.code, 1);
   assert.match(res.stdout, new RegExp(`^::error title=Pre-flight: ${gate}::${gate} failed`, "m"));
   assert.doesNotMatch(res.stdout, /::error file=/);
+});
+
+// The real failure lines of two gates (independent review, 2026-11-29): neither carries an
+// English keyword, and under `bash -e -o pipefail` a failing grep in an assignment used to end
+// the step there, with no annotation and the later gates never run.
+for (const [gate, out] of [
+  ["check:migration-numbering", "✗ prefixo de versão duplicado 241"],
+  ["check:known-symbols", "[known-symbols] 2 símbolo(s) falharam"],
+  ["check:known-symbols", "something unexpected happened"],
+]) {
+  test(`red with the real output of ${gate} (${out}): annotated, and the loop goes on`, (t) => {
+    const res = runGates(t, { FAKE_FAIL: gate, FAKE_OUT: out });
+    assert.equal(res.code, 1, res.stderr);
+    assert.deepEqual(res.calls, gateList(), "every gate still runs");
+    const line = res.stdout.split("\n").find((l) => l.startsWith("::error"));
+    assert.ok(line, res.stdout);
+    assert.match(line, new RegExp(`title=Pre-flight: ${gate}::${gate} failed \\(exit 2\\): `));
+    assert.ok(line.endsWith(out), line);
+    assert.match(res.summary, new RegExp(`1 gate\\(s\\) failed: ${gate}`));
+  });
+}
+
+test("the annotation points at the failing source file, not at the npm banner's config", (t) => {
+  const res = runGates(t, {
+    FAKE_FAIL: "typecheck:core",
+    FAKE_OUT: "src/lib/broken.ts(84,14): error TS2339: Property 'x' does not exist.",
+  });
+  assert.equal(res.code, 1, res.stderr);
+  assert.match(
+    res.stdout,
+    /^::error file=src\/lib\/broken\.ts,title=Pre-flight: typecheck:core::/m
+  );
+  assert.doesNotMatch(res.stdout, /file=tsconfig/);
+  assert.match(gatesStep().run, /npm run --silent "\$g"/);
+});
+
+test("the generated-skills gate is not in the pre-flight: on depth 1 it can only skip", () => {
+  assert.ok(!gateList().includes("check:agent-skills-sync"));
+  const lintRuns = ci.jobs.lint.steps.map((s) => String(s.run ?? "")).join("\n");
+  assert.ok(lintRuns.includes("npm run check:agent-skills-sync"), "it stays in Lint");
 });

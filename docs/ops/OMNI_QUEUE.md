@@ -1229,10 +1229,12 @@ deterministic failure.
 - The shipped list: `Lint`, `Quality Ratchet`, `Docs Sync (Strict)`, `i18n UI Coverage`,
   `i18n Glossary (zh-CN, ko)`, `No new ESLint warnings`, `Docs Gates (fast-path)` and
   `Candidate Pre-flight (static)`. The last one (`ci.yml` → `candidate-preflight`, full matrix only)
-  runs four static gates of `Lint` (`typecheck:core`, `check:agent-skills-sync`,
-  `check:migration-numbering`, `check:known-symbols`) in about a minute after `npm ci`, so a batch
-  that breaks one of them is classified minutes before `Lint` ends. It fails with `failure` and an
-  error annotation that names the gate and the file; it never cancels the run.
+  runs three static gates of `Lint` (`typecheck:core`, `check:migration-numbering`,
+  `check:known-symbols`) in about a minute after `npm ci`, so a batch that breaks one of them is
+  classified minutes before `Lint` ends. It fails with `failure` and an error annotation that names
+  the gate and the file; it never cancels the run. Only gates that read the working tree belong
+  there: `check:agent-skills-sync` finds its diff base by merge-base, which its depth-1 checkout
+  cannot resolve (it would always skip), so it runs in `Lint` only.
   `i18n Validation (all languages)` is not in it: the gate ignores that job, so it is an advisory
   check and its failure is never classified. Two jobs are left out because one of their
   steps runs tests, and a flaky test there would dequeue the PR of a batch of one without a
