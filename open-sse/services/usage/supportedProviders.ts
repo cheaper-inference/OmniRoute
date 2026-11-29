@@ -41,6 +41,7 @@ export const USAGE_SUPPORTED_PROVIDERS: readonly string[] = [
   "minimax-cn",
   "crof",
   "mistral",
+  "mistral-vibe",
   "clinepass",
   "nanogpt",
   "nan",

@@ -20,6 +20,7 @@ import {
   DroidToolCard,
   HermesAgentToolCard,
   GrokBuildToolCard,
+  MistralVibeToolCard,
   KiloToolCard,
   OpenClawToolCard,
   PiToolCard,
@@ -280,6 +281,8 @@ export default function ToolDetailClient({ toolId, category }: ToolDetailClientP
         return <HermesAgentToolCard {...cardProps} />;
       case "grok-build":
         return <GrokBuildToolCard {...cardProps} />;
+      case "mistral-vibe":
+        return <MistralVibeToolCard {...cardProps} />;
       case "antigravity":
         return <AntigravityToolCard {...cardProps} />;
       case "custom":

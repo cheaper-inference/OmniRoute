@@ -73,7 +73,9 @@ export const SPAWN_CAPABLE_ROUTE_ROOTS: ReadonlyArray<string> = [
   "src/app/api/cli-tools/pi-settings", // GET calls getCliRuntimeStatus() to detect the `pi` CLI install (Hard Rules #15 + #17, GHSA-35fw-cv32-2373)
   "src/app/api/cli-tools/smelt-settings", // GET calls getCliRuntimeStatus() to detect the `smelt` CLI install (Hard Rules #15 + #17, GHSA-35fw-cv32-2373)
   "src/app/api/cli-tools/status", // GET calls getCliRuntimeStatus() per CLI_TOOL_IDS entry (Hard Rules #15 + #17, GHSA-35fw-cv32-2373)
+  "src/app/api/cli-tools/vibe-settings", // GET calls getCliRuntimeStatus("mistral-vibe") and writes $VIBE_HOME config files (Hard Rules #15 + #17)
   "src/app/api/cli-tools/whycodes-settings", // GET calls getCliRuntimeStatus() to detect the `whycodes` CLI install (Hard Rules #15 + #17, #14107)
+  "src/app/api/providers/mistral-vibe/runtime-status", // GET calls getCliRuntimeStatus("mistral-vibe") (Hard Rules #15 + #17)
   // GHSA-jx89-f37j-pq89: skills install + execute reach childProcess.spawn transitively
   // (executor.ts -> builtins.ts -> sandbox.ts) — invisible to the source-scan subcheck.
   "src/app/api/skills/install", // POST stores handlerCode verbatim; a built-in name aliases execute_command / eval_code (Hard Rules #15 + #17, GHSA-jx89-f37j-pq89)
@@ -246,6 +248,8 @@ export const TRANSITIVE_SPAWN_INFRA_MODULES: Record<string, string> = {
     "execFileSync('/usr/bin/sw_vers', ['-productVersion']) for the device fingerprint; fixed argv.",
   "open-sse/executors/geminiLiveTranscribe.ts":
     "spawn('ffmpeg', FFMPEG_PCM16K_ARGS) module-constant argv (pipe:0 -> pipe:1, -protocol_whitelist pipe), no shell; upload only on stdin; timeout/abort SIGKILL.",
+  "open-sse/executors/mistral-vibe/acpTransport.ts":
+    "spawn(vibe-acp, [], { shell: false }) fixed empty argv JSON-RPC 2.0 stdio transport (binary basename constrained to vibe-acp[.exe] outside test seam, no shell, isolated VIBE_HOME, prompt on stdin only, timeout/abort SIGKILL).",
   "open-sse/utils/setupPolyfill.ts":
     "imports worker_threads only to polyfill markAsUncloneable; starts no worker.",
   "src/lib/usage/callLogArtifactWriter.ts":

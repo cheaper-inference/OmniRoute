@@ -46,7 +46,7 @@ A boolean flag is considered **enabled** when its effective value is `"true"`,
 
 ## Flag Catalog
 
-139 flags across 6 categories. **Default** is the definition default — the value
+140 flags across 6 categories. **Default** is the definition default — the value
 used when neither a DB override nor an environment variable is present.
 
 ### Security (16)
@@ -70,7 +70,7 @@ used when neither a DB override nor an environment variable is present.
 | `PLUGIN_PERMISSION_MODEL_ENABLED`       | boolean | `false`  | Run each plugin process under the Node.js permission model, derived from the permissions its manifest declares: file reads limited to the plugin directory (plus its data directory with `file-read` or `file-write`), file writes only in the plugin data directory with `file-write`, child processes only with `exec`, and no worker threads, native addons or WASI. Network access is not restricted. Applies to plugins activated after the change. See [`PLUGIN_SDK.md`](../frameworks/PLUGIN_SDK.md#permission-system). |
 | `QUOTA_SELF_PANEL`                      | boolean | `false`  | Let an API key holder see the key's own quota-share position and usage: enables the public `/quota/{provider}` page, `GET /v1/me/quota/{provider}` and `GET /v1/me/usage` for keys with the `self:usage` scope. Pool names and schedule labels are shown to those keys as written. Off by default: the page and those routes answer 404.                                                                                                                                                                                       |
 
-### Network (33)
+### Network (34)
 
 | Key                                             | Type    | Default | Restart | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | ----------------------------------------------- | ------- | ------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -108,6 +108,7 @@ used when neither a DB override nor an environment variable is present.
 | `CLOUDFLARE_AI_FULL_TEXT_ERROR_RULES_ENABLED`   | boolean | `false` |         | The built-in Cloudflare Workers AI error rule matches on the full upstream error text, so the 429 "daily free allocation" body is classified as quota exhausted instead of a short rate limit (#16797). Off by default: the rule only sees the structured error code, as before.                                                                                                                                                                                                                                                                                                 |
 | ----------------------------------------------- | ------- | ------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------                                                             |
 | `OPENCODE_V2_CLIENT_FINGERPRINT_ENABLED`        | boolean | `false` |         | OpenCode Zen/Go: send the OpenCode v2 CLI client fingerprint (#16571) — User-Agent `opencode/latest/<2.x>/cli`, `x-opencode-client: cli`, a client User-Agent kept only when it is a 2.x OpenCode client; on gated free-tier requests no `x-opencode-request`, the session mirrored onto `x-opencode-session-id`/`x-session-affinity`/`x-session-id`, the v2 CLI `read`/`shell` schemas on injected placeholder tools and a `tool_choice` of `"none"` dropped. Off by default: identity, headers and body unchanged.                                                             |
+| `MISTRAL_VIBE_HTTP_CALL_SOURCE_ENABLED`         | boolean | `false` |         | When a `mistral-vibe` connection runs the HTTP transport (not ACP) on a `plan_type` `"chat"` key, stamp top-level `metadata.call_source = "vibe_code"` on `/chat/completions` — the field Mistral's own Vibe CLI sends — so the request spends the plan's `vibe_budget` instead of its much smaller `api_budget`. Off by default: from 2026-12-01 Mistral bills third-party API calls to `api_budget` and accepts the ACP harness for the Vibe month, so the attribution is an explicit operator choice and never applies to Studio (`plan_type` `"api"`) keys.                  |
 
 ### Policies (9)
 
@@ -302,10 +303,10 @@ Returns every flag with its effective value, source, and a summary.
       "requiresRestart": false,
       "warningLevel": "caution",
     },
-    // ... all 139 flags
+    // ... all 140 flags
   ],
   "summary": {
-    "total": 139,
+    "total": 140,
     "active": 0,
     "inactive": 0,
     "overriddenByDb": 0,

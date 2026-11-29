@@ -76,6 +76,7 @@ const DEVICE_CODE_PROVIDERS = new Set([
   // MiniMax Code: the account service issues a device code the user confirms
   // in the browser; the credential lands in the local MiniMax Code profile.
   "minimax-code",
+  "mistral-vibe",
 ]);
 
 const TOKEN_PASTE_PROVIDERS = new Set([
@@ -85,6 +86,7 @@ const TOKEN_PASTE_PROVIDERS = new Set([
   "claude",
   "antigravity",
   "agy",
+  "mistral-vibe",
 ]);
 const IMPORT_TOKEN_ONLY_PROVIDERS = new Set(["devin-cli"]);
 // Devin Desktop opens on the key import (its long-standing default); browser sign-in is a tab.
@@ -1081,6 +1083,7 @@ function LegacyOAuthModal({
 
   const handlePasteMode = useCallback(() => {
     invalidateDeviceFlow();
+    setError(null);
     setShowPasteToken(true);
   }, [invalidateDeviceFlow]);
 

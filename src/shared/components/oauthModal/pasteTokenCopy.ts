@@ -11,12 +11,14 @@ const PASTE_DESCRIPTION_KEYS: Record<string, string> = {
   claude: "claudeSetupTokenDescription",
   antigravity: "antigravityRefreshTokenDescription",
   agy: "antigravityRefreshTokenDescription",
+  "mistral-vibe": "mistralVibePasteDescription",
 };
 
 const PASTE_PLACEHOLDER_KEYS: Record<string, string> = {
   claude: "claudeSetupTokenPlaceholder",
   antigravity: "antigravityRefreshTokenPlaceholder",
   agy: "antigravityRefreshTokenPlaceholder",
+  "mistral-vibe": "mistralVibeTokenPlaceholder",
 };
 
 /** `oauthModal` message keys for a provider's paste-token tab, description and input placeholder. */

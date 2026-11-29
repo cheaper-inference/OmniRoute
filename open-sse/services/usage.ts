@@ -213,7 +213,12 @@ export async function getUsageForProvider(
     case "crof":
       return await getCrofUsage(apiKey || "");
     case "mistral":
-      return await getMistralUsage(apiKey || "");
+    // A Vibe plan key reads the same two endpoints; the fetcher already labels
+    // `Vibe Budget` vs `API Budget` from whoami's plan_type. `mistral-vibe`
+    // connections store their Vibe API key in `accessToken` (authType "oauth"),
+    // whereas `mistral` stores it in `apiKey`.
+    case "mistral-vibe":
+      return await getMistralUsage(apiKey || accessToken || "");
     case "clinepass":
       // Dual-auth: OAuth WorkOS token in `accessToken`, or a BYOK key in `apiKey`.
       return await getClinepassUsage(accessToken, apiKey);

@@ -4280,6 +4280,32 @@
       "stream": "https://api.mistral.ai/v1/chat/completions"
     }
   },
+  "mistral-vibe": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json",
+        "User-Agent": "Mistral-Vibe/2.4.0"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json",
+        "User-Agent": "Mistral-Vibe/2.4.0"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json",
+        "User-Agent": "Mistral-Vibe/2.4.0"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.mistral.ai/v1/chat/completions",
+      "stream": "https://api.mistral.ai/v1/chat/completions"
+    }
+  },
   "mixlayer": {
     "format": "openai",
     "headers": {

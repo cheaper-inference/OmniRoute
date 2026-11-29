@@ -33,6 +33,7 @@ const SAFE_PUBLIC_ERROR_IDENTIFIERS = new Set([
   "bad_gateway",
   "bad_request",
   "bedrock_stream_error",
+  "billing_api_budget_exhausted",
   "billing_error",
   "billing_hard_limit_reached",
   "blackbox_auth_required",
