@@ -1,5 +1,9 @@
 import type { FeatureFlagDefinition } from "../featureFlagTypes";
 
+// Notes carried over from the module that defined this flag,
+// src/shared/constants/searchFeatureFlagDefinitions.ts:
+// Web-search feature flags, spread at the end of FEATURE_FLAG_DEFINITIONS (catalog order is
+// unchanged). Kept in their own module so featureFlagDefinitions.ts stays under the file-size cap.
 export default {
   key: "CODEX_SEARCH_AUTO_FALLBACK_ENABLED",
   label: "Codex Web Search: Automatic Fallback",

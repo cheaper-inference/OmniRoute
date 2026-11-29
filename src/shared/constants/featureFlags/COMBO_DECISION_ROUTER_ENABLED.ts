@@ -1,5 +1,12 @@
 import type { FeatureFlagDefinition } from "../featureFlagTypes";
 
+// Notes carried over from the module that defined this flag,
+// src/shared/constants/featureFlagDefinitionsSystemOne.ts:
+/**
+ * Default-off flags for the System One decisions backends, the jev combo strategy and the
+ * `decision` auto-router (#16676, #14667, #15279). Spread at the end of FEATURE_FLAG_DEFINITIONS;
+ * kept apart only because featureFlagDefinitions.ts is at its file-size cap.
+ */
 export default {
   key: "COMBO_DECISION_ROUTER_ENABLED",
   label: "Combo: Decision Router Calls Its Decider",
