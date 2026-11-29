@@ -813,7 +813,7 @@ export function readProcessEnvironment(pid, deps = {}) {
 
 function readServicePid(dataDir, service) {
   try {
-    const pid = parseInt(readFileSync(join(dataDir, service, ".pid"), "utf8").trim(), 10);
+    const pid = Number.parseInt(readFileSync(join(dataDir, service, ".pid"), "utf8").trim(), 10);
     return Number.isInteger(pid) && pid > 0 ? pid : null;
   } catch {
     return null;
