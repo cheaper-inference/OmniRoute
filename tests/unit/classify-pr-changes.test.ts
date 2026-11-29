@@ -439,8 +439,10 @@ test("every workflow diff that feeds classify-pr-changes lists both paths of a r
 // full-matrix lane then) and tests/e2e/api-keys-flow.spec.ts failed in the omni-queue batch
 // b89, which cost a bisection. `e2eSurface` is true when the diff touches the interface (the
 // `ui` domain of classifyDomain(), the rest of src/app/ without src/app/api/ and the route
-// handlers, the vendored UI kit) or the E2E suite's own files; ci.yml's test-e2e job and the
-// admission condition `e2e-surface` both read it.
+// handlers, the vendored UI kit), an entry every page goes through (the request proxy and
+// authz, the Next and PostCSS configs, the lockfile, the i18n request config) or the E2E
+// suite's own files; ci.yml's test-e2e job and the admission condition `e2e-surface` both
+// read it.
 const PR_21442 = [
   "changelog.d/fixes/kea-9789-api-key-name-validation.md",
   "src/app/(dashboard)/dashboard/api-manager/ApiManagerPageClient.tsx",
@@ -455,6 +457,12 @@ const E2E_SURFACE_CASES: Array<[string, string[], boolean]> = [
   ["a shared component", ["src/shared/components/Modal.tsx"], true],
   ["an E2E spec", ["tests/e2e/api-keys-flow.spec.ts"], true],
   ["an E2E helper", ["tests/e2e/helpers/auth.ts"], true],
+  ["an E2E spec module that is not a spec", ["tests/e2e/responsiveSpecs.ts"], true],
+  ["a spec playwright.config.ts ignores", ["tests/e2e/analytics-tabs.spec.ts"], true],
+  // node:test suites of other jobs that live in tests/e2e/ but not in Playwright's testMatch.
+  ["the ecosystem suite", ["tests/e2e/ecosystem.test.ts"], false],
+  ["the protocol clients suite", ["tests/e2e/protocol-clients.test.ts"], false],
+  ["the system failover suite", ["tests/e2e/system-failover.test.ts"], false],
   ["the Playwright config", ["playwright.config.ts"], true],
   ["the shard balancer", ["scripts/quality/balance-e2e-shards.mjs"], true],
   ["the shard timings", ["config/quality/e2e-timings.json"], true],
@@ -475,6 +483,27 @@ const E2E_SURFACE_CASES: Array<[string, string[], boolean]> = [
   ["a route handler in another extension", ["src/app/authorize/route.mjs"], false],
   ["a route handler beside a page", ["src/app/docs/api/search/route.ts"], false],
   ["a page whose name only starts with route", ["src/app/status/routeMap.tsx"], true],
+  // Entries every page goes through: the request proxy and the authz pipeline it runs (the way
+  // to /login included), the Next and PostCSS configs, the lockfile (a bump of next, react or
+  // @playwright/test changes the app or the suite's runner) and the i18n request config with
+  // its generated route namespaces.
+  ["the request proxy", ["src/proxy.ts"], true],
+  ["the authz pipeline", ["src/server/authz/pipeline.ts"], true],
+  ["an authz policy", ["src/server/authz/policies/management.ts"], true],
+  ["the Next config", ["next.config.mjs"], true],
+  ["the PostCSS config", ["postcss.config.mjs"], true],
+  ["the lockfile", ["package-lock.json"], true],
+  ["the i18n request config", ["src/i18n/request.ts"], true],
+  ["the generated route namespaces", ["src/i18n/routeNamespaces.generated.json"], true],
+  ["an authz unit test", ["src/server/authz/__tests__/pipeline.test.ts"], false],
+  ["an authz document", ["src/server/authz/README.md"], false],
+  ["server code outside authz", ["src/server/cors/origins.ts"], false],
+  // Left out on purpose (QUALITY_GATES.md, "Left out on purpose").
+  ["package.json alone", ["package.json"], false],
+  ["a public asset", ["public/favicon.svg"], false],
+  ["another locale catalog", ["src/i18n/messages/pt-BR.json"], false],
+  ["a store", ["src/store/themeStore.ts"], false],
+  ["a shared hook", ["src/shared/hooks/useTheme.ts"], false],
   // The ui domain keeps its own reading: a handler under the dashboard is still ui.
   [
     "a route handler under the dashboard",
@@ -534,6 +563,26 @@ test("e2eSurface: every diff on the surface is code and is never tests-only", ()
     assert.equal(flags.code, true, name);
     assert.equal(flags.testsOnly, false, name);
   }
+});
+
+// Playwright's test-e2e job runs tests/e2e/**/*.spec.ts (playwright.config.ts testMatch) and the
+// modules they import. The *.test.ts files there belong to other jobs (ecosystem, protocol
+// clients, system failover): changing one does not change what the nine shards run.
+test("e2eSurface: in tests/e2e/ the specs and their modules count, other suites do not", () => {
+  const config = fs.readFileSync(path.join(REPO_ROOT, "playwright.config.ts"), "utf8");
+  assert.match(config, /testDir: "\.\/tests\/e2e"/);
+  assert.match(config, /testMatch: \["\*\*\/\*\.spec\.ts"\]/);
+  const dir = path.join(REPO_ROOT, "tests", "e2e");
+  const files = fs
+    .readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.relative(REPO_ROOT, path.join(entry.parentPath, entry.name)))
+    .map((file) => file.split(path.sep).join("/"));
+  const specs = files.filter((file) => file.endsWith(".spec.ts"));
+  const others = files.filter((file) => /\.test\.[cm]?[jt]sx?$/.test(file));
+  assert.ok(specs.length > 0 && others.length > 0, "tests/e2e/ holds both kinds");
+  for (const file of specs) assert.equal(touchesE2eSurface([file]), true, file);
+  for (const file of others) assert.equal(touchesE2eSurface([file]), false, file);
 });
 
 test("e2eSurface: every path of the ui domain of classifyDomain() is on the surface", () => {

@@ -252,6 +252,31 @@ const E2E_HARNESS_FILES = new Set([
   "scripts/dev/run-next-playwright.mjs",
 ]);
 
+// Entries every page goes through, outside the interface paths below: the request proxy and the
+// authz pipeline it runs (it decides access to every page, the way to /login included), the Next
+// and PostCSS configs, the lockfile (a bump of next, react or @playwright/test changes the app
+// or the suite's own runner) and the i18n request config with its generated route namespaces.
+// package.json alone stays out: its scripts change often and do not change the app.
+const APP_WIDE_FILES = new Set([
+  "src/proxy.ts",
+  "package-lock.json",
+  "src/i18n/request.ts",
+  "src/i18n/routeNamespaces.generated.json",
+]);
+function isAppWideEntry(f) {
+  return (
+    APP_WIDE_FILES.has(f) ||
+    f.startsWith("src/server/authz/") ||
+    f.startsWith("next.config.") ||
+    f.startsWith("postcss.config.")
+  );
+}
+
+// tests/e2e/ also holds node:test suites of other jobs (ecosystem.test.ts,
+// protocol-clients.test.ts, system-failover.test.ts). Playwright runs **/*.spec.ts only
+// (playwright.config.ts testMatch), so a *.test.* file there is not the suite's own.
+const OTHER_SUITE_IN_E2E_DIR = /\.test\.[cm]?[jt]sx?$/;
+
 // The interface outside the `ui` domain: the pages and the app shell outside the dashboard
 // (the specs open /login, /landing, /terms, /status and the error pages; every page renders in
 // the root layout and globals.css) and the vendored kit the dashboard is built from. API routes
@@ -268,7 +293,9 @@ function isInterfaceOutsideUiDomain(f) {
  * Whether an ordinary pull request must run the browser E2E matrix itself instead of leaving
  * it to the merge-queue candidate: the diff touches the interface (the `ui` domain of
  * classifyDomain(), the rest of src/app/ without src/app/api/ and the route handlers,
- * packages/ui-kit/) or the suite's own files. #21442 changed a dashboard modal, skipped E2E on
+ * packages/ui-kit/), an entry every page goes through (APP_WIDE_FILES, src/server/authz/,
+ * next.config.*, postcss.config.*) or the suite's own files (tests/e2e/ without the other
+ * jobs' *.test.* suites). #21442 changed a dashboard modal, skipped E2E on
  * its own CI and failed a spec in the omni-queue batch b89.
  * Only a path that classifyPaths() calls code counts (tests/e2e/README.md is a document), and
  * none is under tests/ outside tests/e2e/, so a true result implies code=true and
@@ -284,12 +311,12 @@ export function touchesE2eSurface(files) {
     if (!f) return false;
     const domain = classifyDomain(f);
     const onSurface =
-      f.startsWith("tests/e2e/") ||
+      (f.startsWith("tests/e2e/") && !OTHER_SUITE_IN_E2E_DIR.test(f)) ||
       f.startsWith("playwright.config.") ||
       E2E_HARNESS_FILES.has(f) ||
       domain === "ui" ||
       // A unit test beside a page or a kit component is domain `tests`, as in the ui domain.
-      (domain !== "tests" && isInterfaceOutsideUiDomain(f));
+      (domain !== "tests" && (isInterfaceOutsideUiDomain(f) || isAppWideEntry(f)));
     return onSurface && classifyPaths([f]).code;
   });
 }
