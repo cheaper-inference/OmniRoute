@@ -1,3 +1,4 @@
+import { RAW_CACHE_READ_SQL } from "./cacheReadSql";
 /**
  * db/usageAnalytics.ts — Read-only aggregation queries over `usage_history`
  * and `daily_usage_summary` extracted from route handlers.
@@ -23,13 +24,12 @@ export type {
 /**
  * Priceable-token sums over a unified source (see RAW_COST_COLUMNS in
  * ./usageAnalytics/sources). The display token sums stay untouched; cost is the
- * stored cost plus these tokens priced, so a row with a provider-reported cost is
- * never priced a second time.
+ * stored cost plus these tokens priced, preserving any provider-reported cost.
  */
 const UNIFIED_COST_TOKEN_SUMS = `
         COALESCE(SUM(cost_tokens_input), 0) as costPromptTokens,
         COALESCE(SUM(cost_tokens_output), 0) as costCompletionTokens,
-        COALESCE(SUM(cost_tokens_cache_read), 0) as costCacheReadTokens,
+        TOTAL(cost_tokens_cache_read) as costCacheReadTokens,
         COALESCE(SUM(cost_tokens_cache_creation), 0) as costCacheCreationTokens,
         COALESCE(SUM(cost_tokens_reasoning), 0) as costReasoningTokens`;
 
@@ -181,7 +181,7 @@ export function getDailyCostRows(unifiedSource: string, params: AnalyticsParams)
         COALESCE(SUM(requests), 0) as requests,
         COALESCE(SUM(tokens_input), 0) as promptTokens,
         COALESCE(SUM(tokens_output), 0) as completionTokens,
-        COALESCE(SUM(tokens_cache_read), 0) as cacheReadTokens,
+        TOTAL(${RAW_CACHE_READ_SQL}) as cacheReadTokens,
         COALESCE(SUM(tokens_cache_creation), 0) as cacheCreationTokens,
         COALESCE(SUM(tokens_reasoning), 0) as reasoningTokens,
         COALESCE(SUM(tokens_input + tokens_output), 0) as totalTokens,
@@ -478,7 +478,7 @@ export function getApiKeyUsageRows(
         COUNT(*) as requests,
         COALESCE(SUM(tokens_input), 0) as promptTokens,
         COALESCE(SUM(tokens_output), 0) as completionTokens,
-        COALESCE(SUM(tokens_cache_read), 0) as cacheReadTokens,
+        TOTAL(${RAW_CACHE_READ_SQL}) as cacheReadTokens,
         COALESCE(SUM(tokens_cache_creation), 0) as cacheCreationTokens,
         COALESCE(SUM(tokens_reasoning), 0) as reasoningTokens,
         COALESCE(SUM(tokens_input + tokens_output), 0) as totalTokens,
@@ -533,7 +533,7 @@ export function getApiKeyTotalsRows(
         COUNT(*) as requests,
         COALESCE(SUM(tokens_input), 0) as promptTokens,
         COALESCE(SUM(tokens_output), 0) as completionTokens,
-        COALESCE(SUM(tokens_cache_read), 0) as cacheReadTokens,
+        TOTAL(${RAW_CACHE_READ_SQL}) as cacheReadTokens,
         COALESCE(SUM(tokens_cache_creation), 0) as cacheCreationTokens,
         COALESCE(SUM(tokens_reasoning), 0) as reasoningTokens,
         MAX(timestamp) as lastUsed,
@@ -657,7 +657,7 @@ export function getPresetCostModelRows(
         COALESCE(NULLIF(service_tier, ''), 'standard') as serviceTier,
         COALESCE(SUM(tokens_input), 0) as promptTokens,
         COALESCE(SUM(tokens_output), 0) as completionTokens,
-        COALESCE(SUM(tokens_cache_read), 0) as cacheReadTokens,
+        TOTAL(${RAW_CACHE_READ_SQL}) as cacheReadTokens,
         COALESCE(SUM(tokens_cache_creation), 0) as cacheCreationTokens,
         COALESCE(SUM(tokens_reasoning), 0) as reasoningTokens,
         COALESCE(SUM(stored_cost), 0.0) as storedCost,
@@ -727,7 +727,7 @@ export function getEndpointUsageRows(params: EndpointUsageParams = {}): Endpoint
         COUNT(*) as requests,
         COALESCE(SUM(tokens_input), 0) as promptTokens,
         COALESCE(SUM(tokens_output), 0) as completionTokens,
-        COALESCE(SUM(tokens_cache_read), 0) as cacheReadTokens,
+        TOTAL(${RAW_CACHE_READ_SQL}) as cacheReadTokens,
         COALESCE(SUM(tokens_cache_creation), 0) as cacheCreationTokens,
         COALESCE(SUM(tokens_reasoning), 0) as reasoningTokens,
         COALESCE(SUM(tokens_input + tokens_output), 0) as totalTokens,

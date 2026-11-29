@@ -1,3 +1,4 @@
+import { cacheReadSubtotalSql, cacheReadUnknownCountSql } from "./cacheReadSql";
 import { getDbInstance } from "./core";
 import { buildUnifiedSource, type BuildUnifiedSourceOptions } from "./usageAnalytics/sources";
 
@@ -23,8 +24,13 @@ export function getCachedInputAnalytics(
 } {
   const { unifiedSource, unifiedParams } = buildUnifiedSource(options);
   const db = getDbInstance();
-  const columns = `SUM(cached_input_tokens) as cachedInputTokens,
-    COALESCE(SUM(cached_input_unknown_requests), 0) = 0 as cachedInputTokensComplete`;
+  const unknownCount = cacheReadUnknownCountSql(
+    "cached_input_tokens",
+    "COALESCE(SUM(cached_input_unknown_requests), 0)",
+    "SUM(requests)"
+  );
+  const columns = `${cacheReadSubtotalSql("cached_input_tokens")} as cachedInputTokens,
+    ${unknownCount} = 0 as cachedInputTokensComplete`;
   const summary = db
     .prepare(`SELECT ${columns} FROM ${unifiedSource} AS _u`)
     .get(unifiedParams) as MeasurementRow;
@@ -59,8 +65,10 @@ export function getCachedInputAnalytics(
       cachedInputTokensComplete:
         !filteredHistoryMissing && Boolean(summary?.cachedInputTokensComplete ?? true),
     },
-    byModel: Array.from(models.values()),
-    byProviderModel,
+    byModel: Array.from(models.values(), boundMeasurement),
+    byProviderModel: new Map(
+      Array.from(byProviderModel, ([key, row]) => [key, boundMeasurement(row)])
+    ),
   };
 }
 
@@ -73,6 +81,17 @@ function addMeasurement<T extends CachedInputMeasurement>(existing: T, row: Meas
     existing.cachedInputTokens = (existing.cachedInputTokens ?? 0) + row.cachedInputTokens;
   existing.cachedInputTokensComplete &&= Boolean(row.cachedInputTokensComplete);
   return existing;
+}
+
+function boundMeasurement<T extends CachedInputMeasurement>(measurement: T): T {
+  if (
+    measurement.cachedInputTokens !== null &&
+    !Number.isSafeInteger(measurement.cachedInputTokens)
+  ) {
+    measurement.cachedInputTokens = null;
+    measurement.cachedInputTokensComplete = false;
+  }
+  return measurement;
 }
 
 // Key-filtered history omits archives because they contain no key identity.

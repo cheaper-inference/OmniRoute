@@ -332,11 +332,12 @@ export function filterUsageForFormat(usage: UsageLike | null | undefined, target
     usage.prompt_tokens !== undefined &&
     usage.prompt_tokens_details?.cache_creation_in_prompt === true
   ) {
+    const cacheRead = getPromptCacheReadTokensOrNull(usage);
+    if (cacheRead === null) delete convertedUsage.cache_read_input_tokens;
+    else convertedUsage.cache_read_input_tokens = cacheRead;
     convertedUsage.input_tokens = Math.max(
       0,
-      usage.prompt_tokens -
-        (getPromptCacheReadTokensOrNull(usage) ?? 0) -
-        (getPromptCacheCreationTokensOrNull(usage) ?? 0)
+      usage.prompt_tokens - (cacheRead ?? 0) - (getPromptCacheCreationTokensOrNull(usage) ?? 0)
     );
   }
   // Helper to pick only defined fields from usage
@@ -609,6 +610,30 @@ function plausibleReportedInput(input: number, basis: RequestUsageBasis): boolea
   return bytes === null || bytes === 0;
 }
 
+function clearCacheCountsAfterInputRepair(
+  result: UsageLike & { usage_evidence: UsageEvidence }
+): void {
+  for (const key of [
+    "cached_tokens",
+    "cache_read_input_tokens",
+    "cache_creation_input_tokens",
+    "cache_write_tokens",
+    "cachedContentTokenCount",
+  ]) {
+    if (result[key] !== 0) delete result[key];
+  }
+  delete result.cache_creation;
+  delete result.cache_creation_tier_status;
+  result.prompt_tokens_details = clearCachedTokenDetail(result.prompt_tokens_details);
+  result.input_tokens_details = clearCachedTokenDetail(result.input_tokens_details);
+  const repairedCacheEvidence = deriveUsageEvidence({ ...result, usage_evidence: undefined });
+  // A preserved placeholder zero still needs measured cache-read evidence.
+  if (result.usage_evidence.cacheRead.source !== "unknown") {
+    result.usage_evidence.cacheRead = repairedCacheEvidence.cacheRead;
+  }
+  result.usage_evidence.cacheCreation = repairedCacheEvidence.cacheCreation;
+}
+
 /**
  * Replace only physically implausible provider input/cache usage with the local
  * request estimate. Valid usage is returned by reference and remains untouched.
@@ -633,22 +658,7 @@ export function sanitizeProviderUsageForRequest(
     usage_evidence: deriveUsageEvidence(usage),
   };
   result.usage_evidence.input = { source: "estimated", method: "request_body_heuristic" };
-  for (const key of [
-    "cached_tokens",
-    "cache_read_input_tokens",
-    "cache_creation_input_tokens",
-    "cache_write_tokens",
-    "cachedContentTokenCount",
-  ]) {
-    if (result[key] !== 0) delete result[key];
-  }
-  delete result.cache_creation;
-  delete result.cache_creation_tier_status;
-  result.prompt_tokens_details = clearCachedTokenDetail(result.prompt_tokens_details);
-  result.input_tokens_details = clearCachedTokenDetail(result.input_tokens_details);
-  const repairedCacheEvidence = deriveUsageEvidence({ ...result, usage_evidence: undefined });
-  result.usage_evidence.cacheRead = repairedCacheEvidence.cacheRead;
-  result.usage_evidence.cacheCreation = repairedCacheEvidence.cacheCreation;
+  clearCacheCountsAfterInputRepair(result);
 
   if (format === FORMATS.CLAUDE) {
     result.input_tokens = estimatedInput;

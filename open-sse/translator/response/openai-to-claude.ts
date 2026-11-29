@@ -1,7 +1,7 @@
 import { extractXmlInvokeBlocks } from "../helpers/xmlToolCalls.ts";
 import { register } from "../registry.ts";
 import { mergeCacheCreationFields } from "../../utils/cacheWriteUsage.ts";
-import { usableTokenCounter } from "../../utils/usageEvidence.ts";
+import { readCacheReadCounter } from "../../utils/usageEvidence.ts";
 import { FORMATS } from "../formats.ts";
 import { CLAUDE_OAUTH_TOOL_PREFIX } from "../request/openai-to-claude.ts";
 import {
@@ -318,11 +318,13 @@ function readUsageCounters(usage) {
   return {
     promptTokens: firstNumber(usage.prompt_tokens, usage.input_tokens),
     outputTokens: firstNumber(usage.completion_tokens, usage.output_tokens),
-    reportedCacheReadTokens: [
+    reportedCacheReadTokens: readCacheReadCounter(
+      usage,
       promptDetails?.cached_tokens,
       inputDetails?.cached_tokens,
       usage.cache_read_input_tokens,
-    ].find(usableTokenCounter),
+      usage.cached_tokens
+    ),
     cacheCreateTokens: firstNumber(
       promptDetails?.cache_creation_tokens ?? inputDetails?.cache_creation_tokens
     ),
@@ -361,7 +363,7 @@ function trackUsageFromChunk(chunk, state) {
   };
 
   // A reported zero is evidence of no cached input, not an unknown count.
-  if (reportedCacheReadTokens !== undefined) {
+  if (reportedCacheReadTokens !== null) {
     state.usage.cache_read_input_tokens = reportedCacheReadTokens;
   }
 

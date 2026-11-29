@@ -40,7 +40,7 @@ import {
 import { logger } from "../../utils/logger.ts";
 import { plaintextCollaborationFields } from "./openai-responses/collaborationPlaintextMarker.ts";
 import { resolveLocalToolCallIndex } from "./openai-responses/toolCallLocalIndex.ts";
-import { firstReportedCounter } from "../../utils/reportedCounter.ts";
+import { readCacheReadCounter } from "../../utils/usageEvidence.ts";
 import {
   synthesizeCompletedToolItem,
   buildFinalChunk,
@@ -1546,12 +1546,8 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
     if (responseUsage && typeof responseUsage === "object") {
       const inputTokens = responseUsage.input_tokens || responseUsage.prompt_tokens || 0;
       const outputTokens = responseUsage.output_tokens || responseUsage.completion_tokens || 0;
-      const cacheReadTokens =
-        responseUsage.cache_read_input_tokens ||
-        responseUsage.input_tokens_details?.cached_tokens ||
-        responseUsage.prompt_tokens_details?.cached_tokens ||
-        0;
-      const reportedCacheRead = firstReportedCounter(
+      const cacheReadTokens = readCacheReadCounter(
+        responseUsage,
         responseUsage.cache_read_input_tokens,
         responseUsage.input_tokens_details?.cached_tokens,
         responseUsage.prompt_tokens_details?.cached_tokens
@@ -1568,7 +1564,7 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
       const promptTokens =
         inputTokens +
         (anthropicKeys
-          ? cacheReadTokens + (sourceWriteInPrompt === true ? 0 : cacheCreationTokens)
+          ? (cacheReadTokens ?? 0) + (sourceWriteInPrompt === true ? 0 : cacheCreationTokens)
           : 0);
 
       state.usage = {
@@ -1585,9 +1581,9 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
       };
 
       // Add prompt_tokens_details if cache tokens exist
-      if (reportedCacheRead !== undefined || cacheReadTokens > 0 || cacheCreationTokens > 0) {
+      if (cacheReadTokens !== null || cacheCreationTokens > 0) {
         state.usage.prompt_tokens_details = { ...cacheCreationFields(state.usage) };
-        if (cacheReadTokens > 0 || reportedCacheRead !== undefined) {
+        if (cacheReadTokens !== null) {
           state.usage.prompt_tokens_details.cached_tokens = cacheReadTokens;
         }
         if (cacheCreationTokens > 0) {

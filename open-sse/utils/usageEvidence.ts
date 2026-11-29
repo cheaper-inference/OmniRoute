@@ -1,3 +1,5 @@
+import { parseCacheReadCounter, selectCacheReadCounter } from "./reportedCounter.ts";
+
 /** JSON-safe metering evidence, separate from protocol-required numeric placeholders. */
 export type UsageSource = "reported" | "estimated" | "unknown";
 export interface FieldUsageEvidence {
@@ -63,20 +65,33 @@ function invalidCacheRead(u: Record<string, unknown>): boolean {
     u.cachedContentTokenCount > u.promptTokenCount
   );
 }
+
+/** Read a validated cache count, allowing a wire format to specify its alias precedence. */
+export function readCacheReadCounter(value: unknown, ...aliases: unknown[]): number | null {
+  const u = record(value);
+  if (invalidCacheRead(u) || readUsageEvidence(u)?.cacheRead.source === "unknown") return null;
+  return selectCacheReadCounter(
+    aliases.length > 0
+      ? aliases
+      : [
+          u.cacheRead,
+          u.cache_read_input_tokens,
+          u.cached_tokens,
+          record(u.prompt_tokens_details).cached_tokens,
+          record(u.input_tokens_details).cached_tokens,
+          u.prompt_cache_hit_tokens,
+          u.cachedContentTokenCount,
+        ]
+  );
+}
+
 function cacheEvidence(value: unknown): Pick<UsageEvidence, "cacheRead" | "cacheCreation"> {
   const u = record(value),
     p = record(u.prompt_tokens_details),
     i = record(u.input_tokens_details);
-  const cacheRead = invalidCacheRead(u)
-    ? { source: "unknown" as const }
-    : evidenceFor([
-        u.cacheRead,
-        u.cache_read_input_tokens,
-        u.cached_tokens,
-        u.cachedContentTokenCount,
-        p.cached_tokens,
-        i.cached_tokens,
-      ]);
+  const cacheRead: FieldUsageEvidence = {
+    source: readCacheReadCounter(u) === null ? "unknown" : "reported",
+  };
   let cacheCreation = evidenceFor([
     u.cacheCreation,
     u.cache_creation_input_tokens,
@@ -119,21 +134,31 @@ export function carryUsageEvidence<T>(from: unknown, to: T): T {
 /** Reject malformed cache counts without creating measured misses. */
 export function withoutInvalidCacheCounters<T extends Record<string, unknown>>(usage: T): T {
   let changed = false,
-    invalidWrite = false;
+    invalidWrite = false,
+    invalidRead = false;
   const clean = (source: Record<string, unknown>, names: string[]) => {
     const result = { ...source };
-    for (const name of names)
-      if (result[name] != null && !usableTokenCounter(result[name])) {
+    for (const name of names) {
+      const isWrite = name.includes("creation") || name.includes("write");
+      const value = result[name];
+      if (
+        value != null &&
+        (isWrite ? !usableTokenCounter(value) : parseCacheReadCounter(value) === null)
+      ) {
         delete result[name];
         changed = true;
-        if (name.includes("creation") || name.includes("write")) invalidWrite = true;
+        if (isWrite) invalidWrite = true;
+        else invalidRead = true;
       }
+    }
     return result;
   };
   const result = clean(usage, [
+    "cacheRead",
     "cache_read_input_tokens",
     "cached_tokens",
     "cachedContentTokenCount",
+    "prompt_cache_hit_tokens",
     "cache_creation_input_tokens",
     "cache_write_tokens",
   ]);
@@ -145,7 +170,13 @@ export function withoutInvalidCacheCounters<T extends Record<string, unknown>>(u
         "cache_write_tokens",
       ]);
   if (invalidWrite) result.cache_creation_tier_status = "invalid";
-  return changed ? (carryUsageEvidence(usage, result) as T) : usage;
+  if (!changed) return usage;
+  const evidence = deriveUsageEvidence(usage);
+  if (invalidRead && readCacheReadCounter(usage) === null) {
+    result.cache_evidence = "invalid";
+    evidence.cacheRead = { source: "unknown" };
+  }
+  return carryUsageEvidence({ usage_evidence: evidence }, result) as T;
 }
 /** Omitted cumulative fields retain prior evidence; explicitly invalid snapshots do not. */
 export function mergeUsageEvidence(previous: unknown, incoming: unknown): UsageEvidence {
