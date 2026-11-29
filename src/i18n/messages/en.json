@@ -13001,6 +13001,19 @@
     "messageInputAria": "Message"
   },
   "requestLogger": {
+    "filteredTotals": {
+      "title": "Filtered totals across all pages",
+      "entries": "{count, plural, one {# stored entry across all pages} other {# stored entries across all pages}}",
+      "input": "Input tokens",
+      "output": "Output tokens",
+      "cacheRead": "Cache read tokens",
+      "cacheWrite": "Cache write tokens",
+      "duration": "Total duration",
+      "averageDuration": "Avg. duration",
+      "averageTtft": "Avg. TTFT",
+      "providerCost": "Provider-reported cost",
+      "costCoverage": "{cost} ({priced, number} of {count, number} entries)"
+    },
     "omittedHttpAttempts": "{count} HTTP sends not retained",
     "upstreamStatus": "Upstream {status}",
     "noHttpResponse": "No HTTP response observed",
