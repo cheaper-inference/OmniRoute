@@ -154,8 +154,9 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
      */
     failedSteps: new Map(),
     /**
-     * job id → its log as readJobLogTail answers it (a string, or a function returning the
-     * answer, e.g. a promise that never settles); a job without an entry answers 404
+     * job id → its log as readJobLogTail answers it (a string, or a function of the call's
+     * options {signal, timeoutMs, …} returning the answer, e.g. a promise that never settles); a
+     * job without an entry answers 404
      */
     jobLogs: new Map(),
     /** `<ref>:<dir>` → the files listTreeFiles answers (none when absent) */
@@ -386,14 +387,14 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
         });
       }
       const log = gh.jobLogs.get(jobId);
-      return typeof log === "function" ? log() : log;
+      return typeof log === "function" ? log(opts) : log;
     },
-    async listTreeFiles(dir, ref) {
-      read("listTreeFiles", [dir, ref]);
+    async listTreeFiles(dir, ref, opts) {
+      read("listTreeFiles", [dir, ref, opts]);
       return copy(gh.treeFiles.get(`${ref}:${dir}`) ?? []);
     },
-    async getFileContent(path, ref) {
-      read("getFileContent", [path, ref]);
+    async getFileContent(path, ref, opts) {
+      read("getFileContent", opts === undefined ? [path, ref] : [path, ref, opts]);
       const file = gh.contents.get(`${ref}:${path}`);
       return file ? { ...file } : null;
     },

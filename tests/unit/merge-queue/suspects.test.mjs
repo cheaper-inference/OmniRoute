@@ -14,9 +14,11 @@ import {
   buildRouteIndex,
   collectSuspects,
   extractExcerpt,
+  isRepoTestPath,
   literalTargets,
   parseFailure,
   routeLiterals,
+  scopedSource,
   suspectsForJob,
 } from "../../../scripts/merge-queue/suspects.mjs";
 
@@ -392,4 +394,216 @@ test("collectSuspects throws when a reader throws, and when the time limit passe
     }),
     /no answer within 20 ms/
   );
+});
+
+// ───────────────────────────── bounded work (review of M14) ─────────────────────────────
+
+const MIB = 1024 * 1024;
+const fill = (unit, bytes) => unit.repeat(Math.ceil(bytes / unit.length)).slice(0, bytes);
+
+/**
+ * Runs `fn` and fails when it takes 1 s or more (the deadline cannot stop synchronous work). The
+ * best of up to 3 runs counts: a machine busy with other test files must not fail it, while a
+ * quadratic blow-up (seconds to minutes) still does.
+ */
+function underOneSecond(name, fn) {
+  let best = Number.POSITIVE_INFINITY;
+  let value;
+  for (let run = 0; run < 3 && best >= 1000; run++) {
+    const started = performance.now();
+    value = fn();
+    best = Math.min(best, performance.now() - started);
+  }
+  assert.ok(best < 1000, `${name}: ${best.toFixed(0)} ms`);
+  return value;
+}
+
+test("hostile text: every reader stays under a second on the largest input it can get", () => {
+  const log = (unit) => fill(unit, MIB); // the tail readJobLogTail keeps
+  for (const [name, unit] of [
+    ["fail lines", "✖ x (1ms)\n"],
+    ["##[error] lines", "##[error]x\n"],
+    ["playwright failure lines", "  1) [c] › a\n"],
+    ["ansi soup", "\u001b[1;2;3 "],
+  ]) {
+    underOneSecond(`excerpt: ${name}`, () => extractExcerpt(log(unit)));
+  }
+  for (const [name, unit] of [
+    ["one › line", " a.spec.ts:1:1 › "],
+    ["location chain", "a.test.ts:1:"],
+    ["test at lines", "test at a.test.ts:1:1\n✖ t (1ms)\n"],
+    ["slashes", "a/"],
+    ["root files", "A.md "],
+  ]) {
+    underOneSecond(`parse 1 MiB: ${name}`, () => parseFailure(fill(unit, MIB)));
+  }
+  const parsed = underOneSecond("parse: one 64 KiB › line", () =>
+    parseFailure(fill(" a.spec.ts:1:1 › ", 64 * 1024))
+  );
+  assert.ok(parsed.tests[0].titles.length <= 20);
+});
+
+test("hostile annotations: 4 lines of 64 KiB go through collectSuspects within its time limit", async () => {
+  const annotations = Array.from(
+    { length: 4 },
+    (_, i) => `${fill(" a.spec.ts:1:1 › ", 64 * 1024)} v${i}`
+  ).join("\n");
+  const started = performance.now();
+  await collectSuspects({
+    jobs: [{ id: 1, name: "E2E", annotations }],
+    prs: [{ number: 1, files: ["x.ts"] }],
+    readLog: async () => "",
+    readSource: async () => null,
+    readAppFiles: async () => [],
+    budget: { timeoutMs: 1000 },
+  });
+  assert.ok(performance.now() - started < 1000);
+});
+
+test("the rules stay linear in the PRs' files: 10 PRs of 3,000 files against many citations and a large source", () => {
+  const prs = Array.from({ length: 10 }, (_, k) => ({
+    number: k + 1,
+    files: Array.from({ length: 3000 }, (_, i) => `src/pr${k}/f${i}.ts`),
+  }));
+  let cited = "";
+  for (let i = 0; cited.length < 64 * 1024; i++) cited += `src/x${i}/f.ts /home/w/src/y${i}.ts `;
+  const many = parseFailure(cited);
+  underOneSecond("R1", () => suspectsForJob({ job: "j", parsed: many }, prs, { only: ["R1"] }));
+  let source = "";
+  for (let i = 0; source.length < 512 * 1024; i++) source += `const x${i} = 'src/lib/m${i}.ts';\n`;
+  const test1 = { tests: [{ file: "tests/unit/a.test.ts", titles: [], lines: [] }], cited: [] };
+  const sources = new Map([["tests/unit/a.test.ts", source]]);
+  underOneSecond("R3s, 512 KiB source", () =>
+    suspectsForJob({ job: "j", parsed: test1 }, prs, { sources, only: ["R3s"] })
+  );
+  // realistic: a 119 KiB test that names a file of the last PR
+  const realistic = source.slice(0, 119 * 1024) + "\nimport x from '../../src/pr9/f2999.ts';\n";
+  const found = underOneSecond("R3s, 119 KiB test", () =>
+    suspectsForJob({ job: "j", parsed: test1 }, prs, {
+      sources: new Map([["tests/unit/a.test.ts", realistic]]),
+      only: ["R3s"],
+    })
+  );
+  assert.deepEqual(found.prs, [10]);
+  // R1 still matches an absolute path by its repository tail
+  const tail = parseFailure("Error at /home/runner/x/src/pr3/f7.ts:1:1");
+  assert.deepEqual(suspectsForJob({ job: "j", parsed: tail }, prs, { only: ["R1"] }).prs, [4]);
+});
+
+// ───────────────────────────── what may be read ─────────────────────────────
+
+test("isRepoTestPath: only a relative, normalized test path inside the repository", () => {
+  for (const ok of ["tests/unit/a.test.ts", "tests/e2e/k.spec.ts", "src/x/__tests__/y.test.mjs"]) {
+    assert.equal(isRepoTestPath(ok), true, ok);
+  }
+  for (const bad of [
+    "../../../../orgs/cheaper-inference/x.test.ts",
+    "tests/../../x.test.ts",
+    "/abs/x.test.ts",
+    "tests//a.test.ts",
+    "./tests/a.test.ts",
+    "tests\\a.test.ts",
+    "tests/unit/a.ts",
+    "",
+    null,
+  ]) {
+    assert.equal(isRepoTestPath(bad), false, String(bad));
+  }
+});
+
+test("collectSuspects never reads a test path from the log that leaves the repository", async () => {
+  const log = [
+    "✖ failing tests:",
+    "",
+    "test at ../../../../orgs/cheaper-inference/x.test.ts:1:1",
+    "✖ t (1ms)",
+    "  boom",
+    "##[error]Process completed with exit code 1.",
+  ].join("\n");
+  const r = readersFor("b58", new Map([[1, log]]));
+  const { suspects, skipped } = await collectSuspects({ jobs: [{ id: 1, name: "U" }], ...r });
+  assert.deepEqual(r.calls.sources, []);
+  assert.deepEqual(suspects, []);
+  assert.match(skipped.join("; "), /1 test path\(s\) outside the repository not read/);
+});
+
+test("a src/app tree that cannot be read skips R4 only: what R1, R2 and R3s found is kept", async () => {
+  const b89 = jobsOf("b89");
+  const b64 = jobsOf("b64");
+  const jobs = [...b89.jobs, { id: 2000, name: "Lint" }];
+  const logs = new Map([...b89.logs, [2000, b64.logs.get(b64.jobs[0].id)]]);
+  const r = readersFor("b89", logs);
+  r.prs = [...r.prs, ...FIXTURE.batches.b64.prs];
+  const { suspects, skipped } = await collectSuspects({
+    jobs,
+    ...r,
+    readAppFiles: async () => {
+      throw new Error("listTreeFiles: GitHub truncated the tree of src/app");
+    },
+  });
+  assert.deepEqual(
+    suspects.map((s) => [s.job, s.rule]),
+    [["Lint", "R1"]]
+  );
+  assert.match(skipped.join("; "), /src\/app not read, R4 skipped: .*truncated/);
+});
+
+// ───────────────────────────── the deadline ends every read ─────────────────────────────
+
+test("past the deadline: the read in flight is aborted and settles before collectSuspects returns; no read starts after", async () => {
+  const events = [];
+  const jobs = [
+    { id: 1, name: "A" },
+    { id: 2, name: "B" },
+  ];
+  const slowLog = (job, { signal, timeoutMs }) =>
+    new Promise((resolve, reject) => {
+      events.push(`start ${job.id} (${timeoutMs <= 40 ? "time left" : "too long"})`);
+      const timer = setTimeout(() => {
+        events.push(`end ${job.id}`);
+        resolve("");
+      }, 200);
+      signal.addEventListener("abort", () => {
+        clearTimeout(timer);
+        events.push(`aborted ${job.id}`);
+        reject(signal.reason);
+      });
+    });
+  await assert.rejects(
+    collectSuspects({
+      jobs,
+      prs: [{ number: 1, files: [] }],
+      readLog: slowLog,
+      readSource: async () => null,
+      readAppFiles: async () => [],
+      budget: { timeoutMs: 40 },
+    }),
+    /no answer within 40 ms/
+  );
+  const atReturn = [...events];
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  assert.deepEqual(atReturn, ["start 1 (time left)", "aborted 1"]);
+  assert.deepEqual(events, atReturn, "nothing started or ended after the return");
+});
+
+test("hostile sources: literals, scoping and routes stay under a second on a 1 MiB source", () => {
+  for (const [name, unit] of [
+    ["quotes", "'a/b' "],
+    ["join((((", "join("],
+    ["join('a','b') many", "join('a','b');"],
+    ["backticks", "\x60a/b/${x}"],
+    ["escapes", "\\"],
+  ]) {
+    underOneSecond(`literals: ${name}`, () =>
+      literalTargets("tests/unit/a.test.ts", fill(unit, MIB))
+    );
+  }
+  underOneSecond("scopedSource: titles x blocks", () =>
+    scopedSource(fill("test('a');\n", MIB), {
+      lines: [],
+      titles: Array.from({ length: 20 }, (_, i) => `nope${i}`),
+    })
+  );
+  underOneSecond("routes: many openers", () => routeLiterals(fill("'/a", MIB)));
+  underOneSecond("routes: '/a/a/a", () => routeLiterals(`'${fill("/a", MIB)}`));
 });

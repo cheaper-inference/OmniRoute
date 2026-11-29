@@ -25,7 +25,7 @@ const suspectReads = (h) =>
       (r.method === "getFileContent" && r.args[1] !== STATE_BRANCH)
   );
 
-/** A node:test log whose failing test is \`file\`. */
+/** A node:test log whose failing test is `file`. */
 const nodeLog = (file, extra = "") =>
   [
     `✖ ${file} (12ms)`,
@@ -66,7 +66,7 @@ async function startBatch(h, files = { 1: ["docs/a.md"], 2: ["src/lib/widget.ts"
   return state.inFlight;
 }
 
-/** A failed job of the newest push run on \`sha\` (a real job, not an aggregate gate). */
+/** A failed job of the newest push run on `sha` (a real job, not an aggregate gate). */
 function failJob(h, sha, { name = JOB, log, annotations, conclusion = "failure" } = {}) {
   const run = h.gh.workflowRuns.filter((r) => r.headSha === sha && r.event === "push").at(-1);
   const id = h.world.runSeq++; // the harness's own id sequence: a later run has a higher id
@@ -88,7 +88,7 @@ function failJob(h, sha, { name = JOB, log, annotations, conclusion = "failure" 
   return id;
 }
 
-/** A batch [1, 2] on a green base, red by culprit 2, with one failed job logging \`log\`. */
+/** A batch [1, 2] on a green base, red by culprit 2, with one failed job logging `log`. */
 async function redByPr(h, { log, files, setup } = {}) {
   await greenBase(h);
   h.world.culprits.add(2);
@@ -335,6 +335,92 @@ test("with a re-run due: nothing is read on the red that asks for it, the suspec
     suspectReads(h).map((r) => [r.method, r.args[0]]),
     [["readJobLogTail", again.id]]
   );
+});
+
+test("past the time limit no read of the suspects starts, and none still runs or ends after the tick returned", async () => {
+  const h = createHarness({ mode: "live" });
+  h.deps.suspectBudget = { timeoutMs: 30 };
+  await greenBase(h);
+  h.world.culprits.add(2);
+  const f = await startBatch(h);
+  h.runCi(f.candidateSha);
+  const events = [];
+  const slow = (id) => (opts) =>
+    new Promise((resolve, reject) => {
+      events.push(`start ${id}`);
+      const timer = setTimeout(() => {
+        events.push(`end ${id}`);
+        resolve(nodeLog("tests/unit/a.test.ts"));
+      }, 120);
+      opts.signal.addEventListener("abort", () => {
+        clearTimeout(timer);
+        events.push(`aborted ${id}`);
+        reject(opts.signal.reason);
+      });
+    });
+  failJob(h, f.candidateSha, { name: "Unit Tests (1/8)", log: slow(1) });
+  failJob(h, f.candidateSha, { name: "Unit Tests (2/8)", log: slow(2) });
+  // the review's case: a reader that ignores the abort is waited for, not left running
+  failJob(h, f.candidateSha, {
+    name: "Unit Tests (3/8)",
+    log: () => new Promise((resolve) => setTimeout(() => resolve(""), 50)),
+  });
+  const result = await h.tick();
+  const atReturn = { events: [...events], reads: suspectReads(h).length };
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  assert.deepEqual(atReturn.events, ["start 1", "aborted 1"]);
+  assert.deepEqual(events, atReturn.events, "nothing started or ended after the tick returned");
+  assert.equal(suspectReads(h).length, atReturn.reads);
+  assert.equal(atReturn.reads, 1, "the second job's log was never asked for");
+  assert.ok(result.decisions.some((line) => /no answer within 30 ms/.test(line)));
+  assert.equal("suspects" in ofType(await h.state(), "checks-red").at(-1), false);
+});
+
+test("every read of the suspects is tried once, with the time left and the deadline's abort", async () => {
+  const h = createHarness({ mode: "live" });
+  const spec = "tests/e2e/keys.spec.ts";
+  const { reads } = await redByPr(h, {
+    log: [`  1) [chromium] › ${spec}:5:3 › keys › opens `, "  1 failed"].join("\n"),
+    files: { 1: ["docs/a.md"], 2: ["src/app/(dashboard)/dashboard/keys/KeyModal.tsx"] },
+    setup: (batch) => {
+      h.gh.contents.set(`${batch.candidateSha}:${spec}`, {
+        content:
+          'test("opens", async ({ page }) => {\n  await page.goto("/dashboard/keys");\n});\n',
+        sha: fakeSha("spec"),
+      });
+      h.gh.treeFiles.set(`${batch.candidateSha}:src/app`, [
+        "src/app/(dashboard)/dashboard/keys/page.tsx",
+      ]);
+    },
+  });
+  assert.deepEqual(
+    reads.map((r) => r.method),
+    ["readJobLogTail", "getFileContent", "listTreeFiles"]
+  );
+  const options = reads.map((r) => r.args.at(-1));
+  for (const opts of options) {
+    assert.ok(opts.signal instanceof AbortSignal);
+    assert.ok(opts.timeoutMs > 0 && opts.timeoutMs <= 60_000, String(opts.timeoutMs));
+  }
+  assert.equal(options[1].retry, false, "getFileContent: one attempt");
+  assert.equal(options[2].retry, false, "listTreeFiles: one attempt");
+});
+
+test("a candidate of one PR never gets suspects: nothing is read and no misleading note", async () => {
+  const h = createHarness({ mode: "live" });
+  await greenBase(h);
+  h.world.culprits.add(1);
+  h.addPr(1);
+  h.gh.files.set(1, ["tests/unit/widget.test.ts"]);
+  await h.tick();
+  const f = (await h.state()).inFlight;
+  h.runCi(f.candidateSha);
+  failJob(h, f.candidateSha, { log: nodeLog("tests/unit/widget.test.ts") });
+  const before = suspectReads(h).length;
+  const result = await h.tick();
+  assert.equal(suspectReads(h).length, before);
+  assert.equal("suspects" in ofType(await h.state(), "checks-red").at(-1), false);
+  assert.ok(!result.decisions.some((line) => /suspects/.test(line)), result.decisions.join("\n"));
 });
 
 // ───────────────────────────── the field in the state ─────────────────────────────

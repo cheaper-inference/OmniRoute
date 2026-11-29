@@ -38,14 +38,26 @@ export const SUSPECT_BUDGET = Object.freeze({
   jobs: 4,
   sources: 10,
   logBytes: 64 * 1024 * 1024,
-  tailBytes: 1024 * 1024,
+  tailBytes: 512 * 1024,
   timeoutMs: 60_000,
 });
 
 /** Most characters of the failure excerpt kept from one job log (its end). */
 export const EXCERPT_MAX_CHARS = 64 * 1024;
+/** Most characters of a job log extractExcerpt reads (its end, as readJobLogTail keeps it). */
+export const LOG_MAX_CHARS = 512 * 1024;
 /** Most characters of the evidence a suspect carries. */
 export const EVIDENCE_MAX_CHARS = 160;
+/** Most characters parseFailure reads: an excerpt plus a job's annotations, each capped. */
+export const PARSE_MAX_CHARS = 2 * EXCERPT_MAX_CHARS + 1;
+/** Most characters of one line parseFailure reads (a longer line is cut). */
+export const LINE_MAX_CHARS = 4096;
+/** Most characters of a test source the rules read (a longer source is cut). */
+export const SOURCE_MAX_CHARS = 512 * 1024;
+/** Most "›" parts of one line read as a Playwright location, titles and lines kept per test. */
+const PLAYWRIGHT_MAX_PARTS = 16;
+const TITLES_PER_TEST = 20;
+const LINES_PER_TEST = 50;
 
 /** A budget rule kept the suspects from being computed. */
 export class SuspectBudgetError extends Error {
@@ -57,7 +69,7 @@ export class SuspectBudgetError extends Error {
 
 // ───────────────────────────── the job log ─────────────────────────────
 
-const TIMESTAMP_RE = /^﻿?\d{4}-\d\d-\d\dT[\d:.]{1,32}Z ?/;
+const TIMESTAMP_RE = /^\uFEFF?\d{4}-\d\d-\d\dT[\d:.]{1,32}Z ?/;
 const ANSI_RE = /\u001b\[[0-9;?]{0,32}[ -/]{0,8}[@-~]/g;
 const WORKSPACE_RE = /(?:file:\/\/)?\/home\/runner\/work\/[\w.-]{1,100}\/[\w.-]{1,100}\//g;
 const TEST_FILE_RE = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
@@ -73,12 +85,21 @@ const PASS_MARKS = new Set(["✔", "▶", "﹣", "ℹ"]);
 
 const cleanLine = (line) => line.replace(TIMESTAMP_RE, "").replace(ANSI_RE, "");
 const startsWithSpace = (line) => /^\s/.test(line);
+/** Index of the first character of `line` that is not white space (no copy of the line). */
+function indentOf(line) {
+  let at = 0;
+  while (at < line.length && /\s/.test(line[at])) at += 1;
+  return at;
+}
 const isFailLine = (line) => {
-  const text = line.trimStart();
-  return text.startsWith("✖ ") && !text.startsWith("✖ failing tests:");
+  const at = indentOf(line);
+  return line.startsWith("✖ ", at) && !line.startsWith("✖ failing tests:", at);
 };
-const isPassLine = (line) => PASS_MARKS.has(line.trimStart()[0]);
-const isProgressLine = (line) => PROGRESS_RE.test(line.trimStart());
+const isPassLine = (line) => PASS_MARKS.has(line[indentOf(line)]);
+const isProgressLine = (line) => {
+  const at = indentOf(line);
+  return line[at] === "[" && PROGRESS_RE.test(line.slice(at, at + 16));
+};
 
 /**
  * What a red job left in its log: each "✖" line of the Node test runner with the error lines
@@ -91,17 +112,24 @@ const isProgressLine = (line) => PROGRESS_RE.test(line.trimStart());
  */
 export function extractExcerpt(logText, { before = 15, after = 60, tail = 25 } = {}) {
   const text = String(logText ?? "");
-  if (/^﻿?<\?xml/.test(text)) return "";
-  const lines = text.split(/\r?\n/).map(cleanLine);
-  const keep = new Set();
-  const keepRange = (from, to, accept) => {
-    for (let j = Math.max(0, from); j < Math.min(lines.length, to); j++) {
+  if (/^\uFEFF?<\?xml/.test(text)) return "";
+  const lines = text.slice(-LOG_MAX_CHARS).split(/\r?\n/).map(cleanLine);
+  const kept = new Uint8Array(lines.length);
+  const keep = { add: (j) => (kept[j] = 1) };
+  // Each window starts where the previous window of its kind ended: every line is looked at a
+  // bounded number of times, however many failure lines a log holds.
+  const covered = { before: 0, error: 0, playwright: 0, summary: 0 };
+  const keepRange = (kind, from, to, accept) => {
+    const start = Math.max(0, from, covered[kind]);
+    const end = Math.min(lines.length, to);
+    for (let j = start; j < end; j++) {
       if (accept(lines[j])) keep.add(j);
     }
+    covered[kind] = Math.max(covered[kind], end);
   };
   lines.forEach((line, i) => {
     if (isFailLine(line)) {
-      keepRange(i - before, i, (l) => !isPassLine(l));
+      keepRange("before", i - before, i, (l) => !isPassLine(l));
       keep.add(i);
       // The error detail comes indented; a line without indentation is another test's output.
       for (let j = i + 1; j < Math.min(lines.length, i + 1 + after); j++) {
@@ -111,22 +139,31 @@ export function extractExcerpt(logText, { before = 15, after = 60, tail = 25 } =
       }
     }
     if (line.startsWith("##[error]")) {
-      keepRange(i - tail, i + 1, (l) => !isPassLine(l) && !isProgressLine(l));
+      keepRange("error", i - tail, i + 1, (l) => !isPassLine(l) && !isProgressLine(l));
     }
     if (startsWithSpace(line) && PLAYWRIGHT_FAILURE_RE.test(line.trimStart())) {
-      for (let j = i; j < Math.min(lines.length, i + 45); j++) {
-        if (lines[j].trim() && !startsWithSpace(lines[j])) break;
+      // Up to 45 lines from here, until a line that is not indented (this one is).
+      const ends = (j) => j > i && lines[j].trim() !== "" && !startsWithSpace(lines[j]);
+      let j = Math.max(i, covered.playwright);
+      while (j < Math.min(lines.length, i + 45) && !ends(j)) {
         keep.add(j);
+        j += 1;
       }
+      covered.playwright = Math.max(covered.playwright, j);
     }
     if (startsWithSpace(line) && PLAYWRIGHT_SUMMARY_RE.test(line.trim())) {
-      keepRange(i, i + 6, () => true);
+      keepRange("summary", i, i + 6, () => true);
     }
   });
-  const excerpt = [...keep]
-    .sort((a, b) => a - b)
-    .map((i) => lines[i])
-    .join("\n");
+  // From the end: only the last EXCERPT_MAX_CHARS characters are kept anyway.
+  const picked = [];
+  let size = 0;
+  for (let j = lines.length - 1; j >= 0 && size <= EXCERPT_MAX_CHARS; j--) {
+    if (!kept[j]) continue;
+    picked.push(lines[j]);
+    size += lines[j].length + 1;
+  }
+  const excerpt = picked.reverse().join("\n");
   return excerpt.length > EXCERPT_MAX_CHARS ? excerpt.slice(-EXCERPT_MAX_CHARS) : excerpt;
 }
 
@@ -216,13 +253,21 @@ function rootFileOfToken(token) {
 export function parseFailure(excerpt) {
   // Playwright progress lines ("[14/17] … › spec › title") name tests that PASSED.
   const lines = String(excerpt ?? "")
+    .slice(0, PARSE_MAX_CHARS)
     .replace(WORKSPACE_RE, "")
     .split("\n")
-    .filter((line) => !isProgressLine(line));
+    .filter((line) => !isProgressLine(line))
+    .map((line) => line.slice(0, LINE_MAX_CHARS));
   const tests = new Map();
   const ensure = (file) => {
     if (!tests.has(file)) tests.set(file, { file, titles: new Set(), lines: new Set() });
     return tests.get(file);
+  };
+  const addTitle = (test, title) => {
+    if (test.titles.size < TITLES_PER_TEST) test.titles.add(title);
+  };
+  const addLine = (test, line) => {
+    if (test.lines.size < LINES_PER_TEST) test.lines.add(line);
   };
   lines.forEach((line, i) => {
     const text = line.trim();
@@ -231,7 +276,7 @@ export function parseFailure(excerpt) {
       if (location && !/\s/.test(location.file) && TEST_FILE_RE.test(location.file)) {
         const test = ensure(location.file);
         const title = failTitle(lines[i + 1]);
-        if (title && !TEST_FILE_RE.test(title)) test.titles.add(title);
+        if (title && !TEST_FILE_RE.test(title)) addTitle(test, title);
         return; // the line:column of "test at" is the transpiled source's
       }
     }
@@ -240,22 +285,18 @@ export function parseFailure(excerpt) {
       const file = end > 2 ? text.slice(2, end) : "";
       if (!/\s/.test(file) && TEST_FILE_RE.test(file)) ensure(file);
     }
-    // Playwright: "… › tests/e2e/x.spec.ts:12:3 › title (retry #1)"
-    const parts = line.split("›");
+    // Playwright: "… › tests/e2e/x.spec.ts:12:3 › title (retry #1)": the first location of
+    // the line, among its first PLAYWRIGHT_MAX_PARTS parts; the title is the rest of the line.
+    const parts = line.split("›", PLAYWRIGHT_MAX_PARTS);
     for (let k = 1; k < parts.length - 1; k++) {
       if (!startsWithSpace(parts[k]) || !/\s$/.test(parts[k])) continue;
       const location = splitLocation(parts[k].trim());
       if (!location || /\s/.test(location.file) || !TEST_FILE_RE.test(location.file)) continue;
       const test = ensure(location.file);
-      test.titles.add(
-        parts
-          .slice(k + 1)
-          .join("›")
-          .trim()
-          .replace(RETRY_RE, "")
-          .trim()
-      );
-      test.lines.add(location.line);
+      const start = parts.slice(0, k + 1).reduce((sum, part) => sum + part.length + 1, 0);
+      addTitle(test, line.slice(start).trim().replace(RETRY_RE, "").trim());
+      addLine(test, location.line);
+      break;
     }
     // Any "<test file>:12:3" (a stack frame, an assertion location).
     for (const token of line.split(LOCATION_SEPARATOR_RE)) {
@@ -265,7 +306,7 @@ export function parseFailure(excerpt) {
         const file = at < 0 ? "" : pieces[j].slice(at);
         if (!TEST_FILE_RE.test(file) || !DIGITS_RE.test(pieces[j + 1])) continue;
         if (!LEADING_DIGITS_RE.test(pieces[j + 2])) continue;
-        ensure(file).lines.add(Number(pieces[j + 1]));
+        addLine(ensure(file), Number(pieces[j + 1]));
       }
     }
   });
@@ -428,10 +469,11 @@ function normalizeRepoPath(raw) {
  * the static directory of a template with interpolation, each read module-relative and
  * root-relative.
  * @param {string} file root-relative module path
- * @param {string} code its source
+ * @param {string} source its source (its first SOURCE_MAX_CHARS characters are read)
  * @returns {Set<string>}
  */
-export function literalTargets(file, code) {
+export function literalTargets(file, source) {
+  const code = String(source).slice(0, SOURCE_MAX_CHARS);
   const targets = new Set();
   const directory = path.posix.dirname(file);
   const add = (raw) => {
@@ -493,9 +535,10 @@ function topLevelBlocks(code) {
 /**
  * The source reduced to its module level plus the top-level block(s) where the test failed (by
  * source line, else by title); the source as it is when neither finds a block. Other blocks are
- * blanked, line numbers kept.
+ * blanked, line numbers kept. Only the first SOURCE_MAX_CHARS characters are read.
  */
-export function scopedSource(code, test) {
+export function scopedSource(source, test) {
+  const code = String(source).slice(0, SOURCE_MAX_CHARS);
   const blocks = topLevelBlocks(code);
   const lines = code.split("\n");
   let failing = blocks.filter((b) => test.lines.some((n) => n >= b.start && n <= b.end));
@@ -569,27 +612,30 @@ export function buildRouteIndex(appFiles) {
  * URL paths a source spells as literals: "/seg/seg" right after a quote, a backtick or "}",
  * up to a quote, "?", "#", "$", a "/" or the end of the line (the longest such prefix).
  */
-export function routeLiterals(code) {
-  const routes = [];
+export function routeLiterals(source) {
+  const code = String(source).slice(0, SOURCE_MAX_CHARS);
+  const routes = new Set();
   for (let i = 0; i < code.length; i++) {
     if (!ROUTE_OPENERS.includes(code[i]) || code[i + 1] !== "/") continue;
     let end = i + 1;
     while (end < code.length && ROUTE_CHAR_RE.test(code[end])) end += 1;
-    const run = code.slice(i + 1, end);
     const terminator = code[end];
-    const segments = run.split("/").slice(1);
+    const closed =
+      terminator === undefined || terminator === "\n" || ROUTE_CLOSERS.includes(terminator);
+    // Walk the segments of the run: a prefix that a "/" follows is a route; the whole run only
+    // before a closer. An empty segment ("//") ends the walk.
     let best = 0;
-    let taken = 0;
-    while (taken < segments.length && segments[taken] !== "") {
-      taken += 1;
-      // A prefix that a "/" follows is a route; the whole run only before a closer.
-      const closed =
-        terminator === undefined || terminator === "\n" || ROUTE_CLOSERS.includes(terminator);
-      if (taken < segments.length || closed) best = taken;
+    let slash = i + 1;
+    while (slash < end) {
+      const next = code.indexOf("/", slash + 1);
+      const segmentEnd = next < 0 || next > end ? end : next;
+      if (segmentEnd === slash + 1) break;
+      if (segmentEnd < end || closed) best = segmentEnd;
+      slash = segmentEnd;
     }
-    if (best) routes.push(`/${segments.slice(0, best).join("/")}`);
+    if (best) routes.add(code.slice(i + 1, best));
   }
-  return routes;
+  return [...routes];
 }
 
 // ───────────────────────────── the rules ─────────────────────────────
@@ -600,13 +646,18 @@ const clip = (text) =>
 
 /** R1: a path the failure cites is a file of the PR. */
 function ruleR1(parsed, prs) {
+  // A cited path as it is, and every tail after a "/" of an absolute one ("/w/x/a.ts": "w/x/a.ts",
+  // "x/a.ts", "a.ts"): a PR file is cited when it is one of them.
+  const cited = new Set();
+  for (const c of parsed.cited) {
+    cited.add(c);
+    if (!c.startsWith("/")) continue;
+    for (let at = c.indexOf("/"); at >= 0; at = c.indexOf("/", at + 1)) cited.add(c.slice(at + 1));
+  }
   const hits = [];
   for (const pr of prs) {
     for (const file of pr.files) {
-      const cited = parsed.cited.some(
-        (c) => c === file || (c.startsWith("/") && c.endsWith(`/${file}`))
-      );
-      if (cited) hits.push({ pr: pr.number, evidence: `cited: ${file}` });
+      if (cited.has(file)) hits.push({ pr: pr.number, evidence: `cited: ${file}` });
     }
   }
   return hits;
@@ -616,8 +667,9 @@ function ruleR1(parsed, prs) {
 function ruleR2(parsed, prs) {
   const hits = [];
   for (const pr of prs) {
+    const files = new Set(pr.files);
     for (const test of parsed.tests) {
-      if (pr.files.includes(test.file)) {
+      if (files.has(test.file)) {
         hits.push({ pr: pr.number, evidence: `changes the test: ${test.file}` });
       }
     }
@@ -625,11 +677,11 @@ function ruleR2(parsed, prs) {
   return hits;
 }
 
-/** A literal target names a PR file as the file itself or as a module (strict: no directory). */
-function namesFile(target, file) {
-  if (file === target) return true;
+/** The literal targets name a PR file as the file itself or as a module (strict: no directory). */
+function namesFile(targets, file) {
+  if (targets.has(file)) return true;
   const bare = stripExtension(file);
-  return bare === target || bare === `${target}/index`;
+  return targets.has(bare) || (bare.endsWith("/index") && targets.has(bare.slice(0, -6)));
 }
 
 /** R3s: a literal of the failing test's scoped source names a file or module of the PR. */
@@ -643,7 +695,7 @@ function ruleR3s(parsed, prs, sources) {
     for (const pr of prs) {
       for (const file of pr.files) {
         if (file === test.file) continue;
-        if ([...targets].some((target) => namesFile(target, file))) {
+        if (namesFile(targets, file)) {
           hits.push({ pr: pr.number, evidence: `${test.file} names ${file}` });
         }
       }
@@ -714,72 +766,141 @@ export function suspectsForJob(failure, prs, { sources = new Map(), routes = nul
   return null;
 }
 
-/** `promise`, or a rejection once `ms` have passed (the timer never outlives it). */
-async function withDeadline(promise, ms) {
-  let timer;
-  const deadline = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(new SuspectBudgetError(`no answer within ${ms} ms`)), ms);
+/** A test path from a log that may be read from the repository: relative, normalized, a test. */
+export function isRepoTestPath(file) {
+  return (
+    typeof file === "string" &&
+    file.length <= MAX_LITERAL_LENGTH &&
+    !file.startsWith("/") &&
+    !file.includes("\\") &&
+    path.posix.normalize(file) === file &&
+    !file.split("/").includes("..") &&
+    TEST_FILE_RE.test(file)
+  );
+}
+
+/** How long a reader that ignores the abort is waited for after the deadline, at most. */
+const ABORT_GRACE_MS = 2000;
+
+/**
+ * One read through `reader` within the deadline: refused once it passed; given the time left
+ * (`timeoutMs`) and the abort `signal`; on abort, rejected as soon as the reader settled (a
+ * reader that ignores the signal is waited for ABORT_GRACE_MS at most), so that no read the
+ * caller started still runs, or ends, after collectSuspects returned.
+ */
+async function timedRead(clock, reader) {
+  const left = clock.deadlineAt - Date.now();
+  if (left <= 0 || clock.signal.aborted) throw clock.expired();
+  const pending = Promise.resolve().then(() => reader({ signal: clock.signal, timeoutMs: left }));
+  let onAbort;
+  const aborted = new Promise((resolve) => {
+    onAbort = resolve;
+    clock.signal.addEventListener("abort", onAbort, { once: true });
   });
   try {
-    return await Promise.race([promise, deadline]);
+    const first = await Promise.race([pending.then((value) => ({ value })), aborted]);
+    if (first && "value" in first) return first.value;
+    let grace;
+    await Promise.race([
+      pending.catch(() => {}),
+      new Promise((resolve) => {
+        grace = setTimeout(resolve, ABORT_GRACE_MS);
+      }),
+    ]);
+    clearTimeout(grace);
+    throw clock.expired();
   } finally {
-    clearTimeout(timer);
+    clock.signal.removeEventListener("abort", onAbort);
   }
 }
 
 /**
  * The suspects of a red candidate, within `budget` (SUSPECT_BUDGET). Reads, through the readers
- * it is given and nothing else: each failed job's log (`readLog(job)` → its text), the source of
- * the failing tests of the jobs R1 and R2 leave silent (`readSource(path)` → text or null), and,
- * only when a failing Playwright spec is still silent, the files of src/app (`readAppFiles()`).
- * More jobs or sources than the budget, a reader that throws, or the time limit: it throws (the
- * caller records nothing). Returns the jobs that name someone (silent jobs left out).
+ * it is given and nothing else: each failed job's log (`readLog(job, opts)` → its text), the
+ * source of the failing tests of the jobs R1 and R2 leave silent (`readSource(path, opts)` → text
+ * or null; only a relative, normalized test path, isRepoTestPath), and, only when a failing
+ * Playwright spec is still silent, the files of src/app (`readAppFiles(opts)`). Every reader gets
+ * `opts` = {signal, timeoutMs}: the time left before the deadline and its abort; no read starts
+ * after the deadline, and none still runs when this returns (timedRead). The text it parses is
+ * capped (EXCERPT_MAX_CHARS of the log and of the annotations, LINE_MAX_CHARS per line,
+ * SOURCE_MAX_CHARS per source) and the rules are linear in the PRs' files, so its own work stays
+ * small. More jobs or sources than the budget, a log or source reader that throws, or the time
+ * limit: it throws (the caller records nothing). A src/app tree that cannot be read only skips
+ * R4 (`skipped` says why). Returns the jobs that name someone (silent jobs left out).
  * @param {{jobs: {id: number, name: string, annotations?: string}[],
  *          prs: {number: number, files: string[]}[],
- *          readLog: (job: object) => Promise<string>,
- *          readSource: (path: string) => Promise<string|null>,
- *          readAppFiles: () => Promise<string[]>, budget?: typeof SUSPECT_BUDGET}} input
+ *          readLog: (job: object, opts: {signal: AbortSignal, timeoutMs: number}) => Promise<string>,
+ *          readSource: (path: string, opts: object) => Promise<string|null>,
+ *          readAppFiles: (opts: object) => Promise<string[]>, budget?: typeof SUSPECT_BUDGET}} input
  * @returns {Promise<{suspects: {job: string, rule: string, prs: number[], evidence: string}[],
- *          reads: {logs: number, sources: number, appTree: number}}>}
+ *          reads: {logs: number, sources: number, appTree: number}, skipped: string[]}>}
  */
-export function collectSuspects(input) {
+export async function collectSuspects(input) {
   const budget = { ...SUSPECT_BUDGET, ...(input.budget ?? {}) };
-  return withDeadline(collect(input, budget), budget.timeoutMs);
+  const controller = new AbortController();
+  const clock = {
+    deadlineAt: Date.now() + budget.timeoutMs,
+    signal: controller.signal,
+    expired: () => new SuspectBudgetError(`no answer within ${budget.timeoutMs} ms`),
+  };
+  const timer = setTimeout(() => controller.abort(clock.expired()), budget.timeoutMs);
+  try {
+    return await collect(input, budget, clock);
+  } finally {
+    clearTimeout(timer);
+    controller.abort(); // nothing of this call may run on after it
+  }
 }
 
-async function collect({ jobs, prs, readLog, readSource, readAppFiles }, budget) {
+async function collect({ jobs, prs, readLog, readSource, readAppFiles }, budget, clock) {
   if (jobs.length > budget.jobs) {
     throw new SuspectBudgetError(`${jobs.length} failed jobs, more than ${budget.jobs}`);
   }
   const reads = { logs: 0, sources: 0, appTree: 0 };
+  const skipped = [];
   const failures = [];
   for (const job of jobs) {
     reads.logs += 1;
-    const text = extractExcerpt(await readLog(job));
-    const parsed = parseFailure(job.annotations ? `${text}\n${job.annotations}` : text);
-    failures.push({ job: job.name, parsed });
+    const text = extractExcerpt(await timedRead(clock, (opts) => readLog(job, opts)));
+    const notes = String(job.annotations ?? "").slice(0, EXCERPT_MAX_CHARS);
+    failures.push({ job: job.name, parsed: parseFailure(notes ? `${text}\n${notes}` : text) });
   }
   const results = failures.map((failure) => suspectsForJob(failure, prs, { only: ["R1", "R2"] }));
   const silent = failures.filter((_, i) => !results[i]);
-  const wanted = [...new Set(silent.flatMap((failure) => sourcesWanted(failure.parsed)))];
+  const named = [...new Set(silent.flatMap((failure) => sourcesWanted(failure.parsed)))];
+  const wanted = named.filter(isRepoTestPath);
+  if (wanted.length < named.length) {
+    skipped.push(`${named.length - wanted.length} test path(s) outside the repository not read`);
+  }
   if (wanted.length > budget.sources) {
     throw new SuspectBudgetError(`${wanted.length} test sources, more than ${budget.sources}`);
   }
   const sources = new Map();
   for (const file of wanted) {
     reads.sources += 1;
-    sources.set(file, await readSource(file));
+    const text = await timedRead(clock, (opts) => readSource(file, opts));
+    sources.set(file, typeof text === "string" ? text.slice(0, SOURCE_MAX_CHARS) : null);
   }
   let routes = null;
+  let routesFailed = false;
   for (const [i, failure] of failures.entries()) {
     if (results[i]) continue;
     results[i] = suspectsForJob(failure, prs, { sources, only: ["R3s"] });
-    if (results[i] || !wantsRouteIndex(failure.parsed)) continue;
+    if (results[i] || routesFailed || !wantsRouteIndex(failure.parsed)) continue;
     if (!routes) {
       reads.appTree += 1;
-      routes = buildRouteIndex(await readAppFiles());
+      try {
+        routes = buildRouteIndex(await timedRead(clock, (opts) => readAppFiles(opts)));
+      } catch (error) {
+        // Past the deadline nothing is recorded; a tree that could not be read only costs R4.
+        if (error instanceof SuspectBudgetError) throw error;
+        routesFailed = true;
+        skipped.push(`src/app not read, R4 skipped: ${error?.message ?? error}`);
+        continue;
+      }
     }
     results[i] = suspectsForJob(failure, prs, { sources, routes, only: ["R4"] });
   }
-  return { suspects: results.filter(Boolean), reads };
+  if (Date.now() > clock.deadlineAt) throw clock.expired();
+  return { suspects: results.filter(Boolean), reads, skipped };
 }

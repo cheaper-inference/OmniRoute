@@ -3059,9 +3059,12 @@ class Tick {
    * attachSuspects, with its failed jobs (`failures`): only the real jobs that concluded
    * `failure`, never an aggregate gate (config.aggregateChecks: its log only names the jobs it
    * waited on), each with the text of its annotations (`annotations`, already read). `event` is
-   * the checks-red event the suspects go into. No such job: nothing to read, nothing remembered.
+   * the checks-red event the suspects go into. No such job, or a candidate of one PR (a batch of
+   * one, the last segment of a bisection: it is the culprit already): nothing to read, nothing
+   * remembered.
    */
   requestSuspects(f, failures, annotations, event) {
+    if ((f.prs ?? []).length < 2) return;
     const aggregate = new Set(this.config.aggregateChecks ?? []);
     const jobs = failures
       .filter(
@@ -3094,9 +3097,11 @@ class Tick {
    * snapshotQueue, whose PR snapshots carry each PR's files: no read of its own for them. Reads
    * within config-free fixed limits (suspects.SUSPECT_BUDGET; deps.suspectBudget in tests): the
    * failed jobs' logs, the failing tests' sources at the candidate SHA, the src/app tree for a
-   * Playwright spec. A hint and nothing else: no label, no withdrawal, no change to the
-   * bisection. A PR whose files this tick did not read at the candidate's head, a failed read,
-   * the budget or the time limit: no field, one line in the log, the tick goes on as before.
+   * Playwright spec, each read once (no retry) with the time left before the deadline, aborted
+   * when it passes: no read outlives this call. A hint and nothing else: no label, no withdrawal,
+   * no change to the bisection. A PR not in this tick's snapshot at the candidate's head, a failed
+   * read, the budget or the time limit: no field, one line in the log, the tick goes on as before.
+   * A src/app tree that cannot be read only skips R4 (the line says so).
    */
   async attachSuspects() {
     const request = this.suspectRequest;
@@ -3108,8 +3113,8 @@ class Tick {
       const known = this.pullFiles.get(pr.n);
       if (known?.head !== pr.head) {
         this.note(
-          `${batchId}: suspects not computed (hint only): the files of #${pr.n} at ` +
-            `${head12(pr.head)} were not read this tick`
+          `${batchId}: suspects not computed (hint only): #${pr.n} is not in this tick's queue ` +
+            `snapshot at head ${head12(pr.head)} (it left the queue, or its head moved)`
         );
         return;
       }
@@ -3122,14 +3127,19 @@ class Tick {
         jobs: request.jobs,
         prs,
         budget,
-        readLog: (job) =>
+        // Each read gets the time left and the abort of the deadline, and is tried once.
+        readLog: (job, { signal, timeoutMs }) =>
           this.gh.readJobLogTail(job.id, {
             maxBytes: budget.logBytes,
             tailBytes: budget.tailBytes,
-            timeoutMs: budget.timeoutMs,
+            timeoutMs,
+            signal,
           }),
-        readSource: async (file) => (await this.gh.getFileContent(file, sha))?.content ?? null,
-        readAppFiles: () => this.gh.listTreeFiles("src/app", sha),
+        readSource: async (file, { signal, timeoutMs }) =>
+          (await this.gh.getFileContent(file, sha, { retry: false, timeoutMs, signal }))?.content ??
+          null,
+        readAppFiles: ({ signal, timeoutMs }) =>
+          this.gh.listTreeFiles("src/app", sha, { retry: false, timeoutMs, signal }),
       });
     } catch (error) {
       this.note(`${batchId}: suspects not computed (hint only): ${error?.message ?? error}`);
@@ -3145,9 +3155,10 @@ class Tick {
       .map((s) => `${s.prs.map((n) => `#${n}`).join(", ")} (${s.rule}) in ${s.job}`)
       .join("; ");
     const { logs, sources, appTree } = found.reads;
+    const skipped = found.skipped?.length ? `; ${found.skipped.join("; ")}` : "";
     this.note(
       `${batchId}: suspects (hint only): ${named || "nobody named"}; read ${logs} log(s), ` +
-        `${sources} source(s), ${appTree} src/app tree(s)`
+        `${sources} source(s), ${appTree} src/app tree(s)${skipped}`
     );
   }
 
