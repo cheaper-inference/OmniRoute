@@ -1,6 +1,7 @@
 // Outbound fetch wrappers for provider validation: proxy-fallback, SSRF-aware proxy targeting, and
 // error→result mapping. Extracted from validation.ts (god-file decomposition) and kept as the
 // common boundary for sanitizing validation failures.
+import { AsyncLocalStorage } from "node:async_hooks";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/errorSanitization.ts";
 import {
   SAFE_OUTBOUND_FETCH_PRESETS,
@@ -35,6 +36,15 @@ export function projectProviderValidationResultForPublicResponse(
   return projected;
 }
 
+const storedConnectionGuard = new AsyncLocalStorage<() => Promise<void>>();
+
+export function withStoredConnectionValidationGuard<T>(
+  check: () => Promise<void>,
+  work: () => Promise<T>
+) {
+  return storedConnectionGuard.run(check, work);
+}
+
 /**
  * Wrapped fetch call that auto-retries with a proxy when the direct connection
  * fails.  This happens transparently so individual validators don't need to
@@ -46,9 +56,14 @@ export async function fetchWithProxyFallback(
   presets: typeof SAFE_OUTBOUND_FETCH_PRESETS.validationRead,
   isLocal: boolean
 ): Promise<Response> {
+  const check = storedConnectionGuard.getStore();
+  // The validation transport retries network failures internally. A stored account must be
+  // re-evaluated before a subsequent request, including the explicit proxy fallback below.
+  if (check) await check();
+  const guardedPreset = check ? { ...presets, retry: false as const } : presets;
   try {
     return await safeOutboundFetch(url, {
-      ...presets,
+      ...guardedPreset,
       guard: isLocal ? "none" : getProviderValidationGuard(),
       ...init,
     });
@@ -65,9 +80,10 @@ export async function fetchWithProxyFallback(
 
     const proxyUrl = await selectProxyForValidation(url);
     if (!proxyUrl) throw err;
+    if (check) await check();
 
     return safeOutboundFetch(url, {
-      ...presets,
+      ...guardedPreset,
       guard: isLocal ? "none" : getProviderValidationGuard(),
       ...init,
       proxyConfig: proxyUrl,

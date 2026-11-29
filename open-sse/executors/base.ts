@@ -220,6 +220,8 @@ export type ExecutorLog = {
 };
 
 export type ExecuteInput = {
+  /** Revalidate an account before each physical attempt, including executor-internal retries. */
+  beforeAccountFetch?: () => Promise<void>;
   model: string;
   body: unknown;
   stream: boolean;
@@ -1031,6 +1033,7 @@ export class BaseExecutor {
           // GHSA-4f49: guard here (not only next to the first buildUrl) so retries
           // and fallback URLs are validated too, before any bytes leave the host.
           this.assertOutboundUrlAllowed(requestUrl);
+          if (input.beforeAccountFetch) await input.beforeAccountFetch();
           const timeoutController = fetchStartTimeoutMs > 0 ? new AbortController() : null;
           let timeoutId: ReturnType<typeof setTimeout> | null = null;
           if (timeoutController) {

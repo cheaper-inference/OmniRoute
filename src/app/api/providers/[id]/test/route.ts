@@ -1,3 +1,7 @@
+import {
+  isKimiCodingProvider,
+  isKimiAccountRestricted,
+} from "@omniroute/open-sse/services/kimiAccountPolicy.ts";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
@@ -7,7 +11,10 @@ import { isCloudEnabled, resolveProxyForConnection } from "@/lib/db/settings";
 import { getConsistentMachineId } from "@/shared/utils/machineId";
 import { syncToCloud } from "@/lib/cloudSync";
 import { validateProviderApiKey } from "@/lib/providers/validation";
-import { projectProviderValidationResultForPublicResponse } from "@/lib/providers/validation/transport";
+import {
+  projectProviderValidationResultForPublicResponse,
+  withStoredConnectionValidationGuard,
+} from "@/lib/providers/validation/transport";
 import { getCliRuntimeStatus } from "@/shared/services/cliRuntime";
 import { buildQoderCliNotFoundHint } from "@omniroute/open-sse/services/qoderCliResolve.ts";
 // Use the shared open-sse token refresh with built-in dedup/race-condition cache
@@ -974,12 +981,26 @@ async function testApiKeyConnection(connection: any, allowLocalSpawn = true) {
  * @param {string} validationModelId Optional custom model ID to test connection with
  * @returns {Promise<object>} Test result (same shape as the JSON response)
  */
+function restrictedKimiTestResult() {
+  const error = "Kimi has restricted this account. A credential check cannot verify reinstatement.";
+  return {
+    valid: false,
+    skipped: true,
+    error,
+    latencyMs: 0,
+    diagnosis: makeDiagnosis("account_restricted", "account", error, "provider_account_restricted"),
+  };
+}
+
 export async function testSingleConnection(
   connectionId: string,
   validationModelId?: string,
   options: ConnectionTestOptions = {}
 ) {
-  const connection = await getCachedProviderConnectionById(connectionId);
+  const cached = await getCachedProviderConnectionById(connectionId);
+  const connection = isKimiCodingProvider(cached?.provider)
+    ? await getProviderConnectionById(connectionId)
+    : cached;
 
   if (!connection) {
     return { valid: false, error: "Connection not found", diagnosis: null, latencyMs: 0 };
@@ -1011,6 +1032,7 @@ export async function testSingleConnection(
     };
   }
   retirement.assertProviderAvailable(provider);
+  if (isKimiAccountRestricted(provider, connection.testStatus)) return restrictedKimiTestResult();
 
   let proxyInfo: any = null;
   try {
@@ -1054,9 +1076,23 @@ export async function testSingleConnection(
           },
         }
       : connection;
-    result = await runWithProxyContext(proxyInfo?.proxy || null, () =>
-      testApiKeyConnection(enrichedConnection, options.allowLocalSpawn ?? true)
-    );
+    const validate = () =>
+      runWithProxyContext(proxyInfo?.proxy || null, () =>
+        testApiKeyConnection(enrichedConnection, options.allowLocalSpawn ?? true)
+      );
+    result = isKimiCodingProvider(provider)
+      ? await withStoredConnectionValidationGuard(async () => {
+          const current = await getProviderConnectionById(connectionId);
+          if (
+            !current ||
+            current.provider !== provider ||
+            isOperatorDisabled(current) ||
+            isKimiAccountRestricted(provider, current.testStatus)
+          ) {
+            throw new Error("Stored Kimi connection is unavailable for validation.");
+          }
+        }, validate)
+      : await validate();
   } else {
     result = await runWithProxyContext(proxyInfo?.proxy || null, () =>
       testOAuthConnection(connection)
@@ -1086,6 +1122,7 @@ export async function testSingleConnection(
   // connection off during the probe, and the pre-probe snapshot would switch it back on.
   const latest = ((await getProviderConnectionById(connectionId)) ??
     connection) as typeof connection;
+  if (isKimiAccountRestricted(provider, latest.testStatus)) return restrictedKimiTestResult();
   const operatorDisabled = isOperatorDisabled(latest);
 
   // An unsupported validation says nothing about the credential: keep its health as is, but switch

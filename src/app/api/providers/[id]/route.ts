@@ -447,7 +447,12 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       );
     }
 
-    const updated = await updateProviderConnection(id, updateData);
+    const updated = await updateProviderConnection(id, updateData, {
+      operatorSwitch: typeof isActive === "boolean",
+      // Saving credentials can carry a successful token test. Only an explicit, health-only
+      // management edit acknowledges a provider-confirmed reinstatement.
+      operatorHealthReset: testStatus === "active" && Object.keys(rawBody).length === 1,
+    });
 
     // A new key starts with a clean quota state: the old key's exhausted snapshot must not pause
     // it, in this process (cache entry) or after a restart (snapshot hydration). History stays.
