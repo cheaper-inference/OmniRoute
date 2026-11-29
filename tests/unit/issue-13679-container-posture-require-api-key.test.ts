@@ -50,7 +50,7 @@ test("fly.toml ships REQUIRE_API_KEY=true in [env] for the always-public Fly pat
 });
 
 test("the npm/CLI local-first REQUIRE_API_KEY default is untouched (#13679 PR E constraint)", () => {
-  const definitions = read("src/shared/constants/featureFlagDefinitions.ts");
+  const definitions = read("src/shared/constants/featureFlags/REQUIRE_API_KEY.ts");
   assert.match(
     definitions,
     /key:\s*"REQUIRE_API_KEY"[\s\S]{0,200}?defaultValue:\s*"false"/,

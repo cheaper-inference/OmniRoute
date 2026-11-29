@@ -587,19 +587,34 @@ export function buildCodebaseIndex(root = ROOT) {
   // The catalog also spreads per-area modules: prefix-named (searchFeatureFlagDefinitions.ts,
   // #17933) and suffix-named splits kept under the file-size cap
   // (featureFlagDefinitionsFal.ts, featureFlagDefinitionsCodeAssist.ts, #18060).
+  // Each flag now lives in its own file, src/shared/constants/featureFlags/<KEY>.ts.
   function readFeatureFlagContract() {
     // featureFlagDefinitions.ts plus the per-area modules it spreads in
     // (featureFlagDefinitionsSystemOne.ts, searchFeatureFlagDefinitions.ts, …).
     const dir = path.join(root, "src", "shared", "constants");
+    const flagsDir = path.join(dir, "featureFlags");
     let files = [];
     try {
-      files = fs.readdirSync(dir).filter((name) => /featureflagdefinitions\w*\.ts$/i.test(name));
+      files = fs
+        .readdirSync(dir)
+        .filter((name) => /featureflagdefinitions\w*\.ts$/i.test(name))
+        .map((name) => path.join(dir, name));
     } catch {
       /* ignore */
     }
-    for (const name of files) {
+    try {
+      files.push(
+        ...fs
+          .readdirSync(flagsDir)
+          .filter((name) => name.endsWith(".ts"))
+          .map((name) => path.join(flagsDir, name))
+      );
+    } catch {
+      /* ignore */
+    }
+    for (const file of files) {
       try {
-        const t = fs.readFileSync(path.join(dir, name), "utf8");
+        const t = fs.readFileSync(file, "utf8");
         for (const m of t.matchAll(/^\s*key:\s*"([A-Z][A-Z0-9_]+)"/gm)) envVars.add(m[1]);
       } catch {
         /* ignore */
