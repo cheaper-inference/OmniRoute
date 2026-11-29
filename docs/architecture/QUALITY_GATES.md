@@ -50,13 +50,21 @@ PRs skip it. The surface is one classifier output, `e2eSurface`
 (`touchesE2eSurface()` in `scripts/quality/classify-pr-changes.mjs`), read by both the job's
 `if` and the admission condition:
 
-- the `ui` change domain: `src/app/(dashboard)/**` and `src/shared/components/**`, without
-  their tests and documents;
+- the interface: the `ui` change domain (`src/app/(dashboard)/**` and
+  `src/shared/components/**`), the rest of `src/app/**` outside `src/app/api/**` (the pages
+  outside the dashboard, the layouts, `globals.css`, the error pages) and the vendored kit
+  `packages/ui-kit/**`, in each case without their tests and documents;
 - the suite's own files: `tests/e2e/**`, `playwright.config.*`,
-  `scripts/quality/balance-e2e-shards.mjs` and `config/quality/e2e-timings.json`.
+  `scripts/quality/balance-e2e-shards.mjs`, `config/quality/e2e-timings.json` and
+  `scripts/dev/run-next-playwright.mjs` (the server Playwright starts).
 
-A PR that changes only pages outside the dashboard (`src/app/login/`, `src/app/landing/`),
-message catalogs or backend code still meets the E2E specs first in the omni-queue batch.
+Left out on purpose, so such a PR still meets the E2E specs first in the omni-queue batch:
+
+- `src/i18n/messages/en.json`: a catalog-only diff is not code, so the build the E2E job needs
+  does not run for it, and the translation wave belongs to the release;
+- shared hooks and stores outside those paths: no path prefix delimits them without an import
+  graph;
+- backend code, `src/app/api/**` included.
 
 Each JSON receipt identifies the checked-out SHA, workflow run and attempt.
 The CLI rejects a checkout/event SHA mismatch. Workflow tests bind policy membership
