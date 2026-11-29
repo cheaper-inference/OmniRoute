@@ -3,64 +3,27 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b90",
+    "batchId": "b91",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b90-507308b8a362",
-    "candidateSha": "507308b8a362544d95e8ba1917430271c664f6fc",
-    "baseSha": "86bac472e1d2a93864953f4f267cf10a19fccbe7",
-    "treeSha": "211895c8f76866ba7cf21d68193a01f69712428a",
+    "candidateRef": "omni-queue/release-v3.8.55/b91-89356822217c",
+    "candidateSha": "89356822217cbf7c7afebb47eb4c9e3d135dfef4",
+    "baseSha": "507308b8a362544d95e8ba1917430271c664f6fc",
+    "treeSha": "6678f0f89ceed307a65557e981493f34c6c169af",
     "prs": [
       {
-        "n": 21066,
-        "head": "8f599effad972f24e202817ac8c1647bb4f7ecfe",
-        "title": "fix(combo): failover on HTTP 200 model deprecation and filter synced models",
-        "author": "Ardem2025",
-        "labeledAt": "2026-11-27T23:18:46Z"
-      },
-      {
-        "n": 21458,
-        "head": "feebc634ab1bdf523641bce7ff6c5ae722057c45",
-        "title": "fix(sse): enforce strict per-request budgets for auto/chaos panels",
+        "n": 21437,
+        "head": "b508fe132345ad0fb1b9989d3a76b6c5aa8f3b7f",
+        "title": "fix(api): record webhook create, update and delete in the audit log",
         "author": "diegosouzapw",
-        "labeledAt": "2026-11-27T23:26:19Z"
-      },
-      {
-        "n": 21303,
-        "head": "6facf2ae7aa1a9e929c545da7ae8449cec075949",
-        "title": "feat(resilience): skip models a connection confirmed it does not serve (opt-in)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-27T23:38:49Z"
+        "labeledAt": "2026-11-28T01:59:12Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-11-29T04:45:11.100Z",
+    "stage": "testing",
+    "startedAt": "2026-11-29T06:07:35.480Z",
     "attempts": 0,
     "bisect": {
       "rootBatchId": "b89",
       "segments": [
-        [
-          {
-            "n": 21066,
-            "head": "8f599effad972f24e202817ac8c1647bb4f7ecfe",
-            "title": "fix(combo): failover on HTTP 200 model deprecation and filter synced models",
-            "author": "Ardem2025",
-            "labeledAt": "2026-11-27T23:18:46Z"
-          },
-          {
-            "n": 21458,
-            "head": "feebc634ab1bdf523641bce7ff6c5ae722057c45",
-            "title": "fix(sse): enforce strict per-request budgets for auto/chaos panels",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-27T23:26:19Z"
-          },
-          {
-            "n": 21303,
-            "head": "6facf2ae7aa1a9e929c545da7ae8449cec075949",
-            "title": "feat(resilience): skip models a connection confirmed it does not serve (opt-in)",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-27T23:38:49Z"
-          }
-        ],
         [
           {
             "n": 21437,
@@ -68,24 +31,27 @@
             "title": "fix(api): record webhook create, update and delete in the audit log",
             "author": "diegosouzapw",
             "labeledAt": "2026-11-28T01:59:12Z"
-          },
-          {
-            "n": 21442,
-            "head": "10a63864948afdfa162ac546418932253e665449",
-            "title": "fix(dashboard): validate the API key name as you type and block Create while it is invalid",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-28T02:15:24Z"
           }
         ]
       ],
       "culprits": [],
-      "landed": [],
-      "steps": 0,
+      "landed": [
+        21066,
+        21458,
+        21303
+      ],
+      "steps": 1,
       "hang": false
-    },
-    "landAttempts": 1
+    }
   },
   "baseChecks": [
+    {
+      "baseSha": "507308b8a362544d95e8ba1917430271c664f6fc",
+      "ref": "omni-queue/release-v3.8.55/b90-507308b8a362",
+      "status": "green",
+      "startedAt": "2026-11-29T04:45:11.100Z",
+      "signatures": []
+    },
     {
       "baseSha": "86bac472e1d2a93864953f4f267cf10a19fccbe7",
       "ref": "omni-queue/release-v3.8.55/b88-86bac472e1d2",
@@ -148,13 +114,6 @@
       "status": "green",
       "startedAt": "2026-11-28T15:40:36.852Z",
       "signatures": []
-    },
-    {
-      "baseSha": "92832ebb30c2ff0d6fc7d548b815684153df8fe4",
-      "ref": "omni-queue/release-v3.8.55/b79-92832ebb30c2",
-      "status": "green",
-      "startedAt": "2026-11-28T13:35:34.392Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -179,64 +138,15 @@
     }
   },
   "counters": {
-    "batchSeq": 90,
-    "ciRuns": 96,
-    "landedPrs": 96,
-    "landedBatches": 39,
+    "batchSeq": 91,
+    "ciRuns": 97,
+    "landedPrs": 99,
+    "landedBatches": 40,
     "redBatches": 19,
     "bisections": 7,
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-11-26T04:12:12.426Z",
-      "type": "land-blessed",
-      "batchId": "b44",
-      "prs": [
-        20421,
-        21198
-      ],
-      "sha": "712f5e67bdd75d32a22717cfd32840408fbfe50a",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45753644000"
-    },
-    {
-      "at": "2026-11-26T04:12:15.963Z",
-      "type": "landed",
-      "batchId": "b44",
-      "prs": [
-        20421,
-        21198
-      ],
-      "sha": "712f5e67bdd75d32a22717cfd32840408fbfe50a",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45753644000"
-    },
-    {
-      "at": "2026-11-26T04:12:24.566Z",
-      "type": "pr-dequeued",
-      "batchId": "b43",
-      "prs": [
-        20599
-      ],
-      "detail": "withdrawn: head moved to 1fd32c1d9b75",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45753644000"
-    },
-    {
-      "at": "2026-11-26T04:12:49.287Z",
-      "type": "batch-started",
-      "batchId": "b45",
-      "prs": [
-        21095,
-        21194
-      ],
-      "sha": "8b19a44c124b5814f6313306152ffddbac44dbe7",
-      "detail": "2 PR(s) on 712f5e67bdd7; window 2",
-      "labeledAt": {
-        "21095": "2026-11-26T00:10:16Z",
-        "21194": "2026-11-26T00:10:31Z"
-      },
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45753644000"
-    },
     {
       "at": "2026-11-26T05:18:59.560Z",
       "type": "checks-green",
@@ -2886,12 +2796,57 @@
       ],
       "sha": "507308b8a362544d95e8ba1917430271c664f6fc",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46231948605"
+    },
+    {
+      "at": "2026-11-29T06:07:11.735Z",
+      "type": "land-blessed",
+      "batchId": "b90",
+      "prs": [
+        21066,
+        21458,
+        21303
+      ],
+      "sha": "507308b8a362544d95e8ba1917430271c664f6fc",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46231948605"
+    },
+    {
+      "at": "2026-11-29T06:07:14.536Z",
+      "type": "landed",
+      "batchId": "b90",
+      "prs": [
+        21066,
+        21458,
+        21303
+      ],
+      "sha": "507308b8a362544d95e8ba1917430271c664f6fc",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46231948605"
+    },
+    {
+      "at": "2026-11-29T06:07:26.260Z",
+      "type": "pr-dequeued",
+      "batchId": "b89",
+      "prs": [
+        21442
+      ],
+      "detail": "withdrawn: head moved to f2aabab0f5c1",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46231948605"
+    },
+    {
+      "at": "2026-11-29T06:07:38.344Z",
+      "type": "batch-started",
+      "batchId": "b91",
+      "prs": [
+        21437
+      ],
+      "sha": "89356822217cbf7c7afebb47eb4c9e3d135dfef4",
+      "detail": "bisect of b89: 1 PR(s) on 507308b8a362",
+      "labeledAt": {
+        "21437": "2026-11-28T01:59:12Z"
+      },
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46231948605"
     }
   ],
-  "updatedAt": "2026-11-29T06:07:08.655Z",
-  "batchWindow": 2,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-11-29T06:07:08.655Z"
-  }
+  "updatedAt": "2026-11-29T06:10:49.304Z",
+  "batchWindow": 2
 }
