@@ -24,6 +24,7 @@ The CI and Quality Gates workflows each emit a stable verdict: `Gate / CI` and
 as required or advisory. An applicable required job must succeed: missing,
 cancelled, skipped, pending and unknown results cannot establish PASS. A valid
 docs-only or catalog-only classification can make a code lane inapplicable;
+a PR without code then owes the `test-doc-pinned` job (condition `pr-without-code`) instead;
 a draft PR is not an accepted candidate. A `hotfix` label does not waive evidence.
 
 Both workflows cover PRs into main/release branches, pushes to `main`, manual dispatch
@@ -33,10 +34,65 @@ and the merged combination is Release-Green's job (`docs/ops/RUNNER_BOX.md` → 
 and merge groups use hosted runners for jobs that otherwise select self-hosted
 runners; sufficient hosted capacity must be verified before rollout.
 
-An ordinary PR runs the fast selection. The `full-code` and `full-code-e2e` lanes of the
-admission policy (E2E, integration, package artifact, Electron smoke, Bun SQLite, ecosystem
-and protocol clients) run only on a Mergify queue draft or on a full run:
-`gh workflow run ci.yml --ref <branch>`.
+An ordinary PR runs the fast selection. The `full-code` lanes of the admission policy
+(package artifact, Electron smoke, Bun SQLite, ecosystem and protocol clients) run only on a
+Mergify queue draft or on a full run:
+`gh workflow run ci.yml --ref <branch>`. The integration suite (`test-integration`, two
+shards) left those lanes on 2026-11-28 and runs on every ready code PR: while it ran only in
+the omni-queue batch, a PR that broke an integration test was green on its own and red in the
+batch.
+
+Browser E2E (`test-e2e`, nine shards, condition `e2e-surface`) left them on 2026-11-29 for the
+same reason: #21442 changed a dashboard modal, skipped E2E on its own CI and failed a spec in
+the omni-queue batch. A full run still runs it for every diff with code that is not tests-only.
+A ready PR runs it, and `Gate / CI` requires it, when the diff touches the E2E surface; other
+PRs skip it. The surface is one classifier output, `e2eSurface`
+(`touchesE2eSurface()` in `scripts/quality/classify-pr-changes.mjs`), read by both the job's
+`if` and the admission condition. It reads what the PR changes on top of the base tip: the files
+of the merge commit the run checks out, against its first parent
+(`scripts/quality/pr-merge-files.mjs`, passed with `--e2e-surface-from`). The other flags read
+`base.sha..head.sha`, and on a PR behind its base that diff also lists, reversed, what the base
+changed since the branch point (#21344, 103 commits behind: 333 files against 8). When the merge
+commit's list cannot be read, `e2eSurface` is `true`. The surface:
+
+- the interface: the `ui` change domain (`src/app/(dashboard)/**` and
+  `src/shared/components/**`), the rest of `src/app/**` without `src/app/api/**` and without
+  the route handlers (the pages outside the dashboard, the layouts, `globals.css`, the error
+  pages) and the vendored kit `packages/ui-kit/**`, in each case without their tests and
+  documents;
+- the entries every page goes through: `src/proxy.ts` and `src/server/authz/**` (the authz
+  pipeline decides access to every page, the way to `/login` included), `next.config.*`,
+  `postcss.config.*`, `package-lock.json` (a bump of `next`, `react` or `@playwright/test`
+  changes the app or the suite's own runner), `src/i18n/request.ts` and
+  `src/i18n/routeNamespaces.generated.json`, without their tests and documents;
+- the suite's own files: `tests/e2e/**` without the `*.test.*` files there (`ecosystem`,
+  `protocol-clients` and `system-failover` belong to other jobs; Playwright's `testMatch` is
+  `**/*.spec.ts`, so what counts is the specs and the modules beside them that they import),
+  `playwright.config.*`, `scripts/quality/balance-e2e-shards.mjs`,
+  `config/quality/e2e-timings.json` and `scripts/dev/run-next-playwright.mjs` (the server
+  Playwright starts).
+
+Left out on purpose, so such a PR still meets the E2E specs first in the omni-queue batch:
+
+- `package.json` alone: its scripts change often and do not change the app (a dependency bump
+  also changes `package-lock.json`, which counts);
+- `public/**`: static files the server serves as they are;
+- `src/i18n/messages/**`: a catalog-only diff is not code, so the build the E2E job needs does
+  not run for it, and the translation wave belongs to the release;
+- shared hooks and stores outside those paths: no path prefix delimits them without an import
+  graph;
+- backend code: `src/app/api/**` and every Next route handler
+  (`route.ts`, `.tsx`, `.js`, `.mjs`) elsewhere under `src/app/**`, such as `src/app/a2a/route.ts`
+  and `src/app/healthz/route.ts`. A handler under `src/app/(dashboard)/**` stays in the `ui`
+  domain.
+
+PRs that owe the nine shards before `Gate / CI` since this condition, besides feature PRs on the
+surface:
+
+- the release PR to `main`, once it leaves draft: its merge commit carries the whole cycle;
+- the sync-back PRs (`main` into the next `release/vX.Y.Z`) whose merge brings an interface
+  file or one of the entries above;
+- the robot PR from `chore/derived-refresh` when it changes `config/quality/e2e-timings.json`.
 
 Each JSON receipt identifies the checked-out SHA, workflow run and attempt.
 The CLI rejects a checkout/event SHA mismatch. Workflow tests bind policy membership
@@ -657,6 +713,44 @@ Runs after `build`. Blocks merge on failure.
 | `test:vitest`    | MCP server (110 tools), autoCombo, cache — vitest runner | Yes                                                                                                           |
 | `test:vitest:ui` | UI component tests — vitest runner                       | **Blocking** — pre-existing failures are explicitly excluded in `vitest.config.ts`; new failures fail the job |
 
+### Job: `test-doc-pinned`
+
+Runs on a pull request without code that changes documents or message catalogs
+(`code != 'true'` and `docs == 'true'` or `i18n == 'true'`). Blocks merge on failure
+(admission condition `pr-without-code`, which mirrors the job's `if`).
+
+Such a PR skips the unit, Vitest and integration jobs, but some tests read a document or a
+catalog as a file (`AGENTS.md`, `docs/ops/OMNI_QUEUE.md`, `docs/openapi.yaml`,
+`src/i18n/messages/en.json`). Until 2026-11-28 they ran only in the omni-queue batch, where a
+docs PR that broke one turned the whole batch red.
+
+| Script                                        | Does                                                                                                                                          |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scripts/quality/select-doc-pinned-tests.mjs` | Lists the tracked test files that name a changed document or catalog, or a directory that contains it                                         |
+| `scripts/quality/run-doc-pinned-tests.mjs`    | Runs that list with the commands of `test:unit:ci:shard`, `test:integration:ci`, `test:vitest` and `test:vitest:ui`, read from `package.json` |
+
+The changed files are read from the pull request's merge commit, first parent against the
+merge (`git diff --name-only --no-renames HEAD^1 HEAD`): what the PR changes on top of the base
+tip, with both paths of a rename. The job names no event SHA and fetches nothing, and it fails
+if the checkout is not a two-parent merge.
+
+A test names a file by a path literal, by an import (relative, or through the `@/` and
+`@omniroute/open-sse/` aliases), or by a template with interpolation, whose static directory
+counts (`docs/i18n/${locale}/...` names `docs/i18n`). One level of helpers is followed: a
+non-test module under `tests/` or `scripts/` that names the changed file pins every test that
+imports it or names its path. The selection errs on the side of running a test. A file no
+suite of this job collects (an e2e spec, a test of a sub-package) is listed in the job summary
+and not run.
+
+An empty selection ends the job before any install. With code in the diff the job skips: the
+unit, Vitest and integration jobs run every test.
+
+What the selection still cannot see, and so still runs only in the batch:
+
+- a document reached through two or more helper modules (a helper of a helper);
+- a document read by a script the test spawns without naming the script's path as a literal,
+  or by a module under `src/` or `open-sse/` that the test imports.
+
 ### Nightly workflows (scheduled, advisory)
 
 These run on a cron schedule (and `workflow_dispatch`), never on PRs. All are advisory.
@@ -833,7 +927,7 @@ into invisible flakes:
 
 | Runner           | Policy                                                                                                     | Why                                                                                                                    |
 | ---------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Playwright (e2e) | `retries: 1` in CI only, with `trace: on-first-retry`                                                      | Browser/network timing is genuinely nondeterministic; one retry with a trace turns a flake into a diagnosable artifact |
+| Playwright (e2e) | `retries: 2` in CI only, with `trace: on-first-retry`                                                      | Browser/network timing is genuinely nondeterministic; any retry with a trace turns a flake into a diagnosable artifact |
 | Vitest           | NO global retry. A proven-flaky test gets an explicit per-test retry (visible in the diff, reviewed in PR) | Keeps the quarantine list in the repo, never opaque                                                                    |
 | node:test (unit) | NO retry, ever                                                                                             | A flaky unit test is a bug in the test — fix it, don't re-roll it                                                      |
 

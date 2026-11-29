@@ -1637,7 +1637,7 @@ for (const [profile, file] of Object.entries(PROFILES)) {
     const scheduled = scheduledJobs(wf, ctx);
     const rules = policy.profiles[profile].jobs;
     for (const [id, rule] of Object.entries(rules)) {
-      if (rule.when === "pr") {
+      if (rule.when === "pr" || rule.when === "pr-without-code") {
         assert.equal(scheduled[id], false, `${id} is pull-request only`);
       } else if (rule.when === "omni-queue-base-check") {
         // This context is a batch candidate (candidateSource "trailer"): the base-check shards

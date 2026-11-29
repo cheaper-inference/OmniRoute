@@ -249,7 +249,7 @@
           ]
         },
         "test-e2e": {
-          "when": "full-code-e2e",
+          "when": "e2e-surface",
           "disposition": "required",
           "domains": [
             "build",
@@ -267,7 +267,7 @@
           ]
         },
         "test-integration": {
-          "when": "full-code",
+          "when": "code",
           "disposition": "required",
           "domains": [
             "build",
@@ -282,6 +282,11 @@
             "ui",
             "workflow"
           ]
+        },
+        "test-doc-pinned": {
+          "when": "pr-without-code",
+          "disposition": "required",
+          "domains": ["docs", "i18n"]
         },
         "test-security": {
           "when": "code",
