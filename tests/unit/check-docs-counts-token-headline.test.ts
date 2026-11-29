@@ -548,6 +548,32 @@ test("a starred figure can use a complete note in the same section", () => {
   }
 });
 
+test("the footnote may use the same wording as the alt text for the row sum", () => {
+  const note = FULL_NOTE.replace(
+    "Sum of every row in the catalog, ended offers included",
+    "Adding up every catalog row, ended offers included"
+  );
+  assert.notEqual(note, FULL_NOTE);
+  const result = place(`${STARRED_HEADING}\n\n${note}`);
+  assert.equal(result.ok, true, result.detail);
+});
+
+test("an italic figure is not read as a starred total", () => {
+  const content = `## Free tiers\n\nOne account reaches *${NOTE_REAL}* in a normal month.`;
+  assert.deepEqual(
+    claimsLib.locateFreeTokenClaims(content).filter((c) => c.key === "rowSum:total"),
+    []
+  );
+  // A star right after a plain figure still marks the total.
+  for (const figure of [`${STARRED_BIG}*`, `${STARRED_BIG}\\*`]) {
+    const starred = `## Free tiers\n\nFree tokens: ${figure}\n\n${FULL_NOTE}`;
+    assert.ok(
+      claimsLib.locateFreeTokenClaims(starred).some((c) => c.key === "rowSum:total"),
+      figure
+    );
+  }
+});
+
 for (const [name, note, diagnostic] of [
   ["no note", "", /missing an asterisk footnote in the same section/],
   ["no real figure", FULL_NOTE.replace(NOTE_REAL, "an estimate"), /footnote.*real figure/],

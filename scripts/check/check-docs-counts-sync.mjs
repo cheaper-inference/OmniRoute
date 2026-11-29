@@ -704,7 +704,7 @@ function hasPairedSteady(claim, steady, surface = null) {
 }
 
 const CATALOG_ROW_SUM =
-  /\b(?:sum\s+of\s+(?:every|all(?:\s+the)?)\s+(?:catalog\s+rows?|rows?\s+in\s+the\s+catalog)|(?:every|all(?:\s+the)?)\s+(?:catalog\s+)?rows?\s+added\s+up)\b/i;
+  /\b(?:sum\s+of\s+(?:every|all(?:\s+the)?)\s+(?:catalog\s+rows?|rows?\s+in\s+the\s+catalog)|(?:every|all(?:\s+the)?)\s+(?:catalog\s+)?rows?\s+added\s+up|adding\s+up\s+every\s+catalog\s+row)\b/i;
 const ENDED_OFFERS_INCLUDED = /\bended\s+offers\s+included\b/i;
 const METHOD_LINK =
   /(?<!!)\[[^\]\n]+\]\(<?(?:[^\s()<>"']*\/)?FREE_TIERS\.md#how-we-count>?\)|<a\s+[^>]*\bhref=["'](?:[^\s<>"']*\/)?FREE_TIERS\.md#how-we-count["']/i;

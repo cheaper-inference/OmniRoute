@@ -214,7 +214,9 @@ const TOKEN_WINDOW = 80;
 const MARKUP = String.raw`(?:\*\*|<\/?[a-z]{1,8}\/?>|>|\s)`;
 
 const ROW_SUM_TOTAL_AFTER = [
-  { via: "asterisk", pattern: /^(?:\\\*|\*(?!\*))/ },
+  // A lone star after the figure is the footnote mark, unless a lone star also opens the figure:
+  // "*~90M*" is italics, not a starred total.
+  { via: "asterisk", pattern: /^(?:\\\*|\*(?!\*))/, notBefore: /(?<!\*)\*$/ },
   {
     via: "label",
     pattern:
@@ -264,8 +266,8 @@ function tokenFigureKind(content, m) {
   const end = m.index + m[0].length;
   const after = content.slice(end, end + TOKEN_WINDOW);
   const before = content.slice(Math.max(0, m.index - TOKEN_WINDOW), m.index);
-  for (const { via, pattern } of ROW_SUM_TOTAL_AFTER) {
-    if (pattern.test(after)) return { key: "rowSum:total", via };
+  for (const { via, pattern, notBefore } of ROW_SUM_TOTAL_AFTER) {
+    if (pattern.test(after) && !notBefore?.test(before)) return { key: "rowSum:total", via };
   }
   if (ROW_SUM_LIVE_AFTER.test(after)) return { key: "rowSum:live" };
   if (FIRST_AFTER.test(after) || FIRST_BEFORE.test(before)) return { key: "headline:first" };
