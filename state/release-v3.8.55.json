@@ -3,35 +3,35 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b92",
+    "batchId": "b93",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b92-222067166143",
-    "candidateSha": "222067166143c62e4a9b3032af3bd521110bab54",
-    "baseSha": "89356822217cbf7c7afebb47eb4c9e3d135dfef4",
-    "treeSha": "10ddffe5b66386f63e4b7f6c07de771be7b7be1b",
+    "candidateRef": "omni-queue/release-v3.8.55/b93-6347e47f8cb9",
+    "candidateSha": "6347e47f8cb9b61a327a33ce2ee379951274aa66",
+    "baseSha": "222067166143c62e4a9b3032af3bd521110bab54",
+    "treeSha": "2879ebbba545e1f03069ade51983d1258f9fe3ab",
     "prs": [
       {
-        "n": 21474,
-        "head": "0feadb3e806e92e413b521a1a797b609219b4db9",
-        "title": "fix(translator): record the user's source format for sent translations and show 0 ms latency in the Monitor",
+        "n": 21484,
+        "head": "f8c22909830c0c57ab0f0adc57da3c1701084149",
+        "title": "fix(auth): clear OIDC single-use cookies with the Secure attribute they were set with",
         "author": "diegosouzapw",
-        "labeledAt": "2026-11-28T05:47:35Z"
-      },
-      {
-        "n": 20080,
-        "head": "faa3d9ea9acb94e8774ecb13110063e40d70e25b",
-        "title": "test(dashboard): preserve explicit false vision capability on import",
-        "author": "KiaroSama",
-        "labeledAt": "2026-11-28T05:52:51Z"
+        "labeledAt": "2026-11-28T09:55:37Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-11-29T07:27:12.206Z",
+    "stage": "testing",
+    "startedAt": "2026-11-29T08:45:13.605Z",
     "attempts": 0,
     "bisect": null,
-    "landAttempts": 1
+    "lane": "hotfix"
   },
   "baseChecks": [
+    {
+      "baseSha": "222067166143c62e4a9b3032af3bd521110bab54",
+      "ref": "omni-queue/release-v3.8.55/b92-222067166143",
+      "status": "green",
+      "startedAt": "2026-11-29T07:27:12.206Z",
+      "signatures": []
+    },
     {
       "baseSha": "89356822217cbf7c7afebb47eb4c9e3d135dfef4",
       "ref": "omni-queue/release-v3.8.55/b91-89356822217c",
@@ -94,13 +94,6 @@
       "status": "green",
       "startedAt": "2026-11-28T18:18:09.437Z",
       "signatures": []
-    },
-    {
-      "baseSha": "8c27caded3d0ad4f90a64fcee325ab1b64697901",
-      "ref": "omni-queue/release-v3.8.55/b81-8c27caded3d0",
-      "status": "green",
-      "startedAt": "2026-11-28T16:57:32.761Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -125,60 +118,15 @@
     }
   },
   "counters": {
-    "batchSeq": 92,
-    "ciRuns": 98,
-    "landedPrs": 100,
-    "landedBatches": 41,
+    "batchSeq": 93,
+    "ciRuns": 99,
+    "landedPrs": 102,
+    "landedBatches": 42,
     "redBatches": 19,
     "bisections": 7,
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-11-26T06:39:27.333Z",
-      "type": "land-blessed",
-      "batchId": "b46",
-      "prs": [
-        21214,
-        21242,
-        21124
-      ],
-      "sha": "eb728bade305b219dd9cc78949073ef3dd7d9fa6",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45769638105"
-    },
-    {
-      "at": "2026-11-26T06:39:30.923Z",
-      "type": "landed",
-      "batchId": "b46",
-      "prs": [
-        21214,
-        21242,
-        21124
-      ],
-      "sha": "eb728bade305b219dd9cc78949073ef3dd7d9fa6",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45769638105"
-    },
-    {
-      "at": "2026-11-26T06:40:14.715Z",
-      "type": "batch-started",
-      "batchId": "b47",
-      "prs": [
-        21125,
-        21084,
-        20980,
-        21149
-      ],
-      "sha": "6f058848a829fac23183215f93fe241cb95be887",
-      "detail": "4 PR(s) on eb728bade305; window 4",
-      "labeledAt": {
-        "20980": "2026-11-26T04:21:44Z",
-        "21084": "2026-11-26T04:21:42Z",
-        "21125": "2026-11-26T04:21:40Z",
-        "21149": "2026-11-26T05:31:48Z"
-      },
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45769638105"
-    },
     {
       "at": "2026-11-26T07:50:42.813Z",
       "type": "checks-green",
@@ -2826,12 +2774,45 @@
       ],
       "sha": "222067166143c62e4a9b3032af3bd521110bab54",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46243607604"
+    },
+    {
+      "at": "2026-11-29T08:41:23.116Z",
+      "type": "land-blessed",
+      "batchId": "b92",
+      "prs": [
+        21474,
+        20080
+      ],
+      "sha": "222067166143c62e4a9b3032af3bd521110bab54",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46243607604"
+    },
+    {
+      "at": "2026-11-29T08:41:26.203Z",
+      "type": "landed",
+      "batchId": "b92",
+      "prs": [
+        21474,
+        20080
+      ],
+      "sha": "222067166143c62e4a9b3032af3bd521110bab54",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46243607604"
+    },
+    {
+      "at": "2026-11-29T08:45:16.976Z",
+      "type": "batch-started",
+      "batchId": "b93",
+      "prs": [
+        21484
+      ],
+      "sha": "6347e47f8cb9b61a327a33ce2ee379951274aa66",
+      "detail": "1 PR(s) on 222067166143; lane hotfix",
+      "labeledAt": {
+        "21484": "2026-11-28T09:55:37Z"
+      },
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46243607604"
     }
   ],
-  "updatedAt": "2026-11-29T08:41:19.691Z",
-  "batchWindow": 2,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-11-29T08:41:19.691Z"
-  }
+  "updatedAt": "2026-11-29T08:45:18.744Z",
+  "batchWindow": 3
 }
