@@ -5885,6 +5885,25 @@
     "stepProgress": "Setup progress"
   },
   "providers": {
+    "openRouterRouting": {
+      "title": "OpenRouter routing policy",
+      "description": "The precision filter applies to chat, embeddings, and System One. Models with undisclosed precision are exempt from the saved filter. Zero Data Retention (ZDR) restricts upstream routing and blocks dedicated image and video requests unless you allow an exception.",
+      "precision": "Precision filter",
+      "unrestricted": "Unrestricted",
+      "eightBit": "8-bit or higher",
+      "sixteenBit": "16-bit or higher",
+      "custom": "Custom",
+      "formats": "Allowed formats. Unknown allows endpoints with unspecified precision.",
+      "zdr": "Require Zero Data Retention (ZDR)",
+      "allowImageWithoutZdr": "Allow dedicated image requests without verified ZDR",
+      "allowVideoWithoutZdr": "Allow video generation without ZDR",
+      "save": "Save routing policy",
+      "saving": "Saving…",
+      "saved": "Routing policy saved.",
+      "loading": "Loading routing policy…",
+      "loadError": "Could not load the routing policy.",
+      "saveError": "Could not save the routing policy. Try again."
+    },
     "tosAvoidNoticeTitle": "This provider is excluded from auto by default",
     "tosAvoidNoticeDescription": "Its ToS status is marked avoid. Connecting an account does not change this policy. Review the provider terms before using the global opt-in for all auto combos.",
     "tosAvoidNoticeAction": "Review the auto policy",

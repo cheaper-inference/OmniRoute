@@ -1,3 +1,4 @@
+import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
 /**
  * Embedding Handler
  *
@@ -531,6 +532,11 @@ async function prepareEmbeddingRequest(
     normalizeProviderResponse: null,
   };
   try {
+    if (runtime.provider === "openrouter") {
+      const routing = await applyOpenRouterRouting(prepared.upstreamBody, "completion");
+      if ("error" in routing) return failure(routing.status, routing.error);
+      prepared.upstreamBody = routing.body;
+    }
     await applyStructuredTransport(runtime, prepared, auth.token);
     return prepared;
   } catch (error) {
