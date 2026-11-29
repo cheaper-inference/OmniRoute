@@ -55,6 +55,11 @@ const IGNORE_FROM_CODE = new Set([
   "GITHUB_REPOSITORY",
   "VERSION",
   "RUNNER_OS",
+  // Electron packaging targets set per release leg by electron-release.yml and read by
+  // scripts/build/prepare-electron-standalone.mjs to verify the SQLite prebuilds of the
+  // installer targets. Packaging-time knobs, never OmniRoute runtime config or user .env.
+  "ELECTRON_TARGET_PLATFORM",
+  "ELECTRON_TARGET_ARCHS",
   // Quality-gate harness knobs (optional cache/report paths for CI scripts — not product config).
   "ESLINT_RESULTS_JSON",
   "COMPLEXITY_ESLINT_REPORT",
