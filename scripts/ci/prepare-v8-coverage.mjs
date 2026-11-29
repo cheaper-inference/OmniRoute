@@ -831,121 +831,123 @@ function startVerification(
   };
 }
 
-export async function prepareCoverageShards(options) {
-  const binding = identity(options);
-  const total = options.total;
-  if (!Number.isSafeInteger(total) || total < 1 || total > 256)
-    throw new Error("Invalid shard total");
-  const sourceRoot = resolve(options.sourceRoot || process.cwd());
-  const tree = gitTree(sourceRoot, binding.candidateSha);
-  const directory = resolve(options.directory);
-  const producers = options.selection
-    ? verifyCoverageSelection(options.selection, options)
-    : Array.from({ length: total }, (_, i) => ({
-        index: i + 1,
-        producerAttempt: binding.runAttempt,
-        artifactName: `coverage-shard-${binding.runAttempt}-${i + 1}`,
-      }));
-  const expected = producers.map((producer) => producer.artifactName).sort();
-  if (JSON.stringify((await readdir(directory)).sort()) !== JSON.stringify(expected))
-    throw new Error("V8_EVIDENCE_INCOMPLETE:downloaded-shard-inventory-mismatch");
+/**
+ * One producer's sealed artifact: its manifest is admitted against the candidate and the
+ * consumer checkout, and its raw inputs are queued for verification. Nothing is merged here.
+ */
+async function admitCoverageArtifact({
+  artifact,
+  index,
+  total,
+  producerBinding,
+  sourceRoot,
+  tree,
+  verifiedSources,
+}) {
   const inputs = [];
-  const verifiedSources = new Map();
-  const manifestHashes = [];
-  let generatedEvidenceBytes = 0;
-  for (let index = 1; index <= total; index++) {
-    const producer = producers[index - 1];
-    const producerBinding = { ...binding, runAttempt: producer.producerAttempt };
-    const artifact = join(directory, producer.artifactName);
-    if (!(await lstat(artifact)).isDirectory()) throw new Error("Invalid coverage artifact layout");
-    await regular(join(artifact, "manifest.json"));
-    const manifestBytes = await readFile(join(artifact, "manifest.json"));
-    const manifest = JSON.parse(manifestBytes.toString("utf8"));
-    manifestHashes.push(hash(manifestBytes));
-    const artifactNames = manifest.transformEvidence?.entries?.length
-      ? ["generated", "manifest.json", "raw"]
-      : ["manifest.json", "raw"];
-    if (JSON.stringify((await readdir(artifact)).sort()) !== JSON.stringify(artifactNames))
-      throw new Error("Invalid coverage artifact layout");
-    if (
-      manifest.schemaVersion !== 1 ||
-      Object.entries(producerBinding).some(([key, value]) => manifest[key] !== value) ||
-      manifest.shard !== `${index}/${total}` ||
-      manifest.pathPolicy !== PATH_POLICY ||
-      typeof manifest.sourceRoot !== "string" ||
-      !isAbsolute(manifest.sourceRoot) ||
-      resolve(manifest.sourceRoot) !== manifest.sourceRoot ||
-      manifest.nodeVersion !== process.version ||
-      manifest.c8Version !== c8Version ||
-      !Array.isArray(manifest.inputs) ||
-      !manifest.inputs.length ||
-      manifest.inputFiles !== manifest.inputs.length ||
-      !Array.isArray(manifest.sourceFiles)
-    )
-      throw new Error("Incompatible coverage shard identity");
-    const declared = new Set();
-    for (const source of manifest.sourceFiles) {
-      if (!safePath(source.path) || declared.has(source.path))
-        throw new Error("Invalid or duplicate source identity");
-      declared.add(source.path);
-      if (!verifiedSources.has(source.path))
-        verifiedSources.set(source.path, await sourceIdentity(sourceRoot, source.path, tree));
-      const expectedSource = verifiedSources.get(source.path);
-      if (["blob", "bytes", "sha256"].some((key) => source[key] !== expectedSource[key]))
-        throw new Error("Coverage source blob mismatch");
-    }
-    const generated = await readTransformEvidence({
-      artifactDirectory: artifact,
-      evidence: manifest.transformEvidence,
-      producer: transformProducerIdentity({
-        ...producerBinding,
-        shard: `${index}/${total}`,
-        sourceRoot: manifest.sourceRoot,
-      }),
-      sourceFiles: new Map([...declared].map((path) => [path, verifiedSources.get(path)])),
-    });
-    generatedEvidenceBytes += manifest.transformEvidence?.payloadBytes || 0;
-    const rawDirectory = join(artifact, "raw");
-    if (!(await lstat(rawDirectory)).isDirectory())
-      throw new Error("Invalid raw coverage directory");
-    const names = new Set();
-    for (const item of manifest.inputs) {
-      if (
-        !RAW_NAME.test(item.name || "") ||
-        names.has(item.name) ||
-        !SHA256.test(item.sha256 || "") ||
-        !SHA256.test(item.packedSha256 || "") ||
-        !Number.isSafeInteger(item.bytes) ||
-        item.bytes <= 0 ||
-        !Number.isSafeInteger(item.packedBytes) ||
-        item.packedBytes <= 0
-      )
-        throw new Error("Invalid or duplicate V8 coverage input");
-      names.add(item.name);
-      inputs.push({
-        ...item,
-        file: join(rawDirectory, `${item.name}.gz`),
-        index,
-        origin: manifest.sourceRoot,
-        declared,
-        generated,
-      });
-    }
-    if (
-      JSON.stringify((await readdir(rawDirectory)).sort()) !==
-        JSON.stringify([...names].map((name) => `${name}.gz`).sort()) ||
-      manifest.inputBytes !== manifest.inputs.reduce((sum, item) => sum + item.bytes, 0) ||
-      manifest.packedBytes !== manifest.inputs.reduce((sum, item) => sum + item.packedBytes, 0)
-    )
-      throw new Error("Incomplete coverage shard inventory");
+  if (!(await lstat(artifact)).isDirectory()) throw new Error("Invalid coverage artifact layout");
+  await regular(join(artifact, "manifest.json"));
+  const manifestBytes = await readFile(join(artifact, "manifest.json"));
+  const manifest = JSON.parse(manifestBytes.toString("utf8"));
+  const artifactNames = manifest.transformEvidence?.entries?.length
+    ? ["generated", "manifest.json", "raw"]
+    : ["manifest.json", "raw"];
+  if (JSON.stringify((await readdir(artifact)).sort()) !== JSON.stringify(artifactNames))
+    throw new Error("Invalid coverage artifact layout");
+  if (
+    manifest.schemaVersion !== 1 ||
+    Object.entries(producerBinding).some(([key, value]) => manifest[key] !== value) ||
+    manifest.shard !== `${index}/${total}` ||
+    manifest.pathPolicy !== PATH_POLICY ||
+    typeof manifest.sourceRoot !== "string" ||
+    !isAbsolute(manifest.sourceRoot) ||
+    resolve(manifest.sourceRoot) !== manifest.sourceRoot ||
+    manifest.nodeVersion !== process.version ||
+    manifest.c8Version !== c8Version ||
+    !Array.isArray(manifest.inputs) ||
+    !manifest.inputs.length ||
+    manifest.inputFiles !== manifest.inputs.length ||
+    !Array.isArray(manifest.sourceFiles)
+  )
+    throw new Error("Incompatible coverage shard identity");
+  const declared = new Set();
+  for (const source of manifest.sourceFiles) {
+    if (!safePath(source.path) || declared.has(source.path))
+      throw new Error("Invalid or duplicate source identity");
+    declared.add(source.path);
+    if (!verifiedSources.has(source.path))
+      verifiedSources.set(source.path, await sourceIdentity(sourceRoot, source.path, tree));
+    const expectedSource = verifiedSources.get(source.path);
+    if (["blob", "bytes", "sha256"].some((key) => source[key] !== expectedSource[key]))
+      throw new Error("Coverage source blob mismatch");
   }
+  const generated = await readTransformEvidence({
+    artifactDirectory: artifact,
+    evidence: manifest.transformEvidence,
+    producer: transformProducerIdentity({
+      ...producerBinding,
+      shard: `${index}/${total}`,
+      sourceRoot: manifest.sourceRoot,
+    }),
+    sourceFiles: new Map([...declared].map((path) => [path, verifiedSources.get(path)])),
+  });
+  const rawDirectory = join(artifact, "raw");
+  if (!(await lstat(rawDirectory)).isDirectory()) throw new Error("Invalid raw coverage directory");
+  const names = new Set();
+  for (const item of manifest.inputs) {
+    if (
+      !RAW_NAME.test(item.name || "") ||
+      names.has(item.name) ||
+      !SHA256.test(item.sha256 || "") ||
+      !SHA256.test(item.packedSha256 || "") ||
+      !Number.isSafeInteger(item.bytes) ||
+      item.bytes <= 0 ||
+      !Number.isSafeInteger(item.packedBytes) ||
+      item.packedBytes <= 0
+    )
+      throw new Error("Invalid or duplicate V8 coverage input");
+    names.add(item.name);
+    inputs.push({
+      ...item,
+      file: join(rawDirectory, `${item.name}.gz`),
+      index,
+      origin: manifest.sourceRoot,
+      declared,
+      generated,
+    });
+  }
+  if (
+    JSON.stringify((await readdir(rawDirectory)).sort()) !==
+      JSON.stringify([...names].map((name) => `${name}.gz`).sort()) ||
+    manifest.inputBytes !== manifest.inputs.reduce((sum, item) => sum + item.bytes, 0) ||
+    manifest.packedBytes !== manifest.inputs.reduce((sum, item) => sum + item.packedBytes, 0)
+  )
+    throw new Error("Incomplete coverage shard inventory");
+  return {
+    manifest,
+    manifestSha256: hash(manifestBytes),
+    generatedEvidenceBytes: manifest.transformEvidence?.payloadBytes || 0,
+    inputs,
+  };
+}
+
+/** The inputs in fold order, and what verifies them. Fails before anything is written. */
+function planCoverageFold(inputs, options, scope) {
   inputs.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : a.index - b.index));
   const workers = resolveVerificationWorkers({
     requested: options.workers,
     files: inputs.length,
   });
-  const context = verificationContext({ total, sourceRoot, tree, verifiedSources });
-  const { output, stage } = await freshStage(options.outputDirectory);
+  return { inputs, workers, context: verificationContext(scope) };
+}
+
+/**
+ * Verifies the planned inputs and folds them, strictly in order, into one aggregate in the
+ * format c8 reads. Every producer present in the inputs must contribute instrumented coverage.
+ */
+async function foldCoverageInputs({ inputs, workers, context }, options) {
+  const { verifiedSources } = context;
+  const shards = new Set(inputs.map((item) => item.index)).size;
   options.onVerification?.({ workers, inputs: inputs.length });
   let verification;
   const instrumentedShards = new Set();
@@ -1053,7 +1055,7 @@ export async function prepareCoverageShards(options) {
       };
       throw firstLayoutError;
     }
-    if (instrumentedShards.size !== total)
+    if (instrumentedShards.size !== shards)
       throw new Error("A shard has no instrumented candidate coverage");
     if (!mergedScripts.size) throw new Error("Empty merged candidate coverage");
     // The final process merge also sorts the URLs and assigns the script IDs.
@@ -1064,6 +1066,60 @@ export async function prepareCoverageShards(options) {
       if (isAbsolute(script.url)) script.url = pathToFileURL(script.url).href;
     }
     const aggregate = JSON.stringify({ ...merged, "source-map-cache": sourceMapCache });
+    return {
+      aggregate,
+      mergeOrderSha256: mergeOrder.digest("hex"),
+      relocatedFiles,
+      projectedFiles,
+      ignoredNodeTestMockScripts,
+      layoutProjection: layouts.summary(),
+    };
+  } finally {
+    await verification?.close();
+  }
+}
+
+export async function prepareCoverageShards(options) {
+  const binding = identity(options);
+  const total = options.total;
+  if (!Number.isSafeInteger(total) || total < 1 || total > 256)
+    throw new Error("Invalid shard total");
+  const sourceRoot = resolve(options.sourceRoot || process.cwd());
+  const tree = gitTree(sourceRoot, binding.candidateSha);
+  const directory = resolve(options.directory);
+  const producers = options.selection
+    ? verifyCoverageSelection(options.selection, options)
+    : Array.from({ length: total }, (_, i) => ({
+        index: i + 1,
+        producerAttempt: binding.runAttempt,
+        artifactName: `coverage-shard-${binding.runAttempt}-${i + 1}`,
+      }));
+  const expected = producers.map((producer) => producer.artifactName).sort();
+  if (JSON.stringify((await readdir(directory)).sort()) !== JSON.stringify(expected))
+    throw new Error("V8_EVIDENCE_INCOMPLETE:downloaded-shard-inventory-mismatch");
+  const inputs = [];
+  const verifiedSources = new Map();
+  const manifestHashes = [];
+  let generatedEvidenceBytes = 0;
+  for (let index = 1; index <= total; index++) {
+    const producer = producers[index - 1];
+    const admitted = await admitCoverageArtifact({
+      artifact: join(directory, producer.artifactName),
+      index,
+      total,
+      producerBinding: { ...binding, runAttempt: producer.producerAttempt },
+      sourceRoot,
+      tree,
+      verifiedSources,
+    });
+    for (const input of admitted.inputs) inputs.push(input);
+    manifestHashes.push(admitted.manifestSha256);
+    generatedEvidenceBytes += admitted.generatedEvidenceBytes;
+  }
+  const plan = planCoverageFold(inputs, options, { total, sourceRoot, tree, verifiedSources });
+  const { output, stage } = await freshStage(options.outputDirectory);
+  try {
+    const { aggregate, ...folded } = await foldCoverageInputs(plan, options);
     await writeFile(join(stage, "coverage-merged.json"), aggregate, { flag: "wx" });
     await rename(stage, output);
     return {
@@ -1075,18 +1131,17 @@ export async function prepareCoverageShards(options) {
       packedBytes: inputs.reduce((sum, item) => sum + item.packedBytes, 0),
       generatedEvidenceBytes,
       manifestHashes,
-      mergeOrderSha256: mergeOrder.digest("hex"),
+      mergeOrderSha256: folded.mergeOrderSha256,
       aggregateBytes: Buffer.byteLength(aggregate),
       aggregateSha256: hash(aggregate),
-      relocatedFiles,
-      projectedFiles,
-      ignoredNodeTestMockScripts,
-      layoutProjection: layouts.summary(),
+      relocatedFiles: folded.relocatedFiles,
+      projectedFiles: folded.projectedFiles,
+      ignoredNodeTestMockScripts: folded.ignoredNodeTestMockScripts,
+      layoutProjection: folded.layoutProjection,
       pathPolicy: PATH_POLICY,
       status: "COMPLETE",
     };
   } finally {
-    await verification?.close();
     await rm(stage, { recursive: true, force: true });
   }
 }
