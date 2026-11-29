@@ -119,6 +119,8 @@ const ConfigSchema = z
     voice: z.enum(["app", "owner"]).default("app"),
     // optional: labeled PRs a tick reads at once (default 8, pool.mjs)
     snapshotConcurrency: z.number().int().min(1).max(10).optional(),
+    // optional: with a candidate in flight, read every labeled PR or only the batch's
+    inFlightSnapshot: z.enum(["full", "batch"]).optional(),
   })
   .refine((c) => c.label !== c.protectedApprovalLabel)
   .refine(
@@ -774,6 +776,9 @@ const MUTATIONS = {
   "invalid: snapshotConcurrency 0": (c) => (c.snapshotConcurrency = 0),
   "invalid: snapshotConcurrency 11": (c) => (c.snapshotConcurrency = 11),
   "invalid: snapshotConcurrency not an integer": (c) => (c.snapshotConcurrency = 2.5),
+  "valid: inFlightSnapshot left out (default full)": (c) => delete c.inFlightSnapshot,
+  "valid: inFlightSnapshot batch": (c) => (c.inFlightSnapshot = "batch"),
+  "invalid: inFlightSnapshot unknown": (c) => (c.inFlightSnapshot = "none"),
 };
 
 for (const [name, mutate] of Object.entries(MUTATIONS)) {

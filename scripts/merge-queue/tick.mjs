@@ -1119,8 +1119,10 @@ class Tick {
     await this.recordIfFull();
     await this.cleanupRefs(loadedRefs);
     this.endFreezeHold();
-    const undelivered = this.trackHealth(queue.entries);
-    const dashboard = await this.updateDashboard(queue.entries);
+    // A partial snapshot (leanSnapshot) lists only the batch: the dashboard keeps its queue table.
+    const entries = queue.partial ? null : queue.entries;
+    const undelivered = this.trackHealth(entries);
+    const dashboard = await this.updateDashboard(entries, { keepQueue: queue.partial });
     if (undelivered) await this.alertStalled(dashboard, undelivered);
 
     if (this.violations.length) {
@@ -4379,9 +4381,13 @@ class Tick {
     this.pruneRepairTried(pulls);
     this.pruneRepairInfraDrops(pulls);
     await this.pruneParked(pulls);
+    const lean = this.leanSnapshot();
     const labeled = pulls.filter(
       (p) =>
-        p.baseRef === this.base && (p.labels ?? []).includes(label) && !this.touched.has(p.number)
+        p.baseRef === this.base &&
+        (p.labels ?? []).includes(label) &&
+        !this.touched.has(p.number) &&
+        (lean === null || lean.has(p.number))
     );
     const freezeIssues = labeled.length ? await this.freezeIssues() : [];
     const baseSha = Object.values(this.s.parked ?? {}).some((entry) => !entry.retried)
@@ -4431,7 +4437,28 @@ class Tick {
     entries.sort(
       (a, b) => (a.labeledAt ?? "￿").localeCompare(b.labeledAt ?? "￿") || a.number - b.number
     );
-    return { entries, candidates, ctx };
+    return { entries, candidates, ctx, partial: lean !== null };
+  }
+
+  /**
+   * The PRs snapshotQueue reads, or null for every labeled PR. With config.inFlightSnapshot
+   * "batch" and a candidate still in flight when the snapshot starts, this tick composes nothing
+   * (startBatch waits for an idle queue), so only the PRs of that candidate are read, and those
+   * of a red batch whose suspects are still to be named (attachSuspects reads their files). The
+   * other labeled PRs (their eligibility comments and label removals, the dashboard's queue
+   * table, the approver-wait notice) wait for the next tick that composes. What withdraws a PR of
+   * the batch is read as before: a removed label or a closed PR leaves it out of listOpenPulls'
+   * labeled list either way, and a new head is seen by revalidate before landing. "full" (the
+   * default) reads every labeled PR on every tick.
+   * @returns {Set<number>|null}
+   */
+  leanSnapshot() {
+    const f = this.s.inFlight;
+    if (this.config.inFlightSnapshot !== "batch" || !f) return null;
+    return new Set([
+      ...prNumbers(f.prs ?? []),
+      ...(this.suspectRequest?.prs ?? []).map((pr) => pr.n),
+    ]);
   }
 
   /**
@@ -4788,11 +4815,12 @@ class Tick {
     }
   }
 
-  async updateDashboard(entries) {
+  async updateDashboard(entries, { keepQueue = false } = {}) {
     const body = this.m.dashboard.renderDashboard({
       base: this.base,
       state: this.s,
       queue: entries,
+      ...(keepQueue ? { queueKept: true } : {}),
       config: this.config,
       now: this.now(),
       runUrl: this.deps.runUrl ?? null,
@@ -4803,7 +4831,12 @@ class Tick {
       return null;
     }
     try {
-      return await this.m.dashboard.upsertDashboard({ gh: this.voice, base: this.base, body });
+      return await this.m.dashboard.upsertDashboard({
+        gh: this.voice,
+        base: this.base,
+        body,
+        ...(keepQueue ? { keepQueue: true } : {}),
+      });
     } catch (error) {
       // Cosmetic: never let the dashboard block the state save of real transitions.
       this.note(`dashboard update failed: ${error.message}`);

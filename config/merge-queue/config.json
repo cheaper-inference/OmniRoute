@@ -81,5 +81,6 @@
   ],
   "mode": "live",
   "voice": "owner",
-  "snapshotConcurrency": 8
+  "snapshotConcurrency": 8,
+  "inFlightSnapshot": "full"
 }

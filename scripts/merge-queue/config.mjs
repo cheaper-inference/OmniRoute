@@ -22,6 +22,11 @@ export const QUEUE_MODES = Object.freeze(["shadow", "live"]);
  * issue): the App's token, or the owner's (OMNI_QUEUE_LAND_TOKEN), see voice.mjs.
  */
 export const VOICES = Object.freeze(["app", "owner"]);
+/**
+ * `inFlightSnapshot`: what a tick with a candidate in flight reads (tick leanSnapshot): "full",
+ * every labeled PR (the default), or "batch", the PRs of the candidate only.
+ */
+export const IN_FLIGHT_SNAPSHOTS = Object.freeze(["full", "batch"]);
 /** `landing.signing`: "ssh" signs every merge commit the queue composes (compose.mjs). */
 export const SIGNING_MODES = Object.freeze(["none", "ssh"]);
 
@@ -55,6 +60,7 @@ const OPTIONAL_CONFIG_KEYS = [
   "voice",
   "parkedLabel",
   "snapshotConcurrency",
+  "inFlightSnapshot",
 ];
 const DEFAULT_VOICE = "app";
 /** Label keys of `lanes` (both required when `lanes` is present). */
@@ -279,6 +285,8 @@ function validateLanes(raw, errors) {
  * @property {"shadow"|"live"} mode
  * @property {number} [snapshotConcurrency]    optional, default 8 (pool.mjs), at most 10: labeled
  *                                             PRs the tick reads at once (1 = one at a time)
+ * @property {"full"|"batch"} [inFlightSnapshot] optional, default "full": with a candidate in
+ *                                             flight, read every labeled PR or only the batch's
  * @property {"app"|"owner"} voice             optional, default "app": whose token posts the queue's
  *                                             comments, removes its labels and writes its issues
  */
@@ -471,6 +479,13 @@ export function validateConfig(raw) {
     positiveInt(raw.snapshotConcurrency, "snapshotConcurrency", errors, {
       max: SNAPSHOT_CONCURRENCY_MAX,
     });
+  }
+  // Left out = "full" (tick leanSnapshot): every labeled PR is read on every tick.
+  if (
+    Object.hasOwn(raw, "inFlightSnapshot") &&
+    !IN_FLIGHT_SNAPSHOTS.includes(raw.inFlightSnapshot)
+  ) {
+    errors.push(`inFlightSnapshot: expected one of ${IN_FLIGHT_SNAPSHOTS.join(", ")}`);
   }
   const voice = Object.hasOwn(raw, "voice") ? raw.voice : DEFAULT_VOICE;
   if (!VOICES.includes(voice)) errors.push(`voice: expected one of ${VOICES.join(", ")}`);
