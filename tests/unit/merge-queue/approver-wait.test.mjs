@@ -20,6 +20,7 @@ import {
   stalledComment,
 } from "../../../scripts/merge-queue/dashboard.mjs";
 import * as eligibility from "../../../scripts/merge-queue/eligibility.mjs";
+import { trackStall } from "../../../scripts/merge-queue/tick.mjs";
 import { APP_BOT, BASE, createHarness, fakeSha } from "./helpers/tick-fakes.mjs";
 
 const { evaluateEligibility, waitsOn } = eligibility;
@@ -432,6 +433,7 @@ test("the Health section and the episode's comment name the PRs that wait on an 
 
 // ───────────────────────────── the tick ─────────────────────────────
 
+const types = (state) => state.history.map((e) => e.type);
 const nums = (prs) => prs.map((p) => p.n);
 const stalledEvents = (state) => state.history.filter((e) => e.type === "queue-stalled");
 /** Comments on the dashboard issue (the fake dashboard module answers issue #1). */
@@ -739,6 +741,72 @@ test("tick: the wait costs no GitHub read; an open episode reads exactly what a 
   const open = await readsOf(); // 13:20: the episode is open and delivered
   assert.deepEqual(opening, quiet);
   assert.deepEqual(open, quiet);
+});
+
+test("trackStall: an episode of the approver wait alone never hides another cause, whenever that cause began", () => {
+  const at = iso(0);
+  const waitCause = { kind: APPROVER_WAIT_KIND, since: iso(300) };
+  const pauseCause = { kind: "paused:manual", since: iso(125) }; // began before the episode opened
+  const verdict = {
+    status: "stalled",
+    since: iso(300),
+    reasons: ["a PR waits", "paused manually"],
+    causes: [waitCause, pauseCause],
+  };
+  const episode = (kinds) => ({
+    ...initialState(BASE, NOW),
+    stalled: { since: iso(300), reasons: ["x"], openedAt: iso(100), notified: true, kinds },
+  });
+  // Opened for the approver wait alone: the pause opens its own episode (event and comment).
+  const fresh = trackStall(episode([APPROVER_WAIT_KIND]), verdict, { at });
+  assert.deepEqual(fresh.opened, {
+    since: iso(125),
+    reasons: verdict.reasons,
+    openedAt: at,
+    kinds: [APPROVER_WAIT_KIND, "paused:manual"],
+  });
+  assert.deepEqual(types(fresh.state), ["queue-stalled"]);
+  // ...once: the new episode carries both kinds.
+  const again = trackStall(fresh.state, verdict, { at: iso(-5) });
+  assert.equal(again.opened, null);
+  // An episode of any other kind keeps the rule it had: a cause that began before it opened
+  // raises nothing.
+  for (const kinds of [["waiting"], ["waiting", APPROVER_WAIT_KIND], undefined]) {
+    const kept = trackStall(episode(kinds), verdict, { at });
+    assert.equal(kept.opened, null, JSON.stringify(kinds));
+    assert.deepEqual(types(kept.state), []);
+  }
+  // And the approver wait itself is one cause for as long as its episode lasts.
+  const same = trackStall(
+    episode([APPROVER_WAIT_KIND]),
+    { ...verdict, causes: [waitCause] },
+    { at }
+  );
+  assert.equal(same.opened, null);
+});
+
+test("tick: a pause that began before the approver-wait episode opened still gets its own alert when it stalls", async () => {
+  const h = realHarness({ mode: "live" });
+  protectedPr(h, 11, { minute: 1 });
+  h.clock.advance(30); // 12:30
+  await h.tick({ action: "pause" });
+  h.clock.advance(32); // 13:02: #11 has waited 121 minutes, the pause is 32 minutes old
+  await h.tick();
+  let state = await h.state();
+  assert.deepEqual(state.stalled.kinds, [APPROVER_WAIT_KIND]);
+  assert.equal(dashboardComments(h).length, 1);
+  h.clock.advance(89); // 14:31: the pause is 121 minutes old
+  await h.tick();
+  state = await h.state();
+  assert.equal(stalledEvents(state).length, 2, "the pause is told on its own");
+  assert.deepEqual([...state.stalled.kinds].sort(), [APPROVER_WAIT_KIND, "paused:manual"]);
+  assert.equal(state.stalled.since, state.paused.since);
+  assert.equal(dashboardComments(h).length, 2);
+  assert.match(dashboardComments(h)[1].body, /paused manually since/);
+  h.clock.advance(30);
+  await h.tick();
+  assert.equal(stalledEvents(await h.state()).length, 2);
+  assert.equal(dashboardComments(h).length, 2);
 });
 
 // ───────────────────────────── the alert e-mail ─────────────────────────────

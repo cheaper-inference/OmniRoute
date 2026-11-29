@@ -198,6 +198,7 @@ import {
 } from "./contracts.mjs";
 import * as dashboardModule from "./dashboard.mjs";
 import {
+  APPROVER_WAIT_KIND,
   FAILED_TICKS_REASON,
   assessHealthDetail,
   createDashboard,
@@ -4585,12 +4586,17 @@ export const STALL_CLEAR_COMPLETED_TICKS = 2;
  * inside the open one `episode`: a kind (the rule that fired) the episode does not carry
  * (`kinds`; none for an episode written before it existed), whose own `since` is later than the
  * episode's opening (`openedAt`, else its `since`). An unchanged or reworded cause opens nothing.
+ * An episode opened for labeled PRs waiting on an approver alone (dashboard.APPROVER_WAIT_KIND)
+ * may last for days while the queue works, so it never hides another cause: there a cause of any
+ * other kind opens a new episode whenever it began (a pause that started before the episode
+ * opened and passes its limit during it is still told).
  */
 function newCauses(episode, causes) {
   const kinds = new Set(Array.isArray(episode.kinds) ? episode.kinds : []);
   const opened = Date.parse(episode.openedAt ?? episode.since ?? "");
+  const waitOnly = kinds.size === 1 && kinds.has(APPROVER_WAIT_KIND);
   return causes.filter(
-    (c) => !kinds.has(c.kind) && !Number.isNaN(opened) && Date.parse(c.since) > opened
+    (c) => !kinds.has(c.kind) && !Number.isNaN(opened) && (waitOnly || Date.parse(c.since) > opened)
   );
 }
 
