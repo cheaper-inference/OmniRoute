@@ -41,7 +41,8 @@ function tempDir(t, prefix) {
 
 /** GraphQL answers for the ready query, read from the fake's raw pulls, files and check runs. */
 function graphqlFrom(fake) {
-  return ({ variables: v }) => {
+  return ({ query, variables: v }) => {
+    if (query.includes("OmniQueueMergeable")) return mergeableFrom(fake, query);
     const open = [...fake.pulls.values()]
       .filter((p) => p.state === "open" && p.base.ref === v.base)
       .sort((a, b) => a.number - b.number);
@@ -64,7 +65,9 @@ function graphqlFrom(fake) {
         mergeable: MERGEABLE[String(p.mergeable)] ?? "UNKNOWN",
         mergeStateStatus: String(p.mergeable_state).toUpperCase(),
         changedFiles: p.changed_files ?? files.length,
-        author: { login: p.user.login },
+        author: p.user.login.endsWith("[bot]")
+          ? { __typename: "Bot", login: p.user.login.slice(0, -5) }
+          : { __typename: "User", login: p.user.login },
         labels: { nodes: p.labels.map((l) => ({ name: l.name })) },
         files: { nodes: files.slice(0, 100).map((f) => ({ path: f.filename })) },
         commits: {
@@ -87,6 +90,7 @@ function graphqlFrom(fake) {
         repository: {
           ref: { target: { oid: TIP } },
           pullRequests: {
+            totalCount: open.length,
             pageInfo: { hasNextPage: end < open.length, endCursor: String(end) },
             nodes,
           },
@@ -94,6 +98,21 @@ function graphqlFrom(fake) {
       },
     };
   };
+}
+
+/** Answers of the mergeability re-query: one alias pN per PR. */
+function mergeableFrom(fake, query) {
+  const repository = {};
+  for (const [, n] of query.matchAll(/p(\d+): pullRequest/g)) {
+    const p = fake.pulls.get(Number(n));
+    repository[`p${n}`] = p && {
+      number: p.number,
+      headRefOid: p.head.sha,
+      mergeable: MERGEABLE[String(p.mergeable)] ?? "UNKNOWN",
+      mergeStateStatus: String(p.mergeable_state).toUpperCase(),
+    };
+  }
+  return { data: { rateLimit: { cost: 1, remaining: 4900 }, repository } };
 }
 
 const jsonResponse = (body) =>
@@ -136,6 +155,7 @@ async function setup(t, { sonar = {} } = {}) {
       const body = JSON.parse(init.body);
       pageSizes.push(body.variables.first);
       const failure = graphqlFailures.shift();
+      if (failure === "malformed") return jsonResponse({ data: { rateLimit: { cost: 0 } } });
       if (failure) return new Response("<html>Bad Gateway</html>", { status: failure });
       return jsonResponse(resolver(body));
     }
@@ -176,6 +196,7 @@ async function setup(t, { sonar = {} } = {}) {
       fetch,
       outDir,
       counter,
+      sleep: async () => {},
       ...extra,
     });
   };
@@ -265,13 +286,13 @@ test("ready lists our own unlabeled PRs that could take the label, pinned to the
   assert.equal(list.incomplete, null);
   assert.deepEqual(
     list.items.map((i) => [i.index, i.number, i.headSha]),
-    [10, 11, 12, 14, 15].map((n, i) => [i + 1, n, sha(`head-${n}`)])
+    [10, 11, 12, 14].map((n, i) => [i + 1, n, sha(`head-${n}`)])
   );
   const by = Object.fromEntries(list.items.map((i) => [i.number, i]));
   assert.equal(by[10].protected, false);
   assert.equal(by[11].protected, true);
   assert.equal(by[12].agentSurface, true);
-  assert.equal(by[15].external, false, "a branch of this repository is ours");
+  assert.equal(by[15], undefined, "a bot is never ours, even on a branch of this repository");
   assert.deepEqual(by[14].sonar, { open: 3 });
   assert.deepEqual(by[14].codeql, { state: "failure", title: "2 new alerts" });
   assert.deepEqual(by[10].crosses, [14]);
@@ -295,13 +316,13 @@ test("ready lists our own unlabeled PRs that could take the label, pinned to the
   // The cheap rules read only the GraphQL page: no REST file list for the PRs they turned away.
   assert.deepEqual(
     fileReads(fake).sort((a, b) => a.localeCompare(b)),
-    ["/pulls/10/files", "/pulls/11/files", "/pulls/12/files", "/pulls/14/files", "/pulls/15/files"]
+    ["/pulls/10/files", "/pulls/11/files", "/pulls/12/files", "/pulls/14/files"]
   );
   // One prepare, for the ready PRs and the labeled one.
   assert.equal(chain.calls.prepare.length, 1);
   assert.deepEqual(
     chain.calls.prepare[0].prs.map((p) => p.n).sort((a, b) => a - b),
-    [10, 11, 12, 14, 15, 30]
+    [10, 11, 12, 14, 30]
   );
   const md = readMd(outDir);
   assert.match(
@@ -315,7 +336,7 @@ test("ready lists our own unlabeled PRs that could take the label, pinned to the
   assert.match(md, /^- #21 @ [0-9a-f]{12} feat: change 21: held by label hold$/m);
   assert.match(md, /^- #20 .*pr-checks-not-green/m);
   assert.ok(
-    lines.out.some((l) => /^API spent: \d+ REST requests, 1 GraphQL requests \(3 points\)$/.test(l))
+    lines.out.some((l) => /^API spent: \d+ REST requests, 3 GraphQL requests \(5 points\)$/.test(l))
   );
   assert.equal(labelPosts(fake).length, 0, "ready writes nothing on GitHub");
 });
@@ -343,7 +364,7 @@ test("ready stays under 300 requests for 193 open PRs, and a second run reuses t
   assert.equal(list.notReady.length, 28);
   const spent = first.rest + first.graphql;
   assert.ok(spent < 300, `spent ${spent} requests`);
-  assert.equal(first.graphql, 2, "two GraphQL pages of 100");
+  assert.equal(first.graphql, 8, "eight GraphQL pages of 25");
   // The fake saw every REST request the counter counted (the stubs answer /graphql, /rate_limit).
   const served = fake.requests.length - before;
   assert.equal(
@@ -367,35 +388,39 @@ test("ready stays under 300 requests for 193 open PRs, and a second run reuses t
   t.diagnostic(`second run: ${second.rest} REST + ${second.graphql} GraphQL`);
 });
 
-test("ready asks a page that times out again with fewer PRs, and keeps the smaller size", async (t) => {
+test("ready asks a page that times out again with fewer PRs, from the same cursor", async (t) => {
   const ctx = await setup(t);
-  for (let i = 0; i < 60; i++) readyPull(ctx.fake, 100 + i, { draft: i >= 3 });
-  // 502 on the 1st page at 100, then 504 on the 2nd page at 50: answered at 50, then 25.
-  ctx.graphqlFailures.push(502, null, 504);
+  for (let i = 0; i < 60; i++) readyPull(ctx.fake, 100 + i, { draft: i % 20 !== 0 });
+  // 502 on page 1 at 25; page 2 answers 200 with no page in it, then 504 at 15; then 10 PRs.
+  ctx.graphqlFailures.push(502, null, "malformed", 504);
   assert.equal(await ctx.run(["ready", "--base", BASE]), 0, ctx.lines.err.join("\n"));
-  assert.deepEqual(ctx.pageSizes, [100, 50, 50, 25]);
   const list = readList(ctx.outDir);
   assert.equal(list.incomplete, null);
   assert.deepEqual(
     list.items.map((i) => i.number),
-    [100, 101, 102]
+    [100, 120, 140]
   );
   const pages = ctx.lines.out.filter((l) => l.startsWith("GraphQL page"));
   assert.deepEqual(pages, [
-    "GraphQL page 1: POST /graphql → 502: <html>Bad Gateway</html>; asking again with 50 PRs",
-    "GraphQL page 1: 50 PRs (first 50), 3 points",
-    "GraphQL page 2: POST /graphql → 504: <html>Bad Gateway</html>; asking again with 25 PRs",
-    "GraphQL page 2: 10 PRs (first 25), 3 points",
+    "GraphQL page 1: POST /graphql → 502: <html>Bad Gateway</html>; asking again with 15 PRs",
+    "GraphQL page 1: 15 PRs (first 15), 3 points, 15 of 60 read",
+    "GraphQL page 2: the answer holds no page of pull requests; asking again with 10 PRs",
+    "GraphQL page 2: POST /graphql → 504: <html>Bad Gateway</html>; asking again with 10 PRs",
+    "GraphQL page 2: 10 PRs (first 10), 3 points, 25 of 60 read",
+    "GraphQL page 3: 10 PRs (first 10), 3 points, 35 of 60 read",
+    "GraphQL page 4: 10 PRs (first 10), 3 points, 45 of 60 read",
+    "GraphQL page 5: 10 PRs (first 10), 3 points, 55 of 60 read",
+    "GraphQL page 6: 5 PRs (first 10), 3 points, 60 of 60 read",
   ]);
-  assert.equal(ctx.counter.counts.graphql, 4, "one attempt per request: no client retries");
+  assert.deepEqual(ctx.pageSizes, [25, 15, 15, 10, 10, 10, 10, 10, 10]);
 });
 
 test("ready keeps what it read when a page still times out, and fails only with nothing read", async (t) => {
   const ctx = await setup(t);
-  for (let i = 0; i < 120; i++) readyPull(ctx.fake, 1000 + i, { draft: i >= 2 });
+  for (let i = 0; i < 40; i++) readyPull(ctx.fake, 1000 + i, { draft: i >= 2 });
   ctx.graphqlFailures.push(null, 502, 502, 504);
   assert.equal(await ctx.run(["ready", "--base", BASE]), 0, ctx.lines.err.join("\n"));
-  assert.deepEqual(ctx.pageSizes, [100, 100, 50, 25]);
+  assert.deepEqual(ctx.pageSizes, [25, 25, 15, 10]);
   const list = readList(ctx.outDir);
   assert.match(list.incomplete, /^GraphQL page 2 failed: .*504/);
   assert.deepEqual(
@@ -406,17 +431,94 @@ test("ready keeps what it read when a page still times out, and fails only with 
   assert.match(ctx.lines.err.join("\n"), /stopped early: GraphQL page 2 failed/);
 
   rmSync(listFile(ctx.outDir));
-  ctx.graphqlFailures.push(502, 504, 502);
+  ctx.graphqlFailures.push(502, 504, "malformed");
   assert.equal(await ctx.run(["ready", "--base", BASE]), 1);
-  assert.match(ctx.lines.err[0], /^nothing read: GraphQL page 1 failed: .*502/);
+  assert.match(ctx.lines.err[0], /^nothing read: GraphQL page 1 failed: the answer holds no page/);
   assert.equal(listFile(ctx.outDir), null, "no list without a single page");
   // approve labels nothing without every page (the chains need every labeled PR).
-  ctx.graphqlFailures.push(null);
   assert.equal(await ctx.run(["ready", "--base", BASE]), 0);
   ctx.graphqlFailures.push(null, 502, 502, 502);
   assert.equal(await ctx.run(["approve", "--list", listFile(ctx.outDir)]), 1);
   assert.match(ctx.lines.err[0], /could not read every open PR .*nothing labeled/);
   assert.deepEqual(labelPosts(ctx.fake), []);
+});
+
+test("ready reads all 766 open PRs of a base like the real one, and only ours count", async (t) => {
+  const ctx = await setup(t);
+  let n = 12000;
+  const add = (count, opts) => {
+    for (let i = 0; i < count; i++) readyPull(ctx.fake, n++, opts);
+  };
+  add(500, { fork: true }); // the oldest pages: external forks
+  add(25, { user: { login: "dependabot[bot]" } }); // same repository, but a bot
+  add(60, { labels: [config.label] });
+  add(40, { draft: true });
+  add(65, { fork: true, user: { login: "someone" } });
+  const ours = [];
+  for (let i = 0; i < 76; i++) {
+    ours.push(n);
+    readyPull(ctx.fake, n++, i < 15 ? {} : { gates: "failure" });
+  }
+  assert.equal(ctx.fake.pulls.size, 766);
+  assert.equal(await ctx.run(["ready", "--base", BASE]), 0, ctx.lines.err.join("\n"));
+  const list = readList(ctx.outDir);
+  assert.equal(list.incomplete, null);
+  assert.ok(
+    ctx.lines.out.includes("GraphQL page 31: 16 PRs (first 25), 3 points, 766 of 766 read")
+  );
+  assert.deepEqual(
+    list.items.map((i) => i.number),
+    ours.slice(0, 15)
+  );
+  assert.deepEqual(
+    list.notReady.map((p) => p.number),
+    ours.slice(15),
+    "the bots and the forks are out of the default scope"
+  );
+  const spent = ctx.counter.counts.rest + ctx.counter.counts.graphql;
+  assert.ok(spent < 300, `spent ${spent}`);
+  t.diagnostic(`766 PRs: ${ctx.counter.counts.rest} REST + ${ctx.counter.counts.graphql} GraphQL`);
+});
+
+test("ready marks a reading shorter than totalCount as incomplete", async (t) => {
+  const ctx = await setup(t);
+  for (let i = 0; i < 3; i++) readyPull(ctx.fake, 10 + i);
+  const real = ctx.gh.request.bind(ctx.gh);
+  ctx.gh.request = async (method, path, opts) => {
+    const res = await real(method, path, opts);
+    if (path === "/graphql") res.data.data.repository.pullRequests.totalCount = 5;
+    return res;
+  };
+  assert.equal(await ctx.run(["ready", "--base", BASE]), 0);
+  assert.equal(readList(ctx.outDir).incomplete, "read 3 of 5 open PRs");
+});
+
+test("ready asks GitHub again for a mergeability it had not computed yet", async (t) => {
+  const ctx = await setup(t);
+  readyPull(ctx.fake, 10, { mergeable: null, mergeable_state: "unknown" });
+  readyPull(ctx.fake, 11, { mergeable: null, mergeable_state: "unknown" });
+  readyPull(ctx.fake, 12, { mergeable: null, mergeable_state: "unknown", gates: "failure" });
+  let waits = 0;
+  // GitHub computes #10 during the first wait, and finds #11 conflicting during the second.
+  const sleep = async () => {
+    waits += 1;
+    if (waits === 1)
+      Object.assign(ctx.fake.pulls.get(10), { mergeable: true, mergeable_state: "clean" });
+    if (waits === 2)
+      Object.assign(ctx.fake.pulls.get(11), { mergeable: false, mergeable_state: "dirty" });
+  };
+  assert.equal(await ctx.run(["ready", "--base", BASE], { sleep }), 0, ctx.lines.err.join("\n"));
+  const list = readList(ctx.outDir);
+  assert.deepEqual(
+    list.items.map((i) => i.number),
+    [10]
+  );
+  const why = Object.fromEntries(
+    list.notReady.map((p) => [p.number, p.reasons.map((r) => r.code)])
+  );
+  assert.deepEqual(why, { 11: ["conflicting"], 12: ["pr-checks-not-green", "mergeable-unknown"] });
+  assert.equal(waits, 2);
+  assert.ok(ctx.lines.out.includes("mergeability asked again: 2 PRs, 0 still unknown"));
 });
 
 test("ready refuses to start below the quota floor and stops in the middle when it falls", async (t) => {

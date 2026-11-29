@@ -2155,7 +2155,7 @@ refs/pull/<N>/head`, no destination, `--no-write-fetch-head`), and a head counts
    (`chain-conflict`); anything else, including the exit 1 git gives for an unknown commit, is
    `chain-error`, never a conflict.
 2. Scope. By default only our own PRs: the author is in `approvers`, or the head is a branch of
-   this repository (not a fork). `--external` lists the others, and only those with a review plan
+   this repository (not a fork) and the author is not a bot (dependabot is never ours). `--external` lists the others, and only those with a review plan
    `_tasks/pipeline/prs/1-analyzed/<N>-*.plan.md` (`--plans` elsewhere; read-only), with its
    verdict and stars (`older head` when the plan reviewed another head); the ones without a plan
    are left out and counted on one line.
@@ -2172,13 +2172,17 @@ refs/pull/<N>/head`, no destination, `--no-write-fetch-head`), and a head counts
    markdown under `_artifacts/omni-queue/ready/` of the main checkout (`--out` elsewhere).
    `ready` writes nothing on GitHub.
 5. API budget. The `gh` token is the owner's, and its hourly REST quota also lands the queue.
-   `ready` reads the open PRs of the base in GraphQL pages of 100: state, head, base, 20 labels,
+   `ready` reads the open PRs of the base in GraphQL pages of 25: state, head, base, 20 labels,
    mergeable, author, 100 file paths, and the head's check-run rollup (name, status, conclusion of
    its first 100 runs); no timeline. A page GitHub answers with 502 or 504, or does not answer in
-   time, is asked again with 50 PRs, then 25, at most twice, in one attempt each, and the smaller
+   time, is asked again from the same cursor with 15 PRs, then 10, at most twice, in one attempt each, and the smaller
    size stays for the next pages; a page that still fails ends the reading, and the list is
    marked `Incomplete` with what was read (with nothing read, `ready` exits 1 and writes no list).
-   Each page prints its PRs and points. The cheap rules run on the pages, and REST is used only
+   An answer without the page in it counts as a timeout, never as an empty last page, and a
+   reading shorter than the connection's `totalCount` is marked `Incomplete`. Each page prints its
+   PRs, points and how many of the total were read. A PR whose only cheap reason is a
+   mergeability GitHub has not computed yet is asked again, in one GraphQL request, twice, 5 s
+   apart (GitHub starts computing when asked). The cheap rules run on the pages, and REST is used only
    for the PRs that pass them: the head's check runs in full (the rollup names neither the suite
    nor the App), the file list, read once per head and kept in `cache.json` next to the lists,
    and the workflow runs when a gate is ambiguous. It reads `/rate_limit` first and refuses to

@@ -26,7 +26,7 @@
 // out of the block.
 //
 // API BUDGET. The token is the owner's, whose hourly REST quota also lands the queue. One run:
-// GraphQL pages of 100 PRs (50, then 25, after a 502/504: state, head, base, labels, mergeable,
+// GraphQL pages of 25 PRs (15, then 10, after a 502/504: state, head, base, labels, mergeable,
 // author, files, and the check-run rollup of the head); the cheap rules first; REST only for the PRs that pass them (the
 // file list, read once per head and kept in cache.json next to the lists); then the git chain and
 // Sonar. It refuses to start, and stops, below RATE_FLOOR remaining (core or graphql) and prints
@@ -97,9 +97,16 @@ export function isOwnAuthor(config, author) {
   return config.approvers.some((a) => lower(a) === who);
 }
 
-/** Our own PR: written by an approver, or from a branch of this repository (not a fork). */
+/** A bot account: GraphQL says so (authorIsBot); over REST its login ends in "[bot]". */
+const isBot = (pull) => pull.authorIsBot ?? /\[bot\]$/.test(String(pull.author ?? ""));
+
+/**
+ * Our own PR: written by an approver, or by a person (never a bot, such as dependabot) from a
+ * branch of this repository (not a fork).
+ */
 export function isOwnPull(config, pull) {
-  return isOwnAuthor(config, pull.author) || pull.crossRepo === false;
+  if (isOwnAuthor(config, pull.author)) return true;
+  return pull.crossRepo === false && !isBot(pull);
 }
 
 // ───────────────────────────── API budget ─────────────────────────────
@@ -155,10 +162,10 @@ export function buildReadyQuery() {
     "  repository(owner: $owner, name: $repo) {",
     "    ref(qualifiedName: $baseRef) { target { oid } }",
     "    pullRequests(states: OPEN, baseRefName: $base, first: $first, after: $after, orderBy: {field: CREATED_AT, direction: ASC}) {",
-    "      pageInfo { hasNextPage endCursor }",
+    "      totalCount pageInfo { hasNextPage endCursor }",
     "      nodes {",
-    "        number title isDraft baseRefName headRefOid isCrossRepository mergeable",
-    "        mergeStateStatus changedFiles author { login } labels(first: 20) { nodes { name } }",
+    "        number title isDraft baseRefName headRefOid isCrossRepository mergeable mergeStateStatus",
+    "        changedFiles author { __typename login } labels(first: 20) { nodes { name } }",
     "        files(first: 100) { nodes { path } }",
     "        commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) {",
     "          pageInfo { hasNextPage } nodes { __typename ... on CheckRun { name status conclusion } }",
@@ -201,6 +208,7 @@ export function liteFromNode(node) {
     headSha: node.headRefOid,
     crossRepo: node.isCrossRepository !== false,
     author: node.author?.login ?? "",
+    authorIsBot: node.author?.__typename === "Bot",
     labels: (node.labels?.nodes ?? []).map((l) => l.name),
     mergeable: MERGEABLE[node.mergeable] ?? null,
     mergeableState: node.mergeable === "CONFLICTING" ? "dirty" : lower(node.mergeStateStatus),
@@ -229,24 +237,41 @@ export function graphqlVia(gh) {
 }
 
 /** Page sizes, largest first: a page GitHub times out on is asked again at the next one. */
-export const PAGE_SIZES = Object.freeze([100, 50, 25]);
+export const PAGE_SIZES = Object.freeze([25, 15, 10]);
 /** Repeats of one page after a timeout, each at the next smaller size. */
 const PAGE_RETRIES = 2;
 
-/** A GitHub-side timeout of a heavy page: 502, 504, or no answer in time. */
+/** An answer without the page in it (GitHub can answer 200 with no data under load). */
+class MalformedPageError extends Error {}
+
+/** A GitHub-side timeout of a heavy page: 502, 504, no answer in time, or no page in the answer. */
 function isPageTimeout(error) {
+  if (error instanceof MalformedPageError) return true;
   const status = error?.status;
   if (status === 502 || status === 504) return true;
   return status === 0 && /timed out/.test(String(error?.message ?? ""));
 }
 
+/** The page of an answer, or MalformedPageError: never read a missing page as an empty last one. */
+function pageOf(data) {
+  const page = data?.repository?.pullRequests;
+  const ok =
+    Array.isArray(page?.nodes) &&
+    typeof page?.pageInfo?.hasNextPage === "boolean" &&
+    Number.isSafeInteger(page?.totalCount);
+  if (!ok) throw new MalformedPageError("the answer holds no page of pull requests");
+  return page;
+}
+
 /**
- * Every open PR on `base`, plus the base tip, through ctx.graphql, in pages of PAGE_SIZES[0]. A
- * page that times out (isPageTimeout) is asked again at the next smaller size, at most
- * PAGE_RETRIES times; the smaller size is kept for the pages after it. Prints the points of each
- * page and adds them to ctx.counter. Stops with {stopped} (what was read so far is kept) when a
- * page still fails, on any other error, or when the graphql quota falls below RATE_FLOOR.
- * @returns {Promise<{pulls: object[], tipSha: string|null, stopped: string|null}>}
+ * Every open PR on `base`, plus the base tip, through ctx.graphql, in pages of PAGE_SIZES[0],
+ * following pageInfo.endCursor. A page that fails as a timeout (isPageTimeout) is asked again,
+ * from the same cursor (the last page read), at the next smaller size, at most PAGE_RETRIES times;
+ * the smaller size stays for the pages after it. Prints the PRs and points of each page and adds
+ * the points to ctx.counter. Stops with {stopped} (what was read so far is kept) when a page still
+ * fails, on any other error, when the graphql quota falls below RATE_FLOOR, or when the PRs read
+ * are fewer than the connection's totalCount.
+ * @returns {Promise<{pulls: object[], tipSha: string|null, stopped: string|null, total: number|null}>}
  */
 export async function fetchBasePulls(ctx, base) {
   const query = buildReadyQuery();
@@ -259,40 +284,44 @@ export async function fetchBasePulls(ctx, base) {
   };
   const pulls = [];
   let tipSha = null;
+  let total = null;
   let size = 0;
   let retries = 0;
-  for (let page = 1; ;) {
+  const done = (stopped) => ({ pulls, tipSha, stopped, total });
+  for (let number = 1; ;) {
     let data;
+    let page;
     try {
       data = await ctx.graphql(query, { ...variables, first: PAGE_SIZES[size] });
+      page = pageOf(data);
     } catch (error) {
       const message = sanitizeTitle(String(error?.message ?? error)).slice(0, 200);
-      if (!isPageTimeout(error) || retries >= PAGE_RETRIES || size >= PAGE_SIZES.length - 1) {
-        return { pulls, tipSha, stopped: `GraphQL page ${page} failed: ${message}` };
+      if (!isPageTimeout(error) || retries >= PAGE_RETRIES) {
+        return done(`GraphQL page ${number} failed: ${message}`);
       }
       retries += 1;
-      size += 1;
-      ctx.out(`GraphQL page ${page}: ${message}; asking again with ${PAGE_SIZES[size]} PRs`);
+      size = Math.min(size + 1, PAGE_SIZES.length - 1);
+      ctx.out(`GraphQL page ${number}: ${message}; asking again with ${PAGE_SIZES[size]} PRs`);
       continue;
     }
     retries = 0;
     const cost = data.rateLimit?.cost ?? 0;
     if (ctx.counter) ctx.counter.counts.points += cost;
-    const repository = data.repository ?? {};
-    tipSha = tipSha ?? repository.ref?.target?.oid ?? null;
-    const nodes = repository.pullRequests?.nodes ?? [];
-    for (const node of nodes) pulls.push(liteFromNode(node));
+    tipSha = tipSha ?? data.repository.ref?.target?.oid ?? null;
+    total = total ?? page.totalCount;
+    for (const node of page.nodes) pulls.push(liteFromNode(node));
     ctx.out(
-      `GraphQL page ${page}: ${nodes.length} PRs (first ${PAGE_SIZES[size]}), ${cost} points`
+      `GraphQL page ${number}: ${page.nodes.length} PRs (first ${PAGE_SIZES[size]}), ${cost} points, ${pulls.length} of ${total} read`
     );
-    const info = repository.pullRequests?.pageInfo;
-    if (!info?.hasNextPage) return { pulls, tipSha, stopped: null };
+    if (!page.pageInfo.hasNextPage) {
+      return done(pulls.length < total ? `read ${pulls.length} of ${total} open PRs` : null);
+    }
     const remaining = data.rateLimit?.remaining;
     if (Number.isSafeInteger(remaining) && remaining < RATE_FLOOR) {
-      return { pulls, tipSha, stopped: `GraphQL quota below ${RATE_FLOOR} (${remaining} left)` };
+      return done(`GraphQL quota below ${RATE_FLOOR} (${remaining} left)`);
     }
-    variables.after = info.endCursor;
-    page += 1;
+    variables.after = page.pageInfo.endCursor;
+    number += 1;
   }
 }
 
@@ -813,11 +842,19 @@ function prepareChain(ctx, env, base, prs) {
 
 /**
  * Split the open PRs of the batch: out of scope (other authors, or external without a review
- * plan: counted), held, failing a cheap rule, or survivors for the REST pass.
+ * plan: counted), held, failing a cheap rule, or survivors for the REST pass. A PR whose only
+ * cheap reason is mergeable-unknown waits in `pending` for settleMergeable.
  */
 function triage(ctx, env) {
   const { config, flags } = ctx;
-  const out = { survivors: [], held: [], notReady: [], withoutReview: 0, reviews: new Map() };
+  const out = {
+    survivors: [],
+    pending: [],
+    held: [],
+    notReady: [],
+    withoutReview: 0,
+    reviews: new Map(),
+  };
   for (const lite of env.batch.pulls.filter((p) => !p.draft && !p.labels.includes(config.label))) {
     if (isOwnPull(config, lite) === Boolean(flags.external)) continue;
     if (flags.external) {
@@ -834,10 +871,78 @@ function triage(ctx, env) {
       continue;
     }
     const reasons = cheapReasons(ctx, env, lite);
-    if (reasons.length) out.notReady.push(notReadyEntry(lite, reasons));
+    if (reasons.length === 1 && reasons[0].code === "mergeable-unknown") out.pending.push(lite);
+    else if (reasons.length) out.notReady.push(notReadyEntry(lite, reasons));
     else out.survivors.push(lite);
   }
   return out;
+}
+
+/** GitHub computes mergeability when asked; ready asks again this many times, this far apart. */
+const MERGEABLE_ROUNDS = 2;
+const MERGEABLE_WAIT_MS = 5_000;
+const MERGEABLE_CHUNK = 50;
+
+/** One GraphQL request for the mergeability of `numbers` (one alias per PR). */
+export function buildMergeableQuery(numbers) {
+  const fields = numbers.map(
+    (n) => `p${n}: pullRequest(number: ${n}) { number headRefOid mergeable mergeStateStatus }`
+  );
+  return [
+    "query OmniQueueMergeable($owner: String!, $repo: String!) {",
+    "  rateLimit { cost remaining }",
+    `  repository(owner: $owner, name: $repo) { ${fields.join(" ")} }`,
+    "}",
+  ].join("\n");
+}
+
+/**
+ * The PRs whose only cheap reason was mergeable-unknown: GitHub starts computing mergeability
+ * when it is asked, so after a short wait ask again (one GraphQL request per MERGEABLE_CHUNK PRs),
+ * up to MERGEABLE_ROUNDS times, and sort them out with the answer. A PR still unknown, or whose
+ * head moved meanwhile, stays not ready with its reason.
+ */
+async function settleMergeable(ctx, env, triaged) {
+  let pending = triaged.pending;
+  for (let round = 0; round < MERGEABLE_ROUNDS && pending.length; round++) {
+    await ctx.sleep(MERGEABLE_WAIT_MS);
+    const still = [];
+    for (let i = 0; i < pending.length; i += MERGEABLE_CHUNK) {
+      const chunk = pending.slice(i, i + MERGEABLE_CHUNK);
+      let data;
+      try {
+        data = await ctx.graphql(buildMergeableQuery(chunk.map((p) => p.number)), {
+          owner: ctx.gh.owner,
+          repo: ctx.gh.repo,
+        });
+      } catch {
+        still.push(...chunk);
+        continue;
+      }
+      if (ctx.counter) ctx.counter.counts.points += data.rateLimit?.cost ?? 0;
+      for (const lite of chunk) {
+        const node = data.repository?.[`p${lite.number}`];
+        if (node?.headRefOid !== lite.headSha || !Object.hasOwn(MERGEABLE, node.mergeable)) {
+          still.push(lite);
+          continue;
+        }
+        lite.mergeable = MERGEABLE[node.mergeable];
+        lite.mergeableState =
+          node.mergeable === "CONFLICTING" ? "dirty" : lower(node.mergeStateStatus);
+        const reasons = cheapReasons(ctx, env, lite);
+        if (reasons.length) triaged.notReady.push(notReadyEntry(lite, reasons));
+        else triaged.survivors.push(lite);
+      }
+    }
+    pending = still;
+  }
+  for (const lite of pending) {
+    triaged.notReady.push(notReadyEntry(lite, cheapReasons(ctx, env, lite)));
+  }
+  triaged.survivors.sort(byNumber);
+  ctx.out(
+    `mergeability asked again: ${triaged.pending.length} PRs, ${pending.length} still unknown`
+  );
 }
 
 /** The REST pass over the survivors, with the quota re-read every RATE_CHECK_EVERY PRs. */
@@ -888,6 +993,7 @@ export async function cmdReady(ctx) {
     return 1;
   }
   const triaged = triage(ctx, env);
+  if (triaged.pending.length) await settleMergeable(ctx, env, triaged);
   const deep = await deepPass(ctx, env, cache, triaged);
   prepareChain(
     ctx,
