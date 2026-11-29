@@ -2016,9 +2016,12 @@ protected-approved` (`protectedPaths`); `AGENT SURFACE` (`AGENTS.md`, `CLAUDE.md
    item, in order, it reads the PR again and labels it only when the head is still the listed SHA
    and every rule of step 1 still holds, with the PRs labeled earlier in the same run counted in
    the chain. It applies `protected-approved` first when the PR needs it, then the queue label,
-   and refuses an item that needs `protected-approved` now when the list did not say so. It stops
-   at the first problem and prints the PRs it labeled and the ones it did not try. `--dry-run`
-   prints what it would label.
+   and refuses an item that needs `protected-approved` now when the list did not say so, or a PR
+   retargeted to another base. It reads the head again just before the first label and after the
+   last one: a head that moved gets the labels this run applied removed again (the `approval` job
+   binds the approval to the head of the label event). It stops at the first problem and prints
+   the PRs it labeled, the labels left on a PR when a label failed (`left on #<N>: …`), and the
+   ones it did not try. `--dry-run` prints what it would label.
 5. Agent surfaces stay out of the block: without `--only` they are skipped, and naming one with
    `--only` needs `--include-agent-surface`, after the owner's explicit OK for that PR.
 
