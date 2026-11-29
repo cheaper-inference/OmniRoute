@@ -2901,7 +2901,7 @@ export async function markAccountUnavailable(
     // "does not have permission to access this model"), which can be an ACCOUNT-scoped
     // entitlement gap (PRO vs free tier) rather than a provider-wide unsupported model — those
     // must keep rotating to other accounts normally.
-    if (isProviderModelUnsupported400(status, errorText)) {
+    if (isProviderModelUnsupported400(status, errorText, provider, options.structuredError?.code)) {
       lockCopilotModelNotSupported(provider, connectionId, model, errorText);
       log.info(
         "AUTH",

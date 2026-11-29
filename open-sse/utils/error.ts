@@ -8,6 +8,7 @@ import {
   sanitizeUpstreamDetails,
 } from "./errorSanitization.ts";
 import { getDefaultErrorMessage, getErrorInfo } from "../config/errorConfig.ts";
+import { normalizeCodeBuddyErrorCode } from "../config/providerErrorRules.ts";
 import { normalizePayloadForLog } from "@/lib/logPayloads";
 import type { ModelCooldownErrorPayload } from "@/types";
 import { buildPassthroughErrorResponse } from "./upstreamErrorPassthrough.ts";
@@ -560,7 +561,7 @@ export async function parseUpstreamError(response: Response, provider: string | 
         typeof extracted.message === "string"
           ? extracted.message
           : `Upstream error: ${response.status}`;
-      errorCode = extracted.errorCode;
+      errorCode = normalizeCodeBuddyErrorCode(provider, extracted.errorCode);
       errorType = extracted.errorType;
     } catch {
       message = text;
