@@ -17,6 +17,7 @@ import { opaqueTokenFingerprint } from "@omniroute/open-sse/utils/opaqueTokenFin
 import type { SqliteAdapter } from "../adapters/types";
 import { parseModelAccessMode } from "../apiKeys/modelAccessMode";
 import { parseAllowedModels, parseIsActive, parseIsBanned } from "../apiKeys/rowParsers";
+import { decodeCompressionEngines } from "../apiKeys/compressionEngines";
 import { ensureApiKeyFallbackColumns } from "../apiKeyColumnFallbacks";
 import { decryptApiKeySecret, encryptApiKeySecret } from "../apiKeys/secretAtRest";
 import {
@@ -99,6 +100,10 @@ export function getApiKeyImportColumns(db: SqliteAdapter): string[] {
 export function importApiKeyRecord(db: SqliteAdapter, columns: string[], apiKey: JsonRecord) {
   const existing = selectExistingRow(db, "api_keys", apiKey.id);
   const values = mapBackupRecordToColumns(apiKey, columns);
+  if (values.compression_engines !== undefined) {
+    const parsed = decodeCompressionEngines(values.compression_engines);
+    if (!parsed.success) throw new Error("Invalid API key compression engines in backup");
+  }
   applyModelAccess(values, apiKey, existing);
   if (existing) applyStricterLifecycle(values, existing);
   else applyNewKeyDefaults(values, columns);

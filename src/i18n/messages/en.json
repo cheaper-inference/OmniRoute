@@ -2474,6 +2474,8 @@
     "tabConnections": "Connections",
     "tabLimits": "Limits",
     "tabBehaviour": "Behaviour",
+    "overrideCompressionEngines": "Override compression engines",
+    "overrideCompressionEnginesDesc": "Limit this key to selected engines when global compression is enabled. Leave the override off to inherit routing and global settings.",
     "accessEditorTitle": "Access & Permissions: {name}",
     "accessEditorDesc": "Configure model access, routing policies, rate limits, and access controls for this API key",
     "backToApiKeys": "Back to API Keys",

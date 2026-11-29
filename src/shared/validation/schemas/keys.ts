@@ -16,6 +16,7 @@ import {
 import { MAX_TIMER_TIMEOUT_MS } from "@/shared/utils/runtimeTimeouts";
 
 import { accessScheduleSchema } from "./misc.ts";
+import { keyCompressionEnginesSchema } from "../keyCompressionEngines.ts";
 
 // ──── API Key Schemas ────
 
@@ -203,6 +204,7 @@ export const updateKeyPermissionsSchema = z
     allowedEndpoints: z.array(z.string().trim().min(1).max(64)).max(20).optional(),
     streamDefaultMode: z.enum(["legacy", "json"]).optional(),
     compressionEnabled: z.boolean().optional(),
+    compressionEngines: keyCompressionEnginesSchema.optional(),
     codexServiceMode: z.enum(API_KEY_CODEX_SERVICE_MODES).optional(),
     allowAutoCombos: z.boolean().optional(),
     allowCcDiscoveryAliases: z.boolean().optional(),
@@ -271,6 +273,7 @@ export const updateKeyPermissionsSchema = z
       value.allowedEndpoints === undefined &&
       value.streamDefaultMode === undefined &&
       value.compressionEnabled === undefined &&
+      value.compressionEngines === undefined &&
       value.codexServiceMode === undefined &&
       value.allowAutoCombos === undefined &&
       value.allowCcDiscoveryAliases === undefined &&

@@ -230,6 +230,7 @@ import { calculateCostDetailed } from "@/lib/usage/costCalculator";
 import {
   createDisabledCompressionConfig,
   resolveCompressionSettings,
+  resolveKeyCompressionPlan,
 } from "./chatCore/compressionSettings.ts";
 import { isCompressionExcluded } from "../services/compression/exclusions.ts";
 import {
@@ -1604,10 +1605,15 @@ async function handleChatCoreInner({
       if (compressionHeader) {
         log?.debug?.("COMPRESSION", `x-omniroute-compression header: ${compressionHeader}`);
       }
+      const keyCompressionPlan = resolveKeyCompressionPlan(
+        config,
+        apiKeyInfo?.compressionEngines,
+        compressionHeader
+      );
       const connectionCacheOverride = resolveConnectionCacheOverride(
         credentials?.providerSpecificData
       );
-      const modeBeforeOutputTransform = selectCompressionStrategy(
+      const modeBeforeOutputTransform = keyCompressionPlan?.mode ?? selectCompressionStrategy(
         config,
         compressionComboKey,
         estimatedTokens,
@@ -1623,6 +1629,7 @@ async function handleChatCoreInner({
         compressionHeader
       );
       if (
+        !keyCompressionPlan &&
         modeBeforeOutputTransform === "stacked" &&
         !compressionComboApplied &&
         !config.compressionComboId &&
@@ -1720,7 +1727,7 @@ async function handleChatCoreInner({
       let adaptiveTelemetry:
         import("../services/compression/adaptiveCompression/types.ts").AdaptiveTelemetry | null =
         null;
-      const compressionPlan = selectCompressionPlan(
+      const compressionPlan = keyCompressionPlan ?? selectCompressionPlan(
         config,
         compressionComboKey,
         estimatedTokens,
@@ -1759,16 +1766,17 @@ async function handleChatCoreInner({
       if (
         mode === "stacked" &&
         compressionPlan.stackedPipeline.length > 0 &&
-        shouldRunResolvedPipeline({
+        (keyCompressionPlan || shouldRunResolvedPipeline({
           comboApplied: compressionComboApplied,
           comboIsDefault: defaultCompressionComboApplied,
           comboIdConfigured: Boolean(config.compressionComboId),
           adaptiveStagesApplied:
             (adaptiveTelemetry as { stagesApplied: string[] } | null)?.stagesApplied.length ?? 0,
-        })
+        }))
       ) {
         config = {
           ...config,
+          ...(keyCompressionPlan && { compressionComboId: null }),
           stackedPipeline: compressionPlan.stackedPipeline as CompressionConfig["stackedPipeline"],
         };
       }
