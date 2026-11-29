@@ -1,3 +1,4 @@
+import { MODEL_AVAILABILITY_EVIDENCE_ENABLED_FLAG } from "./featureFlagDefinitionsModelAvailability";
 import type { FeatureFlagDefinition } from "./featureFlagTypes";
 import { CLAUDE_CODE_META_FEATURE_FLAG_DEFINITIONS } from "./featureFlagDefinitionsClaudeCodeMeta";
 import { QUOTA_SELF_PANEL_FLAG } from "./featureFlagDefinitionsQuotaSelf";
@@ -47,4 +48,5 @@ export const EXTRA_FEATURE_FLAG_DEFINITIONS: FeatureFlagDefinition[] = [
   COMBO_REASONING_HOLDBACK_ENABLED_FLAG,
   COMBO_STREAM_CHECKPOINT_ENABLED_FLAG,
   RTK_STRUCTURAL_RENDERERS_ENABLED_FLAG,
+  MODEL_AVAILABILITY_EVIDENCE_ENABLED_FLAG,
 ];
