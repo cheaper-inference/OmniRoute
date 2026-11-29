@@ -17,6 +17,13 @@
 //                                       from the commits of the state file (history-archive.mjs);
 //                                       --bisections prints one line per bisection instead;
 //                                       --max-snapshots <n> allows more than 600 snapshot reads
+//   npm run queue -- approval-shadow --since <YYYY-MM-DD> [--until <YYYY-MM-DD>] [--base <branch>]
+//                            [--summary] [--max-snapshots <n>]
+//                                       plan A.1: one JSON line per entry of the queue label in
+//                                       those days, with its shadow approval tier (L0 to L3), the
+//                                       owner's and the queue's decision (approval-shadow.mjs);
+//                                       --summary prints the distribution, the agreement and the
+//                                       culprit-rate SPRT instead; writes nothing
 //   global: --repo <owner/repo>  (default: `gh repo view`)
 //
 // Token: `gh auth token` (execFile, never a shell). Reads state from contracts.STATE_BRANCH via
@@ -54,6 +61,7 @@ import {
   readArchive,
   summarizeBisections,
 } from "./history-archive.mjs";
+import { buildEntries, collectPulls, summarize } from "./approval-shadow.mjs";
 
 export const QUEUE_WORKFLOW = "omni-queue.yml";
 
@@ -95,13 +103,28 @@ export const USAGE = [
   "          [--bisections]                   one JSON line per bisection of those events instead",
   "          [--max-snapshots <n>]            allow a range that reads more than 600 snapshots",
   "                                           (one API request each, with your token)",
+  "  approval-shadow --since <YYYY-MM-DD> [--until <YYYY-MM-DD>] [--base <branch>] [--summary]",
+  "                                           one JSON line per queue-label entry of those UTC",
+  "                                           days: shadow approval tier L0 to L3 and what the",
+  "                                           owner and the queue decided (writes nothing);",
+  "                                           --summary: distribution, agreement and SPRT",
   "",
   "options:",
   "  --repo <owner/repo>                      repository (default: gh repo view)",
   "  -h, --help                               show this help",
 ].join("\n");
 
-const COMMANDS = ["status", "add", "remove", "pause", "resume", "bless", "why", "history"];
+const COMMANDS = [
+  "status",
+  "add",
+  "remove",
+  "pause",
+  "resume",
+  "bless",
+  "why",
+  "history",
+  "approval-shadow",
+];
 const VALUE_FLAGS = [
   "--base",
   "--limit",
@@ -112,7 +135,7 @@ const VALUE_FLAGS = [
   "--since",
   "--until",
 ];
-const BOOLEAN_FLAGS = ["--archive", "--bisections"];
+const BOOLEAN_FLAGS = ["--archive", "--bisections", "--summary"];
 const ALLOWED_FLAGS = {
   status: ["--base"],
   add: [],
@@ -130,6 +153,7 @@ const ALLOWED_FLAGS = {
     "--bisections",
     "--max-snapshots",
   ],
+  "approval-shadow": ["--base", "--since", "--until", "--summary", "--max-snapshots"],
 };
 
 class UsageError extends Error {}
@@ -750,6 +774,55 @@ async function cmdWhy(ctx) {
   return 0;
 }
 
+/**
+ * `approval-shadow` (plan A.1): every entry of the queue label on one base in the days asked
+ * for, classified in shadow (approval-shadow.mjs), as JSON lines on stdout; --summary prints one
+ * JSON object instead. Reads the pull requests through GraphQL and the queue's history from the
+ * state file's commits (the same budget as `history --archive`). Writes nothing.
+ */
+async function cmdApprovalShadow(ctx) {
+  const { gh, config, flags, out, err, now } = ctx;
+  const days = archiveDays({ ...flags, limit: undefined });
+  let base;
+  if (flags.base) base = requireManagedBase(config, flags.base);
+  else {
+    const { bases } = await discoverBases(ctx);
+    if (bases.length !== 1) {
+      throw new UsageError(`approval-shadow reads one base: pass --base (${bases.join(", ")})`);
+    }
+    [base] = bases;
+  }
+  const range = archiveRange(days);
+  const archive = await readArchive({ gh, base, ...days });
+  for (const warning of archive.warnings) err(`warning: ${warning}`);
+  const graphql = async (query, variables) => {
+    const res = await gh.request("POST", "/graphql", { body: { query, variables } });
+    if (res.data?.errors?.length) {
+      throw new Error(`GraphQL: ${res.data.errors.map((e) => e.message).join("; ")}`);
+    }
+    return res.data?.data ?? {};
+  };
+  const pulls = await collectPulls(graphql, {
+    owner: gh.owner,
+    repo: gh.repo,
+    base,
+    since: range.from,
+    until: range.to,
+    label: config.label,
+    today: now().slice(0, 10),
+  });
+  const partial = pulls.filter((p) => !p.timelineComplete).map((p) => `#${p.number}`);
+  if (partial.length) err(`warning: timeline cut at 250 events for ${partial.join(", ")}`);
+  const entries = buildEntries(pulls, archive.events, {
+    config,
+    since: range.from,
+    until: range.to,
+  });
+  if (flags.summary) out(JSON.stringify(summarize(entries), null, 2));
+  else for (const entry of entries) out(JSON.stringify(entry));
+  return 0;
+}
+
 // ───────────────────────────── entry ─────────────────────────────
 
 /**
@@ -830,6 +903,11 @@ export async function runCli(argv, deps = {}) {
         return await cmdDispatch(ctx, command);
       case "why":
         return await cmdWhy(ctx);
+      case "approval-shadow":
+        if (positionals.length) {
+          throw new UsageError("approval-shadow takes no positional arguments");
+        }
+        return await cmdApprovalShadow(ctx);
     }
   } catch (error) {
     if (error instanceof UsageError) {

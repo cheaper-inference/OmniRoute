@@ -1895,10 +1895,31 @@ npm run queue -- bless <base> --sha <sha> --reason <text>   # workflow_dispatch 
 npm run queue -- why <PR>                          # eligibility verdict and reasons
 npm run queue -- history [--base <branch>] [--limit <n>]
 npm run queue -- history --archive --since <YYYY-MM-DD> [--until <YYYY-MM-DD>] [--base <branch>] [--bisections] [--max-snapshots <n>]
+npm run queue -- approval-shadow --since <YYYY-MM-DD> [--until <YYYY-MM-DD>] [--base <branch>] [--summary] [--max-snapshots <n>]
 ```
 
 `add` only applies the label: the approval is recorded by the `approval` job, under the identity
 of whoever ran the command. It counts only if that login is in `approvers`.
+
+`approval-shadow` (`scripts/merge-queue/approval-shadow.mjs`) measures approval tiers in shadow. It
+changes nothing. It prints one JSON line for every entry of the queue label on the base in those UTC
+days, including entries whose label was later removed or whose batch went red. Each line has the
+PR, the head SHA the label approved, the batches, the red jobs when the PR was a culprit, the
+author and the head branch. The head branch is the only hint of the authoring session: no session
+id is recorded anywhere. Each line also has the tier the PR would fall in, with its reasons:
+
+- `L0` (a rule): only docs, changelog fragments or translated mirrors.
+- `L1` (AI review): a low-risk change.
+- `L2` (two AIs and a veto window): an existing test or allowlist changed, a medium-risk core
+  file, or more than 1,000 lines.
+- `L3` (a human): a protected path, quality gates and baselines, the route guard, credentials,
+  PII patterns, manifests and lockfiles, auth, crypto, migrations, policy documents, or a fork.
+
+The line ends with what was decided: `landed`, `culprit`, `owner-withdrew`, `relabeled`,
+`queue-removed`, `closed` or `open`, plus `protected-approved`. With `--summary` it prints the
+distribution, the agreement of L0 to L2 with those decisions, and Wald's sequential test on the
+culprit rate (2% against 5%, alpha = beta = 10%). It reads PRs through GraphQL and the history
+the same way as `history --archive`, under the same snapshot budget.
 
 What the read commands show:
 
