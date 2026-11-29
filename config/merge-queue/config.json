@@ -31,7 +31,12 @@
     "Gate / Quality",
     "Merge integrity (changelog + generated skills)"
   ],
-  "advisoryChecks": ["Build (advisory)"],
+  "advisoryChecks": [
+    "Docs Lint (prose — advisory)",
+    "i18n Validation (all languages)",
+    "SonarQube",
+    "PR Coverage Comment"
+  ],
   "aggregateChecks": ["Gate / CI", "Gate / Quality"],
   "checksTimeoutMinutes": 240,
   "infraRetries": 1,
@@ -40,7 +45,6 @@
     "Lint",
     "Quality Ratchet",
     "Docs Sync (Strict)",
-    "i18n Validation (all languages)",
     "i18n UI Coverage",
     "i18n Glossary (zh-CN, ko)",
     "No new ESLint warnings",

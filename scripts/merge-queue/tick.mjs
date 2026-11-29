@@ -459,6 +459,21 @@ function couldNotRun(check, error) {
 /** Eligibility reasons caused by the batch itself: never a reason to drop one of its PRs. */
 const SELF_REASONS = new Set(["in-flight", "shadow-processed", "parked"]);
 
+/**
+ * The withdrawals (revalidate `dropped[].code`) that merge what a bisection has left without a
+ * verdict into one segment: the author took the PR out (queue label removed, PR closed unmerged)
+ * or pushed to it (head moved since it joined the batch). Those are how a known culprit leaves; in
+ * the red batches recorded so far every culprit withdrawn on the way left by one of them. Any
+ * other reason (a block label, a re-label by a non-approver, a conflict, a retarget, a merge by
+ * another path, another eligibility rule) only drops the PR from its segment, as before.
+ */
+const LEFTOVER_MERGING_WITHDRAWALS = new Set(["queue-label-removed", "closed", "head-moved"]);
+
+/** @param {string|null|undefined} code  a revalidate `dropped[].code` @returns {boolean} */
+export function withdrawalMergesLeftover(code) {
+  return LEFTOVER_MERGING_WITHDRAWALS.has(code);
+}
+
 const head12 = (sha) => String(sha ?? "").slice(0, 12);
 const prNumbers = (prs) => (prs ?? []).map((pr) => pr.n);
 const formatPrs = (prs) =>
@@ -547,6 +562,26 @@ function failedChecksOf(failures) {
     seen.set(`${name}\n${conclusion}`, { name, conclusion });
   }
   return [...seen.values()];
+}
+
+/**
+ * The `advisoryFailures` field of a verdict event (checks-green, checks-red): the failed checks
+ * of config.advisoryChecks the verdict ignored (`advisory`, checks.evaluateChecks), as
+ * failedChecksOf names them; no field when none failed.
+ */
+function advisoryFields(advisory) {
+  return advisory?.length ? { advisoryFailures: failedChecksOf(advisory) } : {};
+}
+
+/**
+ * `detail` of a verdict event followed by the failed advisory checks the verdict ignored
+ * ("…; advisory failure ignored: a, b"), or `detail` as it is when none failed.
+ */
+function withAdvisory(detail, advisory) {
+  if (!advisory?.length) return detail;
+  const names = [...new Set(advisory.map((run) => run.name))];
+  const ignored = `advisory failure ignored: ${jobList(names)}`;
+  return detail ? `${detail}; ${ignored}` : ignored;
 }
 
 /**
@@ -1544,9 +1579,9 @@ class Tick {
         this.leaveLandingStage(f);
         return;
       case "green":
-        return this.onGreen(f);
+        return this.onGreen(f, verdict.advisoryFailures ?? []);
       case "red":
-        return this.onRed(f, verdict.failures ?? []);
+        return this.onRed(f, verdict.failures ?? [], verdict.advisoryFailures ?? []);
       case "timeout": {
         // "no-ci-run": GitHub never started CI for the candidate (skip marker, nothing triggered).
         const noRun = verdict.reason === "no-ci-run";
@@ -1582,7 +1617,7 @@ class Tick {
     ].slice(0, BASE_CHECK_LIMIT);
   }
 
-  async onGreen(f) {
+  async onGreen(f, advisory = []) {
     const seen = this.hasEvent(
       (e) => e.type === "checks-green" && e.batchId === f.batchId && e.sha === f.candidateSha
     );
@@ -1593,7 +1628,11 @@ class Tick {
         batchId: f.batchId,
         prs: prNumbers(f.prs),
         sha: f.candidateSha,
-        detail: flaky ? `green after re-running ${jobList(f.rerun.jobs)} (flaky)` : undefined,
+        detail: withAdvisory(
+          flaky ? `green after re-running ${jobList(f.rerun.jobs)} (flaky)` : undefined,
+          advisory
+        ),
+        ...advisoryFields(advisory),
         ...this.verdictAfterRerun(f, flaky ? f.rerun.jobs : null),
       });
     }
@@ -1633,9 +1672,10 @@ class Tick {
    * Read errors propagate (the tick fails and the next one retries; nothing is dropped blindly).
    * @param {PrRef[]} prs
    * @returns {Promise<{valid: PrRef[], frozen: string|null,
-   *   dropped: {pr: PrRef, why: string, mergedAtHead: boolean}[]}>}
+   *   dropped: {pr: PrRef, why: string, code: string, mergedAtHead: boolean}[]}>}
    *   frozen = the base is under an open release-freeze; mergedAtHead = another path merged the
-   *   PR at exactly the head this batch tested
+   *   PR at exactly the head this batch tested; code = why as a code ("already-merged", "closed",
+   *   "head-moved", "base-changed", "queue-label-removed", or the eligibility codes as in why)
    */
   async revalidate(prs) {
     const valid = [];
@@ -1651,22 +1691,35 @@ class Tick {
     for (const pr of prs) {
       const snap = await this.snapshotPull(pr.n, { greenCheck: false });
       let why = null;
-      if (snap.merged) why = "already merged";
-      else if (snap.state !== "open") why = "closed";
-      else if (snap.headSha !== pr.head) why = `head moved to ${head12(snap.headSha)}`;
-      // Retargeted mid-CI: eligibility (managed base, freeze) would judge the NEW base.
-      else if (snap.baseRef !== this.base) why = `base changed to ${snap.baseRef}`;
-      else if (!snap.labels.includes(this.config.label)) why = "queue label removed";
-      else {
+      let code = null;
+      if (snap.merged) {
+        why = "already merged";
+        code = "already-merged";
+      } else if (snap.state !== "open") {
+        why = "closed";
+        code = "closed";
+      } else if (snap.headSha !== pr.head) {
+        why = `head moved to ${head12(snap.headSha)}`;
+        code = "head-moved";
+      } else if (snap.baseRef !== this.base) {
+        // Retargeted mid-CI: eligibility (managed base, freeze) would judge the NEW base.
+        why = `base changed to ${snap.baseRef}`;
+        code = "base-changed";
+      } else if (!snap.labels.includes(this.config.label)) {
+        why = "queue label removed";
+        code = "queue-label-removed";
+      } else {
         const verdict = this.m.eligibility.evaluateEligibility(snap, ctx);
         const reasons = (verdict.reasons ?? []).filter((r) => !SELF_REASONS.has(r.code));
         const freeze = reasons.find((r) => r.code === "base-frozen");
         if (freeze) frozen = frozen ?? (freeze.detail || "release-freeze open");
         const blocking = reasons.filter((r) => r.code !== "base-frozen");
         if (blocking.length) why = blocking.map((r) => r.code).join(", ");
+        code = why;
       }
-      if (why) dropped.push({ pr, why, mergedAtHead: snap.merged && snap.headSha === pr.head });
-      else valid.push(pr);
+      if (why) {
+        dropped.push({ pr, why, code, mergedAtHead: snap.merged && snap.headSha === pr.head });
+      } else valid.push(pr);
     }
     return { valid, dropped, frozen };
   }
@@ -2919,7 +2972,7 @@ class Tick {
     return { rerun: rerunState(rerun), ...this.verdictAfterRerun(f, jobs) };
   }
 
-  async onRed(f, failures) {
+  async onRed(f, failures, advisory = []) {
     const waited = await this.waitForRerun(f, failures);
     if (waited === "wait") return;
     const names = failures.map((run) => run.name).join(", ") || "unknown";
@@ -2939,8 +2992,9 @@ class Tick {
       this.event("checks-red", {
         batchId: f.batchId,
         sha: f.candidateSha,
-        detail: `base-check red: ${names}`,
+        detail: withAdvisory(`base-check red: ${names}`, advisory),
         failedChecks: failedChecksOf(failures),
+        ...advisoryFields(advisory),
         rerun: rerunState(null),
       });
       // A job that hits its time limit on the bare base is a failure of that job on the base,
@@ -2974,8 +3028,9 @@ class Tick {
       batchId: f.batchId,
       prs: prNumbers(f.prs),
       sha: f.candidateSha,
-      detail: noRerun ? `${names}; ${noRerun}` : names,
+      detail: withAdvisory(noRerun ? `${names}; ${noRerun}` : names, advisory),
       failedChecks: failedChecksOf(failures),
+      ...advisoryFields(advisory),
       ...this.redRerunFields(f, waited, rerun),
     });
     if (rerun.skipped) this.note(`${f.batchId}: ${rerun.skipped}`);
@@ -3695,15 +3750,38 @@ class Tick {
     if (prs.length === 1) {
       return this.dequeueCulprit(prs[0], failures, candidateSha, batchId, culpritContext);
     }
-    const started = this.m.bisect.startBisection(prs, batchId, { hang: hang.length > 0 });
+    // Before the first split the whole batch is re-read, once: its verdict took a CI run and maybe
+    // a re-run, time enough for an author to take a known culprit out. A PR that left is out of
+    // the bisection. When one left by its author's hand (withdrawalMergesLeftover: label removed,
+    // closed, pushed to), it may be what made the batch red: the rest is tested whole first, as
+    // one segment. Otherwise (nobody left, or only for another reason) the rest starts in halves
+    // as before, and the first half is not read a second time.
+    const { valid, dropped } = await this.revalidate(prs);
+    const withdrawn = dropped.map((d) => d.pr);
+    const merging = dropped.filter((d) => withdrawalMergesLeftover(d.code)).map((d) => d.pr);
+    const started = valid.length
+      ? this.m.bisect.startBisection(valid, batchId, {
+          hang: hang.length > 0,
+          split: merging.length === 0 && valid.length > 1,
+        })
+      : null;
     this.s.counters.bisections += 1;
+    const gone = withdrawn.length ? `${formatPrs(withdrawn)} withdrawn, ` : "";
+    const next = started
+      ? `testing ${formatPrs(started.segments[0])} first`
+      : "nothing left to test";
     this.event("bisect-split", {
       batchId,
       prs: prNumbers(prs),
       sha: candidateSha,
-      detail: `batch of ${prs.length} red: testing ${formatPrs(started.segments[0])} first`,
+      detail: `batch of ${prs.length} red: ${gone}${next}`,
     });
-    return this.composeSegments(started);
+    this.recordWithdrawn(dropped, batchId);
+    if (!started) return this.note(`bisection of ${batchId} finished`);
+    return this.composeSegments(started, {
+      checked: true,
+      mergedAfter: merging.length ? merging : null,
+    });
   }
 
   async dequeueCulprit(
@@ -3795,11 +3873,21 @@ class Tick {
    * same PRs composed again: recompose, compositionMismatch) is recorded on it, and so is
    * `segmentOf` ({rootBatchId}): the root batch of a discarded segment composed again without its
    * bisection (compositionMismatch), which the event still names as a segment of that root.
+   * `mergedAfter` (the PRs whose withdrawal made this segment hold everything its bisection had
+   * left without a verdict: mergeLeftover, or the re-read of the root batch in onPrRed) is named
+   * on the event too, in its detail and in its `mergedAfter` field.
    */
   async composeAndPush(
     prs,
     bisect,
-    { onto = null, lane = null, held = null, recomposed = false, segmentOf = null } = {}
+    {
+      onto = null,
+      lane = null,
+      held = null,
+      recomposed = false,
+      segmentOf = null,
+      mergedAfter = null,
+    } = {}
   ) {
     this.s.counters.batchSeq += 1;
     const batchId = batchIdFor(this.s.counters.batchSeq);
@@ -3916,10 +4004,12 @@ class Tick {
         `${included.length} PR(s) on ${head12(result.baseSha ?? baseSha)}${stackNote}` +
         windowNote +
         (held ? `; ${held}` : "") +
+        (mergedAfter ? `; merged leftover: ${formatPrs(mergedAfter)} withdrawn` : "") +
         (stacked.length ? `; stacked ${formatPrs(stacked)} (no merge commit of their own)` : "") +
         (excluded.length ? `; excluded ${excluded.join(", ")}` : ""),
       labeledAt: approvalTimes(included),
       ...this.batchStartedFields(bisect ?? segmentOf, lane, recomposed),
+      ...(mergedAfter ? { mergedAfter: prNumbers(mergedAfter) } : {}),
     });
     this.note(`${batchId}: pushed ${formatPrs(included)} as ${ref}`);
     return true;
@@ -3953,6 +4043,12 @@ class Tick {
    */
   async withdrawStale(prs, batchId) {
     const { valid, dropped } = await this.revalidate(prs);
+    this.recordWithdrawn(dropped, batchId);
+    return valid;
+  }
+
+  /** The `pr-dequeued` event and the log line of each PR revalidate `dropped` (withdrawStale). */
+  recordWithdrawn(dropped, batchId) {
     for (const { pr, why } of dropped) {
       this.event("pr-dequeued", {
         batchId: batchId ?? undefined,
@@ -3961,7 +4057,6 @@ class Tick {
       });
       this.note(`#${pr.n} left the batch before composition: ${why}`);
     }
-    return valid;
   }
 
   /**
@@ -3983,26 +4078,74 @@ class Tick {
    * Compose the next bisection segment; PRs withdrawn since the split are left out and segments
    * with nothing composable are skipped. `checked` = segments[0] was just revalidated;
    * `recomposed` = segments[0] is a segment composed before (recompose): only its own candidate
-   * is recorded as recomposed, never a later segment this call moves on to.
+   * is recorded as recomposed, never a later segment this call moves on to. When the re-read of
+   * segments[0] finds a PR withdrawn by label, close or push (withdrawalMergesLeftover) and there
+   * is something to merge behind it, the leftover is composed as one segment (mergeLeftover); a
+   * PR withdrawn for any other reason only leaves segments[0]. `mergedAfter` = segments[0]
+   * already is such a leftover (onPrRed: PRs withdrawn before the first split); like `recomposed`
+   * it marks that candidate only.
    */
-  async composeSegments(bisect, { onto = null, checked = false, recomposed = false } = {}) {
+  async composeSegments(
+    bisect,
+    { onto = null, checked = false, recomposed = false, mergedAfter = null } = {}
+  ) {
     let current = bisect;
     let fresh = checked;
     let again = recomposed;
+    let merged = mergedAfter;
     while (current && current.segments.length) {
-      const segment = fresh
-        ? current.segments[0]
-        : await this.withdrawStale(current.segments[0], current.rootBatchId);
+      let segment = current.segments[0];
+      let leaving = [];
+      if (!fresh) {
+        const { valid, dropped } = await this.revalidate(segment);
+        this.recordWithdrawn(dropped, current.rootBatchId);
+        segment = valid;
+        leaving = dropped.filter((d) => withdrawalMergesLeftover(d.code)).map((d) => d.pr);
+      }
+      // Only when there is something to merge: what is left of segments[0] and one waiting
+      // segment, or two waiting segments. A segment emptied with one segment behind it is no merge.
+      const waiting = current.segments.length - 1;
+      if (leaving.length && waiting > (segment.length ? 0 : 1)) {
+        ({ current, segment, merged } = await this.mergeLeftover(current, segment, leaving));
+      }
       fresh = false;
       if (segment.length) {
         const next = { ...current, segments: [segment, ...current.segments.slice(1)] };
-        if (await this.composeAndPush(segment, next, { onto, recomposed: again })) return;
+        const marks = { onto, recomposed: again, mergedAfter: merged };
+        if (await this.composeAndPush(segment, next, marks)) return;
       }
       again = false;
+      merged = null;
       current =
         current.segments.length > 1 ? { ...current, segments: current.segments.slice(1) } : null;
     }
     this.note(`bisection of ${bisect.rootBatchId} finished`);
+  }
+
+  /**
+   * A PR of the segment about to be composed was withdrawn by label, close or push (`withdrawn`,
+   * withdrawalMergesLeftover; `kept` = what the re-read left of `bisect.segments[0]`) while
+   * other segments wait behind it. That segment is part of the red set the bisection is narrowing
+   * down, so the PR that left may be what made it red: the red verdicts that split the batch no
+   * longer say where a culprit is. Everything without a verdict (`kept` and the waiting
+   * segments, re-read too, in the order of the root batch) becomes ONE segment and gets one
+   * candidate run instead of one per leftover half. Green: it all lands and the
+   * bisection ends with no culprit. Red: advanceBisection splits it in halves, as after any red
+   * segment. Nothing is stored about the merge: the state is an ordinary one-segment bisection.
+   * A read that fails is no withdrawal: revalidate throws, the tick fails and the next one reads
+   * again.
+   * @returns {Promise<{current: BisectState, segment: PrRef[], merged: PrRef[]}>}  merged =
+   *   `withdrawn`, the PRs whose withdrawal from segments[0] caused the merge
+   */
+  async mergeLeftover(bisect, kept, withdrawn) {
+    const waiting = bisect.segments.slice(1);
+    const rest = await this.withdrawStale(waiting.flat(), bisect.rootBatchId);
+    const segment = [...kept, ...rest];
+    this.note(
+      `bisection of ${bisect.rootBatchId}: ${formatPrs(withdrawn)} withdrawn from the red set; ` +
+        `the ${waiting.length + 1} pending segments are composed as one`
+    );
+    return { current: { ...bisect, segments: [segment] }, segment, merged: withdrawn };
   }
 
   /**
@@ -4156,6 +4299,7 @@ class Tick {
         eligible,
         reasons: verdict.reasons ?? [],
         labeledAt: verdict.approval?.labeledAt ?? null,
+        waitsOn: eligible ? null : eligibilityModule.waitsOn(pr, verdict, ctx),
       });
       if (eligible) candidates.push({ pr, eligibility: verdict });
     }
