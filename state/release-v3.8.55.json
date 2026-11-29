@@ -3,76 +3,35 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b101",
+    "batchId": "b102",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b101-4058bd6b8320",
-    "candidateSha": "4058bd6b8320f1b7e297ec4a1b86bb070ff19af1",
-    "baseSha": "1757b56bee97060a145285fcb87b0877281c68e1",
-    "treeSha": "94465624a6f5e4b16765a5289d62e1b7d810b2ea",
+    "candidateRef": "omni-queue/release-v3.8.55/b102-b26a61612069",
+    "candidateSha": "b26a616120692d445e5808dd374dfc27c4513d00",
+    "baseSha": "4058bd6b8320f1b7e297ec4a1b86bb070ff19af1",
+    "treeSha": "3239b671d2800b34d26c7986a7ce770e33d83b6f",
     "prs": [
       {
-        "n": 21473,
-        "head": "c78a12d471d281d4e79ca60a0d8f005397c7304c",
-        "title": "fix(dashboard): validate the BigQuery log-export destination before creating it and list every error",
+        "n": 21699,
+        "head": "0be220100792005240a49d6be3a2da3f9f17e46b",
+        "title": "feat(merge-queue): name the suspects of a red batch on its checks-red event, as a hint",
         "author": "diegosouzapw",
-        "labeledAt": "2026-11-28T13:04:42Z"
-      },
-      {
-        "n": 21403,
-        "head": "0a40f8b0ac47f520258568debbc6311f689797d9",
-        "title": "fix(ci): require synced llm.txt mirrors in the PR that changes the root llm.txt",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-28T13:53:25Z"
-      },
-      {
-        "n": 21450,
-        "head": "1fc7176a97cd890a0dda01309fd313e94bf9de6d",
-        "title": "fix(dashboard): create the Add webhook draft disabled and delete it on every close path",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-28T15:24:32Z"
+        "labeledAt": "2026-11-29T17:02:45Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-11-29T17:50:56.651Z",
+    "stage": "testing",
+    "startedAt": "2026-11-29T18:47:21.731Z",
     "attempts": 0,
-    "bisect": {
-      "rootBatchId": "b99",
-      "segments": [
-        [
-          {
-            "n": 21473,
-            "head": "c78a12d471d281d4e79ca60a0d8f005397c7304c",
-            "title": "fix(dashboard): validate the BigQuery log-export destination before creating it and list every error",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-28T13:04:42Z"
-          },
-          {
-            "n": 21403,
-            "head": "0a40f8b0ac47f520258568debbc6311f689797d9",
-            "title": "fix(ci): require synced llm.txt mirrors in the PR that changes the root llm.txt",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-28T13:53:25Z"
-          },
-          {
-            "n": 21450,
-            "head": "1fc7176a97cd890a0dda01309fd313e94bf9de6d",
-            "title": "fix(dashboard): create the Add webhook draft disabled and delete it on every close path",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-28T15:24:32Z"
-          }
-        ]
-      ],
-      "culprits": [],
-      "landed": [
-        21479,
-        21405
-      ],
-      "steps": 1,
-      "hang": false
-    },
-    "landAttempts": 1
+    "bisect": null,
+    "lane": "hotfix"
   },
   "baseChecks": [
+    {
+      "baseSha": "4058bd6b8320f1b7e297ec4a1b86bb070ff19af1",
+      "ref": "omni-queue/release-v3.8.55/b101-4058bd6b8320",
+      "status": "green",
+      "startedAt": "2026-11-29T17:50:56.651Z",
+      "signatures": []
+    },
     {
       "baseSha": "1757b56bee97060a145285fcb87b0877281c68e1",
       "ref": "omni-queue/release-v3.8.55/b100-1757b56bee97",
@@ -135,13 +94,6 @@
       "status": "green",
       "startedAt": "2026-11-29T06:07:35.480Z",
       "signatures": []
-    },
-    {
-      "baseSha": "507308b8a362544d95e8ba1917430271c664f6fc",
-      "ref": "omni-queue/release-v3.8.55/b90-507308b8a362",
-      "status": "green",
-      "startedAt": "2026-11-29T04:45:11.100Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -166,78 +118,15 @@
     }
   },
   "counters": {
-    "batchSeq": 101,
-    "ciRuns": 107,
-    "landedPrs": 119,
-    "landedBatches": 49,
+    "batchSeq": 102,
+    "ciRuns": 108,
+    "landedPrs": 122,
+    "landedBatches": 50,
     "redBatches": 20,
     "bisections": 8,
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-11-26T18:30:07.995Z",
-      "type": "batch-started",
-      "batchId": "b56",
-      "prs": [
-        21314,
-        21305,
-        21249,
-        20805,
-        21287,
-        21108,
-        21280,
-        21289
-      ],
-      "sha": "c003c973a8d981439f151c158d057e44be18bf82",
-      "detail": "8 PR(s) on 3be0e516321a; window 8",
-      "labeledAt": {
-        "20805": "2026-11-26T17:34:26Z",
-        "21108": "2026-11-26T17:37:16Z",
-        "21249": "2026-11-26T17:34:25Z",
-        "21280": "2026-11-26T17:37:22Z",
-        "21287": "2026-11-26T17:34:31Z",
-        "21289": "2026-11-26T17:38:18Z",
-        "21305": "2026-11-26T17:33:39Z",
-        "21314": "2026-11-26T17:18:26Z"
-      },
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45876223060"
-    },
-    {
-      "at": "2026-11-26T19:46:07.009Z",
-      "type": "checks-green",
-      "batchId": "b56",
-      "prs": [
-        21314,
-        21305,
-        21249,
-        20805,
-        21287,
-        21108,
-        21280,
-        21289
-      ],
-      "sha": "c003c973a8d981439f151c158d057e44be18bf82",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45886043085"
-    },
-    {
-      "at": "2026-11-26T19:46:32.160Z",
-      "type": "land-blessed",
-      "batchId": "b56",
-      "prs": [
-        21314,
-        21305,
-        21249,
-        20805,
-        21287,
-        21108,
-        21280,
-        21289
-      ],
-      "sha": "c003c973a8d981439f151c158d057e44be18bf82",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45886043085"
-    },
     {
       "at": "2026-11-26T19:46:34.712Z",
       "type": "landed",
@@ -2828,12 +2717,47 @@
       ],
       "sha": "4058bd6b8320f1b7e297ec4a1b86bb070ff19af1",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46296495027"
+    },
+    {
+      "at": "2026-11-29T18:42:39.782Z",
+      "type": "land-blessed",
+      "batchId": "b101",
+      "prs": [
+        21473,
+        21403,
+        21450
+      ],
+      "sha": "4058bd6b8320f1b7e297ec4a1b86bb070ff19af1",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46296495027"
+    },
+    {
+      "at": "2026-11-29T18:42:42.469Z",
+      "type": "landed",
+      "batchId": "b101",
+      "prs": [
+        21473,
+        21403,
+        21450
+      ],
+      "sha": "4058bd6b8320f1b7e297ec4a1b86bb070ff19af1",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46296495027"
+    },
+    {
+      "at": "2026-11-29T18:47:24.641Z",
+      "type": "batch-started",
+      "batchId": "b102",
+      "prs": [
+        21699
+      ],
+      "sha": "b26a616120692d445e5808dd374dfc27c4513d00",
+      "detail": "1 PR(s) on 4058bd6b8320; lane hotfix",
+      "labeledAt": {
+        "21699": "2026-11-29T17:02:45Z"
+      },
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46296495027"
     }
   ],
-  "updatedAt": "2026-11-29T18:42:36.663Z",
-  "batchWindow": 3,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-11-29T18:42:36.663Z"
-  }
+  "updatedAt": "2026-11-29T18:47:26.468Z",
+  "batchWindow": 3
 }
