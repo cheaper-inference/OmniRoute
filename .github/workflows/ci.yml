@@ -1284,6 +1284,11 @@ jobs:
           install-scripts-profile: ci-bun-gates
           # PR acceleration is not release-candidate provenance.
           cache: ${{ github.event_name == 'pull_request' }}
+      # #21014: npm-ci-retry above already provisions the exact lockfile-pinned
+      # bun@1.4.2 binary via @oven/bun-* optionalDependencies (AGENTS.md:348) —
+      # never execute remote install scripts or unpinned global installs.
+      - name: Verify lockfile-pinned Bun binary
+        run: npx --no-install bun --version
       - run: npm run test:bun:db
 
   test-vitest:
