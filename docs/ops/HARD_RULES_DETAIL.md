@@ -76,7 +76,7 @@ other sessions' worktrees untouched, and end on the branch you started on (the a
 PII redaction/sanitization is **opt-in — never on by default**. OmniRoute proxies for
 self-hosted/local LLMs where the operator owns the data, so mutating request/response payloads
 by default would silently corrupt legitimate traffic. The two data-mutating PII feature flags
-**MUST** keep `defaultValue: "false"` in `src/shared/constants/featureFlagDefinitions.ts`:
+**MUST** keep `defaultValue: "false"` in `src/shared/constants/featureFlags/<KEY>.ts`:
 `PII_REDACTION_ENABLED` (request-side) and `PII_RESPONSE_SANITIZATION` (response + streaming).
 All three application points — `src/lib/guardrails/piiMasker.ts` (request guardrail),
 `src/lib/piiSanitizer.ts` (response), `src/lib/streamingPiiTransform.ts` (SSE) — are gated on
