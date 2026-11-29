@@ -62,42 +62,40 @@ release action and does not change `RADAR_ENABLED` or the independent feed-sync 
 
 ---
 
-## Flag: `RADAR_ENABLED` (default off)
+<a id="flag-radar_enabled-default-off"></a>
 
-Radar is gated end-to-end by the `RADAR_ENABLED` feature flag
+## Flag: `RADAR_ENABLED` (screens on by default; sync opt-in)
+
+The `RADAR_ENABLED` feature flag shows the Radar screens by default
 (`src/shared/constants/featureFlagDefinitions.ts`, category `policies`,
-`defaultValue: "false"`).
+`defaultValue: "true"`). Feed downloads require separate consent.
 
-**When the flag is off, the surface does not exist:**
+**When the flag is explicitly off:**
 
-- All `/api/radar/*` endpoints, including local model-state reads and writes,
-  return `404` before touching any Radar module.
-- The dashboard screens (`/dashboard/radar`, `/dashboard/radar/setup`,
-  `/dashboard/radar/combos`, `/dashboard/radar/offers`, `/dashboard/radar/intel`) render
-  `notFound()`.
+- Radar API reads and writes return `404` before authentication, including
+  the local model-state endpoints.
+- The Radar catalog, combos, offers, and Intel pages render `notFound()`.
+  Guided setup shows a flag-disabled message when it tries to load a provider.
 - `getRadarCatalog()` (`src/lib/radar/index.ts`) returns the untouched baseline —
   same entry count, same values, every entry tagged `origin: "baseline"` — and never
   reads the feed cache.
-- No Radar network call is ever made; each sync module returns `{ status: "disabled" }`
-  before touching `fetch`.
-
-This is a strict superset gate: flipping the flag on unlocks the _screens_, nothing
-more. It does not upload data, does not start a background sync, and does not change
-routing or model selection — see the separate opt-in below.
+- Each sync module returns `{ status: "disabled" }` before contacting the feed service.
 
 ---
 
 ## Data sync is a SEPARATE opt-in — the privacy promise
 
-Turning `RADAR_ENABLED` on only unlocks the UI. Syncing the feed requires a second,
-independent opt-in stored in `radar_settings.opt_in` (`src/lib/db/radar.ts`,
-migration `136_radar_cache_settings.sql`). `syncRadar()` checks the flag _and_ the
-opt-in before making any network call:
+The sync opt-in is stored in `radar_settings.opt_in` (`src/lib/db/radar.ts`,
+migration `136_radar_cache_settings.sql`). `syncRadar()` checks the flag and
+consent before contacting the feed service:
 
 ```
 Flag off      → { status: "disabled" }   — no network call
 Opt-in false  → { status: "opt_out" }    — no network call
 ```
+
+Before opt-in, the scheduler stays idle, the catalog serves the release baseline,
+and the feed readers withhold cached data and metadata.
 
 When the flag and opt-in are on, server-side sync downloads the published Radar feeds
 over HTTPS. The catalog request uses `x-omniroute-radar-schema: 2`. Self-hosters can
@@ -128,18 +126,18 @@ OmniRoute keeps private.
 
 ## End-to-end activation and guided setup
 
-1. Enable `RADAR_ENABLED` on the local OmniRoute installation.
-2. Open `/dashboard/radar` and select **Keep the catalog updated**. The browser
-   saves consent with `POST /api/radar/settings` and `{ optIn: true }`.
-3. Let the page sync the catalog or select **Sync now**, then confirm the displayed
+1. Open `/dashboard/radar` and select **Keep the catalog updated**, or accept
+   live updates on `/dashboard/free-tiers`. Both actions save consent with
+   `POST /api/radar/settings` and `{ optIn: true }`.
+2. Let the page sync the catalog or select **Sync now**, then confirm the displayed
    version and fetch time. An authenticated `GET /api/radar/status` shows opt-in
    and the cache state for each feed. `POST /api/radar/sync-all` can refresh all feeds.
-4. Open `/dashboard/radar/setup?provider=<provider>` and follow the provider's
+3. Open `/dashboard/radar/setup?provider=<provider>` and follow the provider's
    setup guide. Save your connection through the Providers dashboard, return to
    Radar, and select **Test connection**.
-5. Open `/dashboard/radar/combos` once compatible provider connections are active.
+4. Open `/dashboard/radar/combos` once compatible provider connections are active.
    Review the suggested family and create a combo.
-6. Reload Radar and the setup page to confirm opt-in, the cached catalog, and the
+5. Reload Radar and the setup page to confirm opt-in, the cached catalog, and the
    provider connection persist.
 
 ## Private admin-panel link
@@ -556,7 +554,7 @@ in `reason`.
 Two triggers keep the referrals cache warm, both independent of the catalog's own
 24h cadence:
 
-- **Sync-on-read** — `GET /api/radar/referrals` itself calls `syncRadarReferrals()`
+- **Sync-on-read** — after opt-in, `GET /api/radar/referrals` calls `syncRadarReferrals()`
   inline whenever the cache is missing or at least `REFERRALS_STALE_MS` old (6h,
   `shouldSyncReferralsOnRead()`), before serving the response. This is what makes fixed
   links "always current" for the very next dashboard load, without waiting on any
@@ -569,9 +567,8 @@ Two triggers keep the referrals cache warm, both independent of the catalog's ow
 
 ### Accessor
 
-`src/lib/radar/index.ts` exports two read-only accessors, both never throwing (same
-defensive contract as `getRadarCatalog()` — flag off, no cache, or a corrupt cached
-payload all resolve to the empty shape instead of an error):
+`src/lib/radar/index.ts` exports two read-only accessors. They return empty results
+when the flag is off, sync has no consent, or the cache is missing or invalid.
 
 - `getRadarReferrals()` → `{ fixed: RadarReferral[], campaigns: RadarReferral[] }`,
   reading from `radar_referrals_cache` (via `getRadarReferralsCache()`) and validating
@@ -631,7 +628,7 @@ Loose coupling, by design:
 - With `RADAR_ENABLED` off, the fetch 404s, `referralUrl` stays `null`, and
   `resolveProviderHeaderLink()` returns the static catalog `website` unchanged — the
   provider page is byte-identical to before this feature existed. Same outcome when
-  there is no cache yet or no default referral for that specific provider.
+  sync has no consent, the cache is missing, or there is no default referral for that provider.
 - When a default referral does apply, `ProviderPageHeader` receives `isReferralLink`
   and shows the same discreet note/tooltip as the Kimi partner link (reusing the
   `providers.kimiPartnerLinkNote` key) — never a new, separate visual treatment.
@@ -653,8 +650,7 @@ service without touching client code:
 3. Set `RADAR_FEED_URL` to the new base URL and `RADAR_FEED_PUBKEY` to the matching
    public key (base64-DER SPKI or PEM) — see the
    [env var reference](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
-4. Enable `RADAR_ENABLED` and opt in via `POST /api/radar/settings`
-   (`{ optIn: true }`).
+4. With the Radar screens enabled, opt in via `POST /api/radar/settings` (`{ optIn: true }`).
 
 No other code changes are required — `verifyFeedBytes()` picks up the override
 automatically (`getFeedPublicKeys()` in `src/lib/radar/pinnedKeys.ts`), and version

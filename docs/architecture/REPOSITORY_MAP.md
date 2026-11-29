@@ -231,6 +231,9 @@ src/
 API routes follow `Route → CORS → Zod validation → optional auth → policy → handler`; see
 [ARCHITECTURE.md](ARCHITECTURE.md) and [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
+The Radar screens are visible by default. Feed sync starts after consent from the
+Radar or Free Tiers screen. See [Radar activation](../frameworks/RADAR.md#flag-radar_enabled-default-off).
+
 ### `src/lib/` — server libraries
 
 Roughly 90 subfolders plus about 90 top-level modules. Main groups:

@@ -99,7 +99,11 @@ test("Intel sync caches an empty supporter identity", async () => {
 });
 
 test("Intel accessor serves a community-tier cache with no supporter identity", () => {
-  const result = getRadarIntel({ getFlag: () => true, getCache: () => intelCache });
+  const result = getRadarIntel({
+    getFlag: () => true,
+    getSettings: () => ({ optIn: true }),
+    getCache: () => intelCache,
+  });
   assert.equal(result.intel?.version, version);
   assert.deepEqual(result.meta, { version, tier: "community", fetchedAt });
 });

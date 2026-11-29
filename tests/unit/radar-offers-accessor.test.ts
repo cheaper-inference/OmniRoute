@@ -28,10 +28,17 @@ test("offers accessor fails closed for missing, malformed, or corrupt cache", ()
     { version: "x", tier: "live", payload: "not-json", fetchedAt: "now" },
     { version: "x", tier: "community", payload: "{}", fetchedAt: "now" },
   ]) {
-    assert.deepEqual(getRadarOffers({ getFlag: () => true, getCache: () => cache }), {
-      offers: [],
-      meta: null,
-    });
+    assert.deepEqual(
+      getRadarOffers({
+        getFlag: () => true,
+        getSettings: () => ({ optIn: true }),
+        getCache: () => cache,
+      }),
+      {
+        offers: [],
+        meta: null,
+      }
+    );
   }
 });
 
@@ -39,6 +46,7 @@ test("offers accessor revalidates the cache and removes expired entries", async 
   const payload = await fixturePayload();
   const result = getRadarOffers({
     getFlag: () => true,
+    getSettings: () => ({ optIn: true }),
     getCache: () => ({
       version: "2026.08.09.1",
       tier: "community",
