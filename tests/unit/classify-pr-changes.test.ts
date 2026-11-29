@@ -438,9 +438,9 @@ test("every workflow diff that feeds classify-pr-changes lists both paths of a r
 // 2026-11-29: #21442 changed the create-key modal, its own CI skipped the E2E matrix (a
 // full-matrix lane then) and tests/e2e/api-keys-flow.spec.ts failed in the omni-queue batch
 // b89, which cost a bisection. `e2eSurface` is true when the diff touches the interface (the
-// `ui` domain of classifyDomain(), the rest of src/app/ outside src/app/api/, the vendored UI
-// kit) or the E2E suite's own files; ci.yml's test-e2e job and the admission condition
-// `e2e-surface` both read it.
+// `ui` domain of classifyDomain(), the rest of src/app/ without src/app/api/ and the route
+// handlers, the vendored UI kit) or the E2E suite's own files; ci.yml's test-e2e job and the
+// admission condition `e2e-surface` both read it.
 const PR_21442 = [
   "changelog.d/fixes/kea-9789-api-key-name-validation.md",
   "src/app/(dashboard)/dashboard/api-manager/ApiManagerPageClient.tsx",
@@ -468,6 +468,19 @@ const E2E_SURFACE_CASES: Array<[string, string[], boolean]> = [
   ["a UI kit component", ["packages/ui-kit/src/tooltip.tsx"], true],
   ["a UI kit stylesheet", ["packages/ui-kit/src/variable-textarea.css"], true],
   ["an API route", ["src/app/api/v1/chat/completions/route.ts"], false],
+  // A Next route handler is backend wherever it lives under src/app/, not only under api/.
+  ["a route handler outside api/", ["src/app/a2a/route.ts"], false],
+  ["a health route handler", ["src/app/healthz/route.ts"], false],
+  ["a .well-known route handler", ["src/app/.well-known/agent-card.json/route.ts"], false],
+  ["a route handler in another extension", ["src/app/authorize/route.mjs"], false],
+  ["a route handler beside a page", ["src/app/docs/api/search/route.ts"], false],
+  ["a page whose name only starts with route", ["src/app/status/routeMap.tsx"], true],
+  // The ui domain keeps its own reading: a handler under the dashboard is still ui.
+  [
+    "a route handler under the dashboard",
+    ["src/app/(dashboard)/dashboard/providers/services/[name]/embed/[[...path]]/route.ts"],
+    true,
+  ],
   ["a request handler", ["open-sse/handlers/chatCore.ts"], false],
   ["a database module", ["src/lib/db/core.ts"], false],
   // Tests and documents keep the classifier's own reading: domain tests, and docs (no code).

@@ -51,9 +51,10 @@ PRs skip it. The surface is one classifier output, `e2eSurface`
 `if` and the admission condition:
 
 - the interface: the `ui` change domain (`src/app/(dashboard)/**` and
-  `src/shared/components/**`), the rest of `src/app/**` outside `src/app/api/**` (the pages
-  outside the dashboard, the layouts, `globals.css`, the error pages) and the vendored kit
-  `packages/ui-kit/**`, in each case without their tests and documents;
+  `src/shared/components/**`), the rest of `src/app/**` without `src/app/api/**` and without
+  the route handlers (the pages outside the dashboard, the layouts, `globals.css`, the error
+  pages) and the vendored kit `packages/ui-kit/**`, in each case without their tests and
+  documents;
 - the suite's own files: `tests/e2e/**`, `playwright.config.*`,
   `scripts/quality/balance-e2e-shards.mjs`, `config/quality/e2e-timings.json` and
   `scripts/dev/run-next-playwright.mjs` (the server Playwright starts).
@@ -64,7 +65,10 @@ Left out on purpose, so such a PR still meets the E2E specs first in the omni-qu
   does not run for it, and the translation wave belongs to the release;
 - shared hooks and stores outside those paths: no path prefix delimits them without an import
   graph;
-- backend code, `src/app/api/**` included.
+- backend code: `src/app/api/**` and every Next route handler
+  (`route.ts`, `.tsx`, `.js`, `.mjs`) elsewhere under `src/app/**`, such as `src/app/a2a/route.ts`
+  and `src/app/healthz/route.ts`. A handler under `src/app/(dashboard)/**` stays in the `ui`
+  domain.
 
 Each JSON receipt identifies the checked-out SHA, workflow run and attempt.
 The CLI rejects a checkout/event SHA mismatch. Workflow tests bind policy membership

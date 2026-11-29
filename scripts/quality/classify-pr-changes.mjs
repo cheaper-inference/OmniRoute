@@ -255,19 +255,21 @@ const E2E_HARNESS_FILES = new Set([
 // The interface outside the `ui` domain: the pages and the app shell outside the dashboard
 // (the specs open /login, /landing, /terms, /status and the error pages; every page renders in
 // the root layout and globals.css) and the vendored kit the dashboard is built from. API routes
-// are backend. Shared hooks and stores elsewhere stay out: no path prefix delimits them.
+// are backend, and so is a Next route handler (route.ts) anywhere else under src/app/: /a2a,
+// /healthz, /.well-known. Shared hooks and stores elsewhere stay out: no path prefix delimits
+// them.
+const APP_ROUTE_HANDLER = /\/route\.(?:ts|tsx|js|mjs)$/;
 function isInterfaceOutsideUiDomain(f) {
-  return (
-    (f.startsWith("src/app/") && !f.startsWith("src/app/api/")) || f.startsWith("packages/ui-kit/")
-  );
+  if (f.startsWith("packages/ui-kit/")) return true;
+  return f.startsWith("src/app/") && !f.startsWith("src/app/api/") && !APP_ROUTE_HANDLER.test(f);
 }
 
 /**
  * Whether an ordinary pull request must run the browser E2E matrix itself instead of leaving
  * it to the merge-queue candidate: the diff touches the interface (the `ui` domain of
- * classifyDomain(), the rest of src/app/ outside src/app/api/, packages/ui-kit/) or the suite's
- * own files. #21442 changed a dashboard modal, skipped E2E on its own CI and failed a spec in
- * the omni-queue batch b89.
+ * classifyDomain(), the rest of src/app/ without src/app/api/ and the route handlers,
+ * packages/ui-kit/) or the suite's own files. #21442 changed a dashboard modal, skipped E2E on
+ * its own CI and failed a spec in the omni-queue batch b89.
  * Only a path that classifyPaths() calls code counts (tests/e2e/README.md is a document), and
  * none is under tests/ outside tests/e2e/, so a true result implies code=true and
  * testsOnly=false there: the job needs the build, which runs on code only.

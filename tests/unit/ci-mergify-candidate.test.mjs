@@ -870,6 +870,7 @@ const E2E_FILE_LISTS = {
   "a UI kit component": [["packages/ui-kit/src/tooltip.tsx"], true],
   "the server Playwright starts": [["scripts/dev/run-next-playwright.mjs"], true],
   "an API route": [["src/app/api/v1/chat/completions/route.ts"], false],
+  "route handlers outside api/": [["src/app/a2a/route.ts", "src/app/healthz/route.ts"], false],
   "an E2E spec alone": [["tests/e2e/api-keys-flow.spec.ts"], true],
   "the Playwright config": [["playwright.config.ts"], true],
   "the shard balancer and its timings": [
