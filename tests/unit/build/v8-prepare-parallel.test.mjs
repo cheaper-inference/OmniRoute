@@ -1,0 +1,427 @@
+// The coverage preparer verifies raw inputs on worker threads and folds them on the calling
+// thread, in the order of the serial loop. The serial path (one worker) is the oracle: the
+// aggregate bytes, the receipt and the reported error must not depend on the worker count nor
+// on the order in which the workers finish.
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import test from "node:test";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { gzipSync } from "node:zlib";
+
+const root = resolve(fileURLToPath(new URL("../../../", import.meta.url)));
+const helperPath = join(root, "scripts/ci/prepare-v8-coverage.mjs");
+const { packCoverageShard, prepareCoverageShards, resolveVerificationWorkers } = await import(
+  pathToFileURL(helperPath).href
+);
+const posix = { skip: process.platform === "win32" };
+const candidateSha = spawnSync("git", ["rev-parse", "HEAD"], {
+  cwd: root,
+  encoding: "utf8",
+}).stdout.trim();
+const runId = "987654321";
+const runAttempt = "1";
+const TOTAL = 3;
+const PER_SHARD = 5;
+const SAMPLES = TOTAL * PER_SHARD;
+const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
+const sourceUrl = (path) => pathToFileURL(join(root, path)).href;
+const INSTRUMENTED = sourceUrl("scripts/quality/audit-dependencies.mjs");
+const SECOND = sourceUrl("scripts/ci/select-v8-coverage.mjs");
+const EXCLUDED = sourceUrl("tests/unit/build/v8-shard-evidence.test.mjs");
+const UNTRACKED = sourceUrl("_v8-prepare-parallel-untracked.js");
+// Fold position p belongs to shard (p % TOTAL) + 1, so the sorted names interleave the shards.
+const rawName = (position) => "coverage-7000-" + String(1794431026000 + position) + "-0.json";
+
+// Every sample differs, and the incremental merge is sensitive to their order: function-level
+// entries with a count, block entries with adjacent ranges, and a source map entry that the
+// last sample wins.
+function rawCoverage(position) {
+  const block = position % 3 !== 0;
+  const map = {
+    lineLengths: [40, 12],
+    data: { version: 3, sources: [INSTRUMENTED], names: [], mappings: ";AAAA" },
+    url: null,
+  };
+  return {
+    result: [
+      {
+        scriptId: "1",
+        url: INSTRUMENTED,
+        functions: [
+          {
+            functionName: "alpha",
+            ranges: block
+              ? [
+                  { startOffset: 0, endOffset: 200, count: position + 1 },
+                  { startOffset: 10, endOffset: 60, count: position % 2 },
+                  { startOffset: 60, endOffset: 110, count: position % 4 },
+                ]
+              : [{ startOffset: 0, endOffset: 200, count: position + 1 }],
+            isBlockCoverage: block,
+          },
+          {
+            functionName: "beta",
+            ranges: [{ startOffset: 200, endOffset: 300, count: position % 5 === 0 ? 0 : 1 }],
+            isBlockCoverage: position % 4 === 3,
+          },
+        ],
+      },
+      {
+        scriptId: "2",
+        url: SECOND,
+        functions: [
+          {
+            functionName: "gamma",
+            ranges: [{ startOffset: 0, endOffset: 50, count: position }],
+            isBlockCoverage: true,
+          },
+        ],
+      },
+      {
+        scriptId: "3",
+        url: EXCLUDED,
+        functions: [
+          {
+            functionName: "",
+            ranges: [{ startOffset: 0, endOffset: 9, count: 1 }],
+            isBlockCoverage: true,
+          },
+        ],
+      },
+      {
+        scriptId: "4",
+        url: "node:internal/fixture",
+        functions: [
+          {
+            functionName: "",
+            ranges: [{ startOffset: 0, endOffset: 9, count: 1 }],
+            isBlockCoverage: true,
+          },
+        ],
+      },
+    ],
+    "source-map-cache": {
+      [INSTRUMENTED]: map,
+      [INSTRUMENTED + "?alias=1"]: structuredClone(map),
+      [UNTRACKED]: { lineLengths: [position], data: null, url: null },
+      [UNTRACKED.replace(".js", "-" + position + ".js")]: {
+        lineLengths: [1],
+        data: null,
+        url: null,
+      },
+    },
+  };
+}
+
+let fixture;
+test.before(async () => {
+  const dir = await mkdtemp(join(tmpdir(), "v8-prepare-parallel-"));
+  const directory = join(dir, "downloads");
+  await mkdir(directory);
+  for (let index = 1; index <= TOTAL; index++) {
+    const inputDirectory = join(dir, "raw-" + index);
+    await mkdir(inputDirectory);
+    for (let position = index - 1; position < SAMPLES; position += TOTAL) {
+      await writeFile(
+        join(inputDirectory, rawName(position)),
+        JSON.stringify(rawCoverage(position))
+      );
+    }
+    await packCoverageShard({
+      inputDirectory,
+      outputDirectory: join(directory, "coverage-shard-" + runAttempt + "-" + index),
+      shard: index + "/" + TOTAL,
+      candidateSha,
+      runId,
+      runAttempt,
+      sourceRoot: root,
+    });
+  }
+  fixture = { dir, directory };
+});
+test.after(() => fixture && rm(fixture.dir, { recursive: true, force: true }));
+
+let sequence = 0;
+function optionsFor(directory = fixture.directory, extra = {}) {
+  return {
+    directory,
+    outputDirectory: join(fixture.dir, "prepared-" + ++sequence),
+    total: TOTAL,
+    candidateSha,
+    runId,
+    runAttempt,
+    sourceRoot: root,
+    ...extra,
+  };
+}
+
+async function prepared(extra) {
+  const options = optionsFor(fixture.directory, extra);
+  const receipt = await prepareCoverageShards(options);
+  const aggregate = await readFile(join(options.outputDirectory, "coverage-merged.json"));
+  return { receipt, aggregate, sha256: digest(aggregate) };
+}
+
+async function failure(options) {
+  let caught;
+  await prepareCoverageShards(options).catch((error) => {
+    caught = error;
+  });
+  assert.ok(caught instanceof Error, "the preparation must fail");
+  // A failed preparation publishes nothing and leaves no staging directory behind.
+  const names = await readdir(fixture.dir);
+  assert.ok(!names.includes(options.outputDirectory.split("/").at(-1)));
+  assert.deepEqual(
+    names.filter((name) => name.startsWith(".v8-evidence-")),
+    []
+  );
+  return caught;
+}
+
+// A copy of the packed shards with one raw input replaced by other bytes. The manifest is
+// rewritten for the fields named in "attest", so the chosen check is the first one to fail.
+async function tampered(edits) {
+  const directory = join(fixture.dir, "tampered-" + ++sequence);
+  await cp(fixture.directory, directory, { recursive: true });
+  for (const { position, bytes, attest } of edits) {
+    const artifact = join(
+      directory,
+      "coverage-shard-" + runAttempt + "-" + ((position % TOTAL) + 1)
+    );
+    const manifestPath = join(artifact, "manifest.json");
+    const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+    const input = manifest.inputs.find((item) => item.name === rawName(position));
+    const packed = gzipSync(bytes, { level: 1 });
+    await writeFile(join(artifact, "raw", rawName(position) + ".gz"), packed);
+    if (attest.includes("packed")) {
+      manifest.packedBytes += packed.length - input.packedBytes;
+      Object.assign(input, { packedBytes: packed.length, packedSha256: digest(packed) });
+    }
+    if (attest.includes("raw")) {
+      manifest.inputBytes += bytes.length - input.bytes;
+      Object.assign(input, { bytes: bytes.length, sha256: digest(bytes) });
+    }
+    await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+  }
+  return directory;
+}
+
+test("the worker count comes from the request, bounded by the inputs", () => {
+  const count = (requested, files = 100, parallelism = 16) =>
+    resolveVerificationWorkers({ requested, files, parallelism });
+  assert.equal(count(undefined), 4);
+  assert.equal(count(""), 4);
+  assert.equal(count(undefined, 100, 2), 2);
+  assert.equal(count(undefined, 3), 3);
+  assert.equal(count("1"), 1);
+  assert.equal(count(1), 1);
+  assert.equal(count("8"), 8);
+  assert.equal(count("8", 5), 5);
+  assert.equal(count("16"), 16);
+  for (const invalid of ["0", "17", "-1", "1.5", "two", "4 ", 0])
+    assert.throws(() => count(invalid), /^Error: Invalid V8_PREPARE_WORKERS$/, String(invalid));
+});
+
+test("the fixture is sensitive to the fold order", posix, async () => {
+  const { aggregate } = await prepared({ workers: 1 });
+  const merged = JSON.parse(aggregate.toString("utf8"));
+  // The last sample of the fold wins a shared source map key.
+  assert.deepEqual(merged["source-map-cache"][UNTRACKED].lineLengths, [SAMPLES - 1]);
+  const first = Object.keys(merged["source-map-cache"]).filter((key) => key.includes("untracked-"));
+  assert.deepEqual(
+    first,
+    Array.from({ length: SAMPLES }, (_, position) =>
+      UNTRACKED.replace(".js", "-" + position + ".js")
+    )
+  );
+  assert.deepEqual(
+    merged.result.map((script) => script.url),
+    [SECOND, INSTRUMENTED]
+  );
+});
+
+test("parallel verification yields the serial aggregate and receipt", posix, async () => {
+  const serial = await prepared({ workers: 1 });
+  assert.equal(serial.receipt.status, "COMPLETE");
+  assert.equal(serial.receipt.inputFiles, SAMPLES);
+  for (const workers of [2, 4]) {
+    const parallel = await prepared({ workers });
+    assert.equal(parallel.sha256, serial.sha256, workers + " workers: same aggregate bytes");
+    assert.deepEqual(parallel.receipt, serial.receipt, workers + " workers: same receipt");
+  }
+  const byDefault = await prepared({});
+  assert.equal(byDefault.sha256, serial.sha256);
+  assert.deepEqual(byDefault.receipt, serial.receipt);
+});
+
+test("workers that finish out of order do not change the result", posix, async () => {
+  const serial = await prepared({ workers: 1 });
+  const arrivals = [];
+  const outstanding = [];
+  // The earliest inputs are the slowest, so later ones are verified first.
+  const delayMs = Object.fromEntries(
+    Array.from({ length: SAMPLES }, (_, position) => [position, position % 4 === 0 ? 250 : 0])
+  );
+  const parallel = await prepared({
+    workers: 4,
+    verification: {
+      window: 6,
+      faults: { delayMs },
+      onDispatch: ({ dispatched, taken }) => outstanding.push(dispatched - taken),
+      onVerified: ({ position }) => arrivals.push(position),
+    },
+  });
+  assert.equal(arrivals.length, SAMPLES);
+  assert.notDeepEqual(
+    arrivals,
+    [...arrivals].sort((a, b) => a - b),
+    "the fixture must really deliver results out of order"
+  );
+  assert.equal(parallel.sha256, serial.sha256);
+  assert.deepEqual(parallel.receipt, serial.receipt);
+  // Backpressure: never more than the window of samples dispatched ahead of the fold.
+  assert.equal(outstanding.length, SAMPLES);
+  assert.ok(Math.max(...outstanding) <= 6, "window exceeded: " + Math.max(...outstanding));
+});
+
+test("the byte budget bounds what is verified ahead of the fold", posix, async () => {
+  const serial = await prepared({ workers: 1 });
+  const largest = Buffer.byteLength(JSON.stringify(rawCoverage(SAMPLES - 1)));
+  const ahead = [];
+  // Room for two inputs: a third is dispatched only after the fold released one.
+  const parallel = await prepared({
+    workers: 4,
+    verification: {
+      windowBytes: largest + 1,
+      onDispatch: ({ dispatched, taken, aheadBytes }) =>
+        ahead.push({ count: dispatched - taken, aheadBytes }),
+    },
+  });
+  assert.equal(parallel.sha256, serial.sha256);
+  assert.deepEqual(parallel.receipt, serial.receipt);
+  assert.equal(ahead.length, SAMPLES);
+  assert.ok(
+    ahead.every(({ count }) => count <= 2),
+    JSON.stringify(ahead)
+  );
+  assert.ok(ahead.every(({ aheadBytes }) => aheadBytes <= 2 * largest));
+  assert.ok(
+    ahead.some(({ count }) => count === 2),
+    "two inputs do run ahead"
+  );
+  // A budget smaller than any input still lets one input run at a time.
+  const starved = await prepared({ workers: 4, verification: { windowBytes: 1 } });
+  assert.equal(starved.sha256, serial.sha256);
+});
+
+test("a corrupted input reports the serial error of the first failing input", posix, async () => {
+  const invalid = Buffer.from('{"result": [', "utf8");
+  // Position 5 fails its raw hash; position 9 is not JSON. Position 9 is verified first.
+  const directory = await tampered([
+    { position: 5, bytes: Buffer.from(JSON.stringify(rawCoverage(99))), attest: ["packed"] },
+    { position: 9, bytes: invalid, attest: ["packed", "raw"] },
+  ]);
+  const serial = await failure(optionsFor(directory, { workers: 1 }));
+  assert.equal(serial.message, "Raw coverage hash mismatch");
+  for (const workers of [2, 4]) {
+    const parallel = await failure(
+      optionsFor(directory, { workers, verification: { faults: { delayMs: { 5: 300 } } } })
+    );
+    assert.equal(parallel.message, serial.message);
+    assert.equal(parallel.name, serial.name);
+  }
+});
+
+test("an error raised by a worker keeps its message, type and cause", posix, async () => {
+  const directory = await tampered([
+    { position: 9, bytes: Buffer.from('{"result": [', "utf8"), attest: ["packed", "raw"] },
+  ]);
+  const serial = await failure(optionsFor(directory, { workers: 1 }));
+  assert.match(
+    serial.message,
+    /^V8_EVIDENCE_INCOMPLETE:invalid-raw-json \{"shard":"1\/3","rawInput"/
+  );
+  assert.ok(serial.cause instanceof SyntaxError);
+  const parallel = await failure(optionsFor(directory, { workers: 3 }));
+  assert.equal(parallel.message, serial.message);
+  assert.ok(parallel.cause instanceof SyntaxError);
+  assert.equal(parallel.cause.message, serial.cause.message);
+
+  const missing = await tampered([]);
+  await rm(join(missing, "coverage-shard-" + runAttempt + "-2", "raw", rawName(4) + ".gz"));
+  // The inventory check runs before the fold, on the calling thread, in both modes.
+  const absentSerial = await failure(optionsFor(missing, { workers: 1 }));
+  const absentParallel = await failure(optionsFor(missing, { workers: 4 }));
+  assert.equal(absentParallel.message, absentSerial.message);
+});
+
+test("a worker that dies fails the preparation instead of skipping its input", posix, async () => {
+  const error = await failure(
+    optionsFor(fixture.directory, { workers: 2, verification: { faults: { exitAt: 7 } } })
+  );
+  assert.match(error.message, /^V8_EVIDENCE_INCOMPLETE:verification-worker-failed /);
+  assert.deepEqual(JSON.parse(error.message.slice(error.message.indexOf("{"))), {
+    shard: (7 % TOTAL) + 1,
+    rawInput: rawName(7),
+    exitCode: 70,
+  });
+  // Every worker gone: the inputs nobody verified fail too, none is treated as verified.
+  const all = await failure(
+    optionsFor(fixture.directory, { workers: 1 + 1, verification: { faults: { exitAt: "all" } } })
+  );
+  assert.match(all.message, /^V8_EVIDENCE_INCOMPLETE:verification-worker-failed /);
+  assert.equal(JSON.parse(all.message.slice(all.message.indexOf("{"))).rawInput, rawName(0));
+});
+
+test("V8_PREPARE_WORKERS selects the serial path from the command line", posix, async () => {
+  const run = (workers) => {
+    const outputDirectory = join(fixture.dir, "cli-" + ++sequence);
+    const env = { ...process.env };
+    delete env.V8_PREPARE_WORKERS;
+    if (workers !== undefined) env.V8_PREPARE_WORKERS = workers;
+    const result = spawnSync(
+      process.execPath,
+      [
+        helperPath,
+        "prepare",
+        fixture.directory,
+        outputDirectory,
+        String(TOTAL),
+        candidateSha,
+        runId,
+        runAttempt,
+        root,
+      ],
+      { cwd: root, encoding: "utf8", env, timeout: 60_000 }
+    );
+    return { ...result, outputDirectory };
+  };
+  const serial = run("1");
+  assert.equal(serial.status, 0, serial.stderr);
+  assert.match(serial.stderr, /^\[coverage-evidence\] Verifying 15 inputs on the main thread$/m);
+  const aggregate = digest(await readFile(join(serial.outputDirectory, "coverage-merged.json")));
+  for (const workers of ["3", undefined]) {
+    const parallel = run(workers);
+    assert.equal(parallel.status, 0, parallel.stderr);
+    assert.match(
+      parallel.stderr,
+      /^\[coverage-evidence\] Verifying 15 inputs on \d+ worker threads$/m
+    );
+    assert.equal(
+      parallel.stdout,
+      serial.stdout,
+      "the receipt printed for the workflow is the same"
+    );
+    assert.equal(
+      digest(await readFile(join(parallel.outputDirectory, "coverage-merged.json"))),
+      aggregate
+    );
+  }
+  const invalid = run("0");
+  assert.equal(invalid.status, 1);
+  assert.match(invalid.stderr, /^\[coverage-evidence\] Invalid V8_PREPARE_WORKERS$/m);
+});

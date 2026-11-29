@@ -2,9 +2,11 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
+import { availableParallelism } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { isDeepStrictEqual, promisify } from "node:util";
+import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import { gzip, gunzip } from "node:zlib";
 import { verifyCoverageSelection } from "./select-v8-coverage.mjs";
 import { createSourceMapLayoutProjector } from "./v8-source-map-layouts.mjs";
@@ -30,6 +32,13 @@ const MAX_REPORTED_LAYOUT_SOURCES = 32;
 const RAW_NAME = /^[a-zA-Z0-9_.-]+\.json$/;
 const SHA256 = /^[a-f0-9]{64}$/;
 const SHA = /^[a-f0-9]{40}$/;
+const VERIFY_WORKER = "omnirouteV8CoverageVerifier";
+const DEFAULT_VERIFY_WORKERS = 4;
+const MAX_VERIFY_WORKERS = 16;
+// Raw bytes that may be verified ahead of the fold. Inputs range from kilobytes to tens of
+// megabytes, so a byte budget bounds memory where a fixed count would stall behind one large
+// input or hold dozens of them.
+const VERIFY_AHEAD_BYTES = 256 * 1024 * 1024;
 
 function identity({ candidateSha, runId, runAttempt }) {
   if (
@@ -378,6 +387,294 @@ export async function packCoverageShard(options) {
   }
 }
 
+/**
+ * Threads that verify raw inputs. One keeps every step on the calling thread, which is the
+ * serial path the parallel one must reproduce byte for byte.
+ */
+export function resolveVerificationWorkers({
+  requested,
+  files,
+  parallelism = availableParallelism(),
+}) {
+  let count = Math.min(parallelism, DEFAULT_VERIFY_WORKERS);
+  if (requested !== undefined && requested !== "") {
+    if (!/^[1-9][0-9]?$/.test(String(requested)) || Number(requested) > MAX_VERIFY_WORKERS)
+      throw new Error("Invalid V8_PREPARE_WORKERS");
+    count = Number(requested);
+  }
+  return Math.max(1, Math.min(count, files));
+}
+
+/**
+ * Everything one raw input needs that does not depend on the inputs folded before it:
+ * authentication, parsing, validation, relocation and the transform proofs. The caller
+ * folds the returned sample in input order; nothing here reads or writes shared state.
+ */
+export async function verifyCoverageSample(
+  item,
+  { total, sourceRoot, tree, verifiedSources, policy, exclude }
+) {
+  await regular(item.file);
+  const packed = await readFile(item.file);
+  if (packed.length !== item.packedBytes || hash(packed) !== item.packedSha256)
+    throw new Error("Packed coverage hash mismatch");
+  const bytes = await decompress(packed, { maxOutputLength: item.bytes });
+  if (bytes.length !== item.bytes || hash(bytes) !== item.sha256)
+    throw new Error("Raw coverage hash mismatch");
+  const data = parseCoverage(bytes, `${item.index}/${total}`, item.name);
+  validateCoverage(data);
+  verifyEmbeddedSources(data, item.origin, sourceRoot, verifiedSources, exclude);
+  const maps = new Map();
+  for (const [url, cache] of Object.entries(data["source-map-cache"] || {})) {
+    const absolute = absolutePath(url);
+    const path = absolute && inside(item.origin, absolute);
+    if (!path || !item.declared.has(path)) continue;
+    const aliases = maps.get(path);
+    if (!aliases) {
+      maps.set(path, [cache]);
+      continue;
+    }
+    // Node records each query-string import, while c8 combines them by path.
+    // Only identical raw maps and layouts may share that canonical path.
+    if (!isDeepStrictEqual(aliases[0], cache)) {
+      const detail = JSON.stringify({ source: path, shard: item.index, rawInput: item.name });
+      throw new Error(`V8_EVIDENCE_INCOMPLETE:ambiguous-source-map ${detail}`);
+    }
+    aliases.push(cache);
+  }
+  const actualScripts = data.result.filter(
+    (script) => !isNodeTestMockWrapper(script, data["source-map-cache"] || {})
+  );
+  const ignoredNodeTestMockScripts = data.result.length - actualScripts.length;
+  const originals = actualScripts.map((script) => {
+    const absolute = absolutePath(script.url);
+    const path = absolute && inside(item.origin, absolute);
+    return {
+      url: script.url,
+      generatedProofs: matchingTransformProofs(
+        item.generated,
+        maps.get(path)?.[0],
+        path,
+        script.url
+      ),
+    };
+  });
+  let moved = false;
+  visitPaths(data, item.origin, sourceRoot, tree, (path) => {
+    if (!item.declared.has(path)) throw new Error("Undeclared coverage source identity");
+    if (item.origin !== sourceRoot) moved = true;
+  });
+  // The fold projects a script only under this candidate path. Null: never projected.
+  const projectPaths = actualScripts.map((script) => {
+    const absolute = absolutePath(script.url);
+    const path = absolute && inside(sourceRoot, absolute);
+    return path &&
+      item.declared.has(path) &&
+      script.functions.length &&
+      exclude.shouldInstrument(absolute)
+      ? path
+      : null;
+  });
+  // c8 normalizes script and cache keys separately before each merge. Null: c8 drops the
+  // script. The fold assigns the URL after the projection, as the serial loop always did.
+  const mergeUrls = actualScripts.map((script) => {
+    let url = script.url;
+    if (url.startsWith("node:")) url = url.slice(5) + ".js";
+    if (url.startsWith("file://")) {
+      try {
+        url = fileURLToPath(url);
+      } catch {
+        return null;
+      }
+    }
+    return (!policy.omitRelative || isAbsolute(url)) &&
+      (policy.excludeAfterRemap || exclude.shouldInstrument(url))
+      ? url
+      : null;
+  });
+  // An invalid cache key fails only where the fold stores the caches, after the projection.
+  let cacheKeys;
+  let cacheKeyError;
+  try {
+    cacheKeys = Object.keys(data["source-map-cache"] || {}).map(
+      (url) => pathToFileURL(fileURLToPath(url)).href
+    );
+  } catch (error) {
+    cacheKeyError = error;
+  }
+  // Scripts that are neither projected nor merged never reach the fold.
+  const kept = actualScripts.flatMap((_, index) =>
+    projectPaths[index] !== null || mergeUrls[index] !== null ? [index] : []
+  );
+  const keep = (list) => kept.map((index) => list[index]);
+  return {
+    scripts: keep(actualScripts),
+    originals: keep(originals),
+    projectPaths: keep(projectPaths),
+    mergeUrls: keep(mergeUrls),
+    caches: Object.values(data["source-map-cache"] || {}),
+    cacheKeys,
+    cacheKeyError,
+    maps,
+    moved,
+    ignoredNodeTestMockScripts,
+  };
+}
+
+function encodeError(error) {
+  if (!(error instanceof Error)) return { thrown: String(error) };
+  const { name, message, stack, cause } = error;
+  return {
+    name,
+    message,
+    stack,
+    fields: { ...error },
+    ...(cause === undefined ? {} : { cause: encodeError(cause) }),
+  };
+}
+
+function decodeError(encoded) {
+  if (Object.hasOwn(encoded, "thrown")) return new Error(encoded.thrown);
+  const Type = { RangeError, SyntaxError, TypeError }[encoded.name] || Error;
+  const error = new Type(
+    encoded.message,
+    Object.hasOwn(encoded, "cause") ? { cause: decodeError(encoded.cause) } : undefined
+  );
+  error.stack = encoded.stack;
+  return Object.assign(error, encoded.fields);
+}
+
+/** Worker thread: verifies one input at a time and posts the sample, or its error, back. */
+function serveVerification({ total, sourceRoot, tree, verifiedSources, shards, faults }) {
+  const context = {
+    total,
+    sourceRoot,
+    tree: new Set(tree),
+    verifiedSources,
+    ...c8CoveragePolicy(sourceRoot),
+  };
+  parentPort.on("message", async ({ position, item }) => {
+    try {
+      // Test-only faults: a worker that stops, or one that answers late.
+      if (faults?.exitAt === position || faults?.exitAt === "all") process.exit(70);
+      if (faults?.delayMs?.[position])
+        await new Promise((done) => setTimeout(done, faults.delayMs[position]));
+      const sample = await verifyCoverageSample({ ...item, ...shards.get(item.index) }, context);
+      if (sample.cacheKeyError) sample.cacheKeyError = encodeError(sample.cacheKeyError);
+      parentPort.postMessage({ position, sample });
+    } catch (error) {
+      parentPort.postMessage({ position, error: encodeError(error) });
+    }
+  });
+}
+
+/**
+ * Verifies inputs on worker threads. take(position) must be called in input order: it
+ * resolves with that input's sample or rejects with its error, so the caller reports the
+ * first failing input of the fold, as the serial loop does. Backpressure: inputs are
+ * dispatched ahead of the fold only while they stay under "window" inputs and "windowBytes"
+ * raw bytes (one input always may run), and a sample is released once the caller folded it.
+ */
+function startVerification(
+  inputs,
+  context,
+  { workers, window = Infinity, windowBytes = VERIFY_AHEAD_BYTES, faults, ...probe }
+) {
+  const outcomes = new Map();
+  const waiting = new Map();
+  const shards = new Map();
+  for (const { index, origin, declared, generated } of inputs)
+    if (!shards.has(index)) shards.set(index, { origin, declared, generated });
+  let next = 0;
+  let taken = 0;
+  let aheadBytes = 0;
+  let closing = false;
+  const settle = (position, outcome) => {
+    const waiter = waiting.get(position);
+    waiting.delete(position);
+    if (waiter) waiter(outcome);
+    else outcomes.set(position, outcome);
+  };
+  const slots = Array.from({ length: workers }, () => ({ position: null, alive: true }));
+  const dispatch = () => {
+    for (const slot of slots) {
+      if (next >= inputs.length || next - taken >= window) return;
+      if (next > taken && aheadBytes >= windowBytes) return;
+      if (!slot.alive || slot.position !== null) continue;
+      const { origin: _origin, declared: _declared, generated: _generated, ...item } = inputs[next];
+      slot.position = next++;
+      aheadBytes += item.bytes;
+      slot.worker.postMessage({ position: slot.position, item });
+      probe.onDispatch?.({ dispatched: next, taken, aheadBytes });
+    }
+  };
+  const lost = (slot, detail) => {
+    if (closing || !slot.alive) return;
+    slot.alive = false;
+    const failed = (position) => {
+      const { index, name } = inputs[position];
+      const report = JSON.stringify({ shard: index, rawInput: name, ...detail });
+      settle(position, {
+        error: new Error(`V8_EVIDENCE_INCOMPLETE:verification-worker-failed ${report}`),
+      });
+    };
+    if (slot.position !== null) failed(slot.position);
+    slot.position = null;
+    // No worker left: every input nobody verified fails. None is ever skipped.
+    if (!slots.some((other) => other.alive)) while (next < inputs.length) failed(next++);
+    dispatch();
+  };
+  const close = async () => {
+    closing = true;
+    await Promise.all(slots.map((slot) => slot.worker?.terminate()));
+  };
+  for (const slot of slots) {
+    try {
+      slot.worker = spawnVerifier();
+    } catch (error) {
+      close();
+      throw error;
+    }
+    slot.worker.on("message", ({ position, sample, error }) => {
+      slot.position = null;
+      probe.onVerified?.({ position });
+      if (sample?.cacheKeyError) sample.cacheKeyError = decodeError(sample.cacheKeyError);
+      settle(position, error ? { error: decodeError(error) } : { sample });
+      dispatch();
+    });
+    slot.worker.on("error", (error) => lost(slot, { reason: String(error?.message ?? error) }));
+    slot.worker.on("exit", (exitCode) => lost(slot, { exitCode }));
+  }
+  function spawnVerifier() {
+    return new Worker(new URL(import.meta.url), {
+      workerData: {
+        [VERIFY_WORKER]: {
+          total: context.total,
+          sourceRoot: context.sourceRoot,
+          tree: [...context.tree.keys()],
+          verifiedSources: context.verifiedSources,
+          shards,
+          faults,
+        },
+      },
+    });
+  }
+  return {
+    take(position) {
+      while (taken < position) aheadBytes -= inputs[taken++].bytes;
+      dispatch();
+      return new Promise((done, fail) => {
+        const deliver = ({ sample, error }) => (error ? fail(error) : done(sample));
+        if (outcomes.has(position)) {
+          deliver(outcomes.get(position));
+          outcomes.delete(position);
+        } else waiting.set(position, deliver);
+      });
+    },
+    close,
+  };
+}
+
 export async function prepareCoverageShards(options) {
   const binding = identity(options);
   const total = options.total;
@@ -487,8 +784,14 @@ export async function prepareCoverageShards(options) {
       throw new Error("Incomplete coverage shard inventory");
   }
   inputs.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : a.index - b.index));
-  const { policy, exclude } = c8CoveragePolicy(sourceRoot);
+  const workers = resolveVerificationWorkers({
+    requested: options.workers ?? process.env.V8_PREPARE_WORKERS,
+    files: inputs.length,
+  });
+  const context = { total, sourceRoot, tree, verifiedSources, ...c8CoveragePolicy(sourceRoot) };
   const { output, stage } = await freshStage(options.outputDirectory);
+  options.onVerification?.({ workers, inputs: inputs.length });
+  let verification;
   const instrumentedShards = new Set();
   const layouts = createSourceMapLayoutProjector();
   const sourceMapCache = Object.create(null);
@@ -500,69 +803,20 @@ export async function prepareCoverageShards(options) {
   let firstLayoutError;
   const incompatibleLayouts = new Map();
   try {
-    for (const item of inputs) {
-      await regular(item.file);
-      const packed = await readFile(item.file);
-      if (packed.length !== item.packedBytes || hash(packed) !== item.packedSha256)
-        throw new Error("Packed coverage hash mismatch");
-      const bytes = await decompress(packed, { maxOutputLength: item.bytes });
-      if (bytes.length !== item.bytes || hash(bytes) !== item.sha256)
-        throw new Error("Raw coverage hash mismatch");
-      const data = parseCoverage(bytes, `${item.index}/${total}`, item.name);
-      validateCoverage(data);
-      verifyEmbeddedSources(data, item.origin, sourceRoot, verifiedSources, exclude);
-      const maps = new Map();
-      for (const [url, cache] of Object.entries(data["source-map-cache"] || {})) {
-        const absolute = absolutePath(url);
-        const path = absolute && inside(item.origin, absolute);
-        if (!path || !item.declared.has(path)) continue;
-        const aliases = maps.get(path);
-        if (!aliases) {
-          maps.set(path, [cache]);
-          continue;
-        }
-        // Node records each query-string import, while c8 combines them by path.
-        // Only identical raw maps and layouts may share that canonical path.
-        if (!isDeepStrictEqual(aliases[0], cache)) {
-          const detail = JSON.stringify({ source: path, shard: item.index, rawInput: item.name });
-          throw new Error(`V8_EVIDENCE_INCOMPLETE:ambiguous-source-map ${detail}`);
-        }
-        aliases.push(cache);
-      }
-      const actualScripts = data.result.filter(
-        (script) => !isNodeTestMockWrapper(script, data["source-map-cache"] || {})
-      );
-      ignoredNodeTestMockScripts += data.result.length - actualScripts.length;
-      const originals = actualScripts.map((script) => {
-        const absolute = absolutePath(script.url);
-        const path = absolute && inside(item.origin, absolute);
-        return {
-          url: script.url,
-          generatedProofs: matchingTransformProofs(
-            item.generated,
-            maps.get(path)?.[0],
-            path,
-            script.url
-          ),
-        };
-      });
-      let moved = false;
-      visitPaths(data, item.origin, sourceRoot, tree, (path) => {
-        if (!item.declared.has(path)) throw new Error("Undeclared coverage source identity");
-        if (item.origin !== sourceRoot) moved = true;
-      });
-      data.result = actualScripts;
+    // One worker: the calling thread verifies each input right before folding it.
+    verification =
+      workers > 1
+        ? startVerification(inputs, context, { ...options.verification, workers })
+        : { take: (position) => verifyCoverageSample(inputs[position], context), close() {} };
+    for (const [position, item] of inputs.entries()) {
+      // Verified inputs are folded strictly in this order, whichever thread verified them.
+      const sample = await verification.take(position);
+      const { scripts, originals, maps } = sample;
+      ignoredNodeTestMockScripts += sample.ignoredNodeTestMockScripts;
       const cacheUpdates = new Map();
-      for (const [index, script] of data.result.entries()) {
-        const absolute = absolutePath(script.url);
-        const path = absolute && inside(sourceRoot, absolute);
-        if (
-          !path ||
-          !item.declared.has(path) ||
-          !script.functions.length ||
-          !exclude.shouldInstrument(absolute)
-        )
-          continue;
+      for (const [index, script] of scripts.entries()) {
+        const path = sample.projectPaths[index];
+        if (path === null) continue;
         instrumentedShards.add(item.index);
         const cache = maps.get(path)?.[0];
         try {
@@ -608,30 +862,19 @@ export async function prepareCoverageShards(options) {
       // receives the projection. c8 may retain any one of those aliases.
       for (const [path, lineLengths] of cacheUpdates)
         for (const cache of maps.get(path)) cache.lineLengths = lineLengths;
-      if (moved) relocatedFiles++;
+      if (sample.moved) relocatedFiles++;
       if (cacheUpdates.size) projectedFiles++;
       // Match c8's incremental report order. Merging batches or individual
       // scripts first can change how function and block coverage are combined.
       // c8 normalizes script and cache keys separately before each merge.
-      for (const [url, entry] of Object.entries(data["source-map-cache"] || {})) {
-        sourceMapCache[pathToFileURL(fileURLToPath(url)).href] = entry;
+      if (sample.cacheKeyError) throw sample.cacheKeyError;
+      for (const [index, entry] of sample.caches.entries()) {
+        sourceMapCache[sample.cacheKeys[index]] = entry;
       }
-      const scripts = data.result.filter((script) => {
-        if (script.url.startsWith("node:")) script.url = script.url.slice(5) + ".js";
-        if (script.url.startsWith("file://")) {
-          try {
-            script.url = fileURLToPath(script.url);
-          } catch {
-            return false;
-          }
-        }
-        return (
-          (!policy.omitRelative || isAbsolute(script.url)) &&
-          (policy.excludeAfterRemap || exclude.shouldInstrument(script.url))
-        );
-      });
       const sampleGroups = new Map();
-      for (const script of scripts) {
+      for (const [index, script] of scripts.entries()) {
+        if (sample.mergeUrls[index] === null) continue;
+        script.url = sample.mergeUrls[index];
         const group = sampleGroups.get(script.url);
         if (group) {
           group.push(script);
@@ -687,6 +930,7 @@ export async function prepareCoverageShards(options) {
       status: "COMPLETE",
     };
   } finally {
+    await verification?.close();
     await rm(stage, { recursive: true, force: true });
   }
 }
@@ -768,6 +1012,12 @@ async function main() {
           repository,
           onLayoutConflict: (observation) =>
             console.error(`[coverage-evidence] Layout conflict: ${JSON.stringify(observation)}`),
+          onVerification: ({ workers, inputs }) =>
+            console.error(
+              `[coverage-evidence] Verifying ${inputs} inputs on ${
+                workers > 1 ? `${workers} worker threads` : "the main thread"
+              }`
+            ),
         })
       : operation === "verify-report"
         ? verifyCoverageReport({ reportDirectory: input })
@@ -778,7 +1028,10 @@ async function main() {
           );
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (!isMainThread) {
+  // A verification worker is this same module: it must never run the command line again.
+  if (workerData?.[VERIFY_WORKER]) serveVerification(workerData[VERIFY_WORKER]);
+} else if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   main().then(
     ({ inputs: _inputs, sourceFiles: _sources, ...summary }) =>
       console.log(JSON.stringify(summary)),
