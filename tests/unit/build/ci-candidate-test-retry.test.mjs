@@ -33,7 +33,11 @@ test("only a push to an omni-queue candidate branch turns the retry on", () => {
   assert.equal(unitStep.env.OMNI_TEST_RETRY, SWITCH);
   // The second run is stopped long before the job's own timeout could cancel the shard.
   assert.equal(unitStep.env.OMNI_TEST_RETRY_BUDGET_SECONDS, "180");
-  assert.ok(180 < jobs["test-unit"]["timeout-minutes"] * 60 * 0.2);
+  // The job's limit is an expression since #21670; a candidate (a push) takes its last value.
+  const unitLimit = Number(
+    String(jobs["test-unit"]["timeout-minutes"]).split(" || ").pop().replace(" }}", "")
+  );
+  assert.ok(180 < unitLimit * 60 * 0.2);
   // The integration files of a shard share one DATA_DIR: a file that fails on what another
   // left there can pass alone on a second run. That job keeps its single run.
   assert.deepEqual(Object.keys(integrationStep.env), ["TEST_SHARD"]);
