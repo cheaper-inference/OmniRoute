@@ -210,8 +210,15 @@ import {
 } from "./dashboard.mjs";
 import * as eligibilityModule from "./eligibility.mjs";
 import { createGit } from "./gitexec.mjs";
-import { createGitHubClient, readLandingFiles } from "./github.mjs";
+import {
+  createGitHubClient,
+  diffApiCalls,
+  formatApiCalls,
+  readLandingFiles,
+  sumApiCalls,
+} from "./github.mjs";
 import * as landModule from "./land.mjs";
+import { SNAPSHOT_CONCURRENCY_DEFAULT, settleWithLimit } from "./pool.mjs";
 import { readQueueRefsProtection } from "./refs-guard.mjs";
 import * as reuseModule from "./reuse.mjs";
 import { StateConflictError, createStateStore, updateStateWithRetry } from "./state.mjs";
@@ -765,6 +772,8 @@ class Tick {
     this.shadow = this.config.mode !== "live";
     this.violations = [];
     this.gh = this.dryRun ? readOnlyGitHub(deps.gh, this.violations) : deps.gh;
+    /** Rate-limited responses before this tick: one more makes readSnapshots read in series. */
+    this.rateLimitHitsAtStart = this.rateLimitHits();
     /** landing.actor "owner": the landing itself runs with the owner's token, the rest with the App's. */
     this.ownerLands = this.config.landing?.actor === "owner";
     const landGh = this.ownerLands ? (deps.landGh ?? null) : null;
@@ -1168,8 +1177,10 @@ class Tick {
     await this.recordIfFull();
     await this.cleanupRefs(loadedRefs);
     this.endFreezeHold();
-    const undelivered = this.trackHealth(queue.entries);
-    const dashboard = await this.updateDashboard(queue.entries);
+    // A partial snapshot (leanSnapshot) lists only the batch: the dashboard keeps its queue table.
+    const entries = queue.partial ? null : queue.entries;
+    const undelivered = this.trackHealth(entries);
+    const dashboard = await this.updateDashboard(entries, { keepQueue: queue.partial });
     if (undelivered) await this.alertStalled(dashboard, undelivered);
 
     if (this.violations.length) {
@@ -5108,7 +5119,7 @@ class Tick {
    * name in config.prChecksRequired); nothing is listed when neither needs them. The head's
    * workflow runs are listed too, only when a gate is ambiguous (gateSuites).
    */
-  async snapshotPull(number, { greenCheck = true } = {}) {
+  async snapshotPull(number, { greenCheck = true, note = (line) => this.note(line) } = {}) {
     const pull = await this.gh.getPull(number);
     const [manifest, timeline, headStatuses] = [
       await this.gh.listPullFileManifest(pull.number),
@@ -5136,7 +5147,9 @@ class Tick {
     const wantGreen = greenCheck && this.config.preferGreenPrChecks;
     const runs = wantGreen || gates.length ? await this.gh.listCheckRuns(pull.headSha) : null;
     const prGreenCheck = wantGreen ? prGreenCheckState(runs, this.config.prGreenCheck) : null;
-    const suiteIsCurrent = gates.length ? await this.gateSuites(pull, runs, gates) : undefined;
+    const suiteIsCurrent = gates.length
+      ? await this.gateSuites(pull, runs, gates, note)
+      : undefined;
     const prChecks = greenCheck
       ? Object.fromEntries(
           gates.map((name) => [name, eligibilityModule.prCheckState(runs, name, suiteIsCurrent)])
@@ -5177,13 +5190,13 @@ class Tick {
    * its newest run's suite is current (eligibility.currentSuitePredicate). A listing that fails
    * leaves every suite current, the stricter reading, and the tick goes on.
    */
-  async gateSuites(pull, runs, gates) {
+  async gateSuites(pull, runs, gates, note = (line) => this.note(line)) {
     if (!eligibilityModule.prChecksNeedWorkflowRuns(runs, gates)) return undefined;
     let workflowRuns;
     try {
       workflowRuns = await this.gh.listWorkflowRuns({ headSha: pull.headSha });
     } catch (error) {
-      this.note(
+      note(
         `#${pull.number}: workflow runs of head ${head12(pull.headSha)} not listed ` +
           `(${error.message}); every check suite of its gates counts`
       );
@@ -5204,9 +5217,13 @@ class Tick {
     this.pruneRepairTried(pulls);
     this.pruneRepairInfraDrops(pulls);
     await this.pruneParked(pulls);
+    const lean = this.leanSnapshot();
     const labeled = pulls.filter(
       (p) =>
-        p.baseRef === this.base && (p.labels ?? []).includes(label) && !this.touched.has(p.number)
+        p.baseRef === this.base &&
+        (p.labels ?? []).includes(label) &&
+        !this.touched.has(p.number) &&
+        (lean === null || lean.has(p.number))
     );
     const freezeIssues = labeled.length ? await this.freezeIssues() : [];
     const baseSha = Object.values(this.s.parked ?? {}).some((entry) => !entry.retried)
@@ -5215,10 +5232,11 @@ class Tick {
     const ctx = { config: this.config, freezeIssues, state: this.s, baseSha, now: this.now() };
     const entries = [];
     const candidates = [];
+    const read = await this.readSnapshots(labeled);
     for (const summary of labeled) {
       let pr;
       try {
-        pr = await this.snapshotPull(summary.number);
+        pr = await read(summary);
       } catch (error) {
         this.note(`#${summary.number}: snapshot failed (${error.message}); skipped this tick`);
         continue;
@@ -5255,7 +5273,65 @@ class Tick {
     entries.sort(
       (a, b) => (a.labeledAt ?? "￿").localeCompare(b.labeledAt ?? "￿") || a.number - b.number
     );
-    return { entries, candidates, ctx };
+    return { entries, candidates, ctx, partial: lean !== null };
+  }
+
+  /**
+   * The PRs snapshotQueue reads, or null for every labeled PR. With config.inFlightSnapshot
+   * "batch" and a candidate still in flight when the snapshot starts, this tick composes nothing
+   * (startBatch waits for an idle queue), so only the PRs of that candidate are read, and those
+   * of a red batch whose suspects are still to be named (attachSuspects reads their files). The
+   * other labeled PRs (their eligibility comments and label removals, the dashboard's queue
+   * table, the approver-wait notice) wait for the next tick that composes. What withdraws a PR of
+   * the batch is read as before: a removed label or a closed PR leaves it out of listOpenPulls'
+   * labeled list either way, and a new head is seen by revalidate before landing. "full" (the
+   * default) reads every labeled PR on every tick.
+   * @returns {Set<number>|null}
+   */
+  leanSnapshot() {
+    const f = this.s.inFlight;
+    if (this.config.inFlightSnapshot !== "batch" || !f) return null;
+    return new Set([
+      ...prNumbers(f.prs ?? []),
+      ...(this.suspectRequest?.prs ?? []).map((pr) => pr.n),
+    ]);
+  }
+
+  /**
+   * The reader of snapshotQueue: summary → its PrSnapshot (snapshotPull), called once per labeled
+   * PR in queue order. With config.snapshotConcurrency 1 each PR is read when asked for, as the
+   * loop reaches it. Above 1 (default pool.SNAPSHOT_CONCURRENCY_DEFAULT) every PR is read first,
+   * that many at once (pool.settleWithLimit), and the reader hands each result back in queue
+   * order, with the lines its reads logged (gateSuites) and its error at the same place: same
+   * reads, same decisions, same log, only the wait overlaps. The eligibility actions (comments,
+   * label removals) still run one PR at a time, after the reads.
+   */
+  async readSnapshots(labeled) {
+    const configured = this.config.snapshotConcurrency ?? SNAPSHOT_CONCURRENCY_DEFAULT;
+    if (configured <= 1) return (summary) => this.snapshotPull(summary.number);
+    // One PR at a time from the first rate-limited response of this tick to its end.
+    const limit = () => (this.rateLimitHits() > this.rateLimitHitsAtStart ? 1 : configured);
+    const results = await settleWithLimit(labeled, limit, async (summary) => {
+      const notes = [];
+      try {
+        const pr = await this.snapshotPull(summary.number, { note: (line) => notes.push(line) });
+        return { pr, notes };
+      } catch (error) {
+        return { error, notes };
+      }
+    });
+    const byNumber = new Map(labeled.map((summary, i) => [summary.number, results[i].value]));
+    return async (summary) => {
+      const { pr, error, notes } = byNumber.get(summary.number);
+      for (const line of notes) this.note(line);
+      if (error) throw error;
+      return pr;
+    };
+  }
+
+  /** Rate-limited responses the App's client received (github.rateLimitHits; 0 for a fake). */
+  rateLimitHits() {
+    return this.gh.rateLimitHits?.() ?? 0;
   }
 
   async pruneParked(pulls) {
@@ -5594,11 +5670,12 @@ class Tick {
     }
   }
 
-  async updateDashboard(entries) {
+  async updateDashboard(entries, { keepQueue = false } = {}) {
     const body = this.m.dashboard.renderDashboard({
       base: this.base,
       state: this.s,
       queue: entries,
+      ...(keepQueue ? { queueKept: true } : {}),
       config: this.config,
       now: this.now(),
       runUrl: this.deps.runUrl ?? null,
@@ -5609,7 +5686,12 @@ class Tick {
       return null;
     }
     try {
-      return await this.m.dashboard.upsertDashboard({ gh: this.voice, base: this.base, body });
+      return await this.m.dashboard.upsertDashboard({
+        gh: this.voice,
+        base: this.base,
+        body,
+        ...(keepQueue ? { keepQueue: true } : {}),
+      });
     } catch (error) {
       // Cosmetic: never let the dashboard block the state save of real transitions.
       this.note(`dashboard update failed: ${error.message}`);
@@ -6468,6 +6550,7 @@ export function createTickDeps(env, overrides = {}) {
     apiUrl: env.GITHUB_API_URL || undefined,
     botLogin: `${config.appSlug}[bot]`,
     log,
+    sharedRateLimitPause: true,
   });
   const owner = config.landing.actor === "owner";
   // Explicit override (tests/sandbox) > the owner's landing identity > the bot user the workflow
@@ -6504,6 +6587,7 @@ export function createTickDeps(env, overrides = {}) {
         apiUrl: env.GITHUB_API_URL || undefined,
         botLogin: `${config.appSlug}[bot]`,
         log,
+        sharedRateLimitPause: true,
       })
     : null;
   const landGh = !owner ? gh : ownerGh;
@@ -6614,7 +6698,10 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
   }
 
   let exitCode = 0;
+  // The tick's GitHub requests, counted by each client (github.apiCalls), one line per base.
+  const apiCalls = () => sumApiCalls([deps.gh, deps.landGh, deps.voiceGh]);
   for (const base of bases) {
+    const callsBefore = apiCalls();
     try {
       let result = null;
       for (let attempt = 1; attempt <= 3 && !result; attempt++) {
@@ -6660,6 +6747,8 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
           `omni-queue ${base}: could not record the error: ${redact(recordError.message)}`
         );
       }
+    } finally {
+      log(`omni-queue ${base}: ${formatApiCalls(diffApiCalls(callsBefore, apiCalls()))}`);
     }
   }
   return exitCode;

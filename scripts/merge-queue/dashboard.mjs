@@ -49,6 +49,17 @@ import { currentBatchWindow } from "./eligibility.mjs";
 
 export const RECENT_EVENTS = 20;
 export const MAX_BODY_CHARS = 60_000;
+/** Queue section of a dashboard written by main()'s failure path (queue null). */
+export const QUEUE_NOT_READ_TEXT =
+  "_The labeled PRs were not read: a tick that failed wrote this dashboard. The next tick that " +
+  "completes lists them._";
+/**
+ * Queue section of a tick that read only the PRs in flight (renderDashboard queueKept), when no
+ * dashboard issue holds a queue table to keep (upsertDashboard keepQueue).
+ */
+export const QUEUE_KEPT_TEXT =
+  "_Not read by this tick (a candidate is in flight): the next tick that composes a batch lists " +
+  "the labeled PRs._";
 /** The only line of the body that changes with the clock / run; ignored by upsertDashboard. */
 export const VOLATILE_LINE_RE = /^<sub>Last change: [^\n]*<\/sub>$/gm;
 const SERVER_URL = "https://github.com";
@@ -932,6 +943,10 @@ export function renderDashboard(input) {
   const link = links(repository);
   const shadow = config?.mode !== "live";
   const queueRead = queue !== null;
+  // A tick that completed without reading the labeled PRs (tick leanSnapshot): upsertDashboard
+  // puts the queue table of the current body back in place of QUEUE_KEPT_TEXT.
+  const queueKept = !queueRead && input.queueKept === true;
+  const unreadText = queueKept ? QUEUE_KEPT_TEXT : QUEUE_NOT_READ_TEXT;
   const entries = queue ?? [];
   const eligible = entries.filter((e) => e.eligible).length;
   const queueRows = renderQueueRows(entries, link);
@@ -939,7 +954,11 @@ export function renderDashboard(input) {
   const metrics = renderMetrics(computeMetrics(state, now, { queue: entries }), shadow);
   // Rendered with the queue = by a tick that reached its end (the heartbeat line); without it,
   // by main()'s failure path.
-  const health = renderHealth(assessHealthDetail({ state, queue, config, now }), now, queueRead);
+  const health = renderHealth(
+    assessHealthDetail({ state, queue, config, now }),
+    now,
+    queueRead || queueKept
+  );
 
   const table = (header, rows, shown, empty, noun) => {
     if (!rows.length) return [empty];
@@ -973,12 +992,7 @@ export function renderDashboard(input) {
             "",
             ...table(QUEUE_HEADER, queueRows, nQueue, "_No PR carries the queue label._", "PR(s)"),
           ]
-        : [
-            "### Queue",
-            "",
-            "_The labeled PRs were not read: a tick that failed wrote this dashboard. The next " +
-              "tick that completes lists them._",
-          ]),
+        : ["### Queue", "", unreadText]),
       ""
     );
     out.push(
@@ -1014,6 +1028,34 @@ export function renderDashboard(input) {
     body = `${body.slice(0, MAX_BODY_CHARS - 40)}\n\n_… dashboard truncated._\n`;
   }
   return body;
+}
+
+/**
+ * The `### Queue` section of `body` replaced by the one of `previous` (the current issue body),
+ * for a tick that did not read the labeled PRs (renderDashboard queueKept). `body` as it is when
+ * either has no such section, or when the result would not fit in MAX_BODY_CHARS.
+ * @param {string} body @param {string|null|undefined} previous
+ */
+export function keepQueueSection(body, previous) {
+  const next = String(body ?? "").split("\n");
+  const old = String(previous ?? "")
+    .replace(/\r\n/g, "\n")
+    .split("\n");
+  const bounds = (lines) => {
+    const start = lines.findIndex((line) => line.startsWith("### Queue"));
+    if (start < 0) return null;
+    const length = lines.slice(start + 1).findIndex((line) => line.startsWith("### "));
+    return length < 0 ? null : { start, end: start + 1 + length };
+  };
+  const into = bounds(next);
+  const from = bounds(old);
+  if (!into || !from) return body;
+  const merged = [
+    ...next.slice(0, into.start),
+    ...old.slice(from.start, from.end),
+    ...next.slice(into.end),
+  ].join("\n");
+  return merged.length > MAX_BODY_CHARS ? body : merged;
 }
 
 /** The body without its volatile footer line (what upsertDashboard compares). */
@@ -1067,9 +1109,11 @@ export async function createDashboard({ gh, base, body }) {
  * @returns {Promise<number>}
  */
 export async function upsertDashboard(input) {
-  const { gh, base, body } = input;
+  const { gh, base, keepQueue = false } = input;
   const match = await openDashboard(gh, base);
-  if (!match) return createDashboard({ gh, base, body });
+  if (!match) return createDashboard({ gh, base, body: input.body });
+  // keepQueue: the tick did not read the labeled PRs; the table they last gave stays.
+  const body = keepQueue ? keepQueueSection(input.body, match.body) : input.body;
   if (stableBody(match.body) !== stableBody(body)) {
     await gh.updateIssue(match.number, { body });
   }

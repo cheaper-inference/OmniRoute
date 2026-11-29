@@ -88,5 +88,7 @@
   ],
   "protectedSurfaceFromBase": false,
   "mode": "live",
-  "voice": "owner"
+  "voice": "owner",
+  "snapshotConcurrency": 4,
+  "inFlightSnapshot": "full"
 }
