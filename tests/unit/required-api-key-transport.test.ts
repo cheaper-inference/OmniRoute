@@ -176,9 +176,60 @@ for (const available of [false, true]) {
       nativeOptions
     );
 
-    if (available) assert.equal(response.status, 200);
-    else await assertUnavailable(response);
+    if (available) {
+      assert.equal(response.status, 200);
+    } else {
+      assert.doesNotMatch(response.headers.get("content-type") ?? "", /^text\/event-stream/i);
+      assert.doesNotMatch(await response.clone().text(), /: keepalive\n\n|chatcmpl-keepalive/);
+      await assertUnavailable(response);
+    }
     assert.equal(provider.mock.callCount(), available ? 1 : 0);
+  });
+}
+
+for (const [cause, status, code] of [
+  ["client abort", 499, "client_closed_request"],
+  ["deadline", 504, "gateway_timeout"],
+] as const) {
+  test(`native dispatch without keepalive returns HTTP ${status} on ${cause} while authorization is pending`, async (t) => {
+    const binding = await newBinding();
+    const entered = Promise.withResolvers<void>();
+    const resume = Promise.withResolvers<void>();
+    const clientController = new AbortController();
+    const deadlineController = new AbortController();
+    const signal = AbortSignal.any([clientController.signal, deadlineController.signal]);
+    const provider = t.mock.fn(() => new Response(null, { status: 200 }));
+    const dispatch = t.mock.fn(async () => {
+      const rejection = await authorizeRequiredApiKeyStream(signal);
+      return rejection ?? provider();
+    });
+    const pending = runWithRequiredApiKey(
+      {
+        ...binding,
+        async resolve(id) {
+          entered.resolve();
+          await resume.promise;
+          return binding.resolve(id);
+        },
+      },
+      () => dispatchWithRequiredApiKeyAuthorization(dispatch, signal, deadlineController),
+      nativeOptions
+    );
+
+    try {
+      assert.equal(await Promise.race([entered.promise, pending, wait(600, false)]), undefined);
+      (cause === "deadline" ? deadlineController : clientController).abort();
+      const response = await Promise.race([pending, wait(600)]);
+      assert.ok(response, "native dispatch should finish while key resolution is still pending");
+      assert.equal(response.status, status);
+      const { error } = await response.json();
+      assert.equal(error.code, code);
+    } finally {
+      clientController.abort();
+      resume.resolve();
+      await dispatch.mock.calls[0]?.result;
+    }
+    assert.equal(provider.mock.callCount(), 0);
   });
 }
 
