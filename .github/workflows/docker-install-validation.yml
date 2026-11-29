@@ -143,3 +143,47 @@ jobs:
               done
               ;;
           esac
+
+      # Same scan as docker-publish.yml's scan-variants job, on the locally built image:
+      # amd64 only, the four variants the publish scans. A fixable CRITICAL or HIGH fails;
+      # every severity, MEDIUM included, is counted in the job summary.
+      - name: Trivy report (all findings, JSON)
+        if: matrix.arch == 'amd64' && contains(fromJSON('["node-base","node-web","bun-base","bun-web"]'), matrix.variant.name)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: omniroute-install:${{ matrix.variant.name }}
+          scanners: vuln
+          format: json
+          output: trivy-report.json
+          trivyignores: .trivyignore
+          exit-code: "0"
+
+      - name: Trivy job summary (total and fixable findings)
+        if: matrix.arch == 'amd64' && contains(fromJSON('["node-base","node-web","bun-base","bun-web"]'), matrix.variant.name)
+        run: |
+          set -euo pipefail
+          count() {
+            jq -r --arg s "$1" '[.Results[]?.Vulnerabilities[]? | select(.Severity == $s)]
+              | "\(length) | \([.[] | select((.FixedVersion // "") != "")] | length)"' trivy-report.json
+          }
+          {
+            echo "### Trivy: \`omniroute-install:$VARIANT\` (linux/amd64)"
+            echo
+            echo "| Severity | Findings | With a published fix |"
+            echo "| --- | ---: | ---: |"
+            for severity in CRITICAL HIGH MEDIUM LOW; do
+              echo "| ${severity} | $(count "$severity") |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Trivy gate, fixable CRITICAL/HIGH (blocking)
+        if: matrix.arch == 'amd64' && contains(fromJSON('["node-base","node-web","bun-base","bun-web"]'), matrix.variant.name)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: omniroute-install:${{ matrix.variant.name }}
+          scanners: vuln
+          format: table
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          trivyignores: .trivyignore
+          exit-code: "1"

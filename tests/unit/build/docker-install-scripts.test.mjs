@@ -108,3 +108,24 @@ test("Docker install validation runs clean builds and image smokes on both nativ
   assert.match(shell, /chromium --headless/);
   assert.match(shell, /docker exec "\$container" "\$cli" --version/);
 });
+
+test("the amd64 validation of the published variants runs the publish Trivy gate", () => {
+  const workflow = parse(read(".github/workflows/docker-install-validation.yml"));
+  const steps = workflow.jobs.validate.steps;
+  const scan =
+    'matrix.arch == \'amd64\' && contains(fromJSON(\'["node-base","node-web","bun-base","bun-web"]\'), matrix.variant.name)';
+  const report = steps.find((step) => step.name?.startsWith("Trivy report"));
+  const gate = steps.find((step) => step.name?.startsWith("Trivy gate"));
+  assert.ok(report && gate, "report and gate steps exist");
+  for (const step of [report, gate]) {
+    assert.equal(step.if, scan, "only amd64 and the four variants the publish scans");
+    assert.equal(step.uses, "aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25");
+    assert.equal(step.with["image-ref"], "omniroute-install:${{ matrix.variant.name }}");
+    assert.equal(step.with.trivyignores, ".trivyignore");
+    assert.equal(step.with.scanners, "vuln");
+  }
+  assert.equal(report.with["exit-code"], "0");
+  assert.equal(gate.with.severity, "HIGH,CRITICAL");
+  assert.equal(gate.with["ignore-unfixed"], true);
+  assert.equal(gate.with["exit-code"], "1");
+});
