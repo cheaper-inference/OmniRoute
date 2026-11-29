@@ -779,7 +779,9 @@ const COMPARE_MAX_FILES = 300;
 
 /**
  * The files of base...sha (the PR's own change at that head), or null when GitHub cannot say:
- * the entry then keeps the final files and is marked filesAt "final-head" (approximate).
+ * the entry then keeps the final files and is marked filesAt "final-head" (approximate). A head
+ * already in the base (landed since, status "behind" or "identical") has an empty three-dot diff
+ * that says nothing about the change, so it counts as unknown too.
  */
 async function compareFiles(gh, baseRef, sha) {
   let res;
@@ -788,12 +790,14 @@ async function compareFiles(gh, baseRef, sha) {
   } catch {
     return null; // a vanished commit or a refused compare: approximate, never fatal
   }
+  if (["behind", "identical"].includes(res.data?.status)) return null;
   const files = (res.data?.files ?? []).map((f) => ({
     path: f.filename,
     additions: f.additions ?? 0,
     deletions: f.deletions ?? 0,
     changeType: String(f.status ?? "modified").toUpperCase(),
   }));
+  if (!files.length) return null;
   return { files, complete: files.length < COMPARE_MAX_FILES };
 }
 

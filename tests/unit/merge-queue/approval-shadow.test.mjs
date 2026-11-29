@@ -698,15 +698,20 @@ test("normalizePullNode: bots, missing fields, a cut timeline", () => {
 
 // ───────────── CLI ─────────────
 
-function cliFake() {
+function cliFake({ pull = detail(7), compare = null } = {}) {
   const writes = [];
+  const compares = [];
   const gh = {
     owner: "o",
     repo: "r",
     async listPathCommits() {
       return [];
     },
-    async request(method, path, { body }) {
+    async request(method, path, { body } = {}) {
+      if (method === "GET" && path.includes("/compare/")) {
+        compares.push(path);
+        return { data: compare };
+      }
       if (method !== "POST" || path !== "/graphql") writes.push([method, path]);
       if (body.query.includes("search(")) {
         return {
@@ -721,14 +726,14 @@ function cliFake() {
           },
         };
       }
-      return { data: { data: { nodes: [detail(7)] } } };
+      return { data: { data: { nodes: [pull] } } };
     },
   };
-  return { gh, writes };
+  return { gh, writes, compares };
 }
 
-async function runShadow(argv) {
-  const { gh, writes } = cliFake();
+async function runShadow(argv, fakeOpts) {
+  const { gh, writes, compares } = cliFake(fakeOpts);
   const out = [];
   const err = [];
   const code = await runCli(argv, {
@@ -738,7 +743,7 @@ async function runShadow(argv) {
     out: (l) => out.push(l),
     err: (l) => err.push(l),
   });
-  return { code, out, err, writes };
+  return { code, out, err, writes, compares };
 }
 
 test("cli approval-shadow: JSON lines per entry, --summary one object, nothing written", async () => {
@@ -765,5 +770,41 @@ test("cli approval-shadow: usage errors exit 2", async () => {
   ]) {
     const { code } = await runShadow(argv);
     assert.equal(code, 2, argv.join(" "));
+  }
+});
+
+test("cli approval-shadow: an older approved head is classified from compare base...sha", async () => {
+  const old = "1".repeat(40);
+  const pull = detail(7, {
+    headRefOid: "2".repeat(40),
+    baseRefName: "release/v3.8.55",
+    commits: {
+      nodes: [
+        { commit: { oid: old, committedDate: T(0), status: { contexts: [approval(1.01)] } } },
+      ],
+    },
+  });
+  const argv = ["approval-shadow", "--since", "2026-11-25", "--base", "release/v3.8.55"];
+  const ahead = await runShadow(argv, {
+    pull,
+    compare: {
+      status: "ahead",
+      files: [{ filename: "docs/a.md", status: "modified", additions: 1, deletions: 0 }],
+    },
+  });
+  assert.deepEqual(ahead.compares, ["/repos/o/r/compare/release/v3.8.55..." + old]);
+  const entry = JSON.parse(ahead.out[0]);
+  assert.equal(entry.filesAt, "entry-head");
+  assert.equal(entry.tier, "L0");
+  assert.deepEqual(ahead.writes, []);
+  // A head already in the base (landed since) has an empty three-dot diff: final files instead.
+  for (const compare of [
+    { status: "behind", files: [] },
+    { status: "ahead", files: [] },
+  ]) {
+    const behind = await runShadow(argv, { pull, compare });
+    const approx = JSON.parse(behind.out[0]);
+    assert.equal(approx.filesAt, "final-head");
+    assert.equal(approx.tier, "L1");
   }
 });
