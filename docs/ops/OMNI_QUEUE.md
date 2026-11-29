@@ -963,15 +963,11 @@ in `config/quality/release-green-static-profile.json`, which is where that is de
 
 Their own steps carry
 `continue-on-error: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/omni-queue/') }}`,
-which is true on a candidate only; in the gate loop of `Fast Quality Gates`, where the OSV ratchet
-runs next to tree-only gates, the list `EXTERNAL_STATE_GATES` (filled on a candidate only) does the
-same for that one gate. What the operator sees when one is red: a failed step inside a green job
-(`Lint` for `npm run audit:deps`, `Quality Ratchet` and `No new ESLint warnings` for
-`CodeQL alerts ratchet (blocking)`, `Quality Gates (Extended)` for
-`Vulnerability ratchet (osv-scanner, ratchet, blocking)`), or, in `Fast Quality Gates` of
-`quality.yml`, the line
-`::warning::check:vuln-ratchet failed (external state, advisory on an omni-queue candidate)`, after
-which the closing `gate(s) failed` line does not name it. `Gate / CI` and `Gate / Quality` stay
+which is true on a candidate only. Each of them has one site (since C7, 2026-11-29, the gate loop
+of `Fast Quality Gates` runs only the gates no `ci.yml` job runs, none of them external-state).
+What the operator sees when one is red: a failed step inside a green job (`Lint` for
+`npm run audit:deps`, `Quality Ratchet` for `CodeQL alerts ratchet (blocking)`,
+`Quality Gates (Extended)` for `Vulnerability ratchet (osv-scanner, ratchet, blocking)`). `Gate / CI` and `Gate / Quality` stay
 green, so the batch lands and the queue does not pause. On a pull request and on `main` the same
 gates still block.
 
@@ -1227,7 +1223,8 @@ deterministic failure.
   step of a listed job runs tests (the node test runner, vitest, playwright or an npm test script,
   also through an `npm run` script).
 - The shipped list: `Lint`, `Quality Ratchet`, `Docs Sync (Strict)`, `i18n UI Coverage`,
-  `i18n Glossary (zh-CN, ko)`, `No new ESLint warnings` and `Docs Gates (fast-path)`.
+  `i18n Glossary (zh-CN, ko)` and `Docs Gates (fast-path)`. (`No new ESLint warnings` left with
+  its job in C7: its ESLint verdict is a step of `Lint`.)
   `i18n Validation (all languages)` is not in it: the gate ignores that job, so it is an advisory
   check and its failure is never classified. Two jobs are left out because one of their
   steps runs tests, and a flaky test there would dequeue the PR of a batch of one without a

@@ -65,7 +65,7 @@ export function validateFullCiProfile(profile, scripts, ci, quality) {
     for (const job of Object.values(qualityWorkflow.jobs || {})) {
       for (const step of job.steps || []) {
         for (const match of String(step.run || "").matchAll(
-          /(?:^|\n)\s*(?:gates|ratchet_gates)=\(([\s\S]*?)\n\s*\)/g
+          /(?:^|\n)\s*(?:gates|new_code_gates)=\(([\s\S]*?)\n\s*\)/g
         )) {
           arrays++;
           for (const name of match[1]

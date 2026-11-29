@@ -3,10 +3,29 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { load } from "js-yaml";
 
-for (const [file, job] of [
-  ["ci.yml", "quality-extended"],
-  ["quality.yml", "fast-gates"],
-]) {
+// The workflow audit (check:workflows) runs once per commit, in ci.yml quality-extended (C7):
+// quality.yml's fast-gates loop ran the same audit on the same commit and is no longer a site.
+test("quality.yml runs no scanner audit, so it installs no scanner", () => {
+  const source = readFileSync(
+    new URL("../../.github/workflows/quality.yml", import.meta.url),
+    "utf8"
+  );
+  assert.doesNotMatch(source, /install-workflow-scanners\.sh|gh release download/);
+  const names = [...source.matchAll(/(?:^|\n)\s*(?:gates|new_code_gates)=\(([\s\S]*?)\n\s*\)/g)]
+    .flatMap((m) =>
+      m[1]
+        .replace(/#[^\n]*/g, "")
+        .trim()
+        .split(/\s+/)
+    )
+    .filter(Boolean);
+  assert.ok(names.length > 0, "the fast-gates loop is still parsed");
+  for (const audit of ["secrets", "vuln-ratchet", "workflows", "openapi-breaking"]) {
+    assert.ok(!names.includes(audit), `${audit} runs in ci.yml quality-extended only`);
+  }
+});
+
+for (const [file, job] of [["ci.yml", "quality-extended"]]) {
   test(`${file} requires the shared pinned scanner installer before auditing`, () => {
     const source = readFileSync(
       new URL(`../../.github/workflows/${file}`, import.meta.url),

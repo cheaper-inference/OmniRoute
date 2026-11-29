@@ -119,7 +119,10 @@ test("the lint job produces the ESLint artifact even after an earlier lint step 
   assert.match(workflow.jobs["quality-gate"].if, /needs\.lint\.result == 'failure'/);
   const steps = workflow.jobs.lint.steps;
   const runsAfterFailure = (step) => /!cancelled\(\)|always\(\)/.test(String(step.if ?? ""));
-  const report = steps.findIndex((step) => step.run === "npm run lint:json");
+  // The one ESLint walk of a candidate (C7): the report quality-gate reads and the no-new-warnings
+  // verdict of the former quality.yml lint-guard job, in one step.
+  const report = steps.findIndex((step) => /^npm run lint:json(\s|$)/.test(String(step.run ?? "")));
+  assert.equal(steps[report]?.run, "npm run lint:json -- --max-warnings 0");
   const upload = steps.findIndex((step) => step.name === "Upload ESLint results");
   assert.ok(report > 0 && upload > report);
   const failable = steps
@@ -211,7 +214,7 @@ function observe(lintOutput, lintCode = 0, collectionCode = 0) {
           gates=(
             fixture-a
           )
-          ratchet_gates=(
+          new_code_gates=(
             fixture-b
           )
 `

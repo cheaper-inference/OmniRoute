@@ -245,9 +245,17 @@ jobs:
           # partial cache from another configuration.
       # Single ESLint inventory (JSON) — quality-gate reuses the artifact instead of
       # a second cold full-tree pass for eslintWarnings ratchet counts.
+      # --max-warnings 0 (C7, 2026-11-29): the no-new-warnings policy of the former quality.yml
+      # lint-guard job ("No new ESLint warnings"), which ran a second full ESLint walk on the same
+      # commit. config/quality/eslint-suppressions.json freezes the existing violations per file
+      # and rule, so any NEW warning fails this step; the ratchet, require-tighten and CodeQL
+      # steps that job ran on this report run in Quality Ratchet. The 8 GB heap is the one that
+      # job used for a cold full lint (2026-08-30: killed without output on a 7 GB runner).
       - name: ESLint (JSON report)
         if: ${{ !cancelled() }}
-        run: npm run lint:json
+        run: npm run lint:json -- --max-warnings 0
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
       - name: Upload ESLint results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
