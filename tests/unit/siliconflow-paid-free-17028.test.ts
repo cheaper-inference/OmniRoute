@@ -40,16 +40,21 @@ describe("#17028 SiliconFlow pay-as-you-go model protection", () => {
     // and #18418 drops NVIDIA's retired openai/gpt-oss-120b endpoint.
     // 465 → 466: #18604 adds nvidia gpt-oss-20b (nvidia/openai/gpt-oss-20b, the sole delta).
     // 466 → 465: #19334 drops ollama-cloud/qwen3.5:397b when Ollama's free tier ended.
-    // #19940 adds five verified Gemini Flash free-tier IDs: 465 to 470.
+    // 465 → 466: November re-audit adds the current OpenRouter free id
+    // (openrouter/google/gemma-4-31b-it:free); retired rows stay as discontinued. Live recurring
+    // pools 34 → 26: the retired pools (mistral, nara, navy, llm7, bluesminds, arcee-free,
+    // huggingface, huggingchat) no longer count.
+    // #19940 adds five verified Gemini Flash free-tier IDs: 466 to 471.
     // Pin identities as well as the total so unrelated replacement is visible.
     const identities = FREE_MODEL_BUDGETS.map((row) => `${row.provider}/${row.modelId}`).sort();
-    assert.equal(new Set(identities).size, 470);
+    assert.equal(new Set(identities).size, 471);
     assert.equal(
       createHash("sha256").update(identities.join("\n")).digest("hex"),
-      "13acdefa002ddcac8d8f294b85b42ba051bd2012f9eab405531fb88545fe53d6"
+      "d9758b9bd9035570ebec8473060dc7d3c980dffa297530865d4052ff5970c33f"
     );
-    assert.equal(totals.modelCount, 470);
-    assert.equal(totals.poolCount, 34);
+    assert.equal(totals.modelCount, 471);
+    // #19385 preserves UncloseAI's retired row for history and removes its live keyless pool.
+    assert.equal(totals.poolCount, 25);
     assert.equal(totals.uncappedProviders.includes("siliconflow"), false);
   });
 
