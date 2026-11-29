@@ -73,6 +73,9 @@ import {
   cmdApproveList,
   cmdReady,
   createChainChecker,
+  createRequestCounter,
+  graphqlVia,
+  loadHolds,
   defaultPlansDir,
   readPrGates,
 } from "./ready.mjs";
@@ -122,9 +125,12 @@ export const USAGE = [
   "                                           pinned to their head SHAs: writes a JSON list and a",
   "                                           numbered markdown (default dir _artifacts/omni-queue/",
   "                                           ready); changes nothing on GitHub",
-  "        [--external]                       only PRs of external authors, with their review plan",
+  "        [--external]                       only external PRs (fork, author not an approver)",
+  "                                           that have a review plan; default: our own PRs",
   "        [--plans <dir>]                    review plans (default: _tasks/pipeline/prs/1-analyzed",
   "                                           of the main checkout; read-only)",
+  '        [--holds <file>]                   held PRs, one "#N reason" per line (default:',
+  "                                           holds.txt next to the lists); also for approve",
   "  approve --list <file.json>               label the listed PRs whose head is still the listed",
   "                                           SHA and that are still ready; protected-approved",
   "                                           first when needed; stops at the first problem",
@@ -159,6 +165,7 @@ const COMMANDS = [
 const VALUE_FLAGS = [
   "--base",
   "--limit",
+  "--holds",
   "--list",
   "--max-snapshots",
   "--only",
@@ -195,8 +202,8 @@ const ALLOWED_FLAGS = {
     "--bisections",
     "--max-snapshots",
   ],
-  ready: ["--base", "--out", "--external", "--plans"],
-  approve: ["--list", "--only", "--dry-run", "--include-agent-surface"],
+  ready: ["--base", "--out", "--external", "--plans", "--holds"],
+  approve: ["--list", "--only", "--dry-run", "--include-agent-surface", "--holds"],
   "approval-shadow": ["--base", "--since", "--until", "--summary", "--max-snapshots"],
 };
 
@@ -293,7 +300,16 @@ async function buildClient(flags, deps) {
   }
   const token = String((await exec("gh", ["auth", "token"])).stdout ?? "").trim();
   if (!token) throw new Error("`gh auth token` returned no token (run `gh auth login`)");
-  return createGitHubClient({ token, repository, apiUrl: deps.apiUrl });
+  // Every request the client sends is counted (ready/approve print what they spent).
+  const counter = deps.counter ?? createRequestCounter();
+  const client = createGitHubClient({
+    token,
+    repository,
+    apiUrl: deps.apiUrl,
+    fetchImpl: counter.wrap(globalThis.fetch),
+  });
+  client.requestCounter = counter;
+  return client;
 }
 
 /** Directory of the per-base state files on STATE_BRANCH ("state"). */
@@ -838,6 +854,8 @@ async function runReadyCommand(command, ctx, deps) {
   const eligibility = { ...(await import("./eligibility.mjs")), ...(ctx.eligibility ?? {}) };
   const common = await gitCommonDir(deps.exec ?? defaultExec);
   const home = common ? join(common, "..") : process.cwd();
+  const outDir = deps.outDir ?? join(home, "_artifacts", "omni-queue", "ready");
+  const holdsPath = ctx.flags.holds ? resolve(ctx.flags.holds) : join(outDir, "holds.txt");
   const readyCtx = {
     ...ctx,
     eligibility,
@@ -845,9 +863,12 @@ async function runReadyCommand(command, ctx, deps) {
       deps.chain === undefined
         ? createChainChecker({ createGit, cwd: deps.cwd ?? process.cwd() })
         : deps.chain,
+    graphql: deps.graphql ?? graphqlVia(ctx.gh),
+    counter: deps.counter ?? ctx.gh.requestCounter ?? null,
     fetchFn: deps.fetch ?? globalThis.fetch,
     plansDir: ctx.flags.plans ? resolve(ctx.flags.plans) : defaultPlansDir(common),
-    defaultOutDir: deps.outDir ?? join(home, "_artifacts", "omni-queue", "ready"),
+    holds: loadHolds(holdsPath, { required: Boolean(ctx.flags.holds) }),
+    defaultOutDir: outDir,
     loadState: (base) => loadState(ctx.gh, base),
     usage: (message) => new UsageError(message),
   };
