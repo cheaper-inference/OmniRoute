@@ -1127,11 +1127,16 @@ export async function validateResponseQuality(
   }
 
   if (!Array.isArray(choices)) {
-    return isEmptyAlternativeJson(json, permitsEmptyTurn)
+    return isJson && isEmptyAlternativeJson(json, permitsEmptyTurn)
       ? { valid: false, reason: "empty content in JSON response" }
       : { valid: true };
   }
-  if (choices.length === 0) return { valid: false, reason: "empty_choices" };
+  if (choices.length === 0) {
+    // A bare JSON choices array is empty. Envelopes can carry other response data.
+    return isJson && Object.keys(json).length === 1
+      ? { valid: false, reason: "empty_choices" }
+      : { valid: true };
+  }
 
   const firstChoice = choices[0];
   const message = firstChoice?.message || firstChoice?.delta;
