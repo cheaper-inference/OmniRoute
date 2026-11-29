@@ -19,6 +19,7 @@ import { evaluateResponseValidation, type ResponseValidationConfig } from "./res
 import { getReasoningTokens } from "../../../src/lib/usage/tokenAccounting.ts";
 import { REASONING_BUFFER_MIN_TRIGGER } from "../reasoningTokenBuffer.ts";
 import { isDeliberateEmptyResponsesTerminal } from "../../translator/helpers/responsesTerminalStatus.ts";
+import { emptyTurnFailure } from "./emptyTurnFailover.ts";
 import type { ComboRetryAfter } from "./types.ts";
 import {
   asObject,
@@ -1025,6 +1026,9 @@ export async function validateResponseQuality(
   }
   const modelUnavailable = checkNonStreamingModelUnavailable(json);
   if (modelUnavailable) return modelUnavailable;
+
+  const emptyFailure = emptyTurnFailure(json, permitsEmptyTurn());
+  if (emptyFailure) return { valid: false, reason: emptyFailure };
 
   const choices = json?.choices;
   if (json?.object === "response") {
