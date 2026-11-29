@@ -1571,6 +1571,13 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
           ? cacheReadTokens + (sourceWriteInPrompt === true ? 0 : cacheCreationTokens)
           : 0);
 
+      const reportedTotalTokens =
+        typeof responseUsage.total_tokens === "number" &&
+        Number.isFinite(responseUsage.total_tokens) &&
+        responseUsage.total_tokens > 0
+          ? responseUsage.total_tokens
+          : promptTokens + outputTokens;
+
       state.usage = {
         ...mergeCacheCreationFields(state.usage, responseUsage),
         ...(responseUsage.provider_credits !== undefined && {
@@ -1581,7 +1588,7 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
         }),
         prompt_tokens: promptTokens,
         completion_tokens: outputTokens,
-        total_tokens: promptTokens + outputTokens,
+        total_tokens: reportedTotalTokens,
       };
 
       // Add prompt_tokens_details if cache tokens exist

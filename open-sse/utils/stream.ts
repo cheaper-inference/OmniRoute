@@ -3377,6 +3377,13 @@ export function createSSEStream(options: StreamOptions = {}) {
                   message.content = "";
                 }
 
+                const validTotalTokens =
+                  typeof usage?.total_tokens === "number" &&
+                  Number.isFinite(usage.total_tokens) &&
+                  usage.total_tokens > 0
+                    ? usage.total_tokens
+                    : prompt + completion;
+
                 const responseBody = {
                   choices: [
                     {
@@ -3396,7 +3403,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                     ...usage,
                     prompt_tokens: prompt,
                     completion_tokens: completion,
-                    total_tokens: prompt + completion,
+                    total_tokens: validTotalTokens,
                   },
                   _streamed: true,
                   ...summaryTextTailMarker(
@@ -3801,6 +3808,12 @@ export function createSSEStream(options: StreamOptions = {}) {
                 typeof state?.finishReason === "string" && state.finishReason
                   ? state.finishReason
                   : null;
+              const validTotalTokens =
+                typeof accountingUsage?.total_tokens === "number" &&
+                Number.isFinite(accountingUsage.total_tokens) &&
+                accountingUsage.total_tokens > 0
+                  ? accountingUsage.total_tokens
+                  : prompt + completion;
               const responseBody = {
                 choices: [
                   {
@@ -3817,7 +3830,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                   ...accountingUsage,
                   prompt_tokens: prompt,
                   completion_tokens: completion,
-                  total_tokens: prompt + completion,
+                  total_tokens: validTotalTokens,
                 },
                 _streamed: true,
                 ...summaryTextTailMarker(state?.accumulatedContent, state?.accumulatedReasoning),

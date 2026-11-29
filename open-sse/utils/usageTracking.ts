@@ -962,6 +962,12 @@ export function extractUsage(chunk: UsagePayloadLike | null | undefined) {
     typeof chunk.response.usage === "object"
   ) {
     const usage = chunk.response.usage;
+    const reportedTotal =
+      typeof usage.total_tokens === "number" &&
+      Number.isFinite(usage.total_tokens) &&
+      usage.total_tokens > 0
+        ? usage.total_tokens
+        : undefined;
     return carryUsageEvidence(
       usage,
       normalizeUsage({
@@ -970,6 +976,7 @@ export function extractUsage(chunk: UsagePayloadLike | null | undefined) {
         cost_in_usd_ticks: usage.cost_in_usd_ticks,
         prompt_tokens: usage.input_tokens || usage.prompt_tokens || 0,
         completion_tokens: usage.output_tokens || usage.completion_tokens || 0,
+        total_tokens: reportedTotal,
         cached_tokens:
           usage.input_tokens_details?.cached_tokens ??
           usage.prompt_tokens_details?.cached_tokens ??
