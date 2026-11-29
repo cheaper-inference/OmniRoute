@@ -145,6 +145,29 @@ function isPlainObject(value: unknown): value is JsonRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function coerceCodexSchemaValueShapes(schema: unknown): unknown {
+  return coerceSchemaValueShapes(schema, { stripUniqueItems: true });
+}
+
+function normalizeAdditionalToolSchemas(tool: unknown): unknown {
+  if (!isPlainObject(tool)) return tool;
+  if (tool.type === "namespace" && Array.isArray(tool.tools)) {
+    return { ...tool, tools: tool.tools.map(normalizeAdditionalToolSchemas) };
+  }
+  if (tool.type !== "function" || !isPlainObject(tool.parameters)) return tool;
+  const parameters = coerceCodexSchemaValueShapes(tool.parameters);
+  return parameters === tool.parameters ? tool : { ...tool, parameters };
+}
+
+function normalizeAdditionalTools(input: unknown): void {
+  if (!Array.isArray(input)) return;
+  for (const item of input) {
+    if (isPlainObject(item) && item.type === "additional_tools" && Array.isArray(item.tools)) {
+      item.tools = item.tools.map(normalizeAdditionalToolSchemas);
+    }
+  }
+}
+
 export function normalizeCodexTools(
   body: Record<string, unknown>,
   options?: {
@@ -154,6 +177,7 @@ export function normalizeCodexTools(
     preserveWebSearchPreviewVersion?: boolean;
   }
 ): void {
+  normalizeAdditionalTools(body.input);
   if (!Array.isArray(body.tools)) return;
 
   const hostedToolTypes = new Set(CODEX_HOSTED_TOOL_TYPES);
@@ -178,7 +202,7 @@ export function normalizeCodexTools(
             const name = typeof subTool.name === "string" ? subTool.name.trim().slice(0, 128) : "";
             if (name) validToolNames.add(name);
             if (isPlainObject(subTool.parameters)) {
-              subTool.parameters = coerceSchemaValueShapes(subTool.parameters);
+              subTool.parameters = coerceCodexSchemaValueShapes(subTool.parameters);
             }
           }
         }
@@ -276,7 +300,7 @@ export function normalizeCodexTools(
     // Bare type names / tuple `items` fail the Responses validator for every
     // account ("'object' is not of type 'object', 'boolean'"), so coerce first.
     const sanitizedParameters = stripRedundantOneOfConstEnum(
-      stripUnsupportedRegexPatterns(coerceSchemaValueShapes(parameters))
+      stripUnsupportedRegexPatterns(coerceCodexSchemaValueShapes(parameters))
     );
 
     // Rewrite in-place to Responses format
