@@ -33,8 +33,8 @@ RUN npm ci --include=optional --no-audit --no-fund --ignore-scripts
 COPY config/quality/npm-install-scripts.json ./config/quality/npm-install-scripts.json
 COPY scripts/check/check-install-scripts.mjs ./scripts/check/check-install-scripts.mjs
 COPY scripts/lib/is-main-module.mjs ./scripts/lib/is-main-module.mjs
-COPY scripts/build/buildToolRunner.mjs scripts/build/resolveNpmEntry.ts ./scripts/build/
-COPY scripts/ci/verify-ci-install.mjs scripts/ci/prepare-install-scripts.mjs ./scripts/ci/
+COPY scripts/build/buildToolRunner.mjs ./scripts/build/
+COPY scripts/ci/verify-ci-install.mjs scripts/ci/prepare-install-scripts.mjs scripts/ci/npm-cli-entry.mjs ./scripts/ci/
 RUN --network=none node scripts/ci/verify-ci-install.mjs \
   && node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates \
   && node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates --verify

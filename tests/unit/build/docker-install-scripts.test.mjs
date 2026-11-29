@@ -151,3 +151,35 @@ test("the validation builds with the publish args and keeps the publish's best-e
   assert.match(build, /"\$DOCKERFILE" == Dockerfile \|\| "\$DOCKERFILE" == Dockerfile\.bun/);
   assert.match(build, /OMNIROUTE_USE_TURBOPACK=0 --build-arg OMNIROUTE_BUILD_MEMORY_MB=12288/);
 });
+
+test("Dockerfile.bun node-deps copies every script its install checks import", () => {
+  const source = read("Dockerfile.bun");
+  const stage = source.split(/^FROM [^\n]+ AS node-deps$/m)[1].split(/^FROM\s/m)[0];
+  const copied = new Set();
+  for (const [, args] of stage.matchAll(/^COPY ((?:scripts|config)\/[^\n]+)$/gm)) {
+    const parts = args.trim().split(/\s+/);
+    const destination = parts.pop();
+    for (const file of parts) {
+      copied.add(
+        destination.endsWith("/")
+          ? `${destination.replace(/^\.\//, "")}${file.split("/").pop()}`
+          : destination.replace(/^\.\//, "")
+      );
+    }
+  }
+  for (const file of copied) {
+    if (!file.endsWith(".mjs")) continue;
+    const dir = file.split("/").slice(0, -1);
+    for (const [, specifier] of read(file).matchAll(/^import [^\n]* from "(\.{1,2}\/[^"]+)";$/gm)) {
+      const target = [...dir];
+      for (const part of specifier.split("/")) {
+        if (part === "..") target.pop();
+        else if (part !== ".") target.push(part);
+      }
+      assert.ok(
+        copied.has(target.join("/")),
+        `${file} imports ${target.join("/")}, which node-deps does not copy`
+      );
+    }
+  }
+});
