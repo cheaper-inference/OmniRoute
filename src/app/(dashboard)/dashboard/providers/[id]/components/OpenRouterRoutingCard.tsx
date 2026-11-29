@@ -9,6 +9,7 @@ import {
 } from "@omniroute/open-sse/config/openRouterRouting.ts";
 import Button from "@/shared/components/Button";
 import Card from "@/shared/components/Card";
+import Checkbox from "@/shared/components/Checkbox";
 import Select from "@/shared/components/Select";
 
 const endpoint = "/api/settings/openrouter-routing";
@@ -99,7 +100,7 @@ export default function OpenRouterRoutingCard() {
 
   return (
     <Card>
-      <h2 className="text-base font-semibold">{t("title")}</h2>
+      <h2 className="text-base">{t("title")}</h2>
       <p className="mt-1 text-sm text-text-muted">{t("description")}</p>
       <fieldset className="mt-4 space-y-4" disabled={controlsDisabled}>
         <Select
@@ -115,34 +116,30 @@ export default function OpenRouterRoutingCard() {
           <fieldset className="flex flex-wrap gap-3">
             <legend className="mb-2 text-sm">{t("formats")}</legend>
             {OPENROUTER_QUANTIZATIONS.map((format) => (
-              <label key={format} className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={formats.includes(format)}
-                  onChange={(event) =>
-                    changePolicy({
-                      ...policy,
-                      quantizations: event.target.checked
-                        ? [...formats, format]
-                        : formats.filter((item) => item !== format),
-                    })
-                  }
-                />
-                {format}
-              </label>
+              <Checkbox
+                key={format}
+                label={format}
+                checked={formats.includes(format)}
+                onChange={(event) =>
+                  changePolicy({
+                    ...policy,
+                    quantizations: event.target.checked
+                      ? [...formats, format]
+                      : formats.filter((item) => item !== format),
+                  })
+                }
+              />
             ))}
           </fieldset>
         )}
         <div className="space-y-2">
           {toggles.map((key) => (
-            <label key={key} className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={policy[key] ?? false}
-                onChange={(event) => changePolicy({ ...policy, [key]: event.target.checked })}
-              />
-              {t(key)}
-            </label>
+            <Checkbox
+              key={key}
+              label={t(key)}
+              checked={policy[key] ?? false}
+              onChange={(event) => changePolicy({ ...policy, [key]: event.target.checked })}
+            />
           ))}
         </div>
         <Button
