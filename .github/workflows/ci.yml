@@ -1261,6 +1261,8 @@ jobs:
         timeout-minutes: 4
         env:
           TEST_SHARD: ${{ matrix.shard }}/8
+          # The heap the Coverage job gives the same fold; the default limit is half of it.
+          NODE_OPTIONS: --max-old-space-size=8192
         run: |
           if ! node scripts/ci/prepare-v8-coverage.mjs merge-shard coverage-shard-upload coverage-partial-upload "$TEST_SHARD" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_WORKSPACE" > coverage-partial-summary.json 2> coverage-partial.log; then
             cat coverage-partial.log

@@ -419,7 +419,7 @@ export async function packCoverageShard(options) {
   const tree = gitTree(sourceRoot, binding.candidateSha);
   const { exclude } = c8CoveragePolicy(sourceRoot);
   const input = resolve(options.inputDirectory);
-  const files = (await readdir(input)).sort();
+  const files = (await readdir(input)).sort(byCodeUnit);
   if (!files.length) throw new Error("No V8 coverage inputs");
   const { output, stage } = await freshStage(options.outputDirectory);
   const sources = new Map();
@@ -450,7 +450,7 @@ export async function packCoverageShard(options) {
         packedSha256: hash(packed),
       });
     }
-    if (JSON.stringify(files) !== JSON.stringify((await readdir(input)).sort()))
+    if (JSON.stringify(files) !== JSON.stringify((await readdir(input)).sort(byCodeUnit)))
       throw new Error("Coverage inputs changed during packaging");
     const transformEvidence = await packTransformEvidence({
       directory: options.transformCacheDirectory,
@@ -858,7 +858,7 @@ async function admitCoverageArtifact({
   const artifactNames = manifest.transformEvidence?.entries?.length
     ? ["generated", "manifest.json", "raw"]
     : ["manifest.json", "raw"];
-  if (JSON.stringify((await readdir(artifact)).sort()) !== JSON.stringify(artifactNames))
+  if (JSON.stringify((await readdir(artifact)).sort(byCodeUnit)) !== JSON.stringify(artifactNames))
     throw new Error("Invalid coverage artifact layout");
   if (
     manifest.schemaVersion !== 1 ||
@@ -923,8 +923,8 @@ async function admitCoverageArtifact({
     });
   }
   if (
-    JSON.stringify((await readdir(rawDirectory)).sort()) !==
-      JSON.stringify([...names].map((name) => `${name}.gz`).sort()) ||
+    JSON.stringify((await readdir(rawDirectory)).sort(byCodeUnit)) !==
+      JSON.stringify([...names].map((name) => `${name}.gz`).sort(byCodeUnit)) ||
     manifest.inputBytes !== manifest.inputs.reduce((sum, item) => sum + item.bytes, 0) ||
     manifest.packedBytes !== manifest.inputs.reduce((sum, item) => sum + item.packedBytes, 0)
   )
@@ -1218,8 +1218,8 @@ async function foldCoverageArtifacts(options, partials) {
       throw new Error(`V8_EVIDENCE_INCOMPLETE:downloaded-partial-inventory-mismatch ${detail}`);
     }
   } else {
-    const expected = producers.map((producer) => producer.artifactName).sort();
-    if (JSON.stringify((await readdir(directory)).sort()) !== JSON.stringify(expected))
+    const expected = producers.map((producer) => producer.artifactName).sort(byCodeUnit);
+    if (JSON.stringify((await readdir(directory)).sort(byCodeUnit)) !== JSON.stringify(expected))
       throw new Error("V8_EVIDENCE_INCOMPLETE:downloaded-shard-inventory-mismatch");
   }
   const statements = [];

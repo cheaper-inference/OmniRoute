@@ -25,6 +25,7 @@ const candidateSha = spawnSync("git", ["rev-parse", "HEAD"], {
 const runId = "987654321";
 const repository = "cheaper-inference/OmniRoute";
 const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
+const byCodeUnit = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const sourceUrl = (path) => pathToFileURL(join(root, path)).href;
 const INSTRUMENTED = sourceUrl("scripts/quality/audit-dependencies.mjs");
 const SECOND = sourceUrl("scripts/ci/select-v8-coverage.mjs");
@@ -182,7 +183,7 @@ test(
     for (const [offset, manifest] of partial.manifests.entries()) {
       const index = offset + 1;
       const artifact = join(partial.directory, "coverage-partial-1-" + index);
-      assert.deepEqual((await readdir(artifact)).sort(), ["manifest.json", "raw"]);
+      assert.deepEqual((await readdir(artifact)).sort(byCodeUnit), ["manifest.json", "raw"]);
       assert.deepEqual(await readdir(join(artifact, "raw")), ["coverage-partial.json.gz"]);
       assert.deepEqual(
         JSON.parse(await readFile(join(artifact, "manifest.json"), "utf8")),

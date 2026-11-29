@@ -83,6 +83,7 @@ test("each unit shard merges its own coverage after it sealed and uploaded the r
   );
   assert.equal(merge.env.TEST_SHARD, pack.env.TEST_SHARD);
   assert.equal(merge.env.NODE_V8_COVERAGE, undefined);
+  assert.equal(merge.env.NODE_OPTIONS, named(coverage, "Merge + report + gate").env.NODE_OPTIONS);
   // A failure is announced as a warning with its reason, and the step fails without the job.
   assert.match(
     merge.run,
