@@ -20,9 +20,9 @@ jobs:
         with:
           node-version: "24"
           cache: npm
-      - run: npm ci
-        env:
-          ONNXRUNTIME_NODE_INSTALL: "skip"
+      - uses: ./.github/actions/npm-ci-retry
+        with:
+          cache: "false"
       - run: npm run test:heap
 
   chaos:
@@ -37,9 +37,9 @@ jobs:
         with:
           node-version: "24"
           cache: npm
-      - run: npm ci
-        env:
-          ONNXRUNTIME_NODE_INSTALL: "skip"
+      - uses: ./.github/actions/npm-ci-retry
+        with:
+          cache: "false"
       - run: npm run test:chaos
 
   k6-soak:
@@ -74,9 +74,9 @@ jobs:
             echo "DATA_DIR=$data_dir"
             echo "OMNIROUTE_PLUGINS_DIR=$data_dir/plugins"
           } >> "$GITHUB_ENV"
-      - run: npm ci
-        env:
-          ONNXRUNTIME_NODE_INSTALL: "skip"
+      - uses: ./.github/actions/npm-ci-retry
+        with:
+          cache: "false"
       - name: Build CLI bundle
         env:
           JWT_SECRET: ci-build-secret-with-sufficient-length-for-validation
@@ -148,9 +148,9 @@ jobs:
             echo "DATA_DIR=$data_dir"
             echo "OMNIROUTE_PLUGINS_DIR=$data_dir/plugins"
           } >> "$GITHUB_ENV"
-      - run: npm ci
-        env:
-          ONNXRUNTIME_NODE_INSTALL: "skip"
+      - uses: ./.github/actions/npm-ci-retry
+        with:
+          cache: "false"
       - name: Build Next.js (production)
         run: npm run build
         env:
@@ -224,9 +224,9 @@ jobs:
             echo "DATA_DIR=$data_dir"
             echo "OMNIROUTE_PLUGINS_DIR=$data_dir/plugins"
           } >> "$GITHUB_ENV"
-      - run: npm ci
-        env:
-          ONNXRUNTIME_NODE_INSTALL: "skip"
+      - uses: ./.github/actions/npm-ci-retry
+        with:
+          cache: "false"
       - name: Cache Playwright browsers
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

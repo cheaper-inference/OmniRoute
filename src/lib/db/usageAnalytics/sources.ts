@@ -69,6 +69,22 @@ const SUMMARY_COST_COLUMNS = `
           0 as cost_tokens_cache_creation,
           0 as cost_tokens_reasoning`;
 
+function knownFreshInputSql(inputColumn: string, cacheRead: string, complete = "1"): string {
+  const input = `COALESCE(${inputColumn}, 0)`;
+  return `CASE WHEN typeof(${input}) = 'integer'
+            AND ${input} BETWEEN 0 AND ${Number.MAX_SAFE_INTEGER}
+            AND (${complete}) AND (${cacheRead}) <= ${input}
+            THEN ${input} - (${cacheRead}) ELSE 0 END`;
+}
+
+const RAW_KNOWN_FRESH_INPUT_SQL = knownFreshInputSql("tokens_input", RAW_CACHE_READ_SQL);
+const ARCHIVED_CACHE_UNKNOWN_SQL = archivedCacheUnknownSql();
+const ARCHIVED_KNOWN_FRESH_INPUT_SQL = knownFreshInputSql(
+  "total_input_tokens",
+  ARCHIVED_CACHE_READ_SQL,
+  `cached_input_unknown_requests IS NOT NULL AND (${ARCHIVED_CACHE_UNKNOWN_SQL}) = 0`
+);
+
 /**
  * Builds the UNION subquery that merges recent `usage_history` rows with
  * older `daily_usage_summary` aggregates, preventing double-counting and
@@ -131,6 +147,7 @@ export function buildUnifiedSource(opts: BuildUnifiedSourceOptions): UnifiedSour
           tokens_output,
           ${RAW_CACHE_READ_SQL} as tokens_cache_read,
           ${RAW_CACHE_READ_SQL} as cached_input_tokens,
+          ${RAW_KNOWN_FRESH_INPUT_SQL} as known_fresh_input,
           tokens_cache_creation,
           tokens_reasoning,
           service_tier,
@@ -157,6 +174,7 @@ export function buildUnifiedSource(opts: BuildUnifiedSourceOptions): UnifiedSour
           total_output_tokens as tokens_output,
           0 as tokens_cache_read,
           ${ARCHIVED_CACHE_READ_SQL} as cached_input_tokens,
+          ${ARCHIVED_KNOWN_FRESH_INPUT_SQL} as known_fresh_input,
           0 as tokens_cache_creation,
           0 as tokens_reasoning,
           'standard' as service_tier,
@@ -167,7 +185,7 @@ export function buildUnifiedSource(opts: BuildUnifiedSourceOptions): UnifiedSour
           NULL as api_key_id,
           NULL as api_key_name,
           ${SUMMARY_COST_COLUMNS},
-          ${archivedCacheUnknownSql()} as cached_input_unknown_requests,
+          ${ARCHIVED_CACHE_UNKNOWN_SQL} as cached_input_unknown_requests,
           COALESCE(estimated_requests, 0) as estimated_requests,
           COALESCE(unknown_evidence_requests, total_requests, 0) as unknown_evidence_requests,
           1 as is_aggregated,
@@ -180,6 +198,7 @@ export function buildUnifiedSource(opts: BuildUnifiedSourceOptions): UnifiedSour
           tokens_input, tokens_output,
           ${RAW_CACHE_READ_SQL} as tokens_cache_read, tokens_cache_creation, tokens_reasoning,
           ${RAW_CACHE_READ_SQL} as cached_input_tokens,
+          ${RAW_KNOWN_FRESH_INPUT_SQL} as known_fresh_input,
           service_tier, success, latency_ms,
           connection_id, account_key, api_key_id, api_key_name,
           ${RAW_COST_COLUMNS},

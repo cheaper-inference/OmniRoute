@@ -51,11 +51,17 @@ const openAdapters = {
     createNodeSqliteAdapterFromDatabase(new DatabaseSync(sqliteFile), sqliteFile),
 };
 
-function seedRaw(db: SqliteAdapter, model: string, timestamp: string, cacheRead: string) {
+function seedRaw(
+  db: SqliteAdapter,
+  model: string,
+  timestamp: string,
+  cacheRead: string,
+  inputTokens = 200
+) {
   db.prepare(
     `INSERT INTO usage_history (provider, model, timestamp, tokens_input, tokens_output, tokens_cache_read)
-     VALUES ('cache-fixture', ?, ?, 200, 10, ${cacheRead})`
-  ).run(model, timestamp);
+     VALUES ('cache-fixture', ?, ?, ?, 10, ${cacheRead})`
+  ).run(model, timestamp, inputTokens);
 }
 
 function seedArchive(db: SqliteAdapter, model: string, subtotal: string) {
@@ -71,7 +77,11 @@ function setAggregation(enabled: boolean) {
   updateDatabaseSettings({ aggregation: { ...aggregation, enabled } });
 }
 
-async function assertBothReaders(cacheRead: number | null, complete: boolean) {
+async function assertBothReaders(
+  cacheRead: number | null,
+  complete: boolean,
+  knownFreshInputTokens = 0
+) {
   const stats = await getUsageStats();
   const analytics = getCachedInputAnalytics(analyticsOptions);
   assert.equal(stats.totalCachedInputTokens, cacheRead, "dashboard subtotal");
@@ -79,6 +89,7 @@ async function assertBothReaders(cacheRead: number | null, complete: boolean) {
   assert.deepEqual(analytics.summary, {
     cachedInputTokens: cacheRead,
     cachedInputTokensComplete: complete,
+    knownFreshInputTokens,
   });
 }
 
@@ -126,7 +137,7 @@ for (const [driver, open] of Object.entries(openAdapters)) {
         seedRaw(db, "mixed", timestamp, value);
       }
       seedRaw(db, "known-zero", timestamp, "0");
-      await assertBothReaders(100, false);
+      await assertBothReaders(100, false, 300);
       const { GET } = await import("../../src/app/api/usage/analytics/route.ts");
       const response = await GET(new Request("http://localhost/api/usage/analytics?range=all"));
       assert.equal(response.status, 200);
@@ -142,6 +153,7 @@ for (const [driver, open] of Object.entries(openAdapters)) {
         {
           cachedInputTokens: 0,
           cachedInputTokensComplete: true,
+          knownFreshInputTokens: 200,
         }
       );
     });
@@ -242,7 +254,36 @@ for (const [driver, open] of Object.entries(openAdapters)) {
       const timestamp = new Date().toISOString();
       seedRaw(db, "overflow", timestamp, "9007199254740991");
       seedRaw(db, "overflow", timestamp, "1");
-      await assertBothReaders(null, false);
+      await assertBothReaders(null, false, 199);
+    });
+
+    await t.test("keeps overflowing fresh-input subtotals out of analytics", () => {
+      clean();
+      const timestamp = new Date().toISOString();
+      for (const [model, input] of [
+        ["one-group", Number.MAX_SAFE_INTEGER],
+        ["one-group", 1],
+        ["model-alias", Number.MAX_SAFE_INTEGER],
+        ["Model-Alias", 1],
+        ["safe", 3],
+      ] as const) {
+        seedRaw(db, model, timestamp, "0", input);
+      }
+      const analytics = getCachedInputAnalytics(analyticsOptions);
+      assert.equal(analytics.summary.knownFreshInputTokens, 0);
+      assert.equal(analytics.summary.cachedInputTokens, 0);
+      assert.equal(analytics.summary.cachedInputTokensComplete, true);
+      for (const model of ["one-group", "model-alias"]) {
+        assert.equal(
+          analytics.byModel.find((row) => row.model === model)?.knownFreshInputTokens,
+          0
+        );
+        assert.equal(
+          analytics.byProviderModel.get(`cache-fixture:${model}`)?.knownFreshInputTokens,
+          0
+        );
+      }
+      assert.equal(analytics.byProviderModel.get("cache-fixture:safe")?.knownFreshInputTokens, 3);
     });
   });
 }

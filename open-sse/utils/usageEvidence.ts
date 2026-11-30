@@ -85,6 +85,24 @@ export function readCacheReadCounter(value: unknown, ...aliases: unknown[]): num
   );
 }
 
+// Numeric strings are accepted for legacy Chat cache hits. A string zero in
+// those aliases does not establish that the provider measured a miss.
+function legacyPositiveCacheRead(value: unknown): unknown {
+  return typeof value === "string" && value.trim() && Number(value) === 0 ? undefined : value;
+}
+
+/** Keep JSON and streaming Chat-to-Claude alias order on the same basis. */
+export function readChatClaudeCacheReadCounter(value: unknown): number | null {
+  const usage = record(value);
+  return readCacheReadCounter(
+    usage,
+    legacyPositiveCacheRead(record(usage.prompt_tokens_details).cached_tokens),
+    legacyPositiveCacheRead(usage.cached_tokens),
+    record(usage.input_tokens_details).cached_tokens,
+    usage.cache_read_input_tokens
+  );
+}
+
 function cacheEvidence(value: unknown): Pick<UsageEvidence, "cacheRead" | "cacheCreation"> {
   const u = record(value),
     p = record(u.prompt_tokens_details),
@@ -95,6 +113,7 @@ function cacheEvidence(value: unknown): Pick<UsageEvidence, "cacheRead" | "cache
   let cacheCreation = evidenceFor([
     u.cacheCreation,
     u.cache_creation_input_tokens,
+    u.cache_created_input_tokens,
     u.cache_write_tokens,
     p.cache_creation_tokens,
     i.cache_creation_tokens,
@@ -139,7 +158,7 @@ export function withoutInvalidCacheCounters<T extends Record<string, unknown>>(u
   const clean = (source: Record<string, unknown>, names: string[]) => {
     const result = { ...source };
     for (const name of names) {
-      const isWrite = name.includes("creation") || name.includes("write");
+      const isWrite = name.startsWith("cache_creat") || name.includes("write");
       const value = result[name];
       if (value == null) continue;
       const count = isWrite ? value : parseCacheReadCounter(value);
@@ -162,6 +181,7 @@ export function withoutInvalidCacheCounters<T extends Record<string, unknown>>(u
     "cachedContentTokenCount",
     "prompt_cache_hit_tokens",
     "cache_creation_input_tokens",
+    "cache_created_input_tokens",
     "cache_write_tokens",
   ]);
   for (const key of ["prompt_tokens_details", "input_tokens_details"])

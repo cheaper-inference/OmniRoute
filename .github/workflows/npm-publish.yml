@@ -91,8 +91,9 @@ jobs:
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
 
-      - name: Install dependencies (skip scripts to avoid heavy build)
-        run: npm install --ignore-scripts --no-audit --no-fund
+      - uses: ./.github/actions/npm-ci-retry
+        with:
+          cache: "false"
 
       - name: Resolve version, dist-tag and skip flag
         id: resolve
