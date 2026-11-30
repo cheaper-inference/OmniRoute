@@ -4,6 +4,7 @@ import type {
 } from "../utils/providerHttpAttempts.ts";
 import { finalizeTranslatedRequest } from "./chatCore/translatedRequestFinalize.ts";
 import { isPassiveCodex, adoptPassiveCodex } from "../services/tokenRefresh/passiveCodex.ts";
+import { isAntigravityRequestRefusal } from "../services/antigravity429Guard.ts";
 import { enforceResponsesToolHistory } from "../translator/helpers/responsesToolHistory.ts";
 import {
   injectMemoryAndSkills,
@@ -31,7 +32,7 @@ export {
   hoistLeadingTextSystemMessages,
   relocateDirectiveOnlyMessages,
 } from "./chatCore/claudeSystemRole.ts";
-import { checkIdempotencyCache } from "./chatCore/idempotency.ts";
+import { checkIdempotencyCache, readIdempotencyResponse } from "./chatCore/idempotency.ts";
 import {
   acquireTurnExecutionWithWait,
   createTurnInProgressResult,
@@ -114,6 +115,7 @@ import { resolveOmniGlyphTransport } from "../services/compression/imageTranspor
 import { usesClaudeBridge } from "./chatCore/agentRouterProtocol.ts";
 import { normalizeUpstreamRequestParams } from "./chatCore/upstreamRequestParams.ts";
 import { injectSystemPromptPreTranslation } from "../services/systemPrompt.ts";
+import { takeUpstreamOnlyMarker } from "../services/combo/requestPersistence.ts";
 import { applyCustomSystemPrompt } from "./chatCore/customSystemPrompt.ts";
 import { applyProviderSystemTransforms } from "../services/systemTransforms.ts";
 import { translateRequest } from "../translator/index.ts";
@@ -226,6 +228,7 @@ import {
   finalizePendingScope,
   initialPendingBody,
   updatePendingScope,
+  upstreamOnlyPendingPayload,
 } from "@/lib/usage/pendingRequestScope";
 import { recordChatCallCost, buildCostCtx } from "@/domain/costRules";
 import { attachOmniRouteMetaToResponse as attachRouteMeta } from "@/domain/omnirouteResponseMeta";
@@ -301,11 +304,13 @@ import {
 } from "../services/rateLimitManager.ts";
 import { markBlocked as markAccountSemaphoreBlocked } from "../services/accountSemaphore.ts";
 import {
+  getCanonicalLockProvider,
   lockModel,
   lockModelIfPerModelQuota,
   recordCoreOwnedAntigravityQuotaState,
   shouldDeferAntigravityQuotaStateToCaller,
 } from "../services/accountFallback.ts";
+import { resolveRetryAfterHeaderMaxMs } from "../services/upstreamRetryAfter.ts";
 import { saveIdempotencyWithConfiguredWindow } from "@/lib/idempotencyLayer";
 import { hasMintedPiiTokens } from "../utils/piiTokenVault.ts";
 
@@ -478,6 +483,8 @@ async function handleChatCoreInner({
   comboName,
   comboStrategy = null,
   isCombo = false,
+  // Virtual routes have no persisted combo settings, even if a legacy row shares the name.
+  isVirtualAutoCombo = false,
   routingComboId = null,
   sessionAffinityKey = null,
   comboStepId = null,
@@ -511,6 +518,8 @@ async function handleChatCoreInner({
   previousResponseResumed = undefined, // rehydrated-continuation flag from chat.ts; noted below, no semantics.
 }) {
   delete (body as Record<string, unknown>)._omniroutePreviousResponseResumed;
+  // A combo-forwarded reasoning draft reaches the upstream only: handled like a no-log request.
+  const upstreamOnlyBody = takeUpstreamOnlyMarker(body);
   const {
     model: originModel,
     resolvedThinkingEffort,
@@ -543,6 +552,11 @@ async function handleChatCoreInner({
   // resume flag from chat.ts, noted under the attempt store opened above.
   notePreviousResponseResumed(previousResponseResumed);
   const resilienceSettings = resolveResilienceSettings(cachedSettings);
+  // B12: per-provider internal ceiling on a wait taken from the upstream Retry-After header.
+  const retryAfterHeaderMaxMs = resolveRetryAfterHeaderMaxMs(
+    getCanonicalLockProvider(String(provider)),
+    resilienceSettings
+  );
   if (!skipResourcePressureGuard) {
     try {
       const pressureGuard = checkResourcePressureGuard();
@@ -636,7 +650,8 @@ async function handleChatCoreInner({
   // Per-key no-log flag OR the per-request `x-omniroute-no-log` header. Resolved
   // before agent-context extraction so a header-only no-log request also drops
   // prompt-derived project/branch fields from usage attribution.
-  const noLogEnabled = resolveNoLogEnabled(apiKeyInfo, clientRawRequest?.headers ?? null);
+  const noLogEnabled =
+    upstreamOnlyBody || resolveNoLogEnabled(apiKeyInfo, clientRawRequest?.headers ?? null);
   const agentContext = resolveUsageAgentContext(
     body,
     clientRawRequest?.headers,
@@ -697,7 +712,7 @@ async function handleChatCoreInner({
   // ── Phase 9.2: Idempotency check ──
   // Resolve the idempotency key once here and reuse it at the Phase 9.2 save site below,
   // rather than re-deriving it. (#3821-review LEDGER-6)
-  const { hit: idempotencyHit, idempotencyKey } = await checkIdempotencyCache({
+  const idempotencyContext = {
     clientRawRequest,
     provider,
     model,
@@ -709,7 +724,8 @@ async function handleChatCoreInner({
     startTime,
     log,
     videoTranscriptSensitive: videoBridgeObserved,
-  });
+  };
+  const { hit: idempotencyHit, idempotencyKey } = await checkIdempotencyCache(idempotencyContext);
   if (idempotencyHit) {
     return idempotencyHit;
   }
@@ -734,7 +750,13 @@ async function handleChatCoreInner({
   // Preserve chatCore's canonical formatting while the guarded body remains byte-stable.
   // prettier-ignore
   try {
-    // T07: Inject connectionId into credentials so executors can rotate API keys
+  // A previous turn may have cached its response while this request waited for the slot.
+  if (idempotencyKey) {
+    const replay = await readIdempotencyResponse(idempotencyKey, idempotencyContext);
+    if (replay) return replay;
+  }
+
+  // T07: Inject connectionId into credentials so executors can rotate API keys
   // using providerSpecificData.extraApiKeys (API Key Round-Robin feature)
   if (connectionId && credentials && !credentials.connectionId) {
     credentials.connectionId = connectionId;
@@ -894,8 +916,10 @@ async function handleChatCoreInner({
   const pendingRequestId =
     trackPendingRequest(model, provider, pendingConnId, true, {
       clientEndpoint: clientRawRequest?.endpoint || "/v1/chat/completions",
-      clientRequest: redactPendingBody(clientRawRequest?.body ?? body, videoBridgeObserved),
-      providerRequest: initialPendingBody(body, effectiveModel, videoBridgeObserved),
+      clientRequest: upstreamOnlyBody
+        ? upstreamOnlyPendingPayload()
+        : redactPendingBody(clientRawRequest?.body ?? body, videoBridgeObserved),
+      providerRequest: initialPendingBody(body, effectiveModel, videoBridgeObserved, upstreamOnlyBody),
       stage: "registered",
       correlationId,
       sessionTag: resolveCallLogSessionTag(launchSessionTag, conversationId, null),
@@ -1227,6 +1251,7 @@ async function handleChatCoreInner({
     provider,
     connectionId: pendingConnId,
     videoTranscriptSensitive: videoBridgeObserved,
+    upstreamOnly: upstreamOnlyBody,
   };
   const providerRequestCapture = createPreparedRequestLogger(reqLogger, pendingScope);
   drainUnpersistedHttpAttempts = drainUpstreamHttpAttempts.bind(null, {
@@ -1508,7 +1533,7 @@ async function handleChatCoreInner({
         compressionComboApplied = true;
         return true;
       };
-      if ((isCombo && comboName) || routingComboId) {
+      if (!isVirtualAutoCombo && ((isCombo && comboName) || routingComboId)) {
         try {
           const { getComboByName } = await import("@/lib/db/combos");
           let comboConfig = await getComboByName(comboName);
@@ -2010,7 +2035,7 @@ async function handleChatCoreInner({
           : "Prompt Compression engines disabled; reactive context compaction is ALSO disabled — large histories will NOT be trimmed before reaching the upstream provider"
       );
     }
-    if (isCombo && comboName) {
+    if (isCombo && comboName && !isVirtualAutoCombo) {
       log?.info?.("CONTEXT", `Attempting to resolve combo limits for comboName=${comboName}`);
       try {
         const { getComboByName } = await import("@/lib/db/combos");
@@ -2747,7 +2772,18 @@ async function handleChatCoreInner({
     allowCompletedToolHandoffGrace: isCodexResponsesEcho,
   });
 
-  const dedupRequestBody = { ...translatedBody, model: `${provider}/${model}`, stream };
+  const dedupRequestBody: Record<string, unknown> = {
+    ...translatedBody,
+    model: `${provider}/${model}`,
+    stream,
+  };
+  if (provider === "cheaperinference" && targetFormat === FORMATS.CLAUDE) {
+    // Translation can consume an explicit opt-out. Attempt defaults still consult the raw body,
+    // so a request that opts out must not join one that receives an inferred effort.
+    for (const field of ["reasoning_effort", "reasoning", "thinking", "output_config"] as const) {
+      if (dedupRequestBody[field] === undefined) dedupRequestBody[field] = body[field];
+    }
+  }
   // A request-scoped deadline changes the executor contract; never let it
   // join, or be joined by, an ordinary request through in-flight deduplication.
   const dedupEnabled =
@@ -2797,6 +2833,7 @@ async function handleChatCoreInner({
     recordKeyHealthStatus,
     requestedModel,
     resilienceSettings,
+    retryAfterHeaderMaxMs,
     settings,
     skipUpstreamRetry,
     nonReplayableRequest,
@@ -3046,6 +3083,9 @@ async function handleChatCoreInner({
     retryAfterMs?: number | null;
     targetModel: string;
   }) => {
+    const code = (upstreamErrorBody as { error?: { code?: unknown } } | null)?.error?.code;
+    if (isAntigravityRequestRefusal(provider, statusCode, code)) return;
+
     let errorType = classifyProviderError(statusCode, message, provider, upstreamErrorBody);
     if (statusCode === 429 && isModelScope()) {
       const decision = classifyModelScope429(message, normalizeHeaders(headers));
@@ -3243,12 +3283,16 @@ async function handleChatCoreInner({
                 `[provider] Node ${errorConnectionId} ModelScope model quota exhausted (${statusCode}) for ${targetModel} - ${Math.ceil(quotaCooldownMs / 1000)}s (connection stays active)`
               );
             } else if (
+              // #20969: keep the upstream message/status on the model lock — the connection
+              // stays active, so nothing else records why this model is cooling down.
               lockModelIfPerModelQuota(
                 provider,
                 errorConnectionId,
                 model,
                 "quota_exhausted",
-                quotaCooldownMs
+                quotaCooldownMs,
+                undefined,
+                { lastError: persistentMessage, errorCode: statusCode }
               ) ||
               (targetModel &&
                 targetModel !== model &&
@@ -3257,7 +3301,9 @@ async function handleChatCoreInner({
                   errorConnectionId,
                   targetModel,
                   "quota_exhausted",
-                  quotaCooldownMs
+                  quotaCooldownMs,
+                  undefined,
+                  { lastError: persistentMessage, errorCode: statusCode }
                 ))
             ) {
               const quotaScope = getQuotaScopeLabelForProvider(provider, targetModel);
@@ -3452,6 +3498,7 @@ async function handleChatCoreInner({
       providerRequestCapture,
       reqLogger,
       resilienceSettings,
+      retryAfterHeaderMaxMs,
       sessionAffinityKey,
       skillRequestId,
       sourceFormat,
@@ -3590,6 +3637,7 @@ async function handleChatCoreInner({
       reportMalformed200,
       reqLogger,
       requestToolIdentityMap,
+      retryAfterHeaderMaxMs,
       resolveReportedServiceTier,
       piiTokensMinted,
       runMemoryExtractionGate,

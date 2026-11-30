@@ -12,6 +12,7 @@ import {
   LOCAL_CONFIGURATION_ERROR_CODES,
 } from "../../config/constants.ts";
 import { finitePercentUsed, remainingPercentFromQuotaWindows } from "../antigravityQuotaFamily.ts";
+import { getActiveAntigravityVerificationCooldown } from "../antigravityVerification.ts";
 import { errorResponse } from "../../utils/error.ts";
 import { isContentPolicyRefusal } from "../../utils/contentPolicyError.ts";
 import { parseModel } from "../model.ts";
@@ -870,6 +871,10 @@ export function getPersistedConnectionCooldownSkipReason(
   allowRateLimitedConnection = false
 ): string | null {
   if (!target.connectionId || !connection) return null;
+  const verificationUntil = getActiveAntigravityVerificationCooldown(connection);
+  if (verificationUntil) {
+    return `Skipping ${target.modelStr} — connection ${target.connectionId} requires account verification until ${verificationUntil}`;
+  }
   if (hasFutureRateLimitUntil(connection.rateLimitedUntil)) {
     return `Skipping ${target.modelStr} — connection ${target.connectionId} has persisted cooldown until ${String(connection.rateLimitedUntil)}`;
   }

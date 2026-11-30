@@ -1,0 +1,1 @@
+- **fix(synthetic):** Synthetic shows the weekly credit quota. (thanks @blockloop)
