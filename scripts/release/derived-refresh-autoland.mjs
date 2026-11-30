@@ -225,16 +225,18 @@ function maskSvgDigits(line) {
       if (terminator === -1) break;
       tagEnd = terminator + 1;
     } else {
-      for (; tagEnd < line.length && line[tagEnd] !== ">"; tagEnd++) {
+      while (tagEnd < line.length && line[tagEnd] !== ">") {
         const quote = line[tagEnd];
         if (quote === "<") return line;
-        if (quote !== '"' && quote !== "'") continue;
-        const quoteEnd = line.indexOf(quote, tagEnd + 1);
-        if (quoteEnd === -1) return masked + line.slice(cursor);
-        if (marker !== "/" && isSvgAriaLabel(line, tagStart, tagEnd)) {
-          labels.push([tagEnd + 1, quoteEnd]);
+        if (quote === '"' || quote === "'") {
+          const quoteEnd = line.indexOf(quote, tagEnd + 1);
+          if (quoteEnd === -1) return masked + line.slice(cursor);
+          if (marker !== "/" && isSvgAriaLabel(line, tagStart, tagEnd)) {
+            labels.push([tagEnd + 1, quoteEnd]);
+          }
+          tagEnd = quoteEnd;
         }
-        tagEnd = quoteEnd;
+        tagEnd++;
       }
     }
     if (tagEnd === line.length) break;
