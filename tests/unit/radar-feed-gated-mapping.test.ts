@@ -99,12 +99,35 @@ test("recurring rows from the feed without a pool ID keep the release pool in th
   ]);
   const release = computeBudgetTotals(toBudgetEntries(baseline), true);
 
-  for (const budget of [row.budget, { kind: "per_model", tokensPerMonth: 9_000 }]) {
-    const entries = toBudgetEntries(mergeRows([{ ...row, budget }], baseline));
-    const overlay = computeBudgetTotals(entries, true);
-    assert.equal(overlay.poolCount, release.poolCount, budget.kind);
-    assert.equal(overlay.modelCount, release.modelCount, budget.kind);
-  }
+  const entries = toBudgetEntries(mergeRows([row], baseline));
+  const overlay = computeBudgetTotals(entries, true);
+  assert.equal(overlay.poolCount, release.poolCount);
+  assert.equal(overlay.modelCount, release.modelCount);
+});
+
+test("a per_model budget from the feed drops the release pool and counts the model's own quota", () => {
+  const row = rateOnlyRow("own-quota");
+  const baseline = baselineToMergedEntries([
+    {
+      provider: row.provider,
+      modelId: row.modelId,
+      displayName: "Own quota",
+      freeType: "recurring-monthly",
+      monthlyTokens: 9_000,
+      creditTokens: 0,
+      poolKey: "x",
+      tos: "ok",
+    },
+  ]);
+  const merged = mergeRows(
+    [{ ...row, budget: { kind: "per_model", tokensPerMonth: 7_000 } }],
+    baseline
+  );
+  const entry = merged.find((e) => e.modelId === row.modelId);
+  assert.equal(entry?.poolKey, null);
+  assert.equal(entry?.monthlyTokens, 7_000);
+  const totals = computeBudgetTotals(toBudgetEntries(merged), true);
+  assert.equal(totals.steadyRecurringTokens, 7_000);
 });
 
 test("release gates survive a missing field and an older gated feed can reuse the release pool", () => {

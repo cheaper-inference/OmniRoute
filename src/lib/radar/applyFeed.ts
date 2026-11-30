@@ -144,11 +144,12 @@ function resolveFeedBudget(
   if (budget.kind === "shared_pool") {
     return { ...fields, monthlyTokens: budget.tokensPerMonth, poolKey: budget.poolId };
   }
-  // Pool-less budgets carry no replacement for the release's shared quota or credits.
-  const poolKey = base?.poolKey ?? null;
+  // A per_model budget states that the row has its own monthly quota: the feed wins.
   if (budget.kind === "per_model") {
-    return { ...fields, monthlyTokens: budget.tokensPerMonth, poolKey };
+    return { ...fields, monthlyTokens: budget.tokensPerMonth, poolKey: null };
   }
+  // A rate_only budget carries no replacement for the release's shared quota or credits.
+  const poolKey = base?.poolKey ?? null;
   // Signup-only is informational. A gated amount needs a counting gate from the feed.
   const hasCountingGate = feed.gates?.some((gate) => gate !== "new-accounts-only");
   if (hasCountingGate && gatedTokensPerMonth !== undefined && gatedTokensPerMonth > 0) {
