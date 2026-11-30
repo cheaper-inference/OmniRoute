@@ -10,6 +10,7 @@ import { isCreditsExhaustedForStatus } from "./accountFallback/creditsExhaustedF
 import { isProviderSafetyRefusalBody } from "../utils/providerSafety.ts";
 import { isModelScopedAccessDenial } from "./accountFallback/modelScopedAccessDenial.ts";
 import { getProviderCategory, getRegistryEntry } from "../config/providerRegistry.ts";
+import { isAntigravityQuotaProvider } from "./antigravityQuotaFamily.ts";
 
 // Terminal stop signals where an empty content payload is still a legitimate,
 // successful completion (truncated at the token limit, or a tool-call turn) —
@@ -185,6 +186,19 @@ export const ACCOUNT_VERIFICATION_REQUIRED_SIGNALS = ["verify your account to co
 export function isAccountVerificationRequired(errorText: string): boolean {
   const lower = String(errorText || "").toLowerCase();
   return ACCOUNT_VERIFICATION_REQUIRED_SIGNALS.some((sig) => lower.includes(sig));
+}
+
+export function isAntigravityAccountVerificationRequired(
+  provider: string | null | undefined,
+  body: unknown,
+  message = ""
+): boolean {
+  if (!isAntigravityQuotaProvider(provider)) return false;
+  const text = `${responseBodyToString(body)}\n${message}`;
+  return (
+    (/\bvalidation_required\b/i.test(text) || isAccountVerificationRequired(text)) &&
+    !isAccountDeactivated(text)
+  );
 }
 
 // Matches phrasing like `Model minimax-m3-free is not supported` or
@@ -557,7 +571,11 @@ export function classifyProviderError(
   if (statusCode === 403 && accountDeactivated) {
     return PROVIDER_ERROR_TYPES.ACCOUNT_DEACTIVATED;
   }
-  if (statusCode === 403 && isAccountVerificationRequired(bodyStr)) {
+  if (
+    statusCode === 403 &&
+    (isAccountVerificationRequired(bodyStr) ||
+      isAntigravityAccountVerificationRequired(provider, upstreamErrorBody, bodyStr))
+  ) {
     // Google Cloud Code / Antigravity answer `403 VALIDATION_REQUIRED` with
     // "Verify your account to continue". This is a TRANSIENT, operator-actionable
     // account-state prompt — not a permanent ban. Measured on a live deployment

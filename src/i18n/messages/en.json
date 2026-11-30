@@ -162,6 +162,9 @@
     "pagination": "Pagination",
     "capsLockOn": "Caps Lock is on",
     "dismissNotification": "Dismiss notification",
+    "announcementSeverityInfo": "Info",
+    "announcementSeverityWarning": "Warning",
+    "announcementSeverityCritical": "Critical",
     "moreInformation": "More information",
     "notificationAnnouncement": "Notification: {message}",
     "codeCopying": "Copying…",
@@ -1217,6 +1220,7 @@
   "featureFlagAutoRequestResolvedCapabilitiesDescription": "Let auto/* requests build the candidate pool with resolved model capabilities (vision, reasoning, thinking) and observed quality scores, read in one bulk pass. Off by default: request-time candidate weights stay exactly as before. On: those signals feed the snapshot weights, so candidate weights and selection can change.",
   "featureFlagCredentialHealthRetestAutoDisabledDescription": "Let the credential health sweep retest connections the gateway switched off by itself (at most once every 6 hours each, 5 per sweep) and switch one back on when its retest passes. Off by default: such connections stay off until an operator acts. Operator-disabled and permanently banned connections are never retested.",
   "featureFlagQuotaDailyRevalidationDescription": "Let the credential health sweep re-probe a quota lock that parked a model for more than a day. Cost: one minimal real request (answer cap of 16 tokens, the smallest budget some upstreams accept) to that model on its connection, at most once a day per locked model and 5 per sweep. A lock scoped to a quota family (Codex `codex`/`spark`, Antigravity `gemini`/`claude`/`argon`) is probed through a real model of that same family. If the model answers, its lock is cleared early, so a quota that resets early (or a lock derived from a bad parse) stops parking it; a quota answer keeps the lock, and any other outcome leaves it untouched. A probe only ever affects that model's lock, never the connection or its other models. Off by default: a long quota lock lasts exactly the window it announced, and no extra upstream request is made.",
+  "featureFlagManagedUpdateRollbackEnabledDescription": "Let the dashboard update button hand a global npm install on Linux, running as the CLI-managed service, to a detached coordinator that snapshots the data and the installed package, installs the exact new version, proves the new process ready, and restores the previous version and data once if it cannot. The service stops during the swap. Off by default: the update button keeps today's flow.",
   "sidebar": {
     "home": "Home",
     "dashboard": "Dashboard",
@@ -2087,6 +2091,49 @@
     "stepRebuildNativeModules": "Rebuild Native Modules",
     "stepRestartService": "Restart Service",
     "stepComplete": "Complete",
+    "stepManagedStop": "Stop Service",
+    "stepManagedSnapshot": "Snapshot Data and Package",
+    "stepManagedInstall": "Install New Version",
+    "stepManagedVerify": "Start and Verify",
+    "stepManagedRestore": "Restore Previous Version",
+    "managedUpdateReconnecting": "Waiting for the server to come back.",
+    "managedUpdateMessage": {
+      "stop": {
+        "pending": "Waiting to stop the service.",
+        "running": "Stopping the service.",
+        "done": "Service stopped.",
+        "failed": "The service could not be stopped."
+      },
+      "snapshot": {
+        "pending": "Waiting to snapshot the data and the installed package.",
+        "running": "Copying the data and the installed package.",
+        "done": "Data and package copied.",
+        "failed": "The snapshot could not be completed."
+      },
+      "install": {
+        "pending": "Waiting to install v{version}.",
+        "running": "Installing v{version}.",
+        "done": "Installed v{version}.",
+        "failed": "The installation of v{version} failed."
+      },
+      "verify": {
+        "pending": "Waiting to start v{version}.",
+        "running": "Starting v{version} and checking that it answers.",
+        "done": "v{version} started and passed its readiness check.",
+        "failed": "v{version} did not start correctly."
+      },
+      "restore": {
+        "running": "Restoring v{version} and its data.",
+        "done": "v{version} and its data restored.",
+        "failed": "The restoration did not complete."
+      },
+      "updated": "Updated to v{version}. The service restarted and answered its readiness check.",
+      "rolledBack": "The update to v{target} did not start correctly. v{version} and its data were restored and the service is running again.",
+      "manualRecovery": "The update failed and the automatic recovery did not complete. Manual recovery is required.",
+      "snapshotAt": "Your data from before the update is preserved at {path}.",
+      "notApplied": "The update was not applied. Nothing was changed.",
+      "timeout": "The update did not report a result in time. Check the service before trying again."
+    },
     "stepError": "Error",
     "updateCompleteTitle": "Update Complete!",
     "updateFailedTitle": "Update Failed",
@@ -16967,6 +17014,9 @@
   },
   "featureFlagOmnirouteDisableThinkingLevelVariantsDescription": "Disable the generation of thinking level variants (e.g. -low, -medium, -high) in the /v1/models catalog.",
   "featureFlagAgentSessionMessagesEnabledDescription": "Capture simplified conversation turns (user prompt, assistant response, called tools) for coding-agent sessions and expose them through GET /v1/me/sessions/{id}/messages to the session owner. Off by default: turns are not captured unless this flag is enabled. Never captured for noLog API keys.",
+  "featureFlagStreamLengthContinuationEnabledDescription": "When a single-choice Chat Completions stream that already delivered text ends with an upstream finish_reason of length, hold that terminal and make ONE extra request to the same provider connection, prefilled with the delivered text, so the answer can continue. The extra request is bounded: at most 2048 extra output tokens, 30 seconds and 64 KiB of held frames. The client still receives a single terminal and a single [DONE], and the usage it receives adds up both executions (the extra one costs a full prompt again). A limit the client set itself (max_tokens, max_completion_tokens, max_output_tokens) is never extended: when it was consumed, or its remainder is unknown, there is no extra request. Turns with tool calls, refusals, several choices, audio or a linked session are never continued. If the extension fails, stalls, or does not echo the end of the delivered text, the original length terminal is delivered unchanged. Off by default: with the flag off the stream frames are byte-for-byte unchanged and no extra request is made.",
+  "featureFlagComboReasoningHoldbackEnabledDescription": "Let a sequential combo hold a streaming Chat Completions target's reasoning back until its first answer token arrives, instead of committing the stream the moment reasoning starts. Only combos that opt in with `retainReasoningBeforeAnswer: true` in their own config are affected; the global combo defaults never grant it. While holding, at most 64 KiB is kept and the target's remaining first-output budget still applies. If the target is cut or times out during reasoning, the combo moves to its next target. The held reasoning text is forwarded to that target, quoted as untrusted data in a leading system message, only when the target's provider is listed in the combo's `reasoningCheckpointProviders`; otherwise the next target receives the original request. Signed, encrypted or hidden reasoning is never forwarded. Single-choice requests without tools, tool history or a bound session only. Off by default: with the flag off, or without the combo opt-in, reasoning reaches the client the moment it arrives.",
+  "featureFlagComboStreamCheckpointEnabledDescription": "Let a sequential combo resume a streaming Chat Completions answer at its next target when the stream is cut after output has already reached the client, instead of ending the stream with the failure. Only combos that opt in with `resumeStreamFromCheckpoint: true` in their own config are affected, and only the providers listed in the combo's `reasoningCheckpointProviders` can take over; the global combo defaults never grant either. The text and plain reasoning already delivered (at most 64 KiB) are quoted to the replacement as untrusted data together with an exact anchor it must echo; the client receives only what follows the anchor, in the same stream identity, and the replacement is read whole (at most 64 KiB, 30 s) and checked before any of it is sent. If there is no listed target, the echo does not match, the replacement fails or the checkpoint is incomplete, the client keeps what it already received and gets the original failure. Single-choice requests without tools, tool history or a bound session only. While it applies to a request, the same-target continuation after a cut yields to it. Off by default: with the flag off, or without the combo opt-in, a cut ends the stream as before.",
   "connectionTest": {
     "title": "Test message",
     "description": "Send one real request through this account. This uses a small amount of quota and can start a usage window, depending on the provider.",

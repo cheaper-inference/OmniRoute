@@ -556,9 +556,8 @@ export async function sendAntigravityRequest(
     }
   }
 
-  // A 403 VALIDATION_REQUIRED carries Google's "verify your account" link. The client error
-  // envelope built from this response drops it (the link holds a continuation token), so it
-  // has to be stored here, while the raw body is still in hand (#16532 follow-up).
+  // Capture the reason and the operator's verification link before the client error
+  // envelope drops the upstream details and continuation token (#16532 follow-up).
   await rememberVerificationLink(provider, credentials.connectionId, response, log);
 
   return { response, finalHeaders, upstreamHttpSelection: selectHttpResponse(response) };
@@ -574,7 +573,7 @@ async function rememberVerificationLink(
   response: Response,
   log: SafeAntigravityLog
 ): Promise<void> {
-  // Only a 403 on a persisted connection can carry a verification link.
+  // The challenge is a 403 on a persisted connection.
   if (response.status !== HTTP_STATUS.FORBIDDEN || !connectionId) return;
   try {
     const rawBody = await response.clone().text();
@@ -587,6 +586,7 @@ async function rememberVerificationLink(
       connectionId,
       upstreamErrorBody: rawBody,
       message: "",
+      pauseRouting: true,
     });
   } catch (err) {
     log.warn(
@@ -755,7 +755,12 @@ async function buildUpstreamErrorResult(
     .clone()
     .text()
     .catch(() => "");
-  const errorBody = buildAntigravityUpstreamError(response.status, response.statusText, rawBody);
+  const errorBody = buildAntigravityUpstreamError(
+    response.status,
+    response.statusText,
+    rawBody,
+    response.headers
+  );
   const upstreamDiagnostic = projectAntigravityValidationDiagnostic(response.status, rawBody);
   return {
     upstreamHttpSelection: selectHttpResponse(response),
