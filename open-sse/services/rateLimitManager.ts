@@ -44,6 +44,7 @@ import {
   RATE_LIMIT_QUEUE_WEDGED_CODE,
   LEGACY_RATE_LIMIT_QUEUE_TIMEOUT_CODE,
 } from "./rateLimitManager/errors";
+import { formatQueueBudgetTimeoutMessage } from "./rateLimitManager/queueBudgetMessage";
 import { LimiterWedgeWatchdog, WATCHDOG_INTERVAL_MS } from "./rateLimitManager/wedgeWatchdog";
 import { createCancellableJob } from "./rateLimitManager/queuedJobCancel";
 import * as bodyRetryPause from "./rateLimitManager/bodyRetryPause";
@@ -740,8 +741,9 @@ export async function withRateLimit(
   // Issue #6593: opt-in admission cap — fast-reject before Bottleneck's
   // schedule() (and before any downstream compression/prompt work runs) when
   // the queue is already at/over maxQueueDepth. Default 0 = disabled.
+  const queuedAtReject = limiter.counts().QUEUED;
   const admissionErr = checkQueueAdmission(
-    limiter.counts().QUEUED,
+    queuedAtReject,
     currentRequestQueueSettings.maxQueueDepth,
     model ? `${provider}/${model}` : provider
   );
@@ -755,9 +757,17 @@ export async function withRateLimit(
   const queueRemainingMs = remainingForQueue;
   let queueTimedOut = false;
   let delayId: ReturnType<typeof setTimeout> | null = null;
+  // #21184: name the queue depth observed at rejection, say the provider was never contacted,
+  // and point at the setting to raise (the 503 is a local admission decision, not an outage).
   const queueTimeoutErr = markLocalRateLimitError(
     new Error(
-      `Request exceeded queue budget maxWaitMs=${queueRemainingMs}ms for ${provider}/${model ?? ""} — queue budget does not bound execution (executionMaxWaitMs=${executionExpirationMs}ms)`
+      formatQueueBudgetTimeoutMessage({
+        provider,
+        model,
+        maxWaitMs: queueRemainingMs,
+        queued: queuedAtReject,
+        executionMaxWaitMs: executionExpirationMs,
+      })
     ),
     LEGACY_RATE_LIMIT_QUEUE_TIMEOUT_CODE
   );

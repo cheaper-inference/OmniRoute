@@ -1,0 +1,46 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { formatQueueBudgetTimeoutMessage } from "../../open-sse/services/rateLimitManager/queueBudgetMessage.ts";
+
+// #21184: the fail-closed queue-budget 503 named only the provider/model and a UUID, so an
+// operator could not tell a saturated per-connection queue apart from an upstream outage, nor
+// what to change. The message now carries the queue depth observed at rejection, states that
+// the provider was never contacted, and names the setting to raise.
+
+const shaped = {
+  provider: "openai-compatible-chat",
+  model: "gpt-6.1-sol",
+  maxWaitMs: 30_000,
+  queued: 6,
+  executionMaxWaitMs: 600_000,
+};
+
+test("names the wait budget, the queue depth at rejection and the execution backstop", () => {
+  const message = formatQueueBudgetTimeoutMessage(shaped);
+  assert.match(message, /maxWaitMs=30000ms/);
+  assert.match(message, /openai-compatible-chat\/gpt-6\.1-sol/);
+  assert.match(message, /6 request\(s\) still queued/);
+  assert.match(message, /executionMaxWaitMs=600000ms/);
+});
+
+test("says the provider was not contacted, so the 503 is not read as an upstream outage", () => {
+  const message = formatQueueBudgetTimeoutMessage(shaped);
+  assert.match(message, /the provider was not contacted/);
+});
+
+test("tells the operator what to change instead of only what failed", () => {
+  const message = formatQueueBudgetTimeoutMessage(shaped);
+  assert.match(message, /resilienceSettings\.requestQueue\.maxWaitMs/);
+  assert.match(message, /lower concurrency/);
+});
+
+test("a missing model and an empty queue stay readable", () => {
+  const message = formatQueueBudgetTimeoutMessage({ ...shaped, model: undefined, queued: 0 });
+  assert.match(message, /for openai-compatible-chat with 0 request\(s\) still queued/);
+  assert.doesNotMatch(message, /undefined|null/);
+});
+
+test("a non-positive wait budget is still reported verbatim (no invented value)", () => {
+  const message = formatQueueBudgetTimeoutMessage({ ...shaped, maxWaitMs: 0 });
+  assert.match(message, /maxWaitMs=0ms/);
+});
