@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { CODEBUDDY_CN_USER_AGENT } from "../../config/providerHeaderProfiles.ts";
-import type { DailyCheckInOutcome } from "../../../src/shared/constants/dailyCheckIn.ts";
+
+export type DailyCheckInOutcome =
+  "claimed" | "already-claimed" | "ineligible" | "auth-required" | "failed" | "skipped";
 
 const CODEBUDDY_CHECK_IN = "https://copilot.tencent.com/v2/billing/meter/daily-checkin";
 const QODER_CAMPAIGNS = "https://openapi.qoder.sh/sash/api/v1/me/campaigns";
