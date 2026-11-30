@@ -3,29 +3,83 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b114",
+    "batchId": "b115",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b114-61fc71098f63",
-    "candidateSha": "61fc71098f63d0917f596d86f1ab90c5a3d7b11d",
-    "baseSha": "fd6a632e3ae3b49b3a5af0f8e643274fd02d4e3c",
-    "treeSha": "b9d1ea84edc5430012a16a9abc43958f249f04c3",
+    "candidateRef": "omni-queue/release-v3.8.55/b115-f6762f92ad8b",
+    "candidateSha": "f6762f92ad8bbe028b3ebb1d0d0011bec2fa78d7",
+    "baseSha": "61fc71098f63d0917f596d86f1ab90c5a3d7b11d",
+    "treeSha": "586cfea58cea5d6f50c37ffe5ff0b4a6e58a3aea",
     "prs": [
       {
-        "n": 21736,
-        "head": "8cfbf17368f72684af4e29870513463d641291e9",
-        "title": "chore(merge-queue): turn on the protected surface from the base, confirmed retries, parallel bisection and the lean tick",
+        "n": 21063,
+        "head": "3d9d43bd39a527310e137efb79968b9e142a443b",
+        "title": "feat(api): opt-in lean catalog setting for /v1/models",
+        "author": "Rahulsharma0810",
+        "labeledAt": "2026-11-28T23:36:01Z"
+      },
+      {
+        "n": 21110,
+        "head": "e3e884b47de9fffcbf5eaa586609fa8aa66e6d45",
+        "title": "fix(usage): preserve nested cache-write counts across streaming translators",
+        "author": "KiaroSama",
+        "labeledAt": "2026-11-29T00:27:39Z"
+      },
+      {
+        "n": 21410,
+        "head": "23d7dcaa8cdda30984587af095aa650105990bfe",
+        "title": "fix(auth): resolve compatible provider-node prefix in published model lookup (#21402)",
+        "author": "zerafachris",
+        "labeledAt": "2026-11-29T00:27:42Z"
+      },
+      {
+        "n": 21554,
+        "head": "34b9177283eaed62f0b720fb3d8591d88a13bf8f",
+        "title": "fix(translator): drop the top-level text field from NVIDIA chat completions",
         "author": "diegosouzapw",
-        "labeledAt": "2026-11-30T02:45:58Z"
+        "labeledAt": "2026-11-29T00:59:45Z"
+      },
+      {
+        "n": 21577,
+        "head": "3107698e042327c3589903857b440aa6bd7ae3da",
+        "title": "fix(images): stop sending width/height to Cloudflare FLUX.1 Schnell",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-11-29T01:00:51Z"
+      },
+      {
+        "n": 21579,
+        "head": "cbce03c0f128dbba2444ec2a7100d5a795b554c4",
+        "title": "fix(kiro): accept a single-call tool_call envelope from Kiro",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-11-29T01:10:16Z"
+      },
+      {
+        "n": 21590,
+        "head": "5966478bdf54daac640df64c1ef1a35631f55c33",
+        "title": "fix(audio): forward timestamp_granularities on OpenAI-compatible transcriptions",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-11-29T01:51:11Z"
+      },
+      {
+        "n": 21569,
+        "head": "6eecff63a997c6607e90b20b8ef8545ba88baa22",
+        "title": "fix(sse): stop upstream retry backoff when the client cancels the request",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-11-29T02:25:51Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-11-30T03:11:25.631Z",
+    "stage": "testing",
+    "startedAt": "2026-11-30T04:01:46.246Z",
     "attempts": 0,
-    "bisect": null,
-    "lane": "hotfix",
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "61fc71098f63d0917f596d86f1ab90c5a3d7b11d",
+      "ref": "omni-queue/release-v3.8.55/b114-61fc71098f63",
+      "status": "green",
+      "startedAt": "2026-11-30T03:11:25.631Z",
+      "signatures": []
+    },
     {
       "baseSha": "fd6a632e3ae3b49b3a5af0f8e643274fd02d4e3c",
       "ref": "omni-queue/release-v3.8.55/b113-fd6a632e3ae3",
@@ -88,13 +142,6 @@
       "status": "green",
       "startedAt": "2026-11-29T19:46:29.018Z",
       "signatures": []
-    },
-    {
-      "baseSha": "b26a616120692d445e5808dd374dfc27c4513d00",
-      "ref": "omni-queue/release-v3.8.55/b102-b26a61612069",
-      "status": "green",
-      "startedAt": "2026-11-29T18:47:21.731Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -119,50 +166,15 @@
     }
   },
   "counters": {
-    "batchSeq": 114,
-    "ciRuns": 120,
-    "landedPrs": 152,
-    "landedBatches": 60,
+    "batchSeq": 115,
+    "ciRuns": 121,
+    "landedPrs": 153,
+    "landedBatches": 61,
     "redBatches": 24,
     "bisections": 8,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-11-27T17:33:37.153Z",
-      "type": "landed",
-      "batchId": "b68",
-      "prs": [
-        21352,
-        21345
-      ],
-      "sha": "490e5651c3c589b7bbf376f342f6a3e9160c173b",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46042704639"
-    },
-    {
-      "at": "2026-11-27T17:35:01.610Z",
-      "type": "batch-started",
-      "batchId": "b69",
-      "prs": [
-        21428
-      ],
-      "sha": "d7c69c39b9aa3fec92291fc82f6ae446ceb1d635",
-      "detail": "1 PR(s) on 490e5651c3c5; lane hotfix",
-      "labeledAt": {
-        "21428": "2026-11-27T16:06:58Z"
-      },
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46042704639"
-    },
-    {
-      "at": "2026-11-27T18:53:24.520Z",
-      "type": "checks-green",
-      "batchId": "b69",
-      "prs": [
-        21428
-      ],
-      "sha": "d7c69c39b9aa3fec92291fc82f6ae446ceb1d635",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46052717061"
-    },
     {
       "at": "2026-11-27T18:53:38.384Z",
       "type": "land-blessed",
@@ -2851,13 +2863,59 @@
       ],
       "sha": "61fc71098f63d0917f596d86f1ab90c5a3d7b11d",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46350486940"
+    },
+    {
+      "at": "2026-11-30T04:00:46.529Z",
+      "type": "land-blessed",
+      "batchId": "b114",
+      "prs": [
+        21736
+      ],
+      "sha": "61fc71098f63d0917f596d86f1ab90c5a3d7b11d",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46350486940"
+    },
+    {
+      "at": "2026-11-30T04:00:50.042Z",
+      "type": "landed",
+      "batchId": "b114",
+      "prs": [
+        21736
+      ],
+      "sha": "61fc71098f63d0917f596d86f1ab90c5a3d7b11d",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46350486940"
+    },
+    {
+      "at": "2026-11-30T04:01:50.829Z",
+      "type": "batch-started",
+      "batchId": "b115",
+      "prs": [
+        21063,
+        21110,
+        21410,
+        21554,
+        21577,
+        21579,
+        21590,
+        21569
+      ],
+      "sha": "f6762f92ad8bbe028b3ebb1d0d0011bec2fa78d7",
+      "detail": "8 PR(s) on 61fc71098f63; window 8; hotfix lane held: 2 lane batches in a row (lanes.maxConsecutive 2)",
+      "labeledAt": {
+        "21063": "2026-11-28T23:36:01Z",
+        "21110": "2026-11-29T00:27:39Z",
+        "21410": "2026-11-29T00:27:42Z",
+        "21554": "2026-11-29T00:59:45Z",
+        "21569": "2026-11-29T02:25:51Z",
+        "21577": "2026-11-29T01:00:51Z",
+        "21579": "2026-11-29T01:10:16Z",
+        "21590": "2026-11-29T01:51:11Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46350486940"
     }
   ],
-  "updatedAt": "2026-11-30T04:00:43.246Z",
-  "batchWindow": 8,
-  "laneStreak": 2,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-11-30T04:00:43.246Z"
-  }
+  "updatedAt": "2026-11-30T04:01:52.808Z",
+  "batchWindow": 8
 }
