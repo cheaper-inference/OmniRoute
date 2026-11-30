@@ -180,3 +180,35 @@ test("release gates survive a missing field and an older gated feed can reuse th
   );
   assert.equal(explicit.poolKey, "feed-pool");
 });
+
+test("a card-gated recurring release row stays out of the legacy steady total with the overlay", () => {
+  const row = rateOnlyRow("card-daily");
+  const baseline = baselineToMergedEntries([
+    {
+      provider: row.provider,
+      modelId: row.modelId,
+      displayName: "Card daily",
+      freeType: "recurring-daily",
+      monthlyTokens: 600_000,
+      creditTokens: 0,
+      poolKey: "card-pool",
+      tos: "ok",
+      gates: ["card"],
+    },
+  ]);
+  const release = computeBudgetTotals(toBudgetEntries(baseline), true);
+  assert.equal(release.steadyRecurringTokens, 0);
+  assert.equal(release.gatedRecurringTokens, 600_000);
+
+  // The row is absent from the feed: the release row, gates included, answers.
+  const absent = computeBudgetTotals(
+    toBudgetEntries(mergeRows([rateOnlyRow("other-row")], baseline)),
+    true
+  );
+  assert.equal(absent.steadyRecurringTokens, release.steadyRecurringTokens);
+  assert.equal(absent.gatedRecurringTokens, release.gatedRecurringTokens);
+
+  // The feed lists the row as rate_only without gates: it still never counts as free.
+  const listed = computeBudgetTotals(toBudgetEntries(mergeRows([row], baseline)), true);
+  assert.equal(listed.steadyRecurringTokens, 0);
+});
