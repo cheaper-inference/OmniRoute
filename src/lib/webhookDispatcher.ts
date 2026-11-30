@@ -1,3 +1,4 @@
+import { registerRefreshFailureNotifier } from "@omniroute/open-sse/utils/registeredRefreshFailureNotifier.ts";
 import type { WebhookEvent } from "./webhooks/eventDescriptions";
 
 export type { WebhookEvent };
@@ -22,3 +23,12 @@ export async function dispatchEvent(event: WebhookEvent, data: object): Promise<
   const ids = enqueueWebhookEvent(event, data);
   await Promise.allSettled(ids.map(waitForWebhookDelivery));
 }
+
+// Lets open-sse/services/tokenRefresh.ts raise the opt-in refresh alert without importing src/.
+registerRefreshFailureNotifier((provider, connectionId) =>
+  notifyWebhookEvent("token.refresh_failed", {
+    provider,
+    connectionId,
+    errorClass: "refresh_failed",
+  })
+);

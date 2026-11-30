@@ -10,6 +10,7 @@
 // reuse of that diff. Supported provider refresh exports are re-exported below so
 // importers (open-sse/index.ts, executors, src/sse/services/tokenRefresh.ts,
 // tests) keep a stable surface.
+import { getRegisteredRefreshFailureNotifier } from "../utils/registeredRefreshFailureNotifier.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 export { isPassiveCodex } from "./tokenRefresh/passiveCodex.ts";
 import { isPassiveCodex, resolvePassiveCodex } from "./tokenRefresh/passiveCodex.ts";
@@ -781,17 +782,11 @@ function notifyRefreshFailure(provider: string, connectionId: unknown): void {
     return;
   if (!supportsTokenRefresh(provider)) return;
 
-  void import("@/lib/webhookDispatcher")
-    .then(({ notifyWebhookEvent }) =>
-      notifyWebhookEvent("token.refresh_failed", {
-        provider,
-        connectionId,
-        errorClass: "refresh_failed",
-      })
-    )
-    .catch(() => {
-      // Alert delivery must never change the refresh outcome.
-    });
+  try {
+    getRegisteredRefreshFailureNotifier()?.(provider, connectionId);
+  } catch {
+    // Alert delivery must never change the refresh outcome.
+  }
 }
 
 async function observeRefreshOutcome(
