@@ -16,6 +16,7 @@ import type {
   recordCoreOwnedAntigravityQuotaState,
 } from "../../services/accountFallback.ts";
 import { createErrorResult } from "../../utils/error.ts";
+import { readDigitalOceanError } from "../../utils/digitaloceanError.ts";
 import { applyStatusRestatement } from "../../config/upstreamStatusRestatement.ts";
 import { appendGoogleDailyQuotaViolation } from "../../services/googleDailyQuota.ts";
 import { recoverAnthropicThinkingSignature } from "./thinkingSignatureRecovery.ts";
@@ -38,6 +39,7 @@ import {
 } from "../../services/codexAccount/fences.ts";
 import { isTransientCodexCapacity429 } from "../../services/codexAccount/capacity429.ts";
 import { readResponseTextWithinCap } from "../../utils/responseBodyCap.ts";
+import { readCappedUpstreamRetryAfterMs } from "../../services/upstreamRetryAfter.ts";
 
 export interface ChatCoreExecutorResult {
   response: Response;
@@ -81,6 +83,8 @@ export type ProviderExecutionOutcome =
 
 export interface PipelineTargetContext {
   provider: string;
+  /** B12: per-provider ceiling (ms) for a wait taken from the upstream Retry-After header. */
+  retryAfterHeaderMaxMs?: number;
   requestedModel: string;
   sourceFormat: string;
   targetFormat: string;
@@ -191,11 +195,21 @@ function currentConnectionId(connection: PipelineConnectionContext): string {
   return connection.getCurrentConnectionId() ?? connection.initialConnectionId;
 }
 
-function retryAfterMsFrom(attempt: ChatCoreExecutorResult): number | null {
+function retryAfterMsFrom(
+  attempt: ChatCoreExecutorResult,
+  retryAfterHeaderMaxMs?: number
+): number | null {
   // attempt.headers is the outbound request bag (BaseExecutor finalHeaders).
   // Retry-After lives on the upstream Response — same source as the parent
   // chatCore rotate path. normalizeHeaders lower-cases keys, so "Retry-After"
   // is looked up as "retry-after"; it does not drop the field.
+  if (retryAfterHeaderMaxMs !== undefined) {
+    return readCappedUpstreamRetryAfterMs(
+      attempt.response?.headers,
+      retryAfterHeaderMaxMs,
+      Date.now()
+    );
+  }
   const raw = normalizeHeaders(attempt.response?.headers)["retry-after"];
   if (raw == null || raw === "") return null;
   const parsed = Number.parseFloat(String(raw));
@@ -314,6 +328,11 @@ async function toOutcome(
     try {
       body = JSON.parse(text);
       fields = readUpstreamErrorFields(body);
+      if (provider === "digitalocean") {
+        const digitalOcean = readDigitalOceanError(body);
+        fields.message ??= digitalOcean.message;
+        fields.code ??= digitalOcean.code;
+      }
       if (fields.message) message = fields.message;
     } catch {
       // Non-JSON upstream body (plain-text 429, HTML error page). parseUpstreamError
@@ -516,7 +535,7 @@ export async function runProviderExecutionPipeline(
       attempts < maxAttempts - 1
     ) {
       const failedId = currentConnectionId(connection);
-      const retryAfterMs = retryAfterMsFrom(attempt);
+      const retryAfterMs = retryAfterMsFrom(attempt, target.retryAfterHeaderMaxMs);
       if (failedId && !excludedIds.includes(failedId)) excludedIds.push(failedId);
       if (failedId) {
         if (!codexCapacity429) {
