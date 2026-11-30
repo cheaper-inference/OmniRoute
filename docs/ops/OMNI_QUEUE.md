@@ -2186,8 +2186,11 @@ refs/pull/<N>/head`, no destination, `--no-write-fetch-head`), and a head counts
    verdict and stars (`older head` when the plan reviewed another head); the ones without a plan
    are left out and counted on one line.
 3. Held. A PR with a label of `blockLabels`, or with a line `#<N> <reason>` in the holds file
-   (`--holds <file>`; by default `holds.txt` next to the lists, when it exists), goes to the
-   `Held` section with the reason and stays out of the block. `approve` reads the same file and
+   (`--holds <file>`; by default `_artifacts/omni-queue/ready/holds.txt` of the main checkout,
+   which the central keeps, whatever `--out` says; the reason may hold spaces and accents), goes to the
+   `Held` section with the reason and stays out of the block. So does a PR whose CodeQL check
+   failed or reports a new high or critical alert (`CodeQL: <summary> — needs the SecNovos
+session`): a new alert lands as an open alert on the release and counts in the CodeQL ratchet. `approve` reads the same file and
    refuses an item held since the list.
 4. Each ready line is numbered and says: own or external; `needs protected-approved`
    (`protectedPaths`); `AGENT SURFACE` (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `llm.txt`,
@@ -2196,7 +2199,8 @@ refs/pull/<N>/head`, no destination, `--no-write-fetch-head`), and a head counts
    answer); and the other ready PRs that touch the same files. The held PRs and the PRs that are
    not ready follow, each with its reasons. The list is written as JSON (with the head SHAs) and
    markdown under `_artifacts/omni-queue/ready/` of the main checkout (`--out` elsewhere).
-   `ready` writes nothing on GitHub.
+   The markdown starts with `Read <n> of <total> open PRs of <base> at <time>: complete`
+   (`INCOMPLETE` when the reading stopped early). `ready` writes nothing on GitHub.
 5. API budget. The `gh` token is the owner's, and its hourly REST quota also lands the queue.
    `ready` reads the open PRs of the base in GraphQL pages of 25: state, head, base, 20 labels,
    mergeable, author, 100 file paths, and the head's check-run rollup (name, status, conclusion of
@@ -2226,7 +2230,8 @@ refs/pull/<N>/head`, no destination, `--no-write-fetch-head`), and a head counts
    after the last one: a head that moved gets the labels this run applied removed again (the
    `approval` job binds the approval to the head of the label event). It stops at the first
    problem and prints the PRs it labeled, the labels left on a PR when a label failed
-   (`left on #<N>: …`), and the ones it did not try. `--dry-run` prints what it would label.
+   (`left on #<N>: …`), and the ones it did not try. `--dry-run` prints what it would label. It refuses an item whose CodeQL is red now (as above),
+   unless `--allow-codeql-red` is given: that is the owner's decision, per run.
 7. Agent surfaces stay out of the block: without `--only` they are skipped, and naming one with
    `--only` needs `--include-agent-surface`, after the owner's explicit OK for that PR.
 
