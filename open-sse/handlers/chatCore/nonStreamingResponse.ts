@@ -48,6 +48,7 @@ import { HTTP_STATUS } from "../../config/constants.ts";
 import { buildMalformedResponseDiagnostic } from "../../utils/responseShapeDiagnostic.ts";
 
 import { lockModel } from "../../services/accountFallback.ts";
+import { getSourcedTokenLimit } from "../../services/contextManager.ts";
 
 import { buildPostCallGuardrailContext } from "../chatCore/postCallGuardrailContext.ts";
 import { buildNonStreamingResponseHeaders } from "../chatCore/nonStreamingResponseHeaders.ts";
@@ -1128,6 +1129,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     const responseHeaders = buildNonStreamingResponseHeaders({
       provider,
       model: responseModel,
+      contextWindow: getSourcedTokenLimit(provider, currentModel),
       startTime,
       responseUsage,
       estimatedCost,

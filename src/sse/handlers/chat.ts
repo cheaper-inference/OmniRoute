@@ -152,6 +152,7 @@ import {
 } from "./chatHelpers";
 import { buildModalityBridgeResponseHeaders } from "@/lib/guardrails/modalityBridge/bridgeResponseHeaders";
 import { type VideoBridgeLog, deriveVideoBridgeLog } from "./chat/videoBridgeLog.ts";
+import { discardServerOnlyBodyFields } from "./chat/serverOnlyBodyFields.ts";
 import {
   resolveClientSessionId,
   resolveConversationId,
@@ -223,6 +224,7 @@ import {
 import { RequestTelemetry, recordTelemetry } from "../../shared/utils/requestTelemetry";
 import { generateRequestId } from "../../shared/utils/requestId";
 import { logAuditEvent } from "../../lib/compliance/index";
+import { authorizeRequiredApiKeyStream } from "@/shared/utils/requiredApiKeyTransport";
 import { enforceApiKeyPolicy } from "../../shared/utils/apiKeyPolicy";
 import { rejectIfMeteredBudgetExceeded } from "@/lib/usage/meteredBudgetPolicy";
 import { hasProviderQuotaBypassScope } from "../../shared/constants/apiKeyPolicyScopes";
@@ -473,12 +475,7 @@ async function handleAdmittedChat(
   if ((body = rejectPayload(body, request, reqId)) instanceof Response) return body;
   // Only the server's policy resolver may attach execution directives or route traces.
   // Discard lookalike JSON fields supplied by callers before evaluating any rule.
-  if (body && typeof body === "object") {
-    body = { ...body };
-    delete body._omnirouteReasoningRule;
-    delete body._omnirouteReasoningRouteTrace;
-    delete body._omniroutePreviousResponseResumed;
-  }
+  body = discardServerOnlyBodyFields(body);
 
   const sourceFormat = detectFormatFromUrl(body, request.url);
 
@@ -2138,7 +2135,11 @@ async function handleSingleModelChat(
               `${provider}/${model} all connections cooling down (${retryDecision.retryAfterHuman || `retry in ${waitSec}s`}) — waiting ${waitSec}s before retry ${requestRetryAttempt + 1}/${retrySettings.maxRetries}`
             );
 
-            const completed = await waitForCooldownAwareRetry(retryDecision.waitMs, requestSignal);
+            const completed = await waitForCooldownAwareRetry(
+              retryDecision.waitMs,
+              requestSignal,
+              retryDecision.retryAfter
+            );
             if (!completed) {
               log.info(
                 "COOLDOWN_RETRY",
@@ -2244,6 +2245,10 @@ async function handleSingleModelChat(
       const releaseOAuthSession = credentials.releaseOAuthSession ?? (() => {});
       // Undefined whenever the lease flag is off, which makes every release/hold below a no-op.
       const leaseId: string | undefined = credentials.routing?.leaseId;
+      const releaseAttempt = () => {
+        releaseOAuthSession();
+        agyLease.release(leaseId);
+      };
       if (agy.on) agy.attempted.add(credentials.connectionId);
       // #10348: redact the account prefix by default. Gated on the narrow
       // AUTH_LOG_INCLUDE_ACCOUNT_ID flag (default off) rather than the broad
@@ -2296,8 +2301,7 @@ async function handleSingleModelChat(
           throw error;
         }
         if (connectionRouting.response) {
-          releaseOAuthSession();
-          agyLease.release(leaseId);
+          releaseAttempt();
           return connectionRouting.response;
         }
         requestBody = connectionRouting.body;
@@ -2312,8 +2316,7 @@ async function handleSingleModelChat(
         )
       );
       if (effectivePolicyRejection) {
-        releaseOAuthSession();
-        agyLease.release(leaseId);
+        releaseAttempt();
         return effectivePolicyRejection;
       }
       let injectedHandoff = null;
@@ -2353,10 +2356,7 @@ async function handleSingleModelChat(
       }
       const museBindFailure =
         museOwner &&
-        muse.bindMuseOwner(museOwner, credentials, refreshedCredentials, () => {
-          releaseOAuthSession();
-          agyLease.release(leaseId);
-        });
+        muse.bindMuseOwner(museOwner, credentials, refreshedCredentials, releaseAttempt);
       if (museBindFailure) return museBindFailure;
       const storeEnabled = isOpenAIResponsesStoreEnabled(
         refreshedCredentials?.providerSpecificData ?? credentials?.providerSpecificData
@@ -2430,6 +2430,8 @@ async function handleSingleModelChat(
           ? { ...preferredFailoverSettings, enabled: false }
           : preferredFailoverSettings
       );
+      const transportRejection = await authorizeRequiredApiKeyStream(requestSignal, releaseAttempt);
+      if (transportRejection) return transportRejection;
       // 4. Execute chat via core after breaker gate checks (with optional TLS tracking)
       if (telemetry) telemetry.startPhase("connect");
       let execution: Awaited<ReturnType<typeof dispatchChatWithAffinityEviction>>;
@@ -2488,8 +2490,7 @@ async function handleSingleModelChat(
           runtimeOptions
         );
       } catch (error) {
-        releaseOAuthSession();
-        agyLease.release(leaseId);
+        releaseAttempt();
         throw error;
       }
       if (telemetry) telemetry.endPhase();

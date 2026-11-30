@@ -163,6 +163,7 @@ import type { ProviderCredentials, StrictValidationDispatch } from "./base/valid
 export type { ProviderCredentials, StrictValidationDispatch } from "./base/validationDispatch.ts";
 import { applyReasoningEffortRecovery } from "./base/reasoningEffortRecovery.ts";
 import { applyMaxTokensRecovery } from "./base/maxTokensRecovery.ts";
+import { createAzureTokenLimitRecovery } from "./base/azureTokenLimitRecovery.ts";
 import {
   clampTopLevelMaxTokens,
   getLearnedMaxTokensCap,
@@ -916,6 +917,7 @@ export class BaseExecutor {
     let thinkingBudgetClampedMax: number | null = null;
     let reasoningEffortClamped = false; // reasoning_effort 4xx clamp-and-retry below.
     let maxTokensCeilingRecovered = false; // max_tokens ceiling 400 clamp-and-retry below.
+    const azureTokenLimit = createAzureTokenLimitRecovery(this.provider, model, signal);
     let advisorResultsReplaced = false;
     const copilotIdentity = createCopilotIdentityFallback(this.provider, log);
 
@@ -1557,6 +1559,7 @@ export class BaseExecutor {
         reapplyStrippedFields(transformedBody, strippedFields);
         if (sanitizeAnthropicApiKeyIdentity) stripClaudeCodeSystemIdentity(transformedBody);
         stripInternalBodyFields(transformedBody);
+        const azureTokenLimitAttempt = azureTokenLimit?.prepare(url, transformedBody);
 
         const shouldFingerprint =
           isCliCompatEnabled(fingerprintProvider) ||
@@ -1595,7 +1598,7 @@ export class BaseExecutor {
         // content (and its _toolNameMap); a parse-back would only copy it per attempt.
         const wireIsLiveJson =
           !shouldFingerprint && !(usesClaudeCodeProtocol || this.provider === "claude");
-        const serializedBody = wireIsLiveJson ? transformedBody : parseSerializedBody(bodyString);
+        let serializedBody = wireIsLiveJson ? transformedBody : parseSerializedBody(bodyString);
         // #4307 — Preserve the non-enumerable tool-name cloak/remap reverse map
         // (`_toolNameMap`, set on the live `transformedBody` by
         // remapToolNamesInRequest / cloakThirdPartyToolNames) that the JSON
@@ -1799,6 +1802,19 @@ export class BaseExecutor {
           transformedBody = recovery.body;
         }
 
+        const tokenLimitRetry = await azureTokenLimitAttempt?.retry(
+          response,
+          (body) => fetchWithStartTimeout(url, { ...fetchOptions, body }),
+          serializeRetryBody
+        );
+        if (tokenLimitRetry) {
+          response = tokenLimitRetry.response;
+          transformedBody = tokenLimitRetry.body;
+          serializedBody = wireIsLiveJson
+            ? transformedBody
+            : parseSerializedBody(tokenLimitRetry.bodyString);
+        }
+
         // Generic reactive 400 field-downgrade; each field is stripped at most once.
         response = await applyFieldDowngradeRecovery({
           response,
@@ -1810,7 +1826,9 @@ export class BaseExecutor {
           fetchFn: fetchWithStartTimeout,
           serializeBody: serializeRetryBody,
           strippedFields,
-          protectedFields: forcedCodexTier ? ["service_tier"] : undefined,
+          protectedFields: forcedCodexTier
+            ? ["service_tier"]
+            : azureTokenLimitAttempt?.protectedFields,
           log,
         });
 
