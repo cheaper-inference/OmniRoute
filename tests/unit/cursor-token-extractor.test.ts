@@ -1,8 +1,9 @@
-import { describe, it, beforeEach, afterEach } from "node:test";
+import { describe, it, beforeEach, afterEach, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import type { SqliteAdapter } from "@/lib/db/adapters/types";
 import {
   normalizeVscDbValue,
   extractCursorTokensFromRows,
@@ -357,6 +358,31 @@ describe("tryIdeAuth", () => {
   // same resilient driver factory (openDatabaseAsync), matching the technique
   // tests/unit/db-import-resilient-driver-3025.test.ts already uses.
   describe("on a supported platform (darwin), against a real state.vscdb", () => {
+    after(async () => {
+      const { resetDbInstance } = await import("@/lib/db/core");
+      resetDbInstance();
+    });
+
+    async function seedCursorDb(setup: (db: SqliteAdapter) => void) {
+      assert.ok(tmpHome);
+      const [dbPath] = cursorDbCandidatePaths("darwin", { home: tmpHome });
+      fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+      const { tryOpenSync } = await import("@/lib/db/adapters/driverFactory");
+      const db = tryOpenSync(dbPath);
+      assert.ok(db);
+      try {
+        setup(db);
+        return Object.getPrototypeOf(db.raw) as { close(): void };
+      } finally {
+        db.close();
+      }
+    }
+
+    function createItemTable(db: SqliteAdapter) {
+      db.exec("CREATE TABLE itemTable (key TEXT PRIMARY KEY, value BLOB)");
+      return db.prepare("INSERT INTO itemTable (key, value) VALUES (?, ?)");
+    }
+
     beforeEach(() => {
       Object.defineProperty(process, "platform", { value: "darwin", configurable: true });
       tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-cursor-ide-auth-"));
@@ -413,6 +439,117 @@ describe("tryIdeAuth", () => {
       const result = await tryIdeAuth();
       assert.equal(result.found, false);
       assert.equal(result.error, "Failed to read database");
+    });
+
+    it("prefers the primary exact keys regardless of SQLite row order", async () => {
+      await seedCursorDb((db) => {
+        const insert = createItemTable(db);
+        insert.run("cursorAuth/token", "alternate-token");
+        insert.run("storage.machineId", "alternate-machine");
+        insert.run("cursorAuth/accessToken", '"primary-token"');
+        insert.run("storage.serviceMachineId", "primary-machine");
+      });
+
+      const result = await tryIdeAuth();
+
+      assert.equal(result.accessToken, "primary-token");
+      assert.equal(result.machineId, "primary-machine");
+    });
+
+    it("keeps an exact token and finds macOS variants after unrelated fuzzy matches", async () => {
+      await seedCursorDb((db) => {
+        const insert = createItemTable(db);
+        for (let index = 0; index < 30; index++) {
+          insert.run(`cursorAuth/unrelated-${index}`, "unrelated-value");
+        }
+        insert.run("cursorAuth/otherAccessToken", "fuzzy-token");
+        insert.run("storage.renamedMachineId", "fuzzy-machine");
+        insert.run("cursorAuth/otherRefreshToken", "fuzzy-refresh");
+        insert.run("cursorAuth/accessToken", "exact-token");
+      });
+
+      const result = await tryIdeAuth();
+
+      assert.equal(result.accessToken, "exact-token");
+      assert.equal(result.machineId, "fuzzy-machine");
+      assert.equal(result.refreshToken, "fuzzy-refresh");
+    });
+
+    it("accepts the 25th fuzzy access-token candidate and ignores the 26th", async () => {
+      await seedCursorDb((db) => {
+        const insert = createItemTable(db);
+        for (let index = 0; index < 25; index++) {
+          insert.run(`cursorAuth/accessToken-${index}`, Buffer.from("not a text token"));
+        }
+        insert.run("cursorAuth/lateAccessToken", "out-of-range-token");
+      });
+
+      assert.deepEqual(await tryIdeAuth(), { found: false, error: "Tokens not found in database" });
+
+      await seedCursorDb((db) => {
+        db.prepare("DELETE FROM itemTable WHERE key = ?").run("cursorAuth/accessToken-0");
+      });
+      assert.equal((await tryIdeAuth()).accessToken, "out-of-range-token");
+    });
+
+    it("closes the reader after a query failure and keeps database values out of diagnostics", async (t) => {
+      const sensitiveValue = "synthetic-private-value";
+      const prototype = await seedCursorDb((db) => {
+        db.exec("CREATE TABLE cursorState (key TEXT PRIMARY KEY, value TEXT)");
+        db.prepare("INSERT INTO cursorState VALUES (?, ?)").run(
+          "cursorAuth/accessToken",
+          sensitiveValue
+        );
+        db.exec(
+          "CREATE VIEW itemTable AS SELECT key, json_extract('{}', value) AS value FROM cursorState"
+        );
+      });
+      const close = t.mock.method(prototype, "close");
+      const log = t.mock.method(console, "error", () => {});
+
+      const result = await tryIdeAuth();
+
+      assert.deepEqual(result, { found: false, error: "Failed to read database" });
+      assert.equal(close.mock.callCount(), 1);
+      assert.equal(log.mock.callCount(), 1);
+      assert.ok(
+        !String(log.mock.calls[0].arguments).includes(sensitiveValue),
+        "diagnostic exposed a database value"
+      );
+    });
+
+    it("closes the reader after importing renamed credentials", async (t) => {
+      const prototype = await seedCursorDb((db) => {
+        const insert = createItemTable(db);
+        insert.run("cursorAuth/renamedAccessToken", "fuzzy-token");
+        insert.run("storage.renamedMachineId", "fuzzy-machine");
+      });
+      const close = t.mock.method(prototype, "close");
+
+      const result = await tryIdeAuth();
+
+      assert.equal(result.accessToken, "fuzzy-token");
+      assert.equal(result.machineId, "fuzzy-machine");
+      assert.equal(close.mock.callCount(), 1);
+    });
+
+    it("keeps raw driver errors out of diagnostics when the database cannot be opened", async (t) => {
+      assert.ok(tmpHome);
+      const [dbPath] = cursorDbCandidatePaths("darwin", { home: tmpHome });
+      fs.mkdirSync(dbPath, { recursive: true });
+      const debug = t.mock.method(console, "debug", () => {});
+
+      const result = await tryIdeAuth();
+
+      assert.equal(result.found, false);
+      assert.match(result.error ?? "", /could not open it/);
+      assert.ok(debug.mock.callCount() > 0);
+      for (const { arguments: args } of debug.mock.calls) {
+        const [message, driver, code] = args;
+        assert.equal(message, "Failed to open Cursor IDE database:");
+        assert.match(String(driver), /^(?:better-sqlite3|node:sqlite|bun:sqlite)$/);
+        assert.match(String(code), /^(?:SQLITE_[A-Z0-9_]{1,40}|unknown)$/);
+      }
     });
   });
 });
