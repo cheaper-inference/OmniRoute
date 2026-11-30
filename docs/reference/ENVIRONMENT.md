@@ -445,6 +445,12 @@ authentication, connection limits, and keep-alive settings. Restart OmniRoute af
 changing it because dispatchers are cached and relay agents are created at startup.
 The switch does not control wreq TLS fingerprinting or provider-specific transports.
 
+`OMNIROUTE_UPSTREAM_HTTP2_DISABLED_HOSTS` forces HTTP/1.1 from the first attempt on
+direct Undici provider requests to matching hosts. It defaults to `amr-link.open-design.ai`.
+Set a comma-separated list of hostnames to replace the default. Each entry also matches
+its subdomains. Use `*` for all direct hosts or use `none` or an empty value to disable
+the list. The global HTTP/2 switch still applies.
+
 | Variable                                 | Default   | Source File                                    | Description                                                                                                                                                                                                                                                                                                                                                                      |
 | ---------------------------------------- | --------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ENABLE_SOCKS5_PROXY`                    | `true`    | `open-sse/executors`                           | Enable SOCKS5 proxy agent for upstream calls. Opt-out with `false`.                                                                                                                                                                                                                                                                                                              |
