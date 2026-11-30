@@ -24,6 +24,7 @@ import Toggle from "@/shared/components/Toggle";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
 import { useLocale, useTranslations } from "next-intl";
+import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
 import { matchesSearch } from "@/shared/utils/turkishText";
 import ApiKeyFilterBar from "./components/ApiKeyFilterBar";
 import KeyPolicySixTabEditor from "./components/KeyPolicySixTabEditor";
@@ -111,6 +112,7 @@ export default function ApiManagerPageClient() {
   const t = useTranslations("apiManager");
   const tc = useTranslations("common");
   const locale = useLocale();
+  const timeZone = useDisplayTimeZone();
   const { requestConfirm, confirmDialog } = useConfirmDialog();
   const newKeyNameInputId = useId();
   const createKeyFormRef = useRef<HTMLDivElement | null>(null);
@@ -970,7 +972,9 @@ export default function ApiManagerPageClient() {
                       )}
                       {stats?.lastUsed ? (
                         <span className="text-3xs text-text-muted">
-                          {t("lastUsedOn", { date: new Date(stats.lastUsed).toLocaleDateString() })}
+                          {t("lastUsedOn", {
+                            date: new Date(stats.lastUsed).toLocaleDateString(locale, { timeZone }),
+                          })}
                         </span>
                       ) : (
                         <span className="text-3xs text-text-muted italic">{t("neverUsed")}</span>
@@ -978,7 +982,7 @@ export default function ApiManagerPageClient() {
                     </div>
                   </TableCell>
                   <TableCell className="text-text-muted whitespace-nowrap">
-                    {new Date(key.createdAt).toLocaleDateString()}
+                    {new Date(key.createdAt).toLocaleDateString(locale, { timeZone })}
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center justify-end gap-1">

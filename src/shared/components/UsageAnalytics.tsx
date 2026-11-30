@@ -3,6 +3,7 @@ import UsageEvidenceNotice from "./UsageEvidenceNotice";
 
 import { useState, useEffect, useCallback, useMemo, useRef, useSyncExternalStore } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
 import Button from "./Button";
 import Card from "./Card";
 import TokenBreakdownCards from "./analytics/TokenBreakdownCards";
@@ -63,6 +64,15 @@ function writeTokenDisplayMode(mode: TokenDisplayMode): void {
   for (const listener of tokenDisplayListeners) listener();
 }
 
+function getAvailableApiKeys(rows: { apiKeyId?: string; apiKeyName?: string }[], fallback: string) {
+  const keys = new Map<string, { id: string; name: string }>();
+  for (const { apiKeyId, apiKeyName } of rows) {
+    const id = apiKeyId || apiKeyName || fallback;
+    if (!keys.has(id)) keys.set(id, { id, name: apiKeyName || apiKeyId || fallback });
+  }
+  return [...keys.values()];
+}
+
 /**
  * Render usage analytics for the selected date range and API keys.
  * Fetch the corresponding usage summary and breakdowns while preserving the user's
@@ -70,6 +80,7 @@ function writeTokenDisplayMode(mode: TokenDisplayMode): void {
  */
 export default function UsageAnalytics() {
   const locale = useLocale();
+  const timeZone = useDisplayTimeZone();
   const t = useTranslations("analytics");
   const tCommon = useTranslations("common");
   const [range, setRange] = useState("30d");
@@ -97,50 +108,50 @@ export default function UsageAnalytics() {
   const [selectedApiKeys, setSelectedApiKeys] = useState<string[]>([]);
   const [availableApiKeys, setAvailableApiKeys] = useState<{ id: string; name: string }[]>([]);
 
-  const fetchAnalytics = useCallback(async () => {
-    try {
-      setLoading(true);
-      const params = new URLSearchParams();
-      params.set("range", range);
-      // This page labels the value as an estimate, so opt into token-price
-      // equivalents for flat-rate subscriptions without changing API defaults.
-      params.set("includeFlatRateEstimates", "true");
-      if (range === "custom" && customStart && customEnd) {
-        params.set("startDate", customStart);
-        params.set("endDate", customEnd);
-      }
-      if (selectedApiKeys.length > 0) {
-        params.set("apiKeyIds", selectedApiKeys.join(","));
-      }
-      const res = await fetch(`/api/usage/analytics?${params.toString()}`);
-      if (!res.ok) throw new Error(await readFetchErrorMessage(res, tCommon("error")));
-      const data = await res.json();
-      setAnalytics(data);
-      setError(null);
-
-      // Update available keys from unfiltered data (only when no filter is active).
-      if (selectedApiKeys.length === 0 && data.byApiKey?.length > 0) {
-        const seen = new Set<string>();
-        const keys: { id: string; name: string }[] = [];
-        for (const k of data.byApiKey) {
-          const id = k.apiKeyId || k.apiKeyName || tCommon("unknownProvider");
-          const name = k.apiKeyName || k.apiKeyId || tCommon("unknownProvider");
-          if (seen.has(id)) continue;
-          seen.add(id);
-          keys.push({ id, name });
+  const fetchAnalytics = useCallback(
+    async (signal: AbortSignal) => {
+      try {
+        setLoading(true);
+        const params = new URLSearchParams();
+        params.set("range", range);
+        params.set("timeZone", timeZone);
+        // This page labels the value as an estimate, so opt into token-price
+        // equivalents for flat-rate subscriptions without changing API defaults.
+        params.set("includeFlatRateEstimates", "true");
+        if (range === "custom" && customStart && customEnd) {
+          params.set("startDate", customStart);
+          params.set("endDate", customEnd);
         }
-        setAvailableApiKeys(keys);
+        if (selectedApiKeys.length > 0) {
+          params.set("apiKeyIds", selectedApiKeys.join(","));
+        }
+        const res = await fetch(`/api/usage/analytics?${params.toString()}`, { signal });
+        if (!res.ok) throw new Error(await readFetchErrorMessage(res, tCommon("error")));
+        const data = await res.json();
+        if (signal.aborted) return;
+        setAnalytics(data);
+        setError(null);
+
+        // Update available keys from unfiltered data (only when no filter is active).
+        if (selectedApiKeys.length === 0 && data.byApiKey?.length > 0) {
+          setAvailableApiKeys(getAvailableApiKeys(data.byApiKey, tCommon("unknownProvider")));
+        }
+      } catch (err) {
+        if (!signal.aborted) setError((err as any).message);
+      } finally {
+        if (!signal.aborted) setLoading(false);
       }
-    } catch (err) {
-      setError((err as any).message);
-    } finally {
-      setLoading(false);
-    }
-  }, [range, customStart, customEnd, selectedApiKeys, tCommon]);
+    },
+    [range, customStart, customEnd, selectedApiKeys, tCommon, timeZone]
+  );
 
   useEffect(() => {
-    const timer = window.setTimeout(() => void fetchAnalytics(), 0);
-    return () => window.clearTimeout(timer);
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => void fetchAnalytics(controller.signal), 0);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
   }, [fetchAnalytics]);
 
   const handleRangeSelect = useCallback((value: string) => {
@@ -161,6 +172,7 @@ export default function UsageAnalytics() {
     const fmt = (iso: string) => {
       const d = new Date(iso);
       return d.toLocaleDateString(locale, {
+        timeZone,
         month: "short",
         day: "numeric",
         hour: "2-digit",
@@ -168,7 +180,7 @@ export default function UsageAnalytics() {
       });
     };
     return `${fmt(customStart)} — ${fmt(customEnd)}`;
-  }, [range, customStart, customEnd, locale]);
+  }, [range, customStart, customEnd, locale, timeZone]);
 
   const ranges = [
     { value: "1d", label: t("period1D") },
@@ -242,7 +254,11 @@ export default function UsageAnalytics() {
 
   return (
     <div className="flex flex-col gap-5 min-w-0">
-      <UsageEvidenceNotice estimated={s.estimated} unknownEvidence={s.unknownEvidence} />
+      <UsageEvidenceNotice
+        estimated={s.estimated}
+        unknownEvidence={s.unknownEvidence}
+        hasUtcRollups={analytics?.hasUtcRollups}
+      />
       {/* Header + Filters */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h2 className="text-xl flex items-center gap-2">

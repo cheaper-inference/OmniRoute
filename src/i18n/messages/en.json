@@ -134,6 +134,7 @@
   },
   "common": {
     "usageEvidence": {
+      "utcRollupDates": "Older usage summaries are grouped by UTC date.",
       "compressedTokens": "{count} tokens compressed",
       "reported": "reported",
       "estimated": "estimated",
@@ -7941,6 +7942,10 @@
     "themeLight": "Light",
     "themeDark": "Dark",
     "themeSystem": "System",
+    "displayTimeZone": "Display time zone",
+    "displayTimeZoneAutomatic": "Automatic (browser)",
+    "displayTimeZoneDescription": "Enter an IANA time zone for usage charts and timestamps. Leave blank to use your browser's time zone.",
+    "displayTimeZoneInvalid": "Enter a valid IANA time zone, such as America/New_York or UTC.",
     "paletteTitle": "Color palette",
     "paletteDesc": "Editions is the default look. Classic brings back the previous lime accent.",
     "paletteSelectionAria": "Color palette selection",
