@@ -1275,6 +1275,7 @@ async function handleAdmittedChat(
         m: string,
         target?: {
           allowRateLimitedConnection?: boolean;
+          allowModelLockedConnection?: boolean;
           connectionId?: string | null;
           executionKey?: string | null;
           stepId?: string | null;
@@ -1314,6 +1315,7 @@ async function handleAdmittedChat(
             comboExecutionKey: target?.executionKey || target?.stepId || null,
             skipUpstreamRetry: target?.failoverBeforeRetry ?? false,
             allowRateLimitedConnection: target?.allowRateLimitedConnection === true,
+            allowModelLockedConnection: target?.allowModelLockedConnection === true,
             preselectedCredentials: (() => {
               const key = getComboCredentialCacheKey(m, target);
               const credentials = comboPreselectedCredentials.get(key);
@@ -1597,6 +1599,7 @@ async function handleSingleModelChat(
     comboExecutionKey?: string | null;
     skipUpstreamRetry?: boolean;
     allowRateLimitedConnection?: boolean;
+    allowModelLockedConnection?: boolean;
     preselectedCredentials?: any;
     cachedSettings?: any;
     providerId?: string | null;
@@ -2031,6 +2034,9 @@ async function handleSingleModelChat(
             ...(agy.on ? { reserveAntigravityLease: true, routingRequestId: agy.requestId } : {}),
             ...(runtimeOptions.allowRateLimitedConnection
               ? { allowRateLimitedConnections: true }
+              : {}),
+            ...(runtimeOptions.allowModelLockedConnection
+              ? { allowModelLockedConnections: true }
               : {}),
             ...(forceLiveComboTest
               ? { allowSuppressedConnections: true, bypassQuotaPolicy: true }

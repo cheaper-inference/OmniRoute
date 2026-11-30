@@ -376,6 +376,10 @@ export async function executeTargetAttempt(
     }
     const dispatchTarget = {
       ...targetForAttempt,
+      // The first transient failure already locked this model inside the dispatch
+      // (markAccountUnavailable → lockModel). On the last target that lock must not
+      // refuse the same-model retry at credential selection.
+      ...(retry > 0 && !state.orderedTargets[i + 1] ? { allowModelLockedConnection: true } : {}),
       emptyTurnConnectionId,
       effectiveComboStrategy: deps.strategy,
       failoverBeforeRetry: deps.config.failoverBeforeRetry,
