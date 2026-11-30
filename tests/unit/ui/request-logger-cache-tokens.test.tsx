@@ -124,6 +124,71 @@ it("KEA-9805: the Columns menu can match the default toolbar control height", as
 });
 
 describe("request log cache token metrics (#9620)", () => {
+  it("sends the selected account ID and shows totals for the full filter", async () => {
+    const totals = {
+      count: 75,
+      inputTokens: 25000,
+      outputTokens: 5000,
+      cacheReadTokens: 1200,
+      cacheWriteTokens: 100,
+      durationMs: 120000,
+      averageDurationMs: 1600,
+      averageTtftMs: 80,
+      buyerCostMicro: 125000,
+      buyerCostCount: 4,
+    };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input), "http://localhost");
+      if (url.pathname === "/api/usage/call-logs/filters") {
+        return Response.json({
+          providers: ["openai", "codex"],
+          accountConnections: [
+            { id: "conn-a", name: "Same account", provider: "openai" },
+            { id: "conn-a-longer", name: "Same account", provider: "openai" },
+            { id: "conn-c", name: "Same account", provider: "codex" },
+          ],
+        });
+      }
+      if (url.pathname === "/api/usage/call-logs") {
+        const selectedConnection = url.searchParams.get("connectionId");
+        return Response.json({
+          rows: [populatedLog],
+          totals: selectedConnection === "conn-a" ? totals : null,
+        });
+      }
+      return Response.json({});
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await render(<RequestLoggerV2 />);
+    const account = container.querySelector<HTMLSelectElement>(
+      'select[aria-label="columns.account"]'
+    );
+    const provider = container.querySelector<HTMLSelectElement>(
+      'select[aria-label="columns.provider"]'
+    );
+    if (!account || !provider) throw new Error("Missing log filters");
+    const select = async (element: HTMLSelectElement, value: string) => {
+      await act(async () => {
+        element.value = value;
+        element.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+    };
+    expect(account.options[1].textContent).not.toBe(account.options[2].textContent);
+    await select(account, "id:conn-a");
+    const lastQuery = () =>
+      new URL(String(fetchMock.mock.calls.at(-1)?.[0]), "http://localhost").searchParams;
+    expect(lastQuery().get("connectionId")).toBe("conn-a");
+    expect(lastQuery().get("includeTotals")).toBe("1");
+    expect(container.querySelector("section[aria-label=title]")?.textContent).toContain("25,000");
+
+    await select(provider, "codex");
+    expect(lastQuery().get("provider")).toBe("codex");
+    expect(lastQuery().has("connectionId")).toBe(false);
+    expect(Array.from(account.options, (option) => option.value)).toEqual(["", "id:conn-c"]);
+    expect(container.querySelector("section[aria-label=title]")).toBeNull();
+  });
+
   it("renders cache read/write beside the existing row token metrics", async () => {
     const emptyCacheLog = {
       ...populatedLog,
@@ -178,6 +243,9 @@ describe("request log cache token metrics (#9620)", () => {
         debugEnabled={false}
         onClose={noop}
         onCopy={async () => true}
+        onPrevious={undefined}
+        onNext={undefined}
+        onSelectRelated={undefined}
       />
     );
 
@@ -206,6 +274,9 @@ describe("request log cache token metrics (#9620)", () => {
         debugEnabled={false}
         onClose={noop}
         onCopy={async () => true}
+        onPrevious={undefined}
+        onNext={undefined}
+        onSelectRelated={undefined}
       />
     );
 

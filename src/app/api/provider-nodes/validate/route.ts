@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { getAuditRequestContext, logAuditEvent } from "@/lib/compliance/index";
 import { validateClaudeCodeCompatibleProvider } from "@/lib/providers/validation";
@@ -29,6 +30,26 @@ function getOutboundCauseCode(error: unknown): string | undefined {
     if (typeof nested === "string") return nested;
   }
   return undefined;
+}
+
+function getProbeConnectivityError(error: unknown): string | undefined {
+  if (!(error instanceof SafeOutboundFetchError)) return undefined;
+  if (error.code !== "NETWORK_ERROR" && error.code !== "TIMEOUT") return undefined;
+
+  // NETWORK_ERROR also wraps unexpected fetch exceptions. Only classify known transport codes.
+  const code = error.code === "TIMEOUT" ? "ETIMEDOUT" : getOutboundCauseCode(error);
+  switch (code) {
+    case "ENOTFOUND":
+    case "EAI_AGAIN":
+      return "DNS lookup failed for the provider node";
+    case "ECONNREFUSED":
+      return "Connection refused by the provider node";
+    case "ETIMEDOUT":
+    case "UND_ERR_CONNECT_TIMEOUT":
+      return "Connection timed out while validating the provider node";
+    default:
+      return undefined;
+  }
 }
 
 // When a connection error happens against a localhost base URL, the most common
@@ -341,6 +362,11 @@ export async function POST(request) {
       rawBody && typeof rawBody === "object" && "baseUrl" in rawBody
         ? String((rawBody as { baseUrl?: unknown }).baseUrl || "")
         : "";
+    const connectivityError = getProbeConnectivityError(error);
+    if (connectivityError) {
+      const message = augmentDockerLocalhostHint(error, attemptedBaseUrl, connectivityError);
+      return NextResponse.json({ valid: false, error: sanitizeErrorMessage(message) });
+    }
     const status = getSafeOutboundFetchErrorStatus(error);
     if (status) {
       const rawMessage =
