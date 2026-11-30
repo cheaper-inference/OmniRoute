@@ -43,6 +43,11 @@ export class OllamaCloudExecutor extends DefaultExecutor {
     return headers;
   }
 
+  /**
+   * @executorRecovery native
+   * @executorRecoveryReason Response mapping only: every attempt, payload and retry stays in the base recovery loop (super.execute); a successful native /api/chat response is then translated to the OpenAI shape, keeping prompt_eval_cached_count as cached tokens.
+   * @executorRecoveryTest tests/unit/ollama-cloud-native-chat.test.ts
+   */
   async execute(input: ExecuteInput): Promise<ExecutorExecuteResult> {
     const result = await super.execute(input);
     if (result instanceof Response || result.url !== NATIVE_CHAT_URL || !result.response.ok)

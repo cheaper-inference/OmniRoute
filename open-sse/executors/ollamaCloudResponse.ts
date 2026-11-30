@@ -144,9 +144,11 @@ function ndjsonToSse(body: ReadableStream<Uint8Array>, model: string) {
   const limit = getMaxNonStreamingResponseBytes();
   const { format, isDone } = createSseFormatter(model);
   const encoder = new TextEncoder();
-  return body.pipeThrough(new TextDecoderStream()).pipeThrough(
-    new TransformStream<string, Uint8Array>({
-      transform(text, controller) {
+  const decoder = new TextDecoder();
+  return body.pipeThrough(
+    new TransformStream<Uint8Array, Uint8Array>({
+      transform(bytes, controller) {
+        const text = decoder.decode(bytes, { stream: true });
         const lines = (pending + text).split("\n");
         pending = lines.pop() ?? "";
         if (pending.length > limit)
@@ -159,6 +161,7 @@ function ndjsonToSse(body: ReadableStream<Uint8Array>, model: string) {
         }
       },
       flush(controller) {
+        pending += decoder.decode();
         const event = format(pending);
         if (event) controller.enqueue(encoder.encode(event));
         if (!isDone()) throw new Error("Ollama Cloud closed the stream before the final response");
