@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
+import { withGeminiMenu } from "./helpers/geminiWebMenu.ts";
 
 const TEST_DATA_DIR = mkdtempSync(join(tmpdir(), "or-gemini-web-attachments-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -465,7 +466,7 @@ function stubBrowser(fake: ReturnType<typeof fakePage>) {
     newContext: async () => ({
       addCookies: async () => {},
       cookies: async () => [],
-      newPage: async () => fake.page,
+      newPage: async () => withGeminiMenu(fake.page),
       close: async () => {},
     }),
     close: async () => {},
