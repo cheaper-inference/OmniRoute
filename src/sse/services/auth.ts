@@ -58,8 +58,7 @@ import {
   describePeakHourWindow,
   evaluatePeakHourProtection,
 } from "@/lib/providers/peakHourProtection";
-import { buildJinaEnvCredentials } from "@/lib/providers/jina";
-import { buildGeminiEnvCredentials } from "@/lib/providers/gemini";
+import { buildInferenceEnvCredentials } from "@/lib/providers/envApiKey";
 import { toNumber } from "@/shared/utils/numeric";
 import { timingSafeCompare } from "@/shared/utils/timingSafeCompare";
 import { isMicrosoftDesignerWebRetiredProviderId } from "@/shared/constants/designerWebRetirement";
@@ -1370,23 +1369,14 @@ export async function getProviderCredentials(
         options.connectionRestrictionSources
       );
       if (syntheticFallback) return syntheticFallback;
-      const jinaEnvCredentials = buildJinaEnvCredentials(resolvedId, {
+      const envCredentials = buildInferenceEnvCredentials(resolvedId, {
         forcedConnectionId,
         allowedConnections,
         excludedConnectionIds,
       });
-      if (jinaEnvCredentials) {
-        log.info("AUTH", `${provider} | using ${jinaEnvCredentials.connectionId} env fallback`);
-        return jinaEnvCredentials;
-      }
-      const geminiEnvCredentials = buildGeminiEnvCredentials(resolvedId, {
-        forcedConnectionId,
-        allowedConnections,
-        excludedConnectionIds,
-      });
-      if (geminiEnvCredentials) {
-        log.info("AUTH", `${provider} | using ${geminiEnvCredentials.connectionId} env fallback`);
-        return geminiEnvCredentials;
+      if (envCredentials) {
+        log.info("AUTH", `${provider} | using ${envCredentials.connectionId} env fallback`);
+        return envCredentials;
       }
       invalidateManagedLease(options, "CONNECTION_INELIGIBLE");
       if (blockedByKeyPolicyCount > 0 && keyPolicyDeniesTarget) {

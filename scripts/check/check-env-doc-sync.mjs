@@ -282,7 +282,9 @@ const IGNORE_FROM_CODE = new Set([
 // Used for past-tense documentation (Audit / Dead vars section), legacy aliases
 // with no runtime hook, and section anchors that look like vars to the regex.
 const DOC_ONLY_ALLOWLIST = new Set([
-  // Audit history (Removed / Dead Variables section).
+  // Named in ENVIRONMENT.md §14 as examples of the generic {CANONICAL_ID}_API_KEY
+  // resolver. The runtime reads them through process.env[name], which this
+  // scanner does not see, and .env.example documents the pattern once.
   "CEREBRAS_API_KEY",
   "COHERE_API_KEY",
   "FIREWORKS_API_KEY",
