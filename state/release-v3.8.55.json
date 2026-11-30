@@ -2,7 +2,34 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b154",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.55/b154-05cfc513a183",
+    "candidateSha": "05cfc513a183010dd3e51bd146ec4632e2c7f513",
+    "baseSha": "215a19cba78c8b0b833df2a14bc76dd3251180dd",
+    "treeSha": "1e54d67fe91817fd88c55d2852c4d704e72ecace",
+    "prs": [
+      {
+        "n": 21412,
+        "head": "e821888728f9737c8edf1ab98aeca10238230201",
+        "title": "fix(sse): add sourced recurring free quotas for seven existing providers",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-11-30T00:15:33Z"
+      },
+      {
+        "n": 21795,
+        "head": "319fe9fcab13111eb08b6e0853c52e4815498e5c",
+        "title": "feat(auth): opt-in passkey (WebAuthn) dashboard sign-in",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-11-30T15:35:20Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-11-30T15:36:33.528Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "215a19cba78c8b0b833df2a14bc76dd3251180dd",
@@ -97,8 +124,8 @@
     }
   },
   "counters": {
-    "batchSeq": 153,
-    "ciRuns": 159,
+    "batchSeq": 154,
+    "ciRuns": 160,
     "landedPrs": 221,
     "landedBatches": 84,
     "redBatches": 32,
@@ -106,18 +133,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-11-29T17:50:33.098Z",
-      "type": "land-blessed",
-      "batchId": "b100",
-      "prs": [
-        21479,
-        21405
-      ],
-      "sha": "1757b56bee97060a145285fcb87b0877281c68e1",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46291563253"
-    },
     {
       "at": "2026-11-29T17:50:35.914Z",
       "type": "landed",
@@ -3196,8 +3211,26 @@
       ],
       "sha": "215a19cba78c8b0b833df2a14bc76dd3251180dd",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46447867998"
+    },
+    {
+      "at": "2026-11-30T15:36:39.019Z",
+      "type": "batch-started",
+      "batchId": "b154",
+      "prs": [
+        21412,
+        21795
+      ],
+      "sha": "05cfc513a183010dd3e51bd146ec4632e2c7f513",
+      "detail": "2 PR(s) on 215a19cba78c; window 9",
+      "labeledAt": {
+        "21412": "2026-11-30T00:15:33Z",
+        "21795": "2026-11-30T15:35:20Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46452058468"
     }
   ],
-  "updatedAt": "2026-11-30T15:14:50.198Z",
+  "updatedAt": "2026-11-30T15:36:41.225Z",
   "batchWindow": 9
 }
