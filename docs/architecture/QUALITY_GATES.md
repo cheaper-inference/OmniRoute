@@ -883,12 +883,23 @@ passes; a regression fails in both modes. During the velocity phase it is adviso
 
 ### CodeQL ratchet: refresh cadence and manual trigger
 
-`check:codeql-ratchet` reads **repo state, refreshed on a schedule — not per PR.**
+**Scope.** On a pull request (`CODEQL_RATCHET_SCOPE: auto` in `ci.yml` → `quality-gate` and
+`quality.yml` → `lint-guard`) the gate judges what the PR introduces: the open CodeQL alerts of the
+PR's own analysis (`refs/pull/N/head`, at the head commit) whose alert number is not open on the
+base branch. It fails only when the PR introduces at least one alert and the base count plus the
+introduced ones passes `metrics.codeqlAlerts.value`. It waits up to
+`CODEQL_RATCHET_WAIT_SECONDS` for the head's analysis; with none (or an API error) it falls back
+to the release scope below and says so in the log. On push, `merge_group`, omni-queue candidates,
+Release-Green and local runs the scope stays `release`: the open alerts of the default branch
+against the ceiling. Reproduce a PR verdict locally with
+`node scripts/check/check-codeql-ratchet.mjs --scope pr --pr <N> --head <sha> --base <branch>`.
+
+The release scope reads **repo state, refreshed on a schedule — not per PR.**
 `gh api repos/cheaper-inference/OmniRoute/code-scanning/default-setup` reports
 `state: configured`, `schedule: weekly`: GitHub's default-setup scan, not a per-push
-analysis. Consequence: after a PR that FIXES alerts merges, the ratchet keeps reading
-the old, higher count until the next scheduled scan runs — so it reports a regression
-on every open PR, including the fixing PR's own follow-ups, until the scan catches up.
+analysis. Consequence: after a PR that FIXES alerts merges, the release scope keeps reading
+the old, higher count until the next scheduled scan runs. Open PRs are judged in the PR
+scope, so the stale release count no longer reds them.
 
 **Manual refresh**: `gh workflow run codeql.yml --ref release/vX.Y.Z` re-runs the
 analysis and republishes alerts within minutes. Read `.github/workflows/codeql.yml`

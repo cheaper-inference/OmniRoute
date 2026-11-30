@@ -683,11 +683,14 @@ jobs:
       # on a real regression (open alerts > baseline in quality-baseline.json);
       # a measurement failure (gh/auth/api) self-skips with exit 0. External state (the
       # repository's open alerts): advisory on an omni-queue candidate, like ci.yml.
+      # Pull request: PR scope (the alerts the PR introduces), same env and fallback as ci.yml.
       - name: CodeQL alerts ratchet (blocking)
         run: npm run check:codeql-ratchet
         continue-on-error: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/omni-queue/') }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CODEQL_RATCHET_SCOPE: auto
+          CODEQL_RATCHET_WAIT_SECONDS: "1200"
       - name: Append ratchet summary
         if: always()
         run: cat .artifacts/quality-ratchet.md >> "$GITHUB_STEP_SUMMARY" || true
