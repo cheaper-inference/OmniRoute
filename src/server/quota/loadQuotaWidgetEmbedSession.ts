@@ -50,15 +50,17 @@ function asString(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
-/** Embedded label: never the raw e-mail; a masked e-mail only when nothing else names the account. */
+/**
+ * Embedded label: masked whatever branch supplies it, since importers store the e-mail as the
+ * connection name. maskEmail leaves text without "@" unchanged.
+ */
 export function quotaWidgetAccountLabel(connection: QuotaWidgetEmbedConnection): string {
-  return (
+  const label =
     asString(connection.name) ||
     asString(connection.displayName) ||
     asString(connection.provider) ||
-    maskEmail(asString(connection.email)) ||
-    "account"
-  );
+    asString(connection.email);
+  return maskEmail(label) || "account";
 }
 
 function isInactive(connection: QuotaWidgetEmbedConnection): boolean {

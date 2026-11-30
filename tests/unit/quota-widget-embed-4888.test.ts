@@ -123,6 +123,10 @@ test("embedded account labels never expose a raw e-mail", () => {
     quotaWidgetAccountLabel({ provider: "codex", email: "dev.person@example.com" }),
     "codex"
   );
+  // Importers store the e-mail as the connection name: it is masked there too.
+  const maskedName = quotaWidgetAccountLabel({ provider: "codex", name: "dev.person@example.com" });
+  assert.notEqual(maskedName, "dev.person@example.com");
+  assert.match(maskedName, /\*/);
   const masked = quotaWidgetAccountLabel({ provider: "", email: "dev.person@example.com" });
   assert.notEqual(masked, "dev.person@example.com");
   assert.match(masked, /\*/);
