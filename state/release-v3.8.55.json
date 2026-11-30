@@ -3,35 +3,35 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b146",
+    "batchId": "b147",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b146-0d2d0f0d9f50",
-    "candidateSha": "0d2d0f0d9f501b248ba2036624d1926ef3e7cddf",
-    "baseSha": "00c1d4fc85473a3995e329d7b5a8a38c3ccfe13b",
-    "treeSha": "93db70a3dd0e61727995553ff49bc38ff008859e",
+    "candidateRef": "omni-queue/release-v3.8.55/b147-b9e390e18c1d",
+    "candidateSha": "b9e390e18c1ddd8dd4ee082b40d114328a0f5389",
+    "baseSha": "0d2d0f0d9f501b248ba2036624d1926ef3e7cddf",
+    "treeSha": "8806ea9a765cc730db91c298592d045de9f4c022",
     "prs": [
       {
-        "n": 21748,
-        "head": "ed29bc3ea9c6567bc196cb810b5549523c23bc35",
-        "title": "test(radar): pin that the feed client sends no conditional request",
+        "n": 21778,
+        "head": "6139ff7fe16ef7ee5a639b8f040ae47dc3136c03",
+        "title": "test(providers): keep the Atlas Cloud discovery response out of the executor input",
         "author": "diegosouzapw",
-        "labeledAt": "2026-11-30T03:28:57Z"
-      },
-      {
-        "n": 21610,
-        "head": "c7b4fdc3b3a68cec0e2102f4022742e5fd74d19f",
-        "title": "docs(readme): headline the catalog row sum with an asterisk and move the real figure to a footnote",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-30T10:04:57Z"
+        "labeledAt": "2026-11-30T11:41:23Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-11-30T11:26:04.130Z",
+    "stage": "testing",
+    "startedAt": "2026-11-30T11:48:36.798Z",
     "attempts": 0,
     "bisect": null,
-    "landAttempts": 1
+    "lane": "hotfix"
   },
   "baseChecks": [
+    {
+      "baseSha": "0d2d0f0d9f501b248ba2036624d1926ef3e7cddf",
+      "ref": "omni-queue/release-v3.8.55/b146-0d2d0f0d9f50",
+      "status": "green",
+      "startedAt": "2026-11-30T11:26:04.130Z",
+      "signatures": []
+    },
     {
       "baseSha": "00c1d4fc85473a3995e329d7b5a8a38c3ccfe13b",
       "ref": "omni-queue/release-v3.8.55/b145-00c1d4fc8547",
@@ -94,13 +94,6 @@
       "status": "green",
       "startedAt": "2026-11-30T06:12:02.016Z",
       "signatures": []
-    },
-    {
-      "baseSha": "ca84a8cc3be8e8434e60d416f3af9a2e2d323864",
-      "ref": "omni-queue/release-v3.8.55/b120-ca84a8cc3be8",
-      "status": "green",
-      "startedAt": "2026-11-30T05:51:49.571Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -125,50 +118,15 @@
     }
   },
   "counters": {
-    "batchSeq": 146,
-    "ciRuns": 152,
-    "landedPrs": 203,
-    "landedBatches": 76,
+    "batchSeq": 147,
+    "ciRuns": 153,
+    "landedPrs": 205,
+    "landedBatches": 77,
     "redBatches": 32,
     "bisections": 9,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-11-29T10:01:00.265Z",
-      "type": "land-blessed",
-      "batchId": "b93",
-      "prs": [
-        21484
-      ],
-      "sha": "6347e47f8cb9b61a327a33ce2ee379951274aa66",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46250151740"
-    },
-    {
-      "at": "2026-11-29T10:01:03.605Z",
-      "type": "landed",
-      "batchId": "b93",
-      "prs": [
-        21484
-      ],
-      "sha": "6347e47f8cb9b61a327a33ce2ee379951274aa66",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46250151740"
-    },
-    {
-      "at": "2026-11-29T10:04:49.733Z",
-      "type": "batch-started",
-      "batchId": "b94",
-      "prs": [
-        21462
-      ],
-      "sha": "72d00fe55fe6ca2095ec6176fb520331f6a23952",
-      "detail": "1 PR(s) on 6347e47f8cb9; lane hotfix",
-      "labeledAt": {
-        "21462": "2026-11-28T16:30:27Z"
-      },
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46250151740"
-    },
     {
       "at": "2026-11-29T11:19:32.909Z",
       "type": "checks-green",
@@ -3243,12 +3201,48 @@
       ],
       "sha": "0d2d0f0d9f501b248ba2036624d1926ef3e7cddf",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46412510765"
+    },
+    {
+      "at": "2026-11-30T11:47:59.963Z",
+      "type": "land-blessed",
+      "batchId": "b146",
+      "prs": [
+        21748,
+        21610
+      ],
+      "sha": "0d2d0f0d9f501b248ba2036624d1926ef3e7cddf",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46412510765"
+    },
+    {
+      "at": "2026-11-30T11:48:03.210Z",
+      "type": "landed",
+      "batchId": "b146",
+      "prs": [
+        21748,
+        21610
+      ],
+      "sha": "0d2d0f0d9f501b248ba2036624d1926ef3e7cddf",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46412510765"
+    },
+    {
+      "at": "2026-11-30T11:48:40.274Z",
+      "type": "batch-started",
+      "batchId": "b147",
+      "prs": [
+        21778
+      ],
+      "sha": "b9e390e18c1ddd8dd4ee082b40d114328a0f5389",
+      "detail": "1 PR(s) on 0d2d0f0d9f50; lane hotfix",
+      "labeledAt": {
+        "21778": "2026-11-30T11:41:23Z"
+      },
+      "kind": "root",
+      "lane": "hotfix",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46412510765"
     }
   ],
-  "updatedAt": "2026-11-30T11:47:56.706Z",
+  "updatedAt": "2026-11-30T11:48:42.036Z",
   "batchWindow": 9,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-11-30T11:47:56.706Z"
-  }
+  "laneStreak": 1
 }
