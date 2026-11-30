@@ -24,6 +24,7 @@ The CI and Quality Gates workflows each emit a stable verdict: `Gate / CI` and
 as required or advisory. An applicable required job must succeed: missing,
 cancelled, skipped, pending and unknown results cannot establish PASS. A valid
 docs-only or catalog-only classification can make a code lane inapplicable;
+a PR without code then owes the `test-doc-pinned` job (condition `pr-without-code`) instead;
 a draft PR is not an accepted candidate. A `hotfix` label does not waive evidence.
 
 Both workflows cover PRs into main/release branches, pushes to `main`, manual dispatch
@@ -33,10 +34,65 @@ and the merged combination is Release-Green's job (`docs/ops/RUNNER_BOX.md` → 
 and merge groups use hosted runners for jobs that otherwise select self-hosted
 runners; sufficient hosted capacity must be verified before rollout.
 
-An ordinary PR runs the fast selection. The `full-code` and `full-code-e2e` lanes of the
-admission policy (E2E, integration, package artifact, Electron smoke, Bun SQLite, ecosystem
-and protocol clients) run only on a Mergify queue draft or on a full run:
-`gh workflow run ci.yml --ref <branch>`.
+An ordinary PR runs the fast selection. The `full-code` lanes of the admission policy
+(package artifact, Electron smoke, Bun SQLite, ecosystem and protocol clients) run only on a
+Mergify queue draft or on a full run:
+`gh workflow run ci.yml --ref <branch>`. The integration suite (`test-integration`, two
+shards) left those lanes on 2026-11-28 and runs on every ready code PR: while it ran only in
+the omni-queue batch, a PR that broke an integration test was green on its own and red in the
+batch.
+
+Browser E2E (`test-e2e`, nine shards, condition `e2e-surface`) left them on 2026-11-29 for the
+same reason: #21442 changed a dashboard modal, skipped E2E on its own CI and failed a spec in
+the omni-queue batch. A full run still runs it for every diff with code that is not tests-only.
+A ready PR runs it, and `Gate / CI` requires it, when the diff touches the E2E surface; other
+PRs skip it. The surface is one classifier output, `e2eSurface`
+(`touchesE2eSurface()` in `scripts/quality/classify-pr-changes.mjs`), read by both the job's
+`if` and the admission condition. It reads what the PR changes on top of the base tip: the files
+of the merge commit the run checks out, against its first parent
+(`scripts/quality/pr-merge-files.mjs`, passed with `--e2e-surface-from`). The other flags read
+`base.sha..head.sha`, and on a PR behind its base that diff also lists, reversed, what the base
+changed since the branch point (#21344, 103 commits behind: 333 files against 8). When the merge
+commit's list cannot be read, `e2eSurface` is `true`. The surface:
+
+- the interface: the `ui` change domain (`src/app/(dashboard)/**` and
+  `src/shared/components/**`), the rest of `src/app/**` without `src/app/api/**` and without
+  the route handlers (the pages outside the dashboard, the layouts, `globals.css`, the error
+  pages) and the vendored kit `packages/ui-kit/**`, in each case without their tests and
+  documents;
+- the entries every page goes through: `src/proxy.ts` and `src/server/authz/**` (the authz
+  pipeline decides access to every page, the way to `/login` included), `next.config.*`,
+  `postcss.config.*`, `package-lock.json` (a bump of `next`, `react` or `@playwright/test`
+  changes the app or the suite's own runner), `src/i18n/request.ts` and
+  `src/i18n/routeNamespaces.generated.json`, without their tests and documents;
+- the suite's own files: `tests/e2e/**` without the `*.test.*` files there (`ecosystem`,
+  `protocol-clients` and `system-failover` belong to other jobs; Playwright's `testMatch` is
+  `**/*.spec.ts`, so what counts is the specs and the modules beside them that they import),
+  `playwright.config.*`, `scripts/quality/balance-e2e-shards.mjs`,
+  `config/quality/e2e-timings.json` and `scripts/dev/run-next-playwright.mjs` (the server
+  Playwright starts).
+
+Left out on purpose, so such a PR still meets the E2E specs first in the omni-queue batch:
+
+- `package.json` alone: its scripts change often and do not change the app (a dependency bump
+  also changes `package-lock.json`, which counts);
+- `public/**`: static files the server serves as they are;
+- `src/i18n/messages/**`: a catalog-only diff is not code, so the build the E2E job needs does
+  not run for it, and the translation wave belongs to the release;
+- shared hooks and stores outside those paths: no path prefix delimits them without an import
+  graph;
+- backend code: `src/app/api/**` and every Next route handler
+  (`route.ts`, `.tsx`, `.js`, `.mjs`) elsewhere under `src/app/**`, such as `src/app/a2a/route.ts`
+  and `src/app/healthz/route.ts`. A handler under `src/app/(dashboard)/**` stays in the `ui`
+  domain.
+
+PRs that owe the nine shards before `Gate / CI` since this condition, besides feature PRs on the
+surface:
+
+- the release PR to `main`, once it leaves draft: its merge commit carries the whole cycle;
+- the sync-back PRs (`main` into the next `release/vX.Y.Z`) whose merge brings an interface
+  file or one of the entries above;
+- the robot PR from `chore/derived-refresh` when it changes `config/quality/e2e-timings.json`.
 
 Each JSON receipt identifies the checked-out SHA, workflow run and attempt.
 The CLI rejects a checkout/event SHA mismatch. Workflow tests bind policy membership
@@ -137,7 +193,7 @@ The CI source of truth is `.github/workflows/ci.yml`.
 `.github/workflows/quality.yml` complements CI on main/release PRs, pushes to `main`,
 dispatch and merge groups. PRs use path-filtered fast checks. The permanently
 disabled duplicate build was removed; the real build/package/boot checks remain in CI.
-The unit suite and vitest run only in CI (`Unit Tests (N/8)` and `Vitest`).
+The unit suite and vitest run only in CI (`Unit Tests (N/16)` and `Vitest`).
 
 | Job                                              | Scope                                                                                                            | Blocking             |
 | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | -------------------- |
@@ -263,89 +319,82 @@ turned an absent coverage report into a skipped coverage ratchet. The determinis
 now run whatever happens to the unit shards or to the coverage job. A coverage regression fails
 the `test-coverage` job (check "Coverage"), no longer "Quality Ratchet".
 
-#### Shadow: coverage merged per shard
+#### Unit coverage: merged per shard
 
-The step that builds the merged report (`prepare-v8-coverage.mjs prepare`) verifies and folds
-every raw V8 file of the eight unit shards in the `test-coverage` job: about 37,500 files and
-84 GB per run. A second way to build the same aggregate runs next to it, in shadow, until it
-can replace it. The shadow runs on pull requests only (not on a branch named `omni-queue/**`):
-on a push, an omni-queue candidate, a `merge_group` or a dispatch none of its steps runs and no
-artifact of it is published or downloaded, so it costs the merge queue no time. On a pull
-request:
+Each `test-unit` shard folds its own raw V8 coverage, and `test-coverage` folds the 16
+results into the report that decides. On every event (a pull request, a push, an omni-queue
+candidate, `merge_group`, a dispatch):
 
-- each `test-unit` shard, after it sealed and uploaded its raw artifact, folds that artifact
-  into one partial aggregate (`prepare-v8-coverage.mjs merge-shard`) and uploads it as
-  `coverage-partial-<attempt>-<shard>` (kept 3 days);
-- `test-coverage`, after the report, the coverage ratchet and its artifact upload, folds the
-  eight partials (`prepare-v8-coverage.mjs combine`), renders the same c8 report without
-  thresholds into `coverage-shadow/`, and compares the two with
-  `scripts/ci/compare-v8-coverage-shadow.mjs`.
+- each shard runs the suite with raw V8 coverage, seals it (`prepare-v8-coverage.mjs pack`),
+  folds the sealed artifact into one partial aggregate (`prepare-v8-coverage.mjs merge-shard`,
+  with the admission, the verification and the fold `prepare` uses) and uploads it as
+  `coverage-partial-<attempt>-<shard>`. The partial carries the sealed raw manifest it was folded
+  from (`pack-manifest.json`, byte for byte). A green shard uploads nothing else; a red shard
+  still uploads its raw files as `failed-unit-coverage-<attempt>-<shard>`;
+- `test-coverage` picks the producer of each shard with `select-v8-coverage.mjs <receipt> 16
+partial` (the latest attempt of the shard, successful, with its packaging, merge and upload
+  steps done: the rule the raw artifacts followed, under its own receipt policy
+  `v8-shard-partial-provenance-v1`), downloads those 16 partials by artifact id, folds them
+  (`prepare-v8-coverage.mjs combine`) and renders the c8 report with the thresholds and the
+  coverage ratchet above.
 
-A shard merges its artifact with the admission, the verification and the fold `prepare` uses,
-and a partial is sealed in the layout of a raw artifact, so `combine` admits and verifies it the
-same way. Nothing reads the shadow: its five steps have `continue-on-error: true` and their own
-`timeout-minutes`, come last in their jobs, and a failure is a `Coverage shadow` warning with
-its reason. `tests/unit/build/ci-coverage-shadow.test.mjs` pins that and runs the steps end to
-end. On a pull request the `test-unit` job limit is 42 minutes instead of 35, to hold the two
-shard ceilings (4 and 2 minutes): the limit cancels the whole job, so the steps that decide keep
-the 35 they had. Every other event (a push, an omni-queue candidate, merge_group, a dispatch, the
-nightly observer) runs no shadow step and keeps 35.
+It fails closed. `combine` stops the job before c8 runs when a partial is missing, is of another
+attempt, run or candidate, was altered (its packed or raw hash), is a raw artifact under a
+partial's name, is not one the receipt chose, was merged under another checkout root than the
+others, or states raw inputs, bytes or candidate sources other than the sealed manifest it
+carries. `prepare` and `merge-shard` refuse a partial under a raw artifact's name, and every
+expected shard must bring instrumented coverage. The check against the sealed manifest is
+declarative: it proves that the partial and the manifest it carries agree, not that the partial
+was folded from those raw files, so a partial forged and sealed again with a matching manifest
+passes, as a forged raw artifact passed before. `tests/unit/build/v8-shard-partials.test.mjs` and
+`tests/unit/build/v8-partial-selection.test.mjs` pin the refusals;
+`tests/unit/build/ci-coverage-per-shard.test.mjs` pins the workflow and runs its steps end to end.
 
-The branch noise allowance of the comparison (`KNOWN_ORDER_NOISE_SHARE`, 0.05% of the
-reference's branches) comes from one sample of 159 raw inputs, where reordering moved the branch
-count by up to 5 in 10,838. At full size it allows about 140 branches. Before the switch, measure
-the reference's own order noise at full size (the same inputs folded in a second order) and set
-the allowance from that measurement, not from the sample.
+Measured on the real runs (46251359087 and 46277472990): a partial weighs 25–29 MB where the raw
+artifact of the shard weighed 2.6–2.8 GB. A shard runs 40–70 s longer: `merge-shard` takes
+55–90 s and the raw upload it replaces took 15–26 s. The slowest shard measured with the merge
+inside took 27.8 minutes, about 7 under the `test-unit` limit of 35 (on every event); the merge
+step has its own 6-minute ceiling, so a hung merge fails the step and the shard still keeps its
+raw files. The time comes back in `test-coverage`: it no longer downloads the raw artifacts
+(126–259 s; 211 MB of partials instead of 21.8 GB), no longer frees runner disk first (52–147 s;
+a hosted runner had 87 GB free before that step ran), and no longer runs the raw fold, which made
+Merge + report + gate take 711–764 s; `combine` took 26–29 s.
 
-The comparison is in the job summary and in the artifact `coverage-shadow-compare`
-(`coverage-shadow-compare.json`, kept 14 days). It reports:
+**One change in the numbers.** The per-shard fold agrees with the full fold of every raw input on
+the execution count at every offset of every function (87,079 functions compared on that run,
+none with a different count), and so on statements, lines and functions, which were identical.
+It does not agree on how adjacent ranges are nested: the merge library joins adjacent ranges of
+equal count at every step, so the nesting depends on the order in which samples meet, and c8
+counts one branch per range. On that run the per-shard fold counted 1,360 more covered branches
+and 1,359 more branches in total: 84.86% became 84.93% (+0.07 point). It is a one-time shift of
+the method, not noise: reordering the same inputs of the full fold moved its branch count by at
+most 5 in 10,838 on a sample of 159 raw files. The coverage ratchet does not move because of it:
+`coverage.branches` (baseline 65.08, direction up) only fails on a drop, and `--require-tighten`
+is advisory while `_policy.requireTighten` is `false` (the velocity phase). The baseline is
+re-measured by the release, never by this change.
 
-| Field                   | Meaning                                                                                                                    |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `totals`                | Statements, lines, functions and branches of each method (covered, total, percent) and the difference                      |
-| `offsets.functions`     | Functions compared, split into identical, same counts with another nesting, another granularity, different counts          |
-| `offsets.divergent`     | Scripts with a function whose execution count differs at some offset (up to 50)                                            |
-| `files.listed`          | Files whose report counters differ between the two reports (up to 50), with both values                                    |
-| `provenance.sameInputs` | Every partial names the sealed raw artifact (`manifest.json` hash) that `prepare` read for that shard                      |
-| `equivalent`            | Same inputs, scripts, functions and source maps; the same count at every offset; statements, lines and functions identical |
-| `acceptable`            | `equivalent`, and the branch totals differ by no more than the known order noise                                           |
+**How the switch was decided.** Until the switch the per-shard merge ran in shadow on pull
+requests, next to the full fold, and `scripts/ci/compare-v8-coverage-shadow.mjs` compared the two
+(artifact `coverage-shadow-compare`, kept 14 days). Its `acceptable` also required the branch
+totals to stay within the measured order noise (0.05% of the reference), which the nesting
+difference above exceeds by construction, so the criterion of the switch is `equivalent`: the
+same inputs, scripts, functions and source maps, the same count at every offset, and statements,
+lines and functions identical. The full fold
+(`prepare`, which `select-v8-coverage.mjs` still serves when no kind is named) and the comparison
+stay for local use: fold the same sealed raw artifacts both ways and compare.
 
-**Why the criterion is not "the same bytes".** The reference is one fold over the raw files of
-all shards, ordered by file name (process id and timestamp), and the merge library joins
-adjacent ranges of equal count at every step. How ranges end up nested therefore depends on the
-order in which samples meet, and c8 counts one branch per range. The reference itself moves
-with the order: reordering the same 159 real raw files changed its branch count by up to 5 in
-10,838, with statements, lines and functions unchanged. Merging per shard changes the order
-again. On those 159 files the two methods agreed on every statement, line and function and on
-the execution count at every offset of 12,895 functions; 28 functions nested their ranges
-differently, which moved branches from 6810/10838 to 6816/10844. What coverage measures is the
-count at each offset, so that is the criterion; the branch total is checked against the order
-noise, 0.05% of the reference's branch total. On that sample the difference sat at the bound (6
-of 6), so the first shadow runs are also what calibrates it.
-
-**Switching the job to the per-shard merge** is a separate change, made after at least 20
-pull-request CI runs in a row report `acceptable: true`. The evidence of a pull request holds
-for a candidate because this stretch of the pipeline is the same on both: the eight
-`test-unit` shards run the suite with raw V8 coverage and seal it with `pack`, and
-`test-coverage` selects the producers, runs `prepare` and renders the report with the same
-commands. What differs between the events lies outside it: the install cache, the lcov
-reporter, the job limits, and the runner pool of the shards when that is switched on (below).
-Two things must be solved in the switch and are out of the shadow's scope:
-
-- a partial carries no transform evidence, so `combine` refuses two shards that disagree on
-  the layout of one source instead of projecting one onto the other. Hosted runners check out
-  under one path, so shards there never disagree. When the repository variable that sends the
-  test shards of a pull request to the self-hosted slots is on, the shards run under different
-  paths, and the shadow of such a run ends in a `combine failed` warning instead of a
-  comparison;
-- the partial artifacts are not in the receipt `select-v8-coverage.mjs` writes: `combine`
-  follows the producers it chose (shard and attempt) and the comparison checks each partial
-  against the raw artifact `prepare` read, which stops existing once `prepare` is gone.
+**Known limit.** A partial carries no transform evidence, so `combine` cannot project one
+shard's layout of a source onto another's: it refuses partials merged under different checkout
+roots up front (`partial-checkout-roots-differ`). Hosted runners check out under one path, so
+shards there never differ. The repository variable that sends the test shards of a pull request
+to the self-hosted slots (off since 2026-10-28) runs them under different paths: turned on, the
+Coverage job of every such pull request fails with that refusal until partials carry that
+evidence (`docs/ops/RUNNER_BOX.md`).
 
 One case is known to change execution counts: a function-level sample (no block detail) that
 carries a count. V8 reports functions without block detail only when they never ran, and none
-with a count appeared in 171 thousand real function samples; if it happens, `equivalent` is
-false and `offsets.divergent` names the script.
+with a count appeared in 171 thousand real function samples; the incremental merge would keep
+the count of the first two such samples, so the result would depend on which samples meet first.
 
 ### Job: `quality-extended`
 
@@ -657,6 +706,44 @@ Runs after `build`. Blocks merge on failure.
 | `test:vitest`    | MCP server (110 tools), autoCombo, cache — vitest runner | Yes                                                                                                           |
 | `test:vitest:ui` | UI component tests — vitest runner                       | **Blocking** — pre-existing failures are explicitly excluded in `vitest.config.ts`; new failures fail the job |
 
+### Job: `test-doc-pinned`
+
+Runs on a pull request without code that changes documents or message catalogs
+(`code != 'true'` and `docs == 'true'` or `i18n == 'true'`). Blocks merge on failure
+(admission condition `pr-without-code`, which mirrors the job's `if`).
+
+Such a PR skips the unit, Vitest and integration jobs, but some tests read a document or a
+catalog as a file (`AGENTS.md`, `docs/ops/OMNI_QUEUE.md`, `docs/openapi.yaml`,
+`src/i18n/messages/en.json`). Until 2026-11-28 they ran only in the omni-queue batch, where a
+docs PR that broke one turned the whole batch red.
+
+| Script                                        | Does                                                                                                                                          |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scripts/quality/select-doc-pinned-tests.mjs` | Lists the tracked test files that name a changed document or catalog, or a directory that contains it                                         |
+| `scripts/quality/run-doc-pinned-tests.mjs`    | Runs that list with the commands of `test:unit:ci:shard`, `test:integration:ci`, `test:vitest` and `test:vitest:ui`, read from `package.json` |
+
+The changed files are read from the pull request's merge commit, first parent against the
+merge (`git diff --name-only --no-renames HEAD^1 HEAD`): what the PR changes on top of the base
+tip, with both paths of a rename. The job names no event SHA and fetches nothing, and it fails
+if the checkout is not a two-parent merge.
+
+A test names a file by a path literal, by an import (relative, or through the `@/` and
+`@omniroute/open-sse/` aliases), or by a template with interpolation, whose static directory
+counts (`docs/i18n/${locale}/...` names `docs/i18n`). One level of helpers is followed: a
+non-test module under `tests/` or `scripts/` that names the changed file pins every test that
+imports it or names its path. The selection errs on the side of running a test. A file no
+suite of this job collects (an e2e spec, a test of a sub-package) is listed in the job summary
+and not run.
+
+An empty selection ends the job before any install. With code in the diff the job skips: the
+unit, Vitest and integration jobs run every test.
+
+What the selection still cannot see, and so still runs only in the batch:
+
+- a document reached through two or more helper modules (a helper of a helper);
+- a document read by a script the test spawns without naming the script's path as a literal,
+  or by a module under `src/` or `open-sse/` that the test imports.
+
 ### Nightly workflows (scheduled, advisory)
 
 These run on a cron schedule (and `workflow_dispatch`), never on PRs. All are advisory.
@@ -833,7 +920,7 @@ into invisible flakes:
 
 | Runner           | Policy                                                                                                     | Why                                                                                                                    |
 | ---------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Playwright (e2e) | `retries: 1` in CI only, with `trace: on-first-retry`                                                      | Browser/network timing is genuinely nondeterministic; one retry with a trace turns a flake into a diagnosable artifact |
+| Playwright (e2e) | `retries: 2` in CI only, with `trace: on-first-retry`                                                      | Browser/network timing is genuinely nondeterministic; any retry with a trace turns a flake into a diagnosable artifact |
 | Vitest           | NO global retry. A proven-flaky test gets an explicit per-test retry (visible in the diff, reviewed in PR) | Keeps the quarantine list in the repo, never opaque                                                                    |
 | node:test (unit) | NO retry, ever                                                                                             | A flaky unit test is a bug in the test — fix it, don't re-roll it                                                      |
 
@@ -864,10 +951,10 @@ PRs rewrote `PROVIDER_REFERENCE.md`, 26–28 rewrote the README diagrams).
 **The guard.** `check:pr-derived-paths` (job `pr-test-policy`) fails a feature PR that touches a
 file of a family in `config/quality/derived-paths/`:
 
-| Family      | Files                                                                                                                                                                                   | Rewritten by                                                                                                             |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `generated` | `docs/reference/derived-facts.json`; `docs/reference/PROVIDER_REFERENCE.md`; the twelve generated README SVGs; `skills/*/references/**`; the `SKILL.md` files that have no custom block | `release:refresh-derived` (facts), `gen:provider-reference`, `docs:readme-diagrams`, `generate-agent-skills.mjs --apply` |
-| `baselines` | `config/quality/e2e-timings.json`                                                                                                                                                       | `balance-e2e-shards.mjs --sync` (`syncE2eTimings()`)                                                                     |
+| Family      | Files                                                                                                                                                                                                                                                       | Rewritten by                                                                                                                                                                             |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `generated` | `docs/reference/derived-facts.json`; `docs/reference/reach-facts.json`; `docs/badges/docker-pulls.json`; `docs/reference/PROVIDER_REFERENCE.md`; the twelve generated README SVGs; `skills/*/references/**`; the `SKILL.md` files that have no custom block | `release:refresh-derived` (facts, docker-pulls), `node scripts/release/reach-facts.mjs` (nightly), `gen:provider-reference`, `docs:readme-diagrams`, `generate-agent-skills.mjs --apply` |
+| `baselines` | `config/quality/e2e-timings.json`                                                                                                                                                                                                                           | `balance-e2e-shards.mjs --sync` (`syncE2eTimings()`)                                                                                                                                     |
 
 Writers (`release/v*`, `chore/derived-*`, and `chore/bank-ratchet-*` for baselines) are exempt; so is
 a PR that changes only one family plus its companions (for `generated`: the generator scripts, their

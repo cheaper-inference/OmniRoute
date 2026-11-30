@@ -126,3 +126,93 @@ export function advanceBisection(bisect, result) {
     next: segments[0],
   };
 }
+
+// ─────────────── parallel prefix rounds (config.parallel.prefixes, M6) ───────────────
+//
+// A segment known red (on the tip it is composed on) is narrowed by ONE round of cumulative
+// prefixes tested at the same time: the first c1 < c2 < … < ck PRs of the segment, each composed
+// on the same tip. Never independent halves: a half tested without the other half could not land
+// after it. The largest green prefix lands (its tested tree is the one that lands), the culprit is
+// between it and the first red prefix, and the next round narrows that range on the landed tip.
+// A culprit is still dequeued only after its OWN red run (the singleton candidate): a prefix
+// verdict narrows the range, it never blames a PR.
+
+/** Most candidates one round may hold: the job ceiling does not fit a full backfill. */
+export const MAX_PARALLEL_PREFIXES = 4;
+
+/**
+ * Cut points of a round over a known-red segment of `m` PRs with at most `k` prefixes:
+ * round(i·m/(k+1)) for i = 1..k, kept within [1, m-1], deduplicated, ascending.
+ * m = 8, k = 3 → [2, 4, 6] (n/4, n/2, 3n/4). Empty when m < 2 or k < 1.
+ * @param {number} m
+ * @param {number} k
+ * @returns {number[]}
+ */
+export function prefixCuts(m, k) {
+  if (!Number.isSafeInteger(m) || !Number.isSafeInteger(k) || m < 2 || k < 1) return [];
+  const parts = Math.min(k, MAX_PARALLEL_PREFIXES);
+  const cuts = new Set();
+  for (let i = 1; i <= parts; i++) {
+    const cut = Math.round((i * m) / (parts + 1));
+    cuts.add(Math.min(m - 1, Math.max(1, cut)));
+  }
+  return [...cuts].sort((a, b) => a - b);
+}
+
+/**
+ * Decide a round from its probes' verdicts. `probes` = [{size, status}], status "testing",
+ * "green" or "red"; `m` = the segment's length (the whole segment is known red).
+ * Walks the probes by size: one still testing before any red → not decided. The first red one
+ * decides at once (green = the largest green prefix below it, 0 when none); all green → green =
+ * the largest one, red = m.
+ * @returns {{decided: false} | {decided: true, green: number, red: number}}
+ */
+export function decideRound(probes, m) {
+  const sorted = [...probes].sort((a, b) => a.size - b.size);
+  let green = 0;
+  for (const probe of sorted) {
+    if (probe.status === "testing") return { decided: false };
+    if (probe.status === "red") return { decided: true, green, red: probe.size };
+    green = probe.size;
+  }
+  return { decided: true, green, red: m };
+}
+
+/**
+ * The bisection after a decided round over `bisect.segments[0]` (= `segment`): the green prefix
+ * (to land first, when any), then the range holding the culprit, known red on the tip the green
+ * prefix leaves (`knownRed`), then what followed the first red prefix, then the segments that
+ * were waiting. `runs` = the candidates the round spent. Never mutates its input.
+ * @param {BisectState} bisect
+ * @param {PrRef[]} segment
+ * @param {{green: number, red: number}} decision
+ * @param {number} runs
+ * @returns {BisectState}
+ */
+export function afterRound(bisect, segment, { green, red }, runs) {
+  if (!(green >= 0 && green < red && red <= segment.length)) {
+    throw new Error(`afterRound: invalid decision green ${green}, red ${red} of ${segment.length}`);
+  }
+  const suspects = segment.slice(green, red);
+  const segments = [
+    ...(green > 0 ? [segment.slice(0, green)] : []),
+    suspects,
+    ...(red < segment.length ? [segment.slice(red)] : []),
+    ...bisect.segments.slice(1),
+  ];
+  return {
+    ...bisect,
+    segments,
+    steps: bisect.steps + runs,
+    knownRed: suspects.map((pr) => pr.n),
+  };
+}
+
+/** True when `prs` is exactly the set `knownRed` names (same PRs, same order). */
+export function isKnownRed(knownRed, prs) {
+  return (
+    Array.isArray(knownRed) &&
+    knownRed.length === prs.length &&
+    knownRed.every((n, i) => prs[i]?.n === n)
+  );
+}
