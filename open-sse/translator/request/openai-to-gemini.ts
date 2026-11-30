@@ -680,6 +680,10 @@ function openaiToGeminiBase(
 
           if (hasActualResponses) {
             const toolParts: GeminiPart[] = [];
+            // Inert context for signature-less siblings is collected apart from the native
+            // parts: Gemini 4 rejects a user turn that does not END on a functionResponse
+            // (#21796), the same rule moveFunctionResponsesLast applies to merged turns.
+            const signaturelessContextParts: GeminiPart[] = [];
             for (const fid of toolCallIds) {
               const resp = resolveToolResponse(fid);
               if (resp === undefined) continue;
@@ -735,7 +739,7 @@ function openaiToGeminiBase(
                 if (!resolvedSignatures.has(id) && resp !== undefined) {
                   const fn = tc.function as { name?: string } | undefined;
                   const name = turnTcID2Name[id] || tcID2Name[id] || fn?.name || "unknown";
-                  toolParts.push({
+                  signaturelessContextParts.push({
                     text:
                       signaturelessToolCallMode === "text"
                         ? buildInertHistoricalToolResponseText(name, resp)
@@ -745,8 +749,11 @@ function openaiToGeminiBase(
               }
             }
 
-            if (toolParts.length > 0) {
-              result.contents.push({ role: "user", parts: toolParts });
+            if (toolParts.length > 0 || signaturelessContextParts.length > 0) {
+              result.contents.push({
+                role: "user",
+                parts: [...signaturelessContextParts, ...toolParts],
+              });
             }
           }
         } else if (parts.length > 0) {
