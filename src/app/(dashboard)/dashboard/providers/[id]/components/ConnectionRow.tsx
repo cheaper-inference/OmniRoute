@@ -15,7 +15,7 @@ import ConnectionTestButton from "@/shared/components/ConnectionTestButton";
 // getStatusPresentation) moved out of ProviderDetailPageClient.tsx.
 
 import { readCookieExpiresAt } from "@/shared/utils/webCookieExpiry";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   Badge,
@@ -97,6 +97,35 @@ function CooldownTimer({ until }: CooldownTimerProps) {
   if (!remaining) return null;
 
   return <span className="text-xs text-warning font-mono">⏱ {remaining}</span>;
+}
+
+function nativeShiftKey(event: { nativeEvent: Event }): boolean {
+  return (event.nativeEvent as { shiftKey?: boolean }).shiftKey === true;
+}
+
+function ConnectionSelectBox({
+  checked,
+  onToggleSelect,
+}: {
+  checked?: boolean;
+  onToggleSelect: (action: { checked: boolean; shiftKey: boolean }) => void;
+}) {
+  const shiftKeyRef = useRef(false);
+  return (
+    <Checkbox
+      checked={checked}
+      className="shrink-0"
+      onMouseDown={(event) => {
+        shiftKeyRef.current = event.shiftKey;
+      }}
+      onChange={(event) =>
+        onToggleSelect({
+          checked: event.target.checked,
+          shiftKey: nativeShiftKey(event) || shiftKeyRef.current,
+        })
+      }
+    />
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -329,7 +358,7 @@ export default function ConnectionRow({
         className={`flex items-center gap-2 sm:gap-3 flex-1 min-w-0 ${isCodex ? "" : "basis-64"}`}
       >
         {onToggleSelect && (
-          <Checkbox checked={isSelected} onChange={onToggleSelect} className="shrink-0" />
+          <ConnectionSelectBox checked={isSelected} onToggleSelect={onToggleSelect} />
         )}
         <ReorderControl
           onMoveUp={onMoveUp}

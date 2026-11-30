@@ -511,7 +511,7 @@ open-sse/
 `claudeIdentity.ts`（共有 ID ヘルパー）と `index.ts`（レジストリ）があります。
 
 > 注: ここに記載されていないプロバイダーは、汎用の OpenAI 互換エグゼキューターを使用する
-> `default.ts` によって処理されます。完全なプロバイダーカタログ（394 プロバイダー）は
+> `default.ts` によって処理されます。完全なプロバイダーカタログ（395 プロバイダー）は
 > `src/shared/constants/providers.ts` にあります。
 
 ### 4.3 `open-sse/translator/`

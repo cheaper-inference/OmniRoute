@@ -24,7 +24,9 @@ import {
   selectLane,
 } from "../../../scripts/merge-queue/eligibility.mjs";
 
-const config = loadConfig();
+// protectedSurfaceFromBase pinned to today's rule (the PR's file list): these fixtures build PR
+// snapshots without landingFiles; protected-surface-three-dot.test.mjs covers the shipped true.
+const config = { ...loadConfig(), protectedSurfaceFromBase: false };
 const shadowConfig = { ...config, mode: "shadow" }; // pinned here, whatever the committed mode
 const liveConfig = { ...config, mode: "live" };
 const BASE = "release/v3.8.54";
@@ -1411,7 +1413,8 @@ test("currentBatchWindow: maxSize without adaptive; stored window clamped; start
 const LANES = { hotfixLabel: "omni-queue-hotfix", baseRepairLabel: "omni-queue-base-repair" };
 
 test("the shipped config names both lane labels", () => {
-  assert.deepEqual(config.lanes, LANES);
+  const { hotfixLabel, baseRepairLabel } = config.lanes;
+  assert.deepEqual({ hotfixLabel, baseRepairLabel }, LANES);
 });
 
 /** A candidate (see `candidate`) that also carries the lane `labels`, applied by `actor`. */

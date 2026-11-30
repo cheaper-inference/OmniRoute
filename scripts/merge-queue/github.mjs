@@ -61,10 +61,13 @@ export class GitHubError extends Error {
  * @property {string} owner
  * @property {string} repo
  * @property {(method: string, path: string, opts?: {query?: object, body?: unknown,
- *            accept?: string, allowStatuses?: number[], retryServerErrors?: boolean})
+ *            accept?: string, allowStatuses?: number[], retryServerErrors?: boolean,
+ *            retry?: boolean, timeoutMs?: number, signal?: AbortSignal})
  *            => Promise<{status: number, data: any, headers: Headers}>} request
  *            retryServerErrors:false = a 5xx / network error / timeout is thrown at once (for
- *            non-idempotent writes whose outcome must be verified instead of replayed)
+ *            non-idempotent writes whose outcome must be verified instead of replayed);
+ *            retry:false = one attempt, nothing retried, a rate limit included; timeoutMs = this
+ *            request's own bound (default: requestTimeoutMs); signal = an abort from the caller
  * @property {(path: string, query?: object) => Promise<any[]>} paginate  follows Link rel="next";
  *            unwraps {total_count, <items>} envelopes (check_runs, workflow_runs, ...)
  *
@@ -75,6 +78,10 @@ export class GitHubError extends Error {
  * @property {(n: number) => Promise<{files: string[], listed: number}>} listPullFileManifest
  *            files as listPullFiles; listed = entries GitHub returned (it stops at 3,000), to
  *            compare with Pull.changedFiles
+ * @property {(base: string, head: string) => Promise<CompareFiles>} compareFiles
+ *            files of the three-dot diff base...head (GET /compare): what merging `head` into
+ *            the current tip of branch `base` changes. Same paths as listPullFiles (previous
+ *            names of renames included); throws when GitHub returns no file list
  * @property {(n: number) => Promise<import("./eligibility.mjs").TimelineEvent[]>} listIssueTimeline
  * @property {(n: number, labels: string[]) => Promise<void>} addLabels
  * @property {(n: number, label: string) => Promise<void>} removeLabel   404 = already absent (ok)
@@ -122,9 +129,23 @@ export class GitHubError extends Error {
  *            earlier attempt landed); otherwise a 5xx / network error is retried with backoff.
  *
  * — contents API (state store CAS) —
- * @property {(path: string, ref: string) => Promise<{content: string, sha: string}|null>} getFileContent
+ * @property {(path: string, ref: string, opts?: {retry?: boolean, timeoutMs?: number,
+ *            signal?: AbortSignal}) => Promise<{content: string, sha: string}|null>} getFileContent
+ *            opts as request's, for both of its requests (contents, then the blob of a file over
+ *            1 MB)
  * @property {(path: string, ref: string) => Promise<{name: string, path: string, type: string,
  *            sha: string}[]>} listDirectory   [] when the directory or the ref is absent
+ * @property {(dir: string, ref: string, opts?: {retry?: boolean, timeoutMs?: number,
+ *            signal?: AbortSignal}) => Promise<string[]>} listTreeFiles   every file below a
+ *            nested directory (e.g. "src/app") at `ref` (a commit SHA), as root-relative paths:
+ *            its parent's listing (GET /contents/<parent>) gives the directory's tree, read once
+ *            recursively (GET /git/trees/<tree>?recursive=1). [] when the directory is absent; a
+ *            listing GitHub truncated throws
+ * @property {(path: string, opts: {ref: string, since?: string, until?: string,
+ *            maxPages?: number}) => Promise<{sha: string, date: string}[]>} listPathCommits
+ *            the commits reachable from `ref` that changed `path`, newest first, each with its
+ *            committer date; `since` / `until` (ISO) bound that date. [] when the ref is absent.
+ *            Never truncated: more than `maxPages` pages (default 100, of 100 commits) throws
  * @property {(path: string, input: {branch: string, message: string, content: string,
  *            sha?: string|null}) => Promise<{ok: true, sha: string}|{ok: false,
  *            conflict: true}>} putFileContent   409/422 sha mismatch → conflict
@@ -148,10 +169,23 @@ export class GitHubError extends Error {
  *            => Promise<WorkflowRun[]>} listWorkflowFileRuns   runs of ONE workflow file, newest
  *            first (first page only: callers look for runs they just triggered)
  * @property {(workflowFile: string, ref: string, inputs: object) => Promise<void>} dispatchWorkflow
+ * @property {(jobId: number, opts?: {maxBytes?: number, tailBytes?: number, timeoutMs?: number,
+ *            signal?: AbortSignal}) => Promise<string>} readJobLogTail   the end of a job's log (GET
+ *            /actions/jobs/<id>/logs): GitHub answers with a redirect to a short-lived download
+ *            URL, which is read WITHOUT the token (https only, or this API's own origin), streamed,
+ *            and only its last `tailBytes` (default JOB_LOG_TAIL_BYTES) kept, from a line start.
+ *            A log over `maxBytes` (default JOB_LOG_MAX_BYTES), any status but the redirect and
+ *            200, no answer within `timeoutMs` (default: the request timeout) or an abort of
+ *            `signal` throws, while the body is read too; one attempt, no retry. Every error,
+ *            the ones raised while the body is read included, is a GitHubError that names the
+ *            API path, never the download URL
  * @property {(runId: number) => Promise<void>} rerunFailedJobs   POST
  *            /actions/runs/{runId}/rerun-failed-jobs: GitHub re-runs the run's failed jobs (and
  *            the jobs that need them) as its next attempt; needs the Actions write permission.
  *            Refusals (403 running already or no permission, 404, 422) throw GitHubError
+ * @property {(runId: number) => Promise<void>} cancelWorkflowRun   POST /actions/runs/{runId}/cancel:
+ *            the run of a candidate the queue abandoned (tick cancelAbandoned); a completed run
+ *            answers 409 (GitHubError)
  * @property {(branch: string) => Promise<{type: string, rulesetId: number|null}[]>} getBranchRules
  *            the ACTIVE rules that apply to a branch name (GET /rules/branches/<branch>, every
  *            page, every ruleset that matches the name, organization ones included); GitHub
@@ -167,8 +201,15 @@ const DEFAULT_USER_AGENT = "omni-queue";
 const API_VERSION = "2022-11-28";
 const PER_PAGE = 100;
 const MAX_PAGES = 50;
+/** listPathCommits reads at most this many pages (of PER_PAGE commits) before it throws. */
+const PATH_COMMITS_MAX_PAGES = 100;
 const MAX_STATUS_DESCRIPTION = 140;
 const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
+/** readJobLogTail: most bytes of a job log read before it gives up (the largest seen: ~47 MB). */
+export const JOB_LOG_MAX_BYTES = 64 * 1024 * 1024;
+/** readJobLogTail: bytes kept from the end of a job log (its failure summary is at the end). */
+export const JOB_LOG_TAIL_BYTES = 512 * 1024;
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 
 const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -231,12 +272,139 @@ export function retryDelayMs(attempt, headers, { baseDelayMs, maxDelayMs, nowMs 
   return clamp(baseDelayMs * 2 ** attempt);
 }
 
+/** GitHub's compare API lists at most this many files of a comparison (GET /compare). */
+export const COMPARE_FILES_CAP = 300;
+
+/**
+ * @typedef {object} CompareFiles
+ * @property {string[]} files      changed paths, including previous names of renames
+ * @property {number} listed       entries GitHub returned
+ * @property {boolean} truncated   listed reached COMPARE_FILES_CAP: more files may be unlisted
+ * @property {string|null} mergeBase  merge_base_commit.sha
+ * @property {string|null} baseSha    base_commit.sha (the tip `base` resolved to)
+ */
+
+/**
+ * The landing files of a PR: the paths the three-dot diff from `baseTip` (the base tip just read,
+ * a SHA) to `headSha` changes (gh.compareFiles), the only files merging the head into that tip can
+ * change. `files` is null, with `why`, when GitHub cut the list short (COMPARE_FILES_CAP): the
+ * protected rule then treats the surface as incomplete and requires the protected label
+ * (eligibility.protectedSurfaceFiles). Never falls back to the PR's own file list, which is not a
+ * superset: a stacked PR that undoes a landed change of the PR below does not list that file.
+ * Throws when the comparison cannot be read, or was made against another tip than `baseTip`
+ * (the tip moved between the two reads): the caller skips the PR or fails its tick.
+ * @returns {Promise<{files: string[]|null, why: string|null}>}
+ */
+export async function readLandingFiles(gh, baseTip, headSha) {
+  if (!isSha(baseTip)) throw new Error(`landing files: base tip not read (${baseTip})`);
+  const compared = await gh.compareFiles(baseTip, headSha);
+  if (compared.baseSha !== baseTip) {
+    throw new Error(
+      `landing files: compared against ${String(compared.baseSha).slice(0, 12)}, not the tip ` +
+        `${baseTip.slice(0, 12)}`
+    );
+  }
+  if (compared.truncated) {
+    return { files: null, why: `GitHub listed ${compared.listed} files, its cap` };
+  }
+  return { files: compared.files, why: null };
+}
+
+const ROUTE_SHA_RE = /^[0-9a-f]{40}$/;
+const ROUTE_NUMBER_RE = /^\d+$/;
+/** Segments followed by a free path (a file, a ref, a branch name with slashes): cut there. */
+const ROUTE_TAIL_SEGMENTS = new Set(["contents", "ref", "matching-refs", "branches"]);
+/** Segments followed by one name segment (a label, a workflow file). */
+const ROUTE_NAME_SEGMENTS = new Set(["labels", "workflows"]);
+
+/**
+ * The route of an API path, for counting requests by kind: "/repos/acme/w/pulls/7/files" →
+ * "/repos/{owner}/{repo}/pulls/{n}/files". Numbers become {n}, full SHAs {sha}, a label or
+ * workflow file {name}, and whatever follows contents/, ref/, matching-refs/ or branches/ one
+ * {path}. `prefix` is the path of the API root (GitHub Enterprise Server's /api/v3), dropped.
+ * @param {string} pathname @param {string} [prefix]
+ */
+export function apiRoute(pathname, prefix = "") {
+  const text = String(pathname ?? "");
+  const path = prefix && text.startsWith(`${prefix}/`) ? text.slice(prefix.length) : text;
+  const parts = path.split("/").filter(Boolean);
+  const repos = parts[0] === "repos";
+  const out = [];
+  for (const [i, part] of parts.entries()) {
+    if (repos && i === 1) out.push("{owner}");
+    else if (repos && i === 2) out.push("{repo}");
+    else if (ROUTE_SHA_RE.test(part)) out.push("{sha}");
+    else if (ROUTE_NUMBER_RE.test(part)) out.push("{n}");
+    else if (ROUTE_NAME_SEGMENTS.has(parts[i - 1])) out.push("{name}");
+    else out.push(part);
+    if (ROUTE_TAIL_SEGMENTS.has(part) && i < parts.length - 1) {
+      out.push("{path}");
+      break;
+    }
+  }
+  return `/${out.join("/")}`;
+}
+
+/**
+ * Requests per route (`"GET /repos/{owner}/{repo}/pulls/{n}"` → count) of every client in
+ * `clients` that counts them (createGitHubClient's apiCalls), summed; others are skipped.
+ * @param {unknown[]} clients @returns {Record<string, number>}
+ */
+export function sumApiCalls(clients) {
+  const total = {};
+  for (const client of new Set(clients)) {
+    if (typeof client?.apiCalls !== "function") continue;
+    for (const [route, count] of Object.entries(client.apiCalls())) {
+      total[route] = (total[route] ?? 0) + count;
+    }
+  }
+  return total;
+}
+
+/** `after` minus `before` (sumApiCalls), the routes with no new request left out. */
+export function diffApiCalls(before, after) {
+  const diff = {};
+  for (const [route, count] of Object.entries(after ?? {})) {
+    const added = count - (before?.[route] ?? 0);
+    if (added > 0) diff[route] = added;
+  }
+  return diff;
+}
+
+/**
+ * One log line: the total, then the `top` busiest routes ("GET …/pulls/{n} ×106"), most first,
+ * ties by route name.
+ * @param {Record<string, number>} counts @param {{top?: number}} [options]
+ */
+export function formatApiCalls(counts, { top = 8 } = {}) {
+  const entries = Object.entries(counts ?? {}).sort(
+    ([a, x], [b, y]) => y - x || (a < b ? -1 : Number(a > b))
+  );
+  const total = entries.reduce((sum, [, count]) => sum + count, 0);
+  if (!entries.length) return "API calls: 0";
+  const shown = entries.slice(0, top).map(([route, count]) => `${route} ×${count}`);
+  const rest = entries.length > top ? `, +${entries.length - top} more route(s)` : "";
+  return `API calls: ${total} (${shown.join(", ")}${rest})`;
+}
+
 /** "a/b c" → "a/b%20c": encodes each path segment, keeps the separators. */
 export function encodePath(path) {
   return String(path)
     .split("/")
     .map((segment) => encodeURIComponent(segment))
     .join("/");
+}
+
+/**
+ * `path` for a contents API read (getFileContent, listTreeFiles), encoded: refused before any
+ * request when it is absolute or a segment is "." or "..", which would leave /repos/<o>/<r>/.
+ */
+function contentsPath(path) {
+  const text = String(path);
+  if (text.startsWith("/") || text.split("/").some((s) => s === "." || s === "..")) {
+    throw new Error(`refusing a contents path outside the repository: ${text}`);
+  }
+  return encodePath(text);
 }
 
 const labelNames = (labels) =>
@@ -392,6 +560,9 @@ export function normalizeWorkflowRun(raw) {
  *                                  (contracts.isRealWorkflowJob); null when absent
  * @property {number|null} runnerId  `runner_id`: null for a job that never ran and for such a
  *                                   check run
+ * @property {string[]} failedSteps  names of the job's `steps` that concluded `failure`; [] when
+ *                                   the payload lists none (a job that did not fail, or one
+ *                                   whose steps GitHub does not name)
  */
 
 /** @returns {WorkflowJob} */
@@ -408,6 +579,9 @@ export function normalizeWorkflowJob(raw) {
     checkRunId: Number.isSafeInteger(checkRunId) ? checkRunId : null,
     htmlUrl: typeof raw.html_url === "string" && raw.html_url ? raw.html_url : null,
     runnerId: Number.isSafeInteger(raw.runner_id) ? raw.runner_id : null,
+    failedSteps: (Array.isArray(raw.steps) ? raw.steps : [])
+      .filter((step) => step?.conclusion === "failure")
+      .map((step) => String(step.name ?? "")),
   };
 }
 
@@ -433,6 +607,34 @@ function errorMessage(data, fallback) {
     return parts.filter(Boolean).join("; ").slice(0, 1000);
   }
   return String(data || fallback).slice(0, 1000);
+}
+
+/**
+ * The last `tailBytes` of a response body read as a stream (from a line start when the body was
+ * longer); throws once more than `maxBytes` arrived.
+ * @param {ReadableStream<Uint8Array>|null} body
+ */
+async function readBodyTail(body, { maxBytes, tailBytes }) {
+  if (!body) return "";
+  const reader = body.getReader();
+  const chunks = [];
+  let kept = 0;
+  let total = 0;
+  for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+    total += chunk.value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel();
+      throw new Error(`job log larger than ${maxBytes} bytes`);
+    }
+    chunks.push(chunk.value);
+    kept += chunk.value.byteLength;
+    while (chunks.length > 1 && kept - chunks[0].byteLength >= tailBytes) {
+      kept -= chunks.shift().byteLength;
+    }
+  }
+  const buffer = Buffer.concat(chunks);
+  const text = buffer.subarray(Math.max(0, buffer.length - tailBytes)).toString("utf8");
+  return total > tailBytes ? text.slice(text.indexOf("\n") + 1) : text;
 }
 
 // ───────────────────────────── client ─────────────────────────────
@@ -466,6 +668,7 @@ export function createGitHubClient(options) {
     nowMs = () => Date.now(),
     botLogin,
     requestTimeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
+    sharedRateLimitPause = false,
   } = options ?? {};
   if (!token || typeof token !== "string") throw new Error("createGitHubClient: token required");
   const m = /^([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/.exec(String(repository ?? ""));
@@ -473,6 +676,47 @@ export function createGitHubClient(options) {
   const [, owner, repo] = m;
   const apiBase = String(apiUrl).replace(/\/+$/, "");
   const apiOrigin = new URL(apiBase).origin;
+  const apiPrefix = new URL(apiBase).pathname.replace(/\/+$/, "");
+  /**
+   * Shared rate-limit pause. A rate-limited response (isRateLimited: 429, or a 403 with
+   * Retry-After, x-ratelimit-remaining 0 or a rate-limit message) holds EVERY request of this
+   * client until the wait it asks for (retryDelayMs) has passed, not only the refused one:
+   * readers running side by side (tick readSnapshots) would otherwise each send a request into
+   * the same limit window, and GitHub asks for requests in series there. A request that would
+   * have to wait longer than maxDelayMs, or that may not be retried (retry: false), is not sent:
+   * it throws a rate-limited GitHubError at once, as the refused request does. rateLimitHits
+   * counts the rate-limited responses (the tick reads one PR at a time after one). Only with
+   * options.sharedRateLimitPause (the tick's clients, createTickDeps); otherwise each request
+   * backs off alone, as before.
+   */
+  let pausedUntilMs = 0;
+  let rateLimitHits = 0;
+  /** @param {number} after the pause the caller already waited out itself (its own retry) */
+  async function awaitSharedPause(method, shown, retry, after) {
+    if (!sharedRateLimitPause || pausedUntilMs <= after) return;
+    const wait = pausedUntilMs - nowMs();
+    if (wait <= 0) return;
+    if (wait > maxDelayMs || !retry) {
+      const seconds = Math.ceil(wait / 1000);
+      throw markRateLimited(
+        new GitHubError(
+          429,
+          method,
+          shown,
+          `not sent: this client is rate-limited for ${seconds} s more (another request hit the limit)`
+        ),
+        true
+      );
+    }
+    log(`${method} ${shown}: waits ${wait} ms for the rate limit another request hit`);
+    await sleep(wait);
+  }
+  /** HTTP requests sent to the API, by "METHOD route" (apiRoute): every attempt, retries too. */
+  const calls = new Map();
+  const countCall = (method, url) => {
+    const key = `${method} ${apiRoute(url.pathname, apiPrefix)}`;
+    calls.set(key, (calls.get(key) ?? 0) + 1);
+  };
   const repoPath = `/repos/${owner}/${repo}`;
 
   const redact = (text) =>
@@ -498,6 +742,9 @@ export function createGitHubClient(options) {
 
   async function request(method, path, opts = {}) {
     const { query, body, accept, allowStatuses = [], retryServerErrors = true } = opts;
+    // retry false: one attempt, nothing retried (a network error, a 5xx, a rate limit all
+    // throw); timeoutMs / signal: this request's own bound, and an abort from the caller.
+    const { retry = true, timeoutMs = requestTimeoutMs, signal: callerSignal } = opts;
     const url = resolveUrl(path, query);
     const shown = `${url.pathname}${url.search}`;
     const headers = {
@@ -511,20 +758,24 @@ export function createGitHubClient(options) {
       headers["Content-Type"] = "application/json";
       payload = JSON.stringify(body);
     }
+    let waitedOut = 0;
     for (let attempt = 0; ; attempt++) {
       let res;
       let text;
+      await awaitSharedPause(method, shown, retry, waitedOut);
       try {
         // The signal also bounds reading the body: a stalled response cannot hold the tick.
-        const signal = AbortSignal.timeout(requestTimeoutMs);
+        const bound = AbortSignal.timeout(timeoutMs);
+        const signal = callerSignal ? AbortSignal.any([bound, callerSignal]) : bound;
+        countCall(method, url);
         res = await fetchImpl(url.href, { method, headers, body: payload, signal });
         text = await res.text();
       } catch (error) {
         const timedOut = error?.name === "TimeoutError" || error?.name === "AbortError";
         const message = timedOut
-          ? `timed out after ${requestTimeoutMs} ms`
+          ? `timed out after ${timeoutMs} ms`
           : redact(error?.message ?? error);
-        if (attempt >= maxRetries || !retryServerErrors) {
+        if (attempt >= maxRetries || !retryServerErrors || !retry) {
           throw new GitHubError(0, method, shown, `network: ${message}`);
         }
         const delay = retryDelayMs(attempt, null, { baseDelayMs, maxDelayMs, nowMs: nowMs() });
@@ -546,7 +797,16 @@ export function createGitHubClient(options) {
       }
       // A rate-limited request was not processed, so it is always safe to replay.
       const rateLimited = isRateLimited(status, res.headers, data);
-      const retryable = (status >= 500 && retryServerErrors) || rateLimited;
+      if (rateLimited) {
+        rateLimitHits += 1;
+        const pause = retryDelayMs(attempt, res.headers, {
+          baseDelayMs,
+          maxDelayMs,
+          nowMs: nowMs(),
+        });
+        pausedUntilMs = Math.max(pausedUntilMs, nowMs() + pause);
+      }
+      const retryable = retry && ((status >= 500 && retryServerErrors) || rateLimited);
       if (retryable && attempt < maxRetries) {
         const delay = retryDelayMs(attempt, res.headers, {
           baseDelayMs,
@@ -569,6 +829,8 @@ export function createGitHubClient(options) {
           );
         }
         log(`${method} ${shown} → ${status}; retry ${attempt + 1}/${maxRetries} in ${delay} ms`);
+        // Its own wait covers the shared pause it set: not waited twice.
+        waitedOut = pausedUntilMs;
         await sleep(delay);
         continue;
       }
@@ -652,6 +914,16 @@ export function createGitHubClient(options) {
     request,
     paginate,
 
+    /** Requests sent so far by this client, per "METHOD route" (a copy). */
+    apiCalls() {
+      return Object.fromEntries(calls);
+    },
+
+    /** Rate-limited responses this client received so far (see awaitSharedPause). */
+    rateLimitHits() {
+      return rateLimitHits;
+    },
+
     async listOpenPulls({ base } = {}) {
       const query = { state: "open", ...(base ? { base } : {}) };
       return (await paginate(r("/pulls"), query)).map(normalizePullSummary);
@@ -667,6 +939,32 @@ export function createGitHubClient(options) {
     },
 
     listPullFileManifest,
+
+    async compareFiles(base, head) {
+      if (typeof base !== "string" || !base) throw new Error(`invalid base: ${base}`);
+      assertSha(head);
+      const { data } = await request("GET", r(`/compare/${encodePath(base)}...${head}`));
+      if (!Array.isArray(data?.files)) {
+        throw new Error(`compare ${base}...${head.slice(0, 12)}: no file list in the response`);
+      }
+      const files = new Set();
+      for (const f of data.files) {
+        if (typeof f?.filename !== "string" || !f.filename) {
+          throw new Error(`compare ${base}...${head.slice(0, 12)}: an entry has no filename`);
+        }
+        files.add(f.filename);
+        if (typeof f.previous_filename === "string" && f.previous_filename) {
+          files.add(f.previous_filename);
+        }
+      }
+      return {
+        files: [...files],
+        listed: data.files.length,
+        truncated: data.files.length >= COMPARE_FILES_CAP,
+        mergeBase: data.merge_base_commit?.sha ?? null,
+        baseSha: data.base_commit?.sha ?? null,
+      };
+    },
 
     async listIssueTimeline(n) {
       assertNumber(n);
@@ -846,10 +1144,12 @@ export function createGitHubClient(options) {
       }
     },
 
-    async getFileContent(path, ref) {
-      const res = await request("GET", r(`/contents/${encodePath(path)}`), {
+    async getFileContent(path, ref, { retry, timeoutMs, signal } = {}) {
+      const bounds = { retry, timeoutMs, signal };
+      const res = await request("GET", r(`/contents/${contentsPath(path)}`), {
         query: { ref },
         allowStatuses: [404],
+        ...bounds,
       });
       if (res.status === 404) return null;
       const data = res.data;
@@ -860,7 +1160,7 @@ export function createGitHubClient(options) {
         return { content: fromBase64(data.content), sha: data.sha };
       }
       // Files over 1 MB come back without inline content: read the blob instead.
-      const blob = (await request("GET", r(`/git/blobs/${data.sha}`))).data;
+      const blob = (await request("GET", r(`/git/blobs/${data.sha}`), bounds)).data;
       return { content: fromBase64(blob.content), sha: data.sha };
     },
 
@@ -876,6 +1176,57 @@ export function createGitHubClient(options) {
         type: String(e.type ?? ""),
         sha: String(e.sha ?? ""),
       }));
+    },
+
+    async listTreeFiles(dir, ref, { retry, timeoutMs, signal } = {}) {
+      const bounds = { retry, timeoutMs, signal };
+      const slash = String(dir).lastIndexOf("/");
+      if (slash <= 0) throw new Error(`listTreeFiles: ${dir} is not a nested directory`);
+      const parent = dir.slice(0, slash);
+      const name = dir.slice(slash + 1);
+      const listing = await request("GET", r(`/contents/${contentsPath(parent)}`), {
+        query: { ref },
+        allowStatuses: [404],
+        ...bounds,
+      });
+      const entry = Array.isArray(listing.data)
+        ? listing.data.find((e) => e?.name === name && e?.type === "dir")
+        : null;
+      if (listing.status === 404 || !isSha(entry?.sha ?? "")) return [];
+      const { data } = await request("GET", r(`/git/trees/${entry.sha}`), {
+        query: { recursive: 1 },
+        ...bounds,
+      });
+      if (data?.truncated) throw new Error(`listTreeFiles: GitHub truncated the tree of ${dir}`);
+      return (Array.isArray(data?.tree) ? data.tree : [])
+        .filter((e) => e?.type === "blob" && typeof e.path === "string")
+        .map((e) => `${dir}/${e.path}`);
+    },
+
+    async listPathCommits(path, { ref, since, until, maxPages = PATH_COMMITS_MAX_PAGES } = {}) {
+      const commits = [];
+      let next = r("/commits");
+      let query = { per_page: PER_PAGE, sha: ref, path, since, until };
+      for (let page = 0; next; page++) {
+        // Unlike paginate, never a shorter list in silence: the caller unions what it reads.
+        if (page >= maxPages) {
+          throw new Error(
+            `listPathCommits: ${path} has more than ${maxPages} page(s) of commits here: ` +
+              "narrow the range"
+          );
+        }
+        const res = await request("GET", next, { query, allowStatuses: page === 0 ? [404] : [] });
+        if (res.status === 404) return [];
+        for (const raw of unwrapItems(res.data)) {
+          commits.push({
+            sha: String(raw?.sha ?? ""),
+            date: String(raw?.commit?.committer?.date ?? ""),
+          });
+        }
+        next = parseLinkHeader(res.headers.get("link")).next ?? null;
+        query = undefined; // the next URL already carries every query parameter
+      }
+      return commits;
     },
 
     async putFileContent(path, { branch, message, content, sha }) {
@@ -984,6 +1335,78 @@ export function createGitHubClient(options) {
         throw new Error(`rerunFailedJobs: invalid workflow run id: ${runId}`);
       }
       await request("POST", r(`/actions/runs/${runId}/rerun-failed-jobs`));
+    },
+
+    async cancelWorkflowRun(runId) {
+      if (!Number.isSafeInteger(runId) || runId <= 0) {
+        throw new Error(`cancelWorkflowRun: invalid workflow run id: ${runId}`);
+      }
+      await request("POST", r(`/actions/runs/${runId}/cancel`));
+    },
+
+    async readJobLogTail(
+      jobId,
+      {
+        maxBytes = JOB_LOG_MAX_BYTES,
+        tailBytes = JOB_LOG_TAIL_BYTES,
+        timeoutMs = requestTimeoutMs,
+        signal: callerSignal,
+      } = {}
+    ) {
+      if (!Number.isSafeInteger(jobId) || jobId <= 0) {
+        throw new Error(`readJobLogTail: invalid job id: ${jobId}`);
+      }
+      const url = resolveUrl(r(`/actions/jobs/${jobId}/logs`));
+      const shown = url.pathname;
+      // One signal bounds both requests and the reading of the body; the caller may abort it.
+      const bound = AbortSignal.timeout(timeoutMs);
+      const signal = callerSignal ? AbortSignal.any([bound, callerSignal]) : bound;
+      // Tried once: under a shared rate-limit pause it is not sent at all.
+      await awaitSharedPause("GET", shown, false, 0);
+      const failure = (error) => {
+        const timedOut = error?.name === "TimeoutError" || error?.name === "AbortError";
+        const why = timedOut ? `timed out after ${timeoutMs} ms` : redact(error?.message ?? error);
+        return new GitHubError(0, "GET", shown, `network: ${why}`);
+      };
+      const get = async (target, headers, redirect) => {
+        if (new URL(target).origin === apiOrigin) countCall("GET", new URL(target));
+        try {
+          return await fetchImpl(target, { method: "GET", headers, redirect, signal });
+        } catch (error) {
+          throw failure(error);
+        }
+      };
+      let res = await get(
+        url.href,
+        {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/vnd.github+json",
+          "X-GitHub-Api-Version": API_VERSION,
+          "User-Agent": userAgent,
+        },
+        "manual"
+      );
+      if (REDIRECT_STATUSES.has(res.status)) {
+        await res.body?.cancel();
+        const location = res.headers.get("location");
+        const target = location ? new URL(location, url) : null;
+        if (!target || (target.protocol !== "https:" && target.origin !== apiOrigin)) {
+          throw new GitHubError(res.status, "GET", shown, "log redirect to an unexpected location");
+        }
+        // The download URL carries its own short-lived signature: the token never goes there.
+        res = await get(target.href, { "User-Agent": userAgent }, "error");
+      }
+      if (res.status !== 200) {
+        await res.body?.cancel();
+        throw new GitHubError(res.status, "GET", shown, `job log not readable (${res.status})`);
+      }
+      try {
+        return await readBodyTail(res.body, { maxBytes, tailBytes });
+      } catch (error) {
+        // A body cut by the time limit or the abort, or too large: named by the API path too.
+        if (error?.name === "TimeoutError" || error?.name === "AbortError") throw failure(error);
+        throw new GitHubError(200, "GET", shown, redact(error?.message ?? error));
+      }
     },
 
     async getBranchRules(branch) {
