@@ -3,100 +3,35 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b143",
+    "batchId": "b144",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b143-405184a9a91c",
-    "candidateSha": "405184a9a91c8fc2d19f71a945807043e9da4d0b",
-    "baseSha": "c31e16dca98f3b82f692d12930858c33566dac39",
-    "treeSha": "cad8586f823164b6f799389a751099c019b668f4",
+    "candidateRef": "omni-queue/release-v3.8.55/b144-88a57b77d1c3",
+    "candidateSha": "88a57b77d1c34f54167482424f1a0e8e9d0e89b0",
+    "baseSha": "405184a9a91c8fc2d19f71a945807043e9da4d0b",
+    "treeSha": "cb8d797ae7fa0f8684a41829ed738acb3ed8534c",
     "prs": [
       {
-        "n": 21653,
-        "head": "da938fa98b0aac8e1ed5c493740c5dcd4309135f",
-        "title": "ci(deps): install CI dependencies with --ignore-scripts and explicit prep",
+        "n": 21777,
+        "head": "bf5d5f8b533d3d5e620dd1c9a34a11cca45b1e86",
+        "title": "chore(release): sse-e2 train of 9 PRs for v3.8.55 (2026-11-30)",
         "author": "diegosouzapw",
-        "labeledAt": "2026-11-29T23:13:47Z"
-      },
-      {
-        "n": 21689,
-        "head": "c840bed87b87b85276f7d78860a985649fc5f5b5",
-        "title": "chore(docs): refresh generated agent-instruction files on release/v3.8.55",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-30T02:17:09Z"
-      },
-      {
-        "n": 21201,
-        "head": "738c13e5d685c48a3be32ebb7014f54193e99d95",
-        "title": "chore(ci): add an hourly signed radar feed monitor",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-30T03:28:22Z"
+        "labeledAt": "2026-11-30T07:44:02Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-11-30T10:36:48.433Z",
+    "stage": "testing",
+    "startedAt": "2026-11-30T10:56:44.469Z",
     "attempts": 0,
-    "bisect": {
-      "rootBatchId": "b127",
-      "segments": [
-        [
-          {
-            "n": 21653,
-            "head": "da938fa98b0aac8e1ed5c493740c5dcd4309135f",
-            "title": "ci(deps): install CI dependencies with --ignore-scripts and explicit prep",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-29T23:13:47Z"
-          },
-          {
-            "n": 21689,
-            "head": "c840bed87b87b85276f7d78860a985649fc5f5b5",
-            "title": "chore(docs): refresh generated agent-instruction files on release/v3.8.55",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-30T02:17:09Z"
-          },
-          {
-            "n": 21201,
-            "head": "738c13e5d685c48a3be32ebb7014f54193e99d95",
-            "title": "chore(ci): add an hourly signed radar feed monitor",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-30T03:28:22Z"
-          }
-        ]
-      ],
-      "culprits": [
-        {
-          "n": 21610,
-          "head": "ae55a525f7b36252e46cfa6f3089e9dd3f1faec7",
-          "title": "docs(readme): headline the catalog row sum with an asterisk and move the real figure to a footnote",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-11-29T17:30:56Z"
-        },
-        {
-          "n": 21696,
-          "head": "f1986dc91eb4ab7528cf4257c51749014baf6ff3",
-          "title": "feat(openrouter): provider-wide precision and ZDR routing controls",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-11-29T19:17:42Z"
-        },
-        {
-          "n": 21700,
-          "head": "e9d065513dbd8c3d044107de7801be33ba89e3ca",
-          "title": "feat(webhooks): durable delivery queue and opt-in OAuth refresh alerts",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-11-29T19:21:01Z"
-        }
-      ],
-      "landed": [
-        21144,
-        20734,
-        21685,
-        20885
-      ],
-      "steps": 16,
-      "hang": false
-    },
-    "landAttempts": 1
+    "bisect": null,
+    "lane": "hotfix"
   },
   "baseChecks": [
+    {
+      "baseSha": "405184a9a91c8fc2d19f71a945807043e9da4d0b",
+      "ref": "omni-queue/release-v3.8.55/b143-405184a9a91c",
+      "status": "green",
+      "startedAt": "2026-11-30T10:36:48.433Z",
+      "signatures": []
+    },
     {
       "baseSha": "c31e16dca98f3b82f692d12930858c33566dac39",
       "ref": "omni-queue/release-v3.8.55/b136-c31e16dca98f",
@@ -159,13 +94,6 @@
       "status": "green",
       "startedAt": "2026-11-30T05:28:36.491Z",
       "signatures": []
-    },
-    {
-      "baseSha": "75f7f79a324969be6a601688ee3931c24d525905",
-      "ref": "omni-queue/release-v3.8.55/b118-75f7f79a3249",
-      "status": "green",
-      "startedAt": "2026-11-30T05:05:47.749Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -190,49 +118,15 @@
     }
   },
   "counters": {
-    "batchSeq": 143,
-    "ciRuns": 149,
-    "landedPrs": 199,
-    "landedBatches": 74,
+    "batchSeq": 144,
+    "ciRuns": 150,
+    "landedPrs": 202,
+    "landedBatches": 75,
     "redBatches": 31,
     "bisections": 9,
     "culprits": 6
   },
   "history": [
-    {
-      "at": "2026-11-29T06:07:26.260Z",
-      "type": "pr-dequeued",
-      "batchId": "b89",
-      "prs": [
-        21442
-      ],
-      "detail": "withdrawn: head moved to f2aabab0f5c1",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46231948605"
-    },
-    {
-      "at": "2026-11-29T06:07:38.344Z",
-      "type": "batch-started",
-      "batchId": "b91",
-      "prs": [
-        21437
-      ],
-      "sha": "89356822217cbf7c7afebb47eb4c9e3d135dfef4",
-      "detail": "bisect of b89: 1 PR(s) on 507308b8a362",
-      "labeledAt": {
-        "21437": "2026-11-28T01:59:12Z"
-      },
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46231948605"
-    },
-    {
-      "at": "2026-11-29T07:23:31.619Z",
-      "type": "checks-green",
-      "batchId": "b91",
-      "prs": [
-        21437
-      ],
-      "sha": "89356822217cbf7c7afebb47eb4c9e3d135dfef4",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46237759876"
-    },
     {
       "at": "2026-11-29T07:23:45.511Z",
       "type": "land-blessed",
@@ -3291,12 +3185,50 @@
       ],
       "sha": "405184a9a91c8fc2d19f71a945807043e9da4d0b",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46404468859"
+    },
+    {
+      "at": "2026-11-30T10:56:06.354Z",
+      "type": "land-blessed",
+      "batchId": "b143",
+      "prs": [
+        21653,
+        21689,
+        21201
+      ],
+      "sha": "405184a9a91c8fc2d19f71a945807043e9da4d0b",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46404468859"
+    },
+    {
+      "at": "2026-11-30T10:56:09.681Z",
+      "type": "landed",
+      "batchId": "b143",
+      "prs": [
+        21653,
+        21689,
+        21201
+      ],
+      "sha": "405184a9a91c8fc2d19f71a945807043e9da4d0b",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46404468859"
+    },
+    {
+      "at": "2026-11-30T10:56:47.780Z",
+      "type": "batch-started",
+      "batchId": "b144",
+      "prs": [
+        21777
+      ],
+      "sha": "88a57b77d1c34f54167482424f1a0e8e9d0e89b0",
+      "detail": "1 PR(s) on 405184a9a91c; lane hotfix",
+      "labeledAt": {
+        "21777": "2026-11-30T07:44:02Z"
+      },
+      "kind": "root",
+      "lane": "hotfix",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46404468859"
     }
   ],
-  "updatedAt": "2026-11-30T10:56:03.159Z",
+  "updatedAt": "2026-11-30T10:56:49.581Z",
   "batchWindow": 9,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-11-30T10:56:03.159Z"
-  }
+  "laneStreak": 1
 }
