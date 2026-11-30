@@ -25,6 +25,7 @@ import { severityPattern } from "./severityVocabulary.ts";
 import { isTextBlock } from "../../messageContent.ts";
 import {
   adaptBodyForCompression,
+  adaptGeminiToolResultsForCompression,
   CODEX_RESPONSE_ITEM_META,
   type CodexResponseItemMeta,
 } from "../../bodyAdapter.ts";
@@ -641,7 +642,11 @@ export function applyRtkCompression(
   const config = mergeRtkConfig(baseConfig, stepConfig);
   if (!config.enabled) return { body, compressed: false, stats: null };
 
-  const adapter = adaptBodyForCompression(body);
+  const chatAdapter = adaptBodyForCompression(body);
+  const geminiAdapter = Array.isArray(chatAdapter.body.messages)
+    ? null
+    : adaptGeminiToolResultsForCompression(body);
+  const adapter = geminiAdapter ?? chatAdapter;
   const messages = adapter.body.messages as Message[] | undefined;
   if (!Array.isArray(messages) || messages.length === 0) {
     return { body, compressed: false, stats: null };
@@ -768,9 +773,10 @@ export function applyRtkCompression(
   }
 
   const compressedBody = { ...adapter.body, messages: compressedMessages };
+  const restoredBody = adapter.restore(compressedBody);
   const stats = createCompressionStats(
-    adapter.body,
-    compressedBody,
+    geminiAdapter ? body : adapter.body,
+    geminiAdapter ? restoredBody : compressedBody,
     "rtk",
     [...new Set(allTechniques)],
     allRules.length > 0 ? [...new Set(allRules)] : undefined,
@@ -781,7 +787,7 @@ export function applyRtkCompression(
     stats.rtkRawOutputPointers = rawOutputPointers;
   }
   return {
-    body: adapter.restore(compressedBody),
+    body: restoredBody,
     compressed: stats.compressedTokens < stats.originalTokens,
     stats,
   };
