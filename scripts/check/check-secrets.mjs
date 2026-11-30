@@ -23,6 +23,9 @@
 //   node scripts/check/check-secrets.mjs --quiet    # suprime logs de diagnóstico
 //   node scripts/check/check-secrets.mjs --ratchet   # falha (exit 1) numa regressão
 //   node scripts/check/check-secrets.mjs --staged   # 1 para bloqueios, 2 para erro do scanner
+//
+// Env: CHECK_SECRETS_DIR_TIMEOUT_MS — limit per `gitleaks dir` run (default 240000). A run
+// past the limit is retried once; a second timeout exits 2 (infrastructure timeout).
 
 import fs from "node:fs";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -201,6 +204,82 @@ export function findGitleaks() {
 }
 
 // ---------------------------------------------------------------------------
+// One directory scan, with a single retry on timeout (exported for tests)
+// ---------------------------------------------------------------------------
+
+// Wall-clock limit for one `gitleaks dir` run. Measured on the Fast Quality Gates job
+// (quality.yml, 2026-11-29): every directory but config/ scans in under 7 s; config/ also holds
+// the generated config/quality/test-impact-map.json (~630 MB, gitignored, built earlier in the
+// same job) and scans in 83-84 s on a fast runner, ~126 s projected on the slowest runner seen
+// (src/ 1.5x slower), past the old 90 s limit. 240 s leaves ~1.9x headroom over that, and two
+// attempts (480 s) still fit inside the workflow's 10 min per-gate limit (GATE_TIMEOUT).
+export const DEFAULT_DIR_TIMEOUT_MS = 240_000;
+
+// Ceiling for the CHECK_SECRETS_DIR_TIMEOUT_MS override: two attempts at 600 s each already
+// exceed the workflow's 10 min GATE_TIMEOUT, so a larger value would only hide a hung scan.
+export const MAX_DIR_TIMEOUT_MS = 600_000;
+
+/**
+ * The per-directory limit: CHECK_SECRETS_DIR_TIMEOUT_MS when it is a positive integer
+ * (milliseconds), capped at MAX_DIR_TIMEOUT_MS; DEFAULT_DIR_TIMEOUT_MS otherwise.
+ *
+ * @param {Record<string, string | undefined>} env
+ * @returns {number}
+ */
+export function resolveDirTimeoutMs(env = process.env) {
+  const value = Number(env.CHECK_SECRETS_DIR_TIMEOUT_MS);
+  if (!Number.isInteger(value) || value <= 0) return DEFAULT_DIR_TIMEOUT_MS;
+  return Math.min(value, MAX_DIR_TIMEOUT_MS);
+}
+
+/** True when execFileSync stopped the child because it ran past its `timeout`. */
+export function isTimeoutError(err) {
+  return err?.code === "ETIMEDOUT";
+}
+
+const formatSeconds = (ms) => `${Math.round(ms / 1000)} s`;
+
+/**
+ * Runs `gitleaks dir` on one directory. A run cut by the time limit is retried exactly once;
+ * any other outcome (clean scan, findings, crash) is returned as is, without a retry.
+ *
+ * @returns {{ stdout?: string, err?: any }}
+ */
+export function runGitleaksDir(gitleaksBin, args, dir, timeoutMs) {
+  const attempt = () => {
+    try {
+      return {
+        stdout: execFileSync(gitleaksBin, args, {
+          cwd: ROOT,
+          encoding: "utf8",
+          maxBuffer: 32 * 1024 * 1024,
+          timeout: timeoutMs,
+        }),
+      };
+    } catch (err) {
+      return { err };
+    }
+  };
+  const first = attempt();
+  if (!isTimeoutError(first.err)) return first;
+  process.stderr.write(
+    `[check-secrets] gitleaks timed out on ${dir} after ${formatSeconds(timeoutMs)}; retrying once\n`
+  );
+  return attempt();
+}
+
+function reportInfraTimeout(dir, timeoutMs, err) {
+  const summary =
+    `gitleaks timed out twice on '${dir}' (limit ${formatSeconds(timeoutMs)} per attempt): ` +
+    "infrastructure timeout, not a secret finding. The scan did not finish, so the gate fails closed.";
+  process.stderr.write(`[check-secrets] ERRO ao executar gitleaks em '${dir}': ${err.message}\n`);
+  process.stderr.write(`[check-secrets] infrastructure timeout: ${summary}\n`);
+  if (process.env.GITHUB_ACTIONS === "true") {
+    process.stdout.write(`::error title=check-secrets infrastructure timeout::${summary}\n`);
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Main
 // ---------------------------------------------------------------------------
 
@@ -248,6 +327,7 @@ function main() {
   // timeout original. Por isso escaneamos CADA diretório de fonte em uma invocação
   // separada e concatenamos os findings.
   const gitleaksJson = [];
+  const dirTimeoutMs = resolveDirTimeoutMs();
   for (const dir of scanDirs) {
     const args = [
       "dir",
@@ -263,20 +343,19 @@ function main() {
       args.push("--config", GITLEAKS_CONFIG);
     }
 
-    let stdout = "";
-    try {
-      stdout = execFileSync(gitleaksBin, args, {
-        cwd: ROOT,
-        encoding: "utf8",
-        maxBuffer: 32 * 1024 * 1024,
-        timeout: 90_000, // 90s por dir — o scan escopado completa em ~10s; folga ampla
-      });
-    } catch (err) {
+    const { stdout: scanStdout, err } = runGitleaksDir(gitleaksBin, args, dir, dirTimeoutMs);
+    let stdout = scanStdout ?? "";
+    if (err) {
       // exit 1 com stdout = findings encontrados (comportamento esperado do gitleaks)
       stdout = err.stdout ? String(err.stdout) : "";
       const stderr = err.stderr ? String(err.stderr) : "";
 
-      if (err.status === 1 && stdout.trim()) {
+      if (isTimeoutError(err)) {
+        // Both attempts hit the limit: the scan never finished. Fail closed, as before,
+        // and say it is an infrastructure timeout rather than a finding.
+        reportInfraTimeout(dir, dirTimeoutMs, err);
+        process.exit(2);
+      } else if (err.status === 1 && stdout.trim()) {
         // Normal: gitleaks achou findings neste dir e saiu com exit 1
       } else if (!stdout.trim()) {
         process.stderr.write(

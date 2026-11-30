@@ -549,12 +549,33 @@ files than the PR's `changed_files` (or no count at all), a protected path may b
 missing ones, so the PR is treated as a protected surface: it needs `protected-approved` too
 (`protected-approval-missing`, detail `file list incomplete`).
 
+**Stacked PRs (`protectedSurfaceFromBase`).** GitHub keeps the base a PR was opened on: a PR
+stacked on another one still lists the files of the PR below after that one lands, and so
+inherits its protected paths (#21572 listed 31 files; the diff from the base tip held 16). The
+same list can also miss a file: a stacked PR that undoes a landed change of the PR below does not
+list that file, yet landing it changes the file back. With `protectedSurfaceFromBase: true` the
+tick reads the base tip and judges `protectedPaths` on the three-dot diff from that tip to the PR
+head (`GET /compare/<tip>...<head>`, previous names of renames included), which holds every file
+merging that head into the tip can change when the two have one merge base. A protected file that
+only the PR below changes still counts while that PR has not landed, since the diff starts at the
+old merge base. When GitHub cuts the comparison short (300 files) the surface counts as
+incomplete and the PR needs `protected-approved` (`protected-approval-missing`, detail `diff
+from the base tip incomplete`); the PR's file list is never used instead. A comparison that
+cannot be read, or that GitHub made against another tip than the one just read, skips the PR for
+that tick (and fails the tick when it happens while a batch is re-read before landing).
+`omni-queue why <PR>` says which diff it judged. Known limit: with two merge bases (criss-cross
+history) GitHub compares from one of them, and a head that merges the base by hand can then
+change a file the diff does not list.
+
 **What `protectedPaths` covers.** Besides the agent-instruction surfaces, the list holds the
 queue's own control plane: `.github/workflows/**`, `.github/actions/**`, `scripts/merge-queue/**`,
 `config/merge-queue/**` and `.mergify.yml`. The privileged jobs run that code and read that config
 from the default branch, and a candidate runs the workflows of its own tree with repository
 secrets, so a PR that changes any of them could add an approver, switch `mode`, empty
 `requiredChecks` or read a secret. Such a PR needs `protected-approved` on top of the queue label.
+The list also protects the derived-refresh autoland guards in `scripts/release/derived-refresh-*`,
+`config/quality/derived-paths/**` and `scripts/check/check-pr-derived-paths.mjs`. These guards
+determine which changes the robot PR can queue without human approval.
 
 **Label names live in two places.** `label`, `protectedApprovalLabel`, `blockLabels` and the two
 `lanes` labels are read from the config by the scripts, but the job filters of
@@ -590,12 +611,31 @@ status and, in live mode, one comment (in shadow mode it is only logged).
 
 Only the `derived-refresh-autoland` workflow may apply the `omni-queue` label automatically.
 It labels only the `chore/derived-refresh` robot PR in this repository, targeting the highest `release/vX.Y.Z` branch.
-Every changed path must be unprotected. Files must belong to a derived family or be `README.md` with only digits changed outside link and image targets (except same-document anchors), inline code and fenced code blocks, version numbers, and mixed alphanumeric tokens of at least 16 characters.
+The PR must contain exactly one commit whose only parent is the merge base.
+The commit must use the robot email for both the author and the committer.
+Every changed path must be unprotected.
+Each changed file must match a derived output category or qualify for the digits-only rule.
+Files listed only as companions are ineligible.
+The rule applies to `README.md` and the other English documents listed in
+[`scripts/release/derived-refresh-digit-docs.mjs`](../../scripts/release/derived-refresh-digit-docs.mjs).
+Changes to those documents may update only digits.
+Link and image targets (except same-document anchors), inline code, fenced code blocks, version
+numbers, and mixed alphanumeric tokens of at least 16 characters must stay intact.
+The hand-drawn SVGs `public/images/tier-flow-dark.svg` and `public/images/tier-flow-light.svg`
+permit digit changes only inside single-line text nodes and quoted `aria-label` values.
+Lines inside a comment, a CDATA section, a script or a style block of those images are never editable.
+The same refusal reasons apply, including `doc-not-digits-only:<path>`, `base-doc-*:<path>`,
+`doc-diff-base-mismatch:<path>`, and `doc-diff-base-unavailable`.
+The script checks each document against its content at the exact base SHA.
+If the merge base differs, the document must have identical content at both SHAs.
 Changes to donation addresses and referral links require explicit human approval to land.
 The robot publishes regenerated protected files such as `skills/*/SKILL.md` in a separate PR from `chore/derived-refresh-protected`. That PR requires the owner's explicit approval to land.
 Any open `release-freeze` issue blocks labeling. An open `base-red` issue blocks its target branch.
 `Gate / CI` and `Gate / Quality` must pass on the current head.
 The PR must be open and ready for review, with no queue or blocking label.
+The script reads the PR again immediately after labeling.
+It removes the label if the head or base branch changes, the PR closes, or that read fails.
+The workflow fails if that read or the removal fails.
 Every other label application requires the owner's approval for that PR.
 No other session, script or loop may apply the label on its own.
 
@@ -605,6 +645,10 @@ Labeling requires a queue approver's token. See the [workflow configuration](../
 The workflow reports its decision in the run summary, including in dry-run mode.
 In `live` mode the queue can land the labeled PR after its usual checks.
 In `shadow` mode the queue reports its verdict and landing is manual.
+
+The nightly refresh leaves either robot PR untouched for up to 72 hours from the tip's committer
+date when it has the `omni-queue` label, targets the current base, matches the robot's remote tip,
+and has no reported conflicts. The refresh still closes a redundant PR when it finds no files to publish.
 
 ### The PR's own gates (`prChecksRequired`)
 
@@ -753,6 +797,9 @@ lanes.
   (below).
 - **Hotfix.** The PR gates (`prChecksRequired`) still apply. Under any pause nothing is composed,
   hotfixes included.
+  The lane is for one urgent fix: a merge train never takes it and enters the FIFO like any other
+  pull request (owner's decision, 2026-11-27). The queue does not enforce this; the approver who
+  applies `omni-queue-hotfix` does.
 - **Base repair.** Its PR gates (`prChecksRequired`) are not required. Under a `base-red` pause
   it is the only work of the base: the tick follows a repair in flight (and the base check of a
   red repair) and composes a new repair batch. Under any other
@@ -785,7 +832,7 @@ lanes.
   removing the queue label still does.
 
 **The hotfix cap (`lanes.maxConsecutive`).** Every hotfix batch is a full CI run of one PR, so a
-run of hotfixes keeps the FIFO standing. With `lanes.maxConsecutive` (shipped: 2), once that many
+run of hotfixes keeps the FIFO standing. With `lanes.maxConsecutive` (shipped: 3), once that many
 hotfix batches started in a row the next hotfix is held when a FIFO batch can start now: the
 eligible PRs that are in no lane, selected like any FIFO batch (a held hotfix PR is never put in
 it). That batch goes first, and the hotfix goes at the batch start after it. When no FIFO batch
@@ -1194,6 +1241,32 @@ with `; re-run skipped: deterministic failure in <checks>`, and the tick's log s
 follows is the usual classification (base check, base-red, bisection, culprit) on the failures
 known at that moment.
 
+**A confirmed retry is not re-run (`confirmedRetryChecks`).** On a candidate, a unit shard runs
+the test files that failed once more in the same job (`scripts/ci/run-tests-with-retry.mjs`,
+"Test failed twice" and "Test passed on retry" annotations) and prints its verdict as one line of
+the job log: `[test-retry] result: {...}`. Only a candidate of two PRs or more that is not a lane
+batch: the second run used the same runner, so a fault of that runner (a port held by an orphan
+process, a slow or full disk, a shared `TMPDIR`) can fail the same tests again, and only the
+bisection of a larger batch runs them once more on new runners; a batch of one, or a lane batch,
+would be dequeued on that evidence alone. When a failure of such a candidate belongs to a check
+listed in `confirmedRetryChecks` (compared without the shard suffix), failed in a step of the
+job's own like a `deterministicChecks` failure, carries a "Test failed twice" annotation and no
+"Test passed on retry" one, the tick reads that job's log (at most 2 logs per red candidate, 60 s
+each). The result line counts only when it comes after the log line of every "Test failed
+twice" annotation of that job (`##[error]<file> › <test>`), its `failedTwice` names each of
+those tests, and the job has no "Test retry inconclusive" annotation: a mark printed earlier, by
+a test or by a script that could not finish, is never read as the verdict. When that line says `retried: true`, `verdict: "confirmed"`, exit code 1, at
+least one test in `failedTwice` and none in `passedOnRetry`, the failure is treated as
+deterministic: the same tick classifies the candidate, without waiting for its other jobs and
+without a re-run, the `checks-red` detail ends with `; re-run skipped: deterministic failure in
+<check>` and `rerun` is `skipped-deterministic`. The log line is `<batch>: every failed test of
+<job> failed twice in its job`. Any other verdict (`mixed`, `passedOnRetry`, `inconclusive`,
+`skipped`), a log that cannot be read (`<batch>: log of <job> unreadable, its retry verdict
+unknown: <why>`) or no result line keeps the path above: wait for the runs, re-run the failed
+jobs. The list is empty by default, and then the tick reads no log for this; the shipped config
+lists `Unit Tests`, the 16 unit shards (`Unit Tests (i/16)`, compared without the suffix).
+The suspects of the same red candidate read that log again.
+
 The suffix is written only when a re-run was due and was skipped. A candidate that gets no re-run
 anyway does not carry it: an infra retry, a base check, a segment of a hang bisection, any
 candidate with `flakyReruns: 0`, and a `base-red` or `infra` verdict. And the rule does not
@@ -1440,22 +1513,27 @@ candidate in flight (refs, SHAs, PRs, stage, attempts, bisection), the last 10 b
 shadow bookkeeping, counters and the last 200 history events. Optional fields, each absent until
 it is needed:
 
-| Field                                   | What it holds                                                                                                                         | Explained in                                                         |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `paused.auto`                           | probe, attempts and the next scheduled check                                                                                          | [Automatic pauses](#automatic-pauses)                                |
-| `autoPauseEpisodes`                     | first pause time and attempts carried across automatic resumes until a landing or manual resume                                       | [Automatic pauses](#automatic-pauses)                                |
-| `inFlight.landAttempts`                 | landings of the candidate that ended without a verdict                                                                                | below, and [Who lands](#who-lands-landingactor)                      |
-| `inFlight.rerun`                        | the re-run of the candidate's failed jobs                                                                                             | [Re-running](#re-running-the-failed-jobs-before-blaming-flakyreruns) |
-| `inFlight.lane`                         | the lane of a lane batch (`hotfix` or `base-repair`)                                                                                  | [Batch selection](#batch-selection)                                  |
-| `inFlight.freezeHold`                   | a green batch held by a release freeze (`since`, `endedAt`)                                                                           | [Health](#health)                                                    |
-| `landWithdrawals`                       | refused `failure` land statuses, retried                                                                                              | below                                                                |
-| `landWithdrawalsOverflow`               | the same, for refusals that found `landWithdrawals` full                                                                              | below                                                                |
-| `batchWindow`                           | the adaptive batch size                                                                                                               | [Batch selection](#batch-selection)                                  |
-| `laneStreak`                            | hotfix batches started in a row since the last FIFO batch or idle queue, for `lanes.maxConsecutive` (absent = 0)                      | [The two lanes](#the-two-lanes-lanes)                                |
-| `repairTried`                           | base-repair heads that failed like the base (PR number → head SHA)                                                                    | [Batch selection](#batch-selection)                                  |
-| `repairInfraDrops`                      | infrastructure drops of a base-repair head under a base-red pause (PR number → `head`, `baseSha`, `drops`)                            | [The two lanes](#the-two-lanes-lanes)                                |
-| `failedTicks`, `failedSince`, `stalled` | the count of failed ticks in a row, and the open stalled episode (with `stalled.quietTicks` while an episode of failed ticks is held) | [Health](#health)                                                    |
-| `landingsWithoutVerdict`                | the base's run of landings that ended without a verdict (`count`, `since`)                                                            | [Health](#health)                                                    |
+| Field                                     | What it holds                                                                                                                                                                                                   | Explained in                                                             |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `paused.auto`                             | probe, attempts and the next scheduled check                                                                                                                                                                    | [Automatic pauses](#automatic-pauses)                                    |
+| `autoPauseEpisodes`                       | first pause time and attempts carried across automatic resumes until a landing or manual resume                                                                                                                 | [Automatic pauses](#automatic-pauses)                                    |
+| `inFlight.landAttempts`                   | landings of the candidate that ended without a verdict                                                                                                                                                          | below, and [Who lands](#who-lands-landingactor)                          |
+| `inFlight.rerun`                          | the re-run of the candidate's failed jobs                                                                                                                                                                       | [Re-running](#re-running-the-failed-jobs-before-blaming-flakyreruns)     |
+| `inFlight.lane`                           | the lane of a lane batch (`hotfix` or `base-repair`)                                                                                                                                                            | [Batch selection](#batch-selection)                                      |
+| `inFlight.freezeHold`                     | a green batch held by a release freeze (`since`, `endedAt`)                                                                                                                                                     | [Health](#health)                                                        |
+| `landWithdrawals`                         | refused `failure` land statuses, retried                                                                                                                                                                        | below                                                                    |
+| `landWithdrawalsOverflow`                 | the same, for refusals that found `landWithdrawals` full                                                                                                                                                        | below                                                                    |
+| `batchWindow`                             | the adaptive batch size                                                                                                                                                                                         | [Batch selection](#batch-selection)                                      |
+| `laneStreak`                              | hotfix batches started in a row since the last FIFO batch or idle queue, for `lanes.maxConsecutive` (absent = 0)                                                                                                | [The two lanes](#the-two-lanes-lanes)                                    |
+| `repairTried`                             | base-repair heads that failed like the base (PR number → head SHA)                                                                                                                                              | [Batch selection](#batch-selection)                                      |
+| `repairInfraDrops`                        | infrastructure drops of a base-repair head under a base-red pause (PR number → `head`, `baseSha`, `drops`)                                                                                                      | [The two lanes](#the-two-lanes-lanes)                                    |
+| `failedTicks`, `failedSince`, `stalled`   | the count of failed ticks in a row, and the open stalled episode (with `stalled.quietTicks` while an episode of failed ticks is held)                                                                           | [Health](#health)                                                        |
+| `landingsWithoutVerdict`                  | the base's run of landings that ended without a verdict (`count`, `since`)                                                                                                                                      | [Health](#health)                                                        |
+| `round`                                   | a parallel bisection round: its known-red `segment`, the bisection and its prefixes in flight (`probes`); never with `inFlight`                                                                                 | [Parallel bisection rounds](#parallel-bisection-rounds-parallelprefixes) |
+| `abandoned`                               | candidates taken out of the state whose runs the next tick cancels (`batchId`, `candidateRef`, `candidateSha`, `at`, `why`)                                                                                     | [Parallel bisection rounds](#parallel-bisection-rounds-parallelprefixes) |
+| `inFlight.bisect.knownRed`                | the PR numbers of a set known red on the current tip (a round narrows it instead of composing it again)                                                                                                         | [Parallel bisection rounds](#parallel-bisection-rounds-parallelprefixes) |
+| `stack`                                   | the links of the chain above the candidate in flight, each composed on the one below (`baseSha`), with the tip their trailers name (`compareSha`), the PRs below them (`chainPrs`) and their verdict (`status`) | [Stacked batches](#stacked-batches-parallelstacked)                      |
+| `inFlight.stackBase`, `inFlight.chainPrs` | a link that became the candidate in flight: the tip its trailers name and the PRs of the links below it, checked again at its landing                                                                           | [Stacked batches](#stacked-batches-parallelstacked)                      |
 
 Three fields belong to the land status (see [Who lands](#who-lands-landingactor)):
 
@@ -1830,55 +1908,131 @@ write an event that fails the save.
 No event ends a bisection. `npm run queue -- history --archive … --bisections` derives it (see
 [History beyond the last 200 events](#history-beyond-the-last-200-events)).
 
+## Parallel bisection rounds (`parallel.prefixes`)
+
+With `parallel.prefixes` above 1, a red set of more than 2 PRs (a red root batch nobody left, or
+a red bisection segment) is not split in halves: one round composes its first c1 < c2 < … PRs
+(cumulative prefixes, never independent halves; for 8 PRs and 3 prefixes: 2, 4 and 6), each on
+the same tip, and their runs go at the same time. The round is stored as `round`; nothing is in
+`inFlight` meanwhile, and the dashboard shows the round as the batch in flight.
+
+- The first red prefix decides at once (all smaller ones green); with all green, the largest
+  prefix decides. The largest green prefix below the first red one lands: the prefix commit
+  itself, through the usual landing (re-read of its PRs, composition check, blessing), so the
+  tree that lands is the tree its run tested.
+- The culprit is between that prefix and the first red one. That range is known red on the tip
+  the landing leaves (`inFlight.bisect.knownRed`): with more than 2 PRs a new round narrows it,
+  with 2 it is split without a run, with 1 it is composed alone. A PR is dequeued as culprit
+  only after its own red run (with the usual re-run of its failed jobs), never from a prefix
+  verdict. After it, the rest is composed as one segment, as in the serial bisection.
+- A prefix that timed out or failed on infrastructure counts as red: it only narrows the range
+  (more runs), it never lands an untested tree or blames a PR.
+- The prefixes the decision no longer needs are abandoned: `abandoned` keeps them, and the next
+  tick, after the save that took them out of the round, cancels their runs still in progress and
+  deletes their refs. A dry-run cancels nothing.
+- A hang bisection, a set a PR left, and `parallel.prefixes: 1` stay on the serial halves. A
+  paused queue leaves a round as it is.
+
+Rollback to an engine without rounds: it ignores `round`, `abandoned` and `knownRed`, sees
+nothing in flight, starts a new root batch from the labelled PRs (the serial bisection then
+finds the culprit), and its cleanup deletes the probe refs no state names. Only the round's
+runs are lost.
+
+Rolling back the engine alone (the code under `scripts/merge-queue/`, not `config.json`): the
+previous `config.mjs` refuses the unknown `parallel` key, so the same revert removes the
+`parallel` block from `config/merge-queue/config.json` (without it the new engine reads 1 for
+both counts). Coming back, the new engine drops on load a `round`, a `stack` or `abandoned` the
+previous engine carried along while it changed `inFlight` (a note names each one), instead of
+refusing the document.
+
+## Stacked batches (`parallel.stacked`)
+
+With `parallel.stacked` K above 1 (live mode, `landing.mode` merge-ff), up to K candidates are in
+flight as one chain. While the candidate in flight is a root batch under test, the tick composes
+the next batch on that candidate's commit (then on the top link's), and runs its CI at once. The
+links are stored in `stack`, in order.
+
+- Base of comparison: every link's merge commits name in `Omni-Queue-Base` the tip the chain
+  started from (the landed tip), not the link below. Its CI compares the whole chain with that
+  tip, so the base-relative gates (ratchets, AI attribution, test masking) judge everything the
+  chain brings: a regression split over two links is seen by the upper one, and a green link
+  proves the links below it with it.
+- Landing in order only: a link lands after the one below it landed, when the tip is the commit
+  it was composed on (merge-ff keeps the tested commit as the tip). It becomes the candidate in
+  flight (`inFlight.stackBase`, `inFlight.chainPrs`) and lands through the usual landing, one
+  landing per tick. Its composition check walks the whole chain from the tip its trailers name,
+  every PR of every link included; its own PRs are re-read before the blessing.
+- A red link abandons itself and the links above it (`abandoned`: their runs are cancelled by the
+  next tick); its PRs stay labelled and wait for a batch of their own. A candidate in flight that
+  leaves without landing (red, recomposed, parked, base check) abandons the whole chain.
+- A hotfix is the next link of the chain, never its head; a base repair waits for an idle queue.
+- A chain is never built on a bisection segment, a base check or a parallel round.
+
+Rollback to an engine without chains: it ignores `stack` (its cleanup deletes those refs) and
+`inFlight.stackBase`; at the landing of a promoted link its composition check reads the trailers
+against `inFlight.baseSha` and refuses it (composition mismatch), so the PRs are recomposed on
+the tip: nothing untested lands.
+
 ## Configuration keys
 
 `config/merge-queue/config.json`, validated by `validateConfig` in `scripts/merge-queue/config.mjs`.
 The workflow reads the copy on the default branch. Every key without a default is required, except
 `landing.identity`, which is required or refused depending on `landing.actor` (see its row), and
 `landing.signing: "ssh"`, which needs `landing.actor: "owner"`. An unknown key, top-level or in
-`batch`, `landing`, `landing.identity` or `lanes`, is refused.
+`batch`, `landing`, `landing.identity` or `lanes`, is refused. Rolling the engine back past the change that
+added `reuse` and `dependsOn` reverts `config.json` with it: the older `validateConfig` refuses both
+as unknown keys.
 "Shipped" is the value in the config file of this repository.
 `tests/unit/merge-queue/runbook.test.mjs` fails when this table and the keys `validateConfig` reads
 differ.
 
-| Key                      | Type                                                         | Default                                                                    | Effect                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| ------------------------ | ------------------------------------------------------------ | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `schemaVersion`          | `1`                                                          | none; shipped `1`                                                          | Version of the config format.                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `mode`                   | `shadow` or `live`                                           | none; shipped `live`                                                       | `shadow` composes and tests but never lands or changes a PR; `live` lands (see [Shadow mode and live mode](#shadow-mode-and-live-mode)).                                                                                                                                                                                                                                                                                                                  |
-| `label`                  | label name                                                   | none; shipped `omni-queue`                                                 | The queue label. Repeated as a literal in the job filters of `omni-queue.yml` (see [Eligibility](#eligibility)).                                                                                                                                                                                                                                                                                                                                          |
-| `parkedLabel`            | label name, distinct from other configured labels            | `omni-queue-parked`                                                        | Marks the PRs of a batch that exhausted its landing retries.                                                                                                                                                                                                                                                                                                                                                                                              |
-| `protectedApprovalLabel` | label name, different from `label`                           | none; shipped `protected-approved`                                         | Second label a PR that touches `protectedPaths` needs. Also repeated in the job filters.                                                                                                                                                                                                                                                                                                                                                                  |
-| `approvers`              | list of logins, at least one                                 | none; shipped `["diegosouzapw"]`                                           | Whose queue, protected-approval and lane labels count; also who may dispatch a `bless`.                                                                                                                                                                                                                                                                                                                                                                   |
-| `appSlug`                | App slug                                                     | none; shipped `omni-queue`                                                 | The App whose bot (`<appSlug>[bot]`) must have created the approval statuses.                                                                                                                                                                                                                                                                                                                                                                             |
-| `bases`                  | anchored RegExp source                                       | none; shipped `^release/v\d+\.\d+\.\d+$`                                   | Which base branches the queue manages.                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `blockLabels`            | list of label names                                          | none; shipped `hold`, `hold-vps`, `do-not-merge`, `wip`                    | A PR with one of them is not eligible (`blocked-label`).                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `batch.maxSize`          | integer 1 to 32                                              | none; shipped `12`                                                         | Most PRs in one batch. With `batch.adaptive` the ceiling the window can grow to.                                                                                                                                                                                                                                                                                                                                                                          |
-| `batch.adaptive`         | boolean                                                      | `false`; shipped `true`                                                    | The batch size is a window (`batchWindow` in the state): shrunk after a root batch whose own PRs made it red (`batch.onRed`), one more after a full root batch lands or would land. A lane batch or a bisection segment never moves it; nor does a suspected hang (a job that hit its time limit) or a red verdict that rests on a base check that timed out (see [Batch selection](#batch-selection)). `false`: every batch takes up to `batch.maxSize`. |
-| `batch.startSize`        | integer from `batch.minSize` to `batch.maxSize`              | `batch.maxSize`; shipped `6`                                               | With `batch.adaptive`, the window of a state that has none yet.                                                                                                                                                                                                                                                                                                                                                                                           |
-| `batch.windowFloor`      | integer from `batch.minSize` to `batch.startSize`            | `batch.minSize`; shipped `4`                                               | With `batch.adaptive`, the smallest window: a red root batch shrinks the window no lower than this. With fewer eligible PRs than the window the usual wait applies (`batch.maxWaitMinutes`): at a floor of 4, one or two freshly approved PRs wait up to that long, where a window of 1 or 2 started them at once.                                                                                                                                        |
-| `batch.onRed`            | `halve` or `step`                                            | `halve`; shipped `step`                                                    | With `batch.adaptive`, what a root batch that is red on its own PRs does to the window: `halve` halves it, rounded down; `step` takes one off. Never below `batch.windowFloor` either way, and nothing else about the window depends on it (see [Batch selection](#batch-selection)).                                                                                                                                                                     |
-| `batch.minSize`          | integer 1 to 32, not above `batch.maxSize`                   | none; shipped `1`                                                          | Fewest eligible PRs to start a batch. Below it the queue waits, whatever `batch.maxWaitMinutes` says.                                                                                                                                                                                                                                                                                                                                                     |
-| `batch.maxWaitMinutes`   | integer 0 to 1440                                            | none; shipped `10`                                                         | With fewer eligible PRs than the batch size (`batch.maxSize`, or the window with `batch.adaptive`), how long the oldest approval waits for more before a smaller batch starts.                                                                                                                                                                                                                                                                            |
-| `landing.mode`           | `merge-ff` or `squash-api`                                   | none; shipped `merge-ff`                                                   | How a green batch lands (see [Landing modes](#landing-modes-landingmode)).                                                                                                                                                                                                                                                                                                                                                                                |
-| `landing.actor`          | `app` or `owner`                                             | `app`; shipped `owner`                                                     | Whose token lands: the App's, or `OMNI_QUEUE_LAND_TOKEN` (see [Who lands](#who-lands-landingactor)).                                                                                                                                                                                                                                                                                                                                                      |
-| `landing.identity`       | `{name, email}`, the email a `@users.noreply.github.com` one | none; required with `actor: "owner"`, refused otherwise                    | Identity of the queue's merge commits when the owner lands.                                                                                                                                                                                                                                                                                                                                                                                               |
-| `landing.signing`        | `none` or `ssh`                                              | `none`; shipped `ssh`                                                      | `ssh` signs every merge commit the queue composes with the key of the secret OMNI_QUEUE_SIGNING_KEY; refused unless `landing.actor` is `owner` (see [Signed merge commits](#signed-merge-commits-landingsigning)).                                                                                                                                                                                                                                        |
-| `landing.statusContext`  | `omni-queue/<name>`, `[A-Za-z0-9._/-]{1,100}`                | `omni-queue/land`; shipped `omni-queue/land`                               | The land status the release ruleset requires. Must not be a required, aggregate or approval context.                                                                                                                                                                                                                                                                                                                                                      |
-| `requiredChecks`         | list of check names, at least one                            | none; shipped three checks                                                 | Checks that must conclude `success` on a candidate (see [Accepting a candidate](#accepting-a-candidate)).                                                                                                                                                                                                                                                                                                                                                 |
-| `advisoryChecks`         | list of check names, none in `requiredChecks`                | none; shipped four advisory jobs of `Gate / CI`                            | Checks whose failure does not make a candidate red (see [Advisory checks](#advisory-checks-advisorychecks)).                                                                                                                                                                                                                                                                                                                                              |
-| `aggregateChecks`        | list of check names                                          | none; shipped `Gate / CI`, `Gate / Quality`                                | `if: always()` gates left out of the classification next to another failure (see [Red candidates](#red-candidates-classification-base-check-bisection)).                                                                                                                                                                                                                                                                                                  |
-| `checksTimeoutMinutes`   | integer 10 to 1440                                           | none; shipped `240`                                                        | A candidate without a verdict after this long is a `checks-timeout`, handled like an infra failure.                                                                                                                                                                                                                                                                                                                                                       |
-| `infraRetries`           | integer 0 to 5                                               | none; shipped `1`                                                          | Retries of the same SHA after an infrastructure failure before the `infra` pause.                                                                                                                                                                                                                                                                                                                                                                         |
-| `flakyReruns`            | `0` or `1`                                                   | `1`; shipped `1`                                                           | Re-runs of a red batch's failed jobs before it is bisected, tested against the base or dequeued (`flaky-rerun`); `0` turns them off.                                                                                                                                                                                                                                                                                                                      |
-| `deterministicChecks`    | distinct check names, none required, aggregate or advisory   | `[]`; shipped the lint, ratchet, docs and i18n jobs                        | Checks whose `failure` a re-run cannot change. A red batch with one is classified at once: no wait for its other jobs and no re-run (see [Re-running](#re-running-the-failed-jobs-before-blaming-flakyreruns)).                                                                                                                                                                                                                                           |
-| `preferGreenPrChecks`    | boolean                                                      | none; shipped `true`                                                       | When choosing a batch, PRs whose `prGreenCheck` is green come first.                                                                                                                                                                                                                                                                                                                                                                                      |
-| `prGreenCheck`           | check name                                                   | none; shipped `Gate / Quality`                                             | The PR-level check `preferGreenPrChecks` looks at.                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `prChecksRequired`       | list of distinct check names                                 | `[]`; shipped `Gate / CI`, `Gate / Quality`, `API Route Typecheck`         | Green on a PR head to enter a batch: worst of the suites reporting it; if they disagree, a run superseded by a newer run of the same workflow and event drops ([Eligibility](#eligibility)).                                                                                                                                                                                                                                                              |
-| `protectedPaths`         | list of globs, at least one                                  | none; shipped the agent-instruction surfaces and the queue's control plane | A PR that touches one also needs `protectedApprovalLabel` (see [Eligibility](#eligibility)).                                                                                                                                                                                                                                                                                                                                                              |
-| `lanes.hotfixLabel`      | label name, distinct from every other label of the config    | no `lanes` = no lanes; shipped `omni-queue-hotfix`                         | Applied by an approver to an eligible PR: at the next batch start it is composed alone, ahead of the FIFO (unless `lanes.maxConsecutive` holds it for one FIFO batch). Never replaces what is in flight. Repeated in the tick's job filter.                                                                                                                                                                                                               |
-| `voice`                  | `app` or `owner`                                             | `app`; shipped `owner`                                                     | Whose token posts the queue's comments, removes its labels and writes its issues: the App's, or `OMNI_QUEUE_LAND_TOKEN`, with a fallback to the App's (see [Who speaks](#who-speaks-voice)).                                                                                                                                                                                                                                                              |
-| `lanes.baseRepairLabel`  | label name, distinct from every other label of the config    | no `lanes` = no lanes; shipped `omni-queue-base-repair`                    | Applied by an approver: composed alone (PR gates not required), the only work of a `base-red` pause; its landing lifts the pause. Never in a FIFO batch. Repeated in the tick's job filter. A repair that fails like the base is not composed again at that head (`repairTried`): push a fix (a new head is tried again), or remove this label (anyone who can label the PR can): the PR rejoins the FIFO.                                                |
-| `lanes.maxConsecutive`   | integer, at least 1                                          | no cap; shipped `2`                                                        | The hotfix cap: after this many hotfix batches in a row (`laneStreak` in the state) the next hotfix waits for one FIFO batch, when one can start now, and goes after it; otherwise it goes at once. A base repair is neither held nor moved ahead of a hotfix (see [The two lanes](#the-two-lanes-lanes)).                                                                                                                                                |
+| Key                        | Type                                                         | Default                                                                    | Effect                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| -------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `schemaVersion`            | `1`                                                          | none; shipped `1`                                                          | Version of the config format.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `mode`                     | `shadow` or `live`                                           | none; shipped `live`                                                       | `shadow` composes and tests but never lands or changes a PR; `live` lands (see [Shadow mode and live mode](#shadow-mode-and-live-mode)).                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `label`                    | label name                                                   | none; shipped `omni-queue`                                                 | The queue label. Repeated as a literal in the job filters of `omni-queue.yml` (see [Eligibility](#eligibility)).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `parkedLabel`              | label name, distinct from other configured labels            | `omni-queue-parked`                                                        | Marks the PRs of a batch that exhausted its landing retries.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `snapshotConcurrency`      | integer 1 to 10                                              | `4`; shipped `4`                                                           | Labeled PRs a tick reads at once (`scripts/merge-queue/pool.mjs`). The tick decides from the reads in queue order, so the result is the same as with `1` (one PR at a time); only the waits overlap. A rate-limited response pauses every request of the client for the wait GitHub asks for, and the tick reads one PR at a time until it ends.                                                                                                                                                                                                                                                             |
+| `inFlightSnapshot`         | `full` or `batch`                                            | `full`; shipped `batch`                                                    | What a tick reads while a candidate is in flight. `full` reads every labeled PR. `batch` reads only the PRs of the candidate (and those of a red batch whose suspects it names): their removed label, closed PR or new head is handled as with `full`. The other PRs wait for the next tick that composes: their eligibility comments and label removals, the dashboard's queue table (kept from the last full read) and the approver-wait notice. With `parallel.stacked` above 1 every tick reads every labeled PR, as with `full`: the next link of the chain is composed while a candidate is in flight. |
+| `protectedApprovalLabel`   | label name, different from `label`                           | none; shipped `protected-approved`                                         | Second label a PR that touches `protectedPaths` needs. Also repeated in the job filters.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `approvers`                | list of logins, at least one                                 | none; shipped `["diegosouzapw"]`                                           | Whose queue, protected-approval and lane labels count; also who may dispatch a `bless`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `appSlug`                  | App slug                                                     | none; shipped `omni-queue`                                                 | The App whose bot (`<appSlug>[bot]`) must have created the approval statuses.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `bases`                    | anchored RegExp source                                       | none; shipped `^release/v\d+\.\d+\.\d+$`                                   | Which base branches the queue manages.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `blockLabels`              | list of label names                                          | none; shipped `hold`, `hold-vps`, `do-not-merge`, `wip`                    | A PR with one of them is not eligible (`blocked-label`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `batch.maxSize`            | integer 1 to 32                                              | none; shipped `12`                                                         | Most PRs in one batch. With `batch.adaptive` the ceiling the window can grow to.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `batch.adaptive`           | boolean                                                      | `false`; shipped `true`                                                    | The batch size is a window (`batchWindow` in the state): shrunk after a root batch whose own PRs made it red (`batch.onRed`), one more after a full root batch lands or would land. A lane batch or a bisection segment never moves it; nor does a suspected hang (a job that hit its time limit) or a red verdict that rests on a base check that timed out (see [Batch selection](#batch-selection)). `false`: every batch takes up to `batch.maxSize`.                                                                                                                                                    |
+| `batch.startSize`          | integer from `batch.minSize` to `batch.maxSize`              | `batch.maxSize`; shipped `6`                                               | With `batch.adaptive`, the window of a state that has none yet.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `batch.windowFloor`        | integer from `batch.minSize` to `batch.startSize`            | `batch.minSize`; shipped `4`                                               | With `batch.adaptive`, the smallest window: a red root batch shrinks the window no lower than this. With fewer eligible PRs than the window the usual wait applies (`batch.maxWaitMinutes`): at a floor of 4, one or two freshly approved PRs wait up to that long, where a window of 1 or 2 started them at once.                                                                                                                                                                                                                                                                                           |
+| `batch.onRed`              | `halve` or `step`                                            | `halve`; shipped `step`                                                    | With `batch.adaptive`, what a root batch that is red on its own PRs does to the window: `halve` halves it, rounded down; `step` takes one off. Never below `batch.windowFloor` either way, and nothing else about the window depends on it (see [Batch selection](#batch-selection)).                                                                                                                                                                                                                                                                                                                        |
+| `batch.minSize`            | integer 1 to 32, not above `batch.maxSize`                   | none; shipped `1`                                                          | Fewest eligible PRs to start a batch. Below it the queue waits, whatever `batch.maxWaitMinutes` says.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `batch.maxWaitMinutes`     | integer 0 to 1440                                            | none; shipped `10`                                                         | With fewer eligible PRs than the batch size (`batch.maxSize`, or the window with `batch.adaptive`), how long the oldest approval waits for more before a smaller batch starts.                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `landing.mode`             | `merge-ff` or `squash-api`                                   | none; shipped `merge-ff`                                                   | How a green batch lands (see [Landing modes](#landing-modes-landingmode)).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `landing.actor`            | `app` or `owner`                                             | `app`; shipped `owner`                                                     | Whose token lands: the App's, or `OMNI_QUEUE_LAND_TOKEN` (see [Who lands](#who-lands-landingactor)).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `landing.identity`         | `{name, email}`, the email a `@users.noreply.github.com` one | none; required with `actor: "owner"`, refused otherwise                    | Identity of the queue's merge commits when the owner lands.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `landing.signing`          | `none` or `ssh`                                              | `none`; shipped `ssh`                                                      | `ssh` signs every merge commit the queue composes with the key of the secret OMNI_QUEUE_SIGNING_KEY; refused unless `landing.actor` is `owner` (see [Signed merge commits](#signed-merge-commits-landingsigning)).                                                                                                                                                                                                                                                                                                                                                                                           |
+| `landing.statusContext`    | `omni-queue/<name>`, `[A-Za-z0-9._/-]{1,100}`                | `omni-queue/land`; shipped `omni-queue/land`                               | The land status the release ruleset requires. Must not be a required, aggregate or approval context.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `requiredChecks`           | list of check names, at least one                            | none; shipped three checks                                                 | Checks that must conclude `success` on a candidate (see [Accepting a candidate](#accepting-a-candidate)).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `advisoryChecks`           | list of check names, none in `requiredChecks`                | none; shipped four advisory jobs of `Gate / CI`                            | Checks whose failure does not make a candidate red (see [Advisory checks](#advisory-checks-advisorychecks)).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `aggregateChecks`          | list of check names                                          | none; shipped `Gate / CI`, `Gate / Quality`                                | `if: always()` gates left out of the classification next to another failure (see [Red candidates](#red-candidates-classification-base-check-bisection)).                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `checksTimeoutMinutes`     | integer 10 to 1440                                           | none; shipped `240`                                                        | A candidate without a verdict after this long is a `checks-timeout`, handled like an infra failure.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `infraRetries`             | integer 0 to 5                                               | none; shipped `1`                                                          | Retries of the same SHA after an infrastructure failure before the `infra` pause.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `reuse.enabled`            | boolean                                                      | none (required with `reuse`); shipped `false`                              | `true`: a batch composed again on the same base tip with the same PR heads lands the candidate already green for them, without a new CI run, once the proofs hold (same tree, ref and commit, push runs re-read green with the recorded job list, same `requiredChecks`). Left out or `false`: every batch runs its own CI.                                                                                                                                                                                                                                                                                  |
+| `reuse.maxAgeMinutes`      | integer 1 to 1440                                            | none (required with `reuse`); shipped `120`                                | Oldest green verdict `reuse.enabled` reuses.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `dependsOn`                | boolean                                                      | `false`; shipped `false`                                                   | `true`: a PR whose body has a `Depends-On: #N` line enters a batch only with or after PR N, which must be eligible on its own; the chain is stored with the heads and read again before landing (a moved head or a changed list takes the chain out).                                                                                                                                                                                                                                                                                                                                                        |
+| `flakyReruns`              | `0` or `1`                                                   | `1`; shipped `1`                                                           | Re-runs of a red batch's failed jobs before it is bisected, tested against the base or dequeued (`flaky-rerun`); `0` turns them off.                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `deterministicChecks`      | distinct check names, none required, aggregate or advisory   | `[]`; shipped the lint, ratchet, docs and i18n jobs                        | Checks whose `failure` a re-run cannot change. A red batch with one is classified at once: no wait for its other jobs and no re-run (see [Re-running](#re-running-the-failed-jobs-before-blaming-flakyreruns)).                                                                                                                                                                                                                                                                                                                                                                                              |
+| `confirmedRetryChecks`     | same rules as `deterministicChecks`                          | `[]` (off); shipped `["Unit Tests"]`                                       | Test jobs that run their failed files once more in the job (`scripts/ci/run-tests-with-retry.mjs`, "Unit Tests"). A failure of one whose log ends with the verdict `confirmed` is classified like a `deterministicChecks` one (see [A confirmed retry](#a-confirmed-retry-is-not-re-run-confirmedretrychecks)).                                                                                                                                                                                                                                                                                              |
+| `preferGreenPrChecks`      | boolean                                                      | none; shipped `true`                                                       | When choosing a batch, PRs whose `prGreenCheck` is green come first.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `prGreenCheck`             | check name                                                   | none; shipped `Gate / Quality`                                             | The PR-level check `preferGreenPrChecks` looks at.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `prChecksRequired`         | list of distinct check names                                 | `[]`; shipped `Gate / CI`, `Gate / Quality`, `API Route Typecheck`         | Green on a PR head to enter a batch: worst of the suites reporting it; if they disagree, a run superseded by a newer run of the same workflow and event drops ([Eligibility](#eligibility)).                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `protectedPaths`           | list of globs, at least one                                  | none; shipped agent instructions, queue control plane, and autoland guards | A PR that touches one also needs `protectedApprovalLabel` (see [Eligibility](#eligibility)).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `protectedSurfaceFromBase` | boolean                                                      | `false`; shipped `true`                                                    | `true` judges `protectedPaths` on what landing changes: the three-dot diff from the current base tip to the PR head, instead of the PR's file list (see [Eligibility](#eligibility)).                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `lanes.hotfixLabel`        | label name, distinct from every other label of the config    | no `lanes` = no lanes; shipped `omni-queue-hotfix`                         | Applied by an approver to an eligible PR: at the next batch start it is composed alone, ahead of the FIFO (unless `lanes.maxConsecutive` holds it for one FIFO batch). Never replaces what is in flight. Repeated in the tick's job filter.                                                                                                                                                                                                                                                                                                                                                                  |
+| `voice`                    | `app` or `owner`                                             | `app`; shipped `owner`                                                     | Whose token posts the queue's comments, removes its labels and writes its issues: the App's, or `OMNI_QUEUE_LAND_TOKEN`, with a fallback to the App's (see [Who speaks](#who-speaks-voice)).                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `lanes.baseRepairLabel`    | label name, distinct from every other label of the config    | no `lanes` = no lanes; shipped `omni-queue-base-repair`                    | Applied by an approver: composed alone (PR gates not required), the only work of a `base-red` pause; its landing lifts the pause. Never in a FIFO batch. Repeated in the tick's job filter. A repair that fails like the base is not composed again at that head (`repairTried`): push a fix (a new head is tried again), or remove this label (anyone who can label the PR can): the PR rejoins the FIFO.                                                                                                                                                                                                   |
+| `lanes.maxConsecutive`     | integer, at least 1                                          | no cap; shipped `2`                                                        | The hotfix cap: after this many hotfix batches in a row (`laneStreak` in the state) the next hotfix waits for one FIFO batch, when one can start now, and goes after it; otherwise it goes at once. A base repair is neither held nor moved ahead of a hotfix (see [The two lanes](#the-two-lanes-lanes)).                                                                                                                                                                                                                                                                                                   |
+| `parallel.prefixes`        | integer, 1 to 4                                              | `1` (serial halves); shipped `3`                                           | How many cumulative prefixes of a known-red set one bisection round tests at the same time (see [Parallel bisection rounds](#parallel-bisection-rounds-parallelprefixes)). `1` is the serial bisection in halves.                                                                                                                                                                                                                                                                                                                                                                                            |
+| `parallel.stacked`         | integer, 1 to 4                                              | `1` (one candidate in flight); shipped `1`                                 | How many candidates may be in flight as one chain, each composed on the one below, in live merge-ff mode (see [Stacked batches](#stacked-batches-parallelstacked)). `1` is one candidate at a time.                                                                                                                                                                                                                                                                                                                                                                                                          |
 
 ## CLI
 
@@ -1895,10 +2049,40 @@ npm run queue -- bless <base> --sha <sha> --reason <text>   # workflow_dispatch 
 npm run queue -- why <PR>                          # eligibility verdict and reasons
 npm run queue -- history [--base <branch>] [--limit <n>]
 npm run queue -- history --archive --since <YYYY-MM-DD> [--until <YYYY-MM-DD>] [--base <branch>] [--bisections] [--max-snapshots <n>]
+npm run queue -- ready [--base <branch>] [--out <dir>] [--external] [--plans <dir>] [--holds <file>]
+npm run queue -- approve --list <file.json> [--only 1,3,5] [--dry-run] [--include-agent-surface] [--holds <file>]
+npm run queue -- approval-shadow --since <YYYY-MM-DD> [--until <YYYY-MM-DD>] [--base <branch>] [--summary] [--max-snapshots <n>]
 ```
 
 `add` only applies the label: the approval is recorded by the `approval` job, under the identity
 of whoever ran the command. It counts only if that login is in `approvers`.
+
+`approval-shadow` (`scripts/merge-queue/approval-shadow.mjs`) measures approval tiers in shadow. It
+changes nothing. It prints one JSON line for every entry of the queue label on the base in those UTC
+days, including entries whose label was later removed or whose batch went red. Each line has the
+PR, the head SHA the label approved, the batches, the red jobs when the PR was a culprit, the
+author and the head branch. The tier is computed from the files of that head (`filesAt`
+`entry-head`, read with the compare API when it is not the final head); `final-head` marks an
+entry classified from the final files because GitHub could not give the older ones. The head branch is the only hint of the authoring session: no session
+id is recorded anywhere. Each line also has the tier the PR would fall in, with its reasons:
+
+- `L0` (a rule): only docs, changelog fragments or translated mirrors.
+- `L1` (AI review): a low-risk change.
+- `L2` (two AIs and a veto window): an existing test or allowlist changed, a medium-risk core
+  file, or more than 1,000 lines.
+- `L3` (a human): a protected path, quality gates and baselines, the route guard, credentials,
+  PII patterns, manifests and lockfiles, auth, crypto, migrations, policy documents, or a fork.
+
+The line ends with what was decided: `landed`, `culprit` (a `culprit-found` verdict of the
+bisection), `left-red-batch` (the PR left a red batch by a push, a label removal or a close, with
+no verdict), `owner-withdrew`, `relabeled`, `queue-removed`, `closed` or `open`, plus
+`protected-approved`. Under `voice: owner` the queue removes labels with the owner's login, so a
+removal counts as the queue's (`removedByQueue`) when a queue event of the PR or a queue comment
+with a removal marker comes within 10 minutes of it. The summary also reports an upper bound that
+counts `left-red-batch` as a culprit. With `--summary` it prints the
+distribution, the agreement of L0 to L2 with those decisions, and Wald's sequential test on the
+culprit rate (2% against 5%, alpha = beta = 10%). It reads PRs through GraphQL and the history
+the same way as `history --archive`, under the same snapshot budget.
 
 What the read commands show:
 
@@ -1981,6 +2165,78 @@ to the repository); the tick checks no approver for them. Only `bless` checks th
 and the triggering actor are both in `approvers`. A resume never blesses anything by itself: the
 batch in flight is followed again, and before it is blessed every check of [Before the land status
 is written](#before-the-land-status-is-written) runs again.
+
+### Block approval: `ready` and `approve`
+
+The owner approves many PRs with one OK on a list pinned to their head SHAs
+(`scripts/merge-queue/ready.mjs`).
+
+1. The session that runs the queue runs `npm run queue -- ready --base <branch>`. It lists the
+   open PRs of that base that do not carry the queue label yet and could take it now: every gate
+   of `prChecksRequired` green on the head, `mergeable` true (a mergeability GitHub has not
+   computed yet is `mergeable-unknown`), not held, not parked, no open release-freeze for the
+   base and no open `base-red` issue titled for it. The chain must also be clean: the head merges
+   onto the base tip, then onto the tip plus each labeled PR whose files cross its own, in number
+   order (`git merge-tree --write-tree`, then `git commit-tree`, in the checkout the command runs
+   in). Only the missing objects are fetched (`git fetch origin refs/heads/<base>
+refs/pull/<N>/head`, no destination, `--no-write-fetch-head`), and a head counts only when the
+   very SHA GitHub reported is then present: no ref is written, and the refs an earlier version
+   left under `refs/omni-queue-ready/` are removed. An exit 1 with a tree written is a conflict
+   (`chain-conflict`); anything else, including the exit 1 git gives for an unknown commit, is
+   `chain-error`, never a conflict.
+2. Scope. By default only our own PRs: the author is in `approvers`, or the head is a branch of
+   this repository (not a fork) and the author is not a bot (dependabot is never ours). `--external` lists the others, and only those with a review plan
+   `_tasks/pipeline/prs/1-analyzed/<N>-*.plan.md` (`--plans` elsewhere; read-only), with its
+   verdict and stars (`older head` when the plan reviewed another head); the ones without a plan
+   are left out and counted on one line.
+3. Held. A PR with a label of `blockLabels`, or with a line `#<N> <reason>` in the holds file
+   (`--holds <file>`; by default `holds.txt` next to the lists, when it exists), goes to the
+   `Held` section with the reason and stays out of the block. `approve` reads the same file and
+   refuses an item held since the list.
+4. Each ready line is numbered and says: own or external; `needs protected-approved`
+   (`protectedPaths`); `AGENT SURFACE` (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `llm.txt`,
+   `skills/**/SKILL.md`, or a file list GitHub cut short); the CodeQL check when it is not green;
+   the open SonarCloud issues of the PR (public `api/issues/search`, `unknown` when it does not
+   answer); and the other ready PRs that touch the same files. The held PRs and the PRs that are
+   not ready follow, each with its reasons. The list is written as JSON (with the head SHAs) and
+   markdown under `_artifacts/omni-queue/ready/` of the main checkout (`--out` elsewhere).
+   `ready` writes nothing on GitHub.
+5. API budget. The `gh` token is the owner's, and its hourly REST quota also lands the queue.
+   `ready` reads the open PRs of the base in GraphQL pages of 25: state, head, base, 20 labels,
+   mergeable, author, 100 file paths, and the head's check-run rollup (name, status, conclusion of
+   its first 100 runs); no timeline. A page GitHub answers with 502 or 504, or does not answer in
+   time, is asked again from the same cursor with 15 PRs, then 10, at most twice, in one attempt each, and the smaller
+   size stays for the next pages; a page that still fails ends the reading, and the list is
+   marked `Incomplete` with what was read (with nothing read, `ready` exits 1 and writes no list).
+   An answer without the page in it counts as a timeout, never as an empty last page, and a
+   reading shorter than the connection's `totalCount` is marked `Incomplete`. Each page prints its
+   PRs, points and how many of the total were read. A PR whose only cheap reason is a
+   mergeability GitHub has not computed yet is asked again, in one GraphQL request, twice, 5 s
+   apart (GitHub starts computing when asked). The cheap rules run on the pages, and REST is used only
+   for the PRs that pass them: the head's check runs in full (the rollup names neither the suite
+   nor the App), the file list, read once per head and kept in `cache.json` next to the lists,
+   and the workflow runs when a gate is ambiguous. It reads `/rate_limit` first and refuses to
+   run with fewer than 2,000 requests left (core or GraphQL), checks again every 10 PRs it reads
+   over REST, stops there when the quota fell (the list is marked `Incomplete`), and prints
+   `API spent: <n> REST requests, <n> GraphQL requests (<n> points)`. `approve` labels nothing
+   when it cannot read every page.
+6. After the owner's OK on the screen, the same session runs
+   `npm run queue -- approve --list <file.json>`, or `--only 1,3,5` for some items. For each
+   item, in order, it reads the PR again over REST and labels it only when the head is still the
+   listed SHA and every rule of step 1 still holds, with the PRs labeled earlier in the same run
+   counted in the chain. It applies `protected-approved` first when the PR needs it, then the
+   queue label, and refuses an item that needs `protected-approved` now when the list did not say
+   so, or a PR retargeted to another base. It reads the head again just before the first label and
+   after the last one: a head that moved gets the labels this run applied removed again (the
+   `approval` job binds the approval to the head of the label event). It stops at the first
+   problem and prints the PRs it labeled, the labels left on a PR when a label failed
+   (`left on #<N>: …`), and the ones it did not try. `--dry-run` prints what it would label.
+7. Agent surfaces stay out of the block: without `--only` they are skipped, and naming one with
+   `--only` needs `--include-agent-surface`, after the owner's explicit OK for that PR.
+
+The labels go out with the caller's `gh` token, so the `approval` job records the approval for
+that login, as for a label applied by hand. A push after the list changes the head: `approve`
+then refuses that item, and a new `ready` lists the new head.
 
 ## Shadow mode and live mode
 
@@ -3497,8 +3753,11 @@ next red root batch.
 
 The rule is general: `validateConfig` refuses every key it does not know, so code and
 configuration always go back together. The keys the latest series of pull requests added are
-`deterministicChecks`, `batch.windowFloor`, `lanes.maxConsecutive` and `batch.onRed`: the code
-from before the series refuses each of them.
+`deterministicChecks`, `batch.windowFloor`, `lanes.maxConsecutive`, `batch.onRed`,
+`protectedSurfaceFromBase`, `confirmedRetryChecks`, `reuse`, `dependsOn`, `parallel`,
+`snapshotConcurrency` and `inFlightSnapshot`: the code from before the series refuses each of
+them. `snapshotConcurrency` is shipped at its default (4) and `inFlightSnapshot` at `batch`: to go
+back to the code before them, delete both from the config with the rollback.
 
 The state needs work only where the older code refuses it or would lose a blessing. Its
 `validateState` refuses a state document whose history holds an event type it does not know
@@ -3540,6 +3799,21 @@ flight, and a bisection that started as one segment, are stored as a bisection w
 which the code before the merge loads and finishes (green: it lands; red: it is split in halves).
 After a rollback the queue simply tests one candidate per leftover half again, and no longer
 re-reads the root batch before the first split.
+
+`protectedSurfaceFromBase` goes back with the code too: the code before it refuses the key as
+unknown, so delete the key from `config/merge-queue/config.json` in the same rollback. To go back
+to judging the PR's file list alone, set it to `false` on the default branch: no rollback is
+needed. It adds no state field, no event type and no structured field.
+
+The four options the shipped config turns on (`protectedSurfaceFromBase`, `confirmedRetryChecks`,
+`parallel.prefixes`, `inFlightSnapshot`) each go back to today's behavior with one line of
+`config/merge-queue/config.json` on the default branch, with no code rollback:
+`"protectedSurfaceFromBase": false` (judge the PR's file list), `"confirmedRetryChecks": []`
+(re-run every red shard before classifying it), `"prefixes": 1` in `parallel` (serial halves;
+a round in flight finishes as stored, the next red set is halved) and `"inFlightSnapshot":
+"full"` (read every labeled PR on every tick). `parallel.stacked` stays at 1: above 1 every tick
+reads every labeled PR (the lean read of `inFlightSnapshot: "batch"` is off), and a red link
+throws away the link above after it ran.
 
 The suspects of a red candidate (see [Suspects of a red candidate](#suspects-of-a-red-candidate-a-hint))
 need no step either, in either direction. They add no event type, no state field and no

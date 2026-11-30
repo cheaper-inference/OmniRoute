@@ -1637,7 +1637,7 @@ for (const [profile, file] of Object.entries(PROFILES)) {
     const scheduled = scheduledJobs(wf, ctx);
     const rules = policy.profiles[profile].jobs;
     for (const [id, rule] of Object.entries(rules)) {
-      if (rule.when === "pr") {
+      if (rule.when === "pr" || rule.when === "pr-without-code") {
         assert.equal(scheduled[id], false, `${id} is pull-request only`);
       } else if (rule.when === "omni-queue-base-check") {
         // This context is a batch candidate (candidateSource "trailer"): the base-check shards
@@ -1737,7 +1737,9 @@ for (const [profile, file] of Object.entries(PROFILES)) {
     const checkout = changes.steps.find((s) =>
       String(s.uses ?? "").startsWith("actions/checkout@")
     );
-    assert.equal(checkout.with["fetch-depth"], 0, "the base must be in the clone");
+    // Shallow: candidate-base.mjs proves the base along the candidate's first-parent chain
+    // (integration/candidate-base-shallow.test.mjs); every other base is fetched alone.
+    assert.equal(checkout.with["fetch-depth"], 1, "the changes job checks out shallow");
     const idx = changes.steps.findIndex((s) => s.id === "candidate");
     const resolver = changes.steps[idx];
     assert.equal(resolver.if, "startsWith(github.ref, 'refs/heads/omni-queue/')");
@@ -1772,6 +1774,64 @@ for (const [profile, file] of Object.entries(PROFILES)) {
     pr.github.event.pull_request = { base: { sha: "f".repeat(40) } };
     assert.equal(condition(resolver.if, pr), false, "a PR named omni-queue/* is not a candidate");
     assert.equal(render(baseExpr, withStep(pr, "")), "f".repeat(40));
+  });
+
+  test(`${file}: the changes job fetches the commits it compares from its shallow checkout`, () => {
+    const steps = wf.jobs.changes.steps;
+    const candidate = steps.findIndex((s) => s.id === "candidate");
+    const fetchBase = steps.findIndex((s) => s.name === "Fetch the comparison base commit");
+    const catalog = steps.findIndex((s) => s.run === "npm run check:free-catalog-evidence");
+    assert.ok(candidate >= 0 && candidate < fetchBase, "after the candidate base is resolved");
+    assert.ok(fetchBase < catalog, "before the evidence check reads the base tree");
+    // The fetched commit is the one the evidence check compares against, on every event, and
+    // a failed fetch fails the job.
+    assert.equal(steps[fetchBase].env.BASE_SHA, steps[catalog].env.BASE_SHA);
+    assert.equal(steps[fetchBase].if, undefined);
+    assert.equal(steps[fetchBase]["continue-on-error"], undefined);
+    const retried = (fetch) => [
+      "for attempt in 1 2 3; do",
+      `if ${fetch}; then break; fi`,
+      'if [ "$attempt" -eq 3 ]; then',
+    ];
+    const linesOf = (step) => step.run.split("\n").map((line) => line.trim());
+    /** `fetch` runs inside the three-attempt loop of `step`, which fails after the third. */
+    const assertRetried = (step, fetch) => {
+      const lines = linesOf(step);
+      const at = lines.indexOf("for attempt in 1 2 3; do");
+      assert.ok(at >= 0, `${step.name ?? step.id}: three attempts`);
+      assert.deepEqual(lines.slice(at, at + 3), retried(fetch));
+      const done = lines.indexOf("done", at);
+      const body = lines.slice(at, done);
+      assert.ok(
+        body.some((line) => /failed after 3 attempts"$/.test(line)),
+        "says so"
+      );
+      assert.ok(body.includes("exit 1"), "fails closed after the third attempt");
+      assert.ok(body.includes('sleep "$((attempt * 3 - 1))"'), "waits 2 s, then 5 s");
+      // The fetch command appears nowhere outside the loop.
+      assert.equal(lines.filter((line) => line.includes("git fetch --")).length, 1);
+      return at;
+    };
+    assertRetried(steps[fetchBase], 'git fetch --no-tags --depth=1 origin "$BASE_SHA"');
+    // Pull request: both commits of the diff are fetched before the diff.
+    const classify = steps.find((s) => s.id === "classify");
+    assert.equal(classify.env.BASE_SHA, "${{ github.event.pull_request.base.sha }}");
+    assert.equal(classify.env.HEAD_SHA, "${{ github.event.pull_request.head.sha }}");
+    const lines = linesOf(classify);
+    const fetch = assertRetried(
+      classify,
+      'git fetch --no-tags --depth=1 origin "$BASE_SHA" "$HEAD_SHA"'
+    );
+    // --no-renames: a rename is classified by both of its paths (the PR-hole fix).
+    const diff = lines.indexOf(
+      'git diff --name-only --no-renames "$BASE_SHA" "$HEAD_SHA" > changed-files.txt'
+    );
+    assert.ok(fetch >= 0 && fetch < diff, "the two commits are fetched before the diff");
+    assert.ok(lines.indexOf("exit 0") < fetch, "only a pull request reaches the fetch");
+    // No event value is interpolated into a script: each arrives through `env:`.
+    for (const step of steps) {
+      assert.doesNotMatch(String(step.run ?? ""), /\$\{\{/, step.name ?? step.id ?? step.run);
+    }
   });
 
   test(`${file}: third-party uploads with service secrets skip omni-queue/** candidates`, () => {
@@ -2457,14 +2517,6 @@ const PRE_EXISTING_ADVISORY = new Map([
   ["quality.yml:fast-gates:Install security scanners (gitleaks/osv/oasdiff)", "install"],
   // TS7 shadow: the 6.x typecheck and the TS7 ratchet in the bag stay authoritative.
   ["quality.yml:fast-gates:Typecheck (core) — TS7 native shadow (advisory)", "shadow"],
-  // Coverage shadow (merge per shard): the report, its thresholds and the coverage ratchet stay
-  // authoritative; these steps come after them and nothing reads their result
-  // (tests/unit/build/ci-coverage-shadow.test.mjs).
-  ["ci.yml:test-unit:Merge shard coverage into a partial (shadow)", "shadow"],
-  ["ci.yml:test-unit:Upload shard partial coverage (shadow)", "shadow"],
-  ["ci.yml:test-coverage:Download shard partial coverage (shadow)", "shadow"],
-  ["ci.yml:test-coverage:Combine partials and compare with the reference (shadow)", "shadow"],
-  ["ci.yml:test-coverage:Upload shadow comparison", "shadow"],
 ]);
 // Jobs advisory before this task, for their own reasons, on every event (literal `true`).
 const PRE_EXISTING_ADVISORY_JOBS = new Map([
@@ -2986,8 +3038,12 @@ test("a workflow_dispatch of an omni-queue ref is not a candidate", (t) => {
 test("ci.yml and quality.yml install the same pinned gitleaks, osv-scanner and oasdiff", () => {
   // A scanner release during a batch's CI must not red check:secrets / check:openapi-breaking on
   // the candidate (those gates judge the tree), nor give one gate two verdicts on one candidate.
-  const TOOLS = { "gitleaks/gitleaks": "gitleaks", "google/osv-scanner": "osv-scanner" };
-  const toolOf = (repo) => TOOLS[repo] ?? (/\/oasdiff$/i.test(repo) ? "oasdiff" : null);
+  const TOOLS = {
+    "gitleaks/gitleaks": "gitleaks",
+    "google/osv-scanner": "osv-scanner",
+    "oasdiff/oasdiff": "oasdiff",
+  };
+  const toolOf = (repo) => TOOLS[repo] ?? null;
   const installs = {};
   for (const file of Object.values(PROFILES)) {
     for (const [id, job] of Object.entries(loadWorkflow(file).jobs)) {

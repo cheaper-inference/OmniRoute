@@ -25,6 +25,7 @@ import {
   resolveWebProviderHost,
 } from "@/shared/constants/providers";
 import { parseBulkApiKeys } from "@/shared/utils/bulkApiKeyParser";
+import { isAzureOpenAIProvider } from "@/domain/azureDeployments";
 import { freeOnlyImportHintKey, providerSupportsFreeOnlyImport } from "@/shared/utils/freeModels";
 import {
   isBaseUrlConfigurableProvider,
@@ -1116,6 +1117,14 @@ export default function AddApiKeyModal({
                 onChange={(e) => setFormData({ ...formData, baseUrl: e.target.value })}
                 placeholder={getProviderBaseUrlPlaceholder(provider)}
                 hint={getProviderBaseUrlHint(provider, t)}
+              />
+            )}
+            {isAzureOpenAIProvider(provider) && (
+              <Input
+                label={t("azureDeploymentPoolLabel")}
+                hint={t("azureDeploymentPoolHint")}
+                value={formData.azureDeploymentNames}
+                onChange={(e) => setFormData({ ...formData, azureDeploymentNames: e.target.value })}
               />
             )}
             <ProviderRegion.ProviderRegionField

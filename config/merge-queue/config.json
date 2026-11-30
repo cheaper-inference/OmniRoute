@@ -50,13 +50,20 @@
     "No new ESLint warnings",
     "Docs Gates (fast-path)"
   ],
+  "confirmedRetryChecks": ["Unit Tests"],
+  "reuse": { "enabled": false, "maxAgeMinutes": 120 },
+  "dependsOn": false,
   "preferGreenPrChecks": true,
   "prGreenCheck": "Gate / Quality",
   "prChecksRequired": ["Gate / CI", "Gate / Quality", "API Route Typecheck"],
   "lanes": {
     "hotfixLabel": "omni-queue-hotfix",
     "baseRepairLabel": "omni-queue-base-repair",
-    "maxConsecutive": 2
+    "maxConsecutive": 3
+  },
+  "parallel": {
+    "prefixes": 3,
+    "stacked": 1
   },
   "protectedPaths": [
     "**/AGENTS.md",
@@ -77,8 +84,14 @@
     ".github/actions/**",
     "scripts/merge-queue/**",
     "config/merge-queue/**",
-    ".mergify.yml"
+    ".mergify.yml",
+    "scripts/release/derived-refresh-*",
+    "config/quality/derived-paths/**",
+    "scripts/check/check-pr-derived-paths.mjs"
   ],
+  "protectedSurfaceFromBase": true,
   "mode": "live",
-  "voice": "owner"
+  "voice": "owner",
+  "snapshotConcurrency": 4,
+  "inFlightSnapshot": "batch"
 }
