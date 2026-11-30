@@ -20,6 +20,8 @@ export const QUOTA_WIDGET_EMBED_PATH = "/embed/quota";
 const EXCLUDE_TOKEN = "embed/quota$";
 const UNAVAILABLE_COPY = "Authentication required - sign in to the dashboard";
 
+const LOOPBACK_EMBED_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
 /**
  * @param {string | null | undefined} token
  * @returns {string | null}
@@ -35,6 +37,8 @@ export function normalizeQuotaWidgetOrigin(token) {
     return null;
   }
   if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+  // Plain http lets a network attacker inject the embedding frame: only loopback may use it.
+  if (url.protocol === "http:" && !LOOPBACK_EMBED_HOSTS.has(url.hostname)) return null;
   if (url.username || url.password) return null;
   if (url.pathname !== "/" && url.pathname !== "") return null;
   if (url.search || url.hash) return null;

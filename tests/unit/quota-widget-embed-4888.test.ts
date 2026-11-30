@@ -20,7 +20,10 @@ import {
   decideQuotaWidgetEmbedAccess,
   parseQuotaWidgetEmbedOrigins,
 } from "../../scripts/build/quotaWidgetEmbed.mjs";
-import { loadQuotaWidgetEmbedSession } from "../../src/server/quota/loadQuotaWidgetEmbedSession.ts";
+import {
+  loadQuotaWidgetEmbedSession,
+  quotaWidgetAccountLabel,
+} from "../../src/server/quota/loadQuotaWidgetEmbedSession.ts";
 
 const modulePath = path.join(process.cwd(), "next.config.mjs");
 const originalEmbed = process.env[DASHBOARD_EMBED_ENV];
@@ -82,6 +85,9 @@ test("quota widget embed stays disabled unless every origin is an explicit http(
     "vscode-webview:",
     "https://ok.example, *",
     "https://ok.example, https://ok.example",
+    // Plain http outside loopback lets a network attacker inject the frame.
+    "http://status.example",
+    "https://ok.example, http://192.168.0.10:8080",
   ]) {
     assert.deepEqual(
       parseQuotaWidgetEmbedOrigins(raw),
@@ -94,6 +100,32 @@ test("quota widget embed stays disabled unless every origin is an explicit http(
     parseQuotaWidgetEmbedOrigins(" https://Status.example:443 , http://127.0.0.1:20128 "),
     ["https://status.example", "http://127.0.0.1:20128"]
   );
+  assert.deepEqual(parseQuotaWidgetEmbedOrigins("http://localhost:3000, http://[::1]:8080"), [
+    "http://localhost:3000",
+    "http://[::1]:8080",
+  ]);
+});
+
+test("embedded account labels never expose a raw e-mail", () => {
+  assert.equal(
+    quotaWidgetAccountLabel({ provider: "codex", name: "Work", email: "dev.person@example.com" }),
+    "Work"
+  );
+  assert.equal(
+    quotaWidgetAccountLabel({
+      provider: "codex",
+      displayName: "Team",
+      email: "dev.person@example.com",
+    }),
+    "Team"
+  );
+  assert.equal(
+    quotaWidgetAccountLabel({ provider: "codex", email: "dev.person@example.com" }),
+    "codex"
+  );
+  const masked = quotaWidgetAccountLabel({ provider: "", email: "dev.person@example.com" });
+  assert.notEqual(masked, "dev.person@example.com");
+  assert.match(masked, /\*/);
 });
 
 test("authorized ancestor plus a session renders session quota; other cases stay blocked", () => {

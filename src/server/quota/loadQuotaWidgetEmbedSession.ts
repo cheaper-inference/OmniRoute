@@ -1,3 +1,4 @@
+import { maskEmail } from "@/shared/utils/maskEmail";
 import { supportsProviderQuota } from "@/shared/utils/providerQuotaVisibility";
 
 export interface QuotaWidgetEmbedQuotaLine {
@@ -49,12 +50,13 @@ function asString(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
-function accountLabel(connection: QuotaWidgetEmbedConnection): string {
+/** Embedded label: never the raw e-mail; a masked e-mail only when nothing else names the account. */
+export function quotaWidgetAccountLabel(connection: QuotaWidgetEmbedConnection): string {
   return (
     asString(connection.name) ||
     asString(connection.displayName) ||
-    asString(connection.email) ||
     asString(connection.provider) ||
+    maskEmail(asString(connection.email)) ||
     "account"
   );
 }
@@ -110,7 +112,7 @@ function toAccount(
   const id = asString(connection.id);
   return {
     provider,
-    label: accountLabel(connection),
+    label: quotaWidgetAccountLabel(connection),
     quotas: readQuotas(provider, id ? caches[id] : undefined),
   };
 }
