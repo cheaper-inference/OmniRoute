@@ -3,41 +3,60 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b110",
+    "batchId": "b111",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b110-cfa2d17a5bd1",
-    "candidateSha": "cfa2d17a5bd17f1a208150020dce16eb882ced0f",
+    "candidateRef": "omni-queue/release-v3.8.55/b111-bd063212d2f0",
+    "candidateSha": "bd063212d2f05a2843024c6c1883fd1008d51a5c",
     "baseSha": "458c9b1f5fac743b2115738f3b3013ce263d9cc7",
-    "treeSha": "c30caa53522ead9bd54341b936b24f4240762919",
+    "treeSha": "2a28805063e5fe150662f884153eeaddc3b58e64",
     "prs": [
       {
-        "n": 21061,
-        "head": "4e227675e4c3d0eb6303b8bb60cb0c2f8279a0eb",
-        "title": "fix(ci): decouple SonarQube from release admission",
+        "n": 21119,
+        "head": "088b7215088fdd1b1707cbb1d1ee5cfcdf14bf3a",
+        "title": "fix(gemini-web): read the answer from the DOM, select Gemini 4 modes from the model menu (#21116)",
+        "author": "rodrigoedu94",
+        "labeledAt": "2026-11-28T21:02:22Z"
+      },
+      {
+        "n": 21456,
+        "head": "834a2a001ed83b81da8b856bc0f337eb62c25593",
+        "title": "docs(ops): keep the omni-queue hotfix lane for one urgent fix, not merge trains",
         "author": "diegosouzapw",
-        "labeledAt": "2026-11-29T18:13:32Z"
+        "labeledAt": "2026-11-28T21:26:43Z"
+      },
+      {
+        "n": 21383,
+        "head": "8708c7111a11a5241b5ae3625842d82b39a5d489",
+        "title": "fix(usage): attribute every authenticated inference to its API key",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-11-28T21:45:53Z"
+      },
+      {
+        "n": 21491,
+        "head": "bbc01dd0538057d1d307cfba1d5a01572fcaf050",
+        "title": "fix(ci): exempt the nightly robot's CLI translations from the PR test policy",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-11-28T22:04:21Z"
+      },
+      {
+        "n": 21537,
+        "head": "7249d4983e491a060990b6740276f26c936d2ae4",
+        "title": "fix(translator): coerce string minContains/maxContains in tool schemas sent to Codex",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-11-28T22:10:12Z"
+      },
+      {
+        "n": 21542,
+        "head": "5e3c4b099ec2fd77ec01f541f3dbb26b594bf9c9",
+        "title": "fix(translator): send orphaned Claude tool results to the prompt as text",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-11-28T22:10:36Z"
       }
     ],
     "stage": "testing",
-    "startedAt": "2026-11-30T00:39:08.198Z",
+    "startedAt": "2026-11-30T01:19:21.650Z",
     "attempts": 0,
-    "bisect": null,
-    "lane": "hotfix",
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.55/b110-cfa2d17a5bd1",
-      "requestedAt": "2026-11-30T00:58:05.370Z",
-      "afterMs": 1796000261000,
-      "runIds": [
-        46330176027,
-        46330176061
-      ],
-      "jobs": [
-        "Gate / CI",
-        "Gate / Quality",
-        "Unit Tests (9/16)",
-        "Fast Quality Gates"
-      ]
-    }
+    "bisect": null
   },
   "baseChecks": [
     {
@@ -133,61 +152,15 @@
     }
   },
   "counters": {
-    "batchSeq": 110,
-    "ciRuns": 116,
+    "batchSeq": 111,
+    "ciRuns": 117,
     "landedPrs": 138,
     "landedBatches": 57,
     "redBatches": 23,
     "bisections": 8,
-    "culprits": 1
+    "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-11-27T11:56:51.567Z",
-      "type": "bisect-split",
-      "batchId": "b64",
-      "prs": [
-        21264,
-        21360,
-        21331,
-        21352,
-        21345
-      ],
-      "sha": "0ac5e8efa0bedabe2c230bacbdc3db3c77b1de56",
-      "detail": "batch of 5 red: testing #21264, #21360, #21331 first",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45994526013"
-    },
-    {
-      "at": "2026-11-27T11:57:07.046Z",
-      "type": "batch-started",
-      "batchId": "b65",
-      "prs": [
-        21264,
-        21360,
-        21331
-      ],
-      "sha": "3a815de23db1efaeb3fd34ccf196efc616132490",
-      "detail": "bisect of b64: 3 PR(s) on c71f0065a7ef",
-      "labeledAt": {
-        "21264": "2026-11-27T00:59:23Z",
-        "21331": "2026-11-27T01:10:15Z",
-        "21360": "2026-11-27T01:02:32Z"
-      },
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45994526013"
-    },
-    {
-      "at": "2026-11-27T13:09:57.915Z",
-      "type": "checks-red",
-      "batchId": "b65",
-      "prs": [
-        21264,
-        21360,
-        21331
-      ],
-      "sha": "3a815de23db1efaeb3fd34ccf196efc616132490",
-      "detail": "Gate / CI, Gate / Quality, Fast Quality Gates, Lint",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46004687751"
-    },
     {
       "at": "2026-11-27T13:09:57.915Z",
       "type": "flaky-rerun",
@@ -2768,9 +2741,82 @@
       "sha": "cfa2d17a5bd17f1a208150020dce16eb882ced0f",
       "detail": "re-running the failed jobs of b110 once (Gate / CI, Gate / Quality, Unit Tests (9/16), Fast Quality Gates) before dequeuing #21061",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46331991734"
+    },
+    {
+      "at": "2026-11-30T01:14:23.419Z",
+      "type": "checks-red",
+      "batchId": "b110",
+      "prs": [
+        21061
+      ],
+      "sha": "cfa2d17a5bd17f1a208150020dce16eb882ced0f",
+      "detail": "Gate / CI, Gate / Quality, Unit Tests (9/16), Fast Quality Gates",
+      "failedChecks": [
+        {
+          "name": "Gate / CI",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Gate / Quality",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Unit Tests",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Fast Quality Gates",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "none",
+      "afterRerun": true,
+      "rerunChecks": [
+        "Gate / CI",
+        "Gate / Quality",
+        "Unit Tests",
+        "Fast Quality Gates"
+      ],
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46333617706"
+    },
+    {
+      "at": "2026-11-30T01:14:27.069Z",
+      "type": "culprit-found",
+      "batchId": "b110",
+      "prs": [
+        21061
+      ],
+      "sha": "cfa2d17a5bd17f1a208150020dce16eb882ced0f",
+      "detail": "Gate / CI, Gate / Quality, Unit Tests (9/16), Fast Quality Gates",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46333617706"
+    },
+    {
+      "at": "2026-11-30T01:19:26.705Z",
+      "type": "batch-started",
+      "batchId": "b111",
+      "prs": [
+        21119,
+        21456,
+        21383,
+        21491,
+        21537,
+        21542
+      ],
+      "sha": "bd063212d2f05a2843024c6c1883fd1008d51a5c",
+      "detail": "6 PR(s) on 458c9b1f5fac; window 6",
+      "labeledAt": {
+        "21119": "2026-11-28T21:02:22Z",
+        "21383": "2026-11-28T21:45:53Z",
+        "21456": "2026-11-28T21:26:43Z",
+        "21491": "2026-11-28T22:04:21Z",
+        "21537": "2026-11-28T22:10:12Z",
+        "21542": "2026-11-28T22:10:36Z"
+      },
+      "kind": "root",
+      "window": 6,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46333617706"
     }
   ],
-  "updatedAt": "2026-11-30T01:02:43.644Z",
-  "batchWindow": 6,
-  "laneStreak": 1
+  "updatedAt": "2026-11-30T01:19:29.067Z",
+  "batchWindow": 6
 }
