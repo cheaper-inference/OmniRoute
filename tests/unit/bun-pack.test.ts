@@ -26,11 +26,15 @@ function buildTarball(
     withBinOmniroute = true,
     withBinResetPassword = true,
     withDistFile = true,
+    withCompressionWorker = true,
+    withCompressionScope = true,
   }: {
     withPackageJson?: boolean;
     withBinOmniroute?: boolean;
     withBinResetPassword?: boolean;
     withDistFile?: boolean;
+    withCompressionWorker?: boolean;
+    withCompressionScope?: boolean;
   } = {}
 ): string {
   const stage = path.join(dir, "stage");
@@ -49,6 +53,14 @@ function buildTarball(
   }
   if (withDistFile) {
     fs.writeFileSync(path.join(pkgDir, "dist", "server.js"), "// stub\n");
+    const workerDir = path.join(pkgDir, "dist", "open-sse", "services", "compression");
+    fs.mkdirSync(workerDir, { recursive: true });
+    if (withCompressionWorker) {
+      fs.writeFileSync(path.join(workerDir, "compressionWorker.js"), "export {};\n");
+    }
+    if (withCompressionScope) {
+      fs.writeFileSync(path.join(workerDir, "package.json"), '{"type":"module"}\n');
+    }
   }
 
   const tarball = path.join(dir, "omniroute-test.tgz");
@@ -134,7 +146,7 @@ test("verifyTarball: a well-formed tarball passes and reports its dist/ entry co
   const tarball = buildTarball(dir);
 
   const distFiles = verifyTarball(tarball);
-  assert.equal(distFiles, 1);
+  assert.equal(distFiles, 6);
 });
 
 test("verifyTarball: a missing tarball path throws UsageError instead of crashing", (t) => {
@@ -183,5 +195,23 @@ test("verifyTarball: a tarball with an empty dist/ throws UsageError", (t) => {
   assert.throws(
     () => verifyTarball(tarball),
     (err: unknown) => err instanceof UsageError && /empty dist/.test(err.message)
+  );
+});
+
+test("verifyTarball rejects absent compression worker", (t) => {
+  const dir = mkTmpDir("bun-pack-no-worker-");
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  assert.throws(
+    () => verifyTarball(buildTarball(dir, { withCompressionWorker: false })),
+    /compressionWorker\.js/
+  );
+});
+
+test("verifyTarball rejects absent worker ESM scope", (t) => {
+  const dir = mkTmpDir("bun-pack-no-scope-");
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  assert.throws(
+    () => verifyTarball(buildTarball(dir, { withCompressionScope: false })),
+    /compression\/package\.json/
   );
 });
