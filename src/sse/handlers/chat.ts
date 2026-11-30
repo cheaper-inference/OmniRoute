@@ -424,6 +424,21 @@ function hasAgentGuardLiveTestExemption(options: {
   return options.forceLiveComboTest === true || options.agentGuardTrustedLiveTest === true;
 }
 
+/**
+ * Credential-selection allowances a combo target may carry: a transiently
+ * rate-limited provider, and the last target's same-model retry past the model
+ * lock its own first failure created.
+ */
+function comboTargetSelectionAllowances(target: {
+  allowRateLimitedConnection?: boolean;
+  allowModelLockedConnection?: boolean;
+}) {
+  return {
+    ...(target.allowRateLimitedConnection ? { allowRateLimitedConnections: true } : {}),
+    ...(target.allowModelLockedConnection ? { allowModelLockedConnections: true } : {}),
+  };
+}
+
 /** A combo target's traffic type: shadow targets meet the agent guard without recording state. */
 function trafficTypeOf(target: { trafficType?: "production" | "shadow" } | undefined) {
   return target?.trafficType;
@@ -2053,12 +2068,7 @@ async function handleSingleModelChat(
             reserveOAuthSession: true,
             ...(hasForcedConnection && !isCombo ? { explicitConnectionPin: true } : {}),
             ...(agy.on ? { reserveAntigravityLease: true, routingRequestId: agy.requestId } : {}),
-            ...(runtimeOptions.allowRateLimitedConnection
-              ? { allowRateLimitedConnections: true }
-              : {}),
-            ...(runtimeOptions.allowModelLockedConnection
-              ? { allowModelLockedConnections: true }
-              : {}),
+            ...comboTargetSelectionAllowances(runtimeOptions),
             ...(forceLiveComboTest
               ? { allowSuppressedConnections: true, bypassQuotaPolicy: true }
               : {}),
