@@ -11,6 +11,8 @@
 Every script is in `package.json`; these are the ones whose name does not tell the whole story:
 
 ```bash
+npm ci                             # Install locked dependencies with lifecycle hooks blocked
+npm run setup:dev                   # Prepare dev tools, sync .env, and install Husky hooks
 npm run lint                       # ESLint + the frozen suppressions file (what CI runs); 0 errors expected
 npm run typecheck:core             # only the files listed in tsconfig.typecheck-core.json; open-sse/ is check:open-sse-typecheck
 npm run typecheck:noimplicit:core  # strict check (no implicit any)

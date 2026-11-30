@@ -48,6 +48,7 @@ import {
   obtainTarball,
   packageRootFor,
   planGlobalInstall,
+  readSmokeOption,
   runSmokeNpm,
   sqliteBootFailure,
   stopChild,
@@ -416,7 +417,7 @@ async function main() {
     const packMb = (fs.statSync(tarball).size / 1024 / 1024).toFixed(1);
     if (packed) log(`packed in ${Math.round((Date.now() - packStarted) / 1000)}s (${packMb} MB)`);
     else log(`prebuilt tarball verified (${packMb} MB)`);
-    await verifyTarballDigest(tarball, process.env.OMNIROUTE_PACKED_TARBALL_SHA256);
+    await verifyTarballDigest(tarball, readSmokeOption(args, "--tarball-sha256"));
 
     // Each install tree is ~3 GB and this run builds two of them, side by side, plus the
     // ~275 MB tarball. On the v3.8.50 publish run that overflowed the runner disk mid-way
@@ -439,9 +440,9 @@ async function main() {
     const aPrefix = path.join(tmp, "a-prefix");
     const aData = path.join(tmp, "a-data");
     fs.mkdirSync(aData, { recursive: true });
-    const profile = process.env.OMNIROUTE_INSTALL_PROFILE ?? "ignore-scripts";
-    const previousProfile = process.env.OMNIROUTE_PREVIOUS_INSTALL_PROFILE ?? "default";
-    const requireNative = process.env.OMNIROUTE_INSTALL_UPGRADE_REQUIRE_NATIVE === "1";
+    const profile = readSmokeOption(args, "--install-profile") ?? "ignore-scripts";
+    const previousProfile = readSmokeOption(args, "--previous-install-profile") ?? "default";
+    const requireNative = args.includes("--require-native");
     npmInstallInto(aPrefix, tarball, "clean install", tmp, profile);
     const a = await bootAndProbe({
       prefix: aPrefix,

@@ -92,10 +92,16 @@ export function planGlobalInstall({ workDir, prefix, spec, profile, env = proces
   };
 }
 
-export function runSmokeNpm(args, options) {
-  const entry =
-    process.env.OMNIROUTE_SMOKE_NPM_CLI ??
-    (process.platform === "win32" ? resolveNpmCliEntry("npm-cli.js") : null);
+export function readSmokeOption(argv, flag) {
+  const index = argv.indexOf(flag);
+  if (index === -1) return undefined;
+  const value = argv[index + 1];
+  if (!value || value.startsWith("--")) throw new Error(`${flag} requires a value`);
+  return value;
+}
+
+export function runSmokeNpm(args, { npmCli, ...options }) {
+  const entry = npmCli ?? (process.platform === "win32" ? resolveNpmCliEntry("npm-cli.js") : null);
   if (!entry && process.platform === "win32") throw new Error("npm-cli.js could not be resolved");
   return spawnSync(entry ? process.execPath : "npm", entry ? [entry, ...args] : args, options);
 }
@@ -718,8 +724,9 @@ async function readSettingsDebugMode(baseUrl, cliToken) {
 
 async function main() {
   const ROOT = process.cwd();
+  const argv = process.argv.slice(2);
   const rootManifest = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
-  const expectedVersion = process.env.OMNIROUTE_PACKED_EXPECTED_VERSION || rootManifest.version;
+  const expectedVersion = readSmokeOption(argv, "--expected-version") ?? rootManifest.version;
   let prebuilt;
   try {
     prebuilt = resolvePrebuiltTarballOption();
@@ -757,9 +764,9 @@ async function main() {
       expectedName: rootManifest.name,
       expectedVersion,
     });
-    await verifyTarballDigest(tarball, process.env.OMNIROUTE_PACKED_TARBALL_SHA256);
-    const profile = process.env.OMNIROUTE_INSTALL_PROFILE ?? "ignore-scripts";
-    const driver = process.env.OMNIROUTE_PACK_BOOT_SQLITE ?? "sql.js";
+    await verifyTarballDigest(tarball, readSmokeOption(argv, "--tarball-sha256"));
+    const profile = readSmokeOption(argv, "--install-profile") ?? "ignore-scripts";
+    const driver = readSmokeOption(argv, "--sqlite-driver") ?? "sql.js";
     if (!["sql.js", "better-sqlite3"].includes(driver))
       throw new Error(`unknown SQLite profile: ${driver}`);
     if (driver === "sql.js" && process.platform === "win32") {
@@ -769,6 +776,7 @@ async function main() {
     const prefix = path.join(tmp, "prefix");
     const plan = planGlobalInstall({ workDir: tmp, prefix, spec: tarball, profile });
     const install = runSmokeNpm(plan.args, {
+      npmCli: readSmokeOption(argv, "--npm-cli"),
       cwd: plan.cwd,
       env: plan.env,
       encoding: "utf8",

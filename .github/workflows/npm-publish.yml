@@ -345,9 +345,9 @@ jobs:
         env:
           OMNIROUTE_PACKED_TARBALL: ${{ steps.pack.outputs.path }}
           OMNIROUTE_PACKED_TARBALL_SHA256: ${{ steps.pack.outputs.sha256 }}
-          OMNIROUTE_INSTALL_PROFILE: ignore-scripts
-          OMNIROUTE_PACK_BOOT_SQLITE: better-sqlite3
-        run: npm run check:pack-boot
+        run: |
+          npm run check:pack-boot -- --install-profile ignore-scripts --sqlite-driver better-sqlite3 \
+            --tarball-sha256 "$OMNIROUTE_PACKED_TARBALL_SHA256"
 
       # The boot-smoke above proves a CLEAN install boots. It does not prove the path that
       # actually broke us: installing over an existing version, where ~110 SQLite migrations
@@ -373,10 +373,9 @@ jobs:
         env:
           OMNIROUTE_PACKED_TARBALL: ${{ steps.pack.outputs.path }}
           OMNIROUTE_PACKED_TARBALL_SHA256: ${{ steps.pack.outputs.sha256 }}
-          OMNIROUTE_INSTALL_PROFILE: ignore-scripts
-          OMNIROUTE_PREVIOUS_INSTALL_PROFILE: default
-          OMNIROUTE_INSTALL_UPGRADE_REQUIRE_NATIVE: "1"
-        run: npm run check:install-upgrade
+        run: |
+          npm run check:install-upgrade -- --install-profile ignore-scripts --previous-install-profile default \
+            --require-native --tarball-sha256 "$OMNIROUTE_PACKED_TARBALL_SHA256"
 
       # WS1.3 (D2, v3.8.49 plan): STAGED publishing by default — `npm stage publish`
       # parks the exact bytes on the registry WITHOUT making them installable; the
@@ -473,14 +472,14 @@ jobs:
           OMNIROUTE_PACKED_EXPECTED_VERSION: ${{ needs.publish.outputs.version }}
           OMNIROUTE_PACKED_TARBALL: omniroute-${{ needs.publish.outputs.version }}.tgz
           OMNIROUTE_PACKED_TARBALL_SHA256: ${{ needs.publish.outputs.tarball_sha256 }}
-          OMNIROUTE_PACK_BOOT_SQLITE: better-sqlite3
         run: |
           set -euo pipefail
           npm install --prefix "$RUNNER_TEMP/npm-smoke" --ignore-scripts --no-audit --no-fund "npm@$NPM_VERSION"
           NPM_CLI="$RUNNER_TEMP/npm-smoke/node_modules/npm/bin/npm-cli.js"
           test "$(node "$NPM_CLI" --version)" = "$NPM_VERSION"
-          export OMNIROUTE_SMOKE_NPM_CLI="$NPM_CLI"
-          node "$NPM_CLI" run check:pack-boot
+          node "$NPM_CLI" run check:pack-boot -- --npm-cli "$NPM_CLI" \
+            --install-profile "$OMNIROUTE_INSTALL_PROFILE" --sqlite-driver better-sqlite3 \
+            --expected-version "$OMNIROUTE_PACKED_EXPECTED_VERSION" --tarball-sha256 "$OMNIROUTE_PACKED_TARBALL_SHA256"
 
       - name: Prove the checkout default and explicit developer setup
         if: matrix.profile == 'default' && matrix.npm == '12.2.3'
