@@ -4,6 +4,8 @@ import {
 } from "@omniroute/open-sse/config/providerRegistry";
 import { getSearchProvider } from "@omniroute/open-sse/config/searchRegistry.ts";
 import { resolveAntigravityModelId } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
+import { getAzureDeployments, isAzureOpenAIProvider } from "@/domain/azureDeployments";
+import { isModelExcludedByConnection } from "@/domain/connectionModelRules";
 import {
   getProviderModels,
   PROVIDER_ID_TO_ALIAS,
@@ -143,6 +145,26 @@ function collectModelsForConnections(
   }
 
   return Array.from(models.values());
+}
+
+/** Declared deployments define the connection catalog, with discovery enriching matching rows. */
+function applyAzureDeploymentPools(
+  modelsByConnection: Record<string, SyncedAvailableModel[]>,
+  activeConnections: Array<Record<string, unknown>>
+): Record<string, SyncedAvailableModel[]> {
+  const catalogs = { ...modelsByConnection };
+  for (const connection of activeConnections) {
+    if (!isAzureOpenAIProvider(connection.provider) || typeof connection.id !== "string") continue;
+    const data = connection.providerSpecificData as Record<string, unknown> | undefined;
+    const deployments = getAzureDeployments(data);
+    if (deployments.length === 0) continue;
+
+    const discovered = new Map(catalogs[connection.id]?.map((model) => [model.id, model]));
+    catalogs[connection.id] = deployments
+      .filter((id) => !isModelExcludedByConnection(id, data))
+      .map((id) => discovered.get(id) ?? { id, name: id, source: "imported" });
+  }
+  return catalogs;
 }
 
 export function enrichCursorCatalog(
@@ -360,7 +382,9 @@ async function loadConnectionCatalog(storedProviderId: string): Promise<Connecti
 
   return {
     models: collectModelsForConnections(
-      admitted.byConnection,
+      isAzureOpenAIProvider(storedProviderId)
+        ? applyAzureDeploymentPools(admitted.byConnection, connections)
+        : admitted.byConnection,
       activeConnections.map((connection) => connection.id)
     ),
     hasFreshConnection: activeConnections.some((connection) =>
@@ -526,7 +550,12 @@ export async function getAllActiveSyncedModels(
         // enumeration surfaces cannot see a model dispatch will accept.
         const syncedRows = unionRegistryDispatchModels(
           providerId,
-          collectModelsForConnections(modelsByConnection, connectionIds)
+          collectModelsForConnections(
+            isAzureOpenAIProvider(providerId)
+              ? applyAzureDeploymentPools(modelsByConnection, connections)
+              : modelsByConnection,
+            connectionIds
+          )
         );
         // The batched /v1/models listing must read the same operator endpoint
         // overrides as getActiveSyncedCatalog() (dispatch). Otherwise a model

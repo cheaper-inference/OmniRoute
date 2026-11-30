@@ -440,6 +440,87 @@ describe("provider reference comparison", () => {
   });
 });
 
+describe("docker-pulls refresh step", () => {
+  const badgePath = "docs/badges/docker-pulls.json";
+
+  it("writes the badge in release and stays clean in nightly when the displayed count is unchanged", async () => {
+    const root = tree({});
+    const written = await refreshDerived({
+      root,
+      only: ["docker-pulls"],
+      fetchDockerPullCounts: async () => ({ total: 2_119_712 }),
+    });
+    const step = written.steps.find((s) => s.id === "docker-pulls")!;
+    assert.equal(step.status, "changed");
+    assert.match(step.detail, /2119712.*2\.1M/);
+    assert.deepEqual(written.changedFiles, [badgePath]);
+    assert.equal(refreshExitCode(written, { check: false }), 0);
+
+    const json = read(root, badgePath)!;
+    assert.deepEqual(JSON.parse(json), {
+      schemaVersion: 1,
+      label: "docker pulls",
+      message: "2.1M",
+      color: "2496ED",
+      namedLogo: "docker",
+      cacheSeconds: 3600,
+    });
+    assert.ok(json.endsWith("\n"));
+
+    const nightly = await refreshDerived({
+      root,
+      profile: "nightly",
+      only: ["docker-pulls"],
+      fetchDockerPullCounts: async () => ({ total: 2_119_713 }),
+    });
+    const unchanged = nightly.steps.find((s) => s.id === "docker-pulls")!;
+    assert.equal(unchanged.status, "clean");
+    assert.match(unchanged.detail, /2119713.*2\.1M/);
+    assert.deepEqual(nightly.changedFiles, []);
+    assert.equal(read(root, badgePath), json);
+  });
+
+  it("skips the network-dependent step in check mode without calling the fetcher", async () => {
+    const root = tree({});
+    let fetchCalls = 0;
+    const result = await refreshDerived({
+      root,
+      check: true,
+      only: ["docker-pulls"],
+      fetchDockerPullCounts: async () => {
+        fetchCalls++;
+        return { total: 10 };
+      },
+    });
+    const step = result.steps.find((s) => s.id === "docker-pulls")!;
+    assert.equal(step.status, "skipped");
+    assert.match(step.detail, /requires network.*excluded from --check/);
+    assert.equal(fetchCalls, 0);
+    assert.deepEqual(result.changedFiles, []);
+    assert.equal(read(root, badgePath), null);
+    assert.equal(refreshExitCode(result, { check: true }), 0);
+  });
+
+  it("keeps the previous badge and exits 0 when Docker Hub is unreachable", async () => {
+    const previous = '{"schemaVersion":1,"label":"docker pulls","message":"2M","color":"2496ED"}\n';
+    const root = tree({ [badgePath]: previous });
+    const result = await refreshDerived({
+      root,
+      only: ["docker-pulls"],
+      fetchDockerPullCounts: async () => {
+        throw new Error("HTTP 503");
+      },
+    });
+    const step = result.steps.find((s) => s.id === "docker-pulls")!;
+    assert.equal(step.status, "skipped");
+    assert.equal(step.detail, `Docker Hub unreachable (HTTP 503): ${badgePath} kept as is`);
+    assert.equal(result.infraError, null);
+    assert.deepEqual(result.changedFiles, []);
+    assert.equal(read(root, badgePath), previous);
+    assert.equal(refreshExitCode(result, { check: false }), 0);
+  });
+});
+
 // Review findings (2026-11-13): the REAL gate plan lists the README mirrors' database row BEFORE
 // README.md. The refresh must still carry everything once, refresh .i18n-state.json and leave no
 // manual item — and must never certify a mirror that kept an old value, nor a stale locale.
@@ -447,13 +528,13 @@ describe("refreshDerived with the real gate plan (README + mirrors + state)", ()
   it("refreshes free-token figures in the source docs and their translated mirrors", async () => {
     const files = {
       "README.md":
-        '<img alt="~11.4B as others count · ~93M real"> +~6M behind regional identity verification',
+        '<img alt="~11.3B as others count · ~93M real"> +~6M behind regional identity verification',
       "docs/i18n/pt-BR/README.md":
-        '<img alt="~11.4B como outros contam · ~93M reais"> Arquivo de ~93MB.',
+        '<img alt="~11.3B como outros contam · ~93M reais"> Arquivo de ~93MB.',
       "docs/reference/FREE_TIERS.md":
-        "~93M real today. ~11.4B summed row by row, 98.6% from retired rows. +~6M behind regional identity verification",
+        "~93M real today. ~11.3B summed row by row, 98.6% from retired rows. +~6M behind regional identity verification",
       "docs/i18n/pt-BR/docs/reference/FREE_TIERS.md":
-        "~93M reais hoje. ~11.4B somados linha por linha, 98.6% de ofertas que já acabaram.",
+        "~93M reais hoje. ~11.3B somados linha por linha, 98.6% de ofertas que já acabaram.",
       "docs/getting-started/FREE-TIERS-GUIDE.md": "~93M real today.",
       "docs/i18n/pt-BR/docs/getting-started/FREE-TIERS-GUIDE.md": "~93M reais hoje.",
     };
@@ -465,7 +546,8 @@ describe("refreshDerived with the real gate plan (README + mirrors + state)", ()
       code: {
         ...snapshot.code,
         headlineSteady: 89_780_000,
-        rowSumTotal: 11_349_500_000,
+        rowSumTotal: 11_352_500_000,
+        rowSumTotalLabel: "~11.4B",
         rowSumRetiredShare: 0.9761,
       },
     };
@@ -478,11 +560,43 @@ describe("refreshDerived with the real gate plan (README + mirrors + state)", ()
     );
     for (const [file, before] of Object.entries(files)) {
       const after = before
-        .replace("~11.4B", "~11.3B")
+        .replace("~11.3B", "~11.4B")
         .replace("~93M", "~90M")
         .replace("98.6%", "97.6%");
       assert.equal(read(root, file), after, file);
     }
+  });
+
+  it("refreshes the starred README heading, the distant footnote and the full alt text in place", async () => {
+    const snapshot = loadFactsSnapshot();
+    assert.ok(snapshot);
+    const beforeBig = String(snapshot.code.rowSumTotalLabel);
+    const beforeReal = String(snapshot.code.headlineSteadyLabel);
+    const { formatTokenHeadline } = await import("../../scripts/check/check-docs-counts-sync.mjs");
+    const rowSumTotal = snapshot.code.rowSumTotal + 80_000_000;
+    const headlineSteady = snapshot.code.headlineSteady + 10_000_000;
+    const facts = { ...snapshot, code: { ...snapshot.code, headlineSteady, rowSumTotal } };
+    const before = [
+      `## ${beforeBig}\\* Free Tokens / Month Across Third-Party Free Tiers`,
+      "",
+      '<img alt="Free tokens a month: ' +
+        `${beforeBig} free tokens a month adding up every catalog row, ended offers included; ${beforeReal} a month counting each shared quota once.">`,
+      "",
+      "Body text. ".repeat(70),
+      "",
+      `<sub>\\* Sum of every row in the catalog, ended offers included, the way free-tier catalogs count. Counting each shared quota once, one account per provider reaches about ${beforeReal} a month today. [How we count →](docs/reference/FREE_TIERS.md#how-we-count)</sub>`,
+      "",
+    ].join("\n");
+    const root = tree({ "README.md": before });
+    const result = await refreshDerived({ root, only: ["numbers"], facts });
+    assert.equal(result.infraError, null);
+    assert.deepEqual(result.changedFiles, ["README.md"]);
+    assert.equal(
+      read(root, "README.md"),
+      before
+        .replaceAll(beforeBig, formatTokenHeadline(rowSumTotal))
+        .replaceAll(beforeReal, formatTokenHeadline(headlineSteady))
+    );
   });
 
   const REPO = path.resolve(import.meta.dirname, "../..");

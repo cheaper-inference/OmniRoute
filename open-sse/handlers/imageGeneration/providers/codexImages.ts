@@ -14,6 +14,8 @@
 
 import { randomUUID } from "crypto";
 import { getCodexClientVersion, getCodexUserAgent } from "../../../config/codexClient.ts";
+import { MAX_PROVIDER_COOLDOWN_MS, lockModel } from "../../../services/accountFallback.ts";
+import { parseCodexUsageLimitResetDelay } from "../../../services/retryAfterJson.ts";
 import { sanitizeErrorMessage } from "../../../utils/error.ts";
 import {
   isCodexChatGptModelAccessError,
@@ -42,6 +44,7 @@ type CodexImagesFailure = {
   error: unknown;
   logError: string;
   retryable: boolean;
+  quotaResetAtMs?: number;
 };
 type CodexImagesOutcome = CodexImagesSuccess | CodexImagesFailure;
 
@@ -55,11 +58,6 @@ const OUTPUT_MIME_BY_FORMAT: Readonly<Record<string, string>> = {
   webp: "image/webp",
 };
 const MAX_CODEX_IMAGES_PER_REQUEST = 10;
-
-/** GPT Image models are image-only: they are served by the Images routes, never a tool call. */
-export function isCodexImagesApiModel(model: unknown): boolean {
-  return typeof model === "string" && /^gpt-image-/i.test(model.trim());
-}
 
 /** `https://chatgpt.com/backend-api/codex/responses` -> `.../backend-api/codex/images/<route>`. */
 export function codexImagesUrl(responsesUrl: string, route: "generations" | "edits"): string {
@@ -114,6 +112,31 @@ function readImagesResponse(raw: string): CodexImagesOutcome {
   };
 }
 
+function getImageQuotaResetAtMs(status: number, raw: string): number | undefined {
+  if (status !== 429) return undefined;
+  const now = Date.now();
+  const delay = parseCodexUsageLimitResetDelay(raw, MAX_PROVIDER_COOLDOWN_MS);
+  return delay === null ? undefined : now + delay;
+}
+
+function recordImageQuotaCooldown(
+  provider: string,
+  model: string,
+  connectionId: unknown,
+  outcomes: CodexImagesOutcome[]
+): boolean {
+  if (typeof connectionId !== "string" || !connectionId) return false;
+  const now = Date.now();
+  const resetTimes = outcomes.map((outcome) =>
+    isFailure(outcome) ? (outcome.quotaResetAtMs ?? 0) : 0
+  );
+  const latestReset = Math.max(...resetTimes);
+  if (latestReset <= now) return false;
+  lockModel(provider, connectionId, model, "quota_exhausted", latestReset - now);
+  // A fan-out with a success or an ambiguous failure must not repeat paid work.
+  return resetTimes.every((reset) => reset > 0);
+}
+
 /**
  * Serve a Codex image generation or reference-image edit through the dedicated Images
  * routes. Called by handleCodexImageGeneration after its prompt, credential, and
@@ -127,6 +150,7 @@ export async function handleCodexImagesApi({
   body,
   token,
   workspaceId,
+  connectionId,
   requestedCount,
   referenceImages,
   startTime,
@@ -140,6 +164,7 @@ export async function handleCodexImagesApi({
   body: Record<string, unknown>;
   token: string;
   workspaceId: unknown;
+  connectionId?: unknown;
   requestedCount: number;
   referenceImages: Array<{ bytes: Buffer; mime?: string }>;
   startTime: number;
@@ -247,12 +272,14 @@ export async function handleCodexImagesApi({
         error: safeError,
         logError: "Codex Images upstream HTTP error",
         retryable: isCodexChatGptModelAccessError(response.status, raw, model),
+        quotaResetAtMs: getImageQuotaResetAtMs(response.status, raw),
       };
     }
     return readImagesResponse(raw);
   };
 
   const outcomes = await Promise.all(Array.from({ length: requestedCount }, () => fetchOne()));
+  const retryImageQuota = recordImageQuotaCooldown(provider, model, connectionId, outcomes);
 
   const collected: string[] = [];
   let created: number | null = null;
@@ -268,7 +295,7 @@ export async function handleCodexImagesApi({
         error: outcome.error,
         metadataError: outcome.logError,
         path: logPath,
-        ...(outcome.retryable ? { retryable: true } : {}),
+        ...(outcome.retryable || retryImageQuota ? { retryable: true } : {}),
       });
     }
     collected.push(...outcome.images);
