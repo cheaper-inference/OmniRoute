@@ -538,6 +538,7 @@ test("acceptance mirrors the Mergify merge_conditions of .mergify.yml", () => {
     "i18n Validation (all languages)",
     "SonarQube",
     "PR Coverage Comment",
+    "Impacted unit tests (TIA shadow)",
   ]);
   assert.equal(raw.checksTimeoutMinutes, 240);
 });

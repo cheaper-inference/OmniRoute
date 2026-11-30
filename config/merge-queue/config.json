@@ -35,7 +35,8 @@
     "Docs Lint (prose — advisory)",
     "i18n Validation (all languages)",
     "SonarQube",
-    "PR Coverage Comment"
+    "PR Coverage Comment",
+    "Impacted unit tests (TIA shadow)"
   ],
   "aggregateChecks": ["Gate / CI", "Gate / Quality"],
   "checksTimeoutMinutes": 240,

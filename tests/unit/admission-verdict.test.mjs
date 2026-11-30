@@ -134,10 +134,9 @@ for (const profile of ["ci", "quality"]) {
     assert.equal(run(needs, queueContext, profile).verdict, "PASS");
     for (const [id, rule] of Object.entries(policy.profiles[profile].jobs)) {
       if (rule.disposition !== "required") continue;
-      // The merge queue's base-check shards never apply to a pull request (a Mergify draft
-      // included): there a skip passes, and a failure, a cancel or a missing result still fail.
-      // The doc-pinned tests apply to a pull request without code, and this one carries code.
-      const applicable = !["omni-queue-base-check", "pr-without-code"].includes(rule.when);
+      // The doc-pinned tests apply to a pull request without code, and this one carries code:
+      // there a skip passes, and a failure, a cancel or a missing result still fail.
+      const applicable = rule.when !== "pr-without-code";
       for (const status of ["failure", "cancelled", "skipped", "pending"]) {
         const changed = structuredClone(needs);
         changed[id].result = status;
@@ -406,7 +405,7 @@ for (const profile of ["ci", "quality"]) {
     const ids = Object.keys(profilePolicy.jobs).sort();
     const independentAdvisories = profilePolicy.independentAdvisories ?? {};
     const independentIds = Object.keys(independentAdvisories);
-    assert.deepEqual(independentIds, profile === "ci" ? ["sonarqube"] : []);
+    assert.deepEqual(independentIds, profile === "ci" ? ["sonarqube"] : ["tia-shadow"]);
     for (const id of independentIds) {
       assert.ok(independentAdvisories[id].trim(), `${id}: independent advisory needs a reason`);
       assert.ok(!ids.includes(id), `${id}: independent advisory cannot also be an admission job`);
@@ -642,12 +641,20 @@ test("only a profile with the e2e-surface condition needs the E2E-surface flag",
   }
   const quality = needsFor("quality");
   delete quality.changes.outputs.e2eSurface;
-  quality["base-check-unit"].result = "skipped";
   assert.equal(run(quality, context, "quality").verdict, "PASS");
   // A quality-profile job that adopted the condition would need the flag too.
   const adopted = structuredClone(policy);
   adopted.profiles.quality.jobs["fast-gates"].when = "e2e-surface";
   assert.equal(run(quality, context, "quality", adopted).verdict, "FAIL");
+});
+
+test("the retired omni-queue-base-check condition is rejected, not silently accepted", () => {
+  // quality.yml's base-check-unit shards were its only user and left with the TIA step (C4).
+  const candidatePolicy = structuredClone(policy);
+  candidatePolicy.profiles.quality.jobs["fast-gates"].when = "omni-queue-base-check";
+  const result = run(needsFor("quality"), context, "quality", candidatePolicy);
+  assert.equal(result.verdict, "FAIL");
+  assert.ok(result.errors.includes("invalid job policy: fast-gates"));
 });
 
 test("the retired full-code-e2e condition is rejected, not silently accepted", () => {
