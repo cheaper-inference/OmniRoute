@@ -2,50 +2,15 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": {
-    "batchId": "b152",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b152-f7925f2e3b66",
-    "candidateSha": "f7925f2e3b6616dec24b237b22c884d54333a981",
-    "baseSha": "d0868de7904ed4d3c1195626cc3b8989a98e72da",
-    "treeSha": "3c43d26361c8efbe470db932e21b588700b427bf",
-    "prs": [
-      {
-        "n": 21780,
-        "head": "32647fcf9210b773d4a26fe8bd98513253078d92",
-        "title": "chore(ci): require protected approval for changes to the derived-refresh autoland guards",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-30T13:17:37Z"
-      },
-      {
-        "n": 21789,
-        "head": "20312e57e7a82c0fbed09e541a139ba8f77c2728",
-        "title": "feat(ci): let the derived-refresh autoland accept digit-only edits in the tier-flow images",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-30T13:17:44Z"
-      },
-      {
-        "n": 21802,
-        "head": "488a21a2c79aa1820ebbbb4d7ee5f81995603799",
-        "title": "feat(ci): keep the README reach numbers current from the site's public snapshot",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-30T13:17:50Z"
-      },
-      {
-        "n": 21797,
-        "head": "0c12027613a6d7588dfdfeb6bf293565d43c3c1f",
-        "title": "chore(docs): refresh generated agent-instruction files on release/v3.8.55",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-30T13:17:57Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-11-30T13:42:13.286Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "f7925f2e3b6616dec24b237b22c884d54333a981",
+      "ref": "omni-queue/release-v3.8.55/b152-f7925f2e3b66",
+      "status": "green",
+      "startedAt": "2026-11-30T13:42:13.286Z",
+      "signatures": []
+    },
     {
       "baseSha": "d0868de7904ed4d3c1195626cc3b8989a98e72da",
       "ref": "omni-queue/release-v3.8.55/b151-d0868de7904e",
@@ -108,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-11-30T09:32:50.657Z",
       "signatures": []
-    },
-    {
-      "baseSha": "9c922b4f71dce01f47a63f91b83d80f16389f982",
-      "ref": "omni-queue/release-v3.8.55/b128-9c922b4f71dc",
-      "status": "green",
-      "startedAt": "2026-11-30T08:28:47.928Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -141,45 +99,13 @@
   "counters": {
     "batchSeq": 152,
     "ciRuns": 158,
-    "landedPrs": 216,
-    "landedBatches": 82,
+    "landedPrs": 220,
+    "landedBatches": 83,
     "redBatches": 32,
     "bisections": 9,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-11-29T16:25:12.314Z",
-      "type": "flaky-rerun",
-      "batchId": "b99",
-      "prs": [
-        21459,
-        21479,
-        21405,
-        21473,
-        21403,
-        21450
-      ],
-      "sha": "b5584cce00e197912b793ea0674580ef08305850",
-      "detail": "re-running the failed jobs of b99 once (Gate / CI, E2E Tests (5/9)) before bisecting",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46283740438"
-    },
-    {
-      "at": "2026-11-29T16:59:35.984Z",
-      "type": "checks-red",
-      "batchId": "b99",
-      "prs": [
-        21459,
-        21479,
-        21405,
-        21473,
-        21403,
-        21450
-      ],
-      "sha": "b5584cce00e197912b793ea0674580ef08305850",
-      "detail": "Gate / CI, E2E Tests (5/9)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46286892236"
-    },
     {
       "at": "2026-11-29T16:59:35.985Z",
       "type": "bisect-split",
@@ -3249,12 +3175,35 @@
       ],
       "sha": "f7925f2e3b6616dec24b237b22c884d54333a981",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46434809649"
+    },
+    {
+      "at": "2026-11-30T14:04:32.338Z",
+      "type": "land-blessed",
+      "batchId": "b152",
+      "prs": [
+        21780,
+        21789,
+        21802,
+        21797
+      ],
+      "sha": "f7925f2e3b6616dec24b237b22c884d54333a981",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46434809649"
+    },
+    {
+      "at": "2026-11-30T14:04:35.571Z",
+      "type": "landed",
+      "batchId": "b152",
+      "prs": [
+        21780,
+        21789,
+        21802,
+        21797
+      ],
+      "sha": "f7925f2e3b6616dec24b237b22c884d54333a981",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46434809649"
     }
   ],
-  "updatedAt": "2026-11-30T14:04:29.081Z",
-  "batchWindow": 9,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-11-30T14:04:29.081Z"
-  }
+  "updatedAt": "2026-11-30T14:05:03.442Z",
+  "batchWindow": 9
 }
