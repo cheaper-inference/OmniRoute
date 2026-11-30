@@ -372,13 +372,20 @@ test("the drain budget fits inside the termination grace period", () => {
 
 /**
  * Every file reachable from this kustomization that defines an Ingress,
- * whether listed directly under `resources` or pulled in through a component.
+ * whether listed directly under `resources`, inherited from a directory
+ * resource such as ../../base, or pulled in through a component.
  */
 function ingressBearingPaths(dir: string, k: Kustomization): string[] {
   const found: string[] = [];
   for (const resource of k.resources ?? []) {
     const file = path.join(dir, resource);
-    if (!fs.statSync(path.join(REPO_ROOT, file)).isFile()) continue;
+    if (fs.statSync(path.join(REPO_ROOT, file)).isDirectory()) {
+      // A directory resource (e.g. ../../base) is itself a kustomization, so
+      // whatever it lists is inherited by this one.
+      const [loaded] = loadYaml<Kustomization>(path.join(file, "kustomization.yaml"));
+      found.push(...ingressBearingPaths(file, loaded));
+      continue;
+    }
     if (loadYaml<K8sDoc>(file).some((doc) => doc.kind === "Ingress")) found.push(file);
   }
   for (const component of k.components ?? []) {

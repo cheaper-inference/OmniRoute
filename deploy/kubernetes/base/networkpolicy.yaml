@@ -1,11 +1,11 @@
 # Default-deny ingress for the OmniRoute pod.
 #
-# This only does anything on a CNI that enforces NetworkPolicy. Calico, Cilium
-# and Weave do; flannel on its own does not, and k3s ships flannel by default,
-# so on a stock k3s box these objects are accepted and ignored. They are still
-# worth shipping: they cost nothing where they are inert, and they close the
-# gap on every cluster where they are not. The API key is required either way
-# (#21314) — this is defence in depth, not a replacement for it.
+# This only does anything where something enforces NetworkPolicy. Calico,
+# Cilium and Weave do. Plain flannel does not, but stock k3s runs its own
+# embedded policy controller (kube-router) next to flannel, so these ARE
+# enforced on a default k3s install unless it was started with
+# --disable-network-policy. The API key is required either way (#21314) — this
+# is defence in depth, not a replacement for it.
 #
 # Egress is deliberately not restricted. OmniRoute's whole job is calling
 # provider APIs on the internet, and a default-deny egress policy would need an

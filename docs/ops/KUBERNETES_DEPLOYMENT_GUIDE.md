@@ -261,8 +261,25 @@ Two audiences that differ this much do not fit in one Ingress resource, because
 they need different authentication. `deploy/kubernetes/overlays/k8s/ingress-split-example.yaml`
 shows the split: `/v1` and `/api/v1` on an API host protected by
 `REQUIRE_API_KEY=true`, and the dashboard on its own host behind an external
-identity provider (oauth2-proxy in the example). Swap it in for `ingress.yaml`
-in the overlay's `resources:` and set both hosts.
+identity provider (oauth2-proxy in the example). To use it, keep the
+`ingress-nginx` component enabled (it carries the controller's NetworkPolicy
+allowance), add `ingress-split-example.yaml` to the overlay's `resources:`, and
+delete the component's single Ingress with a patch, then set both hosts:
+
+```yaml
+resources:
+  - ../../base
+  - ingress-split-example.yaml
+components:
+  - ../../components/ingress-nginx
+patches:
+  - patch: |-
+      $patch: delete
+      apiVersion: networking.k8s.io/v1
+      kind: Ingress
+      metadata:
+        name: omniroute
+```
 
 The body-size annotation matters on the API Ingress specifically: it must not
 sit below `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` (50 MB default), or nginx returns
@@ -414,9 +431,15 @@ Before upgrading, either:
 - accept that the Ingress is now yours to manage, and remove it from the
   pruning scope of whatever applies these manifests.
 
-A plain `kubectl apply -k` without `--prune` leaves an existing Ingress alone —
-it simply stops updating it. That is the quiet case: nothing breaks today, and
-the next edit to `ingress.yaml` silently does not reach the cluster.
+A plain `kubectl apply -k` without `--prune` leaves an existing Ingress object
+alone, but it still installs the default-deny NetworkPolicy below. On a cluster
+that enforces it (stock k3s included), the controller in its own namespace can
+no longer reach the pod, and the retained Ingress stops serving. Keeping the
+Ingress out of the pruning scope is therefore not enough on its own: if you
+manage the Ingress yourself, also apply the matching controller allow policy
+(`networkpolicy-allow-ingress-nginx.yaml` or
+`networkpolicy-allow-ingress-traefik.yaml` from `deploy/kubernetes/components/`)
+before upgrading.
 
 ### A default-deny NetworkPolicy now ships in the base
 
@@ -425,9 +448,10 @@ the namespace, plus an allow for traffic from inside it on both ports (20128,
 and 20132 for the live WebSocket). Each ingress component brings the allow rule
 for its own controller.
 
-This only takes effect on a CNI that enforces NetworkPolicy — Calico, Cilium
-and Weave do. **k3s ships flannel, which does not**, so on a stock k3s box
-these objects are accepted and do nothing.
+This only takes effect where something enforces NetworkPolicy — Calico, Cilium
+and Weave do. Plain flannel does not, but **stock k3s enforces them**: it runs
+an embedded kube-router policy controller alongside flannel unless the server
+was started with `--disable-network-policy`.
 
 Where it is enforced, check two things after upgrading:
 
