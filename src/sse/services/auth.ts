@@ -3174,9 +3174,9 @@ export async function markAccountUnavailable(
     // connection, so getProviderCredentials keeps selecting it. Terminal states
     // (banned/expired/credits_exhausted) are unaffected — they are resolved below
     // via resolveTerminalConnectionStatus() and still take the connection out.
-    // NOTE: this first cut scopes the opt-out to the CONNECTION-level cooldown only;
-    // per-model lockout branches (per-model quota 403/404, codex scope) are left
-    // as-is — extending disableCooling to model lockout is a follow-up.
+    // The opt-out also covers model lockouts (accountFallback lockModel/lockExactModel/
+    // recordModelLockoutFailure/isModelLocked read isConnectionCoolingDisabled), the
+    // Codex child (codex/spark) cooldowns and the rate-limit manager's upstream pauses.
     const disableCooling = connProviderSpecificData.disableCooling === true;
     const claudeQuotaScope = readClaudeScope({ connectionId, provider, status, errorText, model });
     const isModelScopedClaudeQuota = claudeQuotaScope.scope === "model";
@@ -3769,6 +3769,18 @@ export async function markAccountUnavailable(
         errorCode: status,
       });
       return { shouldFallback: true, cooldownMs: modelCooldownMs };
+    }
+
+    // #2997 follow-up: an opted-out Codex account records the 429 for the operator
+    // but neither persists a child (codex/spark) cooldown nor locks the model.
+    if (provider === "codex" && status === 429 && disableCooling && conn) {
+      await updateProviderConnection(connectionId, {
+        lastError: errorMsg,
+        lastErrorType: providerErrorType,
+        lastErrorAt: new Date().toISOString(),
+        errorCode: status,
+      });
+      return { shouldFallback: true, cooldownMs: 0 };
     }
 
     // T09: Codex per-scope lockout (do not block the whole account globally).
