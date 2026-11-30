@@ -132,6 +132,8 @@ const ConfigSchema = z
         prefixes: z.number().int().min(1).max(4),
         stacked: z.number().int().min(1).max(4).optional(),
         secondSignal: z.boolean().optional(),
+        elimination: z.boolean().optional(),
+        suspectFirst: z.boolean().optional(),
       })
       .optional(),
     mode: z.enum(["shadow", "live"]),
@@ -854,6 +856,10 @@ const MUTATIONS = {
   "valid: parallel secondSignal on": (c) => (c.parallel = { prefixes: 3, secondSignal: true }),
   "valid: parallel secondSignal off": (c) => (c.parallel = { prefixes: 3, secondSignal: false }),
   "parallel secondSignal not a boolean": (c) => (c.parallel = { prefixes: 3, secondSignal: "yes" }),
+  "valid: parallel elimination on": (c) => (c.parallel = { prefixes: 3, elimination: true }),
+  "valid: parallel suspectFirst on": (c) => (c.parallel = { prefixes: 3, suspectFirst: true }),
+  "parallel elimination not a boolean": (c) => (c.parallel = { prefixes: 3, elimination: 1 }),
+  "parallel suspectFirst not a boolean": (c) => (c.parallel = { prefixes: 3, suspectFirst: "on" }),
   "valid: zero wait and zero retries": (c) => {
     c.batch.maxWaitMinutes = 0;
     c.infraRetries = 0;
