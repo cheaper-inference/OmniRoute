@@ -621,6 +621,11 @@ The rule applies to `README.md` and the other English documents listed in
 Changes to those documents may update only digits.
 Link and image targets (except same-document anchors), inline code, fenced code blocks, version
 numbers, and mixed alphanumeric tokens of at least 16 characters must stay intact.
+The hand-drawn SVGs `public/images/tier-flow-dark.svg` and `public/images/tier-flow-light.svg`
+permit digit changes only inside single-line text nodes and quoted `aria-label` values.
+Lines inside a comment, a CDATA section, a script or a style block of those images are never editable.
+The same refusal reasons apply, including `doc-not-digits-only:<path>`, `base-doc-*:<path>`,
+`doc-diff-base-mismatch:<path>`, and `doc-diff-base-unavailable`.
 The script checks each document against its content at the exact base SHA.
 If the merge base differs, the document must have identical content at both SHAs.
 Changes to donation addresses and referral links require explicit human approval to land.
