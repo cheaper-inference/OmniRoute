@@ -62,6 +62,10 @@ const IGNORE_FROM_CODE = new Set([
   // scripts/ci/docker-image-complete.mjs (#18749). Lets tests set 0; a CI-script tuning knob
   // with a built-in default, never OmniRoute runtime config.
   "DOCKER_IMAGE_COMPLETE_RETRY_DELAY_MS",
+  // Sentinel values scripts/ci/platform-install-smoke.mjs passes through with-env.mjs to its
+  // child process to prove the assignments arrive; test-only, never OmniRoute config.
+  "SMOKE_A",
+  "SMOKE_B",
   // Agent environment / system execution paths.
   "PROJECT_ROOT",
   "ARTIFACTS_DIR",
