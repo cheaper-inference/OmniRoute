@@ -186,10 +186,16 @@ export class CompressionWorkerPool {
     this.spawnWorker =
       workerFactory ??
       (() => {
-        // The worker is colocated after the build. Let Node open the installed path
-        // directly instead of letting Turbopack resolve it in the bundle's module graph.
+        const workerFile = resolveWorkerFile();
+        // A stripped installation is a structural fault. Catch it before allocating a thread.
+        if (!existsSync(workerFile)) {
+          const error = new Error("compression worker entrypoint missing") as NodeJS.ErrnoException;
+          error.code = "ERR_MODULE_NOT_FOUND";
+          throw error;
+        }
+        // Preserve Reflect.construct to avoid Next/Turbopack statically tracing the worker.
         const options = { resourceLimits: { maxOldGenerationSizeMb: this.maxOldGenerationSizeMb } };
-        return Reflect.construct(Worker, [resolveWorkerFile(), options]) as Worker;
+        return Reflect.construct(Worker, [workerFile, options]) as Worker;
       });
   }
 
@@ -203,8 +209,8 @@ export class CompressionWorkerPool {
       // Without this the pool fails open silently forever after the one startup
       // warn — exactly the invisibility that let issue #2 leak for hours.
       const reason = "compression pool broken (worker spawn failed)";
-      notifyCompressionFailOpen(reason);
-      return Promise.reject(new CompressionWorkerError(reason, true));
+      // A broken worker path must never trigger CPU-intensive in-process retries.
+      return Promise.reject(new CompressionWorkerError(reason, false));
     }
     return new Promise((resolve, reject) => {
       this.queue.push({
@@ -240,16 +246,25 @@ export class CompressionWorkerPool {
     slot.worker.on("message", (message: CompressionWorkerMessage) =>
       this.handleMessage(slot, message)
     );
-    slot.worker.on("error", (error) =>
+    slot.worker.on("error", (error) => {
+      const structural = isStructuralSpawnFailure(error);
+      if (structural && !this.broken) {
+        // Missing modules may be reported asynchronously after new Worker succeeds.
+        this.broken = true;
+        const reason = "compression worker module failure: " + errorText(error);
+        notifyCompressionFailOpen(reason);
+        // Pending requests hold entire bodies: drain them without retrying on the main thread.
+        for (const queued of this.queue.splice(0)) {
+          queued.reject(new CompressionWorkerError(reason, false));
+        }
+      }
       this.fail(
         slot,
-        `worker error: ${errorText(error)}`,
-        // A worker that exhausted its private heap already proved this payload is
-        // unsafe to retry on the gateway's main isolate. Fail open instead of
-        // recreating the same host-OOM condition in-process.
-        !isWorkerOutOfMemory(error)
-      )
-    );
+        "worker error: " + errorText(error),
+        // A structurally broken worker and a worker OOM cannot safely retry in-process.
+        !structural && !isWorkerOutOfMemory(error)
+      );
+    });
     slot.worker.on("exit", (code) => {
       if (this.workers.has(slot)) this.fail(slot, `worker exit code ${code}`);
     });
@@ -278,7 +293,7 @@ export class CompressionWorkerPool {
       // reject as retryable and let the caller preserve compression in-process.
       if (stranded) {
         for (const job of this.queue.splice(0)) {
-          job.reject(new CompressionWorkerError(reason, true));
+          job.reject(new CompressionWorkerError(reason, !structural));
         }
       }
       return null;
