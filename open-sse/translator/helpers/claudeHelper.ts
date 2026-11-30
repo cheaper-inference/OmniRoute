@@ -9,8 +9,9 @@ import { getModelTargetFormat } from "../../config/providerModels.ts";
 import { NON_ANTHROPIC_THINKING_PLACEHOLDER } from "../../utils/reasoningPlaceholder.ts";
 import { sanitizeToolId } from "./schemaCoercion.ts";
 import { isRestoredClaudeThinkingBlock } from "../../services/claudeThinkingStore.ts";
-import { getThinkingReplayOverride } from "./thinkingReplayMode.ts";
+import { getThinkingReplayOverride, type ThinkingReplayMode } from "./thinkingReplayMode.ts";
 import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
+import { unpairedClaudeToolResultText } from "./claudeToolResultText.ts";
 
 /**
  * The DEFAULT blob is a real encrypted thought from an unrelated
@@ -72,21 +73,57 @@ export function disableManualThinkingWithoutFinalBlock(body: ClaudeRequestBody):
   dropClearThinkingEdits(body);
 }
 
-function dropUnsignedAnthropicThinking(body: ClaudeRequestBody): void {
+function dropAssistantThinking(
+  body: ClaudeRequestBody,
+  shouldDrop: (block: ClaudeContentBlock, historical: boolean) => boolean
+): boolean {
   const messages = body.messages;
-  if (!Array.isArray(messages)) return;
+  if (!Array.isArray(messages)) return false;
   const latest = lastAssistantIndex(messages);
+  let changed = false;
   for (let k = messages.length - 1; k >= 0; k--) {
     const msg = messages[k];
     if (!msg || msg.role !== "assistant" || !Array.isArray(msg.content)) continue;
-    const historical = k !== latest;
-    const unsigned = (b: ClaudeContentBlock) => isUnsignedAnthropicThinking(b, historical);
-    if (!msg.content.some(unsigned)) continue;
-    const kept = msg.content.filter((b) => !unsigned(b));
+    const drop = (block: ClaudeContentBlock) => shouldDrop(block, k !== latest);
+    if (!msg.content.some(drop)) continue;
+    changed = true;
+    const kept = msg.content.filter((block) => !drop(block));
     if (kept.length) msg.content = kept;
     else messages.splice(k, 1);
   }
+  return changed;
+}
+
+function dropUnsignedAnthropicThinking(body: ClaudeRequestBody): void {
+  dropAssistantThinking(body, isUnsignedAnthropicThinking);
   disableManualThinkingWithoutFinalBlock(body);
+}
+
+function hasOpaqueThinking(block: ClaudeContentBlock): boolean {
+  return (
+    block?.type === "redacted_thinking" ||
+    (block?.type === "thinking" &&
+      typeof block.signature === "string" &&
+      block.signature.length > 0)
+  );
+}
+
+/** A compatible node can expose another model family using the Messages API. */
+export function dropIncompatibleClaudeThinking(
+  body: ClaudeRequestBody,
+  provider: string | null,
+  model: string | null,
+  replayOverride?: ThinkingReplayMode | null
+): void {
+  if (!provider?.startsWith("anthropic-compatible-") || !model) return;
+  const modelId = model.slice(model.lastIndexOf("/") + 1).trim();
+  if (/(?:^|\.)claude-/i.test(modelId)) return;
+
+  const override =
+    replayOverride === undefined ? getThinkingReplayOverride(provider, model) : replayOverride;
+  if (override !== null) return;
+
+  if (dropAssistantThinking(body, hasOpaqueThinking)) disableManualThinkingWithoutFinalBlock(body);
 }
 
 export { NON_ANTHROPIC_THINKING_PLACEHOLDER } from "../../utils/reasoningPlaceholder.ts";
@@ -352,14 +389,7 @@ export function fixToolUseOrdering(messages: ClaudeMessage[]): ClaudeMessage[] {
         continue;
       }
 
-      const serialized =
-        typeof block.content === "string"
-          ? block.content
-          : (JSON.stringify(block.content ?? "") ?? "");
-      otherContent.push({
-        type: "text",
-        text: `[Unpaired tool result ${toolUseId || "unknown"}]\n${serialized}`,
-      });
+      otherContent.push(unpairedClaudeToolResultText(toolUseId, block.content));
     }
 
     const pairedResults = [...validIds].map(
@@ -787,6 +817,7 @@ export function prepareClaudeRequest(
     filtered = fixToolUseOrdering(filtered);
 
     body.messages = filtered;
+    dropIncompatibleClaudeThinking(body, provider, model, thinkingReplayOverride);
 
     // Check if thinking is enabled AND last message is from user
     const lastMessage = filtered[filtered.length - 1];
