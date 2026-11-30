@@ -377,10 +377,16 @@ export default function UsageAnalytics() {
         <StatCard
           icon="payments"
           label={t("estCost")}
-          value={<AnimatedNumber value={s.totalCost} format={fmtCost} integer={false} />}
+          value={
+            <AnimatedNumber
+              value={s.totalCost}
+              format={(value) => fmtCost(value, locale)}
+              integer={false}
+            />
+          }
           tooltip={
             s.totalCost !== undefined && s.totalCost !== null
-              ? `$${Number(s.totalCost).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 6 })}`
+              ? `cost : ${fmtCost(s.totalCost, locale, { minimumFractionDigits: 2, maximumFractionDigits: 6 })}`
               : undefined
           }
           color="text-warning"
@@ -426,9 +432,9 @@ export default function UsageAnalytics() {
               {
                 icon: "request_quote",
                 label: t("perfCostReq"),
-                value: fmtCost(costPerReq),
+                value: fmtCost(costPerReq, locale),
                 tooltip: costPerReq
-                  ? `cost : $${Number(costPerReq).toLocaleString(undefined, { minimumFractionDigits: 4, maximumFractionDigits: 6 })}`
+                  ? `cost : ${fmtCost(costPerReq, locale, { minimumFractionDigits: 4, maximumFractionDigits: 6 })}`
                   : undefined,
                 color: "text-warning",
               },
