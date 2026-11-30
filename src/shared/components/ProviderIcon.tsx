@@ -162,6 +162,7 @@ const KNOWN_SVGS = new Set([
   "nomic",
   "notrack-web",
   "novita",
+  "nous-research",
   "nube",
   "nvidia",
   "ollama",
