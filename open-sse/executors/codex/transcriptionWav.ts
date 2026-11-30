@@ -64,5 +64,5 @@ async function decodePcm(input: ArrayBuffer, signal: AbortSignal): Promise<Buffe
 
 export async function convertCodexTranscriptionWav(file: File, signal: AbortSignal): Promise<File> {
   const pcm = await decodePcm(await file.arrayBuffer(), signal);
-  return new File([wavHeader(pcm.length), pcm], "audio.wav", { type: "audio/wav" });
+  return new File([wavHeader(pcm.length), new Uint8Array(pcm)], "audio.wav", { type: "audio/wav" });
 }
