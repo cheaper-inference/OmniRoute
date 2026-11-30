@@ -9,7 +9,7 @@
 
 import { getProviderAlias } from "@/shared/constants/providers";
 import { isLoopbackNodeHost } from "@/shared/network/loopbackNodeHost";
-import { isCustomSpeechModel } from "@/shared/utils/customSpeechModel";
+import { isCustomSpeechModel } from "./customSpeechModel.ts";
 import { hasUnsafeModelIdSyntax } from "../utils/modelIdSafety.ts";
 import { RENDERHOUR_SPEECH_PROVIDER } from "./providers/registry/renderhour/mediaModels.ts";
 import {

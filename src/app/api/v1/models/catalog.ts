@@ -25,7 +25,7 @@ import {
   getAllAudioModels,
   getSpeechProviderForConnection,
 } from "@omniroute/open-sse/config/audioRegistry";
-import { isCustomSpeechModel, SPEECH_ENDPOINT } from "@/shared/utils/customSpeechModel";
+import { isCustomSpeechModel, SPEECH_ENDPOINT } from "@omniroute/open-sse/config/customSpeechModel";
 import { getAllModerationModels } from "@omniroute/open-sse/config/moderationRegistry";
 import { getAllVideoModels } from "@omniroute/open-sse/config/videoRegistry";
 import { getAllMusicModels } from "@omniroute/open-sse/config/musicRegistry";
