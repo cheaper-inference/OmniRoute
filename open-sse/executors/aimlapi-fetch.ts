@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { parseAndValidatePublicUrl } from "@/shared/network/outboundUrlGuard";
+import { parseAndValidatePublicUrl } from "../utils/remoteMediaFetch.ts";
 import { AIMLAPI_TOOLBOX_URL } from "../config/aimlapiToolbox.ts";
 import type { WebFetchCredentials, WebFetchFormat, WebFetchResult } from "../handlers/webFetch.ts";
 import { aimlapiCompletedRunSchema, aimlapiToolRequest } from "../utils/aimlapiToolbox.ts";
