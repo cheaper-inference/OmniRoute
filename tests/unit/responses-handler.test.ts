@@ -9,6 +9,7 @@ const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-responses
 process.env.DATA_DIR = TEST_DATA_DIR;
 
 const core = await import("../../src/lib/db/core.ts");
+const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
 const { handleResponsesCore } = await import("../../open-sse/handlers/responsesHandler.ts");
 
 const originalFetch = globalThis.fetch;
@@ -134,6 +135,16 @@ async function resetStorage() {
   fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
 }
 
+async function kimiCodingCredentials(): Promise<ProviderCredentials> {
+  const apiKey = "fixture-kimi-responses";
+  const connection = await createProviderConnection({
+    provider: "kimi-coding-apikey",
+    authType: "apikey",
+    apiKey,
+  });
+  return { connectionId: String(connection.id), apiKey };
+}
+
 async function invokeResponsesCore({
   body,
   provider = "openai",
@@ -248,6 +259,7 @@ test("handleResponsesCore preserves Kimi K3 reasoning through provider translati
     body,
     provider: "kimi-coding-apikey",
     model: "k3-256k",
+    credentials: await kimiCodingCredentials(),
   });
   assert.deepEqual(coding.call.body.messages?.[1]?.content?.[0], {
     type: "thinking",
@@ -271,6 +283,7 @@ test("handleResponsesCore maps unsupported Kimi K3 xhigh effort to max", async (
     },
     provider: "kimi-coding-apikey",
     model: "k3-256k",
+    credentials: await kimiCodingCredentials(),
   });
 
   assert.equal(result.success, true);
