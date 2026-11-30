@@ -131,6 +131,7 @@ const ConfigSchema = z
       .strictObject({
         prefixes: z.number().int().min(1).max(4),
         stacked: z.number().int().min(1).max(4).optional(),
+        secondSignal: z.boolean().optional(),
       })
       .optional(),
     mode: z.enum(["shadow", "live"]),
@@ -850,6 +851,9 @@ const MUTATIONS = {
   "parallel without prefixes": (c) => (c.parallel = {}),
   "parallel with an unknown key": (c) => (c.parallel = { prefixes: 2, stack: 2 }),
   "parallel not an object": (c) => (c.parallel = 3),
+  "valid: parallel secondSignal on": (c) => (c.parallel = { prefixes: 3, secondSignal: true }),
+  "valid: parallel secondSignal off": (c) => (c.parallel = { prefixes: 3, secondSignal: false }),
+  "parallel secondSignal not a boolean": (c) => (c.parallel = { prefixes: 3, secondSignal: "yes" }),
   "valid: zero wait and zero retries": (c) => {
     c.batch.maxWaitMinutes = 0;
     c.infraRetries = 0;

@@ -107,6 +107,14 @@ export function advanceBisection(bisect, result) {
     culprit = current[0];
     culprits = [...culprits, culprit];
     const leftover = rest.flat();
+    if (bisect.secondRed !== undefined) {
+      return finish(bisect, leftoverAfterCulprit(leftover, bisect.secondRed, culprit), {
+        land,
+        culprit,
+        culprits,
+        landed,
+      });
+    }
     segments = leftover.length ? [leftover] : [];
   } else {
     segments = [...splitHalves(current), ...rest];
@@ -206,6 +214,124 @@ export function afterRound(bisect, segment, { green, red }, runs) {
     steps: bisect.steps + runs,
     knownRed: suspects.map((pr) => pr.n),
   };
+}
+
+// ─────────────── second culprit signal (config.parallel.secondSignal, M6b) ───────────────
+//
+// A decided round reads only its first red prefix. A LARGER red prefix that failed a check the
+// first red prefix ran and passed says more: something between the two prefixes breaks that check,
+// a second culprit the first one does not explain. The range between them is then kept as its own
+// segment (`secondRed`), and once the first culprit is out it is known red on the tip (a round
+// narrows it at once) instead of being merged into the leftover and found red again by a run of
+// its own. It only orders the next candidates: nothing lands untested and a PR is still blamed
+// only after its own red run. Anything doubtful (a timeout, an infrastructure failure, a check
+// the first red prefix had not concluded) gives no signal: the round is settled as without it.
+
+/**
+ * True when `probe` carries the check names a second signal is read from (tick processRound with
+ * config.parallel.secondSignal): failed by a plain `failure`, and passed.
+ */
+function readableProbe(probe) {
+  return (
+    probe?.status === "red" &&
+    Array.isArray(probe.failedChecks) &&
+    probe.failedChecks.length > 0 &&
+    Array.isArray(probe.passedChecks)
+  );
+}
+
+/**
+ * The second signal of a round decided at its first red prefix `red`: the smallest larger red
+ * prefix that failed a check the first red prefix concluded with success (`checks`, its names).
+ * Null when there is none, or as soon as one larger red prefix is doubtful: it carries no
+ * readable checks, or it failed a check the first red prefix neither failed nor passed.
+ * @param {{size: number, status: string, failedChecks?: string[], passedChecks?: string[]}[]} probes
+ * @param {number} red
+ * @returns {{size: number, checks: string[]} | null}
+ */
+export function secondSignal(probes, red) {
+  const first = probes.find((p) => p.size === red);
+  if (!readableProbe(first)) return null;
+  const failedFirst = new Set(first.failedChecks);
+  const passedFirst = new Set(first.passedChecks);
+  const larger = probes
+    .filter((p) => p.size > red && p.status === "red")
+    .sort((a, b) => a.size - b.size);
+  for (const probe of larger) {
+    if (!readableProbe(probe)) return null;
+    const fresh = probe.failedChecks.filter((name) => !failedFirst.has(name));
+    if (fresh.some((name) => !passedFirst.has(name))) return null;
+    if (fresh.length) return { size: probe.size, checks: fresh };
+  }
+  return null;
+}
+
+/**
+ * `bisect` with `range` (consecutive PRs of its segments) marked as `secondRed`: the segment
+ * holding the range's last PR is cut right after it, so the range ends a segment.
+ * @param {BisectState} bisect
+ * @param {PrRef[]} range
+ * @returns {BisectState}
+ */
+export function markSecondRed(bisect, range) {
+  if (!Array.isArray(range) || range.length === 0) {
+    throw new Error("markSecondRed: empty range");
+  }
+  const last = range.at(-1).n;
+  const segments = bisect.segments.flatMap((segment) => {
+    const i = segment.findIndex((pr) => pr.n === last);
+    return i < 0 || i === segment.length - 1
+      ? [segment]
+      : [segment.slice(0, i + 1), segment.slice(i + 1)];
+  });
+  return { ...bisect, segments, secondRed: range.map((pr) => pr.n) };
+}
+
+/** `bisect` without its secondRed mark (unchanged when it has none). */
+export function withoutSecondRed(bisect) {
+  if (!bisect || bisect.secondRed === undefined) return bisect;
+  const copy = { ...bisect };
+  delete copy.secondRed;
+  return copy;
+}
+
+/**
+ * The segments after a culprit when a second signal is pending (`secondRed`): what is left up to
+ * the range's last PR is known red (it holds the whole range, on a tip that holds everything
+ * before it but the culprit), the rest is one more segment. When the leftover lost a PR of the
+ * range, or the culprit is one of them, the signal no longer holds: one segment, as without it.
+ * @param {PrRef[]} leftover
+ * @param {number[]} secondRed
+ * @param {PrRef} culprit
+ * @returns {{segments: PrRef[][], knownRed?: number[]}}
+ */
+function leftoverAfterCulprit(leftover, secondRed, culprit) {
+  const whole = { segments: leftover.length ? [leftover] : [] };
+  if (!Array.isArray(secondRed) || !secondRed.length || secondRed.includes(culprit.n)) return whole;
+  const end = leftover.findIndex((pr) => pr.n === secondRed.at(-1));
+  if (end < 0) return whole;
+  const head = leftover.slice(0, end + 1);
+  if (!secondRed.every((n) => head.some((pr) => pr.n === n))) return whole;
+  const tail = leftover.slice(end + 1);
+  return {
+    segments: tail.length ? [head, tail] : [head],
+    knownRed: head.map((pr) => pr.n),
+  };
+}
+
+/** advanceBisection's result for `next` (segments and an optional knownRed), secondRed spent. */
+function finish(bisect, next, { land, culprit, culprits, landed }) {
+  if (next.segments.length === 0) return { bisect: null, land, culprit, next: null };
+  const advanced = {
+    ...withoutSecondRed(bisect),
+    segments: next.segments,
+    culprits,
+    landed,
+    steps: bisect.steps + 1,
+  };
+  if (next.knownRed) advanced.knownRed = next.knownRed;
+  else delete advanced.knownRed;
+  return { bisect: advanced, land, culprit, next: next.segments[0] };
 }
 
 /** True when `prs` is exactly the set `knownRed` names (same PRs, same order). */
