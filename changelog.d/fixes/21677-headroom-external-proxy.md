@@ -1,0 +1,1 @@
+- **fix(headroom):** OmniRoute reuses a healthy Headroom proxy it did not start. (thanks @mj10612)

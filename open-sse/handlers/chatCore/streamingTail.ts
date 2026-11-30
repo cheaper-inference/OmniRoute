@@ -5,6 +5,7 @@ import {
 import { readStreamBuyerCost } from "../../utils/buyerCostMicro.ts";
 import { inheritEmptyTurnPolicy } from "../../utils/emptyTurnPolicy.ts";
 import { getCodexClientSessionId } from "../../config/codexIdentity.ts";
+import { getSourcedTokenLimit } from "../../services/contextManager.ts";
 import { modelAfterFamilyFallback } from "../../services/modelFamilyFallbackPolicy.ts";
 import {
   noteCodexTurnStateProvenance,
@@ -406,6 +407,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     providerHeaders: providerResponse.headers,
     provider,
     model: responseModel,
+    contextWindow: getSourcedTokenLimit(provider, currentModel),
     pendingRequestId,
     compressionResponseMeta,
     comboStrategy,

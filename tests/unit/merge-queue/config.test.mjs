@@ -100,11 +100,18 @@ const ConfigSchema = z
     flakyReruns: z.number().int().min(0).max(1).default(1),
     // optional: checks whose failure a re-run cannot change (classified without the re-run)
     deterministicChecks: z.array(z.string().trim().min(1)).refine(unique).default([]),
+    confirmedRetryChecks: z.array(z.string().trim().min(1)).refine(unique).default([]),
     preferGreenPrChecks: z.boolean(),
     prGreenCheck: z.string().trim().min(1),
     // optional: PR-level checks that must be green on a PR's head before it enters a batch
     prChecksRequired: z.array(z.string().trim().min(1)).refine(unique).default([]),
+    // optional: validation reuse (M9) and declared dependencies (X.1), both off when left out
+    reuse: z
+      .strictObject({ enabled: z.boolean(), maxAgeMinutes: z.number().int().min(1).max(1440) })
+      .optional(),
+    dependsOn: z.boolean().optional(),
     protectedPaths: z.array(z.string().trim().min(1)).min(1).refine(unique),
+    protectedSurfaceFromBase: z.boolean().optional(),
     // optional: the hotfix lane and the base-repair lane, each selected by its own label;
     // maxConsecutive (optional): the most hotfix batches in a row
     lanes: z
@@ -114,9 +121,20 @@ const ConfigSchema = z
         maxConsecutive: z.number().int().min(1).optional(),
       })
       .optional(),
+    // optional: how many cumulative prefixes one bisection round tests at once (1 = serial)
+    parallel: z
+      .strictObject({
+        prefixes: z.number().int().min(1).max(4),
+        stacked: z.number().int().min(1).max(4).optional(),
+      })
+      .optional(),
     mode: z.enum(["shadow", "live"]),
     // optional: who performs the queue's comments, label removals and issue writes
     voice: z.enum(["app", "owner"]).default("app"),
+    // optional: labeled PRs a tick reads at once (default 4, pool.mjs)
+    snapshotConcurrency: z.number().int().min(1).max(10).optional(),
+    // optional: with a candidate in flight, read every labeled PR or only the batch's
+    inFlightSnapshot: z.enum(["full", "batch"]).optional(),
   })
   .refine((c) => c.label !== c.protectedApprovalLabel)
   .refine(
@@ -413,7 +431,7 @@ test("lanes: optional, default none; two label names distinct from the queue's o
   assert.deepEqual(raw.lanes, {
     hotfixLabel: "omni-queue-hotfix",
     baseRepairLabel: "omni-queue-base-repair",
-    maxConsecutive: 2,
+    maxConsecutive: 3,
   });
   assert.deepEqual(loadConfig().lanes, raw.lanes);
   const absent = clone();
@@ -762,10 +780,33 @@ const MUTATIONS = {
   "valid: windowFloor equal to minSize": (c) => (c.batch.windowFloor = c.batch.minSize),
   "valid: onRed left out (default halve)": (c) => delete c.batch.onRed,
   "valid: onRed halve": (c) => (c.batch.onRed = "halve"),
+  "valid: parallel left out (serial halves)": (c) => delete c.parallel,
+  "valid: parallel with 1 prefix": (c) => (c.parallel = { prefixes: 1 }),
+  "valid: parallel with 4 prefixes": (c) => (c.parallel = { prefixes: 4 }),
+  "valid: parallel stacked 1": (c) => (c.parallel = { prefixes: 1, stacked: 1 }),
+  "valid: parallel stacked 4": (c) => (c.parallel = { prefixes: 2, stacked: 4 }),
+  "parallel stacked 5": (c) => (c.parallel = { prefixes: 1, stacked: 5 }),
+  "parallel stacked 0": (c) => (c.parallel = { prefixes: 1, stacked: 0 }),
+  "parallel stacked without prefixes": (c) => (c.parallel = { stacked: 2 }),
+  "parallel with 5 prefixes": (c) => (c.parallel = { prefixes: 5 }),
+  "parallel with 0 prefixes": (c) => (c.parallel = { prefixes: 0 }),
+  "parallel with a fractional count": (c) => (c.parallel = { prefixes: 2.5 }),
+  "parallel without prefixes": (c) => (c.parallel = {}),
+  "parallel with an unknown key": (c) => (c.parallel = { prefixes: 2, stack: 2 }),
+  "parallel not an object": (c) => (c.parallel = 3),
   "valid: zero wait and zero retries": (c) => {
     c.batch.maxWaitMinutes = 0;
     c.infraRetries = 0;
   },
+  "valid: snapshotConcurrency left out (default 4)": (c) => delete c.snapshotConcurrency,
+  "valid: snapshotConcurrency 1 (one PR at a time)": (c) => (c.snapshotConcurrency = 1),
+  "valid: snapshotConcurrency 10": (c) => (c.snapshotConcurrency = 10),
+  "invalid: snapshotConcurrency 0": (c) => (c.snapshotConcurrency = 0),
+  "invalid: snapshotConcurrency 11": (c) => (c.snapshotConcurrency = 11),
+  "invalid: snapshotConcurrency not an integer": (c) => (c.snapshotConcurrency = 2.5),
+  "valid: inFlightSnapshot left out (default full)": (c) => delete c.inFlightSnapshot,
+  "valid: inFlightSnapshot batch": (c) => (c.inFlightSnapshot = "batch"),
+  "invalid: inFlightSnapshot unknown": (c) => (c.inFlightSnapshot = "none"),
 };
 
 for (const [name, mutate] of Object.entries(MUTATIONS)) {

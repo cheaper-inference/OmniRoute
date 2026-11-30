@@ -213,8 +213,7 @@ export function parsePortFromHeadroomUrl(url: string): number | null {
  *
  * - `running` reflects /health reachability regardless of local CLI presence
  *   (pair commit 50ed79fe — Docker sidecar support).
- * - `canStart` is only true for a loopback URL with the CLI installed; we
- *   never spawn against a non-loopback URL.
+ * - `canStart` reflects whether Start can launch or reuse a loopback proxy.
  */
 export function buildHeadroomStatus(input: BuildHeadroomStatusInput): HeadroomStatus {
   const installed = Boolean(input.binaryPath);
@@ -225,7 +224,7 @@ export function buildHeadroomStatus(input: BuildHeadroomStatusInput): HeadroomSt
     running: input.proxyReachable,
     python: input.python,
     localUrl,
-    canStart: installed && localUrl,
+    canStart: localUrl && (installed || input.proxyReachable),
   };
 }
 
@@ -312,6 +311,7 @@ export async function getHeadroomStatus(
     const proxyReachable = await probeProxyRunning(url);
     return {
       ...buildHeadroomStatus({ url, binaryPath: null, python: null, proxyReachable }),
+      canStart: false,
       probed: false,
     };
   }

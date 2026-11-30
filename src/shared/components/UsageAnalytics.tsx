@@ -12,6 +12,7 @@ import { CardSkeleton } from "./Loading";
 import AnimatedNumber from "./AnimatedNumber";
 import { fmtCompact as fmt, fmtFull, fmtCost } from "@/shared/utils/formatting";
 import { readFetchErrorMessage } from "@/shared/utils/fetchError";
+import { startVisiblePolling } from "@/shared/utils/visiblePolling";
 import {
   StatCard,
   CompactStatGrid,
@@ -37,6 +38,7 @@ import {
 // ============================================================================
 
 const TOKEN_DISPLAY_MODE_KEY = "omniroute:analytics-token-display-mode";
+const ANALYTICS_REFRESH_INTERVAL_MS = 30_000;
 export type TokenDisplayMode = "compact" | "exact";
 
 const tokenDisplayListeners = new Set<() => void>();
@@ -62,15 +64,6 @@ function writeTokenDisplayMode(mode: TokenDisplayMode): void {
     localStorage.setItem(TOKEN_DISPLAY_MODE_KEY, mode);
   } catch {}
   for (const listener of tokenDisplayListeners) listener();
-}
-
-function getAvailableApiKeys(rows: { apiKeyId?: string; apiKeyName?: string }[], fallback: string) {
-  const keys = new Map<string, { id: string; name: string }>();
-  for (const { apiKeyId, apiKeyName } of rows) {
-    const id = apiKeyId || apiKeyName || fallback;
-    if (!keys.has(id)) keys.set(id, { id, name: apiKeyName || apiKeyId || fallback });
-  }
-  return [...keys.values()];
 }
 
 /**
@@ -108,51 +101,78 @@ export default function UsageAnalytics() {
   const [selectedApiKeys, setSelectedApiKeys] = useState<string[]>([]);
   const [availableApiKeys, setAvailableApiKeys] = useState<{ id: string; name: string }[]>([]);
 
+  const analyticsQuery = useMemo(() => {
+    const params = new URLSearchParams();
+    params.set("range", range);
+    params.set("timeZone", timeZone);
+    // This page labels the value as an estimate, so opt into token-price
+    // equivalents for flat-rate subscriptions without changing API defaults.
+    params.set("includeFlatRateEstimates", "true");
+    if (range === "custom" && customStart && customEnd) {
+      params.set("startDate", customStart);
+      params.set("endDate", customEnd);
+    }
+    if (selectedApiKeys.length > 0) {
+      params.set("apiKeyIds", selectedApiKeys.join(","));
+    }
+    return params.toString();
+  }, [range, customStart, customEnd, selectedApiKeys, timeZone]);
+
   const fetchAnalytics = useCallback(
     async (signal: AbortSignal) => {
-      try {
-        setLoading(true);
-        const params = new URLSearchParams();
-        params.set("range", range);
-        params.set("timeZone", timeZone);
-        // This page labels the value as an estimate, so opt into token-price
-        // equivalents for flat-rate subscriptions without changing API defaults.
-        params.set("includeFlatRateEstimates", "true");
-        if (range === "custom" && customStart && customEnd) {
-          params.set("startDate", customStart);
-          params.set("endDate", customEnd);
-        }
-        if (selectedApiKeys.length > 0) {
-          params.set("apiKeyIds", selectedApiKeys.join(","));
-        }
-        const res = await fetch(`/api/usage/analytics?${params.toString()}`, { signal });
-        if (!res.ok) throw new Error(await readFetchErrorMessage(res, tCommon("error")));
-        const data = await res.json();
-        if (signal.aborted) return;
-        setAnalytics(data);
-        setError(null);
+      const res = await fetch(`/api/usage/analytics?${analyticsQuery}`, { signal });
+      if (!res.ok) throw new Error(await readFetchErrorMessage(res, tCommon("error")));
+      const data = await res.json();
+      if (signal.aborted) return;
+      setAnalytics(data);
+      setError(null);
 
-        // Update available keys from unfiltered data (only when no filter is active).
-        if (selectedApiKeys.length === 0 && data.byApiKey?.length > 0) {
-          setAvailableApiKeys(getAvailableApiKeys(data.byApiKey, tCommon("unknownProvider")));
+      // Update available keys from unfiltered data (only when no filter is active).
+      if (selectedApiKeys.length === 0 && data.byApiKey?.length > 0) {
+        const seen = new Set<string>();
+        const keys: { id: string; name: string }[] = [];
+        for (const k of data.byApiKey) {
+          const id = k.apiKeyId || k.apiKeyName || tCommon("unknownProvider");
+          const name = k.apiKeyName || k.apiKeyId || tCommon("unknownProvider");
+          if (seen.has(id)) continue;
+          seen.add(id);
+          keys.push({ id, name });
         }
-      } catch (err) {
-        if (!signal.aborted) setError((err as any).message);
-      } finally {
-        if (!signal.aborted) setLoading(false);
+        setAvailableApiKeys(keys);
       }
     },
-    [range, customStart, customEnd, selectedApiKeys, tCommon, timeZone]
+    [analyticsQuery, selectedApiKeys.length, tCommon]
   );
 
   useEffect(() => {
     const controller = new AbortController();
-    const timer = window.setTimeout(() => void fetchAnalytics(controller.signal), 0);
+    const { signal } = controller;
+    let pending = false;
+    let initial = true;
+
+    const stopPolling = startVisiblePolling(async () => {
+      if (pending) return;
+      pending = true;
+      if (initial) setLoading(true);
+      try {
+        await fetchAnalytics(signal);
+      } catch (err) {
+        // Keep the last report visible if an automatic refresh fails.
+        if (initial && !signal.aborted) {
+          setError(err instanceof Error ? err.message : tCommon("error"));
+        }
+      } finally {
+        if (initial && !signal.aborted) setLoading(false);
+        initial = false;
+        pending = false;
+      }
+    }, ANALYTICS_REFRESH_INTERVAL_MS);
+
     return () => {
-      window.clearTimeout(timer);
+      stopPolling();
       controller.abort();
     };
-  }, [fetchAnalytics]);
+  }, [fetchAnalytics, tCommon]);
 
   const handleRangeSelect = useCallback((value: string) => {
     setRange(value);
@@ -365,10 +385,16 @@ export default function UsageAnalytics() {
         <StatCard
           icon="payments"
           label={t("estCost")}
-          value={<AnimatedNumber value={s.totalCost} format={fmtCost} integer={false} />}
+          value={
+            <AnimatedNumber
+              value={s.totalCost}
+              format={(value) => fmtCost(value, locale)}
+              integer={false}
+            />
+          }
           tooltip={
             s.totalCost !== undefined && s.totalCost !== null
-              ? `$${Number(s.totalCost).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 6 })}`
+              ? `cost : ${fmtCost(s.totalCost, locale, { minimumFractionDigits: 2, maximumFractionDigits: 6 })}`
               : undefined
           }
           color="text-warning"
@@ -414,9 +440,9 @@ export default function UsageAnalytics() {
               {
                 icon: "request_quote",
                 label: t("perfCostReq"),
-                value: fmtCost(costPerReq),
+                value: fmtCost(costPerReq, locale),
                 tooltip: costPerReq
-                  ? `cost : $${Number(costPerReq).toLocaleString(undefined, { minimumFractionDigits: 4, maximumFractionDigits: 6 })}`
+                  ? `cost : ${fmtCost(costPerReq, locale, { minimumFractionDigits: 4, maximumFractionDigits: 6 })}`
                   : undefined,
                 color: "text-warning",
               },

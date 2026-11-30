@@ -1,0 +1,1 @@
+- Keep rounded free-token figures in the docs in sync with the catalog labels during refreshes.
