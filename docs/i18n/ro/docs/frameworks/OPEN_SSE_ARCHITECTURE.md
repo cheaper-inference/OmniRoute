@@ -490,7 +490,7 @@ Acesta gestionează:
 
 | Fişier                        | Scop                                                          |
 | ----------------------------- | ------------------------------------------------------------- |
-| `providerRegistry.ts`         | Registrul de model de chat prin catalogul de 394 de furnizori |
+| `providerRegistry.ts`         | Registrul de model de chat prin catalogul de 395 de furnizori |
 | `providerModels.ts`           | Aliasuri de model, mapare a formatului                        |
 | `constants.ts`                | Timeouts, limite, coduri de stare                             |
 | `defaultThinkingSignature.ts` | Semnătură implicită de gândire Claude                         |
