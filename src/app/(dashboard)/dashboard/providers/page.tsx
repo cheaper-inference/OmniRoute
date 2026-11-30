@@ -20,6 +20,7 @@ import {
   VIDEO_PROVIDER_IDS,
 } from "@/shared/constants/providers";
 import { partitionNoAuthEntriesByBlocked } from "@/shared/utils/noAuthProviders";
+import { SYSTEM_ONE_NODE_TYPE } from "@/shared/constants/systemOneProvider";
 import { buttonVariants } from "@omniroute/ui-kit/button";
 import { EmptyState as KitEmptyState } from "@omniroute/ui-kit/empty-state";
 import { SectionHeader } from "@omniroute/ui-kit/page-header";
@@ -65,6 +66,9 @@ const AddCompatibleProviderModal = dynamic(
   () => import("./components/AddCompatibleProviderModal"),
   { ssr: false }
 );
+const SystemOneNodeModal = dynamic(() => import("./components/SystemOneNodeModal"), {
+  ssr: false,
+});
 import { CategoryDot } from "./components/CategoryDot";
 const ProviderImportModals = dynamic(
   () => import("./components/ProviderImportModals").then((m) => m.ProviderImportModals),
@@ -240,6 +244,7 @@ function ProvidersPageContent() {
   const [showAddCompatibleModal, setShowAddCompatibleModal] = useState(false);
   const [showAddAnthropicCompatibleModal, setShowAddAnthropicCompatibleModal] = useState(false);
   const [showAddCcCompatibleModal, setShowAddCcCompatibleModal] = useState(false);
+  const [showAddSystemOneModal, setShowAddSystemOneModal] = useState(false);
   const [openImportModal, setOpenImportModal] = useState<"file" | "oauth-export" | null>(null);
   const [testingMode, setTestingMode] = useState<string | null>(null);
   const [testResults, setTestResults] = useState<any>(null);
@@ -552,6 +557,7 @@ function ProvidersPageContent() {
   const compatibleProviders = compatibleProviderGroups.openai;
   const anthropicCompatibleProviders = compatibleProviderGroups.anthropic;
   const ccCompatibleProviders = compatibleProviderGroups.claudeCode;
+  const systemOneProviders = providerNodes.filter((node) => node.type === SYSTEM_ONE_NODE_TYPE);
 
   const effectiveProviderDisplayMode =
     providerDisplayMode === "configured" && connections.length === 0 ? "all" : providerDisplayMode;
@@ -743,6 +749,19 @@ function ProvidersPageContent() {
   );
 
   const compatibleProviderEntriesAll = [
+    ...systemOneProviders.map((node) => ({
+      providerId: node.id,
+      provider: {
+        id: node.id,
+        name: node.name,
+        color: "#2563EB",
+        textIcon: "SO",
+        iconUrl: node.iconUrl,
+      },
+      stats: getProviderStats(node.id, "apikey"),
+      displayAuthType: "compatible" as const,
+      toggleAuthType: "apikey" as const,
+    })),
     ...compatibleProviders.map((provider) => ({
       providerId: provider.id,
       provider,
@@ -1063,12 +1082,13 @@ function ProvidersPageContent() {
                       <Button size="sm" icon="add" onClick={() => setShowAddCompatibleModal(true)}>
                         {t("addOpenAICompatible")}
                       </Button>
+                      <Button size="sm" icon="add" onClick={() => setShowAddSystemOneModal(true)}>
+                        {t("addSystemOneCompatible")}
+                      </Button>
                     </div>
                   }
                 />
-                {compatibleProviders.length === 0 &&
-                anthropicCompatibleProviders.length === 0 &&
-                ccCompatibleProviders.length === 0 ? (
+                {compatibleProviderEntriesAll.length === 0 ? (
                   <KitEmptyState
                     compact
                     icon={<Icon name="extension" size={18} />}
@@ -1856,6 +1876,16 @@ function ProvidersPageContent() {
               setProviderNodes((prev) => upsertProviderNodeById(prev, node));
               setShowAddCcCompatibleModal(false);
               router.push(`/dashboard/providers/${node.id}`);
+            }}
+          />
+        )}
+        {showAddSystemOneModal && (
+          <SystemOneNodeModal
+            onClose={() => setShowAddSystemOneModal(false)}
+            onSaved={(node) => {
+              setProviderNodes((prev) => upsertProviderNodeById(prev, node));
+              setShowAddSystemOneModal(false);
+              router.push(`/dashboard/providers/${node.id}?action=add-api-key`);
             }}
           />
         )}
