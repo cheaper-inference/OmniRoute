@@ -10,6 +10,7 @@ import {
   getSpeechProvider,
   getTranscriptionProvider,
 } from "@omniroute/open-sse/config/audioRegistry.ts";
+import { createComboScheduleMatcher } from "../../../src/lib/combos/targetSchedule";
 import type { ComboCollectionLike, ComboLike } from "./types.ts";
 import { MAX_COMBO_DEPTH_HARD_CAP } from "./comboPredicates.ts";
 import type { ComboEndpoint } from "../../config/comboEndpoints.ts";
@@ -117,14 +118,25 @@ export function targetSupportsEndpoint(
   return true;
 }
 
-/** Project a combo DAG onto one endpoint and prune empty nested branches. */
+function stepSupportsEndpoint(step: ComboStep, endpoint: ComboEndpoint | null): boolean {
+  if (!endpoint || step.kind === "combo-ref") return true;
+  const model =
+    step.kind === "provider-wildcard"
+      ? `${step.providerId}/${step.modelPattern}`
+      : getComboModelString(step);
+  return Boolean(model && targetSupportsEndpoint(model, endpoint, step.providerId));
+}
+
+/** Project eligible steps and prune empty nested branches. Null checks schedules only. */
 export function projectComboForEndpoint(
   combo: ComboLike,
   allCombos: ComboCollectionLike,
-  endpoint: ComboEndpoint
+  endpoint: ComboEndpoint | null,
+  now = Date.now()
 ): {
   combo: ComboLike & { models: ComboStep[] };
   allCombos: ComboLike[];
+  hasScheduleExclusions: boolean;
 } {
   const collection = Array.isArray(allCombos) ? allCombos : allCombos?.combos || [];
   const stored = collection.map((item) => {
@@ -133,25 +145,25 @@ export function projectComboForEndpoint(
       name: String(item.name || ""),
       models: Array.isArray(item.models) ? item.models : [],
     } as ComboLike;
-    return comboForEndpoint(normalized, endpoint);
+    return endpoint ? comboForEndpoint(normalized, endpoint) : normalized;
   });
   const storedByName = new Map(stored.map((item) => [item.name, item]));
   const comboNames = new Set(storedByName.keys());
+  const matchesSchedule = createComboScheduleMatcher(now);
+  let hasScheduleExclusions = false;
   const project = (item: ComboLike) => ({
     ...item,
     models: item.models
       .map((entry, index) => normalizeComboStep(entry, { comboName: item.name, index, comboNames }))
       .filter((step): step is ComboStep => Boolean(step))
+      .filter((step) => stepSupportsEndpoint(step, endpoint))
       .filter((step) => {
-        if (step.kind === "combo-ref") return true; // DAG validation/expansion remains in combo engine.
-        const model =
-          step.kind === "provider-wildcard"
-            ? `${step.providerId}/${step.modelPattern}`
-            : getComboModelString(step);
-        return Boolean(model && targetSupportsEndpoint(model, endpoint, step.providerId));
+        if (matchesSchedule(step.schedule)) return true;
+        hasScheduleExclusions = true;
+        return false;
       }),
   });
-  const projected = project(comboForEndpoint(combo, endpoint));
+  const projected = project(endpoint ? comboForEndpoint(combo, endpoint) : combo);
   // This runs on every chat request, so only the requested combo's own DAG is walked. Any other
   // saved combo keeps its route-selected steps for the engine to normalize if it is referenced.
   const byName = new Map([[projected.name, projected]]);
@@ -189,6 +201,7 @@ export function projectComboForEndpoint(
   });
   return {
     combo: prune(projected),
+    hasScheduleExclusions,
     allCombos: stored.map((item) => {
       const reached = byName.get(item.name);
       return reached ? prune(reached) : item;

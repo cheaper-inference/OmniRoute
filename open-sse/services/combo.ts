@@ -806,15 +806,21 @@ function resolveRegistryDeclaredTimeoutMs(provider: string, modelStr: string): n
 }
 
 /** Narrow a combo to its targets for the requested endpoint, or reject when none remain. */
-function projectComboChatOptions(
-  options: HandleComboChatOptions
-): HandleComboChatOptions | Response {
+function projectComboChatOptions(options: HandleComboChatOptions, now: number) {
   const endpoint = options.endpointCapability ?? "chat";
-  const projected = projectComboForEndpoint(options.combo, options.allCombos, endpoint);
+  const projected = projectComboForEndpoint(options.combo, options.allCombos, endpoint, now);
   if (options.combo.models.length > 0 && projected.combo.models.length === 0) {
+    if (projected.hasScheduleExclusions) {
+      return errorResponse(503, "Combo has no active targets at this time", {
+        code: "combo_schedule_inactive",
+      });
+    }
     return errorResponse(400, `Combo has no compatible targets for ${endpoint}`);
   }
-  return { ...options, combo: projected.combo, allCombos: projected.allCombos };
+  return {
+    options: { ...options, combo: projected.combo, allCombos: projected.allCombos },
+    hasScheduleExclusions: projected.hasScheduleExclusions,
+  };
 }
 
 /**
@@ -823,9 +829,13 @@ function projectComboChatOptions(
  * per-target decisions is possible; the finalized summary is also emitted as
  * one metadata-only log line for durability across restarts.
  */
-export async function handleComboChat(requested: HandleComboChatOptions): Promise<Response> {
-  const options = projectComboChatOptions(requested);
-  if (options instanceof Response) return options;
+export async function handleComboChat(
+  requested: HandleComboChatOptions,
+  scheduleTime = Date.now()
+): Promise<Response> {
+  const projected = projectComboChatOptions(requested, scheduleTime);
+  if (projected instanceof Response) return projected;
+  const { options, hasScheduleExclusions } = projected;
   const comboInvocationId = (options.combo as { traceInvocationId?: unknown } | null | undefined)
     ?.traceInvocationId;
   const traceInvocationId =
@@ -837,7 +847,9 @@ export async function handleComboChat(requested: HandleComboChatOptions): Promis
   // stops as terminal for this invocation. Off, the combo runs exactly as before.
   // Custom JSON API nodes: a marked business response is final, never replayed elsewhere.
   const inner = (opts: HandleComboChatOptions) =>
-    runComboWithNoReplayLatch(opts, handleComboChatInner);
+    runComboWithNoReplayLatch(opts, (latchedOptions) =>
+      handleComboChatInner({ ...latchedOptions, scheduleTime, hasScheduleExclusions })
+    );
   const response = isProviderSafetyStopsEnabled()
     ? await runComboWithSafetyLatch(
         { ...options, invocationId: traceInvocationId },
@@ -881,7 +893,12 @@ async function handleComboChatInner({
   requestHeaders = null,
   invocationId,
   endpointCapability = "chat",
-}: HandleComboChatOptions): Promise<Response> {
+  scheduleTime,
+  hasScheduleExclusions,
+}: HandleComboChatOptions & {
+  scheduleTime: number;
+  hasScheduleExclusions: boolean;
+}): Promise<Response> {
   hiddenModelsByProvider ??= await getHiddenChatModels();
   const handleSingleModel = withComboServiceTier(dispatchSingleModel, combo);
   const comboCtx = createComboContext({ body, combo, settings, relayOptions, log });
@@ -950,6 +967,7 @@ async function handleComboChatInner({
       log,
       hiddenModelsByProvider,
       preContentTransportRecovery: resilienceSettings.streamRecovery.enabled === true,
+      enforceComboMembership: hasScheduleExclusions,
       signal,
     });
     if (pinnedDispatch) return pinnedDispatch;
@@ -979,7 +997,8 @@ async function handleComboChatInner({
     sourceFormat,
     endpointPath,
     requestHeaders,
-    runCombo: (nestedOptions) => handleComboChat({ ...nestedOptions, endpointCapability }),
+    runCombo: (nestedOptions) =>
+      handleComboChat({ ...nestedOptions, endpointCapability }, scheduleTime),
   });
   if (fusionDispatch) return fusionDispatch;
 
@@ -1055,7 +1074,8 @@ async function handleComboChatInner({
     sourceFormat,
     endpointPath,
     requestHeaders,
-    runCombo: (nestedOptions) => handleComboChat({ ...nestedOptions, endpointCapability }),
+    runCombo: (nestedOptions) =>
+      handleComboChat({ ...nestedOptions, endpointCapability }, scheduleTime),
   });
   if (runtimeUnitDispatch) return runtimeUnitDispatch;
 
@@ -1104,6 +1124,7 @@ async function handleComboChatInner({
       relayOptions,
       perTargetAdmission,
       heldAttempt,
+      scheduleTime,
     });
     return resolveHeldTruncatedResponse(heldAttempt, roundRobinResponse);
   }
@@ -1302,7 +1323,7 @@ async function handleComboChatInner({
       combo,
       config,
       body,
-      resolveShadowTargets(combo, config, allCombos, hiddenModelsByProvider),
+      resolveShadowTargets(combo, config, allCombos, hiddenModelsByProvider, scheduleTime),
       handleSingleModel,
       isModelAvailable,
       strategy,

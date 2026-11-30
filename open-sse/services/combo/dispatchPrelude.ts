@@ -583,6 +583,17 @@ async function dispatchHonoredPin(args: {
   return null;
 }
 
+/** Without full combo data a pin is trusted, unless the caller (a schedule) enforces membership. */
+function isPinnedModelInCombo(input: {
+  haveFullCombos: boolean;
+  enforceComboMembership?: boolean;
+  comboTargets: ReadonlyArray<{ modelStr: string }>;
+  pinnedModel: string;
+}): boolean {
+  if (!input.haveFullCombos && !input.enforceComboMembership) return true;
+  return input.comboTargets.some((t) => t.modelStr === input.pinnedModel);
+}
+
 /**
  * Context-cache pin routing (Fix #679). Returns the pinned model's response when
  * it is honored AND usable; returns null to fall through to the combo strategy.
@@ -603,6 +614,7 @@ export async function tryPinnedModelDispatch(args: {
   log: ComboLogger;
   hiddenModelsByProvider?: HiddenModelsByProvider;
   preContentTransportRecovery?: boolean;
+  enforceComboMembership?: boolean;
   signal?: AbortSignal | null;
 }): Promise<Response | null> {
   const {
@@ -647,7 +659,12 @@ export async function tryPinnedModelDispatch(args: {
     clampComboDepth(config.maxComboDepth),
     hiddenModelsByProvider
   );
-  const pinInCombo = !haveFullCombos || comboTargets.some((t) => t.modelStr === pinnedModel);
+  const pinInCombo = isPinnedModelInCombo({
+    haveFullCombos,
+    enforceComboMembership: args.enforceComboMembership,
+    comboTargets,
+    pinnedModel,
+  });
   const pinRequirements = deriveRequestCompatibilityRequirements(body);
   if (hasMediaRequirements(pinRequirements)) {
     const pinCaps = getResolvedModelCapabilities(pinnedModel);
