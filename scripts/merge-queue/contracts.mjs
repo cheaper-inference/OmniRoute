@@ -210,6 +210,9 @@ export const INELIGIBLE_REASONS = Object.freeze([
   "head-changed-after-label", // approval status exists for an older head only
   "protected-approval-missing",
   "conflicting",
+  // GitHub reports a conflict and the local check of it (config.localConflictCheck) could not
+  // run: no action, the PR waits for the next tick's check
+  "conflict-unconfirmed",
   // a gate of config.prChecksRequired is not green on the head: no action, the PR waits; never
   // stored in the state (only on the dashboard), so an older version has nothing to clean
   "pr-checks-not-green",

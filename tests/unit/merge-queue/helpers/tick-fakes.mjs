@@ -19,6 +19,7 @@ import {
   commentMarker,
 } from "../../../../scripts/merge-queue/contracts.mjs";
 import {
+  conflictReason,
   laneOf,
   parkedReason,
   prGatesReason,
@@ -214,7 +215,7 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
         state: p.state,
         merged: p.merged,
         mergeable: p.mergeable,
-        mergeableState: "clean",
+        mergeableState: p.mergeableState ?? "clean",
         body: p.body ?? "",
         changedFiles: (gh.files.get(n) ?? []).length,
       };
@@ -629,6 +630,14 @@ export function createWorld(gh, clock) {
     hangRuns: [{ name: "Unit Tests (3/8)", conclusion: "timed_out", annotations: [] }],
     eligibilityActions: () => [],
     /**
+     * PR number → what the fake compose.probeMerge (the local check of a conflict GitHub reports,
+     * config.localConflictCheck) answers for its head: "clean", "conflict" or an Error it throws;
+     * a PR without an entry answers "conflict" when it is in `baseConflicts`, else "clean"
+     */
+    localMerges: new Map(),
+    /** compose.probeMerge calls ({ours, theirs, n}): one per locally checked conflict */
+    mergeProbes: [],
+    /**
      * The PR gates (config.prChecksRequired) GitHub Actions reports on the CURRENT head of PR n:
      * "success" (the default for a PR not in the map), "failure", "pending", null (no run of
      * that gate), or an object naming one of those per gate. A new head reports the same states.
@@ -711,12 +720,29 @@ export function createFakeModules(world) {
       if (gates) reasons.push(gates);
       const parked = parkedReason(pr, ctx);
       if (pr.labels.includes(label) && parked) reasons.push(parked);
+      // The real conflict rule (eligibility.conflictReason): GitHub's mergeability, confirmed by
+      // the tick's local check when it ran (pr.localMerge); a confirmed or unchecked conflict
+      // asks for the comment and the label removal, as evaluateEligibility does.
+      const conflict = conflictReason(pr);
+      if (conflict) reasons.push({ code: conflict.code, detail: conflict.detail });
+      const conflictActions =
+        conflict?.dequeue && pr.labels.includes(label) && !inFlight
+          ? [
+              {
+                type: "comment",
+                pr: pr.number,
+                key: `conflict:${pr.headSha.slice(0, 12)}`,
+                body: "",
+              },
+              { type: "removeLabel", pr: pr.number, label },
+            ]
+          : [];
       if (inFlight) reasons.push({ code: "in-flight", detail: "" });
       if (processed) reasons.push({ code: "shadow-processed", detail: "" });
       return {
         eligible: reasons.length === 0,
         reasons,
-        actions: world.eligibilityActions(pr) ?? [],
+        actions: [...(world.eligibilityActions(pr) ?? []), ...conflictActions],
         approval: { valid: !!labeledAt, actor: "owner", labeledAt, reason: null },
         protectedSurface: false,
       };
@@ -856,6 +882,18 @@ export function createFakeModules(world) {
     },
     deleteCandidate({ ref }) {
       gh.branches.delete(ref);
+    },
+    probeMerge(git, ours, theirs) {
+      const pull = [...gh.pulls.values()].find((p) => p.headSha === theirs);
+      const n = pull?.number ?? null;
+      world.mergeProbes.push({ ours, theirs, n });
+      if (git.objects && !git.objects.has(ours)) {
+        throw new Error(`git merge-tree failed (exit 128): ${ours} is not local`);
+      }
+      const answer =
+        world.localMerges.get(n) ?? (world.baseConflicts.has(n) ? "conflict" : "clean");
+      if (answer instanceof Error) throw answer;
+      return answer;
     },
   };
 
