@@ -144,8 +144,10 @@ function resolveFeedBudget(
   if (budget.kind === "shared_pool") {
     return { ...fields, monthlyTokens: budget.tokensPerMonth, poolKey: budget.poolId };
   }
+  // Pool-less budgets carry no replacement for the release's shared quota or credits.
+  const poolKey = base?.poolKey ?? null;
   if (budget.kind === "per_model") {
-    return { ...fields, monthlyTokens: budget.tokensPerMonth, poolKey: null };
+    return { ...fields, monthlyTokens: budget.tokensPerMonth, poolKey };
   }
   // Signup-only is informational. A gated amount needs a counting gate from the feed.
   const hasCountingGate = feed.gates?.some((gate) => gate !== "new-accounts-only");
@@ -153,10 +155,10 @@ function resolveFeedBudget(
     return {
       ...fields,
       monthlyTokens: gatedTokensPerMonth,
-      poolKey: gatedPoolId ?? base?.poolKey ?? null,
+      poolKey: gatedPoolId ?? poolKey,
     };
   }
-  return { ...fields, monthlyTokens: 0, poolKey: null };
+  return { ...fields, monthlyTokens: 0, poolKey };
 }
 
 function normalizeTosRisk(risk: FeedModel["tosRisk"]): MergedEntry["tos"] {

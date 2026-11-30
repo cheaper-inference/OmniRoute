@@ -83,6 +83,30 @@ test("legacy and malformed rate-only rows gain no quota", () => {
   assert.equal(merged[3].poolKey, null);
 });
 
+test("recurring rows from the feed without a pool ID keep the release pool in the summary", () => {
+  const row = rateOnlyRow("shared-recurring");
+  const baseline = baselineToMergedEntries([
+    {
+      provider: row.provider,
+      modelId: row.modelId,
+      displayName: "Shared recurring quota",
+      freeType: "recurring-monthly",
+      monthlyTokens: 9_000,
+      creditTokens: 0,
+      poolKey: "release-recurring",
+      tos: "ok",
+    },
+  ]);
+  const release = computeBudgetTotals(toBudgetEntries(baseline), true);
+
+  for (const budget of [row.budget, { kind: "per_model", tokensPerMonth: 9_000 }]) {
+    const entries = toBudgetEntries(mergeRows([{ ...row, budget }], baseline));
+    const overlay = computeBudgetTotals(entries, true);
+    assert.equal(overlay.poolCount, release.poolCount, budget.kind);
+    assert.equal(overlay.modelCount, release.modelCount, budget.kind);
+  }
+});
+
 test("release gates survive a missing field and an older gated feed can reuse the release pool", () => {
   const baseline = baselineToMergedEntries([
     {
