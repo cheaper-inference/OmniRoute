@@ -451,7 +451,7 @@ jobs:
           npm exec --yes --package=typescript@7.0.2 -- tsc --pretty false -p tsconfig.typecheck-core.json || RC=$?
           echo "[ts7-shadow] exit=$RC elapsed=$(( $(date +%s) - START ))s — the 6.x step above stays authoritative"
           exit $RC
-      # TIA: build the impact map at runtime (gitignored, ~21MB) and run only the
+      # TIA: build the impact map at runtime (gitignored, ~630MB, in .artifacts/ so the secret scan of config/ never reads it) and run only the
       # unit tests impacted by this PR's changed files. On hub/unmapped changes the
       # selector returns __RUN_ALL__ — full-suite authority is ci.yml's `test-unit`
       # 16-shard job (test:unit:ci:shard), NOT an unsharded re-run here. Stacking an
