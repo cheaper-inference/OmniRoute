@@ -19,7 +19,9 @@ import { sha, startFakeGitHub } from "./helpers/fake-github.mjs";
 const BASE = "release/v3.8.54";
 const BLESS_SHA = sha("hotfix-commit");
 const NOW = "2026-11-13T12:00:00Z";
-const config = loadConfig();
+// protectedSurfaceFromBase pinned to today's rule (the PR's file list): these fixtures build PR
+// snapshots without landingFiles; protected-surface-three-dot.test.mjs covers the shipped true.
+const config = { ...loadConfig(), protectedSurfaceFromBase: false };
 
 async function setup(t) {
   const fake = await startFakeGitHub({ token: "cli-token" });

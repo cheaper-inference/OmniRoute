@@ -24,7 +24,9 @@ import {
   selectLane,
 } from "../../../scripts/merge-queue/eligibility.mjs";
 
-const config = loadConfig();
+// protectedSurfaceFromBase pinned to today's rule (the PR's file list): these fixtures build PR
+// snapshots without landingFiles; protected-surface-three-dot.test.mjs covers the shipped true.
+const config = { ...loadConfig(), protectedSurfaceFromBase: false };
 const shadowConfig = { ...config, mode: "shadow" }; // pinned here, whatever the committed mode
 const liveConfig = { ...config, mode: "live" };
 const BASE = "release/v3.8.54";
