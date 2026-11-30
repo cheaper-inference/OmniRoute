@@ -46,10 +46,10 @@ A boolean flag is considered **enabled** when its effective value is `"true"`,
 
 ## Flag Catalog
 
-140 flags across 6 categories. **Default** is the definition default — the value
+The catalog is grouped into 6 categories. **Default** is the definition default — the value
 used when neither a DB override nor an environment variable is present.
 
-### Security (16)
+### Security
 
 | Key                                     | Type    | Default  | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | --------------------------------------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -70,7 +70,7 @@ used when neither a DB override nor an environment variable is present.
 | `PLUGIN_PERMISSION_MODEL_ENABLED`       | boolean | `false`  | Run each plugin process under the Node.js permission model, derived from the permissions its manifest declares: file reads limited to the plugin directory (plus its data directory with `file-read` or `file-write`), file writes only in the plugin data directory with `file-write`, child processes only with `exec`, and no worker threads, native addons or WASI. Network access is not restricted. Applies to plugins activated after the change. See [`PLUGIN_SDK.md`](../frameworks/PLUGIN_SDK.md#permission-system). |
 | `QUOTA_SELF_PANEL`                      | boolean | `false`  | Let an API key holder see the key's own quota-share position and usage: enables the public `/quota/{provider}` page, `GET /v1/me/quota/{provider}` and `GET /v1/me/usage` for keys with the `self:usage` scope. Pool names and schedule labels are shown to those keys as written. Off by default: the page and those routes answer 404.                                                                                                                                                                                       |
 
-### Network (33)
+### Network
 
 | Key                                             | Type    | Default | Restart | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | ----------------------------------------------- | ------- | ------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -109,7 +109,7 @@ used when neither a DB override nor an environment variable is present.
 | ----------------------------------------------- | ------- | ------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------                                                             |
 | `OPENCODE_V2_CLIENT_FINGERPRINT_ENABLED`        | boolean | `false` |         | OpenCode Zen/Go: send the OpenCode v2 CLI client fingerprint (#16571) — User-Agent `opencode/latest/<2.x>/cli`, `x-opencode-client: cli`, a client User-Agent kept only when it is a 2.x OpenCode client; on gated free-tier requests no `x-opencode-request`, the session mirrored onto `x-opencode-session-id`/`x-session-affinity`/`x-session-id`, the v2 CLI `read`/`shell` schemas on injected placeholder tools and a `tool_choice` of `"none"` dropped. Off by default: identity, headers and body unchanged.                                                             |
 
-### Policies (9)
+### Policies
 
 | Key                                      | Type    | Default       | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | ---------------------------------------- | ------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -130,7 +130,7 @@ Invalid enum values and unreadable feature-flag storage fail closed. Neither opt
 priced spend or a failed pricing lookup. Enforcement and the administrator report resolve the
 same effective policy.
 
-### Runtime (66)
+### Runtime
 
 | Key                                            | Type    | Default | Restart | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | ---------------------------------------------- | ------- | ------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -203,7 +203,7 @@ same effective policy.
 | `CODE_ASSIST_INELIGIBLE_ONBOARD_LEGACY_TIER`   | boolean | `false` |         | For Antigravity / Code Assist onboarding, an account whose `loadCodeAssist` answer lists `ineligibleTiers` and marks no allowed tier as default onboards with `legacy-tier` instead of its `currentTier` (#18060), matching the Antigravity-Manager `fetch_project_id` order. Not yet confirmed on a real restricted account. Off by default: such an account keeps onboarding with its `currentTier`.                                                                                                                                                                                                                                          |
 | `AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED`   | boolean | `false` |         | List AI Horde image models from the last successful snapshot while one refresh runs in the background, so a cold `/v1/models` build does not wait on the live AI Horde fetch. AI Horde image models are absent from the list until the first refresh succeeds.                                                                                                                                                                                                                                                                                                                                                                                  |
 
-### CLI (8)
+### CLI
 
 | Key                                        | Type    | Default | Restart | Description                                                                                                                                                                                                                                                                                                            |
 | ------------------------------------------ | ------- | ------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -216,7 +216,7 @@ same effective policy.
 | `CLAUDE_CODE_LOCAL_SUGGESTION_ENABLED`     | boolean | `false` |         | Answer Claude Code's next-prompt suggestion request (last user message opens a text block with `[SUGGESTION MODE:`) locally with an empty reply. `claude-cli` client only. Off by default: the live client request format is not yet confirmed.                                                                        |
 | `CLAUDE_CODE_LOCAL_FILEPATHS_ENABLED`      | boolean | `false` |         | Answer Claude Code's file-path extraction request (single user turn `Command:` / `Output:` asking for `<filepaths>`, no tools) locally for plain readers, listings and simple `grep` only. `claude-cli` client only. Off by default: the live client request format is not yet confirmed.                              |
 
-### Health (8)
+### Health
 
 | Key                                       | Type    | Default | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | ----------------------------------------- | ------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -303,10 +303,10 @@ Returns every flag with its effective value, source, and a summary.
       "requiresRestart": false,
       "warningLevel": "caution",
     },
-    // ... all 139 flags
+    // ... one entry per flag
   ],
   "summary": {
-    "total": 139,
+    "total": 0, // flags.length
     "active": 0,
     "inactive": 0,
     "overriddenByDb": 0,
