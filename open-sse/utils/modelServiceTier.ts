@@ -1,4 +1,4 @@
-import { CANONICAL_EFFORT_VALUES } from "../../src/shared/reasoning/effortStandardization.ts";
+import { CANONICAL_EFFORT_VALUES } from "./syncedEffortVariants.ts";
 import { hasUnsafeModelIdSyntax } from "./modelIdSafety.ts";
 
 type ModelServiceTier = "default" | "priority";
