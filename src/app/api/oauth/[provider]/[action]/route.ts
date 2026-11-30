@@ -33,6 +33,10 @@ import {
 } from "@/lib/oauth/antigravityProjectGate";
 import { syncToCloud } from "@/lib/cloudSync";
 import { startLocalServer } from "@/lib/oauth/utils/server";
+import {
+  CLAUDE_SETUP_TOKEN_MODE,
+  generateClaudeSetupTokenAuthData,
+} from "@/lib/oauth/utils/claudeSetupTokenOAuth";
 import { runWithProxyContextOrDirect } from "@omniroute/open-sse/utils/proxyFetch.ts";
 import {
   jsonObjectSchema,
@@ -248,6 +252,14 @@ export async function GET(
 
     if (action === "authorize") {
       if (provider === "copilot-m365-web") return authorizeM365(searchParams);
+      // IAF-2818 R2: `mode=setup_token` (claude only) returns the authorize data of the
+      // `claude setup-token` OAuth. No `mode` = the legacy flow, untouched.
+      if (provider === "claude" && searchParams.has("mode")) {
+        if (searchParams.get("mode") !== CLAUDE_SETUP_TOKEN_MODE) {
+          return NextResponse.json({ error: "invalid_mode" }, { status: 400 });
+        }
+        return NextResponse.json(generateClaudeSetupTokenAuthData());
+      }
       const requestedRedirectUri =
         searchParams.get("redirect_uri") || "http://localhost:8080/callback";
       const redirectUri = resolveBrowserOAuthRedirectUri(provider, requestedRedirectUri);
