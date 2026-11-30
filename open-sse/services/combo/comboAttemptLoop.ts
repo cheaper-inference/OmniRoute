@@ -279,6 +279,10 @@ export async function dispatchWithCooldownRetry(opts: {
           deps.log.info("COMBO", "Client disconnected during set retry delay — aborting");
           return errorResponse(499, "Client disconnected");
         }
+        // The delay can run past the combo deadline; do not start a set nobody waits for.
+        if (extra.comboTimeoutMs > 0 && Date.now() - extra.comboStartTime >= extra.comboTimeoutMs) {
+          state.comboExpired = true;
+        }
       }
 
       deps.startTime = Date.now();
@@ -311,8 +315,14 @@ export async function dispatchWithCooldownRetry(opts: {
       // actionable 504 instead of dying silently. `state.comboExpired` is flipped so the
       // target loop stops launching new work; the existing state.comboExpired branch
       // returns the aggregated 504.
+      // comboTimeoutMs is a wall-clock budget from comboStartTime, like every other deadline
+      // check here, so a set retry or cooldown re-dispatch only gets what is left of it.
       const loopSafetyMs =
         extra.comboTimeoutMs > 0 ? extra.comboTimeoutMs : COMBO_LOOP_SAFETY_TIMEOUT_MS;
+      const loopSafetyDelayMs =
+        extra.comboTimeoutMs > 0
+          ? Math.max(1, extra.comboStartTime + extra.comboTimeoutMs - Date.now())
+          : COMBO_LOOP_SAFETY_TIMEOUT_MS;
       let loopSafetyFired = false;
       let loopSafetyTimer: ReturnType<typeof setTimeout> | null = null;
       const loopSafetyPromise = new Promise<Response>((resolve) => {
@@ -330,7 +340,7 @@ export async function dispatchWithCooldownRetry(opts: {
               { code: "COMBO_TIMEOUT", type: "server_error" }
             )
           );
-        }, loopSafetyMs);
+        }, loopSafetyDelayMs);
         loopSafetyTimer.unref?.();
         activeLoopSafetyTimer = loopSafetyTimer;
       });
