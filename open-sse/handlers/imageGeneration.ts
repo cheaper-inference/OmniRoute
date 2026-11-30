@@ -12,6 +12,8 @@ import {
   MICROSOFT_DESIGNER_WEB_RETIRED_MESSAGE,
 } from "@/shared/constants/designerWebRetirement";
 
+import { markAccountUnavailable } from "@/sse/services/auth.ts";
+
 import { getImageProvider, parseImageModel } from "../config/imageRegistry.ts";
 import { handleGrokImageGeneration } from "./grokMedia.ts";
 import { saveCallLog, saveImageSuccessResult, saveImageErrorResult } from "./imageResult.ts";
@@ -49,11 +51,7 @@ import {
 } from "@/shared/utils/fetchTimeout";
 import { sanitizeErrorMessage, sanitizeUpstreamDetails } from "../utils/error.ts";
 
-import {
-  hasRequestedOutputFormat,
-  normalizeImageOutput,
-  prepareImageOutputOptions,
-} from "./imageGeneration/outputFormat.ts";
+import { hasRequestedOutputFormat, normalizeImageOutput } from "./imageGeneration/outputFormat.ts";
 import { prepareFalPreservedOutputOptions } from "./imageGeneration/providerOutputOptions.ts";
 import { handleSDWebUIImageGeneration } from "./imageGeneration/providers/sdWebUI.ts";
 import { handleHyperbolicImageGeneration } from "./imageGeneration/providers/hyperbolic.ts";
@@ -95,6 +93,7 @@ import {
   reportPollinationsAnonOutcome,
 } from "./imageGeneration/pollinationsAnonAuth.ts";
 import { fetchImageEndpoint } from "./imageGeneration/openAiImageFetch.ts";
+import { prepareImageGenerationOptions } from "./imageGeneration/generationOptions.ts";
 
 // Re-export so /v1/images/edits can dispatch Firefly reference-image edits.
 export { handleAdobeFireflyImageGeneration };
@@ -1368,9 +1367,19 @@ async function handleGeminiImageGeneration({ model, providerConfig, body, creden
   }
 }
 
-/**
- * Handle OpenAI-compatible image generation (standard providers + Nebius fallback)
- */
+function normalizeOpenAIJpegAlias(provider: string, body: Record<string, unknown>) {
+  const format = body.output_format;
+  if (
+    provider !== "openai" ||
+    typeof format !== "string" ||
+    format.trim().toLowerCase() !== "jpg"
+  ) {
+    return body;
+  }
+
+  return { ...body, output_format: "jpeg" };
+}
+
 function buildAgnesImageRequestBody(model, body) {
   const upstreamBody: Record<string, unknown> = {
     model,
@@ -1409,6 +1418,7 @@ async function handleOpenAIImageGeneration({
   longJobs,
 }) {
   const startTime = Date.now();
+  body = normalizeOpenAIJpegAlias(provider, body);
 
   // Summarized request for call log
   const logRequestBody = {
@@ -1426,10 +1436,7 @@ async function handleOpenAIImageGeneration({
   const upstreamBody: Record<string, unknown> =
     providerConfig.format === "agnes-image"
       ? buildAgnesImageRequestBody(model, body)
-      : {
-          model,
-          prompt: body.prompt,
-        };
+      : { model, prompt: body.prompt };
 
   if (providerConfig.format === "xai-image") {
     const request = buildXaiImageRequest(model, body);
@@ -1437,22 +1444,20 @@ async function handleOpenAIImageGeneration({
     Object.assign(upstreamBody, request.body);
   } else if (providerConfig.format !== "agnes-image") {
     // Pass optional parameters for ordinary OpenAI-compatible providers.
-    // An explicit output_format (and its animation/background controls) is forwarded as
-    // asked; without one the upstream body is exactly the historical one.
-    if (hasRequestedOutputFormat(body)) {
-      const output = prepareImageOutputOptions(body);
-      if ("error" in output) return { success: false, status: 400, error: output.error };
-      Object.assign(upstreamBody, output.options);
-    }
-    if (body.n !== undefined) upstreamBody.n = body.n;
-    if (body.size !== undefined) upstreamBody.size = body.size;
-    if (body.quality !== undefined) upstreamBody.quality = body.quality;
-    if (body.response_format !== undefined) upstreamBody.response_format = body.response_format;
-    if (body.style !== undefined) upstreamBody.style = body.style;
+    const output = prepareImageGenerationOptions(provider, body);
+    if ("error" in output) return { success: false, status: 400, error: output.error };
+    Object.assign(upstreamBody, output.options);
+    if (provider !== "digitalocean") {
+      if (body.n !== undefined) upstreamBody.n = body.n;
+      if (body.size !== undefined) upstreamBody.size = body.size;
+      if (body.quality !== undefined) upstreamBody.quality = body.quality;
+      if (body.response_format !== undefined) upstreamBody.response_format = body.response_format;
+      if (body.style !== undefined) upstreamBody.style = body.style;
 
-    const { imageUrl } = extractImageInputs(body);
-    if (imageUrl && OPENAI_IMAGE_TO_IMAGE_MODELS.has(model)) {
-      upstreamBody.image_url = imageUrl;
+      const { imageUrl } = extractImageInputs(body);
+      if (imageUrl && OPENAI_IMAGE_TO_IMAGE_MODELS.has(model)) {
+        upstreamBody.image_url = imageUrl;
+      }
     }
   }
 
@@ -1536,6 +1541,25 @@ async function handleOpenAIImageGeneration({
 
   if (pollinationsAnonSession) {
     reportPollinationsAnonOutcome(pollinationsAnonSession, result.status);
+  }
+
+  if (
+    provider === "digitalocean" &&
+    result.success === false &&
+    (result.status === 429 || result.retryable) &&
+    typeof credentials.connectionId === "string"
+  ) {
+    await markAccountUnavailable(
+      credentials.connectionId,
+      result.status,
+      result.error,
+      provider,
+      model,
+      null,
+      { headers: result.upstreamHeaders }
+    ).catch(() => {
+      log?.warn?.("IMAGE", "Unable to persist DigitalOcean image connection cooldown");
+    });
   }
 
   // Save call log after result is determined
@@ -1792,7 +1816,7 @@ async function handleFalAIImageGeneration({
 }) {
   const startTime = Date.now();
   const token = credentials.apiKey || credentials.accessToken;
-  let falModel = model.startsWith("fal-ai/") ? model : `fal-ai/${model}`;
+  let falModel = /^(?:fal-ai|openai)\//.test(model) ? model : `fal-ai/${model}`;
   const { imageUrl, imageUrls } = extractImageInputs(body);
   let upstreamBody: Record<string, unknown> = {
     prompt: body.prompt,

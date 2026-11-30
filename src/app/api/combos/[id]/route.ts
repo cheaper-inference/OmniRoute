@@ -4,12 +4,17 @@ import { isCloudEnabled } from "@/lib/db/settings";
 import { getConsistentMachineId } from "@/shared/utils/machineId";
 import { syncToCloud } from "@/lib/cloudSync";
 import { validateCompositeTiersConfig } from "@/lib/combos/compositeTiers";
+import { isReservedComboName } from "@/lib/combos/autoNames";
 import { normalizeComboModels } from "@/lib/combos/steps";
 import { buildComboConnectionLabels } from "@/lib/combos/controlCenterAccountLabels";
 import { validateComboDAG, clampComboDepth } from "@omniroute/open-sse/services/combo.ts";
+import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 import { resolveCanonicalProviderModel } from "@omniroute/open-sse/services/model.ts";
 import { updateComboSchema } from "@/shared/validation/schemas";
-import { requiresQuotaOnlyComboRefExecute } from "@/shared/validation/schemas/combo";
+import {
+  RESERVED_COMBO_NAME_MESSAGE,
+  requiresQuotaOnlyComboRefExecute,
+} from "@/shared/validation/schemas/combo";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { QUOTA_MODEL_PREFIX } from "@/lib/quota/quotaModelNaming";
@@ -21,6 +26,7 @@ import {
   comboWithCapabilityRouteSteps,
   normalizeComboCapabilityRoutes,
 } from "@/lib/combos/capabilityRoutes";
+import { withHiddenComboMembers } from "@/lib/combos/hiddenComboMembers";
 
 // Minimal shape for the fields we read off a combo row in this route.
 // `getComboById` returns a structurally `JsonRecord`-typed object, so we
@@ -66,7 +72,8 @@ export async function GET(request, { params }) {
       console.warn("Failed to resolve combo connection labels:", error);
     }
 
-    return NextResponse.json({ ...combo, connectionLabels });
+    const [annotated] = await withHiddenComboMembers([combo]);
+    return NextResponse.json({ ...(annotated ?? combo), connectionLabels });
   } catch (error) {
     console.log("Error fetching combo:", error);
     return comboErrorResponse("INTERNAL_001", 500, undefined, request);
@@ -120,9 +127,21 @@ export async function PUT(request, { params }) {
         request
       );
     }
+    const requestedName = validation.data.name;
+    const comboName = requestedName ?? currentCombo.name;
+    if (
+      requestedName !== undefined &&
+      requestedName !== currentCombo.name.trim() &&
+      isReservedComboName(requestedName)
+    ) {
+      return comboErrorResponse(
+        "COMBO_002",
+        400,
+        { firstField: "name", firstMessage: sanitizeErrorMessage(RESERVED_COMBO_NAME_MESSAGE) },
+        request
+      );
+    }
     const allCombos = await getCombos();
-
-    const comboName = validation.data.name || currentCombo.name;
     const normalizedUpdate = { ...validation.data };
     if (normalizedUpdate.compressionOverride !== undefined) {
       const legacyCompressionOverride = normalizedUpdate.compressionOverride;

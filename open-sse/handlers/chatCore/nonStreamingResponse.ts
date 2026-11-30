@@ -48,6 +48,7 @@ import { HTTP_STATUS } from "../../config/constants.ts";
 import { buildMalformedResponseDiagnostic } from "../../utils/responseShapeDiagnostic.ts";
 
 import { lockModel } from "../../services/accountFallback.ts";
+import { getSourcedTokenLimit } from "../../services/contextManager.ts";
 
 import { buildPostCallGuardrailContext } from "../chatCore/postCallGuardrailContext.ts";
 import { buildNonStreamingResponseHeaders } from "../chatCore/nonStreamingResponseHeaders.ts";
@@ -76,6 +77,7 @@ import {
   toAntigravityDiagnosticPayload,
 } from "../../executors/antigravityUpstreamError.ts";
 import { routingFinishReason } from "../chatCore/routingFinishReason.ts";
+import { resolveSessionTurn } from "./agentContext.ts";
 import { hasTrustedEmptyTurn, inheritEmptyTurnPolicy } from "../../utils/emptyTurnPolicy.ts";
 import {
   getProviderCredentials,
@@ -790,6 +792,13 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       endpoint: endpointPath,
       cpaAuthIndex: readCpaAuthIndex(providerResponse),
       agentContext,
+      sessionTurn: resolveSessionTurn({
+        clientRawRequest,
+        body,
+        responses: [okLeg.response],
+        agentContext,
+        apiKeyInfo,
+      }),
     });
 
     const customSkillExecutionEnabled =
@@ -1057,6 +1066,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       provider,
       apiKeyId: apiKeyInfo?.id ?? undefined,
       usage,
+      originalCostUsd: estimatedCost,
       log,
       videoTranscriptSensitive: videoBridgeObserved,
       piiTokensMinted,
@@ -1119,6 +1129,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     const responseHeaders = buildNonStreamingResponseHeaders({
       provider,
       model: responseModel,
+      contextWindow: getSourcedTokenLimit(provider, currentModel),
       startTime,
       responseUsage,
       estimatedCost,

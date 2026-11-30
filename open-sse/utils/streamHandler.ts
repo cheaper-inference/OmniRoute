@@ -1,4 +1,5 @@
 import { getEmptyTurnDiagnostics, hasTrustedEmptyTurn } from "./emptyTurnPolicy.ts";
+import { formatStreamStatus } from "./streamStatusColor.ts";
 import { createCompletionDrain } from "./streamCompletionDrain.ts";
 import { createClientTerminalWatcher } from "./streamTerminal.ts";
 import type { StreamControllerOptions } from "./streamControllerTypes.ts";
@@ -32,6 +33,28 @@ const DEFAULT_STREAM_STALL_TIMEOUT_MS = STREAM_IDLE_TIMEOUT_MS;
 const SSE_EVENT_BOUNDARY = new TextEncoder().encode("\n\n");
 /** How long a withheld terminal waits for the upstream to end before it is released. */
 const HELD_TERMINAL_GRACE_MS = 1000;
+const STREAM_CONNECTION_LOSS_CODES = new Set([
+  "ECONNRESET",
+  "EPIPE",
+  "ERR_HTTP2_STREAM_ERROR",
+  "ERR_HTTP2_STREAM_CANCEL",
+  "ERR_STREAM_PREMATURE_CLOSE",
+  // undici / proxy transport failures (same set as isUpstreamNetworkError in
+  // src/shared/utils/httpClientAbortGuard.mjs, kept local so open-sse does not
+  // import that build-free .mjs).
+  "PROXY_UNREACHABLE",
+  "PROXY_REQUEST_FAILED",
+  "UND_ERR_SOCKET",
+  "UND_ERR_CONNECT_TIMEOUT",
+  "UND_ERR_HEADERS_TIMEOUT",
+  "UND_ERR_BODY_TIMEOUT",
+  "ECONNREFUSED",
+  "EHOSTUNREACH",
+  "ENETUNREACH",
+  "EAI_AGAIN",
+]);
+
+class StreamStallError extends Error {}
 
 type StreamController = ReturnType<typeof createStreamController>;
 
@@ -186,6 +209,28 @@ function isDeadlineAbortReason(reason: unknown): reason is Error {
   );
 }
 
+function isRetryableStreamInterruption(error: unknown, statusCode: number): boolean {
+  if (statusCode < 500 || isClientDisconnectError(error)) return false;
+  if (error instanceof StreamStallError) return true;
+  if (!error || typeof error !== "object") return false;
+
+  const { name, message, code, cause } = error as {
+    name?: string;
+    message?: string;
+    code?: string;
+    cause?: { code?: string };
+  };
+  // undici wraps transport failures as `TypeError: fetch failed` (before headers)
+  // or `TypeError: terminated` (after them, with the socket code on the cause).
+  if (name === "TypeError" && message === "fetch failed") return true;
+  return (
+    name === "StreamIdleTimeoutError" ||
+    name === "BodyTimeoutError" ||
+    STREAM_CONNECTION_LOSS_CODES.has(code ?? "") ||
+    STREAM_CONNECTION_LOSS_CODES.has(cause?.code ?? "")
+  );
+}
+
 /**
  * Create stream controller with abort and disconnect detection
  * @param {object} options
@@ -216,11 +261,11 @@ export function createStreamController({
   let pendingRequestCleared = false;
   let cleanupClientAbortSignal: (() => void) | null = null;
 
-  const logStream = (status) => {
+  const logStream = (status: string) => {
     const duration = Date.now() - startTime;
     const p = provider?.toUpperCase() || "UNKNOWN";
     console.log(
-      `[${getTimeString()}] 🌊 [STREAM] ${p} | ${model || "unknown"} | ${duration}ms | ${status}`
+      `[${getTimeString()}] 🌊 [STREAM] ${p} | ${model || "unknown"} | ${duration}ms | ${formatStreamStatus(status)}`
     );
   };
 
@@ -440,7 +485,8 @@ export function buildStreamErrorChunks(
   errorMsg: string,
   statusCode: number,
   clientResponseFormat?: string | null,
-  responsesContext: ResponsesStreamContext = {}
+  responsesContext: ResponsesStreamContext = {},
+  retryableInterruption = false
 ) {
   const statusMapping = getStreamErrorStatusMapping(statusCode);
   const publicErrorMessage = getPublicErrorMessage(errorMsg, statusCode);
@@ -477,7 +523,7 @@ export function buildStreamErrorChunks(
     const errorEvent = {
       type: "error",
       error: {
-        type: statusMapping.claude.type,
+        type: retryableInterruption ? "overloaded_error" : statusMapping.claude.type,
         message: publicErrorMessage,
       },
     };
@@ -508,6 +554,25 @@ export function buildStreamErrorChunks(
   };
 
   return encodeSseEvent(errorEvent, { includeDone: true });
+}
+
+function buildInterruptedStreamErrorChunks(
+  error: unknown,
+  clientResponseFormat: string | null | undefined,
+  responsesContext: ResponsesStreamContext
+): Uint8Array[] {
+  const statusCode = getErrorStatusCode(error);
+  // Anthropic clients can recognize a transient failure from the SSE type
+  // after response headers have already been sent.
+  const retryableInterruption =
+    clientResponseFormat === FORMATS.CLAUDE && isRetryableStreamInterruption(error, statusCode);
+  return buildStreamErrorChunks(
+    getErrorMessage(error),
+    statusCode,
+    clientResponseFormat,
+    responsesContext,
+    retryableInterruption
+  );
 }
 
 /**
@@ -911,14 +976,10 @@ export function createDisconnectAwareStream(
           streamController.handleError(error);
 
           // T35: Encapsulate mid-stream errors as SSE events instead of abruptly aborting
-          const errorMsg = getErrorMessage(error);
-          const statusCode = getErrorStatusCode(error);
-
           try {
             if (!terminalWatcher.atBoundary()) controller.enqueue(SSE_EVENT_BOUNDARY);
-            for (const chunk of buildStreamErrorChunks(
-              errorMsg,
-              statusCode,
+            for (const chunk of buildInterruptedStreamErrorChunks(
+              error,
               streamController.clientResponseFormat,
               terminalWatcher.responsesContext()
             )) {
@@ -1041,11 +1102,13 @@ export function pipeWithDisconnect(
   };
   const triggerWatchdog = (kind: "stall" | "active") => {
     if (stallFired || activeFired) return;
-    const message = kind === "active" ? "stream active timeout" : "stream stall timeout";
+    const error =
+      kind === "active"
+        ? new Error("stream active timeout")
+        : new StreamStallError("stream stall timeout");
     if (kind === "active") activeFired = true;
     else stallFired = true;
     clearWatchdogs();
-    const error = new Error(message);
     try {
       streamController.handleError?.(error);
     } catch (e) {
@@ -1181,7 +1244,7 @@ export function pipeWithDisconnect(
       contentStallTimer = null;
       contentStallFired = true;
       const stallSummary = formatStallSummary();
-      const stallError = new Error(
+      const stallError = new StreamStallError(
         `stream content stall: no model output within ${contentStallTimeoutMs}ms (${stallSummary})`
       );
       console.debug(`[STREAM-HANDLER] content stall: ${stallSummary}`);

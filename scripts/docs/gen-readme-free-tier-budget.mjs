@@ -3,10 +3,15 @@
 // dashboard and scripts/research/gen-budget-card-svg.mjs use — so the picture cannot rot by hand
 // again (controller ruling R4). Provider names come from AI_PROVIDERS. The catalog is read at
 // RELEASE time, not here: the facts probe reduces it to the rows this card draws
-// (scripts/docs/readmeFactsFreeTier.mjs) and stores them in the facts snapshot as
-// `code.freeTierBudget`; this generator draws from the snapshot (scripts/docs/readmeFacts.mjs), so
-// regenerating on any branch reproduces the committed card and only `npm run
-// release:refresh-derived` moves it. Output is committed as docs/diagrams/free-tier-budget.svg;
+// (scripts/docs/readmeFactsFreeTier.mjs over computePublicFreeHeadline(), the real figure) and
+// stores them in the facts snapshot as `code.publicFreeTierBudget`; this generator draws from the
+// snapshot (scripts/docs/readmeFacts.mjs), so regenerating on any branch reproduces the committed
+// card and only `npm run release:refresh-derived` moves it.
+//
+// The starred row sum is the headline. The footer explains how it is counted and gives the
+// recurring figure and, when signup credits raise it, the first-month figure. Those labels come
+// from the facts probe; fmtTokens() formats only the amounts in the body of the card.
+// Output lives in docs/diagrams/free-tier-budget.svg.
 // tests/unit/docs/readme-free-tier-budget-svg.test.ts fails when the committed file no longer
 // matches this generator, and runs the counts gate's own validators on it (catalog entries,
 // recurring pools, canonical numbers).
@@ -20,10 +25,11 @@ import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { outlineSvg } from "./readme-outline.mjs";
 import { svgOpen, gridDefs, esc, roleWidth } from "./readme-diagram-theme.mjs";
-import { README_FACTS } from "./readmeFacts.mjs";
+import { README_FACTS, RF, readmeFact } from "./readmeFacts.mjs";
 
 const W = 1200;
-const H = 842;
+const H = 914;
+const SIGNUP_SECTION_HEIGHT = 68;
 const NUMBER_WORDS = [
   "zero",
   "one",
@@ -90,10 +96,10 @@ function fitChips(labels, startX, maxX, gap) {
 
 // The card's data from the facts snapshot (see scripts/docs/readmeFactsFreeTier.mjs).
 function freeTierBudgetFacts() {
-  const b = README_FACTS.code?.freeTierBudget;
+  const b = README_FACTS.code?.publicFreeTierBudget;
   if (!b || !Array.isArray(b.pools)) {
     throw new Error(
-      "free-tier-budget: the facts snapshot has no code.freeTierBudget — run `npm run release:refresh-derived`"
+      "free-tier-budget: the facts snapshot has no code.publicFreeTierBudget — run `node scripts/release/refresh-derived.mjs --only=facts`"
     );
   }
   return b;
@@ -115,23 +121,19 @@ export function buildFreeTierBudgetModel() {
   }
 
   const oneTime = t.oneTime;
-  const oneTimeSum = oneTime.reduce((s, r) => s + r.v, 0);
+  const first = readmeFact("code.headlineFirst");
+  const steady = readmeFact("code.headlineSteady");
+  const hasFirstMonthCredits = oneTime.length > 0 && first > steady;
 
-  const avoidProviders = t.avoidProviders;
-  const discontinued = t.discontinued;
   const uncappedNames = t.uncappedNames;
-
-  const steady = t.steady;
-  const first = t.first;
   const boost = t.boost;
-  const gated = t.gated;
   const numberWord = (n) => NUMBER_WORDS[n] ?? String(n);
 
   // Layout rows derived from the data.
   const gridRows = Math.ceil(pools.length / 4);
   const lastRowY = 452 + (gridRows - 1) * 30;
   const creditChips = fitChips(
-    oneTime.map((r) => `${r.provider} ${fmtTokens(r.v)}`),
+    hasFirstMonthCredits ? oneTime.map((r) => `${r.provider} ${fmtTokens(r.v)}`) : [],
     60,
     1140,
     10
@@ -144,36 +146,19 @@ export function buildFreeTierBudgetModel() {
   const capsCaption = capped.length
     ? ` (${capped.map((p) => `${p.name} = its ${numberWord(p.caps)} per-model caps`).join("; ")})`
     : "";
-  const capsWords = capped.length
-    ? ` plus ${capped.map((p) => `${numberWord(p.caps)} per-model ${p.name} caps`).join(" and ")}`
-    : "";
 
   const copy = {
     kicker: ["FREE-TIER BUDGET · LIVE ON ", "/dashboard/free-tiers"],
-    pill: ["HONEST · POOL-DEDUPED"],
-    hero: [`~${fmtTokens(steady)}`],
-    heroLabel: ["FREE TOKENS / MONTH · ", "STEADY"],
-    heroSub: ["up to ", `~${fmtTokens(first)}`, " in your first month — signup credits"],
+    hero: [`${RF.rowSumTotalLabel}*`],
+    heroLabel: ["FREE TOKENS / MONTH"],
     heroMeta: [
-      "documented free tiers · ",
-      `${t.poolCount} recurring pools`,
+      `${RF.freePublishedPools} pools with a published quota`,
       " · ",
-      `${t.modelCount} catalog entries`,
+      `${RF.freeAccessRows} catalog rows with free access`,
       " · one endpoint",
     ],
-    math: [
-      "THE HONEST MATH",
-      "~10B",
-      "every rate limit · 24/7",
-      "we don't publish that",
-      `~${fmtTokens(steady)}`,
-      "each shared free pool",
-      "counted once ✓",
-      `${avoidProviders} providers`,
-      " ToS-flagged ",
-      "— we flag it · you decide",
-    ],
-    barTitle: ["WHERE IT COMES FROM · ", `${quantified.length} QUANTIFIED POOLS${capsTitle}`],
+    ladder: [`${RF.rowSumLiveLabel} summed per live row · catalog audited ${RF.catalogDate}`],
+    barTitle: ["RECURRING QUOTAS · ", `${quantified.length} QUANTIFIED POOLS${capsTitle}`],
     barCaption: [
       `each segment = one recurring pool${capsCaption} · widths floored so every pool shows · audited pool budgets below`,
     ],
@@ -181,7 +166,12 @@ export function buildFreeTierBudgetModel() {
     poolValues: pools.map((p) =>
       p.caps ? `${fmtTokens(p.tokens)} · ${p.caps} caps` : fmtTokens(p.tokens)
     ),
-    credits: ["+ FIRST MONTH · ONE-TIME SIGNUP CREDITS ", `~${fmtTokens(oneTimeSum)}`],
+    credits: hasFirstMonthCredits
+      ? [
+          "+ FIRST MONTH · ONE-TIME SIGNUP CREDITS ",
+          `~${fmtTokens(oneTime.reduce((s, r) => s + r.v, 0))}`,
+        ]
+      : [],
     creditChips: [...creditChips.shown.map((c) => c.label), ...(creditChips.overflow ? ["…"] : [])],
     uncapped: ["∞", "PLUS THE UN-COUNTABLE ", "— PERMANENTLY FREE · NO TOKEN CAP"],
     uncappedChips: [
@@ -197,25 +187,25 @@ export function buildFreeTierBudgetModel() {
       "terms flag",
       " per provider",
     ],
+    note: [
+      "* Sum of every catalog row, ended offers included, the way free-tier catalogs count.",
+      `Counting each shared quota once: ${RF.headlineSteadyLabel} a month today` +
+        (hasFirstMonthCredits
+          ? `, up to ${RF.headlineFirstLabel} in your first month with signup credits`
+          : "") +
+        ".",
+    ],
   };
 
-  const title =
-    `OmniRoute free-tier budget: about ${fmtWords(steady)} free tokens per month steady, up to about ${fmtWords(first)} in the first month with signup credits. ` +
-    `The catalog contains ${t.modelCount} rows, ${t.modelCount - discontinued} active and ${discontinued} discontinued, grouped into ${t.poolCount} recurring pool keys; ` +
-    `${quantified.length} pools have a published positive monthly token budget and ${t.poolCount - quantified.length} have a zero, uncapped, or keyless budget. ` +
-    `Honest pool-deduped math counts each shared free pool once; ${avoidProviders} providers carry a terms-of-service avoid flag. ` +
-    `The ${quantified.length} quantified pools${capsWords} are ${pools
-      .map(
-        (p) =>
-          `${p.name} ${fmtWords(p.tokens)}${p.caps ? ` across ${numberWord(p.caps)} per-model caps` : ""}`
-      )
-      .join(", ")}. ` +
-    `One-time signup credits add about ${fmtWords(oneTimeSum)}. Uncapped providers and the OpenRouter top-up boost are shown separately so they do not inflate the headline.` +
-    (gated > 0
-      ? ` A further ${fmtWords(gated)} behind regional identity verification (${t.gatedProviderNames.join(", ")}) is also shown apart.`
+  const tokenDescription = `${RF.rowSumTotalLabel} free tokens a month adding up every catalog row, ended offers included; ${RF.headlineSteadyLabel} a month counting each shared quota once.`;
+  const title = `OmniRoute free-tier budget: ${tokenDescription}`;
+  const desc =
+    `${tokenDescription} ` +
+    (hasFirstMonthCredits
+      ? `Up to ${RF.headlineFirstLabel} in your first month with one-time signup credits. `
       : "") +
-    ` Live usage remains available at /dashboard/free-tiers.`;
-  const desc = `Pool-deduplicated chart of the ${quantified.length} recurring free-token pools with positive published budgets${capped.length ? ` (plus ${capped.map((p) => `${p.name}'s ${numberWord(p.caps)} per-model caps as one segment`).join(" and ")})` : ""}, plus signup credits and uncapped providers shown separately.`;
+    `${RF.rowSumLiveLabel} summed per live row. ` +
+    `${RF.freePublishedPools} pools with a published quota and ${RF.freeAccessRows} catalog rows with free access, catalog audited ${RF.catalogDate}. The bar shows the pools behind the recurring figure.`;
 
   return {
     copy,
@@ -223,6 +213,7 @@ export function buildFreeTierBudgetModel() {
     desc,
     pools,
     poolTokens,
+    hasFirstMonthCredits,
     creditChips,
     uncappedChips,
     gridRows,
@@ -243,27 +234,26 @@ const dotClass = (i) => (i === 0 ? "accent stroke-ink" : tone(i));
 export async function renderReadmeFreeTierBudget() {
   const M = buildFreeTierBudgetModel();
   const C = M.copy;
-  // The strike through the published-nowhere figure overhangs it by 6 px each side.
-  const strike = Math.ceil(roleWidth("num", C.math[1])) + 12;
-
-  // The header pill hugs its label, right-aligned to the content edge; the footer note follows LIVE.
-  const pillW = 32 + Math.ceil(roleWidth("lbl", C.pill[0])) + 16;
+  const footerH = 128;
   const footerNoteX = 356 + Math.ceil(roleWidth("lbl", C.footer[1])) + 28;
 
   const base = M.lastRowY; // 572 with five grid rows
+  const omittedHeight = M.hasFirstMonthCredits ? 0 : SIGNUP_SECTION_HEIGHT;
+  const lowerBase = base - omittedHeight;
+  const height = H - omittedHeight;
   const Y = {
     credits: base + 50,
     chips: base + 60,
-    inf: base + 118,
-    ukicker: base + 116,
-    uchips: base + 130,
-    boost: base + 146,
-    sep: base + 174,
-    foot: base + 198,
+    inf: lowerBase + 118,
+    ukicker: lowerBase + 116,
+    uchips: lowerBase + 130,
+    boost: lowerBase + 146,
+    sep: lowerBase + 174,
+    foot: lowerBase + 198,
   };
-  if (Y.foot + 56 > H - 16) {
+  if (Y.foot + footerH > height - 16) {
     throw new Error(
-      `free-tier-budget: ${M.pools.length} pools need ${M.gridRows} grid rows and the footer no longer fits the 842px canvas — grow the viewBox deliberately`
+      `free-tier-budget: ${M.pools.length} pools need ${M.gridRows} grid rows and the footer no longer fits the ${height}px canvas — grow the viewBox deliberately`
     );
   }
 
@@ -299,6 +289,10 @@ export async function renderReadmeFreeTierBudget() {
   ]
     .map((c) => chip(c, Y.chips, "ok-bg stroke-ok", ' style="fill:var(--ok)"'))
     .join("\n");
+  const creditsSection = M.hasFirstMonthCredits
+    ? `  <text x="60" y="${Y.credits}" class="lbl" style="fill:var(--ok)">${esc(C.credits[0])}<tspan style="fill:var(--ink)">${esc(C.credits[1])}</tspan></text>\n` +
+      `  <g>\n${creditChips}\n  </g>\n`
+    : "";
   const uncappedChips = [
     ...M.uncappedChips.shown,
     ...(M.uncappedChips.overflow ? [{ label: "…", x: M.uncappedChips.ellipsisX, w: 34 }] : []),
@@ -308,7 +302,7 @@ export async function renderReadmeFreeTierBudget() {
 
   return outlineSvg(
     svgOpen({
-      viewBox: `0 0 ${W} ${H}`,
+      viewBox: `0 0 ${W} ${height}`,
       title: M.title,
       desc: M.desc,
     }) +
@@ -318,9 +312,9 @@ export async function renderReadmeFreeTierBudget() {
       `      <stop offset="0%" style="stop-color:var(--surface)" stop-opacity="0.9"/>\n` +
       `      <stop offset="100%" style="stop-color:var(--surface)" stop-opacity="0"/>\n` +
       `    </radialGradient>\n` +
-      `    <path id="ftb-tk1" d="M 44,84 C 150,112 190,146 302,168"/>\n` +
-      `    <path id="ftb-tk2" d="M 30,310 C 136,290 176,240 296,206"/>\n` +
-      `    <path id="ftb-tk3" d="M 96,436 C 186,392 208,308 314,230"/>\n` +
+      `    <path id="ftb-tk1" d="M 376,112 C 480,112 504,144 616,168"/>\n` +
+      `    <path id="ftb-tk2" d="M 392,200 C 480,184 536,176 640,192"/>\n` +
+      `    <path id="ftb-tk3" d="M 376,272 C 480,256 528,232 624,216"/>\n` +
       `    <clipPath id="ftb-bar-shape"><rect x="60" y="372" width="1080" height="18" rx="9"/></clipPath>\n` +
       `    <clipPath id="ftb-bar-reveal">\n` +
       `      <rect x="60" y="372" width="0" height="18">\n` +
@@ -328,42 +322,25 @@ export async function renderReadmeFreeTierBudget() {
       `      </rect>\n` +
       `    </clipPath>\n` +
       `  </defs>\n` +
-      `  <rect class="bg" x="0" y="0" width="${W}" height="${H}"/>\n` +
-      `  <rect x="0" y="0" width="${W}" height="${H}" fill="url(#ftb-grid)"/>\n` +
+      `  <rect class="bg" x="0" y="0" width="${W}" height="${height}"/>\n` +
+      `  <rect x="0" y="0" width="${W}" height="${height}" fill="url(#ftb-grid)"/>\n` +
       // header
       `  <text x="60" y="52" class="kicker">${esc(C.kicker[0])}<tspan style="fill:var(--ink)">${esc(C.kicker[1])}</tspan></text>\n` +
-      `  <g transform="translate(${1140 - pillW},32)">\n` +
-      `    <rect width="${pillW}" height="28" rx="14" class="ok-bg stroke-ok" stroke-width="1" stroke-opacity="0.6"/>\n` +
-      `    <circle cx="18" cy="14" r="3.5" class="ok"><animate attributeName="opacity" values="1;0.35;1" dur="1.6s" repeatCount="indefinite"/></circle>\n` +
-      `    <text x="32" y="18" class="lbl" style="fill:var(--ok)">${esc(C.pill[0])}</text>\n` +
-      `  </g>\n` +
       // hero (left)
       `  <ellipse cx="280" cy="180" rx="270" ry="130" fill="url(#ftb-glow)"><animate attributeName="rx" values="250;290;250" dur="4s" repeatCount="indefinite"/></ellipse>\n` +
       `  <g class="ink">\n` +
       ["ftb-tk1", "ftb-tk2", "ftb-tk3"]
         .map(
           (id, i) =>
-            `    <circle r="3.4"><animateMotion dur="2.4s" repeatCount="indefinite" begin="${(i * 0.8).toFixed(1)}s"><mpath href="#${id}"/></animateMotion>` +
+            `    <circle r="3.4" opacity="0"><animateMotion dur="2.4s" repeatCount="indefinite" begin="${(i * 0.8).toFixed(1)}s"><mpath href="#${id}"/></animateMotion>` +
             `<animate attributeName="opacity" values="0;1;1;0" dur="2.4s" begin="${(i * 0.8).toFixed(1)}s" repeatCount="indefinite"/></circle>`
         )
         .join("\n") +
       `\n  </g>\n` +
       `  <text x="60" y="228" class="headline">${esc(C.hero[0])}</text>\n` +
-      `  <text x="62" y="266" class="kicker">${esc(C.heroLabel[0])}<tspan style="fill:var(--ok)">${esc(C.heroLabel[1])}</tspan></text>\n` +
-      `  <text x="62" y="298" class="body" style="fill:var(--body)">${esc(C.heroSub[0])}<tspan font-weight="600" style="fill:var(--ok)">${esc(C.heroSub[1])}</tspan>${esc(C.heroSub[2])}</text>\n` +
-      `  <text x="62" y="326" class="label-sm" style="fill:var(--muted)">${esc(C.heroMeta[0])}<tspan style="fill:var(--ink)">${esc(C.heroMeta[1])}</tspan>${esc(C.heroMeta[2])}<tspan style="fill:var(--ink)">${esc(C.heroMeta[3])}</tspan>${esc(C.heroMeta[4])}</text>\n` +
-      // panel · the honest math
-      `  <rect x="680" y="84" width="460" height="216" rx="12" class="surface" stroke-width="1"/>\n` +
-      `  <text x="704" y="116" class="lbl">${esc(C.math[0])}</text>\n` +
-      `  <text x="704" y="172" class="num" style="fill:var(--muted)">${esc(C.math[1])}</text>\n` +
-      `  <line x1="698" y1="161" x2="${698 + strike}" y2="161" class="stroke-err" stroke-width="3" stroke-linecap="round" stroke-dasharray="${strike}" stroke-dashoffset="${strike}">` +
-      `<animate attributeName="stroke-dashoffset" values="0;${strike};0;0" keyTimes="0;0.10;0.18;1" dur="10s" repeatCount="indefinite"/></line>\n` +
-      `  <text x="836" y="156" class="label-sm" style="fill:var(--muted)">${esc(C.math[2])}</text>\n` +
-      `  <text x="836" y="176" class="label-sm" style="fill:var(--err)">${esc(C.math[3])}</text>\n` +
-      `  <text x="704" y="240" class="num" style="fill:var(--ok)">${esc(C.math[4])}</text>\n` +
-      `  <text x="836" y="224" class="label-sm" style="fill:var(--muted)">${esc(C.math[5])}</text>\n` +
-      `  <text x="836" y="244" class="label-sm" style="fill:var(--ok)">${esc(C.math[6])}</text>\n` +
-      `  <text x="704" y="280" class="label-sm"><tspan style="fill:var(--warn)">${esc(C.math[7])}</tspan>${esc(C.math[8])}<tspan style="fill:var(--muted)">${esc(C.math[9])}</tspan></text>\n` +
+      `  <text x="62" y="266" class="kicker">${esc(C.heroLabel[0])}</text>\n` +
+      `  <text x="62" y="326" class="label-sm" style="fill:var(--muted)"><tspan style="fill:var(--ink)">${esc(C.heroMeta[0])}</tspan>${esc(C.heroMeta[1])}<tspan style="fill:var(--ink)">${esc(C.heroMeta[2])}</tspan>${esc(C.heroMeta[3])}</text>\n` +
+      `  <text x="1140" y="326" text-anchor="end" class="label-sm" style="fill:var(--muted)">${esc(C.ladder[0])}</text>\n` +
       // budget bar
       `  <text x="60" y="356" class="lbl">${esc(C.barTitle[0])}<tspan style="fill:var(--ink)">${esc(C.barTitle[1])}</tspan></text>\n` +
       `  <g clip-path="url(#ftb-bar-shape)">\n` +
@@ -375,9 +352,7 @@ export async function renderReadmeFreeTierBudget() {
       `  <text x="60" y="416" class="label-sm" style="fill:var(--muted)">${esc(C.barCaption[0])}</text>\n` +
       // per-pool grid
       `  <g>\n${grid.join("\n")}\n  </g>\n` +
-      // first-month signup credits
-      `  <text x="60" y="${Y.credits}" class="lbl" style="fill:var(--ok)">${esc(C.credits[0])}<tspan style="fill:var(--ink)">${esc(C.credits[1])}</tspan></text>\n` +
-      `  <g>\n${creditChips}\n  </g>\n` +
+      creditsSection +
       // plus the un-countable
       `  <text x="60" y="${Y.inf}" class="num-sm">${esc(C.uncapped[0])}<animate attributeName="opacity" values="1;0.55;1" dur="4s" repeatCount="indefinite"/></text>\n` +
       `  <text x="86" y="${Y.ukicker}" class="lbl">${esc(C.uncapped[1])}<tspan style="fill:var(--muted)">${esc(C.uncapped[2])}</tspan></text>\n` +
@@ -385,7 +360,7 @@ export async function renderReadmeFreeTierBudget() {
       `  <text x="760" y="${Y.boost}" class="label"><tspan style="fill:var(--warn)">${esc(C.boost[0])}</tspan>${esc(C.boost[1])}<tspan style="fill:var(--ok)">${esc(C.boost[2])}</tspan></text>\n` +
       `  <text x="60" y="${Y.sep}" class="label-sm" style="fill:var(--muted)">${esc(C.separately[0])}</text>\n` +
       // footer strip
-      `  <rect x="60" y="${Y.foot}" width="1080" height="56" rx="12" class="surface" stroke-width="1"/>\n` +
+      `  <rect x="60" y="${Y.foot}" width="1080" height="${footerH}" rx="12" class="surface" stroke-width="1"/>\n` +
       `  <text x="84" y="${Y.foot + 22}" class="lbl">${esc(C.footer[0])}</text>\n` +
       `  <rect x="84" y="${Y.foot + 30}" width="240" height="8" rx="4" class="surface-muted rule" stroke-width="1"/>\n` +
       `  <rect x="85" y="${Y.foot + 31}" width="132" height="6" rx="3" class="ink"/>\n` +
@@ -394,6 +369,13 @@ export async function renderReadmeFreeTierBudget() {
       `  <circle cx="344" cy="${Y.foot + 34}" r="3.5" class="ok"><animate attributeName="opacity" values="1;0.3;1" dur="1.2s" repeatCount="indefinite"/></circle>\n` +
       `  <text x="356" y="${Y.foot + 38}" class="lbl" style="fill:var(--ok)">${esc(C.footer[1])}</text>\n` +
       `  <text x="${footerNoteX}" y="${Y.foot + 38}" class="label-sm" style="fill:var(--muted)">${esc(C.footer[2])}<tspan style="fill:var(--warn)">${esc(C.footer[3])}</tspan>${esc(C.footer[4])}</text>\n` +
+      `  <line x1="84" y1="${Y.foot + 56}" x2="1116" y2="${Y.foot + 56}" class="rule" stroke-width="1"/>\n` +
+      C.note
+        .map(
+          (line, i) =>
+            `  <text x="84" y="${Y.foot + 84 + i * 20}" class="label">${esc(line)}</text>\n`
+        )
+        .join("") +
       "</svg>\n"
   );
 }
