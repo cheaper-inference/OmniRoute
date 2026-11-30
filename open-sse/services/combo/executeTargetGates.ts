@@ -27,7 +27,7 @@ import { evaluateCliproxyPreflightGate } from "../../../src/lib/services/cliprox
 import { lookupPositiveCap } from "./concurrencyCaps.ts";
 import { recordComboDecision } from "./decisionTrace.ts";
 import { recordPersistedSkipBypass } from "../comboMetrics.ts";
-import { getRepeatAwareExhaustedSkipReason, isLaterDuplicateModelStep } from "./comboPredicates.ts";
+import { getRepeatAwareExhaustedSkipReason } from "./comboPredicates.ts";
 import { resolveAndRecordPersistedCooldown } from "./persistedConnectionCooldown.ts";
 import { resolveQuotaExhaustionCutoffForTarget } from "./quotaExhaustionCutoff.ts";
 import type { ProtectedPriorityStopCause } from "./protectedPriorityStopStatus.ts";
@@ -126,8 +126,6 @@ export async function evaluateExecuteTargetGates(opts: {
 }): Promise<GateDecision> {
   const { index: i, state, deps } = opts;
   const target = state.orderedTargets[i];
-  // An explicit later copy of the same model is the operator's retry slot.
-  const laterDuplicate = isLaterDuplicateModelStep(target, i, state.orderedTargets);
   const modelStr = target.modelStr;
   const rawModel = parseModel(modelStr).model || modelStr;
   const provider = target.provider;
@@ -189,7 +187,6 @@ export async function evaluateExecuteTargetGates(opts: {
   }
 
   if (
-    !laterDuplicate &&
     deps.resilienceSettings.providerCooldown.enabled &&
     Boolean(provider && provider !== "unknown") &&
     (isProviderInCooldown(provider, target.connectionId ?? undefined, deps.resilienceSettings) ||
@@ -284,12 +281,7 @@ export async function evaluateExecuteTargetGates(opts: {
     };
   }
 
-  if (
-    !laterDuplicate &&
-    provider &&
-    rawModel &&
-    isModelLocked(provider, target.connectionId || "", rawModel)
-  ) {
+  if (provider && rawModel && isModelLocked(provider, target.connectionId || "", rawModel)) {
     deps.log.info("COMBO", `Skipping ${modelStr} — model locked by resilience (cooldown active)`);
     recordComboDecision(deps.traceInvocationId, {
       step: target.executionKey,
