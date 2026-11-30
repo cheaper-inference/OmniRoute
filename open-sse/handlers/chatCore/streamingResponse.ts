@@ -103,6 +103,8 @@ import {
 
 import { updateFromHeaders, updateFromResponseBody } from "../../services/rateLimitManager.ts";
 import * as localLimiterErrors from "../../services/rateLimitManager/errors.ts";
+import { markLocalExecutionFailureResponse } from "../../utils/localExecutionFailureResponse.ts";
+import { isLocalExecutionFailureError } from "../../services/combo/comboPredicates.ts";
 import { markBlocked as markAccountSemaphoreBlocked } from "../../services/accountSemaphore.ts";
 import { lockModel, recordCoreOwnedAntigravityQuotaState } from "../../services/accountFallback.ts";
 
@@ -628,6 +630,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
         upstreamErrorType
       );
       localLimiterErrors.markTrustedLocalRateLimitResponse(result.response, error);
+      if (isLocalExecutionFailureError(error)) markLocalExecutionFailureResponse(result.response);
       return {
         response: {
           ...result,
@@ -655,6 +658,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
       upstreamErrorType
     );
     localLimiterErrors.markTrustedLocalRateLimitResponse(result.response, error);
+    if (isLocalExecutionFailureError(error)) markLocalExecutionFailureResponse(result.response);
     return {
       response: result,
       carry: {

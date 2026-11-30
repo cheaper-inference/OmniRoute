@@ -102,7 +102,8 @@ describe("feature-flags-settings count update", () => {
     // COMBO_REASONING_HOLDBACK_ENABLED (opt-in reasoning holdback before the first answer, default off) to 146.
     // COMBO_STREAM_CHECKPOINT_ENABLED (opt-in resume of a cut combo stream at the next target, default off) to 147.
     // OMNIROUTE_RTK_STRUCTURAL_RENDERERS_ENABLED (opt-in RTK structural diff rendering, default off) to 148.
-    assert.equal(FEATURE_FLAG_DEFINITIONS.length, 148);
+    // CRASH_STORM_BREAKER_ENABLED (opt-in crash-storm breaker for self-inflicted failure storms, default off) to 149.
+    assert.equal(FEATURE_FLAG_DEFINITIONS.length, 149);
     // COMPRESSION_CACHE_AUTOMATIC_PREFIX_ESTIMATE (#17114, default off) to 114.
     // CURSOR_GROK_47_DROP_MAX_EFFORT (#17386, default off) to 112.
     // UNPRICED_USAGE_BUDGET_POLICY (#14604, default fail_closed) to 113.

@@ -14,6 +14,7 @@ import { MANAGED_UPDATE_ROLLBACK_FLAG } from "./featureFlagDefinitionsManagedUpd
 import { COMBO_REASONING_HOLDBACK_ENABLED_FLAG } from "./featureFlagDefinitionsComboReasoningHoldback";
 import { COMBO_STREAM_CHECKPOINT_ENABLED_FLAG } from "./featureFlagDefinitionsComboStreamCheckpoint";
 import { RTK_STRUCTURAL_RENDERERS_ENABLED_FLAG } from "./featureFlagDefinitionsRtk";
+import { CRASH_STORM_BREAKER_ENABLED_FLAG } from "./featureFlagDefinitionsCrashStorm";
 
 /**
  * Flags kept out of featureFlagDefinitions.ts because that file sits at its file-size cap.
@@ -49,4 +50,5 @@ export const EXTRA_FEATURE_FLAG_DEFINITIONS: FeatureFlagDefinition[] = [
   COMBO_STREAM_CHECKPOINT_ENABLED_FLAG,
   RTK_STRUCTURAL_RENDERERS_ENABLED_FLAG,
   MODEL_AVAILABILITY_EVIDENCE_ENABLED_FLAG,
+  CRASH_STORM_BREAKER_ENABLED_FLAG,
 ];
