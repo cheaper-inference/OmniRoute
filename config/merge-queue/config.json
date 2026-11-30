@@ -50,6 +50,9 @@
     "No new ESLint warnings",
     "Docs Gates (fast-path)"
   ],
+  "confirmedRetryChecks": [],
+  "reuse": { "enabled": false, "maxAgeMinutes": 120 },
+  "dependsOn": false,
   "preferGreenPrChecks": true,
   "prGreenCheck": "Gate / Quality",
   "prChecksRequired": ["Gate / CI", "Gate / Quality", "API Route Typecheck"],
@@ -57,6 +60,10 @@
     "hotfixLabel": "omni-queue-hotfix",
     "baseRepairLabel": "omni-queue-base-repair",
     "maxConsecutive": 2
+  },
+  "parallel": {
+    "prefixes": 1,
+    "stacked": 1
   },
   "protectedPaths": [
     "**/AGENTS.md",
@@ -79,6 +86,9 @@
     "config/merge-queue/**",
     ".mergify.yml"
   ],
+  "protectedSurfaceFromBase": false,
   "mode": "live",
-  "voice": "owner"
+  "voice": "owner",
+  "snapshotConcurrency": 4,
+  "inFlightSnapshot": "full"
 }
