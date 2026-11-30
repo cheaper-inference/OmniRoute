@@ -1110,6 +1110,9 @@ jobs:
           node-version: ${{ env.CI_NODE_VERSION }}
       - uses: ./.github/actions/npm-ci-retry
         with:
+          # check:known-symbols runs on Bun: the lockfile Bun binary is only placed by its
+          # postinstall, which this profile allows (the same one Lint uses for its Bun gates).
+          install-scripts-profile: ci-bun-gates
           # PR acceleration is not release-candidate provenance.
           cache: ${{ github.event_name == 'pull_request' }}
       - name: Pre-flight gates (static, non-fail-fast)

@@ -189,3 +189,13 @@ test("the generated-skills gate is not in the pre-flight: on depth 1 it can only
   const lintRuns = ci.jobs.lint.steps.map((s) => String(s.run ?? "")).join("\n");
   assert.ok(lintRuns.includes("npm run check:agent-skills-sync"), "it stays in Lint");
 });
+
+test("the pre-flight installs with the Bun gate profile, because check:known-symbols runs on Bun", () => {
+  // Without the lockfile Bun binary (placed by its postinstall), check:known-symbols fails with
+  // "Bun's postinstall script was not run" on every candidate (b155, 30/11).
+  const install = job.steps.find((s) => s.uses === "./.github/actions/npm-ci-retry");
+  assert.ok(install, "the pre-flight installs through npm-ci-retry");
+  if (gateList().includes("check:known-symbols")) {
+    assert.equal(install.with?.["install-scripts-profile"], "ci-bun-gates");
+  }
+});
