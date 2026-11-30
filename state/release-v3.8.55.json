@@ -3,84 +3,35 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b119",
+    "batchId": "b120",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b119-1a6849265db9",
-    "candidateSha": "1a6849265db9489a4e3beb99678a5fc0fd828a00",
-    "baseSha": "75f7f79a324969be6a601688ee3931c24d525905",
-    "treeSha": "831542803975546d141275df354ae62f09a39446",
+    "candidateRef": "omni-queue/release-v3.8.55/b120-ca84a8cc3be8",
+    "candidateSha": "ca84a8cc3be8e8434e60d416f3af9a2e2d323864",
+    "baseSha": "1a6849265db9489a4e3beb99678a5fc0fd828a00",
+    "treeSha": "8b43117018341af9295c6c8139c9b8d6025c6691",
     "prs": [
       {
-        "n": 21589,
-        "head": "71315f74fd16b3994f0ca2277808ab8603410982",
-        "title": "fix(translator): drop temperature for GPT models on OpenCode Go",
+        "n": 21761,
+        "head": "38caa168a27ccde384b9d66508e1cf4cc85fbcb6",
+        "title": "chore(release): api-b2 train of 6 PRs for v3.8.55 (2026-11-30)",
         "author": "diegosouzapw",
-        "labeledAt": "2026-11-29T02:26:06Z"
-      },
-      {
-        "n": 21592,
-        "head": "4ae16cda18323c92221088973d9ded7b7f8bdba2",
-        "title": "fix(sse): treat an absent stream flag as non-streaming in bypass replies",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-29T02:26:24Z"
-      },
-      {
-        "n": 21588,
-        "head": "adac9968ed9233bd9d5881e9d203ceeb29a16050",
-        "title": "fix(sse): send overloaded_error when an Anthropic stream drops mid-response",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-29T02:53:28Z"
-      },
-      {
-        "n": 21596,
-        "head": "2aaea82cc3a5639f1b9fc887b90d507f9b0ee8e9",
-        "title": "fix(providers): declare vision on Cloudflare Workers AI Kimi K2.6 and Mistral Small 3.1",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-29T02:54:50Z"
-      },
-      {
-        "n": 21598,
-        "head": "583243246cb68907a95f9e30d7b510eb16c8a293",
-        "title": "fix(sse): keep the refreshed attempt's response after a credential refresh",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-29T03:00:35Z"
-      },
-      {
-        "n": 21599,
-        "head": "5b7b9fadf69b953c906bdd943f84dbe06c479552",
-        "title": "fix(antigravity): widen the Hermes identity rewrite in system instructions",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-29T03:32:41Z"
-      },
-      {
-        "n": 21606,
-        "head": "6cec3b559d91d44e7572ca357e8d8a9c2f52ab24",
-        "title": "fix(capabilities): advertise the real Command Code output cap",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-29T04:31:14Z"
-      },
-      {
-        "n": 21600,
-        "head": "28c5bf251bc68e2e4e6e065ed2c768253ee73f6d",
-        "title": "fix(gemini-web): accept Cookie-Editor JSON exports",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-29T04:50:39Z"
-      },
-      {
-        "n": 21608,
-        "head": "fab13cd6d728a8ebedd71eea393a28dae43cbaa8",
-        "title": "fix(anthropic): sanitize the Claude Code identity on official API-key requests",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-29T04:56:50Z"
+        "labeledAt": "2026-11-30T03:31:47Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-11-30T05:28:36.491Z",
+    "stage": "testing",
+    "startedAt": "2026-11-30T05:51:49.571Z",
     "attempts": 0,
     "bisect": null,
-    "landAttempts": 1
+    "lane": "hotfix"
   },
   "baseChecks": [
+    {
+      "baseSha": "1a6849265db9489a4e3beb99678a5fc0fd828a00",
+      "ref": "omni-queue/release-v3.8.55/b119-1a6849265db9",
+      "status": "green",
+      "startedAt": "2026-11-30T05:28:36.491Z",
+      "signatures": []
+    },
     {
       "baseSha": "75f7f79a324969be6a601688ee3931c24d525905",
       "ref": "omni-queue/release-v3.8.55/b118-75f7f79a3249",
@@ -143,13 +94,6 @@
       "status": "green",
       "startedAt": "2026-11-30T00:14:02.434Z",
       "signatures": []
-    },
-    {
-      "baseSha": "b93dc7418306759bc193b6c9f13bb583f8d37742",
-      "ref": "omni-queue/release-v3.8.55/b107-b93dc7418306",
-      "status": "green",
-      "startedAt": "2026-11-29T23:14:43.240Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -174,46 +118,15 @@
     }
   },
   "counters": {
-    "batchSeq": 119,
-    "ciRuns": 125,
-    "landedPrs": 164,
-    "landedBatches": 65,
+    "batchSeq": 120,
+    "ciRuns": 126,
+    "landedPrs": 173,
+    "landedBatches": 66,
     "redBatches": 24,
     "bisections": 8,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-11-28T07:22:51.658Z",
-      "type": "checks-green",
-      "batchId": "b73",
-      "prs": [
-        21356
-      ],
-      "sha": "d2b6a48c8806e4ea961e0425c443025f3a656608",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46120915733"
-    },
-    {
-      "at": "2026-11-28T07:23:06.300Z",
-      "type": "land-blessed",
-      "batchId": "b73",
-      "prs": [
-        21356
-      ],
-      "sha": "d2b6a48c8806e4ea961e0425c443025f3a656608",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46120915733"
-    },
-    {
-      "at": "2026-11-28T07:23:10.398Z",
-      "type": "landed",
-      "batchId": "b73",
-      "prs": [
-        21356
-      ],
-      "sha": "d2b6a48c8806e4ea961e0425c443025f3a656608",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46120915733"
-    },
     {
       "at": "2026-11-28T07:24:52.831Z",
       "type": "batch-started",
@@ -2970,12 +2883,62 @@
       ],
       "sha": "1a6849265db9489a4e3beb99678a5fc0fd828a00",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46362173481"
+    },
+    {
+      "at": "2026-11-30T05:50:31.774Z",
+      "type": "land-blessed",
+      "batchId": "b119",
+      "prs": [
+        21589,
+        21592,
+        21588,
+        21596,
+        21598,
+        21599,
+        21606,
+        21600,
+        21608
+      ],
+      "sha": "1a6849265db9489a4e3beb99678a5fc0fd828a00",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46362173481"
+    },
+    {
+      "at": "2026-11-30T05:50:35.195Z",
+      "type": "landed",
+      "batchId": "b119",
+      "prs": [
+        21589,
+        21592,
+        21588,
+        21596,
+        21598,
+        21599,
+        21606,
+        21600,
+        21608
+      ],
+      "sha": "1a6849265db9489a4e3beb99678a5fc0fd828a00",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46362173481"
+    },
+    {
+      "at": "2026-11-30T05:51:53.403Z",
+      "type": "batch-started",
+      "batchId": "b120",
+      "prs": [
+        21761
+      ],
+      "sha": "ca84a8cc3be8e8434e60d416f3af9a2e2d323864",
+      "detail": "1 PR(s) on 1a6849265db9; lane hotfix",
+      "labeledAt": {
+        "21761": "2026-11-30T03:31:47Z"
+      },
+      "kind": "root",
+      "lane": "hotfix",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46362173481"
     }
   ],
-  "updatedAt": "2026-11-30T05:50:28.776Z",
-  "batchWindow": 9,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-11-30T05:50:28.776Z"
-  }
+  "updatedAt": "2026-11-30T05:51:55.194Z",
+  "batchWindow": 10,
+  "laneStreak": 1
 }
