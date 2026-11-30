@@ -10,8 +10,11 @@ import {
 import { useLocalDismissal } from "@/shared/hooks/useLocalDismissal";
 import Icon from "./Icon";
 
+/** localStorage item that records the dismissal of the star invitation. */
+const STAR_INVITE_DISMISSAL_ITEM = "omniroute-star-invite-dismissed-v1";
+
 export default function StarInviteCard({
-  storageKey = "omniroute-star-invite-dismissed-v1",
+  storageKey = STAR_INVITE_DISMISSAL_ITEM,
 }: {
   storageKey?: string;
 }) {
