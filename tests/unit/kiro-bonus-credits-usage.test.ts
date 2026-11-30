@@ -5,6 +5,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { buildKiroUsageResult } from "@omniroute/open-sse/services/usage.ts";
 import { isExhausted, normalizeQuotas } from "../../src/domain/quotaCache.ts";
+import {
+  evaluateQuotaCutoff,
+  groupQuotaWindowsByBase,
+} from "../../open-sse/services/quotaPreflight.ts";
+import { convertUsageToQuotaInfo } from "../../open-sse/services/genericQuotaFetcher.ts";
+import { quotaWindowBase } from "../../open-sse/services/quotaWindowBase.ts";
 
 type Quota = {
   used: number;
@@ -90,6 +96,47 @@ test("quota-aware selection sees an account with bonus credits left as not exhau
   const withoutBonus = buildKiroUsageResult(usage([]), NOW) as KiroQuotaResult;
   assert.equal(isExhausted(normalizeQuotas(withBonus.quotas)), false);
   assert.equal(isExhausted(normalizeQuotas(withoutBonus.quotas)), true);
+});
+
+test("the bonus window shares its base group with the monthly window", () => {
+  assert.equal(quotaWindowBase("credit_bonus"), "credit");
+  assert.equal(quotaWindowBase("credit_freetrial"), "credit");
+  assert.equal(quotaWindowBase("credit"), "credit");
+  assert.equal(quotaWindowBase("streak_bonus_extra"), "streak_bonus_extra");
+  const groups = groupQuotaWindowsByBase({
+    credit: { percentUsed: 1, resetAt: null },
+    credit_bonus: { percentUsed: 0.28, resetAt: null },
+  });
+  assert.deepEqual([...groups.keys()], ["credit"]);
+  assert.equal(groups.get("credit")?.length, 2);
+});
+
+test("quota cutoff lets a spent monthly window through while bonus credits last", () => {
+  const windows = (bonusUsed: number) => ({
+    used: 733,
+    total: 733,
+    percentUsed: 1,
+    windows: {
+      credit: { percentUsed: 1, resetAt: null },
+      credit_bonus: { percentUsed: bonusUsed, resetAt: null },
+    },
+  });
+  assert.equal(evaluateQuotaCutoff(windows(0.28)).proceed, true);
+  assert.equal(evaluateQuotaCutoff(windows(1)).proceed, false);
+});
+
+test("the aggregate keeps the best of the monthly and bonus windows", () => {
+  const withBonus = convertUsageToQuotaInfo(
+    { quotas: { credit: { used: 733, total: 733 }, credit_bonus: { used: 140, total: 500 } } },
+    { provider: "kiro" }
+  );
+  assert.equal(withBonus?.percentUsed, 0.28);
+  assert.equal(withBonus?.limitReached, false);
+  const spent = convertUsageToQuotaInfo(
+    { quotas: { credit: { used: 733, total: 733 }, credit_bonus: { used: 500, total: 500 } } },
+    { provider: "kiro" }
+  );
+  assert.equal(spent?.limitReached, true);
 });
 
 test("a fully spent bonus still reports a spent window", () => {

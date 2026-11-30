@@ -20,6 +20,7 @@
 
 import { isCompatibleProviderConnectionId } from "@/shared/utils/compatibleProviderId";
 import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
+import { quotaWindowBase } from "./quotaWindowBase.ts";
 import { isClaudeExtraUsageAllowed } from "@/lib/providers/claudeExtraUsage";
 import { isCodexQuotaFilteringDisabled } from "@/lib/providers/codexQuotaFiltering";
 // #14359 — import the leaf, NOT "@/domain/quotaCache": quotaCache → usage.ts → usage/openrouter.ts →
@@ -339,7 +340,7 @@ export function groupQuotaWindowsByBase(
   const groups = new Map<string, Array<[string, QuotaWindowInfo]>>();
   for (const [windowName, windowInfo] of Object.entries(windows)) {
     if (!Number.isFinite(windowInfo.percentUsed)) continue;
-    const base = windowName.endsWith("_freetrial") ? windowName.slice(0, -10) : windowName;
+    const base = quotaWindowBase(windowName);
     const list = groups.get(base);
     if (list) list.push([windowName, windowInfo]);
     else groups.set(base, [[windowName, windowInfo]]);
