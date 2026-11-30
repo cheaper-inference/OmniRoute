@@ -107,27 +107,6 @@
   },
   "history": [
     {
-      "at": "2026-11-28T18:16:02.242Z",
-      "type": "land-blessed",
-      "batchId": "b81",
-      "prs": [
-        21475
-      ],
-      "sha": "8c27caded3d0ad4f90a64fcee325ab1b64697901",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46174871418"
-    },
-    {
-      "at": "2026-11-28T18:16:05.548Z",
-      "type": "landed",
-      "batchId": "b81",
-      "prs": [
-        21475
-      ],
-      "sha": "8c27caded3d0ad4f90a64fcee325ab1b64697901",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46174871418"
-    },
-    {
       "at": "2026-11-28T18:18:12.843Z",
       "type": "batch-started",
       "batchId": "b82",
@@ -3057,9 +3036,42 @@
       "sha": "75aa1ba3a76e66d6f70f52142c4aa7626cdb4ac2",
       "detail": "round of 3 prefixes of 10 PRs (3, 5, 8), all on 75aa1ba3a76e",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46381917416"
+    },
+    {
+      "at": "2026-11-30T08:39:53.538Z",
+      "type": "checks-red",
+      "batchId": "b129",
+      "prs": [
+        21144,
+        20734,
+        21685,
+        21610,
+        20885
+      ],
+      "sha": "e94c58d7ffba1b8ec2d6334c4cc6310ce00f05ae",
+      "detail": "prefix 5 of 10 (parallel round); failed: Lint",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46383581390"
+    },
+    {
+      "at": "2026-11-30T08:39:56.182Z",
+      "type": "checks-red",
+      "batchId": "b130",
+      "prs": [
+        21144,
+        20734,
+        21685,
+        21610,
+        20885,
+        21696,
+        21700,
+        21653
+      ],
+      "sha": "c56f2088ce1e949f26003cd5f34b1da75047a896",
+      "detail": "prefix 8 of 10 (parallel round); failed: Gate / Quality,Lint,Fast Quality Gates",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46383581390"
     }
   ],
-  "updatedAt": "2026-11-30T08:29:51.508Z",
+  "updatedAt": "2026-11-30T08:40:20.037Z",
   "batchWindow": 9,
   "round": {
     "rootBatchId": "b127",
@@ -3309,7 +3321,7 @@
         ],
         "size": 5,
         "startedAt": "2026-11-30T08:29:01.754Z",
-        "status": "testing"
+        "status": "red"
       },
       {
         "batchId": "b130",
@@ -3377,7 +3389,7 @@
         ],
         "size": 8,
         "startedAt": "2026-11-30T08:29:17.128Z",
-        "status": "testing"
+        "status": "red"
       }
     ]
   }
