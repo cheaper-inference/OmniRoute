@@ -5246,6 +5246,8 @@ test("main: the client counts only the App's own comment markers (botLogin)", as
   t.mock.method(console, "log", () => {});
   t.mock.method(console, "error", () => {});
   fake.addPull({ number: 7, labels: ["omni-queue"], base: { ref: "release/v3.8.54" } });
+  // The base branch exists: the snapshot reads its tip (protectedSurfaceFromBase, shipped on).
+  fake.refs.set("heads/release/v3.8.54", fakeSha("tip-3.8.54"));
   fake.timeline.set(7, [
     {
       id: 1,

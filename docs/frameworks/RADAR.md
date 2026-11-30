@@ -60,6 +60,38 @@ older forks can migrate without a broken Changelog view. Invalid feeds are inert
 entry ships with `active: false`; changing it to `true` is a separate post-merge, post-deploy
 release action and does not change `RADAR_ENABLED` or the independent feed-sync opt-in.
 
+### Severity and expiry (v3, opt-in)
+
+With the `ANNOUNCEMENT_SEVERITY_ENABLED` feature flag on (default off), the reader also understands
+a v3 representation of the same channel, published at `public/announcements/v3.json`
+(`NEWS_V3_JSON_URL` in `src/shared/utils/releaseNotes.ts`). With the flag off the dashboard reads
+only `news.json`, exactly as above, and never requests the v3 file.
+
+`parseSeverityNewsPayload()` validates the closed v3 schema:
+
+- `schemaVersion: 3`, the same item fields as v2, plus a required `severity` of `info`, `warning`
+  or `critical` and an optional `expiresAt` (ISO date-time, after `publishedAt`);
+- a `critical` entry must carry `expiresAt`; there is no blocking modal, a critical entry is a
+  highlighted, dismissible banner;
+- the same limits as v2: unique ids, credential-free HTTPS links, an allowlisted icon, English copy
+  required.
+
+Reading rules (`fetchNewsPayload()`, `listVisibleNews()`, `selectVisibleNews()`):
+
+- the v3 request is a credential-free `GET` with a byte limit (64 KiB) and a time limit (5 s);
+- a valid v3 feed is authoritative, including an empty one, so a retraction published in v3 does
+  not bring a v2 entry back; an unavailable, oversized or invalid v3 file falls back to `news.json`;
+- v2 and the former singular shape keep their behavior and read as `info`;
+- an entry is visible while `publishedAt <= now < expiresAt`; the dashboard re-evaluates at the next
+  publish or expiry instant (`nextNewsTransitionMs()`), so a time-limited announcement leaves an
+  open page without a reload or a new request;
+- Home shows one announcement, ranked by severity and then by date, skipping dismissed ids
+  (dismissal stays per id); the Changelog news tab keeps the chronological order and names each
+  entry's severity.
+
+The v3 file must keep the same ids and activation state as `news.json` (the Radar entries stay
+`active: false`); `tests/unit/news-feed-contract.test.ts` pins that.
+
 ---
 
 <a id="flag-radar_enabled-default-off"></a>
@@ -439,6 +471,28 @@ and remaining tokens are available only with authentication.
 - Each `perModel` row includes `inRelease` for membership in the shipped free-model
   catalog and `routable` for provider membership in the local registry.
 - `activePromotions` is reserved for the promotions summary and currently returns `null`.
+
+### How to send a promotion lead
+
+Use the [Radar promotion lead form on GitHub](https://github.com/cheaper-inference/OmniRoute/issues/new?template=promotion_lead.yml)
+to tell us about a provider offer. Enter the provider name, the offer link on its own site, and
+what the offer includes. If the provider has no offer page, link to its homepage and explain
+where you saw the offer in the details.
+
+Add the end date if you know it, where you saw the offer, and a separate source link if you
+have one. Complete both confirmations. The reward checkbox is optional.
+
+A person checks each lead before any offer is published.
+
+### Offers club policy
+
+1. A post is a lead, not proof. We check every offer before it goes on the list. If we find it on the provider's own site, it gets a "Verified" badge and the date we checked. If we can't find it there, it can still go on the list, marked as not verified.
+2. What gets in: sign-up credits, recurring credits, time-limited promotions, models that are free for a limited time, bonuses from a provider's official referral program, and deals we negotiated ourselves.
+3. What never gets in: third-party codes, shared keys, shortened links, links outside the provider's domain, multi-account tricks, billing loopholes, "connect your wallet" offers, and anything that needs third-party software. Real offers only. No tricks.
+4. Some links are referral links. Most of them are ours. For a few promotions we keep the link of the person who brought the offer to us. Every referral link says "Referral link" next to the button, and the plain official link sits right beside it. We only list referral programs whose terms allow public posting.
+5. Promotions don't change our free-token numbers. While a promotion is active, it shows up as a labeled extra on top of the official number, and it goes away when the promotion ends. Only promotions the provider states in tokens count toward that extra. Dollar credits stay in dollars.
+6. Bots only find offers. A person approves each one, one at a time. A bot only takes an offer down when it expires or when the page we checked is down twice in a row.
+7. By default we don't keep the name, handle or text of whoever sent a lead. Want a shot at a reward? Tick the box in the lead form. The first person to send an offer that turns out to be valid gets a reward once the offer goes live.
 
 ---
 
