@@ -1837,16 +1837,21 @@ re-export another vendor's model use a qualified id
 
 Select **Codex Transcribe (OAuth)** in the **Speech to Text** tab, or send
 `model=cx/transcribe` (`codex/transcribe` also works). OmniRoute reuses an
-existing Codex OAuth connection and sends the recording to ChatGPT's internal,
-undocumented transcription endpoint. The endpoint may change without notice.
-Use it only for audio you are authorized to send to ChatGPT and the connection's
-configured proxy.
+existing Codex OAuth connection and sends the recording to ChatGPT's internal
+transcription endpoint.
 
-This model accepts a multipart `file` up to 25 MiB and 10 minutes. The optional
+> **Unofficial endpoint.** This is not a documented OpenAI API. The audio is sent to
+> OpenAI under the Codex OAuth account (through the connection's configured proxy), and
+> the endpoint can change or stop working without notice. It is opt-in by model only:
+> `cx/transcribe` is never auto-selected. Use it only for audio you are authorized to
+> send to OpenAI.
+
+This model accepts a multipart `file` up to 25 MiB and 120 seconds. The optional
 `response_format` is `json` (default, with a `text` field) or `text`. Language,
 prompts, timestamps, and subtitle formats are unsupported. FFmpeg converts the
-audio locally to mono 24 kHz PCM16 WAV. The default Docker runtime includes
-FFmpeg. Install it on `PATH` for non-Docker deployments.
+audio locally to mono 16 kHz PCM16 WAV. FFmpeg must be on `PATH`: the default Docker
+image does not include it, so build with `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`.
+Without FFmpeg the request fails with 503.
 
 **Request:**
 

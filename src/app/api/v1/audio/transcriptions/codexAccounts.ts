@@ -1,4 +1,3 @@
-import { appendFileSync } from "node:fs";
 import type {
   CodexTranscriptionCredentials,
   RunCodexTranscription,
@@ -31,12 +30,7 @@ async function transcribeViaAccount(
   signal: AbortSignal
 ): Promise<{ response: Response; retry: boolean }> {
   try {
-    appendFileSync("/tmp/codex-stt-debug.log", `${Date.now()} resolve ${account.connectionId}\n`);
     const resolvedProxy = await safeResolveProxy(account.connectionId, apiKeyId, "codex");
-    appendFileSync(
-      "/tmp/codex-stt-debug.log",
-      `${Date.now()} proxy ${JSON.stringify(resolvedProxy?.proxy ?? null)?.slice(0, 300)}\n`
-    );
     signal.throwIfAborted();
     const response: Response = await runWithProxyContext(
       resolvedProxy?.proxy,

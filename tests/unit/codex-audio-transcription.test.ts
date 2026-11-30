@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { appendFileSync } from "node:fs";
 import { PassThrough } from "node:stream";
 import test from "node:test";
 import type { TestContext } from "node:test";
@@ -11,8 +10,6 @@ import { proxyFetch } from "../../open-sse/utils/proxyFetch.ts";
 import { resetDbInstance } from "../../src/lib/db/core.ts";
 
 process.env.API_KEY_SECRET ||= "isolated-codex-stt-test-only";
-const traceLog = "/tmp/codex-stt-debug.log";
-const trace = (message: string) => appendFileSync(traceLog, `${Date.now()} ${message}\n`);
 test.after(resetDbInstance);
 
 function transcriptionForm(model = "cx/transcribe", format = "json") {
@@ -184,13 +181,11 @@ for (const reason of ["cancel", "timeout"] as const) {
 }
 
 test("STT route refreshes and persists OAuth through the selected account's relay after fallback", async (t) => {
-  trace("STEP start");
   const { createProviderConnection, getProviderConnectionById } =
     await import("../../src/lib/db/providers.ts");
   const { assignProxyToScope, createProxy } = await import("../../src/lib/db/proxies.ts");
   const { createApiKey, updateApiKeyPermissions } = await import("../../src/lib/db/apiKeys.ts");
   const { POST } = await import("../../src/app/api/v1/audio/transcriptions/route.ts");
-  trace("STEP imported");
   const { spawn } = mockFfmpeg(t);
 
   async function createCodexAccount(name: string, priority: number) {
@@ -220,11 +215,8 @@ test("STT route refreshes and persists OAuth through the selected account's rela
     return account.id;
   }
 
-  trace("STEP accounts");
   const first = await createCodexAccount("first", 1);
-  trace(`STEP first ${first}`);
   const second = await createCodexAccount("second", 2);
-  trace(`STEP second ${second}`);
   const key = await createApiKey("Codex STT key", "test-codex-stt");
   await updateApiKeyPermissions(key.id, { allowedConnections: [first, second] });
 
@@ -236,7 +228,6 @@ test("STT route refreshes and persists OAuth through the selected account's rela
     const host = new URL(request.url).hostname;
     const account = host.split(".")[0];
     relayCalls.push(`${account} ${relayPath}`);
-    trace(`RELAY ${account} ${relayPath} target=${target}`);
     assert.equal(request.headers.get("x-relay-auth"), `relay-${account}`);
     if (relayPath === "/oauth/token") {
       assert.equal(target, "https://auth.openai.com");
@@ -276,9 +267,7 @@ test("STT route refreshes and persists OAuth through the selected account's rela
       })
     );
 
-  trace("STEP send");
   const response = await send();
-  trace(`STEP status ${response.status}`);
   assert.equal(response.status, 200, await response.clone().text());
   assert.match(response.headers.get("content-type") ?? "", /^text\/plain/);
   assert.equal(await response.text(), "Texto pela segunda conta");
