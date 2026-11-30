@@ -1036,6 +1036,15 @@ export function createRecoverableStream(
               controller.close();
               return;
             }
+            // #21283: a cut after the turn's own terminal marker (finish_reason / [DONE] already
+            // forwarded) delivered a complete turn — only the socket close was lost. Closing
+            // cleanly here mirrors the graceful-end path below instead of turning an upstream
+            // reset into a terminal 502 the client reads as a failed generation.
+            if (emittedTerminal) {
+              runFinalize();
+              controller.close();
+              return;
+            }
             runFinalize();
             controller.error(error);
             return;
