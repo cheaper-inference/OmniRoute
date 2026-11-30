@@ -998,7 +998,13 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
     authType: "apikey",
     authHeader: "bearer",
     format: "cloudflare-ai-image",
-    models: [{ id: "@cf/black-forest-labs/flux-1-schnell", name: "FLUX.1 Schnell (Workers AI)" }],
+    models: [
+      {
+        id: "@cf/black-forest-labs/flux-1-schnell",
+        name: "FLUX.1 Schnell (Workers AI)",
+        supportedSizes: [],
+      },
+    ],
     supportedSizes: ["1024x1024", "768x768", "512x512"],
   },
   // Last on purpose: bare model ids resolve first-wins, so RenderHour's ids never shadow

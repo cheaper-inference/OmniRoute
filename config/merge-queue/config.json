@@ -50,7 +50,7 @@
     "Docs Gates (fast-path)",
     "Candidate Pre-flight (static)"
   ],
-  "confirmedRetryChecks": [],
+  "confirmedRetryChecks": ["Unit Tests"],
   "reuse": { "enabled": false, "maxAgeMinutes": 120 },
   "dependsOn": false,
   "preferGreenPrChecks": true,
@@ -59,10 +59,10 @@
   "lanes": {
     "hotfixLabel": "omni-queue-hotfix",
     "baseRepairLabel": "omni-queue-base-repair",
-    "maxConsecutive": 2
+    "maxConsecutive": 3
   },
   "parallel": {
-    "prefixes": 1,
+    "prefixes": 3,
     "stacked": 1
   },
   "protectedPaths": [
@@ -86,10 +86,10 @@
     "config/merge-queue/**",
     ".mergify.yml"
   ],
-  "protectedSurfaceFromBase": false,
+  "protectedSurfaceFromBase": true,
   "mode": "live",
   "voice": "owner",
   "snapshotConcurrency": 4,
-  "inFlightSnapshot": "full",
+  "inFlightSnapshot": "batch",
   "localConflictCheck": false
 }

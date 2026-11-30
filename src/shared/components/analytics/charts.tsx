@@ -232,6 +232,7 @@ export function ApiKeyTable({
   displayMode?: "compact" | "exact";
 }) {
   const t = useTranslations("analytics");
+  const locale = useLocale();
   const [query, setQuery] = useState("");
   const [sortBy, setSortBy] = useState("totalTokens");
   const [sortOrder, setSortOrder] = useState<DataTableSortDirection>("desc");
@@ -384,7 +385,7 @@ export function ApiKeyTable({
                 {displayMode === "exact" ? fmtFull(row.totalTokens) : fmt(row.totalTokens)}
               </TableCell>
               <TableCell className="px-4 py-2.5 text-right font-mono text-warning">
-                {fmtCost(row.cost)}
+                {fmtCost(row.cost, locale)}
               </TableCell>
             </TableRow>
           ))}
@@ -576,6 +577,7 @@ function getServiceTierCostClass(serviceTier) {
 export function ServiceTierBreakdown({ byServiceTier, summary }) {
   const t = useTranslations("costs") as TranslationFn;
   const tAnalytics = useTranslations("analytics");
+  const locale = useLocale();
   const data = useMemo(() => byServiceTier || [], [byServiceTier]);
   const totalRequests = Number(summary?.totalRequests || 0);
   const totalCost = Number(summary?.totalCost || 0);
@@ -616,7 +618,7 @@ export function ServiceTierBreakdown({ byServiceTier, summary }) {
               : "";
           const costDetailText =
             isFlex && costSavings > 0
-              ? `${fmtCost(costSavings)} ${translateCostText(t, "serviceTierCostSaved", "saved")}`
+              ? `${fmtCost(costSavings, locale)} ${translateCostText(t, "serviceTierCostSaved", "saved")}`
               : `${costPct}% ${translateCostText(t, "serviceTierCostShareSuffix", "of cost")}`;
 
           return (
@@ -645,7 +647,7 @@ export function ServiceTierBreakdown({ byServiceTier, summary }) {
                       tier.serviceTier
                     )}`}
                   >
-                    {fmtCost(tier.cost)}
+                    {fmtCost(tier.cost, locale)}
                   </div>
                   <div className="text-xs text-text-muted">{costDetailText}</div>
                 </div>
@@ -706,6 +708,7 @@ export function ProviderTable({
   displayMode?: "compact" | "exact";
 }) {
   const t = useTranslations("analytics");
+  const locale = useLocale();
   const [sortBy, setSortBy] = useState("totalTokens");
   const [sortOrder, setSortOrder] = useState<DataTableSortDirection>("desc");
 
@@ -841,7 +844,7 @@ export function ProviderTable({
                   {displayMode === "exact" ? fmtFull(p.totalTokens) : fmt(p.totalTokens)}
                 </TableCell>
                 <TableCell className="px-4 py-2.5 text-right font-mono text-warning">
-                  {fmtCost(p.cost)}
+                  {fmtCost(p.cost, locale)}
                 </TableCell>
                 <TableCell className="px-4 py-2.5 text-right">
                   <div className="flex items-center gap-2 justify-end">
