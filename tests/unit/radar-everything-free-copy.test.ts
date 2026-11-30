@@ -73,6 +73,7 @@ test("English messages retire the keys for the removed access tiers", () => {
 
 test("the Radar page removes the key form, claim and plan buttons, and tier upsell", () => {
   const page = readFileSync("src/app/(dashboard)/dashboard/radar/page.tsx", "utf8");
+  assert.match(page, /export default function RadarPage\b/);
   for (const removed of [
     "supporterKey",
     "contributorClaimUrl",
