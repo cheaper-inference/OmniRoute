@@ -1226,7 +1226,11 @@ export async function executeTargetAttempt(
       !providerExhausted &&
       (!deps.config.failoverBeforeRetryExplicit || !nextTarget)
     ) {
+      // A model lockout only skips the same-model retry when a sibling target can
+      // take over. On the last target there is nowhere to fail over to, so skipping
+      // turns one transient blip into a combo failure (same reasoning as #2417).
       if (
+        nextTarget &&
         !protectedPriorityTarget &&
         provider &&
         rawModel &&
@@ -1249,8 +1253,12 @@ export async function executeTargetAttempt(
       // Record model lockout immediately on the first transient failure —
       // once the model is cooling down, retrying it would waste an upstream
       // call and extend the cooldown via exponential backoff.
+      // On the last target the lock is deferred to the "done retrying" path below:
+      // recording it now would make the same-model retry fail locally at credential
+      // selection instead of reaching the upstream.
       let lockoutRecorded = false;
       if (
+        nextTarget &&
         !protectedPriorityTarget &&
         provider &&
         rawModel &&
@@ -1261,7 +1269,7 @@ export async function executeTargetAttempt(
       ) {
         const mlSettings = resolveModelLockoutSettings(deps.settings);
         if (mlSettings.enabled && mlSettings.errorCodes.includes(result.status)) {
-          recordModelLockoutFailure(
+          const lockout = recordModelLockoutFailure(
             provider,
             targetWithConnection.connectionId || "",
             rawModel,
@@ -1285,7 +1293,8 @@ export async function executeTargetAttempt(
               exactCooldownIsUpstreamReset: lockoutHintVerified,
             }
           );
-          lockoutRecorded = true;
+          // A connection that opted out of cooling records no lockout (cooldown 0).
+          lockoutRecorded = lockout.cooldownMs > 0;
         }
       }
       if (lockoutRecorded) {
