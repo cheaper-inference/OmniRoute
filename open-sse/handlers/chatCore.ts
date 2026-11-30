@@ -9,6 +9,7 @@ import {
   injectMemoryAndSkills,
   mergeInjectedFallbackOwnerNames,
 } from "./chatCore/memorySkillsInjection.ts";
+import type { ContextTokenProvenance } from "./chatCore/contextTokenMeasurement.ts";
 import { resolveChatCoreRequestSetup, resolveClientEchoModel } from "./chatCore/requestSetup.ts";
 import { shouldSkipNativeCodexReactiveCompaction } from "./chatCore/nativeCodexCompaction.ts";
 import {
@@ -1058,6 +1059,7 @@ async function handleChatCoreInner({
   // `input`, not `messages`, so the replay-cache write side would otherwise digest
   // an empty history and never match the read side for plain assistant turns.
   let reasoningReplayHistory: unknown[] | null = null;
+  let contextTokenProvenance: ContextTokenProvenance | undefined;
   // persistAttemptLogs extracted to chatCore/attemptLogging.ts (#3501); bind the per-request context
   // once so the 16 call sites keep passing only the per-attempt args (byte-identical).
   const persistAttemptLogs = (args: PersistAttemptLogsArgs) => {
@@ -1096,6 +1098,7 @@ async function handleChatCoreInner({
       noLogEnabled,
       correlationId,
       modelPinned,
+      contextTokenProvenance,
       // Resolved conversationId (open-sse/services/conversationTracker.ts) wins when
       // present — it's populated for every request now, not just ones where the
       // client explicitly sent x-omniroute-session-id. The raw header remains a
@@ -1346,6 +1349,11 @@ async function handleChatCoreInner({
   });
   body = injectionResult.body;
   const memorySettings = injectionResult.memorySettings;
+  contextTokenProvenance = {
+    memoryText: injectionResult.memoryText,
+    memoryToolNames: injectionResult.builtinToolNames,
+    skillToolNames: injectionResult.injectedCustomSkillNames,
+  };
 
   // Merge web-search/web-fetch fallback tool names into the builtin owner set.
   // injectMemoryAndSkills only tracks memory tools; the fallback names were
