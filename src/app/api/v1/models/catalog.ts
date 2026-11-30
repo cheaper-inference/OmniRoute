@@ -2240,15 +2240,6 @@ async function buildUnifiedModelsResponseCore(
         const nodePrefix =
           providerIdToPrefix[providerKey] || providerIdToPrefix[canonicalProviderId];
         const alias = nodePrefix || providerIdToAlias[canonicalProviderId] || providerKey;
-        // Same live-catalog check dispatch applies: skip built-in provider targets the
-        // fresh synced catalog no longer lists (e.g. retired models). Custom nodes keep
-        // their explicitly aliased ids.
-        if (
-          !nodePrefix &&
-          (await isAliasTargetMissingFromLiveCatalog(canonicalProviderId, modelId))
-        ) {
-          continue;
-        }
         if (
           !activeAliases.has(alias) &&
           !activeAliases.has(canonicalProviderId) &&
@@ -2296,6 +2287,16 @@ async function buildUnifiedModelsResponseCore(
         if (
           models.some((m: any) => m?.id === aliasId) ||
           models.some((m: any) => m?.id === rawPrefixedId)
+        ) {
+          continue;
+        }
+        // Last: it reads the provider's synced catalog, so run it only for rows that would
+        // otherwise be emitted. Same live-catalog check dispatch applies: skip built-in
+        // provider targets a fresh synced catalog no longer lists (e.g. retired models).
+        // Custom nodes keep their explicitly aliased ids.
+        if (
+          !nodePrefix &&
+          (await isAliasTargetMissingFromLiveCatalog(canonicalProviderId, modelId))
         ) {
           continue;
         }
