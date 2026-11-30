@@ -1,0 +1,1 @@
+- **feat(chatCore):** Responses report the answering model's context window in `X-OmniRoute-Context-Window`. (thanks @trieuluan)

@@ -81,7 +81,9 @@ function webEndpointSupport(provider: string, endpoint: ComboEndpoint): boolean 
   const fetch = (WEB_FETCH_PROVIDERS as readonly string[]).includes(provider);
   if (endpoint === "search") return Boolean(search && !search.disabled);
   if (endpoint === "web-fetch") return fetch;
-  return search || fetch ? false : null;
+  if (!search && !fetch) return null;
+  // A chat provider that also exposes web tools (e.g. AI/ML API) keeps its chat models.
+  return getModelsByProviderId(provider).length > 0 ? null : false;
 }
 
 /** A model served only by media registries must not be dispatched as chat. */

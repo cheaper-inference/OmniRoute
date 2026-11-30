@@ -1,0 +1,1 @@
+- **feat(webhooks):** Webhook deliveries survive restarts, and OAuth refresh failures can be alerted on. (thanks @ricatix)
