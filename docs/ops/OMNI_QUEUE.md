@@ -803,7 +803,7 @@ lanes.
   removing the queue label still does.
 
 **The hotfix cap (`lanes.maxConsecutive`).** Every hotfix batch is a full CI run of one PR, so a
-run of hotfixes keeps the FIFO standing. With `lanes.maxConsecutive` (shipped: 2), once that many
+run of hotfixes keeps the FIFO standing. With `lanes.maxConsecutive` (shipped: 3), once that many
 hotfix batches started in a row the next hotfix is held when a FIFO batch can start now: the
 eligible PRs that are in no lane, selected like any FIFO batch (a held hotfix PR is never put in
 it). That batch goes first, and the hotfix goes at the batch start after it. When no FIFO batch

@@ -59,7 +59,7 @@
   "lanes": {
     "hotfixLabel": "omni-queue-hotfix",
     "baseRepairLabel": "omni-queue-base-repair",
-    "maxConsecutive": 2
+    "maxConsecutive": 3
   },
   "parallel": {
     "prefixes": 3,
