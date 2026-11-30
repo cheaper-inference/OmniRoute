@@ -21,7 +21,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { load } from "js-yaml";
-import { botIdentity, candidateRef } from "../../../scripts/merge-queue/contracts.mjs";
+import {
+  baseCheckRef,
+  botIdentity,
+  candidateRef,
+} from "../../../scripts/merge-queue/contracts.mjs";
 import { signingKeyPath } from "../../../scripts/merge-queue/compose.mjs";
 import { TICK_ACTIONS } from "../../../scripts/merge-queue/tick.mjs";
 import { evaluateAdmission } from "../../../scripts/quality/admission-verdict.mjs";
@@ -1041,10 +1045,13 @@ test("least privilege: no default token scopes, App token scoped per job", () =>
   });
   const secrets = [...queueText.matchAll(/secrets\.([A-Za-z0-9_]+)/g)].map((m) => m[1]);
   assert.deepEqual([...new Set(secrets)].sort(), [
+    "OMNI_QUEUE_ALERT_EMAIL_TO",
     "OMNI_QUEUE_APP_CLIENT_ID",
     "OMNI_QUEUE_APP_PRIVATE_KEY",
     "OMNI_QUEUE_LAND_TOKEN",
     "OMNI_QUEUE_SIGNING_KEY",
+    "OMNI_QUEUE_SMTP_APP_PASSWORD",
+    "OMNI_QUEUE_SMTP_USER",
   ]);
   assert.doesNotMatch(queueText, /GITHUB_TOKEN|github\.token/, "the queue never uses GITHUB_TOKEN");
 });
@@ -1135,6 +1142,22 @@ test("omni-queue.yml: the tick may write statuses and receives the land token", 
   // triggered this run (github.triggering_actor, the re-runner of a re-run) are approvers.
   assert.equal(step.env.GITHUB_ACTOR, "${{ github.actor }}");
   assert.equal(step.env.GITHUB_TRIGGERING_ACTOR, "${{ github.triggering_actor }}");
+});
+
+test("omni-queue.yml: only the tick step receives the e-mail secrets from the queue environment", () => {
+  assert.equal(queue.jobs.tick.environment.name, "omni-queue");
+  for (const secret of [
+    "OMNI_QUEUE_ALERT_EMAIL_TO",
+    "OMNI_QUEUE_SMTP_USER",
+    "OMNI_QUEUE_SMTP_APP_PASSWORD",
+  ]) {
+    const holders = [...queueText.matchAll(new RegExp(`secrets\\.${secret}\\b`, "g"))];
+    assert.equal(holders.length, 1, `${secret} appears once`);
+    assert.equal(
+      stepNamed("tick", "Run one queue tick").env[secret],
+      "${{ secrets." + secret + " }}"
+    );
+  }
 });
 
 test("omni-queue.yml: the signing key reaches one step of the tick, and the approval job no owner secret", () => {
@@ -1405,7 +1428,12 @@ function runStep(t, step, env) {
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const bin = join(dir, "bin");
   spawnSync("mkdir", [bin]);
-  writeFake(bin, "node", `printf '%s\\n' "$@" > "$FAKE_ARGS"`);
+  writeFake(
+    bin,
+    "node",
+    `printf '%s\\n' "$@" > "$FAKE_ARGS"
+printf '%s' "$FAKE_NODE_OUT"`
+  );
   writeFake(bin, "gh", `printf '%s\\n' "$@" > "$FAKE_GH_ARGS"; printf '%s\\n' "$FAKE_GH_OUT"`);
   // FAKE_NPM_FAIL=<script>: only `npm run <script>` fails (exit 1); FAKE_NPM_RC applies to all.
   writeFake(
@@ -1497,6 +1525,9 @@ test("dispatch inputs reach tick.mjs as argv, never as shell text", (t) => {
   assert.deepEqual(step.env, {
     OMNI_QUEUE_TOKEN: "${{ steps.app-token.outputs.token }}",
     OMNI_QUEUE_LAND_TOKEN: "${{ secrets.OMNI_QUEUE_LAND_TOKEN }}",
+    OMNI_QUEUE_ALERT_EMAIL_TO: "${{ secrets.OMNI_QUEUE_ALERT_EMAIL_TO }}",
+    OMNI_QUEUE_SMTP_USER: "${{ secrets.OMNI_QUEUE_SMTP_USER }}",
+    OMNI_QUEUE_SMTP_APP_PASSWORD: "${{ secrets.OMNI_QUEUE_SMTP_APP_PASSWORD }}",
     OMNI_QUEUE_BOT_NAME: "${{ steps.identity.outputs.name }}",
     OMNI_QUEUE_BOT_EMAIL: "${{ steps.identity.outputs.email }}",
     GITHUB_ACTOR: "${{ github.actor }}",
@@ -1606,8 +1637,12 @@ for (const [profile, file] of Object.entries(PROFILES)) {
     const scheduled = scheduledJobs(wf, ctx);
     const rules = policy.profiles[profile].jobs;
     for (const [id, rule] of Object.entries(rules)) {
-      if (rule.when === "pr") {
+      if (rule.when === "pr" || rule.when === "pr-without-code") {
         assert.equal(scheduled[id], false, `${id} is pull-request only`);
+      } else if (rule.when === "omni-queue-base-check") {
+        // This context is a batch candidate (candidateSource "trailer"): the base-check shards
+        // skip, and the admission below passes with them skipped.
+        assert.equal(scheduled[id], false, `${id} runs on a base-check candidate only`);
       } else if (rule.disposition === "required") {
         assert.equal(scheduled[id], true, `${profile}:${id} must run on a candidate push`);
       }
@@ -1702,7 +1737,9 @@ for (const [profile, file] of Object.entries(PROFILES)) {
     const checkout = changes.steps.find((s) =>
       String(s.uses ?? "").startsWith("actions/checkout@")
     );
-    assert.equal(checkout.with["fetch-depth"], 0, "the base must be in the clone");
+    // Shallow: candidate-base.mjs proves the base along the candidate's first-parent chain
+    // (integration/candidate-base-shallow.test.mjs); every other base is fetched alone.
+    assert.equal(checkout.with["fetch-depth"], 1, "the changes job checks out shallow");
     const idx = changes.steps.findIndex((s) => s.id === "candidate");
     const resolver = changes.steps[idx];
     assert.equal(resolver.if, "startsWith(github.ref, 'refs/heads/omni-queue/')");
@@ -1737,6 +1774,64 @@ for (const [profile, file] of Object.entries(PROFILES)) {
     pr.github.event.pull_request = { base: { sha: "f".repeat(40) } };
     assert.equal(condition(resolver.if, pr), false, "a PR named omni-queue/* is not a candidate");
     assert.equal(render(baseExpr, withStep(pr, "")), "f".repeat(40));
+  });
+
+  test(`${file}: the changes job fetches the commits it compares from its shallow checkout`, () => {
+    const steps = wf.jobs.changes.steps;
+    const candidate = steps.findIndex((s) => s.id === "candidate");
+    const fetchBase = steps.findIndex((s) => s.name === "Fetch the comparison base commit");
+    const catalog = steps.findIndex((s) => s.run === "npm run check:free-catalog-evidence");
+    assert.ok(candidate >= 0 && candidate < fetchBase, "after the candidate base is resolved");
+    assert.ok(fetchBase < catalog, "before the evidence check reads the base tree");
+    // The fetched commit is the one the evidence check compares against, on every event, and
+    // a failed fetch fails the job.
+    assert.equal(steps[fetchBase].env.BASE_SHA, steps[catalog].env.BASE_SHA);
+    assert.equal(steps[fetchBase].if, undefined);
+    assert.equal(steps[fetchBase]["continue-on-error"], undefined);
+    const retried = (fetch) => [
+      "for attempt in 1 2 3; do",
+      `if ${fetch}; then break; fi`,
+      'if [ "$attempt" -eq 3 ]; then',
+    ];
+    const linesOf = (step) => step.run.split("\n").map((line) => line.trim());
+    /** `fetch` runs inside the three-attempt loop of `step`, which fails after the third. */
+    const assertRetried = (step, fetch) => {
+      const lines = linesOf(step);
+      const at = lines.indexOf("for attempt in 1 2 3; do");
+      assert.ok(at >= 0, `${step.name ?? step.id}: three attempts`);
+      assert.deepEqual(lines.slice(at, at + 3), retried(fetch));
+      const done = lines.indexOf("done", at);
+      const body = lines.slice(at, done);
+      assert.ok(
+        body.some((line) => /failed after 3 attempts"$/.test(line)),
+        "says so"
+      );
+      assert.ok(body.includes("exit 1"), "fails closed after the third attempt");
+      assert.ok(body.includes('sleep "$((attempt * 3 - 1))"'), "waits 2 s, then 5 s");
+      // The fetch command appears nowhere outside the loop.
+      assert.equal(lines.filter((line) => line.includes("git fetch --")).length, 1);
+      return at;
+    };
+    assertRetried(steps[fetchBase], 'git fetch --no-tags --depth=1 origin "$BASE_SHA"');
+    // Pull request: both commits of the diff are fetched before the diff.
+    const classify = steps.find((s) => s.id === "classify");
+    assert.equal(classify.env.BASE_SHA, "${{ github.event.pull_request.base.sha }}");
+    assert.equal(classify.env.HEAD_SHA, "${{ github.event.pull_request.head.sha }}");
+    const lines = linesOf(classify);
+    const fetch = assertRetried(
+      classify,
+      'git fetch --no-tags --depth=1 origin "$BASE_SHA" "$HEAD_SHA"'
+    );
+    // --no-renames: a rename is classified by both of its paths (the PR-hole fix).
+    const diff = lines.indexOf(
+      'git diff --name-only --no-renames "$BASE_SHA" "$HEAD_SHA" > changed-files.txt'
+    );
+    assert.ok(fetch >= 0 && fetch < diff, "the two commits are fetched before the diff");
+    assert.ok(lines.indexOf("exit 0") < fetch, "only a pull request reaches the fetch");
+    // No event value is interpolated into a script: each arrives through `env:`.
+    for (const step of steps) {
+      assert.doesNotMatch(String(step.run ?? ""), /\$\{\{/, step.name ?? step.id ?? step.run);
+    }
   });
 
   test(`${file}: third-party uploads with service secrets skip omni-queue/** candidates`, () => {
@@ -1809,7 +1904,7 @@ for (const [profile, file] of Object.entries(PROFILES)) {
 test("quality.yml: merge integrity and impact selection compare against the candidate base", () => {
   const wf = loadWorkflow("quality.yml");
   const mi = wf.jobs["merge-integrity"];
-  assert.equal(mi.needs, undefined, "merge-integrity keeps running on a queue-draft edit run");
+  assert.equal(mi.needs, undefined, "merge-integrity reads no classifier output");
   assert.equal(mi.steps[0].with["fetch-depth"], 0);
   const idx = mi.steps.findIndex((s) => s.id === "candidate");
   assert.equal(mi.steps[idx].if, "startsWith(github.ref, 'refs/heads/omni-queue/')");
@@ -1845,26 +1940,45 @@ test("quality.yml: merge integrity and impact selection compare against the cand
   assert.equal(render(tia.env.GITHUB_BASE_SHA, pr), "", "PRs keep GITHUB_BASE_REF");
 });
 
-test("quality.yml: a base-check candidate runs the whole unit suite in the TIA step", (t) => {
+test("quality.yml: a base-check candidate runs the whole unit suite in the shards, not the TIA step", (t) => {
   const wf = loadWorkflow("quality.yml");
   assert.equal(wf.jobs.changes.outputs.candidateSource, "${{ steps.candidate.outputs.SOURCE }}");
   const tia = wf.jobs["fast-gates"].steps.find(
     (s) => s.name === "Impacted unit tests (TIA subset; blocking)"
   );
   assert.equal(tia.env.CANDIDATE_SOURCE, "${{ needs.changes.outputs.candidateSource }}");
-  // Base-check (SOURCE=self): no base-relative selection (it would be empty), the full suite.
+  // Base-check (SOURCE=self): no base-relative selection (it would be empty) and no unsharded
+  // suite either: the selection marker, and a pointer to the base-check-unit shards.
   const baseCheck = runStep(t, tia, { CANDIDATE_SOURCE: "self", GITHUB_BASE_SHA: CANDIDATE_SHA });
   assert.equal(baseCheck.code, 0, baseCheck.stderr);
-  assert.deepEqual(baseCheck.npmArgs, ["run", "test:unit:ci"]);
+  assert.equal(baseCheck.npmArgs, null, "the unsharded suite never runs in fast-gates");
   assert.equal(baseCheck.args, null, "the selector never runs on a base-check");
   assert.equal(
     readFileSync(join(baseCheck.dir, "tia-selection.txt"), "utf8"),
     "__OMNI_QUEUE_BASE_CHECK__\n"
   );
-  assert.match(baseCheck.summary, /omni-queue base-check — full unit suite/);
-  // A failing test on the bare base fails this same check (what classify compares).
-  const red = runStep(t, tia, { CANDIDATE_SOURCE: "self", FAKE_NPM_RC: "3" });
+  assert.match(baseCheck.summary, /omni-queue base-check — full unit suite in the base-check-unit/);
+  // The shards run the suite: a failing test on the bare base fails a shard, which is the same
+  // check for classify ("Fast Quality Gates (N/4)" → "Fast Quality Gates").
+  const shards = wf.jobs["base-check-unit"];
+  const shardStep = shards.steps.find((s) => s.env?.TEST_SHARD);
+  const green = runStep(t, shardStep, { TEST_SHARD: "2/4" });
+  assert.equal(green.code, 0, green.stderr);
+  assert.deepEqual(green.npmArgs, ["run", "test:unit:ci:shard"]);
+  const red = runStep(t, shardStep, { TEST_SHARD: "2/4", FAKE_NPM_RC: "3" });
   assert.equal(red.code, 3);
+  const base = pushContext(`refs/heads/${baseCheckRef("release/v3.8.54", CANDIDATE_SHA)}`);
+  base.__outputs.changes = {
+    ...base.__outputs.changes,
+    candidateBase: CANDIDATE_SHA,
+    candidateSource: "self",
+  };
+  assert.equal(scheduledJobs(wf, base)["base-check-unit"], true, "a base check runs the shards");
+  assert.equal(
+    scheduledJobs(wf, pushContext(CANDIDATE_REF))["base-check-unit"],
+    false,
+    "a batch does not"
+  );
   // Control: a batch candidate (or a PR) still selects, and an empty selection skips.
   for (const source of ["trailer", ""]) {
     const batch = runStep(t, tia, { CANDIDATE_SOURCE: source, GITHUB_BASE_SHA: BASE_SHA });
@@ -1872,6 +1986,67 @@ test("quality.yml: a base-check candidate runs the whole unit suite in the TIA s
     assert.equal(batch.npmArgs, null, `source '${source}' never runs the full suite`);
     assert.deepEqual(batch.args, ["scripts/quality/select-impacted-tests.mjs"]);
     assert.match(batch.stdout, /skipping unit tests/);
+  }
+});
+
+test("quality.yml: TIA defers broad selections for ready release PRs and omni-queue batches", (t) => {
+  const quality = loadWorkflow("quality.yml");
+  const ci = loadWorkflow("ci.yml");
+  const tia = quality.jobs["fast-gates"].steps.find(
+    (s) => s.name === "Impacted unit tests (TIA subset; blocking)"
+  );
+  const unit = ci.jobs["test-unit"];
+  const releasePr = prContext("fix/tia");
+  const batch = pushContext(CANDIDATE_REF);
+  const baseCheck = pushContext(`refs/heads/${baseCheckRef("release/v3.8.54", CANDIDATE_SHA)}`);
+  baseCheck.__outputs.changes.candidateSource = "self";
+  const mainPr = prContext("fix/tia");
+  mainPr.github.base_ref = "main";
+  mainPr.github.event.pull_request.base.ref = "main";
+  const docsPr = prContext("docs/tia");
+  docsPr.__outputs.changes.code = "false";
+  const shardsFor = (ctx) =>
+    render(tia.env.TIA_CI_UNIT_SHARDS, {
+      ...ctx,
+      needs: { changes: { outputs: ctx.__outputs.changes } },
+    });
+  const shards = shardsFor(releasePr);
+  assert.equal(shards, String(unit.strategy.matrix.shard.length));
+  assert.equal(shardsFor(batch), shards, "an omni-queue batch defers to the same CI shard count");
+  assert.equal(shardsFor(baseCheck), "", "a base check runs its own shards");
+  assert.equal(
+    shardsFor(pushContext("refs/heads/main")),
+    "",
+    "an ordinary push keeps TIA uncapped"
+  );
+  assert.equal(scheduledJobs(ci, releasePr)["test-unit"], true);
+  assert.equal(scheduledJobs(ci, batch)["test-unit"], true);
+  assert.equal(policy.profiles.ci.jobs["test-unit"].disposition, "required");
+  assert.deepEqual(ci.on.pull_request, quality.on.pull_request);
+  assert.equal(
+    unit.steps.find((s) => s.uses?.startsWith("actions/checkout@")).with?.ref,
+    quality.jobs["fast-gates"].steps[0].with?.ref,
+    "both jobs use the same pull request merge candidate"
+  );
+  const ready = runStep(t, tia, { TIA_CI_UNIT_SHARDS: shards, FAKE_NODE_OUT: "__RUN_ALL__" });
+  assert.equal(ready.code, 0, ready.stderr);
+  assert.deepEqual(ready.args, [
+    "scripts/quality/select-impacted-tests.mjs",
+    `--ci-unit-shards=${shards}`,
+  ]);
+  assert.equal(ready.npmArgs, null, "the full suite remains the responsibility of CI");
+  assert.equal(readFileSync(join(ready.dir, "tia-selection.txt"), "utf8"), "__RUN_ALL__\n");
+  assert.match(ready.summary, /full-suite authority stays with ci\.yml test-unit/);
+
+  for (const ctx of [
+    mainPr,
+    docsPr,
+    prContext("fix/draft", { draft: true }),
+    prContext("mergify/merge-queue/test", { draft: true, user: MERGIFY_USER }),
+    pushContext("refs/heads/main", { eventName: "workflow_dispatch" }),
+    pushContext(CANDIDATE_REF, { eventName: "merge_group" }),
+  ]) {
+    assert.equal(shardsFor(ctx), "");
   }
 });
 
@@ -2321,8 +2496,6 @@ function exceptionBehaviour(t, gate, site) {
 
 // Steps advisory before this task, for their own reasons, on every event (literal `true`).
 const PRE_EXISTING_ADVISORY = new Map([
-  // The coverage artifact is absent when a flaky shard skipped Coverage; --allow-missing follows.
-  ["ci.yml:quality-gate:actions/download-artifact", "coverage-report download"],
   // check:circular-deps is a drift item of the profile, never blocking.
   ["ci.yml:quality-extended:Circular deps (dpdm; advisory)", "drift gate"],
   // A failed install surfaces as INCOMPLETE in the ratchets after it (a red step), never a pass.
@@ -2982,6 +3155,161 @@ test("T13-f: the test-masking probe ignores git configuration and templates pass
     assert.doesNotMatch(result.stderr, /hostile hook ran/);
   } finally {
     restore();
+  }
+});
+
+// ───────────────────────────── PR title/body edits and retargets ─────────────────────────────
+
+// `pull_request` `edited` fires for a title/body edit (CodeRabbit, the Blacksmith footer, Mergify's
+// queue summary: several per PR) and for a base change (a retarget, Hard Rule 21). A title/body
+// edit must run nothing and cancel nothing; a retarget must validate the head on its new base
+// exactly like `synchronize`, in the shared group (cancelling the stale run on the old base).
+// The three workflows whose checks a consumer reads by name on a PR head follow that rule.
+const EDIT_AWARE_WORKFLOWS = ["ci.yml", "quality.yml", "api-route-typecheck.yml"];
+const mergifyConfig = load(readText(".mergify.yml"));
+/**
+ * Every check name some consumer reads by name: the branch rules and the admission policy (the
+ * gates), omni-queue (PR gates, candidate checks) and Mergify's merge conditions.
+ */
+const CONSUMED_CHECKS = new Set([
+  ...Object.values(policy.profiles).map((profile) => profile.checkName),
+  ...queueConfig.prChecksRequired,
+  ...queueConfig.requiredChecks,
+  ...queueConfig.aggregateChecks,
+  // #20616 retired the Mergify queue, leaving only commands_restrictions in .mergify.yml.
+  ...(mergifyConfig.queue_rules ?? [])
+    .flatMap((rule) => rule.merge_conditions)
+    .filter((c) => typeof c === "string" && c.startsWith("check-success="))
+    .map((c) => c.slice("check-success=".length)),
+]);
+const RETARGET = { ref: { from: "release/v3.8.54" }, sha: { from: "c".repeat(40) } };
+const TITLE_BODY = {
+  body: { body: { from: "old body" } },
+  title: { title: { from: "old title" } },
+  "empty previous body": { body: { from: "" } },
+  "null previous body": { body: { from: null } },
+  "title and body": { title: { from: "t" }, body: { from: "b" } },
+};
+const EDITED_PRS = {
+  "a ready PR": () => prContext("fix/example"),
+  "an ordinary draft": () => prContext("fix/example", { draft: true }),
+  "a Mergify queue draft": () => prContext(MERGIFY_HEAD, { draft: true, user: MERGIFY_USER }),
+};
+
+/** `base` as an `edited` event explained by `changes` (run `runId`). */
+function editedContext(base, changes, runId = "4243") {
+  return {
+    ...base,
+    github: {
+      ...base.github,
+      action: "edited",
+      run_id: runId,
+      event: { ...base.github.event, action: "edited", changes },
+    },
+  };
+}
+
+/**
+ * The check name job `id` reports when it runs under `ctx`, its dependencies as `scheduled` says
+ * (a scheduledJobs result): success when scheduled, skipped otherwise.
+ */
+function jobName(wf, id, ctx, scheduled) {
+  const needs = Object.fromEntries(
+    [wf.jobs[id].needs ?? []]
+      .flat()
+      .map((dep) => [
+        dep,
+        { result: scheduled[dep] ? "success" : "skipped", outputs: ctx.__outputs?.[dep] ?? {} },
+      ])
+  );
+  return render(wf.jobs[id].name ?? id, { ...ctx, needs });
+}
+
+/** The check name GitHub gives job `id` when it is skipped: a `name:` expression is not evaluated. */
+function skippedCheckName(id, job) {
+  const name = job.name ?? id;
+  const whole = /^\s*\$\{\{([\s\S]*)\}\}\s*$/.exec(String(name));
+  return whole ? whole[1].trim() : String(name);
+}
+
+for (const file of EDIT_AWARE_WORKFLOWS) {
+  const wf = loadWorkflow(file);
+  const group = (ctx) => render(wf.concurrency.group, ctx);
+
+  test(`${file}: a PR title/body edit runs no job, in a group of its own, under no consumed name`, () => {
+    assert.ok(triggers(wf).pull_request.types.includes("edited"), "retargets stay observable");
+    assert.equal(wf.concurrency["cancel-in-progress"], true);
+    for (const [pr, make] of Object.entries(EDITED_PRS)) {
+      for (const [edit, changes] of Object.entries(TITLE_BODY)) {
+        const label = `${file}, ${pr}, ${edit}`;
+        // Every job is skipped, so `changes` (when there is one) exposes no outputs.
+        const ctx = { ...editedContext(make(), changes), __outputs: {} };
+        const scheduled = scheduledJobs(wf, ctx);
+        assert.deepEqual(
+          Object.keys(scheduled).filter((id) => scheduled[id]),
+          [],
+          `${label}: no job runs`
+        );
+        // Its own group: it cancels neither the real run nor another edit run.
+        assert.notEqual(group(ctx), group(make()), `${label}: shares the real run's group`);
+        assert.notEqual(group(ctx), group(editedContext(make(), changes, "4244")), label);
+        // Each skipped job leaves a check named by its unevaluated name: never a consumed name,
+        // and not one either if GitHub ever evaluated it.
+        for (const [id, job] of Object.entries(wf.jobs)) {
+          for (const name of [skippedCheckName(id, job), jobName(wf, id, ctx, scheduled)]) {
+            assert.ok(!CONSUMED_CHECKS.has(name), `${label}: skipped ${id} is named ${name}`);
+          }
+        }
+      }
+    }
+  });
+
+  test(`${file}: a retarget runs exactly what a push does, in the shared group`, () => {
+    assert.ok(triggers(wf).pull_request.types.includes("edited"), "a retarget starts a run");
+    for (const [pr, make] of Object.entries(EDITED_PRS)) {
+      const push = make();
+      const expected = scheduledJobs(wf, push);
+      const names = (ctx, scheduled) =>
+        Object.keys(wf.jobs)
+          .filter((id) => scheduled[id])
+          .map((id) => jobName(wf, id, ctx, scheduled));
+      for (const changes of [
+        { base: RETARGET },
+        { base: RETARGET, body: { from: "old body" } },
+        { base: RETARGET, title: { from: "old title" } },
+        {}, // an `edited` event with no known change: the stricter reading, run everything
+      ]) {
+        const label = `${file}, ${pr}, ${Object.keys(changes).join("+") || "no known change"}`;
+        const ctx = editedContext(push, changes);
+        const scheduled = scheduledJobs(wf, ctx);
+        assert.deepEqual(scheduled, expected, label);
+        assert.equal(group(ctx), group(push), `${label}: cancels the stale run on the old base`);
+        assert.deepEqual(names(ctx, scheduled), names(push, expected), label);
+      }
+    }
+    // The control: a ready PR's push does produce the consumed checks of this workflow.
+    const ready = prContext("fix/example");
+    const readyJobs = scheduledJobs(wf, ready);
+    const produced = Object.keys(wf.jobs)
+      .filter((id) => readyJobs[id])
+      .map((id) => jobName(wf, id, ready, readyJobs))
+      .filter((name) => CONSUMED_CHECKS.has(name));
+    assert.ok(produced.length > 0, `${file} produces a consumed check on a ready PR`);
+  });
+}
+
+test("every check omni-queue reads on a PR head comes from a workflow that handles `edited`", () => {
+  const produced = new Set();
+  for (const file of EDIT_AWARE_WORKFLOWS) {
+    const wf = loadWorkflow(file);
+    const ready = prContext("fix/example");
+    const scheduled = scheduledJobs(wf, ready);
+    for (const id of Object.keys(wf.jobs).filter((id) => scheduled[id])) {
+      produced.add(jobName(wf, id, ready, scheduled));
+    }
+  }
+  for (const name of queueConfig.prChecksRequired) {
+    assert.ok(produced.has(name), `${name}: add its workflow to EDIT_AWARE_WORKFLOWS`);
   }
 });
 

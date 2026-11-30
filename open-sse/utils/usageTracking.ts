@@ -19,6 +19,7 @@ import {
   carryUsageEvidence,
   deriveUsageEvidence,
   hasEstimatedUsageEvidence,
+  usableTokenCounter,
   withoutInvalidCacheCounters,
   type UsageEvidence,
 } from "./usageEvidence.ts";
@@ -756,10 +757,16 @@ export function normalizeUsage(usage: UsageLike | null | undefined) {
   assignNumber("output_tokens", usage?.output_tokens);
   assignNumber("cache_read_input_tokens", usage?.cache_read_input_tokens);
   assignNumber("cache_creation_input_tokens", readCacheWriteUsage(usage).total);
+  const deepseekCacheHits =
+    normalized.cache_read_input_tokens === undefined &&
+    usableTokenCounter(usage.prompt_cache_hit_tokens)
+      ? usage.prompt_cache_hit_tokens
+      : undefined;
   const reportedCachedTokens =
     usage?.cached_tokens ??
     usage?.prompt_tokens_details?.cached_tokens ??
-    usage?.input_tokens_details?.cached_tokens;
+    usage?.input_tokens_details?.cached_tokens ??
+    deepseekCacheHits;
   if (reportedCachedTokens !== undefined) assignNumber("cached_tokens", reportedCachedTokens);
   if (
     usage?.cache_evidence === "hit" ||
@@ -993,12 +1000,13 @@ export function extractUsage(chunk: UsagePayloadLike | null | undefined) {
       ...cacheCreationFields(chunk.usage),
       prompt_tokens: chunk.usage.prompt_tokens ?? chunk.usage.input_tokens ?? 0,
       completion_tokens: chunk.usage.completion_tokens ?? chunk.usage.output_tokens ?? 0,
+      total_tokens: isEstimatedUsage(chunk.usage) ? undefined : chunk.usage.total_tokens,
       cached_tokens:
         chunk.usage.prompt_tokens_details?.cached_tokens ??
         chunk.usage.input_tokens_details?.cached_tokens ??
-        chunk.usage.prompt_cache_hit_tokens ??
         chunk.usage.cached_tokens,
       cache_read_input_tokens: chunk.usage.cache_read_input_tokens,
+      prompt_cache_hit_tokens: chunk.usage.prompt_cache_hit_tokens,
       cache_creation_input_tokens: pickCacheCreationTokens(chunk.usage),
       no_cache_tokens: chunk.usage.no_cache_tokens,
       reasoning_tokens:
@@ -1153,11 +1161,11 @@ export function logUsage(
     ? normalizedConnectionId.slice(0, 8) + "..."
     : "unknown";
 
-  let msg = `[${getTimeString()}] 📊 ${COLORS.green}[USAGE] ${p} | in=${evidence.input.source === "estimated" ? "~" : ""}${inTokens} | out=${evidence.output.source === "estimated" ? "~" : ""}${outTokens} | account=${accountPrefix}${COLORS.reset}`;
+  let msg = `[${getTimeString()}] 📊 ${COLORS.green}[USAGE] ${p} | in=${evidence.input.source === "estimated" ? "~" : ""}${inTokens} | out=${evidence.output.source === "estimated" ? "~" : ""}${outTokens} | account=${accountPrefix}`;
 
   // Add estimated flag if present
   if (usage.estimated) {
-    msg += ` ${COLORS.yellow}(estimated)${COLORS.reset}`;
+    msg += ` ${COLORS.yellow}(estimated)${COLORS.green}`;
   }
 
   // Add cache info if present (unified from different formats)
@@ -1175,7 +1183,7 @@ export function logUsage(
   const reasoning = usage.reasoning_tokens;
   if (reasoning) msg += ` | reasoning=${reasoning}`;
 
-  console.log(msg);
+  console.log(msg + COLORS.reset);
 
   // Streaming requests persist usage once in chatCore's completion callback.
   // This diagnostic request-log append is separate from durable token accounting.

@@ -46,11 +46,35 @@ import { getNoAuthHydrationProviderIds } from "@/sse/services/noAuthProviderSibl
 
 export type { GeminiThinkingLevel } from "@/shared/constants/modelSpecs";
 
-/** Native Gemini thinking levels from the static catalog, without a new SSE-to-src import. */
+const GEMINI_4_THINKING_LEVELS = ["low", "medium", "high"] as const;
+const GEMINI_4_XHIGH_THINKING_LEVELS = [...GEMINI_4_THINKING_LEVELS, "xhigh"] as const;
+
+// Keep native protocol capabilities separate from provider catalog/availability data.
+const GEMINI_4_NATIVE_THINKING = {
+  // Preserve Argon's existing bare default's output-cap-aware legacy fallback.
+  argon: { levels: GEMINI_4_THINKING_LEVELS, defaultLevel: undefined },
+  carbon: { levels: GEMINI_4_THINKING_LEVELS, defaultLevel: "medium" },
+  hydrogen: { levels: GEMINI_4_XHIGH_THINKING_LEVELS, defaultLevel: "high" },
+  neon: { levels: GEMINI_4_XHIGH_THINKING_LEVELS, defaultLevel: "high" },
+} as const;
+
+/** Native Gemini thinking levels and fixed-tier defaults, independent of admission. */
 export function getNativeGeminiThinkingSpec(model: string): {
   levels: readonly GeminiThinkingLevel[];
   defaultLevel: GeminiThinkingLevel | undefined;
+  fixedTier?: GeminiThinkingLevel;
 } {
+  const id = model.slice(model.lastIndexOf("/") + 1).toLowerCase();
+  const match = /^gemini-4-(argon|carbon|hydrogen|neon)(?:-(low|medium|high|xhigh))?$/.exec(
+    id === "gemini-4" ? "gemini-4-argon" : id
+  );
+  if (match) {
+    const family = GEMINI_4_NATIVE_THINKING[match[1] as keyof typeof GEMINI_4_NATIVE_THINKING];
+    const levels: readonly GeminiThinkingLevel[] = family.levels;
+    const requestedTier = match[2] as GeminiThinkingLevel | undefined;
+    const fixedTier = requestedTier && levels.includes(requestedTier) ? requestedTier : undefined;
+    return { levels, fixedTier, defaultLevel: fixedTier ?? family.defaultLevel };
+  }
   const spec = getModelSpec(model);
   return {
     levels: spec?.geminiThinkingLevels ?? [],
@@ -63,6 +87,7 @@ export { createModelCapabilityResolutionSnapshot } from "@/lib/modelCapabilityRe
 export { resolveAudioCapability } from "@/lib/modelCapabilityModalities";
 export type { ModelLimitSources } from "@/lib/modelCapabilityLimits";
 import { isTextOnlyChatTransport, isVisionModelId } from "@/shared/constants/visionModels";
+import { isOpenAICompatibleProvider } from "@/shared/constants/providers";
 import { getInputModalities } from "@/lib/db/models/inputModalities";
 
 export { getInputModalities, isTextOnlyChatTransport };
@@ -636,13 +661,8 @@ function resolveVisionCapability(
   // image request can never be routed to a blind model (#4071).
   if (isKnownTextOnlyDespiteSync(modelId)) return false;
 
-  // #14081: a custom OpenAI-compatible node's synced `syncedAvailableModels`
-  // row already made /v1/models report capabilities.vision:true for this
-  // model (buildSyncedCapabilities). Agree with that catalog verdict here too
-  // so the Vision Bridge guardrail does not reroute an image-capable model as
-  // text-only. Positive-only: this source is never `false`, so it can only
-  // add vision, never downgrade another source's verdict.
-  if (syncedAvailableModelVision === true) return true;
+  // The synced connection catalog declares what this deployment accepts.
+  if (typeof syncedAvailableModelVision === "boolean") return syncedAvailableModelVision;
 
   if (typeof synced?.attachment === "boolean") {
     // #8250: models.dev sometimes ships attachment=false alongside image/video
@@ -882,6 +902,23 @@ function getCompatVisionOverride(
   return null;
 }
 
+function getResolvedSyncedModelVision(
+  provider: string | null,
+  model: string | null,
+  snapshot?: ModelCapabilityResolutionSnapshot | null
+): boolean | null {
+  if (!provider || !model) return null;
+  const bulk = snapshot?.syncedAvailableModelVision;
+  const direct = getSyncedAvailableModelVision(provider, model, bulk);
+  if (direct !== null || !isOpenAICompatibleProvider(provider)) return direct;
+
+  // Some upstream catalogs already qualify IDs with the node's public prefix.
+  const prefix = getProviderNodePrefixSync(provider);
+  return prefix && !model.startsWith(`${prefix}/`)
+    ? getSyncedAvailableModelVision(provider, `${prefix}/${model}`, bulk)
+    : null;
+}
+
 export function getExplicitModelOutputCap(
   input: CapabilityInput,
   snapshot?: ModelCapabilityResolutionSnapshot | null
@@ -1090,16 +1127,11 @@ export function getResolvedModelCapabilities(
     ? getCompatVisionOverride(resolved, snapshot)
     : null;
 
-  // #14081: positive-only vision verdict from a custom node's synced
-  // `syncedAvailableModels` row, mirroring the catalog's buildSyncedCapabilities.
-  const syncedAvailableModelVision =
-    resolved.provider && resolved.model
-      ? getSyncedAvailableModelVision(
-          resolved.provider,
-          resolved.model,
-          snapshot?.syncedAvailableModelVision
-        )
-      : null;
+  const syncedAvailableModelVision = getResolvedSyncedModelVision(
+    resolved.provider,
+    resolved.model,
+    snapshot
+  );
 
   // Executor transport limits outrank model-family, synced and operator metadata:
   // enabling a model's vision flag cannot teach a text-only wire format images.
