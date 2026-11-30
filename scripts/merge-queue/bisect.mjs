@@ -9,7 +9,9 @@
 // the red verdicts that split them are already explained by the culprit, so the rest gets one
 // candidate run instead of one per leftover half (a second culprit turns that run red and the
 // bisection simply continues). A singleton is declared culprit only after its OWN red run —
-// never inferred from a sibling — so one flaky run can never dequeue an innocent PR.
+// never inferred from a sibling — so one flaky run can never dequeue an innocent PR. The one
+// exception is opt-in (config.parallel.elimination, "culprit by elimination" below): a red that
+// cannot be a flake and a tip that rebuilds exactly that red set.
 //
 // A PR withdrawn on the way by its author's hand (queue label removed, head moved, closed unmerged:
 // tick.withdrawalMergesLeftover) has the same effect as a culprit when the tick finds it gone from
@@ -143,7 +145,8 @@ export function advanceBisection(bisect, result) {
 // after it. The largest green prefix lands (its tested tree is the one that lands), the culprit is
 // between it and the first red prefix, and the next round narrows that range on the landed tip.
 // A culprit is still dequeued only after its OWN red run (the singleton candidate): a prefix
-// verdict narrows the range, it never blames a PR.
+// verdict narrows the range, it never blames a PR (config.parallel.elimination: unless it is
+// deterministic and every other PR of the prefix landed green, see "culprit by elimination").
 
 /** Most candidates one round may hold: the job ceiling does not fit a full backfill. */
 export const MAX_PARALLEL_PREFIXES = 4;
@@ -332,6 +335,103 @@ function finish(bisect, next, { land, culprit, culprits, landed }) {
   if (next.knownRed) advanced.knownRed = next.knownRed;
   else delete advanced.knownRed;
   return { bisect: advanced, land, culprit, next: next.segments[0] };
+}
+
+// ─────────────── culprit by elimination (config.parallel.elimination, M6c) ───────────────
+//
+// M6 kept one rule: a PR is blamed only after its OWN red run, so a range narrowed down to one PR
+// still costs a run (b137 of 2026-11-30: #21696 alone, ~12 min, to confirm what b136 already
+// proved). That rule guards against a flaky red blaming an innocent PR. It can go when the red
+// that narrowed the range cannot have been a flake and the tree the PR would be tested on is the
+// tree that was red:
+//  - the red verdict is DETERMINISTIC: a check of config.deterministicChecks that failed in a step
+//    of its own (a lint, a ratchet: a re-run cannot change it), or a test job whose failed tests
+//    failed twice in the job (M11). A flaky, timed-out or infrastructure red is never a proof;
+//  - every other PR of that red set landed green afterwards, each landing composed on the tip
+//    the one before it left, starting from the tip the red set was composed on. The tip then holds
+//    the red set minus the PR, and nothing else new: composing the PR on it rebuilds the red set.
+// The proof (`redProof`) is kept by the bisection while that chain holds and dropped as soon as
+// anything else happens (a landing outside the set, a tip that moved, another red, a culprit).
+// A PR left alone in that state is dequeued without a run, and its culprit-found event names the
+// red candidate and the green landings that prove it.
+
+/**
+ * The proof a deterministic red candidate gives (`checks`, the deterministic check names; none =
+ * no proof): its PRs were red when composed on `baseSha`.
+ * @param {{prs: PrRef[], batchId: string, candidateSha: string, baseSha: string}} red
+ * @param {string[]} checks
+ * @returns {object|null}
+ */
+export function redProofOf(red, checks) {
+  if (!Array.isArray(checks) || checks.length === 0) return null;
+  if (!red?.baseSha || !red?.candidateSha || !Array.isArray(red.prs) || !red.prs.length) {
+    return null;
+  }
+  return {
+    prs: red.prs.map((pr) => pr.n),
+    batchId: red.batchId,
+    sha: red.candidateSha,
+    baseSha: red.baseSha,
+    checks: [...checks],
+    tip: red.baseSha,
+    greens: [],
+  };
+}
+
+/**
+ * `proof` after green candidate `green` ({batchId, prs, baseSha}) landed and left the tip at
+ * `tipAfter`: still a proof when the landed PRs all belong to the red set and the candidate was
+ * composed on the tip the proof expects; null otherwise (the chain is broken).
+ */
+export function proofAfterGreen(proof, green, tipAfter) {
+  if (!proof || !tipAfter || green?.baseSha !== proof.tip) return null;
+  const prs = (green.prs ?? []).map((pr) => pr.n);
+  if (!prs.length || !prs.every((n) => proof.prs.includes(n))) return null;
+  return {
+    ...proof,
+    tip: tipAfter,
+    greens: [...proof.greens, { batchId: green.batchId, prs }],
+  };
+}
+
+/**
+ * True when `proof` blames `pr` without a run: the PR is in the red set, every other PR of the
+ * set landed green through the proof's chain, and `tip` (what the PR would be composed on) is
+ * the tip that chain left.
+ */
+export function eliminates(proof, pr, tip) {
+  if (!proof || !Array.isArray(proof.checks) || !proof.checks.length || !tip) return false;
+  if (tip !== proof.tip || !proof.prs.includes(pr.n)) return false;
+  const landed = new Set(proof.greens.flatMap((g) => g.prs));
+  if (landed.has(pr.n)) return false;
+  return proof.prs.every((n) => n === pr.n || landed.has(n));
+}
+
+/** `bisect` without its redProof (unchanged when it has none). */
+export function withoutRedProof(bisect) {
+  if (!bisect || bisect.redProof === undefined) return bisect;
+  const copy = { ...bisect };
+  delete copy.redProof;
+  return copy;
+}
+
+/**
+ * The segments of a known-red range of 2 or 3 PRs (`bisect.segments[0]`) tested rest first:
+ * the PRs other than `suspect` as one segment, then the suspect alone, then the rest of the
+ * bisection (config.parallel.suspectFirst, M6c). The range is no longer known red as a whole.
+ * @param {BisectState} bisect
+ * @param {PrRef} suspect
+ * @returns {BisectState}
+ */
+export function suspectLast(bisect, suspect) {
+  const [range, ...waiting] = bisect.segments;
+  const rest = range.filter((pr) => pr.n !== suspect.n);
+  if (!rest.length || rest.length === range.length) {
+    throw new Error("suspectLast: the suspect must be one PR of the range");
+  }
+  const copy = { ...bisect, segments: [rest, [suspect], ...waiting] };
+  delete copy.knownRed;
+  return copy;
 }
 
 /** True when `prs` is exactly the set `knownRed` names (same PRs, same order). */
