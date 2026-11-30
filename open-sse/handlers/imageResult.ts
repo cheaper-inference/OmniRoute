@@ -1,4 +1,3 @@
-import { getCallLogApiKeyContext } from "@/lib/usage/callLogApiKeyContext";
 import { saveCallLog } from "@/lib/usageDb";
 import { stringifyImageErrorForLog } from "./imageErrorLog.ts";
 
@@ -6,14 +5,14 @@ import { stringifyImageErrorForLog } from "./imageErrorLog.ts";
 // that depends on the app's usage store.
 export { saveCallLog };
 
-function writeImageResultLog(entry: Record<string, unknown>, metadataOnly = false) {
-  // Summary rows do not pick up connection IDs implicitly; preserve the selected
-  // route attempt's attribution without passing any credential material.
-  const { requestBody, responseBody, ...summary } = entry;
-  const logEntry = metadataOnly
-    ? { ...summary, connectionId: getCallLogApiKeyContext()?.connectionId }
-    : { ...summary, requestBody, responseBody };
-  saveCallLog(logEntry, metadataOnly).catch(() => {});
+function writeImageResultLog(
+  { requestBody, responseBody, ...summary }: Record<string, unknown>,
+  metadataOnly = false
+) {
+  saveCallLog(
+    metadataOnly ? summary : { ...summary, requestBody, responseBody },
+    metadataOnly
+  ).catch(() => {});
 }
 
 export function saveImageSuccessResult({

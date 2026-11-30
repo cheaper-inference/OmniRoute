@@ -589,9 +589,13 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
   // nor block the request-scoped context.
   const apiKeyId = entry.apiKeyId || apiKeyContext?.apiKeyId || null;
   const apiKeyName = entry.apiKeyName || apiKeyContext?.apiKeyName || null;
+  const contextConnectionId =
+    metadataOnly && entry.requestType === UPSTREAM_HTTP_ATTEMPT
+      ? null
+      : apiKeyContext?.connectionId;
   const connectionId = metadataOnly
-    ? (entry.connectionId ?? null)
-    : entry.connectionId || apiKeyContext?.connectionId || null;
+    ? (entry.connectionId ?? contextConnectionId ?? null)
+    : entry.connectionId || contextConnectionId || null;
   const noLogEnabled = Boolean(entry.noLog) || (apiKeyId ? isNoLog(apiKeyId) : false);
 
   const protectedRequestBody = noLogEnabled ? null : protectRequestBodyForLog(entry.requestBody);
