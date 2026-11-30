@@ -28,7 +28,7 @@ const BASE0 = fakeSha("base-0");
 function checkNames(job) {
   const shards = job.strategy?.matrix?.shard ?? [null];
   return shards.map((shard) =>
-    String(job.name).replace(/\$\{\{\s*matrix\.shard\s*\}\}/g, String(shard))
+    String(job.name).replaceAll(/\$\{\{\s*matrix\.shard\s*\}\}/g, String(shard))
   );
 }
 

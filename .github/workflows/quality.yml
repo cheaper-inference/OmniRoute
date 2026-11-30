@@ -61,8 +61,6 @@ jobs:
       # omni-queue candidate base (the merge_group.base_sha of a push to omni-queue/**);
       # empty on every other event.
       candidateBase: ${{ steps.candidate.outputs.BASE_SHA }}
-      # "self" on an omni-queue base-check candidate (the bare base), "trailer" on a batch.
-      candidateSource: ${{ steps.candidate.outputs.SOURCE }}
     steps:
       # Shallow on purpose, like ci.yml: every other job waits for this one, and the full
       # clone took ~150 s for ~1 s of work. The steps below fetch the commits they compare.
@@ -458,9 +456,11 @@ jobs:
   # always ci.yml's `test-unit` (16 shards, same commit); this job only keeps the evidence #8084
   # collects to measure TIA misses against that verdict.
   #
-  # Outside every verdict: Gate / Quality does not need it (no entry in
-  # config/quality/admission-policy.json), and the subset runs under a step-level
-  # continue-on-error, so a red subset leaves a warning and the step outcome, never a red job.
+  # Outside every verdict: Gate / Quality does not need it (an independentAdvisories entry of
+  # config/quality/admission-policy.json, never in the gate's needs). The subset runs under a
+  # step-level continue-on-error with a step time limit below the job's, so a red or hung subset
+  # leaves a warning and the step outcome, and the job stays green. A failed checkout or npm ci
+  # still turns the job red, which blocks nothing: no ruleset or gate requires the check.
   # Pull requests only: on an omni-queue candidate the full suite already runs in ci.yml, and the
   # queue reads every check run of a candidate. With the subset gone from fast-gates, the base
   # check's own unit shards (base-check-unit, "Fast Quality Gates (N/4)") went too: they existed
@@ -471,8 +471,8 @@ jobs:
     needs: changes
     if: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft == false && needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-latest
-    # The longest subset measured: 92.5 min (run 44909506327). Out of the verdict, so the limit
-    # only bounds the hosted runner it holds.
+    # Out of the verdict, so the limit only bounds the hosted runner it holds. It stays above the
+    # subset step's own limit (120) plus checkout, npm ci and the report steps.
     timeout-minutes: 150
     env:
       JWT_SECRET: ci-lint-secret-with-sufficient-length-for-validation
@@ -497,6 +497,10 @@ jobs:
       - name: Impacted unit tests (TIA subset; shadow)
         id: tia
         continue-on-error: true
+        # The longest subset measured took 80.8 min in this step (run 44909506327, 6,014 test
+        # files, 92.5 min for the job). 120 leaves ~50% headroom over it, and a hung test ends
+        # here as a failed step under continue-on-error, not as a job timeout (150 above).
+        timeout-minutes: 120
         env:
           GITHUB_BASE_REF: ${{ github.base_ref }}
           # Ready release code PRs run all 16 ci.yml unit shards on the same SHA as this step.

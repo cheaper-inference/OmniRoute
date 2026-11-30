@@ -1978,11 +1978,7 @@ test("quality.yml: the TIA subset runs in shadow, on pull requests only, outside
   const docsPr = prContext("docs/tia");
   docsPr.__outputs.changes.code = "false";
   const baseCheck = pushContext(`refs/heads/${baseCheckRef("release/v3.8.54", CANDIDATE_SHA)}`);
-  baseCheck.__outputs.changes = {
-    ...baseCheck.__outputs.changes,
-    candidateBase: CANDIDATE_SHA,
-    candidateSource: "self",
-  };
+  baseCheck.__outputs.changes = { ...baseCheck.__outputs.changes, candidateBase: CANDIDATE_SHA };
   assert.equal(scheduledJobs(wf, releasePr)["tia-shadow"], true, "a ready code PR");
   for (const [what, ctx] of [
     ["a batch candidate", pushContext(CANDIDATE_REF)],
@@ -2004,6 +2000,12 @@ test("quality.yml: the TIA subset runs in shadow, on pull requests only, outside
   const tia = job.steps.find((s) => s.name === TIA_SHADOW_STEP);
   assert.equal(tia.id, "tia");
   assert.equal(tia["continue-on-error"], true);
+  // A hung subset hits the step's own limit (a failed step under continue-on-error) before the
+  // job's (a red job).
+  assert.equal(typeof tia["timeout-minutes"], "number");
+  assert.ok(tia["timeout-minutes"] < job["timeout-minutes"], "step limit below the job limit");
+  // The candidate-source output had no reader left once the base-check branch of TIA went.
+  assert.equal(Object.hasOwn(wf.jobs.changes.outputs, "candidateSource"), false);
   for (const step of job.steps) {
     if (step !== tia) assert.equal(step["continue-on-error"], undefined, step.name ?? step.uses);
   }
