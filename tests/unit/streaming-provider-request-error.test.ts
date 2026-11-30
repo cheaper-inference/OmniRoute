@@ -76,9 +76,10 @@ async function fixture(provider = "antigravity") {
   };
   const capture = createPreparedRequestLogger(reqLogger, pendingScope);
   const credentials = { connectionId };
-  const ctx = {
+  const ctx: Parameters<typeof persistAttemptLogs>[1] = {
     traceId: id,
     correlationId: id,
+    skillRequestId: id,
     provider,
     model,
     requestedModel: model,
@@ -89,9 +90,16 @@ async function fixture(provider = "antigravity") {
     pendingRequestId: pending.id,
     startTime: Date.now(),
     body,
+    clientRawRequest: undefined,
     sourceFormat: "openai",
     targetFormat: "openai",
-  } as Parameters<typeof persistAttemptLogs>[1];
+    comboName: undefined,
+    comboStepId: undefined,
+    comboExecutionKey: undefined,
+    tokensCompressed: undefined,
+    apiKeyInfo: undefined,
+    noLogEnabled: undefined,
+  };
   const deps = {
     body,
     translatedBody: body,
@@ -254,6 +262,36 @@ test("success preserves the wire request through the existing success logging pa
   } finally {
     f.cleanup();
   }
+});
+
+test("failed retry after credential refresh preserves the retry destination and response", async () => {
+  const f = await fixture();
+  const out = await runStreamingResponse({
+    ...f.deps,
+    executeProviderRequest: () =>
+      runWithCapture(f.capture, () => f.send("expired", new Response(null, { status: 403 }))),
+    getExecutionCredentials: () => f.deps.credentials,
+    getExecutorClientHeaders: () => ({}),
+    buildUpstreamHeadersForExecute: () => ({}),
+    resilienceSettings: { tokenRefreshBreaker: { scope: "connection" } },
+    executor: {
+      refreshCredentials: async () => ({ accessToken: "refreshed-token" }),
+      execute: async ({ credentials }: { credentials: { accessToken: string } }) => {
+        assert.equal(credentials.accessToken, "refreshed-token");
+        return f.send("refreshed", jsonResponse(400, "retry rejected"));
+      },
+    },
+  });
+
+  assert.equal(out.response.status, 400);
+  assert.equal(out.response.response.status, 400);
+  assert.match(out.response.error, /retry rejected/);
+  const persisted = await persistedPipeline(f);
+  assert.equal(new URL(String(persisted?.providerRequest?.url)).pathname, "/refreshed");
+  assert.equal(f.targetLogs(), 2);
+  assert.equal(out.carry.providerUrl, "https://synthetic.invalid/refreshed?key=url-secret");
+  assert.equal(out.carry.providerHeaders.get("x-attempt"), "refreshed");
+  assert.deepEqual(out.carry.finalBody, { model: f.deps.model, request: "refreshed" });
 });
 
 for (const beforeSend of [false, true]) {

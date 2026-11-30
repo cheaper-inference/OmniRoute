@@ -386,37 +386,24 @@ async function ensureLlmlinguaOptionals() {
   }
 }
 
-/**
- * Preflight check for development installs (when standalone dist/ bundle is not present).
- * Warns or errors if critical native dependencies like better-sqlite3 were skipped by npm >= 11
- * allowScripts restrictions.
- */
-async function verifyDevNativeModules() {
-  if (hasStandaloneAppBundle(ROOT)) {
-    return;
-  }
+/** Report unresolved packages in ordinary installs. CI probes the actual runtimes. */
+function verifyDevNativeModules() {
+  if (hasStandaloneAppBundle(ROOT)) return;
 
-  const criticalModules = [
-    { name: "better-sqlite3", fatal: true },
-    { name: "esbuild", fatal: true },
-  ];
-
-  for (const { name, fatal } of criticalModules) {
-    if (!existsSync(join(ROOT, "node_modules", name))) {
-      const level = fatal ? "🔴 CRITICAL" : "⚠️  WARNING";
-      console.error(`\n  ${level}: '${name}' is missing from node_modules/`);
-      console.error(`     This usually happens with npm ≥ 11, which blocks install`);
-      console.error(`     scripts for optional dependencies by default.`);
-      console.error(`\n     Fix options:`);
-      console.error(`       1. npm approve-scripts ${name} && npm install`);
-      console.error(`       2. npm pack ${name} && tar -xzf ${name}-*.tgz -C node_modules`);
-      console.error(`          && mv node_modules/package node_modules/${name}`);
-      console.error(`       3. Downgrade to npm 10: npm install -g npm@10\n`);
+  for (const name of ["better-sqlite3", "esbuild"]) {
+    try {
+      requireFromPackage.resolve(name);
+    } catch {
+      console.warn(
+        `  ⚠️  ${name} could not be resolved. Repair the checkout with npm ci --ignore-scripts, then npm run setup:dev.`
+      );
     }
   }
 }
 
 async function ensureStandaloneRuntimePackages() {
+  if (!hasStandaloneAppBundle(ROOT)) return;
+
   for (const packageName of ["sql.js", "node-machine-id"]) {
     let source;
     try {
@@ -436,7 +423,7 @@ async function ensureStandaloneRuntimePackages() {
   }
 }
 
-await verifyDevNativeModules();
+verifyDevNativeModules();
 await fixBetterSqliteBinary();
 await fixWreqJsBinary();
 await fixPlaywrightAndroid({ rootDir: ROOT });

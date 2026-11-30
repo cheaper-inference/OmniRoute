@@ -1,0 +1,1 @@
+- **fix(kiro):** Kiro requests use the current Kiro IDE client identity. (thanks @sys6101, @glud123)

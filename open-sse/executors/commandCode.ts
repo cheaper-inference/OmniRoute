@@ -5,6 +5,7 @@ import { MUSE_SPARK_PATTERN } from "./base/reasoningEffort.ts";
 import { ANTHROPIC_VERSION_HEADER } from "../config/anthropicHeaders.ts";
 import { REGISTRY } from "../config/providerRegistry.ts";
 import { getModelTargetFormat } from "../config/providerModels.ts";
+import { COMMAND_CODE_MAX_OUTPUT_TOKENS } from "../config/providers/registry/command-code/index.ts";
 import {
   isResponsesShapedBody,
   projectResponsesForCli,
@@ -47,20 +48,6 @@ export function buildCommandCodeCliHeaders(
   };
 }
 
-// Defensive server-side ceiling for a CLIENT-SUPPLIED max_tokens:
-// any request with params.max_tokens > 200_000 is rejected with a 400
-// "Too big: expected number to be <=200000 at params.max_tokens". We only clamp
-// a client-supplied value down; we never fabricate this number for requests
-// that omit the field.
-//
-// The quoted error names `params.max_tokens`, which is the /alpha/generate shape.
-// The flat Chat surface uses top-level `max_tokens` and the Responses surface
-// uses `max_output_tokens`; Command Code documents the 200_000 limit only for
-// the first. The same gateway fronts all three, so this constant is applied to
-// every output-cap field on the assumption the ceiling is endpoint-wide. If a
-// live request ever 400s on max_output_tokens at a different bound, split the
-// constant per surface rather than loosening this one.
-const MAX_COMMAND_CODE_TOKENS = 200_000;
 const encoder = new TextEncoder();
 
 function isRecord(value: unknown): value is JsonRecord {
@@ -98,7 +85,7 @@ function recordOrEmpty(value: unknown): JsonRecord {
 function clampMaxTokens(value: unknown): number | undefined {
   const numeric = numberValue(value);
   if (numeric === undefined || numeric <= 0) return undefined;
-  return Math.min(Math.floor(numeric), MAX_COMMAND_CODE_TOKENS);
+  return Math.min(Math.floor(numeric), COMMAND_CODE_MAX_OUTPUT_TOKENS);
 }
 
 /**
