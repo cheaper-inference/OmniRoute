@@ -17,7 +17,7 @@ import { saveCallLog } from "@/lib/usageDb";
 import { createRequestLogger } from "../utils/requestLogger.ts";
 import { isDetailedLoggingEnabled } from "@/lib/db/detailedLogs";
 import { getCallLogPipelineCaptureStreamChunks } from "@/lib/logEnv";
-import { toJsonErrorPayload } from "@/shared/utils/upstreamError";
+import { extractErrorMessage, toJsonErrorPayload } from "@/shared/utils/upstreamError";
 import { stripStaleEncodingHeaders } from "../utils/upstreamResponseHeaders.ts";
 import { sanitizeErrorMessage } from "../utils/error.ts";
 import { stripTrailingSlashes } from "../utils/urlSanitize.ts";
@@ -157,6 +157,20 @@ interface PreparedEmbeddingRequest {
 interface ParsedEmbeddingResponse {
   data?: unknown[] | unknown;
   usage?: { prompt_tokens?: number; total_tokens?: number };
+}
+
+class EmbeddingPayloadError extends Error {}
+
+async function readEmbeddingResponse(response: Response): Promise<Record<string, unknown>> {
+  const data = (await response.json()) as Record<string, unknown>;
+  const nested = data?.response as { error?: unknown } | null | undefined;
+  const payloadError = data?.error || nested?.error;
+  const errors = Array.isArray(data?.errors) ? data.errors : [];
+  if (!payloadError && errors.length === 0) return data;
+
+  const error: unknown = payloadError || errors[0];
+  const message = typeof error === "string" ? error.trim() : extractErrorMessage(error);
+  throw new EmbeddingPayloadError(message || "Upstream returned an embedding error payload");
 }
 
 const KNOWN_EMBEDDING_FIELDS = new Set(["model", "input", "dimensions", "encoding_format"]);
@@ -611,7 +625,7 @@ async function fetchClovaEmbeddingBatch(
     });
     lastHeaders = response.headers;
     if (!response.ok) return response;
-    const rawData = (await response.json()) as Record<string, unknown>;
+    const rawData = await readEmbeddingResponse(response);
     appendClovaEmbedding(normalizeClovaEmbeddingV2Response(rawData), embeddings, usage);
   }
   return new Response(JSON.stringify({ data: embeddings, usage }), {
@@ -789,7 +803,7 @@ async function fetchBedrockEmbeddingBatch(
     // Relay upstream failures untouched — Bedrock's own message (invalid model
     // id, on-demand throughput unsupported, access denied) is the useful signal.
     if (!response.ok) return response;
-    const raw = (await response.json()) as Record<string, unknown>;
+    const raw = await readEmbeddingResponse(response);
     // Titan multimodal reports per-item rejections (e.g. image too large) in-band
     // with HTTP 200. That is a problem with the CLIENT's item, so it is raised as
     // a typed error that executeEmbedding turns into a plain 400 — bypassing
@@ -956,7 +970,7 @@ async function handleUpstreamSuccess(
   response: Response,
   requestCount: number
 ): Promise<EmbeddingSuccess> {
-  const rawData = (await response.json()) as Record<string, unknown>;
+  const rawData = await readEmbeddingResponse(response);
   const { data, normalizedResponse } = normalizeEmbeddingData(
     runtime,
     response,
@@ -980,6 +994,7 @@ function handleEmbeddingException(
 ): EmbeddingFailure {
   const message = error instanceof Error ? error.message : String(error);
   const isTimeout =
+    !(error instanceof EmbeddingPayloadError) &&
     error instanceof Error &&
     (error.name === "TimeoutError" ||
       error.name === "AbortError" ||
@@ -1020,7 +1035,7 @@ async function executeEmbedding(
     // Fan-out providers make one upstream call per body/text; count each one.
     const requestCount = prepared.bedrock?.bodies.length ?? singleTexts?.length ?? 1;
     return response.ok
-      ? handleUpstreamSuccess(runtime, prepared, response, requestCount)
+      ? await handleUpstreamSuccess(runtime, prepared, response, requestCount)
       : handleUpstreamFailure(runtime, response);
   } catch (error) {
     if (error instanceof BedrockItemRejectedError) {
