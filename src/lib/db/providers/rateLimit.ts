@@ -48,7 +48,10 @@ export function setConnectionRateLimitUntil(connectionId: string, until: number 
   const applied = withCodexConnectionWrite(connectionId, () =>
     db
       .prepare(
-        "UPDATE provider_connections SET rate_limited_until = ?, updated_at = ? WHERE id = ?"
+        // #2997: re-check the stored opt-out in the write itself, so a stale
+        // cached verdict can never persist a cooldown on an opted-out row.
+        `UPDATE provider_connections SET rate_limited_until = ?, updated_at = ?
+         WHERE id = ? AND COALESCE(json_extract(provider_specific_data, '$.disableCooling'), 0) <> 1`
       )
       .run(until, new Date().toISOString(), connectionId)
   );

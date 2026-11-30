@@ -13,7 +13,7 @@ import {
 } from "../../src/lib/resilience/settings";
 import { PROVIDER_PROFILES } from "../config/constants.ts";
 import { getProviderCategory } from "../config/providerRegistry.ts";
-import { isConnectionCoolingDisabled } from "@/lib/db/providers/rateLimit";
+import { isConnectionCoolingDisabled } from "./coolingOptOut.ts";
 
 interface CooldownEntry {
   /** Timestamp of last recorded failure (ms since epoch) */

@@ -222,3 +222,46 @@ test("connection breaker and combo cooldown tracker never park an opted-out conn
   assert.equal(fallback.isProviderInCooldown("glm", off.id), false);
   assert.equal(fallback.isProviderInCooldown("glm", on.id), true);
 });
+
+test("enabling the opt-out drops an account semaphore block written before it", async () => {
+  const semaphore = await import("../../open-sse/services/accountSemaphore.ts");
+  const conn = await seed("glm", false);
+  const key = semaphore.buildAccountSemaphoreKey({ provider: "glm", accountKey: conn.id });
+  semaphore.markBlocked(key, 60_000);
+  assert.ok(semaphore.getStats()[key]?.blockedUntil, "precondition: the account is blocked");
+
+  await providers.updateProviderConnection(conn.id, {
+    providerSpecificData: { disableCooling: true },
+  });
+  assert.equal(semaphore.getStats()[key]?.blockedUntil ?? null, null);
+});
+
+test("enabling the opt-out notifies engine listeners once, disabling does not", async () => {
+  const { onCoolingOptOutEnabled } = await import("../../open-sse/services/coolingOptOut.ts");
+  const conn = await seed("glm", false);
+  const seen: string[] = [];
+  const off = onCoolingOptOutEnabled((id) => seen.push(id));
+  try {
+    await providers.updateProviderConnection(conn.id, {
+      providerSpecificData: { disableCooling: true },
+    });
+    await providers.updateProviderConnection(conn.id, { lastError: "unrelated edit" });
+    await providers.updateProviderConnection(conn.id, {
+      providerSpecificData: { disableCooling: false },
+    });
+  } finally {
+    off();
+  }
+  assert.deepEqual(seen, [conn.id]);
+});
+
+test("a stale cached 'not opted out' verdict cannot persist a cooldown after the flag is set", async () => {
+  const conn = await seed("glm", false);
+  // Prime the 2s cache with `false`.
+  assert.equal(providers.isConnectionCoolingDisabled(conn.id), false);
+  await providers.updateProviderConnection(conn.id, {
+    providerSpecificData: { disableCooling: true },
+  });
+  providers.setConnectionRateLimitUntil(conn.id, Date.now() + 60_000);
+  assert.equal(providers.isConnectionRateLimited(conn.id), false);
+});
