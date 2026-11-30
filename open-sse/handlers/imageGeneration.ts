@@ -82,6 +82,7 @@ import { handleM365ImageGeneration } from "./imageGeneration/providers/m365Image
 import { handleGeminiAiImageGeneration } from "./imageGeneration/providers/geminiAiStudio.ts";
 import { handleBlackForestLabsImageGeneration } from "./imageGeneration/providers/blackForestLabs.ts";
 import { handleRenderhourImageGeneration } from "./imageGeneration/providers/renderhour.ts";
+import { handleQoderImageGeneration } from "./imageGeneration/providers/qoder.ts";
 import {
   fanOutSingleImageCalls,
   IMAGE_FANOUT_MAX_N,
@@ -528,6 +529,10 @@ export async function handleImageGeneration({
       signal,
       longJobs,
     });
+  }
+
+  if (providerConfig.format === "qoder-image") {
+    return handleQoderImageGeneration({ model, body, credentials, signal, log });
   }
 
   const requestedCount = resolveRequestedImageCount(body.n);
