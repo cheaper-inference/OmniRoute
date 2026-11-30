@@ -20,7 +20,6 @@ import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { resolveNpmCliEntry } from "../ci/npm-cli-entry.mjs";
-import { probeBetterSqlite } from "../../bin/cli/runtime/nativeDeps.mjs";
 
 const POLL_INTERVAL_MS = 2_000;
 const BOOT_DEADLINE_MS = 240_000;
@@ -722,6 +721,18 @@ async function readSettingsDebugMode(baseUrl, cliToken) {
   return body.debugMode;
 }
 
+/**
+ * The probe lives in the CLI runtime module, which resolves DATA_DIR when it loads. Load it
+ * after this check gets its own data directory, as the other app-loading checks do
+ * (tests/unit/repo-checks-isolate-datadir.test.ts).
+ */
+async function loadConsumerSqliteProbe() {
+  if (process.env.OMNIROUTE_ALLOW_DEFAULT_DATA_DIR !== "1") {
+    await import("../../tests/_setup/isolateDataDir.ts");
+  }
+  return (await import("../../bin/cli/runtime/nativeDeps.mjs")).probeBetterSqlite;
+}
+
 async function main() {
   const ROOT = process.cwd();
   const argv = process.argv.slice(2);
@@ -796,6 +807,7 @@ async function main() {
     }
     const packageRoot = packageRootFor(prefix);
     if (driver === "better-sqlite3") {
+      const probeBetterSqlite = await loadConsumerSqliteProbe();
       if (!probeBetterSqlite(path.join(packageRoot, "dist"))) {
         throw new Error("consumer better-sqlite3 failed SELECT 42 in :memory:");
       }
