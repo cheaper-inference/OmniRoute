@@ -7,6 +7,7 @@ const NEW_DATE = "2026-11-27";
 const README = "README.md";
 const FREE_TIERS = "docs/reference/FREE_TIERS.md";
 const readmeNote = `> <sub>Catalog last audited on ${OLD_DATE}. The figures move both ways.</sub>`;
+const readmeImage = `<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="Two dates, ${OLD_DATE} in the caption, catalog audited ${OLD_DATE}. More copy."/>`;
 const referenceHeading = `## Per-provider free-tier (catalog audited ${OLD_DATE})`;
 const referenceNote =
   "> Maintained by hand from the per-model catalog (`open-sse/config/freeModelCatalog.data.ts`); " +
@@ -14,14 +15,18 @@ const referenceNote =
 const otherDate = `Earlier catalog research (${OLD_DATE}). A provider was last checked 2026-09-02.`;
 
 const claims = [
+  { id: "free-catalog-date-readme-budget-alt", file: README, sentence: readmeImage },
   { id: "free-catalog-date-readme", file: README, sentence: readmeNote },
   { id: "free-catalog-date-reference-heading", file: FREE_TIERS, sentence: referenceHeading },
-  { id: "free-catalog-date-reference-note", file: FREE_TIERS, sentence: referenceNote },
 ];
 
 function catalogChecks(catalogDate: unknown) {
   const code = catalogDate === undefined ? {} : { catalogDate };
   const checks = buildChecks({ facts: { code } });
+  assert.equal(
+    checks.some(({ claimId }) => claimId === "free-catalog-date-reference-note"),
+    false
+  );
   return claims.map((claim) => {
     const check = checks.find(({ claimId }) => claimId === claim.id);
     assert.ok(check, `missing ${claim.id}`);
@@ -50,9 +55,9 @@ test("each catalog date check rewrites only its own stale date and is idempotent
   }
 });
 
-test("the catalog date plan refreshes the README and both reference anchors", () => {
+test("the catalog date plan refreshes the README image and note and only the reference heading", () => {
   const contents: Record<string, string> = {
-    [README]: `${readmeNote}\n\n${otherDate}\n`,
+    [README]: `${readmeImage}\n\n${readmeNote}\n\n${otherDate}\n`,
     [FREE_TIERS]: `${referenceHeading}\n\n${referenceNote}\n\n${otherDate}\n`,
   };
   const { files, manual } = planDerivedRewrites({
@@ -70,7 +75,12 @@ test("the catalog date plan refreshes the README and both reference anchors", ()
       after: [
         ...claims
           .filter(({ file }) => file === path)
-          .map(({ sentence }) => sentence.replace(OLD_DATE, NEW_DATE)),
+          .map(({ sentence }) =>
+            sentence
+              .replace(`audited ${OLD_DATE}`, `audited ${NEW_DATE}`)
+              .replace(`audited on ${OLD_DATE}`, `audited on ${NEW_DATE}`)
+          ),
+        ...(path === FREE_TIERS ? [referenceNote] : []),
         `${otherDate}\n`,
       ].join("\n\n"),
       changes: claims
@@ -103,7 +113,7 @@ test("missing, malformed and duplicate catalog date claims require a manual edit
   for (const { sentence, validate, plan } of catalogChecks(NEW_DATE)) {
     const cases = [
       { content: otherDate, detail: /missing/ },
-      { content: sentence.replace(OLD_DATE, "2026-11-2"), detail: /malformed/ },
+      { content: sentence.replaceAll(OLD_DATE, "2026-11-2"), detail: /malformed/ },
       { content: `${sentence}\n\n${sentence}`, detail: /ambiguous/ },
     ];
     for (const { content, detail } of cases) {

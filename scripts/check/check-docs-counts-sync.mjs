@@ -69,6 +69,7 @@ import {
   isDerivedWriterBranch,
   planRewritesForChecks,
 } from "./lib/derivedClaimsDiff.mjs";
+import { buildFreeTierProviderTableCheck } from "./lib/freeTierProviderTableCheck.mjs";
 import {
   describeGateMode,
   listChangedFiles,
@@ -1436,12 +1437,13 @@ function isCatalogDate(value) {
 
 function freeCatalogDateChecks(expected) {
   const [readme, reference] = FREE_COUNT_DOCS;
-  const referenceNote = new RegExp(
-    "^> Maintained by hand from the per-model catalog \\(" +
-      "`open-sse/config/freeModelCatalog\\.data\\.ts`\\); last checked ([^.\\r\\n]{0,32})\\.",
-    "dgm"
-  );
   const anchors = [
+    [
+      "readme-budget-alt",
+      "README budget image alt text",
+      readme,
+      /^<img src="\.\/docs\/diagrams\/free-tier-budget\.svg" width="100%" alt="[^"\r\n]{0,1024}, catalog audited ([^."\r\n]{0,32})\./dgm,
+    ],
     ["readme", "README", readme, /^> <sub>Catalog last audited on ([^.\r\n]{0,32})\./dgm],
     [
       "reference-heading",
@@ -1449,7 +1451,6 @@ function freeCatalogDateChecks(expected) {
       reference,
       /^## Per-provider free-tier \(catalog audited ([^)\r\n]{0,32})\)$/dgm,
     ],
-    ["reference-note", "reference note", reference, referenceNote],
   ];
   const validFact = isCatalogDate(expected);
   return anchors.map(([id, surface, file, pattern]) => {
@@ -1691,6 +1692,7 @@ function buildCodeFactChecks(facts) {
     // to `manual`. One entry per file, all under the same label.
     ...freeTierHeadlineChecks(f),
     ...freeCatalogDateChecks(f.catalogDate),
+    buildFreeTierProviderTableCheck(f.freeTierProviderRows),
     claim(
       f.engines,
       "compression engines",
