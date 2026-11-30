@@ -16054,6 +16054,49 @@ paths:
           description: payload_too_large (body above 8 KB)
         "500":
           description: Internal server error
+  /api/v1/me/connections/claude/setup-token:
+    post:
+      tags:
+        - V1 Me
+      summary: "POST me › connections › claude › setup-token"
+      description: "Exchange, on the server, the code pasted from the Anthropic page (OAuth of claude setup-token, obtained from GET /api/oauth/claude/authorize?mode=setup_token) for the long-lived token and link it as a connection owned by the calling key. Bearer API key with the self:usage scope. The refresh token is discarded; code, verifier and token are never echoed, logged or audited."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - code
+                - codeVerifier
+                - state
+              properties:
+                code:
+                  type: string
+                  description: "Authorization code, either `code` or `code#state` as shown by the Anthropic page."
+                codeVerifier:
+                  type: string
+                  description: "PKCE verifier returned by the authorize call (43-128 chars)."
+                state:
+                  type: string
+                  description: "State returned by the authorize call."
+      responses:
+        "200":
+          description: Existing setup-token connection of the key updated
+        "201":
+          description: Connection created and linked to the key
+        "400":
+          description: "invalid_request (reason invalid_body, invalid_code or state_mismatch) or invalid_grant (code invalid, expired or already used)"
+        "401":
+          description: Missing or invalid Bearer API key
+        "403":
+          description: Key lacks the self:usage scope
+        "413":
+          description: payload_too_large (body above 8 KB)
+        "500":
+          description: Internal server error
+        "502":
+          description: upstream_unavailable or upstream_invalid_token
   /api/v1/me/status:
     get:
       tags:
