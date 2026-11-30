@@ -489,7 +489,7 @@ jobs:
           fi
           git fetch --no-tags origin "$GITHUB_BASE_REF" || true
           # The advisory sibling-test step generates the same map earlier in this job.
-          [ -f config/quality/test-impact-map.json ] || node scripts/quality/build-test-impact-map.mjs
+          [ -f .artifacts/test-impact-map.json ] || node scripts/quality/build-test-impact-map.mjs
           TIA_ARGS=()
           if [ -n "${TIA_CI_UNIT_SHARDS:-}" ]; then
             TIA_ARGS+=("--ci-unit-shards=$TIA_CI_UNIT_SHARDS")
