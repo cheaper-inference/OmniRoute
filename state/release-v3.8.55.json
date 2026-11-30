@@ -3,9 +3,9 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b156",
+    "batchId": "b156-r1",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b156-e4df69b4815a",
+    "candidateRef": "omni-queue/release-v3.8.55/b156-r1-e4df69b4815a",
     "candidateSha": "e4df69b4815ae97674f8b8193a626c439cf4f81b",
     "baseSha": "05cfc513a183010dd3e51bd146ec4632e2c7f513",
     "treeSha": "11923d4d8acc5b80a54179f90eb483f0b54cf872",
@@ -47,8 +47,8 @@
       }
     ],
     "stage": "testing",
-    "startedAt": "2026-11-30T16:41:28.915Z",
-    "attempts": 0,
+    "startedAt": "2026-11-30T17:22:59.774Z",
+    "attempts": 1,
     "bisect": {
       "rootBatchId": "b155",
       "segments": [
@@ -94,7 +94,8 @@
       "landed": [],
       "steps": 0,
       "hang": false
-    }
+    },
+    "timedOutRuns": 1
   },
   "baseChecks": [
     {
@@ -191,51 +192,14 @@
   },
   "counters": {
     "batchSeq": 156,
-    "ciRuns": 162,
+    "ciRuns": 163,
     "landedPrs": 223,
     "landedBatches": 85,
-    "redBatches": 33,
+    "redBatches": 34,
     "bisections": 10,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-11-29T20:35:37.955Z",
-      "type": "checks-red",
-      "batchId": "b103",
-      "prs": [
-        21460,
-        21452,
-        21425
-      ],
-      "sha": "d125512f8f740499596b738fc7d952026890f3eb",
-      "detail": "Gate / Quality, Fast Quality Gates",
-      "failedChecks": [
-        {
-          "name": "Gate / Quality",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Fast Quality Gates",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46307275748"
-    },
-    {
-      "at": "2026-11-29T20:35:37.956Z",
-      "type": "flaky-rerun",
-      "batchId": "b103",
-      "prs": [
-        21460,
-        21452,
-        21425
-      ],
-      "sha": "d125512f8f740499596b738fc7d952026890f3eb",
-      "detail": "re-running the failed jobs of b103 once (Gate / Quality, Fast Quality Gates) before bisecting",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46307275748"
-    },
     {
       "at": "2026-11-29T20:51:22.070Z",
       "type": "checks-green",
@@ -3360,8 +3324,49 @@
         21803
       ],
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46464575516"
+    },
+    {
+      "at": "2026-11-30T17:22:59.317Z",
+      "type": "checks-red",
+      "batchId": "b156",
+      "prs": [
+        20981,
+        21781,
+        21788,
+        21791,
+        21794
+      ],
+      "sha": "e4df69b4815ae97674f8b8193a626c439cf4f81b",
+      "detail": "Gate / CI, Unit Tests (3/16)",
+      "failedChecks": [
+        {
+          "name": "Gate / CI",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Unit Tests",
+          "conclusion": "cancelled"
+        }
+      ],
+      "rerun": "none",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46472598845"
+    },
+    {
+      "at": "2026-11-30T17:23:10.786Z",
+      "type": "infra-retry",
+      "batchId": "b156-r1",
+      "prs": [
+        20981,
+        21781,
+        21788,
+        21791,
+        21794
+      ],
+      "sha": "e4df69b4815ae97674f8b8193a626c439cf4f81b",
+      "detail": "retry 1/1: all 1 failure(s) are infrastructure (1 aggregate gate failure(s) ignored)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46472598845"
     }
   ],
-  "updatedAt": "2026-11-30T16:41:55.171Z",
+  "updatedAt": "2026-11-30T17:23:32.715Z",
   "batchWindow": 8
 }
