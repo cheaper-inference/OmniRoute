@@ -4,6 +4,7 @@ import { ModelRequestDefaultsSection } from "@/app/(dashboard)/dashboard/provide
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
+  useLocale: () => "en",
 }));
 
 afterEach(() => vi.unstubAllGlobals());
@@ -34,13 +35,13 @@ test("shows supported controls, loads customized values, and saves inherited fie
   details.open = true;
   fireEvent(details, new Event("toggle"));
 
-  const topP = await screen.findByRole("spinbutton", { name: "compatDefaultsFields.topP" });
+  const topP = await screen.findByRole("textbox", { name: "compatDefaultsFields.topP" });
   expect(topP).toHaveProperty("value", "0.4");
   expect(screen.queryByText("compatDefaultsFields.seed")).toBeNull();
   expect(screen.queryByText("compatDefaultsThinking.disabled")).toBeNull();
 
   fireEvent.change(topP, { target: { value: "" } });
-  fireEvent.change(screen.getByRole("spinbutton", { name: "compatDefaultsFields.maxTokens" }), {
+  fireEvent.change(screen.getByRole("textbox", { name: "compatDefaultsFields.maxTokens" }), {
     target: { value: "2000" },
   });
   fireEvent.change(screen.getByRole("combobox", { name: "compatDefaultsFields.thinking" }), {

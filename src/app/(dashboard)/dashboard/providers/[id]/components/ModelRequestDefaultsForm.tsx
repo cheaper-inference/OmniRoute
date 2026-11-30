@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { Button, Input, Select } from "@/shared/components";
+import { Button, NumberInput, Select, Textarea } from "@/shared/components";
 import {
   modelRequestDefaultsProfileSchema,
   modelRequestDefaultsSchema,
@@ -13,12 +13,14 @@ type Draft = Partial<Record<keyof ModelRequestDefaults, string>>;
 type DefaultsStatus = "loading" | "loadError" | "saving" | "saved" | "invalid" | "error";
 
 const NUMBER_FIELDS = {
-  temperature: { min: 0, max: 2, step: "any" },
-  topP: { min: 0, max: 1, step: "any" },
+  temperature: { min: 0, max: 2, step: 0.1, precision: 3 },
+  topP: { min: 0, max: 1, step: 0.05, precision: 3 },
   topK: { min: 1, step: 1 },
   maxTokens: { min: 1, step: 1 },
   seed: { step: 1 },
 };
+
+const draftNumber = (value: string | undefined) => (value ? Number(value) : null);
 
 function toDraft(defaults: ModelRequestDefaults | null): Draft {
   return Object.fromEntries(
@@ -104,32 +106,27 @@ function ModelRequestFields({
         {profile.parameters
           .filter((key) => key !== "stop")
           .map((key) => (
-            <Input
+            <NumberInput
               key={key}
               label={t(`compatDefaultsFields.${key}`)}
-              type="number"
-              size="xs"
               {...NUMBER_FIELDS[key]}
-              value={draft[key] ?? ""}
+              value={draftNumber(draft[key])}
               placeholder={inherited}
-              onChange={(event) => edit(key, event.target.value)}
+              onValueChange={(value) => edit(key, value === null ? "" : String(value))}
               disabled={locked}
             />
           ))}
       </div>
       {profile.parameters.includes("stop") && (
-        <label className="block text-xs text-text-main">
-          {t("compatDefaultsFields.stop")}
-          <textarea
-            className="mt-1 block w-full rounded-md border border-border bg-bg-subtle px-2 py-1.5 text-xs text-text-main"
-            rows={2}
-            value={draft.stop ?? ""}
-            placeholder={inherited}
-            onChange={(event) => edit("stop", event.target.value)}
-            disabled={locked}
-          />
-          <span className="mt-1 block text-text-muted">{t("compatDefaultsStopHint")}</span>
-        </label>
+        <Textarea
+          label={t("compatDefaultsFields.stop")}
+          hint={t("compatDefaultsStopHint")}
+          rows={2}
+          value={draft.stop ?? ""}
+          placeholder={inherited}
+          onChange={(event) => edit("stop", event.target.value)}
+          disabled={locked}
+        />
       )}
     </>
   );
