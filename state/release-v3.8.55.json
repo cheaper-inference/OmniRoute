@@ -2,7 +2,95 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b136",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.55/b136-c31e16dca98f",
+    "candidateSha": "c31e16dca98f3b82f692d12930858c33566dac39",
+    "baseSha": "9c922b4f71dce01f47a63f91b83d80f16389f982",
+    "treeSha": "415d77d6a28b72c649ccfb32d4a3034679b6b4a3",
+    "prs": [
+      {
+        "n": 20885,
+        "head": "618f51d4857128b01e6d61bf0d5e4c1e482f5ca2",
+        "title": "fix(ci): fetch pinned oasdiff from its canonical repository",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-11-29T18:13:36Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-11-30T09:32:50.657Z",
+    "attempts": 0,
+    "bisect": {
+      "rootBatchId": "b127",
+      "segments": [
+        [
+          {
+            "n": 20885,
+            "head": "618f51d4857128b01e6d61bf0d5e4c1e482f5ca2",
+            "title": "fix(ci): fetch pinned oasdiff from its canonical repository",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-11-29T18:13:36Z"
+          }
+        ],
+        [
+          {
+            "n": 21696,
+            "head": "f1986dc91eb4ab7528cf4257c51749014baf6ff3",
+            "title": "feat(openrouter): provider-wide precision and ZDR routing controls",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-11-29T19:17:42Z"
+          }
+        ],
+        [
+          {
+            "n": 21700,
+            "head": "e9d065513dbd8c3d044107de7801be33ba89e3ca",
+            "title": "feat(webhooks): durable delivery queue and opt-in OAuth refresh alerts",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-11-29T19:21:01Z"
+          },
+          {
+            "n": 21653,
+            "head": "da938fa98b0aac8e1ed5c493740c5dcd4309135f",
+            "title": "ci(deps): install CI dependencies with --ignore-scripts and explicit prep",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-11-29T23:13:47Z"
+          },
+          {
+            "n": 21689,
+            "head": "c840bed87b87b85276f7d78860a985649fc5f5b5",
+            "title": "chore(docs): refresh generated agent-instruction files on release/v3.8.55",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-11-30T02:17:09Z"
+          },
+          {
+            "n": 21201,
+            "head": "738c13e5d685c48a3be32ebb7014f54193e99d95",
+            "title": "chore(ci): add an hourly signed radar feed monitor",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-11-30T03:28:22Z"
+          }
+        ]
+      ],
+      "culprits": [
+        {
+          "n": 21610,
+          "head": "ae55a525f7b36252e46cfa6f3089e9dd3f1faec7",
+          "title": "docs(readme): headline the catalog row sum with an asterisk and move the real figure to a footnote",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-11-29T17:30:56Z"
+        }
+      ],
+      "landed": [
+        21144,
+        20734,
+        21685
+      ],
+      "steps": 9,
+      "hang": false
+    }
+  },
   "baseChecks": [
     {
       "baseSha": "9c922b4f71dce01f47a63f91b83d80f16389f982",
@@ -97,8 +185,8 @@
     }
   },
   "counters": {
-    "batchSeq": 135,
-    "ciRuns": 141,
+    "batchSeq": 136,
+    "ciRuns": 142,
     "landedPrs": 198,
     "landedBatches": 73,
     "redBatches": 28,
@@ -106,41 +194,6 @@
     "culprits": 4
   },
   "history": [
-    {
-      "at": "2026-11-28T23:21:41.150Z",
-      "type": "land-blessed",
-      "batchId": "b85",
-      "prs": [
-        21536
-      ],
-      "sha": "40b664b9e215bad2364e32fb6335398ef4617b14",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46201179158"
-    },
-    {
-      "at": "2026-11-28T23:21:44.743Z",
-      "type": "landed",
-      "batchId": "b85",
-      "prs": [
-        21536
-      ],
-      "sha": "40b664b9e215bad2364e32fb6335398ef4617b14",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46201179158"
-    },
-    {
-      "at": "2026-11-28T23:24:52.609Z",
-      "type": "batch-started",
-      "batchId": "b86",
-      "prs": [
-        21495
-      ],
-      "sha": "64b5dabab874531507cf06bfe3a7cc9fec04436c",
-      "detail": "1 PR(s) on 40b664b9e215; lane hotfix",
-      "labeledAt": {
-        "21495": "2026-11-28T21:46:27Z"
-      },
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46201179158"
-    },
     {
       "at": "2026-11-29T00:39:29.363Z",
       "type": "checks-green",
@@ -3160,238 +3213,68 @@
       "sha": "9c922b4f71dce01f47a63f91b83d80f16389f982",
       "detail": "round of 3 prefixes of 6 PRs (2, 3, 5), all on 9c922b4f71dc",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46389248609"
-    }
-  ],
-  "updatedAt": "2026-11-30T09:20:08.077Z",
-  "batchWindow": 9,
-  "round": {
-    "rootBatchId": "b127",
-    "segment": [
-      {
-        "n": 20885,
-        "head": "618f51d4857128b01e6d61bf0d5e4c1e482f5ca2",
-        "title": "fix(ci): fetch pinned oasdiff from its canonical repository",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-29T18:13:36Z"
-      },
-      {
-        "n": 21696,
-        "head": "f1986dc91eb4ab7528cf4257c51749014baf6ff3",
-        "title": "feat(openrouter): provider-wide precision and ZDR routing controls",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-29T19:17:42Z"
-      },
-      {
-        "n": 21700,
-        "head": "e9d065513dbd8c3d044107de7801be33ba89e3ca",
-        "title": "feat(webhooks): durable delivery queue and opt-in OAuth refresh alerts",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-29T19:21:01Z"
-      },
-      {
-        "n": 21653,
-        "head": "da938fa98b0aac8e1ed5c493740c5dcd4309135f",
-        "title": "ci(deps): install CI dependencies with --ignore-scripts and explicit prep",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-29T23:13:47Z"
-      },
-      {
-        "n": 21689,
-        "head": "c840bed87b87b85276f7d78860a985649fc5f5b5",
-        "title": "chore(docs): refresh generated agent-instruction files on release/v3.8.55",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-30T02:17:09Z"
-      },
-      {
-        "n": 21201,
-        "head": "738c13e5d685c48a3be32ebb7014f54193e99d95",
-        "title": "chore(ci): add an hourly signed radar feed monitor",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-30T03:28:22Z"
-      }
-    ],
-    "bisect": {
-      "rootBatchId": "b127",
-      "segments": [
-        [
-          {
-            "n": 20885,
-            "head": "618f51d4857128b01e6d61bf0d5e4c1e482f5ca2",
-            "title": "fix(ci): fetch pinned oasdiff from its canonical repository",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-29T18:13:36Z"
-          },
-          {
-            "n": 21696,
-            "head": "f1986dc91eb4ab7528cf4257c51749014baf6ff3",
-            "title": "feat(openrouter): provider-wide precision and ZDR routing controls",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-29T19:17:42Z"
-          },
-          {
-            "n": 21700,
-            "head": "e9d065513dbd8c3d044107de7801be33ba89e3ca",
-            "title": "feat(webhooks): durable delivery queue and opt-in OAuth refresh alerts",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-29T19:21:01Z"
-          },
-          {
-            "n": 21653,
-            "head": "da938fa98b0aac8e1ed5c493740c5dcd4309135f",
-            "title": "ci(deps): install CI dependencies with --ignore-scripts and explicit prep",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-29T23:13:47Z"
-          },
-          {
-            "n": 21689,
-            "head": "c840bed87b87b85276f7d78860a985649fc5f5b5",
-            "title": "chore(docs): refresh generated agent-instruction files on release/v3.8.55",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-30T02:17:09Z"
-          },
-          {
-            "n": 21201,
-            "head": "738c13e5d685c48a3be32ebb7014f54193e99d95",
-            "title": "chore(ci): add an hourly signed radar feed monitor",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-30T03:28:22Z"
-          }
-        ]
+    },
+    {
+      "at": "2026-11-30T09:32:35.936Z",
+      "type": "checks-red",
+      "batchId": "b133",
+      "prs": [
+        20885,
+        21696
       ],
-      "culprits": [
-        {
-          "n": 21610,
-          "head": "ae55a525f7b36252e46cfa6f3089e9dd3f1faec7",
-          "title": "docs(readme): headline the catalog row sum with an asterisk and move the real figure to a footnote",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-11-29T17:30:56Z"
-        }
-      ],
-      "landed": [
-        21144,
-        20734,
-        21685
-      ],
-      "steps": 6,
-      "hang": false,
-      "knownRed": [
+      "sha": "9deb6560bf6428007a596c98774f9d70f4c57be4",
+      "detail": "prefix 2 of 6 (parallel round); failed: Lint",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46391467767"
+    },
+    {
+      "at": "2026-11-30T09:32:35.937Z",
+      "type": "bisect-split",
+      "batchId": "b133",
+      "prs": [
         20885,
         21696,
         21700,
         21653,
         21689,
         21201
-      ]
+      ],
+      "sha": "9deb6560bf6428007a596c98774f9d70f4c57be4",
+      "detail": "no prefix green; the culprit is within #20885, #21696; abandoned b134, b135",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46391467767"
     },
-    "onto": null,
-    "startedAt": "2026-11-30T09:19:42.292Z",
-    "probes": [
-      {
-        "batchId": "b133",
-        "candidateRef": "omni-queue/release-v3.8.55/b133-9deb6560bf64",
-        "candidateSha": "9deb6560bf6428007a596c98774f9d70f4c57be4",
-        "baseSha": "9c922b4f71dce01f47a63f91b83d80f16389f982",
-        "treeSha": "b52240fa8d712b39356b98e17aea2c4bf95ff692",
-        "prs": [
-          {
-            "n": 20885,
-            "head": "618f51d4857128b01e6d61bf0d5e4c1e482f5ca2",
-            "title": "fix(ci): fetch pinned oasdiff from its canonical repository",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-29T18:13:36Z"
-          },
-          {
-            "n": 21696,
-            "head": "f1986dc91eb4ab7528cf4257c51749014baf6ff3",
-            "title": "feat(openrouter): provider-wide precision and ZDR routing controls",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-29T19:17:42Z"
-          }
-        ],
-        "size": 2,
-        "startedAt": "2026-11-30T09:19:05.945Z",
-        "status": "testing"
+    {
+      "at": "2026-11-30T09:32:54.187Z",
+      "type": "batch-started",
+      "batchId": "b136",
+      "prs": [
+        20885
+      ],
+      "sha": "c31e16dca98f3b82f692d12930858c33566dac39",
+      "detail": "bisect of b127: 1 PR(s) on 9c922b4f71dc",
+      "labeledAt": {
+        "20885": "2026-11-29T18:13:36Z"
       },
-      {
-        "batchId": "b134",
-        "candidateRef": "omni-queue/release-v3.8.55/b134-3dbedb135077",
-        "candidateSha": "3dbedb13507704ccdce6bad5a39b7e51ba72fba6",
-        "baseSha": "9c922b4f71dce01f47a63f91b83d80f16389f982",
-        "treeSha": "573f5b3cde5287dd6343b72ce57c22e8d5f9f620",
-        "prs": [
-          {
-            "n": 20885,
-            "head": "618f51d4857128b01e6d61bf0d5e4c1e482f5ca2",
-            "title": "fix(ci): fetch pinned oasdiff from its canonical repository",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-29T18:13:36Z"
-          },
-          {
-            "n": 21696,
-            "head": "f1986dc91eb4ab7528cf4257c51749014baf6ff3",
-            "title": "feat(openrouter): provider-wide precision and ZDR routing controls",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-29T19:17:42Z"
-          },
-          {
-            "n": 21700,
-            "head": "e9d065513dbd8c3d044107de7801be33ba89e3ca",
-            "title": "feat(webhooks): durable delivery queue and opt-in OAuth refresh alerts",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-29T19:21:01Z"
-          }
-        ],
-        "size": 3,
-        "startedAt": "2026-11-30T09:19:21.839Z",
-        "status": "testing"
-      },
-      {
-        "batchId": "b135",
-        "candidateRef": "omni-queue/release-v3.8.55/b135-65eba6f348d2",
-        "candidateSha": "65eba6f348d21f8f51a0a4dd1d7fdf0b90cc7dbe",
-        "baseSha": "9c922b4f71dce01f47a63f91b83d80f16389f982",
-        "treeSha": "51c8b488fb1272732d94e55a87b7dbb823033a65",
-        "prs": [
-          {
-            "n": 20885,
-            "head": "618f51d4857128b01e6d61bf0d5e4c1e482f5ca2",
-            "title": "fix(ci): fetch pinned oasdiff from its canonical repository",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-29T18:13:36Z"
-          },
-          {
-            "n": 21696,
-            "head": "f1986dc91eb4ab7528cf4257c51749014baf6ff3",
-            "title": "feat(openrouter): provider-wide precision and ZDR routing controls",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-29T19:17:42Z"
-          },
-          {
-            "n": 21700,
-            "head": "e9d065513dbd8c3d044107de7801be33ba89e3ca",
-            "title": "feat(webhooks): durable delivery queue and opt-in OAuth refresh alerts",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-29T19:21:01Z"
-          },
-          {
-            "n": 21653,
-            "head": "da938fa98b0aac8e1ed5c493740c5dcd4309135f",
-            "title": "ci(deps): install CI dependencies with --ignore-scripts and explicit prep",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-29T23:13:47Z"
-          },
-          {
-            "n": 21689,
-            "head": "c840bed87b87b85276f7d78860a985649fc5f5b5",
-            "title": "chore(docs): refresh generated agent-instruction files on release/v3.8.55",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-30T02:17:09Z"
-          }
-        ],
-        "size": 5,
-        "startedAt": "2026-11-30T09:19:38.042Z",
-        "status": "testing"
-      }
-    ]
-  }
+      "kind": "segment",
+      "root": "b127",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46391467767"
+    }
+  ],
+  "updatedAt": "2026-11-30T09:33:03.919Z",
+  "batchWindow": 9,
+  "abandoned": [
+    {
+      "batchId": "b134",
+      "candidateRef": "omni-queue/release-v3.8.55/b134-3dbedb135077",
+      "candidateSha": "3dbedb13507704ccdce6bad5a39b7e51ba72fba6",
+      "at": "2026-11-30T09:32:35.936Z",
+      "why": "round decided at prefix 2"
+    },
+    {
+      "batchId": "b135",
+      "candidateRef": "omni-queue/release-v3.8.55/b135-65eba6f348d2",
+      "candidateSha": "65eba6f348d21f8f51a0a4dd1d7fdf0b90cc7dbe",
+      "at": "2026-11-30T09:32:35.937Z",
+      "why": "round decided at prefix 2"
+    }
+  ]
 }
