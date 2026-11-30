@@ -1,6 +1,14 @@
 // Outbound fetch wrappers for provider validation: proxy-fallback, SSRF-aware proxy targeting, and
 // error→result mapping. Extracted from validation.ts (god-file decomposition) and kept as the
 // common boundary for sanitizing validation failures.
+import { AsyncLocalStorage } from "node:async_hooks";
+import { acquire } from "@omniroute/open-sse/services/accountSemaphore.ts";
+import {
+  hasKimiAuthDenial,
+  isKimiConcurrencyEnvelope,
+  kimiWireSlotKey,
+  resolveKimiAccountCap,
+} from "@omniroute/open-sse/services/kimiConcurrency.ts";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/errorSanitization.ts";
 import {
   SAFE_OUTBOUND_FETCH_PRESETS,
@@ -35,6 +43,84 @@ export function projectProviderValidationResultForPublicResponse(
   return projected;
 }
 
+export class DeferredKimiValidation extends Error {
+  constructor(
+    readonly code: "connection_busy" | "connection_changed" | "probe_incomplete" | "provider_busy"
+  ) {
+    super(
+      {
+        connection_changed: "This connection changed or became unavailable for validation.",
+        connection_busy: "This Kimi connection is serving another request.",
+        probe_incomplete: "The Kimi validation request did not complete.",
+        provider_busy: "Kimi temporarily declined the validation request.",
+      }[code]
+    );
+  }
+}
+
+type StoredValidation = {
+  check: () => Promise<void>;
+  provider: string;
+  deferred?: DeferredKimiValidation;
+  guardFailure?: unknown;
+};
+const storedConnectionGuard = new AsyncLocalStorage<StoredValidation>();
+
+export function validatingStoredKimiAccount(): boolean {
+  return storedConnectionGuard.getStore() !== undefined;
+}
+
+export async function withStoredConnectionValidationGuard<T>(
+  account: { id: string; provider: string; maxConcurrent?: number | null },
+  check: () => Promise<void>,
+  work: () => Promise<T>
+) {
+  // Background/manual credential checks share the physical send limit. A diagnostic
+  // yields to queued user traffic and a skipped diagnostic must never change health.
+  let release: () => void;
+  try {
+    release = await acquire(kimiWireSlotKey(account.id), {
+      maxConcurrency: resolveKimiAccountCap(account.provider, account.id, account.maxConcurrent),
+      failFast: true,
+    });
+  } catch (error) {
+    if ((error as { code?: string })?.code === "SEMAPHORE_QUEUE_FULL") {
+      throw new DeferredKimiValidation("connection_busy");
+    }
+    throw error;
+  }
+  const state: StoredValidation = {
+    provider: account.provider,
+    async check() {
+      try {
+        await check();
+      } catch (error) {
+        state.guardFailure = error;
+        throw error;
+      }
+    },
+  };
+  try {
+    await state.check();
+    const result = await storedConnectionGuard.run(state, work);
+    // Generic validators may convert transport errors into invalid-credential results.
+    if (state.guardFailure) throw state.guardFailure;
+    await state.check();
+    if (state.deferred) throw state.deferred;
+    return result;
+  } finally {
+    release();
+  }
+}
+
+function isRetryableValidationFailure(error: unknown): boolean {
+  const failure = error as SafeOutboundFetchError;
+  return (
+    (failure?.code === "NETWORK_ERROR" || failure?.code === "TIMEOUT") &&
+    failure.isRetryable !== false
+  );
+}
+
 /**
  * Wrapped fetch call that auto-retries with a proxy when the direct connection
  * fails.  This happens transparently so individual validators don't need to
@@ -46,32 +132,28 @@ export async function fetchWithProxyFallback(
   presets: typeof SAFE_OUTBOUND_FETCH_PRESETS.validationRead,
   isLocal: boolean
 ): Promise<Response> {
+  const check = storedConnectionGuard.getStore()?.check;
+  // The validation transport retries network failures internally. A stored account must be
+  // re-evaluated before a subsequent request, including the explicit proxy fallback below.
+  if (check) await check();
+  const options = {
+    ...presets,
+    ...(check && { retry: false as const }),
+    guard: isLocal ? ("none" as const) : getProviderValidationGuard(),
+    ...init,
+  };
   try {
-    return await safeOutboundFetch(url, {
-      ...presets,
-      guard: isLocal ? "none" : getProviderValidationGuard(),
-      ...init,
-    });
+    return await safeOutboundFetch(url, options);
   } catch (err: unknown) {
-    // Only attempt proxy fallback for retryable errors (network / timeout)
-    // and only when the target is not a local / LAN address.
-    const fetchErr = err as SafeOutboundFetchError;
-    const isNetworkIssue = fetchErr?.code === "NETWORK_ERROR" || fetchErr?.code === "TIMEOUT";
-    const isRetryable = fetchErr?.isRetryable !== false;
-    const isValidTarget = !isLocal && isRetryableProxyTarget(url);
-
-    if (isLocal || !isNetworkIssue || !isRetryable) throw err;
-    if (!isValidTarget) throw err;
+    // A timed-out generation may already have been received by the provider.
+    if (check && init.method?.toUpperCase() === "POST") throw err;
+    if (isLocal || !isRetryableValidationFailure(err) || !isRetryableProxyTarget(url)) throw err;
 
     const proxyUrl = await selectProxyForValidation(url);
     if (!proxyUrl) throw err;
+    if (check) await check();
 
-    return safeOutboundFetch(url, {
-      ...presets,
-      guard: isLocal ? "none" : getProviderValidationGuard(),
-      ...init,
-      proxyConfig: proxyUrl,
-    });
+    return safeOutboundFetch(url, { ...options, proxyConfig: proxyUrl });
   }
 }
 
@@ -92,7 +174,79 @@ export async function validationRead(url: string, init: RequestInit, isLocal: bo
 }
 
 export async function validationWrite(url: string, init: RequestInit, isLocal: boolean = false) {
-  return fetchWithProxyFallback(url, init, SAFE_OUTBOUND_FETCH_PRESETS.validationWrite, isLocal);
+  const preset = SAFE_OUTBOUND_FETCH_PRESETS.validationWrite;
+  const state = storedConnectionGuard.getStore();
+  if (!state) return fetchWithProxyFallback(url, init, preset, isLocal);
+
+  // The generic validator can return immediately after receiving headers. Finish its
+  // small non-streaming reply (or await cancellation) before releasing the wire slot.
+  const deadline = AbortSignal.timeout(preset.timeoutMs ?? 15_000);
+  const signal = init.signal ? AbortSignal.any([init.signal, deadline]) : deadline;
+  try {
+    const response = await fetchWithProxyFallback(url, { ...init, signal }, preset, isLocal);
+    // These refusals are conclusive at headers, even when the error body is truncated.
+    const explicitAuthDenial = response.status === 403 && hasKimiAuthDenial(response.headers);
+    if (response.status === 401 || response.status === 402 || explicitAuthDenial) {
+      await response.body?.cancel().catch(() => {});
+      return new Response(null, response);
+    }
+    const chunks: Uint8Array[] = [];
+    let length = 0;
+    if (response.body) {
+      await response.body.pipeTo(
+        new WritableStream<Uint8Array>({
+          write(chunk) {
+            length += chunk.byteLength;
+            if (length > 64 * 1024) throw new Error("Kimi validation reply exceeded 64 KiB");
+            chunks.push(chunk);
+          },
+        }),
+        { signal }
+      );
+    }
+    const body = Buffer.concat(chunks, length);
+    let message;
+    try {
+      message = JSON.parse(body.toString("utf8"));
+    } catch {
+      // Generic gateway errors and credential refusals may be plain text.
+    }
+    if (
+      response.status === 429 ||
+      response.status >= 500 ||
+      (response.status === 403 && isKimiConcurrencyEnvelope(state.provider, message))
+    ) {
+      throw new DeferredKimiValidation("provider_busy");
+    }
+    if (response.status !== 403) {
+      if (!response.ok) throw new DeferredKimiValidation("probe_incomplete");
+      if (
+        message?.type !== "message" ||
+        message.role !== "assistant" ||
+        message.error ||
+        !Array.isArray(message.content) ||
+        !message.content.every(
+          (block: unknown) =>
+            typeof block === "object" &&
+            block !== null &&
+            "type" in block &&
+            typeof block.type === "string" &&
+            block.type.length > 0
+        )
+      ) {
+        throw new DeferredKimiValidation("probe_incomplete");
+      }
+    }
+    return response.body ? new Response(new Uint8Array(body), response) : response;
+  } catch (error) {
+    // Retain genuine outbound-policy/SSRF guard failures for their existing audit path.
+    if (isSecurityBlockError(error)) throw error;
+    state.deferred =
+      error instanceof DeferredKimiValidation
+        ? error
+        : new DeferredKimiValidation("probe_incomplete");
+    throw state.deferred;
+  }
 }
 
 // A validation failure should only be flagged `securityBlocked` (which the route

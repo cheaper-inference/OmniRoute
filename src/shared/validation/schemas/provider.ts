@@ -91,8 +91,22 @@ export const MAX_PROVIDER_CREDENTIAL_LENGTH = 100_000;
 // schema is imported by client-side dashboard code and must stay free of node:crypto.
 const ENCRYPTED_ENVELOPE_PREFIX = "enc:v1:";
 
+const accountConcurrencyCap = z
+  .union([
+    z.number(),
+    z
+      .string()
+      .trim()
+      .regex(/^(?:-1|\d+)$/)
+      .transform(Number),
+  ])
+  .pipe(z.number().int().min(-1))
+  .nullable()
+  .optional();
+
 export const createProviderSchema = z
   .object({
+    maxConcurrent: accountConcurrencyCap,
     provider: z.string().min(1).max(100),
     proxyEnabled: z.boolean().optional(),
     apiKey: z.string().max(MAX_PROVIDER_CREDENTIAL_LENGTH).optional(),
@@ -661,7 +675,7 @@ export const updateProviderConnectionSchema = z
     lastTested: z.union([z.string(), z.null()]).optional(),
     healthCheckInterval: z.union([z.null(), z.coerce.number().int().min(0).max(1440)]).optional(),
     group: z.union([z.string().max(100), z.null()]).optional(),
-    maxConcurrent: z.union([z.null(), z.coerce.number().int().min(-1)]).optional(),
+    maxConcurrent: accountConcurrencyCap,
     // Per-window quota cutoffs. Map keys are window names (e.g. "window5h",
     // "window7d"); values are 0-100 integers, or null to clear that window's
     // override (the API route merges this into the existing map and prunes

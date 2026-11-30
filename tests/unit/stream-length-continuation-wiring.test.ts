@@ -146,6 +146,37 @@ test("with the flag on a genuine length is continued once through the same execu
   assert.equal(on.client.match(/\[DONE\]/g)?.length, 1);
 });
 
+test("Kimi length continuations re-enter physical admission with the same connection", async () => {
+  process.env[FLAG] = "true";
+  const credentials = { connectionId: "fixture-kimi-continuation", maxConcurrent: 1 };
+  const dispatches: Array<{ connectionId: unknown; guarded: boolean }> = [];
+  const deps = dependencies(
+    async (input) => {
+      dispatches.push({
+        connectionId: input.credentials.connectionId,
+        guarded: typeof input.kimiQueue?.canDispatch === "function",
+      });
+      return {
+        response: sse(dispatches.length === 1 ? FIRST : SECOND),
+        url: "http://fixture.invalid",
+        headers: {},
+        transformedBody: input.body,
+      };
+    },
+    { ...REQUEST }
+  );
+  deps.provider = "kimi-coding-apikey";
+  deps.getExecutionCredentials = () => credentials;
+  const result = await executeProviderRequest(deps, "m");
+  const output = await new Response(result.response.body).text();
+
+  assert.match(output, /" Fim\."/);
+  assert.deepEqual(dispatches, [
+    { connectionId: credentials.connectionId, guarded: true },
+    { connectionId: credentials.connectionId, guarded: true },
+  ]);
+});
+
 test("a client limit that the length consumed is never extended", async () => {
   const limited = await drive("true", { ...REQUEST, max_tokens: 64 });
   assert.equal(limited.bodies.length, 1);

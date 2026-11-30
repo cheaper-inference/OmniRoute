@@ -1,3 +1,4 @@
+import { isKimiCoding } from "@omniroute/open-sse/services/kimiConcurrency.ts";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
@@ -7,7 +8,11 @@ import { isCloudEnabled, resolveProxyForConnection } from "@/lib/db/settings";
 import { getConsistentMachineId } from "@/shared/utils/machineId";
 import { syncToCloud } from "@/lib/cloudSync";
 import { validateProviderApiKey } from "@/lib/providers/validation";
-import { projectProviderValidationResultForPublicResponse } from "@/lib/providers/validation/transport";
+import {
+  DeferredKimiValidation,
+  projectProviderValidationResultForPublicResponse,
+  withStoredConnectionValidationGuard,
+} from "@/lib/providers/validation/transport";
 import { getCliRuntimeStatus } from "@/shared/services/cliRuntime";
 import { buildQoderCliNotFoundHint } from "@omniroute/open-sse/services/qoderCliResolve.ts";
 // Use the shared open-sse token refresh with built-in dedup/race-condition cache
@@ -58,7 +63,8 @@ const OAUTH_TEST_TIMEOUT_MS = 30_000;
 
 import { CLI_RUNTIME_PROVIDER_MAP, hasQoderToken } from "./cliRuntimeProviderMap";
 import { testChatGptConnection } from "./chatgptTest";
-import { isOperatorDisabled } from "@/lib/providers/operatorDisable";
+import { isBanDisabled, isOperatorDisabled } from "@/lib/providers/operatorDisable";
+import { isExclusiveConnectionActivelyLeased } from "@/lib/db/exclusiveConnectionLeases";
 import { getRequestPeerLocality } from "@/shared/utils/apiAuth";
 
 /** POST body is optional; when present, only known fields are validated. */
@@ -980,7 +986,55 @@ export async function testSingleConnection(
   validationModelId?: string,
   options: ConnectionTestOptions = {}
 ) {
-  const connection = await getCachedProviderConnectionById(connectionId);
+  try {
+    return await runConnectionTest(connectionId, validationModelId, options);
+  } catch (error) {
+    if (!(error instanceof DeferredKimiValidation)) throw error;
+    return {
+      valid: false,
+      skipped: true,
+      error: error.message,
+      latencyMs: 0,
+      diagnosis: makeDiagnosis(
+        "inconclusive",
+        error.code === "provider_busy" ? "upstream" : "local",
+        error.message,
+        error.code
+      ),
+    };
+  }
+}
+
+function assertKimiProbeAvailable(
+  connectionId: string,
+  expectedProvider: string,
+  current: Record<string, unknown> | null
+) {
+  if (
+    !current ||
+    current.provider !== expectedProvider ||
+    isOperatorDisabled(current) ||
+    isBanDisabled(current) ||
+    ["banned", "deactivated"].includes(
+      String(current.testStatus ?? "")
+        .trim()
+        .toLowerCase()
+    ) ||
+    isExclusiveConnectionActivelyLeased(connectionId)
+  ) {
+    throw new DeferredKimiValidation("connection_changed");
+  }
+}
+
+async function runConnectionTest(
+  connectionId: string,
+  validationModelId: string | undefined,
+  options: ConnectionTestOptions
+) {
+  const cached = await getCachedProviderConnectionById(connectionId);
+  const connection = isKimiCoding(cached?.provider)
+    ? await getProviderConnectionById(connectionId)
+    : cached;
 
   if (!connection) {
     return { valid: false, error: "Connection not found", diagnosis: null, latencyMs: 0 };
@@ -1012,6 +1066,12 @@ export async function testSingleConnection(
     };
   }
   retirement.assertProviderAvailable(provider);
+  const validateProbeState = isKimiCoding(provider)
+    ? (row: Record<string, unknown> | null) => assertKimiProbeAvailable(connectionId, provider, row)
+    : undefined;
+  validateProbeState?.(connection);
+  const persist = (id: string, update: Record<string, unknown>) =>
+    updateProviderConnection(id, update, validateProbeState ? { validateProbeState } : undefined);
 
   let proxyInfo: any = null;
   try {
@@ -1055,9 +1115,22 @@ export async function testSingleConnection(
           },
         }
       : connection;
-    result = await runWithProxyContext(proxyInfo?.proxy || null, () =>
-      testApiKeyConnection(enrichedConnection, options.allowLocalSpawn ?? true)
-    );
+    const validate = () =>
+      runWithProxyContext(proxyInfo?.proxy || null, () =>
+        testApiKeyConnection(enrichedConnection, options.allowLocalSpawn ?? true)
+      );
+    result = validateProbeState
+      ? await withStoredConnectionValidationGuard(
+          {
+            id: connectionId,
+            provider,
+            maxConcurrent:
+              typeof connection.maxConcurrent === "number" ? connection.maxConcurrent : null,
+          },
+          async () => validateProbeState((await getProviderConnectionById(connectionId)) ?? null),
+          validate
+        )
+      : await validate();
   } else {
     result = await runWithProxyContext(proxyInfo?.proxy || null, () =>
       testOAuthConnection(connection)
@@ -1095,8 +1168,9 @@ export async function testSingleConnection(
   if (result.skipped === true) {
     if (latest.isActive !== true && !operatorDisabled && options.activateUnverified !== false) {
       try {
-        await updateProviderConnection(connectionId, { isActive: true });
+        await persist(connectionId, { isActive: true });
       } catch (activateError) {
+        if (activateError instanceof DeferredKimiValidation) throw activateError;
         console.log(
           `[ConnectionTest] Failed to activate unverifiable connection ${connectionId}:`,
           toSafeMessage(activateError, "Connection activation failed")
@@ -1141,7 +1215,7 @@ export async function testSingleConnection(
     operatorDisabled,
     clearErrorState,
     now,
-    persist: updateProviderConnection,
+    persist,
   });
   // Once persisted, same gate as the error state: a valid probe also closes a DEGRADED breaker.
   if (clearErrorState) clearTestedBreakers(provider, connectionId);
