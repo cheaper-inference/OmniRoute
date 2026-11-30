@@ -510,7 +510,7 @@ open-sse/
 (دستیار هویت مشترک) و `index.ts` (رجیستری).
 
 > توجه: ارائهدهندههایی که در اینجا فهرست نشدهاند، توسط `default.ts` و با استفاده از
-> اجراکننده عمومی سازگار با OpenAI ارائه میشوند. فهرست کامل ارائهدهندهها (394 ارائهدهنده) در
+> اجراکننده عمومی سازگار با OpenAI ارائه میشوند. فهرست کامل ارائهدهندهها (395 ارائهدهنده) در
 > `src/shared/constants/providers.ts` قرار دارد.
 
 ### 4.3 `open-sse/translator/`
@@ -591,7 +591,7 @@ open-sse/
 `streamHelpers.ts`، `streamPayloadCollector.ts`، `streamReadiness.ts`،
 `sseHeartbeat.ts`، `proxyFetch.ts`، `proxyDispatcher.ts`، `tlsClient.ts`،
 `networkProxy.ts`، `awsSigV4.ts`، `cacheControlPolicy.ts`،
-`cursorChecksum.ts`، `cursorAgentProtobuf.ts`، `cursorVersionDetector.ts`،
+`cursorAgentProtobuf.ts`، `cursorVersionDetector.ts`،
 `comfyuiClient.ts`، `kieTask.ts`، `bypassHandler.ts`، `aiSdkCompat.ts`،
 `thinkTagParser.ts`، `urlSanitize.ts`، `usageTracking.ts`، `requestLogger.ts`،
 `progressTracker.ts`، `cors.ts`، `error.ts`، `logger.ts`، `sleep.ts`،
@@ -706,10 +706,10 @@ bin/
 - **`scripts/docs/`** — `generate-docs-index.mjs`، `gen-provider-reference.ts`.
 - **`scripts/i18n/`** — `generate-multilang.mjs`، `run-visual-qa.mjs`،
   `generate-qa-checklist.mjs`، `apply-priority-overrides.mjs`،
-  `validate_translation.py`، `check_translations.py`، `i18n_autotranslate.py`،
+  `validate_translation.py`، `check_translations.py`،
   `untranslatable-keys.json`.
 - **`scripts/ad-hoc/`** — `cursor-tap.cjs`، `sync-cursor-models.mjs`،
-  `migrate-env.mjs`، `dbsetup.js`.
+  `dbsetup.js`.
 
 ---
 

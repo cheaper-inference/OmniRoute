@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { CORS_HEADERS } from "../utils/cors.ts";
 import { audioErrorResponse, upstreamErrorResponse } from "../utils/audioResponse.ts";
 import { Buffer } from "node:buffer";
@@ -36,6 +37,7 @@ import { errorResponse } from "../utils/error.ts";
 import { hasUnsafeModelIdSyntax } from "../utils/modelIdSafety.ts";
 import { isJsonObject } from "../utils/kieTask.ts";
 import { handleOpenRouterTranscription } from "./openrouterTranscription.ts";
+import { handleMiniMaxTranscription } from "./minimaxTranscription.ts";
 import {
   buildCloudflareTranscriptionUrl,
   cloudflareNova3ToVerboseJson,
@@ -125,6 +127,26 @@ function resolveAudioContentType(file: Blob & { name?: unknown }): string {
 function readFormString(formData: FormData | undefined, key: string): string {
   const value = formData?.get(key);
   return typeof value === "string" ? value.trim() : "";
+}
+
+const timestampGranularitySchema = z.enum(["word", "segment"]);
+
+function readOpenAiTimestampGranularities(formData: FormData): string[] {
+  if (formData.get("response_format") !== "verbose_json") return [];
+
+  const values = [
+    ...formData.getAll("timestamp_granularities[]"),
+    ...formData.getAll("timestamp_granularities"),
+  ];
+  const granularities = new Set<string>();
+  for (const value of values) {
+    if (typeof value !== "string") continue;
+    for (const part of value.split(",")) {
+      const parsed = timestampGranularitySchema.safeParse(part.trim().toLowerCase());
+      if (parsed.success) granularities.add(parsed.data);
+    }
+  }
+  return [...granularities];
 }
 
 /**
@@ -399,8 +421,9 @@ async function handleAssemblyAITranscription(providerConfig, file, modelId, toke
 async function handleGladiaTranscription(providerConfig, file, modelId, token) {
   const authHeaders = buildAuthHeaders(providerConfig, token);
 
-  // Step 1: Upload the audio file (multipart/form-data)
-  const { body: uploadBody, contentType: uploadCT } = await buildMultipartBody(file, {});
+  // Step 1: Upload the audio file (multipart/form-data). Gladia reads the file from the
+  // "audio" field; any other name is a 400 "Missing audio file".
+  const { body: uploadBody, contentType: uploadCT } = await buildMultipartBody(file, {}, "audio");
   const uploadRes = await fetch("https://api.gladia.io/v2/upload", {
     method: "POST",
     headers: { ...authHeaders, "Content-Type": uploadCT },
@@ -973,14 +996,27 @@ async function pollSpeechmaticsJob(jobUrl, authHeaders) {
  * the requested transcription options. Streaming (real-time WebSocket) mode is
  * out of scope for v1 — this handler only implements batch (REST) transcription.
  */
-async function handleSpeechmaticsTranscription(providerConfig, file, modelId, token) {
+async function handleSpeechmaticsTranscription(
+  providerConfig,
+  file,
+  modelId,
+  token,
+  formData?: FormData
+) {
   const authHeaders = buildAuthHeaders(providerConfig, token);
   const baseUrl = providerConfig.baseUrl.replace(/\/$/, "");
 
-  // Step 1: submit the job — multipart body with "data_file" (audio) + "config" (JSON)
+  // Step 1: submit the job — multipart body with "data_file" (audio) + "config" (JSON).
+  // Speechmatics rejects a config without transcription_config.language; "auto" asks it
+  // to identify the language when the request names none.
+  const requestedLanguage = formData?.get("language");
+  const language =
+    typeof requestedLanguage === "string" && requestedLanguage.trim()
+      ? requestedLanguage.trim()
+      : "auto";
   const config = JSON.stringify({
     type: "transcription",
-    transcription_config: { operating_point: speechmaticsOperatingPoint(modelId) },
+    transcription_config: { language, operating_point: speechmaticsOperatingPoint(modelId) },
   });
   const { body, contentType } = await buildMultipartBody(file, { config }, "data_file");
 
@@ -1122,6 +1158,9 @@ export async function handleAudioTranscription({
   const file = resolvedFile.file;
 
   // Route to provider-specific handler
+  if (providerConfig.format === "minimax-asr") {
+    return handleMiniMaxTranscription(providerConfig, file, modelId, token, formData, signal);
+  }
   if (providerConfig.format === "gemini-live") {
     return handleGeminiLiveTranscription(
       providerConfig,
@@ -1207,7 +1246,7 @@ export async function handleAudioTranscription({
   }
 
   if (providerConfig.format === "speechmatics") {
-    return handleSpeechmaticsTranscription(providerConfig, file, modelId, token);
+    return handleSpeechmaticsTranscription(providerConfig, file, modelId, token, formData);
   }
 
   if (providerConfig.format === "openrouter-stt") {
@@ -1224,13 +1263,7 @@ export async function handleAudioTranscription({
 
   // Default: OpenAI/Groq/Qwen3-compatible multipart proxy
   const extraFields: Record<string, string> = {};
-  for (const key of [
-    "language",
-    "prompt",
-    "response_format",
-    "temperature",
-    "timestamp_granularities[]",
-  ]) {
+  for (const key of ["language", "prompt", "response_format", "temperature"]) {
     const val = formData.get(key);
     if (val !== null && val !== undefined) {
       extraFields[key] = String(val);
@@ -1240,6 +1273,7 @@ export async function handleAudioTranscription({
   const { body: multipartBody, contentType: multipartCT } = await buildMultipartBody(file, {
     model: modelId,
     ...extraFields,
+    "timestamp_granularities[]": readOpenAiTimestampGranularities(formData),
   });
 
   try {

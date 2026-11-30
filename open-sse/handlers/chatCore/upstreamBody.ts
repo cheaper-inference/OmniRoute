@@ -12,7 +12,13 @@ import { getEffectiveToolLimit, getKnownToolLimit } from "../../services/toolLim
 import { OMNIROUTE_WEB_SEARCH_FALLBACK_TOOL_NAME } from "../../services/webSearchFallback.ts";
 import { OMNIROUTE_WEB_FETCH_FALLBACK_TOOL_NAME } from "../../services/webFetchInterception.ts";
 import { CLAUDE_OAUTH_TOOL_PREFIX } from "../../translator/request/openai-to-claude.ts";
-import { applyToolDisclosure, type ToolDisclosureConfig } from "../../utils/toolDisclosure.ts";
+import { fitThinkingToMaxTokens } from "../../translator/request/openai-to-claude/thinkingBudget.ts";
+import { claudeThinkingFromOpenAIRequest } from "../../translator/request/openai-to-claude/thinkingConfig.ts";
+import {
+  applyToolDisclosure,
+  collectHistoryToolNames,
+  type ToolDisclosureConfig,
+} from "../../utils/toolDisclosure.ts";
 import {
   isOpenCodeLane,
   providerSupportsCaching,
@@ -31,6 +37,7 @@ import {
   normalizeClaudeDisabledThinkingEffort,
 } from "../../services/claudeAdaptiveThinking.ts";
 import { normalizeClaudeHaikuConstraints } from "../../services/claudeHaikuConstraints.ts";
+import { hasExplicitReasoningField } from "../../services/adaptiveEffort.ts";
 import { applyDefaultReasoningEffort } from "../../services/defaultReasoningEffort.ts";
 import { normalizeMimoThinking } from "../../services/mimoThinking.ts";
 import {
@@ -45,6 +52,9 @@ import {
   foldReasoningForOpenAIChat,
 } from "../../services/gpt5SamplingGuard.ts";
 import { wireAdaptiveEffort } from "./adaptiveEffortWiring.ts";
+import { stripClientTierFields } from "./clientTierFieldStrip.ts";
+import { applyModelReasoningEffort, applyModelServiceTier } from "./serviceTier.ts";
+import type { ModelServiceTierSelection } from "../../utils/modelServiceTier.ts";
 
 type LoggerLike =
   | { debug?: (...args: unknown[]) => void; warn?: (tag: string, message: string) => void }
@@ -169,10 +179,13 @@ function isFallbackTool(tool: unknown): boolean {
   return FALLBACK_TOOL_NAMES.has(unprefixed);
 }
 
-function capToolList(tools: unknown[], limit: number): unknown[] {
-  let pinnedRoom = Math.min(limit, tools.filter(isFallbackTool).length);
+function capToolList(tools: unknown[], limit: number, keepNames: ReadonlySet<string>): unknown[] {
+  // Kept ahead of the cap: the fallback tools, the tool a forced tool_choice names, and the
+  // tools the conversation already called (the same set tool disclosure never drops).
+  const pinned = (tool: unknown) => isFallbackTool(tool) || keepNames.has(toolDisplayName(tool));
+  let pinnedRoom = Math.min(limit, tools.filter(pinned).length);
   let room = limit - pinnedRoom;
-  return tools.filter((tool) => (isFallbackTool(tool) ? pinnedRoom-- > 0 : room-- > 0));
+  return tools.filter((tool) => (pinned(tool) ? pinnedRoom-- > 0 : room-- > 0));
 }
 
 const MAX_LOGGED_DROPPED_TOOLS = 15;
@@ -194,7 +207,9 @@ function applyToolCap(
   provider: string | null | undefined,
   log?: LoggerLike
 ): Body {
-  const truncatedTools = capToolList(tools, limit);
+  const keepNames = new Set<string>();
+  collectHistoryToolNames(bodyToSend, keepNames);
+  const truncatedTools = capToolList(tools, limit, keepNames);
   const kept = new Set(truncatedTools);
   const dropped = tools.filter((tool) => !kept.has(tool)).map(toolDisplayName);
   const sample = dropped.slice(0, MAX_LOGGED_DROPPED_TOOLS).join(", ");
@@ -319,6 +334,26 @@ function providerRejectsPromptCacheKey(
   return isOpenCodeLane(provider) && connectionCacheOverride?.supportsPromptCaching !== true;
 }
 
+// A Responses body carries its stable prefix in `instructions` plus leading
+// system/developer input items; normalize it into the message shape the prefix analyzer reads.
+function responsesBodyPrefixMessages(body: Body): Array<{ role: string; content: string }> {
+  const messages: Array<{ role: string; content: string }> = [];
+  if (typeof body.instructions === "string" && body.instructions.length > 0) {
+    messages.push({ role: "system", content: body.instructions });
+  }
+  if (!Array.isArray(body.input)) return messages;
+  for (const item of body.input) {
+    const record = item && typeof item === "object" ? (item as Body) : null;
+    if (record?.role !== "system" && record?.role !== "developer") break;
+    messages.push({
+      role: "system",
+      content:
+        typeof record.content === "string" ? record.content : JSON.stringify(record.content ?? ""),
+    });
+  }
+  return messages;
+}
+
 // Inject prompt_cache_key only for providers that support it.
 async function injectPromptCacheKey(
   bodyToSend: Body,
@@ -326,8 +361,10 @@ async function injectPromptCacheKey(
   targetFormat: string,
   connectionCacheOverride: ConnectionCacheOverride | null
 ): Promise<Body> {
+  const isChat = targetFormat === FORMATS.OPENAI && Array.isArray(bodyToSend.messages);
+  const isResponses = targetFormat === FORMATS.OPENAI_RESPONSES && provider === "mistral";
   if (
-    targetFormat === FORMATS.OPENAI &&
+    (isChat || isResponses) &&
     providerSupportsCaching(
       provider,
       undefined,
@@ -335,11 +372,12 @@ async function injectPromptCacheKey(
       bodyToSend.model as string
     ) &&
     !bodyToSend.prompt_cache_key &&
-    Array.isArray(bodyToSend.messages) &&
     !providerRejectsPromptCacheKey(provider, connectionCacheOverride)
   ) {
     const { generatePromptCacheKey } = await import("@/lib/promptCache");
-    const cacheKey = generatePromptCacheKey(bodyToSend.messages);
+    const cacheKey = generatePromptCacheKey(
+      isChat ? (bodyToSend.messages as never) : responsesBodyPrefixMessages(bodyToSend)
+    );
     if (cacheKey) {
       bodyToSend = { ...bodyToSend, prompt_cache_key: cacheKey };
     }
@@ -356,10 +394,11 @@ type PrepareUpstreamBodyOptions = {
   originModel?: string | null;
   resolvedThinkingEffort?: string | null;
   defaultThinkingEffort?: string | null;
+  modelServiceTier?: ModelServiceTierSelection;
   bypassDefaultToolLimit?: boolean;
   isOpencodeClient?: boolean;
   /** Raw (pre-translation) request body — turn-scoped signals for adaptive effort (#13448). */
-  rawBody?: { messages?: unknown } | undefined;
+  rawBody?: Body;
   /** Incoming client request — read for the x-omniroute-effort header (#13448). */
   clientRawRequest?: { headers?: unknown } | undefined;
   /** Opt-in relevance-based tool selection (settings.toolDisclosure); null/absent = off. */
@@ -367,8 +406,65 @@ type PrepareUpstreamBodyOptions = {
   log?: LoggerLike;
 };
 
+function hasClaudeOutputEffort(body?: Body): boolean {
+  return (body?.output_config as Body | undefined)?.effort !== undefined;
+}
+
+function applyClaudeDefaultThinking(body: Body, effortBody: Body, model: string): void {
+  const toolChoice = body.tool_choice;
+  const choiceType = (toolChoice as Body | undefined)?.type;
+  if (toolChoice === "any" || choiceType === "any" || choiceType === "tool") return;
+
+  const { thinking, effort } = claudeThinkingFromOpenAIRequest(effortBody, model);
+  if (!thinking) return;
+  const fitted = fitThinkingToMaxTokens(
+    model,
+    Number(body.max_tokens) || 0,
+    thinking,
+    "cheaperinference"
+  );
+  if (!fitted.thinking) return;
+  body.thinking = fitted.thinking;
+  body.max_tokens = fitted.maxTokens;
+  if (effort) body.output_config = { ...(body.output_config as Body | undefined), effort };
+  delete body.temperature;
+}
+
+function canDefaultCheaperInferenceThinking(
+  { provider, targetFormat, translatedBody, rawBody }: PrepareUpstreamBodyOptions,
+  hadExplicitReasoning: boolean
+): boolean {
+  // Translation can consume explicit choices such as reasoning_effort: "none".
+  return (
+    provider === "cheaperinference" &&
+    targetFormat === FORMATS.CLAUDE &&
+    !hasClaudeOutputEffort(translatedBody) &&
+    !(rawBody && (hasExplicitReasoningField(rawBody) || hasClaudeOutputEffort(rawBody))) &&
+    !hadExplicitReasoning
+  );
+}
+
+function maybeApplyCheaperInferenceDefaultThinking(
+  body: Body,
+  opts: PrepareUpstreamBodyOptions,
+  shouldDefaultThinking: boolean
+): void {
+  if (!shouldDefaultThinking) return;
+
+  const { modelToCall } = opts;
+  const isOriginModel = modelToCall === opts.originModel;
+  const effortBody = applyDefaultReasoningEffort<Body>(
+    {},
+    modelToCall,
+    isOriginModel ? opts.resolvedThinkingEffort : undefined,
+    isOriginModel ? opts.defaultThinkingEffort : undefined
+  );
+  applyClaudeDefaultThinking(body, effortBody, modelToCall);
+}
+
 function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
-  const { translatedBody, modelToCall, provider, targetFormat, log } = opts;
+  const { modelToCall, provider, targetFormat, log } = opts;
+  const translatedBody = applyAttemptModelModifiers(opts);
   // Capture intent before constraints remove unsupported fields. Removed explicit
   // choices must not turn into permission to inject automatic defaults.
   const templateKwargs =
@@ -385,10 +481,8 @@ function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
     (typeof templateKwargs?.thinking === "boolean" ||
       typeof templateKwargs?.enable_thinking === "boolean");
   const hadExplicitReasoning =
-    translatedBody.reasoning_effort !== undefined ||
-    translatedBody.reasoning !== undefined ||
-    translatedBody.thinking !== undefined ||
-    hasExplicitTemplateReasoning;
+    hasExplicitReasoningField(translatedBody) || hasExplicitTemplateReasoning;
+  const shouldDefaultThinking = canDefaultCheaperInferenceThinking(opts, hadExplicitReasoning);
   // Codex's Responses transform normalizes input into new item records before
   // mutation and independently copies its mutable tools/reasoning fields.
   // Keep the potentially huge input history shared until that boundary: the
@@ -400,6 +494,7 @@ function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
       : structuredClone(translatedBody);
   let bodyToSend: Body = { ...attemptSource, model: modelToCall };
   bodyToSend = normalizeThinkingForModel(bodyToSend, modelToCall);
+  maybeApplyCheaperInferenceDefaultThinking(bodyToSend, opts, shouldDefaultThinking);
   bodyToSend = normalizeClaudeAdaptiveThinking(bodyToSend, modelToCall);
   bodyToSend = normalizeClaudeDisabledThinkingEffort(bodyToSend, modelToCall, provider);
   bodyToSend = normalizeClaudeHaikuConstraints(bodyToSend, modelToCall);
@@ -421,6 +516,7 @@ function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
       rawBody: opts.rawBody as Parameters<typeof wireAdaptiveEffort>[1]["rawBody"],
       clientRawRequest: opts.clientRawRequest,
       targetFormat,
+      provider,
       model: modelToCall,
     });
   }
@@ -449,6 +545,18 @@ function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
   return bodyToSend;
 }
 
+function applyAttemptModelModifiers(opts: PrepareUpstreamBodyOptions): Body {
+  const { translatedBody, modelServiceTier, credentials, targetFormat } = opts;
+  if (!modelServiceTier) return translatedBody;
+  const withTier = applyModelServiceTier(
+    translatedBody,
+    modelServiceTier,
+    credentials?.providerSpecificData
+  );
+  if (getForcedReasoningEffort(credentials)) return withTier;
+  return applyModelReasoningEffort(withTier, modelServiceTier.effort, targetFormat);
+}
+
 export async function prepareUpstreamBody(opts: PrepareUpstreamBodyOptions): Promise<Body> {
   const {
     modelToCall,
@@ -460,7 +568,10 @@ export async function prepareUpstreamBody(opts: PrepareUpstreamBodyOptions): Pro
     log,
   } = opts;
 
-  let bodyToSend = normalizeAttemptBody(opts);
+  let bodyToSend = stripClientTierFields(
+    normalizeAttemptBody(opts),
+    credentials?.providerSpecificData
+  );
   const payloadRuleModel =
     typeof bodyToSend.model === "string" && bodyToSend.model.length > 0
       ? bodyToSend.model

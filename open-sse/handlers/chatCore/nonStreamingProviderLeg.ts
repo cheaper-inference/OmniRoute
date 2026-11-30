@@ -1,3 +1,4 @@
+import { acceptModelAvailabilityResponse } from "../../services/modelAvailabilityEvidence.ts";
 import type {
   HttpAttemptSelection,
   HttpAttemptRejectionSlot,
@@ -21,16 +22,20 @@ import type {
   ProviderExecutionOutcome,
   ProviderExecutionPolicy,
 } from "./providerExecutionPipeline.ts";
-import { bufferedResponsesFailure } from "./bufferedResponsesFailure.ts";
+import { bufferedResponsesFailure, readBufferedQuotaError } from "./bufferedResponsesFailure.ts";
 import { translateNonStreamingClientResponse } from "./nonStreamingClientTranslate.ts";
 import { parseNonStreamingResponseBody, isJsonRecord } from "./nonStreamingResponseParse.ts";
 import { NonStreamingResponseTooLargeError } from "./nonStreamingResponseBody.ts";
 import { restoreNonStreamingToolNames } from "./passthroughToolNames.ts";
 import { inheritCodexResponseFence } from "../../services/codexAccount/fences.ts";
 import { extractUsageFromResponse } from "../usageExtractor.ts";
+import { readDigitalOceanError } from "../../utils/digitaloceanError.ts";
+import { readDigitalOceanResetAt } from "../../services/rateLimitManager/headers.ts";
 import { cacheCreationFields } from "../../utils/cacheWriteUsage.ts";
 import { sanitizeUsagePayloadForRequest } from "../../utils/usageTracking.ts";
+import { readBuyerCostMicro } from "../../utils/buyerCostMicro.ts";
 import { createErrorResult, formatProviderError, readErrorBodyText } from "../../utils/error.ts";
+import { readCappedUpstreamRetryAfterMs } from "../../services/upstreamRetryAfter.ts";
 import { isLocalStreamLifecycleError } from "@/shared/utils/circuitBreaker";
 import {
   ANTIGRAVITY_PRE_RESPONSE_TIMEOUT_CODE,
@@ -99,6 +104,8 @@ export interface ProviderLegInput {
   targetFormat?: string;
   clientResponseFormat?: string;
   provider?: string;
+  /** B12: per-provider ceiling (ms) for a wait taken from the upstream Retry-After header. */
+  retryAfterHeaderMaxMs?: number;
   model?: string;
   connectionId?: string;
   getCurrentConnectionId?: () => string;
@@ -128,6 +135,7 @@ export interface ProviderLegInput {
 function buildReceipt(
   input: ProviderLegInput,
   params: {
+    buyerCostMicro?: number | null;
     httpStatus: number;
     errorType: string | null;
     usage: ProviderLegUsage | null;
@@ -141,6 +149,7 @@ function buildReceipt(
 ): ProviderLegReceipt {
   return {
     index: input.phase === "initial" ? 0 : 1,
+    buyerCostMicro: params.buyerCostMicro ?? null,
     connectionId: params.connectionId,
     provider: input.provider ?? "unknown",
     model: params.model,
@@ -247,18 +256,38 @@ function checkConnectionIdentity(
   return null;
 }
 
-function parseRetryAfterMs(response: Response): number | null {
+function parseRetryAfterHeaderMs(response: Response): number | null {
   const retryAfterHeader = response.headers?.get?.("retry-after");
-  if (!retryAfterHeader) return null;
-  const retryAfterSec = Number.parseInt(retryAfterHeader, 10);
+  const retryAfterSec = Number.parseInt(retryAfterHeader ?? "", 10);
   if (Number.isFinite(retryAfterSec) && retryAfterSec > 0) {
     return retryAfterSec * 1000;
   }
-  const retryAfterDate = new Date(retryAfterHeader).getTime();
+  const retryAfterDate = retryAfterHeader ? new Date(retryAfterHeader).getTime() : NaN;
   if (Number.isFinite(retryAfterDate) && retryAfterDate > Date.now()) {
     return retryAfterDate - Date.now();
   }
   return null;
+}
+
+/**
+ * The upstream wait in ms. With `retryAfterHeaderMaxMs` set (B12), the header is read through the
+ * per-provider ceiling for internal waits; the DigitalOcean reset fallback is never capped.
+ */
+function parseRetryAfterMs(
+  response: Response,
+  provider: string | null,
+  retryAfterHeaderMaxMs?: number
+): number | null {
+  const headerMs =
+    retryAfterHeaderMaxMs === undefined
+      ? parseRetryAfterHeaderMs(response)
+      : readCappedUpstreamRetryAfterMs(response.headers, retryAfterHeaderMaxMs, Date.now());
+  if (headerMs !== null) return headerMs;
+  const resetAt =
+    provider === "digitalocean" && response.status === 429
+      ? readDigitalOceanResetAt(response.headers)
+      : null;
+  return resetAt ? Math.min(resetAt - Date.now(), 86_400_000) : null;
 }
 
 function finishOk(
@@ -284,8 +313,13 @@ function finishOk(
     requestUrl?: string;
   }
 ): NonStreamingProviderLegResult {
+  const buyerCostMicro = readBuyerCostMicro(params.responseBody);
   const failed = bufferedResponsesFailure(input, params, { legError, extractUsage, buildReceipt });
-  if (failed) return failed;
+  if (failed) {
+    failed.buyerCostMicro = buyerCostMicro;
+    failed.receipt.buyerCostMicro = buyerCostMicro ?? null;
+    return failed;
+  }
   // F-02: restore + sanitize + translate is the only success tail.
   // Fallback/retry must not skip this with responseToolNameMap: null.
   const restoreClaudeNames = params.sourceFormat === "claude" && params.targetFormat === "claude";
@@ -338,6 +372,7 @@ function finishOk(
     connectionId: params.connectionId,
   });
   const receipt = buildReceipt(input, {
+    buyerCostMicro,
     httpStatus: 200,
     errorType: null,
     usage,
@@ -348,6 +383,7 @@ function finishOk(
     connectionId: params.connectionId,
     model: params.model,
   });
+  acceptModelAvailabilityResponse(params.upstreamResponse);
   return {
     kind: "ok",
     response: clientTranslate.response,
@@ -356,6 +392,7 @@ function finishOk(
     providerRequest: input.translatedBody ?? {},
     usage,
     billingUsage,
+    buyerCostMicro,
     responsePayloadFormat: params.responsePayloadFormat,
     looksLikeSSE: params.looksLikeSSE,
     connectionId: params.connectionId,
@@ -487,7 +524,7 @@ export async function runNonStreamingProviderLeg(
           formatted,
           undefined,
           // Keep the upstream retry hint on the sanitized response.
-          outcome.result.response ? parseRetryAfterMs(outcome.result.response) : null,
+          outcome.result.response ? parseRetryAfterMs(outcome.result.response, provider) : null,
           outcome.result.errorCode,
           outcome.result.errorType,
           { passthrough: input.sourceFormat === "claude" }
@@ -568,7 +605,7 @@ export async function runNonStreamingProviderLeg(
       typeof error === "object" &&
       (error as { code?: unknown }).code === REQUEST_SCOPED_UPSTREAM_TIMEOUT_CODE;
     const preResponseTimeout =
-      provider === "antigravity" &&
+      (provider === "antigravity" || provider === "agy") &&
       failureStatus === 504 &&
       !!error &&
       typeof error === "object" &&
@@ -669,7 +706,12 @@ export async function runNonStreamingProviderLeg(
         (typeof errObj?.message === "string" ? errObj.message : null) ??
         errorBodyText.slice(0, 200) ??
         "Provider request failed";
-      upstreamErrorCode = typeof errObj?.code === "string" ? errObj.code : undefined;
+      upstreamErrorCode =
+        typeof errObj?.code === "string"
+          ? errObj.code
+          : provider === "digitalocean"
+            ? readDigitalOceanError(parsedErrorBody).code
+            : undefined;
       upstreamErrorType = typeof errObj?.type === "string" ? errObj.type : undefined;
     } catch (readErr) {
       message =
@@ -679,7 +721,13 @@ export async function runNonStreamingProviderLeg(
     }
 
     // Parse Retry-After from upstream response headers
-    retryAfterMs = parseRetryAfterMs(providerResponse);
+    // B12: the client-facing wait is read as before; only `internalRetryAfterMs` is capped.
+    retryAfterMs = parseRetryAfterMs(providerResponse, provider);
+    const internalRetryAfterMs = parseRetryAfterMs(
+      providerResponse,
+      provider,
+      input.retryAfterHeaderMaxMs
+    );
 
     // -- Model-unavailable -> family fallback (initial only) --------------------
     if (allowModelFallback && isModelUnavailableError(statusCode, message, provider)) {
@@ -850,7 +898,9 @@ export async function runNonStreamingProviderLeg(
     } catch {
       // usage extraction from error body is best-effort
     }
+    const buyerCostMicro = readBuyerCostMicro(parsedErrorBody);
     const receipt = buildReceipt(input, {
+      buyerCostMicro,
       httpStatus: statusCode,
       errorType: upstreamErrorCode ?? null,
       usage,
@@ -871,6 +921,7 @@ export async function runNonStreamingProviderLeg(
       { passthrough: sourceFormat === FORMATS.CLAUDE }
     );
     errorResult.rawMessage = message;
+    errorResult.internalRetryAfterMs = internalRetryAfterMs;
     errorResult.upstreamHeaders = providerResponse.headers;
     errorResult.upstreamErrorBody = parsedErrorBody;
     return {
@@ -878,6 +929,7 @@ export async function runNonStreamingProviderLeg(
       upstreamHttpSelection,
       result: errorResult as ChatCoreErrorResult,
       upstreamDiagnostic: executorResult.upstreamDiagnostic,
+      buyerCostMicro,
       receipt,
       usage,
     };
@@ -1079,8 +1131,10 @@ export async function runNonStreamingProviderLeg(
     isEmptyContentResponse(responseBody, {
       provider,
       trustedEmptyTurn: hasTrustedEmptyTurn(executorResult.response),
-    })
+    }) &&
+    !readBufferedQuotaError(responseBody)
   ) {
+    const buyerCostMicro = readBuyerCostMicro(responseBody);
     const errMsg = "Provider returned empty content";
     if (allowModelFallback) {
       const triedModels = new Set<string>([currentModel]);
@@ -1184,7 +1238,15 @@ export async function runNonStreamingProviderLeg(
               usage: null,
             };
           } else {
+            let buyerCostMicro: number | null | undefined;
+            try {
+              const fallbackBody = JSON.parse(await readErrorBodyText(fallbackResult.response));
+              buyerCostMicro = readBuyerCostMicro(fallbackBody);
+            } catch {
+              // An unreadable fallback body has no known charge; never reuse the original's.
+            }
             const receipt = buildReceipt(input, {
+              buyerCostMicro,
               httpStatus: 502,
               errorType: "empty_content",
               usage: null,
@@ -1200,12 +1262,14 @@ export async function runNonStreamingProviderLeg(
               kind: "error",
               upstreamHttpSelection,
               result: errorResult as ChatCoreErrorResult,
+              buyerCostMicro,
               receipt,
               usage: null,
             };
           }
         } catch {
           const receipt = buildReceipt(input, {
+            buyerCostMicro,
             httpStatus: 502,
             errorType: "empty_content",
             usage: null,
@@ -1221,12 +1285,14 @@ export async function runNonStreamingProviderLeg(
             kind: "error",
             upstreamHttpSelection,
             result: errorResult as ChatCoreErrorResult,
+            buyerCostMicro,
             receipt,
             usage: null,
           };
         }
       } else {
         const receipt = buildReceipt(input, {
+          buyerCostMicro,
           httpStatus: 502,
           errorType: "empty_content",
           usage: null,
@@ -1242,12 +1308,14 @@ export async function runNonStreamingProviderLeg(
           kind: "error",
           upstreamHttpSelection,
           result: errorResult as ChatCoreErrorResult,
+          buyerCostMicro,
           receipt,
           usage: null,
         };
       }
     } else {
       const receipt = buildReceipt(input, {
+        buyerCostMicro,
         httpStatus: 502,
         errorType: "empty_content",
         usage: null,
@@ -1263,6 +1331,7 @@ export async function runNonStreamingProviderLeg(
         kind: "error",
         upstreamHttpSelection,
         result: errorResult as ChatCoreErrorResult,
+        buyerCostMicro,
         receipt,
         usage: null,
       };

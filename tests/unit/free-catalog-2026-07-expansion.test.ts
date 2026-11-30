@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   FREE_MODEL_BUDGETS,
+  RETIRED_FREE_ROWS,
   computeFreeModelTotals,
 } from "@omniroute/open-sse/config/freeModelCatalog.ts";
 import { REGISTRY } from "@omniroute/open-sse/config/providerRegistry.ts";
@@ -23,9 +24,17 @@ test("navy is registered as ONE shared pool, never per-model", () => {
   // Upstream free plan: 150K tokens/day => 4.5M/month, drained by a per-model
   // token_multiplier. Summing the ~149 free models would inflate this ~149x —
   // exactly the overcounting we refuse to copy.
-  assert.equal(pool.monthlyTokens, 4_500_000);
-  assert.equal(pool.freeType, "recurring-daily");
+  // Re-audit 2026-11-23: api.navy answered 403 to three methods and its public /v1/models
+  // publishes no quota, so the pool is retired as unverifiable (owner decision 2026-11-21, PN)
+  // and the 4.5M lives in the ledger, still as ONE row.
+  assert.equal(pool.monthlyTokens, 0);
+  assert.equal(pool.freeType, "discontinued");
   assert.equal(pool.poolKey, "navy-free");
+  const ledger = RETIRED_FREE_ROWS.filter((r) => r.provider === "navy");
+  assert.deepEqual(
+    ledger.map((r) => [r.modelId, r.poolKey, r.lastListedMonthlyTokens, r.reason]),
+    [["shared-pool", "navy-free", 4_500_000, "unverifiable"]]
+  );
 });
 
 test("ovhcloud and aihorde are keyless (no API key required)", () => {
@@ -42,18 +51,38 @@ test("ovhcloud and aihorde are keyless (no API key required)", () => {
 test("providers without a published TOKEN quota never inflate the headline", () => {
   // These have a real free tier capped in REQUESTS (or a queue), not tokens.
   // Registering a guessed token figure is how a catalog starts lying.
-  for (const id of ["requesty", "agnes", "glm"]) {
+  for (const id of ["agnes", "glm"]) {
     const rows = byProvider(id);
     assert.ok(rows.length > 0, `${id} must be in the free catalog`);
     assert.ok(
       rows.every((m) => m.monthlyTokens === 0 && m.creditTokens === 0),
       `${id} has no published token quota — it must not carry invented numbers`
     );
-    assert.ok(rows.every((m) => m.freeType === "recurring-uncapped"));
+    assert.ok(
+      rows.every((m) => m.freeType === "recurring-uncapped" || m.freeType === "discontinued")
+    );
+    assert.ok(
+      rows.some((m) => m.freeType === "recurring-uncapped"),
+      `${id} keeps a live row`
+    );
   }
 
+  // https://docs.requesty.ai/features/free-models.md (2026-11-27): 200 requests/day for new organizations.
+  const requesty = byProvider("requesty");
+  assert.ok(requesty.length > 0);
+  for (const row of requesty) {
+    assert.ok(row.freeType === "recurring-daily" || row.freeType === "discontinued");
+    assert.equal(row.monthlyTokens, row.freeType === "recurring-daily" ? 4_800_000 : 0);
+    assert.equal(row.creditTokens, 0);
+  }
+  assert.equal(requesty.filter((row) => row.freeType === "recurring-daily").length, 5);
+
   const totals = computeFreeModelTotals();
-  for (const id of ["requesty", "agnes", "glm"]) {
+  assert.ok(
+    !totals.uncappedProviders.includes("requesty"),
+    "Requesty has a recurring request quota"
+  );
+  for (const id of ["agnes", "glm"]) {
     assert.ok(
       totals.uncappedProviders.includes(id),
       `${id} must still be surfaced as an uncapped provider`

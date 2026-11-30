@@ -7,7 +7,7 @@ import {
   isPrivateHost,
   type OutboundUrlGuardMode,
 } from "@/shared/network/outboundUrlGuard";
-import { getDispatcherOptions } from "./proxyDispatcher.ts";
+import { getDispatcherOptions, isUpstreamHttp1Only } from "./proxyDispatcher.ts";
 import { stampOwnListenerSelfHop } from "./selfHop.ts";
 
 /**
@@ -97,8 +97,12 @@ function compatibleGuardedDispatcher(agent: Dispatcher): Dispatcher {
   })(agent);
 }
 
-function createGuardedAgent(AgentClass: typeof Agent, guard: ConnectGuardMode): Dispatcher {
-  const options = getDispatcherOptions();
+function createGuardedAgent(
+  AgentClass: typeof Agent,
+  guard: ConnectGuardMode,
+  http1Only: boolean
+): Dispatcher {
+  const options = getDispatcherOptions(undefined, process.env, http1Only);
   return new AgentClass({
     ...options,
     keepAliveTimeout: 1,
@@ -111,30 +115,32 @@ function createGuardedAgent(AgentClass: typeof Agent, guard: ConnectGuardMode): 
   });
 }
 
-const guardedDispatchers = new Map<ConnectGuardMode, Dispatcher>();
+const guardedDispatchers = new Map<string, Dispatcher>();
 
 /**
  * Shared direct-egress dispatcher whose connections are validated by {@link createGuardedLookup}.
- * One instance per guard mode (the validation is per connect, so hosts can share it). Sockets are
- * not kept alive: this dispatcher bypasses the patched fetch's stale-socket retry, and a socket
- * that is never reused cannot be stale.
+ * Hosts with the same guard mode and protocol policy can share the dispatcher. Sockets are not
+ * kept alive because this dispatcher can bypass the patched fetch's stale-socket retry.
  *
  * Throws under Bun: Bun's fetch (the global one and its built-in `undici` shim) ignores
  * `dispatcher`, so a caller would connect unguarded. Use {@link fetchWithConnectGuard} there.
  */
-export function getGuardedDispatcher(guard: ConnectGuardMode): Dispatcher {
+export function getGuardedDispatcher(guard: ConnectGuardMode, hostname?: string): Dispatcher {
   if (process.versions.bun) throw new Error(UNSUPPORTED_RUNTIME);
-  let dispatcher = guardedDispatchers.get(guard);
+  const http1Only = isUpstreamHttp1Only(hostname);
+  const key = `${guard}:${http1Only}`;
+  let dispatcher = guardedDispatchers.get(key);
   if (!dispatcher) {
-    dispatcher = compatibleGuardedDispatcher(createGuardedAgent(Agent, guard));
-    guardedDispatchers.set(guard, dispatcher);
+    dispatcher = compatibleGuardedDispatcher(createGuardedAgent(Agent, guard, http1Only));
+    guardedDispatchers.set(key, dispatcher);
   }
   return dispatcher;
 }
 
 type BunGuardedTransport = {
   fetch: typeof undici.fetch;
-  agents: Map<ConnectGuardMode, Dispatcher>;
+  Agent: typeof Agent;
+  agents: Map<string, Dispatcher>;
 };
 let bunTransport: BunGuardedTransport | null = null;
 
@@ -146,15 +152,25 @@ let bunTransport: BunGuardedTransport | null = null;
 function getBunGuardedTransport(): BunGuardedTransport {
   if (!bunTransport) {
     const real = createRequire(import.meta.url)("undici/index.js") as typeof undici;
-    const agents = new Map<ConnectGuardMode, Dispatcher>();
-    for (const mode of ["public-only", "block-metadata"] as const) {
-      const agent = createGuardedAgent(real.Agent, mode);
-      assertDispatches(agent); // got the shim after all: fail closed, never connect unguarded
-      agents.set(mode, agent);
-    }
-    bunTransport = { fetch: real.fetch, agents };
+    bunTransport = { fetch: real.fetch, Agent: real.Agent, agents: new Map() };
   }
   return bunTransport;
+}
+
+function getBunGuardedAgent(
+  transport: BunGuardedTransport,
+  guard: ConnectGuardMode,
+  hostname: string
+): Dispatcher {
+  const http1Only = isUpstreamHttp1Only(hostname);
+  const key = `${guard}:${http1Only}`;
+  let agent = transport.agents.get(key);
+  if (!agent) {
+    agent = createGuardedAgent(transport.Agent, guard, http1Only);
+    assertDispatches(agent); // got the shim after all: fail closed, never connect unguarded
+    transport.agents.set(key, agent);
+  }
+  return agent;
 }
 
 /**
@@ -168,8 +184,10 @@ export function fetchWithConnectGuard(
   init: RequestInit,
   guard: ConnectGuardMode
 ): Promise<Response> {
+  const hostname = new URL(url).hostname;
   if (!process.versions.bun) {
-    return fetch(url, { ...init, dispatcher: getGuardedDispatcher(guard) } as RequestInit);
+    const dispatcher = getGuardedDispatcher(guard, hostname);
+    return fetch(url, { ...init, dispatcher } as RequestInit);
   }
   const transport = getBunGuardedTransport();
   // The patched ambient fetch stamps own-listener requests (admission bypass); this path skips it.
@@ -177,6 +195,6 @@ export function fetchWithConnectGuard(
   stampOwnListenerSelfHop(url, options);
   return transport.fetch(url, {
     ...options,
-    dispatcher: transport.agents.get(guard),
+    dispatcher: getBunGuardedAgent(transport, guard, hostname),
   } as never) as unknown as Promise<Response>;
 }

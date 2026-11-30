@@ -5,7 +5,12 @@
  * context-optimized, context-relay, and fusion strategies
  */
 
-import { errorResponse, errorResponseWithComboDiagnostics } from "../utils/error.ts";
+import {
+  errorResponse,
+  errorResponseWithComboDiagnostics,
+  sanitizeErrorMessage,
+} from "../utils/error.ts";
+import { logger } from "../utils/logger.ts";
 import { isProviderSafetyStopsEnabled } from "../utils/providerSafety.ts";
 import { createChaosHeaderBarrier } from "./combo/chaosHeaderBarrier.ts";
 import { runComboWithSafetyLatch } from "./combo/safetyStopLatch.ts";
@@ -14,6 +19,7 @@ import { runComboWithNoReplayLatch } from "./combo/noReplayLatch.ts";
 import { recordComboFailure } from "./combo/failureTracker.ts";
 import { buildRecoveryHint } from "./combo/pinRecovery.ts";
 import { buildTargetTimeoutRunner } from "./combo/targetTimeoutRunner.ts";
+import { resolveCandidateBudget } from "./combo/candidateBudget.ts";
 import { costKey, resolvePoolCosts } from "./combo/candidateCost.ts";
 import { getComboMetrics } from "./comboMetrics.ts";
 import { qualityScoreFor } from "./routing/index.ts";
@@ -379,6 +385,8 @@ export function maybeWarnBootstrapDominant(hasStats: boolean): void {
   console.warn(formatBootstrapWarning());
 }
 
+const scopeReadLog = logger("COMBO_AUTO");
+
 export async function buildAutoCandidates(
   targets: ResolvedComboTarget[],
   comboName: string,
@@ -423,8 +431,14 @@ export async function buildAutoCandidates(
         for (const connection of connections) connectionById.set(connection.id, connection);
       }
       targetsForExpansion = expandTargetsWithinConnectionScope(targets, grouped, connectionScope);
-    } catch {
-      targetsForExpansion = [];
+    } catch (error) {
+      // Fail open like the unscoped branch below. The caller already bound `targets` to
+      // permitted connections (expandAutoComboCandidatePool), and credential selection
+      // enforces the key's allowlist again at dispatch, so this only keeps scoring alive.
+      scopeReadLog.warn("Scoped auto candidates: active connection read failed; keeping targets", {
+        scopeSize: connectionScope.size,
+        error: sanitizeErrorMessage(error instanceof Error ? error.message : String(error)),
+      });
     }
   } else {
     const uniqueProviders = Array.from(
@@ -878,14 +892,16 @@ async function handleComboChatInner({
     universalHandoffConfig,
     effectiveSessionId,
     pinnedModel,
+    pinnedModelUsedAtMs,
+    pinnedModelSinceMs,
     clientRequestedStream,
     config: setupConfig,
     comboTargetTimeoutMs,
     reasoningTokenBufferEnabled,
   } = phaseComboSetup(comboCtx);
   body = comboCtx.body;
-  const hasAccountPreferences =
-    strategy === "auto" && Object.keys(parseAutoConfig(combo, []).accountPreferences).length > 0;
+  const autoConfig = strategy === "auto" ? parseAutoConfig(combo, []) : null;
+  const hasAccountPreferences = Object.keys(autoConfig?.accountPreferences ?? {}).length > 0;
   const config = accountPreferenceAttemptConfig(setupConfig, hasAccountPreferences);
 
   // #10681: opaque per-invocation decision trace (safe routing metadata only).
@@ -925,6 +941,8 @@ async function handleComboChatInner({
       body,
       combo,
       pinnedModel,
+      pinnedModelUsedAtMs,
+      pinnedModelSinceMs,
       allCombos,
       config,
       clientRequestedStream,
@@ -973,6 +991,7 @@ async function handleComboChatInner({
     body.stream === true && isProviderSafetyStopsEnabled()
       ? createChaosHeaderBarrier(handleSingleModelWithTimeout, perTargetAdmission, signal)
       : null;
+  const chaosBudget = autoConfig && resolveCandidateBudget(autoConfig, relayOptions);
   const chaosDispatch = hasAccountPreferences
     ? null
     : dispatchChaosFromCombo({
@@ -985,6 +1004,8 @@ async function handleComboChatInner({
         ).map((target) => target.modelStr),
         comboName: combo.name,
         body,
+        strictBudgetCap:
+          chaosBudget?.budgetFallback === "strict" ? chaosBudget.budgetCap : undefined,
         handleSingleModel: chaosHeaders?.handleSingleModel ?? handleSingleModelWithTimeout,
         log,
         perTargetAdmission: chaosHeaders?.perTargetAdmission ?? perTargetAdmission,
@@ -1105,6 +1126,7 @@ async function handleComboChatInner({
     signal,
     nativeTurnPin: activeNativeTurnPin,
     deferContextOverflowWhenCompressible,
+    sourceFormat,
     apiKeyAllowedConnections,
     log,
     resilienceSettings,

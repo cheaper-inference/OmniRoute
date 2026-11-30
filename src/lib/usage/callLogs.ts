@@ -1,3 +1,4 @@
+import { validateBuyerCostMicro } from "@omniroute/open-sse/utils/buyerCostMicro.ts";
 import * as usageEvidence from "./storedUsageEvidence";
 import {
   parseUpstreamHttp,
@@ -14,6 +15,12 @@ import {
 import type { RequestPipelinePayloads } from "@omniroute/open-sse/utils/requestLogger.ts";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/errorSanitization.ts";
 import { getDbInstance } from "../db/core";
+import {
+  buildCallLogFilterSql,
+  CALL_LOG_ACCOUNT_JOIN,
+  RESOLVED_ACCOUNT_SQL,
+  type CallLogFilter,
+} from "./callLogQuery";
 import { getPricingForModel } from "../db/settings/pricing";
 import {
   readCacheWriteUsage,
@@ -82,6 +89,10 @@ import {
   rotateCallLogs,
   scheduleCallLogRotation,
 } from "./callLogRotation";
+
+function positiveInteger(value: number | undefined): number | undefined {
+  return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : undefined;
+}
 
 // Re-exported for existing importers (usageDb.ts, compliance/index.ts, purge-logs route,
 // and the call-log rotation/cap test suite) — the implementation now lives in
@@ -155,10 +166,8 @@ type CallLogSummaryRow = {
   has_content?: number | null;
   usage_provenance?: string | null;
   usage_evidence?: string | null;
+  buyer_cost_micro?: number | null;
 };
-
-export const RESOLVED_ACCOUNT_SQL =
-  "COALESCE(NULLIF(pc.name, ''), NULLIF(pc.email, ''), cl.account)";
 
 const CALL_LOG_ID_RETRY_LIMIT = 3;
 
@@ -774,6 +783,7 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
     addedWaitCause: toStringOrNull(entry.addedWaitCause),
     // Ms this execution waited from start to the first upstream dispatch
     // (migration 224). Null when nothing was dispatched (rejected before egress).
+    buyerCostMicro: validateBuyerCostMicro(entry.buyerCostMicro),
     queueWaitMs:
       typeof entry.queueWaitMs === "number" &&
       Number.isFinite(entry.queueWaitMs) &&
@@ -879,7 +889,7 @@ function insertCallLogRow(prepared: PreparedCallLogRow): void {
         has_request_body, has_response_body, has_pipeline_details, request_summary,
         correlation_id, model_pinned, session_tag, client_session_id, response_id, error_type,
         video_content_removed, has_content, usage_provenance, usage_evidence,
-        added_wait_ms, added_wait_cause, queue_wait_ms${resilienceCol}
+        added_wait_ms, added_wait_cause, queue_wait_ms, buyer_cost_micro${resilienceCol}
       )
       VALUES (
         @id, @timestamp, @method, @path, @status, @model, @requestedModel, @provider,
@@ -896,7 +906,7 @@ function insertCallLogRow(prepared: PreparedCallLogRow): void {
         @hasRequestBody, @hasResponseBody, @hasPipelineDetails, @requestSummary,
         @correlationId, @modelPinned, @sessionTag, @clientSessionId, @responseId, @errorType,
         @videoContentRemoved, @hasContent, @usageProvenance, @usageEvidence,
-        @addedWaitMs, @addedWaitCause, @queueWaitMs${resilienceParam}
+        @addedWaitMs, @addedWaitCause, @queueWaitMs, @buyerCostMicro${resilienceParam}
       )
     `
   );
@@ -923,19 +933,34 @@ async function publishCallLogDetail(prepared: PreparedCallLogRow): Promise<void>
   const { db, logEntry, buildDetailArtifact } = prepared;
   if (buildDetailArtifact) {
     const id = String(logEntry.id);
+    let published = false;
     try {
       // A skipped write ends like a failed one: detail_state "missing" (see finally below).
       const artifactResult = hasRoomForCallLogArtifact()
         ? await writeCallArtifactAsync(buildDetailArtifact())
         : null;
-      if (artifactResult) publishPendingCallLogDetail(db, id, artifactResult);
+      if (artifactResult) published = publishPendingCallLogDetail(db, id, artifactResult);
     } finally {
-      // A null result or a thrown write must not strand the export cursor.
-      failPendingCallLogDetail(db, id);
+      // A null result, a thrown write or a publish that lost its pending window must not strand
+      // the export cursor. A successful publish already left 'pending', so it needs no UPDATE.
+      if (!published) failPendingCallLogDetail(db, id);
     }
   }
 
   scheduleCallLogRotation();
+}
+
+function observeMediaCallLog(entry: { path?: string; status: number }, metadataOnly: boolean) {
+  const mediaWrites = getCallLogApiKeyContext()?.mediaWrites;
+  if (
+    mediaWrites &&
+    !metadataOnly &&
+    entry.path === mediaWrites.endpoint &&
+    entry.status >= 200 &&
+    entry.status < 300
+  ) {
+    mediaWrites.callLog = true;
+  }
 }
 
 export function saveCallLog(entry: any, metadataOnly = false): Promise<void> {
@@ -953,6 +978,7 @@ export function saveCallLog(entry: any, metadataOnly = false): Promise<void> {
   }
   if (!shouldPersistToDisk || callLogSavesClosing) return Promise.resolve();
 
+  observeMediaCallLog(entry, metadataOnly);
   const operation = saveCallLogOperation(entry, metadataOnly);
   pendingCallLogSaves.add(operation);
   void operation.then(
@@ -1020,113 +1046,23 @@ if (shouldPersistToDisk && process.env.NODE_ENV !== "test") {
   scheduleCallLogRotation();
 }
 
-/**
- * Pushes a `column LIKE %value%` condition (mirrors the correlationId/sessionTag substring-match
- * precedent). Extracted so getCallLogs stays under the max-lines-per-function ratchet — #8249.
- */
-function pushLikeFilter(
-  conditions: string[],
-  params: Record<string, unknown>,
-  column: string,
-  paramKey: string,
-  value: unknown
-) {
-  if (!value) return;
-  conditions.push(`cl.${column} LIKE @${paramKey}`);
-  params[paramKey] = `%${value}%`;
-}
-
-export async function getCallLogs(filter: any = {}) {
+export async function getCallLogs(filter: CallLogFilter = {}) {
   const db = getDbInstance();
-  let sql = `
+  const { where, params } = buildCallLogFilterSql(filter);
+  const limit = positiveInteger(filter.limit) ?? 200;
+  const offset = positiveInteger(filter.offset) ?? 0;
+  const sql = `
     SELECT cl.*,
       pn.name AS provider_node_name, pn.prefix AS provider_node_prefix,
       ${RESOLVED_ACCOUNT_SQL} AS resolved_account
     FROM call_logs cl
     LEFT JOIN provider_nodes pn ON pn.id = cl.provider
-    LEFT JOIN provider_connections pc ON pc.id = cl.connection_id
+    ${CALL_LOG_ACCOUNT_JOIN}
+    ${where}
+    ORDER BY cl.timestamp DESC LIMIT @limit OFFSET @offset
   `;
-  const conditions: string[] = [];
-  const params: Record<string, unknown> = {};
 
-  if (filter.status) {
-    if (filter.status === "error") {
-      conditions.push(
-        "(cl.status >= 400 OR (cl.error_summary IS NOT NULL AND (cl.request_type IS NULL OR cl.request_type <> 'upstream_http_attempt' OR cl.error_summary <> 'No HTTP response observed')) OR (cl.request_type = 'upstream_http_attempt' AND cl.status = 0 AND cl.error_summary IS NULL))"
-      );
-    } else if (filter.status === "ok") {
-      conditions.push("cl.status >= 200 AND cl.status < 300");
-    } else {
-      const statusCode = Number.parseInt(filter.status, 10);
-      if (!Number.isNaN(statusCode)) {
-        conditions.push("cl.status = @statusCode");
-        params.statusCode = statusCode;
-      }
-    }
-  }
-
-  if (filter.model) {
-    conditions.push("(cl.model LIKE @modelQ OR cl.requested_model LIKE @modelQ)");
-    params.modelQ = `%${filter.model}%`;
-  }
-  if (filter.provider) {
-    conditions.push("cl.provider LIKE @providerQ");
-    params.providerQ = `%${filter.provider}%`;
-  }
-  if (filter.account) {
-    conditions.push(`(cl.account LIKE @accountQ OR ${RESOLVED_ACCOUNT_SQL} LIKE @accountQ)`);
-    params.accountQ = `%${filter.account}%`;
-  }
-  if (filter.apiKey) {
-    conditions.push("(cl.api_key_name LIKE @apiKeyQ OR cl.api_key_id LIKE @apiKeyQ)");
-    params.apiKeyQ = `%${filter.apiKey}%`;
-  }
-  pushLikeFilter(conditions, params, "correlation_id", "correlationId", filter.correlationId);
-  pushLikeFilter(conditions, params, "session_tag", "sessionTag", filter.sessionTag);
-  if (filter.combo) {
-    conditions.push("cl.combo_name IS NOT NULL");
-  }
-  if (filter.excludeTests) {
-    // Home "Recent Requests" is an allowlist of real provider inference, not a
-    // blacklist of known backend log types. Persisted provider requests enter via
-    // the public gateway namespaces (/v1/* or /api/v1/*); internal management work
-    // (connection tests, model sync, and future /api/providers/* jobs) does not.
-    // Apply this before LIMIT so backend rows can never displace real traffic.
-    conditions.push(`(cl.path LIKE '/v1/%' OR cl.path LIKE '/api/v1/%')`);
-  }
-  if (filter.since) {
-    conditions.push("cl.timestamp >= @since");
-    params.since = filter.since instanceof Date ? filter.since.toISOString() : String(filter.since);
-  }
-  if (filter.until) {
-    conditions.push("cl.timestamp <= @until");
-    params.until = filter.until instanceof Date ? filter.until.toISOString() : String(filter.until);
-  }
-  if (filter.search) {
-    conditions.push(`(
-      cl.model LIKE @searchQ OR cl.path LIKE @searchQ OR cl.account LIKE @searchQ OR
-      ${RESOLVED_ACCOUNT_SQL} LIKE @searchQ OR
-      cl.requested_model LIKE @searchQ OR cl.provider LIKE @searchQ OR
-      cl.api_key_name LIKE @searchQ OR cl.api_key_id LIKE @searchQ OR
-      cl.combo_name LIKE @searchQ OR CAST(cl.status AS TEXT) LIKE @searchQ
-      OR cl.combo_step_id LIKE @searchQ OR cl.combo_execution_key LIKE @searchQ
-      OR cl.error_summary LIKE @searchQ
-      OR cl.correlation_id LIKE @searchQ
-    )`);
-    params.searchQ = `%${filter.search}%`;
-  }
-
-  if (conditions.length > 0) {
-    sql += " WHERE " + conditions.join(" AND ");
-  }
-
-  const limit = Number.isInteger(filter.limit) && filter.limit > 0 ? filter.limit : 200;
-  const offset = Number.isInteger(filter.offset) && filter.offset > 0 ? filter.offset : 0;
-  sql += ` ORDER BY cl.timestamp DESC LIMIT @__limit OFFSET @__offset`;
-  params.__limit = limit;
-  params.__offset = offset;
-
-  const rows = db.prepare(sql).all(params) as CallLogSummaryRow[];
+  const rows = db.prepare(sql).all({ ...params, limit, offset }) as CallLogSummaryRow[];
   return rows.map(mapSummaryRow);
 }
 

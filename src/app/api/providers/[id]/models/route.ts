@@ -112,8 +112,11 @@ import {
   isAutoFetchModelsEnabled,
   persistDiscoveredModels,
   persistNonEmptyDiscoveredModels,
+  prepareDiscoveredModels,
 } from "@/lib/providerModels/modelDiscovery";
+import { selectModelsForImport } from "@/shared/utils/freeModels";
 import { buildProviderModelsUrl, getDiscoveryClientVersionOptions } from "./discoveryClientVersion";
+import { shouldKeepStoredCodexCatalog } from "./codexDegradedGuard";
 import { getAdobeModels } from "./adobeFireflyDiscovery";
 import { getSyncedAvailableModels, getCustomModels, getModelIsHidden } from "@/lib/db/models";
 import { isConnectionUnavailableToAuxiliaryActivity } from "@/lib/exclusiveLeaseIsolation";
@@ -173,6 +176,7 @@ import { maybeHandleTwinmindModelDiscovery } from "./twinmindDiscovery";
 import { maybeHandleDevinDesktopModelDiscovery } from "./devinDesktopDiscovery";
 import { maybeHandleMuseCodeModelDiscovery } from "./museCodeDiscovery";
 import { maybeHandleVertexModelDiscovery } from "./vertexDiscovery";
+import { maybeHandleCodeBuddyIntlModelDiscovery } from "./codebuddyIntlDiscovery";
 import { buildChatGptModelsResponse } from "./chatgptModels";
 import {
   buildNoAuthModelsResponse,
@@ -181,9 +185,31 @@ import {
 } from "./modelRouteProjection";
 import { isCustomJsonProviderData } from "@omniroute/open-sse/utils/customJson.ts";
 
-/**
- * GET /api/providers/[id]/models - Get models list from provider
- */
+function supportsModelDiscoveryPreview(provider: string): boolean {
+  return (
+    isOpenAICompatibleProvider(provider) ||
+    (isAnthropicCompatibleProvider(provider) && !isClaudeCodeCompatibleProvider(provider))
+  );
+}
+
+function prepareModelDiscoveryPreview(provider: string, models: unknown, providerData: unknown) {
+  const candidates = Array.isArray(models)
+    ? models.map((model: unknown) => (typeof model === "string" ? { id: model } : asRecord(model)))
+    : [];
+  const { models: eligibleModels, freeFilterEmpty } = selectModelsForImport(
+    provider,
+    candidates,
+    Boolean(asRecord(providerData).importFreeModelsOnly)
+  );
+  return { models: prepareDiscoveredModels(provider, eligibleModels), freeFilterEmpty };
+}
+
+function getConfiguredModelsPath(providerData: unknown): string | null {
+  const path = toNonEmptyString(asRecord(providerData).modelsPath);
+  return path?.startsWith("/") ? path : null;
+}
+
+/** GET /api/providers/[id]/models — discover models from a provider. */
 export async function GET(
   request: Request,
   context: { params: Promise<{ id: string }> | { id: string } }
@@ -195,8 +221,9 @@ export async function GET(
     // Check if we should exclude hidden models (used by MCP tools to prevent hidden model leaks)
     const { searchParams } = new URL(request.url);
     const excludeHidden = searchParams.get("excludeHidden") === "true";
-    const excludeCustom = searchParams.get("excludeCustom") === "true";
-    const refresh = searchParams.get("refresh") === "true";
+    const preview = searchParams.get("preview") === "true";
+    const excludeCustom = preview || searchParams.get("excludeCustom") === "true";
+    const refresh = preview || searchParams.get("refresh") === "true";
     const includeCandidates = searchParams.get("includeCandidates") === "true";
     const chatOnly =
       searchParams.get("chatOnly") === "true" ||
@@ -208,6 +235,9 @@ export async function GET(
         ? connection.provider
         : null;
     const noAuthProviderId = resolveNoAuthProviderId(id, connectionProvider);
+    if (preview && !supportsModelDiscoveryPreview(connectionProvider ?? "")) {
+      return errorResponse(400, "Model discovery preview is available for compatible nodes only");
+    }
 
     // No-auth providers may persist a connection row solely for fingerprints
     // and account-proxy metadata. That row must not turn public model discovery
@@ -302,7 +332,7 @@ export async function GET(
       // Keep the outcome of this discovery: the response carrying it is gone on
       // the next read. The outcome is read from the public payload, so it
       // carries the same reason the caller sees.
-      recordDiscoveryOutcome(publicPayload);
+      if (!preview) recordDiscoveryOutcome(publicPayload);
       return NextResponse.json(publicPayload, statusConfig);
     };
 
@@ -498,6 +528,14 @@ export async function GET(
       warning?: string,
       extraPayload: Record<string, unknown> = {}
     ) => {
+      if (preview) {
+        return buildResponse({
+          provider,
+          connectionId,
+          ...prepareModelDiscoveryPreview(provider, models, connection.providerSpecificData),
+          source: "api",
+        });
+      }
       const discoveredModels = await persistNonEmptyDiscoveredModels(
         provider,
         connectionId,
@@ -728,6 +766,21 @@ export async function GET(
       }
     }
 
+    const codebuddyIntlResponse = await maybeHandleCodeBuddyIntlModelDiscovery({
+      provider,
+      connectionId,
+      apiKey,
+      accessToken,
+      proxy,
+      refresh,
+      maybeReturnCachedDiscovery,
+      maybeReturnAutoFetchDisabled,
+      buildDiscoveryFallbackResponse,
+      buildResponse,
+      buildApiDiscoveryResponse,
+    });
+    if (codebuddyIntlResponse) return codebuddyIntlResponse;
+
     const webDiscoveryArgs = {
       provider,
       connectionId,
@@ -918,8 +971,13 @@ export async function GET(
         connection.providerSpecificData
       );
 
-      // Remove duplicates
-      const uniqueEndpoints = [...new Set(endpoints)].map((endpoint) =>
+      const modelsPath = isOpenAICompatibleProvider(provider)
+        ? getConfiguredModelsPath(connection.providerSpecificData)
+        : null;
+      const modelsEndpoints = modelsPath
+        ? [`${baseUrl.replace(/\/+$/, "")}${modelsPath}`]
+        : endpoints;
+      const uniqueEndpoints = [...new Set(modelsEndpoints)].map((endpoint) =>
         buildProviderModelsUrl(endpoint, discoveryClientVersionOptions)
       );
       let models = null;
@@ -2084,7 +2142,7 @@ export async function GET(
 
       // Use modelsPath from provider node if available, otherwise default to /models
       const psd = asRecord(connection.providerSpecificData);
-      const modelsPath = toNonEmptyString(psd.modelsPath) || "/models";
+      const modelsPath = getConfiguredModelsPath(psd) || "/models";
       const url = `${baseUrl}${modelsPath}`;
       const token = accessToken || apiKey;
       let response: Response;
@@ -2300,11 +2358,20 @@ export async function GET(
           githubCatalogModels && githubCatalogModels.length > 0
             ? enrichCodexModelsFromGithubCatalog(liveModels, githubCatalogModels)
             : liveModels;
-        const catalog = reconcileCodexCatalog(enrichedLiveModels);
-        await runWithCodexConnectionFence(codexFence, () =>
-          persistDiscoveredModels(provider, connectionId, catalog.activeModels)
-        );
+        const liveCatalog = reconcileCodexCatalog(enrichedLiveModels);
         const clientVersionSource = getCodexClientVersionSource();
+        // #16714: a degraded (refresh-failed) discovery must not shrink the stored catalog.
+        const keepStored = shouldKeepStoredCodexCatalog(
+          clientVersionSource,
+          liveCatalog.activeModels,
+          cachedDiscoveryModels
+        );
+        const catalog = keepStored ? reconcileCodexCatalog(cachedDiscoveryModels) : liveCatalog;
+        if (!keepStored) {
+          await runWithCodexConnectionFence(codexFence, () =>
+            persistDiscoveredModels(provider, connectionId, catalog.activeModels)
+          );
+        }
         return buildResponse({
           provider,
           connectionId,
