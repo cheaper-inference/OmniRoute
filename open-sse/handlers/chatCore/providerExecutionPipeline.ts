@@ -16,6 +16,7 @@ import type {
   recordCoreOwnedAntigravityQuotaState,
 } from "../../services/accountFallback.ts";
 import { createErrorResult } from "../../utils/error.ts";
+import { readDigitalOceanError } from "../../utils/digitaloceanError.ts";
 import { applyStatusRestatement } from "../../config/upstreamStatusRestatement.ts";
 import { appendGoogleDailyQuotaViolation } from "../../services/googleDailyQuota.ts";
 import { recoverAnthropicThinkingSignature } from "./thinkingSignatureRecovery.ts";
@@ -107,6 +108,12 @@ export interface PipelineConnectionContext {
    * the request carried no constraint.
    */
   allowedConnections?: string[] | null;
+  /**
+   * Called with the connection the pipeline is about to rotate to. Returning false keeps the
+   * current upstream error instead of rotating (e.g. the key's Quota Share cap for that
+   * connection's pool is used up). Absent: every rotation is admitted.
+   */
+  admitRotation?: (nextConnectionId: string) => Promise<boolean>;
   refreshCredentials?: (
     credentials: Record<string, unknown>
   ) => Promise<Record<string, unknown> | null>;
@@ -308,6 +315,11 @@ async function toOutcome(
     try {
       body = JSON.parse(text);
       fields = readUpstreamErrorFields(body);
+      if (provider === "digitalocean") {
+        const digitalOcean = readDigitalOceanError(body);
+        fields.message ??= digitalOcean.message;
+        fields.code ??= digitalOcean.code;
+      }
       if (fields.message) message = fields.message;
     } catch {
       // Non-JSON upstream body (plain-text 429, HTML error page). parseUpstreamError
@@ -544,7 +556,12 @@ export async function runProviderExecutionPipeline(
               codexFailoverOptions
             )
       ).catch(() => null);
-      if (nextCreds && !nextCreds.allRateLimited && nextCreds.connectionId) {
+      if (
+        nextCreds &&
+        !nextCreds.allRateLimited &&
+        nextCreds.connectionId &&
+        (await connection.admitRotation?.(String(nextCreds.connectionId))) !== false
+      ) {
         await state.onAuditAccountRotation?.({
           action: "codex.account_rotation",
           failedConnectionId: failedId,
@@ -576,7 +593,12 @@ export async function runProviderExecutionPipeline(
             excludeConnectionIds: [...excludedIds],
           })
           .catch(() => null);
-        if (nextCreds && !nextCreds.allRateLimited && nextCreds.connectionId) {
+        if (
+          nextCreds &&
+          !nextCreds.allRateLimited &&
+          nextCreds.connectionId &&
+          (await connection.admitRotation?.(String(nextCreds.connectionId))) !== false
+        ) {
           connection.replaceCredentials(nextCreds as Record<string, unknown>);
           antigravityByopRotationPending = true;
           continue;

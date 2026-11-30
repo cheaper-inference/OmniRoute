@@ -1,0 +1,1 @@
+- **feat(providers):** Model catalogs can be synced for several providers at once from the providers page. (thanks @Nickwang684)

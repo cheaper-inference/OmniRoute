@@ -9,6 +9,7 @@ import { z } from "zod";
 import {
   DEFAULT_CONFIG_PATH,
   LANDING_ACTORS,
+  VOICES,
   isManagedBase,
   loadConfig,
   validateConfig,
@@ -48,14 +49,18 @@ const LandingSchema = z
       .regex(/^omni-queue\/./)
       .refine((context) => !Object.values(APPROVAL_CONTEXTS).includes(context))
       .default("omni-queue/land"),
+    // optional: sign the queue's merge commits with the owner's SSH key (owner actor only)
+    signing: z.enum(["none", "ssh"]).default("none"),
   })
-  .refine((l) => (l.actor === "owner") === (l.identity !== undefined));
+  .refine((l) => (l.actor === "owner") === (l.identity !== undefined))
+  .refine((l) => l.signing !== "ssh" || l.actor === "owner");
 
 const ConfigSchema = z
   .strictObject({
     schemaVersion: z.literal(1),
     label,
     protectedApprovalLabel: label,
+    parkedLabel: label.default("omni-queue-parked"),
     approvers: z
       .array(z.string().regex(/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/))
       .min(1)
@@ -68,21 +73,99 @@ const ConfigSchema = z
         maxSize: z.number().int().min(1).max(32),
         minSize: z.number().int().min(1).max(32),
         maxWaitMinutes: z.number().int().min(0).max(1440),
+        // optional: the batch size adapts (a window from startSize, between minSize and maxSize)
+        adaptive: z.boolean().default(false),
+        startSize: z.number().int().optional(),
+        // optional: the window never shrinks below it (from minSize to startSize)
+        windowFloor: z.number().int().optional(),
+        // optional: what a red root batch does to the window
+        onRed: z.enum(["halve", "step"]).default("halve"),
       })
-      .refine((b) => b.minSize <= b.maxSize),
+      .refine((b) => b.minSize <= b.maxSize)
+      .refine(
+        (b) => b.startSize === undefined || (b.minSize <= b.startSize && b.startSize <= b.maxSize)
+      )
+      .refine(
+        (b) =>
+          b.windowFloor === undefined ||
+          (b.minSize <= b.windowFloor && b.windowFloor <= (b.startSize ?? b.maxSize))
+      ),
     landing: LandingSchema,
     requiredChecks: z.array(z.string().trim().min(1)).min(1).refine(unique),
     advisoryChecks: z.array(z.string().trim().min(1)).refine(unique),
     aggregateChecks: z.array(z.string().trim().min(1)).refine(unique),
     checksTimeoutMinutes: z.number().int().min(10).max(1440),
     infraRetries: z.number().int().min(0).max(5),
+    // optional: re-runs of a red candidate's failed jobs before it is classified (0 = off)
+    flakyReruns: z.number().int().min(0).max(1).default(1),
+    // optional: checks whose failure a re-run cannot change (classified without the re-run)
+    deterministicChecks: z.array(z.string().trim().min(1)).refine(unique).default([]),
+    confirmedRetryChecks: z.array(z.string().trim().min(1)).refine(unique).default([]),
     preferGreenPrChecks: z.boolean(),
     prGreenCheck: z.string().trim().min(1),
+    // optional: PR-level checks that must be green on a PR's head before it enters a batch
+    prChecksRequired: z.array(z.string().trim().min(1)).refine(unique).default([]),
+    // optional: validation reuse (M9) and declared dependencies (X.1), both off when left out
+    reuse: z
+      .strictObject({ enabled: z.boolean(), maxAgeMinutes: z.number().int().min(1).max(1440) })
+      .optional(),
+    dependsOn: z.boolean().optional(),
     protectedPaths: z.array(z.string().trim().min(1)).min(1).refine(unique),
+    protectedSurfaceFromBase: z.boolean().optional(),
+    // optional: the hotfix lane and the base-repair lane, each selected by its own label;
+    // maxConsecutive (optional): the most hotfix batches in a row
+    lanes: z
+      .strictObject({
+        hotfixLabel: label,
+        baseRepairLabel: label,
+        maxConsecutive: z.number().int().min(1).optional(),
+      })
+      .optional(),
+    // optional: how many cumulative prefixes one bisection round tests at once (1 = serial)
+    parallel: z
+      .strictObject({
+        prefixes: z.number().int().min(1).max(4),
+        stacked: z.number().int().min(1).max(4).optional(),
+      })
+      .optional(),
     mode: z.enum(["shadow", "live"]),
+    // optional: who performs the queue's comments, label removals and issue writes
+    voice: z.enum(["app", "owner"]).default("app"),
+    // optional: labeled PRs a tick reads at once (default 4, pool.mjs)
+    snapshotConcurrency: z.number().int().min(1).max(10).optional(),
+    // optional: with a candidate in flight, read every labeled PR or only the batch's
+    inFlightSnapshot: z.enum(["full", "batch"]).optional(),
   })
   .refine((c) => c.label !== c.protectedApprovalLabel)
+  .refine(
+    (c) =>
+      ![
+        c.label,
+        c.protectedApprovalLabel,
+        ...c.blockLabels,
+        ...(c.lanes ? [c.lanes.hotfixLabel, c.lanes.baseRepairLabel] : []),
+      ].some((other) => other.toLowerCase() === c.parkedLabel.toLowerCase())
+  )
+  // lane labels: distinct from each other and from every other label the queue reads
+  // (case-insensitive, as GitHub label names)
+  .refine((c) => {
+    if (!c.lanes) return true;
+    const lanes = [c.lanes.hotfixLabel, c.lanes.baseRepairLabel].map((l) => l.toLowerCase());
+    const others = [c.label, c.protectedApprovalLabel, ...c.blockLabels].map((l) =>
+      l.toLowerCase()
+    );
+    return lanes[0] !== lanes[1] && !lanes.some((l) => others.includes(l));
+  })
   .refine((c) => !c.requiredChecks.some((name) => c.advisoryChecks.includes(name)))
+  // a required or aggregate check is never classified without its re-run
+  .refine(
+    (c) =>
+      !c.deterministicChecks.some((name) =>
+        [...c.requiredChecks, ...c.aggregateChecks].includes(name)
+      )
+  )
+  // an advisory check never makes a candidate red: its failure is never classified
+  .refine((c) => !c.deterministicChecks.some((name) => c.advisoryChecks.includes(name)))
   .refine((c) => ![...c.requiredChecks, ...c.aggregateChecks].includes(c.landing.statusContext));
 
 test("the shipped config passes the Zod schema and the runtime validator", () => {
@@ -90,6 +173,35 @@ test("the shipped config passes the Zod schema and the runtime validator", () =>
   assert.equal(parsed.success, true, JSON.stringify(parsed.error?.issues ?? []));
   assert.deepEqual(validateConfig(raw), { ok: true, config: raw, errors: [] });
   assert.equal(loadConfig().label, "omni-queue");
+});
+
+test("parkedLabel defaults, accepts an override and rejects colliding and invalid labels", () => {
+  const { parkedLabel: _, ...config } = raw;
+  assert.equal(validateConfig(config).config?.parkedLabel, "omni-queue-parked");
+  for (const value of ["queue-quarantine", "parked for retry"]) {
+    const input = { ...config, parkedLabel: value };
+    assert.equal(ConfigSchema.safeParse(input).success, true);
+    assert.equal(validateConfig(input).config?.parkedLabel, value);
+  }
+  for (const value of [
+    config.label,
+    config.protectedApprovalLabel,
+    ...config.blockLabels,
+    config.lanes.hotfixLabel,
+    config.lanes.baseRepairLabel,
+    " bad",
+    null,
+  ]) {
+    const input = {
+      ...config,
+      parkedLabel: typeof value === "string" ? value.toUpperCase() : value,
+    };
+    assert.equal(ConfigSchema.safeParse(input).success, false);
+    assert.ok(validateConfig(input).errors.some((e) => e.startsWith("parkedLabel:")));
+  }
+  const defaultCollision = { ...config, blockLabels: ["OMNI-QUEUE-PARKED"] };
+  assert.equal(ConfigSchema.safeParse(defaultCollision).success, false);
+  assert.ok(validateConfig(defaultCollision).errors.some((e) => e.startsWith("parkedLabel:")));
 });
 
 test("the shipped config lands as the owner with the noreply identity", () => {
@@ -102,7 +214,51 @@ test("the shipped config lands as the owner with the noreply identity", () => {
       email: "8016841+diegosouzapw@users.noreply.github.com",
     },
     statusContext: "omni-queue/land",
+    signing: "ssh",
   });
+});
+
+test("the shipped config speaks as the owner and signs merge commits", () => {
+  assert.deepEqual(VOICES, ["app", "owner"]);
+  assert.equal(raw.voice, "owner");
+  assert.equal(raw.landing.signing, "ssh");
+  // live since the cut-over (docs/ops/OMNI_QUEUE.md → "Cut-over and rollback", step 9)
+  assert.equal(raw.mode, "live");
+  assert.deepEqual(validateConfig(raw).errors, [], "the shipped config validates");
+});
+
+test("voice: app (the default) or owner; anything else is refused", () => {
+  const { voice: _shipped, ...withoutVoice } = raw;
+  const absent = validateConfig(withoutVoice);
+  assert.equal(absent.ok, true, JSON.stringify(absent.errors));
+  assert.equal(absent.config.voice, "app", "absent = the App's voice");
+  const owner = validateConfig({ ...raw, voice: "owner" });
+  assert.equal(owner.ok, true, JSON.stringify(owner.errors));
+  assert.equal(owner.config.voice, "owner");
+  for (const voice of ["Owner", "bot", "", null, true, ["owner"]]) {
+    const result = validateConfig({ ...raw, voice });
+    assert.equal(result.ok, false, JSON.stringify(voice));
+    assert.match(result.errors.join("\n"), /voice: expected one of app, owner/);
+  }
+});
+
+test("landing.signing: none (the default) or ssh, and ssh only when the owner lands", () => {
+  const { signing: _shipped, ...landing } = raw.landing;
+  const absent = validateConfig({ ...raw, landing });
+  assert.equal(absent.ok, true, JSON.stringify(absent.errors));
+  assert.equal(absent.config.landing.signing, "none");
+  const ssh = validateConfig({ ...raw, landing: { ...landing, signing: "ssh" } });
+  assert.equal(ssh.ok, true, JSON.stringify(ssh.errors));
+  assert.equal(ssh.config.landing.signing, "ssh");
+  // The App's commits carry the App's bot identity: no account of the owner could verify them.
+  const asApp = validateConfig({ ...raw, landing: { mode: "merge-ff", signing: "ssh" } });
+  assert.equal(asApp.ok, false);
+  assert.match(asApp.errors.join("\n"), /landing\.signing: "ssh" needs landing\.actor "owner"/);
+  for (const signing of ["gpg", "SSH", true, "", null]) {
+    const result = validateConfig({ ...raw, landing: { ...landing, signing } });
+    assert.equal(result.ok, false, JSON.stringify(signing));
+    assert.match(result.errors.join("\n"), /landing\.signing: expected one of none, ssh/);
+  }
 });
 
 test("landing: actor owner needs a noreply identity", () => {
@@ -136,6 +292,7 @@ test("landing: defaults keep the App as the actor", () => {
     mode: "merge-ff",
     actor: "app",
     statusContext: "omni-queue/land",
+    signing: "none",
   });
 });
 
@@ -205,13 +362,169 @@ test("landing: statusContext must not collide with a required or aggregate check
   assert.match(asDefault.errors.join("\n"), /landing\.statusContext/);
 });
 
-test("owner decisions D-Q1..D-Q3 and the shadow start are pinned", () => {
+test("flakyReruns: 0 or 1, default 1, anything else refused with a clear message", () => {
+  assert.equal(raw.flakyReruns, 1, "the shipped config writes it");
+  const absent = clone();
+  delete absent.flakyReruns;
+  const ok = validateConfig(absent);
+  assert.equal(ok.ok, true, JSON.stringify(ok.errors));
+  assert.equal(ok.config.flakyReruns, 1, "default: re-run once");
+  const off = validateConfig({ ...raw, flakyReruns: 0 });
+  assert.equal(off.ok, true, JSON.stringify(off.errors));
+  assert.equal(off.config.flakyReruns, 0);
+  for (const value of [2, -1, 0.5, "1", true, null]) {
+    const result = validateConfig({ ...raw, flakyReruns: value });
+    assert.equal(result.ok, false, JSON.stringify(value));
+    assert.deepEqual(
+      result.errors,
+      ["flakyReruns: expected 0 (off) or 1 (re-run a red candidate's failed jobs once)"],
+      JSON.stringify(value)
+    );
+  }
+});
+
+test("owner decisions D-Q1..D-Q3 and the live mode are pinned", () => {
   assert.equal(raw.landing.mode, "merge-ff");
-  assert.equal(raw.batch.maxSize, 6);
+  // the batch window starts at 6, may grow to 12 (owner, cut-over part 2), never shrinks
+  // below 4 and loses one PR, not half, after a red batch
+  assert.deepEqual(raw.batch, {
+    maxSize: 12,
+    minSize: 1,
+    maxWaitMinutes: 10,
+    adaptive: true,
+    startSize: 6,
+    windowFloor: 4,
+    onRed: "step",
+  });
   assert.equal(raw.label, "omni-queue");
-  assert.notEqual(raw.label, "queue", "must not collide with the Mergify label during shadow");
-  assert.equal(raw.mode, "shadow");
+  assert.notEqual(raw.label, "queue", "must not collide with the retired Mergify label");
+  assert.equal(raw.mode, "live");
+  assert.deepEqual(validateConfig(raw).errors, [], "the shipped config validates");
   assert.deepEqual(raw.approvers, ["diegosouzapw"]);
+});
+
+test("prChecksRequired: the three PR gates shipped; default []; distinct non-empty names", () => {
+  // API Route Typecheck runs on every pull request to main and release/** with no path filter
+  // (.github/workflows/api-route-typecheck.yml): a check that blocks a merge today blocks here.
+  assert.deepEqual(raw.prChecksRequired, ["Gate / CI", "Gate / Quality", "API Route Typecheck"]);
+  assert.deepEqual(validateConfig(raw).errors, [], "the shipped config validates");
+  assert.equal(raw.mode, "live");
+  const absent = clone();
+  delete absent.prChecksRequired;
+  const ok = validateConfig(absent);
+  assert.equal(ok.ok, true, JSON.stringify(ok.errors));
+  assert.deepEqual(ok.config.prChecksRequired, [], "default: no PR gate");
+  for (const [value, errors] of [
+    ["Gate / CI", ["prChecksRequired: expected an array of check names"]],
+    [null, ["prChecksRequired: expected an array of check names"]],
+    [["Gate / CI", " "], ["prChecksRequired[1]: expected a non-empty check name"]],
+    [[7], ["prChecksRequired[0]: expected a non-empty check name"]],
+    [["Gate / CI", "Gate / CI"], ["prChecksRequired: duplicate check names"]],
+  ]) {
+    const result = validateConfig({ ...raw, prChecksRequired: value });
+    assert.equal(result.ok, false, JSON.stringify(value));
+    assert.deepEqual(result.errors, errors, JSON.stringify(value));
+  }
+});
+
+test("lanes: optional, default none; two label names distinct from the queue's other labels", () => {
+  assert.deepEqual(raw.lanes, {
+    hotfixLabel: "omni-queue-hotfix",
+    baseRepairLabel: "omni-queue-base-repair",
+    maxConsecutive: 3,
+  });
+  assert.deepEqual(loadConfig().lanes, raw.lanes);
+  const absent = clone();
+  delete absent.lanes;
+  const ok = validateConfig(absent);
+  assert.equal(ok.ok, true, JSON.stringify(ok.errors));
+  assert.equal(ok.config.lanes, null, "default: no lanes");
+  for (const [lanes, errors] of [
+    [null, ["lanes: expected an object {hotfixLabel, baseRepairLabel}"]],
+    ["omni-queue-hotfix", ["lanes: expected an object {hotfixLabel, baseRepairLabel}"]],
+    [{ hotfixLabel: "omni-queue-hotfix" }, ["lanes.baseRepairLabel: invalid"]],
+    [{ ...raw.lanes, extra: "x" }, ["lanes.extra: unknown key"]],
+    [{ ...raw.lanes, hotfixLabel: "a,b" }, ["lanes.hotfixLabel: invalid"]],
+    [{ ...raw.lanes, baseRepairLabel: 7 }, ["lanes.baseRepairLabel: invalid"]],
+    [
+      { hotfixLabel: "lane", baseRepairLabel: "LANE" },
+      ["lanes.baseRepairLabel: must differ from lanes.hotfixLabel"],
+    ],
+    [
+      { ...raw.lanes, hotfixLabel: "omni-queue" },
+      ["lanes.hotfixLabel: must differ from label, protectedApprovalLabel and blockLabels"],
+    ],
+    [
+      { ...raw.lanes, baseRepairLabel: "Protected-Approved" },
+      ["lanes.baseRepairLabel: must differ from label, protectedApprovalLabel and blockLabels"],
+    ],
+    [
+      { ...raw.lanes, hotfixLabel: "hold" },
+      ["lanes.hotfixLabel: must differ from label, protectedApprovalLabel and blockLabels"],
+    ],
+  ]) {
+    const result = validateConfig({ ...raw, lanes });
+    assert.equal(result.ok, false, JSON.stringify(lanes));
+    assert.deepEqual(result.errors, errors, JSON.stringify(lanes));
+  }
+});
+
+test("batch.adaptive and batch.startSize: defaults false and maxSize; startSize within the sizes", () => {
+  const absent = clone();
+  delete absent.batch.adaptive;
+  delete absent.batch.startSize;
+  const ok = validateConfig(absent);
+  assert.equal(ok.ok, true, JSON.stringify(ok.errors));
+  assert.equal(ok.config.batch.adaptive, false, "default: a fixed batch size");
+  assert.equal(ok.config.batch.startSize, raw.batch.maxSize, "default: maxSize");
+  for (const value of ["true", 1, null]) {
+    const result = validateConfig({ ...raw, batch: { ...raw.batch, adaptive: value } });
+    assert.equal(result.ok, false, JSON.stringify(value));
+    assert.deepEqual(
+      result.errors,
+      ["batch.adaptive: expected boolean (true = the batch size adapts)"],
+      JSON.stringify(value)
+    );
+  }
+  for (const value of [0, 13, 2.5, "6", null]) {
+    const result = validateConfig({ ...raw, batch: { ...raw.batch, startSize: value } });
+    assert.equal(result.ok, false, JSON.stringify(value));
+    assert.deepEqual(
+      result.errors,
+      ["batch.startSize: expected an integer from batch.minSize (1) to batch.maxSize (12)"],
+      JSON.stringify(value)
+    );
+  }
+  const belowMin = validateConfig({ ...raw, batch: { ...raw.batch, minSize: 4, startSize: 3 } });
+  assert.deepEqual(belowMin.errors, [
+    "batch.startSize: expected an integer from batch.minSize (4) to batch.maxSize (12)",
+  ]);
+  // windowFloor (shipped: 4) is at most startSize, so the lower edge is tested without it
+  const { windowFloor: _floor, ...noFloor } = raw.batch;
+  for (const startSize of [1, 12]) {
+    const edge = validateConfig({ ...raw, batch: { ...noFloor, startSize } });
+    assert.equal(edge.ok, true, JSON.stringify(edge.errors));
+  }
+});
+
+test("an absent batch.startSize next to an invalid batch.maxSize reports only the maxSize", () => {
+  for (const maxSize of [33, 2.5, "12", null]) {
+    const batch = { ...raw.batch, maxSize };
+    delete batch.startSize;
+    const result = validateConfig({ ...raw, batch });
+    assert.equal(result.ok, false, JSON.stringify(maxSize));
+    assert.deepEqual(
+      result.errors,
+      ["batch.maxSize: expected integer in [1, 32]"],
+      JSON.stringify(maxSize)
+    );
+  }
+  // An explicit startSize is still checked on its own when the sizes cannot be compared.
+  const both = validateConfig({ ...raw, batch: { ...raw.batch, maxSize: null, startSize: "6" } });
+  assert.deepEqual(both.errors, [
+    "batch.maxSize: expected integer in [1, 32]",
+    "batch.startSize: expected an integer from batch.minSize to batch.maxSize",
+  ]);
 });
 
 test("acceptance mirrors the Mergify merge_conditions of .mergify.yml", () => {
@@ -220,7 +533,12 @@ test("acceptance mirrors the Mergify merge_conditions of .mergify.yml", () => {
     "Gate / Quality",
     "Merge integrity (changelog + generated skills)",
   ]);
-  assert.deepEqual(raw.advisoryChecks, ["Build (advisory)"]);
+  assert.deepEqual(raw.advisoryChecks, [
+    "Docs Lint (prose — advisory)",
+    "i18n Validation (all languages)",
+    "SonarQube",
+    "PR Coverage Comment",
+  ]);
   assert.equal(raw.checksTimeoutMinutes, 240);
 });
 
@@ -299,7 +617,31 @@ const MUTATIONS = {
   "invalid bases regexp": (c) => (c.bases = "^release/(v$"),
   "batch maxSize zero": (c) => (c.batch.maxSize = 0),
   "batch maxSize too big": (c) => (c.batch.maxSize = 33),
-  "batch minSize above maxSize": (c) => (c.batch.minSize = 7),
+  "batch minSize above maxSize": (c) => (c.batch.minSize = c.batch.maxSize + 1),
+  "batch startSize above maxSize": (c) => (c.batch.startSize = c.batch.maxSize + 1),
+  "batch startSize below minSize": (c) => {
+    c.batch.minSize = 4;
+    c.batch.startSize = 3;
+  },
+  "batch startSize zero": (c) => (c.batch.startSize = 0),
+  "fractional batch startSize": (c) => (c.batch.startSize = 2.5),
+  "string batch startSize": (c) => (c.batch.startSize = "6"),
+  "string batch adaptive": (c) => (c.batch.adaptive = "true"),
+  "numeric batch adaptive": (c) => (c.batch.adaptive = 1),
+  "batch windowFloor above startSize": (c) => (c.batch.windowFloor = c.batch.startSize + 1),
+  "batch windowFloor below minSize": (c) => {
+    c.batch.minSize = 3;
+    c.batch.windowFloor = 2;
+  },
+  "batch windowFloor zero": (c) => (c.batch.windowFloor = 0),
+  "fractional batch windowFloor": (c) => (c.batch.windowFloor = 1.5),
+  "string batch windowFloor": (c) => (c.batch.windowFloor = "4"),
+  "batch onRed unknown": (c) => (c.batch.onRed = "half"),
+  "batch onRed null": (c) => (c.batch.onRed = null),
+  "batch windowFloor above a default startSize": (c) => {
+    delete c.batch.startSize;
+    c.batch.windowFloor = c.batch.maxSize + 1;
+  },
   "batch unknown key": (c) => (c.batch.priority = 1),
   "fractional wait": (c) => (c.batch.maxWaitMinutes = 1.5),
   "unknown landing mode": (c) => (c.landing.mode = "rebase"),
@@ -309,7 +651,10 @@ const MUTATIONS = {
   "identity with a non-noreply email": (c) => (c.landing.identity.email = "x@gmail.com"),
   "identity with an empty name": (c) => (c.landing.identity.name = ""),
   "identity with an extra key": (c) => (c.landing.identity.signingKey = "x"),
-  "app actor with an identity": (c) => (c.landing.actor = "app"),
+  "app actor with an identity": (c) => {
+    c.landing.actor = "app";
+    c.landing.signing = "none";
+  },
   "empty status context": (c) => (c.landing.statusContext = ""),
   "status context with a space": (c) => (c.landing.statusContext = "a b"),
   "status context equal to a required check": (c) => {
@@ -331,13 +676,76 @@ const MUTATIONS = {
   "timeout too small": (c) => (c.checksTimeoutMinutes = 5),
   "negative infra retries": (c) => (c.infraRetries = -1),
   "too many infra retries": (c) => (c.infraRetries = 6),
+  "flakyReruns above 1": (c) => (c.flakyReruns = 2),
+  "negative flakyReruns": (c) => (c.flakyReruns = -1),
+  "fractional flakyReruns": (c) => (c.flakyReruns = 0.5),
+  "string flakyReruns": (c) => (c.flakyReruns = "1"),
+  "deterministic checks not an array": (c) => (c.deterministicChecks = "Lint"),
+  "blank deterministic check": (c) => (c.deterministicChecks = ["Lint", " "]),
+  "numeric deterministic check": (c) => (c.deterministicChecks = [7]),
+  "duplicate deterministic checks": (c) => (c.deterministicChecks = ["Lint", "Lint"]),
+  "deterministic check that is a required check": (c) =>
+    c.deterministicChecks.push("Merge integrity (changelog + generated skills)"),
+  "deterministic check that is an aggregate check": (c) => (c.deterministicChecks = ["Gate / CI"]),
+  "deterministic check that is an aggregate, not required, check": (c) => {
+    c.aggregateChecks.push("Summary");
+    c.deterministicChecks.push("Summary");
+  },
+  "deterministic check that is an advisory check": (c) =>
+    c.deterministicChecks.push(c.advisoryChecks[0]),
+  "advisory check added to the deterministic ones": (c) => {
+    c.advisoryChecks.push("Prose");
+    c.deterministicChecks.push("Prose");
+  },
   "string boolean": (c) => (c.preferGreenPrChecks = "true"),
   "empty pr green check": (c) => (c.prGreenCheck = ""),
+  "pr checks required not an array": (c) => (c.prChecksRequired = "Gate / CI"),
+  "blank pr check required": (c) => (c.prChecksRequired = ["Gate / CI", " "]),
+  "numeric pr check required": (c) => (c.prChecksRequired = [7]),
+  "duplicate pr checks required": (c) => (c.prChecksRequired = ["Gate / CI", "Gate / CI"]),
   "no protected paths": (c) => (c.protectedPaths = []),
+  "lanes null": (c) => (c.lanes = null),
+  "lanes not an object": (c) => (c.lanes = "omni-queue-hotfix"),
+  "lanes missing a label": (c) => delete c.lanes.baseRepairLabel,
+  "lanes unknown key": (c) => (c.lanes.extra = "x"),
+  "lane label with a comma": (c) => (c.lanes.hotfixLabel = "a,b"),
+  "numeric lane label": (c) => (c.lanes.baseRepairLabel = 7),
+  "lane labels equal (case-insensitive)": (c) => {
+    c.lanes.hotfixLabel = "lane";
+    c.lanes.baseRepairLabel = "LANE";
+  },
+  "lane label equals the queue label": (c) => (c.lanes.hotfixLabel = c.label),
+  "lane label equals the protected label": (c) =>
+    (c.lanes.baseRepairLabel = c.protectedApprovalLabel.toUpperCase()),
+  "lane label equals a block label": (c) => (c.lanes.hotfixLabel = c.blockLabels[0]),
+  "lanes.maxConsecutive zero": (c) => (c.lanes.maxConsecutive = 0),
+  "negative lanes.maxConsecutive": (c) => (c.lanes.maxConsecutive = -1),
+  "fractional lanes.maxConsecutive": (c) => (c.lanes.maxConsecutive = 1.5),
+  "string lanes.maxConsecutive": (c) => (c.lanes.maxConsecutive = "2"),
   "unknown mode": (c) => (c.mode = "on"),
+  "unknown voice": (c) => (c.voice = "bot"),
+  "voice not a string": (c) => (c.voice = true),
+  "unknown signing": (c) => (c.landing.signing = "gpg"),
+  "boolean signing": (c) => (c.landing.signing = true),
+  "ssh signing with the app actor": (c) => {
+    c.landing.actor = "app";
+    delete c.landing.identity;
+    c.landing.signing = "ssh";
+  },
+  "valid: owner voice": (c) => (c.voice = "owner"),
+  "valid: voice left out (default app)": (c) => delete c.voice,
+  "valid: ssh signing with the owner actor": (c) => (c.landing.signing = "ssh"),
+  "valid: signing left out (default none)": (c) => delete c.landing.signing,
+  "valid: owner voice with the app actor": (c) => {
+    c.voice = "owner";
+    c.landing.actor = "app";
+    c.landing.signing = "none";
+    delete c.landing.identity;
+  },
   "valid: squash-api landing": (c) => (c.landing.mode = "squash-api"),
   "valid: app actor without identity": (c) => {
     c.landing.actor = "app";
+    c.landing.signing = "none";
     delete c.landing.identity;
   },
   "valid: landing with only a mode": (c) => (c.landing = { mode: "merge-ff" }),
@@ -345,10 +753,60 @@ const MUTATIONS = {
   "valid: live mode": (c) => (c.mode = "live"),
   "valid: no block labels": (c) => (c.blockLabels = []),
   "valid: no aggregate checks": (c) => (c.aggregateChecks = []),
+  "valid: flakyReruns off": (c) => (c.flakyReruns = 0),
+  "valid: flakyReruns left out (default 1)": (c) => delete c.flakyReruns,
+  "valid: no deterministic check": (c) => (c.deterministicChecks = []),
+  "valid: an advisory check that is no deterministic one": (c) => c.advisoryChecks.push("Prose"),
+  "valid: deterministicChecks left out (default [])": (c) => delete c.deterministicChecks,
+  "valid: no PR gate required": (c) => (c.prChecksRequired = []),
+  "valid: prChecksRequired left out (default [])": (c) => delete c.prChecksRequired,
+  "valid: adaptive off": (c) => (c.batch.adaptive = false),
+  "valid: adaptive and startSize left out": (c) => {
+    delete c.batch.adaptive;
+    delete c.batch.startSize;
+  },
+  "valid: lanes left out (no lanes)": (c) => delete c.lanes,
+  "valid: other lane label names": (c) => (c.lanes = { hotfixLabel: "hf", baseRepairLabel: "fix" }),
+  "valid: lanes.maxConsecutive left out (no cap)": (c) => delete c.lanes.maxConsecutive,
+  "valid: lanes.maxConsecutive 1": (c) => (c.lanes.maxConsecutive = 1),
+  "valid: lanes.maxConsecutive 32": (c) => (c.lanes.maxConsecutive = 32),
+  "valid: startSize equal to maxSize": (c) => (c.batch.startSize = c.batch.maxSize),
+  "valid: startSize equal to minSize": (c) => {
+    c.batch.startSize = c.batch.minSize;
+    c.batch.windowFloor = c.batch.minSize; // the floor is at most startSize
+  },
+  "valid: windowFloor left out (default minSize)": (c) => delete c.batch.windowFloor,
+  "valid: windowFloor equal to startSize": (c) => (c.batch.windowFloor = c.batch.startSize),
+  "valid: windowFloor equal to minSize": (c) => (c.batch.windowFloor = c.batch.minSize),
+  "valid: onRed left out (default halve)": (c) => delete c.batch.onRed,
+  "valid: onRed halve": (c) => (c.batch.onRed = "halve"),
+  "valid: parallel left out (serial halves)": (c) => delete c.parallel,
+  "valid: parallel with 1 prefix": (c) => (c.parallel = { prefixes: 1 }),
+  "valid: parallel with 4 prefixes": (c) => (c.parallel = { prefixes: 4 }),
+  "valid: parallel stacked 1": (c) => (c.parallel = { prefixes: 1, stacked: 1 }),
+  "valid: parallel stacked 4": (c) => (c.parallel = { prefixes: 2, stacked: 4 }),
+  "parallel stacked 5": (c) => (c.parallel = { prefixes: 1, stacked: 5 }),
+  "parallel stacked 0": (c) => (c.parallel = { prefixes: 1, stacked: 0 }),
+  "parallel stacked without prefixes": (c) => (c.parallel = { stacked: 2 }),
+  "parallel with 5 prefixes": (c) => (c.parallel = { prefixes: 5 }),
+  "parallel with 0 prefixes": (c) => (c.parallel = { prefixes: 0 }),
+  "parallel with a fractional count": (c) => (c.parallel = { prefixes: 2.5 }),
+  "parallel without prefixes": (c) => (c.parallel = {}),
+  "parallel with an unknown key": (c) => (c.parallel = { prefixes: 2, stack: 2 }),
+  "parallel not an object": (c) => (c.parallel = 3),
   "valid: zero wait and zero retries": (c) => {
     c.batch.maxWaitMinutes = 0;
     c.infraRetries = 0;
   },
+  "valid: snapshotConcurrency left out (default 4)": (c) => delete c.snapshotConcurrency,
+  "valid: snapshotConcurrency 1 (one PR at a time)": (c) => (c.snapshotConcurrency = 1),
+  "valid: snapshotConcurrency 10": (c) => (c.snapshotConcurrency = 10),
+  "invalid: snapshotConcurrency 0": (c) => (c.snapshotConcurrency = 0),
+  "invalid: snapshotConcurrency 11": (c) => (c.snapshotConcurrency = 11),
+  "invalid: snapshotConcurrency not an integer": (c) => (c.snapshotConcurrency = 2.5),
+  "valid: inFlightSnapshot left out (default full)": (c) => delete c.inFlightSnapshot,
+  "valid: inFlightSnapshot batch": (c) => (c.inFlightSnapshot = "batch"),
+  "invalid: inFlightSnapshot unknown": (c) => (c.inFlightSnapshot = "none"),
 };
 
 for (const [name, mutate] of Object.entries(MUTATIONS)) {

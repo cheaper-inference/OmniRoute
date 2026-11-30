@@ -1,6 +1,5 @@
 import { CORS_HEADERS } from "@/shared/utils/cors";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
-import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
 import { withChatAdmission } from "@/shared/middleware/withChatAdmission";
 import { v1ResponsesInputTokensSchema } from "@/shared/validation/schemas";
 import {
@@ -13,6 +12,7 @@ import {
   tokenizerContextFromBody,
   type TokenizerContext,
 } from "@/shared/utils/tiktokenCounter";
+import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
 
 /**
  * POST /v1/responses/input_tokens — local Responses token count.
@@ -175,8 +175,10 @@ async function postHandler(request: Request): Promise<Response> {
   // Preserve the same API-key and model-policy boundary as the catch-all
   // Responses route this static route shadows. Token counting is local, but it
   // must not turn into an unauthenticated model-catalog/policy side channel.
-  const authRejection = await enforceClientApiRouteAuth(request);
-  if (authRejection) return authRejection;
+  // A valid key or a signed-in dashboard session passes, as on the catch-all
+  // route (KEA-9515).
+  const authError = await enforceClientApiRouteAuth(request);
+  if (authError) return authError;
 
   const model = record.model ?? "";
   const policy = await enforceApiKeyPolicy(request, model);

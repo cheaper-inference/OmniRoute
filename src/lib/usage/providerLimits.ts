@@ -1,5 +1,6 @@
 import { syncCodexQuotaObservation } from "@/lib/db/providers/codexAccountRecovery";
 import { syncCodexWorkspaceInfoIfNeeded } from "@/lib/usage/codexWorkspaceSync";
+import { syncCodexPlanFromUsage } from "@/lib/usage/codexPlanSync";
 import { isCompleteUsageReading } from "@/lib/usage/usageReading";
 import {
   captureCodexConnectionFence,
@@ -23,7 +24,7 @@ import {
 } from "@/lib/db/providerLimits";
 import { syncToCloud } from "@/lib/cloudSync";
 import { setQuotaCache } from "@/domain/quotaCache";
-import { buildClaudeExtraUsageConnectionUpdate } from "@/lib/providers/claudeExtraUsage";
+import { trackCapAndBuildClaudeExtraUsageUpdate } from "@/domain/claudeExtraUsageCap";
 import { clearRecoveredProviderState } from "@/sse/services/auth";
 import { hasObservedClaudeQuotaResetAfter } from "@/lib/db/quotaResetEvents";
 import {
@@ -66,6 +67,7 @@ import {
 } from "./providerLimits/quotaNormalize";
 import { getCachedLiveModelIds, refreshLiveModelIds } from "./providerLimits/liveModelIds";
 import { syncInChunksWithSpacing } from "./providerLimits/chunkedSpacingSync";
+import { ARGON_EXCLUSION, dropLegacyGemini4Exclusion } from "./providerLimits/argonExclusions";
 import {
   currentQuotaBatchEntries,
   refreshedCodexFence,
@@ -91,6 +93,7 @@ const PROVIDER_LIMITS_APIKEY_PROVIDERS = new Set([
   "minimax",
   "minimax-cn",
   "crof",
+  "mistral",
   "nanogpt",
   "nan",
   "apmix",
@@ -722,7 +725,7 @@ async function syncClaudeExtraUsageStateIfNeeded(
   connection: ProviderConnectionLike,
   usage: JsonRecord
 ): Promise<ProviderConnectionLike> {
-  const update = buildClaudeExtraUsageConnectionUpdate(connection, usage);
+  const update = trackCapAndBuildClaudeExtraUsageUpdate(connection, usage);
   if (!update) return connection;
 
   await updateProviderConnection(connection.id, update);
@@ -732,9 +735,7 @@ async function syncClaudeExtraUsageStateIfNeeded(
   };
 }
 
-const AUTO_MANAGED_ARGON_EXCLUSION_PATTERNS = ["gemini-4*", "*argon*"] as const;
-
-/** Ineligible: flag the account and append the auto-managed Argon exclusions (keeps operator ones). */
+/** Ineligible: flag the account and add the auto-managed Argon exclusion (keeps operator ones). */
 function markArgonIneligible(
   psd: Record<string, unknown>,
   nextPsd: Record<string, unknown>
@@ -745,20 +746,20 @@ function markArgonIneligible(
     changed = true;
   }
 
-  const existing = Array.isArray(psd.excludedModels)
+  const stored = Array.isArray(psd.excludedModels)
     ? psd.excludedModels.filter((m): m is string => typeof m === "string")
     : [];
-  const missing = AUTO_MANAGED_ARGON_EXCLUSION_PATTERNS.filter(
-    (pattern) => !existing.includes(pattern)
-  );
-  if (missing.length > 0) {
-    nextPsd.excludedModels = [...existing, ...missing];
+  const kept = dropLegacyGemini4Exclusion(stored);
+  const missing = !kept.includes(ARGON_EXCLUSION);
+  if (missing || kept.length !== stored.length) {
+    // Prepended: right after an operator's gemini-4* it would read as the legacy pair.
+    nextPsd.excludedModels = missing ? [ARGON_EXCLUSION, ...kept] : kept;
     changed = true;
   }
   return changed;
 }
 
-/** Eligible: flag the account and strip only the auto-managed Argon exclusions. */
+/** Eligible: flag the account and strip only the auto-managed Argon exclusion. */
 function markArgonEligible(
   psd: Record<string, unknown>,
   nextPsd: Record<string, unknown>
@@ -770,8 +771,9 @@ function markArgonEligible(
   }
 
   if (!Array.isArray(psd.excludedModels)) return changed;
-  const autoSet = new Set<string>(AUTO_MANAGED_ARGON_EXCLUSION_PATTERNS);
-  const filtered = psd.excludedModels.filter((m) => typeof m !== "string" || !autoSet.has(m));
+  const filtered = dropLegacyGemini4Exclusion(psd.excludedModels).filter(
+    (m) => m !== ARGON_EXCLUSION
+  );
   if (filtered.length !== psd.excludedModels.length) {
     nextPsd.excludedModels = filtered;
     changed = true;
@@ -1212,6 +1214,10 @@ async function fetchLiveProviderLimitsWithOptions(
         connection.providerSpecificData
       );
       if (data) connection = { ...connection, providerSpecificData: data };
+      connection = await syncCodexPlanFromUsage(connection, result.usage, (id, fields) => {
+        assertCodexOperationCurrent(connectionId);
+        return mergeConnectionProviderSpecificData(id, fields);
+      });
     }
     if (isRecord(result.usage.quotas)) {
       setQuotaCache(

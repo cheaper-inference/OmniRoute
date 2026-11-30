@@ -7,11 +7,11 @@ import {
   createComboTargetKeyGate,
   resolveKeyConnectionScope,
 } from "@/sse/services/keyConnectionScope";
-import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
 import { v1EmbeddingsSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 
 import { createEmbeddingResponse, type EmbeddingHandlerOptions } from "@/lib/embeddings/service";
+import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
 import { withInjectionGuard } from "@/middleware/promptInjectionGuard";
 import { getSpecialtyModelsResponse } from "@/app/api/v1/_shared/specialtyCatalog";
 
@@ -58,8 +58,11 @@ async function postHandler(request, context) {
   }
   const body = validation.data;
 
-  const authRejection = await enforceClientApiRouteAuth(request);
-  if (authRejection) return authRejection;
+  // Route-level auth, the same rule clientApiPolicy applies: a valid key or a
+  // signed-in dashboard session passes; with REQUIRE_API_KEY=false an invalid
+  // key degrades to anonymous (#7785, KEA-9515).
+  const authError = await enforceClientApiRouteAuth(request);
+  if (authError) return authError;
 
   // Enforce API key policies (model restrictions + budget limits)
   const policy = await enforceApiKeyPolicy(request, body.model);
