@@ -7,6 +7,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { validateConfig } from "../../../scripts/merge-queue/config.mjs";
+import { initialState, validateState } from "../../../scripts/merge-queue/contracts.mjs";
 import { readFileSync } from "node:fs";
 import { createHarness, fakeSha } from "./helpers/tick-fakes.mjs";
 
@@ -81,15 +82,20 @@ test("localConflictCheck: a composition that does not verify still stops the lan
   await h.tick();
   const f = (await h.state()).inFlight;
   dirty(h, 2);
-  // the stored candidate no longer merges #2 at its head: the composition fails
-  h.world.compositions.get(f.candidateSha).heads[1] = fakeSha("not-the-head");
+  // the stored candidate no longer merges the dirty PR (#2) at its head: the composition fails
+  const composition = h.world.compositions.get(f.candidateSha);
+  composition.heads[composition.prs.indexOf(2)] = fakeSha("not-the-head");
   h.runCi(f.candidateSha);
   await h.tick();
   assert.equal(h.world.lands.length, 0);
   const state = await h.state();
   assert.ok(
-    state.history.some((e) => /the candidate merges/.test(String(e.detail ?? ""))),
-    "the composition check names the mismatch"
+    state.history.some((e) =>
+      String(e.detail ?? "").includes(
+        `the candidate merges 1@${f.prs[0].head},2@${fakeSha("not-the-head")}`
+      )
+    ),
+    "the composition check refuses it on #2, the PR GitHub calls dirty"
   );
 });
 
@@ -147,11 +153,24 @@ test("localConflictCheck, out of flight: a check that fails keeps the label and 
     h.world.renders.at(-1).queue[0].reasons.map((r) => r.code),
     ["conflict-unconfirmed"]
   );
-  assert.ok(first.decisions.some((line) => /did not run .*bad object.*: label kept/.test(line)));
-  // the next tick checks again: a clean merge lets it in
+  assert.ok(
+    first.decisions.some(
+      (line) =>
+        line.includes("the local check did not run") && line.includes("bad object): label kept")
+    )
+  );
+  // the failed check waits one tick (no git), then runs again: a clean merge lets it in
   h.world.localMerges.set(1, "clean");
+  const second = await h.tick();
+  assert.equal((await h.state()).inFlight, null);
+  assert.equal(h.world.mergeProbes.length, 1, "no retry on the tick after the failure");
+  assert.ok(
+    second.decisions.some((line) => line.includes("failed last tick, tried again next tick"))
+  );
   await h.tick();
+  assert.equal(h.world.mergeProbes.length, 2);
   assert.deepEqual(nums((await h.state()).inFlight?.prs), [1]);
+  assert.equal((await h.state()).conflictChecked?.["1"]?.result, "clean");
 });
 
 test("localConflictCheck cost: one merge-tree per PR GitHub calls conflicting, at most 8 a tick", async () => {
@@ -178,6 +197,84 @@ test("localConflictCheck cost: one merge-tree per PR GitHub calls conflicting, a
   ]);
   const off = await measure([2, 5, 9], false);
   assert.equal(off.h.world.mergeProbes.length, 0, "the option off runs no git for conflicts");
+  assert.equal(Object.hasOwn(await off.h.state(), "conflictChecked"), false, "nor stores anything");
+});
+
+/** #1..#8 dirty on GitHub and kept out by something else (a red PR gate, or a failing check), #9 a real conflict. */
+function crowded(eightAnswer) {
+  const h = createHarness();
+  h.config.localConflictCheck = true;
+  for (let n = 1; n <= 8; n++) {
+    h.addPr(n);
+    dirty(h, n);
+    h.world.prGates.set(n, "failure");
+    h.world.localMerges.set(n, eightAnswer);
+  }
+  h.addPr(9);
+  dirty(h, 9);
+  h.world.localMerges.set(9, "conflict");
+  return h;
+}
+const probedIn = (h, from) => h.world.mergeProbes.slice(from).map((p) => p.n);
+
+test("localConflictCheck memory: a pair already checked is not checked again, so #9 gets the 2nd tick", async () => {
+  const h = crowded("clean");
+  await h.tick();
+  assert.deepEqual(probedIn(h, 0), [1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(h.gh.pulls.get(9).labels, [h.config.label], "past the cap on tick 1");
+  await h.tick();
+  assert.deepEqual(probedIn(h, 8), [9], "the 8 known pairs reuse their verdict");
+  assert.deepEqual(h.gh.pulls.get(9).labels, [], "the real conflict leaves the queue");
+  for (let i = 0; i < 3; i++) await h.tick();
+  assert.equal(h.world.mergeProbes.length, 9, "no git at all once every pair is known");
+  // a new tip is a new pair: every PR is checked again
+  h.gh.branches.set("release/v9.9.9", fakeSha("tip-moved"));
+  await h.tick();
+  assert.deepEqual(probedIn(h, 9), [1, 2, 3, 4, 5, 6, 7, 8]);
+});
+
+test("localConflictCheck memory: PRs whose check keeps failing do not starve #9 either", async () => {
+  const h = crowded(new Error("git merge-tree failed (exit 128): fatal: bad object"));
+  await h.tick();
+  assert.deepEqual(probedIn(h, 0), [1, 2, 3, 4, 5, 6, 7, 8]);
+  await h.tick();
+  assert.deepEqual(probedIn(h, 8), [9], "the failed pairs wait a tick; #9 is checked");
+  assert.deepEqual(h.gh.pulls.get(9).labels, []);
+  await h.tick();
+  assert.deepEqual(probedIn(h, 9), [1, 2, 3, 4, 5, 6, 7, 8], "then they are tried again");
+  for (let n = 1; n <= 8; n++) assert.deepEqual(h.gh.pulls.get(n).labels, [h.config.label]);
+});
+
+test("localConflictCheck memory: an entry goes with the PR's head or label", async () => {
+  const h = crowded("clean");
+  await h.tick();
+  assert.deepEqual(Object.keys((await h.state()).conflictChecked).length, 8);
+  h.gh.pulls.get(1).headSha = fakeSha("head-1-pushed");
+  h.gh.pulls.get(2).labels = [];
+  await h.tick();
+  const stored = (await h.state()).conflictChecked;
+  assert.equal(stored["2"], undefined, "label removed: forgotten");
+  assert.equal(stored["1"].head, fakeSha("head-1-pushed"), "new head: checked again");
+  assert.ok(probedIn(h, 8).includes(1));
+});
+
+test("localConflictCheck: a head that moved between the read and the fetch is no verdict", async () => {
+  const h = createHarness();
+  h.config.localConflictCheck = true;
+  h.addPr(1);
+  dirty(h, 1);
+  const real = h.modules.compose.fetchInputs;
+  h.modules.compose.fetchInputs = (input) => ({
+    ...real(input),
+    heads: { 1: fakeSha("pushed-meanwhile") },
+  });
+  const result = await h.tick();
+  assert.equal(h.world.mergeProbes.length, 0, "no merge of a head nobody read");
+  assert.equal((await h.state()).inFlight, null);
+  assert.deepEqual(h.gh.pulls.get(1).labels, [h.config.label]);
+  assert.deepEqual(prWrites(h), []);
+  const head12 = fakeSha("pushed-meanwhile").slice(0, 12);
+  assert.ok(result.decisions.some((line) => line.includes(`(fetched head ${head12}): label kept`)));
 });
 
 test("config: localConflictCheck is an optional boolean that needs landing.mode merge-ff", () => {
@@ -197,4 +294,20 @@ test("config: localConflictCheck is an optional boolean that needs landing.mode 
     validateConfig({ ...squash, localConflictCheck: false }).ok,
     validateConfig(squash).ok
   );
+});
+
+test("state.conflictChecked: validated as PR number → {head, tip, result, waited?}", () => {
+  const sha = fakeSha("x");
+  const withMap = (conflictChecked) => ({ ...initialState("release/v9.9.9"), conflictChecked });
+  const errors = (map) => validateState(withMap(map));
+  assert.deepEqual(errors({ 7: { head: sha, tip: sha, result: "clean" } }), []);
+  assert.deepEqual(errors({ 7: { head: sha, tip: sha, result: "error", waited: true } }), []);
+  for (const bad of [
+    { "07": { head: sha, tip: sha, result: "clean" } },
+    { 7: { head: "abc", tip: sha, result: "clean" } },
+    { 7: { head: sha, tip: sha, result: "maybe" } },
+    { 7: { head: sha, tip: sha, result: "error", waited: "yes" } },
+  ]) {
+    assert.ok(errors(bad).includes("conflictChecked"), JSON.stringify(bad));
+  }
 });

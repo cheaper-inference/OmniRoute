@@ -538,7 +538,10 @@ conflicting, the tick fetches its head and the base tip and runs `git merge-tree
 a conflict removes it as before, and a check that fails (any exit other than 0 or 1 with a tree, a
 head that moved, or more than 8 checks in one tick) gives `conflict-unconfirmed`: no comment,
 label kept, checked again next tick. Only the PRs GitHub reports are checked, one fetch and one
-merge-tree each.
+merge-tree each. The verdict of each head and base tip pair is kept in the state
+(`conflictChecked`, dropped with the PR's label or head): a pair already checked is not checked
+again and does not count against the 8, so a PR not checked yet gets the next tick's checks, and
+a pair whose check failed waits one tick before its retry.
 
 **Who a PR that is not eligible waits on.** For every labeled PR that is not eligible the tick
 works out who must act before it can be batched (`waitsOn` in
