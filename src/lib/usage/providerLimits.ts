@@ -147,6 +147,10 @@ const PROVIDER_LIMITS_APIKEY_PROVIDERS = new Set([
   "llmgateway",
   // Lyceum API key (lk_…) → GET /api/v2/external/billing/credits balance
   "lyceum",
+  // Groq API key → rate-limit headers on the models list
+  "groq",
+  // Vercel AI Gateway API key → GET /v1/credits balance
+  "vercel-ai-gateway",
 ]);
 const DEFAULT_PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES = 70;
 const PROVIDER_LIMITS_AUTO_SYNC_SETTING_KEY = "provider_limits_auto_sync_last_run";
