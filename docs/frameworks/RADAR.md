@@ -67,6 +67,38 @@ older forks can migrate without a broken Changelog view. Invalid feeds are inert
 entry ships with `active: false`; changing it to `true` is a separate post-merge, post-deploy
 release action and does not change `RADAR_ENABLED` or the independent feed-sync opt-in.
 
+### Severity and expiry (v3, opt-in)
+
+With the `ANNOUNCEMENT_SEVERITY_ENABLED` feature flag on (default off), the reader also understands
+a v3 representation of the same channel, published at `public/announcements/v3.json`
+(`NEWS_V3_JSON_URL` in `src/shared/utils/releaseNotes.ts`). With the flag off the dashboard reads
+only `news.json`, exactly as above, and never requests the v3 file.
+
+`parseSeverityNewsPayload()` validates the closed v3 schema:
+
+- `schemaVersion: 3`, the same item fields as v2, plus a required `severity` of `info`, `warning`
+  or `critical` and an optional `expiresAt` (ISO date-time, after `publishedAt`);
+- a `critical` entry must carry `expiresAt`; there is no blocking modal, a critical entry is a
+  highlighted, dismissible banner;
+- the same limits as v2: unique ids, credential-free HTTPS links, an allowlisted icon, English copy
+  required.
+
+Reading rules (`fetchNewsPayload()`, `listVisibleNews()`, `selectVisibleNews()`):
+
+- the v3 request is a credential-free `GET` with a byte limit (64 KiB) and a time limit (5 s);
+- a valid v3 feed is authoritative, including an empty one, so a retraction published in v3 does
+  not bring a v2 entry back; an unavailable, oversized or invalid v3 file falls back to `news.json`;
+- v2 and the former singular shape keep their behavior and read as `info`;
+- an entry is visible while `publishedAt <= now < expiresAt`; the dashboard re-evaluates at the next
+  publish or expiry instant (`nextNewsTransitionMs()`), so a time-limited announcement leaves an
+  open page without a reload or a new request;
+- Home shows one announcement, ranked by severity and then by date, skipping dismissed ids
+  (dismissal stays per id); the Changelog news tab keeps the chronological order and names each
+  entry's severity.
+
+The v3 file must keep the same ids and activation state as `news.json` (the Radar entries stay
+`active: false`); `tests/unit/news-feed-contract.test.ts` pins that.
+
 ---
 
 ## Flag: `RADAR_ENABLED` (default off)
@@ -557,6 +589,31 @@ off stays byte-identical (no auth prompt just to learn the surface doesn't exist
 once the flag is on, an unauthenticated request gets `401` before any DB read or
 write. `GET /api/radar/settings` never returns the raw supporter key regardless of
 auth state — only the masked form and a `hasSupporterKey` boolean.
+
+`GET /api/free-tier/summary` serves the free-tier catalog used by the dashboard.
+Community overlays are public, and live overlays require an authenticated caller.
+The existing totals and `perModel` honor `?excludeTosAvoid=1`. The instance's usage
+and remaining tokens are available only with authentication.
+
+- `source` gives the catalog's `kind` (`release` or `radar`), `version`,
+  `generatedAt`, and `servedAt` in UTC. For a release, `version` is `null` and
+  `generatedAt` is the release catalog's curation date.
+- `realTokens` counts eligible recurring tokens with each shared quota counted once,
+  excluding ToS-`avoid` entries. `socialGatedTokens` reports the separate total
+  behind social gates. Both use the served catalog and apply the public headline
+  rules regardless of the query filter.
+- `rowSum` contains the `row-sum-v1` method, `liveTokens`, `retiredTokens`,
+  `totalTokens`, and `retiredShare`. It adds recurring quotas row by row, including
+  eligible ended offers. `rowSumSource` identifies the feed or release calculation.
+  A missing or unsupported feed method uses the release calculation. Clients
+  should display the row sum alongside `realTokens` only when `rowSumSource`
+  matches `source.kind`.
+- `priceReference` is `{ yearlyUsd, lifetimeUsd, checkedAt }` when the served Radar
+  feed includes a valid reference. It is `null` otherwise. `checkedAt` uses
+  `YYYY-MM-DD`.
+- Each `perModel` row includes `inRelease` for membership in the shipped free-model
+  catalog and `routable` for provider membership in the local registry.
+- `activePromotions` is reserved for the promotions summary and currently returns `null`.
 
 ### How to send a promotion lead
 
