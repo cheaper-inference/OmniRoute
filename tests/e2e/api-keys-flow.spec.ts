@@ -280,11 +280,10 @@ test.describe("API keys flow", () => {
     const createDialog = page.getByRole("dialog", { name: /create api key/i });
     await expect(createDialog).toBeVisible({ timeout: UI_STABILITY_TIMEOUT_MS });
 
-    // Fill an invalid name (special characters) and submit
+    // KEA-9789: The name is validated as you type, and Create stays disabled for invalid names.
     const nameInput = createDialog.locator("input").first();
     await nameInput.fill("bad@name!");
     const createKeyButton = createDialog.getByRole("button", { name: /create api key/i });
-    await createKeyButton.click({ force: true });
 
     // The validation error must appear as an inline role="alert" message INSIDE the modal
     // (KEA-7886: the Input adapter renders it in the kit Field message slot).
@@ -295,6 +294,7 @@ test.describe("API keys flow", () => {
     // A covered element has box visibility but fails the check below because
     // pointer events and paint are blocked by the overlay div.
     await expect(inlineError).toBeInViewport();
+    await expect(createKeyButton).toBeDisabled();
 
     // No page-level error banner should appear behind the modal
     // KEA-7886: the page-level banner is the kit Alert (critical variant).

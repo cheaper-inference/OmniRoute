@@ -520,6 +520,29 @@
       "stream": "https://api.arcee.ai/api/v1/chat/completions"
     }
   },
+  "atlascloud": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.atlascloud.ai/v1/chat/completions",
+      "stream": "https://api.atlascloud.ai/v1/chat/completions"
+    }
+  },
   "auggie": {
     "format": "openai",
     "headers": {
@@ -2955,30 +2978,21 @@
       "apiKey": {
         "Accept": "text/event-stream",
         "Authorization": "Bearer <TOK>",
-        "Content-Type": "application/json",
-        "HTTP-Referer": "https://github.com/Gitlawb/openclaude",
-        "User-Agent": "OpenClaude/1.0 (<OS>; <ARCH>)",
-        "X-Title": "OpenClaude CLI"
+        "Content-Type": "application/json"
       },
       "nonStream": {
         "Authorization": "Bearer <TOK>",
-        "Content-Type": "application/json",
-        "HTTP-Referer": "https://github.com/Gitlawb/openclaude",
-        "User-Agent": "OpenClaude/1.0 (<OS>; <ARCH>)",
-        "X-Title": "OpenClaude CLI"
+        "Content-Type": "application/json"
       },
       "oauth": {
         "Accept": "text/event-stream",
         "Authorization": "Bearer <TOK>",
-        "Content-Type": "application/json",
-        "HTTP-Referer": "https://github.com/Gitlawb/openclaude",
-        "User-Agent": "OpenClaude/1.0 (<OS>; <ARCH>)",
-        "X-Title": "OpenClaude CLI"
+        "Content-Type": "application/json"
       }
     },
     "url": {
-      "nonStream": "https://opengateway.gitlawb.com/v1/xiaomi-mimo",
-      "stream": "https://opengateway.gitlawb.com/v1/xiaomi-mimo"
+      "nonStream": "https://api.twigpine.com/v1/chat/completions",
+      "stream": "https://api.twigpine.com/v1/chat/completions"
     }
   },
   "gitlawb-gmi": {
@@ -3765,25 +3779,25 @@
         "Accept": "text/event-stream",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
-        "User-Agent": "AWS-SDK-JS/3.0.0 kiro-ide/1.0.0",
+        "User-Agent": "aws-sdk-js/1.0.0 ua/2.1 os/windows#10.0.26200 lang/js md/nodejs#22.21.1 api/codewhispererstreaming#1.0.0 m/E KiroIDE-1.4.154-0bcb4e815458f5c39b1f8c7d635ca53fd12083ccc4cd729aa08fbf5e452190a6",
         "X-Amz-Target": "AmazonCodeWhispererStreamingService.GenerateAssistantResponse",
-        "X-Amz-User-Agent": "aws-sdk-js/3.0.0 kiro-ide/1.0.0"
+        "x-amz-user-agent": "aws-sdk-js/1.0.0 KiroIDE-1.4.154-0bcb4e815458f5c39b1f8c7d635ca53fd12083ccc4cd729aa08fbf5e452190a6"
       },
       "nonStream": {
         "Accept": "application/vnd.amazon.eventstream",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
-        "User-Agent": "AWS-SDK-JS/3.0.0 kiro-ide/1.0.0",
+        "User-Agent": "aws-sdk-js/1.0.0 ua/2.1 os/windows#10.0.26200 lang/js md/nodejs#22.21.1 api/codewhispererstreaming#1.0.0 m/E KiroIDE-1.4.154-0bcb4e815458f5c39b1f8c7d635ca53fd12083ccc4cd729aa08fbf5e452190a6",
         "X-Amz-Target": "AmazonCodeWhispererStreamingService.GenerateAssistantResponse",
-        "X-Amz-User-Agent": "aws-sdk-js/3.0.0 kiro-ide/1.0.0"
+        "x-amz-user-agent": "aws-sdk-js/1.0.0 KiroIDE-1.4.154-0bcb4e815458f5c39b1f8c7d635ca53fd12083ccc4cd729aa08fbf5e452190a6"
       },
       "oauth": {
         "Accept": "text/event-stream",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
-        "User-Agent": "AWS-SDK-JS/3.0.0 kiro-ide/1.0.0",
+        "User-Agent": "aws-sdk-js/1.0.0 ua/2.1 os/windows#10.0.26200 lang/js md/nodejs#22.21.1 api/codewhispererstreaming#1.0.0 m/E KiroIDE-1.4.154-9492c3444a7194d6c115c44435212ce339168ef58c44ae540a0485287185d088",
         "X-Amz-Target": "AmazonCodeWhispererStreamingService.GenerateAssistantResponse",
-        "X-Amz-User-Agent": "aws-sdk-js/3.0.0 kiro-ide/1.0.0"
+        "x-amz-user-agent": "aws-sdk-js/1.0.0 KiroIDE-1.4.154-9492c3444a7194d6c115c44435212ce339168ef58c44ae540a0485287185d088"
       }
     },
     "url": {

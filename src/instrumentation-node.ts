@@ -1006,5 +1006,13 @@ export async function registerNodejs(): Promise<void> {
     ]);
   }
 
+  // Loading the dispatcher registers the open-sse refresh-failure alert (no open-sse -> src import).
+  await import("@/lib/webhookDispatcher").catch(() =>
+    console.warn("[STARTUP] Webhook dispatcher failed to load")
+  );
+  await import("@/lib/webhooks/webhookQueue")
+    .then(({ startWebhookDeliveryWorker }) => startWebhookDeliveryWorker())
+    .catch(() => console.warn("[STARTUP] Webhook delivery worker failed to start"));
+
   markServerReady();
 }
