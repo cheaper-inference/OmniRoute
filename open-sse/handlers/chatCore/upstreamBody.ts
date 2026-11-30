@@ -29,7 +29,7 @@ import { readBodyReasoningEffort } from "../../executors/base/reasoningEffort.ts
 import { sanitizeRequestForResolvedTarget } from "../../services/targetRequestSanitizer.ts";
 import { getForcedReasoningEffort } from "../../utils/reasoningRuleContext.ts";
 import { resolveReasoningControl } from "../../utils/reasoningControl.ts";
-import { normalizeThinkingForModel } from "@/shared/constants/modelSpecs.ts";
+import { getModelSpec, normalizeThinkingForModel } from "@/shared/constants/modelSpecs.ts";
 import {
   normalizeClaudeAdaptiveThinking,
   normalizeClaudeDisabledThinkingEffort,
@@ -50,6 +50,8 @@ import {
 } from "../../services/gpt5SamplingGuard.ts";
 import { wireAdaptiveEffort } from "./adaptiveEffortWiring.ts";
 import { stripClientTierFields } from "./clientTierFieldStrip.ts";
+import { applyModelRequestDefaults } from "../../services/modelRequestDefaults.ts";
+import type { ModelRequestDefaults } from "../../config/modelRequestDefaults.ts";
 
 type LoggerLike =
   | { debug?: (...args: unknown[]) => void; warn?: (tag: string, message: string) => void }
@@ -392,16 +394,37 @@ type PrepareUpstreamBodyOptions = {
   bypassDefaultToolLimit?: boolean;
   isOpencodeClient?: boolean;
   /** Raw (pre-translation) request body — turn-scoped signals for adaptive effort (#13448). */
-  rawBody?: { messages?: unknown } | undefined;
+  rawBody?: Body | undefined;
+  modelRequestDefaultsOutputLimit?: number;
+  modelRequestDefaultsById?: ReadonlyMap<string, ModelRequestDefaults>;
   /** Incoming client request — read for the x-omniroute-effort header (#13448). */
-  clientRawRequest?: { headers?: unknown } | undefined;
+  clientRawRequest?: { headers?: unknown; body?: unknown } | undefined;
   /** Opt-in relevance-based tool selection (settings.toolDisclosure); null/absent = off. */
   toolDisclosure?: ToolDisclosureConfig | null;
   log?: LoggerLike;
 };
 
+function applySavedModelRequestDefaults(opts: PrepareUpstreamBodyOptions): Body {
+  const { translatedBody, modelToCall, provider, targetFormat, rawBody, credentials } = opts;
+  const defaults = opts.modelRequestDefaultsById?.get(modelToCall);
+  if (!provider || !defaults) return translatedBody;
+  return applyModelRequestDefaults(translatedBody, {
+    source: (opts.clientRawRequest?.body as Body | undefined) ?? rawBody,
+    provider,
+    model: modelToCall,
+    format: targetFormat,
+    defaults,
+    spec: getModelSpec(modelToCall),
+    outputLimit: opts.modelRequestDefaultsOutputLimit,
+    hasForcedReasoning: Boolean(
+      getForcedReasoningEffort(credentials) || rawBody?._omnirouteReasoningRule
+    ),
+  });
+}
+
 function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
-  const { translatedBody, modelToCall, provider, targetFormat, log } = opts;
+  const { modelToCall, provider, targetFormat, log } = opts;
+  const translatedBody = applySavedModelRequestDefaults(opts);
   // Capture intent before constraints remove unsupported fields. Removed explicit
   // choices must not turn into permission to inject automatic defaults.
   const templateKwargs =

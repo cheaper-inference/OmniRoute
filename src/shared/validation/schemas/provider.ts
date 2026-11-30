@@ -24,6 +24,7 @@ import {
 import { isValidProviderIconUrl } from "@/shared/validation/iconUrl";
 import { customJsonConfigSchema } from "@omniroute/open-sse/utils/customJson.ts";
 import { THINKING_REPLAY_MODES } from "@/shared/constants/modelCompat";
+import { modelRequestDefaultsSchema } from "@omniroute/open-sse/config/modelRequestDefaults";
 import {
   MODEL_CONCURRENCY_MAX_CAP,
   MODEL_CONCURRENCY_MAX_KEY_LENGTH,
@@ -327,6 +328,7 @@ export const providerModelMutationSchema = z.object({
   // entry (see open-sse/translator/helpers/thinkingReplayMode.ts). `null` unsets it
   // back to the default provider-derived handling.
   thinkingReplay: z.enum(THINKING_REPLAY_MODES).nullable().optional(),
+  requestDefaults: modelRequestDefaultsSchema.nullable().optional(),
   dimensions: z.number().int().positive().nullable().optional(),
   supportedInputTypes: z.array(z.string()).optional(),
   modelType: z.enum(["chat", "embedding", "image", "rerank"]).optional(),
