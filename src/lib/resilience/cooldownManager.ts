@@ -45,6 +45,8 @@ export interface CooldownLockout {
   model: string;
   reason: string;
   remainingMs: number;
+  lockedAt: string;
+  until: number;
 }
 
 export interface CooldownConnection {
@@ -139,6 +141,8 @@ function toCooldownConnection(
       model: lockout.model,
       reason: lockout.reason,
       remainingMs: lockout.remainingMs,
+      lockedAt: lockout.lockedAt,
+      until: lockout.until,
     })),
   };
 }

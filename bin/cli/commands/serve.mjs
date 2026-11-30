@@ -4,6 +4,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { platform, totalmem } from "node:os";
 import { t } from "../i18n.mjs";
+import { EXIT_CODES, exitWith } from "../output.mjs";
 import {
   writePidFile,
   cleanupPidFile,
@@ -533,14 +534,17 @@ function runWithoutRecovery(serverJs, env, memoryLimit, dashboardPort, apiPort, 
     process.exit(1);
   });
 
-  server.on("exit", (code) => {
-    if (code !== 0 && code !== null) {
-      console.error(`\x1b[31m✖ Server exited with code ${code}\x1b[0m`);
-    }
-    process.exit(code ?? 0);
+  let shuttingDown = false;
+  server.on("exit", (code, signal) => {
+    if (shuttingDown) return exitWith(EXIT_CODES.SUCCESS);
+    if (signal) return exitWith(EXIT_CODES.ERROR, `Server terminated by signal ${signal}`);
+    if (code) return exitWith(code, `Server exited with code ${code}`);
+    exitWith(code ?? EXIT_CODES.ERROR);
   });
 
   const shutdown = () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
     console.log("\n\x1b[33m⏹ Shutting down OmniRoute...\x1b[0m");
     cleanupPidFile("server");
     server.kill("SIGTERM");

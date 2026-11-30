@@ -7,7 +7,15 @@
   "appSlug": "omni-queue",
   "bases": "^release/v\\d+\\.\\d+\\.\\d+$",
   "blockLabels": ["hold", "hold-vps", "do-not-merge", "wip"],
-  "batch": { "maxSize": 12, "minSize": 1, "maxWaitMinutes": 10, "adaptive": true, "startSize": 6 },
+  "batch": {
+    "maxSize": 12,
+    "minSize": 1,
+    "maxWaitMinutes": 10,
+    "adaptive": true,
+    "startSize": 6,
+    "windowFloor": 4,
+    "onRed": "step"
+  },
   "landing": {
     "mode": "merge-ff",
     "actor": "owner",
@@ -23,15 +31,43 @@
     "Gate / Quality",
     "Merge integrity (changelog + generated skills)"
   ],
-  "advisoryChecks": ["Build (advisory)"],
+  "advisoryChecks": [
+    "Docs Lint (prose — advisory)",
+    "i18n Validation (all languages)",
+    "SonarQube",
+    "PR Coverage Comment"
+  ],
   "aggregateChecks": ["Gate / CI", "Gate / Quality"],
   "checksTimeoutMinutes": 240,
   "infraRetries": 1,
   "flakyReruns": 1,
+  "deterministicChecks": [
+    "Lint",
+    "Quality Ratchet",
+    "Docs Sync (Strict)",
+    "i18n UI Coverage",
+    "i18n Glossary (zh-CN, ko)",
+    "No new ESLint warnings",
+    "Docs Gates (fast-path)"
+  ],
+  "confirmedRetryChecks": ["Unit Tests"],
+  "reuse": { "enabled": false, "maxAgeMinutes": 120 },
+  "dependsOn": false,
   "preferGreenPrChecks": true,
   "prGreenCheck": "Gate / Quality",
   "prChecksRequired": ["Gate / CI", "Gate / Quality", "API Route Typecheck"],
-  "lanes": { "hotfixLabel": "omni-queue-hotfix", "baseRepairLabel": "omni-queue-base-repair" },
+  "lanes": {
+    "hotfixLabel": "omni-queue-hotfix",
+    "baseRepairLabel": "omni-queue-base-repair",
+    "maxConsecutive": 3
+  },
+  "parallel": {
+    "prefixes": 3,
+    "stacked": 1,
+    "secondSignal": false,
+    "elimination": false,
+    "suspectFirst": false
+  },
   "protectedPaths": [
     "**/AGENTS.md",
     "**/CLAUDE.md",
@@ -51,8 +87,14 @@
     ".github/actions/**",
     "scripts/merge-queue/**",
     "config/merge-queue/**",
-    ".mergify.yml"
+    ".mergify.yml",
+    "scripts/release/derived-refresh-*",
+    "config/quality/derived-paths/**",
+    "scripts/check/check-pr-derived-paths.mjs"
   ],
+  "protectedSurfaceFromBase": true,
   "mode": "live",
-  "voice": "owner"
+  "voice": "owner",
+  "snapshotConcurrency": 4,
+  "inFlightSnapshot": "batch"
 }

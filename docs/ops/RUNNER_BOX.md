@@ -126,6 +126,16 @@ a time, only when idle**, with the idle check and the restart in the same comman
   unit shard hit the 30-minute job limit, against ~634 s for a hosted shard, with the box at load
   17–24. The listeners were deleted. Do not turn the variable back on without listeners sized for
   a unit shard.
+- **Unit coverage needs every shard on one checkout path.** Each unit shard merges its own V8
+  coverage into a partial and the `Coverage` job folds the 16 partials
+  (`docs/architecture/QUALITY_GATES.md`, "Unit coverage: merged per shard"). A partial carries
+  no transform evidence, so `prepare-v8-coverage.mjs combine` refuses partials merged under
+  different checkout roots (`partial-checkout-roots-differ`). With the variable on, the shards of
+  a same-repository pull request run on self-hosted slots under their own `_work` paths, and the
+  `Coverage` check of every such pull request fails with that refusal. Before turning the
+  variable on, either change `ci.yml` so the unit shards stay hosted (the variable also moves the
+  Vitest job), or make partials carry the transform evidence `combine` needs to project one
+  layout onto another.
 - **Never clean `/tmp` or `_work` by hand while any runner is busy.** A
   check-then-delete with a gap between the two is how a live Build job lost its
   `_work` on 2026-08-27. The janitor does the check and the removal in one step;

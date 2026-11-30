@@ -419,6 +419,13 @@ through Copilot's built-in image tool: one Copilot turn per image (`n` 1–4), `
 only the orientation, and images returned inline (`b64_json`, or a data URL for
 `response_format: "url"`). See [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation).
 
+A Qoder PAT connection serves `qoder/imagegen` (`if/imagegen`) through a Qoder cloud agent, with
+up to 3 reference images of 5 MiB each. The caller's prompt is passed to that agent as its
+instruction, and the agent runs with the operator's Qoder PAT. Anyone whose API key can reach this
+model can therefore steer an agent on the operator's Qoder account (prompt injection). Expose it only
+to trusted keys: restrict the other keys with `allowedConnections` so they cannot reach the Qoder
+connection.
+
 ```bash
 # List all image models
 GET /v1/images/generations
@@ -1669,6 +1676,11 @@ credential gets `403` there too; `omniroute sync import` sends the local CLI cre
 the persisted values drive the automatic pruning after every backup). Listing (`GET`) and creating
 a manual backup (`PUT`) keep ordinary management auth.
 
+The one exception to "every stored credential" is the secret of a system-owned API key
+(`source = "system"`): the two database downloads replace it with a non-secret marker, and the
+settings JSON export leaves the key out. Restoring a downloaded file therefore leaves system keys
+unusable; restoring a server backup by id (`POST /api/db-backups`) keeps them.
+
 ### Cloud Sync
 
 | Endpoint               | Method  | Description           |
@@ -1816,6 +1828,14 @@ uses (`npm`, `source` or `docker-compose`).
   HTTP fallback), cached with the same 10-minute TTL as `latest`. `latest` is always present
   (falls back to the `latest` field, then `"unavailable"`); `next`, `nightly` and `lts` appear
   only when that dist-tag exists. A `Cache-Control: no-cache` request refreshes both lookups.
+
+With `MANAGED_UPDATE_ROLLBACK_ENABLED` on, `GET /api/system/version?operationId=<uuid>` returns the
+durable verdict of a managed update instead (management auth, `Cache-Control: no-store`; 400 for a
+malformed id, 404 for an unknown one). `status` is `running`, `updated`, `rolled-back`,
+`manual-recovery` or `unsupported`, with `phase`, the two versions, `runningVersion`, and, for
+`manual-recovery`, `snapshotPath` and `recovery.steps`. The matching `POST` answers `202` with that
+`operationId` when the host is in scope (global npm install on Linux under the CLI-managed service);
+otherwise it behaves as before. See `docs/guides/CLI-INTEGRATIONS.md` for the flow and its limits.
 
 The channel model (`latest` = v3 until the 4.0 GA, `next` = rc, `nightly` = `develop` builds,
 `lts` = v3 patches after the 4.0 GA) is described in `docs/ops/RELEASE_STRATEGY.md`.

@@ -28,7 +28,7 @@ test("release acceptance uses the repository's supported development runtime and
 test("the exact npm version participates in dependency cache identity", () => {
   const cache = action.runs.steps.find((step: { id?: string }) => step.id === "node-modules");
   assert.match(cache.with.key, /steps\.npm\.outputs\.version/);
-  assert.match(cache.with.key, /node-modules-v3-/);
+  assert.match(cache.with.key, /node-modules-ignore-scripts-v1-/);
   assert.ok(cache.with.key.includes("scripts/ci/verify-ci-install.mjs"));
   const bootstrap = action.runs.steps.findIndex((step: { id?: string }) => step.id === "npm");
   const restore = action.runs.steps.findIndex(
@@ -117,9 +117,9 @@ for (const fixture of [
       const calls = readFileSync(join(dir, "calls"), "utf8").trim();
       assert.equal(calls ? calls.split("\n").length : 0, fixture.installs);
       if (fixture.installs) {
-        const expected = ["install --global npm@11.15.0 --no-audit --no-fund"];
+        const expected = ["install --global npm@11.15.0 --ignore-scripts --no-audit --no-fund"];
         if (fixture.initial === "10.9.7") {
-          expected.unshift("install --global npm@10.9.8 --no-audit --no-fund");
+          expected.unshift("install --global npm@10.9.8 --ignore-scripts --no-audit --no-fund");
         }
         assert.deepEqual(calls.split("\n"), expected.slice(0, fixture.installs));
       }

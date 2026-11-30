@@ -44,17 +44,20 @@ describe("#17028 SiliconFlow pay-as-you-go model protection", () => {
     // (openrouter/google/gemma-4-31b-it:free); retired rows stay as discontinued. Live recurring
     // pools 34 → 26: the retired pools (mistral, nara, navy, llm7, bluesminds, arcee-free,
     // huggingface, huggingchat) no longer count.
-    // #19940 adds five verified Gemini Flash free-tier IDs: 466 to 471.
+    // 466 → 507: E1a adds sourced recurring quotas for seven existing providers.
+    // Added identities: Zylo 10 + Requesty 5 + Routeway 7 + Twigpine 1 + Onomeo 4 + DGrid 1 + Naga 13.
+    // Seven new recurring pools: 25 → 32.
+    // #19940 adds five Gemini model IDs to the existing Gemini pool (507 → 512).
     // Pin identities as well as the total so unrelated replacement is visible.
     const identities = FREE_MODEL_BUDGETS.map((row) => `${row.provider}/${row.modelId}`).sort();
-    assert.equal(new Set(identities).size, 471);
+    assert.equal(new Set(identities).size, 512);
     assert.equal(
       createHash("sha256").update(identities.join("\n")).digest("hex"),
-      "d9758b9bd9035570ebec8473060dc7d3c980dffa297530865d4052ff5970c33f"
+      "aedd4f61fae8c9304b850b460bc5b233de96dd0e754cdb01b824072446696024"
     );
-    assert.equal(totals.modelCount, 471);
+    assert.equal(totals.modelCount, 512);
     // #19385 preserves UncloseAI's retired row for history and removes its live keyless pool.
-    assert.equal(totals.poolCount, 25);
+    assert.equal(totals.poolCount, 32);
     assert.equal(totals.uncappedProviders.includes("siliconflow"), false);
   });
 
