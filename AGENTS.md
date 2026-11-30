@@ -144,6 +144,9 @@ Documentation must describe verified behavior, not plausible behavior.
 5. Edit only the English source. Never commit `docs/i18n/**` mirrors, `llm.txt` mirrors or
    `.i18n-state.json` in a feature PR: the translation wave (`/i18n-waves`, `docs/i18n-*`
    branches) and the release rewrite them (`docs/guides/I18N.md`).
+   As an exception, when a PR changes the root `llm.txt`, the PR gate requires running
+   `node scripts/i18n/sync-llm-mirrors.mjs` and committing its `llm.txt` copies in the same PR,
+   with all other translations still left to the translation wave and release.
 
 ---
 
@@ -290,7 +293,7 @@ also needs `protected-approved`, which is the owner's decision per PR. Never pus
 
 Only the `derived-refresh-autoland` workflow may apply the `omni-queue` label automatically.
 It labels only the `chore/derived-refresh` robot PR when `DERIVED_REFRESH_AUTOLAND` is `true`.
-Every changed file must belong to a derived family and have an unprotected path.
+Every changed path must be unprotected. Files must belong to a derived family or be `README.md` with only digits changed outside link and image targets (except same-document anchors), inline code and fenced code blocks, version numbers, and mixed alphanumeric tokens of at least 16 characters.
 Any open `release-freeze` issue blocks labeling. An open `base-red` issue blocks its target base.
 `Gate / CI` and `Gate / Quality` must pass on the current head.
 Every other label application requires the owner's approval for that PR.

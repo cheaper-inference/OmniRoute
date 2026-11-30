@@ -1,0 +1,1 @@
+- **fix(qwen):** Hetzner Qwen 3.8 gets the right reasoning-effort levels and vision/context caps. (thanks @anojndr)

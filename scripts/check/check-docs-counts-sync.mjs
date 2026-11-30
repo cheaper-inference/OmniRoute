@@ -1309,7 +1309,16 @@ const FREE_PROVIDER_COUNT_DOCS = [
 function freeCatalogCountClaims(f, claim) {
   const p = f.freeProviders ?? {};
   return [
-    [p.total, "providers with free access", /(\d+) (?:providers )?with free access\b/gi],
+    [
+      p.total,
+      "providers with free access",
+      // "50 with free access" (README, guides) and the reference's bold label
+      // "**Providers with free access** (50 today: 43 with an API key, …)": one capture group,
+      // so the release refresh rewrites the total in both forms. The second form is anchored on
+      // the API-key count that follows it, not on a lookbehind, which keeps the match linear and
+      // leaves "**Catalog rows with free access** (214 today: …)" out.
+      /\b(\d+)(?: (?:providers )?with free access\b| today: \d+ with an API key\b)/gi,
+    ],
     [p.apiKey, "free providers with an API key", /(\d+) with an API key\b/gi],
     [p.keyless, "free providers without a key", /(\d+) without a key\b/gi],
     [p.toolAccount, "free providers through a tool account", /(\d+) through a tool account\b/gi],

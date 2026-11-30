@@ -4,6 +4,9 @@
   "profiles": {
     "ci": {
       "checkName": "Gate / CI",
+      "independentAdvisories": {
+        "sonarqube": "Optional external scan governed by SONARQUBE_ENABLED and service credentials. Its result is reported in CI Dashboard."
+      },
       "jobs": {
         "changes": {
           "when": "always",
@@ -249,7 +252,7 @@
           ]
         },
         "test-e2e": {
-          "when": "full-code-e2e",
+          "when": "e2e-surface",
           "disposition": "required",
           "domains": [
             "build",
@@ -267,7 +270,7 @@
           ]
         },
         "test-integration": {
-          "when": "full-code",
+          "when": "code",
           "disposition": "required",
           "domains": [
             "build",
@@ -282,6 +285,11 @@
             "ui",
             "workflow"
           ]
+        },
+        "test-doc-pinned": {
+          "when": "pr-without-code",
+          "disposition": "required",
+          "domains": ["docs", "i18n"]
         },
         "test-security": {
           "when": "code",
@@ -322,24 +330,6 @@
           "when": "full-code",
           "disposition": "advisory",
           "reason": "Existing protocol E2E advisory policy, issue #10049; not counted as required PASS.",
-          "domains": [
-            "build",
-            "catalog",
-            "cli",
-            "core",
-            "db",
-            "i18n",
-            "provider",
-            "routing",
-            "tests",
-            "ui",
-            "workflow"
-          ]
-        },
-        "sonarqube": {
-          "when": "code",
-          "disposition": "advisory",
-          "reason": "Optional external service, governed by SONARQUBE_ENABLED and service credentials.",
           "domains": [
             "build",
             "catalog",
