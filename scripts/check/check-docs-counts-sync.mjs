@@ -1214,6 +1214,19 @@ function assembleChecks(facts) {
 
 const finiteOrUndefined = (value) => (Number.isFinite(value) ? value : undefined);
 
+// A figure printed the way the formatter prints its own value follows the formatter: the plan
+// rewrites it as soon as the live value gets another label, even while validation still accepts
+// the old one. A figure with a hand-picked precision is left to the drift and paired-figure rules.
+function canonicalLabelEdit(claim, live) {
+  const isShare = claim.key === "retiredShare";
+  const format = isShare ? (value) => `${value.toFixed(1)}%` : formatTokenHeadline;
+  const to = format(live);
+  if (to === claim.text || format(claim.value) !== claim.text) return null;
+  // The locator's span covers the digits. Match the full literal, including its unit and "~".
+  const start = isShare ? claim.start : claim.start - 1;
+  return { start, end: start + claim.text.length, to };
+}
+
 function planFreeTokenEdits(content, totals) {
   const claims = locateFreeTokenClaims(content);
   const staleSteady = claims.filter(
@@ -1224,6 +1237,11 @@ function planFreeTokenEdits(content, totals) {
   for (const c of claims) {
     const live = FREE_TOKEN_TOTAL_OF[c.key](totals);
     if (!Number.isFinite(live)) continue;
+    const relabeled = canonicalLabelEdit(c, live);
+    if (relabeled) {
+      edits.push(relabeled);
+      continue;
+    }
     // When the real figure needs a rewrite, refresh its partner too if it rounds differently,
     // even when the validation margin still accepts the old total.
     const refreshPartner =
