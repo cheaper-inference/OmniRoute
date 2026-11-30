@@ -50,8 +50,8 @@ test(
   () => {
     const steps = workflow.jobs["test-unit"].steps;
     const collect = steps.find((step) => step.name?.endsWith("with V8 coverage"))!;
-    assert.match(collect.run!, /npx c8 --merge-async/);
-    assert.match(collect.run!, /--temp-directory=coverage-shard/);
+    assert.doesNotMatch(collect.run!, /\bc8\b/);
+    assert.match(collect.run!, /NODE_V8_COVERAGE="\$GITHUB_WORKSPACE\/coverage-shard"/);
     assert.match(collect.run!, /npm run test:unit:ci:shard/);
     assert.doesNotMatch(collect.run!, /\|\| true|exit 0|--exclude=src/);
     const packageIndex = steps.findIndex(

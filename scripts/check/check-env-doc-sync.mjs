@@ -390,6 +390,8 @@ const CI_SCRIPT_INPUTS = new Map([
     new Set(["OMNIROUTE_CI_SYNC_TSX_CACHE", "TMPDIR"]),
   ],
   [path.join("scripts", "ci", "native-worker-v8-layout.mjs"), new Set(["NODE_V8_COVERAGE"])],
+  // Verification threads of the coverage preparer; 1 forces the serial path.
+  [path.join("scripts", "ci", "prepare-v8-coverage.mjs"), new Set(["V8_PREPARE_WORKERS"])],
   [
     path.join("scripts", "check", "migration-commutation.ts"),
     new Set(["NODE_V8_COVERAGE", "OMNIROUTE_CI_SYNC_TSX_CACHE"]),
@@ -399,6 +401,11 @@ const CI_SCRIPT_INPUTS = new Map([
   [
     path.join("scripts", "release", "derived-refresh-autoland.mjs"),
     new Set(["DERIVED_REFRESH_AUTOLAND", "DERIVED_REFRESH_READ_TOKEN"]),
+  ],
+  // The nightly refresh reads reach metrics with a repository variable and a read-only secret.
+  [
+    path.join("scripts", "release", "reach-facts.mjs"),
+    new Set(["TRACKER_EXPORT_READ_TOKEN", "TRACKER_EXPORT_REPOSITORY"]),
   ],
 ]);
 
