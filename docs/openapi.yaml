@@ -7309,6 +7309,13 @@ paths:
           schema:
             type: string
             enum: [authorize, callback, refresh, status]
+        - name: mode
+          in: query
+          required: false
+          description: "Only for provider claude + action authorize: `setup_token` returns the authorize data of the claude setup-token OAuth (single user:inference scope, fixed manual redirect). Any other value is a 400 invalid_mode; omitted keeps the legacy flow."
+          schema:
+            type: string
+            enum: [setup_token]
       responses:
         "200":
           description: OAuth flow response

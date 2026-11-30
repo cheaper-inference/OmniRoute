@@ -338,3 +338,31 @@ test("splitClaudePastedCode accepts code#state or code, and rejects mismatches",
   assert.deepEqual(oauth.splitClaudePastedCode("co de", STATE), { error: "invalid_code" });
   assert.deepEqual(oauth.splitClaudePastedCode("a".repeat(513), STATE), { error: "invalid_code" });
 });
+
+test("an upstream response above 64 KB is upstream_unavailable and is cut while streaming", async () => {
+  let written = 0;
+  handler = (_req, res) => {
+    res.writeHead(200, { "content-type": "application/json" });
+    const timer = setInterval(() => {
+      if (res.destroyed || res.writableEnded || written > 50 * 1024 * 1024) {
+        clearInterval(timer);
+        if (!res.destroyed) res.end();
+        return;
+      }
+      written += 16 * 1024;
+      res.write(Buffer.alloc(16 * 1024, 0x20));
+    }, 1);
+  };
+  assert.equal(await kindOf(exchange), "upstream_unavailable");
+  assert.ok(written < 10 * 1024 * 1024, "did not buffer the whole body");
+});
+
+test("a tiny positive expires_in is not trusted (fallback to 365 days)", async () => {
+  handler = (_req, res) => {
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({ access_token: TOKEN, expires_in: 1e-300 }));
+  };
+  const t = Date.now();
+  const r = await exchange();
+  assert.ok(Math.abs(Date.parse(r.expiresAt) - (t + 365 * 86_400_000)) < 10_000);
+});

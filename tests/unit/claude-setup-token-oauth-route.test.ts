@@ -351,3 +351,70 @@ test("no code, verifier, state, token or upstream body in logs, responses or aud
     assert.ok(!db.includes(s), `database holds ${s.slice(0, 6)}`);
   }
 });
+
+// ── abuse guards ──────────────────────────────────────────────────────────
+
+test("a chunked body without Content-Length is cut at 8 KB (413)", async () => {
+  const fixture = await buildApiKeyConnectionsFixture();
+  const bearer = `Bearer ${fixture.zeroConnections.apiKey.key}`;
+  const chunk = new TextEncoder().encode("x".repeat(1024));
+  let sent = 0;
+  const stream = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (sent >= 64) return controller.close();
+      sent++;
+      controller.enqueue(chunk);
+    },
+  });
+  const res = await route.POST(
+    new Request("http://localhost/api/v1/me/connections/claude/setup-token", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: bearer },
+      body: stream,
+      duplex: "half",
+    } as RequestInit)
+  );
+  assert.equal(res.status, 413);
+  assert.ok(sent < 64, "the stream was not read to the end");
+  assert.equal(upstreamHits.length, 0);
+});
+
+test("per-key rate limit: the 11th exchange in a minute is a 429 and never reaches upstream", async () => {
+  const fixture = await buildApiKeyConnectionsFixture();
+  const bearer = `Bearer ${fixture.zeroConnections.apiKey.key}`;
+  respond = (res) => (res.writeHead(400), res.end("{}"));
+  const statuses: number[] = [];
+  for (let i = 0; i < 11; i++) statuses.push((await post(goodBody(), bearer)).status);
+  assert.deepEqual(statuses, [...Array(10).fill(400), 429]);
+  assert.equal(upstreamHits.length, 10);
+  const limited = await post(goodBody(), bearer);
+  assert.equal(limited.status, 429);
+  assert.deepEqual(await limited.json(), { error: "rate_limited" });
+  assert.ok(limited.headers.get("Retry-After"));
+  // another key is not affected
+  const other = await buildApiKeyConnectionsFixture();
+  assert.equal((await post(goodBody(), `Bearer ${other.zeroConnections.apiKey.key}`)).status, 400);
+});
+
+test("global cap on exchanges in flight: the excess gets 429 without hitting upstream", async () => {
+  const held: http.ServerResponse[] = [];
+  respond = (res) => {
+    held.push(res);
+  };
+  const keys: string[] = [];
+  for (let i = 0; i < 10; i++) {
+    const k = await apiKeysDb.createApiKey(`inflight-${i}`, "machine1234567890", ["self:usage"]);
+    keys.push(k.key);
+  }
+  const pending = keys.map((k) => post(goodBody(), `Bearer ${k}`));
+  // wait until the stub holds the 8 admitted requests and the 2 others were refused
+  for (let i = 0; i < 100 && held.length < 8; i++) await new Promise((r) => setTimeout(r, 20));
+  assert.equal(held.length, 8);
+  assert.equal(upstreamHits.length, 8);
+  for (const res of held) {
+    res.writeHead(400);
+    res.end("{}");
+  }
+  const statuses = (await Promise.all(pending)).map((r) => r.status).sort();
+  assert.deepEqual(statuses, [400, 400, 400, 400, 400, 400, 400, 400, 429, 429]);
+});

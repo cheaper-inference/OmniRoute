@@ -9,6 +9,7 @@ import {
 import {
   ClaudeSetupTokenExchangeError,
   exchangeClaudeSetupTokenCode,
+  readBodyTextCapped,
   splitClaudePastedCode,
 } from "@/lib/oauth/utils/claudeSetupTokenOAuth";
 
@@ -29,6 +30,38 @@ function authError(status = 401) {
 const MAX_BODY_BYTES = 8 * 1024;
 const MAX_STATE_LENGTH = 256;
 const VERIFIER_REGEX = /^[A-Za-z0-9._~-]{43,128}$/;
+
+/**
+ * Abuse guard for the upstream call (the portal also rate-limits, but a caller can hit
+ * this API directly): per-key budget plus a global cap on exchanges in flight, so one
+ * key cannot get the egress IP throttled for every other user. In-process, like the
+ * writer lock (single-instance deployment).
+ */
+const RATE_WINDOW_MS = 60_000;
+const RATE_MAX_PER_KEY = 10;
+const MAX_IN_FLIGHT = 8;
+const attemptsByKey = new Map<string, number[]>();
+let inFlight = 0;
+
+function takeAttempt(keyId: string, now = Date.now()): boolean {
+  for (const [id, times] of attemptsByKey) {
+    const fresh = times.filter((t) => now - t < RATE_WINDOW_MS);
+    if (fresh.length) attemptsByKey.set(id, fresh);
+    else attemptsByKey.delete(id);
+  }
+  const times = attemptsByKey.get(keyId) ?? [];
+  if (times.length >= RATE_MAX_PER_KEY || inFlight >= MAX_IN_FLIGHT) return false;
+  times.push(now);
+  attemptsByKey.set(keyId, times);
+  return true;
+}
+
+function tooManyRequests() {
+  return NextResponse.json(
+    { error: "rate_limited" },
+    { status: 429, headers: { "Retry-After": String(RATE_WINDOW_MS / 1000) } }
+  );
+}
 
 function payloadTooLarge() {
   return NextResponse.json({ error: "payload_too_large" }, { status: 413 });
@@ -71,8 +104,9 @@ export async function POST(request: Request) {
 
   let rawBody: unknown;
   try {
-    const text = await request.text();
-    if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) return payloadTooLarge();
+    // Streamed read with a hard cap: a chunked body without Content-Length is cut at 8 KB.
+    const text = await readBodyTextCapped(request.body, MAX_BODY_BYTES);
+    if (text === null) return payloadTooLarge();
     rawBody = JSON.parse(text);
   } catch {
     return invalidRequest("invalid_body");
@@ -93,7 +127,10 @@ export async function POST(request: Request) {
   const split = splitClaudePastedCode(code, state);
   if ("error" in split) return invalidRequest(split.error);
 
+  if (!takeAttempt(metadata.id)) return tooManyRequests();
+
   let exchanged: { accessToken: string; expiresAt: string };
+  inFlight++;
   try {
     exchanged = await exchangeClaudeSetupTokenCode({ code: split.code, codeVerifier, state });
   } catch (error) {
@@ -106,6 +143,8 @@ export async function POST(request: Request) {
     // Generic message only: never log the body, Bearer key, code or token.
     console.error("POST /api/v1/me/connections/claude/setup-token exchange error");
     return NextResponse.json({ error: "upstream_unavailable" }, { status: 502 });
+  } finally {
+    inFlight--;
   }
 
   try {

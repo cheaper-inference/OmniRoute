@@ -16,8 +16,9 @@ export const CLAUDE_SETUP_TOKEN_MODE = "setup_token";
 
 const EXCHANGE_TIMEOUT_MS = 15_000;
 const DEFAULT_EXPIRES_IN_SECONDS = 365 * 24 * 60 * 60;
+const MIN_EXPIRES_IN_SECONDS = 3600;
 const MAX_EXPIRES_IN_SECONDS = 10 * 365 * 24 * 60 * 60;
-const MAX_RESPONSE_CHARS = 64 * 1024;
+const MAX_RESPONSE_BYTES = 64 * 1024;
 const MAX_CODE_LENGTH = 512;
 
 export function buildClaudeSetupTokenAuthUrl(state: string, codeChallenge: string): string {
@@ -115,9 +116,40 @@ export interface ExchangeClaudeSetupTokenInput {
   timeoutMs?: number;
 }
 
+/**
+ * Read a body as UTF-8 text, aborting as soon as it exceeds `maxBytes`
+ * (returns null; the rest of the stream is cancelled, never buffered).
+ */
+export async function readBodyTextCapped(
+  body: ReadableStream<Uint8Array> | null,
+  maxBytes: number
+): Promise<string | null> {
+  if (!body) return "";
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => undefined);
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
 function expiresAtFrom(expiresIn: unknown): string {
   const seconds =
-    typeof expiresIn === "number" && Number.isFinite(expiresIn) && expiresIn > 0
+    typeof expiresIn === "number" &&
+    Number.isFinite(expiresIn) &&
+    expiresIn >= MIN_EXPIRES_IN_SECONDS
       ? Math.min(expiresIn, MAX_EXPIRES_IN_SECONDS)
       : DEFAULT_EXPIRES_IN_SECONDS;
   return new Date(Date.now() + seconds * 1000).toISOString();
@@ -134,7 +166,7 @@ export async function exchangeClaudeSetupTokenCode(
   input: ExchangeClaudeSetupTokenInput
 ): Promise<{ accessToken: string; expiresAt: string }> {
   let status: number;
-  let text: string;
+  let text: string | null;
   try {
     const response = await fetch(resolveClaudeOAuthTokenUrl(), {
       method: "POST",
@@ -152,7 +184,7 @@ export async function exchangeClaudeSetupTokenCode(
       signal: AbortSignal.timeout(input.timeoutMs ?? EXCHANGE_TIMEOUT_MS),
     });
     status = response.status;
-    text = status === 200 ? await response.text() : "";
+    text = status === 200 ? await readBodyTextCapped(response.body, MAX_RESPONSE_BYTES) : "";
     // Release the connection without reading an error body we never use.
     if (status !== 200) await response.body?.cancel().catch(() => undefined);
   } catch {
@@ -162,7 +194,7 @@ export async function exchangeClaudeSetupTokenCode(
   if (status >= 400 && status < 500 && status !== 408 && status !== 429) {
     throw new ClaudeSetupTokenExchangeError("invalid_grant");
   }
-  if (status !== 200 || text.length > MAX_RESPONSE_CHARS) {
+  if (status !== 200 || text === null) {
     throw new ClaudeSetupTokenExchangeError("upstream_unavailable");
   }
 
