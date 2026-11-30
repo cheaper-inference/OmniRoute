@@ -96,7 +96,7 @@ const DAY_MS = 24 * 60 * 60_000;
 /** First instant (ms) of UTC day "YYYY-MM-DD"; throws ArchiveRangeError on anything else. */
 function dayStart(day, flag) {
   const text = String(day ?? "");
-  const ms = /^\d{4}-\d{2}-\d{2}$/.test(text) ? Date.parse(text + "T00:00:00.000Z") : NaN;
+  const ms = /^\d{4}-\d{2}-\d{2}$/.test(text) ? Date.parse(text + "T00:00:00.000Z") : Number.NaN;
   if (Number.isNaN(ms) || new Date(ms).toISOString().slice(0, 10) !== text) {
     throw new ArchiveRangeError(
       flag + " must be a UTC day as YYYY-MM-DD, got " + JSON.stringify(text)

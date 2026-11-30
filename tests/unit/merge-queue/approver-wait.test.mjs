@@ -23,7 +23,9 @@ import { recordTickFailure, trackStall } from "../../../scripts/merge-queue/tick
 import { APP_BOT, BASE, createHarness, fakeSha } from "./helpers/tick-fakes.mjs";
 
 const { evaluateEligibility, waitsOn } = eligibility;
-const config = { ...loadConfig(), mode: "live" };
+// protectedSurfaceFromBase pinned to today's rule (the PR's file list): these fixtures build PR
+// snapshots without landingFiles; protected-surface-three-dot.test.mjs covers the shipped true.
+const config = { ...loadConfig(), mode: "live", protectedSurfaceFromBase: false };
 const APPROVER = config.approvers[0];
 const HEAD = "1".repeat(40);
 const NOW = "2026-11-13T12:00:00.000Z";

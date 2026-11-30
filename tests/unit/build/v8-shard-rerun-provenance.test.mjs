@@ -486,7 +486,7 @@ test("the selection receipt is produced, consumed and archived under the coverag
   const receiptPath = "coverage/coverage-selection.json";
   assert.match(
     selection?.run || "",
-    /mkdir -p coverage[\s\S]*node scripts\/ci\/select-v8-coverage\.mjs coverage\/coverage-selection\.json 8/
+    /mkdir -p coverage[\s\S]*node scripts\/ci\/select-v8-coverage\.mjs coverage\/coverage-selection\.json 16 partial/
   );
   assert.ok(merge.run.includes(receiptPath), "prepare must consume the archived receipt");
   const paths = upload.with.path
@@ -525,5 +525,8 @@ test("the producer initializes and packages one exclusive runtime cache around t
     /init-cache "\$TMPDIR" "\$TEST_SHARD" "\$GITHUB_SHA" "\$GITHUB_RUN_ID" "\$GITHUB_RUN_ATTEMPT"/
   );
   assert.match(pack.run, /"\$GITHUB_WORKSPACE" "\$TMPDIR"$/);
-  assert.deepEqual(unit.strategy.matrix.shard, [1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(
+    unit.strategy.matrix.shard,
+    Array.from({ length: 16 }, (_, i) => i + 1)
+  );
 });
