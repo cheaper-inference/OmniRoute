@@ -50,6 +50,7 @@ import * as bodyRetryPause from "./rateLimitManager/bodyRetryPause";
 import { errorRateLimit, logRateLimit, warnRateLimit } from "./rateLimitManager/log";
 import { toNumber } from "../utils/numeric.ts";
 import type { ConnectionRateLimitOverrides } from "@/lib/db/providers/columns";
+import { isConnectionCoolingDisabled } from "@/lib/db/providers/rateLimit";
 import {
   getExecutorTimeoutMs,
   resolveConnectionTimeoutMs,
@@ -762,9 +763,11 @@ export async function withRateLimit(
     LEGACY_RATE_LIMIT_QUEUE_TIMEOUT_CODE
   );
   if (!queueWaitDisabled && queueRemainingMs <= 0) throw queueTimeoutErr;
-  const pauseErr = queueWaitDisabled
-    ? null
-    : bodyRetryPause.checkLimiterPause(limiter, queueRemainingMs, `${provider}/${model ?? ""}`);
+  // #2997: an opted-out connection is never held back by a remembered upstream pause.
+  const pauseErr =
+    queueWaitDisabled || isConnectionCoolingDisabled(connectionId)
+      ? null
+      : bodyRetryPause.checkLimiterPause(limiter, queueRemainingMs, `${provider}/${model ?? ""}`);
   if (pauseErr) throw pauseErr;
   const timeoutPromise = new Promise<never>((_, reject) => {
     if (queueWaitDisabled) return; // sentinel: never fires
@@ -915,6 +918,8 @@ export async function withRateLimit(
  */
 export function updateFromHeaders(provider, connectionId, headers, status, model = null) {
   if (!enabledConnections.has(connectionId)) return;
+  // #2997 follow-up: an opted-out connection is never paused by upstream rate-limit hints.
+  if (isConnectionCoolingDisabled(connectionId)) return;
   if (!headers) return;
 
   const plainHeaders = toPlainHeaders(headers);
@@ -1268,6 +1273,7 @@ export function updateFromResponseBody(
   requestedModel = null
 ) {
   if (!enabledConnections.has(connectionId)) return;
+  if (isConnectionCoolingDisabled(connectionId)) return;
 
   const { retryAfterMs, reason } = parseRetryAfterFromBody(responseBody);
 

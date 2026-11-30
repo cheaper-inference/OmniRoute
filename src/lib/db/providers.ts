@@ -46,6 +46,7 @@ import { isMicrosoftDesignerWebRetiredProviderId } from "@/shared/constants/desi
 import { reconcileCodexUsageHistory } from "./providers/usageIdentityReconciliation";
 import { isRuntimeRetiredProviderId } from "@/shared/constants/providerRetirement";
 import { applyCodexChildCooldownClearOnUpdate } from "./providers/codexAccountState";
+import { stripTransientCoolingForOptOut } from "./providers/coolingOptOut";
 import { sameM365Account } from "@/lib/providers/m365Identity";
 
 import {
@@ -1095,7 +1096,9 @@ function buildMergedConnectionUpdate(
       }
     );
   }
-  return merged;
+  // #2997: an opted-out connection never persists transient cooling, whichever
+  // writer produced it; enabling the flag also clears what was already there.
+  return stripTransientCoolingForOptOut(merged);
 }
 
 export async function updateProviderConnection(
@@ -1330,6 +1333,9 @@ export {
   clearStaleCrashCooldowns,
   formatResetCountdown,
   isConnectionRateLimited,
+  isConnectionCoolingDisabled,
+  clearCoolingForOptedOutConnections,
+  invalidateCoolingOptOutCache,
   getRateLimitedConnections,
   clearConnectionErrorIfUnchanged,
 } from "./providers/rateLimit";

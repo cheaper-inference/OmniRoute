@@ -652,11 +652,18 @@ export async function registerNodejs(): Promise<void> {
   // Terminal states (banned / expired / credits_exhausted) are intentionally kept.
   // See: https://github.com/cheaper-inference/OmniRoute/issues/3625 (Part A)
   try {
-    const { clearStaleCrashCooldowns } = await import("@/lib/db/providers");
+    const { clearStaleCrashCooldowns, clearCoolingForOptedOutConnections } =
+      await import("@/lib/db/providers");
     const { cleared } = clearStaleCrashCooldowns();
     if (cleared > 0) {
       console.log(
         `[STARTUP] Cleared ${cleared} stale transient connection cooldown(s) from prior crash (#3625)`
+      );
+    }
+    const optedOut = clearCoolingForOptedOutConnections().cleared;
+    if (optedOut > 0) {
+      console.log(
+        `[STARTUP] Cleared transient cooling on ${optedOut} disableCooling connection(s)`
       );
     }
   } catch (err: unknown) {
