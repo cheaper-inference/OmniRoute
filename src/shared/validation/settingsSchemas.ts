@@ -26,6 +26,7 @@ import {
 // this schema is reachable from client components (dashboard onboarding wizard), and
 // routeGuard drags in server runtime (→ ioredis) that breaks the client/CLI build.
 import { isSpawnCapableBypassPrefix } from "@/shared/constants/spawnCapablePrefixes";
+import { corsOriginsSchema } from "@/shared/validation/corsOrigins";
 import { isHttpUrl } from "@/shared/validation/schemas/misc";
 import {
   BANKED_RESET_ACCOUNT_SCOPES,
@@ -222,7 +223,7 @@ export const updateSettingsSchema = z.object({
   customLogoBase64: z.string().max(100000).optional(),
   customFaviconUrl: z.string().max(2000).optional(),
   customFaviconBase64: z.string().max(50000).optional(),
-  corsOrigins: z.string().max(500).optional(),
+  corsOrigins: corsOriginsSchema.optional(),
   cloudUrl: z.string().max(500).optional(),
   baseUrl: z.string().max(500).optional(),
   setupComplete: z.boolean().optional(),
@@ -236,6 +237,7 @@ export const updateSettingsSchema = z.object({
   hideAutoCombos: z.boolean().optional(),
   hideNoThinkVariants: z.boolean().optional(),
   exposeCombosOnly: z.boolean().optional(),
+  leanCatalog: z.boolean().optional(),
   // STRICT_ZERO_COST (opt-in, default "off"): stricter than hidePaidModels — a
   // candidate must be keyless (no credential exists, so no request against it
   // can ever be billed) OR pass a live, fresh, hard-stop-guaranteed quota
@@ -386,6 +388,11 @@ export const updateSettingsSchema = z.object({
   // provider_connections id -> enabled; default is an empty map (off for everyone)
   // until the operator flips a specific OAuth connection on from the settings UI.
   codexAutoPing: z
+    .object({
+      connections: z.record(z.string().max(100), z.boolean()).optional(),
+    })
+    .optional(),
+  antigravityAutoPing: z
     .object({
       connections: z.record(z.string().max(100), z.boolean()).optional(),
     })
