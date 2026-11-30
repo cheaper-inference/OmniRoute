@@ -1,0 +1,1 @@
+- **fix(combo):** Round-robin combos no longer rewind their rotation counter when a slow request finishes after a faster later one; overlapping requests now spread across targets instead of hitting one twice while another misses its turn ([#21821](https://github.com/cheaper-inference/OmniRoute/pull/21821)) — thanks @abhisheksharma2411
