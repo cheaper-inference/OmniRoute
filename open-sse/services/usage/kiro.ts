@@ -66,13 +66,46 @@ function buildKiroQuota(
 }
 
 /**
+ * Kiro grants one-off bonus credits next to the monthly limit, e.g. the FIRST_UPGRADE_TRIAL
+ * 500 credits of a first Pro upgrade, valid for a year. They live in the breakdown's `bonuses`
+ * list and are spent once the monthly credits run out, so an account whose monthly limit is spent
+ * still serves requests. Sum the active, unexpired ones into a single window that resets when the
+ * earliest of them expires. Returns null when the account has none.
+ */
+function buildKiroBonusQuota(breakdown: JsonRecord, nowMs: number): UsageQuota | null {
+  const bonuses = Array.isArray(breakdown.bonuses) ? breakdown.bonuses : [];
+  let used = 0;
+  let total = 0;
+  let earliestExpiryMs: number | null = null;
+  for (const value of bonuses) {
+    const bonus = toRecord(value);
+    if (String(bonus.status || "").toUpperCase() !== "ACTIVE") continue;
+    const limit = toNumber(bonus.usageLimit, 0);
+    if (limit <= 0) continue;
+    const expiresAt = toNumber(bonus.expiresAt, 0);
+    // GetUsageLimits reports epoch seconds; accept milliseconds too.
+    const expiryMs = expiresAt > 0 ? (expiresAt < 1e12 ? expiresAt * 1000 : expiresAt) : null;
+    if (expiryMs !== null && expiryMs <= nowMs) continue;
+    used += toNumber(bonus.currentUsage, 0);
+    total += limit;
+    if (expiryMs !== null && (earliestExpiryMs === null || expiryMs < earliestExpiryMs)) {
+      earliestExpiryMs = expiryMs;
+    }
+  }
+  if (total <= 0) return null;
+  const resetAt = earliestExpiryMs !== null ? new Date(earliestExpiryMs).toISOString() : null;
+  return { used, total, remaining: total - used, resetAt, unlimited: false };
+}
+
+/**
  * Build the Kiro usage result from a GetUsageLimits response. When the account returns no
  * usage breakdown (some AWS IAM / Builder ID accounts don't expose per-resource quota via
  * GetUsageLimits), return an informative message instead of empty `quotas:{}` — otherwise the
  * dashboard renders a blank quota card with no explanation (#3506). Exported for testing.
  */
 export function buildKiroUsageResult(
-  data: JsonRecord
+  data: JsonRecord,
+  nowMs: number = Date.now()
 ): { plan: string; quotas: Record<string, UsageQuota> } | { message: string } {
   const usageList = Array.isArray(data.usageBreakdownList) ? data.usageBreakdownList : [];
   const quotaInfo: Record<string, UsageQuota> = {};
@@ -99,6 +132,12 @@ export function buildKiroUsageResult(
         overageEnabled
       );
     }
+
+    // A separate window keeps an account whose monthly credits are spent routable while its
+    // bonus credits last: quota-aware selection treats an account as exhausted only when every
+    // window is spent.
+    const bonusQuota = buildKiroBonusQuota(breakdown, nowMs);
+    if (bonusQuota) quotaInfo[`${resourceType}_bonus`] = bonusQuota;
   });
 
   if (Object.keys(quotaInfo).length === 0) {
