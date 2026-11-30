@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { Button } from "@/shared/components";
+import Button from "@/shared/components/Button";
 
 function subscribeSecureContext(): () => void {
   return () => {};
