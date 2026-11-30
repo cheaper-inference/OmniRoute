@@ -77,7 +77,8 @@ import {
   isRpmExhausted,
   isTpmExhausted,
 } from "./geminiRateLimitTracker.ts";
-import { isConnectionCoolingDisabled, setConnectionRateLimitUntil } from "@/lib/db/providers";
+import { setConnectionRateLimitUntil } from "@/lib/db/providers";
+import { isConnectionCoolingDisabled } from "./coolingOptOut.ts";
 import {
   parseDetailedRetryHintFromJsonBody,
   parseDelayString,

@@ -4,6 +4,8 @@
  * `acquire()` preserves the account-semaphore API. `acquireMany()` admits one
  * request only when every applicable global/provider/account gate has room.
  */
+import { onCoolingOptOutEnabled } from "./coolingOptOut.ts";
+
 export interface AccountSemaphoreKeyParts {
   provider: string;
   accountKey: string;
@@ -357,6 +359,17 @@ export function markBlocked(key: string, until: Date | string | number): void {
   clearCleanupTimer(gate);
   gate.blockedUntil = untilMs;
 }
+
+/** Drop the account-level block of every provider gate keyed to this connection. */
+export function unblockConnection(connectionId: string): void {
+  const suffix = `:${connectionId}`;
+  for (const key of Array.from(gates.keys())) {
+    if (key.endsWith(suffix)) unblock(key);
+  }
+}
+
+// #2997: a block written before the connection opted out of cooling must not outlive it.
+onCoolingOptOutEnabled(unblockConnection);
 
 export function unblock(key: string): void {
   const gate = gates.get(key);

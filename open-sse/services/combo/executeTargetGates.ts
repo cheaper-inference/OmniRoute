@@ -20,7 +20,7 @@ import {
   type CircuitBreakerStatus,
 } from "../../../src/shared/utils/circuitBreaker";
 import { connectionCircuitBreakerName } from "../connectionCircuitBreaker.ts";
-import { isConnectionCoolingDisabled } from "@/lib/db/providers/rateLimit";
+import { isConnectionCoolingDisabled } from "../coolingOptOut.ts";
 import { parseModel } from "../model.ts";
 import { canAffordRequest } from "../../../src/lib/quota/quotaScheduler.ts";
 import { getCachedProviderConnectionById } from "../../../src/lib/db/readCache.ts";
