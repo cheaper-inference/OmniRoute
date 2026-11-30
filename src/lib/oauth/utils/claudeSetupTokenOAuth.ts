@@ -142,7 +142,8 @@ export async function readBodyTextCapped(
   } finally {
     reader.releaseLock();
   }
-  return Buffer.concat(chunks).toString("utf8");
+  // TextDecoder drops a leading UTF-8 BOM (Buffer#toString does not).
+  return new TextDecoder("utf-8").decode(Buffer.concat(chunks));
 }
 
 function expiresAtFrom(expiresIn: unknown): string {

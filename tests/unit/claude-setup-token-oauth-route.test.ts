@@ -418,3 +418,12 @@ test("global cap on exchanges in flight: the excess gets 429 without hitting ups
   const statuses = (await Promise.all(pending)).map((r) => r.status).sort();
   assert.deepEqual(statuses, [400, 400, 400, 400, 400, 400, 400, 400, 429, 429]);
 });
+
+test("a UTF-8 BOM before the JSON body is tolerated", async () => {
+  const fixture = await buildApiKeyConnectionsFixture();
+  const res = await post(
+    `﻿${JSON.stringify(goodBody())}`,
+    `Bearer ${fixture.zeroConnections.apiKey.key}`
+  );
+  assert.equal(res.status, 201);
+});
