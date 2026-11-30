@@ -110,6 +110,7 @@ export function readOutputBudget(body: Record<string, unknown>): OutputBudget | 
 
 /** What `applyReasoningBufferToBody` did (or null when it read no budget). */
 export interface ReasoningBufferResult {
+  /** The field the budget was read from (the newer one when the body carries both). */
   field: OutputBudgetField;
   /** The caller's budget as sent. */
   current: number;
@@ -121,12 +122,15 @@ export interface ReasoningBufferResult {
  * `resolveReasoningBufferedMaxTokens` applied to the caller's own budget field.
  *
  * Reads whichever of `max_completion_tokens` / `max_tokens` the body carries
- * and writes the result back to that SAME field. It never introduces the other
- * one: the request-body merge in chatCore (`upstreamRequestParams.ts`) keeps
- * `max_tokens` over `max_completion_tokens` for targets that accept the legacy
- * field, so raising the legacy name on a body that only had the new one would
- * be dropped there. When a caller sends BOTH fields only the newer one is
- * raised. Mutates `body`; the combo call sites pass their per-attempt copy.
+ * (the newer one when both are present) and writes the result back to that
+ * SAME field — it never introduces the other one on a single-field body.
+ * When the body carries BOTH fields the result is written to both, because
+ * the request-body merge in chatCore (`upstreamRequestParams.ts`) keeps
+ * `max_tokens` and drops `max_completion_tokens` for targets that accept the
+ * legacy field (and the reverse for targets that do not): raising only one
+ * name would be discarded for one of the two target kinds. Writing the same
+ * value to both keeps whichever name the merge preserves. Mutates `body`;
+ * the combo call sites pass their per-attempt copy.
  */
 export function applyReasoningBufferToBody(
   body: Record<string, unknown>,
@@ -137,7 +141,12 @@ export function applyReasoningBufferToBody(
   const budget = readOutputBudget(body);
   if (budget === null) return null;
   const buffered = resolveReasoningBufferedMaxTokens(modelStr, budget.value) ?? budget.value;
-  if (buffered !== budget.value) body[budget.field] = buffered;
+  if (buffered !== budget.value) {
+    for (const field of OUTPUT_BUDGET_FIELDS) {
+      // Only a field the caller already sent is rewritten; the other stays absent.
+      if (toPositiveInteger(body[field]) !== null) body[field] = buffered;
+    }
+  }
   return { field: budget.field, current: budget.value, buffered };
 }
 

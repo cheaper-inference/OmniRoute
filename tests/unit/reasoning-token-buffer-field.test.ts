@@ -126,7 +126,7 @@ test("the floor applies to a max_completion_tokens budget (the bug)", () => {
   assert.deepEqual(body, { model: "m", max_completion_tokens: 32768 });
 });
 
-test("the result is written back to the SAME field — never introduces the other one", () => {
+test("single-field body: the result is written back to the SAME field — the other one is not introduced", () => {
   setEnv("32768");
   const legacy = { max_tokens: 4096 };
   applyReasoningBufferToBody(legacy, THINKING);
@@ -137,12 +137,24 @@ test("the result is written back to the SAME field — never introduces the othe
   assert.deepEqual(modern, { max_completion_tokens: 32768 });
 });
 
-test("both fields present: the newer one is adjusted, the legacy one is left untouched", () => {
+test("both fields present: BOTH are raised to the same value (the downstream merge keeps only one of them)", () => {
   setEnv("32768");
   const body = { max_tokens: 4096, max_completion_tokens: 4096 };
   const result = applyReasoningBufferToBody(body, THINKING);
+  assert.equal(
+    result.field,
+    "max_completion_tokens",
+    "the newer field is the budget that was read"
+  );
   assert.equal(result.buffered, 32768);
-  assert.deepEqual(body, { max_tokens: 4096, max_completion_tokens: 32768 });
+  assert.deepEqual(body, { max_tokens: 32768, max_completion_tokens: 32768 });
+});
+
+test("both fields present with different values: the newer one is the budget, both are raised", () => {
+  setEnv("32768");
+  const body = { max_tokens: 900, max_completion_tokens: 4096 };
+  applyReasoningBufferToBody(body, THINKING);
+  assert.deepEqual(body, { max_tokens: 32768, max_completion_tokens: 32768 });
 });
 
 test("no budget field → nothing written", () => {

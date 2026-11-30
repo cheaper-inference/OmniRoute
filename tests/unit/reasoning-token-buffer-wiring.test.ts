@@ -10,6 +10,9 @@
  * The spy `handleSingleModel` records the per-attempt body the dispatcher would
  * send upstream, so a call site that passes a COPY to the buffer helper, or
  * hard-disables it, is caught here even though the helper's unit tests stay green.
+ * The both-field case is additionally pushed through the real chatCore field
+ * merge (`normalizeUpstreamRequestParams`) to prove the raised budget reaches
+ * the upstream for either target kind.
  *
  * Run: node --import tsx/esm --test tests/unit/reasoning-token-buffer-wiring.test.ts
  */
@@ -26,6 +29,9 @@ const core = await import("../../src/lib/db/core.ts");
 const { saveModelsDevCapabilities, clearModelsDevCapabilities } =
   await import("../../src/lib/modelsDevSync.ts");
 const { handleComboChat } = await import("../../open-sse/services/combo.ts");
+const { normalizeUpstreamRequestParams } =
+  await import("../../open-sse/handlers/chatCore/upstreamRequestParams.ts");
+const { FORMATS } = await import("../../open-sse/translator/formats.ts");
 
 const ENV = "OMNIROUTE_REASONING_MIN_BUDGET";
 const MODEL = "openai/buffer-wiring-reasoning";
@@ -144,14 +150,50 @@ for (const strategy of ["round-robin", "priority"] as const) {
     assert.ok(r.adjusted[0].includes("adjusted max_tokens 4096 -> 32768"), r.adjusted[0]);
   });
 
-  test(`${strategy}: both fields present → only the newer one is raised`, async () => {
+  test(`${strategy}: both fields present → both are raised to the same value`, async () => {
     process.env[ENV] = "32768";
     const r = await dispatch(strategy, { max_tokens: 4096, max_completion_tokens: 4096 });
     assert.equal(r.status, 200);
-    assert.deepEqual(r.first, { max_tokens: 4096, max_completion_tokens: 32768 });
+    assert.deepEqual(r.first, { max_tokens: 32768, max_completion_tokens: 32768 });
     assert.equal(r.adjusted.length, 1);
+    assert.ok(
+      r.adjusted[0].includes("adjusted max_completion_tokens 4096 -> 32768"),
+      r.adjusted[0]
+    );
   });
 
+  test(`${strategy}: the raised budget survives the upstream field merge for both target kinds`, async () => {
+    process.env[ENV] = "32768";
+    const r = await dispatch(strategy, { max_tokens: 4096, max_completion_tokens: 4096 });
+    assert.equal(r.status, 200);
+    // chatCore normalizes the per-attempt body right before it goes upstream:
+    // legacy-field targets keep max_tokens and drop the newer field, the reverse
+    // for targets that only accept the newer field. A provider without an entry
+    // in PROVIDER_MAX_TOKENS keeps the value untouched, so the merge is the only
+    // thing under test here.
+    const merge = (body: Record<string, unknown>, modelSupportsMaxTokens: boolean) => {
+      const translatedBody: Record<string, unknown> = { ...body };
+      normalizeUpstreamRequestParams({
+        translatedBody,
+        modelSupportsMaxTokens,
+        provider: "buffer-wiring-provider",
+        model: "buffer-wiring-reasoning",
+        targetFormat: FORMATS.OPENAI,
+        providerSpecificData: null,
+      });
+      return translatedBody;
+    };
+    const legacyTarget = merge(r.first, true);
+    assert.equal(legacyTarget.max_tokens, 32768, "legacy-field target receives the raised budget");
+    assert.equal(legacyTarget.max_completion_tokens, undefined);
+    const newFieldTarget = merge(r.first, false);
+    assert.equal(
+      newFieldTarget.max_completion_tokens,
+      32768,
+      "new-field target receives the raised budget"
+    );
+    assert.equal(newFieldTarget.max_tokens, undefined);
+  });
   test(`${strategy}: env unset → the body reaches the upstream untouched (opt-in contract)`, async () => {
     delete process.env[ENV];
     const r = await dispatch(strategy, { max_completion_tokens: 4096 });
