@@ -9,7 +9,11 @@ import { createProviderSchema } from "../../src/shared/validation/schemas/provid
 import { validateProviderApiKey } from "../../src/lib/providers/validation.ts";
 import { vertexTranscribe } from "../../open-sse/executors/vertexMedia.ts";
 import { VertexExecutor } from "../../open-sse/executors/vertex.ts";
-import { isVertexAdcEnabled } from "../../open-sse/executors/vertexAuth.ts";
+import {
+  isVertexAdcEnabled,
+  resolveVertexAdcCredentials,
+  vertexAdcAllowedProjects,
+} from "../../open-sse/executors/vertexAuth.ts";
 
 // ADC is opt-in on the server; these tests exercise it enabled.
 process.env.OMNIROUTE_VERTEX_ADC = "true";
@@ -157,6 +161,45 @@ test("Vertex uses the attached runtime identity and metadata project when ADC fi
   });
   const result = await invokeVertex({ providerSpecificData: { region: "global" } });
   assert.equal(result.response.status, 200);
+});
+
+test("Vertex ADC honours the project allowlist and logs each connection once, never the token", async (t) => {
+  await adcDirectory(t);
+  const previous = process.env.OMNIROUTE_VERTEX_ADC_PROJECTS;
+  process.env.OMNIROUTE_VERTEX_ADC_PROJECTS = " allowed-project , second-project ";
+  t.after(() => {
+    if (previous === undefined) delete process.env.OMNIROUTE_VERTEX_ADC_PROJECTS;
+    else process.env.OMNIROUTE_VERTEX_ADC_PROJECTS = previous;
+  });
+  assert.deepEqual(vertexAdcAllowedProjects(), ["allowed-project", "second-project"]);
+  assert.deepEqual(vertexAdcAllowedProjects({}), []);
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json(
+      { access_token: "runtime-token", expires_in: 3600 },
+      { headers: { "Metadata-Flavor": "Google" } }
+    )
+  );
+  const lines: string[] = [];
+  for (const method of ["log", "info"] as const) {
+    t.mock.method(console, method, (...args: unknown[]) => lines.push(args.join(" ")));
+  }
+
+  await assert.rejects(
+    resolveVertexAdcCredentials({ projectId: "other-project", connectionId: "conn-a" }),
+    /OMNIROUTE_VERTEX_ADC_PROJECTS/
+  );
+  for (let i = 0; i < 2; i++) {
+    const adc = await resolveVertexAdcCredentials({
+      projectId: "allowed-project",
+      connectionId: "conn-allowlist-log",
+    });
+    assert.equal(adc.projectId, "allowed-project");
+  }
+  const adcLines = lines.filter((line) => line.includes("VERTEX_ADC"));
+  assert.equal(adcLines.length, 1);
+  assert.match(adcLines[0], /conn-allowlist-log/);
+  assert.match(adcLines[0], /allowed-project/);
+  assert.doesNotMatch(adcLines.join("\n"), /runtime-token/);
 });
 
 test("Vertex keeps explicit API-key precedence over a broken ADC configuration", async (t) => {

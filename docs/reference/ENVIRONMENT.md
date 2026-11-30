@@ -1411,6 +1411,7 @@ These optional variables are read by `open-sse/executors/vertexAuth.ts` when a V
 uses the OmniRoute server's Application Default Credentials.
 
 - `OMNIROUTE_VERTEX_ADC` must be `true` (or `1`) before any connection may use ADC. It is off by default because ADC lends the OmniRoute host's own Google Cloud identity to dashboard connections.
+- `OMNIROUTE_VERTEX_ADC_PROJECTS` (optional, comma-separated) limits ADC to these Google Cloud projects: a connection whose resolved project is not listed is refused. Unset means any project the credential can reach. Each connection that uses ADC writes one info log line with its connection id and project (never the token).
 - `GOOGLE_APPLICATION_CREDENTIALS` points to a service account or authorized user JSON file.
 - `CLOUDSDK_CONFIG` overrides the directory of the local gcloud ADC file.
 - `GOOGLE_CLOUD_PROJECT` supplies the Vertex resource project when the connection omits it.
