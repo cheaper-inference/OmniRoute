@@ -53,7 +53,7 @@ To judge whether you have enough context, a good rules file covers: the tech sta
 
 Load the relevant spec section when starting a feature. Don't load the entire spec if only one section applies.
 
-In OmniRoute, plans, specs and research live in the private `_tasks/` repository (`AGENTS.md` → "Planning & Research Artifacts"). Deep-dives are spread across `docs/` (`architecture/`, `routing/`, `frameworks/`, `security/`, `ops/`); the Repository map and Reference Documentation sections of `AGENTS.md` say which one an area needs.
+In OmniRoute, plans, specs and research live in the private `_tasks/` repository (`AGENTS.md` → "Planning & Research Artifacts"). Deep-dives are spread across `docs/` (`architecture/`, `routing/`, `frameworks/`, `security/`, `ops/`, `guides/`, `reference/`); the Repository map and Reference Documentation sections of `AGENTS.md` say which one an area needs.
 
 **Effective:** "Here's the authentication section of our spec: [auth spec content]"
 
@@ -106,7 +106,15 @@ A fresh session is safe at a completed task boundary, not at an arbitrary token 
 4. the exact verification commands and outcomes;
 5. unresolved questions, risks, and required approvals.
 
-In OmniRoute, write the hand-off to `_tasks/hands-off/<YYYY-MM-DD>_<branch>_v<version>_sess-<id>/` and commit and push it inside that repository (`git -C _tasks add -A && git -C _tasks commit && git -C _tasks push`; the push is the real backup), never in the main repo. `_tasks/` is append/edit-only (Hard Rule #23).
+In OmniRoute, write the hand-off to `_tasks/hands-off/<YYYY-MM-DD>_<branch>_v<version>_sess-<id>/`, then commit and push it inside that repository, never in the main repo (the push is the real backup). `_tasks/` exists only at the root of the main checkout, so from a worktree a relative `_tasks` path points at the wrong place and `git -C _tasks` would act on the worktree's own repository. Resolve the main checkout first:
+
+```bash
+MAIN="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
+# write the hand-off under "$MAIN/_tasks/hands-off/…", then:
+git -C "$MAIN/_tasks" add -A && git -C "$MAIN/_tasks" commit -m "<message>" && git -C "$MAIN/_tasks" push
+```
+
+`_tasks/` is append/edit-only (Hard Rule #23).
 
 Commit the completed task only when the user or repository workflow authorizes it. Otherwise, leave the working tree intact and record that the changes are uncommitted.
 
@@ -116,7 +124,7 @@ An external harness may automate exit and restart between these boundaries. That
 
 ## Context Packing Strategies
 
-File paths in this skill's examples (`src/routes/auth.ts`, `src/lib/db.ts`, `src/graphql/user.ts`, …) are illustrative, not OmniRoute files.
+File paths in this skill's examples are illustrative. Most of them (`src/routes/auth.ts`, `src/lib/db.ts`, `src/graphql/user.ts`, …) do not exist in OmniRoute; check a path before relying on it.
 
 ### The Brain Dump
 

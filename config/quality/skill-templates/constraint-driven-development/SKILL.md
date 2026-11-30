@@ -30,7 +30,7 @@ OmniRoute already has that record. The upstream version of this skill interviews
 
 ## Loading Constraints
 
-The guard (Step 3) needs only `git diff` and runs anywhere, including CI, `/loop` and autonomous runs. Changing the bar (Step 4) needs the owner. In a non-interactive context, never edit a baseline, an allowlist or a gate: report what you would change and stop.
+The guard (Step 3) needs only `git diff` and runs anywhere, including CI, `/loop` and autonomous runs. Loosening the bar (Step 4) needs the owner. In a non-interactive context, never loosen a baseline, an allowlist or a gate: report what you would change and stop. An edit that only tightens, such as pruning a fixed violation from `eslint-suppressions.json`, travels with the code.
 
 ## The Process
 
@@ -38,16 +38,16 @@ The guard (Step 3) needs only `git diff` and runs anywhere, including CI, `/loop
 
 Never ask what you can read. In OmniRoute the bar lives here:
 
-| What                                                                                              | Where                                                                                                                                                                             |
-| ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Always-on bans and requirements                                                                   | `AGENTS.md` → Hard Rules (full text: `docs/ops/HARD_RULES_DETAIL.md`)                                                                                                             |
-| Gate inventory, and which CI job runs what                                                        | `docs/architecture/QUALITY_GATES.md`                                                                                                                                              |
-| Ratchet baseline (coverage, ESLint warnings and errors, cognitive complexity, mutation scores, …) | `config/quality/quality-baseline.json`; its `_policy` block names the active phase                                                                                                |
-| Per-gate frozen baselines (duplication, cyclomatic complexity, file size, typecheck, …)           | `config/quality/*-baseline.json`                                                                                                                                                  |
-| Allowlists                                                                                        | `config/quality/*-allowlist.json`, `config/quality/.license-allowlist.json`, `scripts/check/allowlist-*.json`, and the `KNOWN_*` sets inside the gate scripts in `scripts/check/` |
-| Frozen ESLint violations                                                                          | `config/quality/eslint-suppressions.json`, applied by `npm run lint`                                                                                                              |
-| Quarantined Vitest files                                                                          | `config/quality/vitest-exclusions.json`                                                                                                                                           |
-| Gate manifest                                                                                     | `config/quality/gate-manifest.json`                                                                                                                                               |
+| What                                                                                              | Where                                                                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Always-on bans and requirements                                                                   | `AGENTS.md` → Hard Rules (full text: `docs/ops/HARD_RULES_DETAIL.md`)                                                                                                                                                          |
+| Gate inventory, and which CI job runs what                                                        | `docs/architecture/QUALITY_GATES.md`                                                                                                                                                                                           |
+| Ratchet baseline (coverage, ESLint warnings and errors, cognitive complexity, mutation scores, …) | `config/quality/quality-baseline.json`; its `_policy` block names the active phase                                                                                                                                             |
+| Per-gate frozen baselines (duplication, cyclomatic complexity, file size, typecheck, …)           | `config/quality/*-baseline.json`, `scripts/check/compression-budget-baseline.json`                                                                                                                                             |
+| Allowlists and scanner exceptions                                                                 | `config/quality/*-allowlist.json`, `config/quality/.license-allowlist.json`, `scripts/check/allowlist-*.json`, the `KNOWN_*` sets inside the gate scripts in `scripts/check/`, `.gitleaks.toml`, `.zizmor.yml`, `.trivyignore` |
+| Frozen ESLint violations                                                                          | `config/quality/eslint-suppressions.json`, applied by `npm run lint`                                                                                                                                                           |
+| Quarantined Vitest files                                                                          | `config/quality/vitest-exclusions.json`                                                                                                                                                                                        |
+| Gate manifest                                                                                     | `config/quality/gate-manifest.json`                                                                                                                                                                                            |
 
 Say in two lines which of these the change will meet, then carry on.
 
@@ -72,11 +72,11 @@ Someone will point out that if the agent writes the code and the checks, the che
 
 Agents don't craft clever loopholes. They hit a red check and take the cheapest road to green. Watch for these five moves in `git diff <base>...HEAD`, at review time:
 
-1. **The threshold moved.** A number in `config/quality/quality-baseline.json` or a `*-baseline.json` went the loose way, a gate was dropped from `package.json` or a workflow, or a gate script started passing more. A feature PR never loosens a baseline on its own (Step 4).
+1. **The threshold moved.** A number in `config/quality/quality-baseline.json` or a `*-baseline.json` went the loose way, a gate was dropped from `package.json` or a workflow, or a gate script started passing more. A feature PR never loosens a baseline on its own (Step 4 names the one documented exception).
 2. **A test got easier.** `.skip`, `.todo` or `.only` added, a test file deleted, assertions pulled out of tests that stayed, a tautology such as `assert.ok(true)`. `npm run check:test-masking` catches these against the PR base in `.test.ts(x)` and `.spec.ts(x)` files; locally, set `GITHUB_BASE_REF` to the base branch name (for example `GITHUB_BASE_REF=release/vX.Y.Z npm run check:test-masking`). It reads committed changes only, and it does not look at `.test.mjs` files (many tests under `tests/` are `.mjs`) or count skips and assertions in new test files, so read those in the diff yourself.
 3. **A checker got silenced.** A new `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck` or `eslint-disable`, or new entries in `config/quality/eslint-suppressions.json`. In `open-sse/` and `tests/`, `no-explicit-any` is an error and new violations are fixed, never frozen. `c8 ignore` and `istanbul ignore` comments deserve the same attention: they drop code from coverage instead of testing it. The reverse is fine: a PR that fixes a frozen violation removes its now-unused entry from `eslint-suppressions.json`, and `npm run lint` fails until it does (its message names `--prune-suppressions`). That is tightening, and `docs/architecture/QUALITY_GATES.md` lists it among the ceilings a feature PR may edit together with code.
 4. **Work is unfinished.** A stub that throws, an empty `catch` turning a failure into silence (in an SSE stream that breaks Hard Rule #6), a `TODO` standing where the implementation should be.
-5. **An exception appeared.** A new allowlist entry or a new file in `config/quality/vitest-exclusions.json`. An allowlist entry covers only a pre-existing violation the PR cannot fix, and carries a justification comment and a tracking issue (`AGENTS.md` → "Allowlist policy").
+5. **An exception appeared.** A new allowlist entry or a new file in `config/quality/vitest-exclusions.json`. An allowlist entry covers only a pre-existing violation the PR cannot fix, and carries a justification comment and a tracking issue (`AGENTS.md` → "Allowlist policy"). Two `KNOWN_*` lists work the other way: `KNOWN_TRANSLATOR_PAIRS` and `KNOWN_MCP_TOOL_NAMES` in `scripts/check/check-known-symbols.ts` are snapshots of what must keep existing, so deleting an entry there is the loosening move.
 
 None of this needs tooling beyond `git diff`. Tightening the bar should be silent; loosening it should be loud.
 
@@ -92,13 +92,13 @@ A bar made entirely of the third kind is worth less than one with an outside opi
 
 The bar changes in a few ways only, and none of them is "to get this PR green":
 
-- **Banking an improvement** in `quality-baseline.json` happens at release: `npm run quality:ratchet -- --update` (Hard Rule #9). A feature PR never runs `--update`, and a regression still fails. Some ceilings do travel with code: `docs/architecture/QUALITY_GATES.md` names the ones a feature PR may have to edit together with it, such as pruning a fixed violation from `eslint-suppressions.json`. Such an edit must not loosen the bar; a looser number is the owner's call.
+- **Banking an improvement** in `quality-baseline.json` happens at release: `npm run quality:ratchet -- --update` (Hard Rule #9). A feature PR never runs `--update`, and a regression still fails. Some ceilings do travel with code: `docs/architecture/QUALITY_GATES.md` names the ones a feature PR may have to edit together with it, such as pruning a fixed violation from `eslint-suppressions.json`. Such an edit must not loosen the bar; a looser number is the owner's call. The one documented exception: when a newly disclosed CVE with no upstream fix turns the vulnerability ratchet red, `docs/security/SUPPLY_CHAIN.md` has the PR re-baseline `vulnCount` by hand, with a justification note and a tracking issue.
 - **The velocity phase** (`_policy` in `config/quality/quality-baseline.json`, until v4.0) loosened every numeric baseline once, by owner decision. It is not a precedent for loosening one more.
 - **An allowlist entry** covers a pre-existing violation the PR cannot fix, with a justification comment and a tracking issue.
 - **A new gate, a new dimension or a different number** is its own PR, proposed to the owner with the number and its reason. Step 5 helps pick the number.
 - **A broken gate**, one that fails on correct code, is a scoped gate-repair task with RED-to-GREEN proof, not a quiet edit inside a feature PR (`../sweep-reds/SKILL.md` → Boundaries).
 
-If you catch yourself editing a baseline, an allowlist or a gate script in the same PR as the code that was failing, stop and tell the user.
+If you catch yourself loosening a baseline, an allowlist or a gate script in the same PR as the code that was failing, stop and tell the user.
 
 ### Step 5: Proposing a new dimension
 

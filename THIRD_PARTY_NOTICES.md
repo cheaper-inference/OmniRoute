@@ -138,9 +138,11 @@ changes point the skills at OmniRoute's existing rules instead of the generic pr
   and lockfile, the npm workspaces, the separate `electron/` project), the `engines.node` range and
   the Next.js docs bundled in `node_modules/next/dist/docs/`.
 - The reference checklists under `observability-and-instrumentation/references/shared/` and
-  `shipping-and-launch/references/shared/` are copied without content changes. Prettier
-  reformatted their Markdown and code samples, except one HTML example in the accessibility
-  checklist, which keeps its upstream form behind a `prettier-ignore` comment.
+  `shipping-and-launch/references/shared/` are copied without content changes. The observability
+  checklist is byte-identical. Prettier reformatted the Markdown of the four
+  `shipping-and-launch` checklists and the code samples in the performance and security ones; one
+  HTML example in the accessibility checklist keeps its upstream form behind a `prettier-ignore`
+  comment.
 
 MIT License
 

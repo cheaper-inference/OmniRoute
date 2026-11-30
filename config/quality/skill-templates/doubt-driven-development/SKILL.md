@@ -109,7 +109,7 @@ CONTRACT: <paste contract>
 
 **Pass ARTIFACT + CONTRACT only. Do NOT pass the CLAIM.** Handing the reviewer your conclusion biases it toward agreement. The reviewer must independently determine whether the artifact satisfies the contract.
 
-In Claude Code, a subagent started with the Agent tool begins with an isolated context and is usable here: a `general-purpose` agent, or a reviewer agent installed in your session that fits the domain. If the reviewer may run git commands, its prompt carries two rules verbatim: Hard Rule #22a's `git stash` ban (`CLAUDE.md` → "Subagents and git") and Hard Rule #23's `_tasks/` rule (its item (d)).
+In Claude Code, a subagent started with the Agent tool begins with an isolated context and is usable here: a `general-purpose` agent, or a reviewer agent installed in your session that fits the domain. If the reviewer may run git commands, its prompt carries two rules verbatim: Hard Rule #22a's `git stash` ban (`CLAUDE.md` → "Subagents and git") and the whole of Hard Rule #23, the `_tasks/` rule, as its item (d) requires.
 
 **The adversarial prompt above takes precedence over a reviewer agent's default response shape.** Reviewer agents are usually written to produce balanced verdicts with both strengths and weaknesses; doubt-driven needs issues-only output. Paste the adversarial prompt verbatim into the invocation so it overrides the agent's default. If an agent's response shape can't be overridden cleanly, fall back to a `general-purpose` subagent with the adversarial prompt.
 
@@ -146,8 +146,9 @@ Example shapes (verify flags against your installed tool — syntax differs acro
 # root of the main checkout, not in /tmp and not in a worktree (CLAUDE.md).
 # Many sessions share that folder, so give the file a name no other session uses.
 # Then pipe via stdin so shell metacharacters in the artifact stay inert.
-PROMPT="<main-checkout>/_artifacts/doubt-prompt-<unique-id>.md"
-mkdir -p "$(dirname "$PROMPT")"
+MAIN="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
+mkdir -p "$MAIN/_artifacts"
+PROMPT="$(mktemp "$MAIN/_artifacts/doubt-prompt-XXXXXX")"
 
 # Codex (read-only sandbox keeps the CLI from writing to your workspace):
 codex exec --sandbox read-only -C <repo-path> - < "$PROMPT"
