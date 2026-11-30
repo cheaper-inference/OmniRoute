@@ -26,6 +26,24 @@
             "workflow"
           ]
         },
+        "candidate-preflight": {
+          "when": "full-code",
+          "disposition": "required",
+          "domains": [
+            "build",
+            "catalog",
+            "cli",
+            "core",
+            "db",
+            "docs",
+            "i18n",
+            "provider",
+            "routing",
+            "tests",
+            "ui",
+            "workflow"
+          ]
+        },
         "lint": {
           "when": "code",
           "disposition": "required",
