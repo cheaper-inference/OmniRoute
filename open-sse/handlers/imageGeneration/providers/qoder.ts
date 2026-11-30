@@ -1,7 +1,5 @@
 import { z } from "zod";
 
-import { parseAndValidatePublicUrl } from "@/shared/network/outboundUrlGuard";
-
 import {
   QODER_IMAGE_MODEL,
   QODER_IMAGE_PROVIDER,
@@ -21,6 +19,7 @@ import {
 import { sniffCursorImageFormat } from "../../../utils/cursorImages.ts";
 import {
   fetchUntrustedRemoteImage,
+  parseAndValidatePublicUrl,
   UPSTREAM_MEDIA_LIMITS,
 } from "../../../utils/remoteMediaFetch.ts";
 import { sanitizeErrorMessage } from "../../../utils/error.ts";
