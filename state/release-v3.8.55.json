@@ -3,82 +3,35 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b112",
+    "batchId": "b113",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b112-90d1950b8e97",
-    "candidateSha": "90d1950b8e974891e8937ab0ed10b9f4e05a3947",
-    "baseSha": "bd063212d2f05a2843024c6c1883fd1008d51a5c",
-    "treeSha": "0823e02776d8b0eda9d4c46a6831e93390569200",
+    "candidateRef": "omni-queue/release-v3.8.55/b113-fd6a632e3ae3",
+    "candidateSha": "fd6a632e3ae3b49b3a5af0f8e643274fd02d4e3c",
+    "baseSha": "90d1950b8e974891e8937ab0ed10b9f4e05a3947",
+    "treeSha": "f4fc6d3208c48d3a9a5d7c21500571f960bd5954",
     "prs": [
       {
-        "n": 21543,
-        "head": "117d4a634bfccefc3595b404d6a01ef532486619",
-        "title": "fix(usage): validate the Cloudflare Workers AI neuron usage before reporting it",
+        "n": 21733,
+        "head": "9b2fe10f93bf8c8b8e91ec3556b41dc3421d56a4",
+        "title": "chore(ci): land the second omni-queue upgrade train (16 unit shards, parallel bisection, stacked batches, lean tick, block approval)",
         "author": "diegosouzapw",
-        "labeledAt": "2026-11-28T22:10:57Z"
-      },
-      {
-        "n": 21546,
-        "head": "cbb103dd5b404e7efe5742c5cfa4c1b724d9d5e7",
-        "title": "feat(models): list the live Nous Research catalog in the model selector",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-28T22:11:21Z"
-      },
-      {
-        "n": 21529,
-        "head": "a7b39723ed188a2ae344966159d7f2638e1240e4",
-        "title": "chore(quality): let the skill contract read templates at a git ref",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-28T22:26:42Z"
-      },
-      {
-        "n": 21544,
-        "head": "00534fc6dd3f9ee042a96ce93b62cffd665dd121",
-        "title": "fix(dashboard): match the Columns button height and fit the Translator on phones",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-28T22:27:12Z"
-      },
-      {
-        "n": 21558,
-        "head": "8677efdf3de3327de7577dbf37f9816b78f92eee",
-        "title": "fix(cli-tools): stop writing the sk_omniroute placeholder into the Pi models.json",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-28T22:53:26Z"
-      },
-      {
-        "n": 21563,
-        "head": "a0bfa9c4adc535a0842a7260e32f77f17e922589",
-        "title": "fix(cursor): bound the Cursor token auto-import database reads",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-28T22:53:43Z"
-      },
-      {
-        "n": 21550,
-        "head": "e9ee2e29f2fbb17d4bd772e3122d82e84ba0374b",
-        "title": "feat(providers): add Atlas Cloud as an API-key gateway provider",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-28T22:54:28Z"
+        "labeledAt": "2026-11-30T01:56:01Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-11-30T02:02:41.276Z",
+    "stage": "testing",
+    "startedAt": "2026-11-30T02:44:51.783Z",
     "attempts": 0,
     "bisect": null,
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.55/b112-90d1950b8e97",
-      "requestedAt": "2026-11-30T02:22:15.013Z",
-      "afterMs": 1796005244000,
-      "runIds": [
-        46338430174
-      ],
-      "jobs": [
-        "Gate / CI",
-        "Unit Tests (14/16)"
-      ]
-    },
-    "landAttempts": 1
+    "lane": "hotfix"
   },
   "baseChecks": [
+    {
+      "baseSha": "90d1950b8e974891e8937ab0ed10b9f4e05a3947",
+      "ref": "omni-queue/release-v3.8.55/b112-90d1950b8e97",
+      "status": "green",
+      "startedAt": "2026-11-30T02:02:41.276Z",
+      "signatures": []
+    },
     {
       "baseSha": "bd063212d2f05a2843024c6c1883fd1008d51a5c",
       "ref": "omni-queue/release-v3.8.55/b111-bd063212d2f0",
@@ -141,13 +94,6 @@
       "status": "green",
       "startedAt": "2026-11-29T17:50:56.651Z",
       "signatures": []
-    },
-    {
-      "baseSha": "1757b56bee97060a145285fcb87b0877281c68e1",
-      "ref": "omni-queue/release-v3.8.55/b100-1757b56bee97",
-      "status": "green",
-      "startedAt": "2026-11-29T16:59:49.912Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -172,49 +118,15 @@
     }
   },
   "counters": {
-    "batchSeq": 112,
-    "ciRuns": 118,
-    "landedPrs": 144,
-    "landedBatches": 58,
+    "batchSeq": 113,
+    "ciRuns": 119,
+    "landedPrs": 151,
+    "landedBatches": 59,
     "redBatches": 24,
     "bisections": 8,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-11-27T14:40:23.251Z",
-      "type": "landed",
-      "batchId": "b66",
-      "prs": [
-        21360
-      ],
-      "sha": "44812b66fdff9e420d92aee4645a61546fe89f43",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46017911619"
-    },
-    {
-      "at": "2026-11-27T14:40:41.687Z",
-      "type": "batch-started",
-      "batchId": "b67",
-      "prs": [
-        21331
-      ],
-      "sha": "b15b2ee6ac0f57af254be4a3cc60ba8a6cc9a523",
-      "detail": "bisect of b64: 1 PR(s) on 44812b66fdff",
-      "labeledAt": {
-        "21331": "2026-11-27T01:10:15Z"
-      },
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46017911619"
-    },
-    {
-      "at": "2026-11-27T15:48:53.191Z",
-      "type": "checks-green",
-      "batchId": "b67",
-      "prs": [
-        21331
-      ],
-      "sha": "b15b2ee6ac0f57af254be4a3cc60ba8a6cc9a523",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46028161049"
-    },
     {
       "at": "2026-11-27T15:49:05.142Z",
       "type": "land-blessed",
@@ -2892,12 +2804,58 @@
         "Unit Tests"
       ],
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46342253430"
+    },
+    {
+      "at": "2026-11-30T02:40:37.252Z",
+      "type": "land-blessed",
+      "batchId": "b112",
+      "prs": [
+        21543,
+        21546,
+        21529,
+        21544,
+        21558,
+        21563,
+        21550
+      ],
+      "sha": "90d1950b8e974891e8937ab0ed10b9f4e05a3947",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46342253430"
+    },
+    {
+      "at": "2026-11-30T02:40:40.550Z",
+      "type": "landed",
+      "batchId": "b112",
+      "prs": [
+        21543,
+        21546,
+        21529,
+        21544,
+        21558,
+        21563,
+        21550
+      ],
+      "sha": "90d1950b8e974891e8937ab0ed10b9f4e05a3947",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46342253430"
+    },
+    {
+      "at": "2026-11-30T02:44:55.066Z",
+      "type": "batch-started",
+      "batchId": "b113",
+      "prs": [
+        21733
+      ],
+      "sha": "fd6a632e3ae3b49b3a5af0f8e643274fd02d4e3c",
+      "detail": "1 PR(s) on 90d1950b8e97; lane hotfix",
+      "labeledAt": {
+        "21733": "2026-11-30T01:56:01Z"
+      },
+      "kind": "root",
+      "lane": "hotfix",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46342253430"
     }
   ],
-  "updatedAt": "2026-11-30T02:40:34.326Z",
-  "batchWindow": 7,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-11-30T02:40:34.326Z"
-  }
+  "updatedAt": "2026-11-30T02:44:57.200Z",
+  "batchWindow": 8,
+  "laneStreak": 1
 }
