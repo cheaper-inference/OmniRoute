@@ -6,6 +6,10 @@ import {
   readSync,
   closeSync,
   mkdirSync,
+  mkdtempSync,
+  copyFileSync,
+  renameSync,
+  rmSync,
   realpathSync,
 } from "node:fs";
 import { basename, dirname, join, sep } from "node:path";
@@ -243,7 +247,7 @@ export function npmInstallRuntime(pkgs, opts = {}) {
  * Probe the same module resolution as the standalone server. Keep native crashes
  * and a hung Windows loader outside the CLI process.
  */
-export function probeBetterSqlite(appDir, spawn = spawnSync) {
+export function probeBetterSqlite(appDir, spawn = spawnSync, nativeBinding = "") {
   try {
     const result = spawn(
       process.execPath,
@@ -251,11 +255,12 @@ export function probeBetterSqlite(appDir, spawn = spawnSync) {
         "-e",
         `const requireFromApp = require("node:module").createRequire(process.argv[1]);
         const Database = requireFromApp("better-sqlite3");
-        const db = new Database(":memory:");
+        const db = new Database(":memory:", process.argv[2] ? { nativeBinding: process.argv[2] } : {});
         try {
           if (db.prepare("SELECT 42 AS value").get().value !== 42) process.exitCode = 1;
         } finally { db.close(); }`,
         join(appDir, "server.js"),
+        nativeBinding,
       ],
       { timeout: 5_000, stdio: "ignore", windowsHide: true }
     );
@@ -364,6 +369,33 @@ function patchNodeGypCommonGypi(env) {
   }
 }
 
+function replaceBrokenPrebuild(app, plan, file, probe) {
+  // Reuse the driver's own target lookup. On Termux a Node build reporting
+  // linux can select a glibc/musl prebuild before checking build/Release.
+  const requireFromPackage = createRequire(file);
+  const { getPrebuildPath } = requireFromPackage(join(plan.packageDir, "lib", "binding.js"));
+  const prebuild = getPrebuildPath();
+  const prebuildDir = join(plan.packageDir, "prebuilds");
+  if (
+    !prebuild ||
+    dirname(prebuild) !== prebuildDir ||
+    realpathSync(prebuildDir) !== prebuildDir ||
+    realpathSync(plan.binaryFrom) !== plan.binaryFrom ||
+    !probe(app, undefined, plan.binaryFrom)
+  ) {
+    return false;
+  }
+  const temporary = mkdtempSync(join(prebuildDir, ".omniroute-repair-"));
+  try {
+    const pending = join(temporary, basename(prebuild));
+    copyFileSync(plan.binaryFrom, pending);
+    renameSync(pending, prebuild);
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
+  return probe(app);
+}
+
 /** Explicit source repair of the installed SQLite package. Ordinary boot only probes. */
 export function ensureBetterSqliteRuntime({
   root = PACKAGE_ROOT,
@@ -405,7 +437,7 @@ export function ensureBetterSqliteRuntime({
     if (result.error?.code === "ETIMEDOUT") {
       throw new Error(`better-sqlite3 build timed out after ${timeout / 1000}s`);
     }
-    if (result.status !== 0 || !probe(app)) {
+    if (result.status !== 0 || (!probe(app) && !replaceBrokenPrebuild(app, plan, file, probe))) {
       throw new Error("better-sqlite3 build or native query failed");
     }
     return { betterSqlite: true };

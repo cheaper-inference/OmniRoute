@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -136,4 +136,34 @@ test("source build timeouts stay non-fatal and report the platform-specific dead
   });
   assert.deepEqual(result, { betterSqlite: false });
   assert.match(diagnostics.mock.calls[0].arguments[0], /timed out after 600s/);
+});
+
+test("a broken selected prebuild is replaced only after the new binding passes a native query", (t) => {
+  const { root, pkg } = fixture(t);
+  const prebuild = join(pkg, "prebuilds", "linux-x64.node");
+  const binary = join(pkg, "build", "Release", "better_sqlite3.node");
+  mkdirSync(join(pkg, "prebuilds"));
+  mkdirSync(join(pkg, "lib"));
+  writeFileSync(prebuild, "old");
+  writeFileSync(
+    join(pkg, "lib", "binding.js"),
+    "exports.getPrebuildPath = () => " + JSON.stringify(prebuild)
+  );
+  const result = native.ensureBetterSqliteRuntime({
+    root,
+    platform: "linux",
+    arch: "x64",
+    probe(_app, _spawn, candidate) {
+      if (candidate) return candidate === binary && readFileSync(candidate, "utf8") === "new";
+      return readFileSync(prebuild, "utf8") === "new";
+    },
+    run() {
+      mkdirSync(join(pkg, "build", "Release"), { recursive: true });
+      writeFileSync(binary, "new");
+      return { status: 0 };
+    },
+    silent: true,
+  });
+  assert.deepEqual(result, { betterSqlite: true });
+  assert.equal(readFileSync(prebuild, "utf8"), "new");
 });

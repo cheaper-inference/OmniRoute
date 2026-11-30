@@ -482,6 +482,25 @@ jobs:
           export OMNIROUTE_SMOKE_NPM_CLI="$NPM_CLI"
           node "$NPM_CLI" run check:pack-boot
 
+      - name: Prove the checkout default and explicit developer setup
+        if: matrix.profile == 'default' && matrix.npm == '12.2.3'
+        shell: bash
+        env:
+          OMNIROUTE_GATE_MODE: pr
+        run: |
+          set -euo pipefail
+          NPM_CLI="$RUNNER_TEMP/npm-smoke/node_modules/npm/bin/npm-cli.js"
+          test "$(node "$NPM_CLI" config get ignore-scripts)" = true
+          node "$NPM_CLI" ci --no-audit --no-fund
+          test ! -e .env
+          test ! -e .husky/_/pre-commit
+          node "$NPM_CLI" run setup:dev
+          test -s .env
+          test -x .husky/_/pre-commit
+          test "$(git config --get core.hooksPath)" = .husky/_
+          node "$NPM_CLI" run check:docs-all
+          ./node_modules/.bin/c8 --reporter=text-summary node --test tests/unit/build/consumer-native-deps.test.mjs
+
   # The mirror requires a scoped name. It derives from the validated tarball
   # after the same consumer gates as the npm registry publication.
   publish-github-packages:
