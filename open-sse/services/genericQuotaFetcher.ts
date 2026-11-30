@@ -19,6 +19,7 @@
 import { toNumberOrNull } from "../utils/numeric.ts";
 
 import { hasOllamaPurchasedCredits } from "./ollamaPurchasedCredits.ts";
+import { quotaWindowBase } from "./quotaWindowBase.ts";
 import type { getUsageForProvider } from "./usage.ts";
 import { USAGE_FETCHER_PROVIDERS } from "./usage/fetcherProviders.ts";
 import {
@@ -241,7 +242,7 @@ function aggregateGroupedQuotaValues(
 ): { percentUsed: number; resetAt: string | null } {
   const effectiveByBase = new Map<string, { percentUsed: number; resetAt: string | null }>();
   for (const [key, entry] of Object.entries(windows)) {
-    const base = key.endsWith("_freetrial") ? key.slice(0, -10) : key;
+    const base = quotaWindowBase(key);
     const cur = effectiveByBase.get(base);
     if (!cur || entry.percentUsed < cur.percentUsed) {
       effectiveByBase.set(base, { percentUsed: entry.percentUsed, resetAt: entry.resetAt ?? null });
