@@ -54,6 +54,7 @@ export const KNOWN_CATALOG_ONLY: Record<string, string> = {
   "ollama-local": "Local provider (Ollama) roteado via baseUrl de conexão; sem registry.",
   "lm-studio": "Local provider (LM Studio) roteado via baseUrl de conexão.",
   vllm: "Local provider (vLLM) roteado via baseUrl de conexão.",
+  "rapid-mlx": "Local provider (Rapid-MLX) roteado via baseUrl de conexão.",
   lemonade: "Local provider roteado via baseUrl de conexão.",
   llamafile: "Local provider roteado via baseUrl de conexão.",
   "llama-cpp": "Local provider roteado via baseUrl de conexão.",

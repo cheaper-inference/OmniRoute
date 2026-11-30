@@ -1,0 +1,1 @@
+- **feat(providers):** Add Rapid-MLX as a built-in local provider for Apple Silicon with optional API key authentication and model discovery.
