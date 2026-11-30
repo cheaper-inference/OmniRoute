@@ -47,6 +47,7 @@ import { getUserDatabaseSettings } from "@/lib/db/databaseSettings";
 import { handleComboChat } from "@omniroute/open-sse/services/combo.ts";
 import { log } from "@omniroute/open-sse/utils/logger.ts";
 import { saveCallLog } from "@/lib/usageDb";
+import { createCodexAccountRunner } from "./codexAccounts";
 
 /**
  * Best-effort peek at a successful transcription response for upstream duration
@@ -219,6 +220,15 @@ async function transcribeWithModel(
     if (keylessRejection) return keylessRejection;
   }
 
+  const codexAccounts =
+    providerConfig?.format === "codex-stt"
+      ? createCodexAccountRunner(
+          credentials,
+          allowedConnections,
+          apiKeyId ?? undefined,
+          resolvedModel
+        )
+      : null;
   let response = await handleAudioTranscription({
     formData,
     credentials,
@@ -226,8 +236,10 @@ async function transcribeWithModel(
     resolvedModel,
     remoteMediaFetcher: fetchRemoteMedia,
     signal,
+    runCodexAccounts: codexAccounts?.run,
   });
 
+  if (codexAccounts) credentials = codexAccounts.lastAccount();
   const connectionId = (credentials as { connectionId?: string } | null)?.connectionId || undefined;
   const logModel = `${provider}/${resolvedModel}`;
 
