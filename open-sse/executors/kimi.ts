@@ -441,7 +441,7 @@ function deleteHeaders(headers: Record<string, string>, names: string[]): void {
 
 export class KimiExecutor extends DefaultExecutor {
   async execute(input: ExecuteInput) {
-    return withKimiAccountSlot(input, () => super.execute(input));
+    return withKimiAccountSlot(input, () => super.execute(input), this.provider);
   }
 
   constructor(provider = "kimi-coding") {

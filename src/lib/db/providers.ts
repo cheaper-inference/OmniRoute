@@ -1001,6 +1001,8 @@ function _updateConnectionRow(db: DbLike, id: string, data: JsonRecord) {
 }
 
 export type ProviderConnectionUpdateOpts = UpdateOpts & {
+  /** Validate the current row and its lease inside the health-write transaction. */
+  validateProbeState?: (current: JsonRecord | null) => void;
   /** #16190: this isActive:false write is the permanent-ban auto-disable (never retested). */
   permanentBan?: boolean;
   expectedCodexFence?: CodexConnectionFence;
@@ -1108,9 +1110,13 @@ export async function updateProviderConnection(
   // arrive during validation; it must survive even when a valid token rotates.
   const applied = db.transaction(() => {
     const existing = db.prepare("SELECT * FROM provider_connections WHERE id = ?").get(id);
-    if (!existing) return null;
+    if (!existing) {
+      opts?.validateProbeState?.(null);
+      return null;
+    }
 
     const existingCamel = toRecord(rowToCamel(existing));
+    opts?.validateProbeState?.(existingCamel);
     const merged = buildMergedConnectionUpdate(data, existingCamel, opts);
     const existingRecord = toRecord(existing);
 

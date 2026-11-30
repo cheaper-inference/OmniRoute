@@ -1,7 +1,38 @@
+import {
+  adaptiveConnectionKey,
+  resolveConnectionConcurrencyCap,
+} from "./adaptiveConnectionConcurrency.ts";
+import { getProviderDefaultConnectionConcurrency } from "./providerDefaultRateLimit.ts";
 import { readResponseTextWithinCap } from "../utils/responseBodyCap.ts";
 
-export function isKimiCoding(provider: unknown): boolean {
+export function isKimiCoding(provider: unknown): provider is "kimi-coding" | "kimi-coding-apikey" {
   return provider === "kimi-coding" || provider === "kimi-coding-apikey";
+}
+
+export function kimiWireSlotKey(connectionId: string): string {
+  return "kimi-wire:" + connectionId;
+}
+
+export function kimiConfiguredAccountCap(
+  provider: string,
+  configured: number | null | undefined,
+  providerDefault: number | null | undefined = getProviderDefaultConnectionConcurrency(provider)
+): number {
+  return configured ?? providerDefault ?? 1;
+}
+
+export function resolveKimiAccountCap(
+  provider: string,
+  connectionId: string,
+  configured: number | null | undefined,
+  providerDefault: number | null | undefined = getProviderDefaultConnectionConcurrency(provider)
+): number | null {
+  // Preserve adaptive (-1), explicit caps and existing unlimited/default (0) semantics.
+  return resolveConnectionConcurrencyCap(
+    kimiConfiguredAccountCap(provider, configured, providerDefault),
+    providerDefault,
+    adaptiveConnectionKey(provider, connectionId)
+  );
 }
 
 const providerMessage =
@@ -70,10 +101,10 @@ export function hasKimiAuthDenial(headers: Headers | Record<string, string> | nu
     headers instanceof Headers
       ? headers.get("www-authenticate")
       : Object.entries(headers).find(([name]) => name.toLowerCase() === "www-authenticate")?.[1];
-  return (
-    typeof challenge === "string" &&
-    /\berror\s*=\s*"?(?:invalid_token|insufficient_scope|invalid_request)\b/i.test(challenge)
-  );
+  if (!challenge?.trim()) return false;
+  // A bare Bearer realm advertises authentication. A permission error or another
+  // challenge must retain its original response even with concurrency wording.
+  return !/^Bearer(?:\s+realm\s*=\s*(?:"[^"\\\r\n]*"|[A-Za-z0-9._-]+))?$/i.test(challenge.trim());
 }
 
 /** A provider's busy 403 may be reported as retryable to callers without feeding a synthetic 429 into the limiter. */

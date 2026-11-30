@@ -19,6 +19,7 @@
  * shrinking (Quality Gate / #3501).
  */
 
+import { isKimiCoding, resolveKimiAccountCap } from "../kimiConcurrency.ts";
 import { buildAccountSemaphoreKey } from "../accountSemaphore.ts";
 import { resolveConnectionConcurrencyCap } from "../adaptiveConnectionConcurrency.ts";
 import { getCachedProviderConnectionById } from "../providerConnectionPool.ts";
@@ -34,6 +35,7 @@ export async function lookupPositiveCap(connectionId: string): Promise<number | 
     if (typeof raw === "number" && Number.isFinite(raw) && raw > 0) return raw;
     const provider = (conn as { provider?: string } | null)?.provider;
     if (!provider) return null;
+    if (isKimiCoding(provider)) return resolveKimiAccountCap(provider, connectionId, raw);
     return resolveConnectionConcurrencyCap(
       raw,
       getProviderDefaultConnectionConcurrency(provider),

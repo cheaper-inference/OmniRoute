@@ -1,3 +1,4 @@
+import { kimiWireSlotKey, resolveKimiAccountCap } from "../services/kimiConcurrency.ts";
 import { acquire } from "../services/accountSemaphore.ts";
 import type { ExecuteInput, ExecutorExecuteResult } from "./base.ts";
 
@@ -52,9 +53,13 @@ function holdSlotForBody(
  */
 export async function withKimiAccountSlot(
   input: ExecuteInput,
-  send: () => Promise<ExecutorExecuteResult>
+  send: () => Promise<ExecutorExecuteResult>,
+  provider = "kimi-coding"
 ): Promise<ExecutorExecuteResult> {
-  const { connectionId, maxConcurrent } = input.credentials;
+  const { connectionId } = input.credentials;
+  const maxConcurrent = connectionId
+    ? resolveKimiAccountCap(provider, connectionId, input.credentials.maxConcurrent)
+    : null;
   const dispatch = async () => {
     const queue = input.kimiQueue;
     if (queue && !(await queue.canDispatch())) {
@@ -71,7 +76,7 @@ export async function withKimiAccountSlot(
   };
   if (!connectionId || !Number.isInteger(maxConcurrent) || !(Number(maxConcurrent) > 0))
     return dispatch();
-  const release = await acquire("kimi-wire:" + connectionId, {
+  const release = await acquire(kimiWireSlotKey(connectionId), {
     maxConcurrency: maxConcurrent,
     timeoutMs: input.kimiQueue ? Math.max(1, input.kimiQueue.deadline - Date.now()) : 30_000,
     signal: input.signal,

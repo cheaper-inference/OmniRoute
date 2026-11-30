@@ -135,6 +135,10 @@ import { postOutputFailureReachesLockout } from "@omniroute/open-sse/services/ac
 import { isOpencodeFreeTierRefusalForProvider } from "@omniroute/open-sse/executors/opencodeGeoBlock.ts";
 import { isOpencodeFreeTierSkipped } from "@omniroute/open-sse/services/opencodeFreeTierSkip.ts";
 import { isLocalProvider } from "@omniroute/open-sse/config/providerRegistry.ts";
+import {
+  isKimiCoding,
+  resolveKimiAccountCap,
+} from "@omniroute/open-sse/services/kimiConcurrency.ts";
 import { COOLDOWN_MS, RateLimitReason } from "@omniroute/open-sse/config/constants.ts";
 import * as oauthAuthBackoff from "./oauthAuthFailureBackoff.ts";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/errorSanitization.ts";
@@ -995,9 +999,12 @@ function skipFullAccounts<T extends { id: string; maxConcurrent?: number | null 
   provider: string,
   connections: T[]
 ): T[] {
-  const open = connections.filter(
-    (c) => !(c.maxConcurrent && isAccountSemaphoreFull(provider, c.id, c.maxConcurrent))
-  );
+  const open = connections.filter((connection) => {
+    const cap = isKimiCoding(provider)
+      ? resolveKimiAccountCap(provider, connection.id, connection.maxConcurrent)
+      : connection.maxConcurrent;
+    return !isAccountSemaphoreFull(provider, connection.id, cap);
+  });
   return open.length > 0 ? open : connections;
 }
 

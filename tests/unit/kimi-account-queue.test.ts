@@ -167,6 +167,40 @@ test("the account concurrency setting caps a larger Kimi rate-limit override", a
   assert.equal(resolve({ maxConcurrent: 1, rateLimitMaxConcurrent: 4 }, true, provider), 1);
   assert.equal(resolve({ maxConcurrent: 3, rateLimitMaxConcurrent: 1 }, true, provider), 1);
   assert.equal(resolve({ maxConcurrent: 3, rateLimitMaxConcurrent: 1 }, false, provider), 3);
+  assert.equal(resolve({ maxConcurrent: null, rateLimitMaxConcurrent: 4 }, true, provider), 1);
+  assert.equal(resolve({ maxConcurrent: null }, false, provider), 1);
+  assert.equal(resolve({ maxConcurrent: -1 }, false, provider), -1);
+});
+
+test("selection skips an occupied Kimi account when neither sibling has a saved cap", async () => {
+  const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
+  const { getProviderCredentials } = await import("../../src/sse/services/auth.ts");
+  const ids: string[] = [];
+  for (const priority of [1, 2]) {
+    const row = await createProviderConnection({
+      provider,
+      name: `fixture-sibling-${priority}`,
+      authType: "oauth",
+      accessToken: `fixture-token-${priority}`,
+      isActive: true,
+      testStatus: "active",
+      priority,
+    });
+    ids.push(row.id);
+  }
+  const select = async () =>
+    (await getProviderCredentials(provider, null, ids, model))?.connectionId;
+  const first = await select();
+  assert.ok(first && ids.includes(first));
+  const release = await occupy(first);
+  try {
+    assert.equal(
+      await select(),
+      ids.find((id) => id !== first)
+    );
+  } finally {
+    release();
+  }
 });
 
 test("separately loaded route modules share account reservations and drain each other's queue", async () => {
@@ -276,6 +310,113 @@ test("a Kimi wire slot stays owned until asynchronous cancellation of the upstre
   await done;
   await next;
   assert.equal(started, true);
+});
+
+test("native Kimi profile creation preserves an explicit cap", async (t) => {
+  const { POST } = await import("../../src/app/api/providers/route.ts");
+  const { makeManagementSessionRequest } = await import("../helpers/managementSession.ts");
+  const { waitForConnectionFollowUps } =
+    await import("../../src/lib/providers/connectionFollowUps.ts");
+  const { getProviderConnectionById } = await import("../../src/lib/db/providers.ts");
+  const calls: string[] = [];
+  t.mock.method(globalThis, "fetch", async (_input: unknown, init?: RequestInit) => {
+    const method = init?.method ?? "GET";
+    calls.push(method);
+    return Response.json(
+      method === "POST"
+        ? { type: "message", role: "assistant", content: [{ type: "text", text: "ok" }] }
+        : { data: [] }
+    );
+  });
+  const previous = process.env.OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS;
+  process.env.OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS = "true";
+  try {
+    const response = await POST(
+      await makeManagementSessionRequest("http://localhost/api/providers", {
+        method: "POST",
+        headers: { "X-Skip-Model-Sync": "true" },
+        body: {
+          provider: "kimi-coding-apikey",
+          name: "Synthetic capped subscription",
+          apiKey: "fixture-key",
+          maxConcurrent: 2,
+        },
+      })
+    );
+    assert.equal(response.status, 201);
+    const { connection } = await response.json();
+    assert.equal(connection.maxConcurrent, 2);
+    assert.equal(await waitForConnectionFollowUps(5000), true);
+    const stored = await getProviderConnectionById(connection.id);
+    assert.equal(stored?.maxConcurrent, 2);
+    assert.deepEqual(calls, ["GET", "POST"]);
+  } finally {
+    if (previous === undefined) delete process.env.OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS;
+    else process.env.OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS = previous;
+  }
+});
+
+test("Kimi cap defaults preserve provider settings and opt-in adaptive limits", async () => {
+  const { resolveKimiAccountCap } = await import("../../open-sse/services/kimiConcurrency.ts");
+  assert.equal(resolveKimiAccountCap(provider, "default", null, null), 1);
+  assert.equal(resolveKimiAccountCap(provider, "configured-default", null, 3), 3);
+  assert.equal(resolveKimiAccountCap(provider, "explicit", 2, 3), 2);
+  assert.equal(resolveKimiAccountCap(provider, "legacy-zero", 0, null), null);
+  assert.equal(resolveKimiAccountCap(provider, "adaptive-fixture", -1, 3), 3);
+});
+
+test("stored diagnostics share the user's Kimi wire slot in both directions", async (t) => {
+  const { kimiWireSlotKey } = await import("../../open-sse/services/kimiConcurrency.ts");
+  const { validationWrite, withStoredConnectionValidationGuard } =
+    await import("../../src/lib/providers/validation/transport.ts");
+  const account = { id: "diagnostic-fixture", provider, maxConcurrent: 1 };
+  const key = kimiWireSlotKey(account.id);
+  const release = await acquire(key, { maxConcurrency: 1 });
+  const started = Promise.withResolvers<void>();
+  const complete = Promise.withResolvers<void>();
+  let calls = 0;
+  const wire = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const encode = (s: string) => new TextEncoder().encode(s);
+      controller.enqueue(encode('{"type":"message","role":"assistant","content":'));
+      await complete.promise;
+      controller.enqueue(encode("[]}"));
+      controller.close();
+    },
+  });
+  t.mock.method(globalThis, "fetch", async () => {
+    calls++;
+    started.resolve();
+    return new Response(wire);
+  });
+  const run = () =>
+    withStoredConnectionValidationGuard(
+      account,
+      async () => {},
+      () => validationWrite("https://kimi.example.invalid/messages", { method: "POST" }, true)
+    );
+  try {
+    await assert.rejects(run(), { code: "connection_busy" });
+    assert.equal(calls, 0);
+  } finally {
+    release();
+  }
+  const probe = run();
+  await started.promise;
+  let nextStarted = false;
+  const user = acquire(key, { maxConcurrency: 1 }).then((done) => {
+    nextStarted = true;
+    done();
+  });
+  try {
+    await waitUntil(() => getStats()[key]?.queued === 1);
+    assert.equal(nextStarted, false);
+  } finally {
+    complete.resolve();
+  }
+  assert.equal((await probe).status, 200);
+  await user;
+  assert.equal(calls, 1);
 });
 
 test("Kimi nested and strategy eligibility distinguishes occupied, cooldown and other providers", async () => {
@@ -481,7 +622,7 @@ test("a provider request ID preserves contention while explicit Bearer challenge
     );
     assert.equal(result.reason, "concurrency_limited");
     assert.equal(result.cooldownMs, 9000);
-    for (const code of ["invalid_token", "insufficient_scope"]) {
+    for (const code of ["invalid_token", "insufficient_scope", "access_denied", "invalid_client"]) {
       const headers = new Headers({ "www-authenticate": 'Bearer error="' + code + '"' });
       const response = Response.json(envelope, { status: 403, headers });
       assert.equal(await normalizeKimiConcurrency(alias, response), response);
