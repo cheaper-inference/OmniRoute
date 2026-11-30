@@ -34,7 +34,32 @@ export type ResilienceActionsAccumulator = {
   resumed: boolean;
   /** Notes dropped once NOTE_CAP is hit (anti-bloat accounting). */
   droppedNotes: number;
+  /**
+   * Structured upstream quota metadata for this attempt (#21831). Kept apart from the compact
+   * counters above so `call_logs.resilience_actions` keeps its closed key set; the sink writes
+   * these four fields to their own columns.
+   */
+  quota: QuotaMetadataSnapshot | null;
 };
+
+export type QuotaWindow = "per_minute" | "per_day" | "unknown";
+
+export type QuotaMetadataInput = {
+  quotaId?: unknown;
+  quotaWindow?: unknown;
+  retryDelayMs?: unknown;
+  resetAtMs?: unknown;
+};
+
+export type QuotaMetadataSnapshot = {
+  quotaId?: string;
+  quotaWindow?: QuotaWindow;
+  retryDelayMs?: number;
+  resetAtMs?: number;
+};
+
+const MAX_QUOTA_ID_LENGTH = 200;
+const QUOTA_WINDOWS: ReadonlySet<string> = new Set(["per_minute", "per_day", "unknown"]);
 
 /** Max note() calls honoured per attempt store; beyond it notes are dropped. */
 export const RESILIENCE_NOTE_CAP = 200;
@@ -53,6 +78,7 @@ function freshAccumulator(): ResilienceActionsAccumulator {
     buffered: null,
     resumed: false,
     droppedNotes: 0,
+    quota: null,
   };
 }
 
@@ -103,6 +129,52 @@ export function noteResilienceAction(partial: ResilienceActionsPartial): void {
     if (partial.resumed === true) store.resumed = true;
   } catch {
     /* resilience notes are best-effort; never break the request path */
+  }
+}
+
+function cleanNumericValue(value: unknown): number | null {
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) return null;
+  return Math.floor(value);
+}
+
+/**
+ * Publish one structured upstream quota fragment into the current attempt store (#21831).
+ * Best-effort like {@link noteResilienceAction}: no-op outside a store, never throws into the
+ * request path, and invalid values are dropped instead of persisted.
+ */
+export function noteQuotaMetadata(partial: QuotaMetadataInput): void {
+  try {
+    const store = resilienceActionsContext.getStore();
+    if (!store || partial === null || typeof partial !== "object") return;
+    const next: QuotaMetadataSnapshot = { ...(store.quota ?? {}) };
+    if (
+      typeof partial.quotaId === "string" &&
+      partial.quotaId.length > 0 &&
+      partial.quotaId.length <= MAX_QUOTA_ID_LENGTH
+    ) {
+      next.quotaId = partial.quotaId;
+    }
+    if (typeof partial.quotaWindow === "string" && QUOTA_WINDOWS.has(partial.quotaWindow)) {
+      next.quotaWindow = partial.quotaWindow as QuotaWindow;
+    }
+    const retryDelayMs = cleanNumericValue(partial.retryDelayMs);
+    if (retryDelayMs !== null) next.retryDelayMs = retryDelayMs;
+    const resetAtMs = cleanNumericValue(partial.resetAtMs);
+    if (resetAtMs !== null) next.resetAtMs = resetAtMs;
+    if (Object.keys(next).length > 0) store.quota = next;
+  } catch {
+    /* quota notes are best-effort; never break the request path */
+  }
+}
+
+/** Read the current attempt's quota metadata without consuming it. Null when nothing was noted. */
+export function readQuotaMetadata(): QuotaMetadataSnapshot | null {
+  try {
+    const store = resilienceActionsContext.getStore();
+    const quota = store?.quota;
+    return quota && Object.keys(quota).length > 0 ? { ...quota } : null;
+  } catch {
+    return null;
   }
 }
 
