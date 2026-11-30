@@ -1143,10 +1143,12 @@ export async function getProviderCredentials(
     }
     // The active, key-scoped pool before any pin narrows it: per-account catalogs (antigravity/agy)
     // judge "does some account list the model" over the whole pool, not just the pinned account.
-    // Codex entitlement evidence covers all active accounts, even outside a key's allowlist.
-    // Restricting credentials must not turn a known missing entitlement into unknown evidence.
+    // Codex entitlements and Azure deployment ownership are known across all active accounts,
+    // even when a key's allowlist prevents selecting the account that advertises the model.
     const inventoryPoolConnections =
-      provider === "codex" ? activeInventoryConnections : connections;
+      provider === "codex" || resolvedId === "azure-openai"
+        ? activeInventoryConnections
+        : connections;
     let explicitProbeKind: "probe" | "suppressed" | "skip" = "skip";
     if (forcedConnectionId && !connections.some((c) => c.id === forcedConnectionId)) {
       const pinnedRaw = await getCachedProviderConnectionById(forcedConnectionId);
@@ -1553,7 +1555,7 @@ export async function getProviderCredentials(
       } else if (modelNotAdvertised) {
         log.debug(
           "AUTH",
-          `  → ${c.id?.slice(0, 8)} | synced inventory does not advertise ${requestedModel}`
+          `  → ${c.id?.slice(0, 8)} | connection inventory does not advertise ${requestedModel}`
         );
       } else if (terminalStatus) {
         log.debug(
