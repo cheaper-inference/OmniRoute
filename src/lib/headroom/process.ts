@@ -11,9 +11,9 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { spawn } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
 import { DATA_DIR } from "@/lib/db/core";
-import { findHeadroomBinary } from "./detect";
+import { findHeadroomBinary, probeProxyRunning } from "./detect";
 
 const HEADROOM_DIR = path.join(DATA_DIR ?? ".", "headroom");
 const PID_FILE = path.join(HEADROOM_DIR, "proxy.pid");
@@ -22,10 +22,9 @@ const DEFAULT_PORT = 8787;
 const STARTUP_TIMEOUT_MS = 8000;
 const STOP_GRACE_MS = 2000;
 
-export interface StartResult {
-  pid: number;
-  alreadyRunning: boolean;
-}
+export type StartResult =
+  | { pid: number; alreadyRunning: boolean }
+  | { running: true; external: true; alreadyRunning: true };
 
 export interface StopResult {
   stopped: boolean;
@@ -89,52 +88,86 @@ function safePort(port: unknown): number {
   return Number.isFinite(n) && n > 0 && n < 65536 ? n : DEFAULT_PORT;
 }
 
-export async function startHeadroomProxy(opts: { port?: number } = {}): Promise<StartResult> {
-  const binary = findHeadroomBinary();
-  if (!binary) {
-    throw new HeadroomError("Headroom CLI not installed", "NOT_INSTALLED");
+function runningProxyResult(healthy: boolean): StartResult | null {
+  const pid = getManagedPid();
+  if (pid) return { pid, alreadyRunning: true };
+  return healthy ? { running: true, external: true, alreadyRunning: true } : null;
+}
+
+export async function startHeadroomProxy({
+  port: requestedPort,
+  url,
+}: { port?: number; url?: string } = {}): Promise<StartResult> {
+  const existing = runningProxyResult(false);
+  if (existing) return existing;
+
+  const port = safePort(requestedPort);
+  const healthUrl = url ?? `http://localhost:${port}`;
+  // Another Start can spawn while this one waits for the health probe.
+  const running = runningProxyResult(await probeProxyRunning(healthUrl));
+  if (running) return running;
+
+  try {
+    return await startManagedProxy(port);
+  } catch (error) {
+    if (error instanceof HeadroomError && error.code === "EARLY_EXIT") {
+      const recovered = runningProxyResult(await probeProxyRunning(healthUrl));
+      if (recovered) return recovered;
+    }
+    throw error;
   }
+}
 
-  const existing = getManagedPid();
-  if (existing) return { pid: existing, alreadyRunning: true };
-
+function spawnProxy(binary: string, port: number): ChildProcess {
   ensureDir();
   const outFd = fs.openSync(LOG_FILE, "a");
-
-  // spawn (no shell) with array args — argv is passed directly to the
-  // headroom binary, so no shell-metacharacter handling is needed.
-  const child = spawn(binary, ["proxy", "--port", String(safePort(opts.port))], {
-    stdio: ["ignore", outFd, outFd],
-    detached: true,
-    windowsHide: true,
-    env: { ...process.env },
-  });
-
-  if (!child.pid) {
+  try {
+    // Pass argv directly to the binary without a shell.
+    return spawn(binary, ["proxy", "--port", String(port)], {
+      stdio: ["ignore", outFd, outFd],
+      detached: true,
+      windowsHide: true,
+      env: { ...process.env },
+    });
+  } finally {
     fs.closeSync(outFd);
+  }
+}
+
+async function startManagedProxy(port: number): Promise<StartResult> {
+  const binary = findHeadroomBinary();
+  if (!binary) throw new HeadroomError("Headroom CLI not installed", "NOT_INSTALLED");
+
+  const child = spawnProxy(binary, port);
+  const pid = child.pid;
+  if (!pid) {
+    // Node emits the spawn error asynchronously even when no PID was assigned.
+    child.once("error", () => {});
     throw new HeadroomError("Failed to spawn headroom proxy", "SPAWN_FAILED");
   }
 
   child.unref();
-  writePid(child.pid);
+  writePid(pid);
+  await waitForStartup(child, pid);
+  return { pid, alreadyRunning: false };
+}
 
-  await new Promise<void>((resolve, reject) => {
+function waitForStartup(child: ChildProcess, pid: number): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
     const timer = setTimeout(() => {
-      if (isPidAlive(child.pid!)) resolve();
-      else
-        reject(
-          new HeadroomError("headroom proxy exited during startup — see proxy.log", "EARLY_EXIT")
-        );
+      if (isPidAlive(pid)) {
+        resolve();
+        return;
+      }
+      if (readPid() === pid) clearPid();
+      reject(
+        new HeadroomError("headroom proxy exited during startup — see proxy.log", "EARLY_EXIT")
+      );
     }, STARTUP_TIMEOUT_MS);
 
     child.once("exit", (code) => {
       clearTimeout(timer);
-      clearPid();
-      try {
-        fs.closeSync(outFd);
-      } catch {
-        // already closed
-      }
+      if (readPid() === pid) clearPid();
       reject(
         new HeadroomError(
           `headroom proxy exited early (code=${code}) — see proxy.log`,
@@ -143,14 +176,6 @@ export async function startHeadroomProxy(opts: { port?: number } = {}): Promise<
       );
     });
   });
-
-  try {
-    fs.closeSync(outFd);
-  } catch {
-    // already closed
-  }
-
-  return { pid: child.pid, alreadyRunning: false };
 }
 
 export function stopHeadroomProxy(): StopResult {

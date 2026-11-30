@@ -1,0 +1,1 @@
+- **feat(settings):** The proxy registry can filter by status and select ranges for batch actions. (thanks @DevRiturajKumar)

@@ -1,3 +1,4 @@
+import { isAzureOpenAIProvider, normalizeAzureDeployments } from "@/domain/azureDeployments";
 import { parseExcludedModelsInput, parseRoutingTagsInput } from "../../providerInputParsers";
 import {
   assignCcCompatibleRequestDefaults,
@@ -28,6 +29,7 @@ type FormData = QuotaScrapingFieldValues &
     huggingfaceBillTo: string;
     cx: string;
     excludedModels: string;
+    azureDeploymentNames?: string;
     importFreeModelsOnly: boolean;
     m365Tier?: M365TierValue;
     m365RefreshToken?: string;
@@ -50,6 +52,11 @@ type ProviderSpecificData = Record<string, unknown>;
 // newApiUserId (the New-Api-User header value). See agentrouterQuotaFetcher.ts.
 // tokenrouter stores its optional Management Key here (open-sse/services/usage/tokenrouter.ts).
 const CONSOLE_API_KEY_PROVIDERS = new Set(["bailian-coding-plan", "agentrouter", "tokenrouter"]);
+
+function azureDeploymentPoolPatch(provider: string | undefined, formData: FormData) {
+  if (!isAzureOpenAIProvider(provider) || formData.azureDeploymentNames === undefined) return {};
+  return { azureDeployments: normalizeAzureDeployments(formData.azureDeploymentNames.split(",")) };
+}
 
 export function assignM365RefreshToken(
   provider: string | undefined,
@@ -91,7 +98,7 @@ export function buildAddProviderSpecificData(options: {
     isCloudflare,
     isCcCompatible,
   } = options;
-  const data: ProviderSpecificData = {};
+  const data: ProviderSpecificData = azureDeploymentPoolPatch(provider, formData);
   if (formData.customUserAgent.trim()) data.customUserAgent = formData.customUserAgent.trim();
   openRouterPreset.applyTo(data);
   if (formData.routingTags.trim()) data.tags = parseRoutingTagsInput(formData.routingTags);
@@ -170,7 +177,7 @@ export function assignEditApiKeyProviderSpecificData(options: {
   isCcCompatible: boolean;
 }) {
   const o = options;
-  Object.assign(o.target, {
+  Object.assign(o.target, azureDeploymentPoolPatch(o.provider, o.formData), {
     extraApiKeys: o.extraApiKeys.filter((key) => key.trim().length > 0),
     tag: o.formData.tag.trim() || undefined,
     tags: parseRoutingTagsInput(o.formData.routingTags),
