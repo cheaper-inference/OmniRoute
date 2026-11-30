@@ -271,12 +271,7 @@ export function probeBetterSqlite(appDir, spawn = spawnSync, nativeBinding = "")
 }
 
 export function installedAppDir(root = PACKAGE_ROOT) {
-  return join(
-    root,
-    existsSync(join(root, "app", "server.js")) && !existsSync(join(root, "dist", "server.js"))
-      ? "app"
-      : "dist"
-  );
+  return existsSync(join(root, "dist", "server.js")) ? join(root, "dist") : join(root, "app");
 }
 
 /** Accept only a real package in this install or its immediate npm hoist directory. */

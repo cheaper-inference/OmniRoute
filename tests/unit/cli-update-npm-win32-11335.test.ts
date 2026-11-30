@@ -102,6 +102,6 @@ test("CLI updater preserves the supported peer-dependency install mode", () => {
   );
   assert.match(
     src,
-    /execSync\("npm install -g omniroute@latest --include=optional --legacy-peer-deps --ignore-scripts"/
+    /execSync\(\s*"npm install -g omniroute@latest --include=optional --legacy-peer-deps --ignore-scripts"/
   );
 });
