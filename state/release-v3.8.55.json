@@ -2,71 +2,15 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": {
-    "batchId": "b150",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b150-6c33de0907c1",
-    "candidateSha": "6c33de0907c196a00c360e3c7a4ba07f0e27ef89",
-    "baseSha": "5b49c8a8b706276a9b9101ec986512c9c8b5a4ec",
-    "treeSha": "6c68cf4748e4875d7554094dec455368bec3f2f3",
-    "prs": [
-      {
-        "n": 21654,
-        "head": "a5e40418e0b9411362e57dd3481bc0be61f6ec8c",
-        "title": "test(ci): smoke-test native installs on macOS and Windows runners",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-30T11:29:39Z"
-      },
-      {
-        "n": 21664,
-        "head": "61cf2fc668bdcba6645f55266e2141b1ed9eb476",
-        "title": "fix(build): install the OpenCode packages from their lockfiles without lifecycle scripts",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-30T11:29:44Z"
-      },
-      {
-        "n": 21666,
-        "head": "bc63d76e812755146cc2808fed05df7fa35f0019",
-        "title": "fix(docker): pin npm and install image dependencies without lifecycle scripts",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-30T11:29:49Z"
-      },
-      {
-        "n": 21667,
-        "head": "428d59c5188029a97e74766443e9c5a6134a0ccd",
-        "title": "build(electron): install without lifecycle scripts and require the SQLite prebuilds of every target",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-30T11:29:53Z"
-      },
-      {
-        "n": 21649,
-        "head": "e0dc869e9bb88f62c3f9a6f25f5d8df46f8216c8",
-        "title": "fix(transport): pin HTTP/1.1 for edge hosts that reset HTTP/2 streams",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-30T11:47:09Z"
-      },
-      {
-        "n": 21790,
-        "head": "20c58e0f026a1889275329d398d346c9e0b3fded",
-        "title": "test(api): use a low-entropy child reference in the self-loop bearer test so gitleaks stops flagging it (KEA-9523)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-30T12:15:53Z"
-      },
-      {
-        "n": 21560,
-        "head": "d27bac3ea0599a6521ed468720e5bb45a94393b6",
-        "title": "feat(sse): cap internal Retry-After waits per provider (opt-in)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-30T12:30:55Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-11-30T12:54:05.343Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "6c33de0907c196a00c360e3c7a4ba07f0e27ef89",
+      "ref": "omni-queue/release-v3.8.55/b150-6c33de0907c1",
+      "status": "green",
+      "startedAt": "2026-11-30T12:54:05.343Z",
+      "signatures": []
+    },
     {
       "baseSha": "5b49c8a8b706276a9b9101ec986512c9c8b5a4ec",
       "ref": "omni-queue/release-v3.8.55/b149-5b49c8a8b706",
@@ -129,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-11-30T07:51:08.433Z",
       "signatures": []
-    },
-    {
-      "baseSha": "f6d1503fca208072f0f94962f7fe30ea33e9eb01",
-      "ref": "omni-queue/release-v3.8.55/b124-f6d1503fca20",
-      "status": "green",
-      "startedAt": "2026-11-30T07:17:56.838Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -162,34 +99,13 @@
   "counters": {
     "batchSeq": 150,
     "ciRuns": 156,
-    "landedPrs": 208,
-    "landedBatches": 80,
+    "landedPrs": 215,
+    "landedBatches": 81,
     "redBatches": 32,
     "bisections": 9,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-11-29T14:41:39.686Z",
-      "type": "land-blessed",
-      "batchId": "b97",
-      "prs": [
-        21670
-      ],
-      "sha": "af62dc42f6b267ca87a3f73ced96dd1441de3e09",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46274134718"
-    },
-    {
-      "at": "2026-11-29T14:41:43.014Z",
-      "type": "landed",
-      "batchId": "b97",
-      "prs": [
-        21670
-      ],
-      "sha": "af62dc42f6b267ca87a3f73ced96dd1441de3e09",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46274134718"
-    },
     {
       "at": "2026-11-29T14:46:29.004Z",
       "type": "batch-started",
@@ -3281,12 +3197,41 @@
       ],
       "sha": "6c33de0907c196a00c360e3c7a4ba07f0e27ef89",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46426500268"
+    },
+    {
+      "at": "2026-11-30T13:15:58.628Z",
+      "type": "land-blessed",
+      "batchId": "b150",
+      "prs": [
+        21654,
+        21664,
+        21666,
+        21667,
+        21649,
+        21790,
+        21560
+      ],
+      "sha": "6c33de0907c196a00c360e3c7a4ba07f0e27ef89",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46426500268"
+    },
+    {
+      "at": "2026-11-30T13:16:01.800Z",
+      "type": "landed",
+      "batchId": "b150",
+      "prs": [
+        21654,
+        21664,
+        21666,
+        21667,
+        21649,
+        21790,
+        21560
+      ],
+      "sha": "6c33de0907c196a00c360e3c7a4ba07f0e27ef89",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46426500268"
     }
   ],
-  "updatedAt": "2026-11-30T13:15:55.401Z",
-  "batchWindow": 9,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-11-30T13:15:55.401Z"
-  }
+  "updatedAt": "2026-11-30T13:16:37.584Z",
+  "batchWindow": 9
 }
