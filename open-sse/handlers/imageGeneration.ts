@@ -1,3 +1,4 @@
+import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
 import { randomUUID } from "crypto";
 import { falSelectionEndpoint, isLegacyFalEndpoint } from "../config/falEndpoint.ts";
 /** Image generation handler for POST /v1/images/generations (OpenAI-compatible). */
@@ -478,6 +479,10 @@ export async function handleImageGeneration({
     };
   }
 
+  if (provider === "openrouter") {
+    const routing = await applyOpenRouterRouting(body, "image");
+    if ("error" in routing) return { success: false, ...routing };
+  }
   const providerConfig = getImageProvider(provider);
 
   // For custom models without a built-in provider config, use OpenAI-compatible handler
@@ -1725,6 +1730,7 @@ export async function handleOpenRouterImageEdit({
   imageMime,
   size,
   n = 1,
+  preferences,
   log,
 }: {
   model: string;
@@ -1742,8 +1748,11 @@ export async function handleOpenRouterImageEdit({
   imageMime?: string | null;
   size?: string | null;
   n?: number;
+  preferences?: unknown;
   log?: { info: (tag: string, message: string) => void } | null;
 }) {
+  const routing = await applyOpenRouterRouting({ provider: preferences }, "image");
+  if ("error" in routing) return { success: false as const, ...routing };
   const startTime = Date.now();
   let url = baseUrl.trim();
   while (url.endsWith("/")) url = url.slice(0, -1);
