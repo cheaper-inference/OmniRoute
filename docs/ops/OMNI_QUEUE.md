@@ -624,6 +624,10 @@ The workflow reports its decision in the run summary, including in dry-run mode.
 In `live` mode the queue can land the labeled PR after its usual checks.
 In `shadow` mode the queue reports its verdict and landing is manual.
 
+The nightly refresh leaves either robot PR untouched for up to 72 hours from the tip's committer
+date when it has the `omni-queue` label, targets the current base, matches the robot's remote tip,
+and has no reported conflicts. The refresh still closes a redundant PR when it finds no files to publish.
+
 ### The PR's own gates (`prChecksRequired`)
 
 What the operator sees: a labeled, approved PR that stays on the dashboard with the reason
