@@ -232,6 +232,7 @@ jobs:
           node-version: ${{ env.CI_NODE_VERSION }}
       - uses: ./.github/actions/npm-ci-retry
         with:
+          install-scripts-profile: ci-bun-gates
           # PR acceleration is not release-candidate provenance.
           cache: ${{ github.event_name == 'pull_request' }}
       - name: Restore ESLint file cache
@@ -596,6 +597,7 @@ jobs:
           node-version: ${{ env.CI_NODE_VERSION }}
       - uses: ./.github/actions/npm-ci-retry
         with:
+          install-scripts-profile: ci-bun-gates
           # PR acceleration is not release-candidate provenance.
           cache: ${{ github.event_name == 'pull_request' }}
       - name: Unit tests (shard ${{ matrix.shard }}/4)
