@@ -8,8 +8,11 @@ import { flattenOpenAIToolRootAnyOf } from "../services/toolSchemaSanitizer.ts";
 import { FORMATS } from "../translator/formats.ts";
 import { isKimiK31Model, mapK31EffortAlias } from "../utils/kimiK31.ts";
 import { DefaultExecutor } from "./default.ts";
-import { assertKimiWireEligibility } from "../services/kimiStoredAccountGuard.ts";
-import type { ExecuteInput, ProviderCredentials } from "./base.ts";
+import {
+  assertKimiWireEligibility,
+  assertKimiWireLease,
+} from "../services/kimiStoredAccountGuard.ts";
+import type { ProviderCredentials } from "./base.ts";
 import { ensureToolMessageNames } from "./kimiToolNames.ts";
 
 type JsonRecord = Record<string, unknown>;
@@ -444,13 +447,11 @@ export class KimiExecutor extends DefaultExecutor {
     super(provider);
   }
 
-  async execute(input: ExecuteInput) {
-    return super.execute({
-      ...input,
-      beforeAccountFetch: () =>
-        assertKimiWireEligibility(this.provider, input.credentials.connectionId, input.model),
-    });
+  protected override assertAccountEligible(credentials: ProviderCredentials, model: string) {
+    return assertKimiWireEligibility(this.provider, credentials.connectionId, model);
   }
+
+  protected override assertAccountLease = assertKimiWireLease;
 
   buildUrl(
     model: string,

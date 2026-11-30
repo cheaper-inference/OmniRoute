@@ -18,6 +18,24 @@ type Patch = {
 };
 const TERMINAL = new Set(["banned", "expired", "deactivated", "credits_exhausted"]);
 
+async function shouldDisableRestrictedKimiAccount(
+  provider: string | undefined,
+  connectionId: string
+) {
+  // Persist the upstream restriction even if the configuration store is unavailable.
+  const settings = await getCachedSettings().catch(() => null);
+  if (settings?.autoDisableBannedAccounts !== true) return false;
+  const connection = await getProviderConnectionById(connectionId).catch(() => null);
+  if (!connection || !matchesSelectedKimiConnection(provider, connectionId, connection))
+    return false;
+  return shouldAutoDisableBannedConnection({
+    enabled: true,
+    scope: settings.autoDisableBannedScope,
+    authType: connection.authType,
+    providerId: connection.provider,
+  });
+}
+
 export async function writeTerminalStatus(
   connectionId: string,
   patch: Patch,
@@ -54,23 +72,9 @@ export async function writeTerminalStatus(
     errorCode: patch.errorCode ?? null,
   };
   if (patch.isActive === false && isKimiAccountRestricted(provider, patch.testStatus)) {
-    // Persist the upstream restriction even if the configuration store is unavailable.
-    const settings = await getCachedSettings().catch(() => null);
-    const connection =
-      settings?.autoDisableBannedAccounts === true
-        ? await getProviderConnectionById(connectionId).catch(() => null)
-        : null;
-    const disable =
-      connection != null &&
-      matchesSelectedKimiConnection(provider, connectionId, connection) &&
-      shouldAutoDisableBannedConnection({
-        enabled: true,
-        scope: settings?.autoDisableBannedScope,
-        authType: connection.authType,
-        providerId: connection.provider,
-      });
+    const disable = await shouldDisableRestrictedKimiAccount(provider, connectionId);
     if (disable) update.isActive = false;
-    await updateProviderConnection(connectionId, update, { permanentBan: disable === true });
+    await updateProviderConnection(connectionId, update, { permanentBan: disable });
     return;
   }
   if (typeof patch.isActive === "boolean") {

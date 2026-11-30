@@ -133,7 +133,7 @@ import {
 import { applyPeerTraceHeader } from "@/shared/resilience/peerRouting";
 import { applyClineProtocolHeaders } from "@/shared/utils/clineAuth";
 import { isProbeContext } from "@/shared/utils/probeOrigin";
-import { assertDispatchUrlAllowed, dispatchGuarded } from "./dispatchPin.ts";
+import { assertDispatchUrlAllowed, dispatchGuarded, type PhysicalDispatch } from "./dispatchPin.ts";
 import { dispatchWithGzipBody } from "./base/gzipRequestBody.ts";
 // Header helpers extracted to a pure leaf; re-exported for external importers
 // (executors + tests) that import them from "./base.ts".
@@ -220,8 +220,6 @@ export type ExecutorLog = {
 };
 
 export type ExecuteInput = {
-  /** Revalidate an account before each physical attempt, including executor-internal retries. */
-  beforeAccountFetch?: () => Promise<void>;
   model: string;
   body: unknown;
   stream: boolean;
@@ -252,6 +250,8 @@ export type ExecuteInput = {
   nonReplayableRequest?: boolean;
   /** In-process capability; never accepted from an HTTP body or client header. */
   validationDispatch?: StrictValidationDispatch;
+  /** Server-created, request-local owner and generation check for a managed account. */
+  assertManagedLeaseAtSend?: (connectionId: string | undefined) => void;
   /** Request-scoped id for log attribution; absent off the chat path, never fabricated. */
   correlationId?: string | null;
   /** Delegated Context Editing (Claude only): when enabled, attach the
@@ -352,13 +352,21 @@ export class BaseExecutor {
     this.config = config;
   }
 
+  /** Recheck a provider-managed account immediately before each physical send. */
+  protected assertAccountEligible?(credentials: ProviderCredentials, model: string): Promise<void>;
+  protected assertAccountLease?(
+    connectionId: string | undefined,
+    assertManagedLease?: ExecuteInput["assertManagedLeaseAtSend"]
+  ): void;
+
   /** Provider-specific wire transport, after validation and serialization. */
   protected dispatchRequest(
     url: string,
     init: RequestInit,
-    credentials: ProviderCredentials
+    credentials: ProviderCredentials,
+    physicalDispatch?: PhysicalDispatch
   ): Promise<Response> {
-    return dispatchGuarded(this.provider, url, init, credentials);
+    return dispatchGuarded(this.provider, url, init, credentials, physicalDispatch);
   }
 
   getProvider() {
@@ -1033,7 +1041,6 @@ export class BaseExecutor {
           // GHSA-4f49: guard here (not only next to the first buildUrl) so retries
           // and fallback URLs are validated too, before any bytes leave the host.
           this.assertOutboundUrlAllowed(requestUrl);
-          if (input.beforeAccountFetch) await input.beforeAccountFetch();
           const timeoutController = fetchStartTimeoutMs > 0 ? new AbortController() : null;
           let timeoutId: ReturnType<typeof setTimeout> | null = null;
           if (timeoutController) {
@@ -1056,36 +1063,59 @@ export class BaseExecutor {
             : requestOptions;
 
           try {
-            // Strict-validation fence (tip) first, then the connect-time DNS-rebinding guard
-            // for operator-supplied base URLs (#13330) as the transport.
-            return await validationFetch(
-              input.validationDispatch,
-              this.provider,
-              model,
-              requestCredentials,
-              (url, init) =>
-                dispatchWithGzipBody(this.provider, url, init, (gzipUrl, gzipInit) =>
-                  observeProviderHttpSend(
-                    {
-                      provider: this.provider,
-                      model:
-                        typeof (serializedBody as Record<string, unknown> | null)?.model ===
-                        "string"
-                          ? String((serializedBody as Record<string, unknown>).model)
-                          : model,
-                      connectionId: requestCredentials?.connectionId ?? null,
-                      endpoint: "unknown",
-                    },
-                    () => {
-                      const dispatch = () =>
-                        this.dispatchRequest(gzipUrl, gzipInit, requestCredentials);
-                      return (
-                        input.observeModelAvailability?.(gzipUrl, gzipInit, dispatch) ?? dispatch()
-                      );
-                    }
-                  )
-                )
-            )(requestUrl, optionsWithSignal);
+            const recordSend = (send: () => Promise<Response>) =>
+              observeProviderHttpSend(
+                {
+                  provider: this.provider,
+                  model:
+                    typeof (serializedBody as Record<string, unknown> | null)?.model === "string"
+                      ? String((serializedBody as Record<string, unknown>).model)
+                      : model,
+                  connectionId: requestCredentials?.connectionId ?? null,
+                  endpoint: "unknown",
+                },
+                send
+              );
+            const checkAccount = this.assertAccountEligible?.bind(this);
+            const wire = (url: string, init: RequestInit) => {
+              const checkLease = this.assertAccountLease?.bind(this);
+              if (!checkLease)
+                return recordSend(() => this.dispatchRequest(url, init, requestCredentials));
+              return this.dispatchRequest(url, init, requestCredentials, (send, redirectHop) => {
+                const dispatch = () => {
+                  init.signal?.throwIfAborted();
+                  checkLease(requestCredentials.connectionId, input.assertManagedLeaseAtSend);
+                  return recordSend(send);
+                };
+                return redirectHop && checkAccount
+                  ? checkAccount(requestCredentials, model).then(dispatch)
+                  : dispatch();
+              });
+            };
+            const validate = (transport: typeof wire) =>
+              validationFetch(
+                input.validationDispatch,
+                this.provider,
+                model,
+                requestCredentials,
+                transport
+              );
+            const send = checkAccount
+              ? async (url: string, init: RequestInit) => {
+                  await checkAccount(requestCredentials, model);
+                  init.signal?.throwIfAborted();
+                  return validate(wire)(url, init);
+                }
+              : wire;
+            const transport = (url: string, init: RequestInit) =>
+              dispatchWithGzipBody(this.provider, url, init, (wireUrl, wireInit) => {
+                const dispatch = () => send(wireUrl, wireInit);
+                return input.observeModelAvailability?.(wireUrl, wireInit, dispatch) ?? dispatch();
+              });
+            // A provider's async account check must finish before strict validation commits
+            // the physical attempt. Other providers keep validating their original request.
+            const dispatch = checkAccount ? transport : validate(transport);
+            return await dispatch(requestUrl, optionsWithSignal);
           } finally {
             if (timeoutId) clearTimeout(timeoutId);
           }

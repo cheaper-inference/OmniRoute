@@ -801,6 +801,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
               body: retryBody,
               stream: upstreamStream,
               credentials: getExecutionCredentials(),
+              assertManagedLeaseAtSend: managedLease ? assertManagedLeaseFence : undefined,
               signal: streamController.signal,
               log,
               extendedContext,

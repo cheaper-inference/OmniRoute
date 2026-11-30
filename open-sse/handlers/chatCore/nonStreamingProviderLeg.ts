@@ -1,4 +1,5 @@
 import { acceptModelAvailabilityResponse } from "../../services/modelAvailabilityEvidence.ts";
+import { ExclusiveLeaseDispatchError } from "../../utils/registeredConnectionStore.ts";
 import type {
   HttpAttemptSelection,
   HttpAttemptRejectionSlot,
@@ -543,6 +544,7 @@ export async function runNonStreamingProviderLeg(
       );
     }
   } catch (error) {
+    if (error instanceof ExclusiveLeaseDispatchError) throw error;
     if (
       !!error &&
       typeof error === "object" &&

@@ -9,6 +9,7 @@ import {
   AUTO_DISABLED_AT_KEY,
 } from "@/lib/providers/operatorDisable";
 
+import { isExclusiveConnectionActivelyLeased } from "../exclusiveConnectionLeases";
 import { parseCooldownUntilMs } from "./cooldownDeadline";
 
 type Row = Record<string, unknown>;
@@ -20,8 +21,46 @@ export const KIMI_CAN_CLEAR_HEALTH_SQL = `NOT (
   AND lower(trim(coalesce(test_status,''))) IN ('banned','deactivated')
 )`;
 
+export type KimiProbeConflict = "restricted" | "leased" | "unavailable";
+
+export class KimiProbeDeferredError extends Error {
+  constructor(readonly reason: KimiProbeConflict) {
+    super("Kimi connection-test state changed during validation");
+  }
+}
+
+/** Check the same database snapshot that the health write will commit. */
+export function assertKimiProbeCanCommit(id: string, provider: string, current: Row): void {
+  if (current.provider !== provider) throw new KimiProbeDeferredError("unavailable");
+  if (isKimiAccountRestricted(provider, current.testStatus)) {
+    throw new KimiProbeDeferredError("restricted");
+  }
+  if (isOperatorDisabled(current)) throw new KimiProbeDeferredError("unavailable");
+  if (isExclusiveConnectionActivelyLeased(id)) throw new KimiProbeDeferredError("leased");
+}
+
 function metadata(value: unknown): Row {
   return value != null && typeof value === "object" && !Array.isArray(value) ? (value as Row) : {};
+}
+
+function retainFutureCooldown(current: Row, next: Row): void {
+  const hold = parseCooldownUntilMs(current.rateLimitedUntil) ?? 0;
+  if (hold <= Date.now()) return;
+  if (hold > (parseCooldownUntilMs(next.rateLimitedUntil) ?? 0)) {
+    next.rateLimitedUntil = current.rateLimitedUntil;
+  }
+  next.backoffLevel = Math.max(Number(current.backoffLevel) || 0, Number(next.backoffLevel) || 0);
+}
+
+function retainActivation(current: Row, next: Row, manuallyOff: boolean): void {
+  next.isActive = manuallyOff ? false : current.isActive;
+  const original = metadata(current.providerSpecificData);
+  const result = { ...metadata(next.providerSpecificData) };
+  for (const key of [OPERATOR_DISABLED_AT_KEY, BAN_DISABLED_AT_KEY, AUTO_DISABLED_AT_KEY]) {
+    if (Object.hasOwn(original, key)) result[key] = original[key];
+    else delete result[key];
+  }
+  next.providerSpecificData = result;
 }
 
 /** A token/metadata update may complete after a restriction or a manual switch-off. */
@@ -35,17 +74,7 @@ export function retainKimiDisposition(
   const manuallyOff = isOperatorDisabled(current);
   if (!restricted && !manuallyOff) return;
 
-  if (restricted) {
-    const hold = parseCooldownUntilMs(current.rateLimitedUntil) ?? 0;
-    if (hold > Date.now()) {
-      if (hold > (parseCooldownUntilMs(next.rateLimitedUntil) ?? 0))
-        next.rateLimitedUntil = current.rateLimitedUntil;
-      next.backoffLevel = Math.max(
-        Number(current.backoffLevel) || 0,
-        Number(next.backoffLevel) || 0
-      );
-    }
-  }
+  if (restricted) retainFutureCooldown(current, next);
   if (restricted && !intent.operatorHealthReset) {
     for (const field of [
       "testStatus",
@@ -59,13 +88,6 @@ export function retainKimiDisposition(
     }
   }
   if (!intent.operatorSwitch && (!intent.permanentBan || manuallyOff)) {
-    next.isActive = manuallyOff ? false : current.isActive;
-    const original = metadata(current.providerSpecificData);
-    const result = { ...metadata(next.providerSpecificData) };
-    for (const key of [OPERATOR_DISABLED_AT_KEY, BAN_DISABLED_AT_KEY, AUTO_DISABLED_AT_KEY]) {
-      if (Object.hasOwn(original, key)) result[key] = original[key];
-      else delete result[key];
-    }
-    next.providerSpecificData = result;
+    retainActivation(current, next, manuallyOff);
   }
 }

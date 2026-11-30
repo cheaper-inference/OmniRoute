@@ -13,6 +13,7 @@
  */
 
 import { assertExclusiveConnectionLeaseFence } from "@/lib/db/exclusiveConnectionLeases";
+import { ExclusiveLeaseDispatchError } from "../../utils/registeredConnectionStore.ts";
 import { createErrorResult } from "../../utils/error.ts";
 
 const MUSE_OWNERSHIP_REJECTED = "MUSE_OWNERSHIP_REJECTED";
@@ -27,10 +28,10 @@ export function createManagedLeaseFence(managedLease: ManagedLeaseFenceSubject |
   const assertManagedLeaseFence = (attemptConnectionId: string | null | undefined) => {
     if (!managedLease) return;
     if (!attemptConnectionId) {
-      throw Object.assign(new Error("Managed lease connection is unavailable"), {
-        code: "LEASE_CONNECTION_MISMATCH",
-        status: 409,
-      });
+      throw new ExclusiveLeaseDispatchError(
+        "LEASE_CONNECTION_MISMATCH",
+        "Managed lease connection is unavailable"
+      );
     }
     const fence = assertExclusiveConnectionLeaseFence({
       leaseOwnerId: managedLease.context.leaseOwnerId,
@@ -47,13 +48,13 @@ export function createManagedLeaseFence(managedLease: ManagedLeaseFenceSubject |
           : fence.kind === "AUTHORIZATION_MISMATCH"
             ? "LEASE_AUTHORIZATION_MISMATCH"
             : "LEASE_CONNECTION_MISMATCH";
-    throw Object.assign(new Error("Managed lease request fence rejected the dispatch"), {
+    throw new ExclusiveLeaseDispatchError(
       code,
-      status: 409,
-    });
+      "Managed lease request fence rejected the dispatch"
+    );
   };
   const getManagedLeaseFenceErrorCode = (code: string | undefined): string | undefined => {
-    if (code === MUSE_OWNERSHIP_REJECTED) return code;
+    if (code === MUSE_OWNERSHIP_REJECTED || code === "LEASE_CONNECTION_BUSY") return code;
     if (managedLease === null) return undefined;
     return code?.startsWith("LEASE_") ? code : undefined;
   };

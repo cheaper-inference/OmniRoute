@@ -1,6 +1,35 @@
 import { matchesSelectedKimiConnection } from "./kimiAccountPolicy.ts";
-import { getRegisteredConnectionStore } from "../utils/registeredConnectionStore.ts";
+import {
+  ExclusiveLeaseDispatchError,
+  getRegisteredConnectionStore,
+} from "../utils/registeredConnectionStore.ts";
 import { resolvePersistedRetryCooldown } from "./combo/persistedConnectionCooldown.ts";
+
+function unavailable() {
+  return Object.assign(new Error("Kimi account is no longer available for this request"), {
+    code: "KIMI_ACCOUNT_UNAVAILABLE",
+    status: 409,
+  });
+}
+
+/** The final transport calls this synchronously before recording or starting an HTTP send. */
+export function assertKimiWireLease(
+  connectionId: string | undefined,
+  assertManagedLease?: (id: string | undefined) => void
+): void {
+  if (assertManagedLease) {
+    assertManagedLease(connectionId);
+    return;
+  }
+  const store = getRegisteredConnectionStore();
+  if (!store) return;
+  if (!connectionId || store.isExclusiveConnectionActivelyLeased?.(connectionId) !== false) {
+    throw new ExclusiveLeaseDispatchError(
+      "LEASE_CONNECTION_BUSY",
+      "Connection is unavailable to this request"
+    );
+  }
+}
 
 /** Called for each physical attempt, including retries made inside a single executor call. */
 export async function assertKimiWireEligibility(
@@ -26,10 +55,5 @@ export async function assertKimiWireEligibility(
     );
     eligible = !result.skipReason;
   }
-  if (!eligible) {
-    throw Object.assign(new Error("Kimi account is no longer available for this request"), {
-      code: "KIMI_ACCOUNT_UNAVAILABLE",
-      status: 409,
-    });
-  }
+  if (!eligible) throw unavailable();
 }

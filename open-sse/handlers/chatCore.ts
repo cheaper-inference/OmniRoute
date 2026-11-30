@@ -2740,6 +2740,7 @@ async function handleChatCoreInner({
   const executeProviderRequestDeps = {
     agentGoalPolicy,
     assertManagedLeaseFence,
+    assertManagedLeaseAtSend: managedLease ? assertManagedLeaseFence : undefined,
     buildUpstreamHeadersForExecute,
     clientRawRequest,
     clientResponseFormat,

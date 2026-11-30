@@ -7,6 +7,7 @@ import { z } from "zod";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { getCachedProviderConnectionById } from "@/lib/db/readCache";
 import { getProviderConnectionById, updateProviderConnection } from "@/lib/db/providers";
+import { KimiProbeDeferredError } from "@/lib/db/providers/kimiRestriction";
 import { isCloudEnabled, resolveProxyForConnection } from "@/lib/db/settings";
 import { getConsistentMachineId } from "@/shared/utils/machineId";
 import { syncToCloud } from "@/lib/cloudSync";
@@ -992,29 +993,60 @@ function restrictedKimiTestResult() {
   };
 }
 
+const LEASE_DEFERRED_ERROR = "Connection test deferred while an exclusive session lease is active";
+
+function deferredLeaseTestResult() {
+  return {
+    valid: false,
+    skipped: true,
+    error: LEASE_DEFERRED_ERROR,
+    diagnosis: makeDiagnosis(
+      "lease_active",
+      "local",
+      LEASE_DEFERRED_ERROR,
+      "exclusive_lease_active"
+    ),
+    latencyMs: 0,
+  };
+}
+
 export async function testSingleConnection(
   connectionId: string,
   validationModelId?: string,
   options: ConnectionTestOptions = {}
 ) {
+  try {
+    return await runConnectionTest(connectionId, validationModelId, options);
+  } catch (error) {
+    if (!(error instanceof KimiProbeDeferredError)) throw error;
+    if (error.reason === "leased") return deferredLeaseTestResult();
+    if (error.reason === "restricted") return restrictedKimiTestResult();
+    const message = "The connection changed or was disabled during the test.";
+    return {
+      valid: false,
+      skipped: true,
+      error: message,
+      latencyMs: 0,
+      diagnosis: makeDiagnosis("unavailable", "local", message, "connection_unavailable"),
+    };
+  }
+}
+
+async function runConnectionTest(
+  connectionId: string,
+  validationModelId: string | undefined,
+  options: ConnectionTestOptions
+) {
   const cached = await getCachedProviderConnectionById(connectionId);
+  if (cached && (await isConnectionUnavailableToAuxiliaryActivity(connectionId))) {
+    return deferredLeaseTestResult();
+  }
   const connection = isKimiCodingProvider(cached?.provider)
     ? await getProviderConnectionById(connectionId)
     : cached;
 
   if (!connection) {
     return { valid: false, error: "Connection not found", diagnosis: null, latencyMs: 0 };
-  }
-
-  if (await isConnectionUnavailableToAuxiliaryActivity(connectionId)) {
-    const error = "Connection test deferred while an exclusive session lease is active";
-    return {
-      valid: false,
-      skipped: true,
-      error,
-      diagnosis: makeDiagnosis("lease_active", "local", error, "exclusive_lease_active"),
-      latencyMs: 0,
-    };
   }
 
   const provider = typeof connection.provider === "string" ? connection.provider : "";
@@ -1045,6 +1077,7 @@ export async function testSingleConnection(
   }
 
   let result;
+  let leaseDeferred = false;
   const startTime = Date.now();
   const runtime = await getProviderRuntimeStatus(connection, options);
 
@@ -1082,6 +1115,10 @@ export async function testSingleConnection(
       );
     result = isKimiCodingProvider(provider)
       ? await withStoredConnectionValidationGuard(async () => {
+          if (await isConnectionUnavailableToAuxiliaryActivity(connectionId)) {
+            leaseDeferred = true;
+            throw new Error(LEASE_DEFERRED_ERROR);
+          }
           const current = await getProviderConnectionById(connectionId);
           if (
             !current ||
@@ -1097,6 +1134,13 @@ export async function testSingleConnection(
     result = await runWithProxyContext(proxyInfo?.proxy || null, () =>
       testOAuthConnection(connection)
     );
+  }
+
+  if (
+    isKimiCodingProvider(provider) &&
+    (leaseDeferred || (await isConnectionUnavailableToAuxiliaryActivity(connectionId)))
+  ) {
+    return deferredLeaseTestResult();
   }
 
   // Every runtime path converges here before any health-state write, diagnosis,
@@ -1124,6 +1168,9 @@ export async function testSingleConnection(
     connection) as typeof connection;
   if (isKimiAccountRestricted(provider, latest.testStatus)) return restrictedKimiTestResult();
   const operatorDisabled = isOperatorDisabled(latest);
+  const probeWrite = isKimiCodingProvider(provider) ? { kimiProbeProvider: provider } : undefined;
+  const persist = (id: string, update: Record<string, unknown>) =>
+    updateProviderConnection(id, update, probeWrite);
 
   // An unsupported validation says nothing about the credential: keep its health as is, but switch
   // it on (new connections start isActive:false and would stay off /v1/models forever), unless an
@@ -1131,8 +1178,9 @@ export async function testSingleConnection(
   if (result.skipped === true) {
     if (latest.isActive !== true && !operatorDisabled && options.activateUnverified !== false) {
       try {
-        await updateProviderConnection(connectionId, { isActive: true });
+        await persist(connectionId, { isActive: true });
       } catch (activateError) {
+        if (activateError instanceof KimiProbeDeferredError) throw activateError;
         console.log(
           `[ConnectionTest] Failed to activate unverifiable connection ${connectionId}:`,
           toSafeMessage(activateError, "Connection activation failed")
@@ -1177,7 +1225,7 @@ export async function testSingleConnection(
     operatorDisabled,
     clearErrorState,
     now,
-    persist: updateProviderConnection,
+    persist,
   });
   // Once persisted, same gate as the error state: a valid probe also closes a DEGRADED breaker.
   if (clearErrorState) clearTestedBreakers(provider, connectionId);

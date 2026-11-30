@@ -3,6 +3,10 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import type { ExecuteInput } from "../../open-sse/executors/base.ts";
+import { settleConnectionFollowUpsAfterEachTest } from "../helpers/connectionFollowUps.ts";
+
+settleConnectionFollowUpsAfterEachTest();
 
 const dataDir = mkdtempSync(join(tmpdir(), "omniroute-kimi-terminal-"));
 process.env.DATA_DIR = dataDir;
@@ -12,12 +16,18 @@ globalThis.fetch = unexpectedFetch;
 
 const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
 const { KimiExecutor } = await import("../../open-sse/executors/kimi.ts");
+const { createPreparedRequestLogger, runWithCapture } =
+  await import("../../open-sse/utils/providerRequestLogging.ts");
+const { getRegisteredConnectionStore } =
+  await import("../../open-sse/utils/registeredConnectionStore.ts");
 const { PATCH: bulkUpdate } = await import("../../src/app/api/providers/route.ts");
 const { PUT: updateSingle } = await import("../../src/app/api/providers/[id]/route.ts");
 const { POST: applyHealthAction } =
   await import("../../src/app/api/providers/health-autopilot/actions/route.ts");
 const { testSingleConnection } = await import("../../src/app/api/providers/[id]/test/route.ts");
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+const { acquireExclusiveConnectionLease, releaseExclusiveConnectionLease } =
+  await import("../../src/lib/db/exclusiveConnectionLeases.ts");
 const {
   createProviderConnection,
   getProviderConnectionById,
@@ -313,14 +323,114 @@ test(
   }
 );
 
-async function directKimiRequest(connection: Awaited<ReturnType<typeof account>>) {
+async function directKimiRequest(
+  connection: Awaited<ReturnType<typeof account>>,
+  options: Pick<ExecuteInput, "observeModelAvailability" | "signal" | "validationDispatch"> = {}
+) {
   const result = await new KimiExecutor(connection.provider).execute({
     model,
     stream: false,
     credentials: connection.credentials,
+    ...options,
     body: { model, messages: [{ role: "user", content: "stale call" }] },
   });
   return result instanceof Response ? result : result.response;
+}
+
+function acquireTestLease(connection: Awaited<ReturnType<typeof account>>, marker: string) {
+  const leaseOwnerId = "vlo_" + marker.repeat(43);
+  const apiKeyId = "local-lease-" + marker;
+  const acquired = acquireExclusiveConnectionLease({
+    leaseOwnerId,
+    apiKeyId,
+    connectionId: connection.id,
+    provider: connection.provider,
+  });
+  assert.equal(acquired.kind, "ACQUIRED");
+  return { apiKeyId, context: { leaseOwnerId, generation: acquired.lease.generation } };
+}
+
+test("a direct Kimi send uses the current unleased account and skips an exclusively held account", async (t) => {
+  const connection = await account("direct lease policy");
+  const capture = createPreparedRequestLogger(
+    { logTargetRequest() {} },
+    {
+      id: connection.id,
+      provider: connection.provider,
+      model,
+      connectionId: connection.id,
+    }
+  );
+  const wire = t.mock.method(globalThis, "fetch", async () => Response.json({}));
+  const blocked = await runWithCapture(capture, () =>
+    directKimiRequest(connection, {
+      validationDispatch: {
+        beforeFetch() {
+          acquireTestLease(connection, "F");
+        },
+        reject() {
+          assert.fail("unexpected credential change");
+        },
+      },
+    })
+  ).catch(() => null);
+  assert.equal(blocked?.ok ?? false, false);
+  assert.equal(wire.mock.callCount(), 0);
+  assert.equal(capture.httpAttempts!.drain(null)?.summary.total, 0);
+});
+
+for (const [status, release, marker] of [
+  [429, false, "G"],
+  [429, true, "H"],
+  [307, false, "J"],
+  [307, true, "K"],
+] as const) {
+  test(`Kimi uses the current managed lease for every ${status} continuation (released=${release})`, async (t) => {
+    const connection = await account(`managed lease ${marker}`, "apikey", "kimi-coding");
+    const managedLease = acquireTestLease(connection, marker);
+    let sends = 0;
+    t.mock.method(globalThis, "fetch", async () => {
+      if (++sends === 1) {
+        if (release) {
+          assert.equal(
+            releaseExclusiveConnectionLease({
+              ...managedLease.context,
+              apiKeyId: managedLease.apiKeyId,
+            }).kind,
+            "RELEASED"
+          );
+        }
+        return status === 307
+          ? new Response(null, { status, headers: { location: "/synthetic-next" } })
+          : Response.json(
+              { error: { message: "Too many requests" } },
+              { status, headers: { "retry-after": "0.01" } }
+            );
+      }
+      return Response.json({
+        id: "fixture",
+        type: "message",
+        role: "assistant",
+        model,
+        content: [{ type: "text", text: "ok" }],
+        stop_reason: "end_turn",
+        usage: { input_tokens: 1, output_tokens: 1 },
+      });
+    });
+    const body = { model, stream: false, messages: [{ role: "user", content: marker }] };
+    const result = await handleChatCore({
+      body,
+      modelInfo: { provider: connection.provider, model, targetFormat: "claude" },
+      credentials: connection.credentials,
+      connectionId: connection.id,
+      forcedConnectionId: connection.id,
+      managedLease,
+      clientRawRequest: { endpoint: "/v1/chat/completions", headers: new Headers(), body },
+      log: { debug() {}, info() {}, warn() {}, error() {} },
+    } as Parameters<typeof handleChatCore>[0]);
+    assert.equal(sends, release ? 1 : 2);
+    assert.equal(result.response.status, release ? 409 : 200);
+  });
 }
 
 for (const [authType, requestedProvider] of [
@@ -418,6 +528,76 @@ function recordConcurrentRefusal(id: string) {
 }
 
 for (const restrict of [false, true]) {
+  test(`Kimi records physical sends after the dispatch observer releases them (restricted=${restrict})`, async (t) => {
+    const connection = await account(`dispatch observation ${restrict}`);
+    const capture = createPreparedRequestLogger(
+      { logTargetRequest() {} },
+      {
+        id: connection.id,
+        provider: connection.provider,
+        model,
+        connectionId: connection.id,
+      }
+    );
+    const wire = t.mock.method(globalThis, "fetch", async () => Response.json({}));
+    let observed = false;
+    const result = await runWithCapture(capture, () =>
+      directKimiRequest(connection, {
+        async observeModelAvailability(_url, _init, dispatch) {
+          observed = true;
+          if (restrict) await recordConcurrentRefusal(connection.id);
+          return dispatch();
+        },
+      })
+    ).catch(() => null);
+    assert.equal(observed, true);
+    assert.equal(wire.mock.callCount(), restrict ? 0 : 1);
+    assert.equal(result?.ok ?? false, !restrict);
+    const attempts = capture.httpAttempts!.drain(null);
+    assert.equal(attempts?.summary.total, wire.mock.callCount());
+    assert.deepEqual(
+      attempts?.records.map((r) => [r.connectionId, r.status]),
+      restrict ? [] : [[connection.id, 200]]
+    );
+  });
+}
+
+for (const abort of [false, true]) {
+  test(`Kimi strict validation checks identity after the account lookup (aborted=${abort})`, async (t) => {
+    const connection = await account(`strict account lookup ${abort}`);
+    const controller = new AbortController();
+    const calls: string[] = [];
+    const store = getRegisteredConnectionStore()!;
+    const read = store.getProviderConnectionById.bind(store);
+    t.mock.method(store, "getProviderConnectionById", async (id: string) => {
+      const row = await read(id);
+      calls.push("account");
+      if (abort) controller.abort(new Error("fixture validation cancelled"));
+      return row;
+    });
+    t.mock.method(globalThis, "fetch", async (_url: RequestInfo | URL, init?: RequestInit) => {
+      calls.push("send");
+      assert.equal(init?.redirect, "error");
+      return Response.json({});
+    });
+    const result = await directKimiRequest(connection, {
+      signal: controller.signal,
+      validationDispatch: {
+        beforeFetch({ credentials }) {
+          calls.push("strict");
+          assert.equal(credentials.connectionId, connection.id);
+        },
+        reject() {
+          assert.fail("unexpected credential change");
+        },
+      },
+    }).catch(() => null);
+    assert.deepEqual(calls, abort ? ["account"] : ["account", "strict", "send"]);
+    assert.equal(result?.ok ?? false, !abort);
+  });
+}
+
+for (const restrict of [false, true]) {
   test(`the Kimi executor rechecks the account before its short-hinted 429 retry (restricted=${restrict})`, async (t) => {
     const connection = await account(`inline-retry-${restrict}`);
     let attempts = 0;
@@ -467,6 +647,71 @@ test("a failed stored Kimi API-key validation GET cannot retry after a concurren
   assert.deepEqual(methods, ["GET"]);
   assert.equal(result.valid, false);
   assert.equal((await persistedRefusal(connection.id)).lastError, deactivated);
+});
+
+test("a lease acquired during stored Kimi validation defers subsequent sends and health writes", async (t) => {
+  const connection = await account("leased during validation", "apikey");
+  const before = await getProviderConnectionById(connection.id);
+  const methods: string[] = [];
+  t.mock.method(globalThis, "fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+    methods.push(init?.method ?? (input instanceof Request ? input.method : "GET"));
+    if (methods.length === 1) {
+      const lease = acquireExclusiveConnectionLease({
+        leaseOwnerId: "vlo_" + "Q".repeat(43),
+        apiKeyId: "validation-test-owner",
+        provider: connection.provider,
+        connectionId: connection.id,
+      });
+      assert.equal(lease.kind, "ACQUIRED");
+      throw new TypeError("fixture network failure after acquiring lease");
+    }
+    return Response.json({});
+  });
+  const result = await testSingleConnection(connection.id, undefined, offlineTest);
+  assert.deepEqual(methods, ["GET"]);
+  assert.equal(result.skipped, true);
+  assert.equal(result.diagnosis?.code, "exclusive_lease_active");
+  const after = await getProviderConnectionById(connection.id);
+  assert.equal(after?.lastTested, before?.lastTested);
+  assert.equal(after?.testStatus, before?.testStatus);
+});
+
+test("the Kimi connection test commits health only while it retains the right to probe", async () => {
+  for (const condition of ["healthy", "restricted", "leased", "disabled"] as const) {
+    const connection = await account("health commit " + condition, "apikey");
+    if (condition === "restricted") await recordConcurrentRefusal(connection.id);
+    if (condition === "leased") {
+      const lease = acquireExclusiveConnectionLease({
+        leaseOwnerId: "vlo_" + "H".repeat(43),
+        apiKeyId: "fixture-health-write",
+        provider: connection.provider,
+        connectionId: connection.id,
+      });
+      assert.equal(lease.kind, "ACQUIRED");
+    }
+    if (condition === "disabled") {
+      await updateProviderConnection(connection.id, {
+        providerSpecificData: applyOperatorActivationIntent({}, false),
+      });
+    }
+    const before = await getProviderConnectionById(connection.id);
+    const now = new Date().toISOString();
+    const write = updateProviderConnection(
+      connection.id,
+      { testStatus: "active", lastTested: now },
+      { kimiProbeProvider: connection.provider }
+    );
+    if (condition === "healthy") {
+      assert.equal((await write)?.lastTested, now);
+    } else {
+      await assert.rejects(write, {
+        reason: condition === "disabled" ? "unavailable" : condition,
+      });
+      const after = await getProviderConnectionById(connection.id);
+      assert.equal(after?.testStatus, before?.testStatus);
+      assert.equal(after?.lastTested, before?.lastTested);
+    }
+  }
 });
 
 test("a stale automatic Kimi clear preserves an independent future hold and allows its extension", async () => {

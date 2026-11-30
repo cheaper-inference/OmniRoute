@@ -45,6 +45,14 @@ export function withStoredConnectionValidationGuard<T>(
   return storedConnectionGuard.run(check, work);
 }
 
+function isRetryableValidationFailure(error: unknown): boolean {
+  const failure = error as SafeOutboundFetchError;
+  return (
+    (failure?.code === "NETWORK_ERROR" || failure?.code === "TIMEOUT") &&
+    failure.isRetryable !== false
+  );
+}
+
 /**
  * Wrapped fetch call that auto-retries with a proxy when the direct connection
  * fails.  This happens transparently so individual validators don't need to
@@ -60,34 +68,22 @@ export async function fetchWithProxyFallback(
   // The validation transport retries network failures internally. A stored account must be
   // re-evaluated before a subsequent request, including the explicit proxy fallback below.
   if (check) await check();
-  const guardedPreset = check ? { ...presets, retry: false as const } : presets;
+  const options = {
+    ...presets,
+    ...(check && { retry: false as const }),
+    guard: isLocal ? ("none" as const) : getProviderValidationGuard(),
+    ...init,
+  };
   try {
-    return await safeOutboundFetch(url, {
-      ...guardedPreset,
-      guard: isLocal ? "none" : getProviderValidationGuard(),
-      ...init,
-    });
+    return await safeOutboundFetch(url, options);
   } catch (err: unknown) {
-    // Only attempt proxy fallback for retryable errors (network / timeout)
-    // and only when the target is not a local / LAN address.
-    const fetchErr = err as SafeOutboundFetchError;
-    const isNetworkIssue = fetchErr?.code === "NETWORK_ERROR" || fetchErr?.code === "TIMEOUT";
-    const isRetryable = fetchErr?.isRetryable !== false;
-    const isValidTarget = !isLocal && isRetryableProxyTarget(url);
-
-    if (isLocal || !isNetworkIssue || !isRetryable) throw err;
-    if (!isValidTarget) throw err;
+    if (isLocal || !isRetryableValidationFailure(err) || !isRetryableProxyTarget(url)) throw err;
 
     const proxyUrl = await selectProxyForValidation(url);
     if (!proxyUrl) throw err;
     if (check) await check();
 
-    return safeOutboundFetch(url, {
-      ...guardedPreset,
-      guard: isLocal ? "none" : getProviderValidationGuard(),
-      ...init,
-      proxyConfig: proxyUrl,
-    });
+    return safeOutboundFetch(url, { ...options, proxyConfig: proxyUrl });
   }
 }
 
