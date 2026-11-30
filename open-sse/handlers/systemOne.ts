@@ -14,6 +14,7 @@
  * handleJinaFoundationProxy (POST /v1/classify).
  */
 
+import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
 import { CORS_HEADERS } from "../utils/cors.ts";
 import { errorResponse, sanitizeErrorMessage } from "../utils/error.ts";
 import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
@@ -400,6 +401,14 @@ export async function handleSystemOneProxy(options: SystemOneProxyOptions): Prom
   if (!("url" in request)) return errorResponse(request.status, request.message);
 
   try {
+    if (options.target.backend === "openrouter") {
+      const routing = await applyOpenRouterRouting(
+        { ...request.body, provider: options.body.provider },
+        "completion"
+      );
+      if ("error" in routing) return errorResponse(routing.status, routing.error);
+      request.body = routing.body;
+    }
     const res = await postDecision(options, request, token);
     const { status, ok, parsed, text, usage, answeredModel, upstreamError } =
       await readDecisionResponse(options, res);
