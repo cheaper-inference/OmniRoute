@@ -48,6 +48,7 @@ import {
   getConfiguredTimeout,
 } from "@/shared/utils/fetchTimeout";
 import { sanitizeErrorMessage, sanitizeUpstreamDetails } from "../utils/error.ts";
+import { isCodexImagesApiModel } from "../config/codexQuotaScopes.ts";
 
 import { hasRequestedOutputFormat, normalizeImageOutput } from "./imageGeneration/outputFormat.ts";
 import { prepareFalPreservedOutputOptions } from "./imageGeneration/providerOutputOptions.ts";
@@ -73,7 +74,7 @@ import { handleSyntxImageGeneration } from "./imageGeneration/providers/syntx.ts
 import * as geminiInline from "./imageGeneration/providers/geminiInline.ts";
 import { handleAlibabaImageGeneration } from "./imageGeneration/providers/alibabaImage.ts";
 import { handleAiHordeImageGeneration } from "./imageGeneration/providers/aihorde.ts";
-import * as codexImages from "./imageGeneration/providers/codexImages.ts";
+import { handleCodexImagesApi } from "./imageGeneration/providers/codexImages.ts";
 import { handleZenmuxImageGeneration } from "./imageGeneration/providers/zenmux.ts";
 import { handleMuseImageGeneration } from "./imageGeneration/providers/museImage.ts";
 import { handleM365ImageGeneration } from "./imageGeneration/providers/m365Image.ts";
@@ -2623,9 +2624,9 @@ async function handleCodexImageGeneration({
     !Array.isArray(credentials.providerSpecificData)
       ? (credentials.providerSpecificData as Record<string, unknown>).workspaceId
       : undefined;
-  if (codexImages.isCodexImagesApiModel(model)) {
+  if (isCodexImagesApiModel(model)) {
     // prettier-ignore
-    return codexImages.handleCodexImagesApi({ model, provider, baseUrl: providerConfig.baseUrl, body, token, workspaceId, requestedCount, referenceImages, startTime, log, signal, logPath });
+    return handleCodexImagesApi({ model, provider, baseUrl: providerConfig.baseUrl, body, token, workspaceId, connectionId: credentials?.connectionId, requestedCount, referenceImages, startTime, log, signal, logPath });
   }
   const toolConfig: Record<string, unknown> = { type: "image_generation", output_format: "png" };
   if (referenceImages.length > 0) toolConfig.action = "edit";
