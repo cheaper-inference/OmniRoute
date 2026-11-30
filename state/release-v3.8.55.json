@@ -3,12 +3,12 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b155",
+    "batchId": "b156",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b155-5d5000171a6d",
-    "candidateSha": "5d5000171a6d97d5dd9c25a92c94268e9de21949",
+    "candidateRef": "omni-queue/release-v3.8.55/b156-e4df69b4815a",
+    "candidateSha": "e4df69b4815ae97674f8b8193a626c439cf4f81b",
     "baseSha": "05cfc513a183010dd3e51bd146ec4632e2c7f513",
-    "treeSha": "06f459b01c2b378b57c23575c0e29537bdb15367",
+    "treeSha": "11923d4d8acc5b80a54179f90eb483f0b54cf872",
     "prs": [
       {
         "n": 20981,
@@ -16,13 +16,6 @@
         "title": "chore(docs): refresh derived numbers on release/v3.8.55",
         "author": "diegosouzapw",
         "labeledAt": "2026-11-30T14:44:03Z"
-      },
-      {
-        "n": 21803,
-        "head": "77e06b02aeac235caf1a48bf15b4f5d265f0efea",
-        "title": "chore(ci): land the third omni-queue upgrade train (candidate pre-flight, one site per gate, flaky fixes, slow tests, local conflict check)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-30T15:55:06Z"
       },
       {
         "n": 21781,
@@ -54,21 +47,53 @@
       }
     ],
     "stage": "testing",
-    "startedAt": "2026-11-30T15:59:57.431Z",
+    "startedAt": "2026-11-30T16:41:28.915Z",
     "attempts": 0,
-    "bisect": null,
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.55/b155-5d5000171a6d",
-      "requestedAt": "2026-11-30T16:21:12.953Z",
-      "afterMs": 1796055647000,
-      "runIds": [
-        46456747840
+    "bisect": {
+      "rootBatchId": "b155",
+      "segments": [
+        [
+          {
+            "n": 20981,
+            "head": "158f79e7cf5294db75e9d03f7dac795ad7a2122e",
+            "title": "chore(docs): refresh derived numbers on release/v3.8.55",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-11-30T14:44:03Z"
+          },
+          {
+            "n": 21781,
+            "head": "a70e85e25cc39e425113fbde999fbf2e9be81f46",
+            "title": "ci: take the PR coverage comment out of Gate / CI's needs",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-11-30T15:55:14Z"
+          },
+          {
+            "n": 21788,
+            "head": "582ff2d73925033126d71130e8f171ebfc3ee127",
+            "title": "fix(merge-queue): show the parallel round and the stacked chain in status and the dashboard",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-11-30T15:55:21Z"
+          },
+          {
+            "n": 21791,
+            "head": "9deea295b433130e26a30f136c740e52c01c44a4",
+            "title": "feat(merge-queue): read a second culprit from a larger red prefix of the parallel round (off by default)",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-11-30T15:55:29Z"
+          },
+          {
+            "n": 21794,
+            "head": "6bcad03f8f5bc45ada704b7e4c8f0ee4308350dd",
+            "title": "feat(merge-queue): name a culprit by elimination and test the unsuspected PRs first (off by default)",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-11-30T15:55:36Z"
+          }
+        ]
       ],
-      "jobs": [
-        "Gate / CI",
-        "Unit Tests (3/16)",
-        "Candidate Pre-flight (static)"
-      ]
+      "culprits": [],
+      "landed": [],
+      "steps": 0,
+      "hang": false
     }
   },
   "baseChecks": [
@@ -165,64 +190,15 @@
     }
   },
   "counters": {
-    "batchSeq": 155,
-    "ciRuns": 161,
+    "batchSeq": 156,
+    "ciRuns": 162,
     "landedPrs": 223,
     "landedBatches": 85,
     "redBatches": 33,
-    "bisections": 9,
+    "bisections": 10,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-11-29T19:41:31.924Z",
-      "type": "checks-green",
-      "batchId": "b102",
-      "prs": [
-        21699
-      ],
-      "sha": "b26a616120692d445e5808dd374dfc27c4513d00",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46302177277"
-    },
-    {
-      "at": "2026-11-29T19:41:42.840Z",
-      "type": "land-blessed",
-      "batchId": "b102",
-      "prs": [
-        21699
-      ],
-      "sha": "b26a616120692d445e5808dd374dfc27c4513d00",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46302177277"
-    },
-    {
-      "at": "2026-11-29T19:41:45.634Z",
-      "type": "landed",
-      "batchId": "b102",
-      "prs": [
-        21699
-      ],
-      "sha": "b26a616120692d445e5808dd374dfc27c4513d00",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46302177277"
-    },
-    {
-      "at": "2026-11-29T19:46:32.419Z",
-      "type": "batch-started",
-      "batchId": "b103",
-      "prs": [
-        21460,
-        21452,
-        21425
-      ],
-      "sha": "d125512f8f740499596b738fc7d952026890f3eb",
-      "detail": "3 PR(s) on b26a61612069; window 3",
-      "labeledAt": {
-        "21425": "2026-11-28T16:03:19Z",
-        "21452": "2026-11-28T15:59:41Z",
-        "21460": "2026-11-28T15:59:12Z"
-      },
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46302177277"
-    },
     {
       "at": "2026-11-29T20:35:37.955Z",
       "type": "checks-red",
@@ -3297,8 +3273,95 @@
       "sha": "5d5000171a6d97d5dd9c25a92c94268e9de21949",
       "detail": "re-running the failed jobs of b155 once (Gate / CI, Unit Tests (3/16), Candidate Pre-flight (static)) before bisecting",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46460825045"
+    },
+    {
+      "at": "2026-11-30T16:40:54.846Z",
+      "type": "checks-red",
+      "batchId": "b155",
+      "prs": [
+        20981,
+        21803,
+        21781,
+        21788,
+        21791,
+        21794
+      ],
+      "sha": "5d5000171a6d97d5dd9c25a92c94268e9de21949",
+      "detail": "Gate / CI, Candidate Pre-flight (static)",
+      "failedChecks": [
+        {
+          "name": "Gate / CI",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Candidate Pre-flight (static)",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "none",
+      "afterRerun": true,
+      "rerunChecks": [
+        "Gate / CI",
+        "Unit Tests",
+        "Candidate Pre-flight (static)"
+      ],
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46464575516",
+      "suspects": []
+    },
+    {
+      "at": "2026-11-30T16:41:14.232Z",
+      "type": "bisect-split",
+      "batchId": "b155",
+      "prs": [
+        20981,
+        21803,
+        21781,
+        21788,
+        21791,
+        21794
+      ],
+      "sha": "5d5000171a6d97d5dd9c25a92c94268e9de21949",
+      "detail": "batch of 6 red: #21803 withdrawn, testing #20981, #21781, #21788, #21791, #21794 first",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46464575516"
+    },
+    {
+      "at": "2026-11-30T16:41:14.232Z",
+      "type": "pr-dequeued",
+      "batchId": "b155",
+      "prs": [
+        21803
+      ],
+      "detail": "withdrawn: queue label removed",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46464575516"
+    },
+    {
+      "at": "2026-11-30T16:41:33.479Z",
+      "type": "batch-started",
+      "batchId": "b156",
+      "prs": [
+        20981,
+        21781,
+        21788,
+        21791,
+        21794
+      ],
+      "sha": "e4df69b4815ae97674f8b8193a626c439cf4f81b",
+      "detail": "bisect of b155: 5 PR(s) on 05cfc513a183; merged leftover: #21803 withdrawn",
+      "labeledAt": {
+        "20981": "2026-11-30T14:44:03Z",
+        "21781": "2026-11-30T15:55:14Z",
+        "21788": "2026-11-30T15:55:21Z",
+        "21791": "2026-11-30T15:55:29Z",
+        "21794": "2026-11-30T15:55:36Z"
+      },
+      "kind": "segment",
+      "root": "b155",
+      "mergedAfter": [
+        21803
+      ],
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46464575516"
     }
   ],
-  "updatedAt": "2026-11-30T16:21:34.007Z",
-  "batchWindow": 9
+  "updatedAt": "2026-11-30T16:41:55.171Z",
+  "batchWindow": 8
 }
