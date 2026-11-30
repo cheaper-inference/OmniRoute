@@ -3,64 +3,27 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b128",
+    "batchId": "b131",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b128-9c922b4f71dc",
-    "candidateSha": "9c922b4f71dce01f47a63f91b83d80f16389f982",
-    "baseSha": "75aa1ba3a76e66d6f70f52142c4aa7626cdb4ac2",
-    "treeSha": "523cba7b5d2dbfe577183c2a7bc0a94c3fea1b76",
+    "candidateRef": "omni-queue/release-v3.8.55/b131-0fca7422c561",
+    "candidateSha": "0fca7422c5612bf0a80e535da70209ba1af9d8e7",
+    "baseSha": "9c922b4f71dce01f47a63f91b83d80f16389f982",
+    "treeSha": "795831ec7005fc3df6721f8f2ef809c02691f26c",
     "prs": [
       {
-        "n": 21144,
-        "head": "0f44c53541db54be798cf3e813394a9477ddd03f",
-        "title": "fix(antigravity): stop excluding every Gemini 4 model on accounts without Argon",
-        "author": "PetWolowitz",
-        "labeledAt": "2026-11-29T14:16:32Z"
-      },
-      {
-        "n": 20734,
-        "head": "ca2efb2ab84aec24afb1c28331e64840fd16541c",
-        "title": "fix(executors): set the developer role on ChatGPT additional_tools items",
-        "author": "maxcraftsman",
-        "labeledAt": "2026-11-29T14:16:36Z"
-      },
-      {
-        "n": 21685,
-        "head": "cb0b5ba8c97fed025b01106383e9e8885cb57e79",
-        "title": "feat(ci): harden the derived-refresh autoland and accept digit-only edits in the count documents",
+        "n": 21610,
+        "head": "ae55a525f7b36252e46cfa6f3089e9dd3f1faec7",
+        "title": "docs(readme): headline the catalog row sum with an asterisk and move the real figure to a footnote",
         "author": "diegosouzapw",
-        "labeledAt": "2026-11-29T17:30:51Z"
+        "labeledAt": "2026-11-29T17:30:56Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-11-30T08:28:47.928Z",
+    "stage": "testing",
+    "startedAt": "2026-11-30T08:49:32.787Z",
     "attempts": 0,
     "bisect": {
       "rootBatchId": "b127",
       "segments": [
-        [
-          {
-            "n": 21144,
-            "head": "0f44c53541db54be798cf3e813394a9477ddd03f",
-            "title": "fix(antigravity): stop excluding every Gemini 4 model on accounts without Argon",
-            "author": "PetWolowitz",
-            "labeledAt": "2026-11-29T14:16:32Z"
-          },
-          {
-            "n": 20734,
-            "head": "ca2efb2ab84aec24afb1c28331e64840fd16541c",
-            "title": "fix(executors): set the developer role on ChatGPT additional_tools items",
-            "author": "maxcraftsman",
-            "labeledAt": "2026-11-29T14:16:36Z"
-          },
-          {
-            "n": 21685,
-            "head": "cb0b5ba8c97fed025b01106383e9e8885cb57e79",
-            "title": "feat(ci): harden the derived-refresh autoland and accept digit-only edits in the count documents",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-29T17:30:51Z"
-          }
-        ],
         [
           {
             "n": 21610,
@@ -68,7 +31,9 @@
             "title": "docs(readme): headline the catalog row sum with an asterisk and move the real figure to a footnote",
             "author": "diegosouzapw",
             "labeledAt": "2026-11-29T17:30:56Z"
-          },
+          }
+        ],
+        [
           {
             "n": 20885,
             "head": "618f51d4857128b01e6d61bf0d5e4c1e482f5ca2",
@@ -116,17 +81,23 @@
         ]
       ],
       "culprits": [],
-      "landed": [],
-      "steps": 3,
-      "hang": false,
-      "knownRed": [
-        21610,
-        20885
-      ]
-    },
-    "landAttempts": 1
+      "landed": [
+        21144,
+        20734,
+        21685
+      ],
+      "steps": 4,
+      "hang": false
+    }
   },
   "baseChecks": [
+    {
+      "baseSha": "9c922b4f71dce01f47a63f91b83d80f16389f982",
+      "ref": "omni-queue/release-v3.8.55/b128-9c922b4f71dc",
+      "status": "green",
+      "startedAt": "2026-11-30T08:28:47.928Z",
+      "signatures": []
+    },
     {
       "baseSha": "75aa1ba3a76e66d6f70f52142c4aa7626cdb4ac2",
       "ref": "omni-queue/release-v3.8.55/b126-75aa1ba3a76e",
@@ -189,13 +160,6 @@
       "status": "green",
       "startedAt": "2026-11-30T04:45:44.905Z",
       "signatures": []
-    },
-    {
-      "baseSha": "23bb97211da294f9fc2bfad399131c7608386e82",
-      "ref": "omni-queue/release-v3.8.55/b116-23bb97211da2",
-      "status": "green",
-      "startedAt": "2026-11-30T04:23:10.081Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -220,50 +184,15 @@
     }
   },
   "counters": {
-    "batchSeq": 130,
-    "ciRuns": 136,
-    "landedPrs": 195,
-    "landedBatches": 72,
+    "batchSeq": 131,
+    "ciRuns": 137,
+    "landedPrs": 198,
+    "landedBatches": 73,
     "redBatches": 26,
     "bisections": 9,
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-11-28T19:35:40.069Z",
-      "type": "land-blessed",
-      "batchId": "b82",
-      "prs": [
-        21489
-      ],
-      "sha": "742dde8f8e1f80d28b164391fcd33d32f0ece117",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46181758213"
-    },
-    {
-      "at": "2026-11-28T19:35:43.936Z",
-      "type": "landed",
-      "batchId": "b82",
-      "prs": [
-        21489
-      ],
-      "sha": "742dde8f8e1f80d28b164391fcd33d32f0ece117",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46181758213"
-    },
-    {
-      "at": "2026-11-28T19:38:16.148Z",
-      "type": "batch-started",
-      "batchId": "b83",
-      "prs": [
-        21350
-      ],
-      "sha": "bfb6ca36965816af704339f5f805c446131c3f2a",
-      "detail": "1 PR(s) on 742dde8f8e1f; lane hotfix",
-      "labeledAt": {
-        "21350": "2026-11-28T18:29:02Z"
-      },
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46181758213"
-    },
     {
       "at": "2026-11-28T20:51:37.647Z",
       "type": "checks-green",
@@ -3201,12 +3130,49 @@
       "sha": "9c922b4f71dce01f47a63f91b83d80f16389f982",
       "detail": "prefix of 3 green, lands first; the culprit is within #21610, #20885",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46384824791"
+    },
+    {
+      "at": "2026-11-30T08:48:59.381Z",
+      "type": "land-blessed",
+      "batchId": "b128",
+      "prs": [
+        21144,
+        20734,
+        21685
+      ],
+      "sha": "9c922b4f71dce01f47a63f91b83d80f16389f982",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46384824791"
+    },
+    {
+      "at": "2026-11-30T08:49:03.529Z",
+      "type": "landed",
+      "batchId": "b128",
+      "prs": [
+        21144,
+        20734,
+        21685
+      ],
+      "sha": "9c922b4f71dce01f47a63f91b83d80f16389f982",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46384824791"
+    },
+    {
+      "at": "2026-11-30T08:49:36.913Z",
+      "type": "batch-started",
+      "batchId": "b131",
+      "prs": [
+        21610
+      ],
+      "sha": "0fca7422c5612bf0a80e535da70209ba1af9d8e7",
+      "detail": "bisect of b127: 1 PR(s) on 9c922b4f71dc",
+      "labeledAt": {
+        "21610": "2026-11-29T17:30:56Z"
+      },
+      "kind": "segment",
+      "root": "b127",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46384824791"
     }
   ],
-  "updatedAt": "2026-11-30T08:48:56.125Z",
-  "batchWindow": 9,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-11-30T08:48:56.124Z"
-  }
+  "updatedAt": "2026-11-30T08:49:47.178Z",
+  "batchWindow": 9
 }
