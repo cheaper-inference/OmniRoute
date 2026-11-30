@@ -244,6 +244,23 @@ test("protected-surface globs match instruction files at any depth only", () => 
   }
 });
 
+test("protected-surface globs match the derived-refresh autoland guards", () => {
+  const { protectedPaths } = loadConfig();
+  for (const path of [
+    "scripts/release/derived-refresh-autoland.mjs",
+    "config/quality/derived-paths/new-family.json",
+    "scripts/check/check-pr-derived-paths.mjs",
+  ]) {
+    assert.equal(isProtectedPath(path, protectedPaths), true, path);
+  }
+  for (const path of [
+    "scripts/release/nested/derived-refresh-x.mjs",
+    "config/quality/quality-baseline.json",
+  ]) {
+    assert.equal(isProtectedPath(path, protectedPaths), false, path);
+  }
+});
+
 test("approval contexts and bot identity", () => {
   assert.deepEqual(APPROVAL_CONTEXTS, {
     queue: "omni-queue/approval",

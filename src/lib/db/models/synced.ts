@@ -133,7 +133,9 @@ function normalizeSyncedAvailableModel(model: unknown): SyncedAvailableModel | n
     ...(typeof record.supportsTools === "boolean" ? { supportsTools: record.supportsTools } : {}),
     ...(typeof record.supportsVideo === "boolean" ? { supportsVideo: record.supportsVideo } : {}),
     ...(typeof record.isFree === "boolean" ? { isFree: record.isFree } : {}),
-    ...(record.supportsVision === true ? { supportsVision: true } : {}),
+    ...(typeof record.supportsVision === "boolean"
+      ? { supportsVision: record.supportsVision }
+      : {}),
     ...(typeof record.dimensions === "number" && record.dimensions > 0
       ? { dimensions: record.dimensions }
       : {}),

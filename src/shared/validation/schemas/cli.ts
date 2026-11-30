@@ -85,13 +85,16 @@ export const cliModelConfigSchema = z.object({
   modelMappings: z.record(z.string().trim().min(1), z.string().trim().min(1)).optional(),
 });
 
+export const codexContextWindowSchema = z.number().int().positive().max(100_000_000).nullable();
+
 /**
  * Codex variant of `cliModelConfigSchema`. `modelCatalog: true` also writes an
  * OmniRoute `model_catalog_json` so Codex's `/model` picker lists routable ids.
- * Opt-in: omitted or `false` never writes the catalog.
+ * A custom context window also needs a catalog entry for the selected model.
  */
 export const codexSettingsConfigSchema = cliModelConfigSchema.extend({
   modelCatalog: z.boolean().optional(),
+  contextWindow: codexContextWindowSchema.optional(),
 });
 
 /**
