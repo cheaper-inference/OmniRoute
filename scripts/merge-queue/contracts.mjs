@@ -306,6 +306,11 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  *                                  composed on the current tip (a red segment, or the range a
  *                                  parallel round left between its green and its red prefix);
  *                                  absent otherwise and in documents written before it existed
+ * @property {number[]} [secondRed] config.parallel.secondSignal only: the PR numbers of the range
+ *                                  a round's second signal marked (a larger red prefix failed a
+ *                                  check its first red prefix passed); known red once it comes up
+ *                                  whole, spent by a culprit, a merge or a segment holding part of
+ *                                  it (bisect.secondSignal); absent otherwise
  */
 
 /**
@@ -814,6 +819,11 @@ function isPrNumberList(list) {
   return Array.isArray(list) && list.every((n) => Number.isSafeInteger(n) && n > 0);
 }
 
+/** A non-empty string (a check name). */
+function nonEmptyName(name) {
+  return typeof name === "string" && name.length > 0;
+}
+
 function isCandidateRecord(c) {
   return (
     isRecord(c) &&
@@ -840,6 +850,9 @@ function roundErrors(state) {
   if (!Array.isArray(r.segment) || r.segment.length < 2) errors.push("round.segment");
   else r.segment.forEach((pr, i) => errors.push(...prRefErrors(pr, `round.segment[${i}]`)));
   if (!isRecord(r.bisect) || !Array.isArray(r.bisect.segments)) errors.push("round.bisect");
+  else if (r.bisect.secondRed !== undefined && !isPrNumberList(r.bisect.secondRed)) {
+    errors.push("round.bisect.secondRed");
+  }
   if (!Array.isArray(r.probes) || r.probes.length < 1) return [...errors, "round.probes"];
   const segment = Array.isArray(r.segment) ? r.segment : [];
   let size = 0;
@@ -854,6 +867,13 @@ function roundErrors(state) {
     if (!Number.isSafeInteger(p?.size) || p.size <= size || p.size >= segment.length) {
       errors.push(`${at}.size`);
     } else size = p.size;
+    // config.parallel.secondSignal: the check names a red prefix's second signal is read from.
+    for (const key of ["failedChecks", "passedChecks"]) {
+      const names = p?.[key];
+      if (names !== undefined && !(Array.isArray(names) && names.every(nonEmptyName))) {
+        errors.push(`${at}.${key}`);
+      }
+    }
     const prefix = segment.slice(0, p?.size ?? 0);
     const prs = Array.isArray(p?.prs) ? p.prs : [];
     if (prs.length !== prefix.length || prs.some((pr, j) => pr?.n !== prefix[j]?.n)) {
@@ -947,10 +967,12 @@ export function dropStaleParallelFields(state) {
       dropped.push(`inFlight.${key}`);
     }
   }
-  if (f?.bisect?.knownRed !== undefined && !isPrNumberList(f.bisect.knownRed)) {
-    f.bisect = { ...f.bisect };
-    delete f.bisect.knownRed;
-    dropped.push("inFlight.bisect.knownRed");
+  for (const key of ["knownRed", "secondRed"]) {
+    if (f?.bisect?.[key] !== undefined && !isPrNumberList(f.bisect[key])) {
+      f.bisect = { ...f.bisect };
+      delete f.bisect[key];
+      dropped.push(`inFlight.bisect.${key}`);
+    }
   }
   if (f) copy.inFlight = f;
   return { state: copy, dropped };
@@ -1075,6 +1097,9 @@ export function validateState(state) {
   }
   if (state.inFlight?.bisect?.knownRed !== undefined) {
     if (!isPrNumberList(state.inFlight.bisect.knownRed)) errors.push("inFlight.bisect.knownRed");
+  }
+  if (state.inFlight?.bisect?.secondRed !== undefined) {
+    if (!isPrNumberList(state.inFlight.bisect.secondRed)) errors.push("inFlight.bisect.secondRed");
   }
   if (state.round !== undefined && state.round !== null) errors.push(...roundErrors(state));
   if (state.abandoned !== undefined) errors.push(...abandonedErrors(state.abandoned));
