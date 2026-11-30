@@ -251,7 +251,7 @@ function ProvidersPageContent() {
   const [repairingEnv, setRepairingEnv] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [modelSearchQuery, setModelSearchQuery] = useState("");
-  const liveModelsByProviderId = useSyncedModelsByProvider();
+  const { models: liveModelsByProviderId, refresh } = useSyncedModelsByProvider();
   const [showFreeOnly, setShowFreeOnly] = useState(false);
   const [openRouterProviderStats, setOpenRouterProviderStats] = useState<
     OpenRouterProviderStatsEntry[]
@@ -932,7 +932,7 @@ function ProvidersPageContent() {
           activeCategory={activeCategory}
           activeServiceKind={activeServiceKind}
           onServiceKindChange={setActiveServiceKind}
-          disabledConfigured={connections.length === 0}
+          catalogSync={{ connections, providerNodes, onSynced: refresh }}
           displayMode={effectiveProviderDisplayMode}
           modelSearchQuery={modelSearchQuery}
           onBatchTest={handleBatchTest}
