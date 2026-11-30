@@ -2,7 +2,130 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b128",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.55/b128-9c922b4f71dc",
+    "candidateSha": "9c922b4f71dce01f47a63f91b83d80f16389f982",
+    "baseSha": "75aa1ba3a76e66d6f70f52142c4aa7626cdb4ac2",
+    "treeSha": "523cba7b5d2dbfe577183c2a7bc0a94c3fea1b76",
+    "prs": [
+      {
+        "n": 21144,
+        "head": "0f44c53541db54be798cf3e813394a9477ddd03f",
+        "title": "fix(antigravity): stop excluding every Gemini 4 model on accounts without Argon",
+        "author": "PetWolowitz",
+        "labeledAt": "2026-11-29T14:16:32Z"
+      },
+      {
+        "n": 20734,
+        "head": "ca2efb2ab84aec24afb1c28331e64840fd16541c",
+        "title": "fix(executors): set the developer role on ChatGPT additional_tools items",
+        "author": "maxcraftsman",
+        "labeledAt": "2026-11-29T14:16:36Z"
+      },
+      {
+        "n": 21685,
+        "head": "cb0b5ba8c97fed025b01106383e9e8885cb57e79",
+        "title": "feat(ci): harden the derived-refresh autoland and accept digit-only edits in the count documents",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-11-29T17:30:51Z"
+      }
+    ],
+    "stage": "landing",
+    "startedAt": "2026-11-30T08:28:47.928Z",
+    "attempts": 0,
+    "bisect": {
+      "rootBatchId": "b127",
+      "segments": [
+        [
+          {
+            "n": 21144,
+            "head": "0f44c53541db54be798cf3e813394a9477ddd03f",
+            "title": "fix(antigravity): stop excluding every Gemini 4 model on accounts without Argon",
+            "author": "PetWolowitz",
+            "labeledAt": "2026-11-29T14:16:32Z"
+          },
+          {
+            "n": 20734,
+            "head": "ca2efb2ab84aec24afb1c28331e64840fd16541c",
+            "title": "fix(executors): set the developer role on ChatGPT additional_tools items",
+            "author": "maxcraftsman",
+            "labeledAt": "2026-11-29T14:16:36Z"
+          },
+          {
+            "n": 21685,
+            "head": "cb0b5ba8c97fed025b01106383e9e8885cb57e79",
+            "title": "feat(ci): harden the derived-refresh autoland and accept digit-only edits in the count documents",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-11-29T17:30:51Z"
+          }
+        ],
+        [
+          {
+            "n": 21610,
+            "head": "ae55a525f7b36252e46cfa6f3089e9dd3f1faec7",
+            "title": "docs(readme): headline the catalog row sum with an asterisk and move the real figure to a footnote",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-11-29T17:30:56Z"
+          },
+          {
+            "n": 20885,
+            "head": "618f51d4857128b01e6d61bf0d5e4c1e482f5ca2",
+            "title": "fix(ci): fetch pinned oasdiff from its canonical repository",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-11-29T18:13:36Z"
+          }
+        ],
+        [
+          {
+            "n": 21696,
+            "head": "f1986dc91eb4ab7528cf4257c51749014baf6ff3",
+            "title": "feat(openrouter): provider-wide precision and ZDR routing controls",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-11-29T19:17:42Z"
+          },
+          {
+            "n": 21700,
+            "head": "e9d065513dbd8c3d044107de7801be33ba89e3ca",
+            "title": "feat(webhooks): durable delivery queue and opt-in OAuth refresh alerts",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-11-29T19:21:01Z"
+          },
+          {
+            "n": 21653,
+            "head": "da938fa98b0aac8e1ed5c493740c5dcd4309135f",
+            "title": "ci(deps): install CI dependencies with --ignore-scripts and explicit prep",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-11-29T23:13:47Z"
+          },
+          {
+            "n": 21689,
+            "head": "c840bed87b87b85276f7d78860a985649fc5f5b5",
+            "title": "chore(docs): refresh generated agent-instruction files on release/v3.8.55",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-11-30T02:17:09Z"
+          },
+          {
+            "n": 21201,
+            "head": "738c13e5d685c48a3be32ebb7014f54193e99d95",
+            "title": "chore(ci): add an hourly signed radar feed monitor",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-11-30T03:28:22Z"
+          }
+        ]
+      ],
+      "culprits": [],
+      "landed": [],
+      "steps": 3,
+      "hang": false,
+      "knownRed": [
+        21610,
+        20885
+      ]
+    },
+    "landAttempts": 1
+  },
   "baseChecks": [
     {
       "baseSha": "75aa1ba3a76e66d6f70f52142c4aa7626cdb4ac2",
@@ -106,30 +229,6 @@
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-11-28T18:18:12.843Z",
-      "type": "batch-started",
-      "batchId": "b82",
-      "prs": [
-        21489
-      ],
-      "sha": "742dde8f8e1f80d28b164391fcd33d32f0ece117",
-      "detail": "1 PR(s) on 8c27caded3d0; lane hotfix",
-      "labeledAt": {
-        "21489": "2026-11-28T12:49:58Z"
-      },
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46174871418"
-    },
-    {
-      "at": "2026-11-28T19:35:24.854Z",
-      "type": "checks-green",
-      "batchId": "b82",
-      "prs": [
-        21489
-      ],
-      "sha": "742dde8f8e1f80d28b164391fcd33d32f0ece117",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46181758213"
-    },
     {
       "at": "2026-11-28T19:35:40.069Z",
       "type": "land-blessed",
@@ -3069,165 +3168,25 @@
       "sha": "c56f2088ce1e949f26003cd5f34b1da75047a896",
       "detail": "prefix 8 of 10 (parallel round); failed: Gate / Quality,Lint,Fast Quality Gates",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46383581390"
-    }
-  ],
-  "updatedAt": "2026-11-30T08:40:20.037Z",
-  "batchWindow": 9,
-  "round": {
-    "rootBatchId": "b127",
-    "segment": [
-      {
-        "n": 21144,
-        "head": "0f44c53541db54be798cf3e813394a9477ddd03f",
-        "title": "fix(antigravity): stop excluding every Gemini 4 model on accounts without Argon",
-        "author": "PetWolowitz",
-        "labeledAt": "2026-11-29T14:16:32Z"
-      },
-      {
-        "n": 20734,
-        "head": "ca2efb2ab84aec24afb1c28331e64840fd16541c",
-        "title": "fix(executors): set the developer role on ChatGPT additional_tools items",
-        "author": "maxcraftsman",
-        "labeledAt": "2026-11-29T14:16:36Z"
-      },
-      {
-        "n": 21685,
-        "head": "cb0b5ba8c97fed025b01106383e9e8885cb57e79",
-        "title": "feat(ci): harden the derived-refresh autoland and accept digit-only edits in the count documents",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-29T17:30:51Z"
-      },
-      {
-        "n": 21610,
-        "head": "ae55a525f7b36252e46cfa6f3089e9dd3f1faec7",
-        "title": "docs(readme): headline the catalog row sum with an asterisk and move the real figure to a footnote",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-29T17:30:56Z"
-      },
-      {
-        "n": 20885,
-        "head": "618f51d4857128b01e6d61bf0d5e4c1e482f5ca2",
-        "title": "fix(ci): fetch pinned oasdiff from its canonical repository",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-29T18:13:36Z"
-      },
-      {
-        "n": 21696,
-        "head": "f1986dc91eb4ab7528cf4257c51749014baf6ff3",
-        "title": "feat(openrouter): provider-wide precision and ZDR routing controls",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-29T19:17:42Z"
-      },
-      {
-        "n": 21700,
-        "head": "e9d065513dbd8c3d044107de7801be33ba89e3ca",
-        "title": "feat(webhooks): durable delivery queue and opt-in OAuth refresh alerts",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-29T19:21:01Z"
-      },
-      {
-        "n": 21653,
-        "head": "da938fa98b0aac8e1ed5c493740c5dcd4309135f",
-        "title": "ci(deps): install CI dependencies with --ignore-scripts and explicit prep",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-29T23:13:47Z"
-      },
-      {
-        "n": 21689,
-        "head": "c840bed87b87b85276f7d78860a985649fc5f5b5",
-        "title": "chore(docs): refresh generated agent-instruction files on release/v3.8.55",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-30T02:17:09Z"
-      },
-      {
-        "n": 21201,
-        "head": "738c13e5d685c48a3be32ebb7014f54193e99d95",
-        "title": "chore(ci): add an hourly signed radar feed monitor",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-11-30T03:28:22Z"
-      }
-    ],
-    "bisect": {
-      "rootBatchId": "b127",
-      "segments": [
-        [
-          {
-            "n": 21144,
-            "head": "0f44c53541db54be798cf3e813394a9477ddd03f",
-            "title": "fix(antigravity): stop excluding every Gemini 4 model on accounts without Argon",
-            "author": "PetWolowitz",
-            "labeledAt": "2026-11-29T14:16:32Z"
-          },
-          {
-            "n": 20734,
-            "head": "ca2efb2ab84aec24afb1c28331e64840fd16541c",
-            "title": "fix(executors): set the developer role on ChatGPT additional_tools items",
-            "author": "maxcraftsman",
-            "labeledAt": "2026-11-29T14:16:36Z"
-          },
-          {
-            "n": 21685,
-            "head": "cb0b5ba8c97fed025b01106383e9e8885cb57e79",
-            "title": "feat(ci): harden the derived-refresh autoland and accept digit-only edits in the count documents",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-29T17:30:51Z"
-          },
-          {
-            "n": 21610,
-            "head": "ae55a525f7b36252e46cfa6f3089e9dd3f1faec7",
-            "title": "docs(readme): headline the catalog row sum with an asterisk and move the real figure to a footnote",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-29T17:30:56Z"
-          },
-          {
-            "n": 20885,
-            "head": "618f51d4857128b01e6d61bf0d5e4c1e482f5ca2",
-            "title": "fix(ci): fetch pinned oasdiff from its canonical repository",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-29T18:13:36Z"
-          },
-          {
-            "n": 21696,
-            "head": "f1986dc91eb4ab7528cf4257c51749014baf6ff3",
-            "title": "feat(openrouter): provider-wide precision and ZDR routing controls",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-29T19:17:42Z"
-          },
-          {
-            "n": 21700,
-            "head": "e9d065513dbd8c3d044107de7801be33ba89e3ca",
-            "title": "feat(webhooks): durable delivery queue and opt-in OAuth refresh alerts",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-29T19:21:01Z"
-          },
-          {
-            "n": 21653,
-            "head": "da938fa98b0aac8e1ed5c493740c5dcd4309135f",
-            "title": "ci(deps): install CI dependencies with --ignore-scripts and explicit prep",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-29T23:13:47Z"
-          },
-          {
-            "n": 21689,
-            "head": "c840bed87b87b85276f7d78860a985649fc5f5b5",
-            "title": "chore(docs): refresh generated agent-instruction files on release/v3.8.55",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-30T02:17:09Z"
-          },
-          {
-            "n": 21201,
-            "head": "738c13e5d685c48a3be32ebb7014f54193e99d95",
-            "title": "chore(ci): add an hourly signed radar feed monitor",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-30T03:28:22Z"
-          }
-        ]
+    },
+    {
+      "at": "2026-11-30T08:48:34.459Z",
+      "type": "checks-green",
+      "batchId": "b128",
+      "prs": [
+        21144,
+        20734,
+        21685
       ],
-      "culprits": [],
-      "landed": [],
-      "steps": 0,
-      "hang": false,
-      "knownRed": [
+      "sha": "9c922b4f71dce01f47a63f91b83d80f16389f982",
+      "detail": "prefix 3 of 10 (parallel round)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46384824791"
+    },
+    {
+      "at": "2026-11-30T08:48:34.459Z",
+      "type": "bisect-split",
+      "batchId": "b128",
+      "prs": [
         21144,
         20734,
         21685,
@@ -3238,159 +3197,16 @@
         21653,
         21689,
         21201
-      ]
-    },
-    "onto": null,
-    "startedAt": "2026-11-30T08:29:21.775Z",
-    "probes": [
-      {
-        "batchId": "b128",
-        "candidateRef": "omni-queue/release-v3.8.55/b128-9c922b4f71dc",
-        "candidateSha": "9c922b4f71dce01f47a63f91b83d80f16389f982",
-        "baseSha": "75aa1ba3a76e66d6f70f52142c4aa7626cdb4ac2",
-        "treeSha": "523cba7b5d2dbfe577183c2a7bc0a94c3fea1b76",
-        "prs": [
-          {
-            "n": 21144,
-            "head": "0f44c53541db54be798cf3e813394a9477ddd03f",
-            "title": "fix(antigravity): stop excluding every Gemini 4 model on accounts without Argon",
-            "author": "PetWolowitz",
-            "labeledAt": "2026-11-29T14:16:32Z"
-          },
-          {
-            "n": 20734,
-            "head": "ca2efb2ab84aec24afb1c28331e64840fd16541c",
-            "title": "fix(executors): set the developer role on ChatGPT additional_tools items",
-            "author": "maxcraftsman",
-            "labeledAt": "2026-11-29T14:16:36Z"
-          },
-          {
-            "n": 21685,
-            "head": "cb0b5ba8c97fed025b01106383e9e8885cb57e79",
-            "title": "feat(ci): harden the derived-refresh autoland and accept digit-only edits in the count documents",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-29T17:30:51Z"
-          }
-        ],
-        "size": 3,
-        "startedAt": "2026-11-30T08:28:47.928Z",
-        "status": "testing"
-      },
-      {
-        "batchId": "b129",
-        "candidateRef": "omni-queue/release-v3.8.55/b129-e94c58d7ffba",
-        "candidateSha": "e94c58d7ffba1b8ec2d6334c4cc6310ce00f05ae",
-        "baseSha": "75aa1ba3a76e66d6f70f52142c4aa7626cdb4ac2",
-        "treeSha": "fd025c8e594afa9b430d82045e82719e38e6741b",
-        "prs": [
-          {
-            "n": 21144,
-            "head": "0f44c53541db54be798cf3e813394a9477ddd03f",
-            "title": "fix(antigravity): stop excluding every Gemini 4 model on accounts without Argon",
-            "author": "PetWolowitz",
-            "labeledAt": "2026-11-29T14:16:32Z"
-          },
-          {
-            "n": 20734,
-            "head": "ca2efb2ab84aec24afb1c28331e64840fd16541c",
-            "title": "fix(executors): set the developer role on ChatGPT additional_tools items",
-            "author": "maxcraftsman",
-            "labeledAt": "2026-11-29T14:16:36Z"
-          },
-          {
-            "n": 21685,
-            "head": "cb0b5ba8c97fed025b01106383e9e8885cb57e79",
-            "title": "feat(ci): harden the derived-refresh autoland and accept digit-only edits in the count documents",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-29T17:30:51Z"
-          },
-          {
-            "n": 21610,
-            "head": "ae55a525f7b36252e46cfa6f3089e9dd3f1faec7",
-            "title": "docs(readme): headline the catalog row sum with an asterisk and move the real figure to a footnote",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-29T17:30:56Z"
-          },
-          {
-            "n": 20885,
-            "head": "618f51d4857128b01e6d61bf0d5e4c1e482f5ca2",
-            "title": "fix(ci): fetch pinned oasdiff from its canonical repository",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-29T18:13:36Z"
-          }
-        ],
-        "size": 5,
-        "startedAt": "2026-11-30T08:29:01.754Z",
-        "status": "red"
-      },
-      {
-        "batchId": "b130",
-        "candidateRef": "omni-queue/release-v3.8.55/b130-c56f2088ce1e",
-        "candidateSha": "c56f2088ce1e949f26003cd5f34b1da75047a896",
-        "baseSha": "75aa1ba3a76e66d6f70f52142c4aa7626cdb4ac2",
-        "treeSha": "0415b9192edb38baed86e559c73b995593f289e8",
-        "prs": [
-          {
-            "n": 21144,
-            "head": "0f44c53541db54be798cf3e813394a9477ddd03f",
-            "title": "fix(antigravity): stop excluding every Gemini 4 model on accounts without Argon",
-            "author": "PetWolowitz",
-            "labeledAt": "2026-11-29T14:16:32Z"
-          },
-          {
-            "n": 20734,
-            "head": "ca2efb2ab84aec24afb1c28331e64840fd16541c",
-            "title": "fix(executors): set the developer role on ChatGPT additional_tools items",
-            "author": "maxcraftsman",
-            "labeledAt": "2026-11-29T14:16:36Z"
-          },
-          {
-            "n": 21685,
-            "head": "cb0b5ba8c97fed025b01106383e9e8885cb57e79",
-            "title": "feat(ci): harden the derived-refresh autoland and accept digit-only edits in the count documents",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-29T17:30:51Z"
-          },
-          {
-            "n": 21610,
-            "head": "ae55a525f7b36252e46cfa6f3089e9dd3f1faec7",
-            "title": "docs(readme): headline the catalog row sum with an asterisk and move the real figure to a footnote",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-29T17:30:56Z"
-          },
-          {
-            "n": 20885,
-            "head": "618f51d4857128b01e6d61bf0d5e4c1e482f5ca2",
-            "title": "fix(ci): fetch pinned oasdiff from its canonical repository",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-29T18:13:36Z"
-          },
-          {
-            "n": 21696,
-            "head": "f1986dc91eb4ab7528cf4257c51749014baf6ff3",
-            "title": "feat(openrouter): provider-wide precision and ZDR routing controls",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-29T19:17:42Z"
-          },
-          {
-            "n": 21700,
-            "head": "e9d065513dbd8c3d044107de7801be33ba89e3ca",
-            "title": "feat(webhooks): durable delivery queue and opt-in OAuth refresh alerts",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-29T19:21:01Z"
-          },
-          {
-            "n": 21653,
-            "head": "da938fa98b0aac8e1ed5c493740c5dcd4309135f",
-            "title": "ci(deps): install CI dependencies with --ignore-scripts and explicit prep",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-29T23:13:47Z"
-          }
-        ],
-        "size": 8,
-        "startedAt": "2026-11-30T08:29:17.128Z",
-        "status": "red"
-      }
-    ]
+      ],
+      "sha": "9c922b4f71dce01f47a63f91b83d80f16389f982",
+      "detail": "prefix of 3 green, lands first; the culprit is within #21610, #20885",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46384824791"
+    }
+  ],
+  "updatedAt": "2026-11-30T08:48:56.125Z",
+  "batchWindow": 9,
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-11-30T08:48:56.124Z"
   }
 }
