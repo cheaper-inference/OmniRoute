@@ -46,6 +46,7 @@ export type CodexCatalogEntry = Record<string, unknown> & {
 export type CodexModelCatalog = { models: CodexCatalogEntry[] };
 
 export type CatalogModelInput = string | { id?: unknown; context_length?: unknown } | null;
+export type CodexContextWindowOverride = { model: string; tokens: number };
 
 const isValidEntry = (entry: unknown): entry is CodexCatalogEntry =>
   !!entry &&
@@ -102,7 +103,8 @@ const normalizeModel = (model: CatalogModelInput) => {
  */
 export function buildCodexModelCatalog(
   bundledCatalog: unknown,
-  models: CatalogModelInput[]
+  models: CatalogModelInput[],
+  contextWindowOverride?: CodexContextWindowOverride
 ): CodexModelCatalog {
   const rawBundled = (bundledCatalog as { models?: unknown } | null)?.models;
   const bundled = (Array.isArray(rawBundled) ? rawBundled : []).filter(isValidEntry);
@@ -135,23 +137,7 @@ export function buildCodexModelCatalog(
     entry.upgrade = null;
     entry.availability_nux = null;
 
-    // Non-Codex upstreams get the plain shell toolset even when the name matches a
-    // code-mode bundled model.
-    if (!isCodexProviderModel(model.id)) {
-      Object.assign(entry, structuredClone(CODE_MODE_OVERRIDES));
-    }
-
-    if (!matched) {
-      // OpenAI service tiers (Fast/priority) do not exist on arbitrary upstreams.
-      entry.service_tiers = [];
-      entry.additional_speed_tiers = [];
-      // The template's window belongs to a GPT model; prefer OmniRoute's own figure so
-      // Codex compacts at the right point instead of overflowing upstream.
-      if (model.contextLength) {
-        entry.context_window = model.contextLength;
-        entry.max_context_window = model.contextLength;
-      }
-    }
+    applyModelCapabilities(entry, !!matched, model.contextLength, contextWindowOverride);
 
     listedEntries.push(entry);
   }
@@ -173,6 +159,49 @@ export function buildCodexModelCatalog(
   return { models: [...listedEntries, ...hiddenBundled] };
 }
 
+function applyModelCapabilities(
+  entry: CodexCatalogEntry,
+  matched: boolean,
+  modelContextLength: number | null,
+  override?: CodexContextWindowOverride
+) {
+  // Use the plain shell toolset for non-Codex providers, including matched model names.
+  if (!isCodexProviderModel(entry.slug)) {
+    Object.assign(entry, structuredClone(CODE_MODE_OVERRIDES));
+  }
+  // Service tiers only apply to the matched bundled models.
+  if (!matched) {
+    entry.service_tiers = [];
+    entry.additional_speed_tiers = [];
+  }
+
+  const defaultWindow = matched ? null : modelContextLength;
+  const tokens = override?.model === entry.slug ? override.tokens : defaultWindow;
+  if (tokens === null) return;
+  entry.context_window = tokens;
+  entry.max_context_window = tokens;
+}
+
+async function runCodex(codexHome: string, args: string[], timeout: number): Promise<string> {
+  const env = getLookupEnv();
+  const commands = getCliToolCommandCandidates("codex");
+  const hasEnvOverride = !!String(process.env.CLI_CODEX_BIN || "").trim();
+  const located = await locateCommandCandidate(commands, env, hasEnvOverride ? undefined : "codex");
+  if (!located.installed || !located.commandPath || located.reason === "not_executable") {
+    throw new Error(`Codex CLI not available (${located.reason || "not_found"})`);
+  }
+
+  // Windows .cmd/.bat wrappers require cmd.exe; arguments are fixed by the caller.
+  const { stdout } = await execFileAsync(located.commandPath, args, {
+    windowsHide: true,
+    env: { ...env, CODEX_HOME: codexHome },
+    timeout,
+    maxBuffer: BUNDLED_CATALOG_MAX_BUFFER,
+    ...(shouldUseShellForCommand(located.commandPath) ? { shell: true } : {}),
+  });
+  return String(stdout);
+}
+
 /**
  * Load Codex's bundled model catalog by running the installed CLI
  * (`codex debug models --bundled`). Throws when Codex is not runnable, is too old to
@@ -182,26 +211,23 @@ export function buildCodexModelCatalog(
  * writes the config into.
  */
 export async function loadBundledCodexCatalog(codexHome: string): Promise<CodexModelCatalog> {
-  const env = getLookupEnv();
-  const commands = getCliToolCommandCandidates("codex");
-  const hasEnvOverride = !!String(process.env.CLI_CODEX_BIN || "").trim();
-  const located = await locateCommandCandidate(commands, env, hasEnvOverride ? undefined : "codex");
-  if (!located.installed || !located.commandPath || located.reason === "not_executable") {
-    throw new Error(`Codex CLI not available (${located.reason || "not_found"})`);
-  }
-
-  // Hard Rule #13: argv array, no shell string. Windows .cmd/.bat wrappers still need
-  // cmd.exe, which Node quotes itself when `shell` is set.
-  const { stdout } = await execFileAsync(located.commandPath, BUNDLED_CATALOG_ARGS, {
-    windowsHide: true,
-    env: { ...env, CODEX_HOME: codexHome },
-    timeout: BUNDLED_CATALOG_TIMEOUT_MS,
-    maxBuffer: BUNDLED_CATALOG_MAX_BUFFER,
-    ...(shouldUseShellForCommand(located.commandPath) ? { shell: true } : {}),
-  });
-  const parsed = JSON.parse(String(stdout));
+  const stdout = await runCodex(codexHome, BUNDLED_CATALOG_ARGS, BUNDLED_CATALOG_TIMEOUT_MS);
+  const parsed = JSON.parse(stdout);
   if (!Array.isArray(parsed?.models) || parsed.models.length === 0) {
     throw new Error("Codex bundled catalog has no models");
   }
   return parsed as CodexModelCatalog;
+}
+
+/** Reload the catalog in an existing daemon without starting a new one. */
+export async function restartRunningCodexDaemon(codexHome: string): Promise<boolean> {
+  try {
+    const version = await runCodex(codexHome, ["app-server", "daemon", "version"], 15_000);
+    const state = JSON.parse(version) as { status?: string; appServer?: { status?: string } };
+    if ((state?.appServer?.status ?? state?.status) !== "running") return false;
+    await runCodex(codexHome, ["app-server", "daemon", "restart"], 30_000);
+    return true;
+  } catch {
+    return false;
+  }
 }

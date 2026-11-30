@@ -1,0 +1,1 @@
+- **feat(quota):** Antigravity accounts can opt in to the quota auto-ping. (thanks @khoipm06)

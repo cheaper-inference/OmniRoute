@@ -127,7 +127,18 @@ test("the shard job runs only on an omni-queue base-check candidate, hosted, wit
   assert.equal(typeof minutes, "number", `${JOB_ID} must declare a numeric timeout-minutes`);
   // At least ci.yml's own unit-shard limit (a shard here carries twice their share of files),
   // and well below fast-gates' and the queue's limits: that is the point of the split.
-  const ciShardLimit = ciWorkflow.jobs["test-unit"]["timeout-minutes"];
+  // ci.yml gives a pull request the minutes of its coverage shadow steps ("… && 42 || 35"):
+  // compare with the larger of its limits.
+  const rawCiLimit = ciWorkflow.jobs["test-unit"]["timeout-minutes"];
+  const ciLimits =
+    typeof rawCiLimit === "number"
+      ? [rawCiLimit]
+      : String(rawCiLimit)
+          .replace(" }}", "")
+          .split(" || ")
+          .map((part) => Number(part.split(" && ").pop()));
+  assert.ok(ciLimits.every(Number.isInteger), String(rawCiLimit));
+  const ciShardLimit = Math.max(...ciLimits);
   assert.ok(minutes >= ciShardLimit, `${minutes} >= ci.yml unit shards' ${ciShardLimit}`);
   assert.ok(minutes < FAST_GATES["timeout-minutes"], `${minutes} < fast-gates' limit`);
   assert.ok(minutes < queueConfig.checksTimeoutMinutes, "below checksTimeoutMinutes");
