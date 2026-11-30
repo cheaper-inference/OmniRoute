@@ -516,7 +516,7 @@ reason codes come from `INELIGIBLE_REASONS` in `scripts/merge-queue/contracts.mj
 | the label was applied by a login in `approvers`                                                                                         | `label-not-by-approver`                        |
 | a `success` status `omni-queue/approval`, created by the App bot, exists on the **current** head SHA                                    | `approval-missing`, `head-changed-after-label` |
 | when the diff touches `protectedPaths`: also `protected-approved`, bound the same way (`omni-queue/protected-approval`)                 | `protected-approval-missing`                   |
-| GitHub does not report the PR as conflicting with its base                                                                              | `conflicting`                                  |
+| GitHub does not report the PR as conflicting with its base; with `localConflictCheck`, a conflict it reports is confirmed by git first  | `conflicting`, `conflict-unconfirmed`          |
 | every check in `prChecksRequired` (`Gate / CI`, `Gate / Quality`, `API Route Typecheck`) is green on the head, except for a base repair | `pr-checks-not-green`                          |
 | not already settled in shadow mode at this exact head, not already in flight                                                            | `shadow-processed`, `in-flight`                |
 
@@ -526,6 +526,23 @@ whose candidate is green. A PR
 whose head moved, or whose base changed (retargeted to another release branch during CI), is
 dropped from the batch, so a retargeted PR never lands on the branch it left.
 
+**Conflicts GitHub reports (`localConflictCheck`).** GitHub computes `mergeable` against one
+merge base, so a head that has several with the base tip (a criss-cross of merge trains that
+merged the tip and one another) can read as `dirty` while git merges it cleanly: on b108 (#21733)
+a green candidate was dropped before landing and the PR's label removed for it. With
+`localConflictCheck` on, `conflicting` never drops a PR of a composed candidate (the composition
+is the conflict check: the landing recomposes every merge commit, and a recomposition leaves out a
+PR that does not merge into the base). For a labeled PR out of flight that GitHub reports as
+conflicting, the tick fetches its head and the base tip and runs `git merge-tree --write-tree`
+(`probeMerge` in `scripts/merge-queue/compose.mjs`): clean keeps it queued (a log line says so),
+a conflict removes it as before, and a check that fails (any exit other than 0 or 1 with a tree, a
+head that moved, or more than 8 checks in one tick) gives `conflict-unconfirmed`: no comment,
+label kept, checked again next tick. Only the PRs GitHub reports are checked, one fetch and one
+merge-tree each. The verdict of each head and base tip pair is kept in the state
+(`conflictChecked`, dropped with the PR's label or head): a pair already checked is not checked
+again and does not count against the 8, so a PR not checked yet gets the next tick's checks, and
+a pair whose check failed waits one tick before its retry.
+
 **Who a PR that is not eligible waits on.** For every labeled PR that is not eligible the tick
 works out who must act before it can be batched (`waitsOn` in
 `scripts/merge-queue/eligibility.mjs`), from what it already read for the rules above: no extra
@@ -534,11 +551,11 @@ with the time the wait began (see [Dashboard](#dashboard)), and the Health secti
 that have waited on an approver for more than 120 minutes (see [Health](#health)). It only
 informs: no rule reads it, and it never applies or removes a label.
 
-| Who                           | Reason codes                                                                                                                                                                                                                                                                 |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| an approver                   | `protected-approval-missing` (the label is absent, or cannot count: applied by someone else, or its status never recorded within 6 hours), `label-not-by-approver`, `base-frozen`, `head-changed-after-label`                                                                |
-| the author                    | `draft`, `blocked-label`, `conflicting`, `base-mismatch`, `pr-checks-not-green` when a gate failed, `parked` once the head had its one retry                                                                                                                                 |
-| nobody (it settles by itself) | `pr-checks-not-green` while every gate that is not green is pending or has not reported, `approval-missing`, `protected-approval-missing` while `protected-approved` is applied and its status is being recorded, `in-flight`, `parked` before the retry, `shadow-processed` |
+| Who                           | Reason codes                                                                                                                                                                                                                                                                                         |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| an approver                   | `protected-approval-missing` (the label is absent, or cannot count: applied by someone else, or its status never recorded within 6 hours), `label-not-by-approver`, `base-frozen`, `head-changed-after-label`                                                                                        |
+| the author                    | `draft`, `blocked-label`, `conflicting`, `base-mismatch`, `pr-checks-not-green` when a gate failed, `parked` once the head had its one retry                                                                                                                                                         |
+| nobody (it settles by itself) | `pr-checks-not-green` while every gate that is not green is pending or has not reported, `approval-missing`, `conflict-unconfirmed`, `protected-approval-missing` while `protected-approved` is applied and its status is being recorded, `in-flight`, `parked` before the retry, `shadow-processed` |
 
 A PR with reasons of both kinds needs both (`needs an approver and the author`). The time is the
 queue label's (the approval is bound to the head, so that label is always the current head's), or
@@ -1010,15 +1027,11 @@ in `config/quality/release-green-static-profile.json`, which is where that is de
 
 Their own steps carry
 `continue-on-error: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/omni-queue/') }}`,
-which is true on a candidate only; in the gate loop of `Fast Quality Gates`, where the OSV ratchet
-runs next to tree-only gates, the list `EXTERNAL_STATE_GATES` (filled on a candidate only) does the
-same for that one gate. What the operator sees when one is red: a failed step inside a green job
-(`Lint` for `npm run audit:deps`, `Quality Ratchet` and `No new ESLint warnings` for
-`CodeQL alerts ratchet (blocking)`, `Quality Gates (Extended)` for
-`Vulnerability ratchet (osv-scanner, ratchet, blocking)`), or, in `Fast Quality Gates` of
-`quality.yml`, the line
-`::warning::check:vuln-ratchet failed (external state, advisory on an omni-queue candidate)`, after
-which the closing `gate(s) failed` line does not name it. `Gate / CI` and `Gate / Quality` stay
+which is true on a candidate only. Each of them has one site (since C7, 2026-11-29, the gate loop
+of `Fast Quality Gates` runs only the gates no `ci.yml` job runs, none of them external-state).
+What the operator sees when one is red: a failed step inside a green job (`Lint` for
+`npm run audit:deps`, `Quality Ratchet` for `CodeQL alerts ratchet (blocking)`,
+`Quality Gates (Extended)` for `Vulnerability ratchet (osv-scanner, ratchet, blocking)`). `Gate / CI` and `Gate / Quality` stay
 green, so the batch lands and the queue does not pause. On a pull request and on `main` the same
 gates still block.
 
@@ -1300,7 +1313,15 @@ deterministic failure.
   step of a listed job runs tests (the node test runner, vitest, playwright or an npm test script,
   also through an `npm run` script).
 - The shipped list: `Lint`, `Quality Ratchet`, `Docs Sync (Strict)`, `i18n UI Coverage`,
-  `i18n Glossary (zh-CN, ko)`, `No new ESLint warnings` and `Docs Gates (fast-path)`.
+  `i18n Glossary (zh-CN, ko)`, `Docs Gates (fast-path)` and `Candidate Pre-flight (static)`.
+  (`No new ESLint warnings` left with its job in C7: its ESLint verdict is a step of `Lint`.) The
+  last one (`ci.yml` → `candidate-preflight`, full matrix only) runs three static gates of `Lint`
+  (`typecheck:core`, `check:migration-numbering`, `check:known-symbols`) in about a minute after
+  `npm ci`, so a batch that breaks one of them is classified minutes before `Lint` ends. It fails
+  with `failure` and an error annotation that names the gate and the file; it never cancels the
+  run. Only gates that read the working tree belong there: `check:agent-skills-sync` finds its diff
+  base by merge-base, which its depth-1 checkout cannot resolve (it would always skip), so it runs
+  in `Lint` only.
   `i18n Validation (all languages)` is not in it: the gate ignores that job, so it is an advisory
   check and its failure is never classified. Two jobs are left out because one of their
   steps runs tests, and a flaky test there would dequeue the PR of a batch of one without a
@@ -1994,6 +2015,7 @@ differ.
 | `parkedLabel`              | label name, distinct from other configured labels            | `omni-queue-parked`                                                        | Marks the PRs of a batch that exhausted its landing retries.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `snapshotConcurrency`      | integer 1 to 10                                              | `4`; shipped `4`                                                           | Labeled PRs a tick reads at once (`scripts/merge-queue/pool.mjs`). The tick decides from the reads in queue order, so the result is the same as with `1` (one PR at a time); only the waits overlap. A rate-limited response pauses every request of the client for the wait GitHub asks for, and the tick reads one PR at a time until it ends.                                                                                                                                                                                                                                                             |
 | `inFlightSnapshot`         | `full` or `batch`                                            | `full`; shipped `batch`                                                    | What a tick reads while a candidate is in flight. `full` reads every labeled PR. `batch` reads only the PRs of the candidate (and those of a red batch whose suspects it names): their removed label, closed PR or new head is handled as with `full`. The other PRs wait for the next tick that composes: their eligibility comments and label removals, the dashboard's queue table (kept from the last full read) and the approver-wait notice. With `parallel.stacked` above 1 every tick reads every labeled PR, as with `full`: the next link of the chain is composed while a candidate is in flight. |
+| `localConflictCheck`       | boolean                                                      | `false`; shipped `false`                                                   | `true`: a conflict GitHub reports (`mergeable` false or `dirty`) no longer drops a PR of a composed candidate, and on a PR out of flight it is confirmed with `git merge-tree` of the base tip and the head before the comment and the label removal (see [Eligibility](#eligibility)). Needs `landing.mode` `merge-ff`: `squash-api` lands through GitHub's own merge, which refuses such a PR.                                                                                                                                                                                                             |
 | `protectedApprovalLabel`   | label name, different from `label`                           | none; shipped `protected-approved`                                         | Second label a PR that touches `protectedPaths` needs. Also repeated in the job filters.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `approvers`                | list of logins, at least one                                 | none; shipped `["diegosouzapw"]`                                           | Whose queue, protected-approval and lane labels count; also who may dispatch a `bless`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `appSlug`                  | App slug                                                     | none; shipped `omni-queue`                                                 | The App whose bot (`<appSlug>[bot]`) must have created the approval statuses.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
@@ -2190,8 +2212,11 @@ refs/pull/<N>/head`, no destination, `--no-write-fetch-head`), and a head counts
    verdict and stars (`older head` when the plan reviewed another head); the ones without a plan
    are left out and counted on one line.
 3. Held. A PR with a label of `blockLabels`, or with a line `#<N> <reason>` in the holds file
-   (`--holds <file>`; by default `holds.txt` next to the lists, when it exists), goes to the
-   `Held` section with the reason and stays out of the block. `approve` reads the same file and
+   (`--holds <file>`; by default `_artifacts/omni-queue/ready/holds.txt` of the main checkout,
+   which the central keeps, whatever `--out` says; the reason may hold spaces and accents), goes to the
+   `Held` section with the reason and stays out of the block. So does a PR whose CodeQL check
+   failed or reports a new high or critical alert (`CodeQL: <summary> — needs the SecNovos
+session`): a new alert lands as an open alert on the release and counts in the CodeQL ratchet. `approve` reads the same file and
    refuses an item held since the list.
 4. Each ready line is numbered and says: own or external; `needs protected-approved`
    (`protectedPaths`); `AGENT SURFACE` (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `llm.txt`,
@@ -2200,7 +2225,8 @@ refs/pull/<N>/head`, no destination, `--no-write-fetch-head`), and a head counts
    answer); and the other ready PRs that touch the same files. The held PRs and the PRs that are
    not ready follow, each with its reasons. The list is written as JSON (with the head SHAs) and
    markdown under `_artifacts/omni-queue/ready/` of the main checkout (`--out` elsewhere).
-   `ready` writes nothing on GitHub.
+   The markdown starts with `Read <n> of <total> open PRs of <base> at <time>: complete`
+   (`INCOMPLETE` when the reading stopped early). `ready` writes nothing on GitHub.
 5. API budget. The `gh` token is the owner's, and its hourly REST quota also lands the queue.
    `ready` reads the open PRs of the base in GraphQL pages of 25: state, head, base, 20 labels,
    mergeable, author, 100 file paths, and the head's check-run rollup (name, status, conclusion of
@@ -2230,7 +2256,8 @@ refs/pull/<N>/head`, no destination, `--no-write-fetch-head`), and a head counts
    after the last one: a head that moved gets the labels this run applied removed again (the
    `approval` job binds the approval to the head of the label event). It stops at the first
    problem and prints the PRs it labeled, the labels left on a PR when a label failed
-   (`left on #<N>: …`), and the ones it did not try. `--dry-run` prints what it would label.
+   (`left on #<N>: …`), and the ones it did not try. `--dry-run` prints what it would label. It refuses an item whose CodeQL is red now (as above),
+   unless `--allow-codeql-red` is given: that is the owner's decision, per run.
 7. Agent surfaces stay out of the block: without `--only` they are skipped, and naming one with
    `--only` needs `--include-agent-surface`, after the owner's explicit OK for that PR.
 
@@ -3263,14 +3290,14 @@ in flight and the labeled PRs, but neither the health verdict nor who a PR waits
 
 What a labeled PR that is not eligible gets, by reason (comments are live mode only):
 
-| Reason                                                                                               | Comment on the PR                                                     | Named in the Health notice                                |
-| ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------- |
-| `protected-approval-missing`                                                                         | one per head, none while `protected-approved` is still being recorded | after 120 minutes, when it is counted ([Health](#health)) |
-| `label-not-by-approver`                                                                              | one per PR                                                            | after 120 minutes, when it is counted                     |
-| `base-frozen`                                                                                        | one per PR and base                                                   | no                                                        |
-| `head-changed-after-label`, `conflicting`                                                            | one per head, and the queue label is removed                          | no (the PR left the queue)                                |
-| `parked`                                                                                             | one per head, when it is parked                                       | no                                                        |
-| `draft`, `blocked-label`, `approval-missing`, `pr-checks-not-green`, `in-flight`, `shadow-processed` | none                                                                  | no                                                        |
+| Reason                                                                                                                       | Comment on the PR                                                     | Named in the Health notice                                |
+| ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------- |
+| `protected-approval-missing`                                                                                                 | one per head, none while `protected-approved` is still being recorded | after 120 minutes, when it is counted ([Health](#health)) |
+| `label-not-by-approver`                                                                                                      | one per PR                                                            | after 120 minutes, when it is counted                     |
+| `base-frozen`                                                                                                                | one per PR and base                                                   | no                                                        |
+| `head-changed-after-label`, `conflicting`                                                                                    | one per head, and the queue label is removed                          | no (the PR left the queue)                                |
+| `parked`                                                                                                                     | one per head, when it is parked                                       | no                                                        |
+| `draft`, `blocked-label`, `approval-missing`, `pr-checks-not-green`, `in-flight`, `shadow-processed`, `conflict-unconfirmed` | none                                                                  | no                                                        |
 
 Every one of them shows in the dashboard's queue table with who must act and since when. None
 opens a stalled episode.
@@ -3755,9 +3782,10 @@ The rule is general: `validateConfig` refuses every key it does not know, so cod
 configuration always go back together. The keys the latest series of pull requests added are
 `deterministicChecks`, `batch.windowFloor`, `lanes.maxConsecutive`, `batch.onRed`,
 `protectedSurfaceFromBase`, `confirmedRetryChecks`, `reuse`, `dependsOn`, `parallel`,
-`snapshotConcurrency` and `inFlightSnapshot`: the code from before the series refuses each of
-them. `snapshotConcurrency` is shipped at its default (4) and `inFlightSnapshot` at `batch`: to go
-back to the code before them, delete both from the config with the rollback.
+`snapshotConcurrency`, `inFlightSnapshot` and `localConflictCheck`: the code from before the
+series refuses each of them. `snapshotConcurrency` is shipped at its default (4),
+`inFlightSnapshot` at `batch` and `localConflictCheck` at `false`: to go back to the code before
+them, delete the three from the config with the rollback.
 
 The state needs work only where the older code refuses it or would lose a blessing. Its
 `validateState` refuses a state document whose history holds an event type it does not know

@@ -140,6 +140,8 @@ const ConfigSchema = z
     snapshotConcurrency: z.number().int().min(1).max(10).optional(),
     // optional: with a candidate in flight, read every labeled PR or only the batch's
     inFlightSnapshot: z.enum(["full", "batch"]).optional(),
+    // optional: confirm a conflict GitHub reports with git merge-tree (merge-ff only)
+    localConflictCheck: z.boolean().optional(),
   })
   .refine((c) => c.label !== c.protectedApprovalLabel)
   .refine(

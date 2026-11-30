@@ -324,6 +324,17 @@ const ROUTE_NAME_SEGMENTS = new Set(["labels", "workflows"]);
  * {path}. `prefix` is the path of the API root (GitHub Enterprise Server's /api/v3), dropped.
  * @param {string} pathname @param {string} [prefix]
  */
+/**
+ * text without its trailing slashes ("https://api.github.com///" → "https://api.github.com",
+ * "/api/v3//" → "/api/v3"). A loop, not /\/+$/: that regex backtracks on a long run of slashes
+ * that is not at the end (SonarCloud S8786).
+ */
+export function trimTrailingSlashes(text) {
+  let end = text.length;
+  while (end > 0 && text[end - 1] === "/") end -= 1;
+  return text.slice(0, end);
+}
+
 export function apiRoute(pathname, prefix = "") {
   const text = String(pathname ?? "");
   const path = prefix && text.startsWith(`${prefix}/`) ? text.slice(prefix.length) : text;
@@ -674,9 +685,9 @@ export function createGitHubClient(options) {
   const m = /^([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/.exec(String(repository ?? ""));
   if (!m) throw new Error(`createGitHubClient: invalid repository ${JSON.stringify(repository)}`);
   const [, owner, repo] = m;
-  const apiBase = String(apiUrl).replace(/\/+$/, "");
+  const apiBase = trimTrailingSlashes(String(apiUrl));
   const apiOrigin = new URL(apiBase).origin;
-  const apiPrefix = new URL(apiBase).pathname.replace(/\/+$/, "");
+  const apiPrefix = trimTrailingSlashes(new URL(apiBase).pathname);
   /**
    * Shared rate-limit pause. A rate-limited response (isRateLimited: 429, or a 403 with
    * Retry-After, x-ratelimit-remaining 0 or a rate-limit message) holds EVERY request of this

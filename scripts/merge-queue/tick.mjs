@@ -477,6 +477,24 @@ function couldNotRun(check, error) {
 const SELF_REASONS = new Set(["in-flight", "shadow-processed", "parked"]);
 
 /**
+ * revalidate's tolerated reasons with config.localConflictCheck: SELF_REASONS and "conflicting".
+ * The PRs it re-reads are composed already, or about to be, and the composition is the conflict
+ * check: verifyComposition recomposes every merge commit of a candidate before it lands, and
+ * composeCandidate leaves out a PR that does not merge into the base. GitHub's mergeability
+ * reads one merge base, so a head with several (a criss-cross of merge trains that merged the
+ * tip and one another) reads as dirty while git merges it cleanly.
+ */
+const SELF_REASONS_LOCAL_CONFLICT = new Set([...SELF_REASONS, "conflicting"]);
+
+/**
+ * Most conflicts GitHub reports that one tick confirms locally (confirmConflict, one fetch and
+ * one git merge-tree each); a PR past it waits, label kept, for a later tick's check. A head and
+ * tip pair already checked (state.conflictChecked) reuses its verdict and is not counted, so the
+ * PRs not checked yet on their pair come first on the next tick.
+ */
+const LOCAL_CONFLICT_CHECKS_PER_TICK = 8;
+
+/**
  * The withdrawals (revalidate `dropped[].code`) that merge what a bisection has left without a
  * verdict into one segment: the author took the PR out (queue label removed, PR closed unmerged)
  * or pushed to it (head moved since it joined the batch). Those are how a known culprit leaves; in
@@ -808,6 +826,10 @@ class Tick {
     this.episodeEmails = [];
     /** PRs whose queue label this tick removed (GitHub may still list them for a while). */
     this.touched = new Set();
+    /** Conflicts GitHub reported that this tick checked with git (confirmConflict). */
+    this.conflictChecks = 0;
+    /** The base tip confirmConflict read this tick (once, at its first reported conflict). */
+    this.conflictTip = null;
     this.git = null;
     /** Newest GitHub timestamp among the results of the in-flight attempt read this tick. */
     this.inFlightObservedMs = null;
@@ -1781,7 +1803,10 @@ class Tick {
         code = "queue-label-removed";
       } else {
         const verdict = this.m.eligibility.evaluateEligibility(snap, ctx);
-        const reasons = (verdict.reasons ?? []).filter((r) => !SELF_REASONS.has(r.code));
+        const tolerated = this.config.localConflictCheck
+          ? SELF_REASONS_LOCAL_CONFLICT
+          : SELF_REASONS;
+        const reasons = (verdict.reasons ?? []).filter((r) => !tolerated.has(r.code));
         const freeze = reasons.find((r) => r.code === "base-frozen");
         if (freeze) frozen = frozen ?? (freeze.detail || "release-freeze open");
         const blocking = reasons.filter((r) => r.code !== "base-frozen");
@@ -5216,6 +5241,7 @@ class Tick {
     }
     this.pruneRepairTried(pulls);
     this.pruneRepairInfraDrops(pulls);
+    this.pruneConflictChecked(pulls);
     await this.pruneParked(pulls);
     const lean = this.leanSnapshot();
     const labeled = pulls.filter(
@@ -5245,6 +5271,7 @@ class Tick {
         this.note(`#${pr.number}: retargeted to ${pr.baseRef} since the list; skipped`);
         continue;
       }
+      pr = await this.confirmConflict(pr);
       // The PR's lane decides whether the PR-gate rule applies (not on lane base-repair).
       const lane = this.m.eligibility.laneOf(pr, ctx);
       const verdict = this.m.eligibility.evaluateEligibility(pr, lane ? { ...ctx, lane } : ctx);
@@ -5274,6 +5301,101 @@ class Tick {
       (a, b) => (a.labeledAt ?? "￿").localeCompare(b.labeledAt ?? "￿") || a.number - b.number
     );
     return { entries, candidates, ctx, partial: lean !== null };
+  }
+
+  /**
+   * config.localConflictCheck: snapshot `pr` with `localMerge` (eligibility.conflictReason) when
+   * GitHub reports it as conflicting (mergeable false or mergeable_state dirty) and it is not in
+   * flight (the composition decides for those): its head and the base tip are fetched and merged
+   * with git merge-tree ("clean" keeps it queued, "conflict" lets it leave as before). A fetch or
+   * merge that fails, a head that moved since the read, or more than
+   * LOCAL_CONFLICT_CHECKS_PER_TICK checks this tick give "error": the label stays and the PR
+   * waits. The verdict of each head and tip pair is kept (state.conflictChecked, pruned with the
+   * PR's label or head): a pair checked clean or conflicting is not checked again, and one whose
+   * check failed waits one tick before its retry. Unchanged without the option or without a
+   * reported conflict: no git, no read, nothing stored.
+   */
+  async confirmConflict(pr) {
+    if (!this.config.localConflictCheck) return pr;
+    if (pr.mergeable !== false && pr.mergeableState !== "dirty") return pr;
+    if (eligibilityModule.prInFlight(this.s, pr.number)) return pr;
+    const reported = `#${pr.number}: GitHub reports a conflict with ${this.base}`;
+    const key = String(pr.number);
+    let tip;
+    try {
+      this.conflictTip ??= await this.gh.getBranchSha(this.base);
+      tip = this.conflictTip;
+    } catch (error) {
+      this.note(`${reported}; the base tip is unreadable (${error.message}): label kept`);
+      return { ...pr, localMerge: "error" };
+    }
+    const known = this.s.conflictChecked?.[key];
+    const samePair = known?.head === pr.headSha && known?.tip === tip;
+    // A pair already checked keeps its verdict: no git, nothing counted against the cap, so the
+    // PRs not checked yet on this pair get the tick's checks. One that failed waits a tick before
+    // it is tried again.
+    if (samePair && known.result !== "error") return { ...pr, localMerge: known.result };
+    if (samePair && !known.waited) {
+      this.rememberConflictCheck(key, { ...known, waited: true });
+      this.note(`${reported}; its local check failed last tick, tried again next tick`);
+      return { ...pr, localMerge: "error" };
+    }
+    if (this.conflictChecks >= LOCAL_CONFLICT_CHECKS_PER_TICK) {
+      this.note(
+        `${reported}; checked by a later tick (${LOCAL_CONFLICT_CHECKS_PER_TICK} this tick)`
+      );
+      return { ...pr, localMerge: "error" };
+    }
+    this.conflictChecks += 1;
+    let baseSha = tip;
+    let localMerge;
+    try {
+      const git = this.gitRepo();
+      const prs = [{ n: pr.number, head: pr.headSha }];
+      const fetched = this.m.compose.fetchInputs({ git, base: this.base, prs });
+      baseSha = fetched.baseSha;
+      const head = fetched.heads[pr.number] ?? null;
+      if (head !== pr.headSha) throw new Error(`fetched head ${head12(head) || "none"}`);
+      localMerge = this.m.compose.probeMerge(git, baseSha, pr.headSha);
+    } catch (error) {
+      this.rememberConflictCheck(key, { head: pr.headSha, tip: baseSha, result: "error" });
+      this.note(`${reported}; the local check did not run (${error.message}): label kept`);
+      return { ...pr, localMerge: "error" };
+    }
+    this.rememberConflictCheck(key, { head: pr.headSha, tip: baseSha, result: localMerge });
+    if (localMerge === "clean") {
+      this.note(
+        `${reported}, but git merges ${head12(pr.headSha)} into ${head12(baseSha)} cleanly: ` +
+          "kept queued"
+      );
+    }
+    return { ...pr, localMerge };
+  }
+
+  /** state.conflictChecked[key] = entry (confirmConflict's memory of a head and tip pair). */
+  rememberConflictCheck(key, entry) {
+    this.s.conflictChecked = { ...(this.s.conflictChecked ?? {}), [key]: entry };
+  }
+
+  /**
+   * Drop the entries of state.conflictChecked whose PR is no longer open and labeled on this base,
+   * or whose head changed; the key goes when it is empty. A no-op when the state has none.
+   * @param {{number: number, baseRef: string, labels?: string[], headSha?: string}[]} pulls
+   */
+  pruneConflictChecked(pulls) {
+    const stored = this.s.conflictChecked;
+    if (!stored) return;
+    const byNumber = new Map(pulls.map((p) => [String(p.number), p]));
+    const kept = Object.fromEntries(
+      Object.entries(stored).filter(([n, entry]) => {
+        const pull = byNumber.get(n);
+        if (!pull || pull.baseRef !== this.base) return false;
+        if (!(pull.labels ?? []).includes(this.config.label)) return false;
+        return pull.headSha === undefined || pull.headSha === entry.head;
+      })
+    );
+    if (Object.keys(kept).length) this.s.conflictChecked = kept;
+    else delete this.s.conflictChecked;
   }
 
   /**

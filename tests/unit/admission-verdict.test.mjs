@@ -454,7 +454,8 @@ for (const profile of ["ci", "quality"]) {
         }
       }
     }
-    for (const id of ["lint-guard", "merge-integrity"]) {
+    // "lint" carries the no-new-warnings ESLint verdict since C7 (it was quality.yml lint-guard).
+    for (const id of ["lint", "merge-integrity"]) {
       if (workflow.jobs[id]) assert.equal(workflow.jobs[id]["continue-on-error"], undefined);
     }
     const evaluator = verdict.steps.find((step) =>

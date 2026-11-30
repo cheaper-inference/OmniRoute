@@ -26,6 +26,24 @@
             "workflow"
           ]
         },
+        "candidate-preflight": {
+          "when": "full-code",
+          "disposition": "required",
+          "domains": [
+            "build",
+            "catalog",
+            "cli",
+            "core",
+            "db",
+            "docs",
+            "i18n",
+            "provider",
+            "routing",
+            "tests",
+            "ui",
+            "workflow"
+          ]
+        },
         "lint": {
           "when": "code",
           "disposition": "required",
@@ -424,24 +442,6 @@
         },
         "base-check-unit": {
           "when": "omni-queue-base-check",
-          "disposition": "required",
-          "domains": [
-            "build",
-            "catalog",
-            "cli",
-            "core",
-            "db",
-            "docs",
-            "i18n",
-            "provider",
-            "routing",
-            "tests",
-            "ui",
-            "workflow"
-          ]
-        },
-        "lint-guard": {
-          "when": "code",
           "disposition": "required",
           "domains": [
             "build",
