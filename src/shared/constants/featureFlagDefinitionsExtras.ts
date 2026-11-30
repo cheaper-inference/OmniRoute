@@ -6,6 +6,14 @@ import { PROXY_REEGRESS_ON_QUOTA_429_FLAG } from "./featureFlagDefinitionsProxyE
 import { QUOTA_DAILY_REVALIDATION_FLAG } from "./featureFlagDefinitionsQuotaRevalidation";
 import { CODEBUDDY_TELEMETRY_ENABLED_FLAG } from "./featureFlagDefinitionsCodebuddy";
 import { AGENT_SESSION_MESSAGES_ENABLED_FLAG } from "./agentSessionFeatureFlagDefinitions";
+import { ANNOUNCEMENT_SEVERITY_ENABLED_FLAG } from "./featureFlagDefinitionsAnnouncementSeverity";
+import { ELECTRON_LOCAL_PORT_FALLBACK_ENABLED_FLAG } from "./featureFlagDefinitionsElectronPortFallback";
+import { PLUGIN_MARKETPLACE_INTEGRITY_ENABLED_FLAG } from "./featureFlagDefinitionsMarketplaceIntegrity";
+import { STREAM_LENGTH_CONTINUATION_ENABLED_FLAG } from "./featureFlagDefinitionsStreamLengthContinuation";
+import { MANAGED_UPDATE_ROLLBACK_FLAG } from "./featureFlagDefinitionsManagedUpdate";
+import { COMBO_REASONING_HOLDBACK_ENABLED_FLAG } from "./featureFlagDefinitionsComboReasoningHoldback";
+import { COMBO_STREAM_CHECKPOINT_ENABLED_FLAG } from "./featureFlagDefinitionsComboStreamCheckpoint";
+import { RTK_STRUCTURAL_RENDERERS_ENABLED_FLAG } from "./featureFlagDefinitionsRtk";
 
 /**
  * Flags kept out of featureFlagDefinitions.ts because that file sits at its file-size cap.
@@ -32,5 +40,13 @@ export const EXTRA_FEATURE_FLAG_DEFINITIONS: FeatureFlagDefinition[] = [
     requiresRestart: false,
     warningLevel: "info",
   },
+  ANNOUNCEMENT_SEVERITY_ENABLED_FLAG,
+  ELECTRON_LOCAL_PORT_FALLBACK_ENABLED_FLAG,
+  PLUGIN_MARKETPLACE_INTEGRITY_ENABLED_FLAG,
+  STREAM_LENGTH_CONTINUATION_ENABLED_FLAG,
+  MANAGED_UPDATE_ROLLBACK_FLAG,
+  COMBO_REASONING_HOLDBACK_ENABLED_FLAG,
+  COMBO_STREAM_CHECKPOINT_ENABLED_FLAG,
+  RTK_STRUCTURAL_RENDERERS_ENABLED_FLAG,
   MODEL_AVAILABILITY_EVIDENCE_ENABLED_FLAG,
 ];
