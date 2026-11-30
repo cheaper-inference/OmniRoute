@@ -36,6 +36,8 @@ import {
   isKimiPartnerProviderId,
 } from "../featuredProviders";
 import { useOpenRouterProviderStat } from "../context/openRouterProviderStatsContext";
+import type { ProviderRoutingSkip } from "../hooks/useProviderRoutingSkips";
+import ProviderRoutingWarning from "./ProviderRoutingWarning";
 
 interface ProviderStats {
   total?: number;
@@ -53,6 +55,7 @@ interface ProviderStats {
   allDisabled?: boolean;
   expiryStatus?: "expired" | "expiring_soon" | string | null;
   codexServiceTier?: CodexServiceTier | null;
+  routingSkips?: ProviderRoutingSkip[];
 }
 
 const KIND_LABEL_KEYS: Record<string, { key: string; fallback: string }> = {
@@ -692,6 +695,7 @@ const ProviderCard = forwardRef<ProviderCardHandle, ProviderCardProps>(function 
           </div>
         </Card>
       </Link>
+      {!!stats.routingSkips?.length && <ProviderRoutingWarning skips={stats.routingSkips} />}
       {isLlmProvider && (
         <ProviderTestSlideOver
           isOpen={testExpanded}
