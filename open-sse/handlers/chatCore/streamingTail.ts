@@ -5,6 +5,7 @@ import {
 import { readStreamBuyerCost } from "../../utils/buyerCostMicro.ts";
 import { inheritEmptyTurnPolicy } from "../../utils/emptyTurnPolicy.ts";
 import { getCodexClientSessionId } from "../../config/codexIdentity.ts";
+import { getSourcedTokenLimit } from "../../services/contextManager.ts";
 import { modelAfterFamilyFallback } from "../../services/modelFamilyFallbackPolicy.ts";
 import {
   noteCodexTurnStateProvenance,
@@ -427,6 +428,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     providerHeaders: providerResponse.headers,
     provider,
     model: responseModel,
+    contextWindow: getSourcedTokenLimit(provider, currentModel),
     pendingRequestId,
     compressionResponseMeta,
     comboStrategy,
@@ -465,6 +467,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     usage: streamUsage,
     buyerCostMicro,
     responseBody: streamResponseBody,
+    callLogResponseBody,
     providerPayload,
     clientPayload,
     reasoningMeta: streamReasoningMeta,
@@ -644,7 +647,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       // still shows the tokens already generated (estimates are flagged via `estimated`).
       tokens: streamUsage || streamPartialUsage || {},
       buyerCostMicro,
-      responseBody: streamResponseBody ?? undefined,
+      responseBody: callLogResponseBody ?? streamResponseBody,
       providerRequest: finalBody || translatedBody,
       providerResponse: providerPayload,
       clientResponse: clientPayload ?? streamResponseBody ?? undefined,

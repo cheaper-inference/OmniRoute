@@ -54,6 +54,7 @@ import { HTTP_STATUS } from "../../config/constants.ts";
 import { buildMalformedResponseDiagnostic } from "../../utils/responseShapeDiagnostic.ts";
 
 import { lockModel } from "../../services/accountFallback.ts";
+import { getSourcedTokenLimit } from "../../services/contextManager.ts";
 
 import { buildPostCallGuardrailContext } from "../chatCore/postCallGuardrailContext.ts";
 import { buildNonStreamingResponseHeaders } from "../chatCore/nonStreamingResponseHeaders.ts";
@@ -219,6 +220,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     reasoningCacheScope,
     antigravitySessionKey,
     requestToolIdentityMap,
+    retryAfterHeaderMaxMs,
     stream,
     toolNameMap,
     tokensCompressed,
@@ -270,6 +272,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         policy,
         target: {
           provider,
+          retryAfterHeaderMaxMs,
           requestedModel: pipelineModel,
           sourceFormat,
           targetFormat,
@@ -395,6 +398,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       targetFormat,
       clientResponseFormat,
       provider,
+      retryAfterHeaderMaxMs,
       model: effectiveModel,
       connectionId: String(getCurrentConnectionId() || connectionId || ""),
       getCurrentConnectionId: () => getCurrentConnectionId() || undefined,
@@ -427,7 +431,11 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
             message: errMessage,
             headers: errHeaders,
             upstreamErrorBody: errUpstreamBody,
-            retryAfterMs: err.retryAfterMs ?? null,
+            // B12: an internal wait that is null (header discarded under a ceiling) stays null.
+            retryAfterMs:
+              err.internalRetryAfterMs !== undefined
+                ? err.internalRetryAfterMs
+                : (err.retryAfterMs ?? null),
             targetModel: currentModel,
           })
         );
@@ -675,6 +683,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
               targetFormat,
               clientResponseFormat,
               provider,
+              retryAfterHeaderMaxMs,
               model: effectiveModel,
               connectionId: String(getCurrentConnectionId() || connectionId || ""),
               getCurrentConnectionId: () => getCurrentConnectionId() || undefined,
@@ -1269,6 +1278,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     const responseHeaders = buildNonStreamingResponseHeaders({
       provider,
       model: responseModel,
+      contextWindow: getSourcedTokenLimit(provider, currentModel),
       startTime,
       responseUsage,
       estimatedCost,

@@ -51,10 +51,10 @@ import { getQuotaCacheState } from "@/domain/quotaCacheState";
 import { retireUnreportedQuotaWindows } from "@/domain/quotaSnapshotPersistence";
 
 // providerSpecificData keys only server-side writers set (key rotation health, Antigravity
-// verification link, Alibaba free-tier quota state, custom header origins). A form loaded earlier carries
+// verification state, Alibaba free-tier quota state, custom header origins). A form loaded earlier carries
 // stale copies, so PUT keeps the stored value and ignores whatever the client sends.
 const SERVER_OWNED_PSD_KEY =
-  /^(apiKeyHealth|verificationUrl|verificationAt|alibaba(No)?Free.*|customHeaderOverrideNames)$/;
+  /^(apiKeyHealth|verification(Url|At|CooldownUntil)|alibaba(No)?Free.*|customHeaderOverrideNames)$/;
 
 function keepServerOwnedPsd(
   merged: Record<string, unknown>,

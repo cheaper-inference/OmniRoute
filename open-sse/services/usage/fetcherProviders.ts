@@ -106,6 +106,7 @@ export const USAGE_FETCHER_PROVIDERS = [
   "command-code",
   "conol-web",
   "cnl",
+  "synthetic",
   "syntx",
   "stx",
   // AgentRouter (New-API) console balance (GET /api/user/self)

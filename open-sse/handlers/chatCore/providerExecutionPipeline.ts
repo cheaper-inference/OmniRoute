@@ -42,6 +42,7 @@ import {
   getMaxNonStreamingResponseBytes,
   readResponseTextWithinCap,
 } from "../../utils/responseBodyCap.ts";
+import { readCappedUpstreamRetryAfterMs } from "../../services/upstreamRetryAfter.ts";
 
 export interface ChatCoreExecutorResult {
   response: Response;
@@ -85,6 +86,8 @@ export type ProviderExecutionOutcome =
 
 export interface PipelineTargetContext {
   provider: string;
+  /** B12: per-provider ceiling (ms) for a wait taken from the upstream Retry-After header. */
+  retryAfterHeaderMaxMs?: number;
   requestedModel: string;
   sourceFormat: string;
   targetFormat: string;
@@ -201,11 +204,21 @@ function currentConnectionId(connection: PipelineConnectionContext): string {
   return connection.getCurrentConnectionId() ?? connection.initialConnectionId;
 }
 
-function retryAfterMsFrom(attempt: ChatCoreExecutorResult): number | null {
+function retryAfterMsFrom(
+  attempt: ChatCoreExecutorResult,
+  retryAfterHeaderMaxMs?: number
+): number | null {
   // attempt.headers is the outbound request bag (BaseExecutor finalHeaders).
   // Retry-After lives on the upstream Response — same source as the parent
   // chatCore rotate path. normalizeHeaders lower-cases keys, so "Retry-After"
   // is looked up as "retry-after"; it does not drop the field.
+  if (retryAfterHeaderMaxMs !== undefined) {
+    return readCappedUpstreamRetryAfterMs(
+      attempt.response?.headers,
+      retryAfterHeaderMaxMs,
+      Date.now()
+    );
+  }
   const raw = normalizeHeaders(attempt.response?.headers)["retry-after"];
   if (raw == null || raw === "") return null;
   // RFC 9110: delta-seconds or an HTTP-date. Cap at 24 h so the cooldown date stays valid.
@@ -294,23 +307,31 @@ function leaseMismatch(model: string, connectionId: string): ProviderExecutionOu
  * truncate it before it reaches any response body (Hard Rule #12). This leg keeps its own,
  * larger body cap.
  */
-async function readUpstreamError(attempt: ChatCoreExecutorResult, provider: string) {
+async function readUpstreamError(
+  attempt: ChatCoreExecutorResult,
+  { provider, retryAfterHeaderMaxMs }: PipelineTargetContext
+) {
   let details: Awaited<ReturnType<typeof parseUpstreamError>> | null = null;
   try {
-    details = await parseUpstreamError(attempt.response.clone(), provider, {
+    details = await parseUpstreamError(attempt.response.clone(), provider, retryAfterHeaderMaxMs, {
       maxBodyBytes: getMaxNonStreamingResponseBytes(),
     });
   } catch {
     // Body unreadable (already consumed) — keep statusText.
   }
+  const parsedBody = details?.responseBody;
   return {
-    message: details?.message || attempt.response.statusText || "upstream error",
-    body: details?.responseBody || attempt.transformedBody,
+    message: details?.message.trim()
+      ? details.message
+      : attempt.response.statusText || "upstream error",
+    body: parsedBody === "" || parsedBody == null ? attempt.transformedBody : parsedBody,
     fields: {
       code: typeof details?.errorCode === "string" ? details.errorCode : undefined,
       type: typeof details?.errorType === "string" ? details.errorType : undefined,
     },
     retryAfterMs: details?.retryAfterMs ?? null,
+    internalRetryAfterMs:
+      retryAfterHeaderMaxMs === undefined ? undefined : details?.internalRetryAfterMs,
   };
 }
 
@@ -318,7 +339,7 @@ async function toOutcome(
   attempt: ChatCoreExecutorResult,
   model: string,
   connectionId: string,
-  provider: string
+  target: PipelineTargetContext
 ): Promise<ProviderExecutionOutcome> {
   const status = attempt.response.status;
   if (status >= 200 && status < 300) {
@@ -334,14 +355,16 @@ async function toOutcome(
       connectionId,
     };
   }
-  const { message, body, fields, retryAfterMs } = await readUpstreamError(attempt, provider);
-  const restatement = applyStatusRestatement({
-    provider,
-    status,
-    message,
-    body,
-    retryAfterMs,
-  });
+  const { message, body, fields, retryAfterMs, internalRetryAfterMs } = await readUpstreamError(
+    attempt,
+    target
+  );
+  const failure = { provider: target.provider, status, message, body };
+  const restatement = applyStatusRestatement({ ...failure, retryAfterMs });
+  const internalWait =
+    restatement.ruleId && internalRetryAfterMs !== undefined
+      ? applyStatusRestatement({ ...failure, retryAfterMs: internalRetryAfterMs }).retryAfterMs
+      : internalRetryAfterMs;
   const result = createErrorResult(
     restatement.status,
     message,
@@ -359,6 +382,7 @@ async function toOutcome(
       errorCode: result.errorCode,
       errorType: result.errorType,
       retryAfterMs: result.retryAfterMs,
+      internalRetryAfterMs: internalWait,
       rawMessage: appendGoogleDailyQuotaViolation(message, body),
       upstreamErrorBody: body,
       upstreamHeaders: attempt.response.headers,
@@ -486,12 +510,7 @@ export async function runProviderExecutionPipeline(
       if (isPassiveCodex(target.provider) && (await tryAuthenticationRefresh(attempt.response))) {
         continue;
       }
-      return toOutcome(
-        attempt,
-        wire.currentModel,
-        currentConnectionId(connection),
-        target.provider
-      );
+      return toOutcome(attempt, wire.currentModel, currentConnectionId(connection), target);
     }
 
     const after = assertLease(policy, connection, wire.currentModel);
@@ -499,12 +518,7 @@ export async function runProviderExecutionPipeline(
 
     const status = attempt.response.status;
     if (status >= 200 && status < 300) {
-      return toOutcome(
-        attempt,
-        wire.currentModel,
-        currentConnectionId(connection),
-        target.provider
-      );
+      return toOutcome(attempt, wire.currentModel, currentConnectionId(connection), target);
     }
 
     // Teach the runtime limiter BEFORE any recovery branch rotates or retries:
@@ -530,7 +544,7 @@ export async function runProviderExecutionPipeline(
       attempts < maxAttempts - 1
     ) {
       const failedId = currentConnectionId(connection);
-      const retryAfterMs = retryAfterMsFrom(attempt);
+      const retryAfterMs = retryAfterMsFrom(attempt, target.retryAfterHeaderMaxMs);
       if (failedId && !excludedIds.includes(failedId)) excludedIds.push(failedId);
       if (failedId) {
         if (!codexCapacity429) {
@@ -727,12 +741,7 @@ export async function runProviderExecutionPipeline(
           upstreamDiagnostic: signatureRecovery.execution.upstreamDiagnostic,
           upstreamHttpSelection: signatureRecovery.execution.upstreamHttpSelection ?? null,
         };
-        return toOutcome(
-          lastAttempt,
-          wire.currentModel,
-          currentConnectionId(connection),
-          target.provider
-        );
+        return toOutcome(lastAttempt, wire.currentModel, currentConnectionId(connection), target);
       }
     }
 
@@ -788,16 +797,11 @@ export async function runProviderExecutionPipeline(
       }
     }
 
-    return toOutcome(attempt, wire.currentModel, currentConnectionId(connection), target.provider);
+    return toOutcome(attempt, wire.currentModel, currentConnectionId(connection), target);
   }
 
   if (lastAttempt) {
-    return toOutcome(
-      lastAttempt,
-      wire.currentModel,
-      currentConnectionId(connection),
-      target.provider
-    );
+    return toOutcome(lastAttempt, wire.currentModel, currentConnectionId(connection), target);
   }
   return leaseMismatch(wire.currentModel, currentConnectionId(connection));
 }
