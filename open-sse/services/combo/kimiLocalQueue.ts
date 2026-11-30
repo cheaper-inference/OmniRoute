@@ -41,6 +41,35 @@ export function isUnqueueableAccount(provider: string, id: string, cap: number):
   return reason === "blocked" || (reason === "occupied" && !isKimiCoding(provider));
 }
 
+interface KimiBusyCandidate {
+  executionKey: string;
+  key: string;
+  cap: number;
+}
+
+function collectKimiBusyCandidates(
+  state: AttemptLoopState,
+  terminal: Response | null
+): KimiBusyCandidate[] {
+  const skips = state.kimiCapacitySkips;
+  if (!skips?.size) return [];
+  const candidates: KimiBusyCandidate[] = [];
+  const seen = new Set<string>();
+  for (const target of state.orderedTargets) {
+    const cap = skips.get(target.executionKey);
+    if (!cap || !target.connectionId || (terminal && !target.fallbackOnlyOnQuotaExhaustion))
+      continue;
+    const key = buildAccountSemaphoreKey({
+      provider: target.provider,
+      accountKey: target.connectionId,
+    });
+    if (seen.has(key)) continue;
+    seen.add(key);
+    candidates.push({ executionKey: target.executionKey, key, cap });
+  }
+  return candidates;
+}
+
 /** A waiting turn may use only a connection which passed the normal routing gates. */
 export async function waitForKimiComboTurn(
   state: AttemptLoopState,
@@ -50,7 +79,6 @@ export async function waitForKimiComboTurn(
   signal?: AbortSignal | null
 ): Promise<KimiQueueTurn | null> {
   if (
-    !state.kimiCapacitySkips?.size ||
     state.kimiQueueTarget ||
     state.globalAttempts ||
     state.comboExpired ||
@@ -60,37 +88,29 @@ export async function waitForKimiComboTurn(
   )
     return null;
 
+  const candidates = collectKimiBusyCandidates(state, terminal);
+  if (candidates.length === 0) return null;
+
+  const perAccountDepth = queueDepth > 0 ? queueDepth : 20;
+  const poolQueueDepth = perAccountDepth * candidates.length;
   const cancelOtherSlots = new AbortController();
   const waitSignal = signal
     ? AbortSignal.any([signal, cancelOtherSlots.signal])
     : cancelOtherSlots.signal;
-  const waits: Promise<KimiQueueTurn>[] = [];
-  const seen = new Set<string>();
-  for (const target of state.orderedTargets) {
-    const cap = state.kimiCapacitySkips.get(target.executionKey);
-    if (!cap || !target.connectionId || (terminal && !target.fallbackOnlyOnQuotaExhaustion))
-      continue;
-    const key = buildAccountSemaphoreKey({
-      provider: target.provider,
-      accountKey: target.connectionId,
-    });
-    if (seen.has(key)) continue;
-    seen.add(key);
-    waits.push(
-      waitForAccountSlot(key, cap, {
-        maxQueueSize: queueDepth || 20,
-        timeoutMs: Math.max(1, deadline - Date.now()),
-        signal: waitSignal,
-      }).then((release) => {
-        if (waitSignal.aborted) {
-          release();
-          waitSignal.throwIfAborted();
-        }
-        cancelOtherSlots.abort();
-        return createKimiQueueTurn(target.executionKey, key, deadline, release);
-      })
-    );
-  }
+  const waits = candidates.map(({ executionKey, key, cap }) =>
+    waitForAccountSlot(key, cap, {
+      maxQueueSize: poolQueueDepth,
+      timeoutMs: Math.max(1, deadline - Date.now()),
+      signal: waitSignal,
+    }).then((release) => {
+      if (waitSignal.aborted) {
+        release();
+        waitSignal.throwIfAborted();
+      }
+      cancelOtherSlots.abort();
+      return createKimiQueueTurn(executionKey, key, deadline, release);
+    })
+  );
   try {
     return await Promise.any(waits);
   } catch (err) {

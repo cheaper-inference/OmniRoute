@@ -648,10 +648,7 @@ export async function dispatchWithCooldownRetry(opts: {
         }
         if (
           (settledResponse && settledResponse === state.kimiProtectedCapacityStop) ||
-          (!settledResponse &&
-            state.orderedTargets.every((target) =>
-              state.kimiCapacitySkips!.has(target.executionKey)
-            ))
+          (!settledResponse && state.kimiCapacitySkips.size > 0)
         ) {
           finalizeComboTrace(deps.traceInvocationId, state.orderedTargets);
           return errorResponse(429, "Kimi account capacity is temporarily unavailable.", {

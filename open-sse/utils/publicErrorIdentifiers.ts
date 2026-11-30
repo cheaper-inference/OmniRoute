@@ -70,6 +70,7 @@ const SAFE_PUBLIC_ERROR_IDENTIFIERS = new Set([
   "compaction_control_unavailable",
   "compaction_handoff_failed",
   "compaction_source_unavailable",
+  "concurrency_limited",
   "connection_cooldown",
   "connection_error",
   "connection_not_allowed",

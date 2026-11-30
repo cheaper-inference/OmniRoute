@@ -710,3 +710,208 @@ for (const stream of [false, true]) {
     }
   });
 }
+
+test("live Kimi 403 access_terminated_error concurrency envelope normalizes to 429 while real termination stays 403", async () => {
+  const { isKimiCapacityObservation, normalizeKimiConcurrency } =
+    await import("../../open-sse/services/kimiConcurrency.ts");
+  const exact =
+    "You've reached your concurrent request limit. Please wait for your ongoing requests to finish and try again.";
+  const liveConcurrency = { error: { message: exact, type: "access_terminated_error" } };
+  const realTermination = {
+    error: { message: "Your account has been terminated.", type: "access_terminated_error" },
+  };
+  const contradictory = {
+    error: { message: exact, type: "access_terminated_error", code: "account_banned" },
+  };
+
+  for (const alias of ["kimi-coding", "kimi-coding-apikey"]) {
+    const raw = Response.json(liveConcurrency, { status: 403 });
+    const converted = await normalizeKimiConcurrency(alias, raw);
+    assert.equal(converted.status, 429);
+    assert.equal(converted.headers.get("retry-after"), "1");
+    assert.equal(isKimiCapacityObservation(converted.headers), true);
+    assert.deepEqual(await converted.json(), liveConcurrency);
+
+    const directFallback = checkFallbackError(403, exact, 0, model, alias, null, null, {
+      type: "access_terminated_error",
+      upstreamBody: liveConcurrency,
+    });
+    assert.equal(directFallback.reason, "concurrency_limited");
+    assert.equal(directFallback.cooldownMs, 1000);
+    assert.equal(!!directFallback.permanent, false);
+
+    for (const restricted of [realTermination, contradictory]) {
+      const blocked = Response.json(restricted, { status: 403 });
+      assert.equal(await normalizeKimiConcurrency(alias, blocked), blocked);
+      const fallback = checkFallbackError(
+        403,
+        restricted.error.message,
+        0,
+        model,
+        alias,
+        null,
+        null,
+        {
+          type: restricted.error.type,
+          code: "code" in restricted.error ? restricted.error.code : undefined,
+          upstreamBody: restricted,
+        }
+      );
+      assert.notEqual(fallback.reason, "concurrency_limited");
+    }
+  }
+});
+
+test("five busy Kimi accounts queue 95+ combo waiters across the shared pool and reject waiter 101 with 429", async () => {
+  const ids = ["pool-kimi-1", "pool-kimi-2", "pool-kimi-3", "pool-kimi-4", "pool-kimi-5"];
+  ids.forEach(seed);
+  const releases = await Promise.all(ids.map(occupy));
+  const served: string[] = [];
+  const pending: Promise<Response>[] = [];
+  try {
+    // 5 occupied + 95 queued = 100 concurrent requests total; push to 100 queued (5 * 20).
+    for (let i = 0; i < 100; i++) {
+      pending.push(
+        route(ids, async (id) => {
+          served.push(id);
+          return ok();
+        })
+      );
+    }
+    await waitUntil(() => ids.every((id) => getStats()[provider + ":" + id]?.queued === 100));
+    assert.equal(served.length, 0);
+
+    // Waiter #101 exceeds pool capacity (5 * 20 = 100) and fails fast with 429 concurrency_limited.
+    const overflow = await route(ids, async (id) => {
+      served.push(id);
+      return ok();
+    });
+    assert.equal(overflow.status, 429);
+    assert.equal(overflow.headers.get("retry-after"), "1");
+    const overflowBody = await overflow.json();
+    assert.equal(overflowBody.error?.code, "concurrency_limited");
+
+    releases.forEach((release) => release());
+    const results = await Promise.all(pending);
+    assert.equal(results.length, 100);
+    assert.ok(results.every((res) => res.status === 200));
+    assert.equal(served.length, 100);
+  } finally {
+    releases.forEach((release) => release());
+    await Promise.allSettled(pending);
+  }
+});
+
+test("mixed-status Kimi combo returns 429 concurrency_limited instead of 503 when healthy busy accounts exhaust queue", async () => {
+  const cooled = ["mixed-cool-1", "mixed-cool-2"];
+  const busy = ["mixed-busy-1", "mixed-busy-2", "mixed-busy-3"];
+  const all = [...cooled, ...busy];
+  all.forEach(seed);
+  const futureUntil = new Date(Date.now() + 600_000).toISOString();
+  for (const id of cooled) {
+    getDbInstance()
+      .prepare(
+        "UPDATE provider_connections SET test_status = 'unavailable', last_error_type = 'quota_exhausted', rate_limited_until = ? WHERE id = ?"
+      )
+      .run(futureUntil, id);
+  }
+  const releases = await Promise.all(busy.map(occupy));
+  try {
+    const res = await handleComboChat({
+      body: { messages: [] },
+      log,
+      allCombos: null,
+      settings: {
+        resilienceSettings: {
+          requestQueue: { maxWaitMs: 60, maxQueueDepth: 2 },
+        },
+      },
+      combo: {
+        name: "fixture-mixed-kimi",
+        strategy: "priority",
+        models: all.map((id) => ({
+          id,
+          kind: "model",
+          providerId: provider,
+          model,
+          connectionId: id,
+        })),
+        config: { maxRetries: 0, retryDelayMs: 0, fallbackDelayMs: 0 },
+      },
+      handleSingleModel: async () => ok(),
+      isModelAvailable: async () => true,
+    });
+    assert.equal(res.status, 429);
+    assert.equal(res.headers.get("retry-after"), "1");
+    const body = await res.json();
+    assert.equal(body.error?.code, "concurrency_limited");
+  } finally {
+    releases.forEach((release) => release());
+  }
+});
+
+test("heterogeneous combo spills busy Kimi cap=1 immediately to open non-Kimi cap=4 without throttling", async () => {
+  const kimiId = "hetero-kimi-1";
+  const otherId = "hetero-openai-1";
+  seed(kimiId);
+  getDbInstance()
+    .prepare(
+      "INSERT INTO provider_connections (id, provider, auth_type, is_active, max_concurrent, created_at, updated_at) VALUES (?, 'openai', 'apikey', 1, 4, datetime('now'), datetime('now'))"
+    )
+    .run(otherId);
+  const releaseKimi = await occupy(kimiId);
+  const gate = Promise.withResolvers<void>();
+  let inFlightOpenAi = 0;
+  let maxConcurrentOpenAi = 0;
+  const targetsSeen: string[] = [];
+
+  const dispatchHetero = () =>
+    handleComboChat({
+      body: { messages: [] },
+      log,
+      allCombos: null,
+      combo: {
+        name: "fixture-hetero-kimi-openai",
+        strategy: "priority",
+        models: [
+          {
+            id: kimiId,
+            kind: "model",
+            providerId: provider,
+            model,
+            connectionId: kimiId,
+          },
+          {
+            id: otherId,
+            kind: "model",
+            providerId: "openai",
+            model: "openai/gpt-4o-mini",
+            connectionId: otherId,
+          },
+        ],
+        config: { maxRetries: 0, retryDelayMs: 0, fallbackDelayMs: 0 },
+      },
+      handleSingleModel: async (_body, _model, target) => {
+        targetsSeen.push(target!.connectionId!);
+        inFlightOpenAi++;
+        maxConcurrentOpenAi = Math.max(maxConcurrentOpenAi, inFlightOpenAi);
+        await gate.promise;
+        inFlightOpenAi--;
+        return ok();
+      },
+      isModelAvailable: async () => true,
+    });
+
+  try {
+    const parallel = [dispatchHetero(), dispatchHetero(), dispatchHetero(), dispatchHetero()];
+    await waitUntil(() => maxConcurrentOpenAi === 4);
+    assert.equal(getStats()[provider + ":" + kimiId]?.queued ?? 0, 0);
+    assert.deepEqual(targetsSeen, [otherId, otherId, otherId, otherId]);
+    gate.resolve();
+    const responses = await Promise.all(parallel);
+    assert.ok(responses.every((res) => res.status === 200));
+  } finally {
+    gate.resolve();
+    releaseKimi();
+  }
+});

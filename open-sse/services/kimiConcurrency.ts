@@ -39,6 +39,12 @@ const providerMessage =
   "You've reached your concurrent request limit. Please wait for your ongoing requests to finish and try again.";
 const busyMessage =
   /^(?:too many concurrent requests\.?|you(?:'ve| have) reached your concurrent request limit\.(?: please wait for your ongoing requests to finish and try again\.)?)$/i;
+const envelopeTypes = new Set<unknown>([
+  null,
+  undefined,
+  "rate_limit_error",
+  "access_terminated_error",
+]);
 
 export function isTypedKimiConcurrency(
   provider: unknown,
@@ -48,9 +54,13 @@ export function isTypedKimiConcurrency(
   type: unknown
 ): boolean {
   if (!isKimiCoding(provider) || status !== 403 || typeof message !== "string") return false;
+  const trimmed = message.trim();
+  if (trimmed === providerMessage && code == null && type === "access_terminated_error") {
+    return true;
+  }
   const identifiers = [code, type];
   return (
-    busyMessage.test(message.trim()) &&
+    busyMessage.test(trimmed) &&
     identifiers.includes("concurrency_limit_exceeded") &&
     identifiers.every(
       (value) =>
@@ -77,11 +87,7 @@ export function isKimiConcurrencyEnvelope(provider: unknown, body: unknown): boo
     return false;
   const err = body.error;
   if (Object.keys(err).some((key) => !["code", "type", "message"].includes(key))) return false;
-  if (
-    err.message === providerMessage &&
-    err.code == null &&
-    (err.type == null || err.type === "rate_limit_error")
-  )
+  if (err.message === providerMessage && err.code == null && envelopeTypes.has(err.type))
     return true;
   return isTypedKimiConcurrency(provider, 403, err.message, err.code, err.type);
 }
