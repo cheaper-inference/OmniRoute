@@ -4199,7 +4199,7 @@ class Tick {
       const late = probe.size > red && probe.status === "testing";
       probes.push(late ? await this.readLateProbe(probe) : probe);
     }
-    const known = new Set([...first.failedChecks, ...first.passedChecks]);
+    const known = new Set([...first.failedChecks, ...(first.passedChecks ?? [])]);
     const unread = probes.some(
       (p) => p.size > red && p.status === "red" && (p.failedChecks ?? []).some((n) => !known.has(n))
     );

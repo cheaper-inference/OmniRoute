@@ -868,11 +868,15 @@ function roundErrors(state) {
       errors.push(`${at}.size`);
     } else size = p.size;
     // config.parallel.secondSignal: the check names a red prefix's second signal is read from.
+    // Both or neither: a second signal compares what one prefix failed with what another passed.
     for (const key of ["failedChecks", "passedChecks"]) {
       const names = p?.[key];
       if (names !== undefined && !(Array.isArray(names) && names.every(nonEmptyName))) {
         errors.push(`${at}.${key}`);
       }
+    }
+    if ((p?.failedChecks === undefined) !== (p?.passedChecks === undefined)) {
+      errors.push(`${at}.checks: failedChecks and passedChecks go together`);
     }
     const prefix = segment.slice(0, p?.size ?? 0);
     const prs = Array.isArray(p?.prs) ? p.prs : [];

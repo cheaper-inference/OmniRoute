@@ -16,10 +16,13 @@ import {
   withoutSecondRed,
 } from "../../../scripts/merge-queue/bisect.mjs";
 import {
+  STATE_BRANCH,
   candidateRef,
   dropStaleParallelFields,
+  stateFilePath,
   validateState,
 } from "../../../scripts/merge-queue/contracts.mjs";
+import { serializeState } from "../../../scripts/merge-queue/state.mjs";
 import { BASE, createHarness, fakeSha } from "./helpers/tick-fakes.mjs";
 
 const BASE0 = fakeSha("base-0");
@@ -53,7 +56,7 @@ async function greenBase(h) {
  * A live harness on a green base, `prs` queued as one root batch, rounds of 3 prefixes;
  * `culprits` maps each culprit to the job it breaks.
  */
-async function queued(prs, culprits, { secondSignal: on }) {
+async function queued(prs, culprits, { secondSignal: on, jobs = [] }) {
   const h = createHarness({ mode: "live" });
   h.config.batch = { ...h.config.batch, startSize: prs.length, maxSize: prs.length };
   h.config.parallel = on === undefined ? { prefixes: 3 } : { prefixes: 3, secondSignal: on };
@@ -62,8 +65,25 @@ async function queued(prs, culprits, { secondSignal: on }) {
     h.world.culprits.add(n);
     h.world.culpritChecks.set(n, job);
   }
+  // jobs reported on every composition and never failing on their own (see flakeOn)
+  for (const [n, job] of jobs) h.world.culpritChecks.set(n, job);
   for (const n of prs) h.addPr(n);
   return h;
+}
+
+/** `names` fail (a flake) on the first composition whose PRs are exactly `prs`. */
+function flakeOn(h, prs, names) {
+  const runCi = h.runCi.bind(h);
+  let done = false;
+  h.runCi = (sha, opts) => {
+    runCi(sha, opts);
+    const composed = h.world.compositions.get(sha)?.prs ?? [];
+    if (done || composed.join() !== prs.join()) return;
+    done = true;
+    for (const name of names) {
+      h.gh.checkRuns.get(sha).findLast((r) => r.name === name).conclusion = "failure";
+    }
+  };
 }
 
 /**
@@ -93,6 +113,10 @@ async function step(h, { only = null } = {}) {
       !composition.prs.some((n) => h.world.culprits.has(n)),
       "landed a candidate holding a culprit"
     );
+    const failed = (h.gh.checkRuns.get(land.candidateSha) ?? []).filter(
+      (r) => r.conclusion === "failure"
+    );
+    assert.deepEqual(failed, [], "landed a candidate with a failed check");
   }
   return after;
 }
@@ -101,12 +125,12 @@ async function step(h, { only = null } = {}) {
  * Drive the queue to idle, one CI cycle per step, and measure: `cycles` = the steps until every
  * innocent PR landed, `total` = the steps until the queue was idle, `runs` = candidates pushed.
  */
-async function measure(h, innocents, { firstRound = null } = {}) {
+async function measure(h, innocents) {
   let state = await step(h); // the root batch composed
   let total = 1;
   let cycles = null;
   for (let i = 0; i < 40 && (i === 0 || state.inFlight || state.round); i++) {
-    state = await step(h, { only: i === 1 ? firstRound : null });
+    state = await step(h);
     total += 1;
     if (cycles === null && innocents.every((n) => merged(h).includes(n))) cycles = total;
   }
@@ -384,6 +408,117 @@ test("a withdrawal that merges the pending segments spends the mark", async () =
   assert.deepEqual(nums(state.inFlight.prs), [6, 7, 8, 9, 10]);
   assert.equal(state.inFlight.bisect.secondRed, undefined);
   assert.equal(state.inFlight.bisect.knownRed, undefined);
+});
+
+test("the range comes up whole without a culprit before it (prefix 5 red by a flake): known red", async () => {
+  // prefix 5 fails Lint once (a flake), #6 and #8 break the boundary gate: no culprit in 4-5,
+  // and 6-8 is the next segment, known red at once
+  const culprits = [
+    [6, BOUNDARY],
+    [8, BOUNDARY],
+  ];
+  const h = await queued(B127.prs, culprits, { secondSignal: true, jobs: [[999, LINT]] });
+  flakeOn(h, range(1, 5), [LINT]);
+  await step(h);
+  await step(h);
+  let state = await step(h);
+  assert.deepEqual(state.inFlight.bisect.secondRed, [6, 7, 8]);
+  let round = null;
+  for (let i = 0; i < 40 && (state.inFlight || state.round); i++) {
+    state = await step(h);
+    round ??= state.round && nums(state.round.segment).join() === "6,7,8" ? state.round : null;
+  }
+  assert.ok(round, "6-8 narrowed by a round, without a run of its own first");
+  assert.ok(
+    !h.world.pushes.some((p) => h.world.compositions.get(p.sha)?.prs.join() === "6,7,8"),
+    "6-8 never composed whole"
+  );
+  assert.deepEqual(
+    ofType(state, "culprit-found").flatMap((e) => e.prs),
+    [6, 8]
+  );
+  for (const e of ofType(state, "culprit-found")) {
+    assert.deepEqual(h.world.compositions.get(e.sha).prs, e.prs, "blamed on its own run");
+  }
+  assert.deepEqual(merged(h), [1, 2, 3, 4, 5, 7, 9, 10]);
+});
+
+test("a segment holding only part of the range spends the mark (#7 held while 4-5 run)", async () => {
+  const culprits = [
+    [6, BOUNDARY],
+    [8, BOUNDARY],
+  ];
+  const h = await queued(B127.prs, culprits, { secondSignal: true, jobs: [[999, LINT]] });
+  flakeOn(h, range(1, 5), [LINT]);
+  await step(h);
+  await step(h);
+  let state = await step(h);
+  assert.deepEqual(state.inFlight.bisect.secondRed, [6, 7, 8]);
+  h.gh.pulls.get(7).labels.push("hold");
+  let spent = null;
+  for (let i = 0; i < 40 && (state.inFlight || state.round); i++) {
+    state = await step(h);
+    if (spent === null && state.inFlight && nums(state.inFlight.prs).join() === "6,8") {
+      spent = state.inFlight.bisect;
+    }
+  }
+  assert.ok(spent, "6 and 8 composed together: the held #7 left the range");
+  assert.equal(spent.secondRed, undefined, "the mark is spent");
+  assert.equal(spent.knownRed, undefined, "6, 8 gets a run of its own");
+  assert.deepEqual(
+    ofType(state, "culprit-found").flatMap((e) => e.prs),
+    [6, 8]
+  );
+  assert.deepEqual(merged(h), [1, 2, 3, 4, 5, 9, 10]);
+});
+
+test("a larger prefix red only by cancelled jobs (no plain failure) stores no checks: no signal", async () => {
+  const h = await queued(B127.prs, B127.culprits, { secondSignal: true });
+  const runCi = h.runCi.bind(h);
+  h.runCi = (sha, opts) => {
+    runCi(sha, opts);
+    if ((h.world.compositions.get(sha)?.prs ?? []).join() !== range(1, 8).join()) return;
+    for (const r of h.gh.checkRuns.get(sha))
+      if (r.conclusion === "failure") r.conclusion = "cancelled";
+  };
+  await step(h);
+  await step(h);
+  let state = await step(h, { only: [5, 8] });
+  const eight = state.round.probes.find((p) => p.size === 8);
+  assert.equal(eight.status, "red");
+  assert.equal("failedChecks" in eight, false);
+  assert.equal("passedChecks" in eight, false);
+  state = await step(h);
+  assert.equal(state.inFlight.bisect.secondRed, undefined);
+  assert.deepEqual(state.inFlight.bisect.segments.map(nums), [[4], [5], [6, 7, 8, 9, 10]]);
+});
+
+test("a probe with failedChecks but no passedChecks is refused, and dropped on load: no stall", async () => {
+  const h = await queued(B127.prs, B127.culprits, { secondSignal: true });
+  await step(h);
+  await step(h);
+  await step(h, { only: [5, 8] });
+  const { state, version } = await h.store.load(BASE);
+  const five = state.round.probes.findIndex((p) => p.size === 5);
+  delete state.round.probes[five].passedChecks;
+  assert.ok(
+    validateState(state).includes(
+      `round.probes[${five}].checks: failedChecks and passedChecks go together`
+    )
+  );
+  // stored raw (past the validation), as an older or hand-edited engine could leave it
+  const result = await h.gh.putFileContent(stateFilePath(BASE), {
+    branch: STATE_BRANCH,
+    message: "hand edit",
+    content: serializeState(state),
+    sha: version,
+  });
+  assert.ok(result?.ok, "stored");
+  const after = await step(h);
+  assert.equal(after.round, undefined, "the round is dropped, not thrown on");
+  const final = await measure(h, []);
+  assert.equal(final.state.inFlight, null);
+  assert.equal(final.state.round, undefined);
 });
 
 test("state: secondRed and the probes' check names are validated; a malformed mark is dropped on load", () => {
