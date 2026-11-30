@@ -15,9 +15,8 @@ import {
   updateBatch,
 } from "@/lib/db/batches";
 import { createFile, deleteFile, getFileContent, listFiles } from "@/lib/db/files";
-import { getApiKeyById } from "@/lib/db/apiKeys";
-import { getSsoShadowSecret, ssoOidForApiKeyId } from "@/lib/db/ssoIdentities";
 import { dispatch } from "@/lib/batches/dispatch";
+import { resolveBatchOwnerApiKey } from "@/lib/batches/ownerCredential";
 import type { SupportedBatchEndpoint } from "@/shared/constants/batchEndpoints";
 import { DEFAULT_BATCH_EXPIRATION_SECONDS } from "@/shared/constants/batch";
 
@@ -176,16 +175,6 @@ function getBatchOutputExpiresAt(batch: BatchRecord): number | null {
   if (!completionTime) return null;
   // Default: batch output files expire 30 days after completion
   return completionTime + DEFAULT_BATCH_EXPIRATION_SECONDS;
-}
-
-function resolveBatchApiKeyValue(batch: Pick<BatchRecord, "apiKeyId">, apiKeyRow: any): any {
-  if (typeof apiKeyRow?.key === "string" && apiKeyRow.key.length > 0) {
-    return apiKeyRow.key;
-  }
-  if (batch.apiKeyId === "env-key") {
-    return process.env.OMNIROUTE_API_KEY || process.env.ROUTER_API_KEY || null;
-  }
-  return null;
 }
 
 export function parseBatchItems(
@@ -374,7 +363,9 @@ async function processBatchItems(batch: BatchRecord, items: BatchRequestItem[]):
     listBatchItemCheckpoints(batch.id).map((checkpoint) => [checkpoint.lineNumber, checkpoint])
   );
 
-  const apiKey = await resolveApiKey(batch);
+  // Resolved once per batch, not per item — mid-batch deprovisioning of an SSO
+  // owner takes effect on the next batch or restart.
+  const apiKey = await resolveBatchOwnerApiKey(batch);
 
   for (const item of items) {
     if (isBatchCancelled(batch.id)) break;
@@ -479,29 +470,6 @@ function isBatchCancelled(batchId: string): boolean {
   const current = getBatch(batchId);
 
   return !current || current.status === "cancelling" || current.status === "cancelled";
-}
-
-async function resolveApiKey(batch: BatchRecord): Promise<any> {
-  const apiKeyRow = batch.apiKeyId ? await getApiKeyById(batch.apiKeyId) : null;
-  const apiKey = resolveBatchApiKeyValue(batch, apiKeyRow);
-  if (apiKey || !batch.apiKeyId) return apiKey;
-  // `getApiKeyById` redacts SSO shadow-key secrets for safety: a batch owned by
-  // an SSO identity would otherwise dispatch every item with no credential
-  // (401 with REQUIRE_API_KEY on, anonymous otherwise — no group/budget
-  // policy). Resolve the shadow secret through the same lifecycle-checked
-  // path the policy layer uses; a deprovisioned user still resolves to null
-  // and her items fail closed. Never fall back to an operator/env key: that
-  // would silently attribute the user's batch to the deployment owner.
-  // Note: resolved once per batch, not per item — mid-batch deprovisioning
-  // takes effect on the next batch or restart.
-  const oid = ssoOidForApiKeyId(batch.apiKeyId);
-  if (!oid) {
-    console.warn(
-      `[batch] batch ${batch.id} owner key has no usable credential (redacted SSO secret or missing key)`
-    );
-    return null;
-  }
-  return getSsoShadowSecret(oid);
 }
 
 async function processSingleItemWithRetry(item: BatchRequestItem, apiKey: string) {
