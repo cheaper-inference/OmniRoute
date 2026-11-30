@@ -739,6 +739,8 @@ export async function registerNodejs(): Promise<void> {
     const { startQuotaAutoPing } = await import("@/lib/services/quotaAutoPing");
     startQuotaAutoPing();
     console.log("[STARTUP] Quota auto-ping scheduler started (opt-in, no-op until enabled)");
+    const { startDailyCheckIn } = await import("@/lib/services/dailyCheckIn");
+    startDailyCheckIn();
     const { startBankedResetAutoApply } = await import("@/lib/services/bankedResetAutoApply");
     startBankedResetAutoApply();
     console.log(
