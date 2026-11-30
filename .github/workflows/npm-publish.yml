@@ -91,8 +91,9 @@ jobs:
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
 
-      - name: Install dependencies (skip scripts to avoid heavy build)
-        run: npm install --ignore-scripts --no-audit --no-fund
+      - uses: ./.github/actions/npm-ci-retry
+        with:
+          cache: "false"
 
       - name: Resolve version, dist-tag and skip flag
         id: resolve
@@ -282,6 +283,7 @@ jobs:
           # rebuilding bytes this job has already built.
           npm pack --ignore-scripts
           test -f "$TARBALL" || { echo "expected $TARBALL to exist after npm pack" >&2; ls -la ./*.tgz || true; exit 1; }
+          tar -tzf "$TARBALL" package/@omniroute/opencode-plugin/dist/index.js >/dev/null
           SHA256=$(sha256sum "$TARBALL" | cut -d' ' -f1)
           echo "packed $TARBALL ($(du -h "$TARBALL" | cut -f1)) in $(( $(date +%s) - STARTED ))s, sha256 $SHA256"
           {
@@ -302,7 +304,7 @@ jobs:
 
       - name: Generate CycloneDX SBOM (npm)
         if: steps.resolve.outputs.skip != 'true'
-        run: npx @cyclonedx/cyclonedx-npm --ignore-npm-errors --output-format JSON --output-file sbom-npm.cdx.json
+        run: npx --no-install @cyclonedx/cyclonedx-npm --ignore-npm-errors --output-format JSON --output-file sbom-npm.cdx.json
 
       - name: Upload SBOM (npm) as workflow artifact
         if: steps.resolve.outputs.skip != 'true'
@@ -666,7 +668,7 @@ jobs:
 
       - name: Install plugin dependencies
         working-directory: "@omniroute/opencode-plugin"
-        run: npm install --no-audit --no-fund
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Build plugin
         working-directory: "@omniroute/opencode-plugin"
@@ -792,7 +794,7 @@ jobs:
 
       - name: Install plugin-v2 dependencies
         working-directory: "@omniroute/opencode-plugin-v2"
-        run: npm install --no-audit --no-fund
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Build plugin-v2
         working-directory: "@omniroute/opencode-plugin-v2"
@@ -918,7 +920,7 @@ jobs:
 
       - name: Install provider dependencies
         working-directory: "@omniroute/opencode-provider"
-        run: npm install --no-audit --no-fund
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Build provider
         working-directory: "@omniroute/opencode-provider"

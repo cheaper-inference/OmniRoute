@@ -76,6 +76,13 @@ import {
   resolveHeadBranch,
   resolvePrDiffBase,
 } from "./lib/gateMode.mjs";
+import {
+  buildReachChecks,
+  hasReachSections,
+  parseReachFacts,
+  readReachFacts,
+  REACH_FACTS_PATH,
+} from "./lib/reachClaims.mjs";
 import * as factsLib from "../release/facts.mjs";
 import {
   countFiles,
@@ -621,8 +628,10 @@ export function makeInstructionCountFreeValidator(file) {
 // travels alone: it carries its label and the real figure (headline:steady) sits in the same
 // block — or, on a one-line surface (a `#` heading, an `alt="…"` text), on the same line. The
 // row sum of the live catalog (rowSum:live) belongs to the method page. package.json and llm.txt
-// carry no token figure at all; MCP/A2A outputs carry the real figure only. These rules are
-// invariants: they run in both modes.
+// carry no token figure at all; MCP/A2A outputs carry the real figure only.
+// Owner decision (2026-11-26): a starred total can put its label and the real figure in an
+// asterisk footnote in the same section. The note links to the method outside the method page.
+// Alt text still carries the full pair inline, with no asterisk. These invariants run in both modes.
 
 /** Files that must carry the big figure: the two pages that print the D47 block (Radar v2, plan 02). */
 export const ROW_SUM_REQUIRED_FILES = ["README.md", "docs/reference/FREE_TIERS.md"];
@@ -701,14 +710,92 @@ function hasPairedSteady(claim, steady, surface = null) {
     : steady.some((r) => gap(claim, r) <= ROW_SUM_PAIR_DISTANCE);
 }
 
+const CATALOG_ROW_SUM =
+  /\b(?:sum\s+of\s+(?:every|all(?:\s+the)?)\s+(?:catalog\s+rows?|rows?\s+in\s+the\s+catalog)|(?:every|all(?:\s+the)?)\s+(?:catalog\s+)?rows?\s+added\s+up|adding\s+up\s+every\s+catalog\s+row)\b/i;
+const ENDED_OFFERS_INCLUDED = /\bended\s+offers\s+included\b/i;
+const METHOD_TARGET = "free_tiers.md#how-we-count";
+
+/** True for `FREE_TIERS.md#how-we-count`, alone or after a path, with or without `<…>`. */
+function isMethodTarget(target) {
+  const bare = target.startsWith("<") && target.endsWith(">") ? target.slice(1, -1) : target;
+  const path = bare.toLowerCase();
+  if (!path.endsWith(METHOD_TARGET)) return false;
+  const prefix = path.slice(0, -METHOD_TARGET.length);
+  return prefix === "" || prefix.endsWith("/");
+}
+
+/** The quoted href of one `<a …>` tag, or null. */
+function hrefOf(tag) {
+  const attribute = /\shref=(["'])/i.exec(tag);
+  if (!attribute) return null;
+  const from = attribute.index + attribute[0].length;
+  const to = tag.indexOf(attribute[1], from);
+  return to === -1 ? null : tag.slice(from, to);
+}
+
+// A real link to the method section: a markdown link (not an image) or an anchor tag. The targets
+// are compared as strings, so the patterns stay linear.
+function hasMethodLink(text) {
+  for (const link of text.matchAll(/(?<!!)\[[^\]\n]+\]\(([^()\s]+)\)/g)) {
+    if (isMethodTarget(link[1])) return true;
+  }
+  for (const [tag] of text.matchAll(/<a\s[^>]*>/gi)) {
+    const href = hrefOf(tag);
+    if (href !== null && isMethodTarget(href)) return true;
+  }
+  return false;
+}
+const FOOTNOTE_MARKER = String.raw`[ \t]*(?:<sub>[ \t]*)?\\?\*(?!\*)[ \t]*(?=\S)`;
+const FOOTNOTE_START = new RegExp(`^${FOOTNOTE_MARKER}`, "gim");
+// A wrapped note stays together up to the next paragraph, bullet, heading or closing sub tag.
+const FOOTNOTE_END = new RegExp(
+  String.raw`</sub>|\r?\n(?:[ \t]*\r?\n|${FOOTNOTE_MARKER}|[ \t]*#{1,6}[ \t])`,
+  "i"
+);
+
+function footnotesInSection(content, claim, headings) {
+  const headingIndex = headings.findLastIndex((heading) => heading.index <= claim.start);
+  const heading = headings[headingIndex];
+  const start = heading ? heading.index + heading[0].length : 0;
+  // Include nested headings until the next heading at this level or above.
+  const end = headings
+    .slice(headingIndex + 1)
+    .find((next) => !heading || next[1].length <= heading[1].length)?.index;
+  const section = content.slice(start, end);
+  return Array.from(section.matchAll(FOOTNOTE_START), (marker) => {
+    const offset = marker.index + marker[0].length;
+    const [text] = section.slice(offset).split(FOOTNOTE_END, 1);
+    return { text, start: start + offset, end: start + offset + text.length };
+  });
+}
+
+function sectionHeadings(content) {
+  return [...content.matchAll(/^ {0,3}(#{1,6})[ \t]+[^\r\n]*/gm)];
+}
+
+function footnoteProblems(content, claim, steady, headings, methodPage) {
+  const notes = footnotesInSection(content, claim, headings);
+  if (!notes.length) return ["missing an asterisk footnote in the same section"];
+  const missing = notes.map((note) => {
+    const parts = [];
+    if (!CATALOG_ROW_SUM.test(note.text)) parts.push("the sum of every catalog row");
+    if (!ENDED_OFFERS_INCLUDED.test(note.text)) parts.push('"ended offers included"');
+    if (!hasPairedSteady(claim, steady, note)) parts.push("the real figure");
+    if (!methodPage && !hasMethodLink(note.text)) {
+      parts.push("a link to FREE_TIERS.md#how-we-count");
+    }
+    return parts;
+  });
+  const best = missing.reduce((a, b) => (a.length <= b.length ? a : b), missing[0]);
+  return best.map((part) => `the asterisk footnote is missing ${part}`);
+}
+
 /**
- * Placement rules of the row-sum figures in one free-tier document (D47/D48):
- * (1) every rowSum:total has a headline:steady within 600 characters (same line / same alt text
- *     on a one-line surface); (2) outside the method page it comes through its label
- *     (`via` label or short); rowSum:live needs a real figure within 600 characters and stays off
- *     one-line surfaces; (4) no figure quoted from other catalogs and no comparison word in the
- *     120 characters after a row-sum figure; (6) with `totalPublic: false` the big figure and
- *     the share from ended offers fail everywhere.
+ * A starred rowSum:total needs a complete footnote in its section. An unstarred total still
+ * needs its inline label outside the method page and a headline:steady within 600 characters
+ * (same heading or alt text on a one-line surface). A rowSum:live needs the real figure within
+ * 600 characters and stays off one-line surfaces. Quoted figures, nearby comparisons and
+ * retired figures are checked regardless of placement.
  *
  * @param {string} content
  * @param {{ totalPublic?: boolean, methodPage?: boolean }} [opts]
@@ -719,6 +806,7 @@ export function checkRowSumPlacement(content, opts = {}) {
   const claims = locateFreeTokenClaims(content);
   const steady = claims.filter((c) => c.key === "headline:steady");
   const alts = altSpans(content);
+  const headings = claims.some((c) => c.via === "asterisk") ? sectionHeadings(content) : [];
   const problems = [];
   const at = (c) => `"${c.text}" (line ${lineOf(content, c.start)})`;
   const realNear = (c) => hasPairedSteady(c, steady);
@@ -730,7 +818,15 @@ export function checkRowSumPlacement(content, opts = {}) {
         continue;
       }
       const surface = oneLineSurface(content, c.start, alts);
-      if (surface) {
+      if (c.via === "asterisk") {
+        if (surface?.kind === "alt text") {
+          problems.push(`${at(c)}: an asterisk is not allowed in alt text; spell out the pair`);
+        } else {
+          for (const problem of footnoteProblems(content, c, steady, headings, methodPage)) {
+            problems.push(`${at(c)}: ${problem}`);
+          }
+        }
+      } else if (surface) {
         if (!hasPairedSteady(c, steady, surface)) {
           problems.push(
             `${at(c)}: big figure on a one-line surface (${surface.kind}) without the real figure on the same line`
@@ -950,6 +1046,7 @@ export function collectGateFacts({ root = ROOT, timeoutMs } = {}) {
       oauthProviders: countFiles("src/lib/oauth/providers", ".ts", root),
       a2aSkills: countFiles("src/lib/a2a/skills", ".ts", root),
       cloudAgents: countFiles("src/lib/cloudAgent/agents", ".ts", root),
+      reach: readReachFacts(root),
       code,
     },
     error: code ? null : (result.error ?? { kind: "exit", detail: "code facts unavailable" }),
@@ -974,6 +1071,7 @@ export const PR_MODE_FACTS = Object.freeze({
   oauthProviders: null,
   a2aSkills: null,
   cloudAgents: null,
+  reach: null,
   code: {},
 });
 
@@ -988,13 +1086,14 @@ export function buildChecks({ facts } = {}) {
   return assembleChecks(facts ?? collectGateFacts().facts);
 }
 
-function assembleChecks(facts) {
+function assembleChecks(facts, { checkReach = true } = {}) {
   const providerTotal = facts.providerReferenceTotal;
   const migrations = facts.migrations;
   const version = facts.version;
   const floors = facts.coverageFloors ?? {};
   return [
     ...buildReadmeMigrationChecks(ROOT, migrations),
+    ...(checkReach ? buildReachChecks(facts.reach ?? null) : []),
     numericClaimCheck({
       label: "Provider count",
       actual: providerTotal,
@@ -1214,23 +1313,47 @@ function assembleChecks(facts) {
 
 const finiteOrUndefined = (value) => (Number.isFinite(value) ? value : undefined);
 
+// A figure printed the way the formatter prints its own value follows the formatter: the plan
+// rewrites it as soon as the live value gets another label, even while validation still accepts
+// the old one. A figure with a hand-picked precision is left to the drift and paired-figure rules.
+function canonicalLabelEdit(claim, live) {
+  const isShare = claim.key === "retiredShare";
+  const format = isShare ? (value) => `${value.toFixed(1)}%` : formatTokenHeadline;
+  const to = format(live);
+  if (to === claim.text || format(claim.value) !== claim.text) return null;
+  // The locator's span covers the digits. Match the full literal, including its unit and "~".
+  const start = isShare ? claim.start : claim.start - 1;
+  return { start, end: start + claim.text.length, to };
+}
+
 function planFreeTokenEdits(content, totals) {
   const claims = locateFreeTokenClaims(content);
   const staleSteady = claims.filter(
     (c) => c.key === "headline:steady" && isStaleFreeTokenClaim(c, totals.s)
   );
   const alts = staleSteady.length ? altSpans(content) : [];
+  const headings =
+    staleSteady.length && claims.some((c) => c.via === "asterisk") ? sectionHeadings(content) : [];
   const edits = [];
   for (const c of claims) {
     const live = FREE_TOKEN_TOTAL_OF[c.key](totals);
     if (!Number.isFinite(live)) continue;
+    const relabeled = canonicalLabelEdit(c, live);
+    if (relabeled) {
+      edits.push(relabeled);
+      continue;
+    }
     // When the real figure needs a rewrite, refresh its partner too if it rounds differently,
     // even when the validation margin still accepts the old total.
     const refreshPartner =
       c.key === "rowSum:total" &&
       staleSteady.length > 0 &&
       Math.abs(c.value - live) > c.halfStep &&
-      hasPairedSteady(c, staleSteady, oneLineSurface(content, c.start, alts));
+      (c.via === "asterisk"
+        ? footnotesInSection(content, c, headings).some((note) =>
+            hasPairedSteady(c, staleSteady, note)
+          )
+        : hasPairedSteady(c, staleSteady, oneLineSurface(content, c.start, alts)));
     if (!isStaleFreeTokenClaim(c, live) && !refreshPartner) continue;
     const isShare = c.key === "retiredShare";
     // The locator's span covers the digits. Match the full literal, including its unit and "~".
@@ -1309,7 +1432,16 @@ const FREE_PROVIDER_COUNT_DOCS = [
 function freeCatalogCountClaims(f, claim) {
   const p = f.freeProviders ?? {};
   return [
-    [p.total, "providers with free access", /(\d+) (?:providers )?with free access\b/gi],
+    [
+      p.total,
+      "providers with free access",
+      // "50 with free access" (README, guides) and the reference's bold label
+      // "**Providers with free access** (50 today: 43 with an API key, …)": one capture group,
+      // so the release refresh rewrites the total in both forms. The second form is anchored on
+      // the API-key count that follows it, not on a lookbehind, which keeps the match linear and
+      // leaves "**Catalog rows with free access** (214 today: …)" out.
+      /\b(\d+)(?: (?:providers )?with free access\b| today: \d+ with an API key\b)/gi,
+    ],
     [p.apiKey, "free providers with an API key", /(\d+) with an API key\b/gi],
     [p.keyless, "free providers without a key", /(\d+) without a key\b/gi],
     [p.toolAccount, "free providers through a tool account", /(\d+) through a tool account\b/gi],
@@ -1614,7 +1746,12 @@ function buildCodeFactChecks(facts) {
  */
 export function planDerivedRewrites({ facts, readFile }) {
   if (!facts || typeof facts !== "object") throw new Error("planDerivedRewrites needs facts");
-  return planRewritesForChecks(assembleChecks(facts), readFile);
+  // The numbers step supplies its own facts and reads the tree through an overlay. Read the
+  // separate snapshot through that same reader unless the caller explicitly supplied reach facts.
+  const reach = Object.hasOwn(facts, "reach")
+    ? facts.reach
+    : parseReachFacts(readFile(REACH_FACTS_PATH));
+  return planRewritesForChecks(assembleChecks({ ...facts, reach }), readFile);
 }
 
 // --- Gate run --------------------------------------------------------------------------------
@@ -1725,6 +1862,15 @@ function readRepoFile(root) {
   };
 }
 
+// A complete checkout owns these sections even if both have been removed. Callers supplying
+// a partial tree or older facts can still judge the reach format by including either section.
+function readmeHasReachChecks(readFile) {
+  const readme = readFile("README.md");
+  // An absent README is reported by the checks themselves, like every other invariant.
+  if (readme == null) return true;
+  return readFile("scripts/check/lib/reachClaims.mjs") != null || hasReachSections(readme);
+}
+
 function gitShowReader(sha, cwd) {
   return (rel) => tryGit(["show", `${sha}:${rel}`], cwd);
 }
@@ -1768,7 +1914,9 @@ function runReleaseMode({ facts, factsError, root, lines, readHead, strictSoft }
     error = collected.error;
   }
   if (!resolved.code && !error) error = { kind: "exit", detail: "code facts unavailable" };
-  const checks = assembleChecks(resolved);
+  const checks = assembleChecks(resolved, {
+    checkReach: Object.hasOwn(resolved, "reach") || readmeHasReachChecks(readHead),
+  });
   const tally = tallyDrift(checks, readHead);
   lines.push(...tally.lines, "");
   const infra = error ? { kind: error.kind, detail: error.detail } : null;
@@ -1820,7 +1968,7 @@ function runReleaseMode({ facts, factsError, root, lines, readHead, strictSoft }
 function runPrMode(opts) {
   const { root, lines, readHead, strictSoft } = opts;
   const env = opts.env ?? process.env;
-  const checks = assembleChecks(PR_MODE_FACTS);
+  const checks = assembleChecks(PR_MODE_FACTS, { checkReach: readmeHasReachChecks(readHead) });
   const invariants = checks.filter((c) => c.scope === "invariant");
   const derived = checks.filter((c) => c.scope === "derived");
   const releaseOnly = checks.filter((c) => c.scope === "release-only");
