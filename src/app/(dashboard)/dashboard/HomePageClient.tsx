@@ -139,7 +139,7 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
   const [providerMetrics, setProviderMetrics] = useState<Record<string, ProviderMetricSummary>>({});
   const [providerTopology, setProviderTopology] = useState({ lastProvider: "", errorProvider: "" });
   const [providerNodes, setProviderNodes] = useState<
-    Array<{ id?: string; prefix?: string; name?: string }>
+    Array<{ id?: string; prefix?: string; name?: string; iconUrl?: string | null }>
   >([]);
 
   // The live in-flight request feed for the Provider Topology pulse animation is owned by
@@ -290,7 +290,7 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
     })();
   }, [fetchData]);
 
-  // Fetch provider nodes for display labels (compat providers)
+  // Fetch compatible provider nodes for display labels and icons.
   useEffect(() => {
     fetch("/api/provider-nodes")
       .then((r) => (r.ok ? r.json() : { nodes: [] }))
@@ -476,7 +476,7 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
   const topologyProviders = useMemo(() => {
     const byProvider = new Map<
       string,
-      { id: string; provider: string; name?: string; status: ProviderHealth }
+      { id: string; provider: string; name?: string; status: ProviderHealth; iconUrl?: string }
     >();
     const providerConfig = AI_PROVIDERS as Record<string, { name?: string }>;
 
@@ -529,12 +529,14 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
         name ||
         providerConfig[canonicalProviderId]?.name ||
         rawProviderId;
+      const node = providerNodes.find(({ id }) => id?.toLowerCase() === canonicalProviderId);
 
       byProvider.set(canonicalProviderId, {
         id: canonicalProviderId,
         provider: canonicalProviderId,
         name: resolvedName,
         status: healthByProvider.get(canonicalProviderId) ?? "idle",
+        iconUrl: node?.iconUrl ?? undefined,
       });
     };
 
