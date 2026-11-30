@@ -84,20 +84,25 @@ export function runWithRequiredApiKey<T>(
   });
 }
 
-function readChildReference(request: Request): string | undefined {
-  const reference = request.headers.get(SELF_LOOP_KEY_ID_HEADER);
-  if (!reference?.startsWith(CHILD_PREFIX) || request.method !== "POST") return;
-  if (!CHILD_PATHS.has(new URL(request.url).pathname)) return;
+function hasBearerScopedChildReference(request: Request, reference: string | null): boolean {
+  if (!reference?.startsWith(CHILD_PREFIX) || request.method !== "POST") return false;
+  if (!CHILD_PATHS.has(new URL(request.url).pathname)) return false;
 
   const bearer = request.headers.get("authorization");
-  if (!bearer?.startsWith("Bearer ")) return;
-  if (timingSafeCompare(bearer.slice(7), resolveSelfLoopBearer())) return reference;
+  return Boolean(
+    bearer?.startsWith("Bearer ") && timingSafeCompare(bearer.slice(7), resolveSelfLoopBearer())
+  );
+}
+
+function readChildReference(request: Request): string | undefined {
+  const reference = request.headers.get(SELF_LOOP_KEY_ID_HEADER);
+  if (!reference || !isInternalAdmissionBypass(request)) return;
+  if (hasBearerScopedChildReference(request, reference)) return reference;
 }
 
 export function usesNativeRequiredApiKeyTransport(request?: Request): boolean {
   return (
-    storage.getStore()?.nativeTransport === true ||
-    Boolean(request && readChildReference(request) && isInternalAdmissionBypass(request))
+    storage.getStore()?.nativeTransport === true || Boolean(request && readChildReference(request))
   );
 }
 
@@ -118,9 +123,15 @@ export function resolveRequiredApiKeyChild(
   request: Request
 ): Promise<ResolvedRequiredApiKey | null> | undefined {
   const reference = readChildReference(request);
-  if (!reference) return;
+  if (!reference) {
+    // Reject bearer-scoped attempts without the internal proof before unbound key policy runs.
+    const unverifiedReference = request.headers.get(SELF_LOOP_KEY_ID_HEADER);
+    return hasBearerScopedChildReference(request, unverifiedReference)
+      ? Promise.resolve(null)
+      : undefined;
+  }
 
-  const context = isInternalAdmissionBypass(request) ? children.get(reference) : undefined;
+  const context = children.get(reference);
   if (!context) return Promise.resolve(null);
   return resolveInContext(context).then((resolved) => (context.finished ? null : resolved));
 }
@@ -143,8 +154,8 @@ async function resolveUsableKey({
 
   // Recheck the stored identity and lifecycle at each boundary. In particular, a
   // successful auth check or a resolver snapshot must not authorize a deleted key.
-  const { getApiKeyMetadata } = await import("@/lib/db/apiKeys");
-  const current = await getApiKeyMetadata(resolved.apiKey, { bypassCache: true });
+  const { getRequiredApiKeyMetadata } = await import("@/lib/db/apiKeys");
+  const current = await getRequiredApiKeyMetadata(resolved.apiKey, apiKeyId);
   return current?.id === apiKeyId && isUsableKey(current) && isUsableKey(resolved.apiKeyInfo)
     ? resolved
     : null;
@@ -159,6 +170,11 @@ async function resolveInContext(
   const resolved = await resolveUsableKey(context.binding).catch(() => null);
   if (!resolved) context.unavailable = true;
   return context.unavailable ? null : resolved;
+}
+
+/** The key identity bound to this in-process dispatch. */
+export function getRequiredApiKeyId(): string | undefined {
+  return storage.getStore()?.binding.apiKeyId;
 }
 
 /** Undefined means no binding. A promise resolving to null means the binding failed. */
