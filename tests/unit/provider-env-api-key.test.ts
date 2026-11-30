@@ -35,6 +35,8 @@ process.env.API_KEY_SECRET = "provider-env-apikey-test-secret";
 process.env.APP_LOG_TO_FILE = "true";
 process.env.APP_LOG_FILE_PATH = path.join(TEST_DATA_DIR, "logs", "app.log");
 for (const name of TRACKED_ENV) delete process.env[name];
+// The generic <ID>_API_KEY fallback is opt-in; these tests exercise it enabled.
+process.env.OMNIROUTE_PROVIDER_ENV_KEYS = "true";
 
 const GROQ_SECRET = "groq-env-fake-value";
 const GROQ_DASHBOARD_SECRET = "groq-dashboard-fake-value";
@@ -50,6 +52,8 @@ const providersDb = await import("../../src/lib/db/providers.ts");
 const { updateSettings } = await import("../../src/lib/db/settings.ts");
 const { getProviderCredentials } = await import("../../src/sse/services/auth.ts");
 const catalog = await import("../../src/app/api/v1/models/catalog.ts");
+const { buildInferenceEnvCredentials, isProviderEnvKeyFallbackEnabled } =
+  await import("../../src/lib/providers/envApiKey.ts");
 
 function restoreTrackedEnv(): void {
   for (const name of TRACKED_ENV) {
@@ -142,6 +146,21 @@ test.after(async () => {
   core.resetDbInstance();
   restoreTrackedEnv();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+});
+
+test("the generic env key fallback is off unless OMNIROUTE_PROVIDER_ENV_KEYS is set", () => {
+  assert.equal(isProviderEnvKeyFallbackEnabled({}), false);
+  assert.equal(isProviderEnvKeyFallbackEnabled({ OMNIROUTE_PROVIDER_ENV_KEYS: "false" }), false);
+  assert.equal(isProviderEnvKeyFallbackEnabled({ OMNIROUTE_PROVIDER_ENV_KEYS: "1" }), true);
+  const previous = process.env.OMNIROUTE_PROVIDER_ENV_KEYS;
+  process.env.GROQ_API_KEY = GROQ_SECRET;
+  delete process.env.OMNIROUTE_PROVIDER_ENV_KEYS;
+  try {
+    assert.equal(buildInferenceEnvCredentials("groq"), null);
+  } finally {
+    process.env.OMNIROUTE_PROVIDER_ENV_KEYS = previous;
+    delete process.env.GROQ_API_KEY;
+  }
 });
 
 test("groq routes a headless GROQ_API_KEY when no dashboard connection exists", async () => {

@@ -58,6 +58,16 @@ interface ApiKeyProviderRef {
 
 let collidingEnvNames: ReadonlySet<string> | null = null;
 
+/**
+ * The generic <ID>_API_KEY fallback is opt-in: hosts often export keys such as OPENAI_API_KEY
+ * for other tools, and those must not start routing silently. Dedicated Gemini/Jina names
+ * keep their existing behaviour.
+ */
+export function isProviderEnvKeyFallbackEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  const value = env.OMNIROUTE_PROVIDER_ENV_KEYS?.trim().toLowerCase();
+  return value === "true" || value === "1";
+}
+
 export function providerEnvApiKeyName(providerId: string): string | null {
   const normalized = providerId
     .trim()
@@ -184,7 +194,9 @@ export function buildInferenceEnvCredentials(
   );
   if (dedicated) return dedicated;
 
-  const generic = buildGenericEnvCredentials(resolvedId, options);
+  const generic = isProviderEnvKeyFallbackEnabled()
+    ? buildGenericEnvCredentials(resolvedId, options)
+    : null;
   if (!generic || isIngressKeyValue(generic.apiKey)) return null;
   return generic;
 }
