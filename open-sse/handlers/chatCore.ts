@@ -301,11 +301,13 @@ import {
 } from "../services/rateLimitManager.ts";
 import { markBlocked as markAccountSemaphoreBlocked } from "../services/accountSemaphore.ts";
 import {
+  getCanonicalLockProvider,
   lockModel,
   lockModelIfPerModelQuota,
   recordCoreOwnedAntigravityQuotaState,
   shouldDeferAntigravityQuotaStateToCaller,
 } from "../services/accountFallback.ts";
+import { resolveRetryAfterHeaderMaxMs } from "../services/upstreamRetryAfter.ts";
 import { saveIdempotencyWithConfiguredWindow } from "@/lib/idempotencyLayer";
 import { hasMintedPiiTokens } from "../utils/piiTokenVault.ts";
 
@@ -545,6 +547,11 @@ async function handleChatCoreInner({
   // resume flag from chat.ts, noted under the attempt store opened above.
   notePreviousResponseResumed(previousResponseResumed);
   const resilienceSettings = resolveResilienceSettings(cachedSettings);
+  // B12: per-provider internal ceiling on a wait taken from the upstream Retry-After header.
+  const retryAfterHeaderMaxMs = resolveRetryAfterHeaderMaxMs(
+    getCanonicalLockProvider(String(provider)),
+    resilienceSettings
+  );
   if (!skipResourcePressureGuard) {
     try {
       const pressureGuard = checkResourcePressureGuard();
@@ -2788,6 +2795,7 @@ async function handleChatCoreInner({
     recordKeyHealthStatus,
     requestedModel,
     resilienceSettings,
+    retryAfterHeaderMaxMs,
     settings,
     skipUpstreamRetry,
     nonReplayableRequest,
@@ -3452,6 +3460,7 @@ async function handleChatCoreInner({
       providerRequestCapture,
       reqLogger,
       resilienceSettings,
+      retryAfterHeaderMaxMs,
       sessionAffinityKey,
       skillRequestId,
       sourceFormat,
@@ -3590,6 +3599,7 @@ async function handleChatCoreInner({
       reportMalformed200,
       reqLogger,
       requestToolIdentityMap,
+      retryAfterHeaderMaxMs,
       resolveReportedServiceTier,
       piiTokensMinted,
       runMemoryExtractionGate,

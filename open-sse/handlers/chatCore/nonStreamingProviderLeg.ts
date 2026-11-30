@@ -35,6 +35,7 @@ import { cacheCreationFields } from "../../utils/cacheWriteUsage.ts";
 import { sanitizeUsagePayloadForRequest } from "../../utils/usageTracking.ts";
 import { readBuyerCostMicro } from "../../utils/buyerCostMicro.ts";
 import { createErrorResult, formatProviderError, readErrorBodyText } from "../../utils/error.ts";
+import { readCappedUpstreamRetryAfterMs } from "../../services/upstreamRetryAfter.ts";
 import { isLocalStreamLifecycleError } from "@/shared/utils/circuitBreaker";
 import {
   ANTIGRAVITY_PRE_RESPONSE_TIMEOUT_CODE,
@@ -103,6 +104,8 @@ export interface ProviderLegInput {
   targetFormat?: string;
   clientResponseFormat?: string;
   provider?: string;
+  /** B12: per-provider ceiling (ms) for a wait taken from the upstream Retry-After header. */
+  retryAfterHeaderMaxMs?: number;
   model?: string;
   connectionId?: string;
   getCurrentConnectionId?: () => string;
@@ -253,7 +256,7 @@ function checkConnectionIdentity(
   return null;
 }
 
-function parseRetryAfterMs(response: Response, provider: string | null): number | null {
+function parseRetryAfterHeaderMs(response: Response): number | null {
   const retryAfterHeader = response.headers?.get?.("retry-after");
   const retryAfterSec = Number.parseInt(retryAfterHeader ?? "", 10);
   if (Number.isFinite(retryAfterSec) && retryAfterSec > 0) {
@@ -263,6 +266,23 @@ function parseRetryAfterMs(response: Response, provider: string | null): number 
   if (Number.isFinite(retryAfterDate) && retryAfterDate > Date.now()) {
     return retryAfterDate - Date.now();
   }
+  return null;
+}
+
+/**
+ * The upstream wait in ms. With `retryAfterHeaderMaxMs` set (B12), the header is read through the
+ * per-provider ceiling for internal waits; the DigitalOcean reset fallback is never capped.
+ */
+function parseRetryAfterMs(
+  response: Response,
+  provider: string | null,
+  retryAfterHeaderMaxMs?: number
+): number | null {
+  const headerMs =
+    retryAfterHeaderMaxMs === undefined
+      ? parseRetryAfterHeaderMs(response)
+      : readCappedUpstreamRetryAfterMs(response.headers, retryAfterHeaderMaxMs, Date.now());
+  if (headerMs !== null) return headerMs;
   const resetAt =
     provider === "digitalocean" && response.status === 429
       ? readDigitalOceanResetAt(response.headers)
@@ -701,7 +721,13 @@ export async function runNonStreamingProviderLeg(
     }
 
     // Parse Retry-After from upstream response headers
+    // B12: the client-facing wait is read as before; only `internalRetryAfterMs` is capped.
     retryAfterMs = parseRetryAfterMs(providerResponse, provider);
+    const internalRetryAfterMs = parseRetryAfterMs(
+      providerResponse,
+      provider,
+      input.retryAfterHeaderMaxMs
+    );
 
     // -- Model-unavailable -> family fallback (initial only) --------------------
     if (allowModelFallback && isModelUnavailableError(statusCode, message, provider)) {
@@ -895,6 +921,7 @@ export async function runNonStreamingProviderLeg(
       { passthrough: sourceFormat === FORMATS.CLAUDE }
     );
     errorResult.rawMessage = message;
+    errorResult.internalRetryAfterMs = internalRetryAfterMs;
     errorResult.upstreamHeaders = providerResponse.headers;
     errorResult.upstreamErrorBody = parsedErrorBody;
     return {

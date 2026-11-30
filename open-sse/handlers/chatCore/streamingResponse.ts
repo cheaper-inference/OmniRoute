@@ -197,6 +197,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     providerRequestCapture,
     reqLogger,
     resilienceSettings,
+    retryAfterHeaderMaxMs,
     sessionAffinityKey,
     skillRequestId,
     sourceFormat,
@@ -257,6 +258,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
       },
       target: {
         provider,
+        retryAfterHeaderMaxMs,
         requestedModel: effectiveModel,
         sourceFormat,
         targetFormat,
@@ -904,6 +906,9 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     let statusCode = providerResponse.status;
     let message = "";
     let retryAfterMs: number | null = null;
+    // B12: `retryAfterMs` feeds the client-facing Retry-After; only this one is capped by the
+    // provider ceiling and drives internal waits (cooldown, lockout, key health).
+    let internalRetryAfterMs: number | null = null;
     let upstreamErrorCode: string | undefined;
     let upstreamErrorType: string | undefined;
 
@@ -911,11 +916,13 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
       statusCode = parsedStatusCode;
       message = parsedMessage;
       retryAfterMs = parsedRetryAfterMs;
+      internalRetryAfterMs = parsedRetryAfterMs;
     } else {
-      const details = await parseUpstreamError(providerResponse, provider);
+      const details = await parseUpstreamError(providerResponse, provider, retryAfterHeaderMaxMs);
       statusCode = details.statusCode;
       message = appendGoogleDailyQuotaViolation(details.message, details.responseBody);
       retryAfterMs = details.retryAfterMs;
+      internalRetryAfterMs = details.internalRetryAfterMs;
       upstreamErrorBody = details.responseBody;
       upstreamErrorCode = typeof details.errorCode === "string" ? details.errorCode : undefined;
       upstreamErrorType = typeof details.errorType === "string" ? details.errorType : undefined;
@@ -936,6 +943,16 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     if (restatement.ruleId) {
       statusCode = restatement.status;
       retryAfterMs = restatement.retryAfterMs;
+      // B12: a restatement that merely preserves an upstream hint must not undo the ceiling.
+      // Restating from the internal hint keeps a positive (capped) one and only falls back to
+      // the rule's synthetic delay when no internal hint survived.
+      internalRetryAfterMs = applyStatusRestatement({
+        provider,
+        status: restatement.fromStatus,
+        message,
+        body: upstreamErrorBody,
+        retryAfterMs: internalRetryAfterMs,
+      }).retryAfterMs;
       log?.info?.(
         "STATUS_RESTATE",
         `${provider} ${restatement.fromStatus}→${statusCode} (${restatement.ruleId})`
@@ -965,7 +982,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
               syncExecuteTranslatedBody(translatedBody);
               return executeProviderRequest(currentModel, false);
             },
-            parseError: (response) => parseUpstreamError(response, provider),
+            parseError: (response) => parseUpstreamError(response, provider, retryAfterHeaderMaxMs),
           });
     } catch (error) {
       if (!pipelineRecovered) {
@@ -1003,6 +1020,8 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
         statusCode = signatureRecovery.error.statusCode;
         message = signatureRecovery.error.message;
         retryAfterMs = signatureRecovery.error.retryAfterMs;
+        internalRetryAfterMs =
+          signatureRecovery.error.internalRetryAfterMs ?? signatureRecovery.error.retryAfterMs;
         upstreamErrorBody = signatureRecovery.error.responseBody;
         upstreamErrorCode =
           typeof signatureRecovery.error.errorCode === "string"
@@ -1065,7 +1084,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
         message,
         headers: providerResponse.headers,
         upstreamErrorBody,
-        retryAfterMs,
+        retryAfterMs: internalRetryAfterMs,
         targetModel: currentModel,
       })
     );
