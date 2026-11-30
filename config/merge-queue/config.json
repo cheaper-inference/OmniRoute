@@ -90,5 +90,6 @@
   "mode": "live",
   "voice": "owner",
   "snapshotConcurrency": 4,
-  "inFlightSnapshot": "batch"
+  "inFlightSnapshot": "batch",
+  "localConflictCheck": false
 }

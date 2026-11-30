@@ -314,6 +314,28 @@ export function mergeTree(git, ours, theirs) {
   throw new Error(`git merge-tree failed (exit ${res.code}): ${res.stderr.trim().slice(0, 2000)}`);
 }
 
+/**
+ * Local confirmation of a conflict GitHub reports (tick confirmConflict, config
+ * localConflictCheck): `git merge-tree --write-tree ours theirs` → "clean" | "conflict".
+ * Exit 0 with a tree = clean; exit 1 WITH the toplevel tree on the first line of stdout =
+ * conflict (git writes the conflicted tree too). Anything else throws, exit 1 without a tree
+ * included (git also exits 1 for "not something we can merge"), so a failed check never reads
+ * as a conflict and never takes a PR out of the queue.
+ * @returns {"clean"|"conflict"}
+ */
+export function probeMerge(git, ours, theirs) {
+  const g = scratchGit(git);
+  const args = ["merge-tree", "--write-tree", "--no-messages", "--name-only", ours, theirs];
+  const opts = { allowFail: true };
+  let res = g.run(args, opts);
+  if (canRetryPromisorMerge(g, res)) res = g.run(args, opts);
+  const tree = res.stdout.split("\n")[0].trim();
+  if (res.code === 0 && isSha(tree)) return "clean";
+  if (res.code === 1 && isSha(tree)) return "conflict";
+  const stderr = res.stderr.trim().slice(0, 500);
+  throw new Error(`git merge-tree failed (exit ${res.code}): ${stderr || "no tree written"}`);
+}
+
 /** True when the two commits share history (`git merge-base` finds a common ancestor). */
 export function haveCommonAncestor(git, a, b) {
   const res = scratchGit(git).run(["merge-base", a, b], { allowFail: true });
