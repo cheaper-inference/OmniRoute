@@ -431,7 +431,7 @@ test("lanes: optional, default none; two label names distinct from the queue's o
   assert.deepEqual(raw.lanes, {
     hotfixLabel: "omni-queue-hotfix",
     baseRepairLabel: "omni-queue-base-repair",
-    maxConsecutive: 2,
+    maxConsecutive: 3,
   });
   assert.deepEqual(loadConfig().lanes, raw.lanes);
   const absent = clone();

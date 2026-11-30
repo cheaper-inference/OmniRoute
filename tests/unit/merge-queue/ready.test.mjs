@@ -29,7 +29,9 @@ import { sha, startFakeGitHub } from "./helpers/fake-github.mjs";
 const BASE = "release/v3.8.55";
 const TIP = sha("tip");
 const NOW = "2026-11-29T18:00:00.000Z";
-const config = loadConfig();
+// protectedSurfaceFromBase pinned to today's rule (the PR's file list): these fixtures build PR
+// snapshots without landingFiles; protected-surface-three-dot.test.mjs covers the shipped true.
+const config = { ...loadConfig(), protectedSurfaceFromBase: false };
 const GATES = config.prChecksRequired;
 const MERGEABLE = { true: "MERGEABLE", false: "CONFLICTING" };
 

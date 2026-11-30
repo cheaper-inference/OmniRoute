@@ -32,7 +32,11 @@
 //   fake.pulls       Map<number, rawPull>      (labels: [{name}] — shared with the issue endpoints)
 //   fake.files       Map<number, [{filename, previous_filename?, status}]>
 //                    GET /pulls/:n reports changed_files = its length (unless the pull sets
-//                    changed_files); GET /pulls/:n/files lists at most 3,000 of them, like GitHub
+//                    changed_files); GET /pulls/:n/files lists at most 3,000 of them, like GitHub;
+//                    GET /compare/<base>...<head> answers the files of the open pull whose head
+//                    is <head> (else of any pull with that head, a merged one included; at most
+//                    300, GitHub's cap), compared against <base> as given
+//                    (config.protectedSurfaceFromBase); a head no pull has: 404
 //   fake.timeline    Map<number, rawEvent[]>   (labels POST/DELETE append labeled/unlabeled)
 //   fake.addIssue({number?, title, body?, labels?, state?}) → raw issue
 //   fake.issues      Map<number, rawIssue>
@@ -137,6 +141,8 @@ const wrap60 = (b64) => b64.replace(/(.{60})/g, "$1\n");
 
 /** GitHub lists at most this many files of a pull request (GET /pulls/:n/files). */
 const PULL_FILES_CAP = 3000;
+/** GitHub lists at most this many files of a comparison (GET /compare, github.COMPARE_FILES_CAP). */
+const COMPARE_FILES_CAP = 300;
 
 export async function startFakeGitHub(options = {}) {
   const {
@@ -472,6 +478,18 @@ export async function startFakeGitHub(options = {}) {
         fake.pulls.has(+n)
           ? paginated(req, (fake.files.get(+n) ?? []).slice(0, PULL_FILES_CAP))
           : notFound(),
+    ],
+    [
+      "GET",
+      /^\/compare\/([^/]+)\.\.\.([0-9a-f]{40})$/,
+      (_req, [base, head]) => {
+        const pulls = [...fake.pulls.values()].filter((p) => p.head?.sha === head);
+        const pull = pulls.find((p) => p.state === "open") ?? pulls[0];
+        if (!pull) return notFound();
+        const files = (fake.files.get(pull.number) ?? []).slice(0, COMPARE_FILES_CAP);
+        const sha = decodeURIComponent(base);
+        return json(200, { base_commit: { sha }, merge_base_commit: { sha }, files });
+      },
     ],
     [
       "PUT",

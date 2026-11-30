@@ -100,10 +100,10 @@ async function landAndStartNext(h) {
 const minuteNow = (h) =>
   Math.round((Date.parse(h.clock.now()) - Date.parse("2026-11-13T11:00:00.000Z")) / 60_000);
 
-test("the fixture leaves lanes.maxConsecutive out; the shipped config caps the hotfix lane at 2", () => {
+test("the fixture leaves lanes.maxConsecutive out; the shipped config caps the hotfix lane at 3", () => {
   assert.equal("maxConsecutive" in createHarness().config.lanes, false);
-  assert.equal(raw.lanes.maxConsecutive, 2);
-  assert.equal(loadConfig().lanes.maxConsecutive, 2);
+  assert.equal(raw.lanes.maxConsecutive, 3);
+  assert.equal(loadConfig().lanes.maxConsecutive, 3);
 });
 
 test("after lanes.maxConsecutive hotfix batches in a row a ready FIFO batch goes first, then the held hotfix", async () => {
@@ -593,9 +593,9 @@ function reportJobs(h, f, jobs, { concluded = false } = {}) {
   h.clock.advance(1);
 }
 
-test("the shipped cap, deterministic list and window together: the FIFO batch held for runs its bisection before the hotfix", async () => {
+test("a cap of 2 with the shipped deterministic list and window: the FIFO batch held for runs its bisection before the hotfix", async () => {
   const shipped = loadConfig();
-  assert.equal(shipped.lanes.maxConsecutive, 2);
+  assert.equal(shipped.lanes.maxConsecutive, 3);
   assert.equal(shipped.flakyReruns, 1);
   assert.equal(shipped.batch.startSize, 6);
   assert.equal(shipped.batch.windowFloor, 4);
@@ -603,8 +603,9 @@ test("the shipped cap, deterministic list and window together: the FIFO batch he
   assert.ok(shipped.deterministicChecks.includes("Lint"));
   const h = createHarness({ mode: "live", flakyReruns: shipped.flakyReruns });
   h.deps.modules = { ...h.modules, checks: realChecks };
-  // What the fixture pins for the older scenarios, as production has it.
-  h.config.lanes = shipped.lanes;
+  // What the fixture pins for the older scenarios, as production has it, except the cap: the
+  // shipped cap is 3 for the owner's merge trains (29/11), and this scenario needs the cap of 2.
+  h.config.lanes = { ...shipped.lanes, maxConsecutive: 2 };
   h.config.deterministicChecks = shipped.deterministicChecks;
   h.config.batch = shipped.batch;
   for (const n of [1, 2, 3]) hotfix(h, n);

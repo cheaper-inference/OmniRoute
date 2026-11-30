@@ -77,9 +77,9 @@ test("a stacked PR whose PR below already landed no longer needs protected-appro
   assert.deepEqual(codes(off), ["protected-approval-missing"]);
 });
 
-test("landingFiles is ignored unless the option is on (default config = today)", () => {
+test("landingFiles is ignored unless the option is on (left out = today's rule; shipped on)", () => {
   assert.equal(Object.hasOwn(config, "protectedSurfaceFromBase"), true, "shipped explicitly");
-  assert.equal(config.protectedSurfaceFromBase, false, "shipped off");
+  assert.equal(config.protectedSurfaceFromBase, true, "shipped on");
   const pr = makePr({ files: STACKED_LIST, landingFiles: ["src/a.ts"] });
   const { protectedSurfaceFromBase: _drop, ...noKey } = offConfig;
   assert.deepEqual(protectedSurfaceFiles(pr, noKey), {
