@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { homedir } from "os";
 import { join } from "path";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { isNextBuildPhase } from "@/lib/buildPhase";
 import {
   createProviderConnection,
   getProviderConnections,
@@ -82,22 +81,13 @@ async function tryKiroCliSqlite(): Promise<{
     candidatePaths.push(join(process.env.APPDATA, "kiro", "storage.db"));
   }
 
-  let Database: any;
-  try {
-    // Never load the native better-sqlite3 addon during the Next.js build:
-    // its Statement destructor aborts with SIGABRT at build-worker teardown
-    // (node::RemoveEnvironmentCleanupHook). Kiro auto-import never runs during
-    // build, so returning "not found" here is safe. (#10060)
-    if (isNextBuildPhase()) throw new Error("Skip better-sqlite3 during build");
-    Database = (await import("better-sqlite3")).default;
-  } catch {
-    return { found: false, triedPaths: candidatePaths };
-  }
+  const { tryOpenSync } = await import("@/lib/db/adapters/driverFactory");
 
   for (const dbPath of candidatePaths) {
     let db: any;
     try {
-      db = new Database(dbPath, { readonly: true, fileMustExist: true });
+      db = tryOpenSync(dbPath, { readonly: true, fileMustExist: true });
+      if (!db) continue;
     } catch {
       // File does not exist or cannot be opened — try next candidate.
       continue;
@@ -470,7 +460,7 @@ type SaveAndRespondResult = Awaited<ReturnType<typeof tryKiroCliSqlite>> & {
 async function saveAndRespond(
   result: SaveAndRespondResult,
   targetProvider: string,
-  request: Request
+  _request: Request
 ) {
   try {
     const kiroService = new KiroService();
