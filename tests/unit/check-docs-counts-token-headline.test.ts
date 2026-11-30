@@ -459,6 +459,76 @@ test("the README plan refreshes the Markdown pair and alt figures in place", () 
   );
 });
 
+const CURRENT_SHORT_PAIR = SHORT_PAIR.replace("~93M", "~90M");
+for (const [surface, current] of [
+  ["short pair", CURRENT_SHORT_PAIR],
+  ["image alt", `<img alt="… ${CURRENT_SHORT_PAIR} …">`],
+  ["D47 block", D47_BLOCK.replace("~93M", "~90M")],
+]) {
+  test(`the README plan refreshes the accepted total in the ${surface}`, () => {
+    const { plan, validate } = headlineCheck("README.md");
+    const content = current.replace("~11.4B", "~11.3B");
+    assert.equal(validate(content).ok, true);
+    const { edits, manual } = plan(content);
+    assert.deepEqual(manual, []);
+    assert.deepEqual(
+      edits.map(({ start, end, to }) => [content.slice(start, end), to]),
+      [["~11.3B", "~11.4B"]]
+    );
+    const after = claimsLib.applyEdits(content, edits);
+    assert.equal(after, current);
+    assert.equal(validate(after).ok, true);
+    assert.deepEqual(plan(after), { edits: [], manual: [] });
+  });
+}
+
+test("the README plan refreshes the accepted real figure on its own", () => {
+  const { plan, validate } = headlineCheck("README.md", {
+    ...UPDATED_TOTALS,
+    headlineSteady: 90_600_000,
+  });
+  assert.equal(validate(CURRENT_SHORT_PAIR).ok, true);
+  const { edits, manual } = plan(CURRENT_SHORT_PAIR);
+  assert.deepEqual(manual, []);
+  assert.deepEqual(
+    edits.map(({ start, end, to }) => [CURRENT_SHORT_PAIR.slice(start, end), to]),
+    [["~90M", "~91M"]]
+  );
+});
+
+test("the method page plan refreshes the accepted row sum at its anchor", () => {
+  const { plan, validate } = headlineCheck("docs/reference/FREE_TIERS.md");
+  const content = "**~11.3B** summed row by row.";
+  assert.equal(validate(content).ok, true);
+  const { edits, manual } = plan(content);
+  assert.deepEqual(manual, []);
+  assert.equal(edits.length, 1);
+  assert.equal(claimsLib.applyEdits(content, edits), "**~11.4B** summed row by row.");
+});
+
+test("the README plan preserves accepted figures with custom precision", () => {
+  const { plan, validate } = headlineCheck("README.md");
+  const content = CURRENT_SHORT_PAIR.replace("~11.4B", "~11.35B");
+  const [total] = locate(content);
+  assert.equal(total?.key, "rowSum:total");
+  assert.equal(total.text, "~11.35B");
+  assert.notEqual(gate.formatTokenHeadline(total.value), total.text);
+  assert.equal(validate(content).ok, true);
+  assert.deepEqual(plan(content), { edits: [], manual: [] });
+});
+
+test("the method page plan refreshes the accepted retired share at its anchor", () => {
+  const { plan, validate } = headlineCheck("docs/reference/FREE_TIERS.md", {
+    rowSumRetiredShare: 0.9851,
+  });
+  const content = "98.6% from retired rows.";
+  assert.equal(validate(content).ok, true);
+  const { edits, manual } = plan(content);
+  assert.deepEqual(manual, []);
+  assert.equal(edits.length, 1);
+  assert.equal(claimsLib.applyEdits(content, edits), "98.5% from retired rows.");
+});
+
 test("the headline plan skips claims without a finite catalog value", () => {
   const { plan } = headlineCheck("README.md", {
     headlineSteady: 89_780_000,
