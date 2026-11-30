@@ -1,9 +1,9 @@
-import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { SignJWT, importPKCS8 } from "jose";
 import { z } from "zod";
+import { opaqueTokenFingerprint } from "../utils/opaqueTokenFingerprint.ts";
 import { runWithDirectFetchContext } from "../utils/proxyFetch.ts";
 
 interface ServiceAccount {
@@ -120,8 +120,9 @@ async function exchangeGoogleToken(body: URLSearchParams): Promise<GoogleToken> 
   return token.data;
 }
 
+/** Cache identity only (never stored or logged): a rotated key or refresh token gets a fresh entry. */
 function credentialFingerprint(value: string): string {
-  return createHash("sha256").update(value).digest("hex");
+  return opaqueTokenFingerprint(value);
 }
 
 export async function getAccessToken(sa: ServiceAccount): Promise<string> {
