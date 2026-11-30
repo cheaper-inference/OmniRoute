@@ -1,24 +1,45 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import test from "node:test";
 
-import { DefaultExecutor } from "../../open-sse/executors/default.ts";
-import { handleChatCore } from "../../open-sse/handlers/chatCore.ts";
-import { getModelInfoCore, parseModel } from "../../open-sse/services/model.ts";
-import { resetDbInstance } from "../../src/lib/db/core.ts";
-import { validateProviderApiKey } from "../../src/lib/providers/validation.ts";
-import {
+const previousDataDir = process.env.DATA_DIR;
+const testDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-rapid-mlx-"));
+process.env.DATA_DIR = testDataDir;
+
+const { DefaultExecutor } = await import("../../open-sse/executors/default.ts");
+const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
+const { getModelInfoCore, parseModel } = await import("../../open-sse/services/model.ts");
+const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+const { validateProviderApiKey } = await import("../../src/lib/providers/validation.ts");
+const { closeCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
+const {
   AI_PROVIDERS,
   isLocalProvider,
   isSelfHostedChatProvider,
   providerAllowsOptionalApiKey,
   resolveProviderId,
-} from "../../src/shared/constants/providers.ts";
-import { resolveLocalProviderBaseUrl } from "../../src/shared/utils/localProviderBaseUrl.ts";
+} = await import("../../src/shared/constants/providers.ts");
+const { resolveLocalProviderBaseUrl } =
+  await import("../../src/shared/utils/localProviderBaseUrl.ts");
 
 const provider = "rapid-mlx";
 const model = "mlx-community/Qwen3.5-4B-MLX-4bit";
 
-test.after(() => resetDbInstance());
+test.after(async () => {
+  try {
+    await closeCallLogSaves();
+    resetDbInstance();
+    fs.rmSync(testDataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  } finally {
+    if (previousDataDir === undefined) {
+      delete process.env.DATA_DIR;
+    } else {
+      process.env.DATA_DIR = previousDataDir;
+    }
+  }
+});
 
 test("Rapid-MLX is a key-optional local provider with model passthrough", () => {
   const entry = AI_PROVIDERS[provider];
