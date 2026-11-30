@@ -462,16 +462,17 @@ jobs:
       # External state (the repository's open code-scanning alerts): advisory on an omni-queue
       # candidate, blocking everywhere else.
       # On a pull request (scope auto → pr) it judges only the alerts the PR introduces (its own
-      # CodeQL analysis vs the base), so a release over the ceiling no longer reds every PR; it
-      # waits up to 20 min for the head's analysis (it lands 10–15 min after the push) and falls
-      # back to the release count when there is none. Push, merge_group, candidates: release scope.
+      # CodeQL analysis vs the base), so a release over the ceiling no longer reds every PR (it
+      # prints a ::warning instead); it waits up to 15 min, polling every 60 s, for the head's
+      # analysis (it lands 10–15 min after the push) and falls back to the release count when
+      # there is none. Push to main, merge_group, candidates: release scope.
       - name: CodeQL alerts ratchet (blocking)
         run: npm run check:codeql-ratchet
         continue-on-error: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/omni-queue/') }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CODEQL_RATCHET_SCOPE: auto
-          CODEQL_RATCHET_WAIT_SECONDS: "1200"
+          CODEQL_RATCHET_WAIT_SECONDS: "900"
       - name: Append summary
         if: always()
         run: cat .artifacts/quality-ratchet.md >> "$GITHUB_STEP_SUMMARY"

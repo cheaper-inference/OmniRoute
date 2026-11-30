@@ -888,11 +888,24 @@ passes; a regression fails in both modes. During the velocity phase it is adviso
 PR's own analysis (`refs/pull/N/head`, at the head commit) whose alert number is not open on the
 base branch. It fails only when the PR introduces at least one alert and the base count plus the
 introduced ones passes `metrics.codeqlAlerts.value`. It waits up to
-`CODEQL_RATCHET_WAIT_SECONDS` for the head's analysis; with none (or an API error) it falls back
-to the release scope below and says so in the log. On push, `merge_group`, omni-queue candidates,
-Release-Green and local runs the scope stays `release`: the open alerts of the default branch
-against the ceiling. Reproduce a PR verdict locally with
+`CODEQL_RATCHET_WAIT_SECONDS` (900 in both workflows; `--wait` wins over it), polling every 60 s,
+for the head's analysis. A 5xx is retried once. With no analysis, or another API error, it falls
+back to the release scope below and says so in the log. When the base is already over the
+ceiling, the PR scope prints a `::warning` annotation ("release over the CodeQL ceiling: N > M")
+on the PR check without failing the PR. Reproduce a PR verdict locally with
 `node scripts/check/check-codeql-ratchet.mjs --scope pr --pr <N> --head <sha> --base <branch>`.
+
+**Where the release scope blocks.** The release scope counts the open alerts of the default branch
+against the ceiling. It blocks on pushes to `main` only: `ci.yml` and `quality.yml` run on push
+only for `main` and `omni-queue/**`, the step is `continue-on-error` on an omni-queue candidate,
+and Release-Green records it as a DRIFT item, which never opens a base-red. So before `main`, a
+release over the ceiling blocks nothing: two PRs that each add one alert to a base at 5 both pass,
+and the release reaches 7 with no red check, only the `::warning` on later PRs. The opt-in
+`validate-release-green.mjs --codeql-hard` (off by default; the owner's call) makes a measured count
+over the ceiling HARD, so it opens the base-red issue that holds merges. A skipped measurement stays
+DRIFT. Turning it on in `nightly-release-green.yml` also needs `security-events: read` and
+`GH_TOKEN` on the validation step. Without them the ratchet skips and the item reports "not
+measured".
 
 The release scope reads **repo state, refreshed on a schedule — not per PR.**
 `gh api repos/cheaper-inference/OmniRoute/code-scanning/default-setup` reports

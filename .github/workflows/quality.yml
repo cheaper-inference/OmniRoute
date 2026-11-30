@@ -690,7 +690,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CODEQL_RATCHET_SCOPE: auto
-          CODEQL_RATCHET_WAIT_SECONDS: "1200"
+          CODEQL_RATCHET_WAIT_SECONDS: "900"
       - name: Append ratchet summary
         if: always()
         run: cat .artifacts/quality-ratchet.md >> "$GITHUB_STEP_SUMMARY" || true

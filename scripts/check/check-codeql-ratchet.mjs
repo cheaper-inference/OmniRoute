@@ -27,8 +27,10 @@
 //   node scripts/check/check-codeql-ratchet.mjs --scope pr --pr N --head SHA --base REF
 //
 // Scope (--scope or CODEQL_RATCHET_SCOPE; default "release" = the behavior above, unchanged):
-//   release — counts the open alerts of the default branch against the ceiling (push, nightly,
-//             local runs, Release-Green).
+//   release — counts the open alerts of the default branch against the ceiling. Used on pushes
+//             to main, on omni-queue candidates (where the CI step is continue-on-error), in
+//             local runs and in Release-Green (a DRIFT item there unless --codeql-hard). Nothing
+//             else blocks on the release count before main: see the ::warning below.
 //   pr      — judges only what the pull request INTRODUCES: the open CodeQL alerts of the PR's
 //             own analysis (refs/pull/N/head, at the head commit) whose alert number is not open
 //             on the base branch (GitHub's fingerprint already gives the same number to the same
@@ -38,8 +40,10 @@
 //   auto    — "pr" on a pull_request event (PR number, head and base read from
 //             GITHUB_EVENT_PATH), "release" on every other event.
 // When the PR scope cannot be measured (no CodeQL analysis of the head commit after waiting
-// CODEQL_RATCHET_WAIT_SECONDS, or an API error), the gate says so and falls back to the release
-// scope: a PR-scope pass always comes from a measured, clean PR; it is never a free pass.
+// --wait / CODEQL_RATCHET_WAIT_SECONDS, or an API error that a retry did not clear), the gate
+// says so and falls back to the release scope: a PR-scope pass always comes from a measured,
+// clean PR; it is never a free pass. When the base is already over the ceiling, the PR scope
+// prints a ::warning annotation (the PR itself is not failed for it).
 
 import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -380,7 +384,52 @@ export function applyRatchet(alertCount) {
 
 const SCOPES = new Set(["release", "pr", "auto"]);
 const PR_EVENTS = new Set(["pull_request", "pull_request_target"]);
-const DEFAULT_POLL_MS = 30_000;
+const DEFAULT_POLL_MS = 60_000;
+const RETRY_MS = 5_000;
+
+/** A 5xx from GitHub: worth one retry before the PR scope gives up. */
+function isTransient(value) {
+  return isApiError(value) && /^api-error:5\d\d$/.test(value.error);
+}
+
+/** Calls once more after RETRY_MS when the first answer is a 5xx. */
+async function retryTransient(call, sleep) {
+  const first = call();
+  if (!isTransient(first)) return first;
+  await sleep(RETRY_MS);
+  return call();
+}
+
+/**
+ * The PR-scope wait budget in ms: --wait wins over CODEQL_RATCHET_WAIT_SECONDS (as --scope wins
+ * over CODEQL_RATCHET_SCOPE); anything that is not a positive number of seconds is 0.
+ *
+ * @param {string|undefined} flag - Value of --wait (seconds)
+ * @param {Record<string, string|undefined>} env
+ * @returns {number}
+ */
+export function resolveWaitMs(flag, env) {
+  const seconds = Number(flag ?? env.CODEQL_RATCHET_WAIT_SECONDS ?? 0);
+  return Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : 0;
+}
+
+/**
+ * The ::warning annotation for a base already over the ceiling, or null. The PR scope does not
+ * fail the PR for the base's count; this keeps that count visible on every PR check.
+ *
+ * @param {number} baseOpen
+ * @param {number|null} ceiling
+ * @param {string} baseRef
+ * @returns {string|null}
+ */
+export function ceilingWarning(baseOpen, ceiling, baseRef) {
+  if (ceiling === null || baseOpen <= ceiling) return null;
+  return (
+    `::warning title=CodeQL ceiling::release over the CodeQL ceiling: ${baseOpen} > ${ceiling} ` +
+    `on ${baseRef}. Pull requests are judged on the alerts they introduce, so this count blocks ` +
+    "no merge into the release; fix or triage the open alerts (Hard Rule #14)."
+  );
+}
 
 /**
  * The scope the gate runs in: the --scope flag, else CODEQL_RATCHET_SCOPE, else "release" (the
@@ -540,7 +589,9 @@ export async function measurePrScope({
   const baseRef = `refs/heads/${pr.baseRef}`;
   const prRef = `refs/pull/${pr.number}/head`;
 
-  const baseAnalyses = emptyOn404(api(analysesEndpoint(repo, baseRef)));
+  const baseAnalyses = emptyOn404(
+    await retryTransient(() => api(analysesEndpoint(repo, baseRef)), sleep)
+  );
   if (isApiError(baseAnalyses)) {
     return { status: "unavailable", reason: `base analyses: ${baseAnalyses.error}` };
   }
@@ -551,7 +602,9 @@ export async function measurePrScope({
   const deadline = now() + Math.max(0, waitMs);
   let missing;
   while (true) {
-    const prAnalyses = emptyOn404(api(analysesEndpoint(repo, prRef)));
+    const prAnalyses = emptyOn404(
+      await retryTransient(() => api(analysesEndpoint(repo, prRef)), sleep)
+    );
     if (isApiError(prAnalyses)) {
       return { status: "unavailable", reason: `PR analyses: ${prAnalyses.error}` };
     }
@@ -567,10 +620,10 @@ export async function measurePrScope({
     await sleep(Math.min(pollMs, Math.max(0, deadline - now())));
   }
 
-  const prAlerts = fetchCodeQLAlerts(api, repo, prRef);
+  const prAlerts = await retryTransient(() => fetchCodeQLAlerts(api, repo, prRef), sleep);
   if (isApiError(prAlerts))
     return { status: "unavailable", reason: `PR alerts: ${prAlerts.error}` };
-  const baseAlerts = fetchCodeQLAlerts(api, repo, baseRef);
+  const baseAlerts = await retryTransient(() => fetchCodeQLAlerts(api, repo, baseRef), sleep);
   if (isApiError(baseAlerts)) {
     return { status: "unavailable", reason: `base alerts: ${baseAlerts.error}` };
   }
@@ -632,13 +685,12 @@ async function runPrScopeMain(api, repo) {
     );
     return false;
   }
-  const waitSeconds = Number(process.env.CODEQL_RATCHET_WAIT_SECONDS ?? flagValue("--wait") ?? 0);
   const result = await runPrScopeGate({
     api,
     repo,
     pr,
     ceiling: readBaselineCodeqlValue(),
-    waitMs: Number.isFinite(waitSeconds) ? waitSeconds * 1000 : 0,
+    waitMs: resolveWaitMs(flagValue("--wait"), process.env),
     log: (line) => {
       if (!QUIET) process.stderr.write(`[codeql-ratchet] ${line}\n`);
     },
@@ -657,6 +709,8 @@ async function runPrScopeMain(api, repo) {
   for (const alert of result.introduced) {
     process.stderr.write(`[codeql-ratchet]   introduced: ${describeAlert(alert)}\n`);
   }
+  const warning = ceilingWarning(result.baseOpen, ceiling, pr.baseRef);
+  if (warning) console.log(warning);
   if (result.verdict === "fail" && !ADVISORY) {
     process.stderr.write(
       `[codeql-ratchet] REGRESSÃO — PR #${pr.number} introduces ${result.introduced.length} CodeQL alert(s); ` +
@@ -666,9 +720,13 @@ async function runPrScopeMain(api, repo) {
     process.exitCode = 1;
     return true;
   }
+  const verdict =
+    result.verdict === "fail"
+      ? "ADVISORY — regressão ignorada (--advisory) (PR scope)"
+      : "OK (PR scope)";
   process.stderr.write(
-    `[codeql-ratchet] OK (PR scope) — PR #${pr.number} introduces ${result.introduced.length} alert(s); ` +
-      `${pr.baseRef} has ${result.baseOpen} open (baseline ${ceiling}; the release count is judged on push and nightly).\n`
+    `[codeql-ratchet] ${verdict} — PR #${pr.number} introduces ${result.introduced.length} alert(s); ` +
+      `${pr.baseRef} has ${result.baseOpen} open, ${result.projected} after it (baseline ${ceiling}).\n`
   );
   process.exitCode = 0;
   return true;

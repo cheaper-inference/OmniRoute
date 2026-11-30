@@ -4,6 +4,11 @@
 // Every GitHub API answer here is a fake: no network.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 // @ts-expect-error — .mjs helper has no type declarations; runtime shape is known.
 import * as ratchet from "../../../scripts/check/check-codeql-ratchet.mjs";
 
@@ -47,6 +52,16 @@ const missingCategories = ratchet.missingCategories as (
   pr: unknown,
   sha: string
 ) => string[];
+
+const resolveWaitMs = ratchet.resolveWaitMs as (
+  flag: string | undefined,
+  env: Record<string, string | undefined>
+) => number;
+const ceilingWarning = ratchet.ceilingWarning as (
+  baseOpen: number,
+  ceiling: number | null,
+  baseRef: string
+) => string | null;
 
 const HEAD = "a".repeat(40);
 const OLD_HEAD = "b".repeat(40);
@@ -321,4 +336,201 @@ test("readPrContext: reads the event payload; flags win; incomplete context is n
     readPrContext({ pr: "7", head: "short", base: "main" }, {}, () => ""),
     null
   );
+});
+
+test("a 5xx on a poll is retried once before the PR scope gives up", async () => {
+  const transient = { error: "api-error:502", message: "HTTP 502" };
+  const slept: number[] = [];
+  const sleep = async (ms: number) => {
+    slept.push(ms);
+  };
+  const once = fakeApi({ prAnalyses: [transient, analyses(HEAD)] });
+  const r1 = await runPrScopeGate({ api: once.api, repo: REPO, pr: PR, ceiling: 6, sleep });
+  assert.equal(r1.verdict, "pass", "one 5xx is cleared by the retry");
+  assert.deepEqual(slept, [5_000]);
+
+  const twice = fakeApi({ prAnalyses: [transient, transient, analyses(HEAD)] });
+  const r2 = await runPrScopeGate({ api: twice.api, repo: REPO, pr: PR, ceiling: 6, sleep });
+  assert.equal(r2.verdict, "fallback", "a second 5xx in a row falls back");
+  assert.match(r2.reason ?? "", /api-error:502/);
+
+  const forbidden = fakeApi({ prAnalyses: [{ error: "api-error:403", message: "HTTP 403" }] });
+  slept.length = 0;
+  const r3 = await runPrScopeGate({ api: forbidden.api, repo: REPO, pr: PR, ceiling: 6, sleep });
+  assert.equal(r3.verdict, "fallback");
+  assert.deepEqual(slept, [], "a 4xx is not retried");
+});
+
+test("PR alerts are read across pages: an alert on page 2 is judged", async () => {
+  const page1 = Array.from({ length: 100 }, (_, i) => alert(1441 + (i % 6)));
+  const base = fakeApi({ baseAlerts: RELEASE_AT_7.slice(0, 6) });
+  const api: Api = (endpoint) => {
+    const url = new URL(endpoint, "https://api.github.test");
+    if (url.pathname.endsWith("/alerts") && url.searchParams.get("ref") === "refs/pull/42/head") {
+      const page = url.searchParams.get("page");
+      if (page === "1") return page1;
+      if (page === "2") return [alert(1600)];
+      return [];
+    }
+    return base.api(endpoint);
+  };
+  const r = await runPrScopeGate({ api, repo: REPO, pr: PR, ceiling: 6, sleep: noSleep });
+  assert.equal(r.verdict, "fail");
+  assert.deepEqual(
+    r.introduced?.map((a) => a.number),
+    [1600]
+  );
+});
+
+test("resolveWaitMs: --wait wins over the env; junk and negatives are 0", () => {
+  assert.equal(resolveWaitMs(undefined, {}), 0);
+  assert.equal(resolveWaitMs(undefined, { CODEQL_RATCHET_WAIT_SECONDS: "900" }), 900_000);
+  assert.equal(resolveWaitMs("30", { CODEQL_RATCHET_WAIT_SECONDS: "900" }), 30_000);
+  assert.equal(resolveWaitMs("0", { CODEQL_RATCHET_WAIT_SECONDS: "900" }), 0);
+  assert.equal(resolveWaitMs(undefined, { CODEQL_RATCHET_WAIT_SECONDS: "abc" }), 0);
+  assert.equal(resolveWaitMs("-5", {}), 0);
+});
+
+test("ceilingWarning: only when the base is over the ceiling", () => {
+  assert.equal(ceilingWarning(6, 6, "release/v3.8.55"), null);
+  assert.equal(ceilingWarning(9, null, "release/v3.8.55"), null);
+  assert.match(
+    ceilingWarning(7, 6, "release/v3.8.55") ?? "",
+    /^::warning title=CodeQL ceiling::release over the CodeQL ceiling: 7 > 6 on release\/v3\.8\.55/
+  );
+});
+
+// ---------------------------------------------------------------------------
+// main(): the real script against a fake `gh` on PATH (no network)
+// ---------------------------------------------------------------------------
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
+const SCRIPT = path.join(ROOT, "scripts/check/check-codeql-ratchet.mjs");
+const FAKE_GH = `#!/usr/bin/env node
+const fs = require("fs");
+const fx = JSON.parse(fs.readFileSync(process.env.FAKE_GH_FIXTURE, "utf8"));
+const args = process.argv.slice(2);
+if (args[0] === "--version") { console.log("gh version 0.0.0-fake"); process.exit(0); }
+if (args[0] === "repo") { console.log(fx.repo); process.exit(0); }
+const url = new URL(args[1], "https://api.github.test");
+const kind = url.pathname.endsWith("/analyses") ? "analyses" : "alerts";
+const key = kind + ":" + (url.searchParams.get("ref") || "DEFAULT");
+if (fx.errors && fx.errors[key]) { console.error("HTTP " + fx.errors[key]); process.exit(1); }
+const page = Number(url.searchParams.get("page") || "1");
+console.log(JSON.stringify(page > 1 ? [] : (fx.answers[key] || [])));
+`;
+
+function runMain(fixture: Record<string, unknown>, args: string[] = []) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "codeql-ratchet-"));
+  try {
+    fs.writeFileSync(path.join(dir, "gh"), FAKE_GH, { mode: 0o755 });
+    fs.writeFileSync(path.join(dir, "fixture.json"), JSON.stringify({ repo: REPO, ...fixture }));
+    fs.writeFileSync(
+      path.join(dir, "baseline.json"),
+      JSON.stringify({ metrics: { codeqlAlerts: { value: 6, direction: "down" } } })
+    );
+    fs.writeFileSync(
+      path.join(dir, "event.json"),
+      JSON.stringify({
+        pull_request: { number: 42, head: { sha: HEAD }, base: { ref: "release/v3.8.55" } },
+      })
+    );
+    const result = spawnSync(
+      process.execPath,
+      [SCRIPT, "--baseline", path.join(dir, "baseline.json"), ...args],
+      {
+        cwd: ROOT,
+        encoding: "utf8",
+        env: {
+          PATH: `${dir}${path.delimiter}${process.env.PATH ?? ""}`,
+          FAKE_GH_FIXTURE: path.join(dir, "fixture.json"),
+          GITHUB_EVENT_NAME: "pull_request",
+          GITHUB_EVENT_PATH: path.join(dir, "event.json"),
+          CODEQL_RATCHET_SCOPE: "auto",
+          CODEQL_RATCHET_WAIT_SECONDS: "0",
+        },
+      }
+    );
+    return { code: result.status, stdout: result.stdout, stderr: result.stderr };
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+const BASE_KEY = "refs/heads/release/v3.8.55";
+const PR_KEY = "refs/pull/42/head";
+
+test("main(): an unanalyzed head falls back to the release scope, which exits 1 at 7 > 6", () => {
+  const r = runMain({
+    answers: {
+      "alerts:DEFAULT": RELEASE_AT_7,
+      [`alerts:${BASE_KEY}`]: RELEASE_AT_7,
+      [`analyses:${BASE_KEY}`]: analyses("c".repeat(40)),
+      [`analyses:${PR_KEY}`]: analyses(OLD_HEAD),
+    },
+  });
+  assert.equal(r.code, 1, r.stderr);
+  assert.match(r.stderr, /PR scope unavailable/);
+  assert.match(r.stderr, /REGRESSÃO — 7 alertas CodeQL abertos > baseline 6/);
+  assert.match(r.stdout, /^codeqlAlerts=7$/m);
+});
+
+test("main(): a clean PR passes on a release at 7 and prints the ceiling ::warning", () => {
+  const r = runMain({
+    answers: {
+      [`alerts:${BASE_KEY}`]: RELEASE_AT_7,
+      [`alerts:${PR_KEY}`]: [],
+      [`analyses:${BASE_KEY}`]: analyses("c".repeat(40)),
+      [`analyses:${PR_KEY}`]: analyses(HEAD),
+    },
+  });
+  assert.equal(r.code, 0, r.stderr);
+  assert.match(
+    r.stdout,
+    /^::warning title=CodeQL ceiling::release over the CodeQL ceiling: 7 > 6/m
+  );
+  assert.match(r.stderr, /OK \(PR scope\)/);
+});
+
+test("main(): --advisory reports a PR-scope regression as ADVISORY and exits 0", () => {
+  const fixture = {
+    answers: {
+      [`alerts:${BASE_KEY}`]: RELEASE_AT_7,
+      [`alerts:${PR_KEY}`]: [alert(1500)],
+      [`analyses:${BASE_KEY}`]: analyses("c".repeat(40)),
+      [`analyses:${PR_KEY}`]: analyses(HEAD),
+    },
+  };
+  const blocking = runMain(fixture);
+  assert.equal(blocking.code, 1);
+  assert.match(blocking.stderr, /REGRESSÃO — PR #42 introduces 1 CodeQL alert/);
+  const advisory = runMain(fixture, ["--advisory"]);
+  assert.equal(advisory.code, 0, advisory.stderr);
+  assert.match(advisory.stderr, /ADVISORY — regressão ignorada \(--advisory\) \(PR scope\)/);
+  assert.doesNotMatch(advisory.stderr, /OK \(PR scope\)/);
+});
+
+test("Release-Green: the CodeQL item is DRIFT by default, HARD with --codeql-hard", async () => {
+  // @ts-expect-error — .mjs helper has no type declarations; runtime shape is known.
+  const { codeqlRatchetRecord } =
+    await import("../../../scripts/quality/validate-release-green.mjs");
+  const over = { code: 1, out: "codeqlAlerts=7\n[codeql-ratchet] REGRESSÃO — 7 > baseline 6" };
+  const within = { code: 0, out: "codeqlAlerts=4" };
+  const skipped = { code: 0, out: "codeqlAlerts=SKIP reason=no-repo" };
+  assert.deepEqual(
+    [codeqlRatchetRecord(over, false).kind, codeqlRatchetRecord(over, false).ok],
+    ["drift", false]
+  );
+  assert.deepEqual(
+    [codeqlRatchetRecord(over, true).kind, codeqlRatchetRecord(over, true).ok],
+    ["hard", false]
+  );
+  assert.deepEqual(
+    [codeqlRatchetRecord(within, true).kind, codeqlRatchetRecord(within, true).ok],
+    ["hard", true]
+  );
+  const unmeasured = codeqlRatchetRecord(skipped, true);
+  assert.equal(unmeasured.kind, "drift", "a skipped measurement never opens a base-red");
+  assert.equal(unmeasured.ok, false);
+  assert.match(unmeasured.detail, /not measured \(no-repo\)/);
 });
