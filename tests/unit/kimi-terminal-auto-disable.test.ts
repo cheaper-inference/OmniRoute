@@ -44,7 +44,7 @@ const { applyOperatorActivationIntent, isBanDisabled, isOperatorDisabled } =
   await import("../../src/lib/providers/operatorDisable.ts");
 const { checkConnection } = await import("../../src/lib/tokenHealthCheck.ts");
 const { runAsProbe } = await import("../../src/shared/utils/probeOrigin.ts");
-const { clearAccountError, getProviderCredentials } =
+const { clearAccountError, getProviderCredentials, markAccountUnavailable } =
   await import("../../src/sse/services/auth.ts");
 const { updateProviderCredentials } = await import("../../src/sse/services/tokenRefresh.ts");
 const { makeManagementSessionRequest, TEST_MANAGEMENT_JWT_SECRET } =
@@ -885,3 +885,78 @@ test("only a local exclusive reservation suppresses account fallback", async () 
   assert.equal(isNoReplayResponse(result.response), true);
   assert.equal(isNoReplayResponse(new Response(null, { status: 409 })), false);
 });
+
+for (const authType of ["oauth", "apikey"] as const) {
+  test(`Kimi 403 access_terminated_error concurrency envelope does not ban (${authType})`, async () => {
+    await updateSettings({ autoDisableBannedAccounts: true, autoDisableBannedScope: "all" });
+    const connection = await account(`kimi concurrency ${authType}`, authType);
+    const state = await connection.refuse({
+      type: "access_terminated_error",
+      message:
+        "You've reached your concurrent request limit. Please wait for your ongoing requests to finish and try again.",
+    });
+    assert.equal(state.testStatus, "active");
+    assert.equal(state.isActive, true);
+    assert.equal(isBanDisabled(state), false);
+    const next = await connection.select();
+    assert.equal(next?.connectionId, connection.id);
+  });
+
+  test(`Kimi 403 access_terminated_error real termination still bans and honors auto-disable (${authType})`, async () => {
+    await updateSettings({ autoDisableBannedAccounts: true, autoDisableBannedScope: "all" });
+    const connection = await account(`kimi terminated ${authType}`, authType);
+    const state = await connection.refuse({
+      type: "access_terminated_error",
+      message: "Your account has been terminated.",
+    });
+    assert.equal(state.testStatus, "banned");
+    assert.equal(String(state.errorCode), "403");
+    assert.equal(state.isActive, false);
+    assert.equal(isBanDisabled(state), true);
+    const next = await connection.select();
+    assert.equal(next?.allExpired, true);
+    assert.equal(next?.connectionId, undefined);
+  });
+
+  test(`markAccountUnavailable forwards upstreamErrorBody for Kimi 403 concurrency vs real termination (${authType})`, async () => {
+    await updateSettings({ autoDisableBannedAccounts: true, autoDisableBannedScope: "all" });
+    const concurrencyMessage =
+      "You've reached your concurrent request limit. Please wait for your ongoing requests to finish and try again.";
+    const busyConn = await account(`mark-unavailable concurrency ${authType}`, authType);
+    await markAccountUnavailable(busyConn.id, 403, concurrencyMessage, busyConn.provider, model, null, {
+      structuredError: { type: "access_terminated_error" },
+      upstreamErrorBody: {
+        error: { type: "access_terminated_error", message: concurrencyMessage },
+      },
+    });
+    const busyState = await getProviderConnectionById(busyConn.id);
+    assert.ok(busyState);
+    assert.notEqual(busyState.testStatus, "banned");
+    assert.equal(busyState.isActive, true);
+    assert.equal(isBanDisabled(busyState), false);
+
+    const terminatedMessage = "Your account has been terminated.";
+    const bannedConn = await account(`mark-unavailable terminated ${authType}`, authType);
+    await markAccountUnavailable(
+      bannedConn.id,
+      403,
+      terminatedMessage,
+      bannedConn.provider,
+      model,
+      null,
+      {
+        structuredError: { type: "access_terminated_error" },
+        upstreamErrorBody: {
+          error: { type: "access_terminated_error", message: terminatedMessage },
+        },
+      }
+    );
+    const bannedState = await getProviderConnectionById(bannedConn.id);
+    assert.ok(bannedState);
+    assert.equal(bannedState.testStatus, "banned");
+    assert.equal(Number(bannedState.errorCode), 403);
+    const nextBanned = await bannedConn.select();
+    assert.equal(nextBanned?.allExpired, true);
+    assert.equal(nextBanned?.connectionId, undefined);
+  });
+}

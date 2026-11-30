@@ -1,4 +1,4 @@
-import { hasKimiAccountRestriction, isKimiCodingProvider } from "./kimiAccountPolicy.ts";
+import { resolveKimi403Classification } from "./kimiAccountPolicy.ts";
 import {
   ACCOUNT_DEACTIVATED_SIGNALS,
   CREDITS_EXHAUSTED_SIGNALS,
@@ -659,13 +659,15 @@ export function classifyProviderError(
       return PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR;
     }
 
-    // The same stored subscription can be selected through either Kimi Coding profile.
-    // A typed account restriction applies to that connection across both spellings.
-    if (
-      isKimiCodingProvider(provider) &&
-      hasKimiAccountRestriction(upstreamErrorBody ?? responseBody)
-    ) {
-      return PROVIDER_ERROR_TYPES.FORBIDDEN;
+    // Kimi reuses `access_terminated_error` on transient 403 concurrent-request-limit envelopes
+    // while sharing real account restrictions across both OAuth and API-key Kimi Coding profiles.
+    const kimi403 = resolveKimi403Classification(
+      provider,
+      upstreamErrorBody ?? responseBody,
+      PROVIDER_ERROR_TYPES.FORBIDDEN
+    );
+    if (kimi403 !== undefined) {
+      return kimi403;
     }
 
     if (provider && getProviderCategory(provider) === "apikey") {
