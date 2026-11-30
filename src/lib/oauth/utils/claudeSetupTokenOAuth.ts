@@ -98,12 +98,27 @@ export function splitClaudePastedCode(
 export type ClaudeSetupTokenExchangeErrorKind =
   "invalid_grant" | "upstream_unavailable" | "upstream_invalid_token";
 
+/** Non-secret diagnostics of a failed exchange: HTTP status or the kind of failure. */
+export interface ClaudeSetupTokenExchangeFailureDetail {
+  /** HTTP status returned by the token endpoint (a number, never the body). */
+  status?: number;
+  /** `timeout | network | body_too_large | invalid_json | missing_token | not_setup_token`. */
+  failure?: string;
+}
+
 export class ClaudeSetupTokenExchangeError extends Error {
   readonly kind: ClaudeSetupTokenExchangeErrorKind;
-  constructor(kind: ClaudeSetupTokenExchangeErrorKind) {
+  readonly status?: number;
+  readonly failure?: string;
+  constructor(
+    kind: ClaudeSetupTokenExchangeErrorKind,
+    detail: ClaudeSetupTokenExchangeFailureDetail = {}
+  ) {
     super(kind);
     this.name = "ClaudeSetupTokenExchangeError";
     this.kind = kind;
+    this.status = detail.status;
+    this.failure = detail.failure;
   }
 }
 
@@ -188,22 +203,31 @@ export async function exchangeClaudeSetupTokenCode(
     text = status === 200 ? await readBodyTextCapped(response.body, MAX_RESPONSE_BYTES) : "";
     // Release the connection without reading an error body we never use.
     if (status !== 200) await response.body?.cancel().catch(() => undefined);
-  } catch {
-    throw new ClaudeSetupTokenExchangeError("upstream_unavailable");
+  } catch (error) {
+    const timedOut = error instanceof Error && error.name === "TimeoutError";
+    throw new ClaudeSetupTokenExchangeError("upstream_unavailable", {
+      failure: timedOut ? "timeout" : "network",
+    });
   }
 
   if (status >= 400 && status < 500 && status !== 408 && status !== 429) {
-    throw new ClaudeSetupTokenExchangeError("invalid_grant");
+    throw new ClaudeSetupTokenExchangeError("invalid_grant", { status });
   }
   if (status !== 200 || text === null) {
-    throw new ClaudeSetupTokenExchangeError("upstream_unavailable");
+    throw new ClaudeSetupTokenExchangeError("upstream_unavailable", {
+      status,
+      ...(status === 200 ? { failure: "body_too_large" } : {}),
+    });
   }
 
   let data: unknown;
   try {
     data = JSON.parse(text);
   } catch {
-    throw new ClaudeSetupTokenExchangeError("upstream_unavailable");
+    throw new ClaudeSetupTokenExchangeError("upstream_unavailable", {
+      status,
+      failure: "invalid_json",
+    });
   }
   const record =
     data && typeof data === "object" && !Array.isArray(data)
@@ -211,10 +235,18 @@ export async function exchangeClaudeSetupTokenCode(
       : null;
   const rawToken = record?.access_token;
   if (typeof rawToken !== "string" || !rawToken) {
-    throw new ClaudeSetupTokenExchangeError("upstream_unavailable");
+    throw new ClaudeSetupTokenExchangeError("upstream_unavailable", {
+      status,
+      failure: "missing_token",
+    });
   }
   const accessToken = parseClaudeSetupToken(rawToken);
-  if (!accessToken) throw new ClaudeSetupTokenExchangeError("upstream_invalid_token");
+  if (!accessToken) {
+    throw new ClaudeSetupTokenExchangeError("upstream_invalid_token", {
+      status,
+      failure: "not_setup_token",
+    });
+  }
 
   return { accessToken, expiresAt: expiresAtFrom(record?.expires_in) };
 }

@@ -352,6 +352,56 @@ test("no code, verifier, state, token or upstream body in logs, responses or aud
   }
 });
 
+test("failed exchange leaves a log and an audit row with class and status, and no secret (R2P2-02)", async () => {
+  const fixture = await buildApiKeyConnectionsFixture();
+  const key = fixture.zeroConnections.apiKey;
+  const bearer = `Bearer ${key.key}`;
+  const cap = captureConsole();
+  try {
+    respond = (res) => (
+      res.writeHead(403),
+      res.end(`<html>WAF ${CODE} ${VERIFIER} ${STATE} ${TOKEN}</html>`)
+    );
+    assert.equal((await post(goodBody(), bearer)).status, 400);
+    respond = (res) => (res.writeHead(503), res.end(`eco ${CODE} ${TOKEN}`));
+    assert.equal((await post(goodBody(), bearer)).status, 502);
+    respond = (res) => (
+      res.writeHead(200),
+      res.end(JSON.stringify({ access_token: "nao-e-setup-token", extra: CODE }))
+    );
+    assert.equal((await post(goodBody(), bearer)).status, 502);
+    const mismatch = await post(goodBody({ code: `${CODE}#outro-state-${STATE}` }), bearer);
+    assert.equal(mismatch.status, 400);
+  } finally {
+    cap.restore();
+  }
+
+  const failLines = cap.lines.filter((l) => l.includes("setup-token exchange failed"));
+  assert.equal(failLines.length, 4);
+  assert.ok(failLines[0].includes('"errorClass":"invalid_grant"'));
+  assert.ok(failLines[0].includes('"upstreamStatus":403'));
+  assert.ok(failLines[1].includes('"errorClass":"upstream_unavailable"'));
+  assert.ok(failLines[1].includes('"upstreamStatus":503'));
+  assert.ok(failLines[2].includes('"errorClass":"upstream_invalid_token"'));
+  assert.ok(failLines[3].includes('"errorClass":"state_mismatch"'));
+  assert.ok(failLines[0].includes(key.id), "logs the API key id");
+  assert.ok(!failLines[0].includes(key.key), "never the API key itself");
+
+  const rows = core
+    .getDbInstance()
+    .prepare("SELECT status, details FROM audit_log WHERE action = ? AND status = 'failure'")
+    .all("apiKey.connections.link") as Array<{ status: string; details: string }>;
+  assert.ok(rows.length >= 4, "failures are audited with the link mechanism");
+  const audited = rows.map((r) => r.details).join("\n");
+  assert.ok(audited.includes('"errorClass":"invalid_grant"'));
+  assert.ok(audited.includes('"upstreamStatus":403'));
+
+  const all = [...cap.lines, audited].join("\n");
+  const secrets = [CODE, VERIFIER, STATE, TOKEN, TOKEN.slice(PREFIX.length), "eco ", "WAF"];
+  for (const s of secrets) assert.ok(!all.includes(s), `leaked ${s.slice(0, 6)}`);
+  assert.ok(!all.includes("127.0.0.1"), "no upstream URL in the trace");
+});
+
 // ── abuse guards ──────────────────────────────────────────────────────────
 
 test("a chunked body without Content-Length is cut at 8 KB (413)", async () => {

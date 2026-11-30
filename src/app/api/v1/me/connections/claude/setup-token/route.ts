@@ -56,6 +56,54 @@ function takeAttempt(keyId: string, now = Date.now()): boolean {
   return true;
 }
 
+type ExchangeFailureClass =
+  | "invalid_grant"
+  | "upstream_unavailable"
+  | "upstream_invalid_token"
+  | "state_mismatch"
+  | "rate_limited";
+
+/**
+ * Trace of a failed exchange (IAF-2818 R2P2-02): structured log + the same audit
+ * mechanism as the success path. ONLY the class, the upstream HTTP status (number) or
+ * failure type, and the API key id: never the code, verifier, state, token, response
+ * body or any URL.
+ */
+function recordExchangeFailure(
+  request: Request,
+  keyId: string,
+  errorClass: ExchangeFailureClass,
+  detail: { status?: number; failure?: string } = {}
+) {
+  const fields = {
+    errorClass,
+    ...(typeof detail.status === "number" ? { upstreamStatus: detail.status } : {}),
+    ...(detail.failure ? { failure: detail.failure } : {}),
+    apiKeyId: keyId,
+  };
+  try {
+    console.warn("claude setup-token exchange failed", JSON.stringify(fields));
+    const auditContext = getAuditRequestContext(request);
+    logAuditEvent({
+      action: "apiKey.connections.link",
+      actor: keyId,
+      target: keyId,
+      resourceType: "api_key",
+      status: "failure",
+      details: {
+        provider: "claude",
+        authMethod: CLAUDE_SETUP_TOKEN_AUTH_METHOD,
+        linkSource: LINK_SOURCE,
+        ...fields,
+      },
+      ipAddress: auditContext.ipAddress || undefined,
+      requestId: auditContext.requestId,
+    });
+  } catch {
+    // Observability must never change the response.
+  }
+}
+
 function tooManyRequests() {
   return NextResponse.json(
     { error: "rate_limited" },
@@ -125,9 +173,17 @@ export async function POST(request: Request) {
   }
 
   const split = splitClaudePastedCode(code, state);
-  if ("error" in split) return invalidRequest(split.error);
+  if ("error" in split) {
+    if (split.error === "state_mismatch") {
+      recordExchangeFailure(request, metadata.id, "state_mismatch");
+    }
+    return invalidRequest(split.error);
+  }
 
-  if (!takeAttempt(metadata.id)) return tooManyRequests();
+  if (!takeAttempt(metadata.id)) {
+    recordExchangeFailure(request, metadata.id, "rate_limited");
+    return tooManyRequests();
+  }
 
   let exchanged: { accessToken: string; expiresAt: string };
   inFlight++;
@@ -135,6 +191,10 @@ export async function POST(request: Request) {
     exchanged = await exchangeClaudeSetupTokenCode({ code: split.code, codeVerifier, state });
   } catch (error) {
     if (error instanceof ClaudeSetupTokenExchangeError) {
+      recordExchangeFailure(request, metadata.id, error.kind, {
+        status: error.status,
+        failure: error.failure,
+      });
       if (error.kind === "invalid_grant") {
         return NextResponse.json({ error: "invalid_grant" }, { status: 400 });
       }
