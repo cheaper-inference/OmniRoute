@@ -1017,7 +1017,7 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
   },
   aimlapi: {
     id: "aimlapi",
-    serviceKinds: ["llm"],
+    serviceKinds: ["llm", "webSearch", "webFetch"],
     alias: "aiml",
     name: "AI/ML API",
     icon: "hub",
