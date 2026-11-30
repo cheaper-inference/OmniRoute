@@ -94,10 +94,8 @@ test("syncRadar: the first feed request carries no conditional header", async ()
     assert.equal(result.status, "updated");
     assert.equal(seen.length, 1);
     assertUnconditional(seen[0]);
-    assert.equal(
-      new Headers(seen[0].init?.headers).get("authorization"),
-      supporterKey ? `Bearer ${supporterKey}` : null
-    );
+    // Radar is free for everyone: a key stored by an older version is never sent.
+    assert.equal(new Headers(seen[0].init?.headers).get("authorization"), null);
   }
 });
 
