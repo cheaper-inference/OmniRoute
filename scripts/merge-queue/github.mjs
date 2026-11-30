@@ -296,6 +296,10 @@ export const COMPARE_FILES_CAP = 300;
  * @property {Pull} [pull]   the PR (gh.getPull): its pinned base (baseSha), head and file count
  * @property {{files: string[], listed: number}} [manifest]  its file list
  *   (gh.listPullFileManifest), when the caller already read it; listed again otherwise
+ * @property {boolean} [gitErrorsThrow]  a read error of gitFiles (a fetch that failed or timed
+ *   out) that the PR's list cannot stand in for is thrown instead of counting as an incomplete
+ *   list: the re-read before landing (Tick.revalidate), where read errors fail the tick and the
+ *   next one retries, never a batch refused for a passing network error
  */
 
 /**
@@ -310,7 +314,8 @@ export const COMPARE_FILES_CAP = 300;
  *     comparison's merge_base_commit): the PR's list is then that same diff. Any other base and
  *     it is no superset: a stacked PR that undoes a landed change of the PR below does not list
  *     that file. The list must be whole (changedFiles) and the PR must not move while it is read.
- * Otherwise `files` is null, with `why` (each refused source and its reason): the protected rule
+ * Otherwise `files` is null, with `why` (each refused source and its reason), or, with
+ * fallback.gitErrorsThrow, the error git threw is thrown when there is one: the protected rule
  * then treats the surface as incomplete and requires the protected label
  * (eligibility.protectedSurfaceFiles). Without `fallback`, a list cut short is never completed.
  * Throws when the comparison cannot be read, or was made against another tip than `baseTip`
@@ -331,10 +336,21 @@ export async function readLandingFiles(gh, baseTip, headSha, fallback = null) {
   const why = `GitHub listed ${compared.listed} files, its cap`;
   if (!fallback) return { files: null, why };
   const refused = [];
-  const viaGit = await landingFilesFromGit(fallback.gitFiles, baseTip, headSha, compared, refused);
+  const failed = { error: null };
+  const viaGit = await landingFilesFromGit(
+    fallback.gitFiles,
+    baseTip,
+    headSha,
+    compared,
+    refused,
+    failed
+  );
   if (viaGit) return { files: viaGit, why: null, via: "git diff" };
   const viaPull = await landingFilesFromPull(gh, fallback, headSha, compared, refused);
   if (viaPull) return { files: viaPull, why: null, via: "PR file list" };
+  if (fallback.gitErrorsThrow === true && failed.error) {
+    throw new Error(`landing files: ${why}; ${refused.join("; ")}`, { cause: failed.error });
+  }
   return { files: null, why: `${why}; ${refused.join("; ")}` };
 }
 
@@ -350,8 +366,11 @@ function coversCompared(files, compared) {
   return compared.files.every((f) => set.has(f)) ? [...set] : null;
 }
 
-/** Step 1 of readLandingFiles: the three-dot diff read with git, or null (reason in refused). */
-async function landingFilesFromGit(gitFiles, baseTip, headSha, compared, refused) {
+/**
+ * Step 1 of readLandingFiles: the three-dot diff read with git, or null (reason in refused; the
+ * error git threw, if any, in failed.error).
+ */
+async function landingFilesFromGit(gitFiles, baseTip, headSha, compared, refused, failed) {
   if (typeof gitFiles !== "function") {
     refused.push("git diff not available");
     return null;
@@ -360,6 +379,7 @@ async function landingFilesFromGit(gitFiles, baseTip, headSha, compared, refused
   try {
     files = await gitFiles(baseTip, headSha, compared.mergeBase);
   } catch (err) {
+    failed.error = err;
     refused.push(`git diff failed: ${oneLine(err?.message)}`);
     return null;
   }

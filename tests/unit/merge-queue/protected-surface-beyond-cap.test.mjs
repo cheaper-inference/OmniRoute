@@ -7,7 +7,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { loadConfig } from "../../../scripts/merge-queue/config.mjs";
 import { APPROVAL_CONTEXTS } from "../../../scripts/merge-queue/contracts.mjs";
-import { evaluateEligibility } from "../../../scripts/merge-queue/eligibility.mjs";
+import {
+  evaluateEligibility,
+  protectedSurfaceFiles,
+} from "../../../scripts/merge-queue/eligibility.mjs";
 import {
   COMPARE_FILES_CAP,
   normalizePull,
@@ -359,4 +362,108 @@ test("tick: git failing, pinned base ≠ merge base: fail closed", async () => {
   const result = await h.tick();
   assert.equal(Object.hasOwn(judged[0], "landingFiles"), false);
   assert.match(decisionsOf(result), /is not the merge base .+ protected-approved required/);
+});
+
+// ───────────────────────── re-read before landing (revalidate) ─────────────────────────
+
+/**
+ * Harness whose fake eligibility also applies the real completeness rule of the protected
+ * surface: an incomplete landing diff refuses the PR (protected-approval-missing), as the real
+ * evaluateEligibility does for a PR without protected-approved.
+ */
+function strictHarness() {
+  const h = createHarness({ mode: "live" });
+  h.config.protectedSurfaceFromBase = true;
+  const fake = h.modules.eligibility.evaluateEligibility;
+  h.modules.eligibility.evaluateEligibility = (pr, ctx) => {
+    const v = fake.call(h.modules.eligibility, pr, ctx);
+    if (protectedSurfaceFiles(pr, h.config).complete) return v;
+    const reason = {
+      code: "protected-approval-missing",
+      detail: "diff from the base tip incomplete",
+    };
+    return { ...v, eligible: false, reasons: [...(v.reasons ?? []), reason] };
+  };
+  return h;
+}
+
+/** A 680-file PR admitted through git, its batch green, git failing at the re-read. */
+async function greenBatchThenGitFails(pinned) {
+  const h = strictHarness();
+  const files = numbers(680);
+  const head = bigPr(h, files, { pinned });
+  h.world.landingDiffs.set(head, files);
+  await h.tick();
+  const admitted = await h.state();
+  assert.ok(admitted.inFlight, "admitted without protected-approved, through git");
+  h.runCi(admitted.inFlight.candidateSha);
+  h.world.landingDiffs.set(
+    head,
+    new Error("fatal: unable to access github.com: Could not resolve host")
+  );
+  return { h, head, files };
+}
+
+test("revalidate: a git error the PR's list cannot cover fails the tick, the batch waits", async () => {
+  const { h, head, files } = await greenBatchThenGitFails(OLD_BASE);
+  await assert.rejects(h.tick(), /landing files: .+ git diff failed: fatal: unable to access/);
+  const kept = await h.state();
+  assert.equal(h.world.lands.length, 0);
+  assert.ok(kept.inFlight, "the green batch is still in flight");
+  assert.equal(
+    kept.history.some((e) =>
+      /land-rejected|protected-approval-missing/.test(`${e.type} ${e.detail ?? ""}`)
+    ),
+    false,
+    JSON.stringify(kept.history.map((e) => e.type))
+  );
+  // git back: the next tick lands the batch.
+  h.world.landingDiffs.set(head, files);
+  await h.tick();
+  assert.equal(h.world.lands.length, 1);
+});
+
+test("revalidate: a git error the PR's list covers (pinned base = merge base) still lands", async () => {
+  const { h } = await greenBatchThenGitFails(MERGE_BASE);
+  await h.tick();
+  assert.equal(h.world.lands.length, 1);
+});
+
+test("readLandingFiles gitErrorsThrow: throws git's error, only when no source holds", async () => {
+  const files = numbers(680);
+  const boom = new Error("fetch timed out");
+  const gitFiles = () => {
+    throw boom;
+  };
+  const refusedList = { gitFiles, pull: pullAt(OLD_BASE, 680), gitErrorsThrow: true };
+  await assert.rejects(
+    readLandingFiles(
+      client({ compared: cut(files), pull: refusedList.pull, listed: files }),
+      TIP,
+      HEAD,
+      refusedList
+    ),
+    (err) =>
+      err.cause === boom &&
+      /git diff failed: fetch timed out; PR file list: its base/.test(err.message)
+  );
+  // The PR's list holds: no throw.
+  const pull = pullAt(MERGE_BASE, 680);
+  const covered = await readLandingFiles(
+    client({ compared: cut(files), pull, listed: files }),
+    TIP,
+    HEAD,
+    {
+      gitFiles,
+      pull,
+      gitErrorsThrow: true,
+    }
+  );
+  assert.equal(covered.via, "PR file list");
+  // git answered but disagrees with GitHub (not a read error): incomplete, no throw.
+  const odd = await readLandingFiles(client({ compared: cut(files) }), TIP, HEAD, {
+    gitFiles: () => files.slice(1),
+    gitErrorsThrow: true,
+  });
+  assert.equal(odd.files, null);
 });

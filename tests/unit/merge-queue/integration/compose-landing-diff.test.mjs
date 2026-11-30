@@ -3,12 +3,13 @@
 // file cap, read in a scratch repository of its own: commits fetched shallow, by SHA or from a
 // ref with no destination, no ref written.
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 
 import { landingDiffFiles, prepareRepo } from "../../../../scripts/merge-queue/compose.mjs";
-import { createSandbox } from "./helpers/git-sandbox.mjs";
+import { createGit } from "../../../../scripts/merge-queue/gitexec.mjs";
+import { createSandbox, inheritedGitEnvCleared } from "./helpers/git-sandbox.mjs";
 
 const BASE = "release/v1.0.0";
 const CI = ".github/workflows/ci.yml";
@@ -110,4 +111,69 @@ test("throws on a commit it cannot fetch or arguments that are not SHAs", (t) =>
     seen.some((args) => args.includes("--upload-pack=touch x")),
     false
   );
+});
+
+/** createGit for a scratch repository with extra environment (a global gitconfig, config entries). */
+function gitWith(sb, dir, env) {
+  return createGit({ cwd: dir, env: { ...inheritedGitEnvCleared(), ...sb.isolationEnv, ...env } });
+}
+
+test("production shape: file:// remote, blobless and shallow, no blob and no ref fetched", (t) => {
+  const sb = createSandbox({ base: BASE });
+  t.after(() => sb.cleanup());
+  sb.origin(["config", "uploadpack.allowFilter", "true"]);
+  const head = sb.publishPr(5, { "src/a.ts": "a\n", "docs/b.md": "b\n" });
+  const scratch = sb.newDir("landing-diff.git");
+  const git = sb.scratchGit(scratch);
+  prepareRepo({ git, remoteUrl: `file://${sb.originDir}`, filter: "blob:none" });
+  const files = landingDiffFiles({ git, mergeBase: sb.baseSha(), headSha: head });
+  assert.deepEqual(new Set(files), new Set(["src/a.ts", "docs/b.md"]));
+  assert.equal(refsOf(sb, scratch), "");
+  assert.equal(existsSync(join(scratch, "shallow")), true);
+  const missing = sb
+    .scratchGit(scratch)
+    .out(["rev-list", "--objects", "--missing=print", head], { env: { GIT_DIR: scratch } })
+    .split("\n")
+    .filter((line) => line.startsWith("?"));
+  assert.ok(missing.length >= 2, "the blobs stay on the remote (partial clone)");
+});
+
+test("a submodule change is listed even under a global diff.ignoreSubmodules=all", (t) => {
+  const { sb, scratch } = setup(t);
+  sb.work(["checkout", "--quiet", "--detach", sb.baseSha()]);
+  sb.work(["update-index", "--add", "--cacheinfo", `160000,${"1".repeat(40)},vendor/sub`]);
+  sb.work(["commit", "--quiet", "-m", "bump submodule"]);
+  const head = sb.work(["rev-parse", "HEAD"]).stdout;
+  sb.work(["push", "--quiet", "origin", `${head}:refs/pull/6/head`]);
+  const globalConfig = join(sb.root, "runner-gitconfig");
+  writeFileSync(globalConfig, "[diff]\n\tignoreSubmodules = all\n");
+  const git = gitWith(sb, scratch, { GIT_CONFIG_GLOBAL: globalConfig });
+  assert.deepEqual(landingDiffFiles({ git, mergeBase: sb.baseSha(), headSha: head }), [
+    "vendor/sub",
+  ]);
+});
+
+test("a fetch past its ceiling is stopped and the read throws", (t) => {
+  const sb = createSandbox({ base: BASE });
+  t.after(() => sb.cleanup());
+  const scratch = sb.newDir("stalled.git");
+  // A remote that never answers: ext:: runs `sleep 30` as the transport.
+  const git = gitWith(sb, scratch, {
+    GIT_CONFIG_COUNT: "1",
+    GIT_CONFIG_KEY_0: "protocol.ext.allow",
+    GIT_CONFIG_VALUE_0: "always",
+  });
+  prepareRepo({ git, remoteUrl: "ext::sleep 30", filter: null });
+  const started = Date.now();
+  assert.throws(
+    () =>
+      landingDiffFiles({
+        git,
+        mergeBase: "a".repeat(40),
+        headSha: "b".repeat(40),
+        fetchTimeoutMs: 300,
+      }),
+    /landingDiffFiles: fetch of a{40} failed: .*ETIMEDOUT/
+  );
+  assert.ok(Date.now() - started < 10_000, "stopped at the ceiling, not after the 30 s");
 });

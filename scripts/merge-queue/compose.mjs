@@ -314,6 +314,12 @@ export function mergeTree(git, ours, theirs) {
   throw new Error(`git merge-tree failed (exit ${res.code}): ${res.stderr.trim().slice(0, 2000)}`);
 }
 
+/**
+ * Ceiling of each fetch landingDiffFiles runs: a stalled fetch would otherwise hold the tick in its
+ * eligibility phase. Past it git is stopped and the read throws (that source failed).
+ */
+export const LANDING_FETCH_TIMEOUT_MS = 120_000;
+
 /** Refs landingDiffFiles may fetch a missing commit from (fetched with no destination). */
 const LANDING_SOURCE_RE = /^refs\/(?:heads|pull)\/[A-Za-z0-9._/-]+$/;
 
@@ -329,16 +335,25 @@ const LANDING_SOURCE_RE = /^refs\/(?:heads|pull)\/[A-Za-z0-9._/-]+$/;
  * diff of this repository, where the compose repository's full partial fetch of the history took
  * minutes), which would graft a shallow boundary into a repository that merges. Fetched by SHA,
  * then from each of `sources` (refs such as refs/pull/<n>/head), always with no destination and
- * --no-write-fetch-head: no ref is written or moved. `--no-renames` lists a rename as its
- * deletion and its addition, so both names are judged, and no rename detection runs: the diff
- * reads trees only, never file contents. `-z` keeps unusual paths unquoted. GIT_NO_LAZY_FETCH:
- * an object still missing in a partial clone fails the read instead of being fetched one at a
- * time from the promisor remote.
- * Throws when a commit cannot be fetched or git fails.
- * @param {{git: Git, mergeBase: string, headSha: string, sources?: string[]}} input
+ * --no-write-fetch-head: no ref is written or moved; each fetch is stopped past `fetchTimeoutMs`
+ * (LANDING_FETCH_TIMEOUT_MS). The diff is the plumbing `git diff-tree -r`, which no user or
+ * runner configuration filters (the porcelain `git diff` drops a submodule change under
+ * diff.ignoreSubmodules=all). `--no-renames` lists a rename as its deletion and its addition, so
+ * both names are judged, and no rename detection runs: the diff reads trees only, never file
+ * contents. `-z` keeps unusual paths unquoted. GIT_NO_LAZY_FETCH: an object still missing in a
+ * partial clone fails the read instead of being fetched one at a time from the promisor remote.
+ * Throws when a commit cannot be fetched (a fetch past its ceiling included) or git fails.
+ * @param {{git: Git, mergeBase: string, headSha: string, sources?: string[],
+ *          fetchTimeoutMs?: number}} input
  * @returns {string[]}
  */
-export function landingDiffFiles({ git, mergeBase, headSha, sources = [] }) {
+export function landingDiffFiles({
+  git,
+  mergeBase,
+  headSha,
+  sources = [],
+  fetchTimeoutMs = LANDING_FETCH_TIMEOUT_MS,
+}) {
   if (!isSha(mergeBase) || !isSha(headSha)) {
     throw new Error("landingDiffFiles: expected the merge base and the head as SHAs");
   }
@@ -358,17 +373,21 @@ export function landingDiffFiles({ git, mergeBase, headSha, sources = [] }) {
     const found =
       present(sha) ||
       [sha, ...refs].some((source) => {
-        g.run([...fetchArgs, source], { allowFail: true });
+        try {
+          g.run([...fetchArgs, source], { allowFail: true, timeoutMs: fetchTimeoutMs });
+        } catch (err) {
+          throw new Error(`landingDiffFiles: fetch of ${source} failed: ${err.message}`);
+        }
         return present(sha);
       });
     if (!found) throw new Error(`landingDiffFiles: ${sha.slice(0, 12)} could not be fetched`);
   }
   const res = g.run(
-    ["diff", "--name-only", "--no-renames", "--no-ext-diff", "-z", mergeBase, headSha],
+    ["diff-tree", "-r", "--name-only", "--no-renames", "-z", mergeBase, headSha],
     noLazy
   );
   if (res.code !== 0) {
-    throw new Error(`git diff failed (exit ${res.code}): ${res.stderr.trim().slice(0, 500)}`);
+    throw new Error(`git diff-tree failed (exit ${res.code}): ${res.stderr.trim().slice(0, 500)}`);
   }
   return [...new Set(res.stdout.split("\0").filter(Boolean))];
 }

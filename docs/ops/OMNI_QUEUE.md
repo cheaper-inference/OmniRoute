@@ -565,8 +565,9 @@ changes 680) the tick completes the list, first source that holds:
    `<tip>...<head>`, with no cap), read in a scratch repository of its own,
    `landing-diff.git` next to the compose repository: the two commits are fetched shallow and
    blobless (`--depth=1`, partial clone), by SHA, with no destination ref, so nothing is
-   written to the compose repository. `--no-renames` lists both names of a rename. The list must
-   hold every file GitHub did list. Measured on #20981: 680 files in 2.2 s on an empty
+   written to the compose repository; each fetch is stopped after 120 s. The diff is the plumbing
+   `git diff-tree -r`, which no gitconfig filters (submodule changes included); `--no-renames`
+   lists both names of a rename. The list must hold every file GitHub did list. Measured on #20981: 680 files in 2.2 s on an empty
    repository, 2.7 MB fetched, no API request.
 2. **the PR's own file list** (`pulls/N/files`, up to 3,000 files), only when the base GitHub
    pinned the PR to (`base.sha`) is the merge base of the tip and the head: that list is then the
@@ -577,7 +578,10 @@ changes 680) the tick completes the list, first source that holds:
 The tick logs which source it used (`#N: GitHub cut the diff … 680 files read from the git
 diff`). When neither holds the surface counts as incomplete and the PR needs
 `protected-approved` (`protected-approval-missing`, detail `diff from the base tip
-incomplete`); the log line gives each refused source and why. `omni-queue why <PR>` has no
+incomplete`); the log line gives each refused source and why. In the re-read before landing, a
+git error (a failed or stalled fetch) that the PR's own list cannot stand in for fails the tick
+instead, and the next tick retries: a passing network error never refuses a green batch.
+`omni-queue why <PR>` has no
 scratch repository, so it completes the list from step 2 only. A comparison that
 cannot be read, or that GitHub made against another tip than the one just read, skips the PR for
 that tick (and fails the tick when it happens while a batch is re-read before landing).

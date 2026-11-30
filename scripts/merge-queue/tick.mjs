@@ -1787,7 +1787,7 @@ class Tick {
       now: this.now(),
     };
     for (const pr of prs) {
-      const snap = await this.snapshotPull(pr.n, { greenCheck: false });
+      const snap = await this.snapshotPull(pr.n, { greenCheck: false, readErrorsThrow: true });
       let why = null;
       let code = null;
       if (snap.merged) {
@@ -5144,9 +5144,14 @@ class Tick {
    * are listed ONCE (one github.listCheckRuns: the check runs and the check suites of the head,
    * both paginated) and serve both prGreenCheck and prChecks (eligibility.prCheckState of every
    * name in config.prChecksRequired); nothing is listed when neither needs them. The head's
-   * workflow runs are listed too, only when a gate is ambiguous (gateSuites).
+   * workflow runs are listed too, only when a gate is ambiguous (gateSuites). `readErrorsThrow`
+   * (revalidate): a git read error while completing a diff GitHub cut short throws instead of
+   * leaving the surface incomplete (github.readLandingFiles, fallback.gitErrorsThrow).
    */
-  async snapshotPull(number, { greenCheck = true, note = (line) => this.note(line) } = {}) {
+  async snapshotPull(
+    number,
+    { greenCheck = true, readErrorsThrow = false, note = (line) => this.note(line) } = {}
+  ) {
     const pull = await this.gh.getPull(number);
     const [manifest, timeline, headStatuses] = [
       await this.gh.listPullFileManifest(pull.number),
@@ -5165,6 +5170,8 @@ class Tick {
           gitFiles: (_tip, headSha, mergeBase) => this.landingDiffFiles(pull, mergeBase, headSha),
           pull,
           manifest,
+          // revalidate: a git read error fails the tick (retried next tick), never the batch
+          gitErrorsThrow: readErrorsThrow,
         })
       : null;
     if (landing?.via) {
