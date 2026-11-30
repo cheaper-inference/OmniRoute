@@ -100,14 +100,17 @@ export function verifyTarball(tarball) {
     "package/package.json",
     "package/bin/omniroute.mjs",
     "package/bin/reset-password.mjs",
+    "package/dist/open-sse/services/compression/compressionWorker.js",
+    "package/dist/open-sse/services/compression/package.json",
   ];
+  const distFiles = [...entries].filter((e) => e.startsWith("package/dist/"));
+  if (distFiles.length === 0)
+    throw new UsageError("tarball contains an empty dist/ — run the build first");
+
   const missing = requiredFiles.filter((entry) => !entries.has(entry));
   if (missing.length > 0)
     throw new UsageError(`tarball missing required entries: ${missing.join(", ")}`);
 
-  const distFiles = [...entries].filter((e) => e.startsWith("package/dist/"));
-  if (distFiles.length === 0)
-    throw new UsageError("tarball contains an empty dist/ — run the build first");
   return distFiles.length;
 }
 
