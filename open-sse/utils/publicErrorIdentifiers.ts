@@ -25,6 +25,7 @@ const SAFE_PUBLIC_ERROR_IDENTIFIERS = new Set([
   "all_targets_skipped",
   "antigravity_pool_busy",
   "antigravity_pre_response_timeout",
+  "antigravity_request_refused",
   "api_error",
   "auth_error",
   "authentication_error",
