@@ -1547,7 +1547,7 @@
     "unnamedWebhook": "Unnamed webhook",
     "url": "Endpoint URL",
     "events": "Events",
-    "allEvents": "All events",
+    "allEvents": "All standard events",
     "secret": "Secret",
     "secretPlaceholder": "Leave blank to auto-generate a secret",
     "secretEditPlaceholder": "Leave blank to keep the current secret",

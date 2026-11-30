@@ -1006,5 +1006,9 @@ export async function registerNodejs(): Promise<void> {
     ]);
   }
 
+  await import("@/lib/webhooks/webhookQueue")
+    .then(({ startWebhookDeliveryWorker }) => startWebhookDeliveryWorker())
+    .catch(() => console.warn("[STARTUP] Webhook delivery worker failed to start"));
+
   markServerReady();
 }
