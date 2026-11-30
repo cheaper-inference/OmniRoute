@@ -507,7 +507,7 @@ jobs:
           set -euo pipefail
           gh api -H "Accept: application/vnd.github.raw" \
             "repos/$GITHUB_REPOSITORY/contents/.github/workflows/ci.yml?ref=$MAIN_SHA" > "$RUNNER_TEMP/main-ci.yml"
-          SUITES=$(node scripts/ci/release-green-suite-matrix.mjs "$RUNNER_TEMP/main-ci.yml")
+          SUITES=$(node scripts/ci/release-green-suite-matrix.mjs < "$RUNNER_TEMP/main-ci.yml")
           echo "Main hosted suites: $SUITES"
           echo "suites=$SUITES" >> "$GITHUB_OUTPUT"
 
