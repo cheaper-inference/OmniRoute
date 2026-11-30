@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { getCachedSettings } from "@/lib/db/readCache";
+import { readRegisteredSettings } from "../utils/registeredSettingsReader.ts";
 import {
   OPENROUTER_ROUTING_SETTING,
   openRouterQuantizationsSchema,
@@ -69,7 +69,7 @@ function intersectQuantizations(
 }
 
 export async function readOpenRouterRouting() {
-  const settings = await getCachedSettings();
+  const settings = await readRegisteredSettings();
   return openRouterRoutingSchema.nullable().safeParse(settings[OPENROUTER_ROUTING_SETTING] ?? null);
 }
 
