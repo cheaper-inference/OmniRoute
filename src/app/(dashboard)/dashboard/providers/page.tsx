@@ -20,7 +20,6 @@ import {
   VIDEO_PROVIDER_IDS,
 } from "@/shared/constants/providers";
 import { partitionNoAuthEntriesByBlocked } from "@/shared/utils/noAuthProviders";
-import { SYSTEM_ONE_NODE_TYPE } from "@/shared/constants/systemOneProvider";
 import { buttonVariants } from "@omniroute/ui-kit/button";
 import { EmptyState as KitEmptyState } from "@omniroute/ui-kit/empty-state";
 import { SectionHeader } from "@omniroute/ui-kit/page-header";
@@ -66,10 +65,12 @@ const AddCompatibleProviderModal = dynamic(
   () => import("./components/AddCompatibleProviderModal"),
   { ssr: false }
 );
-const SystemOneNodeModal = dynamic(() => import("./components/SystemOneNodeModal"), {
-  ssr: false,
-});
 import { CategoryDot } from "./components/CategoryDot";
+import {
+  SystemOneNodeModal,
+  systemOneProviderCards,
+  toCompatibleProviderEntry,
+} from "./components/compatibleProviderEntries";
 const ProviderImportModals = dynamic(
   () => import("./components/ProviderImportModals").then((m) => m.ProviderImportModals),
   { ssr: false }
@@ -557,7 +558,6 @@ function ProvidersPageContent() {
   const compatibleProviders = compatibleProviderGroups.openai;
   const anthropicCompatibleProviders = compatibleProviderGroups.anthropic;
   const ccCompatibleProviders = compatibleProviderGroups.claudeCode;
-  const systemOneProviders = providerNodes.filter((node) => node.type === SYSTEM_ONE_NODE_TYPE);
 
   const effectiveProviderDisplayMode =
     providerDisplayMode === "configured" && connections.length === 0 ? "all" : providerDisplayMode;
@@ -749,41 +749,11 @@ function ProvidersPageContent() {
   );
 
   const compatibleProviderEntriesAll = [
-    ...systemOneProviders.map((node) => ({
-      providerId: node.id,
-      provider: {
-        id: node.id,
-        name: node.name,
-        color: "#2563EB",
-        textIcon: "SO",
-        iconUrl: node.iconUrl,
-      },
-      stats: getProviderStats(node.id, "apikey"),
-      displayAuthType: "compatible" as const,
-      toggleAuthType: "apikey" as const,
-    })),
-    ...compatibleProviders.map((provider) => ({
-      providerId: provider.id,
-      provider,
-      stats: getProviderStats(provider.id, "apikey"),
-      displayAuthType: "compatible" as const,
-      toggleAuthType: "apikey" as const,
-    })),
-    ...anthropicCompatibleProviders.map((provider) => ({
-      providerId: provider.id,
-      provider,
-      stats: getProviderStats(provider.id, "apikey"),
-      displayAuthType: "compatible" as const,
-      toggleAuthType: "apikey" as const,
-    })),
-    ...ccCompatibleProviders.map((provider) => ({
-      providerId: provider.id,
-      provider,
-      stats: getProviderStats(provider.id, "apikey"),
-      displayAuthType: "compatible" as const,
-      toggleAuthType: "apikey" as const,
-    })),
-  ];
+    ...systemOneProviderCards(providerNodes),
+    ...compatibleProviders,
+    ...anthropicCompatibleProviders,
+    ...ccCompatibleProviders,
+  ].map((provider) => toCompatibleProviderEntry(provider, getProviderStats));
   const compatibleProviderEntries = filterConfiguredProviderEntries(
     compatibleProviderEntriesAll,
     effectiveShowConfiguredOnly,

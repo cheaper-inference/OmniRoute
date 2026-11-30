@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { useDecollidedMigrationsDir } from "./helpers/decollidedMigrationsDir.ts";
+import { settleConnectionFollowUpsAfterEachTest } from "../helpers/connectionFollowUps.ts";
 
 useDecollidedMigrationsDir();
 process.env.API_KEY_SECRET ||= "systemone-custom-provider-test-secret";
@@ -62,6 +63,8 @@ async function registerConnection(provider: string, apiKey: string) {
   assert.ok(!payload.includes(apiKey));
   return (JSON.parse(payload) as { connection: { id: string } }).connection;
 }
+
+settleConnectionFollowUpsAfterEachTest();
 
 test("a registered System One alias forwards a typed decision using its own connection", async (t) => {
   await updateSettings({ requireLogin: false });
