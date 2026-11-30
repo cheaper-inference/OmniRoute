@@ -3,29 +3,35 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b113",
+    "batchId": "b114",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b113-fd6a632e3ae3",
-    "candidateSha": "fd6a632e3ae3b49b3a5af0f8e643274fd02d4e3c",
-    "baseSha": "90d1950b8e974891e8937ab0ed10b9f4e05a3947",
-    "treeSha": "f4fc6d3208c48d3a9a5d7c21500571f960bd5954",
+    "candidateRef": "omni-queue/release-v3.8.55/b114-61fc71098f63",
+    "candidateSha": "61fc71098f63d0917f596d86f1ab90c5a3d7b11d",
+    "baseSha": "fd6a632e3ae3b49b3a5af0f8e643274fd02d4e3c",
+    "treeSha": "b9d1ea84edc5430012a16a9abc43958f249f04c3",
     "prs": [
       {
-        "n": 21733,
-        "head": "9b2fe10f93bf8c8b8e91ec3556b41dc3421d56a4",
-        "title": "chore(ci): land the second omni-queue upgrade train (16 unit shards, parallel bisection, stacked batches, lean tick, block approval)",
+        "n": 21736,
+        "head": "8cfbf17368f72684af4e29870513463d641291e9",
+        "title": "chore(merge-queue): turn on the protected surface from the base, confirmed retries, parallel bisection and the lean tick",
         "author": "diegosouzapw",
-        "labeledAt": "2026-11-30T01:56:01Z"
+        "labeledAt": "2026-11-30T02:45:58Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-11-30T02:44:51.783Z",
+    "stage": "testing",
+    "startedAt": "2026-11-30T03:11:25.631Z",
     "attempts": 0,
     "bisect": null,
-    "lane": "hotfix",
-    "landAttempts": 1
+    "lane": "hotfix"
   },
   "baseChecks": [
+    {
+      "baseSha": "fd6a632e3ae3b49b3a5af0f8e643274fd02d4e3c",
+      "ref": "omni-queue/release-v3.8.55/b113-fd6a632e3ae3",
+      "status": "green",
+      "startedAt": "2026-11-30T02:44:51.783Z",
+      "signatures": []
+    },
     {
       "baseSha": "90d1950b8e974891e8937ab0ed10b9f4e05a3947",
       "ref": "omni-queue/release-v3.8.55/b112-90d1950b8e97",
@@ -88,13 +94,6 @@
       "status": "green",
       "startedAt": "2026-11-29T18:47:21.731Z",
       "signatures": []
-    },
-    {
-      "baseSha": "4058bd6b8320f1b7e297ec4a1b86bb070ff19af1",
-      "ref": "omni-queue/release-v3.8.55/b101-4058bd6b8320",
-      "status": "green",
-      "startedAt": "2026-11-29T17:50:56.651Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -119,52 +118,15 @@
     }
   },
   "counters": {
-    "batchSeq": 113,
-    "ciRuns": 119,
-    "landedPrs": 151,
-    "landedBatches": 59,
+    "batchSeq": 114,
+    "ciRuns": 120,
+    "landedPrs": 152,
+    "landedBatches": 60,
     "redBatches": 24,
     "bisections": 8,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-11-27T15:49:08.714Z",
-      "type": "landed",
-      "batchId": "b67",
-      "prs": [
-        21331
-      ],
-      "sha": "b15b2ee6ac0f57af254be4a3cc60ba8a6cc9a523",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46028161049"
-    },
-    {
-      "at": "2026-11-27T15:49:26.216Z",
-      "type": "batch-started",
-      "batchId": "b68",
-      "prs": [
-        21352,
-        21345
-      ],
-      "sha": "490e5651c3c589b7bbf376f342f6a3e9160c173b",
-      "detail": "bisect of b64: 2 PR(s) on b15b2ee6ac0f",
-      "labeledAt": {
-        "21345": "2026-11-27T04:28:45Z",
-        "21352": "2026-11-27T04:28:36Z"
-      },
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46028161049"
-    },
-    {
-      "at": "2026-11-27T17:33:16.545Z",
-      "type": "checks-green",
-      "batchId": "b68",
-      "prs": [
-        21352,
-        21345
-      ],
-      "sha": "490e5651c3c589b7bbf376f342f6a3e9160c173b",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46042704639"
-    },
     {
       "at": "2026-11-27T17:33:33.008Z",
       "type": "land-blessed",
@@ -2853,13 +2815,46 @@
       ],
       "sha": "fd6a632e3ae3b49b3a5af0f8e643274fd02d4e3c",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46344724218"
+    },
+    {
+      "at": "2026-11-30T03:07:35.670Z",
+      "type": "land-blessed",
+      "batchId": "b113",
+      "prs": [
+        21733
+      ],
+      "sha": "fd6a632e3ae3b49b3a5af0f8e643274fd02d4e3c",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46344724218"
+    },
+    {
+      "at": "2026-11-30T03:07:38.300Z",
+      "type": "landed",
+      "batchId": "b113",
+      "prs": [
+        21733
+      ],
+      "sha": "fd6a632e3ae3b49b3a5af0f8e643274fd02d4e3c",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46344724218"
+    },
+    {
+      "at": "2026-11-30T03:11:28.681Z",
+      "type": "batch-started",
+      "batchId": "b114",
+      "prs": [
+        21736
+      ],
+      "sha": "61fc71098f63d0917f596d86f1ab90c5a3d7b11d",
+      "detail": "1 PR(s) on fd6a632e3ae3; lane hotfix",
+      "labeledAt": {
+        "21736": "2026-11-30T02:45:58Z"
+      },
+      "kind": "root",
+      "lane": "hotfix",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46344724218"
     }
   ],
-  "updatedAt": "2026-11-30T03:07:32.390Z",
+  "updatedAt": "2026-11-30T03:11:30.565Z",
   "batchWindow": 8,
-  "laneStreak": 1,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-11-30T03:07:32.390Z"
-  }
+  "laneStreak": 2
 }
