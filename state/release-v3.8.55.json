@@ -46,7 +46,7 @@
         "labeledAt": "2026-11-30T15:55:36Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-11-30T17:22:59.774Z",
     "attempts": 1,
     "bisect": {
@@ -95,7 +95,8 @@
       "steps": 0,
       "hang": false
     },
-    "timedOutRuns": 1
+    "timedOutRuns": 1,
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -200,24 +201,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-11-29T20:51:22.070Z",
-      "type": "checks-green",
-      "batchId": "b103",
-      "prs": [
-        21460,
-        21452,
-        21425
-      ],
-      "sha": "d125512f8f740499596b738fc7d952026890f3eb",
-      "detail": "green after re-running Gate / Quality, Fast Quality Gates (flaky)",
-      "afterRerun": true,
-      "rerunChecks": [
-        "Gate / Quality",
-        "Fast Quality Gates"
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46308532357"
-    },
     {
       "at": "2026-11-29T20:51:39.884Z",
       "type": "land-blessed",
@@ -3365,8 +3348,26 @@
       "sha": "e4df69b4815ae97674f8b8193a626c439cf4f81b",
       "detail": "retry 1/1: all 1 failure(s) are infrastructure (1 aggregate gate failure(s) ignored)",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46472598845"
+    },
+    {
+      "at": "2026-11-30T17:44:28.570Z",
+      "type": "checks-green",
+      "batchId": "b156-r1",
+      "prs": [
+        20981,
+        21781,
+        21788,
+        21791,
+        21794
+      ],
+      "sha": "e4df69b4815ae97674f8b8193a626c439cf4f81b",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46476602223"
     }
   ],
-  "updatedAt": "2026-11-30T17:23:32.715Z",
-  "batchWindow": 8
+  "updatedAt": "2026-11-30T17:44:54.654Z",
+  "batchWindow": 8,
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-11-30T17:44:54.654Z"
+  }
 }
