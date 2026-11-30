@@ -37,6 +37,7 @@ import { estimateTokens } from "@omniroute/open-sse/services/contextManager.ts";
 import { getCodexPlanType } from "@omniroute/open-sse/services/codexPlanEligibility.ts";
 import { getCombo, getModelInfo } from "../services/model";
 import { stripContextWindowSuffix } from "@omniroute/open-sse/services/model.ts";
+import { parseModelServiceTier } from "@omniroute/open-sse/utils/modelServiceTier.ts";
 import { resolveBareModelToConnectionDefault } from "@omniroute/open-sse/services/model.ts";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { trustedInternalTestMark } from "@omniroute/open-sse/utils/selfHop.ts";
@@ -781,7 +782,9 @@ async function handleAdmittedChat(
 
   // Pipeline: API key policy enforcement (model restrictions + budget limits)
   telemetry.startPhase("policy");
-  const policy = await enforceApiKeyPolicy(request, modelStr, DEFER_METERED_BUDGET);
+  const tierModifier = parseModelServiceTier(modelStr);
+  const policyModel = tierModifier && !(await getCombo(modelStr)) ? tierModifier.model : modelStr;
+  const policy = await enforceApiKeyPolicy(request, policyModel, DEFER_METERED_BUDGET);
   if (policy.rejection) {
     log.warn(
       "POLICY",
