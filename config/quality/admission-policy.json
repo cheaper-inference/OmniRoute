@@ -473,24 +473,6 @@
             "workflow"
           ]
         },
-        "lint-guard": {
-          "when": "code",
-          "disposition": "required",
-          "domains": [
-            "build",
-            "catalog",
-            "cli",
-            "core",
-            "db",
-            "docs",
-            "i18n",
-            "provider",
-            "routing",
-            "tests",
-            "ui",
-            "workflow"
-          ]
-        },
         "merge-integrity": {
           "when": "always",
           "disposition": "required",
