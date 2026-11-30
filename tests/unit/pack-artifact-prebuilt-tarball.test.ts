@@ -63,6 +63,7 @@ function completePackageFiles(overrides: Record<string, string | Buffer | null> 
     "dist/BUILD_SHA": `${HEAD_SHA}\n`,
   };
   for (const required of PACK_ARTIFACT_REQUIRED_PATHS) files[required] ??= "";
+  files["dist/open-sse/services/compression/package.json"] = '{"type":"module"}';
   for (const closurePath of MCP_CLOSURE) files[closurePath] ??= "";
   for (const [relative, content] of Object.entries(overrides)) {
     if (content === null) delete files[relative];
