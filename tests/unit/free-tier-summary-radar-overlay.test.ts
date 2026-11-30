@@ -416,3 +416,27 @@ test("a gated overlay entry lands in gatedRecurringTokens, never in the steady h
     "the gated pool must not move the steady headline"
   );
 });
+
+// --- catalog rows with eligibility gates keep them on the overlay path -------
+
+test("a catalog row gated behind a card stays out of the steady headline when the overlay answers", async () => {
+  // Aion's daily allowance needs card verification (plan 05, W02): the catalog row carries
+  // gates: ["card"], which the Radar feed does not repeat. The overlay must keep it gated.
+  const gatedRows = FREE_MODEL_BUDGETS.filter(
+    (m) => (m.gates?.length ?? 0) > 0 && m.monthlyTokens > 0 && m.freeType !== "discontinued"
+  );
+  assert.ok(gatedRows.length > 0, "the shipped catalog has at least one gated recurring row");
+  resetState();
+  setFeatureFlagOverride("RADAR_ENABLED", "true");
+  seedCache("community");
+
+  const body = await getBody(false);
+  const baseline = computeFreeModelTotals();
+
+  assert.equal(body.catalogSource, "radar-overlay");
+  assert.equal(body.gatedRecurringTokens, baseline.gatedRecurringTokens);
+  assert.equal(
+    body.steadyRecurringTokens,
+    (baseline.steadyRecurringTokens as number) + OVERLAY_TOKENS
+  );
+});

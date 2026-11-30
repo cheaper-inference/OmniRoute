@@ -31,6 +31,18 @@ const HARD_STOP_BY_KEY = new Map(
 );
 
 /**
+ * Eligibility gates (`card`, `phone`, …) live on the catalog row, and the Radar feed does
+ * not carry them, so they are read back from the baseline entry. Without them a gated
+ * recurring row served through the overlay would count in the steady headline.
+ */
+const GATES_BY_KEY = new Map(
+  FREE_MODEL_BUDGETS.filter((m) => m.gates !== undefined).map((m) => [
+    `${m.provider}:${m.modelId}`,
+    m.gates,
+  ])
+);
+
+/**
  * Project a merged catalog entry back onto the response's `FreeModelBudget`
  * shape: the overlay's extra fields (origin, provenance, capabilities…) stay
  * internal, so the published contract is identical whichever source answered.
@@ -48,6 +60,7 @@ function toBudgetEntry(entry: MergedEntry): FreeModelBudget & { enabled?: boolea
     trainsOnPrompts: entry.trainsOnPrompts,
     eligibilityGate: entry.eligibilityGate,
     hardStopGuaranteed: HARD_STOP_BY_KEY.get(`${entry.provider}:${entry.modelId}`),
+    gates: GATES_BY_KEY.get(`${entry.provider}:${entry.modelId}`),
     enabled: entry.enabled,
   };
 }
