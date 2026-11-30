@@ -3,8 +3,8 @@
 // six PRs said "no prefix green; the culprit is within #20885, #21696"; #20885 alone went green
 // and landed (b136), and the queue still spent b137 (~12 min of CI) on #21696 alone to confirm
 // what the two runs already proved. With elimination, a red that was deterministic (a check of
-// config.deterministicChecks that failed in a step of its own, or a test confirmed by M11) plus
-// green landings of every other PR of that red set, each on the tip the one before left, blame
+// config.deterministicChecks that failed in a step of its own; never a test M11 saw fail twice,
+// whose two runs shared one runner) plus green landings of every other PR of that red set, each on the tip the one before left, blame
 // the PR left alone without a run. With suspectFirst, a known-red range of 2-3 PRs whose suspect
 // (M14) is named tests the other PRs first, so the suspect falls out by elimination. Both off:
 // today's history, cycles and runs.
@@ -21,7 +21,8 @@ import {
   dropStaleParallelFields,
   validateState,
 } from "../../../scripts/merge-queue/contracts.mjs";
-import { BASE, createHarness, fakeSha } from "./helpers/tick-fakes.mjs";
+import * as realChecks from "../../../scripts/merge-queue/checks.mjs";
+import { BASE, REPOSITORY, createHarness, fakeSha } from "./helpers/tick-fakes.mjs";
 
 const BASE0 = fakeSha("base-0");
 const LINT = "Lint";
@@ -168,7 +169,7 @@ const SUSPECTS = [
 // ─────────────────────────────── pure functions ───────────────────────────────
 
 const SHA_T = fakeSha("tip-T");
-const red = {
+const redSet = {
   prs: [pr(1), pr(2), pr(3)],
   batchId: "b7",
   candidateSha: fakeSha("c7"),
@@ -176,9 +177,9 @@ const red = {
 };
 
 test("redProofOf: only a deterministic red is a proof", () => {
-  assert.equal(redProofOf(red, []), null);
-  assert.equal(redProofOf(red, undefined), null);
-  assert.deepEqual(redProofOf(red, [LINT]), {
+  assert.equal(redProofOf(redSet, []), null);
+  assert.equal(redProofOf(redSet, undefined), null);
+  assert.deepEqual(redProofOf(redSet, [LINT]), {
     prs: [1, 2, 3],
     batchId: "b7",
     sha: fakeSha("c7"),
@@ -190,7 +191,7 @@ test("redProofOf: only a deterministic red is a proof", () => {
 });
 
 test("eliminates: the other PRs landed green on the proof's chain, the tip it left", () => {
-  const proof = redProofOf(red, [LINT]);
+  const proof = redProofOf(redSet, [LINT]);
   const tip1 = fakeSha("tip-1");
   const tip2 = fakeSha("tip-2");
   const once = proofAfterGreen(proof, { batchId: "b8", prs: [pr(1)], baseSha: SHA_T }, tip1);
@@ -206,7 +207,7 @@ test("eliminates: the other PRs landed green on the proof's chain, the tip it le
   assert.equal(proofAfterGreen(once, { batchId: "b9", prs: [pr(2)], baseSha: SHA_T }, tip2), null);
   assert.equal(proofAfterGreen(once, { batchId: "b9", prs: [pr(9)], baseSha: tip1 }, tip2), null);
   // red alone: its own red prefix, on the same tip
-  const alone = redProofOf({ ...red, prs: [pr(3)] }, [LINT]);
+  const alone = redProofOf({ ...redSet, prs: [pr(3)] }, [LINT]);
   assert.equal(eliminates(alone, pr(3), SHA_T), true);
   assert.equal(eliminates(null, pr(3), SHA_T), false);
 });
@@ -383,4 +384,168 @@ test("state: a malformed redProof is refused, and dropped on load", async () => 
   const loaded = dropStaleParallelFields(flight);
   assert.deepEqual(loaded.dropped, ["inFlight.bisect.redProof"]);
   assert.equal(loaded.state.inFlight.bisect.redProof, undefined);
+});
+
+// ─────────────────────────────── review cases ───────────────────────────────
+
+/** A run that failed twice in its job, as scripts/ci/run-tests-with-retry.mjs reports it (M11). */
+const CONFIRMED = {
+  retried: true,
+  exitCode: 1,
+  failedFiles: ["tests/unit/a.test.ts"],
+  verdict: "confirmed",
+  failedTwice: [{ file: "tests/unit/a.test.ts", name: "a", line: 3, column: 1 }],
+  passedOnRetry: [],
+  failedOnRetryOnly: [],
+  unproven: [],
+};
+const CONFIRMED_LOG = [
+  "2026-11-29T11:59:30.0000000Z ##[error]tests/unit/a.test.ts › a",
+  `2026-11-29T12:00:00.0000000Z [test-retry] result: ${JSON.stringify(CONFIRMED)}`,
+  "##[error]Process completed with exit code 1.",
+].join("\n");
+const FAILED_TWICE = {
+  path: ".github",
+  title: "Test failed twice",
+  message: "tests/unit/a.test.ts › a",
+  level: "failure",
+};
+
+/**
+ * Batch #1, #2, #3 with no broken PR; the root batch's unit job fails a.test.ts twice on one
+ * runner (a port held by an orphan process), so M11 confirms it and skips the re-run. Every later
+ * candidate runs on a new runner and is green.
+ */
+async function runnerFault(elimination) {
+  const h = createHarness({ mode: "live", flakyReruns: 1 });
+  h.deps.modules = { ...h.modules, checks: realChecks };
+  h.config.deterministicChecks = [LINT];
+  h.config.confirmedRetryChecks = ["Unit Tests"];
+  h.config.batch = { ...h.config.batch, startSize: 3, maxSize: 3 };
+  h.config.parallel = { prefixes: 3, elimination };
+  await greenBase(h);
+  [1, 2, 3].forEach((n, i) => h.addPr(n, { minute: i + 1 }));
+  await h.tick();
+  const f = (await h.state()).inFlight;
+  assert.deepEqual(nums(f.prs), [1, 2, 3]);
+  h.clock.advance(1);
+  const at = h.clock.now();
+  const suite = h.workflowRun(f.candidateSha, { headBranch: f.candidateRef, event: "push" });
+  h.gh.workflowRuns.at(-1).conclusion = "failure";
+  const job = (name, conclusion) => {
+    const id = h.world.runSeq++;
+    return {
+      id,
+      name,
+      status: "completed",
+      conclusion,
+      startedAt: at,
+      completedAt: at,
+      htmlUrl: `https://github.com/${REPOSITORY}/actions/runs/1/job/${id}`,
+      appSlug: "github-actions",
+      output: { title: null, summary: null, text: null },
+      checkSuiteId: suite,
+    };
+  };
+  const unit = job("Unit Tests (3/8)", "failure");
+  h.gh.annotations.set(unit.id, [FAILED_TWICE]);
+  h.gh.jobLogs.set(unit.id, CONFIRMED_LOG);
+  const others = h.config.requiredChecks.filter((n) => n !== "Gate / CI");
+  h.gh.checkRuns.set(f.candidateSha, [
+    unit,
+    job("Gate / CI", "failure"),
+    ...others.map((n) => job(n, "success")),
+  ]);
+  h.clock.advance(1);
+  h.ranShas = new Set([f.candidateSha]);
+  let state = await step(h);
+  for (let i = 0; i < 20 && (state.inFlight || state.round); i++) state = await step(h);
+  return { h, state };
+}
+
+test("a red M11 confirmed (failed twice on one runner) is no proof: #3 runs alone and lands", async () => {
+  for (const elimination of [false, true]) {
+    const { h, state } = await runnerFault(elimination);
+    assert.ok(
+      state.history.some((e) => /re-run skipped/.test(e.detail ?? "")),
+      "M11 skipped the re-run"
+    );
+    assert.equal(state.history.find((e) => e.type === "bisect-split")?.prs.length, 3);
+    assert.deepEqual(culpritsOf(state), [], `nobody blamed (elimination ${elimination})`);
+    assert.ok(composed(h).includes("3"), "#3 ran alone on a new runner");
+    assert.deepEqual(merged(h), [1, 2, 3]);
+  }
+});
+
+test("a landing from outside the red set (a hotfix merged by another path) drops the proof", async () => {
+  // The queue lands nothing else while a bisection runs (no stacked link on a segment, the lanes
+  // wait for the candidate in flight): a foreign landing is a merge by another path.
+  const h = await queued(B127, { elimination: true });
+  h.addPr(99, { minute: 99 });
+  let hotfix = null;
+  const { state } = await measure(h, INNOCENTS, {
+    hook: (s) => {
+      if (hotfix || nums(s.inFlight?.prs ?? []).join() !== String(INNOCENT)) return;
+      // #99 (a hotfix) lands on the tip the proof expects, before #20885 does
+      const tip = h.gh.branches.get(BASE);
+      hotfix = fakeSha("hotfix-99");
+      h.world.compositions.set(hotfix, { baseSha: tip, trailerBaseSha: tip, prs: [99], heads: [] });
+      h.gh.pulls.get(99).labels = [];
+      Object.assign(h.gh.pulls.get(99), { state: "closed", merged: true });
+      h.world.baseMovesOnLand = hotfix;
+    },
+  });
+  assert.ok(hotfix, "the hotfix landed while #20885 was in flight");
+  assert.ok(!eliminated(state).includes(B), "#21696 not blamed by elimination");
+  assert.ok(composed(h).includes(String(B)), "#21696 alone ran on the tip holding the hotfix");
+  assert.ok(culpritsOf(state).includes(B), "and was found by its own red run");
+  // the pure rule: a green landing that holds a PR outside the red set breaks the chain
+  const proof = redProofOf(redSet, [LINT]);
+  const withHotfix = { batchId: "b8", prs: [pr(1), pr(99)], baseSha: SHA_T };
+  assert.equal(proofAfterGreen(proof, withHotfix, fakeSha("tip-1")), null);
+});
+
+test("option turned off with a proof stored, then on again: never a stale elimination", async () => {
+  // on → off while #20885 (the proof's last innocent) is in flight → on again
+  const h = await queued(B127, { elimination: true });
+  let phase = "on";
+  const { state } = await measure(h, INNOCENTS, {
+    hook: (s) => {
+      if (phase === "off") {
+        phase = "on again";
+        h.config.parallel.elimination = true;
+      }
+      if (phase !== "on" || nums(s.inFlight?.prs ?? []).join() !== String(INNOCENT)) return;
+      assert.ok(s.inFlight.bisect.redProof, "a proof is stored");
+      phase = "off";
+      h.config.parallel.elimination = false;
+    },
+  });
+  assert.equal(phase, "on again");
+  assert.ok(!eliminated(state).includes(B), "off at that tick: #21696 not eliminated");
+  assert.ok(composed(h).includes(String(B)), "#21696 alone ran");
+  assert.deepEqual(
+    culpritsOf(state).sort((a, b) => a - b),
+    [A, B, B2]
+  );
+  assert.deepEqual(eliminated(state), [B2], "on again: a fresh proof eliminates #21700");
+
+  // off while the round over #20885, #21696 is decided (no proof stored), then on
+  const late = await queued(B127, { elimination: false });
+  let switched = false;
+  const after = await measure(late, INNOCENTS, {
+    hook: (s) => {
+      if (switched || nums(s.inFlight?.prs ?? []).join() !== String(INNOCENT)) return;
+      assert.equal(s.inFlight.bisect.redProof, undefined, "no proof was stored while off");
+      switched = true;
+      late.config.parallel.elimination = true;
+    },
+  });
+  assert.ok(switched);
+  assert.ok(!eliminated(after.state).includes(B), "no proof for #20885, #21696: #21696 ran");
+  assert.ok(composed(late).includes(String(B)));
+  assert.deepEqual(
+    culpritsOf(after.state).sort((a, b) => a - b),
+    [A, B, B2]
+  );
 });

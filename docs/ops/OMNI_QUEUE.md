@@ -1987,10 +1987,13 @@ That rule guards against a flaky red blaming an innocent PR. With `parallel.elim
 is waived only when the proof cannot be a flake and the tree is the one that was red:
 
 - **The red is deterministic.** A check of `deterministicChecks` that failed in a step of its own
-  (a lint, a ratchet: a re-run cannot change it), or a test job whose failed tests failed twice in
-  the job (`confirmedRetryChecks`, M11). The candidate's red is read as `onRed` reads it; a round
-  prefix's red is read the same way. A red that timed out, failed on infrastructure or only on
-  other checks is no proof.
+  (a lint, a ratchet: a re-run cannot change it), read on the candidate and on a round prefix the
+  same way. A test that failed twice in its job (`confirmedRetryChecks`, M11) is **not** a proof:
+  both runs shared one runner, and a fault of that runner (a port held by an orphan process, a
+  full disk) fails them both. M11 skips the re-run only because the bisection still runs each PR
+  on a new runner; elimination would skip exactly that run, so a red confirmed by M11 alone keeps
+  the PR's own run. A red that timed out, failed on infrastructure or only on other checks is no
+  proof either.
 - **Nothing else reached the tip.** The proof (`inFlight.bisect.redProof`) starts at the tip the
   red set was composed on. Each green landing of PRs of that set, composed on the tip the proof
   expects, moves it on; any other landing, a tip that moved for another reason, a newer red or a
@@ -2005,8 +2008,11 @@ b10 (#20885); #21696 on … rebuilds that set, no run of its own"). Anything els
 proof whose chain broke, a PR of the set not landed) composes the PR alone as before.
 
 M6 left this run in on purpose: a prefix verdict was read as a hint. It is safe now because the
-two conditions remove both ways it could blame an innocent PR: a flaky red (the red must be
-deterministic) and a different tree (the tip must hold exactly the rest of the red set).
+two conditions remove both ways it could blame an innocent PR: a flaky red or a faulty runner (the
+red must come from `deterministicChecks`) and a different tree (the tip must hold exactly the
+rest of the red set). The queue never lands anything else while a bisection runs (a stacked link
+or a hotfix waits for it), so a landing from outside the set is a merge by another path: the tip
+no longer matches and the proof is dropped.
 
 ## Suspect-first order (`parallel.suspectFirst`)
 

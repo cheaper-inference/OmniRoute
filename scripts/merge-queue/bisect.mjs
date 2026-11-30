@@ -345,8 +345,10 @@ function finish(bisect, next, { land, culprit, culprits, landed }) {
 // that narrowed the range cannot have been a flake and the tree the PR would be tested on is the
 // tree that was red:
 //  - the red verdict is DETERMINISTIC: a check of config.deterministicChecks that failed in a step
-//    of its own (a lint, a ratchet: a re-run cannot change it), or a test job whose failed tests
-//    failed twice in the job (M11). A flaky, timed-out or infrastructure red is never a proof;
+//    of its own (a lint, a ratchet: a re-run cannot change it). A test that failed twice in its
+//    job (M11) is NOT a proof: both runs shared one runner, and a fault of that runner fails them
+//    both; M11 is safe only because the bisection still runs each PR on a new runner. A flaky,
+//    timed-out or infrastructure red is never a proof either;
 //  - every other PR of that red set landed green afterwards, each landing composed on the tip
 //    the one before it left, starting from the tip the red set was composed on. The tip then holds
 //    the red set minus the PR, and nothing else new: composing the PR on it rebuilds the red set.

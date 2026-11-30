@@ -3135,6 +3135,8 @@ class Tick {
       failedSteps: this.failedSteps,
       annotations,
     });
+    // config.parallel.elimination: only these may prove a red set (never the M11 retry below).
+    const listedDeterministic = deterministic;
     // M11: a test job that already ran its failed files again, and saw each fail again.
     if (!deterministic.length && this.rerunApplies(f, verdict)) {
       deterministic = await this.confirmedRetryFailures(f, failures, signatures, annotations);
@@ -3143,8 +3145,10 @@ class Tick {
       ? await this.rerunFailed(f, failures, verdict)
       : { wait: false, skipped: this.rerunSkipped(f, verdict, deterministic) };
     if (rerun.wait) return; // nothing classified yet: the candidate's runs have not concluded
-    // config.parallel.elimination: a deterministic red proves this candidate's PRs red (onPrRed).
-    this.redDeterministic = { ref: f.candidateRef, checks: deterministic };
+    // config.parallel.elimination: a red of config.deterministicChecks proves this candidate's PRs
+    // red (onPrRed). An M11 confirmed retry never does: its two runs shared one runner, and only
+    // the run of the PR alone on a new runner rules out a fault of that runner.
+    this.redDeterministic = { ref: f.candidateRef, checks: listedDeterministic };
     // A batch red again after its failed jobs were re-run is the same red batch: counted once.
     if (!f.rerun) this.s.counters.redBatches += 1;
     const noRerun = rerun.refused ? `re-run refused (${rerun.refused})` : rerun.skipped;
@@ -4235,23 +4239,23 @@ class Tick {
   }
 
   /**
-   * The checks of round prefix `probe` that failed deterministically (`failures`, its red
-   * runs): classify.deterministicFailures, else the confirmed retry of M11 (confirmedRetryFailures),
-   * as onRed reads a red candidate. [] = no proof.
+   * The checks of a round prefix that failed deterministically (`failures`, its red runs):
+   * classify.deterministicFailures over config.deterministicChecks only. Never the confirmed
+   * retry of M11: both of its runs were on the same runner, and a fault of that runner (a port held
+   * by an orphan process, a full disk) fails them both; the PR's own run on a new runner is what
+   * rules that out, and elimination would skip it. [] = no proof.
    */
-  async probeDeterministic(probe, failures) {
+  async probeDeterministic(failures) {
     if (!failures.length) return [];
     const annotations = await this.annotationsFor(failures);
     const signatures = this.m.classify.extractSignatures(failures, annotations);
-    const checks = classifyModule.deterministicFailures({
+    return classifyModule.deterministicFailures({
       failures,
       signatures,
       checks: this.config.deterministicChecks,
       failedSteps: this.failedSteps,
       annotations,
     });
-    if (checks.length) return checks;
-    return this.confirmedRetryFailures(probe, failures, signatures, annotations);
   }
 
   /**
@@ -4477,7 +4481,7 @@ class Tick {
       }
       // config.parallel.elimination: a red prefix that failed deterministically is a proof.
       if (probe.status === "red" && this.eliminationOn()) {
-        probe.deterministic = await this.probeDeterministic(probe, verdict.failures ?? []);
+        probe.deterministic = await this.probeDeterministic(verdict.failures ?? []);
       }
       const failed = (verdict.failures ?? []).map((run) => run.name);
       const advisory = verdict.advisoryFailures ?? [];
