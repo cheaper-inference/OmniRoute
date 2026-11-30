@@ -20,10 +20,12 @@ interface DbLike {
  * ONLY for non-structural patches on registry providers; a compatible node's
  * providerSpecificData can carry model lists and must go through
  * `updateProviderConnection()` so the catalog sees them.
+ * A patch function can compare the stored values and return null to skip the update.
  */
 export async function mergeConnectionProviderSpecificData(
   id: string,
-  patch: Record<string, unknown>
+  patch:
+    Record<string, unknown> | ((current: Record<string, unknown>) => Record<string, unknown> | null)
 ): Promise<void> {
   const db = getDbInstance() as unknown as DbLike;
   // Transaction so a concurrent merge cannot lose a key: the SELECT and
@@ -34,10 +36,13 @@ export async function mergeConnectionProviderSpecificData(
       .get(id);
     if (!row) return;
 
-    const existing = parseProviderSpecificData(
-      (row as { provider_specific_data?: unknown }).provider_specific_data
-    );
-    const merged = { ...existing, ...patch };
+    const existing =
+      parseProviderSpecificData(
+        (row as { provider_specific_data?: unknown }).provider_specific_data
+      ) ?? {};
+    const changes = typeof patch === "function" ? patch(existing) : patch;
+    if (!changes) return;
+    const merged = { ...existing, ...changes };
     // A patch carrying a declared secret field in plaintext (a quota fetcher refreshing
     // a console cookie, an executor minting a bearer) is enveloped exactly like a
     // full-row write; values already stored as envelopes are left as they are.

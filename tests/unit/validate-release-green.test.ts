@@ -421,8 +421,14 @@ test("hosted unit jobs use the native CI budget in both observer matrices", asyn
       readFileSync(new URL(`../../.github/workflows/${file}`, import.meta.url), "utf8")
     ) as Workflow;
 
-  const unitBudget = readWorkflow("ci.yml").jobs["test-unit"]["timeout-minutes"];
-  assert.equal(typeof unitBudget, "number");
+  // ci.yml gives a pull request the minutes of its coverage shadow steps ("… && 42 || 35"); every
+  // other event, the observer's included, gets the number after the last "|| ".
+  const rawBudget = readWorkflow("ci.yml").jobs["test-unit"]["timeout-minutes"];
+  const unitBudget =
+    typeof rawBudget === "number"
+      ? rawBudget
+      : Number(String(rawBudget).split(" || ").pop()?.replace(" }}", ""));
+  assert.ok(Number.isInteger(unitBudget), String(rawBudget));
   const observer = readWorkflow("nightly-release-green.yml");
   const expected = "${{ matrix.script == 'test:unit:ci:shard' && " + unitBudget + " || 30 }}";
   for (const job of ["suites", "main-suites"]) {

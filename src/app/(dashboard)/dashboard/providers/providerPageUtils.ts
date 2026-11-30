@@ -308,6 +308,14 @@ type GetProviderStats = (
   authType: ProviderEntry["toggleAuthType"]
 ) => ProviderStatsSnapshot;
 
+export function getLatestProviderConnectionError<T extends { lastErrorAt?: string | null }>(
+  errorConnections: T[]
+): T | undefined {
+  return errorConnections.sort(
+    (a, b) => new Date(b.lastErrorAt || 0).getTime() - new Date(a.lastErrorAt || 0).getTime()
+  )[0];
+}
+
 function getProviderSortLabel<TProvider>(entry: ProviderEntry<TProvider>): string {
   const provider = entry.provider as Record<string, unknown>;
   const name = typeof provider.name === "string" ? provider.name : "";
