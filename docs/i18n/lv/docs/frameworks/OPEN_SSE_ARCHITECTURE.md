@@ -490,7 +490,7 @@ Tas apstrādā:
 
 | Fails                          | Mērķis                                                                    |
 | ------------------------------ | ------------------------------------------------------------------------- |
-| `providerRegistry.ts`          | Tērzēšanas modeļa reģistrs, izmantojot 394 pakalpojumu sniedzēju katalogu |
+| `providerRegistry.ts`          | Tērzēšanas modeļa reģistrs, izmantojot 395 pakalpojumu sniedzēju katalogu |
 | `providerModels.ts`            | Modeļu aizstājvārdi, formātu kartēšana                                    |
 | `constants.ts`                 | Taimauti, ierobežojumi, statusa kodi                                      |
 | `defaultThinkingSignature.ts`  | Noklusējuma Claude domāšanas paraksts                                     |

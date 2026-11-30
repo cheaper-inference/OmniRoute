@@ -3,7 +3,8 @@
 // `npm ci`), so the file is ALSO validated here with Zod, and both validators must agree on a
 // battery of mutated configs (differential test).
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { posix } from "node:path";
 import test from "node:test";
 import { z } from "zod";
 import {
@@ -14,7 +15,11 @@ import {
   loadConfig,
   validateConfig,
 } from "../../../scripts/merge-queue/config.mjs";
-import { APPROVAL_CONTEXTS, matchesGlob } from "../../../scripts/merge-queue/contracts.mjs";
+import {
+  APPROVAL_CONTEXTS,
+  isProtectedPath,
+  matchesGlob,
+} from "../../../scripts/merge-queue/contracts.mjs";
 
 const raw = JSON.parse(readFileSync(DEFAULT_CONFIG_PATH, "utf8"));
 
@@ -76,10 +81,19 @@ const ConfigSchema = z
         // optional: the batch size adapts (a window from startSize, between minSize and maxSize)
         adaptive: z.boolean().default(false),
         startSize: z.number().int().optional(),
+        // optional: the window never shrinks below it (from minSize to startSize)
+        windowFloor: z.number().int().optional(),
+        // optional: what a red root batch does to the window
+        onRed: z.enum(["halve", "step"]).default("halve"),
       })
       .refine((b) => b.minSize <= b.maxSize)
       .refine(
         (b) => b.startSize === undefined || (b.minSize <= b.startSize && b.startSize <= b.maxSize)
+      )
+      .refine(
+        (b) =>
+          b.windowFloor === undefined ||
+          (b.minSize <= b.windowFloor && b.windowFloor <= (b.startSize ?? b.maxSize))
       ),
     landing: LandingSchema,
     requiredChecks: z.array(z.string().trim().min(1)).min(1).refine(unique),
@@ -89,23 +103,56 @@ const ConfigSchema = z
     infraRetries: z.number().int().min(0).max(5),
     // optional: re-runs of a red candidate's failed jobs before it is classified (0 = off)
     flakyReruns: z.number().int().min(0).max(1).default(1),
+    // optional: checks whose failure a re-run cannot change (classified without the re-run)
+    deterministicChecks: z.array(z.string().trim().min(1)).refine(unique).default([]),
+    confirmedRetryChecks: z.array(z.string().trim().min(1)).refine(unique).default([]),
     preferGreenPrChecks: z.boolean(),
     prGreenCheck: z.string().trim().min(1),
     // optional: PR-level checks that must be green on a PR's head before it enters a batch
     prChecksRequired: z.array(z.string().trim().min(1)).refine(unique).default([]),
+    // optional: validation reuse (M9) and declared dependencies (X.1), both off when left out
+    reuse: z
+      .strictObject({ enabled: z.boolean(), maxAgeMinutes: z.number().int().min(1).max(1440) })
+      .optional(),
+    dependsOn: z.boolean().optional(),
     protectedPaths: z.array(z.string().trim().min(1)).min(1).refine(unique),
-    // optional: the hotfix lane and the base-repair lane, each selected by its own label
-    lanes: z.strictObject({ hotfixLabel: label, baseRepairLabel: label }).optional(),
+    protectedSurfaceFromBase: z.boolean().optional(),
+    // optional: the hotfix lane and the base-repair lane, each selected by its own label;
+    // maxConsecutive (optional): the most hotfix batches in a row
+    lanes: z
+      .strictObject({
+        hotfixLabel: label,
+        baseRepairLabel: label,
+        maxConsecutive: z.number().int().min(1).optional(),
+      })
+      .optional(),
+    // optional: how many cumulative prefixes one bisection round tests at once (1 = serial)
+    parallel: z
+      .strictObject({
+        prefixes: z.number().int().min(1).max(4),
+        stacked: z.number().int().min(1).max(4).optional(),
+        secondSignal: z.boolean().optional(),
+        elimination: z.boolean().optional(),
+        suspectFirst: z.boolean().optional(),
+      })
+      .optional(),
     mode: z.enum(["shadow", "live"]),
     // optional: who performs the queue's comments, label removals and issue writes
     voice: z.enum(["app", "owner"]).default("app"),
+    // optional: labeled PRs a tick reads at once (default 4, pool.mjs)
+    snapshotConcurrency: z.number().int().min(1).max(10).optional(),
+    // optional: with a candidate in flight, read every labeled PR or only the batch's
+    inFlightSnapshot: z.enum(["full", "batch"]).optional(),
   })
   .refine((c) => c.label !== c.protectedApprovalLabel)
   .refine(
     (c) =>
-      ![c.label, c.protectedApprovalLabel, ...c.blockLabels, ...Object.values(c.lanes ?? {})].some(
-        (other) => other.toLowerCase() === c.parkedLabel.toLowerCase()
-      )
+      ![
+        c.label,
+        c.protectedApprovalLabel,
+        ...c.blockLabels,
+        ...(c.lanes ? [c.lanes.hotfixLabel, c.lanes.baseRepairLabel] : []),
+      ].some((other) => other.toLowerCase() === c.parkedLabel.toLowerCase())
   )
   // lane labels: distinct from each other and from every other label the queue reads
   // (case-insensitive, as GitHub label names)
@@ -118,6 +165,15 @@ const ConfigSchema = z
     return lanes[0] !== lanes[1] && !lanes.some((l) => others.includes(l));
   })
   .refine((c) => !c.requiredChecks.some((name) => c.advisoryChecks.includes(name)))
+  // a required or aggregate check is never classified without its re-run
+  .refine(
+    (c) =>
+      !c.deterministicChecks.some((name) =>
+        [...c.requiredChecks, ...c.aggregateChecks].includes(name)
+      )
+  )
+  // an advisory check never makes a candidate red: its failure is never classified
+  .refine((c) => !c.deterministicChecks.some((name) => c.advisoryChecks.includes(name)))
   .refine((c) => ![...c.requiredChecks, ...c.aggregateChecks].includes(c.landing.statusContext));
 
 test("the shipped config passes the Zod schema and the runtime validator", () => {
@@ -139,7 +195,8 @@ test("parkedLabel defaults, accepts an override and rejects colliding and invali
     config.label,
     config.protectedApprovalLabel,
     ...config.blockLabels,
-    ...Object.values(config.lanes),
+    config.lanes.hotfixLabel,
+    config.lanes.baseRepairLabel,
     " bad",
     null,
   ]) {
@@ -336,13 +393,16 @@ test("flakyReruns: 0 or 1, default 1, anything else refused with a clear message
 
 test("owner decisions D-Q1..D-Q3 and the live mode are pinned", () => {
   assert.equal(raw.landing.mode, "merge-ff");
-  // the batch window starts at 6 and may grow to 12 (owner, cut-over part 2)
+  // the batch window starts at 6, may grow to 12 (owner, cut-over part 2), never shrinks
+  // below 4 and loses one PR, not half, after a red batch
   assert.deepEqual(raw.batch, {
     maxSize: 12,
     minSize: 1,
     maxWaitMinutes: 10,
     adaptive: true,
     startSize: 6,
+    windowFloor: 4,
+    onRed: "step",
   });
   assert.equal(raw.label, "omni-queue");
   assert.notEqual(raw.label, "queue", "must not collide with the retired Mergify label");
@@ -379,6 +439,7 @@ test("lanes: optional, default none; two label names distinct from the queue's o
   assert.deepEqual(raw.lanes, {
     hotfixLabel: "omni-queue-hotfix",
     baseRepairLabel: "omni-queue-base-repair",
+    maxConsecutive: 3,
   });
   assert.deepEqual(loadConfig().lanes, raw.lanes);
   const absent = clone();
@@ -446,8 +507,10 @@ test("batch.adaptive and batch.startSize: defaults false and maxSize; startSize 
   assert.deepEqual(belowMin.errors, [
     "batch.startSize: expected an integer from batch.minSize (4) to batch.maxSize (12)",
   ]);
+  // windowFloor (shipped: 4) is at most startSize, so the lower edge is tested without it
+  const { windowFloor: _floor, ...noFloor } = raw.batch;
   for (const startSize of [1, 12]) {
-    const edge = validateConfig({ ...raw, batch: { ...raw.batch, startSize } });
+    const edge = validateConfig({ ...raw, batch: { ...noFloor, startSize } });
     assert.equal(edge.ok, true, JSON.stringify(edge.errors));
   }
 });
@@ -478,7 +541,12 @@ test("acceptance mirrors the Mergify merge_conditions of .mergify.yml", () => {
     "Gate / Quality",
     "Merge integrity (changelog + generated skills)",
   ]);
-  assert.deepEqual(raw.advisoryChecks, ["Build (advisory)"]);
+  assert.deepEqual(raw.advisoryChecks, [
+    "Docs Lint (prose — advisory)",
+    "i18n Validation (all languages)",
+    "SonarQube",
+    "PR Coverage Comment",
+  ]);
   assert.equal(raw.checksTimeoutMinutes, 240);
 });
 
@@ -529,6 +597,57 @@ test("workflows and the queue's own code and config are protected surfaces", () 
   }
 });
 
+test("the derived-refresh autoland guards are protected surfaces", () => {
+  // These scripts and derived families decide what the robot can queue without human approval.
+  // Changing them requires the queue's second approval label.
+  const { protectedPaths } = loadConfig();
+  const releaseScripts = readdirSync("scripts/release")
+    .filter((name) => name.startsWith("derived-refresh-"))
+    .map((name) => `scripts/release/${name}`);
+  assert.ok(releaseScripts.length >= 3, "expected at least three derived-refresh release scripts");
+  for (const path of [
+    ...releaseScripts,
+    // The digits-only guard is currently inline. Its hypothetical separate module also matches.
+    "scripts/release/derived-refresh-digit-docs.mjs",
+    "config/quality/derived-paths/generated.json",
+    "config/quality/derived-paths/translation.json",
+    "config/quality/derived-paths/baselines.json",
+    "config/quality/derived-paths/new-family.json",
+    "config/quality/derived-paths/nested/new-family.json",
+    "scripts/check/check-pr-derived-paths.mjs",
+  ]) {
+    assert.equal(isProtectedPath(path, protectedPaths), true, path);
+  }
+  for (const path of [
+    "scripts/release/refresh-derived.mjs",
+    "scripts/release/reach-facts.mjs",
+    "scripts/release/reconcile-changelog.mjs",
+    "scripts/check/check-docs-counts-sync.mjs",
+    "config/quality/quality-baseline.json",
+    "tests/unit/derived-refresh-autoland.test.ts",
+    "scripts/release/nested/derived-refresh-x.mjs",
+  ]) {
+    assert.equal(isProtectedPath(path, protectedPaths), false, path);
+  }
+});
+
+test("the autoland guard imports only protected local modules or explicit exceptions", () => {
+  const autoland = "scripts/release/derived-refresh-autoland.mjs";
+  const source = readFileSync(autoland, "utf8");
+  const imports = [...source.matchAll(/ from "(\.{1,2}\/[^"\n]{1,200})";/g)];
+  const exceptions = new Set([
+    // Checks whether the CLI was invoked directly. It contains no autoland eligibility rules.
+    "scripts/lib/is-main-module.mjs",
+  ]);
+  const { protectedPaths } = loadConfig();
+  assert.ok(imports.length > 0, "expected autoland to import local modules");
+  for (const [, specifier] of imports) {
+    const path = posix.join(posix.dirname(autoland), specifier);
+    if (exceptions.has(path)) continue;
+    assert.equal(isProtectedPath(path, protectedPaths), true, path);
+  }
+});
+
 test("bases only matches exact release branches", () => {
   const config = loadConfig();
   assert.equal(isManagedBase(config, "release/v3.8.54"), true);
@@ -568,6 +687,20 @@ const MUTATIONS = {
   "string batch startSize": (c) => (c.batch.startSize = "6"),
   "string batch adaptive": (c) => (c.batch.adaptive = "true"),
   "numeric batch adaptive": (c) => (c.batch.adaptive = 1),
+  "batch windowFloor above startSize": (c) => (c.batch.windowFloor = c.batch.startSize + 1),
+  "batch windowFloor below minSize": (c) => {
+    c.batch.minSize = 3;
+    c.batch.windowFloor = 2;
+  },
+  "batch windowFloor zero": (c) => (c.batch.windowFloor = 0),
+  "fractional batch windowFloor": (c) => (c.batch.windowFloor = 1.5),
+  "string batch windowFloor": (c) => (c.batch.windowFloor = "4"),
+  "batch onRed unknown": (c) => (c.batch.onRed = "half"),
+  "batch onRed null": (c) => (c.batch.onRed = null),
+  "batch windowFloor above a default startSize": (c) => {
+    delete c.batch.startSize;
+    c.batch.windowFloor = c.batch.maxSize + 1;
+  },
   "batch unknown key": (c) => (c.batch.priority = 1),
   "fractional wait": (c) => (c.batch.maxWaitMinutes = 1.5),
   "unknown landing mode": (c) => (c.landing.mode = "rebase"),
@@ -606,6 +739,23 @@ const MUTATIONS = {
   "negative flakyReruns": (c) => (c.flakyReruns = -1),
   "fractional flakyReruns": (c) => (c.flakyReruns = 0.5),
   "string flakyReruns": (c) => (c.flakyReruns = "1"),
+  "deterministic checks not an array": (c) => (c.deterministicChecks = "Lint"),
+  "blank deterministic check": (c) => (c.deterministicChecks = ["Lint", " "]),
+  "numeric deterministic check": (c) => (c.deterministicChecks = [7]),
+  "duplicate deterministic checks": (c) => (c.deterministicChecks = ["Lint", "Lint"]),
+  "deterministic check that is a required check": (c) =>
+    c.deterministicChecks.push("Merge integrity (changelog + generated skills)"),
+  "deterministic check that is an aggregate check": (c) => (c.deterministicChecks = ["Gate / CI"]),
+  "deterministic check that is an aggregate, not required, check": (c) => {
+    c.aggregateChecks.push("Summary");
+    c.deterministicChecks.push("Summary");
+  },
+  "deterministic check that is an advisory check": (c) =>
+    c.deterministicChecks.push(c.advisoryChecks[0]),
+  "advisory check added to the deterministic ones": (c) => {
+    c.advisoryChecks.push("Prose");
+    c.deterministicChecks.push("Prose");
+  },
   "string boolean": (c) => (c.preferGreenPrChecks = "true"),
   "empty pr green check": (c) => (c.prGreenCheck = ""),
   "pr checks required not an array": (c) => (c.prChecksRequired = "Gate / CI"),
@@ -627,6 +777,10 @@ const MUTATIONS = {
   "lane label equals the protected label": (c) =>
     (c.lanes.baseRepairLabel = c.protectedApprovalLabel.toUpperCase()),
   "lane label equals a block label": (c) => (c.lanes.hotfixLabel = c.blockLabels[0]),
+  "lanes.maxConsecutive zero": (c) => (c.lanes.maxConsecutive = 0),
+  "negative lanes.maxConsecutive": (c) => (c.lanes.maxConsecutive = -1),
+  "fractional lanes.maxConsecutive": (c) => (c.lanes.maxConsecutive = 1.5),
+  "string lanes.maxConsecutive": (c) => (c.lanes.maxConsecutive = "2"),
   "unknown mode": (c) => (c.mode = "on"),
   "unknown voice": (c) => (c.voice = "bot"),
   "voice not a string": (c) => (c.voice = true),
@@ -660,6 +814,9 @@ const MUTATIONS = {
   "valid: no aggregate checks": (c) => (c.aggregateChecks = []),
   "valid: flakyReruns off": (c) => (c.flakyReruns = 0),
   "valid: flakyReruns left out (default 1)": (c) => delete c.flakyReruns,
+  "valid: no deterministic check": (c) => (c.deterministicChecks = []),
+  "valid: an advisory check that is no deterministic one": (c) => c.advisoryChecks.push("Prose"),
+  "valid: deterministicChecks left out (default [])": (c) => delete c.deterministicChecks,
   "valid: no PR gate required": (c) => (c.prChecksRequired = []),
   "valid: prChecksRequired left out (default [])": (c) => delete c.prChecksRequired,
   "valid: adaptive off": (c) => (c.batch.adaptive = false),
@@ -669,12 +826,53 @@ const MUTATIONS = {
   },
   "valid: lanes left out (no lanes)": (c) => delete c.lanes,
   "valid: other lane label names": (c) => (c.lanes = { hotfixLabel: "hf", baseRepairLabel: "fix" }),
+  "valid: lanes.maxConsecutive left out (no cap)": (c) => delete c.lanes.maxConsecutive,
+  "valid: lanes.maxConsecutive 1": (c) => (c.lanes.maxConsecutive = 1),
+  "valid: lanes.maxConsecutive 32": (c) => (c.lanes.maxConsecutive = 32),
   "valid: startSize equal to maxSize": (c) => (c.batch.startSize = c.batch.maxSize),
-  "valid: startSize equal to minSize": (c) => (c.batch.startSize = c.batch.minSize),
+  "valid: startSize equal to minSize": (c) => {
+    c.batch.startSize = c.batch.minSize;
+    c.batch.windowFloor = c.batch.minSize; // the floor is at most startSize
+  },
+  "valid: windowFloor left out (default minSize)": (c) => delete c.batch.windowFloor,
+  "valid: windowFloor equal to startSize": (c) => (c.batch.windowFloor = c.batch.startSize),
+  "valid: windowFloor equal to minSize": (c) => (c.batch.windowFloor = c.batch.minSize),
+  "valid: onRed left out (default halve)": (c) => delete c.batch.onRed,
+  "valid: onRed halve": (c) => (c.batch.onRed = "halve"),
+  "valid: parallel left out (serial halves)": (c) => delete c.parallel,
+  "valid: parallel with 1 prefix": (c) => (c.parallel = { prefixes: 1 }),
+  "valid: parallel with 4 prefixes": (c) => (c.parallel = { prefixes: 4 }),
+  "valid: parallel stacked 1": (c) => (c.parallel = { prefixes: 1, stacked: 1 }),
+  "valid: parallel stacked 4": (c) => (c.parallel = { prefixes: 2, stacked: 4 }),
+  "parallel stacked 5": (c) => (c.parallel = { prefixes: 1, stacked: 5 }),
+  "parallel stacked 0": (c) => (c.parallel = { prefixes: 1, stacked: 0 }),
+  "parallel stacked without prefixes": (c) => (c.parallel = { stacked: 2 }),
+  "parallel with 5 prefixes": (c) => (c.parallel = { prefixes: 5 }),
+  "parallel with 0 prefixes": (c) => (c.parallel = { prefixes: 0 }),
+  "parallel with a fractional count": (c) => (c.parallel = { prefixes: 2.5 }),
+  "parallel without prefixes": (c) => (c.parallel = {}),
+  "parallel with an unknown key": (c) => (c.parallel = { prefixes: 2, stack: 2 }),
+  "parallel not an object": (c) => (c.parallel = 3),
+  "valid: parallel secondSignal on": (c) => (c.parallel = { prefixes: 3, secondSignal: true }),
+  "valid: parallel secondSignal off": (c) => (c.parallel = { prefixes: 3, secondSignal: false }),
+  "parallel secondSignal not a boolean": (c) => (c.parallel = { prefixes: 3, secondSignal: "yes" }),
+  "valid: parallel elimination on": (c) => (c.parallel = { prefixes: 3, elimination: true }),
+  "valid: parallel suspectFirst on": (c) => (c.parallel = { prefixes: 3, suspectFirst: true }),
+  "parallel elimination not a boolean": (c) => (c.parallel = { prefixes: 3, elimination: 1 }),
+  "parallel suspectFirst not a boolean": (c) => (c.parallel = { prefixes: 3, suspectFirst: "on" }),
   "valid: zero wait and zero retries": (c) => {
     c.batch.maxWaitMinutes = 0;
     c.infraRetries = 0;
   },
+  "valid: snapshotConcurrency left out (default 4)": (c) => delete c.snapshotConcurrency,
+  "valid: snapshotConcurrency 1 (one PR at a time)": (c) => (c.snapshotConcurrency = 1),
+  "valid: snapshotConcurrency 10": (c) => (c.snapshotConcurrency = 10),
+  "invalid: snapshotConcurrency 0": (c) => (c.snapshotConcurrency = 0),
+  "invalid: snapshotConcurrency 11": (c) => (c.snapshotConcurrency = 11),
+  "invalid: snapshotConcurrency not an integer": (c) => (c.snapshotConcurrency = 2.5),
+  "valid: inFlightSnapshot left out (default full)": (c) => delete c.inFlightSnapshot,
+  "valid: inFlightSnapshot batch": (c) => (c.inFlightSnapshot = "batch"),
+  "invalid: inFlightSnapshot unknown": (c) => (c.inFlightSnapshot = "none"),
 };
 
 for (const [name, mutate] of Object.entries(MUTATIONS)) {

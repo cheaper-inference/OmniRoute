@@ -222,7 +222,14 @@ test("decision catalog merges System One and native rows, pages the final list",
 
 test("GET /v1/systemone/models answers a list envelope and honours the endpoint category", async () => {
   const modelsRoute = await import("../../src/app/api/v1/systemone/models/route.ts");
-  const listing = await modelsRoute.GET(new Request("http://localhost/v1/systemone/models"));
+  const catalogKey = await apiKeysDb.createApiKey("catalog-decisions", "machine-18838");
+  await apiKeysDb.updateApiKeyPermissions(catalogKey.id, { allowedEndpoints: ["decisions"] });
+  apiKeysDb.clearApiKeyCaches();
+  const listing = await modelsRoute.GET(
+    new Request("http://localhost/v1/systemone/models", {
+      headers: { Authorization: `Bearer ${catalogKey.key}` },
+    })
+  );
   assert.ok([200, 503].includes(listing.status), `status ${listing.status}`);
   const payload = (await listing.json()) as { object?: string; data?: { api_format?: string }[] };
   assert.equal(payload.object, "list");

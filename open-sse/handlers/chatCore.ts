@@ -4,6 +4,7 @@ import type {
 } from "../utils/providerHttpAttempts.ts";
 import { finalizeTranslatedRequest } from "./chatCore/translatedRequestFinalize.ts";
 import { isPassiveCodex, adoptPassiveCodex } from "../services/tokenRefresh/passiveCodex.ts";
+import { isAntigravityRequestRefusal } from "../services/antigravity429Guard.ts";
 import { enforceResponsesToolHistory } from "../translator/helpers/responsesToolHistory.ts";
 import {
   injectMemoryAndSkills,
@@ -111,6 +112,7 @@ import { resolveOmniGlyphTransport } from "../services/compression/imageTranspor
 import { usesClaudeBridge } from "./chatCore/agentRouterProtocol.ts";
 import { normalizeUpstreamRequestParams } from "./chatCore/upstreamRequestParams.ts";
 import { injectSystemPromptPreTranslation } from "../services/systemPrompt.ts";
+import { takeUpstreamOnlyMarker } from "../services/combo/requestPersistence.ts";
 import { applyCustomSystemPrompt } from "./chatCore/customSystemPrompt.ts";
 import { applyProviderSystemTransforms } from "../services/systemTransforms.ts";
 import { translateRequest } from "../translator/index.ts";
@@ -223,6 +225,7 @@ import {
   finalizePendingScope,
   initialPendingBody,
   updatePendingScope,
+  upstreamOnlyPendingPayload,
 } from "@/lib/usage/pendingRequestScope";
 import { recordChatCallCost, buildCostCtx } from "@/domain/costRules";
 import { attachOmniRouteMetaToResponse as attachRouteMeta } from "@/domain/omnirouteResponseMeta";
@@ -285,10 +288,14 @@ import {
 import { applyCodexGlobalFastServiceTier } from "@/lib/providers/codexFastTier";
 import { buildUpstreamHeadersForExecute as buildUpstreamHeadersForExecuteFor } from "./chatCore/upstreamExecuteHeaders.ts";
 import {
+  applyModelReasoningEffort,
+  applyModelServiceTier,
   resolveEffectiveServiceTier as resolveEffectiveServiceTierFor,
   resolveReportedServiceTier as resolveReportedServiceTierFor,
+  selectModelServiceTier,
   type EffectiveServiceTier,
 } from "./chatCore/serviceTier.ts";
+import type { ModelServiceTierSelection } from "../utils/modelServiceTier.ts";
 import { isCompactResponsesEndpoint } from "../executors/codex.ts";
 import { extractUsageFromResponse } from "./usageExtractor.ts";
 import {
@@ -298,11 +305,13 @@ import {
 } from "../services/rateLimitManager.ts";
 import { markBlocked as markAccountSemaphoreBlocked } from "../services/accountSemaphore.ts";
 import {
+  getCanonicalLockProvider,
   lockModel,
   lockModelIfPerModelQuota,
   recordCoreOwnedAntigravityQuotaState,
   shouldDeferAntigravityQuotaStateToCaller,
 } from "../services/accountFallback.ts";
+import { resolveRetryAfterHeaderMaxMs } from "../services/upstreamRetryAfter.ts";
 import { saveIdempotencyWithConfiguredWindow } from "@/lib/idempotencyLayer";
 import { hasMintedPiiTokens } from "../utils/piiTokenVault.ts";
 
@@ -508,19 +517,18 @@ async function handleChatCoreInner({
   previousResponseResumed = undefined, // rehydrated-continuation flag from chat.ts; noted below, no semantics.
 }) {
   delete (body as Record<string, unknown>)._omniroutePreviousResponseResumed;
+  // A combo-forwarded reasoning draft reaches the upstream only: handled like a no-log request.
+  const upstreamOnlyBody = takeUpstreamOnlyMarker(body);
   const {
     model: originModel,
     resolvedThinkingEffort,
     defaultThinkingEffort,
+    modelServiceTier: requestedModelServiceTier,
   } = modelInfo as typeof modelInfo & {
     resolvedThinkingEffort?: string | null;
     defaultThinkingEffort?: string | null;
+    modelServiceTier?: ModelServiceTierSelection;
   };
-  const trustedEffortContext = Object.freeze({
-    originModel,
-    resolvedThinkingEffort,
-    defaultThinkingEffort,
-  });
   let { provider, model, extendedContext } = modelInfo;
   const getExecutorClientHeaders = () =>
     buildExecutorClientHeaders(clientRawRequest?.headers, userAgent, { provider, body });
@@ -540,6 +548,11 @@ async function handleChatCoreInner({
   // resume flag from chat.ts, noted under the attempt store opened above.
   notePreviousResponseResumed(previousResponseResumed);
   const resilienceSettings = resolveResilienceSettings(cachedSettings);
+  // B12: per-provider internal ceiling on a wait taken from the upstream Retry-After header.
+  const retryAfterHeaderMaxMs = resolveRetryAfterHeaderMaxMs(
+    getCanonicalLockProvider(String(provider)),
+    resilienceSettings
+  );
   if (!skipResourcePressureGuard) {
     try {
       const pressureGuard = checkResourcePressureGuard();
@@ -633,7 +646,8 @@ async function handleChatCoreInner({
   // Per-key no-log flag OR the per-request `x-omniroute-no-log` header. Resolved
   // before agent-context extraction so a header-only no-log request also drops
   // prompt-derived project/branch fields from usage attribution.
-  const noLogEnabled = resolveNoLogEnabled(apiKeyInfo, clientRawRequest?.headers ?? null);
+  const noLogEnabled =
+    upstreamOnlyBody || resolveNoLogEnabled(apiKeyInfo, clientRawRequest?.headers ?? null);
   const agentContext = resolveUsageAgentContext(
     body,
     clientRawRequest?.headers,
@@ -701,6 +715,7 @@ async function handleChatCoreInner({
     // NEXA fusion-idempotency fix: body.messages feeds the key digest so combo-internal sub-requests
     // (fusion panel + judge share the client's headers) never collide on the raw header key.
     body,
+    modelServiceTier: requestedModelServiceTier,
     apiKeyId: apiKeyInfo?.id ?? null,
     effectiveServiceTier,
     startTime,
@@ -888,6 +903,17 @@ async function handleChatCoreInner({
     nativeCodexPassthrough ||
     nativeXaiResponsesPassthrough ||
     nativeOpenAICompatibleResponsesPassthrough;
+  const modelServiceTier = selectModelServiceTier(
+    requestedModelServiceTier,
+    provider,
+    targetFormat
+  );
+  const trustedEffortContext = Object.freeze({
+    originModel,
+    resolvedThinkingEffort,
+    defaultThinkingEffort,
+    modelServiceTier,
+  });
 
   // Track pending requests before slower optional enrichment (settings, logging,
   // compression) so internal usage/runtime counters stay accurate even when
@@ -898,8 +924,10 @@ async function handleChatCoreInner({
   const pendingRequestId =
     trackPendingRequest(model, provider, pendingConnId, true, {
       clientEndpoint: clientRawRequest?.endpoint || "/v1/chat/completions",
-      clientRequest: redactPendingBody(clientRawRequest?.body ?? body, videoBridgeObserved),
-      providerRequest: initialPendingBody(body, effectiveModel, videoBridgeObserved),
+      clientRequest: upstreamOnlyBody
+        ? upstreamOnlyPendingPayload()
+        : redactPendingBody(clientRawRequest?.body ?? body, videoBridgeObserved),
+      providerRequest: initialPendingBody(body, effectiveModel, videoBridgeObserved, upstreamOnlyBody),
       stage: "registered",
       correlationId,
       sessionTag: resolveCallLogSessionTag(launchSessionTag, conversationId, null),
@@ -1204,6 +1232,9 @@ async function handleChatCoreInner({
   // (the "fetch once, reuse" const). A second `const settings` here was a
   // duplicate same-scope declaration that broke the esbuild/tsx transform
   // ("settings has already been declared") and the production build. Reuse it.
+  // Absorb request-selected overrides before default selection and cache lookup.
+  body = applyModelServiceTier(body, modelServiceTier, credentials?.providerSpecificData);
+  body = applyModelReasoningEffort(body, modelServiceTier?.effort, sourceFormat);
   credentials = applyCodexGlobalFastServiceTier(provider, credentials, settings, {
     model: requestedModel,
     body: body && typeof body === "object" ? (body as Record<string, unknown>) : null,
@@ -1231,6 +1262,7 @@ async function handleChatCoreInner({
     provider,
     connectionId: pendingConnId,
     videoTranscriptSensitive: videoBridgeObserved,
+    upstreamOnly: upstreamOnlyBody,
   };
   const providerRequestCapture = createPreparedRequestLogger(reqLogger, pendingScope);
   drainUnpersistedHttpAttempts = drainUpstreamHttpAttempts.bind(null, {
@@ -2718,7 +2750,18 @@ async function handleChatCoreInner({
     allowCompletedToolHandoffGrace: isCodexResponsesEcho,
   });
 
-  const dedupRequestBody = { ...translatedBody, model: `${provider}/${model}`, stream };
+  const dedupRequestBody: Record<string, unknown> = {
+    ...translatedBody,
+    model: `${provider}/${model}`,
+    stream,
+  };
+  if (provider === "cheaperinference" && targetFormat === FORMATS.CLAUDE) {
+    // Translation can consume an explicit opt-out. Attempt defaults still consult the raw body,
+    // so a request that opts out must not join one that receives an inferred effort.
+    for (const field of ["reasoning_effort", "reasoning", "thinking", "output_config"] as const) {
+      if (dedupRequestBody[field] === undefined) dedupRequestBody[field] = body[field];
+    }
+  }
   // A request-scoped deadline changes the executor contract; never let it
   // join, or be joined by, an ordinary request through in-flight deduplication.
   const dedupEnabled =
@@ -2768,6 +2811,7 @@ async function handleChatCoreInner({
     recordKeyHealthStatus,
     requestedModel,
     resilienceSettings,
+    retryAfterHeaderMaxMs,
     settings,
     skipUpstreamRetry,
     nonReplayableRequest,
@@ -3017,6 +3061,9 @@ async function handleChatCoreInner({
     retryAfterMs?: number | null;
     targetModel: string;
   }) => {
+    const code = (upstreamErrorBody as { error?: { code?: unknown } } | null)?.error?.code;
+    if (isAntigravityRequestRefusal(provider, statusCode, code)) return;
+
     let errorType = classifyProviderError(statusCode, message, provider, upstreamErrorBody);
     if (statusCode === 429 && isModelScope()) {
       const decision = classifyModelScope429(message, normalizeHeaders(headers));
@@ -3429,6 +3476,7 @@ async function handleChatCoreInner({
       providerRequestCapture,
       reqLogger,
       resilienceSettings,
+      retryAfterHeaderMaxMs,
       sessionAffinityKey,
       skillRequestId,
       sourceFormat,
@@ -3567,6 +3615,7 @@ async function handleChatCoreInner({
       reportMalformed200,
       reqLogger,
       requestToolIdentityMap,
+      retryAfterHeaderMaxMs,
       resolveReportedServiceTier,
       piiTokensMinted,
       runMemoryExtractionGate,

@@ -26,6 +26,7 @@ import {
 import * as log from "../utils/logger";
 import { updateProviderCredentials } from "../services/tokenRefresh";
 import { detectFormatFromEndpoint } from "@omniroute/open-sse/services/provider.ts";
+import { parseModelServiceTier } from "@omniroute/open-sse/utils/modelServiceTier.ts";
 import { resolveChatCoreTargetFormat } from "@omniroute/open-sse/handlers/chatCore/targetFormat.ts";
 import { handleChatCore } from "@omniroute/open-sse/handlers/chatCore.ts";
 import {
@@ -157,7 +158,8 @@ export async function resolveModelOrError(
     };
   }
 
-  const modelInfo = await getModelInfoOrRetirementResponse(modelStr);
+  const tierModifier = parseModelServiceTier(modelStr);
+  const modelInfo = await getModelInfoOrRetirementResponse(tierModifier?.model ?? modelStr);
   if ("error" in modelInfo) return modelInfo;
   const sourceFormat = detectFormatFromEndpoint(body, endpointPath);
 
@@ -374,7 +376,9 @@ export async function resolveModelOrError(
     extendedContext,
     apiFormat,
     resolvedThinkingEffort: modelInfo.resolvedThinkingEffort,
-    modelInfo,
+    modelInfo: tierModifier?.selection
+      ? { ...modelInfo, modelServiceTier: tierModifier.selection }
+      : modelInfo,
   };
 }
 
@@ -845,7 +849,8 @@ export function handleNoCredentials(
   candidateAliases?: readonly string[],
   isCombo: boolean = false,
   shadowedNode: ShadowedProviderNode | null = null,
-  correlationId?: string | null
+  correlationId?: string | null,
+  lastErrorCode?: string | null
 ) {
   if (credentials?.modelUnavailable) {
     return errorResponse(404, "Model is unavailable for the selected upstream endpoint", {
@@ -863,7 +868,13 @@ export function handleNoCredentials(
       lastStatus,
       ...(correlationId ? { correlationId } : {}),
     });
-    return errorResponse(lastStatus, lastError);
+    // Keep the upstream's own code (e.g. gemini_web_signed_out); without it the status
+    // table's default (401 → invalid_api_key) reads as "your OmniRoute key is invalid".
+    return errorResponse(
+      lastStatus,
+      lastError,
+      lastErrorCode ? { code: lastErrorCode } : undefined
+    );
   }
   if (credentials?.allExpired) {
     // Every connection for this provider is in a terminal state (expired,
