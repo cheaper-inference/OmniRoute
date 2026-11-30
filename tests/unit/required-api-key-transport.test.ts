@@ -451,7 +451,7 @@ for (const [path, handler, body, frame] of [
 test("a self-loop bearer alone cannot authorize a required-key child reference", async () => {
   const child = request("chat/completions", chatBody("Child"), undefined, {
     authorization: `Bearer ${resolveSelfLoopBearer()}`,
-    [SELF_LOOP_KEY_ID_HEADER]: "required-key:9d127f46-b01f-4cb9-a02f-3c635141cac2",
+    [SELF_LOOP_KEY_ID_HEADER]: "required-key:00000000-0000-4000-8000-000000000001",
   });
 
   assert.equal(usesNativeRequiredApiKeyTransport(child), false);
