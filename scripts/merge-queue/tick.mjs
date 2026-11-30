@@ -5345,8 +5345,11 @@ class Tick {
       ) {
         const known = { ...current, segments: [segment, ...current.segments.slice(1)] };
         // config.parallel.suspectFirst: the PRs the suspects do not name first, the suspect last.
+        // A range of one PR (a round prefix of one) has nothing to test first: it runs alone.
         const suspect =
-          segment.length <= 3 && this.suspectFirstOn() ? this.suspectIn(known, segment) : null;
+          segment.length >= 2 && segment.length <= 3 && this.suspectFirstOn()
+            ? this.suspectIn(known, segment)
+            : null;
         // Two PRs with the suspect second: today's split already tests it last.
         if (suspect && !(segment.length === 2 && segment[1].n === suspect.n)) {
           current = bisectModule.suspectLast(known, suspect);
