@@ -66,6 +66,12 @@ function invalidCacheRead(u: Record<string, unknown>): boolean {
   );
 }
 
+// The native DeepSeek field carries numbers only. Keep an invalid string
+// distinct from an omitted field when checking a neighboring zero.
+function deepSeekCacheHitCandidate(value: unknown): unknown {
+  return typeof value === "string" ? Number.NaN : value;
+}
+
 /** Read a validated cache count, allowing a wire format to specify its alias precedence. */
 export function readCacheReadCounter(value: unknown, ...aliases: unknown[]): number | null {
   const u = record(value);
@@ -79,7 +85,7 @@ export function readCacheReadCounter(value: unknown, ...aliases: unknown[]): num
           u.cached_tokens,
           record(u.prompt_tokens_details).cached_tokens,
           record(u.input_tokens_details).cached_tokens,
-          u.prompt_cache_hit_tokens,
+          deepSeekCacheHitCandidate(u.prompt_cache_hit_tokens),
           u.cachedContentTokenCount,
         ]
   );
@@ -161,7 +167,9 @@ export function withoutInvalidCacheCounters<T extends Record<string, unknown>>(u
       const isWrite = name.startsWith("cache_creat") || name.includes("write");
       const value = result[name];
       if (value == null) continue;
-      const count = isWrite ? value : parseCacheReadCounter(value);
+      const readValue =
+        name === "prompt_cache_hit_tokens" ? deepSeekCacheHitCandidate(value) : value;
+      const count = isWrite ? value : parseCacheReadCounter(readValue);
       if (!usableTokenCounter(count)) {
         delete result[name];
         changed = true;
