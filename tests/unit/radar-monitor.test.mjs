@@ -415,10 +415,21 @@ test("isolates the probe and report with least privilege, sparse checkouts and p
   const source = readSource(".github/workflows/radar-monitor.yml");
   const { jobs, permissions } = load(source);
   const exportWorkflow = load(readSource(".github/workflows/radar-export.yml"));
-  const pinnedActions = exportWorkflow.jobs["publish-export"].steps
+  // The export workflow is the reference for the pins. Every action it takes from another
+  // repository is pinned to a full commit SHA (a local action is versioned with this one), and
+  // the two the monitor shares with it are found by name, so a new step in that job does not
+  // change which pins are compared.
+  const exportActions = exportWorkflow.jobs["publish-export"].steps
     .filter((step) => step.uses)
     .map((step) => step.uses);
-  assert.equal(pinnedActions.length, 2);
+  for (const action of exportActions) {
+    if (!action.startsWith("./")) assert.match(action, /^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/);
+  }
+  const pinned = (name) => exportActions.find((action) => action.startsWith(`${name}@`));
+  const checkoutAction = pinned("actions/checkout");
+  const setupNodeAction = pinned("actions/setup-node");
+  assert.ok(checkoutAction);
+  assert.ok(setupNodeAction);
   assert.equal(Object.keys(jobs).length, 2);
   assert.deepEqual(permissions, { contents: "read" });
   assert.deepEqual(jobs.probe.permissions, { contents: "read" });
@@ -437,7 +448,7 @@ test("isolates the probe and report with least privilege, sparse checkouts and p
     const actions = job.steps.filter((step) => step.uses);
     assert.deepEqual(
       actions.map((step) => step.uses),
-      [...Array(checkouts.length).fill(pinnedActions[0]), pinnedActions[1]]
+      [...Array(checkouts.length).fill(checkoutAction), setupNodeAction]
     );
     for (const [index, files] of checkouts.entries()) {
       assert.equal(actions[index].with["persist-credentials"], false);
