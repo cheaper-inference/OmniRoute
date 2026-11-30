@@ -3,36 +3,48 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b137",
+    "batchId": "b138",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b137-8d5467c04bad",
-    "candidateSha": "8d5467c04bad0de2d0e9d4664a476cbea08c09e9",
+    "candidateRef": "omni-queue/release-v3.8.55/b138-d7f79404d84c",
+    "candidateSha": "d7f79404d84c7e7b221066184a5b00ea9c18c6be",
     "baseSha": "c31e16dca98f3b82f692d12930858c33566dac39",
-    "treeSha": "b52240fa8d712b39356b98e17aea2c4bf95ff692",
+    "treeSha": "e11574e304b8a90286fddfecc4701a98289b6238",
     "prs": [
       {
-        "n": 21696,
-        "head": "f1986dc91eb4ab7528cf4257c51749014baf6ff3",
-        "title": "feat(openrouter): provider-wide precision and ZDR routing controls",
+        "n": 21700,
+        "head": "e9d065513dbd8c3d044107de7801be33ba89e3ca",
+        "title": "feat(webhooks): durable delivery queue and opt-in OAuth refresh alerts",
         "author": "diegosouzapw",
-        "labeledAt": "2026-11-29T19:17:42Z"
+        "labeledAt": "2026-11-29T19:21:01Z"
+      },
+      {
+        "n": 21653,
+        "head": "da938fa98b0aac8e1ed5c493740c5dcd4309135f",
+        "title": "ci(deps): install CI dependencies with --ignore-scripts and explicit prep",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-11-29T23:13:47Z"
+      },
+      {
+        "n": 21689,
+        "head": "c840bed87b87b85276f7d78860a985649fc5f5b5",
+        "title": "chore(docs): refresh generated agent-instruction files on release/v3.8.55",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-11-30T02:17:09Z"
+      },
+      {
+        "n": 21201,
+        "head": "738c13e5d685c48a3be32ebb7014f54193e99d95",
+        "title": "chore(ci): add an hourly signed radar feed monitor",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-11-30T03:28:22Z"
       }
     ],
     "stage": "testing",
-    "startedAt": "2026-11-30T09:54:38.897Z",
+    "startedAt": "2026-11-30T10:06:13.605Z",
     "attempts": 0,
     "bisect": {
       "rootBatchId": "b127",
       "segments": [
-        [
-          {
-            "n": 21696,
-            "head": "f1986dc91eb4ab7528cf4257c51749014baf6ff3",
-            "title": "feat(openrouter): provider-wide precision and ZDR routing controls",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-11-29T19:17:42Z"
-          }
-        ],
         [
           {
             "n": 21700,
@@ -71,6 +83,13 @@
           "title": "docs(readme): headline the catalog row sum with an asterisk and move the real figure to a footnote",
           "author": "diegosouzapw",
           "labeledAt": "2026-11-29T17:30:56Z"
+        },
+        {
+          "n": 21696,
+          "head": "f1986dc91eb4ab7528cf4257c51749014baf6ff3",
+          "title": "feat(openrouter): provider-wide precision and ZDR routing controls",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-11-29T19:17:42Z"
         }
       ],
       "landed": [
@@ -79,7 +98,7 @@
         21685,
         20885
       ],
-      "steps": 10,
+      "steps": 11,
       "hang": false
     }
   },
@@ -177,52 +196,15 @@
     }
   },
   "counters": {
-    "batchSeq": 137,
-    "ciRuns": 143,
+    "batchSeq": 138,
+    "ciRuns": 144,
     "landedPrs": 199,
     "landedBatches": 74,
-    "redBatches": 28,
+    "redBatches": 29,
     "bisections": 9,
-    "culprits": 4
+    "culprits": 5
   },
   "history": [
-    {
-      "at": "2026-11-29T01:52:32.733Z",
-      "type": "checks-green",
-      "batchId": "b87",
-      "prs": [
-        21362,
-        21349,
-        20146
-      ],
-      "sha": "ddb7708d7391c6465f71a0e8f0eef6f246265503",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46213069625"
-    },
-    {
-      "at": "2026-11-29T01:52:50.106Z",
-      "type": "land-blessed",
-      "batchId": "b87",
-      "prs": [
-        21362,
-        21349,
-        20146
-      ],
-      "sha": "ddb7708d7391c6465f71a0e8f0eef6f246265503",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46213069625"
-    },
-    {
-      "at": "2026-11-29T01:52:53.356Z",
-      "type": "landed",
-      "batchId": "b87",
-      "prs": [
-        21362,
-        21349,
-        20146
-      ],
-      "sha": "ddb7708d7391c6465f71a0e8f0eef6f246265503",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46213069625"
-    },
     {
       "at": "2026-11-29T01:56:09.069Z",
       "type": "batch-started",
@@ -3247,8 +3229,59 @@
       "kind": "segment",
       "root": "b127",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46394848114"
+    },
+    {
+      "at": "2026-11-30T10:05:48.228Z",
+      "type": "checks-red",
+      "batchId": "b137",
+      "prs": [
+        21696
+      ],
+      "sha": "8d5467c04bad0de2d0e9d4664a476cbea08c09e9",
+      "detail": "Lint; re-run skipped: deterministic failure in Lint",
+      "failedChecks": [
+        {
+          "name": "Lint",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "skipped-deterministic",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46396599398"
+    },
+    {
+      "at": "2026-11-30T10:05:51.800Z",
+      "type": "culprit-found",
+      "batchId": "b137",
+      "prs": [
+        21696
+      ],
+      "sha": "8d5467c04bad0de2d0e9d4664a476cbea08c09e9",
+      "detail": "Lint",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46396599398"
+    },
+    {
+      "at": "2026-11-30T10:06:19.086Z",
+      "type": "batch-started",
+      "batchId": "b138",
+      "prs": [
+        21700,
+        21653,
+        21689,
+        21201
+      ],
+      "sha": "d7f79404d84c7e7b221066184a5b00ea9c18c6be",
+      "detail": "bisect of b127: 4 PR(s) on c31e16dca98f",
+      "labeledAt": {
+        "21201": "2026-11-30T03:28:22Z",
+        "21653": "2026-11-29T23:13:47Z",
+        "21689": "2026-11-30T02:17:09Z",
+        "21700": "2026-11-29T19:21:01Z"
+      },
+      "kind": "segment",
+      "root": "b127",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46396599398"
     }
   ],
-  "updatedAt": "2026-11-30T09:54:52.751Z",
+  "updatedAt": "2026-11-30T10:06:33.646Z",
   "batchWindow": 9
 }
