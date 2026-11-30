@@ -128,6 +128,7 @@ import {
   hasRoutableComboConnection,
   selectComboLimitPool,
   visionDerivedModalities,
+  fallbackCatalogInputModalities,
   getConnectionScopedEffortTiers,
   type ConnectionScopedReasoningCatalog,
   memoizeTargetMetadata,
@@ -850,12 +851,11 @@ async function buildUnifiedModelsResponseCore(
         typeof spec?.supportsVision === "boolean" ? spec.supportsVision : undefined;
       const knownVision = syncedVision ?? registryVision ?? specVision;
 
-      const inputModalities =
-        syncedInputModalities.length > 0
-          ? syncedInputModalities
-          : knownVision === true
-            ? ["text", "image"]
-            : undefined;
+      const inputModalities = fallbackCatalogInputModalities(
+        syncedInputModalities,
+        canonical.modalities.input,
+        knownVision
+      );
       const outputModalities =
         syncedOutputModalities.length > 0
           ? syncedOutputModalities
