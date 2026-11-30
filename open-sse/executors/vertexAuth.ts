@@ -197,13 +197,13 @@ const loggedAdcConnections = new Set<string>();
 export function vertexAdcAllowedProjects(env: NodeJS.ProcessEnv = process.env): string[] {
   return (env.OMNIROUTE_VERTEX_ADC_PROJECTS ?? "")
     .split(",")
-    .map((project) => project.trim())
+    .map((project) => project.trim().toLowerCase())
     .filter(Boolean);
 }
 
 function assertAdcProjectAllowed(projectId: string): string {
   const allowed = vertexAdcAllowedProjects();
-  if (allowed.length > 0 && !allowed.includes(projectId)) {
+  if (allowed.length > 0 && !allowed.includes(projectId.toLowerCase())) {
     throw new VertexAdcError(
       `Vertex AI ADC is not allowed for project ${projectId}. Add it to OMNIROUTE_VERTEX_ADC_PROJECTS.`
     );
@@ -337,8 +337,11 @@ export async function resolveVertexAdcCredentials(options: VertexAdcOptions) {
   let projectId = configuredAdcProject(options);
   let accessToken: string;
   if (file) {
-    projectId = requiredAdcProject(
-      projectId || (file.type === "service_account" ? file.project_id : undefined)
+    // Refuse a non-listed project before asking Google for a token.
+    projectId = assertAdcProjectAllowed(
+      requiredAdcProject(
+        projectId || (file.type === "service_account" ? file.project_id : undefined)
+      )
     );
     try {
       accessToken = await fileAccessToken(file);
