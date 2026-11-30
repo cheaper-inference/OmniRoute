@@ -22,7 +22,22 @@
     "startedAt": "2026-11-30T00:39:08.198Z",
     "attempts": 0,
     "bisect": null,
-    "lane": "hotfix"
+    "lane": "hotfix",
+    "rerun": {
+      "ref": "omni-queue/release-v3.8.55/b110-cfa2d17a5bd1",
+      "requestedAt": "2026-11-30T00:58:05.370Z",
+      "afterMs": 1796000261000,
+      "runIds": [
+        46330176027,
+        46330176061
+      ],
+      "jobs": [
+        "Gate / CI",
+        "Gate / Quality",
+        "Unit Tests (9/16)",
+        "Fast Quality Gates"
+      ]
+    }
   },
   "baseChecks": [
     {
@@ -122,41 +137,11 @@
     "ciRuns": 116,
     "landedPrs": 138,
     "landedBatches": 57,
-    "redBatches": 22,
+    "redBatches": 23,
     "bisections": 8,
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-11-27T10:17:16.357Z",
-      "type": "flaky-rerun",
-      "batchId": "b64",
-      "prs": [
-        21264,
-        21360,
-        21331,
-        21352,
-        21345
-      ],
-      "sha": "0ac5e8efa0bedabe2c230bacbdc3db3c77b1de56",
-      "detail": "re-running the failed jobs of b64 once (Gate / Quality, Gate / CI, Lint, Fast Quality Gates) before bisecting",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45980752872"
-    },
-    {
-      "at": "2026-11-27T11:56:51.566Z",
-      "type": "checks-red",
-      "batchId": "b64",
-      "prs": [
-        21264,
-        21360,
-        21331,
-        21352,
-        21345
-      ],
-      "sha": "0ac5e8efa0bedabe2c230bacbdc3db3c77b1de56",
-      "detail": "Gate / Quality, Gate / CI, Fast Quality Gates, Lint",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45994526013"
-    },
     {
       "at": "2026-11-27T11:56:51.567Z",
       "type": "bisect-split",
@@ -2742,9 +2727,50 @@
       "kind": "root",
       "lane": "hotfix",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46329599036"
+    },
+    {
+      "at": "2026-11-30T00:58:05.371Z",
+      "type": "checks-red",
+      "batchId": "b110",
+      "prs": [
+        21061
+      ],
+      "sha": "cfa2d17a5bd17f1a208150020dce16eb882ced0f",
+      "detail": "Gate / CI, Gate / Quality, Unit Tests (9/16), Fast Quality Gates",
+      "failedChecks": [
+        {
+          "name": "Gate / CI",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Gate / Quality",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Unit Tests",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Fast Quality Gates",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "requested",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46331991734"
+    },
+    {
+      "at": "2026-11-30T00:58:05.371Z",
+      "type": "flaky-rerun",
+      "batchId": "b110",
+      "prs": [
+        21061
+      ],
+      "sha": "cfa2d17a5bd17f1a208150020dce16eb882ced0f",
+      "detail": "re-running the failed jobs of b110 once (Gate / CI, Gate / Quality, Unit Tests (9/16), Fast Quality Gates) before dequeuing #21061",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46331991734"
     }
   ],
-  "updatedAt": "2026-11-30T00:39:13.720Z",
+  "updatedAt": "2026-11-30T01:02:43.644Z",
   "batchWindow": 6,
   "laneStreak": 1
 }
