@@ -2,16 +2,17 @@
 import { execFileSync } from "node:child_process";
 import { parseArgs } from "node:util";
 
-import { categoryOf, loadFamilies, matchesAny } from "../check/check-pr-derived-paths.mjs";
+import { categoryOf, loadFamilies } from "../check/check-pr-derived-paths.mjs";
 import { isMainModule } from "../lib/is-main-module.mjs";
 import { isManagedBase, loadConfig } from "../merge-queue/config.mjs";
 import { isProtectedPath, isSha } from "../merge-queue/contracts.mjs";
+import { DIGITS_ONLY_DOCS } from "./derived-refresh-digit-docs.mjs";
 
 const REPOSITORY = "cheaper-inference/OmniRoute";
 const HEAD_BRANCH = "chore/derived-refresh";
+export const BOT_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com";
 const RELEASE_BRANCH = /^release\/v\d+\.\d+\.\d+$/;
 const QUEUE_LABEL = "omni-queue";
-const DIGITS_ONLY_FILES = ["README.md"];
 const GATES = [
   ["Gate / CI", "ci.yml"],
   ["Gate / Quality", "quality.yml"],
@@ -19,13 +20,26 @@ const GATES = [
 
 class AutolandError extends Error {}
 
+function documentReason(filename, readmeReason) {
+  return filename === "README.md"
+    ? readmeReason
+    : `${readmeReason.replace("readme", "doc")}:${filename}`;
+}
+
+function unavailableComparisonReason(files) {
+  if (files.includes("README.md")) return "readme-diff-base-unavailable";
+  return files.some((file) => DIGITS_ONLY_DOCS.includes(file))
+    ? "doc-diff-base-unavailable"
+    : "commit-shape-unavailable";
+}
+
 function isApprover(config, login) {
   return config.approvers.some((approver) => approver.toLowerCase() === login?.toLowerCase());
 }
 
 // Fail closed above the same bound used by the span patterns.
 const MAX_README_LINE_LENGTH = 4096;
-const MAX_README_BYTES = 2 * 1024 * 1024;
+const MAX_DOC_BYTES = 2 * 1024 * 1024;
 const FROZEN_SPAN_START = new RegExp(
   [
     /(?<![\w:-])(?<attribute>href|src|srcset)[ \t]{0,4096}=[ \t]{0,4096}(?:"(?<double>[^"]{0,4096})"|'(?<single>[^']{0,4096})'|(?<bare>[^\s"'`<>]{1,4096}))/,
@@ -250,6 +264,8 @@ export function decideAutoland({
   files,
   digitsOnlyFiles = [],
   headSha,
+  prCommitCount,
+  comparison,
   checksHeadSha,
   checks,
   releaseFreezeOpen,
@@ -273,15 +289,37 @@ export function decideAutoland({
     reasons.push("wrong-base");
   }
 
+  const commits = comparison?.commits;
+  const commit = Array.isArray(commits) && commits.length === 1 ? commits[0] : undefined;
+  const mergeBaseSha = comparison?.merge_base_commit?.sha;
+  if (!commit || comparison.ahead_by !== 1 || commit.sha !== headSha || prCommitCount !== 1) {
+    reasons.push("not-single-commit");
+  } else if (
+    typeof mergeBaseSha !== "string" ||
+    !isSha(mergeBaseSha) ||
+    !Array.isArray(commit.parents) ||
+    commit.parents.length !== 1 ||
+    commit.parents[0]?.sha !== mergeBaseSha
+  ) {
+    reasons.push("commit-not-on-base");
+  } else if (
+    commit.commit?.author?.email !== BOT_EMAIL ||
+    commit.commit?.committer?.email !== BOT_EMAIL
+  ) {
+    reasons.push("non-robot-commit");
+  }
+
   if (!files.length) reasons.push("empty-diff");
-  if (files.some((file) => DIGITS_ONLY_FILES.includes(file) && !digitsOnlyFiles.includes(file))) {
-    reasons.push("readme-not-digits-only");
+  for (const filename of DIGITS_ONLY_DOCS) {
+    if (files.includes(filename) && !digitsOnlyFiles.includes(filename)) {
+      reasons.push(documentReason(filename, "readme-not-digits-only"));
+    }
   }
   if (
     files.some(
       (file) =>
-        !DIGITS_ONLY_FILES.includes(file) &&
-        !families.some((family) => categoryOf(file, family) || matchesAny(file, family.companions))
+        !DIGITS_ONLY_DOCS.includes(file) &&
+        !families.some((family) => categoryOf(file, family) !== null)
     )
   ) {
     reasons.push("non-derived-file");
@@ -318,45 +356,45 @@ function gh(operation, args, env, encoding = "utf8") {
   }
 }
 
-function readReadmeAt(read, raw, sha) {
-  const endpoint = `contents/README.md?ref=${sha}`;
+function readDocumentAt(read, raw, filename, sha) {
+  const endpoint = `contents/${filename.split("/").map(encodeURIComponent).join("/")}?ref=${sha}`;
   let contents;
   try {
     contents = read(
-      "read the base README",
+      "read the base document",
       endpoint,
       "--header",
       "Accept: application/vnd.github.object+json"
     );
   } catch {
-    return { reason: "base-readme-unavailable" };
+    return { reason: "unavailable" };
   }
   if (contents?.type !== "file" || !Number.isSafeInteger(contents.size) || contents.size < 0) {
-    return { reason: "base-readme-unavailable" };
+    return { reason: "unavailable" };
   }
-  if (contents.size > MAX_README_BYTES) return { reason: "base-readme-too-large" };
-  if (contents.truncated) return { reason: "base-readme-incomplete" };
-  if (contents.size === 0) return { reason: "base-readme-empty" };
+  if (contents.size > MAX_DOC_BYTES) return { reason: "too-large" };
+  if (contents.truncated) return { reason: "incomplete" };
+  if (contents.size === 0) return { reason: "empty" };
 
   let bytes;
   if (contents.encoding === "base64" && typeof contents.content === "string") {
     const encoded = contents.content.replace(/[\r\n]/g, "");
     bytes = Buffer.from(encoded, "base64");
-    if (bytes.toString("base64") !== encoded) return { reason: "base-readme-incomplete" };
+    if (bytes.toString("base64") !== encoded) return { reason: "incomplete" };
   } else if (contents.encoding === "none") {
     // The Contents API provides metadata without base64 for larger files.
     try {
-      bytes = raw("read the raw base README", endpoint);
+      bytes = raw("read the raw base document", endpoint);
     } catch {
-      return { reason: "base-readme-unavailable" };
+      return { reason: "unavailable" };
     }
   }
-  if (bytes?.length !== contents.size) return { reason: "base-readme-incomplete" };
+  if (bytes?.length !== contents.size) return { reason: "incomplete" };
   try {
     const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
-    return text.trim() ? { text } : { reason: "base-readme-empty" };
+    return text.trim() ? { text } : { reason: "empty" };
   } catch {
-    return { reason: "base-readme-incomplete" };
+    return { reason: "incomplete" };
   }
 }
 
@@ -370,6 +408,7 @@ function pullFields(pr) {
     author: pr.user?.login,
     labels: pr.labels.map(({ name }) => name),
     headSha: pr.head?.sha,
+    prCommitCount: pr.commits,
   };
 }
 
@@ -423,44 +462,65 @@ function main() {
   const files = entries.flatMap(({ filename, previous_filename }) =>
     previous_filename ? [filename, previous_filename] : [filename]
   );
-  const readme = entries.find(
+  const modifiedDocs = entries.filter(
     (entry) =>
-      DIGITS_ONLY_FILES.includes(entry.filename) &&
+      DIGITS_ONLY_DOCS.includes(entry.filename) &&
       !entry.previous_filename &&
       entry.status === "modified"
   );
-  const digitsOnlyFiles = [];
-  if (readme) {
-    const baseSha = pr.base?.sha;
-    if (!isSha(baseSha))
-      return report(number, { apply: false, reasons: ["base-readme-unavailable"] });
-    const base = readReadmeAt(read, raw, baseSha);
-    if (base.reason) return report(number, { apply: false, reasons: [base.reason] });
-    if (isDigitsOnlyPatch(readme.patch, readme, frozenReadmeLines(base.text))) {
-      // PR hunks are relative to the merge base. Verify they address the same README on both bases.
-      let mergeBaseSha;
-      const headSha = pr.head?.sha;
-      if (isSha(headSha)) {
-        try {
-          mergeBaseSha = read(
-            "find the README patch merge base",
-            `compare/${baseSha}...${headSha}?per_page=1`
-          )?.merge_base_commit?.sha;
-        } catch {
-          // Without a merge base the hunk coordinates cannot be verified.
-        }
-      }
-      if (!isSha(mergeBaseSha)) {
-        return report(number, { apply: false, reasons: ["readme-diff-base-unavailable"] });
-      }
-      if (mergeBaseSha !== baseSha) {
-        const ancestor = readReadmeAt(read, raw, mergeBaseSha);
-        if (ancestor.reason || ancestor.text !== base.text) {
-          return report(number, { apply: false, reasons: ["readme-diff-base-mismatch"] });
-        }
-      }
-      digitsOnlyFiles.push(readme.filename);
+  const baseSha = pr.base?.sha;
+  const headSha = pr.head?.sha;
+  const hasBaseSha = typeof baseSha === "string" && isSha(baseSha);
+  if (modifiedDocs.length && !hasBaseSha) {
+    const entry = modifiedDocs.find(({ filename }) => filename === "README.md") ?? modifiedDocs[0];
+    return report(number, {
+      apply: false,
+      reasons: [documentReason(entry.filename, "base-readme-unavailable")],
+    });
+  }
+  let comparison;
+  if (hasBaseSha && typeof headSha === "string" && isSha(headSha)) {
+    try {
+      // Two entries are enough to detect a non-singleton list, even on a paginated response.
+      comparison = read(
+        "compare the base and head commits",
+        `compare/${baseSha}...${headSha}?per_page=2`
+      );
+    } catch {
+      // The comparison provides both the commit shape and the merge base for document hunks.
     }
+  }
+  if (!comparison || typeof comparison !== "object" || Array.isArray(comparison)) {
+    return report(number, { apply: false, reasons: [unavailableComparisonReason(files)] });
+  }
+
+  const digitsOnlyFiles = [];
+  const mergeBaseSha = comparison.merge_base_commit?.sha;
+  for (const entry of modifiedDocs) {
+    const { filename, patch } = entry;
+    const base = readDocumentAt(read, raw, filename, baseSha);
+    if (base.reason) {
+      return report(number, {
+        apply: false,
+        reasons: [documentReason(filename, `base-readme-${base.reason}`)],
+      });
+    }
+    if (!isDigitsOnlyPatch(patch, entry, frozenReadmeLines(base.text))) continue;
+
+    // PR hunks are relative to the merge base. Verify the document is identical on both bases.
+    if (typeof mergeBaseSha !== "string" || !isSha(mergeBaseSha)) {
+      return report(number, { apply: false, reasons: [unavailableComparisonReason(files)] });
+    }
+    if (mergeBaseSha !== baseSha) {
+      const ancestor = readDocumentAt(read, raw, filename, mergeBaseSha);
+      if (ancestor.reason || ancestor.text !== base.text) {
+        return report(number, {
+          apply: false,
+          reasons: [documentReason(filename, "readme-diff-base-mismatch")],
+        });
+      }
+    }
+    digitsOnlyFiles.push(filename);
   }
 
   const branches = api(
@@ -519,6 +579,7 @@ function main() {
     latestRelease,
     files,
     digitsOnlyFiles,
+    comparison,
     checksHeadSha: fields.headSha,
     checks,
     releaseFreezeOpen: issues.some((issue) => issue.labels.includes("release-freeze")),
@@ -553,6 +614,52 @@ function main() {
     ["pr", "edit", String(number), "--repo", REPOSITORY, "--add-label", QUEUE_LABEL],
     process.env
   );
+  // The label approves whatever head the pull request has now. Withdraw it unless that head is the
+  // examined one, including when the pull request cannot be read back.
+  const removeLabel = () => {
+    try {
+      gh(
+        "remove the queue label",
+        ["pr", "edit", String(number), "--repo", REPOSITORY, "--remove-label", QUEUE_LABEL],
+        process.env
+      );
+    } catch {
+      throw new AutolandError(
+        `The omni-queue label may remain on an unexamined head for PR #${number}.`
+      );
+    }
+  };
+  let labeled;
+  try {
+    labeled = read("verify the pull request after labeling", `pulls/${number}`);
+  } catch {
+    // Handled below as an unreadable pull request.
+  }
+  if (
+    typeof labeled?.head?.sha !== "string" ||
+    !isSha(labeled.head.sha) ||
+    !["open", "closed"].includes(labeled.state) ||
+    typeof labeled.base?.ref !== "string" ||
+    !labeled.base.ref
+  ) {
+    removeLabel();
+    throw new AutolandError(
+      `Could not verify PR #${number} after labeling. Removed the omni-queue label.`
+    );
+  }
+  if (
+    labeled.head.sha !== fields.headSha ||
+    labeled.state !== "open" ||
+    labeled.base.ref !== fields.baseBranch
+  ) {
+    removeLabel();
+    return report(
+      number,
+      { apply: false, reasons: ["head-changed-after-label"] },
+      `::warning::Removed the omni-queue label from PR #${number}. ` +
+        "The head or base branch changed, or the PR closed after labeling."
+    );
+  }
   return report(number, final, "Applied the omni-queue label.");
 }
 
