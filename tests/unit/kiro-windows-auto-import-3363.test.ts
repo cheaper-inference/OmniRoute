@@ -20,7 +20,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 // @ts-ignore — better-sqlite3 has no bundled types in this project
-import Database from "better-sqlite3";
+import { DatabaseSync } from "node:sqlite";
 
 // Set DATA_DIR before importing any app modules so isAuthRequired() reads from
 // a fresh, empty settings DB (no password → requireLogin defaults to false).
@@ -149,7 +149,7 @@ test("GET extracts refresh_token from a Windows storage.db with ItemTable schema
   const dbPath = path.join(kiroDir, "storage.db");
 
   // Populate the SQLite file using the Kiro IDE Windows schema.
-  const db = new Database(dbPath);
+  const db = new DatabaseSync(dbPath);
   db.exec(`
     CREATE TABLE ItemTable (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   `);
