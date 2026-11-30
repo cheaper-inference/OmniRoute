@@ -224,6 +224,7 @@ const KNOWN_SVGS = new Set([
 const LOCAL_SVG_ALIASES: Record<string, string> = {
   bigmodel: "zhipu",
   "cursor-api": "cursor",
+  "nous-oauth": "nous-research",
   "qwen-cloud": "qwencloud",
   "qwen-cloud-token-plan": "qwencloud",
 };
