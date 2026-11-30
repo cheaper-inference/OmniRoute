@@ -3,26 +3,53 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b108",
+    "batchId": "b109",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b108-d28204ad048d",
-    "candidateSha": "d28204ad048d0dd95380c3252772d3e816960724",
+    "candidateRef": "omni-queue/release-v3.8.55/b109-458c9b1f5fac",
+    "candidateSha": "458c9b1f5fac743b2115738f3b3013ce263d9cc7",
     "baseSha": "b93dc7418306759bc193b6c9f13bb583f8d37742",
-    "treeSha": "0b532264c667da74ee56730a2d48cc7546b5afaf",
+    "treeSha": "7c33f7f12e34be2d4c9fb8183b8c74cf1f9d7ecc",
     "prs": [
       {
-        "n": 21733,
-        "head": "8f4ef567dd546323574ad1a6130ce472437208f3",
-        "title": "chore(ci): land the second omni-queue upgrade train (16 unit shards, parallel bisection, stacked batches, lean tick, block approval)",
+        "n": 21494,
+        "head": "9e54055b1cc667fc5629c2298336aba4a4d47408",
+        "title": "fix(translator): nest a flat reasoning effort for openai-responses targets",
         "author": "diegosouzapw",
-        "labeledAt": "2026-11-29T23:16:02Z"
+        "labeledAt": "2026-11-28T18:25:58Z"
+      },
+      {
+        "n": 20960,
+        "head": "97c713204f27bcb67dc903d6eeda851188c2b417",
+        "title": "fix(providers): resolve per-model provider.api and inference/go base for opencode-go (#20881)",
+        "author": "zerafachris",
+        "labeledAt": "2026-11-28T18:31:42Z"
+      },
+      {
+        "n": 20830,
+        "head": "0725c01af2e033089794d24bec848936e044d2aa",
+        "title": "fix(combo): release a fallback context pin once its prompt cache has expired",
+        "author": "fidelix",
+        "labeledAt": "2026-11-28T19:07:16Z"
+      },
+      {
+        "n": 20685,
+        "head": "6361afd44d998ee67a74a8e6492f4967fc6edf5d",
+        "title": "fix(conversations): read turn display content from top-level requestBody (#20623)",
+        "author": "zerafachris",
+        "labeledAt": "2026-11-28T19:07:36Z"
+      },
+      {
+        "n": 21042,
+        "head": "be0c96c9f16edfb6ff24ec1e2edc6db44af9f802",
+        "title": "fix(vertex): strip trailing model turns before Vertex AI dispatch",
+        "author": "wjuniorw",
+        "labeledAt": "2026-11-28T19:50:35Z"
       }
     ],
     "stage": "testing",
-    "startedAt": "2026-11-29T23:47:50.293Z",
+    "startedAt": "2026-11-30T00:14:02.434Z",
     "attempts": 0,
-    "bisect": null,
-    "lane": "hotfix"
+    "bisect": null
   },
   "baseChecks": [
     {
@@ -118,8 +145,8 @@
     }
   },
   "counters": {
-    "batchSeq": 108,
-    "ciRuns": 114,
+    "batchSeq": 109,
+    "ciRuns": 115,
     "landedPrs": 133,
     "landedBatches": 56,
     "redBatches": 22,
@@ -127,52 +154,6 @@
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-11-27T07:44:20.577Z",
-      "type": "landed",
-      "batchId": "b62",
-      "prs": [
-        21306,
-        21313,
-        21359,
-        21337
-      ],
-      "sha": "943e080319ac78c399eb6ee12f1532533ed3cf95",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45960446447"
-    },
-    {
-      "at": "2026-11-27T07:45:26.625Z",
-      "type": "batch-started",
-      "batchId": "b63",
-      "prs": [
-        20976,
-        21111,
-        21162,
-        21347
-      ],
-      "sha": "c71f0065a7efe9230ec23b96a12253b050c4d7ad",
-      "detail": "4 PR(s) on 943e080319ac; window 4",
-      "labeledAt": {
-        "20976": "2026-11-26T23:39:17Z",
-        "21111": "2026-11-26T23:39:21Z",
-        "21162": "2026-11-26T23:39:24Z",
-        "21347": "2026-11-27T00:12:22Z"
-      },
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45960446447"
-    },
-    {
-      "at": "2026-11-27T08:51:24.910Z",
-      "type": "checks-green",
-      "batchId": "b63",
-      "prs": [
-        20976,
-        21111,
-        21162,
-        21347
-      ],
-      "sha": "c71f0065a7efe9230ec23b96a12253b050c4d7ad",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/45968879449"
-    },
     {
       "at": "2026-11-27T08:51:45.530Z",
       "type": "land-blessed",
@@ -2747,9 +2728,54 @@
       "kind": "root",
       "lane": "hotfix",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46324533505"
+    },
+    {
+      "at": "2026-11-30T00:09:26.713Z",
+      "type": "checks-green",
+      "batchId": "b108",
+      "prs": [
+        21733
+      ],
+      "sha": "d28204ad048d0dd95380c3252772d3e816960724",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46327007352"
+    },
+    {
+      "at": "2026-11-30T00:09:28.666Z",
+      "type": "land-rejected",
+      "batchId": "b108",
+      "prs": [
+        21733
+      ],
+      "sha": "d28204ad048d0dd95380c3252772d3e816960724",
+      "detail": "batch changed before landing: #21733 conflicting",
+      "held": false,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46327007352"
+    },
+    {
+      "at": "2026-11-30T00:14:06.375Z",
+      "type": "batch-started",
+      "batchId": "b109",
+      "prs": [
+        21494,
+        20960,
+        20830,
+        20685,
+        21042
+      ],
+      "sha": "458c9b1f5fac743b2115738f3b3013ce263d9cc7",
+      "detail": "5 PR(s) on b93dc7418306; window 5; hotfix lane held: 2 lane batches in a row (lanes.maxConsecutive 2)",
+      "labeledAt": {
+        "20685": "2026-11-28T19:07:36Z",
+        "20830": "2026-11-28T19:07:16Z",
+        "20960": "2026-11-28T18:31:42Z",
+        "21042": "2026-11-28T19:50:35Z",
+        "21494": "2026-11-28T18:25:58Z"
+      },
+      "kind": "root",
+      "window": 5,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46327007352"
     }
   ],
-  "updatedAt": "2026-11-29T23:47:55.263Z",
-  "batchWindow": 5,
-  "laneStreak": 2
+  "updatedAt": "2026-11-30T00:14:08.374Z",
+  "batchWindow": 5
 }
