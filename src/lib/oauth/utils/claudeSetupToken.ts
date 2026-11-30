@@ -36,6 +36,10 @@ export interface UpsertClaudeSetupTokenInput {
   ownerKeyId: string;
   /** Connections already linked to the authenticated key (candidate scope). */
   ownerConnectionIds: string[];
+  /** ISO expiry of the token; omitted/null for a pasted token (R1). Set by the server-side OAuth. */
+  expiresAt?: string | null;
+  /** Informative origin stamped on providerSpecificData (`oauth_setup_token`); omitted for a paste. */
+  linkSource?: string;
 }
 
 /**
@@ -54,8 +58,10 @@ export interface UpsertClaudeSetupTokenInput {
  * connection parked as `expired`/`token_revoked`: the update clears every error
  * field (see test "re-posting revives ...").
  *
- * expiresAt is deliberately null: a far-future expiry would make a revoked token
- * look "still valid" to the 401 handling (see markAccountUnavailable).
+ * expiresAt is null for a pasted token (its expiry is unknown). The server-side OAuth
+ * (R2) passes the real expiry; that does not mask revocation, because a 401 on a claude
+ * connection without a refresh token stays terminal regardless of expiry (auth.ts,
+ * `isClaudeWithoutRefreshToken`).
  */
 export async function upsertClaudeSetupTokenConnection(
   input: UpsertClaudeSetupTokenInput
@@ -79,13 +85,14 @@ export async function upsertClaudeSetupTokenConnection(
       lastRateLimit: _staleRateLimit,
       lastProbeAt: _staleProbeAt,
       lastProbeStatus: _staleProbeStatus,
+      linkSource: _staleLinkSource,
       ...keptData
     } = toRecord(existing.providerSpecificData);
     clearClaudeHeaderQuota(String(existing.id));
     const updated = (await updateProviderConnection(String(existing.id), {
       accessToken: input.token,
       refreshToken: null,
-      expiresAt: null,
+      expiresAt: input.expiresAt ?? null,
       tokenExpiresAt: null,
       isActive: true,
       testStatus: "active",
@@ -101,6 +108,7 @@ export async function upsertClaudeSetupTokenConnection(
         ownerKeyId: input.ownerKeyId,
         scopes: CLAUDE_SETUP_TOKEN_SCOPES,
         linkedAt,
+        ...(input.linkSource ? { linkSource: input.linkSource } : {}),
       },
     })) as JsonRecord | null;
     return {
@@ -118,7 +126,7 @@ export async function upsertClaudeSetupTokenConnection(
     name: input.name,
     accessToken: input.token,
     refreshToken: null,
-    expiresAt: null,
+    expiresAt: input.expiresAt ?? null,
     isActive: true,
     testStatus: "active",
     providerSpecificData: {
@@ -126,6 +134,7 @@ export async function upsertClaudeSetupTokenConnection(
       ownerKeyId: input.ownerKeyId,
       scopes: CLAUDE_SETUP_TOKEN_SCOPES,
       linkedAt,
+      ...(input.linkSource ? { linkSource: input.linkSource } : {}),
     },
   })) as JsonRecord;
 

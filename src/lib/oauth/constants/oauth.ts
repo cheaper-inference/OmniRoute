@@ -59,6 +59,20 @@ export const CLAUDE_CONFIG = {
   codeChallengeMethod: "S256",
 };
 
+// Claude `setup-token` flow (IAF-2818 R2): the OAuth the Claude Code CLI runs for
+// `claude setup-token` (CLI 2.1.332, see analise/setup-token-oauth.md). Single
+// `user:inference` scope, fixed manual redirect (the page that shows the code),
+// ~1 year token. Same public client_id as CLAUDE_CONFIG. `tokenUrl` can be
+// overridden by the operator-only env CLAUDE_OAUTH_TOKEN_URL (tests/stubs).
+export const CLAUDE_SETUP_TOKEN_OAUTH = {
+  authorizeUrl: "https://claude.com/cai/oauth/authorize",
+  tokenUrl: "https://platform.claude.com/v1/oauth/token",
+  redirectUri: "https://platform.claude.com/oauth/code/callback",
+  scopes: ["user:inference"],
+  expiresInSeconds: 31536000,
+  codeChallengeMethod: "S256",
+};
+
 // Codex (OpenAI) OAuth Configuration (Authorization Code Flow with PKCE)
 export const CODEX_CONFIG = {
   clientId: resolvePublicCred("codex_id", "CODEX_OAUTH_CLIENT_ID"),
