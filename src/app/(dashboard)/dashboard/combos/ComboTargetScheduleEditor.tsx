@@ -7,7 +7,7 @@ import {
   MAX_COMBO_SCHEDULE_WINDOWS,
   comboTargetScheduleSchema,
   type ComboTargetSchedule,
-} from "@/lib/combos/targetSchedule";
+} from "@omniroute/open-sse/services/combo/targetSchedule";
 import Button from "@/shared/components/Button";
 import Checkbox from "@/shared/components/Checkbox";
 import Icon from "@/shared/components/Icon";
@@ -51,7 +51,6 @@ export function ComboTargetScheduleEditor({
       </PopoverTrigger>
       <PopoverContent
         align="end"
-        role="dialog"
         aria-label={title}
         className="w-[min(23rem,calc(100vw-2rem))] max-h-[var(--radix-popover-content-available-height)] overflow-y-auto"
       >

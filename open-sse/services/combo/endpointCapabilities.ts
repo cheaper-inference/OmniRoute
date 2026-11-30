@@ -10,7 +10,8 @@ import {
   getSpeechProvider,
   getTranscriptionProvider,
 } from "@omniroute/open-sse/config/audioRegistry.ts";
-import { createComboScheduleMatcher } from "../../../src/lib/combos/targetSchedule";
+import { createComboScheduleMatcher } from "./targetSchedule.ts";
+import { errorResponse } from "../../utils/error.ts";
 import type { ComboCollectionLike, ComboLike } from "./types.ts";
 import { MAX_COMBO_DEPTH_HARD_CAP } from "./comboPredicates.ts";
 import type { ComboEndpoint } from "../../config/comboEndpoints.ts";
@@ -206,5 +207,34 @@ export function projectComboForEndpoint(
       const reached = byName.get(item.name);
       return reached ? prune(reached) : item;
     }),
+  };
+}
+
+/**
+ * Narrow a combo to its targets for the requested endpoint, or reject when none remain: 503 when
+ * only schedules emptied it (try later), 400 when no target supports the endpoint.
+ */
+export function projectComboChatOptions<
+  O extends { combo: unknown; allCombos?: unknown; endpointCapability?: unknown },
+>(options: O, now: number): Response | { options: O; hasScheduleExclusions: boolean } {
+  const endpoint = (options.endpointCapability ?? "chat") as ComboEndpoint;
+  const combo = options.combo as ComboLike;
+  const projected = projectComboForEndpoint(
+    combo,
+    options.allCombos as ComboCollectionLike,
+    endpoint,
+    now
+  );
+  if (combo.models.length > 0 && projected.combo.models.length === 0) {
+    if (projected.hasScheduleExclusions) {
+      return errorResponse(503, "Combo has no active targets at this time", {
+        code: "combo_schedule_inactive",
+      });
+    }
+    return errorResponse(400, `Combo has no compatible targets for ${endpoint}`);
+  }
+  return {
+    options: { ...options, combo: projected.combo, allCombos: projected.allCombos },
+    hasScheduleExclusions: projected.hasScheduleExclusions,
   };
 }

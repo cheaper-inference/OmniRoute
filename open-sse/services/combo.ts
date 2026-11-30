@@ -36,7 +36,7 @@ import {
 } from "./comboConfig.ts";
 import { getModelTimeoutMs } from "../config/providerModels.ts";
 import { getRegistryEntry } from "../config/providerRegistry.ts";
-import { projectComboForEndpoint } from "./combo/endpointCapabilities.ts";
+import { projectComboChatOptions } from "./combo/endpointCapabilities.ts";
 
 import { getHiddenModelsByProvider } from "@/models";
 import { getHiddenChatModels } from "../../src/lib/hiddenChatModels";
@@ -805,24 +805,6 @@ function resolveRegistryDeclaredTimeoutMs(provider: string, modelStr: string): n
     : undefined;
 }
 
-/** Narrow a combo to its targets for the requested endpoint, or reject when none remain. */
-function projectComboChatOptions(options: HandleComboChatOptions, now: number) {
-  const endpoint = options.endpointCapability ?? "chat";
-  const projected = projectComboForEndpoint(options.combo, options.allCombos, endpoint, now);
-  if (options.combo.models.length > 0 && projected.combo.models.length === 0) {
-    if (projected.hasScheduleExclusions) {
-      return errorResponse(503, "Combo has no active targets at this time", {
-        code: "combo_schedule_inactive",
-      });
-    }
-    return errorResponse(400, `Combo has no compatible targets for ${endpoint}`);
-  }
-  return {
-    options: { ...options, combo: projected.combo, allCombos: projected.allCombos },
-    hasScheduleExclusions: projected.hasScheduleExclusions,
-  };
-}
-
 /**
  * #10681 egress: every combo response carries the opaque trace id in an
  * `X-OmniRoute-Combo-Trace` header so a post-incident lookup of the ordered
@@ -893,12 +875,9 @@ async function handleComboChatInner({
   requestHeaders = null,
   invocationId,
   endpointCapability = "chat",
-  scheduleTime,
-  hasScheduleExclusions,
-}: HandleComboChatOptions & {
-  scheduleTime: number;
-  hasScheduleExclusions: boolean;
-}): Promise<Response> {
+  scheduleTime = Date.now(),
+  hasScheduleExclusions = false,
+}: HandleComboChatOptions): Promise<Response> {
   hiddenModelsByProvider ??= await getHiddenChatModels();
   const handleSingleModel = withComboServiceTier(dispatchSingleModel, combo);
   const comboCtx = createComboContext({ body, combo, settings, relayOptions, log });

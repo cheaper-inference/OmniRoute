@@ -5,7 +5,10 @@
  * @changes
  * - [2026-07-25] [Composer] - Preserve provider-wildcard steps during combo normalization
  */
-import { comboTargetScheduleSchema, type ComboTargetSchedule } from "./targetSchedule";
+import {
+  comboTargetScheduleSchema,
+  type ComboTargetSchedule,
+} from "@omniroute/open-sse/services/combo/targetSchedule";
 
 type JsonRecord = Record<string, unknown>;
 

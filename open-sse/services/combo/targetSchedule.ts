@@ -1,5 +1,14 @@
 import { z } from "zod";
-import { isValidTimeZone } from "@/shared/validation/codexWakeupSchemas";
+
+/** Local copy of the dashboard check, so this engine module does not import from src/. */
+function isValidTimeZone(timeZone: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone }).format(0);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export const COMBO_SCHEDULE_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 export const MAX_COMBO_SCHEDULE_WINDOWS = 32;

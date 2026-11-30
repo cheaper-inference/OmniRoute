@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { comboTargetScheduleSchema } from "@/lib/combos/targetSchedule";
+import { comboTargetScheduleSchema } from "@omniroute/open-sse/services/combo/targetSchedule";
 import { isReservedComboName } from "@/shared/constants/autoComboNames";
 import {
   ACCOUNT_FALLBACK_STRATEGY_VALUES,
