@@ -755,7 +755,12 @@ async function buildUpstreamErrorResult(
     .clone()
     .text()
     .catch(() => "");
-  const errorBody = buildAntigravityUpstreamError(response.status, response.statusText, rawBody);
+  const errorBody = buildAntigravityUpstreamError(
+    response.status,
+    response.statusText,
+    rawBody,
+    response.headers
+  );
   const upstreamDiagnostic = projectAntigravityValidationDiagnostic(response.status, rawBody);
   return {
     upstreamHttpSelection: selectHttpResponse(response),
