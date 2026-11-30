@@ -3,29 +3,97 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b126",
+    "batchId": "b127",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b126-75aa1ba3a76e",
-    "candidateSha": "75aa1ba3a76e66d6f70f52142c4aa7626cdb4ac2",
-    "baseSha": "f6d1503fca208072f0f94962f7fe30ea33e9eb01",
-    "treeSha": "858af40f2e94cca41d6f256a3d9a525c7d44da70",
+    "candidateRef": "omni-queue/release-v3.8.55/b127-5d4790c60a97",
+    "candidateSha": "5d4790c60a970269f3dbef16863dd32444f0886e",
+    "baseSha": "75aa1ba3a76e66d6f70f52142c4aa7626cdb4ac2",
+    "treeSha": "51686e7070a53074c3c545e721db7a76502b6e34",
     "prs": [
       {
-        "n": 21755,
-        "head": "5decb631d35d03c49a36e26701a271dc7ab7d6c3",
-        "title": "chore(release): api-a train of 8 PRs for v3.8.55 (2026-11-30)",
+        "n": 21144,
+        "head": "0f44c53541db54be798cf3e813394a9477ddd03f",
+        "title": "fix(antigravity): stop excluding every Gemini 4 model on accounts without Argon",
+        "author": "PetWolowitz",
+        "labeledAt": "2026-11-29T14:16:32Z"
+      },
+      {
+        "n": 20734,
+        "head": "ca2efb2ab84aec24afb1c28331e64840fd16541c",
+        "title": "fix(executors): set the developer role on ChatGPT additional_tools items",
+        "author": "maxcraftsman",
+        "labeledAt": "2026-11-29T14:16:36Z"
+      },
+      {
+        "n": 21685,
+        "head": "cb0b5ba8c97fed025b01106383e9e8885cb57e79",
+        "title": "feat(ci): harden the derived-refresh autoland and accept digit-only edits in the count documents",
         "author": "diegosouzapw",
-        "labeledAt": "2026-11-30T07:19:45Z"
+        "labeledAt": "2026-11-29T17:30:51Z"
+      },
+      {
+        "n": 21610,
+        "head": "ae55a525f7b36252e46cfa6f3089e9dd3f1faec7",
+        "title": "docs(readme): headline the catalog row sum with an asterisk and move the real figure to a footnote",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-11-29T17:30:56Z"
+      },
+      {
+        "n": 20885,
+        "head": "618f51d4857128b01e6d61bf0d5e4c1e482f5ca2",
+        "title": "fix(ci): fetch pinned oasdiff from its canonical repository",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-11-29T18:13:36Z"
+      },
+      {
+        "n": 21696,
+        "head": "f1986dc91eb4ab7528cf4257c51749014baf6ff3",
+        "title": "feat(openrouter): provider-wide precision and ZDR routing controls",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-11-29T19:17:42Z"
+      },
+      {
+        "n": 21700,
+        "head": "e9d065513dbd8c3d044107de7801be33ba89e3ca",
+        "title": "feat(webhooks): durable delivery queue and opt-in OAuth refresh alerts",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-11-29T19:21:01Z"
+      },
+      {
+        "n": 21653,
+        "head": "da938fa98b0aac8e1ed5c493740c5dcd4309135f",
+        "title": "ci(deps): install CI dependencies with --ignore-scripts and explicit prep",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-11-29T23:13:47Z"
+      },
+      {
+        "n": 21689,
+        "head": "c840bed87b87b85276f7d78860a985649fc5f5b5",
+        "title": "chore(docs): refresh generated agent-instruction files on release/v3.8.55",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-11-30T02:17:09Z"
+      },
+      {
+        "n": 21201,
+        "head": "738c13e5d685c48a3be32ebb7014f54193e99d95",
+        "title": "chore(ci): add an hourly signed radar feed monitor",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-11-30T03:28:22Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-11-30T07:51:08.433Z",
+    "stage": "testing",
+    "startedAt": "2026-11-30T08:13:24.959Z",
     "attempts": 0,
-    "bisect": null,
-    "lane": "hotfix",
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "75aa1ba3a76e66d6f70f52142c4aa7626cdb4ac2",
+      "ref": "omni-queue/release-v3.8.55/b126-75aa1ba3a76e",
+      "status": "green",
+      "startedAt": "2026-11-30T07:51:08.433Z",
+      "signatures": []
+    },
     {
       "baseSha": "f6d1503fca208072f0f94962f7fe30ea33e9eb01",
       "ref": "omni-queue/release-v3.8.55/b124-f6d1503fca20",
@@ -88,13 +156,6 @@
       "status": "green",
       "startedAt": "2026-11-30T04:23:10.081Z",
       "signatures": []
-    },
-    {
-      "baseSha": "f6762f92ad8bbe028b3ebb1d0d0011bec2fa78d7",
-      "ref": "omni-queue/release-v3.8.55/b115-f6762f92ad8b",
-      "status": "green",
-      "startedAt": "2026-11-30T04:01:46.246Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -119,51 +180,15 @@
     }
   },
   "counters": {
-    "batchSeq": 126,
-    "ciRuns": 132,
-    "landedPrs": 194,
-    "landedBatches": 71,
+    "batchSeq": 127,
+    "ciRuns": 133,
+    "landedPrs": 195,
+    "landedBatches": 72,
     "redBatches": 25,
     "bisections": 8,
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-11-28T14:42:08.731Z",
-      "type": "landed",
-      "batchId": "b79",
-      "prs": [
-        21414,
-        21294
-      ],
-      "sha": "92832ebb30c2ff0d6fc7d548b815684153df8fe4",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46155955442"
-    },
-    {
-      "at": "2026-11-28T14:44:13.025Z",
-      "type": "batch-started",
-      "batchId": "b80",
-      "prs": [
-        20844
-      ],
-      "sha": "a805b064c2c0d7293506f9d4dea3e81ca2457b9c",
-      "detail": "1 PR(s) on 92832ebb30c2; lane hotfix",
-      "labeledAt": {
-        "20844": "2026-11-28T09:44:45Z"
-      },
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46155955442"
-    },
-    {
-      "at": "2026-11-28T15:40:36.535Z",
-      "type": "checks-red",
-      "batchId": "b80",
-      "prs": [
-        20844
-      ],
-      "sha": "a805b064c2c0d7293506f9d4dea3e81ca2457b9c",
-      "detail": "Gate / Quality, Fast Quality Gates",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46161075448"
-    },
     {
       "at": "2026-11-28T15:40:48.599Z",
       "type": "infra-retry",
@@ -2976,13 +3001,63 @@
       ],
       "sha": "75aa1ba3a76e66d6f70f52142c4aa7626cdb4ac2",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46379644559"
+    },
+    {
+      "at": "2026-11-30T08:12:44.067Z",
+      "type": "land-blessed",
+      "batchId": "b126",
+      "prs": [
+        21755
+      ],
+      "sha": "75aa1ba3a76e66d6f70f52142c4aa7626cdb4ac2",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46379644559"
+    },
+    {
+      "at": "2026-11-30T08:12:47.046Z",
+      "type": "landed",
+      "batchId": "b126",
+      "prs": [
+        21755
+      ],
+      "sha": "75aa1ba3a76e66d6f70f52142c4aa7626cdb4ac2",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46379644559"
+    },
+    {
+      "at": "2026-11-30T08:13:29.429Z",
+      "type": "batch-started",
+      "batchId": "b127",
+      "prs": [
+        21144,
+        20734,
+        21685,
+        21610,
+        20885,
+        21696,
+        21700,
+        21653,
+        21689,
+        21201
+      ],
+      "sha": "5d4790c60a970269f3dbef16863dd32444f0886e",
+      "detail": "10 PR(s) on 75aa1ba3a76e; window 10; hotfix lane held: 3 lane batches in a row (lanes.maxConsecutive 3)",
+      "labeledAt": {
+        "20734": "2026-11-29T14:16:36Z",
+        "20885": "2026-11-29T18:13:36Z",
+        "21144": "2026-11-29T14:16:32Z",
+        "21201": "2026-11-30T03:28:22Z",
+        "21610": "2026-11-29T17:30:56Z",
+        "21653": "2026-11-29T23:13:47Z",
+        "21685": "2026-11-29T17:30:51Z",
+        "21689": "2026-11-30T02:17:09Z",
+        "21696": "2026-11-29T19:17:42Z",
+        "21700": "2026-11-29T19:21:01Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46379644559"
     }
   ],
-  "updatedAt": "2026-11-30T08:12:40.612Z",
-  "batchWindow": 10,
-  "laneStreak": 3,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-11-30T08:12:40.611Z"
-  }
+  "updatedAt": "2026-11-30T08:13:31.371Z",
+  "batchWindow": 10
 }
