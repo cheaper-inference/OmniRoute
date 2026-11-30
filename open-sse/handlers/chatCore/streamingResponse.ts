@@ -421,7 +421,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
       pendingScope.owner ?? pendingRequestId
     );
     const errorMetadata = getSafeErrorMetadata(error);
-    const managedLeaseFenceCode = getManagedLeaseFenceErrorCode(errorMetadata.code);
+    const managedLeaseFenceCode = getManagedLeaseFenceErrorCode(errorMetadata.code, error);
     if (managedLeaseFenceCode)
       return {
         response: managedLeaseFenceErrorResult(managedLeaseFenceCode),
@@ -839,7 +839,8 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
         }
       } catch (retryErr) {
         const retryLeaseFenceCode = getManagedLeaseFenceErrorCode(
-          getUpstreamErrorIdentifier(retryErr)
+          getUpstreamErrorIdentifier(retryErr),
+          retryErr
         );
         if (retryLeaseFenceCode)
           return {

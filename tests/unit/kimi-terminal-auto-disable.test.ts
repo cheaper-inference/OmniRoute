@@ -866,3 +866,22 @@ test("a confirmed health autopilot action can restore a manually disabled health
   assert.equal(isOperatorDisabled(active), false);
   assert.equal((await connection.select())?.connectionId, connection.id);
 });
+
+test("only a local exclusive reservation suppresses account fallback", async () => {
+  const { createManagedLeaseFence } =
+    await import("../../open-sse/handlers/chatCore/managedLeaseFence.ts");
+  const { ExclusiveLeaseDispatchError } =
+    await import("../../open-sse/utils/registeredConnectionStore.ts");
+  const { isNoReplayResponse } = await import("../../open-sse/utils/noReplayResponse.ts");
+  const fence = createManagedLeaseFence(null);
+  const code = "LEASE_CONNECTION_BUSY";
+  const local = new ExclusiveLeaseDispatchError(code, "Connection reserved for another request");
+  const upstream = Object.assign(new Error("Provider returned a conflict"), { code });
+
+  assert.equal(fence.getManagedLeaseFenceErrorCode(code, upstream), undefined);
+  assert.equal(fence.getManagedLeaseFenceErrorCode(code, local), code);
+  const result = fence.managedLeaseFenceErrorResult(code);
+  assert.equal(result.response.status, 409);
+  assert.equal(isNoReplayResponse(result.response), true);
+  assert.equal(isNoReplayResponse(new Response(null, { status: 409 })), false);
+});

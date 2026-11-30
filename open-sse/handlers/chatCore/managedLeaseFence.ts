@@ -14,6 +14,7 @@
 
 import { assertExclusiveConnectionLeaseFence } from "@/lib/db/exclusiveConnectionLeases";
 import { ExclusiveLeaseDispatchError } from "../../utils/registeredConnectionStore.ts";
+import { markNoReplayResponse } from "../../utils/noReplayResponse.ts";
 import { createErrorResult } from "../../utils/error.ts";
 
 const MUSE_OWNERSHIP_REJECTED = "MUSE_OWNERSHIP_REJECTED";
@@ -53,8 +54,14 @@ export function createManagedLeaseFence(managedLease: ManagedLeaseFenceSubject |
       "Managed lease request fence rejected the dispatch"
     );
   };
-  const getManagedLeaseFenceErrorCode = (code: string | undefined): string | undefined => {
-    if (code === MUSE_OWNERSHIP_REJECTED || code === "LEASE_CONNECTION_BUSY") return code;
+  const getManagedLeaseFenceErrorCode = (
+    code: string | undefined,
+    cause?: unknown
+  ): string | undefined => {
+    if (code === "LEASE_CONNECTION_BUSY") {
+      return cause instanceof ExclusiveLeaseDispatchError ? code : undefined;
+    }
+    if (code === MUSE_OWNERSHIP_REJECTED) return code;
     if (managedLease === null) return undefined;
     return code?.startsWith("LEASE_") ? code : undefined;
   };
@@ -67,11 +74,14 @@ export function createManagedLeaseFence(managedLease: ManagedLeaseFenceSubject |
         code
       );
     }
-    return {
+    const result = {
       ...createErrorResult(409, "Managed lease request fence rejected the dispatch", null, code),
       errorType: "lease_error",
       errorCode: code,
     };
+    // A local reservation ends this request before account health and fallback handling.
+    if (code === "LEASE_CONNECTION_BUSY") markNoReplayResponse(result.response);
+    return result;
   };
   return { assertManagedLeaseFence, getManagedLeaseFenceErrorCode, managedLeaseFenceErrorResult };
 }
