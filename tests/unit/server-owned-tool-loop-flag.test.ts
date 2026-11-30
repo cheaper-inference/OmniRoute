@@ -92,7 +92,17 @@ describe("feature-flags-settings count update", () => {
     // QUOTA_DAILY_REVALIDATION (#20343, default off) to 136.
     // CODEBUDDY_TELEMETRY_ENABLED (#18398, codebuddy-intl turn reports, default off) to 137.
     // AGENT_SESSION_MESSAGES_ENABLED (#14864, opt-in session turn capture, default off) to 138.
-    assert.equal(FEATURE_FLAG_DEFINITIONS.length, 138);
+    // AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED (default off) to 139.
+    // MODEL_AVAILABILITY_EVIDENCE_ENABLED (confirmed model absence per connection, default off) to 140.
+    // ANNOUNCEMENT_SEVERITY_ENABLED (public announcement severity + expiry reader, default off) to 141.
+    // ELECTRON_LOCAL_PORT_FALLBACK_ENABLED (desktop next-free-port search, default off) to 142.
+    // PLUGIN_MARKETPLACE_INTEGRITY_ENABLED (signed marketplace install, default off) to 143.
+    // STREAM_LENGTH_CONTINUATION_ENABLED (bounded continuation after a genuine length finish, default off) to 144.
+    // MANAGED_UPDATE_ROLLBACK_ENABLED (dashboard update with automatic rollback, default off) to 145.
+    // COMBO_REASONING_HOLDBACK_ENABLED (opt-in reasoning holdback before the first answer, default off) to 146.
+    // COMBO_STREAM_CHECKPOINT_ENABLED (opt-in resume of a cut combo stream at the next target, default off) to 147.
+    // OMNIROUTE_RTK_STRUCTURAL_RENDERERS_ENABLED (opt-in RTK structural diff rendering, default off) to 148.
+    assert.equal(FEATURE_FLAG_DEFINITIONS.length, 148);
     // COMPRESSION_CACHE_AUTOMATIC_PREFIX_ESTIMATE (#17114, default off) to 114.
     // CURSOR_GROK_47_DROP_MAX_EFFORT (#17386, default off) to 112.
     // UNPRICED_USAGE_BUDGET_POLICY (#14604, default fail_closed) to 113.

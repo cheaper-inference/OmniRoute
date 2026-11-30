@@ -67,6 +67,10 @@ Content-Type: application/json
 }
 ```
 
+When model resolution reports an unknown model, OmniRoute returns HTTP `404` with
+`error.code` set to `model_not_found` before contacting an upstream provider.
+This also applies to `/v1/messages` and `/v1/responses`.
+
 ### Custom Headers
 
 | Header                   | Direction | Description                                                                                                                                                                                                                                                                                                                                        |
@@ -1665,6 +1669,11 @@ credential gets `403` there too; `omniroute sync import` sends the local CLI cre
 the persisted values drive the automatic pruning after every backup). Listing (`GET`) and creating
 a manual backup (`PUT`) keep ordinary management auth.
 
+The one exception to "every stored credential" is the secret of a system-owned API key
+(`source = "system"`): the two database downloads replace it with a non-secret marker, and the
+settings JSON export leaves the key out. Restoring a downloaded file therefore leaves system keys
+unusable; restoring a server backup by id (`POST /api/db-backups`) keeps them.
+
 ### Cloud Sync
 
 | Endpoint               | Method  | Description           |
@@ -1812,6 +1821,14 @@ uses (`npm`, `source` or `docker-compose`).
   HTTP fallback), cached with the same 10-minute TTL as `latest`. `latest` is always present
   (falls back to the `latest` field, then `"unavailable"`); `next`, `nightly` and `lts` appear
   only when that dist-tag exists. A `Cache-Control: no-cache` request refreshes both lookups.
+
+With `MANAGED_UPDATE_ROLLBACK_ENABLED` on, `GET /api/system/version?operationId=<uuid>` returns the
+durable verdict of a managed update instead (management auth, `Cache-Control: no-store`; 400 for a
+malformed id, 404 for an unknown one). `status` is `running`, `updated`, `rolled-back`,
+`manual-recovery` or `unsupported`, with `phase`, the two versions, `runningVersion`, and, for
+`manual-recovery`, `snapshotPath` and `recovery.steps`. The matching `POST` answers `202` with that
+`operationId` when the host is in scope (global npm install on Linux under the CLI-managed service);
+otherwise it behaves as before. See `docs/guides/CLI-INTEGRATIONS.md` for the flow and its limits.
 
 The channel model (`latest` = v3 until the 4.0 GA, `next` = rc, `nightly` = `develop` builds,
 `lts` = v3 patches after the 4.0 GA) is described in `docs/ops/RELEASE_STRATEGY.md`.
