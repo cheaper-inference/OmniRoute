@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AZURE_DEPLOYMENT_NAME_PATTERN } from "@/domain/azureDeployments";
 import {
   OPENROUTER_PRESET_MAX_LENGTH,
   isOpenRouterPresetValue,
@@ -40,6 +41,16 @@ function validatePositiveNumberField(value: unknown, key: string, ctx: z.Refinem
       path: [key],
     });
   }
+}
+
+/** Optional boolean providerSpecificData flag; any other type is refused at save. */
+function validateBooleanField(value: unknown, key: string, ctx: z.RefinementCtx): void {
+  if (value === undefined || typeof value === "boolean") return;
+  ctx.addIssue({
+    code: z.ZodIssueCode.custom,
+    message: `providerSpecificData.${key} must be a boolean`,
+    path: [key],
+  });
 }
 
 // #6880 — per-connection prompt-cache capability override, extracted so
@@ -214,12 +225,28 @@ export function isValidGheUrl(raw: string): boolean {
   }
 }
 
+const azureDeploymentListSchema = z
+  .array(z.string().trim().min(1).max(200).regex(AZURE_DEPLOYMENT_NAME_PATTERN))
+  .max(100)
+  .optional();
+
+function validateAzureDeployments(value: unknown, ctx: z.RefinementCtx): void {
+  if (azureDeploymentListSchema.safeParse(value).success) return;
+  ctx.addIssue({
+    code: z.ZodIssueCode.custom,
+    message:
+      "Use up to 100 Azure deployment names containing letters, numbers, dots, underscores or hyphens",
+    path: ["azureDeployments"],
+  });
+}
+
 export function validateProviderSpecificData(
   data: Record<string, unknown> | undefined,
   ctx: z.RefinementCtx
 ): void {
   if (!data) return;
 
+  validateAzureDeployments(data.azureDeployments, ctx);
   validateQuotaEndpointField(data.quotaEndpoint, ctx);
 
   const gheUrl = data.gheUrl;
@@ -317,6 +344,8 @@ export function validateProviderSpecificData(
       path: ["region"],
     });
   }
+
+  validateBooleanField(data.blockClientTierFields, "blockClientTierFields", ctx);
 
   const openaiStoreEnabled = data.openaiStoreEnabled;
   if (openaiStoreEnabled !== undefined && typeof openaiStoreEnabled !== "boolean") {
@@ -440,6 +469,15 @@ export function validateProviderSpecificData(
       code: z.ZodIssueCode.custom,
       message: "providerSpecificData.disableStreamOptions must be a boolean",
       path: ["disableStreamOptions"],
+    });
+  }
+
+  const strictChatHistory = data.strictChatHistory;
+  if (strictChatHistory !== undefined && typeof strictChatHistory !== "boolean") {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "providerSpecificData.strictChatHistory must be a boolean",
+      path: ["strictChatHistory"],
     });
   }
 

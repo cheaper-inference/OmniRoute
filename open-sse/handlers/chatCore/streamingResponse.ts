@@ -407,11 +407,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     try {
       const { storeRateLimitHeaders } = await import("@/lib/quota/saturationSignals");
       if (isCodexResponseCurrent(providerResponse, providerResponse.ok))
-        storeRateLimitHeaders(
-          responseConnectionId,
-          provider,
-          providerResponse.headers as Record<string, string>
-        );
+        storeRateLimitHeaders(responseConnectionId, provider, providerResponse.headers);
     } catch {
       // fail-open: saturation signal is best-effort
     }
@@ -821,24 +817,20 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
           )
         );
 
+        providerResponse = retryResult.response;
         upstreamDiagnostic = retryResult.upstreamDiagnostic;
-        if (retryResult.response.ok) {
-          providerResponse = retryResult.response;
-          upstreamHttpSelection = retryResult.upstreamHttpSelection ?? null;
-          providerUrl = retryResult.url;
-          providerHeaders = new Headers(retryResult.headers || {});
-          finalBody = providerRequestCapture.body(retryResult.transformedBody);
+        upstreamHttpSelection = retryResult.upstreamHttpSelection ?? null;
+        providerUrl = retryResult.url;
+        providerHeaders = new Headers(retryResult.headers);
+        finalBody = providerRequestCapture.body(retryResult.transformedBody);
+        upstreamErrorParsed = false;
+        if (providerResponse.ok) {
           reqLogger.logTargetRequest(providerUrl, providerHeaders, finalBody);
           updatePendingScope(pendingScope, {
             providerRequest: finalBody,
             providerUrl,
             stage: "provider_response_started",
           });
-          upstreamErrorParsed = false; // Reset since new response is OK
-        } else {
-          providerResponse = retryResult.response;
-          upstreamHttpSelection = retryResult.upstreamHttpSelection ?? null;
-          upstreamErrorParsed = false; // Let it be parsed downstream
         }
       } catch (retryErr) {
         const retryLeaseFenceCode = getManagedLeaseFenceErrorCode(

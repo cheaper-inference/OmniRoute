@@ -1,5 +1,11 @@
+import {
+  acceptModelAvailabilityResponse,
+  inheritModelAvailabilityEvidence,
+} from "../../services/modelAvailabilityEvidence.ts";
+import { readStreamBuyerCost } from "../../utils/buyerCostMicro.ts";
 import { inheritEmptyTurnPolicy } from "../../utils/emptyTurnPolicy.ts";
 import { getCodexClientSessionId } from "../../config/codexIdentity.ts";
+import { getSourcedTokenLimit } from "../../services/contextManager.ts";
 import { modelAfterFamilyFallback } from "../../services/modelFamilyFallbackPolicy.ts";
 import {
   noteCodexTurnStateProvenance,
@@ -20,6 +26,7 @@ import { clearPostOutputFailureStreak } from "../../services/accountFallback/pos
 import { FORMATS } from "../../translator/formats.ts";
 import { needsTranslation } from "../../translator/index.ts";
 import { runEmptyTurnRetryLoop } from "./emptyTurnRetryLoop.ts";
+import { requestFollowsToolCalls } from "../../utils/emptyTurnRetry.ts";
 import { buildErrorBody } from "../../utils/error.ts";
 import {
   createPassthroughStreamWithLogger,
@@ -45,13 +52,18 @@ import { mergeResponseToolNameMap } from "./passthroughToolNames.ts";
 import { runPluginOnResponseHook, runPluginOnStreamCompleteHook } from "./pluginOnResponse.ts";
 import { wrapReadableStreamWithFinalize } from "./streamFinalize.ts";
 import { buildStreamLedgerDetails, recordStreamingCost } from "./streamingCost.ts";
-import { assembleStreamingPipeline, resolvePiiGate } from "./streamingPipeline.ts";
+import {
+  assembleStreamingPipeline,
+  isStreamMaskingActive,
+  resolvePiiGate,
+} from "./streamingPipeline.ts";
 import { scheduleStreamingQuotaShareConsumption } from "./streamingQuotaShare.ts";
 import { assembleStreamingResponseHeaders } from "./streamingResponseHeaders.ts";
 import { storeStreamingSemanticCacheResponse } from "./streamingSemanticCacheStore.ts";
 import { recordFinalInputCalibration } from "./contextEstimation.ts";
 import { emitStreamingRoutingEvent } from "./streamingRoutingEvent.ts";
 import { recordStreamingUsageStats } from "./streamingUsageStats.ts";
+import { resolveSessionTurn } from "./agentContext.ts";
 import { maybeSyncClaudeExtraUsageState } from "./telemetryHelpers.ts";
 import {
   getExecutorTimeoutMs,
@@ -168,6 +180,9 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
   finalBody = deps.finalBody;
   effectiveServiceTier = deps.effectiveServiceTier;
   let onPipelineStreamError = null;
+  // Set once the per-request masking gates resolve, before any stream bytes flow. Starts true so a
+  // completion that somehow lands earlier is never cached unmasked.
+  let streamMaskingActive = true;
   let onClientDisconnectFinalize = null;
   let turnExecutionHandedOffToStream = false;
 
@@ -180,7 +195,10 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
   // upstream body and synthesize an equivalent OpenAI SSE stream so the
   // streaming pipeline (and the client) get a valid stream.
   const jsonConversion = await convertJsonBodyWithinCap(providerResponse, { log, provider, model });
-  providerResponse = inheritCodexResponseFence(providerResponse, jsonConversion.response);
+  providerResponse = inheritModelAvailabilityEvidence(
+    providerResponse,
+    inheritCodexResponseFence(providerResponse, jsonConversion.response)
+  );
   const streamReadinessPolicy = resolveStreamReadinessTimeout({
     baseTimeoutMs: STREAM_READINESS_TIMEOUT_MS,
     provider,
@@ -297,7 +315,10 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       carry: { onPipelineStreamError, onClientDisconnectFinalize, turnExecutionHandedOffToStream },
     };
   }
-  providerResponse = inheritCodexResponseFence(providerResponse, streamReadiness.response);
+  providerResponse = inheritModelAvailabilityEvidence(
+    providerResponse,
+    inheritCodexResponseFence(providerResponse, streamReadiness.response)
+  );
 
   // Flush-empty retry (opt-in `FLUSH_EMPTY_RETRY_ENABLED`, default off): when the
   // upstream turn carries no usable content (reasoning-only 200, or a
@@ -323,9 +344,13 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
   if (stream && providerResponse.ok && providerResponse.body) {
     let flushEmptyRetryArmed = false;
     try {
+      // #20092: post-tool continuations arm the retry by default — an empty
+      // continuation silently breaks an agentic loop, and the probe cost only
+      // lands on turns that already carry submitted tool results.
       // A custom JSON business call may already have taken effect: an empty reply is final.
       flushEmptyRetryArmed =
-        isRegisteredFeatureFlagEnabled("FLUSH_EMPTY_RETRY_ENABLED") &&
+        (isRegisteredFeatureFlagEnabled("FLUSH_EMPTY_RETRY_ENABLED") ||
+          requestFollowsToolCalls(body)) &&
         !isCustomJsonProviderData(credentials?.providerSpecificData);
     } catch {
       flushEmptyRetryArmed = false;
@@ -365,6 +390,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     }
   }
 
+  acceptModelAvailabilityResponse(providerResponse);
   // Notify success - caller can clear error status if needed
   // Freeze the final upstream response's owner before constructing asynchronous callbacks.
   const failureResponseOwner = providerResponse;
@@ -381,6 +407,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     providerHeaders: providerResponse.headers,
     provider,
     model: responseModel,
+    contextWindow: getSourcedTokenLimit(provider, currentModel),
     pendingRequestId,
     compressionResponseMeta,
     comboStrategy,
@@ -417,7 +444,9 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
   const onStreamComplete = ({
     status: streamStatus,
     usage: streamUsage,
+    buyerCostMicro,
     responseBody: streamResponseBody,
+    callLogResponseBody,
     providerPayload,
     clientPayload,
     reasoningMeta: streamReasoningMeta,
@@ -551,6 +580,14 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       endpoint: endpointPath,
       cpaAuthIndex: readCpaAuthIndex(providerResponse),
       agentContext,
+      sessionTurn: resolveSessionTurn({
+        clientRawRequest,
+        body,
+        responses: [clientPayload?.summary, streamResponseBody],
+        streamStatus: normalizedStreamStatus,
+        agentContext,
+        apiKeyInfo,
+      }),
       partialUsage: streamPartialUsage,
       emittedOutput: streamEmittedOutput(transformStream),
     });
@@ -585,7 +622,8 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       // A stream that ended early (499 / mid-stream failure) has no `usage`, but its call log
       // still shows the tokens already generated (estimates are flagged via `estimated`).
       tokens: streamUsage || streamPartialUsage || {},
-      responseBody: streamResponseBody ?? undefined,
+      buyerCostMicro,
+      responseBody: callLogResponseBody ?? streamResponseBody,
       providerRequest: finalBody || translatedBody,
       providerResponse: providerPayload,
       clientResponse: clientPayload ?? streamResponseBody ?? undefined,
@@ -668,6 +706,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       log,
       videoTranscriptSensitive: videoBridgeObserved,
       piiTokensMinted,
+      maskingActive: streamMaskingActive,
     });
 
     // Plugin onStreamComplete hook — fire-and-forget, fail-open (#9571)
@@ -693,6 +732,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     onStreamFailure,
     hasEmittedOutput: () => streamEmittedOutput(transformStream),
     readPartialUsage: () => readStreamPartialUsage(transformStream),
+    readBuyerCostMicro: () => readStreamBuyerCost(transformStream),
   });
   const handleStreamFailure = streamFailureFinalizers.handleStreamFailure;
   onPipelineStreamError = streamFailureFinalizers.onPipelineStreamError;
@@ -839,6 +879,12 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     apiKeyInfo: deps.apiKeyInfo,
     body: deps.body,
     headers: deps.clientRawRequest?.headers,
+  });
+  streamMaskingActive = isStreamMaskingActive({
+    createPiiTransform,
+    credentialRedactionEnabled: credentialGate.credentialRedactionEnabled,
+    credentialDisabledGuardrails: credentialGate.credentialDisabledGuardrails,
+    piiDisabledGuardrails: piiGate.piiDisabledGuardrails,
   });
   const finalStream = assembleStreamingPipeline({
     providerResponse,

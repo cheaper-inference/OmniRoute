@@ -3,9 +3,14 @@
  * Converts streaming chunks from Chat Completions to Responses API events
  */
 import { register } from "../registry.ts";
-import { cacheCreationFields, mergeCacheCreationFields } from "../../utils/cacheWriteUsage.ts";
+import {
+  cacheCreationFields,
+  mergeCacheCreationFields,
+  readCacheWriteUsage,
+} from "../../utils/cacheWriteUsage.ts";
 import { FORMATS } from "../formats.ts";
 import { appendToolCallArgumentDelta } from "../../utils/toolCallArguments.ts";
+import { chargeRetained } from "../../utils/streamRetainedBudget.ts";
 import { translatorToolCallLifecycle } from "./openai-responses/toolCallLifecycle.ts";
 import { projectCompletedStreamError } from "../../utils/streamErrorFormat.ts";
 import { fallbackToolCallId } from "../helpers/toolCallHelper.ts";
@@ -14,7 +19,10 @@ import { shouldParseTextualReasoningTags } from "../../handlers/responseSanitize
 import { getReadableReasoningValue } from "../../utils/reasoningFields.ts";
 import { resolveResponsesCacheUsageDetails } from "../../utils/resolveResponsesCacheUsageDetails.ts";
 import { normalizeResponsesContextUsage } from "../../utils/normalizeResponsesContextUsage.ts";
-import { pickCacheCreationInPrompt } from "../../utils/pickCacheCreationTokens.ts";
+import {
+  isTopLevelCacheWriteOnly,
+  resolveCacheCreationInPrompt,
+} from "../../utils/pickCacheCreationTokens.ts";
 import {
   isInternalReasoningPlaceholder,
   stripInternalReasoningPlaceholder,
@@ -39,6 +47,7 @@ import {
 import { logger } from "../../utils/logger.ts";
 import { plaintextCollaborationFields } from "./openai-responses/collaborationPlaintextMarker.ts";
 import { resolveLocalToolCallIndex } from "./openai-responses/toolCallLocalIndex.ts";
+import { firstReportedCounter } from "../../utils/reportedCounter.ts";
 import {
   synthesizeCompletedToolItem,
   buildFinalChunk,
@@ -472,7 +481,7 @@ function startReasoning(state, emit, idx) {
 
 function emitReasoningDelta(state, emit, text) {
   if (!text) return;
-  state.reasoningBuf += text;
+  if (chargeRetained(state, text.length)) state.reasoningBuf += text;
   emit("response.reasoning_summary_text.delta", {
     type: "response.reasoning_summary_text.delta",
     item_id: state.reasoningId,
@@ -747,6 +756,16 @@ function announcedToolOutputIndex(state, tcIdx) {
   );
 }
 
+/**
+ * Tail of the short fragment, not a slice of the grown buffer (a slice pins the old prefix).
+ * A growing snapshot makes the tail shorter than the fragment: copy it so the event does
+ * not keep the whole snapshot alive (prefixing one char forces a flat copy; slice(1) drops it).
+ */
+function newArgumentTail(fragment: string, grown: number): string {
+  const tail = fragment.slice(fragment.length - grown);
+  return grown < fragment.length ? ` ${tail}`.slice(1) : tail;
+}
+
 // Only DOUBLE_ESCAPED_TAB_MODEL needs the repair; its scan state lives per tool call index.
 function repairDoubleEscapedTabs(state, tcIdx, rawArgs: string): string {
   if (!DOUBLE_ESCAPED_TAB_MODEL.test(state.model || "")) return rawArgs;
@@ -805,8 +824,8 @@ function emitToolCall(state, emit, tc) {
     }
     const rawArgs = repairDoubleEscapedTabs(state, tcIdx, tc.function.arguments);
     const sanitized = escapeJsonStringValues(rawArgs, state.funcArgsEscapeState[tcIdx]);
-    const nextArgs = appendToolCallArgumentDelta(existingArgs, sanitized);
-    const emittedDelta = nextArgs.slice(existingArgs.length);
+    const nextArgs = appendToolCallArgumentDelta(existingArgs, sanitized, state);
+    const emittedDelta = newArgumentTail(sanitized, nextArgs.length - existingArgs.length);
     state.funcArgsBuf[tcIdx] = nextArgs;
 
     if (refCallId && emittedDelta && !isCustomTool && state.funcItemAdded[tcIdx]) {
@@ -1319,7 +1338,9 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
 
     // #9168: buffer arguments until output_item.done for schema-aware null normalization
     // Previously emitted raw null values for optional enum fields (e.g. isolation: null).
-    entry.argsBuffer = (entry.argsBuffer || "") + argsDelta;
+    if (chargeRetained(state, argsDelta.length)) {
+      entry.argsBuffer = (entry.argsBuffer || "") + argsDelta;
+    }
     return null;
   }
 
@@ -1537,7 +1558,14 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
         responseUsage.input_tokens_details?.cached_tokens ||
         responseUsage.prompt_tokens_details?.cached_tokens ||
         0;
-      const cacheCreationTokens = responseUsage.cache_creation_input_tokens || 0;
+      const reportedCacheRead = firstReportedCounter(
+        responseUsage.cache_read_input_tokens,
+        responseUsage.input_tokens_details?.cached_tokens,
+        responseUsage.prompt_tokens_details?.cached_tokens
+      );
+      const cacheCreationTokens = isTopLevelCacheWriteOnly(responseUsage)
+        ? null
+        : readCacheWriteUsage(responseUsage).total;
       const reasoningTokens =
         responseUsage.output_tokens_details?.reasoning_tokens ||
         responseUsage.completion_tokens_details?.reasoning_tokens ||
@@ -1545,15 +1573,18 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
         0;
 
       const anthropicKeys = "cache_read_input_tokens" in responseUsage;
-      const sourceWriteInPrompt = pickCacheCreationInPrompt(responseUsage);
+      const sourceWriteInPrompt = resolveCacheCreationInPrompt(responseUsage);
       const promptTokens =
         inputTokens +
         (anthropicKeys
-          ? cacheReadTokens + (sourceWriteInPrompt === true ? 0 : cacheCreationTokens)
+          ? cacheReadTokens + (sourceWriteInPrompt === true ? 0 : (cacheCreationTokens ?? 0))
           : 0);
 
       state.usage = {
         ...mergeCacheCreationFields(state.usage, responseUsage),
+        ...(cacheCreationTokens !== null
+          ? { cache_creation_input_tokens: cacheCreationTokens }
+          : {}),
         ...(responseUsage.provider_credits !== undefined && {
           provider_credits: responseUsage.provider_credits,
         }),
@@ -1566,12 +1597,12 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
       };
 
       // Add prompt_tokens_details if cache tokens exist
-      if (cacheReadTokens > 0 || cacheCreationTokens > 0) {
+      if (reportedCacheRead !== undefined || cacheReadTokens > 0 || cacheCreationTokens !== null) {
         state.usage.prompt_tokens_details = { ...cacheCreationFields(state.usage) };
-        if (cacheReadTokens > 0) {
+        if (cacheReadTokens > 0 || reportedCacheRead !== undefined) {
           state.usage.prompt_tokens_details.cached_tokens = cacheReadTokens;
         }
-        if (cacheCreationTokens > 0) {
+        if (cacheCreationTokens !== null) {
           state.usage.prompt_tokens_details.cache_creation_tokens = cacheCreationTokens;
           state.usage.prompt_tokens_details.cache_creation_in_prompt =
             anthropicKeys || sourceWriteInPrompt !== false;
