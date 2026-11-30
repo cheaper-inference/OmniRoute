@@ -15,7 +15,7 @@ hosted, the Turbopack slot is idle most of the time:
 | -------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | ---------- |
 | `omniroute-113-5`    | `omni-build`   | Turbopack builds: `ci.yml` `Build` (push/dispatch only), Docker amd64, `npm-publish`, `nightly-v4-build`, `preview-artifact`, the nightly a11y build | 56 GB / 60 GB (swap 0)     | 1600 %     |
 | `omniroute-113-6`    | `omni-release` | Release-Green (`release-green` + `main-green`), webpack build                                                                                        | 20 GB / 24 GB (swap 4 GB)  | 800 %      |
-| `omniroute-113-2`    | `omni-light`   | nightlies (Schemathesis, promptfoo, garak, k6) and `quality.yml` `lint-guard`                                                                        | 12 GB / 16 GB (swap 4 GB)  | 600 %      |
+| `omniroute-113-2`    | `omni-light`   | nightlies (Schemathesis, promptfoo, garak, k6)                                                                                                       | 12 GB / 16 GB (swap 4 GB)  | 600 %      |
 | `omniroute-113`      | `omni-light`   | same pool as above                                                                                                                                   | 8 GB / 12 GB               | 400 %      |
 | OmniHeuris, OmniMind | (their repos)  | Dependabot only (peak 155 MB each, 2026-10-18)                                                                                                       | 4 GB / 6 GB                | 200 % each |
 
@@ -112,7 +112,7 @@ a time, only when idle**, with the idle check and the restart in the same comman
   pending slot still collapses the storm). `tests/unit/build/runner-capacity-routing.test.ts`
   pins the routing, the webpack switch and that nothing on `omni-release` builds with Turbopack.
 - **Light pool: `omni-light`.** `omniroute-113` and `omniroute-113-2` run the nightlies that need
-  a backend-only `next build` (~5–6 GB; webpack) and `quality.yml` `lint-guard`. `omniroute-113`
+  a backend-only `next build` (~5–6 GB; webpack). `omniroute-113`
   had `MemoryHigh=4G` until 2026-10-18 — the promptfoo build reclaimed its way through 54 minutes
   there; 8 GB removes the throttling.
 - **Fewer listeners on purpose.** Four OmniRoute units were disabled on 2026-08-29 — each extra

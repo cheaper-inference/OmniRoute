@@ -215,7 +215,7 @@ jobs:
     # everything except that step never exceeded 12.4 min. 150 leaves about 60% headroom over
     # 92.5 and stays below the queue's checksTimeoutMinutes (240, config/merge-queue/config.json).
     timeout-minutes: 150
-    # tsx gates (known-symbols, route-guard-membership) import modules that open
+    # tsx gates (pack-policy) and the impacted unit tests import modules that can open
     # SQLite on load; provide DB env so a fresh CI DB initializes cleanly.
     env:
       JWT_SECRET: ci-lint-secret-with-sufficient-length-for-validation
@@ -248,46 +248,24 @@ jobs:
           # stale per-file verdicts, which is exactly how 215 pre-existing errors stayed
           # invisible for a whole cycle. Exact key or a cold full lint (~13 min) — never a
           # partial cache from another configuration.
-      # Other security scanners use the same install as ci.yml quality-extended.
-      # (gh release download = authenticated, 5000 req/hr; curl to api.github.com
-      # is rate-limited to 60/hr and silently no-ops when throttled). The blocking
-      # workflow audit has its own required, verified installation below.
-      - name: Install security scanners (gitleaks/osv/oasdiff)
+      # gitleaks for the impacted unit tests below, not for an audit (the secret scan runs in ci.yml
+      # quality-extended): tests/unit/build/check-secrets.test.ts skips its gitleaks cases when the
+      # binary is absent, and the ci.yml unit shards do not install it. Same pinned version and
+      # authenticated download as ci.yml (gh release download, 5000 req/hr); a failed install leaves
+      # those cases skipped, as before C7.
+      - name: Install gitleaks for the impacted unit tests
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set +e
           mkdir -p "$HOME/.local/bin"
-          # Ratchets compare scanner COUNTS across runs. Pin every auditor: a rule-set
-          # update must be an explicit PR that re-measures/rebaselines, never a random
-          # red (or green) caused by whatever "latest" served that morning.
           GITLEAKS_VERSION=v8.30.1
-          OSV_SCANNER_VERSION=v2.3.8
-          OASDIFF_VERSION=v1.19.1
-          # gitleaks — pinned linux x64 tarball via gh (authed), extract binary
           rm -rf /tmp/gl && mkdir -p /tmp/gl
           gh release download "$GITLEAKS_VERSION" --repo gitleaks/gitleaks --pattern '*linux_x64.tar.gz' --dir /tmp/gl
           tar -xzf /tmp/gl/*linux_x64.tar.gz -C "$HOME/.local/bin" gitleaks
-          # osv-scanner — pinned linux amd64 bare binary via gh (authed)
-          rm -rf /tmp/osv && mkdir -p /tmp/osv
-          gh release download "$OSV_SCANNER_VERSION" --repo google/osv-scanner --pattern '*linux_amd64' --dir /tmp/osv
-          install -m 0755 /tmp/osv/*linux_amd64 "$HOME/.local/bin/osv-scanner"
-          # oasdiff — pinned linux amd64 tarball via gh (authed), extract binary
-          rm -rf /tmp/oasd && mkdir -p /tmp/oasd
-          gh release download "$OASDIFF_VERSION" --repo oasdiff/oasdiff --pattern '*linux_amd64.tar.gz' --dir /tmp/oasd
-          tar -xzf /tmp/oasd/*linux_amd64.tar.gz -C "$HOME/.local/bin" oasdiff
-          # ALWAYS export the bin dir (even if any step above failed)
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/gitleaks" version || true
-          "$HOME/.local/bin/osv-scanner" --version || true
-          "$HOME/.local/bin/oasdiff" --version || true
-      # Required auditors use verified, pinned artifacts in a fresh PATH directory.
-      # Installation failure is INCOMPLETE, never a skipped or zero-finding audit.
-      - name: Prepare pinned workflow scanners
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: bash scripts/ci/install-workflow-scanners.sh
       - name: Forgotten sibling tests (advisory)
         env:
           GITHUB_BASE_SHA: ${{ github.event.pull_request.base.sha || needs.changes.outputs.candidateBase }}
@@ -307,50 +285,39 @@ jobs:
             forgotten-sibling-tests.json
           if-no-files-found: ignore
           retention-days: 30
-      # Quality gates (all, non-fail-fast) — #8542: replaces 17 bare check:* steps,
-      # 6 G0 gates, 4 ratchet gates, and 3 typecheck steps with a single aggregation
-      # step. Each gate runs in a loop with ::group::; failures are collected and
-      # reported at the end. set -uo pipefail (NOT set -e) so one failing gate does
-      # not abort the job and mask every later gate. Release-added gates are folded
-      # in: open-sse typecheck (#8781) and file-size base-relative mode (#8522).
+      # Quality gates (all, non-fail-fast) — #8542: one aggregation step, each gate in a loop with
+      # ::group::; failures are collected and reported at the end. set -uo pipefail (NOT set -e)
+      # so one failing gate does not abort the job and mask every later gate.
+      #
+      # Only the gates no ci.yml job runs (C7, 2026-11-29). ci.yml runs on the same events as
+      # this workflow (pull requests to main and release/**, pushes to main and omni-queue/**,
+      # merge groups, dispatch) since #14420, so the 28 gates this loop shared with ci.yml (and
+      # the ESLint walk of the former lint-guard job) ran twice on every code change. They now
+      # run once, in ci.yml Lint, Quality Ratchet and Quality Gates (Extended), under Gate / CI.
+      # The file-size gate there is absolute: its threshold (the frozen size) is never above the
+      # base-relative one this loop used (max(frozen, base), #8522), so it blocks every file the
+      # base-relative run blocked. tests/unit/quality-rail-gate-membership.test.ts pins the map
+      # gate → ci.yml job, and that none of them comes back here.
       - name: Quality gates (all, non-fail-fast)
         env:
-          # #8522: base-relative file-size mode on PR events — inherited drift (base
-          # already over frozen cap) must not red an innocent PR. Unset on
-          # workflow_dispatch (no PR base) → absolute comparison.
-          # omni-queue/** candidates: the candidate base, so every base-relative gate below
-          # judges the batch like a PR (a drifted base must not red every candidate).
+          # Base-relative / new-code modes on PR events and omni-queue candidates (the candidate
+          # base); empty on workflow_dispatch and on a push to main.
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha || needs.changes.outputs.candidateBase }}
-          # Other checks may use this local ref; OpenAPI reads immutable event commits.
-          BASE_REF: ${{ github.base_ref && format('origin/{0}', github.base_ref) || '' }}
-          # External-state gates of this loop ("externalState" in
-          # config/quality/release-green-static-profile.json: the OSV database), advisory on an
-          # omni-queue candidate only. Empty on every other event: they block as before.
-          EXTERNAL_STATE_GATES: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/omni-queue/') && 'vuln-ratchet' || '' }}
         run: |
           set -uo pipefail
           gates=(
-            provider-consistency provider-asset-provenance fetch-targets deps file-size error-helper
-            migration-numbering public-creds db-rules known-symbols
-            route-guard-membership test-discovery test-runner-api
-            mutation-test-coverage any-budget:t11 build-scope pack-policy
-            complexity-ratchets model-lifecycle
-            lockfile duplication dead-code type-coverage compression-budget
+            test-runner-api mutation-test-coverage build-scope pack-policy
             # #8781: open-sse workspace typecheck gate — the workspace imports @/ which
             # escapes to src/ via undeclared path aliases. See check-open-sse-typecheck.mjs.
             open-sse-typecheck
-            # Hard Rule #16 — AI/bot attribution in PR commits, title or body (#14436). Reads the PR
-            # from GITHUB_EVENT_PATH; no-op on non-PR events. ci.yml only runs on PRs to main.
-            ai-attribution
           )
-          # Ratchet-mode gates append --ratchet. `cycles` belongs here since #15281
-          # (69cb18dca8): check-cycles.mjs exits 1 on ANY cycle without --ratchet, and
-          # the frozen ceiling lives in quality-baseline.json → metrics.cycles — same
-          # `check:cycles:ratchet` semantics ci.yml runs (base-red #15306). `boundary`
-          # caps the open-sse → src edge count (measure-boundary.mjs --ratchet, ceiling
-          # quality-baseline.json → metrics.boundaryOpenSseToSrc) — same as ci.yml lint.
-          ratchet_gates=(
-            secrets vuln-ratchet workflows openapi-breaking cycles boundary
+          # New-code mode (Clean-as-You-Code, 2026-08-30): complexity-ratchets and dead-code
+          # compare the PR's files against the merge-base and block only on what the PR added
+          # (scripts/check/newCodeMode.mjs). It is a different verdict from the global ratchet
+          # ci.yml's Quality Ratchet runs, so both stay. Without a base (workflow_dispatch, a push
+          # to main) the call would be the global one, which Quality Ratchet already runs: skipped.
+          new_code_gates=(
+            complexity-ratchets dead-code
           )
           # Wall-clock limit per gate. A gate that finished its work can still fail to exit:
           # in run 44821771451 check:cycles printed "RATCHET OK" and its node process was still
@@ -373,64 +340,23 @@ jobs:
           failed=()
           for g in "${gates[@]}"; do
             echo "::group::check:$g"
-            # #8522: file-size is base-relative on PR events (compare against
-            # max(frozen, base)) so inherited drift doesn't red an innocent PR;
-            # workflow_dispatch (no PR base) falls back to absolute comparison.
-            # New-code mode (Clean-as-You-Code, 2026-08-30): complexity-ratchets and
-            # dead-code compare the PR's files against the merge-base and block only on
-            # what the PR added; the global totals are advisory on PRs and re-frozen at
-            # release. See scripts/check/newCodeMode.mjs.
-            case "$g" in file-size|complexity-ratchets|dead-code) NEW_CODE=1 ;; *) NEW_CODE= ;; esac
-            if [ -n "$NEW_CODE" ] && [ -n "${PR_BASE_SHA:-}" ]; then
-              run_gate npm run "check:$g" -- --base-ref "$PR_BASE_SHA" || failed+=("$g")
-            else
-              run_gate npm run "check:$g" || failed+=("$g")
-            fi
+            run_gate npm run "check:$g" || failed+=("$g")
             echo "::endgroup::"
           done
-          for g in "${ratchet_gates[@]}"; do
-            echo "::group::check:$g (ratchet)"
-            # boundary is base-relative on PR events, like file-size (#8522): the ceiling
-            # becomes max(baseline ceiling, edges on the PR base), so open-sse → src edges
-            # other merges added after the seed never red an innocent PR; only edges this
-            # PR adds block. workflow_dispatch (no PR base) keeps the absolute ceiling.
-            case "$g" in boundary) BASE_RELATIVE=1 ;; *) BASE_RELATIVE= ;; esac
-            if [ -n "$BASE_RELATIVE" ] && [ -n "${PR_BASE_SHA:-}" ]; then
-              run_gate npm run "check:$g" -- --ratchet --base-ref "$PR_BASE_SHA" || failed+=("$g")
-            else
-              run_gate npm run "check:$g" -- --ratchet || failed+=("$g")
-            fi
-            echo "::endgroup::"
-          done
-          echo "::group::typecheck:core"
-          run_gate npm run typecheck:core || failed+=("typecheck:core")
-          echo "::endgroup::"
-          echo "::group::check:dashboard-typecheck"
-          run_gate npm run check:dashboard-typecheck || failed+=("check:dashboard-typecheck")
-          echo "::endgroup::"
-          echo "::group::check:build-typecheck"
-          run_gate npm run check:build-typecheck || failed+=("check:build-typecheck")
-          echo "::endgroup::"
-          # #10134: TS7 zero-new-diagnostics ratchet — folded into this non-fail-fast
-          # loop (never a separate blocking step) so an earlier red gate cannot abort
-          # the job and mask it (#8542 mechanism). PRs and omni-queue candidates only:
-          # the base-relative comparison needs a base SHA (empty on workflow_dispatch).
+          # PRs and omni-queue candidates only: these compare against a base SHA (empty on
+          # workflow_dispatch and on a push to main). #10134: the TS7 zero-new-diagnostics ratchet
+          # is folded into this non-fail-fast loop (never a separate blocking step) so an earlier
+          # red gate cannot abort the job and mask it (#8542 mechanism).
           if [ -n "${PR_BASE_SHA:-}" ]; then
+            for g in "${new_code_gates[@]}"; do
+              echo "::group::check:$g (new code)"
+              run_gate npm run "check:$g" -- --base-ref "$PR_BASE_SHA" || failed+=("$g")
+              echo "::endgroup::"
+            done
             echo "::group::check:ts7-diagnostics-ratchet"
             run_gate npm run check:ts7-diagnostics-ratchet -- --base-ref "$PR_BASE_SHA" || failed+=("ts7-diagnostics-ratchet")
             echo "::endgroup::"
           fi
-          # A failed gate named in EXTERNAL_STATE_GATES (filled on an omni-queue candidate only)
-          # is a warning there, not a failed gate.
-          counted=()
-          for g in "${failed[@]}"; do
-            if [[ " ${EXTERNAL_STATE_GATES:-} " == *" $g "* ]]; then
-              echo "::warning::check:$g failed (external state, advisory on an omni-queue candidate)"
-            else
-              counted+=("$g")
-            fi
-          done
-          failed=("${counted[@]}")
           if (( ${#failed[@]} )); then
             printf '::error::%d gate(s) failed: %s\n' "${#failed[@]}" "${failed[*]}"
             exit 1
@@ -613,87 +539,6 @@ jobs:
                   needs.changes.outputs.candidateSource == 'trailer')) && '16' || '' }}
         run: npm run test:unit:ci:shard
 
-  # ── Pacote 4 (plano mestre testes+CI, aprovado 2026-07-04) ─────────────────────────
-  # No-new-warnings por PR via ESLint bulk suppressions nativo (>=9.24). O baseline
-  # config/quality/eslint-suppressions.json congela as violações EXISTENTES por
-  # arquivo+regra; qualquer warning NOVO aparece e o --max-warnings 0 falha o job — o
-  # drift de +41/+88 warnings por ciclo passa a morrer no PR que o introduz, em vez de
-  # ser rebaselinado às cegas na release. Aperto do baseline (na reconciliação da
-  # release): npx eslint . --prune-suppressions --suppressions-location config/quality/eslint-suppressions.json
-  #
-  # Forks use hosted runners and the same required code-quality result. A base-red
-  # is maintainer work, but must not be reported as a passing candidate.
-  lint-guard:
-    name: No new ESLint warnings
-    needs: changes
-    if: ${{ github.event_name != 'pull_request' || ((github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.code == 'true') }}
-    # omni-queue/** candidates contain fork code: never on the self-hosted pool.
-    runs-on: ${{ (vars.USE_VPS_RUNNER == 'true' && github.event_name != 'merge_group' && !startsWith(github.ref, 'refs/heads/omni-queue/') && !startsWith(github.head_ref, 'omni-queue/') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","omni-light"]')) || 'ubuntu-latest' }}
-    # 2026-08-30: a cold full lint with the eslint-plugin-react-hooks 7 compiler rules is
-    # killed on the 7 GB hosted runner without a message (status null → exit 1, the
-    # JSON never written); the box lints it in ~12 min with the heap below.
-    # G0 (trilho .50): security-events:read lets the CodeQL ratchet below read open
-    # code-scanning alerts via `gh api .../code-scanning/alerts` (same as ci.yml's
-    # quality-gate job). contents: read keeps checkout working.
-    permissions:
-      contents: read
-      security-events: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-        with:
-          package-manager-cache: false
-          node-version: ${{ env.CI_NODE_VERSION }}
-      - uses: ./.github/actions/npm-ci-retry
-        with:
-          # PR acceleration is not release-candidate provenance.
-          cache: ${{ github.event_name == 'pull_request' }}
-      - name: Restore ESLint file cache
-        if: github.event_name == 'pull_request'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: |
-            .eslintcache
-            .eslintcache-complexity
-          key: eslint-${{ runner.os }}-${{ hashFiles('eslint.config.mjs', 'eslint.complexity-ratchets.config.mjs', 'config/quality/eslint-suppressions.json', 'package-lock.json') }}
-          # No restore-keys fallback on purpose (#11600, P-II.1 of the v3.8.50 postmortem): a
-          # cache built under a different suppressions file / lint config / lockfile reports
-          # stale per-file verdicts, which is exactly how 215 pre-existing errors stayed
-          # invisible for a whole cycle. Exact key or a cold full lint (~13 min) — never a
-          # partial cache from another configuration.
-      - name: ESLint (baseline congelado — warning novo = vermelho)
-        # lint:json writes the report; --max-warnings 0 keeps no-new-warnings policy.
-        run: npm run lint:json -- --max-warnings 0
-        env:
-          NODE_OPTIONS: --max-old-space-size=8192
-      # ── G0 (trilho .50): motor de ratchet também no trilho B ─────────────────────
-      # This job just wrote .artifacts/eslint-results.json — collect-metrics prefers
-      # that file, so the ratchet engine lands here at ZERO extra ESLint cost (one
-      # inventory, two consumers; same reason ci.yml chains lint → quality-gate).
-      # The coverage-report artifact does not exist on this rail, so both ratchet
-      # invocations run --allow-missing: coverage.* metrics skip gracefully while
-      # the deterministic ones (eslint / openapi-coverage / i18n-ui) stay BLOCKING.
-      # Coverage authority remains on the main rail (ci.yml test-coverage → quality-gate).
-      - run: npm run quality:collect
-      - name: Ratchet check (blocking)
-        run: node scripts/quality/check-quality-ratchet.mjs --allow-missing --summary .artifacts/quality-ratchet.md
-      - name: Require-tighten (blocking)
-        run: node scripts/quality/check-quality-ratchet.mjs --allow-missing --require-tighten
-      # CodeQL alerts ratchet — same semantics as ci.yml quality-gate: exits 1 ONLY
-      # on a real regression (open alerts > baseline in quality-baseline.json);
-      # a measurement failure (gh/auth/api) self-skips with exit 0. External state (the
-      # repository's open alerts): advisory on an omni-queue candidate, like ci.yml.
-      - name: CodeQL alerts ratchet (blocking)
-        run: npm run check:codeql-ratchet
-        continue-on-error: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/omni-queue/') }}
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Append ratchet summary
-        if: always()
-        run: cat .artifacts/quality-ratchet.md >> "$GITHUB_STEP_SUMMARY" || true
-
   # Merge-integrity: pega no PR os dois vazamentos crônicos de merge que hoje só
   # explodem na release-PR. (1) CHANGELOG-eat — o auto-resolve do merge come
   # bullets vizinhos/seções inteiras (incidente #6193, 2026-07-05: 212 linhas /
@@ -754,7 +599,6 @@ jobs:
       - docs-gates
       - fast-gates
       - base-check-unit
-      - lint-guard
       - merge-integrity
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
