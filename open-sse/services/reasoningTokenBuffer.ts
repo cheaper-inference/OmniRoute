@@ -83,7 +83,67 @@ export function resolveReasoningBufferedMaxTokens(
 }
 
 /**
- * A tiny-budget reasoning probe is a request with an explicit `max_tokens`
+ * Output-budget request fields, newest first. OpenAI renamed `max_tokens` to
+ * `max_completion_tokens` (old name deprecated, still accepted); current SDKs
+ * send the new one. `isTinyBudgetReasoningProbe` below already reads both —
+ * the buffer path used to read `max_tokens` only, which made
+ * `OMNIROUTE_REASONING_MIN_BUDGET` inert for every caller on the new field.
+ */
+const OUTPUT_BUDGET_FIELDS = ["max_completion_tokens", "max_tokens"] as const;
+
+type OutputBudgetField = (typeof OUTPUT_BUDGET_FIELDS)[number];
+
+/** The caller's output budget and the field it came from; null when none is usable. */
+export interface OutputBudget {
+  field: OutputBudgetField;
+  value: number;
+}
+
+/** Read the output budget from a chat body, preferring the newer field. */
+export function readOutputBudget(body: Record<string, unknown>): OutputBudget | null {
+  for (const field of OUTPUT_BUDGET_FIELDS) {
+    const value = toPositiveInteger(body[field]);
+    if (value !== null) return { field, value };
+  }
+  return null;
+}
+
+/** What `applyReasoningBufferToBody` did (or null when it read no budget). */
+export interface ReasoningBufferResult {
+  field: OutputBudgetField;
+  /** The caller's budget as sent. */
+  current: number;
+  /** The budget written back (equal to `current` when nothing changed). */
+  buffered: number;
+}
+
+/**
+ * `resolveReasoningBufferedMaxTokens` applied to the caller's own budget field.
+ *
+ * Reads whichever of `max_completion_tokens` / `max_tokens` the body carries
+ * and writes the result back to that SAME field. It never introduces the other
+ * one: the request-body merge in chatCore (`upstreamRequestParams.ts`) keeps
+ * `max_tokens` over `max_completion_tokens` for targets that accept the legacy
+ * field, so raising the legacy name on a body that only had the new one would
+ * be dropped there. When a caller sends BOTH fields only the newer one is
+ * raised. Mutates `body`; the combo call sites pass their per-attempt copy.
+ */
+export function applyReasoningBufferToBody(
+  body: Record<string, unknown>,
+  modelStr: string,
+  options: { enabled?: boolean } = {}
+): ReasoningBufferResult | null {
+  if (options.enabled === false) return null;
+  const budget = readOutputBudget(body);
+  if (budget === null) return null;
+  const buffered = resolveReasoningBufferedMaxTokens(modelStr, budget.value) ?? budget.value;
+  if (buffered !== budget.value) body[budget.field] = buffered;
+  return { field: budget.field, current: budget.value, buffered };
+}
+
+/**
+ * A tiny-budget reasoning probe is a request with an explicit output budget
+ * (`max_tokens` or `max_completion_tokens`)
  * below REASONING_BUFFER_MIN_TRIGGER targeting a reasoning-capable model — e.g.
  * Claude Code's `/model` capability check sends `max_tokens: 1`. Reasoning
  * models burn the whole probe on thinking, so the upstream produces no visible
