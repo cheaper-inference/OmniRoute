@@ -1,0 +1,1 @@
+- **fix(claude):** Thinking signatures are no longer forwarded to non-Claude targets. (thanks @KimToehler)
