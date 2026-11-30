@@ -204,6 +204,16 @@ function currentConnectionId(connection: PipelineConnectionContext): string {
   return connection.getCurrentConnectionId() ?? connection.initialConnectionId;
 }
 
+function parseRotationRetryAfterMs(raw: string | undefined): number | null {
+  if (raw == null || raw === "") return null;
+  // RFC 9110: delta-seconds or an HTTP-date. Cap at 24 h so the cooldown date stays valid.
+  const text = String(raw).trim();
+  const seconds = Number.parseFloat(text);
+  const ms = /^\d+(\.\d+)?$/.test(text) ? seconds * 1000 : Date.parse(text) - Date.now();
+  if (!Number.isFinite(ms)) return null;
+  return Math.min(Math.max(ms, 0), MAX_RETRY_AFTER_MS);
+}
+
 function retryAfterMsFrom(
   attempt: ChatCoreExecutorResult,
   retryAfterHeaderMaxMs?: number
@@ -219,14 +229,7 @@ function retryAfterMsFrom(
       Date.now()
     );
   }
-  const raw = normalizeHeaders(attempt.response?.headers)["retry-after"];
-  if (raw == null || raw === "") return null;
-  // RFC 9110: delta-seconds or an HTTP-date. Cap at 24 h so the cooldown date stays valid.
-  const text = String(raw).trim();
-  const seconds = Number.parseFloat(text);
-  const ms = /^\d+(\.\d+)?$/.test(text) ? seconds * 1000 : Date.parse(text) - Date.now();
-  if (!Number.isFinite(ms)) return null;
-  return Math.min(Math.max(ms, 0), MAX_RETRY_AFTER_MS);
+  return parseRotationRetryAfterMs(normalizeHeaders(attempt.response?.headers)["retry-after"]);
 }
 
 /**
@@ -298,6 +301,13 @@ function leaseMismatch(model: string, connectionId: string): ProviderExecutionOu
   };
 }
 
+function readUpstreamErrorFields(details: Awaited<ReturnType<typeof parseUpstreamError>> | null) {
+  return {
+    code: typeof details?.errorCode === "string" ? details.errorCode : undefined,
+    type: typeof details?.errorType === "string" ? details.errorType : undefined,
+  };
+}
+
 /**
  * Read a non-2xx attempt with the streaming leg's parser, so both legs get the same message,
  * code, type and retry hint from one upstream response (array bodies, flat/detail/string
@@ -325,14 +335,32 @@ async function readUpstreamError(
       ? details.message
       : attempt.response.statusText || "upstream error",
     body: parsedBody === "" || parsedBody == null ? attempt.transformedBody : parsedBody,
-    fields: {
-      code: typeof details?.errorCode === "string" ? details.errorCode : undefined,
-      type: typeof details?.errorType === "string" ? details.errorType : undefined,
-    },
+    fields: readUpstreamErrorFields(details),
     retryAfterMs: details?.retryAfterMs ?? null,
     internalRetryAfterMs:
       retryAfterHeaderMaxMs === undefined ? undefined : details?.internalRetryAfterMs,
   };
+}
+
+async function readModelFallbackMessages(response: Response) {
+  let fallbackMessage = response.statusText || "upstream error";
+  // Context overflow can also be reported in plain text. Model unavailability uses the JSON error.
+  let overflowMessage = fallbackMessage;
+  try {
+    const text = await readResponseTextWithinCap(response.clone());
+    try {
+      const parsed = JSON.parse(text) as { error?: { message?: unknown } };
+      if (typeof parsed?.error?.message === "string" && parsed.error.message) {
+        fallbackMessage = parsed.error.message;
+      }
+      overflowMessage = fallbackMessage;
+    } catch {
+      if (text.trim()) overflowMessage = text;
+    }
+  } catch {
+    // keep statusText
+  }
+  return { fallbackMessage, overflowMessage };
 }
 
 async function toOutcome(
@@ -746,24 +774,9 @@ export async function runProviderExecutionPipeline(
     }
 
     if (policy.allowModelFallback) {
-      let fallbackMessage = attempt.response.statusText || "upstream error";
-      // The context-overflow check also reads a plain-text body, as toOutcome() does; the
-      // model-unavailable check keeps reading only the JSON error message.
-      let overflowMessage = fallbackMessage;
-      try {
-        const text = await readResponseTextWithinCap(attempt.response.clone());
-        try {
-          const parsed = JSON.parse(text) as { error?: { message?: unknown } };
-          if (typeof parsed?.error?.message === "string" && parsed.error.message) {
-            fallbackMessage = parsed.error.message;
-          }
-          overflowMessage = fallbackMessage;
-        } catch {
-          if (text.trim()) overflowMessage = text;
-        }
-      } catch {
-        // keep statusText
-      }
+      const { fallbackMessage, overflowMessage } = await readModelFallbackMessages(
+        attempt.response
+      );
       if (isModelUnavailableError(status, fallbackMessage, target.provider)) {
         const nextModel = await resolveFamilyFallback(
           wire.currentModel,

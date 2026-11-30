@@ -529,6 +529,16 @@ export async function readErrorBodyText(response: Response, capBytes?: number): 
 // Cap maximum retry time at 24 hours to prevent infinite wait
 const MAX_RETRY_MS = 24 * 60 * 60 * 1000;
 
+function readLegacyRetryAfterHeaderMs(header: string | null | undefined): number | null {
+  if (!header) return null;
+  const seconds = Number.parseInt(header, 10);
+  if (Number.isFinite(seconds) && seconds > 0) return seconds * 1000;
+
+  const retryAt = new Date(header).getTime();
+  if (Number.isFinite(retryAt) && retryAt > Date.now()) return retryAt - Date.now();
+  return null;
+}
+
 /**
  * Wait (ms) an upstream error asks for: Retry-After header first, then the structured and
  * prose hints in the body. `retryAfterHeaderMaxMs` (B12) switches the header reading to the
@@ -541,25 +551,11 @@ function deriveRetryAfterMs(
   provider: string | null,
   retryAfterHeaderMaxMs?: number
 ): number | null {
-  let retryAfterMs: number | null = null;
   const retryAfterHeader = response.headers?.get?.("retry-after");
-  if (retryAfterHeaderMaxMs !== undefined) {
-    retryAfterMs = readCappedUpstreamRetryAfterMs(
-      response.headers,
-      retryAfterHeaderMaxMs,
-      Date.now()
-    );
-  } else if (retryAfterHeader && !retryAfterMs) {
-    const retryAfterSec = Number.parseInt(retryAfterHeader, 10);
-    if (Number.isFinite(retryAfterSec) && retryAfterSec > 0) {
-      retryAfterMs = retryAfterSec * 1000;
-    } else {
-      const retryAfterDate = new Date(retryAfterHeader).getTime();
-      if (Number.isFinite(retryAfterDate) && retryAfterDate > Date.now()) {
-        retryAfterMs = retryAfterDate - Date.now();
-      }
-    }
-  }
+  let retryAfterMs =
+    retryAfterHeaderMaxMs === undefined
+      ? readLegacyRetryAfterHeaderMs(retryAfterHeader)
+      : readCappedUpstreamRetryAfterMs(response.headers, retryAfterHeaderMaxMs, Date.now());
 
   if (provider === "digitalocean" && response.status === 429 && !retryAfterMs) {
     const resetAt = readDigitalOceanResetAt(response.headers);
@@ -603,6 +599,23 @@ function deriveRetryAfterMs(
   return retryAfterMs;
 }
 
+function readJsonUpstreamErrorFields(json: unknown, response: Response, provider: string | null) {
+  // ClinePass wraps errors in a {success:false, error} envelope. Consumers sanitize
+  // this upstream message through sanitizeErrorMessage/buildErrorBody (Rule #12).
+  const { error: clinepassEnvError } = unwrapClinepassEnvelope(json, provider);
+  const extracted = extractJsonErrorFields(json, clinepassEnvError?.message);
+  const digitalOcean = provider === "digitalocean" ? readDigitalOceanError(json) : undefined;
+  const message =
+    typeof extracted.message === "string" && (extracted.message || !digitalOcean?.message)
+      ? extracted.message
+      : (digitalOcean?.message ?? `Upstream error: ${response.status}`);
+  const errorCode =
+    digitalOcean && (typeof extracted.errorCode !== "string" || !extracted.errorCode)
+      ? (digitalOcean.code ?? extracted.errorCode)
+      : extracted.errorCode;
+  return { message, errorCode, errorType: extracted.errorType };
+}
+
 /**
  * Parse upstream provider error response
  * @param {Response} response - Fetch response from provider
@@ -629,27 +642,14 @@ export async function parseUpstreamError(
     rawText = text;
     responseBody = normalizePayloadForLog(text);
 
-    // Try parse as JSON
     try {
       const parsed = JSON.parse(text);
-      // Handle array responses (e.g., from some Gemini APIs)
+      // Handle array responses (e.g., from some Gemini APIs).
       const json = (Array.isArray(parsed) && parsed.length > 0 ? parsed[0] : parsed) || {};
-      // ClinePass wraps upstream errors in a {success:false, error} envelope.
-      // Extract the upstream error string (an upstream JSON field, not a local
-      // stack) — still routed through sanitizeErrorMessage/buildErrorBody by
-      // every consumer below (Rule #12).
-      const { error: clinepassEnvError } = unwrapClinepassEnvelope(json, provider);
-      const extracted = extractJsonErrorFields(json, clinepassEnvError?.message);
-      const digitalOcean = provider === "digitalocean" ? readDigitalOceanError(json) : undefined;
-      message =
-        typeof extracted.message === "string" && (extracted.message || !digitalOcean?.message)
-          ? extracted.message
-          : (digitalOcean?.message ?? `Upstream error: ${response.status}`);
-      errorCode =
-        digitalOcean && (typeof extracted.errorCode !== "string" || !extracted.errorCode)
-          ? (digitalOcean.code ?? extracted.errorCode)
-          : extracted.errorCode;
-      errorType = extracted.errorType;
+      const fields = readJsonUpstreamErrorFields(json, response, provider);
+      message = fields.message;
+      errorCode = fields.errorCode;
+      errorType = fields.errorType;
     } catch {
       message = text;
     }
