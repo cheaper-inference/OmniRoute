@@ -163,7 +163,7 @@
 
 import { mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { ALERT_EMAIL_ENV_KEYS, buildAlert, sendAlertEmail } from "./alert.mjs";
@@ -809,6 +809,8 @@ class Tick {
     /** PRs whose queue label this tick removed (GitHub may still list them for a while). */
     this.touched = new Set();
     this.git = null;
+    /** Scratch repository of the landing diffs (landingDiffFiles), created on first use */
+    this.landingDiffGit = null;
     /** Newest GitHub timestamp among the results of the in-flight attempt read this tick. */
     this.inFlightObservedMs = null;
     /**
@@ -948,6 +950,31 @@ class Tick {
       this.note(`fetch of ${source} did not bring ${head12(sha)}`);
     }
     return false;
+  }
+
+  /**
+   * The diff from `mergeBase` (of the base tip and the head) to the head of PR `pull`, read with
+   * git (compose.landingDiffFiles) in a scratch repository of its own next to the compose one
+   * (landing-diff.git): its commits are fetched shallow, which the compose repository must never
+   * be. Created on first use, prepared like the compose repository (partial clone).
+   */
+  landingDiffFiles(pull, mergeBase, headSha) {
+    if (!this.landingDiffGit) {
+      const dir = join(dirname(this.deps.repoDir), "landing-diff.git");
+      const git = this.deps.gitFor(dir);
+      this.m.compose.prepareRepo({
+        git,
+        remoteUrl: this.deps.remoteUrl,
+        ...(this.deps.fetchFilter !== undefined ? { filter: this.deps.fetchFilter } : {}),
+      });
+      this.landingDiffGit = git;
+    }
+    return this.m.compose.landingDiffFiles({
+      git: this.landingDiffGit,
+      mergeBase,
+      headSha,
+      sources: [`refs/pull/${pull.number}/head`],
+    });
   }
 
   /** Open issue left by a tree divergence on this base, if any (survives a lost state save). */
@@ -5128,12 +5155,25 @@ class Tick {
     ];
     this.pullFiles.set(pull.number, { head: pull.headSha, files: manifest.files });
     // With protectedSurfaceFromBase: what merging the head into the base tip, read here, changes
-    // (eligibility.protectedSurfaceFiles). A diff GitHub cut short leaves landingFiles out, and the
-    // surface counts as incomplete (protected label required). A read error, or a comparison made
+    // (eligibility.protectedSurfaceFiles). A diff GitHub cut short (300 files) is completed from
+    // git, else from the PR's own list when its pinned base is the merge base
+    // (github.readLandingFiles); when neither holds, landingFiles is left out and the surface
+    // counts as incomplete (protected label required). A read error, or a comparison made
     // against another tip, throws: snapshotQueue skips the PR this tick, revalidate fails the tick.
     const landing = this.config.protectedSurfaceFromBase
-      ? await readLandingFiles(this.gh, await this.gh.getBranchSha(pull.baseRef), pull.headSha)
+      ? await readLandingFiles(this.gh, await this.gh.getBranchSha(pull.baseRef), pull.headSha, {
+          gitFiles: (_tip, headSha, mergeBase) => this.landingDiffFiles(pull, mergeBase, headSha),
+          pull,
+          manifest,
+        })
       : null;
+    if (landing?.via) {
+      note(
+        `#${pull.number}: GitHub cut the diff from the tip of ${pull.baseRef} to ` +
+          `${head12(pull.headSha)} at its cap: ${landing.files.length} files read from the ` +
+          landing.via
+      );
+    }
     if (landing?.why) {
       note(
         `#${pull.number}: diff from the tip of ${pull.baseRef} to ${head12(pull.headSha)} ` +

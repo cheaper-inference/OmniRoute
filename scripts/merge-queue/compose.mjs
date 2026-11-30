@@ -314,6 +314,65 @@ export function mergeTree(git, ours, theirs) {
   throw new Error(`git merge-tree failed (exit ${res.code}): ${res.stderr.trim().slice(0, 2000)}`);
 }
 
+/** Refs landingDiffFiles may fetch a missing commit from (fetched with no destination). */
+const LANDING_SOURCE_RE = /^refs\/(?:heads|pull)\/[A-Za-z0-9._/-]+$/;
+
+/**
+ * The paths a PR head changes from `mergeBase`, read with git: with mergeBase the merge base of
+ * the base tip and the head (GitHub's compare merge_base_commit), this is the three-dot diff
+ * `<tip>...<head>` (git defines it as the diff from their merge base), what merging the head into
+ * the tip changes: the same diff as GET /compare/<tip>...<head> without its 300-file cap
+ * (github.readLandingFiles, step 1).
+ *
+ * `git` is a scratch repository of its own, NEVER the compose repository: each missing commit is
+ * fetched shallow (--depth=1: that commit and its trees, no history; 1.6 MB for a 680-file
+ * diff of this repository, where the compose repository's full partial fetch of the history took
+ * minutes), which would graft a shallow boundary into a repository that merges. Fetched by SHA,
+ * then from each of `sources` (refs such as refs/pull/<n>/head), always with no destination and
+ * --no-write-fetch-head: no ref is written or moved. `--no-renames` lists a rename as its
+ * deletion and its addition, so both names are judged, and no rename detection runs: the diff
+ * reads trees only, never file contents. `-z` keeps unusual paths unquoted. GIT_NO_LAZY_FETCH:
+ * an object still missing in a partial clone fails the read instead of being fetched one at a
+ * time from the promisor remote.
+ * Throws when a commit cannot be fetched or git fails.
+ * @param {{git: Git, mergeBase: string, headSha: string, sources?: string[]}} input
+ * @returns {string[]}
+ */
+export function landingDiffFiles({ git, mergeBase, headSha, sources = [] }) {
+  if (!isSha(mergeBase) || !isSha(headSha)) {
+    throw new Error("landingDiffFiles: expected the merge base and the head as SHAs");
+  }
+  const g = scratchGit(git);
+  const noLazy = { env: { GIT_NO_LAZY_FETCH: "1" }, allowFail: true };
+  const present = (sha) => g.run(["cat-file", "-e", `${sha}^{commit}`], noLazy).code === 0;
+  const fetchArgs = [
+    "fetch",
+    "--no-tags",
+    "--no-write-fetch-head",
+    "--quiet",
+    "--depth=1",
+    "origin",
+  ];
+  const refs = (sources ?? []).filter((ref) => LANDING_SOURCE_RE.test(String(ref)));
+  for (const sha of [mergeBase, headSha]) {
+    const found =
+      present(sha) ||
+      [sha, ...refs].some((source) => {
+        g.run([...fetchArgs, source], { allowFail: true });
+        return present(sha);
+      });
+    if (!found) throw new Error(`landingDiffFiles: ${sha.slice(0, 12)} could not be fetched`);
+  }
+  const res = g.run(
+    ["diff", "--name-only", "--no-renames", "--no-ext-diff", "-z", mergeBase, headSha],
+    noLazy
+  );
+  if (res.code !== 0) {
+    throw new Error(`git diff failed (exit ${res.code}): ${res.stderr.trim().slice(0, 500)}`);
+  }
+  return [...new Set(res.stdout.split("\0").filter(Boolean))];
+}
+
 /** True when the two commits share history (`git merge-base` finds a common ancestor). */
 export function haveCommonAncestor(git, a, b) {
   const res = scratchGit(git).run(["merge-base", a, b], { allowFail: true });

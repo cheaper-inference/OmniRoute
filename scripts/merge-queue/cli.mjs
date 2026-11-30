@@ -762,9 +762,15 @@ async function cmdWhy(ctx) {
     gh.listIssues({ labels: [FREEZE_LABEL], state: "open" }),
   ]);
   const state = isManagedBase(config, pull.baseRef) ? await loadState(gh, pull.baseRef) : null;
-  // As Tick.snapshotPull: the landing files only with protectedSurfaceFromBase.
+  // As Tick.snapshotPull: the landing files only with protectedSurfaceFromBase. No scratch
+  // repository here: a diff GitHub cut short is completed from the PR's own list only.
   const landing = config.protectedSurfaceFromBase
-    ? await readLandingFiles(gh, await gh.getBranchSha(pull.baseRef), pull.headSha)
+    ? await readLandingFiles(
+        gh,
+        await gh.getBranchSha(pull.baseRef),
+        pull.headSha,
+        pull.baseSha ? { pull } : null
+      )
     : null;
   const snapshot = {
     number: pull.number,

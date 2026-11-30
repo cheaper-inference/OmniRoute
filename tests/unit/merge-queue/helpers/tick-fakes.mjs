@@ -108,8 +108,8 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
     pulls: new Map(),
     files: new Map(),
     /**
-     * head sha → what compareFiles answers for it ({files, truncated?}), or an Error it throws;
-     * a head without an entry answers 404 (no comparison)
+     * head sha → what compareFiles answers for it ({files, truncated?, baseSha?, mergeBase?}), or
+     * an Error it throws; a head without an entry answers 404 (no comparison)
      */
     compares: new Map(),
     timelines: new Map(),
@@ -217,6 +217,7 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
         mergeableState: "clean",
         body: p.body ?? "",
         changedFiles: (gh.files.get(n) ?? []).length,
+        ...(p.baseSha ? { baseSha: p.baseSha } : {}),
       };
     },
     async listPullFiles(n) {
@@ -237,7 +238,7 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
         files: copy(answer.files),
         listed: answer.files.length,
         truncated: Boolean(answer.truncated),
-        mergeBase: null,
+        mergeBase: answer.mergeBase ?? null,
         baseSha: answer.baseSha ?? base,
       };
     },
@@ -611,6 +612,9 @@ export function createWorld(gh, clock) {
     protectedPrs: new Set(),
     /** unreferenced SHAs GitHub still serves to `git fetch origin <sha>` */
     fetchableShas: new Set(),
+    /** head sha → files of compose.landingDiffFiles (or an Error); its calls, in order */
+    landingDiffs: new Map(),
+    landingDiffCalls: [],
     /**
      * The failing test a red composition reports on "Gate / CI", as a failure annotation (path =
      * test file, title = test name). The real extractSignatures keys it as "<path> <title>",
@@ -778,6 +782,18 @@ export function createFakeModules(world) {
       world.prepareCalls += 1;
       git.objects?.clear(); // every tick starts from an empty scratch repository
       void remoteUrl;
+    },
+    /**
+     * world.landingDiffs: head sha → the files git's diff from the merge base lists, or an Error
+     * it throws; a head without an entry cannot be fetched (throws).
+     */
+    landingDiffFiles({ mergeBase, headSha, sources }) {
+      world.landingDiffCalls.push({ mergeBase, headSha, sources });
+      const answer = world.landingDiffs.get(headSha);
+      if (answer instanceof Error) throw answer;
+      if (!answer)
+        throw new Error(`landingDiffFiles: ${headSha.slice(0, 12)} could not be fetched`);
+      return [...answer];
     },
     fetchInputs({ git, base, prs }) {
       const heads = {};
