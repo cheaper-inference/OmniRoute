@@ -265,3 +265,33 @@ test("a stale cached 'not opted out' verdict cannot persist a cooldown after the
   providers.setConnectionRateLimitUntil(conn.id, Date.now() + 60_000);
   assert.equal(providers.isConnectionRateLimited(conn.id), false);
 });
+
+test("enabling the opt-out evicts the connection's limiter (drained reservoir, remembered pause)", async () => {
+  const rl = await import("../../open-sse/services/rateLimitManager.ts");
+  const conn = await seed("openai", false);
+  rl.enableRateLimitProtection(conn.id);
+  // A response reporting an exhausted window drains this connection's limiter reservoir.
+  rl.updateFromHeaders(
+    "openai",
+    conn.id,
+    {
+      "x-ratelimit-limit-requests": "10",
+      "x-ratelimit-remaining-requests": "0",
+      "x-ratelimit-reset-requests": "60s",
+    },
+    200,
+    "gpt-4.1"
+  );
+  const before = await rl.__getLimiterStateForTests("openai", conn.id, "gpt-4.1");
+  assert.equal(before?.reservoir, 0, "precondition: the reservoir is drained");
+
+  await providers.updateProviderConnection(conn.id, {
+    providerSpecificData: { disableCooling: true },
+  });
+  assert.equal(
+    await rl.__getLimiterStateForTests("openai", conn.id, "gpt-4.1"),
+    null,
+    "the next request must build a fresh limiter"
+  );
+  rl.disableRateLimitProtection(conn.id);
+});
