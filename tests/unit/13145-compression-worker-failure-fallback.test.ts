@@ -115,7 +115,7 @@ test("#13145 a timeout degrades to the uncompressed body instead of stalling the
   }
 });
 
-test("#13145 a synchronous worker spawn fault falls back to in-process compression", async () => {
+test("#13145 structural worker spawn faults fail open without main-thread compression", async () => {
   const { applyCompressionAsync } =
     await import("../../open-sse/services/compression/strategySelector.ts");
   const {
@@ -165,8 +165,43 @@ test("#13145 a synchronous worker spawn fault falls back to in-process compressi
       options as never
     );
     assert.equal(spawns, 1, "worker-eligible input must exercise the throwing factory");
-    assert.equal(result.compressed, true, "a fast spawn fault must retry compression in-process");
-    assert.ok(result.stats && result.stats.originalTokens > result.stats.compressedTokens);
+    assert.equal(
+      result.compressed,
+      false,
+      "missing worker must fail open without main-thread retry"
+    );
+    assert.equal(result.stats, null);
+    const second = await applyCompressionAsync(
+      eligibleBody as never,
+      "stacked" as never,
+      options as never
+    );
+    assert.equal(second.compressed, false);
+    assert.equal(spawns, 1, "structural missing module must not respawn");
+  } finally {
+    await closeCompressionWorkerPoolForTests();
+    await __setCompressionWorkerFactoryForTests(null);
+  }
+});
+
+test("#P0 transient synchronous worker faults preserve in-process compression", async () => {
+  const { applyCompressionAsync } =
+    await import("../../open-sse/services/compression/strategySelector.ts");
+  const { __setCompressionWorkerFactoryForTests, closeCompressionWorkerPoolForTests } =
+    await import("../../open-sse/services/compression/compressionWorkerPool.ts");
+  let spawns = 0;
+  await __setCompressionWorkerFactoryForTests(() => {
+    spawns++;
+    throw new Error("temporary resource exhaustion");
+  });
+  try {
+    const result = await applyCompressionAsync(
+      buildBody() as never,
+      "stacked" as never,
+      buildOptions() as never
+    );
+    assert.equal(spawns, 1);
+    assert.equal(result.compressed, true, "transient failure should preserve compression");
   } finally {
     await closeCompressionWorkerPoolForTests();
     await __setCompressionWorkerFactoryForTests(null);
