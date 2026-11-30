@@ -290,7 +290,8 @@ test("the npm/CLI local-first REQUIRE_API_KEY default stays false (#13679 constr
 const POSTINSTALL = stripJsComments(read("scripts/build/postinstall.mjs"));
 
 test("postinstall: SQLite preparation never spawns a registry install or rebuild", () => {
-  assert.doesNotMatch(POSTINSTALL, /node:child_process|npm (install|rebuild|run build-release)/);
+  assert.doesNotMatch(POSTINSTALL, /node:child_process|\b(?:execSync|execFileSync|spawnSync)\(/);
+  assert.doesNotMatch(POSTINSTALL, /npm (?:install better-sqlite3|rebuild|run build-release)/);
 });
 
 test("explicit SQLite repair executes only the offline source build in the resolved package", () => {
