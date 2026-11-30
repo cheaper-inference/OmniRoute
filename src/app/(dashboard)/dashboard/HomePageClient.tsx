@@ -33,6 +33,8 @@ import { isEnabledNoAuthProvider } from "../home/topologyUtils";
 
 type VersionInfo = {
   current: string;
+  installedVersion?: string | null;
+  restartRequired?: boolean;
   latest: string;
   updateAvailable: boolean;
   channel: string;
@@ -156,7 +158,7 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
     typeof globalThis.window === "undefined" ? undefined : globalThis.window.electronAPI?.platform;
   // Destructured to locals: `versionInfo?.current` in a dependency array trips
   // the lint heuristic that treats any `.current` access as a mutable ref read.
-  const installedVersion = versionInfo?.current || "";
+  const runningVersion = versionInfo?.current || "";
   const latestVersion = versionInfo?.latest || "";
   const electronDownload = useMemo(() => {
     const cleanLatest = latestVersion.replace(/^v/, "");
@@ -164,29 +166,29 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
       return {
         label: t("downloadDmg"),
         url: `https://github.com/cheaper-inference/OmniRoute/releases/download/v${cleanLatest}/OmniRoute-${cleanLatest}.dmg`,
-        desc: t("downloadDmgDescription", { version: installedVersion }),
+        desc: t("downloadDmgDescription", { version: runningVersion }),
       };
     }
     if (platform === "win32") {
       return {
         label: t("downloadExe"),
         url: `https://github.com/cheaper-inference/OmniRoute/releases/download/v${cleanLatest}/OmniRoute.Setup.${cleanLatest}.exe`,
-        desc: t("downloadExeDescription", { version: installedVersion }),
+        desc: t("downloadExeDescription", { version: runningVersion }),
       };
     }
     if (platform === "linux") {
       return {
         label: t("downloadAppImage"),
         url: `https://github.com/cheaper-inference/OmniRoute/releases/download/v${cleanLatest}/OmniRoute-${cleanLatest}.AppImage`,
-        desc: t("downloadAppImageDescription", { version: installedVersion }),
+        desc: t("downloadAppImageDescription", { version: runningVersion }),
       };
     }
     return {
       label: t("downloadUpdate"),
       url: `https://github.com/cheaper-inference/OmniRoute/releases/tag/v${cleanLatest}`,
-      desc: t("downloadUpdateDescription", { version: installedVersion }),
+      desc: t("downloadUpdateDescription", { version: runningVersion }),
     };
-  }, [platform, t, latestVersion, installedVersion]);
+  }, [platform, t, latestVersion, runningVersion]);
 
   // Electron internal auto-updater state and listeners
   const [electronUpdateStatus, setElectronUpdateStatus] = useState<{
@@ -823,6 +825,18 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
         }}
         onRetry={handleUpdate}
       />
+
+      {versionInfo?.restartRequired && versionInfo.installedVersion && !showUpdateOverlay && (
+        <p
+          role="status"
+          className="rounded-lg border border-warning/30 bg-warning/10 px-5 py-4 text-sm"
+        >
+          {t("npmRestartRequired", {
+            running: runningVersion,
+            installed: versionInfo.installedVersion,
+          })}
+        </p>
+      )}
 
       {/* Update Notification Banner */}
       {versionInfo?.updateAvailable && !showUpdateOverlay && (

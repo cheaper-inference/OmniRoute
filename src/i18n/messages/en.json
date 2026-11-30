@@ -2028,6 +2028,7 @@
     "updateNow": "Update Now",
     "updating": "Updating...",
     "updateAvailableDesc": "A new version is available. Click to update.",
+    "npmRestartRequired": "OmniRoute is running v{running}. Restart OmniRoute to use the installed npm package (v{installed}).",
     "updateStarted": "Update started...",
     "reloadingPageAutomatically": "Reloading page automatically...",
     "providerTopology": "Provider Topology",
