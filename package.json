@@ -369,6 +369,8 @@
     "@radix-ui/react-select": "2.3.7",
     "@radix-ui/react-slot": "1.3.3",
     "@radix-ui/react-tooltip": "1.2.16",
+    "@simplewebauthn/browser": "14.0.0",
+    "@simplewebauthn/server": "14.1.0",
     "@swc/helpers": "0.5.23",
     "@toon-format/toon": "^4.1.1",
     "@types/mdx": "^2.0.13",
