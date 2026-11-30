@@ -58,6 +58,8 @@ export const APP_STAGING_ALLOWED_EXACT_PATHS: string[] = [
   // (the Next.js bundler can't trace the computed Worker path). Kept like the MCP server.
   "open-sse/services/compression/engines/llmlingua/onnxWorker.js",
   "open-sse/services/compression/compressionWorker.js",
+  // The bundled worker is ESM inside a CommonJS standalone root.
+  "open-sse/services/compression/package.json",
   "src/lib/usage/callLogArtifactWorker.js",
   "src/lib/logExport/exportChild.js",
   // Scoped ESM package survives pruning beneath a CommonJS standalone root.
@@ -254,6 +256,9 @@ export const PACK_ARTIFACT_ROOT_ALLOWED_PATH_PREFIXES: string[] = [
 ];
 
 export const PACK_ARTIFACT_REQUIRED_PATHS: string[] = [
+  // This worker is spawned dynamically and cannot be safely omitted by a release.
+  "dist/open-sse/services/compression/compressionWorker.js",
+  "dist/open-sse/services/compression/package.json",
   "dist/open-sse/services/compression/engines/rtk/filters/generic-output.json",
   "dist/src/lib/usage/callLogArtifactWorker.js",
   "dist/src/lib/logExport/exportChild.js",
