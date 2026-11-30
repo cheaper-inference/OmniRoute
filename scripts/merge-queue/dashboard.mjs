@@ -42,6 +42,9 @@ import { currentBatchWindow } from "./eligibility.mjs";
  * @property {boolean} eligible
  * @property {{code: string, detail: string}[]} reasons
  * @property {string|null} labeledAt
+ * @property {import("./eligibility.mjs").WaitsOn|null} [waitsOn]  who a PR that is not eligible
+ *   waits on and since when (eligibility.waitsOn; the tick sets it): the queue table prints it
+ *   and the approver-wait notice of the Health section reads it. Absent or null: neither does
  */
 
 export const RECENT_EVENTS = 20;
@@ -201,8 +204,7 @@ export function computeMetrics(state, now, extra = {}) {
 export const STALL_PAUSED_MINUTES = 120;
 /**
  * Pause reasons that are a stall at once, from the first tick (no STALL_PAUSED_MINUTES wait):
- * nothing lifts them but an operator (a landing that cannot go on, a full withdrawal list, a
- * tree divergence).
+ * a landing that cannot go on, a full withdrawal list, or a tree divergence.
  */
 export const STALL_AT_ONCE_PAUSE_REASONS = Object.freeze(["error", "tree-divergence"]);
 /** A candidate in flight for longer than config.checksTimeoutMinutes + this is stalled. */
@@ -226,6 +228,15 @@ export const STALL_LANDINGS_WITHOUT_VERDICT = 3;
  * the App's `success` may still let it into the base.
  */
 export const STALL_WITHDRAWAL_MINUTES = 60;
+
+/**
+ * A labeled PR that has waited for an approver's label for longer than this many minutes is named
+ * in the Health section (approverWaitNotice). A notice, never a stall: the queue does not wait
+ * for such a PR, so the verdict, its episodes, events and comments do not know about it.
+ */
+export const APPROVER_WAIT_NOTICE_MINUTES = 120;
+/** Most PRs the approver-wait notice names; the others are counted ("and N more"). */
+const APPROVER_WAIT_LISTED = 10;
 
 /** Events that are not the queue doing something (the eligible-wait rule skips them). */
 const NOT_ACTIVITY = new Set(["error", "queue-stalled"]);
@@ -276,6 +287,38 @@ function staleWithdrawals(state, over) {
 }
 
 /**
+ * The approver-wait notice: the labeled PRs of `queue` that are not eligible and have waited for
+ * an approver's label (QueueEntry.waitsOn.approverCodes, from eligibility.waitsOn) for more than
+ * APPROVER_WAIT_NOTICE_MINUTES (exclusive, as every limit here), counted from waitsOn.since. Null
+ * when there is none (or no queue: main()'s failure path); else ONE line for all of them that
+ * names each PR, its reason codes and since when (oldest first, at most APPROVER_WAIT_LISTED) and
+ * says what it is not. Absolute times only, so the line is the same from one tick to the next.
+ */
+function approverWaitNotice(queue, now) {
+  const nowMs = Date.parse(now ?? "");
+  const limitMs = APPROVER_WAIT_NOTICE_MINUTES * 60_000;
+  const waiting = [];
+  for (const e of Array.isArray(queue) ? queue : []) {
+    const listed = e?.eligible ? null : e?.waitsOn?.approverCodes;
+    const codes = Array.isArray(listed) ? listed.filter((c) => typeof c === "string") : [];
+    const t = codes.length ? Date.parse(e.waitsOn.since ?? "") : Number.NaN;
+    if (nowMs - t > limitMs) waiting.push({ n: Number(e.number), codes, t });
+  }
+  if (!waiting.length) return null;
+  waiting.sort((a, b) => a.t - b.t || a.n - b.n);
+  const named = waiting
+    .slice(0, APPROVER_WAIT_LISTED)
+    .map((w) => `#${w.n} (${w.codes.map(code).join(", ")}) since ${formatTime(isoAt(w.t))}`);
+  const more = waiting.length - named.length;
+  const rest = more ? `; and ${more} more` : "";
+  return (
+    `${waiting.length} labeled PR(s) waiting on an approver for more than ` +
+    `${APPROVER_WAIT_NOTICE_MINUTES} min: ${named.join("; ")}${rest} ` +
+    "(not a stall: the queue does not wait for them)"
+  );
+}
+
+/**
  * Is the queue of a base making progress? Pure: reads only its input. A rule's limit is
  * exclusive (120 minutes paused is not stalled, 121 is). Stalled when any of:
  *  1. paused for more than STALL_PAUSED_MINUTES (since: the pause's `since`); a pause whose
@@ -320,11 +363,21 @@ export function assessHealth(input) {
  * `in-flight`, `waiting`, `failed-ticks`, `withdrawal`, `landings`; `since` is that rule's own
  * start. tick.trackStall compares an open episode's kinds with these (a new cause, a new
  * episode). Other verdicts carry `causes: []`.
+ * Every verdict also carries `notices`: lines the Health section prints after the verdict's own
+ * and that are no part of it (the approver-wait notice, approverWaitNotice). A notice never
+ * changes `status`, `reasons`, `since` or `causes`: tick.trackStall, the stalled episode and its
+ * comment do not know about it.
  * @param {{state: QueueState, queue: QueueEntry[]|null, config: QueueConfig, now: string}} input
  * @returns {{status: "ok"|"idle"|"waiting"|"stalled", reasons: string[], since: string|null,
- *            causes: {kind: string, since: string}[]}}
+ *            causes: {kind: string, since: string}[], notices: string[]}}
  */
-export function assessHealthDetail({ state, queue, config, now }) {
+export function assessHealthDetail(input) {
+  const notice = approverWaitNotice(input.queue, input.now);
+  return { ...healthVerdict(input), notices: notice ? [notice] : [] };
+}
+
+/** The verdict of assessHealthDetail: the rules of assessHealth, without the notices. */
+function healthVerdict({ state, queue, config, now }) {
   const nowMs = Date.parse(now ?? "");
   const stalls = [];
   const elapsed = (iso) => {
@@ -348,7 +401,9 @@ export function assessHealthDetail({ state, queue, config, now }) {
       stalls.push({
         kind: `paused:${p.reason}`,
         t: e.t,
-        reason: `${pausedText}: a pause for this reason does not lift by itself`,
+        reason: p.auto
+          ? `${pausedText}: waiting for the ${code(p.auto.probe)} probe`
+          : `${pausedText}: a pause for this reason does not lift by itself`,
       });
     }
   } else if (p) {
@@ -490,6 +545,7 @@ export const NO_HEARTBEAT_LINE = "Heartbeat: none: a tick that failed wrote this
 /**
  * The Health section (lines, ending with a blank one). `completed` = rendered by a tick that
  * reached its end (the heartbeat line); false for main()'s failure path (NO_HEARTBEAT_LINE).
+ * The notices of assessHealthDetail come after the verdict's lines, whatever the status.
  */
 function renderHealth(health, now, completed) {
   const since = health.since ? ` since ${formatTime(health.since)}` : "";
@@ -498,6 +554,7 @@ function renderHealth(health, now, completed) {
     "",
     `Status: **${health.status}**${since}`,
     ...health.reasons.map((r) => `- ${r}`),
+    ...(health.notices ?? []).map((n) => `- ${n}`),
     "",
     completed ? heartbeatLine(now) : NO_HEARTBEAT_LINE,
     "",
@@ -602,6 +659,11 @@ function renderPause(paused, blockers = 0) {
   if (isSha(paused.baseSha)) extra.push(`base tip when paused ${code(short(paused.baseSha))}`);
   if (Number.isSafeInteger(paused.issue)) extra.push(`issue #${paused.issue}`);
   if (extra.length) parts.push(`> ${extra.join(" · ")}`);
+  if (paused.auto) {
+    parts.push(
+      `> auto-resumes: ${code(paused.auto.probe)}; next check ${formatTime(paused.auto.nextProbeAt)}.`
+    );
+  }
   if (paused.reason === "base-red") {
     parts.push("> Resumes automatically when the base tip moves.");
   } else if (blockers) {
@@ -610,12 +672,47 @@ function renderPause(paused, blockers = 0) {
         `(${blockers} now): wait until the ticks write them, then \`npm run queue -- resume <base>\`.`
     );
   } else {
-    parts.push("> Resume with `npm run queue -- resume <base>` once the cause is fixed.");
+    parts.push(
+      paused.auto
+        ? "> To resume manually, use `npm run queue -- resume <base>`."
+        : "> Resume with `npm run queue -- resume <base>` once the cause is fixed."
+    );
   }
   return parts.join("\n");
 }
 
-function renderInFlight(f, link) {
+/**
+ * M14: the suspects of the newest checks-red event of bisection `b` (of its root batch or of a
+ * segment, known by the batch-started events that name that root), on one line; null when that
+ * event names nobody or carries no suspects. A PR that landed already in this bisection (a green
+ * segment) is left out of it. A hint (tick.attachSuspects): nothing acts on it.
+ * Every value is escaped and PRs are printed as numbers: the line notifies nobody.
+ */
+function suspectsLine(b, history, link) {
+  const root = b?.rootBatchId;
+  if (!root || !Array.isArray(history)) return null;
+  const batches = new Set([root]);
+  for (const e of history) {
+    if (e?.type === "batch-started" && e.root === root && e.batchId) batches.add(e.batchId);
+  }
+  const red = history.findLast((e) => e?.type === "checks-red" && batches.has(e.batchId));
+  const landed = new Set((b.landed ?? []).map(Number));
+  const open = (n) => Number.isSafeInteger(n) && n > 0 && !landed.has(n);
+  const named = (Array.isArray(red?.suspects) ? red.suspects : [])
+    .map((s) => ({ ...s, prs: (Array.isArray(s?.prs) ? s.prs : []).filter(open) }))
+    .filter((s) => s.prs.length);
+  if (!named.length) return null;
+  const parts = named.map((s) => {
+    const evidence = s.evidence ? `: ${escapeMarkdown(s.evidence, 120)}` : "";
+    return (
+      `${s.prs.map((n) => link.pr(n)).join(", ")} (rule ${escapeMarkdown(s.rule, 20)}${evidence}) ` +
+      `in ${escapeMarkdown(s.job, 80)}`
+    );
+  });
+  return `- Suspects: ${parts.join("; ")}`;
+}
+
+function renderInFlight(f, link, history) {
   if (!f) return ["_Nothing in flight._"];
   // Absolute start time only: a relative age would change the body on every tick.
   // The lane of a lane batch (contracts.QUEUE_LANES); any other value is not printed.
@@ -653,6 +750,8 @@ function renderInFlight(f, link) {
     }
     if (b.landed?.length)
       lines.push(`- Landed so far: ${b.landed.map((n) => link.pr(n)).join(", ")}`);
+    const suspects = suspectsLine(b, history, link);
+    if (suspects) lines.push(suspects);
   }
   return lines;
 }
@@ -670,6 +769,25 @@ export function orderQueue(queue) {
   });
 }
 
+const WAIT_ACTOR_TEXT = Object.freeze({ approver: "an approver", author: "the author" });
+
+/**
+ * The start of the Status cell of a PR that is not eligible, before its reasons: who must act and
+ * since when (QueueEntry.waitsOn), in fixed words (never a login: the dashboard notifies nobody).
+ * Empty for an entry without waitsOn.
+ */
+function waitsOnText(waitsOn) {
+  if (!waitsOn || !Array.isArray(waitsOn.who)) return "";
+  const who = Object.keys(WAIT_ACTOR_TEXT)
+    .filter((actor) => waitsOn.who.includes(actor))
+    .map((actor) => WAIT_ACTOR_TEXT[actor]);
+  const needs = who.length ? `needs ${who.join(" and ")}` : "waits, nobody needs to act";
+  const since = Number.isNaN(Date.parse(waitsOn.since ?? ""))
+    ? ""
+    : `, since ${formatTime(waitsOn.since)}`;
+  return `${needs}${since}: `;
+}
+
 const QUEUE_HEADER = ["| # | PR | Author | Approved | Status |", "| --- | --- | --- | --- | --- |"];
 const EVENTS_HEADER = [
   "| Time (UTC) | Event | Batch | PRs | Detail |",
@@ -682,7 +800,7 @@ function renderQueueRows(queue, link) {
   orderQueue(queue).forEach((e, i) => {
     const status = e.eligible
       ? "✅ eligible"
-      : `⛔ ${(e.reasons ?? [])
+      : `⛔ ${waitsOnText(e.waitsOn)}${(e.reasons ?? [])
           .map((r) => `${code(r.code)}${r.detail ? ` ${escapeMarkdown(r.detail, 120)}` : ""}`)
           .join("; ")}`;
     lines.push(
@@ -693,6 +811,23 @@ function renderQueueRows(queue, link) {
   return lines;
 }
 
+/** Most characters of an event's detail in a row of the event table. */
+const EVENT_DETAIL_CHARS = 160;
+/** Most characters of the check names advisoryMarker adds to a row. */
+const ADVISORY_MARKER_CHARS = 120;
+
+/**
+ * The failed advisory checks of event `e` (its `advisoryFailures` field, each name once), to
+ * follow a detail the row had to cut: the tick names them at the END of the detail
+ * ("…; advisory failure ignored: a, b"), so the cut takes them first. "" when the event has none.
+ */
+function advisoryMarker(e) {
+  const failed = Array.isArray(e.advisoryFailures) ? e.advisoryFailures : [];
+  const names = [...new Set(failed.map((check) => String(check?.name ?? "")))].filter(Boolean);
+  if (!names.length) return "";
+  return ` · advisory failed: ${escapeMarkdown(names.join(", "), ADVISORY_MARKER_CHARS)}`;
+}
+
 /** Table rows of the last RECENT_EVENTS events, newest first (no header). */
 function renderEventRows(history, link) {
   const recent = (history ?? []).slice(-RECENT_EVENTS).reverse();
@@ -700,7 +835,10 @@ function renderEventRows(history, link) {
   for (const e of recent) {
     const url = safeUrl(e.url);
     const sha = isSha(e.sha) ? ` ${code(short(e.sha))}` : "";
-    const detail = `${escapeMarkdown(e.detail ?? "", 160)}${sha}${url ? ` [link](${url})` : ""}`;
+    const shown = escapeMarkdown(e.detail ?? "", EVENT_DETAIL_CHARS);
+    const cut = shown !== escapeMarkdown(e.detail ?? "", Number.MAX_SAFE_INTEGER);
+    const text = `${shown}${cut ? advisoryMarker(e) : ""}`;
+    const detail = `${text}${sha}${url ? ` [link](${url})` : ""}`;
     lines.push(
       `| ${formatTime(e.at)} | ${code(e.type)} | ${e.batchId ? code(e.batchId) : "—"} | ` +
         `${(e.prs ?? []).map((n) => link.pr(n)).join(", ") || "—"} | ${detail.trim() || "—"} |`
@@ -739,14 +877,16 @@ function keepRows(rows, keep, excess) {
 }
 
 /**
- * The batch size: "batch window W (max M)" with config.batch.adaptive (W = the size of the next
- * root batch, eligibility.currentBatchWindow), else "batch ≤ M".
+ * The batch size: "batch window W (max M), <rule> after a red root batch" with config.batch.adaptive
+ * (W = the size of the next root batch, eligibility.currentBatchWindow; the rule is "one less"
+ * with config.batch.onRed "step", else "halved"), else "batch ≤ M".
  */
 function batchLine(config, state) {
   const max = config?.batch?.maxSize;
   if (!Number.isSafeInteger(max)) return "batch ≤ ?";
   if (!config.batch.adaptive) return `batch ≤ ${max}`;
-  return `batch window ${currentBatchWindow(config, state)} (max ${max})`;
+  const rule = config.batch.onRed === "step" ? "one less" : "halved";
+  return `batch window ${currentBatchWindow(config, state)} (max ${max}), ${rule} after a red root batch`;
 }
 
 /**
@@ -772,7 +912,7 @@ export function renderDashboard(input) {
   const metrics = renderMetrics(computeMetrics(state, now, { queue: entries }), shadow);
   // Rendered with the queue = by a tick that reached its end (the heartbeat line); without it,
   // by main()'s failure path.
-  const health = renderHealth(assessHealth({ state, queue, config, now }), now, queueRead);
+  const health = renderHealth(assessHealthDetail({ state, queue, config, now }), now, queueRead);
 
   const table = (header, rows, shown, empty, noun) => {
     if (!rows.length) return [empty];
@@ -798,7 +938,7 @@ export function renderDashboard(input) {
     if (withdrawals) out.push(withdrawals, "");
     const stopped = stoppedRepairLines(state, config);
     if (stopped.length) out.push(...stopped, "");
-    out.push("### In flight", "", ...renderInFlight(state?.inFlight, link), "");
+    out.push("### In flight", "", ...renderInFlight(state?.inFlight, link, state?.history), "");
     out.push(
       ...(queueRead
         ? [
