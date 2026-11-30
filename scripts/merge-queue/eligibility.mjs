@@ -52,6 +52,10 @@ import { isManagedBase } from "./config.mjs";
  * @property {string[]} labels
  * @property {boolean|null} mergeable   GitHub `mergeable` (null = not computed yet)
  * @property {string} mergeableState    GitHub `mergeable_state`
+ * @property {"clean"|"conflict"|"error"} [localMerge]  the tick's own check of a conflict GitHub
+ *                                      reports (config.localConflictCheck, conflictReason): git
+ *                                      merge-tree of the base tip and the head; absent = not
+ *                                      checked, GitHub's word decides
  * @property {string[]} files           changed paths, including previous names of renames
  * @property {boolean} [filesComplete]  false = GitHub listed fewer files than the PR changes
  *                                      (3,000-file cap): treated as a protected surface
@@ -484,7 +488,11 @@ export function prGatesReason(pr, ctx) {
   };
 }
 
-function prInFlight(state, n) {
+/**
+ * True when PR `n` is part of what the state has in flight: the candidate, its bisection
+ * segments, a parallel round, a link of a stacked chain or a red batch waiting for its base check.
+ */
+export function prInFlight(state, n) {
   const has = (list) => Array.isArray(list) && list.some((p) => p?.n === n);
   const segments = (bisect) => Array.isArray(bisect?.segments) && bisect.segments.some(has);
   // a parallel round's set (tick startRound) and the links of a chain (tick extendStack)
@@ -538,10 +546,39 @@ export function protectedSurfaceFiles(pr, config) {
 }
 
 /**
+ * The conflict rule of evaluateEligibility, or null when the PR is not conflicting:
+ *  - GitHub reports no conflict (mergeable true or not computed yet, mergeable_state not dirty):
+ *    null;
+ *  - it does, and the tick's own merge of the base tip and the head (pr.localMerge, set only
+ *    with config.localConflictCheck) is clean: null. GitHub's mergeability is computed against
+ *    one merge base, and a head with several (a criss-cross of merge trains that merged the
+ *    tip and one another) reads as dirty while git merges it cleanly;
+ *  - the local check could not run (pr.localMerge "error"): "conflict-unconfirmed", no action
+ *    (the label stays, the PR waits for the next tick's check);
+ *  - otherwise (confirmed, or not checked): "conflicting", and the PR leaves the queue
+ *    (dequeue: comment + label removal), as before localConflictCheck existed.
+ * @param {PrSnapshot} pr
+ * @returns {{code: "conflicting"|"conflict-unconfirmed", detail: string, dequeue: boolean}|null}
+ */
+export function conflictReason(pr) {
+  if (pr.mergeable !== false && pr.mergeableState !== "dirty") return null;
+  if (pr.localMerge === "clean") return null;
+  if (pr.localMerge === "error") {
+    return {
+      code: "conflict-unconfirmed",
+      detail: `GitHub reports a conflict with ${pr.baseRef}; the local merge check did not run`,
+      dequeue: false,
+    };
+  }
+  return { code: "conflicting", detail: `PR conflicts with ${pr.baseRef}`, dequeue: true };
+}
+
+/**
  * All §3.3 rules. Never performs I/O; returns the side effects as `actions`:
  *  - label by a non-approver → comment once (key "not-approver"), label kept, ineligible;
  *  - head changed after the label → comment + removeLabel;
- *  - conflicting (mergeable === false) → comment + removeLabel;
+ *  - conflicting (mergeable === false, conflictReason) → comment + removeLabel; a conflict whose
+ *    local check could not run (conflict-unconfirmed) → ineligible, no action;
  *  - approval/protected approval missing on the current head → comment once (key includes head12);
  *  - a gate of config.prChecksRequired not green on the head (pr.prChecks) → pr-checks-not-green,
  *    no action at all (label kept, no comment): the PR waits until its gates turn green. Only
@@ -691,8 +728,9 @@ export function evaluateEligibility(pr, ctx) {
     }
   }
 
-  if (pr.mergeable === false || pr.mergeableState === "dirty") {
-    reason("conflicting", `PR conflicts with ${pr.baseRef}`);
+  const conflict = conflictReason(pr);
+  if (conflict) reason(conflict.code, conflict.detail);
+  if (conflict?.dequeue) {
     comment(
       `conflict:${h12}`,
       `This PR conflicts with \`${pr.baseRef}\`, so it was removed from omni-queue. Resolve the ` +
