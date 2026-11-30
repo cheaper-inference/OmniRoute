@@ -66,6 +66,7 @@ import {
   createTranslateCommentaryFilter,
 } from "./responsesCommentaryDrop.ts";
 import { buildErrorBody } from "./error.ts";
+import { isIncompleteFinishReason } from "./finishReason.ts";
 import { parseTextualToolCallCandidate, isValidToolCallHeaderPrefix } from "./textualToolCall.ts";
 import { pickResponsesTextPart, type ResponsesTextPart } from "./responsesTextPart.ts";
 import { stripObfuscationZeroWidth } from "./zeroWidth.ts";
@@ -128,6 +129,7 @@ import { trackStreamPartialUsage } from "./streamPartialUsage.ts";
 import { buildUsageOnlyChunk } from "./usageOnlyChunk.ts";
 import { createSSEOutputSink } from "./sseOutputSink.ts";
 import { normalizeArrayContentChunk } from "./arrayContentDelta.ts";
+import { createDeepSeekDsmlNormalizer } from "./deepseekDsmlStream.ts";
 import { drainTranslateFlushTail } from "./translateFlushTail.ts";
 import { restoreResponsesToolNames } from "../translator/helpers/responsesToolNameRestore.ts";
 import { withBuyerCostMicro, type StreamCompletePayload } from "./streamCompletePayload.ts";
@@ -1167,7 +1169,8 @@ export function createSSEStream(options: StreamOptions = {}) {
     forwardEvent:
       clientResponseFormat === FORMATS.OPENAI_RESPONSES || clientResponseFormat === FORMATS.CLAUDE,
   });
-  const multilineSseDataLineNormalizer = createSSEDataLineNormalizer();
+  const normalizeDsml = createDeepSeekDsmlNormalizer(providerWireFormat, provider, model, body);
+  const multilineSseDataLineNormalizer = createSSEDataLineNormalizer(normalizeDsml);
 
   const clearIdleTimer = () => {
     // Every end-of-stream path (flush, cancel, idle timeout, failure abort) calls this, so the
@@ -1662,24 +1665,27 @@ export function createSSEStream(options: StreamOptions = {}) {
         }
       },
 
-      transform(chunk, controller) {
+      transform(chunk, controller, final = false) {
         if (streamTimedOut) return;
         const now = Date.now();
-        timing.markByte();
-        lastChunkTime = now;
+        if (!final) {
+          timing.markByte();
+          lastChunkTime = now;
+        }
         const nextPendingLineBytes = advancePendingLineBytes(pendingLineBytes, chunk);
         if (nextPendingLineBytes === null) return abortOversizePendingLine(controller);
         pendingLineBytes = nextPendingLineBytes;
-        const text = decoder.decode(chunk, { stream: true });
-        buffer += text;
-        reqLogger?.appendProviderChunk?.(text);
+        const text = final ? decoder.decode() : decoder.decode(chunk, { stream: true });
+        if (!final || text) reqLogger?.appendProviderChunk?.(text);
+        const framedText = final ? `${text}\n\n` : text;
+        buffer += framedText;
         // Scan only the new text: a line without a newline must not be re-walked per chunk.
-        const textNlIdx = text.lastIndexOf("\n");
-        const nlIdx = textNlIdx >= 0 ? buffer.length - text.length + textNlIdx : -1;
+        const textNlIdx = framedText.lastIndexOf("\n");
+        const nlIdx = textNlIdx >= 0 ? buffer.length - framedText.length + textNlIdx : -1;
         const lines = nlIdx >= 0 ? buffer.slice(0, nlIdx).split("\n") : [];
         if (nlIdx >= 0) buffer = buffer.slice(nlIdx + 1);
 
-        for (const line of multilineSseDataLineNormalizer.normalize(lines)) {
+        for (const line of multilineSseDataLineNormalizer.normalize(lines, final)) {
           const trimmed = line.trim();
 
           // Passthrough mode: normalize and forward
@@ -2575,11 +2581,12 @@ export function createSSEStream(options: StreamOptions = {}) {
                     } catch {} // best-effort bookkeeping write — a miss just skips latency correlation
                   }
 
-                  // T18: Normalize finish_reason to 'tool_calls' if tool calls were used
+                  // T18: Normalize the finish for streamed tool calls unless the turn is incomplete.
                   if (
                     isFinishChunk &&
                     passthroughHasToolCalls &&
-                    parsed.choices[0].finish_reason !== "tool_calls"
+                    isFinishChunk !== "tool_calls" &&
+                    !isIncompleteFinishReason(isFinishChunk)
                   ) {
                     parsed.choices[0].finish_reason = "tool_calls";
                     // If we modify it, we must output the modified object. This used to
@@ -2958,18 +2965,15 @@ export function createSSEStream(options: StreamOptions = {}) {
       async flush(controller) {
         flushing = true;
         clearDeferredCompletionTimer();
-        // Clean up idle watchdog timer
-        if (idleTimer) {
-          clearIdleTimer();
-        }
-        if (streamTimedOut) {
-          return;
-        }
-        if (upstreamErrorForwarded) {
-          clearPendingRequestFromStream();
-          return;
-        }
+        if (idleTimer) clearIdleTimer();
+        if (streamTimedOut) return;
         try {
+          if (normalizeDsml && !upstreamErrorForwarded)
+            this.transform(new Uint8Array(), controller, true);
+          if (upstreamErrorForwarded) {
+            clearPendingRequestFromStream();
+            return;
+          }
           const remaining = decoder.decode();
           if (remaining) buffer += remaining;
           let normalizedTailLines: string[] = [];
