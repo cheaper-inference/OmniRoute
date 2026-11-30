@@ -40,6 +40,7 @@ import {
   preservesRefreshTokenOnUnrecoverable,
 } from "@/lib/tokenRefreshCircuit";
 import { waitForGoogleRefreshSlot } from "@/lib/tokenHealthGoogleGap";
+import { isQuotaStillReportedExhausted } from "@/lib/tokenHealthQuotaGuard";
 
 const LOG_PREFIX = "[HealthCheck]";
 const TRUE_ENV_VALUES = new Set(["1", "true", "yes", "on"]);
@@ -596,6 +597,13 @@ export async function getRefreshRecoveryUpdate(connectionId: string) {
   // Nor that the account passed Google's "verify your account" check: while the
   // verification link is stored the 403 VALIDATION_REQUIRED block is still in force.
   if (readStoredVerificationUrl(current?.providerSpecificData)) {
+    return {};
+  }
+  // Nor that a spent balance came back. Kiro answers a dry account with a 402 and the
+  // account is parked as credits_exhausted; resetting it here on the next sweep put it
+  // back in rotation for another 402 every hour until the monthly reset. It stays parked
+  // while the last quota poll still shows the balance spent and the reset still ahead.
+  if (current?.testStatus === "credits_exhausted" && isQuotaStillReportedExhausted(connectionId)) {
     return {};
   }
   return {
