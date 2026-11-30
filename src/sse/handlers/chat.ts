@@ -23,7 +23,7 @@ import {
 import { resolveClientApiKey } from "../services/clientApiKeyResolver";
 import {
   getRuntimeProviderProfile,
-  clearModelLock,
+  clearModelLockExemptingUpstreamResets,
   lockModel,
   recordModelLockoutFailure,
   isDailyQuotaExhausted,
@@ -2563,9 +2563,25 @@ async function handleSingleModelChat(
       // An in-pipeline account rotation rewrites refreshedCredentials, not credentials.
       const servedConnectionId = refreshedCredentials?.connectionId || credentials.connectionId;
       if (result.success) {
+        // A success does not prove a rate/quota window reopened — walls routinely
+        // let small or test-shaped requests through while still rejecting real
+        // traffic. Two rulings follow:
+        // (A) a lockout whose cooldown IS a verified upstream reset declaration
+        //     (Retry-After / X-RateLimit-Reset / RetryInfo) stays until its
+        //     declared instant; every other lockout clears exactly as before;
+        // (B) an internal live-test probe (the model/combo/connection test routes
+        //     self-loop through this handler with the self-hop-vouched
+        //     internal-test mark) proves the credential answers, not that quota
+        //     is healthy — it clears no lockout and never marks quota healthy,
+        //     the same ruling the test routes apply to a future
+        //     rate_limited_until: a poller may not overrule a 429 handler's
+        //     forward statement.
+        const isInternalLiveTest = trustedInternalTestMark(request?.headers) !== null;
         if (isCodexResponseCurrent(result.response, true)) {
-          clearModelLock(provider, servedConnectionId, model);
-          markQuotaHealthy(servedConnectionId);
+          if (!isInternalLiveTest) {
+            clearModelLockExemptingUpstreamResets(provider, servedConnectionId, model);
+            markQuotaHealthy(servedConnectionId);
+          }
         }
         // Acquired probes were settled inside execute(); other successes settle here or in combo.
         if (
