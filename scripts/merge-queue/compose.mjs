@@ -351,8 +351,23 @@ export function haveCommonAncestor(git, a, b) {
  *          heads = fetchInputs().heads
  * @returns {ComposeResult & {signing?: {signed: number, unsigned: number, cause: string|null}}}
  */
-export function composeCandidate({ git, base, baseSha, prs, batchId, heads, signing = null }) {
+export function composeCandidate({
+  git,
+  base,
+  baseSha,
+  prs,
+  batchId,
+  heads,
+  signing = null,
+  trailerBaseSha = null,
+}) {
   if (!isSha(baseSha)) throw new Error("composeCandidate: invalid baseSha");
+  if (trailerBaseSha !== null && !isSha(trailerBaseSha)) {
+    throw new Error("composeCandidate: invalid trailerBaseSha");
+  }
+  // A stacked link (tick extendStack) is composed on the link below and names the landed tip in
+  // its Omni-Queue-Base trailers: its CI compares the whole chain with that tip.
+  const trailerBase = trailerBaseSha ?? baseSha;
   const g = scratchGit(git);
   /** @type {ComposeResult} */
   const result = {
@@ -410,7 +425,7 @@ export function composeCandidate({ git, base, baseSha, prs, batchId, heads, sign
       else result.excludedBaseConflict.push(pr);
       continue;
     }
-    const message = buildMergeMessage({ pr, base, baseSha, batchId });
+    const message = buildMergeMessage({ pr, base, baseSha: trailerBase, batchId });
     current = commitMerge(merged.tree, current, pr.head, message);
     if (!isSha(current)) throw new Error("git commit-tree returned no commit id");
     result.included.push(pr);

@@ -1,3 +1,5 @@
+import { isDigitalOceanPausedKey } from "../utils/digitaloceanError.ts";
+import { readDigitalOceanResetAt } from "./rateLimitManager/headers.ts";
 import {
   BACKOFF_STEPS_MS,
   EXECUTOR_CONTRACT_VIOLATION_CODE,
@@ -28,6 +30,7 @@ import {
 import * as rot from "./rotationConfig.ts";
 import { getM365FailureScope } from "./m365ErrorPolicy.ts";
 import { isContentPolicyRefusal } from "../utils/contentPolicyError.ts";
+import { isAntigravityRequestRefusal } from "./antigravity429Guard.ts";
 import { isRequestScopedMisalignmentRefusal } from "../utils/providerSafety.ts";
 import { isRegistryPassthroughProvider } from "./passthroughRegistry.ts";
 import {
@@ -2003,6 +2006,10 @@ export function checkFallbackError(
     };
   }
 
+  if (isAntigravityRequestRefusal(provider, status, structuredError?.code)) {
+    return { shouldFallback: false, cooldownMs: 0, skipProviderBreaker: true };
+  }
+
   const previousResponseBindingMiss =
     structuredError?.code === "invalid_previous_response_binding" ||
     (status === 409 && /previous_response_id does not belong/i.test(String(errorText || "")));
@@ -2032,7 +2039,10 @@ export function checkFallbackError(
     HTTP_STATUS.GATEWAY_TIMEOUT,
   ]);
 
-  function parseResetFromHeaders(headers: Headers | Record<string, string> | null): number | null {
+  function parseResetFromHeaders(
+    headers: Headers | Record<string, string> | null,
+    nowMs: number = Date.now()
+  ): number | null {
     if (!headers) return null;
     const recordHeaders = headers as Record<string, string>;
 
@@ -2045,7 +2055,10 @@ export function checkFallbackError(
     if (retryAfter) {
       const seconds = Number.parseInt(retryAfter, 10);
       if (!Number.isNaN(seconds) && String(seconds) === String(retryAfter).trim()) {
-        return Date.now() + seconds * 1000;
+        // Relative hint: anchor it to the caller's clock so the caller can subtract the
+        // same instant back. Reading Date.now() here and again at the subtraction drops
+        // the milliseconds in between (a "retry-after: 7" hint came out as 6999 ms).
+        return nowMs + seconds * 1000;
       }
       const date = new Date(retryAfter);
       if (!Number.isNaN(date.getTime())) return date.getTime();
@@ -2070,9 +2083,12 @@ export function checkFallbackError(
     retryAfterMs: number;
     provenance: RetryHintProvenance;
   } | null {
-    const resetTime = parseResetFromHeaders(headers);
+    const nowMs = Date.now();
+    const resetTime =
+      parseResetFromHeaders(headers, nowMs) ??
+      (provider === "digitalocean" && status === 429 ? readDigitalOceanResetAt(headers) : null);
     if (resetTime) {
-      const waitMs = Math.max(resetTime - Date.now(), 0);
+      const waitMs = Math.max(resetTime - nowMs, 0);
       // Header hints bypass maxCooldownMs downstream, so clamp them here: an
       // epoch-like Retry-After must not lock the connection for decades.
       if (waitMs > 0)
@@ -2175,6 +2191,20 @@ export function checkFallbackError(
       usedUpstreamRetryHint: false,
       reason,
     };
+  }
+
+  if (provider === "digitalocean") {
+    if (status === 424) return buildRetryableFallback(RateLimitReason.SERVER_ERROR);
+    const paused = isDigitalOceanPausedKey(provider, status, errorStr);
+    if (paused || status === 429) {
+      return {
+        ...buildRetryableFallback(
+          paused ? RateLimitReason.AUTH_ERROR : RateLimitReason.RATE_LIMIT_EXCEEDED
+        ),
+        ruleScope: "connection",
+        skipProviderBreaker: true,
+      };
+    }
   }
 
   const m365Scope = getM365FailureScope(provider, status, errorText, structuredError);

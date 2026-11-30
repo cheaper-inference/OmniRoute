@@ -23,7 +23,7 @@ function fixture(run) {
   try {
     for (const path of [
       "config/quality",
-      "scripts/quality",
+      "scripts/quality/lib",
       "bin",
       ".artifacts",
       "node_modules/.bin",
@@ -35,6 +35,7 @@ function fixture(run) {
       "gate-process.mjs",
       "release-green-static-profile.mjs",
       "eslint-measurement.mjs",
+      "lib/metric-filter.mjs",
     ]) {
       const source = join(root, "scripts/quality", name);
       if (existsSync(source)) copyFileSync(source, join(dir, "scripts/quality", name));
