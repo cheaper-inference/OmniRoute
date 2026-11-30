@@ -27,6 +27,7 @@ import { nimbleFetch } from "../executors/nimble-fetch.ts";
 import { anysearchFetch } from "../executors/anysearch-fetch.ts";
 import { parallelFetch } from "../executors/parallel-fetch.ts";
 import { keenableFetch } from "../executors/keenable-fetch.ts";
+import { aimlapiFetch } from "../executors/aimlapi-fetch.ts";
 import type { WebFetchProviderId } from "../config/webFetchProviders.ts";
 export { WEB_FETCH_PROVIDERS, type WebFetchProviderId } from "../config/webFetchProviders.ts";
 
@@ -34,16 +35,7 @@ export type WebFetchFormat = "markdown" | "html" | "links" | "screenshot";
 
 export interface WebFetchRequest {
   url: string;
-  provider?:
-    | "firecrawl"
-    | "jina-reader"
-    | "tavily-search"
-    | "tinyfish"
-    | "context7"
-    | "nimble-search"
-    | "anysearch-search"
-    | "parallel-search"
-    | "keenable-search";
+  provider?: WebFetchProviderId;
   format?: WebFetchFormat;
   depth?: 0 | 1 | 2;
   wait_for_selector?: string;
@@ -81,7 +73,7 @@ export interface WebFetchCredentials {
  * All repo consumers go through TypeScript, which is the threat model here.
  */
 export const EXPLICIT_ONLY_WEB_FETCH_PROVIDERS: ReadonlySet<WebFetchProviderId> =
-  new Set<WebFetchProviderId>(["context7"]);
+  new Set<WebFetchProviderId>(["context7", "aimlapi"]);
 
 /**
  * Providers whose upstream serves a usable anonymous tier, so an explicit
@@ -177,6 +169,9 @@ export async function handleWebFetch(
           includeMetadata,
           credentials,
         });
+
+      case "aimlapi":
+        return await aimlapiFetch({ url: req.url, format, includeMetadata, credentials });
 
       case "context7":
         // Context7 returns llms.txt text only: html/links/screenshot formats are

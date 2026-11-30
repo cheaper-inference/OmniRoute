@@ -1,0 +1,1 @@
+- **feat(merge-queue):** Add `batch.onRed` (`halve` or `step`) and ship `step`: a red root batch now takes one PR off the adaptive batch window instead of halving it, so one culprit PR shrinks the batches that follow by one PR, not by half.
