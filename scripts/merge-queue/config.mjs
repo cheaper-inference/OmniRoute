@@ -46,14 +46,39 @@ const CONFIG_KEYS = [
 ];
 
 /** Keys that may be left out: each one has a default (applied by validateConfig). */
-const OPTIONAL_CONFIG_KEYS = ["flakyReruns", "prChecksRequired", "lanes", "voice"];
+const OPTIONAL_CONFIG_KEYS = [
+  "flakyReruns",
+  "deterministicChecks",
+  "prChecksRequired",
+  "lanes",
+  "voice",
+  "parkedLabel",
+];
 const DEFAULT_VOICE = "app";
-/** Keys of `lanes` (both required when `lanes` is present). */
+/** Label keys of `lanes` (both required when `lanes` is present). */
 const LANE_KEYS = ["hotfixLabel", "baseRepairLabel"];
+/** Optional key of `lanes`: the most hotfix batches in a row (left out: no cap). */
+const LANE_CAP_KEY = "maxConsecutive";
 /** Re-runs of a red candidate's failed jobs before it is classified (tick onRed): once. */
 const DEFAULT_FLAKY_RERUNS = 1;
-/** Keys of `batch`; `adaptive` and `startSize` are optional (defaults: false, maxSize). */
-const BATCH_KEYS = ["maxSize", "minSize", "maxWaitMinutes", "adaptive", "startSize"];
+/**
+ * Keys of `batch`; `adaptive`, `startSize`, `windowFloor` and `onRed` are optional (defaults:
+ * false, maxSize, minSize, "halve").
+ */
+const BATCH_KEYS = [
+  "maxSize",
+  "minSize",
+  "maxWaitMinutes",
+  "adaptive",
+  "startSize",
+  "windowFloor",
+  "onRed",
+];
+/**
+ * `batch.onRed`: what a red root batch does to the adaptive window (eligibility
+ * batchWindowAfterRed). The first is the default.
+ */
+const BATCH_ON_RED = ["halve", "step"];
 
 const isRecord = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const nonEmptyString = (v) => typeof v === "string" && v.trim().length > 0;
@@ -153,8 +178,9 @@ function validateLanding(raw, errors) {
  * Validate the optional `lanes` block of `raw` (the whole config), push every problem onto
  * `errors` and return it, or null when it is left out (no lanes). Both labels are label names,
  * distinct from each other and from `label`, `protectedApprovalLabel` and `blockLabels`, compared
- * case-insensitively as GitHub compares label names. Absence is `raw.lanes === undefined`, so the
- * runbook's key probe (a Proxy that owns no key) still sees both keys read.
+ * case-insensitively as GitHub compares label names. `maxConsecutive` is optional (left out: no
+ * cap, the key stays absent): an integer of at least 1. Absence is `raw.lanes === undefined`, so
+ * the runbook's key probe (a Proxy that owns no key) still sees every key read.
  */
 function validateLanes(raw, errors) {
   const lanes = raw.lanes;
@@ -164,8 +190,11 @@ function validateLanes(raw, errors) {
     return null;
   }
   for (const key of Object.keys(lanes)) {
-    if (!LANE_KEYS.includes(key)) errors.push(`lanes.${key}: unknown key`);
+    if (!LANE_KEYS.includes(key) && key !== LANE_CAP_KEY) errors.push(`lanes.${key}: unknown key`);
   }
+  const cap = lanes[LANE_CAP_KEY];
+  if (cap !== undefined && !(Number.isSafeInteger(cap) && cap >= 1))
+    errors.push(`lanes.${LANE_CAP_KEY}: expected an integer of at least 1`);
   const valid = [];
   for (const key of LANE_KEYS) {
     const value = lanes[key];
@@ -192,17 +221,24 @@ function validateLanes(raw, errors) {
  * @typedef {object} QueueConfig
  * @property {1} schemaVersion
  * @property {string} label                    queue label (shadow: "omni-queue")
+ * @property {string} parkedLabel              quarantine label
  * @property {string} protectedApprovalLabel   extra label required for protected surfaces
  * @property {string[]} approvers              logins whose label application counts
  * @property {string} appSlug                  GitHub App slug; its bot is "<slug>[bot]"
  * @property {string} bases                    RegExp source matched against the PR base
  * @property {string[]} blockLabels
  * @property {{maxSize: number, minSize: number, maxWaitMinutes: number, adaptive: boolean,
- *             startSize: number}} batch   adaptive (optional, default false): the batch size is
- *                                             a window (state.batchWindow) that starts at
- *                                             startSize (optional, default maxSize), halves after
- *                                             a red root batch and grows by one after a full one
- *                                             lands; without it every batch is up to maxSize
+ *             startSize: number, windowFloor: number, onRed: "halve"|"step"}} batch
+ *                                             adaptive (optional, default
+ *                                             false): the batch size is a window
+ *                                             (state.batchWindow) that starts at startSize
+ *                                             (optional, default maxSize), shrinks after a red root
+ *                                             batch (onRed), never below windowFloor (optional, default
+ *                                             minSize; from minSize to startSize), and grows by
+ *                                             one after a full one lands; without it every batch
+ *                                             is up to maxSize. onRed (optional, "halve" or
+ *                                             "step", default "halve"): with "step" a red root
+ *                                             batch takes one off the window instead of halving it
  * @property {{mode: "merge-ff"|"squash-api", actor: "app"|"owner", identity?: {name: string, email: string}, statusContext: string, signing: "none"|"ssh"}} landing
  *                                             actor "owner" lands with `identity` (a noreply address);
  *                                             statusContext is the commit status the queue publishes;
@@ -216,16 +252,28 @@ function validateLanes(raw, errors) {
  * @property {number} infraRetries             re-runs of the same candidate on infra failure
  * @property {0|1} flakyReruns                 optional, default 1: re-runs of a red candidate's
  *                                             failed jobs (same run) before it is classified
+ * @property {string[]} deterministicChecks    optional, default [], none of them a required,
+ *                                             aggregate or advisory check: checks whose
+ *                                             `failure` a re-run cannot change (lint,
+ *                                             typecheck, ratchets, docs, i18n): a red candidate
+ *                                             with one is classified at once, without waiting
+ *                                             for its other jobs or a re-run
  * @property {boolean} preferGreenPrChecks
  * @property {string} prGreenCheck             PR-level check preferred when selecting a batch
  * @property {string[]} prChecksRequired       optional, default []: PR-level checks that must be
  *                                             green on a PR's head before it can enter a batch
  * @property {string[]} protectedPaths         globs (contracts.matchesGlob) of protected surfaces
- * @property {{hotfixLabel: string, baseRepairLabel: string}|null} lanes  optional, default null
+ * @property {{hotfixLabel: string, baseRepairLabel: string, maxConsecutive?: number}|null} lanes
+ *                                             optional, default null
  *                                             (no lanes): the label of each lane (eligibility
  *                                             laneOf). A hotfix PR is composed alone ahead of the
  *                                             FIFO; a base-repair PR alone too, and it is the
- *                                             only thing a base-red pause processes
+ *                                             only thing a base-red pause processes.
+ *                                             maxConsecutive (optional, default no cap): after
+ *                                             that many hotfix batches in a row
+ *                                             (state.laneStreak) a FIFO batch that can start goes
+ *                                             before the next hotfix (tick startBatch); a base
+ *                                             repair is neither held nor promoted
  * @property {"shadow"|"live"} mode
  * @property {"app"|"owner"} voice             optional, default "app": whose token posts the queue's
  *                                             comments, removes its labels and writes its issues
@@ -302,7 +350,29 @@ export function validateConfig(raw) {
               `batch.maxSize (${maxSize})`
           : "batch.startSize: expected an integer from batch.minSize to batch.maxSize"
       );
-    batch = { ...raw.batch, adaptive, startSize };
+    // Absent, windowFloor is minSize (the window may shrink to the smallest batch). It is
+    // compared with startSize only when that one is valid: an invalid startSize is reported
+    // once, by its own check.
+    const hasWindowFloor = Object.hasOwn(raw.batch, "windowFloor");
+    const windowFloor = hasWindowFloor ? raw.batch.windowFloor : minSize;
+    const startValid =
+      sizesValid && Number.isSafeInteger(startSize) && startSize >= minSize && startSize <= maxSize;
+    if (
+      hasWindowFloor &&
+      (!Number.isSafeInteger(windowFloor) ||
+        (startValid && (windowFloor < minSize || windowFloor > startSize)))
+    )
+      errors.push(
+        startValid
+          ? `batch.windowFloor: expected an integer from batch.minSize (${minSize}) to ` +
+              `batch.startSize (${startSize})`
+          : "batch.windowFloor: expected an integer from batch.minSize to batch.startSize"
+      );
+    // Absent, onRed is "halve": a red root batch halves the window, as before the key existed.
+    const onRed = Object.hasOwn(raw.batch, "onRed") ? raw.batch.onRed : BATCH_ON_RED[0];
+    if (!BATCH_ON_RED.includes(onRed))
+      errors.push(`batch.onRed: expected one of ${BATCH_ON_RED.join(", ")}`);
+    batch = { ...raw.batch, adaptive, startSize, windowFloor, onRed };
   }
   const landing = validateLanding(raw.landing, errors);
   stringList(raw.requiredChecks, "requiredChecks", errors, { min: 1 });
@@ -326,6 +396,33 @@ export function validateConfig(raw) {
   const flakyReruns = Object.hasOwn(raw, "flakyReruns") ? raw.flakyReruns : DEFAULT_FLAKY_RERUNS;
   if (flakyReruns !== 0 && flakyReruns !== 1)
     errors.push("flakyReruns: expected 0 (off) or 1 (re-run a red candidate's failed jobs once)");
+  const deterministicChecks = Object.hasOwn(raw, "deterministicChecks")
+    ? raw.deterministicChecks
+    : [];
+  if (!Array.isArray(deterministicChecks))
+    errors.push("deterministicChecks: expected an array of check names");
+  else {
+    deterministicChecks.forEach((name, i) => {
+      if (!nonEmptyString(name))
+        errors.push(`deterministicChecks[${i}]: expected a non-empty check name`);
+    });
+    if (new Set(deterministicChecks).size !== deterministicChecks.length)
+      errors.push("deterministicChecks: duplicate check names");
+    // A required check is the gate a landing rests on, and an aggregate one only repeats the
+    // failure of another job: neither is ever classified without its re-run.
+    const gates = [raw.requiredChecks, raw.aggregateChecks].flatMap((list) =>
+      Array.isArray(list) ? list : []
+    );
+    // An advisory check never makes a candidate red (checks.evaluateChecks), so its failure is
+    // never one the queue classifies.
+    const advisory = [raw.advisoryChecks].flatMap((list) => (Array.isArray(list) ? list : []));
+    deterministicChecks.forEach((name, i) => {
+      if (gates.includes(name))
+        errors.push(`deterministicChecks[${i}]: must not be a required or aggregate check`);
+      if (advisory.includes(name))
+        errors.push(`deterministicChecks[${i}]: must not be an advisory check`);
+    });
+  }
   if (typeof raw.preferGreenPrChecks !== "boolean")
     errors.push("preferGreenPrChecks: expected boolean");
   if (!nonEmptyString(raw.prGreenCheck)) errors.push("prGreenCheck: invalid");
@@ -342,6 +439,27 @@ export function validateConfig(raw) {
   }
   stringList(raw.protectedPaths, "protectedPaths", errors, { min: 1 });
   const lanes = validateLanes(raw, errors);
+  const parkedLabel = raw.parkedLabel === undefined ? "omni-queue-parked" : raw.parkedLabel;
+  if (typeof parkedLabel !== "string" || !LABEL_RE.test(parkedLabel)) {
+    errors.push("parkedLabel: invalid");
+  } else {
+    const otherLabels = [
+      raw.label,
+      raw.protectedApprovalLabel,
+      ...(Array.isArray(raw.blockLabels) ? raw.blockLabels : []),
+      lanes?.hotfixLabel,
+      lanes?.baseRepairLabel,
+    ];
+    if (
+      otherLabels.some(
+        (label) => typeof label === "string" && label.toLowerCase() === parkedLabel.toLowerCase()
+      )
+    ) {
+      errors.push(
+        "parkedLabel: must differ from label, protectedApprovalLabel, blockLabels and lane labels"
+      );
+    }
+  }
   if (!QUEUE_MODES.includes(raw.mode))
     errors.push(`mode: expected one of ${QUEUE_MODES.join(", ")}`);
   const voice = Object.hasOwn(raw, "voice") ? raw.voice : DEFAULT_VOICE;
@@ -355,9 +473,11 @@ export function validateConfig(raw) {
           batch,
           landing,
           flakyReruns,
+          deterministicChecks,
           prChecksRequired,
           lanes,
           voice,
+          parkedLabel,
         }),
         errors: [],
       };

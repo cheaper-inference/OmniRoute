@@ -398,7 +398,7 @@
     "zylo-api"
   ],
   "added": [],
-  "contributorPending": [],
+  "contributorPending": ["atlascloud"],
   "factsByProvider": {
     "zylo-api": {
       "evidence": [
