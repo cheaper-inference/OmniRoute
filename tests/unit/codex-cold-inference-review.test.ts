@@ -10,6 +10,8 @@ import {
   clearCodexClientVersionCache,
   resetCodexClientVersionCacheForTests,
   refreshCodexClientVersion,
+  getCodexClientVersionSource,
+  seedCodexClientVersionCache,
 } from "../../open-sse/config/codexClient.ts";
 import { setCliVersionOverrides } from "../../open-sse/config/cliVersions.ts";
 
@@ -99,6 +101,86 @@ function syntheticRequest(overrides?: Record<string, unknown>) {
     ...overrides,
   };
 }
+
+test("release observation is not downgraded by older registry metadata", async () => {
+  resetVersionState();
+  seedCodexClientVersionCache("9.0.0");
+  const h = installHarness();
+  try {
+    await new CodexExecutor().execute(syntheticRequest());
+    assert.equal(h.registry, 1);
+    assert.deepEqual(h.observed, ["9.0.0"]);
+  } finally {
+    h.restore();
+  }
+});
+
+test("newer registry observation wins over release and survives refresh failure", async () => {
+  resetVersionState();
+  seedCodexClientVersionCache("0.171.0");
+  let now = 1_800_000_000_000;
+  const originalNow = Date.now;
+  Date.now = () => now;
+  let calls = 0;
+  const h = installHarness({
+    registry: async () => {
+      calls++;
+      return calls === 1
+        ? Response.json({ name: "@openai/codex", version: REGISTRY })
+        : new Response(null, { status: 503 });
+    },
+  });
+  try {
+    await new CodexExecutor().execute(syntheticRequest());
+    now += 6 * 60 * 60 * 1000 + 1;
+    await new CodexExecutor().execute(syntheticRequest());
+    assert.equal(h.registry, 2);
+    assert.deepEqual(h.observed, [REGISTRY, REGISTRY]);
+  } finally {
+    Date.now = originalNow;
+    h.restore();
+  }
+});
+
+test("malformed registry data never enters diagnostics", async () => {
+  resetVersionState();
+  const warnings: string[] = [];
+  const warn = mock.method(console, "warn", (...args: unknown[]) => {
+    warnings.push(args.join(" "));
+  });
+  const h = installHarness({ registry: async () => new Response("LEAKME") });
+  try {
+    await new CodexExecutor().execute(syntheticRequest());
+    assert.equal(h.registry, 1);
+    assert.ok(warnings.length > 0);
+    assert.ok(!warnings.join(" ").includes("LEAKME"));
+  } finally {
+    warn.mock.restore();
+    h.restore();
+  }
+});
+
+test("foreign registry error messages never enter diagnostics", async () => {
+  resetVersionState();
+  const warnings: string[] = [];
+  const warn = mock.method(console, "warn", (...args: unknown[]) => {
+    warnings.push(args.join(" "));
+  });
+  const h = installHarness({
+    registry: async () => {
+      throw new Error("LEAKME-foreign-error");
+    },
+  });
+  try {
+    await new CodexExecutor().execute(syntheticRequest());
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /registry transport or body failure/);
+    assert.ok(!warnings[0].includes("LEAKME"));
+  } finally {
+    warn.mock.restore();
+    h.restore();
+  }
+});
 
 test("cold inference obtains available registry version before its first dispatch", async () => {
   resetVersionState();
@@ -271,11 +353,21 @@ test("an uncooperative registry cannot hold the shared refresh promise forever",
     new Promise<string>((resolve) => setTimeout(() => resolve("stuck"), 6000)),
   ]);
   assert.equal(result, DEFAULT_CODEX_CLIENT_VERSION);
-  await refreshCodexClientVersion(async () => {
-    calls++;
-    return Response.json({});
-  });
-  assert.equal(calls, 1);
+  assert.equal(getCodexClientVersionSource(), "fallback");
+  const originalNow = Date.now;
+  try {
+    Date.now = () => originalNow() + 60 * 60 * 1000;
+    for (let i = 0; i < 3; i++) {
+      await refreshCodexClientVersion(async () => {
+        calls++;
+        return Response.json({});
+      });
+    }
+    assert.equal(calls, 1);
+    assert.equal(getCodexClientVersionSource(), "fallback");
+  } finally {
+    Date.now = originalNow;
+  }
 });
 
 test("pinned native transport closes a stalled registry body at deadline", async () => {

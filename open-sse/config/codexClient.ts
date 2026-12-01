@@ -63,8 +63,8 @@ let versionLookupFailedAt = 0;
 export const CODEX_VERSION_RETRY_AFTER_FAILURE_MS = 15 * 60 * 1000;
 
 function describeError(error: unknown): string {
-  if (error instanceof Error) return error.message;
-  return String(error);
+  if (error instanceof SyntaxError) return "invalid registry JSON";
+  return "registry transport or body failure";
 }
 
 /**
@@ -93,6 +93,7 @@ function reportCodexVersionFallback(reason: string): void {
 export function getCodexClientVersionSource(): CodexClientVersionSource {
   if (getCliVersionOverride("codex")) return "override";
   if (getSafeEnvValue(CODEX_VERSION_OVERRIDE_ENV, SAFE_HEADER_TOKEN_PATTERN)) return "override";
+  if (codexVersionTransportPending && !codexVersionRefresh) return "fallback";
   return codexVersionSource;
 }
 
@@ -127,6 +128,13 @@ function pickCodexVersionAtLeastPin(candidate: string | null): string {
     return candidate;
   }
   return DEFAULT_CODEX_CLIENT_VERSION;
+}
+
+function newestKnownCodexVersion(): string {
+  const release = getCachedCodexClientVersion();
+  return cachedCodexVersion && compareDottedTriple(cachedCodexVersion, release) > 0
+    ? cachedCodexVersion
+    : release;
 }
 
 async function fetchCodexReleaseTag(fetchImpl: FetchLike): Promise<string | null> {
@@ -206,7 +214,7 @@ export function getCodexClientVersion(): string {
     cachedCodexVersion &&
     compareDottedTriple(cachedCodexVersion, DEFAULT_CODEX_CLIENT_VERSION) >= 0
   ) {
-    return cachedCodexVersion;
+    return newestKnownCodexVersion();
   }
   if (
     canStartBackgroundRefresh() &&
@@ -399,10 +407,7 @@ export function resetCodexClientVersionCacheForTests(): void {
 export function getCodexAdvertisedVersionSource(): CliVersionSource {
   if (getCliVersionOverride("codex")) return "settings";
   if (getSafeEnvValue(CODEX_VERSION_OVERRIDE_ENV, SAFE_HEADER_TOKEN_PATTERN)) return "env";
-  const discovered =
-    cachedCodexVersion && compareDottedTriple(cachedCodexVersion, DEFAULT_CODEX_CLIENT_VERSION) >= 0
-      ? cachedCodexVersion
-      : getCachedCodexClientVersion();
+  const discovered = newestKnownCodexVersion();
   return discovered !== DEFAULT_CODEX_CLIENT_VERSION ? "discovered" : "default";
 }
 
