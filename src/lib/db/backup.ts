@@ -8,6 +8,7 @@ import { createHash } from "crypto";
 import {
   getDbInstance,
   resetDbInstance,
+  swapDbFileForRestore,
   isBuildPhase,
   isCloud,
   SQLITE_FILE,
@@ -679,55 +680,44 @@ export async function restoreDbBackup(
     throw new Error("SQLITE_FILE is unavailable in local backup restore");
   }
 
-  // Stage the copy next to the live file BEFORE touching it: a full disk or a short copy then
-  // fails here, with the live database still open and intact. Same directory, so the final
-  // rename never crosses a filesystem.
-  const stagedFile = `${sqliteFile}.restore-${process.pid}.tmp`;
-  try {
-    fs.copyFileSync(backupPath, stagedFile);
-    const stagedSize = fs.statSync(stagedFile).size;
-    const sourceSize = fs.statSync(backupPath).size;
-    if (stagedSize !== sourceSize) {
-      throw new Error(
-        `Restore copy is incomplete: expected ${sourceSize} bytes, got ${stagedSize}`
-      );
-    }
-    const fd = fs.openSync(stagedFile, "r+");
+  const db = await swapDbFileForRestore(async () => {
+    // Stage synchronously next to the live file before closing it. The guard also keeps
+    // another restore from overwriting the staged file while this one is waiting to rename it.
+    const stagedFile = `${sqliteFile}.restore-${process.pid}.tmp`;
     try {
-      fs.fsyncSync(fd);
-    } finally {
-      fs.closeSync(fd);
+      fs.copyFileSync(backupPath, stagedFile);
+      const stagedSize = fs.statSync(stagedFile).size;
+      const sourceSize = fs.statSync(backupPath).size;
+      if (stagedSize !== sourceSize) {
+        throw new Error(
+          `Restore copy is incomplete: expected ${sourceSize} bytes, got ${stagedSize}`
+        );
+      }
+      const fd = fs.openSync(stagedFile, "r+");
+      try {
+        fs.fsyncSync(fd);
+      } finally {
+        fs.closeSync(fd);
+      }
+
+      resetDbInstance();
+      resetAllDbModuleState();
+
+      // On Windows, the file handle may be released asynchronously after close.
+      await sleep(500);
+
+      // Remove sidecars to avoid stale frame replay. The atomic rename leaves either the
+      // old database or the new one on disk. Retry on EBUSY/EPERM for Windows handles.
+      for (const filePath of [`${sqliteFile}-wal`, `${sqliteFile}-shm`, `${sqliteFile}-journal`]) {
+        await unlinkFileWithRetry(filePath);
+      }
+      await renameFileWithRetry(stagedFile, sqliteFile);
+    } catch (error) {
+      fs.rmSync(stagedFile, { force: true });
+      throw error;
     }
-  } catch (error) {
-    fs.rmSync(stagedFile, { force: true });
-    throw error;
-  }
+  });
 
-  // Close and reset current connection
-  resetDbInstance();
-
-  // Clear all cached prepared statements and other state bound to the old connection
-  resetAllDbModuleState();
-
-  // On Windows, the file handle may be released asynchronously after close; give it a moment.
-  await sleep(500);
-
-  try {
-    // Remove WAL sidecars to avoid stale frame replay after restore. The main file is NOT
-    // removed: the rename below replaces it in one step, so a crash or failure leaves either
-    // the old database or the new one, never none. Retry on EBUSY/EPERM (Windows may hold
-    // the handle briefly).
-    for (const filePath of [`${sqliteFile}-wal`, `${sqliteFile}-shm`, `${sqliteFile}-journal`]) {
-      await unlinkFileWithRetry(filePath);
-    }
-    await renameFileWithRetry(stagedFile, sqliteFile);
-  } catch (error) {
-    fs.rmSync(stagedFile, { force: true });
-    throw error;
-  }
-
-  // Reopen
-  const db = getDbInstance();
   const connCount =
     (db.prepare("SELECT COUNT(*) as cnt FROM provider_connections").get() as CountRow | undefined)
       ?.cnt || 0;

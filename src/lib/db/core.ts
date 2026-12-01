@@ -1005,7 +1005,30 @@ export function runManagedDbHealthCheck(options?: ManagedHealthCheckOptions) {
   return managedHealth.run(options?.autoRepair === true, options?.skipIntegrityCheck === true);
 }
 
+export class DbRestoreInProgressError extends Error {
+  constructor() {
+    super("Database backup restore is in progress. Retry after the restore completes.");
+    this.name = "DbRestoreInProgressError";
+  }
+}
+
+let dbRestoreInProgress = false;
+
+export async function swapDbFileForRestore(swapFile: () => Promise<void>): Promise<SqliteDatabase> {
+  if (dbRestoreInProgress) throw new DbRestoreInProgressError();
+  dbRestoreInProgress = true;
+  try {
+    await swapFile();
+  } finally {
+    dbRestoreInProgress = false;
+  }
+
+  // Reopen synchronously after releasing the guard so startup can itself read the singleton.
+  return getDbInstance();
+}
+
 export function getDbInstance(): SqliteDatabase {
+  if (dbRestoreInProgress) throw new DbRestoreInProgressError();
   const existing = getDb();
   if (existing) return existing;
 

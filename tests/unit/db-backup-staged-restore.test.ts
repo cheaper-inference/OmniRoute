@@ -88,3 +88,59 @@ test("restoreDbBackup rejects a short copy and keeps the live database", async (
   assert.equal(countConnection("live-only"), 1, "live rows must survive a short copy");
   assert.deepEqual(stagedLeftovers(), [], "no staged file may be left behind");
 });
+
+test("restoreDbBackup blocks concurrent access until the restored database is open", async (t) => {
+  const backupId = "db_2002-01-03T00-00-00-000Z_manual.sqlite";
+  await seedLiveAndBackup(backupId);
+
+  const originalRename = fs.renameSync;
+  let concurrentError: unknown;
+  t.mock.method(fs, "renameSync", (source: fs.PathLike, destination: fs.PathLike) => {
+    if (destination === core.SQLITE_FILE) {
+      // This runs after the live connection is closed, just before replacing the file.
+      try {
+        core.getDbInstance();
+      } catch (error) {
+        concurrentError = error;
+      }
+    }
+    originalRename(source, destination);
+  });
+
+  const result = await backupDb.restoreDbBackup(backupId);
+
+  assert.deepEqual(
+    {
+      accessError: concurrentError instanceof Error ? concurrentError.name : undefined,
+      restoredConnections: result.connectionCount,
+      backupRow: countConnection("backup-conn-0"),
+      liveOnlyRow: countConnection("live-only"),
+    },
+    {
+      accessError: "DbRestoreInProgressError",
+      restoredConnections: 20,
+      backupRow: 1,
+      liveOnlyRow: 0,
+    }
+  );
+  assert.ok(concurrentError instanceof core.DbRestoreInProgressError);
+});
+
+test("restoreDbBackup allows the old database to reopen after the rename fails", async (t) => {
+  const backupId = "db_2002-01-04T00-00-00-000Z_manual.sqlite";
+  await seedLiveAndBackup(backupId);
+  const liveDb = core.getDbInstance();
+
+  const originalRename = fs.renameSync;
+  const renameError = Object.assign(new Error("EIO: restore rename failed"), { code: "EIO" });
+  t.mock.method(fs, "renameSync", (source: fs.PathLike, destination: fs.PathLike) => {
+    if (destination === core.SQLITE_FILE) throw renameError;
+    originalRename(source, destination);
+  });
+
+  await assert.rejects(() => backupDb.restoreDbBackup(backupId), renameError);
+
+  assert.notEqual(core.getDbInstance(), liveDb, "the live database must open a fresh connection");
+  assert.equal(countConnection("live-only"), 1, "live rows must survive a failed rename");
+  assert.deepEqual(stagedLeftovers(), [], "no staged file may be left behind");
+});
