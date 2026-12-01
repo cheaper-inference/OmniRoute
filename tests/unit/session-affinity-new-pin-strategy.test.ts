@@ -372,6 +372,51 @@ test("expiry-first deadline order: a new session stays on the nearest deadline w
   assert.equal(claudePinOf("expiry-deadline"), soon);
 });
 
+for (const [label, takeOut, putBack] of [
+  [
+    "is deactivated",
+    (id: string) => providersDb.updateProviderConnection(id, { isActive: false }),
+    (id: string) => providersDb.updateProviderConnection(id, { isActive: true }),
+  ],
+  [
+    "is rate limited",
+    (id: string) =>
+      providersDb.updateProviderConnection(id, { rateLimitedUntil: futureIso(600_000) }),
+    (id: string) => providersDb.updateProviderConnection(id, { rateLimitedUntil: null }),
+  ],
+] as const) {
+  test(`expiry-first: a session whose account ${label} moves to the strategy's next pick and stays`, async () => {
+    const { soon, late } = await seedExpiryPool("rate");
+    assert.equal(await selectClaude("expiry-failover"), soon);
+
+    await takeOut(soon);
+    assert.equal(
+      await selectClaude("expiry-failover"),
+      late,
+      "next account by expiry, not LRU idle"
+    );
+    assert.equal(claudePinOf("expiry-failover"), late);
+
+    await putBack(soon);
+    assert.equal(await selectClaude("expiry-failover"), late, "the new pin keeps the prompt cache");
+  });
+}
+
+test("expiry-first: a retry that excludes the failed pinned account re-pins to the strategy's next pick", async () => {
+  const { soon, late } = await seedExpiryPool("rate");
+  assert.equal(await selectClaude("expiry-retry"), soon);
+
+  const retry = await auth.getProviderCredentials("claude", soon, null, null, {
+    sessionKey: "expiry-retry",
+    reserveOAuthSession: true,
+  });
+  retry?.releaseOAuthSession?.();
+
+  assert.equal(retry?.connectionId, late);
+  assert.equal(claudePinOf("expiry-retry"), late);
+  assert.equal(await selectClaude("expiry-retry"), late);
+});
+
 test("round-robin: a new session spread to a less busy peer is pinned to that peer", async () => {
   await settingsDb.updateSettings({ fallbackStrategy: "round-robin", sessionAffinityTtlMs: TTL });
   const { idle } = await seedAccounts();
