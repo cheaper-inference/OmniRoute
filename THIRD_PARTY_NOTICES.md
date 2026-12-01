@@ -100,6 +100,122 @@ NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FO
 DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT
 OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+## addyosmani/agent-skills
+
+Seven agent skills under `config/quality/skill-templates/` are adapted from
+[`addyosmani/agent-skills`](https://github.com/addyosmani/agent-skills), release 0.6.18, commit
+`e997ac5b9a74eab332d5e9793bb38a38c8cfdd74`: `constraint-driven-development`,
+`context-engineering`, `deprecation-and-migration`, `doubt-driven-development`,
+`observability-and-instrumentation`, `shipping-and-launch` and `source-driven-development`.
+
+Each adapted `SKILL.md` opens with a note that the repository's `AGENTS.md` takes precedence. The
+changes point the skills at OmniRoute's existing rules instead of the generic practice:
+
+- `constraint-driven-development` is rewritten around the existing quality bar (`AGENTS.md`,
+  `docs/architecture/QUALITY_GATES.md`, `config/quality/`). It writes no `CONSTRAINTS.md`, edits no
+  instruction file and installs nothing. It maps the "weakened bar" moves to the existing gates,
+  states their limits, and separates loosening the bar from the tightening a feature PR may do.
+  The upstream `references/floor-guard.md` and `scripts/quality-gate.mjs` are not included.
+- `doubt-driven-development` drops `references/shared/orchestration-patterns.md`, which describes
+  the upstream pack's own agents. Reviewer subagents that may run git carry Hard Rules #22a and
+  #23, and cross-model prompt files go in `_artifacts/` at the root of the main checkout.
+- `context-engineering` reads the existing `AGENTS.md` hierarchy instead of writing rules files,
+  sends plans and hand-offs to `_tasks/` (committed and pushed), points at the `docs/` deep-dives,
+  marks its example paths as illustrative and drops the PostgreSQL MCP example.
+- `deprecation-and-migration` describes forward-only SQLite migrations, which run as one
+  transaction each, instance-wide feature flags and where a new flag goes, the removed-provider
+  register and its blocklist test, and the references a removal keeps. "A tested down path"
+  becomes "a known way back".
+- `shipping-and-launch` describes the release flow, the release freeze, omni-queue,
+  `changelog.d/` and Hard Rule #18, and treats per-user and percentage rollouts as guidance for
+  hosted services. A rollback is a revert pull request that keeps migration files, a published
+  release follows the broken-artifact playbook, and a database is never downgraded.
+- `observability-and-instrumentation` separates the pino logger in `src/` from the console logger
+  in `open-sse/`, points at the request ID, OTLP exporter and telemetry summary OmniRoute already
+  has, and adds error sanitization, opt-in PII, testing and the `docs/ops/` runbook format. With
+  no staging environment, checks run locally or on the operator's VPS.
+- `source-driven-development` describes where dependency versions live (the root `package.json`
+  and lockfile, the npm workspaces, the separate `electron/` project), the `engines.node` range and
+  the Next.js docs bundled in `node_modules/next/dist/docs/`.
+- The reference checklists under `observability-and-instrumentation/references/shared/` and
+  `shipping-and-launch/references/shared/` are copied without content changes. The observability
+  checklist is byte-identical. Prettier reformatted the Markdown of the four
+  `shipping-and-launch` checklists and the code samples in the performance and security ones; one
+  HTML example in the accessibility checklist keeps its upstream form behind a `prettier-ignore`
+  comment.
+
+MIT License
+
+Copyright (c) 2025 Addy Osmani
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+associated documentation files (the "Software"), to deal in the Software without restriction,
+including without limitation the rights to use, copy, modify, merge, publish, distribute,
+sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial
+portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT
+OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## Leonxlnx/taste-skill
+
+The agent skill `config/quality/skill-templates/design-taste-frontend/` is adapted from
+`design-taste-frontend` (tasteskill 2.5.1) in
+[`Leonxlnx/taste-skill`](https://github.com/Leonxlnx/taste-skill), commit
+`952435f63acece7d2fcb4b4d3c1786c1c43603e0`.
+
+`SKILL.md` opens with a note that the repository's `AGENTS.md` and
+`docs/architecture/DESIGN_SYSTEM.md` take precedence. It is rewritten for OmniRoute's landing page:
+
+- It applies only to `src/app/landing/` and the `landing` namespace of
+  `src/i18n/messages/en.json`, and only the upstream plan for software pages. The rules for places,
+  products, services and games, contacts and addresses, and photographs are left out.
+- The house rules, the software page plan, the copy rules, and the layout and motion rules are
+  restated in prose. Implementation details tied to the upstream kit are replaced by OmniRoute's
+  own: kit colour tokens and the tests that enforce them replace the dealt palettes and the violet
+  ban; Switzer from the UI kit replaces the dealt Google Fonts pairings; the kit's motion tokens,
+  diagram and code components, `Icon` and `ProviderIcon` replace the CSS/JS kit; `npm run facts`
+  supplies the counts.
+- The upstream checker, finish gate, copy linter and performance script are replaced by the
+  repository's unit guards, lint, typecheck, the landing smoke test, a throwaway Playwright
+  screenshot and axe script kept in `_artifacts/`, and a copy check done by hand. The steps keep
+  the upstream numbers.
+- The `Stop` hook in the upstream frontmatter, which ran `scripts/gate.mjs`, is removed.
+
+The five copy references under `references/` (`copy.md`, `copy-voice.md`, `copy-registers.md`,
+`copy-moves.md` and `copy-tells.md`) are copied without content changes. Prettier aligned their
+tables and re-flowed two lines of `copy.md`; the words are the upstream's. The other 17 references, the
+`scripts/`, `assets/` and `library/` folders, the photographs (some under CC BY or CC BY-SA), the
+plugin manifests and `install.sh` are not included.
+
+MIT License
+
+Copyright (c) 2026 Leonxlnx
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
 ## lipis/flag-icons
 
 The country flag SVGs in `docs/assets/flags/` are copied from the `flags/4x3/` directory of
