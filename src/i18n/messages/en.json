@@ -14595,6 +14595,7 @@
     "unmanagedPlugins": "{count, plural, one {# plugin on this computer isn't managed by OmniRoute.} other {# plugins on this computer aren't managed by OmniRoute.}}",
     "importLocalTitle": "Import from this computer",
     "importLocalDescription": "Choose what to add to the library. You can enable each item for a client after importing.",
+    "importSkillsDescription": "Import saves one library copy for each selected skill. Client folders change only when you enable or turn off a skill.",
     "selectAll": "Select all shown",
     "selectNone": "Select none",
     "importCount": "Import {count}",

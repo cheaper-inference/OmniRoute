@@ -289,7 +289,9 @@ export default function ClientResourceMatrix({
             if (open) {
               setImportQuery("");
               setImportIds(
-                unmanaged.filter((item) => item.canImport !== false).map(({ id }) => id)
+                resource === "skills"
+                  ? []
+                  : unmanaged.filter((item) => item.canImport !== false).map(({ id }) => id)
               );
             }
           }}
@@ -304,7 +306,9 @@ export default function ClientResourceMatrix({
           </div>
           <DialogContent size="wide" closeLabel={t("cancel")}>
             <DialogTitle>{t("importLocalTitle")}</DialogTitle>
-            <DialogDescription>{t("importLocalDescription")}</DialogDescription>
+            <DialogDescription>
+              {t(resource === "skills" ? "importSkillsDescription" : "importLocalDescription")}
+            </DialogDescription>
             <div className="flex flex-wrap items-center gap-2">
               <input
                 type="search"

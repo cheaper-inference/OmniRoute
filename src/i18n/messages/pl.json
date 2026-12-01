@@ -14527,6 +14527,7 @@
     "selectNone": "Odznacz wszystkie",
     "selectAll": "Zaznacz wszystkie widoczne",
     "importLocalDescription": "Wybierz pozycje do dodania do biblioteki. Po imporcie możesz je włączyć dla wybranych klientów.",
+    "importSkillsDescription": "Import zapisuje po jednej kopii wybranych skilli w bibliotece. Foldery klientów zmieniają się dopiero po włączeniu lub wyłączeniu skilla.",
     "importLocalTitle": "Importuj z tego komputera",
     "reviewImport": "Przejrzyj i importuj",
     "unmanagedPlugins": "{count} pluginów na tym komputerze jest poza biblioteką OmniRoute.",

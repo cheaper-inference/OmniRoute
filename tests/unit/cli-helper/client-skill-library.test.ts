@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -51,10 +52,53 @@ test("discovers, imports, syncs, updates and retires a skill without replacing t
     path.join(home, ".agents", "skills", "shared-example", "SKILL.md"),
     "---\nname: shared-example\ndescription: Shared\n---\nShared instructions"
   );
+  const sharedRoot = path.join(home, ".agents", "skills");
+  const ccRoot = path.join(home, ".cc-switch", "skills");
+  const ccCopy = path.join(ccRoot, "shared-copy");
+  fs.mkdirSync(ccRoot, { recursive: true });
+  fs.cpSync(path.join(sharedRoot, "shared-example"), ccCopy, { recursive: true });
+  fs.copyFileSync(
+    path.join(ccCopy, "SKILL.md"),
+    path.join(roots.KIMI_CODE_HOME, "skills", "shared-flat.md")
+  );
+  const custom = path.join(roots.CODEBUDDY_CONFIG_DIR, "skills", "variant", "SKILL.md");
+  fs.mkdirSync(path.dirname(custom), { recursive: true });
+  fs.writeFileSync(
+    custom,
+    "---\nname: shared-example\ndescription: Shared\n---\nDifferent instructions"
+  );
+  const bare = path.join(ccRoot, "bare");
+  fs.mkdirSync(bare);
+  fs.writeFileSync(path.join(bare, "SKILL.md"), "Same instructions without metadata");
+  fs.writeFileSync(
+    path.join(roots.KIMI_CODE_HOME, "skills", "bare.md"),
+    "Same instructions without metadata"
+  );
   const items = getClientSkillLibrary().items;
   const example = items.find(({ name }) => name === "example")!;
   const flat = items.find(({ name }) => name === "flat")!;
-  const shared = items.find(({ name }) => name === "shared-example")!;
+  const sharedRows = items.filter(({ name }) => name === "shared-example");
+  assert.equal(sharedRows.length, 2);
+  const shared = sharedRows.find(({ shared }) => shared)!;
+  const variant = sharedRows.find(({ shared }) => !shared)!;
+  assert.equal(shared.clients.codex.enabled, true);
+  assert.match(variant.clients.codex.reason ?? "", /different version/);
+  const ccCopyId = createHash("sha256")
+    .update("cc-switch\0" + ccRoot + "\0shared-copy")
+    .digest("hex");
+  const repeated = changeClientSkillLibrary({ action: "import", ids: [shared.id, ccCopyId] });
+  assert.deepEqual(
+    repeated.results.map(({ ok }) => ok),
+    [true, false]
+  );
+  assert.ok(repeated.items.find(({ id }) => id === shared.id)?.clients.codex.enabled);
+  assert.equal(fs.existsSync(path.join(roots.CODEX_HOME, "skills", "shared-example")), false);
+  assert.equal(fs.existsSync(path.join(ccCopy, "SKILL.md")), true);
+  const bareRows = items.filter(({ name }) => name === "bare");
+  assert.equal(bareRows.length, 1);
+  const bareImported = changeClientSkillLibrary({ action: "import", ids: [bareRows[0].id] });
+  assert.ok(bareImported.results[0].ok);
+  assert.equal(bareImported.items.filter(({ name }) => name === "bare").length, 1);
   const tooLarge = items.find(({ name }) => name === "too-large")!;
   const refused = changeClientSkillLibrary({ action: "import", ids: [tooLarge.id] });
   assert.match(refused.results[0].error ?? "", /normalized skill manifest/);

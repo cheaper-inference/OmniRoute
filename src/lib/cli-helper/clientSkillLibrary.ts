@@ -110,9 +110,7 @@ function readSmallFile(file: string, bytes: number) {
   }
 }
 
-function describe(file: string, fallback: string) {
-  const content = readSmallFile(file, 256 * 1024);
-  if (content === undefined) return;
+function parseSkillManifest(content: string, fallback: string) {
   const header = frontmatter.exec(content)?.[1];
   let data: unknown;
   try {
@@ -127,6 +125,23 @@ function describe(file: string, fallback: string) {
   const description =
     typeof metadata?.description === "string" ? metadata.description.slice(0, 500) : undefined;
   return { name, description, metadata };
+}
+
+function describe(file: string, fallback: string) {
+  const content = readSmallFile(file, 256 * 1024);
+  if (content !== undefined) return parseSkillManifest(content, fallback);
+}
+
+function normalizeSkillManifest(content: string, name: string) {
+  const data = parseSkillManifest(content, name);
+  if (!data) throw new SkillConflict("Skill metadata is invalid");
+  if (typeof data.metadata?.name === "string" && data.description) return content;
+  const metadata = stringifyYaml({
+    ...data.metadata,
+    name,
+    description: data.description || name,
+  });
+  return `---\n${metadata}---\n${content.slice(frontmatter.exec(content)?.[0].length ?? 0)}`;
 }
 
 function discover(native: ReturnType<typeof roots>): Skill[] {
@@ -180,7 +195,7 @@ function readLibrary(): Managed[] {
   });
 }
 
-function treeDigest(bundle: string) {
+function treeDigest(bundle: string, compareSkill?: string) {
   const hash = createHash("sha256");
   let bytes = 0;
   let files = 0;
@@ -190,14 +205,19 @@ function treeDigest(bundle: string) {
       const file = path.join(dir, name);
       const stat = fs.lstatSync(file);
       if (++files > 1024) throw new SkillConflict("Skill bundle contains too many files");
-      hash.update(
-        JSON.stringify([path.relative(bundle, file), stat.isDirectory() ? null : stat.size])
-      );
-      if (stat.isDirectory()) visit(file);
-      else if (stat.isFile()) {
+      const relative = path.relative(bundle, file);
+      if (stat.isDirectory()) {
+        hash.update(JSON.stringify([relative, null]));
+        visit(file);
+      } else if (stat.isFile()) {
         bytes += stat.size;
         if (bytes > byteLimit) throw new SkillConflict("Skill bundle exceeds 10 MB");
-        hash.update(fs.readFileSync(file));
+        const content = fs.readFileSync(file);
+        const contentBytes =
+          compareSkill && relative === "SKILL.md"
+            ? Buffer.from(normalizeSkillManifest(content.toString("utf8"), compareSkill))
+            : content;
+        hash.update(JSON.stringify([relative, contentBytes.length])).update(contentBytes);
       } else throw new SkillConflict("Skill bundles with linked files are read-only");
     }
   }
@@ -205,7 +225,13 @@ function treeDigest(bundle: string) {
   const root = fs.lstatSync(bundle);
   if (root.isFile()) {
     if (root.size > byteLimit) throw new SkillConflict("Skill bundle exceeds 10 MB");
-    return hash.update("file\0").update(fs.readFileSync(bundle)).digest("hex");
+    const content = fs.readFileSync(bundle);
+    if (!compareSkill) return hash.update("file\0").update(content).digest("hex");
+    const manifest = Buffer.from(normalizeSkillManifest(content.toString("utf8"), compareSkill));
+    return hash
+      .update(JSON.stringify(["SKILL.md", manifest.length]))
+      .update(manifest)
+      .digest("hex");
   }
   if (!root.isDirectory()) throw new SkillConflict("Linked skill files are read-only");
   visit(bundle);
@@ -271,7 +297,8 @@ function assignment(
   managed: boolean,
   client: Client,
   discovered: Map<string, Skill[]>,
-  native: ReturnType<typeof roots>
+  native: ReturnType<typeof roots>,
+  canonical?: Map<string, string>
 ): Assignment {
   const matching = (source: Source) =>
     discovered.get(source + "\0" + skill.name.toLowerCase()) ?? [];
@@ -279,14 +306,15 @@ function assignment(
   const stat = fs.lstatSync(dest, { throwIfNoEntry: false });
   const nativeMatches = matching(client);
   const shared = sourcesSharedBy.has(client) ? matching("shared") : [];
+  const isThisVersion = ({ id }: Skill) => (canonical?.get(id) ?? id) === skill.id;
   if (shared.length)
     return {
-      enabled: shared.some(({ id }) => id === skill.id),
+      enabled: shared.some(isThisVersion),
       canEnable: false,
       canDisable: false,
-      reason: shared.some(({ id }) => id === skill.id)
+      reason: shared.some(isThisVersion)
         ? "Loaded from the shared skills directory"
-        : "A skill with this name is loaded from the shared skills directory",
+        : "A different version with this name is loaded from the shared skills directory",
     };
   if ("adopted" in skill && skill.adopted && skill.source === client)
     return adoptedAssignment(skill, client, native[client], nativeMatches);
@@ -299,7 +327,7 @@ function assignment(
   }
   if (stat || nativeMatches.length)
     return {
-      enabled: nativeMatches.some(({ id }) => id === skill.id),
+      enabled: nativeMatches.some(isThisVersion),
       canEnable: false,
       canDisable: false,
       reason: "Existing client files are unmanaged",
@@ -318,13 +346,9 @@ function indexSkills(skills: Skill[]) {
   return index;
 }
 
-export function getClientSkillLibrary() {
-  const native = roots();
-  const local = discover(native);
-  const discovered = indexSkills(local);
-  const stored = readLibrary();
+function catalogSkills(local: Skill[], stored: Managed[]) {
   const known = new Set(stored.map(({ id }) => id));
-  const rows = [
+  const candidates = [
     ...stored.map((skill) => ({ skill, managed: true })),
     ...local
       .filter(
@@ -333,6 +357,45 @@ export function getClientSkillLibrary() {
       )
       .map((skill) => ({ skill, managed: false })),
   ];
+  // Keep the existing managed identity. For new imports prefer the shared source.
+  candidates.sort(
+    (a, b) =>
+      Number(b.managed) - Number(a.managed) ||
+      Number(b.skill.source === "shared") - Number(a.skill.source === "shared")
+  );
+  const counts = new Map<string, number>();
+  const canonical = new Map<string, string>();
+  const copies = new Map<string, string>();
+  const nameKey = (skill: Skill | Managed) => skill.name.toLowerCase();
+  for (const { skill } of candidates) {
+    const key = nameKey(skill);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  const rows = candidates.filter(({ skill, managed }) => {
+    const key = nameKey(skill);
+    if (counts.get(key) === 1) return true;
+    let version: string;
+    try {
+      version = key + "\0" + treeDigest(skill.bundle, skill.name);
+    } catch (error) {
+      if (error instanceof SkillConflict || (error as NodeJS.ErrnoException).code === "ENOENT")
+        return true;
+      throw error;
+    }
+    const existing = copies.get(version);
+    if (!existing) copies.set(version, skill.id);
+    if (managed || !existing) return true;
+    canonical.set(skill.id, existing);
+    return false;
+  });
+  return { rows, canonical };
+}
+
+export function getClientSkillLibrary() {
+  const native = roots();
+  const local = discover(native);
+  const discovered = indexSkills(local);
+  const { rows, canonical } = catalogSkills(local, readLibrary());
   return {
     items: rows.map(({ skill, managed }) => ({
       id: skill.id,
@@ -342,7 +405,10 @@ export function getClientSkillLibrary() {
       sourceClient: clientInstructionsId.safeParse(skill.source).data,
       shared: skill.source === "shared" || skill.source === "cc-switch",
       clients: Object.fromEntries(
-        clients.map((client) => [client, assignment(skill, managed, client, discovered, native)])
+        clients.map((client) => [
+          client,
+          assignment(skill, managed, client, discovered, native, canonical),
+        ])
       ) as Record<Client, Assignment>,
     })),
   };
@@ -370,19 +436,10 @@ function stageBundle(skill: Skill | Managed, target: string, owner?: string) {
     });
   }
   const manifest = path.join(target, "SKILL.md");
-  const data = describe(manifest, skill.name);
-  if (!data) throw new SkillConflict("Skill metadata is invalid");
-  if (typeof data.metadata?.name !== "string" || !data.description) {
-    const content = fs.readFileSync(manifest, "utf8");
-    const header = frontmatter.exec(content);
-    // Normalize only the staged copy so flat Kimi skills can load in other clients.
-    const metadata = stringifyYaml({
-      ...data.metadata,
-      name: skill.name,
-      description: data.description || skill.name,
-    });
-    fs.writeFileSync(manifest, `---\n${metadata}---\n${content.slice(header?.[0].length ?? 0)}`);
-  }
+  const content = readSmallFile(manifest, 256 * 1024);
+  if (content === undefined) throw new SkillConflict("Skill metadata is invalid");
+  const normalized = normalizeSkillManifest(content, skill.name);
+  if (normalized !== content) fs.writeFileSync(manifest, normalized);
   if (!describe(manifest, skill.name))
     throw new SkillConflict("The normalized skill manifest exceeds the supported size");
   const fingerprint = treeDigest(target);
@@ -738,8 +795,12 @@ export function changeClientSkillLibrary(input: z.infer<typeof clientSkillLibrar
   const local = discover(native);
   const discovered = indexSkills(local);
   const stored = new Map(readLibrary().map((skill) => [skill.id, skill]));
+  const canonical =
+    action === "import" ? catalogSkills(local, [...stored.values()]).canonical : undefined;
   const results = [...new Set(ids)].map((id) => {
     try {
+      if (canonical?.has(id))
+        throw new SkillConflict("An identical skill is already listed. Refresh the library.");
       applyOne(action, id, client, native, local, discovered, stored.get(id));
       return { id, ok: true };
     } catch (error) {

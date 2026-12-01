@@ -5,7 +5,11 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { DatabaseSync } from "node:sqlite";
-import { listClientMcp, mutateClientMcp } from "../../../src/lib/cli-helper/clientMcp.ts";
+import {
+  listClientMcp,
+  mutateClientMcp,
+  readClientMcpEntries,
+} from "../../../src/lib/cli-helper/clientMcp.ts";
 import {
   changeClientMcpLibrary,
   getClientMcpLibrary,
@@ -252,15 +256,48 @@ test("lists dormant CC Switch entries and safely applies a selected server", (t)
   insert.run(
     "private",
     "Private server",
-    JSON.stringify({ type: "stdio", command: "node", env: { KEY: "fixture-private" } })
+    JSON.stringify({
+      type: "stdio",
+      command: "node",
+      cwd: locations.DATA_DIR,
+      env: { KEY: "fixture-private", OTHER: "fixture-value" },
+    })
+  );
+  insert.run(
+    "headers",
+    "Headers",
+    JSON.stringify({
+      type: "http",
+      url: "https://fixture.example/mcp",
+      headers: { Authorization: "fixture-private" },
+    })
+  );
+  insert.run(
+    "codex-only",
+    "Codex-only",
+    JSON.stringify({ type: "stdio", command: "node", env_vars: ["KEY"], startup_timeout_sec: 17 })
+  );
+  insert.run(
+    "unsupported",
+    "Unsupported server",
+    JSON.stringify({ type: "stdio", command: "node", unknown_setting: "fixture-private" })
+  );
+  insert.run(
+    "timed",
+    "Timed server",
+    JSON.stringify({ type: "stdio", command: "node", startup_timeout_sec: 17 })
   );
   db.close();
-  const catalogBefore = fs.readFileSync(catalog);
+  let catalogBefore = fs.readFileSync(catalog);
   const initial = getClientMcpLibrary();
-  assert.equal(initial.items.length, 2);
+  assert.equal(initial.items.length, 6);
   assert.doesNotMatch(JSON.stringify(initial), /fixture-private|fixture\.mjs/);
   const dormant = initial.items.find(({ name }) => name === "dormant");
-  const blocked = initial.items.find(({ name }) => name === "private");
+  const blocked = initial.items.find(({ name }) => name === "unsupported");
+  const rich = initial.items.find(({ name }) => name === "private");
+  const headers = initial.items.find(({ name }) => name === "headers");
+  const codexOnly = initial.items.find(({ name }) => name === "codex-only");
+  const timed = initial.items.find(({ name }) => name === "timed");
   assert.equal(dormant.label, "Dormant server");
   assert.equal(dormant.clients.codex?.enabled, false);
   assert.equal(dormant.clients.codex?.canEnable, true);
@@ -277,10 +314,77 @@ test("lists dormant CC Switch entries and safely applies a selected server", (t)
     listClientMcp("codex").servers.map(({ name, enabled }) => [name, enabled]),
     [["dormant", true]]
   );
-  assert.equal(on.items.length, 2);
+  assert.equal(on.items.length, 6);
   const off = changeClientMcpLibrary({ action: "disable", ids: [dormant.id], client: "codex" });
   assert.equal(off.results[0].ok, true, off.results[0].error);
   assert.equal(listClientMcp("codex").servers[0].enabled, false);
+  assert.ok(codexOnly.clients.codex?.canEnable);
+  assert.equal(codexOnly.clients.hermes?.canEnable, false);
+  assert.match(codexOnly.clients.hermes?.reason ?? "", /env_vars/);
+  assert.ok(
+    changeClientMcpLibrary({
+      action: "import",
+      ids: [rich.id, headers.id, codexOnly.id],
+    }).results.every(({ ok }) => ok)
+  );
+  assert.equal(listClientMcp("codex").servers.length, 1);
+  assert.deepEqual(fs.readFileSync(catalog), catalogBefore);
+  const externalEdit = new DatabaseSync(catalog);
+  externalEdit.prepare("UPDATE mcp_servers SET server_config = ? WHERE id = 'private'").run(
+    JSON.stringify({
+      type: "stdio",
+      command: "node",
+      cwd: locations.DATA_DIR,
+      env: { OTHER: "fixture-value", KEY: "fixture-private" },
+    })
+  );
+  externalEdit.close();
+  catalogBefore = fs.readFileSync(catalog);
+  for (const client of ["codex", "hermes", "kimi-code", "codebuddy"] as const) {
+    const saved = changeClientMcpLibrary({ action: "enable", ids: [rich.id, headers.id], client });
+    assert.ok(saved.results.every(({ ok }) => ok));
+    assert.doesNotMatch(JSON.stringify(saved), /fixture-private|fixture\.example/);
+    const entries = readClientMcpEntries(client).entries;
+    const stdio = entries.find(({ name }) => name === "private").definition;
+    const http = entries.find(({ name }) => name === "headers").definition;
+    assert.equal(stdio.cwd, locations.DATA_DIR);
+    assert.deepEqual(stdio.env, { KEY: "fixture-private", OTHER: "fixture-value" });
+    assert.deepEqual(http[client === "codex" ? "http_headers" : "headers"], {
+      Authorization: "fixture-private",
+    });
+    const disabled = changeClientMcpLibrary({
+      action: "disable",
+      ids: [rich.id, headers.id],
+      client,
+    });
+    assert.ok(disabled.results.every(({ ok }) => ok));
+    const readback = readClientMcpEntries(client).entries.filter(({ name }) =>
+      ["private", "headers"].includes(name)
+    );
+    assert.equal(readback.length, 2);
+    assert.ok(readback.every(({ enabled }) => !enabled));
+  }
+  assert.ok(
+    changeClientMcpLibrary({ action: "enable", ids: [codexOnly.id], client: "codex" }).results[0].ok
+  );
+  const codex = readClientMcpEntries("codex").entries.find(({ name }) => name === "codex-only");
+  assert.deepEqual(codex.definition.env_vars, ["KEY"]);
+  assert.equal(codex.definition.startup_timeout_sec, 17);
+  assert.equal(timed.clients.codebuddy?.canEnable, false);
+  for (const [client, key, value] of [
+    ["hermes", "connect_timeout", 17],
+    ["kimi-code", "startupTimeoutMs", 17000],
+  ] as const) {
+    assert.ok(changeClientMcpLibrary({ action: "enable", ids: [timed.id], client }).results[0].ok);
+    assert.equal(
+      readClientMcpEntries(client).entries.find(({ name }) => name === "timed").definition[key],
+      value
+    );
+  }
+  assert.doesNotMatch(
+    fs.readFileSync(path.join(locations.DATA_DIR, "client-mcp-library.json"), "utf8"),
+    /fixture-private|fixture\.example/
+  );
   assert.deepEqual(fs.readFileSync(catalog), catalogBefore);
 });
 

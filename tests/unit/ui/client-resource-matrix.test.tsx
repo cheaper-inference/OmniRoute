@@ -55,10 +55,12 @@ it("imports a local skill and then sends an assignment to the selected applicati
     await act(async () => button("reviewImport").click());
     const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!;
     expect(dialog.textContent).toContain("importLocalTitle");
-    expect(
-      dialog.querySelector<HTMLInputElement>('input[aria-label="selectNamedEntry fixture"]')
-        ?.checked
-    ).toBe(true);
+    const choice = dialog.querySelector<HTMLInputElement>(
+      'input[aria-label="selectNamedEntry fixture"]'
+    )!;
+    expect(choice.checked).toBe(false);
+    expect(calls).toEqual([]);
+    await act(async () => choice.click());
     await act(async () =>
       [...dialog.querySelectorAll("button")]
         .find((item) => item.textContent === "importCount")!

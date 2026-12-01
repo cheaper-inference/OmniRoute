@@ -18,7 +18,9 @@ import {
   readClientMcpEntries,
   readOptional,
   setClientMcpMembership,
+  unsupportedMcpSetting,
   type Client,
+  type McpInstall,
 } from "./clientMcp";
 import { writePrivateConfigFile } from "./privateConfigFile";
 
@@ -47,7 +49,7 @@ export const clientMcpLibraryRequest = z
 
 type Indexed = z.infer<typeof indexed>;
 type Native = ReturnType<typeof readClientMcpEntries>["entries"][number];
-type Settings = z.infer<typeof clientMcpPortableServer>;
+type Settings = McpInstall;
 type Result = { id: string; ok: boolean; error?: string };
 type LibraryRow = { sourceClient: Source; name: string; record?: Indexed };
 type LibraryRequest = z.infer<typeof clientMcpLibraryRequest>;
@@ -72,6 +74,15 @@ function orderKeys(value: unknown): unknown {
   return value;
 }
 
+function catalogFingerprint(settings: Settings): string {
+  // Keep the existing hash for simple entries and normalize new nested maps.
+  return digest({
+    ...settings,
+    ...(settings.env && { env: orderKeys(settings.env) }),
+    ...(settings.headers && { headers: orderKeys(settings.headers) }),
+  });
+}
+
 function fingerprint(definition: Native["definition"], codeBuddyIde = false): string {
   const fields = { ...definition };
   delete fields.enabled;
@@ -89,32 +100,53 @@ function matchesFingerprint(entry: Native, link: string | undefined): boolean {
   );
 }
 
-function portable(entry: Native | undefined): Settings | undefined {
+const environmentName = z.string().regex(/^[A-Za-z_][A-Za-z0-9_]{0,255}$/);
+const configValue = z
+  .string()
+  .max(4096)
+  .regex(/^[^\x00\r\n]*$/);
+const headerName = z.string().regex(/^[!#$%&'*+.^_`|~0-9A-Za-z-]{1,256}$/);
+const settingMap = (key: typeof environmentName) =>
+  z.record(
+    key.refine((value) => !Object.hasOwn(Object.prototype, value)),
+    configValue
+  );
+const stdioSettings = z.strictObject({
+  env: settingMap(environmentName).optional(),
+  cwd: configValue.min(1).optional(),
+  env_vars: z.array(environmentName).max(64).optional(),
+  startup_timeout_sec: z.number().positive().max(86400).optional(),
+});
+const httpSettings = z.strictObject({
+  headers: settingMap(headerName).optional(),
+  startup_timeout_sec: z.number().positive().max(86400).optional(),
+});
+
+function portable(
+  entry: Pick<Native, "definition" | "transport" | "codeBuddyIde"> | undefined,
+  fromCcSwitch = false
+): Settings | undefined {
   if (!entry || entry.transport === "unknown") return undefined;
   const definition = entry.definition;
-  if (
-    Object.keys(definition).some(
-      (key) =>
-        !["url", "command", "args", "type", "transport", "enabled"].includes(key) &&
-        !(entry.codeBuddyIde && key === "disabled" && typeof definition.disabled === "boolean")
-    )
-  )
-    return undefined;
+  const { url, command, args, type, transport, enabled: _enabled, ...extra } = definition;
+  if (entry.codeBuddyIde && typeof extra.disabled === "boolean") delete extra.disabled;
+  if (!fromCcSwitch && Object.keys(extra).length) return undefined;
   const transports =
     entry.transport === "stdio" ? ["stdio"] : ["http", "streamable-http", "streamableHttp"];
   if (
-    [definition.type, definition.transport].some(
+    [type, transport].some(
       (value) => value !== undefined && !transports.includes(value as string)
     ) ||
-    (entry.transport === "stdio" ? definition.url !== undefined : definition.command !== undefined)
+    (entry.transport === "stdio" ? url !== undefined : command !== undefined || args !== undefined)
   )
     return undefined;
   const result = clientMcpPortableServer.safeParse(
     entry.transport === "stdio"
-      ? { transport: "stdio", command: definition.command, args: definition.args ?? [] }
-      : { transport: "http", url: definition.url }
+      ? { transport: "stdio", command, args: args ?? [] }
+      : { transport: "http", url }
   );
-  return result.success ? result.data : undefined;
+  const options = (entry.transport === "stdio" ? stdioSettings : httpSettings).safeParse(extra);
+  return result.success && options.success ? { ...result.data, ...options.data } : undefined;
 }
 
 function readCcSwitch() {
@@ -143,14 +175,14 @@ function readCcSwitch() {
       if (typeof row.config === "string") {
         try {
           const definition = z.record(z.string(), z.unknown()).parse(JSON.parse(row.config));
-          settings = portable({
-            name: key.data,
-            transport: typeof definition.command === "string" ? "stdio" : "http",
-            codeBuddyIde: false,
-            enabled: false,
-            canToggle: false,
-            definition,
-          });
+          settings = portable(
+            {
+              transport: typeof definition.command === "string" ? "stdio" : "http",
+              codeBuddyIde: false,
+              definition,
+            },
+            true
+          );
         } catch {
           // Keep the entry visible for review even when the configuration cannot be copied.
         }
@@ -228,7 +260,9 @@ function readLibrary() {
         candidate.settings &&
         clients.some((client) => {
           const settings = portable(entry(client, name));
-          return settings && digest(settings) === digest(candidate.settings);
+          return (
+            settings && catalogFingerprint(settings) === catalogFingerprint(candidate.settings)
+          );
         });
       if (!equivalent) rows.set(key, { name, sourceClient: "cc-switch" });
     }
@@ -251,7 +285,9 @@ function sourceSettings(
   const { sourceClient, name, record } = row;
   if (sourceClient === "cc-switch") {
     const settings = library.catalog.get(name)?.settings;
-    return settings && (!record || record.sourceHash === digest(settings)) ? settings : undefined;
+    return settings && (!record || record.sourceHash === catalogFingerprint(settings))
+      ? settings
+      : undefined;
   }
   const source = library.entry(sourceClient, name);
   return !record || (source && matchesFingerprint(source, record.links[sourceClient]))
@@ -286,15 +322,18 @@ function describeMembership(
     };
   }
   const owner = library.owned.get(identity(client, name));
+  const unsupported = settings && unsupportedMcpSetting(client, settings);
   return {
     enabled: false,
-    canEnable: Boolean(!existing && settings && (!owner || owner === id)),
+    canEnable: Boolean(!existing && settings && !unsupported && (!owner || owner === id)),
     canDisable: false,
     reason: existing
       ? "A server with this name already exists in this client"
-      : !settings
-        ? "This definition cannot be copied to another client"
-        : undefined,
+      : unsupported
+        ? "This client does not support " + unsupported
+        : !settings
+          ? "This definition cannot be copied to another client"
+          : undefined,
   };
 }
 
@@ -361,7 +400,7 @@ function planMembership(
     const source = library.entry(sourceClient, name);
     if (source) links[sourceClient] = fingerprint(source.definition, source.codeBuddyIde);
   }
-  if (!record && sourceClient === "cc-switch" && install) sourceHash = digest(install);
+  if (!record && sourceClient === "cc-switch" && install) sourceHash = catalogFingerprint(install);
   if (install) {
     const codeBuddyIde = library.native.get(client).codeBuddyIde;
     links[client] = fingerprint(nativeMcpDefinition(client, install, codeBuddyIde), codeBuddyIde);
@@ -390,7 +429,7 @@ function planSelection(changes: LibraryChanges, input: LibraryRequest, id: strin
       proposed.set(id, {
         sourceClient,
         name,
-        sourceHash: digest(settings),
+        sourceHash: catalogFingerprint(settings),
         links: record?.links ?? {},
       });
     return;

@@ -471,19 +471,60 @@ function editTomlEnabled(source: string, key: string, enabled: boolean): string 
 }
 
 type PortableServer = z.infer<typeof clientMcpPortableServer>;
-type MembershipChange = { name: string; enabled: boolean; install?: PortableServer };
+export type McpInstall = PortableServer & {
+  env?: Record<string, string>;
+  cwd?: string;
+  headers?: Record<string, string>;
+  env_vars?: string[];
+  startup_timeout_sec?: number;
+};
+type MembershipChange = { name: string; enabled: boolean; install?: McpInstall };
+
+export function unsupportedMcpSetting(client: Client, server: McpInstall) {
+  if (server.env_vars?.length && client !== "codex") return "env_vars";
+  if (server.startup_timeout_sec !== undefined) {
+    if (client === "codebuddy") return "startup_timeout_sec";
+    if (client === "kimi-code") {
+      const milliseconds = server.startup_timeout_sec * 1000;
+      if (Math.round(milliseconds) < 1 || Math.abs(milliseconds - Math.round(milliseconds)) > 1e-6)
+        return "startup_timeout_sec";
+    }
+  }
+}
 
 export function nativeMcpDefinition(
   client: Client,
-  server: PortableServer,
+  server: McpInstall,
   codeBuddyIde = false
 ): Mapping {
   const definition =
     server.transport === "stdio"
-      ? { command: server.command, args: server.args ?? [] }
-      : { url: server.url };
+      ? {
+          command: server.command,
+          args: server.args ?? [],
+          ...(server.env && { env: server.env }),
+          ...(server.cwd !== undefined && { cwd: server.cwd }),
+          ...(server.env_vars?.length && { env_vars: server.env_vars }),
+        }
+      : {
+          url: server.url,
+          ...(server.headers && {
+            [client === "codex" ? "http_headers" : "headers"]: server.headers,
+          }),
+        };
+  const unsupported = unsupportedMcpSetting(client, server);
+  if (unsupported) throw new ClientMcpError("Client does not support " + unsupported, 422);
+  const fields: Mapping = { ...definition };
+  if (server.startup_timeout_sec !== undefined) {
+    if (client === "kimi-code") {
+      fields.startupTimeoutMs = Math.round(server.startup_timeout_sec * 1000);
+    } else {
+      fields[client === "hermes" ? "connect_timeout" : "startup_timeout_sec"] =
+        server.startup_timeout_sec;
+    }
+  }
   const type = codeBuddyIde && server.transport === "http" ? "streamableHttp" : server.transport;
-  return client === "codebuddy" ? { ...definition, type } : definition;
+  return client === "codebuddy" ? { ...fields, type } : fields;
 }
 
 function readWritableState(client: Client, revision: string) {
