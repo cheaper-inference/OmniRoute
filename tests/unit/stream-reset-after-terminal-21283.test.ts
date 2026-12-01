@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   createRecoverableStream,
   scanOpenAiSseText,
+  textCarriesTurnEnd,
 } from "../../open-sse/services/streamRecovery.ts";
 
 // #21283: an upstream that resets AFTER the turn's own terminal marker (finish_reason / [DONE]
@@ -98,6 +99,40 @@ test("a reset after finish_reason=length also closes cleanly (the turn was compl
   assert.equal(scan.text, "partial");
 });
 
+test("with continuation disabled (the default), a reset after finish_reason still closes cleanly", async () => {
+  // Continuation is opt-in and OFF by default, so the terminal probe must not depend on it.
+  const upstream = streamFrom([ROLE, content("done"), finish("stop")], {
+    truncateError: reset(),
+  });
+  const stream = createRecoverableStream(upstream, async () => null, {
+    finalize: () => {},
+    now: steppingClock(),
+    // no continueStream
+  });
+
+  const { text, errored } = await readAll(stream);
+  assert.equal(errored, null, `the client must not see a transport error: ${errored?.message}`);
+  const scan = scanOpenAiSseText(text);
+  assert.equal(scan.text, "done");
+  assert.equal(scan.finishReason, "stop");
+});
+
+test("a terminal marker split across two reads is still recognized", async () => {
+  const upstream = streamFrom(
+    [ROLE, content("split"), 'data: {"choices":[{"delta":{},"finish_re', 'ason":"stop"}]}\n\n'],
+    {
+      truncateError: reset(),
+    }
+  );
+  const stream = createRecoverableStream(upstream, async () => null, {
+    finalize: () => {},
+    now: steppingClock(),
+  });
+
+  const { errored } = await readAll(stream);
+  assert.equal(errored, null);
+});
+
 test("a reset BEFORE any terminal marker still surfaces the error (unchanged)", async () => {
   const upstream = streamFrom([ROLE, content("half an ans")], { truncateError: reset() });
   const stream = createRecoverableStream(upstream, async () => null, {
@@ -109,4 +144,12 @@ test("a reset BEFORE any terminal marker still surfaces the error (unchanged)", 
   const { errored } = await readAll(stream);
   assert.ok(errored, "a cut before the terminal marker keeps its error");
   assert.equal(errored?.message, "terminated");
+});
+
+test("the turn-end probe recognizes an OpenAI finish_reason, not only [DONE]", () => {
+  assert.equal(textCarriesTurnEnd('data: {"choices":[{"delta":{},"finish_reason":"stop"}]}'), true);
+  assert.equal(textCarriesTurnEnd("data: [DONE]"), true);
+  assert.equal(textCarriesTurnEnd('data: {"choices":[{"delta":{"content":"hi"}}]}'), false);
+  // An arbitrary "finish_reason"-shaped string that is not a terminal value stays non-terminal.
+  assert.equal(textCarriesTurnEnd('{"finish_reason":"nonsense"}'), false);
 });
