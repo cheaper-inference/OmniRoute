@@ -6,7 +6,7 @@ on:
       - "v*"
   # A dispatch builds the ref it is dispatched ON (`gh workflow run … --ref v3.8.50` rebuilds
   # that tag; `--ref main` builds the repaired line). The ref is deliberately NOT an input:
-  # CodeQL flags an input-controlled checkout next to the npm cache on the default branch as
+  # CodeQL flags an input-controlled checkout next to a dependency cache on the default branch as
   # cache poisoning (actions/cache-poisoning/poisonable-step), and `github.ref` is trusted.
   workflow_dispatch:
     inputs:
@@ -36,7 +36,7 @@ jobs:
       version: ${{ steps.validate.outputs.version }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           fetch-depth: 0
@@ -83,19 +83,19 @@ jobs:
       contents: read
       actions: read # find + download the CI run's next-build artifact for this SHA (as npm-publish does)
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - name: Setup Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 24
+          package-manager-cache: false
 
-      - name: Install dependencies
-        run: npm ci
-        env:
-          ONNXRUNTIME_NODE_INSTALL: "skip"
-          NPM_CONFIG_LEGACY_PEER_DEPS: true
+      - name: Install and verify root dependencies without lifecycle scripts
+        uses: ./.github/actions/npm-ci-retry
+        with:
+          cache: "false"
 
       # The Next standalone is platform-independent, and `ci.yml` already built it for this
       # exact commit on the omni-build runner (the `next-build` artifact every `main` push
@@ -156,7 +156,7 @@ jobs:
         run: node scripts/build/standaloneBundle.mjs pack --out web-bundle.tar.gz
 
       - name: Upload shared web bundle
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: web-standalone-bundle
           # compression-level 0: the payload is already a deterministic tar.gz;
@@ -212,20 +212,19 @@ jobs:
             arch: x64,arm64
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - name: Setup Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 24
-          cache: npm
+          package-manager-cache: false
 
-      - name: Install dependencies
-        run: npm ci
-        env:
-          ONNXRUNTIME_NODE_INSTALL: "skip"
-          NPM_CONFIG_LEGACY_PEER_DEPS: true
+      - name: Install and verify root dependencies without lifecycle scripts
+        uses: ./.github/actions/npm-ci-retry
+        with:
+          cache: "false"
 
       # The Linux leg produces x64 + arm64 installers from one x64 runner. npm
       # deliberately installs only host-compatible optional dependencies, so
@@ -279,25 +278,31 @@ jobs:
         # Stage 8: inverse of the fallback step above — runs exactly when the
         # shared `web-build` job produced the bundle.
         if: needs.web-build.result == 'success'
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: web-standalone-bundle
 
-      - name: Restore + hydrate shared web bundle
+      - name: Restore shared web bundle
         if: needs.web-build.result == 'success'
         shell: bash
-        # restore: verify the archive's sha256 against the manifest, extract, then
-        #          re-verify every entry (existence + size + content hash + symlink
-        #          targets, and no unlisted files) byte-for-byte.
-        # hydrate: the bundle was built on ubuntu, so install-machine-forked native
-        #          optionals (@img/sharp-*, @img/sharp-libvips-*, @ngrok/ngrok-*,
-        #          @wreq-js/binding-*, fsevents) carry linux forks. Replace them with the forks this
-        #          leg's own `npm ci` resolved, then assert every bundled native
-        #          (better-sqlite3 prebuilds, wreq-js, onnxruntime)
-        #          can service this leg's platform/arch before packaging starts.
-        run: |
-          node scripts/build/standaloneBundle.mjs restore --archive web-bundle.tar.gz
-          node scripts/build/standaloneBundle.mjs hydrate --platform ${{ matrix.os }} --arch ${{ matrix.arch }}
+        # Verify the archive and every extracted entry against the manifest.
+        run: node scripts/build/standaloneBundle.mjs restore --archive web-bundle.tar.gz
+
+      - name: Hydrate and verify standalone natives
+        shell: bash
+        env:
+          ELECTRON_TARGET_PLATFORM: ${{ matrix.os }}
+          ELECTRON_TARGET_ARCHS: ${{ matrix.arch }}
+        # Both bundle paths need the leg's optional forks, including the Linux
+        # arm64 wreq binding. Verify SQLite, wreq and ONNX for every target.
+        run: node scripts/build/standaloneBundle.mjs hydrate --platform "$ELECTRON_TARGET_PLATFORM" --arch "$ELECTRON_TARGET_ARCHS"
+
+      - name: Install Electron dependencies
+        working-directory: electron
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Verify Electron install-script policy
+        run: node scripts/check/check-install-scripts.mjs --installed electron/package-lock.json
 
       - name: Sync version in electron/package.json
         shell: bash
@@ -321,15 +326,15 @@ jobs:
         if: matrix.platform == 'linux'
         run: sudo gem install fpm --no-document
 
-      - name: Install Electron dependencies
-        working-directory: electron
-        run: npm ci --no-audit --no-fund
-
       - name: Build Electron for ${{ matrix.platform }}
         working-directory: electron
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: npm run build:${{ matrix.target }}
+          ELECTRON_TARGET_PLATFORM: ${{ matrix.os }}
+          ELECTRON_TARGET_ARCHS: ${{ matrix.arch }}
+          ELECTRON_BUILD_SCRIPT: build:${{ matrix.target }}
+        run: npm run "$ELECTRON_BUILD_SCRIPT"
 
       - name: Smoke packaged Electron app
         if: matrix.platform != 'linux'
@@ -397,7 +402,7 @@ jobs:
             .build/optional-packs release-assets
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: electron-${{ matrix.platform }}
           path: release-assets/
@@ -420,7 +425,7 @@ jobs:
       contents: write # softprops/action-gh-release creates the GitHub Release
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           fetch-depth: 0
@@ -434,7 +439,7 @@ jobs:
       # ARM dmg. Downloading into per-artifact subdirectories keeps both, so they can be
       # merged on purpose instead of by luck.
       - name: Download all artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           path: artifacts
 
@@ -476,7 +481,7 @@ jobs:
         run: ls -la release-assets/
 
       - name: Create Release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3
         with:
           tag_name: ${{ needs.validate.outputs.version }}
           draft: false
@@ -568,5 +573,3 @@ jobs:
     with:
       version: ${{ needs.validate.outputs.version }}
       tag: latest
-    secrets:
-      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}

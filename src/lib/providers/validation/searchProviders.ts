@@ -9,6 +9,11 @@ import {
   NIMBLE_CLIENT_SOURCE,
   NIMBLE_CLIENT_SOURCE_HEADER,
 } from "@omniroute/open-sse/config/nimble.ts";
+import {
+  KEENABLE_API_BASE,
+  KEENABLE_APP_TITLE,
+  KEENABLE_TITLE_HEADER,
+} from "@omniroute/open-sse/config/keenable.ts";
 
 // Providers whose HTTP 400 means "bad credentials", not a request-shape quirk. Google Custom
 // Search answers 400 for an invalid API key (API_KEY_INVALID) and for an unknown Search Engine ID
@@ -43,7 +48,7 @@ export async function validateSearchProvider(
     // For provider setup we only need to confirm authentication passed.
     // Search providers may return non-auth statuses for exhausted credits,
     // rate limiting, or request-shape quirks while still accepting the key.
-    if (response.status < 500) {
+    if (response.status < 500 && providerId !== "aimlapi") {
       return { valid: true, error: null, unsupported: false };
     }
     return { valid: false, error: `Validation failed: ${response.status}`, unsupported: false };
@@ -56,6 +61,14 @@ export const SEARCH_VALIDATOR_CONFIGS: Record<
   string,
   (apiKey: string, providerSpecificData?: any) => { url: string; init: RequestInit }
 > = {
+  // This endpoint checks the connection's key without running a billable tool.
+  aimlapi: (apiKey) => ({
+    url: "https://api.aimlapi.com/v1/key",
+    init: {
+      method: "GET",
+      headers: { Accept: "application/json", Authorization: `Bearer ${apiKey}` },
+    },
+  }),
   "serper-search": (apiKey) => ({
     url: "https://google.serper.dev/search",
     init: {
@@ -150,6 +163,20 @@ export const SEARCH_VALIDATOR_CONFIGS: Record<
       method: "POST",
       headers: { "Content-Type": "application/json", "x-api-key": apiKey },
       body: JSON.stringify({ mode: "fast" }),
+    },
+  }),
+  // Keyed endpoint only: an invalid key answers 401, a valid one runs a 1-result search.
+  // The key goes to the fixed Keenable host; validateSearchProvider never follows redirects.
+  "keenable-search": (apiKey) => ({
+    url: `${KEENABLE_API_BASE}/v1/search`,
+    init: {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-API-Key": apiKey,
+        [KEENABLE_TITLE_HEADER]: KEENABLE_APP_TITLE,
+      },
+      body: JSON.stringify({ query: "test", max_results: 1 }),
     },
   }),
   "linkup-search": (apiKey) => ({
@@ -264,8 +291,9 @@ export const SEARCH_VALIDATOR_CONFIGS: Record<
     if (apiKey) {
       headers["Authorization"] = `Bearer ${apiKey}`;
     }
+    const isDefaultBaseUrl = baseUrl === "https://api.firecrawl.dev";
     return {
-      url: `${baseUrl}/v1/scrape`,
+      url: `${baseUrl}${isDefaultBaseUrl ? "/v2/scrape" : "/v1/scrape"}`,
       init: {
         method: "POST",
         headers,

@@ -65,7 +65,6 @@ export interface RadarCacheEntry {
 
 export interface RadarSettingsSnapshot {
   optIn: boolean;
-  supporterKey: string | null;
 }
 
 export interface SyncDeps {
@@ -75,6 +74,7 @@ export interface SyncDeps {
   getSettings?: () => RadarSettingsSnapshot;
   getCache?: () => RadarCacheEntry | null;
   setCache?: (entry: RadarCacheEntry) => void;
+  touchCache?: (fetchedAt: string) => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -160,8 +160,8 @@ export function nextSyncTime(lastSyncAt: string | null): Date {
  *  3. GET feed with timeout.
  *  4. Verify Ed25519 signature over exact bytes.
  *  5. Parse+validate with RadarFeedSchema.
- *  6. Version floor: incoming must be strictly newer than cache.
- *  7. Cache the result.
+ *  6. Check the version floor and refresh the fetch time on a matching version and tier.
+ *  7. Cache a replacement when the version, served tier, or schema allows it.
  *
  * @param deps - Injectable dependencies for testing.
  */
@@ -173,6 +173,7 @@ export async function syncRadar(deps: SyncDeps = {}): Promise<SyncStatus> {
     getSettings: getSettingsFn,
     getCache: getCacheFn,
     setCache: setCacheFn,
+    touchCache: touchCacheFn,
   } = deps;
 
   try {
@@ -198,13 +199,8 @@ export async function syncRadar(deps: SyncDeps = {}): Promise<SyncStatus> {
     const baseUrl = (process.env.RADAR_FEED_URL || DEFAULT_FEED_BASE_URL).replace(/\/+$/, "");
     const url = `${baseUrl}/v1/catalog/latest`;
 
-    const headers: Record<string, string> = { "x-omniroute-radar-schema": "2" };
-    if (settings.supporterKey) {
-      headers["Authorization"] = `Bearer ${settings.supporterKey}`;
-    }
-
     const res = await fetchFn(url, {
-      headers,
+      headers: { "x-omniroute-radar-schema": "2" },
       signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
     });
 
@@ -277,14 +273,10 @@ export async function syncRadar(deps: SyncDeps = {}): Promise<SyncStatus> {
       return { status: "invalid_schema" };
     }
 
-    // Step 7: Resolve the served tier before the version floor. A single-use
-    // supporter key deliberately transitions from live to community after its
-    // first catalog pull, and the community snapshot can be older.
+    // Resolve the served tier before comparing versions. A legacy feed may
+    // serve an older community snapshot to an installation with a live cache.
     const servedTier = parseServedTierHeader(res.headers.get("x-omniroute-feed-tier")) ?? feed.tier;
 
-    // Step 8: Version floor. Same/older versions are rejected within a tier,
-    // but a verified live -> community transition must replace the privileged
-    // cache even when the community snapshot is older.
     let existingCache: RadarCacheEntry | null = null;
     if (getCacheFn) {
       existingCache = getCacheFn();
@@ -293,7 +285,7 @@ export async function syncRadar(deps: SyncDeps = {}): Promise<SyncStatus> {
       existingCache = mod.getRadarCache();
     }
 
-    const isEntitlementDowngrade = existingCache?.tier === "live" && servedTier === "community";
+    const isLegacyTierDowngrade = existingCache?.tier === "live" && servedTier === "community";
     const versionComparison = existingCache
       ? compareVersions(feed.version, existingCache.version)
       : 1;
@@ -305,10 +297,19 @@ export async function syncRadar(deps: SyncDeps = {}): Promise<SyncStatus> {
       cachedSchemaVersion(existingCache) === 1;
     if (
       existingCache &&
-      !isEntitlementDowngrade &&
+      !isLegacyTierDowngrade &&
       !isSameVersionSchemaUpgrade &&
       versionComparison <= 0
     ) {
+      if (versionComparison === 0 && existingCache.tier === servedTier) {
+        const fetchedAt = now().toISOString();
+        if (touchCacheFn) {
+          touchCacheFn(fetchedAt);
+        } else {
+          const mod = await import("@/lib/db/radar");
+          mod.touchRadarCacheFetchedAt(fetchedAt);
+        }
+      }
       return { status: "stale" };
     }
 

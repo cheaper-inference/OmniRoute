@@ -1,0 +1,1022 @@
+// omni-queue block approval (scripts/merge-queue/ready.mjs): `ready` and `approve` through the
+// CLI against the fake GitHub (REST), a GraphQL resolver over the fake's state and a /rate_limit
+// stub (both served through the client's fetchImpl, so the client's request counter sees every
+// request), with the chain checker and the SonarCloud fetch replaced by fakes; and the git chain
+// check itself against real throwaway repositories.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { loadConfig } from "../../../scripts/merge-queue/config.mjs";
+import { runCli } from "../../../scripts/merge-queue/cli.mjs";
+import { createGit } from "../../../scripts/merge-queue/gitexec.mjs";
+import { createGitHubClient } from "../../../scripts/merge-queue/github.mjs";
+import {
+  RATE_FLOOR,
+  READY_SCHEMA,
+  checkChain,
+  createChainChecker,
+  createRequestCounter,
+  mergeTreeProbe,
+  parseHolds,
+  reviewOf,
+  touchesAgentSurface,
+} from "../../../scripts/merge-queue/ready.mjs";
+import { sha, startFakeGitHub } from "./helpers/fake-github.mjs";
+
+const BASE = "release/v3.8.55";
+const TIP = sha("tip");
+const NOW = "2026-11-29T18:00:00.000Z";
+// protectedSurfaceFromBase pinned to today's rule (the PR's file list): these fixtures build PR
+// snapshots without landingFiles; protected-surface-three-dot.test.mjs covers the shipped true.
+const config = { ...loadConfig(), protectedSurfaceFromBase: false };
+const GATES = config.prChecksRequired;
+const MERGEABLE = { true: "MERGEABLE", false: "CONFLICTING" };
+
+function tempDir(t, prefix) {
+  const dir = mkdtempSync(join(tmpdir(), prefix));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  return dir;
+}
+
+/** GraphQL answers for the ready query, read from the fake's raw pulls, files and check runs. */
+function graphqlFrom(fake) {
+  return ({ query, variables: v }) => {
+    if (query.includes("OmniQueueMergeable")) return mergeableFrom(fake, query);
+    const open = [...fake.pulls.values()]
+      .filter((p) => p.state === "open" && p.base.ref === v.base)
+      .sort((a, b) => a.number - b.number);
+    const start = v.after ? Number(v.after) : 0;
+    const nodes = open.slice(start, start + v.first).map((p) => {
+      const files = fake.files.get(p.number) ?? [];
+      const contexts = (fake.checkRuns.get(p.head.sha) ?? []).map((r) => ({
+        __typename: "CheckRun",
+        name: r.name,
+        status: r.status.toUpperCase(),
+        conclusion: r.conclusion ? r.conclusion.toUpperCase() : null,
+      }));
+      return {
+        number: p.number,
+        title: p.title,
+        isDraft: p.draft,
+        baseRefName: p.base.ref,
+        headRefOid: p.head.sha,
+        isCrossRepository: p.head.repo?.full_name !== fake.repository,
+        mergeable: MERGEABLE[String(p.mergeable)] ?? "UNKNOWN",
+        mergeStateStatus: String(p.mergeable_state).toUpperCase(),
+        changedFiles: p.changed_files ?? files.length,
+        author: p.user.login.endsWith("[bot]")
+          ? { __typename: "Bot", login: p.user.login.slice(0, -5) }
+          : { __typename: "User", login: p.user.login },
+        labels: { nodes: p.labels.map((l) => ({ name: l.name })) },
+        files: { nodes: files.slice(0, 100).map((f) => ({ path: f.filename })) },
+        commits: {
+          nodes: [
+            {
+              commit: {
+                statusCheckRollup: {
+                  contexts: { pageInfo: { hasNextPage: false }, nodes: contexts },
+                },
+              },
+            },
+          ],
+        },
+      };
+    });
+    const end = start + v.first;
+    return {
+      data: {
+        rateLimit: { cost: 3, remaining: 4900 },
+        repository: {
+          ref: { target: { oid: TIP } },
+          pullRequests: {
+            totalCount: open.length,
+            pageInfo: { hasNextPage: end < open.length, endCursor: String(end) },
+            nodes,
+          },
+        },
+      },
+    };
+  };
+}
+
+/** Answers of the mergeability re-query: one alias pN per PR. */
+function mergeableFrom(fake, query) {
+  const repository = {};
+  for (const [, n] of query.matchAll(/p(\d+): pullRequest/g)) {
+    const p = fake.pulls.get(Number(n));
+    repository[`p${n}`] = p && {
+      number: p.number,
+      headRefOid: p.head.sha,
+      mergeable: MERGEABLE[String(p.mergeable)] ?? "UNKNOWN",
+      mergeStateStatus: String(p.mergeable_state).toUpperCase(),
+    };
+  }
+  return { data: { rateLimit: { cost: 1, remaining: 4900 }, repository } };
+}
+
+const jsonResponse = (body) =>
+  new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { "content-type": "application/json" },
+  });
+
+/** A chain checker that records its calls; `verdict(input)` decides each check. */
+function fakeChain(fake, verdict = () => ({ clean: true, skipped: [] })) {
+  const calls = { prepare: [], check: [] };
+  return {
+    calls,
+    prepare(input) {
+      calls.prepare.push(input);
+      const current = (p) => fake.pulls.get(p.n)?.head.sha === p.head;
+      const heads = Object.fromEntries(input.prs.map((p) => [p.n, current(p) ? p.head : null]));
+      return { tipSha: input.tipSha, heads };
+    },
+    check(input) {
+      calls.check.push(input);
+      return verdict(input);
+    },
+  };
+}
+
+async function setup(t, { sonar = {} } = {}) {
+  const fake = await startFakeGitHub({ token: "ready-token" });
+  t.after(() => fake.close());
+  const resolver = graphqlFrom(fake);
+  // Answers of GET /rate_limit, in order (the last one repeats).
+  const rates = [{ core: 5000, graphql: 5000 }];
+  // Statuses of the next GraphQL answers (null or nothing = answered normally), and the page sizes.
+  const graphqlFailures = [];
+  const pageSizes = [];
+  let rateCalls = 0;
+  const transport = async (url, init) => {
+    const path = new URL(url).pathname;
+    if (path === "/graphql") {
+      const body = JSON.parse(init.body);
+      pageSizes.push(body.variables.first);
+      const failure = graphqlFailures.shift();
+      if (failure === "malformed") return jsonResponse({ data: { rateLimit: { cost: 0 } } });
+      if (failure) return new Response("<html>Bad Gateway</html>", { status: failure });
+      return jsonResponse(resolver(body));
+    }
+    if (path === "/rate_limit") {
+      const r = rates[Math.min(rateCalls++, rates.length - 1)];
+      return jsonResponse({
+        resources: { core: { remaining: r.core }, graphql: { remaining: r.graphql } },
+      });
+    }
+    return globalThis.fetch(url, init);
+  };
+  const counter = createRequestCounter();
+  const gh = createGitHubClient({
+    token: "ready-token",
+    repository: fake.repository,
+    apiUrl: fake.url,
+    fetchImpl: counter.wrap(transport),
+  });
+  const outDir = tempDir(t, "omni-queue-ready-");
+  const lines = { out: [], err: [] };
+  const fetch = async (url) => {
+    const n = Number(new URL(url).searchParams.get("pullRequest"));
+    if (sonar[n] === "down") throw new Error("network down");
+    return { ok: true, json: async () => ({ paging: { total: sonar[n] ?? 0 } }) };
+  };
+  const chain = fakeChain(fake);
+  const run = (argv, extra = {}) => {
+    lines.out.length = 0;
+    lines.err.length = 0;
+    return runCli(argv, {
+      gh,
+      config,
+      now: () => NOW,
+      out: (l) => lines.out.push(l),
+      err: (l) => lines.err.push(l),
+      exec: async () => ({ stdout: "" }),
+      chain,
+      fetch,
+      outDir,
+      counter,
+      sleep: async () => {},
+      ...extra,
+    });
+  };
+  /** Answers of the next GET /rate_limit calls, from now on (the last one repeats). */
+  const setRates = (...list) => {
+    rates.splice(0, rates.length, ...list);
+    rateCalls = 0;
+  };
+  return {
+    fake,
+    gh,
+    lines,
+    run,
+    outDir,
+    chain,
+    counter,
+    setRates,
+    rateCalls: () => rateCalls,
+    graphqlFailures,
+    pageSizes,
+  };
+}
+
+/** An open PR on BASE whose PR gates are green on its head (fork: true = an external fork). */
+function readyPull(
+  fake,
+  number,
+  { files = [`src/f${number}.ts`], gates = "success", fork = false, ...rest } = {}
+) {
+  const pull = fake.addPull({
+    number,
+    title: `feat: change ${number}`,
+    user: { login: fork ? "KiaroSama" : "diegosouzapw" },
+    base: { ref: BASE },
+    head: { sha: sha(`head-${number}`), ...(fork ? { repo: { full_name: "kiaro/widget" } } : {}) },
+    ...rest,
+  });
+  fake.files.set(
+    number,
+    files.map((filename) => ({ filename, status: "modified" }))
+  );
+  for (const name of GATES) fake.addCheckRun(pull.head.sha, { name, conclusion: gates });
+  return pull;
+}
+
+const listFile = (outDir) => {
+  const names = readdirSync(outDir).filter((f) => f.startsWith("ready-") && f.endsWith(".json"));
+  return names.length ? join(outDir, names.sort((a, b) => a.localeCompare(b)).at(-1)) : null;
+};
+const readList = (outDir) => JSON.parse(readFileSync(listFile(outDir), "utf8"));
+const readMd = (outDir) => readFileSync(listFile(outDir).replace(/\.json$/, ".md"), "utf8");
+const labelPosts = (fake) =>
+  fake.requests
+    .filter((r) => r.method === "POST" && /^\/issues\/\d+\/labels$/.test(r.path))
+    .map((r) => `${r.path.split("/")[2]}:${r.body.labels.join(",")}`);
+const fileReads = (fake) =>
+  fake.requests.filter((r) => /^\/pulls\/\d+\/files$/.test(r.path)).map((r) => r.path);
+
+// ───────────────────────────── ready ─────────────────────────────
+
+test("ready lists our own unlabeled PRs that could take the label, pinned to their heads", async (t) => {
+  const { fake, run, lines, outDir, chain } = await setup(t, { sonar: { 14: 3 } });
+  readyPull(fake, 10);
+  readyPull(fake, 11, { files: ["scripts/merge-queue/tick.mjs"] });
+  readyPull(fake, 12, { files: ["AGENTS.md"] });
+  readyPull(fake, 13, { fork: true });
+  const codeql = readyPull(fake, 14, { files: ["src/f10.ts"] });
+  fake.addCheckRun(codeql.head.sha, {
+    name: "CodeQL",
+    conclusion: "failure",
+    output: { title: "2 new alerts", summary: null, text: null },
+  });
+  readyPull(fake, 15, { user: { login: "dependabot[bot]" } });
+  readyPull(fake, 20, { gates: "failure" });
+  readyPull(fake, 21, { labels: ["hold"] });
+  readyPull(fake, 22, { mergeable: false, mergeable_state: "dirty" });
+  readyPull(fake, 23, { mergeable: null, mergeable_state: "unknown" });
+  readyPull(fake, 30, { labels: [config.label] });
+  readyPull(fake, 31, { draft: true });
+  readyPull(fake, 40, { base: { ref: "main" } });
+
+  assert.equal(await run(["ready", "--base", BASE]), 0, lines.err.join("\n"));
+  const list = readList(outDir);
+  assert.equal(list.schema, READY_SCHEMA);
+  assert.equal(list.scope, "own");
+  assert.equal(list.baseSha, TIP);
+  assert.equal(list.incomplete, null);
+  assert.deepEqual(
+    list.items.map((i) => [i.index, i.number, i.headSha]),
+    [10, 11, 12, 14].map((n, i) => [i + 1, n, sha(`head-${n}`)])
+  );
+  const by = Object.fromEntries(list.items.map((i) => [i.number, i]));
+  assert.equal(by[10].protected, false);
+  assert.equal(by[11].protected, true);
+  assert.equal(by[12].agentSurface, true);
+  assert.equal(by[15], undefined, "a bot is never ours, even on a branch of this repository");
+  assert.deepEqual(by[14].sonar, { open: 3 });
+  assert.deepEqual(by[14].codeql, { state: "failure", title: "2 new alerts" });
+  assert.deepEqual(by[10].crosses, [14]);
+  assert.deepEqual(list.held, [
+    {
+      number: 21,
+      headSha: sha("head-21"),
+      title: "feat: change 21",
+      reasons: [],
+      heldBy: "label hold",
+    },
+  ]);
+  const why = Object.fromEntries(
+    list.notReady.map((p) => [p.number, p.reasons.map((r) => r.code)])
+  );
+  assert.deepEqual(why, {
+    20: ["pr-checks-not-green"],
+    22: ["conflicting"],
+    23: ["mergeable-unknown"],
+  });
+  // The cheap rules read only the GraphQL page: no REST file list for the PRs they turned away.
+  assert.deepEqual(
+    fileReads(fake).sort((a, b) => a.localeCompare(b)),
+    ["/pulls/10/files", "/pulls/11/files", "/pulls/12/files", "/pulls/14/files"]
+  );
+  // One prepare, for the ready PRs and the labeled one.
+  assert.equal(chain.calls.prepare.length, 1);
+  assert.deepEqual(
+    chain.calls.prepare[0].prs.map((p) => p.n).sort((a, b) => a - b),
+    [10, 11, 12, 14, 30]
+  );
+  const md = readMd(outDir);
+  assert.match(
+    md,
+    /^1\. #10 @ [0-9a-f]{12} feat: change 10 \(diegosouzapw\): own; crosses ready #14$/m
+  );
+  assert.match(md, /^2\. #11 .*needs protected-approved/m);
+  assert.match(md, /^3\. #12 .*AGENT SURFACE/m);
+  assert.match(md, /^4\. #14 .*CodeQL failure: 2 new alerts; Sonar 3 open/m);
+  assert.match(md, /^## Held \(1\)$/m);
+  assert.match(md, /^- #21 @ [0-9a-f]{12} feat: change 21: held by label hold$/m);
+  assert.match(md, /^- #20 .*pr-checks-not-green/m);
+  assert.ok(
+    lines.out.some((l) => /^API spent: \d+ REST requests, 3 GraphQL requests \(5 points\)$/.test(l))
+  );
+  assert.equal(labelPosts(fake).length, 0, "ready writes nothing on GitHub");
+});
+
+test("ready stays under 300 requests for 193 open PRs, and a second run reuses the file lists", async (t) => {
+  const { fake, run, lines, outDir, counter, rateCalls } = await setup(t);
+  let n = 1000;
+  const add = (count, opts) => {
+    for (let i = 0; i < count; i++) readyPull(fake, n++, opts);
+  };
+  add(15, {});
+  add(20, { gates: "failure" });
+  add(10, { draft: true });
+  add(10, { labels: [config.label] });
+  add(8, { mergeable: false, mergeable_state: "dirty" });
+  add(30, { labels: ["hold"] });
+  add(100, { fork: true });
+  assert.equal(fake.pulls.size, 193);
+  const before = fake.requests.length;
+  assert.equal(await run(["ready", "--base", BASE]), 0, lines.err.join("\n"));
+  const first = { ...counter.counts };
+  const list = readList(outDir);
+  assert.equal(list.items.length, 15);
+  assert.equal(list.held.length, 30);
+  assert.equal(list.notReady.length, 28);
+  const spent = first.rest + first.graphql;
+  assert.ok(spent < 300, `spent ${spent} requests`);
+  assert.equal(first.graphql, 8, "eight GraphQL pages of 25");
+  // The fake saw every REST request the counter counted (the stubs answer /graphql, /rate_limit).
+  const served = fake.requests.length - before;
+  assert.equal(
+    served,
+    first.rest - rateCalls(),
+    "every REST request but /rate_limit reached GitHub"
+  );
+  assert.equal(fileReads(fake).length, 15, "file lists only for the PRs past the cheap rules");
+  t.diagnostic(`first run: ${first.rest} REST + ${first.graphql} GraphQL (${first.points} points)`);
+
+  rmSync(listFile(outDir));
+  const filesBefore = fileReads(fake).length;
+  assert.equal(await run(["ready", "--base", BASE]), 0);
+  const second = {
+    rest: counter.counts.rest - first.rest,
+    graphql: counter.counts.graphql - first.graphql,
+  };
+  assert.equal(fileReads(fake).length, filesBefore, "unchanged heads: no file list read again");
+  assert.ok(second.rest < first.rest);
+  assert.equal(readList(outDir).items.length, 15);
+  t.diagnostic(`second run: ${second.rest} REST + ${second.graphql} GraphQL`);
+});
+
+test("ready asks a page that times out again with fewer PRs, from the same cursor", async (t) => {
+  const ctx = await setup(t);
+  for (let i = 0; i < 60; i++) readyPull(ctx.fake, 100 + i, { draft: i % 20 !== 0 });
+  // 502 on page 1 at 25; page 2 answers 200 with no page in it, then 504 at 15; then 10 PRs.
+  ctx.graphqlFailures.push(502, null, "malformed", 504);
+  assert.equal(await ctx.run(["ready", "--base", BASE]), 0, ctx.lines.err.join("\n"));
+  const list = readList(ctx.outDir);
+  assert.equal(list.incomplete, null);
+  assert.deepEqual(
+    list.items.map((i) => i.number),
+    [100, 120, 140]
+  );
+  const pages = ctx.lines.out.filter((l) => l.startsWith("GraphQL page"));
+  assert.deepEqual(pages, [
+    "GraphQL page 1: POST /graphql → 502: <html>Bad Gateway</html>; asking again with 15 PRs",
+    "GraphQL page 1: 15 PRs (first 15), 3 points, 15 of 60 read",
+    "GraphQL page 2: the answer holds no page of pull requests; asking again with 10 PRs",
+    "GraphQL page 2: POST /graphql → 504: <html>Bad Gateway</html>; asking again with 10 PRs",
+    "GraphQL page 2: 10 PRs (first 10), 3 points, 25 of 60 read",
+    "GraphQL page 3: 10 PRs (first 10), 3 points, 35 of 60 read",
+    "GraphQL page 4: 10 PRs (first 10), 3 points, 45 of 60 read",
+    "GraphQL page 5: 10 PRs (first 10), 3 points, 55 of 60 read",
+    "GraphQL page 6: 5 PRs (first 10), 3 points, 60 of 60 read",
+  ]);
+  assert.deepEqual(ctx.pageSizes, [25, 15, 15, 10, 10, 10, 10, 10, 10]);
+});
+
+test("ready keeps what it read when a page still times out, and fails only with nothing read", async (t) => {
+  const ctx = await setup(t);
+  for (let i = 0; i < 40; i++) readyPull(ctx.fake, 1000 + i, { draft: i >= 2 });
+  ctx.graphqlFailures.push(null, 502, 502, 504);
+  assert.equal(await ctx.run(["ready", "--base", BASE]), 0, ctx.lines.err.join("\n"));
+  assert.deepEqual(ctx.pageSizes, [25, 25, 15, 10]);
+  const list = readList(ctx.outDir);
+  assert.match(list.incomplete, /^GraphQL page 2 failed: .*504/);
+  assert.deepEqual(
+    list.items.map((i) => i.number),
+    [1000, 1001]
+  );
+  assert.match(readMd(ctx.outDir), /\*\*Incomplete: GraphQL page 2 failed/);
+  assert.match(ctx.lines.err.join("\n"), /stopped early: GraphQL page 2 failed/);
+
+  rmSync(listFile(ctx.outDir));
+  ctx.graphqlFailures.push(502, 504, "malformed");
+  assert.equal(await ctx.run(["ready", "--base", BASE]), 1);
+  assert.match(ctx.lines.err[0], /^nothing read: GraphQL page 1 failed: the answer holds no page/);
+  assert.equal(listFile(ctx.outDir), null, "no list without a single page");
+  // approve labels nothing without every page (the chains need every labeled PR).
+  assert.equal(await ctx.run(["ready", "--base", BASE]), 0);
+  ctx.graphqlFailures.push(null, 502, 502, 502);
+  assert.equal(await ctx.run(["approve", "--list", listFile(ctx.outDir)]), 1);
+  assert.match(ctx.lines.err[0], /could not read every open PR .*nothing labeled/);
+  assert.deepEqual(labelPosts(ctx.fake), []);
+});
+
+test("ready reads all 766 open PRs of a base like the real one, and only ours count", async (t) => {
+  const ctx = await setup(t);
+  let n = 12000;
+  const add = (count, opts) => {
+    for (let i = 0; i < count; i++) readyPull(ctx.fake, n++, opts);
+  };
+  add(500, { fork: true }); // the oldest pages: external forks
+  add(25, { user: { login: "dependabot[bot]" } }); // same repository, but a bot
+  add(60, { labels: [config.label] });
+  add(40, { draft: true });
+  add(65, { fork: true, user: { login: "someone" } });
+  const ours = [];
+  for (let i = 0; i < 76; i++) {
+    ours.push(n);
+    readyPull(ctx.fake, n++, i < 15 ? {} : { gates: "failure" });
+  }
+  assert.equal(ctx.fake.pulls.size, 766);
+  assert.equal(await ctx.run(["ready", "--base", BASE]), 0, ctx.lines.err.join("\n"));
+  const list = readList(ctx.outDir);
+  assert.equal(list.incomplete, null);
+  assert.ok(
+    ctx.lines.out.includes("GraphQL page 31: 16 PRs (first 25), 3 points, 766 of 766 read")
+  );
+  assert.deepEqual(
+    list.items.map((i) => i.number),
+    ours.slice(0, 15)
+  );
+  assert.deepEqual(
+    list.notReady.map((p) => p.number),
+    ours.slice(15),
+    "the bots and the forks are out of the default scope"
+  );
+  const spent = ctx.counter.counts.rest + ctx.counter.counts.graphql;
+  assert.ok(spent < 300, `spent ${spent}`);
+  t.diagnostic(`766 PRs: ${ctx.counter.counts.rest} REST + ${ctx.counter.counts.graphql} GraphQL`);
+});
+
+test("ready marks a reading shorter than totalCount as incomplete", async (t) => {
+  const ctx = await setup(t);
+  for (let i = 0; i < 3; i++) readyPull(ctx.fake, 10 + i);
+  const real = ctx.gh.request.bind(ctx.gh);
+  ctx.gh.request = async (method, path, opts) => {
+    const res = await real(method, path, opts);
+    if (path === "/graphql") res.data.data.repository.pullRequests.totalCount = 5;
+    return res;
+  };
+  assert.equal(await ctx.run(["ready", "--base", BASE]), 0);
+  assert.equal(readList(ctx.outDir).incomplete, "read 3 of 5 open PRs");
+});
+
+test("ready asks GitHub again for a mergeability it had not computed yet", async (t) => {
+  const ctx = await setup(t);
+  readyPull(ctx.fake, 10, { mergeable: null, mergeable_state: "unknown" });
+  readyPull(ctx.fake, 11, { mergeable: null, mergeable_state: "unknown" });
+  readyPull(ctx.fake, 12, { mergeable: null, mergeable_state: "unknown", gates: "failure" });
+  let waits = 0;
+  // GitHub computes #10 during the first wait, and finds #11 conflicting during the second.
+  const sleep = async () => {
+    waits += 1;
+    if (waits === 1)
+      Object.assign(ctx.fake.pulls.get(10), { mergeable: true, mergeable_state: "clean" });
+    if (waits === 2)
+      Object.assign(ctx.fake.pulls.get(11), { mergeable: false, mergeable_state: "dirty" });
+  };
+  assert.equal(await ctx.run(["ready", "--base", BASE], { sleep }), 0, ctx.lines.err.join("\n"));
+  const list = readList(ctx.outDir);
+  assert.deepEqual(
+    list.items.map((i) => i.number),
+    [10]
+  );
+  const why = Object.fromEntries(
+    list.notReady.map((p) => [p.number, p.reasons.map((r) => r.code)])
+  );
+  assert.deepEqual(why, { 11: ["conflicting"], 12: ["pr-checks-not-green", "mergeable-unknown"] });
+  assert.equal(waits, 2);
+  assert.ok(ctx.lines.out.includes("mergeability asked again: 2 PRs, 0 still unknown"));
+});
+
+test("ready refuses to start below the quota floor and stops in the middle when it falls", async (t) => {
+  const ctx = await setup(t);
+  for (let i = 0; i < 15; i++) readyPull(ctx.fake, 100 + i);
+  ctx.setRates({ core: RATE_FLOOR - 1, graphql: 5000 });
+  assert.equal(await ctx.run(["ready", "--base", BASE]), 1);
+  assert.match(ctx.lines.err[0], /refusing to run: API quota below 2000 remaining \(core 1999\)/);
+  assert.equal(ctx.counter.counts.graphql, 0);
+
+  ctx.setRates({ core: 5000, graphql: 5000 }, { core: 1500, graphql: 5000 });
+  assert.equal(await ctx.run(["ready", "--base", BASE]), 0);
+  const list = readList(ctx.outDir);
+  assert.equal(list.items.length, 10);
+  assert.match(list.incomplete, /core 1500/);
+  assert.deepEqual([...new Set(list.notReady.map((p) => p.reasons[0].code))], ["not-assessed"]);
+  assert.equal(list.notReady.length, 5);
+  assert.match(ctx.lines.err.join("\n"), /stopped early: API quota below 2000/);
+});
+
+test("ready runs the chain against the labeled PRs that cross files, and never reads an error as a conflict", async (t) => {
+  const { fake, run, outDir, chain } = await setup(t);
+  readyPull(fake, 50, { labels: [config.label], files: ["src/shared.ts"] });
+  readyPull(fake, 51, { labels: [config.label], files: ["src/other.ts"] });
+  readyPull(fake, 60, { files: ["src/shared.ts", "src/x.ts"] });
+  readyPull(fake, 61, { files: ["src/y.ts"] });
+  readyPull(fake, 62, { files: ["src/z.ts"] });
+  const verdicts = {
+    [sha("head-60")]: () => ({ clean: false, conflictWith: 50, skipped: [] }),
+    [sha("head-61")]: () => ({ clean: true, skipped: [] }),
+    [sha("head-62")]: () => {
+      throw new Error("git merge-tree failed (exit 128): fatal: bad object");
+    },
+  };
+  chain.check = (input) => {
+    chain.calls.check.push(input);
+    return verdicts[input.candidate]();
+  };
+  assert.equal(await run(["ready", "--base", BASE]), 0);
+  const list = readList(outDir);
+  assert.deepEqual(
+    list.items.map((i) => i.number),
+    [61]
+  );
+  const reasons = Object.fromEntries(list.notReady.map((p) => [p.number, p.reasons[0]]));
+  assert.deepEqual(reasons[60], {
+    code: "chain-conflict",
+    detail: "conflicts with the tip + labeled #50",
+  });
+  assert.equal(reasons[62].code, "chain-error");
+  assert.match(reasons[62].detail, /exit 128/);
+  const steps = Object.fromEntries(chain.calls.check.map((c) => [c.candidate, c.steps]));
+  assert.deepEqual(steps[sha("head-60")], [{ n: 50, head: sha("head-50") }]);
+  assert.deepEqual(steps[sha("head-61")], []);
+});
+
+test("ready approves nothing while a release-freeze or a base-red issue is open for the base", async (t) => {
+  const { fake, run, outDir } = await setup(t);
+  readyPull(fake, 10);
+  fake.addIssue({
+    number: 900,
+    title: `🔴 Release branch not green: ${BASE}`,
+    labels: ["base-red"],
+  });
+  fake.addIssue({
+    number: 901,
+    title: "🔴 Release branch not green: release/v3.8.54",
+    labels: ["base-red"],
+  });
+  assert.equal(await run(["ready", "--base", BASE]), 0);
+  let list = readList(outDir);
+  assert.deepEqual(list.baseBlockers, [{ code: "base-red", issue: 900 }]);
+  assert.deepEqual(list.items, []);
+  assert.deepEqual(
+    list.notReady[0].reasons.map((r) => r.code),
+    ["base-blocked"]
+  );
+
+  fake.issues.get(900).state = "closed";
+  rmSync(listFile(outDir));
+  fake.addIssue({
+    number: 902,
+    title: "🔒 release-freeze: v3.8.55 in progress",
+    labels: ["release-freeze"],
+  });
+  assert.equal(await run(["ready", "--base", BASE]), 0);
+  list = readList(outDir);
+  assert.deepEqual(list.baseBlockers, [{ code: "base-frozen", issue: 902 }]);
+  assert.deepEqual(list.items, []);
+});
+
+test("ready --external lists only external PRs that have a review plan, and counts the others", async (t) => {
+  const { fake, run, outDir } = await setup(t);
+  const plans = tempDir(t, "omni-queue-plans-");
+  readyPull(fake, 10);
+  readyPull(fake, 11, { fork: true });
+  readyPull(fake, 12, { fork: true });
+  readyPull(fake, 13, { fork: true, user: { login: "diegosouzapw" } });
+  writeFileSync(
+    join(plans, "11-fix-thing.plan.md"),
+    [
+      "---",
+      "kind: pr",
+      "verdict: merge-ready",
+      "stars: 4",
+      `head: "${sha("older")}"`,
+      `fixed_head: "${sha("head-11")}"`,
+      "---",
+      "# body",
+    ].join("\n")
+  );
+  assert.equal(await run(["ready", "--base", BASE, "--external", "--plans", plans]), 0);
+  const list = readList(outDir);
+  assert.equal(list.scope, "external");
+  assert.deepEqual(
+    list.items.map((i) => i.number),
+    [11]
+  );
+  assert.equal(list.withoutReview, 1);
+  assert.deepEqual(list.items[0].review, {
+    verdict: "merge-ready",
+    stars: 4,
+    reviewedHead: sha("head-11"),
+    file: "11-fix-thing.plan.md",
+  });
+  const md = readMd(outDir);
+  assert.match(md, /#11 .*external; review merge-ready, 4 stars$/m);
+  assert.match(md, /^Without a review plan \(left out\): 1$/m);
+});
+
+test("ready holds the PRs of the holds file, with the reason, out of the block", async (t) => {
+  const ctx = await setup(t);
+  readyPull(ctx.fake, 10);
+  readyPull(ctx.fake, 11);
+  const holds = join(ctx.outDir, "holds.txt");
+  writeFileSync(holds, "# held by the central\n#11 central: until kea-9624 goes red to green\n");
+  assert.equal(await ctx.run(["ready", "--base", BASE]), 0);
+  const list = readList(ctx.outDir);
+  assert.deepEqual(
+    list.items.map((i) => i.number),
+    [10]
+  );
+  assert.deepEqual(
+    list.held.map((p) => [p.number, p.heldBy]),
+    [[11, "central: until kea-9624 goes red to green"]]
+  );
+  // A hold added after the list stops approve.
+  writeFileSync(holds, "#10 central: wait\n");
+  assert.equal(await ctx.run(["approve", "--list", listFile(ctx.outDir)]), 1);
+  assert.match(ctx.lines.err[0], /stopped at #10: held: central: wait/);
+  assert.deepEqual(labelPosts(ctx.fake), []);
+  assert.equal(
+    await ctx.run(["ready", "--base", BASE, "--holds", join(ctx.outDir, "none.txt")]),
+    1
+  );
+});
+
+test("ready needs --base when the open PRs target several managed bases", async (t) => {
+  const { fake, run, lines } = await setup(t);
+  readyPull(fake, 10);
+  readyPull(fake, 11, { base: { ref: "release/v3.8.56" } });
+  assert.equal(await run(["ready"]), 2);
+  assert.match(
+    lines.err[0],
+    /ready needs --base \(open PRs target release\/v3\.8\.55, release\/v3\.8\.56\)/
+  );
+  assert.equal(await run(["ready", "--base", "main"]), 2);
+});
+
+test("ready marks a SonarCloud that does not answer as unknown, and still lists the PR", async (t) => {
+  const { fake, run, outDir } = await setup(t, { sonar: { 10: "down" } });
+  readyPull(fake, 10);
+  assert.equal(await run(["ready", "--base", BASE]), 0);
+  const [item] = readList(outDir).items;
+  assert.equal(item.sonar.open, null);
+  assert.match(item.sonar.error, /network down/);
+});
+
+// ───────────────────────────── approve ─────────────────────────────
+
+async function readyList(ctx) {
+  assert.equal(await ctx.run(["ready", "--base", BASE]), 0, ctx.lines.err.join("\n"));
+  return listFile(ctx.outDir);
+}
+
+test("approve labels each listed head, protected-approved first, and skips agent surfaces by default", async (t) => {
+  const ctx = await setup(t);
+  readyPull(ctx.fake, 10);
+  readyPull(ctx.fake, 11, { files: [".github/workflows/ci.yml"] });
+  readyPull(ctx.fake, 12, { files: ["skills/x/SKILL.md"] });
+  const list = await readyList(ctx);
+  assert.equal(await ctx.run(["approve", "--list", list]), 0, ctx.lines.err.join("\n"));
+  assert.deepEqual(labelPosts(ctx.fake), [
+    `10:${config.label}`,
+    `11:${config.protectedApprovalLabel}`,
+    `11:${config.label}`,
+  ]);
+  assert.ok(ctx.lines.out.some((l) => l.startsWith("#12: agent surface, left out")));
+  assert.ok(ctx.lines.out.some((l) => l.startsWith("API spent: ")));
+});
+
+test("approve refuses an agent-surface item named without --include-agent-surface", async (t) => {
+  const ctx = await setup(t);
+  readyPull(ctx.fake, 10);
+  readyPull(ctx.fake, 12, { files: ["src/llm.txt"] });
+  const list = await readyList(ctx);
+  assert.equal(await ctx.run(["approve", "--list", list, "--only", "1,2"]), 2);
+  assert.match(ctx.lines.err[0], /item 2 \(#12\) touches an agent surface/);
+  assert.deepEqual(labelPosts(ctx.fake), [], "nothing labeled before the refusal");
+  assert.equal(
+    await ctx.run(["approve", "--list", list, "--only", "2", "--include-agent-surface"]),
+    0
+  );
+  assert.deepEqual(labelPosts(ctx.fake), [
+    `12:${config.protectedApprovalLabel}`,
+    `12:${config.label}`,
+  ]);
+});
+
+test("approve stops at the first head that moved and says what it did", async (t) => {
+  const ctx = await setup(t);
+  for (const n of [10, 11, 12]) readyPull(ctx.fake, n);
+  const list = await readyList(ctx);
+  ctx.fake.pulls.get(11).head.sha = sha("pushed-after-the-list");
+  assert.equal(await ctx.run(["approve", "--list", list]), 1);
+  assert.deepEqual(labelPosts(ctx.fake), [`10:${config.label}`]);
+  assert.match(ctx.lines.err.join("\n"), /stopped at #11: head is [0-9a-f]{12}, the list approved/);
+  assert.ok(ctx.lines.out.includes("labeled: #10"));
+  assert.ok(ctx.lines.out.includes("not attempted: #12"));
+});
+
+/** Run approve with a push of PR `n` landing just before its `read`-th GET /pulls/`n`. */
+async function approveWithPushAt(ctx, list, n, read) {
+  const realGetPull = ctx.gh.getPull.bind(ctx.gh);
+  let reads = 0;
+  ctx.gh.getPull = async (m) => {
+    if (m === n && ++reads === read) ctx.fake.pulls.get(n).head.sha = sha("pushed-during-approve");
+    return realGetPull(m);
+  };
+  return ctx.run(["approve", "--list", list]);
+}
+
+test("approve removes the labels again when the head moves while it labels", async (t) => {
+  const ctx = await setup(t);
+  readyPull(ctx.fake, 10, { files: [".github/workflows/ci.yml"] });
+  const list = await readyList(ctx);
+  // Reads of #10: the assessment, just before the labels, after the labels.
+  assert.equal(await approveWithPushAt(ctx, list, 10, 3), 1);
+  assert.deepEqual(labelPosts(ctx.fake), [
+    `10:${config.protectedApprovalLabel}`,
+    `10:${config.label}`,
+  ]);
+  const removed = ctx.fake.requests
+    .filter((r) => r.method === "DELETE" && r.path.startsWith("/issues/10/labels/"))
+    .map((r) => decodeURIComponent(r.path.split("/").pop()));
+  assert.deepEqual(removed, [config.label, config.protectedApprovalLabel]);
+  assert.deepEqual(ctx.fake.pulls.get(10).labels, []);
+  assert.match(
+    ctx.lines.err[0],
+    /head moved to [0-9a-f]{12} while labeling .*labels were removed again/
+  );
+  assert.ok(ctx.lines.out.includes("labeled: none"));
+});
+
+test("approve does not label a head that moved after its assessment", async (t) => {
+  const ctx = await setup(t);
+  readyPull(ctx.fake, 10);
+  const list = await readyList(ctx);
+  assert.equal(await approveWithPushAt(ctx, list, 10, 2), 1);
+  assert.deepEqual(labelPosts(ctx.fake), []);
+  assert.match(ctx.lines.err[0], /stopped at #10: head moved to/);
+});
+
+test("approve refuses a PR retargeted to another base after the list", async (t) => {
+  const ctx = await setup(t);
+  readyPull(ctx.fake, 10);
+  const list = await readyList(ctx);
+  ctx.fake.pulls.get(10).base.ref = "release/v3.8.56";
+  assert.equal(await ctx.run(["approve", "--list", list]), 1);
+  assert.deepEqual(labelPosts(ctx.fake), []);
+  assert.match(
+    ctx.lines.err[0],
+    /now targets release\/v3\.8\.56, the list was made for release\/v3\.8\.55/
+  );
+});
+
+test("approve says which labels stayed when the second label fails", async (t) => {
+  const ctx = await setup(t);
+  readyPull(ctx.fake, 11, { files: [".github/workflows/ci.yml"] });
+  const list = await readyList(ctx);
+  const real = ctx.gh.addLabels.bind(ctx.gh);
+  ctx.gh.addLabels = async (n, labels) => {
+    if (labels[0] === config.label) throw new Error("HTTP 502");
+    return real(n, labels);
+  };
+  assert.equal(await ctx.run(["approve", "--list", list]), 1);
+  assert.deepEqual(labelPosts(ctx.fake), [`11:${config.protectedApprovalLabel}`]);
+  assert.ok(ctx.lines.out.includes(`left on #11: ${config.protectedApprovalLabel}`));
+  assert.match(ctx.lines.err[0], /stopped at #11: labeling failed: HTTP 502/);
+});
+
+test("approve re-checks readiness: a gate that turned red or a new protected file stops it", async (t) => {
+  const ctx = await setup(t);
+  readyPull(ctx.fake, 10);
+  readyPull(ctx.fake, 11);
+  const list = await readyList(ctx);
+  ctx.fake.addCheckRun(sha("head-10"), { name: GATES[0], conclusion: "failure" });
+  assert.equal(await ctx.run(["approve", "--list", list, "--only", "1"]), 1);
+  assert.match(ctx.lines.err[0], /stopped at #10: pr-checks-not-green/);
+  ctx.fake.files.set(11, [{ filename: "config/merge-queue/config.json", status: "modified" }]);
+  assert.equal(await ctx.run(["approve", "--list", list, "--only", "2"]), 1);
+  assert.match(ctx.lines.err[0], /needs protected-approved now/);
+  assert.deepEqual(labelPosts(ctx.fake), []);
+});
+
+test("ready and approve take no positional arguments; --dry-run sends no write at all", async (t) => {
+  const ctx = await setup(t);
+  readyPull(ctx.fake, 10);
+  readyPull(ctx.fake, 11, { files: [".github/workflows/ci.yml"] });
+  assert.equal(await ctx.run(["ready", "10"]), 2);
+  assert.match(ctx.lines.err[0], /ready takes no positional arguments/);
+  const list = await readyList(ctx);
+  assert.equal(await ctx.run(["approve", "10", "--list", list]), 2);
+  const before = ctx.fake.requests.length;
+  assert.equal(await ctx.run(["approve", "--list", list, "--dry-run"]), 0);
+  assert.ok(ctx.lines.out.some((l) => /^#10 @ [0-9a-f]{12}: would apply omni-queue$/.test(l)));
+  const writes = ctx.fake.requests.slice(before).filter((r) => r.method !== "GET");
+  assert.deepEqual(writes, []);
+});
+
+test("approve refuses a foreign list, an unknown item, a blocked base and a low quota", async (t) => {
+  const ctx = await setup(t);
+  readyPull(ctx.fake, 10);
+  const list = await readyList(ctx);
+  const foreign = join(ctx.outDir, "foreign.json");
+  writeFileSync(foreign, JSON.stringify({ ...readList(ctx.outDir), repository: "other/repo" }));
+  assert.equal(await ctx.run(["approve", "--list", foreign]), 2);
+  assert.match(ctx.lines.err[0], /the list is for other\/repo/);
+  assert.equal(await ctx.run(["approve", "--list", list, "--only", "7"]), 2);
+  assert.match(ctx.lines.err[0], /the list has no item 7/);
+  assert.equal(await ctx.run(["approve"]), 2);
+
+  ctx.setRates({ core: 5000, graphql: 100 });
+  assert.equal(await ctx.run(["approve", "--list", list]), 1);
+  assert.match(ctx.lines.err[0], /refusing to run: .*graphql 100/);
+  ctx.setRates({ core: 5000, graphql: 5000 });
+
+  ctx.fake.addIssue({
+    number: 900,
+    title: `🔴 Release branch not green: ${BASE}`,
+    labels: ["base-red"],
+  });
+  assert.equal(await ctx.run(["approve", "--list", list]), 1);
+  assert.match(ctx.lines.err[0], /is blocked \(base-red #900\): nothing labeled/);
+  assert.deepEqual(labelPosts(ctx.fake), []);
+});
+
+test("approve counts the PRs it just labeled in the chain of the next items", async (t) => {
+  const ctx = await setup(t);
+  readyPull(ctx.fake, 10, { files: ["src/shared.ts"] });
+  readyPull(ctx.fake, 11, { files: ["src/shared.ts"] });
+  const list = await readyList(ctx);
+  ctx.chain.calls.check.length = 0;
+  assert.equal(await ctx.run(["approve", "--list", list]), 0);
+  const second = ctx.chain.calls.check.find((c) => c.candidate === sha("head-11"));
+  assert.deepEqual(second.steps, [{ n: 10, head: sha("head-10") }]);
+});
+
+// ───────────────────────────── helpers ─────────────────────────────
+
+test("touchesAgentSurface, reviewOf and parseHolds", (t) => {
+  assert.equal(touchesAgentSurface(["docs/AGENTS.md"]), true);
+  assert.equal(touchesAgentSurface(["CLAUDE.md"]), true);
+  assert.equal(touchesAgentSurface(["skills/a/b/SKILL.md"]), true);
+  assert.equal(touchesAgentSurface(["x\ny/AGENTS.md"]), true, "control characters fail closed");
+  assert.equal(touchesAgentSurface(["src/agents.ts", "docs/SKILL.md"]), false);
+  assert.equal(reviewOf(null, 1), null);
+  assert.equal(reviewOf(tempDir(t, "omni-queue-plans-"), 1), null);
+  assert.deepEqual(
+    [...parseHolds("# comment\n#21262 until kea-9624 is green\n  42  \nnot a hold\n#7x no\n")],
+    [
+      [21262, "until kea-9624 is green"],
+      [42, "held"],
+    ]
+  );
+});
+
+// ───────────────────────────── git chain ─────────────────────────────
+
+const git = (cwd, ...args) =>
+  execFileSync("git", args, {
+    cwd,
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      GIT_DIR: undefined,
+      GIT_WORK_TREE: undefined,
+      GIT_INDEX_FILE: undefined,
+      GIT_AUTHOR_NAME: "t",
+      GIT_AUTHOR_EMAIL: "t@example.invalid",
+      GIT_COMMITTER_NAME: "t",
+      GIT_COMMITTER_EMAIL: "t@example.invalid",
+      GIT_CONFIG_NOSYSTEM: "1",
+    },
+  }).trim();
+
+/** A repository with base B and branches a, b, c: a and b change the same line, c another file. */
+function chainRepo(t) {
+  const dir = tempDir(t, "omni-queue-chain-");
+  git(dir, "init", "--quiet", "-b", "main");
+  writeFileSync(join(dir, "f.txt"), "one\ntwo\nthree\n");
+  writeFileSync(join(dir, "g.txt"), "g\n");
+  git(dir, "add", ".");
+  git(dir, "commit", "--quiet", "-m", "base");
+  const base = git(dir, "rev-parse", "HEAD");
+  const branch = (name, file, content) => {
+    git(dir, "checkout", "--quiet", "-b", name, base);
+    writeFileSync(join(dir, file), content);
+    git(dir, "commit", "--quiet", "-am", name);
+    return git(dir, "rev-parse", "HEAD");
+  };
+  const a = branch("a", "f.txt", "one\nTWO-A\nthree\n");
+  const b = branch("b", "f.txt", "one\nTWO-B\nthree\n");
+  const c = branch("c", "g.txt", "g-c\n");
+  return { dir, base, a, b, c };
+}
+
+test("checkChain: clean, conflict with a labeled step, conflict with the tip, and errors", (t) => {
+  const repo = chainRepo(t);
+  const g = createGit({ cwd: repo.dir, identity: { name: "p", email: "p@example.invalid" } });
+  assert.deepEqual(
+    checkChain(g, { tipSha: repo.base, steps: [{ n: 1, head: repo.c }], candidate: repo.a }),
+    {
+      clean: true,
+      skipped: [],
+    }
+  );
+  assert.deepEqual(
+    checkChain(g, {
+      tipSha: repo.base,
+      steps: [
+        { n: 1, head: repo.c },
+        { n: 2, head: repo.a },
+      ],
+      candidate: repo.b,
+    }),
+    { clean: false, conflictWith: 2, skipped: [] }
+  );
+  // Against a tip that already holds a, b conflicts with the tip itself.
+  assert.deepEqual(checkChain(g, { tipSha: repo.a, steps: [], candidate: repo.b }), {
+    clean: false,
+    conflictWith: "tip",
+    skipped: [],
+  });
+  // A step that conflicts with the chain is skipped (it would not land either).
+  assert.deepEqual(
+    checkChain(g, { tipSha: repo.a, steps: [{ n: 3, head: repo.b }], candidate: repo.c }),
+    { clean: true, skipped: [3] }
+  );
+  assert.equal(mergeTreeProbe(g, repo.base, repo.c).clean, true);
+  // git exits 1 for an unknown commit as for a conflict: no tree written, so it is an error.
+  assert.throws(
+    () => mergeTreeProbe(g, repo.base, sha("no-such-commit")),
+    /git merge-tree failed \(exit 1\): .*not something we can merge/
+  );
+  assert.throws(
+    () => checkChain(g, { tipSha: repo.base, steps: [], candidate: sha("gone") }),
+    /failed/
+  );
+});
+
+test("createChainChecker fetches only the missing objects, writes no ref, and drops old ready refs", (t) => {
+  const repo = chainRepo(t);
+  git(repo.dir, "update-ref", `refs/heads/${BASE}`, repo.base);
+  git(repo.dir, "update-ref", "refs/pull/7/head", repo.a);
+  git(repo.dir, "update-ref", "refs/pull/8/head", repo.b);
+  const local = tempDir(t, "omni-queue-chain-local-");
+  git(local, "init", "--quiet", "-b", "main");
+  git(local, "remote", "add", "origin", repo.dir);
+  // A ref an earlier version wrote: removed, and never read as a head.
+  git(local, "fetch", "--quiet", "origin", "+refs/pull/7/head:refs/omni-queue-ready/pr/9");
+  const checker = createChainChecker({ createGit, cwd: local });
+  const { tipSha, heads } = checker.prepare({
+    base: BASE,
+    tipSha: repo.base,
+    prs: [
+      { n: 7, head: repo.a },
+      { n: 8, head: repo.b },
+      { n: 9, head: sha("never-pushed") },
+    ],
+  });
+  assert.equal(tipSha, repo.base);
+  assert.deepEqual(heads, { 7: repo.a, 8: repo.b, 9: null });
+  assert.equal(git(local, "for-each-ref", "--format=%(refname)"), "", "no ref written or left");
+  assert.deepEqual(
+    checker.check({ tipSha, steps: [{ n: 7, head: heads[7] }], candidate: heads[8] }),
+    { clean: false, conflictWith: 7, skipped: [] }
+  );
+});

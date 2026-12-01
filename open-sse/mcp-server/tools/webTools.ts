@@ -19,6 +19,7 @@ import { logToolCall } from "../audit.ts";
 import { toSafeMcpErrorMessage } from "../errorMessage.ts";
 import { mcpFetchTimeoutSignal } from "../fetchTimeout.ts";
 import { omniRouteFetch } from "../internalFetch.ts";
+import type { WebFetchProviderId } from "../../config/webFetchProviders.ts";
 
 export async function handleWebSearch(args: {
   query: string;
@@ -77,15 +78,7 @@ export async function handleXSearch(args: {
 
 export async function handleWebFetch(args: {
   url: string;
-  provider?:
-    | "firecrawl"
-    | "jina-reader"
-    | "tavily-search"
-    | "tinyfish"
-    | "context7"
-    | "nimble-search"
-    | "anysearch-search"
-    | "parallel-search";
+  provider?: WebFetchProviderId;
   format?: "markdown" | "html" | "links" | "screenshot";
   include_metadata?: boolean;
   depth?: number;

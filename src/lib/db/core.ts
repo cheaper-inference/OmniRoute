@@ -1,3 +1,4 @@
+import { ensureUsageEvidenceSchema } from "./usageEvidenceSchema";
 /**
  * db/core.js — Database infrastructure: schema, singleton, utils, migration.
  *
@@ -17,6 +18,10 @@ import { retryProbeIfTransient } from "./probeUtils";
 import fs from "fs";
 import { resolveWritableDataDir, getLegacyDotDataDir } from "../dataPaths";
 import { isNextBuildPhase } from "../buildPhase";
+import {
+  getApiKeyImportColumns,
+  isReservedSystemApiKeyImport,
+} from "./jsonMigration/apiKeysImport";
 import { runMigrations } from "./migrationRunner";
 import { runDbHealthCheck, getPagerCorruption } from "./healthCheck";
 import { createManagedDbBackup as writeManagedDbBackup } from "./managedBackup";
@@ -222,7 +227,6 @@ if (!isCloud && !fs.existsSync(DATA_DIR)) {
 }
 
 // ──────────────── Schema ────────────────
-
 const SCHEMA_SQL = `
   CREATE TABLE IF NOT EXISTS provider_connections (
     id TEXT PRIMARY KEY,
@@ -1012,8 +1016,7 @@ export function getDbInstance(): SqliteDatabase {
       // bindings entirely. The native Statement destructor crashes with SIGABRT
       // when the Next.js build worker thread exits (assertion in
       // node::RemoveEnvironmentCleanupHook, env == nullptr). The DB is never
-      // actually queried during build — it only exists so module-eval that
-      // touches getDbInstance() at build time does not throw. (#10060)
+      // queried during build; the stub permits module evaluation. (#10060)
       const noopStatement: PreparedStatement = {
         run: () => ({ changes: 0, lastInsertRowid: 0 }),
         get: () => undefined,
@@ -1043,6 +1046,7 @@ export function getDbInstance(): SqliteDatabase {
     ensureUsageHistoryAccountIndex(memoryDb);
     ensureCallLogsColumns(memoryDb);
     ensureProviderConnectionsColumns(memoryDb);
+    ensureUsageEvidenceSchema(memoryDb);
     setDb(memoryDb);
     return memoryDb;
   }
@@ -1768,7 +1772,9 @@ function migrateFromJson(db: SqliteDatabase, jsonPath: string) {
         INSERT OR REPLACE INTO api_keys (id, name, key, machine_id, model_access_mode, allowed_models, no_log, created_at)
         VALUES (@id, @name, @key, @machineId, @modelAccessMode, @allowedModels, @noLog, @createdAt)
       `);
+      if (keyCount > 0) getApiKeyImportColumns(db);
       for (const apiKey of data.apiKeys || []) {
+        if (isReservedSystemApiKeyImport(db, apiKey)) continue;
         insertKey.run({
           id: apiKey.id,
           name: apiKey.name,

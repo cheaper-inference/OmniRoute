@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { AIMLAPI_TOOLBOX_MAX_COST_USD } from "@omniroute/open-sse/config/aimlapiToolbox.ts";
 import {
   SEARCH_PROVIDERS,
   getSearchCredentialFallbacks,
@@ -72,6 +73,20 @@ const FETCH_PROVIDERS: FetchProviderDef[] = [
     id: "parallel-search",
     name: "Parallel Extract",
     costPerQuery: 0.001,
+    freeMonthlyQuota: 0,
+    fetchFormats: ["markdown"],
+  },
+  {
+    id: "keenable-search",
+    name: "Keenable Fetch",
+    costPerQuery: 0,
+    freeMonthlyQuota: 0,
+    fetchFormats: ["markdown"],
+  },
+  {
+    id: "aimlapi",
+    name: "AI/ML API Toolbox",
+    costPerQuery: AIMLAPI_TOOLBOX_MAX_COST_USD,
     freeMonthlyQuota: 0,
     fetchFormats: ["markdown"],
   },

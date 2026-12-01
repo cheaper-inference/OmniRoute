@@ -528,7 +528,8 @@ export const EMBEDDING_PROVIDERS: Record<string, EmbeddingProvider> = {
     id: "ollama-local",
     baseUrl: "http://localhost:11434/v1/embeddings",
     authType: "none",
-    authHeader: "none",
+    // Key optional (reverse proxy in front of Ollama): sent as bearer only when configured.
+    authHeader: "bearer",
     models: [
       { id: "embeddinggemma", name: "EmbeddingGemma" },
       { id: "nomic-embed-text", name: "Nomic Embed Text" },
@@ -584,6 +585,14 @@ export const EMBEDDING_PROVIDERS: Record<string, EmbeddingProvider> = {
     authType: "apikey",
     authHeader: "bearer",
     models: [{ id: "qwen3-embedding", name: "Qwen3 Embedding", dimensions: 4096 }],
+  },
+
+  digitalocean: {
+    id: "digitalocean",
+    baseUrl: "https://inference.do-ai.run/v1/embeddings",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [{ id: "qwen3-embedding-0.6b", name: "Qwen3 Embedding 0.6B" }],
   },
 
   // ParalonCloud — OpenAI-compatible /v1/embeddings behind the chat API key.

@@ -503,7 +503,9 @@ if (existsSync(opencodePluginSrc) && existsSync(join(opencodePluginSrc, "package
         // transient network failures fail fast and recover instead of hanging.
         const npmEntry = resolveBundledNpmEntry("npm-cli.js");
         const installArgs = [
-          "install",
+          "ci",
+          "--ignore-scripts",
+          "--include=dev",
           "--no-audit",
           "--no-fund",
           "--fetch-retries=2",
@@ -536,9 +538,7 @@ if (existsSync(opencodePluginSrc) && existsSync(join(opencodePluginSrc, "package
         for (let attempt = 1; attempt <= 3; attempt++) {
           try {
             if (attempt > 1) {
-              console.log(
-                `  🔄 @omniroute/opencode-plugin npm install retry (attempt ${attempt}/3)`
-              );
+              console.log(`  🔄 @omniroute/opencode-plugin npm ci retry (attempt ${attempt}/3)`);
             }
             runPluginInstall();
             installError = null;
@@ -547,7 +547,7 @@ if (existsSync(opencodePluginSrc) && existsSync(join(opencodePluginSrc, "package
             installError = err;
             if (attempt < 3) {
               console.warn(
-                `  ⚠️  plugin npm install failed (attempt ${attempt}/3): ${err?.message ?? String(err)} — retrying in 10s`
+                `  ⚠️  plugin npm ci failed (attempt ${attempt}/3): ${err?.message ?? String(err)} — retrying in 10s`
               );
               sleepSync(10_000);
             }
@@ -555,7 +555,9 @@ if (existsSync(opencodePluginSrc) && existsSync(join(opencodePluginSrc, "package
         }
         if (installError) throw installError;
       }
-      runBuildTool("tsup", "tsup", [], {
+      const tsup = resolveLocalBinEntry("tsup", "tsup", opencodePluginSrc);
+      if (!tsup) throw new Error("tsup is missing from the plugin's installed dependencies.");
+      execFileSync(process.execPath, [tsup], {
         cwd: opencodePluginSrc,
         stdio: "inherit",
         env: { ...process.env, NODE_ENV: "production" },
@@ -565,14 +567,14 @@ if (existsSync(opencodePluginSrc) && existsSync(join(opencodePluginSrc, "package
       console.error("  ❌ Failed to build @omniroute/opencode-plugin:", err.message);
       console.error("     The published package would be missing the plugin dist.");
       console.error(
-        "     Run `cd @omniroute/opencode-plugin && npm install && npm run build` to debug."
+        "     Run `cd @omniroute/opencode-plugin && npm ci --ignore-scripts --include=dev && npm run build` to debug."
       );
       process.exit(1);
     }
   } else {
     console.log("  ✅ @omniroute/opencode-plugin dist/ already present (skipping rebuild)");
   }
-  // Remove plugin node_modules after build — hard links created by npm install on Linux
+  // Remove plugin node_modules after build — hard links created by npm ci on Linux
   // (CI runner) end up in the tarball as LINK entries, which npm registry rejects with
   // E415 "Hard link is not allowed". The node_modules are only needed for the tsup build;
   // they must not ship in the published package.
@@ -683,8 +685,7 @@ for (const relativePath of APP_STAGING_REMOVAL_PATHS) {
 // tarball gate, the staged dist/ legitimately contains node_modules (the
 // standalone server's runtime deps, including Turbopack-hashed packages whose
 // wasm files DB init requires). The allowlist prefixes above are the contract.
-// The path matchers keep the translated docs mirrors the /docs route reads (they arrive
-// with the standalone's docs/ copy) and drop every other docs/i18n file.
+// docs/i18n never reaches this point: Step 10.6 removes the whole tree (2026-11-17, npm 413).
 const stagedFiles = walkFiles(DIST_DIR);
 const unexpectedStagedFiles = findUnexpectedArtifactPaths(stagedFiles, {
   exactPaths: APP_STAGING_ALLOWED_EXACT_PATHS,

@@ -1,8 +1,7 @@
 "use client";
 
 import Icon from "@/shared/components/Icon";
-
-import { useState, useEffect, useCallback, useMemo, Suspense } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import {
   Badge,
   Card,
@@ -36,10 +35,12 @@ import { useNotificationStore } from "@/store/notificationStore";
 import { useTranslations } from "next-intl";
 import { useSyncedModelsByProvider } from "./hooks/useSyncedModelsByProvider";
 import { useProviderUrlFilters } from "./hooks/useProviderUrlFilters";
+import { filterRoutingSkips, useProviderRoutingSkips } from "./hooks/useProviderRoutingSkips";
 import {
   buildStaticProviderEntries,
   buildCompatibleProviderGroups,
   connectionMatchesProviderCard,
+  getLatestProviderConnectionError,
   filterConfiguredProviderEntries,
   shouldFilterProviderEntriesForDisplayMode,
   shouldShowFirstProviderHint,
@@ -76,6 +77,7 @@ import HighlightableProviderCard from "./components/HighlightableProviderCard";
 import ProviderCountBadge from "./components/ProviderCountBadge";
 import ProviderSummaryCard from "./components/ProviderSummaryCard";
 import DeprecatedProviderBanner from "./components/DeprecatedProviderBanner";
+import ProvidersPageFrame from "./components/ProvidersPageFrame";
 import {
   buildCompactProviderEntriesForPage,
   getCompactProviderAuthType,
@@ -229,6 +231,7 @@ async function loadOauthEnvRepairStatus(): Promise<{
 function ProvidersPageContent() {
   const router = useRouter();
   const [connections, setConnections] = useState<any[]>([]);
+  const routingSkipsByConnection = useProviderRoutingSkips(connections.length > 0);
   const [providerNodes, setProviderNodes] = useState<any[]>([]);
   const [ccCompatibleProviderEnabled, setCcCompatibleProviderEnabled] = useState(false);
   const [blockedProviders, setBlockedProviders] = useState<string[]>([]);
@@ -251,7 +254,7 @@ function ProvidersPageContent() {
   const [repairingEnv, setRepairingEnv] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [modelSearchQuery, setModelSearchQuery] = useState("");
-  const liveModelsByProviderId = useSyncedModelsByProvider();
+  const { models: liveModelsByProviderId, refresh } = useSyncedModelsByProvider();
   const [showFreeOnly, setShowFreeOnly] = useState(false);
   const [openRouterProviderStats, setOpenRouterProviderStats] = useState<
     OpenRouterProviderStatsEntry[]
@@ -311,7 +314,7 @@ function ProvidersPageContent() {
         if (data.expirations) setExpirations(data.expirations);
         if (data.blockedProviders) setBlockedProviders(data.blockedProviders);
         setCodexGlobalServiceMode(getCodexGlobalServiceMode(data.settings));
-        setOpenRouterProviderStats(data.openRouterProviderStats);
+        void data.openRouterProviderStats.then(setOpenRouterProviderStats);
       } catch (error) {
         console.log("Error fetching data:", error);
       } finally {
@@ -397,11 +400,7 @@ function ProvidersPageContent() {
     // Check if all connections are manually disabled
     const allDisabled = total > 0 && providerConnections.every((c) => c.isActive === false);
 
-    // Get latest error info
-    const latestError = errorConns.sort(
-      (a: any, b: any) =>
-        (new Date(b.lastErrorAt || 0) as any) - (new Date(a.lastErrorAt || 0) as any)
-    )[0];
+    const latestError = getLatestProviderConnectionError(errorConns);
     const errorCode = latestError ? getConnectionErrorTag(latestError, t) : null;
     const errorTime = latestError?.lastErrorAt ? getRelativeTime(latestError.lastErrorAt) : null;
 
@@ -471,6 +470,7 @@ function ProvidersPageContent() {
       allDisabled,
       expiryStatus,
       codexServiceTier,
+      routingSkips: filterRoutingSkips(providerConnections, routingSkipsByConnection),
     };
   };
 
@@ -932,7 +932,7 @@ function ProvidersPageContent() {
           activeCategory={activeCategory}
           activeServiceKind={activeServiceKind}
           onServiceKindChange={setActiveServiceKind}
-          disabledConfigured={connections.length === 0}
+          catalogSync={{ connections, providerNodes, onSynced: refresh }}
           displayMode={effectiveProviderDisplayMode}
           modelSearchQuery={modelSearchQuery}
           onBatchTest={handleBatchTest}
@@ -970,9 +970,7 @@ function ProvidersPageContent() {
                 className={expirations.summary.expired > 0 ? "text-error" : "text-warning"}
               />
               <div className="flex-1">
-                <h3
-                  className={`font-semibold ${expirations.summary.expired > 0 ? "text-error" : "text-warning"}`}
-                >
+                <h3 className={expirations.summary.expired > 0 ? "text-error" : "text-warning"}>
                   {expirations.summary.expired > 0
                     ? t("expirationBannerExpired", { count: expirations.summary.expired })
                     : t("expirationBannerExpiringSoon", {
@@ -1352,9 +1350,7 @@ function ProvidersPageContent() {
                 />
                 {llmProviderEntries.length > 0 && (
                   <div className="flex flex-col gap-3">
-                    <h3 className="text-xs font-semibold uppercase tracking-wider text-text-muted">
-                      {t("llmProviders")}
-                    </h3>
+                    <h3 className="ci-eyebrow">{t("llmProviders")}</h3>
                     <ProviderCardGrid>
                       {llmProviderEntries.map(
                         ({ providerId, provider, stats, displayAuthType, toggleAuthType }) => (
@@ -1885,9 +1881,9 @@ function ProvidersPageContent() {
 
 export default function ProvidersPage() {
   return (
-    <Suspense fallback={null}>
+    <ProvidersPageFrame>
       <ProvidersPageContent />
-    </Suspense>
+    </ProvidersPageFrame>
   );
 }
 

@@ -4,7 +4,10 @@ import type {
 } from "../../utils/providerHttpAttempts.ts";
 import { isPassiveCodex, recordRejectedToken } from "../../services/tokenRefresh/passiveCodex.ts";
 import type { ChatCoreErrorResult, ProviderLegUsage } from "@/lib/skills/toolLoopTypes.ts";
-import type { getProviderCredentials } from "@/sse/services/auth.ts";
+import type {
+  getProviderCredentials,
+  getProviderCredentialsWithQuotaPreflight,
+} from "@/sse/services/auth.ts";
 import type { updateFromHeaders, updateFromResponseBody } from "../../services/rateLimitManager.ts";
 import type { writeTerminalStatus } from "@/shared/utils/terminalStatus.ts";
 import type { updateProviderConnection } from "@/lib/db/providers.ts";
@@ -13,6 +16,7 @@ import type {
   recordCoreOwnedAntigravityQuotaState,
 } from "../../services/accountFallback.ts";
 import { createErrorResult } from "../../utils/error.ts";
+import { readDigitalOceanError } from "../../utils/digitaloceanError.ts";
 import { applyStatusRestatement } from "../../config/upstreamStatusRestatement.ts";
 import { appendGoogleDailyQuotaViolation } from "../../services/googleDailyQuota.ts";
 import { recoverAnthropicThinkingSignature } from "./thinkingSignatureRecovery.ts";
@@ -35,6 +39,7 @@ import {
 } from "../../services/codexAccount/fences.ts";
 import { isTransientCodexCapacity429 } from "../../services/codexAccount/capacity429.ts";
 import { readResponseTextWithinCap } from "../../utils/responseBodyCap.ts";
+import { readCappedUpstreamRetryAfterMs } from "../../services/upstreamRetryAfter.ts";
 
 export interface ChatCoreExecutorResult {
   response: Response;
@@ -78,6 +83,8 @@ export type ProviderExecutionOutcome =
 
 export interface PipelineTargetContext {
   provider: string;
+  /** B12: per-provider ceiling (ms) for a wait taken from the upstream Retry-After header. */
+  retryAfterHeaderMaxMs?: number;
   requestedModel: string;
   sourceFormat: string;
   targetFormat: string;
@@ -93,11 +100,23 @@ export interface PipelineConnectionContext {
   assertManagedLeaseFence: (connectionId: string) => void;
   getProviderCredentials: typeof getProviderCredentials;
   /**
+   * Quota-preflight-aware selector used for the Codex 429 in-request rotation (#18425),
+   * so the replacement account is chosen with the same quota cutoff as primary selection.
+   * Falls back to `getProviderCredentials` when not wired.
+   */
+  getProviderCredentialsWithQuotaPreflight?: typeof getProviderCredentialsWithQuotaPreflight;
+  /**
    * Connection allowlist the request was routed under (API key allowlist ∩ combo
    * step allowlist ∩ quota pool). Account rotation must stay inside it; null means
    * the request carried no constraint.
    */
   allowedConnections?: string[] | null;
+  /**
+   * Called with the connection the pipeline is about to rotate to. Returning false keeps the
+   * current upstream error instead of rotating (e.g. the key's Quota Share cap for that
+   * connection's pool is used up). Absent: every rotation is admitted.
+   */
+  admitRotation?: (nextConnectionId: string) => Promise<boolean>;
   refreshCredentials?: (
     credentials: Record<string, unknown>
   ) => Promise<Record<string, unknown> | null>;
@@ -176,11 +195,21 @@ function currentConnectionId(connection: PipelineConnectionContext): string {
   return connection.getCurrentConnectionId() ?? connection.initialConnectionId;
 }
 
-function retryAfterMsFrom(attempt: ChatCoreExecutorResult): number | null {
+function retryAfterMsFrom(
+  attempt: ChatCoreExecutorResult,
+  retryAfterHeaderMaxMs?: number
+): number | null {
   // attempt.headers is the outbound request bag (BaseExecutor finalHeaders).
   // Retry-After lives on the upstream Response — same source as the parent
   // chatCore rotate path. normalizeHeaders lower-cases keys, so "Retry-After"
   // is looked up as "retry-after"; it does not drop the field.
+  if (retryAfterHeaderMaxMs !== undefined) {
+    return readCappedUpstreamRetryAfterMs(
+      attempt.response?.headers,
+      retryAfterHeaderMaxMs,
+      Date.now()
+    );
+  }
   const raw = normalizeHeaders(attempt.response?.headers)["retry-after"];
   if (raw == null || raw === "") return null;
   const parsed = Number.parseFloat(String(raw));
@@ -299,6 +328,11 @@ async function toOutcome(
     try {
       body = JSON.parse(text);
       fields = readUpstreamErrorFields(body);
+      if (provider === "digitalocean") {
+        const digitalOcean = readDigitalOceanError(body);
+        fields.message ??= digitalOcean.message;
+        fields.code ??= digitalOcean.code;
+      }
       if (fields.message) message = fields.message;
     } catch {
       // Non-JSON upstream body (plain-text 429, HTML error page). parseUpstreamError
@@ -501,7 +535,7 @@ export async function runProviderExecutionPipeline(
       attempts < maxAttempts - 1
     ) {
       const failedId = currentConnectionId(connection);
-      const retryAfterMs = retryAfterMsFrom(attempt);
+      const retryAfterMs = retryAfterMsFrom(attempt, target.retryAfterHeaderMaxMs);
       if (failedId && !excludedIds.includes(failedId)) excludedIds.push(failedId);
       if (failedId) {
         if (!codexCapacity429) {
@@ -514,12 +548,33 @@ export async function runProviderExecutionPipeline(
         }
         await state.onClearSessionAffinity?.({ failedConnectionId: failedId });
       }
-      const nextCreds = await connection
-        .getProviderCredentials("codex", null, allowedConnections, wire.currentModel, {
-          excludeConnectionIds: [...excludedIds],
-        })
-        .catch(() => null);
-      if (nextCreds && !nextCreds.allRateLimited && nextCreds.connectionId) {
+      // Both arms stay direct `connection.*` calls so the hard-lease credential
+      // inventory (tests/unit/hard-session-lease-bypass-inventory.test.ts) keeps
+      // seeing this rotation site; an aliased selector would hide it.
+      const codexFailoverOptions = { excludeConnectionIds: [...excludedIds] };
+      const nextCreds = await (
+        connection.getProviderCredentialsWithQuotaPreflight
+          ? connection.getProviderCredentialsWithQuotaPreflight(
+              "codex",
+              null,
+              allowedConnections,
+              wire.currentModel,
+              codexFailoverOptions
+            )
+          : connection.getProviderCredentials(
+              "codex",
+              null,
+              allowedConnections,
+              wire.currentModel,
+              codexFailoverOptions
+            )
+      ).catch(() => null);
+      if (
+        nextCreds &&
+        !nextCreds.allRateLimited &&
+        nextCreds.connectionId &&
+        (await connection.admitRotation?.(String(nextCreds.connectionId))) !== false
+      ) {
         await state.onAuditAccountRotation?.({
           action: "codex.account_rotation",
           failedConnectionId: failedId,
@@ -551,7 +606,12 @@ export async function runProviderExecutionPipeline(
             excludeConnectionIds: [...excludedIds],
           })
           .catch(() => null);
-        if (nextCreds && !nextCreds.allRateLimited && nextCreds.connectionId) {
+        if (
+          nextCreds &&
+          !nextCreds.allRateLimited &&
+          nextCreds.connectionId &&
+          (await connection.admitRotation?.(String(nextCreds.connectionId))) !== false
+        ) {
           connection.replaceCredentials(nextCreds as Record<string, unknown>);
           antigravityByopRotationPending = true;
           continue;

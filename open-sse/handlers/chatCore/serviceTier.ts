@@ -14,6 +14,54 @@ import {
   normalizeCodexServiceTier,
   type CodexServiceTier,
 } from "@/lib/providers/requestDefaults";
+import { scopeCodexServiceTierDefault } from "../../config/codexServiceTierModels.ts";
+import { FORMATS } from "../../translator/formats.ts";
+import type { ModelServiceTierSelection } from "../../utils/modelServiceTier.ts";
+
+type RequestBody = Record<string, unknown>;
+
+export function selectModelServiceTier(
+  selection: ModelServiceTierSelection | undefined,
+  provider: string,
+  targetFormat: string
+): ModelServiceTierSelection | undefined {
+  if (provider !== "openai" && provider !== "codex") return undefined;
+  if (targetFormat !== FORMATS.OPENAI && targetFormat !== FORMATS.OPENAI_RESPONSES)
+    return undefined;
+  return selection;
+}
+
+export function applyModelServiceTier(
+  body: RequestBody,
+  selection: ModelServiceTierSelection | undefined,
+  providerSpecificData: { blockClientTierFields?: unknown } | undefined
+): RequestBody {
+  if (!selection || providerSpecificData?.blockClientTierFields === true) return body;
+  return { ...body, service_tier: selection.tier };
+}
+
+function withEffort(value: unknown, effort: string): RequestBody {
+  const existing = value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  return { ...existing, effort };
+}
+
+export function applyModelReasoningEffort(
+  body: RequestBody,
+  effort: string | undefined,
+  format: string
+): RequestBody {
+  if (!effort) return body;
+  if (format === FORMATS.OPENAI_RESPONSES) {
+    return { ...body, reasoning: withEffort(body.reasoning, effort) };
+  }
+  if (format === FORMATS.CLAUDE) {
+    return { ...body, output_config: withEffort(body.output_config, effort) };
+  }
+  if (format === FORMATS.OPENAI) {
+    return { ...body, reasoning_effort: effort };
+  }
+  return body;
+}
 
 /** The effective service tier carried through a request: "standard" or a normalized Codex tier. */
 export type EffectiveServiceTier = "standard" | CodexServiceTier;
@@ -38,7 +86,12 @@ export function resolveEffectiveServiceTier(
     const normalizedServiceTier = normalizeCodexServiceTier(rawServiceTier);
     if (normalizedServiceTier) return normalizedServiceTier;
   }
-  return getCodexRequestDefaults(providerSpecificData).serviceTier ?? "standard";
+  return (
+    scopeCodexServiceTierDefault(
+      getCodexRequestDefaults(providerSpecificData).serviceTier,
+      requestRecord.model
+    ) ?? "standard"
+  );
 }
 
 /**

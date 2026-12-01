@@ -11,10 +11,12 @@ import {
 import { getClaudeCodeCompatibleRequestDefaults } from "@/lib/providers/requestDefaults";
 import { buildClinepassHeaders } from "@/shared/utils/clineAuth";
 import { usesCcWireImage } from "./ccWireImageBuiltins.ts";
+import { buildKiroIdentityHeaders } from "../shared/kiroIdentity.ts";
 
 const OPENAI_COMPATIBLE_PREFIX = "openai-compatible-";
 const OPENAI_COMPATIBLE_ID_TYPES = [
   "responses",
+  "custom-json",
   "embeddings",
   "audio-transcriptions",
   "audio-speech",
@@ -64,7 +66,8 @@ export function getOpenAICompatibleType(
     configuredType === "embeddings" ||
     configuredType === "audio-transcriptions" ||
     configuredType === "audio-speech" ||
-    configuredType === "images-generations"
+    configuredType === "images-generations" ||
+    configuredType === "custom-json"
   ) {
     return configuredType;
   }
@@ -79,6 +82,8 @@ export function getOpenAICompatibleType(
 }
 
 function buildOpenAICompatibleUrl(baseUrl, apiType) {
+  // Custom JSON API nodes store the complete business endpoint URL.
+  if (apiType === "custom-json") return baseUrl;
   const normalized = baseUrl.replace(/\/$/, "");
   let path = "/chat/completions";
   if (apiType === "responses") {
@@ -363,6 +368,7 @@ export function buildProviderHeaders(provider, credentials, stream = true, body 
   const headers = {
     "Content-Type": "application/json",
     ...config.headers,
+    ...(provider === "kiro" && buildKiroIdentityHeaders(credentials, "streaming")),
   };
 
   // Add auth header

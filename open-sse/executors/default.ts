@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { BaseExecutor, type ExecuteInput } from "./base.ts";
+import { BaseExecutor, type ExecuteInput, type ProviderCredentials } from "./base.ts";
 import { mapNvidiaGlm52ReasoningParams } from "./base/reasoningEffort.ts";
 import { mapBasetenReasoningParams } from "./base/basetenReasoning.ts";
 import { PROVIDERS, OAUTH_ENDPOINTS } from "../config/constants.ts";
@@ -19,6 +19,8 @@ import {
   maybeAppendSkillsBeta,
 } from "../config/anthropicHeaders.ts";
 import { isOfficialAnthropicBaseUrl } from "../utils/anthropicHost.ts";
+import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
+import { errorResponse } from "../utils/error.ts";
 import { applyProviderRequestDefaults } from "../services/providerRequestDefaults.ts";
 import { stripUnsupportedParams } from "../translator/paramSupport.ts";
 import { applyToolNameLengthAliases, resolveToolNameMaxLength } from "./toolNameLengthAlias.ts";
@@ -50,7 +52,6 @@ import {
 } from "../config/providers/registry/poe/index.ts";
 import { buildMaritalkChatUrl } from "../config/maritalk.ts";
 import { LOCAL_PROVIDERS } from "@/shared/constants/providers";
-import { isForbiddenCustomHeaderName } from "@/shared/constants/upstreamHeaders";
 import { getClaudeCodeCompatibleRequestDefaults } from "@/lib/providers/requestDefaults";
 import { applyClineAuthHeaders } from "@/shared/utils/clineAuth";
 import {
@@ -66,11 +67,16 @@ import { resolveZaiUrl } from "./default/zaiFormatOverride.ts";
 import { normalizePoolConfig, rejectStrictPool } from "./default/poolConfig.ts";
 import { isForceStreamProvider } from "./default/forceStreamBody.ts";
 import { acquireNvidiaConcurrencySlot } from "./default/nvidiaConcurrencyGate.ts";
+import { applyNvidiaNimChatContract } from "./default/nvidiaNimChatContract.ts";
 import { normalizeOpenAIToolCallIds } from "./default/openaiToolCallIds.ts";
+import { applyCustomHeaders } from "./default/customHeaders.ts";
+import { executeCustomJson } from "./customJson.ts";
+import { isCustomJsonProviderData } from "../utils/customJson.ts";
 import { resolveAlibabaProviderBaseUrl } from "@/shared/constants/alibabaProviderRegions";
 import { xiaomiAlternateUrl, xiaomiMimoChatUrl } from "./default/xiaomiTokenPlan.ts";
 import { usesCcWireImage } from "../services/ccWireImageBuiltins.ts";
 import { applyRegistryBodyRepairs } from "../utils/strictChatHistory.ts";
+import { isLocalStreamLifecycleError } from "@/shared/utils/circuitBreaker";
 import { withWorkbuddyHeaders, sanitizeWorkbuddyBody } from "../utils/workbuddyGateway.ts";
 import {
   attachMuseCodeToolNameMap,
@@ -165,48 +171,6 @@ function normalizeNvidiaToolCallIds(body: unknown): void {
   }
 }
 
-/**
- * Apply operator-configured per-provider custom headers onto an outgoing header
- * map. Defense-in-depth on top of the Zod `customHeadersSchema`:
- *  - skip hop-by-hop/framing AND auth header names (canonical denylist, so a row
- *    written before the schema tightening still can't override credential auth);
- *  - skip control-char (CR/LF/NUL) names/values before they reach undici;
- *  - assign case-insensitively, replacing any existing same-named header (e.g.
- *    the executor's own Content-Type/Accept) instead of emitting a duplicate.
- * Used for every *-compatible node, INCLUDING anthropic-compatible-cc-* (whose
- * header builder returns early, so custom headers must be merged in explicitly).
- */
-function applyCustomHeaders(headers: Record<string, string>, rawCustomHeaders: unknown): void {
-  let customHeaders: Record<string, unknown> | null = null;
-  if (
-    rawCustomHeaders &&
-    typeof rawCustomHeaders === "object" &&
-    !Array.isArray(rawCustomHeaders)
-  ) {
-    customHeaders = rawCustomHeaders as Record<string, unknown>;
-  } else if (typeof rawCustomHeaders === "string") {
-    try {
-      const parsed = JSON.parse(rawCustomHeaders);
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-        customHeaders = parsed as Record<string, unknown>;
-      }
-    } catch {
-      /* ignore invalid JSON */
-    }
-  }
-  if (!customHeaders) return;
-  for (const [k, v] of Object.entries(customHeaders)) {
-    if (typeof k !== "string" || typeof v !== "string") continue;
-    if (isForbiddenCustomHeaderName(k)) continue;
-    if (/[\r\n\0]/.test(k) || /[\r\n]/.test(v)) continue;
-    const lower = k.toLowerCase();
-    for (const existing of Object.keys(headers)) {
-      if (existing.toLowerCase() === lower) delete headers[existing];
-    }
-    headers[k] = v;
-  }
-}
-
 export class DefaultExecutor extends BaseExecutor {
   constructor(provider) {
     super(provider, PROVIDERS[provider] || PROVIDERS.openai);
@@ -216,7 +180,7 @@ export class DefaultExecutor extends BaseExecutor {
     }
   }
 
-  buildUrl(model, stream, urlIndex = 0, credentials = null) {
+  buildUrl(model, stream, urlIndex = 0, credentials: ProviderCredentials | null = null) {
     void model;
     void stream;
     void urlIndex;
@@ -271,6 +235,7 @@ export class DefaultExecutor extends BaseExecutor {
       }
       case "perplexity-agent":
         return this.config.baseUrl;
+      case "digitalocean":
       case "mistral":
       case "openai": {
         // Mistral opts in per model; a custom model arrives as the marker, see
@@ -291,7 +256,10 @@ export class DefaultExecutor extends BaseExecutor {
           credentials?.providerSpecificData?._omnirouteForceResponsesUpstream === true ||
           getModelTargetFormat(this.provider, model) === "openai-responses"
         ) {
-          return chatUrl.replace(/\/chat(?:\/completions)?\/?$/, "/responses");
+          return (
+            (this.provider === "digitalocean" && !customBaseUrl && this.config.responsesBaseUrl) ||
+            chatUrl.replace(/\/chat(?:\/completions)?\/?$/, "/responses")
+          );
         }
         return chatUrl;
       }
@@ -1016,7 +984,9 @@ export class DefaultExecutor extends BaseExecutor {
       const outboundModel = typeof bodyRecord.model === "string" ? bodyRecord.model : model;
       withDefaults = mapNvidiaGlm52ReasoningParams(bodyRecord, this.provider, outboundModel);
       withDefaults = mapBasetenReasoningParams(withDefaults, this.provider, outboundModel);
-      stripUnsupportedParams(this.provider, outboundModel, withDefaults as Record<string, unknown>);
+      const outboundBody = withDefaults as Record<string, unknown>;
+      stripUnsupportedParams(this.provider, outboundModel, outboundBody);
+      applyNvidiaNimChatContract(this.provider, outboundModel, outboundBody);
     }
 
     // Apply modelIdPrefix from RegistryEntry (e.g. "accounts/fireworks/models/")
@@ -1045,13 +1015,17 @@ export class DefaultExecutor extends BaseExecutor {
       this.ensureThinkingBudget(withDefaults as Record<string, unknown>, model);
     }
 
-    // 9router#1480: native Moonshot providers 400 when a prior assistant turn lacks
-    // reasoning_content. Scope to Moonshot ids, or a registry entry opting in via
-    // `requiresReasoningContentEcho` (e.g. `bai`'s DeepSeek resale, #13599).
+    // 9router#1480: native Moonshot and DeepSeek providers 400 when a prior assistant turn lacks
+    // reasoning_content (#20260). Scope to Moonshot/DeepSeek ids, or a registry entry opting in via
+    // `requiresReasoningContentEcho` (e.g. `bai`'s DeepSeek resale, #13599). The field is
+    // OpenAI-chat only: a Claude alternate (DeepSeek's /anthropic endpoint) carries thinking as
+    // content blocks, so the placeholder stays off that wire.
     const reasoningEcho =
-      this.provider === "kimi" ||
-      this.provider === "moonshot" ||
-      !!getRegistryEntry(this.provider)?.requiresReasoningContentEcho;
+      targetFormat !== "claude" &&
+      (this.provider === "kimi" ||
+        this.provider === "moonshot" ||
+        this.provider === "deepseek" ||
+        !!getRegistryEntry(this.provider)?.requiresReasoningContentEcho);
     if (reasoningEcho) {
       const outboundModel =
         typeof (withDefaults as Record<string, unknown>)?.model === "string"
@@ -1081,7 +1055,7 @@ export class DefaultExecutor extends BaseExecutor {
       if (aliases) attachMuseCodeToolNameMap(withDefaults, aliases);
     }
 
-    return applyRegistryBodyRepairs(this.provider, withDefaults);
+    return applyRegistryBodyRepairs(this.provider, withDefaults, credentials?.providerSpecificData);
   }
 
   // Reasoning models (ClinePass, OpenRouter, etc.) leave content empty when the reasoning
@@ -1165,6 +1139,27 @@ export class DefaultExecutor extends BaseExecutor {
   }
 
   async execute(input: ExecuteInput) {
+    if (this.provider === "openrouter") {
+      const body = input.body as Record<string, unknown>;
+      const preset =
+        body.preset === undefined
+          ? getOpenRouterConnectionPreset(input.credentials?.providerSpecificData)
+          : body.preset;
+      const routing = await applyOpenRouterRouting(
+        { ...body, model: body.model ?? input.model, ...(preset ? { preset } : {}) },
+        "completion"
+      );
+      if ("error" in routing) return { response: errorResponse(routing.status, routing.error) };
+      input = { ...input, body: routing.body };
+    }
+    // Custom JSON API nodes keep their immutable openai-compatible id; the stored apiType
+    // (copied from the node onto each connection) selects the business-endpoint executor.
+    if (
+      this.provider?.startsWith?.("openai-compatible-") &&
+      isCustomJsonProviderData(input.credentials?.providerSpecificData)
+    ) {
+      return executeCustomJson(input, this.provider);
+    }
     rejectStrictPool(input.validationDispatch, this.poolConfig);
     // #6846 Phase 1: per-connection nvidia concurrency cap — no-op for other providers.
     const releaseNvidiaSlot = await acquireNvidiaConcurrencySlot(
@@ -1195,7 +1190,8 @@ export class DefaultExecutor extends BaseExecutor {
       result = await super.execute(input);
     } catch (err) {
       if (session) {
-        pool.reportCooldown(session);
+        // A client abort says nothing about the session: do not cool a healthy one down.
+        if (!isLocalStreamLifecycleError(err)) pool.reportCooldown(session);
         session.release();
       }
       throw err;

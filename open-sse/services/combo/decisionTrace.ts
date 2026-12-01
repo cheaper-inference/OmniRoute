@@ -34,8 +34,11 @@ export const COMBO_SKIP_REASONS = [
   "request_exhaustion",
   "model_lockout",
   "quota_cutoff",
+  "context_window",
+  "context_requirements",
   "availability",
   "model_not_in_catalog",
+  "agent_guard_refused",
   "credential_gate",
   "concurrency_cap",
   "admission_lane",
@@ -43,6 +46,10 @@ export const COMBO_SKIP_REASONS = [
   "auto_resilience_filter",
   "auto_strict_zero_cost",
   "auto_constraint_filter",
+  "below_probability_floor",
+  "dominated",
+  "low_confidence",
+  "jev_unavailable",
   "cliproxy_management_health",
 ] as const;
 
@@ -255,6 +262,22 @@ export function recordComboDecision(
     ts: Date.now(),
     detail: entry.detail,
   });
+}
+
+/**
+ * A target dispatched after the trace was finalized (a stream resumption's replacement): turn
+ * its `not_reached` decision into `dispatched`, or record `dispatched` when it has none.
+ */
+export function recordLateDispatch(invocationId: string, step: string, target: string): void {
+  const trace = traces.get(invocationId);
+  if (!trace) return;
+  const late = trace.decisions.find((d) => d.step === step && d.decision === "not_reached");
+  if (late) {
+    late.decision = "dispatched";
+    late.ts = Date.now();
+    return;
+  }
+  recordComboDecision(invocationId, { step, target, decision: "dispatched" });
 }
 
 /** One skip reason's targets, for the ALL_TARGETS_SKIPPED diagnostics body. */
