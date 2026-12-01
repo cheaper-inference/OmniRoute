@@ -605,6 +605,12 @@ export function createWorld(gh, clock) {
     stacked: new Set(),
     /** PRs that fix a broken base: a composition holding one is green on a `brokenBases` SHA */
     repairs: new Set(),
+    /**
+     * The job a culprit breaks, by PR number: a composition reports one check run per job named
+     * here, failed when it holds a culprit of that job, passed otherwise ("Gate / CI" fails as
+     * usual). Empty: no such job is reported.
+     */
+    culpritChecks: new Map(),
     /** pairs of PRs that only fail together (an interaction across bisection segments) */
     interactions: [],
     /** PRs whose diff touches a protected surface (need the protected approval label) */
@@ -1383,8 +1389,32 @@ export function createHarness({
           ...(headBranch ? { headBranch } : {}),
         };
       });
-      gh.checkRuns.set(sha, [...(gh.checkRuns.get(sha) ?? []), ...requiredRuns, ...hangRuns]);
-      const failed = [...requiredRuns, ...hangRuns].some((run) => RED.has(run.conclusion));
+      const composed = kind === "base-check" ? [] : world.compositions.get(sha).prs;
+      const jobNames = [...new Set(world.culpritChecks.values())].sort((a, b) =>
+        a.localeCompare(b)
+      );
+      const jobRuns = jobNames.map((name) => {
+        const id = world.runSeq++;
+        const failing = composed.some(
+          (n) => world.culprits.has(n) && world.culpritChecks.get(n) === name
+        );
+        return {
+          id,
+          name,
+          status: "completed",
+          conclusion: failing ? "failure" : "success",
+          startedAt: at,
+          completedAt: at,
+          htmlUrl: `https://github.com/${REPOSITORY}/actions/runs/1/job/${id}`,
+          appSlug: "github-actions",
+          output: { title: null, summary: null, text: null },
+          checkSuiteId,
+          ...(headBranch ? { headBranch } : {}),
+        };
+      });
+      const reported = [...requiredRuns, ...hangRuns, ...jobRuns];
+      gh.checkRuns.set(sha, [...(gh.checkRuns.get(sha) ?? []), ...reported]);
+      const failed = reported.some((run) => RED.has(run.conclusion));
       if (concluded) {
         workflowRun.conclusion = !failed
           ? "success"
