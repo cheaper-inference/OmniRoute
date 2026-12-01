@@ -20,6 +20,7 @@ import {
 const PROVIDER = "dagon";
 const API_KEY = "unit-test-key";
 const MODELS_URL = "https://inference.dagon.so/v1/models";
+const KEY_CHECK_URL = "https://inference.dagon.so/v1/key";
 const CHAT_URL = "https://inference.dagon.so/v1/chat/completions";
 const RESPONSES_URL = "https://inference.dagon.so/v1/responses";
 const MESSAGES_URL = "https://inference.dagon.so/v1/messages";
@@ -36,6 +37,7 @@ test("Dagon Inference is an OpenAI-compatible gateway with a prefixed offline ca
   assert.equal(entry.authHeader, "bearer");
   assert.equal(entry.baseUrl, CHAT_URL);
   assert.equal(entry.modelsUrl, MODELS_URL);
+  assert.equal(entry.testKeyModelsUrl, KEY_CHECK_URL);
   assert.equal(entry.responsesBaseUrl, RESPONSES_URL);
   assert.equal(entry.passthroughModels, true);
   assert.deepEqual(
@@ -140,14 +142,22 @@ test("Dagon Inference discovers models from /v1/models with the bearer key", asy
   assert.equal(new Headers(init?.headers).get("authorization"), `Bearer ${API_KEY}`);
 });
 
-test("Dagon Inference validates keys with GET /v1/models and rejects a 401", async (t) => {
+test("Dagon Inference validates keys with the authenticated GET /v1/key and rejects a 401", async (t) => {
+  // Live behavior: /v1/models is public (200 for any or no key); /v1/key answers 200 with the
+  // key's balance for a valid key and 401 otherwise.
   const fetchMock = t.mock.method(
     globalThis,
     "fetch",
-    async (_url: Parameters<typeof fetch>[0], init?: RequestInit) =>
-      new Headers(init?.headers).get("authorization") === `Bearer ${API_KEY}`
-        ? Response.json({ data: [] })
-        : new Response(null, { status: 401 })
+    async (url: Parameters<typeof fetch>[0], init?: RequestInit) => {
+      if (String(url) === MODELS_URL) return Response.json({ object: "list", data: [] });
+      if (String(url) !== KEY_CHECK_URL) return new Response(null, { status: 404 });
+      return new Headers(init?.headers).get("authorization") === `Bearer ${API_KEY}`
+        ? Response.json({ balance: 1 })
+        : Response.json(
+            { error: { code: "invalid_api_key", message: "Invalid API key." } },
+            { status: 401 }
+          );
+    }
   );
 
   assert.deepEqual(await validateProviderApiKey({ provider: PROVIDER, apiKey: API_KEY }), {
@@ -161,8 +171,8 @@ test("Dagon Inference validates keys with GET /v1/models and rejects a 401", asy
   assert.deepEqual(
     fetchMock.mock.calls.map(({ arguments: [url, init] }) => [String(url), init?.method ?? "GET"]),
     [
-      [MODELS_URL, "GET"],
-      [MODELS_URL, "GET"],
+      [KEY_CHECK_URL, "GET"],
+      [KEY_CHECK_URL, "GET"],
     ]
   );
 });

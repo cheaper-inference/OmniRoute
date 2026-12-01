@@ -11,9 +11,11 @@ import { buildOpenAiCompatibleRegistryEntry, getAnthropicCompatHeaders } from ".
  * (the hcnsec arrangement) because `default.ts` only defaults it for `anthropic-compatible-*`
  * provider ids.
  *
- * `GET /v1/models` is public and lists every model with its context window, maximum output
- * tokens, input modalities and supported endpoints. The fallback catalog below copies the
- * non-deprecated entries of that list; live discovery replaces it once a key is connected.
+ * `GET /v1/models` is public (200 for any or no key) and lists every model with its context
+ * window, maximum output tokens, input modalities and supported endpoints, so it serves
+ * discovery but cannot tell a valid key from an invalid one. Key checks use the authenticated
+ * `GET /v1/key` instead (200 = valid, 401 = invalid). The fallback catalog below copies the
+ * non-deprecated entries of the models list; live discovery replaces it once a key is connected.
  * Not every model is served on `/v1/messages`: the live catalog's `endpoints` field says which.
  * Every id requires the provider prefix because several of them reuse other vendors' model
  * names (`glm-5.3-flash`, `kimi-k3.1-pro`, `deepseek-v4.1-flash`, `minimax-m3.1-flash`).
@@ -28,6 +30,7 @@ export const dagonProvider: RegistryEntry = buildOpenAiCompatibleRegistryEntry({
   alias: "dagon",
   baseUrl: `${API_BASE_URL}/chat/completions`,
   modelsUrl: `${API_BASE_URL}/models`,
+  testKeyModelsUrl: `${API_BASE_URL}/key`,
   responsesBaseUrl: `${API_BASE_URL}/responses`,
   passthroughModels: true,
   alternateFormats: [
