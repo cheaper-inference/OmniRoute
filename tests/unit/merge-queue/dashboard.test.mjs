@@ -256,7 +256,7 @@ test("renderDashboard snapshot: idle queue (shadow mode)", () => {
       "",
       "**Mode: shadow** — candidates are composed and tested, nothing lands (would-land only).",
       "",
-      "Landing `merge-ff` · batch window 6 (max 12) · label `omni-queue`",
+      "Landing `merge-ff` · batch window 6 (max 12), one less after a red root batch · label `omni-queue`",
       "",
       ...healthSection({ status: "idle", hour: "2026-11-13 10:00Z" }),
       "### In flight",
@@ -346,7 +346,7 @@ test("renderDashboard snapshot: candidate in flight (live mode, with links)", ()
       "",
       "**Mode: live** — green candidates land on the base.",
       "",
-      "Landing `merge-ff` · batch window 6 (max 12) · label `omni-queue`",
+      "Landing `merge-ff` · batch window 6 (max 12), one less after a red root batch · label `omni-queue`",
       "",
       ...healthSection({ status: "ok", hour: "2026-11-13 10:00Z" }),
       "### In flight",
@@ -413,15 +413,21 @@ test("the batch line shows batch window W (max M): the stored window, clamped; b
   assert.equal(config.batch.adaptive, true, "the shipped config adapts");
   assert.equal(
     line(config, state()),
-    "Landing `merge-ff` · batch window 6 (max 12) · label `omni-queue`"
+    "Landing `merge-ff` · batch window 6 (max 12), one less after a red root batch · label `omni-queue`"
   );
   assert.equal(
+    line(config, state({ batchWindow: 5 })),
+    "Landing `merge-ff` · batch window 5 (max 12), one less after a red root batch · label `omni-queue`"
+  );
+  assert.equal(config.batch.windowFloor, 4, "the shipped config has a floor");
+  assert.equal(
     line(config, state({ batchWindow: 3 })),
-    "Landing `merge-ff` · batch window 3 (max 12) · label `omni-queue`"
+    "Landing `merge-ff` · batch window 4 (max 12), one less after a red root batch · label `omni-queue`",
+    "a window stored below batch.windowFloor shows as the floor"
   );
   assert.equal(
     line(config, state({ batchWindow: 40 })),
-    "Landing `merge-ff` · batch window 12 (max 12) · label `omni-queue`",
+    "Landing `merge-ff` · batch window 12 (max 12), one less after a red root batch · label `omni-queue`",
     "a window above a lowered maxSize is clamped"
   );
   const fixed = { ...config, batch: { ...config.batch, adaptive: false } };
@@ -1245,4 +1251,20 @@ test("stalledComment mentions the approvers and lists the reasons of the episode
   assert.ok(!body.includes("not a login"), "only valid logins are mentioned");
   assert.ok(body.includes("\n- first `reason`\n- second reason\n"), body);
   assert.match(body, /once per episode/);
+});
+
+test("the dashboard shows the automatic pause probe and next check", () => {
+  const input = inFlightInput();
+  input.state.paused = {
+    reason: "error",
+    since: NOW,
+    baseSha: null,
+    detail: "landing credential rejected",
+    issue: null,
+    auto: { probe: "land-credential", attempts: 1, nextProbeAt: "2026-11-13T10:52:00Z" },
+  };
+  const body = renderDashboard(input);
+  assert.match(body, /auto-resumes: .*land-credential.*; next check 2026-11-13 10:52Z/);
+  assert.match(body, /npm run queue -- resume/);
+  assert.doesNotMatch(body, /does not lift by itself/);
 });
