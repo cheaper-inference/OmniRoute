@@ -129,7 +129,9 @@ changes point the skills at OmniRoute's existing rules instead of the generic pr
 - `shipping-and-launch` describes the release flow, the release freeze, omni-queue,
   `changelog.d/` and Hard Rule #18, and treats per-user and percentage rollouts as guidance for
   hosted services. A rollback is a revert pull request that keeps migration files, a published
-  release follows the broken-artifact playbook, and a database is never downgraded.
+  release follows the broken-artifact playbook, and a database is never downgraded. A note after
+  the Express error-reporting example says route handlers build error bodies with
+  `buildErrorBody()` or `sanitizeErrorMessage()`.
 - `observability-and-instrumentation` separates the pino logger in `src/` from the console logger
   in `open-sse/`, points at the request ID, OTLP exporter and telemetry summary OmniRoute already
   has, and adds error sanitization, opt-in PII, testing and the `docs/ops/` runbook format. With
@@ -138,8 +140,9 @@ changes point the skills at OmniRoute's existing rules instead of the generic pr
   and lockfile, the npm workspaces, the separate `electron/` project), the `engines.node` range and
   the Next.js docs bundled in `node_modules/next/dist/docs/`.
 - The reference checklists under `observability-and-instrumentation/references/shared/` and
-  `shipping-and-launch/references/shared/` are copied without content changes. The observability
-  checklist is byte-identical. Prettier reformatted the Markdown of the four
+  `shipping-and-launch/references/shared/` are copied without content changes, except that the
+  audit commands in the accessibility and performance checklists use OmniRoute's default port,
+  20128, instead of 3000. The observability checklist is byte-identical. Prettier reformatted the Markdown of the four
   `shipping-and-launch` checklists and the code samples in the performance and security ones; one
   HTML example in the accessibility checklist keeps its upstream form behind a `prettier-ignore`
   comment.

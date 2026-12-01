@@ -1,0 +1,1 @@
+- **fix(skills):** the adapted `shipping-and-launch` checklists run axe, pa11y and Lighthouse against OmniRoute's default port 20128 instead of 3000, and the skill notes that route handlers build error bodies with `buildErrorBody()` or `sanitizeErrorMessage()` ([#8](https://github.com/f9shvjp8fd-design/OmniRoute/pull/8))

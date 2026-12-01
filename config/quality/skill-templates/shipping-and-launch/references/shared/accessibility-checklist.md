@@ -130,8 +130,9 @@ Quick reference for WCAG 2.2 AA conformance. Use `frontend-ui-engineering` while
 
 ```bash
 # Automated audit (versions pinned for repeatable browser-driver behavior)
-npx --yes @axe-core/cli@4.13.0 http://localhost:3000 --exit
-npx --yes pa11y@9.1.1 http://localhost:3000
+# OmniRoute serves on PORT, 20128 by default; add the path of the page you audit
+npx --yes @axe-core/cli@4.13.0 http://localhost:20128 --exit
+npx --yes pa11y@9.1.1 http://localhost:20128
 
 # In browser
 # Chrome DevTools → Lighthouse → Accessibility

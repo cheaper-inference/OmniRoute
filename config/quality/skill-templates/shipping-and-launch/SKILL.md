@@ -244,6 +244,8 @@ app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
 });
 ```
 
+OmniRoute has no Express app and no global error middleware: a Next.js route handler catches its own errors and builds the response with `buildErrorBody()` or `sanitizeErrorMessage()` (Hard Rule #12).
+
 ### Post-Launch Verification
 
 In the first hour after launch:

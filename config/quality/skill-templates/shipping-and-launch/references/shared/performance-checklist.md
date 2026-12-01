@@ -204,8 +204,8 @@ For a shared cache, the same idea needs a distributed lock, or `stale-while-reva
 3. **Test on mid-range Android** — INP issues often only surface on slower hardware; use a real device or DevTools CPU throttling (4×–6× slowdown)
 
 ```bash
-# Lighthouse CLI
-npx lighthouse http://localhost:3000 --output json --output-path ./report.json
+# Lighthouse CLI (OmniRoute serves on PORT, 20128 by default)
+npx lighthouse http://localhost:20128 --output json --output-path ./report.json
 
 # Bundle analysis
 npx webpack-bundle-analyzer stats.json
