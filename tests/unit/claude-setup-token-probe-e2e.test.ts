@@ -14,6 +14,8 @@ import {
 } from "../../src/shared/constants/selfServiceScopes.ts";
 import { clearClaudeHeaderQuota } from "../../src/lib/quota/claudeHeaderQuota.ts";
 import { buildApiKeySelfServiceStatus } from "../../src/lib/usage/apiKeySelfService.ts";
+import { createQuotaRefreshTracker } from "../../src/lib/usage/apiKeySelfServiceAccounts.ts";
+import { createListPriceCache } from "../../src/lib/usage/apiKeySelfServiceListPrice.ts";
 import { probeDueClaudeSetupTokenConnections } from "../../src/lib/oauth/utils/claudeSetupTokenProbe.ts";
 import { createProviderConnection, getProviderConnectionById } from "../../src/lib/db/providers.ts";
 
@@ -93,6 +95,28 @@ function statusDeps() {
       usage: { message: "skipped" },
       cache: {},
     }),
+    getProviderLimitsCache: () => null,
+    quotaRefreshTracker: createQuotaRefreshTracker(),
+    getBudgetWindowTotal: () => 0,
+    getApiKeyUsageLimitStatus: async () => {
+      throw new Error("unexpected usage limit read");
+    },
+    listTokenLimits: () => [],
+    getWindowUsage: () => 0,
+    resetWindowIfElapsed: () => ({ periodStartAt: 0, nextResetAt: 0 }),
+    getKeyQuotaStatus: () => ({
+      enabled: false,
+      limits: { tpmLimit: null, rpmLimit: null, monthlyAmountUsd: null },
+      counters: { tpmUsed: 0, rpmUsed: 0, monthlyAmountUsd: 0 },
+      tpmExceeded: false,
+      rpmExceeded: false,
+      monthlyExceeded: false,
+      windowResetAtIso: "2026-05-29T12:01:00.000Z",
+    }),
+    listApiKeyUsageSlices: () => [],
+    calculateCostDetailed: async () => ({ costUsd: 0, priced: true }),
+    getPricingTable: async () => ({}),
+    listPriceCache: createListPriceCache(),
   };
 }
 

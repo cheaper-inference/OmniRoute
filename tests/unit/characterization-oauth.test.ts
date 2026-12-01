@@ -84,6 +84,7 @@ test("oauth constants (src/lib/oauth/constants/oauth.ts) export exactly this sur
     "ANTIGRAVITY_CONFIG",
     "AWS_REGION_PATTERN",
     "CLAUDE_CONFIG",
+    "CLAUDE_SETUP_TOKEN_OAUTH",
     "CLINE_CONFIG",
     "CODEBUDDY_CN_CONFIG",
     "CODEBUDDY_CN_USER_AGENT",
