@@ -33,6 +33,7 @@ import {
   resolveComboConfig,
   getDefaultComboConfig,
   resolveComboQueueDepth,
+  isComboCooldownWaitEligible,
 } from "../comboConfig.ts";
 import { getHiddenModelsByProvider } from "@/models";
 import * as semaphore from "../rateLimitSemaphore.ts";
@@ -571,6 +572,8 @@ export async function handleRoundRobinCombo({
   const rrLoopSafetyMs =
     rrConfiguredTimeoutMs > 0 ? rrConfiguredTimeoutMs : COMBO_LOOP_SAFETY_TIMEOUT_MS;
   let rrExpired = false;
+  // Aborts an in-flight same-target cooldown wait when the safety deadline fires.
+  const rrDeadline = new AbortController();
   // Same-target retries share one comboCooldownWait budget per request, as in the
   // priority loop (resolveRetryCooldownWait).
   const rrRetryCooldownWait = {
@@ -587,15 +590,27 @@ export async function handleRoundRobinCombo({
   ) => {
     const pinned = await waitOutPinnedRetryCooldown({
       target: retryTarget,
-      settings: resilienceSettings.comboCooldownWait,
+      // The per-combo comboCooldownWaitEnabled:false opt-out applies here too.
+      settings: isComboCooldownWaitEligible(
+        "round-robin",
+        resilienceSettings.comboCooldownWait,
+        config
+      )
+        ? resilienceSettings.comboCooldownWait
+        : undefined,
       cooldownWait: rrRetryCooldownWait,
       allowRateLimitedConnection,
-      signal: signal ?? undefined,
+      signal: signal ? AbortSignal.any([signal, rrDeadline.signal]) : rrDeadline.signal,
       isExpired: () => rrExpired,
+      // The retry still sleeps retryDelayMs before dispatch.
+      graceMs: retryDelayMs,
     });
-    if (pinned.outcome !== "skip") return true;
-    // Abort/expiry keep flowing through this loop's own checks (release behavior); only a
-    // cooldown too long to wait out ends the same-target retries.
+    if (pinned.outcome === "dispatch") return true;
+    // The safety deadline is terminal: never authorize another attempt after it.
+    if (rrExpired) return false;
+    // A client abort keeps flowing through this loop's own checks (release behavior);
+    // a cooldown too long to wait out ends the same-target retries.
+    if (pinned.outcome === "aborted") return true;
     log.info("COMBO-RR", pinned.reason);
     return false;
   };
@@ -606,6 +621,7 @@ export async function handleRoundRobinCombo({
   });
   rrLoopSafetyTimer = setTimeout(() => {
     rrExpired = true;
+    rrDeadline.abort();
     log.warn(
       "COMBO-RR",
       `Round-robin loop exceeded ${rrLoopSafetyMs}ms without a terminal response — force-terminating`
