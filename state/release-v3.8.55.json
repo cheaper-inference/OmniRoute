@@ -2,7 +2,28 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b159",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.55/b159-2d0145fb5bac",
+    "candidateSha": "2d0145fb5bacdf0a81c11fb3e667a487d53f7d07",
+    "baseSha": "cc595e50e1186e5024cd33fe43d7a7ef8b4375dd",
+    "treeSha": "336e2141a8065d695922864725b147cb475751c2",
+    "prs": [
+      {
+        "n": 21901,
+        "head": "5b43770cc24e1a755d6724323dffbe754f5fb7af",
+        "title": "fix(ci,deps): repair the release-v3.8.55 base reds (nightly Bun profile + critical audit advisories)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-01T21:56:06Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-01T21:56:38.635Z",
+    "attempts": 0,
+    "bisect": null,
+    "lane": "base-repair"
+  },
   "baseChecks": [
     {
       "baseSha": "cc595e50e1186e5024cd33fe43d7a7ef8b4375dd",
@@ -97,8 +118,8 @@
     }
   },
   "counters": {
-    "batchSeq": 158,
-    "ciRuns": 165,
+    "batchSeq": 159,
+    "ciRuns": 166,
     "landedPrs": 229,
     "landedBatches": 87,
     "redBatches": 34,
@@ -106,16 +127,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-11-29T22:10:11.258Z",
-      "type": "landed",
-      "batchId": "b105",
-      "prs": [
-        21483
-      ],
-      "sha": "9a5996ee4bd94de31fd2f2745d4fbb22cd75d2d7",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46316173902"
-    },
     {
       "at": "2026-11-29T22:15:17.565Z",
       "type": "batch-started",
@@ -3272,8 +3283,24 @@
       "detail": "batch changed before landing: #21901 head moved to 5b43770cc24e",
       "held": false,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46753631067"
+    },
+    {
+      "at": "2026-12-01T21:56:42.725Z",
+      "type": "batch-started",
+      "batchId": "b159",
+      "prs": [
+        21901
+      ],
+      "sha": "2d0145fb5bacdf0a81c11fb3e667a487d53f7d07",
+      "detail": "1 PR(s) on cc595e50e118; lane base-repair",
+      "labeledAt": {
+        "21901": "2026-12-01T21:56:06Z"
+      },
+      "kind": "root",
+      "lane": "base-repair",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46754300770"
     }
   ],
-  "updatedAt": "2026-12-01T21:52:52.598Z",
+  "updatedAt": "2026-12-01T21:56:44.734Z",
   "batchWindow": 8
 }
