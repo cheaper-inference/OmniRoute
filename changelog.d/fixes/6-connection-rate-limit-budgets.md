@@ -1,0 +1,1 @@
+- **fix(sse):** per-connection RPD, TPM and TPD rate-limit overrides are now enforced; previously only RPM was, and the other three were saved but ignored ([#6](https://github.com/f9shvjp8fd-design/OmniRoute/pull/6))
