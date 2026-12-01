@@ -8,7 +8,17 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import Database from "better-sqlite3";
+import type BetterSqlite3 from "better-sqlite3";
+import {
+  BETTER_SQLITE3_SKIP_REASON,
+  betterSqlite3Available,
+} from "./_helpers/betterSqlite3Availability.ts";
+
+const canUseBetterSqlite3 = betterSqlite3Available();
+const skip = canUseBetterSqlite3 ? false : BETTER_SQLITE3_SKIP_REASON;
+const Database = canUseBetterSqlite3
+  ? ((await import("better-sqlite3")).default as typeof BetterSqlite3)
+  : (null as unknown as typeof BetterSqlite3);
 
 const source = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../src/lib/db/migrations");
 const files = [
@@ -22,12 +32,17 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-downstream-slots-")
 for (const file of files) fs.copyFileSync(path.join(source, file), path.join(dir, file));
 const previous = process.env.OMNIROUTE_MIGRATIONS_DIR;
 process.env.OMNIROUTE_MIGRATIONS_DIR = dir;
-const { runMigrations } = await import("../../src/lib/db/migrationRunner.ts");
+// The fast test runner shares a module cache. Read the fixture directory through
+// a fresh instance, then restore the environment before other test files load.
+const runnerUrl = new URL("../../src/lib/db/migrationRunner.ts", import.meta.url).href;
+const { runMigrations } = (await import(
+  `${runnerUrl}?test=${Date.now()}-${Math.random().toString(16).slice(2)}`
+)) as typeof import("../../src/lib/db/migrationRunner.ts");
+if (previous === undefined) delete process.env.OMNIROUTE_MIGRATIONS_DIR;
+else process.env.OMNIROUTE_MIGRATIONS_DIR = previous;
 
 test.after(() => {
-  fs.rmSync(dir, { recursive: true, force: true });
-  if (previous === undefined) delete process.env.OMNIROUTE_MIGRATIONS_DIR;
-  else process.env.OMNIROUTE_MIGRATIONS_DIR = previous;
+  fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
 for (const [preferredVersion, timingVersion] of [
@@ -36,7 +51,7 @@ for (const [preferredVersion, timingVersion] of [
   ["194", "900"],
 ]) {
   for (const completeTiming of [true, false]) {
-    test(`reclaims downstream slots ${preferredVersion}/${timingVersion} (complete timing: ${completeTiming})`, () => {
+    test(`reclaims downstream slots ${preferredVersion}/${timingVersion} (complete timing: ${completeTiming})`, { skip }, () => {
       const db = new Database(":memory:");
       try {
         db.exec(`
@@ -62,7 +77,7 @@ for (const [preferredVersion, timingVersion] of [
         record.run(timingVersion, "proxy_logs_attempt_timing");
 
         // Synthetic fixture intentionally contains only the five relevant SQL files.
-        assert.equal(runMigrations(db, { isNewDb: true }), files.length);
+        assert.equal(runMigrations(db as never, { isNewDb: true }), files.length);
 
         const canonical = db.prepare("SELECT name FROM _omniroute_migrations WHERE version = ?");
         for (const file of files) {
@@ -89,7 +104,7 @@ for (const [preferredVersion, timingVersion] of [
         );
         assert.deepEqual(db.prepare("SELECT queue_wait_ms FROM call_logs").get(), { queue_wait_ms: null });
         assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE name = 'log_export_destinations'").get());
-        assert.equal(runMigrations(db, { isNewDb: true }), 0, "second startup must be idempotent");
+        assert.equal(runMigrations(db as never, { isNewDb: true }), 0, "second startup must be idempotent");
       } finally {
         db.close();
       }
