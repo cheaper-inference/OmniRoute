@@ -46,9 +46,9 @@ export const clientPluginLibraryRequest = z.strictObject({
   client: clientInstructionsId.optional(),
 });
 
-function pluginId({ client, name }: NativePlugin): string {
+function pluginId({ client, name }: NativePlugin, occurrence?: number): string {
   return createHash("sha256")
-    .update(JSON.stringify([client, name]))
+    .update(JSON.stringify(occurrence === undefined ? [client, name] : [client, name, occurrence]))
     .digest("hex");
 }
 
@@ -67,12 +67,12 @@ function readLibraryIndex() {
 
 type NativeState = Awaited<ReturnType<typeof getClientPlugins>>[number];
 
-async function discover() {
-  const native = new Map<string, NativePlugin & { state: NativeState }>();
+async function discover(selectedClients: readonly Client[], readPlugins: typeof getClientPlugins) {
+  const native = new Map<string, NativePlugin & { state: NativeState; ambiguous?: true }>();
   const errors: Partial<Record<Client, string>> = {};
-  const results = await Promise.allSettled(clients.map((client) => getClientPlugins(client)));
+  const results = await Promise.allSettled(selectedClients.map((client) => readPlugins(client)));
   for (const [index, result] of results.entries()) {
-    const client = clients[index];
+    const client = selectedClients[index];
     if (result.status === "rejected") {
       errors[client] = "Could not read native plugin settings.";
       continue;
@@ -81,10 +81,17 @@ async function discover() {
     for (const state of result.value) {
       counts.set(state.name, (counts.get(state.name) ?? 0) + 1);
     }
+    const occurrences = new Map<string, number>();
     for (const state of result.value) {
       const plugin = nativePlugin.safeParse({ client, name: state.name });
-      if (!plugin.success || counts.get(state.name) !== 1) {
+      if (!plugin.success) {
         errors[client] = "Some native plugin identifiers could not be read unambiguously.";
+        continue;
+      }
+      if (counts.get(state.name) !== 1) {
+        const occurrence = (occurrences.get(state.name) ?? 0) + 1;
+        occurrences.set(state.name, occurrence);
+        native.set(pluginId(plugin.data, occurrence), { ...plugin.data, state, ambiguous: true });
         continue;
       }
       native.set(pluginId(plugin.data), { ...plugin.data, state });
@@ -105,9 +112,20 @@ type ClientAssignment = {
 function describeClient(
   plugin: NativePlugin,
   state: NativeState | undefined,
-  managed: boolean
+  managed: boolean,
+  ambiguous?: true
 ): ClientAssignment {
   const enabled = state?.enabled === true;
+  if (ambiguous) {
+    return {
+      enabled,
+      canEnable: false,
+      canDisable: false,
+      canUpdate: false,
+      canUninstall: false,
+      reason: "Multiple native plugins share this name. Changes require the native plugin manager.",
+    };
+  }
   const canToggle = !!state?.canToggle && typeof state.enabled === "boolean";
   const canUpdate = managed && !!state?.canUpdate;
   const canUninstall =
@@ -126,20 +144,40 @@ function describeClient(
   };
 }
 
-export async function getClientPluginLibrary() {
-  const { native, errors } = await discover();
+export async function getClientPluginLibrary(
+  selectedClients: readonly Client[] = clients,
+  readPlugins = getClientPlugins
+) {
+  const { native, errors } = await discover([...new Set(selectedClients)], readPlugins);
   const index = readLibraryIndex();
-  const managed = new Map(index.entries.map((plugin) => [pluginId(plugin), plugin]));
+  const managed = new Map(
+    index.entries
+      .filter((plugin) => selectedClients.includes(plugin.client))
+      .map((plugin) => [pluginId(plugin), plugin])
+  );
   const all = new Map<string, NativePlugin>([...managed, ...native]);
-  const items = [...all].map(([id, plugin]) => ({
-    id,
-    name: plugin.name,
-    sourceClient: plugin.client,
-    managed: managed.has(id),
-    clients: {
-      [plugin.client]: describeClient(plugin, native.get(id)?.state, managed.has(id)),
-    } as Partial<Record<Client, ClientAssignment>>,
-  }));
+  for (const plugin of native.values()) {
+    if (plugin.ambiguous) all.delete(pluginId(plugin));
+  }
+  const items = [...all].map(([id, plugin]) => {
+    const discovered = native.get(id);
+    const state = discovered?.state;
+    const isManaged = managed.has(discovered?.ambiguous ? pluginId(plugin) : id);
+    return {
+      id,
+      name: plugin.name,
+      sourceClient: plugin.client,
+      source: state?.source,
+      nativeStatus: state?.nativeStatus,
+      description: state?.description,
+      version: state?.version,
+      ambiguous: discovered?.ambiguous,
+      managed: isManaged,
+      clients: {
+        [plugin.client]: describeClient(plugin, state, isManaged, discovered?.ambiguous),
+      } as Partial<Record<Client, ClientAssignment>>,
+    };
+  });
   items.sort(
     (a, b) => a.name.localeCompare(b.name) || a.sourceClient.localeCompare(b.sourceClient)
   );
@@ -195,9 +233,15 @@ async function changeNativePlugin(
   if (!state) return "The native client does not support changing this plugin.";
 }
 
-export async function changeClientPluginLibrary(input: z.infer<typeof clientPluginLibraryRequest>) {
+export async function changeClientPluginLibrary(
+  input: z.infer<typeof clientPluginLibraryRequest>,
+  selectedClients?: readonly Client[],
+  readPlugins = getClientPlugins
+) {
   const { action, ids, client } = clientPluginLibraryRequest.parse(input);
-  const { native } = await discover();
+  const scope = selectedClients ? [...new Set(selectedClients)] : clients;
+  const targets = client ? scope.filter((target) => target === client) : scope;
+  const { native } = await discover(targets, readPlugins);
   const index = readLibraryIndex();
   const managed = new Map(index.entries.map((plugin) => [pluginId(plugin), plugin]));
   const results: Array<{ id: string; ok: boolean; error?: string }> = [];
@@ -207,6 +251,10 @@ export async function changeClientPluginLibrary(input: z.infer<typeof clientPlug
     const plugin = native.get(id);
     if (!plugin || (client && plugin.client !== client)) {
       results.push({ id, ok: false, error: "Plugin is unavailable for the selected client." });
+      continue;
+    }
+    if (plugin.ambiguous) {
+      results.push({ id, ok: false, error: "Multiple native plugins share this name." });
       continue;
     }
     try {
@@ -232,5 +280,5 @@ export async function changeClientPluginLibrary(input: z.infer<typeof clientPlug
     if (readPrivateConfigFile(index.file) !== content)
       throw new Error("Could not verify the saved plugin library index");
   }
-  return { results, ...(await getClientPluginLibrary()) };
+  return { results, ...(await getClientPluginLibrary(scope, readPlugins)) };
 }

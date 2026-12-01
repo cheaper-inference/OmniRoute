@@ -136,8 +136,8 @@ function readSource(client: Client): { file: string; source: string | null } {
   }
   const override = process.env.CODEBUDDY_CONFIG_DIR?.trim();
   const directory = path.resolve(override || path.join(home, ".codebuddy"));
-  const preferred = path.join(directory, ".mcp.json");
-  const candidates = [preferred, path.join(directory, "mcp.json")];
+  const preferred = path.join(directory, "mcp.json");
+  const candidates = [preferred, path.join(directory, ".mcp.json")];
   candidates.push(path.join(override ? directory : home, ".codebuddy.json"));
   for (const file of candidates) {
     const source = readOptional(file);
@@ -198,7 +198,7 @@ function readDocument(client: Client, source: string | null): Mapping {
   }
 }
 
-function transportOf(entry: Mapping): Transport {
+function transportOf(entry: Mapping, codeBuddyIde: boolean): Transport {
   const declared = entry.type ?? entry.transport;
   if (
     typeof entry.command === "string" &&
@@ -212,14 +212,15 @@ function transportOf(entry: Mapping): Transport {
     (declared === undefined ||
       declared === "http" ||
       declared === "sse" ||
+      (codeBuddyIde && declared === "streamableHttp") ||
       declared === "streamable-http")
   )
     return "http";
   return "unknown";
 }
 
-function editableConnection(entry: Mapping) {
-  const transport = transportOf(entry);
+function editableConnection(entry: Mapping, codeBuddyIde: boolean) {
+  const transport = transportOf(entry, codeBuddyIde);
   return clientMcpPortableServer.safeParse(
     transport === "stdio"
       ? { transport, command: entry.command, args: entry.args }
@@ -252,6 +253,7 @@ function readBackup(file: string, source: string | null): z.infer<typeof backupS
 
 function readState(client: Client) {
   const { file, source } = readSource(client);
+  const codeBuddyIde = client === "codebuddy" && path.basename(file) === "mcp.json";
   const document = readDocument(client, source);
   const section = client === "codex" || client === "hermes" ? "mcp_servers" : "mcpServers";
   const entries = Object.hasOwn(document, section) ? mapping(document[section]) : {};
@@ -264,9 +266,12 @@ function readState(client: Client) {
     const entry = mapping(value);
     return {
       name,
-      transport: transportOf(entry),
-      enabled: entry.enabled !== false && !disabled.includes(name),
-      canEdit: clientMcpName.safeParse(name).success && editableConnection(entry).success,
+      transport: transportOf(entry, codeBuddyIde),
+      enabled: codeBuddyIde
+        ? entry.disabled !== true
+        : entry.enabled !== false && !disabled.includes(name),
+      canEdit:
+        clientMcpName.safeParse(name).success && editableConnection(entry, codeBuddyIde).success,
       canToggle: client !== "codex" || toggleSections?.has(name) === true,
     };
   });
@@ -280,9 +285,9 @@ function readState(client: Client) {
     revision,
     servers,
     canRestore: backup !== null,
-    canToggle: client !== "codebuddy",
+    canToggle: client !== "codebuddy" || codeBuddyIde,
   };
-  return { view, file, source, document, section, entries, backup };
+  return { view, file, source, document, section, entries, backup, codeBuddyIde };
 }
 
 export function listClientMcp(client: Client) {
@@ -294,7 +299,7 @@ export function getClientMcpConnection(client: Client, name: string) {
   if (!Object.hasOwn(state.entries, name)) {
     throw new ClientMcpError("MCP server does not exist", 404);
   }
-  const connection = editableConnection(mapping(state.entries[name]));
+  const connection = editableConnection(mapping(state.entries[name]), state.codeBuddyIde);
   if (!connection.success) {
     throw new ClientMcpError("MCP connection cannot be edited in the dashboard", 422);
   }
@@ -306,8 +311,10 @@ export function readClientMcpEntries(client: Client) {
   return {
     file: state.file,
     revision: state.view.revision,
+    codeBuddyIde: state.codeBuddyIde,
     entries: state.view.servers.map((entry) => ({
       ...entry,
+      codeBuddyIde: state.codeBuddyIde,
       definition: mapping(state.entries[entry.name]),
     })),
   };
@@ -356,7 +363,10 @@ function renderEdit(
   const source = state.source ?? "";
   if (client === "codex") return editToml(source, name, original, next);
   if (client === "hermes") {
-    const doc = parseDocument(source || "{}", { version: "1.1", uniqueKeys: true });
+    const doc = parseDocument(source, { version: "1.1", uniqueKeys: true });
+    // YAML 1.1 setIn creates an ordered map for a missing parent.
+    if (!doc.contents) doc.contents = doc.createNode({});
+    if (!doc.has(state.section)) doc.set(state.section, doc.createNode({}));
     for (const change of changes) {
       if (change.value === undefined) doc.deleteIn(change.path);
       else doc.setIn(change.path, change.value);
@@ -463,12 +473,17 @@ function editTomlEnabled(source: string, key: string, enabled: boolean): string 
 type PortableServer = z.infer<typeof clientMcpPortableServer>;
 type MembershipChange = { name: string; enabled: boolean; install?: PortableServer };
 
-export function nativeMcpDefinition(client: Client, server: PortableServer): Mapping {
+export function nativeMcpDefinition(
+  client: Client,
+  server: PortableServer,
+  codeBuddyIde = false
+): Mapping {
   const definition =
     server.transport === "stdio"
       ? { command: server.command, args: server.args ?? [] }
       : { url: server.url };
-  return client === "codebuddy" ? { ...definition, type: server.transport } : definition;
+  const type = codeBuddyIde && server.transport === "http" ? "streamableHttp" : server.transport;
+  return client === "codebuddy" ? { ...definition, type } : definition;
 }
 
 function readWritableState(client: Client, revision: string) {
@@ -515,13 +530,22 @@ function changeCodebuddyMarkers(
 function membershipDefinition(
   client: Client,
   operation: MembershipChange,
-  current: Mapping | undefined
+  current: Mapping | undefined,
+  codeBuddyIde: boolean
 ) {
   if (operation.install) {
     if (current) throw new ClientMcpError("MCP server name is already occupied", 409);
-    return nativeMcpDefinition(client, operation.install);
+    const definition = nativeMcpDefinition(client, operation.install, codeBuddyIde);
+    return codeBuddyIde && !operation.enabled ? { ...definition, disabled: true } : definition;
   }
   if (!current) throw new ClientMcpError("Native MCP server is missing", 409);
+  if (codeBuddyIde) {
+    if (Object.hasOwn(current, "disabled") && typeof current.disabled !== "boolean")
+      invalidConfig();
+    if ((current.disabled === true) === operation.enabled)
+      return { ...current, disabled: !operation.enabled };
+    return;
+  }
   if (client !== "codebuddy" && (current.enabled !== false) !== operation.enabled)
     return { ...current, enabled: operation.enabled };
 }
@@ -532,14 +556,23 @@ function projectMembership(state: ReturnType<typeof readState>, operations: Memb
   const entries = { ...state.entries };
   const disabledNames =
     client === "codebuddy" ? codebuddyDisabledNames(state.document.disabledMcpServers) : [];
+  const writeLegacyMarkers =
+    client === "codebuddy" &&
+    (!state.codeBuddyIde || state.document.disabledMcpServers !== undefined);
   const jsonChanges: Change[] = [];
   const markerChanges: Change[] = [];
   for (const operation of operations) {
     const key = clientMcpName.parse(operation.name);
     const current = Object.hasOwn(entries, key) ? mapping(entries[key]) : undefined;
-    const next = membershipDefinition(client, operation, current);
-    if (client === "codebuddy")
-      changeCodebuddyMarkers(disabledNames, markerChanges, key, operation, current);
+    const next = membershipDefinition(client, operation, current, state.codeBuddyIde);
+    if (writeLegacyMarkers)
+      changeCodebuddyMarkers(
+        disabledNames,
+        markerChanges,
+        key,
+        operation,
+        state.codeBuddyIde ? undefined : current
+      );
     if (!next) continue;
 
     entries[key] = next;
@@ -550,8 +583,9 @@ function projectMembership(state: ReturnType<typeof readState>, operations: Memb
       continue;
     }
     const path = [state.section, key];
+    const stateKey = state.codeBuddyIde ? "disabled" : "enabled";
     jsonChanges.push(
-      current ? { path: [...path, "enabled"], value: operation.enabled } : { path, value: next }
+      current ? { path: [...path, stateKey], value: next[stateKey] } : { path, value: next }
     );
   }
   return { edited, entries, disabledNames, jsonChanges, markerChanges };
@@ -603,9 +637,9 @@ function mutationEdit(
       changes: [{ path: [...entryPath, "enabled"], value: input.enabled }],
     };
   }
-  if (original && transportOf(original) !== input.server.transport)
+  if (original && transportOf(original, state.codeBuddyIde) !== input.server.transport)
     throw new ClientMcpError("Changing the transport requires removing and adding the server", 422);
-  const fields = nativeMcpDefinition(input.client, input.server);
+  const fields = nativeMcpDefinition(input.client, input.server, state.codeBuddyIde);
   if (original) {
     delete fields.type;
     if (input.server.transport === "stdio" && input.server.args === undefined) delete fields.args;
@@ -635,6 +669,8 @@ export function mutateClientMcp(input: Mutation) {
       input.action === "add" ? "MCP server already exists" : "MCP server does not exist",
       409
     );
+  if (input.action === "toggle" && state.codeBuddyIde)
+    return setClientMcpMembership(input.client, input.revision, [{ name, enabled: input.enabled }]);
   const { next, changes } = mutationEdit(state, input, original);
   const wanted = { ...state.entries };
   if (next) wanted[name] = next;

@@ -3757,6 +3757,7 @@
     "codexKeepOfficialLoginHint": "Keep the current ChatGPT sign-in when applying routing settings, switching saved profiles, or resetting routing. Local OmniRoute uses the OMNIROUTE_API_KEY environment variable.",
     "codexModelCatalogHint": "Writes ~/.codex/omniroute-models.json from your installed Codex's own model catalog (about 60 KB per model). Re-apply after upgrading Codex.",
     "codexCatalogWarning": "Codex's /model picker was not updated: OmniRoute could not read the installed Codex model catalog.",
+    "codexExternalRoutingProtected": "Codex uses a separate local gateway and model catalog. This form saves only the reasoning effort.",
     "codexContextWindow": "Context window",
     "codexContextWindowDefault": "Model default",
     "codexContextWindowHint": "A custom window updates the Codex model catalog for the selected model.",
@@ -14545,6 +14546,8 @@
     }
   },
   "clientManagement": {
+    "loadingHermesPlugins": "Loading Hermes plugins…",
+    "ambiguousPlugin": "Read-only · Duplicate name",
     "title": "Manage clients",
     "description": "Global instructions, MCP servers, skills, plugins and configuration for your local clients.",
     "clientLabel": "Client",

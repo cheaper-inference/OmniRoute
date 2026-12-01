@@ -14,6 +14,7 @@ const DATA_DIR = path.join(TEST_ROOT, "data");
 const BIN_DIR = path.join(TEST_ROOT, "bin");
 const CODEX_DIR = path.join(TEST_HOME, ".codex");
 const CONFIG_PATH = path.join(CODEX_DIR, "config.toml");
+const AUTH_PATH = path.join(CODEX_DIR, "auth.json");
 const CATALOG_PATH = path.join(CODEX_DIR, "omniroute-models.json");
 const BUNDLED_PATH = path.join(TEST_ROOT, "bundled.json");
 const SEEN_CODEX_HOME = path.join(TEST_ROOT, "seen-codex-home.txt");
@@ -21,6 +22,7 @@ const SEEN_DAEMON_RESTART = path.join(TEST_ROOT, "seen-daemon-restart.txt");
 const commandExtension = process.platform === "win32" ? ".cmd" : "";
 const FAKE_CODEX_OK = path.join(BIN_DIR, "codex-ok" + commandExtension);
 const FAKE_CODEX_BROKEN = path.join(BIN_DIR, "codex-broken" + commandExtension);
+const tomlPath = (file: string) => file.replaceAll("\\", "/");
 
 const saved = {
   homedir: os.homedir,
@@ -85,12 +87,16 @@ switch (action) {
 }
 `
   );
-  await fs.writeFile(FAKE_CODEX_OK, '@node "%~dp0codex-fixture.cjs" %*\r\n');
+  await fs.writeFile(
+    FAKE_CODEX_OK,
+    '@if "%1"=="--version" (echo codex-cli 0.160.0 & exit /b 0)\r\n@node "%~dp0codex-fixture.cjs" %*\r\n'
+  );
   await fs.writeFile(FAKE_CODEX_BROKEN, "@exit /b 1\r\n");
 } else {
   await fs.writeFile(
     FAKE_CODEX_OK,
     `#!/bin/sh
+if [ "$1" = "--version" ]; then echo 'codex-cli 0.160.0'; exit 0; fi
 case "$1 $2 $3" in
   "debug models --bundled")
     printf '%s' "$CODEX_HOME" > '${SEEN_CODEX_HOME}'
@@ -122,19 +128,22 @@ const authCookie = async (): Promise<string> => {
   return `auth_token=${token}`;
 };
 
-const post = async (body: Record<string, unknown>) =>
+const postBody = async (body: Record<string, unknown>) =>
   route.POST(
     new Request("http://localhost/api/cli-tools/codex-settings", {
       method: "POST",
       headers: { cookie: await authCookie(), "Content-Type": "application/json" },
-      body: JSON.stringify({
-        baseUrl: "http://localhost:20128/v1",
-        apiKey: "sk-test-only",
-        model: "cx/gpt-5.5",
-        ...body,
-      }),
+      body: JSON.stringify(body),
     })
   );
+
+const post = (body: Record<string, unknown>) =>
+  postBody({
+    baseUrl: "http://localhost:20128/v1",
+    apiKey: "sk-test-only",
+    model: "cx/gpt-5.5",
+    ...body,
+  });
 
 const reset = async () =>
   route.DELETE(
@@ -143,6 +152,18 @@ const reset = async () =>
       headers: { cookie: await authCookie() },
     })
   );
+
+const status = async () => {
+  const response = await route.GET(
+    new Request("http://localhost/api/cli-tools/codex-settings", {
+      headers: { cookie: await authCookie() },
+    })
+  );
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.runnable, true, result.reason);
+  return result;
+};
 
 const exists = async (filePath: string) =>
   fs.access(filePath).then(
@@ -344,4 +365,123 @@ test("DELETE removes the catalog key and file only when the key points to OmniRo
   );
   assert.equal((await reset()).status, 200);
   assert.equal(parse(await fs.readFile(CONFIG_PATH, "utf8")).model_catalog_json, userCatalog);
+});
+
+const nativeCatalog = path.join(TEST_ROOT, "native-catalog.json");
+const nativeAuth = '{\r\n  "auth_mode": "chatgpt", "tokens": {}\r\n}\r\n';
+const seedNativeRouting = async () => {
+  await freshCodexDir();
+  process.env.CLI_CODEX_BIN = FAKE_CODEX_OK;
+  await fs.mkdir(CODEX_DIR, { recursive: true });
+  await fs.writeFile(nativeCatalog, '{"models":[]}');
+  const config = [
+    'model_provider = "openai"',
+    'openai_base_url = "http://[::1]:30128/custom/v1"',
+    'model = "native/default"',
+    "model_reasoning_effort = 'medium'",
+    `model_catalog_json = "${tomlPath(nativeCatalog)}"`,
+    "",
+    "[notice.model_migrations]",
+    '"native/old" = "native/default"',
+    "",
+    "[profiles.alternate]",
+    'model_reasoning_effort = "low"',
+    "",
+  ].join("\n");
+  await fs.writeFile(CONFIG_PATH, config);
+  await fs.writeFile(AUTH_PATH, nativeAuth);
+  return config;
+};
+
+test("GET reports an external native route and effective official login", async () => {
+  await seedNativeRouting();
+  const result = await status();
+  assert.equal(result.externalRoutingProtected, true);
+  assert.equal(result.keepOfficialLogin, true);
+  assert.equal(result.reasoningEffort, "medium");
+});
+
+test("POST saves protected reasoning without the dashboard route fields", async () => {
+  const before = parse(await seedNativeRouting());
+  const response = await postBody({ externalRoutingProtected: true, reasoningEffort: "high" });
+  assert.equal(response.status, 200);
+  before.model_reasoning_effort = "high";
+  assert.deepEqual(parse(await fs.readFile(CONFIG_PATH, "utf8")), before);
+  assert.deepEqual(await fs.readFile(AUTH_PATH), Buffer.from(nativeAuth));
+  assert.equal((await status()).reasoningEffort, "high");
+  const omitted = await postBody({ externalRoutingProtected: true });
+  assert.equal(omitted.status, 400);
+  assert.equal((await status()).reasoningEffort, "high");
+});
+
+test("POST refuses a stale protection flag after the active profile changes", async () => {
+  const config = await seedNativeRouting();
+  assert.equal((await status()).externalRoutingProtected, true);
+  const changed = config.replace("http://[::1]:30128", "https://example.test");
+  await fs.writeFile(CONFIG_PATH, changed);
+  const response = await postBody({ externalRoutingProtected: true, reasoningEffort: "high" });
+  assert.equal(response.status, 409);
+  assert.equal(await fs.readFile(CONFIG_PATH, "utf8"), changed);
+  assert.deepEqual(await fs.readFile(AUTH_PATH), Buffer.from(nativeAuth));
+});
+
+test("POST and DELETE refuse a config that becomes protected during backup", async (t) => {
+  const config = await seedNativeRouting();
+  const unprotected = config.replace("http://[::1]:30128", "https://example.test");
+  const copyFile = fs.copyFile;
+  t.mock.method(fs, "copyFile", async (...args: Parameters<typeof copyFile>) => {
+    await copyFile(...args);
+    if (args[0] === CONFIG_PATH) await fs.writeFile(CONFIG_PATH, config);
+  });
+  for (const change of [() => post({ keepOfficialLogin: false }), reset]) {
+    await fs.writeFile(CONFIG_PATH, unprotected);
+    assert.equal((await change()).status, 409);
+    assert.equal(await fs.readFile(CONFIG_PATH, "utf8"), config);
+    assert.deepEqual(await fs.readFile(AUTH_PATH), Buffer.from(nativeAuth));
+  }
+});
+
+test("POST changes only reasoning effort on a native route with an external catalog", async () => {
+  const before = parse(await seedNativeRouting());
+  for (const keepOfficialLogin of [false, true]) {
+    const reasoningEffort = keepOfficialLogin ? "low" : "high";
+    const response = await post({
+      baseUrl: "https://example.test/v1",
+      keepOfficialLogin,
+      reasoningEffort,
+      modelCatalog: true,
+      modelMappings: { "native/old": "another/model" },
+    });
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).externalRoutingProtected, true);
+    before.model_reasoning_effort = reasoningEffort;
+    assert.deepEqual(parse(await fs.readFile(CONFIG_PATH, "utf8")), before);
+    assert.deepEqual(await fs.readFile(AUTH_PATH), Buffer.from(nativeAuth));
+    assert.equal(await fs.readFile(nativeCatalog, "utf8"), '{"models":[]}');
+    assert.equal(await exists(CATALOG_PATH), false);
+    assert.equal(await exists(SEEN_CODEX_HOME), false);
+  }
+  assert.equal((await post({ keepOfficialLogin: false })).status, 200);
+  assert.equal(parse(await fs.readFile(CONFIG_PATH, "utf8")).model_reasoning_effort, "low");
+  assert.equal((await post({ reasoningEffort: "none" })).status, 200);
+  assert.equal(parse(await fs.readFile(CONFIG_PATH, "utf8")).model_reasoning_effort, undefined);
+  const savedConfig = await fs.readFile(CONFIG_PATH, "utf8");
+  assert.equal((await post({ reasoningEffort: "unsupported" })).status, 400);
+  assert.equal(await fs.readFile(CONFIG_PATH, "utf8"), savedConfig);
+});
+
+test("DELETE refuses to reset a native route with an external catalog", async () => {
+  const config = await seedNativeRouting();
+  assert.equal((await reset()).status, 409);
+  assert.equal(await fs.readFile(CONFIG_PATH, "utf8"), config);
+  assert.deepEqual(await fs.readFile(AUTH_PATH), Buffer.from(nativeAuth));
+  assert.equal(await fs.readFile(nativeCatalog, "utf8"), '{"models":[]}');
+});
+
+test("GET leaves native remote routing and the dashboard catalog unprotected", async () => {
+  const config = await seedNativeRouting();
+  await fs.writeFile(CONFIG_PATH, config.replace("http://[::1]:30128", "https://example.test"));
+  assert.equal((await status()).externalRoutingProtected, false);
+  await fs.writeFile(CONFIG_PATH, config.replace(tomlPath(nativeCatalog), tomlPath(CATALOG_PATH)));
+  assert.equal((await status()).externalRoutingProtected, false);
 });

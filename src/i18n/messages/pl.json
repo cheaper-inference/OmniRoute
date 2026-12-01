@@ -3733,6 +3733,7 @@
     "codexModelCatalog": "Pokaż modele OmniRoute w selektorze /model w Codex",
     "codexModelCatalogHint": "Zapisuje ~/.codex/omniroute-models.json na podstawie własnego katalogu modeli zainstalowanego Codex (około 60 KB na model). Zastosuj ponownie po aktualizacji Codex.",
     "codexCatalogWarning": "Selektor /model w Codex nie został zaktualizowany: OmniRoute nie mógł odczytać katalogu modeli zainstalowanego Codex.",
+    "codexExternalRoutingProtected": "Codex używa osobnej lokalnej bramki i katalogu modeli. Ten formularz zapisuje tylko poziom rozumowania.",
     "codexContextWindow": "Okno kontekstowe",
     "codexContextWindowDefault": "Domyślny model",
     "codexContextWindowHint": "Niestandardowe okno aktualizuje katalog modeli Codex dla wybranego modelu.",
@@ -14512,6 +14513,10 @@
       "noActiveProvidersDesc": "Przejdź do Providers, aby połączyć co najmniej 1 provider przed konfiguracją CLI.",
       "openProviders": "Otwórz Providers →"
     }
+  },
+  "clientManagement": {
+    "loadingHermesPlugins": "Wczytywanie pluginów Hermesa…",
+    "ambiguousPlugin": "Tylko odczyt · Powielona nazwa"
   },
   "cliCode": {
     "pageSubtitle": "Narzędzia Code kierujące do OmniRoute",

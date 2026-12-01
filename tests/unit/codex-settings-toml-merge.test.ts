@@ -11,9 +11,10 @@ import path from "node:path";
 import { SignJWT } from "jose";
 import { parse } from "smol-toml";
 
-const TEST_HOME = path.join(os.tmpdir(), `omniroute-codex-toml-merge-${process.pid}-${Date.now()}`);
+const TEST_ROOT = path.join(os.tmpdir(), `omniroute-codex-toml-merge-${process.pid}-${Date.now()}`);
+const TEST_HOME = path.join(TEST_ROOT, "home");
 const CONFIG_PATH = path.join(TEST_HOME, ".codex", "config.toml");
-const DATA_DIR = path.join(TEST_HOME, "data");
+const DATA_DIR = path.join(TEST_ROOT, "data");
 const originalHome = os.homedir;
 const originalCodexHome = process.env.CODEX_HOME;
 const originalJwtSecret = process.env.JWT_SECRET;
@@ -95,7 +96,7 @@ test.after(async () => {
   os.homedir = originalHome;
   if (originalCodexHome === undefined) delete process.env.CODEX_HOME;
   else process.env.CODEX_HOME = originalCodexHome;
-  await fs.rm(TEST_HOME, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  await fs.rm(TEST_ROOT, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   if (originalJwtSecret === undefined) delete process.env.JWT_SECRET;
   else process.env.JWT_SECRET = originalJwtSecret;
   if (originalWriteFlag === undefined) delete process.env.CLI_ALLOW_CONFIG_WRITES;

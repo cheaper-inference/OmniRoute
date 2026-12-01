@@ -23,6 +23,10 @@ type Item = {
   managed: boolean;
   shared?: boolean;
   sourceClient?: string;
+  source?: string;
+  version?: string;
+  nativeStatus?: string;
+  ambiguous?: boolean;
   clients: Partial<Record<string, Assignment>>;
 };
 type Library = {
@@ -57,22 +61,68 @@ async function readLibrary(endpoint: string, init?: RequestInit): Promise<Librar
   return data;
 }
 
+function mergePluginScope(
+  previous: Library | undefined,
+  part: Library,
+  scope: ReadonlySet<string>
+) {
+  const outside = (client?: string) => !client || !scope.has(client);
+  return {
+    results: part.results ?? previous?.results,
+    items: [
+      ...(previous?.items ?? []).filter(({ sourceClient }) => outside(sourceClient)),
+      ...part.items,
+    ],
+    errors: {
+      ...Object.fromEntries(
+        Object.entries(previous?.errors ?? {}).filter(([client]) => outside(client))
+      ),
+      ...part.errors,
+    },
+  };
+}
+
+const clientFilter = (clients: Iterable<string>) =>
+  new URLSearchParams([...clients].map((id) => ["client", id]));
+
 function useLibrary(
   resource: Resource,
+  clientIds: string,
   refresh: number,
   onChange: (action: Action, result: Library) => void
 ) {
   const [library, setLibrary] = useState<Library>();
   const [busy, setBusy] = useState(true);
+  const splitPlugins = resource === "plugins" && clientIds.split(",").includes("hermes");
+  const [hermesLoading, setHermesLoading] = useState(splitPlugins);
   const [error, setError] = useState("");
   const endpoint = endpoints[resource];
 
   useEffect(() => {
     const controller = new AbortController();
-    readLibrary(endpoint, { signal: controller.signal })
+    const options = { signal: controller.signal };
+    const scope = new Set(clientIds.split(",").filter((id) => id !== "hermes"));
+    if (splitPlugins) {
+      const hermes = new Set(["hermes"]);
+      void readLibrary(`${endpoint}?client=hermes`, options)
+        .catch((error: unknown) => ({ items: [], errors: { hermes: String(error) } }))
+        .then((result) => {
+          if (controller.signal.aborted) return;
+          setLibrary((previous) => mergePluginScope(previous, result, hermes));
+          setHermesLoading(false);
+        });
+    }
+    const main = splitPlugins
+      ? scope.size
+        ? readLibrary(`${endpoint}?${clientFilter(scope)}`, options)
+        : Promise.resolve({ items: [] })
+      : readLibrary(endpoint, options);
+    void main
       .then((result) => {
         if (controller.signal.aborted) return;
-        setLibrary(result);
+        setLibrary((previous) =>
+          splitPlugins ? mergePluginScope(previous, result, scope) : result
+        );
         setError("");
       })
       .catch((error: unknown) => {
@@ -82,18 +132,28 @@ function useLibrary(
         if (!controller.signal.aborted) setBusy(false);
       });
     return () => controller.abort();
-  }, [endpoint, refresh]);
+  }, [endpoint, refresh, clientIds, splitPlugins]);
 
   async function change(action: Action, target: Item[], client?: string) {
     setBusy(true);
     setError("");
     try {
-      const result = await readLibrary(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, ids: target.map(({ id }) => id), client }),
-      });
-      setLibrary(result);
+      const scope = new Set(
+        resource !== "plugins"
+          ? []
+          : client
+            ? [client]
+            : target.flatMap(({ sourceClient }) => (sourceClient ? [sourceClient] : []))
+      );
+      const result = await readLibrary(
+        scope.size ? `${endpoint}?${clientFilter(scope)}` : endpoint,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action, ids: target.map(({ id }) => id), client }),
+        }
+      );
+      setLibrary((previous) => (scope.size ? mergePluginScope(previous, result, scope) : result));
       onChange(action, result);
     } catch (error) {
       setError(String(error));
@@ -102,7 +162,7 @@ function useLibrary(
     }
   }
 
-  return { library, busy, error, change };
+  return { library, busy, hermesLoading, error, change };
 }
 
 export default function ClientResourceMatrix({
@@ -115,18 +175,23 @@ export default function ClientResourceMatrix({
   const [selected, setSelected] = useState<string[]>([]);
   const [filterUnmanaged, setFilterUnmanaged] = useState(false);
   const [query, setQuery] = useState("");
-  const { library, busy, error, change } = useLibrary(resource, refresh, (action, result) => {
-    setSelected(result.results?.filter(({ ok }) => !ok).map(({ id }) => id) ?? []);
-    const changed = result.results?.some(({ ok }) => ok);
-    if (action === "import" && changed) setFilterUnmanaged(false);
-    if ((action === "enable" || action === "disable") && changed) onNativeChange?.();
-  });
+  const { library, busy, hermesLoading, error, change } = useLibrary(
+    resource,
+    Object.keys(clients).join(","),
+    refresh,
+    (action, result) => {
+      setSelected(result.results?.filter(({ ok }) => !ok).map(({ id }) => id) ?? []);
+      const changed = result.results?.some(({ ok }) => ok);
+      if (action === "import" && changed) setFilterUnmanaged(false);
+      if ((action === "enable" || action === "disable") && changed) onNativeChange?.();
+    }
+  );
   const items = library?.items ?? [];
-  const unmanaged = items.filter((item) => !item.managed);
+  const unmanaged = items.filter((item) => !item.managed && !item.ambiguous);
   const selection = items.filter((item) => selected.includes(item.id));
   const visible = items.filter(
     (item) =>
-      (!filterUnmanaged || !item.managed) &&
+      (!filterUnmanaged || (!item.managed && !item.ambiguous)) &&
       matchesSearch(`${item.name} ${item.description ?? ""}`, query.trim())
   );
 
@@ -171,6 +236,11 @@ export default function ClientResourceMatrix({
         />
       )}
       <LibraryStatus library={library} clients={clients} busy={busy} error={error} />
+      {hermesLoading && (
+        <p role="status" className="text-sm text-text-muted">
+          {t("loadingHermesPlugins")}
+        </p>
+      )}
       {visible.length > 0 ? (
         <LibraryTable
           items={items}
@@ -186,7 +256,7 @@ export default function ClientResourceMatrix({
           change={change}
         />
       ) : (
-        !busy && !error && <p className="text-sm text-text-muted">{t("empty")}</p>
+        !busy && !hermesLoading && !error && <p className="text-sm text-text-muted">{t("empty")}</p>
       )}
     </div>
   );
@@ -392,13 +462,20 @@ function LibraryRow({
         <Checkbox
           aria-label={t("selectNamedEntry", { name: item.name })}
           checked={chosen}
-          disabled={busy || (!chosen && selected.length >= 50)}
+          disabled={busy || item.ambiguous || (!chosen && selected.length >= 50)}
           onChange={() => onSelect(item.id)}
         />
       </td>
       <th scope="row" className="px-2 py-2 text-left font-normal">
         <span className="block break-words font-medium">{item.name}</span>
         {origin && <span className="text-xs text-text-muted">{origin}</span>}
+        {item.ambiguous && (
+          <p className="break-words text-xs text-text-muted">
+            {[item.source, item.version, item.nativeStatus, t("ambiguousPlugin")]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        )}
         {item.description && (
           <p className="break-words text-xs text-text-muted">{item.description}</p>
         )}
@@ -412,7 +489,10 @@ function LibraryRow({
                 aria-label={t("assignmentLabel", { name: item.name, client: name })}
                 checked={state.enabled}
                 disabled={
-                  busy || !item.managed || !(state.enabled ? state.canDisable : state.canEnable)
+                  busy ||
+                  item.ambiguous ||
+                  !item.managed ||
+                  !(state.enabled ? state.canDisable : state.canEnable)
                 }
                 onChange={() => void change(state.enabled ? "disable" : "enable", [item], id)}
               />

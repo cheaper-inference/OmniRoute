@@ -7,8 +7,36 @@ import { test } from "node:test";
 import {
   getClientExtensions,
   installClientSkill,
+  setClientPluginEnabled,
   updateClientPlugin,
 } from "@/lib/cli-helper/clientExtensions";
+
+test("Hermes refuses writes when multiple inventory rows share the native name", async (t) => {
+  const home = mkdtempSync(path.join(os.tmpdir(), "omni-hermes-duplicates-"));
+  t.mock.method(os, "homedir", () => home);
+  const previous = process.env.HERMES_HOME;
+  process.env.HERMES_HOME = home;
+  t.after(() => {
+    if (previous === undefined) delete process.env.HERMES_HOME;
+    else process.env.HERMES_HOME = previous;
+    rmSync(home, { recursive: true, force: true });
+  });
+  let writes = 0;
+  const result = await setClientPluginEnabled(
+    { client: "hermes", name: "shared", enabled: true },
+    async (_client, args) => {
+      if (args[1] !== "list") writes++;
+      return {
+        stdout: JSON.stringify([
+          { name: "shared", source: "bundled", status: "disabled" },
+          { name: "shared", source: "bundled", status: "disabled" },
+        ]),
+      };
+    }
+  );
+  assert.equal(result, null);
+  assert.equal(writes, 0);
+});
 
 test("lists Kimi Code skills and native plugin state from the selected homes", async (t) => {
   const home = mkdtempSync(path.join(realpathSync(os.tmpdir()), "omni-extension-test-"));

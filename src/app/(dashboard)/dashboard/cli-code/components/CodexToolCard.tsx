@@ -132,6 +132,7 @@ export default function CodexToolCard({
   const [showBackups, setShowBackups] = useState(false);
   const [restoringBackup, setRestoringBackup] = useState(null);
   const cliReady = !!(codexStatus?.installed && codexStatus?.runnable);
+  const externalRoutingProtected = codexStatus?.externalRoutingProtected === true;
 
   // Store the key *id* so the backend can resolve the real secret from DB.
   // Default to the first available key while the user hasn't picked one —
@@ -186,7 +187,8 @@ export default function CodexToolCard({
       if (modelMatch) setSelectedModel(modelMatch[1]);
 
       const effortMatch = status.config.match(/^model_reasoning_effort\s*=\s*"([^"]+)"/im);
-      if (effortMatch) setReasoningEffort(effortMatch[1]);
+      if (status.externalRoutingProtected) setReasoningEffort(status.reasoningEffort ?? "none");
+      else if (effortMatch) setReasoningEffort(effortMatch[1]);
 
       const wireMatch = status.config.match(/^wire_api\s*=\s*"([^"]+)"/im);
       setWireApi(wireMatch?.[1] === "chat" ? "chat" : "responses");
@@ -255,18 +257,22 @@ export default function CodexToolCard({
       const res = await fetch("/api/cli-tools/codex-settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          baseUrl: getEffectiveBaseUrl(),
-          apiKey: keyToUse,
-          keyId: effectiveApiKey,
-          model: selectedModel || CODEX_DEFAULT_MODELS[0],
-          reasoningEffort,
-          wireApi,
-          modelMappings,
-          modelCatalog: writeModelCatalog,
-          keepOfficialLogin,
-          contextWindow,
-        }),
+        body: JSON.stringify(
+          externalRoutingProtected
+            ? { externalRoutingProtected: true, reasoningEffort }
+            : {
+                baseUrl: getEffectiveBaseUrl(),
+                apiKey: keyToUse,
+                keyId: effectiveApiKey,
+                model: selectedModel || CODEX_DEFAULT_MODELS[0],
+                reasoningEffort,
+                wireApi,
+                modelMappings,
+                modelCatalog: writeModelCatalog,
+                keepOfficialLogin,
+                contextWindow,
+              }
+        ),
       });
       const data = await res.json();
       if (res.ok) {
@@ -619,149 +625,158 @@ openai_base_url = "${getEffectiveBaseUrl()}"
 
           {!checkingCodex && cliReady && (
             <>
+              {externalRoutingProtected && (
+                <p className="rounded-md border border-border px-3 py-2 text-sm text-text-muted">
+                  {t("codexExternalRoutingProtected")}
+                </p>
+              )}
               <div className="flex flex-col gap-2">
-                {/* Current Base URL */}
-                {codexStatus?.config &&
-                  (() => {
-                    const parsed = codexStatus.config.match(/base_url\s*=\s*"([^"]+)"/);
-                    const currentBaseUrl = parsed ? parsed[1] : null;
-                    return currentBaseUrl ? (
-                      <div className="flex items-center gap-2">
-                        <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right">
-                          {t("current")}
+                {!externalRoutingProtected && (
+                  <>
+                    {/* Current Base URL */}
+                    {codexStatus?.config &&
+                      (() => {
+                        const parsed = codexStatus.config.match(/base_url\s*=\s*"([^"]+)"/);
+                        const currentBaseUrl = parsed ? parsed[1] : null;
+                        return currentBaseUrl ? (
+                          <div className="flex items-center gap-2">
+                            <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right">
+                              {t("current")}
+                            </span>
+                            <Icon name="arrow_forward" size={14} className="text-text-muted" />
+                            <span className="flex-1 px-2 py-1.5 text-xs text-text-muted truncate">
+                              {currentBaseUrl}
+                            </span>
+                          </div>
+                        ) : null;
+                      })()}
+
+                    {/* Base URL */}
+                    <div className="flex items-center gap-2">
+                      <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right">
+                        {t("baseUrl")}
+                      </span>
+                      <Icon name="arrow_forward" size={14} className="text-text-muted" />
+                      <Input
+                        value={getDisplayUrl()}
+                        onChange={(e) => setCustomBaseUrl(e.target.value)}
+                        placeholder={t("baseUrlPlaceholder")}
+                        aria-label={t("baseUrl")}
+                        className="min-w-0 w-auto flex-1"
+                        size="xs"
+                      />
+                      {customBaseUrl &&
+                        getDisplayUrl() !== normalizeCodexBaseUrl(baseUrl, wireApi) && (
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            tone="muted"
+                            onClick={() => setCustomBaseUrl("")}
+                            title={t("resetToDefault")}
+                            aria-label={t("resetToDefault")}
+                          >
+                            <Icon name="restart_alt" size={14} />
+                          </Button>
+                        )}
+                    </div>
+
+                    {/* API Key */}
+                    <div className="flex items-center gap-2">
+                      <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right">
+                        {t("apiKey")}
+                      </span>
+                      <Icon name="arrow_forward" size={14} className="text-text-muted" />
+                      {keepOfficialLogin ? (
+                        <code className="text-xs text-text-muted">OMNIROUTE_API_KEY</code>
+                      ) : apiKeys.length > 0 ? (
+                        <Select
+                          value={effectiveApiKey}
+                          onChange={(e) => setSelectedApiKey(e.target.value)}
+                          aria-label={t("apiKey")}
+                          className="min-w-0 w-auto flex-1"
+                          nativeSize="xs"
+                        >
+                          {apiKeys.map((key) => (
+                            <option key={key.id} value={key.id}>
+                              {key.key}
+                            </option>
+                          ))}
+                        </Select>
+                      ) : (
+                        <span className="flex-1 text-xs text-text-muted px-2 py-1.5">
+                          {cloudEnabled ? t("noApiKeysCreateOne") : t("defaultOmnirouteKey")}
                         </span>
-                        <Icon name="arrow_forward" size={14} className="text-text-muted" />
-                        <span className="flex-1 px-2 py-1.5 text-xs text-text-muted truncate">
-                          {currentBaseUrl}
-                        </span>
-                      </div>
-                    ) : null;
-                  })()}
+                      )}
+                    </div>
 
-                {/* Base URL */}
-                <div className="flex items-center gap-2">
-                  <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right">
-                    {t("baseUrl")}
-                  </span>
-                  <Icon name="arrow_forward" size={14} className="text-text-muted" />
-                  <Input
-                    value={getDisplayUrl()}
-                    onChange={(e) => setCustomBaseUrl(e.target.value)}
-                    placeholder={t("baseUrlPlaceholder")}
-                    aria-label={t("baseUrl")}
-                    className="min-w-0 w-auto flex-1"
-                    size="xs"
-                  />
-                  {customBaseUrl && getDisplayUrl() !== normalizeCodexBaseUrl(baseUrl, wireApi) && (
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      tone="muted"
-                      onClick={() => setCustomBaseUrl("")}
-                      title={t("resetToDefault")}
-                      aria-label={t("resetToDefault")}
-                    >
-                      <Icon name="restart_alt" size={14} />
-                    </Button>
-                  )}
-                </div>
+                    {/* Default Model */}
+                    <div className="flex items-center gap-2">
+                      <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right">
+                        {t("model")}
+                      </span>
+                      <Icon name="arrow_forward" size={14} className="text-text-muted" />
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setModalTarget(null);
+                          setModalOpen(true);
+                        }}
+                        disabled={!activeProviders?.length}
+                        className="shrink-0 whitespace-nowrap text-xs"
+                      >
+                        {t("selectModel")}
+                      </Button>
+                      <Input
+                        value={selectedModel}
+                        onChange={(e) => changeSelectedModel(e.target.value)}
+                        placeholder="gpt-5.6-sol"
+                        aria-label={t("model")}
+                        className="min-w-0 w-auto flex-1"
+                        size="xs"
+                      />
+                      {selectedModel && (
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() => {
+                            setSelectedModel("");
+                            setContextWindow(null);
+                          }}
+                          title={t("clear")}
+                          aria-label={t("clear")}
+                          className="text-text-muted hover:text-error"
+                        >
+                          <Icon name="close" size={14} />
+                        </Button>
+                      )}
+                    </div>
 
-                {/* API Key */}
-                <div className="flex items-center gap-2">
-                  <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right">
-                    {t("apiKey")}
-                  </span>
-                  <Icon name="arrow_forward" size={14} className="text-text-muted" />
-                  {keepOfficialLogin ? (
-                    <code className="text-xs text-text-muted">OMNIROUTE_API_KEY</code>
-                  ) : apiKeys.length > 0 ? (
-                    <Select
-                      value={effectiveApiKey}
-                      onChange={(e) => setSelectedApiKey(e.target.value)}
-                      aria-label={t("apiKey")}
-                      className="min-w-0 w-auto flex-1"
-                      nativeSize="xs"
-                    >
-                      {apiKeys.map((key) => (
-                        <option key={key.id} value={key.id}>
-                          {key.key}
-                        </option>
-                      ))}
-                    </Select>
-                  ) : (
-                    <span className="flex-1 text-xs text-text-muted px-2 py-1.5">
-                      {cloudEnabled ? t("noApiKeysCreateOne") : t("defaultOmnirouteKey")}
-                    </span>
-                  )}
-                </div>
-
-                {/* Default Model */}
-                <div className="flex items-center gap-2">
-                  <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right">
-                    {t("model")}
-                  </span>
-                  <Icon name="arrow_forward" size={14} className="text-text-muted" />
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      setModalTarget(null);
-                      setModalOpen(true);
-                    }}
-                    disabled={!activeProviders?.length}
-                    className="shrink-0 whitespace-nowrap text-xs"
-                  >
-                    {t("selectModel")}
-                  </Button>
-                  <Input
-                    value={selectedModel}
-                    onChange={(e) => changeSelectedModel(e.target.value)}
-                    placeholder="gpt-5.6-sol"
-                    aria-label={t("model")}
-                    className="min-w-0 w-auto flex-1"
-                    size="xs"
-                  />
-                  {selectedModel && (
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() => {
-                        setSelectedModel("");
-                        setContextWindow(null);
-                      }}
-                      title={t("clear")}
-                      aria-label={t("clear")}
-                      className="text-text-muted hover:text-error"
-                    >
-                      <Icon name="close" size={14} />
-                    </Button>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right">
-                    {t("codexContextWindow")}
-                  </span>
-                  <Icon name="arrow_forward" size={14} className="text-text-muted" />
-                  <ContextWindowSelect
-                    value={contextWindow}
-                    onChange={setContextWindow}
-                    label={t("codexContextWindow")}
-                    disabled={!selectedModel}
-                    className="min-w-0 w-auto flex-1"
-                  />
-                </div>
-
+                    <div className="flex items-center gap-2">
+                      <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right">
+                        {t("codexContextWindow")}
+                      </span>
+                      <Icon name="arrow_forward" size={14} className="text-text-muted" />
+                      <ContextWindowSelect
+                        value={contextWindow}
+                        onChange={setContextWindow}
+                        label={t("codexContextWindow")}
+                        disabled={!selectedModel}
+                        className="min-w-0 w-auto flex-1"
+                      />
+                    </div>
+                  </>
+                )}
                 {/* Reasoning Effort */}
                 <div className="flex items-center gap-2">
                   <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right">
-                    {t("reasoningEffort")}
+                    {t("reasoningEffort", { model: selectedModel })}
                   </span>
                   <Icon name="arrow_forward" size={14} className="text-text-muted" />
                   <Select
                     value={reasoningEffort}
                     onChange={(e) => setReasoningEffort(e.target.value)}
-                    aria-label={t("reasoningEffort")}
+                    aria-label={t("reasoningEffort", { model: selectedModel })}
                     className="min-w-0 w-auto flex-1"
                     nativeSize="xs"
                   >
@@ -775,97 +790,111 @@ openai_base_url = "${getEffectiveBaseUrl()}"
                   </Select>
                 </div>
 
-                {/* Wire API */}
-                <div className="flex items-center gap-2">
-                  <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right">
-                    {t("wireApi")}
-                  </span>
-                  <Icon name="arrow_forward" size={14} className="text-text-muted" />
-                  <Select
-                    value={wireApi}
-                    onChange={(e) => setWireApi(e.target.value === "chat" ? "chat" : "responses")}
-                    aria-label={t("wireApi")}
-                    className="min-w-0 w-auto flex-1"
-                    nativeSize="xs"
-                  >
-                    <option value="chat">{t("wireApiChatCompletions")}</option>
-                    <option value="responses">{t("wireApiResponses")}</option>
-                  </Select>
-                </div>
-
-                <Checkbox
-                  checked={writeModelCatalog}
-                  onChange={(e) => setWriteModelCatalog(e.target.checked)}
-                  title={t("codexModelCatalogHint")}
-                  className="pl-[8.5rem]"
-                  label={<span className="text-xs text-text-main">{t("codexModelCatalog")}</span>}
-                />
-                <Checkbox
-                  checked={keepOfficialLogin}
-                  onChange={(e) => setKeepOfficialLogin(e.target.checked)}
-                  title={t("codexKeepOfficialLoginHint")}
-                  className="pl-[8.5rem]"
-                  label={
-                    <span className="text-xs text-text-main">{t("codexKeepOfficialLogin")}</span>
-                  }
-                />
-
-                <div className="h-px bg-border/50 my-2"></div>
-
-                <div className="ci-eyebrow mb-2 text-right" data-size="2xs" data-weight="medium">
-                  {t("modelAliases")} ([notice.model_migrations])
-                </div>
-                {CODEX_DEFAULT_MODELS.map((defaultModel) => (
-                  <div key={defaultModel} className="flex items-center gap-2 group">
-                    <span className="w-32 shrink-0 text-2xs font-mono text-text-main text-right truncate opacity-70 group-hover:opacity-100 transition-opacity">
-                      {defaultModel}
-                    </span>
-                    <Icon
-                      name="arrow_forward"
-                      size={14}
-                      className="text-border group-hover:text-primary transition-colors"
-                    />
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        setModalTarget(defaultModel);
-                        setModalOpen(true);
-                      }}
-                      disabled={!activeProviders?.length}
-                      className="shrink-0 whitespace-nowrap text-xs"
-                    >
-                      {t("selectModel")}
-                    </Button>
-                    <Input
-                      type="text"
-                      value={modelMappings[defaultModel] || ""}
-                      onChange={(e) =>
-                        setModelMappings({ ...modelMappings, [defaultModel]: e.target.value })
-                      }
-                      placeholder={t("routeModelPlaceholder", { model: defaultModel })}
-                      aria-label={defaultModel}
-                      className="min-w-0 w-auto flex-1"
-                      size="xs"
-                    />
-                    {modelMappings[defaultModel] && (
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={() => {
-                          const next = { ...modelMappings };
-                          delete next[defaultModel];
-                          setModelMappings(next);
-                        }}
-                        title={t("clear")}
-                        aria-label={t("clear")}
-                        className="text-text-muted hover:text-error"
+                {!externalRoutingProtected && (
+                  <>
+                    {/* Wire API */}
+                    <div className="flex items-center gap-2">
+                      <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right">
+                        {t("wireApi")}
+                      </span>
+                      <Icon name="arrow_forward" size={14} className="text-text-muted" />
+                      <Select
+                        value={wireApi}
+                        onChange={(e) =>
+                          setWireApi(e.target.value === "chat" ? "chat" : "responses")
+                        }
+                        aria-label={t("wireApi")}
+                        className="min-w-0 w-auto flex-1"
+                        nativeSize="xs"
                       >
-                        <Icon name="close" size={14} />
-                      </Button>
-                    )}
-                  </div>
-                ))}
+                        <option value="chat">{t("wireApiChatCompletions")}</option>
+                        <option value="responses">{t("wireApiResponses")}</option>
+                      </Select>
+                    </div>
+
+                    <Checkbox
+                      checked={writeModelCatalog}
+                      onChange={(e) => setWriteModelCatalog(e.target.checked)}
+                      title={t("codexModelCatalogHint")}
+                      className="pl-[8.5rem]"
+                      label={
+                        <span className="text-xs text-text-main">{t("codexModelCatalog")}</span>
+                      }
+                    />
+                    <Checkbox
+                      checked={keepOfficialLogin}
+                      onChange={(e) => setKeepOfficialLogin(e.target.checked)}
+                      title={t("codexKeepOfficialLoginHint")}
+                      className="pl-[8.5rem]"
+                      label={
+                        <span className="text-xs text-text-main">
+                          {t("codexKeepOfficialLogin")}
+                        </span>
+                      }
+                    />
+
+                    <div className="h-px bg-border/50 my-2"></div>
+
+                    <div
+                      className="ci-eyebrow mb-2 text-right"
+                      data-size="2xs"
+                      data-weight="medium"
+                    >
+                      {t("modelAliases")} ([notice.model_migrations])
+                    </div>
+                    {CODEX_DEFAULT_MODELS.map((defaultModel) => (
+                      <div key={defaultModel} className="flex items-center gap-2 group">
+                        <span className="w-32 shrink-0 text-2xs font-mono text-text-main text-right truncate opacity-70 group-hover:opacity-100 transition-opacity">
+                          {defaultModel}
+                        </span>
+                        <Icon
+                          name="arrow_forward"
+                          size={14}
+                          className="text-border group-hover:text-primary transition-colors"
+                        />
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setModalTarget(defaultModel);
+                            setModalOpen(true);
+                          }}
+                          disabled={!activeProviders?.length}
+                          className="shrink-0 whitespace-nowrap text-xs"
+                        >
+                          {t("selectModel")}
+                        </Button>
+                        <Input
+                          type="text"
+                          value={modelMappings[defaultModel] || ""}
+                          onChange={(e) =>
+                            setModelMappings({ ...modelMappings, [defaultModel]: e.target.value })
+                          }
+                          placeholder={t("routeModelPlaceholder", { model: defaultModel })}
+                          aria-label={defaultModel}
+                          className="min-w-0 w-auto flex-1"
+                          size="xs"
+                        />
+                        {modelMappings[defaultModel] && (
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={() => {
+                              const next = { ...modelMappings };
+                              delete next[defaultModel];
+                              setModelMappings(next);
+                            }}
+                            title={t("clear")}
+                            aria-label={t("clear")}
+                            className="text-text-muted hover:text-error"
+                          >
+                            <Icon name="close" size={14} />
+                          </Button>
+                        )}
+                      </div>
+                    ))}
+                  </>
+                )}
               </div>
 
               {message && (
@@ -894,31 +923,43 @@ openai_base_url = "${getEffectiveBaseUrl()}"
                   variant="primary"
                   size="sm"
                   onClick={handleApplySettings}
-                  disabled={isApplyDisabled({
-                    selectedModel,
-                    selectedApiKey: effectiveApiKey,
-                    cloudEnabled: cloudEnabled && !keepOfficialLogin,
-                    apiKeys,
-                  })}
+                  disabled={
+                    externalRoutingProtected
+                      ? reasoningEffort === (codexStatus.reasoningEffort ?? "none")
+                      : isApplyDisabled({
+                          selectedModel,
+                          selectedApiKey: effectiveApiKey,
+                          cloudEnabled: cloudEnabled && !keepOfficialLogin,
+                          apiKeys,
+                        })
+                  }
                   loading={applying}
                 >
                   <Icon name="save" size={14} className="mr-1" />
                   {t("apply")}
                 </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleResetSettings}
-                  disabled={isResetDisabled({ restoring })}
-                  loading={restoring}
-                >
-                  <Icon name="restore" size={14} className="mr-1" />
-                  {t("reset")}
-                </Button>
-                <Button variant="ghost" size="sm" onClick={() => setShowManualConfigModal(true)}>
-                  <Icon name="content_copy" size={14} className="mr-1" />
-                  {t("manualConfig")}
-                </Button>
+                {!externalRoutingProtected && (
+                  <>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleResetSettings}
+                      disabled={isResetDisabled({ restoring })}
+                      loading={restoring}
+                    >
+                      <Icon name="restore" size={14} className="mr-1" />
+                      {t("reset")}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setShowManualConfigModal(true)}
+                    >
+                      <Icon name="content_copy" size={14} className="mr-1" />
+                      {t("manualConfig")}
+                    </Button>
+                  </>
+                )}
                 <div className="flex-1" />
                 <Button
                   variant="ghost"

@@ -30,6 +30,10 @@ type Client = z.infer<typeof clientInstructionsId>;
 type Plugin = {
   name: string;
   enabled: boolean | null;
+  source?: string;
+  nativeStatus?: string;
+  description?: string;
+  version?: string;
   canToggle?: boolean;
   canUpdate?: boolean;
   canUninstall?: boolean;
@@ -49,6 +53,8 @@ const hermesPlugins = z.array(
     name: z.string(),
     status: z.string(),
     source: z.string(),
+    description: z.string().nullish(),
+    version: z.string().nullish(),
     removed: z.union([z.boolean(), z.string()]).nullish(),
   })
 );
@@ -219,16 +225,24 @@ export async function getClientPlugins(
     const home = path.resolve(getHermesHome());
     assertDirectoryChain(home);
     const { stdout } = await execute("hermes", ["plugins", "list", "--json"], home, 20_000);
-    return hermesPlugins.parse(JSON.parse(stdout)).map((entry) => ({
+    const entries = hermesPlugins.parse(JSON.parse(stdout));
+    const names = new Map<string, number>();
+    for (const { name } of entries) names.set(name, (names.get(name) ?? 0) + 1);
+    return entries.map((entry) => ({
       name: entry.name,
+      source: entry.source,
+      nativeStatus: entry.status,
+      description: entry.description ?? undefined,
+      version: entry.version ?? undefined,
       enabled:
         entry.status === "enabled"
           ? true
           : entry.status === "disabled" || entry.status === "not enabled"
             ? false
             : null,
-      canToggle: entry.source === "bundled" && !entry.removed,
+      canToggle: names.get(entry.name) === 1 && entry.source === "bundled" && !entry.removed,
       canUpdate:
+        names.get(entry.name) === 1 &&
         entry.source !== "bundled" &&
         ["enabled", "disabled", "not enabled"].includes(entry.status) &&
         !entry.removed &&
@@ -414,15 +428,18 @@ export async function updateClientPlugin(input: z.infer<typeof clientPluginChang
   return clientExtensions(input.client, plugins);
 }
 
-export async function setClientPluginEnabled(input: z.infer<typeof clientPluginChange>) {
+export async function setClientPluginEnabled(
+  input: z.infer<typeof clientPluginChange>,
+  execute = runPluginCommand
+) {
   input = clientPluginChange.parse(input);
-  const plugins = await getClientPlugins(input.client);
-  const entry = plugins.find((plugin) => plugin.name === input.name);
-  if (!entry?.canToggle || entry.enabled === null) return null;
+  const plugins = await getClientPlugins(input.client, execute);
+  const [entry, duplicate] = plugins.filter((plugin) => plugin.name === input.name);
+  if (duplicate || !entry?.canToggle || entry.enabled === null) return null;
   if (entry.enabled === input.enabled) return plugins;
   if (input.client === "hermes") {
     if (!nativeName.test(input.name)) return null;
-    await runPluginCommand(
+    await execute(
       "hermes",
       ["plugins", input.enabled ? "enable" : "disable", input.name],
       path.resolve(getHermesHome()),
@@ -443,8 +460,9 @@ export async function setClientPluginEnabled(input: z.infer<typeof clientPluginC
       throw new Error("The plugin preferences changed. Refresh first");
     writePrivateConfigFile(file, edited);
   }
-  const updated = await getClientPlugins(input.client);
-  if (!updated.some((plugin) => plugin.name === input.name && plugin.enabled === input.enabled)) {
+  const updated = await getClientPlugins(input.client, execute);
+  const [readback, ambiguous] = updated.filter((plugin) => plugin.name === input.name);
+  if (ambiguous || readback?.enabled !== input.enabled) {
     throw new Error("The selected client did not report the requested plugin state");
   }
   return updated;

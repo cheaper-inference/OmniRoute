@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -72,18 +73,33 @@ test("batch import leaves native configs untouched and the index excludes connec
   assert.equal(fs.readFileSync(file, "utf8"), config);
 });
 
-test("CodeBuddy membership preserves other entries and supports reversible off and on", (t) => {
+test("CodeBuddy IDE membership follows the installed app and preserves old library links", (t) => {
   const locations = homes(t);
   const file = path.join(locations.CODEBUDDY_CONFIG_DIR, "mcp.json");
   fs.writeFileSync(
     file,
-    '{\n // keep config comment\n "disabledMcpServers": ["other"],\n "mcpServers":{"docs":{"url":"https://example.com/mcp","headers":{"X-FIXTURE":"fixture-only-secret"}}}\n}\n'
+    '{\n // keep config comment\n "disabledMcpServers": ["docs", "other"],\n "mcpServers":{"docs":{"url":"https://example.com/mcp","headers":{"X-FIXTURE":"fixture-only-secret"},"disabled":false}}\n}\n'
   );
   const id = getClientMcpLibrary().items[0].id;
-  changeClientMcpLibrary({ action: "import", ids: [id] });
+  assert.equal(getClientMcpLibrary().items[0].clients.codebuddy?.enabled, true);
+  const legacyFingerprint = createHash("sha256")
+    .update(
+      JSON.stringify({
+        disabled: false,
+        headers: { "X-FIXTURE": "fixture-only-secret" },
+        url: "https://example.com/mcp",
+      })
+    )
+    .digest("hex");
+  const index = path.join(locations.DATA_DIR, "client-mcp-library.json");
+  const saved = JSON.stringify([
+    { sourceClient: "codebuddy", name: "docs", links: { codebuddy: legacyFingerprint } },
+  ]);
+  fs.writeFileSync(index, saved);
   const off = changeClientMcpLibrary({ action: "disable", ids: [id], client: "codebuddy" });
   assert.ok(off.results[0].ok, off.results[0].error);
   assert.equal(off.items[0].clients.codebuddy?.enabled, false);
+  assert.match(fs.readFileSync(file, "utf8"), /"disabled":\s*true/);
   const on = changeClientMcpLibrary({ action: "enable", ids: [id], client: "codebuddy" });
   assert.ok(on.results[0].ok, on.results[0].error);
   assert.equal(on.items[0].clients.codebuddy?.enabled, true);
@@ -91,6 +107,82 @@ test("CodeBuddy membership preserves other entries and supports reversible off a
   assert.match(content, /keep config comment/);
   assert.match(content, /fixture-only-secret/);
   assert.match(content, /"other"/);
+  assert.doesNotMatch(content, /"disabledMcpServers":\s*\[\s*"docs"/);
+  assert.equal(fs.readFileSync(index, "utf8"), saved);
+});
+
+test("CodeBuddy creates the IDE MCP config when no native file exists", (t) => {
+  const locations = homes(t);
+  const source = path.join(locations.CODEX_HOME, "config.toml");
+  fs.writeFileSync(source, '[mcp_servers.docs]\nurl = "https://example.com/mcp"\n');
+  const id = getClientMcpLibrary().items[0].id;
+  assert.ok(changeClientMcpLibrary({ action: "import", ids: [id] }).results[0].ok);
+  const enabled = changeClientMcpLibrary({ action: "enable", ids: [id], client: "codebuddy" });
+  assert.ok(enabled.results[0].ok, enabled.results[0].error);
+  assert.equal(enabled.items[0].clients.codebuddy?.enabled, true);
+  const file = path.join(locations.CODEBUDDY_CONFIG_DIR, "mcp.json");
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, "utf8")).mcpServers.docs, {
+    type: "streamableHttp",
+    url: "https://example.com/mcp",
+  });
+  assert.equal(fs.existsSync(path.join(locations.CODEBUDDY_CONFIG_DIR, ".mcp.json")), false);
+});
+
+test("CodeBuddy keeps legacy membership markers in an existing .mcp.json", (t) => {
+  const locations = homes(t);
+  const file = path.join(locations.CODEBUDDY_CONFIG_DIR, ".mcp.json");
+  fs.writeFileSync(file, '{"mcpServers":{"docs":{"type":"http","url":"https://example.com/mcp"}}}');
+  const id = getClientMcpLibrary().items[0].id;
+  assert.ok(changeClientMcpLibrary({ action: "import", ids: [id] }).results[0].ok);
+  const off = changeClientMcpLibrary({ action: "disable", ids: [id], client: "codebuddy" });
+  assert.ok(off.results[0].ok, off.results[0].error);
+  assert.equal(off.items[0].clients.codebuddy?.enabled, false);
+  const saved = JSON.parse(fs.readFileSync(file, "utf8"));
+  assert.deepEqual(saved.disabledMcpServers, ["docs"]);
+  assert.equal(saved.mcpServers.docs.disabled, undefined);
+  assert.equal(fs.existsSync(path.join(locations.CODEBUDDY_CONFIG_DIR, "mcp.json")), false);
+});
+
+test("Hermes creates a missing YAML config for a batch and restores its exact previous state", (t) => {
+  const locations = homes(t);
+  const target = path.join(locations.HERMES_HOME, "config.yaml");
+  fs.writeFileSync(
+    path.join(locations.CODEX_HOME, "config.toml"),
+    '[mcp_servers.docs]\ncommand = "node"\nargs = ["yes", "on", "C:\\\\fixture"]\n' +
+      '[mcp_servers.remote]\nurl = "https://example.com/mcp"\n'
+  );
+  const ids = getClientMcpLibrary().items.map(({ id }) => id);
+  assert.equal(ids.length, 2);
+  assert.ok(changeClientMcpLibrary({ action: "import", ids }).results.every(({ ok }) => ok));
+
+  const installed = changeClientMcpLibrary({ action: "enable", ids, client: "hermes" });
+  assert.ok(
+    installed.results.every(({ ok }) => ok),
+    JSON.stringify(installed.results)
+  );
+  assert.ok(installed.items.every(({ clients }) => clients.hermes?.enabled));
+  const fromEmpty = listClientMcp("hermes");
+  mutateClientMcp({ client: "hermes", revision: fromEmpty.revision, action: "restore" });
+  assert.equal(fs.existsSync(target), false);
+
+  const original = "# preserve heading\nmodel: fixture\n";
+  fs.writeFileSync(target, original);
+  assert.ok(
+    changeClientMcpLibrary({ action: "enable", ids, client: "hermes" }).results.every(
+      ({ ok }) => ok
+    )
+  );
+  const installedConfig = fs.readFileSync(target, "utf8");
+  const off = changeClientMcpLibrary({ action: "disable", ids, client: "hermes" });
+  assert.ok(
+    off.results.every(({ ok }) => ok),
+    JSON.stringify(off.results)
+  );
+  assert.ok(off.items.every(({ clients }) => clients.hermes?.enabled === false));
+  assert.match(fs.readFileSync(target, "utf8"), /# preserve heading\nmodel: fixture/);
+  const fromDisabled = listClientMcp("hermes");
+  mutateClientMcp({ client: "hermes", revision: fromDisabled.revision, action: "restore" });
+  assert.equal(fs.readFileSync(target, "utf8"), installedConfig);
 });
 
 test("portable installs track their target and occupied names preserve independent variants", (t) => {

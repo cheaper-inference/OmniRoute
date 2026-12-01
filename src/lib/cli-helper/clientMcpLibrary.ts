@@ -66,10 +66,21 @@ function orderKeys(value: unknown): unknown {
   return value;
 }
 
-function fingerprint(definition: Native["definition"]): string {
+function fingerprint(definition: Native["definition"], codeBuddyIde = false): string {
   const fields = { ...definition };
   delete fields.enabled;
+  if (codeBuddyIde && typeof fields.disabled === "boolean") delete fields.disabled;
   return digest(orderKeys(fields));
+}
+
+function matchesFingerprint(entry: Native, link: string | undefined): boolean {
+  if (!link) return false;
+  if (link === fingerprint(entry.definition, entry.codeBuddyIde)) return true;
+  // Older IDE links included the server's boolean state in their digest.
+  return (
+    entry.codeBuddyIde &&
+    [true, false].some((disabled) => link === fingerprint({ ...entry.definition, disabled }))
+  );
 }
 
 function portable(entry: Native | undefined): Settings | undefined {
@@ -77,7 +88,9 @@ function portable(entry: Native | undefined): Settings | undefined {
   const definition = entry.definition;
   if (
     Object.keys(definition).some(
-      (key) => !["url", "command", "args", "type", "transport", "enabled"].includes(key)
+      (key) =>
+        !["url", "command", "args", "type", "transport", "enabled"].includes(key) &&
+        !(entry.codeBuddyIde && key === "disabled" && typeof definition.disabled === "boolean")
     )
   )
     return undefined;
@@ -162,9 +175,10 @@ function describeMembership(
   if (!record) {
     return { enabled: Boolean(existing?.enabled), canEnable: false, canDisable: false };
   }
-  if (existing && record.links[client] === fingerprint(existing.definition)) {
+  if (existing && matchesFingerprint(existing, record.links[client])) {
     const enableSupported =
-      existing.canToggle && (client !== "codebuddy" || existing.definition.enabled !== false);
+      existing.canToggle &&
+      (client !== "codebuddy" || existing.codeBuddyIde || existing.definition.enabled !== false);
     return {
       enabled: existing.enabled,
       canEnable: !existing.enabled && enableSupported,
@@ -184,7 +198,7 @@ function describe(library: Library) {
     const { name, sourceClient, record } = row;
     const source = library.entry(sourceClient, name);
     const settings =
-      record && source && record.links[sourceClient] === fingerprint(source.definition)
+      record && source && matchesFingerprint(source, record.links[sourceClient])
         ? portable(source)
         : undefined;
     const membership: Partial<Record<Client, ReturnType<typeof describeMembership>>> = {};
@@ -229,9 +243,13 @@ function planMembership(
     : portable(library.entry(sourceClient, name));
   operations.push({ name, enabled, install });
   if (install) {
+    const codeBuddyIde = library.native.get(client).codeBuddyIde;
     proposed.set(id, {
       ...record,
-      links: { ...record.links, [client]: fingerprint(nativeMcpDefinition(client, install)) },
+      links: {
+        ...record.links,
+        [client]: fingerprint(nativeMcpDefinition(client, install, codeBuddyIde), codeBuddyIde),
+      },
     });
   }
 }
@@ -259,7 +277,7 @@ function planSelection(changes: LibraryChanges, input: LibraryRequest, id: strin
   for (const client of clients) {
     const source = library.entry(client, name);
     if (!source || (update && !links[client])) continue;
-    links[client] = fingerprint(source.definition);
+    links[client] = fingerprint(source.definition, source.codeBuddyIde);
     refreshed = true;
   }
   if (!refreshed) return "Native MCP definition is unavailable";

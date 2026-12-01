@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { test, type TestContext } from "node:test";
 
+import { getClientPlugins } from "@/lib/cli-helper/clientExtensions";
 import {
   changeClientPluginLibrary,
   getClientPluginLibrary,
@@ -48,6 +49,144 @@ function fixture(t: TestContext) {
   });
   return { kimi, installed, codex, data: variables.DATA_DIR };
 }
+
+test("keeps all ambiguous Hermes rows visible and blocks their adoption and mutation", async (t) => {
+  const { data } = fixture(t);
+  const rows: Array<{
+    name: string;
+    source: string;
+    status: string;
+    description?: string;
+    version?: string;
+  }> = [
+    { name: "unique", source: "bundled", status: "disabled" },
+    { name: "duplicate", source: "bundled", status: "disabled", description: "First" },
+  ];
+  const readPlugins: typeof getClientPlugins = (client) =>
+    getClientPlugins(client, async (_client, args) => {
+      assert.deepEqual(args, ["plugins", "list", "--json"]);
+      return { stdout: JSON.stringify(rows) };
+    });
+  const unique = await getClientPluginLibrary(["hermes"], readPlugins);
+  const adoptedId = unique.items.find((item) => item.name === "duplicate")!.id;
+  const adopted = await changeClientPluginLibrary(
+    { action: "import", ids: [adoptedId], client: "hermes" },
+    undefined,
+    readPlugins
+  );
+  assert.equal(adopted.results[0].ok, true);
+  const index = path.join(data, "client-plugin-library.json");
+  const saved = fs.readFileSync(index, "utf8");
+
+  rows.push({
+    name: "duplicate",
+    source: "bundled",
+    status: "disabled",
+    description: "Second",
+    version: "2",
+  });
+  const { items, errors } = await getClientPluginLibrary(["hermes"], readPlugins);
+  assert.deepEqual(errors, {});
+  assert.equal(items.length, 3);
+  assert.equal(new Set(items.map((item) => item.id)).size, 3);
+  assert(!items.some((item) => item.id === adoptedId));
+  const duplicates = items.filter((item) => item.name === "duplicate");
+  assert.deepEqual(
+    duplicates.map((item) => [item.description, item.version, item.source, item.nativeStatus]),
+    [
+      ["First", undefined, "bundled", "disabled"],
+      ["Second", "2", "bundled", "disabled"],
+    ]
+  );
+  for (const item of duplicates) {
+    assert.equal(item.ambiguous, true);
+    assert.equal(item.managed, true);
+    assert.deepEqual(item.clients.hermes, {
+      enabled: false,
+      canEnable: false,
+      canDisable: false,
+      canUpdate: false,
+      canUninstall: false,
+      reason: "Multiple native plugins share this name. Changes require the native plugin manager.",
+    });
+  }
+  const ids = [...duplicates.map(({ id }) => id), adoptedId];
+  for (const action of ["import", "enable", "disable", "update", "uninstall"] as const) {
+    const { results } = await changeClientPluginLibrary(
+      { action, ids, client: "hermes" },
+      undefined,
+      readPlugins
+    );
+    assert.deepEqual(
+      results.map(({ ok }) => ok),
+      [false, false, false]
+    );
+  }
+  assert.equal(fs.readFileSync(index, "utf8"), saved);
+});
+
+test("a client-scoped library read does not wait for Hermes", async (t) => {
+  fixture(t);
+  let hermesCalls = 0;
+  const readPlugins: typeof getClientPlugins = async (client) => {
+    if (client === "hermes") {
+      hermesCalls++;
+      throw new Error("Hermes is unavailable");
+    }
+    return getClientPlugins(client);
+  };
+  const listed = await getClientPluginLibrary(["codex", "kimi-code", "codebuddy"], readPlugins);
+  assert.equal(hermesCalls, 0);
+  assert.equal(listed.items.length, 3);
+  assert.deepEqual(listed.errors, {});
+});
+
+test("a client-scoped library action skips Hermes and returns only the requested clients", async (t) => {
+  fixture(t);
+  const calls: string[] = [];
+  const readPlugins: typeof getClientPlugins = async (client) => {
+    calls.push(client);
+    if (client === "hermes") return [];
+    return getClientPlugins(client);
+  };
+  const { items } = await getClientPluginLibrary(["codex", "kimi-code"], readPlugins);
+  const codex = items.find(({ sourceClient }) => sourceClient === "codex")!;
+  const kimi = items.find(({ sourceClient }) => sourceClient === "kimi-code")!;
+  calls.length = 0;
+  const scoped = await changeClientPluginLibrary(
+    { action: "import", ids: [codex.id, kimi.id] },
+    ["codex"],
+    readPlugins
+  );
+  assert.deepEqual(calls, ["codex", "codex"]);
+  assert.deepEqual(
+    scoped.results.map(({ ok }) => ok),
+    [true, false]
+  );
+  assert.deepEqual(
+    scoped.items.map(({ sourceClient }) => sourceClient),
+    ["codex"]
+  );
+  assert.equal(scoped.items[0].managed, true);
+  const crossScope = await changeClientPluginLibrary(
+    { action: "import", ids: [kimi.id], client: "kimi-code" },
+    ["codex"],
+    readPlugins
+  );
+  assert.equal(crossScope.results[0].ok, false);
+  assert.equal(calls.includes("kimi-code"), false);
+  const unscoped = await changeClientPluginLibrary(
+    { action: "import", ids: [kimi.id], client: "kimi-code" },
+    undefined,
+    readPlugins
+  );
+  assert.equal(unscoped.results[0].ok, true);
+  assert.equal(calls.includes("hermes"), true);
+  assert.deepEqual(
+    unscoped.items.map(({ sourceClient }) => sourceClient),
+    ["codebuddy", "codex", "kimi-code"]
+  );
+});
 
 test("imports equal native names independently and updates only the selected client", async (t) => {
   const { installed, codex, data } = fixture(t);
@@ -138,6 +277,28 @@ test("the plugin library route enforces local authentication and verifies the sa
     assert.equal(list.headers.get("cache-control"), "no-store");
     const data = (await list.json()) as Awaited<ReturnType<typeof getClientPluginLibrary>>;
     const item = data.items.find((plugin) => plugin.sourceClient === "codex")!;
+    const scoped = await GET(
+      await makeManagementSessionRequest(`${url}?client=codex&client=kimi-code`, {
+        headers: { origin },
+      })
+    );
+    assert.equal(scoped.status, 200);
+    const scope = (await scoped.json()) as typeof data;
+    assert.deepEqual(
+      scope.items.map(({ sourceClient }) => sourceClient),
+      ["codex", "kimi-code"]
+    );
+    assert.deepEqual(scope.errors, {});
+    assert.equal(
+      (
+        await GET(
+          await makeManagementSessionRequest(`${url}?client=codex&client=unknown`, {
+            headers: { origin },
+          })
+        )
+      ).status,
+      400
+    );
     const send = async (body: Record<string, unknown>) =>
       POST(await makeManagementSessionRequest(url, { headers: { origin }, method: "POST", body }));
     assert.equal(

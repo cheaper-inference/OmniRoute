@@ -102,34 +102,43 @@ test("Kimi Code can restore a previously absent config and rejects duplicate JSO
   assert.throws(() => listClientMcp("kimi-code"), /unsupported/);
 });
 
-test("CodeBuddy edits the existing JSONC config and refuses an unverified toggle", (t) => {
+test("CodeBuddy IDE prefers mcp.json and toggles only the native server flag", (t) => {
   const file = fixture(
     t,
     "CODEBUDDY_CONFIG_DIR",
     "mcp.json",
     '{\n  // keep this\n  "mcpServers": {"docs": {"type": "http", "url": "https://user:pass@example.com/mcp?token=secret"}},\n}\n'
   );
+  const legacyFile = path.join(path.dirname(file), ".mcp.json");
+  const legacy = '{"mcpServers":{"legacy":{"command":"node"}}}';
+  fs.writeFileSync(legacyFile, legacy);
+  const original = fs.readFileSync(file, "utf8");
   const initial = listClientMcp("codebuddy");
   assert.equal(initial.file, "mcp.json");
   assert.deepEqual(initial.servers, [
     { name: "docs", transport: "http", enabled: true, canEdit: false, canToggle: true },
   ]);
   assert.throws(() => getClientMcpConnection("codebuddy", "docs"), /cannot be edited/);
-  assert.equal(initial.canToggle, false);
-  assert.throws(
-    () =>
-      mutateClientMcp({
-        client: "codebuddy",
-        revision: initial.revision,
-        action: "toggle",
-        name: "docs",
-        enabled: false,
-      }),
-    /disable/
-  );
-  mutateClientMcp({
+  assert.equal(initial.canToggle, true);
+  const disabled = mutateClientMcp({
     client: "codebuddy",
     revision: initial.revision,
+    action: "toggle",
+    name: "docs",
+    enabled: false,
+  });
+  assert.equal(disabled.servers[0].enabled, false);
+  assert.match(fs.readFileSync(file, "utf8"), /"disabled": true/);
+  assert.equal(fs.readFileSync(legacyFile, "utf8"), legacy);
+  const restored = mutateClientMcp({
+    client: "codebuddy",
+    revision: disabled.revision,
+    action: "restore",
+  });
+  assert.equal(fs.readFileSync(file, "utf8"), original);
+  mutateClientMcp({
+    client: "codebuddy",
+    revision: restored.revision,
     action: "remove",
     name: "docs",
   });
