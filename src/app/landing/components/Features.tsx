@@ -111,7 +111,7 @@ export default function Features() {
     <section className="py-24 px-6" id="features">
       <div className="max-w-7xl mx-auto">
         <div className="mb-16">
-          <h2 className="text-3xl md:text-4xl mb-4">{t("powerfulFeatures")}</h2>
+          <h2 className="text-3xl md:text-4xl mb-4">{t("featuresHeading")}</h2>
           <p className="text-text-muted max-w-xl text-lg">{t("featuresSubtitle")}</p>
         </div>
 
