@@ -295,6 +295,7 @@ import { logfareProvider } from "./registry/logfare/index.ts";
 import { seekaiProvider } from "./registry/seekai/index.ts";
 import { tokenmarketProvider } from "./registry/tokenmarket/index.ts";
 import { tokenharborProvider } from "./registry/tokenharbor/index.ts";
+import { dagonProvider } from "./registry/dagon/index.ts";
 import { twinmindProvider } from "./registry/twinmind/index.ts";
 import { syntxProvider } from "./registry/syntx/index.ts";
 import { daoxeProvider } from "./registry/daoxe/index.ts";
@@ -603,6 +604,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   seekai: seekaiProvider,
   tokenmarket: tokenmarketProvider,
   tokenharbor: tokenharborProvider,
+  dagon: dagonProvider,
   twinmind: twinmindProvider,
   syntx: syntxProvider,
   daoxe: daoxeProvider,
