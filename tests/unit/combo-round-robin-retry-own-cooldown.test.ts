@@ -37,7 +37,11 @@ const served = () =>
     usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
   });
 
-async function runCombo(strategy: string, fireworksPlan: Array<"timeout" | "ok">) {
+async function runCombo(
+  strategy: string,
+  fireworksPlan: Array<"timeout" | "ok">,
+  extraConfig: Record<string, unknown> = {}
+) {
   const a = (await seedConnection("fireworks")) as { id: string };
   const b = (await seedConnection("cerebras")) as { id: string };
   await combosDb.createCombo({
@@ -47,7 +51,13 @@ async function runCombo(strategy: string, fireworksPlan: Array<"timeout" | "ok">
       { model: `fireworks/${MODEL}`, connectionId: a.id },
       { model: `cerebras/${MODEL}`, connectionId: b.id },
     ],
-    config: { maxRetries: 4, retryDelayMs: 0, fallbackDelayMs: 0, maxSetRetries: 0 },
+    config: {
+      maxRetries: 4,
+      retryDelayMs: 0,
+      fallbackDelayMs: 0,
+      maxSetRetries: 0,
+      ...extraConfig,
+    },
   });
   calls.length = 0;
   let fireworksCalls = 0;
@@ -119,3 +129,42 @@ for (const strategy of ["round-robin", "priority"]) {
     assert.deepEqual(calls, ["fireworks", "fireworks", "fireworks"]);
   });
 }
+
+async function setConnectionCooldownMs(baseCooldownMs: number, comboCooldownWait = true) {
+  await settingsDb.updateSettings({
+    requestRetry: 3,
+    modelLockout: { enabled: false },
+    resilienceSettings: {
+      connectionCooldown: { apikey: { baseCooldownMs, maxBackoffSteps: 0 } },
+      comboCooldownWait: { enabled: comboCooldownWait },
+    },
+  });
+}
+
+test("round-robin: a cooldown that ends within retryDelayMs still gets the retry, even with the cooldown wait off", async () => {
+  await setConnectionCooldownMs(50, false);
+  const status = await runCombo("round-robin", ["timeout", "ok"], {
+    retryDelayMs: 300,
+    comboCooldownWaitEnabled: false,
+  });
+  assert.equal(status, 200);
+  assert.deepEqual(calls, ["fireworks", "fireworks"]);
+});
+
+test("round-robin: with the combo wait off, a cooldown longer than retryDelayMs fails over without waiting", async () => {
+  await setConnectionCooldownMs(5_000);
+  const started = Date.now();
+  const status = await runCombo("round-robin", ["timeout"], { comboCooldownWaitEnabled: false });
+  assert.equal(status, 200);
+  assert.deepEqual(calls, ["fireworks", "cerebras"]);
+  assert.ok(Date.now() - started < 4_000, "the 5s cooldown must not be waited out");
+});
+
+test("round-robin: comboTimeoutMs ends an in-flight cooldown wait and authorizes no further attempt", async () => {
+  await setConnectionCooldownMs(5_000);
+  const started = Date.now();
+  const status = await runCombo("round-robin", ["timeout"], { comboTimeoutMs: 1_500 });
+  assert.equal(status, 504);
+  assert.deepEqual(calls, ["fireworks"], "no attempt after the safety deadline");
+  assert.ok(Date.now() - started < 4_500, "the wait must end at the deadline, not the cooldown");
+});

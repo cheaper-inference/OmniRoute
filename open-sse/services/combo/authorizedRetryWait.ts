@@ -74,7 +74,14 @@ export async function waitOutPinnedRetryCooldown(opts: {
   allowRateLimitedConnection: boolean;
   signal?: AbortSignal;
   isExpired: () => boolean;
+  /**
+   * Delay that still elapses before the retry is dispatched (round-robin sleeps
+   * retryDelayMs afterwards). A cooldown ending within it needs no wait, and only
+   * the remainder beyond it is waited out.
+   */
+  graceMs?: number;
 }): Promise<PinnedRetryCooldownOutcome> {
+  const graceMs = Math.max(0, opts.graceMs ?? 0);
   const { cooldownWait } = opts;
   let persistedCooldownWaited = false;
   for (;;) {
@@ -86,7 +93,18 @@ export async function waitOutPinnedRetryCooldown(opts: {
     );
     if (opts.isExpired() || opts.signal?.aborted) return { outcome: "aborted" };
     if (!persisted.skipReason) return { outcome: "dispatch" };
-    const decision = decidePersistedCooldownWait(opts.settings, persisted, cooldownWait);
+    const remainingMs = persisted.cooldown ? persisted.cooldown.untilMs - Date.now() : null;
+    if (remainingMs !== null && remainingMs <= graceMs) return { outcome: "dispatch" };
+    const decision = decidePersistedCooldownWait(
+      opts.settings,
+      graceMs > 0 && persisted.cooldown
+        ? {
+            ...persisted,
+            cooldown: { ...persisted.cooldown, untilMs: persisted.cooldown.untilMs - graceMs },
+          }
+        : persisted,
+      cooldownWait
+    );
     if (!decision?.wait) return { outcome: "skip", reason: persisted.skipReason };
     persistedCooldownWaited = true;
     cooldownWait.attempt.current++;
