@@ -647,6 +647,8 @@
       "basic-ftp": "^6.2.3"
     },
     "glob": "$glob",
-    "minimatch@>=9.0.0": "^11.0.4"
+    "minimatch@>=9.0.0": "^11.0.4",
+    "cross-spawn": "^7.1.0",
+    "engine.io": "^6.6.12"
   }
 }

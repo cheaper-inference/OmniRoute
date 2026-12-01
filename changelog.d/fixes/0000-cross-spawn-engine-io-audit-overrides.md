@@ -1,0 +1,1 @@
+- **fix(deps):** override `cross-spawn` to `^7.1.0` (GHSA-ghv9-86vm-4v8m, command injection on Windows batch files) in the root, Electron and both OpenCode plugin trees, and `engine.io` to `^6.6.12` (Engine.IO upgrade-error DoS) in the root, so `npm run audit:deps` passes again in every audited scope
