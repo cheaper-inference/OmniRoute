@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import Icon from "@/shared/components/Icon";
+import { APP_CONFIG } from "@/shared/constants/appConfig";
 
 export default function HeroSection() {
   const t = useTranslations("landing");
@@ -16,7 +17,7 @@ export default function HeroSection() {
         {/* Version badge */}
         <div className="inline-flex items-center gap-2 rounded-full border border-border bg-surface/50 px-3 py-1 text-xs font-medium text-primary">
           <span className="flex h-2 w-2 rounded-full bg-[var(--ci-color-accent-ink)] animate-pulse"></span>
-          {t("versionLive")}
+          {t("versionBadge", { version: APP_CONFIG.version })}
         </div>
 
         {/* Main heading */}

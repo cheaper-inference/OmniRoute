@@ -24,7 +24,7 @@ export default function GetStarted() {
         <div className="flex flex-col lg:flex-row gap-16 items-start">
           {/* Left: Steps */}
           <div className="flex-1">
-            <h2 className="text-3xl md:text-4xl mb-6">{t("getStartedIn30Seconds")}</h2>
+            <h2 className="text-3xl md:text-4xl mb-6">{t("getStartedHeading")}</h2>
             <p className="text-text-muted text-lg mb-8">{t("getStartedDescription")}</p>
 
             <div className="flex flex-col gap-6">
@@ -110,10 +110,10 @@ export default function GetStarted() {
                   <span className="text-[var(--ci-code-property)]">{t("dataLocation")}</span>
                   <br />
                   <span className="text-text-muted">{t("dataLocationMacLinux")}</span>{" "}
-                  <span className="break-all">~/.omniroute/db.json</span>
+                  <span className="break-all">~/.omniroute/storage.sqlite</span>
                   <br />
                   <span className="text-text-muted">{t("dataLocationWindows")}</span>{" "}
-                  <span className="break-all">%APPDATA%/omniroute/db.json</span>
+                  <span className="break-all">%APPDATA%\omniroute\storage.sqlite</span>
                 </div>
               </div>
             </div>
