@@ -6,7 +6,7 @@ import test from "node:test";
 import { Socket } from "node:net";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "devin-acp-recovery-"));
-const bin = path.join(dir, "devin");
+const bin = path.join(dir, "devin.cjs");
 Object.assign(process.env, {
   DATA_DIR: dir,
   CLI_DEVIN_BIN: bin,
