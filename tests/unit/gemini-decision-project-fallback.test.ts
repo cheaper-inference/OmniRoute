@@ -17,7 +17,6 @@ test("a project-scoped 429 skips sibling keys and retries a healthy project", as
   const marked: string[] = [];
   const recovered: unknown[] = [];
   const metered: string[] = [];
-  const originalFetch = globalThis.fetch;
 
   const deps: GeminiDecisionWorkflowDeps = {
     select: async (allowed, excluded) => {
@@ -39,7 +38,7 @@ test("a project-scoped 429 skips sibling keys and retries a healthy project", as
     decorateSuccessHeaders: (headers) => headers.set("x-test-decision", "ok"),
   };
 
-  globalThis.fetch = async (_url, options) => {
+  deps.fetchImpl = async (_url, options) => {
     const key = new Headers(options?.headers).get("x-goog-api-key")!;
     fetchKeys.push(key);
     if (key === "key-b") throw new Error("Sibling project key must be excluded");
@@ -54,8 +53,7 @@ test("a project-scoped 429 skips sibling keys and retries a healthy project", as
       usage: { total_input_tokens: 11 },
     });
   };
-  try {
-    const response = await handleGeminiDecisionRequest(
+  const response = await handleGeminiDecisionRequest(
       { model: "gemini/gemini-decision-1", input: "Check this", questions: {
         valid: { type: "noul", instructions: "Is it valid?" },
       } },
@@ -64,7 +62,7 @@ test("a project-scoped 429 skips sibling keys and retries a healthy project", as
       (tokens, _startedAt, connectionId) => metered.push(connectionId + ":" + tokens),
       deps
     );
-    assert.equal(response.status, 200);
+    assert.equal(response.status, 200, await response.clone().text());
     assert.equal(response.headers.get("x-omniroute-decisions-attempts"), "2");
     assert.equal(response.headers.get("x-test-decision"), "ok");
     assert.deepEqual(fetchKeys, ["key-a", "key-c"]);
@@ -74,7 +72,4 @@ test("a project-scoped 429 skips sibling keys and retries a healthy project", as
     assert.deepEqual(recovered, [{
       testStatus: null, lastErrorAt: null, rateLimitedUntil: null,
     }]);
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
 });

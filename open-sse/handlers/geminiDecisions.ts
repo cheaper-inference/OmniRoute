@@ -53,6 +53,10 @@ function invalidGoogleResponse(
   };
 }
 
+function isJsonRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 async function parseGoogleResponse(
   response: Response, started: number
 ): Promise<GeminiDecisionTransportResult> {
@@ -70,12 +74,11 @@ async function parseGoogleResponse(
     }
     body = null;
   }
-  if (!body || typeof body !== "object" || Array.isArray(body)) {
+  if (!isJsonRecord(body)) {
     return invalidGoogleResponse("Invalid upstream Decisions JSON response", started);
   }
-  const record = body as Record<string, unknown>;
-  if (response.ok && (!record.answers || typeof record.answers !== "object" ||
-    Array.isArray(record.answers))) {
+  const record = body;
+  if (response.ok && !isJsonRecord(record.answers)) {
     return invalidGoogleResponse("Upstream Decisions response lacks answers", started);
   }
   return {
@@ -85,6 +88,20 @@ async function parseGoogleResponse(
     latencyMs: Date.now() - started,
     timedOut: false,
     transportError: null,
+  };
+}
+
+function googleTransportFailure(
+  started: number, timedOut: boolean, cancelled: boolean
+): GeminiDecisionTransportResult {
+  return {
+    status: cancelled ? 499 : timedOut ? 504 : 502,
+    body: null,
+    headers: new Headers(),
+    latencyMs: Date.now() - started,
+    timedOut,
+    transportError: cancelled ? "Client request cancelled"
+      : timedOut ? "Google Decisions request timed out" : "Google Decisions network error",
   };
 }
 
@@ -131,15 +148,7 @@ export async function executeGeminiDecision(
     return await parseGoogleResponse(response, started);
   } catch (error) {
     timedOut ||= (error as { code?: unknown } | null)?.code === "TIMEOUT";
-    return {
-      status: options.signal?.aborted ? 499 : timedOut ? 504 : 502,
-      body: null,
-      headers: new Headers(),
-      latencyMs: Date.now() - started,
-      timedOut,
-      transportError: options.signal?.aborted ? "Client request cancelled"
-        : timedOut ? "Google Decisions request timed out" : "Google Decisions network error",
-    };
+    return googleTransportFailure(started, timedOut, options.signal?.aborted === true);
   } finally {
     clearTimeout(timeout);
     options.signal?.removeEventListener("abort", onAbort);

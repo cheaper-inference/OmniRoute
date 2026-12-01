@@ -26,6 +26,8 @@ type Credential = {
 };
 
 export type GeminiDecisionWorkflowDeps = {
+  /** Optional transport seam for deterministic offline tests. */
+  fetchImpl?: typeof fetch;
   select: (allowed: AllowedConnections, excluded: string[]) => Promise<unknown>;
   unusable: (credentials: unknown) => Response | null;
   getConnections: () => Promise<unknown[]>;
@@ -184,6 +186,7 @@ async function attemptDecision(context: AttemptContext): Promise<AttemptResult> 
     model: body.model, input: body.input, questions: body.questions,
   }, credentials.apiKey, {
     signal,
+    fetchImpl: deps.fetchImpl,
     timeoutMs: Math.min(20_000, remaining),
   });
   const error = response.transportError || geminiDecisionErrorText(response.body);
