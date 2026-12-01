@@ -1,12 +1,23 @@
-#!/usr/bin/env node
+"use strict";
 /**
- * extract-free-providers.mjs — every free provider in OmniRoute's free-tier catalogs, sorted by
- * documented free tokens per month, as JSON and as a Markdown table.
+ * extract-free-providers.cjs — every free provider in OmniRoute's free-tier catalogs, sorted by
+ * documented free tokens per month, as JSON and as a Markdown table. The same file runs under
+ * Node on a Mac and in Scriptable on an iPhone.
  *
- *   node scripts/research/extract-free-providers.mjs                 # writes ./free-providers.{json,md}
- *   node scripts/research/extract-free-providers.mjs --out _artifacts
- *   node scripts/research/extract-free-providers.mjs --stdout --format md
- *   node extract-free-providers.mjs --root https://raw.githubusercontent.com/<owner>/OmniRoute/<branch>
+ * Mac (Node):
+ *   node scripts/research/extract-free-providers.cjs                 # writes ./free-providers.{json,md}
+ *   node scripts/research/extract-free-providers.cjs --out _artifacts
+ *   node scripts/research/extract-free-providers.cjs --stdout --format md
+ *   node extract-free-providers.cjs --root https://raw.githubusercontent.com/<owner>/OmniRoute/<branch>
+ *   node scripts/research/extract-free-providers.cjs --install-scriptable   # sync it to the iPhone
+ *
+ * iPhone (Scriptable, iOS 15.4 or later): after --install-scriptable (or AirDrop) the script shows
+ * up in Scriptable as "Extract Free Providers". Tapping it reads the public catalog over HTTPS,
+ * saves both files to iCloud Drive/Scriptable/free-providers and shows the Markdown. From
+ * Shortcuts, use "Run Script" with the options as the parameter, e.g. `--format json --stdout`,
+ * and the report becomes the action's output; a failed run outputs "Error: …" instead. To read a
+ * private fork, store a GitHub token once in Scriptable with `Keychain.set("GITHUB_TOKEN", "…")`
+ * and pass `--root`.
  *
  * Sources (paths relative to the OmniRoute root, read as text):
  *   open-sse/config/freeModelCatalog.data.ts  FREE_MODEL_BUDGETS (per-model rows), FREE_CATALOG_CURATED_AT
@@ -24,11 +35,14 @@
  * request); `quotaUnit` says which providers that applies to.
  *
  * Portability: no dependencies, no TypeScript loader and no eval. The catalog files are read as
- * text and their literals parsed by the small parser below, so the core runs in any JavaScript
- * runtime. Everything above "Node CLI" is pure; Node APIs are loaded lazily inside the CLI helpers.
+ * text and their literals parsed by the small parser below. The file is CommonJS with no import,
+ * export or import.meta, which is also a valid Scriptable script; everything above "Runtime" is
+ * plain ECMAScript, and Node or Scriptable APIs are touched only inside the runtime objects.
  */
 
-export const CATALOG_PATHS = Object.freeze({
+/* global FileManager, Request, Script, Keychain, QuickLook, config, args */
+
+const CATALOG_PATHS = Object.freeze({
   models: "open-sse/config/freeModelCatalog.data.ts",
   regimes: "open-sse/config/freeModelCatalog.ts",
   tos: "open-sse/config/freeTierCatalog.ts",
@@ -39,7 +53,7 @@ export const CATALOG_PATHS = Object.freeze({
 const PROVIDER_NAMES_DIR = "src/shared/constants/providers";
 
 /** Strictest verdict wins when a provider's rows (or its FREE_TIER_TOS entry) disagree. */
-export const TOS_SEVERITY = Object.freeze({
+const TOS_SEVERITY = Object.freeze({
   ok: 0,
   unknown: 1,
   caution: 2,
@@ -47,7 +61,7 @@ export const TOS_SEVERITY = Object.freeze({
   avoid: 4,
 });
 
-export const OUTPUT_FILES = Object.freeze({ json: "free-providers.json", md: "free-providers.md" });
+const OUTPUT_FILES = Object.freeze({ json: "free-providers.json", md: "free-providers.md" });
 
 // ─── Literal parser ─────────────────────────────────────────────────────────────────────────────
 // Parses the JavaScript literal subset the catalogs use: strings, numbers (underscores allowed),
@@ -175,7 +189,7 @@ function parseObject(src, start) {
 }
 
 /** Parse one literal starting at `start` (leading whitespace/comments allowed). */
-export function parseValue(src, start = 0) {
+function parseValue(src, start = 0) {
   const i = skipTrivia(src, start);
   const c = src[i];
   if (c === '"' || c === "'") return parseString(src, i);
@@ -191,7 +205,7 @@ export function parseValue(src, start = 0) {
 }
 
 /** True when `src` declares `export const NAME`. */
-export function hasConst(src, name) {
+function hasConst(src, name) {
   return new RegExp(`export\\s+const\\s+${name}\\b`).test(src);
 }
 
@@ -210,7 +224,7 @@ function expectStatementEnd(src, end, name) {
 }
 
 /** Value of `export const NAME[: Type] = <literal>`. */
-export function extractConst(src, name) {
+function extractConst(src, name) {
   const m = new RegExp(`export\\s+const\\s+${name}\\b[^=]*=`).exec(src);
   if (!m) throw new Error(`export const ${name} not found`);
   const { value, end } = parseValue(src, m.index + m[0].length);
@@ -219,7 +233,7 @@ export function extractConst(src, name) {
 }
 
 /** Members of `export const NAME[: Type] = new Set<T>([ ... ])`. */
-export function extractSetMembers(src, name) {
+function extractSetMembers(src, name) {
   const re = new RegExp(`export\\s+const\\s+${name}\\b[^=]*=\\s*new\\s+Set\\s*(?:<[^>]*>)?\\s*\\(`);
   const m = re.exec(src);
   if (!m) throw new Error(`export const ${name} = new Set(...) not found`);
@@ -315,7 +329,7 @@ function optionalStringMap(src, name) {
  * Parse the three catalog sources into validated, plain data.
  * @param {{ models: string, regimes: string, tos: string }} texts source text of CATALOG_PATHS files
  */
-export function parseCatalog(texts) {
+function parseCatalog(texts) {
   const regimes = normalizeRegimes(extractConst(texts.regimes, "FREE_REGIME_TRAITS"));
   const identityGates = optionalSet(texts.regimes, "IDENTITY_OR_PAYMENT_GATES");
   const socialGates = optionalSet(texts.regimes, "SOCIAL_GATES");
@@ -341,14 +355,14 @@ export function parseCatalog(texts) {
 // ─── Provider display names ─────────────────────────────────────────────────────────────────────
 
 /** Relative module specifiers of every `import … from` / `export … from` in `src`. */
-export function relativeImports(src) {
+function relativeImports(src) {
   const specs = [];
   for (const m of src.matchAll(/\bfrom\s+["'](\.{1,2}\/[^"']+)["']/g)) specs.push(m[1]);
   return [...new Set(specs)];
 }
 
 /** POSIX-style join that resolves "." and ".." (works for repo paths and URL paths alike). */
-export function joinPath(dir, spec) {
+function joinPath(dir, spec) {
   const out = [];
   for (const part of `${dir}/${spec}`.split("/")) {
     if (part === "" || part === ".") continue;
@@ -367,7 +381,7 @@ function dirname(p) {
  * `id → name` for every provider entry in a constants file: an `id: "…"` line followed, at the same
  * indentation, by a `name: "…"` line (or `name:` with the string on the next line).
  */
-export function parseProviderNames(src) {
+function parseProviderNames(src) {
   const names = new Map();
   const lines = src.split("\n");
   let current = null;
@@ -409,7 +423,7 @@ async function readFirst(read, candidates) {
  * names. `read(relPath)` returns a file's text or throws; a provider without a name keeps its id.
  * @param {(relPath: string) => Promise<string>} read
  */
-export async function loadProviderNames(read, barrelPath = CATALOG_PATHS.providersBarrel) {
+async function loadProviderNames(read, barrelPath = CATALOG_PATHS.providersBarrel) {
   const names = new Map();
   const warnings = [];
   const seen = new Set();
@@ -520,7 +534,7 @@ function summarizeProvider(id, free, ctx) {
  * @param {ReturnType<typeof parseCatalog>} catalog
  * @param {Map<string, string>} [names] provider id → display name
  */
-export function buildFreeProviderReport(catalog, names = new Map()) {
+function buildFreeProviderReport(catalog, names = new Map()) {
   const { rows, regimes, tosMap, quotaUnits } = catalog;
   const identityGates = new Set(catalog.identityGates);
   const socialGates = new Set(catalog.socialGates);
@@ -569,7 +583,7 @@ export function buildFreeProviderReport(catalog, names = new Map()) {
 // ─── Rendering ──────────────────────────────────────────────────────────────────────────────────
 
 /** 24000000 → "24M", 1440000 → "1.44M", 25000 → "25K", 0 → "0". */
-export function formatTokens(n) {
+function formatTokens(n) {
   const units = [
     [1e9, "B"],
     [1e6, "M"],
@@ -625,12 +639,12 @@ function providerNotes(p) {
 }
 
 /** The report as pretty-printed JSON (trailing newline). */
-export function renderJson(report) {
+function renderJson(report) {
   return `${JSON.stringify(report, null, 2)}\n`;
 }
 
 /** The report as a Markdown document with one table row per provider. */
-export function renderMarkdown(report) {
+function renderMarkdown(report) {
   const t = report.totals;
   const lines = [
     "# Free providers in OmniRoute's catalog",
@@ -662,23 +676,48 @@ export function renderMarkdown(report) {
   return lines.join("\n");
 }
 
-// ─── Node CLI ───────────────────────────────────────────────────────────────────────────────────
+// ─── CLI options ────────────────────────────────────────────────────────────────────────────────
 
-const USAGE = `Usage: node extract-free-providers.mjs [options]
+const SCRIPTABLE_SCRIPT_NAME = "Extract Free Providers";
+const SCRIPTABLE_OUTPUT_FOLDER = "free-providers";
+const SCRIPTABLE_ICLOUD_ON_MAC = "Library/Mobile Documents/iCloud~dk~simonbs~Scriptable/Documents";
 
-  --root <path|url>   OmniRoute checkout, or a raw base URL such as
-                      https://raw.githubusercontent.com/<owner>/OmniRoute/<branch>
-                      (default: the nearest checkout above this script or the current directory)
-  --out <dir>         where to write ${OUTPUT_FILES.json} and ${OUTPUT_FILES.md} (default: .)
-  --format <f>        json, md or both (default: both)
-  --stdout            print one format (--format json or md) to stdout instead of writing files
-  -h, --help          show this help
+/** Read when no checkout is around (always on an iPhone); the owner's fork is private. */
+const DEFAULT_REMOTE_ROOT = "https://raw.githubusercontent.com/cheaper-inference/OmniRoute/main";
+
+/** A GITHUB_TOKEN, when set, is sent only to this host (it lets a phone read a private fork). */
+const GITHUB_RAW_PREFIX = "https://raw.githubusercontent.com/";
+
+const USAGE = `Usage: node extract-free-providers.cjs [options]
+       (on an iPhone: run "${SCRIPTABLE_SCRIPT_NAME}" in Scriptable; pass options as the Shortcuts parameter)
+
+  --root <path|url>     OmniRoute checkout, or a raw base URL such as
+                        https://raw.githubusercontent.com/<owner>/OmniRoute/<branch>
+                        (default: the nearest checkout above this script or the current
+                        directory, else ${DEFAULT_REMOTE_ROOT})
+  --out <dir>           where to write ${OUTPUT_FILES.json} and ${OUTPUT_FILES.md} (default: ., which is
+                        iCloud Drive/Scriptable/${SCRIPTABLE_OUTPUT_FOLDER} on an iPhone)
+  --format <f>          json, md or both (default: both)
+  --stdout              print one format (--format json or md) instead of writing files
+                        (on an iPhone: show it and hand it to Shortcuts)
+  --install-scriptable  copy this file into Scriptable's iCloud folder so it syncs to your iPhone (Mac)
+  -h, --help            show this help
+
+A GITHUB_TOKEN (environment variable on a Mac, Scriptable Keychain entry on an iPhone) is sent to
+raw.githubusercontent.com only, to read a private fork.
 `;
 
-export class UsageError extends Error {}
+class UsageError extends Error {}
 
-export function parseArgs(argv) {
-  const opts = { root: null, out: ".", format: "both", stdout: false, help: false };
+function parseArgs(argv) {
+  const opts = {
+    root: null,
+    out: ".",
+    format: "both",
+    stdout: false,
+    installScriptable: false,
+    help: false,
+  };
   const valueAfter = (i, flag) => {
     const v = argv[i + 1];
     if (v === undefined || v.startsWith("--")) throw new UsageError(`${flag} needs a value`);
@@ -690,6 +729,7 @@ export function parseArgs(argv) {
     else if (a === "--out") opts.out = valueAfter(i++, a);
     else if (a === "--format") opts.format = valueAfter(i++, a);
     else if (a === "--stdout") opts.stdout = true;
+    else if (a === "--install-scriptable") opts.installScriptable = true;
     else if (a === "-h" || a === "--help") opts.help = true;
     else throw new UsageError(`unknown option ${a}`);
   }
@@ -705,41 +745,210 @@ export function parseArgs(argv) {
 
 const FETCH_TIMEOUT_MS = 30_000;
 
-async function makeReader(root) {
+/**
+ * Splits a Shortcuts text parameter such as `--format md --out "my lists"` into argv tokens.
+ * Straight and curly quotes (which iOS keyboards type) both group words.
+ */
+function splitArgString(text) {
+  const tokens = [];
+  for (const m of text.matchAll(/"([^"]*)"|'([^']*)'|“([^”]*)”|‘([^’]*)’|(\S+)/g)) {
+    tokens.push(m[1] ?? m[2] ?? m[3] ?? m[4] ?? m[5]);
+  }
+  return tokens;
+}
+
+/** argv from Scriptable's `args`: a Shortcuts parameter, a `?args=` URL query, or shared text. */
+function scriptableArgv(input) {
+  if (!input) return [];
+  const param = input.shortcutParameter;
+  if (Array.isArray(param)) return param.map(String);
+  if (typeof param === "string") return splitArgString(param);
+  if (param !== null && typeof param === "object") {
+    throw new UsageError("pass the options to Run Script as text, e.g. --format json --stdout");
+  }
+  const query = input.queryParameters ?? {};
+  if (typeof query.args === "string") return splitArgString(query.args);
+  return splitArgString((input.plainTexts ?? []).join(" "));
+}
+
+// ─── Runtime: Node on a Mac, Scriptable on an iPhone ────────────────────────────────────────────
+// Scriptable runs this same file as a plain script on JavaScriptCore, which has no import/export
+// statements, import.meta, process, require, fetch or URL. Everything above this banner is plain
+// ECMAScript; files, network, arguments and output go only through the runtime object below.
+
+function detectRuntimeKind() {
+  if (
+    typeof FileManager !== "undefined" &&
+    typeof Request !== "undefined" &&
+    typeof Script !== "undefined"
+  ) {
+    return "scriptable";
+  }
+  if (typeof process !== "undefined" && process.versions?.node) return "node";
+  return "unknown";
+}
+
+function createNodeRuntime() {
+  const fs = require("node:fs");
+  const fsp = require("node:fs/promises");
+  const path = require("node:path");
+  const os = require("node:os");
+  return Object.freeze({
+    kind: "node",
+    argv: process.argv.slice(2),
+    secret: (name) => process.env[name] || undefined,
+    async fetchText(url, headers) {
+      const res = await fetch(url, { headers, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+      if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+      return res.text();
+    },
+    readRepoFile: (root, rel) => fsp.readFile(path.join(root, ...rel.split("/")), "utf8"),
+    findCheckout(marker) {
+      for (const start of [__dirname, process.cwd()]) {
+        for (let dir = start; ; dir = path.dirname(dir)) {
+          if (fs.existsSync(path.join(dir, ...marker.split("/")))) return dir;
+          if (path.dirname(dir) === dir) break;
+        }
+      }
+      return null;
+    },
+    async writeOutput(dir, file, text) {
+      await fsp.mkdir(dir, { recursive: true });
+      const target = path.join(dir, file);
+      await fsp.writeFile(target, text, "utf8");
+      return target;
+    },
+    async installForScriptable() {
+      const dir = path.join(os.homedir(), ...SCRIPTABLE_ICLOUD_ON_MAC.split("/"));
+      if (!fs.existsSync(dir)) {
+        throw new Error(
+          `Scriptable's iCloud folder is not on this Mac (${dir}). Install Scriptable on the ` +
+            "iPhone with iCloud Drive on, open it once, and let iCloud sync; or AirDrop this file " +
+            `to the phone and save it in Scriptable as "${SCRIPTABLE_SCRIPT_NAME}".`
+        );
+      }
+      const target = path.join(dir, `${SCRIPTABLE_SCRIPT_NAME}.js`);
+      await fsp.copyFile(__filename, target);
+      return target;
+    },
+    print: async (text) => {
+      process.stdout.write(text);
+    },
+    present: async () => {},
+    log: (message) => process.stderr.write(`${message}\n`),
+    fail: async (message, exitCode) => {
+      process.stderr.write(`extract-free-providers: ${message}\n`);
+      process.exitCode = exitCode;
+    },
+    done: () => {},
+  });
+}
+
+function scriptableFileManager() {
+  try {
+    return FileManager.iCloud();
+  } catch {
+    return FileManager.local(); // iCloud Drive is off on this phone
+  }
+}
+
+function createScriptableRuntime() {
+  const fm = scriptableFileManager();
+  const outputBase = fm.joinPath(fm.documentsDirectory(), SCRIPTABLE_OUTPUT_FOLDER);
+  // Relative paths live in iCloud Drive/Scriptable/free-providers; joinPath drops "." and "..".
+  const resolveDir = (dir) =>
+    `/${dir.startsWith("/") ? joinPath("", dir) : joinPath(outputBase, dir)}`;
+  const present = async (text) => {
+    Script.setShortcutOutput(text);
+    if (config.runsInApp) await QuickLook.present(text, false);
+  };
+  return Object.freeze({
+    kind: "scriptable",
+    argv: scriptableArgv(typeof args === "undefined" ? undefined : args),
+    secret: (name) => (Keychain.contains(name) ? Keychain.get(name) : undefined),
+    async fetchText(url, headers) {
+      const request = new Request(url);
+      request.headers = headers;
+      request.timeoutInterval = FETCH_TIMEOUT_MS / 1000; // Scriptable counts in seconds
+      const body = await request.loadString();
+      const status = request.response?.statusCode ?? 0;
+      if (status < 200 || status >= 300) throw new Error(`HTTP ${status} for ${url}`);
+      return body;
+    },
+    async readRepoFile(root, rel) {
+      const full = `${resolveDir(root)}/${rel}`;
+      if (!fm.fileExists(full)) throw new Error(`${full} not found`);
+      if (fm.isFileStoredIniCloud(full) && !fm.isFileDownloaded(full)) {
+        await fm.downloadFileFromiCloud(full);
+      }
+      return fm.readString(full);
+    },
+    findCheckout: () => null,
+    async writeOutput(dir, file, text) {
+      const target = resolveDir(dir);
+      if (!fm.fileExists(target)) fm.createDirectory(target, true);
+      const full = fm.joinPath(target, file);
+      fm.writeString(full, text);
+      return full;
+    },
+    async installForScriptable() {
+      throw new UsageError(
+        "--install-scriptable runs on the Mac; this copy is already in Scriptable"
+      );
+    },
+    print: present,
+    present,
+    log: (message) => console.log(message),
+    fail: async (message) => {
+      console.error(`extract-free-providers: ${message}`);
+      await present(`Error: ${message}`);
+    },
+    done: () => Script.complete(),
+  });
+}
+
+function createRuntime() {
+  const kind = detectRuntimeKind();
+  if (kind === "scriptable") return createScriptableRuntime();
+  if (kind === "node") return createNodeRuntime();
+  throw new Error(
+    "unsupported runtime: run this file with Node on a Mac or in Scriptable on an iPhone"
+  );
+}
+
+// ─── CLI ────────────────────────────────────────────────────────────────────────────────────────
+
+function remoteHeaders(url, runtime) {
+  const token = url.startsWith(GITHUB_RAW_PREFIX) ? runtime.secret("GITHUB_TOKEN") : undefined;
+  return token ? { Authorization: `token ${token}` } : {};
+}
+
+/** `read(relPath)` over a checkout path or a raw base URL. */
+function makeReader(root, runtime) {
   if (/^[a-z][a-z0-9+.-]*:\/\//i.test(root)) {
     if (!/^https:\/\//i.test(root)) throw new UsageError(`--root URL must use https: ${root}`);
     const base = root.replace(/\/+$/, "");
     return async (rel) => {
       const url = `${base}/${rel}`;
-      const res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
-      if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
-      return res.text();
+      const headers = remoteHeaders(url, runtime);
+      try {
+        return await runtime.fetchText(url, headers);
+      } catch (err) {
+        const privateRepoHint =
+          url.startsWith(GITHUB_RAW_PREFIX) &&
+          !headers.Authorization &&
+          /HTTP 404/.test(err.message);
+        if (!privateRepoHint) throw err;
+        throw new Error(`${err.message} (a private repository needs a GITHUB_TOKEN)`);
+      }
     };
   }
-  const { readFile } = await import("node:fs/promises");
-  const path = await import("node:path");
-  return (rel) => readFile(path.join(root, ...rel.split("/")), "utf8");
-}
-
-async function findRepoRoot() {
-  const { existsSync } = await import("node:fs");
-  const path = await import("node:path");
-  const { fileURLToPath } = await import("node:url");
-  const starts = [path.dirname(fileURLToPath(import.meta.url)), process.cwd()];
-  for (const start of starts) {
-    for (let dir = start; ; dir = path.dirname(dir)) {
-      if (existsSync(path.join(dir, ...CATALOG_PATHS.models.split("/")))) return dir;
-      if (path.dirname(dir) === dir) break;
-    }
-  }
-  throw new UsageError(
-    "no OmniRoute checkout above this script or the current directory; pass --root"
-  );
+  return (rel) => runtime.readRepoFile(root, rel);
 }
 
 /** Read every source under `root` (a checkout path or a raw base URL) and build the report. */
-export async function extractFreeProviders(root) {
-  const read = await makeReader(root);
+async function extractFreeProviders(root, runtime = createRuntime()) {
+  const read = makeReader(root, runtime);
   const [models, regimes, tos] = await Promise.all([
     read(CATALOG_PATHS.models),
     read(CATALOG_PATHS.regimes),
@@ -753,51 +962,108 @@ export async function extractFreeProviders(root) {
   return { report, warnings };
 }
 
-export async function main(argv) {
-  const opts = parseArgs(argv);
-  if (opts.help) {
-    process.stdout.write(USAGE);
-    return;
+function resolveRoot(opts, runtime) {
+  if (opts.root) return opts.root;
+  const checkout = runtime.findCheckout(CATALOG_PATHS.models);
+  if (checkout) return checkout;
+  if (runtime.kind === "node") {
+    runtime.log(
+      `no OmniRoute checkout found; reading the public catalog at ${DEFAULT_REMOTE_ROOT}`
+    );
   }
-  const root = opts.root ?? (await findRepoRoot());
-  const { report, warnings } = await extractFreeProviders(root);
-  for (const w of warnings) process.stderr.write(`warning: ${w}\n`);
+  return DEFAULT_REMOTE_ROOT;
+}
+
+async function main(argv, runtime = createRuntime()) {
+  const opts = parseArgs(argv);
+  if (opts.help) return runtime.print(USAGE);
+  if (opts.installScriptable) {
+    const target = await runtime.installForScriptable();
+    runtime.log(`copied to ${target}; it shows up in Scriptable as "${SCRIPTABLE_SCRIPT_NAME}"`);
+    return undefined;
+  }
+
+  const { report, warnings } = await extractFreeProviders(resolveRoot(opts, runtime), runtime);
+  for (const w of warnings) runtime.log(`warning: ${w}`);
 
   const outputs = [];
   if (opts.format !== "md") outputs.push([OUTPUT_FILES.json, renderJson(report)]);
   if (opts.format !== "json") outputs.push([OUTPUT_FILES.md, renderMarkdown(report)]);
-  if (opts.stdout) {
-    process.stdout.write(outputs[0][1]); // parseArgs allows exactly one format with --stdout
-    return;
-  }
+  if (opts.stdout) return runtime.print(outputs[0][1]); // parseArgs allows one format with --stdout
 
-  const { mkdir, writeFile } = await import("node:fs/promises");
-  const path = await import("node:path");
-  await mkdir(opts.out, { recursive: true });
   const written = [];
-  for (const [file, text] of outputs) {
-    const target = path.join(opts.out, file);
-    await writeFile(target, text, "utf8");
-    written.push(target);
-  }
-  process.stderr.write(`${report.totals.providerCount} free providers → ${written.join(", ")}\n`);
+  for (const [file, text] of outputs) written.push(await runtime.writeOutput(opts.out, file, text));
+  runtime.log(`${report.totals.providerCount} free providers → ${written.join(", ")}`);
+  return runtime.present(outputs[outputs.length - 1][1]);
 }
 
-async function isMainModule() {
-  if (typeof process === "undefined" || !process.argv?.[1]) return false;
-  const { realpathSync } = await import("node:fs");
-  const { pathToFileURL } = await import("node:url");
+/** Reports an error raised before a runtime exists (e.g. no usable FileManager on the phone). */
+function reportStartupFailure(message, exitCode) {
+  console.error(`extract-free-providers: ${message}`);
+  if (detectRuntimeKind() === "scriptable") Script.setShortcutOutput(`Error: ${message}`);
+  else if (typeof process !== "undefined") process.exitCode = exitCode;
+}
+
+/**
+ * Runs the CLI and always finishes: on failure the error goes to stderr and the exit code (Node)
+ * or to the Shortcuts output as "Error: …" (Scriptable), and Script.complete() runs either way.
+ */
+async function runCli(makeRuntime) {
+  let runtime = null;
   try {
-    return import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
-  } catch {
-    return false; // argv[1] is not a readable file, so this module was imported, not run
+    runtime = makeRuntime();
+    await main(runtime.argv, runtime);
+  } catch (err) {
+    const usage = err instanceof UsageError;
+    const message = `${err.message}${usage ? `\n${USAGE}` : ""}`;
+    if (runtime) await runtime.fail(message, usage ? 2 : 1);
+    else reportStartupFailure(message, usage ? 2 : 1);
+  } finally {
+    if (runtime) runtime.done();
+    else if (detectRuntimeKind() === "scriptable") Script.complete();
   }
 }
 
-isMainModule()
-  .then((isMain) => (isMain ? main(process.argv.slice(2)) : undefined))
-  .catch((err) => {
-    const usage = err instanceof UsageError;
-    process.stderr.write(`extract-free-providers: ${err.message}\n${usage ? USAGE : ""}`);
-    process.exitCode = usage ? 2 : 1;
-  });
+// ─── Entry point ────────────────────────────────────────────────────────────────────────────────
+// Node: `node extract-free-providers.cjs` runs the CLI, and require() returns the API below.
+// Scriptable: running the script runs the CLI. Anywhere else, loading the file does nothing.
+
+const API = Object.freeze({
+  CATALOG_PATHS,
+  DEFAULT_REMOTE_ROOT,
+  OUTPUT_FILES,
+  TOS_SEVERITY,
+  UsageError,
+  buildFreeProviderReport,
+  createRuntime,
+  extractConst,
+  extractFreeProviders,
+  extractSetMembers,
+  formatTokens,
+  hasConst,
+  joinPath,
+  loadProviderNames,
+  main,
+  parseArgs,
+  parseCatalog,
+  parseProviderNames,
+  parseValue,
+  relativeImports,
+  renderJson,
+  renderMarkdown,
+  scriptableArgv,
+  splitArgString,
+});
+
+switch (detectRuntimeKind()) {
+  case "node":
+    module.exports = API;
+    if (require.main === module) runCli(createRuntime);
+    break;
+  case "scriptable":
+    // Not awaited: CommonJS has no top-level await. Script.complete() in runCli ends the run.
+    runCli(createRuntime);
+    break;
+  default:
+    break;
+}

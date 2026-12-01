@@ -1,25 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createRequire } from "node:module";
 import { spawnSync } from "node:child_process";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import {
-  CATALOG_PATHS,
-  buildFreeProviderReport,
-  extractConst,
-  extractFreeProviders,
-  formatTokens,
-  joinPath,
-  loadProviderNames,
-  parseArgs,
-  parseCatalog,
-  parseProviderNames,
-  parseValue,
-  renderJson,
-  renderMarkdown,
-} from "../../scripts/research/extract-free-providers.mjs";
 import {
   FREE_MODEL_BUDGETS,
   FREE_QUOTA_UNIT,
@@ -30,9 +17,35 @@ import {
 import { FREE_CATALOG_CURATED_AT } from "../../open-sse/config/freeModelCatalog.data.ts";
 import { FREE_TIER_BUDGETS, FREE_TIER_TOS } from "../../open-sse/config/freeTierCatalog.ts";
 import { FREE_TIER_PROVIDER_SET } from "../../open-sse/config/freeTierProviders.ts";
+import {
+  SCRIPTABLE_DOCS,
+  SCRIPTABLE_LOCAL_DOCS,
+  runInScriptable,
+} from "./helpers/scriptableSim.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const SCRIPT = path.join(ROOT, "scripts/research/extract-free-providers.mjs");
+const SCRIPT = path.join(ROOT, "scripts/research/extract-free-providers.cjs");
+
+// The script is CommonJS so that the same file also runs as a plain Scriptable script.
+const {
+  CATALOG_PATHS,
+  DEFAULT_REMOTE_ROOT,
+  buildFreeProviderReport,
+  extractConst,
+  extractFreeProviders,
+  formatTokens,
+  joinPath,
+  loadProviderNames,
+  main,
+  parseArgs,
+  parseCatalog,
+  parseProviderNames,
+  parseValue,
+  renderJson,
+  renderMarkdown,
+  scriptableArgv,
+  splitArgString,
+} = createRequire(import.meta.url)(SCRIPT);
 const readRepo = (rel: string) => readFileSync(path.join(ROOT, rel), "utf8");
 
 function loadCatalog() {
@@ -391,6 +404,7 @@ test("parseArgs validates flags", () => {
     out: ".",
     format: "md",
     stdout: true,
+    installScriptable: false,
     help: false,
   });
   assert.throws(() => parseArgs(["--format", "xml"]), /--format must be/);
@@ -415,4 +429,217 @@ test("CLI exits 2 with usage on a bad flag", () => {
   const res = spawnSync(process.execPath, [SCRIPT, "--bogus"], { cwd: ROOT, encoding: "utf8" });
   assert.equal(res.status, 2);
   assert.match(res.stderr, /unknown option --bogus/);
+});
+
+// ─── The same file on an iPhone (Scriptable) ───────────────────────────────────────────────────
+
+const SOURCE = readFileSync(SCRIPT, "utf8");
+const PHONE_OUT = `${SCRIPTABLE_DOCS}/free-providers`;
+
+/** Answers raw-URL requests under `base` from this checkout, as GitHub would. */
+function serveCheckout(base: string) {
+  return (url: string) => {
+    if (!url.startsWith(`${base}/`)) return undefined;
+    try {
+      return { body: readRepo(url.slice(base.length + 1)) };
+    } catch {
+      return undefined;
+    }
+  };
+}
+
+test("splitArgString and scriptableArgv turn Scriptable input into argv", () => {
+  assert.deepEqual(splitArgString(`--format md --out "my lists" --root 'a b'`), [
+    "--format",
+    "md",
+    "--out",
+    "my lists",
+    "--root",
+    "a b",
+  ]);
+  assert.deepEqual(scriptableArgv({ shortcutParameter: "--stdout" }), ["--stdout"]);
+  assert.deepEqual(scriptableArgv({ shortcutParameter: ["--format", "json"] }), [
+    "--format",
+    "json",
+  ]);
+  assert.deepEqual(scriptableArgv({ queryParameters: { args: "--format md" } }), [
+    "--format",
+    "md",
+  ]);
+  assert.deepEqual(splitArgString("--out “my lists” --root ‘a b’"), [
+    "--out",
+    "my lists",
+    "--root",
+    "a b",
+  ]);
+  assert.deepEqual(scriptableArgv({ plainTexts: [] }), []);
+  assert.deepEqual(scriptableArgv(undefined), []);
+});
+
+test("Scriptable: a tap reads the public catalog, saves both files to iCloud and shows the table", async () => {
+  const phone = await runInScriptable(SOURCE, {
+    runsInApp: true,
+    fetch: serveCheckout(DEFAULT_REMOTE_ROOT),
+  });
+  assert.equal(phone.thrown, undefined);
+  assert.deepEqual(phone.errors, []);
+  assert.equal(phone.completed, true, "Script.complete() must run so Shortcuts gets the output");
+  assert.ok(phone.requests.length > 3);
+  assert.ok(phone.requests.every((r) => r.url.startsWith(`${DEFAULT_REMOTE_ROOT}/`)));
+  assert.ok(phone.requests.every((r) => !("Authorization" in r.headers)));
+
+  const report = JSON.parse(phone.files[`${PHONE_OUT}/free-providers.json`]);
+  assert.equal(report.catalogCuratedAt, FREE_CATALOG_CURATED_AT);
+  assert.equal(report.providers.length, FREE_TIER_PROVIDER_SET.size);
+  const md = phone.files[`${PHONE_OUT}/free-providers.md`];
+  assert.match(md, /^# Free providers in OmniRoute's catalog/);
+  assert.deepEqual(phone.presented, [md]);
+  assert.equal(phone.shortcutOutput, md);
+});
+
+test("Scriptable: a Shortcuts parameter picks the format and returns the report without saving", async () => {
+  const phone = await runInScriptable(SOURCE, {
+    args: { shortcutParameter: "--format json --stdout" },
+    fetch: serveCheckout(DEFAULT_REMOTE_ROOT),
+  });
+  assert.equal(phone.completed, true);
+  assert.deepEqual(phone.errors, []);
+  const report = JSON.parse(String(phone.shortcutOutput));
+  assert.equal(report.totals.providerCount, FREE_TIER_PROVIDER_SET.size);
+  assert.deepEqual(Object.keys(phone.files), []);
+  assert.deepEqual(
+    phone.presented,
+    [],
+    "nothing is shown when Shortcuts runs it in the background"
+  );
+});
+
+test("Scriptable: a Keychain GITHUB_TOKEN goes to raw.githubusercontent.com only", async () => {
+  const fork = "https://raw.githubusercontent.com/someone/OmniRoute/release";
+  const mirror = "https://mirror.example.com/omniroute";
+  for (const [root, expected] of [
+    [fork, "token tok_test"],
+    [mirror, undefined],
+  ]) {
+    const phone = await runInScriptable(SOURCE, {
+      args: { shortcutParameter: `--root ${root} --stdout --format json` },
+      keychain: { GITHUB_TOKEN: "tok_test" },
+      fetch: serveCheckout(root),
+    });
+    assert.equal(phone.completed, true, root);
+    assert.deepEqual(phone.errors, [], root);
+    assert.ok(
+      phone.requests.every((r) => r.headers.Authorization === expected),
+      root
+    );
+  }
+});
+
+test("Scriptable: a failed download is reported to the user and to Shortcuts", async () => {
+  const phone = await runInScriptable(SOURCE, { runsInApp: true, fetch: () => undefined });
+  assert.equal(phone.completed, true);
+  assert.match(
+    String(phone.shortcutOutput),
+    /^Error: HTTP 404 for https:\/\/raw\.githubusercontent\.com\//
+  );
+  assert.equal(phone.presented.length, 1);
+  assert.equal(phone.errors.length, 1);
+});
+
+test("Scriptable: a bad option shows the usage instead of crashing", async () => {
+  const phone = await runInScriptable(SOURCE, { args: { shortcutParameter: "--bogus" } });
+  assert.equal(phone.completed, true);
+  assert.match(String(phone.shortcutOutput), /unknown option --bogus[\s\S]*Usage:/);
+  assert.deepEqual(phone.requests, []);
+});
+
+test("Scriptable: a dictionary parameter is refused, and the run still completes", async () => {
+  const phone = await runInScriptable(SOURCE, { args: { shortcutParameter: { format: "json" } } });
+  assert.equal(phone.completed, true, "Script.complete() runs even when start-up fails");
+  assert.match(String(phone.shortcutOutput), /^Error: pass the options to Run Script as text/);
+  assert.deepEqual(phone.requests, []);
+});
+
+test("Scriptable: with iCloud Drive off the files go to the phone's local Documents", async () => {
+  const phone = await runInScriptable(SOURCE, {
+    iCloudOff: true,
+    fetch: serveCheckout(DEFAULT_REMOTE_ROOT),
+  });
+  assert.equal(phone.completed, true);
+  assert.deepEqual(phone.errors, []);
+  assert.deepEqual(Object.keys(phone.files).sort(), [
+    `${SCRIPTABLE_LOCAL_DOCS}/free-providers/free-providers.json`,
+    `${SCRIPTABLE_LOCAL_DOCS}/free-providers/free-providers.md`,
+  ]);
+});
+
+test("a 404 from raw.githubusercontent.com without a token hints at GITHUB_TOKEN", async () => {
+  const phone = await runInScriptable(SOURCE, {
+    args: {
+      shortcutParameter:
+        "--root https://raw.githubusercontent.com/me/private/main --stdout --format md",
+    },
+    fetch: () => undefined,
+  });
+  assert.match(
+    String(phone.shortcutOutput),
+    /HTTP 404 .*\(a private repository needs a GITHUB_TOKEN\)/
+  );
+});
+
+test("--install-scriptable copies the script into Scriptable's iCloud folder on a Mac", (t) => {
+  const home = mkdtempSync(path.join(os.tmpdir(), "efp-home-"));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const run = () =>
+    spawnSync(process.execPath, [SCRIPT, "--install-scriptable"], {
+      cwd: ROOT,
+      encoding: "utf8",
+      env: { ...process.env, HOME: home },
+    });
+
+  const missing = run();
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /Scriptable's iCloud folder is not on this Mac/);
+
+  const icloud = path.join(home, "Library/Mobile Documents/iCloud~dk~simonbs~Scriptable/Documents");
+  mkdirSync(icloud, { recursive: true });
+  const res = run();
+  assert.equal(res.status, 0, res.stderr);
+  assert.equal(readFileSync(path.join(icloud, "Extract Free Providers.js"), "utf8"), SOURCE);
+});
+
+test("without a checkout the CLI reads the public catalog URL", async () => {
+  const requested: string[] = [];
+  const logs: string[] = [];
+  let printed = "";
+  const serve = serveCheckout(DEFAULT_REMOTE_ROOT);
+  const notExpected = async () => {
+    throw new Error("not expected in this run");
+  };
+  const runtime = {
+    kind: "node",
+    argv: [],
+    secret: () => undefined,
+    fetchText: async (url: string) => {
+      requested.push(url);
+      const reply = serve(url);
+      if (!reply) throw new Error(`HTTP 404 for ${url}`);
+      return reply.body;
+    },
+    readRepoFile: notExpected,
+    findCheckout: () => null,
+    writeOutput: notExpected,
+    installForScriptable: notExpected,
+    print: async (text: string) => {
+      printed = text;
+    },
+    present: async () => {},
+    log: (message: string) => logs.push(message),
+    fail: notExpected,
+    done: () => {},
+  };
+  await main(["--stdout", "--format", "json"], runtime);
+  assert.equal(JSON.parse(printed).providers.length, FREE_TIER_PROVIDER_SET.size);
+  assert.ok(requested.every((url) => url.startsWith(`${DEFAULT_REMOTE_ROOT}/`)));
+  assert.match(logs[0], /no OmniRoute checkout found; reading the public catalog/);
 });
