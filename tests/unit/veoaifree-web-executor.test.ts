@@ -545,11 +545,11 @@ test("VeoAIFreeWebExecutor sends stored Cookie header on nonce GET and omits it 
         return createResponse("scene-cookie-ok", { status: 200 });
       }
       if (params.get("actionType") === "final-video-results") {
-        return createResponse("https://veoaifree.com/video/output.mp4", { status: 200 });
+        return createResponse("https://93.184.216.34/video-cookie-ok.mp4", { status: 200 });
       }
     }
 
-    if (stringUrl === "https://veoaifree.com/video/output.mp4") {
+    if (stringUrl === "https://93.184.216.34/video-cookie-ok.mp4") {
       return createResponse(mp4, {
         status: 200,
         headers: { "content-type": "video/mp4", "content-length": String(mp4.byteLength) },
