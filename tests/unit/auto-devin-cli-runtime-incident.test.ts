@@ -39,16 +39,25 @@ test("incident 2026-11-25: a missing credentialed Devin runtime must not flood a
   );
 
   const binary = process.env.CLI_DEVIN_BIN!;
-  fs.writeFileSync(binary, "#!/bin/sh\nexit 0\n", { mode: 0o644 });
+  if (process.platform === "win32") {
+    fs.mkdirSync(binary);
+  } else {
+    fs.writeFileSync(binary, "#!/bin/sh\nexit 0\n", { mode: 0o644 });
+  }
   await new Promise((resolve) => setTimeout(resolve, 1200));
   assert.equal(
     (await factory.prepareVirtualAutoComboInputs()).regularCandidates.filter(
       (c) => c.provider === "devin-cli"
     ).length,
     0,
-    "non-executable binary is excluded"
+    "non-executable path is excluded"
   );
-  fs.chmodSync(binary, 0o755);
+  if (process.platform === "win32") {
+    fs.rmdirSync(binary);
+    fs.writeFileSync(binary, "synthetic executable");
+  } else {
+    fs.chmodSync(binary, 0o755);
+  }
   await new Promise((resolve) => setTimeout(resolve, 1200));
   assert.ok(
     (await factory.prepareVirtualAutoComboInputs()).regularCandidates.some(
@@ -58,8 +67,9 @@ test("incident 2026-11-25: a missing credentialed Devin runtime must not flood a
   );
   const alternatePath = path.join(dir, "bin");
   fs.mkdirSync(alternatePath);
-  fs.copyFileSync(binary, path.join(alternatePath, "devin"));
-  fs.chmodSync(path.join(alternatePath, "devin"), 0o755);
+  const pathBin = process.platform === "win32" ? "devin.exe" : "devin";
+  fs.copyFileSync(binary, path.join(alternatePath, pathBin));
+  fs.chmodSync(path.join(alternatePath, pathBin), 0o755);
   delete process.env.CLI_DEVIN_BIN;
   process.env.PATH = alternatePath;
   assert.ok(

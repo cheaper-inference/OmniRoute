@@ -6,7 +6,8 @@ import test from "node:test";
 import { Socket } from "node:net";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "devin-acp-recovery-"));
-const bin = path.join(dir, "devin.cjs");
+const script = path.join(dir, "devin.cjs");
+const bin = process.platform === "win32" ? path.join(dir, "devin.cmd") : script;
 Object.assign(process.env, {
   DATA_DIR: dir,
   CLI_DEVIN_BIN: bin,
@@ -71,10 +72,13 @@ test(
       0
     );
     fs.writeFileSync(
-      bin,
+      script,
       `#!${process.execPath}\nconst readline = require("node:readline");\nconst rl = readline.createInterface({ input: process.stdin });\nrl.on("line", (line) => { const m = JSON.parse(line); const send = (v) => process.stdout.write(JSON.stringify(v) + "\\n"); if (m.method === "initialize") send({jsonrpc:"2.0",id:m.id,result:{}}); if (m.method === "session/new") send({jsonrpc:"2.0",id:m.id,result:{sessionId:"synthetic"}}); if (m.method === "session/prompt") { send({jsonrpc:"2.0",method:"session/update",params:{update:{sessionUpdate:"agent_message_chunk",content:{type:"text",text:"ACP complete"}}}}); send({jsonrpc:"2.0",id:m.id,result:{stopReason:"end_turn"}}); } });\n`,
       { mode: 0o755 }
     );
+    if (process.platform === "win32") {
+      fs.writeFileSync(bin, `@echo off\r\n"${process.execPath}" "${script}" %*\r\n`);
+    }
     await new Promise((resolve) => setTimeout(resolve, 1200));
     const prepared = await Promise.all(
       Array.from({ length: 8 }, () => factory.prepareVirtualAutoComboInputs())
