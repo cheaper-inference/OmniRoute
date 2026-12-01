@@ -1973,6 +1973,10 @@ jobs:
         if: ${{ steps.select.outputs.count != '0' }}
         with:
           cache: ${{ github.event_name == 'pull_request' }}
+          # The pinned unit tests can spawn the lockfile-pinned Bun
+          # (tests/unit/repo-checks-isolate-datadir.test.ts), and npm ci --ignore-scripts leaves
+          # only its placeholder without this profile.
+          install-scripts-profile: ci-bun-gates
       - if: ${{ steps.select.outputs.count != '0' }}
         run: npm run check:node-runtime
       # One step per suite: a red suite does not hide the next one, and only the integration
