@@ -168,3 +168,15 @@ test("round-robin: comboTimeoutMs ends an in-flight cooldown wait and authorizes
   assert.deepEqual(calls, ["fireworks"], "no attempt after the safety deadline");
   assert.ok(Date.now() - started < 4_500, "the wait must end at the deadline, not the cooldown");
 });
+
+test("round-robin: comboTimeoutMs firing during retryDelayMs dispatches no further attempt", async () => {
+  await setConnectionCooldownMs(50);
+  const started = Date.now();
+  const status = await runCombo("round-robin", ["timeout"], {
+    retryDelayMs: 5_000,
+    comboTimeoutMs: 1_500,
+  });
+  assert.equal(status, 504);
+  assert.deepEqual(calls, ["fireworks"], "no attempt after the safety deadline");
+  assert.ok(Date.now() - started < 4_500, "the delay must end at the deadline");
+});
