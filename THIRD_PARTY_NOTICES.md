@@ -163,6 +163,59 @@ NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FO
 DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT
 OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+## Leonxlnx/taste-skill
+
+The agent skill `config/quality/skill-templates/design-taste-frontend/` is adapted from
+`design-taste-frontend` (tasteskill 2.5.1) in
+[`Leonxlnx/taste-skill`](https://github.com/Leonxlnx/taste-skill), commit
+`952435f63acece7d2fcb4b4d3c1786c1c43603e0`.
+
+`SKILL.md` opens with a note that the repository's `AGENTS.md` and
+`docs/architecture/DESIGN_SYSTEM.md` take precedence. It is rewritten for OmniRoute's landing page:
+
+- It applies only to `src/app/landing/` and the `landing` namespace of
+  `src/i18n/messages/en.json`, and only the upstream plan for software pages. The rules for places,
+  products, services and games, contacts and addresses, and photographs are left out.
+- The house rules, the software page plan, the copy rules, and the layout and motion rules are
+  restated in prose. Implementation details tied to the upstream kit are replaced by OmniRoute's
+  own: kit colour tokens and the tests that enforce them replace the dealt palettes and the violet
+  ban; Switzer from the UI kit replaces the dealt Google Fonts pairings; the kit's motion tokens,
+  diagram and code components, `Icon` and `ProviderIcon` replace the CSS/JS kit; `npm run facts`
+  supplies the counts.
+- The upstream checker, finish gate, copy linter and performance script are replaced by the
+  repository's unit guards, lint, typecheck, the landing smoke test, a throwaway Playwright
+  screenshot and axe script kept in `_artifacts/`, and a copy check done by hand. The steps keep
+  the upstream numbers.
+- The `Stop` hook in the upstream frontmatter, which ran `scripts/gate.mjs`, is removed.
+
+The five copy references under `references/` (`copy.md`, `copy-voice.md`, `copy-registers.md`,
+`copy-moves.md` and `copy-tells.md`) are copied without content changes. Prettier aligned their
+tables and re-flowed two lines of `copy.md`; the words are the upstream's. The other 17 references, the
+`scripts/`, `assets/` and `library/` folders, the photographs (some under CC BY or CC BY-SA), the
+plugin manifests and `install.sh` are not included.
+
+MIT License
+
+Copyright (c) 2026 Leonxlnx
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
 ## lipis/flag-icons
 
 The country flag SVGs in `docs/assets/flags/` are copied from the `flags/4x3/` directory of
