@@ -259,6 +259,9 @@ function quotaWindowForId(quotaId: string): GoogleQuotaWindow {
 
 function detailsQuotaViolations(details: unknown): GoogleQuotaViolation[] {
   const violationsOut: GoogleQuotaViolation[] = [];
+  // A per-day violation outlives its RetryInfo, so it must survive the output cap even when it
+  // arrives after MAX_QUOTA_VIOLATIONS per-minute entries (#21831 review).
+  let overflowPerDay: GoogleQuotaViolation | null = null;
   for (const detail of Array.isArray(details) ? details : []) {
     const detailRecord = objectRecord(detail);
     if (!QUOTA_FAILURE_TYPE_RE.test(String(detailRecord["@type"] ?? ""))) continue;
@@ -267,9 +270,17 @@ function detailsQuotaViolations(details: unknown): GoogleQuotaViolation[] {
       const quotaId = objectRecord(violation).quotaId;
       if (typeof quotaId !== "string" || quotaId.length === 0) continue;
       if (quotaId.length > MAX_QUOTA_ID_LENGTH) continue;
-      violationsOut.push({ quotaId, window: quotaWindowForId(quotaId) });
-      if (violationsOut.length >= MAX_QUOTA_VIOLATIONS) return violationsOut;
+      const entry = { quotaId, window: quotaWindowForId(quotaId) };
+      if (violationsOut.length < MAX_QUOTA_VIOLATIONS) {
+        violationsOut.push(entry);
+        continue;
+      }
+      if (entry.window === "per_day" && overflowPerDay === null) overflowPerDay = entry;
     }
+  }
+  if (overflowPerDay !== null && !violationsOut.some((entry) => entry.window === "per_day")) {
+    // Keep the bounded output: the daily violation takes the last capped slot.
+    violationsOut[violationsOut.length - 1] = overflowPerDay;
   }
   return violationsOut;
 }

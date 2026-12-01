@@ -24,6 +24,8 @@ const { saveCallLog, getCallLogById } = await import("../../../src/lib/usage/cal
 const { resetDbInstance } = await import("../../../src/lib/db/core.ts");
 const { noteQuotaMetadataFromError } =
   await import("../../../open-sse/services/accountFallback.ts");
+const { googleDailyQuotaCooldownMs } =
+  await import("../../../open-sse/services/googleDailyQuota.ts");
 
 test.after(() => {
   resetDbInstance();
@@ -118,7 +120,7 @@ test("noteQuotaMetadata is a no-op outside a store and ignores invalid values", 
 test("the 429 classifier records the parsed window and reset ETA on the attempt", () => {
   const nowMs = Date.UTC(2026, 11, 1, 0, 0, 0);
   const perMinute = runWithResilienceActionsContext(() => {
-    noteQuotaMetadataFromError(429, PER_MINUTE, nowMs);
+    noteQuotaMetadataFromError(429, PER_MINUTE, null, nowMs);
     return readQuotaMetadata();
   });
   assert.deepEqual(perMinute, {
@@ -129,7 +131,7 @@ test("the 429 classifier records the parsed window and reset ETA on the attempt"
   });
 
   const perDay = runWithResilienceActionsContext(() => {
-    noteQuotaMetadataFromError(429, PER_DAY, nowMs);
+    noteQuotaMetadataFromError(429, PER_DAY, null, nowMs);
     return readQuotaMetadata();
   });
   assert.equal(perDay?.quotaWindow, "per_day");
@@ -147,6 +149,7 @@ test("the 429 classifier records the parsed window and reset ETA on the attempt"
     noteQuotaMetadataFromError(
       503,
       JSON.stringify({ error: { code: 503, message: "overloaded", details: [] } }),
+      null,
       nowMs
     );
     return readQuotaMetadata();
@@ -197,4 +200,71 @@ test("a 503 attempt persists no quota fields", async () => {
   const row = await getCallLogById("quota-21831-503");
   assert.ok(row, "the call-log row was written");
   assert.equal(row?.quota, null);
+});
+
+test("a body-level retry hint gives an ETA but is not labelled as a RetryInfo delay", () => {
+  const nowMs = Date.UTC(2026, 11, 1, 0, 0, 0);
+  // QuotaFailure + `error.retry_after_ms` (no google.rpc.RetryInfo detail).
+  const body = JSON.stringify({
+    error: {
+      code: 429,
+      message: "quota",
+      retry_after_ms: 12_000,
+      details: [
+        {
+          "@type": QUOTA_FAILURE,
+          violations: [{ quotaId: "GenerateRequestsPerMinutePerProjectPerModel-FreeTier" }],
+        },
+      ],
+    },
+  });
+  const seen = runWithResilienceActionsContext(() => {
+    noteQuotaMetadataFromError(429, body, null, nowMs);
+    return readQuotaMetadata();
+  });
+  assert.equal(seen?.quotaWindow, "per_minute");
+  assert.equal(seen?.retryDelayMs, undefined, "a body hint is not a RetryInfo retryDelay");
+  assert.equal(seen?.resetAtMs, nowMs + 12_000, "the ETA still uses the hint");
+});
+
+test("the stored per-day ETA uses the same reset configuration as the cooldown", () => {
+  const nowMs = Date.UTC(2026, 11, 1, 0, 0, 0);
+  // UTC 03:00 is a different instant than the default midnight-Pacific clock.
+  const configured = { timezone: "UTC", hour: 3, nowMs };
+  const seen = runWithResilienceActionsContext(() => {
+    noteQuotaMetadataFromError(429, PER_DAY, configured);
+    return readQuotaMetadata();
+  });
+  assert.equal(
+    seen?.resetAtMs,
+    nowMs + googleDailyQuotaCooldownMs(configured),
+    "reset_at must match the deadline the key is parked until"
+  );
+});
+
+test("a per-day violation beyond the output cap still survives truncation", () => {
+  const perMinute = Array.from({ length: 10 }, (_, index) => ({
+    quotaId: `GenerateRequestsPerMinutePerProjectPerModel-FreeTier-${index}`,
+  }));
+  const body = JSON.stringify({
+    error: {
+      code: 429,
+      details: [
+        {
+          "@type": QUOTA_FAILURE,
+          violations: [
+            ...perMinute,
+            { quotaId: "GenerateRequestsPerDayPerProjectPerModel-FreeTier" },
+          ],
+        },
+      ],
+    },
+  });
+  const violations = parseGoogleQuotaViolations(body);
+  assert.equal(violations.length <= 8, true, "the output stays bounded");
+  assert.equal(
+    violations.some((entry) => entry.window === "per_day"),
+    true,
+    "the daily violation must not be the one dropped"
+  );
 });
