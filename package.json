@@ -398,7 +398,7 @@
     "fflate": "^0.8.3",
     "fumadocs-core": "^16.15.4",
     "fumadocs-ui": "^16.15.4",
-    "http-proxy-middleware": "^4.0.0",
+    "http-proxy-middleware": "^4.2.2",
     "https-proxy-agent": "^9.0.0",
     "ink": "^7.0.3",
     "ink-spinner": "^5.0.0",
