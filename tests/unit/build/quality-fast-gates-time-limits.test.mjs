@@ -107,10 +107,21 @@ function shortened(script) {
     .replaceAll("--kill-after=30s", "--kill-after=1s");
 }
 
+// A killed child whose parent already exited is reparented to PID 1 and stays a zombie until PID 1
+// reaps it. `kill(pid, 0)` still succeeds on a zombie, and a container whose init reaps orphans
+// late (no systemd) still lists the terminated sleep when the step returns. A zombie no longer
+// runs, so it is not a hung child. Without procfs (macOS) the signal check alone decides.
 function alive(pid) {
   try {
     process.kill(pid, 0);
-    return true;
+  } catch {
+    return false;
+  }
+  if (!existsSync("/proc/self/stat")) return true;
+  try {
+    const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
+    // Field 3 (state) follows the parenthesised command name, which may itself contain spaces.
+    return stat.slice(stat.lastIndexOf(")") + 2).split(" ")[0] !== "Z";
   } catch {
     return false;
   }
