@@ -36,6 +36,7 @@ function harness(respond: () => Response | Promise<Response>) {
   const calls: Array<{ url: string; init: RequestInit }> = [];
   const logs: string[] = [];
   const updates: Array<Record<string, unknown>> = [];
+  const merges: Array<Record<string, unknown>> = [];
   const revoked: string[] = [];
   const recorded: Array<{ id: unknown; headers: unknown }> = [];
   const deps = {
@@ -52,12 +53,15 @@ function harness(respond: () => Response | Promise<Response>) {
     updateConnection: async (_id: string, patch: Record<string, unknown>) => {
       updates.push(patch);
     },
+    mergePsd: async (_id: string, patch: Record<string, unknown>) => {
+      merges.push(patch);
+    },
     recordQuota: ((id: unknown, headers: unknown) => {
       recorded.push({ id, headers });
       return null;
     }) as never,
   };
-  return { deps, calls, logs, updates, revoked, recorded };
+  return { deps, calls, logs, updates, merges, revoked, recorded };
 }
 
 test("interval: default 24h, numbers, and off switches", () => {
@@ -129,7 +133,7 @@ test("401 marks token_revoked and stamps lastProbeAt", async () => {
   const h = harness(() => new Response("{}", { status: 401 }));
   assert.equal(await probeClaudeSetupTokenConnection(conn(), h.deps), "revoked");
   assert.deepEqual(h.revoked, ["c1"]);
-  const psd = h.updates.at(-1)!.providerSpecificData as Record<string, unknown>;
+  const psd = h.merges.at(-1)!;
   assert.equal(psd.lastProbeAt, new Date(NOW).toISOString());
   assert.equal(psd.lastProbeStatus, 401);
 });
@@ -155,6 +159,8 @@ test("2xx records quota from the response headers and clears a stale error", asy
   );
   assert.equal(h.updates.at(-1)!.lastErrorType, null);
   assert.equal(h.updates.at(-1)!.testStatus, "active");
+  assert.equal("providerSpecificData" in h.updates.at(-1)!, false, "psd goes through the merge");
+  assert.equal(h.merges.at(-1)!.lastProbeStatus, 200);
   assert.deepEqual(h.revoked, []);
 });
 

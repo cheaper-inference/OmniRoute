@@ -208,18 +208,15 @@ export type ClaudeHeaderQuotaDeps = {
 };
 
 async function defaultPersist(connectionId: string, stored: JsonRecord) {
-  const { getProviderConnectionById, updateProviderConnection } =
+  const { getProviderConnectionById, mergeConnectionProviderSpecificData } =
     await import("../db/providers.ts");
   const conn = (await getProviderConnectionById(connectionId)) as JsonRecord | null;
   const psd = conn?.providerSpecificData;
-  // Read-modify-write of providerSpecificData without a transaction: the psd is re-read
-  // right above, so the race window is a few ms; a concurrent writer of another psd key
-  // could lose that key. Accepted (writes here are throttled to 1/min per connection and
-  // the lost data is only a cache of the quota reading or probe stamp).
   if (!psd || typeof psd !== "object" || !isClaudeHeaderQuotaConnection(psd)) return;
-  // Only providerSpecificData is sent; accessToken/refreshToken are not in the patch.
-  await updateProviderConnection(connectionId, {
-    providerSpecificData: { ...(psd as JsonRecord), [CLAUDE_HEADER_QUOTA_PSD_KEY]: stored },
+  // Atomic shallow merge of this one key (v3854 #13389 helper): a concurrent writer of another
+  // psd key is never lost and the /v1/models catalog cache is kept. Tokens are not in the patch.
+  await mergeConnectionProviderSpecificData(connectionId, {
+    [CLAUDE_HEADER_QUOTA_PSD_KEY]: stored,
   });
 }
 

@@ -37,6 +37,8 @@ export interface ClaudeProbeDeps {
   markRevoked?: (connectionId: string, model: string) => Promise<unknown>;
   getConnection?: (id: string) => Promise<JsonRecord | null>;
   updateConnection?: (id: string, patch: JsonRecord) => Promise<unknown>;
+  /** Atomic shallow merge into providerSpecificData (v3854 helper); used for the probe stamps. */
+  mergePsd?: (id: string, patch: JsonRecord) => Promise<unknown>;
   recordQuota?: typeof recordClaudeHeaderQuota;
   /** Per-connection egress proxy (same resolution as the token health check). */
   resolveProxy?: (connectionId: string) => Promise<{ proxyConfig: unknown; blocked: boolean }>;
@@ -113,6 +115,11 @@ async function defaultUpdateConnection(id: string, patch: JsonRecord) {
   return updateProviderConnection(id, patch);
 }
 
+async function defaultMergePsd(id: string, patch: JsonRecord) {
+  const { mergeConnectionProviderSpecificData } = await import("@/lib/db/providers");
+  return mergeConnectionProviderSpecificData(id, patch);
+}
+
 /**
  * Probe one connection. Never throws and never revokes on anything but a 401:
  * 429/5xx/network/timeout/other statuses are logged (status only) and retried next cycle.
@@ -126,6 +133,7 @@ export async function probeClaudeSetupTokenConnection(
   const log = deps.log ?? ((m: string) => console.log(m));
   const getConnection = deps.getConnection ?? defaultGetConnection;
   const updateConnection = deps.updateConnection ?? defaultUpdateConnection;
+  const mergePsd = deps.mergePsd ?? defaultMergePsd;
   const markRevoked = deps.markRevoked ?? defaultMarkRevoked;
   const recordQuota = deps.recordQuota ?? recordClaudeHeaderQuota;
   // With an injected fetch (tests) no proxy lookup happens unless resolveProxy is given.
@@ -185,16 +193,10 @@ export async function probeClaudeSetupTokenConnection(
 
   const at = new Date(now()).toISOString();
   const stamp = async (extra: JsonRecord = {}, patch: JsonRecord = {}) => {
-    const latest = (await getConnection(conn.id).catch(() => null)) ?? fresh;
-    await updateConnection(conn.id, {
-      ...patch,
-      providerSpecificData: {
-        ...toRecord(latest.providerSpecificData),
-        lastProbeAt: at,
-        lastProbeStatus: status,
-        ...extra,
-      },
-    }).catch(() => {});
+    // Only the probe's own keys are merged (atomic, no read-modify-write of the whole psd,
+    // catalog cache kept); column fields (testStatus, lastError...) go in a separate update.
+    await mergePsd(conn.id, { lastProbeAt: at, lastProbeStatus: status, ...extra }).catch(() => {});
+    if (Object.keys(patch).length > 0) await updateConnection(conn.id, patch).catch(() => {});
   };
 
   if (status === 401) {
