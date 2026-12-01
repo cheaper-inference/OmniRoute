@@ -741,9 +741,9 @@ export async function withRateLimit(
   // Issue #6593: opt-in admission cap — fast-reject before Bottleneck's
   // schedule() (and before any downstream compression/prompt work runs) when
   // the queue is already at/over maxQueueDepth. Default 0 = disabled.
-  const queuedAtReject = limiter.counts().QUEUED;
+  const queuedAtAdmission = limiter.counts().QUEUED;
   const admissionErr = checkQueueAdmission(
-    queuedAtReject,
+    queuedAtAdmission,
     currentRequestQueueSettings.maxQueueDepth,
     model ? `${provider}/${model}` : provider
   );
@@ -757,21 +757,24 @@ export async function withRateLimit(
   const queueRemainingMs = remainingForQueue;
   let queueTimedOut = false;
   let delayId: ReturnType<typeof setTimeout> | null = null;
-  // #21184: name the queue depth observed at rejection, say the provider was never contacted,
+  // #21184: name the queue depth observed AT rejection, say the provider was never contacted,
   // and point at the setting to raise (the 503 is a local admission decision, not an outage).
-  const queueTimeoutErr = markLocalRateLimitError(
-    new Error(
-      formatQueueBudgetTimeoutMessage({
-        provider,
-        model,
-        maxWaitMs: queueRemainingMs,
-        queued: queuedAtReject,
-        executionMaxWaitMs: executionExpirationMs,
-      })
-    ),
-    LEGACY_RATE_LIMIT_QUEUE_TIMEOUT_CODE
-  );
-  if (!queueWaitDisabled && queueRemainingMs <= 0) throw queueTimeoutErr;
+  // Re-read the depth per construction: the depth at admission is not the depth the caller
+  // hits when the timer fires, and this error is surfaced from three different points.
+  const buildQueueTimeoutErr = () =>
+    markLocalRateLimitError(
+      new Error(
+        formatQueueBudgetTimeoutMessage({
+          provider,
+          model,
+          maxWaitMs: queueRemainingMs,
+          queued: limiter.counts().QUEUED,
+          executionMaxWaitMs: executionExpirationMs,
+        })
+      ),
+      LEGACY_RATE_LIMIT_QUEUE_TIMEOUT_CODE
+    );
+  if (!queueWaitDisabled && queueRemainingMs <= 0) throw buildQueueTimeoutErr();
   const pauseErr = queueWaitDisabled
     ? null
     : bodyRetryPause.checkLimiterPause(limiter, queueRemainingMs, `${provider}/${model ?? ""}`);
@@ -782,7 +785,7 @@ export async function withRateLimit(
       queueTimedOut = true;
       // Settle the caller-facing cause before immediate queue cleanup can reject
       // the scheduled promise with Bottleneck's internal drop message.
-      reject(queueTimeoutErr);
+      reject(buildQueueTimeoutErr());
       abandonQueuedJob();
     }, queueRemainingMs);
   });
@@ -791,7 +794,7 @@ export async function withRateLimit(
   // Without this, the timer would also bound execution (queueRemainingMs ≈ 40ms
   // would kill a 300ms execution that correctly left the queue immediately).
   const wrappedFn = () => {
-    if (queueTimedOut) return Promise.reject(queueTimeoutErr);
+    if (queueTimedOut) return Promise.reject(buildQueueTimeoutErr());
     if (signal?.aborted) return Promise.reject(signal.reason);
     if (delayId) {
       clearTimeout(delayId);

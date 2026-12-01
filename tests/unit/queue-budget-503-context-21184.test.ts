@@ -44,3 +44,16 @@ test("a non-positive wait budget is still reported verbatim (no invented value)"
   const message = formatQueueBudgetTimeoutMessage({ ...shaped, maxWaitMs: 0 });
   assert.match(message, /maxWaitMs=0ms/);
 });
+
+test("a nonsensical queue depth is normalized instead of printed raw", () => {
+  // The depth is sampled from the live limiter; a negative/NaN reading must never reach the
+  // operator as a negative request count.
+  assert.match(
+    formatQueueBudgetTimeoutMessage({ ...shaped, queued: -3 }),
+    /with 0 request\(s\) still queued/
+  );
+  assert.match(
+    formatQueueBudgetTimeoutMessage({ ...shaped, queued: Number.NaN }),
+    /with 0 request\(s\) still queued/
+  );
+});
