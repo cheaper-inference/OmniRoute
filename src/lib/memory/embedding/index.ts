@@ -337,10 +337,14 @@ interface DiscoveredEmbeddingRow {
   modelType?: unknown;
   apiFormat?: unknown;
   supportedEndpoints?: unknown;
+  endpointCapabilitySource?: unknown;
   dimensions?: unknown;
 }
 
 function isEmbeddingDiscoveredRow(row: DiscoveredEmbeddingRow): boolean {
+  if (row.endpointCapabilitySource === "operator" && Array.isArray(row.supportedEndpoints)) {
+    return row.supportedEndpoints.includes("embeddings");
+  }
   if (row.modelType === "embedding" || row.apiFormat === "embeddings") return true;
   if (Array.isArray(row.supportedEndpoints) && row.supportedEndpoints.includes("embeddings")) {
     return true;

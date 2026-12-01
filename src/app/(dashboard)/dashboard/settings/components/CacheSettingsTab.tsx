@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Slider } from "@omniroute/ui-kit/slider";
 import {
@@ -101,6 +101,7 @@ export default function CacheSettingsTab() {
   const [embeddingOptions, setEmbeddingOptions] = useState<EmbeddingProviderOption[]>([]);
 
   // Test Connection State
+  const testRequestIdRef = useRef(0);
   const [testingConnection, setTestingConnection] = useState(false);
   const [testResult, setTestResult] = useState<{
     ok: boolean;
@@ -244,6 +245,8 @@ export default function CacheSettingsTab() {
 
   // Sync dimensions when model selection changes
   const handleModelChange = (modelIdOrRaw: string) => {
+    testRequestIdRef.current += 1;
+    setTestingConnection(false);
     setSemModel(modelIdOrRaw);
     const m = availableModelsForProvider.find(
       (item) => item.rawId === modelIdOrRaw || item.id === modelIdOrRaw
@@ -253,6 +256,8 @@ export default function CacheSettingsTab() {
   };
 
   const handleProviderChange = (newProvider: string) => {
+    testRequestIdRef.current += 1;
+    setTestingConnection(false);
     setSemProvider(newProvider);
     setSemBaseUrl("");
     if (semApiKey === "********") {
@@ -319,6 +324,7 @@ export default function CacheSettingsTab() {
 
   // Test embedding connection
   const handleTestConnection = async () => {
+    const reqId = ++testRequestIdRef.current;
     setTestingConnection(true);
     setTestResult(null);
 
@@ -336,14 +342,18 @@ export default function CacheSettingsTab() {
       });
 
       const data = await res.json();
+      if (testRequestIdRef.current !== reqId) return;
       if (data?.ok && typeof data.dimensions === "number" && data.dimensions > 0) {
         setSemDimension(data.dimensions);
       }
       setTestResult(data);
     } catch {
+      if (testRequestIdRef.current !== reqId) return;
       setTestResult({ ok: false, error: t("semanticCacheConnectionError") });
     } finally {
-      setTestingConnection(false);
+      if (testRequestIdRef.current === reqId) {
+        setTestingConnection(false);
+      }
     }
   };
 

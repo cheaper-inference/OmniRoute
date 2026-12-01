@@ -94,6 +94,13 @@ test("#21185: listEmbeddingProviders merges synced & custom Lemonade embedding m
         modelType: "chat",
         supportedEndpoints: ["chat"],
       },
+      {
+        id: "operator-disabled-embed",
+        name: "operator-disabled-embed",
+        modelType: "embedding",
+        endpointCapabilitySource: "operator",
+        supportedEndpoints: ["chat"],
+      },
     ]
   );
   await modelsDb.addCustomModel(
@@ -124,6 +131,11 @@ test("#21185: listEmbeddingProviders merges synced & custom Lemonade embedding m
     "custom embedding model must appear under lemonade with inferred dimensions"
   );
   assert.equal(byId.has("lemonade/qwen3-8b"), false, "chat-only model must not be listed");
+  assert.equal(
+    byId.has("lemonade/operator-disabled-embed"),
+    false,
+    "operator endpoint override excluding embeddings must take precedence over modelType"
+  );
 });
 
 test("#21185: getEmbeddingOptions infers 768 dims for synced embeddinggemma-2 under both lemonade and compatible nodes, and PUT cache-config persists it", async () => {
