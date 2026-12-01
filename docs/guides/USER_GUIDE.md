@@ -368,6 +368,21 @@ API Key: [from dashboard]
 Model: cc/claude-opus-4-7
 ```
 
+### CC Switch
+
+[CC Switch](https://github.com/farion1231/cc-switch) is a desktop app that writes provider
+settings for Claude Code, Codex, Gemini CLI, Grok Build, OpenCode, OpenClaw, Hermes and Pi.
+**API Keys → Import to CC Switch** adds an OmniRoute key to it in one click:
+
+1. Pick the coding tool and, except for Claude Code, a model OmniRoute can route (a combo works).
+2. Click **Open in CC Switch**. The browser asks to open CC Switch, which shows its import dialog
+   with the endpoint, the masked key and the model; confirm it there.
+
+The button appears on each key row when `ALLOW_API_KEY_REVEAL=true`, and in the dialog that
+shows a new key right after you create it. When OmniRoute is reached over HTTPS and the key has
+**Own Cost and Token Usage** on, the CC Switch card also shows the key's spending and limits, read
+from `/v1/me/status`.
+
 ---
 
 ## 🚀 Deployment

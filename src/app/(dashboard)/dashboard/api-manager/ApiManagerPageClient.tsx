@@ -29,6 +29,7 @@ import ApiKeyFilterBar from "./components/ApiKeyFilterBar";
 import KeyPolicySixTabEditor from "./components/KeyPolicySixTabEditor";
 import KeyExpiryQuickPicker from "./components/KeyExpiryQuickPicker";
 import SaveKeyAsTemplateModal from "./components/SaveKeyAsTemplateModal";
+import CcSwitchImportModal, { type CcSwitchImportTarget } from "./components/CcSwitchImportModal";
 import KeyTemplatesLibrarySection from "./components/KeyTemplatesLibrarySection";
 import { summarizeKeyTemplatePolicy, type KeyTemplate } from "./keyTemplatePolicyUtils";
 import {
@@ -45,6 +46,7 @@ import type { KeyStatus, KeyType } from "./apiManagerPageUtils";
 import { readActiveOnlyPreference, writeActiveOnlyPreference } from "./apiManagerPageStorage";
 import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { hasProviderQuotaBypassScope } from "@/shared/constants/apiKeyPolicyScopes";
+import { hasSelfUsageScope } from "@/shared/constants/selfServiceScopes";
 import RoutingEntryLink from "@/shared/components/routing/RoutingEntryLink";
 import IconChip from "@/shared/components/IconChip";
 import EmptyState from "@/shared/components/EmptyState";
@@ -118,6 +120,8 @@ export default function ApiManagerPageClient() {
   const [loading, setLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
   const [createdKey, setCreatedKey] = useState<string | null>(null);
+  const [createdKeyInfo, setCreatedKeyInfo] = useState<{ id?: string; name?: string } | null>(null);
+  const [ccSwitchTarget, setCcSwitchTarget] = useState<CcSwitchImportTarget | null>(null);
   const [pageError, setPageError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [usageStats, setUsageStats] = useState<Record<string, KeyUsageStats>>({});
@@ -453,8 +457,9 @@ export default function ApiManagerPageClient() {
     isSubmitting,
     setIsSubmitting,
     focusName: scrollCreateKeyFormToTop,
-    onCreated: async (key) => {
+    onCreated: async (key, created) => {
       setCreatedKey(key);
+      setCreatedKeyInfo(created);
       await fetchData();
       resetCreateKeyModalState();
       setShowAddModal(false);
@@ -543,6 +548,37 @@ export default function ApiManagerPageClient() {
     } catch (error) {
       console.log("Error copying existing key:", error);
     }
+  };
+
+  /** Full key for the CC Switch import: the cached reveal, else one reveal call. */
+  const revealKeyForImport = async (keyId: string): Promise<string | null> => {
+    const cached = revealedKeys.get(keyId);
+    if (cached) return cached;
+    const res = await fetch(`/api/keys/${encodeURIComponent(keyId)}/reveal`);
+    if (!res.ok) return null;
+    const data = await res.json();
+    return typeof data?.key === "string" && data.key ? data.key : null;
+  };
+
+  const openCcSwitchImportForKey = (key: ApiKey) => {
+    setCcSwitchTarget({
+      id: key.id,
+      name: key.name,
+      hasSelfUsageScope: hasSelfUsageScope(key.scopes),
+      loadApiKey: () => revealKeyForImport(key.id),
+    });
+  };
+
+  const openCcSwitchImportForCreatedKey = () => {
+    if (!createdKey) return;
+    const secret = createdKey;
+    const created = createdKeyInfo?.id ? keys.find((k) => k.id === createdKeyInfo.id) : undefined;
+    setCcSwitchTarget({
+      id: `created:${createdKeyInfo?.id ?? "new"}`,
+      name: created?.name ?? createdKeyInfo?.name ?? "",
+      hasSelfUsageScope: hasSelfUsageScope(created?.scopes),
+      loadApiKey: async () => secret,
+    });
   };
 
   /**
@@ -990,6 +1026,18 @@ export default function ApiManagerPageClient() {
                       >
                         <Icon name="payments" size={18} />
                       </a>
+                      {allowKeyReveal && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => openCcSwitchImportForKey(key)}
+                          className="hover:text-primary opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
+                          tone="muted"
+                          title={t("ccSwitchImport")}
+                          aria-label={t("ccSwitchImportAria", { name: key.name })}
+                          icon="ios_share"
+                        />
+                      )}
                       <Button
                         variant="ghost"
                         size="icon"
@@ -1368,11 +1416,20 @@ export default function ApiManagerPageClient() {
               {copied === "created_key" ? tc("copied") : tc("copy")}
             </Button>
           </div>
+          <Button
+            variant="outline"
+            icon="ios_share"
+            onClick={openCcSwitchImportForCreatedKey}
+            fullWidth
+          >
+            {t("ccSwitchImport")}
+          </Button>
           <Button onClick={() => setCreatedKey(null)} fullWidth>
             {t("done")}
           </Button>
         </div>
       </Modal>
+      <CcSwitchImportModal target={ccSwitchTarget} onClose={() => setCcSwitchTarget(null)} />
       {confirmDialog}
       {templateConfirmDialog}
     </div>

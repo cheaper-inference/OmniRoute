@@ -73,7 +73,8 @@ export function useCreateKeySubmission(
     isSubmitting: boolean;
     setIsSubmitting: (submitting: boolean) => void;
     focusName: () => void;
-    onCreated: (key: string) => Promise<void>;
+    /** `created` carries the new key's id and name, for actions offered next to the secret. */
+    onCreated: (key: string, created: { id?: string; name?: string }) => Promise<void>;
   }
 ) {
   const t = useTranslations("apiManager");
@@ -100,7 +101,10 @@ export function useCreateKeySubmission(
       });
       const data = await res.json();
       if (res.ok) {
-        await options.onCreated(data.key);
+        await options.onCreated(data.key, {
+          id: typeof data?.id === "string" ? data.id : undefined,
+          name: typeof data?.name === "string" ? data.name : undefined,
+        });
       } else {
         if (res.status === 422 && Array.isArray(data?.issues)) {
           draft.setCreateKeyRefIssues(

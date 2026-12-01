@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { localeParityOptions } from "../_helpers/localeParityMode.ts";
 import {
   KEY_TEMPLATE_ALL_COMBOS_RULE,
   KEY_TEMPLATE_SCHEMA_VERSION,
@@ -475,10 +476,15 @@ test("ApiManagerPageClient, modals, and 6-tab editor preserve permanent row acti
   assert.ok(editorSrc.includes("\u2192"), "routing separator retains Unicode arrow");
 });
 
-test("en.json and pl.json contain all translation keys referenced across Key Templates UI files", () => {
-  const en = JSON.parse(readFileSync(join(OVERLAY_ROOT, "src/i18n/messages/en.json"), "utf8"));
-  const pl = JSON.parse(readFileSync(join(OVERLAY_ROOT, "src/i18n/messages/pl.json"), "utf8"));
+function readApiManagerMessages(locale: string): Record<string, unknown> {
+  const catalog = JSON.parse(
+    readFileSync(join(OVERLAY_ROOT, `src/i18n/messages/${locale}.json`), "utf8")
+  );
+  return catalog.apiManager;
+}
 
+/** Every `t("…")` / `tr("…")` key the Key Templates UI files reference, with its file. */
+function referencedApiManagerKeys(): Array<{ key: string; file: string }> {
   const files = [
     join(API_MANAGER_DIR, "ApiManagerPageClient.tsx"),
     join(API_MANAGER_DIR, "keyTemplatePolicyUtils.ts"),
@@ -500,27 +506,34 @@ test("en.json and pl.json contain all translation keys referenced across Key Tem
     join(API_MANAGER_DIR, "components/useKeyPolicyEditorModel.ts"),
   ];
 
-  const missingEn: string[] = [];
-  const missingPl: string[] = [];
-
+  const refs: Array<{ key: string; file: string }> = [];
   for (const file of files) {
     const src = readFileSync(file, "utf8");
     const regex = /\b(?:t|tr)\(\s*"([^"]+)"/g;
     let match: RegExpExecArray | null;
-    while ((match = regex.exec(src)) !== null) {
-      const key = match[1];
-      if (typeof en.apiManager[key] !== "string") {
-        missingEn.push(`${key} (in ${file})`);
-      }
-      if (typeof pl.apiManager[key] !== "string") {
-        missingPl.push(`${key} (in ${file})`);
-      }
-    }
+    while ((match = regex.exec(src)) !== null) refs.push({ key: match[1], file });
   }
+  return refs;
+}
 
-  assert.deepEqual(missingEn, []);
-  assert.deepEqual(missingPl, []);
+function missingKeys(messages: Record<string, unknown>): string[] {
+  return referencedApiManagerKeys()
+    .filter(({ key }) => typeof messages[key] !== "string")
+    .map(({ key, file }) => `${key} (in ${file})`);
+}
+
+test("en.json contains all translation keys referenced across Key Templates UI files", () => {
+  assert.deepEqual(missingKeys(readApiManagerMessages("en")), []);
 });
+
+// A feature PR adds keys to en.json only; the release refresh fills pl.json (docs/guides/I18N.md).
+test(
+  "pl.json contains all translation keys referenced across Key Templates UI files",
+  localeParityOptions(),
+  () => {
+    assert.deepEqual(missingKeys(readApiManagerMessages("pl")), []);
+  }
+);
 
 test("fractional quota limits and budget warning thresholds survive an untouched template draft", () => {
   const policy = createDefaultKeyTemplatePolicy();

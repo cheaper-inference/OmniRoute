@@ -69,6 +69,10 @@ test("pr mode with no readable merge base defers every key, and says where they 
 
 // Every test file allowed to use tests/_helpers/localeParityMode.ts, and why.
 const ALLOWED = new Map([
+  [
+    "tests/unit/api-manager-key-templates-ui.test.ts",
+    "pl carries every apiManager key the API keys page uses; the en check always runs",
+  ],
   ["tests/unit/cli-i18n-catalog.test.ts", "zh-CN / zh-TW CLI key parity with en.json"],
   ["tests/unit/i18n-pt-br.test.ts", "pt-BR carries every key of en.json"],
   [
