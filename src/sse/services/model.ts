@@ -550,23 +550,27 @@ async function lookupModelMeta(
     if (effort) metadata.resolvedThinkingEffort = effort;
     applyInferredTargetFormat(metadata, syncedMatch, registryMatch, providerId, resolvedModelId);
 
-    return {
-      modelId: resolvedModelId,
-      metadata,
-      available:
-        available &&
-        !isUnverifiedCheaperInferenceBatchVariant(providerId, {
-          id: resolvedModelId,
-          supportedInApi: syncedMatch?.supportedInApi,
-        }),
-    };
+    const chatAvailable = isChatAvailable(available, providerId, resolvedModelId, syncedMatch);
+    return { modelId: resolvedModelId, metadata, available: chatAvailable };
   } catch {
-    return {
-      modelId,
-      metadata: {},
-      available: !isUnverifiedCheaperInferenceBatchVariant(providerId, { id: modelId }),
-    };
+    return { modelId, metadata: {}, available: isChatAvailable(true, providerId, modelId) };
   }
+}
+
+/** A batch-only Cheaper Inference id is not routable for chat (KEA-9952). */
+function isChatAvailable(
+  available: boolean,
+  providerId: string,
+  modelId: string,
+  syncedMatch?: { supportedInApi?: boolean } | null
+): boolean {
+  return (
+    available &&
+    !isUnverifiedCheaperInferenceBatchVariant(providerId, {
+      id: modelId,
+      supportedInApi: syncedMatch?.supportedInApi,
+    })
+  );
 }
 
 /**
