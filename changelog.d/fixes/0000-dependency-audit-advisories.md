@@ -1,0 +1,1 @@
+- **fix(dependencies):** update locked `cross-spawn` and `engine.io` versions to address dependency audit advisories in the root, Electron, and OpenCode plugin development trees.
