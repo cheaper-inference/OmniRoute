@@ -319,6 +319,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "src/lib/oauth/services/persistCursorConnection.ts": 1,
     "src/lib/oauth/utils/agyAuthImport.ts": 1,
     "src/lib/oauth/utils/claudeAuthImport.ts": 1,
+    // IAF-2818: setup-token link (owner-key upsert) and the daily probe read the claude
+    // connection list/row; none is on the request path (class C below).
+    "src/lib/oauth/utils/claudeSetupToken.ts": 1,
+    "src/lib/oauth/utils/claudeSetupTokenProbe.ts": 2,
     "src/lib/oauth/utils/codexAuthImport.ts": 1,
     "src/lib/providerModels/managedModelImport.ts": 1,
     "src/lib/providers/codexConnectionDefaults.ts": 1,
@@ -331,6 +335,7 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "src/lib/providers/volcPlanAutoSyncBackfill.ts": 1,
     "src/lib/providers/volcenginePlanBinding.ts": 1,
     "src/lib/proxyEgress.ts": 1,
+    "src/lib/quota/claudeHeaderQuota.ts": 1,
     "src/lib/quota/connectionRecovery.ts": 2,
     // #18630: the opt-in reset-credit auto-spend sweep lists the active Codex OAuth
     // connections only to hand each id to spendExpiringResetCredits() in
