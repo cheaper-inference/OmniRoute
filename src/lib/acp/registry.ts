@@ -11,12 +11,28 @@
  */
 
 import { execFileSync } from "child_process";
-import path from "path";
 import {
   CLI_INTEGRATION_MANIFEST,
   listCliIntegrationIds,
   type CliAgentBackendSpec,
 } from "@/shared/constants/cliIntegrationManifest";
+import {
+  ALLOWED_CUSTOM_PROBE_BINARIES,
+  extractSafeProbeVersion,
+  isAllowedCustomProbeBinary,
+  isShellSafeCommand,
+  resolveVersionProbe,
+  shouldUseShellForVersionProbe,
+} from "./versionProbe";
+
+export {
+  ALLOWED_CUSTOM_PROBE_BINARIES,
+  extractSafeProbeVersion,
+  isAllowedCustomProbeBinary,
+  isShellSafeCommand,
+  resolveVersionProbe,
+  shouldUseShellForVersionProbe,
+};
 
 export interface CliAgentInfo {
   /** Agent identifier (e.g., "codex", "claude", "goose") */
@@ -88,16 +104,6 @@ const CACHE_TTL_MS = 60_000;
 /** Custom agents loaded from settings */
 let _customAgentDefs: CustomAgentDef[] = [];
 
-const DISALLOWED_VERSION_COMMAND_CHARS = /[;&|<>`$\r\n]/;
-
-// A version probe only ever needs a version flag. For untrusted (client-registered)
-// custom agents the binary-match check alone is not enough: the caller controls both
-// `binary` and `versionCommand`, so a matching interpreter with an eval-style argument
-// (`node -e …`, `python -c …`, `ruby -e …`) reaches execFileSync as arbitrary code
-// execution without any shell metacharacter. Restricting the args to a recognized
-// version flag closes that path — see GHSA-jphr-2gw7-xrwp / GHSA-hf57-cqmx-p4gr.
-const SAFE_VERSION_PROBE_ARG = /^(-v|-V|--version|-version|version|--ver)$/;
-
 /**
  * Set custom agent definitions from settings.
  */
@@ -125,130 +131,6 @@ export function getRegisteredAgentById(
 
   const custom = _customAgentDefs.find((agent) => agent.id === normalized);
   return custom ? { ...custom, backendMode: custom.backendMode || "stdio-adapter" } : undefined;
-}
-
-function tokenizeVersionCommand(command: string): string[] | null {
-  if (!command || DISALLOWED_VERSION_COMMAND_CHARS.test(command)) {
-    return null;
-  }
-
-  const tokens: string[] = [];
-  let current = "";
-  let quote: '"' | "'" | null = null;
-
-  for (let index = 0; index < command.length; index += 1) {
-    const char = command[index];
-
-    if (quote) {
-      if (char === quote) {
-        quote = null;
-      } else {
-        current += char;
-      }
-      continue;
-    }
-
-    if (char === '"' || char === "'") {
-      quote = char;
-      continue;
-    }
-
-    if (/\s/.test(char)) {
-      if (current) {
-        tokens.push(current);
-        current = "";
-      }
-      continue;
-    }
-
-    if (char === "\\") {
-      const next = command[index + 1];
-      if (next) {
-        current += next;
-        index += 1;
-        continue;
-      }
-    }
-
-    current += char;
-  }
-
-  if (quote) {
-    return null;
-  }
-
-  if (current) {
-    tokens.push(current);
-  }
-
-  return tokens.length > 0 ? tokens : null;
-}
-
-function normalizeCommandToken(command: string): string {
-  return path.normalize(command).replace(/\\/g, "/").toLowerCase();
-}
-
-export function resolveVersionProbe(
-  binary: string,
-  versionCommand: string,
-  requireBinaryMatch = false
-): { command: string; args: string[] } | null {
-  const tokens = tokenizeVersionCommand(versionCommand);
-  if (!tokens) {
-    return null;
-  }
-
-  const [command, ...args] = tokens;
-  if (!command) {
-    return null;
-  }
-
-  if (requireBinaryMatch) {
-    // An escaped space/quote inside an untrusted probe is never a real binary path.
-    if (/\\[\s"']/.test(versionCommand)) {
-      return null;
-    }
-    const normalizedCommand = normalizeCommandToken(command);
-    const allowed = new Set([
-      normalizeCommandToken(binary),
-      normalizeCommandToken(path.basename(binary)),
-    ]);
-    if (!allowed.has(normalizedCommand)) {
-      return null;
-    }
-
-    // Untrusted probe: allow only a bare binary or a single recognized version
-    // flag, so a matching interpreter cannot smuggle an eval/exec argument.
-    if (args.length > 1 || (args.length === 1 && !SAFE_VERSION_PROBE_ARG.test(args[0]))) {
-      return null;
-    }
-  }
-
-  return { command, args };
-}
-
-/**
- * A command that may be handed to a shell: no whitespace and none of the characters cmd.exe
- * or sh treat specially. The tokenizer lets a backslash escape whitespace, so
- * `node\\ -e\\ <code>` folds into ONE token that passes the argument allowlist; once that
- * token reaches `shell: true` it runs as a command line (GHSA-jw7m-33xr-hmhj).
- */
-export function isShellSafeCommand(command: string): boolean {
-  return /^[A-Za-z0-9._+@:/\\-]+$/.test(command);
-}
-
-export function shouldUseShellForVersionProbe(
-  command: string,
-  platform = process.platform
-): boolean {
-  if (platform !== "win32") return false;
-
-  const normalized = command.trim().toLowerCase();
-  if (!normalized) return false;
-
-  return (
-    normalized.endsWith(".cmd") || normalized.endsWith(".bat") || path.extname(normalized) === ""
-  );
 }
 
 /**
@@ -280,9 +162,8 @@ function detectAgent(
       ...(useShell ? { shell: true } : {}),
     }).trim();
 
-    // Extract version number from output
-    const versionMatch = output.match(/(\d+\.\d+\.\d+(?:-\w+)?)/);
-    version = versionMatch ? versionMatch[1] : output.split("\n")[0];
+    // Extract structured semver only — never return raw stdout as version (#21010).
+    version = extractSafeProbeVersion(output);
     installed = true;
   } catch {
     // Not installed or not runnable

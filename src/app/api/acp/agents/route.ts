@@ -11,8 +11,22 @@ import {
   type CustomAgentDef,
 } from "@/lib/acp/registry";
 import { getSettings, updateSettings } from "@/lib/db/settings";
+import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { isAuthenticated } from "@/shared/utils/apiAuth";
+
+async function ensureAcpManagementAuth(request: Request): Promise<NextResponse | null> {
+  // #21010: ACP discovery/registration executes local binaries and must require
+  // management auth even in open mode (requireLogin=false).
+  const authError = await requireManagementAuth(request, { alwaysRequireAuth: true });
+  if (authError) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: authError.status });
+  }
+  if (!(await isAuthenticated(request))) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  return null;
+}
 
 const customAgentBodySchema = z.object({
   action: z.string().optional(),
@@ -26,9 +40,8 @@ const customAgentBodySchema = z.object({
 });
 
 export async function GET(request: Request) {
-  if (!(await isAuthenticated(request))) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const authError = await ensureAcpManagementAuth(request);
+  if (authError) return authError;
 
   try {
     // Load custom agents from settings on each GET to stay in sync
@@ -58,9 +71,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  if (!(await isAuthenticated(request))) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const authError = await ensureAcpManagementAuth(request);
+  if (authError) return authError;
 
   let rawBody: unknown;
   try {
@@ -134,9 +146,8 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  if (!(await isAuthenticated(request))) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const authError = await ensureAcpManagementAuth(request);
+  if (authError) return authError;
 
   try {
     const { searchParams } = new URL(request.url);
