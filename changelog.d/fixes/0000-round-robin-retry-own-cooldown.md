@@ -1,0 +1,1 @@
+- **fix(combo):** round-robin combos spend `maxRetries` on the same target before failing over: like the priority loop, a same-target retry now waits out the short connection cooldown its own failure just persisted (within the `comboCooldownWait` budget) instead of being refused locally at credential selection and moving on after a single upstream attempt

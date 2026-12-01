@@ -119,6 +119,7 @@ import {
   requestScopedReplayKey,
   resolvePersistedConnectionCooldownSkipReason,
 } from "./comboPredicates.ts";
+import { waitOutPinnedRetryCooldown } from "./authorizedRetryWait.ts";
 import { isInstanceDraining as isDraining } from "../../utils/drainStatus.ts";
 import {
   handlePreContentStreamRetry,
@@ -571,6 +572,34 @@ export async function handleRoundRobinCombo({
   const rrLoopSafetyMs =
     rrConfiguredTimeoutMs > 0 ? rrConfiguredTimeoutMs : COMBO_LOOP_SAFETY_TIMEOUT_MS;
   let rrExpired = false;
+  // Same-target retries share one comboCooldownWait budget per request, as in the
+  // priority loop (resolveRetryCooldownWait).
+  const rrRetryCooldownWait = {
+    attempt: { current: 0 },
+    budgetLeftMs: { current: resilienceSettings.comboCooldownWait?.budgetMs ?? 0 },
+    deadline: startTime + rrLoopSafetyMs,
+  };
+  // The failure being retried has usually just persisted a short cooldown on the pinned
+  // connection; wait it out so the retry reaches the upstream instead of being refused
+  // locally at credential selection. A cooldown too long to wait moves on to the next target.
+  const rrRetryCanDispatch = async (
+    retryTarget: { modelStr: string; connectionId?: string | null },
+    allowRateLimitedConnection: boolean
+  ) => {
+    const pinned = await waitOutPinnedRetryCooldown({
+      target: retryTarget,
+      settings: resilienceSettings.comboCooldownWait,
+      cooldownWait: rrRetryCooldownWait,
+      allowRateLimitedConnection,
+      signal: signal ?? undefined,
+      isExpired: () => rrExpired,
+    });
+    if (pinned.outcome !== "skip") return true;
+    // Abort/expiry keep flowing through this loop's own checks (release behavior); only a
+    // cooldown too long to wait out ends the same-target retries.
+    log.info("COMBO-RR", pinned.reason);
+    return false;
+  };
   let rrLoopSafetyTimer: ReturnType<typeof setTimeout> | null = null;
   let rrResolveSafety: ((res: Response) => void) | null = null;
   const rrSafetyPromise = new Promise<Response>((resolve) => {
@@ -1332,7 +1361,8 @@ export async function handleRoundRobinCombo({
             isTransient &&
             !providerExhausted &&
             !isModelScopedClaudeQuota &&
-            (!config.failoverBeforeRetryExplicit || !hasNextRrTarget)
+            (!config.failoverBeforeRetryExplicit || !hasNextRrTarget) &&
+            (await rrRetryCanDispatch(target, allowRateLimitedConnection))
           ) {
             continue;
           }
