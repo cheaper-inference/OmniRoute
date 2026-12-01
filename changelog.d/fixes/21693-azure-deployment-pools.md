@@ -1,0 +1,1 @@
+- **fix(azure):** Azure OpenAI requests go to the connection whose deployment pool has the requested model. (thanks @mj10612)

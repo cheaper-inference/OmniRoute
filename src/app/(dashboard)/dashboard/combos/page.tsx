@@ -20,6 +20,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { buttonVariants } from "@omniroute/ui-kit/button";
+import { JEV_INSTRUCTIONS_MAX_LENGTH } from "@omniroute/open-sse/services/combo/jevInstructions.ts";
 import { PageHeader } from "@omniroute/ui-kit/page-header";
 import { Field } from "@omniroute/ui-kit/field";
 import { Input as KitInput } from "@omniroute/ui-kit/input";
@@ -38,6 +39,7 @@ import InfoTooltip from "@/shared/components/InfoTooltip";
 import Input from "@/shared/components/Input";
 import Modal from "@/shared/components/Modal";
 import Select from "@/shared/components/Select";
+import ComboStepSelectors from "./ComboStepSelectors";
 import Textarea from "@/shared/components/Textarea";
 import Toggle from "@/shared/components/Toggle";
 import Tooltip from "@/shared/components/Tooltip";
@@ -65,6 +67,7 @@ import ComboContextLengthField from "./ComboContextLengthField";
 import ComboRrLegibilityFields from "./ComboRrLegibilityFields";
 import { persistConnectionAwareExpansion, persistStickyRoundRobinLimit } from "./comboRrLegibility";
 import { pickDisplayValue } from "@/shared/utils/maskEmail";
+import { hideExposedEmailLabel } from "./comboAccountLabel";
 import { collectRemovableFailedStepIds, type ComboTestResultLike } from "./removeFailedComboModels";
 import { useRemoveFailedComboModels } from "./useRemoveFailedComboModels";
 import useEmailPrivacyStore from "@/store/emailPrivacyStore";
@@ -109,7 +112,13 @@ import { KIMI_CODING_PRESET, hasKimiCodingPreset } from "./kimiComboPreset";
 import BuilderIntelligentStep from "./BuilderIntelligentStep";
 import IntelligentComboPanel from "./IntelligentComboPanel";
 import { ComboSortSelect } from "./ComboSortSelect";
-import { StaleModelBadge, buildStaleModelSet, isStaleComboStep } from "./StaleModelBadge";
+import {
+  HiddenComboStepBadge,
+  StaleModelBadge,
+  buildHiddenModelSet,
+  buildStaleModelSet,
+  isStaleComboStep,
+} from "./StaleModelBadge";
 import {
   sortComboStepsSync,
   sortComboStepsByScore,
@@ -839,9 +848,13 @@ function formatComboStepWithAccount(
   const liveConnectionIds = listProviderConnectionIds(builderProviders, builderProvider);
   const rawConnectionLabel =
     findComboStepConnectionLabel(builderProvider?.connections, connectionId) || step.label || null;
-  const connectionLabel = rawConnectionLabel
-    ? pickDisplayValue([rawConnectionLabel], showFullEmails, rawConnectionLabel)
-    : null;
+  const connectionLabel = hideExposedEmailLabel(
+    rawConnectionLabel,
+    rawConnectionLabel
+      ? pickDisplayValue([rawConnectionLabel], showFullEmails, rawConnectionLabel)
+      : null,
+    showFullEmails
+  );
 
   const accountState = resolveComboStepAccountState(step, liveConnectionIds);
   if (!connectionId && accountState !== "unroutable") return null;
@@ -2034,6 +2047,7 @@ function ComboCardInner({
 }) {
   const strategy = combo.strategy || "priority";
   const models = combo.models || [];
+  const hiddenChatModels = buildHiddenModelSet(combo.hiddenMembers, "chat");
   const isDisabled = combo.isActive === false;
   const t = useTranslations("combos");
   const tc = useTranslations("common");
@@ -2121,14 +2135,21 @@ function ComboCardInner({
                 models.slice(0, 3).map((entry, index) => {
                   const { weight } = normalizeModelEntry(entry);
                   return (
-                    <InlineCode key={index} className="text-text-muted">
-                      {formatComboEntryDisplay(entry, {
-                        providerNodes,
-                        includeConnection: true,
-                        showFullEmails: emailsVisible,
-                      })}
-                      {strategy === "weighted" && weight > 0 ? ` (${weight}%)` : ""}
-                    </InlineCode>
+                    <span key={index} className="inline-flex items-center gap-1 max-w-full">
+                      <InlineCode className="text-text-muted">
+                        {formatComboEntryDisplay(entry, {
+                          providerNodes,
+                          includeConnection: true,
+                          showFullEmails: emailsVisible,
+                        })}
+                        {strategy === "weighted" && weight > 0 ? ` (${weight}%)` : ""}
+                      </InlineCode>
+                      <HiddenComboStepBadge
+                        entry={entry}
+                        hiddenModels={hiddenChatModels}
+                        label={getI18nOrFallback(t, "builderHiddenModel", "Hidden")}
+                      />
+                    </span>
                   );
                 })
               )}
@@ -2281,7 +2302,11 @@ function ComboTestResultRow({
   result: ComboTestResultRowData;
   emailsVisible: boolean;
 }) {
-  const displayLabel = r.label ? pickDisplayValue([r.label], emailsVisible, r.label) : null;
+  const displayLabel = hideExposedEmailLabel(
+    r.label,
+    r.label ? pickDisplayValue([r.label], emailsVisible, r.label) : null,
+    emailsVisible
+  );
   const accountStr = r.connectionId ? `acct ${r.connectionId.slice(0, 8)}` : "dynamic account";
   const tone = comboTestStatusTone(r.status);
 
@@ -2321,6 +2346,12 @@ function ComboTestResultRow({
 function ComboTestResolvedBy({ results, emailsVisible }: { results: any; emailsVisible: boolean }) {
   if (!results.resolvedBy) return null;
   const target = results.resolvedByTarget;
+  const connectionId = target?.connectionId;
+  const displayLabel = hideExposedEmailLabel(
+    target?.label,
+    target?.label ? pickDisplayValue([target.label], emailsVisible, target.label) : null,
+    emailsVisible
+  );
   return (
     <div className="flex items-center gap-2 text-sm">
       <Icon name="check_circle" size={18} className="text-success" />
@@ -2328,16 +2359,11 @@ function ComboTestResolvedBy({ results, emailsVisible }: { results: any; emailsV
         <div>
           First healthy target in combo order: <InlineCode>{results.resolvedBy}</InlineCode>
         </div>
-        {target?.connectionId || target?.label ? (
+        {connectionId || target?.label ? (
           <div className="mt-1 text-xs text-text-muted">
-            {target?.label
-              ? pickDisplayValue([target.label], emailsVisible, target.label)
-              : target?.connectionId
-                ? `account ${target.connectionId.slice(0, 8)}`
-                : "dynamic account"}
-            {target?.connectionId && target?.label
-              ? ` (acct ${target.connectionId.slice(0, 8)})`
-              : ""}
+            {displayLabel ??
+              (connectionId ? `account ${connectionId.slice(0, 8)}` : "dynamic account")}
+            {connectionId && displayLabel ? ` (acct ${connectionId.slice(0, 8)})` : ""}
           </div>
         ) : null}
       </div>
@@ -2480,14 +2506,24 @@ function ComboFormModal({
   const [showModelSelect, setShowModelSelect] = useState(false);
   const [saving, setSaving] = useState(false);
   const [nameFormatError, setNameError] = useState("");
-  const hasReservedName = isReservedComboName(name.trim());
-  const nameError = hasReservedName ? t("nameReserved") : nameFormatError;
+  const trimmedName = name.trim();
+  const hasDisallowedReservedName =
+    trimmedName !== combo?.name.trim() && isReservedComboName(trimmedName);
+  const nameError = hasDisallowedReservedName ? t("nameReserved") : nameFormatError;
   const [pricingByProvider, setPricingByProvider] = useState({});
   const [modelAliases, setModelAliases] = useState({});
   const [providerNodes, setProviderNodes] = useState([]);
   const [builderOptions, setBuilderOptions] = useState({ providers: [], comboRefs: [] });
   const [staleModels, setStaleModels] = useState<Set<string>>(() => new Set());
+  // null until the builder payload arrives, so the list response can mark
+  // members immediately. A successful fetch replaces it, including with [].
+  const [hiddenComboRefs, setHiddenComboRefs] = useState<unknown[] | null>(null);
+  const hiddenModels = useMemo(
+    () => buildHiddenModelSet(hiddenComboRefs ?? combo?.hiddenMembers, activeEndpoint),
+    [hiddenComboRefs, combo?.hiddenMembers, activeEndpoint]
+  );
   const [builderLoading, setBuilderLoading] = useState(false);
+  const [builderLoadError, setBuilderLoadError] = useState(false);
   const [builderProviderId, setBuilderProviderId] = useState("");
   const [builderModelId, setBuilderModelId] = useState("");
   const [builderConnectionId, setBuilderConnectionId] = useState(COMBO_BUILDER_AUTO_CONNECTION);
@@ -2907,6 +2943,7 @@ function ComboFormModal({
 
   const fetchModalData = async () => {
     setBuilderLoading(true);
+    setBuilderLoadError(false);
     try {
       const [aliasesRes, nodesRes, pricingRes, builderRes] = await Promise.all([
         fetch("/api/models/alias"),
@@ -2915,9 +2952,9 @@ function ComboFormModal({
         fetch("/api/combos/builder/options"),
       ]);
 
-      if (!aliasesRes.ok || !nodesRes.ok) {
+      if (!aliasesRes.ok || !nodesRes.ok || !builderRes.ok) {
         throw new Error(
-          `Failed to fetch data: aliases=${aliasesRes.status}, nodes=${nodesRes.status}`
+          `Failed to fetch data: aliases=${aliasesRes.status}, nodes=${nodesRes.status}, builder=${builderRes.status}`
         );
       }
       const pricingData = pricingRes.ok ? await pricingRes.json() : {};
@@ -2936,10 +2973,15 @@ function ComboFormModal({
         comboRefs: builderData.comboRefs || [],
       });
       setStaleModels(buildStaleModelSet(builderData.staleComboRefs));
+      setHiddenComboRefs(
+        Array.isArray(builderData.hiddenComboRefs) ? builderData.hiddenComboRefs : []
+      );
     } catch (error) {
       console.error("Error fetching modal data:", error);
+      setBuilderLoadError(true);
       setBuilderOptions({ providers: [], comboRefs: [] });
       setStaleModels(new Set());
+      setHiddenComboRefs(null);
     } finally {
       setBuilderLoading(false);
     }
@@ -3061,8 +3103,7 @@ function ComboFormModal({
     else setNameError("");
   };
 
-  const handleBuilderProviderChange = (e) => {
-    const nextProviderId = e.target.value;
+  const handleBuilderProviderChange = (nextProviderId: string) => {
     setBuilderProviderId(nextProviderId);
     setBuilderModelId("");
     setBuilderConnectionId(COMBO_BUILDER_AUTO_CONNECTION);
@@ -3079,8 +3120,7 @@ function ComboFormModal({
     setBuilderError("");
   };
 
-  const handleBuilderModelChange = (e) => {
-    const nextModelId = e.target.value;
+  const handleBuilderModelChange = (nextModelId: string) => {
     setBuilderModelId(nextModelId);
     setBuilderError("");
 
@@ -3099,8 +3139,8 @@ function ComboFormModal({
     );
   };
 
-  const handleBuilderConnectionChange = (e) => {
-    setBuilderConnectionId(e.target.value || COMBO_BUILDER_AUTO_CONNECTION);
+  const handleBuilderConnectionChange = (value: string) => {
+    setBuilderConnectionId(value || COMBO_BUILDER_AUTO_CONNECTION);
     setBuilderError("");
   };
 
@@ -3514,7 +3554,7 @@ function ComboFormModal({
   };
 
   const handleSave = async () => {
-    if (hasReservedName || !validateName(name)) return;
+    if (hasDisallowedReservedName || !validateName(name)) return;
     if (models.length > 0 && (hasInvalidWeightedTotal || hasCostOptimizedWithoutPricing)) return;
     const drafts: Partial<Record<ComboEndpoint, CapabilityDraft>> = {
       ...capabilityDraftsRef.current,
@@ -3872,14 +3912,27 @@ function ComboFormModal({
                 ))}
               </RadioGroup>
               {strategy === "jev" && (
-                <div className="mt-2 rounded-md border border-primary/20 bg-primary/5 px-2.5 py-2">
-                  <p className="text-xs text-primary">
-                    {getI18nOrFallback(
-                      t,
-                      "jevPrivacyNote",
-                      "Order is who you trust. TypeSafe Jev chooses which of these models run for each request. The latest user message is sent to TypeSafe for that decision. Store a TypeSafe API key under Providers. Continuations with a live session pin skip Jev and stay on the pinned model."
-                    )}
-                  </p>
+                <div className="mt-2 flex flex-col gap-2">
+                  <div className="rounded-md border border-primary/20 bg-primary/5 px-2.5 py-2">
+                    <p className="text-xs text-primary">
+                      {getI18nOrFallback(
+                        t,
+                        "jevPrivacyNote",
+                        "Order is who you trust. TypeSafe Jev chooses which of these models run for each request. The latest user message is sent to TypeSafe for that decision. Store a TypeSafe API key under Providers. Continuations with a live session pin skip Jev and stay on the pinned model."
+                      )}
+                    </p>
+                  </div>
+                  <Textarea
+                    label={t("jevInstructionsLabel")}
+                    hint={t("jevInstructionsHint")}
+                    rows={4}
+                    maxLength={JEV_INSTRUCTIONS_MAX_LENGTH}
+                    value={typeof config.jevInstructions === "string" ? config.jevInstructions : ""}
+                    onChange={(event) => {
+                      const jevInstructions = event.target.value;
+                      setConfig((previous) => ({ ...previous, jevInstructions }));
+                    }}
+                  />
                 </div>
               )}
               {!isExpertMode && (
@@ -4022,114 +4075,21 @@ function ComboFormModal({
 
                 {builderSelectionMode === "step" && (
                   <>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-2 mt-3">
-                      {/* Native-mode Select adapter (kit NativeSelect): long dynamic lists, and
-                          the builder e2e specs drive these three with selectOption(). */}
-                      <Select
-                        label={`1. ${getI18nOrFallback(t, "builderProvider", "Provider")}`}
-                        value={builderProviderId}
-                        onChange={handleBuilderProviderChange}
-                        data-testid="combo-builder-provider"
-                      >
-                        <option value="">
-                          {builderLoading
-                            ? getI18nOrFallback(t, "builderLoadingProviders", "Loading providers…")
-                            : getI18nOrFallback(t, "builderSelectProvider", "Select provider")}
-                        </option>
-                        {builderProviders.map((provider) => (
-                          <option key={provider.providerId} value={provider.providerId}>
-                            {provider.displayName} ({provider.connectionCount} acct
-                            {provider.connectionCount === 1 ? "" : "s"})
-                          </option>
-                        ))}
-                      </Select>
-
-                      <Select
-                        label={`2. ${getI18nOrFallback(t, "builderModel", "Model")}`}
-                        value={builderModelId}
-                        onChange={handleBuilderModelChange}
-                        disabled={!selectedBuilderProvider}
-                        data-testid="combo-builder-model"
-                      >
-                        <option value="">
-                          {selectedBuilderProvider
-                            ? getI18nOrFallback(t, "builderSelectModel", "Select model")
-                            : getI18nOrFallback(t, "builderProviderFirst", "Choose provider first")}
-                        </option>
-                        {(selectedBuilderProvider?.models || []).map((model) => (
-                          <option key={model.id} value={model.id}>
-                            {model.name}
-                            {model.source ? ` · ${model.source}` : ""}
-                          </option>
-                        ))}
-                      </Select>
-
-                      <Select
-                        label={`3. ${getI18nOrFallback(t, "builderAccount", "Account")}`}
-                        value={builderConnectionId}
-                        onChange={handleBuilderConnectionChange}
-                        disabled={!selectedBuilderModel}
-                        data-testid="combo-builder-account"
-                      >
-                        <option value={COMBO_BUILDER_AUTO_CONNECTION}>
-                          {getI18nOrFallback(
-                            t,
-                            "autoSelectAccount",
-                            "Auto-select account at runtime"
-                          )}
-                        </option>
-                        {selectedBuilderConnections.map((connection) => (
-                          <option key={connection.id} value={connection.id}>
-                            {pickDisplayValue([connection.label], emailsVisible, connection.label)}
-                            {connection.status !== "active" ? ` · ${connection.status}` : ""}
-                          </option>
-                        ))}
-                      </Select>
-                    </div>
-
-                    {builderConnectionId === COMBO_BUILDER_AUTO_CONNECTION &&
-                    selectedBuilderConnections.length > 1 ? (
-                      <div className="mt-2 rounded-md border border-border bg-surface px-2.5 py-2">
-                        <p className="ci-eyebrow mb-1.5" data-weight="medium">
-                          {getI18nOrFallback(
-                            t,
-                            "builderRestrictAccounts",
-                            "Restrict to accounts (optional)"
-                          )}
-                        </p>
-                        <div
-                          className="flex flex-wrap gap-1.5"
-                          data-testid="combo-builder-allowlist"
-                        >
-                          {selectedBuilderConnections.map((connection) => {
-                            const checked = builderAllowedConnectionIds.includes(connection.id);
-                            return (
-                              <Button
-                                key={connection.id}
-                                size="sm"
-                                variant={checked ? "secondary" : "outline"}
-                                onClick={() => handleBuilderAllowedConnectionToggle(connection.id)}
-                                aria-pressed={checked}
-                                icon={checked ? "check" : undefined}
-                              >
-                                {pickDisplayValue(
-                                  [connection.label],
-                                  emailsVisible,
-                                  connection.label
-                                )}
-                              </Button>
-                            );
-                          })}
-                        </div>
-                        <p className="text-xs text-text-muted mt-1.5">
-                          {getI18nOrFallback(
-                            t,
-                            "builderRestrictAccountsHint",
-                            "Leave empty to use the whole active pool. When selected, round-robin / weighted picks stay within this subset of accounts."
-                          )}
-                        </p>
-                      </div>
-                    ) : null}
+                    <ComboStepSelectors
+                      key={`${combo?.id ?? "new"}:${isOpen}`}
+                      providers={builderProviders}
+                      providerId={builderProviderId}
+                      modelId={builderModelId}
+                      connectionId={builderConnectionId}
+                      loading={builderLoading}
+                      error={builderLoadError ? tc("failedToLoad") : undefined}
+                      emailsVisible={emailsVisible}
+                      allowedConnectionIds={builderEffectiveAllowedConnectionIds}
+                      onProviderChange={handleBuilderProviderChange}
+                      onModelChange={handleBuilderModelChange}
+                      onConnectionChange={handleBuilderConnectionChange}
+                      onAllowedConnectionToggle={handleBuilderAllowedConnectionToggle}
+                    />
 
                     {isExpertMode ? (
                       <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -4190,6 +4150,7 @@ function ComboFormModal({
                     {strategy !== "jev" && (
                       <ComboReferencePicker
                         t={t}
+                        resetKey={`${combo?.id ?? "new"}:${isOpen}`}
                         value={builderComboRefName}
                         onChange={setBuilderComboRefName}
                         options={builderComboRefs}
@@ -4264,6 +4225,11 @@ function ComboFormModal({
                               )}
                             />
                           )}
+                          <HiddenComboStepBadge
+                            entry={entry}
+                            hiddenModels={hiddenModels}
+                            label={getI18nOrFallback(t, "builderHiddenModel", "Hidden")}
+                          />
                         </div>
                         <div className="text-3xs text-text-muted truncate">
                           {getComboStepKindLabel(t, entry)}
@@ -5318,8 +5284,13 @@ function ComboFormModal({
                             {index + 1}
                           </span>
                           <div className="min-w-0 flex-1">
-                            <p className="text-xs text-text-main truncate">
-                              {formatModelDisplay(entry)}
+                            <p className="text-xs text-text-main truncate flex items-center gap-1.5">
+                              <span className="truncate">{formatModelDisplay(entry)}</span>
+                              <HiddenComboStepBadge
+                                entry={entry}
+                                hiddenModels={hiddenModels}
+                                label={getI18nOrFallback(t, "builderHiddenModel", "Hidden")}
+                              />
                             </p>
                             <p className="text-3xs text-text-muted mt-0.5">
                               {getComboStepKindLabel(t, entry)}

@@ -73,8 +73,10 @@
 // amendFailedTick): a batch it loaded at the landing stage and did not land had its land status
 // withdrawn by the tick and goes back to "testing", and the withdrawals GitHub refused are stored.
 // With config.batch.adaptive the batch size is state.batchWindow (eligibility.currentBatchWindow):
-// halved when a root batch is red on its own PRs (onPrRed), one more when a root batch that
-// filled it lands or would land (growBatchWindow).
+// halved when a root batch is red on its own PRs (onPrRed), never below config.batch.windowFloor
+// (eligibility.batchWindowFloor), one more when a root batch that filled it lands or would land
+// (growBatchWindow). With config.batch.onRed "step" the red batch takes one off the window instead
+// of halving it (eligibility.batchWindowAfterRed); nothing else about the window depends on it.
 // LANES (config.lanes; eligibility.laneOf / selectLane): at a batch start an eligible PR whose
 // lane label an approver applied is composed ALONE ahead of the FIFO (inFlight.lane), a hotfix
 // first, then a base repair; a lane batch never waits and never moves the window, and a hotfix
@@ -84,9 +86,13 @@
 // base moves: state.repairInfraDrops, stoppedRepair): its candidate lands through the normal
 // path and, live, lifts the pause (`resumed`, "base repaired by #n"); one that fails like the
 // base is recorded in state.repairTried and never recomposed at that head (repairNotFixing).
-// Every other pause reason processes nothing, lanes included.
-// Every network side effect happens BEFORE the state save that records it, and every step is
-// safe to repeat when the save loses the CAS race (the next tick re-observes GitHub):
+// Every other pause reason processes nothing, lanes included. The hotfix lane has a cap
+// (config.lanes.maxConsecutive; left out: none): after that many hotfix batches in a row
+// (state.laneStreak; a FIFO batch that starts or an idle queue ends the run) the next hotfix is
+// held while a FIFO batch of the PRs in no lane can start, and goes after it
+// (startBeforeHeldHotfix). The cap neither holds nor promotes a base repair.
+// Network side effects before a state save are safe to repeat when the save loses the CAS race
+// (the next tick re-observes GitHub), except that an episode e-mail can be sent again:
 //   - candidate refs are unique per SHA (never force-pushed) and orphans are deleted by cleanup;
 //     the refs of the STORED in-flight work are deleted only after the save that supersedes them,
 //     and the ref of a commit a stored withdrawal names stays while the entry does;
@@ -101,16 +107,16 @@
 //     status on its commits into `failure` (withdrawAbandoned; only statuses created by the App
 //     count, as for the release ruleset). That save also counts the attempt
 //     (inFlight.landAttempts, the candidate's: kept at either stage, started again only by a new
-//     candidate and by an operator's pause or resume): after LANDING_ATTEMPTS_LIMIT attempts
-//     without a verdict a live tick does not bless the batch again and the queue pauses with
-//     reason "error" (shadow never checks it). A batch HELD at
+//     candidate, by an explicit rejection or by an operator's pause or resume). After
+//     LANDING_ATTEMPTS_LIMIT attempts without a verdict, merge-ff begins a bounded retry window
+//     before parking the batch. Squash-api pauses with reason "error". A batch HELD at
 //     the landing stage (release-freeze, checks back to pending, manual pause) goes back to stage
 //     "testing" (leaveLandingStage), so the same tick withdraws its status and later held ticks
 //     read nothing; it is blessed again only right before it lands. A paused base that does not
 //     process its batch sends it back to "testing" too (a paused base holds no blessed batch). A
 //     tick that throws withdraws the status of a batch it loaded at the landing stage before
 //     rethrowing (settleFailure), unless it landed it or made its own landing attempt (that
-//     attempt withdrew its own blessing and keeps its count). A `failure` GitHub refuses to write
+//     attempt handles its own blessing and keeps its count). A `failure` GitHub refuses to write
 //     is kept in state.landWithdrawals and retried by the next ticks (retryWithdrawals); when that
 //     list is full (LAND_WITHDRAWALS_LIMIT) nothing is dropped: the refusal goes to
 //     state.landWithdrawalsOverflow, retried alike, and a base that is not paused (or paused as
@@ -158,13 +164,17 @@
 import { mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
+import { ALERT_EMAIL_ENV_KEYS, buildAlert, sendAlertEmail } from "./alert.mjs";
 import * as bisectModule from "./bisect.mjs";
 import * as checksModule from "./checks.mjs";
 import * as classifyModule from "./classify.mjs";
 import * as composeModule from "./compose.mjs";
 import { DEFAULT_CONFIG_PATH, isManagedBase, loadConfig } from "./config.mjs";
 import {
+  ABANDONED_LIMIT,
+  ALERTED_EPISODES_LIMIT,
   BASE_CHECK_LIMIT,
   BASE_RED_LABEL,
   CANDIDATE_PREFIX,
@@ -186,8 +196,10 @@ import {
   resumeRefusal,
   sanitizeBase,
   storedWithdrawalCount,
+  validEventFields,
 } from "./contracts.mjs";
 import * as dashboardModule from "./dashboard.mjs";
+import * as dependsOnModule from "./depends-on.mjs";
 import {
   FAILED_TICKS_REASON,
   assessHealthDetail,
@@ -198,10 +210,19 @@ import {
 } from "./dashboard.mjs";
 import * as eligibilityModule from "./eligibility.mjs";
 import { createGit } from "./gitexec.mjs";
-import { createGitHubClient } from "./github.mjs";
+import {
+  createGitHubClient,
+  diffApiCalls,
+  formatApiCalls,
+  readLandingFiles,
+  sumApiCalls,
+} from "./github.mjs";
 import * as landModule from "./land.mjs";
+import { SNAPSHOT_CONCURRENCY_DEFAULT, settleWithLimit } from "./pool.mjs";
 import { readQueueRefsProtection } from "./refs-guard.mjs";
+import * as reuseModule from "./reuse.mjs";
 import { StateConflictError, createStateStore, updateStateWithRetry } from "./state.mjs";
+import { SUSPECT_BUDGET, collectSuspects } from "./suspects.mjs";
 import {
   VOICE_FALLBACK_PREFIX,
   createOwnerLoginReader,
@@ -210,6 +231,11 @@ import {
   voiceFallbackNote,
 } from "./voice.mjs";
 import { WATCHDOG_LIMIT_MINUTES } from "./watchdog.mjs";
+
+/** M11: most job logs one red candidate reads for a confirmed retry (confirmedRetryFailures). */
+const RETRY_EVIDENCE_LOGS = 2;
+/** M11: the time limit of each of those reads. */
+const RETRY_EVIDENCE_TIMEOUT_MS = 60_000;
 
 export { StateConflictError };
 
@@ -255,8 +281,10 @@ export class UnmanagedBaseError extends Error {}
  *   (undefined = compose.prepareRepo default "blob:none"; null = full fetch, local remotes)
  * @property {{name: string, email: string}} identity
  * @property {() => string} now               ISO clock (injected for tests)
+ * @property {(ms: number) => Promise<void>} [sleep]  landing status retry wait (injected for tests)
  * @property {(msg: string) => void} log
  * @property {string|null} runUrl
+ * @property {(mail: {subject: string, text: string, now: string}) => ReturnType<typeof sendAlertEmail>} [sendAlert]
  * @property {string} repository              owner/repo (dashboard and comment links)
  * @property {object} [modules]               optional overrides of the imported modules
  *   ({eligibility, checks, classify, compose, land, bisect, dashboard}) — tests inject fakes;
@@ -279,12 +307,18 @@ export const STATE_HEARTBEAT_MINUTES = 60;
 
 /**
  * How many ticks in a row may bless and land the same batch and end without a verdict (the
- * landing threw, or the tick died after the blessing) before the queue pauses. Without a bound,
+ * landing threw, or the tick died after the blessing) before the merge-ff retry window (or a squash-api pause). Without a bound,
  * such an error repeats on every tick, forever: a success/failure land status pair per commit and
  * one `error` event each time, and nobody is told the queue is stuck. Counted in
  * `inFlight.landAttempts` (markLanding), saved before each blessing.
  */
 export const LANDING_ATTEMPTS_LIMIT = 3;
+
+/** Number of ticks in a merge-ff landing retry window, including the first explicit refusal. */
+export const LANDING_RETRY_TICKS = 3;
+
+/** Time for the newly written land status to become visible to the release ruleset. */
+export const LAND_STATUS_RETRY_DELAY_MS = 5000;
 
 /**
  * How long a red candidate whose failed jobs were re-run (inFlight.rerun) waits for the re-run
@@ -310,6 +344,7 @@ export const GH_WRITE_METHODS = Object.freeze([
   "deleteBranch",
   "dispatchWorkflow",
   "rerunFailedJobs",
+  "cancelWorkflowRun",
   "createRuleset",
   "updateRuleset",
 ]);
@@ -368,6 +403,25 @@ function isAuthFailureText(text) {
   return !RATE_LIMIT_RE.test(text) && AUTH_FAILURE_RE.test(text);
 }
 
+/** Delay before the first probe, then after consecutive failures, capped at one hour. */
+export const AUTO_PROBE_BACKOFF_MINUTES = Object.freeze([10, 20, 40, 60]);
+
+function scheduleProbe(probe, attempts, now) {
+  const minutes =
+    AUTO_PROBE_BACKOFF_MINUTES[Math.min(attempts, AUTO_PROBE_BACKOFF_MINUTES.length) - 1];
+  return {
+    probe,
+    attempts,
+    nextProbeAt: new Date(Date.parse(now) + minutes * 60_000).toISOString(),
+  };
+}
+
+function automaticPause(state, paused, probe) {
+  const previous = state.autoPauseEpisodes?.[paused.retryCause ?? probe];
+  const auto = scheduleProbe(probe, (previous?.attempts ?? 0) + 1, paused.since);
+  return { ...paused, since: previous?.since ?? paused.since, auto };
+}
+
 const DEFAULT_MODULES = Object.freeze({
   eligibility: eligibilityModule,
   checks: checksModule,
@@ -420,10 +474,26 @@ function couldNotRun(check, error) {
 }
 
 /** Eligibility reasons caused by the batch itself: never a reason to drop one of its PRs. */
-const SELF_REASONS = new Set(["in-flight", "shadow-processed"]);
+const SELF_REASONS = new Set(["in-flight", "shadow-processed", "parked"]);
+
+/**
+ * The withdrawals (revalidate `dropped[].code`) that merge what a bisection has left without a
+ * verdict into one segment: the author took the PR out (queue label removed, PR closed unmerged)
+ * or pushed to it (head moved since it joined the batch). Those are how a known culprit leaves; in
+ * the red batches recorded so far every culprit withdrawn on the way left by one of them. Any
+ * other reason (a block label, a re-label by a non-approver, a conflict, a retarget, a merge by
+ * another path, another eligibility rule) only drops the PR from its segment, as before.
+ */
+const LEFTOVER_MERGING_WITHDRAWALS = new Set(["queue-label-removed", "closed", "head-moved"]);
+
+/** @param {string|null|undefined} code  a revalidate `dropped[].code` @returns {boolean} */
+export function withdrawalMergesLeftover(code) {
+  return LEFTOVER_MERGING_WITHDRAWALS.has(code);
+}
 
 const head12 = (sha) => String(sha ?? "").slice(0, 12);
 const prNumbers = (prs) => (prs ?? []).map((pr) => pr.n);
+const formatNumbers = (numbers) => numbers.map((n) => `#${n}`).join(", ");
 const formatPrs = (prs) =>
   prNumbers(prs)
     .map((n) => `#${n}`)
@@ -493,6 +563,64 @@ function jobList(jobs) {
   return more > 0 ? `${shown}, +${more} more` : shown;
 }
 
+/** Check names without their shard suffix (as a failure signature names a check), each once. */
+function checkNames(names) {
+  return [...new Set(names.map((name) => classifyModule.normalizeCheckName(name)))];
+}
+
+/**
+ * `failedChecks` of a checks-red event: the failed checks of `failures`, named without shard
+ * suffix, each name and conclusion once (two shards of one check that failed alike are one entry).
+ */
+function failedChecksOf(failures) {
+  const seen = new Map();
+  for (const run of failures) {
+    const name = classifyModule.normalizeCheckName(run?.name);
+    const conclusion = String(run?.conclusion ?? "failed");
+    seen.set(`${name}\n${conclusion}`, { name, conclusion });
+  }
+  return [...seen.values()];
+}
+
+/**
+ * The `advisoryFailures` field of a verdict event (checks-green, checks-red): the failed checks
+ * of config.advisoryChecks the verdict ignored (`advisory`, checks.evaluateChecks), as
+ * failedChecksOf names them; no field when none failed.
+ */
+function advisoryFields(advisory) {
+  return advisory?.length ? { advisoryFailures: failedChecksOf(advisory) } : {};
+}
+
+/**
+ * `detail` of a verdict event followed by the failed advisory checks the verdict ignored
+ * ("…; advisory failure ignored: a, b"), or `detail` as it is when none failed.
+ */
+function withAdvisory(detail, advisory) {
+  if (!advisory?.length) return detail;
+  const names = [...new Set(advisory.map((run) => run.name))];
+  const ignored = `advisory failure ignored: ${jobList(names)}`;
+  return detail ? `${detail}; ${ignored}` : ignored;
+}
+
+/**
+ * `rerun` of a checks-red event (contracts.EVENT_RERUN_STATES) from what onRed did about the
+ * re-run: asked for it (`flaky`; with a refusal next to it, partly refused), had it refused,
+ * skipped it for a deterministic failure, or asked for nothing.
+ */
+function rerunState(rerun) {
+  if (rerun?.flaky) return rerun.refused ? "partly-refused" : "requested";
+  if (rerun?.refused) return "refused";
+  return rerun?.skipped ? "skipped-deterministic" : "none";
+}
+
+/**
+ * The fields of a verdict event (checks-green, checks-red) that read the result of a re-run:
+ * `afterRerun`, and `rerunChecks` when `jobs` (the job names that were re-run) are known.
+ */
+function afterRerunFields(jobs) {
+  return { afterRerun: true, ...(jobs?.length ? { rerunChecks: checkNames(jobs) } : {}) };
+}
+
 /**
  * Start of the `error` event that names check runs in the candidate's own check suites that are
  * no job of its push runs (Tick.noteForeignChecks): how a later tick finds it, once per batch.
@@ -541,8 +669,45 @@ export function operatorReason(reason) {
     .slice(0, OPERATOR_REASON_CHARS);
 }
 
+/** Normalize a GitHub rejection without the candidate-specific push output. */
+function landingRejectionReason(detail) {
+  const text = String(detail ?? "")
+    .replace(/\b[0-9a-f]{7,40}\b/gi, "<sha>")
+    .replace(/https?:\/\/[^\s|]+/gi, "<url>");
+  if (!text.includes("GH013")) return operatorReason(text) || "push rejected";
+  const rules = text
+    .split(/\n| \| /)
+    .flatMap((line) => line.match(/^(?:remote:\s*)?\s*-\s+(.+)$/)?.[1]?.trim() ?? []);
+  return operatorReason([...new Set(rules)].sort().join(" / ")) || "GH013";
+}
+
 function stripUndefined(object) {
   return Object.fromEntries(Object.entries(object).filter(([, v]) => v !== undefined));
+}
+
+function pauseEmail(previous, paused, batch) {
+  if (!paused || paused.reason === "manual") return null;
+  const { reason, since } = paused;
+  if (previous?.reason === reason && previous.since === since) return null;
+  return { key: `pause:${reason}:${since}`, batch, reason };
+}
+
+// A lost CAS can repeat the e-mail if the next attempt has to make the same decision again.
+async function deliverEpisodeEmail(deps, state, episode, link, note) {
+  if (!episode || deps.config.mode !== "live" || !deps.sendAlert) return;
+  const { key, batch, reason } = episode;
+  const alerted = state.alertedEpisodes ?? [];
+  if (alerted.includes(key)) return;
+  const mail = buildAlert({ base: state.base, batch, reason, link });
+  let result;
+  try {
+    result = await deps.sendAlert({ ...mail, now: deps.now() });
+  } catch {
+    result = { sent: false, reason: "failed" };
+  }
+  if (!result.sent && result.reason === "not-configured") return;
+  if (!result.sent) note(`alert email failed${result.detail ? `: ${result.detail}` : ""}`);
+  state.alertedEpisodes = [...alerted, key].slice(-ALERTED_EPISODES_LIMIT);
 }
 
 const toMs = (raw) => {
@@ -577,6 +742,36 @@ function prGreenCheckState(runs, name) {
   return "pending";
 }
 
+/** Most candidates one chain holds (config.parallel.stacked), the candidate in flight included. */
+const MAX_STACK_DEPTH = 4;
+
+/** The number of batch id "b<n>", -1 for any other id. */
+function batchNumber(batchId) {
+  const match = /^b(\d{1,12})$/.exec(String(batchId ?? ""));
+  return match ? Number(match[1]) : -1;
+}
+
+/** True when one of `prs` is among the PR numbers `numbers`. */
+function overlapsPrs(numbers, prs) {
+  return prs.some((pr) => numbers.includes(pr.n));
+}
+
+/** `bisect` with redProof `proof` (config.parallel.elimination), without one when null. */
+function withRedProof(bisect, proof) {
+  const copy = { ...bisect };
+  if (proof) copy.redProof = proof;
+  else delete copy.redProof;
+  return copy;
+}
+
+/** `bisect` without its knownRed mark (a composed segment is no longer known red). */
+function withoutKnownRed(bisect) {
+  if (!bisect || bisect.knownRed === undefined) return bisect;
+  const copy = { ...bisect };
+  delete copy.knownRed;
+  return copy;
+}
+
 class Tick {
   /**
    * @param {TickDeps} deps
@@ -596,6 +791,8 @@ class Tick {
     this.shadow = this.config.mode !== "live";
     this.violations = [];
     this.gh = this.dryRun ? readOnlyGitHub(deps.gh, this.violations) : deps.gh;
+    /** Rate-limited responses before this tick: one more makes readSnapshots read in series. */
+    this.rateLimitHitsAtStart = this.rateLimitHits();
     /** landing.actor "owner": the landing itself runs with the owner's token, the rest with the App's. */
     this.ownerLands = this.config.landing?.actor === "owner";
     const landGh = this.ownerLands ? (deps.landGh ?? null) : null;
@@ -627,11 +824,35 @@ class Tick {
     this.voiceFellBack = false;
     this.m = { ...DEFAULT_MODULES, ...(deps.modules ?? {}) };
     this.decisions = [];
+    this.episodeEmails = [];
     /** PRs whose queue label this tick removed (GitHub may still list them for a while). */
     this.touched = new Set();
     this.git = null;
     /** Newest GitHub timestamp among the results of the in-flight attempt read this tick. */
     this.inFlightObservedMs = null;
+    /**
+     * Check run id → the names of the failed steps of its job, for every real job the tick
+     * listed (pushCheckRuns): what tells a job that failed on its own command from one that
+     * failed while it was being prepared (classify.deterministicFailures).
+     */
+    this.failedSteps = new Map();
+    /**
+     * The deterministic checks onRed read for the red candidate it classified this tick
+     * ({ref, checks}): onPrRed turns them into the bisection's redProof (config.parallel.elimination).
+     */
+    this.redDeterministic = null;
+    /**
+     * Candidate refs with a push run that concluded a later attempt (a re-run, whoever asked
+     * for it), as the tick listed them (pushCheckRuns): the verdict read this tick is after a
+     * re-run even when no `inFlight.rerun` record says so (verdictAfterRerun).
+     */
+    this.rerunConcluded = new Set();
+    /** PR number → {head, files} of every PR this tick read (snapshotPull): attachSuspects. */
+    this.pullFiles = new Map();
+    /** PR number → its "Depends-On" numbers, as read this tick (config.dependsOn only). */
+    this.dependsOnRead = new Map();
+    /** The red candidate whose suspects attachSuspects computes this tick (requestSuspects). */
+    this.suspectRequest = null;
     this.freezeCache = null;
     this.repoWeb = String(deps.remoteUrl ?? "").startsWith("http")
       ? String(deps.remoteUrl).replace(/\.git$/, "")
@@ -644,6 +865,7 @@ class Tick {
     this.landing = null;
     /** batchId of the batch this tick landed (its land status stays). */
     this.landedBatch = null;
+    this.discardedBatch = false;
     /** batchId of the batch this tick stored at the landing stage itself (markLanding). */
     this.attemptedBatch = null;
     /** The landing record (this.landing) withdrawAbandoned already handled this tick. */
@@ -677,9 +899,20 @@ class Tick {
     this.deps.log?.(`[omni-queue ${this.base}] ${line}`);
   }
 
+  /**
+   * Record one history event. A structured field whose value validateState would refuse is left
+   * out (contracts.validEventFields) and said in the log: an event must never make the save that
+   * stores it fail, whatever a stored record (edited by hand, or corrupted) handed its emitter.
+   * Returns the event as stored (attachSuspects adds its field to a checks-red one later).
+   */
   event(type, fields = {}) {
     const url = fields.url ?? this.deps.runUrl ?? undefined;
-    this.s = appendEvent(this.s, stripUndefined({ at: this.now(), type, ...fields, url }));
+    const asked = stripUndefined({ at: this.now(), type, ...fields, url });
+    const kept = validEventFields(asked);
+    const dropped = Object.keys(asked).filter((key) => !Object.hasOwn(kept, key));
+    if (dropped.length) this.note(`${type}: ${dropped.join(", ")} left out (invalid value)`);
+    this.s = appendEvent(this.s, kept);
+    return kept;
   }
 
   checksUrl(sha) {
@@ -767,6 +1000,18 @@ class Tick {
     refs.add(f.candidateRef);
     const parked = f.pendingRed ? this.parkedRef(f.pendingRed) : null;
     if (parked) refs.add(parked);
+    return refs;
+  }
+
+  /**
+   * Every candidate ref `state` names: the in-flight candidate and its parked red (refsOf), the
+   * probes of a parallel round and the abandoned candidates whose runs are not cancelled yet.
+   */
+  stateRefs(state) {
+    const refs = this.refsOf(state?.inFlight);
+    for (const probe of state?.round?.probes ?? []) refs.add(probe.candidateRef);
+    for (const gone of state?.abandoned ?? []) refs.add(gone.candidateRef);
+    for (const link of state?.stack ?? []) refs.add(link.candidateRef);
     return refs;
   }
 
@@ -869,8 +1114,11 @@ class Tick {
   async run() {
     if (this.action === "bless") return this.runBless();
     const { store } = this.deps;
-    const { state, version } = await store.load(this.base);
+    const { state, version, dropped = [] } = await store.load(this.base);
     this.s = structuredClone(state);
+    for (const field of dropped) {
+      this.note(`stored ${field} dropped: it no longer holds with the rest of the state`);
+    }
     /** The stored document and its CAS version (markLanding saves once mid-tick). */
     this.loaded = { state, version };
     // A batch stored at the landing stage may carry the land status: the tick that blessed it
@@ -878,7 +1126,7 @@ class Tick {
     this.landing = state.inFlight?.stage === "landing" ? structuredClone(state.inFlight) : null;
     // Refs of the stored in-flight work stay on origin until the save that supersedes them
     // succeeds: if this save loses the CAS race, the redo still finds them.
-    const loadedRefs = this.refsOf(state.inFlight);
+    const loadedRefs = this.stateRefs(state);
     try {
       return await this.runLoaded(loadedRefs);
     } catch (error) {
@@ -903,16 +1151,24 @@ class Tick {
     // After the retry pass: a resume dispatched once GitHub accepts the App's writes again
     // succeeds when this very tick drains the overflow (resumeRefusal).
     this.applyResume();
+    await this.maybeProbePause();
     await this.leaveLandingInShadow();
     // The next segment of a bisection whose segment recordEarlierLanding found landed: composed
     // only now that the action is applied, and never under a pause.
     await this.composeDeferredSegments();
+    // Candidates a saved state abandoned (decision 14): their runs are cancelled only now that
+    // the save which took them out of the in-flight state went through.
+    await this.cancelAbandoned();
 
     // A paused base processes nothing, with one exception: under a base-red pause (config.lanes
     // set) the base-repair lane runs, a repair in flight and a new repair batch of one.
     const f = this.s.inFlight;
     if (f && (!this.s.paused || (this.repairOnlyPause() && f.lane === "base-repair"))) {
       await this.processInFlight();
+      // A batch that left flight for any other outcome breaks both runs of discards.
+      if (!this.discardedBatch && this.s.inFlight?.batchId !== f.batchId) {
+        delete this.s.batchDiscard;
+      }
     } else if (f) {
       // A paused base never keeps a batch at the landing stage (a base-repair batch blessed under
       // a base-red pause whose lane no longer runs, say): back to testing, its status withdrawn
@@ -920,29 +1176,47 @@ class Tick {
       this.leaveLandingStage(f);
       this.note(`paused: in-flight ${f.batchId} left as is`);
     }
+    // A parallel bisection round (config.parallel): never together with an in-flight candidate.
+    if (this.s.round && !this.s.paused) await this.processRound();
+    else if (this.s.round) this.note(`paused: round of ${this.s.round.rootBatchId} left as is`);
     // Now, before anything that can hang until the job's timeout (the snapshot, a composition): a
     // batch this tick loaded at the landing stage and no longer keeps there loses its blessing.
     // The end-of-tick pass below is the same call (once per batch), for what the rest changes.
     await this.withdrawAbandoned();
 
+    // The chain of stacked candidates (config.parallel.stacked) follows the verdict above.
+    // Under a pause too: a pause that took the candidate in flight away (base-red) abandons it.
+    if (this.s.stack?.length) await this.settleStack();
     const queue = await this.snapshotQueue();
-    if (!this.s.paused && !this.s.inFlight) await this.startBatch(queue);
-    else if (this.repairOnlyPause() && !this.s.inFlight) {
+    await this.attachSuspects();
+    const idle = !this.s.inFlight && !this.s.round;
+    if (!this.s.paused && idle) await this.startBatch(queue);
+    else if (this.repairOnlyPause() && idle) {
       await this.startBatch(queue, { repairOnly: true });
     } else if (this.s.paused) this.note(`paused (${this.s.paused.reason}): nothing composed`);
 
+    if (!this.s.paused) await this.extendStack(queue);
+    this.keepChainsConsistent();
     await this.withdrawAbandoned();
     await this.recordIfFull();
     await this.cleanupRefs(loadedRefs);
     this.endFreezeHold();
-    const undelivered = this.trackHealth(queue.entries);
-    const dashboard = await this.updateDashboard(queue.entries);
+    // A partial snapshot (leanSnapshot) lists only the batch: the dashboard keeps its queue table.
+    const entries = queue.partial ? null : queue.entries;
+    const undelivered = this.trackHealth(entries);
+    const dashboard = await this.updateDashboard(entries, { keepQueue: queue.partial });
     if (undelivered) await this.alertStalled(dashboard, undelivered);
 
     if (this.violations.length) {
       throw new Error(`dry-run attempted GitHub writes: ${this.violations.join(", ")}`);
     }
-    if (!this.dryRun) await this.saveState(this.loaded.state, this.loaded.version);
+    if (!this.dryRun) {
+      const link = dashboard ? `${this.repoWeb}/issues/${dashboard}` : this.deps.runUrl;
+      for (const episode of this.episodeEmails) {
+        await deliverEpisodeEmail(this.deps, this.s, episode, link, (line) => this.note(line));
+      }
+      await this.saveState(this.loaded.state, this.loaded.version);
+    }
     await this.deleteSuperseded(loadedRefs);
     return { base: this.base, decisions: this.decisions, state: this.s };
   }
@@ -1095,10 +1369,16 @@ class Tick {
     const cleared = keptNowhereCommits(this.s.paused.detail);
     this.s.paused = null;
     delete this.s.landingsWithoutVerdict;
+    delete this.s.batchDiscard;
+    delete this.s.autoPauseEpisodes;
     // The operator's fresh start: the landing count of the batch in flight starts again.
     if (this.s.inFlight) this.leaveLandingStage(this.s.inFlight, { resetCount: true });
     this.event("resumed", {
-      detail: resumedDetail(previous, cleared, this.config.landing.statusContext),
+      detail: resumedDetail(
+        `manual resume (was ${previous})`,
+        cleared,
+        this.config.landing.statusContext
+      ),
     });
     this.note(`resumed (was ${previous})`);
   }
@@ -1111,7 +1391,8 @@ class Tick {
    * text (an operator's reason may quote it). A resume (applyResume, whose `resumed` event names
    * them) or the base-red auto-resume clears the pause instead.
    */
-  setPaused(paused) {
+  setPaused(paused, batch = this.s.inFlight?.batchId) {
+    this.episodeEmails.push(pauseEmail(this.s.paused, paused, batch));
     const detail = String(paused.detail ?? "");
     const named = new Set(keptNowhereCommits(detail).map((c) => c.sha));
     const carried = keptNowhereCommits(this.s.paused?.detail).filter((c) => !named.has(c.sha));
@@ -1142,14 +1423,80 @@ class Tick {
     }
   }
 
+  async maybeProbePause() {
+    const paused = this.s.paused;
+    const auto = paused?.auto;
+    // A manual resume has already had its chance. Keep a refused or stale action separate from
+    // a scheduled tick so the CLI can report the result of the action it dispatched.
+    if (!auto || this.action === "resume") return;
+    const now = this.now();
+    if (Date.parse(now) < Date.parse(auto.nextProbeAt)) {
+      this.note(`auto: ${auto.probe} waiting until ${auto.nextProbeAt}`);
+      return;
+    }
+    let passed = false;
+    try {
+      if (!resumeBlockers(this.s)) passed = await this.probePause(paused);
+    } catch {
+      // An unavailable read is not evidence of recovery. Keep the pause and try again later.
+      this.note(`auto: ${auto.probe} could not complete its read`);
+    }
+    if (!passed) {
+      paused.auto = scheduleProbe(auto.probe, auto.attempts + 1, now);
+      this.note(`auto: ${auto.probe} still blocked; next check ${paused.auto.nextProbeAt}`);
+      return;
+    }
+
+    this.s.autoPauseEpisodes ??= {};
+    this.s.autoPauseEpisodes[paused.retryCause ?? auto.probe] = {
+      since: paused.since,
+      attempts: auto.attempts,
+    };
+    this.s.paused = null;
+    const detail = `auto: ${auto.probe} (was ${paused.reason})`;
+    this.event("resumed", {
+      detail: resumedDetail(
+        detail,
+        keptNowhereCommits(paused.detail),
+        this.config.landing.statusContext
+      ),
+    });
+    this.note(detail);
+  }
+
+  async probePause(paused) {
+    switch (paused.auto.probe) {
+      case "retry":
+        return true;
+      case "land-credential":
+        if (!this.landGh) return false;
+        await this.landGh.getBranchSha(this.base);
+        return true;
+      case "land-token-present":
+        return this.hasLandingCredential();
+      case "queue-refs-protected": {
+        // Pauses made by a landing remember the exact branch name. The rules endpoint can
+        // evaluate a candidate name after the discarded branch has been deleted.
+        const ref = paused.candidateRef ?? candidateRef(this.base, "b0", "0".repeat(40));
+        return (await this.queueRefsProtection(ref)).ok;
+      }
+      case "withdrawals-empty":
+        return storedWithdrawalCount(this.s) === 0;
+    }
+  }
+
+  hasLandingCredential() {
+    return !this.ownerLands || Boolean(this.deps.landGitFor && this.landGh);
+  }
+
   /**
    * A base-red pause loaded together with entries in state.landWithdrawalsOverflow (the code never
    * writes both: a full list replaces a base-red pause, recordFullWithdrawals; a hand-edited state
    * can hold them, and the runbook's last resort is a hand edit) becomes the full-list pause, as
    * when the list fills under a base-red pause: reason `error`, one `error` event, one comment on
    * the base-red issue (tellBaseRedReplaced), a batch at the landing stage back to testing (its
-   * status withdrawn by this tick). A base-red pause lifts and blesses its repair lane by itself;
-   * the full-list pause does neither.
+   * status withdrawn by this tick). The full-list pause waits for both lists to empty and
+   * blocks the base-repair lane while it waits.
    */
   async replaceBaseRedForOverflow() {
     const was = this.s.paused;
@@ -1164,6 +1511,7 @@ class Tick {
       url: this.deps.runUrl ?? undefined,
       statusContext: this.config.landing.statusContext,
     });
+    this.episodeEmails.push(pauseEmail(was, this.s.paused, this.s.history.at(-1).batchId));
     this.note(this.s.history.at(-1).detail);
     await this.tellBaseRedReplaced(was);
   }
@@ -1238,10 +1586,13 @@ class Tick {
       const ours = run.event === "push" && run.headBranch === ref && run.headSha === sha;
       if (!ours || run.checkSuiteId === null || run.checkSuiteId === undefined) continue;
       suites.add(run.checkSuiteId);
+      if (run.runAttempt > 1 && run.status === "completed") this.rerunConcluded.add(ref);
       for (const job of await this.gh.listWorkflowRunJobs(run.id)) {
         // A listed entry is no proof: GitHub lists a check run created through the Checks API
         // among the jobs of the run whose suite holds it. Only a real job of THIS run counts.
-        if (isRealWorkflowJob(job, run.id)) jobs.add(job.checkRunId);
+        if (!isRealWorkflowJob(job, run.id)) continue;
+        jobs.add(job.checkRunId);
+        this.failedSteps.set(job.checkRunId, job.failedSteps ?? []);
       }
     }
     const inSuites = runs.filter((run) => suites.has(run.checkSuiteId));
@@ -1301,13 +1652,13 @@ class Tick {
       startedAt,
       now: this.now(),
     });
-    return { verdict, observedMs: newestResultTime(runs) };
+    return { verdict, observedMs: newestResultTime(runs), runs };
   }
 
   async processInFlight() {
     const f = this.s.inFlight;
     const reusedSha = f.attempts > 0 || f.kind === "base-check";
-    const { verdict, observedMs } = await this.evaluate(f.candidateSha, f.startedAt, {
+    const { verdict, observedMs, runs } = await this.evaluate(f.candidateSha, f.startedAt, {
       ref: f.candidateRef,
       since: reusedSha ? f.startedAt : null,
       batchId: f.batchId,
@@ -1321,9 +1672,11 @@ class Tick {
         this.leaveLandingStage(f);
         return;
       case "green":
-        return this.onGreen(f);
+        // config.reuse: kept for recordValidated, once landOrWouldLand verified the composition.
+        this.greenRuns = runs;
+        return this.onGreen(f, verdict.advisoryFailures ?? []);
       case "red":
-        return this.onRed(f, verdict.failures ?? []);
+        return this.onRed(f, verdict.failures ?? [], verdict.advisoryFailures ?? []);
       case "timeout": {
         // "no-ci-run": GitHub never started CI for the candidate (skip marker, nothing triggered).
         const noRun = verdict.reason === "no-ci-run";
@@ -1359,7 +1712,7 @@ class Tick {
     ].slice(0, BASE_CHECK_LIMIT);
   }
 
-  async onGreen(f) {
+  async onGreen(f, advisory = []) {
     const seen = this.hasEvent(
       (e) => e.type === "checks-green" && e.batchId === f.batchId && e.sha === f.candidateSha
     );
@@ -1370,7 +1723,12 @@ class Tick {
         batchId: f.batchId,
         prs: prNumbers(f.prs),
         sha: f.candidateSha,
-        detail: flaky ? `green after re-running ${jobList(f.rerun.jobs)} (flaky)` : undefined,
+        detail: withAdvisory(
+          flaky ? `green after re-running ${jobList(f.rerun.jobs)} (flaky)` : undefined,
+          advisory
+        ),
+        ...advisoryFields(advisory),
+        ...this.verdictAfterRerun(f, flaky ? f.rerun.jobs : null),
       });
     }
     if (f.kind === "base-check") {
@@ -1409,9 +1767,10 @@ class Tick {
    * Read errors propagate (the tick fails and the next one retries; nothing is dropped blindly).
    * @param {PrRef[]} prs
    * @returns {Promise<{valid: PrRef[], frozen: string|null,
-   *   dropped: {pr: PrRef, why: string, mergedAtHead: boolean}[]}>}
+   *   dropped: {pr: PrRef, why: string, code: string, mergedAtHead: boolean}[]}>}
    *   frozen = the base is under an open release-freeze; mergedAtHead = another path merged the
-   *   PR at exactly the head this batch tested
+   *   PR at exactly the head this batch tested; code = why as a code ("already-merged", "closed",
+   *   "head-moved", "base-changed", "queue-label-removed", or the eligibility codes as in why)
    */
   async revalidate(prs) {
     const valid = [];
@@ -1427,22 +1786,41 @@ class Tick {
     for (const pr of prs) {
       const snap = await this.snapshotPull(pr.n, { greenCheck: false });
       let why = null;
-      if (snap.merged) why = "already merged";
-      else if (snap.state !== "open") why = "closed";
-      else if (snap.headSha !== pr.head) why = `head moved to ${head12(snap.headSha)}`;
-      // Retargeted mid-CI: eligibility (managed base, freeze) would judge the NEW base.
-      else if (snap.baseRef !== this.base) why = `base changed to ${snap.baseRef}`;
-      else if (!snap.labels.includes(this.config.label)) why = "queue label removed";
-      else {
+      let code = null;
+      if (snap.merged) {
+        why = "already merged";
+        code = "already-merged";
+      } else if (snap.state !== "open") {
+        why = "closed";
+        code = "closed";
+      } else if (snap.headSha !== pr.head) {
+        why = `head moved to ${head12(snap.headSha)}`;
+        code = "head-moved";
+      } else if (snap.baseRef !== this.base) {
+        // Retargeted mid-CI: eligibility (managed base, freeze) would judge the NEW base.
+        why = `base changed to ${snap.baseRef}`;
+        code = "base-changed";
+      } else if (!snap.labels.includes(this.config.label)) {
+        why = "queue label removed";
+        code = "queue-label-removed";
+      } else {
         const verdict = this.m.eligibility.evaluateEligibility(snap, ctx);
         const reasons = (verdict.reasons ?? []).filter((r) => !SELF_REASONS.has(r.code));
         const freeze = reasons.find((r) => r.code === "base-frozen");
         if (freeze) frozen = frozen ?? (freeze.detail || "release-freeze open");
         const blocking = reasons.filter((r) => r.code !== "base-frozen");
         if (blocking.length) why = blocking.map((r) => r.code).join(", ");
+        code = why;
       }
-      if (why) dropped.push({ pr, why, mergedAtHead: snap.merged && snap.headSha === pr.head });
-      else valid.push(pr);
+      if (why) {
+        dropped.push({ pr, why, code, mergedAtHead: snap.merged && snap.headSha === pr.head });
+      } else valid.push(pr);
+    }
+    if (this.config.dependsOn && valid.length) {
+      // The chains stored at composition, read again: a dependent leaves with its dependency.
+      const { kept, left } = await this.recheckDependencies(valid);
+      for (const { pr, why, code } of left) dropped.push({ pr, why, code, mergedAtHead: false });
+      return { valid: kept, dropped, frozen };
     }
     return { valid, dropped, frozen };
   }
@@ -1472,6 +1850,7 @@ class Tick {
         prs: prNumbers(f.prs),
         sha: f.candidateSha,
         detail: message,
+        held: true, // the candidate stays in flight; the other land-rejected events drop theirs
       });
     }
     this.note(message);
@@ -1507,14 +1886,19 @@ class Tick {
    */
   leaveLandingStage(f, { resetCount = false } = {}) {
     if (f.stage !== "landing") {
-      if (!resetCount || f.landAttempts === undefined || this.s.inFlight !== f) return;
+      if (!resetCount || this.s.inFlight !== f) return;
+      if (f.landAttempts === undefined && f.landingRetryTicks === undefined) return;
       const rest = { ...f };
       delete rest.landAttempts;
+      delete rest.landingRetryTicks;
       this.s.inFlight = rest;
       return this.note(`${f.batchId}: its landing attempts count starts again`);
     }
     const rest = { ...f, stage: "testing", landAttempts: storedLandAttempts(f) };
-    if (resetCount) delete rest.landAttempts;
+    if (resetCount) {
+      delete rest.landAttempts;
+      delete rest.landingRetryTicks;
+    }
     this.s.inFlight = rest;
     // A dry-run withdraws nothing (withdrawAbandoned returns early): say what would happen.
     const goes = this.dryRun ? "would go" : "goes";
@@ -1624,6 +2008,7 @@ class Tick {
         prs: dropped.map((d) => d.pr.n),
         sha: f.candidateSha,
         detail: `batch changed before landing: ${detail}`,
+        held: false,
       });
       this.note(`not landing ${f.batchId}: ${detail}`);
       return this.recompose(valid, f.bisect, {
@@ -1656,9 +2041,11 @@ class Tick {
     const composition = await orUnrun("composition check", () =>
       this.m.land.verifyComposition({
         git: this.gitRepo(),
-        expectedBaseSha: f.baseSha,
+        // a stacked link: the whole chain from the tip its merges name (Omni-Queue-Base), the
+        // links already landed included, so every PR of what lands is checked
+        expectedBaseSha: f.stackBase ?? f.baseSha,
         candidateSha: f.candidateSha,
-        prs: f.prs,
+        prs: f.chainPrs ? [...f.chainPrs, ...f.prs] : f.prs,
         // squash-api lands the PR heads and then compares the base tree with the stored one
         ...(mergeFf ? {} : { treeSha: f.treeSha }),
         // each merge commit must carry the tree its two parents merge to: right parents and
@@ -1666,20 +2053,26 @@ class Tick {
         trees: true,
       })
     );
-    // A mismatch is a verdict: it pauses in shadow too.
-    if (composition && !composition.ok) return this.compositionMismatch(f, composition.detail);
+    // A mismatch is a verdict, including in shadow mode.
+    if (composition && !composition.ok)
+      return this.compositionMismatch(f, composition.detail, valid);
+    // config.reuse: only a candidate that IS the composition of its PRs is kept for reuse.
+    if (composition && this.greenRuns) this.recordValidated(f, this.greenRuns);
     // Second lock: the record and the candidate are only as trustworthy as the refs holding them.
     // Live blesses nothing while GitHub does not enforce the queue-refs ruleset on both; shadow
     // only says what live would do. Before the attempts limit: an unprotected ref stops the
     // landing whatever the count. A failed read throws in live (the next tick reads again).
-    const refs = (await orUnrun("queue refs check", () => this.queueRefsProtection(f))) ?? {
+    const refs = (await orUnrun("queue refs check", () =>
+      this.queueRefsProtection(f.candidateRef)
+    )) ?? {
       ok: true,
     };
     if (live && !refs.ok) {
       return this.pauseLanding(
         f,
         `queue refs are not protected (${refs.detail}): not blessed, not landed; ` +
-          "apply apply-ruleset.mjs --kind queue-refs, then resume"
+          "apply apply-ruleset.mjs --kind queue-refs, then resume",
+        { probe: "queue-refs-protected" }
       );
     }
     // Third: bless only on the base the candidate was composed on. The stored baseSha comes from
@@ -1697,10 +2090,10 @@ class Tick {
 
     // Earlier ticks blessed this batch and none of them reached a verdict (stored at the landing
     // stage, or sent back to testing by main()'s failure path with its count kept). After
-    // LANDING_ATTEMPTS_LIMIT of them it is not blessed again: pause and say so.
+    // LANDING_ATTEMPTS_LIMIT of them, merge-ff enters its bounded retry window.
     // Live only: shadow blesses nothing, so a count carried from live mode never pauses it.
     const landAttempts = storedLandAttempts(f);
-    if (live && landAttempts >= LANDING_ATTEMPTS_LIMIT) {
+    if (live && !mergeFf && landAttempts >= LANDING_ATTEMPTS_LIMIT) {
       const lastError = this.s.history.findLast((e) => e.type === "error")?.detail || "unknown";
       return this.pauseLanding(
         f,
@@ -1745,11 +2138,25 @@ class Tick {
       return;
     }
 
-    if (this.ownerLands && !(this.deps.landGitFor && this.landGh)) {
+    if (!this.hasLandingCredential()) {
       // Nothing is blessed that cannot be landed.
-      return this.pauseLanding(f, 'landing needs OMNI_QUEUE_LAND_TOKEN (landing.actor is "owner")');
+      return this.pauseLanding(
+        f,
+        'landing needs OMNI_QUEUE_LAND_TOKEN (landing.actor is "owner")',
+        {
+          probe: "land-token-present",
+        }
+      );
     }
-    await this.markLanding(f);
+    const retries = f.landingRetryTicks ?? 0;
+    if (mergeFf && retries >= LANDING_RETRY_TICKS) {
+      // The previous tick died or failed after saving the last attempt. The base and batch
+      // have been rechecked above, and withdrawAbandoned will settle any standing status.
+      return this.parkBatch(f, "attempts-limit", "landing ended without a verdict");
+    }
+    const retryTick =
+      mergeFf && (retries > 0 || landAttempts >= LANDING_ATTEMPTS_LIMIT) ? retries + 1 : undefined;
+    await this.markLanding(f, retryTick);
     try {
       await this.blessForLanding(f);
     } catch (error) {
@@ -1761,13 +2168,7 @@ class Tick {
     let result;
     try {
       result = mergeFf
-        ? await this.m.land.landMergeFf({
-            git: this.landGitRepo(),
-            base: this.base,
-            candidateSha: f.candidateSha,
-            expectedBaseSha: f.baseSha,
-            prs: f.prs, // stacked PRs (alreadyContained) count as merged too
-          })
+        ? await this.landMergeFf(f)
         : await this.m.land.landSquashApi({
             gh: this.landGh,
             base: this.base,
@@ -1777,8 +2178,12 @@ class Tick {
           });
     } catch (error) {
       if (!isAuthFailure(error)) {
-        // Outcome unknown (no verdict): withdraw the blessing and fail the tick; the next tick
-        // re-observes the base (a landing that did happen is recognized) and blesses again.
+        if (retryTick !== undefined && !isRateLimitError(error)) {
+          // A merge-ff retry keeps its blessing while another retry is available. On the last
+          // attempt, re-read the base before discarding a push whose outcome is unknown.
+          if (retryTick === LANDING_RETRY_TICKS) return this.settleLastLandingAttempt(f, error);
+          throw error;
+        }
         await this.revokeOrNote(f, error);
         throw error;
       }
@@ -1806,6 +2211,18 @@ class Tick {
     // A landing that answered: the run of landings without a verdict is over.
     delete this.s.landingsWithoutVerdict;
     if (result.ok) return this.afterLanded(f, result.newBaseSha ?? f.candidateSha);
+    if (mergeFf && result.reason === "rejected" && !isAuthFailureText(result.detail ?? "")) {
+      const tried = retryTick ?? 1;
+      const reason = landingRejectionReason(result.detail);
+      if (tried < LANDING_RETRY_TICKS) {
+        this.s.inFlight.landingRetryTicks = tried;
+        this.s.inFlight.landAttempts = 0;
+        this.note(`${f.batchId}: landing rejected (${reason}); retrying on the next tick`);
+        return;
+      }
+      await this.revokeLanding(f, "rejected");
+      return this.parkBatch(f, reason);
+    }
     // A blessed commit of a batch that did not land could otherwise be merged by hand.
     await this.revokeLanding(f, result.reason);
     if (result.reason === "base-moved") return this.baseMoved(f, result.detail);
@@ -1817,7 +2234,96 @@ class Tick {
     if (this.ownerLands && authHint) {
       detail += ' (check OMNI_QUEUE_LAND_TOKEN: landing.actor is "owner")';
     }
-    return this.pauseLanding(f, detail, result.merged ?? []);
+    return this.pauseLanding(f, detail, {
+      merged: result.merged ?? [],
+      probe: authHint && result.reason !== "merge-failed" ? "land-credential" : undefined,
+    });
+  }
+
+  async settleLastLandingAttempt(f, error) {
+    let tip;
+    try {
+      tip = await this.gh.getBranchSha(this.base);
+    } catch {
+      await this.revokeOrNote(f, error);
+      throw error;
+    }
+    if (tip === f.candidateSha) return this.afterLanded(f, tip);
+    await this.revokeOrNote(f, error);
+    if (!tip) throw error;
+    if (tip !== f.baseSha)
+      return this.baseMoved(f, `base ${this.base} is at ${tip}, expected ${f.baseSha}`);
+    return this.parkBatch(
+      f,
+      "attempts-limit",
+      `landing ended without a verdict: ${operatorReason(error.message)}`
+    );
+  }
+
+  async parkBatch(f, reason, detail = reason) {
+    const parked = (this.s.parked ??= {});
+    for (const { n, head } of f.prs) {
+      const previous = parked[String(n)];
+      parked[String(n)] = {
+        head,
+        baseSha: f.baseSha,
+        reason,
+        at: this.now(),
+        retried: previous?.head === head && previous.retried,
+      };
+      await this.gh.addLabels(n, [this.config.parkedLabel]);
+      await this.commentPr(
+        n,
+        `parked:${head12(head)}`,
+        `This batch did not land (${reason}). The queue will continue and retry this PR once when the base moves.`
+      );
+    }
+    this.s.inFlight = null;
+    this.event("pr-parked", {
+      batchId: f.batchId,
+      prs: prNumbers(f.prs),
+      sha: f.candidateSha,
+      detail: detail === reason ? reason : `${reason}: ${detail}`,
+    });
+    this.episodeEmails.push({ key: `parked:${f.batchId}`, batch: f.batchId, reason });
+    this.note(`${f.batchId}: parked ${formatPrs(f.prs)} (${reason})`);
+    if (this.countBatchDiscard("parked", reason) >= 2) {
+      this.pauseLanding(f, `two batches in a row parked for the same reason: ${reason}`, {
+        probe: "retry",
+        retryCause: `retry:parked:${reason}`,
+      });
+    }
+  }
+
+  countBatchDiscard(kind, reason = "") {
+    const previous = this.s.batchDiscard;
+    const count = previous?.kind === kind && previous.reason === reason ? previous.count + 1 : 1;
+    this.s.batchDiscard = { kind, reason, count };
+    this.discardedBatch = true;
+    return count;
+  }
+
+  async landMergeFf(f) {
+    const input = {
+      git: this.landGitRepo(),
+      base: this.base,
+      candidateSha: f.candidateSha,
+      expectedBaseSha: f.baseSha,
+      prs: f.prs, // stacked PRs (alreadyContained) count as merged too
+    };
+    const result = await this.m.land.landMergeFf(input);
+    const { statusContext } = this.config.landing;
+    if (
+      result.ok === false &&
+      result.reason === "rejected" &&
+      result.detail?.includes("GH013") &&
+      result.detail.includes(`Required status check "${statusContext}"`)
+    ) {
+      this.note(`${f.batchId}: land status ${statusContext} is not yet visible; retrying the push`);
+      await (this.deps.sleep ?? sleep)(LAND_STATUS_RETRY_DELAY_MS);
+      return this.m.land.landMergeFf(input);
+    }
+    return result;
   }
 
   /**
@@ -1832,6 +2338,7 @@ class Tick {
       prs: prNumbers(f.prs),
       sha: f.candidateSha,
       detail: `base moved${detail ? `: ${detail}` : ""}; recomposing`,
+      held: false,
     });
     this.note(`${f.batchId}: base moved, recomposing ${formatPrs(f.prs)}`);
     return this.recompose(f.prs, f.bisect, { checked: true, lane: f.lane });
@@ -1845,36 +2352,69 @@ class Tick {
    * "protected".
    * @returns {Promise<{ok: boolean, missing: string[], detail: string}>}
    */
-  async queueRefsProtection(f) {
-    if (this.queueRefs?.ref !== f.candidateRef) {
-      const result = await readQueueRefsProtection({ gh: this.gh, candidateRef: f.candidateRef });
-      this.queueRefs = { ref: f.candidateRef, result };
+  async queueRefsProtection(ref) {
+    if (this.queueRefs?.ref !== ref) {
+      const result = await readQueueRefsProtection({ gh: this.gh, candidateRef: ref });
+      this.queueRefs = { ref, result };
     }
     return this.queueRefs.result;
   }
 
   /**
-   * The stored in-flight batch is not the composition of its candidate: nothing is blessed or
-   * landed, and the queue pauses (state tampering or corruption is not something to retry).
+   * Reject a mismatched candidate before blessing. The first mismatch discards the old
+   * composition and rebuilds from revalidated heads and the current base. A repeated mismatch
+   * pauses, since the freshly assembled candidate also failed the integrity check.
    */
-  compositionMismatch(f, detail) {
-    return this.pauseLanding(
-      f,
+  async compositionMismatch(f, detail, valid = []) {
+    // A refused candidate is never reused (config.reuse): its stored validation goes with it.
+    if (this.s.validated) {
+      this.s.validated = this.s.validated.filter((v) => v.candidateSha !== f.candidateSha);
+    }
+    const count = this.countBatchDiscard("composition-mismatch");
+    const mismatch =
       `the stored in-flight batch ${f.batchId} does not match its candidate ` +
-        `${head12(f.candidateSha)}: ${detail} (state tampering or corruption: not landed, ` +
-        "not retried)"
-    );
+      `${head12(f.candidateSha)}: ${detail} (state tampering or corruption)`;
+    const action = count === 1 ? "discarded; recomposing" : "second consecutive mismatch; paused";
+    this.event("composition-mismatch", {
+      batchId: f.batchId,
+      prs: prNumbers(f.prs),
+      sha: f.candidateSha,
+      detail: `${mismatch}; ${action}`,
+    });
+    if (count >= 2) {
+      return this.pauseLanding(f, `${mismatch}; ${action}`, {
+        probe: "retry",
+        retryCause: "retry:composition-mismatch",
+      });
+    }
+
+    this.note(`${mismatch}; ${action}`);
+    this.s.inFlight = null;
+    await this.withdrawAbandoned();
+    // Revalidate already checked the exact heads against GitHub. Do not reuse the stored
+    // bisection or stack, and deduplicate PRs from the suspect record. With no usable PRs
+    // runLoaded selects from the fresh queue snapshot. The new candidate is recorded as what it
+    // is, the discarded one composed again: recomposed, and a segment of the same root when the
+    // discarded one was a segment (the history then shows where its bisection went).
+    const prs = [...new Map(valid.map((pr) => [pr.n, pr])).values()];
+    if (prs.length) {
+      const segmentOf = f.bisect ? { rootBatchId: f.bisect.rootBatchId } : null;
+      await this.composeAndPush(prs, null, { lane: f.lane, recomposed: true, segmentOf });
+    }
   }
 
   /** The landing cannot go on: pause with reason "error" (a resume recomposes the batch). */
-  pauseLanding(f, detail, merged = []) {
-    this.setPaused({
+  pauseLanding(f, detail, { merged = [], probe, retryCause } = {}) {
+    const paused = {
       reason: "error",
       since: this.now(),
       baseSha: f.baseSha,
       detail,
       issue: null,
-    });
+      ...(retryCause && { retryCause }),
+      ...(probe === "queue-refs-protected" && { candidateRef: f.candidateRef }),
+    };
+    this.setPaused(probe ? automaticPause(this.s, paused, probe) : paused, f.batchId);
     this.s.inFlight = null;
     this.event("error", { batchId: f.batchId, prs: merged, detail });
     this.note(`paused: ${detail}`);
@@ -1897,9 +2437,14 @@ class Tick {
    * batch the failure path sent back to "testing" with its count kept. A document of the code
    * before the count has no `landAttempts` at the landing stage: that stored attempt counts as 1.
    */
-  async markLanding(f) {
+  async markLanding(f, retryTick) {
     const landAttempts = storedLandAttempts(f) + 1;
-    this.s.inFlight = { ...f, stage: "landing", landAttempts };
+    this.s.inFlight = {
+      ...f,
+      stage: "landing",
+      landAttempts,
+      ...(retryTick === undefined ? {} : { landingRetryTicks: retryTick }),
+    };
     // Landing now: a release-freeze hold is over (saved here, in case the landing dies).
     if (f.freezeHold && f.freezeHold.endedAt === undefined) {
       this.s.inFlight.freezeHold = { ...f.freezeHold, endedAt: this.now() };
@@ -2056,8 +2601,8 @@ class Tick {
    *    may carry the land status: a tick that throws lands nothing more, so its blessing is
    *    withdrawn now (withdrawAbandoned, forced), unless its candidate is the base tip (it
    *    landed; the next tick records it). Not when this tick made its own landing attempt
-   *    (markLanding): that attempt withdrew its own blessing before rethrowing (revokeOrNote),
-   *    and its landing stage with `landAttempts` is the record of the attempts bound.
+   *    (markLanding): the landing path decides whether to keep or withdraw its own blessing,
+   *    and its landing stage with `landAttempts` records the attempts bound.
    *  - What the stored state must learn from this tick is handed to main()'s failure path, which
    *    saves it with the `error` event (failedTickRecord, amendFailedTick): the landing stage of
    *    a batch withdrawn here is left (back to testing), the withdrawals GitHub refused are
@@ -2128,6 +2673,7 @@ class Tick {
         url: this.deps.runUrl ?? undefined,
         statusContext: this.config.landing.statusContext,
       });
+      this.episodeEmails.push(pauseEmail(was, this.s.paused, this.s.history.at(-1).batchId));
       this.note(this.s.history.at(-1).detail);
       if (was?.reason === "base-red" && this.s.paused?.reason === "error") {
         await this.tellBaseRedReplaced(was);
@@ -2153,9 +2699,9 @@ class Tick {
           `⏸️ **omni-queue**: \`${this.base}\` is now paused because its list of land-status ` +
             "withdrawals is full (`landWithdrawals is full`), not only because the base is red.",
           "",
-          "This pause will not resume by itself when the base moves: an operator resumes it",
-          "(`npm run queue -- resume <base>`) once `landWithdrawalsOverflow` is empty. See the",
-          "dashboard issue of the base.",
+          "The queue resumes automatically after both withdrawal lists are empty, on the next",
+          "scheduled check. Use `npm run queue -- resume <base>` for a manual resume once",
+          "`landWithdrawalsOverflow` is empty. See the dashboard issue of the base.",
         ].join("\n")
       );
     } catch (error) {
@@ -2345,7 +2891,12 @@ class Tick {
   async afterLanded(f, sha) {
     const { label, protectedApprovalLabel } = this.config;
     this.landedBatch = f.batchId; // its land status stays: the commits are on the base
+    // config.reuse: a validation of the base that was just left behind can never be reused.
+    if (this.s.validated) this.s.validated = this.s.validated.filter((v) => v.baseSha === sha);
+    this.landedTip = sha; // the commit a stacked link may have been composed on (settleStack)
     delete this.s.landingsWithoutVerdict; // a landing: the run without a verdict is over
+    delete this.s.batchDiscard;
+    delete this.s.autoPauseEpisodes;
     // A stored withdrawal of a landed commit (its landing threw after the push went through and
     // the withdrawal was refused) must not write `failure` on the base.
     this.dropWithdrawals(this.landShas(f));
@@ -2379,6 +2930,7 @@ class Tick {
     for (const pr of f.prs) {
       await this.removeLabel(pr.n, label);
       await this.removeLabel(pr.n, protectedApprovalLabel);
+      if (this.s.parked?.[String(pr.n)]) await this.removeLabel(pr.n, this.config.parkedLabel);
       await this.commentPr(
         pr.n,
         `landed:${head12(pr.head)}`,
@@ -2391,14 +2943,20 @@ class Tick {
         ].join("\n")
       );
     }
-    return this.afterSegmentGreen(f);
+    return this.afterSegmentGreen(f, sha);
   }
 
   /** A green (landed or would-land) candidate: continue a bisection, else become idle. */
-  async afterSegmentGreen(f) {
+  async afterSegmentGreen(f, tipAfter = f.candidateSha) {
     this.s.inFlight = null;
     if (!f.bisect) return;
-    const advanced = this.m.bisect.advanceBisection(f.bisect, "green");
+    // config.parallel.elimination: a green landing of PRs of the red set extends the proof's chain;
+    // anything else breaks it.
+    const bisect =
+      f.bisect.redProof === undefined
+        ? f.bisect
+        : withRedProof(f.bisect, bisectModule.proofAfterGreen(f.bisect.redProof, f, tipAfter));
+    const advanced = this.m.bisect.advanceBisection(bisect, "green");
     if (advanced.bisect) {
       const onto = this.shadowStack(advanced.bisect, f.candidateSha, [f.candidateRef]);
       if (this.deferSegments) {
@@ -2509,8 +3067,32 @@ class Tick {
     return issues.find((issue) => issue.title === title) ?? null;
   }
 
-  async onRed(f, failures) {
-    if (await this.waitForRerun(f, failures)) return;
+  /**
+   * The re-run fields of a verdict on candidate `f` (afterRerunFields), or none: the verdict is
+   * after a re-run when `jobs` says which jobs were re-run (the record of the re-run, or the runs
+   * found re-run already), or when the tick listed a concluded later attempt of one of the
+   * candidate's push runs (a re-run by a tick that died before its save, or by a person).
+   */
+  verdictAfterRerun(f, jobs) {
+    if (jobs?.length) return afterRerunFields(jobs);
+    return this.rerunConcluded.has(f.candidateRef) ? afterRerunFields(null) : {};
+  }
+
+  /**
+   * `rerun` and the re-run fields of the checks-red event of batch `f`. `waited` is what
+   * waitForRerun answered and `rerun` what the re-run step did. A red classified after the queue
+   * gave up on a re-run (it never started, or did not conclude in time) is the failure from
+   * BEFORE the re-run: `gave-up`, and never `afterRerun`.
+   */
+  redRerunFields(f, waited, rerun) {
+    if (waited === "gave-up" || rerun.gaveUp) return { rerun: "gave-up" };
+    const jobs = waited === "concluded" ? f.rerun.jobs : rerun.rerunJobs;
+    return { rerun: rerunState(rerun), ...this.verdictAfterRerun(f, jobs) };
+  }
+
+  async onRed(f, failures, advisory = []) {
+    const waited = await this.waitForRerun(f, failures);
+    if (waited === "wait") return;
     const names = failures.map((run) => run.name).join(", ") || "unknown";
     const annotations = await this.annotationsFor(failures);
     const signatures = this.m.classify.extractSignatures(failures, annotations);
@@ -2528,7 +3110,10 @@ class Tick {
       this.event("checks-red", {
         batchId: f.batchId,
         sha: f.candidateSha,
-        detail: `base-check red: ${names}`,
+        detail: withAdvisory(`base-check red: ${names}`, advisory),
+        failedChecks: failedChecksOf(failures),
+        ...advisoryFields(advisory),
+        rerun: rerunState(null),
       });
       // A job that hits its time limit on the bare base is a failure of that job on the base,
       // even next to other failures: recorded as a hang, a batch that hangs on the same job
@@ -2543,19 +3128,45 @@ class Tick {
       baseCheck: this.baseVerdict(f.baseSha),
       aggregateChecks: this.config.aggregateChecks,
     });
-    const rerun = this.rerunApplies(f, verdict)
+    let deterministic = classifyModule.deterministicFailures({
+      failures,
+      signatures,
+      checks: this.config.deterministicChecks,
+      failedSteps: this.failedSteps,
+      annotations,
+    });
+    // config.parallel.elimination: only these may prove a red set (never the M11 retry below).
+    const listedDeterministic = deterministic;
+    // M11: a test job that already ran its failed files again, and saw each fail again.
+    if (!deterministic.length && this.rerunApplies(f, verdict)) {
+      deterministic = await this.confirmedRetryFailures(f, failures, signatures, annotations);
+    }
+    const rerun = this.rerunApplies(f, verdict, deterministic)
       ? await this.rerunFailed(f, failures, verdict)
-      : { wait: false };
+      : { wait: false, skipped: this.rerunSkipped(f, verdict, deterministic) };
     if (rerun.wait) return; // nothing classified yet: the candidate's runs have not concluded
+    // config.parallel.elimination: a red of config.deterministicChecks proves this candidate's PRs
+    // red (onPrRed). An M11 confirmed retry never does: its two runs shared one runner, and only
+    // the run of the PR alone on a new runner rules out a fault of that runner.
+    this.redDeterministic = { ref: f.candidateRef, checks: listedDeterministic };
     // A batch red again after its failed jobs were re-run is the same red batch: counted once.
     if (!f.rerun) this.s.counters.redBatches += 1;
-    this.event("checks-red", {
+    const noRerun = rerun.refused ? `re-run refused (${rerun.refused})` : rerun.skipped;
+    const red = this.event("checks-red", {
       batchId: f.batchId,
       prs: prNumbers(f.prs),
       sha: f.candidateSha,
-      detail: rerun.refused ? `${names}; re-run refused (${rerun.refused})` : names,
+      detail: withAdvisory(noRerun ? `${names}; ${noRerun}` : names, advisory),
+      failedChecks: failedChecksOf(failures),
+      ...advisoryFields(advisory),
+      ...this.redRerunFields(f, waited, rerun),
     });
+    if (rerun.skipped) this.note(`${f.batchId}: ${rerun.skipped}`);
     this.note(`${f.batchId} red (${names}): ${verdict.kind}`);
+    // Blamed on its PRs, and no re-run still to wait for: the suspects, a hint (attachSuspects).
+    if (verdict.kind === "pr-red" && !rerun.flaky) {
+      this.requestSuspects(f, failures, annotations, red);
+    }
     if (rerun.flaky) {
       this.event("flaky-rerun", rerun.flaky); // the verdict waits for the re-run (waitForRerun)
       return;
@@ -2564,15 +3175,127 @@ class Tick {
   }
 
   /**
+   * M14: remember red candidate `f` (classified red because of its PRs, after the re-run) for
+   * attachSuspects, with its failed jobs (`failures`): only the real jobs that concluded
+   * `failure`, never an aggregate gate (config.aggregateChecks: its log only names the jobs it
+   * waited on), each with the text of its annotations (`annotations`, already read). `event` is
+   * the checks-red event the suspects go into. No such job, or a candidate of one PR (a batch of
+   * one, the last segment of a bisection: it is the culprit already): nothing to read, nothing
+   * remembered.
+   */
+  requestSuspects(f, failures, annotations, event) {
+    if ((f.prs ?? []).length < 2) return;
+    const aggregate = new Set(this.config.aggregateChecks ?? []);
+    const jobs = failures
+      .filter(
+        (run) =>
+          run?.conclusion === "failure" &&
+          Number.isSafeInteger(run.id) &&
+          (run.appSlug ?? "github-actions") === "github-actions" &&
+          !aggregate.has(classifyModule.normalizeCheckName(run.name))
+      )
+      .map((run) => ({
+        id: run.id,
+        name: String(run.name),
+        annotations: (annotations[run.id] ?? [])
+          .map((a) => `${a.title ?? ""}\n${a.message ?? ""}`)
+          .join("\n"),
+      }));
+    if (!jobs.length) return;
+    this.suspectRequest = {
+      event,
+      batchId: f.batchId,
+      sha: f.candidateSha,
+      prs: (f.prs ?? []).map((pr) => ({ n: pr.n, head: pr.head })),
+      jobs,
+    };
+  }
+
+  /**
+   * M14: the suspects of the candidate requestSuspects remembered (suspects.collectSuspects),
+   * written into its checks-red event as `suspects` ([] = nobody named). Runs after
+   * snapshotQueue, whose PR snapshots carry each PR's files: no read of its own for them. Reads
+   * within config-free fixed limits (suspects.SUSPECT_BUDGET; deps.suspectBudget in tests): the
+   * failed jobs' logs, the failing tests' sources at the candidate SHA, the src/app tree for a
+   * Playwright spec, each read once (no retry) with the time left before the deadline, aborted
+   * when it passes: no read outlives this call. A hint and nothing else: no label, no withdrawal,
+   * no change to the bisection. A PR not in this tick's snapshot at the candidate's head, a failed
+   * read, the budget or the time limit: no field, one line in the log, the tick goes on as before.
+   * A src/app tree that cannot be read only skips R4 (the line says so).
+   */
+  async attachSuspects() {
+    const request = this.suspectRequest;
+    this.suspectRequest = null;
+    if (!request) return;
+    const { event, batchId, sha } = request;
+    const prs = [];
+    for (const pr of request.prs) {
+      const known = this.pullFiles.get(pr.n);
+      if (known?.head !== pr.head) {
+        this.note(
+          `${batchId}: suspects not computed (hint only): #${pr.n} is not in this tick's queue ` +
+            `snapshot at head ${head12(pr.head)} (it left the queue, or its head moved)`
+        );
+        return;
+      }
+      prs.push({ number: pr.n, files: known.files });
+    }
+    const budget = { ...SUSPECT_BUDGET, ...(this.deps.suspectBudget ?? {}) };
+    let found;
+    try {
+      found = await collectSuspects({
+        jobs: request.jobs,
+        prs,
+        budget,
+        // Each read gets the time left and the abort of the deadline, and is tried once.
+        readLog: (job, { signal, timeoutMs }) =>
+          this.gh.readJobLogTail(job.id, {
+            maxBytes: budget.logBytes,
+            tailBytes: budget.tailBytes,
+            timeoutMs,
+            signal,
+          }),
+        readSource: async (file, { signal, timeoutMs }) =>
+          (await this.gh.getFileContent(file, sha, { retry: false, timeoutMs, signal }))?.content ??
+          null,
+        readAppFiles: ({ signal, timeoutMs }) =>
+          this.gh.listTreeFiles("src/app", sha, { retry: false, timeoutMs, signal }),
+      });
+    } catch (error) {
+      this.note(`${batchId}: suspects not computed (hint only): ${error?.message ?? error}`);
+      return;
+    }
+    const kept = validEventFields({ suspects: found.suspects });
+    if (!("suspects" in kept) || !this.s.history.includes(event)) {
+      this.note(`${batchId}: suspects not recorded (hint only): no valid field or no event`);
+      return;
+    }
+    event.suspects = kept.suspects;
+    const named = kept.suspects
+      .map((s) => `${s.prs.map((n) => `#${n}`).join(", ")} (${s.rule}) in ${s.job}`)
+      .join("; ");
+    const { logs, sources, appTree } = found.reads;
+    const skipped = found.skipped?.length ? `; ${found.skipped.join("; ")}` : "";
+    this.note(
+      `${batchId}: suspects (hint only): ${named || "nobody named"}; read ${logs} log(s), ` +
+        `${sources} source(s), ${appTree} src/app tree(s)${skipped}`
+    );
+  }
+
+  /**
    * Whether red candidate `f`, classified `verdict`, has its failed jobs re-run once before
    * anyone is blamed: only a batch or an ordinary bisection segment (never a base check, an infra
    * retry or a segment of a hang bisection), only when the verdict would blame a PR or test the
    * base (`pr-red`, `needs-base-check`), once per candidate (no `rerun` record for its ref), and
    * only with config.flakyReruns. An `infra` verdict keeps the infra path (a job that hit its
-   * time limit included); `base-red` blames nobody.
+   * time limit included); `base-red` blames nobody. Never when one of its failures is
+   * `deterministic` (classify.deterministicFailures, config.deterministicChecks: a listed check
+   * that failed in a step of its own): that failure alone makes the candidate red and a re-run
+   * cannot change it, so the candidate is classified at once, without waiting for its other jobs.
    */
-  rerunApplies(f, verdict) {
+  rerunApplies(f, verdict, deterministic = []) {
     return (
+      deterministic.length === 0 &&
       this.config.flakyReruns > 0 &&
       f.kind === "batch" &&
       f.attempts === 0 &&
@@ -2580,6 +3303,62 @@ class Tick {
       f.rerun?.ref !== f.candidateRef &&
       (verdict.kind === "pr-red" || verdict.kind === "needs-base-check")
     );
+  }
+
+  /**
+   * M11: the check, as one name without shard suffix, of the first failure of red candidate `f`
+   * whose job (a check of config.confirmedRetryChecks) ran its failed test files once more and
+   * saw every one of them fail again: classify.retryEvidenceRuns picks the runs worth a read
+   * (annotations already read, `annotations`), and classify.confirmedRetryIn reads the verdict
+   * that scripts/ci/run-tests-with-retry.mjs left in this attempt's job log, after its
+   * annotations. Only for a candidate of two PRs or more that is not a lane batch. That failure is deterministic
+   * for rerunApplies: the re-run would repeat what the job did already. At most
+   * RETRY_EVIDENCE_LOGS logs, each read once within RETRY_EVIDENCE_TIMEOUT_MS. No list, no such
+   * job, a log that cannot be read or any other verdict: [] and today's path (wait for the
+   * candidate's runs, re-run its failed jobs).
+   * @returns {Promise<string[]>}
+   */
+  async confirmedRetryFailures(f, failures, signatures, annotations) {
+    const checks = this.config.confirmedRetryChecks ?? [];
+    // The second run of the failed files ran on the SAME runner: a fault of that runner (a port
+    // held by an orphan process, a slow or full disk, a shared TMPDIR) fails them again. Only a
+    // candidate of several PRs, out of the lanes, may skip the re-run: its bisection runs every
+    // segment again on new runners. A batch of one, or a lane batch, would be dequeued at once.
+    if (!checks.length || (f.prs ?? []).length < 2 || f.lane) return [];
+    const runs = classifyModule.retryEvidenceRuns({
+      failures,
+      signatures,
+      checks,
+      failedSteps: this.failedSteps,
+      annotations,
+    });
+    for (const run of runs.slice(0, RETRY_EVIDENCE_LOGS)) {
+      let log;
+      try {
+        log = await this.gh.readJobLogTail(run.id, { timeoutMs: RETRY_EVIDENCE_TIMEOUT_MS });
+      } catch (error) {
+        this.note(
+          `${f.batchId}: log of ${run.name} unreadable, its retry verdict unknown: ` +
+            `${error?.message ?? error}`
+        );
+        continue;
+      }
+      if (classifyModule.confirmedRetryIn(log, annotations?.[run.id] ?? [])) {
+        this.note(`${f.batchId}: every failed test of ${run.name} failed twice in its job`);
+        return [classifyModule.normalizeCheckName(run.name)];
+      }
+    }
+    return [];
+  }
+
+  /**
+   * Why red candidate `f` is classified without the re-run that was due (rerunApplies but for
+   * its `deterministic` failures): the text of the log line and of the `checks-red` detail.
+   * Undefined when no re-run was due anyway, or when no failure is deterministic.
+   */
+  rerunSkipped(f, verdict, deterministic) {
+    if (!deterministic.length || !this.rerunApplies(f, verdict)) return undefined;
+    return `re-run skipped: deterministic failure in ${jobList(deterministic)}`;
   }
 
   /**
@@ -2620,7 +3399,10 @@ class Tick {
    * A wait takes a batch stored at the landing stage back to testing (no blessing while it is
    * red). A failed listing or a refused call is returned as `refused` for the `checks-red`
    * detail. A dry-run plans the re-run without calling GitHub (like a push).
-   * @returns {Promise<{wait: boolean, refused?: string, flaky?: object}>}
+   * A re-run in flight that is past that bound and not waited for is answered as `gaveUp`; failed
+   * runs that were all re-run already as `rerunJobs` (the jobs of those runs that still fail).
+   * @returns {Promise<{wait: boolean, refused?: string, flaky?: object, gaveUp?: boolean,
+   *                    rerunJobs?: string[]}>}
    */
   async rerunFailed(f, failures, verdict) {
     let runs;
@@ -2640,7 +3422,8 @@ class Tick {
           : `${f.batchId}: ${open.length} run(s) of ${f.candidateRef} not concluded after ` +
               `${this.config.checksTimeoutMinutes} min: failed jobs not re-run`
       );
-      return { wait: false };
+      // A re-run in flight that is not waited for any longer: the old failure is classified.
+      return { wait: false, gaveUp: inFlight.length > 0 };
     }
     if (inFlight.length) {
       const rerun = this.rerunRecord(f, failures, inFlight);
@@ -2671,7 +3454,9 @@ class Tick {
           ? `${f.batchId}: its failed push run(s) were re-run already: not re-run again`
           : `${f.batchId}: no failed push run to re-run`
       );
-      return { wait: false };
+      // Re-run already (a tick that died after asking, or a person): this red is the re-run's.
+      if (!failed.length) return { wait: false };
+      return { wait: false, rerunJobs: this.rerunRecord(f, failures, failed).jobs };
     }
     const accepted = [];
     const refusals = [];
@@ -2740,22 +3525,25 @@ class Tick {
   }
 
   /**
-   * True while red candidate `f`, whose failed jobs were re-run (inFlight.rerun on this ref),
-   * waits for the re-run's verdict. Only the runs in `rerun.runIds` (the runs it re-ran or
-   * adopted) are looked at:
+   * Whether red candidate `f`, whose failed jobs were re-run (inFlight.rerun on this ref), still
+   * waits for the re-run's verdict: "wait", "concluded" (the failures read are the re-run's),
+   * "gave-up" (the queue stops waiting: the failures read are the ones from before the re-run),
+   * or null for a candidate with no re-run on its ref. Only the runs in `rerun.runIds` (the runs
+   * it re-ran or adopted) are looked at:
    *  - one of them at attempt 2 or later is not completed: waited for up to
    *    config.checksTimeoutMinutes from the candidate's start (never cut short by
-   *    RERUN_START_MINUTES);
-   *  - such an attempt is completed: no wait, its verdict is the one read;
+   *    RERUN_START_MINUTES), then given up;
+   *  - such an attempt is completed: concluded, its verdict is the one read;
    *  - none of them shows a later attempt yet (or the runs cannot be read): waited for while
    *    every failure of a re-run job started at or before `rerun.afterMs` (the old failure, not
    *    the re-run's verdict), at most RERUN_START_MINUTES after the request; then the re-run is
-   *    taken as never started, and the old failure is classified.
+   *    taken as never started and given up, and the old failure is classified.
    * A wait takes a batch stored at the landing stage back to testing.
+   * @returns {Promise<"wait"|"concluded"|"gave-up"|null>}
    */
   async waitForRerun(f, failures) {
     const rerun = f.rerun;
-    if (!rerun || rerun.ref !== f.candidateRef) return false;
+    if (!rerun || rerun.ref !== f.candidateRef) return null;
     let runs = null;
     try {
       runs = await this.candidatePushRuns(f);
@@ -2775,34 +3563,35 @@ class Tick {
             `${f.batchId}: the re-run of its failed jobs has not concluded after ` +
               `${this.config.checksTimeoutMinutes} min: classifying the failure`
           );
-          return false;
+          return "gave-up";
         }
         this.note(
           `${f.batchId}: waiting for the re-run of its failed jobs (${jobList(rerun.jobs)}): ` +
             `${inFlight.length} run(s) of ${f.candidateRef} not concluded`
         );
         this.leaveLandingStage(f);
-        return true;
+        return "wait";
       }
-      if (runs.some((run) => run.runAttempt > 1)) return false; // concluded: read its verdict
+      if (runs.some((run) => run.runAttempt > 1)) return "concluded"; // read its verdict
     }
     const watched = failures.filter((run) => rerun.jobs.includes(run.name));
     const old = (run) => {
       const at = resultTime(run);
       return at === null || at <= rerun.afterMs;
     };
-    if (!watched.length || !watched.every(old)) return false;
+    // A re-run job that no longer fails, or fails with a newer result: the re-run's verdict.
+    if (!watched.length || !watched.every(old)) return "concluded";
     const waited = Date.parse(this.now()) - Date.parse(rerun.requestedAt);
     if (waited >= RERUN_START_MINUTES * 60_000) {
       this.note(
         `${f.batchId}: the re-run of its failed jobs has not started after ` +
           `${RERUN_START_MINUTES} min: classifying the old failure`
       );
-      return false;
+      return "gave-up";
     }
     this.note(`${f.batchId}: waiting for the re-run of its failed jobs (${jobList(rerun.jobs)})`);
     this.leaveLandingStage(f);
-    return true;
+    return "wait";
   }
 
   /**
@@ -2830,7 +3619,7 @@ class Tick {
       case "pr-red":
         // A pr-red resting on a base check that timed out (verdict.baseTimedOut: no base-red
         // evidence) is bisected like any red batch but is not a confirmed red batch: the
-        // adaptive window does not halve.
+        // adaptive window does not shrink.
         return this.onPrRed({ ...f, failures, signatures }, { confirmed: !verdict.baseTimedOut });
       default:
         throw new Error(`unknown red classification: ${verdict.kind}`);
@@ -2874,7 +3663,7 @@ class Tick {
       parked.batchId
     );
     // A timed-out base check gave no evidence either way: the parked batch goes the PR-red way
-    // (bisection / culprit) but is not a confirmed red batch, so the window does not halve.
+    // (bisection / culprit) but is not a confirmed red batch, so the window does not shrink.
     return this.onPrRed(
       { ...parked, failures: parkedFailures, baseSha: f.baseSha, candidateRef: ref },
       { confirmed: status !== "timeout" }
@@ -3021,13 +3810,20 @@ class Tick {
       for (const pr of repairPrs) await this.countRepairInfraDrop(pr, f.baseSha);
       return;
     }
-    this.setPaused({
-      reason: "infra",
-      since: this.now(),
-      baseSha: f.baseSha,
-      detail: `${f.batchId}: ${detail}`,
-      issue: null,
-    });
+    this.setPaused(
+      automaticPause(
+        this.s,
+        {
+          reason: "infra",
+          since: this.now(),
+          baseSha: f.baseSha,
+          detail: `${f.batchId}: ${detail}`,
+          issue: null,
+          retryCause: "retry:infra",
+        },
+        "retry"
+      )
+    );
     this.s.inFlight = null;
     this.event("infra-paused", {
       batchId: f.batchId,
@@ -3149,13 +3945,16 @@ class Tick {
     // pause must wait for the real tip to move, not resume on the next tick.
     const stacked = this.shadowStack(batch.bisect, batch.baseSha, []);
     const pauseSha = stacked ? await this.gh.getBranchSha(this.base) : batch.baseSha;
-    this.setPaused({
-      reason: "base-red",
-      since: this.now(),
-      baseSha: pauseSha,
-      detail: detail || `${batch.batchId} failed like the bare base`,
-      issue: issue?.number ?? null,
-    });
+    this.setPaused(
+      {
+        reason: "base-red",
+        since: this.now(),
+        baseSha: pauseSha,
+        detail: detail || `${batch.batchId} failed like the bare base`,
+        issue: issue?.number ?? null,
+      },
+      batch.batchId
+    );
     this.s.inFlight = null;
     this.event("base-red-paused", {
       batchId: batch.batchId,
@@ -3195,8 +3994,35 @@ class Tick {
     const hang = (red.signatures ?? []).filter((s) => s.hang);
     const culpritContext = { hang, timedOutRuns: red.timedOutRuns, baseSha: red.baseSha };
     this.s.inFlight = null;
+    // config.parallel.elimination: this red, when deterministic, is the bisection's new proof.
+    const proof = this.eliminationOn() ? this.redProofOf(red) : null;
+    if (bisect && this.roundApplies(prs, bisect.hang)) {
+      // config.parallel: the red segment is known red; a round of its prefixes narrows it.
+      const known = withRedProof(
+        {
+          ...bisect,
+          segments: [prs, ...bisect.segments.slice(1)],
+          steps: bisect.steps + 1,
+          knownRed: prNumbers(prs),
+        },
+        proof
+      );
+      this.event("bisect-split", {
+        batchId,
+        prs: prNumbers(prs),
+        sha: candidateSha,
+        detail: `segment of ${prs.length} red: a round of its prefixes next`,
+      });
+      return this.composeSegments(known, {
+        onto: this.shadowStack(known, red.baseSha, [red.candidateRef]),
+      });
+    }
     if (bisect) {
       const advanced = this.m.bisect.advanceBisection(bisect, "red");
+      // A culprit spends the proof (the leftover is merged); a split keeps this red as the proof.
+      if (advanced.bisect && this.eliminationOn()) {
+        advanced.bisect = withRedProof(advanced.bisect, advanced.culprit ? null : proof);
+      }
       if (advanced.culprit) {
         await this.dequeueCulprit(
           advanced.culprit,
@@ -3223,25 +4049,58 @@ class Tick {
     }
     // A root batch confirmed red by its own PRs (a base-red verdict, an infra failure and a
     // flaky job that passed its re-run never reach here; bisection segments returned above): the
-    // next root batches are smaller, down to batch.minSize. A suspected hang (a job that timed
+    // next root batches are smaller, down to batch.windowFloor. A suspected hang (a job that timed
     // out, not a failing test) and an unconfirmed verdict (a base check that timed out, for the
     // parked batch it settles and for any later batch on that base) leave the window as it is.
-    // A lane batch (always one PR) never moves the window either.
+    // A lane batch (always one PR) never moves the window either. How much smaller is
+    // config.batch.onRed's to say (eligibility.batchWindowAfterRed): half, or one less.
     if (!hang.length && confirmed && !red.lane) {
-      this.moveBatchWindow((w) => Math.floor(w / 2), `${batchId} red on its own PRs`);
+      this.moveBatchWindow(
+        (w) => eligibilityModule.batchWindowAfterRed(this.config, w),
+        `${batchId} red on its own PRs`
+      );
     }
     if (prs.length === 1) {
       return this.dequeueCulprit(prs[0], failures, candidateSha, batchId, culpritContext);
     }
-    const started = this.m.bisect.startBisection(prs, batchId, { hang: hang.length > 0 });
+    // Before the first split the whole batch is re-read, once: its verdict took a CI run and maybe
+    // a re-run, time enough for an author to take a known culprit out. A PR that left is out of
+    // the bisection. When one left by its author's hand (withdrawalMergesLeftover: label removed,
+    // closed, pushed to), it may be what made the batch red: the rest is tested whole first, as
+    // one segment. Otherwise (nobody left, or only for another reason) the rest starts in halves
+    // as before, and the first half is not read a second time.
+    const { valid, dropped } = await this.revalidate(prs);
+    const withdrawn = dropped.map((d) => d.pr);
+    const merging = dropped.filter((d) => withdrawalMergesLeftover(d.code)).map((d) => d.pr);
+    // config.parallel: a root batch nobody left is known red as a whole, and a round of its
+    // prefixes starts at once (the serial path splits it in halves).
+    const round = dropped.length === 0 && this.roundApplies(valid, hang.length > 0);
+    const started = valid.length
+      ? this.m.bisect.startBisection(valid, batchId, {
+          hang: hang.length > 0,
+          split: !round && merging.length === 0 && valid.length > 1,
+        })
+      : null;
+    if (round) started.knownRed = prNumbers(valid);
+    // config.parallel.elimination: the root batch's red proves the PRs nobody withdrew.
+    if (started && proof && dropped.length === 0) started.redProof = proof;
     this.s.counters.bisections += 1;
+    const gone = withdrawn.length ? `${formatPrs(withdrawn)} withdrawn, ` : "";
+    let next = "nothing left to test";
+    if (round) next = "a round of its prefixes next";
+    else if (started) next = `testing ${formatPrs(started.segments[0])} first`;
     this.event("bisect-split", {
       batchId,
       prs: prNumbers(prs),
       sha: candidateSha,
-      detail: `batch of ${prs.length} red: testing ${formatPrs(started.segments[0])} first`,
+      detail: `batch of ${prs.length} red: ${gone}${next}`,
     });
-    return this.composeSegments(started);
+    this.recordWithdrawn(dropped, batchId);
+    if (!started) return this.note(`bisection of ${batchId} finished`);
+    return this.composeSegments(started, {
+      checked: true,
+      mergedAfter: merging.length ? merging : null,
+    });
   }
 
   async dequeueCulprit(
@@ -3249,9 +4108,11 @@ class Tick {
     failures,
     candidateSha,
     batchId,
-    { hang = [], timedOutRuns, baseSha } = {}
+    { hang = [], timedOutRuns, baseSha, elimination = null } = {}
   ) {
-    const failed = failures.map((run) => run.name).join(", ") || "red candidate";
+    const names = failures.map((run) => run.name).join(", ") || "red candidate";
+    // config.parallel.elimination: the proof that blames the PR without a run of its own.
+    const failed = elimination ? `${names}; ${elimination}` : names;
     const current = await this.gh.getPull(pr.n);
     if (current.state === "open" && current.headSha !== pr.head) {
       // A newer head was pushed (and maybe re-approved) after this candidate: the label now
@@ -3305,6 +4166,7 @@ class Tick {
         `- Head: \`${pr.head}\``,
         `- Candidate: \`${candidateSha}\` (batch \`${batchId}\`) — ${this.checksUrl(candidateSha)}`,
         hangLine,
+        elimination ? `- Found ${elimination}.` : null,
         "- Failed checks:",
         ...lines,
         "",
@@ -3323,14 +4185,671 @@ class Tick {
     this.note(`culprit #${pr.n} dequeued`);
   }
 
+  // ─────────────────────────── parallel bisection rounds ───────────────────────────
+
+  /** config.parallel.prefixes: the prefixes one bisection round tests at once (1 = serial). */
+  parallelPrefixes() {
+    const k = this.config.parallel?.prefixes ?? 1;
+    return Number.isSafeInteger(k) && k > 1 ? k : 1;
+  }
+
+  /**
+   * config.parallel.secondSignal (off when left out): a decided round also reads its larger red
+   * prefixes for a second culprit (bisect.secondSignal). Only with rounds (prefixes above 1).
+   */
+  secondSignalOn() {
+    return this.parallelPrefixes() > 1 && this.config.parallel?.secondSignal === true;
+  }
+
+  /**
+   * config.parallel.elimination (off when left out): a PR left alone in a red set whose other PRs
+   * all landed green after a deterministic red is dequeued without a run of its own (M6c,
+   * bisect.eliminates).
+   */
+  eliminationOn() {
+    return this.config.parallel?.elimination === true;
+  }
+
+  /**
+   * config.parallel.suspectFirst (off when left out): a known-red range of 2 or 3 PRs with one
+   * PR named by the suspects (M14) tests the other PRs first, the suspect last (M6c).
+   */
+  suspectFirstOn() {
+    // config.dependsOn orders a batch by its dependencies: the suspect is not moved behind them.
+    return (
+      this.parallelPrefixes() > 1 &&
+      this.config.parallel?.suspectFirst === true &&
+      !this.config.dependsOn
+    );
+  }
+
+  /**
+   * The redProof red candidate `red` gives when config.parallel.elimination is on: its checks
+   * that failed deterministically (`checks`) prove its PRs red on its base. Null otherwise.
+   */
+  redProofFor(red, checks) {
+    return this.eliminationOn() ? bisectModule.redProofOf(red, checks) : null;
+  }
+
+  /** The redProof of red candidate `red`, from the deterministic checks onRed read for it. */
+  redProofOf(red) {
+    const read = this.redDeterministic;
+    const checks = read?.ref === red.candidateRef ? read.checks : [];
+    return this.redProofFor(red, checks);
+  }
+
+  /**
+   * The checks of a round prefix that failed deterministically (`failures`, its red runs):
+   * classify.deterministicFailures over config.deterministicChecks only. Never the confirmed
+   * retry of M11: both of its runs were on the same runner, and a fault of that runner (a port held
+   * by an orphan process, a full disk) fails them both; the PR's own run on a new runner is what
+   * rules that out, and elimination would skip it. [] = no proof.
+   */
+  async probeDeterministic(failures) {
+    if (!failures.length) return [];
+    const annotations = await this.annotationsFor(failures);
+    const signatures = this.m.classify.extractSignatures(failures, annotations);
+    return classifyModule.deterministicFailures({
+      failures,
+      signatures,
+      checks: this.config.deterministicChecks,
+      failedSteps: this.failedSteps,
+      annotations,
+    });
+  }
+
+  /**
+   * The PR of known-red `segment` (2 or 3 PRs) that the suspects of this bisection name alone
+   * (config.parallel.suspectFirst): the newest checks-red event of the bisection (its root batch
+   * or a later candidate) that held the whole segment and has suspects computed. Null when it
+   * names nobody in the segment, or more than one PR.
+   */
+  suspectIn(bisect, segment) {
+    const root = batchNumber(bisect.rootBatchId);
+    const inSegment = new Set(segment.map((pr) => pr.n));
+    for (let i = this.s.history.length - 1; i >= 0; i--) {
+      const e = this.s.history[i];
+      if (e.type !== "checks-red" || !Array.isArray(e.suspects)) continue;
+      if (root < 0 || batchNumber(e.batchId) < root) continue;
+      if (!segment.every((pr) => (e.prs ?? []).includes(pr.n))) continue;
+      const named = new Set(e.suspects.flatMap((s) => s.prs ?? []).filter((n) => inSegment.has(n)));
+      return named.size === 1 ? segment.find((pr) => named.has(pr.n)) : null;
+    }
+    return null;
+  }
+
+  /**
+   * config.parallel.elimination: dequeue `pr` (segments[0] of `bisect`, alone) without a run when
+   * the bisection's redProof blames it on the tip it would be composed on (`onto`, else the base
+   * tip). Returns the bisection after the culprit (null when it is over), or undefined when the
+   * proof does not hold and the PR is composed as today.
+   */
+  async eliminate(bisect, pr, onto) {
+    const proof = bisect.redProof;
+    if (!this.eliminationOn() || !proof) return undefined;
+    const tip = onto?.sha ?? (await this.gh.getBranchSha(this.base));
+    if (!bisectModule.eliminates(proof, pr, tip)) {
+      this.note(
+        `#${pr.n}: no culprit by elimination (${proof.batchId} red on ${head12(proof.baseSha)}, ` +
+          `tip now ${head12(tip)}): composed alone`
+      );
+      return undefined;
+    }
+    const failures = proof.checks.map((name) => ({ name, conclusion: "failure" }));
+    const greens = proof.greens.map(
+      (g) => `${g.batchId} (${formatPrs(g.prs.map((n) => ({ n })))})`
+    );
+    const red = `${proof.batchId} (${formatPrs(proof.prs.map((n) => ({ n })))}) red on ${head12(proof.baseSha)}`;
+    const rest = greens.length
+      ? `every other PR landed green on that chain: ${greens.join(", ")}`
+      : "it was red alone, on the same tip";
+    const evidence =
+      `by elimination: ${red}, deterministic (${checkNames(proof.checks)}); ${rest}; ` +
+      `#${pr.n} on ${head12(tip)} rebuilds that set, no run of its own`;
+    await this.dequeueCulprit(pr, failures, proof.sha, proof.batchId, { elimination: evidence });
+    const advanced = this.m.bisect.advanceBisection(withoutKnownRed(bisect), "red");
+    return advanced.bisect
+      ? { ...bisectModule.withoutRedProof(advanced.bisect), steps: bisect.steps }
+      : null;
+  }
+
+  /**
+   * The check names of a red prefix a second signal is read from (bisect.secondSignal):
+   * `failedChecks` = the non-advisory checks that failed with a plain `failure`, `passedChecks` =
+   * the checks concluded with `success` (latest attempt per name); aggregate gates
+   * (config.aggregateChecks) are in neither, they fail with any job. A timeout, or a red prefix
+   * without a plain failure (cancelled, startup failure, a skipped required check...), gives
+   * neither: that prefix is no evidence.
+   */
+  probeChecks(verdict, runs) {
+    const aggregate = new Set(this.config.aggregateChecks ?? []);
+    const failed = new Set(
+      (verdict.failures ?? [])
+        .filter((run) => run.conclusion === "failure" && !aggregate.has(run.name))
+        .map((run) => run.name)
+    );
+    if (verdict.verdict !== "red" || failed.size === 0) {
+      return { failedChecks: undefined, passedChecks: undefined };
+    }
+    const passed = new Set();
+    for (const run of checksModule.latestByName(runs ?? [])) {
+      const ok = run.status === "completed" && run.conclusion === "success";
+      if (ok && !aggregate.has(run.name) && !failed.has(run.name)) passed.add(run.name);
+    }
+    const byName = (a, b) => a.localeCompare(b);
+    return { failedChecks: [...failed].sort(byName), passedChecks: [...passed].sort(byName) };
+  }
+
+  /**
+   * The second signal of a round decided at its first red prefix `red` (bisect.secondSignal), or
+   * null (option off, no red prefix, nothing readable). When a larger red prefix failed a check the
+   * first red one had not concluded when it was read, the first red prefix is read once more: its
+   * jobs kept running, and a check it fails too is no second signal.
+   */
+  async secondSignalOf(round, red) {
+    if (!this.secondSignalOn() || red >= round.segment.length) return null;
+    const first = round.probes.find((p) => p.size === red);
+    if (!first?.failedChecks) return null;
+    // A larger prefix the decision did not wait for may have its verdict already: read it once.
+    let probes = [];
+    for (const probe of round.probes) {
+      const late = probe.size > red && probe.status === "testing";
+      probes.push(late ? await this.readLateProbe(probe) : probe);
+    }
+    const known = new Set([...first.failedChecks, ...(first.passedChecks ?? [])]);
+    const unread = probes.some(
+      (p) => p.size > red && p.status === "red" && (p.failedChecks ?? []).some((n) => !known.has(n))
+    );
+    if (unread) {
+      const { verdict, runs } = await this.evaluate(first.candidateSha, first.startedAt, {
+        ref: first.candidateRef,
+        batchId: first.batchId,
+      });
+      const again = { ...first, ...this.probeChecks(verdict, runs) };
+      probes = probes.map((p) => (p === first ? again : p));
+    }
+    return bisectModule.secondSignal(probes, red);
+  }
+
+  /**
+   * A copy of `probe`, a larger prefix still testing when its round was decided, with its red
+   * verdict and check names when its run already went red (the probe as it is otherwise).
+   */
+  async readLateProbe(probe) {
+    const { verdict, runs } = await this.evaluate(probe.candidateSha, probe.startedAt, {
+      ref: probe.candidateRef,
+      batchId: probe.batchId,
+    });
+    if (verdict.verdict !== "red") return probe;
+    return { ...probe, status: "red", ...this.probeChecks(verdict, runs) };
+  }
+
+  /** A red set of `prs` is narrowed by a round of prefixes (more than 2 PRs, no hang). */
+  roundApplies(prs, hang) {
+    return this.parallelPrefixes() > 1 && !hang && prs.length > 2;
+  }
+
+  /**
+   * Start a parallel round over `segment` (= bisect.segments[0], known red on the tip): its
+   * cumulative prefixes (bisect.prefixCuts), each composed on the same tip and pushed, are stored
+   * as state.round; nothing is in flight. A prefix that does not compose as asked (a PR excluded,
+   * the tip moved between two compositions) abandons the round: the segment is split in halves,
+   * the serial path.
+   */
+  async startRound(bisect, segment, onto) {
+    const cuts = bisectModule.prefixCuts(segment.length, this.parallelPrefixes());
+    const probes = [];
+    for (const size of cuts) {
+      const prefix = segment.slice(0, size);
+      const flight = await this.composeAndPush(prefix, bisect, {
+        onto,
+        probe: { size, of: segment.length },
+      });
+      if (!flight || !this.isProbeOf(flight, prefix, probes[0]?.baseSha ?? flight.baseSha)) {
+        const pushed = flight ? [...probes, { ...flight, status: "testing" }] : probes;
+        for (const p of pushed) this.abandonCandidate(p, "round fell back to halves");
+        this.s.inFlight = null;
+        delete this.s.round;
+        this.note(
+          `round of ${bisect.rootBatchId}: prefix of ${size} not composed as asked; halves`
+        );
+        const split = this.m.bisect.advanceBisection(withoutKnownRed(bisect), "red");
+        return this.composeSegments(split.bisect, { onto });
+      }
+      probes.push({
+        batchId: flight.batchId,
+        candidateRef: flight.candidateRef,
+        candidateSha: flight.candidateSha,
+        baseSha: flight.baseSha,
+        treeSha: flight.treeSha,
+        prs: flight.prs,
+        size,
+        startedAt: flight.startedAt,
+        status: "testing",
+      });
+    }
+    this.s.inFlight = null;
+    this.s.round = {
+      rootBatchId: bisect.rootBatchId,
+      segment,
+      bisect,
+      onto: onto ?? null,
+      startedAt: this.now(),
+      probes,
+    };
+    this.event("bisect-split", {
+      batchId: probes[0].batchId,
+      prs: prNumbers(segment),
+      sha: probes[0].baseSha,
+      detail:
+        `round of ${probes.length} prefixes of ${segment.length} PRs (${cuts.join(", ")}), ` +
+        `all on ${head12(probes[0].baseSha)}`,
+    });
+    this.note(
+      `round of ${bisect.rootBatchId}: prefixes ${cuts.join(", ")} of ${formatPrs(segment)}`
+    );
+  }
+
+  /** The composed prefix holds exactly `prefix` at the approved heads, on `baseSha`. */
+  isProbeOf(flight, prefix, baseSha) {
+    return (
+      flight.baseSha === baseSha &&
+      flight.prs.length === prefix.length &&
+      flight.prs.every((pr, i) => pr.n === prefix[i].n && pr.head === prefix[i].head)
+    );
+  }
+
+  /**
+   * Read the verdicts of the round's prefixes, smallest first, until the round is decided
+   * (bisect.decideRound): the first red prefix decides at once, the larger ones are abandoned.
+   * A timeout counts as red: a red verdict only narrows the range, it never blames a PR.
+   */
+  async processRound() {
+    const round = this.s.round;
+    const sorted = [...round.probes].sort((a, b) => a.size - b.size);
+    for (const probe of sorted) {
+      if (bisectModule.decideRound(round.probes, round.segment.length).decided) break;
+      if (probe.status !== "testing") continue;
+      const { verdict, runs } = await this.evaluate(probe.candidateSha, probe.startedAt, {
+        ref: probe.candidateRef,
+        batchId: probe.batchId,
+      });
+      if (verdict.verdict === "pending") continue;
+      probe.status = verdict.verdict === "green" ? "green" : "red";
+      if (probe.status === "red" && this.secondSignalOn()) {
+        Object.assign(probe, this.probeChecks(verdict, runs));
+      }
+      // config.parallel.elimination: a red prefix that failed deterministically is a proof.
+      if (probe.status === "red" && this.eliminationOn()) {
+        probe.deterministic = await this.probeDeterministic(verdict.failures ?? []);
+      }
+      const failed = (verdict.failures ?? []).map((run) => run.name);
+      const advisory = verdict.advisoryFailures ?? [];
+      this.event(probe.status === "green" ? "checks-green" : "checks-red", {
+        batchId: probe.batchId,
+        prs: prNumbers(probe.prs),
+        sha: probe.candidateSha,
+        detail: withAdvisory(
+          `prefix ${probe.size} of ${round.segment.length} (parallel round)` +
+            (verdict.verdict === "timeout" ? "; no verdict in time, counted as red" : "") +
+            (failed.length ? `; failed: ${checkNames(failed)}` : ""),
+          advisory
+        ),
+        ...advisoryFields(advisory),
+      });
+    }
+    const decision = bisectModule.decideRound(round.probes, round.segment.length);
+    if (!decision.decided) {
+      const waiting = round.probes.filter((p) => p.status === "testing").length;
+      return this.note(`round of ${round.rootBatchId}: ${waiting} prefix(es) pending`);
+    }
+    return this.settleRound(round, decision);
+  }
+
+  /**
+   * A decided round: the largest green prefix below the first red one becomes the candidate in
+   * flight, already green, and lands through onGreen (re-read of its PRs, composition check,
+   * blessing): the tree that lands is the tree its run tested. The range between it and the first
+   * red prefix is known red on the tip it leaves (bisect.afterRound). Every other prefix leaves
+   * the state; one still running is abandoned (its runs are cancelled after the save).
+   */
+  async settleRound(round, decision) {
+    const { green, red } = decision;
+    const landing = green > 0 ? round.probes.find((p) => p.size === green) : null;
+    let next = bisectModule.afterRound(round.bisect, round.segment, decision, round.probes.length);
+    // A second signal still pending inside the set this round narrowed is spent: the round read it.
+    if (next.secondRed !== undefined && overlapsPrs(next.secondRed, round.segment)) {
+      next = bisectModule.withoutSecondRed(next);
+    }
+    const second = next.secondRed === undefined ? await this.secondSignalOf(round, red) : null;
+    const secondRange = second ? round.segment.slice(red, second.size) : [];
+    if (second) next = bisectModule.markSecondRed(next, secondRange);
+    // config.parallel.elimination: the first red prefix is the new proof when it failed
+    // deterministically; a round with no red prefix keeps the proof that made the segment red.
+    if (this.eliminationOn() && red < round.segment.length) {
+      const first = round.probes.find((p) => p.size === red);
+      next = withRedProof(next, this.redProofFor(first, first.deterministic ?? []));
+    }
+    const left = round.probes.filter((p) => p !== landing && p.status === "testing");
+    for (const p of left) this.abandonCandidate(p, `round decided at prefix ${red}`);
+    delete this.s.round;
+    const suspects = round.segment.slice(green, red);
+    this.event("bisect-split", {
+      batchId: (landing ?? round.probes[0]).batchId,
+      prs: prNumbers(round.segment),
+      sha: (landing ?? round.probes[0]).candidateSha,
+      detail:
+        (landing ? `prefix of ${green} green, lands first` : "no prefix green") +
+        `; the culprit is within ${formatPrs(suspects)}` +
+        (second
+          ? `; a second culprit is within ${formatPrs(secondRange)} (failed only at prefix ` +
+            `${second.size}: ${checkNames(second.checks)})`
+          : "") +
+        (left.length ? `; abandoned ${left.map((p) => p.batchId).join(", ")}` : ""),
+    });
+    if (!landing) return this.composeSegments(next, { onto: round.onto });
+    this.s.inFlight = {
+      batchId: landing.batchId,
+      kind: "batch",
+      candidateRef: landing.candidateRef,
+      candidateSha: landing.candidateSha,
+      baseSha: landing.baseSha,
+      treeSha: landing.treeSha,
+      prs: landing.prs,
+      stage: "testing",
+      startedAt: landing.startedAt,
+      attempts: 0,
+      bisect: next,
+    };
+    return this.onGreen(this.s.inFlight);
+  }
+
+  /** Candidate `c` leaves the state without a verdict the queue uses (decision 14). */
+  abandonCandidate(c, why) {
+    const entry = {
+      batchId: c.batchId,
+      candidateRef: c.candidateRef,
+      candidateSha: c.candidateSha,
+      at: this.now(),
+      why,
+    };
+    this.s.abandoned = [...(this.s.abandoned ?? []), entry].slice(-ABANDONED_LIMIT);
+    this.note(`abandoned ${c.batchId} (${head12(c.candidateSha)}): ${why}`);
+  }
+
+  /**
+   * Cancel the runs still in progress of every candidate the LOADED state abandoned: the save
+   * that took it out of the in-flight state went through, so nothing waits for those runs any
+   * more. Then the entry goes (its ref is deleted after this tick's save, deleteSuperseded). A
+   * listing or a cancel GitHub refuses is a note: the run ends on its own, unread. Dry-run cancels
+   * nothing and keeps the entries.
+   */
+  async cancelAbandoned() {
+    const stored = this.loaded?.state?.abandoned ?? [];
+    if (!stored.length || this.dryRun) return;
+    const settled = new Set();
+    for (const gone of stored) {
+      settled.add(gone.candidateRef);
+      try {
+        const runs = await this.candidatePushRuns(gone);
+        const live = runs.filter((run) => run.status !== "completed");
+        let cancelled = 0;
+        for (const run of live) {
+          // One refusal (409: the run ended meanwhile) never stops the other cancels.
+          try {
+            await this.gh.cancelWorkflowRun(run.id);
+            cancelled += 1;
+          } catch (error) {
+            this.note(`abandoned ${gone.batchId}: run ${run.id} not cancelled (${error.message})`);
+          }
+        }
+        this.note(`abandoned ${gone.batchId}: ${cancelled} of ${live.length} run(s) cancelled`);
+      } catch (error) {
+        this.note(`abandoned ${gone.batchId}: runs not cancelled (${error.message})`);
+      }
+    }
+    const kept = (this.s.abandoned ?? []).filter((a) => !settled.has(a.candidateRef));
+    if (kept.length) this.s.abandoned = kept;
+    else delete this.s.abandoned;
+  }
+
+  // ─────────────────────────── stacked candidates ───────────────────────────
+
+  /**
+   * config.parallel.stacked: the most candidates in flight as one chain (1 = one candidate, as
+   * without the key). Live merge-ff only: a link lands only on the tip its link below left, and a
+   * squash landing or a shadow would-land never leaves the candidate itself as the tip.
+   */
+  stackDepth() {
+    const k = this.config.parallel?.stacked ?? 1;
+    const fastForward = this.config.mode === "live" && this.config.landing?.mode === "merge-ff";
+    return fastForward && Number.isSafeInteger(k) && k > 1 ? Math.min(k, MAX_STACK_DEPTH) : 1;
+  }
+
+  /**
+   * The chain above the candidate in flight (state.stack) after this tick's verdict: intact while
+   * its first link is composed on the candidate in flight (the verdicts of the links are read);
+   * the candidate in flight landed and the tip is the commit the first link was composed on: that
+   * link becomes the candidate in flight (one landing per tick, it lands from the next tick on);
+   * anything else (a red candidate, a recomposition, a base check, a park): the chain is built on
+   * a commit that will not be the tip, and every link of it is abandoned.
+   */
+  async settleStack() {
+    const f = this.s.inFlight;
+    const [first] = this.s.stack;
+    if (f && f.candidateSha === first.baseSha) {
+      if (!this.s.paused) await this.readStackVerdicts();
+      return;
+    }
+    if (!f && this.landedTip && this.landedTip === first.baseSha) return this.promoteStack();
+    const why = f
+      ? `the link below is now ${f.batchId} (${head12(f.candidateSha)})`
+      : "the link below left without landing";
+    return this.abandonStack(why, 0);
+  }
+
+  /** The first link of the chain becomes the candidate in flight, on the tip it was composed on. */
+  promoteStack() {
+    const [link, ...rest] = this.s.stack;
+    this.s.inFlight = {
+      batchId: link.batchId,
+      kind: "batch",
+      candidateRef: link.candidateRef,
+      candidateSha: link.candidateSha,
+      baseSha: link.baseSha,
+      treeSha: link.treeSha,
+      prs: link.prs,
+      stage: "testing",
+      startedAt: link.startedAt,
+      attempts: 0,
+      bisect: null,
+      ...(link.lane ? { lane: link.lane } : {}),
+      stackBase: link.compareSha,
+      chainPrs: link.chainPrs,
+    };
+    if (rest.length) this.s.stack = rest;
+    else delete this.s.stack;
+    this.note(`${link.batchId}: next link of the chain, on the landed tip ${head12(link.baseSha)}`);
+  }
+
+  /** Read the verdict of each link still testing; a red link abandons itself and the links above. */
+  async readStackVerdicts() {
+    const stack = this.s.stack;
+    for (let i = 0; i < stack.length; i++) {
+      const link = stack[i];
+      if (link.status !== "testing") continue;
+      const { verdict } = await this.evaluate(link.candidateSha, link.startedAt, {
+        ref: link.candidateRef,
+        batchId: link.batchId,
+      });
+      if (verdict.verdict === "pending") continue;
+      if (verdict.verdict === "green") {
+        link.status = "green";
+        continue;
+      }
+      const failed = (verdict.failures ?? []).map((run) => run.name);
+      this.event("checks-red", {
+        batchId: link.batchId,
+        prs: prNumbers(link.prs),
+        sha: link.candidateSha,
+        detail:
+          `link ${i + 2} of the chain: abandoned with the links above it, its PRs wait for a ` +
+          "batch of their own" +
+          (failed.length ? `; failed: ${checkNames(failed)}` : ""),
+      });
+      // Its PRs are not stacked again on this candidate: they wait for a batch of their own.
+      const held = new Set([...(this.s.inFlight.stackRedPrs ?? []), ...prNumbers(link.prs)]);
+      this.s.inFlight.stackRedPrs = [...held].sort((a, b) => a - b);
+      return this.abandonStack(`link ${link.batchId} red`, i);
+    }
+  }
+
+  /** Links `from` and above leave the chain; a link still testing is abandoned (decision 14). */
+  abandonStack(why, from) {
+    const stack = this.s.stack;
+    for (const link of stack.slice(from)) {
+      if (link.status === "testing") this.abandonCandidate(link, why);
+      else this.note(`${link.batchId} leaves the chain: ${why}`);
+    }
+    const kept = stack.slice(0, from);
+    if (kept.length) this.s.stack = kept;
+    else delete this.s.stack;
+  }
+
+  /**
+   * Last word before the save, whatever path this tick took: a chain whose first link is not on
+   * the candidate in flight (it left: red, recomposed, a pause took it away) is abandoned, and so
+   * is a round next to a candidate in flight. The saved document never holds either.
+   */
+  keepChainsConsistent() {
+    const stack = this.s.stack;
+    if (stack?.length && this.s.inFlight?.candidateSha !== stack[0].baseSha) {
+      this.abandonStack("the candidate below left the state", 0);
+    }
+    if (this.s.round && this.s.inFlight) {
+      for (const probe of this.s.round.probes) {
+        if (probe.status === "testing") this.abandonCandidate(probe, "a candidate is in flight");
+      }
+      delete this.s.round;
+    }
+  }
+
+  /**
+   * config.parallel.stacked: compose the next link of the chain on the top link's commit, while the
+   * candidate in flight is a root batch under test (no bisection, no base check, no round, not a
+   * base repair). Its PRs: the next lane batch (a hotfix is the next link, never the head) or the
+   * next FIFO batch, among the eligible PRs no link holds. Its merge commits name the landed tip
+   * in Omni-Queue-Base (compareSha), not the link below: the base-relative gates of its CI judge
+   * everything the chain brings on top of the tip, so a regression split over two links is seen
+   * by the upper one (report 5.2).
+   */
+  async extendStack(queue) {
+    for (let i = 1; i < MAX_STACK_DEPTH; i++) {
+      if (!(await this.extendStackOnce(queue))) return;
+    }
+  }
+
+  /** One more link on the chain (extendStack); true when one was composed and stored. */
+  async extendStackOnce(queue) {
+    const k = this.stackDepth();
+    const f = this.s.inFlight;
+    if (k < 2 || !f || this.s.round || f.kind !== "batch" || f.bisect) return false;
+    if (f.stage !== "testing" || f.lane === "base-repair") return false;
+    const stack = this.s.stack ?? [];
+    if (stack.length >= k - 1) return false;
+    const top = stack.at(-1) ?? f;
+    const chainPrs = [...f.prs, ...stack.flatMap((link) => link.prs)];
+    const taken = new Set([...chainPrs.map((pr) => pr.n), ...(f.stackRedPrs ?? [])]);
+    const candidates = queue.candidates.filter(
+      (c) => !taken.has(c.pr.number) && !this.touched.has(c.pr.number) && !this.stoppedRepair(c.pr)
+    );
+    if (!candidates.length) return false;
+    const picked = this.nextLink(candidates, { ...queue.ctx, state: this.s, now: this.now() });
+    if (!picked) return false;
+    const compareSha = f.baseSha;
+    const flight = await this.composeAndPush(picked.prs, null, {
+      onto: { sha: top.candidateSha, refs: [top.candidateRef] },
+      lane: picked.lane,
+      link: { compareSha, below: top.batchId },
+    });
+    if (!flight) return false;
+    if (flight.baseSha !== top.candidateSha) {
+      this.abandonCandidate(flight, `not composed on the link below (${top.batchId})`);
+      return false;
+    }
+    this.s.stack = [
+      ...stack,
+      {
+        batchId: flight.batchId,
+        candidateRef: flight.candidateRef,
+        candidateSha: flight.candidateSha,
+        baseSha: flight.baseSha,
+        compareSha,
+        treeSha: flight.treeSha,
+        prs: flight.prs,
+        chainPrs,
+        startedAt: flight.startedAt,
+        status: "testing",
+        ...(picked.lane ? { lane: picked.lane } : {}),
+      },
+    ];
+    // A link counts in the hotfix streak as a root batch does (config.lanes.maxConsecutive).
+    this.countLaneStreak(picked.lane);
+    return true;
+  }
+
+  /**
+   * The PRs of the next link (extendStackOnce): the next lane batch, unless it is a base repair
+   * (null: it waits for an idle queue) or a hotfix past config.lanes.maxConsecutive while a FIFO
+   * batch can go first, else the next FIFO batch.
+   * @returns {{prs: PrRef[], lane: string|null}|null}
+   */
+  nextLink(candidates, ctx) {
+    const lane = this.m.eligibility.selectLane(candidates, ctx, { repairOnly: false });
+    if (lane?.lane === "base-repair") {
+      this.note("chain not extended: a base repair waits");
+      return null;
+    }
+    const cap = this.config.lanes?.maxConsecutive;
+    const capped = lane?.lane === "hotfix" && cap !== undefined && (this.s.laneStreak ?? 0) >= cap;
+    if (lane && !capped) return { prs: lane.batch, lane: lane.lane };
+    const fifo = candidates.filter((c) => this.m.eligibility.laneOf(c.pr, ctx) === null);
+    const selection = fifo.length
+      ? this.m.eligibility.selectBatch(fifo, { ...ctx, batchSize: this.batchWindow() })
+      : null;
+    if (selection?.batch?.length) return { prs: selection.batch, lane: null };
+    return lane ? { prs: lane.batch, lane: lane.lane } : null;
+  }
+
   // ─────────────────────────── composition ───────────────────────────
 
   /**
    * Compose `prs` (or the head segment of `bisect`) on the current base and push it. `onto` (shadow
    * bisection only) = the would-land commit to compose on instead of the base tip, so the shadow
-   * run tests the same combination the live queue would.
+   * run tests the same combination the live queue would. `held` (a FIFO batch started ahead of a
+   * held hotfix, startBeforeHeldHotfix) is named on the batch-started event. `recomposed` (the
+   * same PRs composed again: recompose, compositionMismatch) is recorded on it, and so is
+   * `segmentOf` ({rootBatchId}): the root batch of a discarded segment composed again without its
+   * bisection (compositionMismatch), which the event still names as a segment of that root.
+   * `mergedAfter` (the PRs whose withdrawal made this segment hold everything its bisection had
+   * left without a verdict: mergeLeftover, or the re-read of the root batch in onPrRed) is named
+   * on the event too, in its detail and in its `mergedAfter` field.
    */
-  async composeAndPush(prs, bisect, { onto = null, lane = null } = {}) {
+  async composeAndPush(batchPrs, bisect, options = {}) {
+    const {
+      onto = null,
+      lane = null,
+      held = null,
+      recomposed = false,
+      segmentOf = null,
+      mergedAfter = null,
+      probe = null,
+      link = null,
+    } = options;
+    // config.dependsOn: dependencies first, a dependent without its dependencies held back.
+    const chain = this.config.dependsOn ? await this.dependencyOrder(batchPrs) : null;
+    const prs = chain ? chain.ordered : batchPrs;
+    if (chain && !prs.length) return false;
     this.s.counters.batchSeq += 1;
     const batchId = batchIdFor(this.s.counters.batchSeq);
     const git = this.gitRepo();
@@ -3340,7 +4859,7 @@ class Tick {
       if (this.fetchObject(onto.sha, onto.refs)) baseSha = onto.sha;
       else this.note(`shadow stack ${head12(onto.sha)} unavailable: composing on the base tip`);
     }
-    const stackNote = baseSha === tip ? "" : ` (shadow stack over ${head12(tip)})`;
+    const stackNote = baseSha === tip || link ? "" : ` (shadow stack over ${head12(tip)})`;
     const result = this.m.compose.composeCandidate({
       git,
       base: this.base,
@@ -3348,6 +4867,7 @@ class Tick {
       prs,
       batchId,
       heads,
+      ...(link ? { trailerBaseSha: link.compareSha } : {}),
       ...(this.deps.signing ? { signing: this.deps.signing } : {}),
     });
     // Signing asked for and not (fully) done: the batch goes on unsigned (never blocked), and the
@@ -3378,6 +4898,10 @@ class Tick {
       this.event("pr-dequeued", { batchId, prs: [pr.n], detail: "base-conflict" });
     }
     for (const pr of result.alreadyInBase ?? []) {
+      if (link && baseSha !== tip) {
+        this.note(`#${pr.n} already in the chain below ${link.below}`);
+        continue;
+      }
       if (baseSha !== tip) {
         // Contained in a would-land shadow stack, not in the real base: it would land with that
         // stack, so it is done for this head in shadow mode (labels stay; nothing landed).
@@ -3399,15 +4923,33 @@ class Tick {
       this.note(`${batchId}: nothing composable out of ${formatPrs(prs)}`);
       return false;
     }
-    const ref = candidateRef(this.base, batchId, result.candidateSha);
+    // The composition left a dependency out (a conflict, a moved head): compose without the
+    // dependents it leaves alone, before anything is pushed.
+    const unchained = chain ? chain.recheck(included) : null;
+    if (unchained) return this.composeAndPush(unchained, bisect, options);
+    const composedBase = result.baseSha ?? baseSha;
+    const reused =
+      composedBase === tip
+        ? await this.reuseValidation({
+            baseSha: composedBase,
+            treeSha: result.treeSha,
+            included,
+            batchId,
+          })
+        : null;
+    // A reused candidate keeps its batch id: its ref stays candidateRef(base, batchId, sha), the
+    // name every later reader (parked red batch, withdrawals, cleanup) rebuilds. Its clock starts
+    // now, so the checks timeout counts from the reuse.
+    const ref = reused?.candidateRef ?? candidateRef(this.base, batchId, result.candidateSha);
     const startedAt = this.now();
-    await this.pushRef(result.candidateSha, ref);
-    this.s.inFlight = {
-      batchId,
+    if (!reused) await this.pushRef(result.candidateSha, ref);
+    const chains = chain ? chain.record(included) : null;
+    const flight = {
+      batchId: reused?.batchId ?? batchId,
       kind: "batch",
       candidateRef: ref,
-      candidateSha: result.candidateSha,
-      baseSha: result.baseSha ?? baseSha,
+      candidateSha: reused?.candidateSha ?? result.candidateSha,
+      baseSha: composedBase,
       treeSha: result.treeSha ?? null,
       prs: included,
       stage: "testing",
@@ -3415,8 +4957,16 @@ class Tick {
       attempts: 0,
       bisect: bisect ? { ...bisect, segments: [included, ...bisect.segments.slice(1)] } : null,
       ...(lane ? { lane } : {}),
+      ...(reused ? { reusedFrom: reused.batchId } : {}),
+      ...(chains ? { dependsOn: chains } : {}),
     };
-    this.s.counters.ciRuns += 1;
+    // A probe of a parallel round (startRound) is stored by the round, not as the candidate.
+    if (!probe && !link) this.s.inFlight = flight;
+    for (const { n, head } of included) {
+      const parked = this.s.parked?.[String(n)];
+      if (parked?.head === head) parked.retried = true;
+    }
+    if (!reused) this.s.counters.ciRuns += 1;
     const excluded = [
       ...(result.excludedBatchConflict ?? []).map((pr) => `#${pr.n} batch-conflict`),
       ...(result.excludedBaseConflict ?? []).map((pr) => `#${pr.n} base-conflict`),
@@ -3434,19 +4984,218 @@ class Tick {
         ? `; window ${this.batchWindow()}`
         : "";
     this.event("batch-started", {
-      batchId,
+      batchId: flight.batchId,
       prs: prNumbers(included),
-      sha: result.candidateSha,
+      sha: flight.candidateSha,
       detail:
         `${bisect ? `bisect of ${bisect.rootBatchId}: ` : ""}` +
         `${included.length} PR(s) on ${head12(result.baseSha ?? baseSha)}${stackNote}` +
         windowNote +
+        (held ? `; ${held}` : "") +
+        (mergedAfter ? `; merged leftover: ${formatPrs(mergedAfter)} withdrawn` : "") +
+        (probe ? `; prefix ${probe.size} of ${probe.of} (parallel round)` : "") +
+        (link ? `; stacked on ${link.below}, compared with ${head12(link.compareSha)}` : "") +
         (stacked.length ? `; stacked ${formatPrs(stacked)} (no merge commit of their own)` : "") +
-        (excluded.length ? `; excluded ${excluded.join(", ")}` : ""),
+        (excluded.length ? `; excluded ${excluded.join(", ")}` : "") +
+        (reused ? `; ${reused.detail}` : ""),
       labeledAt: approvalTimes(included),
+      ...this.batchStartedFields(bisect ?? segmentOf, lane, recomposed),
+      ...(mergedAfter ? { mergedAfter: prNumbers(mergedAfter) } : {}),
     });
-    this.note(`${batchId}: pushed ${formatPrs(included)} as ${ref}`);
-    return true;
+    this.note(
+      reused
+        ? `${reused.batchId} (instead of ${batchId}): ${formatPrs(included)} ${reused.detail}`
+        : `${batchId}: pushed ${formatPrs(included)} as ${ref}`
+    );
+    return probe || link ? flight : true;
+  }
+
+  // ─────────────────────────── validation reuse / declared dependencies ───────────────────────────
+
+  /**
+   * config.reuse: a green batch candidate (not a base-check) with a known tree is stored in
+   * state.validated with its job list (reuse.validatedEntry), for reuseValidation. A candidate
+   * stored before keeps its first green time: a re-read does not make it younger.
+   */
+  recordValidated(f, runs) {
+    const reuse = this.config.reuse;
+    if (!reuse?.enabled || f.kind === "base-check" || !f.treeSha) return;
+    const now = this.now();
+    const fresh = reuseModule.validatedEntry(f, runs, { config: this.config, now });
+    const prior = (this.s.validated ?? []).find((v) => v.candidateSha === f.candidateSha);
+    const entry = prior ? { ...fresh, greenAt: prior.greenAt } : fresh;
+    this.s.validated = reuseModule.withValidated(this.s.validated, entry, {
+      now,
+      maxAgeMinutes: reuse.maxAgeMinutes,
+    });
+  }
+
+  /**
+   * config.reuse (reuse.mjs): the stored green candidate that the composition just made on the
+   * base tip (same base, same heads, same tree) may stand for, once every proof read now holds:
+   * the remote ref still names it, GitHub's commit carries the stored tree, and its push runs on
+   * that ref re-read green with the recorded job list. Null (a normal CI cycle) on anything else,
+   * a read that fails included.
+   * @returns {Promise<{batchId: string, candidateRef: string, candidateSha: string,
+   *   startedAt: string, detail: string}|null>}
+   */
+  async reuseValidation({ baseSha, treeSha, included, batchId }) {
+    if (!this.config.reuse?.enabled) return null;
+    const now = this.now();
+    const { entry, reason } = reuseModule.findReusable(
+      this.s.validated,
+      { baseSha, treeSha, prs: included },
+      { config: this.config, now }
+    );
+    if (!entry) {
+      if (reason) this.note(`${batchId}: no validation reused (${reason})`);
+      return null;
+    }
+    let proof;
+    try {
+      const refSha = await this.gh.getBranchSha(entry.candidateRef);
+      const commitTree = refSha ? (await this.gh.getCommit(entry.candidateSha)).treeSha : null;
+      const runs = refSha
+        ? await this.pushCheckRuns(entry.candidateSha, entry.candidateRef, batchId)
+        : [];
+      const verdict = this.m.checks.evaluateChecks({
+        checkRuns: runs,
+        config: this.config,
+        startedAt: entry.startedAt,
+        now,
+      });
+      proof = reuseModule.proveReuse(entry, { refSha, commitTree, runs, verdict });
+    } catch (error) {
+      proof = { ok: false, reason: `proof not read: ${error.message}` };
+    }
+    if (!proof.ok) {
+      this.note(`${batchId}: validation of ${entry.batchId} not reused (${proof.reason})`);
+      return null;
+    }
+    const age = reuseModule.greenAgeMinutes(entry, now);
+    return {
+      batchId: entry.batchId,
+      candidateRef: entry.candidateRef,
+      candidateSha: entry.candidateSha,
+      startedAt: entry.startedAt,
+      detail:
+        `reuses the green validation of ${entry.batchId} (${head12(entry.candidateSha)}, ` +
+        `tree ${head12(entry.treeSha)}, ${age} min old)`,
+    };
+  }
+
+  /**
+   * config.dependsOn: the "Depends-On: #N" lines of each PR of `prs` (read fresh from GitHub when
+   * this tick has not read the PR yet), keyed by PR number.
+   */
+  async declaredDependencies(prs) {
+    const deps = new Map();
+    for (const pr of prs) {
+      let declared = this.dependsOnRead.get(pr.n);
+      if (!declared) {
+        declared = dependsOnModule.parseDependsOn((await this.gh.getPull(pr.n)).body);
+        this.dependsOnRead.set(pr.n, declared);
+      }
+      deps.set(pr.n, declared);
+    }
+    return deps;
+  }
+
+  /** The dependencies named in `deps` and absent from `inList` that are merged into this base. */
+  async mergedDependencies(deps, inList) {
+    const merged = new Set();
+    const outside = new Set([...deps.values()].flat().filter((d) => !inList.has(d)));
+    for (const n of outside) {
+      let pull;
+      try {
+        pull = await this.gh.getPull(n);
+      } catch (error) {
+        // An issue or a number with no pull request: a dependency that is never met.
+        if (error?.status === 404) continue;
+        throw error;
+      }
+      if (pull.merged && pull.baseRef === this.base) merged.add(n);
+    }
+    return merged;
+  }
+
+  /**
+   * config.dependsOn, before any batch is selected: which candidates may take a lane (every
+   * dependency merged into the base) and which may enter the FIFO selection (every dependency
+   * merged or itself a FIFO candidate that may enter, depends-on.orderChains). A dependent that
+   * can never go now (a dependency closed unmerged, not eligible, not a pull request, a cycle) is
+   * left out before the batch window is cut, so it never takes the place of a PR that can go.
+   * @returns {Promise<{lane: Set<number>, fifo: Set<number>}>}
+   */
+  async dependencyReadiness(candidates, ctx) {
+    const deps = new Map(candidates.map((c) => [c.pr.number, c.pr.dependsOn ?? []]));
+    const merged = await this.mergedDependencies(deps, new Set());
+    const lane = new Set(
+      candidates
+        .filter((c) => deps.get(c.pr.number).every((d) => merged.has(d)))
+        .map((c) => c.pr.number)
+    );
+    const pool = candidates
+      .filter((c) => this.m.eligibility.laneOf(c.pr, ctx) !== "base-repair")
+      .map((c) => ({ n: c.pr.number }));
+    const { ordered, held } = dependsOnModule.orderChains(pool, {
+      dependsOn: (n) => deps.get(n) ?? [],
+      isMerged: (n) => merged.has(n),
+    });
+    for (const { pr, waitsOn } of held) {
+      this.note(`#${pr.n} waits for ${formatNumbers(waitsOn)} (Depends-On): not selected`);
+    }
+    return { lane, fifo: new Set(ordered.map((pr) => pr.n)) };
+  }
+
+  /**
+   * config.dependsOn (depends-on.mjs): `prs` with every dependency before its dependents, each
+   * dependent held back (it stays queued) unless its dependencies are in the batch or merged.
+   * recheck(included): the PRs to compose instead when the composition left a dependency out
+   * (null: the composition keeps every chain whole); record(included): inFlight.dependsOn.
+   */
+  async dependencyOrder(prs) {
+    const deps = await this.declaredDependencies(prs);
+    const merged = await this.mergedDependencies(deps, new Set(prs.map((pr) => pr.n)));
+    const rules = { dependsOn: (n) => deps.get(n) ?? [], isMerged: (n) => merged.has(n) };
+    const { ordered, held } = dependsOnModule.orderChains(prs, rules);
+    for (const { pr, waitsOn } of held) {
+      this.note(`#${pr.n} waits for ${formatNumbers(waitsOn)} (Depends-On): left out of the batch`);
+    }
+    return {
+      ordered,
+      recheck: (included) => {
+        const again = dependsOnModule.orderChains(included, rules);
+        if (!again.held.length) return null;
+        for (const { pr, waitsOn } of again.held) {
+          this.note(`#${pr.n} left the composition with ${formatNumbers(waitsOn)} (Depends-On)`);
+        }
+        return again.ordered;
+      },
+      record: (included) => dependsOnModule.recordChains(included, rules.dependsOn),
+    };
+  }
+
+  /**
+   * config.dependsOn, in revalidate: the chains stored at composition (inFlight.dependsOn) read
+   * again against the bodies and heads read now (depends-on.recheckChains).
+   * @returns {Promise<{kept: PrRef[], left: {pr: PrRef, why: string, code: string}[]}>}
+   */
+  async recheckDependencies(valid) {
+    const deps = await this.declaredDependencies(valid);
+    const merged = await this.mergedDependencies(deps, new Set(valid.map((pr) => pr.n)));
+    // A PR of the batch in flight is compared with what that batch stored (nothing stored for
+    // it: it declared no dependency). Any other PR (a later segment, a recomposition) has no
+    // record: its dependencies must be merged or in the list.
+    const f = this.s.inFlight;
+    const stored = Object.fromEntries(
+      (f?.prs ?? []).map((pr) => [String(pr.n), f.dependsOn?.[String(pr.n)] ?? []])
+    );
+    return dependsOnModule.recheckChains(valid, {
+      stored,
+      dependsOn: (n) => deps.get(n) ?? [],
+      isMerged: (n) => merged.has(n),
+    });
   }
 
   /**
@@ -3477,6 +5226,12 @@ class Tick {
    */
   async withdrawStale(prs, batchId) {
     const { valid, dropped } = await this.revalidate(prs);
+    this.recordWithdrawn(dropped, batchId);
+    return valid;
+  }
+
+  /** The `pr-dequeued` event and the log line of each PR revalidate `dropped` (withdrawStale). */
+  recordWithdrawn(dropped, batchId) {
     for (const { pr, why } of dropped) {
       this.event("pr-dequeued", {
         batchId: batchId ?? undefined,
@@ -3485,29 +5240,155 @@ class Tick {
       });
       this.note(`#${pr.n} left the batch before composition: ${why}`);
     }
-    return valid;
+  }
+
+  /**
+   * The structured fields of a batch-started event (contracts HistoryEvent): `kind` and, for a
+   * bisection segment (`segment`: its bisection, or the {rootBatchId} of the segment it
+   * replaces), its `root` batch; for a root batch its `lane`, or the `window` in force on an
+   * adaptive queue (what the detail's "lane …" / "window …" say); `recomposed` when the same PRs
+   * are composed again.
+   */
+  batchStartedFields(segment, lane, recomposed) {
+    const again = recomposed ? { recomposed: true } : {};
+    if (segment) return { kind: "segment", root: segment.rootBatchId, ...again };
+    if (lane) return { kind: "root", lane, ...again };
+    if (!this.config.batch?.adaptive) return { kind: "root", ...again };
+    return { kind: "root", window: this.batchWindow(), ...again };
   }
 
   /**
    * Compose the next bisection segment; PRs withdrawn since the split are left out and segments
-   * with nothing composable are skipped. `checked` = segments[0] was just revalidated.
+   * with nothing composable are skipped. `checked` = segments[0] was just revalidated;
+   * `recomposed` = segments[0] is a segment composed before (recompose): only its own candidate
+   * is recorded as recomposed, never a later segment this call moves on to. When the re-read of
+   * segments[0] finds a PR withdrawn by label, close or push (withdrawalMergesLeftover) and there
+   * is something to merge behind it, the leftover is composed as one segment (mergeLeftover); a
+   * PR withdrawn for any other reason only leaves segments[0]. `mergedAfter` = segments[0]
+   * already is such a leftover (onPrRed: PRs withdrawn before the first split); like `recomposed`
+   * it marks that candidate only.
    */
-  async composeSegments(bisect, { onto = null, checked = false } = {}) {
+  async composeSegments(
+    bisect,
+    { onto = null, checked = false, recomposed = false, mergedAfter = null } = {}
+  ) {
     let current = bisect;
     let fresh = checked;
+    let again = recomposed;
+    let merged = mergedAfter;
     while (current && current.segments.length) {
-      const segment = fresh
-        ? current.segments[0]
-        : await this.withdrawStale(current.segments[0], current.rootBatchId);
-      fresh = false;
-      if (segment.length) {
-        const next = { ...current, segments: [segment, ...current.segments.slice(1)] };
-        if (await this.composeAndPush(segment, next, { onto })) return;
+      let segment = current.segments[0];
+      let leaving = [];
+      if (!fresh) {
+        const { valid, dropped } = await this.revalidate(segment);
+        this.recordWithdrawn(dropped, current.rootBatchId);
+        segment = valid;
+        leaving = dropped.filter((d) => withdrawalMergesLeftover(d.code)).map((d) => d.pr);
       }
+      // Only when there is something to merge: what is left of segments[0] and one waiting
+      // segment, or two waiting segments. A segment emptied with one segment behind it is no merge.
+      const waiting = current.segments.length - 1;
+      if (leaving.length && waiting > (segment.length ? 0 : 1)) {
+        ({ current, segment, merged } = await this.mergeLeftover(current, segment, leaving));
+      }
+      fresh = false;
+      // config.parallel.secondSignal: the range a round's second signal marked is known red when
+      // it comes up whole; a segment that holds only part of it spends the mark (its own run reads it).
+      if (segment.length && current.secondRed !== undefined) {
+        if (bisectModule.isKnownRed(current.secondRed, segment)) {
+          current = { ...bisectModule.withoutSecondRed(current), knownRed: current.secondRed };
+        } else if (overlapsPrs(current.secondRed, segment)) {
+          current = bisectModule.withoutSecondRed(current);
+        }
+      }
+      // config.parallel.elimination: a PR left alone in a proven red set is a culprit, no run.
+      if (segment.length === 1 && current.redProof !== undefined) {
+        const alone = { ...current, segments: [segment, ...current.segments.slice(1)] };
+        const after = await this.eliminate(alone, segment[0], onto);
+        if (after === null) break;
+        if (after !== undefined) {
+          current = after;
+          again = false;
+          merged = null;
+          continue;
+        }
+      }
+      if (
+        segment.length &&
+        bisectModule.isKnownRed(current.knownRed, segment) &&
+        this.parallelPrefixes() > 1
+      ) {
+        const known = { ...current, segments: [segment, ...current.segments.slice(1)] };
+        // config.parallel.suspectFirst: the PRs the suspects do not name first, the suspect last.
+        const suspect =
+          segment.length <= 3 && this.suspectFirstOn() ? this.suspectIn(known, segment) : null;
+        // Two PRs with the suspect second: today's split already tests it last.
+        if (suspect && !(segment.length === 2 && segment[1].n === suspect.n)) {
+          current = bisectModule.suspectLast(known, suspect);
+          const rest = current.segments[0];
+          this.event("bisect-split", {
+            batchId: known.rootBatchId,
+            prs: prNumbers(segment),
+            detail:
+              `known red range of ${segment.length}: #${suspect.n} named by the suspects; ` +
+              `testing ${formatPrs(rest)} first, #${suspect.n} last`,
+          });
+          this.note(
+            `bisection of ${known.rootBatchId}: ${formatPrs(rest)} before suspect #${suspect.n}`
+          );
+          fresh = true;
+          continue;
+        }
+        if (segment.length > 2) return this.startRound(known, segment, onto);
+        if (segment.length === 2) {
+          // Known red with two PRs: split without a run (a round of one prefix is a half).
+          const split = this.m.bisect.advanceBisection(withoutKnownRed(known), "red").bisect;
+          current = { ...split, steps: known.steps };
+          fresh = true;
+          continue;
+        }
+      }
+      if (segment.length) {
+        const next = {
+          ...withoutKnownRed(current),
+          segments: [segment, ...current.segments.slice(1)],
+        };
+        const marks = { onto, recomposed: again, mergedAfter: merged };
+        if (await this.composeAndPush(segment, next, marks)) return;
+      }
+      again = false;
+      merged = null;
       current =
         current.segments.length > 1 ? { ...current, segments: current.segments.slice(1) } : null;
     }
     this.note(`bisection of ${bisect.rootBatchId} finished`);
+  }
+
+  /**
+   * A PR of the segment about to be composed was withdrawn by label, close or push (`withdrawn`,
+   * withdrawalMergesLeftover; `kept` = what the re-read left of `bisect.segments[0]`) while
+   * other segments wait behind it. That segment is part of the red set the bisection is narrowing
+   * down, so the PR that left may be what made it red: the red verdicts that split the batch no
+   * longer say where a culprit is. Everything without a verdict (`kept` and the waiting
+   * segments, re-read too, in the order of the root batch) becomes ONE segment and gets one
+   * candidate run instead of one per leftover half. Green: it all lands and the
+   * bisection ends with no culprit. Red: advanceBisection splits it in halves, as after any red
+   * segment. Nothing is stored about the merge: the state is an ordinary one-segment bisection.
+   * A read that fails is no withdrawal: revalidate throws, the tick fails and the next one reads
+   * again.
+   * @returns {Promise<{current: BisectState, segment: PrRef[], merged: PrRef[]}>}  merged =
+   *   `withdrawn`, the PRs whose withdrawal from segments[0] caused the merge
+   */
+  async mergeLeftover(bisect, kept, withdrawn) {
+    const waiting = bisect.segments.slice(1);
+    const rest = await this.withdrawStale(waiting.flat(), bisect.rootBatchId);
+    const segment = [...kept, ...rest];
+    this.note(
+      `bisection of ${bisect.rootBatchId}: ${formatPrs(withdrawn)} withdrawn from the red set; ` +
+        `the ${waiting.length + 1} pending segments are composed as one`
+    );
+    const current = { ...bisectModule.withoutSecondRed(bisect), segments: [segment] };
+    return { current, segment, merged: withdrawn };
   }
 
   /**
@@ -3522,11 +5403,11 @@ class Tick {
       if (!segments.length) return this.note(`bisection of ${bisect.rootBatchId} finished`);
       return this.composeSegments(
         { ...bisect, segments },
-        { onto, checked: checked && prs.length > 0 }
+        { onto, checked: checked && prs.length > 0, recomposed: prs.length > 0 }
       );
     }
     const fresh = checked ? prs : await this.withdrawStale(prs, null);
-    if (fresh.length) await this.composeAndPush(fresh, null, { lane });
+    if (fresh.length) await this.composeAndPush(fresh, null, { lane, recomposed: true });
   }
 
   // ─────────────────────────── queue snapshot / selection ───────────────────────────
@@ -3540,18 +5421,37 @@ class Tick {
    * name in config.prChecksRequired); nothing is listed when neither needs them. The head's
    * workflow runs are listed too, only when a gate is ambiguous (gateSuites).
    */
-  async snapshotPull(number, { greenCheck = true } = {}) {
+  async snapshotPull(number, { greenCheck = true, note = (line) => this.note(line) } = {}) {
     const pull = await this.gh.getPull(number);
     const [manifest, timeline, headStatuses] = [
       await this.gh.listPullFileManifest(pull.number),
       await this.gh.listIssueTimeline(pull.number),
       await this.gh.listCommitStatuses(pull.headSha),
     ];
+    this.pullFiles.set(pull.number, { head: pull.headSha, files: manifest.files });
+    // With protectedSurfaceFromBase: what merging the head into the base tip, read here, changes
+    // (eligibility.protectedSurfaceFiles). A diff GitHub cut short leaves landingFiles out, and the
+    // surface counts as incomplete (protected label required). A read error, or a comparison made
+    // against another tip, throws: snapshotQueue skips the PR this tick, revalidate fails the tick.
+    const landing = this.config.protectedSurfaceFromBase
+      ? await readLandingFiles(this.gh, await this.gh.getBranchSha(pull.baseRef), pull.headSha)
+      : null;
+    if (landing?.why) {
+      note(
+        `#${pull.number}: diff from the tip of ${pull.baseRef} to ${head12(pull.headSha)} ` +
+          `incomplete (${landing.why}): protected-approved required`
+      );
+    }
+    if (this.config.dependsOn) {
+      this.dependsOnRead.set(pull.number, dependsOnModule.parseDependsOn(pull.body));
+    }
     const gates = greenCheck ? (this.config.prChecksRequired ?? []) : [];
     const wantGreen = greenCheck && this.config.preferGreenPrChecks;
     const runs = wantGreen || gates.length ? await this.gh.listCheckRuns(pull.headSha) : null;
     const prGreenCheck = wantGreen ? prGreenCheckState(runs, this.config.prGreenCheck) : null;
-    const suiteIsCurrent = gates.length ? await this.gateSuites(pull, runs, gates) : undefined;
+    const suiteIsCurrent = gates.length
+      ? await this.gateSuites(pull, runs, gates, note)
+      : undefined;
     const prChecks = greenCheck
       ? Object.fromEntries(
           gates.map((name) => [name, eligibilityModule.prCheckState(runs, name, suiteIsCurrent)])
@@ -3574,10 +5474,12 @@ class Tick {
       // may hide a protected path, so eligibility then requires protected-approved.
       filesComplete:
         Number.isSafeInteger(pull.changedFiles) && manifest.listed >= pull.changedFiles,
+      ...(landing?.files ? { landingFiles: landing.files } : {}),
       timeline,
       headStatuses,
       prGreenCheck,
       ...(prChecks ? { prChecks } : {}),
+      ...(this.config.dependsOn ? { dependsOn: this.dependsOnRead.get(pull.number) } : {}),
     };
   }
 
@@ -3590,13 +5492,13 @@ class Tick {
    * its newest run's suite is current (eligibility.currentSuitePredicate). A listing that fails
    * leaves every suite current, the stricter reading, and the tick goes on.
    */
-  async gateSuites(pull, runs, gates) {
+  async gateSuites(pull, runs, gates, note = (line) => this.note(line)) {
     if (!eligibilityModule.prChecksNeedWorkflowRuns(runs, gates)) return undefined;
     let workflowRuns;
     try {
       workflowRuns = await this.gh.listWorkflowRuns({ headSha: pull.headSha });
     } catch (error) {
-      this.note(
+      note(
         `#${pull.number}: workflow runs of head ${head12(pull.headSha)} not listed ` +
           `(${error.message}); every check suite of its gates counts`
       );
@@ -3616,18 +5518,27 @@ class Tick {
     }
     this.pruneRepairTried(pulls);
     this.pruneRepairInfraDrops(pulls);
+    await this.pruneParked(pulls);
+    const lean = this.leanSnapshot();
     const labeled = pulls.filter(
       (p) =>
-        p.baseRef === this.base && (p.labels ?? []).includes(label) && !this.touched.has(p.number)
+        p.baseRef === this.base &&
+        (p.labels ?? []).includes(label) &&
+        !this.touched.has(p.number) &&
+        (lean === null || lean.has(p.number))
     );
     const freezeIssues = labeled.length ? await this.freezeIssues() : [];
-    const ctx = { config: this.config, freezeIssues, state: this.s, now: this.now() };
+    const baseSha = Object.values(this.s.parked ?? {}).some((entry) => !entry.retried)
+      ? await this.gh.getBranchSha(this.base)
+      : null;
+    const ctx = { config: this.config, freezeIssues, state: this.s, baseSha, now: this.now() };
     const entries = [];
     const candidates = [];
+    const read = await this.readSnapshots(labeled);
     for (const summary of labeled) {
       let pr;
       try {
-        pr = await this.snapshotPull(summary.number);
+        pr = await read(summary);
       } catch (error) {
         this.note(`#${summary.number}: snapshot failed (${error.message}); skipped this tick`);
         continue;
@@ -3657,13 +5568,96 @@ class Tick {
         eligible,
         reasons: verdict.reasons ?? [],
         labeledAt: verdict.approval?.labeledAt ?? null,
+        waitsOn: eligible ? null : eligibilityModule.waitsOn(pr, verdict, ctx),
       });
       if (eligible) candidates.push({ pr, eligibility: verdict });
     }
     entries.sort(
       (a, b) => (a.labeledAt ?? "￿").localeCompare(b.labeledAt ?? "￿") || a.number - b.number
     );
-    return { entries, candidates, ctx };
+    return { entries, candidates, ctx, partial: lean !== null };
+  }
+
+  /**
+   * The PRs snapshotQueue reads, or null for every labeled PR. With config.inFlightSnapshot
+   * "batch" and a candidate still in flight when the snapshot starts, this tick composes nothing
+   * (startBatch waits for an idle queue), so only the PRs of that candidate are read, and those
+   * of a red batch whose suspects are still to be named (attachSuspects reads their files). The
+   * other labeled PRs (their eligibility comments and label removals, the dashboard's queue
+   * table, the approver-wait notice) wait for the next tick that composes. What withdraws a PR of
+   * the batch is read as before: a removed label or a closed PR leaves it out of listOpenPulls'
+   * labeled list either way, and a new head is seen by revalidate before landing. "full" (the
+   * default) reads every labeled PR on every tick.
+   * @returns {Set<number>|null}
+   */
+  leanSnapshot() {
+    const f = this.s.inFlight;
+    if (this.config.inFlightSnapshot !== "batch" || !f) return null;
+    // A chain of stacked candidates (config.parallel.stacked) composes its next link while a
+    // candidate is in flight (extendStack), out of the labeled PRs no link holds: read them all.
+    if (this.stackDepth() > 1) return null;
+    return new Set([
+      ...prNumbers(f.prs ?? []),
+      ...(this.suspectRequest?.prs ?? []).map((pr) => pr.n),
+    ]);
+  }
+
+  /**
+   * The reader of snapshotQueue: summary → its PrSnapshot (snapshotPull), called once per labeled
+   * PR in queue order. With config.snapshotConcurrency 1 each PR is read when asked for, as the
+   * loop reaches it. Above 1 (default pool.SNAPSHOT_CONCURRENCY_DEFAULT) every PR is read first,
+   * that many at once (pool.settleWithLimit), and the reader hands each result back in queue
+   * order, with the lines its reads logged (gateSuites) and its error at the same place: same
+   * reads, same decisions, same log, only the wait overlaps. The eligibility actions (comments,
+   * label removals) still run one PR at a time, after the reads.
+   */
+  async readSnapshots(labeled) {
+    const configured = this.config.snapshotConcurrency ?? SNAPSHOT_CONCURRENCY_DEFAULT;
+    if (configured <= 1) return (summary) => this.snapshotPull(summary.number);
+    // One PR at a time from the first rate-limited response of this tick to its end.
+    const limit = () => (this.rateLimitHits() > this.rateLimitHitsAtStart ? 1 : configured);
+    const results = await settleWithLimit(labeled, limit, async (summary) => {
+      const notes = [];
+      try {
+        const pr = await this.snapshotPull(summary.number, { note: (line) => notes.push(line) });
+        return { pr, notes };
+      } catch (error) {
+        return { error, notes };
+      }
+    });
+    const byNumber = new Map(labeled.map((summary, i) => [summary.number, results[i].value]));
+    return async (summary) => {
+      const { pr, error, notes } = byNumber.get(summary.number);
+      for (const line of notes) this.note(line);
+      if (error) throw error;
+      return pr;
+    };
+  }
+
+  /** Rate-limited responses the App's client received (github.rateLimitHits; 0 for a fake). */
+  rateLimitHits() {
+    return this.gh.rateLimitHits?.() ?? 0;
+  }
+
+  async pruneParked(pulls) {
+    const parked = this.s.parked;
+    if (!parked) return;
+    const { label, parkedLabel } = this.config;
+    const open = new Map(pulls.map((pull) => [String(pull.number), pull]));
+    for (const [n, entry] of Object.entries(parked)) {
+      const pull = open.get(n);
+      if (
+        pull?.headSha === entry.head &&
+        pull.labels.includes(label) &&
+        !this.touched.has(pull.number)
+      )
+        continue;
+      if (pull?.labels.includes(parkedLabel) && !this.dryRun && !this.shadow) {
+        await this.voice.removeLabel(pull.number, parkedLabel);
+      }
+      delete parked[n];
+    }
+    if (!Object.keys(parked).length) delete this.s.parked;
   }
 
   /**
@@ -3794,13 +5788,15 @@ class Tick {
 
   /**
    * Move the adaptive window (config.batch.adaptive only; without it nothing is stored) to
-   * `next(window)`, clamped to [minSize, maxSize], and store it in state.batchWindow.
+   * `next(window)`, clamped to [windowFloor, maxSize] (eligibility.batchWindowFloor), and store
+   * it in state.batchWindow.
    */
   moveBatchWindow(next, why) {
     if (!this.config.batch?.adaptive) return;
-    const { minSize, maxSize } = this.config.batch;
+    const { maxSize } = this.config.batch;
+    const floor = eligibilityModule.batchWindowFloor(this.config);
     const before = this.batchWindow();
-    const after = Math.min(maxSize, Math.max(minSize ?? 1, next(before)));
+    const after = Math.min(maxSize, Math.max(floor, next(before)));
     this.s.batchWindow = after;
     if (after !== before) this.note(`batch window ${before} → ${after} (${why})`);
   }
@@ -3820,20 +5816,37 @@ class Tick {
    * Start the next batch: a lane batch of one first (eligibility.selectLane: a hotfix, else a
    * base repair), else the FIFO (selectBatch), which never takes a base-repair PR (its PR gates
    * are not checked: it is only ever composed alone). `repairOnly` (a base-red pause): a
-   * base-repair batch or nothing.
+   * base-repair batch or nothing. A hotfix batch past the lane's cap lets a FIFO batch start
+   * first (startBeforeHeldHotfix); every root batch composed here is counted (countLaneStreak),
+   * and an idle queue (no eligible PR to compose) ends the run of hotfix batches.
    */
   async startBatch(queue, { repairOnly = false } = {}) {
     const candidates = queue.candidates.filter(
       (c) => !this.touched.has(c.pr.number) && !this.stoppedRepair(c.pr)
     );
     const ctx = { ...queue.ctx, state: this.s, now: this.now() };
-    const lane = candidates.length
-      ? this.m.eligibility.selectLane(candidates, ctx, { repairOnly })
+    const ready = this.config.dependsOn ? await this.dependencyReadiness(candidates, ctx) : null;
+    // A lane batch is one PR: only one whose dependencies are all merged takes a lane.
+    const laneable = ready ? candidates.filter((c) => ready.lane.has(c.pr.number)) : candidates;
+    const lane = laneable.length
+      ? this.m.eligibility.selectLane(laneable, ctx, { repairOnly })
       : null;
-    if (lane) return this.composeAndPush(lane.batch, null, { lane: lane.lane });
+    if (lane) {
+      if (await this.startBeforeHeldHotfix(lane, candidates, ctx)) return true;
+      const started = await this.composeAndPush(lane.batch, null, { lane: lane.lane });
+      if (started) this.countLaneStreak(lane.lane);
+      return started;
+    }
     if (repairOnly) return this.note(`paused (${this.s.paused.reason}): nothing composed`);
-    const fifo = candidates.filter((c) => this.m.eligibility.laneOf(c.pr, ctx) !== "base-repair");
-    if (!fifo.length) return this.note("queue idle: no eligible PR");
+    const fifo = candidates.filter(
+      (c) =>
+        this.m.eligibility.laneOf(c.pr, ctx) !== "base-repair" &&
+        (!ready || ready.fifo.has(c.pr.number))
+    );
+    if (!fifo.length) {
+      delete this.s.laneStreak; // "in a row" means without the queue going idle in between
+      return this.note("queue idle: no eligible PR");
+    }
     const selection = this.m.eligibility.selectBatch(fifo, {
       ...ctx,
       batchSize: this.batchWindow(),
@@ -3841,7 +5854,53 @@ class Tick {
     if (!selection.batch?.length) {
       return this.note(`waiting: ${selection.reason || "batch selection returned nothing"}`);
     }
-    await this.composeAndPush(selection.batch, null);
+    if (await this.composeAndPush(selection.batch, null)) this.countLaneStreak(null);
+  }
+
+  /**
+   * startBatch composed a root batch of lane `lane` (null: a FIFO batch): keep state.laneStreak,
+   * the hotfix batches started in a row since the last FIFO root batch or idle queue. A hotfix
+   * batch adds one, a FIFO batch starts the count over as soon as it starts, whatever its verdict
+   * (the field is removed: absent = 0), a base-repair batch leaves it. Without
+   * config.lanes.maxConsecutive nothing is counted and a stored count goes.
+   */
+  countLaneStreak(lane) {
+    if (!this.config.lanes?.maxConsecutive || !lane) delete this.s.laneStreak;
+    else if (lane === "hotfix") this.s.laneStreak = (this.s.laneStreak ?? 0) + 1;
+  }
+
+  /**
+   * The cap of the hotfix lane (config.lanes.maxConsecutive; left out: no cap). Once that many
+   * hotfix batches started in a row (state.laneStreak), the hotfix batch `lane` is held when a
+   * FIFO batch of the PRs in no lane can start now and does start: that batch goes first (a held
+   * hotfix PR stays out of it: it is only ever composed alone) and starts the count over.
+   * Otherwise (no eligible PR outside the lanes, a FIFO that still waits, nothing composable) the
+   * hotfix is not held and the count goes on: the queue never idles with a hotfix waiting. The
+   * cap neither holds nor promotes the base-repair lane: a repair keeps its place after the
+   * hotfix, and under a base-red pause no hotfix is selected at all.
+   * @returns {Promise<boolean>} true when a FIFO batch started in the hotfix batch's place
+   */
+  async startBeforeHeldHotfix(lane, candidates, ctx) {
+    const max = this.config.lanes?.maxConsecutive;
+    const streak = this.s.laneStreak ?? 0;
+    if (lane.lane !== "hotfix" || !max || streak < max) return false;
+    const run = `${streak} lane batches in a row (lanes.maxConsecutive ${max})`;
+    const held = `hotfix lane held: ${run}`;
+    const fifo = candidates.filter((c) => !this.m.eligibility.laneOf(c.pr, ctx));
+    const selection = fifo.length
+      ? this.m.eligibility.selectBatch(fifo, { ...ctx, batchSize: this.batchWindow() })
+      : null;
+    if (!selection?.batch?.length) {
+      this.note(`hotfix lane not held: ${run}, no FIFO batch can start now`);
+      return false;
+    }
+    if (!(await this.composeAndPush(selection.batch, null, { held }))) {
+      this.note(`hotfix lane not held: ${run}, the FIFO batch could not start`);
+      return false;
+    }
+    this.countLaneStreak(null);
+    this.note(`${held}; FIFO batch first`);
+    return true;
   }
 
   // ─────────────────────────── housekeeping ───────────────────────────
@@ -3873,9 +5932,10 @@ class Tick {
   async cleanupRefs(loadedRefs = new Set()) {
     const prefix = `${CANDIDATE_PREFIX}${sanitizeBase(this.base)}/`;
     const keep = new Set([
-      ...this.refsOf(this.s.inFlight),
+      ...this.stateRefs(this.s),
       ...loadedRefs,
       ...this.withdrawalRefs(),
+      ...reuseModule.validatedRefs(this.s),
     ]);
     let refs;
     try {
@@ -3899,7 +5959,11 @@ class Tick {
    * those a stored withdrawal still names (withdrawalRefs).
    */
   async deleteSuperseded(loadedRefs) {
-    const keep = new Set([...this.refsOf(this.s.inFlight), ...this.withdrawalRefs()]);
+    const keep = new Set([
+      ...this.stateRefs(this.s),
+      ...this.withdrawalRefs(),
+      ...reuseModule.validatedRefs(this.s),
+    ]);
     for (const ref of loadedRefs) {
       if (keep.has(ref)) continue;
       try {
@@ -3911,11 +5975,12 @@ class Tick {
     }
   }
 
-  async updateDashboard(entries) {
+  async updateDashboard(entries, { keepQueue = false } = {}) {
     const body = this.m.dashboard.renderDashboard({
       base: this.base,
       state: this.s,
       queue: entries,
+      ...(keepQueue ? { queueKept: true } : {}),
       config: this.config,
       now: this.now(),
       runUrl: this.deps.runUrl ?? null,
@@ -3926,7 +5991,12 @@ class Tick {
       return null;
     }
     try {
-      return await this.m.dashboard.upsertDashboard({ gh: this.voice, base: this.base, body });
+      return await this.m.dashboard.upsertDashboard({
+        gh: this.voice,
+        base: this.base,
+        body,
+        ...(keepQueue ? { keepQueue: true } : {}),
+      });
     } catch (error) {
       // Cosmetic: never let the dashboard block the state save of real transitions.
       this.note(`dashboard update failed: ${error.message}`);
@@ -4118,7 +6188,7 @@ export function trackStall(state, health, { at, url, clear = true }) {
  * @param {ReturnType<typeof failedTickRecord>} [record]
  */
 export async function recordTickFailure(deps, base, detail, warn = () => {}, record = null) {
-  const saved = await updateStateWithRetry(deps.store, base, (state) => {
+  const saved = await updateStateWithRetry(deps.store, base, async (state) => {
     const at = deps.now();
     const url = deps.runUrl ?? undefined;
     let amended = state;
@@ -4128,6 +6198,8 @@ export async function recordTickFailure(deps, base, detail, warn = () => {}, rec
     } catch (error) {
       warn(`the failed tick's record was not applied: ${error.message}`);
     }
+    const episode = pauseEmail(state.paused, amended.paused, amended.history.at(-1)?.batchId);
+    await deliverEpisodeEmail(deps, amended, episode, url, warn);
     const failed = countFailedTick(
       appendEvent(amended, stripUndefined({ at, type: "error", detail, url })),
       at
@@ -4375,15 +6447,14 @@ function namedWithin(list, room, where = "named in paused.detail") {
 }
 
 /**
- * Detail of the `resumed` event of an allowed resume (applyResume). When the pause it clears
+ * Detail of the `resumed` event of a manual or automatic resume. When the pause it clears
  * named commits kept nowhere (keptNowhereCommits), they leave the state with it: the event names
  * as many as fit in 500 characters, then how many more.
- * @param {string} previous the reason of the pause cleared
+ * @param {string} head  how the pause was lifted
  * @param {{sha: string, batchId: string}[]} cleared
  * @param {string} statusContext
  */
-function resumedDetail(previous, cleared, statusContext) {
-  const head = `manual resume (was ${previous})`;
+function resumedDetail(head, cleared, statusContext) {
   if (!cleared.length) return head;
   const lead =
     `${head}; the pause it cleared named commits kept nowhere (both lists full), check their ` +
@@ -4447,7 +6518,11 @@ export function recordFullWithdrawals(state, refusals, { at, url, statusContext 
       replaced;
     next = leaveLandingIn({
       ...state,
-      paused: { reason: "error", since: at, baseSha: null, detail, issue: null },
+      paused: automaticPause(
+        state,
+        { reason: "error", since: at, baseSha: null, detail, issue: null },
+        "withdrawals-empty"
+      ),
     });
   } else {
     // Already named only when a `Kept nowhere` clause names it, not because the SHA appears
@@ -4707,10 +6782,14 @@ export async function discoverBases(deps) {
     if (bases.has(base) || !isManagedBase(config, base)) continue;
     try {
       const { state } = await store.load(base);
-      // An open episode or a counted run of failures needs one completed tick to end it, even on
-      // a base that lost its work (its labeled PRs gone): that tick clears both, then the base
-      // drops out of this list.
-      if (hasQueueWork(state, false) || state.stalled || state.failedTicks !== undefined) {
+      // Stored quarantine, an open episode and counted failures still need housekeeping after
+      // the last labeled PR leaves. When that state is pruned, the base drops out of this list.
+      if (
+        hasQueueWork(state, false) ||
+        Object.keys(state.parked ?? {}).length > 0 ||
+        state.stalled ||
+        state.failedTicks !== undefined
+      ) {
         bases.add(base);
       }
     } catch {
@@ -4754,8 +6833,9 @@ export function parseArgs(argv) {
  * voice, by the owner's login read from OMNI_QUEUE_LAND_TOKEN itself), so a third party cannot
  * pre-post a marker to mute a queue comment.
  * @param {object} env   process.env-like
- * @param {{now?: () => string, log?: (msg: string) => void, gitEnv?: object}} [overrides]
- *   tests only: injected clock, logger and extra environment for every git process
+ * @param {{now?: () => string, sleep?: (ms: number) => Promise<void>,
+ *          log?: (msg: string) => void, gitEnv?: object}} [overrides]
+ *   tests only: injected clock, wait, logger and extra environment for every git process
  * @returns {TickDeps}   throws on an invalid environment or config
  */
 export function createTickDeps(env, overrides = {}) {
@@ -4775,6 +6855,7 @@ export function createTickDeps(env, overrides = {}) {
     apiUrl: env.GITHUB_API_URL || undefined,
     botLogin: `${config.appSlug}[bot]`,
     log,
+    sharedRateLimitPause: true,
   });
   const owner = config.landing.actor === "owner";
   // Explicit override (tests/sandbox) > the owner's landing identity > the bot user the workflow
@@ -4811,6 +6892,7 @@ export function createTickDeps(env, overrides = {}) {
         apiUrl: env.GITHUB_API_URL || undefined,
         botLogin: `${config.appSlug}[bot]`,
         log,
+        sharedRateLimitPause: true,
       })
     : null;
   const landGh = !owner ? gh : ownerGh;
@@ -4835,10 +6917,12 @@ export function createTickDeps(env, overrides = {}) {
     ...(/^https?:\/\//.test(remoteUrl) ? {} : { fetchFilter: null }),
     identity,
     now: overrides.now ?? (() => new Date().toISOString()),
+    sleep: overrides.sleep,
     log,
     runUrl: env.GITHUB_RUN_ID
       ? `${serverUrl}/${repository}/actions/runs/${env.GITHUB_RUN_ID}`
       : null,
+    sendAlert: (mail) => sendAlertEmail({ ...mail, env }),
     repository,
   };
 }
@@ -4865,7 +6949,11 @@ export function assertManagedBase(config, base) {
 /** CLI entry (argv without node/script). Exit code 0 on success, 1 on error. */
 export async function main(argv = process.argv.slice(2), env = process.env) {
   const token = env.OMNI_QUEUE_TOKEN;
-  const secrets = [token, env.OMNI_QUEUE_LAND_TOKEN].filter(Boolean);
+  const secrets = [
+    token,
+    env.OMNI_QUEUE_LAND_TOKEN,
+    ...ALERT_EMAIL_ENV_KEYS.map((key) => env[key]),
+  ].filter(Boolean);
   const redact = (text) => {
     let out = String(text ?? "");
     for (const secret of secrets) out = out.split(secret).join("***");
@@ -4915,7 +7003,10 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
   }
 
   let exitCode = 0;
+  // The tick's GitHub requests, counted by each client (github.apiCalls), one line per base.
+  const apiCalls = () => sumApiCalls([deps.gh, deps.landGh, deps.voiceGh]);
   for (const base of bases) {
+    const callsBefore = apiCalls();
     try {
       let result = null;
       for (let attempt = 1; attempt <= 3 && !result; attempt++) {
@@ -4961,6 +7052,8 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
           `omni-queue ${base}: could not record the error: ${redact(recordError.message)}`
         );
       }
+    } finally {
+      log(`omni-queue ${base}: ${formatApiCalls(diffApiCalls(callsBefore, apiCalls()))}`);
     }
   }
   return exitCode;

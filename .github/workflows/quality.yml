@@ -15,12 +15,11 @@ on:
     types: [checks_requested]
   workflow_dispatch:
 
-  # A description edit on a Mergify queue draft (Mergify writes its queue summary there, and
-  # the Blacksmith app appends its footer, ~4 edits in the first 30 s) gets its own group and
-  # skips the matrix: in the shared group it cancelled the candidate's real run, and Mergify
-  # dequeued the PR on the cancelled checks ("checks interrupted", #18853/#18858 on 2026-11-03).
+  # `edited`: a base change (a retarget) runs everything on the new base in the shared group;
+  # a title/body edit gets a group of its own and skips every job, merge-integrity included.
+  # Same rule and reasons as ci.yml (see its comment above `concurrency`).
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}${{ (github.event_name == 'pull_request' && github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/') && github.event.pull_request.head.repo.id == github.event.repository.id) && format('-queue-edit-{0}', github.run_id) || '' }}
+  group: ${{ github.workflow }}-${{ github.ref }}${{ (github.event_name == 'pull_request' && github.event.action == 'edited' && !github.event.changes.base && (github.event.changes.body || github.event.changes.title)) && format('-metadata-edit-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 permissions:
@@ -38,7 +37,7 @@ jobs:
   # path filters share existence reasons: code / docs / i18n / workflow.
   changes:
     name: Change Classification
-    if: ${{ !(github.event_name == 'pull_request' && github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/') && github.event.pull_request.head.repo.id == github.event.repository.id) }}
+    if: ${{ !(github.event_name == 'pull_request' && github.event.action == 'edited' && !github.event.changes.base && (github.event.changes.body || github.event.changes.title)) }}
     runs-on: ubuntu-latest
     outputs:
       # Match the official Mergify App and both repository IDs from GitHub's
@@ -65,21 +64,49 @@ jobs:
       # "self" on an omni-queue base-check candidate (the bare base), "trailer" on a batch.
       candidateSource: ${{ steps.candidate.outputs.SOURCE }}
     steps:
+      # Shallow on purpose, like ci.yml: every other job waits for this one, and the full
+      # clone took ~150 s for ~1 s of work. The steps below fetch the commits they compare.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-          fetch-depth: 0
+          fetch-depth: 1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           package-manager-cache: false
           node-version: ${{ env.CI_NODE_VERSION }}
       - name: Validate gate inventory
         run: npm run check:gate-manifest
-      # Same as ci.yml: a new omni-queue/** branch has no usable github.event.before.
+      # Same as ci.yml: a new omni-queue/** branch has no usable github.event.before, and the
+      # script proves the base along the candidate's first-parent chain on the shallow checkout.
       - name: Resolve the omni-queue candidate base
         id: candidate
         if: startsWith(github.ref, 'refs/heads/omni-queue/')
         run: node scripts/merge-queue/candidate-base.mjs >> "$GITHUB_OUTPUT"
+      # The check below reads the base tree with `git show`, and the shallow checkout holds only
+      # the tested commit. A candidate's base is already here (candidate-base.mjs fetched it);
+      # every other base is fetched alone (--depth=1). An empty or all-zero base (a manual
+      # dispatch, a brand-new branch) is not a commit: it is left to the check, which treats it
+      # as it always did. A real commit that cannot be fetched fails the job.
+      - name: Fetch the comparison base commit
+        env:
+          BASE_SHA: ${{ steps.candidate.outputs.BASE_SHA || github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: |
+          if [[ ! "$BASE_SHA" =~ ^[0-9a-f]{40}$ || "$BASE_SHA" =~ ^0+$ ]]; then
+            echo "No base commit to fetch."
+          elif git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            echo "Base commit $BASE_SHA is already in the checkout."
+          else
+            # Up to 3 attempts (waits of 2 s, then 5 s): every other job waits for this one, and a
+            # transient GitHub error must not fail it.
+            for attempt in 1 2 3; do
+              if git fetch --no-tags --depth=1 origin "$BASE_SHA"; then break; fi
+              if [ "$attempt" -eq 3 ]; then
+                echo "::error::git fetch of base commit $BASE_SHA failed after 3 attempts"
+                exit 1
+              fi
+              sleep "$((attempt * 3 - 1))"
+            done
+          fi
       - name: Validate recurring free catalog evidence
         env:
           BASE_SHA: ${{ steps.candidate.outputs.BASE_SHA || github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
@@ -101,7 +128,19 @@ jobs:
             } >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          git diff --name-only "$BASE_SHA" "$HEAD_SHA" > changed-files.txt
+          # Shallow checkout: the two commits of the diff are fetched, no history between them.
+          # Up to 3 attempts (waits of 2 s, then 5 s): every other job waits for this one, and a
+          # transient GitHub error must not fail it.
+          for attempt in 1 2 3; do
+            if git fetch --no-tags --depth=1 origin "$BASE_SHA" "$HEAD_SHA"; then break; fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::git fetch of the pull request base and head commits failed after 3 attempts"
+              exit 1
+            fi
+            sleep "$((attempt * 3 - 1))"
+          done
+          # --no-renames, like ci.yml: a rename is classified by both of its paths.
+          git diff --name-only --no-renames "$BASE_SHA" "$HEAD_SHA" > changed-files.txt
           node scripts/quality/classify-pr-changes.mjs changed-files.txt >> "$GITHUB_OUTPUT"
 
   # Full build/package/boot authority lives in CI; no permanently skipped duplicate.
@@ -193,6 +232,7 @@ jobs:
           node-version: ${{ env.CI_NODE_VERSION }}
       - uses: ./.github/actions/npm-ci-retry
         with:
+          install-scripts-profile: ci-bun-gates
           # PR acceleration is not release-candidate provenance.
           cache: ${{ github.event_name == 'pull_request' }}
       - name: Restore ESLint file cache
@@ -235,7 +275,7 @@ jobs:
           install -m 0755 /tmp/osv/*linux_amd64 "$HOME/.local/bin/osv-scanner"
           # oasdiff — pinned linux amd64 tarball via gh (authed), extract binary
           rm -rf /tmp/oasd && mkdir -p /tmp/oasd
-          gh release download "$OASDIFF_VERSION" --repo Tufin/oasdiff --pattern '*linux_amd64.tar.gz' --dir /tmp/oasd
+          gh release download "$OASDIFF_VERSION" --repo oasdiff/oasdiff --pattern '*linux_amd64.tar.gz' --dir /tmp/oasd
           tar -xzf /tmp/oasd/*linux_amd64.tar.gz -C "$HOME/.local/bin" oasdiff
           # ALWAYS export the bin dir (even if any step above failed)
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
@@ -415,20 +455,27 @@ jobs:
       # TIA: build the impact map at runtime (gitignored, ~21MB) and run only the
       # unit tests impacted by this PR's changed files. On hub/unmapped changes the
       # selector returns __RUN_ALL__ — full-suite authority is ci.yml's `test-unit`
-      # 8-shard job (test:unit:ci:shard), NOT an unsharded re-run here. Stacking an
+      # 16-shard job (test:unit:ci:shard), NOT an unsharded re-run here. Stacking an
       # unsharded test:unit:ci on top of it doubled wall time without extra coverage.
       # (quality.yml had its own 4-shard `fast-unit` + `fast-vitest` for PR->release from
       # 2026-06-23; ci.yml runs on those PRs since #14420 (2026-10-01), so both were an
       # exact duplicate — ~62 runner-min and 5 hosted jobs per PR — and were removed.)
       #
       # BLOCKING for the *impacted subset* (flipped 2026-06-17). Fail-safe full
-      # coverage remains required via ci.yml `Unit Tests (N/8)` (test-unit).
+      # coverage remains required via ci.yml `Unit Tests (N/16)` (test-unit).
       - name: Impacted unit tests (TIA subset; blocking)
         env:
           GITHUB_BASE_REF: ${{ github.base_ref }}
           # omni-queue/** candidates: select against the batch base, not HEAD~1.
           GITHUB_BASE_SHA: ${{ needs.changes.outputs.candidateBase }}
           CANDIDATE_SOURCE: ${{ needs.changes.outputs.candidateSource }}
+          # Ready release code PRs and omni-queue batches run all 16 ci.yml unit
+          # shards on the same SHA as this step.
+          TIA_CI_UNIT_SHARDS: >-
+            ${{ ((github.event_name == 'pull_request' && startsWith(github.base_ref, 'release/') &&
+                  github.event.pull_request.draft == false && needs.changes.outputs.code == 'true') ||
+                 (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/omni-queue/') &&
+                  needs.changes.outputs.candidateSource == 'trailer')) && '16' || '' }}
         run: |
           # omni-queue base-check (the bare base, its own base): a base-relative selection is
           # empty, so a test that fails in a red batch's subset could never fail here and the
@@ -444,7 +491,11 @@ jobs:
           git fetch --no-tags origin "$GITHUB_BASE_REF" || true
           # The advisory sibling-test step generates the same map earlier in this job.
           [ -f config/quality/test-impact-map.json ] || node scripts/quality/build-test-impact-map.mjs
-          SEL="$(node scripts/quality/select-impacted-tests.mjs)"
+          TIA_ARGS=()
+          if [ -n "${TIA_CI_UNIT_SHARDS:-}" ]; then
+            TIA_ARGS+=("--ci-unit-shards=$TIA_CI_UNIT_SHARDS")
+          fi
+          SEL="$(node scripts/quality/select-impacted-tests.mjs "${TIA_ARGS[@]}")"
           # Shadow evidence (#8084): persist every selection so TIA false negatives can
           # be measured against ci.yml test-unit's full-suite verdict across releases BEFORE
           # any gate authority moves off ordinary PRs. Artifact uploaded below.
@@ -459,8 +510,8 @@ jobs:
           # which must not happen on a blocking gate. DATA_DIR isolation keeps the parallel
           # run race-free regardless of concurrency.
           if echo "$SEL" | grep -q "__RUN_ALL__"; then
-            echo "TIA selection: __RUN_ALL__ (fail-safe) — full-suite authority stays with ci.yml test-unit" >> "$GITHUB_STEP_SUMMARY"
-            echo "Fail-safe: __RUN_ALL__ — deferring FULL unit suite to ci.yml test-unit (8-shard)."
+            echo "TIA selection: __RUN_ALL__ (fail-safe or broad selection) — full-suite authority stays with ci.yml test-unit" >> "$GITHUB_STEP_SUMMARY"
+            echo "TIA selection: __RUN_ALL__ — deferring FULL unit suite to ci.yml test-unit (16-shard)."
             echo "Not re-running unsharded test:unit:ci here (duplicate of test-unit coverage)."
             exit 0
           fi
@@ -546,6 +597,7 @@ jobs:
           node-version: ${{ env.CI_NODE_VERSION }}
       - uses: ./.github/actions/npm-ci-retry
         with:
+          install-scripts-profile: ci-bun-gates
           # PR acceleration is not release-candidate provenance.
           cache: ${{ github.event_name == 'pull_request' }}
       - name: Unit tests (shard ${{ matrix.shard }}/4)
@@ -554,6 +606,11 @@ jobs:
           GITHUB_BASE_REF: ${{ github.base_ref }}
           GITHUB_BASE_SHA: ${{ needs.changes.outputs.candidateBase }}
           CANDIDATE_SOURCE: ${{ needs.changes.outputs.candidateSource }}
+          TIA_CI_UNIT_SHARDS: >-
+            ${{ ((github.event_name == 'pull_request' && startsWith(github.base_ref, 'release/') &&
+                  github.event.pull_request.draft == false && needs.changes.outputs.code == 'true') ||
+                 (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/omni-queue/') &&
+                  needs.changes.outputs.candidateSource == 'trailer')) && '16' || '' }}
         run: npm run test:unit:ci:shard
 
   # ── Pacote 4 (plano mestre testes+CI, aprovado 2026-07-04) ─────────────────────────
@@ -647,9 +704,12 @@ jobs:
   #
   # Merge integrity is required regardless of who owns the PR branch.
   merge-integrity:
-    name: Merge integrity (changelog + generated skills)
+    # Skipped on a PR title/body edit run, under a name that is never the required one (Mergify
+    # requires `Merge integrity (changelog + generated skills)`), so the real run's check stays
+    # the newest of that name. Same rule as the admission-verdict gate.
+    name: ${{ (github.event_name == 'pull_request' && github.event.action == 'edited' && !github.event.changes.base && (github.event.changes.body || github.event.changes.title)) && 'Merge integrity (PR metadata edit)' || 'Merge integrity (changelog + generated skills)' }}
     # Always on non-draft PRs — CHANGELOG/skills can break on docs-only merges too.
-    if: ${{ github.event_name != 'pull_request' || (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) }}
+    if: ${{ !(github.event_name == 'pull_request' && github.event.action == 'edited' && !github.event.changes.base && (github.event.changes.body || github.event.changes.title)) && (github.event_name != 'pull_request' || (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/'))) }}
     runs-on: ubuntu-latest
     env:
       JWT_SECRET: ci-lint-secret-with-sufficient-length-for-validation
@@ -668,8 +728,7 @@ jobs:
         with:
           # PR acceleration is not release-candidate provenance.
           cache: ${{ github.event_name == 'pull_request' }}
-      # omni-queue/** candidates compare against their batch base (no `needs: changes` here:
-      # this job must keep running on a queue-draft edit run).
+      # omni-queue/** candidates compare against their batch base.
       - name: Resolve the omni-queue candidate base
         id: candidate
         if: startsWith(github.ref, 'refs/heads/omni-queue/')
@@ -684,9 +743,10 @@ jobs:
   admission-verdict:
     # Only requested candidates receive the required check name. An ordinary draft
     # deliberately skips its producer jobs and must not create a failed admission.
-    # Classifier failures still reach the gate; queue metadata edits keep their own name.
-    name: ${{ (github.event_name == 'pull_request' && github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/') && github.event.pull_request.head.repo.id == github.event.repository.id) && 'Gate / Quality (queue-draft edit)' || (github.event_name != 'pull_request' || github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true' || needs.changes.result != 'success') && 'Gate / Quality' || 'Admission not requested / Quality' }}
-    if: ${{ always() && !(github.event_name == 'pull_request' && github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/') && github.event.pull_request.head.repo.id == github.event.repository.id) && (github.event_name != 'pull_request' || github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true' || needs.changes.result != 'success') }}
+    # Classifier failures still reach the gate. A PR title/body edit run skips it under a
+    # name that is never the required one (see the comment above `concurrency` in ci.yml).
+    name: ${{ (github.event_name == 'pull_request' && github.event.action == 'edited' && !github.event.changes.base && (github.event.changes.body || github.event.changes.title)) && 'Gate / Quality (PR metadata edit)' || (github.event_name != 'pull_request' || github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true' || needs.changes.result != 'success') && 'Gate / Quality' || 'Admission not requested / Quality' }}
+    if: ${{ always() && !(github.event_name == 'pull_request' && github.event.action == 'edited' && !github.event.changes.base && (github.event.changes.body || github.event.changes.title)) && (github.event_name != 'pull_request' || github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true' || needs.changes.result != 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     needs:

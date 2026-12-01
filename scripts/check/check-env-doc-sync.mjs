@@ -55,6 +55,11 @@ const IGNORE_FROM_CODE = new Set([
   "GITHUB_REPOSITORY",
   "VERSION",
   "RUNNER_OS",
+  // Electron packaging targets set per release leg by electron-release.yml and read by
+  // scripts/build/prepare-electron-standalone.mjs to verify the SQLite prebuilds of the
+  // installer targets. Packaging-time knobs, never OmniRoute runtime config or user .env.
+  "ELECTRON_TARGET_PLATFORM",
+  "ELECTRON_TARGET_ARCHS",
   // Quality-gate harness knobs (optional cache/report paths for CI scripts — not product config).
   "ESLINT_RESULTS_JSON",
   "COMPLEXITY_ESLINT_REPORT",
@@ -62,6 +67,10 @@ const IGNORE_FROM_CODE = new Set([
   // scripts/ci/docker-image-complete.mjs (#18749). Lets tests set 0; a CI-script tuning knob
   // with a built-in default, never OmniRoute runtime config.
   "DOCKER_IMAGE_COMPLETE_RETRY_DELAY_MS",
+  // Per-spawn handshake token the desktop shell hands its embedded server child so the child's
+  // private-IPC bind report can be matched to the right attempt (electron/lib/localServerStartup.js).
+  // Generated at runtime for each spawn and consumed by the child; never user configuration.
+  "OMNIROUTE_EMBEDDED_BIND_TOKEN",
   // Agent environment / system execution paths.
   "PROJECT_ROOT",
   "ARTIFACTS_DIR",
@@ -77,6 +86,10 @@ const IGNORE_FROM_CODE = new Set([
   // Claude Code's own config-root variable: the CLI only SETS it for the child `claude`
   // process (bin/cli/commands/launch.mjs, setup-claude hint, #12161) — never product config.
   "CLAUDE_CONFIG_DIR",
+  // Sentinel values scripts/ci/platform-install-smoke.mjs passes through with-env.mjs to its
+  // child process to prove the assignments arrive; test-only, never OmniRoute config.
+  "SMOKE_A",
+  "SMOKE_B",
   // systemd-injected notify socket path (sd_notify protocol, see
   // scripts/dev/systemd-notify.mjs) — set by systemd only when running under
   // a unit, never user config.
@@ -114,6 +127,9 @@ const IGNORE_FROM_CODE = new Set([
   // CI providers (set by the runner).
   "GITHUB_BASE_REF",
   "GITHUB_BASE_SHA",
+  // The pull request's head branch: check-pr-test-policy.mjs compares it with the nightly
+  // refresh branch. Runner-owned, never OmniRoute runtime config.
+  "GITHUB_HEAD_REF",
   // The ref the job checked out: the new-code gates (check-complexity-ratchets.mjs,
   // check-dead-code.mjs) hand it to newCodeMode.resolveMergeBase to tell an omni-queue/**
   // candidate from a PR merge ref. Runner-owned, never OmniRoute runtime config.
@@ -383,18 +399,35 @@ export const CODE_SCAN_ROOTS = [
 
 const CODE_ENV_REF = /process\.env\.([A-Z][A-Z0-9_]+)/g;
 
-// Coverage inputs are scoped to the files that implement the producer protocol.
-const CI_COVERAGE_INPUTS = new Map([
+// CI inputs are scoped to the scripts that consume them.
+const CI_SCRIPT_INPUTS = new Map([
   [
     path.join("scripts", "ci", "atomic-tsx-cache.mjs"),
     new Set(["OMNIROUTE_CI_SYNC_TSX_CACHE", "TMPDIR"]),
   ],
   [path.join("scripts", "ci", "native-worker-v8-layout.mjs"), new Set(["NODE_V8_COVERAGE"])],
+  // Verification threads of the coverage preparer; 1 forces the serial path.
+  [path.join("scripts", "ci", "prepare-v8-coverage.mjs"), new Set(["V8_PREPARE_WORKERS"])],
   [
     path.join("scripts", "check", "migration-commutation.ts"),
     new Set(["NODE_V8_COVERAGE", "OMNIROUTE_CI_SYNC_TSX_CACHE"]),
   ],
   [path.join("scripts", "perf", "messages-route-memory-profile.ts"), new Set(["NODE_V8_COVERAGE"])],
+  // Set by ci.yml on omni-queue candidate pushes only; a CI switch, never runtime config.
+  [
+    path.join("scripts", "ci", "run-tests-with-retry.mjs"),
+    new Set(["OMNI_TEST_RETRY", "OMNI_TEST_RETRY_BUDGET_SECONDS"]),
+  ],
+  // R1 uses a repository Actions variable and a read-only runner token.
+  [
+    path.join("scripts", "release", "derived-refresh-autoland.mjs"),
+    new Set(["DERIVED_REFRESH_AUTOLAND", "DERIVED_REFRESH_READ_TOKEN"]),
+  ],
+  // The nightly refresh reads reach metrics with a repository variable and a read-only secret.
+  [
+    path.join("scripts", "release", "reach-facts.mjs"),
+    new Set(["TRACKER_EXPORT_READ_TOKEN", "TRACKER_EXPORT_REPOSITORY"]),
+  ],
 ]);
 
 /**
@@ -423,10 +456,10 @@ export function scanCodeVars({ cwd, roots = CODE_SCAN_ROOTS } = {}) {
       return;
     }
     if (text.includes("\0")) return;
-    const coverageInputs = CI_COVERAGE_INPUTS.get(path.relative(repoRoot, file));
+    const ciInputs = CI_SCRIPT_INPUTS.get(path.relative(repoRoot, file));
     for (const match of text.matchAll(CODE_ENV_REF)) {
       const name = match[1];
-      if (!coverageInputs?.has(name)) vars.add(name);
+      if (!ciInputs?.has(name)) vars.add(name);
     }
   };
   const walk = (dir) => {
