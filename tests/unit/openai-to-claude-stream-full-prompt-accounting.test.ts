@@ -138,3 +138,39 @@ test("client message_delta never carries the accounting-only prompt", () => {
     cache_read_input_tokens: 512,
   });
 });
+
+test("a partial follow-up snapshot keeps the retained cache-creation total", () => {
+  const state = newState();
+  openaiToClaudeResponse(
+    {
+      choices: [],
+      usage: {
+        prompt_tokens: 1000,
+        completion_tokens: 5,
+        prompt_tokens_details: {
+          cached_tokens: 400,
+          cache_creation_tokens: 100,
+          cache_creation_in_prompt: false,
+        },
+      },
+    },
+    state
+  );
+  assert.equal((state.usage as Record<string, unknown>).prompt_tokens, 1100);
+
+  // The next snapshot repeats the prompt and cache read but omits the creation total.
+  openaiToClaudeResponse(
+    {
+      choices: [],
+      usage: {
+        prompt_tokens: 1000,
+        completion_tokens: 6,
+        prompt_tokens_details: { cached_tokens: 400 },
+      },
+    },
+    state
+  );
+  assert.equal((state.usage as Record<string, unknown>).cache_creation_input_tokens, 100);
+  assert.equal((state.usage as Record<string, unknown>).prompt_tokens, 1100);
+  assert.equal(getLoggedInputTokens(state.usage), 1100);
+});

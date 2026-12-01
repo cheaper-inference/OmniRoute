@@ -353,14 +353,24 @@ function trackUsageFromChunk(chunk, state) {
     0,
     promptTokens - (reportedCacheReadTokens ?? 0) - (writeInPrompt ? (cacheCreateTokens ?? 0) : 0)
   );
+  const creationFields = mergeCacheCreationFields(state.usage, chunk.usage);
+  // A partial follow-up snapshot may omit the cache-creation total while the state
+  // retains it from an earlier chunk. mergeCacheCreationFields only preserves a total
+  // that arrived with tier buckets, so carry the retained plain total explicitly.
+  const previousCreation =
+    typeof state.usage?.cache_creation_input_tokens === "number"
+      ? state.usage.cache_creation_input_tokens
+      : 0;
+  const creationTokens = cacheCreateTokens !== null ? cacheCreateTokens : previousCreation;
   // Anthropic's input_tokens EXCLUDES both cache counters, but call_logs and every
   // accounting consumer treat prompt_tokens as the full input total. Keep the full
   // count beside the client projection: dropping it made a cached Claude turn log
   // the uncached tail as tokens_in (103152-token prompt recorded as 496).
-  const fullPromptTokens = inputTokens + (reportedCacheReadTokens ?? 0) + (cacheCreateTokens ?? 0);
+  const fullPromptTokens = inputTokens + (reportedCacheReadTokens ?? 0) + creationTokens;
 
   state.usage = {
-    ...mergeCacheCreationFields(state.usage, chunk.usage),
+    ...creationFields,
+    ...(creationTokens > 0 ? { cache_creation_input_tokens: creationTokens } : {}),
     prompt_tokens: fullPromptTokens,
     input_tokens: inputTokens,
     output_tokens: outputTokens,
