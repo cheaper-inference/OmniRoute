@@ -28,19 +28,18 @@ type ThrownLike = {
 } | null;
 
 function formatTruncatedRangeErrorStack(error: unknown, thrown: ThrownLike): string | null {
-  let isRangeError = error instanceof RangeError;
-  if (!isRangeError) {
-    try {
-      isRangeError = thrown?.name === "RangeError";
-    } catch {
-      return null;
-    }
+  let isRangeError = false;
+  try {
+    isRangeError = error instanceof RangeError || thrown?.name === "RangeError";
+  } catch {
+    return null;
   }
   if (!isRangeError) return null;
 
   let rawStack = "";
   try {
-    rawStack = typeof thrown?.stack === "string" ? thrown.stack.trim() : "";
+    const candidateStack = thrown?.stack;
+    rawStack = typeof candidateStack === "string" ? candidateStack.trim() : "";
   } catch {
     return null;
   }

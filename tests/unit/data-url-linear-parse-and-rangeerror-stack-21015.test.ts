@@ -7,6 +7,7 @@
  *      `RangeError` failures while keeping the client HTTP error response stack-free.
  */
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import test from "node:test";
 
 import { urlToClaudeImageBlock } from "../../open-sse/translator/request/openai-to-claude/imageBlocks.ts";
@@ -16,6 +17,13 @@ import { openaiToOpenAIResponsesRequest } from "../../open-sse/translator/reques
 import { videoPartToGemini } from "../../open-sse/translator/helpers/mediaContentParts.ts";
 import { collapseOversizedDataUrlForLog } from "../../open-sse/handlers/chatCore/logTruncation.ts";
 import { buildRequestTranslationErrorResult } from "../../open-sse/handlers/chatCore/requestTranslationError.ts";
+import { stripBase64Whitespace } from "../../open-sse/utils/dataUrl.ts";
+import {
+  encodedStringLength,
+  jsonLengthStrippingBase64DataUris,
+  rawLengthStrippingBase64DataUris,
+} from "../../open-sse/utils/jsonSize.ts";
+import { decodeVideoDataUri } from "../../src/lib/guardrails/videoBridgeHelpers.ts";
 
 // 4.5 MiB base64 payload — above the ~4 MiB (4,194,304-char) V8 RegExpMatchFast threshold in #21015.
 const BIG_BASE64_LEN = 4_718_592;
@@ -259,4 +267,109 @@ test("#21015 buildRequestTranslationErrorResult keeps non-RangeError logs concis
   });
   assert.equal(res.status, 500);
   assert.equal(hostileWarnings.length, 1);
+
+  // Revoked Proxy throws on `instanceof RangeError` and property reads.
+  const { proxy: revokedProxy, revoke } = Proxy.revocable({}, {});
+  revoke();
+  const revokedRes = await buildRequestTranslationErrorResult({
+    error: revokedProxy,
+    traceId: "trace-revoked",
+    body: {},
+    model: "claude-sonnet-4-5",
+    provider: "claude",
+    apiKeyInfo: null,
+    log: { warn: () => {} },
+  });
+  assert.equal(revokedRes.status, 500);
+
+  // Single-read stack getter: must read `stack` only once per RangeError.
+  let stackReads = 0;
+  const singleReadErr = new RangeError("Single read");
+  Object.defineProperty(singleReadErr, "stack", {
+    get() {
+      stackReads += 1;
+      return stackReads === 1 ? "RangeError: Single read\n    at once (/app/a.ts:1:1)" : 12345;
+    },
+  });
+  const singleReadWarnings: string[] = [];
+  await buildRequestTranslationErrorResult({
+    error: singleReadErr,
+    traceId: "trace-single-read",
+    body: {},
+    model: "claude-sonnet-4-5",
+    provider: "claude",
+    apiKeyInfo: null,
+    log: { warn: (_tag: unknown, msg: unknown) => singleReadWarnings.push(String(msg)) },
+  });
+  assert.equal(stackReads, 1);
+  assert.ok(singleReadWarnings[0].includes("at once"));
+});
+
+test("#21015 jsonSize, decodeVideoDataUri, and stripBase64Whitespace avoid full-payload regex and preserve exact semantics", () => {
+  // stripBase64Whitespace handles form-feed (\f) and vertical-tab (\v) as well as CRLF/tabs/spaces.
+  assert.equal(stripBase64Whitespace("AAAA\fBBBB\vCCCC\r\nDDDD"), "AAAABBBBCCCCDDDD");
+  assert.equal(stripBase64Whitespace("QUJD"), "QUJD");
+
+  withNoLargeDataUrlRegex(() => {
+    const embedded = `before ${BIG_IMAGE_DATA_URL} after`;
+    assert.equal(rawLengthStrippingBase64DataUris(embedded), "before  after".length);
+    assert.equal(encodedStringLength(embedded, true), JSON.stringify("before  after").length);
+    assert.equal(
+      jsonLengthStrippingBase64DataUris({ image: BIG_IMAGE_DATA_URL, text: "ok" }),
+      JSON.stringify({ image: "", text: "ok" }).length
+    );
+
+    // Case-insensitive header and nested partial `data:image/` prefix parity with legacy regex.
+    const tricky = "x data:image/data:IMAGE/svg+xml;BASE64,QUJD y data:text/plain;base64,QUJD";
+    const expected = tricky.replace(/data:image\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+/gi, "");
+    assert.equal(rawLengthStrippingBase64DataUris(tricky), expected.length);
+
+    // Video bridge inline data URI decoding without full-payload regex.
+    let receivedLen = 0;
+    const decoded = decodeVideoDataUri(BIG_VIDEO_DATA_URL, BIG_BASE64_LEN, (b64) => {
+      receivedLen = b64.length;
+      return Buffer.from("ok");
+    });
+    assert.ok(decoded);
+    assert.equal(receivedLen, BIG_BASE64_LEN);
+  });
+
+  // Case-insensitive video URI and invalid-char / invalid-padding edge cases.
+  const upperDecoded = decodeVideoDataUri("DATA:VIDEO/MP4;BASE64,QUJD");
+  assert.equal(upperDecoded?.toString("utf8"), "ABC");
+  assert.equal(decodeVideoDataUri("data:video/mp4;base64,!!!"), null);
+  assert.throws(
+    () => decodeVideoDataUri("data:video/mp4;base64,QUJ"),
+    /Video data URI contains invalid base64/
+  );
+});
+
+test("#21015 15 MB data URL survives node --no-regexp-optimization without stack overflow", () => {
+  const script = `
+    import assert from "node:assert/strict";
+    import { videoPartToGemini } from "./open-sse/translator/helpers/mediaContentParts.ts";
+    import { urlToClaudeImageBlock } from "./open-sse/translator/request/openai-to-claude/imageBlocks.ts";
+    import { rawLengthStrippingBase64DataUris } from "./open-sse/utils/jsonSize.ts";
+    import { decodeVideoDataUri } from "./src/lib/guardrails/videoBridgeHelpers.ts";
+
+    const payload = "QUJD".repeat(3_750_000);
+    const videoUrl = "data:video/mp4;base64," + payload;
+    const imageUrl = "data:image/png;base64," + payload;
+
+    const gemini = videoPartToGemini({ type: "video_url", video_url: { url: videoUrl } });
+    assert.equal(gemini?.inlineData?.data?.length, payload.length);
+
+    const claude = urlToClaudeImageBlock(imageUrl);
+    assert.equal(claude?.source?.data?.length, payload.length);
+
+    assert.equal(rawLengthStrippingBase64DataUris("ok:" + imageUrl), 3);
+
+    const decoded = decodeVideoDataUri(videoUrl, 20 * 1024 * 1024, (b64) => Buffer.from(String(b64.length)));
+    assert.equal(decoded?.toString("utf8"), String(payload.length));
+  `;
+  execFileSync(
+    process.execPath,
+    ["--no-regexp-optimization", "--import", "tsx/esm", "--input-type=module", "-e", script],
+    { cwd: process.cwd(), stdio: "pipe" }
+  );
 });

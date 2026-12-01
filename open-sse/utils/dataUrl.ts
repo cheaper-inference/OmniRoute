@@ -25,16 +25,21 @@ export interface ParsedBase64DataUrl {
 export interface ParseBase64DataUrlOptions {
   /** Require a non-empty base64 payload after `;base64,` (default: true). */
   requireNonEmptyData?: boolean;
+  /** Match `data:` and `;base64,` ASCII case-insensitively (default: false). */
+  caseInsensitive?: boolean;
 }
 
 function findBase64HeaderSeparator(
   value: unknown,
   options?: ParseBase64DataUrlOptions
 ): { mediaType: string; dataStart: number } | null {
-  if (typeof value !== "string" || !value.startsWith(DATA_PREFIX)) return null;
+  if (typeof value !== "string" || value.length < DATA_PREFIX.length) return null;
+  const caseInsensitive = options?.caseInsensitive ?? false;
   const searchLimit = Math.min(value.length, MAX_DATA_URL_HEADER_LENGTH);
   const headerSlice = value.slice(0, searchLimit);
-  const sep = headerSlice.indexOf(BASE64_MARKER, DATA_PREFIX.length);
+  const matchSlice = caseInsensitive ? headerSlice.toLowerCase() : headerSlice;
+  if (!matchSlice.startsWith(DATA_PREFIX)) return null;
+  const sep = matchSlice.indexOf(BASE64_MARKER, DATA_PREFIX.length);
   if (sep <= DATA_PREFIX.length) return null;
   const mediaType = headerSlice.slice(DATA_PREFIX.length, sep);
   if (mediaType.includes(";") || mediaType.includes(",")) return null;
@@ -70,12 +75,29 @@ export function isBase64DataUrl(value: unknown, options?: ParseBase64DataUrlOpti
 }
 
 /**
- * Remove ASCII whitespace / MIME line breaks from a base64 payload, with a
- * zero-allocation fast path when no whitespace is present.
+ * Remove whitespace / MIME line breaks from a base64 payload in linear time,
+ * with a zero-allocation fast path when no whitespace is present.
  */
 export function stripBase64Whitespace(data: string): string {
-  if (!data.includes("\n") && !data.includes("\r") && !data.includes(" ") && !data.includes("\t")) {
+  // Single-char `\s` has zero backtracking and covers all whitespace (\f, \v, etc.).
+  if (!/\s/.test(data)) {
     return data;
   }
-  return data.replace(/\s+/g, "");
+  const parts: string[] = [];
+  let runStart = 0;
+  for (let i = 0; i < data.length; i++) {
+    const code = data.charCodeAt(i);
+    const isWs =
+      code === 0x20 ||
+      (code >= 0x09 && code <= 0x0d) ||
+      code === 0xa0 ||
+      code === 0xfeff ||
+      (code > 0x7f && /\s/.test(data[i]));
+    if (isWs) {
+      if (i > runStart) parts.push(data.slice(runStart, i));
+      runStart = i + 1;
+    }
+  }
+  if (runStart < data.length) parts.push(data.slice(runStart));
+  return parts.join("");
 }
