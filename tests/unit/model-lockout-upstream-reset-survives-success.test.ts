@@ -45,7 +45,7 @@ const {
   lockModel,
   lockExactModel,
 } = await import("../../open-sse/services/accountFallback.ts");
-const { clearMultiKeyLockExemptingUpstreamResets } =
+const { clearMultiKeyLockExemptingUpstreamResets, mergeIntoLongerLock } =
   await import("../../open-sse/services/accountFallback/exactModelLock.ts");
 import type {
   ModelFailureState,
@@ -69,18 +69,21 @@ const CLAMPED_HINT = { exactCooldownMs: HOUR_MS, maxCooldownMs: 60_000 } as cons
 
 test("exempting clear keeps a future upstream-reset lock, clears expired and unstamped ones", () => {
   const now = Date.now();
-  const entry = (until: number, stamped?: boolean): ModelLockoutEntry => ({
+  const entry = (until: number, declaredAt?: number): ModelLockoutEntry => ({
     reason: REASON,
     until,
     lockedAt: now,
     failureCount: 1,
     lastFailureAt: now,
     resetAfterMs: 300_000,
-    ...(stamped ? { upstreamReset: true } : {}),
+    ...(declaredAt !== undefined ? { upstreamResetAt: declaredAt } : {}),
   });
   const lockouts = new Map<string, ModelLockoutEntry>([
-    ["k-stamped-live", entry(now + HOUR_MS, true)],
-    ["k-stamped-dead", entry(now - 1_000, true)],
+    ["k-stamped-live", entry(now + HOUR_MS, now + HOUR_MS)],
+    // Backoff extended the lock past the wall: protection lasts to the declared
+    // instant, not to the longer `until`.
+    ["k-stamped-backoff", entry(now + 2 * HOUR_MS, now + 30 * 60_000)],
+    ["k-stamped-dead", entry(now + HOUR_MS, now - 1_000)],
     ["k-plain", entry(now + HOUR_MS)],
   ]);
   const failures = new Map<string, ModelFailureState>();
@@ -91,17 +94,19 @@ test("exempting clear keeps a future upstream-reset lock, clears expired and uns
   const cleared = clearMultiKeyLockExemptingUpstreamResets(
     lockouts,
     failures,
-    ["k-stamped-live", "k-stamped-dead", "k-plain", "k-absent"],
+    ["k-stamped-live", "k-stamped-backoff", "k-stamped-dead", "k-plain", "k-absent"],
     now
   );
 
   assert.equal(cleared, true, "something was cleared");
   assert.equal(lockouts.has("k-stamped-live"), true, "a still-open upstream reset stays armed");
   assert.equal(failures.has("k-stamped-live"), true);
+  assert.equal(lockouts.has("k-stamped-backoff"), true, "the wall is still in force");
+  assert.equal(failures.has("k-stamped-backoff"), true);
   assert.equal(
     lockouts.has("k-stamped-dead"),
     false,
-    "an expired stamp clears like everything else"
+    "a stamp already past its instant clears like everything else (the lock is just backoff now)"
   );
   assert.equal(failures.has("k-stamped-dead"), false);
   assert.equal(lockouts.has("k-plain"), false, "an unstamped lock clears exactly as before");
@@ -299,10 +304,14 @@ test("a longer re-lock that states no signal of its own inherits the stamp", () 
   assert.ok(remainingExact > 90 * 60_000, "the longer no-metadata exact re-lock is in force");
   clearModelLockExemptingUpstreamResets("openai", "conn-inherit", "gpt-x");
   assert.equal(isModelLocked("openai", "conn-inherit", "gpt-x"), true, "exact key inherits too");
+});
 
-  // A re-lock that DOES state its signal is judged on it: a plain backoff re-lock that
-  // is longer than the wall is not a declaration and clears on the next success.
+test("a longer backoff re-lock keeps the declared instant — backoff does not cancel a wall", () => {
   clearAllModelLockouts();
+
+  // Wall declared for an hour, then a plain transient failure whose backoff runs
+  // two hours. The lock now lives two hours, but the upstream's statement is still
+  // "closed until T+1h": a success before then proves nothing and must not clear it.
   recordModelLockoutFailure("openai", "conn-own", "gpt-o", REASON, 429, 30_000, null, {
     ...VERIFIED_RESET,
   });
@@ -312,7 +321,135 @@ test("a longer re-lock that states no signal of its own inherits the stamp", () 
   const remainingOwn = getModelLockoutInfo("openai", "conn-own", "gpt-o")?.remainingMs ?? 0;
   assert.ok(remainingOwn > 90 * 60_000, "the longer backoff re-lock is in force");
   clearModelLockExemptingUpstreamResets("openai", "conn-own", "gpt-o");
-  assert.equal(isModelLocked("openai", "conn-own", "gpt-o"), false, "a backoff lock clears");
+  assert.equal(
+    isModelLocked("openai", "conn-own", "gpt-o"),
+    true,
+    "a success before the declared instant does not clear the wall"
+  );
+
+  // Same rule on the exact key (5xx → exact scope).
+  clearAllModelLockouts();
+  recordModelLockoutFailure("openai", "conn-own", "gpt-x", REASON, 500, 30_000, null, {
+    ...VERIFIED_RESET,
+  });
+  recordModelLockoutFailure("openai", "conn-own", "gpt-x", REASON, 500, 2 * HOUR_MS, null, {
+    maxCooldownMs: 4 * HOUR_MS,
+  });
+  assert.ok((getModelLockoutInfo("openai", "conn-own", "gpt-x")?.remainingMs ?? 0) > 90 * 60_000);
+  clearModelLockExemptingUpstreamResets("openai", "conn-own", "gpt-x");
+  assert.equal(isModelLocked("openai", "conn-own", "gpt-x"), true, "exact key: the wall holds");
+});
+
+test("once the declared instant has passed, the backoff that outlived it clears on success", async () => {
+  clearAllModelLockouts();
+
+  // Wall declared for 300 ms, backoff extends the lock to two hours.
+  recordModelLockoutFailure("openai", "conn-lapsed", "gpt-l", REASON, 429, 30_000, null, {
+    exactCooldownMs: 300,
+    maxCooldownMs: 60_000,
+    exactCooldownIsUpstreamReset: true,
+  });
+  recordModelLockoutFailure("openai", "conn-lapsed", "gpt-l", REASON, 429, 2 * HOUR_MS, null, {
+    maxCooldownMs: 4 * HOUR_MS,
+  });
+  clearModelLockExemptingUpstreamResets("openai", "conn-lapsed", "gpt-l");
+  assert.equal(isModelLocked("openai", "conn-lapsed", "gpt-l"), true, "still inside the wall");
+
+  await new Promise((resolve) => setTimeout(resolve, 450));
+  clearModelLockExemptingUpstreamResets("openai", "conn-lapsed", "gpt-l");
+  assert.equal(
+    isModelLocked("openai", "conn-lapsed", "gpt-l"),
+    false,
+    "past the declared instant the lock is ordinary backoff and clears as before"
+  );
+});
+
+test("a retained longer unstamped lock that meets a shorter verified reset is stamped with it", () => {
+  clearAllModelLockouts();
+
+  // Two hours of plain backoff first, then the upstream declares a one-hour wall.
+  // The longer lock is kept (nothing shortens it without an authoritative signal),
+  // but the declaration must be recorded: a success within the hour keeps the lock.
+  recordModelLockoutFailure("openai", "conn-late", "gpt-w", REASON, 429, 2 * HOUR_MS, null, {
+    maxCooldownMs: 4 * HOUR_MS,
+  });
+  recordModelLockoutFailure("openai", "conn-late", "gpt-w", REASON, 429, 30_000, null, {
+    ...VERIFIED_RESET,
+  });
+  const remaining = getModelLockoutInfo("openai", "conn-late", "gpt-w")?.remainingMs ?? 0;
+  assert.ok(remaining > 90 * 60_000, "the longer lock is kept");
+  clearModelLockExemptingUpstreamResets("openai", "conn-late", "gpt-w");
+  assert.equal(
+    isModelLocked("openai", "conn-late", "gpt-w"),
+    true,
+    "the verified declaration protects the retained lock until its instant"
+  );
+
+  // Exact key: same merge through computeExactModelLockEntry — including when the
+  // failure count does not advance (the wall is a fact about the upstream, not bookkeeping).
+  clearAllModelLockouts();
+  recordModelLockoutFailure("openai", "conn-late", "gpt-x", REASON, 500, 2 * HOUR_MS, null, {
+    maxCooldownMs: 4 * HOUR_MS,
+  });
+  recordModelLockoutFailure("openai", "conn-late", "gpt-x", REASON, 500, 30_000, null, {
+    ...VERIFIED_RESET,
+  });
+  assert.ok((getModelLockoutInfo("openai", "conn-late", "gpt-x")?.remainingMs ?? 0) > 90 * 60_000);
+  clearModelLockExemptingUpstreamResets("openai", "conn-late", "gpt-x");
+  assert.equal(isModelLocked("openai", "conn-late", "gpt-x"), true, "exact key stamped too");
+});
+
+test("mergeIntoLongerLock records a declared instant even when the failure count does not advance", () => {
+  const now = Date.now();
+  const existing: ModelLockoutEntry = {
+    reason: REASON,
+    until: now + 2 * HOUR_MS,
+    lockedAt: now,
+    failureCount: 1,
+    lastFailureAt: now,
+    resetAfterMs: 300_000,
+  };
+  const merged = mergeIntoLongerLock(
+    existing,
+    REASON,
+    now + HOUR_MS,
+    { failureCount: 1, lastFailureAt: now, resetAfterMs: 300_000, upstreamResetAt: now + HOUR_MS },
+    now,
+    {}
+  );
+  assert.ok(merged, "a declaration is new information even at the same failure count");
+  assert.equal(merged.until, existing.until, "the longer lock is kept");
+  assert.equal(merged.failureCount, 1);
+  assert.equal(merged.upstreamResetAt, now + HOUR_MS, "stamped with the declared instant");
+
+  // No new information at all → untouched (null), exactly as before the stamp existed.
+  assert.equal(
+    mergeIntoLongerLock(
+      existing,
+      REASON,
+      now + HOUR_MS,
+      { failureCount: 1, lastFailureAt: now, resetAfterMs: 300_000 },
+      now,
+      {}
+    ),
+    null
+  );
+  // A retained stamp survives a re-lock that says nothing, and the later declaration wins.
+  const stamped: ModelLockoutEntry = { ...existing, upstreamResetAt: now + 90 * 60_000 };
+  const kept = mergeIntoLongerLock(stamped, REASON, now + HOUR_MS, { failureCount: 2 }, now, {});
+  assert.ok(kept);
+  assert.equal(kept.failureCount, 2);
+  assert.equal(kept.upstreamResetAt, now + 90 * 60_000, "retained stamp survives, unextended");
+  const later = mergeIntoLongerLock(
+    stamped,
+    REASON,
+    now + HOUR_MS,
+    { upstreamResetAt: now + 100 * 60_000 },
+    now,
+    {}
+  );
+  assert.ok(later);
+  assert.equal(later.upstreamResetAt, now + 100 * 60_000, "the later declaration wins");
 });
 
 // ──────────────── chat.ts success path (end to end through the route) ────────────────

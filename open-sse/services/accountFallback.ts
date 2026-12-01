@@ -167,6 +167,11 @@ export { CONCURRENCY_LIMIT_COOLDOWN_MS } from "./accountFallback/concurrencyLimi
 import { capScaledCooldownMs } from "./accountFallback/cooldownCap.ts";
 import { resolveApiKeyForbiddenFallback } from "./accountFallback/nonRetryableUpstream.ts";
 import * as exactModelLock from "./accountFallback/exactModelLock.ts";
+import {
+  declaredUpstreamResetAt,
+  mergeUpstreamResetAt,
+  upstreamResetAtField,
+} from "./accountFallback/upstreamResetStamp.ts";
 import { isCreditsExhaustedWithSharedWallet } from "./accountFallback/sharedWalletCredits.ts";
 import { CREDITS_EXHAUSTED_SIGNALS } from "./accountFallback/creditExhaustionSignals.ts";
 import {
@@ -224,16 +229,17 @@ export type ModelLockoutEntry = {
   lastError?: string;
   errorCode?: number;
   /**
-   * `until` came from a verified upstream reset declaration (Retry-After /
+   * Epoch-ms instant the upstream DECLARED for this lock (Retry-After /
    * X-RateLimit-Reset headers, google.rpc.RetryInfo — whatever
    * recordModelLockoutFailure accepted under exactCooldownIsUpstreamReset and
-   * honored without clamping), not from exponential backoff, a clamped
-   * prose hint, or a synthetic estimate. A later success must not clear such
-   * a lock before its declared instant — one 200 does not reopen a window the
-   * upstream says stands for N more hours. See
+   * honored without clamping), not exponential backoff, a clamped prose hint, or
+   * a synthetic estimate. A later success must not clear such a lock before this
+   * instant — one 200 does not reopen a window the upstream says stands for N
+   * more hours; a backoff that later extends the lock keeps the stamp without
+   * extending it. Always ≤ `until`. See upstreamResetStamp.ts and
    * clearModelLockExemptingUpstreamResets.
    */
-  upstreamReset?: boolean;
+  upstreamResetAt?: number;
 };
 export type ModelFailureState = {
   failureCount: number;
@@ -906,29 +912,26 @@ export function lockModel(
   ensureCleanupTimer();
   const key = getModelLockKey(provider, connectionId, model, reason);
   cleanupModelLockKey(key);
-  const newUntil = Date.now() + cooldownMs;
+  const now = Date.now();
+  const newUntil = now + cooldownMs;
   // Safe without a mutex: no await between get/set, so this runs atomically
   // within Node.js's single-threaded event loop.
   const existing = modelLockouts.get(key);
   if (existing && existing.until > newUntil) {
-    // An authoritative upstream reset (structured body field or header) shortens
-    // a longer guessed lock — the provider's own clock wins (#CO-402).
-    if (options.authoritativeReset === true) {
-      modelLockouts.set(
-        key,
-        exactModelLock.buildAuthoritativeShortenedLockEntry(existing, reason, newUntil, metadata)
-      );
-      return;
-    }
-    if (metadata.failureCount && metadata.failureCount > existing.failureCount) {
-      existing.failureCount = metadata.failureCount;
-      existing.lastFailureAt = metadata.lastFailureAt ?? existing.lastFailureAt;
-      existing.resetAfterMs = metadata.resetAfterMs ?? existing.resetAfterMs;
-      modelLockouts.set(key, existing);
-    }
+    // Shorter than the live lock: an authoritative upstream reset shortens it (the
+    // provider's own clock wins, #CO-402), anything else only extends failure state
+    // and the declared-reset stamp — same merge as the exact-model lock.
+    const merged = exactModelLock.mergeIntoLongerLock(
+      existing,
+      reason,
+      newUntil,
+      metadata,
+      now,
+      options
+    );
+    if (merged) modelLockouts.set(key, merged);
     return;
   }
-  const now = Date.now();
   modelLockouts.set(key, {
     reason,
     until: newUntil,
@@ -940,9 +943,11 @@ export function lockModel(
       ? { lastError: metadata.lastError }
       : {}),
     ...(typeof metadata.errorCode === "number" ? { errorCode: metadata.errorCode } : {}),
-    // A re-lock that states its own signal (recordModelLockoutFailure always does) is
-    // judged on it; a caller that gives no opinion inherits the existing stamp.
-    ...((metadata.upstreamReset ?? existing?.upstreamReset) ? { upstreamReset: true } : {}),
+    // The declared instant this lock carries: the current declaration, else the one the
+    // replaced lock already had (ordinary backoff never drops a wall).
+    ...upstreamResetAtField(
+      mergeUpstreamResetAt(metadata.upstreamResetAt, existing?.upstreamResetAt, newUntil)
+    ),
   });
 }
 
@@ -1058,16 +1063,8 @@ export function recordModelLockoutFailure(
     lastCooldownMs: cooldownMs,
   });
 
-  // Stamp the entry when the applied cooldown IS the declared, verified
-  // upstream reset (value equality also excludes clamped prose hints and the
-  // synthetic quota_exhausted until-midnight default, which keep their
-  // estimate nature). A later success keeps stamped locks alive until their
-  // declared instant — see clearModelLockExemptingUpstreamResets.
-  const cooldownIsUpstreamReset =
-    options.exactCooldownIsUpstreamReset === true &&
-    typeof options.exactCooldownMs === "number" &&
-    cooldownMs === options.exactCooldownMs;
-
+  // The declared instant stamps the lock when the applied cooldown IS the declaration —
+  // a later success keeps it armed until then (upstreamResetStamp.ts).
   const lockFn = scope === "exact" ? lockExactModel : lockModel;
   lockFn(
     provider,
@@ -1079,7 +1076,7 @@ export function recordModelLockoutFailure(
       failureCount,
       lastFailureAt: now,
       resetAfterMs,
-      upstreamReset: cooldownIsUpstreamReset,
+      upstreamResetAt: declaredUpstreamResetAt(cooldownMs, options, now),
     },
     { authoritativeReset: options.authoritativeBodyReset === true }
   );
@@ -1105,13 +1102,13 @@ export function clearModelLock(
 }
 
 /**
- * Success-path variant of clearModelLock that keeps a verified-reset lockout
+ * Success-path variant of clearModelLock that keeps a declared-reset lockout
  * armed: a request succeeding does not prove the rate/quota window reopened —
  * walls routinely let small or test-shaped requests through while still
- * rejecting real traffic — so entries stamped `upstreamReset` (Retry-After /
+ * rejecting real traffic — so entries stamped `upstreamResetAt` (Retry-After /
  * X-RateLimit-Reset / RetryInfo declarations honored without clamping) stay
- * until their declared instant. Unstamped entries and stamps already past
- * their instant clear exactly as before. Same spirit as the connection-test
+ * until the declared instant. Unstamped entries and stamps already past their
+ * instant clear exactly as before. Same spirit as the connection-test
  * routes' rule that a poller may not overrule a 429 handler's forward
  * statement about the future.
  */
