@@ -8,8 +8,25 @@ import { evaluateSsoAuth, looksLikeEntraJwt } from "../entra/evaluate";
 import type { AuthOutcome, PolicyContext, RoutePolicy } from "../context";
 import { allow, reject } from "../context";
 import { isViaProxyRequest, requestPeerAddress } from "../peerContext";
+import { isAnonymousClientOriginAllowed } from "../../origin/anonymousClientOrigin";
 
 const HANDSHAKE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+const ANONYMOUS_FOREIGN_ORIGIN_MESSAGE =
+  "Requests from a web page need an OmniRoute API key. Send one, or add the page's origin " +
+  "to CORS_ALLOWED_ORIGINS.";
+
+/**
+ * Anonymous access (REQUIRE_API_KEY=false) is for CLI clients, SDKs and browser tools on
+ * the operator's own machine; a keyless request sent by any other web page is refused so
+ * the page cannot spend the operator's provider connections (see anonymousClientOrigin).
+ */
+function allowAnonymousOrRejectForeignOrigin(ctx: PolicyContext): AuthOutcome {
+  if (!isAnonymousClientOriginAllowed(ctx.request as Request)) {
+    return reject(403, "AUTH_ORIGIN", ANONYMOUS_FOREIGN_ORIGIN_MESSAGE);
+  }
+  return allow({ kind: "anonymous", id: "local" });
+}
 
 function isWsHandshake(ctx: PolicyContext): boolean {
   if (ctx.classification.normalizedPath !== "/api/v1/ws") return false;
@@ -130,7 +147,7 @@ export const clientApiPolicy: RoutePolicy = {
       }
 
       if (!isRequireApiKeyEnabled()) {
-        return allow({ kind: "anonymous", id: "local" });
+        return allowAnonymousOrRejectForeignOrigin(ctx);
       }
 
       return reject(401, "AUTH_002", "Authentication required");
@@ -178,7 +195,7 @@ export const clientApiPolicy: RoutePolicy = {
         `[clientApiPolicy] invalid bearer presented to ${ctx.classification.normalizedPath} ` +
           `but REQUIRE_API_KEY=false — falling through to anonymous (key_id=${maskKeyId(credentials[0])})`
       );
-      return allow({ kind: "anonymous", id: "local" });
+      return allowAnonymousOrRejectForeignOrigin(ctx);
     }
     return reject(401, "AUTH_002", "Invalid API key");
   },
