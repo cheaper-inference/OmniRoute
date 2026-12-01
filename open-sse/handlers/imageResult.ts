@@ -52,6 +52,7 @@ export function saveImageErrorResult({
   // status isn't a plain 401. Defaults to unset (existing 401-only behavior
   // for every other provider is unchanged).
   retryable = undefined,
+  submissionState = undefined,
 }: {
   provider: string;
   model: string;
@@ -61,6 +62,7 @@ export function saveImageErrorResult({
   requestBody?: unknown;
   path?: string;
   retryable?: boolean;
+  submissionState?: "ambiguous" | "definitive-failure";
 }) {
   saveCallLog({
     method: "POST",
@@ -78,5 +80,6 @@ export function saveImageErrorResult({
     status,
     error,
     ...(retryable !== undefined ? { retryable } : {}),
+    ...(submissionState !== undefined ? { submissionState } : {}),
   };
 }

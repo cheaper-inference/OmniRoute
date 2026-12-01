@@ -2759,6 +2759,7 @@ async function handleCodexImageGeneration({
           error: `Image provider error: ${message}`,
           requestBody: requestBodyForLog,
           path: logPath,
+          submissionState: "ambiguous" as const,
         },
       };
     }
@@ -2785,7 +2786,24 @@ async function handleCodexImageGeneration({
       };
     }
 
-    const rawSSE = await response.text();
+    let rawSSE: string;
+    try {
+      rawSSE = await response.text();
+    } catch (error) {
+      return {
+        ok: false as const,
+        error: {
+          provider,
+          model,
+          status: 502,
+          startTime,
+          error: sanitizeErrorMessage(error),
+          requestBody: requestBodyForLog,
+          path: logPath,
+          submissionState: "ambiguous" as const,
+        },
+      };
+    }
     const items = extractImageGenerationCalls(rawSSE);
     if (items.length === 0) {
       return {
@@ -2810,9 +2828,25 @@ async function handleCodexImageGeneration({
     Array.from({ length: requestedCount }, () => fetchOneImage())
   );
 
+  const failures = imageResults.filter((result) => result.ok === false);
+  if (failures.length > 0) {
+    // All fan-out children have settled. A success or an interrupted submission
+    // makes the whole batch unsafe to replay, regardless of the first status.
+    const ambiguous = imageResults.some(
+      (result) => result.ok || result.error.submissionState === "ambiguous"
+    );
+    const failure =
+      failures.find((result) => result.error.status !== 401 && !result.error.retryable) ||
+      failures[0];
+    return saveImageErrorResult({
+      ...failure.error,
+      ...(ambiguous ? { retryable: false, submissionState: "ambiguous" as const } : {}),
+    });
+  }
+
   const collected: Array<{ b64_json: string; revised_prompt?: string }> = [];
   for (const imageResult of imageResults) {
-    if (!imageResult.ok) return saveImageErrorResult(imageResult.error);
+    if (!imageResult.ok) continue;
     for (const item of imageResult.items) {
       collected.push({
         b64_json: item.b64,
@@ -2846,7 +2880,12 @@ async function handleCodexImageGeneration({
 
 type CodexImageEditResult =
   | { success: true; data: { created: number; data: Array<Record<string, unknown>> } }
-  | { success: false; status: number; error: unknown };
+  | {
+      success: false;
+      status: number;
+      error: unknown;
+      submissionState?: "ambiguous" | "definitive-failure";
+    };
 
 /**
  * Run a stateless Codex reference-image edit through the native Responses hosted tool.
