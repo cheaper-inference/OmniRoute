@@ -2737,7 +2737,13 @@ async function handleCodexImageGeneration({
     log.info("IMAGE", `${provider}/${model} (codex-responses) | prompt: ${promptSummary}`);
   }
 
-  const fetchOneImage = async () => {
+  type HostedImageOutcome =
+    | { ok: false; error: Parameters<typeof saveImageErrorResult>[0] }
+    | {
+        ok: true;
+        items: ReturnType<typeof extractImageGenerationCalls>;
+      };
+  const fetchOneImage = async (): Promise<HostedImageOutcome> => {
     let response: Response;
     try {
       response = await fetch(providerConfig.baseUrl, {
@@ -2832,9 +2838,9 @@ async function handleCodexImageGeneration({
   if (failures.length > 0) {
     // All fan-out children have settled. A success or an interrupted submission
     // makes the whole batch unsafe to replay, regardless of the first status.
-    const ambiguous = imageResults.some(
-      (result) => result.ok || result.error.submissionState === "ambiguous"
-    );
+    const ambiguous =
+      failures.length !== imageResults.length ||
+      failures.some((result) => result.error.submissionState === "ambiguous");
     const failure =
       failures.find((result) => result.error.status !== 401 && !result.error.retryable) ||
       failures[0];
@@ -2846,7 +2852,7 @@ async function handleCodexImageGeneration({
 
   const collected: Array<{ b64_json: string; revised_prompt?: string }> = [];
   for (const imageResult of imageResults) {
-    if (!imageResult.ok) continue;
+    if (imageResult.ok === false) continue;
     for (const item of imageResult.items) {
       collected.push({
         b64_json: item.b64,
