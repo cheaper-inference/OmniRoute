@@ -1,3 +1,4 @@
+import "../_setup/isolateDataDir.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { openaiToGeminiRequest } from "../../open-sse/translator/request/openai-to-gemini.ts";
@@ -5,6 +6,9 @@ import {
   storeGeminiThoughtSignature,
   buildGeminiThoughtSignatureKey,
 } from "../../open-sse/services/geminiThoughtSignatureStore.ts";
+import { resetDbInstance } from "../../src/lib/db/core.ts";
+
+test.after(resetDbInstance);
 
 // #21796: on a parallel streamed tool turn Gemini sends the thoughtSignature on the first
 // functionCall only. The Gemini 4 follow-up then translates a signed call into a native
