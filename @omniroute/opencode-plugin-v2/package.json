@@ -71,6 +71,7 @@
     "minimatch@>=9.0.0": "^11.0.9",
     "undici@8": "^8.12.4",
     "zod": "$zod",
-    "cross-spawn": "^7.1.0"
+    "cross-spawn": "^7.1.0",
+    "ws": "^8.23.0"
   }
 }
