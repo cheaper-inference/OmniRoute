@@ -1,0 +1,1 @@
+- **fix(sse):** A round-robin request that arrives just after a semaphore cooldown ends no longer jumps the queue and strands the waiting requests behind free slots ([#21897](https://github.com/cheaper-inference/OmniRoute/pull/21897)) — thanks @abhisheksharma2411
