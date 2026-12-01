@@ -330,9 +330,10 @@ test("catalog counts after the re-audit", () => {
     "web-chat": 0,
   });
   // 41 new identities minus two Requesty retirements: 39 extra access rows.
-  assert.equal(c.accessRows, 252);
+  // #19940 adds five access rows, four model IDs already count via other providers.
+  assert.equal(c.accessRows, 257);
   // Of the 41 new rows, four model IDs already occur elsewhere; both retired ids were distinct.
-  assert.equal(c.freeModels, 219);
+  assert.equal(c.freeModels, 220);
 });
 
 // --- Retired pools and their ledger --------------------------------------------------------
