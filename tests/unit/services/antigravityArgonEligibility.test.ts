@@ -190,3 +190,17 @@ test("an operator's gemini-4* away from the legacy pair survives a change of eli
     "gemini-4*",
   ]);
 });
+
+test("applyAntigravityArgonEligibilityToPsd: respects operator override keys (hasArgonOverride, overrideArgon, allowArgon)", () => {
+  for (const overrideKey of ["hasArgonOverride", "overrideArgon", "allowArgon"]) {
+    const psd = {
+      [overrideKey]: true,
+      hasArgon: false,
+      excludedModels: ["*argon*", "claude-3-haiku*"],
+    };
+    const result = applyAntigravityArgonEligibilityToPsd(psd, false);
+    assert.equal(result.changed, true);
+    assert.equal(result.nextPsd.hasArgon, true);
+    assert.deepEqual(result.nextPsd.excludedModels, ["claude-3-haiku*"]);
+  }
+});
