@@ -1,4 +1,5 @@
 import { isRetiredGitHubCopilotModelId } from "@omniroute/open-sse/config/providers/registry/github/retiredModels.ts";
+import { isUnverifiedCheaperInferenceBatchVariant } from "@omniroute/open-sse/config/providers/registry/cheaperinference/modelPolicy.ts";
 import type { VertexModelMetadataProvenance } from "@/lib/providerModels/vertexModelMetadata";
 
 import { asRecord, toNonEmptyString } from "./shared";
@@ -160,7 +161,11 @@ export function normalizeSyncedAvailableModels(
   const deduped = new Map<string, SyncedAvailableModel>();
   for (const model of models) {
     const normalized = normalizeSyncedAvailableModel(model);
-    if (normalized && !isRetiredGitHubCopilotModelId(providerId, normalized.id)) {
+    if (
+      normalized &&
+      !isRetiredGitHubCopilotModelId(providerId, normalized.id) &&
+      !isUnverifiedCheaperInferenceBatchVariant(providerId, normalized)
+    ) {
       deduped.set(normalized.id, normalized);
     }
   }

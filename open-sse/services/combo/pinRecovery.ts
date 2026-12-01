@@ -48,6 +48,12 @@ export function buildRecoveryHint(
         next_step:
           "Every combo target was rejected for authentication or permission. Reconnect accounts in /dashboard/providers or switch combos.",
       };
+    case "model_not_found":
+      return {
+        action: "switch-combo",
+        next_step:
+          "None of this combo’s target models were found. Pick a different model or combo.",
+      };
     case "all_models_failed":
       return {
         action: "try-auto",
@@ -96,24 +102,26 @@ export function buildRecoveryHint(
 /**
  * #18360: pick the terminalReason for the "every target failed" exit. A raw
  * upstream error string falls through to buildRecoveryHint's default "retry"
- * branch, which is wrong for durable failures, so two stable reasons are
- * promoted first. Quota keeps precedence (#10966). Authentication is promoted
- * only when a failure was actually observed and every recorded outcome is
- * auth; mixed or empty outcome lists keep the raw error.
+ * branch, which is wrong for durable failures. Quota keeps precedence (#10966).
+ * Promote authentication and model-not-found errors only when a failure was
+ * observed and every recorded outcome matches the corresponding reason.
  */
 export function resolveAllFailedTerminalReason(state: {
   observedFailure: boolean;
   allObservedFailuresQuota: boolean;
-  comboErrors: ReadonlyArray<{ kind: string }>;
+  comboErrors: ReadonlyArray<{ kind: string; status?: number; code?: string }>;
   lastError: string | null;
 }): string {
   if (state.observedFailure && state.allObservedFailuresQuota) return "quota_exhausted";
-  if (
-    state.observedFailure &&
-    state.comboErrors.length > 0 &&
-    state.comboErrors.every((entry) => entry.kind === "auth")
-  ) {
-    return "authentication_rejected";
+  if (state.observedFailure && state.comboErrors.length > 0) {
+    if (
+      state.comboErrors.every((entry) => entry.status === 404 && entry.code === "model_not_found")
+    ) {
+      return "model_not_found";
+    }
+    if (state.comboErrors.every((entry) => entry.kind === "auth")) {
+      return "authentication_rejected";
+    }
   }
   return state.lastError ?? "all_models_failed";
 }

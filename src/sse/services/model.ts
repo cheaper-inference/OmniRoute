@@ -23,6 +23,7 @@ import {
 } from "@omniroute/open-sse/services/model.ts";
 import { getLearnedReasoningEffortForModel } from "@omniroute/open-sse/services/learnedReasoningEffortCaps.ts";
 import { REGISTRY } from "@omniroute/open-sse/config/providerRegistry.ts";
+import { isUnverifiedCheaperInferenceBatchVariant } from "@omniroute/open-sse/config/providers/registry/cheaperinference/modelPolicy.ts";
 import { ANTIGRAVITY_MODEL_ALIASES } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
 import {
   claudeEffortLevelsFor,
@@ -549,9 +550,22 @@ async function lookupModelMeta(
     if (effort) metadata.resolvedThinkingEffort = effort;
     applyInferredTargetFormat(metadata, syncedMatch, registryMatch, providerId, resolvedModelId);
 
-    return { modelId: resolvedModelId, metadata, available };
+    return {
+      modelId: resolvedModelId,
+      metadata,
+      available:
+        available &&
+        !isUnverifiedCheaperInferenceBatchVariant(providerId, {
+          id: resolvedModelId,
+          supportedInApi: syncedMatch?.supportedInApi,
+        }),
+    };
   } catch {
-    return { modelId, metadata: {}, available: true };
+    return {
+      modelId,
+      metadata: {},
+      available: !isUnverifiedCheaperInferenceBatchVariant(providerId, { id: modelId }),
+    };
   }
 }
 
