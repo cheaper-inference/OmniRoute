@@ -105,20 +105,75 @@ export function auditDependencies({
   };
 }
 
+/** True when `path` is the package.json or package-lock.json of one of the audited roots. */
+export function isDependencyManifest(path, scopes = AUDIT_SCOPES) {
+  return scopes.some((scope) => {
+    const prefix = scope === "." ? "" : `${scope}/`;
+    return path === `${prefix}package.json` || path === `${prefix}package-lock.json`;
+  });
+}
+
+/**
+ * Whether high/critical findings block this run (owner decision, 2026-12-01). A pull request
+ * that does not touch a dependency manifest only gets a warning: advisories published against
+ * the existing tree are the release branch's to fix (the nightly Release-Green still blocks
+ * and opens base-red). Any other event, and a pull request whose changed files cannot be
+ * listed, stays blocking.
+ */
+export function resolveAuditBlocking({ env = process.env, changedFiles, scopes = AUDIT_SCOPES }) {
+  if (env.GITHUB_EVENT_NAME !== "pull_request")
+    return { blocking: true, reason: "not-a-pull-request" };
+  if (!Array.isArray(changedFiles)) return { blocking: true, reason: "changed-files-unknown" };
+  const manifests = changedFiles.filter((path) => isDependencyManifest(path, scopes));
+  return manifests.length > 0
+    ? { blocking: true, reason: "dependency-manifest-changed", manifests }
+    : { blocking: false, reason: "no-dependency-manifest-change" };
+}
+
+/** Files the pull request changes against its base, or null when git cannot tell. */
+export function listPullRequestChangedFiles({
+  env = process.env,
+  run = spawnSync,
+  root = process.cwd(),
+} = {}) {
+  const base = env.GITHUB_BASE_REF;
+  if (!base || !/^[\w./-]+$/.test(base)) return null;
+  const result = run("git", ["diff", "--name-only", `origin/${base}...HEAD`], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  if (result.error || result.status !== 0 || typeof result.stdout !== "string") return null;
+  return result.stdout.split("\n").filter(Boolean);
+}
+
+/** Process exit code: 2 incomplete, 1 blocking findings, 0 otherwise (warnings included). */
+export function auditExitCode(report, { blocking }) {
+  if (!report.complete) return 2;
+  if (report.ok) return 0;
+  return blocking ? 1 : 0;
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {
   const outputDir = resolve("_artifacts/dependency-audit");
+  const decision = resolveAuditBlocking({
+    changedFiles:
+      process.env.GITHUB_EVENT_NAME === "pull_request" ? listPullRequestChangedFiles() : undefined,
+  });
   const report = auditDependencies({ outputDir });
+  report.policy = { ...report.policy, blocking: decision.blocking, reason: decision.reason };
   mkdirSync(outputDir, { recursive: true });
   writeFileSync(join(outputDir, "summary.json"), JSON.stringify(report, null, 2) + "\n");
+  const level = decision.blocking ? "error" : "warning";
+  const mode = decision.blocking ? "blocking" : `warning only: ${decision.reason}`;
   for (const result of report.results) {
     console.log(
       `[audit:deps] ${result.scope}: ${result.state} ${result.counts ? JSON.stringify(result.counts) : result.reason}`
     );
     if (result.counts?.critical || result.counts?.high)
       console.log(
-        `::error::${result.scope}: ${result.counts.critical} critical, ${result.counts.high} high-severity advisory records (policy: blocking)`
+        `::${level}::${result.scope}: ${result.counts.critical} critical, ${result.counts.high} high-severity advisory records (policy: ${mode})`
       );
   }
   console.log(`dependencyAudit=${report.complete ? (report.ok ? "PASS" : "FAIL") : "INCOMPLETE"}`);
-  process.exitCode = !report.complete ? 2 : report.ok ? 0 : 1;
+  process.exitCode = auditExitCode(report, decision);
 }
