@@ -2,9 +2,8 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Button, Card, ModelSelectField, Toggle } from "@/shared/components";
+import { Button, Card, ModelSelectField, NumberInput, Toggle } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
-import { NumberField } from "./ResilienceFields";
 
 type TaskType =
   "coding" | "analysis" | "summarization" | "background" | "vision" | "creative" | "chat";
@@ -172,30 +171,6 @@ function TaskModelsSection({
   );
 }
 
-// Every save applies to live routing, so a number is saved when the field loses focus, never
-// per keystroke (typing "12" would save 1 first). Mount with key={saved} to reset the draft.
-function ThresholdField({
-  label,
-  saved,
-  onSave,
-}: {
-  label: string;
-  saved: number;
-  onSave: (minScore: number) => void;
-}) {
-  const [draft, setDraft] = useState(saved);
-  return (
-    <div
-      className="w-32"
-      onBlur={() => {
-        if (draft !== saved) onSave(draft);
-      }}
-    >
-      <NumberField label={label} value={draft} min={0} max={100} onChange={setDraft} />
-    </div>
-  );
-}
-
 // complexityRouting is replaced as a whole on update, so every save sends all three fields.
 function EscalationSection({
   complexity,
@@ -227,11 +202,17 @@ function EscalationSection({
           testId="task-routing-complexity-model"
           onChange={(model) => update({ model })}
         />
-        <ThresholdField
+        {/* Saved on blur or Enter, never per keystroke: typing "12" must not save 1 first. */}
+        <NumberInput
           key={complexity.minScore}
+          className="w-32"
           label={t("taskRoutingComplexityThreshold")}
-          saved={complexity.minScore}
-          onSave={(minScore) => update({ minScore })}
+          min={0}
+          max={100}
+          defaultValue={complexity.minScore}
+          onValueCommit={(minScore) => {
+            if (minScore !== null && minScore !== complexity.minScore) update({ minScore });
+          }}
         />
       </div>
       {!complexity.model && (

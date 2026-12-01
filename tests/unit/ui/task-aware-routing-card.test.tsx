@@ -12,6 +12,7 @@ import TaskAwareRoutingCard from "@/app/(dashboard)/dashboard/settings/component
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
+  useLocale: () => "en",
 }));
 
 const OPUS = "claude/claude-opus-5-5";
