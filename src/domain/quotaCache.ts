@@ -1310,6 +1310,23 @@ export function markAccountExhaustedFrom429(connectionId: string, provider: stri
 
 // ─── Background Refresh ─────────────────────────────────────────────────────
 
+/**
+ * Setup-token claude connection: no usage endpoint. The entry came from response
+ * headers; keep it only while the reading is fresh, otherwise stop weighing it.
+ * No-op for every other connection.
+ */
+function refreshClaudeHeaderQuotaEntry(entry: QuotaCacheEntry, providerSpecificData: unknown) {
+  if (entry.provider !== "claude" || !isClaudeHeaderQuotaConnection(providerSpecificData)) return;
+  const headerQuotas = toQuotaWindows(
+    getClaudeHeaderQuota(entry.connectionId, providerSpecificData)
+  ).quotas;
+  if (Object.keys(headerQuotas).length > 0) {
+    setQuotaCache(entry.connectionId, entry.provider, headerQuotas);
+  } else {
+    getState().cache.delete(entry.connectionId);
+  }
+}
+
 async function refreshEntry(entry: QuotaCacheEntry) {
   const { cache, refreshingSet } = getState();
   if (refreshingSet.has(entry.connectionId)) return;
@@ -1343,20 +1360,8 @@ async function refreshEntry(entry: QuotaCacheEntry) {
           ),
         true
       );
-    } else if (
-      entry.provider === "claude" &&
-      isClaudeHeaderQuotaConnection(connection.providerSpecificData)
-    ) {
-      // Setup-token connection: no usage endpoint. The entry came from response
-      // headers; keep it only while the reading is fresh, otherwise stop weighing it.
-      const headerQuotas = toQuotaWindows(
-        getClaudeHeaderQuota(entry.connectionId, connection.providerSpecificData)
-      ).quotas;
-      if (Object.keys(headerQuotas).length > 0) {
-        setQuotaCache(entry.connectionId, entry.provider, headerQuotas);
-      } else {
-        cache.delete(entry.connectionId);
-      }
+    } else {
+      refreshClaudeHeaderQuotaEntry(entry, connection.providerSpecificData);
     }
   } catch (err) {
     console.warn(
