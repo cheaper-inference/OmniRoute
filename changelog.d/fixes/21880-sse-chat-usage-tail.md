@@ -1,0 +1,1 @@
+- **fix(sse):** Preserve the end of OpenAI-compatible Chat Completions streams when the finish frame carries usage metadata and streaming PII sanitization is enabled. ([#21880](https://github.com/cheaper-inference/OmniRoute/pull/21880))
