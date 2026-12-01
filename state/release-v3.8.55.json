@@ -2,28 +2,7 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": {
-    "batchId": "b158",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b158-00564d2cebed",
-    "candidateSha": "00564d2cebed783959a6a099b446cb3d85dc3d6a",
-    "baseSha": "cc595e50e1186e5024cd33fe43d7a7ef8b4375dd",
-    "treeSha": "9e65f1a1257f487da43a528b247f2f90fd46c338",
-    "prs": [
-      {
-        "n": 21901,
-        "head": "f7f0a1f5fc8d2db4cf86d907265dcfa907ddd9c5",
-        "title": "fix(ci,deps): repair the release-v3.8.55 base reds (nightly Bun profile + critical audit advisories)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-01T21:28:47Z"
-      }
-    ],
-    "stage": "testing",
-    "startedAt": "2026-12-01T21:30:19.967Z",
-    "attempts": 0,
-    "bisect": null,
-    "lane": "base-repair"
-  },
+  "inFlight": null,
   "baseChecks": [
     {
       "baseSha": "cc595e50e1186e5024cd33fe43d7a7ef8b4375dd",
@@ -127,27 +106,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-11-29T22:09:44.670Z",
-      "type": "checks-green",
-      "batchId": "b105",
-      "prs": [
-        21483
-      ],
-      "sha": "9a5996ee4bd94de31fd2f2745d4fbb22cd75d2d7",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46316173902"
-    },
-    {
-      "at": "2026-11-29T22:09:58.997Z",
-      "type": "land-blessed",
-      "batchId": "b105",
-      "prs": [
-        21483
-      ],
-      "sha": "9a5996ee4bd94de31fd2f2745d4fbb22cd75d2d7",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46316173902"
-    },
     {
       "at": "2026-11-29T22:10:11.258Z",
       "type": "landed",
@@ -3292,8 +3250,30 @@
       "kind": "root",
       "lane": "base-repair",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46749303698"
+    },
+    {
+      "at": "2026-12-01T21:52:38.583Z",
+      "type": "checks-green",
+      "batchId": "b158",
+      "prs": [
+        21901
+      ],
+      "sha": "00564d2cebed783959a6a099b446cb3d85dc3d6a",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46753631067"
+    },
+    {
+      "at": "2026-12-01T21:52:41.566Z",
+      "type": "land-rejected",
+      "batchId": "b158",
+      "prs": [
+        21901
+      ],
+      "sha": "00564d2cebed783959a6a099b446cb3d85dc3d6a",
+      "detail": "batch changed before landing: #21901 head moved to 5b43770cc24e",
+      "held": false,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46753631067"
     }
   ],
-  "updatedAt": "2026-12-01T21:30:26.593Z",
+  "updatedAt": "2026-12-01T21:52:52.598Z",
   "batchWindow": 8
 }
