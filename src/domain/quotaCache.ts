@@ -734,6 +734,15 @@ function isQuotaFilterBypassed(
   return isCodexPaidCreditsEnabled(provider, providerSpecificData, requestedModel);
 }
 
+// Untagged Muse windows are advisory; windowless 429/credit marks remain authoritative.
+function hasUntrustedMuseWindows(entry: QuotaCacheEntry): boolean {
+  return (
+    entry.provider === "muse-code" &&
+    !entry.museConsoleAuthority &&
+    Object.keys(entry.quotas).length > 0
+  );
+}
+
 export function isQuotaExhaustedForRequest(
   connectionId: string,
   provider: string,
@@ -744,14 +753,7 @@ export function isQuotaExhaustedForRequest(
     return false;
   const entry = getQuotaCache(connectionId) || hydrateQuotaCacheFromSnapshots(connectionId);
   if (!entry) return false;
-  // Muse cached windows lack durable source provenance. Keep genuine windowless 429
-  // marks authoritative, but do not park accounts from untrusted historical windows.
-  if (
-    provider === "muse-code" &&
-    Object.keys(entry.quotas).length > 0 &&
-    !entry.museConsoleAuthority
-  )
-    return false;
+  if (hasUntrustedMuseWindows(entry)) return false;
 
   // Codex releases stale windows independently; another scope's reset cannot clear this one.
   if (provider === "codex") {
@@ -1097,7 +1099,7 @@ export function isAccountQuotaExhausted(connectionId: string): boolean {
   // #14359 — mirror of the request-time predicate: honour the healthy override.
   if (isQuotaHealthy(connectionId)) return false;
   const entry = getQuotaCache(connectionId) || hydrateQuotaCacheFromSnapshots(connectionId);
-  if (!entry) return false;
+  if (!entry || hasUntrustedMuseWindows(entry)) return false;
   if (entry.provider === "codex") return isCodexQuotaExhausted(connectionId, entry, null);
   if (!entry.exhausted) return false;
 
@@ -1136,8 +1138,7 @@ export function getQuotaWindowStatus(
 
   const window = resolveQuotaWindow(entry.quotas, windowName);
   if (!window) return null;
-  // Untagged Muse windows can be historical stream evidence, not a hard policy input.
-  if (entry.provider === "muse-code" && !entry.museConsoleAuthority) return null;
+  if (hasUntrustedMuseWindows(entry)) return null;
   const observedAt = window.observedAt ?? entry.fetchedAt;
   // Expired Codex evidence is unknown, not a healthy override or proof of a reset.
   if (
@@ -1233,6 +1234,7 @@ export function getQuotaWeightedRemainingPercent(
 ): number | null {
   const entry = getQuotaCache(connectionId) || hydrateQuotaCacheFromSnapshots(connectionId);
   if (!entry) return null;
+  if (hasUntrustedMuseWindows(entry)) return null;
   if (isAccountQuotaExhausted(connectionId)) return 0;
 
   const provider = entry.provider;

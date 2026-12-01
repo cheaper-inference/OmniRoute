@@ -887,3 +887,47 @@ test("overlapping stream and console keep per-snapshot provenance across a fresh
     q.__clearForTests();
   }
 });
+
+test("quota weighted selection treats untrusted Muse windows as unknown while preserving authoritative marks", async () => {
+  const q = await import("../../src/domain/quotaCache.ts");
+  const policy = await import("../../open-sse/services/quotaPreflight.ts");
+  const combo = await import("../../open-sse/services/combo/quotaStrategies.ts");
+  q.__clearForTests();
+  const c = await providers.createProviderConnection({
+    provider: "muse-code",
+    authType: "oauth",
+    name: "synthetic weighted",
+    accessToken: "synthetic",
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: {},
+  });
+  policy.registerQuotaFetcher("muse-code", async () => null);
+  const t = {
+    provider: "muse-code",
+    providerId: "muse-code",
+    modelStr: "muse-code/muse-spark-1.3-contributor",
+    executionKey: "synthetic",
+    connectionId: c.id,
+  };
+  const quotas = { weekly: { remainingPercentage: 0, resetAt: "2100-01-01T00:00:00Z" } };
+  const order = () => combo.orderTargetsByQuotaWeighted([t], "test", {}, {}, [c.id]);
+  q.setQuotaCache(c.id, "muse-code", quotas);
+  assert.equal(q.isAccountQuotaExhausted(c.id), false);
+  assert.equal(q.getQuotaWeightedRemainingPercent(c.id), null);
+  assert.equal((await order()).length, 1);
+  q.__clearForTests();
+  assert.equal((await order()).length, 1, "untrusted snapshot is not hard authority");
+  q.setQuotaCache(c.id, "muse-code", quotas, {}, { source: "console" });
+  assert.equal(q.isAccountQuotaExhausted(c.id), true);
+  assert.equal((await order()).length, 0);
+  q.__clearForTests();
+  assert.equal((await order()).length, 0, "trusted console hydration stays authoritative");
+  q.markAccountExhaustedFrom429(c.id, "muse-code");
+  assert.equal(q.isAccountQuotaExhausted(c.id), true);
+  assert.equal((await order()).length, 0);
+  q.setQuotaCache("synthetic-other-weight", "other", quotas);
+  assert.equal(q.isAccountQuotaExhausted("synthetic-other-weight"), true);
+  assert.equal(q.getQuotaWeightedRemainingPercent("synthetic-other-weight"), 0);
+  q.__clearForTests();
+});

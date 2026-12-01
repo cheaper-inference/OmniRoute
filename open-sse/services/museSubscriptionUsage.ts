@@ -9,9 +9,9 @@
  *          "weekly":{"used_percent":4,"resets_at":1794182400}}}
  *
  * `window` is the rolling session window (5 h), `weekly` the weekly allowance; `resets_at` is in
- * Unix seconds. This module reads that frame off the stream without altering it, keeps the latest
- * reading on the connection (`providerSpecificData.subscriptionUsage`), and turns a stored reading
- * into the `session` / `weekly` quota windows the usage page and quota routing already understand.
+ * Unix seconds. This module observes frames without altering the stream and stores successfully
+ * recorded readings on the connection (`providerSpecificData.subscriptionUsage`). Stream readings
+ * are advisory; observation and storage can be missed or finish out of order.
  */
 import { createHash } from "node:crypto";
 import { getRegisteredConnectionStore } from "../utils/registeredConnectionStore.ts";
@@ -28,12 +28,12 @@ export type MuseUsageWindow = {
   windowSeconds: number;
 };
 
-/** The latest subscription usage Meta reported for one connection. */
+/** A successfully parsed subscription usage report for one connection. */
 export type MuseSubscriptionUsage = {
   tierId?: string;
   window?: MuseUsageWindow;
   weekly?: MuseUsageWindow;
-  /** ISO timestamp of the stream that carried the reading. */
+  /** ISO timestamp when the observer parsed the report, not the stream start or provider time. */
   observedAt: string;
 };
 
