@@ -10,7 +10,14 @@
  */
 
 import { FREE_MODEL_BUDGETS } from "@omniroute/open-sse/config/freeModelCatalog";
-import { RadarFeedSchema, type RadarFeed, type RadarReferral } from "./feedSchema";
+import { FREE_CATALOG_CURATED_AT } from "@omniroute/open-sse/config/freeModelCatalog.data";
+import {
+  RadarFeedSchema,
+  type RadarFeed,
+  type RadarFeedPriceReference,
+  type RadarFeedRowSum,
+  type RadarReferral,
+} from "./feedSchema";
 import { RadarReferralsFeedSchema, type RadarReferralsFeed } from "./referralsFeedSchema";
 import {
   filterActiveRadarOffers,
@@ -27,6 +34,7 @@ import {
   getRadarOffersCache,
   getRadarIntelCache,
   getRadarReferralsCache,
+  getRadarSettings,
   type RadarLocalMergeState,
 } from "@/lib/db/radar";
 
@@ -37,7 +45,7 @@ import {
 export interface RadarCatalogResult {
   /** Merged catalog entries. */
   entries: MergedEntry[];
-  /** Feed metadata — null when falling back to baseline. */
+  /** Metadata for a valid cached feed, including one withheld because of its age. */
   meta: {
     version: string;
     /**
@@ -48,12 +56,16 @@ export interface RadarCatalogResult {
     generatedAt: string | null;
     tier: string;
     fetchedAt: string;
+    olderThanRelease: boolean;
+    rowSum: RadarFeedRowSum | null;
+    priceReference: RadarFeedPriceReference | null;
   } | null;
 }
 
 /** Injectable deps for testing. */
 export interface GetRadarCatalogDeps {
   getFlag?: (key: string) => boolean;
+  getSettings?: () => { optIn: boolean };
   getCache?: () => {
     version: string;
     generatedAt?: string | null;
@@ -62,6 +74,7 @@ export interface GetRadarCatalogDeps {
     fetchedAt: string;
   } | null;
   baseline?: MergedEntry[];
+  curatedAt?: string;
   localOverrides?: Map<string, Partial<MergedEntry>>;
   tombstones?: Set<string>;
   getLocalState?: () => RadarLocalMergeState;
@@ -101,16 +114,20 @@ export function baselineToMergedEntries(budgets: typeof FREE_MODEL_BUDGETS): Mer
  *
  * Falls back to the static baseline (no overlay) when:
  *  - The `RADAR_ENABLED` flag is off.
+ *  - The operator has not opted in.
  *  - There is no cached feed yet.
  *  - The cached payload fails defensive re-validation.
+ * A valid older feed also omits the overlay and keeps local overrides and tombstones.
  *
  * @param deps - Injectable dependencies for testing.
  */
 export function getRadarCatalog(deps: GetRadarCatalogDeps = {}): RadarCatalogResult {
   const {
     getFlag = isFeatureFlagEnabled,
+    getSettings = getRadarSettings,
     getCache: getCacheFn = getRadarCache,
     baseline: baselineInput,
+    curatedAt = FREE_CATALOG_CURATED_AT,
     localOverrides,
     tombstones,
     getLocalState: getLocalStateFn = getRadarLocalMergeState,
@@ -122,6 +139,10 @@ export function getRadarCatalog(deps: GetRadarCatalogDeps = {}): RadarCatalogRes
   // Flag gate
   const flagOn = getFlag("RADAR_ENABLED");
   if (!flagOn) {
+    return { entries: baseline, meta: null };
+  }
+
+  if (!getSettings().optIn) {
     return { entries: baseline, meta: null };
   }
 
@@ -143,10 +164,11 @@ export function getRadarCatalog(deps: GetRadarCatalogDeps = {}): RadarCatalogRes
   const persistedState =
     localOverrides === undefined || tombstones === undefined ? getLocalStateFn() : null;
 
-  // Apply overlay
+  const generatedAt = cache.generatedAt ?? null;
+  const olderThanRelease = generatedAt === null || generatedAt.slice(0, 10) < curatedAt;
   const entries = applyFeed({
     baseline,
-    feed: feed.models as FeedModel[],
+    feed: olderThanRelease ? [] : (feed.models as FeedModel[]),
     localOverrides: localOverrides ?? persistedState?.localOverrides ?? new Map(),
     tombstones: tombstones ?? persistedState?.tombstones ?? new Set(),
   });
@@ -155,35 +177,14 @@ export function getRadarCatalog(deps: GetRadarCatalogDeps = {}): RadarCatalogRes
     entries,
     meta: {
       version: cache.version,
-      generatedAt: cache.generatedAt ?? null,
+      generatedAt,
       tier: cache.tier,
       fetchedAt: cache.fetchedAt,
+      olderThanRelease,
+      rowSum: feed.totals.rowSum ?? null,
+      priceReference: feed.priceReference ?? null,
     },
   };
-}
-
-/** Injectable deps for `getCatalogWithoutOverlay`, same shape as the catalog resolver's. */
-export interface GetCatalogWithoutOverlayDeps {
-  baseline?: MergedEntry[];
-  getLocalState?: () => RadarLocalMergeState;
-}
-
-/**
- * The catalog with no feed applied: the shipped baseline seen through the
- * operator's own local Radar state (renames, disabled models, tombstones).
- *
- * This is the correct fallback when a cached feed exists but is too old to
- * serve. Recomputing from the raw baseline instead would drop that state, and
- * the totals honour it — `computeFreeModelTotals` treats `enabled: false` as
- * absent, and `applyFeed` skips tombstoned entries — so models the operator
- * removed would silently reappear in the published numbers.
- */
-export function getCatalogWithoutOverlay(deps: GetCatalogWithoutOverlayDeps = {}): MergedEntry[] {
-  const { baseline: baselineInput, getLocalState: getLocalStateFn = getRadarLocalMergeState } =
-    deps;
-  const baseline = baselineInput ?? baselineToMergedEntries(FREE_MODEL_BUDGETS);
-  const { localOverrides, tombstones } = getLocalStateFn();
-  return applyFeed({ baseline, feed: [], localOverrides, tombstones });
 }
 
 // ---------------------------------------------------------------------------
@@ -261,7 +262,7 @@ export function getDefaultReferralFor(
 
 export interface RadarOffersResult {
   offers: RadarOffer[];
-  meta: { version: string; tier: "live"; fetchedAt: string } | null;
+  meta: { version: string; tier: string; fetchedAt: string } | null;
 }
 
 export interface GetRadarOffersDeps {
@@ -277,7 +278,7 @@ export interface GetRadarOffersDeps {
 
 const EMPTY_OFFERS: RadarOffersResult = { offers: [], meta: null };
 
-/** Return only revalidated, unexpired offers from the local live cache. */
+/** Return only revalidated, unexpired offers from the local cache. */
 export function getRadarOffers(deps: GetRadarOffersDeps = {}): RadarOffersResult {
   const {
     getFlag = isFeatureFlagEnabled,
@@ -287,14 +288,14 @@ export function getRadarOffers(deps: GetRadarOffersDeps = {}): RadarOffersResult
   if (!getFlag("RADAR_ENABLED")) return EMPTY_OFFERS;
 
   const cache = getCacheFn();
-  if (!cache || cache.tier !== "live") return EMPTY_OFFERS;
+  if (!cache) return EMPTY_OFFERS;
 
   try {
     const feed = RadarOffersFeedSchema.parse(JSON.parse(cache.payload));
-    if (feed.version !== cache.version || feed.tier !== "live") return EMPTY_OFFERS;
+    if (feed.version !== cache.version) return EMPTY_OFFERS;
     return {
       offers: filterActiveRadarOffers(feed.offers, now()),
-      meta: { version: cache.version, tier: "live", fetchedAt: cache.fetchedAt },
+      meta: { version: cache.version, tier: cache.tier, fetchedAt: cache.fetchedAt },
     };
   } catch {
     return EMPTY_OFFERS;
@@ -305,9 +306,8 @@ export interface RadarIntelResult {
   intel: RadarIntelFeed | null;
   meta: {
     version: string;
-    tier: "live";
+    tier: string;
     fetchedAt: string;
-    supporterVerified: true;
   } | null;
 }
 
@@ -318,24 +318,21 @@ export interface GetRadarIntelDeps {
 
 const EMPTY_INTEL: RadarIntelResult = { intel: null, meta: null };
 
-/** Return only a defensively revalidated live Intel cache. */
+/** Return only a defensively revalidated Intel cache. */
 export function getRadarIntel(deps: GetRadarIntelDeps = {}): RadarIntelResult {
   const { getFlag = isFeatureFlagEnabled, getCache: getCacheFn = getRadarIntelCache } = deps;
   if (!getFlag("RADAR_ENABLED")) return EMPTY_INTEL;
   const cache = getCacheFn();
-  if (!cache || cache.tier !== "live" || !/^radar:[a-f0-9]{64}$/.test(cache.supporterIdentity)) {
-    return EMPTY_INTEL;
-  }
+  if (!cache) return EMPTY_INTEL;
   try {
     const feed = RadarIntelFeedSchema.parse(JSON.parse(cache.payload));
-    if (feed.version !== cache.version || feed.tier !== "live") return EMPTY_INTEL;
+    if (feed.version !== cache.version) return EMPTY_INTEL;
     return {
       intel: feed,
       meta: {
         version: cache.version,
-        tier: "live",
+        tier: cache.tier,
         fetchedAt: cache.fetchedAt,
-        supporterVerified: true,
       },
     };
   } catch {

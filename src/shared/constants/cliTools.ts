@@ -646,6 +646,11 @@ openclaude --provider openai
     acpSpawnable: false,
     baseUrlSupport: "full",
     defaultCommand: "jcode",
+    modelSelectionMode: "multiple",
+    guideSteps: [
+      { step: 1, title: "API Key", type: "apiKeySelector" },
+      { step: 2, title: "Select Model", type: "modelSelector" },
+    ],
   },
 
   /**

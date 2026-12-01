@@ -6,6 +6,21 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
   ...ainetcafeGateway,
   ...onomeoGateway,
   ...unificallyGateway,
+  uncloseai: {
+    id: "uncloseai",
+    alias: "unc",
+    name: "UncloseAI",
+    icon: "auto_awesome",
+    color: "#8B5CF6",
+    textIcon: "UN",
+    website: "https://uncloseai.com",
+    hasFree: false,
+    passthroughModels: true,
+    serviceKinds: ["llm"],
+    toolCalling: "emulated",
+    authHint:
+      "Use an existing UncloseAI API key. The public beta and new key registration are closed.",
+  },
   // 1min.ai (https://docs.1min.ai) — multi-model chat aggregator with its own
   // custom API (single `prompt` string + real SSE, not OpenAI-compatible).
   // OmniRoute's oneminai executor translates both directions.
@@ -66,8 +81,10 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     passthroughModels: true,
     website: "https://agentrouter.org",
     hasFree: true,
-    freeNote: "$200 free credits on signup - multi-model routing gateway",
-    apiHint: "Get $200 free credits at https://agentrouter.org/register — no credit card required.",
+    freeNote:
+      "Daily $25 check-in credit; sign-ups with an invite code get $50 more (checked 2026-11-23).",
+    apiHint:
+      "Sign up at https://agentrouter.org/register. Daily $25 check-in credit; sign-ups with an invite code get $50 more (checked 2026-11-23).",
   },
   unorouter: {
     id: "unorouter",
@@ -136,10 +153,10 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     passthroughModels: true,
     website: "https://requesty.ai",
     hasFree: true,
-    freeNote: "Free tier ~200 requests/day - multi-model routing gateway (300+ models)",
+    freeNote:
+      "200 requests a day for new organizations, shared across free models. Some free models train on prompts.",
     apiHint:
-      "Create an API key at https://app.requesty.ai, then paste it here as a Bearer token. " +
-      "OpenAI-compatible endpoint at https://router.requesty.ai/v1, with a live /v1/models catalog.",
+      "Create an API key at https://app.requesty.ai. Use https://router.requesty.ai/v1 and check the free model list for prompt-training flags.",
   },
   "zylo-api": {
     id: "zylo-api",
@@ -153,9 +170,9 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     website: "https://zyloai.net",
     hasFree: true,
     freeNote:
-      "Basic plan: 10 RPM, 7,200 requests/day and 200,000 tokens/day; limited to Basic text models.",
+      "Basic includes 200,000 tokens a day for free models. Basic and Mini share the limit. The terms restrict multi-account abuse.",
     apiHint:
-      "Create a free Zylo API key at https://zyloai.net, then use https://api.zyloai.net/v1 as the OpenAI-compatible base URL.",
+      "Create a Zylo API key at https://zyloai.net and use https://api.zyloai.net/v1 with a free Basic model.",
   },
   fastrouter: {
     id: "fastrouter",
@@ -169,7 +186,7 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     website: "https://fastrouter.ai",
     hasFree: true,
     freeNote:
-      "Models with the :free suffix allow 10 requests/day per organization and model; availability may change.",
+      "Models with the :free suffix allow 10 requests/day per organization and model and require a paid balance above $1; availability may change (checked 2026-11-23).",
     apiHint:
       "Create a FastRouter API key, then use https://api.fastrouter.ai/api/v1 as the OpenAI-compatible base URL.",
   },
@@ -440,9 +457,8 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "DX",
     passthroughModels: true,
     website: "https://www.dxnt.com",
-    hasFree: true,
-    freeNote:
-      "Free accounts are documented at 100 calls/day; the quota may increase through invitations and can vary by account.",
+    hasFree: false,
+    freeNote: "The ¥10 signup bonus exists, but no model accepts it today (checked 2026-11-23).",
     apiHint:
       "Create a DXNT API key, then use https://www.dxnt.com/v1 as the OpenAI-compatible base URL.",
   },
@@ -568,11 +584,13 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "NA",
     passthroughModels: true,
     website: "https://naga.ac",
-    hasFree: true,
+    hasFree: false,
     freeNote:
-      "Models marked :free are publicly listed, but no numeric quota is confirmed. Naga's policy warns that free-tier prompts and outputs may be collected or used for training.",
+      "Duplicate of the Naga.ac provider (same api.naga.ac endpoint); use Naga.ac instead (checked 2026-11-23).",
     apiHint:
       "Create a Naga AI Bearer key, then use https://api.naga.ac/v1 as the OpenAI-compatible base URL. Never send sensitive data to the free tier without accepting its training policy.",
+    deprecated: true,
+    deprecationReason: "Duplicate of naga-ac (same api.naga.ac endpoint)",
   },
   "chat-oripe": {
     id: "chat-oripe",
@@ -584,9 +602,8 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "CO",
     passthroughModels: true,
     website: "https://api.oriper.com",
-    hasFree: true,
-    freeNote:
-      "Official metadata advertises 2M tokens/month, but the public site and documentation were blocked during audit; treat the quota and brand mapping as unconfirmed.",
+    hasFree: false,
+    freeNote: "The API host returns HTTP 530; no free quota can be confirmed (checked 2026-11-23).",
     apiHint:
       "Use https://api.oriper.com/v1 only after confirming the provider's current documentation, terms and key issuance. No quota is guaranteed by this catalog.",
   },
@@ -635,11 +652,9 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     website: "https://dgrid.ai",
     hasFree: true,
     freeNote:
-      "DGrid Free Models Router: 10 requests/minute and 100 requests/day. " +
-      "A $5 lifetime top-up unlocks up to 20 requests/minute and 1,000 requests/day.",
+      "The free router allows 10 requests per minute and 100 requests a day. At least $5 in qualifying top-ups raises the daily limit to 1,000. The model can vary by request.",
     apiHint:
-      "Create a DGrid API key at https://dgrid.ai, then use https://api.dgrid.ai/v1 " +
-      "as the OpenAI-compatible base URL.",
+      "Create a DGrid API key at https://dgrid.ai and select dgridai/free at https://api.dgrid.ai/v1.",
   },
   qiniu: {
     id: "qiniu",
@@ -929,12 +944,12 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     color: "#6366F1",
     textIcon: "LM",
     website: "https://llm7.io",
-    hasFree: true,
-    freeNote: "No signup required - 2 req/s, 20 RPM, 100 req/hr free tier",
+    hasFree: false,
+    freeNote: "No official free quota published (checked 2026-11-23).",
     authHint:
       "Use any non-empty key (for example 'unused'). If older built-in models return model_unavailable, use Available Models → Import from /models or Auto-Sync; verified live model: gemini-3.1-flash-lite.",
     apiHint:
-      "Works without API key (use 'unused' as key). Get free token at token.llm7.io for higher limits.",
+      "OpenAI-compatible endpoint at https://api.llm7.io/v1. Get an API key at token.llm7.io; no official free quota is published (checked 2026-11-23).",
   },
   llamagate: {
     id: "llamagate",
@@ -954,11 +969,12 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     icon: "hub",
     color: "#10B981",
     textIcon: "GLB",
-    website: "https://opengateway.gitlawb.com",
-    hasFree: false,
+    website: "https://twigpine.com/opengateway",
+    hasFree: true,
     freeNote:
-      "Free MiMo (xiaomi/mimo-v2.5) revoked 2026-05 — Opengateway is now a pay-as-you-go credit gateway; no recurring free model.",
-    apiHint: "Get your API key from Gitlawb Opengateway dashboard.",
+      "At zero balance, MiMo V2.6 Pro allows 30 requests per 5-hour window, subject to a shared daily budget.",
+    apiHint:
+      "Create an OpenGateway key at https://twigpine.com/opengateway and use https://api.twigpine.com/v1 with xiaomi/mimo-v2.6-pro.",
   },
   "gitlawb-gmi": {
     id: "gitlawb-gmi",
@@ -1000,7 +1016,7 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
   },
   aimlapi: {
     id: "aimlapi",
-    serviceKinds: ["llm"],
+    serviceKinds: ["llm", "webSearch", "webFetch"],
     alias: "aiml",
     name: "AI/ML API",
     icon: "hub",
@@ -1169,11 +1185,10 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     color: "#3B82F6",
     textIcon: "BM",
     website: "https://www.bluesminds.com",
-    hasFree: true,
-    freeNote:
-      "Free daily pi credits — supports 200+ models including GPT-4o, GPT-4.1, Claude Sonnet 4.5, Gemini 2.0 Flash, DeepSeek V4, Qwen, Kimi K2",
+    hasFree: false,
+    freeNote: "No free credits; usage needs credit bought from the provider (checked 2026-11-23).",
     apiHint:
-      "Get your API key at https://www.bluesminds.com — OpenAI-compatible endpoint at https://api.bluesminds.com/v1 with free daily credits. VIP models (Claude Opus 4.5, Gemini 2.5 Pro) consume pi credits.",
+      "Get your API key at https://www.bluesminds.com. OpenAI-compatible endpoint at https://api.bluesminds.com/v1; usage needs purchased credit (checked 2026-11-23).",
   },
   "freemodel-dev": {
     id: "freemodel-dev",
@@ -1383,12 +1398,9 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "NV",
     passthroughModels: true,
     website: "https://api.navy",
-    hasFree: true,
-    freeNote:
-      "Free plan is one shared 150K tokens/day pool at 20 RPM. Each model carries a " +
-      "token multiplier, so heavier models drain the pool faster (grok-4 at 10x is ~15K real tokens/day).",
-    authHint:
-      "Create a free API key from the NavyAI dashboard, then paste it here as a Bearer token.",
+    hasFree: false,
+    freeNote: "No free quota could be confirmed on the official pages (checked 2026-11-23).",
+    authHint: "Create an API key from the NavyAI dashboard, then paste it here as a Bearer token.",
     apiHint:
       "OpenAI-compatible endpoint at https://api.navy/v1 with a live /v1/models catalog that exposes " +
       "per-model token_multiplier and premium flags. Upstream requires an explicit User-Agent header.",
@@ -1403,10 +1415,9 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "AN",
     passthroughModels: true,
     website: "https://ainative.studio",
-    hasFree: true,
-    freeNote: "Free tier ~10M tokens/month (claimed) across Qwen3, Llama 4, DeepSeek R1 and more.",
-    authHint:
-      "Create a free API key at ainative.studio (no card), then paste it here as a Bearer token.",
+    hasFree: false,
+    freeNote: "No free tier: the Hobbyist plan is $5/mo after a 3-day trial (checked 2026-11-23).",
+    authHint: "Create an API key at ainative.studio, then paste it here as a Bearer token.",
     apiHint:
       "OpenAI-compatible endpoint at https://api.ainative.studio/api/v1 with a public /models catalog (84 models). OmniRoute lists models via passthrough.",
   },
@@ -1421,9 +1432,10 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     passthroughModels: true,
     website: "https://www.aionlabs.ai",
     hasFree: true,
-    freeNote: "Free tier ~20k tokens/day across the Aion reasoning models.",
+    freeNote:
+      "Free tier ~20k tokens/day across the Aion reasoning models; activating it requires verifying a payment card, which is never charged (checked 2026-11-23).",
     authHint:
-      "Create a free API key at aionlabs.ai (no card), then paste it here as a Bearer token.",
+      "Create an API key at aionlabs.ai and verify a payment card on the Billing page to activate the free tier (the card is never charged), then paste it here as a Bearer token.",
     apiHint:
       "OpenAI-compatible endpoint at https://api.aionlabs.ai/v1 with a public /models catalog carrying context and pricing.",
   },
@@ -1439,10 +1451,10 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     website: "https://routeway.ai",
     hasFree: true,
     freeNote:
-      "Free models (:free suffix) at ~5 RPM / 200 RPD across Llama, Nemotron, Step and Laguna.",
+      "Free models share 200 requests a day. Routeway limits free use to development, testing and experimentation.",
     authHint: "Create a free API key at routeway.ai, then paste it here as a Bearer token.",
     apiHint:
-      "OpenAI-compatible endpoint at https://api.routeway.ai/v1 with a public /models catalog (236 models). Cloudflare fronts the API and requires a browser-style User-Agent.",
+      "Use https://api.routeway.ai/v1 with a model ID ending in :free from the live model list.",
   },
   nara: {
     id: "nara",
@@ -1454,13 +1466,12 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "NA",
     passthroughModels: true,
     website: "https://bynara.id",
-    hasFree: true,
-    freeNote:
-      "Free plan: one 7M tokens/day bucket per account (15 req/min) across the plan's 8 models; others need credit.",
+    hasFree: false,
+    freeNote: "The free plan lists no models; every model needs credit (checked 2026-11-23).",
     authHint:
-      "Create a free NaraRouter account, link your Telegram (required before /v1 answers), then paste the key here as a Bearer token.",
+      "Create a NaraRouter account, link your Telegram (required before /v1 answers), then paste the key here as a Bearer token.",
     apiHint:
-      "OpenAI-compatible endpoint at https://router.bynara.id/v1. Free-tier models are pinned; others need credit.",
+      "OpenAI-compatible endpoint at https://router.bynara.id/v1. Every model needs credit; the free plan lists none (checked 2026-11-23).",
   },
   xkiro: {
     id: "xkiro",
@@ -1506,9 +1517,11 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     docsUrl: "https://docs.naga.ac",
     hasFree: true,
     freeNote:
-      "Free models include Nemotron 3 Ultra (free) and Llama 3.3 70B Instruct (Free). Paid models require credits. Google/GitHub/Discord signup.",
+      "Free models share 100 requests a day across all keys. The model provider may retain requests.",
     passthroughModels: true,
     authHint: "Get API key at naga.ac — Google/GitHub/Discord signup available.",
+    apiHint:
+      "Use https://api.naga.ac/v1 with a chat model ID ending in :free from the live model list.",
   },
   "void-ai": {
     id: "void-ai",
@@ -1645,5 +1658,17 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     website: "https://gisoo.pro",
     apiHint:
       "Create an API key in your Gisoo account, then paste it here as a Bearer token. OpenAI-compatible base URL: https://gisoo.pro/api/v1. Prepaid credit; no free tier.",
+  },
+  atlascloud: {
+    id: "atlascloud",
+    alias: "ac",
+    name: "Atlas Cloud",
+    icon: "cloud_queue",
+    color: "#6D5EF5",
+    textIcon: "AC",
+    website: "https://www.atlascloud.ai",
+    apiKeyUrl: "https://www.atlascloud.ai/console/api-keys",
+    serviceKinds: ["llm"],
+    passthroughModels: true,
   },
 };

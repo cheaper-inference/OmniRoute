@@ -1,0 +1,1 @@
+- **feat(usage):** The token analytics card refreshes automatically while the page is open. (thanks @dwcahyo23)
