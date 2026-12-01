@@ -63,7 +63,10 @@
   },
   "parallel": {
     "prefixes": 3,
-    "stacked": 1
+    "stacked": 1,
+    "secondSignal": false,
+    "elimination": false,
+    "suspectFirst": false
   },
   "protectedPaths": [
     "**/AGENTS.md",
@@ -84,7 +87,10 @@
     ".github/actions/**",
     "scripts/merge-queue/**",
     "config/merge-queue/**",
-    ".mergify.yml"
+    ".mergify.yml",
+    "scripts/release/derived-refresh-*",
+    "config/quality/derived-paths/**",
+    "scripts/check/check-pr-derived-paths.mjs"
   ],
   "protectedSurfaceFromBase": true,
   "mode": "live",

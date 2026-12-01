@@ -3,7 +3,8 @@
 // `npm ci`), so the file is ALSO validated here with Zod, and both validators must agree on a
 // battery of mutated configs (differential test).
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { posix } from "node:path";
 import test from "node:test";
 import { z } from "zod";
 import {
@@ -14,7 +15,11 @@ import {
   loadConfig,
   validateConfig,
 } from "../../../scripts/merge-queue/config.mjs";
-import { APPROVAL_CONTEXTS, matchesGlob } from "../../../scripts/merge-queue/contracts.mjs";
+import {
+  APPROVAL_CONTEXTS,
+  isProtectedPath,
+  matchesGlob,
+} from "../../../scripts/merge-queue/contracts.mjs";
 
 const raw = JSON.parse(readFileSync(DEFAULT_CONFIG_PATH, "utf8"));
 
@@ -126,6 +131,9 @@ const ConfigSchema = z
       .strictObject({
         prefixes: z.number().int().min(1).max(4),
         stacked: z.number().int().min(1).max(4).optional(),
+        secondSignal: z.boolean().optional(),
+        elimination: z.boolean().optional(),
+        suspectFirst: z.boolean().optional(),
       })
       .optional(),
     mode: z.enum(["shadow", "live"]),
@@ -589,6 +597,57 @@ test("workflows and the queue's own code and config are protected surfaces", () 
   }
 });
 
+test("the derived-refresh autoland guards are protected surfaces", () => {
+  // These scripts and derived families decide what the robot can queue without human approval.
+  // Changing them requires the queue's second approval label.
+  const { protectedPaths } = loadConfig();
+  const releaseScripts = readdirSync("scripts/release")
+    .filter((name) => name.startsWith("derived-refresh-"))
+    .map((name) => `scripts/release/${name}`);
+  assert.ok(releaseScripts.length >= 3, "expected at least three derived-refresh release scripts");
+  for (const path of [
+    ...releaseScripts,
+    // The digits-only guard is currently inline. Its hypothetical separate module also matches.
+    "scripts/release/derived-refresh-digit-docs.mjs",
+    "config/quality/derived-paths/generated.json",
+    "config/quality/derived-paths/translation.json",
+    "config/quality/derived-paths/baselines.json",
+    "config/quality/derived-paths/new-family.json",
+    "config/quality/derived-paths/nested/new-family.json",
+    "scripts/check/check-pr-derived-paths.mjs",
+  ]) {
+    assert.equal(isProtectedPath(path, protectedPaths), true, path);
+  }
+  for (const path of [
+    "scripts/release/refresh-derived.mjs",
+    "scripts/release/reach-facts.mjs",
+    "scripts/release/reconcile-changelog.mjs",
+    "scripts/check/check-docs-counts-sync.mjs",
+    "config/quality/quality-baseline.json",
+    "tests/unit/derived-refresh-autoland.test.ts",
+    "scripts/release/nested/derived-refresh-x.mjs",
+  ]) {
+    assert.equal(isProtectedPath(path, protectedPaths), false, path);
+  }
+});
+
+test("the autoland guard imports only protected local modules or explicit exceptions", () => {
+  const autoland = "scripts/release/derived-refresh-autoland.mjs";
+  const source = readFileSync(autoland, "utf8");
+  const imports = [...source.matchAll(/ from "(\.{1,2}\/[^"\n]{1,200})";/g)];
+  const exceptions = new Set([
+    // Checks whether the CLI was invoked directly. It contains no autoland eligibility rules.
+    "scripts/lib/is-main-module.mjs",
+  ]);
+  const { protectedPaths } = loadConfig();
+  assert.ok(imports.length > 0, "expected autoland to import local modules");
+  for (const [, specifier] of imports) {
+    const path = posix.join(posix.dirname(autoland), specifier);
+    if (exceptions.has(path)) continue;
+    assert.equal(isProtectedPath(path, protectedPaths), true, path);
+  }
+});
+
 test("bases only matches exact release branches", () => {
   const config = loadConfig();
   assert.equal(isManagedBase(config, "release/v3.8.54"), true);
@@ -794,6 +853,13 @@ const MUTATIONS = {
   "parallel without prefixes": (c) => (c.parallel = {}),
   "parallel with an unknown key": (c) => (c.parallel = { prefixes: 2, stack: 2 }),
   "parallel not an object": (c) => (c.parallel = 3),
+  "valid: parallel secondSignal on": (c) => (c.parallel = { prefixes: 3, secondSignal: true }),
+  "valid: parallel secondSignal off": (c) => (c.parallel = { prefixes: 3, secondSignal: false }),
+  "parallel secondSignal not a boolean": (c) => (c.parallel = { prefixes: 3, secondSignal: "yes" }),
+  "valid: parallel elimination on": (c) => (c.parallel = { prefixes: 3, elimination: true }),
+  "valid: parallel suspectFirst on": (c) => (c.parallel = { prefixes: 3, suspectFirst: true }),
+  "parallel elimination not a boolean": (c) => (c.parallel = { prefixes: 3, elimination: 1 }),
+  "parallel suspectFirst not a boolean": (c) => (c.parallel = { prefixes: 3, suspectFirst: "on" }),
   "valid: zero wait and zero retries": (c) => {
     c.batch.maxWaitMinutes = 0;
     c.infraRetries = 0;

@@ -77,7 +77,7 @@ const LANE_KEYS = ["hotfixLabel", "baseRepairLabel"];
 /** Optional key of `lanes`: the most hotfix batches in a row (left out: no cap). */
 const LANE_CAP_KEY = "maxConsecutive";
 /** Keys of the optional `parallel` block (left out: one candidate in flight, serial halves). */
-const PARALLEL_KEYS = ["prefixes", "stacked"];
+const PARALLEL_KEYS = ["prefixes", "stacked", "secondSignal", "elimination", "suspectFirst"];
 /** Most candidates one chain of stacked batches holds (tick MAX_STACK_DEPTH). */
 const MAX_STACKED = 4;
 /** Most prefixes a parallel bisection round may hold (bisect.MAX_PARALLEL_PREFIXES). */
@@ -312,12 +312,20 @@ function validateLanes(raw, errors) {
  *                                             (state.laneStreak) a FIFO batch that can start goes
  *                                             before the next hotfix (tick startBatch); a base
  *                                             repair is neither held nor promoted
- * @property {{prefixes: number, stacked?: number}} [parallel] optional, absent by default (= prefixes 1): how
+ * @property {{prefixes: number, stacked?: number, secondSignal?: boolean, elimination?: boolean, suspectFirst?: boolean}} [parallel] optional, absent by default (= prefixes 1): how
  *                                             many cumulative prefixes of a known-red segment
  *                                             one bisection round tests at the same time (tick
  *                                             startRound), 1 to 4; 1 = serial halves.
  *                                             stacked (optional, default 1): candidates in
- *                                             flight as one chain (tick extendStack), 1 to 4
+ *                                             flight as one chain (tick extendStack), 1 to 4.
+ *                                             secondSignal (optional, default false): a round
+ *                                             marks a second culprit's range (M6b).
+ *                                             elimination (optional, default false): a PR left
+ *                                             alone in a red set proven by a deterministic red
+ *                                             is dequeued without a run (M6c).
+ *                                             suspectFirst (optional, default false): a known-red
+ *                                             range of 2-3 PRs tests the PRs the suspects do not
+ *                                             name first (M6c)
  * @property {"shadow"|"live"} mode
  * @property {number} [snapshotConcurrency]    optional, default 4 (pool.mjs), at most 10: labeled
  *                                             PRs the tick reads at once (1 = one at a time)
@@ -384,7 +392,13 @@ function validateReuse(raw, errors) {
  * from 1 (serial halves, the behaviour without the block) to MAX_PARALLEL_PREFIXES. Left out,
  * the key stays absent and the tick reads 1. `stacked` (optional, default 1) = how many
  * candidates may be in flight as one chain, each composed on the one below (tick extendStack),
- * from 1 (one candidate, as today) to MAX_STACKED; live merge-ff only.
+ * from 1 (one candidate, as today) to MAX_STACKED; live merge-ff only. `secondSignal` (optional
+ * boolean, default false) = a decided round also reads its larger red prefixes: a check one of them
+ * failed and the first red prefix passed marks a second culprit's range (bisect.secondSignal).
+ * `elimination` (optional boolean, default false) = a PR left alone in a red set whose red was
+ * deterministic and whose other PRs all landed green on that chain is dequeued without a run of
+ * its own (bisect.eliminates). `suspectFirst` (optional boolean, default false) = a known-red
+ * range of 2 or 3 PRs with one PR named by the suspects (M14) tests the other PRs first.
  */
 function validateParallel(raw, errors) {
   const parallel = raw.parallel;
@@ -399,6 +413,11 @@ function validateParallel(raw, errors) {
   positiveInt(parallel.prefixes, "parallel.prefixes", errors, { max: MAX_PARALLEL_PREFIXES });
   if (parallel.stacked !== undefined) {
     positiveInt(parallel.stacked, "parallel.stacked", errors, { max: MAX_STACKED });
+  }
+  for (const key of ["secondSignal", "elimination", "suspectFirst"]) {
+    if (parallel[key] !== undefined && typeof parallel[key] !== "boolean") {
+      errors.push(`parallel.${key}: expected boolean`);
+    }
   }
 }
 
