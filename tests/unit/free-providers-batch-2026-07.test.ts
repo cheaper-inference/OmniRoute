@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   FREE_MODEL_BUDGETS,
+  RETIRED_FREE_ROWS,
   computeFreeModelTotals,
 } from "@omniroute/open-sse/config/freeModelCatalog.ts";
 import { REGISTRY } from "@omniroute/open-sse/config/providerRegistry.ts";
@@ -31,29 +32,50 @@ test("routeway pins a browser User-Agent (Cloudflare rejects non-browser UAs wit
 });
 
 test("providers with no published token quota never inflate the headline", () => {
-  // ainative ("claimed"), aion (per-day request cap), sealion (RPM only),
-  // routeway (RPD): real free access, no verifiable monthly token figure.
-  for (const id of ["ainative", "aion", "sealion", "routeway"]) {
+  // AINative, Aion and SeaLion have no published quota eligible for these rows.
+  for (const id of ["ainative", "aion", "sealion"]) {
     const rows = byProvider(id);
     assert.ok(
       rows.every((m) => m.monthlyTokens === 0 && m.creditTokens === 0),
       `${id} has no published token quota — it must not carry invented numbers`
     );
-    assert.ok(rows.every((m) => m.freeType === "recurring-uncapped"));
+    assert.ok(
+      rows.every((m) => m.freeType === "recurring-uncapped" || m.freeType === "discontinued")
+    );
   }
   const totals = computeFreeModelTotals();
-  for (const id of ["ainative", "aion", "sealion", "routeway"]) {
-    assert.ok(totals.uncappedProviders.includes(id), `${id} must surface as uncapped`);
+  assert.ok(totals.uncappedProviders.includes("sealion"), "sealion must surface as uncapped");
+  // AINative became paid; Aion requires a verified card.
+  assert.ok(byProvider("ainative").every((m) => m.freeType === "discontinued"));
+  // https://api.routeway.ai/v1/models and https://docs.routeway.ai/getting-started/rate-limits.md
+  // (2026-11-27): eight discontinued ids and seven live ids at 200 requests/day.
+  const routeway = byProvider("routeway");
+  assert.equal(routeway.filter((row) => row.freeType === "discontinued").length, 8);
+  assert.equal(routeway.filter((row) => row.freeType === "recurring-daily").length, 7);
+  for (const row of routeway) {
+    assert.ok(row.freeType === "discontinued" || row.freeType === "recurring-daily");
+    assert.equal(row.monthlyTokens, row.freeType === "recurring-daily" ? 4_800_000 : 0);
+    assert.equal(row.creditTokens, 0);
   }
+  assert.ok(
+    byProvider("aion")
+      .filter((m) => m.freeType !== "discontinued")
+      .every((m) => m.gates?.includes("card"))
+  );
+  for (const id of ["ainative", "aion", "routeway"])
+    assert.ok(!totals.uncappedProviders.includes(id), `${id} has no uncapped offer`);
 });
 
-test("nara is a single shared 7M/day pool, counted once", () => {
+test("nara was a single shared 7M/day pool; its free plan now lists no models", () => {
   const rows = byProvider("nara");
   assert.ok(rows.length >= 1);
-  // 7M tokens/day shared across all plan models => 210M/month (re-audited 2026-09-02, GET /api/plans).
+  // 7M tokens/day shared across all plan models => 210M/month (2026-09-02); retired on 2026-11-23
+  // (GET /api/plans → "models":[]), so the pool's last quota lives in the ledger.
   assert.ok(rows.every((m) => m.poolKey === "nara-free"));
-  assert.ok(rows.every((m) => m.monthlyTokens === 210_000_000));
-  assert.ok(rows.every((m) => m.freeType === "recurring-daily"));
+  assert.ok(rows.every((m) => m.monthlyTokens === 0 && m.freeType === "discontinued"));
+  const ledger = RETIRED_FREE_ROWS.filter((r) => r.provider === "nara");
+  assert.equal(ledger.length, rows.length);
+  assert.ok(ledger.every((r) => r.lastListedMonthlyTokens === 210_000_000));
 });
 
 test("every catalog provider id still resolves to a canonical provider", () => {

@@ -1,5 +1,5 @@
 # ── Multi-stage Dockerfile for Native Bun Runtime (web-latest-bun) ───────────
-FROM oven/bun:1.4.4-slim AS base
+FROM oven/bun:1.4.5-slim AS base
 WORKDIR /app
 
 RUN apt-get update \
@@ -15,21 +15,36 @@ RUN apt-get update \
      curl \
   && rm -rf /var/lib/apt/lists/*
 
-# ── Builder stage (100% Bun Native Install & Build) ─────────────────────────
+# Install and verify the npm lockfile on the target platform before using Bun.
+FROM node:26.13.0-trixie-slim@sha256:5adad64f9a1fca2d51972caa65983634c8a774eb300d72b20f7f2a0f60368072 AS node-deps
+WORKDIR /app
+
+RUN npm install -g --ignore-scripts --no-audit --no-fund npm@11.15.0 \
+  && test "$(npm --version)" = 11.15.0 \
+  && npm --version
+
+COPY package.json package-lock.json .npmrc ./
+COPY open-sse/package.json ./open-sse/package.json
+COPY packages/browser-pool/package.json ./packages/browser-pool/package.json
+COPY packages/ui-kit/package.json ./packages/ui-kit/package.json
+
+RUN npm ci --include=optional --no-audit --no-fund --ignore-scripts
+
+COPY config/quality/npm-install-scripts.json ./config/quality/npm-install-scripts.json
+COPY scripts/check/check-install-scripts.mjs ./scripts/check/check-install-scripts.mjs
+COPY scripts/lib/is-main-module.mjs ./scripts/lib/is-main-module.mjs
+COPY scripts/build/buildToolRunner.mjs ./scripts/build/
+COPY scripts/ci/verify-ci-install.mjs scripts/ci/prepare-install-scripts.mjs scripts/ci/npm-cli-entry.mjs ./scripts/ci/
+RUN --network=none node scripts/ci/verify-ci-install.mjs \
+  && node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates \
+  && node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates --verify
+
+# ── Builder stage (Bun Native Build) ─────────────────────────────────────────
 FROM base AS builder
 WORKDIR /app
 
-# Cache dependency layer
-COPY package.json bun.lock* pnpm-workspace.yaml* ./
-COPY open-sse/package.json ./open-sse/package.json
-COPY packages/ ./packages/
-
-# Root postinstall helpers needed during bun install lifecycle
-COPY scripts/build/ ./scripts/build/
-COPY scripts/dev/sync-env.mjs ./scripts/dev/sync-env.mjs
-
-# Fast Bun native package install
-RUN bun install --include=optional --quiet
+# Transfer the root and workspace trees together, preserving npm's symlinks.
+COPY --from=node-deps /app/ ./
 
 # Next standalone traces only Playwright's index.js, index.mjs and package.json.
 # Runner-web needs the complete installer at the same lockfile version.

@@ -84,11 +84,11 @@ export const OAUTH_PROVIDERS = {
   },
   qoder: {
     id: "qoder",
-    serviceKinds: ["llm"],
+    serviceKinds: ["llm", "image"],
     alias: "if",
     name: "Qoder",
     authHint:
-      "PAT (pt-): requires local qodercli; plain chat only, no caller tools, buffered streaming and a 45-second chat limit. HTTP keys use DashScope; browser OAuth requires administrator configuration.",
+      "PAT (pt-): supports ImageGen via Qoder Cloud Agents. PAT chat requires local qodercli, with buffered streaming, no caller tools and a 45-second limit. HTTP keys use DashScope. Browser OAuth requires administrator configuration.",
     icon: "water_drop",
     color: "#6366F1",
     subscriptionRisk: true,
@@ -132,7 +132,9 @@ export const OAUTH_PROVIDERS = {
     color: "#FF9900",
     textIcon: "AQ",
     website: "https://aws.amazon.com/q/developer/",
-    hasFree: true,
+    hasFree: false,
+    freeNote:
+      "No new Free Tier sign-ups since 2026-05-15; the IDE plugins reach end of support on 2027-04-30 (checked 2026-11-23).",
     authHint:
       "Uses the same AWS Builder ID or imported refresh-token flow as Kiro, but keeps Amazon Q connections separate.",
   },

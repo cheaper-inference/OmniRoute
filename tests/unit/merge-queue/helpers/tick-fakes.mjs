@@ -18,7 +18,12 @@ import {
   STATE_BRANCH,
   commentMarker,
 } from "../../../../scripts/merge-queue/contracts.mjs";
-import { laneOf, prGatesReason, selectLane } from "../../../../scripts/merge-queue/eligibility.mjs";
+import {
+  laneOf,
+  parkedReason,
+  prGatesReason,
+  selectLane,
+} from "../../../../scripts/merge-queue/eligibility.mjs";
 import { createStateStore, gitBlobSha } from "../../../../scripts/merge-queue/state.mjs";
 import { runTick } from "../../../../scripts/merge-queue/tick.mjs";
 
@@ -33,6 +38,9 @@ export const FAILURE = Object.freeze({
   title: "widget renders its label",
 });
 export const FAILURE_KEY = "tests/unit/widget.test.ts widget renders its label";
+
+/** The step a failed job of the fake GitHub failed in, unless gh.failedSteps names others. */
+export const FAILED_STEP = "Run the job's own command";
 
 export function fakeSha(seed) {
   return createHash("sha1").update(String(seed)).digest("hex");
@@ -80,6 +88,7 @@ const WRITE_METHODS = [
   "deleteBranch",
   "dispatchWorkflow",
   "rerunFailedJobs",
+  "cancelWorkflowRun",
 ];
 
 /**
@@ -98,6 +107,11 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
     branches: new Map(),
     pulls: new Map(),
     files: new Map(),
+    /**
+     * head sha → what compareFiles answers for it ({files, truncated?}), or an Error it throws;
+     * a head without an entry answers 404 (no comparison)
+     */
+    compares: new Map(),
     timelines: new Map(),
     statuses: new Map(),
     /** commit SHAs the repository holds (getCommit answers 404 for any other) */
@@ -139,6 +153,20 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
     nonJobsListed: true,
     /** ids of check runs listed as jobs (job URL form) but without a runner, whatever they report */
     runnerless: new Set(),
+    /**
+     * check run id → the names of the steps of its job that concluded `failure`, as
+     * listWorkflowRunJobs reports them (`failedSteps`). A failed check run without an entry
+     * failed in one step of the job's own (FAILED_STEP).
+     */
+    failedSteps: new Map(),
+    /**
+     * job id → its log as readJobLogTail answers it (a string, or a function of the call's
+     * options {signal, timeoutMs, …} returning the answer, e.g. a promise that never settles); a
+     * job without an entry answers 404
+     */
+    jobLogs: new Map(),
+    /** `<ref>:<dir>` → the files listTreeFiles answers (none when absent) */
+    treeFiles: new Map(),
   };
 
   const write = (method, args) => {
@@ -175,14 +203,19 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
     async getPull(n) {
       read("getPull", [n]);
       const p = gh.pulls.get(n);
-      if (!p) throw new Error(`GET /pulls/${n} → 404`);
+      if (!p) {
+        throw Object.assign(new Error(`GET /pulls/${n} → 404`), {
+          name: "GitHubError",
+          status: 404,
+        });
+      }
       return {
         ...summary(p),
         state: p.state,
         merged: p.merged,
         mergeable: p.mergeable,
         mergeableState: "clean",
-        body: "",
+        body: p.body ?? "",
         changedFiles: (gh.files.get(n) ?? []).length,
       };
     },
@@ -194,6 +227,19 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
       read("listPullFileManifest", [n]);
       const files = copy(gh.files.get(n) ?? []);
       return { files, listed: files.length };
+    },
+    async compareFiles(base, head) {
+      read("compareFiles", [base, head]);
+      const answer = gh.compares.get(head);
+      if (answer instanceof Error) throw answer;
+      if (!answer) throw new Error(`GET /compare/${base}...${head} → 404`);
+      return {
+        files: copy(answer.files),
+        listed: answer.files.length,
+        truncated: Boolean(answer.truncated),
+        mergeBase: null,
+        baseSha: answer.baseSha ?? base,
+      };
     },
     async listIssueTimeline(n) {
       read("listIssueTimeline", [n]);
@@ -289,7 +335,8 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
      * is its check run's id; a job that ran has a runner, one never started (queued) or skipped
      * has none. A check run of gh.nonJobs is listed too (unless gh.nonJobsListed is false) in the
      * shape GitHub gives an API-created check run: `htmlUrl` …/runs/<id>, no runner. 404 for an
-     * unknown run.
+     * unknown run. `failedSteps`: gh.failedSteps for that check run, else FAILED_STEP for a
+     * failed one.
      */
     async listWorkflowRunJobs(runId) {
       read("listWorkflowRunJobs", [runId]);
@@ -319,6 +366,8 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
               ? `https://github.com/${REPOSITORY}/runs/${cr.id}`
               : `https://github.com/${REPOSITORY}/actions/runs/${runId}/job/${cr.id}`,
             runnerId: !forged && ran && !gh.runnerless.has(cr.id) ? 1_000_000_000 + cr.id : null,
+            failedSteps:
+              gh.failedSteps.get(cr.id) ?? (cr.conclusion === "failure" ? [FAILED_STEP] : []),
           });
         }
       }
@@ -353,8 +402,23 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
       write("mergePull", [n, opts]);
       return { merged: false, sha: null, status: 405, message: "not used by these tests" };
     },
-    async getFileContent(path, ref) {
-      read("getFileContent", [path, ref]);
+    async readJobLogTail(jobId, opts) {
+      read("readJobLogTail", [jobId, opts]);
+      if (!gh.jobLogs.has(jobId)) {
+        throw Object.assign(new Error(`GET /actions/jobs/${jobId}/logs → 404: Not Found`), {
+          name: "GitHubError",
+          status: 404,
+        });
+      }
+      const log = gh.jobLogs.get(jobId);
+      return typeof log === "function" ? log(opts) : log;
+    },
+    async listTreeFiles(dir, ref, opts) {
+      read("listTreeFiles", [dir, ref, opts]);
+      return copy(gh.treeFiles.get(`${ref}:${dir}`) ?? []);
+    },
+    async getFileContent(path, ref, opts) {
+      read("getFileContent", opts === undefined ? [path, ref] : [path, ref, opts]);
       const file = gh.contents.get(`${ref}:${path}`);
       return file ? { ...file } : null;
     },
@@ -407,6 +471,18 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
      * later, when the attempt concludes (h.rerunCi). With `gh.rerunHidden` the call is accepted and
      * the run still shows its completed attempt (the re-run has not started).
      */
+    /** Cancels a workflow run still in progress (it concludes "cancelled"); 409 once completed. */
+    async cancelWorkflowRun(runId) {
+      write("cancelWorkflowRun", [runId]);
+      const run = gh.workflowRuns.find((r) => r.id === runId);
+      if (!run || run.status === "completed") {
+        throw Object.assign(new Error(`POST /actions/runs/${runId}/cancel → 409`), {
+          name: "GitHubError",
+          status: 409,
+        });
+      }
+      Object.assign(run, { status: "completed", conclusion: "cancelled" });
+    },
     async rerunFailedJobs(runId) {
       write("rerunFailedJobs", [runId]);
       const run = gh.workflowRuns.find((r) => r.id === runId);
@@ -529,6 +605,12 @@ export function createWorld(gh, clock) {
     stacked: new Set(),
     /** PRs that fix a broken base: a composition holding one is green on a `brokenBases` SHA */
     repairs: new Set(),
+    /**
+     * The job a culprit breaks, by PR number: a composition reports one check run per job named
+     * here, failed when it holds a culprit of that job, passed otherwise ("Gate / CI" fails as
+     * usual). Empty: no such job is reported.
+     */
+    culpritChecks: new Map(),
     /** pairs of PRs that only fail together (an interaction across bisection segments) */
     interactions: [],
     /** PRs whose diff touches a protected surface (need the protected approval label) */
@@ -633,6 +715,8 @@ export function createFakeModules(world) {
       // "base-repair" lane; no action.
       const gates = prGatesReason(pr, ctx);
       if (gates) reasons.push(gates);
+      const parked = parkedReason(pr, ctx);
+      if (pr.labels.includes(label) && parked) reasons.push(parked);
       if (inFlight) reasons.push({ code: "in-flight", detail: "" });
       if (processed) reasons.push({ code: "shadow-processed", detail: "" });
       return {
@@ -708,11 +792,17 @@ export function createFakeModules(world) {
       git.addWithAncestry?.(baseSha);
       return { baseSha, heads };
     },
-    composeCandidate({ git, base, baseSha, prs, batchId, heads }) {
+    composeCandidate({ git, base, baseSha, prs, batchId, heads, trailerBaseSha = null }) {
       if (git.objects && !git.objects.has(baseSha)) {
         throw new Error(`compose: base ${baseSha} is not in the scratch repository`);
       }
-      world.composeCalls.push({ base, baseSha, prs: prs.map((p) => p.n), batchId });
+      world.composeCalls.push({
+        base,
+        baseSha,
+        prs: prs.map((p) => p.n),
+        batchId,
+        ...(trailerBaseSha ? { trailerBaseSha } : {}),
+      });
       const included = [];
       const excludedBatchConflict = [];
       const excludedBaseConflict = [];
@@ -745,6 +835,7 @@ export function createFakeModules(world) {
       const candidateSha = fakeSha(`${baseSha}|${batchId}|${included.map((p) => p.head)}`);
       world.compositions.set(candidateSha, {
         baseSha,
+        trailerBaseSha: trailerBaseSha ?? baseSha,
         prs: included.map((p) => p.n),
         heads: included.map((p) => p.head),
       });
@@ -807,9 +898,24 @@ export function createFakeModules(world) {
       const fail = (detail) => ({ ok: false, detail });
       if (!prs?.length) return fail("the batch names no pull request");
       if (git.objects && !git.objects.has(candidateSha)) return fail("candidate not local");
-      const composition = world.compositions.get(candidateSha);
-      if (!composition) return fail("not a composition");
-      if (composition.baseSha !== expectedBaseSha) return fail("composed on another base");
+      // The first-parent chain expectedBaseSha..candidateSha: one composition, or a stacked chain of
+      // them (each composed on the one below), every merge commit naming expectedBaseSha.
+      const links = [];
+      let below = candidateSha;
+      while (below !== expectedBaseSha) {
+        const link = world.compositions.get(below);
+        if (!link) return fail(links.length ? "composed on another base" : "not a composition");
+        if (links.length > 8) return fail("composed on another base");
+        links.unshift(link);
+        below = link.baseSha;
+      }
+      if (links.some((link) => (link.trailerBaseSha ?? link.baseSha) !== expectedBaseSha)) {
+        return fail("a merge commit names another Omni-Queue-Base");
+      }
+      const composition = {
+        prs: links.flatMap((link) => link.prs),
+        heads: links.flatMap((link) => link.heads),
+      };
       const named = prs.map((p) => `${p.n}@${p.head}`).join(",");
       const merged = composition.prs.map((n, i) => `${n}@${composition.heads[i]}`).join(",");
       if (named !== merged) return fail(`the candidate merges ${merged}, the batch says ${named}`);
@@ -896,6 +1002,22 @@ export const OWNER_IDENTITY = Object.freeze({
  * scenarios written before the re-run test what follows it, the classification of a red
  * candidate; with 1, each of their red ticks would first become a re-run tick (and one more tick
  * for the re-run's verdict). The re-run tests ask for it with `flakyReruns: 1`.
+ * config.deterministicChecks is [] here for the same reason (the shipped config lists jobs): the
+ * re-run scenarios name their failing jobs freely ("Lint"); tick-deterministic-red.test.mjs sets
+ * the list it tests on `h.config`. config.batch.windowFloor is batch.minSize here (the shipped
+ * config says 4), so the window scenarios still halve down to minSize; batch-window-floor.test.mjs
+ * sets the floor it tests on `h.config`. config.batch.onRed is "halve" here (the shipped config
+ * says "step"), so the window scenarios still halve; batch-window-on-red.test.mjs sets the rule
+ * it tests on `h.config`.
+ * config.lanes has no maxConsecutive here (the shipped
+ * config says 2), so the lane scenarios still start any number of hotfix batches in a row;
+ * tick-lane-cap.test.mjs sets the cap it tests on `h.config`.
+ * protectedSurfaceFromBase, confirmedRetryChecks, parallel and inFlightSnapshot are today's
+ * defaults here (false, [], one prefix and one candidate, "full"; the shipped config turns the
+ * first, the second, parallel.prefixes and the last on), so the scenarios written before them
+ * still read the PR's file list, re-run every red, bisect in halves and read every labeled PR;
+ * protected-surface-three-dot, tick-confirmed-retry, tick-parallel-round and
+ * tick-lean-inflight set the value they test on `h.config`.
  * @param {{mode?: "shadow"|"live", landing?: "merge-ff"|"squash-api", readOnly?: boolean,
  *          infraRetries?: number, actor?: "app"|"owner", landToken?: boolean,
  *          flakyReruns?: number, voice?: "app"|"owner", signing?: "none"|"ssh"}} [options]
@@ -932,6 +1054,16 @@ export function createHarness({
     },
     infraRetries,
     flakyReruns,
+    deterministicChecks: [],
+    batch: { ...base.batch, windowFloor: base.batch.minSize, onRed: "halve" },
+    lanes: {
+      hotfixLabel: base.lanes.hotfixLabel,
+      baseRepairLabel: base.lanes.baseRepairLabel,
+    },
+    protectedSurfaceFromBase: false,
+    confirmedRetryChecks: [],
+    parallel: { prefixes: 1, stacked: 1 },
+    inFlightSnapshot: "full",
   };
   /** A PR gate check run as github.listCheckRuns normalizes it. */
   const gateCheckRun = ({ id, name, state, suiteId, pull }) => {
@@ -1257,8 +1389,32 @@ export function createHarness({
           ...(headBranch ? { headBranch } : {}),
         };
       });
-      gh.checkRuns.set(sha, [...(gh.checkRuns.get(sha) ?? []), ...requiredRuns, ...hangRuns]);
-      const failed = [...requiredRuns, ...hangRuns].some((run) => RED.has(run.conclusion));
+      const composed = kind === "base-check" ? [] : world.compositions.get(sha).prs;
+      const jobNames = [...new Set(world.culpritChecks.values())].sort((a, b) =>
+        a.localeCompare(b)
+      );
+      const jobRuns = jobNames.map((name) => {
+        const id = world.runSeq++;
+        const failing = composed.some(
+          (n) => world.culprits.has(n) && world.culpritChecks.get(n) === name
+        );
+        return {
+          id,
+          name,
+          status: "completed",
+          conclusion: failing ? "failure" : "success",
+          startedAt: at,
+          completedAt: at,
+          htmlUrl: `https://github.com/${REPOSITORY}/actions/runs/1/job/${id}`,
+          appSlug: "github-actions",
+          output: { title: null, summary: null, text: null },
+          checkSuiteId,
+          ...(headBranch ? { headBranch } : {}),
+        };
+      });
+      const reported = [...requiredRuns, ...hangRuns, ...jobRuns];
+      gh.checkRuns.set(sha, [...(gh.checkRuns.get(sha) ?? []), ...reported]);
+      const failed = reported.some((run) => RED.has(run.conclusion));
       if (concluded) {
         workflowRun.conclusion = !failed
           ? "success"

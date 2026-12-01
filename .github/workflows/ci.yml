@@ -21,12 +21,20 @@ on:
     types: [checks_requested]
   workflow_dispatch:
 
-  # A description edit on a Mergify queue draft (Mergify writes its queue summary there, and
-  # the Blacksmith app appends its footer, ~4 edits in the first 30 s) gets its own group and
-  # skips the matrix: in the shared group it cancelled the candidate's real run, and Mergify
-  # dequeued the PR on the cancelled checks ("checks interrupted", #18853/#18858 on 2026-11-03).
+  # `edited` stays a trigger because a base change (a retarget, Hard Rule 21) arrives as
+  # `edited` with `changes.base`: that run validates the head on its new base, in the shared
+  # group, and cancels the stale run on the old base, like `synchronize`.
+  # A title/body edit (`changes.title` / `changes.body`, no `changes.base`) changes nothing to
+  # validate. Bots make several per PR (CodeRabbit summary, Blacksmith footer, Mergify queue
+  # summary), and in the shared group each one cancelled the real run on the same head
+  # (#18853/#18858 on 2026-11-03, #20142). Such a run gets a group of its own, skips every job,
+  # and its skipped gate never carries the required name: GitHub names a skipped job by its
+  # unevaluated `name:` expression, never `Gate / CI`, so the real run's verdict stays the
+  # newest check of that name (branch rules, Mergify, omni-queue; the run concludes `skipped`,
+  # and omni-queue lets such a run supersede nothing). An `edited` event whose `changes` names
+  # neither the base nor the title/body still runs everything.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}${{ (github.event_name == 'pull_request' && github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/') && github.event.pull_request.head.repo.id == github.event.repository.id) && format('-queue-edit-{0}', github.run_id) || '' }}
+  group: ${{ github.workflow }}-${{ github.ref }}${{ (github.event_name == 'pull_request' && github.event.action == 'edited' && !github.event.changes.base && (github.event.changes.body || github.event.changes.title)) && format('-metadata-edit-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 permissions:
@@ -47,7 +55,7 @@ env:
 jobs:
   changes:
     name: Change Classification
-    if: ${{ !(github.event_name == 'pull_request' && github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/') && github.event.pull_request.head.repo.id == github.event.repository.id) }}
+    if: ${{ !(github.event_name == 'pull_request' && github.event.action == 'edited' && !github.event.changes.base && (github.event.changes.body || github.event.changes.title)) }}
     runs-on: ubuntu-latest
     outputs:
       # Match the official Mergify App and both repository IDs from GitHub's
@@ -66,16 +74,23 @@ jobs:
       i18n: ${{ steps.classify.outputs.i18n }}
       workflow: ${{ steps.classify.outputs.workflow }}
       testsOnly: ${{ steps.classify.outputs.testsOnly }}
+      # The PR's merge commit touches the browser E2E surface (the interface, an entry every page
+      # goes through or the suite's own files, see touchesE2eSurface): test-e2e then runs on the
+      # PR itself (admission condition e2e-surface).
+      e2eSurface: ${{ steps.classify.outputs.e2eSurface }}
       # Exposure only (one-CI-policy step 1, RFC #8084): no job depends on it yet.
       domains: ${{ steps.classify.outputs.domains }}
       # omni-queue candidate base (the merge_group.base_sha of a push to omni-queue/**);
       # empty on every other event.
       candidateBase: ${{ steps.candidate.outputs.BASE_SHA }}
     steps:
+      # Shallow on purpose. Every other job waits for this one (`needs: changes`), and the
+      # full clone (fetch-depth: 0: every branch and tag) took ~150 s for ~1 s of work. The
+      # steps below fetch exactly the commits they compare against.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          fetch-depth: 0
+          fetch-depth: 1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           package-manager-cache: false
@@ -84,11 +99,39 @@ jobs:
         run: npm run check:gate-manifest
       # github.event.before is all zeros on a new omni-queue/** branch; the candidate names its
       # base in the Omni-Queue-Base trailer of its top merge commit (a base-check candidate is
-      # its own base). Fails closed when a batch candidate carries no valid base.
+      # its own base). Fails closed when a batch candidate carries no valid base. The base must
+      # be proven: on this shallow checkout the script walks the candidate's first-parent chain
+      # (one `git fetch --depth=1` per merge commit of the batch, never a PR branch) until it
+      # meets the base, then fetches the base commit itself. It fails closed otherwise.
       - name: Resolve the omni-queue candidate base
         id: candidate
         if: startsWith(github.ref, 'refs/heads/omni-queue/')
         run: node scripts/merge-queue/candidate-base.mjs >> "$GITHUB_OUTPUT"
+      # The check below reads the base tree with `git show`, and the shallow checkout holds only
+      # the tested commit. A candidate's base is already here (candidate-base.mjs fetched it);
+      # every other base is fetched alone (--depth=1). An empty or all-zero base (a manual
+      # dispatch, a brand-new branch) is not a commit: it is left to the check, which treats it
+      # as it always did. A real commit that cannot be fetched fails the job.
+      - name: Fetch the comparison base commit
+        env:
+          BASE_SHA: ${{ steps.candidate.outputs.BASE_SHA || github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: |
+          if [[ ! "$BASE_SHA" =~ ^[0-9a-f]{40}$ || "$BASE_SHA" =~ ^0+$ ]]; then
+            echo "No base commit to fetch."
+          elif git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            echo "Base commit $BASE_SHA is already in the checkout."
+          else
+            # Up to 3 attempts (waits of 2 s, then 5 s): every other job waits for this one, and a
+            # transient GitHub error must not fail it.
+            for attempt in 1 2 3; do
+              if git fetch --no-tags --depth=1 origin "$BASE_SHA"; then break; fi
+              if [ "$attempt" -eq 3 ]; then
+                echo "::error::git fetch of base commit $BASE_SHA failed after 3 attempts"
+                exit 1
+              fi
+              sleep "$((attempt * 3 - 1))"
+            done
+          fi
       - name: Validate recurring free catalog evidence
         env:
           BASE_SHA: ${{ steps.candidate.outputs.BASE_SHA || github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
@@ -121,13 +164,34 @@ jobs:
               echo "i18n=true"
               echo "workflow=true"
               echo "testsOnly=false"
+              echo "e2eSurface=true"
               echo "domains=build,catalog,cli,core,db,docs,i18n,provider,routing,tests,ui,workflow"
             } >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
-          git diff --name-only "$BASE_SHA" "$HEAD_SHA" > changed-files.txt
-          node scripts/quality/classify-pr-changes.mjs changed-files.txt >> "$GITHUB_OUTPUT"
+          # The shallow checkout holds the PR's merge commit only. The diff compares two trees,
+          # so the two commits are enough: no history between them is needed.
+          # Up to 3 attempts (waits of 2 s, then 5 s): every other job waits for this one, and a
+          # transient GitHub error must not fail it.
+          for attempt in 1 2 3; do
+            if git fetch --no-tags --depth=1 origin "$BASE_SHA" "$HEAD_SHA"; then break; fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::git fetch of the pull request base and head commits failed after 3 attempts"
+              exit 1
+            fi
+            sleep "$((attempt * 3 - 1))"
+          done
+          # --no-renames: with rename detection the diff lists only the destination, so
+          # `git mv src/lib/foo.ts docs/foo.ts` read as docs-only and skipped build and tests.
+          git diff --name-only --no-renames "$BASE_SHA" "$HEAD_SHA" > changed-files.txt
+          # e2eSurface alone reads what the PR changes on top of the base tip: the files of the
+          # merge commit this run checks out against its first parent (no event value, works on a
+          # shallow checkout). base.sha..head.sha also lists, reversed, what the base changed since
+          # the PR branched: #21344, 103 commits behind, listed 333 files against 8 and owed E2E
+          # for interface files it never touched. No list: e2eSurface fails closed to true.
+          node scripts/quality/pr-merge-files.mjs merge-files.txt || echo "::warning::No file list of the pull request merge commit: e2eSurface is true."
+          node scripts/quality/classify-pr-changes.mjs changed-files.txt --e2e-surface-from merge-files.txt >> "$GITHUB_OUTPUT"
 
   lint:
     name: Lint
@@ -155,6 +219,7 @@ jobs:
           node-version: ${{ env.CI_NODE_VERSION }}
       - uses: ./.github/actions/npm-ci-retry
         with:
+          install-scripts-profile: ci-bun-gates
           # PR acceleration is not release-candidate provenance.
           cache: ${{ github.event_name == 'pull_request' }}
       - run: npm run check:node-runtime
@@ -305,15 +370,17 @@ jobs:
     runs-on: ubuntu-latest
     # needs lint so eslint-results artifact is available (same inventory as the
     # blocking lint step). Allow lint failure so other ratchets still run.
-    needs: [changes, test-coverage, lint]
-    # Run even when test-coverage was SKIPPED/FAILED (e.g. a single flaky Coverage
-    # Shard breaks the shard→coverage→ratchet chain). The DETERMINISTIC ratchets
-    # (eslint / complexity / cognitive-complexity / duplication / codeql) do NOT need
-    # the coverage artifact and MUST still run so cycle drift is measured on the
-    # release PR — otherwise a flake silently skips the whole gate (incident: v3.8.36
-    # release PR #4854, where the drift cascade only surfaced post-merge in #5029).
-    # The coverage.* metrics degrade gracefully: the download is continue-on-error and
-    # the ratchet runs with --allow-missing, so absent coverage is skipped, not failed.
+    # No test-coverage in `needs`: this job judges every baseline metric EXCEPT coverage.*
+    # (`--except coverage.`). The coverage.* slice is judged by the Coverage job itself, right
+    # after it builds the merged report (`--only coverage.`, strict). Waiting ~70 min for
+    # Coverage only to read its summary kept these 4 minutes at the end of the critical path.
+    # The DETERMINISTIC ratchets (eslint / complexity / cognitive-complexity / duplication /
+    # codeql) therefore run whatever happens to the unit shards or to Coverage (failed,
+    # skipped, flaky), so cycle drift is always measured on the release PR (incident: v3.8.36
+    # release PR #4854, where a skipped gate let the drift cascade surface post-merge in
+    # #5029). tests/unit/build/quality-ratchet-coverage-split.test.mjs proves that the two
+    # jobs partition config/quality/quality-baseline.json.
+    needs: [changes, lint]
     # Path filter: code-only — pure docs/i18n PRs have nothing for these ratchets to guard.
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || ((github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true') && needs.changes.outputs.code == 'true' && (needs.lint.result == 'success' || needs.lint.result == 'failure'))) }}
     # security-events: read lets the CodeQL ratchet read open code-scanning alerts
@@ -331,6 +398,7 @@ jobs:
           node-version: ${{ env.CI_NODE_VERSION }}
       - uses: ./.github/actions/npm-ci-retry
         with:
+          install-scripts-profile: ci-bun-gates
           # PR acceleration is not release-candidate provenance.
           cache: ${{ github.event_name == 'pull_request' }}
       - name: Restore ESLint file cache
@@ -346,16 +414,6 @@ jobs:
           # stale per-file verdicts, which is exactly how 215 pre-existing errors stayed
           # invisible for a whole cycle. Exact key or a cold full lint (~13 min) — never a
           # partial cache from another configuration.
-      # Coverage mergeada (coverage-summary.json) p/ o ratchet de cobertura.
-      # continue-on-error: o artifact pode não existir se a job test-coverage foi
-      # SKIPPED (shard flaky). Nesse caso collect-metrics pula coverage.* (ausente sem
-      # erro) e o ratchet roda com --allow-missing — as métricas determinísticas
-      # (eslint/complexity/cognitive) seguem BLOQUEANTES.
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        continue-on-error: true
-        with:
-          name: coverage-report
-          path: coverage/
       # Prefer lint job's ESLint JSON (one inventory, two consumers).
       - name: Download ESLint results
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -366,21 +424,20 @@ jobs:
         env:
           ESLINT_RESULTS_JSON: .artifacts/eslint-results.json
       # Catraca: falha se qualquer métrica regredir vs quality-baseline.json (commitado).
-      # Hoje: contagem de warnings do ESLint. Fase 4 estende com cobertura (lida do
-      # coverage mergeado). Tamanho de arquivo e duplicação têm gates dedicados.
-      # --allow-missing: pula métricas do baseline ausentes do collect (coverage.* quando
-      # o artifact não veio) em vez de falhar — mantém os gates determinísticos ativos.
+      # Tamanho de arquivo e duplicação têm gates dedicados.
+      # --except coverage.: the coverage.* metrics are judged by the Coverage job (see the
+      # comment on `needs`), never here.
+      # --allow-missing: a baseline metric this job does not collect and that has no
+      # `dedicatedGate` flag (rtlPhysicalClasses, measured by check:rtl-ratchet) is skipped
+      # instead of failing.
       - name: Ratchet check
-        run: node scripts/quality/check-quality-ratchet.mjs --allow-missing --summary .artifacts/quality-ratchet.md
+        run: node scripts/quality/check-quality-ratchet.mjs --allow-missing --except coverage. --summary .artifacts/quality-ratchet.md
       # Fase 6A.5: require-tighten — BLOQUEANTE (promovido de advisory no fim do ciclo
       # v3.8.27). Falha quando uma métrica MELHOROU sem o baseline ter sido apertado no
-      # mesmo PR (força capturar ganhos permanentes). As métricas coverage.* carregam
-      # tightenSlack para o gap anti-flake (CI mergeado > baseline) não disparar falso-
-      # positivo. Verificado limpo (exit 0) no tip de release/v3.8.27 com a cobertura
-      # mergeada == baseline (ver a nota _require_tighten_flip_blocking em
-      # config/quality/quality-baseline.json).
+      # mesmo PR (força capturar ganhos permanentes). The coverage.* half of this check runs
+      # in the Coverage job.
       - name: Require-tighten (blocking)
-        run: node scripts/quality/check-quality-ratchet.mjs --allow-missing --require-tighten
+        run: node scripts/quality/check-quality-ratchet.mjs --allow-missing --except coverage. --require-tighten
       # Catraca de duplicação (jscpd@4 sobre src+open-sse). Roda neste job (paralelo)
       # para não pesar no caminho crítico do lint.
       - name: Duplication ratchet
@@ -1113,11 +1170,13 @@ jobs:
           tar -xzf next-build-artifact/e2e-build.tar.gz
       - name: Install Electron dependencies
         working-directory: electron
-        run: npm install --no-audit --no-fund
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify Electron install-script policy
+        run: node scripts/check/check-install-scripts.mjs --installed electron/package-lock.json
       - name: Pack Electron app
         if: runner.os == 'Linux'
         working-directory: electron
-        run: npm run pack
+        run: npm run pack -- --publish never
       # ADVISORY while the new Windows leg matures (repo convention, dast-smoke
       # precedent): its first-ever real run (2026-07-15, run 29457533565) died in
       # 0.7s with the error swallowed by pwsh — bash shell captures stderr and
@@ -1135,7 +1194,7 @@ jobs:
         run: xvfb-run -a npm run electron:smoke:packaged
 
   test-unit:
-    name: Unit Tests (${{ matrix.shard }}/8)
+    name: Unit Tests (${{ matrix.shard }}/16)
     # Same dynamic-runner rule as Build (own-origin only; fallback ubuntu-latest).
     # PINNED to hosted, deliberately not on the USE_VPS_RUNNER switch (gap 19). One variable
     # governed the build and the test jobs, which want OPPOSITE machines: the build needs the
@@ -1152,6 +1211,11 @@ jobs:
     # one day the mean was 19 min and the slowest 24; 19 of them (26%) ended within 3 min of
     # the limit. A shard whose steps had all passed (tests 19 min, raw coverage upload 4 min)
     # died as job-timeout `cancelled` (run 43651743993) and failed Gate / CI until a re-run.
+    # 35 on every event since the per-shard coverage merge decides (2026-11-29). The shard no
+    # longer uploads its raw coverage (2.6–2.8 GB, 15–26 s on the real runs) and merges it into a
+    # 25–29 MB partial instead (merge-shard 55–90 s), so a shard runs 40–70 s longer; the slowest
+    # shard measured with the merge inside took 27.8 min, about 7 min under the limit. The time
+    # comes back in Coverage (see its limit). nightly-release-green.yml mirrors this limit.
     timeout-minutes: 35
     # needs: changes (not build) — this job never downloads the next-build artifact;
     # gating it on Build only serialized ~20min of wall-clock for nothing. Jobs that
@@ -1163,7 +1227,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        # 16, not 8 (C9, 2026-11-29): the shards were the critical path of a candidate's CI
+        # (test steps of 11-21 min, then Coverage). Half the files per shard halves the test
+        # step; the fixed cost per job (checkout, setup, pack, merge) is ~4 min, so the 8 more
+        # jobs cost ~34 job-min per run. Node's round-robin deal stays: a duration-balanced deal
+        # was modelled at ~0.7 min better on the slowest shard, not worth a timings file.
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
     env:
       JWT_SECRET: ci-test-secret-with-sufficient-length-for-validation
       API_KEY_SECRET: ci-test-api-key-secret-long
@@ -1190,9 +1259,14 @@ jobs:
           cache: ${{ github.event_name == 'pull_request' }}
       # QW-d (plano mestre): fonte única — o MESMO npm script dos runs locais (adiciona o
       # setupPolyfill que o comando inline omitia; o glob canônico vive só no package.json).
-      # D3 (plano mestre): a coverage é coletada NESTE mesmo run (c8/NODE_V8_COVERAGE propaga
+      # D3 (plano mestre): a coverage é coletada NESTE mesmo run (NODE_V8_COVERAGE propaga
       # aos filhos através do npm) — elimina a matrix Coverage Shard ×8, que re-executava a
       # suíte inteira só para medir o gate. Padrão usado pelo CI do próprio nodejs/node.
+      # No `c8` wrapper around the suite: all it did for the tests was export
+      # NODE_V8_COVERAGE, and once they ended it rendered a per-shard JSON report that no
+      # step reads. The step sets the variable itself, on the test command only — the helper
+      # `node` calls before it must not write raw files of their own. Packaging reads that
+      # same raw directory; the one report is rendered by the Coverage job from all shards.
       # Heap: os shards rodam sob instrumentacao de cobertura do V8, que retem muito
       # mais memoria que a suite crua. Com o teto antigo de 4096 MB os shards passaram
       # a abortar com SIGABRT (exit 134, "Ineffective mark-compacts near heap limit")
@@ -1201,42 +1275,67 @@ jobs:
       # teste sem ser. O teto vive em `test:unit:ci:shard` (package.json) e agora
       # acompanha os 8192 MB ja usados pelas variantes nao-shardadas; os runners
       # GitHub-hosted tem 16 GB.
-      - name: Unit tests (shard ${{ matrix.shard }}/8) with V8 coverage
+      - name: Unit tests (shard ${{ matrix.shard }}/16) with V8 coverage
         env:
-          TEST_SHARD: ${{ matrix.shard }}/8
+          TEST_SHARD: ${{ matrix.shard }}/16
           TMPDIR: ${{ runner.temp }}/v8-tsx-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
-          # NODE_OPTIONS (nao so o flag em test:unit:ci:shard) porque quem estoura o
-          # heap e o processo `c8` que embrulha a suite — ele agrega ~577 MB de JSON
-          # de cobertura bruta. Subir o teto so no node filho deixa o pai no default
-          # do V8 (~4 GB) e o OOM continua igual, em ~4083 MB. Mesmo padrao ja usado
-          # pelo job de merge de cobertura mais abaixo.
+          # Raised for the `c8` process that used to wrap the suite: it merged ~577 MB of
+          # raw coverage JSON for its report and hit the V8 default heap (~4 GB, OOM at
+          # ~4083 MB). That wrapper is gone. The value stays as it was: every Node process
+          # of the step inherits it, and the script appends the --import preloads to it.
           NODE_OPTIONS: --max-old-space-size=8192
+          # An omni-queue candidate runs the unit test files that failed once more, in this
+          # step (scripts/ci/run-tests-with-retry.mjs, called by the npm script). That second
+          # run is evidence for the merge queue, never a pardon: the step exits with the first
+          # run's code, a failed shard stays failed, and only the queue's re-run of the whole
+          # job on a clean runner can turn the candidate green. The annotations say what the
+          # second run showed: "Test failed twice" (the same test failed again), "Test passed
+          # on retry" (a flaky test, or two files that interfere), "Test retry inconclusive",
+          # "Test retry skipped". The second run is stopped after the budget below, in
+          # seconds, so that it cannot take the shard past the job's timeout.
+          # Not on a pull request: nothing reads that evidence there.
+          OMNI_TEST_RETRY: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/omni-queue/') && '1' || '0' }}
+          OMNI_TEST_RETRY_BUDGET_SECONDS: "180"
         run: |
           trap 'status=$?; { df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP"; du -sh coverage-shard; } || :; exit "$status"' EXIT
-          rm -rf coverage-shard coverage-shard-report
+          rm -rf coverage-shard
+          mkdir -p coverage-shard
           # Capture the transforms this producer actually executes; a reused or
           # shared TSX cache cannot establish generated-layout provenance.
           node scripts/ci/prepare-v8-coverage.mjs init-cache "$TMPDIR" "$TEST_SHARD" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_WORKSPACE"
           V8_CACHE_PRELOAD="$(node -p 'require("node:url").pathToFileURL(process.argv[1]).href' "$GITHUB_WORKSPACE/scripts/ci/atomic-tsx-cache.mjs")"
           V8_NATIVE_PRELOAD="$(node -p 'require("node:url").pathToFileURL(process.argv[1]).href' "$GITHUB_WORKSPACE/scripts/ci/native-worker-v8-layout.mjs")"
+          NODE_V8_COVERAGE="$GITHUB_WORKSPACE/coverage-shard" \
           OMNIROUTE_CI_SYNC_TSX_CACHE="$TMPDIR" NODE_OPTIONS="$NODE_OPTIONS --import=$V8_CACHE_PRELOAD --import=$V8_NATIVE_PRELOAD" \
-          npx c8 --merge-async \
-            --temp-directory=coverage-shard \
-            --reports-dir=coverage-shard-report \
-            --reporter=json \
-            --exclude=tests/** \
-            --exclude=**/*.test.* \
-            npm run test:unit:ci:shard
+          npm run test:unit:ci:shard
       - name: Package successful shard coverage
         env:
-          TEST_SHARD: ${{ matrix.shard }}/8
+          TEST_SHARD: ${{ matrix.shard }}/16
           TMPDIR: ${{ runner.temp }}/v8-tsx-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
         run: node scripts/ci/prepare-v8-coverage.mjs pack coverage-shard coverage-shard-upload "$TEST_SHARD" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_WORKSPACE" "$TMPDIR"
-      - name: Upload complete shard coverage
+      # The shard folds the artifact it has just sealed into one partial aggregate, with the
+      # admission, the verification and the fold "prepare" runs on raw inputs
+      # (prepare-v8-coverage.mjs merge-shard), and uploads that partial; the Coverage job folds
+      # the 16 partials into the report that decides (docs/architecture/QUALITY_GATES.md,
+      # "Unit coverage: merged per shard"). Every event runs both steps and both decide: a shard
+      # whose partial is not uploaded fails, and Coverage does not run. A green shard no longer
+      # uploads its raw coverage; a red one keeps it (next step). The partial keeps the default
+      # retention of the raw artifact it replaces, so a rerun of Coverage can still read it.
+      - name: Merge shard coverage into a partial
+        # Its own ceiling (measured 55–90 s): a hung merge fails this step, so the failure()
+        # fallback below still keeps the raw files. Run into the job limit, the job would end
+        # cancelled and the fallback would not run.
+        timeout-minutes: 6
+        env:
+          TEST_SHARD: ${{ matrix.shard }}/16
+          # The heap the Coverage job gives the fold of the partials.
+          NODE_OPTIONS: --max-old-space-size=8192
+        run: node scripts/ci/prepare-v8-coverage.mjs merge-shard coverage-shard-upload coverage-partial-upload "$TEST_SHARD" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_WORKSPACE"
+      - name: Upload shard partial coverage
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: coverage-shard-${{ github.run_attempt }}-${{ matrix.shard }}
-          path: coverage-shard-upload/
+          name: coverage-partial-${{ github.run_attempt }}-${{ matrix.shard }}
+          path: coverage-partial-upload/
           compression-level: 0
           if-no-files-found: error
       - name: Preserve raw coverage from failed shards
@@ -1271,17 +1370,14 @@ jobs:
           node-version: ${{ env.CI_NODE_VERSION }}
       - uses: ./.github/actions/npm-ci-retry
         with:
+          install-scripts-profile: ci-bun-gates
           # PR acceleration is not release-candidate provenance.
           cache: ${{ github.event_name == 'pull_request' }}
-      - name: Install Bun (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          powershell -c "iwr bun.sh/install.ps1 -useb | iex"
-          echo "$env:USERPROFILE\.bun\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
-      - name: Install Bun (non-Windows)
-        if: runner.os != 'Windows'
-        run: npm install -g bun
+      # #21014: npm-ci-retry above already provisions the exact lockfile-pinned
+      # bun@1.4.2 binary via @oven/bun-* optionalDependencies (AGENTS.md:348) —
+      # never execute remote install scripts or unpinned global installs.
+      - name: Verify lockfile-pinned Bun binary
+        run: npx --no-install bun --version
       - run: npm run test:bun:db
 
   test-vitest:
@@ -1367,6 +1463,10 @@ jobs:
     # 60, not 45 (2026-11-14): grown into again. Two PRs of one day died at exactly 45 min as
     # job-timeout `cancelled` (runs 43619286507, 43625515181); the re-run that passed took
     # 39m45s.
+    # The history above is of the raw fold. Since 2026-11-29 the job folds the shard
+    # partials instead: the raw download (126–259 s), the `prepare` fold inside Merge + report +
+    # gate (711–764 s for the whole step) and the disk cleanup (52–147 s) are gone, and combine
+    # took 26–29 s on the two real runs. The limits stay until the new job time is measured.
     timeout-minutes: ${{ startsWith(github.ref, 'refs/heads/omni-queue/') && 75 || 60 }}
     needs: test-unit
     if: ${{ !cancelled() && needs.test-unit.result == 'success' }}
@@ -1374,14 +1474,10 @@ jobs:
       JWT_SECRET: ci-test-secret-with-sufficient-length-for-validation
       API_KEY_SECRET: ci-test-api-key-secret-long
     steps:
-      # Same disk exhaustion as the unit shards: merging the 8 raw shard JSONs filled the
-      # hosted runner disk on 2026-11-03 (job 125909618697, "No space left on device").
-      - name: Free hosted runner disk
-        if: ${{ runner.environment == 'github-hosted' }}
-        run: |
-          df -h /
-          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
-          df -h /
+      # No disk cleanup: it existed for the eight raw shard artifacts (21.8 GB packed on run
+      # 46251359087; "No space left on device" on 2026-11-03, job 125909618697) and took
+      # 52–147 s. The job now downloads the partials (211 MB for eight) and writes one aggregate
+      # (225 MB); a hosted runner had 87 GB free before the cleanup ran (job 141123536004).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
@@ -1399,16 +1495,19 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           mkdir -p coverage
-          node scripts/ci/select-v8-coverage.mjs coverage/coverage-selection.json 8
+          node scripts/ci/select-v8-coverage.mjs coverage/coverage-selection.json 16 partial
+      # The partial of each shard's chosen attempt, by artifact id: nothing else is downloaded.
       - name: Download all shard coverage
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           artifact-ids: ${{ steps.coverage_selection.outputs.artifact_ids }}
-          path: coverage-shards/
+          path: coverage-partials/
           merge-multiple: false
       - name: Merge + report + gate
-        # Verify and merge each raw report in order without storing a second
-        # raw copy. c8 reads the aggregate for source mapping and reporting.
+        # Verify the 16 partials and fold them, shard by shard, into the one aggregate c8
+        # reads for source mapping and reporting (prepare-v8-coverage.mjs combine). Fails closed:
+        # a partial missing, of another attempt, run or candidate, altered, or whose statement
+        # disagrees with the sealed raw manifest it carries stops the job before c8 runs.
         # lcov on a PR only when SonarQube runs (#20725). #18336 (2026-10-26) dropped it on
         # pull_request because its only PR consumer was the informational Codecov upload while
         # SonarQube was off; once vars.SONARQUBE_ENABLED came back the `sonarqube` job scanned
@@ -1416,6 +1515,8 @@ jobs:
         # Sonar the PR gate still only needs the json/text summaries, so lcov stays skipped.
         env:
           NODE_OPTIONS: --max-old-space-size=8192
+          # Serial: a partial is as large as a whole shard's aggregate, one in memory at a time.
+          V8_PREPARE_WORKERS: "1"
           EVENT_NAME: ${{ github.event_name }}
           SONARQUBE_ENABLED: ${{ vars.SONARQUBE_ENABLED }}
           RUN_HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
@@ -1426,8 +1527,8 @@ jobs:
           fi
           mkdir -p coverage
           # Retained producers keep their original attempts. The receipt binds all
-          # eight job/artifact identities and the aggregate sent to c8.
-          node scripts/ci/prepare-v8-coverage.mjs prepare coverage-shards coverage-shards-verified 8 "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_WORKSPACE" coverage/coverage-selection.json "$RUN_HEAD_SHA" "$GITHUB_REPOSITORY" > coverage/coverage-preparation.json
+          # 16 job/artifact identities and the aggregate sent to c8.
+          node scripts/ci/prepare-v8-coverage.mjs combine coverage-partials coverage-partials-verified 16 "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_WORKSPACE" coverage/coverage-selection.json "$RUN_HEAD_SHA" "$GITHUB_REPOSITORY" > coverage/coverage-preparation.json
           cat coverage/coverage-preparation.json
           # Gate aligned to the project's local coverage bar: `npm run test:coverage`
           # gates at 60/60/60/60, so CI must match it (the previous CI floor of 40
@@ -1436,7 +1537,7 @@ jobs:
           # coverage ratchet (quality-baseline.json) layers "must not drop vs baseline"
           # on top of this floor.
           npx c8 report \
-            --temp-directory coverage-shards-verified \
+            --temp-directory coverage-partials-verified \
             --reports-dir coverage \
             --merge-async \
             --reporter=text-summary \
@@ -1447,6 +1548,31 @@ jobs:
             --check-coverage \
             --statements 60 --lines 60 --functions 60 --branches 60
           node scripts/ci/prepare-v8-coverage.mjs verify-report coverage
+      # Coverage ratchet: the coverage.* metrics of config/quality/quality-baseline.json, judged
+      # here, on the report this job has just built, instead of in the Quality Ratchet job
+      # (which waited for this whole job only to read coverage-summary.json, at the end of the
+      # critical path). The three steps run only when the report step passed.
+      # --only coverage.: collect reads coverage/coverage-summary.json and nothing else (no
+      # ESLint walk, no lint artifact: this job does not depend on Lint). The other metrics are
+      # judged by Quality Ratchet with `--except coverage.`.
+      # FAIL CLOSED: no --allow-missing here. A coverage metric of the baseline that the report
+      # does not carry fails the step.
+      - name: Collect coverage metrics
+        run: node scripts/quality/collect-metrics.mjs --only coverage.
+      - name: Coverage ratchet
+        run: node scripts/quality/check-quality-ratchet.mjs --only coverage. --summary coverage/coverage-ratchet.md
+      # Same rule as "Require-tighten (blocking)" of Quality Ratchet, for the coverage.* slice.
+      # The coverage.* metrics carry tightenSlack so the anti-flake gap (merged CI coverage >
+      # baseline) is not a false positive (note _require_tighten_flip_blocking in
+      # config/quality/quality-baseline.json).
+      - name: Coverage require-tighten (blocking)
+        run: node scripts/quality/check-quality-ratchet.mjs --only coverage. --require-tighten
+      - name: Append coverage ratchet summary
+        if: always()
+        run: |
+          if [ -f coverage/coverage-ratchet.md ]; then
+            cat coverage/coverage-ratchet.md >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Build coverage summary
         if: always()
         run: |
@@ -1483,9 +1609,10 @@ jobs:
         with:
           files: coverage/lcov.info
           # `files` does not stop the uploader from also searching the workspace: on the
-          # v3.8.53 release push (run 42180292091) it found the 22207 per-shard JSON files
-          # under coverage-shards/, hit the 5-minute ceiling and never uploaded anything,
-          # while continue-on-error kept the step green. lcov.info is the only report.
+          # v3.8.53 release push (run 42180292091) it found the 22207 raw shard JSON files the
+          # job downloaded then (it downloads partials now), hit the 5-minute ceiling and never
+          # uploaded anything, while continue-on-error kept the step green. lcov.info is the
+          # only report.
           disable_search: true
           token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: false
@@ -1502,6 +1629,7 @@ jobs:
             coverage/lcov.info
           if-no-files-found: warn
 
+  # Reported by CI Dashboard independently of the admission verdict.
   sonarqube:
     name: SonarQube
     runs-on: ubuntu-latest
@@ -1659,10 +1787,16 @@ jobs:
     needs: [build, changes]
     # Tests-only diffs outside tests/e2e/ cannot change the served app. A hotfix
     # label is not evidence for this candidate and cannot waive required tests.
-    # Full-matrix lane (2026-10-27): ordinary PRs skip it; push, dispatch, merge_group and the
-    # Mergify queue candidate run it (admission condition full-code). Before a manual merge:
+    # Push, dispatch, merge_group and the Mergify queue candidate always run it. A ready PR
+    # runs it when its merge commit touches the E2E surface (changes.outputs.e2eSurface: the
+    # dashboard, the other pages and the app shell under src/app/ without API routes and route
+    # handlers, shared components, the UI kit, the proxy and authz, the Next and PostCSS configs,
+    # the lockfile, the i18n request config, or the suite's own files) since 2026-11-29: as a pure
+    # full-matrix lane (2026-10-27) its first run against a UI change was the omni-queue batch
+    # (#21442 turned b89 red). Other PRs skip it; before a manual merge:
     # gh workflow run ci.yml --ref <branch>.
-    if: ${{ needs.changes.outputs.testsOnly != 'true' && (github.event_name != 'pull_request' || needs.changes.outputs.queueCandidate == 'true') }}
+    # Must stay identical to the admission condition e2e-surface.
+    if: ${{ needs.changes.outputs.testsOnly != 'true' && (github.event_name != 'pull_request' || needs.changes.outputs.queueCandidate == 'true' || (github.event.pull_request.draft == false && needs.changes.outputs.e2eSurface == 'true')) }}
     strategy:
       fail-fast: false
       matrix:
@@ -1742,10 +1876,10 @@ jobs:
     timeout-minutes: 15
     # needs: changes (not build) — no artifact consumed; see test-unit note.
     needs: changes
-    # Full-matrix lane (2026-10-27): ordinary PRs skip it; push, dispatch, merge_group and the
-    # Mergify queue candidate run it (admission condition full-code). Before a manual merge:
-    # gh workflow run ci.yml --ref <branch>.
-    if: ${{ github.event_name != 'pull_request' || (needs.changes.outputs.code == 'true' && needs.changes.outputs.queueCandidate == 'true') }}
+    # Every ready code PR since 2026-11-28 (admission condition code, the unit suite's guard).
+    # From 2026-10-27 it was a full-matrix lane that ordinary PRs skipped, so a PR that broke
+    # an integration test was green on its own and red in the omni-queue batch (#21405, #21356).
+    if: ${{ github.event_name != 'pull_request' || (needs.changes.outputs.code == 'true' && (github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true')) }}
     strategy:
       fail-fast: false
       matrix:
@@ -1766,6 +1900,7 @@ jobs:
           node-version: ${{ env.CI_NODE_VERSION }}
       - uses: ./.github/actions/npm-ci-retry
         with:
+          install-scripts-profile: opencode-integration
           # PR acceleration is not release-candidate provenance.
           cache: ${{ github.event_name == 'pull_request' }}
       - run: npm run check:node-runtime
@@ -1773,6 +1908,87 @@ jobs:
         env:
           TEST_SHARD: ${{ matrix.shard }}/2
         run: npm run test:integration:ci
+
+  # A PR that changes only documents or message catalogs skips the unit, Vitest and integration
+  # jobs (code == 'false'), but some tests read such a file (AGENTS.md, docs/ops/OMNI_QUEUE.md,
+  # docs/openapi.yaml, src/i18n/messages/en.json, ...). They ran only in the omni-queue batch:
+  # #21358 trimmed AGENTS.md, was green on its own and turned batch b58 red. This job runs, on
+  # the PR, the tests that name a changed document or catalog, with the commands of the suites
+  # that run them in the batch. With code in the diff those suites run every test, so the job
+  # skips. The `if` must stay identical to the admission condition pr-without-code.
+  # No step may name an event SHA or fetch one: the job installs with the dependency cache and
+  # runs workspace scripts, and a head SHA that reaches a fetch reads as cache poisoning to
+  # CodeQL's workflow analysis (PR #21581). The merge commit already holds both sides.
+  test-doc-pinned:
+    name: Doc-pinned Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: changes
+    if: ${{ github.event_name == 'pull_request' && (github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true') && needs.changes.outputs.code != 'true' && (needs.changes.outputs.docs == 'true' || needs.changes.outputs.i18n == 'true') }}
+    env:
+      JWT_SECRET: ci-test-secret-with-sufficient-length-for-validation
+      API_KEY_SECRET: ci-test-api-key-secret-long
+      DISABLE_SQLITE_AUTO_BACKUP: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # Depth 2: on a pull_request the checkout is GitHub's merge commit. Its first parent
+          # is the base tip and its second the pull request head, so the file list needs no
+          # event SHA and no fetch.
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          package-manager-cache: false
+          node-version: ${{ env.CI_NODE_VERSION }}
+      # HEAD^1..HEAD is what the pull request changes on top of the base tip, which is what the
+      # omni-queue batch will test. The classifier diffs base.sha..head.sha instead, and on a
+      # pull request behind its base that also lists, reversed, what the base changed since. So
+      # this list is a subset of the classifier's, and its "no code" verdict still holds here.
+      # --no-renames also lists the old path of a renamed document: a test that still reads it
+      # fails in the batch. A HEAD that is not a two-parent merge fails the step: an empty list
+      # would read as "nothing to run". The selector needs no dependencies, so an empty
+      # selection ends the job here, before any install.
+      - name: Select the tests pinned to the changed documents
+        id: select
+        run: |
+          set -euo pipefail
+          if ! git rev-parse --verify --quiet "HEAD^2" > /dev/null; then
+            echo "::error::Doc-pinned Tests expects the pull request merge commit, and HEAD has no second parent: the changed files cannot be read."
+            exit 1
+          fi
+          git diff --name-only --no-renames "HEAD^1" HEAD > changed-files.txt
+          node scripts/quality/select-doc-pinned-tests.mjs changed-files.txt > doc-pinned-tests.txt
+          COUNT="$(grep -c . doc-pinned-tests.txt || true)"
+          echo "count=$COUNT" >> "$GITHUB_OUTPUT"
+          if [ "$COUNT" = "0" ]; then
+            echo "Doc-pinned tests: none. No test reads the changed documents or message catalogs." >> "$GITHUB_STEP_SUMMARY"
+            echo "No test reads the changed documents or message catalogs: nothing to run."
+            exit 0
+          fi
+          echo "Doc-pinned tests: $COUNT test file(s) read the changed documents or message catalogs." >> "$GITHUB_STEP_SUMMARY"
+          node scripts/quality/run-doc-pinned-tests.mjs doc-pinned-tests.txt plan
+      - uses: ./.github/actions/npm-ci-retry
+        id: install
+        if: ${{ steps.select.outputs.count != '0' }}
+        with:
+          cache: ${{ github.event_name == 'pull_request' }}
+      - if: ${{ steps.select.outputs.count != '0' }}
+        run: npm run check:node-runtime
+      # One step per suite: a red suite does not hide the next one, and only the integration
+      # suite gets the shared DATA_DIR / INITIAL_PASSWORD of the test-integration job.
+      - name: Unit tests pinned to the changed documents
+        if: ${{ steps.select.outputs.count != '0' }}
+        run: node scripts/quality/run-doc-pinned-tests.mjs doc-pinned-tests.txt unit
+      - name: Vitest tests pinned to the changed documents
+        if: ${{ !cancelled() && steps.select.outputs.count != '0' && steps.install.outcome == 'success' }}
+        run: node scripts/quality/run-doc-pinned-tests.mjs doc-pinned-tests.txt vitest
+      - name: Integration tests pinned to the changed documents
+        if: ${{ !cancelled() && steps.select.outputs.count != '0' && steps.install.outcome == 'success' }}
+        env:
+          INITIAL_PASSWORD: ci-test-password-for-integration
+          DATA_DIR: /tmp/omniroute-ci-doc-pinned
+        run: node scripts/quality/run-doc-pinned-tests.mjs doc-pinned-tests.txt integration
 
   test-security:
     name: Security Tests
@@ -1871,9 +2087,10 @@ jobs:
   admission-verdict:
     # Only requested candidates receive the required check name. An ordinary draft
     # deliberately skips its producer jobs and must not create a failed admission.
-    # Classifier failures still reach the gate; queue metadata edits keep their own name.
-    name: ${{ (github.event_name == 'pull_request' && github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/') && github.event.pull_request.head.repo.id == github.event.repository.id) && 'Gate / CI (queue-draft edit)' || (github.event_name != 'pull_request' || github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true' || needs.changes.result != 'success') && 'Gate / CI' || 'Admission not requested / CI' }}
-    if: ${{ always() && !(github.event_name == 'pull_request' && github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/') && github.event.pull_request.head.repo.id == github.event.repository.id) && (github.event_name != 'pull_request' || github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true' || needs.changes.result != 'success') }}
+    # Classifier failures still reach the gate. A PR title/body edit run skips it under a
+    # name that is never the required one (see the comment above `concurrency`).
+    name: ${{ (github.event_name == 'pull_request' && github.event.action == 'edited' && !github.event.changes.base && (github.event.changes.body || github.event.changes.title)) && 'Gate / CI (PR metadata edit)' || (github.event_name != 'pull_request' || github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true' || needs.changes.result != 'success') && 'Gate / CI' || 'Admission not requested / CI' }}
+    if: ${{ always() && !(github.event_name == 'pull_request' && github.event.action == 'edited' && !github.event.changes.base && (github.event.changes.body || github.event.changes.title)) && (github.event_name != 'pull_request' || github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true' || needs.changes.result != 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     needs:
@@ -1896,11 +2113,13 @@ jobs:
       - test-coverage
       - test-e2e
       - test-integration
+      - test-doc-pinned
       - test-security
       - test-ecosystem
       - test-protocols-e2e
-      - sonarqube
-      - coverage-pr-comment
+    # Not needed (C4, 2026-11-29): coverage-pr-comment only posts the Coverage summary as a PR
+    # comment, after Coverage. It is an independent advisory (config/quality/admission-policy.json),
+    # like SonarQube, and still runs; the gate no longer waits for it.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -1926,7 +2145,7 @@ jobs:
   ci-summary:
     name: CI Dashboard
     runs-on: ubuntu-latest
-    if: ${{ !cancelled() && !(github.event_name == 'pull_request' && github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/') && github.event.pull_request.head.repo.id == github.event.repository.id) }}
+    if: ${{ !cancelled() && !(github.event_name == 'pull_request' && github.event.action == 'edited' && !github.event.changes.base && (github.event.changes.body || github.event.changes.title)) }}
     needs:
       - changes
       - lint

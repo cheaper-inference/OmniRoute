@@ -29,6 +29,7 @@ import {
   normalizeAntigravityClientProfileSetting,
 } from "@/shared/constants/antigravityClientProfile";
 import { parseExtraApiKeys } from "@/shared/utils/parseApiKeys";
+import { getAzureDeployments, isAzureOpenAIProvider } from "@/domain/azureDeployments";
 import { formatApiKeyLast4, looksLikeMaskedApiKey } from "@/shared/utils/apiKeyMask";
 import { freeOnlyImportHintKey, providerSupportsFreeOnlyImport } from "@/shared/utils/freeModels";
 import { useNotificationStore } from "@/store/notificationStore";
@@ -173,6 +174,7 @@ export default function EditConnectionModal({
     tag: "",
     routingTags: "",
     excludedModels: "",
+    azureDeploymentNames: "",
     customUserAgent: "",
     huggingfaceBillTo: "",
     accountId: "",
@@ -405,6 +407,7 @@ export default function EditConnectionModal({
         defaultModel: (connection.defaultModel as string) || "",
         tag: (connection.providerSpecificData?.tag as string) || "",
         routingTags: formatRoutingTagsInput(connection.providerSpecificData?.tags),
+        azureDeploymentNames: getAzureDeployments(connection.providerSpecificData).join(", "),
         excludedModels: formatExcludedModelsInput(
           connection.providerSpecificData?.excludedModels ??
             connection.providerSpecificData?.excluded_models
@@ -580,7 +583,7 @@ export default function EditConnectionModal({
       let parsedMaxConcurrent: number | null = null;
       if (trimmedMaxConcurrent) {
         const numericMaxConcurrent = Number(trimmedMaxConcurrent);
-        if (!Number.isInteger(numericMaxConcurrent) || numericMaxConcurrent < 0) {
+        if (!Number.isInteger(numericMaxConcurrent) || numericMaxConcurrent < -1) {
           setSaveError(t("maxConcurrentWholeNumberError"));
           return;
         }
@@ -1034,17 +1037,17 @@ export default function EditConnectionModal({
             {t("accountConcurrencyCapLabel")}
           </div>
           <NumberInput
-            min={0}
+            min={-1}
             step={1}
             aria-label={t("accountConcurrencyCapLabel")}
             value={textToNumber(formData.maxConcurrent)}
             onValueChange={(value) => {
               setFormData({ ...formData, maxConcurrent: numberToText(value) });
-              // The field only lets a whole number of 0 or more through.
+              // The field only lets a whole number of -1 or more through.
               if (saveError && value !== null) setSaveError(null);
             }}
             placeholder="0"
-            hint={t("accountConcurrencyCapHint")}
+            hint={t("adaptiveConnectionConcurrencyHint")}
           />
         </div>
         {saveError && <Notice variant="critical">{saveError}</Notice>}
@@ -1466,6 +1469,14 @@ export default function EditConnectionModal({
                   )
                 : undefined)
             }
+          />
+        )}
+        {isAzureOpenAIProvider(provider) && (
+          <Input
+            label={t("azureDeploymentPoolLabel")}
+            hint={t("azureDeploymentPoolHint")}
+            value={formData.azureDeploymentNames}
+            onChange={(e) => setFormData({ ...formData, azureDeploymentNames: e.target.value })}
           />
         )}
         {showProtocolSelector && (
