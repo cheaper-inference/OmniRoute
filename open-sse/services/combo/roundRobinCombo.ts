@@ -840,9 +840,12 @@ export async function handleRoundRobinCombo({
                 if (signal?.aborted) finish();
               });
             } else {
-              await new Promise((r) => setTimeout(r, retryDelayMs));
+              // Deadline-aware only: a client abort keeps the release behavior here.
+              await waitForCooldownAwareRetry(retryDelayMs, rrDeadline.signal);
             }
             if (clientGone()) return errorResponse(499, "Client disconnected");
+            // The safety deadline may fire during the delay: dispatch nothing after it.
+            if (rrExpired) break;
           }
 
           log.info(
