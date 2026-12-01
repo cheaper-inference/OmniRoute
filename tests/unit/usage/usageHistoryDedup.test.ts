@@ -112,6 +112,22 @@ test("saveRequestUsage: emitUsageRecorded fires on real insert but NOT on duplic
   }
 });
 
+test("saveRequestUsage: emitUsageRecorded carries the row's input + output tokens", async () => {
+  const entry = makeEntry({ timestamp: new Date().toISOString() });
+  const seen: number[] = [];
+  const unsub = onUsageRecorded((_provider, connectionId, tokens) => {
+    if (connectionId === entry.connectionId) seen.push(tokens);
+  });
+
+  try {
+    await saveRequestUsage(entry);
+    // makeEntry records 10 input + 20 output tokens.
+    assert.deepEqual(seen, [30]);
+  } finally {
+    unsub();
+  }
+});
+
 test("saveRequestUsage: two entries with different timestamps are both inserted", async () => {
   const db = getDbInstance();
   const before = countRows(db);

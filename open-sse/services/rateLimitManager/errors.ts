@@ -2,11 +2,14 @@ export const RATE_LIMIT_EXECUTION_TIMEOUT_CODE = "RATE_LIMIT_EXECUTION_TIMEOUT";
 export const RATE_LIMIT_QUEUE_FULL_CODE = "RATE_LIMIT_QUEUE_FULL";
 export const RATE_LIMIT_QUEUE_WEDGED_CODE = "RATE_LIMIT_QUEUE_WEDGED";
 export const LEGACY_RATE_LIMIT_QUEUE_TIMEOUT_CODE = "RATE_LIMIT_QUEUE_TIMEOUT";
+/** A connection's own RPD/TPM/TPD override is spent (see connectionBudgets.ts). */
+export const RATE_LIMIT_BUDGET_EXHAUSTED_CODE = "RATE_LIMIT_BUDGET_EXHAUSTED";
 
 export type LocalRateLimitErrorCode =
   | typeof RATE_LIMIT_EXECUTION_TIMEOUT_CODE
   | typeof RATE_LIMIT_QUEUE_FULL_CODE
-  | typeof RATE_LIMIT_QUEUE_WEDGED_CODE;
+  | typeof RATE_LIMIT_QUEUE_WEDGED_CODE
+  | typeof RATE_LIMIT_BUDGET_EXHAUSTED_CODE;
 
 export type TrustedLocalRateLimitErrorCode =
   LocalRateLimitErrorCode | typeof LEGACY_RATE_LIMIT_QUEUE_TIMEOUT_CODE;
@@ -22,6 +25,7 @@ const localRateLimitResponses = new WeakMap<Response, TrustedLocalRateLimitFailu
 function getStatusForCode(code: TrustedLocalRateLimitErrorCode): 429 | 503 | 504 {
   switch (code) {
     case RATE_LIMIT_QUEUE_FULL_CODE:
+    case RATE_LIMIT_BUDGET_EXHAUSTED_CODE:
       return 429;
     case RATE_LIMIT_EXECUTION_TIMEOUT_CODE:
       return 504;
