@@ -218,6 +218,35 @@ export interface CircuitBreakerStatus {
   transitionHistory: TransitionRecord[];
 }
 
+/** Persisted timing fields that only make sense above zero. */
+const POSITIVE_TIMING_FIELDS = [
+  "failureThreshold",
+  "resetTimeout",
+  "halfOpenRequests",
+  "maxBackoffMultiplier",
+] as const;
+
+const FAILURE_KINDS = ["rate_limit", "quota_exhausted", "transient"] as const;
+
+function positiveOrNull(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
+}
+
+function nonNegativeOrNull(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
+}
+
+/** Keep only the known failure kinds with a usable cooldown from a persisted row. */
+function restoredCooldownByKind(raw: unknown): Partial<Record<FailureKind, number>> {
+  const source = (raw ?? {}) as Record<string, unknown>;
+  const restored: Partial<Record<FailureKind, number>> = {};
+  for (const kind of FAILURE_KINDS) {
+    const value = nonNegativeOrNull(source[kind]);
+    if (value !== null) restored[kind] = value;
+  }
+  return restored;
+}
+
 export class CircuitBreaker {
   name: string;
   failureThreshold: number;
@@ -292,48 +321,33 @@ export class CircuitBreaker {
    * after a restart the breaker would otherwise judge a persisted OPEN state by the defaults
    * (30s reset, 16x backoff, no per-kind cooldown) instead of the profile that opened it.
    */
-  _restoreTimingFromRow(saved: Record<string, unknown>, options: CircuitBreakerOptions) {
-    const positive = (value: unknown): number | null =>
-      typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
-    const nonNegative = (value: unknown): number | null =>
-      typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
-
-    if (options.failureThreshold === undefined) {
-      this.failureThreshold = positive(saved.failureThreshold) ?? this.failureThreshold;
-    }
-    if (options.resetTimeout === undefined) {
-      this.resetTimeout = positive(saved.resetTimeout) ?? this.resetTimeout;
-    }
-    if (options.halfOpenRequests === undefined) {
-      this.halfOpenRequests = positive(saved.halfOpenRequests) ?? this.halfOpenRequests;
-    }
-    if (options.maxBackoffMultiplier === undefined) {
-      this.maxBackoffMultiplier = positive(saved.maxBackoffMultiplier) ?? this.maxBackoffMultiplier;
+  _restoreTimingFromRow(
+    saved: Record<string, unknown> | null | undefined,
+    options: CircuitBreakerOptions
+  ) {
+    if (!saved) return;
+    for (const field of POSITIVE_TIMING_FIELDS) {
+      if (options[field] === undefined) this[field] = positiveOrNull(saved[field]) ?? this[field];
     }
     if (options.backoffEscalationCount === undefined) {
       this.backoffEscalationCount =
-        nonNegative(saved.backoffEscalationCount) ?? this.backoffEscalationCount;
+        nonNegativeOrNull(saved.backoffEscalationCount) ?? this.backoffEscalationCount;
     }
     // A derived default follows the threshold the caller passed, not an old row's.
     if (options.degradationThreshold === undefined && options.failureThreshold === undefined) {
       this.degradationThreshold =
-        positive(saved.degradationThreshold) ?? Math.ceil((this.failureThreshold * 60) / 100);
+        positiveOrNull(saved.degradationThreshold) ?? Math.ceil((this.failureThreshold * 60) / 100);
     }
     if (options.cooldownByKind === undefined && saved.cooldownByKind) {
-      const restored: Partial<Record<FailureKind, number>> = {};
-      for (const kind of ["rate_limit", "quota_exhausted", "transient"] as const) {
-        const value = nonNegative((saved.cooldownByKind as Record<string, unknown>)[kind]);
-        if (value !== null) restored[kind] = value;
-      }
-      this.cooldownByKind = restored;
+      this.cooldownByKind = restoredCooldownByKind(saved.cooldownByKind);
     }
   }
 
-  _restoreFromDb(options: CircuitBreakerOptions = {}) {
+  _restoreFromDb(options: CircuitBreakerOptions) {
     try {
       const saved = loadCircuitBreakerState(this.name);
       if (saved) {
-        if (saved.options) this._restoreTimingFromRow(saved.options, options);
+        this._restoreTimingFromRow(saved.options, options);
         if (
           saved.state === STATE.CLOSED ||
           saved.state === STATE.DEGRADED ||

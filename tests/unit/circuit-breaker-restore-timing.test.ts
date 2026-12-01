@@ -21,6 +21,7 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 const core = await import("../../src/lib/db/core.ts");
 const { CircuitBreaker, getCircuitBreaker, resetAllCircuitBreakers, STATE } =
   await import("../../src/shared/utils/circuitBreaker.ts");
+const { saveCircuitBreakerState } = await import("../../src/lib/db/domainState.ts");
 
 test.after(() => {
   resetAllCircuitBreakers();
@@ -94,14 +95,28 @@ test("options passed to the constructor still win over the restored row", () => 
 
 test("a row written before these fields existed restores with the defaults", () => {
   const name = uniqueName("legacy");
-  const live = new CircuitBreaker(name);
-  live._onFailure();
-  live._persistToDb();
+  // The options the writer persisted before this change: no backoff, degradation or cooldowns.
+  saveCircuitBreakerState(name, {
+    state: STATE.CLOSED,
+    failureCount: 1,
+    lastFailureTime: Date.now(),
+    options: {
+      failureThreshold: 5,
+      resetTimeout: 30_000,
+      halfOpenRequests: 1,
+      lastFailureKind: null,
+      openCycleCount: 0,
+      kindFailureCounts: {},
+    },
+  });
 
   const restored = new CircuitBreaker(name);
 
   assert.equal(restored.resetTimeout, 30_000);
   assert.equal(restored.failureThreshold, 5);
   assert.equal(restored.maxBackoffMultiplier, 16);
+  assert.equal(restored.backoffEscalationCount, 3);
+  assert.equal(restored.degradationThreshold, 3);
+  assert.deepEqual(restored.cooldownByKind, {});
   assert.equal(restored.failureCount, 1);
 });
