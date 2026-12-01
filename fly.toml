@@ -4,6 +4,8 @@
 #   - start command fixed: current images ship dev/run-standalone.mjs, not run-standalone.mjs
 #   - stops when idle (min_machines_running = 0)
 #   - DATA_DIR points at the persistent volume, as docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md requires
+#   - keeps 30 days of daily volume snapshots (scripts/ops/fly-offsite-backup.sh copies the
+#     data outside Fly)
 #
 # Secrets (JWT_SECRET, API_KEY_SECRET, STORAGE_ENCRYPTION_KEY, MACHINE_ID_SALT,
 # OMNIROUTE_WS_BRIDGE_SECRET) are set with `fly secrets`, never in this file.
@@ -25,6 +27,12 @@ primary_region = 'sjc'
   auto_extend_size_threshold = 80
   auto_extend_size_increment = '1GB'
   auto_extend_size_limit = '10GB'
+  # Fly takes a snapshot of the volume every day; keep 30 days of them instead of the default 5
+  # (snapshots are incremental, and the first 10 GB a month are free). This applies to volumes
+  # that `fly deploy` creates; switch an existing volume once with
+  # `fly volumes update <volume id> --snapshot-retention 30`. The copy outside Fly is made by
+  # scripts/ops/fly-offsite-backup.sh.
+  snapshot_retention = 30
 
 [http_service]
   internal_port = 20128
@@ -57,7 +65,7 @@ primary_region = 'sjc'
 
   # #13679: a Fly deployment is reachable over the public internet, so every API
   # call needs an OmniRoute API key (the repo's default for Fly).
-  REQUIRE_API_KEY = 'true'
+  REQUIRE_API_KEY = "true"
 
   # Leave headroom under the 1 GB machine for memory outside the JavaScript heap.
   OMNIROUTE_MEMORY_MB = '768'
