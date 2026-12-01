@@ -319,6 +319,52 @@ const FORWARDING_HEADERS = new Set([
   "x-client-ip",
 ]);
 
+// RFC 9110 §7.6.1 hop-by-hop headers (plus legacy `proxy-connection`). These apply only to a
+// single transport hop; relaying them lets a client's `Connection: close` collide with the
+// dashboard's `Connection: keep-alive` on Node's pooled loopback sockets (#21884).
+const HOP_BY_HOP_HEADERS = new Set([
+  "connection",
+  "keep-alive",
+  "proxy-authenticate",
+  "proxy-authorization",
+  "proxy-connection",
+  "te",
+  "trailer",
+  "transfer-encoding",
+  "upgrade",
+]);
+
+// Framing/routing headers that a `Connection` option token must never be allowed to strip.
+const CONNECTION_OPTION_PROTECTED_HEADERS = new Set(["host", "content-length"]);
+
+function collectConnectionNominatedHeaders(headers: IncomingHttpHeaders): Set<string> {
+  const nominated = new Set<string>();
+  for (const [name, raw] of Object.entries(headers)) {
+    if (name.toLowerCase() !== "connection" || raw === undefined) continue;
+    const values = Array.isArray(raw) ? raw : [raw];
+    for (const value of values) {
+      for (const token of value.split(",")) {
+        const lower = token.trim().toLowerCase();
+        if (lower && !CONNECTION_OPTION_PROTECTED_HEADERS.has(lower)) {
+          nominated.add(lower);
+        }
+      }
+    }
+  }
+  return nominated;
+}
+
+function stripHopByHopHeaders(headers: IncomingHttpHeaders): IncomingHttpHeaders {
+  const nominated = collectConnectionNominatedHeaders(headers);
+  const cleaned: IncomingHttpHeaders = {};
+  for (const [name, value] of Object.entries(headers)) {
+    const lower = name.toLowerCase();
+    if (HOP_BY_HOP_HEADERS.has(lower) || nominated.has(lower)) continue;
+    cleaned[name] = value;
+  }
+  return cleaned;
+}
+
 function resolveClientPolicy(remoteAddress: string | undefined): ClientPolicy {
   const scope = classifyIpScope(remoteAddress);
   if (scope === "loopback") return { kind: "local" };
@@ -330,8 +376,9 @@ function resolveClientPolicy(remoteAddress: string | undefined): ClientPolicy {
 }
 
 /**
- * The headers relayed to the dashboard. A header that `dropped` names, by lower-case prefix or
- * exact lower-case name, is left out. `Host` and the forwarding headers are then set.
+ * The headers relayed to the dashboard. Hop-by-hop headers (RFC 9110 §7.6.1, including any header
+ * named in `Connection`) and any header that `dropped` names, by lower-case prefix or exact
+ * lower-case name, are left out. `Host` and the forwarding headers are then set.
  */
 export function buildBridgeRequestHeaders(
   headers: IncomingHttpHeaders,
@@ -339,15 +386,18 @@ export function buildBridgeRequestHeaders(
   dashboardPort: number,
   dropped: RequestHeaderDropRule = NO_REQUEST_HEADER_DROPS
 ): IncomingHttpHeaders {
-  const relayed: IncomingHttpHeaders = { ...headers, host: `127.0.0.1:${dashboardPort}` };
+  const relayed: IncomingHttpHeaders = stripHopByHopHeaders(headers);
   for (const name of Object.keys(relayed)) {
     const lower = name.toLowerCase();
     const byPrefix = dropped.prefixes.some((prefix) => lower.startsWith(prefix));
-    if (byPrefix || dropped.names.includes(lower)) delete relayed[name];
+    if (lower === "host" || byPrefix || dropped.names.includes(lower)) delete relayed[name];
   }
+  relayed.host = `127.0.0.1:${dashboardPort}`;
   const policy = resolveClientPolicy(remoteAddress);
   if (policy.kind === "remote") {
-    for (const name of FORWARDING_HEADERS) delete relayed[name];
+    for (const name of Object.keys(relayed)) {
+      if (FORWARDING_HEADERS.has(name.toLowerCase())) delete relayed[name];
+    }
     relayed["x-forwarded-for"] = policy.peer;
   } else if (policy.kind === "trusted-proxy") {
     const chain = [headers["x-forwarded-for"], policy.peer].flat().filter(Boolean);
@@ -356,14 +406,20 @@ export function buildBridgeRequestHeaders(
   return relayed;
 }
 
-/** The upstream response headers copied to the client, without the role's dropped names. */
+/**
+ * The upstream response headers copied to the client, without hop-by-hop headers or the role's
+ * dropped names.
+ */
 function relayedResponseHeaders(
   role: BridgeRole,
   headers: IncomingHttpHeaders
 ): IncomingHttpHeaders {
-  if (role.droppedResponseHeaders.length === 0) return headers;
-  const relayed: IncomingHttpHeaders = { ...headers };
-  for (const name of role.droppedResponseHeaders) delete relayed[name];
+  const relayed = stripHopByHopHeaders(headers);
+  if (role.droppedResponseHeaders.length > 0) {
+    for (const name of Object.keys(relayed)) {
+      if (role.droppedResponseHeaders.includes(name.toLowerCase())) delete relayed[name];
+    }
+  }
   return relayed;
 }
 
