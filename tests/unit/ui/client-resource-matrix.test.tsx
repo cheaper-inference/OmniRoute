@@ -51,10 +51,20 @@ it("imports a local skill and then sends an assignment to the selected applicati
     await act(async () =>
       root.render(<ClientResourceMatrix resource="skills" clients={{ codex: "Codex" }} />)
     );
-    expect(checkbox("assignmentLabel fixture Codex").disabled).toBe(true);
+    expect(checkbox("assignmentLabel fixture Codex").disabled).toBe(false);
     await act(async () => button("reviewImport").click());
-    await act(async () => checkbox("selectNamedEntry fixture").click());
-    await act(async () => button("importSelected").click());
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!;
+    expect(dialog.textContent).toContain("importLocalTitle");
+    expect(
+      dialog.querySelector<HTMLInputElement>('input[aria-label="selectNamedEntry fixture"]')
+        ?.checked
+    ).toBe(true);
+    await act(async () =>
+      [...dialog.querySelectorAll("button")]
+        .find((item) => item.textContent === "importCount")!
+        .click()
+    );
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(checkbox("assignmentLabel fixture Codex").disabled).toBe(false);
     await act(async () => checkbox("assignmentLabel fixture Codex").click());
     expect(checkbox("assignmentLabel fixture Codex").checked).toBe(true);
@@ -147,6 +157,69 @@ it("shows other plugins while Hermes loads and keeps ambiguous Hermes rows read-
     expect(checkbox("assignmentLabel Quick plugin Codex").checked).toBe(false);
   } finally {
     act(() => root.unmount());
+    container.remove();
+    vi.unstubAllGlobals();
+    globalThis.IS_REACT_ACT_ENVIRONMENT = previous;
+  }
+});
+
+it("selects visible rows and adopts a local skill only when an assignment is requested", async () => {
+  const previous = globalThis.IS_REACT_ACT_ENVIRONMENT;
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  let managed = false;
+  let enabled = false;
+  const operations: string[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (_url: string, init?: RequestInit) => {
+      if (init?.body) {
+        const { action } = JSON.parse(String(init.body));
+        operations.push(action);
+        if (action === "import") managed = true;
+        if (action === "enable") enabled = true;
+        if (action === "disable") enabled = false;
+      }
+      return {
+        ok: true,
+        json: async () => ({
+          items: [
+            {
+              id: "skill",
+              name: "fixture",
+              managed,
+              sourceClient: "codex",
+              clients: {
+                codex: { enabled: true, canEnable: false, canDisable: managed },
+                hermes: { enabled, canEnable: managed && !enabled, canDisable: enabled },
+              },
+            },
+          ],
+          ...(init?.body ? { results: [{ id: "skill", ok: true }] } : {}),
+        }),
+      };
+    })
+  );
+  const checkbox = (label: string) =>
+    container.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!;
+  try {
+    await act(async () =>
+      root.render(
+        <ClientResourceMatrix resource="skills" clients={{ codex: "Codex", hermes: "Hermes" }} />
+      )
+    );
+    await act(async () => checkbox("selectAll").click());
+    expect(checkbox("selectNamedEntry fixture").checked).toBe(true);
+    const target = () => checkbox("assignmentLabel fixture Hermes");
+    await act(async () => target().click());
+    expect(target().checked).toBe(true);
+    await act(async () => target().click());
+    expect(target().checked).toBe(false);
+    expect(operations).toEqual(["import", "enable", "disable"]);
+  } finally {
+    await act(async () => root.unmount());
     container.remove();
     vi.unstubAllGlobals();
     globalThis.IS_REACT_ACT_ENVIRONMENT = previous;

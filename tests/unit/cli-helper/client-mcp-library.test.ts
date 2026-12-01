@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { DatabaseSync } from "node:sqlite";
 import { listClientMcp, mutateClientMcp } from "../../../src/lib/cli-helper/clientMcp.ts";
 import {
   changeClientMcpLibrary,
@@ -19,6 +20,9 @@ function homes(t: test.TestContext) {
     "KIMI_CODE_HOME",
     "CODEBUDDY_CONFIG_DIR",
   ] as const;
+  const homeVariable = process.platform === "win32" ? "USERPROFILE" : "HOME";
+  const priorHome = process.env[homeVariable];
+  process.env[homeVariable] = root;
   const prior = variables.map((key) => process.env[key]);
   const locations = Object.fromEntries(
     variables.map((key) => {
@@ -29,6 +33,8 @@ function homes(t: test.TestContext) {
     })
   );
   t.after(() => {
+    if (priorHome === undefined) delete process.env[homeVariable];
+    else process.env[homeVariable] = priorHome;
     for (const [index, key] of variables.entries()) {
       if (prior[index] === undefined) delete process.env[key];
       else process.env[key] = prior[index];
@@ -225,4 +231,73 @@ test("portable installs track their target and occupied names preserve independe
   assert.ok(removed.results[0].ok, removed.results[0].error);
   assert.equal(removed.items.find((item) => item.id === id)?.managed, false);
   assert.equal(fs.readFileSync(native, "utf8"), before);
+});
+
+test("lists dormant CC Switch entries and safely applies a selected server", (t) => {
+  const locations = homes(t);
+  const original = "# untouched until a client assignment is requested\n";
+  const file = path.join(locations.CODEX_HOME, "config.toml");
+  fs.writeFileSync(file, original);
+  const folder = path.join(os.homedir(), ".cc-switch");
+  fs.mkdirSync(folder);
+  const catalog = path.join(folder, "cc-switch.db");
+  const db = new DatabaseSync(catalog);
+  db.exec("CREATE TABLE mcp_servers (id TEXT PRIMARY KEY, name TEXT, server_config TEXT)");
+  const insert = db.prepare("INSERT INTO mcp_servers VALUES (?, ?, ?)");
+  insert.run(
+    "dormant",
+    "Dormant server",
+    JSON.stringify({ type: "stdio", command: "node", args: ["fixture.mjs"] })
+  );
+  insert.run(
+    "private",
+    "Private server",
+    JSON.stringify({ type: "stdio", command: "node", env: { KEY: "fixture-private" } })
+  );
+  db.close();
+  const catalogBefore = fs.readFileSync(catalog);
+  const initial = getClientMcpLibrary();
+  assert.equal(initial.items.length, 2);
+  assert.doesNotMatch(JSON.stringify(initial), /fixture-private|fixture\.mjs/);
+  const dormant = initial.items.find(({ name }) => name === "dormant");
+  const blocked = initial.items.find(({ name }) => name === "private");
+  assert.equal(dormant.label, "Dormant server");
+  assert.equal(dormant.clients.codex?.enabled, false);
+  assert.equal(dormant.clients.codex?.canEnable, true);
+  assert.equal(blocked.canImport, false);
+  assert.equal(
+    changeClientMcpLibrary({ action: "import", ids: [blocked.id] }).results[0].ok,
+    false
+  );
+  assert.equal(changeClientMcpLibrary({ action: "import", ids: [dormant.id] }).results[0].ok, true);
+  assert.equal(fs.readFileSync(file, "utf8"), original);
+  const on = changeClientMcpLibrary({ action: "enable", ids: [dormant.id], client: "codex" });
+  assert.equal(on.results[0].ok, true, on.results[0].error);
+  assert.deepEqual(
+    listClientMcp("codex").servers.map(({ name, enabled }) => [name, enabled]),
+    [["dormant", true]]
+  );
+  assert.equal(on.items.length, 2);
+  const off = changeClientMcpLibrary({ action: "disable", ids: [dormant.id], client: "codex" });
+  assert.equal(off.results[0].ok, true, off.results[0].error);
+  assert.equal(listClientMcp("codex").servers[0].enabled, false);
+  assert.deepEqual(fs.readFileSync(catalog), catalogBefore);
+});
+
+test("toggles an unmanaged native MCP directly without disclosing its settings", (t) => {
+  const locations = homes(t);
+  const file = path.join(locations.CODEX_HOME, "config.toml");
+  fs.writeFileSync(file, '[mcp_servers.docs]\ncommand = "node"\nenabled = false\n');
+  const [server] = getClientMcpLibrary().items;
+  assert.equal(server.managed, false);
+  assert.equal(server.clients.codex?.canEnable, true);
+  assert.equal(server.clients.hermes?.canEnable, true);
+  const turnedOn = changeClientMcpLibrary({ action: "enable", ids: [server.id], client: "codex" });
+  assert.equal(turnedOn.results[0].ok, true, turnedOn.results[0].error);
+  assert.ok(turnedOn.items[0].clients.codex?.enabled);
+  assert.ok(turnedOn.items[0].managed);
+  assert.ok(
+    changeClientMcpLibrary({ action: "disable", ids: [server.id], client: "codex" }).results[0].ok
+  );
+  assert.equal(listClientMcp("codex").servers[0].enabled, false);
 });

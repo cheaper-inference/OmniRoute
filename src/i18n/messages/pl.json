@@ -14515,6 +14515,23 @@
     }
   },
   "clientManagement": {
+    "changedCount": "Zapisane zmiany: {count}",
+    "selectedCount": "Zaznaczone: {count}",
+    "assignmentLabel": "{name} w {client}",
+    "selectNamedEntry": "Zaznacz {name}",
+    "disableIn": "Wyłącz w",
+    "enableIn": "Włącz w",
+    "searchLibrary": "Przeszukaj bibliotekę",
+    "importSelected": "Importuj zaznaczone",
+    "importCount": "Importuj ({count})",
+    "selectNone": "Odznacz wszystkie",
+    "selectAll": "Zaznacz wszystkie widoczne",
+    "importLocalDescription": "Wybierz pozycje do dodania do biblioteki. Po imporcie możesz je włączyć dla wybranych klientów.",
+    "importLocalTitle": "Importuj z tego komputera",
+    "reviewImport": "Przejrzyj i importuj",
+    "unmanagedPlugins": "{count} pluginów na tym komputerze jest poza biblioteką OmniRoute.",
+    "unmanagedMcp": "{count} serwerów MCP na tym komputerze jest poza biblioteką OmniRoute.",
+    "unmanagedSkills": "{count} skilli na tym komputerze jest poza biblioteką OmniRoute.",
     "loadingHermesPlugins": "Wczytywanie pluginów Hermesa…",
     "ambiguousPlugin": "Tylko odczyt · Powielona nazwa"
   },

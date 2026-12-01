@@ -2,9 +2,18 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle,
+  DialogTrigger,
+} from "@omniroute/ui-kit/dialog";
 import { Button } from "@/shared/components";
 import Checkbox from "@/shared/components/Checkbox";
 import { matchesSearch } from "@/shared/utils/turkishText";
+import styles from "./ClientResourceMatrix.module.css";
 
 type Resource = "skills" | "mcp" | "plugins";
 type Action = "import" | "enable" | "disable" | "update" | "uninstall";
@@ -19,6 +28,9 @@ type Assignment = {
 type Item = {
   id: string;
   name: string;
+  label?: string;
+  canImport?: boolean;
+  importReason?: string;
   description?: string;
   managed: boolean;
   shared?: boolean;
@@ -85,6 +97,21 @@ function mergePluginScope(
 const clientFilter = (clients: Iterable<string>) =>
   new URLSearchParams([...clients].map((id) => ["client", id]));
 
+const sourceName = (item: Item, clients: MatrixProps["clients"]) =>
+  item.sourceClient === "cc-switch" ? "CC Switch" : item.sourceClient && clients[item.sourceClient];
+function canChange(resource: Resource, item: Item, client: string, action: "enable" | "disable") {
+  const state = item.clients[client];
+  if (!state || item.ambiguous || state.enabled === (action === "enable")) return false;
+  if (action === "enable" ? state.canEnable : state.canDisable) return true;
+  return (
+    resource === "skills" &&
+    !item.managed &&
+    (action === "enable" ? !state.reason : item.sourceClient === client)
+  );
+}
+const selectableItem = (item: Item) =>
+  !item.ambiguous && (item.managed || item.canImport !== false);
+
 function useLibrary(
   resource: Resource,
   clientIds: string,
@@ -145,14 +172,62 @@ function useLibrary(
             ? [client]
             : target.flatMap(({ sourceClient }) => (sourceClient ? [sourceClient] : []))
       );
-      const result = await readLibrary(
-        scope.size ? `${endpoint}?${clientFilter(scope)}` : endpoint,
-        {
+      const affectedEndpoint = scope.size ? `${endpoint}?${clientFilter(scope)}` : endpoint;
+      const send = (operation: Action, batch: Item[], destination?: string) =>
+        readLibrary(affectedEndpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action, ids: target.map(({ id }) => id), client }),
+          body: JSON.stringify({
+            action: operation,
+            ids: batch.map(({ id }) => id),
+            client: destination,
+          }),
+        });
+      const results: NonNullable<Library["results"]> = [];
+      let latest: Library | undefined;
+      try {
+        for (let offset = 0; offset < target.length; offset += 50) {
+          const batch = target.slice(offset, offset + 50);
+          let pending = batch;
+          if (resource === "skills" && (action === "enable" || action === "disable") && client) {
+            const local = batch.filter((item) => !item.managed);
+            if (local.length) {
+              latest = await send("import", local);
+              const states = new Map(latest.items.map((item) => [item.id, item]));
+              const failureById = new Map(
+                latest.results?.filter(({ ok }) => !ok).map((result) => [result.id, result])
+              );
+              pending = batch.filter((item) => {
+                if (item.managed) return true;
+                const current = states.get(item.id);
+                if (
+                  current &&
+                  !failureById.has(item.id) &&
+                  canChange(resource, current, client, action)
+                )
+                  return true;
+                results.push(
+                  failureById.get(item.id) ?? {
+                    id: item.id,
+                    ok: false,
+                    error: current?.clients[client]?.reason,
+                  }
+                );
+                return false;
+              });
+            }
+          }
+          if (pending.length) {
+            latest = await send(action, pending, client);
+            results.push(...(latest.results ?? []));
+          }
         }
-      );
+      } catch (error) {
+        if (!latest) throw error;
+        setError(String(error));
+      }
+      if (!latest) return;
+      const result = { ...latest, results };
       setLibrary((previous) => (scope.size ? mergePluginScope(previous, result, scope) : result));
       onChange(action, result);
     } catch (error) {
@@ -173,42 +248,148 @@ export default function ClientResourceMatrix({
 }: MatrixProps) {
   const t = useTranslations("clientManagement");
   const [selected, setSelected] = useState<string[]>([]);
-  const [filterUnmanaged, setFilterUnmanaged] = useState(false);
+  const [review, setReview] = useState(false);
+  const [importIds, setImportIds] = useState<string[]>([]);
+  const [importQuery, setImportQuery] = useState("");
   const [query, setQuery] = useState("");
   const { library, busy, hermesLoading, error, change } = useLibrary(
     resource,
     Object.keys(clients).join(","),
     refresh,
     (action, result) => {
-      setSelected(result.results?.filter(({ ok }) => !ok).map(({ id }) => id) ?? []);
-      const changed = result.results?.some(({ ok }) => ok);
-      if (action === "import" && changed) setFilterUnmanaged(false);
-      if ((action === "enable" || action === "disable") && changed) onNativeChange?.();
+      const succeeded = new Set(result.results?.filter(({ ok }) => ok).map(({ id }) => id));
+      setSelected((current) => current.filter((id) => !succeeded.has(id)));
+      if (action === "import" && review) {
+        setImportIds((current) => current.filter((id) => !succeeded.has(id)));
+        if (importIds.every((id) => succeeded.has(id))) setReview(false);
+      }
+      if ((action === "enable" || action === "disable") && succeeded.size) onNativeChange?.();
     }
   );
   const items = library?.items ?? [];
   const unmanaged = items.filter((item) => !item.managed && !item.ambiguous);
   const selection = items.filter((item) => selected.includes(item.id));
-  const visible = items.filter(
-    (item) =>
-      (!filterUnmanaged || (!item.managed && !item.ambiguous)) &&
-      matchesSearch(`${item.name} ${item.description ?? ""}`, query.trim())
-  );
-
-  function showUnmanaged(value: boolean) {
-    setFilterUnmanaged(value);
-    setSelected([]);
-  }
+  const filtered = (item: Item, value: string) =>
+    matchesSearch(`${item.label ?? ""} ${item.name} ${item.description ?? ""}`, value.trim());
+  const visible = items.filter((item) => filtered(item, query));
+  const candidates = unmanaged.filter((item) => filtered(item, importQuery));
+  const importable = candidates.filter((item) => item.canImport !== false);
+  const selectedImports = unmanaged.filter((item) => importIds.includes(item.id));
+  const names = new Map(items.map((item) => [item.id, item.name]));
+  const failures = library?.results?.filter((result) => !result.ok) ?? [];
 
   return (
-    <div className="space-y-3">
-      {unmanaged.length > 0 && !filterUnmanaged && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border px-3 py-2 text-sm">
-          <p>{t(unmanagedMessage[resource], { count: unmanaged.length })}</p>
-          <Button size="sm" variant="secondary" onClick={() => showUnmanaged(true)}>
-            {t("reviewImport")}
-          </Button>
-        </div>
+    <div className={`${styles.matrix} space-y-3`}>
+      {unmanaged.length > 0 && (
+        <Dialog
+          open={review}
+          onOpenChange={(open) => {
+            if (busy) return;
+            setReview(open);
+            if (open) {
+              setImportQuery("");
+              setImportIds(
+                unmanaged.filter((item) => item.canImport !== false).map(({ id }) => id)
+              );
+            }
+          }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border px-3 py-2 text-sm">
+            <p>{t(unmanagedMessage[resource], { count: unmanaged.length })}</p>
+            <DialogTrigger asChild>
+              <Button size="sm" variant="secondary" disabled={busy}>
+                {t("reviewImport")}
+              </Button>
+            </DialogTrigger>
+          </div>
+          <DialogContent size="wide" closeLabel={t("cancel")}>
+            <DialogTitle>{t("importLocalTitle")}</DialogTitle>
+            <DialogDescription>{t("importLocalDescription")}</DialogDescription>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="search"
+                className={actionSelect}
+                aria-label={t("searchLibrary")}
+                placeholder={t("searchLibrary")}
+                value={importQuery}
+                onChange={(event) => setImportQuery(event.target.value)}
+              />
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={busy || !importable.length}
+                onClick={() =>
+                  setImportIds([...new Set([...importIds, ...importable.map(({ id }) => id)])])
+                }
+              >
+                {t("selectAll")}
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={busy || !importIds.length}
+                onClick={() => setImportIds([])}
+              >
+                {t("selectNone")}
+              </Button>
+            </div>
+            <ul className="max-h-64 divide-y divide-border overflow-y-auto">
+              {candidates.map((item) => (
+                <li key={item.id} className="px-2 py-2">
+                  <Checkbox
+                    aria-label={t("selectNamedEntry", { name: item.name })}
+                    label={
+                      item.label && item.label !== item.name
+                        ? `${item.label} (${item.name})`
+                        : item.name
+                    }
+                    checked={importIds.includes(item.id)}
+                    disabled={busy || item.canImport === false}
+                    onChange={(event) =>
+                      setImportIds((current) =>
+                        event.target.checked
+                          ? [...current, item.id]
+                          : current.filter((id) => id !== item.id)
+                      )
+                    }
+                  />
+                  <p className="text-xs text-text-muted">
+                    {[sourceName(item, clients), item.importReason].filter(Boolean).join(" � ")}
+                  </p>
+                </li>
+              ))}
+            </ul>
+            {!candidates.length && <p className="text-sm text-text-muted">{t("empty")}</p>}
+            {busy && <p role="status">{t("working")}</p>}
+            {(error || failures.length > 0) && (
+              <div role="alert" className="text-sm text-danger">
+                {error && <p>{error}</p>}
+                {failures.map(({ id, error: detail }) => (
+                  <p key={id}>
+                    {names.get(id) ?? id} � {detail || t("changeFailed")}
+                  </p>
+                ))}
+              </div>
+            )}
+            <DialogFooter>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={busy}
+                onClick={() => setReview(false)}
+              >
+                {t("cancel")}
+              </Button>
+              <Button
+                size="sm"
+                disabled={busy || !selectedImports.length}
+                onClick={() => void change("import", selectedImports)}
+              >
+                {t("importCount", { count: selectedImports.length })}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       )}
       <div className="flex flex-wrap items-center gap-2">
         <input
@@ -219,11 +400,6 @@ export default function ClientResourceMatrix({
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
-        {filterUnmanaged && (
-          <Button size="sm" variant="secondary" onClick={() => showUnmanaged(false)}>
-            {t("showAll")}
-          </Button>
-        )}
       </div>
       {selection.length > 0 && (
         <SelectionActions
@@ -248,6 +424,13 @@ export default function ClientResourceMatrix({
           clients={clients}
           busy={busy}
           selected={selected}
+          resource={resource}
+          onSelectAll={(checked) => {
+            const ids = new Set(visible.filter(selectableItem).map(({ id }) => id));
+            setSelected((current) =>
+              checked ? [...new Set([...current, ...ids])] : current.filter((id) => !ids.has(id))
+            );
+          }}
           onSelect={(id) =>
             setSelected(
               selected.includes(id) ? selected.filter((item) => item !== id) : [...selected, id]
@@ -272,7 +455,7 @@ function SelectionActions({
   const t = useTranslations("clientManagement");
   const { busy, change } = actions;
   const managed = items.filter((item) => item.managed);
-  const unmanaged = items.filter((item) => !item.managed);
+  const unmanaged = items.filter((item) => !item.managed && item.canImport !== false);
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-md border border-border px-3 py-2 text-sm">
       <span>{t("selectedCount", { count: items.length })}</span>
@@ -281,6 +464,9 @@ function SelectionActions({
           {t("importSelected")}
         </Button>
       )}
+      {(["enable", "disable"] as const).map((action) => (
+        <BulkAssignmentSelect key={action} {...actions} items={items} action={action} />
+      ))}
       {managed.length > 0 && <ManagedActions {...actions} items={managed} />}
       <Button size="sm" variant="secondary" disabled={busy} onClick={onClear}>
         {t("cancel")}
@@ -289,7 +475,7 @@ function SelectionActions({
   );
 }
 
-function ManagedActions({ resource, clients, items, busy, change }: SelectionProps) {
+function ManagedActions({ resource, items, busy, change }: SelectionProps) {
   const t = useTranslations("clientManagement");
   const mcp = resource === "mcp";
   const pluginActionDisabled = (permission: "canUpdate" | "canUninstall") =>
@@ -298,9 +484,6 @@ function ManagedActions({ resource, clients, items, busy, change }: SelectionPro
       !items.some((item) => Object.values(item.clients).some((state) => state?.[permission])));
   return (
     <>
-      {(["enable", "disable"] as const).map((action) => (
-        <BulkAssignmentSelect key={action} {...{ action, clients, items, busy, change }} />
-      ))}
       <Button
         size="sm"
         variant="secondary"
@@ -327,32 +510,29 @@ function ManagedActions({ resource, clients, items, busy, change }: SelectionPro
 
 function BulkAssignmentSelect({
   action,
+  resource,
   clients,
   items,
   busy,
   change,
-}: Omit<SelectionProps, "resource"> & { action: "enable" | "disable" }) {
+}: SelectionProps & { action: "enable" | "disable" }) {
   const t = useTranslations("clientManagement");
   const enabling = action === "enable";
   const label = t(enabling ? "enableIn" : "disableIn");
-  const permission = enabling ? "canEnable" : "canDisable";
+  const eligible = (id: string) => items.filter((item) => canChange(resource, item, id, action));
   return (
     <select
       className={actionSelect}
       aria-label={label}
       value=""
-      disabled={busy || items.length === 0}
-      onChange={(event) => void change(action, items, event.target.value)}
+      disabled={busy || !Object.keys(clients).some((id) => eligible(id).length)}
+      onChange={(event) => void change(action, eligible(event.target.value), event.target.value)}
     >
       <option value="" disabled>
         {label}
       </option>
       {Object.entries(clients).map(([id, name]) => (
-        <option
-          key={id}
-          value={id}
-          disabled={!items.some((item) => item.clients[id]?.[permission])}
-        >
+        <option key={id} value={id} disabled={!eligible(id).length}>
           {name}
         </option>
       ))}
@@ -394,7 +574,7 @@ function LibraryStatus({
           ))}
           {errors.map(([id, detail]) => (
             <p key={id}>
-              {clients[id] ?? id} · {detail}
+              {id === "cc-switch" ? "CC Switch" : (clients[id] ?? id)} · {detail}
             </p>
           ))}
         </div>
@@ -411,16 +591,25 @@ type TableSelection = {
 function LibraryTable({
   items,
   visible,
+  onSelectAll,
   ...row
-}: Omit<SelectionProps, "resource"> & TableSelection & { visible: Item[] }) {
+}: SelectionProps & TableSelection & { visible: Item[]; onSelectAll: (checked: boolean) => void }) {
   const t = useTranslations("clientManagement");
+  const selectable = visible.filter(selectableItem);
+  const selectedCount = selectable.filter(({ id }) => row.selected.includes(id)).length;
   return (
     <div className="overflow-x-auto rounded-md border border-border">
       <table className="w-full min-w-[42rem] table-fixed text-sm">
         <thead className="bg-surface text-text-muted">
           <tr>
             <th scope="col" className="w-12 px-3 py-2">
-              <span className="sr-only">{t("selectEntry")}</span>
+              <Checkbox
+                aria-label={t("selectAll")}
+                checked={selectable.length > 0 && selectedCount === selectable.length}
+                indeterminate={selectedCount > 0 && selectedCount < selectable.length}
+                disabled={row.busy || !selectable.length}
+                onChange={(event) => onSelectAll(event.target.checked)}
+              />
             </th>
             <th scope="col" className="px-2 py-2 text-left">
               {t("name")}
@@ -447,28 +636,33 @@ function LibraryTable({
 
 function LibraryRow({
   item,
+  resource,
   clients,
   busy,
   selected,
   onSelect,
   change,
-}: Omit<SelectionProps, "resource" | "items"> & TableSelection & { item: Item }) {
+}: Omit<SelectionProps, "items"> & TableSelection & { item: Item }) {
   const t = useTranslations("clientManagement");
   const chosen = selected.includes(item.id);
-  const origin = item.shared ? t("shared") : item.sourceClient && clients[item.sourceClient];
+  const origin = sourceName(item, clients) ?? (item.shared ? t("shared") : undefined);
   return (
     <tr>
       <td className="px-3 py-2">
         <Checkbox
           aria-label={t("selectNamedEntry", { name: item.name })}
           checked={chosen}
-          disabled={busy || item.ambiguous || (!chosen && selected.length >= 50)}
+          disabled={busy || !selectableItem(item)}
           onChange={() => onSelect(item.id)}
         />
       </td>
       <th scope="row" className="px-2 py-2 text-left font-normal">
-        <span className="block break-words font-medium">{item.name}</span>
-        {origin && <span className="text-xs text-text-muted">{origin}</span>}
+        <span className="block break-words font-medium">{item.label ?? item.name}</span>
+        {(origin || item.importReason) && (
+          <span className="text-xs text-text-muted">
+            {[origin, item.importReason].filter(Boolean).join(" · ")}
+          </span>
+        )}
         {item.ambiguous && (
           <p className="break-words text-xs text-text-muted">
             {[item.source, item.version, item.nativeStatus, t("ambiguousPlugin")]
@@ -489,10 +683,7 @@ function LibraryRow({
                 aria-label={t("assignmentLabel", { name: item.name, client: name })}
                 checked={state.enabled}
                 disabled={
-                  busy ||
-                  item.ambiguous ||
-                  !item.managed ||
-                  !(state.enabled ? state.canDisable : state.canEnable)
+                  busy || !canChange(resource, item, id, state.enabled ? "disable" : "enable")
                 }
                 onChange={() => void change(state.enabled ? "disable" : "enable", [item], id)}
               />

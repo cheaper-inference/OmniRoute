@@ -1,5 +1,8 @@
 import { createHash } from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 
@@ -21,8 +24,11 @@ import { writePrivateConfigFile } from "./privateConfigFile";
 
 const id = z.string().regex(/^[a-f0-9]{64}$/);
 const clients = clientMcpClient.options;
+const sourceClientSchema = z.union([clientMcpClient, z.literal("cc-switch")]);
+type Source = z.infer<typeof sourceClientSchema>;
 const indexed = z.strictObject({
-  sourceClient: clientMcpClient,
+  sourceClient: sourceClientSchema,
+  sourceHash: id.optional(),
   name: clientMcpName,
   links: z.partialRecord(clientMcpClient, id),
 });
@@ -43,14 +49,14 @@ type Indexed = z.infer<typeof indexed>;
 type Native = ReturnType<typeof readClientMcpEntries>["entries"][number];
 type Settings = z.infer<typeof clientMcpPortableServer>;
 type Result = { id: string; ok: boolean; error?: string };
-type LibraryRow = { sourceClient: Client; name: string; record?: Indexed };
+type LibraryRow = { sourceClient: Source; name: string; record?: Indexed };
 type LibraryRequest = z.infer<typeof clientMcpLibraryRequest>;
 
 function digest(value: unknown): string {
   return createHash("sha256").update(JSON.stringify(value)).digest("hex");
 }
 
-function identity(client: Client, name: string): string {
+function identity(client: Source, name: string): string {
   return digest([client, name]);
 }
 
@@ -94,17 +100,71 @@ function portable(entry: Native | undefined): Settings | undefined {
     )
   )
     return undefined;
-  if (definition.type === "sse" || definition.transport === "sse") return undefined;
+  const transports =
+    entry.transport === "stdio" ? ["stdio"] : ["http", "streamable-http", "streamableHttp"];
+  if (
+    [definition.type, definition.transport].some(
+      (value) => value !== undefined && !transports.includes(value as string)
+    ) ||
+    (entry.transport === "stdio" ? definition.url !== undefined : definition.command !== undefined)
+  )
+    return undefined;
   const result = clientMcpPortableServer.safeParse(
     entry.transport === "stdio"
-      ? { transport: "stdio", command: definition.command, args: definition.args }
+      ? { transport: "stdio", command: definition.command, args: definition.args ?? [] }
       : { transport: "http", url: definition.url }
   );
   return result.success ? result.data : undefined;
 }
 
+function readCcSwitch() {
+  const directory = path.join(os.homedir(), ".cc-switch");
+  const file = path.join(directory, "cc-switch.db");
+  const stat = fs.lstatSync(file, { throwIfNoEntry: false });
+  if (!stat) return new Map<string, { label: string; settings?: Settings }>();
+  if (!stat.isFile() || !fs.lstatSync(directory).isDirectory())
+    throw new Error("CC Switch catalog must be a regular file in a local directory");
+
+  const db = new DatabaseSync(file, { readOnly: true });
+  try {
+    const rows = db
+      .prepare(
+        `SELECT id, substr(name, 1, 200) AS name,
+        CASE WHEN length(server_config) <= 16384 THEN server_config END AS config
+        FROM mcp_servers ORDER BY id LIMIT 513`
+      )
+      .all();
+    if (rows.length > 512) throw new Error("CC Switch MCP catalog is too large");
+    const result = new Map<string, { label: string; settings?: Settings }>();
+    for (const row of rows) {
+      const key = clientMcpName.safeParse(row.id);
+      if (!key.success) continue;
+      let settings: Settings | undefined;
+      if (typeof row.config === "string") {
+        try {
+          const definition = z.record(z.string(), z.unknown()).parse(JSON.parse(row.config));
+          settings = portable({
+            name: key.data,
+            transport: typeof definition.command === "string" ? "stdio" : "http",
+            codeBuddyIde: false,
+            enabled: false,
+            canToggle: false,
+            definition,
+          });
+        } catch {
+          // Keep the entry visible for review even when the configuration cannot be copied.
+        }
+      }
+      result.set(key.data, { label: typeof row.name === "string" ? row.name : key.data, settings });
+    }
+    return result;
+  } finally {
+    db.close();
+  }
+}
+
 function readNativeClients() {
-  const errors: Partial<Record<Client, string>> = {};
+  const errors: Partial<Record<Source, string>> = {};
   const native = new Map<Client, ReturnType<typeof readClientMcpEntries>>();
   const entries = new Map<Client, Map<string, Native>>();
   for (const client of clients) {
@@ -158,10 +218,46 @@ function readLibrary() {
         rows.set(key, { sourceClient: client, name: discovered.name });
     }
   }
-  return { file, original, index, rows, native, entry, owned, errors };
+  let catalog: ReturnType<typeof readCcSwitch> = new Map();
+  try {
+    catalog = readCcSwitch();
+    for (const [name, candidate] of catalog) {
+      const key = identity("cc-switch", name);
+      if (rows.has(key)) continue;
+      const equivalent =
+        candidate.settings &&
+        clients.some((client) => {
+          const settings = portable(entry(client, name));
+          return settings && digest(settings) === digest(candidate.settings);
+        });
+      if (!equivalent) rows.set(key, { name, sourceClient: "cc-switch" });
+    }
+  } catch {
+    errors["cc-switch"] = "Could not read the CC Switch MCP catalog";
+  }
+  return { file, original, index, rows, native, entry, owned, catalog, errors };
 }
 
 type Library = ReturnType<typeof readLibrary>;
+
+function sourceSettings(
+  library: ReturnType<typeof readLibrary>,
+  row: {
+    sourceClient: Source;
+    name: string;
+    record?: Indexed;
+  }
+): Settings | undefined {
+  const { sourceClient, name, record } = row;
+  if (sourceClient === "cc-switch") {
+    const settings = library.catalog.get(name)?.settings;
+    return settings && (!record || record.sourceHash === digest(settings)) ? settings : undefined;
+  }
+  const source = library.entry(sourceClient, name);
+  return !record || (source && matchesFingerprint(source, record.links[sourceClient]))
+    ? portable(source)
+    : undefined;
+}
 
 function describeMembership(
   library: Library,
@@ -170,12 +266,12 @@ function describeMembership(
   row: LibraryRow,
   settings: Settings | undefined
 ) {
-  const { name, record } = row;
+  const { name, record, sourceClient } = row;
   const existing = library.entry(client, name);
-  if (!record) {
-    return { enabled: Boolean(existing?.enabled), canEnable: false, canDisable: false };
-  }
-  if (existing && matchesFingerprint(existing, record.links[client])) {
+  if (
+    existing &&
+    (record ? matchesFingerprint(existing, record.links[client]) : client === sourceClient)
+  ) {
     const enableSupported =
       existing.canToggle &&
       (client !== "codebuddy" || existing.codeBuddyIde || existing.definition.enabled !== false);
@@ -183,6 +279,10 @@ function describeMembership(
       enabled: existing.enabled,
       canEnable: !existing.enabled && enableSupported,
       canDisable: existing.enabled && existing.canToggle,
+      reason:
+        !existing.canToggle || (!existing.enabled && !enableSupported)
+          ? "Use the native client to change this MCP definition"
+          : undefined,
     };
   }
   const owner = library.owned.get(identity(client, name));
@@ -190,23 +290,37 @@ function describeMembership(
     enabled: false,
     canEnable: Boolean(!existing && settings && (!owner || owner === id)),
     canDisable: false,
+    reason: existing
+      ? "A server with this name already exists in this client"
+      : !settings
+        ? "This definition cannot be copied to another client"
+        : undefined,
   };
 }
 
 function describe(library: Library) {
   const items = [...library.rows.entries()].map(([id, row]) => {
     const { name, sourceClient, record } = row;
-    const source = library.entry(sourceClient, name);
-    const settings =
-      record && source && matchesFingerprint(source, record.links[sourceClient])
-        ? portable(source)
-        : undefined;
+    const settings = sourceSettings(library, row);
     const membership: Partial<Record<Client, ReturnType<typeof describeMembership>>> = {};
     for (const client of clients) {
-      if (!library.native.has(client) || (!record && client !== sourceClient)) continue;
+      if (!library.native.has(client)) continue;
       membership[client] = describeMembership(library, client, id, row, settings);
     }
-    return { id, name, sourceClient, managed: Boolean(record), clients: membership };
+    const label = sourceClient === "cc-switch" ? library.catalog.get(name)?.label : undefined;
+    return {
+      id,
+      name,
+      label,
+      sourceClient,
+      managed: Boolean(record),
+      clients: membership,
+      canImport: sourceClient !== "cc-switch" || Boolean(settings),
+      importReason:
+        sourceClient === "cc-switch" && !settings
+          ? "Review this definition in CC Switch. Its transport or extra settings cannot be copied safely."
+          : undefined,
+    };
   });
   return { items, errors: library.errors };
 }
@@ -232,7 +346,6 @@ function planMembership(
   const cell = client && view.get(id)?.clients[client];
   if (
     !client ||
-    !record ||
     (enabled ? !cell?.canEnable : !cell?.canDisable) ||
     operations.some((operation) => operation.name === name)
   ) {
@@ -240,18 +353,21 @@ function planMembership(
   }
   const install = library.entry(client, name)
     ? undefined
-    : portable(library.entry(sourceClient, name));
-  operations.push({ name, enabled, install });
+    : sourceSettings(library, { sourceClient, name, record });
+  const nextRecord = record ?? { sourceClient, name, links: {} };
+  const links: Indexed["links"] = { ...nextRecord.links };
+  let sourceHash = record?.sourceHash;
+  if (!record && sourceClient !== "cc-switch") {
+    const source = library.entry(sourceClient, name);
+    if (source) links[sourceClient] = fingerprint(source.definition, source.codeBuddyIde);
+  }
+  if (!record && sourceClient === "cc-switch" && install) sourceHash = digest(install);
   if (install) {
     const codeBuddyIde = library.native.get(client).codeBuddyIde;
-    proposed.set(id, {
-      ...record,
-      links: {
-        ...record.links,
-        [client]: fingerprint(nativeMcpDefinition(client, install, codeBuddyIde), codeBuddyIde),
-      },
-    });
+    links[client] = fingerprint(nativeMcpDefinition(client, install, codeBuddyIde), codeBuddyIde);
   }
+  operations.push({ name, enabled, install });
+  proposed.set(id, { ...nextRecord, links, sourceHash });
 }
 
 function planSelection(changes: LibraryChanges, input: LibraryRequest, id: string) {
@@ -267,11 +383,25 @@ function planSelection(changes: LibraryChanges, input: LibraryRequest, id: strin
   const { sourceClient, name, record } = row;
   const update = input.action === "update";
   if (update && !record) return "MCP server has not been imported";
+  if (sourceClient === "cc-switch" && (!update || !input.client)) {
+    const settings = library.catalog.get(name)?.settings;
+    if (!settings) return "The CC Switch definition cannot be copied safely";
+    if (!record || update)
+      proposed.set(id, {
+        sourceClient,
+        name,
+        sourceHash: digest(settings),
+        links: record?.links ?? {},
+      });
+    return;
+  }
   const clients = update
     ? input.client
       ? [input.client]
       : clientMcpClient.options.filter((client) => record?.links[client])
-    : [sourceClient];
+    : sourceClient === "cc-switch"
+      ? []
+      : [sourceClient];
   const links = { ...record?.links };
   let refreshed = false;
   for (const client of clients) {
