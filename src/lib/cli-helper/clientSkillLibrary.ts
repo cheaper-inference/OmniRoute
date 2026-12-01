@@ -8,10 +8,12 @@ import {
 } from "@/shared/services/cliRuntime";
 import { dump as stringifyYaml, load as parseYaml } from "js-yaml";
 import { z } from "zod";
+import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 
 import { resolveDataDir } from "@/lib/dataPaths";
 import { clientInstructionsId } from "./clientInstructions";
 import { getHermesHome } from "./config-generator/hermesHome";
+import { readBoundedPrivateConfigFile } from "./privateConfigFile";
 
 type Client = z.infer<typeof clientInstructionsId>;
 type Source = Client | "shared" | "cc-switch";
@@ -51,6 +53,7 @@ type Assignment = {
 };
 
 class SkillConflict extends Error {}
+class SkillRecoveryError extends Error {}
 
 function roots(): Record<Source, string> {
   const home = os.homedir();
@@ -75,7 +78,7 @@ function libraryRoot() {
 }
 
 function history(root: string) {
-  return path.join(path.dirname(root), ".omniroute-skill-history");
+  return path.join(root, ".omniroute-skill-history");
 }
 
 function skillId(source: Source, root: string, relative: string) {
@@ -94,7 +97,17 @@ function assertDirectoryChain(dir: string) {
 function readSmallFile(file: string, bytes: number) {
   const stat = fs.lstatSync(file, { throwIfNoEntry: false });
   if (!stat?.isFile() || stat.size > bytes) return;
-  return fs.readFileSync(file, "utf8");
+  try {
+    return readBoundedPrivateConfigFile(file, bytes);
+  } catch (error) {
+    if (
+      error instanceof RangeError ||
+      error instanceof TypeError ||
+      (error as NodeJS.ErrnoException).code === "ENOENT"
+    )
+      return;
+    throw error;
+  }
 }
 
 function describe(file: string, fallback: string) {
@@ -224,7 +237,14 @@ function adoptionPath(skill: Managed, client: Client, root: string) {
     skillId(client, root, relative) !== skill.id
   )
     return;
-  return { dest, backup: path.join(history(root), "adopted-" + skill.id) };
+  const name = "adopted-" + skill.id;
+  const legacy = path.join(history(path.dirname(root)), name);
+  return {
+    dest,
+    backup: fs.lstatSync(legacy, { throwIfNoEntry: false })
+      ? legacy
+      : path.join(history(path.dirname(dest)), name),
+  };
 }
 
 function adoptedAssignment(
@@ -250,11 +270,11 @@ function assignment(
   skill: Managed | Skill,
   managed: boolean,
   client: Client,
-  local: Skill[],
+  discovered: Map<string, Skill[]>,
   native: ReturnType<typeof roots>
 ): Assignment {
   const matching = (source: Source) =>
-    local.filter((entry) => sameName(skill, entry) && entry.source === source);
+    discovered.get(source + "\0" + skill.name.toLowerCase()) ?? [];
   const dest = path.join(native[client], skill.name);
   const stat = fs.lstatSync(dest, { throwIfNoEntry: false });
   const nativeMatches = matching(client);
@@ -287,9 +307,21 @@ function assignment(
   return { enabled: false, canEnable: managed, canDisable: false };
 }
 
+function indexSkills(skills: Skill[]) {
+  const index = new Map<string, Skill[]>();
+  for (const skill of skills) {
+    const key = skill.source + "\0" + skill.name.toLowerCase();
+    const matches = index.get(key);
+    if (matches) matches.push(skill);
+    else index.set(key, [skill]);
+  }
+  return index;
+}
+
 export function getClientSkillLibrary() {
   const native = roots();
   const local = discover(native);
+  const discovered = indexSkills(local);
   const stored = readLibrary();
   const known = new Set(stored.map(({ id }) => id));
   const rows = [
@@ -310,7 +342,7 @@ export function getClientSkillLibrary() {
       sourceClient: clientInstructionsId.safeParse(skill.source).data,
       shared: skill.source === "shared" || skill.source === "cc-switch",
       clients: Object.fromEntries(
-        clients.map((client) => [client, assignment(skill, managed, client, local, native)])
+        clients.map((client) => [client, assignment(skill, managed, client, discovered, native)])
       ) as Record<Client, Assignment>,
     })),
   };
@@ -351,6 +383,8 @@ function stageBundle(skill: Skill | Managed, target: string, owner?: string) {
     });
     fs.writeFileSync(manifest, `---\n${metadata}---\n${content.slice(header?.[0].length ?? 0)}`);
   }
+  if (!describe(manifest, skill.name))
+    throw new SkillConflict("The normalized skill manifest exceeds the supported size");
   const fingerprint = treeDigest(target);
   if (owner)
     fs.writeFileSync(path.join(target, ownerFile), owner + ":" + fingerprint, { flag: "wx" });
@@ -366,6 +400,7 @@ type SkillWrite = {
   exists: boolean;
   replaced?: boolean;
   saved?: boolean;
+  retainBackup?: boolean;
 };
 
 function checkTarget(target: string) {
@@ -419,6 +454,7 @@ function prepareLibraryWrite(
   stored: Managed | undefined,
   native: ReturnType<typeof roots>,
   local: Skill[],
+  discovered: Map<string, Skill[]>,
   staging: string[]
 ) {
   if (stored && stored.name !== origin.name)
@@ -431,7 +467,7 @@ function prepareLibraryWrite(
     const current = adoptionPath(stored, source, native[source]);
     if (
       current?.dest !== origin.bundle ||
-      !assignment(stored, true, source, local, native).canDisable
+      !assignment(stored, true, source, discovered, native).canDisable
     )
       throw new SkillConflict("The adopted source has an unresolved conflict");
     adopted = { relative: stored.adopted.relative, fingerprint: treeDigest(origin.bundle) };
@@ -439,11 +475,18 @@ function prepareLibraryWrite(
   stageBundle(origin, path.join(dir, "bundle"));
   if (adopted && treeDigest(origin.bundle) !== adopted.fingerprint)
     throw new SkillConflict("The adopted skill changed while it was copied");
-  fs.writeFileSync(
-    path.join(dir, "origin.json"),
-    JSON.stringify({ id: origin.id, source: origin.source, name: origin.name, adopted }),
-    { flag: "wx", mode: 0o600 }
-  );
+  const metadata = originSchema.safeParse({
+    id: origin.id,
+    source: origin.source,
+    name: origin.name,
+    adopted,
+  });
+  if (!metadata.success)
+    throw new SkillConflict("The skill adoption path exceeds the supported size");
+  fs.writeFileSync(path.join(dir, "origin.json"), JSON.stringify(metadata.data), {
+    flag: "wx",
+    mode: 0o600,
+  });
   return prepareWrite(path.join(library, origin.id), !!stored, dir);
 }
 
@@ -463,7 +506,7 @@ function prepareAdoptedWrite(
   checkTarget(backup);
   if (action === "disable" && state.canDisable) {
     fs.mkdirSync(path.dirname(backup), { recursive: true, mode: 0o700 });
-    return { dest, backup, expected, exists: true };
+    return { dest, backup, expected, exists: true, retainBackup: true };
   }
   if (action !== "disable" && state.canEnable) {
     if (!fs.lstatSync(path.dirname(dest), { throwIfNoEntry: false })?.isDirectory())
@@ -552,11 +595,48 @@ function verifySkillWrites(changes: SkillWrite[]) {
   }
 }
 
-function undoSkillWrites(changes: SkillWrite[]) {
-  for (const change of changes.reverse()) {
-    if (change.replaced && change.staged) fs.renameSync(change.dest, change.staged);
-    if (change.saved && change.backup) fs.renameSync(change.backup, change.dest);
+function uniqueSkillWrites(changes: SkillWrite[]) {
+  const destinations = new Map<string, SkillWrite>();
+  for (const change of changes) {
+    const key = process.platform === "win32" ? change.dest.toLowerCase() : change.dest;
+    const planned = destinations.get(key);
+    if (!planned) {
+      destinations.set(key, change);
+    } else if (
+      planned.exists !== change.exists ||
+      planned.fingerprint !== change.fingerprint ||
+      planned.expected !== change.expected ||
+      planned.owner !== change.owner ||
+      planned.retainBackup !== change.retainBackup
+    ) {
+      throw new SkillConflict("Conflicting skill changes share a destination");
+    }
   }
+  return [...destinations.values()];
+}
+
+function undoSkillWrites(changes: SkillWrite[]) {
+  const errors = [];
+  for (const change of [...changes].reverse()) {
+    try {
+      if (change.replaced && change.staged) {
+        if (
+          treeDigest(change.dest) !== change.fingerprint ||
+          fs.lstatSync(change.staged, { throwIfNoEntry: false })
+        )
+          throw new SkillConflict("Skill copy changed during recovery");
+        fs.renameSync(change.dest, change.staged);
+      }
+      if (change.saved && change.backup) {
+        if (fs.lstatSync(change.dest, { throwIfNoEntry: false }))
+          throw new SkillConflict("Skill destination changed during recovery");
+        fs.renameSync(change.backup, change.dest);
+      }
+    } catch (error) {
+      errors.push(error);
+    }
+  }
+  return errors;
 }
 
 function applyOne(
@@ -565,6 +645,7 @@ function applyOne(
   client: Client | undefined,
   native: ReturnType<typeof roots>,
   local: Skill[],
+  discovered: Map<string, Skill[]>,
   stored: Managed | undefined
 ) {
   const library = libraryRoot();
@@ -572,27 +653,51 @@ function applyOne(
     (skill) =>
       skill.id === id && (skill.flat || !readSmallFile(path.join(skill.bundle, ownerFile), 160))
   );
-  const changes: SkillWrite[] = [];
+  let changes: SkillWrite[] = [];
   const staging: string[] = [];
+  let recoveryIncomplete = false;
   try {
     if (action === "import" && stored) return;
     const copiesOrigin = action === "import" || action === "update";
     if (copiesOrigin && !origin) throw new SkillConflict("The source skill is unavailable");
     if (action !== "import" && !stored) throw new SkillConflict("Import the skill first");
     if (copiesOrigin && origin)
-      changes.push(prepareLibraryWrite(library, origin, stored, native, local, staging));
+      changes.push(
+        prepareLibraryWrite(library, origin, stored, native, local, discovered, staging)
+      );
 
     if (stored && action !== "import") {
-      changes.push(...prepareClientWrites(action, client, stored, native, local, origin, staging));
+      changes.push(
+        ...prepareClientWrites(action, client, stored, native, discovered, origin, staging)
+      );
       if (action === "uninstall") changes.push(prepareWrite(path.join(library, id), true));
     }
+    changes = uniqueSkillWrites(changes);
     applySkillWrites(changes);
     verifySkillWrites(changes);
   } catch (error) {
-    undoSkillWrites(changes);
+    const undoErrors = undoSkillWrites(changes);
+    if (undoErrors.length) {
+      recoveryIncomplete = true;
+      throw new SkillRecoveryError("Skill change failed and could not be fully recovered", {
+        cause: new AggregateError([error, ...undoErrors]),
+      });
+    }
     throw error;
   } finally {
-    for (const temp of staging) fs.rmSync(temp, { recursive: true, force: true });
+    if (!recoveryIncomplete) {
+      for (const temp of staging) fs.rmSync(temp, { recursive: true, force: true });
+    }
+  }
+  for (const { backup, saved, retainBackup } of changes) {
+    if (!backup || !saved || retainBackup) continue;
+    try {
+      fs.rmSync(backup, { recursive: true, force: true });
+    } catch (error) {
+      throw new SkillConflict("Skill change applied but rollback files could not be removed", {
+        cause: error,
+      });
+    }
   }
 }
 
@@ -601,14 +706,14 @@ function prepareClientWrites(
   client: Client | undefined,
   stored: Managed,
   native: ReturnType<typeof roots>,
-  local: Skill[],
+  discovered: Map<string, Skill[]>,
   origin: Skill | undefined,
   staging: string[]
 ) {
   const targets = action === "enable" || action === "disable" ? [client!] : clients;
   const changes: SkillWrite[] = [];
   for (const selected of targets) {
-    const state = assignment(stored, true, selected, local, native);
+    const state = assignment(stored, true, selected, discovered, native);
     const root = native[selected];
     let change: SkillWrite | undefined;
     if (stored.adopted && stored.source === selected) {
@@ -631,17 +736,20 @@ export function changeClientSkillLibrary(input: z.infer<typeof clientSkillLibrar
   const { action, ids, client } = clientSkillLibraryChange.parse(input);
   const native = roots();
   const local = discover(native);
+  const discovered = indexSkills(local);
   const stored = new Map(readLibrary().map((skill) => [skill.id, skill]));
   const results = [...new Set(ids)].map((id) => {
     try {
-      applyOne(action, id, client, native, local, stored.get(id));
+      applyOne(action, id, client, native, local, discovered, stored.get(id));
       return { id, ok: true };
     } catch (error) {
       return {
         id,
         ok: false,
         error:
-          error instanceof SkillConflict ? error.message : "Skill change could not be verified",
+          error instanceof SkillConflict || error instanceof SkillRecoveryError
+            ? sanitizeErrorMessage(error.message)
+            : "Skill change could not be verified",
       };
     }
   });

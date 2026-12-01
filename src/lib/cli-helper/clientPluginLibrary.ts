@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
+import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 
 import { resolveDataDir } from "@/lib/dataPaths";
 import { ensureCliConfigWriteAllowed } from "@/shared/services/cliRuntime";
@@ -216,7 +217,10 @@ export async function changeClientPluginLibrary(input: z.infer<typeof clientPlug
         continue;
       }
       const error = await changeNativePlugin(action, plugin, managed.has(id));
-      results.push(error ? { id, ok: false, error } : { id, ok: true });
+      if (!error && action === "uninstall" && managed.delete(id)) changedIndex = true;
+      results.push(
+        error ? { id, ok: false, error: sanitizeErrorMessage(error) } : { id, ok: true }
+      );
     } catch {
       results.push({ id, ok: false, error: "Could not verify the native plugin change." });
     }

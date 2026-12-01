@@ -21,7 +21,12 @@ import {
 } from "@/shared/services/cliRuntime";
 
 import { getHermesConfigPath } from "./config-generator/hermesHome";
-import { readPrivateConfigFile, writePrivateConfigFile } from "./privateConfigFile";
+import {
+  PrivateConfigRecoveryError,
+  readBoundedPrivateConfigFile,
+  writePrivateConfigFile,
+  writePrivateConfigWithBackup,
+} from "./privateConfigFile";
 
 export const clientMcpClient = z.enum(["codex", "hermes", "kimi-code", "codebuddy"]);
 export type Client = z.infer<typeof clientMcpClient>;
@@ -76,11 +81,14 @@ type Mutation = z.infer<typeof clientMcpMutation>;
 export class ClientMcpError extends Error {
   constructor(
     message: string,
-    readonly status: number
+    readonly status: number,
+    options?: ErrorOptions
   ) {
-    super(message);
+    super(message, options);
   }
 }
+
+export class ClientMcpCommittedError extends ClientMcpError {}
 
 const MAX_CONFIG_SIZE = 1024 * 1024;
 const revisionKey = randomBytes(32);
@@ -102,12 +110,10 @@ export function readOptional(file: string, limit = MAX_CONFIG_SIZE): string | nu
     if (!stat.isFile() || stat.size > limit) {
       throw new ClientMcpError("MCP config must be a regular file within the size limit", 422);
     }
-    const source = readPrivateConfigFile(file);
-    if (source.includes("\uFFFD") || Buffer.byteLength(source) > limit) {
-      throw new ClientMcpError("Unsupported MCP config encoding or size", 422);
-    }
-    return source;
+    return readBoundedPrivateConfigFile(file, limit);
   } catch (error) {
+    if (error instanceof RangeError || error instanceof TypeError)
+      throw new ClientMcpError("Unsupported MCP config encoding or size", 422);
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
     throw error;
   }
@@ -212,6 +218,15 @@ function transportOf(entry: Mapping): Transport {
   return "unknown";
 }
 
+function editableConnection(entry: Mapping) {
+  const transport = transportOf(entry);
+  return clientMcpPortableServer.safeParse(
+    transport === "stdio"
+      ? { transport, command: entry.command, args: entry.args }
+      : { transport, url: entry.url }
+  );
+}
+
 function fingerprint(source: string): string {
   return createHash("sha256").update(source).digest("hex");
 }
@@ -244,17 +259,20 @@ function readState(client: Client) {
     client === "codebuddy" && Array.isArray(document.disabledMcpServers)
       ? document.disabledMcpServers
       : [];
+  const toggleSections = client === "codex" ? tomlToggleSections(source ?? "") : undefined;
   const servers = Object.entries(entries).map(([name, value]) => {
     const entry = mapping(value);
     return {
       name,
       transport: transportOf(entry),
       enabled: entry.enabled !== false && !disabled.includes(name),
+      canEdit: clientMcpName.safeParse(name).success && editableConnection(entry).success,
+      canToggle: client !== "codex" || toggleSections?.has(name) === true,
     };
   });
   const backup = readBackup(file, source);
   const revision = createHmac("sha256", revisionKey)
-    .update(JSON.stringify([file, source]))
+    .update(JSON.stringify([file, source, backup]))
     .digest("hex");
   const view = {
     client,
@@ -269,6 +287,18 @@ function readState(client: Client) {
 
 export function listClientMcp(client: Client) {
   return readState(client).view;
+}
+
+export function getClientMcpConnection(client: Client, name: string) {
+  const state = readState(client);
+  if (!Object.hasOwn(state.entries, name)) {
+    throw new ClientMcpError("MCP server does not exist", 404);
+  }
+  const connection = editableConnection(mapping(state.entries[name]));
+  if (!connection.success) {
+    throw new ClientMcpError("MCP connection cannot be edited in the dashboard", 422);
+  }
+  return { revision: state.view.revision, server: connection.data };
 }
 
 export function readClientMcpEntries(client: Client) {
@@ -345,7 +375,14 @@ function renderEdit(
   );
 }
 
-function commit(file: string, expected: string | null, source: string | null): void {
+function commit(
+  client: Client,
+  file: string,
+  expected: string | null,
+  source: string | null
+): void {
+  if (client === "codebuddy" && readSource(client).file !== file)
+    throw new ClientMcpError("MCP config location changed; refresh it first", 409);
   if (readOptional(file) !== expected)
     throw new ClientMcpError("MCP config changed; refresh it first", 409);
   if (source === null) fs.unlinkSync(file);
@@ -355,19 +392,35 @@ function commit(file: string, expected: string | null, source: string | null): v
 function saveEdited(state: ReturnType<typeof readState>, edited: string) {
   if (edited === state.source) return state.view;
   if (Buffer.byteLength(edited) > MAX_CONFIG_SIZE) invalidConfig();
-  writePrivateConfigFile(
-    backupPath(state.file),
-    JSON.stringify([
-      { result: fingerprint(edited), source: state.source },
-      ...(state.backup ? [state.backup] : []),
-    ])
-  );
-  commit(state.file, state.source, edited);
-  return listClientMcp(state.view.client);
+  const { client } = state.view;
+  try {
+    writePrivateConfigWithBackup(
+      backupPath(state.file),
+      JSON.stringify([
+        { result: fingerprint(edited), source: state.source },
+        ...(state.backup ? [state.backup] : []),
+      ]),
+      () => commit(client, state.file, state.source, edited),
+      () => commit(client, state.file, edited, state.source)
+    );
+  } catch (error) {
+    if (error instanceof PrivateConfigRecoveryError) {
+      throw new ClientMcpCommittedError(error.message, 500, { cause: error });
+    }
+    throw error;
+  }
+  try {
+    return listClientMcp(client);
+  } catch (error) {
+    throw new ClientMcpCommittedError("MCP change applied, but its readback failed", 500, {
+      cause: error,
+    });
+  }
 }
 
-function editTomlEnabled(source: string, key: string, enabled: boolean): string {
+function tomlToggleSections(source: string) {
   const sections = [...source.matchAll(/^[ \t]*(\[[^\r\n]*\])[ \t]*(?:#[^\r\n]*)?\r?$/gm)];
+  const editable = new Map<string, { offset: number; end: number }>();
   for (const [index, section] of sections.entries()) {
     let header: unknown;
     try {
@@ -375,24 +428,36 @@ function editTomlEnabled(source: string, key: string, enabled: boolean): string 
     } catch {
       continue;
     }
-    if (!header || typeof header !== "object" || !Object.hasOwn(header, key)) continue;
-    const content = mapping(mapping(header)[key]);
-    if (Object.keys(content).length) continue;
-    const end = sections[index + 1]?.index ?? source.length;
-    const offset = section.index + section[0].length;
-    const body = source.slice(offset, end);
-    const pattern =
-      /^([ \t]*(?:enabled|"enabled"|'enabled')[ \t]*=[ \t]*)(true|false)([ \t]*(?:#[^\r\n]*)?\r?)$/m;
-    if (pattern.test(body)) {
-      return source.slice(0, offset) + body.replace(pattern, `$1${enabled}$3`) + source.slice(end);
+    if (!header || typeof header !== "object") continue;
+    const entries = Object.entries(header);
+    if (entries.length !== 1) continue;
+    const [key, content] = entries[0];
+    if (!content || typeof content !== "object" || Object.keys(content).length) continue;
+    if (!editable.has(key)) {
+      editable.set(key, {
+        end: sections[index + 1]?.index ?? source.length,
+        offset: section.index + section[0].length,
+      });
     }
-    const line = source.indexOf("\n", offset);
-    const eol = source.includes("\r\n") ? "\r\n" : "\n";
-    return line < 0
-      ? source + `${eol}enabled = ${enabled}${eol}`
-      : source.slice(0, line + 1) + `enabled = ${enabled}${eol}` + source.slice(line + 1);
   }
-  return invalidConfig();
+  return editable;
+}
+
+function editTomlEnabled(source: string, key: string, enabled: boolean): string {
+  const section = tomlToggleSections(source).get(key);
+  if (!section) invalidConfig();
+  const { offset, end } = section;
+  const body = source.slice(offset, end);
+  const pattern =
+    /^([ \t]*(?:enabled|"enabled"|'enabled')[ \t]*=[ \t]*)(true|false)([ \t]*(?:#[^\r\n]*)?\r?)$/m;
+  if (pattern.test(body)) {
+    return source.slice(0, offset) + body.replace(pattern, `$1${enabled}$3`) + source.slice(end);
+  }
+  const line = source.indexOf("\n", offset);
+  const eol = source.includes("\r\n") ? "\r\n" : "\n";
+  return line < 0
+    ? source + `${eol}enabled = ${enabled}${eol}`
+    : source.slice(0, line + 1) + `enabled = ${enabled}${eol}` + source.slice(line + 1);
 }
 
 type PortableServer = z.infer<typeof clientMcpPortableServer>;
@@ -541,7 +606,10 @@ function mutationEdit(
   if (original && transportOf(original) !== input.server.transport)
     throw new ClientMcpError("Changing the transport requires removing and adding the server", 422);
   const fields = nativeMcpDefinition(input.client, input.server);
-  if (original) delete fields.type;
+  if (original) {
+    delete fields.type;
+    if (input.server.transport === "stdio" && input.server.args === undefined) delete fields.args;
+  }
   const next = { ...original, ...fields };
   return {
     next,
@@ -556,7 +624,7 @@ export function mutateClientMcp(input: Mutation) {
   if (input.action === "restore") {
     if (!state.backup) throw new ClientMcpError("No backup matches this MCP config", 409);
     readDocument(input.client, state.backup.source);
-    commit(state.file, state.source, state.backup.source);
+    commit(input.client, state.file, state.source, state.backup.source);
     return listClientMcp(input.client);
   }
 
@@ -571,7 +639,11 @@ export function mutateClientMcp(input: Mutation) {
   const wanted = { ...state.entries };
   if (next) wanted[name] = next;
   else delete wanted[name];
-  const edited = renderEdit(state, name, original, next, changes);
+  if (isDeepStrictEqual(next, original)) return state.view;
+  const edited =
+    input.client === "codex" && input.action === "toggle"
+      ? editTomlEnabled(state.source ?? "", name, input.enabled)
+      : renderEdit(state, name, original, next, changes);
   const check = readDocument(input.client, edited);
   // TOML drops an empty implicit table when the final server section is removed.
   if (

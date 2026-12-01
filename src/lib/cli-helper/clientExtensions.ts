@@ -10,7 +10,13 @@ import {
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { getCodexClientConfigHome } from "@/shared/services/cliRuntime";
+import {
+  getCliToolCommandCandidates,
+  getCodexClientConfigHome,
+  getLookupEnv,
+  locateCommandCandidate,
+  shouldUseShellForCommand,
+} from "@/shared/services/cliRuntime";
 import { isDeepStrictEqual, promisify } from "node:util";
 import { applyEdits, modify, parse as parseJsonc, type ParseError } from "jsonc-parser";
 import { parse as parseToml } from "smol-toml";
@@ -35,6 +41,8 @@ type PluginCommand = (
   timeout: number
 ) => Promise<{ stdout: string }>;
 const run = promisify(execFile);
+export class SkillSizeLimitError extends Error {}
+
 const nativeName = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,99}$/;
 const hermesPlugins = z.array(
   z.object({
@@ -140,8 +148,31 @@ const runPluginCommand: PluginCommand = async (client, args, home, timeout) => {
     env.HERMES_HOME = home;
     env.HERMES_NONINTERACTIVE = "1";
   }
-  const executable = process.platform === "win32" ? `${client}.exe` : client;
-  return run(executable, args, { env, timeout, windowsHide: true, cwd: home });
+  if (client !== "codex") {
+    const executable = process.platform === "win32" ? "hermes.exe" : "hermes";
+    return run(executable, args, { env, timeout, windowsHide: true, cwd: home });
+  }
+
+  const located = await locateCommandCandidate(
+    getCliToolCommandCandidates("codex"),
+    getLookupEnv(),
+    process.env.CLI_CODEX_BIN?.trim() ? undefined : "codex"
+  );
+  if (!located.commandPath || !located.installed || located.reason === "not_executable")
+    throw new Error("Codex CLI is not runnable");
+  if (!shouldUseShellForCommand(located.commandPath))
+    return run(located.commandPath, args, { env, timeout, windowsHide: true, cwd: home });
+
+  // Run the official npm shim's JS entry with Node so plugin identifiers never reach cmd.exe.
+  const shimDir = path.dirname(located.commandPath);
+  const modules =
+    path.basename(shimDir).toLowerCase() === ".bin"
+      ? path.dirname(shimDir)
+      : path.join(shimDir, "node_modules");
+  const entry = path.join(modules, "@openai", "codex", "bin", "codex.js");
+  if (!lstatSync(entry, { throwIfNoEntry: false })?.isFile())
+    throw new Error("Codex npm launcher is unavailable");
+  return run(process.execPath, [entry, ...args], { env, timeout, windowsHide: true, cwd: home });
 };
 
 function codexCache(home: string, name: string) {
@@ -288,11 +319,20 @@ export async function getClientExtensions(client: Client) {
 }
 
 function clientExtensions(client: Client, plugins: Plugin[]) {
+  return {
+    client,
+    skills: getClientSkills(client),
+    plugins,
+    capabilities: { togglePlugin: true },
+  };
+}
+
+function getClientSkills(client: Client) {
   const home = os.homedir();
   const dir = root(client, home);
   const installed = [...new Set(skillNames(path.join(dir, "skills")))].sort();
   const shared = path.join(home, ".agents", "skills");
-  const skills = [
+  return [
     ...installed.map((name) => ({ name, source: "client" as const })),
     ...[...new Set(skillNames(shared))].sort().map((name) => ({
       name,
@@ -301,12 +341,6 @@ function clientExtensions(client: Client, plugins: Plugin[]) {
         nativeName.test(name) && !installed.includes(name) && directory(path.join(shared, name)),
     })),
   ];
-  return {
-    client,
-    skills,
-    plugins,
-    capabilities: { togglePlugin: true },
-  };
 }
 
 export async function installClientSkill(input: z.infer<typeof clientSkillInstall>) {
@@ -329,11 +363,9 @@ export async function installClientSkill(input: z.infer<typeof clientSkillInstal
   const dest = path.join(target, name);
   if (lstatSync(dest, { throwIfNoEntry: false }))
     throw new Error("This skill already exists for the client");
-  const before = await getClientExtensions(client);
+  const before = getClientSkills(client);
   if (
-    !before.skills.some(
-      (skill) => skill.source === "shared" && skill.name === name && skill.installable
-    )
+    !before.some((skill) => skill.source === "shared" && skill.name === name && skill.installable)
   ) {
     throw new Error("This skill cannot be copied to the selected client");
   }
@@ -350,7 +382,8 @@ export async function installClientSkill(input: z.infer<typeof clientSkillInstal
         if (!stat.isFile() && !stat.isDirectory())
           throw new Error("Linked skill files are unsupported");
         total += stat.size;
-        if (total > 10 * 1024 * 1024) throw new Error("The skill bundle exceeds 10 MB");
+        if (total > 10 * 1024 * 1024)
+          throw new SkillSizeLimitError("The skill bundle exceeds 10 MiB");
         return true;
       },
     });
@@ -362,14 +395,16 @@ export async function installClientSkill(input: z.infer<typeof clientSkillInstal
   }
   if (!lstatSync(path.join(dest, "SKILL.md")).isFile())
     throw new Error("Skill installation is incomplete");
+  const skills = getClientSkills(client);
+  const result = await Promise.allSettled([getClientPlugins(client)]);
+  const plugins = result[0];
   return {
-    ...before,
-    skills: [
-      ...before.skills.map((skill) =>
-        skill.name === name ? { ...skill, installable: false } : skill
-      ),
-      { name, source: "client" as const },
-    ],
+    client,
+    skills,
+    capabilities: { togglePlugin: true },
+    ...(plugins.status === "fulfilled"
+      ? { plugins: plugins.value }
+      : { pluginInventoryError: "Could not read the native plugin settings" }),
   };
 }
 
@@ -452,7 +487,10 @@ function patchCodexPreference(source: string, name: string, before: boolean, ena
   const content = source.slice(start, end);
   const edited =
     source.slice(0, start) +
-    content.replace(/^([ \t]*enabled[ \t]*=[ \t]*)(true|false)\b/m, `$1${enabled}`) +
+    content.replace(
+      /^([ \t]*(?:enabled|"enabled"|'enabled')[ \t]*=[ \t]*)(true|false)\b/m,
+      `$1${enabled}`
+    ) +
     source.slice(end);
   const expected = { ...model, plugins: { ...entries, [name]: { ...target, enabled } } };
   const parsed = parseToml(edited);
@@ -486,9 +524,14 @@ function patchPluginPreference(
     };
   } else {
     const entries = record.parse(config.enabledPlugins);
-    if (entries[name] !== before) throw changed();
-    field = ["enabledPlugins", name];
-    expected = { ...config, enabledPlugins: { ...entries, [name]: enabled } };
+    const entry = entries[name];
+    const nested = entry && typeof entry === "object" ? record.parse(entry) : undefined;
+    if ((nested ? nested.enabled : entry) !== before) throw changed();
+    field = nested ? ["enabledPlugins", name, "enabled"] : ["enabledPlugins", name];
+    expected = {
+      ...config,
+      enabledPlugins: { ...entries, [name]: nested ? { ...nested, enabled } : enabled },
+    };
   }
   const edited = applyEdits(
     source,

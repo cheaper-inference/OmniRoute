@@ -33,7 +33,13 @@ type Mcp = {
   revision: string;
   canRestore: boolean;
   canToggle: boolean;
-  servers: { name: string; transport: string; enabled: boolean }[];
+  servers: {
+    name: string;
+    transport: string;
+    enabled: boolean;
+    canEdit: boolean;
+    canToggle: boolean;
+  }[];
 };
 
 type Models = {
@@ -50,10 +56,12 @@ async function request<T>(
   resource: string,
   client: Client,
   body?: object,
-  method = "POST"
+  method = "POST",
+  server?: string
 ): Promise<T> {
   const base = "/api/local/" + resource;
-  const response = await fetch(body ? base : base + "?client=" + client, {
+  const query = new URLSearchParams({ client, ...(server === undefined ? {} : { server }) });
+  const response = await fetch(body ? base : base + "?" + query, {
     cache: "no-store",
     ...(body && {
       method,
@@ -69,7 +77,7 @@ async function request<T>(
   return result as T;
 }
 
-function useResource<T>(resource: string, client: Client, t: Text) {
+function useResource<T>(resource: string, client: Client, t: Text, refresh = 0) {
   const [data, setData] = useState<T>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(true);
@@ -78,13 +86,17 @@ function useResource<T>(resource: string, client: Client, t: Text) {
   useEffect(() => {
     let active = true;
     request<T>(resource, client)
-      .then((result) => active && setData(result))
+      .then((result) => {
+        if (!active) return;
+        setData(result);
+        setError("");
+      })
       .catch((error: unknown) => active && setError(t("loadError", { detail: String(error) })))
       .finally(() => active && setBusy(false));
     return () => {
       active = false;
     };
-  }, [resource, client, t]);
+  }, [resource, client, t, refresh]);
 
   const change = async (body: object, method?: string) => {
     setBusy(true);
@@ -255,6 +267,8 @@ type McpDraft = {
   transport: "stdio" | "http";
   address: string;
   args: string;
+  originalArgs?: string;
+  revision: string;
 };
 
 function McpServerList({
@@ -278,7 +292,7 @@ function McpServerList({
             {server.name} · {server.transport}
           </span>
           <span className="flex flex-wrap gap-2">
-            {server.transport !== "unknown" && (
+            {server.canEdit && (
               <Button
                 variant="secondary"
                 size="sm"
@@ -288,7 +302,7 @@ function McpServerList({
                 {t("edit")}
               </Button>
             )}
-            {entry.canToggle && (
+            {entry.canToggle && server.canToggle && (
               <Button
                 variant="secondary"
                 size="sm"
@@ -331,6 +345,7 @@ function McpConnectionForm({
   onChange,
   onSave,
   onCancel,
+  stale,
 }: {
   draft: McpDraft;
   busy: boolean;
@@ -338,6 +353,7 @@ function McpConnectionForm({
   onChange: (draft: McpDraft) => void;
   onSave: () => Promise<void>;
   onCancel: () => void;
+  stale: boolean;
 }) {
   const { editing, name, transport, address, args } = draft;
   return (
@@ -348,54 +364,61 @@ function McpConnectionForm({
         void onSave();
       }}
     >
-      {editing && <p className="text-sm text-text-muted">{t("editConnection")}</p>}
-      <label>
-        {t("name")}
-        <input
-          className={field}
-          value={name}
-          readOnly={Boolean(editing)}
-          onChange={(event) => onChange({ ...draft, name: event.target.value })}
-          required
-        />
-      </label>
-      <label>
-        {t("transport")}
-        <select
-          className={field}
-          value={transport}
-          onChange={(event) =>
-            onChange({ ...draft, transport: event.target.value === "http" ? "http" : "stdio" })
-          }
-        >
-          <option value="stdio">stdio</option>
-          <option value="http">HTTP</option>
-        </select>
-      </label>
-      <label>
-        {t(transport === "http" ? "url" : "command")}
-        <input
-          className={field}
-          value={address}
-          onChange={(event) => onChange({ ...draft, address: event.target.value })}
-          required
-        />
-      </label>
-      {transport === "stdio" && (
+      {stale && (
+        <p role="alert" className="text-sm text-red-600">
+          {t("mcpDraftStale")}
+        </p>
+      )}
+      <fieldset disabled={busy || stale} className="grid gap-2">
         <label>
-          {t("arguments")}
-          <textarea
+          {t("name")}
+          <input
             className={field}
-            value={args}
-            onChange={(event) => onChange({ ...draft, args: event.target.value })}
+            value={name}
+            readOnly={Boolean(editing)}
+            onChange={(event) => onChange({ ...draft, name: event.target.value })}
+            required
           />
         </label>
-      )}
+        <label>
+          {t("transport")}
+          <select
+            className={field}
+            value={transport}
+            disabled={Boolean(editing)}
+            onChange={(event) =>
+              onChange({ ...draft, transport: event.target.value === "http" ? "http" : "stdio" })
+            }
+          >
+            <option value="stdio">stdio</option>
+            <option value="http">HTTP</option>
+          </select>
+        </label>
+        <label>
+          {t(transport === "http" ? "url" : "command")}
+          <input
+            className={field}
+            value={address}
+            onChange={(event) => onChange({ ...draft, address: event.target.value })}
+            required
+          />
+        </label>
+        {transport === "stdio" && (
+          <label>
+            {t("arguments")}
+            <textarea
+              className={field}
+              value={args}
+              onChange={(event) => onChange({ ...draft, args: event.target.value })}
+            />
+          </label>
+        )}
+      </fieldset>
       <div className="flex gap-2">
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" disabled={busy || stale}>
           {t("save")}
         </Button>
-        <Button type="button" variant="secondary" onClick={onCancel}>
+        <Button type="button" variant="secondary" disabled={busy} onClick={onCancel}>
           {t("cancel")}
         </Button>
       </div>
@@ -403,27 +426,96 @@ function McpConnectionForm({
   );
 }
 
-function McpManager({ client, t }: { client: Client; t: Text }) {
-  const state = useResource<Mcp>("client-mcp", client, t);
-  const [draft, setDraft] = useState<McpDraft>();
-  const entry = state.data;
+type McpConnection = {
+  revision: string;
+  server:
+    { transport: "stdio"; command: string; args?: string[] } | { transport: "http"; url: string };
+};
 
-  function select(server?: McpServer) {
-    const name = server?.name ?? "";
-    const transport = server?.transport === "http" ? "http" : "stdio";
-    setDraft({ editing: name, name, transport, address: "", args: "" });
+function McpManager({
+  client,
+  t,
+  refresh,
+  onChange,
+}: {
+  client: Client;
+  t: Text;
+  refresh: number;
+  onChange: () => void;
+}) {
+  const [detailsRefresh, setDetailsRefresh] = useState(0);
+  const state = useResource<Mcp>("client-mcp", client, t, refresh + detailsRefresh);
+  const [draft, setDraft] = useState<McpDraft>();
+  const [loadingConnection, setLoadingConnection] = useState(false);
+  const [connectionError, setConnectionError] = useState("");
+  const entry = state.data;
+  const stale = draft !== undefined && entry?.revision !== draft.revision;
+  const busy = state.busy || loadingConnection;
+
+  async function select(selected?: McpServer) {
+    if (!entry) return;
+    setConnectionError("");
+    if (!selected) {
+      setDraft({
+        editing: "",
+        name: "",
+        transport: "stdio",
+        address: "",
+        args: "",
+        revision: entry.revision,
+      });
+      return;
+    }
+    setLoadingConnection(true);
+    try {
+      const { server, revision } = await request<McpConnection>(
+        "client-mcp",
+        client,
+        undefined,
+        "GET",
+        selected.name
+      );
+      const args = server.transport === "stdio" ? (server.args?.join("\n") ?? "") : "";
+      setDraft({
+        editing: selected.name,
+        name: selected.name,
+        transport: server.transport,
+        address: server.transport === "stdio" ? server.command : server.url,
+        args,
+        originalArgs: args,
+        revision,
+      });
+      if (revision !== entry.revision) {
+        setDetailsRefresh((value) => value + 1);
+        onChange();
+      }
+    } catch (error) {
+      setConnectionError(t("loadError", { detail: String(error) }));
+    } finally {
+      setLoadingConnection(false);
+    }
   }
 
+  const change: McpChange = async (body) => {
+    const result = await state.change(body);
+    if (result) onChange();
+    return result;
+  };
+
   async function save() {
-    if (!entry || !draft) return;
-    const { editing, name, transport, address, args } = draft;
+    if (!draft || busy || stale) return;
+    const { editing, name, transport, address, args, originalArgs, revision } = draft;
     const server =
       transport === "http"
         ? { transport, url: address.trim() }
-        : { transport, command: address.trim(), args: args ? args.split(/\r?\n/) : [] };
-    const result = await state.change({
+        : {
+            transport,
+            command: address,
+            ...(args !== originalArgs && { args: args ? args.split(/\r?\n/) : [] }),
+          };
+    const result = await change({
       action: editing ? "update" : "add",
-      revision: entry.revision,
+      revision,
       name: name.trim(),
       server,
     });
@@ -432,28 +524,28 @@ function McpManager({ client, t }: { client: Client; t: Text }) {
 
   return (
     <div className="space-y-3">
-      <Status {...state} t={t} />
+      <Status {...state} busy={busy} error={connectionError || state.error} t={t} />
       {entry && (
         <>
           <p className="text-sm text-text-muted">{entry.file}</p>
           {entry.servers.length === 0 && <p>{t("empty")}</p>}
           <McpServerList
             entry={entry}
-            busy={state.busy}
-            change={state.change}
-            onSelect={select}
+            busy={busy}
+            change={change}
+            onSelect={(server) => void select(server)}
             t={t}
           />
           <div className="flex flex-wrap gap-2">
-            <Button disabled={state.busy} onClick={() => select()}>
+            <Button disabled={busy} onClick={() => void select()}>
               {t("addServer")}
             </Button>
             <Button
               variant="secondary"
-              disabled={!entry.canRestore || state.busy}
+              disabled={!entry.canRestore || busy}
               onClick={() => {
                 if (window.confirm(t("restoreConfirm"))) {
-                  void state.change({ action: "restore", revision: entry.revision });
+                  void change({ action: "restore", revision: entry.revision });
                 }
               }}
             >
@@ -463,7 +555,8 @@ function McpManager({ client, t }: { client: Client; t: Text }) {
           {draft && (
             <McpConnectionForm
               draft={draft}
-              busy={state.busy}
+              busy={busy}
+              stale={stale}
               t={t}
               onChange={setDraft}
               onSave={save}
@@ -557,6 +650,8 @@ export default function ClientManagementPage() {
   const t = useTranslations("clientManagement");
   const [client, setClient] = useState<Client>("codex");
   const [section, setSection] = useState<Section>("instructions");
+  const [mcpEditorRefresh, setMcpEditorRefresh] = useState(0);
+  const [mcpLibraryRefresh, setMcpLibraryRefresh] = useState(0);
   return (
     <div className="flex flex-col gap-5">
       <PageHeader compact title={t("title")} description={t("description")} />
@@ -592,14 +687,28 @@ export default function ClientManagementPage() {
         </div>
         {section === "instructions" && <InstructionEditor key={client} client={client} t={t} />}
         {(section === "skills" || section === "mcp" || section === "plugins") && (
-          <ClientResourceMatrix key={section} resource={section} clients={clients} />
+          <ClientResourceMatrix
+            key={section}
+            resource={section}
+            clients={clients}
+            refresh={section === "mcp" ? mcpLibraryRefresh : undefined}
+            onNativeChange={
+              section === "mcp" ? () => setMcpEditorRefresh((value) => value + 1) : undefined
+            }
+          />
         )}
         {section === "mcp" && (
           <details className="space-y-3 rounded-md border border-border p-3">
             <summary className="cursor-pointer text-sm font-medium">
               {t("editNativeMcp", { client: clients[client] })}
             </summary>
-            <McpManager key={client} client={client} t={t} />
+            <McpManager
+              key={client}
+              client={client}
+              t={t}
+              refresh={mcpEditorRefresh}
+              onChange={() => setMcpLibraryRefresh((value) => value + 1)}
+            />
           </details>
         )}
         {section === "configs" &&

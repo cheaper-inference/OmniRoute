@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { AUTHZ_HEADER_PEER_LOCALITY } from "../../../src/server/authz/headers.ts";
 
 import {
   getClientInstructions,
@@ -157,6 +158,82 @@ test("rejects oversized documents, invalid UTF-8 and linked homes", (t) => {
   assert.throws(() => getClientInstructions("hermes"), { status: 409 });
 });
 
+test("edits the effective Codex override and invalidates a draft opened before it existed", (t) => {
+  const { files } = fixture(t);
+  fs.mkdirSync(path.dirname(files.codex), { recursive: true });
+  fs.writeFileSync(files.codex, "base rules");
+  const base = getClientInstructions("codex");
+  const override = path.join(path.dirname(files.codex), "AGENTS.override.md");
+  fs.writeFileSync(override, "override rules");
+  const active = getClientInstructions("codex");
+  assert.equal(active.file, "AGENTS.override.md");
+  assert.throws(
+    () =>
+      updateClientInstructions({
+        client: "codex",
+        action: "save",
+        revision: base.revision,
+        content: "stale draft",
+      }),
+    { status: 409 }
+  );
+  assert.throws(
+    () =>
+      updateClientInstructions({
+        client: "codex",
+        action: "save",
+        revision: active.revision,
+        content: " ",
+      }),
+    { status: 422 }
+  );
+  const saved = updateClientInstructions({
+    client: "codex",
+    action: "save",
+    revision: active.revision,
+    content: "new override",
+  });
+  assert.equal(fs.readFileSync(files.codex, "utf8"), "base rules");
+  assert.equal(fs.readFileSync(override, "utf8"), "new override");
+  const restored = updateClientInstructions({
+    client: "codex",
+    action: "restore",
+    revision: saved.revision,
+  });
+  assert.equal(restored.content, "override rules");
+});
+
+test("does not offer undo for a save rejected because an external editor wrote the same text", (t) => {
+  const { files } = fixture(t);
+  fs.mkdirSync(path.dirname(files.codex), { recursive: true });
+  fs.writeFileSync(files.codex, "old edit");
+  const initial = getClientInstructions("codex");
+  const open = fs.openSync;
+  let reads = 0;
+  const mock = t.mock.method(
+    fs,
+    "openSync",
+    (file: fs.PathLike, flags: fs.OpenMode, mode?: fs.Mode) => {
+      if (file === files.codex && ++reads === 2) fs.writeFileSync(files.codex, "external edit");
+      return open(file, flags, mode);
+    }
+  );
+  assert.throws(
+    () =>
+      updateClientInstructions({
+        client: "codex",
+        action: "save",
+        revision: initial.revision,
+        content: "external edit",
+      }),
+    { status: 409 }
+  );
+  mock.mock.restore();
+  const observed = getClientInstructions("codex");
+  assert.equal(observed.content, "external edit");
+  assert.equal(observed.canRestore, false);
+});
+
 test("retains the last usable undo if replacing the instructions fails", (t) => {
   const { files } = fixture(t);
   const missing = getClientInstructions("codex");
@@ -193,12 +270,44 @@ test("retains the last usable undo if replacing the instructions fails", (t) => 
   );
 });
 
+test("restores the native file and previous undo if the new journal cannot be committed", (t) => {
+  const { files, root } = fixture(t);
+  const missing = getClientInstructions("codex");
+  const first = updateClientInstructions({
+    client: "codex",
+    revision: missing.revision,
+    action: "save",
+    content: "first",
+  });
+  const journal = path.join(root, "data", "client-instructions", "codex.json");
+  const rename = fs.renameSync;
+  const mock = t.mock.method(fs, "renameSync", (from, to) => {
+    if (to === journal) throw new Error("Unable to commit undo");
+    return rename(from, to);
+  });
+  assert.throws(
+    () =>
+      updateClientInstructions({
+        client: "codex",
+        revision: first.revision,
+        action: "save",
+        content: "second",
+      }),
+    /Unable to commit undo/
+  );
+  mock.mock.restore();
+  assert.equal(fs.readFileSync(files.codex, "utf8"), "first");
+  assert.deepEqual(getClientInstructions("codex"), first);
+});
+
 test("the HTTP route enforces authentication, same-origin, and strict request bodies", async (t) => {
   const { files } = fixture(t);
   const jwtSecret = process.env.JWT_SECRET;
-  const { makeManagementSessionRequest } = await import("../../helpers/managementSession.ts");
+  const { createManagementSessionHeaders, makeManagementSessionRequest } =
+    await import("../../helpers/managementSession.ts");
   const core = await import("../../../src/lib/db/core.ts");
   const { GET, POST } = await import("../../../src/app/api/local/client-instructions/route.ts");
+  const previousNodeEnv = process.env.NODE_ENV;
   const url = "http://localhost:20128/api/local/client-instructions";
   const codexUrl = url + "?client=codex";
   const sameOrigin = { origin: "http://localhost:20128", "sec-fetch-site": "same-origin" };
@@ -214,9 +323,17 @@ test("the HTTP route enforces authentication, same-origin, and strict request bo
       ).status,
       403
     );
-    const initial = await GET(
-      await makeManagementSessionRequest(codexUrl, { headers: sameOrigin })
-    );
+    process.env.NODE_ENV = "production";
+    for (const locality of [undefined, "lan", "remote"]) {
+      const headers = locality ? { [AUTHZ_HEADER_PEER_LOCALITY]: locality } : {};
+      assert.equal(
+        (await GET(await makeManagementSessionRequest(codexUrl, { headers }))).status,
+        403
+      );
+    }
+    const loopback = { ...sameOrigin, [AUTHZ_HEADER_PEER_LOCALITY]: "loopback" };
+    assert.equal((await GET(new Request(codexUrl, { headers: loopback }))).status, 401);
+    const initial = await GET(await makeManagementSessionRequest(codexUrl, { headers: loopback }));
     assert.equal(initial.status, 200);
     assert.equal(initial.headers.get("cache-control"), "no-store");
     const before = await initial.json();
@@ -228,8 +345,24 @@ test("the HTTP route enforces authentication, same-origin, and strict request bo
       content: "global rules",
     };
     const post = (body: typeof save | Record<string, unknown>) =>
-      makeManagementSessionRequest(url, { method: "POST", headers: sameOrigin, body }).then(POST);
+      makeManagementSessionRequest(url, { method: "POST", headers: loopback, body }).then(POST);
     assert.equal((await post({ ...save, path: files.codex })).status, 400);
+    const tooLarge = new ReadableStream({
+      start(controller) {
+        controller.enqueue(new Uint8Array(MAX_CLIENT_INSTRUCTIONS_BYTES * 6 + 513));
+        controller.close();
+      },
+    });
+    const request = new Request(url, {
+      method: "POST",
+      headers: await createManagementSessionHeaders({
+        ...loopback,
+        "content-type": "application/json",
+      }),
+      body: tooLarge,
+      duplex: "half",
+    } as RequestInit & { duplex: "half" });
+    assert.equal((await POST(request)).status, 413);
     assert.equal(fs.existsSync(files.codex), false);
     const response = await post(save);
     assert.equal(response.status, 200);
@@ -242,6 +375,8 @@ test("the HTTP route enforces authentication, same-origin, and strict request bo
     );
     assert.equal(fs.existsSync(files.codex), false);
   } finally {
+    if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousNodeEnv;
     core.resetDbInstance();
     if (jwtSecret === undefined) delete process.env.JWT_SECRET;
     else process.env.JWT_SECRET = jwtSecret;

@@ -15,11 +15,13 @@ const TEST_HOME = path.join(os.tmpdir(), `omniroute-codex-toml-merge-${process.p
 const CONFIG_PATH = path.join(TEST_HOME, ".codex", "config.toml");
 const DATA_DIR = path.join(TEST_HOME, "data");
 const originalHome = os.homedir;
+const originalCodexHome = process.env.CODEX_HOME;
 const originalJwtSecret = process.env.JWT_SECRET;
 const originalWriteFlag = process.env.CLI_ALLOW_CONFIG_WRITES;
 const originalDataDir = process.env.DATA_DIR;
 
 os.homedir = () => TEST_HOME;
+delete process.env.CODEX_HOME;
 process.env.CLI_ALLOW_CONFIG_WRITES = "true";
 process.env.DATA_DIR = DATA_DIR;
 
@@ -91,6 +93,8 @@ test.beforeEach(async () => {
 test.after(async () => {
   resetDbInstance();
   os.homedir = originalHome;
+  if (originalCodexHome === undefined) delete process.env.CODEX_HOME;
+  else process.env.CODEX_HOME = originalCodexHome;
   await fs.rm(TEST_HOME, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   if (originalJwtSecret === undefined) delete process.env.JWT_SECRET;
   else process.env.JWT_SECRET = originalJwtSecret;

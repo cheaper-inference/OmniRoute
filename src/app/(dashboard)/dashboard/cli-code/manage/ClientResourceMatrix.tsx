@@ -33,6 +33,8 @@ type Library = {
 type MatrixProps = {
   resource: Resource;
   clients: Record<string, string>;
+  refresh?: number;
+  onNativeChange?: () => void;
 };
 type ChangeLibrary = (action: Action, target: Item[], client?: string) => Promise<void>;
 
@@ -55,7 +57,11 @@ async function readLibrary(endpoint: string, init?: RequestInit): Promise<Librar
   return data;
 }
 
-function useLibrary(resource: Resource, onChange: (action: Action, result: Library) => void) {
+function useLibrary(
+  resource: Resource,
+  refresh: number,
+  onChange: (action: Action, result: Library) => void
+) {
   const [library, setLibrary] = useState<Library>();
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
@@ -64,7 +70,11 @@ function useLibrary(resource: Resource, onChange: (action: Action, result: Libra
   useEffect(() => {
     const controller = new AbortController();
     readLibrary(endpoint, { signal: controller.signal })
-      .then(setLibrary)
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        setLibrary(result);
+        setError("");
+      })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) setError(String(error));
       })
@@ -72,7 +82,7 @@ function useLibrary(resource: Resource, onChange: (action: Action, result: Libra
         if (!controller.signal.aborted) setBusy(false);
       });
     return () => controller.abort();
-  }, [endpoint]);
+  }, [endpoint, refresh]);
 
   async function change(action: Action, target: Item[], client?: string) {
     setBusy(true);
@@ -95,14 +105,21 @@ function useLibrary(resource: Resource, onChange: (action: Action, result: Libra
   return { library, busy, error, change };
 }
 
-export default function ClientResourceMatrix({ resource, clients }: MatrixProps) {
+export default function ClientResourceMatrix({
+  resource,
+  clients,
+  refresh = 0,
+  onNativeChange,
+}: MatrixProps) {
   const t = useTranslations("clientManagement");
   const [selected, setSelected] = useState<string[]>([]);
   const [filterUnmanaged, setFilterUnmanaged] = useState(false);
   const [query, setQuery] = useState("");
-  const { library, busy, error, change } = useLibrary(resource, (action, result) => {
+  const { library, busy, error, change } = useLibrary(resource, refresh, (action, result) => {
     setSelected(result.results?.filter(({ ok }) => !ok).map(({ id }) => id) ?? []);
-    if (action === "import" && result.results?.some(({ ok }) => ok)) setFilterUnmanaged(false);
+    const changed = result.results?.some(({ ok }) => ok);
+    if (action === "import" && changed) setFilterUnmanaged(false);
+    if ((action === "enable" || action === "disable") && changed) onNativeChange?.();
   });
   const items = library?.items ?? [];
   const unmanaged = items.filter((item) => !item.managed);

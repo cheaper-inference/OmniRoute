@@ -469,15 +469,15 @@ model = "${selectedModel || CODEX_DEFAULT_MODELS[0]}"`;
       configContent += `\nmodel_reasoning_effort = "${reasoningEffort}"`;
     }
 
-    if (wireApi === "responses") {
+    if (keepOfficialLogin || wireApi === "responses") {
       configContent += `
 model_provider = "omniroute"
 
 [model_providers.omniroute]
 name = "OmniRoute"
 base_url = "${getEffectiveBaseUrl()}"
-wire_api = "responses"
-env_key = "OPENAI_API_KEY"
+wire_api = "${wireApi}"
+env_key = "${keepOfficialLogin ? "OMNIROUTE_API_KEY" : "OPENAI_API_KEY"}"
 `;
     } else {
       configContent += `
@@ -503,10 +503,14 @@ openai_base_url = "${getEffectiveBaseUrl()}"
         filename: "~/.codex/config.toml",
         content: configContent,
       },
-      {
-        filename: "~/.codex/auth.json",
-        content: authContent,
-      },
+      ...(keepOfficialLogin
+        ? []
+        : [
+            {
+              filename: "~/.codex/auth.json",
+              content: authContent,
+            },
+          ]),
     ];
   };
 

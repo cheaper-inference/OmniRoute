@@ -122,7 +122,7 @@ test("portable installs track their target and occupied names preserve independe
   const conflict = changeClientMcpLibrary({ action: "disable", ids: [id], client: "kimi-code" });
   assert.equal(conflict.results[0].ok, false);
   assert.match(fs.readFileSync(native, "utf8"), /updated\.example/);
-  const updated = changeClientMcpLibrary({ action: "update", ids: [id], client: "kimi-code" });
+  const updated = changeClientMcpLibrary({ action: "update", ids: [id] });
   assert.ok(updated.results[0].ok, updated.results[0].error);
   assert.equal(
     updated.items.find((item) => item.id === id)?.clients["kimi-code"]?.canDisable,

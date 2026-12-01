@@ -4,11 +4,13 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { SignJWT } from "jose";
+import { parse } from "smol-toml";
 
 // Hermetic: a temp HOME for the route AND for the spawned fake `codex`, which is a shell
 // script selected through CLI_CODEX_BIN. The real ~/.codex is never read or written.
 const TEST_ROOT = path.join(os.tmpdir(), `omniroute-codex-catalog-${process.pid}-${Date.now()}`);
 const TEST_HOME = path.join(TEST_ROOT, "home");
+const DATA_DIR = path.join(TEST_ROOT, "data");
 const BIN_DIR = path.join(TEST_ROOT, "bin");
 const CODEX_DIR = path.join(TEST_HOME, ".codex");
 const CONFIG_PATH = path.join(CODEX_DIR, "config.toml");
@@ -16,12 +18,15 @@ const CATALOG_PATH = path.join(CODEX_DIR, "omniroute-models.json");
 const BUNDLED_PATH = path.join(TEST_ROOT, "bundled.json");
 const SEEN_CODEX_HOME = path.join(TEST_ROOT, "seen-codex-home.txt");
 const SEEN_DAEMON_RESTART = path.join(TEST_ROOT, "seen-daemon-restart.txt");
-const FAKE_CODEX_OK = path.join(BIN_DIR, "codex-ok");
-const FAKE_CODEX_BROKEN = path.join(BIN_DIR, "codex-broken");
+const commandExtension = process.platform === "win32" ? ".cmd" : "";
+const FAKE_CODEX_OK = path.join(BIN_DIR, "codex-ok" + commandExtension);
+const FAKE_CODEX_BROKEN = path.join(BIN_DIR, "codex-broken" + commandExtension);
 
 const saved = {
   homedir: os.homedir,
   HOME: process.env.HOME,
+  CODEX_HOME: process.env.CODEX_HOME,
+  DATA_DIR: process.env.DATA_DIR,
   JWT_SECRET: process.env.JWT_SECRET,
   CLI_ALLOW_CONFIG_WRITES: process.env.CLI_ALLOW_CONFIG_WRITES,
   CLI_CODEX_BIN: process.env.CLI_CODEX_BIN,
@@ -29,9 +34,12 @@ const saved = {
 
 os.homedir = () => TEST_HOME;
 process.env.HOME = TEST_HOME;
+process.env.CODEX_HOME = CODEX_DIR;
+process.env.DATA_DIR = DATA_DIR;
 process.env.CLI_ALLOW_CONFIG_WRITES = "true";
 
 await fs.mkdir(BIN_DIR, { recursive: true });
+await fs.mkdir(DATA_DIR, { recursive: true });
 await fs.writeFile(
   BUNDLED_PATH,
   JSON.stringify({
@@ -55,9 +63,34 @@ await fs.writeFile(
     ],
   })
 );
-await fs.writeFile(
-  FAKE_CODEX_OK,
-  `#!/bin/sh
+if (process.platform === "win32") {
+  await fs.writeFile(
+    path.join(BIN_DIR, "codex-fixture.cjs"),
+    `
+const fs = require("node:fs");
+const action = process.argv.slice(2).join(" ");
+switch (action) {
+  case "debug models --bundled":
+    fs.writeFileSync(${JSON.stringify(SEEN_CODEX_HOME)}, process.env.CODEX_HOME);
+    process.stdout.write(fs.readFileSync(${JSON.stringify(BUNDLED_PATH)}, "utf8"));
+    break;
+  case "app-server daemon version":
+    console.log(JSON.stringify({ appServer: { status: "running" } }));
+    break;
+  case "app-server daemon restart":
+    fs.writeFileSync(${JSON.stringify(SEEN_DAEMON_RESTART)}, process.env.CODEX_HOME);
+    break;
+  default:
+    process.exitCode = 2;
+}
+`
+  );
+  await fs.writeFile(FAKE_CODEX_OK, '@node "%~dp0codex-fixture.cjs" %*\r\n');
+  await fs.writeFile(FAKE_CODEX_BROKEN, "@exit /b 1\r\n");
+} else {
+  await fs.writeFile(
+    FAKE_CODEX_OK,
+    `#!/bin/sh
 case "$1 $2 $3" in
   "debug models --bundled")
     printf '%s' "$CODEX_HOME" > '${SEEN_CODEX_HOME}'
@@ -68,11 +101,12 @@ case "$1 $2 $3" in
   *) exit 2 ;;
 esac
 `,
-  { mode: 0o755 }
-);
-await fs.writeFile(FAKE_CODEX_BROKEN, "#!/bin/sh\necho 'unknown subcommand' >&2\nexit 1\n", {
-  mode: 0o755,
-});
+    { mode: 0o755 }
+  );
+  await fs.writeFile(FAKE_CODEX_BROKEN, "#!/bin/sh\necho 'unknown subcommand' >&2\nexit 1\n", {
+    mode: 0o755,
+  });
+}
 
 const route = await import("../../src/app/api/cli-tools/codex-settings/route.ts");
 const profiles = await import("../../src/app/api/cli-tools/codex-profiles/route.ts");
@@ -140,7 +174,14 @@ const selectedCatalogWindow = async () => {
 test.after(async () => {
   resetDbInstance();
   os.homedir = saved.homedir;
-  for (const key of ["HOME", "JWT_SECRET", "CLI_ALLOW_CONFIG_WRITES", "CLI_CODEX_BIN"] as const) {
+  for (const key of [
+    "HOME",
+    "CODEX_HOME",
+    "DATA_DIR",
+    "JWT_SECRET",
+    "CLI_ALLOW_CONFIG_WRITES",
+    "CLI_CODEX_BIN",
+  ] as const) {
     if (saved[key] === undefined) delete process.env[key];
     else process.env[key] = saved[key];
   }
@@ -163,7 +204,7 @@ test("POST with modelCatalog writes an OmniRoute catalog and points Codex at it"
   assert.ok(body.catalogModelCount >= 2);
 
   const config = await fs.readFile(CONFIG_PATH, "utf8");
-  assert.match(config, new RegExp(`^model_catalog_json = "${CATALOG_PATH}"$`, "m"));
+  assert.equal(parse(config).model_catalog_json, CATALOG_PATH.replace(/\\/g, "/"));
   assert.match(config, /^model = "cx\/gpt-5\.5"$/m);
 
   // The child ran against the same Codex home OmniRoute writes into
@@ -296,14 +337,11 @@ test("DELETE removes the catalog key and file only when the key points to OmniRo
   assert.equal(await exists(CATALOG_PATH), false);
 
   // A user-owned catalog is left alone
-  const userCatalog = path.join(CODEX_DIR, "my-models.json");
+  const userCatalog = path.join(CODEX_DIR, "my-models.json").replace(/\\/g, "/");
   await fs.writeFile(
     CONFIG_PATH,
     `model_catalog_json = "${userCatalog}"\nmodel = "cx/gpt-5.5"\nmodel_provider = "omniroute"\n`
   );
   assert.equal((await reset()).status, 200);
-  assert.match(
-    await fs.readFile(CONFIG_PATH, "utf8"),
-    new RegExp(`^model_catalog_json = "${userCatalog}"$`, "m")
-  );
+  assert.equal(parse(await fs.readFile(CONFIG_PATH, "utf8")).model_catalog_json, userCatalog);
 });

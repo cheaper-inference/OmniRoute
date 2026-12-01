@@ -8,7 +8,12 @@ import { applyEdits, modify } from "jsonc-parser";
 import { parse } from "smol-toml";
 import { z } from "zod";
 
-import { readPrivateConfigFile, writePrivateConfigFile } from "./privateConfigFile";
+import {
+  PrivateConfigRecoveryError,
+  readBoundedPrivateConfigFile,
+  writePrivateConfigFile,
+  writePrivateConfigWithBackup,
+} from "./privateConfigFile";
 
 export const modelConfigClient = z.enum(["kimi-code", "codebuddy"]);
 const modelId = z
@@ -31,9 +36,10 @@ type Client = z.infer<typeof modelConfigClient>;
 export class ModelConfigError extends Error {
   constructor(
     message: string,
-    public readonly status: number
+    public readonly status: number,
+    options?: ErrorOptions
   ) {
-    super(message);
+    super(message, options);
   }
 }
 
@@ -47,11 +53,14 @@ function read(file: string, limit = fileLimit): string | undefined {
   if (!item) return;
   if (!item.isFile() || item.size > limit)
     throw new ModelConfigError("Invalid model config file", 422);
-  const content = readPrivateConfigFile(file);
-  if (content.includes("\uFFFD") || Buffer.byteLength(content) > limit) {
-    throw new ModelConfigError("Unsupported config encoding or size", 422);
+  try {
+    return readBoundedPrivateConfigFile(file, limit);
+  } catch (error) {
+    if (error instanceof RangeError || error instanceof TypeError)
+      throw new ModelConfigError("Unsupported config encoding or size", 422);
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
+    throw error;
   }
-  return content;
 }
 
 function hash(source: string): string {
@@ -97,7 +106,7 @@ function load(client: Client) {
     file: path.basename(file),
     models,
     options,
-    revision: hash(file + sourceHash),
+    revision: hash(JSON.stringify([file, sourceHash, last])),
     canRestore: Boolean(last),
   };
   return { file, source, data, backup, last, view };
@@ -113,7 +122,7 @@ function patchKimiDefaultModel(state: ReturnType<typeof load>, models: string[])
   }
   const value = JSON.stringify(models[0]);
   const line =
-    /^(default_model\s*=\s*)(?:"(?:[^"\\\r\n]|\\.)*"|'[^'\r\n]*')([ \t]*(?:#[^\r\n]*)?)\r?$/m;
+    /^([ \t]*(?:default_model|"default_model"|'default_model')[ \t]*=[ \t]*)(?:"(?:[^"\\\r\n]|\\.)*"|'[^'\r\n]*')([ \t]*(?:#[^\r\n]*)?)\r?$/m;
   if (state.data.default_model !== undefined && !line.test(state.source)) {
     throw new ModelConfigError("Unsupported default model syntax", 422);
   }
@@ -166,17 +175,32 @@ export function updateModelConfig(input: z.infer<typeof modelConfigChange>) {
         : patchCodeBuddyModels(state, input.models);
   }
   if (result === state.source) return state.view;
-  if (input.action === "save") {
-    writePrivateConfigFile(
-      state.backup,
-      JSON.stringify([
-        { result: hash(result), before: state.source },
-        ...(state.last ? [state.last] : []),
-      ])
-    );
+  if (Buffer.byteLength(result) > fileLimit)
+    throw new ModelConfigError("The result exceeds the model config size limit", 422);
+  const replace = (expected: string, next: string) => {
+    if (read(state.file) !== expected)
+      throw new ModelConfigError("The config changed. Refresh first", 409);
+    writePrivateConfigFile(state.file, next);
+  };
+  if (input.action === "restore") {
+    replace(state.source, result);
+  } else {
+    try {
+      writePrivateConfigWithBackup(
+        state.backup,
+        JSON.stringify([
+          { result: hash(result), before: state.source },
+          ...(state.last ? [state.last] : []),
+        ]),
+        () => replace(state.source, result),
+        () => replace(result, state.source)
+      );
+    } catch (error) {
+      if (error instanceof PrivateConfigRecoveryError) {
+        throw new ModelConfigError(error.message, 500, { cause: error });
+      }
+      throw error;
+    }
   }
-  if (read(state.file) !== state.source)
-    throw new ModelConfigError("The config changed. Refresh first", 409);
-  writePrivateConfigFile(state.file, result);
   return getModelConfig(input.client);
 }

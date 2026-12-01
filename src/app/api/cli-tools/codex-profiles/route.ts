@@ -10,6 +10,7 @@ import {
 } from "@/shared/services/cliRuntime";
 import { resolveDataDir } from "@/lib/dataPaths";
 import { getCodexKeepOfficialLogin } from "@/lib/db/cliToolState";
+import { isLocalCodexEndpoint } from "@/shared/utils/codexBaseUrl";
 import { compareTr } from "@/shared/utils/turkishText";
 import {
   codexContextWindowSchema,
@@ -337,6 +338,43 @@ async function activateProfile(request: Request) {
       (!keepOfficialLogin && ensureCliConfigWriteAllowed(paths.auth));
     if (targetGuard) return NextResponse.json({ error: targetGuard }, { status: 403 });
 
+    let configToml = profile.configToml;
+    if (configToml && keepOfficialLogin) {
+      const doc = tryParseCodexConfig(configToml);
+      if (!doc) {
+        return NextResponse.json(buildErrorBody(422, "Profile has invalid Codex config"), {
+          status: 422,
+        });
+      }
+      const providers = doc.model_providers;
+      const provider =
+        providers && typeof providers === "object" && "omniroute" in providers
+          ? providers.omniroute
+          : undefined;
+      if (doc.model_provider === "omniroute") {
+        if (
+          !provider ||
+          typeof provider !== "object" ||
+          !("base_url" in provider) ||
+          typeof provider.base_url !== "string" ||
+          !isLocalCodexEndpoint(provider.base_url)
+        ) {
+          return NextResponse.json(
+            buildErrorBody(
+              422,
+              "Keeping official Codex login requires a local OmniRoute endpoint."
+            ),
+            { status: 422 }
+          );
+        }
+        const route = provider as Record<string, unknown>;
+        if (route.env_key !== "OMNIROUTE_API_KEY") {
+          route.env_key = "OMNIROUTE_API_KEY";
+          configToml = stringifyCodexConfig(doc);
+        }
+      }
+    }
+
     // Create backup of current config before switching
     const { createMultiBackup } = await import("@/shared/services/backupService");
     await createMultiBackup(
@@ -349,8 +387,8 @@ async function activateProfile(request: Request) {
 
     const currentConfig = await fs.readFile(paths.config, "utf8").catch(() => null);
     const previousContext = readCodexContextWindow(tryParseCodexConfig(currentConfig));
-    const catalog = profile.configToml
-      ? await restoreProfileConfig(request, paths.config, profile.configToml)
+    const catalog = configToml
+      ? await restoreProfileConfig(request, paths.config, configToml)
       : null;
     const restoredAuth = !keepOfficialLogin && !!profile.authJson;
     if (restoredAuth) {

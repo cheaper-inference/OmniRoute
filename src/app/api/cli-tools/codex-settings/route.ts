@@ -20,7 +20,7 @@ import {
 import { codexSettingsConfigSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { resolveApiKey } from "@/shared/services/apiKeyResolver";
-import { normalizeCodexBaseUrl } from "@/shared/utils/codexBaseUrl";
+import { isLocalCodexEndpoint, normalizeCodexBaseUrl } from "@/shared/utils/codexBaseUrl";
 import { migrateCodexFeatureFlags } from "@/shared/utils/codexConfig";
 import { restartRunningCodexDaemon } from "@/lib/cliTools/codexModelCatalog";
 import {
@@ -228,15 +228,6 @@ export async function GET(request: Request) {
     console.log("Error checking codex settings:", error);
     return NextResponse.json({ error: "Failed to check codex settings" }, { status: 500 });
   }
-}
-
-function isLocalCodexEndpoint(baseUrl: string) {
-  if (!URL.canParse(baseUrl)) return false;
-  const endpoint = new URL(baseUrl);
-  return (
-    ["http:", "https:"].includes(endpoint.protocol) &&
-    ["localhost", "127.0.0.1", "[::1]"].includes(endpoint.hostname)
-  );
 }
 
 // POST - Update OmniRoute settings (merge with existing config)

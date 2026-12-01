@@ -11,7 +11,7 @@ import {
 } from "@/shared/services/cliRuntime";
 
 import { getHermesHome } from "./config-generator/hermesHome";
-import { writePrivateConfigFile } from "./privateConfigFile";
+import { writePrivateConfigFile, writePrivateConfigWithBackup } from "./privateConfigFile";
 
 export const MAX_CLIENT_INSTRUCTIONS_BYTES = 256 * 1024;
 export const clientInstructionsId = z.enum(["codex", "hermes", "kimi-code", "codebuddy"]);
@@ -63,8 +63,13 @@ export class ClientInstructionsError extends Error {
 
 function clientFile(client: Client): string {
   switch (client) {
-    case "codex":
-      return path.join(getCodexClientConfigHome(), "AGENTS.md");
+    case "codex": {
+      const home = getCodexClientConfigHome();
+      const override = path.join(home, "AGENTS.override.md");
+      return readText(override, MAX_CLIENT_INSTRUCTIONS_BYTES)?.trim()
+        ? override
+        : path.join(home, "AGENTS.md");
+    }
     case "hermes":
       return path.resolve(getHermesHome(), "SOUL.md");
     case "kimi-code":
@@ -227,9 +232,9 @@ function validateContent(content: string) {
 
 export function updateClientInstructions(input: z.infer<typeof clientInstructionsUpdate>) {
   // Synchronous, so one server process cannot interleave its own mutations.
-  const writeGuard = ensureCliConfigWriteAllowed(clientFile(input.client));
-  if (writeGuard) throw new ClientInstructionsError(403, writeGuard);
   const state = readState(input.client);
+  const writeGuard = ensureCliConfigWriteAllowed(state.file);
+  if (writeGuard) throw new ClientInstructionsError(403, writeGuard);
   const conflict = () =>
     new ClientInstructionsError(409, "Instructions changed. Reload and retry.");
   if (input.revision !== state.revision) throw conflict();
@@ -238,6 +243,9 @@ export function updateClientInstructions(input: z.infer<typeof clientInstruction
   if (input.action === "save") {
     content = input.content;
     validateContent(content);
+    if (path.basename(state.file) === "AGENTS.override.md" && !content.trim()) {
+      throw new ClientInstructionsError(422, "Keep the active Codex override non-empty.");
+    }
     if (content === state.content) return snapshot(input.client, state);
   } else {
     if (!state.active?.undo) {
@@ -252,21 +260,29 @@ export function updateClientInstructions(input: z.infer<typeof clientInstruction
     fingerprint: fingerprintOf(state.file, content),
     undo: input.action === "save" ? { content: state.content } : null,
   };
-  // Keep the prior undo available if an instruction write fails after staging.
   checkPath(state.journalPath);
-  writePrivateConfigFile(
+  const replaceInstructions = (value: string | null) => {
+    if (value === null) fs.unlinkSync(state.file);
+    else writePrivateConfigFile(state.file, value);
+  };
+  writePrivateConfigWithBackup(
     state.journalPath,
-    JSON.stringify(state.active ? [active, state.active] : [active])
+    JSON.stringify([active]),
+    () => {
+      if (
+        clientFile(input.client) !== state.file ||
+        fingerprintOf(state.file, readText(state.file, MAX_CLIENT_INSTRUCTIONS_BYTES)) !==
+          state.fingerprint
+      ) {
+        throw conflict();
+      }
+      // shortcut: the final compare and replacement cannot coordinate with external editors.
+      replaceInstructions(content);
+    },
+    () => {
+      if (readText(state.file, MAX_CLIENT_INSTRUCTIONS_BYTES) !== content) throw conflict();
+      replaceInstructions(state.content);
+    }
   );
-  if (
-    fingerprintOf(state.file, readText(state.file, MAX_CLIENT_INSTRUCTIONS_BYTES)) !==
-    state.fingerprint
-  ) {
-    throw conflict();
-  }
-
-  // shortcut: the final compare and replacement cannot coordinate with external editors.
-  if (content === null) fs.unlinkSync(state.file);
-  else writePrivateConfigFile(state.file, content);
   return snapshot(input.client, { ...state, content, revision, active });
 }

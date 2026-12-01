@@ -13,7 +13,7 @@ import * as plugins from "../../../src/app/api/local/client-plugin-library/route
 import * as skills from "../../../src/app/api/local/client-skill-library/route";
 
 function fixture(t: TestContext) {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), "omr-local-client-write-"));
+  const home = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "omr-local-client-write-"));
   t.after(() => fs.rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
   const values = {
     DATA_DIR: path.join(home, "data"),
@@ -45,7 +45,7 @@ async function request(endpoint: string, method: string, body?: unknown) {
   });
 }
 
-test("every local client mutation enforces CLI_ALLOW_CONFIG_WRITES before body processing", async (t) => {
+test("every local client mutation enforces CLI_ALLOW_CONFIG_WRITES before writing", async (t) => {
   const { home } = fixture(t);
   t.mock.method(os, "homedir", () => home);
   const previous = process.env.CLI_ALLOW_CONFIG_WRITES;
@@ -54,17 +54,19 @@ test("every local client mutation enforces CLI_ALLOW_CONFIG_WRITES before body p
     if (previous === undefined) delete process.env.CLI_ALLOW_CONFIG_WRITES;
     else process.env.CLI_ALLOW_CONFIG_WRITES = previous;
   });
-  for (const [endpoint, method, handler] of [
-    ["extensions", "PATCH", extensions.PATCH],
-    ["extensions", "POST", extensions.POST],
-    ["instructions", "POST", instructions.POST],
-    ["mcp", "POST", mcp.POST],
-    ["mcp-library", "POST", mcpLibrary.POST],
-    ["model-config", "POST", models.POST],
-    ["plugin-library", "POST", plugins.POST],
-    ["skill-library", "POST", skills.POST],
+  const revision = "0".repeat(64);
+  const ids = [revision];
+  for (const [endpoint, method, handler, body] of [
+    ["extensions", "PATCH", extensions.PATCH, { client: "codex", name: "fixture", enabled: true }],
+    ["extensions", "POST", extensions.POST, { client: "codex", name: "fixture" }],
+    ["instructions", "POST", instructions.POST, { client: "codex", action: "restore", revision }],
+    ["mcp", "POST", mcp.POST, { client: "codex", action: "restore", revision }],
+    ["mcp-library", "POST", mcpLibrary.POST, { action: "import", ids }],
+    ["model-config", "POST", models.POST, { client: "kimi-code", action: "restore", revision }],
+    ["plugin-library", "POST", plugins.POST, { action: "import", ids }],
+    ["skill-library", "POST", skills.POST, { action: "import", ids }],
   ] as const) {
-    const response = await handler(await request(endpoint, method));
+    const response = await handler(await request(endpoint, method, body));
     assert.equal(response.status, 403, `${method} ${endpoint}`);
     assert.match((await response.json()).error, /CLI_ALLOW_CONFIG_WRITES/);
   }
@@ -98,4 +100,38 @@ test("host instructions stay read-only when their destination is ephemeral insid
   );
   assert.equal(after.status, 403);
   assert.equal(fs.existsSync(path.join(CODEX_HOME, "AGENTS.md")), false);
+});
+
+test("the native MCP route reads edit fields only on the explicit detail request and applies a revisioned edit", async (t) => {
+  const { CODEX_HOME } = fixture(t);
+  const { closeDbInstance } = await import("@/lib/db/core");
+  t.after(() => closeDbInstance());
+  const file = path.join(CODEX_HOME, "config.toml");
+  fs.mkdirSync(CODEX_HOME, { recursive: true });
+  fs.writeFileSync(
+    file,
+    '[mcp_servers.tools]\ncommand = "node"\nargs = ["server.js"]\n[mcp_servers.tools.env]\nTOKEN = "fixture-secret"\n'
+  );
+  const list = await mcp.GET(await request("mcp?client=codex", "GET"));
+  assert.equal(list.status, 200);
+  assert.doesNotMatch(await list.text(), /fixture-secret|server\.js/);
+  const detail = await mcp.GET(await request("mcp?client=codex&server=tools", "GET"));
+  assert.equal(detail.status, 200);
+  assert.equal(detail.headers.get("cache-control"), "no-store");
+  const current = await detail.json();
+  assert.deepEqual(current.server, { transport: "stdio", command: "node", args: ["server.js"] });
+  assert.doesNotMatch(JSON.stringify(current), /fixture-secret/);
+  const saved = await mcp.POST(
+    await request("mcp", "POST", {
+      client: "codex",
+      action: "update",
+      name: "tools",
+      revision: current.revision,
+      server: { transport: "stdio", command: "node", args: ["server.js", "--quiet"] },
+    })
+  );
+  assert.equal(saved.status, 200);
+  const after = await mcp.GET(await request("mcp?client=codex&server=tools", "GET"));
+  assert.deepEqual((await after.json()).server.args, ["server.js", "--quiet"]);
+  assert.match(fs.readFileSync(file, "utf8"), /fixture-secret/);
 });

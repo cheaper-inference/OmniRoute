@@ -101,6 +101,10 @@ test("uninstalls a selected Kimi registry record without deleting its bundle", a
   await changeClientPluginLibrary({ action: "import", ids: [item.id] });
   const removed = await changeClientPluginLibrary({ action: "uninstall", ids: [item.id] });
   assert.equal(removed.results[0].ok, true);
+  assert.equal(
+    removed.items.some(({ id }) => id === item.id),
+    false
+  );
   assert.deepEqual(JSON.parse(fs.readFileSync(installed, "utf8")), {
     version: 1,
     plugins: [],

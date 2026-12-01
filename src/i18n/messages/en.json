@@ -14566,7 +14566,7 @@
     "restore": "Restore previous version",
     "restoreConfirm": "Restore the previous version?",
     "empty": "No entries found.",
-    "editConnection": "Enter the new connection details. Existing values can contain secrets and are hidden.",
+    "mcpDraftStale": "The MCP configuration changed. Close and reopen the editor to reload it.",
     "edit": "Edit",
     "remove": "Remove",
     "removeConfirm": "Remove {name} from this client?",

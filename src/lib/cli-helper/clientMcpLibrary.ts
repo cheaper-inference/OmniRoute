@@ -1,10 +1,12 @@
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { z } from "zod";
+import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 
 import { resolveDataDir } from "@/lib/dataPaths";
 import { ensureCliConfigWriteAllowed } from "@/shared/services/cliRuntime";
 import {
+  ClientMcpCommittedError,
   ClientMcpError,
   clientMcpClient,
   clientMcpName,
@@ -161,11 +163,12 @@ function describeMembership(
     return { enabled: Boolean(existing?.enabled), canEnable: false, canDisable: false };
   }
   if (existing && record.links[client] === fingerprint(existing.definition)) {
-    const enableSupported = client !== "codebuddy" || existing.definition.enabled !== false;
+    const enableSupported =
+      existing.canToggle && (client !== "codebuddy" || existing.definition.enabled !== false);
     return {
       enabled: existing.enabled,
       canEnable: !existing.enabled && enableSupported,
-      canDisable: existing.enabled,
+      canDisable: existing.enabled && existing.canToggle,
     };
   }
   const owner = library.owned.get(identity(client, name));
@@ -245,16 +248,22 @@ function planSelection(changes: LibraryChanges, input: LibraryRequest, id: strin
     return planMembership(changes, id, row, input.client, input.action === "enable");
   const { sourceClient, name, record } = row;
   const update = input.action === "update";
-  const client = update ? (input.client ?? sourceClient) : sourceClient;
-  const source = library.entry(client, name);
-  if (!source || (update && !record?.links[client])) return "Native MCP definition is unavailable";
-  if (!record || update) {
-    proposed.set(id, {
-      sourceClient,
-      name,
-      links: { ...record?.links, [client]: fingerprint(source.definition) },
-    });
+  if (update && !record) return "MCP server has not been imported";
+  const clients = update
+    ? input.client
+      ? [input.client]
+      : clientMcpClient.options.filter((client) => record?.links[client])
+    : [sourceClient];
+  const links = { ...record?.links };
+  let refreshed = false;
+  for (const client of clients) {
+    const source = library.entry(client, name);
+    if (!source || (update && !links[client])) continue;
+    links[client] = fingerprint(source.definition);
+    refreshed = true;
   }
+  if (!refreshed) return "Native MCP definition is unavailable";
+  if (!record || update) proposed.set(id, { sourceClient, name, links });
 }
 
 function saveLibraryChanges(
@@ -280,9 +289,15 @@ function saveLibraryChanges(
     if (!client || !destination) throw new Error("Native MCP destination is unavailable");
     setClientMcpMembership(client, destination.revision, operations);
   } catch (error) {
-    if (indexChanged && readOptional(library.file) === next)
+    if (
+      !(error instanceof ClientMcpCommittedError) &&
+      indexChanged &&
+      readOptional(library.file) === next
+    )
       writePrivateConfigFile(library.file, before);
-    return error instanceof ClientMcpError ? error.message : "Could not update the MCP library";
+    return error instanceof ClientMcpError
+      ? sanitizeErrorMessage(error.message)
+      : "Could not update the MCP library";
   }
 }
 

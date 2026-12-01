@@ -5,31 +5,21 @@ import {
   getClientPluginLibrary,
 } from "@/lib/cli-helper/clientPluginLibrary";
 import { getAuditRequestContext, logAuditEvent } from "@/lib/compliance";
-import { isLocalRequestAllowed } from "@/lib/security/localEndpoints";
 import { ensureCliConfigWriteAllowed } from "@/shared/services/cliRuntime";
+
+import {
+  checkLocalClientOrigin,
+  localClientJson as json,
+  readLocalClientJson,
+} from "../clientResourceRequest";
 
 export const runtime = "nodejs";
 
-function json(body: unknown, status = 200) {
-  return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
-}
-
-async function authorize(request: Request) {
-  if (!isLocalRequestAllowed().allowed)
-    return json({ error: "The local plugin library is unavailable." }, 403);
-  const origin = request.headers.get("origin");
-  const site = request.headers.get("sec-fetch-site");
-  const url = new URL(request.url);
-  const host = request.headers.get("host") ?? url.host;
-  if ((origin && origin !== `${url.protocol}//${host}`) || (site && site !== "same-origin")) {
-    return json({ error: "Same-origin requests required." }, 403);
-  }
-  return requireCliToolsAuth(request, { alwaysRequireAuth: true });
-}
-
 export async function GET(request: Request) {
-  const denied = await authorize(request);
-  if (denied) return denied;
+  const locality = checkLocalClientOrigin(request);
+  if (locality) return locality;
+  const blocked = await requireCliToolsAuth(request, { alwaysRequireAuth: true });
+  if (blocked) return blocked;
   try {
     return json(await getClientPluginLibrary());
   } catch {
@@ -38,37 +28,16 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const denied = await authorize(request);
-  if (denied) return denied;
+  const locality = checkLocalClientOrigin(request);
+  if (locality) return locality;
+  const blocked = await requireCliToolsAuth(request, { alwaysRequireAuth: true });
+  if (blocked) return blocked;
+  const parsed = await readLocalClientJson(request, 24 * 1024);
+  if (parsed.error) return parsed.error;
+  const input = clientPluginLibraryRequest.safeParse(parsed.body);
+  if (!input.success) return json({ error: "Invalid plugin library action." }, 400);
   const writeGuard = ensureCliConfigWriteAllowed();
   if (writeGuard) return json({ error: writeGuard }, 403);
-  const mediaType = request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
-  if (mediaType !== "application/json" || !request.body) {
-    return json({ error: "Expected an application/json body." }, 415);
-  }
-
-  const reader = request.body.getReader();
-  const decoder = new TextDecoder("utf-8", { fatal: true });
-  let size = 0;
-  let text = "";
-  let body: unknown;
-  try {
-    while (true) {
-      const chunk = await reader.read();
-      if (chunk.done) break;
-      size += chunk.value.byteLength;
-      if (size > 16 * 1024) return json({ error: "Plugin selection exceeds the size limit." }, 413);
-      text += decoder.decode(chunk.value, { stream: true });
-    }
-    body = JSON.parse(text + decoder.decode());
-  } catch {
-    return json({ error: "Malformed JSON body." }, 400);
-  } finally {
-    void reader.cancel().catch(() => {});
-    reader.releaseLock();
-  }
-  const input = clientPluginLibraryRequest.safeParse(body);
-  if (!input.success) return json({ error: "Invalid plugin library action." }, 400);
 
   try {
     const result = await changeClientPluginLibrary(input.data);

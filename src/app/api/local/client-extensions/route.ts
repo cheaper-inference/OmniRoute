@@ -6,37 +6,28 @@ import {
   getClientPluginWriteTarget,
   getClientSkillDestination,
   installClientSkill,
+  SkillSizeLimitError,
   updateClientPlugin,
 } from "@/lib/cli-helper/clientExtensions";
 import { clientInstructionsId } from "@/lib/cli-helper/clientInstructions";
 import { getAuditRequestContext, logAuditEvent } from "@/lib/compliance";
-import { isLocalRequestAllowed } from "@/lib/security/localEndpoints";
 import { ensureCliConfigWriteAllowed } from "@/shared/services/cliRuntime";
+
+import {
+  checkLocalClientOrigin,
+  localClientJson as json,
+  readLocalClientJson,
+} from "../clientResourceRequest";
 
 export const runtime = "nodejs";
 
-function json(body: unknown, status = 200) {
-  return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
-}
-
-async function authorize(request: Request) {
-  if (!isLocalRequestAllowed().allowed)
-    return json({ error: "Local client extensions are unavailable" }, 403);
-  const url = new URL(request.url);
-  const origin = request.headers.get("origin");
-  const site = request.headers.get("sec-fetch-site");
-  const host = request.headers.get("host") ?? url.host;
-  if ((origin && origin !== `${url.protocol}//${host}`) || (site && site !== "same-origin")) {
-    return json({ error: "Same-origin requests required" }, 403);
-  }
-  return requireCliToolsAuth(request, { alwaysRequireAuth: true });
-}
-
 export async function GET(request: Request) {
-  const blocked = await authorize(request);
-  if (blocked) return blocked;
+  const locality = checkLocalClientOrigin(request);
+  if (locality) return locality;
   const client = clientInstructionsId.safeParse(new URL(request.url).searchParams.get("client"));
   if (!client.success) return json({ error: "Unsupported client" }, 400);
+  const blocked = await requireCliToolsAuth(request, { alwaysRequireAuth: true });
+  if (blocked) return blocked;
   try {
     return json(await getClientExtensions(client.data));
   } catch {
@@ -45,23 +36,16 @@ export async function GET(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const blocked = await authorize(request);
+  const locality = checkLocalClientOrigin(request);
+  if (locality) return locality;
+  const blocked = await requireCliToolsAuth(request, { alwaysRequireAuth: true });
   if (blocked) return blocked;
+  const parsed = await readLocalClientJson(request, 16 * 1024);
+  if (parsed.error) return parsed.error;
+  const input = clientPluginChange.safeParse(parsed.body);
+  if (!input.success) return json({ error: "Invalid plugin change" }, 400);
   const writeGuard = ensureCliConfigWriteAllowed();
   if (writeGuard) return json({ error: writeGuard }, 403);
-  if (
-    request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() !== "application/json"
-  ) {
-    return json({ error: "Expected an application/json body" }, 415);
-  }
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return json({ error: "Malformed JSON body" }, 400);
-  }
-  const input = clientPluginChange.safeParse(body);
-  if (!input.success) return json({ error: "Invalid plugin change" }, 400);
   try {
     const targetGuard = ensureCliConfigWriteAllowed(getClientPluginWriteTarget(input.data.client));
     if (targetGuard) return json({ error: targetGuard }, 403);
@@ -83,23 +67,16 @@ export async function PATCH(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const blocked = await authorize(request);
+  const locality = checkLocalClientOrigin(request);
+  if (locality) return locality;
+  const blocked = await requireCliToolsAuth(request, { alwaysRequireAuth: true });
   if (blocked) return blocked;
+  const parsed = await readLocalClientJson(request, 16 * 1024);
+  if (parsed.error) return parsed.error;
+  const input = clientSkillInstall.safeParse(parsed.body);
+  if (!input.success) return json({ error: "Invalid skill selection" }, 400);
   const writeGuard = ensureCliConfigWriteAllowed();
   if (writeGuard) return json({ error: writeGuard }, 403);
-  if (
-    request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() !== "application/json"
-  ) {
-    return json({ error: "Expected an application/json body" }, 415);
-  }
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return json({ error: "Malformed JSON body" }, 400);
-  }
-  const input = clientSkillInstall.safeParse(body);
-  if (!input.success) return json({ error: "Invalid skill selection" }, 400);
   try {
     const targetGuard = ensureCliConfigWriteAllowed(getClientSkillDestination(input.data.client));
     if (targetGuard) return json({ error: targetGuard }, 403);
@@ -114,7 +91,10 @@ export async function POST(request: Request) {
       status: "success",
     });
     return json(result);
-  } catch {
+  } catch (error) {
+    if (error instanceof SkillSizeLimitError) {
+      return json({ error: "The shared skill exceeds the 10 MiB size limit." }, 422);
+    }
     return json(
       {
         error:

@@ -44,6 +44,10 @@ test("discovers, imports, syncs, updates and retires a skill without replacing t
   fs.writeFileSync(source, original);
   fs.writeFileSync(path.join(roots.KIMI_CODE_HOME, "skills", "flat.md"), "Flat skill instructions");
   fs.writeFileSync(
+    path.join(roots.KIMI_CODE_HOME, "skills", "too-large.md"),
+    "x".repeat(256 * 1024)
+  );
+  fs.writeFileSync(
     path.join(home, ".agents", "skills", "shared-example", "SKILL.md"),
     "---\nname: shared-example\ndescription: Shared\n---\nShared instructions"
   );
@@ -51,6 +55,10 @@ test("discovers, imports, syncs, updates and retires a skill without replacing t
   const example = items.find(({ name }) => name === "example")!;
   const flat = items.find(({ name }) => name === "flat")!;
   const shared = items.find(({ name }) => name === "shared-example")!;
+  const tooLarge = items.find(({ name }) => name === "too-large")!;
+  const refused = changeClientSkillLibrary({ action: "import", ids: [tooLarge.id] });
+  assert.match(refused.results[0].error ?? "", /normalized skill manifest/);
+  assert.equal(refused.items.find(({ id }) => id === tooLarge.id)?.managed, false);
   assert.equal(example.managed, false);
   assert.equal(example.clients.hermes.enabled, true);
   assert.equal(flat.sourceClient, "kimi-code");
@@ -140,6 +148,10 @@ test("discovers, imports, syncs, updates and retires a skill without replacing t
   fs.writeFileSync(client, updated);
   assert.equal(change("disable").results[0].ok, true);
   assert.equal(fs.existsSync(client), false);
+  assert.deepEqual(
+    fs.readdirSync(path.join(roots.CODEX_HOME, "skills", ".omniroute-skill-history")),
+    []
+  );
   fs.mkdirSync(path.dirname(client));
   fs.writeFileSync(client, "An unmanaged file");
   assert.equal(change("enable").results[0].ok, false);
@@ -147,7 +159,12 @@ test("discovers, imports, syncs, updates and retires a skill without replacing t
 
   assert.equal(nativeChange("disable").results[0].ok, true);
   assert.equal(fs.existsSync(source), false);
+  fs.rmSync(path.dirname(client), { recursive: true });
+  assert.equal(change("enable").results[0].ok, true);
+  // Two clients can point at exactly the same skills directory.
+  process.env.CODEBUDDY_CONFIG_DIR = roots.CODEX_HOME;
   assert.equal(change("uninstall").results[0].ok, true);
+  assert.equal(fs.existsSync(client), false);
   assert.equal(fs.readFileSync(source, "utf8"), updated);
   assert.equal(getClientSkillLibrary().items.find(({ id }) => id === example.id)?.managed, false);
 

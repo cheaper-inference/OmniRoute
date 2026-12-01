@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -11,7 +11,7 @@ import {
 } from "@/lib/cli-helper/clientExtensions";
 
 test("lists Kimi Code skills and native plugin state from the selected homes", async (t) => {
-  const home = mkdtempSync(path.join(os.tmpdir(), "omni-extension-test-"));
+  const home = mkdtempSync(path.join(realpathSync(os.tmpdir()), "omni-extension-test-"));
   const client = path.join(home, ".kimi-code");
   t.mock.method(os, "homedir", () => home);
   const previous = process.env.KIMI_CODE_HOME;
@@ -70,7 +70,7 @@ test("lists Kimi Code skills and native plugin state from the selected homes", a
 });
 
 test("updates only the selected Codex or CodeBuddy plugin preference", async (t) => {
-  const dir = mkdtempSync(path.join(os.tmpdir(), "omni-extension-preference-"));
+  const dir = mkdtempSync(path.join(realpathSync(os.tmpdir()), "omni-extension-preference-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const fixtures = [
     {

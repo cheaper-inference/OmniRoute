@@ -30,11 +30,13 @@ const TEST_HOME = path.join(TEST_ROOT, "fake-home");
 fs.mkdirSync(TEST_HOME, { recursive: true });
 
 const originalHome = os.homedir;
+const originalCodexHome = process.env.CODEX_HOME;
 const originalDataDir = process.env.DATA_DIR;
 const originalJwtSecret = process.env.JWT_SECRET;
 const originalWriteFlag = process.env.CLI_ALLOW_CONFIG_WRITES;
 
 os.homedir = () => TEST_HOME;
+delete process.env.CODEX_HOME;
 process.env.DATA_DIR = path.join(TEST_ROOT, "data");
 process.env.API_KEY_SECRET = process.env.API_KEY_SECRET || "codex-settings-key-api-secret";
 process.env.CLI_ALLOW_CONFIG_WRITES = "true";
@@ -50,6 +52,8 @@ const CONFIG_PATH = path.join(TEST_HOME, ".codex", "config.toml");
 test.after(async () => {
   core.resetDbInstance();
   os.homedir = originalHome;
+  if (originalCodexHome === undefined) delete process.env.CODEX_HOME;
+  else process.env.CODEX_HOME = originalCodexHome;
   if (originalDataDir === undefined) delete process.env.DATA_DIR;
   else process.env.DATA_DIR = originalDataDir;
   if (originalJwtSecret === undefined) delete process.env.JWT_SECRET;
@@ -150,6 +154,27 @@ test("Keep official login preserves the auth file when applying, switching profi
   assert.equal((await switched.json()).restoredAuth, false);
   assert.equal(fs.readFileSync(AUTH_PATH, "utf8"), official);
   assert.equal(fs.readFileSync(CONFIG_PATH, "utf8"), 'model = "gpt-5.6-sol"\n');
+
+  fs.writeFileSync(
+    path.join(profilesPath, "previous-mode.json"),
+    JSON.stringify({
+      name: "Previous mode",
+      configToml:
+        'model_provider = "omniroute"\n[model_providers.omniroute]\nbase_url = "http://localhost:20128/v1"\nenv_key = "OPENAI_API_KEY"\n',
+      authJson: '{"OPENAI_API_KEY":"fixture-other-key"}',
+    })
+  );
+  const switchedOmniRoute = await profiles.PUT(
+    new Request("http://localhost/api/cli-tools/codex-profiles", {
+      method: "PUT",
+      headers,
+      body: JSON.stringify({ profileId: "previous-mode" }),
+    })
+  );
+  assert.equal(switchedOmniRoute.status, 200);
+  assert.equal((await switchedOmniRoute.json()).restoredAuth, false);
+  assert.equal(fs.readFileSync(AUTH_PATH, "utf8"), official);
+  assert.match(fs.readFileSync(CONFIG_PATH, "utf8"), /^env_key = "OMNIROUTE_API_KEY"$/m);
 
   const reset = await route.DELETE(
     new Request("http://localhost/api/cli-tools/codex-settings", { method: "DELETE", headers })
