@@ -99,7 +99,18 @@ function seed(id: string, utilization: string, observedAt = Date.now()) {
   );
 }
 
-const byId = (s: any) => Object.fromEntries(s.accountQuotas.map((q: any) => [q.connectionId, q]));
+type QuotaEntry = {
+  connectionId: string;
+  available?: boolean;
+  reason?: string;
+  quotaSource?: string;
+  observedAt?: string;
+  quotas?: Record<string, { usedPercentage: number }>;
+};
+const byId = (s: { accountQuotas?: unknown }): Record<string, QuotaEntry> =>
+  Object.fromEntries(
+    ((s.accountQuotas ?? []) as QuotaEntry[]).map((q) => [q.connectionId, q])
+  );
 
 test("setup_token with stored header reading returns quotas from response_headers", async () => {
   clearClaudeHeaderQuota();
