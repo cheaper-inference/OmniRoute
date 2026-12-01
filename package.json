@@ -398,7 +398,7 @@
     "fflate": "^0.8.3",
     "fumadocs-core": "^16.15.4",
     "fumadocs-ui": "^16.15.4",
-    "http-proxy-middleware": "^4.0.0",
+    "http-proxy-middleware": "^4.2.2",
     "https-proxy-agent": "^9.0.0",
     "ink": "^7.0.3",
     "ink-spinner": "^5.0.0",
@@ -450,7 +450,7 @@
     "undici": "^8.12.4",
     "update-notifier": "^7.3.1",
     "uuid": "^14.0.2",
-    "ws": "^8.21.3",
+    "ws": "^8.23.0",
     "xxhash-wasm": "^1.1.0",
     "yazl": "^3.3.1",
     "zod": "^4.5.4",
@@ -618,10 +618,10 @@
     "socket.io-parser": "^4.2.7",
     "tar": "^7.5.21",
     "libxmljs2": {
-      "minimatch": "^11.0.4"
+      "minimatch": "^11.0.8"
     },
     "rimraf": {
-      "minimatch@9": "^11.0.4"
+      "minimatch@9": "^11.0.8"
     },
     "@apidevtools/json-schema-ref-parser": {
       "js-yaml": "^5.4.2"
@@ -647,6 +647,9 @@
       "basic-ftp": "^6.2.3"
     },
     "glob": "$glob",
-    "minimatch@>=9.0.0": "^11.0.4"
+    "minimatch@>=9.0.0": "^11.0.8",
+    "cross-spawn": "^7.1.0",
+    "engine.io": "^6.6.12",
+    "ws": "$ws"
   }
 }
