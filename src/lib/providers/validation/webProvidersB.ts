@@ -716,39 +716,62 @@ export async function validateInnerAiProvider({ apiKey }: any) {
     if (!raw) {
       return {
         valid: false,
-        error: "Paste your token cookie and email — format: eyJ... user@example.com",
+        error:
+          "Paste your Inner.ai session token (JWT from DevTools Authorization/USER-TOKEN header or Cookies) and optional email: eyJ... user@example.com",
       };
     }
 
-    // Parse token and optional email (format: "TOKEN EMAIL")
-    const eqIdx = raw.indexOf("=");
-    const stripped = eqIdx > 0 && !raw.startsWith("eyJ") ? raw.slice(eqIdx + 1).trim() : raw;
-    const lastSpace = stripped.lastIndexOf(" ");
-    let token = stripped;
-    let credEmail = "";
-    if (lastSpace > 0) {
-      const possibleEmail = stripped.slice(lastSpace + 1).trim();
-      if (possibleEmail.includes("@")) {
-        token = stripped.slice(0, lastSpace).trim();
-        credEmail = possibleEmail;
+    let trimmed = raw;
+    if (trimmed.toLowerCase().startsWith("cookie:")) {
+      trimmed = trimmed.slice(7).trim();
+    }
+
+    let token = trimmed;
+    let _credEmail = "";
+
+    if (trimmed.includes(";") && trimmed.includes("=")) {
+      const cookieParts = trimmed.split(";").map((p) => p.trim());
+      for (const part of cookieParts) {
+        const eq = part.indexOf("=");
+        if (eq > 0) {
+          const k = part.slice(0, eq).trim().toLowerCase();
+          const v = part
+            .slice(eq + 1)
+            .trim()
+            .replace(/^['"]|['"]$/g, "");
+          if (k === "token" || k === "user-token" || k === "user_token" || v.startsWith("eyJ")) {
+            token = v;
+          } else if (k === "email" || k === "user-email" || k === "user_email" || v.includes("@")) {
+            _credEmail = v;
+          }
+        }
+      }
+    } else {
+      if (trimmed.toLowerCase().startsWith("token=")) {
+        trimmed = trimmed.slice(6).trim();
+      }
+      const lastSpace = trimmed.lastIndexOf(" ");
+      if (lastSpace > 0) {
+        let possibleEmail = trimmed.slice(lastSpace + 1).trim();
+        if (possibleEmail.toLowerCase().startsWith("email=")) {
+          possibleEmail = possibleEmail.slice(6).trim();
+        }
+        if (possibleEmail.includes("@")) {
+          token = trimmed.slice(0, lastSpace).trim();
+          _credEmail = possibleEmail;
+        }
       }
     }
 
-    if (!credEmail) {
-      return {
-        valid: false,
-        error:
-          "Email is required — paste token followed by a space and your email: eyJ... user@example.com",
-      };
-    }
+    if (token.endsWith(";")) token = token.slice(0, -1).trim();
+    if (token.toLowerCase().startsWith("bearer ")) token = token.slice(7).trim();
 
     // Validate JWT structure (3 parts separated by dots)
     const parts = token.split(".");
     if (parts.length < 3) {
       return {
         valid: false,
-        error:
-          "Invalid token format — paste only the token cookie value from .innerai.com (starts with eyJ…)",
+        error: "Invalid token format — paste your Inner.ai session token (JWT starting with eyJ…)",
       };
     }
 
@@ -756,7 +779,8 @@ export async function validateInnerAiProvider({ apiKey }: any) {
     const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
     let payload: Record<string, unknown> = {};
     try {
-      payload = JSON.parse(Buffer.from(b64, "base64").toString("utf8"));
+      const padded = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
+      payload = JSON.parse(Buffer.from(padded, "base64").toString("utf8"));
     } catch {
       return { valid: false, error: "Could not parse Inner.ai token — re-paste from DevTools" };
     }
@@ -765,7 +789,7 @@ export async function validateInnerAiProvider({ apiKey }: any) {
       return {
         valid: false,
         error:
-          "Inner.ai token has expired — re-login at app.innerai.com and re-paste the token cookie",
+          "Inner.ai token has expired — re-login at app.innerai.com and re-paste your session token",
       };
     }
 
@@ -777,12 +801,13 @@ export async function validateInnerAiProvider({ apiKey }: any) {
       payload.did ??
       payload.user_id ??
       payload.userId ??
-      payload.sub;
+      payload.sub ??
+      payload.email;
     if (!hasIdentity) {
       return {
         valid: false,
         error:
-          "Token does not look like an Inner.ai session token — re-paste from DevTools → Cookies → .innerai.com",
+          "Token does not look like an Inner.ai session token — re-paste from DevTools (Authorization/USER-TOKEN header or Cookies)",
       };
     }
 

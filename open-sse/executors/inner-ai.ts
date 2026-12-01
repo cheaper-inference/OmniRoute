@@ -92,25 +92,77 @@ function decodeJwtPayload(token: string): Record<string, unknown> | null {
  *
  * Accepted formats:
  *   "eyJhbG..." — token only (no email, chat will try without USER-EMAIL)
+ *   "Bearer eyJhbG..." — token with Bearer prefix
  *   "eyJhbG... user@example.com" — token + email (recommended)
- *   "token=eyJhbG... user@example.com" — same with token= prefix
+ *   "token=eyJhbG...; email=user@example.com" — cookie string format
+ *   "token=eyJhbG... user@example.com" — token= prefix with space email
  */
-function parseCredential(rawApiKey: string): { token: string; credEmail: string } {
-  const trimmed = rawApiKey.trim();
-  // Strip "token=<value>" prefix if present
-  const eqIdx = trimmed.indexOf("=");
-  const stripped =
-    eqIdx > 0 && !trimmed.startsWith("eyJ") ? trimmed.slice(eqIdx + 1).trim() : trimmed;
+export function parseCredential(rawApiKey: string): { token: string; credEmail: string } {
+  let trimmed = rawApiKey.trim();
 
-  // Split by the LAST space; if the last part looks like an email it's the credential email
-  const lastSpace = stripped.lastIndexOf(" ");
-  if (lastSpace > 0) {
-    const possibleEmail = stripped.slice(lastSpace + 1).trim();
-    if (possibleEmail.includes("@")) {
-      return { token: stripped.slice(0, lastSpace).trim(), credEmail: possibleEmail };
+  // Strip leading "Cookie:" if pasted directly from headers
+  if (trimmed.toLowerCase().startsWith("cookie:")) {
+    trimmed = trimmed.slice(7).trim();
+  }
+
+  // If formatted as cookie pairs separated by semicolons (e.g. token=...; email=...)
+  if (trimmed.includes(";") && trimmed.includes("=")) {
+    const parts = trimmed.split(";").map((p) => p.trim());
+    let tokenFromCookie = "";
+    let emailFromCookie = "";
+    for (const part of parts) {
+      const eq = part.indexOf("=");
+      if (eq > 0) {
+        const k = part.slice(0, eq).trim().toLowerCase();
+        const v = part
+          .slice(eq + 1)
+          .trim()
+          .replace(/^['"]|['"]$/g, "");
+        if (k === "token" || k === "user-token" || k === "user_token" || v.startsWith("eyJ")) {
+          tokenFromCookie = v;
+        } else if (k === "email" || k === "user-email" || k === "user_email" || v.includes("@")) {
+          emailFromCookie = v;
+        }
+      }
+    }
+    if (tokenFromCookie) {
+      return {
+        token: tokenFromCookie.replace(/^bearer\s+/i, "").trim(),
+        credEmail: emailFromCookie,
+      };
     }
   }
-  return { token: stripped, credEmail: "" };
+
+  // Strip "Bearer " prefix if present
+  if (trimmed.toLowerCase().startsWith("bearer ")) {
+    trimmed = trimmed.slice(7).trim();
+  }
+
+  // Strip "token=<value>" prefix if present
+  if (trimmed.toLowerCase().startsWith("token=")) {
+    trimmed = trimmed.slice(6).trim();
+  }
+
+  // Split by the LAST space; if the last part looks like an email it's the credential email
+  const lastSpace = trimmed.lastIndexOf(" ");
+  if (lastSpace > 0) {
+    let possibleEmail = trimmed.slice(lastSpace + 1).trim();
+    if (possibleEmail.toLowerCase().startsWith("email=")) {
+      possibleEmail = possibleEmail.slice(6).trim();
+    }
+    if (possibleEmail.includes("@")) {
+      let token = trimmed.slice(0, lastSpace).trim();
+      // Remove trailing semicolon if left over
+      if (token.endsWith(";")) token = token.slice(0, -1).trim();
+      if (token.toLowerCase().startsWith("bearer ")) token = token.slice(7).trim();
+      return { token, credEmail: possibleEmail };
+    }
+  }
+
+  let token = trimmed;
+  if (token.endsWith(";")) token = token.slice(0, -1).trim();
+  if (token.toLowerCase().startsWith("bearer ")) token = token.slice(7).trim();
+  return { token, credEmail: "" };
 }
 
 function makeErrorResult(status: number, message: string, body: unknown) {
