@@ -367,7 +367,8 @@ export function createSseTextTransform(
             obj: any,
             currentChoiceIdx = 0,
             currentToolIdx = 0,
-            parentKey = ""
+            parentKey = "",
+            standalone = false
           ) => {
             if (!obj || typeof obj !== "object") return;
             if (isOpaqueReasoningDetail(obj, parentKey)) return;
@@ -401,6 +402,7 @@ export function createSseTextTransform(
                 if (field === null) {
                   continue;
                 }
+                if (!standalone) matched = true;
                 if (field === "toolArgs" || field === "partialJson") {
                   if (opts?.processToolArgs === true) {
                     obj[key] = processor(
@@ -408,19 +410,32 @@ export function createSseTextTransform(
                       field,
                       isStopSignal,
                       compositeKey,
-                      isSnapshot,
+                      isSnapshot || standalone,
                       fieldName
                     );
                   } else {
                     obj[key] = val;
                   }
-                  matched = true;
                   continue;
                 }
-                obj[key] = processor(val, field, isStopSignal, compositeKey, isSnapshot, fieldName);
-                matched = true;
+                obj[key] = processor(
+                  val,
+                  field,
+                  isStopSignal,
+                  compositeKey,
+                  isSnapshot || standalone,
+                  fieldName
+                );
               } else if (typeof obj[key] === "object") {
-                sanitizeObject(obj[key], choiceIdx, toolIdx, isArray ? parentKey : key);
+                // Chat usage strings are standalone values and must leave the answer buffer intact.
+                const chatUsage = obj === json && key === "usage" && Array.isArray(json.choices);
+                sanitizeObject(
+                  obj[key],
+                  choiceIdx,
+                  toolIdx,
+                  isArray ? parentKey : key,
+                  standalone || chatUsage
+                );
               }
             }
           };
