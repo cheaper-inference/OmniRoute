@@ -1497,6 +1497,7 @@
     "trafficInspectorPurpose": "Zobacz dokładnie, co Twoja aplikacja wysyła do dostawców AI i co od nich otrzymuje. Działa z każdym klientem zgodnym z OpenAI.",
     "cliCode": "CLI Code",
     "cliCodeSubtitle": "Narzędzia kodowania wskazujące na OmniRoute",
+    "ideClients": "Klienci IDE i CLI",
     "cliAgents": "Agenci CLI",
     "cliAgentsSubtitle": "Autonomiczni CLI agents",
     "acpAgents": "Agenci ACP",

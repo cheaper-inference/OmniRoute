@@ -232,6 +232,12 @@ const TOOLS_GROUP: SidebarItemGroup = {
       icon: "terminal",
     },
     {
+      id: "ide-clients",
+      href: "/dashboard/cli-code/manage",
+      i18nKey: "ideClients",
+      icon: "devices",
+    },
+    {
       id: "cli-agents",
       href: "/dashboard/cli-agents",
       i18nKey: "cliAgents",

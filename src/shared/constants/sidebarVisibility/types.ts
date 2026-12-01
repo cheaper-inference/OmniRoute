@@ -27,6 +27,7 @@ export const HIDEABLE_SIDEBAR_ITEM_IDS = [
   "compression-exclusions",
   // OmniProxy > Tools
   "cli-code",
+  "ide-clients",
   "cli-agents",
   "acp-agents",
   "cloud-agents",
