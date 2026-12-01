@@ -157,7 +157,7 @@ function readCookieValue(cookieHeader: string, name: string): string {
  * account that also has an Anthropic Console (API) organization often gets that
  * one FIRST: `capabilities: ["api", ...]` with no "chat". Posting a conversation
  * there answers 403 `permission_denied` for every model. Prefer, in order:
- *   1. the `lastActiveOrg` cookie, i.e. the organization claude.ai itself uses;
+ *   1. the `lastActiveOrg` cookie, if that organization's capabilities include "chat";
  *   2. the first organization whose capabilities include "chat";
  *   3. the first organization (previous behavior).
  */
@@ -181,7 +181,7 @@ export function pickClaudeChatOrganization(parsed: unknown, cookieHeader = ""): 
   if (!orgs.length) return null;
   const lastActive = readCookieValue(cookieHeader, "lastActiveOrg");
   const byCookie = lastActive ? orgs.find((o) => o.id === lastActive) : undefined;
-  if (byCookie) return byCookie.id;
+  if (byCookie && byCookie.capabilities.includes("chat")) return byCookie.id;
   const chat = orgs.find((o) => o.capabilities.includes("chat"));
   return (chat ?? orgs[0]).id;
 }
