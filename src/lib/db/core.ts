@@ -972,6 +972,29 @@ function startDbHealthCheckScheduler(db: SqliteDatabase) {
 // (issue #13973). Runtime maintenance lives in ./walMaintenance (PASSIVE + busy warn +
 // retry).
 
+export class DbRestoreInProgressError extends Error {
+  constructor() {
+    super("Database backup restore is in progress. Retry after the restore completes.");
+    this.name = "DbRestoreInProgressError";
+  }
+}
+
+let dbSwapInProgress = false;
+
+export async function swapDbFileForRestore(swapFile: () => Promise<void>): Promise<SqliteDatabase> {
+  if (dbSwapInProgress) throw new DbRestoreInProgressError();
+  dbSwapInProgress = true;
+  try {
+    resetDbInstance();
+    await swapFile();
+  } finally {
+    dbSwapInProgress = false;
+  }
+
+  // Reopen synchronously after releasing the guard so startup can itself read the singleton.
+  return getDbInstance();
+}
+
 const healthShutdown = new AbortController();
 const managedHealth = createDbHealthCoordinator(async (autoRepair, skipIntegrity) => {
   const db = getDbInstance();
@@ -1003,29 +1026,6 @@ type ManagedHealthCheckOptions = { autoRepair?: boolean; skipIntegrityCheck?: bo
 export function runManagedDbHealthCheck(options?: ManagedHealthCheckOptions) {
   if (getPagerCorruption()) managedHealth.invalidate();
   return managedHealth.run(options?.autoRepair === true, options?.skipIntegrityCheck === true);
-}
-
-export class DbRestoreInProgressError extends Error {
-  constructor() {
-    super("Database backup restore is in progress. Retry after the restore completes.");
-    this.name = "DbRestoreInProgressError";
-  }
-}
-
-let dbSwapInProgress = false;
-
-export async function swapDbFileForRestore(swapFile: () => Promise<void>): Promise<SqliteDatabase> {
-  if (dbSwapInProgress) throw new DbRestoreInProgressError();
-  dbSwapInProgress = true;
-  try {
-    resetDbInstance();
-    await swapFile();
-  } finally {
-    dbSwapInProgress = false;
-  }
-
-  // Reopen synchronously after releasing the guard so startup can itself read the singleton.
-  return getDbInstance();
 }
 
 export function getDbInstance(): SqliteDatabase {
