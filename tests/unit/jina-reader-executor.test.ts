@@ -43,17 +43,36 @@ test("jinaReaderFetch calls r.jina.ai/{url} with Bearer auth", async () => {
   }
 });
 
-test("jinaReaderFetch returns 401 error when no API key", async () => {
-  const result = await jinaReaderFetch({
-    url: "https://example.com",
-    format: "markdown",
-    includeMetadata: false,
-    credentials: {},
-  });
+test("jinaReaderFetch without an API key uses the anonymous tier (no Authorization header)", async () => {
+  const originalFetch = globalThis.fetch;
+  let captured: { url: string; headers: Record<string, string> } = { url: "", headers: {} };
 
-  assert.equal(result.success, false);
-  assert.equal(result.status, 401);
-  assert.ok(!result.error?.includes("at /"), "error must not contain stack trace");
+  globalThis.fetch = async (url, init = {}) => {
+    captured = {
+      url: String(url),
+      headers: (init as RequestInit).headers as Record<string, string>,
+    };
+    return new Response(JSON.stringify({ data: { content: "# Keyless page" } }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  };
+
+  try {
+    const result = await jinaReaderFetch({
+      url: "https://example.com",
+      format: "markdown",
+      includeMetadata: false,
+      credentials: {},
+    });
+
+    assert.equal(result.success, true);
+    assert.equal(result.data?.content, "# Keyless page");
+    assert.ok(captured.url.startsWith("https://r.jina.ai/"));
+    assert.equal("Authorization" in captured.headers, false, "no key → no Authorization header");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test("jinaReaderFetch propagates non-200 status without stack trace", async () => {
@@ -171,4 +190,116 @@ test("jinaReaderFetch sets X-Return-Format header to html for html format", asyn
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+// ── Blocked / CAPTCHA target pages ───────────────────────────────────────────
+// Jina Reader answers HTTP 200 even when the TARGET site blocked it. The shapes
+// below mirror live r.jina.ai responses (JSON mode): a 403 block page reports
+// `data.httpStatus`, a CAPTCHA wall reports `data.warning`. Detection approach
+// adapted from Agent Reach (github.com/Panniantong/Agent-Reach, MIT).
+
+async function fetchWithStub(body: unknown, contentType = "application/json") {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () =>
+    new Response(typeof body === "string" ? body : JSON.stringify(body), {
+      status: 200,
+      headers: { "content-type": contentType },
+    });
+  try {
+    return await jinaReaderFetch({
+      url: "https://blocked.example/page",
+      format: "markdown",
+      includeMetadata: false,
+      credentials: { apiKey: "jina-key" },
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}
+
+test("jinaReaderFetch maps a target-side HTTP error (data.httpStatus 403) to 422", async () => {
+  const result = await fetchWithStub({
+    code: 200,
+    data: {
+      title: "",
+      content: "You've been blocked by network security. Log in to continue.",
+      httpStatus: 403,
+      warning: "Target URL returned error 403: Forbidden",
+    },
+  });
+
+  assert.equal(result.success, false);
+  assert.equal(result.status, 422);
+  assert.match(result.error ?? "", /target page returned HTTP 403/);
+  assert.ok(!result.error?.includes("blocked by network security"), "block page is not echoed");
+});
+
+test("jinaReaderFetch maps a CAPTCHA wall with no content to 422", async () => {
+  const result = await fetchWithStub({
+    code: 200,
+    data: {
+      title: "shop.example",
+      content: "",
+      httpStatus: 200,
+      warning:
+        "This page maybe requiring CAPTCHA, please make sure you are authorized to access this page.",
+    },
+  });
+
+  assert.equal(result.success, false);
+  assert.equal(result.status, 422);
+  assert.match(result.error ?? "", /CAPTCHA or anti-bot challenge/);
+});
+
+test("jinaReaderFetch maps a Cloudflare challenge page to 422", async () => {
+  const result = await fetchWithStub({
+    code: 200,
+    data: {
+      title: "Just a moment...",
+      content: "## Performing security verification\n\nThis website uses a security service.",
+      httpStatus: 200,
+      warning:
+        "This page maybe requiring CAPTCHA, please make sure you are authorized to access this page.",
+    },
+  });
+
+  assert.equal(result.success, false);
+  assert.equal(result.status, 422);
+});
+
+test("jinaReaderFetch keeps a real page that only carries the CAPTCHA warning", async () => {
+  const result = await fetchWithStub({
+    code: 200,
+    data: {
+      title: "Release notes",
+      content: "# Release notes\n\nVersion 2.0 ships a new parser and faster startup.",
+      httpStatus: 200,
+      warning:
+        "This page maybe requiring CAPTCHA, please make sure you are authorized to access this page.",
+    },
+  });
+
+  assert.equal(result.success, true);
+  assert.ok(result.data?.content.includes("new parser"));
+});
+
+test("jinaReaderFetch maps a target-side error in text mode to 422", async () => {
+  const result = await fetchWithStub(
+    "Title: \n\nURL Source: https://blocked.example/page\n\nWarning: Target URL returned error 404: Not Found\n\nMarkdown Content:\nPage not found",
+    "text/plain; charset=utf-8"
+  );
+
+  assert.equal(result.success, false);
+  assert.equal(result.status, 422);
+  assert.match(result.error ?? "", /target page returned HTTP 404/);
+});
+
+test("jinaReaderFetch maps a Cloudflare block page in text mode to 422", async () => {
+  const result = await fetchWithStub(
+    "Title: Attention Required! | Cloudflare\n\nURL Source: https://blocked.example/page\n\nMarkdown Content:\nSorry, you have been blocked\n\nCloudflare Ray ID: 8f00000000000000",
+    "text/plain; charset=utf-8"
+  );
+
+  assert.equal(result.success, false);
+  assert.equal(result.status, 422);
 });

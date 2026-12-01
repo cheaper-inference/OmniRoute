@@ -1063,6 +1063,14 @@ Keenable Fetch (`keenable-search`) also returns Markdown only (any other `format
 (per-IP rate limits). A configured key only lifts those limits; auto-select uses Keenable
 only when a key is configured.
 
+Jina Reader (`jina-reader`) also works without a key: an explicit
+`provider: "jina-reader"` request with no connection (and no `JINA_AI_API_KEY`) calls
+`r.jina.ai` with no `Authorization` header, on Jina's anonymous tier (lower per-IP rate
+limits). Auto-select uses Jina Reader only when a key is configured. Jina answers HTTP 200
+even when the target site blocked it; OmniRoute surfaces a target-side HTTP error
+(`data.httpStatus` 400 or above) or a CAPTCHA / anti-bot challenge page as a `422` with a
+fixed message instead of returning the block page as content.
+
 | Method | Path            | Description                                               |
 | ------ | --------------- | --------------------------------------------------------- |
 | POST   | `/v1/web/fetch` | Fetch/scrape a URL — body validated by `v1WebFetchSchema` |
