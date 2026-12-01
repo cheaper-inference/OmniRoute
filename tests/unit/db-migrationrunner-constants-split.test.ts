@@ -29,7 +29,7 @@ import {
 // ── small tables — full snapshot ─────────────────────────────────────────────
 
 describe("migrationRunner/constants — exact small-table snapshots", () => {
-  it("LEGACY_VERSION_SLOT_MIGRATIONS is the 20-entry list, in order", () => {
+  it("LEGACY_VERSION_SLOT_MIGRATIONS is the 24-entry list, in order", () => {
     assert.deepEqual(
       LEGACY_VERSION_SLOT_MIGRATIONS.map((m) => `${m.version}:${m.name}`),
       [
@@ -49,10 +49,14 @@ describe("migrationRunner/constants — exact small-table snapshots", () => {
         "140:ccr_blocks",
         "141:api_key_cache_default_mode",
         "142:connection_runtime_state",
+        "170:api_key_preferred_connections",
         "176:provider_connection_synced_models_at",
         "177:xp_action_counts",
         "178:memory_fts_skip_access_updates",
+        "194:api_key_preferred_connections",
         "197:model_capabilities_reasoning_efforts",
+        "223:proxy_logs_attempt_timing",
+        "224:proxy_logs_attempt_timing",
       ]
     );
   });
