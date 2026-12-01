@@ -27,3 +27,8 @@ export const DIGITS_ONLY_DOCS = Object.freeze([
   "open-sse/mcp-server/README.md",
   "skills/README.md",
 ]);
+
+export const DIGITS_ONLY_SVGS = Object.freeze([
+  "public/images/tier-flow-dark.svg",
+  "public/images/tier-flow-light.svg",
+]);

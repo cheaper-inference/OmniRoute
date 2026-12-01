@@ -6,13 +6,14 @@ import { categoryOf, loadFamilies } from "../check/check-pr-derived-paths.mjs";
 import { isMainModule } from "../lib/is-main-module.mjs";
 import { isManagedBase, loadConfig } from "../merge-queue/config.mjs";
 import { isProtectedPath, isSha } from "../merge-queue/contracts.mjs";
-import { DIGITS_ONLY_DOCS } from "./derived-refresh-digit-docs.mjs";
+import { DIGITS_ONLY_DOCS, DIGITS_ONLY_SVGS } from "./derived-refresh-digit-docs.mjs";
 
 const REPOSITORY = "cheaper-inference/OmniRoute";
 const HEAD_BRANCH = "chore/derived-refresh";
 export const BOT_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com";
 const RELEASE_BRANCH = /^release\/v\d+\.\d+\.\d+$/;
 const QUEUE_LABEL = "omni-queue";
+const DIGITS_ONLY_PATHS = [...DIGITS_ONLY_DOCS, ...DIGITS_ONLY_SVGS];
 const GATES = [
   ["Gate / CI", "ci.yml"],
   ["Gate / Quality", "quality.yml"],
@@ -28,7 +29,7 @@ function documentReason(filename, readmeReason) {
 
 function unavailableComparisonReason(files) {
   if (files.includes("README.md")) return "readme-diff-base-unavailable";
-  return files.some((file) => DIGITS_ONLY_DOCS.includes(file))
+  return files.some((file) => DIGITS_ONLY_PATHS.includes(file))
     ? "doc-diff-base-unavailable"
     : "commit-shape-unavailable";
 }
@@ -40,6 +41,7 @@ function isApprover(config, login) {
 // Fail closed above the same bound used by the span patterns.
 const MAX_README_LINE_LENGTH = 4096;
 const MAX_DOC_BYTES = 2 * 1024 * 1024;
+const SVG_BLOCKED_MARKERS = ["&#", "<script", "<style", "<![cdata[", "<!--", "-->"];
 const FROZEN_SPAN_START = new RegExp(
   [
     /(?<![\w:-])(?<attribute>href|src|srcset)[ \t]{0,4096}=[ \t]{0,4096}(?:"(?<double>[^"]{0,4096})"|'(?<single>[^']{0,4096})'|(?<bare>[^\s"'`<>]{1,4096}))/,
@@ -175,8 +177,148 @@ export function isReadmeDigitEdit(before, after) {
   );
 }
 
+function isSvgAriaLabel(line, tagStart, quoteStart) {
+  const isSpace = (character) => character === " " || character === "\t";
+  let equals = quoteStart - 1;
+  while (isSpace(line[equals])) equals--;
+  if (line[equals] !== "=") return false;
+
+  let nameEnd = equals;
+  while (isSpace(line[nameEnd - 1])) nameEnd--;
+  const name = "aria-label";
+  const nameStart = nameEnd - name.length;
+  return (
+    nameStart > tagStart + 1 &&
+    isSpace(line[nameStart - 1]) &&
+    line.slice(nameStart, nameEnd) === name
+  );
+}
+
+function maskSvgDigits(line) {
+  let masked = "";
+  let cursor = 0;
+  const isDigit = (character) => character >= "0" && character <= "9";
+  const mask = (start, end) => {
+    let index = start;
+    while (index < end) {
+      if (!isDigit(line[index])) {
+        index++;
+        continue;
+      }
+      masked += line.slice(cursor, index) + "\0";
+      do {
+        index++;
+      } while (index < end && isDigit(line[index]));
+      cursor = index;
+    }
+  };
+
+  let tagStart = line.indexOf("<");
+  while (tagStart !== -1) {
+    const marker = line[tagStart + 1];
+    if (marker === "!") break;
+
+    const labels = [];
+    let tagEnd = tagStart + 1;
+    if (marker === "?") {
+      const terminator = line.indexOf("?>", tagEnd);
+      if (terminator === -1) break;
+      tagEnd = terminator + 1;
+    } else {
+      while (tagEnd < line.length && line[tagEnd] !== ">") {
+        const quote = line[tagEnd];
+        if (quote === "<") return line;
+        if (quote === '"' || quote === "'") {
+          const quoteEnd = line.indexOf(quote, tagEnd + 1);
+          if (quoteEnd === -1) return masked + line.slice(cursor);
+          if (marker !== "/" && isSvgAriaLabel(line, tagStart, tagEnd)) {
+            labels.push([tagEnd + 1, quoteEnd]);
+          }
+          tagEnd = quoteEnd;
+        }
+        tagEnd++;
+      }
+    }
+    if (tagEnd === line.length) break;
+
+    // Only complete tags can provide editable attribute values.
+    for (const [start, end] of labels) mask(start, end);
+    const nextTag = line.indexOf("<", tagEnd + 1);
+    if (nextTag === -1) break;
+    mask(tagEnd + 1, nextTag);
+    tagStart = nextTag;
+  }
+
+  return masked + line.slice(cursor);
+}
+
+export function isSvgDigitEdit(before, after) {
+  if (before.length > MAX_README_LINE_LENGTH || after.length > MAX_README_LINE_LENGTH) return false;
+  for (const line of [before, after]) {
+    const lower = line.toLowerCase();
+    if (
+      line.includes("\n") ||
+      line.slice(0, -1).includes("\r") ||
+      SVG_BLOCKED_MARKERS.some((marker) => lower.includes(marker))
+    ) {
+      return false;
+    }
+  }
+  return isReadmeDigitEdit(before, after) && maskSvgDigits(before) === maskSvgDigits(after);
+}
+
+const SVG_FROZEN_BLOCKS = [
+  ["<!--", "-->"],
+  ["<![cdata[", "]]>"],
+  ["<script", "</script"],
+  ["<style", "</style"],
+];
+
+/**
+ * Lines the line check cannot judge on their own: everything inside a comment, a CDATA section,
+ * a script or a style block. Read from the base file. The PR cannot move those blocks, because a
+ * line that opens or closes one is never editable and no line can be added or removed.
+ */
+export function frozenSvgLines(svg) {
+  const text = svg.toLowerCase();
+  const frozen = new Set();
+  let line = 1;
+  let counted = 0;
+  // Only called with ascending indexes.
+  const lineOf = (index) => {
+    let at = text.indexOf("\n", counted);
+    while (at !== -1 && at < index) {
+      line++;
+      counted = at + 1;
+      at = text.indexOf("\n", counted);
+    }
+    return line;
+  };
+
+  // One cached search per opener keeps the scan linear in the file size.
+  const next = SVG_FROZEN_BLOCKS.map(([open]) => text.indexOf(open));
+  let cursor = 0;
+  for (;;) {
+    let pick = -1;
+    for (const [index, [open]] of SVG_FROZEN_BLOCKS.entries()) {
+      if (next[index] !== -1 && next[index] < cursor) next[index] = text.indexOf(open, cursor);
+      if (next[index] !== -1 && (pick === -1 || next[index] < next[pick])) pick = index;
+    }
+    if (pick === -1) return frozen;
+
+    const [open, close] = SVG_FROZEN_BLOCKS[pick];
+    const start = next[pick];
+    const closed = text.indexOf(close, start + open.length);
+    const stop = closed === -1 ? text.length : closed + close.length;
+    const first = lineOf(start);
+    const last = lineOf(stop - 1);
+    for (let number = first; number <= last; number++) frozen.add(number);
+    cursor = stop;
+  }
+}
+
 /** @param {Set<number>} [frozenLines] */
-export function isDigitsOnlyPatch(patch, evidence, frozenLines) {
+export function isDigitsOnlyPatch(patch, evidence, frozenLines, isDigitEdit = isReadmeDigitEdit) {
   const { status, additions, deletions } = evidence ?? {};
   if (!(frozenLines instanceof Set)) return false;
   if (status !== "modified" || additions !== deletions || !Number.isSafeInteger(additions)) {
@@ -222,7 +364,7 @@ export function isDigitsOnlyPatch(patch, evidence, frozenLines) {
       return false;
     } else if (kind === "+") {
       const before = removed[matched];
-      if (before === undefined || !isReadmeDigitEdit(before, line.slice(1))) return false;
+      if (before === undefined || !isDigitEdit(before, line.slice(1))) return false;
       changed ||= before !== line.slice(1);
       matched++;
       addedLines++;
@@ -310,7 +452,7 @@ export function decideAutoland({
   }
 
   if (!files.length) reasons.push("empty-diff");
-  for (const filename of DIGITS_ONLY_DOCS) {
+  for (const filename of DIGITS_ONLY_PATHS) {
     if (files.includes(filename) && !digitsOnlyFiles.includes(filename)) {
       reasons.push(documentReason(filename, "readme-not-digits-only"));
     }
@@ -318,7 +460,7 @@ export function decideAutoland({
   if (
     files.some(
       (file) =>
-        !DIGITS_ONLY_DOCS.includes(file) &&
+        !DIGITS_ONLY_PATHS.includes(file) &&
         !families.some((family) => categoryOf(file, family) !== null)
     )
   ) {
@@ -462,17 +604,19 @@ function main() {
   const files = entries.flatMap(({ filename, previous_filename }) =>
     previous_filename ? [filename, previous_filename] : [filename]
   );
-  const modifiedDocs = entries.filter(
+  const modifiedDigitsOnlyFiles = entries.filter(
     (entry) =>
-      DIGITS_ONLY_DOCS.includes(entry.filename) &&
+      DIGITS_ONLY_PATHS.includes(entry.filename) &&
       !entry.previous_filename &&
       entry.status === "modified"
   );
   const baseSha = pr.base?.sha;
   const headSha = pr.head?.sha;
   const hasBaseSha = typeof baseSha === "string" && isSha(baseSha);
-  if (modifiedDocs.length && !hasBaseSha) {
-    const entry = modifiedDocs.find(({ filename }) => filename === "README.md") ?? modifiedDocs[0];
+  if (modifiedDigitsOnlyFiles.length && !hasBaseSha) {
+    const entry =
+      modifiedDigitsOnlyFiles.find(({ filename }) => filename === "README.md") ??
+      modifiedDigitsOnlyFiles[0];
     return report(number, {
       apply: false,
       reasons: [documentReason(entry.filename, "base-readme-unavailable")],
@@ -487,7 +631,7 @@ function main() {
         `compare/${baseSha}...${headSha}?per_page=2`
       );
     } catch {
-      // The comparison provides both the commit shape and the merge base for document hunks.
+      // The comparison provides both the commit shape and the merge base for digits-only hunks.
     }
   }
   if (!comparison || typeof comparison !== "object" || Array.isArray(comparison)) {
@@ -496,7 +640,7 @@ function main() {
 
   const digitsOnlyFiles = [];
   const mergeBaseSha = comparison.merge_base_commit?.sha;
-  for (const entry of modifiedDocs) {
+  for (const entry of modifiedDigitsOnlyFiles) {
     const { filename, patch } = entry;
     const base = readDocumentAt(read, raw, filename, baseSha);
     if (base.reason) {
@@ -505,7 +649,10 @@ function main() {
         reasons: [documentReason(filename, `base-readme-${base.reason}`)],
       });
     }
-    if (!isDigitsOnlyPatch(patch, entry, frozenReadmeLines(base.text))) continue;
+    const isSvg = DIGITS_ONLY_SVGS.includes(filename);
+    const frozenLines = isSvg ? frozenSvgLines(base.text) : frozenReadmeLines(base.text);
+    const isDigitEdit = isSvg ? isSvgDigitEdit : isReadmeDigitEdit;
+    if (!isDigitsOnlyPatch(patch, entry, frozenLines, isDigitEdit)) continue;
 
     // PR hunks are relative to the merge base. Verify the document is identical on both bases.
     if (typeof mergeBaseSha !== "string" || !isSha(mergeBaseSha)) {

@@ -157,6 +157,8 @@ jobs:
           node-version: ${{ needs.resolve-target.outputs.node-version }}
           cache: npm
       - uses: ./.github/actions/npm-ci-retry
+        with:
+          install-scripts-profile: ${{ matrix.script == 'test:integration:ci' && 'opencode-integration' || '' }}
       - name: Run the suite and record its result
         env:
           NAME: ${{ matrix.name }}
@@ -280,6 +282,8 @@ jobs:
           cache: npm
 
       - uses: ./.github/actions/npm-ci-retry
+        with:
+          install-scripts-profile: ci-bun-gates
 
       - name: Collect the hosted suite results
         if: github.event_name != 'push'
@@ -543,6 +547,8 @@ jobs:
           node-version: ${{ needs.resolve-target.outputs.node-version }}
           cache: npm
       - uses: ./.github/actions/npm-ci-retry
+        with:
+          install-scripts-profile: ${{ matrix.script == 'test:integration:ci' && 'opencode-integration' || '' }}
       - name: Run the suite and record its result
         env:
           NAME: ${{ matrix.name }}
@@ -623,6 +629,8 @@ jobs:
           cache: npm
 
       - uses: ./.github/actions/npm-ci-retry
+        with:
+          install-scripts-profile: ci-bun-gates
 
       - name: Collect the hosted suite results
         if: github.event_name != 'push'
