@@ -103,7 +103,8 @@ describe("feature-flags-settings count update", () => {
     // COMBO_STREAM_CHECKPOINT_ENABLED (opt-in resume of a cut combo stream at the next target, default off) to 147.
     // OMNIROUTE_RTK_STRUCTURAL_RENDERERS_ENABLED (opt-in RTK structural diff rendering, default off) to 148.
     // Five opt-in usage accounting flags from #21244 to 153.
-    assert.equal(FEATURE_FLAG_DEFINITIONS.length, 153);
+    // OPENAI_CHAT_STREAM_DROP_UNREQUESTED_USAGE_CHUNK_ENABLED (default off) to 154.
+    assert.equal(FEATURE_FLAG_DEFINITIONS.length, 154);
     // COMPRESSION_CACHE_AUTOMATIC_PREFIX_ESTIMATE (#17114, default off) to 114.
     // CURSOR_GROK_47_DROP_MAX_EFFORT (#17386, default off) to 112.
     // UNPRICED_USAGE_BUDGET_POLICY (#14604, default fail_closed) to 113.

@@ -82,6 +82,17 @@ export const EXTRA_FEATURE_FLAG_DEFINITIONS: FeatureFlagDefinition[] = [
     requiresRestart: false,
   },
   {
+    key: "OPENAI_CHAT_STREAM_DROP_UNREQUESTED_USAGE_CHUNK_ENABLED",
+    label: "Chat Completions: Drop Unrequested Usage Chunks",
+    description:
+      "In Chat Completions passthrough streams, omit the final usage-only chunk unless the client sets stream_options.include_usage to true. The router still requests usage from the provider for accounting.",
+    descriptionI18nKey: "featureFlagOpenaiChatStreamDropUnrequestedUsageChunkEnabledDescription",
+    type: "boolean",
+    defaultValue: "false",
+    category: "runtime",
+    requiresRestart: false,
+  },
+  {
     key: "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED",
     label: "AI Horde Image Catalog Background Refresh",
     description:

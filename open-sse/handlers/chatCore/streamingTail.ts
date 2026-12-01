@@ -803,10 +803,11 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
   // DSML tool-call markers as plain text → incomplete `stop` finish).
   const requestedThinking = hasActiveClaudeThinking((body ?? {}) as Record<string, unknown>);
 
-  // The executor adds stream_options.include_usage upstream. A Chat client that did not ask for it
-  // must not see the extra trailing usage-only chunk (strict parsers read choices[0]).
+  // The executor requests usage for accounting. The flag suppresses unrequested usage-only chunks
+  // for Chat clients whose parsers expect choices[0].
   const dropUnrequestedUsageChunk =
     clientResponseFormat === FORMATS.OPENAI &&
+    isRegisteredFeatureFlagEnabled("OPENAI_CHAT_STREAM_DROP_UNREQUESTED_USAGE_CHUNK_ENABLED") &&
     (body as { stream_options?: { include_usage?: unknown } } | null | undefined)?.stream_options
       ?.include_usage !== true;
 

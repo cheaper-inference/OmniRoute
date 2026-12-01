@@ -1,7 +1,6 @@
 // @ts-nocheck
-// litellm-11: the router adds stream_options.include_usage upstream so it can bill the call. A chat
-// client that did NOT ask for usage must not receive the extra trailing `choices: []` usage chunk
-// (strict parsers read choices[0]); a client that asked for it still gets the chunk.
+// litellm-11: the router adds stream_options.include_usage upstream so it can bill the call.
+// The runtime flag omits the trailing `choices: []` usage chunk for clients that did not request it.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -16,6 +15,8 @@ const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
 const { waitForCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
 
 const originalFetch = globalThis.fetch;
+const dropUsageFlag = "OPENAI_CHAT_STREAM_DROP_UNREQUESTED_USAGE_CHUNK_ENABLED";
+const originalDropUsageFlag = process.env[dropUsageFlag];
 const noopLog = () => ({ debug() {}, info() {}, warn() {}, error() {} });
 
 const frame = (obj) => `data: ${JSON.stringify(obj)}\n\n`;
@@ -77,34 +78,56 @@ async function run(clientBody) {
 const usageOnly = (chunks) =>
   chunks.filter((c) => Array.isArray(c.choices) && c.choices.length === 0);
 
+test.beforeEach(() => {
+  delete process.env[dropUsageFlag];
+});
+
 test.after(async () => {
   globalThis.fetch = originalFetch;
+  if (originalDropUsageFlag === undefined) {
+    delete process.env[dropUsageFlag];
+  } else {
+    process.env[dropUsageFlag] = originalDropUsageFlag;
+  }
   // Each streamed run writes its call log in the background; close the DB only after they finish.
   assert.equal(await waitForCallLogSaves(10_000), true);
   core.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
-test("client without stream_options gets no usage-only chunk, upstream still asked for usage", async () => {
+test("flag off by default: client without stream_options still gets the usage-only chunk", async () => {
+  const { upstreamBody, chunks } = await run({});
+  assert.equal(upstreamBody.stream_options?.include_usage, true);
+  const extra = usageOnly(chunks);
+  assert.equal(extra.length, 1, JSON.stringify(chunks));
+  assert.equal(extra[0].usage.prompt_tokens, 5);
+  assert.equal(chunks.length, 3);
+});
+
+test("flag on: client without stream_options gets no usage-only chunk, upstream still asked for usage", async () => {
+  process.env[dropUsageFlag] = "true";
   const { upstreamBody, chunks } = await run({});
   assert.equal(upstreamBody.stream_options?.include_usage, true);
   assert.equal(usageOnly(chunks).length, 0, JSON.stringify(chunks));
   assert.equal(chunks.length, 2);
 });
 
-test("client with include_usage:false gets no usage-only chunk", async () => {
+test("flag on: client with include_usage:false gets no usage-only chunk", async () => {
+  process.env[dropUsageFlag] = "true";
   const { chunks } = await run({ stream_options: { include_usage: false } });
   assert.equal(usageOnly(chunks).length, 0, JSON.stringify(chunks));
 });
 
-test("client with include_usage:true still gets the usage-only chunk", async () => {
+test("flag on: client with include_usage:true still gets the usage-only chunk", async () => {
+  process.env[dropUsageFlag] = "true";
   const { chunks } = await run({ stream_options: { include_usage: true } });
   const extra = usageOnly(chunks);
   assert.equal(extra.length, 1, JSON.stringify(chunks));
   assert.equal(extra[0].usage.prompt_tokens, 5);
 });
 
-test("silent upstream: the estimated usage chunk is sent only to a client that asked for usage", async () => {
+test("flag on with silent upstream: the estimated usage chunk reaches a client that asked for usage", async () => {
+  process.env[dropUsageFlag] = "true";
   silentUpstream = true;
   try {
     const plain = await run({});

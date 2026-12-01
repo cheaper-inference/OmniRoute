@@ -241,27 +241,48 @@ test("streaming Chat Completions requests usage, preserves function calls and ac
     t,
     () => new Response(sse, { headers: { "Content-Type": "text/event-stream" } })
   );
-  for (const includeUsage of [false, true]) {
-    const result = await requestChat(chatModel, {
-      stream: true,
-      tools: [tool],
-      ...(includeUsage ? { stream_options: { include_usage: true } } : {}),
-    });
-    assert.equal(result.response?.status, 200);
-    const wire = await result.response!.text();
-    assert.equal(calls.length, includeUsage ? 2 : 1);
-    const upstream = calls[calls.length - 1];
-    assert.equal(upstream.url, `${baseUrl}/chat/completions`);
-    assert.deepEqual(upstream.body?.stream_options, { include_usage: true });
-    assert.deepEqual(upstream.body?.tools, [tool]);
-    assert.match(wire, /"tool_calls":\[/);
-    const usageChunk = /"choices":\[\],"usage":/;
-    if (includeUsage) {
-      assert.match(wire, usageChunk);
+  const flag = "OPENAI_CHAT_STREAM_DROP_UNREQUESTED_USAGE_CHUNK_ENABLED";
+  const originalFlag = process.env[flag];
+  t.after(() => {
+    if (originalFlag === undefined) {
+      delete process.env[flag];
     } else {
-      assert.doesNotMatch(wire, usageChunk);
+      process.env[flag] = originalFlag;
     }
-    assert.match(wire, /data: \[DONE\]/);
+  });
+  const cases = [
+    { flagEnabled: false, includeUsage: false, expectUsageChunk: true },
+    { flagEnabled: true, includeUsage: false, expectUsageChunk: false },
+    { flagEnabled: true, includeUsage: true, expectUsageChunk: true },
+  ];
+  for (const { flagEnabled, includeUsage, expectUsageChunk } of cases) {
+    await t.test(
+      `flag enabled: ${flagEnabled}, client requests usage: ${includeUsage}`,
+      async () => {
+        process.env[flag] = String(flagEnabled);
+        const previousCalls = calls.length;
+        const result = await requestChat(chatModel, {
+          stream: true,
+          tools: [tool],
+          ...(includeUsage ? { stream_options: { include_usage: true } } : {}),
+        });
+        assert.equal(result.response?.status, 200);
+        const wire = await result.response!.text();
+        assert.equal(calls.length, previousCalls + 1);
+        const upstream = calls[previousCalls];
+        assert.equal(upstream.url, `${baseUrl}/chat/completions`);
+        assert.deepEqual(upstream.body?.stream_options, { include_usage: true });
+        assert.deepEqual(upstream.body?.tools, [tool]);
+        assert.match(wire, /"tool_calls":\[/);
+        const usageChunk = /"choices":\[\],"usage":/;
+        if (expectUsageChunk) {
+          assert.match(wire, usageChunk);
+        } else {
+          assert.doesNotMatch(wire, usageChunk);
+        }
+        assert.match(wire, /data: \[DONE\]/);
+      }
+    );
   }
 
   let accounted: unknown;
