@@ -214,7 +214,6 @@ import {
   selectSessionAffinityConnection,
   planSessionAffinityConnection,
   syncSessionAffinityRuntimeFields,
-  startsNewSessionsOnLru,
 } from "./sessionAffinityPin";
 import {
   EXPLICIT_INACTIVE_PROBE_INTERVAL_MS,
@@ -1027,6 +1026,25 @@ function filterQoderCredentialCapabilities(
 /** cost-optimized pick: the lowest priority value (lower = cheaper/preferred), on a copy. */
 function pickLowestPriority<T extends { priority?: number | null }>(connections: T[]) {
   return [...connections].sort((a, b) => (a.priority || 999) - (b.priority || 999))[0];
+}
+
+/** least-used order and round-robin's rotation step: accounts in backoff last (#340, #12279). */
+function sortByBackoffThenOldestUse<
+  T extends { backoffLevel?: number | null; lastUsedAt?: string | null; priority?: number | null },
+>(connections: T[]): T[] {
+  return [...connections].sort((a, b) => {
+    const aBackoff = a.backoffLevel || 0;
+    const bBackoff = b.backoffLevel || 0;
+    if (aBackoff !== bBackoff) return aBackoff - bBackoff;
+    if (!a.lastUsedAt && !b.lastUsedAt) return (a.priority || 999) - (b.priority || 999);
+    if (!a.lastUsedAt) return -1;
+    if (!b.lastUsedAt) return 1;
+    return new Date(a.lastUsedAt).getTime() - new Date(b.lastUsedAt).getTime();
+  });
+}
+
+function randomIndex(length: number): number {
+  return parseInt(randomUUID().replace(/-/g, "").substring(0, 8), 16) % length;
 }
 
 /**
@@ -2049,14 +2067,90 @@ export async function getProviderCredentials(
         log.debug("AUTH", `${provider} api-key preference selected ${preferred.id.slice(0, 8)}...`);
       }
     }
-    // A session without a live pin starts where this strategy routes unpinned requests
-    // (fill-first: the first eligible account by priority); spreading strategies keep LRU.
-    const pickNewSessionPin = startsNewSessionsOnLru(strategy)
-      ? undefined
-      : (pool: ProviderConnectionView[]) => {
-          const open = skipFullAccounts(provider, pool);
-          return strategy === "cost-optimized" ? pickLowestPriority(open) : open[0];
-        };
+    const pickP2C = (pool: ProviderConnectionView[]) => {
+      const latencyWeight = resolveResilienceSettings(settings).p2cLatency.weight; // 0 = off
+      const compare = (a: ProviderConnectionView, b: ProviderConnectionView) =>
+        compareP2CConnections(provider, a, b, requestedModel, quotaResults, latencyWeight);
+      if (pool.length <= 2) return [...pool].sort(compare)[0];
+      const i = randomIndex(pool.length);
+      let j = randomIndex(pool.length - 1);
+      if (j >= i) j++;
+      return compare(pool[i], pool[j]) <= 0 ? pool[i] : pool[j];
+    };
+    // In deadline order expiry-first spends the chosen account on purpose; spreading moved every
+    // parallel conversation onto the account with the later deadline.
+    const keepDeadlinePick =
+      strategy === "expiry-first" &&
+      isExpiryFirstDeadlineOrder({ ...(settings as object), ...providerOverride });
+    // Spread concurrent OAuth sessions: a peer (priority <= picked + 1, or equal under the
+    // priority strategies) with fewer foreign sessions in flight takes the request.
+    const spreadOAuthSession = (picked: ProviderConnectionView, pool: ProviderConnectionView[]) => {
+      if (options.reserveOAuthSession !== true || picked.authType !== "oauth" || keepDeadlinePick)
+        return picked;
+      const pickedPriority = picked.priority || 999;
+      const pickedAvailability = getOAuthSessionAvailability(picked.id, options.sessionKey);
+      const isPriorityStrategy =
+        strategy === "fill-first" || strategy === "priority" || strategy === "cost-optimized";
+      const maxAllowedPriority = isPriorityStrategy ? pickedPriority : pickedPriority + 1;
+      const moreAvailablePeer = [...pool]
+        .filter(
+          (candidate) =>
+            candidate.authType === "oauth" && (candidate.priority || 999) <= maxAllowedPriority
+        )
+        .sort(
+          (a, b) =>
+            getOAuthSessionAvailability(b.id, options.sessionKey) -
+            getOAuthSessionAvailability(a.id, options.sessionKey)
+        )
+        .find(
+          (candidate) =>
+            getOAuthSessionAvailability(candidate.id, options.sessionKey) > pickedAvailability
+        );
+      return moreAvailablePeer ?? picked;
+    };
+    // A lease only plans its pick, so strict-random advances the deck on the lease commit.
+    let pendingDeckCommit: (() => Promise<void> | void) | undefined;
+    // A new session pin starts where the strategy routes an unpinned request (#20158).
+    const pickForStrategy = (pool: ProviderConnectionView[]) => {
+      switch (strategy) {
+        // The sticky window counts requests; a pinned session already stays, so take the rotation.
+        case "round-robin":
+        case "least-used":
+          return sortByBackoffThenOldestUse(pool)[0];
+        case "expiry-first":
+          // Provider overrides (e.g. `expiryFirstOrder`) win over the global settings.
+          return pickExpiryFirstConnection(
+            pool,
+            { ...settings, ...providerOverride },
+            { provider: resolvedId, requestedModel, planWeights: providerOverride.planWeights }
+          );
+        case "p2c":
+          return pickP2C(pool);
+        case "random":
+          return pool[randomIndex(pool.length)];
+        case "cost-optimized":
+          return pickLowestPriority(pool);
+        case "strict-random": {
+          const ids = pool.map((c) => c.id);
+          let selectedId: string;
+          if (options.lease) {
+            const plan = planNextFromDeckSync(`conn:${provider}`, ids);
+            selectedId = plan.selectedId;
+            pendingDeckCommit = plan.commit;
+          } else {
+            selectedId = getNextFromDeckSync(`conn:${provider}`, ids);
+          }
+          return pool.find((c) => c.id === selectedId) || pool[0];
+        }
+        default: // fill-first, priority
+          return pool[0];
+      }
+    };
+    // Spread before the pin is written, so the pin names the account that serves the session.
+    const pickNewSessionPin = (pool: ProviderConnectionView[]) => {
+      const open = skipFullAccounts(provider, pool);
+      return spreadOAuthSession(pickForStrategy(open), open);
+    };
     // Redis lease planning can use a pin evicted after prefetch (accepted synchronous window).
     // After claim, rejected CAS keeps the claimed account; it never overwrites the shared winner.
     const affinityPlan =
@@ -2082,10 +2176,19 @@ export async function getProviderCredentials(
             undefined,
             pickNewSessionPin
           );
+    const selectedBySessionAffinity = !connection && Boolean(affinityConnection);
     if (affinityConnection) {
       connection = affinityConnection;
-      if (options.lease) commitSelectionSideEffects = affinityPlan?.commit;
-      else syncSessionAffinityRuntimeFields(connectionsRaw, connection);
+      if (options.lease) {
+        const planCommit = affinityPlan?.commit;
+        const deckCommit = pendingDeckCommit;
+        commitSelectionSideEffects = deckCommit
+          ? async () => {
+              await planCommit?.();
+              await deckCommit();
+            }
+          : planCommit;
+      } else syncSessionAffinityRuntimeFields(connectionsRaw, connection);
     } else if (options.sessionKey) {
       // A miss gets a new pin, so null means affinity is off or no candidate is left.
       log.debug(
@@ -2099,7 +2202,7 @@ export async function getProviderCredentials(
       );
     }
 
-    // A pin, lease or key preference above keeps its account whatever the load (prompt cache).
+    // An existing pin, lease or key preference above keeps its account whatever the load.
     // Global routing below skips accounts already at their concurrency cap.
     const orderedConnections = skipFullAccounts(provider, allOrderedConnections);
 
@@ -2141,21 +2244,7 @@ export async function getProviderCredentials(
           if (options.lease) commitSelectionSideEffects = commit;
           else await commit();
         } else {
-          // Pick the least recently used (excluding current if possible)
-          // Also penalize accounts with high backoffLevel (previously rate-limited)
-          // so they don't get immediately re-selected after cooldown (#340)
-          const sortedByOldest = [...orderedConnections].sort((a: any, b: any) => {
-            // Penalize previously rate-limited accounts (backoffLevel > 0)
-            const aBackoff = a.backoffLevel || 0;
-            const bBackoff = b.backoffLevel || 0;
-            if (aBackoff !== bBackoff) return aBackoff - bBackoff; // lower backoff first
-            if (!a.lastUsedAt && !b.lastUsedAt) return (a.priority || 999) - (b.priority || 999);
-            if (!a.lastUsedAt) return -1;
-            if (!b.lastUsedAt) return 1;
-            return new Date(a.lastUsedAt).getTime() - new Date(b.lastUsedAt).getTime();
-          });
-
-          connection = sortedByOldest[0];
+          connection = sortByBackoffThenOldestUse(orderedConnections)[0];
           log.debug(
             "AUTH",
             `${provider} round-robin: switching to LRU ${connection.id?.slice(0, 8)}... (current count=${currentCount} >= limit=${stickyLimit} or no lastUsedAt)`
@@ -2167,20 +2256,8 @@ export async function getProviderCredentials(
           else await commit();
         }
       } else {
-        // Fallback scenario: excluded an account due to failure
-        // Always pick the least recently used to ensure proper cycling
-        // Also penalize accounts with high backoffLevel (#340)
-        const sortedByOldest = [...orderedConnections].sort((a: any, b: any) => {
-          const aBackoff = a.backoffLevel || 0;
-          const bBackoff = b.backoffLevel || 0;
-          if (aBackoff !== bBackoff) return aBackoff - bBackoff;
-          if (!a.lastUsedAt && !b.lastUsedAt) return (a.priority || 999) - (b.priority || 999);
-          if (!a.lastUsedAt) return -1;
-          if (!b.lastUsedAt) return 1;
-          return new Date(a.lastUsedAt).getTime() - new Date(b.lastUsedAt).getTime();
-        });
-
-        connection = sortedByOldest[0];
+        // Fallback scenario: an account was excluded after a failure, so always rotate.
+        connection = sortByBackoffThenOldestUse(orderedConnections)[0];
         log.info(
           "AUTH",
           `${provider} round-robin: FALLBACK MODE - excluded_count=${excludedConnectionIds.size} excluded=${formatConnectionPrefixesForLog(excludedConnectionIds)} picked_lru=${connection.id?.slice(0, 8)}...`
@@ -2191,124 +2268,22 @@ export async function getProviderCredentials(
         if (options.lease) commitSelectionSideEffects = commit;
         else await commit();
       }
-    } else if (strategy === "p2c") {
-      const candidatePool = orderedConnections;
-      const latencyWeight = resolveResilienceSettings(settings).p2cLatency.weight; // 0 = off
-      // Power of Two Choices: sample from the quota-eligible pool and compare
-      // health instead of defaulting to random-first selection.
-      if (candidatePool.length <= 2) {
-        connection = [...candidatePool].sort((a, b) =>
-          compareP2CConnections(provider, a, b, requestedModel, quotaResults, latencyWeight)
-        )[0];
-      } else {
-        const i =
-          parseInt(randomUUID().replace(/-/g, "").substring(0, 8), 16) % candidatePool.length;
-        let j =
-          parseInt(randomUUID().replace(/-/g, "").substring(0, 8), 16) % (candidatePool.length - 1);
-        if (j >= i) j++;
-        const a = candidatePool[i];
-        const b = candidatePool[j];
-        connection =
-          compareP2CConnections(provider, a, b, requestedModel, quotaResults, latencyWeight) <= 0
-            ? a
-            : b;
-      }
-    } else if (strategy === "random") {
-      // Random: Fisher-Yates-inspired random pick
-      const idx =
-        parseInt(randomUUID().replace(/-/g, "").substring(0, 8), 16) % orderedConnections.length;
-      connection = orderedConnections[idx];
-    } else if (strategy === "least-used" || strategy === "expiry-first") {
-      // Least Used: pick the one with oldest lastUsedAt.
-      // #12279: prefer accounts without backoff first, the same tie-break the
-      // round-robin fallback branch applies. Without it the oldest lastUsedAt
-      // could belong to an account that just 429'd, so a failover landed on it
-      // for one request before the next call settled on a healthy account.
-      const sorted = [...orderedConnections].sort((a, b) => {
-        const aBackoff = a.backoffLevel || 0;
-        const bBackoff = b.backoffLevel || 0;
-        if (aBackoff !== bBackoff) return aBackoff - bBackoff; // lower backoff first
-        if (!a.lastUsedAt && !b.lastUsedAt) return (a.priority || 999) - (b.priority || 999);
-        if (!a.lastUsedAt) return -1;
-        if (!b.lastUsedAt) return 1;
-        return new Date(a.lastUsedAt).getTime() - new Date(b.lastUsedAt).getTime();
-      });
-      connection = sorted[0];
-      // expiry-first (#14533) ranks by the quota closest to being lost; see its leaf module.
-      if (strategy === "expiry-first")
-        // Provider overrides (e.g. `expiryFirstOrder`) win over the global settings.
-        connection = pickExpiryFirstConnection(
-          orderedConnections,
-          { ...settings, ...providerOverride },
-          {
-            provider: resolvedId,
-            requestedModel,
-            planWeights: providerOverride.planWeights,
-          }
-        );
-      // Record the use (#10945). This strategy sorts on the very field it was
-      // not writing, so on a pool where every lastUsedAt is null the tie-break
-      // fell through to `priority` and returned the SAME connection on every
-      // call, forever — the opposite of the documented behaviour, and silent.
-      // round-robin is the only other strategy that reads lastUsedAt and it has
-      // always committed here; least-used now does the same.
-      const commit = planLastUsedCommit(connection, connectionsRaw, 1);
-      if (options.lease) commitSelectionSideEffects = commit;
-      else await commit();
-    } else if (strategy === "cost-optimized") {
-      // Cost Optimized: sort by priority ascending (lower = cheaper/preferred)
-      // Future: can be enhanced with actual cost data per provider
-      connection = pickLowestPriority(orderedConnections);
-    } else if (strategy === "strict-random") {
-      // Strict Random: shuffle deck — uses each account once before reshuffling
-      const ids = orderedConnections.map((c) => c.id);
-      if (options.lease) {
-        const plan = planNextFromDeckSync(`conn:${provider}`, ids);
-        connection =
-          orderedConnections.find((c) => c.id === plan.selectedId) || orderedConnections[0];
-        commitSelectionSideEffects = plan.commit;
-      } else {
-        const selectedId = getNextFromDeckSync(`conn:${provider}`, ids);
-        connection = orderedConnections.find((c) => c.id === selectedId) || orderedConnections[0];
-      }
     } else {
-      // Default: fill-first (already sorted by priority in getProviderConnections)
-      connection = orderedConnections[0];
+      connection = pickForStrategy(orderedConnections);
+      if (pendingDeckCommit) commitSelectionSideEffects = pendingDeckCommit;
+      if (strategy === "least-used" || strategy === "expiry-first") {
+        // Record the use (#10945): these strategies sort on lastUsedAt, so without the write
+        // a pool of never-used accounts returned the same connection forever.
+        const commit = planLastUsedCommit(connection, connectionsRaw, 1);
+        if (options.lease) commitSelectionSideEffects = commit;
+        else await commit();
+      }
     }
 
-    // Spread concurrent OAuth sessions over peer accounts — except when expiry-first runs in
-    // deadline order: there the account to spend is chosen on purpose, and spreading moved
-    // every parallel conversation onto the account with the later deadline.
-    const keepDeadlinePick =
-      strategy === "expiry-first" &&
-      isExpiryFirstDeadlineOrder({ ...(settings as object), ...providerOverride });
-    if (
-      options.reserveOAuthSession === true &&
-      connection?.authType === "oauth" &&
-      !selectedByApiKeyPreference &&
-      !keepDeadlinePick
-    ) {
-      const selectedPriority = connection.priority || 999;
-      const selectedAvailability = getOAuthSessionAvailability(connection.id, options.sessionKey);
-      const isPriorityStrategy =
-        strategy === "fill-first" || strategy === "priority" || strategy === "cost-optimized";
-      const maxAllowedPriority = isPriorityStrategy ? selectedPriority : selectedPriority + 1;
-      const moreAvailablePeer = [...orderedConnections]
-        .filter(
-          (candidate) =>
-            candidate.authType === "oauth" && (candidate.priority || 999) <= maxAllowedPriority
-        )
-        .sort(
-          (a, b) =>
-            getOAuthSessionAvailability(b.id, options.sessionKey) -
-            getOAuthSessionAvailability(a.id, options.sessionKey)
-        )
-        .find(
-          (candidate) =>
-            getOAuthSessionAvailability(candidate.id, options.sessionKey) > selectedAvailability
-        );
-      if (moreAvailablePeer) connection = moreAvailablePeer;
-    }
+    // A session that affinity selected was already spread before its pin was written; moving
+    // it now would re-write its prompt cache on the peer.
+    if (!selectedByApiKeyPreference && !selectedBySessionAffinity && connection)
+      connection = spreadOAuthSession(connection, orderedConnections);
 
     let exclusiveLease: ExclusiveConnectionLease | undefined;
     if (options.lease) {

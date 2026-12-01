@@ -323,7 +323,8 @@ Regression guards: `tests/unit/banked-reset-policy.test.ts`,
 
 - TTL resolution: `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
 - Pin selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
-- New pins: `fill-first`, `priority` and `cost-optimized` pin a new session to the first eligible account in priority order (skipping accounts at their concurrency cap), so lower priorities stay failover-only. The other account strategies pin it to the least recently used account (`startsNewSessionsOnLru()`).
+- New pins: a new session is pinned to the account its strategy routes an unpinned request to, skipping accounts at their concurrency cap (`getProviderCredentials()` → `pickForStrategy`): `fill-first`/`priority` the first eligible account by priority, `cost-optimized` the lowest priority, `expiry-first` the quota closest to expiring, `round-robin`/`least-used` the rotation step, `p2c`/`random`/`strict-random` their own draw.
+- OAuth session spreading never moves a session that affinity selected, so the account that holds its prompt cache keeps serving it.
 - Header extraction (generic, any provider): `src/sse/services/auth.ts::extractSessionAffinityKey()`
 - Persisted pin table: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
 - Setting: `sessionAffinityTtlMs` (global TTL in ms, `0` disables) — `src/lib/db/settings.ts`. Renamed from the Codex-only `codexSessionAffinityTtlMs` by migration `124_generic_session_affinity_ttl.sql`, which carries over any previously-configured Codex TTL as the new default.
