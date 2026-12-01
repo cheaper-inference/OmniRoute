@@ -3,8 +3,13 @@
 Meta reports subscription usage to the Muse Code client on every Responses stream: a
 `response.subscription_usage` frame after `response.completed` carries the session window (5 h)
 and the weekly allowance, each as a used percentage plus its reset time. The provider request path
-keeps the latest frame on the connection (`providerSpecificData.subscriptionUsage`, see
-services/museSubscriptionUsage.ts); this fetcher turns it into `session` / `weekly` quota windows.
+keeps the last successfully recorded frame on the connection (`providerSpecificData.subscriptionUsage`,
+see services/museSubscriptionUsage.ts); this fetcher turns it into `session` / `weekly` quota windows.
+Stream-derived usage is advisory and does not hard-block routing. Only explicitly sourced console
+quota can supply hard cached windows; untagged historical snapshots are untrusted. Actual upstream
+429 handling and account cooldown remain independent. In-process console fetches refuse to replace
+an intervening quota-cache update; independent processes have no shared fetch-order fence, and
+stream observations do not establish console ordering.
 
 Until the connection has served a request there is no reading yet: the fetcher then reports only
 the subscription tier captured when the key was minted (`subsTierName`, `subsTierId`,
@@ -69,6 +74,7 @@ function storedReading(data: JsonRecord): JsonRecord {
   const quotas = museUsageQuotas(reading);
   return {
     ...metadata,
+    source: "stream",
     quotas,
     resetAt: quotas.session?.resetAt ?? quotas.weekly?.resetAt ?? null,
     observedAt: reading.observedAt,
@@ -96,6 +102,7 @@ export async function getMuseUsage(
   return {
     ...metadata,
     ...current,
+    source: "console",
     resetAt: current.quotas.session?.resetAt ?? current.quotas.weekly?.resetAt ?? null,
     message: "Live Muse Code console quota.",
   };

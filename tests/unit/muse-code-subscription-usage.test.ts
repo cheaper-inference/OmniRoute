@@ -427,3 +427,463 @@ test("valid 17 MiB quota frame updates the prior reading", async () => {
   assert.equal(await response.text(), wire);
   assert.deepEqual(readings, [22]);
 });
+
+test("stream-only exhausted quota is advisory to generic hard preflight", async () => {
+  const { convertUsageToQuotaInfo } =
+    await import("../../open-sse/services/genericQuotaFetcher.ts");
+  const usage = await getMuseUsage(undefined, {
+    subscriptionUsage: {
+      observedAt: "2025-01-01T00:00:00Z",
+      weekly: { usedPercent: 100, resetAt: "2100-01-01T00:00:00Z", windowSeconds: 604800 },
+    },
+  });
+  assert.equal((usage.quotas as Record<string, { used: number }>).weekly.used, 100);
+  assert.equal(usage.source, "stream");
+  assert.equal(convertUsageToQuotaInfo(usage, { provider: "muse-code" }), null);
+});
+
+test("unknown Muse cached quota cannot exclude but a real 429 still does", async () => {
+  const q = await import("../../src/domain/quotaCache.ts");
+  q.__clearForTests();
+  const id = "synthetic-muse-cache-boundary";
+  q.setQuotaCache(id, "muse-code", {
+    weekly: { remainingPercentage: 0, resetAt: "2100-01-01T00:00:00Z" },
+  });
+  assert.equal(q.isQuotaExhaustedForRequest(id, "muse-code"), false);
+  assert.equal(q.getQuotaWindowStatus(id, "weekly")?.reachedThreshold ?? false, false);
+  q.markAccountExhaustedFrom429(id, "muse-code");
+  assert.equal(q.isQuotaExhaustedForRequest(id, "muse-code"), true);
+  q.__clearForTests();
+});
+
+test("actual credential selection ignores an untrusted Muse quota snapshot", async () => {
+  const auth = await import("../../src/sse/services/auth.ts");
+  const q = await import("../../src/domain/quotaCache.ts");
+  q.__clearForTests();
+  const c = await providers.createProviderConnection({
+    provider: "muse-code",
+    authType: "oauth",
+    name: "synthetic quota selection",
+    accessToken: "synthetic",
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: {},
+  });
+  q.setQuotaCache(c.id, "muse-code", {
+    weekly: { remainingPercentage: 0, resetAt: "2100-01-01T00:00:00Z" },
+  });
+  const selected = await auth.getProviderCredentials(
+    "muse-code",
+    null,
+    [c.id],
+    "muse-spark-1.3-contributor"
+  );
+  assert.equal(selected?.connectionId, c.id);
+  assert.notEqual(selected?.allRateLimited, true);
+  q.__clearForTests();
+});
+
+test("trusted console quota blocks before and after native snapshot hydration", async () => {
+  const q = await import("../../src/domain/quotaCache.ts");
+  q.__clearForTests();
+  const c = await providers.createProviderConnection({
+    provider: "muse-code",
+    authType: "oauth",
+    name: "synthetic console snapshot",
+    accessToken: "synthetic",
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: {},
+  });
+  q.setQuotaCache(
+    c.id,
+    "muse-code",
+    { weekly: { remainingPercentage: 0, resetAt: "2100-01-01T00:00:00Z" } },
+    {},
+    { source: "console" }
+  );
+  assert.equal(
+    q.isQuotaExhaustedForRequest(c.id, "muse-code"),
+    true,
+    "console cache is authoritative"
+  );
+  q.__clearForTests();
+  assert.equal(
+    q.isQuotaExhaustedForRequest(c.id, "muse-code"),
+    true,
+    "console snapshot survives restart"
+  );
+  q.__clearForTests();
+});
+
+test("new untrusted Muse snapshot supersedes an older trusted console window", async () => {
+  const q = await import("../../src/domain/quotaCache.ts");
+  q.__clearForTests();
+  const c = await providers.createProviderConnection({
+    provider: "muse-code",
+    authType: "oauth",
+    name: "synthetic provenance downgrade",
+    accessToken: "synthetic",
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: {},
+  });
+  const quota = { weekly: { remainingPercentage: 0, resetAt: "2100-01-01T00:00:00Z" } };
+  q.setQuotaCache(c.id, "muse-code", quota, {}, { source: "console" });
+  assert.equal(q.isQuotaExhaustedForRequest(c.id, "muse-code"), true);
+  q.setQuotaCache(c.id, "muse-code", quota);
+  assert.equal(q.isQuotaExhaustedForRequest(c.id, "muse-code"), false);
+  q.__clearForTests();
+  assert.equal(
+    q.isQuotaExhaustedForRequest(c.id, "muse-code"),
+    false,
+    "restart must not revive older console authority"
+  );
+  q.__clearForTests();
+});
+
+test("reset-aware combo includes untagged Muse snapshots but excludes trusted console exhaustion", async () => {
+  const q = await import("../../src/domain/quotaCache.ts");
+  const policy = await import("../../open-sse/services/quotaPreflight.ts");
+  const combo = await import("../../open-sse/services/combo/quotaStrategies.ts");
+  q.__clearForTests();
+  const c = await providers.createProviderConnection({
+    provider: "muse-code",
+    authType: "oauth",
+    name: "combo synthetic",
+    accessToken: "synthetic",
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: {},
+  });
+  policy.registerQuotaFetcher("muse-code", async () => null);
+  const target = {
+    provider: "muse-code",
+    providerId: "muse-code",
+    modelStr: "muse-code/muse-spark-1.3-contributor",
+    executionKey: "synthetic",
+    connectionId: c.id,
+  };
+  const quotas = { weekly: { remainingPercentage: 0, resetAt: "2100-01-01T00:00:00Z" } };
+  q.setQuotaCache(c.id, "muse-code", quotas);
+  q.__clearForTests();
+  const first = await combo.expandTargetsByQuotaAwareConnections([target], "test", {}, [c.id]);
+  assert.ok(
+    first.expandedTargets.some((x) => x.connectionId === c.id),
+    "untrusted snapshot cannot exclude"
+  );
+  q.setQuotaCache(c.id, "muse-code", quotas, {}, { source: "console" });
+  q.__clearForTests();
+  const second = await combo.expandTargetsByQuotaAwareConnections([target], "test", {}, [c.id]);
+  assert.equal(
+    second.expandedTargets.length,
+    0,
+    "trusted console snapshot excludes exhausted account"
+  );
+  q.__clearForTests();
+});
+
+test("partial trusted console refresh cannot revive an omitted stale console window on restart", async () => {
+  const q = await import("../../src/domain/quotaCache.ts");
+  q.__clearForTests();
+  const c = await providers.createProviderConnection({
+    provider: "muse-code",
+    authType: "oauth",
+    name: "mixed provenance",
+    accessToken: "synthetic",
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: {},
+  });
+  const old = { weekly: { remainingPercentage: 0, resetAt: "2100-01-01T00:00:00Z" } };
+  q.setQuotaCache(c.id, "muse-code", old, {}, { source: "console" });
+  q.setQuotaCache(
+    c.id,
+    "muse-code",
+    { session: { remainingPercentage: 80, resetAt: "2100-01-01T00:00:00Z" } },
+    {},
+    { source: "console" }
+  );
+  assert.equal(q.isQuotaExhaustedForRequest(c.id, "muse-code"), false);
+  q.__clearForTests();
+  assert.equal(
+    q.isQuotaExhaustedForRequest(c.id, "muse-code"),
+    false,
+    "old omitted weekly snapshot cannot be revived by a newer partial source"
+  );
+  q.__clearForTests();
+});
+
+test("untrusted replacement does not resurrect omitted console windows on restart", async () => {
+  const q = await import("../../src/domain/quotaCache.ts");
+  q.__clearForTests();
+  const c = await providers.createProviderConnection({
+    provider: "muse-code",
+    authType: "oauth",
+    name: "mixed untrusted",
+    accessToken: "synthetic",
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: {},
+  });
+  q.setQuotaCache(
+    c.id,
+    "muse-code",
+    { weekly: { remainingPercentage: 0, resetAt: "2100-01-01T00:00:00Z" } },
+    {},
+    { source: "console" }
+  );
+  q.setQuotaCache(c.id, "muse-code", {
+    session: { remainingPercentage: 80, resetAt: "2100-01-01T00:00:00Z" },
+  });
+  assert.equal(q.isQuotaExhaustedForRequest(c.id, "muse-code"), false);
+  q.__clearForTests();
+  assert.equal(
+    q.isQuotaExhaustedForRequest(c.id, "muse-code"),
+    false,
+    "stale trusted weekly must not survive a later untrusted revision"
+  );
+  q.__clearForTests();
+});
+
+test("providerLimits propagates console source through cache and SQLite hydration", async () => {
+  const q = await import("../../src/domain/quotaCache.ts");
+  const limits = await import("../../src/lib/usage/providerLimits.ts");
+  q.__clearForTests();
+  const c = await providers.createProviderConnection({
+    provider: "muse-code",
+    authType: "oauth",
+    name: "synthetic limits",
+    accessToken: "synthetic",
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: { museConsoleSession: "synthetic" },
+  });
+  const original = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (!url.startsWith("https://dev.meta.ai/api/portal/")) throw new Error("unexpected network");
+    return Response.json(
+      url.endsWith("/teams")
+        ? { teams: [{ team_id: "synthetic" }] }
+        : {
+            subscription_quota: {
+              window_weighted_used: 100,
+              window_weighted_limit: 100,
+              window_resets_at: 4102444800,
+              weekly_weighted_used: 100,
+              weekly_weighted_limit: 100,
+              weekly_resets_at: 4102444800,
+            },
+          }
+    );
+  };
+  try {
+    const result = await limits.fetchLiveProviderLimits(c.id);
+    assert.equal(result.usage.source, "console");
+    assert.equal(q.isQuotaExhaustedForRequest(c.id, "muse-code"), true);
+    q.__clearForTests();
+    assert.equal(q.isQuotaExhaustedForRequest(c.id, "muse-code"), true);
+  } finally {
+    globalThis.fetch = original;
+    q.__clearForTests();
+  }
+});
+
+test("native background refresh records console authority and hydrates it", async () => {
+  const q = await import("../../src/domain/quotaCache.ts");
+  q.stopBackgroundRefresh();
+  q.__clearForTests();
+  const c = await providers.createProviderConnection({
+    provider: "muse-code",
+    authType: "oauth",
+    name: "background synthetic",
+    accessToken: "synthetic",
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: { museConsoleSession: "synthetic" },
+  });
+  q.setQuotaCache(c.id, "muse-code", {
+    weekly: { remainingPercentage: 80, resetAt: "2100-01-01T00:00:00Z" },
+  });
+  q.getQuotaCache(c.id)!.fetchedAt = Date.now() - 360000;
+  const oldFetch = globalThis.fetch,
+    oldInterval = globalThis.setInterval;
+  let tick: (() => Promise<void>) | undefined;
+  globalThis.setInterval = ((fn: () => Promise<void>) => {
+    tick = fn;
+    return { unref() {} } as unknown as ReturnType<typeof setInterval>;
+  }) as typeof setInterval;
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (!url.startsWith("https://dev.meta.ai/api/portal/")) throw Error("unexpected network");
+    return Response.json(
+      url.endsWith("/teams")
+        ? { teams: [{ team_id: "synthetic" }] }
+        : {
+            subscription_quota: {
+              window_weighted_used: 100,
+              window_weighted_limit: 100,
+              window_resets_at: 4102444800,
+              weekly_weighted_used: 100,
+              weekly_weighted_limit: 100,
+              weekly_resets_at: 4102444800,
+            },
+          }
+    );
+  };
+  try {
+    q.startBackgroundRefresh();
+    assert.ok(tick);
+    await tick();
+    assert.equal(q.getQuotaCache(c.id)?.museConsoleAuthority, true);
+    assert.equal(q.isQuotaExhaustedForRequest(c.id, "muse-code"), true);
+    q.__clearForTests();
+    assert.equal(q.isQuotaExhaustedForRequest(c.id, "muse-code"), true);
+  } finally {
+    q.stopBackgroundRefresh();
+    globalThis.fetch = oldFetch;
+    globalThis.setInterval = oldInterval;
+    q.__clearForTests();
+  }
+});
+
+test("overlapping console fetches do not allow older completion to overwrite newer quota", async () => {
+  const q = await import("../../src/domain/quotaCache.ts");
+  const limits = await import("../../src/lib/usage/providerLimits.ts");
+  q.__clearForTests();
+  const c = await providers.createProviderConnection({
+    provider: "muse-code",
+    authType: "oauth",
+    name: "race synthetic",
+    accessToken: "synthetic",
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: { museConsoleSession: "synthetic" },
+  });
+  const oldFetch = globalThis.fetch;
+  let release!: () => void, entered!: () => void;
+  const gate = new Promise<void>((r) => (release = r)),
+    started = new Promise<void>((r) => (entered = r));
+  let quotaCalls = 0;
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (!url.startsWith("https://dev.meta.ai/api/portal/")) throw Error("unexpected network");
+    if (url.endsWith("/teams")) return Response.json({ teams: [{ team_id: "synthetic" }] });
+    const n = ++quotaCalls;
+    if (n === 1) {
+      entered();
+      await gate;
+    }
+    const used = n === 1 ? 100 : 0;
+    return Response.json({
+      subscription_quota: {
+        window_weighted_used: used,
+        window_weighted_limit: 100,
+        window_resets_at: 4102444800,
+        weekly_weighted_used: used,
+        weekly_weighted_limit: 100,
+        weekly_resets_at: 4102444800,
+      },
+    });
+  };
+  try {
+    const old = limits.fetchLiveProviderLimits(c.id);
+    await started;
+    await limits.fetchLiveProviderLimits(c.id);
+    assert.equal(q.isQuotaExhaustedForRequest(c.id, "muse-code"), false);
+    release();
+    await old;
+    assert.equal(
+      q.isQuotaExhaustedForRequest(c.id, "muse-code"),
+      false,
+      "older console result cannot overwrite newer console result"
+    );
+    q.__clearForTests();
+    assert.equal(q.isQuotaExhaustedForRequest(c.id, "muse-code"), false);
+  } finally {
+    release();
+    globalThis.fetch = oldFetch;
+    q.__clearForTests();
+  }
+});
+
+test("overlapping stream and console keep per-snapshot provenance across a fresh process", async () => {
+  const q = await import("../../src/domain/quotaCache.ts");
+  const limits = await import("../../src/lib/usage/providerLimits.ts");
+  const { spawnSync } = await import("node:child_process");
+  q.__clearForTests();
+  const c = await providers.createProviderConnection({
+    provider: "muse-code",
+    authType: "oauth",
+    name: "synthetic mixed overlap",
+    accessToken: "synthetic",
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: {
+      museConsoleSession: "synthetic",
+      subscriptionUsage: {
+        observedAt: "2025-01-01T00:00:00Z",
+        weekly: { usedPercent: 100, resetAt: "2100-01-01T00:00:00Z", windowSeconds: 604800 },
+      },
+    },
+  });
+  const oldFetch = globalThis.fetch;
+  let release!: () => void, entered!: () => void;
+  const gate = new Promise<void>((r) => (release = r)),
+    started = new Promise<void>((r) => (entered = r));
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (!url.startsWith("https://dev.meta.ai/api/portal/")) throw Error("unexpected network");
+    if (url.endsWith("/teams")) return Response.json({ teams: [{ team_id: "synthetic" }] });
+    entered();
+    await gate;
+    return Response.json({
+      subscription_quota: {
+        window_weighted_used: 100,
+        window_weighted_limit: 100,
+        window_resets_at: 4102444800,
+        weekly_weighted_used: 100,
+        weekly_weighted_limit: 100,
+        weekly_resets_at: 4102444800,
+      },
+    });
+  };
+  try {
+    const consoleCall = limits.fetchLiveProviderLimits(c.id);
+    await started;
+    await providers.updateProviderConnection(c.id, {
+      providerSpecificData: {
+        museConsoleSession: null,
+        subscriptionUsage: {
+          observedAt: "2025-01-01T00:00:00Z",
+          weekly: { usedPercent: 100, resetAt: "2100-01-01T00:00:00Z", windowSeconds: 604800 },
+        },
+      },
+    });
+    const stream = await limits.fetchLiveProviderLimits(c.id);
+    assert.equal(stream.usage.source, "stream");
+    assert.equal(q.getQuotaCache(c.id)?.museConsoleAuthority ?? false, false);
+    release();
+    const consoleResult = await consoleCall;
+    assert.equal(consoleResult.usage.source, "console");
+    assert.equal(q.getQuotaCache(c.id)?.museConsoleAuthority, true);
+    const code = `import {isQuotaExhaustedForRequest} from "./src/domain/quotaCache.ts"; console.log("RESULT="+isQuotaExhaustedForRequest(${JSON.stringify(c.id)},"muse-code"));`;
+    const child = spawnSync(
+      process.execPath,
+      ["--import", "tsx/esm", "--input-type=module", "-e", code],
+      {
+        cwd: process.cwd(),
+        env: { ...process.env, DATA_DIR: core.DATA_DIR },
+        encoding: "utf8",
+        timeout: 30000,
+      }
+    );
+    assert.equal(child.status, 0, child.stderr);
+    assert.match(child.stdout, /RESULT=true/);
+  } finally {
+    release();
+    globalThis.fetch = oldFetch;
+    q.__clearForTests();
+  }
+});
