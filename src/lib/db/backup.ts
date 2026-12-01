@@ -7,7 +7,7 @@ import fs from "fs";
 import { createHash } from "crypto";
 import {
   getDbInstance,
-  resetDbInstance,
+  DbRestoreInProgressError,
   swapDbFileForRestore,
   isBuildPhase,
   isCloud,
@@ -575,10 +575,58 @@ export async function listDbBackups() {
 
 // ──────────────── Restore Backup ────────────────
 
-export async function restoreDbBackup(
-  backupId: string,
-  options: { allowKeyMismatch?: boolean } = {}
-) {
+let dbRestoreInProgress = false;
+type RestoreDbBackupOptions = { allowKeyMismatch?: boolean };
+
+async function restoreBackupFile(backupPath: string, sqliteFile: string) {
+  // Stage the copy next to the live file while its connection is still usable.
+  const stagedFile = `${sqliteFile}.restore-${process.pid}.tmp`;
+  try {
+    fs.copyFileSync(backupPath, stagedFile);
+    const stagedSize = fs.statSync(stagedFile).size;
+    const sourceSize = fs.statSync(backupPath).size;
+    if (stagedSize !== sourceSize) {
+      throw new Error(
+        `Restore copy is incomplete: expected ${sourceSize} bytes, got ${stagedSize}`
+      );
+    }
+    const fd = fs.openSync(stagedFile, "r+");
+    try {
+      fs.fsyncSync(fd);
+    } finally {
+      fs.closeSync(fd);
+    }
+
+    return await swapDbFileForRestore(async () => {
+      resetAllDbModuleState();
+
+      // On Windows, the file handle may be released asynchronously after close.
+      await sleep(500);
+
+      // Remove sidecars to avoid stale frame replay. The atomic rename leaves either the
+      // old database or the new one on disk. Retry on EBUSY/EPERM for Windows handles.
+      for (const filePath of [`${sqliteFile}-wal`, `${sqliteFile}-shm`, `${sqliteFile}-journal`]) {
+        await unlinkFileWithRetry(filePath);
+      }
+      await renameFileWithRetry(stagedFile, sqliteFile);
+    });
+  } catch (error) {
+    fs.rmSync(stagedFile, { force: true });
+    throw error;
+  }
+}
+
+export async function restoreDbBackup(backupId: string, options: RestoreDbBackupOptions = {}) {
+  if (dbRestoreInProgress) throw new DbRestoreInProgressError();
+  dbRestoreInProgress = true;
+  try {
+    return await restoreDbBackupFromDisk(backupId, options);
+  } finally {
+    dbRestoreInProgress = false;
+  }
+}
+
+async function restoreDbBackupFromDisk(backupId: string, options: RestoreDbBackupOptions) {
   const backupDir = getBackupDir();
 
   // Validate format: must be db_<timestamp>_<reason>.sqlite, no path separators
@@ -680,43 +728,7 @@ export async function restoreDbBackup(
     throw new Error("SQLITE_FILE is unavailable in local backup restore");
   }
 
-  const db = await swapDbFileForRestore(async () => {
-    // Stage synchronously next to the live file before closing it. The guard also keeps
-    // another restore from overwriting the staged file while this one is waiting to rename it.
-    const stagedFile = `${sqliteFile}.restore-${process.pid}.tmp`;
-    try {
-      fs.copyFileSync(backupPath, stagedFile);
-      const stagedSize = fs.statSync(stagedFile).size;
-      const sourceSize = fs.statSync(backupPath).size;
-      if (stagedSize !== sourceSize) {
-        throw new Error(
-          `Restore copy is incomplete: expected ${sourceSize} bytes, got ${stagedSize}`
-        );
-      }
-      const fd = fs.openSync(stagedFile, "r+");
-      try {
-        fs.fsyncSync(fd);
-      } finally {
-        fs.closeSync(fd);
-      }
-
-      resetDbInstance();
-      resetAllDbModuleState();
-
-      // On Windows, the file handle may be released asynchronously after close.
-      await sleep(500);
-
-      // Remove sidecars to avoid stale frame replay. The atomic rename leaves either the
-      // old database or the new one on disk. Retry on EBUSY/EPERM for Windows handles.
-      for (const filePath of [`${sqliteFile}-wal`, `${sqliteFile}-shm`, `${sqliteFile}-journal`]) {
-        await unlinkFileWithRetry(filePath);
-      }
-      await renameFileWithRetry(stagedFile, sqliteFile);
-    } catch (error) {
-      fs.rmSync(stagedFile, { force: true });
-      throw error;
-    }
-  });
+  const db = await restoreBackupFile(backupPath, sqliteFile);
 
   const connCount =
     (db.prepare("SELECT COUNT(*) as cnt FROM provider_connections").get() as CountRow | undefined)

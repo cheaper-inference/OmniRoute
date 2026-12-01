@@ -1012,15 +1012,16 @@ export class DbRestoreInProgressError extends Error {
   }
 }
 
-let dbRestoreInProgress = false;
+let dbSwapInProgress = false;
 
 export async function swapDbFileForRestore(swapFile: () => Promise<void>): Promise<SqliteDatabase> {
-  if (dbRestoreInProgress) throw new DbRestoreInProgressError();
-  dbRestoreInProgress = true;
+  if (dbSwapInProgress) throw new DbRestoreInProgressError();
+  dbSwapInProgress = true;
   try {
+    resetDbInstance();
     await swapFile();
   } finally {
-    dbRestoreInProgress = false;
+    dbSwapInProgress = false;
   }
 
   // Reopen synchronously after releasing the guard so startup can itself read the singleton.
@@ -1028,7 +1029,7 @@ export async function swapDbFileForRestore(swapFile: () => Promise<void>): Promi
 }
 
 export function getDbInstance(): SqliteDatabase {
-  if (dbRestoreInProgress) throw new DbRestoreInProgressError();
+  if (dbSwapInProgress) throw new DbRestoreInProgressError();
   const existing = getDb();
   if (existing) return existing;
 
