@@ -118,7 +118,7 @@ describe("authorized GET /api/init", () => {
     assert.equal(res.status, 200);
     assert.deepEqual(await res.json(), { initialized: true });
     const registered = register.mock.calls.map((c) => (c.arguments[0] as { id: string }).id);
-    assert.deepEqual(registered.sort(), ["budget_reset", "log_export", "token_health_check"]);
+    assert.deepEqual(registered.sort(), ["budget_reset", "claude_setup_token_probe", "log_export", "token_health_check"]);
     assert.equal(startAll.mock.callCount(), 1);
     assert.equal((await getCloudSyncScheduler()).isRunning(), true, "cloud sync did not start");
   });
