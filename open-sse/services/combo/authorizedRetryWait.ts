@@ -56,6 +56,23 @@ function decidePersistedCooldownWait(
   });
 }
 
+/** A cooldown that ends before the still-pending retry delay elapses needs no wait. */
+function endsWithinGrace(persisted: PersistedRetryCooldown, graceMs: number): boolean {
+  return Boolean(persisted.cooldown) && persisted.cooldown!.untilMs - Date.now() <= graceMs;
+}
+
+/** Only the part of the cooldown beyond the still-pending retry delay is waited out. */
+function shiftCooldownByGrace(
+  persisted: PersistedRetryCooldown,
+  graceMs: number
+): PersistedRetryCooldown {
+  if (graceMs <= 0 || !persisted.cooldown) return persisted;
+  return {
+    ...persisted,
+    cooldown: { ...persisted.cooldown, untilMs: persisted.cooldown.untilMs - graceMs },
+  };
+}
+
 type PinnedRetryCooldownOutcome =
   { outcome: "dispatch" } | { outcome: "skip"; reason: string } | { outcome: "aborted" };
 
@@ -93,16 +110,10 @@ export async function waitOutPinnedRetryCooldown(opts: {
     );
     if (opts.isExpired() || opts.signal?.aborted) return { outcome: "aborted" };
     if (!persisted.skipReason) return { outcome: "dispatch" };
-    const remainingMs = persisted.cooldown ? persisted.cooldown.untilMs - Date.now() : null;
-    if (remainingMs !== null && remainingMs <= graceMs) return { outcome: "dispatch" };
+    if (endsWithinGrace(persisted, graceMs)) return { outcome: "dispatch" };
     const decision = decidePersistedCooldownWait(
       opts.settings,
-      graceMs > 0 && persisted.cooldown
-        ? {
-            ...persisted,
-            cooldown: { ...persisted.cooldown, untilMs: persisted.cooldown.untilMs - graceMs },
-          }
-        : persisted,
+      shiftCooldownByGrace(persisted, graceMs),
       cooldownWait
     );
     if (!decision?.wait) return { outcome: "skip", reason: persisted.skipReason };
