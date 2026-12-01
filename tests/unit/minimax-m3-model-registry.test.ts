@@ -17,7 +17,7 @@ describe("MiniMax M3 model registration (#3110)", () => {
     const m3 = entry.models.find((m) => m.id === "MiniMax-M3");
     assert.ok(m3, "MiniMax-M3 must be in minimax models");
     assert.equal(m3.name, "MiniMax M3");
-    assert.equal(m3.contextLength, 1_048_576);
+    assert.equal(m3.contextLength, 1_000_000);
   });
 
   it("minimax-cn provider has MiniMax-M3 with 1M context", () => {
@@ -26,7 +26,7 @@ describe("MiniMax M3 model registration (#3110)", () => {
     const m3 = entry.models.find((m) => m.id === "MiniMax-M3");
     assert.ok(m3, "MiniMax-M3 must be in minimax-cn models");
     assert.equal(m3.name, "MiniMax M3");
-    assert.equal(m3.contextLength, 1_048_576);
+    assert.equal(m3.contextLength, 1_000_000);
   });
 
   it("opencode-go provider has minimax-m3 with Claude targetFormat", () => {
