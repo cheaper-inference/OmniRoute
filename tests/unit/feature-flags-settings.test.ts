@@ -96,7 +96,8 @@ const {
 // COMBO_REASONING_HOLDBACK_ENABLED (opt-in reasoning holdback before the first answer, default off) takes it to 146.
 // COMBO_STREAM_CHECKPOINT_ENABLED (opt-in resume of a cut combo stream at the next target, default off) takes it to 147.
 // OMNIROUTE_RTK_STRUCTURAL_RENDERERS_ENABLED (opt-in RTK structural diff rendering, default off) takes it to 148.
-const EXPECTED_FEATURE_FLAG_COUNT = 148;
+// CRASH_STORM_BREAKER_ENABLED (opt-in crash-storm breaker for self-inflicted failure storms, default off) takes it to 149.
+const EXPECTED_FEATURE_FLAG_COUNT = 149;
 // tool_call wrapper repair, default on) to 86; OPENCODE_V2_CLIENT_FINGERPRINT_ENABLED
 // (#16571, OpenCode v2 client fingerprint, default off) to 87.
 // tool_call wrapper repair, default on) to 86; CLAUDE_OAUTH_SUMMARIZED_THINKING_UNREDACTED
