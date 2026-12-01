@@ -12,13 +12,23 @@ export function formatQueueBudgetTimeoutMessage(input: {
   maxWaitMs: number;
   queued: number;
   executionMaxWaitMs: number;
+  /** Positive per-connection `rateLimitOverrides.maxWaitMs`, when one governs this request. */
+  connectionMaxWaitMs?: number | null;
 }): string {
   const target = input.model ? `${input.provider}/${input.model}` : input.provider;
   const queued = Number.isFinite(input.queued) ? Math.max(0, Math.floor(input.queued)) : 0;
+  // A connection override replaces the global setting, so pointing at the global value would
+  // not fix this timeout for that connection.
+  const hint =
+    typeof input.connectionMaxWaitMs === "number" &&
+    Number.isFinite(input.connectionMaxWaitMs) &&
+    input.connectionMaxWaitMs > 0
+      ? `raise this connection's rateLimitOverrides.maxWaitMs ` +
+        `(or resilienceSettings.requestQueue.maxWaitMs) or lower concurrency`
+      : `raise resilienceSettings.requestQueue.maxWaitMs or lower concurrency`;
   return (
     `Request exceeded queue budget maxWaitMs=${input.maxWaitMs}ms for ${target} ` +
     `with ${queued} request(s) still queued (executionMaxWaitMs=${input.executionMaxWaitMs}ms) ` +
-    `— the provider was not contacted; raise resilienceSettings.requestQueue.maxWaitMs ` +
-    `or lower concurrency`
+    `— the provider was not contacted; ${hint}`
   );
 }

@@ -761,6 +761,9 @@ export async function withRateLimit(
   // and point at the setting to raise (the 503 is a local admission decision, not an outage).
   // Re-read the depth per construction: the depth at admission is not the depth the caller
   // hits when the timer fires, and this error is surfaced from three different points.
+  const connectionMaxWaitMs = connectionId
+    ? connectionRateLimitOverrides.get(connectionId)?.maxWaitMs
+    : undefined;
   const buildQueueTimeoutErr = () =>
     markLocalRateLimitError(
       new Error(
@@ -770,6 +773,7 @@ export async function withRateLimit(
           maxWaitMs: queueRemainingMs,
           queued: limiter.counts().QUEUED,
           executionMaxWaitMs: executionExpirationMs,
+          connectionMaxWaitMs,
         })
       ),
       LEGACY_RATE_LIMIT_QUEUE_TIMEOUT_CODE

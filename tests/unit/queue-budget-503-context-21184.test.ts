@@ -57,3 +57,22 @@ test("a nonsensical queue depth is normalized instead of printed raw", () => {
     /with 0 request\(s\) still queued/
   );
 });
+
+test("names a connection-level maxWaitMs override, because raising the global value would not help", () => {
+  const message = formatQueueBudgetTimeoutMessage({ ...shaped, connectionMaxWaitMs: 5_000 });
+  assert.match(message, /rateLimitOverrides\.maxWaitMs/);
+  // The global knob stays the documented fallback.
+  assert.match(message, /or resilienceSettings\.requestQueue\.maxWaitMs/);
+  assert.doesNotMatch(
+    message,
+    /raise resilienceSettings\.requestQueue\.maxWaitMs or lower concurrency/,
+    "the global-only advice must not be the whole hint when an override governs"
+  );
+});
+
+test("falls back to the global setting when the override is absent or non-positive", () => {
+  for (const connectionMaxWaitMs of [undefined, 0, -1, Number.NaN]) {
+    const message = formatQueueBudgetTimeoutMessage({ ...shaped, connectionMaxWaitMs });
+    assert.match(message, /raise resilienceSettings\.requestQueue\.maxWaitMs or lower concurrency/);
+  }
+});
