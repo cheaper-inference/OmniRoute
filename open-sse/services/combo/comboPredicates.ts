@@ -49,7 +49,7 @@ import {
 } from "./comboErrorAggregation.ts";
 import type { ResponseQualityResult } from "./validateQuality.ts";
 
-export { isModelScoped400 } from "../modelAccessDenied.ts";
+export { isModelScoped400, isClientVersionModelRefusal } from "../modelAccessDenied.ts";
 
 // Status codes that should mark round-robin target semaphores as cooling down.
 export const TRANSIENT_FOR_SEMAPHORE = [429, 502, 503, 504];

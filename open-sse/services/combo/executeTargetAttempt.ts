@@ -70,6 +70,7 @@ import {
   toRecordedTarget,
   resolveDelayMs,
   isModelScoped400,
+  isClientVersionModelRefusal,
   isContextOverflowFailure,
   requestScopedReplayKey,
   clampDeadlineFailureBudget,
@@ -1117,6 +1118,9 @@ export async function executeTargetAttempt(
     if (
       result.status === 400 &&
       isModelScoped400(errorText) &&
+      // #21868: an outdated Codex client's version refusal must not lock the model/account for
+      // every other caller — it is a property of that one request, not of the account.
+      !isClientVersionModelRefusal(errorText) &&
       provider &&
       rawModel &&
       state.orderedTargets.length > 1
