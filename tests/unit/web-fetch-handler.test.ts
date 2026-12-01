@@ -107,12 +107,26 @@ test("handleWebFetch returns error 401 when no apiKey for firecrawl", async () =
   assert.ok(!result.error.includes("at /"), "error must not contain stack trace paths");
 });
 
-test("handleWebFetch returns error 401 when no apiKey for jina-reader", async () => {
-  const result = await handleWebFetch({ url: "https://example.com" }, {}, "jina-reader");
+test("handleWebFetch runs jina-reader keyless (anonymous tier) when no apiKey", async () => {
+  const originalFetch = globalThis.fetch;
+  let headers: Record<string, string> = {};
+  globalThis.fetch = async (_url, init = {}) => {
+    headers = (init as RequestInit).headers as Record<string, string>;
+    return new Response(JSON.stringify({ data: { content: "anonymous body" } }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  };
 
-  assert.equal(result.success, false);
-  assert.equal(result.status, 401);
-  assert.ok(!result.error?.includes("at /"), "error must not contain stack trace paths");
+  try {
+    const result = await handleWebFetch({ url: "https://example.com" }, {}, "jina-reader");
+
+    assert.equal(result.success, true);
+    assert.equal(result.data?.content, "anonymous body");
+    assert.equal("Authorization" in headers, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test("handleWebFetch wraps fetch errors via buildErrorBody (no raw stack)", async () => {
