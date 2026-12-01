@@ -180,3 +180,22 @@ test("round-robin: comboTimeoutMs firing during retryDelayMs dispatches no furth
   assert.deepEqual(calls, ["fireworks"], "no attempt after the safety deadline");
   assert.ok(Date.now() - started < 4_500, "the delay must end at the deadline");
 });
+
+test("round-robin: with empty-stream recovery on, the retry delay also ends at comboTimeoutMs", async () => {
+  const previous = process.env.EMPTY_STREAM_SIBLING_RECOVERY_ENABLED;
+  process.env.EMPTY_STREAM_SIBLING_RECOVERY_ENABLED = "true";
+  try {
+    await setConnectionCooldownMs(50);
+    const started = Date.now();
+    const status = await runCombo("round-robin", ["timeout"], {
+      retryDelayMs: 6_000,
+      comboTimeoutMs: 1_500,
+    });
+    assert.equal(status, 504);
+    assert.deepEqual(calls, ["fireworks"], "no attempt after the safety deadline");
+    assert.ok(Date.now() - started < 4_500, "the delay must end at the deadline");
+  } finally {
+    if (previous === undefined) delete process.env.EMPTY_STREAM_SIBLING_RECOVERY_ENABLED;
+    else process.env.EMPTY_STREAM_SIBLING_RECOVERY_ENABLED = previous;
+  }
+});

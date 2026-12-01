@@ -826,23 +826,14 @@ export async function handleRoundRobinCombo({
               "COMBO-RR",
               `Retrying ${modelStr} in ${retryDelayMs}ms (attempt ${retry + 1}/${maxRetries + 1})`
             );
-            if (encounteredTransportReadFailure) {
-              await waitForCooldownAwareRetry(retryDelayMs, signal);
-            } else if (emptyStreamSiblingRecovery) {
-              await new Promise<void>((resolve) => {
-                const finish = () => {
-                  clearTimeout(timer);
-                  signal?.removeEventListener("abort", finish);
-                  resolve();
-                };
-                const timer = setTimeout(finish, retryDelayMs);
-                signal?.addEventListener("abort", finish, { once: true });
-                if (signal?.aborted) finish();
-              });
-            } else {
-              // Deadline-aware only: a client abort keeps the release behavior here.
-              await waitForCooldownAwareRetry(retryDelayMs, rrDeadline.signal);
-            }
+            // Every retry delay ends at the safety deadline. Only the transport-read and
+            // empty-stream recovery paths also end it on a client abort (release behavior).
+            await waitForCooldownAwareRetry(
+              retryDelayMs,
+              (encounteredTransportReadFailure || emptyStreamSiblingRecovery) && signal
+                ? AbortSignal.any([signal, rrDeadline.signal])
+                : rrDeadline.signal
+            );
             if (clientGone()) return errorResponse(499, "Client disconnected");
             // The safety deadline may fire during the delay: dispatch nothing after it.
             if (rrExpired) break;
