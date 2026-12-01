@@ -73,16 +73,25 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
   higgsfield: {
     id: "higgsfield",
     serviceKinds: [],
-    alias: "hfld",
+    // Public /v1/models prefix. hfld-mcp is the Plan MCP sibling alias.
+    alias: "hfld-api",
     name: "Higgsfield",
     icon: "image",
     color: "#0F172A",
     textIcon: "HF",
     website: "https://docs.higgsfield.ai",
+    subscriptionRisk: true,
+    riskNoticeVariant: "oauth",
     authHint:
-      "Use your Higgsfield developer API key as KEY_ID:KEY_SECRET. OmniRoute authenticates with Authorization: Key <KEY_ID>:<KEY_SECRET> against https://api.higgsfield.ai. Plan/subscription oat_ tokens belong on mcp.higgsfield.ai and are not accepted here.",
+      "Use your Higgsfield developer API key as KEY_ID:KEY_SECRET (Authorization: Key against https://api.higgsfield.ai), or Connect with Plan MCP OAuth against mcp.higgsfield.ai. Manual oat_ paste is not accepted on the API-key card.",
     apiHint:
-      "Higgsfield image generation is async: OmniRoute POSTs to /{model}, polls /requests/{id}/status, and returns the finished image. Video and Plan MCP wallets are out of scope for this provider entry.",
+      "API-key path: async image submit/poll on api.higgsfield.ai plus Import from GET /models. Plan MCP path: browser OAuth (PKCE + DCR) to mcp.higgsfield.ai — use Connect on this same page.",
+    notice: {
+      text: "API key = KEY_ID:KEY_SECRET. Plan MCP = Connect (OAuth). oat_ paste is not accepted on Manual API key.",
+      apiKeyUrl: "https://cloud.higgsfield.ai/api-keys",
+    },
+    // Dashboard keeps one Higgsfield card; OAuth backend id stays distinct for token refresh.
+    oauthProviderId: "higgsfield-oauth",
   },
   leonardo: {
     id: "leonardo",

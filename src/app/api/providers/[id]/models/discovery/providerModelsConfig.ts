@@ -631,6 +631,83 @@ export function getXaiOauthLiveModelsConfig(): ProviderModelsConfigEntry | undef
   }
 }
 
+/**
+ * Higgsfield platform catalog (`GET https://api.higgsfield.ai/models`) returns
+ * `{ total, items: [{ slug, title, output_type, operation_type, … }] }` — not an
+ * OpenAI `{ data: [...] }` envelope. Map each item onto OmniRoute's discovery
+ * shape and tag image vs video so Import / Auto-Sync keep endpoint capabilities.
+ */
+export function parseHiggsfieldModels(data: unknown): Array<Record<string, unknown>> {
+  const envelope =
+    data && typeof data === "object" && !Array.isArray(data)
+      ? (data as { items?: unknown; models?: unknown; data?: unknown })
+      : null;
+  const rows = Array.isArray(data)
+    ? data
+    : Array.isArray(envelope?.items)
+      ? envelope.items
+      : Array.isArray(envelope?.models)
+        ? envelope.models
+        : Array.isArray(envelope?.data)
+          ? envelope.data
+          : [];
+
+  return rows.flatMap((row) => {
+    if (!row || typeof row !== "object") return [];
+    const record = row as Record<string, unknown>;
+    const id =
+      typeof record.slug === "string" && record.slug.trim()
+        ? record.slug.trim()
+        : typeof record.id === "string" && record.id.trim()
+          ? record.id.trim()
+          : "";
+    if (!id) return [];
+
+    const title =
+      typeof record.title === "string" && record.title.trim()
+        ? record.title.trim()
+        : typeof record.name === "string" && record.name.trim()
+          ? record.name.trim()
+          : id;
+    const outputType =
+      typeof record.output_type === "string" ? record.output_type.toLowerCase() : "";
+    const ops = Array.isArray(record.operation_type)
+      ? record.operation_type.map((op) => String(op).toLowerCase())
+      : [];
+    const isVideo =
+      outputType === "video" || ops.some((op) => op.includes("video") && !op.includes("image"));
+    const isImage =
+      outputType === "image" ||
+      ops.some((op) => op.includes("image")) ||
+      (!isVideo && outputType !== "video");
+    const apiFormat = isVideo && !isImage ? "video" : "images-generations";
+    const supportedEndpoints = apiFormat === "video" ? ["videos"] : ["images"];
+
+    return [
+      {
+        id,
+        name: title,
+        apiFormat,
+        supportedEndpoints,
+        endpointCapabilitySource: "declared",
+        supportsVision: apiFormat === "images-generations",
+        modelType: apiFormat === "video" ? "video" : "image",
+      },
+    ];
+  });
+}
+
+const HIGGSFIELD_MODELS_CONFIG: ProviderModelsConfigEntry = {
+  url: "https://api.higgsfield.ai/models",
+  method: "GET",
+  headers: { Accept: "application/json", "Content-Type": "application/json" },
+  authHeader: "Authorization",
+  // Higgsfield developer keys authenticate as `Authorization: Key KEY_ID:KEY_SECRET`
+  // (same scheme as image submit/poll — not Bearer).
+  authPrefix: "Key ",
+  parseResponse: parseHiggsfieldModels,
+};
+
 // Provider models endpoints configuration
 export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> = {
   alibaba: ALIBABA_MODEL_STUDIO_MODELS_CONFIG,
@@ -664,6 +741,7 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     authPrefix: "Bearer ",
     parseResponse: (data) => normalizeOpenAiLikeModelsResponse(data, "huggingface"),
   },
+  higgsfield: HIGGSFIELD_MODELS_CONFIG,
   "qwen-cloud": QWEN_CLOUD_TEXT_MODELS_CONFIG,
   antigravity: {
     url: getAntigravityModelsDiscoveryUrls()[0],

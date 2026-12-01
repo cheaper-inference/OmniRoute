@@ -30,48 +30,62 @@ export default function ConnectionTestButton({ connectionId, disabled, compact, 
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
-  const inFlight = useRef(false);
   const [models, setModels] = useState<Model[]>([]);
-  const [degradation, setDegradation] = useState<CatalogDegradation>({ degraded: false });
   const [modelId, setModelId] = useState("");
   const [savedModelId, setSavedModelId] = useState("");
   const [prompt, setPrompt] = useState("");
   const [answer, setAnswer] = useState("");
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  const [creditCheck, setCreditCheck] = useState(false);
+  const [degradation, setDegradation] = useState<CatalogDegradation>({ degraded: false });
+  const inFlight = useRef(false);
   const endpoint = `/api/providers/${encodeURIComponent(connectionId)}/test-message`;
 
   useEffect(() => {
     if (!open) return;
     const controller = new AbortController();
-    Promise.all([
-      fetch(endpoint, { signal: controller.signal }).then(readResponse),
-      fetch(
-        `/api/providers/${encodeURIComponent(connectionId)}/models?chatOnly=true&refresh=false`,
-        {
-          signal: controller.signal,
-        }
-      ).then(readResponse),
-    ])
-      .then(([config, catalog]) => {
+    // Credit-check accounts (Higgsfield) have no chat catalog — models?chatOnly=true
+    // returns 400 for higgsfield-oauth and would abort Promise.all before the probe UI loads.
+    (async () => {
+      try {
+        const config = await readResponse(await fetch(endpoint, { signal: controller.signal }));
         if (controller.signal.aborted) return;
-        const available = (catalog.models || []).filter(
-          (model: Model) => typeof model.id === "string"
-        );
-        setModels(available);
-        // The proposed list may come from the built-in catalog: the operator
-        // must know it before choosing a model from it.
-        setDegradation(readDiscoveryDegradation(catalog));
+        const creditMode = config.creditCheck === true;
+        setCreditCheck(creditMode);
         setModelId(config.modelId || "");
         setSavedModelId(config.modelId || "");
         setPrompt(config.prompt);
-      })
-      .catch((failure) => {
-        if (!controller.signal.aborted) setError(failure.message || t("failed"));
-      })
-      .finally(() => {
+        if (creditMode && typeof config.modelId === "string" && config.modelId) {
+          setModels([
+            {
+              id: config.modelId,
+              name:
+                typeof config.modelLabel === "string" && config.modelLabel
+                  ? config.modelLabel
+                  : config.modelId,
+            },
+          ]);
+          setDegradation({ degraded: false });
+          return;
+        }
+        const catalog = await readResponse(
+          await fetch(
+            `/api/providers/${encodeURIComponent(connectionId)}/models?chatOnly=true&refresh=false`,
+            { signal: controller.signal }
+          )
+        );
+        if (controller.signal.aborted) return;
+        setModels((catalog.models || []).filter((model: Model) => typeof model.id === "string"));
+        setDegradation(readDiscoveryDegradation(catalog));
+      } catch (failure) {
+        if (!controller.signal.aborted) {
+          setError(failure instanceof Error ? failure.message : t("failed"));
+        }
+      } finally {
         if (!controller.signal.aborted) setLoading(false);
-      });
+      }
+    })();
     return () => controller.abort();
   }, [open, connectionId, endpoint, t]);
 
@@ -113,8 +127,6 @@ export default function ConnectionTestButton({ connectionId, disabled, compact, 
         size="sm"
         variant="ghost"
         icon="send"
-        title={t("title")}
-        aria-label={t("title")}
         className={compact ? "!px-1" : "!px-2"}
         onClick={(event) => {
           event.stopPropagation();
@@ -124,6 +136,7 @@ export default function ConnectionTestButton({ connectionId, disabled, compact, 
           setError("");
           setAnswer("");
           setSaved(false);
+          setCreditCheck(false);
           setOpen(true);
         }}
       >
@@ -141,16 +154,18 @@ export default function ConnectionTestButton({ connectionId, disabled, compact, 
           showCloseButton={!busy}
         >
           <div className="space-y-4">
-            <p className="text-sm text-text-muted">{t("description")}</p>
+            <p className="text-sm text-text-muted">
+              {creditCheck ? t("creditCheckDescription") : t("description")}
+            </p>
             {loading ? (
               <p role="status">{t("loading")}</p>
             ) : (
               <>
                 <Select
                   id={inputId}
-                  label={t("model")}
+                  label={creditCheck ? t("creditCheckModel") : t("model")}
                   value={modelId}
-                  disabled={busy}
+                  disabled={busy || creditCheck}
                   onChange={(event) => {
                     setModelId(event.target.value);
                     setSaved(false);
@@ -179,43 +194,46 @@ export default function ConnectionTestButton({ connectionId, disabled, compact, 
                   <p className="mt-1 whitespace-pre-wrap break-words rounded-lg bg-bg-subtle p-3 text-sm">
                     {prompt}
                   </p>
-                  <a href="/dashboard/settings/ai" className="text-xs text-primary hover:underline">
-                    {t("settingsLink")}
-                  </a>
+                  {!creditCheck && (
+                    <a
+                      href="/dashboard/settings/ai"
+                      className="text-xs text-primary hover:underline"
+                    >
+                      {t("settingsLink")}
+                    </a>
+                  )}
                 </div>
                 {disabled && <p className="text-sm text-warning">{t("activateFirst")}</p>}
                 <div className="flex flex-wrap gap-2">
-                  <Button
-                    variant="secondary"
-                    disabled={busy || !available || modelId === savedModelId}
-                    onClick={() => act(false)}
-                  >
-                    {t("saveModel")}
-                  </Button>
+                  {!creditCheck && (
+                    <Button
+                      variant="secondary"
+                      disabled={busy || !available || modelId === savedModelId}
+                      onClick={() => act(false)}
+                    >
+                      {t("saveModel")}
+                    </Button>
+                  )}
                   <Button
                     icon="send"
                     loading={busy}
                     disabled={disabled || !available}
                     onClick={() => act(true)}
                   >
-                    {t("send")}
+                    {creditCheck ? t("creditCheckSend") : t("send")}
                   </Button>
+                  {saved && !busy && (
+                    <p className="self-center text-sm text-success">{t("saved")}</p>
+                  )}
                 </div>
-                {saved && (
-                  <p role="status" className="text-xs text-success">
-                    {t("saved")}
-                  </p>
-                )}
               </>
             )}
-            {error && (
-              <p role="alert" className="whitespace-pre-wrap break-words text-sm text-error">
-                {error}
-              </p>
-            )}
+            {error && <p className="text-sm text-danger">{error}</p>}
             {answer && (
-              <div role="status">
-                <p className="text-sm font-medium">{t("answer")}</p>
+              <div>
+                <p className="text-sm font-medium">
+                  {creditCheck ? t("creditCheckAnswer") : t("answer")}
+                </p>
                 <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-bg-subtle p-3 text-sm">
                   {answer}
                 </pre>

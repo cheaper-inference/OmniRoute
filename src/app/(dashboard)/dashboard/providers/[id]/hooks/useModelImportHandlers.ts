@@ -149,14 +149,18 @@ export function useModelImportHandlers({
 
   const handleImportModels = async () => {
     if (importingModels) return;
-    const activeConnection = connections.find((conn) => conn.isActive !== false);
-    if (!activeConnection && !isFreeNoAuth) return;
-    if (activeConnection?.id) {
-      // A connection's catalog is the scheduled sync's to keep: write it through
-      // the same route, so the next sync does not undo the import.
+    const activeConnections = connections.filter(
+      (conn) => conn.isActive !== false && typeof conn.id === "string" && conn.id.length > 0
+    );
+    if (activeConnections.length === 0 && !isFreeNoAuth) return;
+    if (activeConnections.length > 0) {
+      // Dual-auth pages (e.g. higgsfield + higgsfield-oauth) keep one catalog per
+      // connection — refresh every active row so hfld-api and hfld-mcp both land.
       setImportingModels(true);
       try {
-        await runModelSync(activeConnection.id, "import");
+        for (const conn of activeConnections) {
+          await runModelSync(conn.id!, "import");
+        }
       } finally {
         setImportingModels(false);
       }

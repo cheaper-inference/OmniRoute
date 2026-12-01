@@ -113,6 +113,11 @@ export default function AddApiKeyModal({
   const isVertex = provider === "vertex" || provider === "vertex-partner";
   const { defaultRegion, showsRegion } = ProviderRegion.getProviderRegionConfig(provider);
   const isModal = provider === "modal";
+  // Higgsfield stores KEY_ID:KEY_SECRET as one apiKey — same single-field Add UX as
+  // openai-compatible (amie template), not Modal's dual Token ID + Secret inputs.
+  const isHiggsfield = provider === "higgsfield";
+  const usesIdSecretPair = isModal;
+  const showDefaultModel = Boolean(isCompatible) || isHiggsfield;
   const isGlm = isGlmProvider(provider);
   const isQoder = provider === "qoder";
   const isFreebuff = provider === "freebuff";
@@ -228,42 +233,50 @@ export default function AddApiKeyModal({
               : t("apiKeyLabel");
   const apiCredentialPlaceholder = isModal
     ? "ak-xxxxxxxxxxxxxxxx"
-    : isVertex
-      ? t("vertexServiceAccountPlaceholder")
-      : isWebSessionCredential
-        ? webSessionCredential.placeholder
-        : isQoder
-          ? t("qoderPatPlaceholder")
-          : isFreebuff
-            ? "Enter Freebuff / Codebuff Auth Token (e.g. 038fcdf9-...)"
-            : apiKeyOptional
-              ? t("optional")
-              : undefined;
+    : isHiggsfield
+      ? "KEY_ID:KEY_SECRET"
+      : isVertex
+        ? t("vertexServiceAccountPlaceholder")
+        : isWebSessionCredential
+          ? webSessionCredential.placeholder
+          : isQoder
+            ? t("qoderPatPlaceholder")
+            : isFreebuff
+              ? "Enter Freebuff / Codebuff Auth Token (e.g. 038fcdf9-...)"
+              : apiKeyOptional
+                ? t("optional")
+                : undefined;
   const apiCredentialHint = isModal
     ? providerText(
         t,
         "modalTokenIdHint",
         "Modal auth uses a Token ID + Token Secret pair. Create one at https://modal.com/settings → API Tokens."
       )
-    : isVertex
+    : isHiggsfield
       ? providerText(
           t,
-          "vertexCredentialHint",
-          "API keys use the curated project catalog. Service Account JSON enables live Model Garden discovery."
+          "higgsfieldApiKeyHint",
+          "Paste KEY_ID:KEY_SECRET from cloud.higgsfield.ai/api-keys (no oat_)."
         )
-      : isQoder
-        ? t("qoderPatHint")
-        : isFreebuff
-          ? "Freebuff uses the auth token from `freebuff login` (or use the Sign in button for the browser login)."
-          : isWebSessionCredential
-            ? getWebSessionCredentialHint(t, webSessionCredential, providerDisplayName, false)
-            : isLocalSelfHostedProvider
-              ? t("localProviderApiKeyOptionalHint", {
-                  provider: localProviderMetadata?.name || providerName || provider || "",
-                })
-              : apiKeyOptional
-                ? t("apiKeyOptionalHint")
-                : undefined;
+      : isVertex
+        ? providerText(
+            t,
+            "vertexCredentialHint",
+            "API keys use the curated project catalog. Service Account JSON enables live Model Garden discovery."
+          )
+        : isQoder
+          ? t("qoderPatHint")
+          : isFreebuff
+            ? "Freebuff uses the auth token from `freebuff login` (or use the Sign in button for the browser login)."
+            : isWebSessionCredential
+              ? getWebSessionCredentialHint(t, webSessionCredential, providerDisplayName, false)
+              : isLocalSelfHostedProvider
+                ? t("localProviderApiKeyOptionalHint", {
+                    provider: localProviderMetadata?.name || providerName || provider || "",
+                  })
+                : apiKeyOptional
+                  ? t("apiKeyOptionalHint")
+                  : undefined;
   const credentialValidationFailedMessage = isWebSessionCredential
     ? providerText(
         t,
@@ -277,7 +290,7 @@ export default function AddApiKeyModal({
   const resolveCredentialInput = () =>
     isCommandCode
       ? extractCommandCodeCredentialInput(formData.apiKey)
-      : isModal
+      : usesIdSecretPair
         ? combineModalCredential(formData.apiKey, formData.tokenSecret)
         : formData.apiKey;
 
@@ -434,7 +447,7 @@ export default function AddApiKeyModal({
         apiKey: encodedCredential || undefined,
         priority: formData.priority,
         testStatus: "active",
-        defaultModel: isCompatible ? formData.defaultModel.trim() || undefined : undefined,
+        defaultModel: showDefaultModel ? formData.defaultModel.trim() || undefined : undefined,
         providerSpecificData:
           Object.keys(mergedProviderSpecificData).length > 0
             ? mergedProviderSpecificData
@@ -889,7 +902,7 @@ export default function AddApiKeyModal({
                 </div>
               </Card.Section>
             )}
-            {isModal && (
+            {usesIdSecretPair && (
               <Input
                 label={providerText(t, "modalTokenSecretLabel", "Token Secret")}
                 type="password"
@@ -965,7 +978,7 @@ export default function AddApiKeyModal({
                 hint={t("searchEngineIdHint")}
               />
             )}
-            {validationBadge && (
+            {validationBadge && validationResult !== "failed" && (
               <Badge variant={validationBadge.variant}>
                 {providerText(t, validationBadge.labelKey, validationBadge.fallback)}
               </Badge>
@@ -989,12 +1002,18 @@ export default function AddApiKeyModal({
               onChange={(patch) => setFormData({ ...formData, ...patch })}
               t={t}
             />
-            {isCompatible && (
+            {showDefaultModel && (
               <Input
                 label={t("compatibleDefaultModelLabel")}
                 value={formData.defaultModel}
                 onChange={(e) => setFormData({ ...formData, defaultModel: e.target.value })}
-                placeholder={isAnthropic ? "claude-3-5-sonnet-latest" : "gpt-4o-mini"}
+                placeholder={
+                  isHiggsfield
+                    ? "higgsfield-ai/soul/standard"
+                    : isAnthropic
+                      ? "claude-3-5-sonnet-latest"
+                      : "gpt-4o-mini"
+                }
                 hint={t("compatibleDefaultModelHint")}
                 data-testid="compat-default-model-input"
               />
@@ -1008,6 +1027,15 @@ export default function AddApiKeyModal({
                   : t("validationChecksOpenAiCompatible", {
                       provider: providerName || t("openaiCompatibleName"),
                     })}
+              </p>
+            )}
+            {isHiggsfield && (
+              <p className="text-xs text-text-muted">
+                {providerText(
+                  t,
+                  "higgsfieldValidationChecks",
+                  "Validation checks Higgsfield with your KEY_ID:KEY_SECRET against api.higgsfield.ai."
+                )}
               </p>
             )}
             <Button

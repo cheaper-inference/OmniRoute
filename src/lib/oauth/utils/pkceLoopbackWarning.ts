@@ -31,6 +31,7 @@ import {
 const PKCE_LOOPBACK_REDIRECT_HINT: Record<string, string> = {
   codex: "http://localhost:1455/auth/callback",
   "xai-oauth": "http://127.0.0.1:56121/callback",
+  "higgsfield-oauth": "http://127.0.0.1:56140/callback",
   "grok-cli": "http://127.0.0.1:56122/callback",
   "devin-desktop": "http://127.0.0.1:59653/callback",
 };
@@ -39,6 +40,7 @@ const PKCE_LOOPBACK_REDIRECT_HINT: Record<string, string> = {
 const PKCE_LOOPBACK_CALLBACK_PORT: Record<string, number> = {
   codex: 1455,
   "xai-oauth": 56121,
+  "higgsfield-oauth": 56140,
   "grok-cli": 56122,
   "devin-desktop": 59653,
 };

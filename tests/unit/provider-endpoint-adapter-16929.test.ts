@@ -16,3 +16,11 @@ test("#16929: providers without registered handlers remain unknown, not falsely 
   assert.equal(adapter["audio-transcriptions"], "unknown");
   assert.equal(adapter["audio-speech"], "unknown");
 });
+
+test("higgsfield Plan MCP audio/music gaps stay unknown until adapters ship", () => {
+  const adapter = getRegisteredEndpointAdapterStatuses("higgsfield");
+  assert.equal(adapter["audio-speech"], "unknown");
+  assert.equal(adapter["audio-transcriptions"], "unknown");
+  assert.equal(adapter.music, "unknown");
+  assert.equal(adapter.images, "available");
+});

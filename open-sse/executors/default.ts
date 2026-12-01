@@ -622,6 +622,9 @@ export class DefaultExecutor extends BaseExecutor {
               headers["x-api-key"] = token;
             } else if (authHeader === "x-goog-api-key") {
               headers["x-goog-api-key"] = token;
+            } else if (authHeader === "key") {
+              // Higgsfield / Maritalk: Authorization: Key <token>
+              headers["Authorization"] = `Key ${token}`;
             } else {
               headers["Authorization"] = `Bearer ${token}`;
             }

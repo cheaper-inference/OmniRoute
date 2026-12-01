@@ -34,6 +34,20 @@ import type { VertexModelMetadataProvenance } from "@/lib/providerModels/vertexM
 
 type JsonRecord = Record<string, unknown>;
 
+/**
+ * Providers whose synced catalog must keep image/video/audio/3d rows.
+ * Default import chat-filters every non-self-hosted provider so OpenAI-style
+ * chat pickers do not fill with media ids (#11271). Higgsfield dual-auth is the
+ * opposite: Plan MCP `models_explore` is media-first, and the dashboard
+ * Available Models API reads `syncedAvailableModels` with customModels off —
+ * chat-filtering left only the synthetic-chat 3d rows (~16) while ~136 media
+ * ids sat invisible in customModels.
+ */
+function providerKeepsNonChatSyncedModels(providerId: string): boolean {
+  if (isSelfHostedChatProvider(providerId)) return true;
+  return providerId === "higgsfield" || providerId === "higgsfield-oauth";
+}
+
 export type ManagedModelImportMode = "merge" | "sync";
 
 export type ManagedImportedModel = {
@@ -297,23 +311,25 @@ export async function importManagedModels({
       : providerId === "agy"
         ? normalizedDiscoveredModels.filter((model) => isDiscoverableAgyModelId(model.id))
         : normalizedDiscoveredModels;
-  // #11088 (option 1): self-hosted providers keep their non-chat models — chat
-  // filtering happens at read time (resolveLocalSyncedEndpointRoute). Every other
-  // provider keeps the import-time chat filter: the read-time path is gated on
+  // #11088 (option 1): self-hosted (and Higgsfield dual-auth) keep their non-chat
+  // models in the synced catalog — chat filtering happens at read time for
+  // self-hosted (resolveLocalSyncedEndpointRoute). Every other provider keeps the
+  // import-time chat filter: the read-time path is gated on
   // isSelfHostedChatProvider, so dropping it globally leaked image/video models
   // into OpenAI chat selections (#11271).
   const selectableModels = filterSelectableModels(providerId, providerFilteredModels);
-  const discoveredModels = isSelfHostedChatProvider(providerId)
+  const keepNonChatSynced = providerKeepsNonChatSyncedModels(providerId);
+  const discoveredModels = keepNonChatSynced
     ? selectableModels
     : filterChatSelectableModels(providerId, selectableModels);
   const candidateImportedModels = normalizeImportedModels(discoveredModels);
   const importedIds = new Set(candidateImportedModels.map((model) => model.id));
   // An explicit import ("merge") also stores what the chat filter dropped, when
-  // the model declares only non-chat endpoints. Self-hosted providers already
-  // keep those models in the synced list.
+  // the model declares only non-chat endpoints. Providers that keep non-chat in
+  // synced already have those models in the synced list.
   const chatModelIds = new Set(discoveredModels.map((model) => model.id));
   const nonChatImports =
-    mode === "merge" && !isSelfHostedChatProvider(providerId)
+    mode === "merge" && !keepNonChatSynced
       ? selectableModels
           .filter(
             (model) =>
@@ -328,7 +344,7 @@ export async function importManagedModels({
 
   const nextModelsMap = new Map<string, JsonRecord>();
   const removedCustomModels: JsonRecord[] = [];
-  const selfHosted = isSelfHostedChatProvider(providerId);
+  const selfHosted = keepNonChatSynced;
 
   for (const model of previousModels) {
     const modelId = getModelId(model);

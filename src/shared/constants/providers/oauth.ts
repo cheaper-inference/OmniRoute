@@ -44,6 +44,23 @@ export const OAUTH_PROVIDERS = {
     authHint:
       "Sign in with xAI to use api.x.ai models such as Grok 4.5. This is separate from Grok Build JWT sessions, which use cli-chat-proxy.grok.com and grok-build model aliases.",
   },
+  "higgsfield-oauth": {
+    id: "higgsfield-oauth",
+    serviceKinds: [],
+    // Public model prefix for Plan MCP tools (vs hfld-api for Key API image models).
+    alias: "hfld-mcp",
+    name: "Higgsfield Plan MCP",
+    icon: "image",
+    color: "#0F172A",
+    textIcon: "HF",
+    website: "https://docs.higgsfield.ai",
+    subscriptionRisk: true,
+    riskNoticeVariant: "oauth",
+    // Render through the unified higgsfield dashboard card (API key + Connect).
+    hiddenFromDashboard: true,
+    authHint:
+      "Sign in with Higgsfield Plan OAuth (PKCE) against mcp.higgsfield.ai. Spends plan credits via the remote MCP; separate from KEY_ID:KEY_SECRET developer API keys on api.higgsfield.ai.",
+  },
   openference: {
     id: "openference",
     serviceKinds: ["llm"],

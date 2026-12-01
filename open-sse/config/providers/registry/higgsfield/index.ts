@@ -11,11 +11,31 @@ export const HIGGSFIELD_IMAGE_MODELS = [
 
 export const higgsfieldProvider: RegistryEntry = {
   id: "higgsfield",
-  alias: "hfld",
+  // Key API image/video models address as hfld-api/<slug>.
+  alias: "hfld-api",
   format: "openai",
   executor: "default",
   baseUrl: "https://api.higgsfield.ai",
   authType: "apikey",
   authHeader: "key",
   models: [...HIGGSFIELD_IMAGE_MODELS],
+};
+
+/**
+ * Plan MCP OAuth sibling for the unified Higgsfield dashboard card.
+ * Tokens authorize https://mcp.higgsfield.ai/mcp (Streamable HTTP).
+ * Live catalog via MCP `models_explore` → public ids `hfld-mcp/<id>`.
+ */
+export const higgsfield_oauthProvider: RegistryEntry = {
+  id: "higgsfield-oauth",
+  alias: "hfld-mcp",
+  format: higgsfieldProvider.format,
+  executor: "default",
+  baseUrl: "https://mcp.higgsfield.ai/mcp",
+  authType: "oauth",
+  authHeader: "bearer",
+  oauth: {
+    tokenUrl: "https://higgsfield.ai/_clerk/oauth/token",
+  },
+  models: [],
 };

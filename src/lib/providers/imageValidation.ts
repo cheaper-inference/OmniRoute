@@ -11,7 +11,7 @@ import {
 
 const IMAGE_PROVIDER_VALIDATION_ENDPOINTS: Record<
   string,
-  { baseUrl?: string; path: string; method?: string }
+  { baseUrl?: string; path: string; method?: string; acceptStatuses?: number[] }
 > = {
   "fal-ai": {
     baseUrl: "https://api.fal.ai",
@@ -41,6 +41,15 @@ const IMAGE_PROVIDER_VALIDATION_ENDPOINTS: Record<
     // verified against a real Premium+ personal account by the issue reporter.
     baseUrl: "https://api.magnific.com",
     path: "/v1/ai/flows",
+  },
+  higgsfield: {
+    // Higgsfield has no authenticated catalog/account GET. /v1/models returns 405
+    // for every caller (valid or not), so the generic OpenAI probe always fails.
+    // GET /requests/<nil-uuid>/status is a free auth check: valid Key -> 404 Not
+    // found, missing/invalid Key -> 401 Invalid credentials. Do not POST a model
+    // slug here — that queues billable work.
+    path: "/requests/00000000-0000-0000-0000-000000000000/status",
+    acceptStatuses: [404],
   },
 };
 
@@ -147,7 +156,7 @@ export async function validateImageProviderApiKey({
       headers: buildImageProviderValidationHeaders(imageProvider, apiKey, providerSpecificData),
     });
 
-    if (response.ok) {
+    if (response.ok || validationConfig.acceptStatuses?.includes(response.status)) {
       return { valid: true, error: null, method: "image-provider" };
     }
 

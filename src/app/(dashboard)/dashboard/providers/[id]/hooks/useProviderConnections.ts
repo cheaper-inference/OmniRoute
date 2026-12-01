@@ -403,14 +403,20 @@ export function useProviderConnections(
   const connectionsGeneration = useRef(0);
   const fetchConnections = useCallback(async () => {
     const generation = ++connectionsGeneration.current;
-    const result = await loadProviderConnectionsData(providerId, isCompatible);
-    if (generation !== connectionsGeneration.current) return false;
-    if (result) {
-      if (result.connections) setConnections(result.connections);
-      if (result.nodeResolved) setProviderNode(result.node);
+    try {
+      const result = await loadProviderConnectionsData(providerId, isCompatible);
+      if (generation !== connectionsGeneration.current) return false;
+      if (result) {
+        if (result.connections) setConnections(result.connections);
+        if (result.nodeResolved) setProviderNode(result.node);
+      }
+      return result?.connections !== null && result?.connections !== undefined;
+    } finally {
+      // Always clear the skeleton gate. Generation only guards applying stale
+      // connection/node data above — if superseded fetches skip setLoading,
+      // Strict Mode / Fast Refresh remount races leave CardSkeleton up forever.
+      setLoading(false);
     }
-    setLoading(false);
-    return result?.connections !== null && result?.connections !== undefined;
   }, [providerId, isCompatible]);
   const refreshConnectionsWithoutResult = useCallback(async () => {
     await fetchConnections();

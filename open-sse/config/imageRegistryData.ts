@@ -484,6 +484,7 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
   },
   higgsfield: {
     id: "higgsfield",
+    alias: "hfld-api",
     baseUrl: "https://api.higgsfield.ai",
     statusUrl: "https://api.higgsfield.ai/requests",
     authType: "apikey",

@@ -382,6 +382,17 @@ export default function ConnectionRow({
                 {maskedApiKey}
               </InlineCode>
             )}
+            {(connection.provider === "higgsfield" ||
+              connection.provider === "higgsfield-oauth") && (
+              <Badge
+                variant={isOAuth ? "info" : "default"}
+                size="sm"
+                title={isOAuth ? t("connectionAuthMcpTitle") : t("connectionAuthApiTitle")}
+                className="shrink-0 font-normal"
+              >
+                {isOAuth ? t("connectionAuthMcp") : t("connectionAuthApi")}
+              </Badge>
+            )}
             {codexAccount && (
               <span
                 className="font-normal text-text-muted"
@@ -832,25 +843,43 @@ export default function ConnectionRow({
             <span className="hidden sm:inline">{t("retest")}</span>
           </Button>
           {isChatGpt && <ChatGptManageUsageButton />}
-          {/* T12: Manual token refresh for OAuth accounts */}
-          {onRefreshToken && (
-            <Button
-              size="sm"
-              variant="ghost"
-              icon="token"
-              loading={isRefreshing}
-              disabled={connection.isActive === false || isRefreshing}
-              onClick={onRefreshToken}
-              className="!size-7 !p-0 sm:!w-auto sm:!px-2 text-xs text-warning hover:text-warning"
-              aria-label={isChatGpt ? t("chatgptRefreshToken") : t("tokenShort")}
-              title={isChatGpt ? t("chatgptRefreshTokenTitle") : t("refreshOauthTokenTitle")}
-            >
-              {isChatGpt ? (
-                <span className="hidden sm:inline">{t("chatgptRefreshToken")}</span>
-              ) : (
-                <span className="hidden sm:inline">{t("tokenShort")}</span>
-              )}
-            </Button>
+          {/* T12: Manual token refresh for OAuth accounts.
+              Plan MCP (higgsfield-oauth) is credit-metered — never show Token Short;
+              when credits hit 0, show Credit Short instead. */}
+          {connection.provider === "higgsfield-oauth" ? (
+            connection.testStatus === "credits_exhausted" ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                icon="payments"
+                disabled
+                className="!size-7 !p-0 sm:!w-auto sm:!px-2 text-xs text-warning"
+                aria-label={t("creditShort")}
+                title={t("creditShortTitle")}
+              >
+                <span className="hidden sm:inline">{t("creditShort")}</span>
+              </Button>
+            ) : null
+          ) : (
+            onRefreshToken && (
+              <Button
+                size="sm"
+                variant="ghost"
+                icon="token"
+                loading={isRefreshing}
+                disabled={connection.isActive === false || isRefreshing}
+                onClick={onRefreshToken}
+                className="!size-7 !p-0 sm:!w-auto sm:!px-2 text-xs text-warning hover:text-warning"
+                aria-label={isChatGpt ? t("chatgptRefreshToken") : t("tokenShort")}
+                title={isChatGpt ? t("chatgptRefreshTokenTitle") : t("refreshOauthTokenTitle")}
+              >
+                {isChatGpt ? (
+                  <span className="hidden sm:inline">{t("chatgptRefreshToken")}</span>
+                ) : (
+                  <span className="hidden sm:inline">{t("tokenShort")}</span>
+                )}
+              </Button>
+            )
           )}
           {isCodex && isOAuth && connection.provider === "codex" && (
             <CodexPingNowButton

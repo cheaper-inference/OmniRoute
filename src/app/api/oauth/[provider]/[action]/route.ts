@@ -48,6 +48,12 @@ import { GITLAB_DUO_OAUTH_SETUP_MESSAGE } from "@/shared/constants/gitlabDuoSetu
 import { keychainImportOnlyGuard } from "./keychainImportOnly";
 import { buildRemoteOAuthHint } from "./remoteOAuthHint";
 import { authorizeM365, exchangeM365 } from "./m365Auth";
+import { ensureHiggsfieldOauthClient } from "@/lib/oauth/providers/higgsfield-oauth-dcr";
+
+async function prepareHiggsfieldOauthClient(provider: string, redirectUri: string): Promise<void> {
+  if (provider !== "higgsfield-oauth") return;
+  await ensureHiggsfieldOauthClient(redirectUri);
+}
 
 // Persist one callback server per provider across Next.js HMR reloads.
 if (!globalThis.__pkceCallbackStates) {
@@ -58,6 +64,7 @@ if (!globalThis.__pkceCallbackStates) {
 const PKCE_CALLBACK_PROVIDERS = new Set([
   "codex",
   "xai-oauth",
+  "higgsfield-oauth",
   "grok-cli",
   "openference",
   "devin-desktop",
@@ -204,6 +211,7 @@ export async function GET(
       const requestedRedirectUri =
         searchParams.get("redirect_uri") || "http://localhost:8080/callback";
       const redirectUri = resolveBrowserOAuthRedirectUri(provider, requestedRedirectUri);
+      await prepareHiggsfieldOauthClient(provider, redirectUri);
       const authData = generateAuthData(provider, redirectUri);
       if (provider === "qoder" && !authData.authUrl) {
         return NextResponse.json({
@@ -373,6 +381,7 @@ async function handleStartCallbackServer(
     }, serverPort);
 
     const redirectUri = `http://${callbackHost}:${port}${callbackPath}`;
+    await prepareHiggsfieldOauthClient(provider, redirectUri);
     const authData = generateAuthData(provider, redirectUri);
 
     callbackStates[provider] = {
@@ -530,6 +539,7 @@ export async function POST(
     if (action === "exchange") {
       const { code, redirectUri, connectionId, codeVerifier, state } = body;
       const normalizedState = typeof state === "string" && state.length > 0 ? state : undefined;
+      await prepareHiggsfieldOauthClient(provider, redirectUri);
       const providerData = getProvider(provider);
 
       // Capability check, not a bare flowType equality: grok-cli keeps flowType
@@ -795,6 +805,8 @@ export async function POST(
       try {
         // Resolve proxy for this provider
         const proxy = await resolveProxyForProvider(provider);
+
+        await prepareHiggsfieldOauthClient(provider, redirectUri);
 
         // Exchange code for tokens (through proxy if configured)
         const tokenData = await runWithProxyContextOrDirect(proxy, () =>

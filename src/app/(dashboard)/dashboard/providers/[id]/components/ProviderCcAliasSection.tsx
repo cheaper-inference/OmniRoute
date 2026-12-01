@@ -36,15 +36,6 @@ interface CcAliasState {
 
 const DEFAULT_STATE: CcAliasState = { provider: null, models: {} };
 
-async function fetchCcAliasState(providerId: string): Promise<CcAliasState> {
-  const res = await fetch(`/api/providers/${providerId}/cc-alias`);
-  const data = await res.json();
-  return {
-    provider: data?.provider === "on" || data?.provider === "off" ? data.provider : null,
-    models: data?.models && typeof data.models === "object" ? data.models : {},
-  };
-}
-
 async function throwOnErrorResponse(res: Response): Promise<void> {
   if (res.ok) return;
   const errData = await res.json().catch(() => ({}));
@@ -53,6 +44,16 @@ async function throwOnErrorResponse(res: Response): Promise<void> {
       ? errData.error
       : errData?.error?.message || `HTTP ${res.status}`;
   throw new Error(message);
+}
+
+async function fetchCcAliasState(providerId: string): Promise<CcAliasState> {
+  const res = await fetch(`/api/providers/${providerId}/cc-alias`);
+  await throwOnErrorResponse(res);
+  const data = await res.json();
+  return {
+    provider: data?.provider === "on" || data?.provider === "off" ? data.provider : null,
+    models: data?.models && typeof data.models === "object" ? data.models : {},
+  };
 }
 
 async function putProviderSetting(providerId: string, value: CcAliasSettingValue): Promise<void> {
