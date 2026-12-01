@@ -11,13 +11,16 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { spawn, type ChildProcess } from "node:child_process";
+import { execFile, spawn, type ChildProcess } from "node:child_process";
+import { promisify } from "node:util";
 import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
 import { DATA_DIR } from "@/lib/db/core";
 import { resolvePortPid } from "@/lib/services/portProbe";
 import { DEFAULT_HEADROOM_PORT, findHeadroomBinary } from "./detect";
-import { readProxyIdentity } from "./proxyIdentity";
+import { readProxyIdentity, type ExecFileAsync } from "./proxyIdentity";
+
+const execFileAsync: ExecFileAsync = promisify(execFile);
 
 const HEADROOM_DIR = path.join(DATA_DIR ?? ".", "headroom");
 const PID_FILE = path.join(HEADROOM_DIR, "proxy.pid");
@@ -95,7 +98,7 @@ async function trackedProxy(): Promise<ManagedProxy | null> {
 }
 
 async function identifiedProxy(pid: number, port?: number): Promise<ManagedProxy | null> {
-  const identity = await readProxyIdentity(pid);
+  const identity = await readProxyIdentity(pid, execFileAsync);
   if (!identity || (port !== undefined && port !== identity.port)) return null;
   return { pid, ...identity };
 }
@@ -223,7 +226,7 @@ async function waitForExit(proxy: ManagedProxy): Promise<boolean> {
 async function signalProxy(proxy: ManagedProxy, signal: NodeJS.Signals): Promise<void> {
   if (hasExited(proxy)) return;
   if ("command" in proxy) {
-    const current = await readProxyIdentity(proxy.pid);
+    const current = await readProxyIdentity(proxy.pid, execFileAsync);
     if (hasExited(proxy)) return;
     if (current?.command !== proxy.command) {
       throw new HeadroomError("Headroom process identity changed during shutdown", "STOP_FAILED");
