@@ -133,6 +133,18 @@ function safePort(port = DEFAULT_HEADROOM_PORT): number {
   return Number.isInteger(port) && port > 0 && port <= 65535 ? port : DEFAULT_HEADROOM_PORT;
 }
 
+/** The Headroom proxy already listening on `port`; throws when another process holds it. */
+async function adoptListener(port: number): Promise<StartResult | null> {
+  const listenerPid = await resolvePortPid(port, LISTENER_LOOKUP_TIMEOUT_MS);
+  if (!listenerPid) return null;
+  const existing = await identifiedProxy(listenerPid, port);
+  if (existing) return { pid: existing.pid, alreadyRunning: true };
+  if (isPidAlive(listenerPid)) {
+    throw new HeadroomError(`Headroom port ${port} is already in use`, "PORT_IN_USE");
+  }
+  return null;
+}
+
 export function startHeadroomProxy(
   opts: { port?: number; url?: string } = {}
 ): Promise<StartResult> {
@@ -151,14 +163,8 @@ export function startHeadroomProxy(
     const binary = findHeadroomBinary();
     if (!binary) throw new HeadroomError("Headroom CLI not installed", "NOT_INSTALLED");
 
-    const listenerPid = await resolvePortPid(port, LISTENER_LOOKUP_TIMEOUT_MS);
-    if (listenerPid) {
-      const existing = await identifiedProxy(listenerPid, port);
-      if (existing) return { pid: existing.pid, alreadyRunning: true };
-      if (isPidAlive(listenerPid)) {
-        throw new HeadroomError(`Headroom port ${port} is already in use`, "PORT_IN_USE");
-      }
-    }
+    const existing = await adoptListener(port);
+    if (existing) return existing;
     try {
       return await spawnProxy(binary, port);
     } catch (error) {
