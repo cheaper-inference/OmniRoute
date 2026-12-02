@@ -1,11 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  applyLiveZoneCompression,
+  resetLiveZoneCache,
+} from "../../../open-sse/services/compression/liveZone.ts";
+import {
   applyOutputStyles,
   OUTPUT_STYLE_MARKER,
   resolveOutputStyleLanguage,
   type OutputStyleSelectionEntry,
 } from "../../../open-sse/services/compression/outputStyles/apply.ts";
+import type { CompressionResult } from "../../../open-sse/services/compression/types.ts";
 
 const sel = (...entries: Array<[string, "lite" | "full" | "ultra"]>): OutputStyleSelectionEntry[] =>
   entries.map(([id, level]) => ({ id, level }));
@@ -231,6 +236,93 @@ test("resolveOutputStyleLanguage: samples array content parts for detection", ()
     resolveOutputStyleLanguage({ enabled: true, autoDetect: true, defaultLanguage: "en" }, body),
     "es"
   );
+});
+
+test("cache-aware output styles keep the first human prompt's bypass and language", () => {
+  const english = { role: "user", content: "Summarize this implementation." };
+  const russian = { role: "user", content: "Объясни, пожалуйста, как работает этот код." };
+  const sensitive = { role: "user", content: "Explain the security implications." };
+  const tools = {
+    role: "user",
+    content: [{ type: "tool_result", text: russian.content, content: "delete this file" }],
+  };
+  const config = { enabled: true, autoDetect: true, defaultLanguage: "en" };
+  const system = [{ type: "text", text: "Base system" }];
+  const options = { preserveCachePrefix: true };
+  const selection = sel(["terse-prose", "full"]);
+  const first = { system, messages: [english] };
+  const followUp = { system, messages: [english, sensitive, russian, tools] };
+  const firstLanguage = resolveOutputStyleLanguage(config, first, options);
+  const nextLanguage = resolveOutputStyleLanguage(config, followUp, options);
+  assert.equal(firstLanguage, "en");
+  assert.equal(nextLanguage, firstLanguage);
+  assert.equal(resolveOutputStyleLanguage(config, followUp), "ru");
+  assert.equal(resolveOutputStyleLanguage(config, { system, messages: [english, tools] }), "en");
+  const firstSystem = applyOutputStyles(first, selection, firstLanguage, options).body.system;
+  const followUpSystem = applyOutputStyles(followUp, selection, nextLanguage, options).body.system;
+  assert.equal(JSON.stringify(followUpSystem), JSON.stringify(firstSystem));
+
+  const firstBypassed = applyOutputStyles(
+    { system, messages: [sensitive] },
+    selection,
+    "en",
+    options
+  );
+  const laterBenign = applyOutputStyles(
+    { system, messages: [sensitive, english] },
+    selection,
+    "en",
+    options
+  );
+  assert.equal(firstBypassed.skippedReason, "security_warning");
+  assert.equal(laterBenign.skippedReason, "security_warning");
+  assert.equal(laterBenign.body.system, system);
+});
+
+test("LiveZone reuses the earlier prefix when the latest human turn needs clarity", async () => {
+  resetLiveZoneCache();
+  try {
+    const system = [{ type: "text", text: "Keep answers accurate." }];
+    const first = { system, messages: [{ role: "user", content: "Summarize the module." }] };
+    const second = {
+      system,
+      messages: [
+        ...first.messages,
+        { role: "assistant", content: "It reads the configuration." },
+        { role: "user", content: "Can you clarify what this means?" },
+      ],
+    };
+    const compress = async (body: Record<string, unknown>): Promise<CompressionResult> => ({
+      body,
+      compressed: false,
+      stats: {
+        originalTokens: 100,
+        compressedTokens: 100,
+        savingsPercent: 0,
+        techniquesUsed: [],
+        mode: "rtk",
+        timestamp: Date.now(),
+      },
+    });
+    const apply = (body: typeof first) =>
+      applyOutputStyles(body, sel(["terse-prose", "full"]), "en", { preserveCachePrefix: true })
+        .body;
+    const run = (body: ReturnType<typeof apply>) =>
+      applyLiveZoneCompression(
+        body,
+        {
+          principalId: "synthetic-key",
+          sessionId: "synthetic-style-session",
+          variant: { cachePrefix: { system: body.system } },
+        },
+        compress
+      );
+    await run(apply(first));
+    const warm = await run(apply(second));
+    assert.equal(warm.stats?.liveZone?.cacheHit, true);
+  } finally {
+    resetLiveZoneCache();
+  }
 });
 
 test("Anthropic shape: merges into a top-level string system instead of messages[0]", () => {

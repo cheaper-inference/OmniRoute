@@ -1,0 +1,1 @@
+- **fix(compression):** Keep Output Styles and Caveman instructions stable across cacheable turns and use human user text for Auto-Clarity ([#21969](https://github.com/cheaper-inference/OmniRoute/issues/21969)) — thanks @KiaroSama

@@ -1,5 +1,5 @@
 import { DEFAULT_CAVEMAN_OUTPUT_MODE_CONFIG, type CavemanOutputModeConfig } from "./types.ts";
-import { extractTextContent } from "./messageContent.ts";
+import { findHumanUserText } from "./messageContent.ts";
 
 interface ChatMessage {
   role: string;
@@ -17,6 +17,10 @@ export interface CavemanOutputModeResult {
   body: ChatRequestBody;
   applied: boolean;
   skippedReason?: string;
+}
+
+export interface OutputStyleCacheOptions {
+  preserveCachePrefix?: boolean;
 }
 
 /**
@@ -93,13 +97,14 @@ export const CAVEMAN_INSTRUCTION_BY_LANGUAGE = {
 
 const CAVEMAN_OUTPUT_MARKER = "[OmniRoute Caveman Output Mode]";
 
-export function shouldBypassCavemanOutputMode(messages: ChatMessage[]): string | null {
-  const text = messages
-    .slice(-3)
-    .map((message) => extractTextContent(message.content).toLowerCase())
-    .join("\n");
-
-  if (!text.trim()) return null;
+export function shouldBypassCavemanOutputMode(
+  messages: ChatMessage[],
+  { preserveCachePrefix }: OutputStyleCacheOptions = {}
+): string | null {
+  // Keep the first prompt's decision across cacheable turns. The injected instruction
+  // still carries its shared safety boundaries when a later turn needs normal prose.
+  const text = findHumanUserText(messages, preserveCachePrefix).toLowerCase();
+  if (!text) return null;
   if (
     /\b(security|vulnerability|exploit|credential leak|secret leak|malware|phishing)\b/.test(text)
   ) {
@@ -139,7 +144,8 @@ export function buildCavemanOutputInstruction(
 export function applyCavemanOutputMode(
   body: ChatRequestBody,
   options?: Partial<CavemanOutputModeConfig>,
-  language = "en"
+  language = "en",
+  cacheOptions?: OutputStyleCacheOptions
 ): CavemanOutputModeResult {
   const config: CavemanOutputModeConfig = {
     ...DEFAULT_CAVEMAN_OUTPUT_MODE_CONFIG,
@@ -168,8 +174,7 @@ export function applyCavemanOutputMode(
     return { body, applied: false, skippedReason: "no_messages" };
   }
 
-  // Check idempotency before bypass so the marker in an already-injected system
-  // message doesn't trigger a false-positive bypass (e.g. SHARED_BOUNDARIES keywords).
+  // Check idempotency before deciding whether to apply the style.
   const alreadyApplied =
     systemFieldIncludesMarker(body.system, CAVEMAN_OUTPUT_MARKER) ||
     messages.some(
@@ -181,7 +186,7 @@ export function applyCavemanOutputMode(
   if (alreadyApplied) return { body, applied: false, skippedReason: "already_applied" };
 
   if (config.autoClarity !== false) {
-    const bypass = shouldBypassCavemanOutputMode(messages);
+    const bypass = shouldBypassCavemanOutputMode(messages, cacheOptions);
     if (bypass) return { body, applied: false, skippedReason: bypass };
   }
 

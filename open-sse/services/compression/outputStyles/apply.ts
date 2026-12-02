@@ -3,9 +3,11 @@ import {
   SHARED_BOUNDARIES,
   shouldBypassCavemanOutputMode,
   systemFieldIncludesMarker,
+  type OutputStyleCacheOptions,
 } from "../outputMode.ts";
 import { detectCompressionLanguage } from "../languageDetector.ts";
 import { hasMediaBlocks } from "../mediaDetect.ts";
+import { findHumanUserText } from "../messageContent.ts";
 import { OUTPUT_STYLE_IDS, outputStyleMeta, type OutputStyle } from "./catalog.ts";
 
 export type OutputStyleLevel = "lite" | "full" | "ultra";
@@ -42,39 +44,19 @@ interface OutputStyleLanguageConfig {
   defaultLanguage?: string;
 }
 
-function lastUserText(body: ChatRequestBody): string {
-  const messages = Array.isArray(body.messages) ? body.messages : [];
-  for (let i = messages.length - 1; i >= 0; i--) {
-    const message = messages[i];
-    if (message?.role !== "user") continue;
-    if (typeof message.content === "string" && message.content.trim()) return message.content;
-    if (Array.isArray(message.content)) {
-      const text = message.content
-        .map((part) =>
-          part && typeof part === "object" && typeof (part as { text?: unknown }).text === "string"
-            ? (part as { text: string }).text
-            : ""
-        )
-        .join(" ")
-        .trim();
-      if (text) return text;
-    }
-  }
-  return "";
-}
-
 /**
  * Resolve which language the output-style instructions inject in.
- * Disabled → en. autoDetect → language of the latest user message (the input
- * engines already use the same detector); otherwise the configured default.
+ * When auto-detect is enabled, sample the first human prompt for a cacheable
+ * prefix or the latest human prompt otherwise.
  */
 export function resolveOutputStyleLanguage(
   languageConfig: OutputStyleLanguageConfig | undefined,
-  body: ChatRequestBody
+  body: ChatRequestBody,
+  { preserveCachePrefix }: OutputStyleCacheOptions = {}
 ): string {
   if (languageConfig?.enabled !== true) return "en";
-  if (languageConfig.autoDetect === true) {
-    const text = lastUserText(body);
+  if (languageConfig.autoDetect === true && Array.isArray(body.messages)) {
+    const text = findHumanUserText(body.messages, preserveCachePrefix);
     if (text) return detectCompressionLanguage(text);
   }
   return languageConfig.defaultLanguage || "en";
@@ -181,6 +163,7 @@ export function buildOutputStylesInstruction(
  * - Single idempotency marker; re-applying is a no-op.
  * - Content bypass runs once across the whole turn (all-or-nothing); reason recorded.
  *   `options.autoClarity: false` (the Auto-Clarity Bypass toggle) skips it.
+ *   Cacheable requests keep the first human prompt's decision for the session.
  * - Media bypass (image/audio/file anywhere in the turn): style prompts degrade
  *   multimodal grounding on susceptible models, so skip. Not gated on Auto-Clarity.
  */
@@ -188,7 +171,7 @@ export function applyOutputStyles(
   body: ChatRequestBody,
   selection: OutputStyleSelectionEntry[],
   language = "en",
-  options: { autoClarity?: boolean } = {}
+  options: OutputStyleCacheOptions & { autoClarity?: boolean } = {}
 ): OutputStylesResult {
   const resolved = resolveStyles(selection ?? [], language);
   if (resolved.length === 0) {
@@ -222,8 +205,7 @@ export function applyOutputStyles(
     return { body, applied: false, skippedReason: "no_messages" };
   }
 
-  // Idempotency before bypass so an already-injected marker (which contains
-  // SHARED_BOUNDARIES keywords) cannot trigger a false-positive bypass.
+  // Check idempotency before deciding whether to apply the styles.
   const alreadyApplied =
     systemFieldIncludesMarker(body.system, OUTPUT_STYLE_MARKER) ||
     messages.some(
@@ -234,10 +216,8 @@ export function applyOutputStyles(
     );
   if (alreadyApplied) return { body, applied: false, skippedReason: "already_applied" };
 
-  // Content bypass (all-or-nothing for the turn): reuse the existing rules verbatim,
-  // gated on the Auto-Clarity toggle the same way applyCavemanOutputMode gates it.
   if (options.autoClarity !== false) {
-    const bypass = shouldBypassCavemanOutputMode(messages);
+    const bypass = shouldBypassCavemanOutputMode(messages, options);
     if (bypass) return { body, applied: false, skippedReason: bypass };
   }
 

@@ -214,3 +214,83 @@ for (const [shape, system] of [
     }
   });
 }
+
+test("chatCore preserves an Anthropic relay's system prefix when a later human prompt triggers Auto-Clarity", async () => {
+  await compressionDb.updateCompressionSettings({
+    enabled: true,
+    defaultMode: "off",
+    autoTriggerTokens: 0,
+    outputStyles: [{ id: "terse-prose", level: "full" }],
+    cavemanOutputMode: { enabled: false, autoClarity: true },
+  });
+
+  const captured: Array<{ system: unknown }> = [];
+  globalThis.fetch = async (url: string | URL | Request, init?: RequestInit) => {
+    if (String(url).includes("/v1/messages") && init?.body) {
+      captured.push(JSON.parse(String(init.body)));
+    }
+    return Response.json({
+      id: "msg_style_prefix",
+      type: "message",
+      role: "assistant",
+      model: "claude-opus-5",
+      content: [{ type: "text", text: "OK" }],
+      usage: { input_tokens: 4, output_tokens: 1 },
+    });
+  };
+
+  const headers = new Headers({
+    accept: "application/json",
+    "content-type": "application/json",
+    "user-agent": USER_AGENT,
+  });
+  const first = {
+    model: "claude-opus-5",
+    max_tokens: 64,
+    stream: false,
+    system: [
+      {
+        type: "text",
+        text: "Write accurate answers.",
+        cache_control: { type: "ephemeral" },
+      },
+    ],
+    messages: [{ role: "user", content: "Summarize how this module works." }],
+  };
+  const second = {
+    ...first,
+    messages: [
+      ...first.messages,
+      { role: "assistant", content: "It loads the configuration." },
+      { role: "user", content: "Explain this security vulnerability in detail." },
+    ],
+  };
+  for (const body of [first, second]) {
+    const result = await handleChatCore({
+      body: structuredClone(body),
+      modelInfo: {
+        provider: "anthropic-compatible-style-cache-test",
+        model: first.model,
+        extendedContext: false,
+      },
+      credentials: {
+        apiKey: "test-style-cache-key",
+        providerSpecificData: { baseUrl: "https://style-cache.example.test/v1" },
+      },
+      log: { debug: () => {}, info: () => {}, warn: () => {}, error: () => {} },
+      clientRawRequest: { endpoint: "/v1/messages", body: structuredClone(body), headers },
+      connectionId: null,
+      onCredentialsRefreshed: () => {},
+      onRequestSuccess: () => {},
+      onStreamFailure: () => {},
+      onDisconnect: () => {},
+      userAgent: USER_AGENT,
+      comboName: null,
+    });
+    assert.ok(result.success, "each mocked request should succeed");
+  }
+
+  assert.equal(captured.length, 2, "each turn should reach the upstream");
+  assert.ok(systemText(captured[0].system).includes(OUTPUT_STYLE_MARKER));
+  assert.equal(JSON.stringify(captured[1].system), JSON.stringify(captured[0].system));
+});

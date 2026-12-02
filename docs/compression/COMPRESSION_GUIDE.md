@@ -552,15 +552,14 @@ On a body with a non-empty `messages` array, the idempotency check runs before t
 content bypass: when the `[OmniRoute Output Styles]` marker is already in the top-level
 `system` field (a string or a content-block array) or in a system message with string
 content, the body is left unchanged as `already_applied` and no keyword check runs.
-Otherwise a content bypass (`shouldBypassCavemanOutputMode()` in
-`open-sse/services/compression/outputMode.ts`) checks the text of the last three
-messages, whatever their role, and skips the styles for the whole turn when that text
-matches its security, irreversible-action or clarification keywords, or an
-order-sensitive sequence: `first`, `then`, `after that`, `before`, `rollback` or
-`backup` followed within 240 characters by `delete`, `drop`, `migrate`, `deploy` or
-`release`. The bypass runs while the **Auto-Clarity Bypass** toggle
-(`cavemanOutputMode.autoClarity`, on by default) is on; turning the toggle off skips the
-keyword check.
+The **Auto-Clarity Bypass** toggle (`cavemanOutputMode.autoClarity`, on by default)
+checks human user text for security, irreversible-action, clarification or order-sensitive
+keywords. Assistant replies and tool output are excluded, including tool-result blocks inside
+an Anthropic user message. Requests without prompt caching check the latest human text.
+When the target supports prompt caching or the request carries a cache marker, the first
+human prompt sets the choice for the conversation. Later text prompts keep the same system
+prefix and the style's existing safety boundaries. Turning off the toggle skips the keyword
+check. Requests carrying media still skip style injection to preserve multimodal grounding.
 
 When the bypass lets the turn through, `placeSystemInstruction()` (same file), which
 never creates a new `messages[0]`, places the block in the first of these it finds:
@@ -609,10 +608,10 @@ fr, it, ru, zh, ja, id and vi, so a request whose resolved language is `hu` gets
 English text where the legacy injector used its Hungarian one.
 
 Output-style language selection (`resolveOutputStyleLanguage()` in
-`outputStyles/apply.ts`): with `languageConfig.enabled` on, `autoDetect` samples the
-latest user message in the request's `messages` array that has text (string content, or
-the `text` of its content parts) and runs the Caveman engine's detector
-(`detectCompressionLanguage()`) on it. The detector returns `zh` for text with Han
+`outputStyles/apply.ts`): with `languageConfig.enabled` on, `autoDetect` samples human
+user text from `messages` and runs the Caveman engine's language detector
+(`detectCompressionLanguage()`). It reads the first text-bearing user prompt for
+cacheable requests and the latest one otherwise. The detector returns `zh` for text with Han
 characters and no kana; otherwise it returns whichever of `it`, `pt-BR`, `es`, `de`,
 `fr`, `ru`, `ja`, `hu` and `id` has the most hint matches, and `en` when none match —
 text it cannot classify gets English, never `defaultLanguage`, and `vi` is never

@@ -41,6 +41,22 @@ export function extractTextContent(content: ChatMessageLike["content"]): string 
   return textParts.join("\n");
 }
 
+export function findHumanUserText(messages: readonly ChatMessageLike[], first = false): string {
+  for (let offset = 0; offset < messages.length; offset++) {
+    const message = messages[first ? offset : messages.length - 1 - offset];
+    if (message?.role !== "user") continue;
+    const { type, content } = message;
+    if (type === "tool_result" || (typeof type === "string" && type.endsWith("_call_output"))) {
+      continue;
+    }
+    // Only top-level text parts count. An Anthropic user message may also carry tool_result
+    // blocks, whose nested text comes from a tool rather than the human user.
+    const text = extractTextContent(content);
+    if (text.trim()) return text;
+  }
+  return "";
+}
+
 export function mapTextContent(
   msg: ChatMessageLike,
   transform: (text: string, index: number) => string
