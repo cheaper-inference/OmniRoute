@@ -2,58 +2,7 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": {
-    "batchId": "b171",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b171-ccd17e4b991a",
-    "candidateSha": "ccd17e4b991a90296609c49b6545f1d1bfa91ad4",
-    "baseSha": "f89a025ffb0b1713b3120412e12829fcadd38dfc",
-    "treeSha": "21caafd759070f0cfc4bc36d3347e54571cb8757",
-    "prs": [
-      {
-        "n": 21463,
-        "head": "019c04e2c213b45cc5397dcc22b66d9cb587ca5c",
-        "title": "chore(news): activate the free Radar announcement",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T12:38:03Z"
-      }
-    ],
-    "stage": "testing",
-    "startedAt": "2026-12-02T13:32:00.789Z",
-    "attempts": 0,
-    "bisect": {
-      "rootBatchId": "b169",
-      "segments": [
-        [
-          {
-            "n": 21463,
-            "head": "019c04e2c213b45cc5397dcc22b66d9cb587ca5c",
-            "title": "chore(news): activate the free Radar announcement",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-02T12:38:03Z"
-          }
-        ]
-      ],
-      "culprits": [],
-      "landed": [
-        21825
-      ],
-      "steps": 1,
-      "hang": false
-    },
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.55/b171-ccd17e4b991a",
-      "requestedAt": "2026-12-02T13:50:32.423Z",
-      "afterMs": 1796219403000,
-      "runIds": [
-        46892509701
-      ],
-      "jobs": [
-        "Gate / CI",
-        "Unit Tests (7/16)"
-      ]
-    }
-  },
+  "inFlight": null,
   "baseChecks": [
     {
       "baseSha": "f89a025ffb0b1713b3120412e12829fcadd38dfc",
@@ -154,35 +103,9 @@
     "landedBatches": 98,
     "redBatches": 37,
     "bisections": 11,
-    "culprits": 7
+    "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-11-30T05:04:54.680Z",
-      "type": "landed",
-      "batchId": "b117",
-      "prs": [
-        21747
-      ],
-      "sha": "7cc28cb541e2a7bbd22e8915a81a0e67ce6679f7",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46357165218"
-    },
-    {
-      "at": "2026-11-30T05:05:50.632Z",
-      "type": "batch-started",
-      "batchId": "b118",
-      "prs": [
-        21760
-      ],
-      "sha": "75f7f79a324969be6a601688ee3931c24d525905",
-      "detail": "1 PR(s) on 7cc28cb541e2; lane hotfix",
-      "labeledAt": {
-        "21760": "2026-11-30T03:30:59Z"
-      },
-      "kind": "root",
-      "lane": "hotfix",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46357165218"
-    },
     {
       "at": "2026-11-30T05:27:18.687Z",
       "type": "checks-green",
@@ -3279,8 +3202,46 @@
       "sha": "ccd17e4b991a90296609c49b6545f1d1bfa91ad4",
       "detail": "re-running the failed jobs of b171 once (Gate / CI, Unit Tests (7/16)) before dequeuing #21463",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46895762382"
+    },
+    {
+      "at": "2026-12-02T14:08:01.403Z",
+      "type": "checks-red",
+      "batchId": "b171",
+      "prs": [
+        21463
+      ],
+      "sha": "ccd17e4b991a90296609c49b6545f1d1bfa91ad4",
+      "detail": "Gate / CI, Unit Tests (7/16)",
+      "failedChecks": [
+        {
+          "name": "Gate / CI",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Unit Tests",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "none",
+      "afterRerun": true,
+      "rerunChecks": [
+        "Gate / CI",
+        "Unit Tests"
+      ],
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46898991876"
+    },
+    {
+      "at": "2026-12-02T14:08:05.109Z",
+      "type": "culprit-found",
+      "batchId": "b171",
+      "prs": [
+        21463
+      ],
+      "sha": "ccd17e4b991a90296609c49b6545f1d1bfa91ad4",
+      "detail": "Gate / CI, Unit Tests (7/16)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46898991876"
     }
   ],
-  "updatedAt": "2026-12-02T13:50:45.076Z",
+  "updatedAt": "2026-12-02T14:08:17.184Z",
   "batchWindow": 9
 }
