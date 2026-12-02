@@ -10,8 +10,12 @@ import test from "node:test";
 
 import { loadConfig, validateConfig } from "../../../scripts/merge-queue/config.mjs";
 import { APPROVAL_CONTEXTS } from "../../../scripts/merge-queue/contracts.mjs";
-import { protectedAtLanding } from "../../../scripts/merge-queue/eligibility.mjs";
-import { APP_BOT, createHarness, fakeSha } from "./helpers/tick-fakes.mjs";
+import {
+  PROTECTED_LANDING_PARK_REASON,
+  parkedReason,
+  protectedAtLanding,
+} from "../../../scripts/merge-queue/eligibility.mjs";
+import { APP_BOT, BASE, createHarness, fakeSha } from "./helpers/tick-fakes.mjs";
 
 const config = loadConfig();
 const APPROVER = config.approvers[0];
@@ -105,6 +109,48 @@ test("protectedAtLanding: a label applied by someone who is not an approver is r
 test("protectedAtLanding: a path with a control character still matches (fail closed)", () => {
   const refusal = protectedAtLanding(snap(), ["x\ny/AGENTS.md"], ctx);
   assert.deepEqual(refusal.globs, ["**/AGENTS.md"]);
+});
+
+test("protectedAtLanding: a label whose event is missing from the timeline keeps eligibility's detail", () => {
+  const pr = snap({ labels: [config.label, config.protectedApprovalLabel], timeline: [] });
+  assert.equal(
+    protectedAtLanding(pr, ["AGENTS.md"], ctx).why,
+    `label ${config.protectedApprovalLabel} event not found in timeline`
+  );
+});
+
+test("parkedReason: a protected-surface park waits for protected-approved on this head, not for the base", () => {
+  const entry = {
+    head: HEAD,
+    baseSha: "a".repeat(40),
+    reason: PROTECTED_LANDING_PARK_REASON,
+    at: iso(60),
+    retried: true,
+  };
+  const state = { parked: { 7: entry } };
+  const waitCtx = { config, state, now: NOW, baseSha: "b".repeat(40) };
+  // The base moved and the one retry is spent: neither matters, the approval does.
+  assert.equal(parkedReason(snap(), waitCtx)?.code, "parked");
+  assert.match(parkedReason(snap(), waitCtx).detail, /protected-approved/);
+  assert.equal(
+    parkedReason(snap(), { ...waitCtx, state: { parked: { 7: { ...entry, retried: false } } } })
+      ?.code,
+    "parked"
+  );
+  const approved = snap({
+    labels: [config.label, config.protectedApprovalLabel],
+    timeline: [protectedLabelEvent(30)],
+    headStatuses: [protectedStatus(30)],
+  });
+  assert.equal(parkedReason(approved, waitCtx), null, "a valid approval on this head lifts it");
+  // An approval status on another head does not.
+  const stale = snap({
+    labels: [config.label, config.protectedApprovalLabel],
+    timeline: [protectedLabelEvent(7 * 60)],
+  });
+  assert.equal(parkedReason(stale, waitCtx)?.code, "parked");
+  // A new head clears the park, as for any parked PR.
+  assert.equal(parkedReason({ ...snap(), headSha: "2".repeat(40) }, waitCtx), null);
 });
 
 // ───────────────────────────── config ─────────────────────────────
@@ -368,4 +414,161 @@ test("shadow: a git error is named on the would-land event (shadow blesses nothi
     wouldLand.detail,
     /landing protected check could not run \(fatal: bad object deadbeef\): live mode would fail the tick/
   );
+});
+
+// ───────────────────────────── review round: retries, base moves, bisection ─────────────────────────────
+
+const commentsKeyed = (h, n, prefix) =>
+  (h.gh.comments.get(n) ?? []).filter((c) => String(c.key ?? "").startsWith(prefix));
+
+test("tick: a refused PR waits for protected-approved (no automatic retry); a second refusal, then the label lands it", async () => {
+  const { h, paths } = harness();
+  paths.set(2, ["AGENTS.md"]);
+  const f = await greenBatch(h, [1, 2]);
+  const head2 = f.prs[1].head;
+  await h.tick(); // #2 refused and parked, [1] recomposed
+  let state = await h.state();
+  assert.equal(state.parked["2"].head, head2);
+  h.runCi(state.inFlight.candidateSha);
+  await h.tick(); // [1] lands: the base moves
+  assert.deepEqual(
+    h.world.lands.map((l) => l.prs),
+    [[1]]
+  );
+  // The base moved, yet #2 is not batched again without the label: no innocent CI run burnt.
+  await h.tick();
+  state = await h.state();
+  assert.equal(state.inFlight, null, "nothing composed while #2 waits for protected-approved");
+  assert.equal(state.parked["2"].head, head2);
+
+  // The label on the tested head: picked up at the next tick, the park lifted.
+  approveProtected(h, 2, head2);
+  await h.tick();
+  state = await h.state();
+  assert.deepEqual(
+    state.inFlight.prs.map((p) => p.n),
+    [2]
+  );
+  assert.equal(state.parked?.["2"], undefined, "the park is lifted");
+  assert.equal(h.gh.pulls.get(2).labels.includes(config.parkedLabel), false);
+
+  // The label goes before the landing: refused a second time, parked again; nothing left.
+  h.gh.pulls.get(2).labels = h.gh.pulls
+    .get(2)
+    .labels.filter((l) => l !== config.protectedApprovalLabel);
+  h.runCi(state.inFlight.candidateSha);
+  await h.tick();
+  state = await h.state();
+  assert.equal(
+    state.history.filter((e) => e.type === "land-rejected" && e.prs?.includes(2)).length,
+    2
+  );
+  assert.equal(state.parked["2"].head, head2);
+  assert.equal(state.inFlight, null);
+  await h.tick();
+  assert.equal((await h.state()).inFlight, null, "still waiting for the label");
+  // One comment for this head, and it says what actually happens.
+  const comments = commentsKeyed(h, 2, "protected-landing:");
+  assert.equal(comments.length, 1);
+  assert.match(comments[0].body, /applies `protected-approved` to this head/);
+  assert.match(comments[0].body, /picks it up/);
+  assert.doesNotMatch(comments[0].body, /once when the base moves/);
+
+  // The label again: it lands.
+  h.clock.advance(1);
+  approveProtected(h, 2, head2);
+  await h.tick();
+  state = await h.state();
+  h.runCi(state.inFlight.candidateSha);
+  await h.tick();
+  assert.deepEqual(
+    h.world.lands.map((l) => l.prs),
+    [[1], [2]]
+  );
+  assert.equal(h.gh.pulls.get(2).merged, true);
+});
+
+test("tick: the base moved before the landing: recomposed first, the refusal parks on the new tip", async () => {
+  const { h, paths } = harness();
+  paths.set(2, ["AGENTS.md"]);
+  await greenBatch(h, [1, 2]);
+  const moved = fakeSha("merged by hand");
+  h.gh.branches.set(BASE, moved);
+  await h.tick();
+  let state = await h.state();
+  assert.equal(state.parked, undefined, "no park recorded against a tip that is gone");
+  assert.match(state.history.findLast((e) => e.type === "land-rejected").detail, /base moved/);
+  assert.equal(state.inFlight.baseSha, moved);
+  assert.deepEqual(
+    state.inFlight.prs.map((p) => p.n),
+    [1, 2]
+  );
+  h.runCi(state.inFlight.candidateSha);
+  await h.tick();
+  state = await h.state();
+  assert.equal(state.parked["2"].baseSha, moved);
+  assert.deepEqual(
+    state.inFlight.prs.map((p) => p.n),
+    [1]
+  );
+  assert.equal(state.inFlight.baseSha, moved);
+});
+
+test("tick: every PR of the batch refused: nothing is recomposed, nothing lands", async () => {
+  const { h, paths } = harness();
+  paths.set(1, ["AGENTS.md"]);
+  paths.set(2, [".github/workflows/ci.yml"]);
+  await greenBatch(h, [1, 2]);
+  await h.tick();
+  let state = await h.state();
+  const rejected = state.history.findLast((e) => e.type === "land-rejected");
+  assert.deepEqual(rejected.prs, [1, 2]);
+  assert.equal(state.inFlight, null);
+  assert.deepEqual(Object.keys(state.parked).sort(), ["1", "2"]);
+  await h.tick();
+  state = await h.state();
+  assert.equal(state.inFlight, null, "both wait for protected-approved");
+  assert.deepEqual(h.world.lands, []);
+});
+
+test("tick: a refusal inside a bisection segment keeps the bisection going without that PR", async () => {
+  const { h, paths } = harness();
+  paths.set(2, ["AGENTS.md"]);
+  h.world.culprits.add(4);
+  for (const n of [1, 2, 3, 4]) h.addPr(n);
+  await h.tick();
+  let refusedIn = null;
+  for (let i = 0; i < 20 && !refusedIn; i++) {
+    const before = await h.state();
+    if (before.inFlight) h.runCi(before.inFlight.candidateSha, { kind: before.inFlight.kind });
+    await h.tick();
+    const after = await h.state();
+    if (after.history.some((e) => e.type === "land-rejected" && e.prs?.includes(2))) {
+      refusedIn = { before: before.inFlight, after };
+    }
+  }
+  assert.ok(refusedIn, "the segment holding #2 reached its landing");
+  assert.ok(refusedIn.before.bisect, "it was a bisection segment");
+  const { after } = refusedIn;
+  assert.equal(after.parked["2"].reason, PROTECTED_LANDING_PARK_REASON);
+  assert.ok(after.inFlight?.bisect, "the bisection goes on");
+  assert.equal(
+    after.inFlight.prs.some((p) => p.n === 2),
+    false
+  );
+  const done = await h.drain();
+  assert.equal(done.inFlight, null);
+  const landed = h.world.lands.flatMap((l) => l.prs);
+  assert.deepEqual(landed.sort(), [1, 3]);
+  assert.ok(done.history.some((e) => e.type === "culprit-found" && e.prs?.includes(4)));
+});
+
+test("tick: bidi, C1 and direction-mark controls in an author's path are replaced in the event", async () => {
+  const { h, paths } = harness();
+  paths.set(2, ["a\u202eb/\u0085c/\u2066d\u200f/AGENTS.md"]);
+  await greenBatch(h, [1, 2]);
+  await h.tick();
+  const { detail } = (await h.state()).history.findLast((e) => e.type === "land-rejected");
+  assert.match(detail, /a\?b\/\?c\/\?d\?\/AGENTS\.md/);
+  assert.doesNotMatch(detail, /[\u0080-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/);
 });

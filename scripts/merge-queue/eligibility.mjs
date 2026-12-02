@@ -498,10 +498,32 @@ function prInFlight(state, n) {
   return has(f.pendingRed?.prs);
 }
 
-/** Why this head is still parked, if it cannot use its one retry. */
+/**
+ * state.parked reason of a PR the landing protected check refused (tick refuseProtectedAtLanding):
+ * such a park waits for protectedApprovalLabel on the PR's head, not for the base (parkedReason).
+ */
+export const PROTECTED_LANDING_PARK_REASON = "protected-surface-at-landing";
+
+/**
+ * Why this head is still parked, if it cannot use its one retry. A park with
+ * PROTECTED_LANDING_PARK_REASON has no retry: it holds until protectedApprovalLabel is valid on
+ * this head (approvalFor "protected"). A new head clears every park.
+ */
 export function parkedReason(pr, ctx) {
   const entry = ctx.state?.parked?.[String(pr.number)];
   if (!entry || entry.head !== pr.headSha) return null;
+  if (entry.reason === PROTECTED_LANDING_PARK_REASON) {
+    // Refused at landing for a protected surface GitHub's file list did not show: a re-batch
+    // without the approval would only be refused again after an innocent batch's CI. It stays
+    // out, whatever the base and the retry, until protectedApprovalLabel is valid on this head.
+    const label = ctx.config.protectedApprovalLabel;
+    const approved = hasLabel(pr.labels, label) && approvalFor(pr, ctx, "protected").valid;
+    if (approved) return null;
+    return {
+      code: "parked",
+      detail: `protected surface at landing: waits for ${label} on head ${head12(pr.headSha)}`,
+    };
+  }
   if (entry.retried) return { code: "parked", detail: "until the head changes" };
   if (ctx.baseSha && ctx.baseSha !== entry.baseSha) return null;
   return { code: "parked", detail: `${entry.reason}; will retry once when the base moves` };
@@ -560,7 +582,7 @@ export function protectedAtLanding(pr, paths, ctx) {
   return {
     paths: hits,
     globs: config.protectedPaths.filter((g) => hits.some((p) => isProtectedFile(p, [g]))),
-    why: hasProtected ? approval.reason : "label absent",
+    why: hasProtected ? (approval.detail ?? approval.reason) : "label absent",
   };
 }
 
@@ -786,8 +808,10 @@ const APPROVER_WAIT_CODES = Object.freeze(["label-not-by-approver", "protected-a
  *    evaluateEligibility stays silent about);
  *  - pr-checks-not-green: the author when a gate of config.prChecksRequired failed on the head;
  *    nobody while it is only pending or has not reported yet;
- *  - parked: the author once the head had its one retry (it stays out until the head changes);
- *    nobody before that (the retry comes when the base moves);
+ *  - parked: an approver when the landing protected check parked it (it waits for
+ *    protectedApprovalLabel on its head); otherwise the author once the head had its one retry
+ *    (it stays out until the head changes), nobody before that (the retry comes when the base
+ *    moves);
  *  - the codes of REASON_ACTOR; anything else (approval-missing, in-flight, shadow-processed, a
  *    code this version does not know): nobody.
  */
@@ -805,7 +829,11 @@ function reasonActor(code, pr, ctx) {
     );
     return failed ? "author" : null;
   }
-  if (code === "parked") return ctx.state?.parked?.[String(pr.number)]?.retried ? "author" : null;
+  if (code === "parked") {
+    const entry = ctx.state?.parked?.[String(pr.number)];
+    if (entry?.reason === PROTECTED_LANDING_PARK_REASON) return "approver";
+    return entry?.retried ? "author" : null;
+  }
   return REASON_ACTOR[code] ?? null;
 }
 

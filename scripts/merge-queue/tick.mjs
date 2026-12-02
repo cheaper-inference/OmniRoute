@@ -659,17 +659,23 @@ export const OPERATOR_REASON_CHARS = 200;
 const PROTECTED_PATHS_SHOWN = 5;
 
 /**
+ * Characters of an author-chosen path replaced before it is shown: C0 and C1 controls, DEL, the
+ * direction marks (U+200E, U+200F) and the bidi embedding, override and isolate controls
+ * (U+202A–U+202E, U+2066–U+2069), which can make a path read as another one.
+ */
+const PATH_CONTROL_RE = /[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
+
+/**
  * One refusal of the landing protected check, as a land-rejected / would-land detail reads it:
  * the tested head, the protected paths (control characters replaced, at most
- * PROTECTED_PATHS_SHOWN, each cut at 120 characters; the dashboard escapes the detail) with the
+ * PROTECTED_PATHS_SHOWN, PATH_CONTROL_RE replaced, each cut at 120 characters; the dashboard
+ * escapes the detail) with the
  * config globs they match, and why the protected approval does not hold.
  */
 function protectedRefusalText(refusal, config) {
-  const shown = refusal.paths.slice(0, PROTECTED_PATHS_SHOWN).map((p) =>
-    String(p)
-      .replace(/[\u0000-\u001f\u007f]/g, "?")
-      .slice(0, 120)
-  );
+  const shown = refusal.paths
+    .slice(0, PROTECTED_PATHS_SHOWN)
+    .map((p) => String(p).replace(PATH_CONTROL_RE, "?").slice(0, 120));
   const more = refusal.paths.length - shown.length;
   return (
     `(head ${head12(refusal.pr.head)}) changes ${refusal.paths.length} protected path(s) ` +
@@ -2089,21 +2095,6 @@ class Tick {
     // A mismatch is a verdict, including in shadow mode.
     if (composition && !composition.ok)
       return this.compositionMismatch(f, composition.detail, valid);
-    // config.landingProtectedCheck: what each PR's merge commit changes in this candidate, judged
-    // against protectedPaths and the protected approval of the tested head (the PR file lists
-    // GitHub gave eligibility are not what lands). Live keeps a refused PR out (parked) and
-    // recomposes the rest; shadow names it on the would-land event. A listing that cannot run
-    // fails a live tick closed (orUnrun): nothing is blessed.
-    const protectedRefusals = this.config.landingProtectedCheck
-      ? await orUnrun("landing protected check", () =>
-          this.landingProtectedRefusals(f, snapshots, {
-            compositionVerified: composition?.ok === true,
-          })
-        )
-      : null;
-    if (live && protectedRefusals?.length) {
-      return this.refuseProtectedAtLanding(f, protectedRefusals, valid);
-    }
     // config.reuse: only a candidate that IS the composition of its PRs is kept for reuse.
     if (composition && this.greenRuns) this.recordValidated(f, this.greenRuns);
     // Second lock: the record and the candidate are only as trustworthy as the refs holding them.
@@ -2134,6 +2125,22 @@ class Tick {
         return this.pauseLanding(f, `base ${this.base} not found: not blessed, not landed`);
       }
       return this.baseMoved(f, `base ${this.base} is at ${tip}, expected ${f.baseSha}`);
+    }
+    // config.landingProtectedCheck: what each PR's merge commit changes in this candidate, judged
+    // against protectedPaths and the protected approval of the tested head (the PR file lists
+    // GitHub gave eligibility are not what lands). Live keeps a refused PR out (parked) and
+    // recomposes the rest; shadow names it on the would-land event. A listing that cannot run
+    // fails a live tick closed (orUnrun): nothing is blessed. After the base-tip check: a batch
+    // whose base moved is recomposed first, so a park never records a tip that is gone.
+    const protectedRefusals = this.config.landingProtectedCheck
+      ? await orUnrun("landing protected check", () =>
+          this.landingProtectedRefusals(f, snapshots, {
+            compositionVerified: composition?.ok === true,
+          })
+        )
+      : null;
+    if (live && protectedRefusals?.length) {
+      return this.refuseProtectedAtLanding(f, protectedRefusals, valid);
     }
 
     // Earlier ticks blessed this batch and none of them reached a verdict (stored at the landing
@@ -2397,6 +2404,9 @@ class Tick {
       const refusal = eligibilityModule.protectedAtLanding(snap, merge.paths, ctx);
       if (refusal) refusals.push({ pr, ...refusal });
     }
+    // A stacked PR is judged under the containing PR's paths and approval: the approver approved
+    // the containing head, which includes the stacked PR's commits, so its protected files are in
+    // that merge commit's list and need that PR's protected-approved.
     const missing = f.prs.filter((pr) => !seen.has(pr.n));
     if (missing.length && !compositionVerified) {
       throw new Error(
@@ -2409,9 +2419,10 @@ class Tick {
   /**
    * Live, config.landingProtectedCheck: the PRs of `refusals` change protected paths at landing
    * without a protected approval bound to their tested head. Nothing was blessed. They are parked
-   * (an approver applies protectedApprovalLabel; the queue retries once when the base moves), one
-   * land-rejected event names them and their paths, and the other PRs still valid are recomposed,
-   * as a batch that changed before landing is.
+   * with PROTECTED_LANDING_PARK_REASON (out of the batches until protectedApprovalLabel is valid
+   * on that head, or a new head: eligibility.parkedReason), one land-rejected event names them
+   * and their paths, and the other PRs still valid are recomposed, as a batch that changed before
+   * landing is. A dry-run only says so.
    */
   async refuseProtectedAtLanding(f, refusals, valid) {
     const refused = new Set(refusals.map((r) => r.pr.n));
@@ -2425,6 +2436,7 @@ class Tick {
       detail: `${detail}; the other PRs are recomposed`,
       held: false,
     });
+    if (this.dryRun) return this.note(`would not land ${f.batchId}: ${detail}`);
     this.note(`not landing ${f.batchId}: ${detail}`);
     const label = this.config.protectedApprovalLabel;
     for (const r of refusals) {
@@ -2433,12 +2445,13 @@ class Tick {
       await this.parkPr(
         r.pr,
         f.baseSha,
-        "protected-surface-at-landing",
+        eligibilityModule.PROTECTED_LANDING_PARK_REASON,
         `protected-landing:${head12(r.pr.head)}`,
         `This PR was not landed: in the candidate it was tested in, its merge commit changes ` +
-          `${r.paths.length} protected file(s) matching ${globs}, and \`${label}\` is not ` +
-          `applied to its head (${head12(r.pr.head)}) by a maintainer. A maintainer must apply ` +
-          `\`${label}\` to this head; the queue retries this PR once when the base moves.`
+          `protected files (matching ${globs}) and \`${label}\` is not valid on its head ` +
+          `(${head12(r.pr.head)}). It stays out of the queue until a maintainer applies ` +
+          `\`${label}\` to this head; the queue then picks it up at its next tick. A new ` +
+          `head clears this too (and needs the queue label again).`
       );
     }
     return this.recompose(
@@ -5117,7 +5130,16 @@ class Tick {
     if (!probe && !link) this.s.inFlight = flight;
     for (const { n, head } of included) {
       const parked = this.s.parked?.[String(n)];
-      if (parked?.head === head) parked.retried = true;
+      if (parked?.head !== head) continue;
+      if (parked.reason === eligibilityModule.PROTECTED_LANDING_PARK_REASON) {
+        // Admitted only with protectedApprovalLabel valid on this head (parkedReason): the park
+        // is lifted, not spent. A refusal at this landing parks the PR again.
+        delete this.s.parked[String(n)];
+        if (!Object.keys(this.s.parked).length) delete this.s.parked;
+        if (!this.dryRun && !this.shadow) {
+          await this.voice.removeLabel(n, this.config.parkedLabel);
+        }
+      } else parked.retried = true;
     }
     if (!reused) this.s.counters.ciRuns += 1;
     const excluded = [
