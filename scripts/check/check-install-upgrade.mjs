@@ -50,7 +50,7 @@ import {
   planGlobalInstall,
   readSmokeOption,
   runSmokeNpm,
-  sqliteBootFailure,
+  createStartupEvidence,
   stopChild,
   resolvePrebuiltTarballOption,
   verifyPrebuiltTarball,
@@ -215,7 +215,9 @@ async function bootAndProbe({ prefix, dataDir, port, expectVersion, label, requi
   });
 
   const tail = [];
+  const nativeEvidence = createStartupEvidence("better-sqlite3");
   const keepTail = (chunk) => {
+    nativeEvidence.push(chunk);
     tail.push(String(chunk));
     while (tail.length > 80) tail.shift();
   };
@@ -261,7 +263,7 @@ async function bootAndProbe({ prefix, dataDir, port, expectVersion, label, requi
           );
         }
         if (requireNative) {
-          const failure = sqliteBootFailure(tail.join(""), "better-sqlite3");
+          const failure = nativeEvidence.failure();
           if (failure) failures.push(`${label}: ${failure}`);
         }
         result = { ok: failures.length === 0, version: reportedVersion, failures, tail };
