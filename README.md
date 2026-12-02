@@ -25,6 +25,8 @@ The project retains upstream attribution and licensing. See [LICENSE](LICENSE) a
 
 ### Deployment and database migration safety
 
+See the [OmniRoute Next deployment and migration release gates](docs/deployment/OMNIROUTE_NEXT_RELEASE_GATES.md) for the disposable-environment checklist and current validation status.
+
 The Render deployment is designed to be reproducible from this repository without an AI assistant. Use the deployment guide linked below and configure the private Neon database URL as a secret in Render. Never commit database URLs, Neon API keys, S3 credentials, or migration tokens.
 
 Remote database migration is an opt-in capability and is separate from the normal application deployment. Its Function, private object-storage bucket, CORS policy, and cleanup schedule must be provisioned in a disposable Neon branch first. The migration upload limit and durable snapshot limit are both **64 MiB**. Do not point migration tests at a production branch or production Render service.
