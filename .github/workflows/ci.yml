@@ -1322,15 +1322,25 @@ jobs:
       # uploads its raw coverage; a red one keeps it (next step). The partial keeps the default
       # retention of the raw artifact it replaces, so a rerun of Coverage can still read it.
       - name: Merge shard coverage into a partial
-        # Its own ceiling (measured 55–90 s): a hung merge fails this step, so the failure()
-        # fallback below still keeps the raw files. Run into the job limit, the job would end
-        # cancelled and the fallback would not run.
+        # Two ceilings (measured 39–57 s over 823 merges, 2026-11-29/30): a hung merge must fail
+        # this step, so the failure() fallback below still keeps the raw files. Run into the job
+        # limit, the job ends cancelled and the fallback does not run. That is what happened to
+        # shard 3 of candidate b156 (job 142010779551): the merge hung from 16:52 until the job
+        # limit cancelled it at 17:22, and timeout-minutes, which the runner agent applies, never
+        # fired. The inner ceiling is the command's own: `timeout` sends SIGTERM at 300 s and
+        # SIGKILL 30 s later from inside the job's shell, whatever the agent is doing. The step's
+        # timeout-minutes stays above it (330 s < 6 min) as the agent's backstop.
         timeout-minutes: 6
         env:
           TEST_SHARD: ${{ matrix.shard }}/16
-          # The heap the Coverage job gives the fold of the partials.
-          NODE_OPTIONS: --max-old-space-size=8192
-        run: node scripts/ci/prepare-v8-coverage.mjs merge-shard coverage-shard-upload coverage-partial-upload "$TEST_SHARD" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_WORKSPACE"
+          # Per V8 isolate: the main thread and each verification thread (up to 4, see
+          # prepare-v8-coverage.mjs) take this limit as their own, so 5 × 2048 MB = 10 GB stays
+          # inside the runner's 16 GB and a runaway fold dies with a heap error instead of
+          # pushing the runner into swap; 8192 MB allowed 40 GB. Measured on the 2,377 raw
+          # inputs (5.3 GB) of a real shard (run 46467552325, shard 15/16): the fold's heap
+          # peaked at 322 MB and its resident set at 872 MB, one input at most 53 MB of heap.
+          NODE_OPTIONS: --max-old-space-size=2048
+        run: timeout --kill-after=30s 300 node scripts/ci/prepare-v8-coverage.mjs merge-shard coverage-shard-upload coverage-partial-upload "$TEST_SHARD" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_WORKSPACE"
       - name: Upload shard partial coverage
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
