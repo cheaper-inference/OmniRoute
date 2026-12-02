@@ -120,9 +120,39 @@ export function installedCliArgs(prefix, args, name = "omniroute") {
   return [process.execPath, [path.join(packageRootFor(prefix), "bin", module), ...args]];
 }
 
+function sqliteStartupMarker(driver) {
+  return driver === "sql.js" ? SQLJS_STARTUP_MARKER : "[DB] Driver: better-sqlite3 | file:";
+}
+
 export function sqliteBootFailure(startupOutput, driver) {
-  const marker = driver === "sql.js" ? SQLJS_STARTUP_MARKER : "[DB] Driver: better-sqlite3 | file:";
-  return startupOutput.includes(marker) ? null : `server output did not confirm ${driver} startup`;
+  return startupOutput.includes(sqliteStartupMarker(driver))
+    ? null
+    : `server output did not confirm ${driver} startup`;
+}
+
+/**
+ * Watches the whole server output for the driver's startup line. A bounded error tail is not
+ * enough: the line is printed early in the boot and later output pushes it out of the tail.
+ */
+export function createStartupEvidence(driver) {
+  const marker = sqliteStartupMarker(driver);
+  let carry = "";
+  let seen = false;
+  return {
+    push(chunk) {
+      if (seen) return;
+      const text = carry + String(chunk);
+      if (text.includes(marker)) {
+        seen = true;
+        carry = "";
+        return;
+      }
+      carry = text.slice(-(marker.length - 1));
+    },
+    failure() {
+      return seen ? null : `server output did not confirm ${driver} startup`;
+    },
+  };
 }
 
 export async function verifyTarballDigest(tarball, expected) {

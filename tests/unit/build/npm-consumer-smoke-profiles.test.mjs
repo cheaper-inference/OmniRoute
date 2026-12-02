@@ -266,3 +266,33 @@ test("publication uses the same checksummed tarball after explicit builds and co
   assert.deepEqual(jobs["stage-npm"].needs, ["publish", "validate-npm-install"]);
   assert.deepEqual(jobs["publish-github-packages"].needs, ["publish", "validate-npm-install"]);
 });
+
+test("startup evidence keeps the native driver line after the output scrolls past it", () => {
+  const evidence = smoke.createStartupEvidence("better-sqlite3");
+  evidence.push("[DB] Driver: better-sqlite3 | file: /tmp/a/storage.sqlite\n");
+  // The install-upgrade boot keeps only the last 80 chunks for its error tail.
+  for (let i = 0; i < 500; i++) evidence.push(`[STARTUP] line ${i}\n`);
+  assert.equal(evidence.failure(), null);
+});
+
+test("startup evidence finds a driver line split across two output chunks", () => {
+  const evidence = smoke.createStartupEvidence("better-sqlite3");
+  evidence.push("noise\n[DB] Driver: better-sq");
+  evidence.push("lite3 | file: /tmp/a/storage.sqlite\n");
+  assert.equal(evidence.failure(), null);
+});
+
+test("startup evidence still fails when the native driver never booted", () => {
+  const evidence = smoke.createStartupEvidence("better-sqlite3");
+  evidence.push("[DB] Driver: sql.js | file: /tmp/a/storage.sqlite\n");
+  assert.equal(evidence.failure(), "server output did not confirm better-sqlite3 startup");
+});
+
+test("check-install-upgrade judges native SQLite from the whole boot, not the error tail", () => {
+  const source = readFileSync(
+    new URL("../../../scripts/check/check-install-upgrade.mjs", import.meta.url),
+    "utf8"
+  );
+  assert.match(source, /createStartupEvidence\("better-sqlite3"\)/);
+  assert.doesNotMatch(source, /sqliteBootFailure\(tail\.join\(""\)/);
+});
