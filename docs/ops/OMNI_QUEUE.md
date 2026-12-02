@@ -2078,7 +2078,8 @@ links are stored in `stack`, in order.
   link below lands, because it was tested on top of that link: then it becomes the candidate in
   flight, and the next tick classifies its red as any red candidate's (re-run, infrastructure
   retry, base check, bisection), with no new run of its batch. When the link below leaves instead,
-  the red link leaves with the chain: its red says nothing new about its PRs.
+  the red link is abandoned with the chain (its runs still going are cancelled): its red says
+  nothing new about its PRs.
 - A candidate in flight that leaves without landing (red, recomposed, parked, base check) abandons
   the whole chain, with two readings of a green first link above it:
   - The candidate in flight failed on infrastructure (`infra-retry`, or no verdict in time) and the

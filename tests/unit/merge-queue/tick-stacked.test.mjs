@@ -665,3 +665,68 @@ test("inFlightSnapshot batch with K = 2: a tick that cannot grow the chain reads
   assert.deepEqual(pulled(lone), [1, 2], "the next landing reads the rest, as with K = 1");
   assert.equal(state.stack, undefined);
 });
+
+// ──────────────── review follow-ups ────────────────
+
+test("a red link whose run still goes on is cancelled when the chain leaves: its jobs do not run to the end for nothing", async () => {
+  const h = await queued(range(1, 4), [1], { stacked: 2 });
+  const { links } = await chained(h);
+  h.ranShas = new Set([links[0].candidateSha, links[1].candidateSha]);
+  // link 2 turns red at its first failed job while its other jobs still run
+  h.runCi(links[1].candidateSha, { concluded: false });
+  let state = await step(h);
+  assert.deepEqual(
+    state.stack.map((l) => [l.batchId, l.status]),
+    [[links[1].batchId, "red"]]
+  );
+  h.runCi(links[0].candidateSha); // link 1 is red on its PRs: bisected, the chain leaves
+  state = await step(h, { ci: false });
+  assert.equal(state.stack, undefined);
+  assert.ok(
+    (state.abandoned ?? []).some((a) => a.batchId === links[1].batchId),
+    "the red link is abandoned like a link still testing"
+  );
+  await step(h, { ci: false }); // the next tick cancels the runs of what was abandoned
+  assert.equal(h.writesOf("cancelWorkflowRun").length, 1, "the red link's run is cancelled");
+});
+
+test("the infra retry below went green and waits at the landing stage: the green link above does not replace it", async () => {
+  const h = await queued(range(1, 4), [], { stacked: 2 });
+  const { links } = await chained(h);
+  h.ranShas = new Set([links[0].candidateSha, links[1].candidateSha]);
+  h.runCi(links[0].candidateSha, { infra: true });
+  let state = await step(h); // infra: a retry of the same SHA
+  assert.equal(state.inFlight.attempts, 1);
+  const retry = state.inFlight.batchId;
+  // the retry and the link above report green in the same tick; the push is refused once
+  h.runCi(links[0].candidateSha);
+  h.runCi(links[1].candidateSha);
+  const landMergeFf = h.modules.land.landMergeFf;
+  let refusals = 1;
+  h.modules.land.landMergeFf = (input) => {
+    if (!refusals) return landMergeFf(input);
+    refusals -= 1;
+    h.calls.push({ name: "landMergeFf", args: [input] });
+    const detail =
+      `remote: GH013: Repository rule violations found for refs/heads/${BASE}. | ` +
+      'remote: - Required status check "omni-queue/land-other" is expected.';
+    return { ok: false, reason: "rejected", merged: [], detail };
+  };
+  state = await step(h);
+  assert.equal(state.inFlight.batchId, retry, "the retry stays the candidate in flight");
+  assert.equal(state.inFlight.stage, "landing");
+  assert.deepEqual(
+    state.stack.map((l) => [l.batchId, l.status]),
+    [[links[1].batchId, "green"]]
+  );
+  state = await drain(h);
+  assert.deepEqual(
+    h.world.lands.filter((l) => l.prs).map((l) => [l.candidateSha, l.prs]),
+    [
+      [links[0].candidateSha, [1, 2]],
+      [links[1].candidateSha, [3, 4]],
+    ],
+    "the retry lands, then the link above"
+  );
+  assert.deepEqual(merged(h), range(1, 4));
+});

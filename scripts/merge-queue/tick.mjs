@@ -4724,9 +4724,11 @@ class Tick {
       if (verdict.verdict === "pending") continue;
       if (verdict.verdict === "green") {
         link.status = "green";
-        // attempts > 0: the candidate below is an infrastructure retry (infraPath).
-        if (i === 0 && this.s.inFlight.attempts > 0) {
-          return this.landOverInfra(this.s.inFlight, link, "its retry after an infra failure");
+        // attempts > 0: the candidate below is an infrastructure retry (infraPath), still under
+        // test (a retry already green and at the landing stage lands on its own).
+        const f = this.s.inFlight;
+        if (i === 0 && f.attempts > 0 && f.stage === "testing" && this.greenLinkAbove(f)) {
+          return this.landOverInfra(f, link, "its retry after an infra failure");
         }
         continue;
       }
@@ -4788,11 +4790,15 @@ class Tick {
     );
   }
 
-  /** Links `from` and above leave the chain; a link still testing is abandoned (decision 14). */
+  /**
+   * Links `from` and above leave the chain; a link still testing, or red (it turns red at its first
+   * failed job while others may still run), is abandoned (decision 14: its runs are cancelled by
+   * the next tick; cancelling a finished run is a no-op).
+   */
   abandonStack(why, from) {
     const stack = this.s.stack;
     for (const link of stack.slice(from)) {
-      if (link.status === "testing") this.abandonCandidate(link, why);
+      if (link.status === "testing" || link.status === "red") this.abandonCandidate(link, why);
       else this.note(`${link.batchId} leaves the chain: ${why}`);
     }
     const kept = stack.slice(0, from);
