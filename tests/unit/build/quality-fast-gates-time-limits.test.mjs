@@ -6,11 +6,10 @@
 // 360-minute default, and a stuck candidate costs the merge queue its whole checksTimeoutMinutes.
 //
 // Two guarantees are pinned here:
-//   1. the job has a `timeout-minutes` that leaves room for its longest legitimate run (a TIA
-//      subset that selects nearly the whole unit suite runs unsharded in this job: 92.5 min
-//      measured; the merge queue's base check runs its suite in the base-check-unit shards since
-//      2026-11-21, see quality-base-check-unit-shards.test.mjs) and stays below the queue's own
-//      per-candidate limit;
+//   1. the job has a `timeout-minutes` that leaves room for its longest legitimate run and stays
+//      below the queue's own per-candidate limit (the limit was sized for a TIA subset of nearly
+//      the whole unit suite, 92.5 min; that subset runs in the tia-shadow job since C4, and the
+//      limit stays until fast-gates is measured on omni-queue candidates);
 //   2. every `npm run` of the gates step goes through `run_gate` (a per-gate wall-clock limit,
 //      one retry after a timeout), and the step still counts failures the way it did: the step is
 //      EXECUTED with a fake npm and the limits shortened, not string-matched.
@@ -31,8 +30,8 @@ const job = workflow.jobs["fast-gates"];
 const GATES_STEP = "Quality gates (all, non-fail-fast)";
 const step = job.steps.find((s) => s.name === GATES_STEP);
 
-// The longest legitimate run of this job: a TIA subset of 6,014 test files on a pull request
-// (run 44909506327, 92.5 min, 2026-11-21). The base check no longer runs here.
+// The longest run the limit was sized for: a TIA subset of 6,014 test files on a pull request
+// (run 44909506327, 92.5 min, 2026-11-21), in this job until C4 moved it to tia-shadow.
 const LONGEST_RUN_MINUTES = 93;
 const FLOOR_MINUTES = 120;
 

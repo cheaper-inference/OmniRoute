@@ -13,7 +13,8 @@
     "cancelled": "Đã hủy.",
     "jsonOpt": "Xuất dưới dạng JSON",
     "yesOpt": "Bỏ qua xác nhận",
-    "positiveIntegerRequired": "Giới hạn phải là số nguyên dương."
+    "positiveIntegerRequired": "Giới hạn phải là số nguyên dương.",
+    "starHint": "★ OmniRoute là miễn phí. Nếu nó hữu ích, một ngôi sao sẽ giúp người khác tìm thấy nó: {url}"
   },
   "setup": {
     "title": "Thiết lập OmniRoute",

@@ -13,7 +13,8 @@
     "cancelled": "Bekor qilindi.",
     "jsonOpt": "JSON formatida chiqarish",
     "yesOpt": "Tasdiqlash so‘rovini o‘tkazib yuborish",
-    "positiveIntegerRequired": "Limit musbat butun son boʻlishi kerak."
+    "positiveIntegerRequired": "Limit musbat butun son boʻlishi kerak.",
+    "starHint": "★ OmniRoute bepul. Agar u yordam bergan bo'lsa, yulduz boshqalarga uni topishga yordam beradi: {url}"
   },
   "setup": {
     "title": "OmniRoute sozlamalari",

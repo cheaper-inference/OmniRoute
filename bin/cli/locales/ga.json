@@ -13,7 +13,8 @@
     "cancelled": "Cealaithe.",
     "jsonOpt": "Aschur mar JSON",
     "yesOpt": "Scipeáil an契ordheimhniú",
-    "positiveIntegerRequired": "Ní mór teorainn a bheith ina slánuimhir dhearfach."
+    "positiveIntegerRequired": "Ní mór teorainn a bheith ina slánuimhir dhearfach.",
+    "starHint": "Tá ★ OmniRoute saor in aisce. Má chabhraigh sé, cuidíonn réalta le daoine eile é a fháil: {url}"
   },
   "setup": {
     "title": "Socrú OmniRoute",

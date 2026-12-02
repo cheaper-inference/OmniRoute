@@ -293,7 +293,7 @@ test("the live table differs from the hand-maintained table only in the recorded
     );
   const oldRows = cellsByProvider(current);
   const newRows = cellsByProvider(rendered);
-  assert.equal(oldRows.size, 62);
+  assert.equal(oldRows.size, 66);
   const ids = [...new Set([...oldRows.keys(), ...newRows.keys()])];
   const differences = Object.fromEntries(
     ids.flatMap((id) => {
@@ -305,16 +305,8 @@ test("the live table differs from the hand-maintained table only in the recorded
   assert.deepEqual(differences, {
     "glm-cn": { before: ["uncapped", "uncapped\\*", "20M", "ok", "4"], after: undefined },
     aion: {
-      before: ["uncapped", "uncapped\\*", "—", "ok", "4"],
+      before: ["uncapped", "behind a card check", "—", "ok", "4"],
       after: ["recurring", "behind a card check", "—", "ok", "6"],
-    },
-    onomeo: {
-      before: ["uncapped", "uncapped\\*", "—", "caution", "2"],
-      after: ["recurring", "~3.5M", "—", "caution", "6"],
-    },
-    requesty: {
-      before: ["uncapped", "uncapped\\*", "—", "caution", "2"],
-      after: ["recurring", "~4.8M", "—", "caution", "5"],
     },
     doubao: {
       before: ["signup credit", "—", "15M", "ambiguous", "1"],
@@ -340,12 +332,6 @@ test("the live table differs from the hand-maintained table only in the recorded
       before: ["signup credit", "—", "—", "caution", "16"],
       after: ["signup credit", "—", "—", "caution", "5"],
     },
-    uncloseai: { before: ["keyless", "—", "—", "caution", "1"], after: undefined },
-    "zylo-api": { before: undefined, after: ["recurring", "~6M", "—", "caution", "10"] },
-    routeway: { before: undefined, after: ["recurring", "~4.8M", "—", "caution", "7"] },
-    gitlawb: { before: undefined, after: ["recurring", "~3.6M", "—", "ok", "1"] },
-    dgrid: { before: undefined, after: ["recurring", "~2.4M", "—", "caution", "1"] },
-    "naga-ac": { before: undefined, after: ["recurring", "~2.4M", "—", "caution", "13"] },
     kenari: { before: undefined, after: ["recurring", "~1.2M", "—", "caution", "15"] },
     "meganova-ai": { before: undefined, after: ["recurring", "~1.2M", "—", "caution", "8"] },
     "free-ai": { before: undefined, after: ["recurring", "~800K", "—", "ok", "10"] },
