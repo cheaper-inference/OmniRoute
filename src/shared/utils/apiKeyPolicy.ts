@@ -10,6 +10,8 @@
 
 import { extractApiKey } from "@/sse/services/auth";
 import { resolveClientApiKey } from "@/sse/services/clientApiKeyResolver";
+import { admitEndUserKey } from "@/lib/usage/verifiedEndUser";
+import { resolveNoLogEnabled } from "@omniroute/open-sse/handlers/chatCore/headers.ts";
 import { getApiKeyMetadata, isModelAllowedForKey, getApiKeyById } from "@/lib/db/apiKeys";
 import {
   getApiKeySelfServiceSettings,
@@ -1269,5 +1271,6 @@ export async function enforceApiKeyPolicy(
   const limitRejection = await runLimitValidators(context, options);
   if (limitRejection) return { apiKey, apiKeyInfo, rejection: limitRejection };
 
+  if (!resolveNoLogEnabled(apiKeyInfo, request.headers)) admitEndUserKey(apiKeyInfo.id);
   return { apiKey, apiKeyInfo, rejection: null };
 }

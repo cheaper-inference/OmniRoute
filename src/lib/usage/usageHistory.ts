@@ -47,6 +47,7 @@ import {
   type UsageWriteOptions,
 } from "./usageWriteRetry";
 import { getCallLogApiKeyContext, type CallLogApiKeyContext } from "./callLogApiKeyContext";
+import { getVerifiedEndUserId } from "./verifiedEndUser";
 
 export type PendingRequestMetadata = {
   clientEndpoint?: string | null;
@@ -965,12 +966,14 @@ function observeMediaUsage(entry: UsageEntry, mediaWrites: CallLogApiKeyContext[
 function resolveUsageAttribution(entry: UsageEntry) {
   const apiKeyContext = getCallLogApiKeyContext();
   const mediaWrites = apiKeyContext?.mediaWrites;
+  const apiKeyId = entry.apiKeyId || apiKeyContext?.apiKeyId || null;
   observeMediaUsage(entry, mediaWrites);
   return {
     ...entry,
     timestamp: entry.timestamp || new Date().toISOString(),
-    apiKeyId: entry.apiKeyId || apiKeyContext?.apiKeyId || null,
+    apiKeyId,
     apiKeyName: entry.apiKeyName || apiKeyContext?.apiKeyName || null,
+    endUserId: getVerifiedEndUserId(apiKeyId),
     connectionId: entry.connectionId ?? (mediaWrites ? apiKeyContext?.connectionId : undefined),
   };
 }
