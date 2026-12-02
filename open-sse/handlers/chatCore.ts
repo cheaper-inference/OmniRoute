@@ -113,6 +113,7 @@ import { resolveOmniGlyphTransport } from "../services/compression/imageTranspor
 import { usesClaudeBridge } from "./chatCore/agentRouterProtocol.ts";
 import { normalizeUpstreamRequestParams } from "./chatCore/upstreamRequestParams.ts";
 import { injectSystemPromptPreTranslation } from "../services/systemPrompt.ts";
+import { explicitClientOutputLimit } from "../services/streamLengthContinuation.ts";
 import { takeUpstreamOnlyMarker } from "../services/combo/requestPersistence.ts";
 import { applyCustomSystemPrompt } from "./chatCore/customSystemPrompt.ts";
 import { applyProviderSystemTransforms } from "../services/systemTransforms.ts";
@@ -1749,14 +1750,13 @@ async function handleChatCoreInner({
         }
       }
       const compressionInputBody = body as Record<string, unknown>;
-      // Adaptive context-budget (Sub-project C): model context window + request max_tokens drive
-      // the budget target. getTokenLimit is already imported; provider/effectiveModel resolved above.
+      // Adaptive context-budget (Sub-project C): model context window + the client's output
+      // limit drive the budget target. getTokenLimit is already imported; provider/effectiveModel
+      // resolved above. The limit is read under every wire name (`max_tokens`,
+      // `max_completion_tokens`, `max_output_tokens`) — see explicitClientOutputLimit.
       const adaptiveModelContextLimit =
         provider && effectiveModel ? getTokenLimit(provider, effectiveModel) : null;
-      const requestMaxTokens =
-        typeof (compressionInputBody as Record<string, unknown>)?.max_tokens === "number"
-          ? ((compressionInputBody as Record<string, unknown>).max_tokens as number)
-          : null;
+      const requestMaxTokens = explicitClientOutputLimit(compressionInputBody);
       let adaptiveTelemetry:
         import("../services/compression/adaptiveCompression/types.ts").AdaptiveTelemetry | null =
         null;
