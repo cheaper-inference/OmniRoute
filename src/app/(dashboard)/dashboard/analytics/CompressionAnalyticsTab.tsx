@@ -17,6 +17,7 @@ import { useProviderNodeMap, resolveProviderName } from "@/lib/display/useProvid
 import SegmentedControl from "@/shared/components/SegmentedControl";
 import Card from "@/shared/components/Card";
 import Icon from "@/shared/components/Icon";
+import ContextTokenChart from "./ContextTokenChart";
 
 interface CompressionAnalyticsSummary {
   totalRequests: number;
@@ -249,6 +250,8 @@ export default function CompressionAnalyticsTab() {
           sub={t("compressionAnalyticsValidationRestores")}
         />
       </StatRow>
+
+      <ContextTokenChart />
 
       {stats.realUsage.requestsWithReceipts > 0 && (
         <Card className="p-5">
