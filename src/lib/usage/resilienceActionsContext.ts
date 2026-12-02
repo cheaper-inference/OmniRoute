@@ -20,6 +20,8 @@ export type ResilienceActionsPartial = {
   continued?: number;
   buffered?: "retry" | "pass";
   resumed?: boolean;
+  /** Provider rate-limit subcode class (iid 271), e.g. "account-concurrency". Last note wins. */
+  rateLimitClass?: string;
 };
 
 export type ResilienceActionsAccumulator = {
@@ -32,6 +34,7 @@ export type ResilienceActionsAccumulator = {
   continued: number;
   buffered: "retry" | "pass" | null;
   resumed: boolean;
+  rateLimitClass: string | null;
   /** Notes dropped once NOTE_CAP is hit (anti-bloat accounting). */
   droppedNotes: number;
 };
@@ -52,6 +55,7 @@ function freshAccumulator(): ResilienceActionsAccumulator {
     continued: 0,
     buffered: null,
     resumed: false,
+    rateLimitClass: null,
     droppedNotes: 0,
   };
 }
@@ -101,6 +105,8 @@ export function noteResilienceAction(partial: ResilienceActionsPartial): void {
     store.continued = addFiniteCount(store.continued, partial.continued);
     if (isValidBuffered(partial.buffered)) store.buffered = partial.buffered;
     if (partial.resumed === true) store.resumed = true;
+    if (typeof partial.rateLimitClass === "string" && partial.rateLimitClass)
+      store.rateLimitClass = partial.rateLimitClass;
   } catch {
     /* resilience notes are best-effort; never break the request path */
   }
@@ -116,6 +122,7 @@ export type ResilienceActionsSnapshot = {
   continued?: number;
   buffered?: "retry" | "pass";
   resumed?: true;
+  rate_limit_class?: string;
   dropped_notes?: number;
 };
 
@@ -130,6 +137,7 @@ function snapshotStore(store: ResilienceActionsAccumulator): ResilienceActionsSn
   if (store.continued > 0) snapshot.continued = store.continued;
   if (store.buffered !== null) snapshot.buffered = store.buffered;
   if (store.resumed) snapshot.resumed = true;
+  if (store.rateLimitClass !== null) snapshot.rate_limit_class = store.rateLimitClass;
   if (store.droppedNotes > 0) snapshot.dropped_notes = store.droppedNotes;
   return snapshot;
 }

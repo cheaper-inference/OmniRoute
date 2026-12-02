@@ -6,6 +6,7 @@
  * @internal — not part of the public combo.ts barrel.
  */
 import { cloneForQuality } from "./preContentTransportFailure.ts";
+import { noteResilienceAction } from "@/lib/usage/resilienceActionsContext.ts";
 import {
   checkFallbackError,
   classifyLockoutReason,
@@ -982,6 +983,19 @@ export async function executeTargetAttempt(
       await resolveComboDailyReset(provider)
     );
     const { cooldownMs } = fallbackResult;
+    // iid 271: surface the provider rate-limit subcode class on the call log, and raise a
+    // greppable alert for a spend-cap refusal (the account stays parked for a day).
+    if (fallbackResult.rateLimitClass) {
+      noteResilienceAction({ rateLimitClass: fallbackResult.rateLimitClass });
+      if (fallbackResult.haltRetry) {
+        deps.log.warn("RATE_LIMIT_SUBCODE", `spend cap reached on ${modelStr} — retries halted, connection parked`, {
+          provider,
+          connectionId: target.connectionId ?? null,
+          code: structuredError?.code ?? null,
+          cooldownMs,
+        });
+      }
+    }
     const targetFailure = applyComboTargetExhaustion(target, {
       result,
       fallbackResult,
