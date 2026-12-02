@@ -195,11 +195,12 @@ dispatch and merge groups. PRs use path-filtered fast checks. The permanently
 disabled duplicate build was removed; the real build/package/boot checks remain in CI.
 The unit suite and vitest run only in CI (`Unit Tests (N/16)` and `Vitest`).
 
-| Job                                              | Scope                                                                                                                                   | Blocking             |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| `Docs Gates (fast-path)`                         | Docs/code PRs; API docs refs and docs-all                                                                                               | Yes                  |
-| `Fast Quality Gates`                             | Code PRs; the static checks no ci.yml job runs, new-code ratchets, TS7 ratchet, impacted unit tests, forgotten sibling tests (advisory) |
-| `Merge integrity (changelog + generated skills)` | Non-draft PRs; changelog and generated skill sync                                                                                       | Yes, including forks |
+| Job                                              | Scope                                                                                                              | Blocking             |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ | -------------------- |
+| `Docs Gates (fast-path)`                         | Docs/code PRs; API docs refs and docs-all                                                                          | Yes                  |
+| `Fast Quality Gates`                             | Code PRs; the static checks no ci.yml job runs, new-code ratchets, TS7 ratchet, forgotten sibling tests (advisory) | Yes                  |
+| `Impacted unit tests (TIA shadow)`               | Code PRs; the unit tests the change impacts, as evidence for #8084 (outside `Gate / Quality`)                      | No                   |
+| `Merge integrity (changelog + generated skills)` | Non-draft PRs; changelog and generated skill sync                                                                  | Yes, including forks |
 
 #### Forgotten sibling tests report
 

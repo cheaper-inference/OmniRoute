@@ -13,7 +13,8 @@
     "cancelled": "Отменено.",
     "jsonOpt": "Изход като JSON",
     "yesOpt": "Пропускане на потвърждение",
-    "positiveIntegerRequired": "Ограничението трябва да е положително цяло число."
+    "positiveIntegerRequired": "Ограничението трябва да е положително цяло число.",
+    "starHint": "★ OmniRoute е безплатен. If it helped, a star helps others find it: {url}"
   },
   "setup": {
     "title": "Настройка на OmniRoute",

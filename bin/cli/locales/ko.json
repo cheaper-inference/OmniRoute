@@ -13,7 +13,8 @@
     "cancelled": "취소되었습니다.",
     "jsonOpt": "JSON으로 출력",
     "yesOpt": "확인 건너뛰기",
-    "positiveIntegerRequired": "한도는 양의 정수여야 합니다."
+    "positiveIntegerRequired": "한도는 양의 정수여야 합니다.",
+    "starHint": "★ OmniRoute 는 무료입니다. 도움이 되었다면 별표를 통해 다른 사람들이 별표를 찾을 수 있도록 돕습니다: {url}"
   },
   "setup": {
     "title": "OmniRoute 설정",

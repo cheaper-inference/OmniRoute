@@ -13,7 +13,8 @@
     "cancelled": "રદ કરવામાં આવ્યું.",
     "jsonOpt": "JSON તરીકે આઉટપુટ કરો",
     "yesOpt": "પુષ્ટિકરણ પ્રોમ્પ્ટ છોડો",
-    "positiveIntegerRequired": "મર્યાદા સકારાત્મક પૂર્ણાંક હોવી જોઈએ."
+    "positiveIntegerRequired": "મર્યાદા સકારાત્મક પૂર્ણાંક હોવી જોઈએ.",
+    "starHint": "★ OmniRoute મફત છે. જો તે મદદ કરે છે, તો સ્ટાર અન્ય લોકોને તે શોધવામાં મદદ કરે છે: {url}"
   },
   "setup": {
     "title": "OmniRoute સેટઅપ",

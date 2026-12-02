@@ -13,7 +13,8 @@
     "cancelled": "ተሰርዟል።",
     "jsonOpt": "ውጤቱን እንደ JSON አቅርብ",
     "yesOpt": "የማረጋገጫ ጥያቄውን ዝለል",
-    "positiveIntegerRequired": "ገደቡ አዎንታዊ ኢንቲጀር መሆን አለበት።"
+    "positiveIntegerRequired": "ገደቡ አዎንታዊ ኢንቲጀር መሆን አለበት።",
+    "starHint": "★ OmniRoute ነፃ ነው። ከረዳው፣ ኮከብ ሌሎች እንዲያገኟቸው ይረዳል {url}"
   },
   "setup": {
     "title": "የOmniRoute ማዋቀር",

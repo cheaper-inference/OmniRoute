@@ -13,7 +13,8 @@
     "cancelled": "Annullato.",
     "jsonOpt": "Output come JSON",
     "yesOpt": "Salta la conferma",
-    "positiveIntegerRequired": "Il limite deve essere un numero intero positivo."
+    "positiveIntegerRequired": "Il limite deve essere un numero intero positivo.",
+    "starHint": "★ OmniRoute è gratuito. Se ha aiutato, una stella aiuta gli altri a trovarlo: {url}"
   },
   "setup": {
     "title": "Configurazione di OmniRoute",

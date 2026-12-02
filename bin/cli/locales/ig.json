@@ -13,7 +13,8 @@
     "cancelled": "Akagbuola.",
     "jsonOpt": "Wepụta dị ka JSON",
     "yesOpt": "Mafee ajụjụ nkwenye",
-    "positiveIntegerRequired": "Oke ga-abụrịrị ọnụọgụ zuru ezu karịrị efu."
+    "positiveIntegerRequired": "Oke ga-abụrịrị ọnụọgụ zuru ezu karịrị efu.",
+    "starHint": "★ OmniRoute bụ n'efu. Ọ bụrụ na o nyere aka, kpakpando na-enyere ndị ọzọ aka ịchọta ya: {url}"
   },
   "setup": {
     "title": "Ntọala OmniRoute",

@@ -13,7 +13,8 @@
     "cancelled": "Zrušené.",
     "jsonOpt": "Výstup ako JSON",
     "yesOpt": "Preskočiť potvrdenie",
-    "positiveIntegerRequired": "Limit musí byť kladné celé číslo."
+    "positiveIntegerRequired": "Limit musí byť kladné celé číslo.",
+    "starHint": "★ OmniRoute je zadarmo. Ak to pomohlo, hviezda pomáha ostatným nájsť to: {url}"
   },
   "setup": {
     "title": "Nastavenie OmniRoute",
