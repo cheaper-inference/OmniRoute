@@ -240,7 +240,7 @@ test("provider table orders all six groups by exact balances and breaks ties by 
   );
 });
 
-test("the live catalog publishes 69 provider rows, 19 public pools and matching signup credits", async () => {
+test("the live catalog publishes 60 provider rows, 19 public pools and matching signup credits", async () => {
   const { fmtTokens } = await import("../../scripts/docs/gen-readme-free-tier-budget.mjs");
   for (const tokens of [
     500, 800_000, 999_499, 999_500, 1_440_000, 9_999_999, 22_700_000, 999_600_000, 1.62e9,
@@ -250,7 +250,7 @@ test("the live catalog publishes 69 provider rows, 19 public pools and matching 
   const { rows, budget, byId } = build();
   const poolIds = new Set(budget.pools.map(({ provider }: { provider: string }) => provider));
   const tildeRows = rows.filter(({ realTokensPerMonth }) => realTokensPerMonth.startsWith("~"));
-  assert.equal(rows.length, 69);
+  assert.equal(rows.length, 60);
   assert.equal(tildeRows.length, 19);
   for (const id of ["zylo-api", "requesty", "routeway", "gitlawb", "onomeo", "dgrid", "naga-ac"]) {
     assert.ok(byId.get(id)?.realTokensPerMonth.startsWith("~"), id);
@@ -303,6 +303,7 @@ test("the live table differs from the hand-maintained table only in the recorded
     })
   );
   assert.deepEqual(differences, {
+    "glm-cn": { before: ["uncapped", "uncapped\\*", "20M", "ok", "4"], after: undefined },
     aion: {
       before: ["uncapped", "uncapped\\*", "—", "ok", "4"],
       after: ["recurring", "behind a card check", "—", "ok", "6"],
@@ -314,6 +315,30 @@ test("the live table differs from the hand-maintained table only in the recorded
     requesty: {
       before: ["uncapped", "uncapped\\*", "—", "caution", "2"],
       after: ["recurring", "~4.8M", "—", "caution", "5"],
+    },
+    doubao: {
+      before: ["signup credit", "—", "15M", "ambiguous", "1"],
+      after: ["signup credit", "—", "—", "ambiguous", "3"],
+    },
+    longcat: { before: ["signup credit", "—", "10M", "caution", "1"], after: undefined },
+    deepseek: { before: ["signup credit", "—", "5M", "ok", "2"], after: undefined },
+    hyperbolic: { before: ["signup credit", "—", "5M", "ok", "8"], after: undefined },
+    nscale: { before: ["signup credit", "—", "5M", "caution", "6"], after: undefined },
+    deepinfra: { before: ["signup credit", "—", "1M", "caution", "22"], after: undefined },
+    qoder: {
+      before: ["signup credit", "—", "1M", "caution", "9"],
+      after: ["signup credit", "—", "—", "caution", "1"],
+    },
+    scaleway: {
+      before: ["signup credit", "—", "1M", "ok", "6"],
+      after: ["signup credit", "—", "—", "ok", "3"],
+    },
+    novita: { before: ["signup credit", "—", "500K", "caution", "1"], after: undefined },
+    fireworks: { before: ["signup credit", "—", "—", "avoid", "10"], after: undefined },
+    nebius: { before: ["signup credit", "—", "—", "caution", "1"], after: undefined },
+    vertex: {
+      before: ["signup credit", "—", "—", "caution", "16"],
+      after: ["signup credit", "—", "—", "caution", "5"],
     },
     uncloseai: { before: ["keyless", "—", "—", "caution", "1"], after: undefined },
     "zylo-api": { before: undefined, after: ["recurring", "~6M", "—", "caution", "10"] },
