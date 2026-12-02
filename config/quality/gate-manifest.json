@@ -514,6 +514,11 @@
       "disposition": "separately-invoked"
     },
     {
+      "name": "quality:free-wave-measure",
+      "command": "node --import tsx/esm scripts/quality/free-wave-measure.mjs",
+      "disposition": "separately-invoked"
+    },
+    {
       "name": "quality:gate",
       "command": "npm run quality:collect && npm run quality:ratchet -- --allow-missing",
       "disposition": "separately-invoked"
@@ -600,7 +605,7 @@
     },
     {
       "name": "test:coverage",
-      "command": "node scripts/dev/with-env.mjs DISABLE_SQLITE_AUTO_BACKUP=true NODE_OPTIONS=--max-old-space-size=8192 c8 --merge-async --output-dir coverage --exclude=tests/** --exclude=**/*.test.* --reporter=text-summary --reporter=html --reporter=json-summary --reporter=lcov --check-coverage --statements 60 --lines 60 --functions 60 --branches 60 npm run test:coverage:runner",
+      "command": "node -e \"require('node:fs').rmSync('coverage', { recursive: true, force: true })\" && node scripts/dev/with-env.mjs DISABLE_SQLITE_AUTO_BACKUP=true NODE_OPTIONS=--max-old-space-size=8192 c8 --merge-async --output-dir coverage --exclude=tests/** --exclude=**/*.test.* --reporter=text-summary --reporter=html --reporter=json-summary --reporter=lcov --check-coverage --statements 60 --lines 60 --functions 60 --branches 60 npm run test:coverage:runner",
       "disposition": "separately-invoked"
     },
     {

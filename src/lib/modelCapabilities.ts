@@ -35,6 +35,7 @@ import {
 import { getCustomModelVisionOverride, getSyncedAvailableModelVision } from "@/lib/db/models";
 import type { ModelCapabilityResolutionSnapshot } from "@/lib/modelCapabilityResolutionSnapshot";
 import { resolveAudioCapability, resolveVideoCapability } from "@/lib/modelCapabilityModalities";
+import { resolveAdvertisedModalities } from "@/lib/claudeDocumentPdf";
 import {
   describeLimitSources,
   pickContextWindow,
@@ -1189,20 +1190,15 @@ export function getResolvedModelCapabilities(
       : modalitiesInput.includes("file")
         ? true
         : null;
-  const supportsPdf =
-    textOnlyTransport ||
-    !ciTransportSupportsInput(resolved.provider ?? "", resolved.model ?? "", "pdf")
-      ? false
-      : inputDeclarations
-        ? inputDeclarations.includes("pdf") || inputDeclarations.includes("file")
-        : modalitiesInput.includes("pdf") || modalitiesInput.includes("application/pdf")
-          ? true
-          : supportsVision === true &&
-              ["openai", "claude", "anthropic", "gemini", "vertex"].includes(
-                resolved.provider ?? ""
-              )
-            ? true
-            : null;
+  const advertisedModalities = resolveAdvertisedModalities({
+    textOnlyTransport,
+    provider: resolved.provider,
+    model: resolved.model,
+    inputDeclarations,
+    modalitiesInput,
+    modalitiesOutput,
+    supportsVision,
+  });
 
   // #8250: when resolve promoted vision over a contradictory attachment=false,
   // expose attachment=true so catalog / Vision Bridge / clients see one verdict.
@@ -1237,7 +1233,7 @@ export function getResolvedModelCapabilities(
     supportsVision: effectiveSupportsVision,
     supportsAudio,
     supportsVideo,
-    supportsPdf,
+    supportsPdf: advertisedModalities.supportsPdf,
     supportsFiles,
     supportsMaxTokens: heuristicMaxTokens(lookupKey),
     attachment,
@@ -1258,16 +1254,8 @@ export function getResolvedModelCapabilities(
     knowledgeCutoff: synced?.knowledge_cutoff ?? null,
     releaseDate: synced?.release_date ?? null,
     lastUpdated: synced?.last_updated ?? null,
-    modalitiesInput: textOnlyTransport
-      ? ["text"]
-      : inputDeclarations
-        ? inputDeclarations.filter((kind) =>
-            ciTransportSupportsInput(resolved.provider ?? "", resolved.model ?? "", kind)
-          )
-        : modalitiesInput.filter((kind) =>
-            ciTransportSupportsInput(resolved.provider ?? "", resolved.model ?? "", kind)
-          ),
-    modalitiesOutput: textOnlyTransport ? ["text"] : modalitiesOutput,
+    modalitiesInput: advertisedModalities.input,
+    modalitiesOutput: advertisedModalities.output,
     interleavedField:
       synced?.interleaved_field ??
       (typeof registryModel?.interleavedField === "string" ? registryModel.interleavedField : null),

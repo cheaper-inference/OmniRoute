@@ -19,6 +19,7 @@ import {
   checkChain,
   createChainChecker,
   createRequestCounter,
+  defaultReadyDir,
   mergeTreeProbe,
   parseHolds,
   reviewOf,
@@ -198,6 +199,7 @@ async function setup(t, { sonar = {} } = {}) {
       fetch,
       outDir,
       counter,
+      readyDir: outDir,
       sleep: async () => {},
       ...extra,
     });
@@ -268,8 +270,8 @@ test("ready lists our own unlabeled PRs that could take the label, pinned to the
   const codeql = readyPull(fake, 14, { files: ["src/f10.ts"] });
   fake.addCheckRun(codeql.head.sha, {
     name: "CodeQL",
-    conclusion: "failure",
-    output: { title: "2 new alerts", summary: null, text: null },
+    conclusion: "neutral",
+    output: { title: "1 new alert including 1 medium severity", summary: null, text: null },
   });
   readyPull(fake, 15, { user: { login: "dependabot[bot]" } });
   readyPull(fake, 20, { gates: "failure" });
@@ -296,7 +298,10 @@ test("ready lists our own unlabeled PRs that could take the label, pinned to the
   assert.equal(by[12].agentSurface, true);
   assert.equal(by[15], undefined, "a bot is never ours, even on a branch of this repository");
   assert.deepEqual(by[14].sonar, { open: 3 });
-  assert.deepEqual(by[14].codeql, { state: "failure", title: "2 new alerts" });
+  assert.deepEqual(by[14].codeql, {
+    state: "neutral",
+    title: "1 new alert including 1 medium severity",
+  });
   assert.deepEqual(by[10].crosses, [14]);
   assert.deepEqual(list.held, [
     {
@@ -333,7 +338,14 @@ test("ready lists our own unlabeled PRs that could take the label, pinned to the
   );
   assert.match(md, /^2\. #11 .*needs protected-approved/m);
   assert.match(md, /^3\. #12 .*AGENT SURFACE/m);
-  assert.match(md, /^4\. #14 .*CodeQL failure: 2 new alerts; Sonar 3 open/m);
+  assert.match(
+    md,
+    /^4\. #14 .*CodeQL neutral: 1 new alert including 1 medium severity; Sonar 3 open/m
+  );
+  assert.match(
+    md,
+    /^Read 12 of 12 open PRs of release\/v3\.8\.55 at 2026-11-29T18:00:00\.000Z: complete\.$/m
+  );
   assert.match(md, /^## Held \(1\)$/m);
   assert.match(md, /^- #21 @ [0-9a-f]{12} feat: change 21: held by label hold$/m);
   assert.match(md, /^- #20 .*pr-checks-not-green/m);
@@ -430,6 +442,7 @@ test("ready keeps what it read when a page still times out, and fails only with 
     [1000, 1001]
   );
   assert.match(readMd(ctx.outDir), /\*\*Incomplete: GraphQL page 2 failed/);
+  assert.match(readMd(ctx.outDir), /^Read 25 of 40 open PRs of .*: INCOMPLETE\.$/m);
   assert.match(ctx.lines.err.join("\n"), /stopped early: GraphQL page 2 failed/);
 
   rmSync(listFile(ctx.outDir));
@@ -521,6 +534,79 @@ test("ready asks GitHub again for a mergeability it had not computed yet", async
   assert.deepEqual(why, { 11: ["conflicting"], 12: ["pr-checks-not-green", "mergeable-unknown"] });
   assert.equal(waits, 2);
   assert.ok(ctx.lines.out.includes("mergeability asked again: 2 PRs, 0 still unknown"));
+});
+
+test("ready holds a PR whose CodeQL is red, and approve refuses one unless the owner allows it", async (t) => {
+  const ctx = await setup(t);
+  readyPull(ctx.fake, 10);
+  const red = readyPull(ctx.fake, 11);
+  ctx.fake.addCheckRun(red.head.sha, {
+    name: "CodeQL",
+    conclusion: "failure",
+    output: { title: "1 new alert including 1 high severity", summary: null, text: null },
+  });
+  const severe = readyPull(ctx.fake, 12);
+  ctx.fake.addCheckRun(severe.head.sha, {
+    name: "CodeQL",
+    conclusion: "neutral",
+    output: { title: "1 new alert including 1 critical severity", summary: null, text: null },
+  });
+  const later = readyPull(ctx.fake, 13);
+  assert.equal(await ctx.run(["ready", "--base", BASE]), 0, ctx.lines.err.join("\n"));
+  const list = readList(ctx.outDir);
+  assert.deepEqual(
+    list.items.map((i) => i.number),
+    [10, 13]
+  );
+  assert.deepEqual(
+    list.held.map((p) => [p.number, p.heldBy]),
+    [
+      [11, "CodeQL: failure: 1 new alert including 1 high severity — needs the SecNovos session"],
+      [
+        12,
+        "CodeQL: neutral: 1 new alert including 1 critical severity — needs the SecNovos session",
+      ],
+    ]
+  );
+  // CodeQL turns red on #13 after the list: approve stops there, unless the owner allows it.
+  ctx.fake.addCheckRun(later.head.sha, { name: "CodeQL", conclusion: "failure" });
+  assert.equal(await ctx.run(["approve", "--list", listFile(ctx.outDir), "--only", "2"]), 1);
+  assert.match(
+    ctx.lines.err[0],
+    /stopped at #13: CodeQL: failure — needs the SecNovos session \(the owner's decision: --allow-codeql-red\)/
+  );
+  assert.deepEqual(labelPosts(ctx.fake), []);
+  assert.equal(
+    await ctx.run(["approve", "--list", listFile(ctx.outDir), "--only", "2", "--allow-codeql-red"]),
+    0
+  );
+  assert.deepEqual(labelPosts(ctx.fake), [`13:${config.label}`]);
+});
+
+test("the holds file is the central's _artifacts/omni-queue/ready/holds.txt, whatever --out says", async (t) => {
+  const ctx = await setup(t);
+  assert.equal(defaultReadyDir("/repo"), "/repo/_artifacts/omni-queue/ready");
+  readyPull(ctx.fake, 21262);
+  readyPull(ctx.fake, 21263);
+  writeFileSync(
+    join(ctx.outDir, "holds.txt"),
+    "#21262 segurada pela central até o teste kea-9624 ir de vermelho a verde\n"
+  );
+  const elsewhere = tempDir(t, "omni-queue-ready-out-");
+  assert.equal(await ctx.run(["ready", "--base", BASE, "--out", elsewhere]), 0);
+  const list = readList(elsewhere);
+  assert.deepEqual(
+    list.items.map((i) => i.number),
+    [21263]
+  );
+  assert.deepEqual(
+    list.held.map((p) => [p.number, p.heldBy]),
+    [[21262, "segurada pela central até o teste kea-9624 ir de vermelho a verde"]]
+  );
+  assert.match(
+    readMd(elsewhere),
+    /^- #21262 .*held by segurada pela central até o teste kea-9624 ir de vermelho a verde$/m
+  );
 });
 
 test("ready refuses to start below the quota floor and stops in the middle when it falls", async (t) => {

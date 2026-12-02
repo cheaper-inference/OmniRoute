@@ -80,6 +80,7 @@ import SearchProviderCard from "./components/SearchProviderCard";
 import NoAuthProviderControls from "./components/NoAuthProviderControls";
 import AnonymousFallbackToggle from "./components/AnonymousFallbackToggle";
 import ProviderRetryDelaySelect from "./components/ProviderRetryDelaySelect";
+import OpenRouterRoutingCard from "./components/OpenRouterRoutingCard";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
 // providerText used by UpstreamProxyCard (Phase 1t.7)
 
@@ -849,6 +850,7 @@ export default function ProviderDetailPageClient() {
           )}
         </Card>
       )}
+      {providerId === "openrouter" && <OpenRouterRoutingCard />}
       {isUpstreamProxyProvider && <UpstreamProxyCard t={t} />}
       {providerId === "fal-ai" && (
         <FalNativeGate
