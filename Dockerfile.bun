@@ -84,7 +84,7 @@ RUN bun run --quiet build
 # Debian trixie accumulates CVEs awaiting fixes. Wolfi republishes patched packages.
 # Copy Bun from base to keep the builder's pinned version on Wolfi's newer glibc.
 # Keep oven/bun's bun UID/GID 1000 so existing data volumes remain writable.
-FROM cgr.dev/chainguard/wolfi-base:latest@sha256:7974283557d272e72834dfae1a9a5b98b6bdfc90ecf88b352cf2778f15c5481d AS runtime-os
+FROM cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709 AS runtime-os
 WORKDIR /app
 RUN apk add --no-cache libsecret libstdc++ ca-certificates-bundle tzdata \
   && addgroup -g 1000 bun \
