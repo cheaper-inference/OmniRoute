@@ -265,7 +265,7 @@ RUN --mount=type=cache,id=s/92ca8a61-c1ba-421f-a389-d48ac7258c2d-next-cache,targ
 # entrypoint script, child_process.exec() and the npm-based installers need; unlike Alpine it
 # is glibc, which onnxruntime-node requires. Pinned by digest (Dependabot docker bumps it);
 # `apk add` then pulls the current, patched package set at build time.
-FROM cgr.dev/chainguard/wolfi-base:latest@sha256:7974283557d272e72834dfae1a9a5b98b6bdfc90ecf88b352cf2778f15c5481d AS runtime-os
+FROM cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709 AS runtime-os
 WORKDIR /app
 # Same `node` user and UID/GID 1000 as the Debian image, so an existing /app/data volume keeps
 # working after an upgrade. The Node floor (26.12.1) is the eMudhra root-store rule that
@@ -314,7 +314,7 @@ RUN mkdir -p /app/data /run/codex-appserver /home/node/.codex \
 # one-liners) does not pass `--env-file .env`, so without this default the
 # anonymous /v1 LLM proxy would be both keyless AND world-reachable on the
 # published container. This does NOT change the npm/CLI local-dev default
-# (`REQUIRE_API_KEY` stays `"false"` in featureFlagDefinitions.ts) — only the
+# (`REQUIRE_API_KEY` stays `"false"` in featureFlags/REQUIRE_API_KEY.ts) — only the
 # shipped deployment artifact's posture. docker-compose.yml is unaffected: it
 # loads the operator's own `.env` (env_file:) which overrides this ENV, and
 # already binds loopback-only by default (#12568). Override with
