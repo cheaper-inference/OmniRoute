@@ -716,6 +716,11 @@ export class CircuitBreakerOpenError extends Error {
 // ─── Registry ─────────────────────────────────────
 
 const MAX_REGISTRY_SIZE = 500;
+/**
+ * Size the registry is brought down to when an insert hits MAX_REGISTRY_SIZE. Evicting a batch
+ * (10% of the cap) lets one full scan pay for the next ~50 inserts instead of one.
+ */
+const EVICTION_LOW_WATER = Math.floor(MAX_REGISTRY_SIZE * 0.9);
 const registry = new Map<string, CircuitBreaker>();
 
 // A restore or import swaps the database file under live breakers. What they last wrote is no
@@ -762,6 +767,10 @@ if (typeof _registrySweep === "object" && "unref" in _registrySweep) {
  * to make room; never evict OPEN/HALF_OPEN breakers, since those carry meaningful state. A
  * CLOSED breaker with zero failures is behaviorally identical to a freshly-created one, so
  * evicting and lazily recreating it later changes nothing.
+ *
+ * Each eviction scans the whole registry (getStatus() on every breaker) and sorts the
+ * candidates, so it evicts down to EVICTION_LOW_WATER rather than freeing a single slot:
+ * otherwise every new name at the cap paid a full scan, O(n² log n) across n inserts.
  */
 function evictColdBreakersIfNeeded(): void {
   if (registry.size < MAX_REGISTRY_SIZE) return;
@@ -773,7 +782,7 @@ function evictColdBreakersIfNeeded(): void {
     }
   }
   candidates.sort((a, b) => a.lastFailureTime - b.lastFailureTime);
-  const target = registry.size - MAX_REGISTRY_SIZE + 1;
+  const target = registry.size - EVICTION_LOW_WATER + 1;
   for (let i = 0; i < candidates.length && i < target; i++) {
     registry.delete(candidates[i].name);
     try {
