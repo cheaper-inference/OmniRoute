@@ -240,7 +240,7 @@ test("provider table orders all six groups by exact balances and breaks ties by 
   );
 });
 
-test("the live catalog publishes 62 provider rows, 19 public pools and matching signup credits", async () => {
+test("the live catalog publishes 63 provider rows, 19 public pools and matching signup credits", async () => {
   const { fmtTokens } = await import("../../scripts/docs/gen-readme-free-tier-budget.mjs");
   for (const tokens of [
     500, 800_000, 999_499, 999_500, 1_440_000, 9_999_999, 22_700_000, 999_600_000, 1.62e9,
@@ -250,7 +250,8 @@ test("the live catalog publishes 62 provider rows, 19 public pools and matching 
   const { rows, budget, byId } = build();
   const poolIds = new Set(budget.pools.map(({ provider }: { provider: string }) => provider));
   const tildeRows = rows.filter(({ realTokensPerMonth }) => realTokensPerMonth.startsWith("~"));
-  assert.equal(rows.length, 62);
+  assert.equal(rows.length, 63);
+  assert.equal(budget.pools.length, 19);
   assert.equal(tildeRows.length, 19);
   for (const id of ["zylo-api", "requesty", "routeway", "gitlawb", "onomeo", "dgrid", "naga-ac"]) {
     assert.ok(byId.get(id)?.realTokensPerMonth.startsWith("~"), id);
@@ -303,6 +304,14 @@ test("the live table differs from the hand-maintained table only in the recorded
     })
   );
   assert.deepEqual(differences, {
+    "api-airforce": {
+      before: ["recurring", "~24M", "—", "caution", "5"],
+      after: ["recurring", "~24M", "—", "caution", "2"],
+    },
+    "cloudflare-ai": {
+      before: ["recurring", "~23M", "—", "caution", "8"],
+      after: ["recurring", "~23M", "—", "caution", "6"],
+    },
     xkiro: {
       before: ["recurring", "~15M", "—", "caution", "9"],
       after: ["recurring", "~15M", "—", "caution", "38"],
@@ -360,6 +369,10 @@ test("the live table differs from the hand-maintained table only in the recorded
     nara: {
       before: undefined,
       after: ["recurring", "behind a Telegram check", "—", "caution", "1"],
+    },
+    navy: {
+      before: undefined,
+      after: ["recurring", "behind a Discord check", "—", "caution", "5"],
     },
     byteplus: { before: undefined, after: ["signup credit", "—", "—", "caution", "14"] },
   });
