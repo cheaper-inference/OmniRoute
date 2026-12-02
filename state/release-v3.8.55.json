@@ -2,55 +2,7 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": {
-    "batchId": "b183",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b183-bc3ed8c906e9",
-    "candidateSha": "bc3ed8c906e9132731e8622f1781275992cc482c",
-    "baseSha": "bc96ebf6891f476e7452bad19a1e90d17879bc56",
-    "treeSha": "05c4d15f8da5085783baf82828f0ed3909c955fb",
-    "prs": [
-      {
-        "n": 21974,
-        "head": "7801e62804145dda6d5168731dd10bcd33d10110",
-        "title": "feat(docker): attach SBOM and provenance attestations to all four image variants",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T23:04:35Z"
-      },
-      {
-        "n": 21977,
-        "head": "4a48561b72b67800f0fe07b1931a4ba505c876fe",
-        "title": "fix(ci): make the merge queue and the coverage gate robust to lagging GitHub reads",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T23:04:43Z"
-      },
-      {
-        "n": 21751,
-        "head": "fbcd1193d7b35282d43277a11b16f802f6829fa1",
-        "title": "feat(quota): embeddable quota widget behind an origin allowlist",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T23:04:52Z"
-      },
-      {
-        "n": 21688,
-        "head": "81d1c8c7cd147f5b4fe0b1668de7e6b5f2a18b2c",
-        "title": "feat(checkin): opt-in daily credit check-in for CodeBuddy CN and Qoder",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T23:05:02Z"
-      },
-      {
-        "n": 21713,
-        "head": "34a682252e27f8361ff40e3c70b3686e2aa05a5b",
-        "title": "feat(radar): show the Radar screens by default while keeping sync opt-in",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T23:06:36Z"
-      }
-    ],
-    "stage": "testing",
-    "startedAt": "2026-12-02T23:18:00.483Z",
-    "attempts": 0,
-    "bisect": null
-  },
+  "inFlight": null,
   "baseChecks": [
     {
       "baseSha": "bc96ebf6891f476e7452bad19a1e90d17879bc56",
@@ -145,130 +97,15 @@
     }
   },
   "counters": {
-    "batchSeq": 183,
-    "ciRuns": 190,
+    "batchSeq": 186,
+    "ciRuns": 193,
     "landedPrs": 295,
     "landedBatches": 108,
-    "redBatches": 39,
-    "bisections": 11,
+    "redBatches": 40,
+    "bisections": 12,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-11-30T08:49:03.529Z",
-      "type": "landed",
-      "batchId": "b128",
-      "prs": [
-        21144,
-        20734,
-        21685
-      ],
-      "sha": "9c922b4f71dce01f47a63f91b83d80f16389f982",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46384824791"
-    },
-    {
-      "at": "2026-11-30T08:49:36.913Z",
-      "type": "batch-started",
-      "batchId": "b131",
-      "prs": [
-        21610
-      ],
-      "sha": "0fca7422c5612bf0a80e535da70209ba1af9d8e7",
-      "detail": "bisect of b127: 1 PR(s) on 9c922b4f71dc",
-      "labeledAt": {
-        "21610": "2026-11-29T17:30:56Z"
-      },
-      "kind": "segment",
-      "root": "b127",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46384824791"
-    },
-    {
-      "at": "2026-11-30T09:01:36.301Z",
-      "type": "checks-red",
-      "batchId": "b131",
-      "prs": [
-        21610
-      ],
-      "sha": "0fca7422c5612bf0a80e535da70209ba1af9d8e7",
-      "detail": "Lint; re-run skipped: deterministic failure in Lint",
-      "failedChecks": [
-        {
-          "name": "Lint",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "skipped-deterministic",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46386681943"
-    },
-    {
-      "at": "2026-11-30T09:01:39.497Z",
-      "type": "culprit-found",
-      "batchId": "b131",
-      "prs": [
-        21610
-      ],
-      "sha": "0fca7422c5612bf0a80e535da70209ba1af9d8e7",
-      "detail": "Lint",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46386681943"
-    },
-    {
-      "at": "2026-11-30T09:02:08.173Z",
-      "type": "batch-started",
-      "batchId": "b132",
-      "prs": [
-        20885,
-        21696,
-        21700,
-        21653,
-        21689,
-        21201
-      ],
-      "sha": "e010f1b8988e1c376bcadb96813c40afb0ed4d64",
-      "detail": "bisect of b127: 6 PR(s) on 9c922b4f71dc",
-      "labeledAt": {
-        "20885": "2026-11-29T18:13:36Z",
-        "21201": "2026-11-30T03:28:22Z",
-        "21653": "2026-11-29T23:13:47Z",
-        "21689": "2026-11-30T02:17:09Z",
-        "21696": "2026-11-29T19:17:42Z",
-        "21700": "2026-11-29T19:21:01Z"
-      },
-      "kind": "segment",
-      "root": "b127",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46386681943"
-    },
-    {
-      "at": "2026-11-30T09:18:40.092Z",
-      "type": "checks-red",
-      "batchId": "b132",
-      "prs": [
-        20885,
-        21696,
-        21700,
-        21653,
-        21689,
-        21201
-      ],
-      "sha": "e010f1b8988e1c376bcadb96813c40afb0ed4d64",
-      "detail": "Gate / Quality, Lint, Fast Quality Gates; re-run skipped: deterministic failure in Lint",
-      "failedChecks": [
-        {
-          "name": "Gate / Quality",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Lint",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Fast Quality Gates",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "skipped-deterministic",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46389248609",
-      "suspects": []
-    },
     {
       "at": "2026-11-30T09:18:40.093Z",
       "type": "bisect-split",
@@ -3205,8 +3042,317 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46993198752"
+    },
+    {
+      "at": "2026-12-02T23:31:43.678Z",
+      "type": "checks-red",
+      "batchId": "b183",
+      "prs": [
+        21974,
+        21977,
+        21751,
+        21688,
+        21713
+      ],
+      "sha": "bc3ed8c906e9132731e8622f1781275992cc482c",
+      "detail": "Unit Tests (1/16); re-run skipped: deterministic failure in Unit Tests",
+      "failedChecks": [
+        {
+          "name": "Unit Tests",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "skipped-deterministic",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46995385927",
+      "suspects": [
+        {
+          "job": "Unit Tests (1/16)",
+          "rule": "R3s",
+          "prs": [
+            21713
+          ],
+          "evidence": "tests/unit/radar-referrals-disclosure.test.ts names src/lib/radar/index.ts"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-02T23:31:57.938Z",
+      "type": "bisect-split",
+      "batchId": "b183",
+      "prs": [
+        21974,
+        21977,
+        21751,
+        21688,
+        21713
+      ],
+      "sha": "bc3ed8c906e9132731e8622f1781275992cc482c",
+      "detail": "batch of 5 red: a round of its prefixes next",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46995385927"
+    },
+    {
+      "at": "2026-12-02T23:32:11.010Z",
+      "type": "batch-started",
+      "batchId": "b184",
+      "prs": [
+        21974
+      ],
+      "sha": "7601ae45f288af71c111081b1d741b8de00de30d",
+      "detail": "bisect of b183: 1 PR(s) on bc96ebf6891f; prefix 1 of 5 (parallel round)",
+      "labeledAt": {
+        "21974": "2026-12-02T23:04:35Z"
+      },
+      "kind": "segment",
+      "root": "b183",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46995385927"
+    },
+    {
+      "at": "2026-12-02T23:32:27.025Z",
+      "type": "batch-started",
+      "batchId": "b185",
+      "prs": [
+        21974,
+        21977,
+        21751
+      ],
+      "sha": "7cdb1c4539ba7863cb9b36845d658ceabf7b608a",
+      "detail": "bisect of b183: 3 PR(s) on bc96ebf6891f; prefix 3 of 5 (parallel round)",
+      "labeledAt": {
+        "21751": "2026-12-02T23:04:52Z",
+        "21974": "2026-12-02T23:04:35Z",
+        "21977": "2026-12-02T23:04:43Z"
+      },
+      "kind": "segment",
+      "root": "b183",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46995385927"
+    },
+    {
+      "at": "2026-12-02T23:32:43.133Z",
+      "type": "batch-started",
+      "batchId": "b186",
+      "prs": [
+        21974,
+        21977,
+        21751,
+        21688
+      ],
+      "sha": "8c59fc209c9806620ad21f4b61559780f72fff96",
+      "detail": "bisect of b183: 4 PR(s) on bc96ebf6891f; prefix 4 of 5 (parallel round)",
+      "labeledAt": {
+        "21688": "2026-12-02T23:05:02Z",
+        "21751": "2026-12-02T23:04:52Z",
+        "21974": "2026-12-02T23:04:35Z",
+        "21977": "2026-12-02T23:04:43Z"
+      },
+      "kind": "segment",
+      "root": "b183",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46995385927"
+    },
+    {
+      "at": "2026-12-02T23:32:43.134Z",
+      "type": "bisect-split",
+      "batchId": "b184",
+      "prs": [
+        21974,
+        21977,
+        21751,
+        21688,
+        21713
+      ],
+      "sha": "bc96ebf6891f476e7452bad19a1e90d17879bc56",
+      "detail": "round of 3 prefixes of 5 PRs (1, 3, 4), all on bc96ebf6891f",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46995385927"
     }
   ],
-  "updatedAt": "2026-12-02T23:18:06.947Z",
-  "batchWindow": 9
+  "updatedAt": "2026-12-02T23:33:06.713Z",
+  "batchWindow": 8,
+  "round": {
+    "rootBatchId": "b183",
+    "segment": [
+      {
+        "n": 21974,
+        "head": "7801e62804145dda6d5168731dd10bcd33d10110",
+        "title": "feat(docker): attach SBOM and provenance attestations to all four image variants",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-02T23:04:35Z"
+      },
+      {
+        "n": 21977,
+        "head": "4a48561b72b67800f0fe07b1931a4ba505c876fe",
+        "title": "fix(ci): make the merge queue and the coverage gate robust to lagging GitHub reads",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-02T23:04:43Z"
+      },
+      {
+        "n": 21751,
+        "head": "fbcd1193d7b35282d43277a11b16f802f6829fa1",
+        "title": "feat(quota): embeddable quota widget behind an origin allowlist",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-02T23:04:52Z"
+      },
+      {
+        "n": 21688,
+        "head": "81d1c8c7cd147f5b4fe0b1668de7e6b5f2a18b2c",
+        "title": "feat(checkin): opt-in daily credit check-in for CodeBuddy CN and Qoder",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-02T23:05:02Z"
+      },
+      {
+        "n": 21713,
+        "head": "34a682252e27f8361ff40e3c70b3686e2aa05a5b",
+        "title": "feat(radar): show the Radar screens by default while keeping sync opt-in",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-02T23:06:36Z"
+      }
+    ],
+    "bisect": {
+      "rootBatchId": "b183",
+      "segments": [
+        [
+          {
+            "n": 21974,
+            "head": "7801e62804145dda6d5168731dd10bcd33d10110",
+            "title": "feat(docker): attach SBOM and provenance attestations to all four image variants",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-02T23:04:35Z"
+          },
+          {
+            "n": 21977,
+            "head": "4a48561b72b67800f0fe07b1931a4ba505c876fe",
+            "title": "fix(ci): make the merge queue and the coverage gate robust to lagging GitHub reads",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-02T23:04:43Z"
+          },
+          {
+            "n": 21751,
+            "head": "fbcd1193d7b35282d43277a11b16f802f6829fa1",
+            "title": "feat(quota): embeddable quota widget behind an origin allowlist",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-02T23:04:52Z"
+          },
+          {
+            "n": 21688,
+            "head": "81d1c8c7cd147f5b4fe0b1668de7e6b5f2a18b2c",
+            "title": "feat(checkin): opt-in daily credit check-in for CodeBuddy CN and Qoder",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-02T23:05:02Z"
+          },
+          {
+            "n": 21713,
+            "head": "34a682252e27f8361ff40e3c70b3686e2aa05a5b",
+            "title": "feat(radar): show the Radar screens by default while keeping sync opt-in",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-02T23:06:36Z"
+          }
+        ]
+      ],
+      "culprits": [],
+      "landed": [],
+      "steps": 0,
+      "hang": false,
+      "knownRed": [
+        21974,
+        21977,
+        21751,
+        21688,
+        21713
+      ]
+    },
+    "onto": null,
+    "startedAt": "2026-12-02T23:32:43.134Z",
+    "probes": [
+      {
+        "batchId": "b184",
+        "candidateRef": "omni-queue/release-v3.8.55/b184-7601ae45f288",
+        "candidateSha": "7601ae45f288af71c111081b1d741b8de00de30d",
+        "baseSha": "bc96ebf6891f476e7452bad19a1e90d17879bc56",
+        "treeSha": "6123c236ddeb3b85c94494a4dd61df200c186313",
+        "prs": [
+          {
+            "n": 21974,
+            "head": "7801e62804145dda6d5168731dd10bcd33d10110",
+            "title": "feat(docker): attach SBOM and provenance attestations to all four image variants",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-02T23:04:35Z"
+          }
+        ],
+        "size": 1,
+        "startedAt": "2026-12-02T23:32:07.478Z",
+        "status": "testing"
+      },
+      {
+        "batchId": "b185",
+        "candidateRef": "omni-queue/release-v3.8.55/b185-7cdb1c4539ba",
+        "candidateSha": "7cdb1c4539ba7863cb9b36845d658ceabf7b608a",
+        "baseSha": "bc96ebf6891f476e7452bad19a1e90d17879bc56",
+        "treeSha": "6ea686d7dc2f794ab31ccc6144ef56b94c0f4b73",
+        "prs": [
+          {
+            "n": 21974,
+            "head": "7801e62804145dda6d5168731dd10bcd33d10110",
+            "title": "feat(docker): attach SBOM and provenance attestations to all four image variants",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-02T23:04:35Z"
+          },
+          {
+            "n": 21977,
+            "head": "4a48561b72b67800f0fe07b1931a4ba505c876fe",
+            "title": "fix(ci): make the merge queue and the coverage gate robust to lagging GitHub reads",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-02T23:04:43Z"
+          },
+          {
+            "n": 21751,
+            "head": "fbcd1193d7b35282d43277a11b16f802f6829fa1",
+            "title": "feat(quota): embeddable quota widget behind an origin allowlist",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-02T23:04:52Z"
+          }
+        ],
+        "size": 3,
+        "startedAt": "2026-12-02T23:32:23.156Z",
+        "status": "testing"
+      },
+      {
+        "batchId": "b186",
+        "candidateRef": "omni-queue/release-v3.8.55/b186-8c59fc209c98",
+        "candidateSha": "8c59fc209c9806620ad21f4b61559780f72fff96",
+        "baseSha": "bc96ebf6891f476e7452bad19a1e90d17879bc56",
+        "treeSha": "eb53040737b01786ca777a4ea5d640b36f0742af",
+        "prs": [
+          {
+            "n": 21974,
+            "head": "7801e62804145dda6d5168731dd10bcd33d10110",
+            "title": "feat(docker): attach SBOM and provenance attestations to all four image variants",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-02T23:04:35Z"
+          },
+          {
+            "n": 21977,
+            "head": "4a48561b72b67800f0fe07b1931a4ba505c876fe",
+            "title": "fix(ci): make the merge queue and the coverage gate robust to lagging GitHub reads",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-02T23:04:43Z"
+          },
+          {
+            "n": 21751,
+            "head": "fbcd1193d7b35282d43277a11b16f802f6829fa1",
+            "title": "feat(quota): embeddable quota widget behind an origin allowlist",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-02T23:04:52Z"
+          },
+          {
+            "n": 21688,
+            "head": "81d1c8c7cd147f5b4fe0b1668de7e6b5f2a18b2c",
+            "title": "feat(checkin): opt-in daily credit check-in for CodeBuddy CN and Qoder",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-02T23:05:02Z"
+          }
+        ],
+        "size": 4,
+        "startedAt": "2026-12-02T23:32:39.012Z",
+        "status": "testing"
+      }
+    ]
+  }
 }
