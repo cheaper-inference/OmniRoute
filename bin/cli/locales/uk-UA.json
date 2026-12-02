@@ -13,7 +13,8 @@
     "cancelled": "Скасовано.",
     "jsonOpt": "Вивести у форматі JSON",
     "yesOpt": "Пропустити підтвердження",
-    "positiveIntegerRequired": "Ліміт має бути додатним цілим числом."
+    "positiveIntegerRequired": "Ліміт має бути додатним цілим числом.",
+    "starHint": "★ OmniRoute безкоштовний. Якщо це допомогло, зірка допоможе іншим знайти її: {url}"
   },
   "setup": {
     "title": "Налаштування OmniRoute",

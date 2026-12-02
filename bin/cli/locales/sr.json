@@ -13,7 +13,8 @@
     "cancelled": "Отказано.",
     "jsonOpt": "Прикажи као JSON",
     "yesOpt": "Прескочи потврду",
-    "positiveIntegerRequired": "Ограничење мора бити позитиван цео број."
+    "positiveIntegerRequired": "Ограничење мора бити позитиван цео број.",
+    "starHint": "★ OmniRoute је бесплатан. Ако је помогло, звезда помаже другима да је пронађу: {url}"
   },
   "setup": {
     "title": "OmniRoute подешавање",

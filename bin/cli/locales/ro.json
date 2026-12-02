@@ -13,7 +13,8 @@
     "cancelled": "Anulat.",
     "jsonOpt": "Ieșire ca JSON",
     "yesOpt": "Omite confirmarea",
-    "positiveIntegerRequired": "Limita trebuie să fie un număr întreg pozitiv."
+    "positiveIntegerRequired": "Limita trebuie să fie un număr întreg pozitiv.",
+    "starHint": "★ OmniRoute este gratuit. Dacă a ajutat, o stea îi ajută pe alții să o găsească: {url}"
   },
   "setup": {
     "title": "Configurare OmniRoute",

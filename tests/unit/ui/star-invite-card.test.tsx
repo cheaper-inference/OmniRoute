@@ -39,3 +39,15 @@ it("links directly to the repository and remembers dismissal", async () => {
   renderInvite();
   expect(screen.queryByRole("link", { name })).toBeNull();
 });
+
+it("offers a separate link to report changes to a free tier", () => {
+  renderInvite();
+  const link = screen.getByRole("link", { name: "Found a free tier that changed? Tell us" });
+  expect(link.getAttribute("href")).toBe(
+    "https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml"
+  );
+  expect(link.getAttribute("target")).toBe("_blank");
+  expect(link.getAttribute("rel")?.split(/\s+/)).toEqual(
+    expect.arrayContaining(["noopener", "noreferrer"])
+  );
+});
