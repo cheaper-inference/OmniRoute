@@ -2122,16 +2122,40 @@ links are stored in `stack`, in order.
   flight (`inFlight.stackBase`, `inFlight.chainPrs`) and lands through the usual landing, one
   landing per tick. Its composition check walks the whole chain from the tip its trailers name,
   every PR of every link included; its own PRs are re-read before the blessing.
-- A red link abandons itself and the links above it (`abandoned`: their runs are cancelled by the
-  next tick); its PRs stay labelled and wait for a batch of their own. A candidate in flight that
-  leaves without landing (red, recomposed, parked, base check) abandons the whole chain.
+- The chain rolls on: a link composed on a promoted link names the same tip as the links below it
+  (the promoted link's `stackBase`), so the landing check walks one chain naming one tip. A chain
+  holds at most 4 × `batch.maxSize` PRs from that tip (the walk of a chain of 4 full links); past
+  that the tick logs `chain not extended`, and the next root batch starts a new chain on the
+  landed tip.
+- A red link (or one with no verdict in time) stays where it is with `status: "red"`, and the
+  links above it are abandoned (`abandoned`: their runs are cancelled by the next tick): they hold
+  its PRs. Nothing is stacked on a red link. Its red says something about its own PRs only once the
+  link below lands, because it was tested on top of that link: then it becomes the candidate in
+  flight, and the next tick classifies its red as any red candidate's (re-run, infrastructure
+  retry, base check, bisection), with no new run of its batch. When the link below leaves instead,
+  the red link is abandoned with the chain (its runs still going are cancelled): its red says
+  nothing new about its PRs.
+- A candidate in flight that leaves without landing (red, recomposed, parked, base check) abandons
+  the whole chain, with two readings of a green first link above it:
+  - The candidate in flight failed on infrastructure (`infra-retry`, or no verdict in time) and the
+    first link above it is green: that link holds every PR of the candidate, tested on the same
+    tip with all its required checks, so it becomes the candidate in flight with the PRs below it
+    and lands as one batch. The retry run is abandoned. This is the only case where PRs land on a
+    link above them.
+  - The candidate in flight is red on its PRs (`pr-red`) and the first link above it is green: the
+    `checks-red` event names it (`flake signal: <batch> above it ... is green (not landed on it)`).
+    Nothing lands on that link; the red is bisected as usual.
 - A hotfix is the next link of the chain, never its head; a base repair waits for an idle queue.
 - A chain is never built on a bisection segment, a base check or a parallel round.
 
 Rollback to an engine without chains: it ignores `stack` (its cleanup deletes those refs) and
 `inFlight.stackBase`; at the landing of a promoted link its composition check reads the trailers
 against `inFlight.baseSha` and refuses it (composition mismatch), so the PRs are recomposed on
-the tip: nothing untested lands.
+the tip: nothing untested lands. An older engine with chains but without the kept red link reads
+a stored `status: "red"` link like a green one: it is promoted when the link below lands and its
+red is classified then, as here; it may stack a link on it, whose run is red and wasted. Turning
+chains off needs no rollback: `"stacked": 1` in `parallel` on the default branch (a chain in
+flight finishes as stored; no new link is composed).
 
 ## Configuration keys
 
@@ -2153,7 +2177,7 @@ differ.
 | `label`                    | label name                                                   | none; shipped `omni-queue`                                                 | The queue label. Repeated as a literal in the job filters of `omni-queue.yml` (see [Eligibility](#eligibility)).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `parkedLabel`              | label name, distinct from other configured labels            | `omni-queue-parked`                                                        | Marks the PRs of a batch that exhausted its landing retries.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `snapshotConcurrency`      | integer 1 to 10                                              | `4`; shipped `4`                                                           | Labeled PRs a tick reads at once (`scripts/merge-queue/pool.mjs`). The tick decides from the reads in queue order, so the result is the same as with `1` (one PR at a time); only the waits overlap. A rate-limited response pauses every request of the client for the wait GitHub asks for, and the tick reads one PR at a time until it ends.                                                                                                                                                                                                                                                             |
-| `inFlightSnapshot`         | `full` or `batch`                                            | `full`; shipped `batch`                                                    | What a tick reads while a candidate is in flight. `full` reads every labeled PR. `batch` reads only the PRs of the candidate (and those of a red batch whose suspects it names): their removed label, closed PR or new head is handled as with `full`. The other PRs wait for the next tick that composes: their eligibility comments and label removals, the dashboard's queue table (kept from the last full read) and the approver-wait notice. With `parallel.stacked` above 1 every tick reads every labeled PR, as with `full`: the next link of the chain is composed while a candidate is in flight. |
+| `inFlightSnapshot`         | `full` or `batch`                                            | `full`; shipped `batch`                                                    | What a tick reads while a candidate is in flight. `full` reads every labeled PR. `batch` reads only the PRs of the candidate (and those of a red batch whose suspects it names): their removed label, closed PR or new head is handled as with `full`. The other PRs wait for the next tick that composes: their eligibility comments and label removals, the dashboard's queue table (kept from the last full read) and the approver-wait notice. With `parallel.stacked` above 1 it reads the chain's PRs too, and every labeled PR on a tick that promotes a link while the chain can take one more link. |
 | `localConflictCheck`       | boolean                                                      | `false`; shipped `true`                                                    | `true`: a conflict GitHub reports (`mergeable` false or `dirty`) no longer drops a PR of a composed candidate, and on a PR out of flight it is confirmed with `git merge-tree` of the base tip and the head before the comment and the label removal (see [Eligibility](#eligibility)). Needs `landing.mode` `merge-ff`: `squash-api` lands through GitHub's own merge, which refuses such a PR.                                                                                                                                                                                                             |
 | `protectedApprovalLabel`   | label name, different from `label`                           | none; shipped `protected-approved`                                         | Second label a PR that touches `protectedPaths` needs. Also repeated in the job filters.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `approvers`                | list of logins, at least one                                 | none; shipped `["diegosouzapw"]`                                           | Whose queue, protected-approval and lane labels count; also who may dispatch a `bless`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -3981,9 +4005,8 @@ The four options the shipped config turns on (`protectedSurfaceFromBase`, `confi
 `"protectedSurfaceFromBase": false` (judge the PR's file list), `"confirmedRetryChecks": []`
 (re-run every red shard before classifying it), `"prefixes": 1` in `parallel` (serial halves;
 a round in flight finishes as stored, the next red set is halved) and `"inFlightSnapshot":
-"full"` (read every labeled PR on every tick). `parallel.stacked` stays at 1: above 1 every tick
-reads every labeled PR (the lean read of `inFlightSnapshot: "batch"` is off), and a red link
-throws away the link above after it ran.
+"full"` (read every labeled PR on every tick). `parallel.stacked` stays at 1 (see
+[Stacked batches](#stacked-batches-parallelstacked) for what a chain does).
 
 The four options the owner turned on on 2026-11-30 (`parallel.secondSignal`,
 `parallel.elimination`, `parallel.suspectFirst`, `localConflictCheck`) go back the same way, one
