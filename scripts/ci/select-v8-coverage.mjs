@@ -28,6 +28,19 @@ const DIGEST = /^sha256:[a-f0-9]{64}$/;
 const MAX_ATTEMPTS = 50;
 const PAGE_SIZE = 100;
 const MAX_RECORDS = 1000;
+/**
+ * GitHub's jobs listing can keep a step of a completed job as queued or in_progress for minutes:
+ * on run 46956868145 (b178, 2026-12-02) "Merge shard coverage into a partial" of shard 16 stayed
+ * in_progress inside a job already completed/success whose upload step had completed, and a
+ * re-run of Coverage alone read the same record. Such a listing is read again, STEP_REREADS
+ * times at most in the whole selection, STEP_REREAD_DELAY_MS apart (45 s in all).
+ */
+export const STEP_REREADS = 3;
+export const STEP_REREAD_DELAY_MS = 15_000;
+/** Step statuses of a step GitHub has not recorded as done (completed is the only other). */
+const UNFINISHED_STEP = new Set(["queued", "in_progress", "pending", "waiting"]);
+const PRODUCER_JOB = /^Unit Tests \(([1-9][0-9]*)\/([1-9][0-9]*)\)$/;
+const realSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function requireEvidence(condition, reason) {
   if (!condition) throw new Error(`V8_EVIDENCE_INCOMPLETE:${reason}`);
@@ -239,7 +252,50 @@ function executionFingerprint(job) {
   });
 }
 
-export async function selectCoverageArtifacts(options, { getJson }) {
+/** A producer step GitHub still lists as not done: queued or running, no conclusion yet. */
+function unfinished(step) {
+  return (
+    UNFINISHED_STEP.has(step?.status) && (step.conclusion === null || step.conclusion === undefined)
+  );
+}
+
+/**
+ * A job of the listing that GitHub reports completed/success while one of the steps `kind` reads
+ * is still listed as not done: a record behind the job it belongs to (STEP_REREADS).
+ */
+function lagsBehindItsJob(job, kind) {
+  return (
+    PRODUCER_JOB.test(job?.name ?? "") &&
+    job.status === "completed" &&
+    job.conclusion === "success" &&
+    Array.isArray(job.steps) &&
+    job.steps.some((step) => kind.steps.includes(step?.name) && unfinished(step))
+  );
+}
+
+/**
+ * The steps of successful producer `job` that made and uploaded its artifact, each listed once
+ * and done. A step GitHub still lists as not done (after the re-reads, STEP_REREADS) is accepted
+ * when it is not the upload step: the job concluded success, and a job concludes only after its
+ * steps ended, a failed one making it fail; the upload step has completed with success, and the
+ * artifact it uploaded is required further on (producer-artifact-missing-or-ambiguous). The upload
+ * step itself, a step that concluded anything but success, and a missing step are refused.
+ */
+function requireProducerSteps(job, kind) {
+  const upload = kind.steps.at(-1);
+  for (const name of kind.steps) {
+    const steps = job.steps.filter((step) => step.name === name);
+    requireEvidence(steps.length === 1, "producer-upload-incomplete");
+    const [step] = steps;
+    if (step.status === "completed") {
+      requireEvidence(step.conclusion === "success", "producer-upload-incomplete");
+    } else {
+      requireEvidence(name !== upload && unfinished(step), "producer-upload-incomplete");
+    }
+  }
+}
+
+export async function selectCoverageArtifacts(options, { getJson, sleep = realSleep }) {
   const expected = binding(options);
   const kind = coverageKind(options.kind);
   const prefix = `/repos/${expected.repository}/actions/runs/${expected.runId}`;
@@ -247,6 +303,7 @@ export async function selectCoverageArtifacts(options, { getJson }) {
   const selected = new Map();
   const retained = new Map();
   let laterAttemptStart = Infinity;
+  let rereadsLeft = STEP_REREADS;
   for (
     let attempt = Number(expected.consumerAttempt);
     attempt >= 1 && selected.size < expected.total;
@@ -258,10 +315,16 @@ export async function selectCoverageArtifacts(options, { getJson }) {
         : await get(getJson, `${prefix}/attempts/${attempt}`);
     const started = attemptStart(metadata, expected, attempt);
     requireEvidence(started < laterAttemptStart, "attempt-time-ambiguous");
-    const jobs = await list(getJson, `${prefix}/attempts/${attempt}/jobs`, "jobs");
+    const route = `${prefix}/attempts/${attempt}/jobs`;
+    let jobs = await list(getJson, route, "jobs");
+    while (rereadsLeft > 0 && jobs.some((job) => lagsBehindItsJob(job, kind))) {
+      rereadsLeft -= 1;
+      await sleep(STEP_REREAD_DELAY_MS);
+      jobs = await list(getJson, route, "jobs");
+    }
     const attemptIndices = new Set();
     for (const job of jobs) {
-      const match = /^Unit Tests \(([1-9][0-9]*)\/([1-9][0-9]*)\)$/.exec(job.name ?? "");
+      const match = PRODUCER_JOB.exec(job.name ?? "");
       if (!match) continue;
       const index = Number(match[1]);
       requireEvidence(
@@ -286,15 +349,7 @@ export async function selectCoverageArtifacts(options, { getJson }) {
         Array.isArray(job.steps) && job.steps.every((step) => step && typeof step === "object"),
         "producer-steps-invalid"
       );
-      for (const name of kind.steps) {
-        const steps = job.steps.filter((step) => step.name === name);
-        requireEvidence(
-          steps.length === 1 &&
-            steps[0].status === "completed" &&
-            steps[0].conclusion === "success",
-          "producer-upload-incomplete"
-        );
-      }
+      requireProducerSteps(job, kind);
       const jobStart = time(job.started_at);
       const jobEnd = time(job.completed_at);
       requireEvidence(jobStart <= jobEnd && jobEnd <= laterAttemptStart, "producer-time-invalid");
@@ -417,6 +472,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       ? error.message
       : "V8_EVIDENCE_INCOMPLETE:local-evidence-unavailable";
     console.error(reason);
+    // The same marker as an annotation of the job (a workflow command): the merge queue reads
+    // annotations, not logs, to tell this evidence gap from a failure of the code
+    // (scripts/merge-queue/classify.mjs, COVERAGE_EVIDENCE_RE).
+    console.log(`::error title=Coverage producer evidence::${reason}`);
     process.exitCode = 1;
   });
 }
