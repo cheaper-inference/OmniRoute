@@ -210,6 +210,9 @@ export const INELIGIBLE_REASONS = Object.freeze([
   "head-changed-after-label", // approval status exists for an older head only
   "protected-approval-missing",
   "conflicting",
+  // GitHub reports a conflict and the local check of it (config.localConflictCheck) could not
+  // run: no action, the PR waits for the next tick's check
+  "conflict-unconfirmed",
   // a gate of config.prChecksRequired is not green on the head: no action, the PR waits; never
   // stored in the state (only on the dashboard), so an older version has nothing to clean
   "pr-checks-not-green",
@@ -247,6 +250,53 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  */
 
 /**
+ * @typedef {object} Probe  One prefix of a parallel round (QueueState.round.probes).
+ * @property {string} batchId
+ * @property {string} candidateRef
+ * @property {string} candidateSha
+ * @property {string} baseSha        the tip every probe of the round was composed on
+ * @property {string|null} treeSha
+ * @property {PrRef[]} prs           round.segment.slice(0, size)
+ * @property {number} size
+ * @property {string} startedAt
+ * @property {"testing"|"green"|"red"} status
+ */
+
+/**
+ * @typedef {object} Round  A parallel bisection round (tick startRound / processRound).
+ * @property {string} rootBatchId
+ * @property {PrRef[]} segment       the known-red set the round narrows (bisect.segments[0])
+ * @property {BisectState} bisect
+ * @property {{sha: string, refs: string[]}|null} onto  shadow stack the probes were composed on
+ * @property {string} startedAt
+ * @property {Probe[]} probes        ascending sizes, all below segment.length
+ */
+
+/**
+ * @typedef {object} StackLink  One stacked candidate (QueueState.stack).
+ * @property {string} batchId
+ * @property {string} candidateRef
+ * @property {string} candidateSha
+ * @property {string} baseSha        the commit it was composed on: the candidate of the link below
+ * @property {string} compareSha     the landed tip its merge commits name in Omni-Queue-Base
+ * @property {string|null} treeSha
+ * @property {PrRef[]} prs           its own PRs
+ * @property {PrRef[]} chainPrs      the PRs of the links between compareSha and baseSha
+ * @property {string} startedAt
+ * @property {"testing"|"green"|"red"} status
+ * @property {"hotfix"} [lane]       a hotfix composed as the next link
+ */
+
+/**
+ * @typedef {object} Abandoned  A candidate taken out of the state; its runs are cancelled later.
+ * @property {string} batchId
+ * @property {string} candidateRef
+ * @property {string} candidateSha
+ * @property {string} at
+ * @property {string} why
+ */
+
+/**
  * @typedef {object} BisectState
  * @property {string} rootBatchId   batch that first went red
  * @property {PrRef[][]} segments   pending segments in order; segments[0] is the one under test
@@ -255,6 +305,23 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  * @property {number} steps         candidate runs spent on this bisection
  * @property {boolean} [hang]       started for a job timeout repeated on every attempt (suspected
  *                                  hanging test): a segment whose job times out is not retried
+ * @property {number[]} [knownRed]  config.parallel only: the PR numbers of a set known red when
+ *                                  composed on the current tip (a red segment, or the range a
+ *                                  parallel round left between its green and its red prefix);
+ *                                  absent otherwise and in documents written before it existed
+ * @property {number[]} [secondRed] config.parallel.secondSignal only: the PR numbers of the range
+ *                                  a round's second signal marked (a larger red prefix failed a
+ *                                  check its first red prefix passed); known red once it comes up
+ *                                  whole, spent by a culprit, a merge or a segment holding part of
+ *                                  it (bisect.secondSignal); absent otherwise
+ * @property {{prs: number[], batchId: string, sha: string, baseSha: string, checks: string[],
+ *             tip: string, greens: {batchId: string, prs: number[]}[]}} [redProof]
+ *                                  config.parallel.elimination only: the last red of this
+ *                                  bisection when it was deterministic (`checks`): its PRs were red
+ *                                  composed on `baseSha`; `greens` = the landings of PRs of that
+ *                                  set since, each on the tip the one before left, `tip` = the tip
+ *                                  the last one left. A PR of the set left alone on `tip` is a
+ *                                  culprit without a run (bisect.eliminates); absent otherwise
  */
 
 /**
@@ -429,6 +496,17 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  *   automatically lifted pauses that can recur before a successful landing or manual resume
  * @property {string[]} [alertedEpisodes]  e-mail alert keys, oldest first, at most 50
  * @property {InFlight|null} inFlight
+ * @property {Round|null} [round]        config.parallel only: a parallel bisection round, its
+ *                                       prefixes in flight at once; never together with inFlight.
+ *                                       Absent otherwise (older code ignores it: it starts a new
+ *                                       root batch and its cleanup deletes the probe refs)
+ * @property {StackLink[]} [stack]       config.parallel.stacked only: the links of the chain above
+ *                                       inFlight, in order, each composed on the one below; absent
+ *                                       otherwise (older code ignores it and its cleanup deletes
+ *                                       their refs)
+ * @property {Abandoned[]} [abandoned]   candidates that left the state without a verdict the queue
+ *                                       uses (decision 14): a later tick cancels their runs, then
+ *                                       drops the entry; absent when there is none
  * @property {BaseCheck[]} baseChecks    most recent first, at most BASE_CHECK_LIMIT
  * @property {{processed: Object<string, string>}} shadow  PR number (string) → head SHA already
  *                                       settled in shadow mode: it would have landed, or live
@@ -466,6 +544,12 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  *                                       longer queued for base repair (closed, merged, a label
  *                                       removed) or its head changed; absent when empty (and in
  *                                       documents written before it existed)
+ * @property {Object<string, {head: string, tip: string, result: "clean"|"conflict"|"error", waited?: boolean}>} [conflictChecked]
+ *                                       PR number (string) → the local check of a conflict GitHub
+ *                                       reports (config.localConflictCheck, tick
+ *                                       confirmConflict) on that head and base tip; an entry goes
+ *                                       when the PR leaves the queue or its head changes; absent
+ *                                       when empty (and without the option)
  * @property {Object<string, {head: string, baseSha: string, drops: number}>} [repairInfraDrops]
  *                                       PR number (string) → infrastructure drops of that base
  *                                       repair head under a base-red pause, on base tip `baseSha`;
@@ -561,7 +645,9 @@ export function storedWithdrawalCount(state) {
  * @param {boolean} labeled
  */
 export function hasQueueWork(state, labeled) {
-  return Boolean(state?.inFlight || state?.paused || storedWithdrawalCount(state) > 0 || labeled);
+  return Boolean(
+    state?.inFlight || state?.round || state?.paused || storedWithdrawalCount(state) > 0 || labeled
+  );
 }
 
 /** @returns {QueueState} */
@@ -686,6 +772,50 @@ export function validEventFields(fields) {
   );
 }
 
+/** inFlight.dependsOn (tick dependencyOrder): PR number → [{n, head}], head null = merged. */
+function isDependsOnRecord(record) {
+  return (
+    isRecord(record) &&
+    Object.entries(record).every(
+      ([n, deps]) =>
+        /^[1-9]\d{0,6}$/.test(n) &&
+        Array.isArray(deps) &&
+        deps.every(
+          (d) => isRecord(d) && isPrNumber(d.n) && (d.head === null || SHA_RE.test(d.head ?? ""))
+        )
+    )
+  );
+}
+
+/** One job of a ValidatedCandidate (reuse.jobsOf). */
+const isValidatedJob = (j) =>
+  isRecord(j) &&
+  typeof j.name === "string" &&
+  (j.conclusion === null || typeof j.conclusion === "string");
+
+/** One entry of state.validated (reuse.mjs ValidatedCandidate). */
+function isValidatedCandidate(v) {
+  return (
+    isRecord(v) &&
+    typeof v.batchId === "string" &&
+    SAFE_SEGMENT_RE.test(v.batchId) &&
+    typeof v.candidateRef === "string" &&
+    v.candidateRef.startsWith(CANDIDATE_PREFIX) &&
+    [v.candidateSha, v.baseSha, v.treeSha].every((sha) => SHA_RE.test(sha ?? "")) &&
+    Array.isArray(v.prs) &&
+    v.prs.every((pr) => isRecord(pr) && isPrNumber(pr.n) && SHA_RE.test(pr.head ?? "")) &&
+    isIso(v.startedAt) &&
+    isIso(v.greenAt) &&
+    Array.isArray(v.requiredChecks) &&
+    v.requiredChecks.every((c) => typeof c === "string") &&
+    Array.isArray(v.jobs) &&
+    v.jobs.every(isValidatedJob)
+  );
+}
+
+/** Most entries of state.validated (reuse.withValidated keeps the newest). */
+export const VALIDATED_LIMIT = 8;
+
 /**
  * History event: known type, ISO `at`, `prs` (when present) a list of PR numbers, and every
  * structured field it carries of its documented shape. Any other field is carried along unread.
@@ -696,6 +826,216 @@ function isValidEvent(e) {
   return Object.entries(EVENT_FIELD_CHECKS).every(
     ([field, valid]) => e[field] === undefined || valid(e[field])
   );
+}
+
+/** Most entries state.abandoned holds (a round abandons at most its probes but one). */
+export const ABANDONED_LIMIT = 20;
+const PROBE_STATUSES = Object.freeze(["testing", "green", "red"]);
+
+/**
+ * A BisectState.redProof (config.parallel.elimination, bisect.redProofOf): the PRs, base and SHA
+ * of a red candidate, its deterministic checks, the tip its chain of green landings left and
+ * those landings.
+ */
+function isRedProof(proof) {
+  return (
+    isRecord(proof) &&
+    isPrNumberList(proof.prs) &&
+    proof.prs.length > 0 &&
+    typeof proof.batchId === "string" &&
+    proof.batchId.length > 0 &&
+    SHA_RE.test(proof.sha ?? "") &&
+    SHA_RE.test(proof.baseSha ?? "") &&
+    SHA_RE.test(proof.tip ?? "") &&
+    Array.isArray(proof.checks) &&
+    proof.checks.length > 0 &&
+    proof.checks.every(nonEmptyName) &&
+    Array.isArray(proof.greens) &&
+    proof.greens.every((g) => isRecord(g) && typeof g.batchId === "string" && isPrNumberList(g.prs))
+  );
+}
+
+function isPrNumberList(list) {
+  return Array.isArray(list) && list.every((n) => Number.isSafeInteger(n) && n > 0);
+}
+
+/** A non-empty string (a check name). */
+function nonEmptyName(name) {
+  return typeof name === "string" && name.length > 0;
+}
+
+function isCandidateRecord(c) {
+  return (
+    isRecord(c) &&
+    typeof c.batchId === "string" &&
+    SAFE_SEGMENT_RE.test(c.batchId) &&
+    typeof c.candidateRef === "string" &&
+    c.candidateRef.startsWith(CANDIDATE_PREFIX) &&
+    SHA_RE.test(c.candidateSha ?? "")
+  );
+}
+
+/**
+ * Optional state.round (a parallel bisection round, tick startRound): never together with an
+ * in-flight candidate; every probe a cumulative prefix of `segment` (its first `size` PRs, sizes
+ * strictly increasing and below the segment's length), all composed on the same base.
+ */
+function roundErrors(state) {
+  const r = state.round;
+  if (!isRecord(r)) return ["round"];
+  const errors = [];
+  if (state.inFlight !== null) errors.push("round: together with inFlight");
+  if (typeof r.rootBatchId !== "string" || !r.rootBatchId) errors.push("round.rootBatchId");
+  if (!isIso(r.startedAt)) errors.push("round.startedAt");
+  if (!Array.isArray(r.segment) || r.segment.length < 2) errors.push("round.segment");
+  else r.segment.forEach((pr, i) => errors.push(...prRefErrors(pr, `round.segment[${i}]`)));
+  if (!isRecord(r.bisect) || !Array.isArray(r.bisect.segments)) errors.push("round.bisect");
+  else {
+    if (r.bisect.secondRed !== undefined && !isPrNumberList(r.bisect.secondRed)) {
+      errors.push("round.bisect.secondRed");
+    }
+    if (r.bisect.redProof !== undefined && !isRedProof(r.bisect.redProof)) {
+      errors.push("round.bisect.redProof");
+    }
+  }
+  if (!Array.isArray(r.probes) || r.probes.length < 1) return [...errors, "round.probes"];
+  const segment = Array.isArray(r.segment) ? r.segment : [];
+  let size = 0;
+  r.probes.forEach((p, i) => {
+    const at = `round.probes[${i}]`;
+    if (!isCandidateRecord(p)) errors.push(at);
+    if (!PROBE_STATUSES.includes(p?.status)) errors.push(`${at}.status`);
+    if (!isIso(p?.startedAt)) errors.push(`${at}.startedAt`);
+    if (!SHA_RE.test(p?.baseSha ?? "") || p.baseSha !== r.probes[0]?.baseSha) {
+      errors.push(`${at}.baseSha`);
+    }
+    if (!Number.isSafeInteger(p?.size) || p.size <= size || p.size >= segment.length) {
+      errors.push(`${at}.size`);
+    } else size = p.size;
+    // config.parallel.secondSignal: the check names a red prefix's second signal is read from.
+    // Both or neither: a second signal compares what one prefix failed with what another passed.
+    for (const key of ["failedChecks", "passedChecks"]) {
+      const names = p?.[key];
+      if (names !== undefined && !(Array.isArray(names) && names.every(nonEmptyName))) {
+        errors.push(`${at}.${key}`);
+      }
+    }
+    if ((p?.failedChecks === undefined) !== (p?.passedChecks === undefined)) {
+      errors.push(`${at}.checks: failedChecks and passedChecks go together`);
+    }
+    // config.parallel.elimination: the checks a red prefix failed deterministically.
+    if (p?.deterministic !== undefined) {
+      if (!(Array.isArray(p.deterministic) && p.deterministic.every(nonEmptyName))) {
+        errors.push(`${at}.deterministic`);
+      }
+    }
+    const prefix = segment.slice(0, p?.size ?? 0);
+    const prs = Array.isArray(p?.prs) ? p.prs : [];
+    if (prs.length !== prefix.length || prs.some((pr, j) => pr?.n !== prefix[j]?.n)) {
+      errors.push(`${at}.prs`);
+    }
+  });
+  return errors;
+}
+
+/** Optional state.abandoned: candidates whose runs a later tick cancels (tick cancelAbandoned). */
+function abandonedErrors(list) {
+  if (!Array.isArray(list) || list.length > ABANDONED_LIMIT) return ["abandoned"];
+  return list.flatMap((a, i) =>
+    isCandidateRecord(a) && isIso(a.at) && typeof a.why === "string" ? [] : [`abandoned[${i}]`]
+  );
+}
+
+/** Most links state.stack holds (config.parallel.stacked 4 = the candidate in flight + 3). */
+export const STACK_LIMIT = 3;
+
+/**
+ * Optional state.stack (tick extendStack): the links composed above the candidate in flight, each
+ * on the commit of the one below (the first on inFlight.candidateSha), each naming in compareSha
+ * the tip its merges name in Omni-Queue-Base, and the PRs between that tip and itself in chainPrs.
+ */
+function stackErrors(state) {
+  const stack = state.stack;
+  if (!Array.isArray(stack) || !stack.length || stack.length > STACK_LIMIT) return ["stack"];
+  if (!isRecord(state.inFlight)) return ["stack: without a candidate in flight"];
+  const errors = [];
+  let below = state.inFlight.candidateSha;
+  stack.forEach((link, i) => {
+    const at = `stack[${i}]`;
+    if (!isCandidateRecord(link)) errors.push(at);
+    if (!PROBE_STATUSES.includes(link?.status)) errors.push(`${at}.status`);
+    if (!isIso(link?.startedAt)) errors.push(`${at}.startedAt`);
+    if (link?.baseSha !== below) errors.push(`${at}.baseSha`);
+    if (!SHA_RE.test(link?.compareSha ?? "")) errors.push(`${at}.compareSha`);
+    if (link?.lane !== undefined && !QUEUE_LANES.includes(link.lane)) errors.push(`${at}.lane`);
+    for (const key of ["prs", "chainPrs"]) {
+      const list = link?.[key];
+      if (!Array.isArray(list) || !list.length) errors.push(`${at}.${key}`);
+      else list.forEach((pr, j) => errors.push(...prRefErrors(pr, `${at}.${key}[${j}]`)));
+    }
+    below = link?.candidateSha;
+  });
+  return errors;
+}
+
+/**
+ * The fields of the parallel rounds and the stacked chains (round, stack, abandoned and the
+ * optional inFlight marks) that do not hold together with the rest of `state` are dropped, not
+ * refused: an older engine carries them along untouched while it changes inFlight (a rollback
+ * and back), and what they describe is then stale. Dropping them only loses runs: nothing is in
+ * flight that the document does not name, and the cleanup deletes their refs. Never mutates its
+ * input. The save still refuses an inconsistent document.
+ * @returns {{state: object, dropped: string[]}}
+ */
+export function dropStaleParallelFields(state) {
+  if (!isRecord(state)) return { state, dropped: [] };
+  const copy = { ...state };
+  const dropped = [];
+  const stale = (check) => {
+    try {
+      return check().length > 0;
+    } catch {
+      return true;
+    }
+  };
+  if (copy.round !== undefined && copy.round !== null && stale(() => roundErrors(copy))) {
+    delete copy.round;
+    dropped.push("round");
+  }
+  if (copy.stack !== undefined && stale(() => stackErrors(copy))) {
+    delete copy.stack;
+    dropped.push("stack");
+  }
+  if (copy.abandoned !== undefined && stale(() => abandonedErrors(copy.abandoned))) {
+    delete copy.abandoned;
+    dropped.push("abandoned");
+  }
+  const f = isRecord(copy.inFlight) ? { ...copy.inFlight } : null;
+  const marks = [
+    ["stackBase", () => !SHA_RE.test(f.stackBase ?? "") || !Array.isArray(f.chainPrs)],
+    ["chainPrs", () => !Array.isArray(f.chainPrs) || !f.chainPrs.length],
+    ["stackRedPrs", () => !isPrNumberList(f.stackRedPrs)],
+  ];
+  for (const [key, bad] of f ? marks : []) {
+    if (f[key] !== undefined && bad()) {
+      delete f[key];
+      dropped.push(`inFlight.${key}`);
+    }
+  }
+  for (const key of ["knownRed", "secondRed"]) {
+    if (f?.bisect?.[key] !== undefined && !isPrNumberList(f.bisect[key])) {
+      f.bisect = { ...f.bisect };
+      delete f.bisect[key];
+      dropped.push(`inFlight.bisect.${key}`);
+    }
+  }
+  if (f?.bisect?.redProof !== undefined && !isRedProof(f.bisect.redProof)) {
+    f.bisect = { ...f.bisect };
+    delete f.bisect.redProof;
+    dropped.push("inFlight.bisect.redProof");
+  }
+  if (f) copy.inFlight = f;
+  return { state: copy, dropped };
 }
 
 /**
@@ -788,6 +1128,15 @@ export function validateState(state) {
       if (f.freezeHold !== undefined && !isFreezeHold(f.freezeHold)) {
         errors.push("inFlight.freezeHold");
       }
+      if (
+        f.reusedFrom !== undefined &&
+        !(typeof f.reusedFrom === "string" && SAFE_SEGMENT_RE.test(f.reusedFrom))
+      ) {
+        errors.push("inFlight.reusedFrom");
+      }
+      if (f.dependsOn !== undefined && !isDependsOnRecord(f.dependsOn)) {
+        errors.push("inFlight.dependsOn");
+      }
       if (f.bisect !== null) {
         const b = f.bisect;
         if (!isRecord(b) || !Array.isArray(b.segments) || !Array.isArray(b.culprits)) {
@@ -805,6 +1154,27 @@ export function validateState(state) {
         }
       }
     }
+  }
+  if (state.inFlight?.bisect?.knownRed !== undefined) {
+    if (!isPrNumberList(state.inFlight.bisect.knownRed)) errors.push("inFlight.bisect.knownRed");
+  }
+  if (state.inFlight?.bisect?.secondRed !== undefined) {
+    if (!isPrNumberList(state.inFlight.bisect.secondRed)) errors.push("inFlight.bisect.secondRed");
+  }
+  if (state.inFlight?.bisect?.redProof !== undefined) {
+    if (!isRedProof(state.inFlight.bisect.redProof)) errors.push("inFlight.bisect.redProof");
+  }
+  if (state.round !== undefined && state.round !== null) errors.push(...roundErrors(state));
+  if (state.abandoned !== undefined) errors.push(...abandonedErrors(state.abandoned));
+  if (state.stack !== undefined) errors.push(...stackErrors(state));
+  if (state.inFlight?.stackRedPrs !== undefined && !isPrNumberList(state.inFlight.stackRedPrs)) {
+    errors.push("inFlight.stackRedPrs");
+  }
+  if (state.inFlight?.stackBase !== undefined || state.inFlight?.chainPrs !== undefined) {
+    const f = state.inFlight;
+    if (!SHA_RE.test(f.stackBase ?? "")) errors.push("inFlight.stackBase");
+    if (!Array.isArray(f.chainPrs) || !f.chainPrs.length) errors.push("inFlight.chainPrs");
+    else f.chainPrs.forEach((pr, i) => errors.push(...prRefErrors(pr, `inFlight.chainPrs[${i}]`)));
   }
   if (!Array.isArray(state.baseChecks)) errors.push("baseChecks");
   if (!isRecord(state.shadow) || !isRecord(state.shadow.processed)) errors.push("shadow");
@@ -841,8 +1211,21 @@ export function validateState(state) {
   if (state.repairTried !== undefined && !isRepairTried(state.repairTried)) {
     errors.push("repairTried");
   }
+  if (state.conflictChecked !== undefined && !isConflictChecked(state.conflictChecked)) {
+    errors.push("conflictChecked");
+  }
   if (state.repairInfraDrops !== undefined && !isRepairInfraDrops(state.repairInfraDrops)) {
     errors.push("repairInfraDrops");
+  }
+  if (
+    state.validated !== undefined &&
+    !(
+      Array.isArray(state.validated) &&
+      state.validated.length <= VALIDATED_LIMIT &&
+      state.validated.every(isValidatedCandidate)
+    )
+  ) {
+    errors.push("validated");
   }
   if (
     state.failedTicks !== undefined &&
@@ -891,6 +1274,28 @@ function isRepairTried(map) {
   return (
     isRecord(map) &&
     Object.entries(map).every(([n, sha]) => /^[1-9][0-9]*$/.test(n) && SHA_RE.test(sha ?? ""))
+  );
+}
+
+/** The results state.conflictChecked records (tick confirmConflict). */
+const CONFLICT_CHECK_RESULTS = new Set(["clean", "conflict", "error"]);
+
+/**
+ * Optional state.conflictChecked: PR number (decimal, no leading zero) → {head: 40-hex, tip:
+ * 40-hex, result: clean | conflict | error, waited?: boolean}.
+ */
+function isConflictChecked(map) {
+  return (
+    isRecord(map) &&
+    Object.entries(map).every(
+      ([n, e]) =>
+        /^[1-9][0-9]*$/.test(n) &&
+        isRecord(e) &&
+        SHA_RE.test(e.head ?? "") &&
+        SHA_RE.test(e.tip ?? "") &&
+        CONFLICT_CHECK_RESULTS.has(e.result) &&
+        (e.waited === undefined || typeof e.waited === "boolean")
+    )
   );
 }
 

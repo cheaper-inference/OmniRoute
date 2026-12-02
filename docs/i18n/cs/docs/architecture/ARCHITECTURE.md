@@ -14,7 +14,7 @@ OmniRoute je místní směrovací brána AI a řídicí panel postavený na Next
 
 Základní schopnosti:
 
-- Povrch API kompatibilní s OpenAI pro CLI/tools (394 poskytovatelů, 159 spouštěcích modulů)
+- Povrch API kompatibilní s OpenAI pro CLI/tools (395 poskytovatelů, 159 spouštěcích modulů)
 - překlad Request/response napříč formáty poskytovatelů
 - Záložní kombinace modelu (sekvence více modelů)
 - Strukturované kombinované kroky (`provider + model + connection`) s řazením za běhu podle `compositeTiers`

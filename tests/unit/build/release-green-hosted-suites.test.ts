@@ -144,7 +144,7 @@ test("main-green consumes hosted suites run on main's resolved commit", () => {
   );
   assert.match(
     reader?.run ?? "",
-    /release-green-suite-matrix\.mjs "\$RUNNER_TEMP\/main-ci\.yml"\)/
+    /release-green-suite-matrix\.mjs < "\$RUNNER_TEMP\/main-ci\.yml"\)/
   );
   const own = resolve.steps?.find((s) => s.uses?.startsWith("actions/checkout@"));
   assert.equal(own?.with?.ref, "${{ github.workflow_sha }}", "the reader is this workflow's");
@@ -207,4 +207,10 @@ test("the hosted suite matrix follows the shard counts of the ci.yml it reads", 
   // Unreadable shard counts give no matrix: resolve-main fails and main-green reports it.
   assert.equal(suiteMatrix("jobs: {}"), null);
   assert.equal(suiteMatrix("{"), null);
+});
+
+test("the matrix script takes ci.yml on stdin and opens no path it is given", () => {
+  const src = read("scripts/ci/release-green-suite-matrix.mjs");
+  assert.match(src, /readFileSync\(0, "utf8"\)/);
+  assert.doesNotMatch(src, /process\.argv\[2\]/);
 });

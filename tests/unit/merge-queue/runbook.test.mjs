@@ -133,3 +133,15 @@ test("every config key is in the runbook's key table, and the table names no oth
   assert.deepEqual(unknown, [], "rows of ## Configuration keys that validateConfig does not read");
   assert.equal(new Set(documented).size, documented.length, "one row per key");
 });
+
+test("the rollback section names the config keys the code before them refuses", () => {
+  // Rollback: validateConfig refuses a key it does not know, so a key added by a series of pull
+  // requests goes back with its code. The sentence that lists them, as one paragraph.
+  const text = RUNBOOK.replace(/\s+/g, " ");
+  const start = text.indexOf("The keys the latest series of pull requests added are");
+  assert.notEqual(start, -1, "the rollback list is in the runbook");
+  const sentence = text.slice(start, text.indexOf("refuses each of them", start));
+  for (const key of ["snapshotConcurrency", "inFlightSnapshot"]) {
+    assert.ok(sentence.includes(`\`${key}\``), `${key} is in the rollback list`);
+  }
+});
