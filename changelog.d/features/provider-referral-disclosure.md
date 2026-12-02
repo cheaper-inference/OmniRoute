@@ -1,1 +1,0 @@
-- Provider names link to official websites, with a separate **Referral link** label beside eligible sign-up links.
