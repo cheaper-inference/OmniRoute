@@ -99,7 +99,7 @@ The v3 file must keep the same ids and activation state as `news.json` (the Rada
 ## Flag: `RADAR_ENABLED` (screens on by default; sync opt-in)
 
 The `RADAR_ENABLED` feature flag shows the Radar screens by default
-(`src/shared/constants/featureFlagDefinitions.ts`, category `policies`,
+(`src/shared/constants/featureFlags/RADAR_ENABLED.ts`, category `policies`,
 `defaultValue: "true"`). Feed downloads require separate consent.
 
 **When the flag is explicitly off:**
