@@ -427,7 +427,7 @@ describe("embedded server port fallback: failure message", () => {
 // ─── IPC event validation ────────────────────────────────────────────────────────────
 
 describe("embedded server port fallback: bind event validation", () => {
-  const token = "a1b2c3d4-e5f6-7890-abcd-ef0123456789";
+  const token = "00000000-0000-4000-8000-000000000001";
   const expected = { port: 20129, token };
 
   it("accepts a well formed event for this attempt", () => {

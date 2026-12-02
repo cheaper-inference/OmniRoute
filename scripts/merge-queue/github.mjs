@@ -35,8 +35,11 @@ export class GitHubError extends Error {
 
 /**
  * @typedef {PullSummary & {state: "open"|"closed", merged: boolean, mergeable: boolean|null,
- *           mergeableState: string, body: string, changedFiles: number|null}} Pull
+ *           mergeableState: string, body: string, changedFiles: number|null,
+ *           baseSha?: string}} Pull
  *   changedFiles = GitHub's `changed_files` count (null when absent)
+ *   baseSha = `base.sha`, the base commit GitHub pinned the PR's own diff to (absent when the
+ *   payload has none)
  */
 
 /**
@@ -285,17 +288,42 @@ export const COMPARE_FILES_CAP = 300;
  */
 
 /**
+ * @typedef {object} LandingFallback  how readLandingFiles completes a list GitHub cut short
+ * @property {(baseTip: string, headSha: string, mergeBase: string|null) =>
+ *   string[]|Promise<string[]>} [gitFiles]  the three-dot diff baseTip...headSha read with git,
+ *   with no cap: the diff from `mergeBase` (the comparison's merge_base_commit) to the head
+ *   (compose.landingDiffFiles); throws when git cannot read it
+ * @property {Pull} [pull]   the PR (gh.getPull): its pinned base (baseSha), head and file count
+ * @property {{files: string[], listed: number}} [manifest]  its file list
+ *   (gh.listPullFileManifest), when the caller already read it; listed again otherwise
+ * @property {boolean} [gitErrorsThrow]  a read error of gitFiles (a fetch that failed or timed
+ *   out) that the PR's list cannot stand in for is thrown instead of counting as an incomplete
+ *   list: the re-read before landing (Tick.revalidate), where read errors fail the tick and the
+ *   next one retries, never a batch refused for a passing network error
+ */
+
+/**
  * The landing files of a PR: the paths the three-dot diff from `baseTip` (the base tip just read,
  * a SHA) to `headSha` changes (gh.compareFiles), the only files merging the head into that tip can
- * change. `files` is null, with `why`, when GitHub cut the list short (COMPARE_FILES_CAP): the
- * protected rule then treats the surface as incomplete and requires the protected label
- * (eligibility.protectedSurfaceFiles). Never falls back to the PR's own file list, which is not a
- * superset: a stacked PR that undoes a landed change of the PR below does not list that file.
+ * change. When GitHub cut the list short (COMPARE_FILES_CAP) and `fallback` is given, the list is
+ * completed, first that holds (`via` names it):
+ *  1. "git diff": fallback.gitFiles, the same three-dot diff read with git (no cap); it must list
+ *     every file the comparison listed;
+ *  2. "PR file list": the PR's own file list (pulls/N/files, up to 3,000 files), only when the
+ *     base GitHub pinned the PR to (pull.baseSha) IS the merge base of the tip and the head (the
+ *     comparison's merge_base_commit): the PR's list is then that same diff. Any other base and
+ *     it is no superset: a stacked PR that undoes a landed change of the PR below does not list
+ *     that file. The list must be whole (changedFiles) and the PR must not move while it is read.
+ * Otherwise `files` is null, with `why` (each refused source and its reason), or, with
+ * fallback.gitErrorsThrow, the error git threw is thrown when there is one: the protected rule
+ * then treats the surface as incomplete and requires the protected label
+ * (eligibility.protectedSurfaceFiles). Without `fallback`, a list cut short is never completed.
  * Throws when the comparison cannot be read, or was made against another tip than `baseTip`
  * (the tip moved between the two reads): the caller skips the PR or fails its tick.
- * @returns {Promise<{files: string[]|null, why: string|null}>}
+ * @param {LandingFallback|null} [fallback]
+ * @returns {Promise<{files: string[]|null, why: string|null, via?: string}>}
  */
-export async function readLandingFiles(gh, baseTip, headSha) {
+export async function readLandingFiles(gh, baseTip, headSha, fallback = null) {
   if (!isSha(baseTip)) throw new Error(`landing files: base tip not read (${baseTip})`);
   const compared = await gh.compareFiles(baseTip, headSha);
   if (compared.baseSha !== baseTip) {
@@ -304,10 +332,104 @@ export async function readLandingFiles(gh, baseTip, headSha) {
         `${baseTip.slice(0, 12)}`
     );
   }
-  if (compared.truncated) {
-    return { files: null, why: `GitHub listed ${compared.listed} files, its cap` };
+  if (!compared.truncated) return { files: compared.files, why: null };
+  const why = `GitHub listed ${compared.listed} files, its cap`;
+  if (!fallback) return { files: null, why };
+  const refused = [];
+  const failed = { error: null };
+  const viaGit = await landingFilesFromGit(
+    fallback.gitFiles,
+    baseTip,
+    headSha,
+    compared,
+    refused,
+    failed
+  );
+  if (viaGit) return { files: viaGit, why: null, via: "git diff" };
+  const viaPull = await landingFilesFromPull(gh, fallback, headSha, compared, refused);
+  if (viaPull) return { files: viaPull, why: null, via: "PR file list" };
+  if (fallback.gitErrorsThrow === true && failed.error) {
+    throw new Error(`landing files: ${why}; ${refused.join("; ")}`, { cause: failed.error });
   }
-  return { files: compared.files, why: null };
+  return { files: null, why: `${why}; ${refused.join("; ")}` };
+}
+
+const oneLine = (text) =>
+  String(text ?? "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 300);
+
+/** `files` with every path the comparison listed, or null when one of them is missing. */
+function coversCompared(files, compared) {
+  const set = new Set(files);
+  return compared.files.every((f) => set.has(f)) ? [...set] : null;
+}
+
+/**
+ * Step 1 of readLandingFiles: the three-dot diff read with git, or null (reason in refused; the
+ * error git threw, if any, in failed.error).
+ */
+async function landingFilesFromGit(gitFiles, baseTip, headSha, compared, refused, failed) {
+  if (typeof gitFiles !== "function") {
+    refused.push("git diff not available");
+    return null;
+  }
+  let files;
+  try {
+    files = await gitFiles(baseTip, headSha, compared.mergeBase);
+  } catch (err) {
+    failed.error = err;
+    refused.push(`git diff failed: ${oneLine(err?.message)}`);
+    return null;
+  }
+  if (!Array.isArray(files) || !files.every((f) => typeof f === "string" && f)) {
+    refused.push("git diff gave no file list");
+    return null;
+  }
+  const covered = coversCompared(files, compared);
+  if (!covered) refused.push("git diff misses a file GitHub listed");
+  return covered;
+}
+
+/** Step 2 of readLandingFiles: the PR's own file list, or null (reason in refused). */
+async function landingFilesFromPull(
+  gh,
+  { pull = null, manifest = null },
+  headSha,
+  compared,
+  refused
+) {
+  const short = (sha) => String(sha ?? "none").slice(0, 12);
+  if (!pull || pull.headSha !== headSha || !isSha(pull.baseSha)) {
+    refused.push("PR file list: the PR's pinned base was not read for this head");
+    return null;
+  }
+  if (pull.baseSha !== compared.mergeBase) {
+    refused.push(
+      `PR file list: its base ${short(pull.baseSha)} is not the merge base ` +
+        `${short(compared.mergeBase)} of the tip and the head`
+    );
+    return null;
+  }
+  try {
+    const listed = manifest ?? (await gh.listPullFileManifest(pull.number));
+    if (!Number.isSafeInteger(pull.changedFiles) || listed.listed < pull.changedFiles) {
+      refused.push(`PR file list cut short (${listed.listed} of ${pull.changedFiles ?? "?"})`);
+      return null;
+    }
+    const again = await gh.getPull(pull.number);
+    if (again.headSha !== pull.headSha || again.baseSha !== pull.baseSha) {
+      refused.push("PR file list: the PR moved while it was read");
+      return null;
+    }
+    const covered = coversCompared(listed.files, compared);
+    if (!covered) refused.push("PR file list misses a file GitHub's comparison listed");
+    return covered;
+  } catch (err) {
+    refused.push(`PR file list failed: ${oneLine(err?.message)}`);
+    return null;
+  }
 }
 
 const ROUTE_SHA_RE = /^[0-9a-f]{40}$/;
@@ -324,6 +446,17 @@ const ROUTE_NAME_SEGMENTS = new Set(["labels", "workflows"]);
  * {path}. `prefix` is the path of the API root (GitHub Enterprise Server's /api/v3), dropped.
  * @param {string} pathname @param {string} [prefix]
  */
+/**
+ * text without its trailing slashes ("https://api.github.com///" → "https://api.github.com",
+ * "/api/v3//" → "/api/v3"). A loop, not /\/+$/: that regex backtracks on a long run of slashes
+ * that is not at the end (SonarCloud S8786).
+ */
+export function trimTrailingSlashes(text) {
+  let end = text.length;
+  while (end > 0 && text[end - 1] === "/") end -= 1;
+  return text.slice(0, end);
+}
+
 export function apiRoute(pathname, prefix = "") {
   const text = String(pathname ?? "");
   const path = prefix && text.startsWith(`${prefix}/`) ? text.slice(prefix.length) : text;
@@ -437,6 +570,7 @@ export function normalizePull(raw) {
     mergeableState: String(raw.mergeable_state ?? "unknown"),
     body: String(raw.body ?? ""),
     changedFiles: Number.isSafeInteger(raw.changed_files) ? raw.changed_files : null,
+    ...(isSha(raw.base?.sha) ? { baseSha: raw.base.sha } : {}),
   };
 }
 
@@ -674,9 +808,9 @@ export function createGitHubClient(options) {
   const m = /^([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/.exec(String(repository ?? ""));
   if (!m) throw new Error(`createGitHubClient: invalid repository ${JSON.stringify(repository)}`);
   const [, owner, repo] = m;
-  const apiBase = String(apiUrl).replace(/\/+$/, "");
+  const apiBase = trimTrailingSlashes(String(apiUrl));
   const apiOrigin = new URL(apiBase).origin;
-  const apiPrefix = new URL(apiBase).pathname.replace(/\/+$/, "");
+  const apiPrefix = trimTrailingSlashes(new URL(apiBase).pathname);
   /**
    * Shared rate-limit pause. A rate-limited response (isRateLimited: 429, or a 403 with
    * Retry-After, x-ratelimit-remaining 0 or a rate-limit message) holds EVERY request of this

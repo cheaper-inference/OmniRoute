@@ -62,7 +62,7 @@ Until this release, this page and the README said 1.62 billion free tokens a mon
 | (none)                                                                                                            | The README promised a re-audit every two weeks. The last one before this was on 2026-09-02                |
 | (none)                                                                                                            | The docs check allowed a 0.05B drift and could not read figures in millions                               |
 
-Summing one quota per row inflates any catalog, ours included. That is why the row-summed figure carries its label and the real one sits right under it.
+Summing one quota per row inflates any catalog, ours included. The README marks the row-summed figure with an asterisk and explains both figures in its footnote.
 
 ## What counts
 
@@ -76,7 +76,7 @@ A row counts toward the free figures when all of this holds:
 
 What each public count means:
 
-- **Providers with free access** (50 today: 43 with an API key, 6 without a key, 1 through a tool account): providers with at least one catalog row that gives free access, by how you reach it.
+- **Providers with free access** (49 today: 43 with an API key, 5 without a key, 1 through a tool account): providers with at least one catalog row that gives free access, by how you reach it.
 - **Catalog rows with free access** (214 today): one row per provider and model.
 - **Pools with a published quota** (12 today): the shared quotas behind the real figure, each counted once.
 - **Distinct free models** (185 today): the rows grouped by model ID.
@@ -89,7 +89,7 @@ Every count is catalogued, not tested per call: it says what the catalog lists, 
 Three figures come from the same catalog, audited on 2026-11-23:
 
 - **The real figure, ~90M free tokens a month.** Each shared quota is counted once, so five models behind one daily allowance are one allowance. This is what one account at each provider can actually use. With one-time signup credits, ~153M in your first month.
-- **The big figure, ~11.3B summed row by row**, ended offers included. This is the way other catalogs count. Almost all of it is history: 98.6% from offers that no longer exist. We print it only with its label and with the real figure next to it.
+- **The big figure, ~11.4B summed row by row**, ended offers included. This is the way other catalogs count. Almost all of it is history: 98.6% from offers that no longer exist. The README marks this figure with an asterisk. Its footnote gives the row-sum label, the real figure and a link to this section.
 - **The live catalog, ~159M summed per live row**: the same row-by-row sum without the ended offers.
 
 The row-by-row method (`row-sum-v1`) follows four rules:
@@ -333,7 +333,7 @@ Most "free tokens per month" figures in this space are sums of per-model labels.
 
 ## Per-provider free-tier (catalog audited 2026-11-23)
 
-> Maintained by hand from the per-model catalog (`open-sse/config/freeModelCatalog.data.ts`); last checked 2026-11-23. Sorted by the real monthly tokens of each pool (each shared pool counted once). `uncapped*` = permanently free but no published token cap (rate/concurrency-limited): real access, **not** summed into the real figure. `not counted` = a recurring quota that the real figure leaves out (`avoid`, or behind a regional identity check). Providers whose offer ended are in [Removed / no free tier](#removed--no-free-tier). `—` = credit-only / keyless / not token-quantifiable.
+> Generated from the per-model catalog (`open-sse/config/freeModelCatalog.data.ts`) by the derived refresh. To change a row, change the catalog; edits here are overwritten. Rows with a public monthly token total come first, highest total first. Then come uncapped offers by highest first-month credit, recurring offers without a public monthly total by provider ID, recurring-credit offers by provider ID, signup credits by highest first-month credit, and keyless offers by provider ID. Equal amounts are ordered by provider ID, with missing credits last. `uncapped*` means recurring free access without a published token cap and contributes no monthly tokens to the public total. `not counted` means a recurring offer has no positive public monthly quota in the catalog. `not counted` followed by (`avoid`) marks recurring quotas excluded by their ToS verdict. `behind a … check` means every free record for the provider is gated, with the first applicable gate shown. `—` means the catalog has no public token amount for that cell. Providers whose offer ended are in [Removed / no free tier](#removed--no-free-tier).
 
 | Provider         | Free type     | Real tokens/mo                   | First-month credit | ToS       | Models |
 | ---------------- | ------------- | -------------------------------- | ------------------ | --------- | ------ |

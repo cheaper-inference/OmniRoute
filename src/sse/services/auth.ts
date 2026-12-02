@@ -4,7 +4,10 @@ import {
 } from "./credentialSelectionOptions";
 import { mayWriteCodexConnection } from "@/lib/db/codexConnectionFences";
 export type { CredentialSelectionOptions } from "./credentialSelectionOptions";
-import { qoderSupportsCallerTools } from "@omniroute/open-sse/services/qoderCapabilities";
+import {
+  canUseQoderImageCredentials,
+  qoderSupportsCallerTools,
+} from "@omniroute/open-sse/services/qoderCapabilities";
 import { isCodexFreePlan } from "@omniroute/open-sse/executors/codex/tools.ts";
 import { randomUUID } from "crypto";
 import { getProviderSearchPool } from "@omniroute/open-sse/services/providerConnectionPool.ts";
@@ -1009,6 +1012,17 @@ function skipFullAccounts<T extends { id: string; maxConcurrent?: number | null 
   return open.length > 0 ? open : connections;
 }
 
+function filterQoderCredentialCapabilities(
+  provider: string,
+  connections: ProviderConnectionView[],
+  options: CredentialSelectionOptions
+): ProviderConnectionView[] {
+  if (provider !== "qoder") return connections;
+  if (options.requireQoderImagePat) return connections.filter(canUseQoderImageCredentials);
+  if (options.requireToolCalling) return connections.filter(qoderSupportsCallerTools);
+  return connections;
+}
+
 /**
  * Get provider credentials from localDb
  * Filters out unavailable accounts and returns the selected account based on strategy
@@ -1263,9 +1277,7 @@ export async function getProviderCredentials(
     }
     // The provider's whole active pool, before a request-specific capability filter narrows it.
     const providerPool = connections;
-    if (resolvedId === "qoder" && options.requireToolCalling) {
-      connections = connections.filter(qoderSupportsCallerTools);
-    }
+    connections = filterQoderCredentialCapabilities(resolvedId, connections, options);
     if (requestedModel && options.modelAvailability?.shouldFilter()) {
       const availability = await options.modelAvailability.filterConnections({
         connections,
@@ -1326,9 +1338,7 @@ export async function getProviderCredentials(
       if (forcedConnectionId) {
         allConnections = allConnections.filter((conn) => conn.id === forcedConnectionId);
       }
-      if (resolvedId === "qoder" && options.requireToolCalling) {
-        allConnections = allConnections.filter(qoderSupportsCallerTools);
-      }
+      allConnections = filterQoderCredentialCapabilities(resolvedId, allConnections, options);
       // An ineligible Codex plan cannot make a paid-only model appear rate-limited.
       allConnections = filterCodexPlanEligible(provider, allConnections, requestedModel);
       log.debug("AUTH", `${provider} | all connections (incl inactive): ${allConnections.length}`);

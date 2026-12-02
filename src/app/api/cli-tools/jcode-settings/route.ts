@@ -12,13 +12,24 @@ import {
 } from "@/shared/services/cliRuntime";
 import { createBackup } from "@/shared/services/backupService";
 import { saveCliToolLastConfigured, deleteCliToolLastConfigured } from "@/lib/db/cliToolState";
-import { cliModelConfigSchema } from "@/shared/validation/schemas";
+import { cliMultiModelConfigSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { resolveApiKey } from "@/shared/services/apiKeyResolver";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 import { readExistingConfig } from "../_lib/readExistingConfig";
 
 const TOOL_ID = "jcode";
+
+const jcodeConfigSchema = cliMultiModelConfigSchema
+  .extend({ model: cliMultiModelConfigSchema.shape.model.optional() })
+  .refine(({ model, models }) => Boolean(model || models?.length), {
+    path: ["model"],
+    message: "At least one model is required",
+  })
+  .transform(({ model, models, ...settings }) => ({
+    ...settings,
+    models: [...new Set(models?.length ? models : [model])],
+  }));
 
 /**
  * jcode reads named provider profiles from `[providers.<name>]` tables in
@@ -42,9 +53,9 @@ const tomlString = (value: string): string => JSON.stringify(String(value));
 /**
  * Render the managed `[providers.omniroute]` block. The API key is stored
  * inline via jcode's `api_key` field; `requires_api_key = false` keeps a
- * keyless local gateway working.
+ * keyless local gateway working. jcode uses the models array in its /model picker.
  */
-function renderManagedBlock(baseUrl: string, apiKey: string, model: string): string {
+function renderManagedBlock(baseUrl: string, apiKey: string, models: string[]): string {
   const normalizedBaseUrl = baseUrl.endsWith("/v1") ? baseUrl : `${baseUrl}/v1`;
   const lines = [
     MANAGED_BEGIN,
@@ -53,7 +64,11 @@ function renderManagedBlock(baseUrl: string, apiKey: string, model: string): str
     `base_url = ${tomlString(normalizedBaseUrl)}`,
   ];
   if (apiKey) lines.push(`api_key = ${tomlString(apiKey)}`);
-  lines.push(`default_model = ${tomlString(model)}`, "requires_api_key = false", MANAGED_END);
+  lines.push(`default_model = ${tomlString(models[0])}`, "requires_api_key = false");
+  for (const model of models) {
+    lines.push("", "[[providers.omniroute.models]]", `id = ${tomlString(model)}`);
+  }
+  lines.push(MANAGED_END);
   return lines.join("\n");
 }
 
@@ -144,11 +159,11 @@ export async function POST(request: Request) {
     // Extract keyId BEFORE Zod validation — Zod strips unknown fields
     const keyId = typeof rawBody?.keyId === "string" ? rawBody.keyId.trim() : null;
 
-    const validation = validateBody(cliModelConfigSchema, rawBody);
+    const validation = validateBody(jcodeConfigSchema, rawBody);
     if (isValidationFailure(validation)) {
       return NextResponse.json({ error: validation.error }, { status: 400 });
     }
-    const { baseUrl, model } = validation.data;
+    const { baseUrl, models } = validation.data;
     const apiKey = await resolveApiKey(keyId, validation.data.apiKey);
 
     const configPath = getJcodeConfigPath();
@@ -197,7 +212,7 @@ export async function POST(request: Request) {
     }
 
     const base = unmanaged.trimEnd();
-    const block = renderManagedBlock(baseUrl, apiKey ?? "", model);
+    const block = renderManagedBlock(baseUrl, apiKey, models);
     const updated = base ? `${base}\n\n${block}\n` : `${block}\n`;
 
     await fs.writeFile(configPath, updated, "utf-8");
@@ -212,7 +227,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       success: true,
       message:
-        "jcode settings applied! Start jcode with `jcode --provider-profile omniroute` or pick the profile with /model.",
+        "jcode settings applied! Start jcode with `jcode --provider-profile omniroute` and switch models with /model.",
       configPath,
     });
   } catch (err) {
