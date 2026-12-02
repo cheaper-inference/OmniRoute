@@ -2,7 +2,9 @@
 // stage upgrades the base's own packages (glibc, openssl, ...) to the same index that its
 // `apk add` reads at build time, so a fix published in Wolfi reaches the image before the next
 // digest bump. Code scanning alerts #1454-#1487 sat on glibc 2.44-r25 and openssl 4.0.3-r8 that
-// came from the pinned base, not from `apk add`.
+// came from the pinned base, not from `apk add`. apko pins every base package in /etc/apk/world
+// (openssl-4.0-libcrypto=4.0.3-r8) and `apk upgrade` honours those pins, so the stage drops them
+// first; an upgrade without that step leaves the image unchanged.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -30,15 +32,22 @@ for (const file of ["Dockerfile", "Dockerfile.bun"]) {
     );
   });
 
-  test(`${file}: runtime-os upgrades the base packages before its first apk add`, () => {
+  test(`${file}: runtime-os unpins the apk world and upgrades the base before its first apk add`, () => {
     const body = stage(read(file), "runtime-os");
-    const upgrade = body.search(/^RUN apk upgrade --no-cache && apk add --no-cache /m);
-    assert.notEqual(
-      upgrade,
-      -1,
-      "the first RUN must be `apk upgrade --no-cache && apk add --no-cache …`"
-    );
+    const firstRun = body.search(/^RUN /m);
+    const unpin = body.search(/\bsed -i 's\/\[=<>~\]\.\*\$\/\/' \/etc\/apk\/world\b/);
+    const upgrade = body.search(/\bapk upgrade --no-cache\b/);
     const firstAdd = body.search(/\bapk add\b/);
-    assert.ok(upgrade < firstAdd, "apk upgrade must run before the first apk add");
+    assert.equal(
+      unpin,
+      firstRun + 4,
+      "the first RUN must start by dropping the version pins in /etc/apk/world"
+    );
+    assert.ok(upgrade > unpin, "apk upgrade must run after the pins are dropped");
+    assert.ok(firstAdd > upgrade, "apk upgrade must run before the first apk add");
+    assert.match(
+      body,
+      /^RUN sed -i '[^']+' \/etc\/apk\/world && apk upgrade --no-cache && apk add --no-cache /m
+    );
   });
 }

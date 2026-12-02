@@ -274,8 +274,10 @@ WORKDIR /app
 # (glibc, openssl, ...) to the same index `apk add` reads at build time, so a fix published in
 # Wolfi reaches the image before the next digest bump. Code scanning alerts #1454-#1487 sat on
 # glibc 2.44-r25 and openssl 4.0.3-r8 from the pinned base. The Debian base stage does the same
-# with apt-get upgrade.
-RUN apk upgrade --no-cache \
+# with apt-get upgrade. apko writes every base package into /etc/apk/world with its exact version
+# (openssl-4.0-libcrypto=4.0.3-r8), and apk upgrade honours those pins, so they are dropped first.
+RUN sed -i 's/[=<>~].*$//' /etc/apk/world \
+  && apk upgrade --no-cache \
   && apk add --no-cache nodejs-26 npm-12 libsecret libstdc++ ca-certificates-bundle tzdata \
   && addgroup -g 1000 node \
   && adduser -u 1000 -G node -h /home/node -s /bin/sh -D node \
