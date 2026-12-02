@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";
 import fs from "node:fs";
+import { seedDataDirFromTemplate } from "../_setup/dbTemplate.ts";
 
 // Set DATA_DIR to temp dir before any imports that touch DB
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-test-flags-"));
@@ -492,6 +493,7 @@ describe("featureFlags DB module", () => {
     core.resetDbInstance();
     fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     fs.mkdirSync(tmpDir, { recursive: true });
+    seedDataDirFromTemplate(core, tmpDir);
   }
 
   beforeEach(() => {
@@ -551,6 +553,7 @@ describe("resolveFeatureFlag", () => {
     core.resetDbInstance();
     fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     fs.mkdirSync(tmpDir, { recursive: true });
+    seedDataDirFromTemplate(core, tmpDir);
   }
 
   beforeEach(() => {

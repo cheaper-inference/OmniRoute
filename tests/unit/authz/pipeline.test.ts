@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { SignJWT } from "jose";
 import { NextRequest } from "next/server";
+import { seedDataDirFromTemplate } from "../../_setup/dbTemplate.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omr-authz-pipeline-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -32,6 +33,7 @@ function resetEnvironment() {
   apiKeysDb.resetApiKeyState();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
+  seedDataDirFromTemplate(core, TEST_DATA_DIR);
   process.env.JWT_SECRET = "pipeline-jwt-secret";
   process.env.INITIAL_PASSWORD = "pipeline-initial-password";
   process.env.REQUIRE_API_KEY = "true";
