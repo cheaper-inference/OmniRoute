@@ -77,6 +77,7 @@ test("the committed config names the required and advisory checks this suite ass
     "i18n Validation (all languages)",
     "SonarQube",
     "PR Coverage Comment",
+    "Impacted unit tests (TIA shadow)",
   ]);
   assert.equal(config.checksTimeoutMinutes, 240);
 });
