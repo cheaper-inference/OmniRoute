@@ -1066,12 +1066,13 @@ export const OWNER_IDENTITY = Object.freeze({
  * config.lanes has no maxConsecutive here (the shipped
  * config says 2), so the lane scenarios still start any number of hotfix batches in a row;
  * tick-lane-cap.test.mjs sets the cap it tests on `h.config`.
- * protectedSurfaceFromBase, confirmedRetryChecks, parallel and inFlightSnapshot are today's
- * defaults here (false, [], one prefix and one candidate, "full"; the shipped config turns the
- * first, the second, parallel.prefixes and the last on), so the scenarios written before them
- * still read the PR's file list, re-run every red, bisect in halves and read every labeled PR;
- * protected-surface-three-dot, tick-confirmed-retry, tick-parallel-round and
- * tick-lean-inflight set the value they test on `h.config`.
+ * protectedSurfaceFromBase, confirmedRetryChecks, parallel, inFlightSnapshot and
+ * localConflictCheck are today's defaults here (false, [], one prefix and one candidate with no
+ * round option, "full", false; the shipped config turns each of them on), so the scenarios written
+ * before them still read the PR's file list, re-run every red, bisect in halves, read every
+ * labeled PR and drop a PR GitHub calls conflicting; protected-surface-three-dot,
+ * tick-confirmed-retry, tick-parallel-round, tick-round-second-signal, tick-round-elimination,
+ * tick-lean-inflight and tick-local-conflict set the value they test on `h.config`.
  * @param {{mode?: "shadow"|"live", landing?: "merge-ff"|"squash-api", readOnly?: boolean,
  *          infraRetries?: number, actor?: "app"|"owner", landToken?: boolean,
  *          flakyReruns?: number, voice?: "app"|"owner", signing?: "none"|"ssh"}} [options]
@@ -1118,6 +1119,7 @@ export function createHarness({
     confirmedRetryChecks: [],
     parallel: { prefixes: 1, stacked: 1 },
     inFlightSnapshot: "full",
+    localConflictCheck: false,
   };
   /** A PR gate check run as github.listCheckRuns normalizes it. */
   const gateCheckRun = ({ id, name, state, suiteId, pull }) => {
