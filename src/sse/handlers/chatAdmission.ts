@@ -13,6 +13,12 @@ import {
   type AdaptiveAdmissionRuntime,
 } from "@omniroute/open-sse/services/admission/runtime.ts";
 import type { PerTargetAdmissionHook } from "@omniroute/open-sse/services/admission/types.ts";
+import {
+  archiveStream,
+  attachActiveStreamLifecycle,
+  createStreamTracker,
+} from "../services/streamState.ts";
+import { checkConnectionCapacity } from "../utils/backpressure.ts";
 
 /** Single fairness bucket for unauthenticated / keyless traffic. Opaque; never a raw key. */
 export const ANONYMOUS_ADMISSION_TENANT_KEY = "anonymous";

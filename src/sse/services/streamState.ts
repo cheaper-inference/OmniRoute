@@ -197,7 +197,10 @@ const completedStreams: ReturnType<StreamTracker["getSummary"]>[] = [];
  * @param {Object} [metadata]
  * @returns {StreamTracker}
  */
-export function createStreamTracker(requestId, metadata) {
+export function createStreamTracker(
+  requestId: string,
+  metadata: StreamMetadata = {}
+): StreamTracker {
   const tracker = new StreamTracker(requestId, metadata);
   activeStreams.set(requestId, tracker);
   return tracker;
