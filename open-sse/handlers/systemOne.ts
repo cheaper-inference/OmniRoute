@@ -14,6 +14,7 @@
  * handleJinaFoundationProxy (POST /v1/classify).
  */
 
+import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
 import { CORS_HEADERS } from "../utils/cors.ts";
 import { errorResponse, sanitizeErrorMessage } from "../utils/error.ts";
 import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
@@ -50,6 +51,13 @@ export interface SystemOneProxyOptions {
   /** Client-requested model id (for logs when upstream reports none). */
   requestedModel?: string | null;
   fetchImpl?: typeof fetch;
+  recordUsage?: (usage: {
+    provider: string;
+    model: string;
+    connectionId?: string | null;
+    startTime: number;
+    tokens: { input_tokens?: number; output_tokens?: number; cost_usd?: number };
+  }) => Promise<void>;
 }
 
 interface SystemOneUpstreamResponse {
@@ -361,6 +369,25 @@ async function readDecisionResponse(
   };
 }
 
+async function recordDecisionUsage(
+  options: SystemOneProxyOptions,
+  model: string,
+  usage: SystemOneUpstreamResponse["usage"],
+  startTime: number
+): Promise<void> {
+  await options.recordUsage?.({
+    provider: options.target.provider,
+    model,
+    connectionId: options.credentials?.connectionId,
+    startTime,
+    tokens: {
+      input_tokens: usage?.input_tokens,
+      output_tokens: usage?.output_tokens,
+      cost_usd: usage?.cost,
+    },
+  });
+}
+
 export async function handleSystemOneProxy(options: SystemOneProxyOptions): Promise<Response> {
   const startTime = Date.now();
   const provider = options.target.provider;
@@ -374,6 +401,14 @@ export async function handleSystemOneProxy(options: SystemOneProxyOptions): Prom
   if (!("url" in request)) return errorResponse(request.status, request.message);
 
   try {
+    if (options.target.backend === "openrouter") {
+      const routing = await applyOpenRouterRouting(
+        { ...request.body, provider: options.body.provider },
+        "completion"
+      );
+      if ("error" in routing) return errorResponse(routing.status, routing.error);
+      request.body = routing.body;
+    }
     const res = await postDecision(options, request, token);
     const { status, ok, parsed, text, usage, answeredModel, upstreamError } =
       await readDecisionResponse(options, res);
@@ -391,6 +426,7 @@ export async function handleSystemOneProxy(options: SystemOneProxyOptions): Prom
       return errorResponse(status, upstreamError || `Provider returned HTTP ${status}`);
     }
 
+    await recordDecisionUsage(options, answeredModel, usage, startTime);
     return buildSuccessResponse(parsed, {
       provider,
       model: answeredModel,
