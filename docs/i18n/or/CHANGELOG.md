@@ -94,6 +94,14 @@
 - **feat(cli):** run `omniroute serve --tray` as a detached desktop process after server and tray readiness, with graphical login auto-start support.
 - **feat(routing):** add client-, provider-, and model-neutral exclusive managed session connection leases with API-key-bound generation fencing, durable SQLite ownership, explicit allowlist policy, and bounded 429 capacity retry semantics.
 
+## [3.8.54-hotfix.1] — 2026-12-02
+
+_Point release cut from the `v3.8.54` tag with a single backported fix. Install it with `npm install -g omniroute@latest`: `omniroute update` and the dashboard update banner ignore the pre-release suffix and will not offer it._
+
+### 🐛 Bug Fixes
+
+- **fix(antigravity):** stop excluding every Gemini 4 model on accounts without Argon. Google retired Gemini 3.8 Flash on 2026-12-01, and 3.8.54 excluded all `gemini-4*` models on accounts without Argon, which left those Antigravity accounts with no usable model. Only the legacy pair is excluded now, and an operator's own exclusions survive refreshes. Backport of [#21144](https://github.com/cheaper-inference/OmniRoute/pull/21144) by @PetWolowitz (`0f44c53541`), fixes [#21132](https://github.com/cheaper-inference/OmniRoute/issues/21132).
+
 ## [3.8.54] — 2026-11-17
 
 _Living section — reconciled 2026-11-16 from all cycle commits (`6cc6965075` → `a9539085bd`, 920 non-merge commits). Bullets carry the merged PR and its author; direct pushes are listed with their commit hash. Regenerated at each `/generate-release` phase._
