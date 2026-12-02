@@ -15,36 +15,36 @@ RUN apt-get update \
      curl \
   && rm -rf /var/lib/apt/lists/*
 
-# ── Builder stage (100% Bun Native Install & Build) ─────────────────────────
+# Install and verify the npm lockfile on the target platform before using Bun.
+FROM node:26.13.0-trixie-slim@sha256:5adad64f9a1fca2d51972caa65983634c8a774eb300d72b20f7f2a0f60368072 AS node-deps
+WORKDIR /app
+
+RUN npm install -g --ignore-scripts --no-audit --no-fund npm@11.15.0 \
+  && test "$(npm --version)" = 11.15.0 \
+  && npm --version
+
+COPY package.json package-lock.json .npmrc ./
+COPY open-sse/package.json ./open-sse/package.json
+COPY packages/browser-pool/package.json ./packages/browser-pool/package.json
+COPY packages/ui-kit/package.json ./packages/ui-kit/package.json
+
+RUN npm ci --include=optional --no-audit --no-fund --ignore-scripts
+
+COPY config/quality/npm-install-scripts.json ./config/quality/npm-install-scripts.json
+COPY scripts/check/check-install-scripts.mjs ./scripts/check/check-install-scripts.mjs
+COPY scripts/lib/is-main-module.mjs ./scripts/lib/is-main-module.mjs
+COPY scripts/build/buildToolRunner.mjs ./scripts/build/
+COPY scripts/ci/verify-ci-install.mjs scripts/ci/prepare-install-scripts.mjs scripts/ci/npm-cli-entry.mjs ./scripts/ci/
+RUN --network=none node scripts/ci/verify-ci-install.mjs \
+  && node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates \
+  && node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates --verify
+
+# ── Builder stage (Bun Native Build) ─────────────────────────────────────────
 FROM base AS builder
 WORKDIR /app
 
-# Cache dependency layer (package-lock.json is required for --frozen-lockfile;
-# bun.lock is gitignored, so Bun migrates package-lock.json in-memory and enforces it)
-COPY package.json package-lock.json bun.lock* pnpm-workspace.yaml* ./
-COPY open-sse/package.json ./open-sse/package.json
-COPY packages/ ./packages/
-
-# Copy these scripts ahead of the full source tree.
-# The dependency install skips the root postinstall hook.
-COPY scripts/build/ ./scripts/build/
-COPY scripts/dev/sync-env.mjs ./scripts/dev/sync-env.mjs
-
-RUN test -f package-lock.json || test -f bun.lock \
-  || (echo "package-lock.json (or bun.lock) is required for reproducible Bun Docker builds" >&2 && exit 1)
-
-# Deterministic Bun native package install: --frozen-lockfile rejects any
-# manifest/lockfile drift. --ignore-scripts skips all install hooks (#21014).
-# Run the pinned Bun install script and require the binary to match devDependencies.bun.
-RUN bun install --frozen-lockfile --ignore-scripts --include=optional --quiet \
-  && (cd node_modules/bun && bun install.js) \
-  && expected_version="$(bun -e 'process.stdout.write(require("./package.json").devDependencies.bun)')" \
-  && actual_version="$(node_modules/.bin/bun --version)" \
-  && if [ "$actual_version" != "$expected_version" ]; then \
-    printf 'Bun version mismatch: expected %s from package.json, got %s\n' \
-      "$expected_version" "$actual_version" >&2; \
-    exit 1; \
-  fi
+# Transfer the root and workspace trees together, preserving npm's symlinks.
+COPY --from=node-deps /app/ ./
 
 # Next standalone traces only Playwright's index.js, index.mjs and package.json.
 # Runner-web needs the complete installer at the same lockfile version.

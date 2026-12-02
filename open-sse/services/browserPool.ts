@@ -172,9 +172,18 @@ function isPoolEnabled(): boolean {
   return flag !== "off" && flag !== "0" && flag !== "false";
 }
 
+function hasActiveRequestPage({ context, warmupPage }: PooledContext): boolean {
+  return context.pages().some((page) => !page.isClosed() && page !== warmupPage);
+}
+
 function resetIdleTimer(): void {
   if (state.idleTimer) clearTimeout(state.idleTimer);
   state.idleTimer = setTimeout(() => {
+    for (const pooled of state.contexts.values()) {
+      if (!hasActiveRequestPage(pooled)) continue;
+      resetIdleTimer();
+      return;
+    }
     void shutdownPool("idle-timeout");
   }, POOL_IDLE_TIMEOUT_MS);
   state.idleTimer.unref?.();
@@ -183,16 +192,15 @@ function resetIdleTimer(): void {
 function evictStaleContexts(): void {
   const now = Date.now();
   for (const [key, pooled] of state.contexts) {
-    if (now - pooled.lastUsed > CONTEXT_TTL_MS) {
-      console.log(
-        "[BrowserPool] Evicted stale context",
-        "(idle",
-        ((now - pooled.lastUsed) / 1000).toFixed(0) + "s)"
-      );
-      state.contexts.delete(key);
-      state.metrics.contextsEvicted++;
-      pooled.context.close().catch(() => {});
-    }
+    if (now - pooled.lastUsed <= CONTEXT_TTL_MS || hasActiveRequestPage(pooled)) continue;
+    console.log(
+      "[BrowserPool] Evicted stale context",
+      "(idle",
+      ((now - pooled.lastUsed) / 1000).toFixed(0) + "s)"
+    );
+    state.contexts.delete(key);
+    state.metrics.contextsEvicted++;
+    pooled.context.close().catch(() => {});
   }
   // #12179: also evict pendingContexts entries that never resolved, so a hung
   // launch cannot pin the map (and the pool) open forever.

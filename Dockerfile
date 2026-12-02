@@ -42,6 +42,11 @@ RUN --mount=type=cache,id=s/92ca8a61-c1ba-421f-a389-d48ac7258c2d-apt-cache,targe
   && apt-get install -y --no-install-recommends libsecret-1-0 ca-certificates \
   && rm -rf /var/lib/apt/lists/*
 
+# Match config/ci/toolchain.json before applying the bundled security overlay.
+RUN npm install -g --ignore-scripts --no-audit --no-fund npm@11.15.0 \
+  && test "$(npm --version)" = 11.15.0 \
+  && npm --version
+
 # npm's *bundled* node_modules (brace-expansion, ip-address, tar, undici) are
 # npm's own internals — not application dependencies (the app resolves its own,
 # already-fixed copies) — but the container scanner reads them off
@@ -53,9 +58,7 @@ RUN --mount=type=cache,id=s/92ca8a61-c1ba-421f-a389-d48ac7258c2d-apt-cache,targe
 #                   isLinkLocal / NAT64 local-use SSRF advisories fixed in 10.5.1
 #   tar             7.5.19 (needs >= 7.5.21)  GHSA-r292-9mhp-454m
 #   undici          6.27.0 (needs >= 6.29.1)  GHSA-2m5v-pch6-74hx and October 2026 fixes
-# No published npm release carries patched copies, so `npm install -g npm@latest`
-# alone was pure build time for zero CVEs — it is kept only to land on a known,
-# current npm tree, and the patched copies are overlaid on top below.
+# Apply the reviewed package pins in a separate layer after selecting npm.
 #
 # Deleting npm from the runner stages is NOT an option: the application shells
 # out to npm at runtime (src/lib/services/installers/utils.ts::runNpm for the
@@ -69,7 +72,6 @@ RUN --mount=type=cache,id=s/92ca8a61-c1ba-421f-a389-d48ac7258c2d-apt-cache,targe
 # --install-strategy=nested makes each replacement self-contained, so it cannot
 # perturb the versions the rest of npm's flat tree resolves.
 RUN set -eux; \
-  npm install -g npm@latest; \
   npm install --prefix /tmp/npm-cve-patch --no-audit --no-fund --ignore-scripts \
     --install-strategy=nested \
     brace-expansion@5.0.12 ip-address@10.7.4 postcss-selector-parser@7.1.6 tar@7.5.22 undici@6.29.1; \
@@ -102,13 +104,15 @@ RUN --mount=type=cache,id=s/92ca8a61-c1ba-421f-a389-d48ac7258c2d-apt-cache,targe
   && apt-get install -y --no-install-recommends python3 make g++ \
   && rm -rf /var/lib/apt/lists/*
 
-COPY package*.json ./
+COPY package.json package-lock.json .npmrc ./
 # Workspace package manifests MUST be present before `npm ci` so npm materializes
 # the workspace and installs its *workspace-only* deps (e.g. safe-regex,
 # @toon-format/toon — declared in open-sse/package.json, not hoisted to root).
 # Without this, `npm ci` skips them and the application build fails with "Module not
-# found" (root cause of the v3.8.39 Docker build break). workspaces = ["open-sse"].
+# found" (root cause of the v3.8.39 Docker build break).
 COPY open-sse/package.json ./open-sse/package.json
+COPY packages/browser-pool/package.json ./packages/browser-pool/package.json
+COPY packages/ui-kit/package.json ./packages/ui-kit/package.json
 COPY scripts/build/postinstall.mjs ./scripts/build/postinstall.mjs
 COPY scripts/build/postinstallSupport.mjs ./scripts/build/postinstallSupport.mjs
 COPY scripts/build/native-binary-compat.mjs ./scripts/build/native-binary-compat.mjs
@@ -242,6 +246,7 @@ ARG OMNIROUTE_WEBPACK_BUILD_CACHE=""
 ENV OMNIROUTE_WEBPACK_BUILD_CACHE=$OMNIROUTE_WEBPACK_BUILD_CACHE
 
 COPY . ./
+RUN --network=none node scripts/ci/verify-ci-install.mjs
 # The cache mount keeps .build/next/cache across builds on the same BuildKit host.
 # It holds only the SWC cache unless OMNIROUTE_WEBPACK_BUILD_CACHE=1.
 RUN --mount=type=cache,id=s/92ca8a61-c1ba-421f-a389-d48ac7258c2d-next-cache,target=/app/.build/next/cache \
@@ -456,14 +461,17 @@ RUN apk add --no-cache git openssh-client \
 # this binary for WASM-signed Cosy auth; without it the executor's own
 # `cli_not_found` handling is correct but every PAT login fails with
 # `spawn qodercli ENOENT`. Same pinning rationale as the tools above.
-# npm 12 requires an explicit allowlist for required global lifecycle scripts.
+# Install the platform optionals with lifecycle scripts disabled. Claude needs
+# its launcher materialized and OpenClaw finalizes its packaged dist offline.
 RUN --mount=type=cache,id=s/92ca8a61-c1ba-421f-a389-d48ac7258c2d-npm-cache,target=/root/.npm \
-  npm install -g --no-audit --no-fund --allow-scripts=@anthropic-ai/claude-code,@qoder-ai/qodercli,droid,openclaw,sharp,@google/genai,tree-sitter-bash,protobufjs \
-    @openai/codex@0.165.0 \
-    @anthropic-ai/claude-code@2.1.260 \
-    droid@0.212.0 \
-    openclaw@2026.9.1 \
-    @qoder-ai/qodercli@1.1.63
+  npm install -g --ignore-scripts --include=optional --no-audit --no-fund @openai/codex@0.165.0 \
+  && npm install -g --ignore-scripts --include=optional --no-audit --no-fund @anthropic-ai/claude-code@2.1.260 \
+  && npm install -g --ignore-scripts --include=optional --no-audit --no-fund droid@0.212.0 \
+  && npm install -g --ignore-scripts --include=optional --no-audit --no-fund openclaw@2026.9.1 \
+  && npm install -g --ignore-scripts --include=optional --no-audit --no-fund @qoder-ai/qodercli@1.1.63
+
+RUN --network=none node "$(npm root --global)/@anthropic-ai/claude-code/install.cjs"
+RUN --network=none node "$(npm root --global)/openclaw/scripts/postinstall-bundled-plugins.mjs"
 
 USER node
 

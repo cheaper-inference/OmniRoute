@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";
 import fs from "node:fs";
+import { seedDataDirFromTemplate } from "../_setup/dbTemplate.ts";
 import {
   catalogProblems,
   exportedFlagDefinitions,
@@ -78,6 +79,23 @@ describe("featureFlagDefinitions", () => {
         messages.featureFlags?.definitions?.UNPRICED_USAGE_BUDGET_POLICY?.description;
       assert.equal(typeof description, "string", `missing policy description in ${filename}`);
       assert.ok(description.trim(), `blank policy description in ${filename}`);
+    }
+  });
+
+  it("registers all five usage flags as default-off runtime booleans", () => {
+    for (const key of [
+      "FAMILY_FALLBACK_BILL_SERVED_MODEL_ENABLED",
+      "NONSTREAM_USAGE_NULL_TTFT_ENABLED",
+      "NONSTREAM_REFUSED_REPLY_FAILURE_ACCOUNTING_ENABLED",
+      "NONSTREAM_UPSTREAM_FAILURE_BILLED_USAGE_ENABLED",
+      "CLAUDE_NONSTREAM_EXTRA_USAGE_BACKGROUND_SYNC_ENABLED",
+    ]) {
+      const flag = FEATURE_FLAG_DEFINITIONS.find((candidate) => candidate.key === key);
+      assert.ok(flag, `missing ${key}`);
+      assert.equal(flag.defaultValue, "false", key);
+      assert.equal(flag.category, "runtime", key);
+      assert.equal(flag.type, "boolean", key);
+      assert.equal(flag.requiresRestart, false, key);
     }
   });
 
@@ -413,6 +431,7 @@ describe("featureFlags DB module", () => {
     core.resetDbInstance();
     fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     fs.mkdirSync(tmpDir, { recursive: true });
+    seedDataDirFromTemplate(core, tmpDir);
   }
 
   beforeEach(() => {
@@ -472,6 +491,7 @@ describe("resolveFeatureFlag", () => {
     core.resetDbInstance();
     fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     fs.mkdirSync(tmpDir, { recursive: true });
+    seedDataDirFromTemplate(core, tmpDir);
   }
 
   beforeEach(() => {
