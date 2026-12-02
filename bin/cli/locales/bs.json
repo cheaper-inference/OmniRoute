@@ -13,7 +13,8 @@
     "cancelled": "Otkazano.",
     "jsonOpt": "Izlaz kao JSON",
     "yesOpt": "Preskoči potvrdu",
-    "positiveIntegerRequired": "Limit mora biti pozitivan cijeli broj."
+    "positiveIntegerRequired": "Limit mora biti pozitivan cijeli broj.",
+    "starHint": "★ OmniRoute je besplatan. Ako je pomoglo, zvijezda pomaže drugima da je pronađu: {url}"
   },
   "setup": {
     "title": "OmniRoute Setup",

@@ -13,7 +13,8 @@
     "cancelled": "Dibatalkan.",
     "jsonOpt": "Output sebagai JSON",
     "yesOpt": "Langkau gesaan pengesahan",
-    "positiveIntegerRequired": "Had mestilah integer positif."
+    "positiveIntegerRequired": "Had mestilah integer positif.",
+    "starHint": "★ OmniRoute adalah percuma. Jika ia membantu, bintang membantu orang lain mencarinya: {url}"
   },
   "setup": {
     "title": "Persediaan OmniRoute",
