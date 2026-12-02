@@ -2,29 +2,15 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": {
-    "batchId": "b165",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b165-0a46d53bdb1b",
-    "candidateSha": "0a46d53bdb1b5316e824081bb8627922b324a2ab",
-    "baseSha": "8c0100f806b25d83ce486165a5d3e5da67ffd385",
-    "treeSha": "82023efb35deedf80ca5feee5893476361421ea7",
-    "prs": [
-      {
-        "n": 21815,
-        "head": "2c3b27621f46b0b379c7461dd93d88ed0c959b93",
-        "title": "ci(build): add a dry-run mode to the npm publish workflow",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T09:08:19Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-02T09:21:58.644Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "0a46d53bdb1b5316e824081bb8627922b324a2ab",
+      "ref": "omni-queue/release-v3.8.55/b165-0a46d53bdb1b",
+      "status": "green",
+      "startedAt": "2026-12-02T09:21:58.644Z",
+      "signatures": []
+    },
     {
       "baseSha": "8c0100f806b25d83ce486165a5d3e5da67ffd385",
       "ref": "omni-queue/release-v3.8.55/b164-8c0100f806b2",
@@ -87,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-11-30T15:36:33.528Z",
       "signatures": []
-    },
-    {
-      "baseSha": "215a19cba78c8b0b833df2a14bc76dd3251180dd",
-      "ref": "omni-queue/release-v3.8.55/b153-215a19cba78c",
-      "status": "green",
-      "startedAt": "2026-11-30T14:54:16.472Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -120,58 +99,13 @@
   "counters": {
     "batchSeq": 165,
     "ciRuns": 172,
-    "landedPrs": 256,
-    "landedBatches": 93,
+    "landedPrs": 257,
+    "landedBatches": 94,
     "redBatches": 35,
     "bisections": 10,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-11-30T02:22:15.014Z",
-      "type": "checks-red",
-      "batchId": "b112",
-      "prs": [
-        21543,
-        21546,
-        21529,
-        21544,
-        21558,
-        21563,
-        21550
-      ],
-      "sha": "90d1950b8e974891e8937ab0ed10b9f4e05a3947",
-      "detail": "Gate / CI, Unit Tests (14/16)",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Unit Tests",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46340298286"
-    },
-    {
-      "at": "2026-11-30T02:22:15.014Z",
-      "type": "flaky-rerun",
-      "batchId": "b112",
-      "prs": [
-        21543,
-        21546,
-        21529,
-        21544,
-        21558,
-        21563,
-        21550
-      ],
-      "sha": "90d1950b8e974891e8937ab0ed10b9f4e05a3947",
-      "detail": "re-running the failed jobs of b112 once (Gate / CI, Unit Tests (14/16)) before bisecting",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46340298286"
-    },
     {
       "at": "2026-11-30T02:40:13.201Z",
       "type": "checks-green",
@@ -3273,12 +3207,29 @@
       ],
       "sha": "0a46d53bdb1b5316e824081bb8627922b324a2ab",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46853678950"
+    },
+    {
+      "at": "2026-12-02T09:43:04.101Z",
+      "type": "land-blessed",
+      "batchId": "b165",
+      "prs": [
+        21815
+      ],
+      "sha": "0a46d53bdb1b5316e824081bb8627922b324a2ab",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46853678950"
+    },
+    {
+      "at": "2026-12-02T09:43:07.895Z",
+      "type": "landed",
+      "batchId": "b165",
+      "prs": [
+        21815
+      ],
+      "sha": "0a46d53bdb1b5316e824081bb8627922b324a2ab",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46853678950"
     }
   ],
-  "updatedAt": "2026-12-02T09:43:00.781Z",
-  "batchWindow": 10,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-02T09:43:00.781Z"
-  }
+  "updatedAt": "2026-12-02T09:43:19.437Z",
+  "batchWindow": 10
 }
