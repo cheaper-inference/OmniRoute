@@ -86,7 +86,11 @@ RUN bun run --quiet build
 # Keep oven/bun's bun UID/GID 1000 so existing data volumes remain writable.
 FROM cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709 AS runtime-os
 WORKDIR /app
-RUN apk add --no-cache libsecret libstdc++ ca-certificates-bundle tzdata \
+# Same as Dockerfile's runtime-os: drop the exact-version pins apko writes into /etc/apk/world and
+# bring the pinned base's own packages to the build-time index.
+RUN sed -i 's/[=<>~].*$//' /etc/apk/world \
+  && apk upgrade --no-cache \
+  && apk add --no-cache libsecret libstdc++ ca-certificates-bundle tzdata \
   && addgroup -g 1000 bun \
   && adduser -u 1000 -G bun -h /home/bun -s /bin/sh -D bun
 COPY --from=base /usr/local/bin/bun /usr/local/bin/bun

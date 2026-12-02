@@ -270,7 +270,15 @@ WORKDIR /app
 # Same `node` user and UID/GID 1000 as the Debian image, so an existing /app/data volume keeps
 # working after an upgrade. The Node floor (26.12.1) is the eMudhra root-store rule that
 # tests/unit/build/docker-ca-baseline.test.mjs enforces for the Debian base.
-RUN apk add --no-cache nodejs-26 npm-12 libsecret libstdc++ ca-certificates-bundle tzdata \
+# The pinned digest is only the starting point: `apk upgrade` brings the base's own packages
+# (glibc, openssl, ...) to the same index `apk add` reads at build time, so a fix published in
+# Wolfi reaches the image before the next digest bump. Code scanning alerts #1454-#1487 sat on
+# glibc 2.44-r25 and openssl 4.0.3-r8 from the pinned base. The Debian base stage does the same
+# with apt-get upgrade. apko writes every base package into /etc/apk/world with its exact version
+# (openssl-4.0-libcrypto=4.0.3-r8), and apk upgrade honours those pins, so they are dropped first.
+RUN sed -i 's/[=<>~].*$//' /etc/apk/world \
+  && apk upgrade --no-cache \
+  && apk add --no-cache nodejs-26 npm-12 libsecret libstdc++ ca-certificates-bundle tzdata \
   && addgroup -g 1000 node \
   && adduser -u 1000 -G node -h /home/node -s /bin/sh -D node \
   && node -e "const [a,b,c]=process.versions.node.split('.').map(Number); if (a<26 || (a===26 && (b<12 || (b===12 && c<1)))) { console.error('node ' + process.version + ' is below the 26.12.1 floor'); process.exit(1); } console.log('node', process.version);" \
