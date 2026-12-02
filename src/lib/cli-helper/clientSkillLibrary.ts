@@ -370,6 +370,7 @@ function assignment(
       enabled: false,
       canEnable: false,
       canDisable: false,
+      nativeToggle: true,
       reason: "Codex skill settings could not be read",
     };
   if (group && codexConfig) {
@@ -380,6 +381,7 @@ function assignment(
         enabled,
         canEnable: false,
         canDisable: false,
+        nativeToggle: true,
         reason: "Codex skill settings use an inline format that cannot be edited here",
       };
     if (group.other.some(active) && !enabled)
@@ -421,7 +423,7 @@ function assignment(
     };
   }
   if (
-    group &&
+    client === "codex" &&
     codexConfig &&
     !codexConfig.enabled({ name: skill.name, file: path.join(dest, "SKILL.md") })
   ) {
@@ -438,6 +440,13 @@ function assignment(
       canEnable: false,
       canDisable: false,
       reason: "Existing client files are unmanaged",
+    };
+  if (client === "codex" && path.relative(native.shared, native.codex) === "")
+    return {
+      enabled: false,
+      canEnable: false,
+      canDisable: false,
+      reason: "A client-specific copy would be installed in the shared skills directory",
     };
   return { enabled: false, canEnable: managed, canDisable: false };
 }
@@ -824,6 +833,7 @@ function applyOne(
   if (client === "codex" && candidate && (action === "enable" || action === "disable")) {
     const config = configForCodex(native.codex);
     const state = assignment(candidate, !!stored, client, discovered, native, canonical, config);
+    if (state.nativeToggle && state.reason) throw new SkillConflict(state.reason);
     if (state.nativeToggle && config) {
       const enabled = action === "enable";
       if (enabled === state.enabled) return;

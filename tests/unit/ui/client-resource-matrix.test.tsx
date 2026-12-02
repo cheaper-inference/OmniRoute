@@ -204,6 +204,15 @@ it("selects visible rows and adopts a local skill only when an assignment is req
                 hermes: { enabled, canEnable: managed && !enabled, canDisable: enabled },
               },
             },
+            {
+              id: "read-only-skill",
+              name: "read-only fixture",
+              managed: false,
+              sourceClient: "codex",
+              clients: {
+                codex: { enabled: true, canEnable: false, canDisable: false, nativeToggle: true },
+              },
+            },
           ],
           ...(init?.body ? { results: [{ id: "skill", ok: true }] } : {}),
         }),
@@ -220,6 +229,7 @@ it("selects visible rows and adopts a local skill only when an assignment is req
     );
     await act(async () => checkbox("selectAll").click());
     expect(checkbox("selectNamedEntry fixture").checked).toBe(true);
+    expect(checkbox("assignmentLabel read-only fixture Codex").disabled).toBe(true);
     const codex = () => checkbox("assignmentLabel fixture Codex");
     await act(async () => codex().click());
     expect(codex().checked).toBe(false);

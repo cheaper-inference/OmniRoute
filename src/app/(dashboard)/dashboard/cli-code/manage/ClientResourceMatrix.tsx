@@ -104,6 +104,7 @@ function canChange(resource: Resource, item: Item, client: string, action: "enab
   const state = item.clients[client];
   if (!state || item.ambiguous || state.enabled === (action === "enable")) return false;
   if (action === "enable" ? state.canEnable : state.canDisable) return true;
+  if (state.nativeToggle) return false;
   return (
     resource === "skills" &&
     !item.managed &&

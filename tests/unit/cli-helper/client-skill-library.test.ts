@@ -198,6 +198,19 @@ test("discovers, imports, syncs, updates and retires a skill without replacing t
     [true, true, false]
   );
   assert.equal(imported.items.find(({ id }) => id === flat.id)?.managed, true);
+  const activeConfig = fs.readFileSync(codexConfig, "utf8");
+  fs.appendFileSync(
+    codexConfig,
+    `\n[[skills.config]]\npath = ${JSON.stringify(client)}\nenabled = false\n`
+  );
+  assert.equal(
+    getClientSkillLibrary().items.find(({ id }) => id === example.id)?.clients.codex.canEnable,
+    false
+  );
+  const blockedDestination = change("enable");
+  assert.match(blockedDestination.results[0].error ?? "", /disable the destination/);
+  assert.equal(fs.existsSync(client), false);
+  fs.writeFileSync(codexConfig, activeConfig);
   assert.equal(imported.items.find(({ id }) => id === example.id)?.clients.codex.canEnable, true);
   assert.equal(imported.items.find(({ id }) => id === example.id)?.clients.hermes.canDisable, true);
   assert.equal(fs.readFileSync(source, "utf8"), original);
