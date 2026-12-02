@@ -2,39 +2,7 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": {
-    "batchId": "b178",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b178-3fa8f22af112",
-    "candidateSha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
-    "baseSha": "5762b2cb8ef9357efcbc3f4a32863613f5670c36",
-    "treeSha": "b3ce2dc9669de3158585ab22b0a18b006395f69a",
-    "prs": [
-      {
-        "n": 21959,
-        "head": "bced2ffa3ce0f2a686749df6f5bc7ef241742ab3",
-        "title": "refactor(flags): one file per feature flag, with a generated index",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T19:34:39Z"
-      }
-    ],
-    "stage": "testing",
-    "startedAt": "2026-12-02T19:52:00.698Z",
-    "attempts": 0,
-    "bisect": null,
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.55/b178-3fa8f22af112",
-      "requestedAt": "2026-12-02T20:13:08.727Z",
-      "afterMs": 1796242353000,
-      "runIds": [
-        46956868145
-      ],
-      "jobs": [
-        "Gate / CI",
-        "Coverage"
-      ]
-    }
-  },
+  "inFlight": null,
   "baseChecks": [
     {
       "baseSha": "5762b2cb8ef9357efcbc3f4a32863613f5670c36",
@@ -135,43 +103,9 @@
     "landedBatches": 104,
     "redBatches": 39,
     "bisections": 11,
-    "culprits": 8
+    "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-11-30T07:39:17.307Z",
-      "type": "batch-started",
-      "batchId": "b125",
-      "prs": [
-        21746
-      ],
-      "sha": "7da35282a2727f0ea235b7f80ef5c8ddf8a1671c",
-      "detail": "1 PR(s) on f6d1503fca20; lane hotfix",
-      "labeledAt": {
-        "21746": "2026-11-30T07:19:06Z"
-      },
-      "kind": "root",
-      "lane": "hotfix",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46375223334"
-    },
-    {
-      "at": "2026-11-30T07:50:36.951Z",
-      "type": "checks-red",
-      "batchId": "b125",
-      "prs": [
-        21746
-      ],
-      "sha": "7da35282a2727f0ea235b7f80ef5c8ddf8a1671c",
-      "detail": "Lint; re-run skipped: deterministic failure in Lint",
-      "failedChecks": [
-        {
-          "name": "Lint",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "skipped-deterministic",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46376802075"
-    },
     {
       "at": "2026-11-30T07:50:40.335Z",
       "type": "culprit-found",
@@ -3279,8 +3213,46 @@
       "sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
       "detail": "re-running the failed jobs of b178 once (Gate / CI, Coverage) before dequeuing #21959",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46960738612"
+    },
+    {
+      "at": "2026-12-02T20:16:05.087Z",
+      "type": "checks-red",
+      "batchId": "b178",
+      "prs": [
+        21959
+      ],
+      "sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
+      "detail": "Gate / CI, Coverage",
+      "failedChecks": [
+        {
+          "name": "Gate / CI",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Coverage",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "none",
+      "afterRerun": true,
+      "rerunChecks": [
+        "Gate / CI",
+        "Coverage"
+      ],
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46961261185"
+    },
+    {
+      "at": "2026-12-02T20:16:09.650Z",
+      "type": "culprit-found",
+      "batchId": "b178",
+      "prs": [
+        21959
+      ],
+      "sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
+      "detail": "Gate / CI, Coverage",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46961261185"
     }
   ],
-  "updatedAt": "2026-12-02T20:13:23.487Z",
-  "batchWindow": 10
+  "updatedAt": "2026-12-02T20:16:18.987Z",
+  "batchWindow": 9
 }
