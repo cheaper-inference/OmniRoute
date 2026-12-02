@@ -145,6 +145,125 @@ const TABLE = {
   },
 };
 
+// ───── A small GitHub Actions expression evaluator (value semantics of && / ||, loose ==,
+// case-insensitive startsWith, status functions), so conditions are evaluated, not matched as
+// text. It never executes workflow text as code.
+const truthy = (v) => !(v === false || v === 0 || v === "" || v === null || v === undefined);
+const loose = (a, b) =>
+  typeof a === "string" && typeof b === "string"
+    ? a.toLowerCase() === b.toLowerCase()
+    : (a ?? null) === (b ?? null);
+const STATUS = { always: true, success: true, cancelled: false, failure: false };
+
+function tokenize(text) {
+  const tokens = [];
+  const re = /\s*(?:'((?:[^']|'')*)'|(\d+)|([A-Za-z_][\w.-]*)|(==|!=|&&|\|\||[!(),]))/y;
+  let m;
+  while (/\S/.test(text.slice(re.lastIndex))) {
+    const at = re.lastIndex;
+    m = re.exec(text);
+    assert.ok(m, `unsupported expression at ${at}: ${text}`);
+    if (m[1] !== undefined) tokens.push({ str: m[1].replace(/''/g, "'") });
+    else if (m[2] !== undefined) tokens.push({ num: Number(m[2]) });
+    else if (m[3] !== undefined) tokens.push({ id: m[3] });
+    else tokens.push({ op: m[4] });
+  }
+  return tokens;
+}
+
+function evaluate(expression, ctx) {
+  const text = String(expression)
+    .replace(/^\s*\$\{\{/, "")
+    .replace(/\}\}\s*$/, "");
+  const tokens = tokenize(text);
+  let pos = 0;
+  const isOp = (op) => tokens[pos]?.op === op;
+  const lookup = (path) =>
+    path.split(".").reduce((value, key) => (value == null ? undefined : value[key]), ctx);
+  function primary() {
+    const t = tokens[pos++];
+    assert.ok(t, `unexpected end of ${text}`);
+    if (t.op === "(") {
+      const value = or();
+      assert.ok(isOp(")"), `missing ) in ${text}`);
+      pos++;
+      return value;
+    }
+    if (t.str !== undefined) return t.str;
+    if (t.num !== undefined) return t.num;
+    assert.ok(t.id, `unexpected token in ${text}`);
+    if (t.id === "true" || t.id === "false") return t.id === "true";
+    if (!isOp("(")) return lookup(t.id);
+    pos++;
+    const args = [];
+    while (!isOp(")")) {
+      args.push(or());
+      if (isOp(",")) pos++;
+    }
+    pos++;
+    if (Object.hasOwn(STATUS, t.id)) return STATUS[t.id];
+    assert.equal(t.id, "startsWith", `unsupported function ${t.id}`);
+    return String(args[0] ?? "")
+      .toLowerCase()
+      .startsWith(String(args[1] ?? "").toLowerCase());
+  }
+  function compare() {
+    const left = primary();
+    if (isOp("==") || isOp("!=")) {
+      const op = tokens[pos++].op;
+      const equal = loose(left, primary());
+      return op === "==" ? equal : !equal;
+    }
+    return left;
+  }
+  function unary() {
+    if (isOp("!")) {
+      pos++;
+      return !truthy(unary());
+    }
+    return compare();
+  }
+  function and() {
+    let value = unary();
+    while (isOp("&&")) {
+      pos++;
+      const right = unary();
+      value = truthy(value) ? right : value;
+    }
+    return value;
+  }
+  function or() {
+    let value = and();
+    while (isOp("||")) {
+      pos++;
+      const right = and();
+      value = truthy(value) ? value : right;
+    }
+    return value;
+  }
+  const value = or();
+  assert.equal(pos, tokens.length, `trailing tokens in ${text}`);
+  return value;
+}
+
+/** A candidate push of the omni-queue App, as the jobs see it after the changes job. */
+const CANDIDATE_PUSH = {
+  github: {
+    event_name: "push",
+    ref: "refs/heads/omni-queue/release-v3.8.55/b1-0123456789ab",
+    event: {},
+  },
+  needs: { changes: { outputs: { queueCandidate: "false", code: "true" } } },
+};
+const PULL_REQUEST = {
+  github: {
+    event_name: "pull_request",
+    ref: "refs/pull/7/merge",
+    event: { pull_request: { draft: false } },
+  },
+  needs: { changes: { outputs: { queueCandidate: "false", code: "true" } } },
+};
+
 const isCheckout = (step) => String(step.uses ?? "").startsWith("actions/checkout@");
 const depthOf = (step) => step.with?.["fetch-depth"] ?? DEFAULT;
 const runs = (job) => (job.steps ?? []).filter((s) => typeof s.run === "string");
@@ -198,6 +317,13 @@ for (const [file, jobs] of Object.entries(TABLE)) {
   });
 }
 
+test("the candidate-shallow depth is 1 on a candidate push and 0 on every other event", () => {
+  assert.equal(evaluate(CANDIDATE_SHALLOW, CANDIDATE_PUSH), 1);
+  assert.equal(evaluate(CANDIDATE_SHALLOW, PULL_REQUEST), 0);
+  const main = { github: { event_name: "push", ref: "refs/heads/main", event: {} } };
+  assert.equal(evaluate(CANDIDATE_SHALLOW, main), 0);
+});
+
 test("a job shallow on a candidate runs there only steps that read no history", () => {
   for (const [file, jobs] of Object.entries(TABLE)) {
     const wf = workflow(file);
@@ -248,16 +374,21 @@ test("Merge integrity leaves the generated-skills gate to Lint on a candidate", 
   assert.equal(skills.if, "${{ " + NOT_ON_CANDIDATE + " }}");
   const lint = workflow("ci.yml").jobs.lint;
   assert.equal(lint.steps.find(isCheckout).with["fetch-depth"], 0);
-  assert.equal(
-    lint.if.includes("github.event_name != 'pull_request' ||"),
-    true,
-    "Lint runs on every push"
-  );
+  assert.equal(truthy(evaluate(lint.if, CANDIDATE_PUSH)), true, "Lint runs on a candidate push");
+  // Control: the same condition is false for a draft pull request (evaluated, not text-matched).
+  const draft = structuredClone(PULL_REQUEST);
+  draft.github.event.pull_request.draft = true;
+  assert.equal(truthy(evaluate(lint.if, draft)), false, "a draft pull request skips Lint");
   const lintSkills = lint.steps.find((s) => s.run === "npm run check:agent-skills-sync");
-  assert.ok(
-    lintSkills && !String(lintSkills.if ?? "").includes("omni-queue"),
-    "Lint's copy runs on candidates"
+  assert.ok(lintSkills, "Lint runs the generated-skills gate");
+  assert.equal(
+    truthy(evaluate(lintSkills.if ?? "success()", CANDIDATE_PUSH)),
+    true,
+    "Lint's copy runs on a candidate push"
   );
+  // ...and Merge integrity's copy runs everywhere else.
+  assert.equal(truthy(evaluate(skills.if, CANDIDATE_PUSH)), false);
+  assert.equal(truthy(evaluate(skills.if, PULL_REQUEST)), true);
 });
 
 test("Package Artifact pins its provenance ref to the stamped commit, not to a moving branch", () => {
@@ -268,6 +399,11 @@ test("Package Artifact pins its provenance ref to the stamped commit, not to a m
   // after the run started cannot turn the probe red, and no history is fetched to tolerate it.
   assert.equal(ref.env.STAMPED_SHA, stamp.env.OMNIROUTE_BUILD_SHA);
   assert.match(ref.run, /echo "ref=\$STAMPED_SHA" >> "\$GITHUB_OUTPUT"/);
+  // A value that is not a full commit SHA fails the step before any git call.
+  const guard = ref.run.indexOf('if [[ ! "$STAMPED_SHA" =~ ^[0-9a-f]{40}$ ]]; then');
+  assert.ok(guard >= 0, "the step validates STAMPED_SHA");
+  assert.ok(guard < ref.run.indexOf("git "), "the guard comes before any git call");
+  assert.match(ref.run.slice(guard).split("fi")[0], /exit 1/);
   const fetches = ref.run.split("\n").filter((line) => /git fetch\s+-/.test(line));
   assert.ok(fetches.length > 0, "a pull request's head commit is fetched when absent");
   for (const line of fetches)

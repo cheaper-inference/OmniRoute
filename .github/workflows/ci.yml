@@ -549,6 +549,9 @@ jobs:
       # the full clone. On an omni-queue candidate the base is pinned (the Omni-Queue-Base
       # trailer, never a merge base), so depth 1 plus that one commit is enough and the
       # candidate skips the ~3 min full clone (C8; tests/unit/build/ci-checkout-depth.test.mjs).
+      # The depth follows the ref, not the event: a workflow_dispatch on an omni-queue/** ref is
+      # shallow too, and there the OpenAPI gate compares HEAD^1 (openapiBaseline.mjs), which this
+      # checkout does not hold, so it fails closed (INCOMPLETE), never a silent pass.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
@@ -1254,12 +1257,18 @@ jobs:
       # after the run started still held the stamped commit; that fetch took 120-191 s on omni-queue
       # candidates, where this job often finishes last. A pinned SHA cannot move: no history to
       # fetch, and no false red on a moved branch. On a push the commit is the checkout; on a pull
-      # request it is the PR head, fetched alone. A dist/ stamped with any other commit still fails.
+      # request it is the PR head, fetched alone. What this job checks is structural: the stamp
+      # exists, resolves to a commit and equals the event's commit. Whether that commit is on the
+      # release line is the publish-time guard (npm-publish.yml, against origin/main), not this one.
       - name: Resolve the provenance ref for the pack gate (#10427)
         id: provenance-ref
         env:
           STAMPED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
+          if [[ ! "$STAMPED_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::no commit SHA to stamp-check: '$STAMPED_SHA'"
+            exit 1
+          fi
           if ! git cat-file -e "$STAMPED_SHA^{commit}" 2>/dev/null; then
             for attempt in 1 2 3; do
               if git fetch --no-tags --depth=1 origin "$STAMPED_SHA"; then break; fi
