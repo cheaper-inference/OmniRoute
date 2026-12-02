@@ -82,9 +82,9 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     website: "https://agentrouter.org",
     hasFree: true,
     freeNote:
-      "Daily $25 check-in credit; sign-ups with an invite code get $50 more (checked 2026-11-23).",
+      "Daily $25 check-in credit; sign-ups with an invite code get $50 more (checked 2026-11-28).",
     apiHint:
-      "Sign up at https://agentrouter.org/register. Daily $25 check-in credit; sign-ups with an invite code get $50 more (checked 2026-11-23).",
+      "Sign up at https://agentrouter.org/register. Daily $25 check-in credit; sign-ups with an invite code get $50 more (checked 2026-11-28).",
   },
   unorouter: {
     id: "unorouter",
@@ -124,7 +124,10 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     passthroughModels: true,
     website: "https://openrouter.ai",
     hasFree: true,
-    freeNote: "Free models at $0/token with :free suffix - 20 RPM / 200 RPD",
+    freeNote:
+      "Models ending in :free share 50 requests per day and 20 per minute. The higher tier gives 1,000 requests per day after $10 in lifetime credit purchases.",
+    apiHint:
+      "Use an OpenRouter API key and a model ID ending in :free from the live model list to use the shared free allowance.",
     serviceKinds: ["llm", "imageToText"],
   },
   opper: {
@@ -379,9 +382,9 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     website: "https://meganova.ai",
     hasFree: true,
     freeNote:
-      "Free signup without a card. Published Tier 1 per-model quotas total 550 requests/day; they are not a shared global pool, and paid overage can apply if enabled.",
+      "Tier 1 has per-model quotas of 50 requests a day for eligible chat models, with no card required. Paid overage applies if you enable it. High-throughput use can lead to suspension.",
     apiHint:
-      "Create a MegaNova API key, then use https://api.meganova.ai/v1 as the OpenAI-compatible base URL.",
+      "Create a MegaNova API key and use https://api.meganova.ai/v1. Tier 1 chat quotas reset at 00:00 UTC.",
   },
   mixlayer: {
     id: "mixlayer",
@@ -635,9 +638,9 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     website: "https://free.ai",
     hasFree: true,
     freeNote:
-      "30,000 tokens/day cover self-hosted models after email verification. Usage beyond the pool can bill at raw cost, and premium external models are paid.",
+      "Free accounts get 30,000 tokens/day for self-hosted models after email verification, with a limit of 1,000 API requests/month. Premium external models are paid.",
     apiHint:
-      "Create an sk-free- key, then use the nonstandard but OpenAI-shaped https://api.free.ai/v1/chat/ endpoint. Select a self-hosted zero-price model to stay within the free pool.",
+      "Confirm your email, create an sk-free- key, and use https://api.free.ai/v1/chat/. Choose a self-hosted model to use your daily allowance.",
   },
 
   dgrid: {
@@ -1037,9 +1040,11 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     color: "#FF4081",
     textIcon: "NV",
     website: "https://novita.ai",
-    hasFree: true,
-    freeNote: "$0.50 trial credits on signup (valid about 1 year)",
     passthroughModels: true,
+    hasFree: true,
+    freeNote: "Novita offers $10 in API credit to each side of a successful referral.",
+    apiHint:
+      "Create an API key and check your balance. Successful referrals earn $10 in API credit.",
   },
   piapi: {
     id: "piapi",
@@ -1350,10 +1355,15 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "KN",
     passthroughModels: true,
     website: "https://kenari.id",
+    hasFree: true,
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
+    freeNote:
+      "New accounts can make 50 requests a day and 5 per minute on :free models with a zero balance. Kenari is a third-party gateway whose upstream providers may restrict access.",
     authHint:
       "Use your Kenari API key (kn-...) in Authorization: Bearer <key>. Fully OpenAI-compatible. API base URL: https://kenari.id/v1.",
     apiHint:
-      "Kenari exposes an OpenAI-compatible chat completions endpoint at https://kenari.id/v1/chat/completions, plus a live /v1/models catalog covering Claude, GPT, DeepSeek, GLM, Kimi and more. OmniRoute uses the OpenAI protocol and lists models via passthrough.",
+      "Use https://kenari.id/v1/chat/completions with your Kenari API key. Select a model ending in :free to use the zero-balance quota.",
   },
   tokenmarket: {
     id: "tokenmarket",
@@ -1433,11 +1443,11 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     website: "https://www.aionlabs.ai",
     hasFree: true,
     freeNote:
-      "Free tier ~20k tokens/day across the Aion reasoning models; activating it requires verifying a payment card, which is never charged (checked 2026-11-23).",
+      "The free API tier shares 20,000 tokens/day across models. Verify a payment card to activate your API key. Aion does not charge it for verification.",
     authHint:
       "Create an API key at aionlabs.ai and verify a payment card on the Billing page to activate the free tier (the card is never charged), then paste it here as a Bearer token.",
     apiHint:
-      "OpenAI-compatible endpoint at https://api.aionlabs.ai/v1 with a public /models catalog carrying context and pricing.",
+      "Verify a payment card in Billing to activate your free API key, then use https://api.aionlabs.ai/v1 as your OpenAI-compatible base URL.",
   },
   routeway: {
     id: "routeway",
@@ -1466,12 +1476,13 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "NA",
     passthroughModels: true,
     website: "https://bynara.id",
-    hasFree: false,
-    freeNote: "The free plan lists no models; every model needs credit (checked 2026-11-23).",
+    hasFree: true,
+    freeNote:
+      "Agnes 2.5 Flash gets 7 million tokens a day with no card. Link Telegram to use the API on the Free plan.",
     authHint:
-      "Create a NaraRouter account, link your Telegram (required before /v1 answers), then paste the key here as a Bearer token.",
+      "Create a NaraRouter account and an API key. Link Telegram to unlock API requests on a Free account, then paste the key here.",
     apiHint:
-      "OpenAI-compatible endpoint at https://router.bynara.id/v1. Every model needs credit; the free plan lists none (checked 2026-11-23).",
+      "Use https://router.bynara.id/v1 with agnes-2.5-flash. Free accounts must link Telegram before making API requests.",
   },
   xkiro: {
     id: "xkiro",
@@ -1485,11 +1496,11 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     website: "https://xkiro.com",
     hasFree: true,
     freeNote:
-      "Free plan: 5M tokens/day per account across 40 upstream free models — 39 pinned here (Qwen, MiniMax, DeepSeek, Mistral, SenseNova) — no card; past the daily allowance free requests get a 429 until the reset. RPM not published.",
+      "Free chat models share 500,000 tokens a day per account, or 1 million after Telegram verification. No card required.",
     authHint:
       "Create a free account at xkiro.com and paste the key here (Bearer; x-api-key also accepted).",
     apiHint:
-      "OpenAI-compatible endpoint at https://api.xkiro.com/v1. Public /v1/models tags free rows with access_tier=free; paid models are rejected on the free plan.",
+      "Use https://api.xkiro.com/v1 and choose a chat model marked free in /v1/models. Free-model requests pause until the daily reset when the allowance runs out.",
   },
   regolo: {
     id: "regolo",

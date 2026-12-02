@@ -64,7 +64,7 @@
   },
   "parallel": {
     "prefixes": 3,
-    "stacked": 1,
+    "stacked": 2,
     "secondSignal": true,
     "elimination": true,
     "suspectFirst": true
