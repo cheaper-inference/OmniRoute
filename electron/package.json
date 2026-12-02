@@ -40,7 +40,8 @@
     "js-yaml": "^4.2.0",
     "undici": "^7.30.2",
     "minimatch@>=9.0.0": "^11.0.9",
-    "cross-spawn": "^7.1.0"
+    "cross-spawn": "^7.1.0",
+    "tar": "7.5.21"
   },
   "build": {
     "appId": "online.omniroute.desktop",
