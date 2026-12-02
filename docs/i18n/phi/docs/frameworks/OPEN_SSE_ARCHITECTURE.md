@@ -490,7 +490,7 @@ hawak `open-sse/config/` ang layer ng pagsasaayos:
 
 | file                              | Layunin                                                   |
 | --------------------------------- | --------------------------------------------------------- |
-| `providerRegistry.ts`             | Rehistrasyon ng modelo ng chat sa catalog ng 394-provider |
+| `providerRegistry.ts`             | Rehistrasyon ng modelo ng chat sa catalog ng 395-provider |
 | `providerModels.ts`               | Mga alias ng modelo, pagmamapa ng format                  |
 | `constants.ts`                    | Mga timeout, limitasyon, status code                      |
 | `defaultThinkingSignature.ts`     | Default Claude thinking signature                         |

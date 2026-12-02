@@ -5,11 +5,30 @@
     "ci": {
       "checkName": "Gate / CI",
       "independentAdvisories": {
-        "sonarqube": "Optional external scan governed by SONARQUBE_ENABLED and service credentials. Its result is reported in CI Dashboard."
+        "sonarqube": "Optional external scan governed by SONARQUBE_ENABLED and service credentials. Its result is reported in CI Dashboard.",
+        "coverage-pr-comment": "Presentation only, posted after Coverage; test-coverage is the required result. Its result is reported in CI Dashboard."
       },
       "jobs": {
         "changes": {
           "when": "always",
+          "disposition": "required",
+          "domains": [
+            "build",
+            "catalog",
+            "cli",
+            "core",
+            "db",
+            "docs",
+            "i18n",
+            "provider",
+            "routing",
+            "tests",
+            "ui",
+            "workflow"
+          ]
+        },
+        "candidate-preflight": {
+          "when": "full-code",
           "disposition": "required",
           "domains": [
             "build",
@@ -343,25 +362,6 @@
             "ui",
             "workflow"
           ]
-        },
-        "coverage-pr-comment": {
-          "when": "pr",
-          "disposition": "advisory",
-          "reason": "Presentation only; test-coverage is the required result.",
-          "domains": [
-            "build",
-            "catalog",
-            "cli",
-            "core",
-            "db",
-            "docs",
-            "i18n",
-            "provider",
-            "routing",
-            "tests",
-            "ui",
-            "workflow"
-          ]
         }
       }
     },
@@ -424,24 +424,6 @@
         },
         "base-check-unit": {
           "when": "omni-queue-base-check",
-          "disposition": "required",
-          "domains": [
-            "build",
-            "catalog",
-            "cli",
-            "core",
-            "db",
-            "docs",
-            "i18n",
-            "provider",
-            "routing",
-            "tests",
-            "ui",
-            "workflow"
-          ]
-        },
-        "lint-guard": {
-          "when": "code",
           "disposition": "required",
           "domains": [
             "build",

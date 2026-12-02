@@ -288,10 +288,14 @@ import {
 import { applyCodexGlobalFastServiceTier } from "@/lib/providers/codexFastTier";
 import { buildUpstreamHeadersForExecute as buildUpstreamHeadersForExecuteFor } from "./chatCore/upstreamExecuteHeaders.ts";
 import {
+  applyModelReasoningEffort,
+  applyModelServiceTier,
   resolveEffectiveServiceTier as resolveEffectiveServiceTierFor,
   resolveReportedServiceTier as resolveReportedServiceTierFor,
+  selectModelServiceTier,
   type EffectiveServiceTier,
 } from "./chatCore/serviceTier.ts";
+import type { ModelServiceTierSelection } from "../utils/modelServiceTier.ts";
 import { isCompactResponsesEndpoint } from "../executors/codex.ts";
 import { extractUsageFromResponse } from "./usageExtractor.ts";
 import {
@@ -519,15 +523,12 @@ async function handleChatCoreInner({
     model: originModel,
     resolvedThinkingEffort,
     defaultThinkingEffort,
+    modelServiceTier: requestedModelServiceTier,
   } = modelInfo as typeof modelInfo & {
     resolvedThinkingEffort?: string | null;
     defaultThinkingEffort?: string | null;
+    modelServiceTier?: ModelServiceTierSelection;
   };
-  const trustedEffortContext = Object.freeze({
-    originModel,
-    resolvedThinkingEffort,
-    defaultThinkingEffort,
-  });
   let { provider, model, extendedContext } = modelInfo;
   const getExecutorClientHeaders = () =>
     buildExecutorClientHeaders(clientRawRequest?.headers, userAgent, { provider, body });
@@ -656,17 +657,17 @@ async function handleChatCoreInner({
   // `omniroute launch` session tag (olx_ bearer) unless an explicit x-omniroute-session-id
   // header is present; null for every other request, so their session_tag is unchanged.
   const launchSessionTag = resolveLaunchSessionTag(clientRawRequest?.headers, apiKeyInfo);
-  // Failure usage record building extracted to chatCore/failureUsage.ts (#3501); the handler keeps
-  // the fire-and-forget save + computes latencyMs, so the call sites stay byte-identical.
+  // The usage builder is pure. This closure reads the active connection and writes the row.
   const persistFailureUsage = (
     statusCode: number,
     errorCode?: string | null,
-    aggregate?: FailureUsageAggregate | null
+    aggregate?: FailureUsageAggregate | null,
+    servedModel?: string
   ) => {
     saveRequestUsage(
       buildFailureUsageRecord({
         provider,
-        model,
+        model: servedModel || model,
         connectionId: getCurrentConnectionId(),
         apiKeyInfo,
         effectiveServiceTier,
@@ -714,6 +715,7 @@ async function handleChatCoreInner({
     // NEXA fusion-idempotency fix: body.messages feeds the key digest so combo-internal sub-requests
     // (fusion panel + judge share the client's headers) never collide on the raw header key.
     body,
+    modelServiceTier: requestedModelServiceTier,
     apiKeyId: apiKeyInfo?.id ?? null,
     effectiveServiceTier,
     startTime,
@@ -901,6 +903,17 @@ async function handleChatCoreInner({
     nativeCodexPassthrough ||
     nativeXaiResponsesPassthrough ||
     nativeOpenAICompatibleResponsesPassthrough;
+  const modelServiceTier = selectModelServiceTier(
+    requestedModelServiceTier,
+    provider,
+    targetFormat
+  );
+  const trustedEffortContext = Object.freeze({
+    originModel,
+    resolvedThinkingEffort,
+    defaultThinkingEffort,
+    modelServiceTier,
+  });
 
   // Track pending requests before slower optional enrichment (settings, logging,
   // compression) so internal usage/runtime counters stay accurate even when
@@ -1219,6 +1232,9 @@ async function handleChatCoreInner({
   // (the "fetch once, reuse" const). A second `const settings` here was a
   // duplicate same-scope declaration that broke the esbuild/tsx transform
   // ("settings has already been declared") and the production build. Reuse it.
+  // Absorb request-selected overrides before default selection and cache lookup.
+  body = applyModelServiceTier(body, modelServiceTier, credentials?.providerSpecificData);
+  body = applyModelReasoningEffort(body, modelServiceTier?.effort, sourceFormat);
   credentials = applyCodexGlobalFastServiceTier(provider, credentials, settings, {
     model: requestedModel,
     body: body && typeof body === "object" ? (body as Record<string, unknown>) : null,
@@ -3464,6 +3480,8 @@ async function handleChatCoreInner({
       sessionAffinityKey,
       skillRequestId,
       sourceFormat,
+      startTime,
+      traceId,
       stream,
       streamController,
       syncExecuteTranslatedBody,

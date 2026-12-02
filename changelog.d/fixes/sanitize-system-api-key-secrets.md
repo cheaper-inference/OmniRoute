@@ -1,0 +1,1 @@
+- Redact standalone system API keys (`osk_`) in error messages, upstream error JSON, and URLs included in errors.

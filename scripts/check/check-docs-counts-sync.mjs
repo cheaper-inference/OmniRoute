@@ -69,6 +69,7 @@ import {
   isDerivedWriterBranch,
   planRewritesForChecks,
 } from "./lib/derivedClaimsDiff.mjs";
+import { buildFreeTierProviderTableCheck } from "./lib/freeTierProviderTableCheck.mjs";
 import {
   describeGateMode,
   listChangedFiles,
@@ -1428,6 +1429,85 @@ const FREE_PROVIDER_COUNT_DOCS = [
   "docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md",
 ];
 
+function isCatalogDate(value) {
+  if (typeof value !== "string" || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function freeCatalogDateChecks(expected) {
+  const [readme, reference] = FREE_COUNT_DOCS;
+  const anchors = [
+    [
+      "readme-budget-alt",
+      "README budget image alt text",
+      readme,
+      /^<img src="\.\/docs\/diagrams\/free-tier-budget\.svg" width="100%" alt="[^"\r\n]{0,1024}, catalog audited ([^."\r\n]{0,32})\./dgm,
+    ],
+    ["readme", "README", readme, /^> <sub>Catalog last audited on ([^.\r\n]{0,32})\./dgm],
+    [
+      "reference-heading",
+      "reference heading",
+      reference,
+      /^## Per-provider free-tier \(catalog audited ([^)\r\n]{0,32})\)$/dgm,
+    ],
+  ];
+  const validFact = isCatalogDate(expected);
+  return anchors.map(([id, surface, file, pattern]) => {
+    const label = `Free-tier catalog audit date (${surface})`;
+    const findClaim = (content) => {
+      const matches = [...content.matchAll(pattern)];
+      if (matches.length > 1)
+        return { error: `${label}: ambiguous claim (${matches.length} matches)` };
+      const match = matches[0];
+      if (!match || !isCatalogDate(match[1])) {
+        return { error: `${label}: missing or malformed audit date claim` };
+      }
+      const [start, end] = match.indices[1];
+      return { claim: { start, end, text: match[1], value: match[1] } };
+    };
+    const compare = (content) => {
+      if (expected == null) return { ok: true, detail: "no code.catalogDate fact — not judged" };
+      if (!validFact) {
+        return {
+          ok: false,
+          detail: "invalid code.catalogDate: expected a YYYY-MM-DD calendar date",
+        };
+      }
+      const { claim, error } = findClaim(content);
+      if (error) return { ok: false, detail: error };
+      if (claim.value === expected) return { ok: true, detail: `mentions "${expected}"` };
+      return {
+        ok: false,
+        detail: `${label}: found "${claim.text}", expected "${expected}"`,
+        edit: { start: claim.start, end: claim.end, to: expected },
+      };
+    };
+    return {
+      label,
+      claimId: `free-catalog-date-${id}`,
+      actual: validFact ? expected : "YYYY-MM-DD",
+      docKey: "free-tier catalog audit date",
+      files: [file],
+      scope: "derived",
+      strict: true,
+      requireClaim: true,
+      validate(content) {
+        const { ok, detail } = compare(content);
+        return { ok, detail };
+      },
+      extract(content) {
+        const { claim } = findClaim(content);
+        return claim ? [claim] : [];
+      },
+      plan(content) {
+        const { ok, detail, edit } = compare(content);
+        return { edits: edit ? [edit] : [], manual: ok || edit ? [] : [detail] };
+      },
+    };
+  });
+}
+
 /** The public free-catalog counts, one claim per published sentence. */
 function freeCatalogCountClaims(f, claim) {
   const p = f.freeProviders ?? {};
@@ -1611,6 +1691,8 @@ function buildCodeFactChecks(facts) {
     // Derived, but the refresh does not rewrite them: the figures are ROUNDED, so a stale one goes
     // to `manual`. One entry per file, all under the same label.
     ...freeTierHeadlineChecks(f),
+    ...freeCatalogDateChecks(f.catalogDate),
+    buildFreeTierProviderTableCheck(f.freeTierProviderRows),
     claim(
       f.engines,
       "compression engines",

@@ -131,6 +131,11 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - uses: ./.github/actions/npm-ci-retry
+        with:
+          # The unit suite spawns the lockfile-pinned Bun
+          # (tests/unit/repo-checks-isolate-datadir.test.ts), and npm ci --ignore-scripts leaves
+          # only its placeholder without this profile.
+          install-scripts-profile: ci-bun-gates
       - run: npm run check:node-runtime
       - run: npm run test:unit:ci:shard
 
