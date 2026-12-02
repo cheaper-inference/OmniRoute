@@ -14,6 +14,7 @@ beforeAll(() => {
 });
 
 vi.mock("next-intl", () => ({
+  useLocale: () => "en",
   useTranslations: () => (key: string) => key,
 }));
 
@@ -37,7 +38,7 @@ const summary = {
   noCredentialProviders: [],
 };
 
-describe("FreeBudgetCard — eligibility-gated line", () => {
+describe("FreeBudgetCard", () => {
   beforeAll(() => {
     (
       globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -49,10 +50,29 @@ describe("FreeBudgetCard — eligibility-gated line", () => {
     vi.unstubAllGlobals();
   });
 
-  it("renders the gated callout with its providers when gatedRecurringTokens > 0", async () => {
+  it("renders a generic gated callout and keeps gated models out of the open pool bar", async () => {
+    const openModel = {
+      provider: "test-open-provider",
+      modelId: "open-model",
+      displayName: "Open model",
+      monthlyTokens: 1_503_225_000,
+      creditTokens: 0,
+      freeType: "recurring-monthly",
+      poolKey: null,
+      tos: "ok",
+      gates: ["new-accounts-only"],
+    };
+    const gatedModel = {
+      ...openModel,
+      provider: "modelscope",
+      modelId: "gated-model",
+      displayName: "Gated model",
+      monthlyTokens: 6_000_000,
+      gates: ["other"],
+    };
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => new Response(JSON.stringify(summary), { status: 200 }))
+      vi.fn(async () => Response.json({ ...summary, perModel: [openModel, gatedModel] }))
     );
     const el = document.createElement("div");
     document.body.appendChild(el);
@@ -61,8 +81,15 @@ describe("FreeBudgetCard — eligibility-gated line", () => {
       root.render(<FreeBudgetCard />);
     });
     await act(async () => {});
-    expect(el.textContent).toContain("gated");
-    expect(el.textContent).toContain("modelscope");
+    expect(el.textContent).toContain("gatedQuota");
+    const label = Array.from(el.querySelectorAll("span")).find(
+      (span) => span.textContent === "gatedQuota"
+    );
+    expect(label?.parentElement?.textContent).toContain("modelscope");
+    const segments = Array.from(el.querySelectorAll('[data-testid="bar-segment"]'));
+    expect(segments).toHaveLength(1);
+    expect(segments[0].getAttribute("title")).toContain("Open model");
+    expect(el.querySelector('[data-testid="budget-table"]')?.textContent).toContain("Gated model");
   });
 
   it("hides the callout when the gated total is zero", async () => {
@@ -84,4 +111,31 @@ describe("FreeBudgetCard — eligibility-gated line", () => {
     await act(async () => {});
     expect(el.textContent).not.toContain("gated");
   });
+
+  it.each(["HTTP", "network"] as const)(
+    "replaces the loading status with a warning after a failure (%s)",
+    async (failure) => {
+      const request = Promise.withResolvers<Response>();
+      vi.stubGlobal("fetch", vi.fn().mockReturnValue(request.promise));
+      const el = document.createElement("div");
+      const root = createRoot(el);
+
+      try {
+        await act(async () => {
+          root.render(<FreeBudgetCard />);
+        });
+        expect(el.querySelector('[role="status"]')?.textContent).toBe("loading");
+
+        await act(async () => {
+          if (failure === "HTTP") request.resolve(new Response(null, { status: 503 }));
+          else request.reject(new Error("Request failed"));
+        });
+        const warning = el.querySelector('[data-variant="warning"]');
+        expect(warning?.textContent).toBe("loadFailed");
+        expect(warning?.querySelector("button")).toBeNull();
+      } finally {
+        await act(async () => root.unmount());
+      }
+    }
+  );
 });

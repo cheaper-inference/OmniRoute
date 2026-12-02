@@ -12,7 +12,6 @@ import { getProviderById } from "../../src/shared/constants/providers.ts";
 
 const ENDED = [
   "mistral",
-  "navy",
   "huggingface",
   "bluesminds",
   "arcee-ai",
@@ -55,6 +54,10 @@ test("duplicate and dead registry entries are deprecated", () => {
 });
 
 test("confirmed free offers name their payment or account requirements", () => {
+  const navy = getProviderById("navy");
+  assert.equal(navy?.hasFree, true);
+  assert.match(navy.freeNote ?? "", /150,000 shared tokens per day.*Discord.*2026-12-01/);
+  assert.match(navy.authHint ?? "", /Sign in with Discord/);
   // https://router.bynara.id/api/plans and https://router.bynara.id/docs (2026-11-27).
   assert.equal(getProviderById("nara")?.hasFree, true);
   assert.match(getProviderById("nara")?.freeNote ?? "", /7 million tokens a day.*Telegram/);
@@ -86,7 +89,8 @@ test("AgentRouter stays free with the amounts its own status page publishes", ()
   assert.equal(agentrouter?.hasFree, true);
   assert.doesNotMatch(agentrouter?.freeNote ?? "", /\$200|\$100/);
   assert.match(agentrouter?.freeNote ?? "", /\$25/);
-  assert.match(agentrouter?.freeNote ?? "", /2026-11-23/);
+  // Owner kept the link on 2026-11-28 after the sources were rechecked (daily $25 check-in, $50 per invite).
+  assert.match(agentrouter?.freeNote ?? "", /2026-11-28/);
 });
 
 // What the provider onboarding wizard shows: the en.json key wins, then
@@ -107,7 +111,6 @@ const OLD_PROMISE: Record<string, RegExp> = {
   predibase: /\$25 free trial/i,
   nara: /Free-tier models are pinned|free NaraRouter account|every model needs credit/i,
   ainative: /free API key/i,
-  navy: /free API key/i,
   llm7: /free token|without API key/i,
   aion: /no card/i,
   // Provider sources: free-provider-coverage.expectations.ts (E2, 2026-11-27).

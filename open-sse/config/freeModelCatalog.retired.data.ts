@@ -1,7 +1,7 @@
-// Last quota of free rows retired from FREE_MODEL_BUDGETS since RETIRED_LEDGER_SINCE.
-// Read only by computeRowSumMirror (the row-sum reading, ended offers included). Never routes,
-// never counts in the real figure. Rows older than 12 months drop out of the sum by themselves.
-// A provider listed in docs/reference/REMOVED_PROVIDERS.md never appears here.
+// Historical quotas of free rows retired since RETIRED_LEDGER_SINCE. Counts from this ledger
+// feed only computeRowSumMirror. An ended offer counts for 12 months after retirement. A revived
+// row keeps its entry with revivedAt so the row-sum can use the larger of the two quotas.
+// Providers listed in docs/reference/REMOVED_PROVIDERS.md are excluded.
 // The catalog row of a retired offer stays in FREE_MODEL_BUDGETS as `discontinued` with
 // `monthlyTokens: 0` and `creditTokens: 0` for at least one release cycle; its last quota lives
 // only here. Invariants: tests/unit/free-catalog-retired-ledger.test.ts.
@@ -10,10 +10,12 @@ export interface RetiredFreeRow {
   provider: string;
   modelId: string;
   poolKey: string | null;
-  /** The last monthly quota the catalog listed for this row, in its published unit. */
+  /** The historical monthly quota kept for this row, in its published unit. Retain the peak on revival. */
   lastListedMonthlyTokens: number;
   /** ISO date (YYYY-MM-DD) the row left the live catalog. */
   retiredAt: string;
+  /** ISO date (YYYY-MM-DD) the row returned. Required when the same pair is live in the catalog. */
+  revivedAt?: string;
   reason: "ended" | "no-models" | "paid-only" | "id-retired" | "unverifiable";
   /** Where the end of the offer was seen (URL or evidence class), reopened on the retirement day. */
   evidence: string;
@@ -23,6 +25,12 @@ export const RETIRED_LEDGER_SINCE = "2026-11-18";
 
 /** Day the November 2026 re-audit reopened the sources and retired these rows. */
 const NOV_2026_REAUDIT = "2026-11-23";
+const NOV_2026_REVIVAL = "2026-11-27";
+
+const NARA_RETIREMENT_EVIDENCE =
+  'api-public https://router.bynara.id/api/plans (2026-11-23) — plan "free": "token_cap_daily":7000000 … "models":[]';
+const XKIRO_RETIREMENT_EVIDENCE =
+  "api-public https://api.xkiro.com/v1/models (2026-11-23) — the id is no longer listed among the 73 models";
 
 // One block per retired offer: every model id of the block shares the pool, the last listed
 // quota, the reason and the evidence.
@@ -32,7 +40,8 @@ function block(
   modelIds: string[],
   lastListedMonthlyTokens: number,
   reason: RetiredFreeRow["reason"],
-  evidence: string
+  evidence: string,
+  revivedAt?: string
 ): RetiredFreeRow[] {
   return modelIds.map((modelId) => ({
     provider,
@@ -42,6 +51,7 @@ function block(
     retiredAt: NOV_2026_REAUDIT,
     reason,
     evidence,
+    ...(revivedAt === undefined ? {} : { revivedAt }),
   }));
 }
 
@@ -74,7 +84,16 @@ export const RETIRED_FREE_ROWS: RetiredFreeRow[] = [
     ],
     210_000_000,
     "no-models",
-    'api-public https://router.bynara.id/api/plans (2026-11-23) — plan "free": "token_cap_daily":7000000 … "models":[]'
+    NARA_RETIREMENT_EVIDENCE
+  ),
+  ...block(
+    "nara",
+    "nara-free",
+    ["agnes-2.5-flash"],
+    210_000_000,
+    "no-models",
+    NARA_RETIREMENT_EVIDENCE,
+    NOV_2026_REVIVAL
   ),
   ...block(
     "navy",
@@ -82,7 +101,17 @@ export const RETIRED_FREE_ROWS: RetiredFreeRow[] = [
     ["shared-pool"],
     4_500_000,
     "unverifiable",
-    "https://api.navy/ (2026-11-23) — HTTP 403 (Cloudflare challenge) to get.mjs, curl and WebFetch; https://api.navy/v1/models publishes no free quota"
+    "https://api.navy/ (2026-11-23) — HTTP 403 (Cloudflare challenge) to get.mjs, curl and WebFetch; https://api.navy/v1/models publishes no free quota",
+    "2026-12-01"
+  ),
+  // Keep the last quota LLM7 published. The catalog's former 150M had no supporting evidence.
+  ...block(
+    "llm7",
+    "llm7-free",
+    ["gpt-4o-mini-2024-07-18"],
+    3_000_000,
+    "unverifiable",
+    "https://docs.llm7.io/limits listed 100,000 tokens per 24 hours on 2026-11-18 and answered 404 on 2026-11-23"
   ),
   ...block(
     "bluesminds",
@@ -190,7 +219,34 @@ export const RETIRED_FREE_ROWS: RetiredFreeRow[] = [
     ],
     150_000_000,
     "id-retired",
-    "api-public https://api.xkiro.com/v1/models (2026-11-23) — the id is no longer listed among the 73 models"
+    XKIRO_RETIREMENT_EVIDENCE
+  ),
+  ...block(
+    "xkiro",
+    "xkiro-free",
+    [
+      "qwen/qwen3-vl-plus:free",
+      "qwen/qwen3.5-flash:free",
+      "qwen/qwen3.6-plus:free",
+      "qwen/qwen3.5-397b-a17b:free",
+      "qwen/qwen3.5-omni-flash:free",
+      "qwen/qwen3.7-plus:free",
+      "qwen/qwen3.6-max-preview:free",
+      "qwen/qwen3.5-plus:free",
+      "qwen/qwen3.5-omni-plus:free",
+      "qwen/qwen3.8-max:free",
+      "qwen/qwen3.7-max:free",
+      "qwen/qwen3.6-27b:free",
+      "qwen/qwen3.6-35b-a3b:free",
+      "qwen/qwen3-max:free",
+      "qwen/qwen3-coder-plus:free",
+      "qwen/qwen-plus-2025-07-28:free",
+      "qwen/qwen3-omni-flash:free",
+    ],
+    150_000_000,
+    "id-retired",
+    XKIRO_RETIREMENT_EVIDENCE,
+    NOV_2026_REVIVAL
   ),
   ...block(
     "xkiro",
@@ -275,6 +331,21 @@ export const RETIRED_FREE_ROWS: RetiredFreeRow[] = [
     "id-retired",
     "api-public https://api.airforce/v1/models (2026-11-23) — grok-2-1212 and claude-3.7-sonnet are no longer listed"
   ),
+  ...[
+    "x-ai/grok-3",
+    "qwen/qwen3-32b",
+    "moonshot/kimi-k2.6",
+    "google/gemini-2.5-flash",
+    "deepseek/deepseek-v3",
+  ].map((modelId): RetiredFreeRow => ({
+    provider: "api-airforce",
+    modelId,
+    poolKey: "api-airforce",
+    lastListedMonthlyTokens: 24_000_000,
+    retiredAt: "2026-12-01",
+    reason: "paid-only",
+    evidence: "https://api.airforce/models/",
+  })),
   ...block(
     "openrouter",
     "openrouter-free",

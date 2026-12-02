@@ -68,8 +68,9 @@ const P = await import("../../src/shared/constants/providers.ts");
 // ParalonCloud adds one apikey/inference-hosts entry — 258.
 // Replicate, Cerebrium, Hetzner Inference and Grokified (#19206) add four
 // apikey/inference-hosts entries — 262.
-// W04 adds five API-key providers in apikey/coverage-n1.ts, measured at 268.
-const APIKEY_PROVIDER_COUNT = 268;
+// Atlas Cloud adds one apikey/gateways entry.
+// W04 adds five API-key providers in apikey/coverage-n1.ts.
+const APIKEY_PROVIDER_COUNT = 269;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [

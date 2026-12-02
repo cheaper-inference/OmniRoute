@@ -18,6 +18,7 @@ import {
   resolveFreeQuotaUnit,
   computePublicFreeHeadline,
   computeRowSumMirror,
+  formatTokenHeadline,
   freeTypesInBucket,
   isCountingGated,
   isSocialGated,
@@ -93,9 +94,15 @@ test("nara: Agnes 2.5 Flash returns with a Telegram-gated 7M daily quota", () =>
   for (const m of retired("nara")) assert.ok(!isCatalogFreeModel("nara", m.modelId));
 });
 
-test("navy: no published quota after three methods; the pool is retired as unverifiable", () => {
-  assertRetired("navy", ["shared-pool"]);
-  assert.equal(rows("navy")[0].poolKey, "navy-free");
+test("navy: the published 150K daily pool is available through Discord sign-in", () => {
+  const pool = live("navy").find((m) => m.modelId === "shared-pool");
+  assert.equal(pool?.poolKey, "navy-free");
+  assert.equal(pool.monthlyTokens, 4_500_000);
+  assert.deepEqual(pool.gates, ["discord"]);
+  assert.ok(FREE_TIER_PROVIDER_SET.has("navy"));
+  for (const m of live("navy")) {
+    assert.equal(isCatalogFreeModel("navy", m.modelId), true, m.modelId);
+  }
 });
 
 test("llm7: the limits page is gone and every listed model is paid; the pool is retired", () => {
@@ -152,11 +159,11 @@ test("groq: four models at 200K TPD; qwen/qwen3.6-27b was deprecated", () => {
   assertRetired("groq", ["qwen/qwen3.6-27b"]);
 });
 
-test("cloudflare-ai: 10,000 neurons/day priced on glm-4.7-flash; kimi-k2.6 needs billing", () => {
+test("cloudflare-ai: 10,000 neurons/day priced on glm-4.7-flash; four IDs are discontinued", () => {
   const byId = new Map(rows("cloudflare-ai").map((m) => [m.modelId, m]));
   assert.equal(byId.get("@cf/zai-org/glm-4.7-flash")?.monthlyTokens, 22_700_000);
   assert.equal(byId.get("@cf/meta/llama-3.3-70b-instruct-fp8-fast")?.monthlyTokens, 0);
-  assertRetired("cloudflare-ai", ["@cf/moonshotai/kimi-k2.6"]);
+  assertRetired("cloudflare-ai", PROVIDER_EXPECTATIONS["cloudflare-ai"].discontinued);
   assert.ok(live("cloudflare-ai").every((m) => m.poolKey === "cloudflare-ai"));
   assert.equal(FREE_QUOTA_UNIT["cloudflare-ai"], "neurons");
 });
@@ -198,20 +205,14 @@ test("openrouter: ten live :free ids share the 50 RPD pool", () => {
   assertRetired("openrouter", ["auto", "liquid/lfm-2.5-2.6b:free", "stealth/ox-alpha"]);
 });
 
-test("api-airforce: 1,000 requests a day on 5 live ids, kept with a caution verdict", () => {
-  assertLive(
-    "api-airforce",
-    [
-      "x-ai/grok-3",
-      "qwen/qwen3-32b",
-      "moonshot/kimi-k2.6",
-      "google/gemini-2.5-flash",
-      "deepseek/deepseek-v3",
-    ],
-    { monthlyTokens: 24_000_000, poolKey: "api-airforce", freeType: "recurring-daily" }
-  );
+test("api-airforce: two live IDs share 1,000 requests a day with a caution verdict", () => {
+  assertLive("api-airforce", ids(PROVIDER_EXPECTATIONS["api-airforce"].live), {
+    monthlyTokens: 24_000_000,
+    poolKey: "api-airforce",
+    freeType: "recurring-daily",
+  });
   assert.ok(live("api-airforce").every((m) => m.tos === "caution"));
-  assertRetired("api-airforce", ["x-ai/grok-2-1212", "anthropic/claude-3.7-sonnet"]);
+  assertRetired("api-airforce", PROVIDER_EXPECTATIONS["api-airforce"].discontinued);
 });
 
 test("cohere, kiro and modelscope keep their quotas", () => {
@@ -301,8 +302,9 @@ test("public free-token figures after the re-audit", () => {
   // E2 removes 63.5M from first-month signup pools; Scaleway moves behind a payment method.
   assert.equal(pub.firstMonthRealisticTokens, 130_336_000);
   assert.equal(pub.gatedRecurringTokens, 6_600_000);
-  // https://router.bynara.id/api/plans and https://router.bynara.id/docs (2026-11-27): 7M/day with Telegram.
-  assert.equal(pub.socialGatedRecurringTokens, 225_000_000);
+  // Nara and the Telegram boost total 225M. Navy adds a Discord-gated 4.5M.
+  assert.equal(pub.socialGatedRecurringTokens, 229_500_000);
+  // E1a adds the 24M DGrid deposit allowance to the previous 24M.
   // W04 adds the 4.8M Septor deposit allowance (https://septorlabs.com/pricing.md, 2026-11-27).
   assert.equal(pub.boostMonthlyTokens, 52_800_000);
 });
@@ -311,15 +313,23 @@ test("row-sum reading and retired ledger after the re-audit", () => {
   const m = computeRowSumMirror();
   // E1a adds 10 Zylo token rows × 6M; the other six providers are metered by requests.
   // E1b adds six Aion token rows × 0.6M (https://www.aionlabs.ai/docs/rate-limits/, 2026-11-27).
-  // E1c adds 210M from Nara and (38 - 9) × 15M from xKiro to the live reading.
-  // Returning offers leave the retired reading: Nara -210M and xKiro -17 × 150M.
-  // Eight xKiro IDs leave the free list and enter the ledger at 15M each.
-  // W04 adds two 7.5M token rows (https://plugsky.com/docs, 2026-11-27).
-  assert.equal(m.liveTokens, 882_600_000);
-  assert.equal(m.retiredTokens, 8_550_500_000);
-  assert.equal(m.totalTokens, 9_433_100_000);
-  assert.equal(Math.round(m.retiredShare * 1000) / 10, 90.6);
-  assert.equal(RETIRED_FREE_ROWS.length, 125);
+  // Nara's revival wins its 210M tie. The 17 xKiro revivals keep their 150M historical
+  // quotas in the retired reading, alongside the eight new 15M retirements.
+  // LLM7 keeps its last 3M quota in the ledger (largest-quota rule, #21465 and #21425).
+  // Navy's public 150K/day plan revives its 4.5M historical quota with the same amount.
+  // W04 adds two 7.5M token rows from Plugsky.
+  assert.equal(m.liveTokens, 632_100_000);
+  assert.equal(m.retiredTokens, 11_099_000_000);
+  assert.equal(m.totalTokens, 11_731_100_000);
+  assert.equal(m.realSteadyTokens, 130_336_000);
+  assert.equal(formatTokenHeadline(m.totalTokens), "~11.7B");
+  assert.equal(m.retiredShare, 11_099_000_000 / 11_731_100_000);
+  assert.equal(Math.round(m.retiredShare * 1000) / 10, 94.6);
+  assert.equal(RETIRED_FREE_ROWS.length, 149);
+  assert.deepEqual(
+    m.byProvider.filter((row) => row.provider === "llm7"),
+    [{ provider: "llm7", liveRows: 0, retiredRows: 1, tokens: 3_000_000 }]
+  );
 });
 
 test("catalog counts after the re-audit", () => {
@@ -330,18 +340,19 @@ test("catalog counts after the re-audit", () => {
   // W04 adds the Plugsky, Kiosapi and Septor ungated quota pools.
   assert.equal(c.publishedQuotaPools, 25);
   // E2 removes eight API-key offers after rechecking their routes or eligibility.
-  // E1c adds two API-key offers: BytePlus trial and Nara Free.
+  // E1c adds two API-key offers. W03c adds one for Navy.
   // W04 adds four API-key offers: Plugsky, Kiosapi, Septor and Gizmo.
-  assert.equal(c.providersWithFreeOffer.total, 55);
+  assert.equal(c.providersWithFreeOffer.total, 56);
   assert.deepEqual(c.providersWithFreeOffer.byAccess, {
-    "api-key": 49,
+    "api-key": 50,
     keyless: 5,
     "tool-account": 1,
     "web-chat": 0,
   });
   // E1b added 35 access rows. E2 removes 65 on net, representing 48 unique model IDs.
   // E1c adds 53 access rows representing 43 previously uncounted model IDs.
-  // W04 adds 58 access rows, including six Gizmo IDs already counted through another provider.
+  // W03c's model additions and retirements balance both counts.
+  // W04 adds 58 access rows, including six model IDs already counted for another provider.
   assert.equal(c.accessRows, 333);
   assert.equal(c.freeModels, 299);
 });
@@ -350,7 +361,6 @@ test("catalog counts after the re-audit", () => {
 
 const RETIRED_POOLS = [
   "mistral",
-  "navy",
   "llm7",
   "huggingface",
   "bluesminds",
@@ -384,7 +394,21 @@ const LEDGER_BLOCKS: Array<[string, number, string]> = [
 test("the ledger keeps the last quota of every retired pool row, with its reason", () => {
   for (const [provider, tokens, reason] of LEDGER_BLOCKS) {
     const ledger = RETIRED_FREE_ROWS.filter((r) => r.provider === provider);
-    assert.deepEqual(ids(ledger), ids(retired(provider)), `${provider} ledger ids`);
+    assert.deepEqual(
+      ids(ledger.filter((r) => r.revivedAt === undefined)),
+      ids(retired(provider)),
+      `${provider} retired ledger ids`
+    );
+    const revived = ledger.filter((r) => r.revivedAt !== undefined);
+    const expectedRevivals: Record<string, Array<[string, string]>> = {
+      nara: [["agnes-2.5-flash", "2026-11-27"]],
+      navy: [["shared-pool", "2026-12-01"]],
+    };
+    assert.deepEqual(
+      revived.map((r) => [r.modelId, r.revivedAt]),
+      expectedRevivals[provider] ?? [],
+      `${provider} revived ledger ids and dates`
+    );
     for (const r of ledger) {
       assert.equal(r.lastListedMonthlyTokens, tokens, `${provider}/${r.modelId}`);
       assert.equal(r.reason, reason, `${provider}/${r.modelId}`);
@@ -393,17 +417,34 @@ test("the ledger keeps the last quota of every retired pool row, with its reason
       assert.match(r.evidence, /https:\/\/\S+ .*2026-11-23/);
     }
   }
-  // Rows without a quota (uncapped or credit) and the LLM7 row whose 150M was never the published
-  // quota (owner decision 2026-11-21, PL) stay out of the ledger.
-  for (const p of ["llm7", "ainative", "stepfun", "predibase"])
+  // Rows without a quota (uncapped or credit) stay out of the ledger.
+  for (const p of ["ainative", "stepfun", "predibase"])
     assert.ok(!RETIRED_FREE_ROWS.some((r) => r.provider === p), p);
+});
+
+test("the ledger keeps LLM7's last published quota on one pool row", () => {
+  assert.deepEqual(
+    RETIRED_FREE_ROWS.filter((r) => r.provider === "llm7"),
+    [
+      {
+        provider: "llm7",
+        modelId: "gpt-4o-mini-2024-07-18",
+        poolKey: "llm7-free",
+        lastListedMonthlyTokens: 3_000_000,
+        retiredAt: "2026-11-23",
+        reason: "unverifiable",
+        evidence:
+          "https://docs.llm7.io/limits listed 100,000 tokens per 24 hours on 2026-11-18 and answered 404 on 2026-11-23",
+      },
+    ]
+  );
 });
 
 // --- Ledger rows of the corrected pools and dated evidence ----------------------------------
 
-test("dead ids of corrected pools keep their last listed quota in the ledger", () => {
+test("retired ids of corrected pools keep their last listed quota in the ledger", () => {
   const expect: Array<[string, number, string, number]> = [
-    ["xkiro", 150_000_000, "id-retired", 12],
+    ["xkiro", 150_000_000, "id-retired", 29],
     ["xkiro", 150_000_000, "paid-only", 1],
     ["groq", 6_000_000, "id-retired", 1],
     ["bazaarlink", 3_600_000, "id-retired", 31],
@@ -416,10 +457,17 @@ test("dead ids of corrected pools keep their last listed quota in the ledger", (
       (r) => r.provider === provider && r.reason === reason && r.retiredAt === "2026-11-23"
     );
     assert.equal(ledger.length, n, `${provider} ${reason}`);
+    const revived = ledger.filter((r) => r.revivedAt !== undefined);
+    assert.equal(revived.length, provider === "xkiro" && reason === "id-retired" ? 17 : 0);
     for (const r of ledger) {
       assert.equal(r.lastListedMonthlyTokens, tokens, `${provider}/${r.modelId}`);
       const row = rows(provider).find((m) => m.modelId === r.modelId);
-      assert.equal(row?.freeType, "discontinued", `${provider}/${r.modelId} is retired`);
+      if (r.revivedAt === undefined) {
+        assert.equal(row?.freeType, "discontinued", `${provider}/${r.modelId} is retired`);
+      } else {
+        assert.equal(r.revivedAt, "2026-11-27", `${provider}/${r.modelId} revival date`);
+        assert.equal(row?.freeType, "recurring-daily", `${provider}/${r.modelId} is live`);
+      }
       assert.equal(r.poolKey, row?.poolKey);
     }
   }
@@ -440,6 +488,16 @@ test("dead ids of corrected pools keep their last listed quota in the ledger", (
     assert.equal(row.poolKey, "xkiro-free");
     assert.match(row.evidence, /https:\/\/api\.xkiro\.com\/v1\/models/);
   }
+  const paid = RETIRED_FREE_ROWS.filter(
+    (r) => r.provider === "api-airforce" && r.retiredAt === "2026-12-01"
+  );
+  assert.deepEqual(ids(paid), ids(PROVIDER_EXPECTATIONS["api-airforce"].retired ?? []));
+  for (const row of paid) {
+    assert.equal(row.lastListedMonthlyTokens, 24_000_000);
+    assert.equal(row.reason, "paid-only");
+    assert.equal(row.poolKey, "api-airforce");
+    assert.equal(row.evidence, "https://api.airforce/models/");
+  }
   // Rows that never carried a quota stay out of the ledger.
   for (const p of ["onomeo", "routeway", "requesty", "aion", "agentrouter", "cloudflare-ai"])
     assert.ok(!RETIRED_FREE_ROWS.some((r) => r.provider === p), p);
@@ -450,11 +508,12 @@ test("every free row with a quota carries dated evidence that matches its econom
   const policy = read("../../config/quality/free-catalog-evidence.json");
   const seed = read("../../config/quality/free-catalog-legacy-seed.json");
   const key = (m: { provider: string; modelId: string }) => `${m.provider}/${m.modelId}`;
-  // Require evidence for the original OpenRouter addition and the E1c and N1 live rows.
+  // Require evidence for every live row reviewed by E1c, W03c and W04.
   const added = new Set(
-    ["byteplus", "nara", "openrouter", "xkiro", "gizmo", "kiosapi", "plugsky", "septor"].flatMap(
-      (provider) =>
-        PROVIDER_EXPECTATIONS[provider].live.map(({ modelId }) => key({ provider, modelId }))
+    Object.entries(PROVIDER_EXPECTATIONS).flatMap(([provider, { live, lastWave }]) =>
+      ["E1c", "W03c", "N1"].includes(lastWave)
+        ? live.map(({ modelId }) => key({ provider, modelId }))
+        : []
     )
   );
   const baseKeys = new Set(FREE_MODEL_BUDGETS.map(key).filter((k) => !added.has(k)));
@@ -473,14 +532,18 @@ test("every free row with a quota carries dated evidence that matches its econom
   // The seven E1a pools document 43 live model rows, on top of the previous 40 records.
   // E1b adds 39 quota records, including Aion's six card-gated rows.
   // E1c adds 39 net recurring quota records (29 xKiro, nine OpenRouter, one Nara).
-  // W04 adds 52 quota records (47 Septor, three Kiosapi and two Plugsky).
-  assert.equal(quota.length, 213);
+  // W03c replaces five request-quota records with two and adds one for Navy.
+  // W04 adds 52 quota records: 47 Septor, three Kiosapi and two Plugsky.
+  assert.equal(quota.length, 211);
+  const dateByWave: Record<string, string> = {
+    E1a: "2026-11-27",
+    E1b: "2026-11-27",
+    E1c: "2026-11-27",
+    W03c: "2026-12-01",
+    N1: "2026-11-27",
+  };
   for (const e of quota) {
-    const sourceDate = ["E1a", "E1b", "E1c", "N1"].includes(
-      PROVIDER_EXPECTATIONS[e.provider]?.lastWave
-    )
-      ? "2026-11-27"
-      : "2026-11-23";
+    const sourceDate = dateByWave[PROVIDER_EXPECTATIONS[e.provider]?.lastWave] ?? "2026-11-23";
     assert.equal(e.checkedAt, sourceDate, key(e));
     const row = FREE_MODEL_BUDGETS.find((m) => key(m) === key(e));
     assert.equal(e.catalogHash, row && catalogFingerprint(row));
@@ -506,10 +569,10 @@ test("gated offers keep their rows and stay out of the public token figures", ()
   });
   // Scaleway's 1M signup allowance and Aion's monthly 0.6M require a payment method.
   // https://www.scaleway.com/en/generative-apis-signup/ and https://www.aionlabs.ai/docs/rate-limits/ (2026-11-27).
-  // E1c also excludes 0.5M BytePlus signup tokens (identity verification) and 210M Nara tokens (Telegram).
-  assert.equal(ungated.firstMonthRealisticTokens - pub.firstMonthRealisticTokens, 212_100_000);
+  // E1c also excludes 0.5M BytePlus signup tokens and 210M Nara tokens. W03c excludes 4.5M Navy tokens.
+  assert.equal(ungated.firstMonthRealisticTokens - pub.firstMonthRealisticTokens, 216_600_000);
   assert.ok(!pub.uncappedProviders.includes("aion"), "aion needs a verified card");
-  assert.equal(ungated.steadyRecurringTokens - pub.steadyRecurringTokens, 210_600_000);
+  assert.equal(ungated.steadyRecurringTokens - pub.steadyRecurringTokens, 215_100_000);
 });
 
 test("the xKiro Telegram bonus is a social boost, never a deposit boost", () => {
@@ -522,14 +585,13 @@ test("the xKiro Telegram bonus is a social boost, never a deposit boost", () => 
   // Includes Septor's 4.8M deposit allowance (https://septorlabs.com/pricing.md, 2026-11-27).
   assert.equal(pub.boostMonthlyTokens, 52_800_000);
   // https://router.bynara.id/api/plans and https://router.bynara.id/docs (2026-11-27): 7M/day with Telegram.
-  assert.equal(pub.socialGatedRecurringTokens, 225_000_000);
+  assert.equal(pub.socialGatedRecurringTokens, 229_500_000);
 });
 
 // --- Curation date, data-file rule and the legacy per-provider map --------------------------
 
 test("the catalog is curated as of the re-audit day and states where retired quotas go", () => {
-  // E1a and E1b reopened their sources on 2026-11-27.
-  assert.equal(FREE_CATALOG_CURATED_AT, "2026-11-27");
+  assert.equal(FREE_CATALOG_CURATED_AT, "2026-12-01");
   const src = readFileSync(
     new URL("../../open-sse/config/freeModelCatalog.data.ts", import.meta.url),
     "utf8"

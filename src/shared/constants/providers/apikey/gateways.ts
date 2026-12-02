@@ -82,9 +82,9 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     website: "https://agentrouter.org",
     hasFree: true,
     freeNote:
-      "Daily $25 check-in credit; sign-ups with an invite code get $50 more (checked 2026-11-23).",
+      "Daily $25 check-in credit; sign-ups with an invite code get $50 more (checked 2026-11-28).",
     apiHint:
-      "Sign up at https://agentrouter.org/register. Daily $25 check-in credit; sign-ups with an invite code get $50 more (checked 2026-11-23).",
+      "Sign up at https://agentrouter.org/register. Daily $25 check-in credit; sign-ups with an invite code get $50 more (checked 2026-11-28).",
   },
   unorouter: {
     id: "unorouter",
@@ -698,7 +698,7 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     website: "https://api.airforce",
     hasFree: true,
     freeNote:
-      "55 free tier models including Grok-3, Claude 3.7, Qwen3, Kimi-K2, Gemini 2.5 Flash, DeepSeek-V3",
+      "Kimi K2.7 Code and Mistral Large 4 share 1,000 free requests per day, at 1 request per minute (checked 2026-12-01).",
     apiHint:
       "Get your API key from https://panel.api.airforce — OpenAI-compatible endpoint at https://api.airforce/v1",
   },
@@ -1019,7 +1019,7 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
   },
   aimlapi: {
     id: "aimlapi",
-    serviceKinds: ["llm"],
+    serviceKinds: ["llm", "webSearch", "webFetch"],
     alias: "aiml",
     name: "AI/ML API",
     icon: "hub",
@@ -1408,9 +1408,10 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "NV",
     passthroughModels: true,
     website: "https://api.navy",
-    hasFree: false,
-    freeNote: "No free quota could be confirmed on the official pages (checked 2026-11-23).",
-    authHint: "Create an API key from the NavyAI dashboard, then paste it here as a Bearer token.",
+    hasFree: true,
+    freeNote:
+      "150,000 shared tokens per day on the Free plan. Sign in with Discord (checked 2026-12-01).",
+    authHint: "Sign in with Discord, create an API key in the NavyAI dashboard, and paste it here.",
     apiHint:
       "OpenAI-compatible endpoint at https://api.navy/v1 with a live /v1/models catalog that exposes " +
       "per-model token_multiplier and premium flags. Upstream requires an explicit User-Agent header.",
@@ -1669,5 +1670,17 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     website: "https://gisoo.pro",
     apiHint:
       "Create an API key in your Gisoo account, then paste it here as a Bearer token. OpenAI-compatible base URL: https://gisoo.pro/api/v1. Prepaid credit; no free tier.",
+  },
+  atlascloud: {
+    id: "atlascloud",
+    alias: "ac",
+    name: "Atlas Cloud",
+    icon: "cloud_queue",
+    color: "#6D5EF5",
+    textIcon: "AC",
+    website: "https://www.atlascloud.ai",
+    apiKeyUrl: "https://www.atlascloud.ai/console/api-keys",
+    serviceKinds: ["llm"],
+    passthroughModels: true,
   },
 };

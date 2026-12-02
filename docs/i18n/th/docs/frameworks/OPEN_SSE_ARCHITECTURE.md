@@ -490,7 +490,7 @@ createResponsesApiTransformStream(): TransformStream
 
 | ไฟล์                          | วัตถุประสงค์                                           |
 | ----------------------------- | ------------------------------------------------------ |
-| `providerRegistry.ts`         | รีจิสทรีโมเดลการแชทในแค็ตตาล็อกของผู้ให้บริการ 394 ราย |
+| `providerRegistry.ts`         | รีจิสทรีโมเดลการแชทในแค็ตตาล็อกของผู้ให้บริการ 395 ราย |
 | `providerModels.ts`           | นามแฝงโมเดล การแมปรูปแบบ                               |
 | `constants.ts`                | การหมดเวลา ขีดจำกัด รหัสสถานะ                          |
 | `defaultThinkingSignature.ts` | ลายเซ็นการคิด Claude เริ่มต้น                          |

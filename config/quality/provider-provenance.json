@@ -399,6 +399,14 @@
   ],
   "added": [
     {
+      "providerId": "atlascloud",
+      "addedOn": "2026-11-30",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://github.com/cheaper-inference/OmniRoute/pull/21550",
+      "checkedAt": "2026-12-02",
+      "checkedExcerpt": "Atlas Cloud is available as an API-key gateway provider."
+    },
+    {
       "providerId": "cheapllm-shop",
       "addedOn": "2026-11-27",
       "discoveredVia": "provider-page",
@@ -3392,6 +3400,138 @@
           "checkedAt": "2026-11-27"
         }
       ]
+    },
+    "atlascloud": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.atlascloud.ai/docs/createChatCompletion",
+          "checkedAt": "2026-12-02"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.atlascloud.ai/blog/tips/deepseek-harness-vs-hermes",
+          "checkedAt": "2026-12-02"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.atlascloud.ai/docs/api-keys",
+          "checkedAt": "2026-12-02"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-ai/deepseek-v4-pro",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.atlascloud.ai/models/deepseek-ai/deepseek-v4-pro",
+          "checkedAt": "2026-12-02"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-ai/deepseek-v4-flash",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.atlascloud.ai/models/deepseek-ai/deepseek-v4-flash",
+          "checkedAt": "2026-12-02"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshotai/kimi-k3",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.atlascloud.ai/models/moonshotai/kimi-k3",
+          "checkedAt": "2026-12-02"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshotai/kimi-k2.6",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.atlascloud.ai/models/moonshotai/kimi-k2.6",
+          "checkedAt": "2026-12-02"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "zai-org/glm-5.2",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.atlascloud.ai/models/zai-org/glm-5.2",
+          "checkedAt": "2026-12-02"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "zai-org/glm-5.1",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.atlascloud.ai/models/zai-org/glm-5.1",
+          "checkedAt": "2026-12-02"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen/qwen3.8-max",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.atlascloud.ai/models/qwen/qwen3.8-max",
+          "checkedAt": "2026-12-02"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen/qwen3.5-397b-a17b",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.atlascloud.ai/models/qwen/qwen3.5-397b-a17b",
+          "checkedAt": "2026-12-02"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "minimaxai/minimax-m3",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.atlascloud.ai/fr/models/minimaxai/minimax-m3",
+          "checkedAt": "2026-12-02"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "minimaxai/minimax-m3",
+            "field": "capabilities"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.minimax.io/blog/minimax-m3",
+          "checkedAt": "2026-12-02"
+        }
+      ],
+      "historicalGaps": []
     }
   }
 }
