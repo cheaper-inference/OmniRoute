@@ -4,33 +4,32 @@ import {
 } from "../../../src/lib/db/models.ts";
 import { resolveAntigravityModelId } from "../../config/antigravityModelAliases.ts";
 
-function flashTierWireIds(family: string): Array<[string, readonly string[]]> {
-  return ["high", "medium", "low"].map((tier) => [
-    `${family}-${tier}`,
-    [`${family}-${tier}`, `${family}-tiered`],
-  ]);
+function flashTierIds(family: string): string[] {
+  return ["high", "medium", "low"].map((tier) => `${family}-${tier}`);
 }
 
 /**
- * Wire ids to try, in order, against the selected account's fresh live catalog. Google
- * provisions Flash per account: some accounts list the tier ids, others only the shared
- * `-tiered` id (#16237, #21958). The tier stays in thinkingConfig, which the translator
+ * Flash ids whose wire id depends on the selected account, mapped to their family's shared
+ * `-tiered` id. Google provisions Flash per account: some accounts list the tier ids, others
+ * only `-tiered` (#16237, #21958). The tier stays in thinkingConfig, which the translator
  * derives from the requested id, so sending `-tiered` keeps the requested tier.
  */
-const ACCOUNT_FLASH_WIRE_IDS: ReadonlyMap<string, readonly string[]> = new Map([
-  ...flashTierWireIds("gemini-3.7-flash"),
-  ...flashTierWireIds("gemini-3.8-flash"),
-  ["gemini-3.8-flash", ["gemini-3.8-flash-high", "gemini-3.8-flash-tiered"]],
-  ["gemini-3.8-flash-tiered", ["gemini-3.8-flash-tiered", "gemini-3.8-flash-high"]],
+const ACCOUNT_RESOLVED_FLASH_IDS: ReadonlyMap<string, string> = new Map([
+  ...flashTierIds("gemini-3.7-flash").map((id) => [id, "gemini-3.7-flash-tiered"] as const),
+  ...[...flashTierIds("gemini-3.8-flash"), "gemini-3.8-flash", "gemini-3.8-flash-tiered"].map(
+    (id) => [id, "gemini-3.8-flash-tiered"] as const
+  ),
 ]);
 
+/** First id the account lists, in order: the requested id, its static alias, then `-tiered`. */
 async function resolveAccountModel(model: string, connectionId?: string): Promise<string | null> {
-  const candidates = ACCOUNT_FLASH_WIRE_IDS.get(model);
-  if (!connectionId || !candidates) return null;
+  const tieredId = ACCOUNT_RESOLVED_FLASH_IDS.get(model);
+  if (!connectionId || !tieredId) return null;
   try {
     const listed = new Set(
       (await getFreshAntigravityModelsForConnection(connectionId)).map((entry) => entry.id)
     );
+    const candidates = [model, resolveAntigravityModelId(model), tieredId];
     return candidates.find((id) => listed.has(id)) ?? null;
   } catch {
     // An unavailable DB must retain the existing MITM/static fallback.
