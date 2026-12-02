@@ -21,6 +21,7 @@ import {
   sha256,
 } from "../../scripts/release/lib/derived-mirrors.mjs";
 import { loadFactsSnapshot, serializeFacts } from "../../scripts/release/facts.mjs";
+import { renderFreeTierProviderTable } from "../../scripts/docs/freeTierProviderTable.mjs";
 
 const roots: string[] = [];
 afterEach(() => {
@@ -549,6 +550,10 @@ describe("refreshDerived with the real gate plan (README + mirrors + state)", ()
         rowSumTotal: 11_352_500_000,
         rowSumTotalLabel: "~11.4B",
         rowSumRetiredShare: 0.9761,
+        // These one-line fixtures carry the token figures only. Without the rows the gate skips
+        // the per-provider table, which the next test covers, instead of asking for a section
+        // these fixtures never had.
+        freeTierProviderRows: undefined,
       },
     };
     const result = await refreshDerived({ root, only: ["numbers"], facts });
@@ -565,6 +570,51 @@ describe("refreshDerived with the real gate plan (README + mirrors + state)", ()
         .replace("98.6%", "97.6%");
       assert.equal(read(root, file), after, file);
     }
+  });
+
+  it("rewrites the per-provider table from its rows and reports a page that lost the section", async () => {
+    const rows = [
+      {
+        provider: "alpha",
+        freeType: "recurring",
+        realTokensPerMonth: "~12M",
+        firstMonthCredit: "—",
+        tos: "ok",
+        models: "3",
+      },
+      {
+        provider: "beta",
+        freeType: "keyless",
+        realTokensPerMonth: "not counted",
+        firstMonthCredit: "—",
+        tos: "caution",
+        models: "1",
+      },
+    ];
+    const page = (table: string) =>
+      `## Per-provider free-tier\n\nGenerated from the catalog.\n\n${table}\n\n## Method\n\nText.\n`;
+    const tablePath = "docs/reference/FREE_TIERS.md";
+    const tableLabel = "Per-provider free-tier table (live catalog)";
+    const snapshot = loadFactsSnapshot();
+    assert.ok(snapshot);
+    const facts = { ...snapshot, code: { ...snapshot.code, freeTierProviderRows: rows } };
+
+    const stale = renderFreeTierProviderTable([{ ...rows[0], models: "2" }]);
+    const root = tree({ [tablePath]: page(stale) });
+    const result = await refreshDerived({ root, only: ["numbers"], facts });
+    assert.equal(result.infraError, null);
+    assert.deepEqual(
+      result.manual.filter((m) => m.label === tableLabel),
+      []
+    );
+    assert.equal(read(root, tablePath), page(renderFreeTierProviderTable(rows)));
+
+    const withoutSection = tree({ [tablePath]: "~93M real today.\n" });
+    const missing = await refreshDerived({ root: withoutSection, only: ["numbers"], facts });
+    assert.deepEqual(
+      missing.manual.filter((m) => m.label === tableLabel),
+      [{ path: tablePath, label: tableLabel, detail: "Per-provider free-tier section is missing" }]
+    );
   });
 
   it("refreshes the starred README heading, the distant footnote and the full alt text in place", async () => {

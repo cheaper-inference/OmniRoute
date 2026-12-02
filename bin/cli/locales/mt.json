@@ -13,7 +13,8 @@
     "cancelled": "Kkanċellat.",
     "jsonOpt": "Output bħala JSON",
     "yesOpt": "Qabżu l-prompt ta' konferma",
-    "positiveIntegerRequired": "Il-limitu għandu jkun numru sħiħ pożittiv."
+    "positiveIntegerRequired": "Il-limitu għandu jkun numru sħiħ pożittiv.",
+    "starHint": "★ OmniRoute huwa b'xejn. Jekk għenet, stilla tgħin lil ħaddieħor isibha: {url}"
   },
   "setup": {
     "title": "Twaqqif ta' OmniRoute",

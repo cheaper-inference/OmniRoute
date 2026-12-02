@@ -13,7 +13,8 @@
     "cancelled": "已取消。",
     "jsonOpt": "以 JSON 格式輸出",
     "yesOpt": "跳過確認",
-    "positiveIntegerRequired": "限制必須是正整數。"
+    "positiveIntegerRequired": "限制必須是正整數。",
+    "starHint": "★ OmniRoute是免費的。如果有幫助，明星會幫助其他人找到它： {url}"
   },
   "setup": {
     "title": "OmniRoute 設定",

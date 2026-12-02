@@ -117,6 +117,8 @@ const ConfigSchema = z
     dependsOn: z.boolean().optional(),
     protectedPaths: z.array(z.string().trim().min(1)).min(1).refine(unique),
     protectedSurfaceFromBase: z.boolean().optional(),
+    // optional: the landing-time protected check on the candidate's merge commits (M10-S2)
+    landingProtectedCheck: z.boolean().optional(),
     // optional: the hotfix lane and the base-repair lane, each selected by its own label;
     // maxConsecutive (optional): the most hotfix batches in a row
     lanes: z
@@ -441,7 +443,7 @@ test("lanes: optional, default none; two label names distinct from the queue's o
   assert.deepEqual(raw.lanes, {
     hotfixLabel: "omni-queue-hotfix",
     baseRepairLabel: "omni-queue-base-repair",
-    maxConsecutive: 3,
+    maxConsecutive: 2,
   });
   assert.deepEqual(loadConfig().lanes, raw.lanes);
   const absent = clone();
@@ -548,8 +550,9 @@ test("acceptance mirrors the Mergify merge_conditions of .mergify.yml", () => {
     "i18n Validation (all languages)",
     "SonarQube",
     "PR Coverage Comment",
+    "Impacted unit tests (TIA shadow)",
   ]);
-  assert.equal(raw.checksTimeoutMinutes, 240);
+  assert.equal(raw.checksTimeoutMinutes, 120);
 });
 
 test("aggregate gates are the two always() gate jobs of ci.yml and quality.yml", () => {
@@ -803,7 +806,11 @@ const MUTATIONS = {
     c.landing.signing = "none";
     delete c.landing.identity;
   },
-  "valid: squash-api landing": (c) => (c.landing.mode = "squash-api"),
+  // localConflictCheck (shipped on) needs merge-ff: a squash-api landing goes without it.
+  "valid: squash-api landing": (c) => {
+    c.landing.mode = "squash-api";
+    c.localConflictCheck = false;
+  },
   "valid: app actor without identity": (c) => {
     c.landing.actor = "app";
     c.landing.signing = "none";
