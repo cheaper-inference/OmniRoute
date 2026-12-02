@@ -503,20 +503,6 @@
       "args": ["run", "check:open-sse-typecheck"],
       "kind": "hard",
       "command": "node scripts/check/check-open-sse-typecheck.mjs"
-    },
-    {
-      "id": "check:cycles",
-      "job": "quality.yml:fast-gates",
-      "args": ["run", "check:cycles", "--", "--ratchet"],
-      "kind": "hard",
-      "command": "node scripts/check/check-cycles.mjs"
-    },
-    {
-      "id": "check:boundary",
-      "job": "quality.yml:fast-gates",
-      "args": ["run", "check:boundary", "--", "--ratchet"],
-      "kind": "hard",
-      "command": "node scripts/quality/measure-boundary.mjs"
     }
   ]
 }

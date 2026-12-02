@@ -1,0 +1,1 @@
+- **fix(mitm):** Under `OMNIROUTE_SKIP_SYSTEM_TRUST=1`, `installCert` now stops before the "already installed" check, whose mode repair could run `sudo chmod` on the system copy, and the system-trust guard test sets the guard itself, so running that file on its own can no longer write its fake PEM into the OS trust store

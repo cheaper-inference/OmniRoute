@@ -222,11 +222,18 @@ jobs:
           install-scripts-profile: ci-bun-gates
           # PR acceleration is not release-candidate provenance.
           cache: ${{ github.event_name == 'pull_request' }}
+      # Non-fail-fast (the #8542 rule of the quality.yml loop these gates came from, C7): every gate
+      # step below runs after an earlier one failed, so a red gate never hides the next one. On a
+      # candidate that matters to the queue: a base that is red on one gate and a batch that adds a
+      # second failure must fail on both, or the batch reads as base-red (a pause) instead of
+      # pr-red (bisection). tests/unit/quality-rail-gate-membership.test.ts pins it.
       - run: npm run check:node-runtime
+        if: ${{ !cancelled() }}
       # External state (the npm advisory database; "externalState" in
       # config/quality/release-green-static-profile.json): advisory on an omni-queue candidate,
       # so an advisory published during the batch's CI cannot throw the batch out.
       - run: npm run audit:deps
+        if: ${{ !cancelled() }}
         continue-on-error: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/omni-queue/') }}
       # The cache, the JSON report and its upload run even when a step above failed:
       # quality-gate still runs on a failed lint job and its ESLint download is strict, so a
@@ -246,9 +253,17 @@ jobs:
           # partial cache from another configuration.
       # Single ESLint inventory (JSON) — quality-gate reuses the artifact instead of
       # a second cold full-tree pass for eslintWarnings ratchet counts.
+      # --max-warnings 0 (C7, 2026-11-29): the no-new-warnings policy of the former quality.yml
+      # lint-guard job ("No new ESLint warnings"), which ran a second full ESLint walk on the same
+      # commit. config/quality/eslint-suppressions.json freezes the existing violations per file
+      # and rule, so any NEW warning fails this step; the ratchet, require-tighten and CodeQL
+      # steps that job ran on this report run in Quality Ratchet. The 8 GB heap is the one that
+      # job used for a cold full lint (2026-08-30: killed without output on a 7 GB runner).
       - name: ESLint (JSON report)
         if: ${{ !cancelled() }}
-        run: npm run lint:json
+        run: npm run lint:json -- --max-warnings 0
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
       - name: Upload ESLint results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -258,12 +273,14 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
       - run: npm run check:cycles:ratchet
+        if: ${{ !cancelled() }}
       # open-sse → src edge ceiling (metrics.boundaryOpenSseToSrc). On PRs it is base-relative
       # like check:file-size (#8522): max(ceiling, edges on the PR base), so drift other merges
       # added after the seed does not red an innocent PR. push → main stays absolute.
       # omni-queue/** candidates are judged like a PR, against the candidate base: the absolute
       # ceiling would red every candidate of a base that drifted, and blame the batch for it.
       - name: Boundary ratchet (open-sse → src)
+        if: ${{ !cancelled() }}
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha || needs.changes.outputs.candidateBase }}
         run: |
@@ -273,43 +290,60 @@ jobs:
             npm run check:boundary:ratchet
           fi
       - run: npm run check:route-validation:t06
+        if: ${{ !cancelled() }}
       - run: npm run check:any-budget:t11
+        if: ${{ !cancelled() }}
       - run: npm run check:provider-consistency
+        if: ${{ !cancelled() }}
       - run: npm run check:model-lifecycle
+        if: ${{ !cancelled() }}
       - run: npm run check:provider-asset-provenance
+        if: ${{ !cancelled() }}
       - run: npm run check:fetch-targets
+        if: ${{ !cancelled() }}
       - run: npm run check:deps
+        if: ${{ !cancelled() }}
       - run: npm run check:file-size
+        if: ${{ !cancelled() }}
       - run: npm run check:error-helper
+        if: ${{ !cancelled() }}
       - name: Migration numbering and commutation
         # Runs even if an earlier gate in this job failed: it is the check that keeps a
         # migration from being re-applied or skipped on a user's database.
         if: ${{ !cancelled() }}
         run: npm run check:migration-numbering
       - run: npm run check:public-creds
+        if: ${{ !cancelled() }}
       - run: npm run check:db-rules
+        if: ${{ !cancelled() }}
       - run: npm run check:known-symbols
+        if: ${{ !cancelled() }}
       - run: npm run check:route-guard-membership
+        if: ${{ !cancelled() }}
       - run: npm run check:test-discovery
+        if: ${{ !cancelled() }}
       - run: npm run check:test-tla-order
+        if: ${{ !cancelled() }}
       - run: npm run check:radar-sentinels
+        if: ${{ !cancelled() }}
       - run: npm run check:tracked-artifacts
+        if: ${{ !cancelled() }}
       - name: AI attribution in commit / PR metadata (Hard Rule #16)
-        if: github.event_name == 'pull_request'
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         # Resolve the verified merge candidate's base, not a potentially stale event base.
         run: npm run check:ai-attribution
       # omni-queue/** candidates land fast-forward: the contributors' own commits enter the
       # release as they are (no squash rewrites their messages), so the same range check runs on
       # the candidate, from its base (Omni-Queue-Base) to the pushed head.
       - name: "AI attribution in the omni-queue candidate range (Hard Rule #16)"
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/omni-queue/')
+        if: ${{ !cancelled() && github.event_name == 'push' && startsWith(github.ref, 'refs/heads/omni-queue/') }}
         env:
           CANDIDATE_BASE: ${{ needs.changes.outputs.candidateBase }}
         run: npm run check:ai-attribution -- --range "$CANDIDATE_BASE..$GITHUB_SHA"
       # Release-Green holds test-masking as a hard gate; on pull requests it runs in PR Test
       # Policy, which never runs on a push. A candidate is judged here, against its base.
       - name: Detect test-masking against the omni-queue candidate base
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/omni-queue/')
+        if: ${{ !cancelled() && github.event_name == 'push' && startsWith(github.ref, 'refs/heads/omni-queue/') }}
         env:
           GITHUB_BASE_SHA: ${{ needs.changes.outputs.candidateBase }}
         run: npm run check:test-masking
@@ -319,6 +353,7 @@ jobs:
       # finally measured (#13204). This gate requires every exclusion to name a tracker and
       # to appear in config/quality/vitest-exclusions.json, so the debt stays reviewable.
       - run: npm run check:vitest-exclusions
+        if: ${{ !cancelled() }}
       # (gap 30) Also lives in quality.yml's PR-only "Merge integrity" job — because the
       # CHANGELOG half of that job needs a base to diff against. This half does NOT: the
       # generator either reproduces the committed SKILL.md files or it does not.
@@ -330,21 +365,27 @@ jobs:
       # means a push to `main` catches the drift at the source instead of the next cycle
       # inheriting it.
       - run: npm run check:agent-skills-sync
+        if: ${{ !cancelled() }}
       # Generated artifacts (plan 2026-11-13, owner decision 2026-11-14): release mode compares
       # every README SVG and e2e-timings.json with its generator; pr mode only the ones the PR
       # edited, and every one when the diff base does not resolve. Here because this job has
       # the full history (fetch-depth: 0) the shallow test-unit checkout lacks. ~70 s.
       - run: npm run check:generated-artifacts
+        if: ${{ !cancelled() }}
       # WS1.7 (v3.8.49 plan): Dockerfile lint (hadolint, pinned by digest).
       # failure-threshold=error keeps the 5 pre-existing warnings (DL3008/DL3003/
       # DL3016 version pinning / WORKDIR) visible without blocking; any ERROR fails.
       - name: hadolint (Dockerfile)
+        if: ${{ !cancelled() }}
         run: docker run --rm -i hadolint/hadolint@sha256:27086352fd5e1907ea2b934eb1023f217c5ae087992eb59fde121dce9c9ff21e hadolint --failure-threshold error - < Dockerfile
       - run: npm run check:lockfile
+        if: ${{ !cancelled() }}
       - run: npm run check:licenses
+        if: ${{ !cancelled() }}
       # check:docs-sync is run by the docs-sync-strict job (via check:docs-all) and the
       # husky pre-commit hook; the standalone copy here was redundant (ROI dedup).
       - run: npm run typecheck:core
+        if: ${{ !cancelled() }}
       # #7033: typecheck:core's curated file allowlist does not cover
       # src/app/(dashboard) TSX (and next.config.mjs sets ignoreBuildErrors:
       # true, so `next build` never type-checks it either) — orphaned
@@ -352,6 +393,7 @@ jobs:
       # runs tsc scoped to the dashboard tree against a frozen baseline of
       # pre-existing errors; only NEW errors fail it.
       - run: npm run check:dashboard-typecheck
+        if: ${{ !cancelled() }}
       # The rest of the app surface — src/lib, src/shared, bin, packages and the
       # Electron types — had no type gate: next build ignores type errors and
       # the root tsconfig cannot finish. API routes are covered separately by
@@ -360,6 +402,7 @@ jobs:
       # count baseline, so a new error anywhere in that surface fails the job
       # while the pre-existing debt stays visible and cannot grow.
       - run: npm run check:build-typecheck
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
       # typecheck:noimplicit:core dropped from this job (2026-07 optimize):
       # it was advisory (continue-on-error) and largely subsumed by the blocking
@@ -1030,6 +1073,89 @@ jobs:
           name: next-build
           path: ${{ runner.temp }}/e2e-build.tar.gz
           retention-days: 1
+
+  # Static pre-flight of a merge candidate (C5, 2026-11-29; item 1.1 of the omni-queue upgrade
+  # plan). A batch whose merged code no longer type-checks, or whose migration numbers or known
+  # symbols collide, used to be red only when Lint ended (~13 min) or later. These gates take
+  # about a minute once npm ci is done, and the job is in `deterministicChecks` of
+  # config/merge-queue/config.json: the queue classifies the candidate on its failure in the same
+  # tick, without waiting for the rest of the run and without a re-run (M1).
+  #
+  # It fails with `failure` and never cancels the run: the queue reads a cancel with no
+  # annotation as infrastructure. Each failed gate writes an error annotation that names the gate
+  # and, when its output names one, the first file of this checkout it points at.
+  # Every gate here also runs in Lint, so a pull request gains nothing from it: full matrix only,
+  # like Package Artifact (admission condition full-code). Only gates that read the working tree
+  # belong here: check:agent-skills-sync finds its diff base by merge-base, which a depth-1
+  # checkout cannot resolve, so here it would always SKIP (base-unresolved); it stays in Lint.
+  candidate-preflight:
+    name: Candidate Pre-flight (static)
+    runs-on: ubuntu-latest
+    needs: changes
+    if: ${{ github.event_name != 'pull_request' || needs.changes.outputs.queueCandidate == 'true' }}
+    timeout-minutes: 15
+    env:
+      JWT_SECRET: ci-lint-secret-with-sufficient-length-for-validation
+      API_KEY_SECRET: ci-lint-api-key-secret-long
+      DISABLE_SQLITE_AUTO_BACKUP: "true"
+    steps:
+      # Depth 1: no gate here reads history.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          package-manager-cache: false
+          node-version: ${{ env.CI_NODE_VERSION }}
+      - uses: ./.github/actions/npm-ci-retry
+        with:
+          # check:known-symbols runs on Bun: the lockfile Bun binary is only placed by its
+          # postinstall, which this profile allows (the same one Lint uses for its Bun gates).
+          install-scripts-profile: ci-bun-gates
+          # PR acceleration is not release-candidate provenance.
+          cache: ${{ github.event_name == 'pull_request' }}
+      - name: Pre-flight gates (static, non-fail-fast)
+        run: |
+          set -uo pipefail
+          gates=(typecheck:core check:migration-numbering check:known-symbols)
+          failed=()
+          for g in "${gates[@]}"; do
+            echo "::group::$g"
+            log="$(mktemp)"
+            rc=0
+            # --silent: no "> pkg@x script" banner, whose config path would otherwise be the
+            # first file the annotation finds (tsconfig.typecheck-core.json for typecheck:core).
+            npm run --silent "$g" > "$log" 2>&1 || rc=$?
+            cat "$log"
+            echo "::endgroup::"
+            if [ "$rc" -ne 0 ]; then
+              failed+=("$g")
+              # The first path in the gate's output that is a file of this checkout.
+              file=""
+              while IFS= read -r candidate; do
+                if [ -f "$candidate" ]; then file="$candidate"; break; fi
+              done < <(grep -oE '[A-Za-z0-9_./@-]+[.](ts|tsx|mts|mjs|cjs|js|json|md|sql|yml|yaml)' "$log" | head -n 50)
+              # A gate's output need not carry any of these words (check:migration-numbering prints
+              # "✗ prefixo de versão duplicado 241"): the assignments must not end the step under
+              # GitHub's `bash -e -o pipefail`, hence `|| true`, and the last line stands in.
+              reason="$(grep -m1 -iE 'error|fail|falh|drift|stale|mismatch|duplicat|✗' "$log" | cut -c1-300 || true)"
+              if [ -z "$reason" ]; then
+                reason="$(grep -v '^[[:space:]]*$' "$log" | tail -n 1 | cut -c1-300 || true)"
+              fi
+              if [ -n "$file" ]; then
+                echo "::error file=$file,title=Pre-flight: $g::$g failed (exit $rc) at $file: ${reason:-see the step log}"
+              else
+                echo "::error title=Pre-flight: $g::$g failed (exit $rc): ${reason:-see the step log}"
+              fi
+            fi
+            rm -f "$log"
+          done
+          if (( ${#failed[@]} )); then
+            printf 'Pre-flight: %d gate(s) failed: %s\n' "${#failed[@]}" "${failed[*]}" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "Pre-flight: ${#gates[@]} gate(s) green" >> "$GITHUB_STEP_SUMMARY"
 
   package-artifact:
     name: Package Artifact
@@ -2109,6 +2235,7 @@ jobs:
     timeout-minutes: 5
     needs:
       - changes
+      - candidate-preflight
       - lint
       - quality-gate
       - quality-extended
