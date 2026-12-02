@@ -1,0 +1,1 @@
+- **feat(ci):** Let the nightly derived refresh queue digit-only text and accessibility label updates in both hand-drawn tier-flow SVGs.

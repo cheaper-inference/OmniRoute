@@ -490,7 +490,7 @@ Coinníonn `open-sse/config/` an ciseal cumraíochta:
 
 | Comhad                        | Cuspóir                                           |
 | ----------------------------- | ------------------------------------------------- |
-| `providerRegistry.ts`         | Clár comhrá-mhúnla thar an gcatalóg 394-soláthraí |
+| `providerRegistry.ts`         | Clár comhrá-mhúnla thar an gcatalóg 395-soláthraí |
 | `providerModels.ts`           | Ailiasanna múnla, mapáil formáide                 |
 | `constants.ts`                | Amanna ama, teorainneacha, cóid stádais           |
 | `defaultThinkingSignature.ts` | Síniú smaoineamh Claude réamhshocraithe           |

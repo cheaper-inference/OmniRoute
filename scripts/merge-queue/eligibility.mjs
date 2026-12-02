@@ -52,9 +52,17 @@ import { isManagedBase } from "./config.mjs";
  * @property {string[]} labels
  * @property {boolean|null} mergeable   GitHub `mergeable` (null = not computed yet)
  * @property {string} mergeableState    GitHub `mergeable_state`
+ * @property {"clean"|"conflict"|"error"} [localMerge]  the tick's own check of a conflict GitHub
+ *                                      reports (config.localConflictCheck, conflictReason): git
+ *                                      merge-tree of the base tip and the head; absent = not
+ *                                      checked, GitHub's word decides
  * @property {string[]} files           changed paths, including previous names of renames
  * @property {boolean} [filesComplete]  false = GitHub listed fewer files than the PR changes
  *                                      (3,000-file cap): treated as a protected surface
+ * @property {string[]} [landingFiles]  the three-dot diff from the base tip to the head
+ *                                      (github.readLandingFiles), whole: read only with
+ *                                      config.protectedSurfaceFromBase, absent when GitHub cut
+ *                                      it short or the read failed (protectedSurfaceFiles)
  * @property {TimelineEvent[]} timeline
  * @property {CommitStatus[]} headStatuses   statuses on headSha (approval contexts live here)
  * @property {"success"|"failure"|"pending"|null} prGreenCheck  latest config.prGreenCheck on head
@@ -480,12 +488,21 @@ export function prGatesReason(pr, ctx) {
   };
 }
 
-function prInFlight(state, n) {
+/**
+ * True when PR `n` is part of what the state has in flight: the candidate, its bisection
+ * segments, a parallel round, a link of a stacked chain or a red batch waiting for its base check.
+ */
+export function prInFlight(state, n) {
+  const has = (list) => Array.isArray(list) && list.some((p) => p?.n === n);
+  const segments = (bisect) => Array.isArray(bisect?.segments) && bisect.segments.some(has);
+  // a parallel round's set (tick startRound) and the links of a chain (tick extendStack)
+  const round = state?.round;
+  if (round && (has(round.segment) || segments(round.bisect))) return true;
+  if (Array.isArray(state?.stack) && state.stack.some((link) => has(link?.prs))) return true;
   const f = state?.inFlight;
   if (!f) return false;
-  const has = (list) => Array.isArray(list) && list.some((p) => p?.n === n);
   if (has(f.prs)) return true;
-  if (Array.isArray(f.bisect?.segments) && f.bisect.segments.some((seg) => has(seg))) return true;
+  if (segments(f.bisect)) return true;
   return has(f.pendingRed?.prs);
 }
 
@@ -499,10 +516,69 @@ export function parkedReason(pr, ctx) {
 }
 
 /**
+ * The paths the protected-surface rule judges for `pr`, whether that list is whole, and why not.
+ * With config.protectedSurfaceFromBase: the landing files (pr.landingFiles, what merging the head
+ * into the current base tip changes, so a stacked PR no longer carries the paths of a PR below it
+ * that already landed); without them (GitHub cut the diff short) the surface is incomplete and the
+ * protected label is required: the PR's own file list is no fallback, a stacked PR that undoes a
+ * landed change of the PR below does not list that file. Without the option: the PR's own file
+ * list, whole unless pr.filesComplete is false (today's rule).
+ * @param {PrSnapshot} pr
+ * @param {QueueConfig} config
+ * @returns {{files: string[], complete: boolean, why: string|null}}
+ */
+export function protectedSurfaceFiles(pr, config) {
+  if (config?.protectedSurfaceFromBase === true) {
+    if (Array.isArray(pr.landingFiles))
+      return { files: pr.landingFiles, complete: true, why: null };
+    return {
+      files: pr.files ?? [],
+      complete: false,
+      why: "diff from the base tip incomplete: GitHub did not list every file",
+    };
+  }
+  const complete = pr.filesComplete !== false;
+  return {
+    files: pr.files ?? [],
+    complete,
+    why: complete ? null : "file list incomplete: GitHub did not list every file",
+  };
+}
+
+/**
+ * The conflict rule of evaluateEligibility, or null when the PR is not conflicting:
+ *  - GitHub reports no conflict (mergeable true or not computed yet, mergeable_state not dirty):
+ *    null;
+ *  - it does, and the tick's own merge of the base tip and the head (pr.localMerge, set only
+ *    with config.localConflictCheck) is clean: null. GitHub's mergeability is computed against
+ *    one merge base, and a head with several (a criss-cross of merge trains that merged the
+ *    tip and one another) reads as dirty while git merges it cleanly;
+ *  - the local check could not run (pr.localMerge "error"): "conflict-unconfirmed", no action
+ *    (the label stays, the PR waits for the next tick's check);
+ *  - otherwise (confirmed, or not checked): "conflicting", and the PR leaves the queue
+ *    (dequeue: comment + label removal), as before localConflictCheck existed.
+ * @param {PrSnapshot} pr
+ * @returns {{code: "conflicting"|"conflict-unconfirmed", detail: string, dequeue: boolean}|null}
+ */
+export function conflictReason(pr) {
+  if (pr.mergeable !== false && pr.mergeableState !== "dirty") return null;
+  if (pr.localMerge === "clean") return null;
+  if (pr.localMerge === "error") {
+    return {
+      code: "conflict-unconfirmed",
+      detail: `GitHub reports a conflict with ${pr.baseRef}; the local merge check did not run`,
+      dequeue: false,
+    };
+  }
+  return { code: "conflicting", detail: `PR conflicts with ${pr.baseRef}`, dequeue: true };
+}
+
+/**
  * All §3.3 rules. Never performs I/O; returns the side effects as `actions`:
  *  - label by a non-approver → comment once (key "not-approver"), label kept, ineligible;
  *  - head changed after the label → comment + removeLabel;
- *  - conflicting (mergeable === false) → comment + removeLabel;
+ *  - conflicting (mergeable === false, conflictReason) → comment + removeLabel; a conflict whose
+ *    local check could not run (conflict-unconfirmed) → ineligible, no action;
  *  - approval/protected approval missing on the current head → comment once (key includes head12);
  *  - a gate of config.prChecksRequired not green on the head (pr.prChecks) → pr-checks-not-green,
  *    no action at all (label kept, no comment): the PR waits until its gates turn green. Only
@@ -524,9 +600,10 @@ export function evaluateEligibility(pr, ctx) {
   /** @type {Action[]} */
   const actions = [];
   const reason = (code, detail) => reasons.push({ code, detail });
-  const manifestIncomplete = pr.filesComplete === false;
+  const judged = protectedSurfaceFiles(pr, config);
+  const manifestIncomplete = !judged.complete;
   const protectedSurface =
-    manifestIncomplete || (pr.files ?? []).some((f) => isProtectedFile(f, config.protectedPaths));
+    manifestIncomplete || judged.files.some((f) => isProtectedFile(f, config.protectedPaths));
   /** @type {Approval} */
   let approval = { valid: false, actor: null, labeledAt: null, reason: "no-label" };
 
@@ -618,14 +695,14 @@ export function evaluateEligibility(pr, ctx) {
   if (protectedSurface && labeled) {
     // File paths are chosen by the PR author (markdown/mention/marker injection): report only
     // the count and the matching globs, which come from the trusted config.
-    const count = (pr.files ?? []).filter((f) => isProtectedFile(f, config.protectedPaths)).length;
+    const count = judged.files.filter((f) => isProtectedFile(f, config.protectedPaths)).length;
     const globs = config.protectedPaths.filter((g) =>
-      (pr.files ?? []).some((f) => isProtectedFile(f, [g]))
+      judged.files.some((f) => isProtectedFile(f, [g]))
     );
     const parts = count
       ? [`${count} file(s) matching ${globs.map((g) => `\`${g}\``).join(", ")}`]
       : [];
-    if (manifestIncomplete) parts.push("file list incomplete: GitHub did not list every file");
+    if (manifestIncomplete) parts.push(judged.why);
     const surface = parts.join("; ");
     const hasProtected = hasLabel(pr.labels, config.protectedApprovalLabel);
     const prot = hasProtected ? approvalFor(pr, ctx, "protected") : null;
@@ -651,8 +728,9 @@ export function evaluateEligibility(pr, ctx) {
     }
   }
 
-  if (pr.mergeable === false || pr.mergeableState === "dirty") {
-    reason("conflicting", `PR conflicts with ${pr.baseRef}`);
+  const conflict = conflictReason(pr);
+  if (conflict) reason(conflict.code, conflict.detail);
+  if (conflict?.dequeue) {
     comment(
       `conflict:${h12}`,
       `This PR conflicts with \`${pr.baseRef}\`, so it was removed from omni-queue. Resolve the ` +
@@ -762,10 +840,9 @@ function approverWaitCodes(pr, verdict, ctx, codes, actors, who) {
   const leaving = (verdict.actions ?? []).some((a) => a?.type === "removeLabel");
   const blocked = ["base-frozen", "in-flight", "parked", "approval-missing"].some(has);
   if (leaving || blocked || who.includes("author")) return [];
-  const listedProtected = (pr.files ?? []).some((f) =>
-    isProtectedFile(f, ctx.config.protectedPaths)
-  );
-  const truncatedOnly = pr.filesComplete === false && !listedProtected;
+  const judged = protectedSurfaceFiles(pr, ctx.config);
+  const listedProtected = judged.files.some((f) => isProtectedFile(f, ctx.config.protectedPaths));
+  const truncatedOnly = !judged.complete && !listedProtected;
   return APPROVER_WAIT_CODES.filter(
     (code) =>
       actors.get(code) === "approver" && !(truncatedOnly && code === "protected-approval-missing")

@@ -88,7 +88,17 @@ const {
 // AGENT_SESSION_MESSAGES_ENABLED (#14864, opt-in session turn capture, default off) takes it to 138.
 // AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED (default off) takes it to 139.
 // MODEL_AVAILABILITY_EVIDENCE_ENABLED (confirmed model absence per connection, default off) takes it to 140.
-const EXPECTED_FEATURE_FLAG_COUNT = 140;
+// ANNOUNCEMENT_SEVERITY_ENABLED (public announcement severity + expiry reader, default off) takes it to 141.
+// ELECTRON_LOCAL_PORT_FALLBACK_ENABLED (desktop next-free-port search, default off) takes it to 142.
+// PLUGIN_MARKETPLACE_INTEGRITY_ENABLED (signed marketplace install, default off) takes it to 143.
+// STREAM_LENGTH_CONTINUATION_ENABLED (bounded continuation after a genuine length finish, default off) takes it to 144.
+// MANAGED_UPDATE_ROLLBACK_ENABLED (dashboard update with automatic rollback, default off) takes it to 145.
+// COMBO_REASONING_HOLDBACK_ENABLED (opt-in reasoning holdback before the first answer, default off) takes it to 146.
+// COMBO_STREAM_CHECKPOINT_ENABLED (opt-in resume of a cut combo stream at the next target, default off) takes it to 147.
+// OMNIROUTE_RTK_STRUCTURAL_RENDERERS_ENABLED (opt-in RTK structural diff rendering, default off) takes it to 148.
+// Five opt-in usage accounting flags from #21244 take it to 153.
+// OPENAI_CHAT_STREAM_DROP_UNREQUESTED_USAGE_CHUNK_ENABLED (default off) takes it to 154.
+const EXPECTED_FEATURE_FLAG_COUNT = 154;
 // tool_call wrapper repair, default on) to 86; OPENCODE_V2_CLIENT_FINGERPRINT_ENABLED
 // (#16571, OpenCode v2 client fingerprint, default off) to 87.
 // tool_call wrapper repair, default on) to 86; CLAUDE_OAUTH_SUMMARIZED_THINKING_UNREDACTED
@@ -148,6 +158,23 @@ describe("featureFlagDefinitions", () => {
         messages.featureFlags?.definitions?.UNPRICED_USAGE_BUDGET_POLICY?.description;
       assert.equal(typeof description, "string", `missing policy description in ${filename}`);
       assert.ok(description.trim(), `blank policy description in ${filename}`);
+    }
+  });
+
+  it("registers all five usage flags as default-off runtime booleans", () => {
+    for (const key of [
+      "FAMILY_FALLBACK_BILL_SERVED_MODEL_ENABLED",
+      "NONSTREAM_USAGE_NULL_TTFT_ENABLED",
+      "NONSTREAM_REFUSED_REPLY_FAILURE_ACCOUNTING_ENABLED",
+      "NONSTREAM_UPSTREAM_FAILURE_BILLED_USAGE_ENABLED",
+      "CLAUDE_NONSTREAM_EXTRA_USAGE_BACKGROUND_SYNC_ENABLED",
+    ]) {
+      const flag = FEATURE_FLAG_DEFINITIONS.find((candidate) => candidate.key === key);
+      assert.ok(flag, `missing ${key}`);
+      assert.equal(flag.defaultValue, "false", key);
+      assert.equal(flag.category, "runtime", key);
+      assert.equal(flag.type, "boolean", key);
+      assert.equal(flag.requiresRestart, false, key);
     }
   });
 

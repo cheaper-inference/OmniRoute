@@ -314,6 +314,28 @@ export function mergeTree(git, ours, theirs) {
   throw new Error(`git merge-tree failed (exit ${res.code}): ${res.stderr.trim().slice(0, 2000)}`);
 }
 
+/**
+ * Local confirmation of a conflict GitHub reports (tick confirmConflict, config
+ * localConflictCheck): `git merge-tree --write-tree ours theirs` → "clean" | "conflict".
+ * Exit 0 with a tree = clean; exit 1 WITH the toplevel tree on the first line of stdout =
+ * conflict (git writes the conflicted tree too). Anything else throws, exit 1 without a tree
+ * included (git also exits 1 for "not something we can merge"), so a failed check never reads
+ * as a conflict and never takes a PR out of the queue.
+ * @returns {"clean"|"conflict"}
+ */
+export function probeMerge(git, ours, theirs) {
+  const g = scratchGit(git);
+  const args = ["merge-tree", "--write-tree", "--no-messages", "--name-only", ours, theirs];
+  const opts = { allowFail: true };
+  let res = g.run(args, opts);
+  if (canRetryPromisorMerge(g, res)) res = g.run(args, opts);
+  const tree = res.stdout.split("\n")[0].trim();
+  if (res.code === 0 && isSha(tree)) return "clean";
+  if (res.code === 1 && isSha(tree)) return "conflict";
+  const stderr = res.stderr.trim().slice(0, 500);
+  throw new Error(`git merge-tree failed (exit ${res.code}): ${stderr || "no tree written"}`);
+}
+
 /** True when the two commits share history (`git merge-base` finds a common ancestor). */
 export function haveCommonAncestor(git, a, b) {
   const res = scratchGit(git).run(["merge-base", a, b], { allowFail: true });
@@ -351,8 +373,23 @@ export function haveCommonAncestor(git, a, b) {
  *          heads = fetchInputs().heads
  * @returns {ComposeResult & {signing?: {signed: number, unsigned: number, cause: string|null}}}
  */
-export function composeCandidate({ git, base, baseSha, prs, batchId, heads, signing = null }) {
+export function composeCandidate({
+  git,
+  base,
+  baseSha,
+  prs,
+  batchId,
+  heads,
+  signing = null,
+  trailerBaseSha = null,
+}) {
   if (!isSha(baseSha)) throw new Error("composeCandidate: invalid baseSha");
+  if (trailerBaseSha !== null && !isSha(trailerBaseSha)) {
+    throw new Error("composeCandidate: invalid trailerBaseSha");
+  }
+  // A stacked link (tick extendStack) is composed on the link below and names the landed tip in
+  // its Omni-Queue-Base trailers: its CI compares the whole chain with that tip.
+  const trailerBase = trailerBaseSha ?? baseSha;
   const g = scratchGit(git);
   /** @type {ComposeResult} */
   const result = {
@@ -410,7 +447,7 @@ export function composeCandidate({ git, base, baseSha, prs, batchId, heads, sign
       else result.excludedBaseConflict.push(pr);
       continue;
     }
-    const message = buildMergeMessage({ pr, base, baseSha, batchId });
+    const message = buildMergeMessage({ pr, base, baseSha: trailerBase, batchId });
     current = commitMerge(merged.tree, current, pr.head, message);
     if (!isSha(current)) throw new Error("git commit-tree returned no commit id");
     result.included.push(pr);

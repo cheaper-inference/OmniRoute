@@ -110,9 +110,12 @@ function dispatchOnce(
     isLocalProvider(provider) ||
     isSelfHostedChatProvider(provider) ||
     !canGuardDirectConnection(provider, url);
-  const options = useExistingTransport
+  const options: RequestInit = useExistingTransport
     ? init
-    : { ...init, dispatcher: getGuardedDispatcher(guard) };
+    : ({
+        ...init,
+        dispatcher: getGuardedDispatcher(guard, new URL(url).hostname),
+      } as RequestInit);
   const send = () => fetch(url, options);
   return physicalDispatch ? physicalDispatch(send, isRedirectHop) : send();
 }
