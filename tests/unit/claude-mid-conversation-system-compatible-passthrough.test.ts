@@ -274,6 +274,22 @@ test("demote mode relocates whitespace and empty directives without creating bla
   assert.deepEqual(call.body.messages[4], { ...midConfig, content: [] });
 });
 
+test("demote mode discards blank system turns without directives", async () => {
+  const body = buildBody(1);
+  const expectedRoles = roles(body.messages).map((role) => (role === "system" ? "user" : role));
+  body.messages.splice(
+    2,
+    0,
+    { role: "system", content: " \t" },
+    { role: "system", content: [{ type: "text", text: " " }] }
+  );
+
+  const call = await send(body, { mode: "demote" });
+  assert.deepEqual(roles(call.body.messages), expectedRoles);
+  assert.deepEqual(call.body.system, body.system);
+  assert.ok(!betaTokens(call).includes(MID_SYSTEM_BETA));
+});
+
 test("an explicit hoist mode overrides the legacy keep flag", async () => {
   setFlag(true);
   assertHoisted(await send(buildBody(2), { mode: "hoist" }));

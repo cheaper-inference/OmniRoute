@@ -247,19 +247,28 @@ function hasSystemContent(content: unknown): boolean {
   );
 }
 
+const RELAY_DIRECTIVE_FIELDS = ["output_config", "thinking"] as const;
+
+function normalizeBlankSystemTurn(
+  message: Record<string, unknown> | null
+): Array<Record<string, unknown> | null> {
+  if (!message || !isSystemTurn(message) || hasSystemContent(message.content)) return [message];
+  const hasDirective = RELAY_DIRECTIVE_FIELDS.some((field) => {
+    const value = message[field];
+    return value != null && typeof value === "object" && !Array.isArray(value);
+  });
+  return hasDirective ? [{ ...message, content: [] }] : [];
+}
+
 function demoteMidConversationSystemMessages(
   payload: Record<string, unknown>,
   messages: Array<Record<string, unknown> | null>
 ): void {
   // Relocation recognises empty arrays. Normalize blank forms before the leading hoist
   // so a directive written as whitespace cannot become a top-level prompt block.
-  payload.messages = messages.map((message) =>
-    message && isSystemTurn(message) && !hasSystemContent(message.content)
-      ? { ...message, content: [] }
-      : message
-  );
+  payload.messages = messages.flatMap(normalizeBlankSystemTurn);
   hoistLeadingTextSystemMessages(payload, { preserveBlockMetadata: true });
-  relocateDirectiveOnlyMessages(payload, ["output_config", "thinking"]);
+  relocateDirectiveOnlyMessages(payload, RELAY_DIRECTIVE_FIELDS);
   payload.messages = (payload.messages as typeof messages).map((message, index) =>
     index > 0 && message && isSystemTurn(message) && hasSystemContent(message.content)
       ? { ...message, role: "user" }

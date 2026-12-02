@@ -94,14 +94,13 @@ export function relocateDirectiveOnlyMessages(
     .slice(0, runEnd)
     .filter((message) => directiveFields.some((field) => isDirectiveObject(message[field])));
 
-  let insertAfter = -1;
-  for (let i = runEnd; i < messages.length; i++) {
-    const candidate = messages[i];
-    if (candidate != null && typeof candidate === "object" && !isSystemRole(candidate.role)) {
-      insertAfter = i;
-      break;
-    }
-  }
+  const insertAfter = messages.findIndex(
+    (candidate, index) =>
+      index >= runEnd &&
+      candidate != null &&
+      typeof candidate === "object" &&
+      !isSystemRole(candidate.role)
+  );
 
   if (insertAfter === -1) {
     for (const field of directiveFields) {

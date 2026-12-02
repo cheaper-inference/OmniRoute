@@ -1489,7 +1489,8 @@ system roles inside messages, or `hoist` to move system text into the top-level 
 An explicit mode takes precedence over the dashboard's legacy keep toggle.
 Set the mode to `null` to restore the toggle's behavior. The legacy
 `keepMidConversationSystem: true` opts into `keep`. Otherwise the default is `hoist`.
-Empty directive-only system messages still use the existing relocation rules.
+Empty directive-only system messages still use the existing relocation rules. A request
+with a `developer` role always uses the full hoist.
 
 Claude Code auto-mode classifier requests default native thinking to disabled when they contain
 no explicit reasoning controls. Detection uses the classifier's system marker in Claude-format
