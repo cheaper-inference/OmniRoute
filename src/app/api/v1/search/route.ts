@@ -1,4 +1,4 @@
-import { handleSearch } from "@omniroute/open-sse/handlers/search.ts";
+import { handleSearch, SearchBaseUrlOverrideError } from "@omniroute/open-sse/handlers/search.ts";
 import {
   getProviderCredentialsWithQuotaPreflight,
   extractApiKey,
@@ -260,6 +260,7 @@ async function executeSearchBody(
     const unblockedCandidate = Object.values(SEARCH_PROVIDERS)
       .filter(
         (p) =>
+          !p.explicitOnly &&
           !p.fallbackOnly &&
           supportsSearchType(p, body.search_type) &&
           !isProviderBlockedByIdOrAlias(p.id, blockedProviders)
@@ -533,6 +534,9 @@ async function executeSearchBody(
       headers: { "Content-Type": "application/json", ...CORS_HEADERS },
     });
   } catch (err: any) {
+    if (providerConfig.fixedBaseUrl && err instanceof SearchBaseUrlOverrideError) {
+      return errorResponse(HTTP_STATUS.BAD_REQUEST, err.message);
+    }
     if (err instanceof SearchError) {
       const errorPayload = toJsonErrorPayload(err.message, "Search provider error");
       return new Response(JSON.stringify(errorPayload), {

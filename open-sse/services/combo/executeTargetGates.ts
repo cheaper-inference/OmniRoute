@@ -29,7 +29,7 @@ import { isKimiCoding } from "../kimiConcurrency.ts";
 import { lookupPositiveCap } from "./concurrencyCaps.ts";
 import { recordComboDecision } from "./decisionTrace.ts";
 import { recordPersistedSkipBypass } from "../comboMetrics.ts";
-import { getExhaustedTargetSkipReason } from "./comboPredicates.ts";
+import { getRepeatAwareExhaustedSkipReason } from "./comboPredicates.ts";
 import {
   resolveAndRecordPersistedCooldown,
   resolvePersistedRetryCooldown,
@@ -256,8 +256,10 @@ export async function evaluateExecuteTargetGates(opts: {
     }
   }
 
-  const exhaustedSkip = getExhaustedTargetSkipReason(
+  const exhaustedSkip = getRepeatAwareExhaustedSkipReason(
     target,
+    i,
+    state.orderedTargets,
     state.exhaustedProviders,
     state.exhaustedConnections
   );

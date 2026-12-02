@@ -490,7 +490,7 @@ createResponsesApiTransformStream(): TransformStream
 
 | Faili                           | Idi                                                  |
 | ------------------------------- | ---------------------------------------------------- |
-| `providerRegistry.ts`           | Iforukọsilẹ-awoṣe iwiregbe lori katalogi olupese 394 |
+| `providerRegistry.ts`           | Iforukọsilẹ-awoṣe iwiregbe lori katalogi olupese 395 |
 | `providerModels.ts`             | Awọn inagijẹ awoṣe, aworan atọka                     |
 | `constants.ts`                  | Awọn akoko ipari, awọn opin, awọn koodu ipo          |
 | `defaultThinkingSignature.ts`   | Ibuwọlu ero aiyipada Claude                          |
