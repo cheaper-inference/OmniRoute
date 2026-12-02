@@ -39,10 +39,11 @@
         "labeledAt": "2026-12-02T15:08:58Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-02T15:09:45.001Z",
     "attempts": 0,
-    "bisect": null
+    "bisect": null,
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -147,25 +148,6 @@
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-11-30T05:50:31.774Z",
-      "type": "land-blessed",
-      "batchId": "b119",
-      "prs": [
-        21589,
-        21592,
-        21588,
-        21596,
-        21598,
-        21599,
-        21606,
-        21600,
-        21608
-      ],
-      "sha": "1a6849265db9489a4e3beb99678a5fc0fd828a00",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46362173481"
-    },
     {
       "at": "2026-11-30T05:50:35.195Z",
       "type": "landed",
@@ -3269,8 +3251,25 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46910978713"
+    },
+    {
+      "at": "2026-12-02T15:32:29.444Z",
+      "type": "checks-green",
+      "batchId": "b173",
+      "prs": [
+        21937,
+        21942,
+        21944,
+        21939
+      ],
+      "sha": "7579f918ca98b96b8dae398c856e488b43efa0c9",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46915752207"
     }
   ],
-  "updatedAt": "2026-12-02T15:09:51.981Z",
-  "batchWindow": 9
+  "updatedAt": "2026-12-02T15:32:53.470Z",
+  "batchWindow": 9,
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-02T15:32:53.470Z"
+  }
 }
