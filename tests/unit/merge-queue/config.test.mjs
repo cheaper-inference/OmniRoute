@@ -441,7 +441,7 @@ test("lanes: optional, default none; two label names distinct from the queue's o
   assert.deepEqual(raw.lanes, {
     hotfixLabel: "omni-queue-hotfix",
     baseRepairLabel: "omni-queue-base-repair",
-    maxConsecutive: 3,
+    maxConsecutive: 2,
   });
   assert.deepEqual(loadConfig().lanes, raw.lanes);
   const absent = clone();
@@ -804,7 +804,11 @@ const MUTATIONS = {
     c.landing.signing = "none";
     delete c.landing.identity;
   },
-  "valid: squash-api landing": (c) => (c.landing.mode = "squash-api"),
+  // localConflictCheck (shipped on) needs merge-ff: a squash-api landing goes without it.
+  "valid: squash-api landing": (c) => {
+    c.landing.mode = "squash-api";
+    c.localConflictCheck = false;
+  },
   "valid: app actor without identity": (c) => {
     c.landing.actor = "app";
     c.landing.signing = "none";

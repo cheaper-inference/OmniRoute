@@ -60,14 +60,14 @@
   "lanes": {
     "hotfixLabel": "omni-queue-hotfix",
     "baseRepairLabel": "omni-queue-base-repair",
-    "maxConsecutive": 3
+    "maxConsecutive": 2
   },
   "parallel": {
     "prefixes": 3,
     "stacked": 1,
-    "secondSignal": false,
-    "elimination": false,
-    "suspectFirst": false
+    "secondSignal": true,
+    "elimination": true,
+    "suspectFirst": true
   },
   "protectedPaths": [
     "**/AGENTS.md",
@@ -98,5 +98,5 @@
   "voice": "owner",
   "snapshotConcurrency": 4,
   "inFlightSnapshot": "batch",
-  "localConflictCheck": false
+  "localConflictCheck": true
 }
