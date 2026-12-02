@@ -1915,7 +1915,10 @@ test("quality.yml: merge integrity and impact selection compare against the cand
   const wf = loadWorkflow("quality.yml");
   const mi = wf.jobs["merge-integrity"];
   assert.equal(mi.needs, undefined, "merge-integrity reads no classifier output");
-  assert.equal(mi.steps[0].with["fetch-depth"], 0);
+  // Depth 1 on a candidate, the full clone on every other event (C8): the candidate needs only
+  // its base commit, which candidate-base.mjs fetches (tests/unit/build/ci-checkout-depth.test.mjs).
+  assert.equal(render(mi.steps[0].with["fetch-depth"], pushContext(CANDIDATE_REF)), 1);
+  assert.equal(render(mi.steps[0].with["fetch-depth"], pushContext("refs/heads/main")), 0);
   const idx = mi.steps.findIndex((s) => s.id === "candidate");
   assert.equal(mi.steps[idx].if, "startsWith(github.ref, 'refs/heads/omni-queue/')");
   assert.equal(
@@ -2280,6 +2283,22 @@ test("ci.yml: the Coverage job gets a longer ceiling on a candidate, the same on
   assert.equal(minutes(pushContext("refs/heads/main")), 60, "push to main");
   assert.equal(minutes(prContext("fix/x")), 60, "pull request");
   assert.equal(minutes(pushContext("refs/heads/main", { eventName: "merge_group" })), 60);
+});
+
+test("quality.yml: Fast Quality Gates gets a shorter ceiling on a candidate, 150 elsewhere", () => {
+  // On an omni-queue/** ref the job limit stays below the queue's checksTimeoutMinutes, so a hung
+  // job ends as a red job, not as a queue timeout (tests/unit/build/quality-fast-gates-time-limits
+  // pins the sizes). A base check is on the same ref prefix as a candidate.
+  const job = loadWorkflow("quality.yml").jobs["fast-gates"];
+  const minutes = (ctx) => render(job["timeout-minutes"], ctx);
+  assert.equal(minutes(pushContext(CANDIDATE_REF)), 45, "candidate push");
+  assert.equal(
+    minutes(pushContext("refs/heads/omni-queue/release-v9.9.9/basecheck-0123456789ab")),
+    45
+  );
+  assert.equal(minutes(pushContext("refs/heads/main")), 150, "push to main");
+  assert.equal(minutes(prContext("fix/x")), 150, "pull request");
+  assert.equal(minutes(pushContext("refs/heads/main", { eventName: "workflow_dispatch" })), 150);
 });
 
 // ───────────────────────────── one check profile: candidates and Release-Green ─────────────────────────────

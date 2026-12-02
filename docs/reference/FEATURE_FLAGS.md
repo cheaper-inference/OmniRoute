@@ -46,10 +46,10 @@ A boolean flag is considered **enabled** when its effective value is `"true"`,
 
 ## Flag Catalog
 
-154 flags across 6 categories. **Default** is the definition default — the value
+The catalog is grouped into 6 categories. **Default** is the definition default — the value
 used when neither a DB override nor an environment variable is present.
 
-### Security (17)
+### Security
 
 | Key                                     | Type    | Default  | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | --------------------------------------- | ------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -71,7 +71,7 @@ used when neither a DB override nor an environment variable is present.
 | `PLUGIN_MARKETPLACE_INTEGRITY_ENABLED`  | boolean | `false`  | Install marketplace plugins only from the official signed index: Ed25519 signature over the exact index bytes from a trusted marketplace key, a valid `issuedAt`/`expiresAt` window, the SHA-256 listed in the index for the downloaded package, and a `plugin.json` that carries the signed name and version. The request must name an explicit version. Any failed step refuses the install; signed mode never falls back to an unsigned install and ignores the custom registry URL. Needs the official trust key and index URL configured in the build, otherwise every install is refused. Off by default: the marketplace install contract, including a custom registry, is unchanged. See [`PLUGIN_MARKETPLACE.md`](../frameworks/PLUGIN_MARKETPLACE.md#signed-install-opt-in). |
 | `QUOTA_SELF_PANEL`                      | boolean | `false`  | Let an API key holder see the key's own quota-share position and usage: enables the public `/quota/{provider}` page, `GET /v1/me/quota/{provider}` and `GET /v1/me/usage` for keys with the `self:usage` scope. Pool names and schedule labels are shown to those keys as written. Off by default: the page and those routes answer 404.                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
-### Network (33)
+### Network
 
 | Key                                             | Type    | Default | Restart | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | ----------------------------------------------- | ------- | ------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -110,7 +110,7 @@ used when neither a DB override nor an environment variable is present.
 | ----------------------------------------------- | ------- | ------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------                                                             |
 | `OPENCODE_V2_CLIENT_FINGERPRINT_ENABLED`        | boolean | `false` |         | OpenCode Zen/Go: send the OpenCode v2 CLI client fingerprint (#16571) — User-Agent `opencode/latest/<2.x>/cli`, `x-opencode-client: cli`, a client User-Agent kept only when it is a 2.x OpenCode client; on gated free-tier requests no `x-opencode-request`, the session mirrored onto `x-opencode-session-id`/`x-session-affinity`/`x-session-id`, the v2 CLI `read`/`shell` schemas on injected placeholder tools and a `tool_choice` of `"none"` dropped. Off by default: identity, headers and body unchanged.                                                             |
 
-### Policies (9)
+### Policies
 
 | Key                                      | Type    | Default       | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | ---------------------------------------- | ------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -131,7 +131,7 @@ Invalid enum values and unreadable feature-flag storage fail closed. Neither opt
 priced spend or a failed pricing lookup. Enforcement and the administrator report resolve the
 same effective policy.
 
-### Runtime (79)
+### Runtime
 
 | Key                                                       | Type    | Default | Restart | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | --------------------------------------------------------- | ------- | ------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -217,7 +217,7 @@ same effective policy.
 | `COMBO_REASONING_HOLDBACK_ENABLED`                        | boolean | `false` |         | Let a sequential combo hold a streaming Chat Completions target's reasoning back until its first answer token, instead of committing the stream when reasoning starts. Only combos that set `retainReasoningBeforeAnswer: true` in their own config opt in; global combo defaults never do. Holds at most 64 KiB, within the target's first-output budget. On a cut or timeout during reasoning the combo moves on, and forwards the draft (quoted, untrusted) only to providers listed in `reasoningCheckpointProviders`; signed or encrypted reasoning is never forwarded. Off by default.                                                    |
 | `COMBO_STREAM_CHECKPOINT_ENABLED`                         | boolean | `false` |         | Let a sequential combo resume a streaming Chat Completions answer at its next target when the stream is cut after output reached the client. Only combos that set `resumeStreamFromCheckpoint: true` in their own config opt in, and only providers listed in `reasoningCheckpointProviders` can take over; global combo defaults never do. The replacement is given the delivered text, quoted, with an exact anchor, read whole (64 KiB, 30 s) and checked before the client sees its suffix; otherwise the client keeps its prefix and gets the original failure. Off by default.                                                            |
 
-### CLI (8)
+### CLI
 
 | Key                                        | Type    | Default | Restart | Description                                                                                                                                                                                                                                                                                                            |
 | ------------------------------------------ | ------- | ------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -230,7 +230,7 @@ same effective policy.
 | `CLAUDE_CODE_LOCAL_SUGGESTION_ENABLED`     | boolean | `false` |         | Answer Claude Code's next-prompt suggestion request (last user message opens a text block with `[SUGGESTION MODE:`) locally with an empty reply. `claude-cli` client only. Off by default: the live client request format is not yet confirmed.                                                                        |
 | `CLAUDE_CODE_LOCAL_FILEPATHS_ENABLED`      | boolean | `false` |         | Answer Claude Code's file-path extraction request (single user turn `Command:` / `Output:` asking for `<filepaths>`, no tools) locally for plain readers, listings and simple `grep` only. `claude-cli` client only. Off by default: the live client request format is not yet confirmed.                              |
 
-### Health (8)
+### Health
 
 | Key                                       | Type    | Default | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | ----------------------------------------- | ------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -317,14 +317,10 @@ Returns every flag with its effective value, source, and a summary.
       "requiresRestart": false,
       "warningLevel": "caution",
     },
-    // ... all 139 flags
+    // ... one entry per flag
   ],
   "summary": {
-    "total": 139,
-    // ... all 140 flags
-  ],
-  "summary": {
-    "total": 140,
+    "total": 0, // flags.length
     "active": 0,
     "inactive": 0,
     "overriddenByDb": 0,
