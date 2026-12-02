@@ -550,7 +550,7 @@ test("acceptance mirrors the Mergify merge_conditions of .mergify.yml", () => {
     "PR Coverage Comment",
     "Impacted unit tests (TIA shadow)",
   ]);
-  assert.equal(raw.checksTimeoutMinutes, 240);
+  assert.equal(raw.checksTimeoutMinutes, 120);
 });
 
 test("aggregate gates are the two always() gate jobs of ci.yml and quality.yml", () => {
