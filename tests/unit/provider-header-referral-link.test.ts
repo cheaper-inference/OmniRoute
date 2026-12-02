@@ -88,6 +88,7 @@ test("providerPageUtils.ts stays free of Radar and database imports", () => {
     new URL("../../src/app/(dashboard)/dashboard/providers/providerPageUtils.ts", import.meta.url),
     "utf8"
   );
+  assert.match(source, /export function resolveProviderHeaderLinks\(/);
   assert.doesNotMatch(source, /(?:\bfrom\s+|\bimport\s*(?:\(\s*)?)["'][^"']*\/lib\/(?:radar|db)\b/);
 });
 
