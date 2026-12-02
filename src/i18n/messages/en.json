@@ -17003,6 +17003,12 @@
     "updateFailed": "Failed to update (HTTP {status})",
     "networkError": "Network error — could not update provider exposure setting"
   },
+  "referralDisclosure": {
+    "label": "Referral link",
+    "officialLink": "Official page (no referral)",
+    "referralLink": "Sign up",
+    "terms": "Program terms"
+  },
   "radarOffersPage": {
     "title": "Offers",
     "subtitle": "Official discounts, credits and trials, checked by a person before they appear.",
