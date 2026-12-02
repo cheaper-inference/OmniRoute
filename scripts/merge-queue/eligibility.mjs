@@ -538,6 +538,33 @@ export function protectedSurfaceFiles(pr, config) {
 }
 
 /**
+ * The landing-time protected check (config.landingProtectedCheck, tick landOrWouldLand): `paths`
+ * are what the PR's merge commit changes in the candidate about to land (land.landingChangedPaths),
+ * `pr` its snapshot read right before landing (revalidate: open, at the tested head). Null when no
+ * path is protected or when `protectedApprovalLabel` is on the PR with a valid protected approval
+ * on its current head (approvalFor "protected", the same binding evaluateEligibility applies);
+ * otherwise the protected paths, the config globs they match and why the approval does not hold.
+ * Never performs I/O.
+ * @param {PrSnapshot} pr
+ * @param {string[]} paths
+ * @param {{config: QueueConfig, now: string}} ctx
+ * @returns {{paths: string[], globs: string[], why: string}|null}
+ */
+export function protectedAtLanding(pr, paths, ctx) {
+  const { config } = ctx;
+  const hits = (paths ?? []).filter((p) => isProtectedFile(p, config.protectedPaths));
+  if (!hits.length) return null;
+  const hasProtected = hasLabel(pr.labels, config.protectedApprovalLabel);
+  const approval = hasProtected ? approvalFor(pr, ctx, "protected") : null;
+  if (approval?.valid) return null;
+  return {
+    paths: hits,
+    globs: config.protectedPaths.filter((g) => hits.some((p) => isProtectedFile(p, [g]))),
+    why: hasProtected ? approval.reason : "label absent",
+  };
+}
+
+/**
  * All §3.3 rules. Never performs I/O; returns the side effects as `actions`:
  *  - label by a non-approver → comment once (key "not-approver"), label kept, ineligible;
  *  - head changed after the label → comment + removeLabel;
