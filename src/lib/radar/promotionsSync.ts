@@ -37,59 +37,101 @@ export interface PromotionsSyncDeps {
   touchCache?: (fetchedAt: string) => void;
 }
 
+type FetchedPromotions =
+  | { ok: true; payload: string; signature: string; parsed: ParsedPromotions }
+  | { ok: false; result: PromotionsSyncStatus };
+
+type ParsedPromotions = NonNullable<ReturnType<typeof parseRadarPromotionsFeed>>;
+
+function syncBlocker(
+  getFlag: (key: string) => boolean,
+  getSettings: () => RadarSettingsSnapshot
+): PromotionsSyncStatus | null {
+  if (!getFlag("RADAR_ENABLED")) return { status: "disabled" };
+  if (!getSettings().optIn) return { status: "opt_out" };
+  return null;
+}
+
+function decodePromotions(bytes: Uint8Array): { payload: string; parsed: ParsedPromotions } | null {
+  try {
+    const payload = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+    const parsed = parseRadarPromotionsFeed(JSON.parse(payload));
+    return parsed ? { payload, parsed } : null;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchSignedPromotions(
+  fetchFeed: typeof globalThis.fetch
+): Promise<FetchedPromotions> {
+  const baseUrl = (process.env.RADAR_FEED_URL || DEFAULT_FEED_BASE_URL).replace(/\/+$/, "");
+  const response = await fetchFeed(`${baseUrl}/v1/promotions/latest`, {
+    method: "GET",
+    signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
+  });
+  if (!response.ok) {
+    return {
+      ok: false,
+      result: {
+        status: "error",
+        reason: `Promotions feed request failed with status ${response.status}`,
+      },
+    };
+  }
+  if (response.headers.get("x-omniroute-feed-tier") !== "live") {
+    return { ok: false, result: { status: "wrong_tier" } };
+  }
+
+  const bytes = await readBoundedBytes(response);
+  if (!bytes) return { ok: false, result: { status: "too_large" } };
+
+  const signature = response.headers.get("x-omniroute-feed-signature") ?? "";
+  if (!verifyFeedBytes(bytes, signature))
+    return { ok: false, result: { status: "invalid_signature" } };
+
+  const decoded = decodePromotions(bytes);
+  if (!decoded) return { ok: false, result: { status: "invalid_schema" } };
+  return { ok: true, signature, ...decoded };
+}
+
+function resolveSyncDeps(deps: PromotionsSyncDeps): Required<PromotionsSyncDeps> {
+  return {
+    fetch: deps.fetch ?? globalThis.fetch,
+    now: deps.now ?? (() => new Date()),
+    getFlag: deps.getFlag ?? isFeatureFlagEnabled,
+    getSettings: deps.getSettings ?? getRadarSettings,
+    getCache: deps.getCache ?? getRadarPromotionsCache,
+    setCache: deps.setCache ?? setRadarPromotionsCache,
+    touchCache: deps.touchCache ?? touchRadarPromotionsCacheFetchedAt,
+  };
+}
+
 export async function syncRadarPromotions(
   deps: PromotionsSyncDeps = {}
 ): Promise<PromotionsSyncStatus> {
   const {
-    fetch: fetchFeed = globalThis.fetch,
-    now = () => new Date(),
-    getFlag = isFeatureFlagEnabled,
-    getSettings = getRadarSettings,
-    getCache = getRadarPromotionsCache,
-    setCache = setRadarPromotionsCache,
-    touchCache = touchRadarPromotionsCacheFetchedAt,
-  } = deps;
+    fetch: fetchFeed,
+    now,
+    getFlag,
+    getSettings,
+    getCache,
+    setCache,
+    touchCache,
+  } = resolveSyncDeps(deps);
 
   try {
-    if (!getFlag("RADAR_ENABLED")) return { status: "disabled" };
-    if (!getSettings().optIn) return { status: "opt_out" };
+    const blocked = syncBlocker(getFlag, getSettings);
+    if (blocked) return blocked;
 
-    const baseUrl = (process.env.RADAR_FEED_URL || DEFAULT_FEED_BASE_URL).replace(/\/+$/, "");
-    const response = await fetchFeed(`${baseUrl}/v1/promotions/latest`, {
-      method: "GET",
-      signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
-    });
-    if (!response.ok) {
-      return {
-        status: "error",
-        reason: `Promotions feed request failed with status ${response.status}`,
-      };
-    }
-    if (response.headers.get("x-omniroute-feed-tier") !== "live") {
-      return { status: "wrong_tier" };
-    }
-
-    const bytes = await readBoundedBytes(response);
-    if (!bytes) return { status: "too_large" };
-
-    const signature = response.headers.get("x-omniroute-feed-signature") ?? "";
-    if (!verifyFeedBytes(bytes, signature)) return { status: "invalid_signature" };
-
-    let payload: string;
-    let parsed: ReturnType<typeof parseRadarPromotionsFeed>;
-    try {
-      payload = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
-      parsed = parseRadarPromotionsFeed(JSON.parse(payload));
-    } catch {
-      return { status: "invalid_schema" };
-    }
-    if (!parsed) return { status: "invalid_schema" };
+    const fetched = await fetchSignedPromotions(fetchFeed);
+    if (!fetched.ok) return fetched.result;
 
     // The download may have overlapped an opt-out or another sync.
-    if (!getFlag("RADAR_ENABLED")) return { status: "disabled" };
-    if (!getSettings().optIn) return { status: "opt_out" };
+    const blockedAfter = syncBlocker(getFlag, getSettings);
+    if (blockedAfter) return blockedAfter;
 
-    const { version } = parsed.feed;
+    const { version } = fetched.parsed.feed;
     const existing = getCache();
     const comparison = existing ? compareVersions(version, existing.version) : 1;
     if (comparison < 0) return { status: "stale" };
@@ -100,7 +142,7 @@ export async function syncRadarPromotions(
       return { status: "stale" };
     }
 
-    setCache({ version, payload, signature, fetchedAt });
+    setCache({ version, payload: fetched.payload, signature: fetched.signature, fetchedAt });
     return { status: "updated", version };
   } catch (error: unknown) {
     const reason = (sanitizeErrorMessage(error) || "Radar promotions sync failed").replace(
