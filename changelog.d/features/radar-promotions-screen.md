@@ -1,0 +1,1 @@
+- **feat(radar):** The Promotions page shows current offers, verification dates, and official links alongside referral links. The free-tier summary reports eligible promotional tokens separately.
