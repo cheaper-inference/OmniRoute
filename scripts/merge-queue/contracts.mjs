@@ -210,6 +210,9 @@ export const INELIGIBLE_REASONS = Object.freeze([
   "head-changed-after-label", // approval status exists for an older head only
   "protected-approval-missing",
   "conflicting",
+  // GitHub reports a conflict and the local check of it (config.localConflictCheck) could not
+  // run: no action, the PR waits for the next tick's check
+  "conflict-unconfirmed",
   // a gate of config.prChecksRequired is not green on the head: no action, the PR waits; never
   // stored in the state (only on the dashboard), so an older version has nothing to clean
   "pr-checks-not-green",
@@ -306,6 +309,19 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  *                                  composed on the current tip (a red segment, or the range a
  *                                  parallel round left between its green and its red prefix);
  *                                  absent otherwise and in documents written before it existed
+ * @property {number[]} [secondRed] config.parallel.secondSignal only: the PR numbers of the range
+ *                                  a round's second signal marked (a larger red prefix failed a
+ *                                  check its first red prefix passed); known red once it comes up
+ *                                  whole, spent by a culprit, a merge or a segment holding part of
+ *                                  it (bisect.secondSignal); absent otherwise
+ * @property {{prs: number[], batchId: string, sha: string, baseSha: string, checks: string[],
+ *             tip: string, greens: {batchId: string, prs: number[]}[]}} [redProof]
+ *                                  config.parallel.elimination only: the last red of this
+ *                                  bisection when it was deterministic (`checks`): its PRs were red
+ *                                  composed on `baseSha`; `greens` = the landings of PRs of that
+ *                                  set since, each on the tip the one before left, `tip` = the tip
+ *                                  the last one left. A PR of the set left alone on `tip` is a
+ *                                  culprit without a run (bisect.eliminates); absent otherwise
  */
 
 /**
@@ -528,6 +544,12 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  *                                       longer queued for base repair (closed, merged, a label
  *                                       removed) or its head changed; absent when empty (and in
  *                                       documents written before it existed)
+ * @property {Object<string, {head: string, tip: string, result: "clean"|"conflict"|"error", waited?: boolean}>} [conflictChecked]
+ *                                       PR number (string) → the local check of a conflict GitHub
+ *                                       reports (config.localConflictCheck, tick
+ *                                       confirmConflict) on that head and base tip; an entry goes
+ *                                       when the PR leaves the queue or its head changes; absent
+ *                                       when empty (and without the option)
  * @property {Object<string, {head: string, baseSha: string, drops: number}>} [repairInfraDrops]
  *                                       PR number (string) → infrastructure drops of that base
  *                                       repair head under a base-red pause, on base tip `baseSha`;
@@ -810,8 +832,36 @@ function isValidEvent(e) {
 export const ABANDONED_LIMIT = 20;
 const PROBE_STATUSES = Object.freeze(["testing", "green", "red"]);
 
+/**
+ * A BisectState.redProof (config.parallel.elimination, bisect.redProofOf): the PRs, base and SHA
+ * of a red candidate, its deterministic checks, the tip its chain of green landings left and
+ * those landings.
+ */
+function isRedProof(proof) {
+  return (
+    isRecord(proof) &&
+    isPrNumberList(proof.prs) &&
+    proof.prs.length > 0 &&
+    typeof proof.batchId === "string" &&
+    proof.batchId.length > 0 &&
+    SHA_RE.test(proof.sha ?? "") &&
+    SHA_RE.test(proof.baseSha ?? "") &&
+    SHA_RE.test(proof.tip ?? "") &&
+    Array.isArray(proof.checks) &&
+    proof.checks.length > 0 &&
+    proof.checks.every(nonEmptyName) &&
+    Array.isArray(proof.greens) &&
+    proof.greens.every((g) => isRecord(g) && typeof g.batchId === "string" && isPrNumberList(g.prs))
+  );
+}
+
 function isPrNumberList(list) {
   return Array.isArray(list) && list.every((n) => Number.isSafeInteger(n) && n > 0);
+}
+
+/** A non-empty string (a check name). */
+function nonEmptyName(name) {
+  return typeof name === "string" && name.length > 0;
 }
 
 function isCandidateRecord(c) {
@@ -840,6 +890,14 @@ function roundErrors(state) {
   if (!Array.isArray(r.segment) || r.segment.length < 2) errors.push("round.segment");
   else r.segment.forEach((pr, i) => errors.push(...prRefErrors(pr, `round.segment[${i}]`)));
   if (!isRecord(r.bisect) || !Array.isArray(r.bisect.segments)) errors.push("round.bisect");
+  else {
+    if (r.bisect.secondRed !== undefined && !isPrNumberList(r.bisect.secondRed)) {
+      errors.push("round.bisect.secondRed");
+    }
+    if (r.bisect.redProof !== undefined && !isRedProof(r.bisect.redProof)) {
+      errors.push("round.bisect.redProof");
+    }
+  }
   if (!Array.isArray(r.probes) || r.probes.length < 1) return [...errors, "round.probes"];
   const segment = Array.isArray(r.segment) ? r.segment : [];
   let size = 0;
@@ -854,6 +912,23 @@ function roundErrors(state) {
     if (!Number.isSafeInteger(p?.size) || p.size <= size || p.size >= segment.length) {
       errors.push(`${at}.size`);
     } else size = p.size;
+    // config.parallel.secondSignal: the check names a red prefix's second signal is read from.
+    // Both or neither: a second signal compares what one prefix failed with what another passed.
+    for (const key of ["failedChecks", "passedChecks"]) {
+      const names = p?.[key];
+      if (names !== undefined && !(Array.isArray(names) && names.every(nonEmptyName))) {
+        errors.push(`${at}.${key}`);
+      }
+    }
+    if ((p?.failedChecks === undefined) !== (p?.passedChecks === undefined)) {
+      errors.push(`${at}.checks: failedChecks and passedChecks go together`);
+    }
+    // config.parallel.elimination: the checks a red prefix failed deterministically.
+    if (p?.deterministic !== undefined) {
+      if (!(Array.isArray(p.deterministic) && p.deterministic.every(nonEmptyName))) {
+        errors.push(`${at}.deterministic`);
+      }
+    }
     const prefix = segment.slice(0, p?.size ?? 0);
     const prs = Array.isArray(p?.prs) ? p.prs : [];
     if (prs.length !== prefix.length || prs.some((pr, j) => pr?.n !== prefix[j]?.n)) {
@@ -947,10 +1022,17 @@ export function dropStaleParallelFields(state) {
       dropped.push(`inFlight.${key}`);
     }
   }
-  if (f?.bisect?.knownRed !== undefined && !isPrNumberList(f.bisect.knownRed)) {
+  for (const key of ["knownRed", "secondRed"]) {
+    if (f?.bisect?.[key] !== undefined && !isPrNumberList(f.bisect[key])) {
+      f.bisect = { ...f.bisect };
+      delete f.bisect[key];
+      dropped.push(`inFlight.bisect.${key}`);
+    }
+  }
+  if (f?.bisect?.redProof !== undefined && !isRedProof(f.bisect.redProof)) {
     f.bisect = { ...f.bisect };
-    delete f.bisect.knownRed;
-    dropped.push("inFlight.bisect.knownRed");
+    delete f.bisect.redProof;
+    dropped.push("inFlight.bisect.redProof");
   }
   if (f) copy.inFlight = f;
   return { state: copy, dropped };
@@ -1076,6 +1158,12 @@ export function validateState(state) {
   if (state.inFlight?.bisect?.knownRed !== undefined) {
     if (!isPrNumberList(state.inFlight.bisect.knownRed)) errors.push("inFlight.bisect.knownRed");
   }
+  if (state.inFlight?.bisect?.secondRed !== undefined) {
+    if (!isPrNumberList(state.inFlight.bisect.secondRed)) errors.push("inFlight.bisect.secondRed");
+  }
+  if (state.inFlight?.bisect?.redProof !== undefined) {
+    if (!isRedProof(state.inFlight.bisect.redProof)) errors.push("inFlight.bisect.redProof");
+  }
   if (state.round !== undefined && state.round !== null) errors.push(...roundErrors(state));
   if (state.abandoned !== undefined) errors.push(...abandonedErrors(state.abandoned));
   if (state.stack !== undefined) errors.push(...stackErrors(state));
@@ -1122,6 +1210,9 @@ export function validateState(state) {
   if (state.parked !== undefined && !isParkedMap(state.parked)) errors.push("parked");
   if (state.repairTried !== undefined && !isRepairTried(state.repairTried)) {
     errors.push("repairTried");
+  }
+  if (state.conflictChecked !== undefined && !isConflictChecked(state.conflictChecked)) {
+    errors.push("conflictChecked");
   }
   if (state.repairInfraDrops !== undefined && !isRepairInfraDrops(state.repairInfraDrops)) {
     errors.push("repairInfraDrops");
@@ -1183,6 +1274,28 @@ function isRepairTried(map) {
   return (
     isRecord(map) &&
     Object.entries(map).every(([n, sha]) => /^[1-9][0-9]*$/.test(n) && SHA_RE.test(sha ?? ""))
+  );
+}
+
+/** The results state.conflictChecked records (tick confirmConflict). */
+const CONFLICT_CHECK_RESULTS = new Set(["clean", "conflict", "error"]);
+
+/**
+ * Optional state.conflictChecked: PR number (decimal, no leading zero) → {head: 40-hex, tip:
+ * 40-hex, result: clean | conflict | error, waited?: boolean}.
+ */
+function isConflictChecked(map) {
+  return (
+    isRecord(map) &&
+    Object.entries(map).every(
+      ([n, e]) =>
+        /^[1-9][0-9]*$/.test(n) &&
+        isRecord(e) &&
+        SHA_RE.test(e.head ?? "") &&
+        SHA_RE.test(e.tip ?? "") &&
+        CONFLICT_CHECK_RESULTS.has(e.result) &&
+        (e.waited === undefined || typeof e.waited === "boolean")
+    )
   );
 }
 

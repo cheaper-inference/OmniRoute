@@ -4325,6 +4325,7 @@
     "builderGlobalAccountCount": "{count, plural, one {# account} other {# accounts}}",
     "builderGlobalAdded": "Added",
     "builderGlobalAdd": "Add",
+    "builderGlobalAddAgain": "Add again",
     "clearSearch": "Clear search",
     "manualModel": "Manual model",
     "manualModelInvalid": "Enter a model as provider/model.",
@@ -4564,7 +4565,7 @@
     "reviewSequence": "Model Sequence",
     "reviewNoSteps": "No steps configured",
     "builderStagesDescription": "Complete each stage in order to define combos, build steps, select routing strategy, and review results.",
-    "builderStepsDescription": "Build each combo step in order: provider, model, then account. This allows reusing the same provider and model across different accounts.",
+    "builderStepsDescription": "Build each combo step in sequence: provider, model, then account. The same model can be added again, including on the same account.",
     "selectProvider": "Select Provider",
     "selectProviderPlaceholder": "Select a provider",
     "selectModel": "Select Model",
@@ -15875,7 +15876,7 @@
     "segmentHint": "Each segment = one free pool · pool-deduped, honest counting (no inflated rate-limit ceilings).",
     "boost": "Unlock ~{tokens} more/mo with a one-time $10 OpenRouter top-up (50 → 1000 req/day)",
     "uncapped": "Permanently free, no published cap (rate-limited) — real access, not counted in the headline:",
-    "gated": "~{tokens}/mo more behind a regional identity check (e.g. mainland-China real-name verification) — real quota, not counted in the headline:",
+    "gatedQuota": "~{tokens}/mo more behind an access requirement (ID check, card or deposit). Real quota, not counted in the headline:",
     "tosRestricted": "{count, plural, one {# model} other {# models}} flagged as ToS-restricted — you decide",
     "provider": "Provider",
     "model": "Model",
@@ -16253,6 +16254,12 @@
     "guidedCombos": "Guided combos",
     "offers": "Offers",
     "intel": "Intel"
+  },
+  "starInvite": {
+    "title": "Everything here is free. No paywall.",
+    "body": "If OmniRoute saves you time or money, a star on GitHub helps other people find it.",
+    "button": "Like it? Star us on GitHub",
+    "dismiss": "Dismiss"
   },
   "radarCombosPage": {
     "title": "Radar guided combos",

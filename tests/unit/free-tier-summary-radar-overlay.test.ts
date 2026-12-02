@@ -245,6 +245,55 @@ test("an entry the feed disables is excluded from the served totals", async () =
   );
 });
 
+test("rate-only overlay entries preserve shared signup credits in the summary", async () => {
+  resetState();
+  const baseline = await getBody();
+  assert.equal(baseline.catalogSource, "baseline");
+
+  const payload = feedPayload("community");
+  const credits = FREE_MODEL_BUDGETS.filter(
+    (entry) =>
+      entry.poolKey === "deepinfra" &&
+      entry.freeType === "one-time-initial" &&
+      entry.creditTokens > 0
+  ).slice(0, 2);
+  assert.equal(credits.length, 2);
+  const models = credits.map(({ provider, modelId, displayName, freeType, tos }) => ({
+    ...payload.models[0],
+    provider,
+    modelId,
+    displayName,
+    freeType,
+    tosRisk: tos,
+    budget: { kind: "rate_only" },
+    capabilities: { tools: null, vision: null, thinking: null },
+    metadataEvidenceUrls: [],
+  }));
+  radarDb.setRadarCache({
+    version: payload.version,
+    generatedAt: GEN_AT,
+    tier: "community",
+    payload: JSON.stringify({
+      ...payload,
+      schemaVersion: 2,
+      providers: [{ id: "deepinfra", name: "DeepInfra" }],
+      models,
+      counts: { providers: 1, models: models.length },
+      totals: { dedupedTokensPerMonth: 0, modelCount: models.length, poolCount: 0 },
+    }),
+    signature: "test-signature-not-verified-on-read",
+    fetchedAt: FETCHED_AT,
+  });
+  setFeatureFlagOverride("RADAR_ENABLED", "true");
+  const overlay = await getBody();
+
+  assert.equal(overlay.catalogSource, "radar-overlay");
+  assert.equal(overlay.steadyRecurringTokens, baseline.steadyRecurringTokens);
+  assert.equal(overlay.modelCount, baseline.modelCount);
+  assert.equal(overlay.poolCount, baseline.poolCount);
+  assert.equal(overlay.firstMonthRealisticTokens, baseline.firstMonthRealisticTokens);
+});
+
 test("a pre-migration cache row serves the overlay with an UNKNOWN date, not the fetch time", async () => {
   resetState();
   setFeatureFlagOverride("RADAR_ENABLED", "true");
