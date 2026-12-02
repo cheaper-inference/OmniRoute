@@ -24,6 +24,8 @@ import {
 import { isValidProviderIconUrl } from "@/shared/validation/iconUrl";
 import { customJsonConfigSchema } from "@omniroute/open-sse/utils/customJson.ts";
 import { THINKING_REPLAY_MODES } from "@/shared/constants/modelCompat";
+import { SYSTEM_ONE_NODE_ALIAS, SYSTEM_ONE_NODE_TYPE } from "@/shared/constants/systemOneProvider";
+import { isSystemOneBuiltinPrefix } from "@omniroute/open-sse/config/systemOneRegistry.ts";
 import {
   MODEL_CONCURRENCY_MAX_CAP,
   MODEL_CONCURRENCY_MAX_KEY_LENGTH,
@@ -408,6 +410,53 @@ function addCustomJsonNodeIssues(
   }
 }
 
+export const systemOneNodePrefixSchema = z
+  .string()
+  .regex(SYSTEM_ONE_NODE_ALIAS, "Use 1–64 letters, numbers, dots, hyphens or underscores")
+  .refine(
+    (prefix) =>
+      !isSystemOneBuiltinPrefix(prefix) && !isReservedProviderPrefix(prefix.toLowerCase()),
+    "This prefix is reserved for a built-in provider"
+  );
+
+function addSystemOneNodeIssues(
+  value: {
+    name?: string;
+    prefix?: string;
+    baseUrl?: string;
+    apiType?: string;
+    compatMode?: string;
+    preset?: string;
+  },
+  ctx: z.RefinementCtx
+): void {
+  if (!value.name) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["name"], message: "Name is required" });
+  }
+  const prefix = systemOneNodePrefixSchema.safeParse(value.prefix || "");
+  if (!prefix.success) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["prefix"],
+      message: prefix.error.issues[0].message,
+    });
+  }
+  if (!value.baseUrl) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["baseUrl"],
+      message: "Base URL is required",
+    });
+  }
+  if (value.apiType || value.compatMode || value.preset) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["type"],
+      message: "System One nodes do not use chat API types or presets",
+    });
+  }
+}
+
 export const createProviderNodeSchema = z
   .object({
     // #6874: name/prefix are required in general, but a `preset` (e.g.
@@ -427,7 +476,7 @@ export const createProviderNodeSchema = z
       ])
       .optional(),
     baseUrl: z.string().trim().min(1).optional(),
-    type: z.enum(["openai-compatible", "anthropic-compatible"]).optional(),
+    type: z.enum(["openai-compatible", "anthropic-compatible", SYSTEM_ONE_NODE_TYPE]).optional(),
     compatMode: z.enum(["cc"]).optional(),
     // #6874: named presets fill in name/prefix/apiType for well-known
     // OpenAI-compatible local gateways so the operator only has to paste
@@ -472,6 +521,10 @@ export const createProviderNodeSchema = z
         message: reservedProviderPrefixMessage(normalizedPrefix),
         path: ["prefix"],
       });
+    }
+    if (nodeType === SYSTEM_ONE_NODE_TYPE) {
+      addSystemOneNodeIssues(value, ctx);
+      return;
     }
     addCustomJsonNodeIssues(value, ctx);
     if (value.preset === "vibeproxy-openai") {

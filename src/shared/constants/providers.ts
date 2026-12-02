@@ -1,7 +1,12 @@
 // Re-export service kinds from leaf module (avoids circular dep with providerSchema)
 export type { ServiceKind } from "./serviceKinds";
 export type RiskNoticeVariant =
-  "oauth" | "webCookie" | "deprecated" | "embedded-service" | "official-client-only";
+  | "oauth"
+  | "webCookie"
+  | "deprecated"
+  | "embedded-service"
+  | "official-client-only"
+  | "unofficial-service";
 
 import { NOAUTH_PROVIDERS } from "./providers/noauth";
 export { supportsNoAuthProviderProxy } from "./providers/noauth";
@@ -198,6 +203,7 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "demonroute",
   "daoxe",
   "gisoo",
+  "atlascloud",
 ]);
 
 export const ENTERPRISE_CLOUD_PROVIDER_IDS = new Set([

@@ -1,0 +1,1 @@
+- **feat(tts):** Custom TTS models can be added from the dashboard and appear in `/v1/models`. (thanks @youssefvdel)
