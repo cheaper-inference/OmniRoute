@@ -21,4 +21,8 @@ test("independently evaluated admission modules share capacity and monitoring st
     lease.release();
   }
   assert.equal(second.perConnectionAdmissionController.snapshot().inflightBytes, before.inflightBytes);
+  controller.recordShed("queue_timeout", "synthetic-test-lane");
+  const after = second.perConnectionAdmissionController.snapshot();
+  assert.equal(after.shedTotal, before.shedTotal + 1);
+  assert.equal(after.shedsByReason.queue_timeout, (before.shedsByReason.queue_timeout ?? 0) + 1);
 });
