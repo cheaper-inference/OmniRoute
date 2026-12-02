@@ -197,6 +197,7 @@ import {
   sanitizeBase,
   storedWithdrawalCount,
   validEventFields,
+  workflowRunIdOfJobUrl,
 } from "./contracts.mjs";
 import * as dashboardModule from "./dashboard.mjs";
 import * as dependsOnModule from "./depends-on.mjs";
@@ -905,6 +906,12 @@ class Tick {
      * re-run even when no `inFlight.rerun` record says so (verdictAfterRerun).
      */
     this.rerunConcluded = new Set();
+    /**
+     * Workflow run id → what this tick read of it by id (pushRunsOf): its event, branch and SHA,
+     * which never change, or null when GitHub has no such run. A run already known to be no
+     * push run of a given ref and SHA is not read again in the same tick.
+     */
+    this.runIdentities = new Map();
     /** PR number → {head, files} of every PR this tick read (snapshotPull): attachSuspects. */
     this.pullFiles = new Map();
     /** PR number → its "Depends-On" numbers, as read this tick (config.dependsOn only). */
@@ -1640,7 +1647,7 @@ class Tick {
 
   /**
    * Check runs on `sha` that the push of candidate ref `ref` produced: the runs of the check
-   * suites of the push-event workflow runs GitHub lists for that branch and SHA. Every other
+   * suites of the push-event workflow runs of that branch and SHA (pushRunsOf). Every other
    * run on the SHA is not ours and never enters the verdict:
    *  - the base's own push of a base-check SHA, and the other ref of an infra retry;
    *  - a pull request opened on the candidate commit. The SHA is public, so anybody can publish
@@ -1649,7 +1656,7 @@ class Tick {
    *    re-pushing or cancelling its author could turn the candidate red, pending or "infra", or
    *    supersede the candidate's own result with a later run of the same name. A check suite
    *    only says which branch, never which event, so the workflow run is what decides.
-   * Fail closed: without a ref, or while no push run is listed, no check run counts (the verdict
+   * Fail closed: without a ref, or while no push run is found, no check run counts (the verdict
    * stays pending and checks.NO_RUN_TIMEOUT_MINUTES applies).
    * Inside those suites only the check runs of the runs' REAL jobs count
    * (github.listWorkflowRunJobs, every attempt: a re-run's attempt 2 adds jobs to the same suite,
@@ -1669,13 +1676,11 @@ class Tick {
     if (!ref) return [];
     const runs = await this.gh.listCheckRuns(sha);
     if (!runs.length) return [];
-    const pushes = await this.gh.listWorkflowRuns({ branch: ref, headSha: sha, event: "push" });
+    const pushes = await this.pushRunsOf(sha, ref, runs);
     const suites = new Set();
     const jobs = new Set();
     for (const run of pushes) {
-      // The filters are re-checked here: a listing that ignored one must not widen the verdict.
-      const ours = run.event === "push" && run.headBranch === ref && run.headSha === sha;
-      if (!ours || run.checkSuiteId === null || run.checkSuiteId === undefined) continue;
+      if (run.checkSuiteId === null || run.checkSuiteId === undefined) continue;
       suites.add(run.checkSuiteId);
       if (run.runAttempt > 1 && run.status === "completed") this.rerunConcluded.add(ref);
       for (const job of await this.gh.listWorkflowRunJobs(run.id)) {
@@ -1690,6 +1695,52 @@ class Tick {
     const foreign = inSuites.filter((run) => !jobs.has(run.id));
     if (foreign.length) this.noteForeignChecks(foreign, sha, batchId);
     return inSuites.filter((run) => jobs.has(run.id));
+  }
+
+  /**
+   * The push workflow runs of candidate ref `ref` at `sha`, the runs whose suites hold the
+   * candidate's verdict (pushCheckRuns) and whose failed jobs are re-run (candidatePushRuns).
+   * GET /actions/runs filtered by branch, head_sha or event reads a delayed index: on b176
+   * (2026-12-02) it listed none of the candidate's push runs for 30+ minutes while every job was
+   * green, the tick said "checks pending" for 22 minutes and, past
+   * checks.NO_RUN_TIMEOUT_MINUTES, would have taken the infra path. So the runs named by the
+   * SHA's GitHub Actions check runs `checkRuns` (a job's html_url names its run,
+   * contracts.workflowRunIdOfJobUrl) are added to that listing, each read by id
+   * (github.getWorkflowRun: the run as GitHub holds it now). A check run whose suite reports
+   * another branch names no run of `ref`: not read. Whatever its source, a run is kept only when
+   * GitHub answers it as a push run of `ref` at `sha` (the filters re-checked: a listing that
+   * ignored one, or a check run naming a foreign run, must not widen what is read). The trust
+   * model is unchanged: a forged html_url can only name a run GitHub itself returns as a push
+   * run of this ref and SHA. A read that fails fails the caller, as the listing does. A run read
+   * this tick as no run, or as another event, branch or SHA, is not read again (runIdentities).
+   * @param {string} sha
+   * @param {string} ref
+   * @param {import("./checks.mjs").CheckRun[]} checkRuns  the check runs listed on `sha`
+   * @returns {Promise<import("./github.mjs").WorkflowRun[]>} the listed runs first, in order
+   */
+  async pushRunsOf(sha, ref, checkRuns) {
+    const listed = await this.gh.listWorkflowRuns({ branch: ref, headSha: sha, event: "push" });
+    const byId = new Map(listed.map((run) => [run.id, run]));
+    const ours = (run) => run.event === "push" && run.headBranch === ref && run.headSha === sha;
+    const named = new Set();
+    for (const checkRun of checkRuns) {
+      if (checkRun.headBranch && checkRun.headBranch !== ref) continue;
+      const runId = workflowRunIdOfJobUrl(checkRun.htmlUrl);
+      if (runId === null || byId.has(runId)) continue;
+      // Read this tick already as no run, or as another event, branch or SHA: never ours.
+      const known = this.runIdentities.get(runId);
+      if (known === null || (known && !ours(known))) continue;
+      named.add(runId);
+    }
+    for (const runId of named) {
+      const run = await this.gh.getWorkflowRun(runId);
+      this.runIdentities.set(
+        runId,
+        run ? { event: run.event, headBranch: run.headBranch, headSha: run.headSha } : null
+      );
+      if (run) byId.set(runId, run);
+    }
+    return [...byId.values()].filter(ours);
   }
 
   /**
@@ -3617,19 +3668,13 @@ class Tick {
   }
 
   /**
-   * The push workflow runs of candidate `f`'s own ref and commit (the filters re-checked, as in
-   * pushCheckRuns: a listing that ignored one must not widen what the re-run reads).
+   * The push workflow runs of candidate `f`'s own ref and commit (pushRunsOf: the lagging
+   * filtered listing, plus the runs its check runs name, the filters re-checked so that neither
+   * widens what the re-run reads).
    */
   async candidatePushRuns(f) {
-    const runs = await this.gh.listWorkflowRuns({
-      branch: f.candidateRef,
-      headSha: f.candidateSha,
-      event: "push",
-    });
-    return runs.filter(
-      (run) =>
-        run.event === "push" && run.headBranch === f.candidateRef && run.headSha === f.candidateSha
-    );
+    const checkRuns = await this.gh.listCheckRuns(f.candidateSha);
+    return this.pushRunsOf(f.candidateSha, f.candidateRef, checkRuns);
   }
 
   /** True once config.checksTimeoutMinutes have passed since candidate `f` started (tick clock). */
