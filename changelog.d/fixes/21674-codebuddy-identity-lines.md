@@ -1,0 +1,1 @@
+- **fix(codebuddy):** CodeBuddy keeps the rest of the system prompt when it neutralizes the agent identity. (thanks @AyhamJo7)

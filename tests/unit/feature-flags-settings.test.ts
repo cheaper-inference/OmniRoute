@@ -81,6 +81,23 @@ describe("featureFlagDefinitions", () => {
     }
   });
 
+  it("registers all five usage flags as default-off runtime booleans", () => {
+    for (const key of [
+      "FAMILY_FALLBACK_BILL_SERVED_MODEL_ENABLED",
+      "NONSTREAM_USAGE_NULL_TTFT_ENABLED",
+      "NONSTREAM_REFUSED_REPLY_FAILURE_ACCOUNTING_ENABLED",
+      "NONSTREAM_UPSTREAM_FAILURE_BILLED_USAGE_ENABLED",
+      "CLAUDE_NONSTREAM_EXTRA_USAGE_BACKGROUND_SYNC_ENABLED",
+    ]) {
+      const flag = FEATURE_FLAG_DEFINITIONS.find((candidate) => candidate.key === key);
+      assert.ok(flag, `missing ${key}`);
+      assert.equal(flag.defaultValue, "false", key);
+      assert.equal(flag.category, "runtime", key);
+      assert.equal(flag.type, "boolean", key);
+      assert.equal(flag.requiresRestart, false, key);
+    }
+  });
+
   it("has unique keys and every required field for all flags", () => {
     assert.deepEqual(registryProblems(FEATURE_FLAG_DEFINITIONS), []);
   });
