@@ -5,17 +5,31 @@
 <br/>
 <br/>
 
-# 🚀 OmniRoute — The Free AI Gateway
+# 🚀 OmniRoute Next — Independent OmniRoute Fork
 
 <img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Never stop coding. Every AI tool → 375 providers — 150+ free — through one endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity into FREE Claude / GPT / Gemini with auto-fallback. RTK + Caveman stacked compression saves 15–95% tokens (~89% avg) — never hit limits. 375 AI providers · 150+ free tiers · ~1.62B free tokens/mo · 20 routing strategies · $0 to start."/>
 
 </div>
 
-## 🚀 Deploy your own OmniRoute
+## OmniRoute Next
+
+**OmniRoute Next** is an independently maintained fork of [OmniRoute](https://github.com/diegosouzapw/OmniRoute). This repository is maintained by [@michaelkage](https://github.com/michaelkage); it is not the upstream project's official repository. Changes, deployment support, release decisions, and issue triage here belong to this fork.
+
+The project retains upstream attribution and licensing. See [LICENSE](LICENSE) and the upstream project for its original history.
+
+## 🚀 Deploy your own OmniRoute Next
 
 **No local setup or AI assistant required.** Create a Neon PostgreSQL database, then deploy the maintained Render configuration directly from this repository.
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/michaelkage/OmniRoute/tree/feature/render-free-deployment)
+
+### Deployment and database migration safety
+
+The Render deployment is designed to be reproducible from this repository without an AI assistant. Use the deployment guide linked below and configure the private Neon database URL as a secret in Render. Never commit database URLs, Neon API keys, S3 credentials, or migration tokens.
+
+Remote database migration is an opt-in capability and is separate from the normal application deployment. Its Function, private object-storage bucket, CORS policy, and cleanup schedule must be provisioned in a disposable Neon branch first. The migration upload limit and durable snapshot limit are both **64 MiB**. Do not point migration tests at a production branch or production Render service.
+
+Validation status is tracked in the deployment guide and the pull requests. A successful CI build is not proof of browser CORS, real object upload, database restore, lease recovery, or Render memory safety. Do not treat those gates as passed until their end-to-end checks are recorded.
 
 Follow the [step-by-step Render deployment guide](https://github.com/michaelkage/OmniRoute/blob/feature/render-free-deployment/docs/deployment/RENDER.md). You will add your private Neon `DATABASE_URL` in Render before the first successful boot.
 
