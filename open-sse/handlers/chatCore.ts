@@ -259,7 +259,7 @@ import { runPluginOnResponseHook } from "./chatCore/pluginOnResponse.ts";
 import { applyPostTranslationCompression } from "./chatCore/postTranslationCompression.ts";
 import { isJsonRecord } from "./chatCore/nonStreamingResponseParse.ts";
 import { recordNonStreamingUsageStats } from "./chatCore/nonStreamingUsageStats.ts";
-import { bindEndUserAttribution } from "@/lib/usage/verifiedEndUser";
+import { bindEndUserAttribution } from "../utils/endUserAttributionContext.ts";
 import {
   resolveCallLogSessionTag,
   resolveLaunchSessionTag,

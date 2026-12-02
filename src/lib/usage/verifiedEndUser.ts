@@ -1,10 +1,10 @@
-import { AsyncLocalStorage } from "node:async_hooks";
-import { jwtVerify } from "jose";
+import { compactVerify } from "jose";
 import { z } from "zod";
+import { runWithEndUserAttribution } from "@omniroute/open-sse/utils/endUserAttributionContext.ts";
 import {
   isOpenWebUiIdentityHeader,
   OPEN_WEBUI_USER_ASSERTION_HEADER,
-} from "@/shared/constants/openWebUiIdentityHeaders";
+} from "@omniroute/open-sse/utils/openWebUiIdentityHeaders.ts";
 
 export const opaqueUserId = z
   .string()
@@ -18,12 +18,16 @@ const policySchema = z.object({
     .refine((ids) => ids.length === new Set(ids).size),
 });
 const claimsSchema = z.object({
+  iss: z.literal("open-webui"),
   sub: opaqueUserId,
   iat: z.number().int().nonnegative(),
   exp: z.number().int().nonnegative(),
+  nbf: z.number().optional(),
 });
 const maximumLifetimeSeconds = 300;
+const clockToleranceSeconds = 5;
 const encoder = new TextEncoder();
+const decoder = new TextDecoder("utf-8", { fatal: true });
 
 export function readEndUserPolicy(env: NodeJS.ProcessEnv = process.env) {
   const secret = env.OPENWEBUI_USAGE_SIGNING_SECRET;
@@ -47,31 +51,30 @@ export function readEndUserPolicy(env: NodeJS.ProcessEnv = process.env) {
 async function verifySubject(assertion: string, secret: string): Promise<string | null> {
   if (assertion.length > 4096) return null;
   try {
-    const { payload } = await jwtVerify(assertion, encoder.encode(secret), {
+    // This signed metering assertion is not a dashboard session or an API credential.
+    // Verify its JWS signature, then validate the claims specifically for attribution.
+    const { payload, protectedHeader } = await compactVerify(assertion, encoder.encode(secret), {
       algorithms: ["HS256"],
-      issuer: "open-webui",
-      requiredClaims: ["sub", "iat", "exp"],
-      maxTokenAge: maximumLifetimeSeconds,
-      clockTolerance: 5,
     });
-    const parsed = claimsSchema.safeParse(payload);
+    if (protectedHeader.b64 === false) return null;
+    const parsed = claimsSchema.safeParse(JSON.parse(decoder.decode(payload)));
     if (!parsed.success) return null;
-    const { sub, iat, exp } = parsed.data;
-    return exp > Math.floor(Date.now() / 1000) && exp > iat && exp - iat <= maximumLifetimeSeconds
-      ? sub
-      : null;
+    const { sub, iat, exp, nbf } = parsed.data;
+    const now = Math.floor(Date.now() / 1000);
+    if (
+      exp <= now ||
+      exp <= iat ||
+      exp - iat > maximumLifetimeSeconds ||
+      iat > now + clockToleranceSeconds ||
+      (nbf !== undefined && nbf > now + clockToleranceSeconds)
+    )
+      return null;
+    return sub;
   } catch {
     // An invalid or expired assertion has no effect on ordinary API-key admission.
     return null;
   }
 }
-
-type UsageActor = {
-  subject: string;
-  keyIds: ReadonlySet<string>;
-  admittedKey: string | null;
-};
-const actorStorage = new AsyncLocalStorage<UsageActor | null>();
 
 /**
  * Strip protected identity headers before parsing, plugins, logging or upstream work.
@@ -92,26 +95,7 @@ export function withEndUserAttribution<Args extends unknown[], Result>(
 
     const policy = assertion ? readEndUserPolicy() : null;
     const subject = assertion && policy ? await verifySubject(assertion, policy.secret) : null;
-    const actor = subject && policy ? { subject, keyIds: policy.keyIds, admittedKey: null } : null;
-    return await actorStorage.run(actor, () => handler(clean, ...args));
+    const identity = subject && policy ? { subject, keyIds: policy.keyIds } : null;
+    return await runWithEndUserAttribution(identity, () => handler(clean, ...args));
   };
-}
-
-/** Called only after the existing key policy admits a request that permits logging. */
-export function admitEndUserKey(keyId: string): void {
-  const actor = actorStorage.getStore();
-  if (actor?.keyIds.has(keyId) && actor.admittedKey === null) actor.admittedKey = keyId;
-}
-
-export function getVerifiedEndUserId(apiKeyId: string | null): string | null {
-  const actor = actorStorage.getStore();
-  return actor && apiKeyId && apiKeyId === actor.admittedKey ? actor.subject : null;
-}
-
-/** Streaming callbacks can run in a different context, including another request. */
-export function bindEndUserAttribution<Args extends unknown[], Result>(
-  handler: (...args: Args) => Result
-): (...args: Args) => Result {
-  const actor = actorStorage.getStore() ?? null;
-  return (...args: Args) => actorStorage.run(actor, () => handler(...args));
 }

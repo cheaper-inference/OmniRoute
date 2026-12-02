@@ -57,8 +57,9 @@ const { createAccessToken } = await import("@/lib/db/accessTokens");
 const { createProviderConnection } = await import("@/lib/db/providers");
 const { saveRequestUsage } = await import("@/lib/usage/usageHistory");
 const { waitForCallLogSaves } = await import("@/lib/usage/callLogs");
-const { withEndUserAttribution, bindEndUserAttribution, getVerifiedEndUserId } =
-  await import("@/lib/usage/verifiedEndUser");
+const { withEndUserAttribution } = await import("@/lib/usage/verifiedEndUser");
+const { bindEndUserAttribution, getVerifiedEndUserId } =
+  await import("@omniroute/open-sse/utils/endUserAttributionContext.ts");
 const { enforceApiKeyPolicy } = await import("@/shared/utils/apiKeyPolicy");
 const { enforceClientApiRouteAuth } = await import("@/shared/utils/clientApiRouteAuth");
 const { runWithDirectFetchContext } = await import("@omniroute/open-sse/utils/proxyFetch.ts");
@@ -158,6 +159,8 @@ test("only an admitted, in-scope key can carry a verified subject, and no-log op
     await assertion(firstUser, { iss: "untrusted" }),
     await assertion(firstUser, { iat: now - 60, exp: now - 1 }),
     await assertion(firstUser, { iat: now, exp: now + 301 }),
+    await assertion(firstUser, { iat: now + 60, exp: now + 120 }),
+    await assertion(firstUser, { nbf: now + 60 }),
     await assertion("not-an-opaque-id"),
     await assertion(firstUser, {}, "wrong-synthetic-signing-key-with-enough-bytes"),
     "x".repeat(4097),

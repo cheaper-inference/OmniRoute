@@ -2,7 +2,7 @@ import {
   acceptModelAvailabilityResponse,
   inheritModelAvailabilityEvidence,
 } from "../../services/modelAvailabilityEvidence.ts";
-import { bindEndUserAttribution } from "@/lib/usage/verifiedEndUser";
+import { bindEndUserAttribution } from "../../utils/endUserAttributionContext.ts";
 import { readStreamBuyerCost } from "../../utils/buyerCostMicro.ts";
 import { inheritEmptyTurnPolicy } from "../../utils/emptyTurnPolicy.ts";
 import { getCodexClientSessionId } from "../../config/codexIdentity.ts";

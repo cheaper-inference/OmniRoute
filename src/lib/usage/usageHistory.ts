@@ -12,6 +12,7 @@ import { getDbInstance } from "../db/core";
 import type { UsageEntry } from "./usageEntry";
 export type { UsageEntry } from "./usageEntry";
 import { normalizePayloadForLog, protectPayloadForLog } from "../logPayloads";
+import { getVerifiedEndUserId } from "@omniroute/open-sse/utils/endUserAttributionContext.ts";
 import {
   redactUrlQuerySecrets,
   sanitizeErrorMessage,
@@ -47,7 +48,6 @@ import {
   type UsageWriteOptions,
 } from "./usageWriteRetry";
 import { getCallLogApiKeyContext, type CallLogApiKeyContext } from "./callLogApiKeyContext";
-import { getVerifiedEndUserId } from "./verifiedEndUser";
 
 export type PendingRequestMetadata = {
   clientEndpoint?: string | null;

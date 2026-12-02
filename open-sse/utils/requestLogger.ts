@@ -1,5 +1,5 @@
 import { getPendingById, updatePendingRequestStreamChunksById } from "@/lib/usage/usageHistory";
-import { isOpenWebUiIdentityHeader } from "@/shared/constants/openWebUiIdentityHeaders";
+import { isOpenWebUiIdentityHeader } from "./openWebUiIdentityHeaders.ts";
 import {
   getChatLogMaxDepth,
   getChatLogArrayTailItems,

@@ -10,8 +10,8 @@
 
 import { extractApiKey } from "@/sse/services/auth";
 import { resolveClientApiKey } from "@/sse/services/clientApiKeyResolver";
-import { admitEndUserKey } from "@/lib/usage/verifiedEndUser";
 import { resolveNoLogEnabled } from "@omniroute/open-sse/handlers/chatCore/headers.ts";
+import { admitEndUserKey } from "@omniroute/open-sse/utils/endUserAttributionContext.ts";
 import { getApiKeyMetadata, isModelAllowedForKey, getApiKeyById } from "@/lib/db/apiKeys";
 import {
   getApiKeySelfServiceSettings,
