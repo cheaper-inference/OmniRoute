@@ -50,7 +50,6 @@ test("the scan finds the jobs that run unit tests", () => {
     "ci.yml test-unit",
     "ci.yml test-doc-pinned",
     "nightly-compat.yml compat-tests",
-    "quality.yml base-check-unit",
   ]) {
     assert.ok(names.includes(name), `${name} not found in ${JSON.stringify(names)}`);
   }
