@@ -12,10 +12,10 @@ export const ANTIGRAVITY_MODEL_ALIASES = Object.freeze({
   "gemini-3.7-flash-high": "gemini-3.7-flash-tiered",
   "gemini-3.7-flash-medium": "gemini-3.7-flash-tiered",
   "gemini-3.7-flash-low": "gemini-3.7-flash-tiered",
-  // Gemini 3.8 Flash tiers are served DIRECTLY by the live Cloud Code upstream
-  // (v1internal:streamGenerateContent) at their own tier ids — unlike 3.7, there is no
-  // shared "-tiered" endpoint for 3.8. -high/-medium/-low are accepted verbatim; only
-  // the bare display id needs a default-tier alias.
+  // Gemini 3.8 Flash is served at the tier ids on some accounts and only at the shared
+  // "gemini-3.8-flash-tiered" id on others (#21958). These entries are the default when the
+  // selected account has no fresh live catalog; with one, resolveAccountModel() in
+  // executors/antigravity/modelResolution.ts picks the wire id the account lists.
   "gemini-3.8-flash": "gemini-3.8-flash-high",
   "gemini-3.8-flash-tiered": "gemini-3.8-flash-high",
   // Gemini 4 Argon is served only at its tier ids; the bare id defaults to medium.
