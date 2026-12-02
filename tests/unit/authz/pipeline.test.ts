@@ -662,6 +662,46 @@ test("runAuthzPipeline refreshes dashboard JWTs near expiry", async () => {
   assert.match(response.headers.get("set-cookie") || "", /auth_token=/);
 });
 
+test("runAuthzPipeline keeps the passkey binding when it refreshes a dashboard JWT", async () => {
+  await forceAuthRequired();
+  const passkeysDb = await import("../../../src/lib/db/passkeys.ts");
+  const sessionToken = await import("../../../src/shared/utils/dashboardSessionToken.ts");
+  passkeysDb.createPasskey({
+    id: "credRenew1",
+    name: "Phone",
+    publicKey: new Uint8Array([1, 2, 3, 4]),
+    counter: 0,
+    transports: ["internal"],
+    rpId: "localhost",
+    deviceType: "singleDevice",
+    backedUp: false,
+  });
+  const secret = new TextEncoder().encode(process.env.JWT_SECRET);
+  const expiringToken = await new SignJWT({ authenticated: true, passkeyId: "credRenew1" })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setJti(crypto.randomUUID())
+    .setExpirationTime("1h")
+    .sign(secret);
+
+  const response = await pipeline.runAuthzPipeline(
+    request("http://localhost/dashboard", {
+      headers: { cookie: `auth_token=${expiringToken}` },
+    }),
+    { enforce: true }
+  );
+
+  assert.equal(response.status, 200);
+  const refreshed = /auth_token=([^;]+)/.exec(response.headers.get("set-cookie") || "")?.[1];
+  assert.ok(refreshed, "the near-expiry session is refreshed");
+  const payload = await sessionToken.verifyDashboardSessionToken(refreshed, secret);
+  assert.equal(payload?.passkeyId, "credRenew1");
+
+  // Deleting the passkey must still end the session after a refresh.
+  passkeysDb.deletePasskey("credRenew1");
+  assert.equal(await sessionToken.verifyDashboardSessionToken(refreshed, secret), null);
+});
+
 test("runAuthzPipeline clears stale dashboard JWTs without error-stack noise", async () => {
   await forceAuthRequired();
   const oldSecret = new TextEncoder().encode("old-dashboard-jwt-secret");
