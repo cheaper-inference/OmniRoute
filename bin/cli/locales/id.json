@@ -13,7 +13,8 @@
     "cancelled": "Dibatalkan.",
     "jsonOpt": "Keluaran sebagai JSON",
     "yesOpt": "Lewati konfirmasi",
-    "positiveIntegerRequired": "Batas harus berupa bilangan bulat positif."
+    "positiveIntegerRequired": "Batas harus berupa bilangan bulat positif.",
+    "starHint": "★ OmniRoute gratis. Jika membantu, bintang membantu orang lain menemukannya: {url}"
   },
   "setup": {
     "title": "Penyiapan OmniRoute",

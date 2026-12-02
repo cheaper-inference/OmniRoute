@@ -13,7 +13,8 @@
     "cancelled": "Peruutettu.",
     "jsonOpt": "Tulosta JSON-muodossa",
     "yesOpt": "Ohita vahvistuspyyntö",
-    "positiveIntegerRequired": "Rajan on oltava positiivinen kokonaisluku."
+    "positiveIntegerRequired": "Rajan on oltava positiivinen kokonaisluku.",
+    "starHint": "★ OmniRoute on ilmainen. Jos se auttoi, tähti auttaa muita löytämään sen: {url}"
   },
   "setup": {
     "title": "OmniRoute-asennus",
