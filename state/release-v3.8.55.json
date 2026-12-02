@@ -2,7 +2,28 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b160",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.55/b160-b3a95db9e7a0",
+    "candidateSha": "b3a95db9e7a08f8275ee32cf7cbc8d71d3035560",
+    "baseSha": "2d0145fb5bacdf0a81c11fb3e667a487d53f7d07",
+    "treeSha": "00fc9127e8bf7b8e2f97a3f7e727a5e15622c8a2",
+    "prs": [
+      {
+        "n": 21913,
+        "head": "1fbf1a44379740aef2edf129f3b9713f3d30df4d",
+        "title": "fix(deps): pin tar to 7.5.21 below GHSA-25mm-r35j-6hgm (release-v3.8.55 base red)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-02T00:55:01Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-02T00:55:44.238Z",
+    "attempts": 0,
+    "bisect": null,
+    "lane": "base-repair"
+  },
   "baseChecks": [
     {
       "baseSha": "2d0145fb5bacdf0a81c11fb3e667a487d53f7d07",
@@ -97,8 +118,8 @@
     }
   },
   "counters": {
-    "batchSeq": 159,
-    "ciRuns": 166,
+    "batchSeq": 160,
+    "ciRuns": 167,
     "landedPrs": 230,
     "landedBatches": 88,
     "redBatches": 34,
@@ -106,27 +127,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-11-29T23:09:53.625Z",
-      "type": "checks-green",
-      "batchId": "b106",
-      "prs": [
-        21493,
-        21453,
-        21448,
-        21106
-      ],
-      "sha": "9e848c5588b6ed43a8ebd477e352dacfdaf7105b",
-      "detail": "green after re-running Gate / CI, Gate / Quality, Unit Tests (5/8), Fast Quality Gates (flaky)",
-      "afterRerun": true,
-      "rerunChecks": [
-        "Gate / CI",
-        "Gate / Quality",
-        "Unit Tests",
-        "Fast Quality Gates"
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46321750345"
-    },
     {
       "at": "2026-11-29T23:10:11.654Z",
       "type": "land-blessed",
@@ -3240,8 +3240,24 @@
       ],
       "sha": "2d0145fb5bacdf0a81c11fb3e667a487d53f7d07",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46757745572"
+    },
+    {
+      "at": "2026-12-02T00:55:51.810Z",
+      "type": "batch-started",
+      "batchId": "b160",
+      "prs": [
+        21913
+      ],
+      "sha": "b3a95db9e7a08f8275ee32cf7cbc8d71d3035560",
+      "detail": "1 PR(s) on 2d0145fb5bac; lane base-repair",
+      "labeledAt": {
+        "21913": "2026-12-02T00:55:01Z"
+      },
+      "kind": "root",
+      "lane": "base-repair",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46782921898"
     }
   ],
-  "updatedAt": "2026-12-01T22:16:22.781Z",
+  "updatedAt": "2026-12-02T00:55:54.140Z",
   "batchWindow": 8
 }
