@@ -1617,7 +1617,9 @@ function labelsOf(job, ctx) {
 }
 
 // Jobs that send same-repository pull requests to the self-hosted pool when switched on.
-const PR_SELF_HOSTED = { ci: ["test-unit", "test-vitest"], quality: ["lint-guard"] };
+// quality.yml has none since C7 (its one, lint-guard, ran the ESLint walk ci.yml Lint runs): there
+// every job is hosted on every event, which the two tests below check directly.
+const PR_SELF_HOSTED = { ci: ["test-unit", "test-vitest"], quality: [] };
 const MERGIFY_HEAD = "mergify/merge-queue/release-v3.8.54/abc123";
 
 for (const [profile, file] of Object.entries(PROFILES)) {
@@ -1687,7 +1689,11 @@ for (const [profile, file] of Object.entries(PROFILES)) {
         assert.match(String(label), hosted, `${file}:${id} with variables off`);
       }
     }
-    assert.ok(selfHostedOnMain >= 1, `${file}: the control must exercise a self-hosted path`);
+    if (PR_SELF_HOSTED[profile].length) {
+      assert.ok(selfHostedOnMain >= 1, `${file}: the control must exercise a self-hosted path`);
+    } else {
+      assert.equal(selfHostedOnMain, 0, `${file}: no job reaches the box, even on main`);
+    }
     for (const [id, job] of Object.entries(wf.jobs)) {
       if (
         String(job["runs-on"]).includes("self-hosted") &&
@@ -1720,15 +1726,21 @@ for (const [profile, file] of Object.entries(PROFILES)) {
       assert.deepEqual(labelsOf(job, mergeGroup), ["ubuntu-latest"], `${id} on merge_group`);
       assert.deepEqual(labelsOf(job, pushContext(CANDIDATE_REF)), ["ubuntu-latest"], id);
     }
+    if (!PR_SELF_HOSTED[profile].length) {
+      // Every job of this workflow stays hosted on an ordinary PR, a Mergify draft and main too.
+      for (const [id, job] of Object.entries(wf.jobs)) {
+        for (const ctx of [prContext("fix/x"), mergify, pushContext("refs/heads/main")]) {
+          for (const label of labelsOf(job, ctx))
+            assert.match(String(label), hosted, `${file}:${id}`);
+        }
+      }
+      return;
+    }
     const onMainPush = labelsOf(
       wf.jobs[PR_SELF_HOSTED[profile][0]],
       pushContext("refs/heads/main")
     );
-    assert.deepEqual(
-      onMainPush,
-      profile === "quality" ? ["self-hosted", "omni-light"] : ["ubuntu-latest"],
-      "main pushes keep their selection"
-    );
+    assert.deepEqual(onMainPush, ["ubuntu-latest"], "main pushes keep their selection");
   });
 
   test(`${file}: the candidate base replaces github.event.before in the changes job`, () => {
@@ -2181,7 +2193,7 @@ test("ci.yml: the boundary ratchet is base-relative on a candidate, absolute on 
   }
 });
 
-test("quality.yml: file-size, new-code, boundary and TS7 gates compare a candidate with its base", (t) => {
+test("quality.yml: new-code and TS7 gates compare a candidate with its base", (t) => {
   const fast = loadWorkflow("quality.yml").jobs["fast-gates"];
   assertBaseAvailable(fast, "fast-gates");
   const step = fast.steps.find((s) => s.name === "Quality gates (all, non-fail-fast)");
@@ -2192,24 +2204,19 @@ test("quality.yml: file-size, new-code, boundary and TS7 gates compare a candida
     const res = runStep(t, step, { PR_BASE_SHA: sha });
     assert.equal(res.code, 0, res.stderr);
     const runs = npmRuns(res.npmArgs);
-    const relative = base ? ["--", "--base-ref", base] : [];
-    for (const gate of ["file-size", "complexity-ratchets", "dead-code"]) {
+    const relative = base ? ["--", "--base-ref", base] : undefined;
+    // New-code mode with a base; without one the global call is ci.yml Quality Ratchet's, so the
+    // loop does not repeat it (C7). The TS7 ratchet has no absolute mode either.
+    for (const gate of ["complexity-ratchets", "dead-code", "ts7-diagnostics-ratchet"]) {
       assert.deepEqual(runs.get(`check:${gate}`), relative, `${gate} on ${name}`);
     }
-    assert.deepEqual(
-      runs.get("check:boundary"),
-      base ? ["--", "--ratchet", "--base-ref", base] : ["--", "--ratchet"],
-      `boundary on ${name}`
-    );
-    // The TS7 ratchet has no absolute mode: without a base it does not run at all.
-    assert.deepEqual(
-      runs.get("check:ts7-diagnostics-ratchet"),
-      base ? relative : undefined,
-      `ts7-diagnostics-ratchet on ${name}`
-    );
-    // Controls: gates without a base-relative mode are called the same way everywhere.
-    assert.deepEqual(runs.get("check:deps"), [], name);
-    assert.deepEqual(runs.get("check:cycles"), ["--", "--ratchet"], name);
+    // C7: file-size, boundary, cycles and deps run in ci.yml Lint only (its own base-relative
+    // tests: "ci.yml: the boundary ratchet is base-relative on a candidate, absolute on main").
+    for (const gate of ["file-size", "boundary", "cycles", "deps"]) {
+      assert.equal(runs.get(`check:${gate}`), undefined, `${gate} is not run here on ${name}`);
+    }
+    // Control: a gate without a base-relative mode is called the same way everywhere.
+    assert.deepEqual(runs.get("check:test-runner-api"), [], name);
   }
 });
 
@@ -2279,7 +2286,6 @@ const EXTERNAL_SITES = [
   ["ci.yml", "lint", "npm run audit:deps"],
   ["ci.yml", "quality-gate", "npm run check:codeql-ratchet"],
   ["ci.yml", "quality-extended", "npm run check:vuln-ratchet -- --ratchet"],
-  ["quality.yml", "lint-guard", "npm run check:codeql-ratchet"],
 ];
 
 const stepEnv = (step, ctx) =>
@@ -2450,7 +2456,7 @@ const CANDIDATE_HARD_GATE_EXCEPTIONS = new Map([
       // npm run check:boundary:ratchet; fi`: both branches run the gate as the step's last
       // command under `bash -e`, so its exit status is the step's (base-relative on a candidate,
       // pinned by "ci.yml: the boundary ratchet is base-relative on a candidate, absolute on
-      // main"). The same script also blocks in the quality bag as `check:boundary -- --ratchet`.
+      // main"). Its one site since C7: the quality bag no longer runs `check:boundary`.
       where: "ci.yml:lint:Boundary ratchet (open-sse → src)",
     },
   ],
@@ -2513,8 +2519,8 @@ const PRE_EXISTING_ADVISORY = new Map([
   ["ci.yml:coverage-pr-comment:Download coverage artifact", "artifact"],
   ["ci.yml:test-e2e:Upload test results to Trunk (advisory)", "upload"],
   ["ci.yml:ci-summary:Download i18n results", "artifact"],
-  // Same install as ci.yml; the required workflow scanners have their own verified install.
-  ["quality.yml:fast-gates:Install security scanners (gitleaks/osv/oasdiff)", "install"],
+  // gitleaks for the impacted unit tests (check-secrets.test.ts skips its cases without it).
+  ["quality.yml:fast-gates:Install gitleaks for the impacted unit tests", "install"],
   // TS7 shadow: the 6.x typecheck and the TS7 ratchet in the bag stay authoritative.
   ["quality.yml:fast-gates:Typecheck (core) — TS7 native shadow (advisory)", "shadow"],
 ]);
@@ -2745,25 +2751,24 @@ test("external-state gates are advisory on a candidate, blocking on a pull reque
       assert.equal(advisory, name === "candidate push", `${file}:${id}: ${run} on ${name}`);
     }
   }
-  // The quality bag runs the OSV ratchet inside its non-fail-fast loop: there the list of
-  // external-state gates is the step's own, filled on a candidate only.
+  // C7: the quality bag runs no external-state gate any more (the OSV ratchet runs once, in
+  // ci.yml quality-extended, above), so it keeps no advisory list: every gate it runs blocks on
+  // every event, the candidate included.
   const step = loadWorkflow("quality.yml").jobs["fast-gates"].steps.find(
     (s) => s.name === QUALITY_BAG
   );
+  assert.equal(step.env.EXTERNAL_STATE_GATES, undefined);
   for (const { name, ctx } of baseRelativeContexts()) {
     const env = stepEnv(step, ctx);
-    const res = runStep(t, step, { ...env, FAKE_NPM_FAIL: "check:vuln-ratchet" });
-    if (name === "candidate push") {
-      assert.equal(res.code, 0, `${name}: ${res.stderr}`);
-      assert.match(res.stdout, /::warning::check:vuln-ratchet failed/);
-      assert.doesNotMatch(res.stdout, /gate\(s\) failed/);
-    } else {
-      assert.equal(res.code, 1, `the OSV ratchet blocks on ${name}`);
-      assert.match(res.stdout, /1 gate\(s\) failed: vuln-ratchet/, name);
+    const green = runStep(t, step, env);
+    for (const script of npmRuns(green.npmArgs).keys()) {
+      assert.ok(
+        !EXTERNAL_STATE.has(script),
+        `${script} reads external state, in the bag on ${name}`
+      );
     }
-    // Control: a gate that reads only the tree blocks everywhere, the candidate included.
-    const deps = runStep(t, step, { ...env, FAKE_NPM_FAIL: "check:deps" });
-    assert.equal(deps.code, 1, `check:deps blocks on ${name}`);
+    const red = runStep(t, step, { ...env, FAKE_NPM_FAIL: "check:pack-policy" });
+    assert.equal(red.code, 1, `check:pack-policy blocks on ${name}`);
   }
 });
 
@@ -2828,15 +2833,16 @@ test("every externalState gate of the profile is advisory on the candidate", (t)
     }
   }
   assert.deepEqual(exempted, EXTERNAL_SITES, "the step-level exemptions");
+  // The quality bag runs no external-state gate (C7), so it lists none on any event.
   const bag = loadWorkflow("quality.yml").jobs["fast-gates"].steps.find(
     (s) => s.name === QUALITY_BAG
   );
-  const listed = String(render(bag.env.EXTERNAL_STATE_GATES, cand)).split(/\s+/).filter(Boolean);
-  assert.ok(listed.length > 0, "the quality bag lists its external-state gates on a candidate");
-  for (const name of listed) assert.ok(EXTERNAL_STATE.has(`check:${name}`), name);
-  for (const { name, ctx } of nonCandidateContexts()) {
-    assert.equal(render(bag.env.EXTERNAL_STATE_GATES, ctx), "", `empty on ${name}`);
-  }
+  assert.equal(bag.env.EXTERNAL_STATE_GATES, undefined);
+  assert.ok(
+    !runs.some((r) => r.where.startsWith("quality.yml:") && EXTERNAL_STATE.has(words(r.line)[2])),
+    "no external-state gate runs in quality.yml on a candidate"
+  );
+  assert.ok(cand, "the candidate context");
 });
 
 test("a hard gate counts only where it can make the candidate red", (t) => {
@@ -3030,14 +3036,16 @@ test("a workflow_dispatch of an omni-queue ref is not a candidate", (t) => {
     (s) => s.name === QUALITY_BAG
   );
   const env = stepEnv(bag, ctx);
-  assert.equal(env.EXTERNAL_STATE_GATES, "");
-  const res = runStep(t, bag, { ...env, FAKE_NPM_FAIL: "check:vuln-ratchet" });
-  assert.equal(res.code, 1, "the OSV ratchet blocks a dispatch");
+  assert.equal(env.EXTERNAL_STATE_GATES, undefined);
+  const res = runStep(t, bag, { ...env, FAKE_NPM_FAIL: "check:pack-policy" });
+  assert.equal(res.code, 1, "a bag gate blocks a dispatch");
 });
 
-test("ci.yml and quality.yml install the same pinned gitleaks, osv-scanner and oasdiff", () => {
+test("ci.yml and quality.yml install the same pinned scanners where they are used", () => {
   // A scanner release during a batch's CI must not red check:secrets / check:openapi-breaking on
-  // the candidate (those gates judge the tree), nor give one gate two verdicts on one candidate.
+  // the candidate (those gates judge the tree), nor give one tool two versions on one candidate.
+  // C7: the audits run once, in ci.yml quality-extended; quality.yml keeps gitleaks only, for the
+  // impacted unit tests of fast-gates (check-secrets.test.ts skips its gitleaks cases without it).
   const TOOLS = {
     "gitleaks/gitleaks": "gitleaks",
     "google/osv-scanner": "osv-scanner",
@@ -3066,9 +3074,11 @@ test("ci.yml and quality.yml install the same pinned gitleaks, osv-scanner and o
   assert.deepEqual(Object.keys(installs).sort(), ["gitleaks", "oasdiff", "osv-scanner"]);
   for (const [tool, sites] of Object.entries(installs)) {
     assert.deepEqual(
-      sites.map(([where]) => where.split(":")[0]).sort(),
-      ["ci.yml", "quality.yml"],
-      `${tool}: installed once in each workflow`
+      sites.map(([where]) => where),
+      tool === "gitleaks"
+        ? ["ci.yml:quality-extended", "quality.yml:fast-gates"]
+        : ["ci.yml:quality-extended"],
+      `${tool}: installed once per job that uses it`
     );
     for (const [where, tag] of sites) {
       assert.match(tag, /^v\d+\.\d+\.\d+$/, `${tool} at ${where} is pinned, not ${tag}`);
