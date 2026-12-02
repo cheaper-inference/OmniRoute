@@ -2,7 +2,76 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b162",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.55/b162-3cd866b79ed4",
+    "candidateSha": "3cd866b79ed4ee3998951eb483e3c9c28e6de8c1",
+    "baseSha": "aa589a20d068475bfee2b85ace9b2856aa673261",
+    "treeSha": "5a8d725c051a9e73be7e9a896b96fc22f2a54761",
+    "prs": [
+      {
+        "n": 21891,
+        "head": "f0432d9737fa5266926651f9b339fd2b2ce12f40",
+        "title": "fix(ci): prepare the pinned Bun before the doc-pinned and nightly compat unit runs",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-02T08:04:36Z"
+      },
+      {
+        "n": 21832,
+        "head": "7af4c365ef1ec5fde8415dae9be69e45bad49344",
+        "title": "fix(ci): bound the shard coverage merge from inside its shell and fit its heap to the runner",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-02T08:04:59Z"
+      },
+      {
+        "n": 21827,
+        "head": "c27f6eaff970b8eb5db66a2e0773e9ba8e8091d2",
+        "title": "test(cli): bound the serve port preflight test and drop its load-time lsof spawn",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-02T08:05:11Z"
+      },
+      {
+        "n": 21758,
+        "head": "69f31e779b7397f6c1d894bc4473c980d3ac179f",
+        "title": "build: block npm lifecycle scripts by default and gate releases on the packed tarball",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-02T08:05:21Z"
+      },
+      {
+        "n": 21888,
+        "head": "f01bd78ac1b2b8804ea4042ec3f3d1d0cc442bfd",
+        "title": "fix(routing): resolve bare hyphenated Claude ids to the one active dotted server",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-02T08:05:32Z"
+      },
+      {
+        "n": 21890,
+        "head": "227182b7814fde12b8a1626a2b68b86f697cb6b2",
+        "title": "fix(api): keep Cheaper Inference batch-only models out of chat routing",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-02T08:05:44Z"
+      },
+      {
+        "n": 21887,
+        "head": "7f189f806ca0b2d14fe44b060bc403592d60c712",
+        "title": "test(sse): guard native Claude streaming usage and pricing through Cheaper Inference (KEA-9953)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-02T08:05:54Z"
+      },
+      {
+        "n": 21906,
+        "head": "13d889fe1e7c556171a538cd76fc7c99da65fa0b",
+        "title": "feat(routing): serve plain auto from Claude Code with the Claude Sonnet family",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-02T08:06:04Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-02T08:06:54.089Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "aa589a20d068475bfee2b85ace9b2856aa673261",
@@ -97,8 +166,8 @@
     }
   },
   "counters": {
-    "batchSeq": 161,
-    "ciRuns": 168,
+    "batchSeq": 162,
+    "ciRuns": 169,
     "landedPrs": 232,
     "landedBatches": 90,
     "redBatches": 34,
@@ -106,16 +175,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-11-30T00:09:26.713Z",
-      "type": "checks-green",
-      "batchId": "b108",
-      "prs": [
-        21733
-      ],
-      "sha": "d28204ad048d0dd95380c3252772d3e816960724",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46327007352"
-    },
     {
       "at": "2026-11-30T00:09:28.666Z",
       "type": "land-rejected",
@@ -3223,8 +3282,38 @@
       ],
       "sha": "aa589a20d068475bfee2b85ace9b2856aa673261",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46832139407"
+    },
+    {
+      "at": "2026-12-02T08:06:57.999Z",
+      "type": "batch-started",
+      "batchId": "b162",
+      "prs": [
+        21891,
+        21832,
+        21827,
+        21758,
+        21888,
+        21890,
+        21887,
+        21906
+      ],
+      "sha": "3cd866b79ed4ee3998951eb483e3c9c28e6de8c1",
+      "detail": "8 PR(s) on aa589a20d068; window 8",
+      "labeledAt": {
+        "21758": "2026-12-02T08:05:21Z",
+        "21827": "2026-12-02T08:05:11Z",
+        "21832": "2026-12-02T08:04:59Z",
+        "21887": "2026-12-02T08:05:54Z",
+        "21888": "2026-12-02T08:05:32Z",
+        "21890": "2026-12-02T08:05:44Z",
+        "21891": "2026-12-02T08:04:36Z",
+        "21906": "2026-12-02T08:06:04Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46838186971"
     }
   ],
-  "updatedAt": "2026-12-02T07:23:39.168Z",
+  "updatedAt": "2026-12-02T08:06:59.745Z",
   "batchWindow": 8
 }
