@@ -1,16 +1,12 @@
-export const CONTEXT_TOKEN_CATEGORIES = [
-  "messages",
-  "context",
-  "tools",
-  "mcp",
-  "skills",
-  "memory",
-  "deferred",
-] as const;
+import type { ContextTokenCounts } from "@omniroute/open-sse/config/contextTokenCategories.ts";
+
+export {
+  CONTEXT_TOKEN_CATEGORIES,
+  type ContextTokenCounts,
+} from "@omniroute/open-sse/config/contextTokenCategories.ts";
 
 export const CONTEXT_TOKEN_WINDOWS = ["session", "day", "week"] as const;
 
-export type ContextTokenCounts = Record<(typeof CONTEXT_TOKEN_CATEGORIES)[number], number>;
 export type ContextTokenWindow = (typeof CONTEXT_TOKEN_WINDOWS)[number];
 
 type TokenBreakdownValues = ContextTokenCounts & { input: number; output: number };

@@ -1,4 +1,4 @@
-import type { ContextTokenCounts } from "@/shared/constants/contextTokenBreakdown";
+import type { ContextTokenCounts } from "../../config/contextTokenCategories.ts";
 import { estimateTokens } from "../../services/contextManager.ts";
 import { CLAUDE_OAUTH_TOOL_PREFIX } from "../../translator/request/openai-to-claude.ts";
 import { getToolSource } from "../../utils/toolSources.ts";
