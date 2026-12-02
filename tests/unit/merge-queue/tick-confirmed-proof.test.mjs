@@ -27,6 +27,11 @@ const SKIPPED = "re-run skipped: deterministic failure in Unit Tests";
 const ofType = (state, type) => state.history.filter((e) => e.type === type);
 const rerunCalls = (h) => h.writesOf("rerunFailedJobs").map((w) => w.args[0]);
 const logReads = (h) => h.gh.reads.filter((r) => r.method === "readJobLogTail");
+/** The reads of a retry verdict (confirmedRetryFailures, probeDeterministic): no byte budget, unlike
+ * the suspects' reads of the same logs. */
+const verdictReads = (h) => logReads(h).filter((r) => !Object.hasOwn(r.args[1] ?? {}, "maxBytes"));
+/** The job ids of the root candidate (the first one pushed). */
+const rootJobs = (h) => new Set((h.gh.checkRuns.get(h.world.pushes[0].sha) ?? []).map((r) => r.id));
 const merged = (h) =>
   [...h.gh.pulls.values()]
     .filter((p) => p.merged)
@@ -90,9 +95,9 @@ async function greenBase(h) {
 async function queued(
   prs,
   failing,
-  { proof, confirmedRetryChecks = ["Unit Tests"], elimination = true } = {}
+  { proof, confirmedRetryChecks = ["Unit Tests"], elimination = true, flakyReruns = 1 } = {}
 ) {
-  const h = createHarness({ mode: "live", flakyReruns: 1 });
+  const h = createHarness({ mode: "live", flakyReruns });
   h.deps.modules = { ...h.modules, checks: realChecks };
   h.config.deterministicChecks = ["Lint"];
   h.config.confirmedRetryChecks = confirmedRetryChecks;
@@ -113,14 +118,14 @@ async function queued(
  * job and printed `verdict` (its "Test failed twice" annotation and its log). Null verdict:
  * a red unit shard with no retry evidence at all.
  */
-function report(h, sha, kind, verdict) {
+function report(h, sha, kind, verdict, { log = true } = {}) {
   h.runCi(sha, { kind });
   if (verdict === null) return;
   for (const run of h.gh.checkRuns.get(sha) ?? []) {
     if (!/^Unit Tests/.test(run.name) || run.conclusion !== "failure") continue;
     if (h.gh.annotations.has(run.id)) continue;
     h.gh.annotations.set(run.id, [structuredClone(FAILED_TWICE)]);
-    h.gh.jobLogs.set(run.id, logOf(verdict));
+    if (log) h.gh.jobLogs.set(run.id, logOf(verdict));
   }
 }
 
@@ -129,7 +134,7 @@ function report(h, sha, kind, verdict) {
  * reports once; a candidate whose failed jobs were re-run sees them fail the same way. Every saved
  * document is valid and nothing holding a failing PR lands.
  */
-async function drive(h, { verdict = "confirmed", hook = null } = {}) {
+async function drive(h, { verdict = "confirmed", hook = null, logs = () => true } = {}) {
   const ran = new Set();
   let state = await h.state();
   for (let i = 0; i < 40; i++) {
@@ -140,13 +145,14 @@ async function drive(h, { verdict = "confirmed", hook = null } = {}) {
     for (const [sha, kind] of flights) {
       if (!ran.has(sha)) {
         ran.add(sha);
-        report(h, sha, kind, verdict);
+        report(h, sha, kind, verdict, { log: logs(sha, ran.size) });
       } else {
         h.rerunCi(sha, { pass: false }); // no attempt waiting: nothing happens
       }
     }
     hook?.(state, i);
-    await h.tick();
+    const result = await h.tick();
+    (h.decisionLog ??= []).push(...(result?.decisions ?? []));
     state = await h.state();
     assert.deepEqual(validateState(state), [], "every saved document is valid");
     for (const land of h.world.lands) {
@@ -269,10 +275,7 @@ test("option on, a confirmed red on a check not in confirmedRetryChecks: no proo
   assert.deepEqual(eliminated(state), []);
   assert.deepEqual(culprits(state), [CULPRIT]);
   assert.ok(!state.history.some((e) => (e.detail ?? "").includes(SKIPPED)));
-  // the verdict read (confirmedRetryFailures) asks for the tail with a time limit only; the
-  // suspects of the red root batch read the same log with their own budget (maxBytes)
-  const verdictReads = logReads(h).filter((r) => !Object.hasOwn(r.args[1] ?? {}, "maxBytes"));
-  assert.deepEqual(verdictReads, [], "no verdict read");
+  assert.deepEqual(verdictReads(h), [], "no verdict read");
 });
 
 test("option on without parallel.elimination: the confirmed red skips re-runs, #21463 still runs alone", async () => {
@@ -300,6 +303,19 @@ test("option on, a round prefix red on a confirmed unit shard is a proof too: #2
     assert.deepEqual(merged(h), [1, 3, 4, 5, 6]);
   }
   assert.ok(composed(runs.false.h).includes("2"), "off: #2 ran alone");
+  // off: the verdict is read for the root candidate only (M11), never at a round prefix
+  const root = rootJobs(runs.false.h);
+  assert.ok(verdictReads(runs.false.h).length > 0, "the root candidate's verdict was read");
+  assert.deepEqual(
+    verdictReads(runs.false.h).filter((r) => !root.has(r.args[0])),
+    [],
+    "off: no log read at the probes"
+  );
+  const rootOn = rootJobs(runs.true.h);
+  assert.ok(
+    verdictReads(runs.true.h).some((r) => !rootOn.has(r.args[0])),
+    "on: the red prefix's verdict was read"
+  );
   assert.deepEqual(eliminated(runs.false.state), []);
   assert.ok(!composed(runs.true.h).includes("2"), "on: #2 never ran alone");
   assert.equal(
@@ -332,6 +348,60 @@ test("option turned off with a confirmed proof stored: no stale elimination, #21
   assert.deepEqual(eliminated(state), []);
   assert.deepEqual(culprits(state), [CULPRIT]);
   assert.equal(rerunCalls(h).length, 1, "and got its re-run, as today");
+});
+
+test("option turned off and confirmedRetryChecks emptied in the same edit: the stored proof still blames nobody", async () => {
+  // Off, only config.deterministicChecks may prove a red set: a stored proof naming "Unit Tests"
+  // is ignored even when "Unit Tests" is no longer in confirmedRetryChecks.
+  const h = await queued([INNOCENT, CULPRIT], [[CULPRIT, UNIT]], { proof: true });
+  let stored = false;
+  const state = await drive(h, {
+    hook: (s) => {
+      if (stored || !s.inFlight?.bisect?.redProof) return;
+      stored = true;
+      h.config.confirmedRetryProof = false;
+      h.config.confirmedRetryChecks = [];
+    },
+  });
+  assert.ok(stored, "a proof was stored while the option was on");
+  assert.ok(composed(h).includes(String(CULPRIT)), "#21463 ran alone");
+  assert.deepEqual(eliminated(state), []);
+  assert.deepEqual(culprits(state), [CULPRIT]);
+  assert.ok(
+    h.decisionLog.some((line) =>
+      line.includes("proven by a confirmed retry, confirmedRetryProof is off")
+    ),
+    h.decisionLog.join("\n")
+  );
+});
+
+test("option on with flakyReruns 0: the verdict is read only when a re-run would be due, so no proof", async () => {
+  const h = await queued([INNOCENT, CULPRIT], [[CULPRIT, UNIT]], { proof: true, flakyReruns: 0 });
+  const state = await drive(h);
+  assert.deepEqual(verdictReads(h), [], "no verdict read on any candidate");
+  assert.deepEqual(composed(h), [`${INNOCENT},${CULPRIT}`, String(INNOCENT), String(CULPRIT)]);
+  assert.deepEqual(eliminated(state), []);
+  assert.deepEqual(culprits(state), [CULPRIT]);
+  assert.deepEqual(rerunCalls(h), []);
+});
+
+test("option on, a round prefix whose log cannot be read: no proof from it, #2 runs alone as today", async () => {
+  const h = await queued([1, 2, 3, 4, 5, 6], [[2, UNIT]], { proof: true });
+  // only the root candidate (the first to report) has its log; every round prefix's is missing
+  const state = await drive(h, { logs: (_sha, nth) => nth === 1 });
+  assert.ok(composed(h).includes("2"), "#2 ran alone");
+  assert.deepEqual(eliminated(state), []);
+  assert.deepEqual(culprits(state), [2]);
+  assert.deepEqual(merged(h), [1, 3, 4, 5, 6]);
+  const root = rootJobs(h);
+  assert.ok(
+    verdictReads(h).some((r) => !root.has(r.args[0])),
+    "the prefix's log was asked for"
+  );
+  assert.ok(
+    h.decisionLog.some((line) => /log of Unit Tests \(7\/16\) unreadable/.test(line)),
+    h.decisionLog.join("\n")
+  );
 });
 
 // ───────────────────────────── a candidate of one PR ─────────────────────────────

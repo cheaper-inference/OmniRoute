@@ -4481,19 +4481,16 @@ class Tick {
   }
 
   /**
-   * The checks of redProof `proof` that only an M11 confirmed retry can have proven: listed in
-   * config.confirmedRetryChecks and not in config.deterministicChecks (names without shard
-   * suffix). A proof stored with config.confirmedRetryProof on holds them; one stored without it
-   * never does.
+   * The checks of redProof `proof` that config.deterministicChecks does not list (names without
+   * shard suffix): only an M11 confirmed retry, with config.confirmedRetryProof on, puts one there.
    */
-  confirmedRetryOnlyChecks(proof) {
-    const norm = (list) => new Set((list ?? []).map(classifyModule.normalizeCheckName));
-    const retry = norm(this.config.confirmedRetryChecks);
-    const listed = norm(this.config.deterministicChecks);
-    return (proof.checks ?? []).filter((name) => {
-      const check = classifyModule.normalizeCheckName(name);
-      return retry.has(check) && !listed.has(check);
-    });
+  checksBeyondDeterministic(proof) {
+    const listed = new Set(
+      (this.config.deterministicChecks ?? []).map(classifyModule.normalizeCheckName)
+    );
+    return (proof.checks ?? []).filter(
+      (name) => !listed.has(classifyModule.normalizeCheckName(name))
+    );
   }
 
   /**
@@ -4576,8 +4573,11 @@ class Tick {
   async eliminate(bisect, pr, onto) {
     const proof = bisect.redProof;
     if (!this.eliminationOn() || !proof) return undefined;
-    // config.confirmedRetryProof turned off with a proof it gave stored: that proof is no more.
-    const retried = this.confirmedRetryProofOn() ? [] : this.confirmedRetryOnlyChecks(proof);
+    // config.confirmedRetryProof off: only config.deterministicChecks may prove a red set, so a
+    // stored proof that names any other check (one a confirmed retry gave while the option was
+    // on) is no more, whatever config.confirmedRetryChecks lists now. Code from before the option
+    // trusts any stored proof: a code rollback waits until none of these is stored (runbook).
+    const retried = this.confirmedRetryProofOn() ? [] : this.checksBeyondDeterministic(proof);
     if (retried.length) {
       this.note(
         `#${pr.n}: no culprit by elimination (${proof.batchId} red on ${checkNames(retried)}, ` +
