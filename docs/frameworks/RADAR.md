@@ -671,32 +671,26 @@ variation on data the page already fetches. Once opted in, the tab bar offers
   cards show their existing instructions and a **Claim credits** link.
 - Campaigns show the end date when present. Links open in a new tab with `noopener noreferrer`.
 
-### Referral link on the provider name (providers dashboard)
+### Provider header
 
-`ProviderPageHeader` (`src/app/(dashboard)/dashboard/providers/[id]/components/`)
-already linked the provider name to `providerInfo.website` when present, with one
-precedent for a monetized link: the Kimi (Moonshot AI) partner-link note
-(`providers.kimiPartnerLinkNote` i18n key). D28 reuses that exact same discreet-note
-pattern for Radar default referrals instead of introducing a new key.
+The provider name links to the official website. When a referral is available,
+`ReferralDisclosure` shows **Referral link** beside **Sign up**. The official page
+is the primary action. Program terms have their own link when available.
 
-Loose coupling, by design:
+`ProviderDetailPageClient` reads the fixed list from `GET /api/radar/referrals`.
+A Radar entry supplies the header links when its kind is `fixo`, `isDefault` is true,
+`referralDisclosureOf(requiredAction)` returns `"referral"`, and `officialUrl` is
+present. Its official URL and referral take precedence over the catalog links.
 
-- `resolveProviderHeaderLink()` (`src/app/(dashboard)/dashboard/providers/providerPageUtils.ts`)
-  is a **pure** function — `(staticWebsite, referralUrl) => { website, isReferralLink }`
-  — with no dependency on `@/lib/radar` or `@/lib/db/*`. `providerPageUtils.ts` as a
-  whole stays free of those imports (asserted by
-  `tests/unit/provider-header-referral-link.test.ts`).
-- `ProviderDetailPageClient.tsx` (a `"use client"` component) is the one place allowed
-  to fetch Radar data — via `fetch("/api/radar/referrals")`, the same local-route
-  pattern the Radar dashboard page itself uses — and it computes the default referral
-  client-side with `findDefaultReferral()` from the DB-free `src/lib/radar/referrals.ts`.
-- With `RADAR_ENABLED` off, the fetch 404s, `referralUrl` stays `null`, and
-  `resolveProviderHeaderLink()` returns the static catalog `website` unchanged — the
-  provider page is byte-identical to before this feature existed. Same outcome when
-  there is no cache yet or no default referral for that specific provider.
-- When a default referral does apply, `ProviderPageHeader` receives `isReferralLink`
-  and shows the same discreet note/tooltip as the Kimi partner link (reusing the
-  `providers.kimiPartnerLinkNote` key) — never a new, separate visual treatment.
+If no Radar entry qualifies, `resolveProviderHeaderLinks()` uses the catalog
+`website` and optional `referral`. This covers a disabled Radar or an empty cache.
+Legacy sponsor links use the catalog URL.
+
+`ProviderSchema` validates the optional `referral` field on provider constants:
+
+- `url` is the HTTPS referral URL.
+- `userBenefitKey` is a key in the English UI messages or `null`.
+- `termsUrl` is the required HTTPS URL for the program terms.
 
 ---
 
