@@ -18,7 +18,11 @@ import {
   type RadarFeedRowSum,
   type RadarReferral,
 } from "./feedSchema";
-import { RadarReferralsFeedSchema, type RadarReferralsFeed } from "./referralsFeedSchema";
+import {
+  RadarReferralsFeedSchema,
+  type RadarReferralWithDisclosure,
+  type RadarReferralsFeed,
+} from "./referralsFeedSchema";
 import {
   filterActiveRadarOffers,
   RadarOffersFeedSchema,
@@ -26,7 +30,7 @@ import {
 } from "./offersFeedSchema";
 import { RadarIntelFeedSchema, type RadarIntelFeed } from "./intelFeedSchema";
 import { applyFeed, type FeedModel, type MergedEntry } from "./applyFeed";
-import { findDefaultReferral } from "./referrals";
+import { filterLiveCampaigns, findDefaultReferral } from "./referrals";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import {
   getRadarCache,
@@ -194,8 +198,8 @@ export function getRadarCatalog(deps: GetRadarCatalogDeps = {}): RadarCatalogRes
 // ---------------------------------------------------------------------------
 
 export interface RadarReferralsResult {
-  fixed: RadarReferral[];
-  campaigns: RadarReferral[];
+  fixed: RadarReferralWithDisclosure[];
+  campaigns: RadarReferralWithDisclosure[];
 }
 
 const EMPTY_REFERRALS: RadarReferralsResult = { fixed: [], campaigns: [] };
@@ -242,7 +246,8 @@ export function getRadarReferrals(deps: GetRadarReferralsDeps = {}): RadarReferr
     return EMPTY_REFERRALS;
   }
 
-  return feed.referrals ?? EMPTY_REFERRALS;
+  const { fixed, campaigns } = feed.referrals;
+  return { fixed, campaigns: filterLiveCampaigns(campaigns, new Date()) };
 }
 
 /**
