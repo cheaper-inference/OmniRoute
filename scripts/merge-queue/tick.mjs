@@ -673,6 +673,40 @@ export function repairInfraLimit(config) {
 /** Most characters of an operator's pause reason kept in paused.detail (as a bless reason). */
 export const OPERATOR_REASON_CHARS = 200;
 
+/** Most paths of one PR a landing protected refusal names. */
+const PROTECTED_PATHS_SHOWN = 5;
+
+/**
+ * Characters of an author-chosen path replaced before it is shown: C0 and C1 controls, DEL, the
+ * direction marks (U+200E, U+200F) and the bidi embedding, override and isolate controls
+ * (U+202A–U+202E, U+2066–U+2069), which can make a path read as another one.
+ */
+const PATH_CONTROL_RE = /[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
+
+/**
+ * One refusal of the landing protected check, as a land-rejected / would-land detail reads it:
+ * the tested head, the protected paths (control characters replaced, at most
+ * PROTECTED_PATHS_SHOWN, PATH_CONTROL_RE replaced, each cut at 120 characters; the dashboard
+ * escapes the detail) with the
+ * config globs they match, and why the protected approval does not hold.
+ */
+function protectedRefusalText(refusal, config) {
+  const shown = refusal.paths
+    .slice(0, PROTECTED_PATHS_SHOWN)
+    .map((p) => String(p).replace(PATH_CONTROL_RE, "?").slice(0, 120));
+  const more = refusal.paths.length - shown.length;
+  return (
+    `(head ${head12(refusal.pr.head)}) changes ${refusal.paths.length} protected path(s) ` +
+    `matching ${refusal.globs.join(", ")}: ${shown.join(", ")}${more > 0 ? ` and ${more} more` : ""}; ` +
+    `${config.protectedApprovalLabel} ${refusal.why}`
+  );
+}
+
+/** A refusal named on a shadow would-land event: what live mode would refuse, and why. */
+function describeProtectedRefusal(refusal, config) {
+  return `#${refusal.pr.n} (protected surface at landing: ${protectedRefusalText(refusal, config)})`;
+}
+
 /**
  * An operator's `--reason` for a pause, as paused.detail stores it: one line (every run of
  * whitespace becomes one space), the words of a `Kept nowhere (both lists full)` clause escaped
@@ -1824,16 +1858,20 @@ class Tick {
    * Read errors propagate (the tick fails and the next one retries; nothing is dropped blindly).
    * @param {PrRef[]} prs
    * @returns {Promise<{valid: PrRef[], frozen: string|null,
-   *   dropped: {pr: PrRef, why: string, code: string, mergedAtHead: boolean}[]}>}
+   *   dropped: {pr: PrRef, why: string, code: string, mergedAtHead: boolean}[],
+   *   snapshots: Map<number, object>}>}
    *   frozen = the base is under an open release-freeze; mergedAtHead = another path merged the
    *   PR at exactly the head this batch tested; code = why as a code ("already-merged", "closed",
-   *   "head-moved", "base-changed", "queue-label-removed", or the eligibility codes as in why)
+   *   "head-moved", "base-changed", "queue-label-removed", or the eligibility codes as in why);
+   *   snapshots = the snapshot read of each PR, by number (the landing protected check reads the
+   *   labels, timeline and head statuses it judged)
    */
   async revalidate(prs) {
     const valid = [];
     const dropped = [];
+    const snapshots = new Map();
     let frozen = null;
-    if (!prs.length) return { valid, dropped, frozen };
+    if (!prs.length) return { valid, dropped, frozen, snapshots };
     const ctx = {
       config: this.config,
       freezeIssues: await this.freezeIssues(),
@@ -1842,6 +1880,7 @@ class Tick {
     };
     for (const pr of prs) {
       const snap = await this.snapshotPull(pr.n, { greenCheck: false, readErrorsThrow: true });
+      snapshots.set(pr.n, snap);
       let why = null;
       let code = null;
       if (snap.merged) {
@@ -1880,9 +1919,9 @@ class Tick {
       // The chains stored at composition, read again: a dependent leaves with its dependency.
       const { kept, left } = await this.recheckDependencies(valid);
       for (const { pr, why, code } of left) dropped.push({ pr, why, code, mergedAtHead: false });
-      return { valid: kept, dropped, frozen };
+      return { valid: kept, dropped, frozen, snapshots };
     }
-    return { valid, dropped, frozen };
+    return { valid, dropped, frozen, snapshots };
   }
 
   /** Shadow bisection: would-land segments are not on the base; keep composing on top of them. */
@@ -2055,7 +2094,7 @@ class Tick {
       if (issue) return this.pauseForDivergence(f, issue);
     }
 
-    const { valid, dropped, frozen } = await this.revalidate(f.prs);
+    const { valid, dropped, frozen, snapshots } = await this.revalidate(f.prs);
     if (frozen) return this.holdFrozen(f, frozen);
     // Shadow lands nothing, and during shadow another path (Mergify) keeps merging the same PRs:
     // one merged at the tested head while the candidate CI ran does not make the green verdict
@@ -2147,6 +2186,22 @@ class Tick {
       }
       return this.baseMoved(f, `base ${this.base} is at ${tip}, expected ${f.baseSha}`);
     }
+    // config.landingProtectedCheck: what each PR's merge commit changes in this candidate, judged
+    // against protectedPaths and the protected approval of the tested head (the PR file lists
+    // GitHub gave eligibility are not what lands). Live keeps a refused PR out (parked) and
+    // recomposes the rest; shadow names it on the would-land event. A listing that cannot run
+    // fails a live tick closed (orUnrun): nothing is blessed. After the base-tip check: a batch
+    // whose base moved is recomposed first, so a park never records a tip that is gone.
+    const protectedRefusals = this.config.landingProtectedCheck
+      ? await orUnrun("landing protected check", () =>
+          this.landingProtectedRefusals(f, snapshots, {
+            compositionVerified: composition?.ok === true,
+          })
+        )
+      : null;
+    if (live && protectedRefusals?.length) {
+      return this.refuseProtectedAtLanding(f, protectedRefusals, valid);
+    }
 
     // Earlier ticks blessed this batch and none of them reached a verdict (stored at the landing
     // stage, or sent back to testing by main()'s failure path with its count kept). After
@@ -2175,6 +2230,9 @@ class Tick {
             ? `; merged meanwhile by another path: ${formatPrs(mergedMeanwhile)}`
             : "") +
           (refs.ok ? "" : `; live mode would pause: queue refs unprotected (${refs.detail})`) +
+          (protectedRefusals?.length
+            ? `; live mode would refuse ${protectedRefusals.map((r) => describeProtectedRefusal(r, this.config)).join("; ")}`
+            : "") +
           unrun.join(""),
       });
       this.note(`shadow: ${f.batchId} would land ${formatPrs(f.prs)}`);
@@ -2321,20 +2379,12 @@ class Tick {
   }
 
   async parkBatch(f, reason, detail = reason) {
-    const parked = (this.s.parked ??= {});
-    for (const { n, head } of f.prs) {
-      const previous = parked[String(n)];
-      parked[String(n)] = {
-        head,
-        baseSha: f.baseSha,
+    for (const pr of f.prs) {
+      await this.parkPr(
+        pr,
+        f.baseSha,
         reason,
-        at: this.now(),
-        retried: previous?.head === head && previous.retried,
-      };
-      await this.gh.addLabels(n, [this.config.parkedLabel]);
-      await this.commentPr(
-        n,
-        `parked:${head12(head)}`,
+        `parked:${head12(pr.head)}`,
         `This batch did not land (${reason}). The queue will continue and retry this PR once when the base moves.`
       );
     }
@@ -2353,6 +2403,122 @@ class Tick {
         retryCause: `retry:parked:${reason}`,
       });
     }
+  }
+
+  /**
+   * Park one PR at `head` (state.parked, the parked label, one comment under `key`): it stays
+   * out of the batches until the base moves, comes back once, and after a second park at the same
+   * head waits for a new head (eligibility.parkedReason).
+   */
+  async parkPr({ n, head }, baseSha, reason, key, body) {
+    const parked = (this.s.parked ??= {});
+    const previous = parked[String(n)];
+    parked[String(n)] = {
+      head,
+      baseSha,
+      reason,
+      at: this.now(),
+      retried: previous?.head === head && previous.retried,
+    };
+    await this.gh.addLabels(n, [this.config.parkedLabel]);
+    await this.commentPr(n, key, body);
+  }
+
+  /**
+   * config.landingProtectedCheck: the PRs of `f` whose merge commit in the candidate changes a
+   * protected path without a protected approval bound to the tested head
+   * (eligibility.protectedAtLanding on the snapshot revalidate just read). Every merge commit of
+   * the first-parent chain f.baseSha..f.candidateSha (what this landing adds to the base) is
+   * listed (land.landingChangedPaths). A PR without a merge commit of its own is a stacked PR
+   * (ComposeResult.alreadyContained): it lands inside the merge commit of the PR that contains
+   * it, whose paths and approval are judged. verifyComposition proved that of every such PR
+   * (`compositionVerified`); without that proof (a shadow tick whose composition check could
+   * not run) a PR without a merge commit throws. Anything else that does not add up throws too
+   * (the caller fails the tick closed): a merge commit of a PR the batch does not name, at another
+   * head or twice, a PR without a snapshot or whose snapshot is at another head.
+   * @returns {{pr: PrRef, paths: string[], globs: string[], why: string}[]}
+   */
+  landingProtectedRefusals(f, snapshots, { compositionVerified = false } = {}) {
+    const merges = this.m.land.landingChangedPaths({
+      git: this.gitRepo(),
+      expectedBaseSha: f.baseSha,
+      candidateSha: f.candidateSha,
+    });
+    const byNumber = new Map(f.prs.map((pr) => [pr.n, pr]));
+    const seen = new Set();
+    const ctx = { config: this.config, state: this.s, now: this.now() };
+    const refusals = [];
+    for (const merge of merges) {
+      const pr = byNumber.get(merge.pr);
+      if (!pr || merge.head !== pr.head || seen.has(merge.pr)) {
+        throw new Error(
+          `landing protected check: merge commit ${head12(merge.sha)} merges #${merge.pr} at ` +
+            `${head12(merge.head)}, which ${f.batchId} does not name`
+        );
+      }
+      seen.add(merge.pr);
+      const snap = snapshots?.get(pr.n);
+      if (!snap || snap.headSha !== pr.head) {
+        throw new Error(`landing protected check: #${pr.n} was not read at its tested head`);
+      }
+      const refusal = eligibilityModule.protectedAtLanding(snap, merge.paths, ctx);
+      if (refusal) refusals.push({ pr, ...refusal });
+    }
+    // A stacked PR is judged under the containing PR's paths and approval: the approver approved
+    // the containing head, which includes the stacked PR's commits, so its protected files are in
+    // that merge commit's list and need that PR's protected-approved.
+    const missing = f.prs.filter((pr) => !seen.has(pr.n));
+    if (missing.length && !compositionVerified) {
+      throw new Error(
+        `landing protected check: no merge commit of ${formatPrs(missing)} on the candidate`
+      );
+    }
+    return refusals;
+  }
+
+  /**
+   * Live, config.landingProtectedCheck: the PRs of `refusals` change protected paths at landing
+   * without a protected approval bound to their tested head. Nothing was blessed. They are parked
+   * with PROTECTED_LANDING_PARK_REASON (out of the batches until protectedApprovalLabel is valid
+   * on that head, or a new head: eligibility.parkedReason), one land-rejected event names them
+   * and their paths, and the other PRs still valid are recomposed, as a batch that changed before
+   * landing is. A dry-run only says so.
+   */
+  async refuseProtectedAtLanding(f, refusals, valid) {
+    const refused = new Set(refusals.map((r) => r.pr.n));
+    const detail = `protected surface at landing: ${refusals
+      .map((r) => `#${r.pr.n} ${protectedRefusalText(r, this.config)}`)
+      .join("; ")}`;
+    this.event("land-rejected", {
+      batchId: f.batchId,
+      prs: [...refused],
+      sha: f.candidateSha,
+      detail: `${detail}; the other PRs are recomposed`,
+      held: false,
+    });
+    if (this.dryRun) return this.note(`would not land ${f.batchId}: ${detail}`);
+    this.note(`not landing ${f.batchId}: ${detail}`);
+    const label = this.config.protectedApprovalLabel;
+    for (const r of refusals) {
+      // Paths are chosen by the PR author: the comment names only the count and the config globs.
+      const globs = r.globs.map((g) => `\`${g}\``).join(", ");
+      await this.parkPr(
+        r.pr,
+        f.baseSha,
+        eligibilityModule.PROTECTED_LANDING_PARK_REASON,
+        `protected-landing:${head12(r.pr.head)}`,
+        `This PR was not landed: in the candidate it was tested in, its merge commit changes ` +
+          `protected files (matching ${globs}) and \`${label}\` is not valid on its head ` +
+          `(${head12(r.pr.head)}). It stays out of the queue until a maintainer applies ` +
+          `\`${label}\` to this head; the queue then picks it up at its next tick. A new ` +
+          `head clears this too (and needs the queue label again).`
+      );
+    }
+    return this.recompose(
+      valid.filter((pr) => !refused.has(pr.n)),
+      f.bisect,
+      { checked: true, lane: f.lane }
+    );
   }
 
   countBatchDiscard(kind, reason = "") {
@@ -5136,7 +5302,16 @@ class Tick {
     if (!probe && !link) this.s.inFlight = flight;
     for (const { n, head } of included) {
       const parked = this.s.parked?.[String(n)];
-      if (parked?.head === head) parked.retried = true;
+      if (parked?.head !== head) continue;
+      if (parked.reason === eligibilityModule.PROTECTED_LANDING_PARK_REASON) {
+        // Admitted only with protectedApprovalLabel valid on this head (parkedReason): the park
+        // is lifted, not spent. A refusal at this landing parks the PR again.
+        delete this.s.parked[String(n)];
+        if (!Object.keys(this.s.parked).length) delete this.s.parked;
+        if (!this.dryRun && !this.shadow) {
+          await this.voice.removeLabel(n, this.config.parkedLabel);
+        }
+      } else parked.retried = true;
     }
     if (!reused) this.s.counters.ciRuns += 1;
     const excluded = [
