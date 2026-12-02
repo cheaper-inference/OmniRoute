@@ -64,7 +64,7 @@ import {
   withRateLimit,
   resolveRequestQueueMaxWaitMs,
 } from "../../services/rateLimitManager.ts";
-import { acquireKimiDispatchGates } from "../../services/combo/kimiQueueTurn.ts";
+import { acquireKimiDispatchGates as acquireConcurrencyGates } from "../../services/combo/kimiQueueTurn.ts";
 import { isKimiCoding } from "../../services/kimiConcurrency.ts";
 import {
   resolveConnectionConcurrencyCap,
@@ -415,16 +415,18 @@ export async function executeProviderRequest(
               deadline: startedAt + (maxWaitMs || 30_000),
               maxQueueSize: resilienceSettings.requestQueue.maxQueueDepth || 20,
               onDispatch: noteUpstreamDispatch,
-              canDispatch: () =>
-                canDispatchKimiConnection(
+              canDispatch: () => {
+                assertManagedLeaseFence(attemptConnectionId);
+                return canDispatchKimiConnection(
                   attemptConnectionId,
                   modelToCall,
                   deps.trustedComboLiveTest === true
-                ),
+                );
+              },
             };
           };
           const gateStartedAt = Date.now();
-          const releaseAccountSemaphore = await acquireKimiDispatchGates(
+          const releaseAccountSemaphore = await acquireConcurrencyGates(
             [
               {
                 key: "global",

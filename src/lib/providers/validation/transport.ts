@@ -173,6 +173,80 @@ export async function validationRead(url: string, init: RequestInit, isLocal: bo
   return fetchWithProxyFallback(url, init, SAFE_OUTBOUND_FETCH_PRESETS.validationRead, isLocal);
 }
 
+const MAX_KIMI_VALIDATION_BODY_BYTES = 64 * 1024;
+
+async function readBoundedKimiValidationBody(
+  response: Response,
+  signal: AbortSignal
+): Promise<Buffer> {
+  if (!response.body) return Buffer.alloc(0);
+  const chunks: Uint8Array[] = [];
+  let length = 0;
+  await response.body.pipeTo(
+    new WritableStream<Uint8Array>({
+      write(chunk) {
+        length += chunk.byteLength;
+        if (length > MAX_KIMI_VALIDATION_BODY_BYTES) {
+          throw new Error("Kimi validation reply exceeded 64 KiB");
+        }
+        chunks.push(chunk);
+      },
+    }),
+    { signal }
+  );
+  return Buffer.concat(chunks, length);
+}
+
+function parseJsonSafely(body: Buffer): unknown {
+  try {
+    return JSON.parse(body.toString("utf8"));
+  } catch {
+    // Generic gateway errors and credential refusals may be plain text.
+    return undefined;
+  }
+}
+
+function isValidKimiAnthropicMessage(message: unknown): boolean {
+  if (!message || typeof message !== "object") return false;
+  const record = message as Record<string, unknown>;
+  if (record.type !== "message" || record.role !== "assistant" || record.error) return false;
+  if (!Array.isArray(record.content)) return false;
+  return record.content.every(
+    (block: unknown) =>
+      typeof block === "object" &&
+      block !== null &&
+      "type" in block &&
+      typeof (block as { type?: unknown }).type === "string" &&
+      (block as { type: string }).type.length > 0
+  );
+}
+
+async function validateKimiProbeResponse(
+  response: Response,
+  provider: string,
+  signal: AbortSignal
+): Promise<Response> {
+  // These refusals are conclusive at headers, even when the error body is truncated.
+  const explicitAuthDenial = response.status === 403 && hasKimiAuthDenial(response.headers);
+  if (response.status === 401 || response.status === 402 || explicitAuthDenial) {
+    await response.body?.cancel().catch(() => {});
+    return new Response(null, response);
+  }
+  const body = await readBoundedKimiValidationBody(response, signal);
+  const message = parseJsonSafely(body);
+  if (
+    response.status === 429 ||
+    response.status >= 500 ||
+    (response.status === 403 && isKimiConcurrencyEnvelope(provider, message))
+  ) {
+    throw new DeferredKimiValidation("provider_busy");
+  }
+  if (response.status !== 403 && (!response.ok || !isValidKimiAnthropicMessage(message))) {
+    throw new DeferredKimiValidation("probe_incomplete");
+  }
+  return response.body ? new Response(new Uint8Array(body), response) : response;
+}
+
 export async function validationWrite(url: string, init: RequestInit, isLocal: boolean = false) {
   const preset = SAFE_OUTBOUND_FETCH_PRESETS.validationWrite;
   const state = storedConnectionGuard.getStore();
@@ -184,60 +258,7 @@ export async function validationWrite(url: string, init: RequestInit, isLocal: b
   const signal = init.signal ? AbortSignal.any([init.signal, deadline]) : deadline;
   try {
     const response = await fetchWithProxyFallback(url, { ...init, signal }, preset, isLocal);
-    // These refusals are conclusive at headers, even when the error body is truncated.
-    const explicitAuthDenial = response.status === 403 && hasKimiAuthDenial(response.headers);
-    if (response.status === 401 || response.status === 402 || explicitAuthDenial) {
-      await response.body?.cancel().catch(() => {});
-      return new Response(null, response);
-    }
-    const chunks: Uint8Array[] = [];
-    let length = 0;
-    if (response.body) {
-      await response.body.pipeTo(
-        new WritableStream<Uint8Array>({
-          write(chunk) {
-            length += chunk.byteLength;
-            if (length > 64 * 1024) throw new Error("Kimi validation reply exceeded 64 KiB");
-            chunks.push(chunk);
-          },
-        }),
-        { signal }
-      );
-    }
-    const body = Buffer.concat(chunks, length);
-    let message;
-    try {
-      message = JSON.parse(body.toString("utf8"));
-    } catch {
-      // Generic gateway errors and credential refusals may be plain text.
-    }
-    if (
-      response.status === 429 ||
-      response.status >= 500 ||
-      (response.status === 403 && isKimiConcurrencyEnvelope(state.provider, message))
-    ) {
-      throw new DeferredKimiValidation("provider_busy");
-    }
-    if (response.status !== 403) {
-      if (!response.ok) throw new DeferredKimiValidation("probe_incomplete");
-      if (
-        message?.type !== "message" ||
-        message.role !== "assistant" ||
-        message.error ||
-        !Array.isArray(message.content) ||
-        !message.content.every(
-          (block: unknown) =>
-            typeof block === "object" &&
-            block !== null &&
-            "type" in block &&
-            typeof block.type === "string" &&
-            block.type.length > 0
-        )
-      ) {
-        throw new DeferredKimiValidation("probe_incomplete");
-      }
-    }
-    return response.body ? new Response(new Uint8Array(body), response) : response;
+    return await validateKimiProbeResponse(response, state.provider, signal);
   } catch (error) {
     // Retain genuine outbound-policy/SSRF guard failures for their existing audit path.
     if (isSecurityBlockError(error)) throw error;

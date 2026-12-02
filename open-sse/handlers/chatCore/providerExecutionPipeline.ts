@@ -556,7 +556,7 @@ export async function runProviderExecutionPipeline(
         { ...attempt, response: logicalResponse },
         wire.currentModel,
         currentConnectionId(connection),
-        target.provider
+        target
       );
     }
 

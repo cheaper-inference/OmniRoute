@@ -440,6 +440,11 @@ function deleteHeaders(headers: Record<string, string>, names: string[]): void {
 }
 
 export class KimiExecutor extends DefaultExecutor {
+  /**
+   * @executorRecovery native
+   * @executorRecoveryReason Wire-slot admission wrapper only: every attempt, payload, and retry delegates unchanged to BaseExecutor.execute via super.execute(input).
+   * @executorRecoveryTest tests/unit/kimi-account-queue.test.ts
+   */
   async execute(input: ExecuteInput) {
     return withKimiAccountSlot(input, () => super.execute(input), this.provider);
   }

@@ -1,4 +1,5 @@
 import { isKimiCoding } from "@omniroute/open-sse/services/kimiConcurrency.ts";
+import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
@@ -990,15 +991,16 @@ export async function testSingleConnection(
     return await runConnectionTest(connectionId, validationModelId, options);
   } catch (error) {
     if (!(error instanceof DeferredKimiValidation)) throw error;
+    const deferredMessage = sanitizeErrorMessage(error.message);
     return {
       valid: false,
       skipped: true,
-      error: error.message,
+      error: deferredMessage,
       latencyMs: 0,
       diagnosis: makeDiagnosis(
         "inconclusive",
         error.code === "provider_busy" ? "upstream" : "local",
-        error.message,
+        deferredMessage,
         error.code
       ),
     };
