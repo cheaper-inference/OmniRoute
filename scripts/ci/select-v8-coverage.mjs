@@ -3,7 +3,26 @@ import { appendFile, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const POLICY = "v8-shard-provenance-v1";
+// What a producer publishes, by kind. "partial": the aggregate each unit shard merges from its
+// own coverage (prepare-v8-coverage.mjs merge-shard), what the Coverage job folds. "raw": the
+// sealed raw artifact of a shard, what "prepare" folds; green shards no longer upload it in CI.
+// The policy is the receipt's, so a receipt of one kind never admits artifacts of the other.
+const KINDS = {
+  raw: {
+    policy: "v8-shard-provenance-v1",
+    artifact: "coverage-shard",
+    steps: ["Package successful shard coverage", "Upload complete shard coverage"],
+  },
+  partial: {
+    policy: "v8-shard-partial-provenance-v1",
+    artifact: "coverage-partial",
+    steps: [
+      "Package successful shard coverage",
+      "Merge shard coverage into a partial",
+      "Upload shard partial coverage",
+    ],
+  },
+};
 const SHA = /^[a-f0-9]{40}$/;
 const DIGEST = /^sha256:[a-f0-9]{64}$/;
 const MAX_ATTEMPTS = 50;
@@ -12,6 +31,12 @@ const MAX_RECORDS = 1000;
 
 function requireEvidence(condition, reason) {
   if (!condition) throw new Error(`V8_EVIDENCE_INCOMPLETE:${reason}`);
+}
+
+/** The producer kind of a selection; "raw" when none is named. */
+export function coverageKind(kind = "raw") {
+  requireEvidence(Object.hasOwn(KINDS, kind), "coverage-kind-invalid");
+  return KINDS[kind];
 }
 
 function id(value) {
@@ -90,8 +115,9 @@ export function resolveCoverageContext(env, event, checkoutSha) {
 /** The receipt keeps producer attempts intact; the consumer attempt is separate. */
 export function verifyCoverageSelection(receipt, options) {
   const expected = binding(options);
+  const kind = coverageKind(options.kind);
   requireEvidence(
-    receipt?.schemaVersion === 1 && receipt.policy === POLICY,
+    receipt?.schemaVersion === 1 && receipt.policy === kind.policy,
     "receipt-policy-invalid"
   );
   requireEvidence(
@@ -122,7 +148,7 @@ export function verifyCoverageSelection(receipt, options) {
     jobs.add(jobId);
     artifacts.add(artifactId);
     requireEvidence(
-      producer.artifactName === `coverage-shard-${attempt}-${producer.index}` &&
+      producer.artifactName === `${kind.artifact}-${attempt}-${producer.index}` &&
         DIGEST.test(producer.artifactDigest ?? ""),
       "receipt-artifact-invalid"
     );
@@ -215,6 +241,7 @@ function executionFingerprint(job) {
 
 export async function selectCoverageArtifacts(options, { getJson }) {
   const expected = binding(options);
+  const kind = coverageKind(options.kind);
   const prefix = `/repos/${expected.repository}/actions/runs/${expected.runId}`;
   const run = await get(getJson, prefix);
   const selected = new Map();
@@ -259,7 +286,7 @@ export async function selectCoverageArtifacts(options, { getJson }) {
         Array.isArray(job.steps) && job.steps.every((step) => step && typeof step === "object"),
         "producer-steps-invalid"
       );
-      for (const name of ["Package successful shard coverage", "Upload complete shard coverage"]) {
+      for (const name of kind.steps) {
         const steps = job.steps.filter((step) => step.name === name);
         requireEvidence(
           steps.length === 1 &&
@@ -299,7 +326,7 @@ export async function selectCoverageArtifacts(options, { getJson }) {
   const producers = [];
   for (let index = 1; index <= expected.total; index++) {
     const { job, attempt, attemptStartedAt, nextAttemptStartedAt } = selected.get(index);
-    const name = `coverage-shard-${attempt}-${index}`;
+    const name = `${kind.artifact}-${attempt}-${index}`;
     const matches = artifacts.filter((artifact) => artifact.name === name);
     requireEvidence(matches.length === 1, "producer-artifact-missing-or-ambiguous");
     const artifact = matches[0];
@@ -334,14 +361,18 @@ export async function selectCoverageArtifacts(options, { getJson }) {
       nextAttemptStartedAt,
     });
   }
-  const receipt = { schemaVersion: 1, policy: POLICY, ...expected, producers };
+  const receipt = { schemaVersion: 1, policy: kind.policy, ...expected, producers };
   verifyCoverageSelection(receipt, options);
   return receipt;
 }
 
 async function main() {
-  const [output, total] = process.argv.slice(2);
-  requireEvidence(process.argv.length === 4 && output, "usage-select-output-total");
+  const [output, total, kind = "raw"] = process.argv.slice(2);
+  requireEvidence(
+    (process.argv.length === 4 || process.argv.length === 5) && output,
+    "usage-select-output-total"
+  );
+  coverageKind(kind);
   const env = process.env;
   const event = JSON.parse(await readFile(env.GITHUB_EVENT_PATH, "utf8"));
   const checkoutSha = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
@@ -363,7 +394,10 @@ async function main() {
     requireEvidence(response.ok, "github-api-status");
     return response.json();
   };
-  const receipt = await selectCoverageArtifacts({ ...context, total: Number(total) }, { getJson });
+  const receipt = await selectCoverageArtifacts(
+    { ...context, total: Number(total), kind },
+    { getJson }
+  );
   await writeFile(output, JSON.stringify(receipt, null, 2) + "\n", { flag: "wx" });
   const artifactIds = receipt.producers.map((producer) => producer.artifactId).join(",");
   await appendFile(env.GITHUB_OUTPUT, `artifact_ids=${artifactIds}\n`);

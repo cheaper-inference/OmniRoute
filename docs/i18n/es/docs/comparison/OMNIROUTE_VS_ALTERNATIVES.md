@@ -38,7 +38,7 @@ Comparación objetiva de características frente a enrutadores AI populares de c
 
 ## Cuando elegir OmniRoute
 
-- Eres autohospedador y quieres** cobertura máxima del proveedor** (394 proveedores, 155 entradas de catálogo free/no-auth )
+- Eres autohospedador y quieres** cobertura máxima del proveedor** (395 proveedores, 155 entradas de catálogo free/no-auth )
 - Necesitas un** servidor MCP incorporado** (herramientas LLM, memoria, habilidades expuestas como herramientas)
 - necesitas** protocolo A2A** para flujos de trabajo de agente a agente
 - Quieres** sigilo de huellas dactilares** (JA3/JA4) para evitar la detección por CAPTCHAs ascendente

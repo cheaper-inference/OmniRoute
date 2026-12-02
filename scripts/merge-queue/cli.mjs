@@ -11,6 +11,26 @@
 //                                       exit for a hotfix, sync-back or base repair); you land it
 //   npm run queue -- why <PR>           eligibility verdict + reasons, computed locally
 //   npm run queue -- history [--base <branch>] [--limit <n>]
+//   npm run queue -- history --archive --since <YYYY-MM-DD> [--until <YYYY-MM-DD>]
+//                            [--base <branch>] [--bisections]
+//                                       every stored event of those UTC days as JSON lines, read
+//                                       from the commits of the state file (history-archive.mjs);
+//                                       --bisections prints one line per bisection instead;
+//                                       --max-snapshots <n> allows more than 600 snapshot reads
+//   npm run queue -- ready [--base <branch>] [--out <dir>] [--external] [--plans <dir>]
+//                                       the open PRs ready for the label, pinned to their head
+//                                       SHAs (JSON + numbered markdown); changes nothing
+//   npm run queue -- approve --list <file.json> [--only 1,3,5] [--dry-run]
+//                            [--include-agent-surface]
+//                                       label the items of a ready list whose head is still the
+//                                       listed SHA and that are still ready (ready.mjs)
+//   npm run queue -- approval-shadow --since <YYYY-MM-DD> [--until <YYYY-MM-DD>] [--base <branch>]
+//                            [--summary] [--max-snapshots <n>]
+//                                       plan A.1: one JSON line per entry of the queue label in
+//                                       those days, with its shadow approval tier (L0 to L3), the
+//                                       owner's and the queue's decision (approval-shadow.mjs);
+//                                       --summary prints the distribution, the agreement and the
+//                                       culprit-rate SPRT instead; writes nothing
 //   global: --repo <owner/repo>  (default: `gh repo view`)
 //
 // Token: `gh auth token` (execFile, never a shell). Reads state from contracts.STATE_BRANCH via
@@ -25,7 +45,7 @@
 // Exit codes: 0 success · 1 runtime/API error (or a partial failure of add/remove) · 2 usage.
 
 import { execFile } from "node:child_process";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { DEFAULT_CONFIG_PATH, isManagedBase, loadConfig } from "./config.mjs";
@@ -41,7 +61,26 @@ import {
   stateFilePath,
   validateState,
 } from "./contracts.mjs";
-import { createGitHubClient } from "./github.mjs";
+import { parallelView, roundDecisionText } from "./dashboard.mjs";
+import { createGit } from "./gitexec.mjs";
+import { createGitHubClient, readLandingFiles } from "./github.mjs";
+import {
+  ArchiveRangeError,
+  archiveRange,
+  readArchive,
+  summarizeBisections,
+} from "./history-archive.mjs";
+import {
+  cmdApproveList,
+  cmdReady,
+  createChainChecker,
+  createRequestCounter,
+  graphqlVia,
+  loadHolds,
+  defaultPlansDir,
+  readPrGates,
+} from "./ready.mjs";
+import { buildEntries, collectPulls, summarize } from "./approval-shadow.mjs";
 
 export const QUEUE_WORKFLOW = "omni-queue.yml";
 
@@ -76,14 +115,77 @@ export const USAGE = [
   "                                           only, workflow_dispatch); then land it yourself",
   "  why <PR>                                 why a PR is (not) eligible",
   "  history [--base <branch>] [--limit <n>]  recent queue events (default limit 20)",
+  "  history --archive --since <YYYY-MM-DD> [--until <YYYY-MM-DD>] [--base <branch>]",
+  "                                           every stored event of those UTC days, one JSON",
+  "                                           object per line, oldest first (read from the",
+  "                                           commits of the state file; writes nothing)",
+  "          [--bisections]                   one JSON line per bisection of those events instead",
+  "          [--max-snapshots <n>]            allow a range that reads more than 600 snapshots",
+  "                                           (one API request each, with your token)",
+  "  ready [--base <branch>] [--out <dir>]    open PRs ready for the label and not labeled yet,",
+  "                                           pinned to their head SHAs: writes a JSON list and a",
+  "                                           numbered markdown (default dir _artifacts/omni-queue/",
+  "                                           ready); changes nothing on GitHub",
+  "        [--external]                       only external PRs (fork, author not an approver)",
+  "                                           that have a review plan; default: our own PRs",
+  "        [--plans <dir>]                    review plans (default: _tasks/pipeline/prs/1-analyzed",
+  "                                           of the main checkout; read-only)",
+  '        [--holds <file>]                   held PRs, one "#N reason" per line (default:',
+  "                                           holds.txt next to the lists); also for approve",
+  "  approve --list <file.json>               label the listed PRs whose head is still the listed",
+  "                                           SHA and that are still ready; protected-approved",
+  "                                           first when needed; stops at the first problem",
+  "        [--only 1,3,5]                     only those items of the list",
+  "        [--dry-run]                        say what would be labeled, label nothing",
+  "        [--include-agent-surface]          allow items that touch an agent surface (owner OK",
+  "                                           by name, with --only)",
+  "  approval-shadow --since <YYYY-MM-DD> [--until <YYYY-MM-DD>] [--base <branch>] [--summary]",
+  "                                           one JSON line per queue-label entry of those UTC",
+  "                                           days: shadow approval tier L0 to L3 and what the",
+  "                                           owner and the queue decided (writes nothing);",
+  "                                           --summary: distribution, agreement and SPRT",
   "",
   "options:",
   "  --repo <owner/repo>                      repository (default: gh repo view)",
   "  -h, --help                               show this help",
 ].join("\n");
 
-const COMMANDS = ["status", "add", "remove", "pause", "resume", "bless", "why", "history"];
-const VALUE_FLAGS = ["--base", "--limit", "--reason", "--repo", "--sha"];
+const COMMANDS = [
+  "status",
+  "add",
+  "remove",
+  "pause",
+  "resume",
+  "bless",
+  "why",
+  "history",
+  "ready",
+  "approve",
+  "approval-shadow",
+];
+const VALUE_FLAGS = [
+  "--base",
+  "--limit",
+  "--holds",
+  "--list",
+  "--max-snapshots",
+  "--only",
+  "--out",
+  "--plans",
+  "--reason",
+  "--repo",
+  "--sha",
+  "--since",
+  "--until",
+];
+const BOOLEAN_FLAGS = [
+  "--archive",
+  "--bisections",
+  "--dry-run",
+  "--external",
+  "--include-agent-surface",
+  "--summary",
+];
 const ALLOWED_FLAGS = {
   status: ["--base"],
   add: [],
@@ -92,7 +194,18 @@ const ALLOWED_FLAGS = {
   resume: [],
   bless: ["--sha", "--reason"],
   why: [],
-  history: ["--base", "--limit"],
+  history: [
+    "--base",
+    "--limit",
+    "--archive",
+    "--since",
+    "--until",
+    "--bisections",
+    "--max-snapshots",
+  ],
+  ready: ["--base", "--out", "--external", "--plans", "--holds"],
+  approve: ["--list", "--only", "--dry-run", "--include-agent-surface", "--holds"],
+  "approval-shadow": ["--base", "--since", "--until", "--summary", "--max-snapshots"],
 };
 
 class UsageError extends Error {}
@@ -107,6 +220,11 @@ export function parseArgs(argv) {
       flags.help = true;
     } else if (arg.startsWith("--")) {
       const [name, inline] = arg.includes("=") ? arg.split(/=(.*)/s) : [arg, undefined];
+      if (BOOLEAN_FLAGS.includes(name)) {
+        if (inline !== undefined) throw new UsageError(`${name} takes no value`);
+        flags[name.slice(2)] = true;
+        continue;
+      }
       if (!VALUE_FLAGS.includes(name)) throw new UsageError(`unknown option ${name}`);
       const value = inline ?? argv[++i];
       if (value === undefined || value === "") throw new UsageError(`${name} needs a value`);
@@ -133,6 +251,45 @@ const fmtTime = (iso) => {
   return Number.isNaN(t) ? "-" : `${new Date(t).toISOString().slice(0, 16).replace("T", " ")}Z`;
 };
 const short = (sha) => String(sha ?? "").slice(0, 12) || "-";
+
+const prNums = (prs) => (prs ?? []).map((pr) => "#" + pr.n).join(" ") || "-";
+
+/**
+ * `status` lines of parallel round view `r` (dashboard.parallelView): the round, its red batch
+ * of origin, each prefix (batch, size, status, candidate, PRs), the decision and the bisection.
+ */
+function printRound(out, r) {
+  out(
+    `in flight: parallel round of ${r.rootBatchId} · ${r.probes.length} prefix(es) ` +
+      `of ${r.segment.length} PRs · started ${fmtTime(r.startedAt)}`
+  );
+  const root = r.root;
+  if (root.candidateSha) {
+    const size = root.prs ? ` · ${root.prs.length} PRs` : "";
+    const redAt = root.redAt ? ` · red ${fmtTime(root.redAt)}` : "";
+    const failed = root.failed.length
+      ? ` · failed ${root.failed.map((name) => sanitizeTitle(name)).join(", ")}`
+      : "";
+    out(
+      `  red batch ${root.batchId}${size} · candidate ${short(root.candidateSha)}${redAt}${failed}`
+    );
+  }
+  for (const p of r.probes) {
+    out(
+      `  ${p.batchId} prefix ${p.size} · ${p.status} · candidate ${short(p.candidateSha)} · ` +
+        `${p.size} of ${p.of} · ${prNums(p.prs)}`
+    );
+  }
+  out(`  decision: ${roundDecisionText(r)}`);
+  const b = r.bisect;
+  if (b) {
+    const culprits = (b.culprits ?? []).map((pr) => "#" + pr.n).join(" ") || "-";
+    out(
+      `  bisecting ${b.rootBatchId}: ${(b.segments ?? []).length} segment(s) pending, ` +
+        `${Number(b.steps) || 0} step(s), culprits ${culprits}`
+    );
+  }
+}
 
 /** Whole minutes → "45 min", "2 h", "1 h 16 min". */
 const fmtAge = (minutes) => {
@@ -183,7 +340,16 @@ async function buildClient(flags, deps) {
   }
   const token = String((await exec("gh", ["auth", "token"])).stdout ?? "").trim();
   if (!token) throw new Error("`gh auth token` returned no token (run `gh auth login`)");
-  return createGitHubClient({ token, repository, apiUrl: deps.apiUrl });
+  // Every request the client sends is counted (ready/approve print what they spent).
+  const counter = deps.counter ?? createRequestCounter();
+  const client = createGitHubClient({
+    token,
+    repository,
+    apiUrl: deps.apiUrl,
+    fetchImpl: counter.wrap(globalThis.fetch),
+  });
+  client.requestCounter = counter;
+  return client;
 }
 
 /** Directory of the per-base state files on STATE_BRANCH ("state"). */
@@ -266,6 +432,17 @@ function requireManagedBase(config, base) {
 
 // ───────────────────────────── commands ─────────────────────────────
 
+function printPause(out, paused) {
+  out(
+    paused
+      ? `paused: ${paused.reason} since ${fmtTime(paused.since)} — ${sanitizeTitle(paused.detail)}`
+      : "paused: no"
+  );
+  if (paused?.auto) {
+    out(`auto-resumes: ${paused.auto.probe}; next check ${fmtTime(paused.auto.nextProbeAt)}`);
+  }
+}
+
 async function cmdStatus(ctx) {
   const { gh, config, flags, out, now } = ctx;
   let byBase;
@@ -288,12 +465,7 @@ async function cmdStatus(ctx) {
     out(`== ${base}`);
     if (!state) out("state: none yet (the queue has not run on this base)");
     else {
-      const p = state.paused;
-      out(
-        p
-          ? `paused: ${p.reason} since ${fmtTime(p.since)} — ${sanitizeTitle(p.detail)}`
-          : "paused: no"
-      );
+      printPause(out, state.paused);
       const main = state.landWithdrawals?.length ?? 0;
       const overflow = state.landWithdrawalsOverflow?.length ?? 0;
       if (main || overflow) {
@@ -302,7 +474,9 @@ async function cmdStatus(ctx) {
         );
       }
       const f = state.inFlight;
-      if (!f) out("in flight: nothing");
+      const view = parallelView(state);
+      if (!f && view.round) printRound(out, view.round);
+      else if (!f) out("in flight: nothing");
       else {
         out(
           `in flight: ${f.kind} ${f.batchId} · stage ${f.stage} · candidate ${short(f.candidateSha)} ` +
@@ -316,6 +490,20 @@ async function cmdStatus(ctx) {
               `${f.bisect.steps} step(s), culprits ${f.bisect.culprits.map((c) => `#${c.n}`).join(" ") || "-"}`
           );
         }
+      }
+      for (const link of view.stack) {
+        const lane = link.lane ? ` · lane ${link.lane}` : "";
+        out(
+          `  stacked ${link.batchId} · ${link.status} · on ${short(link.baseSha)} · ` +
+            `${prNums(link.prs)} · link ${link.position} · candidate ${short(link.candidateSha)}` +
+            `${lane} · started ${fmtTime(link.startedAt)}`
+        );
+      }
+      for (const gone of view.abandoned) {
+        out(
+          `  abandoned ${gone.batchId} · candidate ${short(gone.candidateSha)} · ` +
+            `${sanitizeTitle(gone.why)} · runs cancelled by a later tick`
+        );
       }
       const c = state.counters;
       out(
@@ -335,8 +523,65 @@ async function cmdStatus(ctx) {
   return 0;
 }
 
+/**
+ * The days of `history --archive` and its snapshot budget (--max-snapshots, when given), checked
+ * before any request (a usage error otherwise).
+ */
+function archiveDays(flags) {
+  if (flags.limit !== undefined) {
+    throw new UsageError("--limit does not apply to --archive (use --since and --until)");
+  }
+  if (flags.since === undefined) throw new UsageError("--archive needs --since <YYYY-MM-DD>");
+  try {
+    archiveRange({ since: flags.since, until: flags.until });
+  } catch (error) {
+    if (error instanceof ArchiveRangeError) throw new UsageError(error.message);
+    throw error;
+  }
+  const days = { since: flags.since, until: flags.until };
+  if (flags["max-snapshots"] === undefined) return days;
+  if (!/^[1-9][0-9]{0,5}$/.test(flags["max-snapshots"])) {
+    throw new UsageError("--max-snapshots must be a whole number from 1 to 999999");
+  }
+  return { ...days, maxSnapshots: Number(flags["max-snapshots"]) };
+}
+
+/**
+ * `history --archive`: the stored events of one base inside the days asked for, as JSON lines on
+ * stdout (nothing else goes there), oldest first; with --bisections, one line per bisection found
+ * in them instead (history-archive.summarizeBisections). Without --base it takes the one managed
+ * base that has a state or labeled PRs, and asks for --base when there are several. Reads only,
+ * and refuses a range that needs more snapshot reads than the budget (history-archive.readArchive).
+ */
+async function cmdHistoryArchive(ctx) {
+  const { gh, config, flags, out, err } = ctx;
+  const days = archiveDays(flags);
+  let base;
+  if (flags.base) base = requireManagedBase(config, flags.base);
+  else {
+    const { bases } = await discoverBases(ctx);
+    if (!bases.length) {
+      err(NO_BASE);
+      return 0;
+    }
+    if (bases.length > 1) {
+      throw new UsageError(`history --archive prints one base: pass --base (${bases.join(", ")})`);
+    }
+    [base] = bases;
+  }
+  const archive = await readArchive({ gh, base, ...days });
+  for (const warning of archive.warnings) err(`warning: ${warning}`);
+  const lines = flags.bisections ? summarizeBisections(archive.events) : archive.events;
+  for (const line of lines) out(JSON.stringify(line));
+  return 0;
+}
+
 async function cmdHistory(ctx) {
   const { gh, config, flags, out } = ctx;
+  if (flags.archive) return cmdHistoryArchive(ctx);
+  for (const flag of ["since", "until", "bisections", "max-snapshots"]) {
+    if (flags[flag] !== undefined) throw new UsageError(`--${flag} needs --archive`);
+  }
   let limit = 20;
   if (flags.limit !== undefined) {
     if (!/^[1-9][0-9]{0,3}$/.test(flags.limit)) throw new UsageError("--limit must be 1..9999");
@@ -545,29 +790,6 @@ function prGreenState(checkRuns, name) {
   return "failure";
 }
 
-/**
- * {gate name → state} of the PR gates (config.prChecksRequired) on `pull`'s head, read as the tick
- * reads them (Tick.snapshotPull, Tick.gateSuites): eligibility.prCheckState of each name over the
- * head's check runs; only when a gate is ambiguous (eligibility.prChecksNeedWorkflowRuns) are the
- * head's workflow runs listed, and a listing that fails leaves every suite current.
- */
-async function prGates(gh, eligibility, config, pull, checkRuns) {
-  const gates = config.prChecksRequired ?? [];
-  let suiteIsCurrent;
-  if (gates.length && eligibility.prChecksNeedWorkflowRuns(checkRuns, gates)) {
-    try {
-      const runs = await gh.listWorkflowRuns({ headSha: pull.headSha });
-      const own = (runs ?? []).filter((run) => run?.headSha === pull.headSha);
-      suiteIsCurrent = eligibility.currentSuitePredicate(own);
-    } catch {
-      suiteIsCurrent = undefined; // the stricter reading, as the tick's
-    }
-  }
-  return Object.fromEntries(
-    gates.map((name) => [name, eligibility.prCheckState(checkRuns, name, suiteIsCurrent)])
-  );
-}
-
 async function cmdWhy(ctx) {
   const { gh, config, positionals, out, now } = ctx;
   const [n] = parsePrNumbers(positionals);
@@ -583,6 +805,10 @@ async function cmdWhy(ctx) {
     gh.listIssues({ labels: [FREEZE_LABEL], state: "open" }),
   ]);
   const state = isManagedBase(config, pull.baseRef) ? await loadState(gh, pull.baseRef) : null;
+  // As Tick.snapshotPull: the landing files only with protectedSurfaceFromBase.
+  const landing = config.protectedSurfaceFromBase
+    ? await readLandingFiles(gh, await gh.getBranchSha(pull.baseRef), pull.headSha)
+    : null;
   const snapshot = {
     number: pull.number,
     state: pull.state,
@@ -596,16 +822,21 @@ async function cmdWhy(ctx) {
     mergeable: pull.mergeable,
     mergeableState: pull.mergeableState,
     files,
+    ...(landing?.files ? { landingFiles: landing.files } : {}),
     timeline,
     headStatuses,
     prGreenCheck: prGreenState(checkRuns, config.prGreenCheck),
     // The PR gates as a tick reads them (Tick.snapshotPull): each of config.prChecksRequired.
-    prChecks: await prGates(gh, eligibility, config, pull, checkRuns),
+    prChecks: await readPrGates(gh, eligibility, config, pull, checkRuns),
   };
   const judge = {
     config,
     freezeIssues: freezeIssues.map((i) => ({ number: i.number, title: i.title, body: i.body })),
     state,
+    baseSha:
+      state?.parked?.[String(n)]?.head === pull.headSha
+        ? await gh.getBranchSha(pull.baseRef)
+        : null,
     now: now(),
   };
   // The PR's lane decides whether the PR gates apply, as in the tick (Tick.snapshotQueue).
@@ -615,6 +846,7 @@ async function cmdWhy(ctx) {
     `#${n} ${sanitizeTitle(pull.title)} (${pull.author}) → ${pull.baseRef} @ ${short(pull.headSha)}`
   );
   out(`verdict: ${verdict.eligible ? "ELIGIBLE" : "NOT eligible"}`);
+  if (state?.paused?.auto) printPause(out, state.paused);
   for (const r of verdict.reasons ?? []) out(`  - ${r.code}: ${sanitizeTitle(r.detail)}`);
   const a = verdict.approval ?? {};
   out(
@@ -622,6 +854,11 @@ async function cmdWhy(ctx) {
       `${a.labeledAt ? ` at ${fmtTime(a.labeledAt)}` : ""}${a.reason ? ` (${a.reason})` : ""}`
   );
   out(`protected surface: ${verdict.protectedSurface ? "yes" : "no"}`);
+  if (landing?.files) {
+    out(`  judged on the diff from the tip of ${pull.baseRef} (${landing.files.length} file(s))`);
+  } else if (landing) {
+    out(`  diff from the tip of ${pull.baseRef} incomplete (${landing.why}): treated as protected`);
+  }
   out(`${config.prGreenCheck} on head: ${snapshot.prGreenCheck ?? "none"}`);
   const gates = Object.entries(snapshot.prChecks);
   out(
@@ -640,6 +877,125 @@ async function cmdWhy(ctx) {
   return 0;
 }
 
+/** The git common dir of the checkout the CLI runs in (null outside a repository). */
+async function gitCommonDir(exec) {
+  try {
+    const res = await exec("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
+    return String(res.stdout ?? "").trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * `ready` and `approve` (ready.mjs) with the CLI's context plus: the chain checker (git in the
+ * current checkout; deps.chain replaces it, null skips the chain), the Sonar fetch (deps.fetch),
+ * the review plans and output directories (next to the main checkout unless --plans / --out).
+ */
+async function runReadyCommand(command, ctx, deps) {
+  if (ctx.positionals.length) throw new UsageError(`${command} takes no positional arguments`);
+  const eligibility = { ...(await import("./eligibility.mjs")), ...(ctx.eligibility ?? {}) };
+  const common = await gitCommonDir(deps.exec ?? defaultExec);
+  const home = common ? join(common, "..") : process.cwd();
+  const outDir = deps.outDir ?? join(home, "_artifacts", "omni-queue", "ready");
+  const holdsPath = ctx.flags.holds ? resolve(ctx.flags.holds) : join(outDir, "holds.txt");
+  const readyCtx = {
+    ...ctx,
+    eligibility,
+    chain:
+      deps.chain === undefined
+        ? createChainChecker({ createGit, cwd: deps.cwd ?? process.cwd() })
+        : deps.chain,
+    graphql: deps.graphql ?? graphqlVia(ctx.gh),
+    counter: deps.counter ?? ctx.gh.requestCounter ?? null,
+    fetchFn: deps.fetch ?? globalThis.fetch,
+    plansDir: ctx.flags.plans ? resolve(ctx.flags.plans) : defaultPlansDir(common),
+    holds: loadHolds(holdsPath, { required: Boolean(ctx.flags.holds) }),
+    defaultOutDir: outDir,
+    loadState: (base) => loadState(ctx.gh, base),
+    usage: (message) => new UsageError(message),
+  };
+  return command === "ready" ? cmdReady(readyCtx) : cmdApproveList(readyCtx);
+}
+
+/** GitHub's compare API returns at most this many files: a longer list is incomplete. */
+const COMPARE_MAX_FILES = 300;
+
+/**
+ * The files of base...sha (the PR's own change at that head), or null when GitHub cannot say:
+ * the entry then keeps the final files and is marked filesAt "final-head" (approximate). A head
+ * already in the base (landed since, status "behind" or "identical") has an empty three-dot diff
+ * that says nothing about the change, so it counts as unknown too.
+ */
+async function compareFiles(gh, baseRef, sha) {
+  let res;
+  try {
+    res = await gh.request("GET", `/repos/${gh.owner}/${gh.repo}/compare/${baseRef}...${sha}`);
+  } catch {
+    return null; // a vanished commit or a refused compare: approximate, never fatal
+  }
+  if (["behind", "identical"].includes(res.data?.status)) return null;
+  const files = (res.data?.files ?? []).map((f) => ({
+    path: f.filename,
+    additions: f.additions ?? 0,
+    deletions: f.deletions ?? 0,
+    changeType: String(f.status ?? "modified").toUpperCase(),
+  }));
+  if (!files.length) return null;
+  return { files, complete: files.length < COMPARE_MAX_FILES };
+}
+
+/**
+ * `approval-shadow` (plan A.1): every entry of the queue label on one base in the days asked
+ * for, classified in shadow (approval-shadow.mjs), as JSON lines on stdout; --summary prints one
+ * JSON object instead. Reads the pull requests through GraphQL and the queue's history from the
+ * state file's commits (the same budget as `history --archive`). Writes nothing.
+ */
+async function cmdApprovalShadow(ctx) {
+  const { gh, config, flags, positionals, out, err, now } = ctx;
+  if (positionals.length) throw new UsageError("approval-shadow takes no positional arguments");
+  const days = archiveDays({ ...flags, limit: undefined });
+  let base;
+  if (flags.base) base = requireManagedBase(config, flags.base);
+  else {
+    const { bases } = await discoverBases(ctx);
+    if (bases.length !== 1) {
+      throw new UsageError(`approval-shadow reads one base: pass --base (${bases.join(", ")})`);
+    }
+    [base] = bases;
+  }
+  const range = archiveRange(days);
+  const archive = await readArchive({ gh, base, ...days });
+  for (const warning of archive.warnings) err(`warning: ${warning}`);
+  const graphql = async (query, variables) => {
+    const res = await gh.request("POST", "/graphql", { body: { query, variables } });
+    if (res.data?.errors?.length) {
+      throw new Error(`GraphQL: ${res.data.errors.map((e) => e.message).join("; ")}`);
+    }
+    return res.data?.data ?? {};
+  };
+  const pulls = await collectPulls(graphql, {
+    owner: gh.owner,
+    repo: gh.repo,
+    base,
+    since: range.from,
+    until: range.to,
+    label: config.label,
+    today: now().slice(0, 10),
+    compare: (baseRef, sha) => compareFiles(gh, baseRef, sha),
+  });
+  const partial = pulls.filter((p) => !p.timelineComplete).map((p) => `#${p.number}`);
+  if (partial.length) err(`warning: timeline cut at 250 events for ${partial.join(", ")}`);
+  const entries = buildEntries(pulls, archive.events, {
+    config,
+    since: range.from,
+    until: range.to,
+  });
+  if (flags.summary) out(JSON.stringify(summarize(entries), null, 2));
+  else for (const entry of entries) out(JSON.stringify(entry));
+  return 0;
+}
+
 // ───────────────────────────── entry ─────────────────────────────
 
 /**
@@ -651,7 +1007,8 @@ async function cmdWhy(ctx) {
  *          confirmTimeoutMs?: number, confirmIntervalMs?: number}} [deps]
  *   injected in tests: gh (API client), exec (replaces `gh` the binary), apiUrl (client base),
  *   eligibility (replaces ./eligibility.mjs), env (replaces process.env), sleep and the
- *   confirmation timeout/interval of pause/resume
+ *   confirmation timeout/interval of pause/resume; for ready/approve: chain (chain checker, null
+ *   = no chain check), fetch (SonarCloud), cwd (git checkout), outDir (default --out)
  * @returns {Promise<number>} exit code
  */
 export async function runCli(argv, deps = {}) {
@@ -720,6 +1077,11 @@ export async function runCli(argv, deps = {}) {
         return await cmdDispatch(ctx, command);
       case "why":
         return await cmdWhy(ctx);
+      case "ready":
+      case "approve":
+        return await runReadyCommand(command, ctx, deps);
+      case "approval-shadow":
+        return await cmdApprovalShadow(ctx);
     }
   } catch (error) {
     if (error instanceof UsageError) {

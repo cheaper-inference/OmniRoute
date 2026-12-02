@@ -6,6 +6,7 @@ import {
   getGitHubCopilotInternalUserHeaders,
   getKiroServiceHeaders,
 } from "@omniroute/open-sse/config/providerHeaderProfiles.ts";
+import { buildKiroIdentityHeaders } from "@omniroute/open-sse/shared/kiroIdentity.ts";
 import {
   applyAntigravityClientProfileHeaders,
   getAntigravityClientProfile,
@@ -429,6 +430,7 @@ async function getKiroUsage(accessToken: string) {
       headers: {
         Authorization: `Bearer ${accessToken}`,
         ...getKiroServiceHeaders("application/json"),
+        ...buildKiroIdentityHeaders({ accessToken }),
       },
     });
 

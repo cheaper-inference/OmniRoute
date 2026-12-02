@@ -1,6 +1,11 @@
+import {
+  acceptModelAvailabilityResponse,
+  inheritModelAvailabilityEvidence,
+} from "../../services/modelAvailabilityEvidence.ts";
 import { readStreamBuyerCost } from "../../utils/buyerCostMicro.ts";
 import { inheritEmptyTurnPolicy } from "../../utils/emptyTurnPolicy.ts";
 import { getCodexClientSessionId } from "../../config/codexIdentity.ts";
+import { getSourcedTokenLimit } from "../../services/contextManager.ts";
 import { modelAfterFamilyFallback } from "../../services/modelFamilyFallbackPolicy.ts";
 import {
   noteCodexTurnStateProvenance,
@@ -190,7 +195,10 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
   // upstream body and synthesize an equivalent OpenAI SSE stream so the
   // streaming pipeline (and the client) get a valid stream.
   const jsonConversion = await convertJsonBodyWithinCap(providerResponse, { log, provider, model });
-  providerResponse = inheritCodexResponseFence(providerResponse, jsonConversion.response);
+  providerResponse = inheritModelAvailabilityEvidence(
+    providerResponse,
+    inheritCodexResponseFence(providerResponse, jsonConversion.response)
+  );
   const streamReadinessPolicy = resolveStreamReadinessTimeout({
     baseTimeoutMs: STREAM_READINESS_TIMEOUT_MS,
     provider,
@@ -307,7 +315,10 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       carry: { onPipelineStreamError, onClientDisconnectFinalize, turnExecutionHandedOffToStream },
     };
   }
-  providerResponse = inheritCodexResponseFence(providerResponse, streamReadiness.response);
+  providerResponse = inheritModelAvailabilityEvidence(
+    providerResponse,
+    inheritCodexResponseFence(providerResponse, streamReadiness.response)
+  );
 
   // Flush-empty retry (opt-in `FLUSH_EMPTY_RETRY_ENABLED`, default off): when the
   // upstream turn carries no usable content (reasoning-only 200, or a
@@ -379,6 +390,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     }
   }
 
+  acceptModelAvailabilityResponse(providerResponse);
   // Notify success - caller can clear error status if needed
   // Freeze the final upstream response's owner before constructing asynchronous callbacks.
   const failureResponseOwner = providerResponse;
@@ -395,6 +407,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     providerHeaders: providerResponse.headers,
     provider,
     model: responseModel,
+    contextWindow: getSourcedTokenLimit(provider, currentModel),
     pendingRequestId,
     compressionResponseMeta,
     comboStrategy,
@@ -433,6 +446,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     usage: streamUsage,
     buyerCostMicro,
     responseBody: streamResponseBody,
+    callLogResponseBody,
     providerPayload,
     clientPayload,
     reasoningMeta: streamReasoningMeta,
@@ -609,7 +623,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       // still shows the tokens already generated (estimates are flagged via `estimated`).
       tokens: streamUsage || streamPartialUsage || {},
       buyerCostMicro,
-      responseBody: streamResponseBody ?? undefined,
+      responseBody: callLogResponseBody ?? streamResponseBody,
       providerRequest: finalBody || translatedBody,
       providerResponse: providerPayload,
       clientResponse: clientPayload ?? streamResponseBody ?? undefined,
