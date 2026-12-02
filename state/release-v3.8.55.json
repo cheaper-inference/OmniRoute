@@ -60,7 +60,7 @@
         "labeledAt": "2026-12-02T08:10:52Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-02T08:52:32.412Z",
     "attempts": 0,
     "bisect": null,
@@ -75,7 +75,8 @@
         "Gate / CI",
         "E2E Tests (5/9)"
       ]
-    }
+    },
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -180,32 +181,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-11-30T01:19:26.705Z",
-      "type": "batch-started",
-      "batchId": "b111",
-      "prs": [
-        21119,
-        21456,
-        21383,
-        21491,
-        21537,
-        21542
-      ],
-      "sha": "bd063212d2f05a2843024c6c1883fd1008d51a5c",
-      "detail": "6 PR(s) on 458c9b1f5fac; window 6",
-      "labeledAt": {
-        "21119": "2026-11-28T21:02:22Z",
-        "21383": "2026-11-28T21:45:53Z",
-        "21456": "2026-11-28T21:26:43Z",
-        "21491": "2026-11-28T22:04:21Z",
-        "21537": "2026-11-28T22:10:12Z",
-        "21542": "2026-11-28T22:10:36Z"
-      },
-      "kind": "root",
-      "window": 6,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46333617706"
-    },
     {
       "at": "2026-11-30T01:57:48.638Z",
       "type": "checks-green",
@@ -3345,8 +3320,34 @@
       "sha": "8c0100f806b25d83ce486165a5d3e5da67ffd385",
       "detail": "re-running the failed jobs of b164 once (Gate / CI, E2E Tests (5/9)) before bisecting",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46848584952"
+    },
+    {
+      "at": "2026-12-02T09:15:53.696Z",
+      "type": "checks-green",
+      "batchId": "b164",
+      "prs": [
+        21803,
+        21538,
+        21564,
+        21741,
+        21244,
+        21886,
+        21834
+      ],
+      "sha": "8c0100f806b25d83ce486165a5d3e5da67ffd385",
+      "detail": "green after re-running Gate / CI, E2E Tests (5/9) (flaky)",
+      "afterRerun": true,
+      "rerunChecks": [
+        "Gate / CI",
+        "E2E Tests"
+      ],
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46849147294"
     }
   ],
-  "updatedAt": "2026-12-02T09:12:39.717Z",
-  "batchWindow": 10
+  "updatedAt": "2026-12-02T09:16:27.717Z",
+  "batchWindow": 10,
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-02T09:16:27.717Z"
+  }
 }
