@@ -131,6 +131,9 @@ const ConfigSchema = z
       .strictObject({
         prefixes: z.number().int().min(1).max(4),
         stacked: z.number().int().min(1).max(4).optional(),
+        secondSignal: z.boolean().optional(),
+        elimination: z.boolean().optional(),
+        suspectFirst: z.boolean().optional(),
       })
       .optional(),
     mode: z.enum(["shadow", "live"]),
@@ -140,6 +143,8 @@ const ConfigSchema = z
     snapshotConcurrency: z.number().int().min(1).max(10).optional(),
     // optional: with a candidate in flight, read every labeled PR or only the batch's
     inFlightSnapshot: z.enum(["full", "batch"]).optional(),
+    // optional: confirm a conflict GitHub reports with git merge-tree (merge-ff only)
+    localConflictCheck: z.boolean().optional(),
   })
   .refine((c) => c.label !== c.protectedApprovalLabel)
   .refine(
@@ -543,6 +548,7 @@ test("acceptance mirrors the Mergify merge_conditions of .mergify.yml", () => {
     "i18n Validation (all languages)",
     "SonarQube",
     "PR Coverage Comment",
+    "Impacted unit tests (TIA shadow)",
   ]);
   assert.equal(raw.checksTimeoutMinutes, 240);
 });
@@ -850,6 +856,13 @@ const MUTATIONS = {
   "parallel without prefixes": (c) => (c.parallel = {}),
   "parallel with an unknown key": (c) => (c.parallel = { prefixes: 2, stack: 2 }),
   "parallel not an object": (c) => (c.parallel = 3),
+  "valid: parallel secondSignal on": (c) => (c.parallel = { prefixes: 3, secondSignal: true }),
+  "valid: parallel secondSignal off": (c) => (c.parallel = { prefixes: 3, secondSignal: false }),
+  "parallel secondSignal not a boolean": (c) => (c.parallel = { prefixes: 3, secondSignal: "yes" }),
+  "valid: parallel elimination on": (c) => (c.parallel = { prefixes: 3, elimination: true }),
+  "valid: parallel suspectFirst on": (c) => (c.parallel = { prefixes: 3, suspectFirst: true }),
+  "parallel elimination not a boolean": (c) => (c.parallel = { prefixes: 3, elimination: 1 }),
+  "parallel suspectFirst not a boolean": (c) => (c.parallel = { prefixes: 3, suspectFirst: "on" }),
   "valid: zero wait and zero retries": (c) => {
     c.batch.maxWaitMinutes = 0;
     c.infraRetries = 0;

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { formatTokenHeadline } from "@omniroute/open-sse/config/freeModelCatalog";
 import { formatCuratedDate } from "@/app/(dashboard)/dashboard/usage/components/FreeBudgetCard";
@@ -13,10 +13,19 @@ function PromotionTotal({
   extra: number;
   children: ReactNode;
 }) {
+  const labelId = useId();
+  const extraShare = Math.round((extra / (base + extra)) * 100);
   return (
     <div className="w-fit max-w-full space-y-1 rounded-md border border-primary/30 bg-primary/10 px-2 py-1 text-text-main">
-      <p>{children}</p>
-      <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-primary/20">
+      <p id={labelId}>{children}</p>
+      <div
+        role="meter"
+        aria-labelledby={labelId}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={extraShare}
+        className="h-1.5 overflow-hidden rounded-full bg-primary/20"
+      >
         <div
           className="ms-auto h-full min-w-[2px] bg-primary"
           style={{ width: `${(extra / (base + extra)) * 100}%` }}

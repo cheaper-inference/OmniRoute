@@ -50,6 +50,8 @@ Publisher_ → GitHub: owner `diegosouzapw`, repo `OmniRoute`, workflow `npm-pub
 (environment: none). Until that exists, the automatic step fails with `ENEEDAUTH`:
 re-dispatch with `publish_mode=staged` (below) or `direct`.
 
+Dispatch `npm-publish.yml` on the candidate ref with `dry_run=true` to validate its tarball and install matrix without publishing. The run summary records the SHA-256.
+
 ### Staged publishing (on request — `publish_mode=staged`)
 
 The npm-publish workflow no longer publishes directly: it boots the packed tarball
