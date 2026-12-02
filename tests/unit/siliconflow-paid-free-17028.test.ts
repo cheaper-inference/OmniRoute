@@ -47,14 +47,15 @@ describe("#17028 SiliconFlow pay-as-you-go model protection", () => {
     // 466 → 507: E1a adds sourced recurring quotas for seven existing providers.
     // Added identities: Zylo 10 + Requesty 5 + Routeway 7 + Twigpine 1 + Onomeo 4 + DGrid 1 + Naga 13.
     // Seven new recurring pools: 25 → 32.
+    // #19940 adds five Gemini model IDs to the existing Gemini pool (507 → 512).
     // Pin identities as well as the total so unrelated replacement is visible.
     const identities = FREE_MODEL_BUDGETS.map((row) => `${row.provider}/${row.modelId}`).sort();
-    assert.equal(new Set(identities).size, 507);
+    assert.equal(new Set(identities).size, 512);
     assert.equal(
       createHash("sha256").update(identities.join("\n")).digest("hex"),
-      "aeed77d4f37d17141190be25c986cbd5d7f1883ef68b430697fdb9c956d5df82"
+      "aedd4f61fae8c9304b850b460bc5b233de96dd0e754cdb01b824072446696024"
     );
-    assert.equal(totals.modelCount, 507);
+    assert.equal(totals.modelCount, 512);
     // #19385 preserves UncloseAI's retired row for history and removes its live keyless pool.
     assert.equal(totals.poolCount, 32);
     assert.equal(totals.uncappedProviders.includes("siliconflow"), false);
