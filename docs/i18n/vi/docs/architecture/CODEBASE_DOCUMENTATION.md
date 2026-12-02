@@ -509,7 +509,7 @@ adapter fetch/TTS, handler cho các điểm khác biệt). Các executor bao g�
 `claudeIdentity.ts` (helper identity dùng chung) và `index.ts` (registry).
 
 > Lưu ý: các provider không được liệt kê ở đây được phục vụ bởi `default.ts` bằng executor
-> tương thích OpenAI chung. Catalog provider đầy đủ (394 provider) nằm tại
+> tương thích OpenAI chung. Catalog provider đầy đủ (395 provider) nằm tại
 > `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`

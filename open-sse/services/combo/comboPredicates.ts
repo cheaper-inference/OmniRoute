@@ -95,6 +95,49 @@ export function isProviderCircuitOpenResult(
 }
 
 /**
+ * A later step that names the same model again is an intentional retry (best-of-N
+ * or A → B → A). It must still run after an earlier copy failed recoverably.
+ */
+export function isLaterDuplicateModelStep(
+  target: Pick<ResolvedComboTarget, "modelStr" | "executionKey">,
+  index: number,
+  orderedTargets: ReadonlyArray<Pick<ResolvedComboTarget, "modelStr" | "executionKey">>
+): boolean {
+  for (let earlier = 0; earlier < index; earlier += 1) {
+    const previous = orderedTargets[earlier];
+    if (previous.modelStr === target.modelStr && previous.executionKey !== target.executionKey) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function connectionAlreadyExhausted(
+  target: Pick<ResolvedComboTarget, "provider" | "connectionId">,
+  exhaustedConnections: ReadonlySet<string>
+): boolean {
+  if (!target.provider || !target.connectionId) return false;
+  return exhaustedConnections.has(`${target.provider}:${target.connectionId}`);
+}
+
+/**
+ * A repeated model still runs after an earlier copy exhausted the provider.
+ * The connection that already failed this request stays skipped.
+ */
+export function getRepeatAwareExhaustedSkipReason(
+  target: ResolvedComboTarget,
+  index: number,
+  orderedTargets: ReadonlyArray<Pick<ResolvedComboTarget, "modelStr" | "executionKey">>,
+  exhaustedProviders: ReadonlySet<string>,
+  exhaustedConnections: ReadonlySet<string>
+): string | null {
+  const reason = getExhaustedTargetSkipReason(target, exhaustedProviders, exhaustedConnections);
+  if (!reason || connectionAlreadyExhausted(target, exhaustedConnections)) return reason;
+  if (isLaterDuplicateModelStep(target, index, orderedTargets)) return null;
+  return reason;
+}
+
+/**
  * Skip reason for a combo target already known-exhausted THIS request, or null if it is not.
  *
  * De-duplicates the byte-identical #1731 / #1731v2 pre-dispatch skip checks that BOTH combo

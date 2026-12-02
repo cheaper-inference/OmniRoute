@@ -508,7 +508,7 @@ wasaidizi wa kila mtoa huduma (skimu za zana, adapta za fetch/TTS, vishughulikia
 `claudeIdentity.ts` (msaidizi wa utambulisho unaoshirikiwa) na `index.ts` (sajili).
 
 > Dokezo: watoa huduma ambao hawajaorodheshwa hapa huhudumiwa na `default.ts` kwa kutumia kitekelezaji cha jumla
-> kinachooana na OpenAI. Katalogi kamili ya watoa huduma (watoa huduma 394) iko katika
+> kinachooana na OpenAI. Katalogi kamili ya watoa huduma (watoa huduma 395) iko katika
 > `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
