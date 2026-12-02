@@ -783,7 +783,7 @@ Provider limits and eligibility change; check the provider before you rely on a 
 
 <table>
   <tr><th align="left">Platform</th><th align="left">Install</th><th align="left">Notes</th></tr>
-  <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS and Linux. Node.js <code>&gt;=22.22.2 &lt;23</code> or <code>&gt;=24 &lt;27</code></td></tr>
+  <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS and Linux. Node.js <code>&gt;=22.22.2 &lt;23</code> or <code>&gt;=24 &lt;27</code></td></tr>
   <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> and <code>linux/arm64</code>. Earlier images and the <code>next</code> channel stay on <code>diegosouzapw/omniroute</code></td></tr>
   <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> or Quadlet</td><td align="left">Ready-made units in <a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
   <tr><td align="left" nowrap><b>Headless server / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">API only, dashboard off. Hardened Compose bundle in <a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
@@ -791,7 +791,7 @@ Provider limits and eligibility change; check the provider before you rely on a 
   <tr><td align="left" nowrap><b>System tray from the CLI</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows and graphical Linux. Tray menu opens the dashboard and logs, toggles auto-start, stops the server</td></tr>
   <tr><td align="left" nowrap><b>macOS menu bar (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Community app. Supervises and auto-updates the server. Apple Silicon, macOS 13+. <a href="#omniroutetray">Details below</a></td></tr>
   <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">No root. Needs Node 22.x or 24.x+ and build tools for native modules. Disable battery optimization to keep it running</td></tr>
-  <tr><td align="left" nowrap><b>From source</b></td><td align="left" nowrap><code>npm install &amp;&amp; npm run dev</code></td><td align="left">Hack on it and contribute</td></tr>
+  <tr><td align="left" nowrap><b>From source</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">Hack on it and contribute</td></tr>
 </table>
 
 > [!NOTE]
@@ -1125,20 +1125,17 @@ Model:    auto            (routes among eligible connections — or choose provi
 > [!TIP]
 > **Install warnings.** `npm warn ERESOLVE` and peer-dependency warnings [are harmless](docs/guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated).
 >
-> **npm 11 or later** may block package lifecycle scripts unless they are allowed. OmniRoute's `postinstall` (`node scripts/build/postinstall.mjs`) is required to prepare its native runtime files. Allow the packages named in npm's warning when installing globally. For the package set reported by OmniRoute 3.8.55:
+> **Install with lifecycle hooks blocked.**
 >
 > ```bash
-> npm install -g --allow-scripts=omniroute,keytar,onnxruntime-node,@parcel/watcher,@swc/core,protobufjs,esbuild omniroute
+> npm install -g --ignore-scripts --include=optional omniroute
+> omniroute
 > ```
 >
-> To reuse this allowlist for future global installs, configure it once, then install normally:
->
-> ```bash
-> npm config set allow-scripts=omniroute,keytar,onnxruntime-node,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-> npm install -g omniroute
-> ```
->
-> The dependency list can change between releases; if npm reports a different list, use the package names from that warning. Allowing a package permits its install scripts to run.
+> The npm consumer tree supplies the SQLite prebuild, the platform-specific wreq binding,
+> and the optional ONNX CPU runtime. If you already store CLI credentials in the
+> system keychain, run `omniroute runtime repair --keytar` to prepare that binding
+> explicitly. See [npm install troubleshooting](docs/guides/TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install).
 >
 > **Gemini Web and other web-cookie providers.** The npm package includes Playwright but not its Chromium binary. See the [Playwright Chromium setup](docs/guides/TROUBLESHOOTING.md#gemini-web-and-playwright-chromium) note before making the first web-provider request.
 
@@ -1273,22 +1270,12 @@ follow the [topology-specific data directory guidance](contrib/podman/README.md#
 📖 [Podman Guide](contrib/podman/README.md) — Compose builds, Podman Machine, and
 Linux/systemd Quadlet setup.
 
-**⚡ Faster / leaner install (skip the native build)**
+**Local development**
 
-The native SQLite engine (`better-sqlite3`) is an **optional** dependency, so a global
-install never blocks on compiling from source: it uses a prebuilt binary when one matches
-your platform/Node, and otherwise falls back transparently to a pure-JS engine
-(`node:sqlite` on Node 22+, else the bundled `sql.js` WASM) — no build tools required.
+Run `npm ci` and then `npm run setup:dev` in the source checkout. The setup command
+prepares the reviewed dev tooling, checks native dependencies, creates or updates
+`.env`, and installs the Husky hooks. Start the app with `npm run dev`.
 
-To skip the post-install **native warm-up** entirely (CI, headless, or slow machines).
-Note: this only skips the native SQLite warm-up step (`scripts/postinstall.mjs`); the
-binary-copy/repair hook (`scripts/build/postinstall.mjs`) still runs normally:
-
-```bash
-OMNIROUTE_SKIP_POSTINSTALL=1 npm install -g omniroute   # CI=1 also skips it
-```
-
-For the fastest installs prefer **pnpm** (content-addressed store + hard links — see above).
 For a dashboard-free, headless runtime use the Docker `base` profile (above) or the
 [Termux guide](docs/guides/TERMUX_GUIDE.md). The CLI and the web dashboard are served by the
 same process on one port, so there is no separate CLI-only package today.
