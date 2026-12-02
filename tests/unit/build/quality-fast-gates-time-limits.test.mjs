@@ -6,11 +6,10 @@
 // 360-minute default, and a stuck candidate costs the merge queue its whole checksTimeoutMinutes.
 //
 // Two guarantees are pinned here:
-//   1. the job has a `timeout-minutes` that leaves room for its longest legitimate run (a TIA
-//      subset that selects nearly the whole unit suite runs unsharded in this job: 92.5 min
-//      measured; the merge queue's base check runs its suite in the base-check-unit shards since
-//      2026-11-21, see quality-base-check-unit-shards.test.mjs) and stays below the queue's own
-//      per-candidate limit;
+//   1. the job has a `timeout-minutes` that leaves room for its longest legitimate run and stays
+//      below the queue's own per-candidate limit (the limit was sized for a TIA subset of nearly
+//      the whole unit suite, 92.5 min; that subset runs in the tia-shadow job since C4, and the
+//      limit stays until fast-gates is measured on omni-queue candidates);
 //   2. every `npm run` of the gates step goes through `run_gate` (a per-gate wall-clock limit,
 //      one retry after a timeout), and the step still counts failures the way it did: the step is
 //      EXECUTED with a fake npm and the limits shortened, not string-matched.
@@ -31,8 +30,8 @@ const job = workflow.jobs["fast-gates"];
 const GATES_STEP = "Quality gates (all, non-fail-fast)";
 const step = job.steps.find((s) => s.name === GATES_STEP);
 
-// The longest legitimate run of this job: a TIA subset of 6,014 test files on a pull request
-// (run 44909506327, 92.5 min, 2026-11-21). The base check no longer runs here.
+// The longest run the limit was sized for: a TIA subset of 6,014 test files on a pull request
+// (run 44909506327, 92.5 min, 2026-11-21), in this job until C4 moved it to tia-shadow.
 const LONGEST_RUN_MINUTES = 93;
 const FLOOR_MINUTES = 120;
 
@@ -61,7 +60,9 @@ test("every npm run of the gates step goes through run_gate", () => {
   assert.ok(step, `fast-gates: step "${GATES_STEP}"`);
   const lines = commandLines(step.run);
   const npmLines = lines.filter((line) => /\bnpm\b/.test(line));
-  assert.ok(npmLines.length >= 8, `the step's gate invocations (${npmLines.length})`);
+  // One call per loop (the plain gates, the new-code gates) and the TS7 ratchet (C7: the gates
+  // ci.yml also runs left this step, so there are no per-gate special cases any more).
+  assert.equal(npmLines.length, 3, `the step's gate invocations (${npmLines.length})`);
   for (const line of npmLines) {
     assert.match(line, /^run_gate npm run \S/, `not under run_gate: ${line}`);
   }
@@ -143,7 +144,6 @@ function runGatesStep(t, env) {
     env: {
       PATH: `${bin}:${process.env.PATH}`,
       PR_BASE_SHA: "0123456789abcdef0123456789abcdef01234567",
-      EXTERNAL_STATE_GATES: "",
       ...files,
       ...env,
     },
@@ -169,45 +169,46 @@ test("the gates step: green gates run once each, exit 0", (t) => {
 });
 
 test("the gates step: a gate that hangs once after its verdict is retried and passes", (t) => {
-  const res = runGatesStep(t, { FAKE_HANG: "check:cycles", FAKE_HANG_TIMES: "1" });
+  const res = runGatesStep(t, { FAKE_HANG: "check:test-runner-api", FAKE_HANG_TIMES: "1" });
   assert.equal(res.code, 0, res.stdout + res.stderr);
-  assert.equal(res.count("check:cycles"), 2);
+  assert.equal(res.count("check:test-runner-api"), 2);
   assert.match(res.stdout, /::warning::gate hit the 1s limit and was terminated \(exit 124\)/);
   assert.equal(res.pids.length, 1);
   assertNoLeftovers(res);
 });
 
 test("the gates step: a gate that hangs twice is a failed gate; later gates still run", (t) => {
-  const res = runGatesStep(t, { FAKE_HANG: "check:cycles", FAKE_HANG_TIMES: "2" });
+  const res = runGatesStep(t, { FAKE_HANG: "check:test-runner-api", FAKE_HANG_TIMES: "2" });
   assert.equal(res.code, 1);
-  assert.equal(res.count("check:cycles"), 2, "one retry, not more");
-  assert.match(res.stdout, /::error::1 gate\(s\) failed: cycles\n/);
-  // Non-fail-fast is preserved: the gates after cycles ran.
-  for (const later of ["check:boundary", "typecheck:core", "check:ts7-diagnostics-ratchet"]) {
+  assert.equal(res.count("check:test-runner-api"), 2, "one retry, not more");
+  assert.match(res.stdout, /::error::1 gate\(s\) failed: test-runner-api\n/);
+  // Non-fail-fast is preserved: the gates after the first one ran, in both loops and the TS7 call.
+  for (const later of ["check:pack-policy", "check:dead-code", "check:ts7-diagnostics-ratchet"]) {
     assert.equal(res.count(later), 1, later);
   }
   assertNoLeftovers(res);
 });
 
 test("the gates step: an ordinary red gate keeps its verdict and is not retried", (t) => {
-  const res = runGatesStep(t, { FAKE_FAIL: "check:deps", FAKE_FAIL_RC: "3" });
+  const res = runGatesStep(t, { FAKE_FAIL: "check:build-scope", FAKE_FAIL_RC: "3" });
   assert.equal(res.code, 1);
-  assert.equal(res.count("check:deps"), 1);
-  assert.match(res.stdout, /::error::1 gate\(s\) failed: deps\n/);
+  assert.equal(res.count("check:build-scope"), 1);
+  assert.match(res.stdout, /::error::1 gate\(s\) failed: build-scope\n/);
   assert.doesNotMatch(res.stdout, /::warning::gate hit/);
 });
 
-test("the gates step: a timed-out external-state gate stays advisory on a candidate only", (t) => {
+// C7: the OSV ratchet (the loop's one external-state gate) runs in ci.yml quality-extended only,
+// advisory on a candidate there. The loop keeps no advisory list: a timed-out gate fails on every
+// event, a candidate included, even with the old variable set.
+test("the gates step: a timed-out gate fails on a candidate too (no external-state list left)", (t) => {
+  assert.doesNotMatch(step.run, /EXTERNAL_STATE_GATES/);
+  assert.equal(step.env?.EXTERNAL_STATE_GATES, undefined);
   const onCandidate = runGatesStep(t, {
-    FAKE_HANG: "check:vuln-ratchet",
+    FAKE_HANG: "check:pack-policy",
     FAKE_HANG_TIMES: "2",
-    EXTERNAL_STATE_GATES: "vuln-ratchet",
+    EXTERNAL_STATE_GATES: "pack-policy",
   });
-  assert.equal(onCandidate.code, 0, onCandidate.stdout + onCandidate.stderr);
-  assert.match(onCandidate.stdout, /::warning::check:vuln-ratchet failed \(external state/);
+  assert.equal(onCandidate.code, 1, onCandidate.stdout + onCandidate.stderr);
+  assert.match(onCandidate.stdout, /::error::1 gate\(s\) failed: pack-policy\n/);
   assertNoLeftovers(onCandidate);
-  const elsewhere = runGatesStep(t, { FAKE_HANG: "check:vuln-ratchet", FAKE_HANG_TIMES: "2" });
-  assert.equal(elsewhere.code, 1);
-  assert.match(elsewhere.stdout, /::error::1 gate\(s\) failed: vuln-ratchet\n/);
-  assertNoLeftovers(elsewhere);
 });

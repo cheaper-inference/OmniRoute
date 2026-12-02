@@ -160,5 +160,5 @@ test("save reads PATCH validation details instead of a generic HTTP status", () 
   assert.match(src, /const busy = saving \|\| acting;/);
   assert.match(src, /disabled=\{busy\}/);
   assert.match(src, /disabled=\{busy \|\| !canStart\}/);
-  assert.match(src, /disabled=\{busy \|\| !running\}/);
+  assert.match(src, /disabled=\{busy \|\| !canStop\}/);
 });

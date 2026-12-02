@@ -17,7 +17,7 @@ import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
 import { DATA_DIR } from "@/lib/db/core";
 import { resolvePortPid } from "@/lib/services/portProbe";
-import { DEFAULT_HEADROOM_PORT, findHeadroomBinary } from "./detect";
+import { DEFAULT_HEADROOM_PORT, findHeadroomBinary, probeProxyRunning } from "./detect";
 import { readProxyIdentity, type ExecFileAsync } from "./proxyIdentity";
 
 const execFileAsync: ExecFileAsync = promisify(execFile);
@@ -34,10 +34,12 @@ type ManagedProxy = { pid: number; port: number } & ({ child: ChildProcess } | {
 let spawnedProxy: Extract<ManagedProxy, { child: ChildProcess }> | null = null;
 let lifecycleQueue = Promise.resolve();
 
-export interface StartResult {
-  pid: number;
-  alreadyRunning: boolean;
-}
+export type StartResult =
+  | { pid: number; alreadyRunning: boolean }
+  | { running: true; external: true; alreadyRunning: true };
+
+/** A healthy proxy at the configured URL that this process does not manage (base #42822c4b). */
+const EXTERNAL_PROXY: StartResult = { running: true, external: true, alreadyRunning: true };
 
 export interface StopResult {
   stopped: boolean;
@@ -131,17 +133,23 @@ function safePort(port = DEFAULT_HEADROOM_PORT): number {
   return Number.isInteger(port) && port > 0 && port <= 65535 ? port : DEFAULT_HEADROOM_PORT;
 }
 
-export function startHeadroomProxy(opts: { port?: number } = {}): Promise<StartResult> {
+export function startHeadroomProxy(
+  opts: { port?: number; url?: string } = {}
+): Promise<StartResult> {
   return withLifecycleLock(async () => {
-    const binary = findHeadroomBinary();
-    if (!binary) throw new HeadroomError("Headroom CLI not installed", "NOT_INSTALLED");
-
     const port = safePort(opts.port);
     const tracked = await trackedProxy();
     if (tracked?.port === port) return { pid: tracked.pid, alreadyRunning: true };
     if (tracked) {
       throw new HeadroomError(`Headroom is already managed on port ${tracked.port}`, "PORT_IN_USE");
     }
+
+    // A healthy proxy at the configured URL is reused without a CLI lookup or a spawn.
+    const healthUrl = opts.url ?? `http://localhost:${port}`;
+    if (await probeProxyRunning(healthUrl)) return EXTERNAL_PROXY;
+
+    const binary = findHeadroomBinary();
+    if (!binary) throw new HeadroomError("Headroom CLI not installed", "NOT_INSTALLED");
 
     const listenerPid = await resolvePortPid(port, LISTENER_LOOKUP_TIMEOUT_MS);
     if (listenerPid) {
@@ -151,7 +159,15 @@ export function startHeadroomProxy(opts: { port?: number } = {}): Promise<StartR
         throw new HeadroomError(`Headroom port ${port} is already in use`, "PORT_IN_USE");
       }
     }
-    return spawnProxy(binary, port);
+    try {
+      return await spawnProxy(binary, port);
+    } catch (error) {
+      // The spawned child may exit because another proxy won the port meanwhile.
+      if (error instanceof HeadroomError && error.code === "EARLY_EXIT") {
+        if (await probeProxyRunning(healthUrl)) return EXTERNAL_PROXY;
+      }
+      throw error;
+    }
   });
 }
 

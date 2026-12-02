@@ -30,7 +30,7 @@ export async function POST(): Promise<Response> {
     }
 
     const port = parsePortFromHeadroomUrl(url) ?? DEFAULT_HEADROOM_PORT;
-    const result = await startHeadroomProxy({ port });
+    const result = await startHeadroomProxy({ url, port });
     return Response.json({ success: true, ...result });
   } catch (error) {
     if (error instanceof HeadroomError && error.code === "NOT_INSTALLED") {
