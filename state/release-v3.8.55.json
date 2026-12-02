@@ -3,42 +3,34 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b181",
+    "batchId": "b182",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b181-a71c7ccc10d9",
-    "candidateSha": "a71c7ccc10d929c82a07dd52d6bd74f7c6c15e1b",
-    "baseSha": "dadaa94e0a75e3c5d53dd0f602f07f9fd3382f5c",
-    "treeSha": "9597c31ba446178d5cc5cb7d9e6cd3962197f334",
+    "candidateRef": "omni-queue/release-v3.8.55/b182-bc96ebf6891f",
+    "candidateSha": "bc96ebf6891f476e7452bad19a1e90d17879bc56",
+    "baseSha": "a71c7ccc10d929c82a07dd52d6bd74f7c6c15e1b",
+    "treeSha": "fa0ed57085187b97176d7303f3ea8610eda0326e",
     "prs": [
       {
-        "n": 21957,
-        "head": "cd1d493d4cdd332b6e711785db00a925a0181e33",
-        "title": "fix(docker): upgrade the Wolfi base packages before apk add in runtime-os",
+        "n": 21966,
+        "head": "2666209cc8c0be1f83e5b1b0f442d4716297e75b",
+        "title": "feat(merge-queue): optional confirmedRetryProof, off by default",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T21:32:36Z"
-      },
-      {
-        "n": 21769,
-        "head": "c3b9dc56656d96a50950b0a8a7216ff93016e7cd",
-        "title": "feat(providers): support Google Vertex AI through Application Default Credentials",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T21:32:50Z"
-      },
-      {
-        "n": 21763,
-        "head": "af83ebe8d884892eb7049dbfcea745516c4f1eb0",
-        "title": "feat(analytics): add a categorized context-token breakdown to compression analytics",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T21:33:44Z"
+        "labeledAt": "2026-12-02T21:47:58Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-02T21:47:12.701Z",
+    "stage": "testing",
+    "startedAt": "2026-12-02T22:11:31.581Z",
     "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "a71c7ccc10d929c82a07dd52d6bd74f7c6c15e1b",
+      "ref": "omni-queue/release-v3.8.55/b181-a71c7ccc10d9",
+      "status": "green",
+      "startedAt": "2026-12-02T21:47:12.701Z",
+      "signatures": []
+    },
     {
       "baseSha": "dadaa94e0a75e3c5d53dd0f602f07f9fd3382f5c",
       "ref": "omni-queue/release-v3.8.55/b180-dadaa94e0a75",
@@ -101,13 +93,6 @@
       "status": "green",
       "startedAt": "2026-12-02T13:11:06.970Z",
       "signatures": []
-    },
-    {
-      "baseSha": "fbeedfab0f374089ad9956ab4205faa20e034455",
-      "ref": "omni-queue/release-v3.8.55/b168-fbeedfab0f37",
-      "status": "green",
-      "startedAt": "2026-12-02T11:30:31.672Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -132,80 +117,15 @@
     }
   },
   "counters": {
-    "batchSeq": 181,
-    "ciRuns": 188,
-    "landedPrs": 291,
-    "landedBatches": 106,
+    "batchSeq": 182,
+    "ciRuns": 189,
+    "landedPrs": 294,
+    "landedBatches": 107,
     "redBatches": 39,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-11-30T08:29:21.775Z",
-      "type": "batch-started",
-      "batchId": "b130",
-      "prs": [
-        21144,
-        20734,
-        21685,
-        21610,
-        20885,
-        21696,
-        21700,
-        21653
-      ],
-      "sha": "c56f2088ce1e949f26003cd5f34b1da75047a896",
-      "detail": "bisect of b127: 8 PR(s) on 75aa1ba3a76e; prefix 8 of 10 (parallel round)",
-      "labeledAt": {
-        "20734": "2026-11-29T14:16:36Z",
-        "20885": "2026-11-29T18:13:36Z",
-        "21144": "2026-11-29T14:16:32Z",
-        "21610": "2026-11-29T17:30:56Z",
-        "21653": "2026-11-29T23:13:47Z",
-        "21685": "2026-11-29T17:30:51Z",
-        "21696": "2026-11-29T19:17:42Z",
-        "21700": "2026-11-29T19:21:01Z"
-      },
-      "kind": "segment",
-      "root": "b127",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46381917416"
-    },
-    {
-      "at": "2026-11-30T08:29:21.775Z",
-      "type": "bisect-split",
-      "batchId": "b128",
-      "prs": [
-        21144,
-        20734,
-        21685,
-        21610,
-        20885,
-        21696,
-        21700,
-        21653,
-        21689,
-        21201
-      ],
-      "sha": "75aa1ba3a76e66d6f70f52142c4aa7626cdb4ac2",
-      "detail": "round of 3 prefixes of 10 PRs (3, 5, 8), all on 75aa1ba3a76e",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46381917416"
-    },
-    {
-      "at": "2026-11-30T08:39:53.538Z",
-      "type": "checks-red",
-      "batchId": "b129",
-      "prs": [
-        21144,
-        20734,
-        21685,
-        21610,
-        20885
-      ],
-      "sha": "e94c58d7ffba1b8ec2d6334c4cc6310ce00f05ae",
-      "detail": "prefix 5 of 10 (parallel round); failed: Lint",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46383581390"
-    },
     {
       "at": "2026-11-30T08:39:56.182Z",
       "type": "checks-red",
@@ -3225,12 +3145,49 @@
       ],
       "sha": "a71c7ccc10d929c82a07dd52d6bd74f7c6c15e1b",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46982120149"
+    },
+    {
+      "at": "2026-12-02T22:10:52.849Z",
+      "type": "land-blessed",
+      "batchId": "b181",
+      "prs": [
+        21957,
+        21769,
+        21763
+      ],
+      "sha": "a71c7ccc10d929c82a07dd52d6bd74f7c6c15e1b",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46982120149"
+    },
+    {
+      "at": "2026-12-02T22:10:57.802Z",
+      "type": "landed",
+      "batchId": "b181",
+      "prs": [
+        21957,
+        21769,
+        21763
+      ],
+      "sha": "a71c7ccc10d929c82a07dd52d6bd74f7c6c15e1b",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46982120149"
+    },
+    {
+      "at": "2026-12-02T22:11:36.578Z",
+      "type": "batch-started",
+      "batchId": "b182",
+      "prs": [
+        21966
+      ],
+      "sha": "bc96ebf6891f476e7452bad19a1e90d17879bc56",
+      "detail": "1 PR(s) on a71c7ccc10d9; window 9",
+      "labeledAt": {
+        "21966": "2026-12-02T21:47:58Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46982120149"
     }
   ],
-  "updatedAt": "2026-12-02T22:10:48.795Z",
-  "batchWindow": 9,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-02T22:10:48.795Z"
-  }
+  "updatedAt": "2026-12-02T22:11:38.941Z",
+  "batchWindow": 9
 }
