@@ -13,7 +13,8 @@
     "cancelled": "Törölve.",
     "jsonOpt": "JSON formátumú kimenet",
     "yesOpt": "Megerősítés kihagyása",
-    "positiveIntegerRequired": "A limitnek pozitív egész számnak kell lennie."
+    "positiveIntegerRequired": "A limitnek pozitív egész számnak kell lennie.",
+    "starHint": "★ OmniRoute ingyenes. Ha segített, egy csillag segít másoknak megtalálni: {url}"
   },
   "setup": {
     "title": "OmniRoute beállítása",

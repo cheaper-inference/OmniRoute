@@ -13,7 +13,8 @@
     "cancelled": "Չեղարկված է։",
     "jsonOpt": "Արտածել JSON ձևաչափով",
     "yesOpt": "Բաց թողնել հաստատման հարցումը",
-    "positiveIntegerRequired": "Սահմանը պետք է լինի դրական ամբողջ թիվ։"
+    "positiveIntegerRequired": "Սահմանը պետք է լինի դրական ամբողջ թիվ։",
+    "starHint": "★ OmniRoute անվճար է: Եթե դա օգնեց, աստղն օգնում է ուրիշներին գտնել այն. {url}"
   },
   "setup": {
     "title": "OmniRoute-ի կարգավորում",

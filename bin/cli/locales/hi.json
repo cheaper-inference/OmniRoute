@@ -13,7 +13,8 @@
     "cancelled": "रद्द किया गया।",
     "jsonOpt": "JSON के रूप में आउटपुट",
     "yesOpt": "पुष्टि छोड़ें",
-    "positiveIntegerRequired": "सीमा एक धनात्मक पूर्णांक होनी चाहिए."
+    "positiveIntegerRequired": "सीमा एक धनात्मक पूर्णांक होनी चाहिए.",
+    "starHint": "★ OmniRoute मुफ़्त है। यदि इससे मदद मिली, तो एक सितारा दूसरों को इसे ढूंढने में मदद करता है: {url}"
   },
   "setup": {
     "title": "OmniRoute सेटअप",

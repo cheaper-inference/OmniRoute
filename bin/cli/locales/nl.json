@@ -13,7 +13,8 @@
     "cancelled": "Geannuleerd.",
     "jsonOpt": "Uitvoer als JSON",
     "yesOpt": "Bevestiging overslaan",
-    "positiveIntegerRequired": "Limiet moet een positief geheel getal zijn."
+    "positiveIntegerRequired": "Limiet moet een positief geheel getal zijn.",
+    "starHint": "★ OmniRoute is gratis. Als het hielp, helpt een ster anderen het te vinden: {url}"
   },
   "setup": {
     "title": "OmniRoute-installatie",

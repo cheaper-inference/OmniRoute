@@ -52,6 +52,10 @@ import { isManagedBase } from "./config.mjs";
  * @property {string[]} labels
  * @property {boolean|null} mergeable   GitHub `mergeable` (null = not computed yet)
  * @property {string} mergeableState    GitHub `mergeable_state`
+ * @property {"clean"|"conflict"|"error"} [localMerge]  the tick's own check of a conflict GitHub
+ *                                      reports (config.localConflictCheck, conflictReason): git
+ *                                      merge-tree of the base tip and the head; absent = not
+ *                                      checked, GitHub's word decides
  * @property {string[]} files           changed paths, including previous names of renames
  * @property {boolean} [filesComplete]  false = GitHub listed fewer files than the PR changes
  *                                      (3,000-file cap): treated as a protected surface
@@ -484,7 +488,11 @@ export function prGatesReason(pr, ctx) {
   };
 }
 
-function prInFlight(state, n) {
+/**
+ * True when PR `n` is part of what the state has in flight: the candidate, its bisection
+ * segments, a parallel round, a link of a stacked chain or a red batch waiting for its base check.
+ */
+export function prInFlight(state, n) {
   const has = (list) => Array.isArray(list) && list.some((p) => p?.n === n);
   const segments = (bisect) => Array.isArray(bisect?.segments) && bisect.segments.some(has);
   // a parallel round's set (tick startRound) and the links of a chain (tick extendStack)
@@ -498,10 +506,32 @@ function prInFlight(state, n) {
   return has(f.pendingRed?.prs);
 }
 
-/** Why this head is still parked, if it cannot use its one retry. */
+/**
+ * state.parked reason of a PR the landing protected check refused (tick refuseProtectedAtLanding):
+ * such a park waits for protectedApprovalLabel on the PR's head, not for the base (parkedReason).
+ */
+export const PROTECTED_LANDING_PARK_REASON = "protected-surface-at-landing";
+
+/**
+ * Why this head is still parked, if it cannot use its one retry. A park with
+ * PROTECTED_LANDING_PARK_REASON has no retry: it holds until protectedApprovalLabel is valid on
+ * this head (approvalFor "protected"). A new head clears every park.
+ */
 export function parkedReason(pr, ctx) {
   const entry = ctx.state?.parked?.[String(pr.number)];
   if (!entry || entry.head !== pr.headSha) return null;
+  if (entry.reason === PROTECTED_LANDING_PARK_REASON) {
+    // Refused at landing for a protected surface GitHub's file list did not show: a re-batch
+    // without the approval would only be refused again after an innocent batch's CI. It stays
+    // out, whatever the base and the retry, until protectedApprovalLabel is valid on this head.
+    const label = ctx.config.protectedApprovalLabel;
+    const approved = hasLabel(pr.labels, label) && approvalFor(pr, ctx, "protected").valid;
+    if (approved) return null;
+    return {
+      code: "parked",
+      detail: `protected surface at landing: waits for ${label} on head ${head12(pr.headSha)}`,
+    };
+  }
   if (entry.retried) return { code: "parked", detail: "until the head changes" };
   if (ctx.baseSha && ctx.baseSha !== entry.baseSha) return null;
   return { code: "parked", detail: `${entry.reason}; will retry once when the base moves` };
@@ -538,10 +568,66 @@ export function protectedSurfaceFiles(pr, config) {
 }
 
 /**
+ * The landing-time protected check (config.landingProtectedCheck, tick landOrWouldLand): `paths`
+ * are what the PR's merge commit changes in the candidate about to land (land.landingChangedPaths),
+ * `pr` its snapshot read right before landing (revalidate: open, at the tested head). Null when no
+ * path is protected or when `protectedApprovalLabel` is on the PR with a valid protected approval
+ * on its current head (approvalFor "protected", the same binding evaluateEligibility applies);
+ * otherwise the protected paths, the config globs they match and why the approval does not hold.
+ * Never performs I/O.
+ * @param {PrSnapshot} pr
+ * @param {string[]} paths
+ * @param {{config: QueueConfig, now: string}} ctx
+ * @returns {{paths: string[], globs: string[], why: string}|null}
+ */
+export function protectedAtLanding(pr, paths, ctx) {
+  const { config } = ctx;
+  const hits = (paths ?? []).filter((p) => isProtectedFile(p, config.protectedPaths));
+  if (!hits.length) return null;
+  const hasProtected = hasLabel(pr.labels, config.protectedApprovalLabel);
+  const approval = hasProtected ? approvalFor(pr, ctx, "protected") : null;
+  if (approval?.valid) return null;
+  return {
+    paths: hits,
+    globs: config.protectedPaths.filter((g) => hits.some((p) => isProtectedFile(p, [g]))),
+    why: hasProtected ? (approval.detail ?? approval.reason) : "label absent",
+  };
+}
+
+/**
+ * The conflict rule of evaluateEligibility, or null when the PR is not conflicting:
+ *  - GitHub reports no conflict (mergeable true or not computed yet, mergeable_state not dirty):
+ *    null;
+ *  - it does, and the tick's own merge of the base tip and the head (pr.localMerge, set only
+ *    with config.localConflictCheck) is clean: null. GitHub's mergeability is computed against
+ *    one merge base, and a head with several (a criss-cross of merge trains that merged the
+ *    tip and one another) reads as dirty while git merges it cleanly;
+ *  - the local check could not run (pr.localMerge "error"): "conflict-unconfirmed", no action
+ *    (the label stays, the PR waits for the next tick's check);
+ *  - otherwise (confirmed, or not checked): "conflicting", and the PR leaves the queue
+ *    (dequeue: comment + label removal), as before localConflictCheck existed.
+ * @param {PrSnapshot} pr
+ * @returns {{code: "conflicting"|"conflict-unconfirmed", detail: string, dequeue: boolean}|null}
+ */
+export function conflictReason(pr) {
+  if (pr.mergeable !== false && pr.mergeableState !== "dirty") return null;
+  if (pr.localMerge === "clean") return null;
+  if (pr.localMerge === "error") {
+    return {
+      code: "conflict-unconfirmed",
+      detail: `GitHub reports a conflict with ${pr.baseRef}; the local merge check did not run`,
+      dequeue: false,
+    };
+  }
+  return { code: "conflicting", detail: `PR conflicts with ${pr.baseRef}`, dequeue: true };
+}
+
+/**
  * All §3.3 rules. Never performs I/O; returns the side effects as `actions`:
  *  - label by a non-approver → comment once (key "not-approver"), label kept, ineligible;
  *  - head changed after the label → comment + removeLabel;
- *  - conflicting (mergeable === false) → comment + removeLabel;
+ *  - conflicting (mergeable === false, conflictReason) → comment + removeLabel; a conflict whose
+ *    local check could not run (conflict-unconfirmed) → ineligible, no action;
  *  - approval/protected approval missing on the current head → comment once (key includes head12);
  *  - a gate of config.prChecksRequired not green on the head (pr.prChecks) → pr-checks-not-green,
  *    no action at all (label kept, no comment): the PR waits until its gates turn green. Only
@@ -691,8 +777,9 @@ export function evaluateEligibility(pr, ctx) {
     }
   }
 
-  if (pr.mergeable === false || pr.mergeableState === "dirty") {
-    reason("conflicting", `PR conflicts with ${pr.baseRef}`);
+  const conflict = conflictReason(pr);
+  if (conflict) reason(conflict.code, conflict.detail);
+  if (conflict?.dequeue) {
     comment(
       `conflict:${h12}`,
       `This PR conflicts with \`${pr.baseRef}\`, so it was removed from omni-queue. Resolve the ` +
@@ -759,8 +846,10 @@ const APPROVER_WAIT_CODES = Object.freeze(["label-not-by-approver", "protected-a
  *    evaluateEligibility stays silent about);
  *  - pr-checks-not-green: the author when a gate of config.prChecksRequired failed on the head;
  *    nobody while it is only pending or has not reported yet;
- *  - parked: the author once the head had its one retry (it stays out until the head changes);
- *    nobody before that (the retry comes when the base moves);
+ *  - parked: an approver when the landing protected check parked it (it waits for
+ *    protectedApprovalLabel on its head); otherwise the author once the head had its one retry
+ *    (it stays out until the head changes), nobody before that (the retry comes when the base
+ *    moves);
  *  - the codes of REASON_ACTOR; anything else (approval-missing, in-flight, shadow-processed, a
  *    code this version does not know): nobody.
  */
@@ -778,7 +867,11 @@ function reasonActor(code, pr, ctx) {
     );
     return failed ? "author" : null;
   }
-  if (code === "parked") return ctx.state?.parked?.[String(pr.number)]?.retried ? "author" : null;
+  if (code === "parked") {
+    const entry = ctx.state?.parked?.[String(pr.number)];
+    if (entry?.reason === PROTECTED_LANDING_PARK_REASON) return "approver";
+    return entry?.retried ? "author" : null;
+  }
   return REASON_ACTOR[code] ?? null;
 }
 

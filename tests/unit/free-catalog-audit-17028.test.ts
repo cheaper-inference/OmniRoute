@@ -55,7 +55,6 @@ test("#17028 exact free offers have evidence while regional and account gaps rem
     "agnes/agnes-3.0-flash",
     "gemini/gemini-2.5-flash",
     "gemini/gemini-2.5-flash-lite",
-    "glm-cn/glm-4.5-flash",
     // https://router.requesty.ai/v1/models (2026-11-27): the two prior ids are retired.
     "requesty/google/gemma-4-31b-it",
     "requesty/nvidia/nemotron-3.5-lightning-30b-a3b",
@@ -66,7 +65,13 @@ test("#17028 exact free offers have evidence while regional and account gaps rem
     assert.ok(evidence.has(key), key);
     assert.equal(policy.debt.includes(key), false, key);
   }
-  for (const key of ["requesty/mistral/leanstral-1-5", "requesty/nvidia/nemotron-3-nano-30b-a3b"]) {
+  // https://docs.bigmodel.cn/cn/coding-plan/overview.md (2026-11-27): glm-4.5-flash left the
+  // GLM China free offer (plan 05, W03), so its row and evidence record are gone.
+  for (const key of [
+    "requesty/mistral/leanstral-1-5",
+    "requesty/nvidia/nemotron-3-nano-30b-a3b",
+    "glm-cn/glm-4.5-flash",
+  ]) {
     assert.equal(evidence.has(key), false, key);
     assert.equal(policy.debt.includes(key), false, key);
   }

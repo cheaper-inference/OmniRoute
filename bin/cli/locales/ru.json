@@ -13,7 +13,8 @@
     "cancelled": "Отменено.",
     "jsonOpt": "Вывод в формате JSON",
     "yesOpt": "Пропустить подтверждение",
-    "positiveIntegerRequired": "Лимит должен быть положительным целым числом."
+    "positiveIntegerRequired": "Лимит должен быть положительным целым числом.",
+    "starHint": "★ OmniRoute бесплатен. Если помогло, звездочка поможет другим найти его: {url}"
   },
   "setup": {
     "title": "Настройка OmniRoute",
