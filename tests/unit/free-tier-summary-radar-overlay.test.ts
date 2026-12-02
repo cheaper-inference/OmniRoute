@@ -251,9 +251,12 @@ test("rate-only overlay entries preserve shared signup credits in the summary", 
   assert.equal(baseline.catalogSource, "baseline");
 
   const payload = feedPayload("community");
+  // Plan 05 W03 (2026-11-27) ended DeepInfra's signup credit ("To get started, add a card or
+  // pre-pay." https://deepinfra.com/pricing), so the shared-credit fixture now uses Scaleway's
+  // live one-time pool ("Every new customer gets 1,000,000 free tokens").
   const credits = FREE_MODEL_BUDGETS.filter(
     (entry) =>
-      entry.poolKey === "deepinfra" &&
+      entry.poolKey === "scaleway" &&
       entry.freeType === "one-time-initial" &&
       entry.creditTokens > 0
   ).slice(0, 2);
@@ -276,7 +279,7 @@ test("rate-only overlay entries preserve shared signup credits in the summary", 
     payload: JSON.stringify({
       ...payload,
       schemaVersion: 2,
-      providers: [{ id: "deepinfra", name: "DeepInfra" }],
+      providers: [{ id: "scaleway", name: "Scaleway" }],
       models,
       counts: { providers: 1, models: models.length },
       totals: { dedupedTokensPerMonth: 0, modelCount: models.length, poolCount: 0 },
