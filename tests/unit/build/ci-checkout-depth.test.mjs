@@ -125,10 +125,11 @@ const TABLE = {
           "complexity-ratchets / dead-code list changed files with <merge-base>...HEAD",
       },
     },
-    "base-check-unit": {
+    "tia-shadow": {
       depth: 0,
       history: {
-        "npm run test:unit:ci:shard": "the whole unit suite of a base check (not audited in C8)",
+        'git fetch --no-tags origin "$GITHUB_BASE_REF" || true':
+          "pull requests only: the TIA selector diffs against the merge base with origin/<base>",
       },
     },
     "merge-integrity": {
