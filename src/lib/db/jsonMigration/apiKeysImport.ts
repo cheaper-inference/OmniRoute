@@ -127,6 +127,9 @@ export class ReservedSystemApiKeyImportError extends Error {
   }
 }
 
+// A database trigger can abort with this message to reserve an API key ID.
+export const RESERVED_API_KEY_ID_ABORT_MESSAGE = "Reserved system API key ID";
+
 export function importApiKeyRecord(db: SqliteAdapter, columns: string[], apiKey: JsonRecord) {
   if (isReservedSystemApiKeyImport(db, apiKey)) throw new ReservedSystemApiKeyImportError();
   const existing = selectExistingRow(db, "api_keys", apiKey.id);
@@ -134,5 +137,12 @@ export function importApiKeyRecord(db: SqliteAdapter, columns: string[], apiKey:
   applyModelAccess(values, apiKey, existing);
   if (existing) applyStricterLifecycle(values, existing);
   else applyNewKeyDefaults(values, columns);
-  upsertColumns(db, "api_keys", values, existing !== undefined);
+  try {
+    upsertColumns(db, "api_keys", values, existing !== undefined);
+  } catch (error) {
+    if (error instanceof Error && error.message === RESERVED_API_KEY_ID_ABORT_MESSAGE) {
+      throw new ReservedSystemApiKeyImportError();
+    }
+    throw error;
+  }
 }
