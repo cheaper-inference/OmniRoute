@@ -372,6 +372,10 @@ jobs:
       # the full history (fetch-depth: 0) the shallow test-unit checkout lacks. ~70 s.
       - run: npm run check:generated-artifacts
         if: ${{ !cancelled() }}
+      # One file per feature flag (src/shared/constants/featureFlags/<KEY>.ts): the committed
+      # index must be what `npm run gen:feature-flags` writes from those files. A few ms.
+      - run: npm run check:feature-flags-index
+        if: ${{ !cancelled() }}
       # WS1.7 (v3.8.49 plan): Dockerfile lint (hadolint, pinned by digest).
       # failure-threshold=error keeps the 5 pre-existing warnings (DL3008/DL3003/
       # DL3016 version pinning / WORKDIR) visible without blocking; any ERROR fails.

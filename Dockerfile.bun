@@ -122,7 +122,7 @@ ENV OMNIROUTE_MEMORY_MB=1024
 # published Bun tag (`-bun` / `-web-bun`) passes no `--env-file .env`, so without
 # this default the anonymous /v1 LLM proxy would be both keyless AND
 # world-reachable. This does NOT change the npm/CLI local-dev default
-# (`REQUIRE_API_KEY` stays `"false"` in featureFlagDefinitions.ts) — only the
+# (`REQUIRE_API_KEY` stays `"false"` in featureFlags/REQUIRE_API_KEY.ts) — only the
 # shipped deployment artifact's posture. Compose paths are unaffected: they load
 # the operator's own `.env` (env_file:), which overrides this ENV, and already
 # bind loopback-only by default (#12568). runner-web inherits this stage, so both

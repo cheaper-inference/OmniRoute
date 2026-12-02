@@ -123,7 +123,7 @@ That inline variable uses POSIX shell syntax. On Docker or under another process
 ### Security settings
 
 - `REQUIRE_API_KEY=true`: API-key enforcement on the client API routes is **off by default**
-  (`src/shared/constants/featureFlagDefinitions.ts`), so turn it on first. A feature flag saved in
+  (`src/shared/constants/featureFlags/REQUIRE_API_KEY.ts`), so turn it on first. A feature flag saved in
   the database takes precedence over the environment variable (`resolveFeatureFlag()` in
   `src/shared/utils/featureFlags.ts`), so on an existing data volume check the saved value too:
   `GET /api/settings/feature-flags` is available with the dashboard off.

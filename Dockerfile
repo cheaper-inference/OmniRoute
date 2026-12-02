@@ -314,7 +314,7 @@ RUN mkdir -p /app/data /run/codex-appserver /home/node/.codex \
 # one-liners) does not pass `--env-file .env`, so without this default the
 # anonymous /v1 LLM proxy would be both keyless AND world-reachable on the
 # published container. This does NOT change the npm/CLI local-dev default
-# (`REQUIRE_API_KEY` stays `"false"` in featureFlagDefinitions.ts) — only the
+# (`REQUIRE_API_KEY` stays `"false"` in featureFlags/REQUIRE_API_KEY.ts) — only the
 # shipped deployment artifact's posture. docker-compose.yml is unaffected: it
 # loads the operator's own `.env` (env_file:) which overrides this ENV, and
 # already binds loopback-only by default (#12568). Override with
