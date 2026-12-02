@@ -40,6 +40,18 @@
       ],
       "steps": 1,
       "hang": false
+    },
+    "rerun": {
+      "ref": "omni-queue/release-v3.8.55/b171-ccd17e4b991a",
+      "requestedAt": "2026-12-02T13:50:32.423Z",
+      "afterMs": 1796219403000,
+      "runIds": [
+        46892509701
+      ],
+      "jobs": [
+        "Gate / CI",
+        "Unit Tests (7/16)"
+      ]
     }
   },
   "baseChecks": [
@@ -140,32 +152,11 @@
     "ciRuns": 178,
     "landedPrs": 264,
     "landedBatches": 98,
-    "redBatches": 36,
+    "redBatches": 37,
     "bisections": 11,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-11-30T05:04:37.913Z",
-      "type": "checks-green",
-      "batchId": "b117",
-      "prs": [
-        21747
-      ],
-      "sha": "7cc28cb541e2a7bbd22e8915a81a0e67ce6679f7",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46357165218"
-    },
-    {
-      "at": "2026-11-30T05:04:51.687Z",
-      "type": "land-blessed",
-      "batchId": "b117",
-      "prs": [
-        21747
-      ],
-      "sha": "7cc28cb541e2a7bbd22e8915a81a0e67ce6679f7",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46357165218"
-    },
     {
       "at": "2026-11-30T05:04:54.680Z",
       "type": "landed",
@@ -3255,8 +3246,41 @@
       "kind": "segment",
       "root": "b169",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46892331388"
+    },
+    {
+      "at": "2026-12-02T13:50:32.424Z",
+      "type": "checks-red",
+      "batchId": "b171",
+      "prs": [
+        21463
+      ],
+      "sha": "ccd17e4b991a90296609c49b6545f1d1bfa91ad4",
+      "detail": "Gate / CI, Unit Tests (7/16)",
+      "failedChecks": [
+        {
+          "name": "Gate / CI",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Unit Tests",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "requested",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46895762382"
+    },
+    {
+      "at": "2026-12-02T13:50:32.424Z",
+      "type": "flaky-rerun",
+      "batchId": "b171",
+      "prs": [
+        21463
+      ],
+      "sha": "ccd17e4b991a90296609c49b6545f1d1bfa91ad4",
+      "detail": "re-running the failed jobs of b171 once (Gate / CI, Unit Tests (7/16)) before dequeuing #21463",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46895762382"
     }
   ],
-  "updatedAt": "2026-12-02T13:32:17.410Z",
+  "updatedAt": "2026-12-02T13:50:45.076Z",
   "batchWindow": 9
 }
