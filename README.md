@@ -9,7 +9,7 @@
 
 **Created by [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Never stop coding. Every AI tool → 395 providers — 140+ with a free offer — through one endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity into FREE Claude / GPT / Gemini with auto-fallback. RTK + Caveman stacked compression saves 15–95% tokens (~89% avg) — never hit limits. 395 AI providers · 140+ with a free offer · 22 routing strategies · $0 to start. ~11.4B free tokens a month adding up every catalog row, ended offers included; ~90M a month counting each shared quota once."/>
+<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Never stop coding. Every AI tool → 395 providers — 140+ with a free offer — through one endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity into FREE Claude / GPT / Gemini with auto-fallback. RTK + Caveman stacked compression saves 15–95% tokens (~89% avg) — never hit limits. 395 AI providers · 140+ with a free offer · 22 routing strategies · $0 to start. ~11.4B free tokens a month adding up every catalog row, ended offers included; ~117M a month counting each shared quota once."/>
 
 </div>
 
@@ -27,15 +27,15 @@ Other catalogs charge from US$ 19 a year to US$ 49 for lifetime access to live d
 
 > **Bring your own provider accounts.** These are third-party free tiers, not a token grant from OmniRoute. Sign up, get credentials where a provider asks for them, and connect the ones you can use. Each provider sets its own limits, availability and terms.
 >
-> Stacking free tiers by hand means dozens of SDKs, dozens of rate limits and no clear idea of what you have left. OmniRoute keeps 213 catalog rows with free access and computes the real figure from 12 pools with a published quota, each shared pool counted once. Quotas that only open after a regional identity check (today, ModelScope) are shown apart, +~6M behind regional identity verification, and never added to the real figure. What is left shows up on the dashboard (`/dashboard/free-tiers`).
+> Stacking free tiers by hand means dozens of SDKs, dozens of rate limits and no clear idea of what you have left. OmniRoute keeps 252 catalog rows with free access and computes the real figure from 19 pools with a published quota, each shared pool counted once. Quotas that only open after a regional identity check (today, ModelScope) are shown apart, +~6M behind regional identity verification, and never added to the real figure. What is left shows up on the dashboard (`/dashboard/free-tiers`).
 
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute free-tier budget card. ~11.4B free tokens a month adding up every catalog row, ended offers included; ~90M a month counting each shared quota once. Up to ~153M in your first month with one-time signup credits. 12 pools with a published quota and 213 catalog rows with free access behind one endpoint, catalog audited 2026-11-23. The bar shows where the real figure comes from, one segment per pool. Signup credits and free providers without a token cap are listed apart and never added to it. Live used and remaining tokens on /dashboard/free-tiers."/>
+<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute free-tier budget card. ~11.4B free tokens a month adding up every catalog row, ended offers included; ~117M a month counting each shared quota once. Up to ~181M in your first month with one-time signup credits. 19 pools with a published quota and 252 catalog rows with free access behind one endpoint, catalog audited 2026-11-27. The bar shows where the real figure comes from, one segment per pool. Signup credits and free providers without a token cap are listed apart and never added to it. Live used and remaining tokens on /dashboard/free-tiers."/>
 
-<sub>\* Sum of every row in the catalog, ended offers included, the way free-tier catalogs count. Counting each shared quota once, one account per provider reaches about ~90M a month today. [How we count →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+<sub>\* Sum of every row in the catalog, ended offers included, the way free-tier catalogs count. Counting each shared quota once, one account per provider reaches about ~117M a month today. [How we count →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
 
 > Animated summary of the live `/dashboard/free-tiers` page. How each figure is counted: **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**.
 >
-> <sub>Catalog last audited on 2026-11-23. The figures move both ways. A provider ends a free tier and the real number drops. A new one lands and it climbs. We publish what the catalog computes, never a rounded-up best case.</sub>
+> <sub>Catalog last audited on 2026-11-27. The figures move both ways. A provider ends a free tier and the real number drops. A new one lands and it climbs. We publish what the catalog computes, never a rounded-up best case.</sub>
 
 <br/>
 
@@ -223,7 +223,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # The Promise
 
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="The Promise — One endpoint and 395 providers. Automatic fallback keeps routing while another healthy target is available. Six pillars: resilient fallback across 395 providers · up to 95% token savings on eligible workloads · $0 to start with 140+ providers with a free offer and 39 recurring/keyless free-forever providers · 39 CLI/agent integrations through one config · OpenAI, Claude, Gemini and Responses API compatibility at /v1 · production controls including circuit breakers, TLS stealth, MCP 110 tools, A2A, memory, guardrails, evals and 65,000+ static test declarations across 9,500+ tracked test files."/>
+<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="The Promise — One endpoint and 395 providers. Automatic fallback keeps routing while another healthy target is available. Six pillars: resilient fallback across 395 providers · up to 95% token savings on eligible workloads · $0 to start with 140+ providers with a free offer and 44 recurring/keyless free-forever providers · 39 CLI/agent integrations through one config · OpenAI, Claude, Gemini and Responses API compatibility at /v1 · production controls including circuit breakers, TLS stealth, MCP 110 tools, A2A, memory, guardrails, evals and 65,000+ static test declarations across 9,500+ tracked test files."/>
 
 <br/>
 <br/>
@@ -684,11 +684,11 @@ deyin.ai and Zoo Code are not in the catalog or the CLI manifest. Configure them
 
 <a id="ai-providers"></a>
 
-## 395 AI Providers, 49 With Free Access
+## 395 AI Providers, 54 With Free Access
 
 Each number counts something different. None of them is added to another.
 
-<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="What each number counts. 395 registered providers. 140+ flagged with a free offer. 49 with free access: 43 with an API key, 5 without a key, 1 through a tool account and 0 through a web chat. 213 catalog rows with free access, 184 distinct free models, 40 recurring or keyless providers, and 12 pools with a published quota. ~11.4B free tokens a month adding up every catalog row, ended offers included; ~90M a month counting each shared quota once."/>
+<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="What each number counts. 395 registered providers. 140+ flagged with a free offer. 54 with free access: 48 with an API key, 5 without a key, 1 through a tool account and 0 through a web chat. 252 catalog rows with free access, 219 distinct free models, 40 recurring or keyless providers, and 19 pools with a published quota. ~11.4B free tokens a month adding up every catalog row, ended offers included; ~117M a month counting each shared quota once."/>
 
 <sub>Chat catalog: static model lists from 250 of the providers, 3,186 provider/model pairs, 1,539 distinct raw model IDs.</sub>
 
@@ -783,7 +783,7 @@ Provider limits and eligibility change; check the provider before you rely on a 
 
 <table>
   <tr><th align="left">Platform</th><th align="left">Install</th><th align="left">Notes</th></tr>
-  <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS and Linux. Node.js <code>&gt;=22.22.2 &lt;23</code> or <code>&gt;=24 &lt;27</code></td></tr>
+  <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS and Linux. Node.js <code>&gt;=22.22.2 &lt;23</code> or <code>&gt;=24 &lt;27</code></td></tr>
   <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> and <code>linux/arm64</code>. Earlier images and the <code>next</code> channel stay on <code>diegosouzapw/omniroute</code></td></tr>
   <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> or Quadlet</td><td align="left">Ready-made units in <a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
   <tr><td align="left" nowrap><b>Headless server / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">API only, dashboard off. Hardened Compose bundle in <a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
@@ -791,7 +791,7 @@ Provider limits and eligibility change; check the provider before you rely on a 
   <tr><td align="left" nowrap><b>System tray from the CLI</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows and graphical Linux. Tray menu opens the dashboard and logs, toggles auto-start, stops the server</td></tr>
   <tr><td align="left" nowrap><b>macOS menu bar (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Community app. Supervises and auto-updates the server. Apple Silicon, macOS 13+. <a href="#omniroutetray">Details below</a></td></tr>
   <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">No root. Needs Node 22.x or 24.x+ and build tools for native modules. Disable battery optimization to keep it running</td></tr>
-  <tr><td align="left" nowrap><b>From source</b></td><td align="left" nowrap><code>npm install &amp;&amp; npm run dev</code></td><td align="left">Hack on it and contribute</td></tr>
+  <tr><td align="left" nowrap><b>From source</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">Hack on it and contribute</td></tr>
 </table>
 
 > [!NOTE]
@@ -808,19 +808,19 @@ Provider limits and eligibility change; check the provider before you rely on a 
 
 ### Distribution snapshot
 
-Collected on 2026-11-29.
+Collected on 2026-12-02.
 
 | Measure                            |      Count | Scope                                                                                                |
 | ---------------------------------- | ---------: | ---------------------------------------------------------------------------------------------------- |
-| npm downloads, last 30 days        |   338,000+ | `omniroute`, the 30 days before the collection date                                                  |
-| Docker pulls, both images          | 2,172,000+ | `diegosouzapw/omniroute` and `cheaperinference/omniroute`, since February 2026                       |
-| All GitHub release asset downloads |   637,000+ | Installers plus update manifests, source archives, SBOMs and optional packs                          |
+| npm downloads, last 30 days        |   313,000+ | `omniroute`, the 30 days before the collection date                                                  |
+| Docker pulls, both images          | 2,233,000+ | `diegosouzapw/omniroute` and `cheaperinference/omniroute`, since February 2026                       |
+| All GitHub release asset downloads |   654,000+ | Installers plus update manifests, source archives, SBOMs and optional packs                          |
 | npm downloads since first publish  | 1,450,000+ | `omniroute`, 14 February – 15 November 2026                                                          |
 | Docker pulls, historical image     |  2,167,893 | `diegosouzapw/omniroute`, February – 29 November 2026                                                |
 | Docker pulls, organization image   |      7,906 | `cheaperinference/omniroute`, the official image, 16 – 29 November 2026                              |
 | Desktop installer downloads        |   201,000+ | Release assets ending in `.exe`, `.dmg`, `.AppImage` or `.deb`, 283 releases, as of 16 November 2026 |
-| OmniCopilot, VS Code Marketplace   |    49,000+ | Marketplace `install` statistic, as of 16 November 2026                                              |
-| OmniCopilot, Open VSX              |    18,900+ | Open VSX `downloadCount`, as of 16 November 2026                                                     |
+| OmniCopilot, VS Code Marketplace   |    54,400+ | Marketplace `install` statistic, as of 2 December 2026                                               |
+| OmniCopilot, Open VSX              |    23,800+ | Open VSX `downloadCount`, as of 2 December 2026                                                      |
 | OmniRouteTray DMG downloads        |     1,600+ | All `zoispag/omniroute-tray` releases, as of 16 November 2026                                        |
 
 <sub>The collector updates the first three rows daily, and each remaining row is a manual survey dated in its Scope cell. Downloads, installs and pulls are not unique users, and each row keeps its own scope, so the rows are not added together. Sources: npm downloads API, Docker Hub API, GitHub Releases API, Visual Studio Marketplace gallery API, Open VSX API. The badges above update live.</sub>
@@ -838,12 +838,12 @@ Collected on 2026-11-29.
 Install **OmniCopilot**, start your OmniRoute server (the extension defaults to `http://localhost:20128`), then open Copilot Chat → model picker → **Manage Models…** → **OmniRoute** and tick the models you want. In the editor you can also open the **Extensions** view, search **"OmniRoute"** and click **Install**.
 
 <table>
-  <tr><th align="left">Store</th><th align="left">Install</th><th align="left">Editors</th><th align="right">Snapshot, 16 Nov 2026</th></tr>
-  <tr><td align="left" nowrap><b>VS Code Marketplace</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">diegosouzapw.omnicopilot</a></td><td align="left">VS Code stable and Insiders</td><td align="right">49,000+ installs</td></tr>
-  <tr><td align="left" nowrap><b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">18,900+ downloads</td></tr>
+  <tr><th align="left">Store</th><th align="left">Install</th><th align="left">Editors</th><th align="right">Snapshot, 2 Dec 2026</th></tr>
+  <tr><td align="left" nowrap><b>VS Code Marketplace</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">diegosouzapw.omnicopilot</a></td><td align="left">VS Code stable and Insiders</td><td align="right">54,400+ installs</td></tr>
+  <tr><td align="left" nowrap><b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">23,800+ downloads</td></tr>
 </table>
 
-<sub>Current release on both stores: <b>1.5.0</b> (1.4.0 and 1.5.0 shipped on 15 November 2026). Marketplace installs and Open VSX downloads are different metrics and are not added together. A fork must implement VS Code's chat-provider API for the models to appear.</sub>
+<sub>Current release on both stores: <b>1.5.3</b> (published on 29 November 2026). Marketplace installs and Open VSX downloads are different metrics and are not added together. A fork must implement VS Code's chat-provider API for the models to appear.</sub>
 
 <table>
   <tr><th align="left">Capability</th><th align="left">What you get</th></tr>
@@ -1125,20 +1125,17 @@ Model:    auto            (routes among eligible connections — or choose provi
 > [!TIP]
 > **Install warnings.** `npm warn ERESOLVE` and peer-dependency warnings [are harmless](docs/guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated).
 >
-> **npm 11 or later** may block package lifecycle scripts unless they are allowed. OmniRoute's `postinstall` (`node scripts/build/postinstall.mjs`) is required to prepare its native runtime files. Allow the packages named in npm's warning when installing globally. For the package set reported by OmniRoute 3.8.55:
+> **Install with lifecycle hooks blocked.**
 >
 > ```bash
-> npm install -g --allow-scripts=omniroute,keytar,onnxruntime-node,@parcel/watcher,@swc/core,protobufjs,esbuild omniroute
+> npm install -g --ignore-scripts --include=optional omniroute
+> omniroute
 > ```
 >
-> To reuse this allowlist for future global installs, configure it once, then install normally:
->
-> ```bash
-> npm config set allow-scripts=omniroute,keytar,onnxruntime-node,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-> npm install -g omniroute
-> ```
->
-> The dependency list can change between releases; if npm reports a different list, use the package names from that warning. Allowing a package permits its install scripts to run.
+> The npm consumer tree supplies the SQLite prebuild, the platform-specific wreq binding,
+> and the optional ONNX CPU runtime. If you already store CLI credentials in the
+> system keychain, run `omniroute runtime repair --keytar` to prepare that binding
+> explicitly. See [npm install troubleshooting](docs/guides/TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install).
 >
 > **Gemini Web and other web-cookie providers.** The npm package includes Playwright but not its Chromium binary. See the [Playwright Chromium setup](docs/guides/TROUBLESHOOTING.md#gemini-web-and-playwright-chromium) note before making the first web-provider request.
 
@@ -1273,22 +1270,12 @@ follow the [topology-specific data directory guidance](contrib/podman/README.md#
 📖 [Podman Guide](contrib/podman/README.md) — Compose builds, Podman Machine, and
 Linux/systemd Quadlet setup.
 
-**⚡ Faster / leaner install (skip the native build)**
+**Local development**
 
-The native SQLite engine (`better-sqlite3`) is an **optional** dependency, so a global
-install never blocks on compiling from source: it uses a prebuilt binary when one matches
-your platform/Node, and otherwise falls back transparently to a pure-JS engine
-(`node:sqlite` on Node 22+, else the bundled `sql.js` WASM) — no build tools required.
+Run `npm ci` and then `npm run setup:dev` in the source checkout. The setup command
+prepares the reviewed dev tooling, checks native dependencies, creates or updates
+`.env`, and installs the Husky hooks. Start the app with `npm run dev`.
 
-To skip the post-install **native warm-up** entirely (CI, headless, or slow machines).
-Note: this only skips the native SQLite warm-up step (`scripts/postinstall.mjs`); the
-binary-copy/repair hook (`scripts/build/postinstall.mjs`) still runs normally:
-
-```bash
-OMNIROUTE_SKIP_POSTINSTALL=1 npm install -g omniroute   # CI=1 also skips it
-```
-
-For the fastest installs prefer **pnpm** (content-addressed store + hard links — see above).
 For a dashboard-free, headless runtime use the Docker `base` profile (above) or the
 [Termux guide](docs/guides/TERMUX_GUIDE.md). The CLI and the web dashboard are served by the
 same process on one port, so there is no separate CLI-only package today.
@@ -1357,12 +1344,12 @@ Creator titles and captions are their own. Some promise more than OmniRoute guar
 
 | <img width="2000" height="0" alt=""> Platform |    Videos |    Known views |
 | --------------------------------------------- | --------: | -------------: |
-| YouTube                                       |     2,126 |     15,175,606 |
-| Instagram                                     |       601 |     20,460,439 |
-| TikTok                                        |       647 |     11,057,796 |
-| **Total**                                     | **3,374** | **46,693,841** |
+| YouTube                                       |     2,182 |     15,443,188 |
+| Instagram                                     |       605 |     19,147,324 |
+| TikTok                                        |       670 |     11,309,098 |
+| **Total**                                     | **3,457** | **45,899,610** |
 
-Snapshot of 2026-11-29: **3,374 unique videos** (YouTube 2,126 · TikTok 647 · Instagram 601), **46,693,841 known views**, **2,033 channels and profiles**. Duplicates are merged by canonical URL, keeping the highest count; videos without a view count yet are not counted. Collection times vary by platform.
+Snapshot of 2026-12-02: **3,457 unique videos** (YouTube 2,182 · TikTok 670 · Instagram 605), **45,899,610 known views**, **2,087 channels and profiles**. Duplicates are merged by canonical URL, keeping the highest count; videos without a view count yet are not counted. Collection times vary by platform.
 
 ### If you made a video
 
@@ -1408,7 +1395,7 @@ What OmniRoute is built with, as declared in [`package.json`](package.json) on `
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x from 22.22.2, and 24.x to 26.x). Bun 1.4.2 is pinned only to run a few build scripts and a best-effort compatibility path; it is not a supported runtime</td></tr>
   <tr><td nowrap><b>Language</b></td><td>TypeScript 6 for the app and the streaming engine (<code>src/</code> and <code>open-sse/</code>); the <code>omniroute</code> CLI in <code>bin/</code> is ES-module JavaScript</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, with the vendored Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>SQLite with WAL journaling through better-sqlite3, with a driver fallback chain — 178 modules in <code>src/lib/db/</code>, 259 migrations</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>SQLite with WAL journaling through better-sqlite3, with a driver fallback chain — 178 modules in <code>src/lib/db/</code>, 260 migrations</td></tr>
   <tr><td nowrap><b>Memory</b></td><td>SQLite FTS5 full-text search + int8-quantized vector embeddings with typed decay; optional Qdrant</td></tr>
   <tr><td nowrap><b>Schemas</b></td><td>Zod 4 — API contracts and MCP tool input/output validation</td></tr>
   <tr><td nowrap><b>Protocols</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 tools) + A2A v0.3 (JSON-RPC 2.0 + SSE) with A2A v1.0 client compatibility</td></tr>
@@ -1545,7 +1532,7 @@ Cost estimation, quota tracking, team budgets and free-tier data. Subject: **Usa
 | [Key Templates](docs/guides/KEY-TEMPLATES.md)                             | Reusable, secret-free snapshots of API key settings                   | `docs/guides/KEY-TEMPLATES.md`             |
 | [Cached input reporting](docs/ops/CACHED_INPUT_REPORTING.md)              | How cache-read tokens are shown in analytics                          | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [Quota Telemetry](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                      | Provider quota telemetry versus accounting                            | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Free Tiers & Free-Token Budget](docs/reference/FREE_TIERS.md)            | 12 pools with a published quota and 213 catalog rows with free access | `docs/reference/FREE_TIERS.md`             |
+| [Free Tiers & Free-Token Budget](docs/reference/FREE_TIERS.md)            | 19 pools with a published quota and 252 catalog rows with free access | `docs/reference/FREE_TIERS.md`             |
 | [Free Provider Rankings](docs/guides/FREE_PROVIDER_RANKINGS.md)           | Arena ELO rankings and real-traffic reliability for free providers    | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [Monitoring & Observability](docs/ops/MONITORING_GUIDE.md)                | Health endpoints, metrics and logs                                    | `docs/ops/MONITORING_GUIDE.md`             |
 | [Monitoring & Costs navigation](docs/architecture/MONITORING_SECTIONS.md) | Structure of the monitoring and cost pages                            | `docs/architecture/MONITORING_SECTIONS.md` |

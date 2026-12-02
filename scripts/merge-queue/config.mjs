@@ -61,11 +61,13 @@ const OPTIONAL_CONFIG_KEYS = [
   "voice",
   "parkedLabel",
   "protectedSurfaceFromBase",
+  "landingProtectedCheck",
   "reuse",
   "dependsOn",
   "parallel",
   "snapshotConcurrency",
   "inFlightSnapshot",
+  "localConflictCheck",
 ];
 /** Keys of `reuse` (validation reuse, tick reuseValidation): both required when it is present. */
 const REUSE_KEYS = ["enabled", "maxAgeMinutes"];
@@ -301,6 +303,11 @@ function validateLanes(raw, errors) {
  *                                             the PR head (what landing changes) instead of the
  *                                             PR's file list; a diff GitHub cuts short or a
  *                                             failed read falls back to the file list
+ * @property {boolean} [landingProtectedCheck] optional, default false: right before a green
+ *                                             candidate lands, list what each PR merge commit
+ *                                             changes in it (land.landingChangedPaths) and keep
+ *                                             out a PR that changes a protectedPaths file without
+ *                                             protectedApprovalLabel bound to the tested head
  * @property {{hotfixLabel: string, baseRepairLabel: string, maxConsecutive?: number}|null} lanes
  *                                             optional, default null
  *                                             (no lanes): the label of each lane (eligibility
@@ -331,6 +338,13 @@ function validateLanes(raw, errors) {
  *                                             PRs the tick reads at once (1 = one at a time)
  * @property {"full"|"batch"} [inFlightSnapshot] optional, default "full": with a candidate in
  *                                             flight, read every labeled PR or only the batch's
+ * @property {boolean} [localConflictCheck]   optional, default false: a conflict GitHub reports
+ *                                             (mergeable false / dirty) is confirmed with git
+ *                                             merge-tree of the base tip and the head before
+ *                                             the PR leaves the queue (tick confirmConflict), and
+ *                                             it never withdraws a PR of a composed candidate
+ *                                             (tick revalidate: the composition decides). Needs
+ *                                             landing.mode "merge-ff"
  * @property {"app"|"owner"} voice             optional, default "app": whose token posts the queue's
  *                                             comments, removes its labels and writes its issues
  */
@@ -561,6 +575,9 @@ export function validateConfig(raw) {
     typeof raw.protectedSurfaceFromBase !== "boolean"
   )
     errors.push("protectedSurfaceFromBase: expected boolean");
+  // Left out = false (no landing-time check), and the key stays absent from the config.
+  if (Object.hasOwn(raw, "landingProtectedCheck") && typeof raw.landingProtectedCheck !== "boolean")
+    errors.push("landingProtectedCheck: expected boolean");
   const lanes = validateLanes(raw, errors);
   validateParallel(raw, errors);
   const parkedLabel = raw.parkedLabel === undefined ? "omni-queue-parked" : raw.parkedLabel;
@@ -602,6 +619,15 @@ export function validateConfig(raw) {
     !IN_FLIGHT_SNAPSHOTS.includes(raw.inFlightSnapshot)
   ) {
     errors.push(`inFlightSnapshot: expected one of ${IN_FLIGHT_SNAPSHOTS.join(", ")}`);
+  }
+  // Left out = false: GitHub's mergeability decides. squash-api lands through GitHub's own merge,
+  // which refuses a PR it reports as conflicting, so only merge-ff can rely on the local check.
+  if (Object.hasOwn(raw, "localConflictCheck")) {
+    if (typeof raw.localConflictCheck !== "boolean") {
+      errors.push("localConflictCheck: expected boolean");
+    } else if (raw.localConflictCheck && landing?.mode !== "merge-ff") {
+      errors.push('localConflictCheck: needs landing.mode "merge-ff"');
+    }
   }
   const voice = Object.hasOwn(raw, "voice") ? raw.voice : DEFAULT_VOICE;
   if (!VOICES.includes(voice)) errors.push(`voice: expected one of ${VOICES.join(", ")}`);

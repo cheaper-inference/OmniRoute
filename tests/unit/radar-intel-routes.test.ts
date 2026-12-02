@@ -106,6 +106,7 @@ test("Radar status is read-only and aggregate sync reports each feed separately"
     catalog: { status: "opt_out" },
     referrals: { status: "opt_out" },
     offers: { status: "opt_out" },
+    promotions: { status: "opt_out" },
     intel: { status: "opt_out" },
   });
 });

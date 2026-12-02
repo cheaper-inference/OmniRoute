@@ -18,15 +18,19 @@ import {
   type RadarFeedRowSum,
   type RadarReferral,
 } from "./feedSchema";
-import { RadarReferralsFeedSchema, type RadarReferralsFeed } from "./referralsFeedSchema";
+import {
+  RadarReferralsFeedSchema,
+  type RadarReferralWithDisclosure,
+  type RadarReferralsFeed,
+} from "./referralsFeedSchema";
 import {
   filterActiveRadarOffers,
   RadarOffersFeedSchema,
   type RadarOffer,
 } from "./offersFeedSchema";
 import { RadarIntelFeedSchema, type RadarIntelFeed } from "./intelFeedSchema";
-import { applyFeed, type MergedEntry, type FeedModel } from "./applyFeed";
-import { findDefaultReferral } from "./referrals";
+import { applyFeed, type FeedModel, type MergedEntry } from "./applyFeed";
+import { filterLiveCampaigns, findDefaultReferral } from "./referrals";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import {
   getRadarCache,
@@ -100,6 +104,7 @@ export function baselineToMergedEntries(budgets: typeof FREE_MODEL_BUDGETS): Mer
     tos: b.tos,
     trainsOnPrompts: b.trainsOnPrompts,
     eligibilityGate: b.eligibilityGate,
+    gates: b.gates?.slice(),
     enabled: true,
     origin: "baseline" as const,
   }));
@@ -168,6 +173,7 @@ export function getRadarCatalog(deps: GetRadarCatalogDeps = {}): RadarCatalogRes
   const olderThanRelease = generatedAt === null || generatedAt.slice(0, 10) < curatedAt;
   const entries = applyFeed({
     baseline,
+    // The schema requires the nullable fields that non-strict Zod inference marks optional.
     feed: olderThanRelease ? [] : (feed.models as FeedModel[]),
     localOverrides: localOverrides ?? persistedState?.localOverrides ?? new Map(),
     tombstones: tombstones ?? persistedState?.tombstones ?? new Set(),
@@ -192,8 +198,8 @@ export function getRadarCatalog(deps: GetRadarCatalogDeps = {}): RadarCatalogRes
 // ---------------------------------------------------------------------------
 
 export interface RadarReferralsResult {
-  fixed: RadarReferral[];
-  campaigns: RadarReferral[];
+  fixed: RadarReferralWithDisclosure[];
+  campaigns: RadarReferralWithDisclosure[];
 }
 
 const EMPTY_REFERRALS: RadarReferralsResult = { fixed: [], campaigns: [] };
@@ -240,7 +246,8 @@ export function getRadarReferrals(deps: GetRadarReferralsDeps = {}): RadarReferr
     return EMPTY_REFERRALS;
   }
 
-  return feed.referrals ?? EMPTY_REFERRALS;
+  const { fixed, campaigns } = feed.referrals;
+  return { fixed, campaigns: filterLiveCampaigns(campaigns, new Date()) };
 }
 
 /**

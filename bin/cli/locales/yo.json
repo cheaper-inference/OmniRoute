@@ -13,7 +13,8 @@
     "cancelled": "A ti fagilé.",
     "jsonOpt": "Ṣe àbájáde gẹ́gẹ́ bí JSON",
     "yesOpt": "Fo ìbéèrè ìmúdájú",
-    "positiveIntegerRequired": "Iye ààlà gbọ́dọ̀ jẹ́ odidi nọ́ńbà rere."
+    "positiveIntegerRequired": "Iye ààlà gbọ́dọ̀ jẹ́ odidi nọ́ńbà rere.",
+    "starHint": "★ OmniRoute jẹ ọfẹ. Ti o ba ṣe iranlọwọ, irawọ kan ṣe iranlọwọ fun awọn miiran lati wa: {url}"
   },
   "setup": {
     "title": "Ìṣètò OmniRoute",

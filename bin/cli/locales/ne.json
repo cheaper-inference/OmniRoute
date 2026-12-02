@@ -13,7 +13,8 @@
     "cancelled": "रद्द गरियो।",
     "jsonOpt": "JSON का रूपमा आउटपुट गर्नुहोस्",
     "yesOpt": "पुष्टि प्रम्प्ट छोड्नुहोस्",
-    "positiveIntegerRequired": "सीमा सकारात्मक पूर्णांक हुनुपर्छ।"
+    "positiveIntegerRequired": "सीमा सकारात्मक पूर्णांक हुनुपर्छ।",
+    "starHint": "★ OmniRoute : शुल्क छ। यदि यसले मद्दत गर्यो भने, ताराले अरूलाई यो फेला पार्न मद्दत गर्दछ: {url}"
   },
   "setup": {
     "title": "OmniRoute सेटअप",

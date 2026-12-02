@@ -15,6 +15,7 @@ import {
   normalizeWorkflowJob,
   parseLinkHeader,
   retryDelayMs,
+  trimTrailingSlashes,
 } from "../../../scripts/merge-queue/github.mjs";
 import { sha, startFakeGitHub } from "./helpers/fake-github.mjs";
 
@@ -1621,4 +1622,33 @@ test("getFileContent and listTreeFiles refuse a path that would leave the reposi
   }
   await assert.rejects(gh.listTreeFiles("../orgs/app", sha("c")), /outside the repository/);
   assert.equal(fake.requests.length, before, "no request was made");
+});
+
+test("trimTrailingSlashes: drops every trailing slash and nothing else", () => {
+  assert.equal(trimTrailingSlashes("https://api.github.com///"), "https://api.github.com");
+  assert.equal(trimTrailingSlashes("/api/v3//"), "/api/v3");
+  assert.equal(trimTrailingSlashes("https://api.github.com"), "https://api.github.com");
+  assert.equal(trimTrailingSlashes("/a//b/"), "/a//b");
+  assert.equal(trimTrailingSlashes("///"), "");
+  assert.equal(trimTrailingSlashes(""), "");
+  const long = `${"/".repeat(50_000)}x`;
+  assert.equal(trimTrailingSlashes(long), long, "a run of slashes before the end stays");
+});
+
+test("createGitHubClient: an apiUrl with trailing slashes sends requests without them", async (t) => {
+  const fake = await startFakeGitHub({ token: TOKEN, actor: "omni-queue[bot]" });
+  t.after(() => fake.close());
+  const urls = [];
+  const gh = createGitHubClient({
+    token: TOKEN,
+    repository: fake.repository,
+    apiUrl: `${fake.url}///`,
+    sleep: async () => {},
+    fetchImpl: async (url, init) => {
+      urls.push(String(url));
+      return fetch(url, init);
+    },
+  });
+  assert.equal(await gh.getAuthenticatedLogin(), "omni-queue[bot]");
+  assert.deepEqual(urls, [`${fake.url}/user`]);
 });
