@@ -63,7 +63,10 @@
   },
   "parallel": {
     "prefixes": 3,
-    "stacked": 1
+    "stacked": 1,
+    "secondSignal": false,
+    "elimination": false,
+    "suspectFirst": false
   },
   "protectedPaths": [
     "**/AGENTS.md",

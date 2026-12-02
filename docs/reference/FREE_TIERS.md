@@ -76,7 +76,7 @@ A row counts toward the free figures when all of this holds:
 
 What each public count means:
 
-- **Providers with free access** (50 today: 43 with an API key, 6 without a key, 1 through a tool account): providers with at least one catalog row that gives free access, by how you reach it.
+- **Providers with free access** (49 today: 43 with an API key, 5 without a key, 1 through a tool account): providers with at least one catalog row that gives free access, by how you reach it.
 - **Catalog rows with free access** (214 today): one row per provider and model.
 - **Pools with a published quota** (12 today): the shared quotas behind the real figure, each counted once.
 - **Distinct free models** (185 today): the rows grouped by model ID.
@@ -89,7 +89,7 @@ Every count is catalogued, not tested per call: it says what the catalog lists, 
 Three figures come from the same catalog, audited on 2026-11-23:
 
 - **The real figure, ~90M free tokens a month.** Each shared quota is counted once, so five models behind one daily allowance are one allowance. This is what one account at each provider can actually use. With one-time signup credits, ~153M in your first month.
-- **The big figure, ~11.3B summed row by row**, ended offers included. This is the way other catalogs count. Almost all of it is history: 98.6% from offers that no longer exist. The README marks this figure with an asterisk. Its footnote gives the row-sum label, the real figure and a link to this section.
+- **The big figure, ~11.4B summed row by row**, ended offers included. This is the way other catalogs count. Almost all of it is history: 98.6% from offers that no longer exist. The README marks this figure with an asterisk. Its footnote gives the row-sum label, the real figure and a link to this section.
 - **The live catalog, ~159M summed per live row**: the same row-by-row sum without the ended offers.
 
 The row-by-row method (`row-sum-v1`) follows four rules:
