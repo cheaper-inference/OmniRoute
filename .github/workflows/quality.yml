@@ -423,7 +423,8 @@ jobs:
           tar -xzf /tmp/gl/*linux_x64.tar.gz -C "$HOME/.local/bin" gitleaks
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/gitleaks" version || true
-      # Build the impact map at runtime (gitignored, ~21MB) and run only the unit tests impacted
+      # Build the impact map at runtime (gitignored, ~630MB, in .artifacts/ so the secret scan of
+      # config/ never reads it) and run only the unit tests impacted
       # by this PR's changed files. On hub/unmapped changes the selector returns __RUN_ALL__ and
       # nothing runs here: the full suite is ci.yml's `test-unit` (test:unit:ci:shard).
       - name: Impacted unit tests (TIA subset; shadow)
@@ -440,7 +441,7 @@ jobs:
         run: |
           git fetch --no-tags origin "$GITHUB_BASE_REF" || true
           # The map is gitignored: fast-gates' forgotten-sibling step builds it in another job.
-          [ -f config/quality/test-impact-map.json ] || node scripts/quality/build-test-impact-map.mjs
+          [ -f .artifacts/test-impact-map.json ] || node scripts/quality/build-test-impact-map.mjs
           TIA_ARGS=()
           if [ -n "${TIA_CI_UNIT_SHARDS:-}" ]; then
             TIA_ARGS+=("--ci-unit-shards=$TIA_CI_UNIT_SHARDS")
