@@ -248,7 +248,17 @@ function toJsonRecord(value: unknown): JsonRecord {
 // same connection from counting multiple times toward the provider breaker.
 const CONNECTION_FAILURE_DEDUP_MS = 5000;
 const MAX_CONNECTION_FAILURE_DEDUP_ENTRIES = 10_000;
+let connectionFailureDedupLimit = MAX_CONNECTION_FAILURE_DEDUP_ENTRIES;
 const lastConnectionFailure = new Map<string, number>();
+
+/**
+ * Test-only: lower the per-connection dedupe cap so a test can exercise pruning with a
+ * few hundred failures instead of 10k (each failure creates a connection breaker, so the
+ * full cap cost minutes of CI time). Pass null to restore the production cap.
+ */
+export function __setConnectionFailureDedupLimitForTests(limit: number | null): void {
+  connectionFailureDedupLimit = limit ?? MAX_CONNECTION_FAILURE_DEDUP_ENTRIES;
+}
 
 // Per-provider network-error dedup: several combo targets on the SAME provider can
 // fail the same single network event (a VPN blip) in the same request. Without this,
@@ -260,7 +270,7 @@ const MAX_NETWORK_ERROR_DEDUP_ENTRIES = 1000;
 const lastNetworkErrorByProvider = new Map<string, number>();
 
 function pruneConnectionFailureDedupeEntries(): void {
-  while (lastConnectionFailure.size > MAX_CONNECTION_FAILURE_DEDUP_ENTRIES) {
+  while (lastConnectionFailure.size > connectionFailureDedupLimit) {
     const oldestKey = lastConnectionFailure.keys().next().value;
     if (typeof oldestKey !== "string") return;
     lastConnectionFailure.delete(oldestKey);

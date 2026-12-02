@@ -96,7 +96,7 @@ export default function ThinkingBudgetTab() {
           <Icon name="psychology" size={20} />
         </IconChip>
         <div>
-          <h3 className="ci-heading" data-size="lg">
+          <h3 className="ci-heading" data-size="md">
             {t("thinkingBudgetTitle")}
           </h3>
           <p className="text-sm text-text-muted">{t("thinkingBudgetDesc")}</p>

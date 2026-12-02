@@ -285,6 +285,35 @@ function getInferredProvidersForModel(modelId: string, dynamicProviders: string[
   return Array.from(new Set([...(MODEL_TO_PROVIDERS.get(modelId) || []), ...dynamicProviders]));
 }
 
+/** Claude Code's hyphenated version (claude-opus-5-5) in the dotted form other catalogs use (claude-opus-5.5). */
+function dottedClaudeVersionId(modelId: string): string | null {
+  const match = /^(claude-[a-z]+-\d+)-(\d+)$/i.exec(modelId);
+  return match ? `${match[1]}.${match[2]}` : null;
+}
+
+/**
+ * KEA-9951: a bare hyphenated Claude id with no active static candidate resolves to the one
+ * active connection that serves the same model under its dotted id. Zero or several such
+ * connections return null, so the caller keeps the "ambiguous" answer.
+ */
+async function resolveSingleActiveDottedClaudeModel(
+  modelId: string,
+  activeProviders: Set<string> | null
+): Promise<{ provider: string; model: string } | null> {
+  const dotted = dottedClaudeVersionId(modelId);
+  if (!dotted || !activeProviders || activeProviders.size === 0) return null;
+  const candidates = getInferredProvidersForModel(
+    dotted,
+    await getActiveSyncedProvidersForModel(dotted)
+  );
+  const active = new Set(
+    candidates
+      .map((p) => resolveProviderAlias(p))
+      .filter((p): p is string => typeof p === "string" && activeProviders.has(p))
+  );
+  return active.size === 1 ? { provider: [...active][0], model: dotted } : null;
+}
+
 function isProviderConnectionActive(connection: ProviderConnectionLike) {
   if (connection.isActive !== undefined) {
     return connection.isActive !== false && connection.isActive !== 0;
@@ -811,6 +840,8 @@ async function resolveModelByProviderInference(modelId: string, extendedContext:
   }
 
   if (candidatesToUse.length > 1) {
+    const dottedMatch = await resolveSingleActiveDottedClaudeModel(modelId, activeProviders);
+    if (dottedMatch) return { ...dottedMatch, extendedContext };
     const aliasesForHint = candidatesToUse.map((p) => PROVIDER_ID_TO_ALIAS[p] || p);
     const hints = aliasesForHint.slice(0, 2).map((alias) => `${alias}/${modelId}`);
     const message = `Ambiguous model '${modelId}'. Use provider/model prefix (ex: ${hints.join(" or ")}).`;

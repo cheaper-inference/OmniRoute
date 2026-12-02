@@ -195,12 +195,11 @@ dispatch and merge groups. PRs use path-filtered fast checks. The permanently
 disabled duplicate build was removed; the real build/package/boot checks remain in CI.
 The unit suite and vitest run only in CI (`Unit Tests (N/16)` and `Vitest`).
 
-| Job                                              | Scope                                                                                                            | Blocking             |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | -------------------- |
-| `Docs Gates (fast-path)`                         | Docs/code PRs; API docs refs and docs-all                                                                        | Yes                  |
-| `Fast Quality Gates`                             | Code PRs; static checks, typecheck, dashboard typecheck, impacted unit tests, forgotten sibling tests (advisory) |
-| `No new ESLint warnings`                         | Code PRs; suppressions-aware lint guard                                                                          | Yes, including forks |
-| `Merge integrity (changelog + generated skills)` | Non-draft PRs; changelog and generated skill sync                                                                | Yes, including forks |
+| Job                                              | Scope                                                                                                                                   | Blocking             |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| `Docs Gates (fast-path)`                         | Docs/code PRs; API docs refs and docs-all                                                                                               | Yes                  |
+| `Fast Quality Gates`                             | Code PRs; the static checks no ci.yml job runs, new-code ratchets, TS7 ratchet, impacted unit tests, forgotten sibling tests (advisory) |
+| `Merge integrity (changelog + generated skills)` | Non-draft PRs; changelog and generated skill sync                                                                                       | Yes, including forks |
 
 #### Forgotten sibling tests report
 
@@ -353,9 +352,13 @@ passes, as a forged raw artifact passed before. `tests/unit/build/v8-shard-parti
 Measured on the real runs (46251359087 and 46277472990): a partial weighs 25–29 MB where the raw
 artifact of the shard weighed 2.6–2.8 GB. A shard runs 40–70 s longer: `merge-shard` takes
 55–90 s and the raw upload it replaces took 15–26 s. The slowest shard measured with the merge
-inside took 27.8 minutes, about 7 under the `test-unit` limit of 35 (on every event); the merge
-step has its own 6-minute ceiling, so a hung merge fails the step and the shard still keeps its
-raw files. The time comes back in `test-coverage`: it no longer downloads the raw artifacts
+inside took 27.8 minutes, about 7 under the `test-unit` limit of 35 (on every event). The merge
+step has two ceilings, so a hung merge fails the step and the shard still keeps its raw files: the
+command runs under `timeout --kill-after=30s 300` inside the job's shell, and the step's 6-minute
+`timeout-minutes` stays as the runner agent's backstop. The agent's ceiling alone did not fire
+when shard 3 of candidate b156 hung (job 142010779551, cancelled at the job limit 30 minutes
+later). Its heap is 2048 MB per V8 isolate: the main thread and up to 4 verification threads stay
+inside the runner's 16 GB, where 8192 MB each allowed 40 GB. The time comes back in `test-coverage`: it no longer downloads the raw artifacts
 (126–259 s; 211 MB of partials instead of 21.8 GB), no longer frees runner disk first (52–147 s;
 a hosted runner had 87 GB free before that step ran), and no longer runs the raw fold, which made
 Merge + report + gate take 711–764 s; `combine` took 26–29 s.
