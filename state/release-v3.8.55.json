@@ -2,41 +2,15 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": {
-    "batchId": "b177",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b177-5762b2cb8ef9",
-    "candidateSha": "5762b2cb8ef9357efcbc3f4a32863613f5670c36",
-    "baseSha": "7c39d1dc57428bfaccb58e8b98f0728f61e60c44",
-    "treeSha": "bf7cf206e232a65f7d5a3626582d1464087041e8",
-    "prs": [
-      {
-        "n": 21463,
-        "head": "1804a907cdacb17fe318ec6eeb3c1ff0df851e93",
-        "title": "chore(news): activate the free Radar announcement",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T18:23:25Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-02T18:45:07.446Z",
-    "attempts": 0,
-    "bisect": null,
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.55/b177-5762b2cb8ef9",
-      "requestedAt": "2026-12-02T19:26:50.496Z",
-      "afterMs": 1796239563000,
-      "runIds": [
-        46946989527
-      ],
-      "jobs": [
-        "Gate / CI",
-        "Coverage"
-      ]
-    },
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "5762b2cb8ef9357efcbc3f4a32863613f5670c36",
+      "ref": "omni-queue/release-v3.8.55/b177-5762b2cb8ef9",
+      "status": "green",
+      "startedAt": "2026-12-02T18:45:07.446Z",
+      "signatures": []
+    },
     {
       "baseSha": "7c39d1dc57428bfaccb58e8b98f0728f61e60c44",
       "ref": "omni-queue/release-v3.8.55/b176-7c39d1dc5742",
@@ -99,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-02T10:35:04.282Z",
       "signatures": []
-    },
-    {
-      "baseSha": "0a46d53bdb1b5316e824081bb8627922b324a2ab",
-      "ref": "omni-queue/release-v3.8.55/b165-0a46d53bdb1b",
-      "status": "green",
-      "startedAt": "2026-12-02T09:21:58.644Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -132,47 +99,13 @@
   "counters": {
     "batchSeq": 177,
     "ciRuns": 184,
-    "landedPrs": 287,
-    "landedBatches": 103,
+    "landedPrs": 288,
+    "landedBatches": 104,
     "redBatches": 38,
     "bisections": 11,
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-11-30T07:16:59.180Z",
-      "type": "landed",
-      "batchId": "b123",
-      "prs": [
-        21660,
-        21651,
-        21648,
-        21658,
-        21672,
-        21674,
-        21675,
-        21676,
-        21665
-      ],
-      "sha": "0ffcce49333e7e4511ab74f658856d4265af4593",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46372398003"
-    },
-    {
-      "at": "2026-11-30T07:18:00.447Z",
-      "type": "batch-started",
-      "batchId": "b124",
-      "prs": [
-        21757
-      ],
-      "sha": "f6d1503fca208072f0f94962f7fe30ea33e9eb01",
-      "detail": "1 PR(s) on 0ffcce49333e; lane hotfix",
-      "labeledAt": {
-        "21757": "2026-11-30T07:17:14Z"
-      },
-      "kind": "root",
-      "lane": "hotfix",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46372398003"
-    },
     {
       "at": "2026-11-30T07:38:20.830Z",
       "type": "checks-green",
@@ -3275,12 +3208,29 @@
         "Coverage"
       ],
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46953421586"
+    },
+    {
+      "at": "2026-12-02T19:35:12.123Z",
+      "type": "land-blessed",
+      "batchId": "b177",
+      "prs": [
+        21463
+      ],
+      "sha": "5762b2cb8ef9357efcbc3f4a32863613f5670c36",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46953421586"
+    },
+    {
+      "at": "2026-12-02T19:35:15.234Z",
+      "type": "landed",
+      "batchId": "b177",
+      "prs": [
+        21463
+      ],
+      "sha": "5762b2cb8ef9357efcbc3f4a32863613f5670c36",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46953421586"
     }
   ],
-  "updatedAt": "2026-12-02T19:35:08.051Z",
-  "batchWindow": 10,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-02T19:35:08.050Z"
-  }
+  "updatedAt": "2026-12-02T19:35:30.432Z",
+  "batchWindow": 10
 }
