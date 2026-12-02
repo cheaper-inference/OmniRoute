@@ -3,12 +3,12 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b169",
+    "batchId": "b170",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b169-3f647fcbfb1f",
-    "candidateSha": "3f647fcbfb1fe2ad836aeb427124ab0f89f6989f",
+    "candidateRef": "omni-queue/release-v3.8.55/b170-f89a025ffb0b",
+    "candidateSha": "f89a025ffb0b1713b3120412e12829fcadd38dfc",
     "baseSha": "fbeedfab0f374089ad9956ab4205faa20e034455",
-    "treeSha": "21caafd759070f0cfc4bc36d3347e54571cb8757",
+    "treeSha": "3278609f8f49acc93ed2d1257a71bd5015e0726f",
     "prs": [
       {
         "n": 21825,
@@ -16,19 +16,38 @@
         "title": "chore(docs): refresh derived numbers on release/v3.8.55",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-02T12:30:17Z"
-      },
-      {
-        "n": 21463,
-        "head": "019c04e2c213b45cc5397dcc22b66d9cb587ca5c",
-        "title": "chore(news): activate the free Radar announcement",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T12:38:03Z"
       }
     ],
     "stage": "testing",
-    "startedAt": "2026-12-02T12:52:27.176Z",
+    "startedAt": "2026-12-02T13:11:06.970Z",
     "attempts": 0,
-    "bisect": null
+    "bisect": {
+      "rootBatchId": "b169",
+      "segments": [
+        [
+          {
+            "n": 21825,
+            "head": "68e83b72d7d9f5e16ab9e574f6a91e237a7401b7",
+            "title": "chore(docs): refresh derived numbers on release/v3.8.55",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-02T12:30:17Z"
+          }
+        ],
+        [
+          {
+            "n": 21463,
+            "head": "019c04e2c213b45cc5397dcc22b66d9cb587ca5c",
+            "title": "chore(news): activate the free Radar announcement",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-02T12:38:03Z"
+          }
+        ]
+      ],
+      "culprits": [],
+      "landed": [],
+      "steps": 0,
+      "hang": false
+    }
   },
   "baseChecks": [
     {
@@ -124,66 +143,15 @@
     }
   },
   "counters": {
-    "batchSeq": 169,
-    "ciRuns": 176,
+    "batchSeq": 170,
+    "ciRuns": 177,
     "landedPrs": 263,
     "landedBatches": 97,
-    "redBatches": 35,
-    "bisections": 10,
+    "redBatches": 36,
+    "bisections": 11,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-11-30T04:21:48.198Z",
-      "type": "land-blessed",
-      "batchId": "b115",
-      "prs": [
-        21063,
-        21110,
-        21410,
-        21554,
-        21577,
-        21579,
-        21590,
-        21569
-      ],
-      "sha": "f6762f92ad8bbe028b3ebb1d0d0011bec2fa78d7",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46352693534"
-    },
-    {
-      "at": "2026-11-30T04:21:51.146Z",
-      "type": "landed",
-      "batchId": "b115",
-      "prs": [
-        21063,
-        21110,
-        21410,
-        21554,
-        21577,
-        21579,
-        21590,
-        21569
-      ],
-      "sha": "f6762f92ad8bbe028b3ebb1d0d0011bec2fa78d7",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46352693534"
-    },
-    {
-      "at": "2026-11-30T04:23:12.978Z",
-      "type": "batch-started",
-      "batchId": "b116",
-      "prs": [
-        21582
-      ],
-      "sha": "23bb97211da294f9fc2bfad399131c7608386e82",
-      "detail": "1 PR(s) on f6762f92ad8b; lane hotfix",
-      "labeledAt": {
-        "21582": "2026-11-29T12:45:53Z"
-      },
-      "kind": "root",
-      "lane": "hotfix",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46352693534"
-    },
     {
       "at": "2026-11-30T04:44:24.212Z",
       "type": "checks-green",
@@ -3233,8 +3201,69 @@
       "kind": "root",
       "window": 10,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46885375479"
+    },
+    {
+      "at": "2026-12-02T13:10:51.706Z",
+      "type": "checks-red",
+      "batchId": "b169",
+      "prs": [
+        21825,
+        21463
+      ],
+      "sha": "3f647fcbfb1fe2ad836aeb427124ab0f89f6989f",
+      "detail": "Gate / CI, Unit Tests (7/16); re-run skipped: deterministic failure in Unit Tests",
+      "failedChecks": [
+        {
+          "name": "Gate / CI",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Unit Tests",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "skipped-deterministic",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46888645407",
+      "suspects": [
+        {
+          "job": "Unit Tests (7/16)",
+          "rule": "R2",
+          "prs": [
+            21463
+          ],
+          "evidence": "changes the test: tests/unit/news-feed-contract.test.ts"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-02T13:10:58.964Z",
+      "type": "bisect-split",
+      "batchId": "b169",
+      "prs": [
+        21825,
+        21463
+      ],
+      "sha": "3f647fcbfb1fe2ad836aeb427124ab0f89f6989f",
+      "detail": "batch of 2 red: testing #21825 first",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46888645407"
+    },
+    {
+      "at": "2026-12-02T13:11:10.558Z",
+      "type": "batch-started",
+      "batchId": "b170",
+      "prs": [
+        21825
+      ],
+      "sha": "f89a025ffb0b1713b3120412e12829fcadd38dfc",
+      "detail": "bisect of b169: 1 PR(s) on fbeedfab0f37",
+      "labeledAt": {
+        "21825": "2026-12-02T12:30:17Z"
+      },
+      "kind": "segment",
+      "root": "b169",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46888645407"
     }
   ],
-  "updatedAt": "2026-12-02T12:52:33.223Z",
-  "batchWindow": 10
+  "updatedAt": "2026-12-02T13:11:26.111Z",
+  "batchWindow": 9
 }
