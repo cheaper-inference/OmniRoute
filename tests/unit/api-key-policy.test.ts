@@ -20,6 +20,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { seedDataDirFromTemplate } from "../_setup/dbTemplate.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-api-key-policy-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -63,6 +64,7 @@ async function resetStorage() {
   }
 
   fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
+  seedDataDirFromTemplate(coreDb, TEST_DATA_DIR);
 }
 
 async function loadPolicy(label) {

@@ -549,3 +549,20 @@ test("option turned off with a proof stored, then on again: never a stale elimin
     [A, B, B2]
   );
 });
+
+test("suspect-first on a known-red range of one PR (a round prefix of one): the PR runs alone, no throw", async () => {
+  // Round (2, 3, 5) over six PRs, #3 the culprit and named by the suspects: prefix 2 green,
+  // prefix 3 red, so the known-red range is #3 alone. Without elimination (or with a red that is
+  // no proof: a check outside deterministicChecks) it runs alone, as today; it is never
+  // "reordered" (suspectLast refuses a range with nothing but the suspect).
+  for (const options of [
+    { elimination: false, suspectFirst: true },
+    { elimination: true, suspectFirst: true, deterministic: [] },
+  ]) {
+    const h = await queued({ prs: [1, 2, 3, 4, 5, 6], culprits: [[3, LINT]] }, options);
+    const { state } = await measure(h, [1, 2, 4, 5, 6], { suspects: [[LINT, 3]] });
+    assert.deepEqual(culpritsOf(state), [3], JSON.stringify(options));
+    assert.deepEqual(eliminated(state), [], JSON.stringify(options));
+    assert.deepEqual(merged(h), [1, 2, 4, 5, 6], JSON.stringify(options));
+  }
+});

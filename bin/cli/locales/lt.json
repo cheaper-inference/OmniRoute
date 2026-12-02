@@ -13,7 +13,8 @@
     "cancelled": "Atšaukta.",
     "jsonOpt": "Išvesti JSON formatu",
     "yesOpt": "Praleisti patvirtinimo užklausą",
-    "positiveIntegerRequired": "Riba turi būti teigiamas sveikasis skaičius."
+    "positiveIntegerRequired": "Riba turi būti teigiamas sveikasis skaičius.",
+    "starHint": "★ OmniRoute nemokama. Jei tai padėjo, žvaigždė padeda kitiems ją rasti: {url}"
   },
   "setup": {
     "title": "OmniRoute sąranka",

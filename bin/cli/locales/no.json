@@ -13,7 +13,8 @@
     "cancelled": "Avbrutt.",
     "jsonOpt": "Utdata som JSON",
     "yesOpt": "Hopp over bekreftelse",
-    "positiveIntegerRequired": "Grensen må være et positivt heltall."
+    "positiveIntegerRequired": "Grensen må være et positivt heltall.",
+    "starHint": "★ OmniRoute er gratis. Hvis det hjalp, hjelper en stjerne andre med å finne den: {url}"
   },
   "setup": {
     "title": "Oppsett av OmniRoute",

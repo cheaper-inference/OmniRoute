@@ -13,7 +13,8 @@
     "cancelled": "An soke.",
     "jsonOpt": "Fitar da sakamako a matsayin JSON",
     "yesOpt": "Tsallake tambayar tabbatarwa",
-    "positiveIntegerRequired": "Dole ne iyakar ta zama cikakkiyar lamba wadda ta fi sifili."
+    "positiveIntegerRequired": "Dole ne iyakar ta zama cikakkiyar lamba wadda ta fi sifili.",
+    "starHint": "★ OmniRoute kyauta ne. Idan ya taimaka, tauraro yana taimaka wa wasu su same shi: {url}"
   },
   "setup": {
     "title": "Saitin OmniRoute",

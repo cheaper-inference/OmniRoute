@@ -13,7 +13,8 @@
     "cancelled": "Ləğv edildi.",
     "jsonOpt": "JSON formatında çıxış",
     "yesOpt": "Təsdiq sorğusunu keç",
-    "positiveIntegerRequired": "Limit müsbət tam ədəd olmalıdır."
+    "positiveIntegerRequired": "Limit müsbət tam ədəd olmalıdır.",
+    "starHint": "★ OmniRoute pulsuzdur. Əgər kömək etdisə, ulduz başqalarına onu tapmağa kömək edir: {url}"
   },
   "setup": {
     "title": "OmniRoute Quraşdırılması",

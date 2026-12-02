@@ -163,7 +163,7 @@
 
 import { mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { ALERT_EMAIL_ENV_KEYS, buildAlert, sendAlertEmail } from "./alert.mjs";
@@ -850,6 +850,8 @@ class Tick {
     /** The base tip confirmConflict read this tick (once, at its first reported conflict). */
     this.conflictTip = null;
     this.git = null;
+    /** Scratch repository of the landing diffs (landingDiffFiles), created on first use */
+    this.landingDiffGit = null;
     /** Newest GitHub timestamp among the results of the in-flight attempt read this tick. */
     this.inFlightObservedMs = null;
     /**
@@ -994,6 +996,31 @@ class Tick {
       this.note(`fetch of ${source} did not bring ${head12(sha)}`);
     }
     return false;
+  }
+
+  /**
+   * The diff from `mergeBase` (of the base tip and the head) to the head of PR `pull`, read with
+   * git (compose.landingDiffFiles) in a scratch repository of its own next to the compose one
+   * (landing-diff.git): its commits are fetched shallow, which the compose repository must never
+   * be. Created on first use, prepared like the compose repository (partial clone).
+   */
+  landingDiffFiles(pull, mergeBase, headSha) {
+    if (!this.landingDiffGit) {
+      const dir = join(dirname(this.deps.repoDir), "landing-diff.git");
+      const git = this.deps.gitFor(dir);
+      this.m.compose.prepareRepo({
+        git,
+        remoteUrl: this.deps.remoteUrl,
+        ...(this.deps.fetchFilter !== undefined ? { filter: this.deps.fetchFilter } : {}),
+      });
+      this.landingDiffGit = git;
+    }
+    return this.m.compose.landingDiffFiles({
+      git: this.landingDiffGit,
+      mergeBase,
+      headSha,
+      sources: [`refs/pull/${pull.number}/head`],
+    });
   }
 
   /** Open issue left by a tree divergence on this base, if any (survives a lost state save). */
@@ -1806,7 +1833,7 @@ class Tick {
       now: this.now(),
     };
     for (const pr of prs) {
-      const snap = await this.snapshotPull(pr.n, { greenCheck: false });
+      const snap = await this.snapshotPull(pr.n, { greenCheck: false, readErrorsThrow: true });
       let why = null;
       let code = null;
       if (snap.merged) {
@@ -5345,8 +5372,11 @@ class Tick {
       ) {
         const known = { ...current, segments: [segment, ...current.segments.slice(1)] };
         // config.parallel.suspectFirst: the PRs the suspects do not name first, the suspect last.
+        // A range of one PR (a round prefix of one) has nothing to test first: it runs alone.
         const suspect =
-          segment.length <= 3 && this.suspectFirstOn() ? this.suspectIn(known, segment) : null;
+          segment.length >= 2 && segment.length <= 3 && this.suspectFirstOn()
+            ? this.suspectIn(known, segment)
+            : null;
         // Two PRs with the suspect second: today's split already tests it last.
         if (suspect && !(segment.length === 2 && segment[1].n === suspect.n)) {
           current = bisectModule.suspectLast(known, suspect);
@@ -5444,9 +5474,14 @@ class Tick {
    * are listed ONCE (one github.listCheckRuns: the check runs and the check suites of the head,
    * both paginated) and serve both prGreenCheck and prChecks (eligibility.prCheckState of every
    * name in config.prChecksRequired); nothing is listed when neither needs them. The head's
-   * workflow runs are listed too, only when a gate is ambiguous (gateSuites).
+   * workflow runs are listed too, only when a gate is ambiguous (gateSuites). `readErrorsThrow`
+   * (revalidate): a git read error while completing a diff GitHub cut short throws instead of
+   * leaving the surface incomplete (github.readLandingFiles, fallback.gitErrorsThrow).
    */
-  async snapshotPull(number, { greenCheck = true, note = (line) => this.note(line) } = {}) {
+  async snapshotPull(
+    number,
+    { greenCheck = true, readErrorsThrow = false, note = (line) => this.note(line) } = {}
+  ) {
     const pull = await this.gh.getPull(number);
     const [manifest, timeline, headStatuses] = [
       await this.gh.listPullFileManifest(pull.number),
@@ -5455,12 +5490,27 @@ class Tick {
     ];
     this.pullFiles.set(pull.number, { head: pull.headSha, files: manifest.files });
     // With protectedSurfaceFromBase: what merging the head into the base tip, read here, changes
-    // (eligibility.protectedSurfaceFiles). A diff GitHub cut short leaves landingFiles out, and the
-    // surface counts as incomplete (protected label required). A read error, or a comparison made
+    // (eligibility.protectedSurfaceFiles). A diff GitHub cut short (300 files) is completed from
+    // git, else from the PR's own list when its pinned base is the merge base
+    // (github.readLandingFiles); when neither holds, landingFiles is left out and the surface
+    // counts as incomplete (protected label required). A read error, or a comparison made
     // against another tip, throws: snapshotQueue skips the PR this tick, revalidate fails the tick.
     const landing = this.config.protectedSurfaceFromBase
-      ? await readLandingFiles(this.gh, await this.gh.getBranchSha(pull.baseRef), pull.headSha)
+      ? await readLandingFiles(this.gh, await this.gh.getBranchSha(pull.baseRef), pull.headSha, {
+          gitFiles: (_tip, headSha, mergeBase) => this.landingDiffFiles(pull, mergeBase, headSha),
+          pull,
+          manifest,
+          // revalidate: a git read error fails the tick (retried next tick), never the batch
+          gitErrorsThrow: readErrorsThrow,
+        })
       : null;
+    if (landing?.via) {
+      note(
+        `#${pull.number}: GitHub cut the diff from the tip of ${pull.baseRef} to ` +
+          `${head12(pull.headSha)} at its cap: ${landing.files.length} files read from the ` +
+          landing.via
+      );
+    }
     if (landing?.why) {
       note(
         `#${pull.number}: diff from the tip of ${pull.baseRef} to ${head12(pull.headSha)} ` +

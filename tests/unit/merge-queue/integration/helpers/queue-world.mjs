@@ -114,7 +114,9 @@ export function gitRefsBackend(sb) {
  *   shipped config says 1): the scenarios written before the re-run test what follows it.
  *   `config.parallel` is one prefix and one candidate (the shipped config tests 3 prefixes per
  *   round): the bisection scenarios here follow the serial halves; tick-parallel-round.test.mjs
- *   covers the rounds.
+ *   covers the rounds. `config.localConflictCheck` is false (the shipped config turns it on): a
+ *   conflict GitHub reports drops the PR, as the scenarios written before it expect;
+ *   tick-local-conflict.test.mjs covers the option.
  */
 export async function createQueueWorld(t, options = {}) {
   const {
@@ -159,6 +161,7 @@ export async function createQueueWorld(t, options = {}) {
     landing: { ...shipped.landing, signing: "none" },
     flakyReruns: 0,
     parallel: { prefixes: 1, stacked: 1 },
+    localConflictCheck: false,
     ...overrides,
   };
   const configPath = join(sb.root, "omni-queue.config.json");
