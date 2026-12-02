@@ -2,7 +2,34 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b168",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.55/b168-fbeedfab0f37",
+    "candidateSha": "fbeedfab0f374089ad9956ab4205faa20e034455",
+    "baseSha": "94020a021b79ebcef1b55f1e6c5f7263a2f5a518",
+    "treeSha": "2b671f9d506d65d1c1ed954a40d916ea997a20f3",
+    "prs": [
+      {
+        "n": 21938,
+        "head": "84157a3256008bbba02b2640d6fe661c59e868e9",
+        "title": "chore(merge-queue): turn on the round and conflict options and cap the hotfix lane at 2",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-02T11:18:19Z"
+      },
+      {
+        "n": 21932,
+        "head": "50e51b85e6b9a375c8b84e8cd1c66d8abdbb5e4e",
+        "title": "test(db): seed per-test database resets from a migrated template",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-02T11:18:30Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-02T11:30:31.672Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "94020a021b79ebcef1b55f1e6c5f7263a2f5a518",
@@ -97,8 +124,8 @@
     }
   },
   "counters": {
-    "batchSeq": 167,
-    "ciRuns": 174,
+    "batchSeq": 168,
+    "ciRuns": 175,
     "landedPrs": 261,
     "landedBatches": 96,
     "redBatches": 35,
@@ -106,16 +133,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-11-30T04:00:34.220Z",
-      "type": "checks-green",
-      "batchId": "b114",
-      "prs": [
-        21736
-      ],
-      "sha": "61fc71098f63d0917f596d86f1ab90c5a3d7b11d",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46350486940"
-    },
     {
       "at": "2026-11-30T04:00:46.529Z",
       "type": "land-blessed",
@@ -3214,8 +3231,26 @@
       ],
       "sha": "94020a021b79ebcef1b55f1e6c5f7263a2f5a518",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46869875738"
+    },
+    {
+      "at": "2026-12-02T11:30:35.985Z",
+      "type": "batch-started",
+      "batchId": "b168",
+      "prs": [
+        21938,
+        21932
+      ],
+      "sha": "fbeedfab0f374089ad9956ab4205faa20e034455",
+      "detail": "2 PR(s) on 94020a021b79; window 10",
+      "labeledAt": {
+        "21932": "2026-12-02T11:18:30Z",
+        "21938": "2026-12-02T11:18:19Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46871777738"
     }
   ],
-  "updatedAt": "2026-12-02T11:19:38.427Z",
+  "updatedAt": "2026-12-02T11:30:38.201Z",
   "batchWindow": 10
 }
