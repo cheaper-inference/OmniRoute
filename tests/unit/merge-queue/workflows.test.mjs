@@ -1915,7 +1915,10 @@ test("quality.yml: merge integrity and impact selection compare against the cand
   const wf = loadWorkflow("quality.yml");
   const mi = wf.jobs["merge-integrity"];
   assert.equal(mi.needs, undefined, "merge-integrity reads no classifier output");
-  assert.equal(mi.steps[0].with["fetch-depth"], 0);
+  // Depth 1 on a candidate, the full clone on every other event (C8): the candidate needs only
+  // its base commit, which candidate-base.mjs fetches (tests/unit/build/ci-checkout-depth.test.mjs).
+  assert.equal(render(mi.steps[0].with["fetch-depth"], pushContext(CANDIDATE_REF)), 1);
+  assert.equal(render(mi.steps[0].with["fetch-depth"], pushContext("refs/heads/main")), 0);
   const idx = mi.steps.findIndex((s) => s.id === "candidate");
   assert.equal(mi.steps[idx].if, "startsWith(github.ref, 'refs/heads/omni-queue/')");
   assert.equal(

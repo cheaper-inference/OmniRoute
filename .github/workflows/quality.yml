@@ -526,9 +526,16 @@ jobs:
       API_KEY_SECRET: ci-lint-api-key-secret-long
       DISABLE_SQLITE_AUTO_BACKUP: "true"
     steps:
+      # Full clone on pull requests: check:agent-skills-sync resolves its diff base with
+      # `git merge-base`, which a shallow clone cannot answer (it would SKIP, and a hand-edited
+      # SKILL.md would pass). On an omni-queue candidate that gate is skipped here (Lint runs it
+      # with the full clone, under Gate / CI) and the rest needs only the base commit:
+      # candidate-base.mjs walks the first-parent chain with depth-1 fetches and fetches the base,
+      # and check:changelog-integrity reads `git show <base>:CHANGELOG.md`. So a candidate checks
+      # out at depth 1 (C8; tests/unit/build/ci-checkout-depth.test.mjs).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          fetch-depth: 0
+          fetch-depth: ${{ startsWith(github.ref, 'refs/heads/omni-queue/') && 1 || 0 }}
           persist-credentials: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
         with:
@@ -547,7 +554,10 @@ jobs:
         env:
           CHANGELOG_BASE_REF: ${{ steps.candidate.outputs.BASE_SHA }}
         run: npm run check:changelog-integrity
+      # Not on an omni-queue candidate: its depth-1 checkout resolves no merge base, so the gate
+      # would SKIP. ci.yml Lint runs this same command on every candidate push, with the full clone.
       - name: Agent-skills generator sync (SKILL.md gerado ≡ catálogo)
+        if: ${{ !startsWith(github.ref, 'refs/heads/omni-queue/') }}
         run: npm run check:agent-skills-sync
 
   admission-verdict:

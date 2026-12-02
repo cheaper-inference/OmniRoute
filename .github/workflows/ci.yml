@@ -543,13 +543,41 @@ jobs:
     # Path filter: code-only (scanners/ratchets target production surface).
     if: ${{ github.event_name != 'pull_request' || ((github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true') && needs.changes.outputs.code == 'true') }}
     steps:
-      # fetch-depth: 0 — the OpenAPI breaking-change gate (oasdiff) reads the base
-      # spec via `git show <base_ref>:docs/openapi.yaml`; a shallow clone
-      # would lack the base ref and the gate would self-skip (base-unresolved).
+      # The OpenAPI breaking-change gate (oasdiff) reads the base spec with
+      # `git show <base>:docs/openapi.yaml`; no other gate here reads git. On a pull request
+      # it compares at the merge base (scripts/check/pullRequestComparison.mjs), which needs
+      # the full clone. On an omni-queue candidate the base is pinned (the Omni-Queue-Base
+      # trailer, never a merge base), so depth 1 plus that one commit is enough and the
+      # candidate skips the ~3 min full clone (C8; tests/unit/build/ci-checkout-depth.test.mjs).
+      # The depth follows the ref, not the event: a workflow_dispatch on an omni-queue/** ref is
+      # shallow too, and there the OpenAPI gate compares HEAD^1 (openapiBaseline.mjs), which this
+      # checkout does not hold, so it fails closed (INCOMPLETE), never a silent pass.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-          fetch-depth: 0
+          fetch-depth: ${{ startsWith(github.ref, 'refs/heads/omni-queue/') && 1 || 0 }}
+      # Up to 3 attempts (waits of 2 s, then 5 s), like the changes job: a transient GitHub
+      # error must not read as a red batch.
+      - name: Fetch the omni-queue candidate base commit
+        if: startsWith(github.ref, 'refs/heads/omni-queue/')
+        env:
+          BASE_SHA: ${{ needs.changes.outputs.candidateBase }}
+        run: |
+          if [[ ! "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::the changes job resolved no candidate base"
+            exit 1
+          elif git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            echo "Base commit $BASE_SHA is already in the checkout."
+          else
+            for attempt in 1 2 3; do
+              if git fetch --no-tags --depth=1 origin "$BASE_SHA"; then break; fi
+              if [ "$attempt" -eq 3 ]; then
+                echo "::error::git fetch of base commit $BASE_SHA failed after 3 attempts"
+                exit 1
+              fi
+              sleep "$((attempt * 3 - 1))"
+            done
+          fi
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           package-manager-cache: false
@@ -1221,23 +1249,37 @@ jobs:
       # dela NUNCA e ancestral de main — e o checkout raso nem traz `origin/main` para
       # o grafo local, entao a sonda responde `false` de qualquer jeito. Resultado: o
       # gate falhava 100% das vezes em PR. Pre-merge o unico invariante checavel e "o
-      # stamp corresponde a branch sob teste", entao apontamos o ref para o head da PR.
-      # Usamos `refs/pull/<N>/head` e nao `head.ref` porque aquele existe no PROPRIO
-      # origin mesmo quando a PR vem de um fork; `head.ref` so existe no repo do autor.
+      # stamp corresponde ao commit sob teste".
+      #
+      # The ref is that commit itself, the SHA the stamp step above wrote (C8, 2026-12-02), as
+      # Release-Green does with HEAD (scripts/quality/validate-release-green.mjs, PACK_GATE_ENV).
+      # It used to be the branch under test fetched 50 commits deep, so that a branch which moved
+      # after the run started still held the stamped commit; that fetch took 120-191 s on omni-queue
+      # candidates, where this job often finishes last. A pinned SHA cannot move: no history to
+      # fetch, and no false red on a moved branch. On a push the commit is the checkout; on a pull
+      # request it is the PR head, fetched alone. What this job checks is structural: the stamp
+      # exists, resolves to a commit and equals the event's commit. Whether that commit is on the
+      # release line is the publish-time guard (npm-publish.yml, against origin/main), not this one.
       - name: Resolve the provenance ref for the pack gate (#10427)
         id: provenance-ref
         env:
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+          STAMPED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          if [ -n "$PR_NUMBER" ]; then
-            git fetch --no-tags --depth=50 origin \
-              "+refs/pull/$PR_NUMBER/head:refs/remotes/origin/pr-head"
-            echo "ref=origin/pr-head" >> "$GITHUB_OUTPUT"
-          else
-            git fetch --no-tags --depth=50 origin \
-              "+refs/heads/$GITHUB_REF_NAME:refs/remotes/origin/$GITHUB_REF_NAME"
-            echo "ref=origin/$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+          if [[ ! "$STAMPED_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::no commit SHA to stamp-check: '$STAMPED_SHA'"
+            exit 1
           fi
+          if ! git cat-file -e "$STAMPED_SHA^{commit}" 2>/dev/null; then
+            for attempt in 1 2 3; do
+              if git fetch --no-tags --depth=1 origin "$STAMPED_SHA"; then break; fi
+              if [ "$attempt" -eq 3 ]; then
+                echo "::error::git fetch of the stamped commit $STAMPED_SHA failed after 3 attempts"
+                exit 1
+              fi
+              sleep "$((attempt * 3 - 1))"
+            done
+          fi
+          echo "ref=$STAMPED_SHA" >> "$GITHUB_OUTPUT"
       - run: npm run check:pack-artifact
         env:
           OMNIROUTE_RELEASE_REF: ${{ steps.provenance-ref.outputs.ref }}
