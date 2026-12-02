@@ -21,13 +21,14 @@ import Checkbox from "@/shared/components/Checkbox";
 import Icon from "@/shared/components/Icon";
 import Badge from "@/shared/components/Badge";
 import Card from "@/shared/components/Card";
+import type { FreeTierSummaryRow } from "@/shared/types/freeTierSummary";
 import { matchesSearch } from "@/shared/utils/turkishText";
 
 // ────────────────────────────────────────────────────────────────────────────
 // Types
 // ────────────────────────────────────────────────────────────────────────────
 
-export interface FreeBudgetPerModel {
+export interface FreeBudgetPerModel extends Pick<FreeTierSummaryRow, "eligibilityGate" | "gates"> {
   provider: string;
   modelId: string;
   displayName: string;
@@ -54,9 +55,9 @@ export interface FreeBudgetData {
   boostMonthlyTokens?: number;
   /** Providers that are permanently free but publish no token cap (rate/concurrency-limited). */
   uncappedProviders?: string[];
-  /** Pool-deduped tokens/mo behind a regional identity check — real quota, never in the headline. */
+  /** Pool-deduped tokens/mo behind non-social access requirements. */
   gatedRecurringTokens?: number;
-  /** Providers behind that check. */
+  /** Providers contributing to the gated total. */
   gatedProviders?: string[];
   headline?: string;
   /** ISO release curation date or Radar feed generation timestamp. */
@@ -149,7 +150,7 @@ export function getFreeBudgetLabels(
     segmentHint: t("segmentHint"),
     boost: (tokens) => t("boost", { tokens }),
     uncapped: t("uncapped"),
-    gated: (tokens) => t("gated", { tokens }),
+    gated: (tokens) => t("gatedQuota", { tokens }),
     tosRestricted: (count) => t("tosRestricted", { count }),
     provider: t("provider"),
     model: t("model"),
@@ -210,7 +211,10 @@ function buildBarSegments(perModel: FreeBudgetPerModel[]): BarSegment[] {
   const seenPools = new Map<string, BarSegment>();
   const looseSegments: BarSegment[] = [];
 
-  for (const m of perModel) {
+  const openModels = perModel.filter(
+    (model) => !model.eligibilityGate && !model.gates?.some((gate) => gate !== "new-accounts-only")
+  );
+  for (const m of openModels) {
     if (!RECURRING_TYPES.has(m.freeType)) continue;
     if (m.monthlyTokens <= 0) continue;
 

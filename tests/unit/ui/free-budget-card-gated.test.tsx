@@ -22,13 +22,42 @@ const NOW = Date.parse(summary.source.servedAt);
 describe("FreeBudgetCard", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("renders the gated callout with its providers when gatedRecurringTokens > 0", () => {
+  it("renders a generic gated callout and keeps gated models out of the open pool bar", () => {
+    const openModel = {
+      provider: "test-open-provider",
+      modelId: "open-model",
+      displayName: "Open model",
+      monthlyTokens: 1_503_225_000,
+      creditTokens: 0,
+      freeType: "recurring-monthly",
+      poolKey: null,
+      tos: "ok",
+      gates: ["new-accounts-only"],
+      inRelease: true,
+      routable: true,
+    };
+    const gatedModel = {
+      ...openModel,
+      provider: "modelscope",
+      modelId: "gated-model",
+      displayName: "Gated model",
+      monthlyTokens: 6_000_000,
+      gates: ["other"],
+    };
     const fetcher = vi.fn().mockResolvedValue(Response.json(summary));
     vi.stubGlobal("fetch", fetcher);
-    const { container: el } = render(<FreeBudgetCard data={summary} nowMs={NOW} />);
-    expect(el.textContent).toContain("gated");
-    expect(el.textContent).toContain("modelscope");
-    expect(screen.getByText("gated").parentElement?.textContent).toContain("modelscope");
+    const { container: el } = render(
+      <FreeBudgetCard data={{ ...summary, perModel: [openModel, gatedModel] }} nowMs={NOW} />
+    );
+    expect(el.textContent).toContain("gatedQuota");
+    const label = Array.from(el.querySelectorAll("span")).find(
+      (span) => span.textContent === "gatedQuota"
+    );
+    expect(label?.parentElement?.textContent).toContain("modelscope");
+    const segments = Array.from(el.querySelectorAll('[data-testid="bar-segment"]'));
+    expect(segments).toHaveLength(1);
+    expect(segments[0].getAttribute("title")).toContain("Open model");
+    expect(el.querySelector('[data-testid="budget-table"]')?.textContent).toContain("Gated model");
     expect(fetcher).not.toHaveBeenCalled();
   });
 
