@@ -3,84 +3,76 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b163",
+    "batchId": "b164",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b163-c2129906c416",
-    "candidateSha": "c2129906c416ca2f20ef0f171caa441ed649733d",
-    "baseSha": "3cd866b79ed4ee3998951eb483e3c9c28e6de8c1",
-    "treeSha": "1489b2a005a38067cdf753ca4f73a0c71b634937",
+    "candidateRef": "omni-queue/release-v3.8.55/b164-8c0100f806b2",
+    "candidateSha": "8c0100f806b25d83ce486165a5d3e5da67ffd385",
+    "baseSha": "c2129906c416ca2f20ef0f171caa441ed649733d",
+    "treeSha": "f9c726019dcd4bdb1f4995a172b3949c090d165d",
     "prs": [
       {
-        "n": 21828,
-        "head": "0dec6dd92b0ef214900b0b4e5ca368398a3be744",
-        "title": "fix(sse): estimate input tokens from the prompt content, not the request envelope (KEA-9197)",
+        "n": 21803,
+        "head": "29c5f169e8e3ff8e6de2f2be958b4d0a12d4a9da",
+        "title": "chore(ci): land the third omni-queue upgrade train (candidate pre-flight, one site per gate, flaky fixes, slow tests, local conflict check)",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T08:06:15Z"
+        "labeledAt": "2026-12-02T08:04:47Z"
       },
       {
-        "n": 21909,
-        "head": "0c03c7c4348716d870b210f70f3d556b88687884",
-        "title": "fix(dashboard): render the console status separators in the muted text colour (KEA-9722)",
+        "n": 21538,
+        "head": "ef8569aae07f165e8d1bbb86f6e284cbc7d0a35a",
+        "title": "feat(dashboard): add an optional star invitation to the Radar screen and the CLI",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T08:06:25Z"
+        "labeledAt": "2026-12-02T08:07:53Z"
       },
       {
-        "n": 21915,
-        "head": "3bc806224419c26d17e53f4259f6537883d2f3d9",
-        "title": "fix(dashboard): put the Thinking budget card title on the 16px heading step",
+        "n": 21564,
+        "head": "f3bc7f5371882fc01b0a62e2507100621308078f",
+        "title": "feat(radar): tolerate unknown feed values and map gated rows from the feed",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T08:06:36Z"
+        "labeledAt": "2026-12-02T08:08:03Z"
       },
       {
-        "n": 21920,
-        "head": "84e2ba7d7287a85b2bcec35e9d34b617538fad86",
-        "title": "fix(authz): keep the passkey binding when the dashboard session is refreshed",
+        "n": 21741,
+        "head": "ac584f0b1aab7c4b9a688c7397c68a0e7db07a78",
+        "title": "feat(combos): allow the same model more than once in a combo",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T08:06:49Z"
+        "labeledAt": "2026-12-02T08:08:13Z"
       },
       {
-        "n": 21923,
-        "head": "ff6f3c5ddf85ea05125f8a5cf70bd70050521f0a",
-        "title": "fix(circuit-breaker): evict a batch at the registry cap instead of one slot",
+        "n": 21244,
+        "head": "14d66b17c8407ef3d4b85fb36b245430cdb88e81",
+        "title": "fix(sse,usage): salvage #20233 and #20232 (bill the served model, no TTFT for non-streaming, Responses stream edges)",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T08:07:01Z"
+        "labeledAt": "2026-12-02T08:08:22Z"
       },
       {
-        "n": 21818,
-        "head": "d6df2cb1feda16524154083d70cb91799f363635",
-        "title": "fix(api): answer 400 when a database trigger reserves the imported API key ID",
+        "n": 21886,
+        "head": "b9650d6844a12bf0ac65328a75895e8fa7138e85",
+        "title": "chore(quality): catalog accuracy scoreboard for 2026-12",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T08:07:11Z"
+        "labeledAt": "2026-12-02T08:09:40Z"
       },
       {
-        "n": 21826,
-        "head": "fb7a61e8268417a2f182acb7dc2703e27437dd03",
-        "title": "fix(sse): redact system API key secrets in error messages",
+        "n": 21834,
+        "head": "94a20332546a1d79e799847423d9671c34421f6f",
+        "title": "feat(docs): generate the per-provider free-tier table and refresh the catalog audit date",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T08:07:22Z"
-      },
-      {
-        "n": 21857,
-        "head": "5c25620d9320a3d9fd2dcaadb12ebd9b12e733b2",
-        "title": "fix(db): refuse to reopen the database while a backup restore swaps the file",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T08:07:33Z"
-      },
-      {
-        "n": 21814,
-        "head": "c823fdc4f8c7871adb3fecbde1db55ca792b4948",
-        "title": "fix(mitm): check the system-trust guard before installCert touches the store",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T08:07:42Z"
+        "labeledAt": "2026-12-02T08:10:52Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-02T08:28:56.041Z",
+    "stage": "testing",
+    "startedAt": "2026-12-02T08:52:32.412Z",
     "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "c2129906c416ca2f20ef0f171caa441ed649733d",
+      "ref": "omni-queue/release-v3.8.55/b163-c2129906c416",
+      "status": "green",
+      "startedAt": "2026-12-02T08:28:56.041Z",
+      "signatures": []
+    },
     {
       "baseSha": "3cd866b79ed4ee3998951eb483e3c9c28e6de8c1",
       "ref": "omni-queue/release-v3.8.55/b162-3cd866b79ed4",
@@ -143,13 +135,6 @@
       "status": "green",
       "startedAt": "2026-11-30T13:42:13.286Z",
       "signatures": []
-    },
-    {
-      "baseSha": "d0868de7904ed4d3c1195626cc3b8989a98e72da",
-      "ref": "omni-queue/release-v3.8.55/b151-d0868de7904e",
-      "status": "green",
-      "startedAt": "2026-11-30T13:19:47.637Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -174,72 +159,15 @@
     }
   },
   "counters": {
-    "batchSeq": 163,
-    "ciRuns": 170,
-    "landedPrs": 240,
-    "landedBatches": 91,
+    "batchSeq": 164,
+    "ciRuns": 171,
+    "landedPrs": 249,
+    "landedBatches": 92,
     "redBatches": 34,
     "bisections": 10,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-11-30T00:39:11.811Z",
-      "type": "batch-started",
-      "batchId": "b110",
-      "prs": [
-        21061
-      ],
-      "sha": "cfa2d17a5bd17f1a208150020dce16eb882ced0f",
-      "detail": "1 PR(s) on 458c9b1f5fac; lane hotfix",
-      "labeledAt": {
-        "21061": "2026-11-29T18:13:32Z"
-      },
-      "kind": "root",
-      "lane": "hotfix",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46329599036"
-    },
-    {
-      "at": "2026-11-30T00:58:05.371Z",
-      "type": "checks-red",
-      "batchId": "b110",
-      "prs": [
-        21061
-      ],
-      "sha": "cfa2d17a5bd17f1a208150020dce16eb882ced0f",
-      "detail": "Gate / CI, Gate / Quality, Unit Tests (9/16), Fast Quality Gates",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Gate / Quality",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Unit Tests",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Fast Quality Gates",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46331991734"
-    },
-    {
-      "at": "2026-11-30T00:58:05.371Z",
-      "type": "flaky-rerun",
-      "batchId": "b110",
-      "prs": [
-        21061
-      ],
-      "sha": "cfa2d17a5bd17f1a208150020dce16eb882ced0f",
-      "detail": "re-running the failed jobs of b110 once (Gate / CI, Gate / Quality, Unit Tests (9/16), Fast Quality Gates) before dequeuing #21061",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46331991734"
-    },
     {
       "at": "2026-11-30T01:14:23.419Z",
       "type": "checks-red",
@@ -3343,12 +3271,73 @@
       ],
       "sha": "c2129906c416ca2f20ef0f171caa441ed649733d",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46845082265"
+    },
+    {
+      "at": "2026-12-02T08:51:34.608Z",
+      "type": "land-blessed",
+      "batchId": "b163",
+      "prs": [
+        21828,
+        21909,
+        21915,
+        21920,
+        21923,
+        21818,
+        21826,
+        21857,
+        21814
+      ],
+      "sha": "c2129906c416ca2f20ef0f171caa441ed649733d",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46845082265"
+    },
+    {
+      "at": "2026-12-02T08:51:39.305Z",
+      "type": "landed",
+      "batchId": "b163",
+      "prs": [
+        21828,
+        21909,
+        21915,
+        21920,
+        21923,
+        21818,
+        21826,
+        21857,
+        21814
+      ],
+      "sha": "c2129906c416ca2f20ef0f171caa441ed649733d",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46845082265"
+    },
+    {
+      "at": "2026-12-02T08:52:37.953Z",
+      "type": "batch-started",
+      "batchId": "b164",
+      "prs": [
+        21803,
+        21538,
+        21564,
+        21741,
+        21244,
+        21886,
+        21834
+      ],
+      "sha": "8c0100f806b25d83ce486165a5d3e5da67ffd385",
+      "detail": "7 PR(s) on c2129906c416; window 10",
+      "labeledAt": {
+        "21244": "2026-12-02T08:08:22Z",
+        "21538": "2026-12-02T08:07:53Z",
+        "21564": "2026-12-02T08:08:03Z",
+        "21741": "2026-12-02T08:08:13Z",
+        "21803": "2026-12-02T08:04:47Z",
+        "21834": "2026-12-02T08:10:52Z",
+        "21886": "2026-12-02T08:09:40Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46845082265"
     }
   ],
-  "updatedAt": "2026-12-02T08:51:28.931Z",
-  "batchWindow": 9,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-02T08:51:28.930Z"
-  }
+  "updatedAt": "2026-12-02T08:52:39.906Z",
+  "batchWindow": 10
 }
