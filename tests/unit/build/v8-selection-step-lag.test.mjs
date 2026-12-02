@@ -5,7 +5,9 @@
 // in_progress inside a job already completed/success, and a re-run of Coverage alone read the
 // same record. The selector reads such a record again, a bounded number of times, and then
 // accepts a step left behind by a completed, successful job, never the upload step itself, a
-// failed or cancelled step, or a missing artifact.
+// failed or cancelled step, or a missing artifact. Only an upload step still listed as running
+// after the re-reads is refused as the lag (producer-step-unfinished), the one reason the merge
+// queue reads as infrastructure.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -15,6 +17,8 @@ import { fileURLToPath } from "node:url";
 import {
   STEP_REREAD_DELAY_MS,
   STEP_REREADS,
+  STEP_UNFINISHED,
+  refusalOutput,
   selectCoverageArtifacts,
   verifyCoverageSelection,
 } from "../../../scripts/ci/select-v8-coverage.mjs";
@@ -117,14 +121,11 @@ test("a record that catches up is read again only until it does", async () => {
   assert.equal(waits.length, 2, "one re-read for each attempt's listing that lagged");
 });
 
-test("the upload step itself still listed as running is refused after the re-reads", async () => {
+test("the upload step itself still listed as running is refused after the re-reads, as the lag it is", async () => {
   for (const status of ["in_progress", "queued"]) {
     const { sleep, waits } = fakeSleep();
     const { getJson } = api({ edit: (jobs) => stuck(jobs, 16, UPLOAD_STEP, status) });
-    await refused(
-      selectCoverageArtifacts(options, { getJson, sleep }),
-      "producer-upload-incomplete"
-    );
+    await refused(selectCoverageArtifacts(options, { getJson, sleep }), "producer-step-unfinished");
     assert.equal(waits.length, STEP_REREADS, status + ": the record was given its re-reads");
   }
 });
@@ -183,7 +184,33 @@ test("a lagging step of a job that is not completed and successful is no reason 
   assert.deepEqual(waits, []);
 });
 
-test("the refusal is written as an annotation of the job, not only as a log line", () => {
+test("only the lag refusal is written as an annotation of the job", () => {
+  assert.equal(STEP_UNFINISHED, "V8_EVIDENCE_INCOMPLETE:producer-step-unfinished");
+  assert.deepEqual(refusalOutput(new Error(STEP_UNFINISHED)), {
+    stderr: STEP_UNFINISHED,
+    stdout: "::error title=Coverage producer evidence::" + STEP_UNFINISHED,
+  });
+  // Every other refusal can come from the change under test: a log line, no annotation.
+  for (const reason of [
+    "producer-upload-incomplete",
+    "producer-artifact-missing-or-ambiguous",
+    "producer-matrix-mismatch",
+    "producer-matrix-incomplete",
+    "github-api-unavailable",
+    "github-api-status",
+    "usage-select-output-total",
+  ]) {
+    const marker = "V8_EVIDENCE_INCOMPLETE:" + reason;
+    assert.deepEqual(refusalOutput(new Error(marker)), { stderr: marker, stdout: null }, reason);
+  }
+  // An unexpected exception: its message is never printed, and it is no lag either.
+  assert.deepEqual(refusalOutput(new TypeError("token=secret")), {
+    stderr: "V8_EVIDENCE_INCOMPLETE:local-evidence-unavailable",
+    stdout: null,
+  });
+});
+
+test("the command prints the refusal and, for any reason but the lag, no annotation", () => {
   // No arguments: the selector refuses at once, before any GitHub call.
   const result = spawnSync(process.execPath, ["scripts/ci/select-v8-coverage.mjs"], {
     cwd: root,
@@ -191,10 +218,6 @@ test("the refusal is written as an annotation of the job, not only as a log line
     env: { PATH: process.env.PATH ?? "" },
   });
   assert.equal(result.status, 1, result.stdout + result.stderr);
-  const marker = "V8_EVIDENCE_INCOMPLETE:usage-select-output-total";
-  assert.match(result.stderr, new RegExp("^" + marker + "$", "m"));
-  assert.ok(
-    result.stdout.split("\n").includes("::error title=Coverage producer evidence::" + marker),
-    result.stdout
-  );
+  assert.match(result.stderr, /^V8_EVIDENCE_INCOMPLETE:usage-select-output-total$/m);
+  assert.doesNotMatch(result.stdout, /::error/);
 });

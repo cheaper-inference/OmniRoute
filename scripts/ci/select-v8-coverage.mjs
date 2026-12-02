@@ -41,6 +41,16 @@ export const STEP_REREAD_DELAY_MS = 15_000;
 const UNFINISHED_STEP = new Set(["queued", "in_progress", "pending", "waiting"]);
 const PRODUCER_JOB = /^Unit Tests \(([1-9][0-9]*)\/([1-9][0-9]*)\)$/;
 const realSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+/**
+ * The one refusal that says GitHub's record lags behind the run, not that the run or this
+ * workflow is wrong: a producer job completed with success whose upload step is still listed as
+ * not done after the re-reads (requireProducerSteps). Only this reason is written as an
+ * annotation of the job (refusalOutput), and only it is infrastructure for the merge queue
+ * (scripts/merge-queue/classify.mjs, COVERAGE_EVIDENCE_RE). Every other reason (a step or an
+ * artifact missing or renamed, a matrix mismatch, an API refusal, an unexpected exception) is a
+ * Coverage failure like any other, blamed on the change that causes it.
+ */
+export const STEP_UNFINISHED = "V8_EVIDENCE_INCOMPLETE:producer-step-unfinished";
 
 function requireEvidence(condition, reason) {
   if (!condition) throw new Error(`V8_EVIDENCE_INCOMPLETE:${reason}`);
@@ -279,7 +289,14 @@ function lagsBehindItsJob(job, kind) {
  * when it is not the upload step: the job concluded success, and a job concludes only after its
  * steps ended, a failed one making it fail; the upload step has completed with success, and the
  * artifact it uploaded is required further on (producer-artifact-missing-or-ambiguous). The upload
- * step itself, a step that concluded anything but success, and a missing step are refused.
+ * step itself still listed as not done is refused as STEP_UNFINISHED; a step that concluded
+ * anything but success, or a missing one, as producer-upload-incomplete.
+ * That acceptance rests on how .github/workflows/ci.yml writes these steps in the Unit Tests job
+ * ("Package successful shard coverage", "Merge shard coverage into a partial", "Upload shard
+ * partial coverage", around lines 1489-1529): none of them has continue-on-error or an if:, so
+ * a failure of any of them fails the job; the upload has if-no-files-found: error; and the
+ * Coverage job's combine (prepare-v8-coverage.mjs) checks each partial against the sealed
+ * manifest it carries. A change to any of those must revisit this rule.
  */
 function requireProducerSteps(job, kind) {
   const upload = kind.steps.at(-1);
@@ -290,7 +307,8 @@ function requireProducerSteps(job, kind) {
     if (step.status === "completed") {
       requireEvidence(step.conclusion === "success", "producer-upload-incomplete");
     } else {
-      requireEvidence(name !== upload && unfinished(step), "producer-upload-incomplete");
+      requireEvidence(unfinished(step), "producer-upload-incomplete");
+      requireEvidence(name !== upload, "producer-step-unfinished"); // STEP_UNFINISHED
     }
   }
 }
@@ -466,16 +484,29 @@ async function main() {
   );
 }
 
+/**
+ * What the command prints for a refusal `error`: the reason on stderr, always; and, for
+ * STEP_UNFINISHED only, the same marker as an annotation of the job (a workflow command on
+ * stdout), which is what the merge queue reads to take the infrastructure path. Any other
+ * reason, an unexpected exception included, gets no annotation: a Coverage failure as before.
+ * @returns {{stderr: string, stdout: string|null}}
+ */
+export function refusalOutput(error) {
+  const reason = /^V8_EVIDENCE_INCOMPLETE:[a-z-]+$/.test(error?.message ?? "")
+    ? error.message
+    : "V8_EVIDENCE_INCOMPLETE:local-evidence-unavailable";
+  return {
+    stderr: reason,
+    stdout:
+      reason === STEP_UNFINISHED ? `::error title=Coverage producer evidence::${reason}` : null,
+  };
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   main().catch((error) => {
-    const reason = /^V8_EVIDENCE_INCOMPLETE:[a-z-]+$/.test(error?.message ?? "")
-      ? error.message
-      : "V8_EVIDENCE_INCOMPLETE:local-evidence-unavailable";
-    console.error(reason);
-    // The same marker as an annotation of the job (a workflow command): the merge queue reads
-    // annotations, not logs, to tell this evidence gap from a failure of the code
-    // (scripts/merge-queue/classify.mjs, COVERAGE_EVIDENCE_RE).
-    console.log(`::error title=Coverage producer evidence::${reason}`);
+    const { stderr, stdout } = refusalOutput(error);
+    console.error(stderr);
+    if (stdout) console.log(stdout);
     process.exitCode = 1;
   });
 }

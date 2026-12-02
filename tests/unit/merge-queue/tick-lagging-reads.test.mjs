@@ -190,12 +190,40 @@ test("the re-run of failed jobs finds the push run the lagging listing hides", a
   assert.deepEqual(types(state), ["batch-started", "checks-red", "flaky-rerun"]);
 });
 
+test("a run read once this tick as no push run of the candidate is not read again", async () => {
+  const h = harness({ flakyReruns: 1 });
+  h.config.deterministicChecks = [];
+  await greenBase(h);
+  h.world.culprits.add(1);
+  const f = await startBatch(h, [1, 2]);
+  h.runCi(f.candidateSha);
+  // A pull_request run on the candidate's SHA under the candidate's branch name: its check runs
+  // name it, and the tick reads it for the verdict (pushCheckRuns) and for the re-run of the
+  // failed jobs (candidatePushRuns).
+  const foreign = reportRun(h, f.candidateSha, {
+    headBranch: f.candidateRef,
+    event: "pull_request",
+  });
+  const from = h.gh.reads.length;
+  await h.tick();
+  assert.deepEqual(types(await h.state()), ["batch-started", "checks-red", "flaky-rerun"]);
+  const byId = h.gh.reads
+    .slice(from)
+    .filter((r) => r.method === "getWorkflowRun")
+    .map((r) => r.args[0]);
+  assert.deepEqual(byId, [foreign.id], "one read in the tick");
+  // The next tick reads it again (nothing persists between ticks).
+  const next = h.gh.reads.length;
+  await h.tick();
+  assert.ok(h.gh.reads.slice(next).some((r) => r.method === "getWorkflowRun"));
+});
+
 // ─────────── Coverage red only on its evidence marker (b177/b178) ───────────
 
 const EVIDENCE_GAP = {
   path: ".github",
   title: "Coverage producer evidence",
-  message: "V8_EVIDENCE_INCOMPLETE:producer-upload-incomplete",
+  message: "V8_EVIDENCE_INCOMPLETE:producer-step-unfinished",
   level: "failure",
 };
 const EXIT_1 = {
@@ -246,4 +274,35 @@ test("Coverage red on a coverage drop stays the PR's failure", async () => {
   assert.equal(types(state).includes("infra-retry"), false);
   assert.equal(types(state).includes("culprit-found"), true);
   assert.equal(state.counters.culprits, 1);
+});
+
+test("Coverage red on any other evidence reason, or on an exception in the selector, is blamed", async () => {
+  // A change that breaks the selector (a renamed step or artifact, a matrix change, an exception)
+  // must not take the infra path: that path retries, then pauses the queue, and blames nobody.
+  const cases = {
+    "renamed step": [
+      { ...EVIDENCE_GAP, message: "V8_EVIDENCE_INCOMPLETE:producer-upload-incomplete" },
+      EXIT_1,
+    ],
+    "missing artifact": [
+      { ...EVIDENCE_GAP, message: "V8_EVIDENCE_INCOMPLETE:producer-artifact-missing-or-ambiguous" },
+      EXIT_1,
+    ],
+    "matrix mismatch": [
+      { ...EVIDENCE_GAP, message: "V8_EVIDENCE_INCOMPLETE:producer-matrix-mismatch" },
+      EXIT_1,
+    ],
+    "selector exception (log line only)": [EXIT_1],
+  };
+  for (const [what, annotations] of Object.entries(cases)) {
+    const h = createHarness({ mode: "live", infraRetries: 1 });
+    await greenBase(h);
+    h.world.hangs.add(1);
+    h.world.hangRuns = [{ name: "Coverage", conclusion: "failure", annotations }];
+    await startBatch(h, [1]);
+    const state = await ciTick(h);
+    assert.equal(types(state).includes("infra-retry"), false, what);
+    assert.equal(types(state).includes("culprit-found"), true, what);
+    assert.equal(state.counters.culprits, 1, what);
+  }
 });

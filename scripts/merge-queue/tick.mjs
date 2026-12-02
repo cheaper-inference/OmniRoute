@@ -906,6 +906,12 @@ class Tick {
      * re-run even when no `inFlight.rerun` record says so (verdictAfterRerun).
      */
     this.rerunConcluded = new Set();
+    /**
+     * Workflow run id → what this tick read of it by id (pushRunsOf): its event, branch and SHA,
+     * which never change, or null when GitHub has no such run. A run already known to be no
+     * push run of a given ref and SHA is not read again in the same tick.
+     */
+    this.runIdentities = new Map();
     /** PR number → {head, files} of every PR this tick read (snapshotPull): attachSuspects. */
     this.pullFiles = new Map();
     /** PR number → its "Depends-On" numbers, as read this tick (config.dependsOn only). */
@@ -1705,7 +1711,8 @@ class Tick {
    * GitHub answers it as a push run of `ref` at `sha` (the filters re-checked: a listing that
    * ignored one, or a check run naming a foreign run, must not widen what is read). The trust
    * model is unchanged: a forged html_url can only name a run GitHub itself returns as a push
-   * run of this ref and SHA. A read that fails fails the caller, as the listing does.
+   * run of this ref and SHA. A read that fails fails the caller, as the listing does. A run read
+   * this tick as no run, or as another event, branch or SHA, is not read again (runIdentities).
    * @param {string} sha
    * @param {string} ref
    * @param {import("./checks.mjs").CheckRun[]} checkRuns  the check runs listed on `sha`
@@ -1714,19 +1721,26 @@ class Tick {
   async pushRunsOf(sha, ref, checkRuns) {
     const listed = await this.gh.listWorkflowRuns({ branch: ref, headSha: sha, event: "push" });
     const byId = new Map(listed.map((run) => [run.id, run]));
+    const ours = (run) => run.event === "push" && run.headBranch === ref && run.headSha === sha;
     const named = new Set();
     for (const checkRun of checkRuns) {
       if (checkRun.headBranch && checkRun.headBranch !== ref) continue;
       const runId = workflowRunIdOfJobUrl(checkRun.htmlUrl);
-      if (runId !== null && !byId.has(runId)) named.add(runId);
+      if (runId === null || byId.has(runId)) continue;
+      // Read this tick already as no run, or as another event, branch or SHA: never ours.
+      const known = this.runIdentities.get(runId);
+      if (known === null || (known && !ours(known))) continue;
+      named.add(runId);
     }
     for (const runId of named) {
       const run = await this.gh.getWorkflowRun(runId);
+      this.runIdentities.set(
+        runId,
+        run ? { event: run.event, headBranch: run.headBranch, headSha: run.headSha } : null
+      );
       if (run) byId.set(runId, run);
     }
-    return [...byId.values()].filter(
-      (run) => run.event === "push" && run.headBranch === ref && run.headSha === sha
-    );
+    return [...byId.values()].filter(ours);
   }
 
   /**

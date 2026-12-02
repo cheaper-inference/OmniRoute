@@ -31,15 +31,18 @@ const INFRA_PATTERNS = [
 
 /**
  * What scripts/ci/select-v8-coverage.mjs writes as an annotation of the Coverage job when GitHub's
- * records of the run's unit shards could not prove which coverage partial stands for each shard:
- * the whole message is `V8_EVIDENCE_INCOMPLETE:<reason>`. On b177 and b178 (2026-12-02, run
- * 46956868145) every shard had passed and uploaded its partial, but the jobs listing still showed
- * a step of shard 16 in_progress: a red that says nothing about the code, and a re-run of the
- * failed jobs read the same record. Infrastructure only on COVERAGE_CHECK and only as a failure
- * annotation whose whole message has that shape: on any other check, or next to an annotation
- * naming a real failure (a coverage drop, a test), the failure stays the PR's.
+ * record of a unit shard lags behind the job (STEP_UNFINISHED there): the job completed with
+ * success, but after the selector's bounded re-reads its upload step is still listed as not done.
+ * On b177 and b178 (2026-12-02, run 46956868145) every shard had passed and uploaded its partial,
+ * the jobs listing still showed a step of shard 16 in_progress, and a re-run of the failed jobs
+ * read the same record: a red that says nothing about the code. Only that one reason, as the
+ * whole message of a failure annotation on COVERAGE_CHECK, is infrastructure. Every other
+ * V8_EVIDENCE_INCOMPLETE reason (a step or artifact renamed or missing, a matrix mismatch, an API
+ * refusal, an exception in the selector) can come from the change under test, so it stays a
+ * Coverage failure on the blame path: an infra reading would retry it, then pause the queue, and
+ * blame nobody. Next to an annotation naming a real failure, the failure stays the PR's too.
  */
-const COVERAGE_EVIDENCE_RE = /^V8_EVIDENCE_INCOMPLETE:[a-z][a-z0-9-]*$/;
+const COVERAGE_EVIDENCE_RE = /^V8_EVIDENCE_INCOMPLETE:producer-step-unfinished$/;
 const COVERAGE_CHECK = "Coverage";
 
 /** Generic GitHub annotations that say a job failed/was cancelled without naming a test. */
