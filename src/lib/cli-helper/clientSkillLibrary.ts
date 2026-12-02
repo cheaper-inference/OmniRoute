@@ -12,6 +12,7 @@ import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 
 import { resolveDataDir } from "@/lib/dataPaths";
 import { clientInstructionsId } from "./clientInstructions";
+import { readCodexSkillConfig, writeCodexSkillConfig } from "./codexSkillConfig";
 import { getHermesHome } from "./config-generator/hermesHome";
 import { readBoundedPrivateConfigFile } from "./privateConfigFile";
 
@@ -49,6 +50,7 @@ type Assignment = {
   enabled: boolean;
   canEnable: boolean;
   canDisable: boolean;
+  nativeToggle?: boolean;
   reason?: string;
 };
 
@@ -292,20 +294,103 @@ function adoptedAssignment(
   return { enabled: !!current, canEnable: !!saved, canDisable: !!current };
 }
 
+type CodexSkillConfig = ReturnType<typeof readCodexSkillConfig>;
+
+function configForCodex(root: string) {
+  try {
+    assertDirectoryChain(path.dirname(root));
+    return readCodexSkillConfig(root);
+  } catch {
+    return undefined;
+  }
+}
+
+function skillFile(skill: Skill) {
+  return {
+    name: skill.name,
+    file: skill.flat ? skill.bundle : path.join(skill.bundle, "SKILL.md"),
+  };
+}
+
+function codexGroup(
+  skill: Skill | Managed,
+  discovered: Map<string, Skill[]>,
+  canonical?: Map<string, string>
+) {
+  const key = skill.name.toLowerCase();
+  const shared = discovered.get("shared\0" + key) ?? [];
+  const local = discovered.get("codex\0" + key) ?? [];
+  if (
+    !shared.length &&
+    !local.some(
+      (entry) =>
+        path.basename(entry.bundle) === `omniroute-${skill.id}` && isOwned(entry.bundle, skill.id)
+    )
+  )
+    return;
+  const matches = (entry: Skill) =>
+    (canonical?.get(entry.id) ?? entry.id) === skill.id ||
+    (entry.source === "codex" && isOwned(entry.bundle, skill.id));
+  const all = [...shared, ...local];
+  return { own: all.filter(matches), other: all.filter((entry) => !matches(entry)), local };
+}
+
+function skillDestination(
+  root: string,
+  skill: Skill | Managed,
+  group?: ReturnType<typeof codexGroup>,
+  config?: CodexSkillConfig
+) {
+  const dest = path.join(root, skill.name);
+  if (!group || !config) return dest;
+  const alternate = path.join(root, `omniroute-${skill.id}`);
+  if (
+    isOwned(alternate, skill.id) ||
+    group.local.some((entry) => entry.bundle === dest && !config.enabled(skillFile(entry)))
+  )
+    return alternate;
+  return dest;
+}
+
 function assignment(
   skill: Managed | Skill,
   managed: boolean,
   client: Client,
   discovered: Map<string, Skill[]>,
   native: ReturnType<typeof roots>,
-  canonical?: Map<string, string>
+  canonical?: Map<string, string>,
+  codexConfig?: CodexSkillConfig
 ): Assignment {
+  const group = client === "codex" ? codexGroup(skill, discovered, canonical) : undefined;
+  if (group && !codexConfig)
+    return {
+      enabled: false,
+      canEnable: false,
+      canDisable: false,
+      reason: "Codex skill settings could not be read",
+    };
+  if (group && codexConfig) {
+    const active = (entry: Skill) => codexConfig.enabled(skillFile(entry));
+    const enabled = group.own.some(active);
+    if (group.other.some(active) && !enabled)
+      return {
+        enabled,
+        canEnable: false,
+        canDisable: false,
+        reason: "Turn off the active version in Codex first",
+      };
+    if (group.own.length)
+      return { enabled, canEnable: !enabled, canDisable: enabled, nativeToggle: true };
+  }
   const matching = (source: Source) =>
     discovered.get(source + "\0" + skill.name.toLowerCase()) ?? [];
-  const dest = path.join(native[client], skill.name);
+  const dest = skillDestination(native[client], skill, group, codexConfig);
   const stat = fs.lstatSync(dest, { throwIfNoEntry: false });
-  const nativeMatches = matching(client);
-  const shared = sourcesSharedBy.has(client) ? matching("shared") : [];
+  const nativeMatches =
+    group && codexConfig
+      ? matching(client).filter((entry) => codexConfig.enabled(skillFile(entry)))
+      : matching(client);
+  const shared = client === "kimi-code" ? matching("shared") : [];
   const isThisVersion = ({ id }: Skill) => (canonical?.get(id) ?? id) === skill.id;
   if (shared.length)
     return {
@@ -313,7 +398,7 @@ function assignment(
       canEnable: false,
       canDisable: false,
       reason: shared.some(isThisVersion)
-        ? "Loaded from the shared skills directory"
+        ? "Kimi Code loads this skill directly from the shared skills directory"
         : "A different version with this name is loaded from the shared skills directory",
     };
   if ("adopted" in skill && skill.adopted && skill.source === client)
@@ -323,6 +408,18 @@ function assignment(
       enabled: nativeMatches.some(({ bundle }) => bundle === dest),
       canEnable: false,
       canDisable: true,
+    };
+  }
+  if (
+    group &&
+    codexConfig &&
+    !codexConfig.enabled({ name: skill.name, file: path.join(dest, "SKILL.md") })
+  ) {
+    return {
+      enabled: false,
+      canEnable: false,
+      canDisable: false,
+      reason: "The Codex skill settings disable the destination",
     };
   }
   if (stat || nativeMatches.length)
@@ -396,6 +493,7 @@ export function getClientSkillLibrary() {
   const local = discover(native);
   const discovered = indexSkills(local);
   const { rows, canonical } = catalogSkills(local, readLibrary());
+  const codexConfig = configForCodex(native.codex);
   return {
     items: rows.map(({ skill, managed }) => ({
       id: skill.id,
@@ -407,7 +505,7 @@ export function getClientSkillLibrary() {
       clients: Object.fromEntries(
         clients.map((client) => [
           client,
-          assignment(skill, managed, client, discovered, native, canonical),
+          assignment(skill, managed, client, discovered, native, canonical, codexConfig),
         ])
       ) as Record<Client, Assignment>,
     })),
@@ -595,13 +693,13 @@ function prepareClientCopy(
 function prepareClientWrite(
   action: ClientSkillAction,
   root: string,
+  dest: string,
   stored: Managed,
   state: Assignment,
   origin: Skill | undefined,
   staging: string[]
 ): SkillWrite | undefined {
-  const { id, name } = stored;
-  const dest = path.join(root, name);
+  const { id } = stored;
   const owned = fs.lstatSync(dest, { throwIfNoEntry: false })?.isDirectory() && isOwned(dest, id);
   if (action === "enable" && !owned && !state.canEnable)
     throw new SkillConflict(state.reason ?? "Cannot sync this client");
@@ -703,13 +801,41 @@ function applyOne(
   native: ReturnType<typeof roots>,
   local: Skill[],
   discovered: Map<string, Skill[]>,
-  stored: Managed | undefined
+  stored: Managed | undefined,
+  canonical: Map<string, string>
 ) {
   const library = libraryRoot();
   const origin = local.find(
     (skill) =>
       skill.id === id && (skill.flat || !readSmallFile(path.join(skill.bundle, ownerFile), 160))
   );
+  const candidate = stored ?? origin;
+  if (client === "codex" && candidate && (action === "enable" || action === "disable")) {
+    const config = configForCodex(native.codex);
+    const state = assignment(candidate, !!stored, client, discovered, native, canonical, config);
+    if (state.nativeToggle && config) {
+      const enabled = action === "enable";
+      if (enabled === state.enabled) return;
+      checkTarget(config.file);
+      const copies = codexGroup(candidate, discovered, canonical)!.own;
+      // Disabling excludes every equivalent path. Enabling needs only one copy.
+      try {
+        writeCodexSkillConfig(
+          config,
+          (enabled ? copies.slice(0, 1) : copies).map(skillFile),
+          enabled
+        );
+      } catch (error) {
+        throw new SkillConflict(
+          "Codex skill settings could not be saved. Check config.toml and try again.",
+          { cause: error }
+        );
+      }
+      return;
+    }
+    if (codexGroup(candidate, discovered, canonical) && state.reason)
+      throw new SkillConflict(state.reason);
+  }
   let changes: SkillWrite[] = [];
   const staging: string[] = [];
   let recoveryIncomplete = false;
@@ -725,7 +851,16 @@ function applyOne(
 
     if (stored && action !== "import") {
       changes.push(
-        ...prepareClientWrites(action, client, stored, native, discovered, origin, staging)
+        ...prepareClientWrites(
+          action,
+          client,
+          stored,
+          native,
+          discovered,
+          origin,
+          staging,
+          canonical
+        )
       );
       if (action === "uninstall") changes.push(prepareWrite(path.join(library, id), true));
     }
@@ -765,13 +900,16 @@ function prepareClientWrites(
   native: ReturnType<typeof roots>,
   discovered: Map<string, Skill[]>,
   origin: Skill | undefined,
-  staging: string[]
+  staging: string[],
+  canonical: Map<string, string>
 ) {
   const targets = action === "enable" || action === "disable" ? [client!] : clients;
   const changes: SkillWrite[] = [];
   for (const selected of targets) {
-    const state = assignment(stored, true, selected, discovered, native);
     const root = native[selected];
+    const group = selected === "codex" ? codexGroup(stored, discovered, canonical) : undefined;
+    const config = group ? configForCodex(root) : undefined;
+    const state = assignment(stored, true, selected, discovered, native, canonical, config);
     let change: SkillWrite | undefined;
     if (stored.adopted && stored.source === selected) {
       if (action === "update") continue;
@@ -782,7 +920,8 @@ function prepareClientWrites(
         state
       );
     } else {
-      change = prepareClientWrite(action, root, stored, state, origin, staging);
+      const dest = skillDestination(root, stored, group, config);
+      change = prepareClientWrite(action, root, dest, stored, state, origin, staging);
     }
     if (change) changes.push(change);
   }
@@ -795,13 +934,12 @@ export function changeClientSkillLibrary(input: z.infer<typeof clientSkillLibrar
   const local = discover(native);
   const discovered = indexSkills(local);
   const stored = new Map(readLibrary().map((skill) => [skill.id, skill]));
-  const canonical =
-    action === "import" ? catalogSkills(local, [...stored.values()]).canonical : undefined;
+  const canonical = catalogSkills(local, [...stored.values()]).canonical;
   const results = [...new Set(ids)].map((id) => {
     try {
-      if (canonical?.has(id))
+      if (canonical.has(id))
         throw new SkillConflict("An identical skill is already listed. Refresh the library.");
-      applyOne(action, id, client, native, local, discovered, stored.get(id));
+      applyOne(action, id, client, native, local, discovered, stored.get(id), canonical);
       return { id, ok: true };
     } catch (error) {
       return {

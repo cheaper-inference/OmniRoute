@@ -21,6 +21,7 @@ type Assignment = {
   enabled: boolean;
   canEnable: boolean;
   canDisable: boolean;
+  nativeToggle?: boolean;
   canUpdate?: boolean;
   canUninstall?: boolean;
   reason?: string;
@@ -190,7 +191,9 @@ function useLibrary(
           const batch = target.slice(offset, offset + 50);
           let pending = batch;
           if (resource === "skills" && (action === "enable" || action === "disable") && client) {
-            const local = batch.filter((item) => !item.managed);
+            const needsImport = (item: Item) =>
+              !item.managed && !item.clients[client]?.nativeToggle;
+            const local = batch.filter(needsImport);
             if (local.length) {
               latest = await send("import", local);
               const states = new Map(latest.items.map((item) => [item.id, item]));
@@ -198,7 +201,7 @@ function useLibrary(
                 latest.results?.filter(({ ok }) => !ok).map((result) => [result.id, result])
               );
               pending = batch.filter((item) => {
-                if (item.managed) return true;
+                if (!needsImport(item)) return true;
                 const current = states.get(item.id);
                 if (
                   current &&

@@ -173,16 +173,17 @@ it("selects visible rows and adopts a local skill only when an assignment is req
   const root = createRoot(container);
   let managed = false;
   let enabled = false;
+  let codexEnabled = true;
   const operations: string[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (_url: string, init?: RequestInit) => {
       if (init?.body) {
-        const { action } = JSON.parse(String(init.body));
+        const { action, client } = JSON.parse(String(init.body));
         operations.push(action);
         if (action === "import") managed = true;
-        if (action === "enable") enabled = true;
-        if (action === "disable") enabled = false;
+        if (client === "codex") codexEnabled = action === "enable";
+        if (client === "hermes") enabled = action === "enable";
       }
       return {
         ok: true,
@@ -194,7 +195,12 @@ it("selects visible rows and adopts a local skill only when an assignment is req
               managed,
               sourceClient: "codex",
               clients: {
-                codex: { enabled: true, canEnable: false, canDisable: managed },
+                codex: {
+                  enabled: codexEnabled,
+                  canEnable: !codexEnabled,
+                  canDisable: codexEnabled,
+                  nativeToggle: true,
+                },
                 hermes: { enabled, canEnable: managed && !enabled, canDisable: enabled },
               },
             },
@@ -214,12 +220,17 @@ it("selects visible rows and adopts a local skill only when an assignment is req
     );
     await act(async () => checkbox("selectAll").click());
     expect(checkbox("selectNamedEntry fixture").checked).toBe(true);
+    const codex = () => checkbox("assignmentLabel fixture Codex");
+    await act(async () => codex().click());
+    expect(codex().checked).toBe(false);
+    expect(operations).toEqual(["disable"]);
+    expect(managed).toBe(false);
     const target = () => checkbox("assignmentLabel fixture Hermes");
     await act(async () => target().click());
     expect(target().checked).toBe(true);
     await act(async () => target().click());
     expect(target().checked).toBe(false);
-    expect(operations).toEqual(["import", "enable", "disable"]);
+    expect(operations).toEqual(["disable", "import", "enable", "disable"]);
   } finally {
     await act(async () => root.unmount());
     container.remove();

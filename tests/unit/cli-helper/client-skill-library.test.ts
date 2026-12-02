@@ -53,6 +53,12 @@ test("discovers, imports, syncs, updates and retires a skill without replacing t
     "---\nname: shared-example\ndescription: Shared\n---\nShared instructions"
   );
   const sharedRoot = path.join(home, ".agents", "skills");
+  const nativeShared = path.join(roots.CODEX_HOME, "skills", "shared-example");
+  fs.mkdirSync(path.dirname(nativeShared), { recursive: true });
+  fs.cpSync(path.join(sharedRoot, "shared-example"), nativeShared, { recursive: true });
+  const codexConfig = path.join(roots.CODEX_HOME, "config.toml");
+  const userConfig = '# user settings\nmodel = "test-model"\n';
+  fs.writeFileSync(codexConfig, userConfig);
   const ccRoot = path.join(home, ".cc-switch", "skills");
   const ccCopy = path.join(ccRoot, "shared-copy");
   fs.mkdirSync(ccRoot, { recursive: true });
@@ -82,7 +88,7 @@ test("discovers, imports, syncs, updates and retires a skill without replacing t
   const shared = sharedRows.find(({ shared }) => shared)!;
   const variant = sharedRows.find(({ shared }) => !shared)!;
   assert.equal(shared.clients.codex.enabled, true);
-  assert.match(variant.clients.codex.reason ?? "", /different version/);
+  assert.match(variant.clients.codex.reason ?? "", /active version/);
   const ccCopyId = createHash("sha256")
     .update("cc-switch\0" + ccRoot + "\0shared-copy")
     .digest("hex");
@@ -92,7 +98,7 @@ test("discovers, imports, syncs, updates and retires a skill without replacing t
     [true, false]
   );
   assert.ok(repeated.items.find(({ id }) => id === shared.id)?.clients.codex.enabled);
-  assert.equal(fs.existsSync(path.join(roots.CODEX_HOME, "skills", "shared-example")), false);
+  assert.equal(fs.existsSync(nativeShared), true);
   assert.equal(fs.existsSync(path.join(ccCopy, "SKILL.md")), true);
   const bareRows = items.filter(({ name }) => name === "bare");
   assert.equal(bareRows.length, 1);
@@ -106,8 +112,34 @@ test("discovers, imports, syncs, updates and retires a skill without replacing t
   assert.equal(example.managed, false);
   assert.equal(example.clients.hermes.enabled, true);
   assert.equal(flat.sourceClient, "kimi-code");
-  assert.equal(shared.clients.codex.canDisable, false);
+  assert.equal(shared.clients.codex.canDisable, true);
   assert.equal(shared.clients["kimi-code"].enabled, true);
+  const toggle = (action: "enable" | "disable", id: string) => {
+    const changed = changeClientSkillLibrary({ action, ids: [id], client: "codex" });
+    assert.deepEqual(changed.results, [{ id, ok: true }]);
+    return changed.items.find((item) => item.id === id)!;
+  };
+  const originalShared = fs.readFileSync(path.join(nativeShared, "SKILL.md"), "utf8");
+  const disabled = toggle("disable", shared.id);
+  assert.equal(disabled.clients.codex.enabled, false);
+  assert.equal(disabled.clients["kimi-code"].enabled, true);
+  assert.equal(fs.readFileSync(path.join(nativeShared, "SKILL.md"), "utf8"), originalShared);
+  assert.equal(
+    fs.readFileSync(path.join(sharedRoot, "shared-example", "SKILL.md"), "utf8"),
+    originalShared
+  );
+  const configAfterOff = fs.readFileSync(codexConfig, "utf8");
+  assert.ok(configAfterOff.startsWith(userConfig));
+  assert.equal(configAfterOff.match(/enabled = false/g)?.length, 2);
+  assert.equal(
+    changeClientSkillLibrary({ action: "import", ids: [variant.id] }).results[0].ok,
+    true
+  );
+  assert.equal(toggle("enable", variant.id).clients.codex.enabled, true);
+  assert.equal(fs.readFileSync(path.join(nativeShared, "SKILL.md"), "utf8"), originalShared);
+  assert.equal(toggle("disable", variant.id).clients.codex.enabled, false);
+  assert.equal(toggle("enable", shared.id).clients.codex.enabled, true);
+  assert.equal(fs.readFileSync(codexConfig, "utf8").match(/\[\[skills\.config\]\]/g)?.length, 3);
   assert.equal(
     clientSkillLibraryChange.safeParse({ action: "enable", ids: [example.id] }).success,
     false
