@@ -3,77 +3,34 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b175",
+    "batchId": "b176",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b175-e7ab1e6f57b3",
-    "candidateSha": "e7ab1e6f57b305c8be2a0fc4a0c0308c7d6a103a",
-    "baseSha": "351714dd94723e0c9d278fe81ec844d8e7075ef7",
-    "treeSha": "ab9b29235a19c12a1f4102e07ffc9a6758368b3c",
+    "candidateRef": "omni-queue/release-v3.8.55/b176-7c39d1dc5742",
+    "candidateSha": "7c39d1dc57428bfaccb58e8b98f0728f61e60c44",
+    "baseSha": "e7ab1e6f57b305c8be2a0fc4a0c0308c7d6a103a",
+    "treeSha": "76e652065ba627623d68b9c0a5b8d9964b538f1f",
     "prs": [
       {
-        "n": 21952,
-        "head": "f8830eefeb52cda6b73d634bddea78f5d2aa2d31",
-        "title": "feat(radar): pin a reserve feed signing key",
+        "n": 21955,
+        "head": "e1bf09fb279dfcac75c0c86119719f0442c73262",
+        "title": "fix(docker): move the Wolfi runtime base to a digest with glibc 2.44-r31",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T15:58:38Z"
-      },
-      {
-        "n": 21946,
-        "head": "da0bfc18354fe53c517c8fe4f8dd9e8f6ca7b701",
-        "title": "fix(onboarding): keep new avoid-rated keyless providers out of one-click setup",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T15:58:45Z"
-      },
-      {
-        "n": 21956,
-        "head": "5f6fe7318c0b502d3ba09aedc6287627a6f153fa",
-        "title": "fix(build): judge native SQLite from the whole install-upgrade boot",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T15:59:10Z"
-      },
-      {
-        "n": 21809,
-        "head": "ba15816b09786bb1967f2e8c2b8dc7c5168dc3c8",
-        "title": "test(cli): hold the closed-port waitForServer probe port for the whole test",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T16:02:17Z"
-      },
-      {
-        "n": 21426,
-        "head": "a4e8ec3827646277a8975ed388745b67c638d77d",
-        "title": "fix(sse): add the remaining sourced recurring quotas for existing providers",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T16:02:22Z"
-      },
-      {
-        "n": 21432,
-        "head": "36fb820aa107a921c84f08d5a0a323356a280d20",
-        "title": "fix(sse): drop signup credits the providers no longer publish",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T16:03:37Z"
-      },
-      {
-        "n": 21435,
-        "head": "082fbe1f49721ec03bad8e486a2f7731dca3d638",
-        "title": "fix(sse): align existing providers with their current free quotas and model lists",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T16:04:22Z"
-      },
-      {
-        "n": 21785,
-        "head": "b286359c0298500825a920ebe3951a6ed6ee2844",
-        "title": "fix(ci): build the test impact map outside the secret-scanned config/ tree",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T16:06:14Z"
+        "labeledAt": "2026-12-02T16:12:39Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-02T16:10:18.269Z",
+    "stage": "testing",
+    "startedAt": "2026-12-02T16:33:48.397Z",
     "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "e7ab1e6f57b305c8be2a0fc4a0c0308c7d6a103a",
+      "ref": "omni-queue/release-v3.8.55/b175-e7ab1e6f57b3",
+      "status": "green",
+      "startedAt": "2026-12-02T16:10:18.269Z",
+      "signatures": []
+    },
     {
       "baseSha": "351714dd94723e0c9d278fe81ec844d8e7075ef7",
       "ref": "omni-queue/release-v3.8.55/b174-351714dd9472",
@@ -136,13 +93,6 @@
       "status": "green",
       "startedAt": "2026-12-02T08:52:32.412Z",
       "signatures": []
-    },
-    {
-      "baseSha": "c2129906c416ca2f20ef0f171caa441ed649733d",
-      "ref": "omni-queue/release-v3.8.55/b163-c2129906c416",
-      "status": "green",
-      "startedAt": "2026-12-02T08:28:56.041Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -167,67 +117,15 @@
     }
   },
   "counters": {
-    "batchSeq": 175,
-    "ciRuns": 182,
-    "landedPrs": 278,
-    "landedBatches": 101,
+    "batchSeq": 176,
+    "ciRuns": 183,
+    "landedPrs": 286,
+    "landedBatches": 102,
     "redBatches": 37,
     "bisections": 11,
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-11-30T06:31:51.599Z",
-      "type": "landed",
-      "batchId": "b121",
-      "prs": [
-        21061
-      ],
-      "sha": "fe00809df8bacd12c0fec56638c3327534e05603",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46366913270"
-    },
-    {
-      "at": "2026-11-30T06:32:43.542Z",
-      "type": "pr-skipped-conflict",
-      "batchId": "b122",
-      "prs": [
-        21659
-      ],
-      "detail": "conflicts with an earlier PR of the batch; stays queued",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46366913270"
-    },
-    {
-      "at": "2026-11-30T06:32:47.190Z",
-      "type": "batch-started",
-      "batchId": "b122",
-      "prs": [
-        21615,
-        21617,
-        21584,
-        21619,
-        21627,
-        21633,
-        21634,
-        21636,
-        21638
-      ],
-      "sha": "90854260ebfd0ba0a8d183f7cb3bd76071cc211f",
-      "detail": "9 PR(s) on fe00809df8ba; window 10; excluded #21659 batch-conflict",
-      "labeledAt": {
-        "21584": "2026-11-29T08:04:58Z",
-        "21615": "2026-11-29T06:02:39Z",
-        "21617": "2026-11-29T06:05:41Z",
-        "21619": "2026-11-29T08:21:32Z",
-        "21627": "2026-11-29T08:30:16Z",
-        "21633": "2026-11-29T08:39:00Z",
-        "21634": "2026-11-29T08:40:45Z",
-        "21636": "2026-11-29T08:43:09Z",
-        "21638": "2026-11-29T08:44:38Z"
-      },
-      "kind": "root",
-      "window": 10,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46366913270"
-    },
     {
       "at": "2026-11-30T06:53:39.130Z",
       "type": "checks-green",
@@ -3351,12 +3249,59 @@
       ],
       "sha": "e7ab1e6f57b305c8be2a0fc4a0c0308c7d6a103a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46926306424"
+    },
+    {
+      "at": "2026-12-02T16:32:51.909Z",
+      "type": "land-blessed",
+      "batchId": "b175",
+      "prs": [
+        21952,
+        21946,
+        21956,
+        21809,
+        21426,
+        21432,
+        21435,
+        21785
+      ],
+      "sha": "e7ab1e6f57b305c8be2a0fc4a0c0308c7d6a103a",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46926306424"
+    },
+    {
+      "at": "2026-12-02T16:32:55.814Z",
+      "type": "landed",
+      "batchId": "b175",
+      "prs": [
+        21952,
+        21946,
+        21956,
+        21809,
+        21426,
+        21432,
+        21435,
+        21785
+      ],
+      "sha": "e7ab1e6f57b305c8be2a0fc4a0c0308c7d6a103a",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46926306424"
+    },
+    {
+      "at": "2026-12-02T16:33:52.209Z",
+      "type": "batch-started",
+      "batchId": "b176",
+      "prs": [
+        21955
+      ],
+      "sha": "7c39d1dc57428bfaccb58e8b98f0728f61e60c44",
+      "detail": "1 PR(s) on e7ab1e6f57b3; window 10",
+      "labeledAt": {
+        "21955": "2026-12-02T16:12:39Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46926306424"
     }
   ],
-  "updatedAt": "2026-12-02T16:32:47.453Z",
-  "batchWindow": 10,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-02T16:32:47.453Z"
-  }
+  "updatedAt": "2026-12-02T16:33:54.007Z",
+  "batchWindow": 10
 }
