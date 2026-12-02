@@ -1,0 +1,1 @@
+- **fix(free-tier):** the free catalog now matches the 2026-12-01 official pages for api-airforce (five models now paid, two Free-badge models added to the same pool), cloudflare-ai (models retired on 2026-11-20) and navy (the 150K-tokens/day pool returns behind Discord sign-in); the real free total is unchanged (#21947)
