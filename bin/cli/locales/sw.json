@@ -13,7 +13,8 @@
     "cancelled": "Imeghairiwa.",
     "jsonOpt": "Toa matokeo kama JSON",
     "yesOpt": "Ruka kidokezo cha uthibitishaji",
-    "positiveIntegerRequired": "Kikomo lazima kiwe nambari kamili chanya."
+    "positiveIntegerRequired": "Kikomo lazima kiwe nambari kamili chanya.",
+    "starHint": "★ OmniRoute ni bure. Ikiwa ilisaidia, nyota husaidia wengine kuipata: {url}"
   },
   "setup": {
     "title": "Usanidi wa OmniRoute",

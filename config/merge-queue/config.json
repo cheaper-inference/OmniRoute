@@ -35,10 +35,11 @@
     "Docs Lint (prose — advisory)",
     "i18n Validation (all languages)",
     "SonarQube",
-    "PR Coverage Comment"
+    "PR Coverage Comment",
+    "Impacted unit tests (TIA shadow)"
   ],
   "aggregateChecks": ["Gate / CI", "Gate / Quality"],
-  "checksTimeoutMinutes": 240,
+  "checksTimeoutMinutes": 120,
   "infraRetries": 1,
   "flakyReruns": 1,
   "deterministicChecks": [
@@ -59,14 +60,14 @@
   "lanes": {
     "hotfixLabel": "omni-queue-hotfix",
     "baseRepairLabel": "omni-queue-base-repair",
-    "maxConsecutive": 3
+    "maxConsecutive": 2
   },
   "parallel": {
     "prefixes": 3,
     "stacked": 1,
-    "secondSignal": false,
-    "elimination": false,
-    "suspectFirst": false
+    "secondSignal": true,
+    "elimination": true,
+    "suspectFirst": true
   },
   "protectedPaths": [
     "**/AGENTS.md",
@@ -93,9 +94,10 @@
     "scripts/check/check-pr-derived-paths.mjs"
   ],
   "protectedSurfaceFromBase": true,
+  "landingProtectedCheck": false,
   "mode": "live",
   "voice": "owner",
   "snapshotConcurrency": 4,
   "inFlightSnapshot": "batch",
-  "localConflictCheck": false
+  "localConflictCheck": true
 }

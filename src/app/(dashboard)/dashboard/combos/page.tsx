@@ -49,6 +49,7 @@ import Notice from "@/shared/components/Notice";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { FieldLabelWithHelp, WeightTotalBar } from "./parts";
 import { ComboTargetOptions } from "./ComboQuotaOnlyFallbackToggle";
+import { ComboTargetScheduleEditor } from "./ComboTargetScheduleEditor";
 import { applyQuotaOnlyFallbackConfig, setQuotaOnlyFallback } from "./comboQuotaOnlyFallback";
 import { buildAgentFeaturePatch } from "./comboAgentFeatures";
 import { useComboProxyAssignments } from "./useComboProxyAssignments";
@@ -4193,6 +4194,19 @@ function ComboFormModal({
                         hasPricing={hasPricingForModel(entry.model)}
                         translate={(key, fallback) => getI18nOrFallback(t, key, fallback)}
                       />
+
+                      {entry.kind !== "provider-wildcard" && (
+                        <ComboTargetScheduleEditor
+                          schedule={entry.schedule}
+                          targetName={formatModelDisplay(entry)}
+                          translate={(key, fallback) => getI18nOrFallback(t, key, fallback)}
+                          onChange={(schedule) =>
+                            setModels((current) =>
+                              current.map((step, i) => (i === index ? { ...step, schedule } : step))
+                            )
+                          }
+                        />
+                      )}
 
                       {/* Weight input (weighted mode only) */}
                       {strategy === "weighted" && (

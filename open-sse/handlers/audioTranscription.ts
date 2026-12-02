@@ -46,6 +46,7 @@ import {
   resolveCloudflareAccountId,
 } from "./cloudflareWorkersAiTranscription.ts";
 import { handleGrokTranscription } from "./grokMedia.ts";
+import { handleCodexTranscription, type RunCodexTranscription } from "./codexTranscription.ts";
 import { handleSyntxTranscription } from "./syntxAudio.ts";
 import {
   hasTranscriptionInput,
@@ -56,6 +57,9 @@ import {
 type TranscriptionCredentials = {
   apiKey?: string;
   accessToken?: string;
+  connectionId?: string;
+  refreshToken?: string;
+  expiresAt?: string | null;
   /** Account-scoped providers (Cloudflare Workers AI) read their account id here. */
   accountId?: string;
   providerSpecificData?: Record<string, unknown> | null;
@@ -1101,6 +1105,7 @@ export async function handleAudioTranscription({
   resolvedModel = null,
   remoteMediaFetcher = null,
   signal = null,
+  runCodexAccounts,
 }: {
   formData: FormData;
   credentials?: TranscriptionCredentials | null;
@@ -1108,8 +1113,9 @@ export async function handleAudioTranscription({
   resolvedModel?: string | null;
   /** SSRF-hardened downloader for `url` input, injected by the API route. */
   remoteMediaFetcher?: RemoteMediaFetcher | null;
-  /** Client request abort signal; kills spawned helpers (Gemini Live ffmpeg) on disconnect. */
+  /** Client request abort signal; kills spawned helpers on disconnect. */
   signal?: AbortSignal | null;
+  runCodexAccounts?: RunCodexTranscription;
 }): Promise<Response> {
   const model = formData.get("model");
   if (typeof model !== "string" || !model) {
@@ -1127,18 +1133,27 @@ export async function handleAudioTranscription({
   }
 
   // Use pre-resolved provider/model from route handler if available (supports dynamic provider_nodes).
-  let providerConfig = resolvedProvider;
-  let modelId = resolvedModel;
-  if (!providerConfig) {
-    const parsed = parseTranscriptionModel(model);
-    providerConfig = parsed.provider ? getTranscriptionProvider(parsed.provider) : null;
-    modelId = parsed.model;
-  }
+  const [providerConfig, modelId] = resolveTranscriptionTarget(
+    model,
+    resolvedProvider,
+    resolvedModel
+  );
 
   if (!providerConfig) {
     return errorResponse(
       400,
       `No transcription provider found for model "${model}". Available: openai, openrouter, groq, deepgram, assemblyai, nvidia, huggingface, qwen, gladia, rev-ai, speechmatics, gemini`
+    );
+  }
+
+  if (providerConfig.format === "codex-stt") {
+    return handleCodexTranscription(
+      providerConfig,
+      formData,
+      modelId,
+      credentials ?? null,
+      signal,
+      runCodexAccounts
     );
   }
 
@@ -1298,4 +1313,14 @@ export async function handleAudioTranscription({
     const error = err instanceof Error ? err : new Error(String(err));
     return audioErrorResponse(500, `Transcription request failed: ${error.message}`);
   }
+}
+
+function resolveTranscriptionTarget(
+  model: string,
+  provider: AudioProvider | null,
+  resolvedModel: string | null
+): [AudioProvider | null, string | null] {
+  if (provider) return [provider, resolvedModel];
+  const parsed = parseTranscriptionModel(model);
+  return [parsed.provider ? getTranscriptionProvider(parsed.provider) : null, parsed.model];
 }

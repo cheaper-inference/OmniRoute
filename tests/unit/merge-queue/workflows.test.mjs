@@ -26,6 +26,7 @@ import {
   botIdentity,
   candidateRef,
 } from "../../../scripts/merge-queue/contracts.mjs";
+import { normalizeCheckName } from "../../../scripts/merge-queue/classify.mjs";
 import { signingKeyPath } from "../../../scripts/merge-queue/compose.mjs";
 import { TICK_ACTIONS } from "../../../scripts/merge-queue/tick.mjs";
 import { evaluateAdmission } from "../../../scripts/quality/admission-verdict.mjs";
@@ -1432,7 +1433,8 @@ function runStep(t, step, env) {
     bin,
     "node",
     `printf '%s\\n' "$@" > "$FAKE_ARGS"
-printf '%s' "$FAKE_NODE_OUT"`
+printf '%s' "$FAKE_NODE_OUT"
+case " $* " in *" --test "*) exit "\${FAKE_NODE_TEST_RC:-0}" ;; esac`
   );
   writeFake(bin, "gh", `printf '%s\\n' "$@" > "$FAKE_GH_ARGS"; printf '%s\\n' "$FAKE_GH_OUT"`);
   // FAKE_NPM_FAIL=<script>: only `npm run <script>` fails (exit 1); FAKE_NPM_RC applies to all.
@@ -1641,10 +1643,6 @@ for (const [profile, file] of Object.entries(PROFILES)) {
     for (const [id, rule] of Object.entries(rules)) {
       if (rule.when === "pr" || rule.when === "pr-without-code") {
         assert.equal(scheduled[id], false, `${id} is pull-request only`);
-      } else if (rule.when === "omni-queue-base-check") {
-        // This context is a batch candidate (candidateSource "trailer"): the base-check shards
-        // skip, and the admission below passes with them skipped.
-        assert.equal(scheduled[id], false, `${id} runs on a base-check candidate only`);
       } else if (rule.disposition === "required") {
         assert.equal(scheduled[id], true, `${profile}:${id} must run on a candidate push`);
       }
@@ -1917,7 +1915,10 @@ test("quality.yml: merge integrity and impact selection compare against the cand
   const wf = loadWorkflow("quality.yml");
   const mi = wf.jobs["merge-integrity"];
   assert.equal(mi.needs, undefined, "merge-integrity reads no classifier output");
-  assert.equal(mi.steps[0].with["fetch-depth"], 0);
+  // Depth 1 on a candidate, the full clone on every other event (C8): the candidate needs only
+  // its base commit, which candidate-base.mjs fetches (tests/unit/build/ci-checkout-depth.test.mjs).
+  assert.equal(render(mi.steps[0].with["fetch-depth"], pushContext(CANDIDATE_REF)), 1);
+  assert.equal(render(mi.steps[0].with["fetch-depth"], pushContext("refs/heads/main")), 0);
   const idx = mi.steps.findIndex((s) => s.id === "candidate");
   assert.equal(mi.steps[idx].if, "startsWith(github.ref, 'refs/heads/omni-queue/')");
   assert.equal(
@@ -1938,85 +1939,119 @@ test("quality.yml: merge integrity and impact selection compare against the cand
   const fast = wf.jobs["fast-gates"];
   assert.deepEqual([fast.needs].flat(), ["changes"]);
   assert.equal(fast.steps[0].with["fetch-depth"], 0);
-  const step = (name) => fast.steps.find((s) => s.name === name);
-  const tia = step("Impacted unit tests (TIA subset; blocking)");
-  const sibling = step("Forgotten sibling tests (advisory)");
+  const sibling = fast.steps.find((s) => s.name === "Forgotten sibling tests (advisory)");
   const cand = pushContext(CANDIDATE_REF);
   cand.needs = { changes: { outputs: cand.__outputs.changes } };
-  assert.equal(render(tia.env.GITHUB_BASE_SHA, cand), BASE_SHA);
   assert.equal(render(sibling.env.GITHUB_BASE_SHA, cand), BASE_SHA);
   const pr = pushContext("refs/pull/7/merge", { eventName: "pull_request" });
   pr.github.event.pull_request = { base: { sha: "f".repeat(40) } };
   pr.needs = { changes: { outputs: { candidateBase: "" } } };
   assert.equal(render(sibling.env.GITHUB_BASE_SHA, pr), "f".repeat(40));
-  assert.equal(render(tia.env.GITHUB_BASE_SHA, pr), "", "PRs keep GITHUB_BASE_REF");
-});
-
-test("quality.yml: a base-check candidate runs the whole unit suite in the shards, not the TIA step", (t) => {
-  const wf = loadWorkflow("quality.yml");
-  assert.equal(wf.jobs.changes.outputs.candidateSource, "${{ steps.candidate.outputs.SOURCE }}");
-  const tia = wf.jobs["fast-gates"].steps.find(
-    (s) => s.name === "Impacted unit tests (TIA subset; blocking)"
-  );
-  assert.equal(tia.env.CANDIDATE_SOURCE, "${{ needs.changes.outputs.candidateSource }}");
-  // Base-check (SOURCE=self): no base-relative selection (it would be empty) and no unsharded
-  // suite either: the selection marker, and a pointer to the base-check-unit shards.
-  const baseCheck = runStep(t, tia, { CANDIDATE_SOURCE: "self", GITHUB_BASE_SHA: CANDIDATE_SHA });
-  assert.equal(baseCheck.code, 0, baseCheck.stderr);
-  assert.equal(baseCheck.npmArgs, null, "the unsharded suite never runs in fast-gates");
-  assert.equal(baseCheck.args, null, "the selector never runs on a base-check");
+  // The impact selection left fast-gates (C4): it runs in the tia-shadow job, on pull requests
+  // only, where the selector compares against GITHUB_BASE_REF.
   assert.equal(
-    readFileSync(join(baseCheck.dir, "tia-selection.txt"), "utf8"),
-    "__OMNI_QUEUE_BASE_CHECK__\n"
-  );
-  assert.match(baseCheck.summary, /omni-queue base-check — full unit suite in the base-check-unit/);
-  // The shards run the suite: a failing test on the bare base fails a shard, which is the same
-  // check for classify ("Fast Quality Gates (N/4)" → "Fast Quality Gates").
-  const shards = wf.jobs["base-check-unit"];
-  const shardStep = shards.steps.find((s) => s.env?.TEST_SHARD);
-  const green = runStep(t, shardStep, { TEST_SHARD: "2/4" });
-  assert.equal(green.code, 0, green.stderr);
-  assert.deepEqual(green.npmArgs, ["run", "test:unit:ci:shard"]);
-  const red = runStep(t, shardStep, { TEST_SHARD: "2/4", FAKE_NPM_RC: "3" });
-  assert.equal(red.code, 3);
-  const base = pushContext(`refs/heads/${baseCheckRef("release/v3.8.54", CANDIDATE_SHA)}`);
-  base.__outputs.changes = {
-    ...base.__outputs.changes,
-    candidateBase: CANDIDATE_SHA,
-    candidateSource: "self",
-  };
-  assert.equal(scheduledJobs(wf, base)["base-check-unit"], true, "a base check runs the shards");
-  assert.equal(
-    scheduledJobs(wf, pushContext(CANDIDATE_REF))["base-check-unit"],
+    fast.steps.some((s) => /^Impacted unit tests/.test(s.name ?? "")),
     false,
-    "a batch does not"
+    "fast-gates runs no impacted subset"
   );
-  // Control: a batch candidate (or a PR) still selects, and an empty selection skips.
-  for (const source of ["trailer", ""]) {
-    const batch = runStep(t, tia, { CANDIDATE_SOURCE: source, GITHUB_BASE_SHA: BASE_SHA });
-    assert.equal(batch.code, 0, batch.stderr);
-    assert.equal(batch.npmArgs, null, `source '${source}' never runs the full suite`);
-    assert.deepEqual(batch.args, ["scripts/quality/select-impacted-tests.mjs"]);
-    assert.match(batch.stdout, /skipping unit tests/);
-  }
+  const tia = wf.jobs["tia-shadow"].steps.find((s) => s.id === "tia");
+  assert.deepEqual(
+    Object.keys(tia.env).sort((a, b) => a.localeCompare(b)),
+    ["GITHUB_BASE_REF", "TIA_CI_UNIT_SHARDS"]
+  );
 });
 
-test("quality.yml: TIA defers broad selections for ready release PRs and omni-queue batches", (t) => {
+const TIA_SHADOW_STEP = "Impacted unit tests (TIA subset; shadow)";
+
+test("quality.yml: the TIA subset runs in shadow, on pull requests only, outside Gate / Quality", (t) => {
+  const wf = loadWorkflow("quality.yml");
+  const job = wf.jobs["tia-shadow"];
+  assert.ok(job, "quality.yml defines the tia-shadow job");
+  assert.equal(wf.jobs["base-check-unit"], undefined, "the base check's unit shards are gone");
+  // Out of the verdict: Gate / Quality neither needs it nor has a policy entry for it.
+  const gate = [wf.jobs["admission-verdict"].needs].flat();
+  assert.equal(gate.includes("tia-shadow"), false);
+  assert.equal(gate.includes("base-check-unit"), false);
+  assert.equal(Object.hasOwn(policy.profiles.quality.jobs, "tia-shadow"), false);
+  assert.equal(Object.hasOwn(policy.profiles.quality.jobs, "base-check-unit"), false);
+  assert.deepEqual(
+    gate.filter((id) => !wf.jobs[id]),
+    [],
+    "every need is a job"
+  );
+  // No job but fast-gates reports as "Fast Quality Gates" for the queue's classifier, so a gate
+  // failure of a batch is only ever compared with the gates of the bare base.
+  const sameCheck = Object.entries(wf.jobs)
+    .filter(([, j]) => normalizeCheckName(String(j.name ?? "")) === "Fast Quality Gates")
+    .map(([id]) => id);
+  assert.deepEqual(sameCheck, ["fast-gates"]);
+  assert.equal(normalizeCheckName(job.name), job.name, "the shadow check has no shard suffix");
+  assert.notEqual(job.name, wf.jobs["fast-gates"].name);
+
+  // Scheduled on a ready code pull request only.
+  const releasePr = prContext("fix/tia");
+  const docsPr = prContext("docs/tia");
+  docsPr.__outputs.changes.code = "false";
+  const baseCheck = pushContext(`refs/heads/${baseCheckRef("release/v3.8.54", CANDIDATE_SHA)}`);
+  baseCheck.__outputs.changes = { ...baseCheck.__outputs.changes, candidateBase: CANDIDATE_SHA };
+  assert.equal(scheduledJobs(wf, releasePr)["tia-shadow"], true, "a ready code PR");
+  for (const [what, ctx] of [
+    ["a batch candidate", pushContext(CANDIDATE_REF)],
+    ["a base-check candidate", baseCheck],
+    ["a docs PR", docsPr],
+    ["a draft PR", prContext("fix/draft", { draft: true })],
+    ["a push to main", pushContext("refs/heads/main")],
+    ["a dispatch", pushContext("refs/heads/main", { eventName: "workflow_dispatch" })],
+    ["a merge group", pushContext(CANDIDATE_REF, { eventName: "merge_group" })],
+  ]) {
+    assert.equal(scheduledJobs(wf, ctx)["tia-shadow"], false, what);
+  }
+  // A base check still runs the gates and, in ci.yml, the whole unit suite.
+  assert.equal(scheduledJobs(wf, baseCheck)["fast-gates"], true);
+  assert.equal(scheduledJobs(loadWorkflow("ci.yml"), baseCheck)["test-unit"], true);
+
+  // continue-on-error on the step, never on the job: the job concludes success either way.
+  assert.equal(job["continue-on-error"], undefined);
+  const tia = job.steps.find((s) => s.name === TIA_SHADOW_STEP);
+  assert.equal(tia.id, "tia");
+  assert.equal(tia["continue-on-error"], true);
+  // A hung subset hits the step's own limit (a failed step under continue-on-error) before the
+  // job's (a red job).
+  assert.equal(typeof tia["timeout-minutes"], "number");
+  assert.ok(tia["timeout-minutes"] < job["timeout-minutes"], "step limit below the job limit");
+  // The candidate-source output had no reader left once the base-check branch of TIA went.
+  assert.equal(Object.hasOwn(wf.jobs.changes.outputs, "candidateSource"), false);
+  for (const step of job.steps) {
+    if (step !== tia) assert.equal(step["continue-on-error"], undefined, step.name ?? step.uses);
+  }
+  // Executed: a failing subset fails the step (its outcome), and the next step warns.
+  const red = runStep(t, tia, { FAKE_NODE_OUT: "tests/unit/a.test.ts", FAKE_NODE_TEST_RC: "1" });
+  assert.equal(red.code, 1, "the subset's failure is the step outcome");
+  assert.ok(red.args.includes("--test") && red.args.includes("tests/unit/a.test.ts"));
+  const green = runStep(t, tia, { FAKE_NODE_OUT: "tests/unit/a.test.ts" });
+  assert.equal(green.code, 0, green.stderr);
+  const warn = job.steps[job.steps.indexOf(tia) + 1];
+  assert.equal(warn.if, "${{ steps.tia.outcome == 'failure' }}");
+  const failedCtx = { ...releasePr, steps: { tia: { outcome: "failure" } } };
+  assert.equal(condition(warn.if, failedCtx), true);
+  assert.equal(condition(warn.if, { ...releasePr, steps: { tia: { outcome: "success" } } }), false);
+  const warned = runStep(t, warn, {});
+  assert.equal(warned.code, 0, warned.stderr);
+  assert.match(warned.stdout, /^::warning title=Impacted unit tests \(TIA shadow\)::/m);
+  assert.match(warned.summary, /TIA subset: FAILED \(shadow evidence, not a verdict\)/);
+  const upload = job.steps.find((s) => s.name === "Upload TIA selection (shadow evidence)");
+  assert.equal(upload.if, "always()");
+});
+
+test("quality.yml: TIA defers broad selections for ready release PRs", (t) => {
   const quality = loadWorkflow("quality.yml");
   const ci = loadWorkflow("ci.yml");
-  const tia = quality.jobs["fast-gates"].steps.find(
-    (s) => s.name === "Impacted unit tests (TIA subset; blocking)"
-  );
+  const tia = quality.jobs["tia-shadow"].steps.find((s) => s.name === TIA_SHADOW_STEP);
   const unit = ci.jobs["test-unit"];
   const releasePr = prContext("fix/tia");
-  const batch = pushContext(CANDIDATE_REF);
-  const baseCheck = pushContext(`refs/heads/${baseCheckRef("release/v3.8.54", CANDIDATE_SHA)}`);
-  baseCheck.__outputs.changes.candidateSource = "self";
   const mainPr = prContext("fix/tia");
   mainPr.github.base_ref = "main";
   mainPr.github.event.pull_request.base.ref = "main";
-  const docsPr = prContext("docs/tia");
-  docsPr.__outputs.changes.code = "false";
   const shardsFor = (ctx) =>
     render(tia.env.TIA_CI_UNIT_SHARDS, {
       ...ctx,
@@ -2024,20 +2059,13 @@ test("quality.yml: TIA defers broad selections for ready release PRs and omni-qu
     });
   const shards = shardsFor(releasePr);
   assert.equal(shards, String(unit.strategy.matrix.shard.length));
-  assert.equal(shardsFor(batch), shards, "an omni-queue batch defers to the same CI shard count");
-  assert.equal(shardsFor(baseCheck), "", "a base check runs its own shards");
-  assert.equal(
-    shardsFor(pushContext("refs/heads/main")),
-    "",
-    "an ordinary push keeps TIA uncapped"
-  );
+  assert.equal(shardsFor(mainPr), "", "a PR to main keeps TIA uncapped");
   assert.equal(scheduledJobs(ci, releasePr)["test-unit"], true);
-  assert.equal(scheduledJobs(ci, batch)["test-unit"], true);
   assert.equal(policy.profiles.ci.jobs["test-unit"].disposition, "required");
   assert.deepEqual(ci.on.pull_request, quality.on.pull_request);
   assert.equal(
     unit.steps.find((s) => s.uses?.startsWith("actions/checkout@")).with?.ref,
-    quality.jobs["fast-gates"].steps[0].with?.ref,
+    quality.jobs["tia-shadow"].steps[0].with?.ref,
     "both jobs use the same pull request merge candidate"
   );
   const ready = runStep(t, tia, { TIA_CI_UNIT_SHARDS: shards, FAKE_NODE_OUT: "__RUN_ALL__" });
@@ -2049,17 +2077,11 @@ test("quality.yml: TIA defers broad selections for ready release PRs and omni-qu
   assert.equal(ready.npmArgs, null, "the full suite remains the responsibility of CI");
   assert.equal(readFileSync(join(ready.dir, "tia-selection.txt"), "utf8"), "__RUN_ALL__\n");
   assert.match(ready.summary, /full-suite authority stays with ci\.yml test-unit/);
-
-  for (const ctx of [
-    mainPr,
-    docsPr,
-    prContext("fix/draft", { draft: true }),
-    prContext("mergify/merge-queue/test", { draft: true, user: MERGIFY_USER }),
-    pushContext("refs/heads/main", { eventName: "workflow_dispatch" }),
-    pushContext(CANDIDATE_REF, { eventName: "merge_group" }),
-  ]) {
-    assert.equal(shardsFor(ctx), "");
-  }
+  // An empty selection skips.
+  const empty = runStep(t, tia, { FAKE_NODE_OUT: "" });
+  assert.equal(empty.code, 0, empty.stderr);
+  assert.deepEqual(empty.args, ["scripts/quality/select-impacted-tests.mjs"]);
+  assert.match(empty.stdout, /skipping unit tests/);
 });
 
 for (const file of Object.values(PROFILES)) {
@@ -2261,6 +2283,22 @@ test("ci.yml: the Coverage job gets a longer ceiling on a candidate, the same on
   assert.equal(minutes(pushContext("refs/heads/main")), 60, "push to main");
   assert.equal(minutes(prContext("fix/x")), 60, "pull request");
   assert.equal(minutes(pushContext("refs/heads/main", { eventName: "merge_group" })), 60);
+});
+
+test("quality.yml: Fast Quality Gates gets a shorter ceiling on a candidate, 150 elsewhere", () => {
+  // On an omni-queue/** ref the job limit stays below the queue's checksTimeoutMinutes, so a hung
+  // job ends as a red job, not as a queue timeout (tests/unit/build/quality-fast-gates-time-limits
+  // pins the sizes). A base check is on the same ref prefix as a candidate.
+  const job = loadWorkflow("quality.yml").jobs["fast-gates"];
+  const minutes = (ctx) => render(job["timeout-minutes"], ctx);
+  assert.equal(minutes(pushContext(CANDIDATE_REF)), 45, "candidate push");
+  assert.equal(
+    minutes(pushContext("refs/heads/omni-queue/release-v9.9.9/basecheck-0123456789ab")),
+    45
+  );
+  assert.equal(minutes(pushContext("refs/heads/main")), 150, "push to main");
+  assert.equal(minutes(prContext("fix/x")), 150, "pull request");
+  assert.equal(minutes(pushContext("refs/heads/main", { eventName: "workflow_dispatch" })), 150);
 });
 
 // ───────────────────────────── one check profile: candidates and Release-Green ─────────────────────────────
@@ -2520,9 +2558,11 @@ const PRE_EXISTING_ADVISORY = new Map([
   ["ci.yml:test-e2e:Upload test results to Trunk (advisory)", "upload"],
   ["ci.yml:ci-summary:Download i18n results", "artifact"],
   // gitleaks for the impacted unit tests (check-secrets.test.ts skips its cases without it).
-  ["quality.yml:fast-gates:Install gitleaks for the impacted unit tests", "install"],
   // TS7 shadow: the 6.x typecheck and the TS7 ratchet in the bag stay authoritative.
   ["quality.yml:fast-gates:Typecheck (core) — TS7 native shadow (advisory)", "shadow"],
+  // TIA shadow (C4): pull requests only, in a job Gate / Quality does not need; the unit suite's
+  // verdict is ci.yml's test-unit.
+  ["quality.yml:tia-shadow:Impacted unit tests (TIA subset; shadow)", "shadow"],
 ]);
 // Jobs advisory before this task, for their own reasons, on every event (literal `true`).
 const PRE_EXISTING_ADVISORY_JOBS = new Map([
@@ -3045,7 +3085,8 @@ test("ci.yml and quality.yml install the same pinned scanners where they are use
   // A scanner release during a batch's CI must not red check:secrets / check:openapi-breaking on
   // the candidate (those gates judge the tree), nor give one tool two versions on one candidate.
   // C7: the audits run once, in ci.yml quality-extended; quality.yml keeps gitleaks only, for the
-  // impacted unit tests of fast-gates (check-secrets.test.ts skips its gitleaks cases without it).
+  // impacted unit tests, which run in the tia-shadow job (check-secrets.test.ts skips its gitleaks
+  // cases without it).
   const TOOLS = {
     "gitleaks/gitleaks": "gitleaks",
     "google/osv-scanner": "osv-scanner",
@@ -3076,7 +3117,7 @@ test("ci.yml and quality.yml install the same pinned scanners where they are use
     assert.deepEqual(
       sites.map(([where]) => where),
       tool === "gitleaks"
-        ? ["ci.yml:quality-extended", "quality.yml:fast-gates"]
+        ? ["ci.yml:quality-extended", "quality.yml:tia-shadow"]
         : ["ci.yml:quality-extended"],
       `${tool}: installed once per job that uses it`
     );

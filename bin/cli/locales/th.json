@@ -13,7 +13,8 @@
     "cancelled": "ยกเลิกแล้ว",
     "jsonOpt": "ส่งออกเป็น JSON",
     "yesOpt": "ข้ามการยืนยัน",
-    "positiveIntegerRequired": "ขีดจำกัดต้องเป็นจำนวนเต็มบวก"
+    "positiveIntegerRequired": "ขีดจำกัดต้องเป็นจำนวนเต็มบวก",
+    "starHint": "★ OmniRoute ฟรี ถ้ามันช่วยได้ ดาวก็จะช่วยให้คนอื่นค้นพบมัน: {url}"
   },
   "setup": {
     "title": "ตั้งค่า OmniRoute",
