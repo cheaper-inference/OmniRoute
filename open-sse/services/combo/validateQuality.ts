@@ -12,6 +12,7 @@ import {
   isKnownNonClaudeStreamPayload,
   isOpenAIChoicesPayload,
 } from "../../utils/streamHelpers.ts";
+import { sanitizeErrorMessage } from "../../utils/errorSanitization.ts";
 import { evaluateResponseValidation, type ResponseValidationConfig } from "./responseValidation.ts";
 import { getReasoningTokens } from "../../../src/lib/usage/tokenAccounting.ts";
 import { REASONING_BUFFER_MIN_TRIGGER } from "../reasoningTokenBuffer.ts";
@@ -109,6 +110,83 @@ function extractEnvelopeErrorText(json: Record<string, unknown>): string | null 
   if (typeof json.message === "string") parts.push(json.message);
   if (typeof json.detail === "string") parts.push(json.detail);
   return parts.length > 0 ? parts.join(" ") : null;
+}
+
+// Issue #19278 & #20528: some providers (observed: Pollinations) answer HTTP 200
+// with a billing-exhaustion message ("The account behind this API key doesn't have
+// enough credits...") inside choices[].message.content (non-streaming) or
+// choices[].delta.content (streaming), without an error envelope or non-zero status.
+//
+// The pattern intentionally mirrors #6427's non-overlapping-quantifier alternation
+// guarantees, but matches against generated assistant content rather than the error
+// envelope. To avoid false positives on legitimate conversations about billing, it is
+// strictly scoped:
+//   - Actionable billing phrases only ("enough credits", "top up", "purchase credits")
+//   - Gated on absent/zero completion_tokens (#19278/#20528)
+//   - Short bounded window (#20528: MASKED_STREAM_NOTICE_MAX)
+const CONTENT_EXHAUSTION_PATTERN =
+  /\b(enough\s+credits?|not\s+enough\s+credits?|please\s+top\s+up|top\s+up\s+to\s+continue|purchase\s+(more\s+)?credits?|add\s+credits?\s+to\s+continue|credit\s+balance\s+(is\s+)?(too\s+low|exhausted|empty)|recharge\s+(your|the)\s+account|out\s+of\s+funds)\b/i;
+
+// Issue #20528 (streaming twin of #19278): bound on the streamed
+// assistant-text window scanned for CONTENT_EXHAUSTION_PATTERN. A masked
+// billing notice is a short canned message (the observed Pollinations text
+// is ~230 chars); genuine prose grows past this bound and releases the
+// deferred "content" verdict — the same anti-false-positive contract as
+// FAKE_SUCCESS_MAX_CONTENT_LENGTH (#13461, 400 chars), with headroom for
+// longer provider wordings. The scan never delays the verdict across
+// network reads — a stream commit must not be re-evaluated after the peek
+// has read past it (the pre-content transport-replay veto depends on it) —
+// so it only decides on text already present in the currently buffered SSE
+// chunk.
+const MASKED_STREAM_NOTICE_MAX = 512;
+
+export interface StreamingUpstreamFailure {
+  status: number;
+  type: string;
+  code: string;
+  message: string;
+  requestScoped?: boolean;
+  retryable?: boolean;
+}
+
+/**
+ * Issue #19278: extract the assistant text carried by the first choice of an
+ * OpenAI-shape completion body.
+ */
+function extractFirstChoiceText(json: Record<string, unknown>): string {
+  const choices = json?.choices;
+  if (!Array.isArray(choices) || choices.length === 0) return "";
+  const first = choices[0];
+  if (!isRecord(first)) return "";
+  const msg = isRecord(first.message) ? first.message : isRecord(first.delta) ? first.delta : null;
+  const content = msg?.content;
+  if (typeof content === "string") return content;
+  if (Array.isArray(content)) {
+    let text = "";
+    for (const part of content) {
+      if (isRecord(part) && typeof part.text === "string") text += part.text;
+    }
+    return text;
+  }
+  return "";
+}
+
+/**
+ * Issue #20528: extract the assistant text delta carried by one OpenAI
+ * `choices[]` SSE payload — the streaming twin of {@link extractFirstChoiceText}.
+ * Returns "" for payloads with no text delta (role-only, finish-reason-only,
+ * tool-call frames), which callers treat as "nothing to scan".
+ */
+function extractOpenAiDeltaContentText(parsed: Record<string, unknown>): string {
+  const choices = parsed.choices;
+  if (!Array.isArray(choices)) return "";
+  let text = "";
+  for (const choice of choices) {
+    if (!isRecord(choice)) continue;
+    const delta = isRecord(choice.delta) ? choice.delta : null;
+    if (typeof delta?.content === "string") text += delta.content;
+  }
+  return text;
 }
 
 /** Mutable lifecycle flags threaded through {@link applySseLifecycleEvent}. */
@@ -296,7 +374,12 @@ export async function validateResponseQuality(
   isStreaming: boolean,
   log: { warn?: (...args: unknown[]) => void },
   responseValidation?: ResponseValidationConfig | null
-): Promise<{ valid: boolean; reason?: string; clonedResponse?: Response }> {
+): Promise<{
+  valid: boolean;
+  reason?: string;
+  clonedResponse?: Response;
+  upstreamFailure?: StreamingUpstreamFailure;
+}> {
   // Issue #3685: For Claude SSE streaming responses, use a BOUNDED PEEK to
   // detect the empty-content-block pattern (content_filter stop_reason with
   // no content_block_* events) WITHOUT de-streaming non-empty responses.
@@ -346,6 +429,20 @@ export async function validateResponseQuality(
       hasLifecycleEnd: false,
     };
     let anyContentFound = false;
+    // Issue #20528: the #19278 masked-200 detector only runs on the
+    // non-streaming branch, but the same providers can deliver the billing
+    // failure as ordinary `choices[].delta.content` inside a 200 SSE stream.
+    // Declaring "content" on the first delta would relay the masked error to
+    // the client untouched and skip failover entirely, so the peek keeps a
+    // bounded prefix of streamed assistant text and defers the verdict only
+    // across the SSE lines already buffered in the SAME parse pass — never
+    // across another network read, so a stream commit is never re-evaluated
+    // after an upstream failure could poison the relayed branch.
+    // peekedCompletionTokens mirrors the non-streaming #19278 usage gate.
+    let maskedStreamText = "";
+    let peekedCompletionTokens: number | null = null;
+    let maskedHoldThisPass = false;
+    let upstreamFailure: StreamingUpstreamFailure | null = null;
     // #7285: OpenAI-shape lifecycle tracking, parallel to `sse` above.
     const openAi: OpenAiLifecycleFlags = { hasChoicePayload: false, hasTerminalMarker: false };
     // User log 1784230812441-bf3789: the previous `!sawAnyBytes` gate below let
@@ -447,6 +544,33 @@ export async function validateResponseQuality(
 
         if (isTerminalUsageOnlyChunk(parsed, eventType)) sawTerminator = true;
 
+        // Issue #20528: track usage reported on the stream if a frame
+        // carries it (a terminal usage-only frame, or the
+        // `stream_options.include_usage` tail), then accumulate the streamed
+        // assistant text. While the assembled prefix is still inside the
+        // masked-notice window the content verdict is deferred to the end of
+        // THIS parse pass — deltas that complete the billing marker in the
+        // same buffered chunk are caught without another network read.
+        {
+          const usage = isRecord(parsed.usage) ? parsed.usage : null;
+          if (typeof usage?.completion_tokens === "number") {
+            peekedCompletionTokens = usage.completion_tokens;
+          }
+        }
+        if (maskedStreamText.length < MASKED_STREAM_NOTICE_MAX) {
+          maskedStreamText += extractOpenAiDeltaContentText(parsed);
+        }
+        if (
+          maskedStreamText.length > 0 &&
+          maskedStreamText.length < MASKED_STREAM_NOTICE_MAX &&
+          !(peekedCompletionTokens !== null && peekedCompletionTokens > 0)
+        ) {
+          maskedHoldThisPass = true;
+          applySseLifecycleEvent(eventType, parsed, sse);
+          if (sse.hasLifecycleEnd) sawTerminator = true;
+          continue;
+        }
+
         if (isKnownNonClaudeStreamPayload(parsed, eventType)) {
           return "content";
         }
@@ -455,6 +579,34 @@ export async function validateResponseQuality(
           return "content";
         }
         if (sse.hasLifecycleEnd) sawTerminator = true;
+      }
+
+      // Reaching the end of the buffered line window while holding for a
+      // possible masked notice: if the accumulated prefix contains a
+      // billing-exhaustion phrase and no real completion tokens were
+      // recorded, flag as credits_exhausted so the combo fails over
+      // to the next target. If it does not match, release as "content".
+      if (maskedHoldThisPass) {
+        maskedHoldThisPass = false;
+        if (
+          maskedStreamText.length > 0 &&
+          CONTENT_EXHAUSTION_PATTERN.test(maskedStreamText) &&
+          !(peekedCompletionTokens !== null && peekedCompletionTokens > 0)
+        ) {
+          const snippet = maskedStreamText.replace(/\s+/g, " ").trim().slice(0, 160);
+          upstreamFailure = {
+            status: 402,
+            type: "insufficient_quota",
+            code: "credits_exhausted",
+            message: sanitizeErrorMessage(
+              `upstream exhaustion marker in streamed assistant content: ${snippet}`
+            ).slice(0, 300),
+            requestScoped: false,
+            retryable: false,
+          };
+          return "error";
+        }
+        return "content";
       }
       return null;
     }
@@ -611,7 +763,11 @@ export async function validateResponseQuality(
             "COMBO",
             "Streaming response reported an upstream error before content — marking as invalid for combo failover"
           );
-          return { valid: false, reason: "streaming upstream error" };
+          return {
+            valid: false,
+            reason: upstreamFailure ? upstreamFailure.message : "streaming upstream error",
+            ...(upstreamFailure ? { upstreamFailure: upstreamFailure as StreamingUpstreamFailure } : {}),
+          };
         }
 
         if (outcome === "content") {
@@ -720,6 +876,33 @@ export async function validateResponseQuality(
     if (envelopeText && EXHAUSTION_MARKER_PATTERN.test(envelopeText)) {
       const snippet = envelopeText.length > 80 ? `${envelopeText.slice(0, 80)}…` : envelopeText;
       return { valid: false, reason: `upstream exhaustion marker in 200 body: ${snippet}` };
+    }
+    // Issue #19278: some providers answer "the account doesn't have enough
+    // credits" as ordinary assistant content inside `choices[0].message.content`
+    // with zero/missing completion_tokens and no error envelope.
+    const usage = isRecord(json?.usage) ? json.usage : null;
+    const completionTokens = typeof usage?.completion_tokens === "number" ? usage.completion_tokens : null;
+    const firstChoiceText = extractFirstChoiceText(json);
+    if (
+      firstChoiceText &&
+      CONTENT_EXHAUSTION_PATTERN.test(firstChoiceText) &&
+      !(completionTokens !== null && completionTokens > 0)
+    ) {
+      const snippet = firstChoiceText.replace(/\s+/g, " ").trim().slice(0, 160);
+      return {
+        valid: false,
+        reason: `upstream exhaustion marker in 200 body: ${snippet}`,
+        upstreamFailure: {
+          status: 402,
+          type: "insufficient_quota",
+          code: "credits_exhausted",
+          message: sanitizeErrorMessage(
+            `upstream exhaustion marker in assistant content: ${snippet}`
+          ).slice(0, 300),
+          requestScoped: false,
+          retryable: false,
+        },
+      };
     }
   }
 
