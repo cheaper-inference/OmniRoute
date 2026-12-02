@@ -1855,6 +1855,29 @@
       "stream": "https://api2.cursor.sh"
     }
   },
+  "dagon": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://inference.dagon.so/v1/chat/completions",
+      "stream": "https://inference.dagon.so/v1/chat/completions"
+    }
+  },
   "dahl": {
     "format": "openai",
     "headers": {
