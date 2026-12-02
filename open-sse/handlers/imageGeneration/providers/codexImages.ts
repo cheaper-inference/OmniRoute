@@ -299,7 +299,7 @@ export async function handleCodexImagesApi({
     const ambiguousBatch = failures.length !== outcomes.length || failures.some((f) => f.ambiguous);
     const isAccountRejection = (failure: CodexImagesFailure) =>
       !failure.ambiguous &&
-      (failure.retryable || failure.status === 401 || (failure.quotaResetAtMs ?? 0) > Date.now());
+      (failure.retryable || failure.status === 401 || (failure.quotaResetAtMs ?? 0) > 0);
     const safeToReplay = !ambiguousBatch && failures.every(isAccountRejection);
     const failure = failures.find((f) => !isAccountRejection(f)) || failures[0];
     return saveImageErrorResult({
