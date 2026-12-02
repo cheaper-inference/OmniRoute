@@ -64,7 +64,11 @@ function assertConfigDestination(configPath: string) {
 }
 
 /** Atomically replace a CLI config without following a destination symlink. */
-export function writePrivateConfigFile(configPath: string, content: string): void {
+export function writePrivateConfigFile(
+  configPath: string,
+  content: string,
+  checkBeforeReplace?: () => void
+): void {
   assertConfigDestination(configPath);
   const directory = path.dirname(configPath);
   fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
@@ -87,6 +91,7 @@ export function writePrivateConfigFile(configPath: string, content: string): voi
     fs.fsyncSync(descriptor);
     fs.closeSync(descriptor);
     descriptor = undefined;
+    checkBeforeReplace?.();
     fs.renameSync(temporary, configPath);
   } catch (error) {
     if (descriptor !== undefined) {

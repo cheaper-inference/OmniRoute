@@ -5,6 +5,8 @@ import { z } from "zod";
 import { readOptional } from "./clientMcp";
 import { writePrivateConfigFile } from "./privateConfigFile";
 
+const configSize = 1024 * 1024;
+
 const configSchema = z.object({
   skills: z
     .object({
@@ -34,18 +36,31 @@ type Target = { name: string; file: string };
 
 export function readCodexSkillConfig(root: string) {
   const file = path.join(path.dirname(root), "config.toml");
-  const source = readOptional(file);
+  const source = readOptional(file, configSize);
   const config = parse(source ?? "");
   const rules = readRules(config);
   const enabled = (target: Target) => effectiveEnabled(rules, target);
-  return { file, source, enabled, config, rules };
+  const configured = (target: Target) => matchingRule(rules, target) !== undefined;
+  let writable = true;
+  if (config.skills !== undefined) {
+    try {
+      parse(`${source}\n[[skills.config]]\npath = "/"\nenabled = false\n`);
+    } catch {
+      writable = false;
+    }
+  }
+  return { file, source, enabled, configured, config, rules, writable };
 }
 
 function effectiveEnabled(rules: ReturnType<typeof readRules>, { file, name }: Target) {
-  return (
-    rules.findLast((rule) =>
-      rule.path ? pathKey(rule.path) === pathKey(file) : rule.name === name
-    )?.enabled ?? true
+  return matchingRule(rules, { file, name })?.enabled ?? true;
+}
+
+function matchingRule(rules: ReturnType<typeof readRules>, { file, name }: Target) {
+  return rules.findLast((rule) =>
+    rule.path !== undefined
+      ? rule.name === undefined && pathKey(rule.path) === pathKey(file)
+      : rule.name?.trim() === name
   );
 }
 
@@ -69,6 +84,7 @@ export function writeCodexSkillConfig(
     if (edited && !edited.endsWith(eol)) edited += eol;
     edited += `${header}${eol}enabled = ${enabled}${eol}`;
   }
+  if (Buffer.byteLength(edited) > configSize) throw new Error("Codex skill settings exceed 1 MiB.");
   const next = parse(edited);
   const nextRules = readRules(next);
   const withoutRules = (config: ReturnType<typeof parse>) => {
@@ -90,9 +106,10 @@ export function writeCodexSkillConfig(
     targets.some((target) => effectiveEnabled(nextRules, target) !== enabled)
   )
     throw new Error("Codex skill settings could not be updated without changing other settings.");
-  if (readOptional(file) !== source)
-    throw new Error("Codex skill settings changed. Refresh first.");
-  writePrivateConfigFile(file, edited);
-  if (readOptional(file) !== edited)
+  writePrivateConfigFile(file, edited, () => {
+    if (readOptional(file, configSize) !== source)
+      throw new Error("Codex skill settings changed. Refresh first.");
+  });
+  if (readOptional(file, configSize) !== edited)
     throw new Error("Codex skill settings changed during readback.");
 }

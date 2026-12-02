@@ -135,11 +135,52 @@ test("discovers, imports, syncs, updates and retires a skill without replacing t
     changeClientSkillLibrary({ action: "import", ids: [variant.id] }).results[0].ok,
     true
   );
+  const thirdPath = path.join(roots.HERMES_HOME, "skills", "third", "SKILL.md");
+  fs.mkdirSync(path.dirname(thirdPath), { recursive: true });
+  fs.writeFileSync(
+    thirdPath,
+    "---\nname: shared-example\ndescription: Third version\n---\nThird instructions"
+  );
+  const third = getClientSkillLibrary().items.find(
+    ({ description }) => description === "Third version"
+  )!;
+  assert.ok(changeClientSkillLibrary({ action: "import", ids: [third.id] }).results[0].ok);
+  const conflict = changeClientSkillLibrary({
+    action: "enable",
+    client: "codex",
+    ids: [variant.id, third.id],
+  });
+  assert.ok(
+    conflict.results.every(({ ok, error }) => !ok && /Select one version/.test(error ?? ""))
+  );
+  assert.equal(fs.readFileSync(codexConfig, "utf8"), configAfterOff);
   assert.equal(toggle("enable", variant.id).clients.codex.enabled, true);
   assert.equal(fs.readFileSync(path.join(nativeShared, "SKILL.md"), "utf8"), originalShared);
   assert.equal(toggle("disable", variant.id).clients.codex.enabled, false);
   assert.equal(toggle("enable", shared.id).clients.codex.enabled, true);
   assert.equal(fs.readFileSync(codexConfig, "utf8").match(/\[\[skills\.config\]\]/g)?.length, 3);
+  const restoredConfig = fs.readFileSync(codexConfig, "utf8");
+  const inlineConfig = `${userConfig}[skills]\nconfig = []\n`;
+  fs.writeFileSync(codexConfig, inlineConfig);
+  assert.equal(
+    getClientSkillLibrary().items.find(({ id }) => id === shared.id)?.clients.codex.canDisable,
+    false
+  );
+  const cannotWrite = changeClientSkillLibrary({
+    action: "disable",
+    client: "codex",
+    ids: [shared.id],
+  });
+  assert.match(cannotWrite.results[0].error ?? "", /inline format/);
+  assert.equal(fs.readFileSync(codexConfig, "utf8"), inlineConfig);
+  fs.writeFileSync(codexConfig, restoredConfig);
+  const sharedBundle = path.join(sharedRoot, "shared-example");
+  const savedBundle = path.join(home, "retained-shared-example");
+  fs.renameSync(sharedBundle, savedBundle);
+  const nativeOnly = getClientSkillLibrary().items.find(({ id }) => id === shared.id)!;
+  assert.equal(nativeOnly.clients.codex.enabled, false);
+  assert.equal(nativeOnly.clients.codex.canEnable, true);
+  fs.renameSync(savedBundle, sharedBundle);
   assert.equal(
     clientSkillLibraryChange.safeParse({ action: "enable", ids: [example.id] }).success,
     false
