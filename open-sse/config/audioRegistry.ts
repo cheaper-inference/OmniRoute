@@ -50,6 +50,8 @@ export interface AudioProvider {
    * endpoint. Endpoint-adapter evidence (#16929) is then scoped per model.
    */
   modelScoped?: boolean;
+  /** False when the audio bridge must require an explicitly configured model. */
+  autoSelect?: boolean;
   models: AudioModel[];
 }
 
@@ -367,6 +369,16 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
     format: "minimax-asr",
     modelScoped: true,
     models: [{ id: "asr-1.0", name: "MiniMax ASR 1.0 (China)" }],
+  },
+  codex: {
+    id: "codex",
+    baseUrl: "https://chatgpt.com/backend-api/transcribe",
+    authType: "oauth",
+    authHeader: "bearer",
+    format: "codex-stt",
+    modelScoped: true,
+    autoSelect: false,
+    models: [{ id: "transcribe", name: "Codex Transcribe (OAuth)" }],
   },
 };
 
