@@ -28,6 +28,7 @@ import { cline } from "./cline";
 import { devinCli, devinDesktop } from "./devin-desktop";
 import { grokCli } from "./grok-cli";
 import { xaiOauth } from "./xai-oauth";
+import { higgsfieldOauth } from "./higgsfield-oauth";
 import { openference } from "./openference";
 import { renderhour } from "./renderhour";
 import { codebuddyCn } from "./codebuddy-cn";
@@ -68,6 +69,7 @@ export const PROVIDERS = {
   // under this one entry (#7013) — see grok-cli.ts's mapTokens for the dispatch.
   "grok-cli": grokCli,
   "xai-oauth": xaiOauth,
+  "higgsfield-oauth": higgsfieldOauth,
   openference,
   renderhour,
   "codebuddy-cn": codebuddyCn,

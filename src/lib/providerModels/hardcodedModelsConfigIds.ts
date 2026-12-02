@@ -29,6 +29,7 @@ export const HARDCODED_MODELS_CONFIG_IDS: ReadonlySet<string> = new Set([
   "glm-cn",
   "grok-cli",
   "groq",
+  "higgsfield",
   "huggingface",
   "kilo-gateway",
   "kilocode",

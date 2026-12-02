@@ -34,6 +34,16 @@ function hasTranscriptionAdapter(provider: string, modelId?: string): boolean {
   return Boolean(modelId) && config.models.some((model) => model.id === modelId);
 }
 
+/**
+ * Higgsfield dual-auth discovers Plan MCP audio/music rows before OmniRoute has
+ * speech/music generation adapters. Treat those gaps as unknown (not hard
+ * unavailable) so dashboard tags do not show a false no-adapter error while the
+ * catalog is still valid for Import / routing-prefix listing.
+ */
+function providerDefersMediaAdapterEvidence(provider: string): boolean {
+  return provider === "higgsfield" || provider === "higgsfield-oauth";
+}
+
 export function getRegisteredEndpointAdapterStatuses(
   provider: string,
   modelId?: string
@@ -41,7 +51,8 @@ export function getRegisteredEndpointAdapterStatuses(
   const hasChatRegistry = Boolean(getRegistryEntry(provider));
   const status = (present: boolean, knownAbsent = false): EndpointAdapterStatus =>
     present ? "available" : knownAbsent ? "unavailable" : "unknown";
-  const audioMissing = hasChatRegistry;
+  const deferMedia = providerDefersMediaAdapterEvidence(provider);
+  const audioMissing = hasChatRegistry && !deferMedia;
   return {
     chat: status(hasChatRegistry),
     responses: status(hasChatRegistry),
@@ -50,7 +61,7 @@ export function getRegisteredEndpointAdapterStatuses(
     images: status(Boolean(getImageProvider(provider))),
     "images-generations": status(Boolean(getImageProvider(provider))),
     videos: status(Boolean(getVideoProvider(provider))),
-    music: status(Boolean(getMusicProvider(provider)), hasChatRegistry),
+    music: status(Boolean(getMusicProvider(provider)), hasChatRegistry && !deferMedia),
     "audio-speech": status(Boolean(getSpeechProvider(provider)), audioMissing),
     "audio-transcriptions": status(hasTranscriptionAdapter(provider, modelId), audioMissing),
   };

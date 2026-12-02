@@ -52,7 +52,13 @@ const GOOGLE_OAUTH_PROVIDERS = new Set(["antigravity", "agy"]);
 const LOOPBACK_REDIRECT_PROVIDERS = new Set(["renderhour"]);
 
 /** Providers that use a local callback server on a random port (PKCE browser flow). */
-const PKCE_CALLBACK_SERVER_PROVIDERS = new Set(["codex", "xai-oauth", "grok-cli", "devin-desktop"]);
+const PKCE_CALLBACK_SERVER_PROVIDERS = new Set([
+  "codex",
+  "xai-oauth",
+  "higgsfield-oauth",
+  "grok-cli",
+  "devin-desktop",
+]);
 
 // grok-cli is wired into BOTH the device-code panel (its default, #7358) and
 // the browser PKCE + import-token paths above/below (#7013) — the user picks
@@ -559,10 +565,11 @@ function LegacyOAuthModal({
           forceManual = true;
         }
 
-        // PKCE callback server providers (Codex and Grok Build):
+        // PKCE callback server providers (Codex, Grok Build, Higgsfield Plan MCP, …):
         // On localhost, spin up a local callback server and poll for the result.
         // Each provider owns its registered loopback callback. A LAN IP warns (#8046).
         // On remote the server is unreachable — fall through to standard manual flow.
+        // Popup blocked → step "input" (paste callback URL) while poll-callback still runs.
         if (PKCE_CALLBACK_SERVER_PROVIDERS.has(provider)) {
           if (isTrueLocalhost) {
             try {
@@ -651,6 +658,9 @@ function LegacyOAuthModal({
           // Fixed native-app loopback callback, distinct ports so both can run concurrently (#7013).
           const grokBuildPort = provider === "xai-oauth" ? 56121 : 56122;
           redirectUri = `http://127.0.0.1:${grokBuildPort}/callback`;
+        } else if (provider === "higgsfield-oauth") {
+          // Fixed Plan MCP loopback; DCR registers this redirect_uri with Clerk.
+          redirectUri = "http://127.0.0.1:56140/callback";
         } else if (provider === "devin-desktop") {
           // Fixed loopback registered by the Devin CLI login (paste-URL fallback off-host).
           redirectUri = "http://127.0.0.1:59653/callback";

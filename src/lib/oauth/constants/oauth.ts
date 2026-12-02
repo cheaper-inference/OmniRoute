@@ -195,6 +195,22 @@ export const XAI_OAUTH_CONFIG = {
   callbackHost: "127.0.0.1",
 };
 
+// Higgsfield Plan MCP OAuth (authorization code + PKCE + RFC 7591 DCR).
+// Protected-resource metadata points at higgsfield.ai/_clerk; client_id is
+// issued at runtime via registrationUrl (DCR supported until 2027-01-01).
+export const HIGGSFIELD_OAUTH_CONFIG = {
+  clientId: "",
+  authorizeUrl: "https://higgsfield.ai/_clerk/oauth/authorize",
+  tokenUrl: "https://higgsfield.ai/_clerk/oauth/token",
+  registrationUrl: "https://higgsfield.ai/_clerk/oauth/register",
+  resource: "https://mcp.higgsfield.ai/mcp",
+  scope: "openid email offline_access",
+  codeChallengeMethod: "S256",
+  loopbackPort: 56140,
+  callbackPath: "/callback",
+  callbackHost: "127.0.0.1",
+};
+
 // Openference OAuth Configuration (Authorization Code Flow with PKCE)
 export const OPENFERENCE_CONFIG = {
   clientId: resolvePublicCred("openference_id"),
@@ -620,6 +636,7 @@ export const PROVIDERS = {
   WORKBUDDY: "workbuddy",
   GROK_CLI: "grok-cli",
   XAI_OAUTH: "xai-oauth",
+  HIGGSFIELD_OAUTH: "higgsfield-oauth",
   OPENFERENCE: "openference",
   RENDERHOUR: "renderhour",
   ZED: "zed",

@@ -405,3 +405,55 @@ test("#11824: syncing account A's model catalog must not route account B's gemin
   );
   assert.equal(mitmMappings["gemini-3.7-flash-high"], "antigravity/gemini-3.7-flash-tiered");
 });
+
+test("higgsfield-oauth import keeps image/video/audio rows in syncedAvailableModels", async () => {
+  const connection = await providersDb.createProviderConnection({
+    provider: "higgsfield-oauth",
+    name: "plan-mcp",
+    authType: "oauth",
+    isActive: true,
+  });
+
+  await importManagedModels({
+    providerId: "higgsfield-oauth",
+    connectionId: connection.id,
+    mode: "merge",
+    fetchedModels: [
+      {
+        id: "soul_standard",
+        name: "Soul Standard",
+        supportedEndpoints: ["images"],
+        apiFormat: "images-generations",
+      },
+      {
+        id: "ad_multiplier",
+        name: "Ad Multiplier",
+        supportedEndpoints: ["videos"],
+        apiFormat: "video",
+      },
+      {
+        id: "audio_dubbing",
+        name: "Audio Dubbing",
+        supportedEndpoints: ["audio"],
+        apiFormat: "audio-speech",
+      },
+      {
+        id: "3d_rigging",
+        name: "3D Rigging",
+        supportedEndpoints: ["chat"],
+        apiFormat: "chat",
+      },
+    ],
+  });
+
+  const synced = await modelsDb.getSyncedAvailableModelsForConnection(
+    "higgsfield-oauth",
+    connection.id
+  );
+  assert.deepEqual(synced.map((model) => model.id).sort(), [
+    "3d_rigging",
+    "ad_multiplier",
+    "audio_dubbing",
+    "soul_standard",
+  ]);
+});

@@ -14,7 +14,7 @@ import Icon from "@/shared/components/Icon";
  */
 
 import { useState } from "react";
-import { ActionBar, AutoGrid, Button } from "@/shared/components";
+import { ActionBar, AutoGrid, Button, Pager } from "@/shared/components";
 import { matchesModelCatalogQuery } from "@/shared/utils/modelCatalogSearch";
 import { isFreeModel, sortModelsFreeFirst } from "@/shared/utils/freeModels";
 import {
@@ -22,11 +22,56 @@ import {
   providerText,
   type ProviderMessageTranslator,
 } from "../providerPageHelpers";
-import ModelRow, { ModelVisibilityToolbar } from "./ModelRow";
+import ModelRow, {
+  ModelVisibilityToolbar,
+  type ModelModalityFilter,
+  type ModelSourceFilter,
+} from "./ModelRow";
 import PassthroughModelsSection from "./PassthroughModelsSection";
 import CompatibleModelsSection from "./CompatibleModelsSection";
 import { useProviderContextOverrides } from "../hooks/useProviderContextOverrides";
 import type { ModelCompatSavePatch } from "../hooks/useModelVisibilityHandlers";
+import { normalizeModelSupportedEndpoints } from "@/shared/constants/modelSupportedEndpoints";
+import { getProviderConnectionFamilyIds } from "@/shared/constants/providers";
+
+/** Client-side page size for Available Models. Connections use 50; keep same. */
+const MODEL_PAGE_SIZE = 50;
+
+function classifyModelModalityBucket(
+  supportedEndpoints?: readonly string[],
+  modelType?: string
+): Exclude<ModelModalityFilter, "all"> {
+  const endpoints = normalizeModelSupportedEndpoints(supportedEndpoints ?? []);
+  if (
+    endpoints.some((endpoint) => endpoint === "images" || endpoint === "images-generations") ||
+    modelType === "image"
+  ) {
+    return "images";
+  }
+  if (
+    endpoints.some((endpoint) => endpoint === "videos" || endpoint === "video") ||
+    modelType === "video"
+  ) {
+    return "videos";
+  }
+  if (
+    endpoints.some(
+      (endpoint) =>
+        endpoint === "audio" ||
+        endpoint === "audio-speech" ||
+        endpoint === "audio-transcriptions" ||
+        endpoint === "music"
+    ) ||
+    modelType === "audio"
+  ) {
+    return "audio";
+  }
+  return "others";
+}
+
+function classifyModelSourceBucket(routingPrefix: string): Exclude<ModelSourceFilter, "all"> {
+  return /mcp/i.test(routingPrefix) ? "mcp" : "api";
+}
 
 export interface ProviderModelsSectionProps {
   // Provider identity
@@ -54,6 +99,9 @@ export interface ProviderModelsSectionProps {
     source?: string;
     supportedEndpoints?: string[];
     endpointCapabilitySource?: string;
+    modelType?: string;
+    /** Dual-auth sibling prefix (e.g. hfld-mcp); falls back to providerDisplayAlias. */
+    routingPrefix?: string;
   }>;
   modelMeta: {
     customModels: any[];
@@ -196,6 +244,24 @@ export default function ProviderModelsSection({
 }: ProviderModelsSectionProps) {
   const [freeFilter, setFreeFilter] = useState<"all" | "free" | "paid">("all");
   const [sortFreeFirst, setSortFreeFirst] = useState(false);
+  const [modalityFilter, setModalityFilter] = useState<ModelModalityFilter>("all");
+  const [sourceFilter, setSourceFilter] = useState<ModelSourceFilter>("all");
+  const [modelPage, setModelPage] = useState(1);
+  // Reset pager when filter inputs change (adjust state during render — no effect).
+  const modelPagerResetKey = [
+    modelFilter,
+    visibilityFilter,
+    freeFilter,
+    sortFreeFirst,
+    modalityFilter,
+    sourceFilter,
+    providerId,
+  ].join("\0");
+  const [prevModelPagerResetKey, setPrevModelPagerResetKey] = useState(modelPagerResetKey);
+  if (modelPagerResetKey !== prevModelPagerResetKey) {
+    setPrevModelPagerResetKey(modelPagerResetKey);
+    setModelPage(1);
+  }
   // Catalog rows only: the compatible/passthrough branches mount their own copy of
   // the hook, so skip the duplicate fetch here. The key is the CANONICAL provider
   // id — the one the capability resolver reads model_context_overrides by and the
@@ -455,10 +521,22 @@ export default function ProviderModelsSection({
     );
   }
 
+  const resolveRoutingPrefix = (model: { routingPrefix?: string }) =>
+    typeof model.routingPrefix === "string" && model.routingPrefix.length > 0
+      ? model.routingPrefix
+      : providerDisplayAlias;
+
+  const routingPrefixes = new Set<string>([providerDisplayAlias]);
+  for (const model of models) {
+    const prefix = resolveRoutingPrefix(model);
+    if (prefix) routingPrefixes.add(prefix);
+  }
+
   const aliasByModelId = Object.entries(modelAliases).reduce<Record<string, string>>(
     (acc, [alias, fullModel]) => {
-      const prefix = `${providerDisplayAlias}/`;
-      if (fullModel.startsWith(prefix)) {
+      for (const routingPrefix of routingPrefixes) {
+        const prefix = `${routingPrefix}/`;
+        if (!fullModel.startsWith(prefix)) continue;
         const modelId = fullModel.slice(prefix.length);
         const displayAlias = getDisplayModelAlias(modelId, alias);
         if (displayAlias) acc[modelId] = displayAlias;
@@ -468,15 +546,56 @@ export default function ProviderModelsSection({
     {}
   );
 
+  const syncedByKey = new Map<string, (typeof syncedAvailableModels)[number]>();
+  for (const row of syncedAvailableModels) {
+    if (typeof row?.id !== "string" || row.id.length === 0) continue;
+    const prefix =
+      typeof row.routingPrefix === "string" && row.routingPrefix.length > 0
+        ? row.routingPrefix
+        : providerDisplayAlias;
+    syncedByKey.set(`${prefix}/${row.id}`, row);
+  }
+
+  const customById = new Map<string, (typeof modelMeta.customModels)[number]>();
+  for (const row of modelMeta.customModels) {
+    if (typeof row?.id === "string" && row.id.length > 0) customById.set(row.id, row);
+  }
+
   const modelsWithVisibility = models.map((model) => ({
     ...model,
     isHidden: effectiveModelHidden(model.id),
     isFree: isFreeModel(providerId, { id: model.id, isFree: (model as any).isFree }),
   }));
+  const familyIds = getProviderConnectionFamilyIds(providerId);
+  const showDualAuthCatalogFilters =
+    providerId === "higgsfield" ||
+    familyIds.includes("higgsfield") ||
+    familyIds.includes("higgsfield-oauth") ||
+    routingPrefixes.size > 1;
+  const showModalityFilter =
+    showDualAuthCatalogFilters ||
+    modelsWithVisibility.some((model) => {
+      const bucket = classifyModelModalityBucket(model.supportedEndpoints, model.modelType);
+      return bucket === "images" || bucket === "videos" || bucket === "audio";
+    });
+  const showSourceFilter = showDualAuthCatalogFilters && routingPrefixes.size > 1;
   const filteredModels = modelsWithVisibility.filter((model) => {
+    const modelRoutingPrefix = resolveRoutingPrefix(model);
+    const fullModel = `${modelRoutingPrefix}/${model.id}`;
+    const discovered = syncedByKey.get(fullModel);
+    const operator = customById.get(model.id);
+    const endpointTags =
+      operator?.supportedEndpoints ?? model.supportedEndpoints ?? discovered?.supportedEndpoints;
+    const modelType =
+      typeof model.modelType === "string"
+        ? model.modelType
+        : typeof discovered?.modelType === "string"
+          ? discovered.modelType
+          : undefined;
     const matchesQuery = matchesModelCatalogQuery(modelFilter, {
-      modelId: model.id,
+      modelId: fullModel,
       modelName: model.name,
+      alias: aliasByModelId[model.id],
       source: model.source,
     });
     const matchesVisibility =
@@ -487,17 +606,34 @@ export default function ProviderModelsSection({
           : model.isHidden;
     const matchesFreeFilter =
       freeFilter === "all" ? true : freeFilter === "free" ? model.isFree : !model.isFree;
-    return matchesQuery && matchesVisibility && matchesFreeFilter;
+    const matchesModality =
+      !showModalityFilter || modalityFilter === "all"
+        ? true
+        : classifyModelModalityBucket(endpointTags, modelType) === modalityFilter;
+    const matchesSource =
+      !showSourceFilter || sourceFilter === "all"
+        ? true
+        : classifyModelSourceBucket(modelRoutingPrefix) === sourceFilter;
+    return (
+      matchesQuery && matchesVisibility && matchesFreeFilter && matchesModality && matchesSource
+    );
   });
   const displayModels = sortFreeFirst
     ? sortModelsFreeFirst(filteredModels, { isFree: (m) => m.isFree, key: (m) => m.id })
     : filteredModels;
+  const totalModelPages = Math.max(1, Math.ceil(displayModels.length / MODEL_PAGE_SIZE));
+  const clampedModelPage = Math.min(modelPage, totalModelPages);
+  const pageStart = (clampedModelPage - 1) * MODEL_PAGE_SIZE;
+  const pagedModels = displayModels.slice(pageStart, pageStart + MODEL_PAGE_SIZE);
   const activeCount = modelsWithVisibility.filter((m) => !m.isHidden).length;
   const hiddenFilteredCount = filteredModels.filter((m) => m.isHidden).length;
   const visibleFilteredCount = filteredModels.length - hiddenFilteredCount;
   const testAllTargets = filteredModels
     .filter((m) => !m.isHidden)
-    .map((m) => ({ modelId: m.id, fullModel: `${providerDisplayAlias}/${m.id}` }));
+    .map((m) => ({
+      modelId: m.id,
+      fullModel: `${resolveRoutingPrefix(m)}/${m.id}`,
+    }));
 
   return (
     <div>
@@ -536,41 +672,45 @@ export default function ProviderModelsSection({
           onFreeFilterChange={setFreeFilter}
           sortFreeFirst={sortFreeFirst}
           onSortFreeFirstChange={setSortFreeFirst}
+          modalityFilter={showModalityFilter ? modalityFilter : undefined}
+          onModalityFilterChange={showModalityFilter ? setModalityFilter : undefined}
+          sourceFilter={showSourceFilter ? sourceFilter : undefined}
+          onSourceFilterChange={showSourceFilter ? setSourceFilter : undefined}
         />
       )}
       <AutoGrid>
-        {displayModels.map((model) => {
+        {pagedModels.map((model) => {
+          const modelRoutingPrefix = resolveRoutingPrefix(model);
+          const fullModel = `${modelRoutingPrefix}/${model.id}`;
+          const discovered = syncedByKey.get(fullModel);
+          const operator = customById.get(model.id);
           return (
             <ModelRow
-              key={model.id}
+              key={fullModel}
               model={model}
-              endpointInfo={(() => {
-                const discovered = syncedAvailableModels.find((row) => row.id === model.id);
-                const operator = modelMeta.customModels.find((row) => row.id === model.id);
-                return {
-                  supportedEndpoints:
-                    operator?.supportedEndpoints ??
-                    model.supportedEndpoints ??
-                    discovered?.supportedEndpoints,
-                  endpointCapabilitySource:
-                    operator?.endpointCapabilitySource ??
-                    model.endpointCapabilitySource ??
-                    discovered?.endpointCapabilitySource,
-                  discoveredEndpoints: discovered?.supportedEndpoints,
-                  resettable: Boolean(
-                    discovered && operator?.endpointCapabilitySource === "operator"
-                  ),
-                  onChanged: fetchProviderModelMeta,
-                  adapterStatuses: modelMeta.endpointAdapters ?? {},
-                };
-              })()}
-              fullModel={`${providerDisplayAlias}/${model.id}`}
+              endpointInfo={{
+                supportedEndpoints:
+                  operator?.supportedEndpoints ??
+                  model.supportedEndpoints ??
+                  discovered?.supportedEndpoints,
+                endpointCapabilitySource:
+                  operator?.endpointCapabilitySource ??
+                  model.endpointCapabilitySource ??
+                  discovered?.endpointCapabilitySource,
+                discoveredEndpoints: discovered?.supportedEndpoints,
+                resettable: Boolean(
+                  discovered && operator?.endpointCapabilitySource === "operator"
+                ),
+                onChanged: fetchProviderModelMeta,
+                adapterStatuses: modelMeta.endpointAdapters ?? {},
+              }}
+              fullModel={fullModel}
               provider={providerId}
               alias={aliasByModelId[model.id]}
               combos={comboUsage?.[model.id]}
               copied={copied}
               onCopy={onCopy}
-              onSetAlias={(a) => onSetAlias(model.id, a, providerDisplayAlias)}
+              onSetAlias={(a) => onSetAlias(model.id, a, modelRoutingPrefix)}
               onDeleteAlias={
                 aliasByModelId[model.id] ? () => onDeleteAlias(aliasByModelId[model.id]) : undefined
               }
@@ -602,6 +742,15 @@ export default function ProviderModelsSection({
           </p>
         )}
       </AutoGrid>
+      {totalModelPages > 1 && (
+        <div className="mt-3 flex items-center justify-between gap-3">
+          <span className="text-xs text-text-muted">
+            {pageStart + 1}–{Math.min(pageStart + MODEL_PAGE_SIZE, displayModels.length)} /{" "}
+            {displayModels.length}
+          </span>
+          <Pager page={clampedModelPage} pageCount={totalModelPages} onPageChange={setModelPage} />
+        </div>
+      )}
     </div>
   );
 }

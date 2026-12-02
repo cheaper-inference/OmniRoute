@@ -16,6 +16,7 @@
 import { useState, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { useNotificationStore } from "@/store/notificationStore";
+import { getProviderAlias, getProviderConnectionFamilyIds } from "@/shared/constants/providers";
 import { providerText, type CompatModelRow } from "../providerPageHelpers";
 
 // ──── types ─────────────────────────────────────────────────────────────────
@@ -138,20 +139,54 @@ export function useProviderModels(
         endpointAdapters: data.endpointAdapters || {},
       });
       try {
-        const syncRes = await fetch(
-          `/api/synced-available-models?provider=${encodeURIComponent(providerId)}`,
-          { cache: "no-store" }
-        );
-        if (syncRes.ok) {
-          const syncData = await syncRes.json();
-          if (Array.isArray(syncData.models)) {
-            setSyncedCatalog({
-              providerId,
-              models: syncData.models,
+        // Dual-auth pages (higgsfield + higgsfield-oauth) keep one synced catalog
+        // per connection provider id. Merge the whole family so Available Models
+        // shows both hfld-api/* and hfld-mcp/* after Import.
+        const familyIds = getProviderConnectionFamilyIds(providerId);
+        const catalogIds = familyIds.length > 0 ? familyIds : [providerId];
+        const catalogResults = await Promise.all(
+          catalogIds.map(async (familyProviderId) => {
+            const syncRes = await fetch(
+              `/api/synced-available-models?provider=${encodeURIComponent(familyProviderId)}`,
+              { cache: "no-store" }
+            );
+            if (!syncRes.ok) return null;
+            const syncData = await syncRes.json();
+            if (!Array.isArray(syncData.models)) return null;
+            return {
+              familyProviderId,
+              models: syncData.models as Array<Record<string, unknown> & { id?: string }>,
               authoritative: syncData.authoritative === true,
+            };
+          })
+        );
+
+        const merged: Array<Record<string, unknown> & { id: string }> = [];
+        const seen = new Set<string>();
+        let authoritative = false;
+        for (const entry of catalogResults) {
+          if (!entry) continue;
+          if (entry.authoritative) authoritative = true;
+          const routingPrefix = getProviderAlias(entry.familyProviderId) || entry.familyProviderId;
+          for (const model of entry.models) {
+            if (typeof model?.id !== "string" || model.id.length === 0) continue;
+            const dedupeKey = `${routingPrefix}/${model.id}`;
+            if (seen.has(dedupeKey)) continue;
+            seen.add(dedupeKey);
+            merged.push({
+              ...model,
+              id: model.id,
+              routingPrefix,
+              sourceProviderId: entry.familyProviderId,
             });
           }
         }
+
+        setSyncedCatalog({
+          providerId,
+          models: merged,
+          authoritative,
+        });
       } catch {
         // A transient dashboard request failure must not resurrect retired static models.
       }

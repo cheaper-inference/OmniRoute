@@ -297,7 +297,7 @@ export default function ConnectionsHeaderToolbar({
               <>
                 <Button
                   size="sm"
-                  icon="open_in_new"
+                  icon={providerId === "higgsfield" ? "hub" : "open_in_new"}
                   loading={
                     isCommandCode &&
                     (commandCodeAuthState.phase === "starting" ||
@@ -315,7 +315,7 @@ export default function ConnectionsHeaderToolbar({
                 <Button
                   size="sm"
                   variant="secondary"
-                  icon="add"
+                  icon={providerId === "higgsfield" ? "key" : "add"}
                   onClick={() => gateConnectionFlow(openApiKeyAddFlow)}
                 >
                   {providerText(t, "manualApiKey", "Manual API key")}

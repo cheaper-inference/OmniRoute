@@ -309,6 +309,8 @@ export async function validateProviderApiKey({
     soniox: validateSonioxProvider,
     "fal-ai": ({ apiKey, providerSpecificData }: any) =>
       validateImageProviderApiKey({ provider: "fal-ai", apiKey, providerSpecificData }),
+    higgsfield: ({ apiKey, providerSpecificData }: any) =>
+      validateImageProviderApiKey({ provider: "higgsfield", apiKey, providerSpecificData }),
     renderhour: ({ apiKey, providerSpecificData }: any) =>
       validateImageProviderApiKey({ provider: "renderhour", apiKey, providerSpecificData }),
     "stability-ai": ({ apiKey, providerSpecificData }: any) =>

@@ -135,6 +135,8 @@ const KNOWN_SVGS = new Set([
   "groq",
   "hcnsec",
   "heroku",
+  "higgsfield",
+  "higgsfield-mcp",
   "huggingchat",
   "huggingface",
   "hyperbolic",
@@ -224,6 +226,8 @@ const KNOWN_SVGS = new Set([
 const LOCAL_SVG_ALIASES: Record<string, string> = {
   bigmodel: "zhipu",
   "cursor-api": "cursor",
+  // Plan MCP sibling: inverted mark so dual-auth rows read API vs MCP at a glance.
+  "higgsfield-oauth": "higgsfield-mcp",
   "qwen-cloud": "qwencloud",
   "qwen-cloud-token-plan": "qwencloud",
 };

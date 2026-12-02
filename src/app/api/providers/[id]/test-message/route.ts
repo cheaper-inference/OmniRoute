@@ -7,6 +7,15 @@ import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 import { DEFAULT_CONNECTION_TEST_PROMPT } from "@/shared/constants/connectionTest";
 import { isFreeModel, providerHasFreeModels } from "@/shared/utils/freeModels";
 import { getProviderAlias } from "@/shared/constants/providers";
+import {
+  fetchHiggsfieldApiKeyUsageSummary,
+  fetchHiggsfieldMcpBalance,
+  higgsfieldCreditCheckModelId,
+  higgsfieldCreditCheckModelLabel,
+  higgsfieldCreditCheckPrompt,
+  isHiggsfieldCreditCheckProvider,
+  parseHiggsfieldMcpCreditBalance,
+} from "@/lib/providers/higgsfieldCreditCheck";
 
 const modelSchema = z
   .object({
@@ -38,6 +47,16 @@ export async function GET(request: Request, context: Context) {
     const connection = await getProviderConnectionById(id);
     if (!connection) return errorResponse("Connection not found", 404);
     const settings = await getSettings();
+    const provider = connection.provider as string;
+    if (isHiggsfieldCreditCheckProvider(provider)) {
+      const modelId = configuredModel(connection) || higgsfieldCreditCheckModelId(provider);
+      return Response.json({
+        modelId,
+        prompt: higgsfieldCreditCheckPrompt(provider),
+        creditCheck: true,
+        modelLabel: higgsfieldCreditCheckModelLabel(provider),
+      });
+    }
     return Response.json({
       modelId: configuredModel(connection),
       prompt: settings.connectionTestPrompt || DEFAULT_CONNECTION_TEST_PROMPT,
@@ -80,10 +99,61 @@ export async function POST(request: Request, context: Context) {
     if (!connection) return errorResponse("Connection not found", 404);
     if (connection.isActive === false)
       return errorResponse("Activate this account before sending a test message", 409);
+
+    const provider = connection.provider as string;
+    if (isHiggsfieldCreditCheckProvider(provider)) {
+      const modelId = configuredModel(connection) || higgsfieldCreditCheckModelId(provider);
+      const prompt = higgsfieldCreditCheckPrompt(provider);
+      if (provider === "higgsfield-oauth") {
+        const accessToken =
+          typeof connection.accessToken === "string" ? connection.accessToken.trim() : "";
+        if (!accessToken) {
+          return errorResponse("Plan MCP OAuth token missing — Connect again", 400);
+        }
+        const result = await fetchHiggsfieldMcpBalance(accessToken);
+        const credits = parseHiggsfieldMcpCreditBalance(result.text);
+        // Plan MCP is credit-metered: 0 remaining parks as credits_exhausted so the
+        // row shows Credit Short instead of the OAuth Token Short refresh control.
+        if (credits === 0) {
+          await updateProviderConnection(id, {
+            testStatus: "credits_exhausted",
+            lastError: "Plan MCP credits exhausted (0 remaining)",
+          });
+        } else if (
+          credits != null &&
+          credits > 0 &&
+          connection.testStatus === "credits_exhausted"
+        ) {
+          await updateProviderConnection(id, {
+            testStatus: "success",
+            lastError: null,
+          });
+        }
+        return Response.json({
+          modelId,
+          prompt,
+          responseText: result.text,
+          latencyMs: result.latencyMs,
+          creditCheck: true,
+          credits,
+        });
+      }
+
+      const apiKey = typeof connection.apiKey === "string" ? connection.apiKey.trim() : "";
+      if (!apiKey) return errorResponse("API key missing for this connection", 400);
+      const result = await fetchHiggsfieldApiKeyUsageSummary(apiKey);
+      return Response.json({
+        modelId,
+        prompt,
+        responseText: result.text,
+        latencyMs: result.latencyMs,
+        creditCheck: true,
+      });
+    }
+
     const modelId = configuredModel(connection);
     if (!modelSchema.safeParse({ modelId }).success)
       return errorResponse("Choose a test model for this account first", 400);
-    const provider = connection.provider as string;
     const prefix = [provider, getProviderAlias(provider)].find(
       (p) => p && modelId.startsWith(`${p}/`)
     );

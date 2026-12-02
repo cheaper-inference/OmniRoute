@@ -78,6 +78,7 @@ import {
   discoverNotionWebModels,
   NOTION_WEB_FALLBACK_MODELS,
 } from "@omniroute/open-sse/services/notionWebModels.ts";
+import { discoverHiggsfieldMcpModels } from "@/lib/providers/higgsfieldMcpModels";
 import {
   discoverMaxaiModels,
   MAXAI_REGISTRY_MODELS,
@@ -2281,6 +2282,32 @@ export async function GET(
         catalogMode: "live_token_plan_catalog",
         catalogScope: "product",
       });
+    }
+
+    // Plan MCP: live catalog via models_explore → public ids hfld-mcp/<id>.
+    if (provider === "higgsfield-oauth") {
+      const cachedResponse = maybeReturnCachedDiscovery();
+      if (cachedResponse) return cachedResponse;
+      const autoFetchDisabledResponse = maybeReturnAutoFetchDisabled();
+      if (autoFetchDisabledResponse) return autoFetchDisabledResponse;
+      if (!accessToken.trim()) {
+        return errorResponse(400, "Plan MCP OAuth token missing — Connect again");
+      }
+      try {
+        const discovery = await discoverHiggsfieldMcpModels(accessToken);
+        return buildApiDiscoveryResponse(discovery.models);
+      } catch (error) {
+        const fallback = buildDiscoveryFallbackResponse({
+          cacheWarning: "Plan MCP models_explore unavailable — using cached catalog",
+          localWarning: "Plan MCP models_explore unavailable — using local catalog",
+          failure: toDiscoveryFailure(error),
+        });
+        if (fallback) return fallback;
+        return errorResponse(
+          502,
+          sanitizeErrorMessage(error) || "Plan MCP model discovery failed. Please try again later."
+        );
+      }
     }
 
     const config =

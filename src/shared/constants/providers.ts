@@ -66,6 +66,7 @@ const DUAL_AUTH_PROVIDER_IDS = new Set([
   "codebuddy-cn",
   "codebuddy-intl",
   "xai",
+  "higgsfield",
   "muse-code",
   "cline",
   "kilocode",
@@ -107,6 +108,7 @@ export const PROVIDER_CONNECTION_FAMILY_ALIASES: Readonly<Record<string, readonl
   alibaba: ["alibaba-cn"],
   "kimi-coding": ["kimi-coding-apikey"],
   xai: ["xai-oauth", "xao"],
+  higgsfield: ["higgsfield-oauth"],
   // magnific is the canonical (post-rebrand) slug; freepik stays a legacy
   // alias so old URLs and pre-migration connection rows keep working.
   magnific: ["freepik"],
@@ -134,6 +136,7 @@ export const IMAGE_ONLY_PROVIDER_IDS = new Set([
   "magnific",
   "deepai",
   "deapi",
+  "higgsfield",
 ]);
 
 export const AGGREGATOR_PROVIDER_IDS = new Set([

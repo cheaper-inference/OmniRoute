@@ -91,6 +91,9 @@ export function ModelSourceBadge({ source }: { source?: string }) {
 // ModelVisibilityToolbar
 // ---------------------------------------------------------------------------
 
+export type ModelModalityFilter = "all" | "images" | "videos" | "audio" | "others";
+export type ModelSourceFilter = "all" | "mcp" | "api";
+
 export interface ModelVisibilityToolbarProps {
   t: ((key: string, values?: Record<string, unknown>) => string) & {
     has?: (key: string) => boolean;
@@ -114,6 +117,23 @@ export interface ModelVisibilityToolbarProps {
   onFreeFilterChange?: (filter: "all" | "free" | "paid") => void;
   sortFreeFirst?: boolean;
   onSortFreeFirstChange?: (v: boolean) => void;
+  /** Media modality pills (Higgsfield dual-auth / media catalogs). */
+  modalityFilter?: ModelModalityFilter;
+  onModalityFilterChange?: (filter: ModelModalityFilter) => void;
+  /** Dual-auth source pills: MCP vs API routing prefixes. */
+  sourceFilter?: ModelSourceFilter;
+  onSourceFilterChange?: (filter: ModelSourceFilter) => void;
+}
+
+function ToolbarFilterGroup({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+      <span className="shrink-0 text-3xs font-medium uppercase tracking-wide text-text-muted">
+        {label}
+      </span>
+      {children}
+    </div>
+  );
 }
 
 export function ModelVisibilityToolbar({
@@ -137,75 +157,16 @@ export function ModelVisibilityToolbar({
   onFreeFilterChange,
   sortFreeFirst,
   onSortFreeFirstChange,
+  modalityFilter,
+  onModalityFilterChange,
+  sourceFilter,
+  onSourceFilterChange,
 }: ModelVisibilityToolbarProps) {
-  return (
-    <div className="mb-3 flex flex-wrap items-center gap-2">
-      <div className="w-full min-w-0 flex-1 sm:w-auto sm:min-w-[220px]">
-        <KitInput
-          type="text"
-          size="sm"
-          value={filterValue}
-          onChange={(e) => onFilterChange(e.target.value)}
-          placeholder={providerText(t, "filterModels", "Filter models…")}
-          aria-label={providerText(t, "filterModels", "Filter models…")}
-          leadingIcon={<Icon name="search" size={15} />}
-          className="text-xs"
-        />
-      </div>
-      {visibilityFilter !== undefined && onVisibilityFilterChange && (
-        <FilterPills
-          options={[
-            { value: "all", label: providerText(t, "showAllModels", "All") },
-            { value: "visible", label: providerText(t, "showVisibleOnly", "Visible") },
-            { value: "hidden", label: providerText(t, "showHiddenOnly", "Hidden") },
-          ]}
-          value={visibilityFilter}
-          onChange={(v) => onVisibilityFilterChange(v as "all" | "visible" | "hidden")}
-        />
-      )}
-      {freeFilter !== undefined && onFreeFilterChange && (
-        <FilterPills
-          options={[
-            { value: "all", label: providerText(t, "freeFilterAll", "All") },
-            { value: "free", label: providerText(t, "freeFilterFreeOnly", "Free only") },
-            { value: "paid", label: providerText(t, "freeFilterPaidOnly", "Paid only") },
-          ]}
-          value={freeFilter}
-          onChange={(v) => onFreeFilterChange(v as "all" | "free" | "paid")}
-        />
-      )}
-      {onSortFreeFirstChange && (
-        <Button
-          size="sm"
-          variant={sortFreeFirst ? "secondary" : "outline"}
-          icon="sort"
-          onClick={() => onSortFreeFirstChange(!sortFreeFirst)}
-          aria-pressed={!!sortFreeFirst}
-          title={providerText(t, "sortFreeFirst", "Free first")}
-        >
-          <span>{providerText(t, "sortFreeFirst", "Free first")}</span>
-        </Button>
-      )}
-      {onAutoHideFailedChange && (
-        <span
-          className="inline-flex"
-          title={providerText(
-            t,
-            "autoHideFailedHint",
-            "When enabled, Test all hides non-transient failures from public catalogs such as /v1/models. Single-model tests never auto-hide."
-          )}
-        >
-          <Checkbox
-            checked={autoHideFailed ?? false}
-            onChange={(e) => onAutoHideFailedChange(e.target.checked)}
-            label={
-              <span className="text-xs text-text-muted">
-                {providerText(t, "hideFailedAuto", "Auto-hide failed")}
-              </span>
-            }
-          />
-        </span>
-      )}
+  const showModality = modalityFilter !== undefined && !!onModalityFilterChange;
+  const showSource = sourceFilter !== undefined && !!onSourceFilterChange;
+
+  const bulkActions = (
+    <div className="flex flex-wrap items-center gap-1.5">
       {onTestAll && (
         <Button
           size="sm"
@@ -229,9 +190,9 @@ export function ModelVisibilityToolbar({
         icon="visibility"
         onClick={onSelectAll}
         disabled={selectAllDisabled}
-        title={providerText(t, "showAllModels", "Show all")}
+        title={providerText(t, "showAllModelsAction", "Show all")}
       >
-        <span>{providerText(t, "showAllModels", "Show all")}</span>
+        <span>{providerText(t, "showAllModelsAction", "Show all")}</span>
       </Button>
       <Button
         size="sm"
@@ -243,12 +204,145 @@ export function ModelVisibilityToolbar({
       >
         <span>{providerText(t, "hideAllModels", "Hide all")}</span>
       </Button>
-      <span className="whitespace-nowrap text-xs text-text-muted">
+      <span className="ml-auto whitespace-nowrap text-xs text-text-muted sm:ml-0">
         {providerText(t, "modelsActiveCount", "{active}/{total} active", {
           active: activeCount,
           total: totalCount,
         })}
       </span>
+    </div>
+  );
+
+  return (
+    <div className="mb-3 flex flex-col gap-1.5">
+      {/* Row 1: search + visibility/pricing + sort toggles */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <div className="w-full min-w-0 flex-1 sm:w-auto sm:min-w-[200px] sm:max-w-xs">
+          <KitInput
+            type="text"
+            size="sm"
+            value={filterValue}
+            onChange={(e) => onFilterChange(e.target.value)}
+            placeholder={providerText(t, "filterModels", "Filter models…")}
+            aria-label={providerText(t, "filterModels", "Filter models…")}
+            leadingIcon={<Icon name="search" size={15} />}
+            className="text-xs"
+          />
+        </div>
+        {visibilityFilter !== undefined && onVisibilityFilterChange && (
+          <ToolbarFilterGroup label={providerText(t, "visibilityFilterShort", "Visibility")}>
+            <FilterPills
+              className="w-auto"
+              aria-label={providerText(t, "visibilityFilterLabel", "Filter by visibility")}
+              options={[
+                { value: "all", label: providerText(t, "showAllModels", "All") },
+                { value: "visible", label: providerText(t, "showVisibleOnly", "Visible") },
+                { value: "hidden", label: providerText(t, "showHiddenOnly", "Hidden") },
+              ]}
+              value={visibilityFilter}
+              onChange={(v) => onVisibilityFilterChange(v as "all" | "visible" | "hidden")}
+            />
+          </ToolbarFilterGroup>
+        )}
+        {freeFilter !== undefined && onFreeFilterChange && (
+          <ToolbarFilterGroup label={providerText(t, "freeFilterShort", "Pricing")}>
+            <FilterPills
+              className="w-auto"
+              aria-label={providerText(t, "freeFilterLabel", "Filter by pricing")}
+              options={[
+                { value: "all", label: providerText(t, "freeFilterAll", "All") },
+                { value: "free", label: providerText(t, "freeFilterFreeOnly", "Free") },
+                { value: "paid", label: providerText(t, "freeFilterPaidOnly", "Paid") },
+              ]}
+              value={freeFilter}
+              onChange={(v) => onFreeFilterChange(v as "all" | "free" | "paid")}
+            />
+          </ToolbarFilterGroup>
+        )}
+        {(onSortFreeFirstChange || onAutoHideFailedChange) && (
+          <div className="flex flex-wrap items-center gap-1.5 sm:ml-auto">
+            {onSortFreeFirstChange && (
+              <Button
+                size="sm"
+                variant={sortFreeFirst ? "secondary" : "outline"}
+                icon="sort"
+                onClick={() => onSortFreeFirstChange(!sortFreeFirst)}
+                aria-pressed={!!sortFreeFirst}
+                title={providerText(t, "sortFreeFirst", "Free first")}
+              >
+                <span>{providerText(t, "sortFreeFirst", "Free first")}</span>
+              </Button>
+            )}
+            {onAutoHideFailedChange && (
+              <span
+                className="inline-flex"
+                title={providerText(
+                  t,
+                  "autoHideFailedHint",
+                  "When enabled, Test all hides non-transient failures from public catalogs such as /v1/models. Single-model tests never auto-hide."
+                )}
+              >
+                <Checkbox
+                  checked={autoHideFailed ?? false}
+                  onChange={(e) => onAutoHideFailedChange(e.target.checked)}
+                  label={
+                    <span className="text-xs text-text-muted">
+                      {providerText(t, "hideFailedAuto", "Auto-hide failed")}
+                    </span>
+                  }
+                />
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Row 2: modality/source (dual-auth) + bulk actions — one scannable strip */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        {showModality && (
+          <ToolbarFilterGroup label={providerText(t, "modalityFilterShort", "Modality")}>
+            <FilterPills
+              className="w-auto"
+              aria-label={providerText(t, "modalityFilterLabel", "Filter by modality")}
+              options={[
+                { value: "all", label: providerText(t, "modalityFilterAll", "All") },
+                { value: "images", label: providerText(t, "modalityFilterImages", "Images") },
+                { value: "videos", label: providerText(t, "modalityFilterVideos", "Videos") },
+                { value: "audio", label: providerText(t, "modalityFilterAudio", "Audio") },
+                { value: "others", label: providerText(t, "modalityFilterOthers", "Others") },
+              ]}
+              value={modalityFilter}
+              onChange={(v) => onModalityFilterChange(v as ModelModalityFilter)}
+            />
+          </ToolbarFilterGroup>
+        )}
+        {showModality && showSource && (
+          <span className="hidden h-4 w-px bg-border sm:block" aria-hidden />
+        )}
+        {showSource && (
+          <ToolbarFilterGroup label={providerText(t, "sourceFilterShort", "Source")}>
+            <FilterPills
+              className="w-auto"
+              aria-label={providerText(t, "sourceFilterLabel", "Filter by source")}
+              options={[
+                { value: "all", label: providerText(t, "sourceFilterAll", "All") },
+                {
+                  value: "mcp",
+                  label: providerText(t, "sourceFilterMcp", "MCP"),
+                  tone: "info",
+                },
+                {
+                  value: "api",
+                  label: providerText(t, "sourceFilterApi", "API"),
+                },
+              ]}
+              value={sourceFilter}
+              onChange={(v) => onSourceFilterChange(v as ModelSourceFilter)}
+            />
+          </ToolbarFilterGroup>
+        )}
+        <div className={showModality || showSource ? "ml-auto" : undefined}>{bulkActions}</div>
+      </div>
     </div>
   );
 }

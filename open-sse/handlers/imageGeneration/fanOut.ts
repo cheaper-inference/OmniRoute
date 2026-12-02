@@ -29,6 +29,7 @@ export const SINGLE_IMAGE_FANOUT_FORMATS: ReadonlySet<string> = new Set([
   "leonardo-image",
   "ideogram-image",
   "haiper-image",
+  "higgsfield-image",
   "hyperbolic",
   "magnific-image",
   "freepik-image",

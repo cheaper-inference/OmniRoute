@@ -58,6 +58,7 @@ const OAUTH_TEST_TIMEOUT_MS = 30_000;
 
 import { CLI_RUNTIME_PROVIDER_MAP, hasQoderToken } from "./cliRuntimeProviderMap";
 import { testChatGptConnection } from "./chatgptTest";
+import { testHiggsfieldOauthConnection } from "./higgsfieldOauthTest";
 import { isOperatorDisabled } from "@/lib/providers/operatorDisable";
 import { getRequestPeerLocality } from "@/shared/utils/apiAuth";
 
@@ -373,6 +374,10 @@ export async function testOAuthConnection(
   timeoutMs: number = OAUTH_TEST_TIMEOUT_MS
 ) {
   if (connection.provider === "chatgpt") return testChatGptConnection(connection);
+  // Plan MCP: auth retest = same balance call as Test message (got result → success).
+  if (connection.provider === "higgsfield-oauth") {
+    return testHiggsfieldOauthConnection(connection);
+  }
   const config = OAUTH_TEST_CONFIG[connection.provider];
 
   if (!config) {
@@ -1143,6 +1148,19 @@ export async function testSingleConnection(
     now,
     persist: updateProviderConnection,
   });
+  // Plan MCP retest parks Credit Short when balance reports 0 (persist above may have
+  // written active on a valid probe — overwrite only the zero-credit case).
+  if (
+    provider === "higgsfield-oauth" &&
+    result.valid &&
+    typeof (result as { credits?: unknown }).credits === "number" &&
+    (result as { credits: number }).credits === 0
+  ) {
+    await updateProviderConnection(connectionId, {
+      testStatus: "credits_exhausted",
+      lastError: "Plan MCP credits exhausted (0 remaining)",
+    });
+  }
   // Once persisted, same gate as the error state: a valid probe also closes a DEGRADED breaker.
   if (clearErrorState) clearTestedBreakers(provider, connectionId);
   // Clear the verification link and routing pause once a conclusive probe passes.
