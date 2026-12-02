@@ -490,7 +490,7 @@ Se käsittelee seuraavat:
 
 | Tiedosto                      | Tarkoitus                                             |
 | ----------------------------- | ----------------------------------------------------- |
-| `providerRegistry.ts`         | Chat-mallirekisteri 394-palveluntarjoajan luettelossa |
+| `providerRegistry.ts`         | Chat-mallirekisteri 395-palveluntarjoajan luettelossa |
 | `providerModels.ts`           | Mallialiakset, muotojen kartoitus                     |
 | `constants.ts`                | Aikakatkaisut, rajat, tilakoodit                      |
 | `defaultThinkingSignature.ts` | Oletusarvoinen Claude ajatteleva allekirjoitus        |

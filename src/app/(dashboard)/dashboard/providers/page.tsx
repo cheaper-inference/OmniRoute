@@ -35,10 +35,12 @@ import { useNotificationStore } from "@/store/notificationStore";
 import { useTranslations } from "next-intl";
 import { useSyncedModelsByProvider } from "./hooks/useSyncedModelsByProvider";
 import { useProviderUrlFilters } from "./hooks/useProviderUrlFilters";
+import { filterRoutingSkips, useProviderRoutingSkips } from "./hooks/useProviderRoutingSkips";
 import {
   buildStaticProviderEntries,
   buildCompatibleProviderGroups,
   connectionMatchesProviderCard,
+  getLatestProviderConnectionError,
   filterConfiguredProviderEntries,
   shouldFilterProviderEntriesForDisplayMode,
   shouldShowFirstProviderHint,
@@ -229,6 +231,7 @@ async function loadOauthEnvRepairStatus(): Promise<{
 function ProvidersPageContent() {
   const router = useRouter();
   const [connections, setConnections] = useState<any[]>([]);
+  const routingSkipsByConnection = useProviderRoutingSkips(connections.length > 0);
   const [providerNodes, setProviderNodes] = useState<any[]>([]);
   const [ccCompatibleProviderEnabled, setCcCompatibleProviderEnabled] = useState(false);
   const [blockedProviders, setBlockedProviders] = useState<string[]>([]);
@@ -251,7 +254,7 @@ function ProvidersPageContent() {
   const [repairingEnv, setRepairingEnv] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [modelSearchQuery, setModelSearchQuery] = useState("");
-  const liveModelsByProviderId = useSyncedModelsByProvider();
+  const { models: liveModelsByProviderId, refresh } = useSyncedModelsByProvider();
   const [showFreeOnly, setShowFreeOnly] = useState(false);
   const [openRouterProviderStats, setOpenRouterProviderStats] = useState<
     OpenRouterProviderStatsEntry[]
@@ -397,11 +400,7 @@ function ProvidersPageContent() {
     // Check if all connections are manually disabled
     const allDisabled = total > 0 && providerConnections.every((c) => c.isActive === false);
 
-    // Get latest error info
-    const latestError = errorConns.sort(
-      (a: any, b: any) =>
-        (new Date(b.lastErrorAt || 0) as any) - (new Date(a.lastErrorAt || 0) as any)
-    )[0];
+    const latestError = getLatestProviderConnectionError(errorConns);
     const errorCode = latestError ? getConnectionErrorTag(latestError, t) : null;
     const errorTime = latestError?.lastErrorAt ? getRelativeTime(latestError.lastErrorAt) : null;
 
@@ -471,6 +470,7 @@ function ProvidersPageContent() {
       allDisabled,
       expiryStatus,
       codexServiceTier,
+      routingSkips: filterRoutingSkips(providerConnections, routingSkipsByConnection),
     };
   };
 
@@ -932,7 +932,7 @@ function ProvidersPageContent() {
           activeCategory={activeCategory}
           activeServiceKind={activeServiceKind}
           onServiceKindChange={setActiveServiceKind}
-          disabledConfigured={connections.length === 0}
+          catalogSync={{ connections, providerNodes, onSynced: refresh }}
           displayMode={effectiveProviderDisplayMode}
           modelSearchQuery={modelSearchQuery}
           onBatchTest={handleBatchTest}
