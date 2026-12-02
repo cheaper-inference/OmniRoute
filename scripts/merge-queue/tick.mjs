@@ -745,6 +745,25 @@ function prGreenCheckState(runs, name) {
 /** Most candidates one chain holds (config.parallel.stacked), the candidate in flight included. */
 const MAX_STACK_DEPTH = 4;
 
+/** The number of batch id "b<n>", -1 for any other id. */
+function batchNumber(batchId) {
+  const match = /^b(\d{1,12})$/.exec(String(batchId ?? ""));
+  return match ? Number(match[1]) : -1;
+}
+
+/** True when one of `prs` is among the PR numbers `numbers`. */
+function overlapsPrs(numbers, prs) {
+  return prs.some((pr) => numbers.includes(pr.n));
+}
+
+/** `bisect` with redProof `proof` (config.parallel.elimination), without one when null. */
+function withRedProof(bisect, proof) {
+  const copy = { ...bisect };
+  if (proof) copy.redProof = proof;
+  else delete copy.redProof;
+  return copy;
+}
+
 /** `bisect` without its knownRed mark (a composed segment is no longer known red). */
 function withoutKnownRed(bisect) {
   if (!bisect || bisect.knownRed === undefined) return bisect;
@@ -817,6 +836,11 @@ class Tick {
      * failed while it was being prepared (classify.deterministicFailures).
      */
     this.failedSteps = new Map();
+    /**
+     * The deterministic checks onRed read for the red candidate it classified this tick
+     * ({ref, checks}): onPrRed turns them into the bisection's redProof (config.parallel.elimination).
+     */
+    this.redDeterministic = null;
     /**
      * Candidate refs with a push run that concluded a later attempt (a re-run, whoever asked
      * for it), as the tick listed them (pushCheckRuns): the verdict read this tick is after a
@@ -2919,14 +2943,20 @@ class Tick {
         ].join("\n")
       );
     }
-    return this.afterSegmentGreen(f);
+    return this.afterSegmentGreen(f, sha);
   }
 
   /** A green (landed or would-land) candidate: continue a bisection, else become idle. */
-  async afterSegmentGreen(f) {
+  async afterSegmentGreen(f, tipAfter = f.candidateSha) {
     this.s.inFlight = null;
     if (!f.bisect) return;
-    const advanced = this.m.bisect.advanceBisection(f.bisect, "green");
+    // config.parallel.elimination: a green landing of PRs of the red set extends the proof's chain;
+    // anything else breaks it.
+    const bisect =
+      f.bisect.redProof === undefined
+        ? f.bisect
+        : withRedProof(f.bisect, bisectModule.proofAfterGreen(f.bisect.redProof, f, tipAfter));
+    const advanced = this.m.bisect.advanceBisection(bisect, "green");
     if (advanced.bisect) {
       const onto = this.shadowStack(advanced.bisect, f.candidateSha, [f.candidateRef]);
       if (this.deferSegments) {
@@ -3105,6 +3135,8 @@ class Tick {
       failedSteps: this.failedSteps,
       annotations,
     });
+    // config.parallel.elimination: only these may prove a red set (never the M11 retry below).
+    const listedDeterministic = deterministic;
     // M11: a test job that already ran its failed files again, and saw each fail again.
     if (!deterministic.length && this.rerunApplies(f, verdict)) {
       deterministic = await this.confirmedRetryFailures(f, failures, signatures, annotations);
@@ -3113,6 +3145,10 @@ class Tick {
       ? await this.rerunFailed(f, failures, verdict)
       : { wait: false, skipped: this.rerunSkipped(f, verdict, deterministic) };
     if (rerun.wait) return; // nothing classified yet: the candidate's runs have not concluded
+    // config.parallel.elimination: a red of config.deterministicChecks proves this candidate's PRs
+    // red (onPrRed). An M11 confirmed retry never does: its two runs shared one runner, and only
+    // the run of the PR alone on a new runner rules out a fault of that runner.
+    this.redDeterministic = { ref: f.candidateRef, checks: listedDeterministic };
     // A batch red again after its failed jobs were re-run is the same red batch: counted once.
     if (!f.rerun) this.s.counters.redBatches += 1;
     const noRerun = rerun.refused ? `re-run refused (${rerun.refused})` : rerun.skipped;
@@ -3958,14 +3994,19 @@ class Tick {
     const hang = (red.signatures ?? []).filter((s) => s.hang);
     const culpritContext = { hang, timedOutRuns: red.timedOutRuns, baseSha: red.baseSha };
     this.s.inFlight = null;
+    // config.parallel.elimination: this red, when deterministic, is the bisection's new proof.
+    const proof = this.eliminationOn() ? this.redProofOf(red) : null;
     if (bisect && this.roundApplies(prs, bisect.hang)) {
       // config.parallel: the red segment is known red; a round of its prefixes narrows it.
-      const known = {
-        ...bisect,
-        segments: [prs, ...bisect.segments.slice(1)],
-        steps: bisect.steps + 1,
-        knownRed: prNumbers(prs),
-      };
+      const known = withRedProof(
+        {
+          ...bisect,
+          segments: [prs, ...bisect.segments.slice(1)],
+          steps: bisect.steps + 1,
+          knownRed: prNumbers(prs),
+        },
+        proof
+      );
       this.event("bisect-split", {
         batchId,
         prs: prNumbers(prs),
@@ -3978,6 +4019,10 @@ class Tick {
     }
     if (bisect) {
       const advanced = this.m.bisect.advanceBisection(bisect, "red");
+      // A culprit spends the proof (the leftover is merged); a split keeps this red as the proof.
+      if (advanced.bisect && this.eliminationOn()) {
+        advanced.bisect = withRedProof(advanced.bisect, advanced.culprit ? null : proof);
+      }
       if (advanced.culprit) {
         await this.dequeueCulprit(
           advanced.culprit,
@@ -4037,6 +4082,8 @@ class Tick {
         })
       : null;
     if (round) started.knownRed = prNumbers(valid);
+    // config.parallel.elimination: the root batch's red proves the PRs nobody withdrew.
+    if (started && proof && dropped.length === 0) started.redProof = proof;
     this.s.counters.bisections += 1;
     const gone = withdrawn.length ? `${formatPrs(withdrawn)} withdrawn, ` : "";
     let next = "nothing left to test";
@@ -4061,9 +4108,11 @@ class Tick {
     failures,
     candidateSha,
     batchId,
-    { hang = [], timedOutRuns, baseSha } = {}
+    { hang = [], timedOutRuns, baseSha, elimination = null } = {}
   ) {
-    const failed = failures.map((run) => run.name).join(", ") || "red candidate";
+    const names = failures.map((run) => run.name).join(", ") || "red candidate";
+    // config.parallel.elimination: the proof that blames the PR without a run of its own.
+    const failed = elimination ? `${names}; ${elimination}` : names;
     const current = await this.gh.getPull(pr.n);
     if (current.state === "open" && current.headSha !== pr.head) {
       // A newer head was pushed (and maybe re-approved) after this candidate: the label now
@@ -4117,6 +4166,7 @@ class Tick {
         `- Head: \`${pr.head}\``,
         `- Candidate: \`${candidateSha}\` (batch \`${batchId}\`) — ${this.checksUrl(candidateSha)}`,
         hangLine,
+        elimination ? `- Found ${elimination}.` : null,
         "- Failed checks:",
         ...lines,
         "",
@@ -4141,6 +4191,197 @@ class Tick {
   parallelPrefixes() {
     const k = this.config.parallel?.prefixes ?? 1;
     return Number.isSafeInteger(k) && k > 1 ? k : 1;
+  }
+
+  /**
+   * config.parallel.secondSignal (off when left out): a decided round also reads its larger red
+   * prefixes for a second culprit (bisect.secondSignal). Only with rounds (prefixes above 1).
+   */
+  secondSignalOn() {
+    return this.parallelPrefixes() > 1 && this.config.parallel?.secondSignal === true;
+  }
+
+  /**
+   * config.parallel.elimination (off when left out): a PR left alone in a red set whose other PRs
+   * all landed green after a deterministic red is dequeued without a run of its own (M6c,
+   * bisect.eliminates).
+   */
+  eliminationOn() {
+    return this.config.parallel?.elimination === true;
+  }
+
+  /**
+   * config.parallel.suspectFirst (off when left out): a known-red range of 2 or 3 PRs with one
+   * PR named by the suspects (M14) tests the other PRs first, the suspect last (M6c).
+   */
+  suspectFirstOn() {
+    // config.dependsOn orders a batch by its dependencies: the suspect is not moved behind them.
+    return (
+      this.parallelPrefixes() > 1 &&
+      this.config.parallel?.suspectFirst === true &&
+      !this.config.dependsOn
+    );
+  }
+
+  /**
+   * The redProof red candidate `red` gives when config.parallel.elimination is on: its checks
+   * that failed deterministically (`checks`) prove its PRs red on its base. Null otherwise.
+   */
+  redProofFor(red, checks) {
+    return this.eliminationOn() ? bisectModule.redProofOf(red, checks) : null;
+  }
+
+  /** The redProof of red candidate `red`, from the deterministic checks onRed read for it. */
+  redProofOf(red) {
+    const read = this.redDeterministic;
+    const checks = read?.ref === red.candidateRef ? read.checks : [];
+    return this.redProofFor(red, checks);
+  }
+
+  /**
+   * The checks of a round prefix that failed deterministically (`failures`, its red runs):
+   * classify.deterministicFailures over config.deterministicChecks only. Never the confirmed
+   * retry of M11: both of its runs were on the same runner, and a fault of that runner (a port held
+   * by an orphan process, a full disk) fails them both; the PR's own run on a new runner is what
+   * rules that out, and elimination would skip it. [] = no proof.
+   */
+  async probeDeterministic(failures) {
+    if (!failures.length) return [];
+    const annotations = await this.annotationsFor(failures);
+    const signatures = this.m.classify.extractSignatures(failures, annotations);
+    return classifyModule.deterministicFailures({
+      failures,
+      signatures,
+      checks: this.config.deterministicChecks,
+      failedSteps: this.failedSteps,
+      annotations,
+    });
+  }
+
+  /**
+   * The PR of known-red `segment` (2 or 3 PRs) that the suspects of this bisection name alone
+   * (config.parallel.suspectFirst): the newest checks-red event of the bisection (its root batch
+   * or a later candidate) that held the whole segment and has suspects computed. Null when it
+   * names nobody in the segment, or more than one PR.
+   */
+  suspectIn(bisect, segment) {
+    const root = batchNumber(bisect.rootBatchId);
+    const inSegment = new Set(segment.map((pr) => pr.n));
+    for (let i = this.s.history.length - 1; i >= 0; i--) {
+      const e = this.s.history[i];
+      if (e.type !== "checks-red" || !Array.isArray(e.suspects)) continue;
+      if (root < 0 || batchNumber(e.batchId) < root) continue;
+      if (!segment.every((pr) => (e.prs ?? []).includes(pr.n))) continue;
+      const named = new Set(e.suspects.flatMap((s) => s.prs ?? []).filter((n) => inSegment.has(n)));
+      return named.size === 1 ? segment.find((pr) => named.has(pr.n)) : null;
+    }
+    return null;
+  }
+
+  /**
+   * config.parallel.elimination: dequeue `pr` (segments[0] of `bisect`, alone) without a run when
+   * the bisection's redProof blames it on the tip it would be composed on (`onto`, else the base
+   * tip). Returns the bisection after the culprit (null when it is over), or undefined when the
+   * proof does not hold and the PR is composed as today.
+   */
+  async eliminate(bisect, pr, onto) {
+    const proof = bisect.redProof;
+    if (!this.eliminationOn() || !proof) return undefined;
+    const tip = onto?.sha ?? (await this.gh.getBranchSha(this.base));
+    if (!bisectModule.eliminates(proof, pr, tip)) {
+      this.note(
+        `#${pr.n}: no culprit by elimination (${proof.batchId} red on ${head12(proof.baseSha)}, ` +
+          `tip now ${head12(tip)}): composed alone`
+      );
+      return undefined;
+    }
+    const failures = proof.checks.map((name) => ({ name, conclusion: "failure" }));
+    const greens = proof.greens.map(
+      (g) => `${g.batchId} (${formatPrs(g.prs.map((n) => ({ n })))})`
+    );
+    const red = `${proof.batchId} (${formatPrs(proof.prs.map((n) => ({ n })))}) red on ${head12(proof.baseSha)}`;
+    const rest = greens.length
+      ? `every other PR landed green on that chain: ${greens.join(", ")}`
+      : "it was red alone, on the same tip";
+    const evidence =
+      `by elimination: ${red}, deterministic (${checkNames(proof.checks)}); ${rest}; ` +
+      `#${pr.n} on ${head12(tip)} rebuilds that set, no run of its own`;
+    await this.dequeueCulprit(pr, failures, proof.sha, proof.batchId, { elimination: evidence });
+    const advanced = this.m.bisect.advanceBisection(withoutKnownRed(bisect), "red");
+    return advanced.bisect
+      ? { ...bisectModule.withoutRedProof(advanced.bisect), steps: bisect.steps }
+      : null;
+  }
+
+  /**
+   * The check names of a red prefix a second signal is read from (bisect.secondSignal):
+   * `failedChecks` = the non-advisory checks that failed with a plain `failure`, `passedChecks` =
+   * the checks concluded with `success` (latest attempt per name); aggregate gates
+   * (config.aggregateChecks) are in neither, they fail with any job. A timeout, or a red prefix
+   * without a plain failure (cancelled, startup failure, a skipped required check...), gives
+   * neither: that prefix is no evidence.
+   */
+  probeChecks(verdict, runs) {
+    const aggregate = new Set(this.config.aggregateChecks ?? []);
+    const failed = new Set(
+      (verdict.failures ?? [])
+        .filter((run) => run.conclusion === "failure" && !aggregate.has(run.name))
+        .map((run) => run.name)
+    );
+    if (verdict.verdict !== "red" || failed.size === 0) {
+      return { failedChecks: undefined, passedChecks: undefined };
+    }
+    const passed = new Set();
+    for (const run of checksModule.latestByName(runs ?? [])) {
+      const ok = run.status === "completed" && run.conclusion === "success";
+      if (ok && !aggregate.has(run.name) && !failed.has(run.name)) passed.add(run.name);
+    }
+    const byName = (a, b) => a.localeCompare(b);
+    return { failedChecks: [...failed].sort(byName), passedChecks: [...passed].sort(byName) };
+  }
+
+  /**
+   * The second signal of a round decided at its first red prefix `red` (bisect.secondSignal), or
+   * null (option off, no red prefix, nothing readable). When a larger red prefix failed a check the
+   * first red one had not concluded when it was read, the first red prefix is read once more: its
+   * jobs kept running, and a check it fails too is no second signal.
+   */
+  async secondSignalOf(round, red) {
+    if (!this.secondSignalOn() || red >= round.segment.length) return null;
+    const first = round.probes.find((p) => p.size === red);
+    if (!first?.failedChecks) return null;
+    // A larger prefix the decision did not wait for may have its verdict already: read it once.
+    let probes = [];
+    for (const probe of round.probes) {
+      const late = probe.size > red && probe.status === "testing";
+      probes.push(late ? await this.readLateProbe(probe) : probe);
+    }
+    const known = new Set([...first.failedChecks, ...(first.passedChecks ?? [])]);
+    const unread = probes.some(
+      (p) => p.size > red && p.status === "red" && (p.failedChecks ?? []).some((n) => !known.has(n))
+    );
+    if (unread) {
+      const { verdict, runs } = await this.evaluate(first.candidateSha, first.startedAt, {
+        ref: first.candidateRef,
+        batchId: first.batchId,
+      });
+      const again = { ...first, ...this.probeChecks(verdict, runs) };
+      probes = probes.map((p) => (p === first ? again : p));
+    }
+    return bisectModule.secondSignal(probes, red);
+  }
+
+  /**
+   * A copy of `probe`, a larger prefix still testing when its round was decided, with its red
+   * verdict and check names when its run already went red (the probe as it is otherwise).
+   */
+  async readLateProbe(probe) {
+    const { verdict, runs } = await this.evaluate(probe.candidateSha, probe.startedAt, {
+      ref: probe.candidateRef,
+      batchId: probe.batchId,
+    });
+    if (verdict.verdict !== "red") return probe;
+    return { ...probe, status: "red", ...this.probeChecks(verdict, runs) };
   }
 
   /** A red set of `prs` is narrowed by a round of prefixes (more than 2 PRs, no hang). */
@@ -4229,12 +4470,19 @@ class Tick {
     for (const probe of sorted) {
       if (bisectModule.decideRound(round.probes, round.segment.length).decided) break;
       if (probe.status !== "testing") continue;
-      const { verdict } = await this.evaluate(probe.candidateSha, probe.startedAt, {
+      const { verdict, runs } = await this.evaluate(probe.candidateSha, probe.startedAt, {
         ref: probe.candidateRef,
         batchId: probe.batchId,
       });
       if (verdict.verdict === "pending") continue;
       probe.status = verdict.verdict === "green" ? "green" : "red";
+      if (probe.status === "red" && this.secondSignalOn()) {
+        Object.assign(probe, this.probeChecks(verdict, runs));
+      }
+      // config.parallel.elimination: a red prefix that failed deterministically is a proof.
+      if (probe.status === "red" && this.eliminationOn()) {
+        probe.deterministic = await this.probeDeterministic(verdict.failures ?? []);
+      }
       const failed = (verdict.failures ?? []).map((run) => run.name);
       const advisory = verdict.advisoryFailures ?? [];
       this.event(probe.status === "green" ? "checks-green" : "checks-red", {
@@ -4268,12 +4516,20 @@ class Tick {
   async settleRound(round, decision) {
     const { green, red } = decision;
     const landing = green > 0 ? round.probes.find((p) => p.size === green) : null;
-    const next = bisectModule.afterRound(
-      round.bisect,
-      round.segment,
-      decision,
-      round.probes.length
-    );
+    let next = bisectModule.afterRound(round.bisect, round.segment, decision, round.probes.length);
+    // A second signal still pending inside the set this round narrowed is spent: the round read it.
+    if (next.secondRed !== undefined && overlapsPrs(next.secondRed, round.segment)) {
+      next = bisectModule.withoutSecondRed(next);
+    }
+    const second = next.secondRed === undefined ? await this.secondSignalOf(round, red) : null;
+    const secondRange = second ? round.segment.slice(red, second.size) : [];
+    if (second) next = bisectModule.markSecondRed(next, secondRange);
+    // config.parallel.elimination: the first red prefix is the new proof when it failed
+    // deterministically; a round with no red prefix keeps the proof that made the segment red.
+    if (this.eliminationOn() && red < round.segment.length) {
+      const first = round.probes.find((p) => p.size === red);
+      next = withRedProof(next, this.redProofFor(first, first.deterministic ?? []));
+    }
     const left = round.probes.filter((p) => p !== landing && p.status === "testing");
     for (const p of left) this.abandonCandidate(p, `round decided at prefix ${red}`);
     delete this.s.round;
@@ -4285,6 +4541,10 @@ class Tick {
       detail:
         (landing ? `prefix of ${green} green, lands first` : "no prefix green") +
         `; the culprit is within ${formatPrs(suspects)}` +
+        (second
+          ? `; a second culprit is within ${formatPrs(secondRange)} (failed only at prefix ` +
+            `${second.size}: ${checkNames(second.checks)})`
+          : "") +
         (left.length ? `; abandoned ${left.map((p) => p.batchId).join(", ")}` : ""),
     });
     if (!landing) return this.composeSegments(next, { onto: round.onto });
@@ -5032,12 +5292,53 @@ class Tick {
         ({ current, segment, merged } = await this.mergeLeftover(current, segment, leaving));
       }
       fresh = false;
+      // config.parallel.secondSignal: the range a round's second signal marked is known red when
+      // it comes up whole; a segment that holds only part of it spends the mark (its own run reads it).
+      if (segment.length && current.secondRed !== undefined) {
+        if (bisectModule.isKnownRed(current.secondRed, segment)) {
+          current = { ...bisectModule.withoutSecondRed(current), knownRed: current.secondRed };
+        } else if (overlapsPrs(current.secondRed, segment)) {
+          current = bisectModule.withoutSecondRed(current);
+        }
+      }
+      // config.parallel.elimination: a PR left alone in a proven red set is a culprit, no run.
+      if (segment.length === 1 && current.redProof !== undefined) {
+        const alone = { ...current, segments: [segment, ...current.segments.slice(1)] };
+        const after = await this.eliminate(alone, segment[0], onto);
+        if (after === null) break;
+        if (after !== undefined) {
+          current = after;
+          again = false;
+          merged = null;
+          continue;
+        }
+      }
       if (
         segment.length &&
         bisectModule.isKnownRed(current.knownRed, segment) &&
         this.parallelPrefixes() > 1
       ) {
         const known = { ...current, segments: [segment, ...current.segments.slice(1)] };
+        // config.parallel.suspectFirst: the PRs the suspects do not name first, the suspect last.
+        const suspect =
+          segment.length <= 3 && this.suspectFirstOn() ? this.suspectIn(known, segment) : null;
+        // Two PRs with the suspect second: today's split already tests it last.
+        if (suspect && !(segment.length === 2 && segment[1].n === suspect.n)) {
+          current = bisectModule.suspectLast(known, suspect);
+          const rest = current.segments[0];
+          this.event("bisect-split", {
+            batchId: known.rootBatchId,
+            prs: prNumbers(segment),
+            detail:
+              `known red range of ${segment.length}: #${suspect.n} named by the suspects; ` +
+              `testing ${formatPrs(rest)} first, #${suspect.n} last`,
+          });
+          this.note(
+            `bisection of ${known.rootBatchId}: ${formatPrs(rest)} before suspect #${suspect.n}`
+          );
+          fresh = true;
+          continue;
+        }
         if (segment.length > 2) return this.startRound(known, segment, onto);
         if (segment.length === 2) {
           // Known red with two PRs: split without a run (a round of one prefix is a half).
@@ -5086,7 +5387,8 @@ class Tick {
       `bisection of ${bisect.rootBatchId}: ${formatPrs(withdrawn)} withdrawn from the red set; ` +
         `the ${waiting.length + 1} pending segments are composed as one`
     );
-    return { current: { ...bisect, segments: [segment] }, segment, merged: withdrawn };
+    const current = { ...bisectModule.withoutSecondRed(bisect), segments: [segment] };
+    return { current, segment, merged: withdrawn };
   }
 
   /**

@@ -228,6 +228,8 @@ export async function getSettings() {
     maxRetryIntervalSec: 30,
     antigravitySignatureCacheMode: "enabled",
     requireLogin: true,
+    // Passkey sign-in is opt-in. "off" leaves password login exactly as it is.
+    passkeyMode: "off",
     oidcEnabled: false,
     oidcDisablePasswordLogin: false,
     oidcIssuer: "",

@@ -15,6 +15,7 @@ import type { ModelCooldownErrorPayload } from "@/types";
 import { buildPassthroughErrorResponse } from "./upstreamErrorPassthrough.ts";
 import { isRegisteredFeatureFlagEnabled } from "./registeredFeatureFlag.ts";
 import { resolveRetryAfterInstant } from "./retryAfterInstant.ts";
+import { readCappedUpstreamRetryAfterMs } from "../services/upstreamRetryAfter.ts";
 import { parseAntigravityRetryTime, parseProseRetryDelayMs } from "./proseRetryDelay.ts";
 import { parseDetailedRetryHintFromJsonBody } from "../services/retryAfterJson.ts";
 import {
@@ -526,17 +527,97 @@ export async function readErrorBodyText(response: Response): Promise<string> {
   return text + decoder.decode();
 }
 
+// Cap maximum retry time at 24 hours to prevent infinite wait
+const MAX_RETRY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Wait (ms) an upstream error asks for: Retry-After header first, then the structured and
+ * prose hints in the body. `retryAfterHeaderMaxMs` (B12) switches the header reading to the
+ * strict, capped one used for INTERNAL waits; omitted = the legacy reading sent to clients.
+ */
+function deriveRetryAfterMs(
+  response: Response,
+  rawText: string,
+  messageStr: string,
+  provider: string | null,
+  retryAfterHeaderMaxMs?: number
+): number | null {
+  let retryAfterMs: number | null = null;
+  const retryAfterHeader = response.headers?.get?.("retry-after");
+  if (retryAfterHeaderMaxMs !== undefined) {
+    retryAfterMs = readCappedUpstreamRetryAfterMs(
+      response.headers,
+      retryAfterHeaderMaxMs,
+      Date.now()
+    );
+  } else if (retryAfterHeader && !retryAfterMs) {
+    const retryAfterSec = Number.parseInt(retryAfterHeader, 10);
+    if (Number.isFinite(retryAfterSec) && retryAfterSec > 0) {
+      retryAfterMs = retryAfterSec * 1000;
+    } else {
+      const retryAfterDate = new Date(retryAfterHeader).getTime();
+      if (Number.isFinite(retryAfterDate) && retryAfterDate > Date.now()) {
+        retryAfterMs = retryAfterDate - Date.now();
+      }
+    }
+  }
+
+  if (provider === "digitalocean" && response.status === 429 && !retryAfterMs) {
+    const resetAt = readDigitalOceanResetAt(response.headers);
+    if (resetAt) retryAfterMs = resetAt - Date.now();
+  }
+
+  // #16442: a structured google.rpc.RetryInfo detail (`error.details[].retryDelay`)
+  // with NO prose hint in the message and NO Retry-After header is still an
+  // authoritative upstream window — Gemini 429s carry the delay only there. Read
+  // it from the raw body before the prose heuristics, mirroring the structured-
+  // first order detectRetryHint() uses on the classification side. Returns null
+  // for non-JSON bodies, so this is a no-op on every existing path.
+  if (response.status === 429 && !retryAfterMs) {
+    const structuredHint = parseDetailedRetryHintFromJsonBody(rawText, MAX_RETRY_MS);
+    if (structuredHint) {
+      retryAfterMs = structuredHint.retryAfterMs;
+    }
+  }
+
+  // Parse Antigravity-specific retry time from error message
+  if (provider === "antigravity" && response.status === 429) {
+    retryAfterMs = parseAntigravityRetryTime(messageStr);
+  }
+
+  // Also parse retry time for other providers (Qwen, etc.) with "quota will reset after XhYmZs" format
+  if (response.status === 429 && !retryAfterMs) {
+    retryAfterMs = parseAntigravityRetryTime(messageStr);
+  }
+
+  // Generic providers: "Please retry after 20s"
+  if (response.status === 429 && !retryAfterMs) {
+    const retryMatch = messageStr.match(/retry\s+after\s+(\d+)\s*s/i);
+    if (retryMatch) {
+      retryAfterMs = Number.parseInt(retryMatch[1], 10) * 1000;
+    }
+  }
+
+  if (retryAfterMs && retryAfterMs > MAX_RETRY_MS) {
+    retryAfterMs = MAX_RETRY_MS;
+  }
+  return retryAfterMs;
+}
+
 /**
  * Parse upstream provider error response
  * @param {Response} response - Fetch response from provider
  * @param {string} provider - Provider name (for Antigravity-specific parsing)
+ * @param {number} [retryAfterHeaderMaxMs] - B12 per-provider ceiling for a wait taken from the
+ *   Retry-After HEADER (body-derived hints are never capped); omitted = legacy behavior
  * @returns {Promise<{statusCode: number, message: string, retryAfterMs: number|null, responseBody: unknown}>}
  */
-export async function parseUpstreamError(response: Response, provider: string | null = null) {
-  // Cap maximum retry time at 24 hours to prevent infinite wait
-  const MAX_RETRY_MS = 24 * 60 * 60 * 1000;
+export async function parseUpstreamError(
+  response: Response,
+  provider: string | null = null,
+  retryAfterHeaderMaxMs?: number
+) {
   let message = "";
-  let retryAfterMs: number | null = null;
   let responseBody: unknown = null;
   let errorCode: unknown = undefined;
   let errorType: unknown = undefined;
@@ -592,58 +673,14 @@ export async function parseUpstreamError(response: Response, provider: string | 
   }
   const messageStr = message;
 
-  const retryAfterHeader = response.headers?.get?.("retry-after");
-  if (retryAfterHeader && !retryAfterMs) {
-    const retryAfterSec = Number.parseInt(retryAfterHeader, 10);
-    if (Number.isFinite(retryAfterSec) && retryAfterSec > 0) {
-      retryAfterMs = retryAfterSec * 1000;
-    } else {
-      const retryAfterDate = new Date(retryAfterHeader).getTime();
-      if (Number.isFinite(retryAfterDate) && retryAfterDate > Date.now()) {
-        retryAfterMs = retryAfterDate - Date.now();
-      }
-    }
-  }
-
-  if (provider === "digitalocean" && response.status === 429 && !retryAfterMs) {
-    const resetAt = readDigitalOceanResetAt(response.headers);
-    if (resetAt) retryAfterMs = resetAt - Date.now();
-  }
-
-  // #16442: a structured google.rpc.RetryInfo detail (`error.details[].retryDelay`)
-  // with NO prose hint in the message and NO Retry-After header is still an
-  // authoritative upstream window — Gemini 429s carry the delay only there. Read
-  // it from the raw body before the prose heuristics, mirroring the structured-
-  // first order detectRetryHint() uses on the classification side. Returns null
-  // for non-JSON bodies, so this is a no-op on every existing path.
-  if (response.status === 429 && !retryAfterMs) {
-    const structuredHint = parseDetailedRetryHintFromJsonBody(rawText, MAX_RETRY_MS);
-    if (structuredHint) {
-      retryAfterMs = structuredHint.retryAfterMs;
-    }
-  }
-
-  // Parse Antigravity-specific retry time from error message
-  if (provider === "antigravity" && response.status === 429) {
-    retryAfterMs = parseAntigravityRetryTime(messageStr);
-  }
-
-  // Also parse retry time for other providers (Qwen, etc.) with "quota will reset after XhYmZs" format
-  if (response.status === 429 && !retryAfterMs) {
-    retryAfterMs = parseAntigravityRetryTime(messageStr);
-  }
-
-  // Generic providers: "Please retry after 20s"
-  if (response.status === 429 && !retryAfterMs) {
-    const retryMatch = messageStr.match(/retry\s+after\s+(\d+)\s*s/i);
-    if (retryMatch) {
-      retryAfterMs = Number.parseInt(retryMatch[1], 10) * 1000;
-    }
-  }
-
-  if (retryAfterMs && retryAfterMs > MAX_RETRY_MS) {
-    retryAfterMs = MAX_RETRY_MS;
-  }
+  const retryAfterMs = deriveRetryAfterMs(response, rawText, messageStr, provider);
+  // B12: the capped value is for internal waits only (cooldown, lockout, rotation, key
+  // health). `retryAfterMs` is what the client-facing Retry-After is built from and is
+  // never capped here: CLIENT_RETRY_AFTER_MAX_SECONDS owns that ceiling.
+  const internalRetryAfterMs =
+    retryAfterHeaderMaxMs === undefined
+      ? retryAfterMs
+      : deriveRetryAfterMs(response, rawText, messageStr, provider, retryAfterHeaderMaxMs);
 
   const responseHeaders: Record<string, string> | null = response.headers
     ? Object.fromEntries(response.headers.entries())
@@ -655,6 +692,7 @@ export async function parseUpstreamError(response: Response, provider: string | 
     errorCode,
     errorType,
     retryAfterMs,
+    internalRetryAfterMs,
     responseBody,
     responseHeaders,
   };

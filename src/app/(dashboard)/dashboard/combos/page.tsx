@@ -112,7 +112,13 @@ import { KIMI_CODING_PRESET, hasKimiCodingPreset } from "./kimiComboPreset";
 import BuilderIntelligentStep from "./BuilderIntelligentStep";
 import IntelligentComboPanel from "./IntelligentComboPanel";
 import { ComboSortSelect } from "./ComboSortSelect";
-import { StaleModelBadge, buildStaleModelSet, isStaleComboStep } from "./StaleModelBadge";
+import {
+  HiddenComboStepBadge,
+  StaleModelBadge,
+  buildHiddenModelSet,
+  buildStaleModelSet,
+  isStaleComboStep,
+} from "./StaleModelBadge";
 import {
   sortComboStepsSync,
   sortComboStepsByScore,
@@ -2041,6 +2047,7 @@ function ComboCardInner({
 }) {
   const strategy = combo.strategy || "priority";
   const models = combo.models || [];
+  const hiddenChatModels = buildHiddenModelSet(combo.hiddenMembers, "chat");
   const isDisabled = combo.isActive === false;
   const t = useTranslations("combos");
   const tc = useTranslations("common");
@@ -2128,14 +2135,21 @@ function ComboCardInner({
                 models.slice(0, 3).map((entry, index) => {
                   const { weight } = normalizeModelEntry(entry);
                   return (
-                    <InlineCode key={index} className="text-text-muted">
-                      {formatComboEntryDisplay(entry, {
-                        providerNodes,
-                        includeConnection: true,
-                        showFullEmails: emailsVisible,
-                      })}
-                      {strategy === "weighted" && weight > 0 ? ` (${weight}%)` : ""}
-                    </InlineCode>
+                    <span key={index} className="inline-flex items-center gap-1 max-w-full">
+                      <InlineCode className="text-text-muted">
+                        {formatComboEntryDisplay(entry, {
+                          providerNodes,
+                          includeConnection: true,
+                          showFullEmails: emailsVisible,
+                        })}
+                        {strategy === "weighted" && weight > 0 ? ` (${weight}%)` : ""}
+                      </InlineCode>
+                      <HiddenComboStepBadge
+                        entry={entry}
+                        hiddenModels={hiddenChatModels}
+                        label={getI18nOrFallback(t, "builderHiddenModel", "Hidden")}
+                      />
+                    </span>
                   );
                 })
               )}
@@ -2501,6 +2515,13 @@ function ComboFormModal({
   const [providerNodes, setProviderNodes] = useState([]);
   const [builderOptions, setBuilderOptions] = useState({ providers: [], comboRefs: [] });
   const [staleModels, setStaleModels] = useState<Set<string>>(() => new Set());
+  // null until the builder payload arrives, so the list response can mark
+  // members immediately. A successful fetch replaces it, including with [].
+  const [hiddenComboRefs, setHiddenComboRefs] = useState<unknown[] | null>(null);
+  const hiddenModels = useMemo(
+    () => buildHiddenModelSet(hiddenComboRefs ?? combo?.hiddenMembers, activeEndpoint),
+    [hiddenComboRefs, combo?.hiddenMembers, activeEndpoint]
+  );
   const [builderLoading, setBuilderLoading] = useState(false);
   const [builderLoadError, setBuilderLoadError] = useState(false);
   const [builderProviderId, setBuilderProviderId] = useState("");
@@ -2952,11 +2973,15 @@ function ComboFormModal({
         comboRefs: builderData.comboRefs || [],
       });
       setStaleModels(buildStaleModelSet(builderData.staleComboRefs));
+      setHiddenComboRefs(
+        Array.isArray(builderData.hiddenComboRefs) ? builderData.hiddenComboRefs : []
+      );
     } catch (error) {
       console.error("Error fetching modal data:", error);
       setBuilderLoadError(true);
       setBuilderOptions({ providers: [], comboRefs: [] });
       setStaleModels(new Set());
+      setHiddenComboRefs(null);
     } finally {
       setBuilderLoading(false);
     }
@@ -4200,6 +4225,11 @@ function ComboFormModal({
                               )}
                             />
                           )}
+                          <HiddenComboStepBadge
+                            entry={entry}
+                            hiddenModels={hiddenModels}
+                            label={getI18nOrFallback(t, "builderHiddenModel", "Hidden")}
+                          />
                         </div>
                         <div className="text-3xs text-text-muted truncate">
                           {getComboStepKindLabel(t, entry)}
@@ -5254,8 +5284,13 @@ function ComboFormModal({
                             {index + 1}
                           </span>
                           <div className="min-w-0 flex-1">
-                            <p className="text-xs text-text-main truncate">
-                              {formatModelDisplay(entry)}
+                            <p className="text-xs text-text-main truncate flex items-center gap-1.5">
+                              <span className="truncate">{formatModelDisplay(entry)}</span>
+                              <HiddenComboStepBadge
+                                entry={entry}
+                                hiddenModels={hiddenModels}
+                                label={getI18nOrFallback(t, "builderHiddenModel", "Hidden")}
+                              />
                             </p>
                             <p className="text-3xs text-text-muted mt-0.5">
                               {getComboStepKindLabel(t, entry)}

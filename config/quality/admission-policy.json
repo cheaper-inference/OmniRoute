@@ -5,7 +5,8 @@
     "ci": {
       "checkName": "Gate / CI",
       "independentAdvisories": {
-        "sonarqube": "Optional external scan governed by SONARQUBE_ENABLED and service credentials. Its result is reported in CI Dashboard."
+        "sonarqube": "Optional external scan governed by SONARQUBE_ENABLED and service credentials. Its result is reported in CI Dashboard.",
+        "coverage-pr-comment": "Presentation only, posted after Coverage; test-coverage is the required result. Its result is reported in CI Dashboard."
       },
       "jobs": {
         "changes": {
@@ -336,25 +337,6 @@
             "cli",
             "core",
             "db",
-            "i18n",
-            "provider",
-            "routing",
-            "tests",
-            "ui",
-            "workflow"
-          ]
-        },
-        "coverage-pr-comment": {
-          "when": "pr",
-          "disposition": "advisory",
-          "reason": "Presentation only; test-coverage is the required result.",
-          "domains": [
-            "build",
-            "catalog",
-            "cli",
-            "core",
-            "db",
-            "docs",
             "i18n",
             "provider",
             "routing",

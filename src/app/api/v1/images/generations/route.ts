@@ -18,6 +18,7 @@ import {
   unavailableResponse,
 } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
+import { QODER_IMAGE_PAT_REQUIRED } from "@omniroute/open-sse/services/qoderCapabilities.ts";
 import { isAllRateLimitedCredentials } from "@/app/api/v1/_shared/rateLimit";
 import * as log from "@/sse/utils/logger";
 import { toJsonErrorPayload } from "@/shared/utils/upstreamError";
@@ -316,6 +317,8 @@ async function postHandler(request, context) {
       imageQuotaPreflightOptions(provider)
     );
     if (!credentials) {
+      if (provider === "qoder")
+        return errorResponse(HTTP_STATUS.FORBIDDEN, QODER_IMAGE_PAT_REQUIRED);
       return errorResponse(
         HTTP_STATUS.BAD_REQUEST,
         `No credentials for image provider: ${provider}`

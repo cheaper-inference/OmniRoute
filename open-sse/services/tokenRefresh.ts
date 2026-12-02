@@ -10,6 +10,7 @@
 // reuse of that diff. Supported provider refresh exports are re-exported below so
 // importers (open-sse/index.ts, executors, src/sse/services/tokenRefresh.ts,
 // tests) keep a stable surface.
+import { getRegisteredRefreshFailureNotifier } from "../utils/registeredRefreshFailureNotifier.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 export { isPassiveCodex } from "./tokenRefresh/passiveCodex.ts";
 import { isPassiveCodex, resolvePassiveCodex } from "./tokenRefresh/passiveCodex.ts";
@@ -775,6 +776,38 @@ function rememberRejectedRefresh(key: string, provider: string, result) {
   rejectedRefreshTokens.set(key, { result, until: Date.now() + REJECTED_REFRESH_TTL_MS });
 }
 
+function notifyRefreshFailure(provider: string, connectionId: unknown): void {
+  const safeId = /^[a-z\d][a-z\d_.-]{0,127}$/i;
+  if (typeof connectionId !== "string" || !safeId.test(connectionId) || !safeId.test(provider))
+    return;
+  if (!supportsTokenRefresh(provider)) return;
+
+  try {
+    getRegisteredRefreshFailureNotifier()?.(provider, connectionId);
+  } catch {
+    // Alert delivery must never change the refresh outcome.
+  }
+}
+
+async function observeRefreshOutcome(
+  refresh: ReturnType<typeof _getAccessTokenInternal>,
+  provider: string,
+  connectionId: unknown
+) {
+  let result: Awaited<ReturnType<typeof _getAccessTokenInternal>>;
+  try {
+    result = await refresh;
+  } catch (error) {
+    notifyRefreshFailure(provider, connectionId);
+    throw error;
+  }
+  const token = result as { accessToken?: string } | null;
+  if (result !== NO_REFRESH_NEEDED && !token?.accessToken) {
+    notifyRefreshFailure(provider, connectionId);
+  }
+  return result;
+}
+
 async function _refreshWithFreshCredentials(provider, credentials, log, proxyConfig) {
   const rotated = lookupRotation(provider, credentials.refreshToken);
   if (rotated) {
@@ -832,7 +865,11 @@ async function _refreshWithFreshCredentials(provider, credentials, log, proxyCon
   if (skipped) return skipped;
 
   const oldRefreshToken = credentials.refreshToken;
-  const result = await _getAccessTokenInternal(provider, credentials, log, proxyConfig);
+  const result = await observeRefreshOutcome(
+    _getAccessTokenInternal(provider, credentials, log, proxyConfig),
+    provider,
+    credentials.connectionId
+  );
   rememberRejectedRefresh(rejectedKey, provider, result);
 
   if (

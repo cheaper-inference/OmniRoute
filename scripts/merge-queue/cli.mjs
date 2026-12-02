@@ -61,6 +61,7 @@ import {
   stateFilePath,
   validateState,
 } from "./contracts.mjs";
+import { parallelView, roundDecisionText } from "./dashboard.mjs";
 import { createGit } from "./gitexec.mjs";
 import { createGitHubClient, readLandingFiles } from "./github.mjs";
 import {
@@ -251,6 +252,45 @@ const fmtTime = (iso) => {
 };
 const short = (sha) => String(sha ?? "").slice(0, 12) || "-";
 
+const prNums = (prs) => (prs ?? []).map((pr) => "#" + pr.n).join(" ") || "-";
+
+/**
+ * `status` lines of parallel round view `r` (dashboard.parallelView): the round, its red batch
+ * of origin, each prefix (batch, size, status, candidate, PRs), the decision and the bisection.
+ */
+function printRound(out, r) {
+  out(
+    `in flight: parallel round of ${r.rootBatchId} · ${r.probes.length} prefix(es) ` +
+      `of ${r.segment.length} PRs · started ${fmtTime(r.startedAt)}`
+  );
+  const root = r.root;
+  if (root.candidateSha) {
+    const size = root.prs ? ` · ${root.prs.length} PRs` : "";
+    const redAt = root.redAt ? ` · red ${fmtTime(root.redAt)}` : "";
+    const failed = root.failed.length
+      ? ` · failed ${root.failed.map((name) => sanitizeTitle(name)).join(", ")}`
+      : "";
+    out(
+      `  red batch ${root.batchId}${size} · candidate ${short(root.candidateSha)}${redAt}${failed}`
+    );
+  }
+  for (const p of r.probes) {
+    out(
+      `  ${p.batchId} prefix ${p.size} · ${p.status} · candidate ${short(p.candidateSha)} · ` +
+        `${p.size} of ${p.of} · ${prNums(p.prs)}`
+    );
+  }
+  out(`  decision: ${roundDecisionText(r)}`);
+  const b = r.bisect;
+  if (b) {
+    const culprits = (b.culprits ?? []).map((pr) => "#" + pr.n).join(" ") || "-";
+    out(
+      `  bisecting ${b.rootBatchId}: ${(b.segments ?? []).length} segment(s) pending, ` +
+        `${Number(b.steps) || 0} step(s), culprits ${culprits}`
+    );
+  }
+}
+
 /** Whole minutes → "45 min", "2 h", "1 h 16 min". */
 const fmtAge = (minutes) => {
   const m = Math.max(0, Math.floor(minutes));
@@ -434,16 +474,9 @@ async function cmdStatus(ctx) {
         );
       }
       const f = state.inFlight;
-      const round = state.round;
-      if (!f && round) {
-        out(
-          `in flight: parallel round of ${round.rootBatchId} · ${round.probes.length} prefix(es) ` +
-            `of ${round.segment.length} PRs · started ${fmtTime(round.startedAt)}`
-        );
-        for (const p of round.probes) {
-          out(`  ${p.batchId} prefix ${p.size} · ${p.status} · candidate ${short(p.candidateSha)}`);
-        }
-      } else if (!f) out("in flight: nothing");
+      const view = parallelView(state);
+      if (!f && view.round) printRound(out, view.round);
+      else if (!f) out("in flight: nothing");
       else {
         out(
           `in flight: ${f.kind} ${f.batchId} · stage ${f.stage} · candidate ${short(f.candidateSha)} ` +
@@ -458,9 +491,19 @@ async function cmdStatus(ctx) {
           );
         }
       }
-      for (const link of state.stack ?? []) {
-        const prs = link.prs.map((pr) => `#${pr.n}`).join(" ");
-        out(`  stacked ${link.batchId} · ${link.status} · on ${short(link.baseSha)} · ${prs}`);
+      for (const link of view.stack) {
+        const lane = link.lane ? ` · lane ${link.lane}` : "";
+        out(
+          `  stacked ${link.batchId} · ${link.status} · on ${short(link.baseSha)} · ` +
+            `${prNums(link.prs)} · link ${link.position} · candidate ${short(link.candidateSha)}` +
+            `${lane} · started ${fmtTime(link.startedAt)}`
+        );
+      }
+      for (const gone of view.abandoned) {
+        out(
+          `  abandoned ${gone.batchId} · candidate ${short(gone.candidateSha)} · ` +
+            `${sanitizeTitle(gone.why)} · runs cancelled by a later tick`
+        );
       }
       const c = state.counters;
       out(
