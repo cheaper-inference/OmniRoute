@@ -112,7 +112,9 @@ export const OAUTH_PROVIDERS = {
     riskNoticeVariant: "oauth",
     hasFree: true,
     authHint:
-      "Import your Antigravity CLI (`agy`) login (paste/upload its token file), auto-detect a local CLI login, or sign in with Google. Shares the Antigravity backend (incl. Claude models).",
+      "Import your Antigravity CLI login, use a detected local login, or sign in with Google. Review the Antigravity terms before connecting.",
+    freeNote:
+      "The official Antigravity client includes a weekly baseline quota. Antigravity restricts where you can use its credentials.",
   },
   kiro: {
     id: "kiro",
@@ -161,6 +163,8 @@ export const OAUTH_PROVIDERS = {
     color: "#F59E0B",
     subscriptionRisk: true,
     riskNoticeVariant: "oauth",
+    hasFree: false,
+    freeNote: "Same Antigravity integration as agy",
   },
   codex: {
     id: "codex",

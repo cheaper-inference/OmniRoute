@@ -316,8 +316,9 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     color: "#EC4899",
     textIcon: "FR",
     website: "https://friendli.ai",
-    hasFree: true,
-    freeNote: "Free tier for serverless inference — no credit card required",
+    hasFree: false,
+    freeNote: "Friendli stops API requests when team credits run out. The minimum top-up is $10.",
+    apiHint: "Use a Friendli API key and fund your team balance before sending requests.",
   },
   wandb: {
     id: "wandb",
@@ -338,8 +339,9 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     color: "#2563EB",
     textIcon: "IN",
     website: "https://inference.net",
-    hasFree: true,
-    freeNote: "$25 free credits on signup plus research grants available",
+    hasFree: false,
+    freeNote: "The public gateway catalog lists paid models.",
+    apiHint: "Use an Inference.net API key with a funded gateway balance.",
   },
   replicate: {
     id: "replicate",

@@ -250,7 +250,7 @@ test("the live catalog publishes 67 provider rows, 22 public pools and matching 
   const { rows, budget, byId } = build();
   const poolIds = new Set(budget.pools.map(({ provider }: { provider: string }) => provider));
   const tildeRows = rows.filter(({ realTokensPerMonth }) => realTokensPerMonth.startsWith("~"));
-  assert.equal(rows.length, 67);
+  assert.equal(rows.length, 58);
   assert.equal(budget.pools.length, 22);
   assert.equal(tildeRows.length, 22);
   for (const id of ["zylo-api", "requesty", "routeway", "gitlawb", "onomeo", "dgrid", "naga-ac"]) {
@@ -304,6 +304,27 @@ test("the live table differs from the hand-maintained table only in the recorded
     })
   );
   assert.deepEqual(differences, {
+    // W05 records offer retirements and model-list changes checked on 2026-12-02.
+    agnes: { before: ["uncapped", "uncapped\\*", "—", "ok", "3"], after: undefined },
+    "agnes-cn": { before: ["uncapped", "uncapped\\*", "—", "ok", "3"], after: undefined },
+    agy: {
+      before: ["keyless", "—", "—", "avoid", "9"],
+      after: ["keyless", "—", "—", "avoid", "3"],
+    },
+    baidu: { before: ["uncapped", "uncapped\\*", "—", "caution", "1"], after: undefined },
+    blackbox: { before: ["keyless", "—", "—", "avoid", "6"], after: undefined },
+    coze: { before: ["recurring", "not counted (`avoid`)", "—", "avoid", "1"], after: undefined },
+    friendliai: { before: ["keyless", "—", "—", "avoid", "2"], after: undefined },
+    "inference-net": {
+      before: ["recurring", "not counted", "—", "caution", "3"],
+      after: undefined,
+    },
+    "kilo-gateway": {
+      before: ["uncapped", "uncapped\\*", "—", "caution", "12"],
+      after: ["uncapped", "uncapped\\*", "—", "caution", "4"],
+    },
+    pollinations: { before: ["keyless", "—", "—", "caution", "24"], after: undefined },
+    reka: { before: ["recurring", "not counted", "—", "caution", "2"], after: undefined },
     "api-airforce": {
       before: ["recurring", "~24M", "—", "caution", "5"],
       after: ["recurring", "~24M", "—", "caution", "2"],

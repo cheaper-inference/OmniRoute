@@ -325,7 +325,8 @@ test("row-sum reading and retired ledger after the re-audit", () => {
   assert.equal(formatTokenHeadline(m.totalTokens), "~11.7B");
   assert.equal(m.retiredShare, 11_099_000_000 / 11_731_100_000);
   assert.equal(Math.round(m.retiredShare * 1000) / 10, 94.6);
-  assert.equal(RETIRED_FREE_ROWS.length, 149);
+  // W05 records 61 retirements with no published quota, leaving the summed amounts unchanged.
+  assert.equal(RETIRED_FREE_ROWS.length, 210);
   assert.deepEqual(
     m.byProvider.filter((row) => row.provider === "llm7"),
     [{ provider: "llm7", liveRows: 0, retiredRows: 1, tokens: 3_000_000 }]
@@ -342,10 +343,11 @@ test("catalog counts after the re-audit", () => {
   // E2 removes eight API-key offers after rechecking their routes or eligibility.
   // E1c adds two API-key offers. W03c adds one for Navy.
   // W04 adds four API-key offers: Plugsky, Kiosapi, Septor and Gizmo.
-  assert.equal(c.providersWithFreeOffer.total, 56);
+  // W05 removes five API-key offers and the Pollinations gateway’s keyless offer.
+  assert.equal(c.providersWithFreeOffer.total, 50);
   assert.deepEqual(c.providersWithFreeOffer.byAccess, {
-    "api-key": 50,
-    keyless: 5,
+    "api-key": 45,
+    keyless: 4,
     "tool-account": 1,
     "web-chat": 0,
   });
@@ -353,8 +355,9 @@ test("catalog counts after the re-audit", () => {
   // E1c adds 53 access rows representing 43 previously uncounted model IDs.
   // W03c's model additions and retirements balance both counts.
   // W04 adds 58 access rows, including six model IDs already counted for another provider.
-  assert.equal(c.accessRows, 333);
-  assert.equal(c.freeModels, 299);
+  // W05 removes a net 44 counted rows representing 38 unique model IDs.
+  assert.equal(c.accessRows, 289);
+  assert.equal(c.freeModels, 261);
 });
 
 // --- Retired pools and their ledger --------------------------------------------------------
@@ -591,7 +594,7 @@ test("the xKiro Telegram bonus is a social boost, never a deposit boost", () => 
 // --- Curation date, data-file rule and the legacy per-provider map --------------------------
 
 test("the catalog is curated as of the re-audit day and states where retired quotas go", () => {
-  assert.equal(FREE_CATALOG_CURATED_AT, "2026-12-01");
+  assert.equal(FREE_CATALOG_CURATED_AT, "2026-12-02");
   const src = readFileSync(
     new URL("../../open-sse/config/freeModelCatalog.data.ts", import.meta.url),
     "utf8"

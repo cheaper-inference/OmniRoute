@@ -300,10 +300,11 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#2932E1",
     textIcon: "BD",
     website: "https://ernie.baidu.com/",
-    hasFree: true,
-    freeNote: "Free ERNIE Speed/Lite models. China's #2 LLM.",
+    hasFree: false,
+    freeNote: "Qianfan bills online inference by usage.",
     passthroughModels: true,
     authHint: "Get API key at console.bce.baidu.com",
+    apiHint: "Create a Qianfan API key in the Baidu Cloud console.",
   },
   tencent: {
     id: "tencent",
@@ -397,10 +398,12 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#3B82F6",
     textIcon: "CZ",
     website: "https://coze.com",
-    hasFree: true,
-    freeNote: "Free ByteDance agent platform. Bot building + LLM access.",
+    hasFree: false,
+    freeNote: "Coze documents APIs for agents and workflows. The model chat route is unavailable.",
     passthroughModels: true,
     authHint: "Get API key at coze.com/open/api",
+    apiHint:
+      "Coze offers agent and workflow APIs. Its OpenAI-compatible chat route is unavailable.",
   },
   "360ai": {
     id: "360ai",
@@ -492,9 +495,12 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#10B981",
     textIcon: "AG",
     website: "https://agnes-ai.com",
-    hasFree: true,
-    freeNote: "Permanently free API - no credit card required.",
+    hasFree: false,
+    freeNote:
+      "Agnes 3.0 Flash has a trial price for default accounts. Agnes may use prompts for training unless you opt out where available.",
     authHint: "Get API key at agnes-ai.com",
+    apiHint:
+      "Use an API key issued for apihub.agnes-ai.com. Trial pricing depends on your account.",
   },
   "agnes-cn": {
     id: "agnes-cn",
@@ -505,9 +511,11 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#047857",
     textIcon: "AC",
     website: "https://api.agnes-ai.cn",
-    hasFree: true,
-    freeNote: "Permanently free, no API credit card required.",
+    hasFree: false,
+    freeNote:
+      "Agnes 3.0 Flash has a trial price for default accounts. Agnes may use prompts for training unless you opt out where available.",
     authHint: "Get API key from the Agnes CN site.",
+    apiHint: "Use an API key issued for api.agnes-ai.cn. Trial pricing depends on your account.",
   },
   sealion: {
     id: "sealion",
