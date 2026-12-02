@@ -384,6 +384,26 @@ test("CI admission can finish while the SonarQube advisory is running", () => {
   assert.equal(run(needs).verdict, "FAIL");
 });
 
+test("CI admission can finish while the PR coverage comment is still posting (C4)", () => {
+  const { jobs } = loadYaml(
+    readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8")
+  );
+  assert.ok([jobs["coverage-pr-comment"].needs].flat().includes("test-coverage"));
+  const dependents = Object.keys(jobs).filter((id) =>
+    [jobs[id].needs].flat().includes("coverage-pr-comment")
+  );
+  assert.deepEqual(dependents, ["ci-summary"]);
+  const needs = needsFor("ci");
+  const receipt = run(needs);
+  assert.equal(receipt.verdict, "PASS");
+  assert.equal(
+    receipt.jobs.some(({ id }) => id === "coverage-pr-comment"),
+    false
+  );
+  // Handing the gate its result is an unmapped job, never a silent pass.
+  assert.equal(run({ ...needs, "coverage-pr-comment": { result: "success" } }).verdict, "FAIL");
+});
+
 // A self-hosted runner must never execute fork code. A runs-on expression satisfies that either by
 // admitting a pull request only from this repository, or by keeping every pull_request off the
 // self-hosted branch altogether — a pure conjunction (no `||`) that includes the exclusion, so no
@@ -406,7 +426,7 @@ for (const profile of ["ci", "quality"]) {
     const ids = Object.keys(profilePolicy.jobs).sort();
     const independentAdvisories = profilePolicy.independentAdvisories ?? {};
     const independentIds = Object.keys(independentAdvisories);
-    assert.deepEqual(independentIds, profile === "ci" ? ["sonarqube"] : []);
+    assert.deepEqual(independentIds, profile === "ci" ? ["sonarqube", "coverage-pr-comment"] : []);
     for (const id of independentIds) {
       assert.ok(independentAdvisories[id].trim(), `${id}: independent advisory needs a reason`);
       assert.ok(!ids.includes(id), `${id}: independent advisory cannot also be an admission job`);

@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
+import childProcess from "node:child_process";
+import { mkdtempSync, mkdirSync, readFileSync, realpathSync, writeFileSync, rmSync } from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import * as native from "../../../bin/cli/runtime/nativeDeps.mjs";
 
 function fixture(t, version = "13.0.3") {
-  const root = mkdtempSync(join(tmpdir(), "omni-consumer-"));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "omni-consumer-")));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const pkg = join(root, "node_modules", "better-sqlite3");
   mkdirSync(pkg, { recursive: true });
@@ -166,4 +168,195 @@ test("a broken selected prebuild is replaced only after the new binding passes a
   });
   assert.deepEqual(result, { betterSqlite: true });
   assert.equal(readFileSync(prebuild, "utf8"), "new");
+});
+
+test("SQLite probe reports a spawn exception as an unavailable binding", () => {
+  assert.equal(
+    native.probeBetterSqlite("/consumer/dist", () => {
+      throw new Error("process launcher unavailable");
+    }),
+    false
+  );
+});
+
+test("global SQLite repair uses the immediate npm hoist and rejects a farther ancestor", (t) => {
+  const { root, pkg } = fixture(t);
+  const modules = join(root, "node_modules");
+  const globalInstall = join(modules, "omniroute");
+  const nestedInstall = join(root, "workspace", "omniroute");
+  mkdirSync(globalInstall);
+  mkdirSync(nestedInstall, { recursive: true });
+
+  const diagnostic = t.mock.method(console, "error", () => {});
+  const spawn = t.mock.method(childProcess, "spawnSync", () => ({ status: 0 }));
+  syncBuiltinESMExports();
+  t.after(() => {
+    spawn.mock.restore();
+    syncBuiltinESMExports();
+  });
+  const options = {
+    platform: "linux",
+    force: true,
+    probe: () => true,
+    env: { HOME: root, DATA_DIR: join(root, "data"), NPM_CONFIG_SCRIPT_SHELL: "other" },
+  };
+
+  assert.deepEqual(native.ensureBetterSqliteRuntime({ ...options, root: globalInstall }), {
+    betterSqlite: true,
+  });
+  assert.equal(spawn.mock.callCount(), 1);
+  const [command, args, spawnOptions] = spawn.mock.calls[0].arguments;
+  const buildArgs = [
+    "run",
+    "build-release",
+    "--ignore-scripts",
+    "--offline",
+    "--no-audit",
+    "--no-fund",
+  ];
+  if (process.platform === "win32") {
+    assert.equal(command, ["npm.cmd", ...buildArgs].join(" "));
+    assert.deepEqual(args, []);
+    assert.equal(spawnOptions.shell, true);
+  } else {
+    assert.equal(command, "npm");
+    assert.deepEqual(args, buildArgs);
+    assert.equal(spawnOptions.shell, false);
+  }
+  assert.equal(spawnOptions.cwd, pkg);
+  assert.equal(spawnOptions.stdio, "inherit");
+  assert.equal(spawnOptions.timeout, 300_000);
+  assert.equal(spawnOptions.env.NPM_CONFIG_SCRIPT_SHELL, undefined);
+
+  assert.deepEqual(native.ensureBetterSqliteRuntime({ ...options, root: nestedInstall }), {
+    betterSqlite: false,
+  });
+  assert.equal(spawn.mock.callCount(), 1);
+  assert.match(
+    diagnostic.mock.calls[0].arguments[0],
+    /unexpected installed path for better-sqlite3/
+  );
+});
+
+test("SQLite repair rejects an unsupported platform and an unreviewed build before spawning", (t) => {
+  const { root, pkg } = fixture(t);
+  const error = t.mock.method(console, "error", () => {});
+  const run = t.mock.fn(() => ({ status: 0 }));
+  const options = {
+    root,
+    arch: "x64",
+    env: { HOME: root, DATA_DIR: join(root, "data") },
+    probe: () => false,
+    run,
+  };
+  assert.deepEqual(native.ensureBetterSqliteRuntime({ ...options, platform: "freebsd" }), {
+    betterSqlite: false,
+  });
+  assert.match(error.mock.calls[0].arguments[0], /unsupported SQLite repair platform freebsd-x64/);
+
+  const manifest = join(pkg, "package.json");
+  const sqlite = JSON.parse(readFileSync(manifest, "utf8"));
+  sqlite.scripts["build-release"] = "unreviewed-build";
+  writeFileSync(manifest, JSON.stringify(sqlite));
+  assert.deepEqual(native.ensureBetterSqliteRuntime({ ...options, platform: "linux" }), {
+    betterSqlite: false,
+  });
+  assert.match(
+    error.mock.calls[1].arguments[0],
+    /installed better-sqlite3 has no reviewed source build/
+  );
+  assert.equal(run.mock.callCount(), 0);
+});
+
+test("Termux repair patches the cached Node headers before building and tolerates missing or unreadable headers", (t) => {
+  const { root } = fixture(t);
+  const include = join(root, ".cache", "node-gyp", process.versions.node, "include", "node");
+  const commonGypi = join(include, "common.gypi");
+  const warning = t.mock.method(console, "warn", () => {});
+  const log = t.mock.method(console, "log", () => {});
+  const run = t.mock.fn(() => ({ status: 0 }));
+  const repair = () =>
+    native.ensureBetterSqliteRuntime({
+      root,
+      platform: "android",
+      env: { HOME: root, DATA_DIR: join(root, "data") },
+      force: true,
+      probe: () => true,
+      run,
+    });
+
+  assert.deepEqual(repair(), { betterSqlite: true });
+  assert.match(warning.mock.calls[0].arguments[0], /common\.gypi not found.*skipping patch/);
+
+  mkdirSync(commonGypi, { recursive: true });
+  assert.deepEqual(repair(), { betterSqlite: true });
+  assert.match(warning.mock.calls[1].arguments[0], /Could not patch common\.gypi/);
+  rmSync(commonGypi, { recursive: true });
+
+  writeFileSync(commonGypi, "{ 'variables': { 'node_use_openssl%': 'true' } }");
+  assert.deepEqual(repair(), { betterSqlite: true });
+  const patched =
+    "{ 'variables': {\n      'android_ndk_path%': '', 'node_use_openssl%': 'true' } }";
+  assert.equal(readFileSync(commonGypi, "utf8"), patched);
+  assert.deepEqual(repair(), { betterSqlite: true });
+  assert.equal(readFileSync(commonGypi, "utf8"), patched);
+  assert.equal(run.mock.callCount(), 4);
+  assert.equal(run.mock.calls[2].arguments[1].env.GYP_DEFINES, "android_ndk_path=''");
+  assert.equal(log.mock.callCount(), 1);
+  assert.match(log.mock.calls[0].arguments[0], /Patched common\.gypi for Android/);
+});
+
+test("SQLite repair leaves the selected prebuild in place when the replacement fails its query", (t) => {
+  const { root, pkg } = fixture(t);
+  const prebuild = join(pkg, "prebuilds", "linux-x64.node");
+  const binaryDir = join(pkg, "build", "Release");
+  const binary = join(binaryDir, "better_sqlite3.node");
+  mkdirSync(join(pkg, "prebuilds"));
+  mkdirSync(join(pkg, "lib"));
+  mkdirSync(binaryDir, { recursive: true });
+  writeFileSync(prebuild, "installed binding");
+  writeFileSync(binary, "unusable build");
+  writeFileSync(
+    join(pkg, "lib", "binding.js"),
+    "exports.getPrebuildPath = () => " + JSON.stringify(prebuild)
+  );
+  const error = t.mock.method(console, "error", () => {});
+  const probe = t.mock.fn(() => false);
+  const result = native.ensureBetterSqliteRuntime({
+    root,
+    platform: "linux",
+    env: { HOME: root, DATA_DIR: join(root, "data") },
+    probe,
+    run: () => ({ status: 0 }),
+  });
+  assert.deepEqual(result, { betterSqlite: false });
+  assert.deepEqual(probe.mock.calls.at(-1).arguments, [join(root, "app"), undefined, binary]);
+  assert.equal(readFileSync(prebuild, "utf8"), "installed binding");
+  assert.match(error.mock.calls[0].arguments[0], /better-sqlite3 build or native query failed/);
+});
+
+test("keytar preparation refuses unreviewed hooks and skips its hook when the binding already loads", (t) => {
+  const { root } = fixture(t);
+  const keytar = join(root, "node_modules", "keytar");
+  mkdirSync(keytar);
+  writeFileSync(
+    join(keytar, "package.json"),
+    JSON.stringify({ name: "keytar", version: "7.9.0", scripts: { install: "unreviewed-hook" } })
+  );
+  const error = t.mock.method(console, "error", () => {});
+  const run = t.mock.fn(() => ({ status: 0 }));
+  const options = { root, platform: "linux", arch: "x64", env: { HOME: root }, run };
+  assert.equal(native.prepareInstalledKeytar({ ...options, arch: "riscv64" }), false);
+  assert.match(error.mock.calls[0].arguments[0], /unsupported keytar platform linux-riscv64/);
+  assert.equal(native.prepareInstalledKeytar(options), false);
+  assert.match(error.mock.calls[1].arguments[0], /keytar has no reviewed install\/build scripts/);
+
+  // Use a second install because Node caches failed CommonJS path lookups.
+  const { root: readyRoot } = fixture(t);
+  const readyKeytar = join(readyRoot, "node_modules", "keytar");
+  mkdirSync(readyKeytar);
+  writeFileSync(join(readyKeytar, "package.json"), '{"name":"keytar","version":"7.9.0"}');
+  writeFileSync(join(readyKeytar, "index.js"), "exports.getPassword = async () => null;");
+  assert.equal(native.prepareInstalledKeytar({ ...options, root: readyRoot }), true);
+  assert.equal(run.mock.callCount(), 0);
 });
