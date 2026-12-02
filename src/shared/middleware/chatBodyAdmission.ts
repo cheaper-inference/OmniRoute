@@ -854,16 +854,25 @@ function resolveLegacyCountCap(): number {
 
 const productionIngestBudget = resolveIngestByteBudget();
 
-export const perConnectionAdmissionController = new PerConnectionAdmissionController(
-  resolveLegacyCountCap(),
-  {
-    budget: {
-      maxInflightBytes: productionIngestBudget.bytes,
-      budgetSource: productionIngestBudget.source,
-      checkPressureSeverity: defaultPressureSeverity,
-    },
-  }
-);
+// Next.js may compile separate copies for inference and monitoring routes.
+// Share the live controller (not merely its counters) so duplicated module
+// evaluations cannot multiply the process-wide capacity or hide sheds.
+const CHAT_ADMISSION_CONTROLLER_KEY = Symbol.for("omniroute.chatAdmission.controller");
+const admissionHolder = globalThis as unknown as {
+  [CHAT_ADMISSION_CONTROLLER_KEY]?: PerConnectionAdmissionController;
+};
+
+export const perConnectionAdmissionController =
+  (admissionHolder[CHAT_ADMISSION_CONTROLLER_KEY] ??= new PerConnectionAdmissionController(
+    resolveLegacyCountCap(),
+    {
+      budget: {
+        maxInflightBytes: productionIngestBudget.bytes,
+        budgetSource: productionIngestBudget.source,
+        checkPressureSeverity: defaultPressureSeverity,
+      },
+    }
+  ));
 
 export type ChatRequestAdmission =
   | { admit: true; request: Request; lease: ChatAdmissionLease | null }

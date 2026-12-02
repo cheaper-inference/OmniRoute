@@ -1,0 +1,1 @@
+- **fix(admission):** Share the heavyweight admission controller across duplicated server module copies so capacity and monitoring state stay process-wide.
