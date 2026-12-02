@@ -205,7 +205,7 @@ test("session quota HTML escapes account labels and ignores a disagreed origin",
     },
   });
   assert.equal(rendered.status, 200);
-  assert.doesNotMatch(rendered.body, /<script>/);
+  assert.doesNotMatch(rendered.body, /<script\b/i);
   assert.match(rendered.body, /&lt;script&gt;/);
 
   assert.equal(
