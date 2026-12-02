@@ -6,7 +6,7 @@
  * @internal — not part of the public combo.ts barrel.
  */
 import { cloneForQuality } from "./preContentTransportFailure.ts";
-import { noteResilienceAction } from "@/lib/usage/resilienceActionsContext.ts";
+import { noteResilienceAction } from "../../handlers/chatCore/resilienceAttemptContext.ts";
 import {
   checkFallbackError,
   classifyLockoutReason,
@@ -988,12 +988,16 @@ export async function executeTargetAttempt(
     if (fallbackResult.rateLimitClass) {
       noteResilienceAction({ rateLimitClass: fallbackResult.rateLimitClass });
       if (fallbackResult.haltRetry) {
-        deps.log.warn("RATE_LIMIT_SUBCODE", `spend cap reached on ${modelStr} — retries halted, connection parked`, {
-          provider,
-          connectionId: target.connectionId ?? null,
-          code: structuredError?.code ?? null,
-          cooldownMs,
-        });
+        deps.log.warn(
+          "RATE_LIMIT_SUBCODE",
+          `spend cap reached on ${modelStr} — retries halted, connection parked`,
+          {
+            provider,
+            connectionId: target.connectionId ?? null,
+            code: structuredError?.code ?? null,
+            cooldownMs,
+          }
+        );
       }
     }
     const targetFailure = applyComboTargetExhaustion(target, {
