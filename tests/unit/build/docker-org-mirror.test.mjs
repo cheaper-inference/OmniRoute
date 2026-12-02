@@ -226,12 +226,20 @@ test("workflow wiring: docker-publish calls the mirror with optional org secrets
 test("promote_latest with a prerelease VERSION is rejected before login and before any copy", () => {
   for (const env of [
     { VERSION: "3.8.55-rc.1", PROMOTE_LATEST: "true", ...creds },
+    { VERSION: "3.8.54-alpha.1", PROMOTE_LATEST: "true", ...creds },
+    { VERSION: "3.8.54-beta.1", PROMOTE_LATEST: "true", ...creds },
+    { VERSION: "3.8.54-next.1", PROMOTE_LATEST: "true", ...creds },
+    { VERSION: "3.8.54-pre.1", PROMOTE_LATEST: "true", ...creds },
+    { VERSION: "3.8.54-hotfix", PROMOTE_LATEST: "true", ...creds },
+    { VERSION: "3.8.54-hotfix.x", PROMOTE_LATEST: "true", ...creds },
+    { VERSION: "3.8.54-hotfix.0", PROMOTE_LATEST: "true", ...creds },
+    { VERSION: "3.8.54-hotfix.1.2", PROMOTE_LATEST: "true", ...creds },
     { VERSION: "3.8.55-rc.1", PROMOTE_LATEST: "true" },
   ]) {
     const docker = fakeDocker();
     const lines = [];
     const result = mirrorToOrg(env, { run: docker.run, log: (l) => lines.push(l) });
-    assert.equal(result.exitCode, 1);
+    assert.equal(result.exitCode, 1, env.VERSION);
     assert.equal(result.status, "failed");
     assert.equal(docker.calls.length, 0, "no login, no tag listing, no copy");
     assert.match(lines.join("\n"), /^::error title=Docker Hub org mirror::.*prerelease/m);
@@ -266,7 +274,7 @@ test("promote_latest is rechecked against origin's tags: an older release never 
     `${DEFAULT_TARGET_IMAGE}:3.8.54-bun`,
     `${DEFAULT_TARGET_IMAGE}:3.8.54-web-bun`,
   ]);
-  assert.match(lines.join("\n"), /3\.8\.54 is no longer the highest stable release/);
+  assert.match(lines.join("\n"), /3\.8\.54 is no longer the version that should hold :latest/);
   assert.match(result.summary.join("\n"), /:latest` not moved/);
 });
 
@@ -285,6 +293,74 @@ test("promote_latest recheck: the highest stable version promotes; prerelease ta
   assert.ok(created.includes(`${DEFAULT_TARGET_IMAGE}:latest`));
   assert.ok(created.includes(`${DEFAULT_TARGET_IMAGE}:latest-web`));
 });
+
+test("promote_latest recheck: the latest hotfix on the highest stable base promotes", () => {
+  const docker = fakeDocker(() => false, ["v3.8.53", "v3.8.54", "v3.8.54-hotfix.1"]);
+  const result = mirrorToOrg(
+    { VERSION: "3.8.54-hotfix.1", PROMOTE_LATEST: "true", ...creds },
+    { run: docker.run, log: quiet }
+  );
+  assert.equal(result.exitCode, 0);
+  assert.equal(result.promoted, true);
+  const created = docker.dockerCalls().filter((c) => c.args[2] === "create");
+  for (const [targetTag, sourceTag] of [
+    ["latest", "3.8.54-hotfix.1"],
+    ["latest-web", "3.8.54-hotfix.1-web"],
+  ]) {
+    const target = `${DEFAULT_TARGET_IMAGE}:${targetTag}`;
+    assert.deepEqual(created.find((c) => c.args[4] === target)?.args, [
+      "buildx",
+      "imagetools",
+      "create",
+      "-t",
+      target,
+      `${DEFAULT_SOURCE_IMAGE}:${sourceTag}`,
+    ]);
+  }
+});
+
+for (const { reason, version, newerTag } of [
+  { reason: "a hotfix with an older base", version: "3.8.54-hotfix.1", newerTag: "v3.8.55" },
+  {
+    reason: "a hotfix superseded by another hotfix",
+    version: "3.8.54-hotfix.1",
+    newerTag: "v3.8.54-hotfix.2",
+  },
+  {
+    reason: "a hotfix superseded by a double-digit hotfix",
+    version: "3.8.54-hotfix.9",
+    newerTag: "v3.8.54-hotfix.10",
+  },
+  {
+    reason: "a stable release superseded by its hotfix",
+    version: "3.8.54",
+    newerTag: "v3.8.54-hotfix.1",
+  },
+]) {
+  test(`promote_latest recheck: ${reason} copies only the version tags`, () => {
+    const docker = fakeDocker(() => false, ["v3.8.53", "v3.8.54", `v${version}`, newerTag]);
+    const lines = [];
+    const result = mirrorToOrg(
+      { VERSION: version, PROMOTE_LATEST: "true", ...creds },
+      { run: docker.run, log: (line) => lines.push(line) }
+    );
+    assert.equal(result.exitCode, 0);
+    assert.equal(result.status, "mirrored");
+    assert.equal(result.promoted, false);
+    const created = docker
+      .dockerCalls()
+      .filter((c) => c.args[2] === "create")
+      .map((c) => c.args[4]);
+    assert.deepEqual(created, [
+      `${DEFAULT_TARGET_IMAGE}:${version}`,
+      `${DEFAULT_TARGET_IMAGE}:${version}-web`,
+      `${DEFAULT_TARGET_IMAGE}:${version}-bun`,
+      `${DEFAULT_TARGET_IMAGE}:${version}-web-bun`,
+    ]);
+    assert.match(lines.join("\n"), /^::notice title=Docker Hub org mirror::/m);
+    assert.match(result.summary.join("\n"), /:latest` not moved/);
+  });
+}
 
 test("promote_latest recheck: a failed tag listing fails closed before login", () => {
   const docker = fakeDocker((args) => args[0] === "ls-remote");

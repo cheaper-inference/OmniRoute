@@ -13,11 +13,10 @@
 //
 // Env:
 //   VERSION            release version to copy (e.g. 3.8.54); channels main/next are not mirrored
-//   PROMOTE_LATEST     "true" to also move :latest / :latest-web on the target. Only a stable
-//                      X.Y.Z may ask for it (a prerelease is rejected before login), and the
-//                      flag is a request, not a decision: the run re-reads origin's release tags
-//                      and moves :latest only when VERSION is still the highest stable one, so an
-//                      older release that mirrors after a newer one cannot move it back.
+//   PROMOTE_LATEST     "true" to request :latest / :latest-web on the target for X.Y.Z or
+//                      X.Y.Z-hotfix.N (N >= 1). The run re-reads origin's release tags to
+//                      check that X.Y.Z is the highest stable base. A hotfix on that base
+//                      takes precedence over the stable release and any lower hotfix number.
 //   DOCKERHUB_ORG_USERNAME       Docker Hub user (or org name for an Organization Access Token)
 //   DOCKERHUB_ORG_TOKEN          Docker Hub token with read & write on the target repository
 //   SOURCE_IMAGE       default ghcr.io/cheaper-inference/omniroute
@@ -33,8 +32,16 @@ export const DEFAULT_TARGET_IMAGE = "cheaperinference/omniroute";
 
 const VERSION_PATTERN = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 const STABLE_VERSION_PATTERN = /^\d+\.\d+\.\d+$/;
-// Same helper docker-publish.yml uses to decide :latest, so both registries agree.
+const HOTFIX_VERSION_PATTERN = /^(\d+\.\d+\.\d+)-hotfix\.(\d+)$/;
+// Use the same stable-version ordering as docker-publish.yml.
 const SHOULD_PROMOTE_HELPER = fileURLToPath(new URL("./should-promote-latest.sh", import.meta.url));
+
+function parseHotfixVersion(version) {
+  const match = HOTFIX_VERSION_PATTERN.exec(version);
+  if (!match) return null;
+  const sequence = BigInt(match[2]);
+  return sequence > 0n ? { base: match[1], sequence } : null;
+}
 
 /** Tags this run copies: Node and Web are mandatory, the Bun images are best-effort. */
 export function planTags(version, promoteLatest) {
@@ -56,8 +63,8 @@ export function planTags(version, promoteLatest) {
 }
 
 /**
- * Re-decides :latest from origin's release tags at mirror time (not from the flag computed when
- * the publish started): VERSION must be the highest stable tag in {tags on origin} ∪ {VERSION}.
+ * Re-decides :latest at mirror time. The helper checks the stable base against origin's tags
+ * and the base itself. A higher hotfix number on that base supersedes the requested version.
  * @returns {{ promote: boolean } | { error: string }}
  */
 export function recheckLatest(version, run) {
@@ -70,12 +77,22 @@ export function recheckLatest(version, run) {
     const match = /^[0-9a-f]+\s+refs\/tags\/(v\d\S*)$/.exec(line.trim());
     if (match) tags.push(match[1]);
   }
-  const decision = run("bash", [SHOULD_PROMOTE_HELPER, version], `${tags.join("\n")}\n`);
+  const hotfix = parseHotfixVersion(version);
+  const base = hotfix?.base ?? version;
+  const decision = run("bash", [SHOULD_PROMOTE_HELPER, base], `${tags.join("\n")}\n`);
   const answer = decision.stdout.trim();
   if (decision.status !== 0 || (answer !== "true" && answer !== "false")) {
     return { error: `the :latest helper failed (exit ${decision.status})` };
   }
-  return { promote: answer === "true" };
+  const sequence = hotfix?.sequence ?? 0n;
+  return {
+    promote:
+      answer === "true" &&
+      !tags.some((tag) => {
+        const originHotfix = parseHotfixVersion(tag.slice(1));
+        return originHotfix?.base === base && originHotfix.sequence > sequence;
+      }),
+  };
 }
 
 function defaultRun(cmd, args, input) {
@@ -114,9 +131,9 @@ export function mirrorToOrg(env, deps = {}) {
   if (!VERSION_PATTERN.test(version)) {
     return fail(`Invalid VERSION ${JSON.stringify(version)}: expected X.Y.Z or X.Y.Z-pre.`);
   }
-  if (promoteLatest && !STABLE_VERSION_PATTERN.test(version)) {
+  if (promoteLatest && !STABLE_VERSION_PATTERN.test(version) && !parseHotfixVersion(version)) {
     return fail(
-      `PROMOTE_LATEST=true with the prerelease VERSION ${version}: only a stable X.Y.Z release ` +
+      `PROMOTE_LATEST=true with the prerelease VERSION ${version}: only X.Y.Z or X.Y.Z-hotfix.N ` +
         `may move :latest. Nothing was copied.`
     );
   }
@@ -140,7 +157,7 @@ export function mirrorToOrg(env, deps = {}) {
     if (!recheck.promote) {
       promoteLatest = false;
       const msg =
-        `${version} is no longer the highest stable release on origin, so ${target}:latest is ` +
+        `${version} is no longer the version that should hold :latest, so ${target}:latest is ` +
         `left where it is; the ${version} tags are still copied.`;
       log(`::notice title=Docker Hub org mirror::${msg}`);
       summary.push(`ℹ️ \`${target}:latest\` not moved: ${msg}`, "");
