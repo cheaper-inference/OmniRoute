@@ -349,9 +349,13 @@ test("the live table differs from the hand-maintained table only in the recorded
       before: ["signup credit", "—", "—", "caution", "16"],
       after: ["signup credit", "—", "—", "caution", "5"],
     },
+    plugsky: { before: undefined, after: ["recurring", "~7.5M", "—", "caution", "2"] },
     kenari: { before: undefined, after: ["recurring", "~1.2M", "—", "caution", "15"] },
+    kiosapi: { before: undefined, after: ["recurring", "~1.2M", "—", "caution", "3"] },
     "meganova-ai": { before: undefined, after: ["recurring", "~1.2M", "—", "caution", "8"] },
+    septor: { before: undefined, after: ["recurring", "~1.2M", "—", "caution", "47"] },
     "free-ai": { before: undefined, after: ["recurring", "~800K", "—", "ok", "10"] },
+    gizmo: { before: undefined, after: ["uncapped", "behind a region check", "—", "caution", "6"] },
     nara: {
       before: undefined,
       after: ["recurring", "behind a Telegram check", "—", "caution", "1"],
@@ -361,13 +365,6 @@ test("the live table differs from the hand-maintained table only in the recorded
       after: ["recurring", "behind a Discord check", "—", "caution", "5"],
     },
     byteplus: { before: undefined, after: ["signup credit", "—", "—", "caution", "14"] },
-    plugsky: { before: undefined, after: ["recurring", "~7.5M", "—", "caution", "2"] },
-    kiosapi: { before: undefined, after: ["recurring", "~1.2M", "—", "caution", "3"] },
-    septor: { before: undefined, after: ["recurring", "~1.2M", "—", "caution", "47"] },
-    gizmo: {
-      before: undefined,
-      after: ["uncapped", "behind a region check", "—", "caution", "6"],
-    },
   });
   // Rows that are identical in both tables keep their relative order.
   assert.deepEqual(
