@@ -109,8 +109,8 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
     pulls: new Map(),
     files: new Map(),
     /**
-     * head sha → what compareFiles answers for it ({files, truncated?}), or an Error it throws;
-     * a head without an entry answers 404 (no comparison)
+     * head sha → what compareFiles answers for it ({files, truncated?, baseSha?, mergeBase?}), or
+     * an Error it throws; a head without an entry answers 404 (no comparison)
      */
     compares: new Map(),
     timelines: new Map(),
@@ -218,6 +218,7 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
         mergeableState: p.mergeableState ?? "clean",
         body: p.body ?? "",
         changedFiles: (gh.files.get(n) ?? []).length,
+        ...(p.baseSha ? { baseSha: p.baseSha } : {}),
       };
     },
     async listPullFiles(n) {
@@ -238,7 +239,7 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
         files: copy(answer.files),
         listed: answer.files.length,
         truncated: Boolean(answer.truncated),
-        mergeBase: null,
+        mergeBase: answer.mergeBase ?? null,
         baseSha: answer.baseSha ?? base,
       };
     },
@@ -618,6 +619,9 @@ export function createWorld(gh, clock) {
     protectedPrs: new Set(),
     /** unreferenced SHAs GitHub still serves to `git fetch origin <sha>` */
     fetchableShas: new Set(),
+    /** head sha → files of compose.landingDiffFiles (or an Error); its calls, in order */
+    landingDiffs: new Map(),
+    landingDiffCalls: [],
     /**
      * The failing test a red composition reports on "Gate / CI", as a failure annotation (path =
      * test file, title = test name). The real extractSignatures keys it as "<path> <title>",
@@ -810,6 +814,18 @@ export function createFakeModules(world) {
       world.prepareCalls += 1;
       git.objects?.clear(); // every tick starts from an empty scratch repository
       void remoteUrl;
+    },
+    /**
+     * world.landingDiffs: head sha → the files git's diff from the merge base lists, or an Error
+     * it throws; a head without an entry cannot be fetched (throws).
+     */
+    landingDiffFiles({ mergeBase, headSha, sources }) {
+      world.landingDiffCalls.push({ mergeBase, headSha, sources });
+      const answer = world.landingDiffs.get(headSha);
+      if (answer instanceof Error) throw answer;
+      if (!answer)
+        throw new Error(`landingDiffFiles: ${headSha.slice(0, 12)} could not be fetched`);
+      return [...answer];
     },
     fetchInputs({ git, base, prs }) {
       const heads = {};
@@ -1060,12 +1076,13 @@ export const OWNER_IDENTITY = Object.freeze({
  * config.lanes has no maxConsecutive here (the shipped
  * config says 2), so the lane scenarios still start any number of hotfix batches in a row;
  * tick-lane-cap.test.mjs sets the cap it tests on `h.config`.
- * protectedSurfaceFromBase, confirmedRetryChecks, parallel and inFlightSnapshot are today's
- * defaults here (false, [], one prefix and one candidate, "full"; the shipped config turns the
- * first, the second, parallel.prefixes and the last on), so the scenarios written before them
- * still read the PR's file list, re-run every red, bisect in halves and read every labeled PR;
- * protected-surface-three-dot, tick-confirmed-retry, tick-parallel-round and
- * tick-lean-inflight set the value they test on `h.config`.
+ * protectedSurfaceFromBase, confirmedRetryChecks, parallel, inFlightSnapshot and
+ * localConflictCheck are today's defaults here (false, [], one prefix and one candidate with no
+ * round option, "full", false; the shipped config turns each of them on), so the scenarios written
+ * before them still read the PR's file list, re-run every red, bisect in halves, read every
+ * labeled PR and drop a PR GitHub calls conflicting; protected-surface-three-dot,
+ * tick-confirmed-retry, tick-parallel-round, tick-round-second-signal, tick-round-elimination,
+ * tick-lean-inflight and tick-local-conflict set the value they test on `h.config`.
  * @param {{mode?: "shadow"|"live", landing?: "merge-ff"|"squash-api", readOnly?: boolean,
  *          infraRetries?: number, actor?: "app"|"owner", landToken?: boolean,
  *          flakyReruns?: number, voice?: "app"|"owner", signing?: "none"|"ssh"}} [options]
@@ -1112,6 +1129,7 @@ export function createHarness({
     confirmedRetryChecks: [],
     parallel: { prefixes: 1, stacked: 1 },
     inFlightSnapshot: "full",
+    localConflictCheck: false,
   };
   /** A PR gate check run as github.listCheckRuns normalizes it. */
   const gateCheckRun = ({ id, name, state, suiteId, pull }) => {
