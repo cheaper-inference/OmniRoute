@@ -13,7 +13,8 @@
     "cancelled": "منسوخ کر دیا گیا۔",
     "jsonOpt": "JSON کی صورت میں آؤٹ پٹ دیں",
     "yesOpt": "تصدیقی پیغام کو چھوڑ دیں",
-    "positiveIntegerRequired": "حد ایک مثبت صحیح عدد ہونی چاہیے۔"
+    "positiveIntegerRequired": "حد ایک مثبت صحیح عدد ہونی چاہیے۔",
+    "starHint": "★ OmniRoute مفت ہے۔ اگر اس سے مدد ملتی ہے، تو ستارہ دوسروں کو اسے تلاش کرنے میں مدد کرتا ہے: {url}"
   },
   "setup": {
     "title": "OmniRoute سیٹ اپ",

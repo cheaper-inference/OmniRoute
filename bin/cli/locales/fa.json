@@ -13,7 +13,8 @@
     "cancelled": "لغو شد.",
     "jsonOpt": "خروجی به صورت JSON",
     "yesOpt": "رد کردن تأیید",
-    "positiveIntegerRequired": "حد باید یک عدد صحیح مثبت باشد."
+    "positiveIntegerRequired": "حد باید یک عدد صحیح مثبت باشد.",
+    "starHint": "★ OmniRoute رایگان است. اگر کمک کرد، یک ستاره به دیگران کمک می کند آن را پیدا کنند: {url}"
   },
   "setup": {
     "title": "راهاندازی OmniRoute",

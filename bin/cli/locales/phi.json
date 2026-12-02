@@ -13,7 +13,8 @@
     "cancelled": "Kinansela.",
     "jsonOpt": "I-output bilang JSON",
     "yesOpt": "Laktawan ang prompt sa pagkumpirma",
-    "positiveIntegerRequired": "Ang limitasyon ay dapat na isang positibong integer."
+    "positiveIntegerRequired": "Ang limitasyon ay dapat na isang positibong integer.",
+    "starHint": "★ OmniRoute ay libre. Kung nakatulong ito, tinutulungan ng isang bituin ang iba na mahanap ito: {url}"
   },
   "setup": {
     "title": "Pag-setup ng OmniRoute",

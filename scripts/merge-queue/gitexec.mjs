@@ -85,8 +85,10 @@ export function withConfigEntries(env, entries) {
  * @typedef {object} Git
  * @property {string} cwd
  * @property {(args: string[], opts?: {allowFail?: boolean, input?: string, env?: object,
- *            config?: [string, string][]}) => GitResult} run   config: git configuration of this
- *            one command, passed through the environment (withConfigEntries), never logged
+ *            config?: [string, string][], timeoutMs?: number}) => GitResult} run   config: git
+ *            configuration of this one command, passed through the environment
+ *            (withConfigEntries), never logged; timeoutMs: git is stopped (SIGTERM) past it and
+ *            the call throws a GitError, allowFail or not (default: no limit)
  * @property {(args: string[], opts?: {input?: string, env?: object,
  *            config?: [string, string][]}) => string} out  stdout trimmed; throws GitError
  */
@@ -118,7 +120,7 @@ export function createGit({ cwd, token, env = {}, identity, log = () => {} }) {
     ...env,
   });
 
-  function run(args, { allowFail = false, input, env: extra, config } = {}) {
+  function run(args, { allowFail = false, input, env: extra, config, timeoutMs } = {}) {
     const shown = args.map(redact);
     log(`git ${shown.join(" ")}`);
     const env = extra ? withoutQueueSecrets({ ...baseEnv, ...extra }) : baseEnv;
@@ -128,6 +130,7 @@ export function createGit({ cwd, token, env = {}, identity, log = () => {} }) {
       input,
       encoding: "utf8",
       maxBuffer: 256 * 1024 * 1024,
+      ...(Number.isFinite(timeoutMs) && timeoutMs > 0 ? { timeout: timeoutMs } : {}),
     });
     if (res.error) throw new GitError(shown, null, redact(res.error.message));
     const result = { code: res.status, stdout: res.stdout ?? "", stderr: redact(res.stderr ?? "") };

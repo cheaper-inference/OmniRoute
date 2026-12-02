@@ -9,9 +9,13 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to publish (e.g. 2.9.5 or 3.0.0-rc.15)"
-        required: true
+        description: "Version to publish (required when dry_run is false, e.g. 3.8.55)"
+        required: false
         type: string
+      dry_run:
+        description: "Build and validate the npm tarball from the selected ref without publishing"
+        type: boolean
+        default: false
       tag:
         description: "npm dist-tag (auto / latest / next / nightly / lts / historic)"
         required: false
@@ -96,6 +100,7 @@ jobs:
       - name: Resolve version, dist-tag and skip flag
         id: resolve
         env:
+          DRY_RUN: ${{ inputs.dry_run }}
           EVENT_NAME: ${{ github.event_name }}
           REF_NAME: ${{ github.ref_name }}
           INPUT_VERSION: ${{ inputs.version }}
@@ -105,13 +110,25 @@ jobs:
 
           # 1) Resolve VERSION from the trigger (all inputs come via env).
           VERSION="${INPUT_VERSION:-}"
-          if [ -z "$VERSION" ] && [ "$EVENT_NAME" = "release" ]; then
+          if [ "${DRY_RUN:-}" = "true" ]; then
+            VERSION=$(node -p "require('./package.json').version")
+          elif [ -z "$VERSION" ] && [ "$EVENT_NAME" = "release" ]; then
             VERSION="$REF_NAME"
           fi
           VERSION="${VERSION#v}"
           if ! printf '%s' "$VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.-]+)?$'; then
             echo "Refusing to publish unsafe VERSION value: $VERSION" >&2
             exit 1
+          fi
+
+          if [ "${DRY_RUN:-}" = "true" ]; then
+            {
+              echo "version=$VERSION"
+              echo "tag="
+              echo "skip=false"
+            } >> "$GITHUB_OUTPUT"
+            echo "DRY RUN: resolved omniroute@$VERSION from the checkout"
+            exit 0
           fi
 
           # 2) Resolve dist-tag via scripts/release/dist-tag.mjs (single source of the
@@ -147,9 +164,11 @@ jobs:
             SKIP="true"
           fi
 
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "tag=$TAG"          >> "$GITHUB_OUTPUT"
-          echo "skip=$SKIP"        >> "$GITHUB_OUTPUT"
+          {
+            echo "version=$VERSION"
+            echo "tag=$TAG"
+            echo "skip=$SKIP"
+          } >> "$GITHUB_OUTPUT"
           echo "📦 Resolved omniroute@$VERSION dist-tag=$TAG skip=$SKIP"
 
       - name: Sync package.json version
@@ -259,7 +278,7 @@ jobs:
       # here (a release tag is cut from main), but the ref has to exist locally for
       # `git merge-base` to resolve it.
       - name: Fetch main for the provenance probe
-        if: steps.resolve.outputs.skip != 'true'
+        if: inputs.dry_run != true && steps.resolve.outputs.skip != 'true'
         run: git fetch --no-tags --depth=50 origin +refs/heads/main:refs/remotes/origin/main
 
       - name: Check the npm pack policy
@@ -306,14 +325,16 @@ jobs:
         if: steps.resolve.outputs.skip != 'true'
         env:
           OMNIROUTE_PACKED_TARBALL: ${{ steps.pack.outputs.path }}
+          # An unmerged dispatch ref can prove its own build provenance.
+          OMNIROUTE_RELEASE_REF: ${{ inputs.dry_run == true && github.sha || 'origin/main' }}
         run: npm run check:pack-artifact
 
       - name: Generate CycloneDX SBOM (npm)
-        if: steps.resolve.outputs.skip != 'true'
+        if: inputs.dry_run != true && steps.resolve.outputs.skip != 'true'
         run: npx --no-install @cyclonedx/cyclonedx-npm --ignore-npm-errors --output-format JSON --output-file sbom-npm.cdx.json
 
       - name: Upload SBOM (npm) as workflow artifact
-        if: steps.resolve.outputs.skip != 'true'
+        if: inputs.dry_run != true && steps.resolve.outputs.skip != 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: sbom-npm
@@ -325,7 +346,7 @@ jobs:
         # workflow_dispatch (staged publish, 11 attempts) and this step was skipped, so the
         # GitHub Release carried no SBOM until it was attached by hand from the run's
         # `sbom-npm` artifact. Attach whenever a release for the published tag exists.
-        if: steps.resolve.outputs.skip != 'true' && (github.event_name == 'release' || github.event_name == 'workflow_dispatch')
+        if: inputs.dry_run != true && steps.resolve.outputs.skip != 'true' && (github.event_name == 'release' || github.event_name == 'workflow_dispatch')
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.event_name == 'release' && github.ref_name || format('v{0}', inputs.version) }}
@@ -384,7 +405,7 @@ jobs:
       # (staged publishing GA 2026-05-22). publish_mode=direct is the emergency
       # fallback (legacy immediate publish) via workflow_dispatch.
       - name: Ensure npm supports staged publishing
-        if: steps.resolve.outputs.skip != 'true' && (github.event_name != 'workflow_dispatch' || inputs.publish_mode != 'direct')
+        if: inputs.dry_run != true && steps.resolve.outputs.skip != 'true' && (github.event_name != 'workflow_dispatch' || inputs.publish_mode != 'direct')
         run: |
           set -euo pipefail
           CUR=$(npm --version)
@@ -420,6 +441,17 @@ jobs:
           path: omniroute-${{ steps.resolve.outputs.version }}.tgz
           retention-days: 1
           if-no-files-found: error
+
+      - name: Summarize the dry-run tarball
+        if: inputs.dry_run == true && steps.resolve.outputs.skip != 'true'
+        env:
+          VERSION: ${{ steps.resolve.outputs.version }}
+          TARBALL_SHA256: ${{ steps.pack.outputs.sha256 }}
+        run: |
+          {
+            printf '## DRY RUN — omniroute@%s\n\n' "$VERSION"
+            printf 'SHA-256 of the proven npm-tarball artifact: %s\n' "$TARBALL_SHA256"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   validate-npm-install:
     needs: publish
@@ -504,7 +536,7 @@ jobs:
   # after the same consumer gates as the npm registry publication.
   publish-github-packages:
     needs: [publish, validate-npm-install]
-    if: needs.publish.outputs.skip != 'true'
+    if: inputs.dry_run != true && needs.publish.outputs.skip != 'true'
     runs-on: ubuntu-latest
     permissions:
       packages: write
@@ -563,7 +595,7 @@ jobs:
   # this job, which needs no memory at all, performs the upload.
   stage-npm:
     needs: [publish, validate-npm-install]
-    if: needs.publish.outputs.skip != 'true'
+    if: inputs.dry_run != true && needs.publish.outputs.skip != 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -678,6 +710,7 @@ jobs:
           echo "✅ Published omniroute@$VERSION (dist-tag=$TAG) [DIRECT mode]"
 
   publish-opencode-plugin:
+    if: inputs.dry_run != true && (github.event_name != 'workflow_dispatch' || inputs.version != '')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -804,6 +837,7 @@ jobs:
           echo "✅ Published ${PKG_NAME}@${PKG_VERSION}"
 
   publish-opencode-plugin-v2:
+    if: inputs.dry_run != true && (github.event_name != 'workflow_dispatch' || inputs.version != '')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -930,6 +964,7 @@ jobs:
           echo "✅ Published ${PKG_NAME}@${PKG_VERSION}"
 
   publish-opencode-provider:
+    if: inputs.dry_run != true && (github.event_name != 'workflow_dispatch' || inputs.version != '')
     runs-on: ubuntu-latest
     permissions:
       contents: read
