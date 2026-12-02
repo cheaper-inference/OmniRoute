@@ -205,6 +205,12 @@ function exceedsEntryBudget(bytes: number): boolean {
   return true;
 }
 
+function makePrefixPatch(index: number, value: unknown, changed: boolean): PrefixPatch | undefined {
+  if (changed) return { index, value };
+  const textBlockOrder = itemTextBlockOrder(value);
+  return textBlockOrder ? { index, textBlockOrder } : undefined;
+}
+
 function collectPatches(
   items: unknown[],
   rawItemDigests: string[],
@@ -216,11 +222,7 @@ function collectPatches(
     const value = withoutItemCacheMarkers(items[index]);
     const itemDigest = digest(formatItemTextContent(value));
     if (!itemDigest) return null;
-    const textBlockOrder = itemTextBlockOrder(value);
-    const patch =
-      itemDigest !== rawItemDigests[index]
-        ? { index, value }
-        : textBlockOrder && { index, textBlockOrder };
+    const patch = makePrefixPatch(index, value, itemDigest !== rawItemDigests[index]);
     if (!patch) continue;
     const encoded = serialize(patch);
     if (encoded === null) return null;
@@ -546,7 +548,10 @@ function storeReusedLivePrefix(
   preserveRawPrefixOnMiss: boolean
 ): boolean {
   if (entries.get(context.key) !== previous) return true;
-  const stored = store({ ...context, now: Date.now() }, result, preserveRawPrefixOnMiss);
+  const now = Date.now();
+  // An unmarked replay must not cut short a lifetime established by an earlier request.
+  const ttlMs = Math.max(context.ttlMs, previous.expiresAt - now);
+  const stored = store({ ...context, now, ttlMs }, result, preserveRawPrefixOnMiss);
   return stored || !preserveRawPrefixOnMiss;
 }
 

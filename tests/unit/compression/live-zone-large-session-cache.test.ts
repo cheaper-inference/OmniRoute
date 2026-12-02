@@ -246,6 +246,31 @@ for (const { label, fields } of hourlyRequests) {
   });
 }
 
+for (const preserveRawPrefixOnMiss of [false, true]) {
+  it(`keeps the hourly deadline through unmarked replays with raw-prefix protection ${preserveRawPrefixOnMiss}`, async (t) => {
+    t.mock.timers.enable({ apis: ["Date"], now: 0 });
+    const compress = async (body: Record<string, unknown>) => result(body);
+    const mode = { ...options, preserveRawPrefixOnMiss, ttlMinutes: 5 };
+    const marked = {
+      messages: [{ role: "user", content: [{ ...textBlock, cache_control: delayedMarker }] }],
+    };
+    const unmarked = { messages: [{ role: "user", content: "hello" }] };
+    await applyLiveZoneCompression(marked, mode, compress);
+
+    t.mock.timers.tick(6 * MINUTE);
+    const firstReplay = await applyLiveZoneCompression(unmarked, mode, compress);
+    assert.equal(firstReplay.stats?.liveZone?.cacheHit, true);
+
+    t.mock.timers.tick(24 * MINUTE);
+    const secondReplay = await applyLiveZoneCompression(unmarked, mode, compress);
+    assert.equal(secondReplay.stats?.liveZone?.cacheHit, true);
+
+    t.mock.timers.tick(30 * MINUTE);
+    const expired = await applyLiveZoneCompression(unmarked, mode, compress);
+    assert.equal(expired.stats?.liveZone, undefined);
+  });
+}
+
 it("keeps the default five-minute TTL without an explicit hourly marker", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: 0 });
   const body = {
