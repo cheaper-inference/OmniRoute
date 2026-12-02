@@ -2,7 +2,34 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b169",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.55/b169-3f647fcbfb1f",
+    "candidateSha": "3f647fcbfb1fe2ad836aeb427124ab0f89f6989f",
+    "baseSha": "fbeedfab0f374089ad9956ab4205faa20e034455",
+    "treeSha": "21caafd759070f0cfc4bc36d3347e54571cb8757",
+    "prs": [
+      {
+        "n": 21825,
+        "head": "68e83b72d7d9f5e16ab9e574f6a91e237a7401b7",
+        "title": "chore(docs): refresh derived numbers on release/v3.8.55",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-02T12:30:17Z"
+      },
+      {
+        "n": 21463,
+        "head": "019c04e2c213b45cc5397dcc22b66d9cb587ca5c",
+        "title": "chore(news): activate the free Radar announcement",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-02T12:38:03Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-02T12:52:27.176Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "fbeedfab0f374089ad9956ab4205faa20e034455",
@@ -97,8 +124,8 @@
     }
   },
   "counters": {
-    "batchSeq": 168,
-    "ciRuns": 175,
+    "batchSeq": 169,
+    "ciRuns": 176,
     "landedPrs": 263,
     "landedBatches": 97,
     "redBatches": 35,
@@ -106,23 +133,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-11-30T04:21:18.489Z",
-      "type": "checks-green",
-      "batchId": "b115",
-      "prs": [
-        21063,
-        21110,
-        21410,
-        21554,
-        21577,
-        21579,
-        21590,
-        21569
-      ],
-      "sha": "f6762f92ad8bbe028b3ebb1d0d0011bec2fa78d7",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46352693534"
-    },
     {
       "at": "2026-11-30T04:21:48.198Z",
       "type": "land-blessed",
@@ -3205,8 +3215,26 @@
       ],
       "sha": "fbeedfab0f374089ad9956ab4205faa20e034455",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46874962339"
+    },
+    {
+      "at": "2026-12-02T12:52:31.118Z",
+      "type": "batch-started",
+      "batchId": "b169",
+      "prs": [
+        21825,
+        21463
+      ],
+      "sha": "3f647fcbfb1fe2ad836aeb427124ab0f89f6989f",
+      "detail": "2 PR(s) on fbeedfab0f37; window 10",
+      "labeledAt": {
+        "21463": "2026-12-02T12:38:03Z",
+        "21825": "2026-12-02T12:30:17Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46885375479"
     }
   ],
-  "updatedAt": "2026-12-02T11:50:24.557Z",
+  "updatedAt": "2026-12-02T12:52:33.223Z",
   "batchWindow": 10
 }
