@@ -32,6 +32,24 @@ it("displays the published extra alongside both official figures and reports its
   expect(screen.getByText("Next one ends Dec 1, 2026")).toBeTruthy();
 });
 
+it("exposes each promotion bar as a meter named by its own sentence", () => {
+  render(
+    <ActivePromotionsLine
+      bigTokens={null}
+      realTokens={realTokens}
+      activePromotions={activePromotions}
+      locale="en"
+    />
+  );
+  const meter = screen.getByRole("meter", { name: composite(realTokens) });
+  const share = Math.round(
+    (activePromotions.tokens / (realTokens + activePromotions.tokens)) * 100
+  );
+  expect(meter.getAttribute("aria-valuenow")).toBe(String(share));
+  expect(meter.getAttribute("aria-valuemin")).toBe("0");
+  expect(meter.getAttribute("aria-valuemax")).toBe("100");
+});
+
 it("composes only the real figure when the larger one is hidden", () => {
   render(
     <ActivePromotionsLine
