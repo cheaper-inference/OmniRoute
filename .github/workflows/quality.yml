@@ -207,10 +207,13 @@ jobs:
     # exited (run 44821771451, 118 min until it was cancelled by hand). The limit was sized for a
     # large TIA subset, which ran unsharded in this job (92.5 min at most, run 44909506327); that
     # step moved to the tia-shadow job below (C4, 2026-11-30), and across the 80 most recent green
-    # pull-request runs (2026-11-21) everything else never exceeded 12.4 min. The limit stays
-    # until the job is measured on omni-queue candidates (no npm or ESLint cache there), and it
-    # stays below the queue's checksTimeoutMinutes (240, config/merge-queue/config.json).
-    timeout-minutes: 150
+    # pull-request runs (2026-11-21) everything else never exceeded 12.4 min.
+    # 45 on an omni-queue/** candidate (2026-12-02): measured there (no npm or ESLint cache) over
+    # the 74 job runs from 2026-11-28 14:44Z to 2026-12-02 11:00Z, the job took 16.4 min at most
+    # (p95 15.6); 45 is above 2.5x that and below the queue's checksTimeoutMinutes (120,
+    # config/merge-queue/config.json), so a hung candidate job ends as a red job the queue
+    # classifies, not as a queue timeout. Every other event keeps 150.
+    timeout-minutes: ${{ startsWith(github.ref, 'refs/heads/omni-queue/') && 45 || 150 }}
     # tsx gates (pack-policy) and the impacted unit tests import modules that can open
     # SQLite on load; provide DB env so a fresh CI DB initializes cleanly.
     env:
@@ -420,7 +423,8 @@ jobs:
           tar -xzf /tmp/gl/*linux_x64.tar.gz -C "$HOME/.local/bin" gitleaks
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/gitleaks" version || true
-      # Build the impact map at runtime (gitignored, ~21MB) and run only the unit tests impacted
+      # Build the impact map at runtime (gitignored, ~630MB, in .artifacts/ so the secret scan of
+      # config/ never reads it) and run only the unit tests impacted
       # by this PR's changed files. On hub/unmapped changes the selector returns __RUN_ALL__ and
       # nothing runs here: the full suite is ci.yml's `test-unit` (test:unit:ci:shard).
       - name: Impacted unit tests (TIA subset; shadow)
@@ -437,7 +441,7 @@ jobs:
         run: |
           git fetch --no-tags origin "$GITHUB_BASE_REF" || true
           # The map is gitignored: fast-gates' forgotten-sibling step builds it in another job.
-          [ -f config/quality/test-impact-map.json ] || node scripts/quality/build-test-impact-map.mjs
+          [ -f .artifacts/test-impact-map.json ] || node scripts/quality/build-test-impact-map.mjs
           TIA_ARGS=()
           if [ -n "${TIA_CI_UNIT_SHARDS:-}" ]; then
             TIA_ARGS+=("--ci-unit-shards=$TIA_CI_UNIT_SHARDS")
@@ -523,9 +527,16 @@ jobs:
       API_KEY_SECRET: ci-lint-api-key-secret-long
       DISABLE_SQLITE_AUTO_BACKUP: "true"
     steps:
+      # Full clone on pull requests: check:agent-skills-sync resolves its diff base with
+      # `git merge-base`, which a shallow clone cannot answer (it would SKIP, and a hand-edited
+      # SKILL.md would pass). On an omni-queue candidate that gate is skipped here (Lint runs it
+      # with the full clone, under Gate / CI) and the rest needs only the base commit:
+      # candidate-base.mjs walks the first-parent chain with depth-1 fetches and fetches the base,
+      # and check:changelog-integrity reads `git show <base>:CHANGELOG.md`. So a candidate checks
+      # out at depth 1 (C8; tests/unit/build/ci-checkout-depth.test.mjs).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          fetch-depth: 0
+          fetch-depth: ${{ startsWith(github.ref, 'refs/heads/omni-queue/') && 1 || 0 }}
           persist-credentials: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
         with:
@@ -544,7 +555,10 @@ jobs:
         env:
           CHANGELOG_BASE_REF: ${{ steps.candidate.outputs.BASE_SHA }}
         run: npm run check:changelog-integrity
+      # Not on an omni-queue candidate: its depth-1 checkout resolves no merge base, so the gate
+      # would SKIP. ci.yml Lint runs this same command on every candidate push, with the full clone.
       - name: Agent-skills generator sync (SKILL.md gerado ≡ catálogo)
+        if: ${{ !startsWith(github.ref, 'refs/heads/omni-queue/') }}
         run: npm run check:agent-skills-sync
 
   admission-verdict:

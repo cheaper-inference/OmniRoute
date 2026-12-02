@@ -68,6 +68,11 @@ const AddCompatibleProviderModal = dynamic(
   { ssr: false }
 );
 import { CategoryDot } from "./components/CategoryDot";
+import {
+  SystemOneNodeModal,
+  systemOneProviderCards,
+  toCompatibleProviderEntry,
+} from "./components/compatibleProviderEntries";
 const ProviderImportModals = dynamic(
   () => import("./components/ProviderImportModals").then((m) => m.ProviderImportModals),
   { ssr: false }
@@ -243,6 +248,7 @@ function ProvidersPageContent() {
   const [showAddCompatibleModal, setShowAddCompatibleModal] = useState(false);
   const [showAddAnthropicCompatibleModal, setShowAddAnthropicCompatibleModal] = useState(false);
   const [showAddCcCompatibleModal, setShowAddCcCompatibleModal] = useState(false);
+  const [showAddSystemOneModal, setShowAddSystemOneModal] = useState(false);
   const [openImportModal, setOpenImportModal] = useState<"file" | "oauth-export" | null>(null);
   const [testingMode, setTestingMode] = useState<string | null>(null);
   const [testResults, setTestResults] = useState<any>(null);
@@ -743,28 +749,11 @@ function ProvidersPageContent() {
   );
 
   const compatibleProviderEntriesAll = [
-    ...compatibleProviders.map((provider) => ({
-      providerId: provider.id,
-      provider,
-      stats: getProviderStats(provider.id, "apikey"),
-      displayAuthType: "compatible" as const,
-      toggleAuthType: "apikey" as const,
-    })),
-    ...anthropicCompatibleProviders.map((provider) => ({
-      providerId: provider.id,
-      provider,
-      stats: getProviderStats(provider.id, "apikey"),
-      displayAuthType: "compatible" as const,
-      toggleAuthType: "apikey" as const,
-    })),
-    ...ccCompatibleProviders.map((provider) => ({
-      providerId: provider.id,
-      provider,
-      stats: getProviderStats(provider.id, "apikey"),
-      displayAuthType: "compatible" as const,
-      toggleAuthType: "apikey" as const,
-    })),
-  ];
+    ...systemOneProviderCards(providerNodes),
+    ...compatibleProviders,
+    ...anthropicCompatibleProviders,
+    ...ccCompatibleProviders,
+  ].map((provider) => toCompatibleProviderEntry(provider, getProviderStats));
   const compatibleProviderEntries = filterConfiguredProviderEntries(
     compatibleProviderEntriesAll,
     effectiveShowConfiguredOnly,
@@ -1063,12 +1052,13 @@ function ProvidersPageContent() {
                       <Button size="sm" icon="add" onClick={() => setShowAddCompatibleModal(true)}>
                         {t("addOpenAICompatible")}
                       </Button>
+                      <Button size="sm" icon="add" onClick={() => setShowAddSystemOneModal(true)}>
+                        {t("addSystemOneCompatible")}
+                      </Button>
                     </div>
                   }
                 />
-                {compatibleProviders.length === 0 &&
-                anthropicCompatibleProviders.length === 0 &&
-                ccCompatibleProviders.length === 0 ? (
+                {compatibleProviderEntriesAll.length === 0 ? (
                   <KitEmptyState
                     compact
                     icon={<Icon name="extension" size={18} />}
@@ -1856,6 +1846,16 @@ function ProvidersPageContent() {
               setProviderNodes((prev) => upsertProviderNodeById(prev, node));
               setShowAddCcCompatibleModal(false);
               router.push(`/dashboard/providers/${node.id}`);
+            }}
+          />
+        )}
+        {showAddSystemOneModal && (
+          <SystemOneNodeModal
+            onClose={() => setShowAddSystemOneModal(false)}
+            onSaved={(node) => {
+              setProviderNodes((prev) => upsertProviderNodeById(prev, node));
+              setShowAddSystemOneModal(false);
+              router.push(`/dashboard/providers/${node.id}?action=add-api-key`);
             }}
           />
         )}

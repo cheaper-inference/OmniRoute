@@ -673,6 +673,40 @@ export function repairInfraLimit(config) {
 /** Most characters of an operator's pause reason kept in paused.detail (as a bless reason). */
 export const OPERATOR_REASON_CHARS = 200;
 
+/** Most paths of one PR a landing protected refusal names. */
+const PROTECTED_PATHS_SHOWN = 5;
+
+/**
+ * Characters of an author-chosen path replaced before it is shown: C0 and C1 controls, DEL, the
+ * direction marks (U+200E, U+200F) and the bidi embedding, override and isolate controls
+ * (U+202A–U+202E, U+2066–U+2069), which can make a path read as another one.
+ */
+const PATH_CONTROL_RE = /[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
+
+/**
+ * One refusal of the landing protected check, as a land-rejected / would-land detail reads it:
+ * the tested head, the protected paths (control characters replaced, at most
+ * PROTECTED_PATHS_SHOWN, PATH_CONTROL_RE replaced, each cut at 120 characters; the dashboard
+ * escapes the detail) with the
+ * config globs they match, and why the protected approval does not hold.
+ */
+function protectedRefusalText(refusal, config) {
+  const shown = refusal.paths
+    .slice(0, PROTECTED_PATHS_SHOWN)
+    .map((p) => String(p).replace(PATH_CONTROL_RE, "?").slice(0, 120));
+  const more = refusal.paths.length - shown.length;
+  return (
+    `(head ${head12(refusal.pr.head)}) changes ${refusal.paths.length} protected path(s) ` +
+    `matching ${refusal.globs.join(", ")}: ${shown.join(", ")}${more > 0 ? ` and ${more} more` : ""}; ` +
+    `${config.protectedApprovalLabel} ${refusal.why}`
+  );
+}
+
+/** A refusal named on a shadow would-land event: what live mode would refuse, and why. */
+function describeProtectedRefusal(refusal, config) {
+  return `#${refusal.pr.n} (protected surface at landing: ${protectedRefusalText(refusal, config)})`;
+}
+
 /**
  * An operator's `--reason` for a pause, as paused.detail stores it: one line (every run of
  * whitespace becomes one space), the words of a `Kept nowhere (both lists full)` clause escaped
@@ -911,6 +945,14 @@ class Tick {
     this.deferSegments = false;
     /** {bisect, onto} of the next bisection segment to compose (composeDeferredSegments). */
     this.deferredBisect = null;
+    /**
+     * True once this tick made another candidate of the chain the candidate in flight (a link
+     * promoted, promoteStack, or landed with the batch below it, landOverInfra): the one tick
+     * with a candidate in flight whose snapshot reads every labeled PR to grow the chain.
+     */
+    this.promoted = false;
+    /** True once this tick promoted a link already red: nothing is stacked on it (chainCanGrow). */
+    this.promotedRed = false;
   }
 
   now() {
@@ -1816,16 +1858,20 @@ class Tick {
    * Read errors propagate (the tick fails and the next one retries; nothing is dropped blindly).
    * @param {PrRef[]} prs
    * @returns {Promise<{valid: PrRef[], frozen: string|null,
-   *   dropped: {pr: PrRef, why: string, code: string, mergedAtHead: boolean}[]}>}
+   *   dropped: {pr: PrRef, why: string, code: string, mergedAtHead: boolean}[],
+   *   snapshots: Map<number, object>}>}
    *   frozen = the base is under an open release-freeze; mergedAtHead = another path merged the
    *   PR at exactly the head this batch tested; code = why as a code ("already-merged", "closed",
-   *   "head-moved", "base-changed", "queue-label-removed", or the eligibility codes as in why)
+   *   "head-moved", "base-changed", "queue-label-removed", or the eligibility codes as in why);
+   *   snapshots = the snapshot read of each PR, by number (the landing protected check reads the
+   *   labels, timeline and head statuses it judged)
    */
   async revalidate(prs) {
     const valid = [];
     const dropped = [];
+    const snapshots = new Map();
     let frozen = null;
-    if (!prs.length) return { valid, dropped, frozen };
+    if (!prs.length) return { valid, dropped, frozen, snapshots };
     const ctx = {
       config: this.config,
       freezeIssues: await this.freezeIssues(),
@@ -1834,6 +1880,7 @@ class Tick {
     };
     for (const pr of prs) {
       const snap = await this.snapshotPull(pr.n, { greenCheck: false, readErrorsThrow: true });
+      snapshots.set(pr.n, snap);
       let why = null;
       let code = null;
       if (snap.merged) {
@@ -1872,9 +1919,9 @@ class Tick {
       // The chains stored at composition, read again: a dependent leaves with its dependency.
       const { kept, left } = await this.recheckDependencies(valid);
       for (const { pr, why, code } of left) dropped.push({ pr, why, code, mergedAtHead: false });
-      return { valid: kept, dropped, frozen };
+      return { valid: kept, dropped, frozen, snapshots };
     }
-    return { valid, dropped, frozen };
+    return { valid, dropped, frozen, snapshots };
   }
 
   /** Shadow bisection: would-land segments are not on the base; keep composing on top of them. */
@@ -2047,7 +2094,7 @@ class Tick {
       if (issue) return this.pauseForDivergence(f, issue);
     }
 
-    const { valid, dropped, frozen } = await this.revalidate(f.prs);
+    const { valid, dropped, frozen, snapshots } = await this.revalidate(f.prs);
     if (frozen) return this.holdFrozen(f, frozen);
     // Shadow lands nothing, and during shadow another path (Mergify) keeps merging the same PRs:
     // one merged at the tested head while the candidate CI ran does not make the green verdict
@@ -2139,6 +2186,22 @@ class Tick {
       }
       return this.baseMoved(f, `base ${this.base} is at ${tip}, expected ${f.baseSha}`);
     }
+    // config.landingProtectedCheck: what each PR's merge commit changes in this candidate, judged
+    // against protectedPaths and the protected approval of the tested head (the PR file lists
+    // GitHub gave eligibility are not what lands). Live keeps a refused PR out (parked) and
+    // recomposes the rest; shadow names it on the would-land event. A listing that cannot run
+    // fails a live tick closed (orUnrun): nothing is blessed. After the base-tip check: a batch
+    // whose base moved is recomposed first, so a park never records a tip that is gone.
+    const protectedRefusals = this.config.landingProtectedCheck
+      ? await orUnrun("landing protected check", () =>
+          this.landingProtectedRefusals(f, snapshots, {
+            compositionVerified: composition?.ok === true,
+          })
+        )
+      : null;
+    if (live && protectedRefusals?.length) {
+      return this.refuseProtectedAtLanding(f, protectedRefusals, valid);
+    }
 
     // Earlier ticks blessed this batch and none of them reached a verdict (stored at the landing
     // stage, or sent back to testing by main()'s failure path with its count kept). After
@@ -2167,6 +2230,9 @@ class Tick {
             ? `; merged meanwhile by another path: ${formatPrs(mergedMeanwhile)}`
             : "") +
           (refs.ok ? "" : `; live mode would pause: queue refs unprotected (${refs.detail})`) +
+          (protectedRefusals?.length
+            ? `; live mode would refuse ${protectedRefusals.map((r) => describeProtectedRefusal(r, this.config)).join("; ")}`
+            : "") +
           unrun.join(""),
       });
       this.note(`shadow: ${f.batchId} would land ${formatPrs(f.prs)}`);
@@ -2313,20 +2379,12 @@ class Tick {
   }
 
   async parkBatch(f, reason, detail = reason) {
-    const parked = (this.s.parked ??= {});
-    for (const { n, head } of f.prs) {
-      const previous = parked[String(n)];
-      parked[String(n)] = {
-        head,
-        baseSha: f.baseSha,
+    for (const pr of f.prs) {
+      await this.parkPr(
+        pr,
+        f.baseSha,
         reason,
-        at: this.now(),
-        retried: previous?.head === head && previous.retried,
-      };
-      await this.gh.addLabels(n, [this.config.parkedLabel]);
-      await this.commentPr(
-        n,
-        `parked:${head12(head)}`,
+        `parked:${head12(pr.head)}`,
         `This batch did not land (${reason}). The queue will continue and retry this PR once when the base moves.`
       );
     }
@@ -2345,6 +2403,122 @@ class Tick {
         retryCause: `retry:parked:${reason}`,
       });
     }
+  }
+
+  /**
+   * Park one PR at `head` (state.parked, the parked label, one comment under `key`): it stays
+   * out of the batches until the base moves, comes back once, and after a second park at the same
+   * head waits for a new head (eligibility.parkedReason).
+   */
+  async parkPr({ n, head }, baseSha, reason, key, body) {
+    const parked = (this.s.parked ??= {});
+    const previous = parked[String(n)];
+    parked[String(n)] = {
+      head,
+      baseSha,
+      reason,
+      at: this.now(),
+      retried: previous?.head === head && previous.retried,
+    };
+    await this.gh.addLabels(n, [this.config.parkedLabel]);
+    await this.commentPr(n, key, body);
+  }
+
+  /**
+   * config.landingProtectedCheck: the PRs of `f` whose merge commit in the candidate changes a
+   * protected path without a protected approval bound to the tested head
+   * (eligibility.protectedAtLanding on the snapshot revalidate just read). Every merge commit of
+   * the first-parent chain f.baseSha..f.candidateSha (what this landing adds to the base) is
+   * listed (land.landingChangedPaths). A PR without a merge commit of its own is a stacked PR
+   * (ComposeResult.alreadyContained): it lands inside the merge commit of the PR that contains
+   * it, whose paths and approval are judged. verifyComposition proved that of every such PR
+   * (`compositionVerified`); without that proof (a shadow tick whose composition check could
+   * not run) a PR without a merge commit throws. Anything else that does not add up throws too
+   * (the caller fails the tick closed): a merge commit of a PR the batch does not name, at another
+   * head or twice, a PR without a snapshot or whose snapshot is at another head.
+   * @returns {{pr: PrRef, paths: string[], globs: string[], why: string}[]}
+   */
+  landingProtectedRefusals(f, snapshots, { compositionVerified = false } = {}) {
+    const merges = this.m.land.landingChangedPaths({
+      git: this.gitRepo(),
+      expectedBaseSha: f.baseSha,
+      candidateSha: f.candidateSha,
+    });
+    const byNumber = new Map(f.prs.map((pr) => [pr.n, pr]));
+    const seen = new Set();
+    const ctx = { config: this.config, state: this.s, now: this.now() };
+    const refusals = [];
+    for (const merge of merges) {
+      const pr = byNumber.get(merge.pr);
+      if (!pr || merge.head !== pr.head || seen.has(merge.pr)) {
+        throw new Error(
+          `landing protected check: merge commit ${head12(merge.sha)} merges #${merge.pr} at ` +
+            `${head12(merge.head)}, which ${f.batchId} does not name`
+        );
+      }
+      seen.add(merge.pr);
+      const snap = snapshots?.get(pr.n);
+      if (!snap || snap.headSha !== pr.head) {
+        throw new Error(`landing protected check: #${pr.n} was not read at its tested head`);
+      }
+      const refusal = eligibilityModule.protectedAtLanding(snap, merge.paths, ctx);
+      if (refusal) refusals.push({ pr, ...refusal });
+    }
+    // A stacked PR is judged under the containing PR's paths and approval: the approver approved
+    // the containing head, which includes the stacked PR's commits, so its protected files are in
+    // that merge commit's list and need that PR's protected-approved.
+    const missing = f.prs.filter((pr) => !seen.has(pr.n));
+    if (missing.length && !compositionVerified) {
+      throw new Error(
+        `landing protected check: no merge commit of ${formatPrs(missing)} on the candidate`
+      );
+    }
+    return refusals;
+  }
+
+  /**
+   * Live, config.landingProtectedCheck: the PRs of `refusals` change protected paths at landing
+   * without a protected approval bound to their tested head. Nothing was blessed. They are parked
+   * with PROTECTED_LANDING_PARK_REASON (out of the batches until protectedApprovalLabel is valid
+   * on that head, or a new head: eligibility.parkedReason), one land-rejected event names them
+   * and their paths, and the other PRs still valid are recomposed, as a batch that changed before
+   * landing is. A dry-run only says so.
+   */
+  async refuseProtectedAtLanding(f, refusals, valid) {
+    const refused = new Set(refusals.map((r) => r.pr.n));
+    const detail = `protected surface at landing: ${refusals
+      .map((r) => `#${r.pr.n} ${protectedRefusalText(r, this.config)}`)
+      .join("; ")}`;
+    this.event("land-rejected", {
+      batchId: f.batchId,
+      prs: [...refused],
+      sha: f.candidateSha,
+      detail: `${detail}; the other PRs are recomposed`,
+      held: false,
+    });
+    if (this.dryRun) return this.note(`would not land ${f.batchId}: ${detail}`);
+    this.note(`not landing ${f.batchId}: ${detail}`);
+    const label = this.config.protectedApprovalLabel;
+    for (const r of refusals) {
+      // Paths are chosen by the PR author: the comment names only the count and the config globs.
+      const globs = r.globs.map((g) => `\`${g}\``).join(", ");
+      await this.parkPr(
+        r.pr,
+        f.baseSha,
+        eligibilityModule.PROTECTED_LANDING_PARK_REASON,
+        `protected-landing:${head12(r.pr.head)}`,
+        `This PR was not landed: in the candidate it was tested in, its merge commit changes ` +
+          `protected files (matching ${globs}) and \`${label}\` is not valid on its head ` +
+          `(${head12(r.pr.head)}). It stays out of the queue until a maintainer applies ` +
+          `\`${label}\` to this head; the queue then picks it up at its next tick. A new ` +
+          `head clears this too (and needs the queue label again).`
+      );
+    }
+    return this.recompose(
+      valid.filter((pr) => !refused.has(pr.n)),
+      f.bisect,
+      { checked: true, lane: f.lane }
+    );
   }
 
   countBatchDiscard(kind, reason = "") {
@@ -3204,11 +3378,20 @@ class Tick {
     // A batch red again after its failed jobs were re-run is the same red batch: counted once.
     if (!f.rerun) this.s.counters.redBatches += 1;
     const noRerun = rerun.refused ? `re-run refused (${rerun.refused})` : rerun.skipped;
+    // config.parallel.stacked: the green link above holds every PR of f, tested on the same tip.
+    // That is a flake signal for this red, named on the event; it lands nothing (the PRs of f
+    // land on the link above only after an infrastructure red, landOverInfra).
+    const above = verdict.kind === "pr-red" && !rerun.flaky ? this.greenLinkAbove(f) : null;
+    const flake = above
+      ? `flake signal: ${above.batchId} above it, with these PRs and ${formatPrs(above.prs)}, ` +
+        "is green (not landed on it)"
+      : null;
+    const what = [names, noRerun, flake].filter(Boolean).join("; ");
     const red = this.event("checks-red", {
       batchId: f.batchId,
       prs: prNumbers(f.prs),
       sha: f.candidateSha,
-      detail: withAdvisory(noRerun ? `${names}; ${noRerun}` : names, advisory),
+      detail: withAdvisory(what, advisory),
       failedChecks: failedChecksOf(failures),
       ...advisoryFields(advisory),
       ...this.redRerunFields(f, waited, rerun),
@@ -3800,6 +3983,9 @@ class Tick {
     if (everyRunTimedOut && (!retryLeft || f.bisect?.hang)) {
       return this.onRepeatedHang(f, failures, hang);
     }
+    // config.parallel.stacked: the link above holds every PR of f and is already green.
+    const above = this.greenLinkAbove(f);
+    if (above) return this.landOverInfra(f, above, detail);
     if (retryLeft) {
       const attempts = f.attempts + 1;
       // A base-check ref names its SHA once (basecheck-<sha12>-r<n>); a batch ref appends it.
@@ -4700,9 +4886,16 @@ class Tick {
     return this.abandonStack(why, 0);
   }
 
-  /** The first link of the chain becomes the candidate in flight, on the tip it was composed on. */
+  /**
+   * The first link of the chain becomes the candidate in flight, on the tip it was composed on. A
+   * link already red (readStackVerdicts) goes up too: its red is classified by the next tick as the
+   * candidate in flight's (re-run, infrastructure, base check, bisection), on the tip it was
+   * composed on, instead of its PRs waiting for a new run of their own (report 5.2).
+   */
   promoteStack() {
     const [link, ...rest] = this.s.stack;
+    this.promoted = true;
+    if (link.status === "red") this.promotedRed = true;
     this.s.inFlight = {
       batchId: link.batchId,
       kind: "batch",
@@ -4721,10 +4914,22 @@ class Tick {
     };
     if (rest.length) this.s.stack = rest;
     else delete this.s.stack;
-    this.note(`${link.batchId}: next link of the chain, on the landed tip ${head12(link.baseSha)}`);
+    this.note(
+      `${link.batchId}: next link of the chain, on the landed tip ${head12(link.baseSha)}` +
+        (link.status === "red" ? " (red: classified by the next tick)" : "")
+    );
   }
 
-  /** Read the verdict of each link still testing; a red link abandons itself and the links above. */
+  /**
+   * Read the verdict of each link still testing. A red link (or one without a verdict in time)
+   * stays where it is, marked red, and the links above it leave: they hold its PRs. Nothing is
+   * stacked on it (chainCanGrow). Its red is not classified here: its PRs were tested on top of
+   * the link below, so that red says something about them only once the link below lands; then
+   * it is promoted and classified as the candidate in flight (promoteStack), with no new run of
+   * its batch. When the link below leaves instead, its red says nothing new and it leaves too.
+   * A green first link above a candidate in flight retrying after an infrastructure failure
+   * lands with it (landOverInfra).
+   */
   async readStackVerdicts() {
     const stack = this.s.stack;
     for (let i = 0; i < stack.length; i++) {
@@ -4737,30 +4942,81 @@ class Tick {
       if (verdict.verdict === "pending") continue;
       if (verdict.verdict === "green") {
         link.status = "green";
+        // attempts > 0: the candidate below is an infrastructure retry (infraPath), still under
+        // test (a retry already green and at the landing stage lands on its own).
+        const f = this.s.inFlight;
+        if (i === 0 && f.attempts > 0 && f.stage === "testing" && this.greenLinkAbove(f)) {
+          return this.landOverInfra(f, link, "its retry after an infra failure");
+        }
         continue;
       }
+      link.status = "red";
       const failed = (verdict.failures ?? []).map((run) => run.name);
-      this.event("checks-red", {
-        batchId: link.batchId,
-        prs: prNumbers(link.prs),
-        sha: link.candidateSha,
-        detail:
-          `link ${i + 2} of the chain: abandoned with the links above it, its PRs wait for a ` +
-          "batch of their own" +
-          (failed.length ? `; failed: ${checkNames(failed)}` : ""),
-      });
-      // Its PRs are not stacked again on this candidate: they wait for a batch of their own.
-      const held = new Set([...(this.s.inFlight.stackRedPrs ?? []), ...prNumbers(link.prs)]);
-      this.s.inFlight.stackRedPrs = [...held].sort((a, b) => a - b);
-      return this.abandonStack(`link ${link.batchId} red`, i);
+      this.note(
+        `${link.batchId}: link ${i + 2} of the chain red` +
+          (failed.length ? ` (${checkNames(failed)})` : ` (${verdict.verdict})`) +
+          ": kept until the link below lands, then classified as the candidate in flight"
+      );
+      if (i + 1 < stack.length) this.abandonStack(`link ${link.batchId} red`, i + 1);
+      return;
     }
   }
 
-  /** Links `from` and above leave the chain; a link still testing is abandoned (decision 14). */
+  /**
+   * The first link of the chain when it is green and composed on candidate in flight `f`, a root
+   * batch: it holds every PR of `f`, tested on the same tip with all its required checks.
+   */
+  greenLinkAbove(f) {
+    const link = this.s.stack?.[0];
+    const root = f?.kind === "batch" && !f.bisect;
+    return root && link?.status === "green" && link.baseSha === f.candidateSha ? link : null;
+  }
+
+  /**
+   * Candidate in flight `f` failed on infrastructure (infraPath: classifyRed said infra, not its
+   * PRs, or no verdict came in time) and `link`, the first link above it, is green: `link` holds
+   * every PR of `f` and ran green with all its required checks on the same tip, so it becomes the
+   * candidate in flight with the PRs of `f` and lands as one batch, without the retry run (which
+   * is abandoned: its runs are cancelled by the next tick). Only an infrastructure red: a green
+   * link above a red that blames PRs never lands them (onRed names it as a flake signal).
+   */
+  landOverInfra(f, link, why) {
+    const [, ...rest] = this.s.stack;
+    this.abandonCandidate(f, `${link.batchId} above it is green, it lands with it`);
+    this.s.inFlight = {
+      batchId: link.batchId,
+      kind: "batch",
+      candidateRef: link.candidateRef,
+      candidateSha: link.candidateSha,
+      baseSha: f.baseSha,
+      treeSha: link.treeSha,
+      prs: [...f.prs, ...link.prs],
+      stage: "testing",
+      startedAt: link.startedAt,
+      attempts: 0,
+      bisect: null,
+      ...(f.lane && f.lane === link.lane ? { lane: f.lane } : {}),
+      // the chain below f, when f was itself a promoted link: link names the same tip
+      ...(f.stackBase ? { stackBase: f.stackBase, chainPrs: f.chainPrs } : {}),
+    };
+    if (rest.length) this.s.stack = rest;
+    else delete this.s.stack;
+    this.promoted = true;
+    this.note(
+      `${f.batchId} failed on infrastructure (${why}) and ${link.batchId} above it is green: ` +
+        `${link.batchId} lands with ${formatPrs(f.prs)}, not retried`
+    );
+  }
+
+  /**
+   * Links `from` and above leave the chain; a link still testing, or red (it turns red at its first
+   * failed job while others may still run), is abandoned (decision 14: its runs are cancelled by
+   * the next tick; cancelling a finished run is a no-op).
+   */
   abandonStack(why, from) {
     const stack = this.s.stack;
     for (const link of stack.slice(from)) {
-      if (link.status === "testing") this.abandonCandidate(link, why);
+      if (link.status === "testing" || link.status === "red") this.abandonCandidate(link, why);
       else this.note(`${link.batchId} leaves the chain: ${why}`);
     }
     const kept = stack.slice(0, from);
@@ -4796,21 +5052,43 @@ class Tick {
    * by the upper one (report 5.2).
    */
   async extendStack(queue) {
+    // A partial snapshot (leanSnapshot) lists only the PRs of the chain: nothing to stack.
+    if (queue.partial) return;
     for (let i = 1; i < MAX_STACK_DEPTH; i++) {
       if (!(await this.extendStackOnce(queue))) return;
     }
   }
 
-  /** One more link on the chain (extendStack); true when one was composed and stored. */
-  async extendStackOnce(queue) {
+  /**
+   * Whether this tick may compose a link above the candidate in flight (extendStackOnce), queue
+   * aside: a root batch under test (no bisection, no base check, no round, not a base repair, not
+   * a link promoted red this tick), and fewer links than config.parallel.stacked allows, none of
+   * them red (nothing is stacked on a red link).
+   */
+  chainCanGrow() {
     const k = this.stackDepth();
     const f = this.s.inFlight;
-    if (k < 2 || !f || this.s.round || f.kind !== "batch" || f.bisect) return false;
-    if (f.stage !== "testing" || f.lane === "base-repair") return false;
+    if (k < 2 || !f || this.s.paused || this.s.round || f.kind !== "batch" || f.bisect)
+      return false;
+    if (f.stage !== "testing" || f.lane === "base-repair" || this.promotedRed) return false;
     const stack = this.s.stack ?? [];
-    if (stack.length >= k - 1) return false;
+    return stack.length < k - 1 && !stack.some((link) => link.status === "red");
+  }
+
+  /**
+   * One more link on the chain (extendStack); true when one was composed and stored. The chain
+   * rolls on: a link stacked on a promoted link names the tip the chain started from (the
+   * promoted link's stackBase), as every merge commit below it does, so the landing check walks
+   * one chain naming one tip. At most MAX_STACK_DEPTH x batch.maxSize PRs from that tip (the walk
+   * a chain of MAX_STACK_DEPTH full links makes): past it the chain is not extended, and the next
+   * root batch starts a new one on the landed tip.
+   */
+  async extendStackOnce(queue) {
+    if (!this.chainCanGrow()) return false;
+    const f = this.s.inFlight;
+    const stack = this.s.stack ?? [];
     const top = stack.at(-1) ?? f;
-    const chainPrs = [...f.prs, ...stack.flatMap((link) => link.prs)];
+    const chainPrs = [...(f.chainPrs ?? []), ...f.prs, ...stack.flatMap((link) => link.prs)];
     const taken = new Set([...chainPrs.map((pr) => pr.n), ...(f.stackRedPrs ?? [])]);
     const candidates = queue.candidates.filter(
       (c) => !taken.has(c.pr.number) && !this.touched.has(c.pr.number) && !this.stoppedRepair(c.pr)
@@ -4818,7 +5096,15 @@ class Tick {
     if (!candidates.length) return false;
     const picked = this.nextLink(candidates, { ...queue.ctx, state: this.s, now: this.now() });
     if (!picked) return false;
-    const compareSha = f.baseSha;
+    const compareSha = f.stackBase ?? f.baseSha;
+    const limit = MAX_STACK_DEPTH * this.config.batch.maxSize;
+    if (chainPrs.length + picked.prs.length > limit) {
+      this.note(
+        `chain not extended: ${chainPrs.length} PR(s) from ${head12(compareSha)} already, ` +
+          `${picked.prs.length} more would pass ${limit}; the next chain starts on the landed tip`
+      );
+      return false;
+    }
     const flight = await this.composeAndPush(picked.prs, null, {
       onto: { sha: top.candidateSha, refs: [top.candidateRef] },
       lane: picked.lane,
@@ -5016,7 +5302,16 @@ class Tick {
     if (!probe && !link) this.s.inFlight = flight;
     for (const { n, head } of included) {
       const parked = this.s.parked?.[String(n)];
-      if (parked?.head === head) parked.retried = true;
+      if (parked?.head !== head) continue;
+      if (parked.reason === eligibilityModule.PROTECTED_LANDING_PARK_REASON) {
+        // Admitted only with protectedApprovalLabel valid on this head (parkedReason): the park
+        // is lifted, not spent. A refusal at this landing parks the PR again.
+        delete this.s.parked[String(n)];
+        if (!Object.keys(this.s.parked).length) delete this.s.parked;
+        if (!this.dryRun && !this.shadow) {
+          await this.voice.removeLabel(n, this.config.parkedLabel);
+        }
+      } else parked.retried = true;
     }
     if (!reused) this.s.counters.ciRuns += 1;
     const excluded = [
@@ -5765,11 +6060,14 @@ class Tick {
   leanSnapshot() {
     const f = this.s.inFlight;
     if (this.config.inFlightSnapshot !== "batch" || !f) return null;
-    // A chain of stacked candidates (config.parallel.stacked) composes its next link while a
-    // candidate is in flight (extendStack), out of the labeled PRs no link holds: read them all.
-    if (this.stackDepth() > 1) return null;
+    // A chain of stacked candidates (config.parallel.stacked) composes its next link out of the
+    // labeled PRs no link holds (extendStack): the tick that promoted a candidate of the chain
+    // reads them all when it can grow the chain. Any other tick reads the PRs of the chain, and
+    // the PRs that are in no link wait for the next promotion or landing, as with one candidate.
+    if (this.promoted && this.chainCanGrow()) return null;
     return new Set([
       ...prNumbers(f.prs ?? []),
+      ...(this.s.stack ?? []).flatMap((link) => prNumbers(link.prs)),
       ...(this.suspectRequest?.prs ?? []).map((pr) => pr.n),
     ]);
   }

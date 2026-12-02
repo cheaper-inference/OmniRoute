@@ -206,10 +206,12 @@ parsed or cached.
 
 ### Pinned public key + rotation
 
-The verifying public key is pinned in `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`), an array so a new key can be prepended ahead of a
-rotation while old cached feeds signed with a previous key remain valid until
-re-synced.
+The verifying public keys are pinned in `src/lib/radar/pinnedKeys.ts`
+(`PINNED_FEED_PUBLIC_KEYS`). The key that signs today comes first, and an offline reserve key
+is already pinned after it, so a rotation does not wait for a client release. A feed verifies when
+any pinned key accepts its signature. On rotation, the new signing key moves to the front and the
+old one stays until every cached feed has been re-signed. `RADAR_FEED_PUBKEY` replaces the whole
+array, so a fork does not inherit the reserve key.
 
 ### Fork-friendly env overrides
 

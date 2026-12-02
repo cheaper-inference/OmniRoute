@@ -117,6 +117,8 @@ const ConfigSchema = z
     dependsOn: z.boolean().optional(),
     protectedPaths: z.array(z.string().trim().min(1)).min(1).refine(unique),
     protectedSurfaceFromBase: z.boolean().optional(),
+    // optional: the landing-time protected check on the candidate's merge commits (M10-S2)
+    landingProtectedCheck: z.boolean().optional(),
     // optional: the hotfix lane and the base-repair lane, each selected by its own label;
     // maxConsecutive (optional): the most hotfix batches in a row
     lanes: z
@@ -550,7 +552,7 @@ test("acceptance mirrors the Mergify merge_conditions of .mergify.yml", () => {
     "PR Coverage Comment",
     "Impacted unit tests (TIA shadow)",
   ]);
-  assert.equal(raw.checksTimeoutMinutes, 240);
+  assert.equal(raw.checksTimeoutMinutes, 120);
 });
 
 test("aggregate gates are the two always() gate jobs of ci.yml and quality.yml", () => {

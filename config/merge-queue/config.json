@@ -39,7 +39,7 @@
     "Impacted unit tests (TIA shadow)"
   ],
   "aggregateChecks": ["Gate / CI", "Gate / Quality"],
-  "checksTimeoutMinutes": 240,
+  "checksTimeoutMinutes": 120,
   "infraRetries": 1,
   "flakyReruns": 1,
   "deterministicChecks": [
@@ -94,6 +94,7 @@
     "scripts/check/check-pr-derived-paths.mjs"
   ],
   "protectedSurfaceFromBase": true,
+  "landingProtectedCheck": false,
   "mode": "live",
   "voice": "owner",
   "snapshotConcurrency": 4,
