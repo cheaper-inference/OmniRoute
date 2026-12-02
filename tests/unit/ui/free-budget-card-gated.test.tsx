@@ -57,7 +57,9 @@ describe("FreeBudgetCard", () => {
     const segments = Array.from(el.querySelectorAll('[data-testid="bar-segment"]'));
     expect(segments).toHaveLength(1);
     expect(segments[0].getAttribute("title")).toContain("Open model");
-    expect(el.querySelector('[data-testid="budget-table"]')?.textContent).toContain("Gated model");
+    const table = el.querySelector('[data-testid="budget-table"]')?.textContent;
+    expect(table).toContain("Gated model");
+    expect(table).toContain("Open model");
     expect(fetcher).not.toHaveBeenCalled();
   });
 
