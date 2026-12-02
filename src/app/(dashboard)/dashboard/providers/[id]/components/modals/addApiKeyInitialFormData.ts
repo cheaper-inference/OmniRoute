@@ -37,6 +37,7 @@ export function createInitialAddApiKeyFormData({
     baseUrl: initialBaseUrl || defaultBaseUrl,
     cx: "",
     region: showsRegion ? defaultRegion : "",
+    vertexProjectId: "",
     awsAccessKeyId: "",
     awsSessionToken: "",
     apiRegion: "international",
