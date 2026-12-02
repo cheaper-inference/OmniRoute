@@ -1,11 +1,17 @@
-import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { promisify } from "node:util";
 import { DEFAULT_HEADROOM_PORT } from "./detect";
 
-const execFileAsync = promisify(execFile);
+/**
+ * Promisified `execFile`, injected by process.ts so this module stays free of process
+ * APIs (route-guard G-09 tracks spawn-capable modules; process.ts is the known sink).
+ */
+export type ExecFileAsync = (
+  file: string,
+  args: string[],
+  options: { timeout: number; windowsHide: boolean; env?: NodeJS.ProcessEnv }
+) => Promise<{ stdout: string }>;
 const HEADROOM_COMMANDS = new Set(["headroom", "headroom.exe", "headroom-ai"]);
 const PYTHON_COMMAND = /^python(?:\d+(?:\.\d+)?)?(?:\.exe)?$/i;
 
@@ -34,7 +40,7 @@ function listenPort(args: string[]): number | null {
   return Number.isInteger(port) && port > 0 && port <= 65535 ? port : null;
 }
 
-async function commandLine(pid: number): Promise<string> {
+async function commandLine(pid: number, execFileAsync: ExecFileAsync): Promise<string> {
   const platform = os.platform();
   if (platform === "linux") return readFile(`/proc/${pid}/cmdline`, "utf8");
   const options = { timeout: 1000, windowsHide: true };
@@ -68,11 +74,12 @@ function splitCommandLine(command: string): string[] {
 }
 
 export async function readProxyIdentity(
-  pid: number
+  pid: number,
+  execFileAsync: ExecFileAsync
 ): Promise<{ command: string; port: number } | null> {
   if (!Number.isSafeInteger(pid) || pid <= 1 || pid === process.pid) return null;
   try {
-    const command = await commandLine(pid);
+    const command = await commandLine(pid, execFileAsync);
     const args = proxyArguments(splitCommandLine(command));
     const port = args && listenPort(args);
     return port ? { command, port } : null;
