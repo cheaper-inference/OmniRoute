@@ -9,17 +9,17 @@ inventory (SBOM) and CVE scanning, all OSS, plugged into release workflows.
 **Advisory-first** posture — they report now, promote to blocking after the 1st
 green release.
 
-| Gate                         | Tool                                                             | Where                                        | Blocks?                  | Output                                                      |
-| ---------------------------- | ---------------------------------------------------------------- | -------------------------------------------- | ------------------------ | ----------------------------------------------------------- |
-| SLSA provenance (npm)        | `npm --provenance` (OIDC)                                        | `npm-publish.yml`                            | only if publish fails    | badge npmjs / `npm audit signatures`                        |
-| SBOM npm                     | `@cyclonedx/cyclonedx-npm`                                       | `npm-publish.yml`                            | only if generation fails | Release asset + artifact                                    |
-| SBOM image                   | `anchore/sbom-action` (syft)                                     | `docker-publish.yml` (merge)                 | advisory                 | CycloneDX artifact                                          |
-| SBOM image attestation       | BuildKit via `docker/build-push-action` (`sbom: true`)           | `docker-publish.yml` (build, all 4 variants) | only if build fails      | SPDX SBOM attached to the image index in the registry       |
-| Provenance image attestation | BuildKit via `docker/build-push-action` (`provenance: mode=max`) | `docker-publish.yml` (build, all 4 variants) | only if build fails      | SLSA provenance attached to the image index in the registry |
-| Trivy CVE (SARIF)            | `aquasecurity/trivy-action`                                      | `docker-publish.yml` (merge)                 | advisory                 | SARIF (HIGH+CRITICAL) → Security tab                        |
-| Trivy CRITICAL gate          | `aquasecurity/trivy-action`                                      | `docker-publish.yml` (merge)                 | **blocking**             | `exit-code: '1'` on fixable CRITICAL                        |
-| osv vulnCount                | `osv-scanner` (`check:vuln-ratchet --ratchet`)                   | `ci.yml` (`quality-extended`)                | **blocking**             | ratchets `metrics.vulnCount` (direction:down)               |
-| OpenSSF Scorecard            | `ossf/scorecard-action`                                          | `scorecard.yml` (cron)                       | advisory                 | SARIF → Security + badge                                    |
+| Gate                         | Tool                                                                               | Where                                        | Blocks?                  | Output                                                      |
+| ---------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------ | ----------------------------------------------------------- |
+| SLSA provenance (npm)        | `npm --provenance` (OIDC)                                                          | `npm-publish.yml`                            | only if publish fails    | badge npmjs / `npm audit signatures`                        |
+| SBOM npm                     | `@cyclonedx/cyclonedx-npm`                                                         | `npm-publish.yml`                            | only if generation fails | Release asset + artifact                                    |
+| SBOM image                   | `anchore/sbom-action` (syft)                                                       | `docker-publish.yml` (merge)                 | advisory                 | CycloneDX artifact                                          |
+| SBOM image attestation       | BuildKit via `docker/build-push-action` (`sbom: generator=…`, pinned syft scanner) | `docker-publish.yml` (build, all 4 variants) | only if build fails      | SPDX SBOM attached to the image index in the registry       |
+| Provenance image attestation | BuildKit via `docker/build-push-action` (`provenance: mode=max`)                   | `docker-publish.yml` (build, all 4 variants) | only if build fails      | SLSA provenance attached to the image index in the registry |
+| Trivy CVE (SARIF)            | `aquasecurity/trivy-action`                                                        | `docker-publish.yml` (merge)                 | advisory                 | SARIF (HIGH+CRITICAL) → Security tab                        |
+| Trivy CRITICAL gate          | `aquasecurity/trivy-action`                                                        | `docker-publish.yml` (merge)                 | **blocking**             | `exit-code: '1'` on fixable CRITICAL                        |
+| osv vulnCount                | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                     | `ci.yml` (`quality-extended`)                | **blocking**             | ratchets `metrics.vulnCount` (direction:down)               |
+| OpenSSF Scorecard            | `ossf/scorecard-action`                                                            | `scorecard.yml` (cron)                       | advisory                 | SARIF → Security + badge                                    |
 
 Both `audit:deps` and `check:vuln-ratchet` skip the advisories covered by a reviewed, expiring entry in `config/quality/dependency-audit-exceptions.json` (dev-only paths, listed and non-critical advisories only). See `docs/architecture/QUALITY_GATES.md` → "Dependency advisory exceptions".
 
@@ -30,6 +30,10 @@ without blocking; the _CRITICAL gate_ step (`severity: CRITICAL`, `ignore-unfixe
 prevents blocking the release for a base-image CVE without an upstream patch.
 
 ## Verifying image attestations
+
+The attested SPDX SBOM covers the final image stage, which is the BuildKit default.
+The `merge` job still uses `anchore/sbom-action` to publish a complementary CycloneDX SBOM
+as a workflow run artifact for versions other than `main`.
 
 Replace `<version>` with a published version that includes attestations and run these commands.
 

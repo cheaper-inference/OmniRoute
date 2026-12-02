@@ -25,8 +25,18 @@ test("all four image builds attach SBOM and max provenance and still push by dig
     ]
   );
 
+  const sbomGenerator = builds[0].with.sbom;
   for (const { id, with: inputs } of builds) {
-    assert.equal(inputs.sbom, true, `${id} must enable SBOM attestations`);
+    assert.match(
+      inputs.sbom,
+      /^generator=docker\/buildkit-syft-scanner:\d+\.\d+\.\d+@sha256:[0-9a-f]{64}$/,
+      `${id} must use a versioned Syft SBOM generator pinned by digest`
+    );
+    assert.equal(
+      inputs.sbom,
+      sbomGenerator,
+      `${id} must use the same SBOM generator as ${builds[0].id}`
+    );
     assert.equal(inputs.provenance, "mode=max", `${id} must enable max provenance`);
     assert.match(inputs.outputs, /(?:^|,)push-by-digest=true(?:,|$)/, id);
   }
