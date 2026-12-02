@@ -2,7 +2,76 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b175",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.55/b175-e7ab1e6f57b3",
+    "candidateSha": "e7ab1e6f57b305c8be2a0fc4a0c0308c7d6a103a",
+    "baseSha": "351714dd94723e0c9d278fe81ec844d8e7075ef7",
+    "treeSha": "ab9b29235a19c12a1f4102e07ffc9a6758368b3c",
+    "prs": [
+      {
+        "n": 21952,
+        "head": "f8830eefeb52cda6b73d634bddea78f5d2aa2d31",
+        "title": "feat(radar): pin a reserve feed signing key",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-02T15:58:38Z"
+      },
+      {
+        "n": 21946,
+        "head": "da0bfc18354fe53c517c8fe4f8dd9e8f6ca7b701",
+        "title": "fix(onboarding): keep new avoid-rated keyless providers out of one-click setup",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-02T15:58:45Z"
+      },
+      {
+        "n": 21956,
+        "head": "5f6fe7318c0b502d3ba09aedc6287627a6f153fa",
+        "title": "fix(build): judge native SQLite from the whole install-upgrade boot",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-02T15:59:10Z"
+      },
+      {
+        "n": 21809,
+        "head": "ba15816b09786bb1967f2e8c2b8dc7c5168dc3c8",
+        "title": "test(cli): hold the closed-port waitForServer probe port for the whole test",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-02T16:02:17Z"
+      },
+      {
+        "n": 21426,
+        "head": "a4e8ec3827646277a8975ed388745b67c638d77d",
+        "title": "fix(sse): add the remaining sourced recurring quotas for existing providers",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-02T16:02:22Z"
+      },
+      {
+        "n": 21432,
+        "head": "36fb820aa107a921c84f08d5a0a323356a280d20",
+        "title": "fix(sse): drop signup credits the providers no longer publish",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-02T16:03:37Z"
+      },
+      {
+        "n": 21435,
+        "head": "082fbe1f49721ec03bad8e486a2f7731dca3d638",
+        "title": "fix(sse): align existing providers with their current free quotas and model lists",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-02T16:04:22Z"
+      },
+      {
+        "n": 21785,
+        "head": "b286359c0298500825a920ebe3951a6ed6ee2844",
+        "title": "fix(ci): build the test impact map outside the secret-scanned config/ tree",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-02T16:06:14Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-02T16:10:18.269Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "351714dd94723e0c9d278fe81ec844d8e7075ef7",
@@ -97,8 +166,8 @@
     }
   },
   "counters": {
-    "batchSeq": 174,
-    "ciRuns": 181,
+    "batchSeq": 175,
+    "ciRuns": 182,
     "landedPrs": 278,
     "landedBatches": 101,
     "redBatches": 37,
@@ -106,16 +175,6 @@
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-11-30T06:31:33.455Z",
-      "type": "checks-green",
-      "batchId": "b121",
-      "prs": [
-        21061
-      ],
-      "sha": "fe00809df8bacd12c0fec56638c3327534e05603",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46366913270"
-    },
     {
       "at": "2026-11-30T06:31:48.797Z",
       "type": "land-blessed",
@@ -3255,8 +3314,38 @@
       ],
       "sha": "351714dd94723e0c9d278fe81ec844d8e7075ef7",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46919931909"
+    },
+    {
+      "at": "2026-12-02T16:10:22.586Z",
+      "type": "batch-started",
+      "batchId": "b175",
+      "prs": [
+        21952,
+        21946,
+        21956,
+        21809,
+        21426,
+        21432,
+        21435,
+        21785
+      ],
+      "sha": "e7ab1e6f57b305c8be2a0fc4a0c0308c7d6a103a",
+      "detail": "8 PR(s) on 351714dd9472; window 10",
+      "labeledAt": {
+        "21426": "2026-12-02T16:02:22Z",
+        "21432": "2026-12-02T16:03:37Z",
+        "21435": "2026-12-02T16:04:22Z",
+        "21785": "2026-12-02T16:06:14Z",
+        "21809": "2026-12-02T16:02:17Z",
+        "21946": "2026-12-02T15:58:45Z",
+        "21952": "2026-12-02T15:58:38Z",
+        "21956": "2026-12-02T15:59:10Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46922892125"
     }
   ],
-  "updatedAt": "2026-12-02T15:54:32.580Z",
+  "updatedAt": "2026-12-02T16:10:26.172Z",
   "batchWindow": 10
 }
