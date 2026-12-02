@@ -111,8 +111,8 @@ test("public/announcements/v3.json mirrors the v2 ids and activation state, free
 });
 
 test("the announcement severity flag is registered off and the readers share one clock hook", async () => {
-  const flags = await import("../../src/shared/constants/featureFlagDefinitionsExtras.ts");
-  const flag = flags.EXTRA_FEATURE_FLAG_DEFINITIONS.find(
+  const flags = await import("../../src/shared/constants/featureFlagDefinitions.ts");
+  const flag = flags.FEATURE_FLAG_DEFINITIONS.find(
     (entry: { key: string }) => entry.key === "ANNOUNCEMENT_SEVERITY_ENABLED"
   );
   assert.equal(flag?.defaultValue, "false");
