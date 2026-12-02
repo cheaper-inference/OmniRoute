@@ -38,8 +38,8 @@ export interface PromotionsSyncDeps {
 }
 
 type FetchedPromotions =
-  | { ok: true; payload: string; signature: string; parsed: ParsedPromotions }
-  | { ok: false; result: PromotionsSyncStatus };
+  | { failure: PromotionsSyncStatus; data?: undefined }
+  | { failure?: undefined; data: { payload: string; signature: string; parsed: ParsedPromotions } };
 
 type ParsedPromotions = NonNullable<ReturnType<typeof parseRadarPromotionsFeed>>;
 
@@ -72,27 +72,25 @@ async function fetchSignedPromotions(
   });
   if (!response.ok) {
     return {
-      ok: false,
-      result: {
+      failure: {
         status: "error",
         reason: `Promotions feed request failed with status ${response.status}`,
       },
     };
   }
   if (response.headers.get("x-omniroute-feed-tier") !== "live") {
-    return { ok: false, result: { status: "wrong_tier" } };
+    return { failure: { status: "wrong_tier" } };
   }
 
   const bytes = await readBoundedBytes(response);
-  if (!bytes) return { ok: false, result: { status: "too_large" } };
+  if (!bytes) return { failure: { status: "too_large" } };
 
   const signature = response.headers.get("x-omniroute-feed-signature") ?? "";
-  if (!verifyFeedBytes(bytes, signature))
-    return { ok: false, result: { status: "invalid_signature" } };
+  if (!verifyFeedBytes(bytes, signature)) return { failure: { status: "invalid_signature" } };
 
   const decoded = decodePromotions(bytes);
-  if (!decoded) return { ok: false, result: { status: "invalid_schema" } };
-  return { ok: true, signature, ...decoded };
+  if (!decoded) return { failure: { status: "invalid_schema" } };
+  return { data: { signature, ...decoded } };
 }
 
 function resolveSyncDeps(deps: PromotionsSyncDeps): Required<PromotionsSyncDeps> {
@@ -125,13 +123,14 @@ export async function syncRadarPromotions(
     if (blocked) return blocked;
 
     const fetched = await fetchSignedPromotions(fetchFeed);
-    if (!fetched.ok) return fetched.result;
+    if (fetched.failure) return fetched.failure;
+    const { payload, signature, parsed } = fetched.data;
 
     // The download may have overlapped an opt-out or another sync.
     const blockedAfter = syncBlocker(getFlag, getSettings);
     if (blockedAfter) return blockedAfter;
 
-    const { version } = fetched.parsed.feed;
+    const { version } = parsed.feed;
     const existing = getCache();
     const comparison = existing ? compareVersions(version, existing.version) : 1;
     if (comparison < 0) return { status: "stale" };
@@ -142,7 +141,7 @@ export async function syncRadarPromotions(
       return { status: "stale" };
     }
 
-    setCache({ version, payload: fetched.payload, signature: fetched.signature, fetchedAt });
+    setCache({ version, payload, signature, fetchedAt });
     return { status: "updated", version };
   } catch (error: unknown) {
     const reason = (sanitizeErrorMessage(error) || "Radar promotions sync failed").replace(
