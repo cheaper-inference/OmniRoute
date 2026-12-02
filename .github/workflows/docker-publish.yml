@@ -7,6 +7,9 @@ on:
       - "release/v*"
     tags:
       - "v*"
+      # Hotfix line (hotfix/v3.8.54): a hotfix tag push must not publish on its own; the
+      # image goes out through workflow_dispatch with the owner's approval.
+      - "!v*-hotfix.*"
     paths-ignore:
       - ".github/workflows/**"
   # Use 'released' instead of 'published' so editing/re-publishing old releases

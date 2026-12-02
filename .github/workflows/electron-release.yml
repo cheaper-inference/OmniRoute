@@ -4,6 +4,9 @@ on:
   push:
     tags:
       - "v*"
+      # Hotfix line (hotfix/v3.8.54): no desktop release for a hotfix tag. This job creates a
+      # published GitHub Release, whose `released` event would start npm-publish in auto mode.
+      - "!v*-hotfix.*"
   # A dispatch builds the ref it is dispatched ON (`gh workflow run … --ref v3.8.50` rebuilds
   # that tag; `--ref main` builds the repaired line). The ref is deliberately NOT an input:
   # CodeQL flags an input-controlled checkout next to a dependency cache on the default branch as

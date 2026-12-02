@@ -261,6 +261,10 @@ jobs:
 
       - name: Validate npm package artifact
         if: steps.resolve.outputs.skip != 'true'
+        env:
+          # Hotfix line (hotfix/v3.8.54): the release commit is not on main, so the #10427
+          # provenance guard checks ancestry against the hotfix tag instead of origin/main.
+          OMNIROUTE_RELEASE_REF: refs/tags/v${{ steps.resolve.outputs.version }}
         run: npm run check:pack-artifact
 
       - name: Generate CycloneDX SBOM (npm)
