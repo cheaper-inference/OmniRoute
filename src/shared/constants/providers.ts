@@ -305,6 +305,8 @@ const EXPLICIT_OPTIONAL_APIKEY_PROVIDER_IDS = new Set([
   "huggingchat",
   "gitlawb",
   "gitlawb-gmi",
+  "vertex",
+  "vertex-partner",
 ]);
 
 export function providerAllowsOptionalApiKey(providerId: unknown): boolean {

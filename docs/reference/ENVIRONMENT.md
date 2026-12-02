@@ -1413,6 +1413,17 @@ exclusively. OmniRoute rewrites requests so those relays accept them. If you onl
 Claude Code CLI, or you are not sure what these relays are, keep this disabled and add a regular
 Anthropic-compatible provider instead.
 
+### Vertex AI Application Default Credentials
+
+These optional variables are read by `open-sse/executors/vertexAuth.ts` when a Vertex connection
+uses the OmniRoute server's Application Default Credentials.
+
+- `OMNIROUTE_VERTEX_ADC` must be `true` (or `1`) before any connection may use ADC. It is off by default because ADC lends the OmniRoute host's own Google Cloud identity to dashboard connections.
+- `GOOGLE_APPLICATION_CREDENTIALS` points to a service account or authorized user JSON file.
+- `CLOUDSDK_CONFIG` overrides the directory of the local gcloud ADC file.
+- `GOOGLE_CLOUD_PROJECT` supplies the Vertex resource project when the connection omits it.
+- `GCLOUD_PROJECT` supplies the project when both the connection and `GOOGLE_CLOUD_PROJECT` omit it.
+
 ---
 
 ## 21. Proxy Health
