@@ -3,77 +3,90 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b162",
+    "batchId": "b163",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b162-3cd866b79ed4",
-    "candidateSha": "3cd866b79ed4ee3998951eb483e3c9c28e6de8c1",
-    "baseSha": "aa589a20d068475bfee2b85ace9b2856aa673261",
-    "treeSha": "5a8d725c051a9e73be7e9a896b96fc22f2a54761",
+    "candidateRef": "omni-queue/release-v3.8.55/b163-c2129906c416",
+    "candidateSha": "c2129906c416ca2f20ef0f171caa441ed649733d",
+    "baseSha": "3cd866b79ed4ee3998951eb483e3c9c28e6de8c1",
+    "treeSha": "1489b2a005a38067cdf753ca4f73a0c71b634937",
     "prs": [
       {
-        "n": 21891,
-        "head": "f0432d9737fa5266926651f9b339fd2b2ce12f40",
-        "title": "fix(ci): prepare the pinned Bun before the doc-pinned and nightly compat unit runs",
+        "n": 21828,
+        "head": "0dec6dd92b0ef214900b0b4e5ca368398a3be744",
+        "title": "fix(sse): estimate input tokens from the prompt content, not the request envelope (KEA-9197)",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T08:04:36Z"
+        "labeledAt": "2026-12-02T08:06:15Z"
       },
       {
-        "n": 21832,
-        "head": "7af4c365ef1ec5fde8415dae9be69e45bad49344",
-        "title": "fix(ci): bound the shard coverage merge from inside its shell and fit its heap to the runner",
+        "n": 21909,
+        "head": "0c03c7c4348716d870b210f70f3d556b88687884",
+        "title": "fix(dashboard): render the console status separators in the muted text colour (KEA-9722)",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T08:04:59Z"
+        "labeledAt": "2026-12-02T08:06:25Z"
       },
       {
-        "n": 21827,
-        "head": "c27f6eaff970b8eb5db66a2e0773e9ba8e8091d2",
-        "title": "test(cli): bound the serve port preflight test and drop its load-time lsof spawn",
+        "n": 21915,
+        "head": "3bc806224419c26d17e53f4259f6537883d2f3d9",
+        "title": "fix(dashboard): put the Thinking budget card title on the 16px heading step",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T08:05:11Z"
+        "labeledAt": "2026-12-02T08:06:36Z"
       },
       {
-        "n": 21758,
-        "head": "69f31e779b7397f6c1d894bc4473c980d3ac179f",
-        "title": "build: block npm lifecycle scripts by default and gate releases on the packed tarball",
+        "n": 21920,
+        "head": "84e2ba7d7287a85b2bcec35e9d34b617538fad86",
+        "title": "fix(authz): keep the passkey binding when the dashboard session is refreshed",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T08:05:21Z"
+        "labeledAt": "2026-12-02T08:06:49Z"
       },
       {
-        "n": 21888,
-        "head": "f01bd78ac1b2b8804ea4042ec3f3d1d0cc442bfd",
-        "title": "fix(routing): resolve bare hyphenated Claude ids to the one active dotted server",
+        "n": 21923,
+        "head": "ff6f3c5ddf85ea05125f8a5cf70bd70050521f0a",
+        "title": "fix(circuit-breaker): evict a batch at the registry cap instead of one slot",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T08:05:32Z"
+        "labeledAt": "2026-12-02T08:07:01Z"
       },
       {
-        "n": 21890,
-        "head": "227182b7814fde12b8a1626a2b68b86f697cb6b2",
-        "title": "fix(api): keep Cheaper Inference batch-only models out of chat routing",
+        "n": 21818,
+        "head": "d6df2cb1feda16524154083d70cb91799f363635",
+        "title": "fix(api): answer 400 when a database trigger reserves the imported API key ID",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T08:05:44Z"
+        "labeledAt": "2026-12-02T08:07:11Z"
       },
       {
-        "n": 21887,
-        "head": "7f189f806ca0b2d14fe44b060bc403592d60c712",
-        "title": "test(sse): guard native Claude streaming usage and pricing through Cheaper Inference (KEA-9953)",
+        "n": 21826,
+        "head": "fb7a61e8268417a2f182acb7dc2703e27437dd03",
+        "title": "fix(sse): redact system API key secrets in error messages",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T08:05:54Z"
+        "labeledAt": "2026-12-02T08:07:22Z"
       },
       {
-        "n": 21906,
-        "head": "13d889fe1e7c556171a538cd76fc7c99da65fa0b",
-        "title": "feat(routing): serve plain auto from Claude Code with the Claude Sonnet family",
+        "n": 21857,
+        "head": "5c25620d9320a3d9fd2dcaadb12ebd9b12e733b2",
+        "title": "fix(db): refuse to reopen the database while a backup restore swaps the file",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T08:06:04Z"
+        "labeledAt": "2026-12-02T08:07:33Z"
+      },
+      {
+        "n": 21814,
+        "head": "c823fdc4f8c7871adb3fecbde1db55ca792b4948",
+        "title": "fix(mitm): check the system-trust guard before installCert touches the store",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-02T08:07:42Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-02T08:06:54.089Z",
+    "stage": "testing",
+    "startedAt": "2026-12-02T08:28:56.041Z",
     "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "3cd866b79ed4ee3998951eb483e3c9c28e6de8c1",
+      "ref": "omni-queue/release-v3.8.55/b162-3cd866b79ed4",
+      "status": "green",
+      "startedAt": "2026-12-02T08:06:54.089Z",
+      "signatures": []
+    },
     {
       "baseSha": "aa589a20d068475bfee2b85ace9b2856aa673261",
       "ref": "omni-queue/release-v3.8.55/b161-aa589a20d068",
@@ -136,13 +149,6 @@
       "status": "green",
       "startedAt": "2026-11-30T13:19:47.637Z",
       "signatures": []
-    },
-    {
-      "baseSha": "6c33de0907c196a00c360e3c7a4ba07f0e27ef89",
-      "ref": "omni-queue/release-v3.8.55/b150-6c33de0907c1",
-      "status": "green",
-      "startedAt": "2026-11-30T12:54:05.343Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -167,68 +173,15 @@
     }
   },
   "counters": {
-    "batchSeq": 162,
-    "ciRuns": 169,
-    "landedPrs": 232,
-    "landedBatches": 90,
+    "batchSeq": 163,
+    "ciRuns": 170,
+    "landedPrs": 240,
+    "landedBatches": 91,
     "redBatches": 34,
     "bisections": 10,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-11-30T00:14:06.375Z",
-      "type": "batch-started",
-      "batchId": "b109",
-      "prs": [
-        21494,
-        20960,
-        20830,
-        20685,
-        21042
-      ],
-      "sha": "458c9b1f5fac743b2115738f3b3013ce263d9cc7",
-      "detail": "5 PR(s) on b93dc7418306; window 5; hotfix lane held: 2 lane batches in a row (lanes.maxConsecutive 2)",
-      "labeledAt": {
-        "20685": "2026-11-28T19:07:36Z",
-        "20830": "2026-11-28T19:07:16Z",
-        "20960": "2026-11-28T18:31:42Z",
-        "21042": "2026-11-28T19:50:35Z",
-        "21494": "2026-11-28T18:25:58Z"
-      },
-      "kind": "root",
-      "window": 5,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46327007352"
-    },
-    {
-      "at": "2026-11-30T00:33:44.938Z",
-      "type": "checks-green",
-      "batchId": "b109",
-      "prs": [
-        21494,
-        20960,
-        20830,
-        20685,
-        21042
-      ],
-      "sha": "458c9b1f5fac743b2115738f3b3013ce263d9cc7",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46329599036"
-    },
-    {
-      "at": "2026-11-30T00:34:06.727Z",
-      "type": "land-blessed",
-      "batchId": "b109",
-      "prs": [
-        21494,
-        20960,
-        20830,
-        20685,
-        21042
-      ],
-      "sha": "458c9b1f5fac743b2115738f3b3013ce263d9cc7",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46329599036"
-    },
     {
       "at": "2026-11-30T00:34:10.131Z",
       "type": "landed",
@@ -3318,12 +3271,75 @@
       ],
       "sha": "3cd866b79ed4ee3998951eb483e3c9c28e6de8c1",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46841320364"
+    },
+    {
+      "at": "2026-12-02T08:27:43.340Z",
+      "type": "land-blessed",
+      "batchId": "b162",
+      "prs": [
+        21891,
+        21832,
+        21827,
+        21758,
+        21888,
+        21890,
+        21887,
+        21906
+      ],
+      "sha": "3cd866b79ed4ee3998951eb483e3c9c28e6de8c1",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46841320364"
+    },
+    {
+      "at": "2026-12-02T08:27:47.284Z",
+      "type": "landed",
+      "batchId": "b162",
+      "prs": [
+        21891,
+        21832,
+        21827,
+        21758,
+        21888,
+        21890,
+        21887,
+        21906
+      ],
+      "sha": "3cd866b79ed4ee3998951eb483e3c9c28e6de8c1",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46841320364"
+    },
+    {
+      "at": "2026-12-02T08:28:59.804Z",
+      "type": "batch-started",
+      "batchId": "b163",
+      "prs": [
+        21828,
+        21909,
+        21915,
+        21920,
+        21923,
+        21818,
+        21826,
+        21857,
+        21814
+      ],
+      "sha": "c2129906c416ca2f20ef0f171caa441ed649733d",
+      "detail": "9 PR(s) on 3cd866b79ed4; window 9",
+      "labeledAt": {
+        "21814": "2026-12-02T08:07:42Z",
+        "21818": "2026-12-02T08:07:11Z",
+        "21826": "2026-12-02T08:07:22Z",
+        "21828": "2026-12-02T08:06:15Z",
+        "21857": "2026-12-02T08:07:33Z",
+        "21909": "2026-12-02T08:06:25Z",
+        "21915": "2026-12-02T08:06:36Z",
+        "21920": "2026-12-02T08:06:49Z",
+        "21923": "2026-12-02T08:07:01Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46841320364"
     }
   ],
-  "updatedAt": "2026-12-02T08:27:38.530Z",
-  "batchWindow": 8,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-02T08:27:38.529Z"
-  }
+  "updatedAt": "2026-12-02T08:29:01.767Z",
+  "batchWindow": 9
 }
