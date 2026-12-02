@@ -729,6 +729,11 @@ export function __getCircuitRegistrySizeForTests(): number {
   return registry.size;
 }
 
+/** Test-only: whether a breaker is registered, without creating one. */
+export function __hasCircuitBreakerForTests(name: string): boolean {
+  return registry.has(name);
+}
+
 const _registrySweep = setInterval(() => {
   const now = Date.now();
   for (const [name, breaker] of registry) {
