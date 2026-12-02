@@ -866,14 +866,23 @@ export function createFakeModules(world) {
   };
 
   function mergeComposition(base, candidateSha) {
-    const composition = world.compositions.get(candidateSha);
+    // Every composition between the old tip and the candidate lands, as a fast-forward makes
+    // every PR head of the chain reachable (two links of a stack landed at once, landOverInfra).
+    const tip = gh.branches.get(base);
+    const prs = [];
+    for (let sha = candidateSha; sha && sha !== tip;) {
+      const composition = world.compositions.get(sha);
+      if (!composition) break;
+      prs.unshift(...composition.prs);
+      sha = composition.baseSha;
+    }
     gh.branches.set(base, candidateSha);
-    for (const n of composition?.prs ?? []) {
+    for (const n of prs) {
       const pull = gh.pulls.get(n);
       pull.merged = true;
       pull.state = "closed";
     }
-    return composition?.prs ?? [];
+    return prs;
   }
 
   function moveBaseOnLand(base) {
@@ -905,7 +914,8 @@ export function createFakeModules(world) {
       while (below !== expectedBaseSha) {
         const link = world.compositions.get(below);
         if (!link) return fail(links.length ? "composed on another base" : "not a composition");
-        if (links.length > 8) return fail("composed on another base");
+        // a rolling chain walks up to MAX_STACK_DEPTH x batch.maxSize PRs: a loop guard only
+        if (links.length > 64) return fail("composed on another base");
         links.unshift(link);
         below = link.baseSha;
       }
@@ -1330,14 +1340,24 @@ export function createHarness({
       const workflowRun = gh.workflowRuns.at(-1);
       let red;
       let hangs;
+      const tested = new Set();
       if (kind === "base-check") {
         red = world.brokenBases.has(sha);
         hangs = world.hangingBases.has(sha);
       } else {
         const composition = world.compositions.get(sha);
         const prs = h.prsIn(sha);
+        // A stacked link's CI tests the links below it too: their culprits fail it, down to the
+        // base tip (what landed is not re-blamed).
+        for (const n of composition.prs) tested.add(n);
+        const tip = gh.branches.get(BASE);
+        for (let s = composition.baseSha; s !== tip && world.compositions.has(s);) {
+          const below = world.compositions.get(s);
+          for (const n of below.prs) tested.add(n);
+          s = below.baseSha;
+        }
         red =
-          composition.prs.some((n) => world.culprits.has(n)) ||
+          [...tested].some((n) => world.culprits.has(n)) ||
           world.interactions.some((pair) => pair.every((n) => prs.has(n))) ||
           (world.brokenBases.has(composition.baseSha) &&
             !composition.prs.some((n) => world.repairs.has(n)));
@@ -1389,7 +1409,7 @@ export function createHarness({
           ...(headBranch ? { headBranch } : {}),
         };
       });
-      const composed = kind === "base-check" ? [] : world.compositions.get(sha).prs;
+      const composed = [...tested];
       const jobNames = [...new Set(world.culpritChecks.values())].sort((a, b) =>
         a.localeCompare(b)
       );
