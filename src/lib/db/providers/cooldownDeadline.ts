@@ -11,7 +11,7 @@ export function parseCooldownUntilMs(value: unknown): number | null {
   if (typeof value === "number") return Number.isFinite(value) ? value : null;
   const raw = String(value).trim();
   if (raw === "") return null;
-  if (/^\d+$/.test(raw)) {
+  if (/^\d+(\.\d+)?$/.test(raw)) {
     const numeric = Number(raw);
     return Number.isFinite(numeric) ? numeric : null;
   }

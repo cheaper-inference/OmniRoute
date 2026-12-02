@@ -923,12 +923,20 @@ for (const authType of ["oauth", "apikey"] as const) {
     const concurrencyMessage =
       "You've reached your concurrent request limit. Please wait for your ongoing requests to finish and try again.";
     const busyConn = await account(`mark-unavailable concurrency ${authType}`, authType);
-    await markAccountUnavailable(busyConn.id, 403, concurrencyMessage, busyConn.provider, model, null, {
-      structuredError: { type: "access_terminated_error" },
-      upstreamErrorBody: {
-        error: { type: "access_terminated_error", message: concurrencyMessage },
-      },
-    });
+    await markAccountUnavailable(
+      busyConn.id,
+      403,
+      concurrencyMessage,
+      busyConn.provider,
+      model,
+      null,
+      {
+        structuredError: { type: "access_terminated_error" },
+        upstreamErrorBody: {
+          error: { type: "access_terminated_error", message: concurrencyMessage },
+        },
+      }
+    );
     const busyState = await getProviderConnectionById(busyConn.id);
     assert.ok(busyState);
     assert.notEqual(busyState.testStatus, "banned");
@@ -960,3 +968,16 @@ for (const authType of ["oauth", "apikey"] as const) {
     assert.equal(nextBanned?.connectionId, undefined);
   });
 }
+
+test("parseCooldownUntilMs accepts decimal epoch strings as well as integers and ISO dates", async () => {
+  const { parseCooldownUntilMs } = await import("../../src/lib/db/providers/cooldownDeadline.ts");
+  assert.equal(parseCooldownUntilMs("1781696905131.0"), 1781696905131);
+  assert.equal(parseCooldownUntilMs("1781696905131.5"), 1781696905131.5);
+  assert.equal(parseCooldownUntilMs("1781696905131"), 1781696905131);
+  assert.equal(
+    parseCooldownUntilMs("2026-12-01T00:00:00.000Z"),
+    Date.parse("2026-12-01T00:00:00.000Z")
+  );
+  assert.equal(parseCooldownUntilMs(""), null);
+  assert.equal(parseCooldownUntilMs("not-a-date"), null);
+});
