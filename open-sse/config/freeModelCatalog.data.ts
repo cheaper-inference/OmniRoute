@@ -25,7 +25,7 @@ import type { FreeModelBudget } from "./freeModelCatalog.ts";
  * rewrites file timestamps on every deploy, which would report a months-old
  * catalog as "updated today". Bump this whenever the entries below change.
  */
-export const FREE_CATALOG_CURATED_AT = "2026-11-27";
+export const FREE_CATALOG_CURATED_AT = "2026-12-01";
 
 export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // evidence: api-public https://agentrouter.org/api/status (2026-11-28), the JSON the signup page reads — FAQ
@@ -50,19 +50,18 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // “$10 credits for 7 days.”
   { provider: "ai21", modelId: "jamba-large-1.7", displayName: "jamba-large-1.7", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "ai21", tos: "avoid", gates: ["new-accounts-only"] },
   { provider: "ai21", modelId: "jamba-mini-2", displayName: "jamba-mini-2", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "ai21", tos: "avoid", gates: ["new-accounts-only"] },
-  // evidence: public-page https://api.airforce/pricing/ (2026-11-23) — "Free … $0.00 /month 1 request per minute
-  // 1 000 requests per day"; api-public https://api.airforce/v1/models lists grok-3, qwen3-32b, kimi-k2.6,
-  // gemini-2.5-flash and deepseek-v3 with access_tiers ["free"], and no longer lists grok-2-1212 or
-  // claude-3.7-sonnet. 1,000 req/day × 800 tokens × 30 = 24M, one pool. Published in requests (FREE_QUOTA_UNIT).
-  // tos: caution — an anonymous reseller of upstream models; it stays in the real figure (owner decision
-  // 2026-11-21, P8) and is reviewed in the monthly scorecard.
-  { provider: "api-airforce", modelId: "x-ai/grok-3", displayName: "Grok-3 (Free)", monthlyTokens: 24000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "api-airforce", tos: "caution" },
+  // evidence: public-page https://api.airforce/models/ (2026-12-01) lists five formerly free IDs as paid.
+  { provider: "api-airforce", modelId: "x-ai/grok-3", displayName: "Grok-3 (Free)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "api-airforce", tos: "caution" },
   { provider: "api-airforce", modelId: "x-ai/grok-2-1212", displayName: "Grok-2 1212 (Free)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "api-airforce", tos: "caution" },
   { provider: "api-airforce", modelId: "anthropic/claude-3.7-sonnet", displayName: "Claude 3.7 Sonnet (Free)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "api-airforce", tos: "caution" },
-  { provider: "api-airforce", modelId: "qwen/qwen3-32b", displayName: "Qwen3 32B (Free)", monthlyTokens: 24000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "api-airforce", tos: "caution" },
-  { provider: "api-airforce", modelId: "moonshot/kimi-k2.6", displayName: "Kimi K2.6 (Free)", monthlyTokens: 24000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "api-airforce", tos: "caution" },
-  { provider: "api-airforce", modelId: "google/gemini-2.5-flash", displayName: "Gemini 2.5 Flash (Free)", monthlyTokens: 24000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "api-airforce", tos: "caution" },
-  { provider: "api-airforce", modelId: "deepseek/deepseek-v3", displayName: "DeepSeek V3 (Free)", monthlyTokens: 24000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "api-airforce", tos: "caution" },
+  { provider: "api-airforce", modelId: "qwen/qwen3-32b", displayName: "Qwen3 32B (Free)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "api-airforce", tos: "caution" },
+  { provider: "api-airforce", modelId: "moonshot/kimi-k2.6", displayName: "Kimi K2.6 (Free)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "api-airforce", tos: "caution" },
+  { provider: "api-airforce", modelId: "google/gemini-2.5-flash", displayName: "Gemini 2.5 Flash (Free)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "api-airforce", tos: "caution" },
+  { provider: "api-airforce", modelId: "deepseek/deepseek-v3", displayName: "DeepSeek V3 (Free)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "api-airforce", tos: "caution" },
+  // evidence: public-page https://api.airforce/pricing/ (2026-12-01) — 1,000 req/day × 800 tokens × 30 = 24M, one pool.
+  // https://api.airforce/models/kimi-k2.7-code/ and https://api.airforce/models/mistral-large-4/ list Free access.
+  { provider: "api-airforce", modelId: "kimi-k2.7-code", displayName: "Kimi K2.7 Code", monthlyTokens: 24000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "api-airforce", tos: "caution" },
+  { provider: "api-airforce", modelId: "mistral-large-4", displayName: "Mistral Large 4", monthlyTokens: 24000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "api-airforce", tos: "caution" },
   // evidence: public-page https://docs.arcee.ai/get-started/pricing (2026-11-23) — paid prices only, no free,
   // trial or credit. Retired on 2026-11-23 (reason paid-only); last quota in freeModelCatalog.retired.data.ts.
   { provider: "arcee-ai", modelId: "arcee-ai/trinity-large-preview:free", displayName: "Arcee Trinity Large Preview (free)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "arcee-free", tos: "caution" },
@@ -166,21 +165,23 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // $5 promotional credit. The credit expires 30 days after activation."
   { provider: "cerebras", modelId: "zai-glm-4.7", displayName: "GLM 4.7", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "cerebras", tos: "caution", gates: ["card"] },
   { provider: "cerebras", modelId: "gpt-oss-120b", displayName: "GPT OSS 120B", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "cerebras", tos: "caution", gates: ["card"] },
-  // evidence: public-page https://developers.cloudflare.com/workers-ai/platform/pricing/ (2026-11-23) — "Our free
+  // evidence: public-page https://developers.cloudflare.com/workers-ai/platform/pricing/ (2026-12-01) — "Our free
   // allocation allows anyone to use a total of 10,000 Neurons per day at no charge." The allocation is shared, so it
   // sits on one row: @cf/zai-org/glm-4.7-flash at "5500 neurons per M input tokens 36400 neurons per M output
   // tokens" ⇒ 22.7M tokens/month at a 3:1 input/output mix (llama-3.3-70b-instruct-fp8-fast would be 4.2M, so it
-  // carries 0). "Some models require a paid billing method. This applies to @cf/moonshotai/kimi-k2.6" ⇒
-  // discontinued (no quota, no ledger row). Published in neurons (FREE_QUOTA_UNIT). #8717 dropped the dead ids.
+  // carries 0). Published in neurons (FREE_QUOTA_UNIT). Free accounts hit an error at the cap.
+  // https://developers.cloudflare.com/changelog/post/2026-11-05-planned-model-deprecations/ lists four IDs
+  // below that return HTTP 410 since 2026-11-20. They carried no quota of their own.
   { provider: "cloudflare-ai", modelId: "@cf/mistral/mistral-7b-instruct-v0.2-lora", displayName: "Mistral 7B (🆓)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-daily", poolKey: "cloudflare-ai", tos: "caution" },
   { provider: "cloudflare-ai", modelId: "@cf/qwen/qwen2.5-coder-32b-instruct", displayName: "Qwen 2.5 Coder 32B (🆓)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-daily", poolKey: "cloudflare-ai", tos: "caution" },
-  { provider: "cloudflare-ai", modelId: "@cf/deepseek-ai/deepseek-r1-distill-qwen-32b", displayName: "DeepSeek R1 Distill 32B (🆓)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-daily", poolKey: "cloudflare-ai", tos: "caution" },
+  { provider: "cloudflare-ai", modelId: "@cf/deepseek-ai/deepseek-r1-distill-qwen-32b", displayName: "DeepSeek R1 Distill 32B (🆓)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "cloudflare-ai", tos: "caution" },
   { provider: "cloudflare-ai", modelId: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", displayName: "Llama 3.3 70B (FP8 Fast 🆓 ~150 resp/day)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-daily", poolKey: "cloudflare-ai", tos: "caution" },
-  { provider: "cloudflare-ai", modelId: "@cf/meta/llama-3.2-3b-instruct", displayName: "Llama 3.2 3B (🆓)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-daily", poolKey: "cloudflare-ai", tos: "caution" },
-  { provider: "cloudflare-ai", modelId: "@cf/qwen/qwq-32b", displayName: "QwQ 32B (🆓)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-daily", poolKey: "cloudflare-ai", tos: "caution" },
+  { provider: "cloudflare-ai", modelId: "@cf/meta/llama-3.2-3b-instruct", displayName: "Llama 3.2 3B (🆓)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "cloudflare-ai", tos: "caution" },
+  { provider: "cloudflare-ai", modelId: "@cf/qwen/qwq-32b", displayName: "QwQ 32B (🆓)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "cloudflare-ai", tos: "caution" },
   { provider: "cloudflare-ai", modelId: "@cf/zai-org/glm-4.7-flash", displayName: "GLM 4.7 Flash (🆓)", monthlyTokens: 22700000, creditTokens: 0, freeType: "recurring-daily", poolKey: "cloudflare-ai", tos: "caution" },
   { provider: "cloudflare-ai", modelId: "@cf/moonshotai/kimi-k2.6", displayName: "Kimi K2.6 (🆓)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "cloudflare-ai", tos: "caution" },
   { provider: "cloudflare-ai", modelId: "@cf/google/gemma-4-26b-a4b-it", displayName: "Gemma 4 26B (🆓)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-daily", poolKey: "cloudflare-ai", tos: "caution" },
+  { provider: "cloudflare-ai", modelId: "@cf/mistralai/mistral-small-3.1-24b-instruct", displayName: "Mistral Small 3.1 24B (🆓)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-daily", poolKey: "cloudflare-ai", tos: "caution", hardStopGuaranteed: true },
   // evidence: public-page https://docs.cohere.com/docs/rate-limits (2026-11-23) — "Trial keys … are limited to
   // 1,000 API calls a month." 1,000 × 800 = 800K, one pool, in requests.
   { provider: "cohere", modelId: "command-a-reasoning-08-2025", displayName: "Command A Reasoning (Aug 2025)", monthlyTokens: 800000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "cohere", tos: "caution" },
@@ -611,11 +612,14 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "agnes-cn", modelId: "agnes-3.0-flash", displayName: "Agnes 3.0 Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "agnes-cn-free", tos: "ok" },
   { provider: "glm", modelId: "glm-4.7-flash", displayName: "GLM-4.7-Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "zhipu-flash-free", tos: "ok" },
   { provider: "glm", modelId: "glm-4.5-flash", displayName: "GLM-4.5-Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "zhipu-flash-free", tos: "ok" },
-  // evidence: https://api.navy/ (2026-11-23) answered 403 (Cloudflare challenge) to get.mjs, curl and WebFetch;
-  // api-public https://api.navy/v1/models lists models with token_multiplier but publishes no free quota.
-  // No dated evidence for the 150K tokens/day pool ⇒ retired as unverifiable (owner decision 2026-11-21, PN);
-  // last quota in freeModelCatalog.retired.data.ts.
-  { provider: "navy", modelId: "shared-pool", displayName: "NavyAI free pool (150K tokens/day, shared)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "navy-free", tos: "ok" },
+  // evidence: public-page https://api.navy/#pricing (2026-12-01) — 150,000 tokens/day × 30 = 4.5M, one pool.
+  // https://api.navy/docs/authentication requires Discord sign-in. api-public https://api.navy/v1/models
+  // lists the four chat IDs below with premium: false and token_multiplier: 1.
+  { provider: "navy", modelId: "shared-pool", displayName: "NavyAI free pool (150K tokens/day, shared)", monthlyTokens: 4500000, creditTokens: 0, freeType: "recurring-daily", poolKey: "navy-free", tos: "caution", gates: ["discord"] },
+  { provider: "navy", modelId: "gemma-4-31b-it", displayName: "Gemma 4 31B IT", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-daily", poolKey: "navy-free", tos: "caution", gates: ["discord"] },
+  { provider: "navy", modelId: "deepseek-v4-flash", displayName: "DeepSeek V4 Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-daily", poolKey: "navy-free", tos: "caution", gates: ["discord"] },
+  { provider: "navy", modelId: "deepseek-chat", displayName: "DeepSeek Chat", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-daily", poolKey: "navy-free", tos: "caution", gates: ["discord"] },
+  { provider: "navy", modelId: "mistral-small-latest", displayName: "Mistral Small", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-daily", poolKey: "navy-free", tos: "caution", gates: ["discord"] },
   { provider: "aihorde", modelId: "aphrodite/TheDrummer/Cydonia-24B-v4.3", displayName: "Cydonia 24B (AI Horde)", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "aihorde-anon", tos: "ok" },
   { provider: "aihorde", modelId: "aphrodite/TheDrummer/Skyfall-31B-v4.2", displayName: "Skyfall 31B (AI Horde)", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "aihorde-anon", tos: "ok" },
   { provider: "aihorde", modelId: "google/gemma-4-31b", displayName: "Gemma 4 31B (AI Horde)", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "aihorde-anon", tos: "ok" },
