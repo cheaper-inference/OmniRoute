@@ -2,85 +2,15 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": {
-    "batchId": "b174",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b174-351714dd9472",
-    "candidateSha": "351714dd94723e0c9d278fe81ec844d8e7075ef7",
-    "baseSha": "7579f918ca98b96b8dae398c856e488b43efa0c9",
-    "treeSha": "dd00c304997f30b0e5a8a26e202d583fc1033ac1",
-    "prs": [
-      {
-        "n": 21929,
-        "head": "04654f6d91508ec5e6bc7cd3c20d9049cf9b2e9c",
-        "title": "fix(merge-queue): check the protected surface at landing on the candidate's own merge commits",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T15:09:10Z"
-      },
-      {
-        "n": 21951,
-        "head": "f371ce001ab12558616989d2287e0e3418fa4191",
-        "title": "chore(ci): shallow checkouts on candidates and no deep fetch in Package Artifact (C8)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T15:09:20Z"
-      },
-      {
-        "n": 21562,
-        "head": "3915d2b6ba2b8a8e947c75a5cba2b1c2efe2cb33",
-        "title": "test(flags): derive the feature-flag total instead of pinning it",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T15:09:32Z"
-      },
-      {
-        "n": 21786,
-        "head": "c8f26ab1501188892fd17cb48e370302a25e7340",
-        "title": "fix(ci): judge the CodeQL ratchet on a pull request by the alerts it introduces",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T15:15:09Z"
-      },
-      {
-        "n": 21630,
-        "head": "0dff672cfc3979965b4fee8554f6194b19200187",
-        "title": "fix(headroom): resolve symlinked venvs and harden proxy start/stop",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T15:23:00Z"
-      },
-      {
-        "n": 21770,
-        "head": "febab33e26e7f0992be2afe905a1c1c28d9e2c30",
-        "title": "feat(audio): support audio transcription through a Codex OAuth connection",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T15:23:09Z"
-      },
-      {
-        "n": 21768,
-        "head": "e1bb5a724d9e70ea2d7df81a34a1251af6f18467",
-        "title": "feat(combos): add time-based schedules to combo targets",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T15:23:18Z"
-      },
-      {
-        "n": 21766,
-        "head": "a6f724710cfe5c52d4a4d0bde3ac40223a58a5a9",
-        "title": "feat(providers): support custom providers for System One",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T15:23:27Z"
-      },
-      {
-        "n": 21765,
-        "head": "bb9a349778f47439724ad0c7ea1ebb299455bb57",
-        "title": "fix(ollama): report Ollama Cloud cached prompt tokens",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T15:23:35Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-02T15:33:52.881Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "351714dd94723e0c9d278fe81ec844d8e7075ef7",
+      "ref": "omni-queue/release-v3.8.55/b174-351714dd9472",
+      "status": "green",
+      "startedAt": "2026-12-02T15:33:52.881Z",
+      "signatures": []
+    },
     {
       "baseSha": "7579f918ca98b96b8dae398c856e488b43efa0c9",
       "ref": "omni-queue/release-v3.8.55/b173-7579f918ca98",
@@ -143,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-02T08:28:56.041Z",
       "signatures": []
-    },
-    {
-      "baseSha": "3cd866b79ed4ee3998951eb483e3c9c28e6de8c1",
-      "ref": "omni-queue/release-v3.8.55/b162-3cd866b79ed4",
-      "status": "green",
-      "startedAt": "2026-12-02T08:06:54.089Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -176,39 +99,13 @@
   "counters": {
     "batchSeq": 174,
     "ciRuns": 181,
-    "landedPrs": 269,
-    "landedBatches": 100,
+    "landedPrs": 278,
+    "landedBatches": 101,
     "redBatches": 37,
     "bisections": 11,
     "culprits": 8
   },
   "history": [
-    {
-      "at": "2026-11-30T06:11:12.588Z",
-      "type": "landed",
-      "batchId": "b120",
-      "prs": [
-        21761
-      ],
-      "sha": "ca84a8cc3be8e8434e60d416f3af9a2e2d323864",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46364494044"
-    },
-    {
-      "at": "2026-11-30T06:12:05.647Z",
-      "type": "batch-started",
-      "batchId": "b121",
-      "prs": [
-        21061
-      ],
-      "sha": "fe00809df8bacd12c0fec56638c3327534e05603",
-      "detail": "1 PR(s) on ca84a8cc3be8; lane hotfix",
-      "labeledAt": {
-        "21061": "2026-11-30T05:40:12Z"
-      },
-      "kind": "root",
-      "lane": "hotfix",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46364494044"
-    },
     {
       "at": "2026-11-30T06:31:33.455Z",
       "type": "checks-green",
@@ -3321,12 +3218,45 @@
       ],
       "sha": "351714dd94723e0c9d278fe81ec844d8e7075ef7",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46919931909"
+    },
+    {
+      "at": "2026-12-02T15:53:46.166Z",
+      "type": "land-blessed",
+      "batchId": "b174",
+      "prs": [
+        21929,
+        21951,
+        21562,
+        21786,
+        21630,
+        21770,
+        21768,
+        21766,
+        21765
+      ],
+      "sha": "351714dd94723e0c9d278fe81ec844d8e7075ef7",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46919931909"
+    },
+    {
+      "at": "2026-12-02T15:53:48.875Z",
+      "type": "landed",
+      "batchId": "b174",
+      "prs": [
+        21929,
+        21951,
+        21562,
+        21786,
+        21630,
+        21770,
+        21768,
+        21766,
+        21765
+      ],
+      "sha": "351714dd94723e0c9d278fe81ec844d8e7075ef7",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46919931909"
     }
   ],
-  "updatedAt": "2026-12-02T15:53:42.348Z",
-  "batchWindow": 9,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-02T15:53:42.348Z"
-  }
+  "updatedAt": "2026-12-02T15:54:32.580Z",
+  "batchWindow": 10
 }
