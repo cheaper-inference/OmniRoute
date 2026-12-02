@@ -107,6 +107,27 @@ const airforcePaidIds = [
   "deepseek/deepseek-v3",
 ];
 
+function w05(
+  retiredGroups: ReadonlyArray<
+    [string[], NonNullable<ProviderExpectation["retired"]>[number]["reason"]]
+  >,
+  options: Partial<Pick<ProviderExpectation, "live" | "hasFree" | "freeNote" | "absent">> = {}
+): ProviderExpectation {
+  const retired = retiredGroups.flatMap(([ids, reason]) =>
+    ids.map((modelId) => ({ modelId, lastListedMonthlyTokens: 0, reason }))
+  );
+  return {
+    ...e2({
+      live: [],
+      hasFree: false,
+      discontinued: retired.map((row) => row.modelId),
+      retired,
+      ...options,
+    }),
+    lastWave: "W05",
+  };
+}
+
 export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
   // https://api.airforce/pricing/ and https://api.airforce/models/ (2026-12-01).
   "api-airforce": {
@@ -919,4 +940,127 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     hasFree: false,
     freeNote: /bank card.*Builder Program/i,
   }),
+
+  baidu: w05([[["ernie-4.0-8k"], "paid-only"]]),
+  blackbox: w05([
+    [
+      [
+        "gpt-4o",
+        "gemini-2.5-flash",
+        "claude-sonnet-4",
+        "deepseek-v3",
+        "blackboxai",
+        "blackboxai-pro",
+      ],
+      "ended",
+    ],
+  ]),
+  friendliai: w05([[["meta-llama-3.1-70b-instruct", "meta-llama-3.1-8b-instruct"], "paid-only"]]),
+  "inference-net": w05([
+    [
+      ["meta-llama/Llama-3.3-70B-Instruct", "deepseek-ai/DeepSeek-R1", "Qwen/Qwen2.5-72B-Instruct"],
+      "no-models",
+    ],
+  ]),
+  reka: w05([[["reka-flash-3", "reka-edge-2603"], "paid-only"]]),
+  coze: w05([], { absent: ["claude-3-7-sonnet-20250514"] }),
+  antigravity: w05([], { freeNote: /^Same Antigravity integration as agy$/ }),
+  pollinations: w05([
+    [
+      [
+        "openai",
+        "openai-fast",
+        "openai-large",
+        "qwen-coder",
+        "mistral",
+        "gemini-flash-lite-3.1",
+        "deepseek",
+        "grok",
+        "grok-large",
+        "gemini-search",
+        "perplexity-fast",
+        "perplexity-reasoning",
+        "kimi",
+        "gemini-large",
+        "nova-fast",
+        "nova",
+        "glm",
+        "minimax",
+        "mistral-large",
+        "polly",
+        "qwen-coder-large",
+        "qwen-large",
+        "qwen-vision",
+        "qwen-safety",
+      ],
+      "ended",
+    ],
+  ]),
+  "kilo-gateway": w05(
+    [
+      [
+        [
+          "tencent/hy3:free",
+          "stepfun/step-3.7-flash:free",
+          "poolside/laguna-xs-2.1:free",
+          "poolside/laguna-m.1:free",
+          "cohere/north-mini-code:free",
+          "nvidia/nemotron-3-super-120b-a12b:free",
+          "nvidia/nemotron-3.5-content-safety:free",
+          "kwaipilot/kat-coder-pro-v2.5:free",
+        ],
+        "id-retired",
+      ],
+    ],
+    {
+      hasFree: true,
+      live: [
+        "kilo-auto/free",
+        "openrouter/free",
+        "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      ].map((modelId) => ({
+        modelId,
+        monthlyTokens: 0,
+        poolKey: "kilo-gateway-free",
+        freeType: "recurring-uncapped",
+        tos: "caution",
+        trainsOnPrompts: true,
+      })),
+    }
+  ),
+  aihorde: w05(
+    [
+      [
+        [
+          "aphrodite/TheDrummer/Cydonia-24B-v4.3",
+          "aphrodite/TheDrummer/Skyfall-31B-v4.2",
+          "google/gemma-4-31b",
+        ],
+        "id-retired",
+      ],
+    ],
+    {
+      hasFree: true,
+      live: [
+        "koboldcpp/Apertus-v1.5-8B",
+        "koboldcpp/Llama-3.2-3B-Instruct-Q4_K_M",
+        "Qwen/Qwen3.8-Flash-Next",
+      ].map((modelId) => ({
+        modelId,
+        monthlyTokens: 0,
+        poolKey: "aihorde-anon",
+        freeType: "keyless",
+        tos: "ok",
+      })),
+    }
+  ),
+  agnes: w05([
+    [["agnes-2.0-flash", "agnes-2.5-flash"], "id-retired"],
+    [["agnes-3.0-flash"], "ended"],
+  ]),
+  "agnes-cn": w05([
+    [["agnes-2.0-flash", "agnes-2.5-flash"], "id-retired"],
+    [["agnes-3.0-flash"], "ended"],
+  ]),
 };
