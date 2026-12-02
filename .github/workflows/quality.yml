@@ -207,10 +207,13 @@ jobs:
     # exited (run 44821771451, 118 min until it was cancelled by hand). The limit was sized for a
     # large TIA subset, which ran unsharded in this job (92.5 min at most, run 44909506327); that
     # step moved to the tia-shadow job below (C4, 2026-11-30), and across the 80 most recent green
-    # pull-request runs (2026-11-21) everything else never exceeded 12.4 min. The limit stays
-    # until the job is measured on omni-queue candidates (no npm or ESLint cache there), and it
-    # stays below the queue's checksTimeoutMinutes (240, config/merge-queue/config.json).
-    timeout-minutes: 150
+    # pull-request runs (2026-11-21) everything else never exceeded 12.4 min.
+    # 45 on an omni-queue/** candidate (2026-12-02): measured there (no npm or ESLint cache) over
+    # the 74 job runs from 2026-11-28 14:44Z to 2026-12-02 11:00Z, the job took 16.4 min at most
+    # (p95 15.6); 45 is above 2.5x that and below the queue's checksTimeoutMinutes (120,
+    # config/merge-queue/config.json), so a hung candidate job ends as a red job the queue
+    # classifies, not as a queue timeout. Every other event keeps 150.
+    timeout-minutes: ${{ startsWith(github.ref, 'refs/heads/omni-queue/') && 45 || 150 }}
     # tsx gates (pack-policy) and the impacted unit tests import modules that can open
     # SQLite on load; provide DB env so a fresh CI DB initializes cleanly.
     env:

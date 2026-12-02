@@ -2282,6 +2282,22 @@ test("ci.yml: the Coverage job gets a longer ceiling on a candidate, the same on
   assert.equal(minutes(pushContext("refs/heads/main", { eventName: "merge_group" })), 60);
 });
 
+test("quality.yml: Fast Quality Gates gets a shorter ceiling on a candidate, 150 elsewhere", () => {
+  // On an omni-queue/** ref the job limit stays below the queue's checksTimeoutMinutes, so a hung
+  // job ends as a red job, not as a queue timeout (tests/unit/build/quality-fast-gates-time-limits
+  // pins the sizes). A base check is on the same ref prefix as a candidate.
+  const job = loadWorkflow("quality.yml").jobs["fast-gates"];
+  const minutes = (ctx) => render(job["timeout-minutes"], ctx);
+  assert.equal(minutes(pushContext(CANDIDATE_REF)), 45, "candidate push");
+  assert.equal(
+    minutes(pushContext("refs/heads/omni-queue/release-v9.9.9/basecheck-0123456789ab")),
+    45
+  );
+  assert.equal(minutes(pushContext("refs/heads/main")), 150, "push to main");
+  assert.equal(minutes(prContext("fix/x")), 150, "pull request");
+  assert.equal(minutes(pushContext("refs/heads/main", { eventName: "workflow_dispatch" })), 150);
+});
+
 // ───────────────────────────── one check profile: candidates and Release-Green ─────────────────────────────
 //
 // config/quality/release-green-static-profile.json is the one list. What Release-Green holds as a
