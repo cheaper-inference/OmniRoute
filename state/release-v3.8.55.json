@@ -3,36 +3,27 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b170",
+    "batchId": "b171",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b170-f89a025ffb0b",
-    "candidateSha": "f89a025ffb0b1713b3120412e12829fcadd38dfc",
-    "baseSha": "fbeedfab0f374089ad9956ab4205faa20e034455",
-    "treeSha": "3278609f8f49acc93ed2d1257a71bd5015e0726f",
+    "candidateRef": "omni-queue/release-v3.8.55/b171-ccd17e4b991a",
+    "candidateSha": "ccd17e4b991a90296609c49b6545f1d1bfa91ad4",
+    "baseSha": "f89a025ffb0b1713b3120412e12829fcadd38dfc",
+    "treeSha": "21caafd759070f0cfc4bc36d3347e54571cb8757",
     "prs": [
       {
-        "n": 21825,
-        "head": "68e83b72d7d9f5e16ab9e574f6a91e237a7401b7",
-        "title": "chore(docs): refresh derived numbers on release/v3.8.55",
+        "n": 21463,
+        "head": "019c04e2c213b45cc5397dcc22b66d9cb587ca5c",
+        "title": "chore(news): activate the free Radar announcement",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-02T12:30:17Z"
+        "labeledAt": "2026-12-02T12:38:03Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-02T13:11:06.970Z",
+    "stage": "testing",
+    "startedAt": "2026-12-02T13:32:00.789Z",
     "attempts": 0,
     "bisect": {
       "rootBatchId": "b169",
       "segments": [
-        [
-          {
-            "n": 21825,
-            "head": "68e83b72d7d9f5e16ab9e574f6a91e237a7401b7",
-            "title": "chore(docs): refresh derived numbers on release/v3.8.55",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-02T12:30:17Z"
-          }
-        ],
         [
           {
             "n": 21463,
@@ -44,13 +35,21 @@
         ]
       ],
       "culprits": [],
-      "landed": [],
-      "steps": 0,
+      "landed": [
+        21825
+      ],
+      "steps": 1,
       "hang": false
-    },
-    "landAttempts": 1
+    }
   },
   "baseChecks": [
+    {
+      "baseSha": "f89a025ffb0b1713b3120412e12829fcadd38dfc",
+      "ref": "omni-queue/release-v3.8.55/b170-f89a025ffb0b",
+      "status": "green",
+      "startedAt": "2026-12-02T13:11:06.970Z",
+      "signatures": []
+    },
     {
       "baseSha": "fbeedfab0f374089ad9956ab4205faa20e034455",
       "ref": "omni-queue/release-v3.8.55/b168-fbeedfab0f37",
@@ -113,13 +112,6 @@
       "status": "green",
       "startedAt": "2026-12-02T00:55:44.238Z",
       "signatures": []
-    },
-    {
-      "baseSha": "2d0145fb5bacdf0a81c11fb3e667a487d53f7d07",
-      "ref": "omni-queue/release-v3.8.55/b159-2d0145fb5bac",
-      "status": "green",
-      "startedAt": "2026-12-01T21:56:38.635Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -144,52 +136,15 @@
     }
   },
   "counters": {
-    "batchSeq": 170,
-    "ciRuns": 177,
-    "landedPrs": 263,
-    "landedBatches": 97,
+    "batchSeq": 171,
+    "ciRuns": 178,
+    "landedPrs": 264,
+    "landedBatches": 98,
     "redBatches": 36,
     "bisections": 11,
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-11-30T04:44:39.891Z",
-      "type": "land-blessed",
-      "batchId": "b116",
-      "prs": [
-        21582
-      ],
-      "sha": "23bb97211da294f9fc2bfad399131c7608386e82",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46355114097"
-    },
-    {
-      "at": "2026-11-30T04:44:43.431Z",
-      "type": "landed",
-      "batchId": "b116",
-      "prs": [
-        21582
-      ],
-      "sha": "23bb97211da294f9fc2bfad399131c7608386e82",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46355114097"
-    },
-    {
-      "at": "2026-11-30T04:45:49.230Z",
-      "type": "batch-started",
-      "batchId": "b117",
-      "prs": [
-        21747
-      ],
-      "sha": "7cc28cb541e2a7bbd22e8915a81a0e67ce6679f7",
-      "detail": "1 PR(s) on 23bb97211da2; lane hotfix",
-      "labeledAt": {
-        "21747": "2026-11-30T03:29:21Z"
-      },
-      "kind": "root",
-      "lane": "hotfix",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46355114097"
-    },
     {
       "at": "2026-11-30T05:04:37.913Z",
       "type": "checks-green",
@@ -3263,12 +3218,45 @@
       ],
       "sha": "f89a025ffb0b1713b3120412e12829fcadd38dfc",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46892331388"
+    },
+    {
+      "at": "2026-12-02T13:31:42.850Z",
+      "type": "land-blessed",
+      "batchId": "b170",
+      "prs": [
+        21825
+      ],
+      "sha": "f89a025ffb0b1713b3120412e12829fcadd38dfc",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46892331388"
+    },
+    {
+      "at": "2026-12-02T13:31:46.773Z",
+      "type": "landed",
+      "batchId": "b170",
+      "prs": [
+        21825
+      ],
+      "sha": "f89a025ffb0b1713b3120412e12829fcadd38dfc",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46892331388"
+    },
+    {
+      "at": "2026-12-02T13:32:04.665Z",
+      "type": "batch-started",
+      "batchId": "b171",
+      "prs": [
+        21463
+      ],
+      "sha": "ccd17e4b991a90296609c49b6545f1d1bfa91ad4",
+      "detail": "bisect of b169: 1 PR(s) on f89a025ffb0b",
+      "labeledAt": {
+        "21463": "2026-12-02T12:38:03Z"
+      },
+      "kind": "segment",
+      "root": "b169",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46892331388"
     }
   ],
-  "updatedAt": "2026-12-02T13:31:39.506Z",
-  "batchWindow": 9,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-02T13:31:39.506Z"
-  }
+  "updatedAt": "2026-12-02T13:32:17.410Z",
+  "batchWindow": 9
 }
