@@ -51,6 +51,13 @@ it("saves explicit consent for the chosen provider and leaves the other off", as
   expect(screen.getByText("Already collected: 1")).toBeDefined();
 });
 
+it("shows the load error instead of crashing the quota page on a malformed settings response", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json({ providers: [] })));
+  renderSettings();
+  expect((await screen.findByRole("alert")).textContent).toBe(messages.usage.dailyCheckInLoadError);
+  expect(screen.queryByRole("switch")).toBeNull();
+});
+
 it("keeps consent off and shows an error if saving fails", async () => {
   const fetchMock = vi
     .fn()

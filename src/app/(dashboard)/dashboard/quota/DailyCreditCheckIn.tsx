@@ -11,6 +11,27 @@ import {
 } from "@/shared/constants/dailyCheckIn";
 
 const settingsUrl = "/api/settings/checkin";
+
+function isProviderStatus(value: unknown): boolean {
+  if (!value || typeof value !== "object") return false;
+  const { enabled, outcomes } = value as { enabled?: unknown; outcomes?: unknown };
+  return typeof enabled === "boolean" && !!outcomes && typeof outcomes === "object";
+}
+
+/** The settings route's body, or null when it lacks a status for any provider. */
+function parseStatus(value: unknown): DailyCheckInStatus | null {
+  if (!value || typeof value !== "object") return null;
+  const record = value as Record<string, unknown>;
+  return DAILY_CHECK_IN_PROVIDERS.every((provider) => isProviderStatus(record[provider]))
+    ? (value as DailyCheckInStatus)
+    : null;
+}
+
+async function readStatus(response: Response): Promise<DailyCheckInStatus> {
+  const status = parseStatus(await response.json());
+  if (!status) throw new Error("Malformed daily check-in settings response");
+  return status;
+}
 const providerLabels: Record<DailyCheckInProvider, string> = {
   "codebuddy-cn": "CodeBuddy CN",
   qoder: "Qoder",
@@ -86,7 +107,7 @@ export default function DailyCreditCheckIn() {
           return;
         }
         if (!response.ok) throw new Error();
-        setStatus(await response.json());
+        setStatus(await readStatus(response));
       } catch {
         if (!controller.signal.aborted) setError("load");
       }
@@ -105,7 +126,7 @@ export default function DailyCreditCheckIn() {
         body: JSON.stringify({ provider, enabled }),
       });
       if (!response.ok) throw new Error();
-      setStatus(await response.json());
+      setStatus(await readStatus(response));
     } catch {
       setError("save");
     } finally {
