@@ -240,7 +240,7 @@ test("provider table orders all six groups by exact balances and breaks ties by 
   );
 });
 
-test("the live catalog publishes 66 provider rows, 16 public pools and matching signup credits", async () => {
+test("the live catalog publishes 69 provider rows, 19 public pools and matching signup credits", async () => {
   const { fmtTokens } = await import("../../scripts/docs/gen-readme-free-tier-budget.mjs");
   for (const tokens of [
     500, 800_000, 999_499, 999_500, 1_440_000, 9_999_999, 22_700_000, 999_600_000, 1.62e9,
@@ -250,8 +250,8 @@ test("the live catalog publishes 66 provider rows, 16 public pools and matching 
   const { rows, budget, byId } = build();
   const poolIds = new Set(budget.pools.map(({ provider }: { provider: string }) => provider));
   const tildeRows = rows.filter(({ realTokensPerMonth }) => realTokensPerMonth.startsWith("~"));
-  assert.equal(rows.length, 66);
-  assert.equal(tildeRows.length, 16);
+  assert.equal(rows.length, 69);
+  assert.equal(tildeRows.length, 19);
   for (const id of ["zylo-api", "requesty", "routeway", "gitlawb", "onomeo", "dgrid", "naga-ac"]) {
     assert.ok(byId.get(id)?.realTokensPerMonth.startsWith("~"), id);
   }
@@ -293,7 +293,7 @@ test("the live table differs from the hand-maintained table only in the recorded
     );
   const oldRows = cellsByProvider(current);
   const newRows = cellsByProvider(rendered);
-  assert.equal(oldRows.size, 62);
+  assert.equal(oldRows.size, 66);
   const ids = [...new Set([...oldRows.keys(), ...newRows.keys()])];
   const differences = Object.fromEntries(
     ids.flatMap((id) => {
@@ -304,23 +304,12 @@ test("the live table differs from the hand-maintained table only in the recorded
   );
   assert.deepEqual(differences, {
     aion: {
-      before: ["uncapped", "uncapped\\*", "—", "ok", "4"],
-      after: ["uncapped", "behind a card check", "—", "ok", "4"],
+      before: ["uncapped", "behind a card check", "—", "ok", "4"],
+      after: ["recurring", "behind a card check", "—", "ok", "6"],
     },
-    onomeo: {
-      before: ["uncapped", "uncapped\\*", "—", "caution", "2"],
-      after: ["recurring", "~3.5M", "—", "caution", "6"],
-    },
-    requesty: {
-      before: ["uncapped", "uncapped\\*", "—", "caution", "2"],
-      after: ["recurring", "~4.8M", "—", "caution", "5"],
-    },
-    uncloseai: { before: ["keyless", "—", "—", "caution", "1"], after: undefined },
-    "zylo-api": { before: undefined, after: ["recurring", "~6M", "—", "caution", "10"] },
-    routeway: { before: undefined, after: ["recurring", "~4.8M", "—", "caution", "7"] },
-    gitlawb: { before: undefined, after: ["recurring", "~3.6M", "—", "ok", "1"] },
-    dgrid: { before: undefined, after: ["recurring", "~2.4M", "—", "caution", "1"] },
-    "naga-ac": { before: undefined, after: ["recurring", "~2.4M", "—", "caution", "13"] },
+    kenari: { before: undefined, after: ["recurring", "~1.2M", "—", "caution", "15"] },
+    "meganova-ai": { before: undefined, after: ["recurring", "~1.2M", "—", "caution", "8"] },
+    "free-ai": { before: undefined, after: ["recurring", "~800K", "—", "ok", "10"] },
   });
   // Rows that are identical in both tables keep their relative order.
   assert.deepEqual(
