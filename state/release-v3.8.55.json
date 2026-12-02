@@ -2,7 +2,28 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b161",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.55/b161-aa589a20d068",
+    "candidateSha": "aa589a20d068475bfee2b85ace9b2856aa673261",
+    "baseSha": "b3a95db9e7a08f8275ee32cf7cbc8d71d3035560",
+    "treeSha": "617b4712623c5d03d600d49c702632986076e94a",
+    "prs": [
+      {
+        "n": 21924,
+        "head": "b1fd323866cf081081ee0701f056726a13f5620a",
+        "title": "fix(quality): audit:deps blocks only lockfile PRs, plus a dev-only tar < 8 exception (release-v3.8.55 base red)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-02T06:57:43Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-02T06:58:24.216Z",
+    "attempts": 0,
+    "bisect": null,
+    "lane": "base-repair"
+  },
   "baseChecks": [
     {
       "baseSha": "b3a95db9e7a08f8275ee32cf7cbc8d71d3035560",
@@ -97,8 +118,8 @@
     }
   },
   "counters": {
-    "batchSeq": 160,
-    "ciRuns": 167,
+    "batchSeq": 161,
+    "ciRuns": 168,
     "landedPrs": 231,
     "landedBatches": 89,
     "redBatches": 34,
@@ -106,16 +127,6 @@
     "culprits": 7
   },
   "history": [
-    {
-      "at": "2026-11-29T23:43:09.652Z",
-      "type": "checks-green",
-      "batchId": "b107",
-      "prs": [
-        21734
-      ],
-      "sha": "b93dc7418306759bc193b6c9f13bb583f8d37742",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46324533505"
-    },
     {
       "at": "2026-11-29T23:43:22.647Z",
       "type": "land-blessed",
@@ -3223,8 +3234,24 @@
       ],
       "sha": "b3a95db9e7a08f8275ee32cf7cbc8d71d3035560",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46785922527"
+    },
+    {
+      "at": "2026-12-02T06:58:27.747Z",
+      "type": "batch-started",
+      "batchId": "b161",
+      "prs": [
+        21924
+      ],
+      "sha": "aa589a20d068475bfee2b85ace9b2856aa673261",
+      "detail": "1 PR(s) on b3a95db9e7a0; lane base-repair",
+      "labeledAt": {
+        "21924": "2026-12-02T06:57:43Z"
+      },
+      "kind": "root",
+      "lane": "base-repair",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46828765236"
     }
   ],
-  "updatedAt": "2026-12-02T01:17:34.588Z",
+  "updatedAt": "2026-12-02T06:58:29.763Z",
   "batchWindow": 8
 }
