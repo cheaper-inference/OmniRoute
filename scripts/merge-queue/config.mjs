@@ -56,6 +56,7 @@ const OPTIONAL_CONFIG_KEYS = [
   "flakyReruns",
   "deterministicChecks",
   "confirmedRetryChecks",
+  "confirmedRetryProof",
   "prChecksRequired",
   "lanes",
   "voice",
@@ -293,6 +294,13 @@ function validateLanes(raw, errors) {
  *                                             of one whose log carries the verdict
  *                                             `confirmed` (every failed test failed twice) is
  *                                             classified like a deterministic one (M11)
+ * @property {boolean} [confirmedRetryProof]   optional, default false: such a confirmed failure
+ *                                             is also a proof like a deterministicChecks one: a
+ *                                             bisection's redProof (parallel.elimination), and a
+ *                                             candidate of one PR (not a lane batch) is dequeued
+ *                                             without the re-run of its failed jobs. Both runs
+ *                                             of the verdict shared one runner: a fault of that
+ *                                             runner can blame an innocent PR
  * @property {boolean} preferGreenPrChecks
  * @property {string} prGreenCheck             PR-level check preferred when selecting a batch
  * @property {string[]} prChecksRequired       optional, default []: PR-level checks that must be
@@ -554,6 +562,9 @@ export function validateConfig(raw) {
     errors.push("flakyReruns: expected 0 (off) or 1 (re-run a red candidate's failed jobs once)");
   const deterministicChecks = classifiedCheckList(raw, "deterministicChecks", errors);
   const confirmedRetryChecks = classifiedCheckList(raw, "confirmedRetryChecks", errors);
+  // Left out = false (a confirmed retry is no proof), and the key stays absent from the config.
+  if (Object.hasOwn(raw, "confirmedRetryProof") && typeof raw.confirmedRetryProof !== "boolean")
+    errors.push("confirmedRetryProof: expected boolean");
   if (typeof raw.preferGreenPrChecks !== "boolean")
     errors.push("preferGreenPrChecks: expected boolean");
   if (!nonEmptyString(raw.prGreenCheck)) errors.push("prGreenCheck: invalid");

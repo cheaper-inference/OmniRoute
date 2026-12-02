@@ -3361,7 +3361,8 @@ class Tick {
       failedSteps: this.failedSteps,
       annotations,
     });
-    // config.parallel.elimination: only these may prove a red set (never the M11 retry below).
+    // config.parallel.elimination: only these may prove a red set; the M11 retry below only with
+    // config.confirmedRetryProof.
     const listedDeterministic = deterministic;
     // M11: a test job that already ran its failed files again, and saw each fail again.
     if (!deterministic.length && this.rerunApplies(f, verdict)) {
@@ -3372,9 +3373,13 @@ class Tick {
       : { wait: false, skipped: this.rerunSkipped(f, verdict, deterministic) };
     if (rerun.wait) return; // nothing classified yet: the candidate's runs have not concluded
     // config.parallel.elimination: a red of config.deterministicChecks proves this candidate's PRs
-    // red (onPrRed). An M11 confirmed retry never does: its two runs shared one runner, and only
-    // the run of the PR alone on a new runner rules out a fault of that runner.
-    this.redDeterministic = { ref: f.candidateRef, checks: listedDeterministic };
+    // red (onPrRed). An M11 confirmed retry does only with config.confirmedRetryProof: its two runs
+    // shared one runner, and only the run of the PR alone on a new runner rules out a fault of
+    // that runner, the run elimination skips.
+    this.redDeterministic = {
+      ref: f.candidateRef,
+      checks: this.confirmedRetryProofOn() ? deterministic : listedDeterministic,
+    };
     // A batch red again after its failed jobs were re-run is the same red batch: counted once.
     if (!f.rerun) this.s.counters.redBatches += 1;
     const noRerun = rerun.refused ? `re-run refused (${rerun.refused})` : rerun.skipped;
@@ -3546,20 +3551,35 @@ class Tick {
    * saw every one of them fail again: classify.retryEvidenceRuns picks the runs worth a read
    * (annotations already read, `annotations`), and classify.confirmedRetryIn reads the verdict
    * that scripts/ci/run-tests-with-retry.mjs left in this attempt's job log, after its
-   * annotations. Only for a candidate of two PRs or more that is not a lane batch. That failure is deterministic
-   * for rerunApplies: the re-run would repeat what the job did already. At most
-   * RETRY_EVIDENCE_LOGS logs, each read once within RETRY_EVIDENCE_TIMEOUT_MS. No list, no such
-   * job, a log that cannot be read or any other verdict: [] and today's path (wait for the
-   * candidate's runs, re-run its failed jobs).
+   * annotations. Only for a candidate that is not a lane batch, of two PRs or more (of one PR
+   * too with config.confirmedRetryProof). That failure is deterministic for rerunApplies: the
+   * re-run would repeat what the job did already. No list, no such job, a log that cannot be read
+   * or any other verdict: [] and today's path (wait for the candidate's runs, re-run its failed
+   * jobs).
    * @returns {Promise<string[]>}
    */
   async confirmedRetryFailures(f, failures, signatures, annotations) {
-    const checks = this.config.confirmedRetryChecks ?? [];
     // The second run of the failed files ran on the SAME runner: a fault of that runner (a port
     // held by an orphan process, a slow or full disk, a shared TMPDIR) fails them again. Only a
     // candidate of several PRs, out of the lanes, may skip the re-run: its bisection runs every
-    // segment again on new runners. A batch of one, or a lane batch, would be dequeued at once.
-    if (!checks.length || (f.prs ?? []).length < 2 || f.lane) return [];
+    // segment again on new runners. A batch of one would be dequeued at once: only when
+    // config.confirmedRetryProof accepts that risk. A lane batch never.
+    if (f.lane) return [];
+    if ((f.prs ?? []).length < 2 && !this.confirmedRetryProofOn()) return [];
+    return this.readConfirmedRetry(f.batchId, failures, signatures, annotations);
+  }
+
+  /**
+   * M11: the check (one name, without shard suffix) of the first failure among `failures` whose
+   * job, a check of config.confirmedRetryChecks, printed the verdict `confirmed`
+   * (classify.retryEvidenceRuns picks the runs worth a read, classify.confirmedRetryIn reads the
+   * verdict). At most RETRY_EVIDENCE_LOGS logs, each read once within RETRY_EVIDENCE_TIMEOUT_MS.
+   * No list, no such job, an unreadable log or another verdict: []. `batchId` names the log lines.
+   * @returns {Promise<string[]>}
+   */
+  async readConfirmedRetry(batchId, failures, signatures, annotations) {
+    const checks = this.config.confirmedRetryChecks ?? [];
+    if (!checks.length) return [];
     const runs = classifyModule.retryEvidenceRuns({
       failures,
       signatures,
@@ -3573,13 +3593,13 @@ class Tick {
         log = await this.gh.readJobLogTail(run.id, { timeoutMs: RETRY_EVIDENCE_TIMEOUT_MS });
       } catch (error) {
         this.note(
-          `${f.batchId}: log of ${run.name} unreadable, its retry verdict unknown: ` +
+          `${batchId}: log of ${run.name} unreadable, its retry verdict unknown: ` +
             `${error?.message ?? error}`
         );
         continue;
       }
       if (classifyModule.confirmedRetryIn(log, annotations?.[run.id] ?? [])) {
-        this.note(`${f.batchId}: every failed test of ${run.name} failed twice in its job`);
+        this.note(`${batchId}: every failed test of ${run.name} failed twice in its job`);
         return [classifyModule.normalizeCheckName(run.name)];
       }
     }
@@ -4449,6 +4469,34 @@ class Tick {
   }
 
   /**
+   * config.confirmedRetryProof (off when left out): a red whose failure is an M11 confirmed retry
+   * (a check of config.confirmedRetryChecks whose job saw every failed test fail twice) is a proof
+   * like a config.deterministicChecks red (onRed, probeDeterministic: the bisection's redProof
+   * under config.parallel.elimination), and a candidate of one PR with that red is dequeued
+   * without the re-run of its failed jobs (confirmedRetryFailures). Both runs of that verdict
+   * shared one runner: a fault of that runner can blame an innocent PR.
+   */
+  confirmedRetryProofOn() {
+    return this.config.confirmedRetryProof === true;
+  }
+
+  /**
+   * The checks of redProof `proof` that only an M11 confirmed retry can have proven: listed in
+   * config.confirmedRetryChecks and not in config.deterministicChecks (names without shard
+   * suffix). A proof stored with config.confirmedRetryProof on holds them; one stored without it
+   * never does.
+   */
+  confirmedRetryOnlyChecks(proof) {
+    const norm = (list) => new Set((list ?? []).map(classifyModule.normalizeCheckName));
+    const retry = norm(this.config.confirmedRetryChecks);
+    const listed = norm(this.config.deterministicChecks);
+    return (proof.checks ?? []).filter((name) => {
+      const check = classifyModule.normalizeCheckName(name);
+      return retry.has(check) && !listed.has(check);
+    });
+  }
+
+  /**
    * config.parallel.suspectFirst (off when left out): a known-red range of 2 or 3 PRs with one
    * PR named by the suspects (M14) tests the other PRs first, the suspect last (M6c).
    */
@@ -4477,23 +4525,26 @@ class Tick {
   }
 
   /**
-   * The checks of a round prefix that failed deterministically (`failures`, its red runs):
-   * classify.deterministicFailures over config.deterministicChecks only. Never the confirmed
-   * retry of M11: both of its runs were on the same runner, and a fault of that runner (a port held
-   * by an orphan process, a full disk) fails them both; the PR's own run on a new runner is what
-   * rules that out, and elimination would skip it. [] = no proof.
+   * The checks of round prefix `batchId` that failed deterministically (`failures`, its red
+   * runs): classify.deterministicFailures over config.deterministicChecks. The confirmed retry of
+   * M11 (readConfirmedRetry) only with config.confirmedRetryProof: both of its runs were on the
+   * same runner, and a fault of that runner (a port held by an orphan process, a full disk) fails
+   * them both; the PR's own run on a new runner is what rules that out, and elimination would skip
+   * it. [] = no proof.
    */
-  async probeDeterministic(failures) {
+  async probeDeterministic(failures, batchId) {
     if (!failures.length) return [];
     const annotations = await this.annotationsFor(failures);
     const signatures = this.m.classify.extractSignatures(failures, annotations);
-    return classifyModule.deterministicFailures({
+    const listed = classifyModule.deterministicFailures({
       failures,
       signatures,
       checks: this.config.deterministicChecks,
       failedSteps: this.failedSteps,
       annotations,
     });
+    if (listed.length || !this.confirmedRetryProofOn()) return listed;
+    return this.readConfirmedRetry(batchId, failures, signatures, annotations);
   }
 
   /**
@@ -4525,6 +4576,15 @@ class Tick {
   async eliminate(bisect, pr, onto) {
     const proof = bisect.redProof;
     if (!this.eliminationOn() || !proof) return undefined;
+    // config.confirmedRetryProof turned off with a proof it gave stored: that proof is no more.
+    const retried = this.confirmedRetryProofOn() ? [] : this.confirmedRetryOnlyChecks(proof);
+    if (retried.length) {
+      this.note(
+        `#${pr.n}: no culprit by elimination (${proof.batchId} red on ${checkNames(retried)}, ` +
+          "proven by a confirmed retry, confirmedRetryProof is off): composed alone"
+      );
+      return undefined;
+    }
     const tip = onto?.sha ?? (await this.gh.getBranchSha(this.base));
     if (!bisectModule.eliminates(proof, pr, tip)) {
       this.note(
@@ -4719,7 +4779,7 @@ class Tick {
       }
       // config.parallel.elimination: a red prefix that failed deterministically is a proof.
       if (probe.status === "red" && this.eliminationOn()) {
-        probe.deterministic = await this.probeDeterministic(verdict.failures ?? []);
+        probe.deterministic = await this.probeDeterministic(verdict.failures ?? [], probe.batchId);
       }
       const failed = (verdict.failures ?? []).map((run) => run.name);
       const advisory = verdict.advisoryFailures ?? [];
