@@ -552,20 +552,18 @@
     ]
   },
   "allowScripts": {
-    "better-sqlite3": true,
-    "esbuild": true,
-    "@swc/core": true,
-    "@parcel/watcher": true,
-    "keytar": true,
-    "protobufjs": true,
-    "unrs-resolver": true,
-    "@playwright/browser-chromium": true,
+    "@parcel/watcher": false,
+    "@swc/core": false,
+    "better-sqlite3": false,
     "bun": true,
-    "libxmljs2": true,
+    "esbuild": false,
+    "fsevents": false,
+    "keytar": true,
+    "libxmljs2": false,
+    "onnxruntime-node": false,
     "opencode-ai": true,
-    "@huggingface/transformers": true,
-    "sharp": true,
-    "onnxruntime-node": false
+    "protobufjs": false,
+    "unrs-resolver": false
   },
   "overrides": {
     "browserslist": "^4.28.8",
