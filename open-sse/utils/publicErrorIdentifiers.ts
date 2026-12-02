@@ -65,6 +65,7 @@ const SAFE_PUBLIC_ERROR_IDENTIFIERS = new Set([
   "codex_app_server_unconfigured",
   "codex_scope_cooldown",
   "codex_tool_timeout",
+  "combo_schedule_inactive",
   "combo_target_timeout",
   "combo_timeout",
   "compaction_control_unavailable",

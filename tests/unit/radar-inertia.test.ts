@@ -56,7 +56,7 @@ function mockPostRequest(url: string, body?: unknown): Request {
 }
 
 test("Radar inertia with and without access to the screens", async (t) => {
-  await t.test("all three /api/radar/* routes return 404 when the flag is off", async () => {
+  await t.test("Radar routes return 404 when the flag is off", async () => {
     resetState();
     process.env.RADAR_ENABLED = "false";
 
@@ -74,6 +74,23 @@ test("Radar inertia with and without access to the screens", async (t) => {
       mockPostRequest("http://localhost:20128/api/radar/settings", { optIn: true })
     );
     assert.equal(settingsRes.status, 404, "POST /api/radar/settings must 404 when disabled");
+
+    const { GET: promotionsGet } = await import("../../src/app/api/radar/promotions/route.ts");
+    const { POST: promotionsSync } =
+      await import("../../src/app/api/radar/promotions/sync/route.ts");
+    const promotionsRes = await promotionsGet(
+      mockGetRequest("http://localhost:20128/api/radar/promotions")
+    );
+    assert.equal(promotionsRes.status, 404, "GET /api/radar/promotions must 404 when disabled");
+
+    const promotionsSyncRes = await promotionsSync(
+      mockPostRequest("http://localhost:20128/api/radar/promotions/sync")
+    );
+    assert.equal(
+      promotionsSyncRes.status,
+      404,
+      "POST /api/radar/promotions/sync must 404 when disabled"
+    );
 
     // Paste-key activation UI: the new page.tsx form submits optIn+supporterKey
     // together in one POST. Same 404-before-anything-else gate must apply to

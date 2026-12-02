@@ -204,6 +204,7 @@ export function clearRadarFeedCaches(): void {
     db.prepare("DELETE FROM radar_feed_cache WHERE id = 1").run();
     db.prepare("DELETE FROM radar_referrals_cache WHERE id = 1").run();
     db.prepare("DELETE FROM radar_offers_cache WHERE id = 1").run();
+    db.prepare("DELETE FROM radar_promotions_cache WHERE id = 1").run();
     clearRadarIntelCache();
   })();
 }
