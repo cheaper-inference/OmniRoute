@@ -5,6 +5,13 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
 
+import {
+  applyExceptionsToNpmAudit,
+  loadDependencyExceptions,
+  npmLatestDependencyRange,
+  resolveApplicableExceptions,
+} from "../lib/dependency-audit-exceptions.mjs";
+
 export const AUDIT_SCOPES = [
   ".",
   "electron",
@@ -14,7 +21,11 @@ export const AUDIT_SCOPES = [
 ];
 const SEVERITIES = ["info", "low", "moderate", "high", "critical"];
 
-export function evaluateAuditResult(result) {
+/**
+ * Reads one npm audit run. `applicable` exceptions (see scripts/lib/dependency-audit-exceptions.mjs)
+ * remove the records they fully cover before the high/critical verdict; the raw counts are kept.
+ */
+export function evaluateAuditResult(result, { applicable = [] } = {}) {
   let report;
   try {
     report = JSON.parse(result.stdout);
@@ -35,7 +46,24 @@ export function evaluateAuditResult(result) {
   ) {
     return { state: "INCOMPLETE", reason: "invalid-or-failed-audit" };
   }
-  return { state: counts.critical || counts.high ? "FAIL" : "PASS", counts, report };
+  if (!applicable.length)
+    return { state: counts.critical || counts.high ? "FAIL" : "PASS", counts, report };
+  const { counts: effectiveCounts, excepted } = applyExceptionsToNpmAudit(report, applicable);
+  return {
+    state: effectiveCounts.critical || effectiveCounts.high ? "FAIL" : "PASS",
+    counts,
+    effectiveCounts,
+    excepted,
+    report,
+  };
+}
+
+function readLockPackages(lock) {
+  try {
+    return JSON.parse(readFileSync(lock, "utf8"))?.packages ?? {};
+  } catch {
+    return {};
+  }
 }
 
 export function auditDependencies({
@@ -43,6 +71,9 @@ export function auditDependencies({
   run = spawnSync,
   scopes = AUDIT_SCOPES,
   outputDir,
+  exceptions = [],
+  exceptionErrors = [],
+  exceptionOptions = {},
 } = {}) {
   const results = scopes.map((scope) => {
     const cwd = resolve(root, scope);
@@ -74,7 +105,12 @@ export function auditDependencies({
         errorCode: typeof error?.code === "string" ? error.code : "UNKNOWN",
       };
     }
-    const evaluated = evaluateAuditResult(result);
+    const { applicable, notes } = resolveApplicableExceptions(
+      exceptions,
+      readLockPackages(lock),
+      exceptionOptions
+    );
+    const evaluated = evaluateAuditResult(result, { applicable });
     let reportPath;
     if (outputDir && evaluated.report) {
       mkdirSync(outputDir, { recursive: true });
@@ -92,13 +128,16 @@ export function auditDependencies({
       finishedAt: new Date().toISOString(),
       exitCode: result.status,
       ...summary,
+      ...(notes.length ? { exceptions: notes } : {}),
       ...(reportPath ? { reportPath } : {}),
     };
   });
-  const complete = results.every((result) => result.state !== "INCOMPLETE");
+  const complete =
+    exceptionErrors.length === 0 && results.every((result) => result.state !== "INCOMPLETE");
   return {
     schemaVersion: 1,
     policy: { blockingSeverity: "high", high: "blocking" },
+    ...(exceptionErrors.length ? { exceptionErrors } : {}),
     complete,
     ok: complete && results.every((result) => result.state === "PASS"),
     results,
@@ -159,19 +198,46 @@ if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {
     changedFiles:
       process.env.GITHUB_EVENT_NAME === "pull_request" ? listPullRequestChangedFiles() : undefined,
   });
-  const report = auditDependencies({ outputDir });
+  const { exceptions, errors: exceptionErrors } = loadDependencyExceptions();
+  const latest = new Map();
+  const report = auditDependencies({
+    outputDir,
+    exceptions,
+    exceptionErrors,
+    exceptionOptions: {
+      now: new Date(),
+      latestDependencyRange: (pkg, dependency) => {
+        const key = `${pkg}>${dependency}`;
+        if (!latest.has(key)) latest.set(key, npmLatestDependencyRange(pkg, dependency));
+        return latest.get(key);
+      },
+    },
+  });
   report.policy = { ...report.policy, blocking: decision.blocking, reason: decision.reason };
   mkdirSync(outputDir, { recursive: true });
   writeFileSync(join(outputDir, "summary.json"), JSON.stringify(report, null, 2) + "\n");
   const level = decision.blocking ? "error" : "warning";
   const mode = decision.blocking ? "blocking" : `warning only: ${decision.reason}`;
+  for (const error of report.exceptionErrors ?? [])
+    console.log(`::error::config/quality/dependency-audit-exceptions.json: ${error}`);
   for (const result of report.results) {
+    const counts = result.effectiveCounts ?? result.counts;
     console.log(
-      `[audit:deps] ${result.scope}: ${result.state} ${result.counts ? JSON.stringify(result.counts) : result.reason}`
+      `[audit:deps] ${result.scope}: ${result.state} ${counts ? JSON.stringify(counts) : result.reason}`
     );
-    if (result.counts?.critical || result.counts?.high)
+    for (const note of result.exceptions ?? []) {
+      if (note.state === "applied")
+        console.log(
+          `[audit:deps] ${result.scope}: exception ${note.id} applied (${result.excepted?.length ?? 0} records: ${(result.excepted ?? []).join(", ")}); tracked in ${note.issue}`
+        );
+      else
+        console.log(
+          `::${level}::${result.scope}: exception ${note.id} not applied (${note.state}: ${note.reason}); see ${note.issue}`
+        );
+    }
+    if (counts?.critical || counts?.high)
       console.log(
-        `::${level}::${result.scope}: ${result.counts.critical} critical, ${result.counts.high} high-severity advisory records (policy: ${mode})`
+        `::${level}::${result.scope}: ${counts.critical} critical, ${counts.high} high-severity advisory records (policy: ${mode})`
       );
   }
   console.log(`dependencyAudit=${report.complete ? (report.ok ? "PASS" : "FAIL") : "INCOMPLETE"}`);

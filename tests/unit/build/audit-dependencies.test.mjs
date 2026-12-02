@@ -206,3 +206,119 @@ test("the PR diff is read against origin/<base> and a git failure means unknown"
   assert.equal(listPullRequestChangedFiles({ env: { GITHUB_BASE_REF: "x; rm -rf /" } }), null);
   assert.equal(listPullRequestChangedFiles({ env: {} }), null);
 });
+
+const LISTED_TAR = "GHSA-gvrf-jx37-rjv5";
+const tarException = (over = {}) => ({
+  id: "tar-below-8-dev-tooling",
+  package: "tar",
+  below: "8.0.0",
+  advisories: [LISTED_TAR],
+  devParents: ["node-gyp"],
+  expiresAt: "2027-01-01T00:00:00Z",
+  issue: "https://github.com/cheaper-inference/OmniRoute/issues/21921",
+  reason: "test",
+  ...over,
+});
+const tarAuditRun = (severity = "high") => ({
+  status: 1,
+  stdout: JSON.stringify({
+    auditReportVersion: 2,
+    vulnerabilities: {
+      tar: {
+        name: "tar",
+        severity,
+        via: [
+          {
+            name: "tar",
+            url: `https://github.com/advisories/${LISTED_TAR}`,
+            severity,
+            range: "<8.0.0",
+          },
+        ],
+        nodes: ["node_modules/node-gyp/node_modules/tar"],
+      },
+      "node-gyp": { name: "node-gyp", severity, via: ["tar"], nodes: ["node_modules/node-gyp"] },
+    },
+    metadata: {
+      vulnerabilities: {
+        info: 0,
+        low: 0,
+        moderate: 0,
+        high: severity === "high" ? 2 : 0,
+        critical: severity === "critical" ? 2 : 0,
+        total: 2,
+      },
+    },
+  }),
+});
+function auditWithTar(t, { tarDev = true, severity = "high", now = "2026-12-02T12:00:00Z" } = {}) {
+  const root = mkdtempSync(join(tmpdir(), "dependency-audit-exception-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  writeFileSync(
+    join(root, "package-lock.json"),
+    JSON.stringify({
+      packages: {
+        "": { name: "root", devDependencies: { "node-gyp": "^12.0.0" } },
+        "node_modules/node-gyp": { version: "12.4.0", dev: true, dependencies: { tar: "^7.5.4" } },
+        "node_modules/node-gyp/node_modules/tar": { version: "7.5.21", dev: tarDev },
+      },
+    })
+  );
+  return auditDependencies({
+    root,
+    scopes: ["."],
+    run: () => tarAuditRun(severity),
+    exceptions: [tarException()],
+    exceptionOptions: { now: new Date(now) },
+  });
+}
+
+test("tar exception within its validity: the dev-only tar findings pass", (t) => {
+  const report = auditWithTar(t);
+  assert.equal(report.ok, true);
+  assert.equal(report.results[0].state, "PASS");
+  assert.deepEqual(report.results[0].excepted, ["node-gyp", "tar"]);
+  assert.equal(report.results[0].counts.high, 2);
+  assert.equal(report.results[0].effectiveCounts.high, 0);
+  assert.equal(auditExitCode(report, { blocking: true }), 0);
+});
+
+test("tar exception past its expiry: the findings fail again", (t) => {
+  const report = auditWithTar(t, { now: "2027-01-01T00:00:00Z" });
+  assert.equal(report.results[0].state, "FAIL");
+  assert.equal(report.results[0].exceptions[0].state, "expired");
+  assert.equal(auditExitCode(report, { blocking: true }), 1);
+});
+
+test("tar on a production path: the exception does not apply and the audit fails", (t) => {
+  const report = auditWithTar(t, { tarDev: false });
+  assert.equal(report.results[0].state, "FAIL");
+  assert.equal(report.results[0].exceptions[0].state, "production-path");
+  assert.equal(auditExitCode(report, { blocking: true }), 1);
+});
+
+test("a critical tar advisory fails even while the exception is valid", (t) => {
+  const report = auditWithTar(t, { severity: "critical" });
+  assert.equal(report.results[0].state, "FAIL");
+  assert.equal(auditExitCode(report, { blocking: true }), 1);
+});
+
+test("a pull request without lockfile changes only warns, even with the exception expired", (t) => {
+  const report = auditWithTar(t, { now: "2027-01-01T00:00:00Z" });
+  const decision = resolveAuditBlocking({
+    env: { GITHUB_EVENT_NAME: "pull_request" },
+    changedFiles: ["src/app/page.tsx"],
+  });
+  assert.equal(decision.blocking, false);
+  assert.equal(auditExitCode(report, decision), 0);
+});
+
+test("an invalid exceptions file makes the audit incomplete", () => {
+  const report = auditDependencies({
+    root: "/nonexistent-root",
+    scopes: [],
+    exceptionErrors: ["tar-below-8-dev-tooling: invalid issue (GitHub issue URL)"],
+  });
+  assert.equal(report.complete, false);
+  assert.equal(auditExitCode(report, { blocking: false }), 2);
+});
