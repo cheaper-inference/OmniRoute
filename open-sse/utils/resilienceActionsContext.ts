@@ -132,8 +132,9 @@ export function noteResilienceAction(partial: ResilienceActionsPartial): void {
   }
 }
 
-function cleanNumericValue(value: unknown): number | null {
-  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) return null;
+function cleanNumericValue(value: unknown, { allowZero = false } = {}): number | null {
+  if (typeof value !== "number" || !Number.isFinite(value)) return null;
+  if (value < 0 || (!allowZero && value === 0)) return null;
   return Math.floor(value);
 }
 
@@ -157,7 +158,7 @@ export function noteQuotaMetadata(partial: QuotaMetadataInput): void {
     if (typeof partial.quotaWindow === "string" && QUOTA_WINDOWS.has(partial.quotaWindow)) {
       next.quotaWindow = partial.quotaWindow as QuotaWindow;
     }
-    const retryDelayMs = cleanNumericValue(partial.retryDelayMs);
+    const retryDelayMs = cleanNumericValue(partial.retryDelayMs, { allowZero: true });
     if (retryDelayMs !== null) next.retryDelayMs = retryDelayMs;
     const resetAtMs = cleanNumericValue(partial.resetAtMs);
     if (resetAtMs !== null) next.resetAtMs = resetAtMs;

@@ -117,6 +117,18 @@ test("noteQuotaMetadata is a no-op outside a store and ignores invalid values", 
   assert.equal(cleaned, null);
 });
 
+test("a zero RetryInfo delay is kept as 0 instead of being dropped", () => {
+  const seen = runWithResilienceActionsContext(() => {
+    noteQuotaMetadata({
+      quotaId: "GenerateRequestsPerMinutePerProjectPerModel-FreeTier",
+      quotaWindow: "per_minute",
+      retryDelayMs: 0,
+    });
+    return readQuotaMetadata();
+  });
+  assert.equal(seen?.retryDelayMs, 0);
+});
+
 test("the 429 classifier records the parsed window and reset ETA on the attempt", () => {
   const nowMs = Date.UTC(2026, 11, 1, 0, 0, 0);
   const perMinute = runWithResilienceActionsContext(() => {
