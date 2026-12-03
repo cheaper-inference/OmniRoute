@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isQwenworkProvider } from "@omniroute/open-sse/services/qwenwork.ts";
 import { getQwenworkCatalog } from "@omniroute/open-sse/services/qwenworkCatalog.ts";
+import { getByteplusBaseUrl } from "@omniroute/open-sse/config/byteplus.ts";
 import { FalClient } from "@omniroute/open-sse/handlers/fal/client";
 import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch";
 import { isFalNativeEnabled } from "@/shared/utils/featureFlags";
@@ -948,10 +949,15 @@ export async function GET(
         isLocalOpenAIStyleProvider(provider) || isNamedOpenAIStyleProvider(provider)
           ? getRegistryEntry(provider)
           : null;
-      const rawBaseUrl =
-        getProviderBaseUrl(connection.providerSpecificData, provider) ||
+      const customBaseUrl = getProviderBaseUrl(connection.providerSpecificData, provider);
+      const byteplusBaseUrl =
+        provider === "byteplus" && !customBaseUrl
+          ? getByteplusBaseUrl(asRecord(connection.providerSpecificData).endpointMode)
+          : null;
+      const baseUrl =
+        customBaseUrl ||
+        byteplusBaseUrl ||
         (typeof registryEntry?.baseUrl === "string" ? registryEntry.baseUrl : null);
-      const baseUrl = rawBaseUrl;
       if (!baseUrl) {
         const fallback = buildDiscoveryFallbackResponse({
           cacheWarning: "Base URL unavailable — using cached catalog",
@@ -988,11 +994,9 @@ export async function GET(
       }
 
       // T39: Try multiple endpoint formats
-      const endpoints = [
-        `${base}/v1/models`,
-        `${base}/models`,
-        `${baseUrl.replace(/\/$/, "")}/models`, // Original fallback
-      ];
+      const endpoints = byteplusBaseUrl
+        ? [`${byteplusBaseUrl}/models`]
+        : [`${base}/v1/models`, `${base}/models`, `${baseUrl.replace(/\/$/, "")}/models`];
 
       // #8347: opt-in `client_version` query param on the model-LIST request only (never on
       // any inference URL, and never on this path by default) — see discoveryClientVersion.ts.

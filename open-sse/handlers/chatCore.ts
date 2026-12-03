@@ -264,7 +264,11 @@ import {
   resolveLaunchSessionTag,
   resolveUsageAgentContext,
 } from "./chatCore/agentContext.ts";
-import { getModelNormalizeToolCallId, getModelPreserveOpenAIDeveloperRole } from "@/lib/db/models";
+import {
+  getModelCompatOverrides,
+  getModelNormalizeToolCallId,
+  getModelPreserveOpenAIDeveloperRole,
+} from "@/lib/db/models";
 import { extractSessionAffinityKey } from "@/sse/services/auth";
 import { createManagedLeaseFence } from "./chatCore/managedLeaseFence.ts";
 
@@ -281,6 +285,7 @@ import {
   resolveConnectionCacheOverride,
 } from "../utils/cacheControlPolicy.ts";
 import { getCachedSettings } from "@/lib/db/readCache";
+import { indexModelRequestDefaults } from "../config/modelRequestDefaults.ts";
 import { resolveToolDisclosureConfig } from "../utils/toolDisclosure.ts";
 import {
   applyApiKeyCodexServiceMode,
@@ -909,13 +914,6 @@ async function handleChatCoreInner({
     provider,
     targetFormat
   );
-  const trustedEffortContext = Object.freeze({
-    originModel,
-    resolvedThinkingEffort,
-    defaultThinkingEffort,
-    modelServiceTier,
-  });
-
   // Track pending requests before slower optional enrichment (settings, logging,
   // compression) so internal usage/runtime counters stay accurate even when
   // upstream never returns response headers.
@@ -1247,7 +1245,11 @@ async function handleChatCoreInner({
   body = applyApiKeyCodexServiceMode(provider, body, apiKeyCodexServiceMode);
   effectiveServiceTier = resolveEffectiveServiceTier(body);
   setGeminiThoughtSignatureMode(settings.antigravitySignatureCacheMode);
-  const semanticCacheEnabled = isSemanticCacheEnabled(settings, apiKeyInfo);
+  const modelRequestDefaultsById = indexModelRequestDefaults(getModelCompatOverrides(provider));
+  // A fallback can have its own defaults, and the existing cache keys do not cover
+  // all of these parameters. Keep requests for this provider out of response reuse.
+  const semanticCacheEnabled =
+    modelRequestDefaultsById.size === 0 && isSemanticCacheEnabled(settings, apiKeyInfo);
 
   const reqLogger = await createRequestLogger(sourceFormat, targetFormat, model, {
     enabled: detailedLoggingEnabled && !videoBridgeObserved,
@@ -2291,6 +2293,17 @@ async function handleChatCoreInner({
     );
   }
   body = outputBudget.body;
+  const trustedEffortContext = Object.freeze({
+    originModel,
+    resolvedThinkingEffort,
+    defaultThinkingEffort,
+    modelServiceTier,
+    modelRequestDefaultsById,
+    modelRequestDefaultsOutputLimit: Math.min(
+      modelOutputCap ?? Infinity,
+      outputBudget.availableOutputTokens
+    ),
+  });
 
   let translatedBody = body;
 
@@ -2773,7 +2786,9 @@ async function handleChatCoreInner({
   // A request-scoped deadline changes the executor contract; never let it
   // join, or be joined by, an ordinary request through in-flight deduplication.
   const dedupEnabled =
-    requestUpstreamStartTimeoutMs === undefined && shouldDeduplicate(dedupRequestBody);
+    modelRequestDefaultsById.size === 0 &&
+    requestUpstreamStartTimeoutMs === undefined &&
+    shouldDeduplicate(dedupRequestBody);
   // Namespace ordinary dedup by both API key and selected provider connection:
   // cross-key reuse leaks principal responses, while cross-connection reuse can
   // silently serve a pinned request using another account. Keyless requests
