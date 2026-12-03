@@ -69,12 +69,15 @@ test("offers sync runs without a key and sends no Authorization", async () => {
 });
 
 test("a legacy stored key is never sent by any feed sync", async () => {
-  const authorizations: (string | null)[] = [];
+  const requests: Array<[string, string | null]> = [];
   const deps = {
     getFlag: () => true,
     getSettings: () => legacySettings,
-    fetch: (async (_url, init) => {
-      authorizations.push(new Headers(init?.headers).get("authorization"));
+    fetch: (async (url, init) => {
+      requests.push([
+        new URL(String(url)).pathname,
+        new Headers(init?.headers).get("authorization"),
+      ]);
       return new Response(null, { status: 503 });
     }) satisfies typeof fetch,
   };
@@ -82,7 +85,16 @@ test("a legacy stored key is never sent by any feed sync", async () => {
   await syncRadarReferrals(deps);
   await syncRadarOffers(deps);
   await syncRadarIntel(deps);
-  assert.deepEqual(authorizations, [null, null, null, null]);
+  assert.deepEqual(
+    requests.sort(([left], [right]) => left.localeCompare(right)),
+    [
+      ["/health", null],
+      ["/v1/catalog/latest", null],
+      ["/v1/intel/latest", null],
+      ["/v1/offers/latest", null],
+      ["/v1/referrals/latest", null],
+    ]
+  );
 });
 
 test("Intel sync caches an empty supporter identity", async () => {
@@ -127,7 +139,7 @@ test("same offers version renews fetchedAt without rewriting the payload", async
   assert.deepEqual(touches, [fetchedAt]);
 });
 
-test("settings and status expose only opt-in; a legacy key is ignored on write", async (t) => {
+test("settings still expose only opt-in and status adds the public star state", async (t) => {
   process.env.RADAR_ENABLED = "true";
   process.env.JWT_SECRET = "test-radar-everything-free-secret";
   process.env.INITIAL_PASSWORD = "test-radar-everything-free-password";
@@ -163,7 +175,14 @@ test("settings and status expose only opt-in; a legacy key is ignored on write",
   const statusResponse = await status.GET(
     new Request("http://localhost:20128/api/radar/status", { headers })
   );
-  assert.deepEqual((await statusResponse.json()).settings, { optIn: true });
+  const statusBody = await statusResponse.json();
+  assert.deepEqual(statusBody.settings, { optIn: true });
+  assert.deepEqual(statusBody.star, {
+    state: "not_required",
+    login: null,
+    expiresAt: null,
+    enforceAfter: null,
+  });
 });
 
 test("only the private Radar admin link remains configurable", async () => {
@@ -248,4 +267,9 @@ test("Intel accessor keeps a valid cache hidden without opt-in", () => {
     getCache: () => intelCache,
   });
   assert.equal(shown.intel?.version, version);
+});
+
+test.after(async () => {
+  const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+  resetDbInstance();
 });
