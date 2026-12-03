@@ -50,6 +50,8 @@ Publisher_ → GitHub: owner `diegosouzapw`, repo `OmniRoute`, workflow `npm-pub
 (environment: none). Until that exists, the automatic step fails with `ENEEDAUTH`:
 re-dispatch with `publish_mode=staged` (below) or `direct`.
 
+Dispatch `npm-publish.yml` on the candidate ref with `dry_run=true` to validate its tarball and install matrix without publishing. The run summary records the SHA-256.
+
 ### Staged publishing (on request — `publish_mode=staged`)
 
 The npm-publish workflow no longer publishes directly: it boots the packed tarball
@@ -325,7 +327,7 @@ The Radar announcement is intentionally committed with `active: false`. Activati
 change after every item below is evidenced:
 
 - [ ] All stacked Radar PRs are merged and the release-tip CI is green
-- [ ] Deploy and smoke the OSS Radar routes with `RADAR_ENABLED` still off by default
+- [ ] Deploy and confirm that Radar screens are visible by default and feed sync stays idle until opt-in
 - [ ] Smoke `GET /planos`, `/termos`, `/privacidade`, and `/reembolso` on the named Radar host
 - [ ] Record operator identity/contact/address and owner-approved legal review in the private service
 - [ ] Exercise Stripe Checkout and the signed webhook in test mode only
