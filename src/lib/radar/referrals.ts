@@ -41,7 +41,7 @@ export function filterLiveCampaigns(
 }
 
 interface RadarReferralIdentity {
-  requiredAction: string | null;
+  requiredAction?: string | null;
   officialUrl?: string;
 }
 
