@@ -17,9 +17,11 @@ test.after(() => {
   rmSync(dataDir, { recursive: true, force: true });
 });
 
-function remove(id: string) {
+function remove(id: string, preserveReferences = "true") {
   return DELETE(
-    new Request(`http://localhost/api/combos/${id}?preserveReferences=true`, { method: "DELETE" }),
+    new Request(`http://localhost/api/combos/${id}?preserveReferences=${preserveReferences}`, {
+      method: "DELETE",
+    }),
     { params: Promise.resolve({ id }) }
   );
 }
@@ -44,4 +46,14 @@ test("guarded deletion preserves references in hidden capability routes", async 
   assert.equal(await getComboById(String(independent.id)), null);
   assert.equal((await remove(String(parent.id))).status, 200);
   assert.equal((await remove(String(child.id))).status, 200);
+});
+
+test("delete rejects an invalid preserveReferences value without deleting the combo", async () => {
+  const combo = await createCombo({ name: "invalid-delete-guard", models: ["openai/gpt-4o"] });
+  const id = String(combo.id);
+
+  const response = await remove(id, "1");
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error.message, /Invalid preserveReferences value/);
+  assert.ok(await getComboById(id));
 });

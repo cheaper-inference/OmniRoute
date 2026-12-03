@@ -14,21 +14,25 @@ const { getModelAliases, setModelAlias, replaceSyncedAvailableModelsForConnectio
   await import("../../src/lib/db/models.ts");
 const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
 const { updateSettings } = await import("../../src/lib/db/settings.ts");
+const { POST } = await import("../../src/app/api/combos/presets/route.ts");
 
 test.after(() => {
   resetDbInstance();
   rmSync(dataDir, { recursive: true, force: true });
 });
 
-async function applyPreset(preset: string) {
-  const { POST } = await import("../../src/app/api/combos/presets/route.ts");
-  const response = await POST(
+function postPreset(body: string) {
+  return POST(
     new Request("http://localhost/api/combos/presets", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ preset }),
+      body,
     })
   );
+}
+
+async function applyPreset(preset: string) {
+  const response = await postPreset(JSON.stringify({ preset }));
   assert.equal(response.status, 200);
   return response.json();
 }
@@ -39,6 +43,19 @@ async function targetOf(name: string) {
   assert.equal(target?.kind, "model", name);
   return target?.model;
 }
+
+test("preset application rejects malformed JSON, unknown clients and extra fields", async () => {
+  for (const body of [
+    "{",
+    JSON.stringify({ preset: "other" }),
+    JSON.stringify({ preset: "cursor", strategy: "fusion" }),
+  ]) {
+    const response = await postPreset(body);
+    assert.equal(response.status, 400);
+    assert.match((await response.json()).error.message, /Expected a Cursor or Claude preset/);
+  }
+  assert.equal(await getComboByName("composer-2.5"), null);
+});
 
 test("Claude defaults create native model IDs and free aliases while skipping occupied names", async () => {
   await createCombo({ name: "opus", models: ["openai/gpt-4o"], strategy: "round-robin" });
