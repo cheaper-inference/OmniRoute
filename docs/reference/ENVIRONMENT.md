@@ -1120,6 +1120,32 @@ The logging system writes to both stdout and rotated log files. All configuratio
 
 ---
 
+### Per-API-key usage metrics
+
+Set an OTLP endpoint to push usage metrics over HTTP/JSON. Enable `/metrics` and set a separate password for Prometheus scrapes. Scrape accepts Bearer or HTTP Basic authentication. Both outputs are off by default.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | _(unset)_ | Base HTTP(S) collector URL. The metrics exporter appends `/v1/metrics` to its path. |
+| `OTEL_EXPORTER_OTLP_PROTOCOL` | `http/json` for metrics | Fallback protocol. The metrics exporter supports `http/json`. |
+| `OTEL_EXPORTER_OTLP_HEADERS` | _(unset)_ | Fallback collector headers as comma-separated `name=value` pairs. Percent-encode values that contain commas or spaces. |
+| `OTEL_EXPORTER_OTLP_TIMEOUT` | _(unset)_ | Fallback HTTP timeout in milliseconds for OTLP metrics. |
+| `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT` | _(unset)_ | Exact HTTP(S) metrics URL. Overrides the base endpoint. |
+| `OTEL_EXPORTER_OTLP_METRICS_PROTOCOL` | _(unset)_ | Overrides the fallback protocol for metrics. |
+| `OTEL_EXPORTER_OTLP_METRICS_HEADERS` | _(unset)_ | Overrides the fallback collector headers for metrics. |
+| `OTEL_EXPORTER_OTLP_METRICS_TIMEOUT` | `30000` | HTTP export timeout in milliseconds, capped at the export interval. |
+| `OTEL_METRIC_EXPORT_TIMEOUT` | _(unset)_ | Timeout fallback when neither OTLP timeout variable is set. |
+| `OTEL_METRIC_EXPORT_INTERVAL` | `60000` | Interval between export attempts in milliseconds. |
+| `OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE` | `cumulative` | Set to `delta` to export changes since the last successful push. Scrapes always show cumulative totals. |
+| `OTEL_METRICS_EXPORTER` | _(unset)_ | Set to `none` to disable push. |
+| `OTEL_SERVICE_NAME` | `omniroute` | Service name attached to exported metrics. |
+| `OBSERVABILITY_METRICS_ENDPOINT_ENABLED` | `false` | Enable `GET /metrics`. |
+| `OBSERVABILITY_METRICS_ENDPOINT_PASSWORD` | _(unset)_ | Required scrape password. An enabled route without a password responds with HTTP 401. |
+
+The counters are `omniroute.requests`, `omniroute.tokens`, and `omniroute.cost.usd`. Their Prometheus names are `omniroute_requests_total`, `omniroute_tokens_total`, and `omniroute_cost_usd_total`. Labels include the operator-assigned API key name, provider, model, endpoint path, and status. Token samples also carry a token type. Counters are local to each process. Once the label-group limit is reached, new combinations are counted under the overflow label.
+
+---
+
 ## 17. Memory Optimization
 
 | Variable                      | Default                                                                                | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
