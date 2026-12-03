@@ -507,7 +507,7 @@ mataimaka ne na kowane mai samarwa (tsare-tsaren kayan aiki, adaftocin fetch/TTS
 (mataimakin shaida da ake rabawa) da `index.ts` (rijista).
 
 > Lura: masu samarwa da ba a jera a nan ba `default.ts` ne ke yi musu hidima ta amfani da
-> mai aiwatarwa na OpenAI mai dacewa da kowa. Cikakken kundin masu samarwa (masu samarwa 394) yana cikin
+> mai aiwatarwa na OpenAI mai dacewa da kowa. Cikakken kundin masu samarwa (masu samarwa 395) yana cikin
 > `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`

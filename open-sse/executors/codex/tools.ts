@@ -39,6 +39,8 @@ export function isCodexFreePlan(providerSpecificData: unknown): boolean {
 
 type JsonRecord = Record<string, unknown>;
 
+const CODEX_SCHEMA_VALUE_OPTIONS = { coerceContainsCounts: true, stripUniqueItems: true };
+
 const REDUNDANT_ONEOF_OBJECT_MAP_FIELDS = [
   "properties",
   "patternProperties",
@@ -145,17 +147,13 @@ function isPlainObject(value: unknown): value is JsonRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function coerceCodexSchemaValueShapes(schema: unknown): unknown {
-  return coerceSchemaValueShapes(schema, { stripUniqueItems: true });
-}
-
 function normalizeAdditionalToolSchemas(tool: unknown): unknown {
   if (!isPlainObject(tool)) return tool;
   if (tool.type === "namespace" && Array.isArray(tool.tools)) {
     return { ...tool, tools: tool.tools.map(normalizeAdditionalToolSchemas) };
   }
   if (tool.type !== "function" || !isPlainObject(tool.parameters)) return tool;
-  const parameters = coerceCodexSchemaValueShapes(tool.parameters);
+  const parameters = coerceSchemaValueShapes(tool.parameters, CODEX_SCHEMA_VALUE_OPTIONS);
   return parameters === tool.parameters ? tool : { ...tool, parameters };
 }
 
@@ -202,7 +200,10 @@ export function normalizeCodexTools(
             const name = typeof subTool.name === "string" ? subTool.name.trim().slice(0, 128) : "";
             if (name) validToolNames.add(name);
             if (isPlainObject(subTool.parameters)) {
-              subTool.parameters = coerceCodexSchemaValueShapes(subTool.parameters);
+              subTool.parameters = coerceSchemaValueShapes(
+                subTool.parameters,
+                CODEX_SCHEMA_VALUE_OPTIONS
+              );
             }
           }
         }
@@ -300,7 +301,7 @@ export function normalizeCodexTools(
     // Bare type names / tuple `items` fail the Responses validator for every
     // account ("'object' is not of type 'object', 'boolean'"), so coerce first.
     const sanitizedParameters = stripRedundantOneOfConstEnum(
-      stripUnsupportedRegexPatterns(coerceCodexSchemaValueShapes(parameters))
+      stripUnsupportedRegexPatterns(coerceSchemaValueShapes(parameters, CODEX_SCHEMA_VALUE_OPTIONS))
     );
 
     // Rewrite in-place to Responses format

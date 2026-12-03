@@ -14,7 +14,7 @@ OmniRoute हे स्थानिक AI राउटिंग गेटवे 
 
 मुख्य क्षमता:
 
-- CLI/tools साठी OpenAI- सुसंगत API पृष्ठभाग (394 प्रदाता, 159 एक्झिक्युटर मॉड्यूल)
+- CLI/tools साठी OpenAI- सुसंगत API पृष्ठभाग (395 प्रदाता, 159 एक्झिक्युटर मॉड्यूल)
 - Request/response translation across provider formats
 - मॉडेल कॉम्बो फॉलबॅक (मल्टी-मॉडेल क्रम)
 - `compositeTiers` द्वारे रनटाइम ऑर्डरिंगसह संरचित कॉम्बो स्टेप्स (`provider + model + connection`).

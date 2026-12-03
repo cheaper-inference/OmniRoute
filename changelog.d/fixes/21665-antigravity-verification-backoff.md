@@ -1,0 +1,1 @@
+- **fix(antigravity):** Antigravity connections that need account verification are backed off instead of retried. (thanks @ZIRAN456)

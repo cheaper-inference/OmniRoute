@@ -2,6 +2,7 @@ import { getFalCompatibilityPreparer } from "@/lib/fal/compatibility";
 import { handleImageGeneration } from "@omniroute/open-sse/handlers/imageGeneration.ts";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
+import { QODER_IMAGE_PAT_REQUIRED } from "@omniroute/open-sse/services/qoderCapabilities.ts";
 import {
   getProviderCredentialsWithQuotaPreflight,
   clearRecoveredProviderState,
@@ -18,8 +19,33 @@ import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
 import { runImageRequestWithAccounting } from "@/lib/usage/imageRequestAccounting";
 import { executeImageWithCredentialFallback } from "@/sse/services/imageCredentialRetry";
+import { imageQuotaPreflightOptions } from "@/sse/services/imageQuotaSelectionPolicy";
 import { rejectRetiredCommonChatGptWebProvider } from "@/lib/providers/chatgptWebRetirementResponse";
 import { getImageLongJobOptions } from "@/lib/images/imageGenerationLongJobs";
+
+function providerImagePolicy(rawProvider: string, providerId: string) {
+  if (providerId === "qoder") {
+    return {
+      provider: providerId,
+      selection: imageQuotaPreflightOptions(providerId),
+      missingStatus: HTTP_STATUS.FORBIDDEN,
+      missingMessage: QODER_IMAGE_PAT_REQUIRED,
+      forwardSignal: true,
+    };
+  }
+  return {
+    provider: rawProvider,
+    selection: undefined,
+    missingStatus: HTTP_STATUS.BAD_REQUEST,
+    missingMessage: `No credentials for image provider: ${rawProvider}`,
+    forwardSignal: false,
+  };
+}
+
+function imageJobOptions(request: Request, forwardSignal: boolean) {
+  const longJobs = getImageLongJobOptions();
+  return forwardSignal || longJobs ? { signal: request.signal, longJobs } : {};
+}
 
 /**
  * Handle CORS preflight
@@ -94,25 +120,24 @@ export async function POST(request, { params }) {
     );
   }
   const requestedModel = body.model.slice(rawProvider.length + 1);
+  const imagePolicy = providerImagePolicy(rawProvider, imageProvider.id);
   let credentials = await getProviderCredentialsWithQuotaPreflight(
-    rawProvider,
+    imagePolicy.provider,
     null,
     scope.allowedConnections,
-    requestedModel
+    requestedModel,
+    imagePolicy.selection
   );
   if (!credentials) {
-    return errorResponse(
-      HTTP_STATUS.BAD_REQUEST,
-      `No credentials for image provider: ${rawProvider}`
-    );
+    return errorResponse(imagePolicy.missingStatus, imagePolicy.missingMessage);
   }
   const unusable = unusableCredentialsResponse(rawProvider, credentials);
   if (unusable) return unusable;
 
   // #16260 — IMAGE_GENERATION_LONG_JOBS (default off): caller cancellation + connection timeout.
-  const longJobs = getImageLongJobOptions();
+  const jobOptions = imageJobOptions(request, imagePolicy.forwardSignal);
   const execution = await executeImageWithCredentialFallback({
-    provider: rawProvider,
+    provider: imagePolicy.provider,
     requestedModel,
     credentials,
     allowedConnections: scope.allowedConnections,
@@ -132,7 +157,7 @@ export async function POST(request, { params }) {
             body,
             credentials: attemptCredentials,
             log,
-            ...(longJobs ? { signal: request.signal, longJobs } : {}),
+            ...jobOptions,
           })
       ),
   });
