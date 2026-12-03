@@ -374,7 +374,7 @@ export async function selectSessionAffinityConnection<T extends SessionAffinityC
         ? getSessionAccountAffinity(sessionKey, provider, ttlMs)
         : liveAffinitySnapshot(affinityRecord);
     const pinned = resolveSessionAffinityConnection(existing, connections, provider);
-    const connection = pinned ?? pickNewPin(connections) ?? null;
+    const connection = pinned ?? pickNewPin(connections);
     if (!connection) return null;
     if (pinned) {
       store.touch(sessionKey, provider, Date.now(), ttlMs);
