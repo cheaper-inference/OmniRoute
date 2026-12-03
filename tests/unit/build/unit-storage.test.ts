@@ -40,6 +40,9 @@ test(
     assert.equal((cleanup.run!.match(/df -h/g) || []).length, 2);
     assert.equal(action.runs.steps[1].uses, "./.github/actions/npm-ci-retry");
     assert.equal(action.runs.steps[1].with?.cache, "${{ inputs.cache }}");
+    // The unit suite spawns the lockfile-pinned Bun (tests/unit/repo-checks-isolate-datadir.test.ts),
+    // and npm ci --ignore-scripts leaves its binary unprepared without this profile.
+    assert.equal(action.runs.steps[1].with?.["install-scripts-profile"], "ci-bun-gates");
     assert.equal(action.runs.steps[2].run, "npm run check:node-runtime");
   }
 );
@@ -74,7 +77,7 @@ test(
     assert.equal(failed.with?.["if-no-files-found"], "error");
     assert.match(String(failed.with?.name), /^failed-unit-coverage-/);
     const source = read(".github/workflows/ci.yml");
-    assert.match(source, /shard: \[1, 2, 3, 4, 5, 6, 7, 8\]/);
+    assert.match(source, /shard: \[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16\]/);
     assert.match(source, /--check-coverage/);
     assert.match(collect.run!, /trap .*EXIT/);
   }

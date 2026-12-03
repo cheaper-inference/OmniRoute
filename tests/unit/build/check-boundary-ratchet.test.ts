@@ -250,8 +250,9 @@ test("ci.yml lint job runs the blocking boundary ratchet (base-relative on PRs, 
     "boundary ratchet sits next to the cycles ratchet"
   );
   const step = steps[idx] as Step & { env?: Record<string, string>; if?: string };
-  // Never skipped: the absolute ceiling must keep running on push → main.
-  assert.equal(step.if, undefined, "the boundary ratchet step must run on every event");
+  // Never skipped: the absolute ceiling must keep running on push → main, and (C7, non-fail-fast
+  // Lint) after an earlier red Lint step too.
+  assert.equal(step.if, "${{ !cancelled() }}", "the boundary ratchet step must run on every event");
   // The PR base on a pull request, the candidate base on an omni-queue/** candidate push.
   assert.equal(
     step.env?.PR_BASE_SHA,
@@ -264,41 +265,47 @@ test("ci.yml lint job runs the blocking boundary ratchet (base-relative on PRs, 
   assert.match(script, /else\s+npm run check:boundary:ratchet\s+fi/);
 });
 
-test("quality.yml fast-gates lists boundary among the --ratchet gates", () => {
+test("quality.yml runs no boundary ratchet: ci.yml Lint is its one site", () => {
+  // C7: ci.yml runs on the same events as quality.yml (pull requests to main and release/**,
+  // candidate pushes), and its Lint step above is base-relative on both, like the copy the
+  // fast-gates loop carried. One site per commit; Gate / CI judges it.
   const steps = loadWorkflow("quality.yml").jobs["fast-gates"].steps;
-  const script = steps.map((s) => s.run ?? "").find((r) => r.includes("ratchet_gates=("));
-  assert.ok(script, "fast-gates must keep the ratchet_gates loop");
-  const body = /ratchet_gates=\(([^)]*)\)/.exec(script)![1];
-  const gates = body
-    .split("\n")
-    .map((line) => line.replace(/#.*/, ""))
-    .join(" ")
-    .split(/\s+/)
-    .filter(Boolean);
-  assert.ok(gates.includes("boundary"), `ratchet_gates = ${gates.join(" ")}`);
-  assert.ok(gates.includes("cycles"));
-  // The loop calls `npm run check:$g -- --ratchet`, so check:boundary must forward it.
-  assert.match(script, /npm run "check:\$g" -- --ratchet/);
-});
-
-test("quality.yml fast-gates passes --base-ref $PR_BASE_SHA to boundary on PR events", () => {
-  const steps = loadWorkflow("quality.yml").jobs["fast-gates"].steps as (Step & {
+  for (const run of steps.map((s) => s.run ?? "")) {
+    assert.doesNotMatch(run, /\bboundary\b/, "the fast-gates loop no longer runs boundary");
+  }
+  const lintJob = loadWorkflow("ci.yml").jobs.lint;
+  const lintSteps = lintJob.steps as (Step & {
+    if?: string;
     env?: Record<string, string>;
+    "continue-on-error"?: unknown;
   })[];
-  const step = steps.find((s) => (s.run ?? "").includes("ratchet_gates=("));
-  assert.ok(step, "fast-gates must keep the ratchet_gates loop");
-  // The PR base on a pull request, the candidate base on an omni-queue/** candidate push.
+  const lint = lintSteps.map((s) => s.run ?? "");
   assert.equal(
-    step.env?.PR_BASE_SHA,
+    lint.filter((r) => /npm run check:boundary:ratchet -- --base-ref "\$PR_BASE_SHA"/.test(r))
+      .length,
+    1
+  );
+  // That one site blocks: no continue-on-error on the step or the job, and it runs after an
+  // earlier red Lint step (non-fail-fast, like the loop it replaced).
+  const site = lintSteps.find((s) => (s.run ?? "").includes("check:boundary:ratchet"))!;
+  assert.equal(site["continue-on-error"], undefined);
+  assert.equal((lintJob as { "continue-on-error"?: unknown })["continue-on-error"], undefined);
+  assert.equal(site.if, "${{ !cancelled() }}");
+  // Same base as the removed copy: the PR base, or the candidate base on an omni-queue push.
+  assert.equal(
+    site.env?.PR_BASE_SHA,
     "${{ github.event.pull_request.base.sha || needs.changes.outputs.candidateBase }}"
   );
-  const loop = (step.run ?? "").slice((step.run ?? "").indexOf('for g in "${ratchet_gates[@]}"'));
-  assert.match(loop, /case "\$g" in boundary\) BASE_RELATIVE=1 ;; \*\) BASE_RELATIVE= ;; esac/);
-  // Every gate of the step runs under run_gate (the per-gate time limit of the bag).
-  assert.match(
-    loop,
-    /if \[ -n "\$BASE_RELATIVE" \] && \[ -n "\$\{PR_BASE_SHA:-\}" \]; then\s+run_gate npm run "check:\$g" -- --ratchet --base-ref "\$PR_BASE_SHA" \|\| failed\+=\("\$g"\)/
-  );
+  // check:cycles, the loop's other ratchet entry, also has one site: Lint's check:cycles:ratchet.
+  assert.equal(lint.filter((r) => r === "npm run check:cycles:ratchet").length, 1);
+  for (const run of steps.map((s) => s.run ?? "")) {
+    // Neither a loop entry nor a direct call (the comment about the 2026-11-20 hang names it).
+    assert.doesNotMatch(
+      run,
+      /(^|\s)cycles(\s|$)|npm run "?check:cycles/m,
+      "no cycles in fast-gates"
+    );
+  }
 });
 
 // ---------------------------------------------------------------------------

@@ -1,0 +1,1 @@
+- **feat(docker):** Attach BuildKit SBOM and SLSA provenance (`mode=max`) attestations to all four published image variants (base, `-web`, `-bun`, `-web-bun`) in Docker Hub and GHCR.
