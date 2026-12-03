@@ -914,7 +914,7 @@
           "provider": "codex",
           "status": 401
         },
-        "output": true
+        "output": false
       },
       {
         "input": {
@@ -944,7 +944,7 @@
           "provider": "openai",
           "status": 401
         },
-        "output": true
+        "output": false
       },
       {
         "input": {
