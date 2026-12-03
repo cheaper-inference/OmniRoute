@@ -1,13 +1,10 @@
 import { z } from "zod";
 
-import {
-  safeOutboundFetch,
-  type SafeOutboundFetchOptions,
-} from "@/shared/network/safeOutboundFetch";
 import { QWENWORK_GATEWAY } from "../config/qwenwork.ts";
 import type { ProviderCredentials } from "../executors/base.ts";
 import { PROXY_FETCH_NO_REPLAY } from "../utils/proxyFetchTransportSupport.ts";
 import { parseTokenExpiryMs } from "../utils/tokenExpiry.ts";
+import { getRegisteredSafeOutboundFetch } from "../utils/registeredSafeOutboundFetch.ts";
 
 export const QWENWORK_LOGIN_PATH = "/device/selectAccounts";
 export const QWENWORK_ACCOUNT_PATH = "/api/v1/adapter/user/account-context?include=user,plan,quota";
@@ -46,7 +43,13 @@ export function fetchQwenwork(
   init: RequestInit & { timeoutMs?: number } = {},
   proxyConfig?: unknown
 ) {
-  const options: SafeOutboundFetchOptions & { [PROXY_FETCH_NO_REPLAY]: true } = {
+  // Guarded fetch from src/shared/network/safeOutboundFetch.ts, reached through its
+  // registration (boundary ratchet). Without it the request is refused, never sent unguarded.
+  const safeOutboundFetch = getRegisteredSafeOutboundFetch();
+  if (!safeOutboundFetch) {
+    throw new Error("QwenWork request refused: the guarded outbound fetch is not registered");
+  }
+  const options = {
     ...init,
     [PROXY_FETCH_NO_REPLAY]: true,
     guard: "public-only",
