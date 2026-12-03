@@ -2,7 +2,55 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b213",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.55/b213-dc531b2a2326",
+    "candidateSha": "dc531b2a2326f98b0d1a0ce57855494dc5142865",
+    "baseSha": "a50dc1bc90a893afbebf248b0d5bdbda31b0b2f2",
+    "treeSha": "638f58f065a99da6ca90b425fb824137144ee0b4",
+    "prs": [
+      {
+        "n": 21994,
+        "head": "369f1fc9946c7dc7662bfce7fd3ee4d6ebf245a3",
+        "title": "fix(ci): let the derived refresh rewrite the gated free-token figure",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T15:39:50Z"
+      },
+      {
+        "n": 22028,
+        "head": "171fcb0c8a39032c965ecf3a6d122ff5d78fd8b4",
+        "title": "feat(ci): let the derived-refresh autoland accept the generated provider table",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T15:43:45Z"
+      },
+      {
+        "n": 22026,
+        "head": "ccd591047ccdd907286cf70933f81e12c782ef69",
+        "title": "fix(providers): show the terms risk notice on the 11 avoid providers (Radar v2 09-W00)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T15:44:10Z"
+      },
+      {
+        "n": 21960,
+        "head": "e7a35115fffd3629996bf71733adda16fef90e18",
+        "title": "fix(providers): send gemini-3.8-flash-tiered to tiered-only Antigravity accounts",
+        "author": "ardaaltinors",
+        "labeledAt": "2026-12-03T15:44:22Z"
+      },
+      {
+        "n": 21692,
+        "head": "a0bbf9d8cdb1a655c04deb60d80f47c811101e9a",
+        "title": "feat(keys): per-key token saver engine controls",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T15:48:28Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-03T15:58:57.878Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "a50dc1bc90a893afbebf248b0d5bdbda31b0b2f2",
@@ -97,8 +145,8 @@
     }
   },
   "counters": {
-    "batchSeq": 212,
-    "ciRuns": 219,
+    "batchSeq": 213,
+    "ciRuns": 220,
     "landedPrs": 353,
     "landedBatches": 127,
     "redBatches": 45,
@@ -106,38 +154,6 @@
     "culprits": 10
   },
   "history": [
-    {
-      "at": "2026-12-02T08:28:59.804Z",
-      "type": "batch-started",
-      "batchId": "b163",
-      "prs": [
-        21828,
-        21909,
-        21915,
-        21920,
-        21923,
-        21818,
-        21826,
-        21857,
-        21814
-      ],
-      "sha": "c2129906c416ca2f20ef0f171caa441ed649733d",
-      "detail": "9 PR(s) on 3cd866b79ed4; window 9",
-      "labeledAt": {
-        "21814": "2026-12-02T08:07:42Z",
-        "21818": "2026-12-02T08:07:11Z",
-        "21826": "2026-12-02T08:07:22Z",
-        "21828": "2026-12-02T08:06:15Z",
-        "21857": "2026-12-02T08:07:33Z",
-        "21909": "2026-12-02T08:06:25Z",
-        "21915": "2026-12-02T08:06:36Z",
-        "21920": "2026-12-02T08:06:49Z",
-        "21923": "2026-12-02T08:07:01Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46841320364"
-    },
     {
       "at": "2026-12-02T08:50:56.106Z",
       "type": "checks-green",
@@ -3293,8 +3309,32 @@
       ],
       "sha": "a50dc1bc90a893afbebf248b0d5bdbda31b0b2f2",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47130254257"
+    },
+    {
+      "at": "2026-12-03T15:59:02.500Z",
+      "type": "batch-started",
+      "batchId": "b213",
+      "prs": [
+        21994,
+        22028,
+        22026,
+        21960,
+        21692
+      ],
+      "sha": "dc531b2a2326f98b0d1a0ce57855494dc5142865",
+      "detail": "5 PR(s) on a50dc1bc90a8; window 9",
+      "labeledAt": {
+        "21692": "2026-12-03T15:48:28Z",
+        "21960": "2026-12-03T15:44:22Z",
+        "21994": "2026-12-03T15:39:50Z",
+        "22026": "2026-12-03T15:44:10Z",
+        "22028": "2026-12-03T15:43:45Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47144935222"
     }
   ],
-  "updatedAt": "2026-12-03T15:48:49.727Z",
+  "updatedAt": "2026-12-03T15:59:05.058Z",
   "batchWindow": 9
 }
