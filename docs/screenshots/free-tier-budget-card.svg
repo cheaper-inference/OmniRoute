@@ -139,7 +139,7 @@
   </g>
   <text x="60" y="264" class="mono-sm" style="fill:var(--muted)">Each segment = one free pool · widths floored so every provider shows · honest numbers in the grid.</text>
   <g>
-    <circle cx="66" cy="298" r="5" class="accent stroke-ink" stroke-width="1"/><text x="78" y="302" class="mono">Grok-3 <tspan style="fill:var(--muted)">24M</tspan></text>
+    <circle cx="66" cy="298" r="5" class="accent stroke-ink" stroke-width="1"/><text x="78" y="302" class="mono">Kimi K2.7 Code <tspan style="fill:var(--muted)">24M</tspan></text>
     <circle cx="336" cy="298" r="5" class="info"/><text x="348" y="302" class="mono">GLM 4.7 Flash <tspan style="fill:var(--muted)">23M</tspan></text>
     <circle cx="606" cy="298" r="5" class="ok"/><text x="618" y="302" class="mono">Qwen3 VL Plus <tspan style="fill:var(--muted)">15M</tspan></text>
     <circle cx="876" cy="298" r="5" class="warn"/><text x="888" y="302" class="mono">GPT-OSS 120B <tspan style="fill:var(--muted)">6M</tspan></text>
