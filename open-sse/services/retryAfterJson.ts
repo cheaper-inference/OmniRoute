@@ -41,6 +41,23 @@ function futureResetAtMs(value: unknown, maxMs: number): number | null {
   return futureTimestampMs(value, maxMs);
 }
 
+/** The structured reset on a Codex usage_limit_reached response. */
+export function parseCodexUsageLimitResetDelay(body: string, maxMs: number): number | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(body);
+  } catch {
+    return null;
+  }
+  const error = objectRecord(objectRecord(parsed).error);
+  if (error.type !== "usage_limit_reached") return null;
+  const seconds = error.resets_in_seconds;
+  return (
+    futureResetAtMs(error.resets_at, maxMs) ??
+    positiveCappedMs(typeof seconds === "number" ? seconds * 1000 : null, maxMs)
+  );
+}
+
 // RetryInfo.retryDelay / "please retry in Ns" are short per-request throttling
 // hints (Gemini free-tier RPM/TPM), not long-lived quota resets like Antigravity's
 // "Resets in 160h" — cap them independently of the caller's maxMs so a malformed or
