@@ -115,7 +115,7 @@ test("no provider loses its free status without a recorded decision", () => {
       "longcat",
       "mistral",
       // https://router.bynara.id/api/plans (2026-11-27): Nara again has a live Free route.
-      "navy",
+      // https://api.navy/#pricing (2026-12-01): Navy's 150K-tokens/day pool is live again (W03c).
       // https://docs.tokenfactory.nebius.com/other-capabilities/billing-new.md (2026-11-27).
       "nebius",
       // https://docs.nscale.com/docs/manage/credit.md (2026-11-27).
