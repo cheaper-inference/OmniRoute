@@ -26,6 +26,7 @@ import {
   isUpdateCheckDisabled,
   resolveDistTagsCached,
   resolveLatestVersionCached,
+  resolveUpdateAvailability,
 } from "@/lib/system/versionCheck";
 import { describeReleaseChannels } from "@/lib/system/releaseChannel";
 import {
@@ -94,7 +95,7 @@ export async function GET(req: NextRequest) {
     bypassCache: /(?:^|,)\s*(?:no-cache|no-store)\b/i.test(cacheControl),
     storeResult: !/(?:^|,)\s*no-store\b/i.test(cacheControl),
   };
-  // OMNIROUTE_NO_UPDATE_NOTIFIER: no npm/GitHub/news egress and no "update available" banner
+  // OMNIROUTE_NO_UPDATE_NOTIFIER: no update-check or news egress and no "update available" banner
   // (offline / air-gapped / pinned installs). POST still updates on an explicit request.
   const updateCheckDisabled = isUpdateCheckDisabled();
   const [latest, distTags, news, validation, installedVersion] = await Promise.all([
@@ -114,7 +115,12 @@ export async function GET(req: NextRequest) {
     installedVersion,
     restartRequired: installedVersion !== null && installedVersion !== current,
     latest: latest ?? "unavailable",
-    updateAvailable: isNewer(latest, installedVersion ?? current),
+    updateAvailable: await resolveUpdateAvailability(
+      latest,
+      installedVersion ?? current,
+      config.mode,
+      cacheOptions
+    ),
     updateCheckDisabled,
     channel: config.mode,
     autoUpdateSupported: validation.supported,

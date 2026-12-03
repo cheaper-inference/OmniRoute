@@ -101,6 +101,21 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     website: "https://unorouter.ai",
     apiHint: "Create an API key at https://unorouter.ai, then paste it here as a Bearer token.",
   },
+  ttoken: {
+    id: "ttoken",
+    serviceKinds: ["llm"],
+    alias: "ttoken",
+    name: "TTOken",
+    icon: "toll",
+    color: "#FFB21A",
+    textIcon: "TT",
+    website: "https://ttoken.dev",
+    passthroughModels: true,
+    authHint: "Create an API key for the Gateway product in your TTOken dashboard.",
+    notice: {
+      apiKeyUrl: "https://ttoken.dev/dashboard/keys",
+    },
+  },
   "command-code": {
     id: "command-code",
     serviceKinds: ["llm"],
