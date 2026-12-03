@@ -106,6 +106,8 @@ const ConfigSchema = z
     // optional: checks whose failure a re-run cannot change (classified without the re-run)
     deterministicChecks: z.array(z.string().trim().min(1)).refine(unique).default([]),
     confirmedRetryChecks: z.array(z.string().trim().min(1)).refine(unique).default([]),
+    // optional: a confirmed retry of those checks is also a proof (off when left out)
+    confirmedRetryProof: z.boolean().optional(),
     preferGreenPrChecks: z.boolean(),
     prGreenCheck: z.string().trim().min(1),
     // optional: PR-level checks that must be green on a PR's head before it enters a batch
@@ -631,6 +633,22 @@ test("the derived-refresh autoland guards are protected surfaces", () => {
     "config/quality/quality-baseline.json",
     "tests/unit/derived-refresh-autoland.test.ts",
     "scripts/release/nested/derived-refresh-x.mjs",
+  ]) {
+    assert.equal(isProtectedPath(path, protectedPaths), false, path);
+  }
+});
+
+test("the coverage gate's evidence scripts are protected surfaces", () => {
+  // The queue reads only the lag refusal of select-v8-coverage.mjs as infrastructure (no culprit):
+  // a PR that changed the selector or the shard packaging could print that marker on purpose and
+  // avoid blame while the queue retries and pauses. Owner decision 2026-12-02 ~23:15Z.
+  const { protectedPaths } = loadConfig();
+  for (const path of ["scripts/ci/select-v8-coverage.mjs", "scripts/ci/prepare-v8-coverage.mjs"]) {
+    assert.equal(isProtectedPath(path, protectedPaths), true, path);
+  }
+  for (const path of [
+    "scripts/ci/run-tests-with-retry.mjs",
+    "scripts/ci/release-green-suite-matrix.mjs",
   ]) {
     assert.equal(isProtectedPath(path, protectedPaths), false, path);
   }

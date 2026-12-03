@@ -188,6 +188,12 @@ ENV OMNIROUTE_BASE_PATH=$OMNIROUTE_BASE_PATH
 ARG DASHBOARD_ALLOW_EMBED=""
 ENV DASHBOARD_ALLOW_EMBED=$DASHBOARD_ALLOW_EMBED
 
+# Quota-tracker iframe (/embed/quota only). Empty keeps that path unframable.
+# The value is compiled into the CSP at build and read again by the route, so
+# the runner stage repeats it. Dashboard and API framing stay denied.
+ARG QUOTA_WIDGET_EMBED_ORIGINS=""
+ENV QUOTA_WIDGET_EMBED_ORIGINS=$QUOTA_WIDGET_EMBED_ORIGINS
+
 # Docker containers cannot run the MITM/Agent-Bridge stack (no host DNS/cert
 # access), so keep @/mitm/manager on the graceful stub (#3390). This flag is
 # Docker-only: npm/Electron/VPS builds must bundle the REAL manager (#6344).
@@ -270,7 +276,15 @@ WORKDIR /app
 # Same `node` user and UID/GID 1000 as the Debian image, so an existing /app/data volume keeps
 # working after an upgrade. The Node floor (26.12.1) is the eMudhra root-store rule that
 # tests/unit/build/docker-ca-baseline.test.mjs enforces for the Debian base.
-RUN apk add --no-cache nodejs-26 npm-12 libsecret libstdc++ ca-certificates-bundle tzdata \
+# The pinned digest is only the starting point: `apk upgrade` brings the base's own packages
+# (glibc, openssl, ...) to the same index `apk add` reads at build time, so a fix published in
+# Wolfi reaches the image before the next digest bump. Code scanning alerts #1454-#1487 sat on
+# glibc 2.44-r25 and openssl 4.0.3-r8 from the pinned base. The Debian base stage does the same
+# with apt-get upgrade. apko writes every base package into /etc/apk/world with its exact version
+# (openssl-4.0-libcrypto=4.0.3-r8), and apk upgrade honours those pins, so they are dropped first.
+RUN sed -i 's/[=<>~].*$//' /etc/apk/world \
+  && apk upgrade --no-cache \
+  && apk add --no-cache nodejs-26 npm-12 libsecret libstdc++ ca-certificates-bundle tzdata \
   && addgroup -g 1000 node \
   && adduser -u 1000 -G node -h /home/node -s /bin/sh -D node \
   && node -e "const [a,b,c]=process.versions.node.split('.').map(Number); if (a<26 || (a===26 && (b<12 || (b===12 && c<1)))) { console.error('node ' + process.version + ' is below the 26.12.1 floor'); process.exit(1); } console.log('node', process.version);" \
@@ -320,6 +334,11 @@ RUN mkdir -p /app/data /run/codex-appserver /home/node/.codex \
 # already binds loopback-only by default (#12568). Override with
 # `-e REQUIRE_API_KEY=false` for an intentionally keyless deployment.
 ENV REQUIRE_API_KEY=true
+
+# Same allowlist the builder compiled into /embed/quota's CSP. Override with -e
+# only to narrow it; a runtime value cannot add ancestors the build did not allow.
+ARG QUOTA_WIDGET_EMBED_ORIGINS=""
+ENV QUOTA_WIDGET_EMBED_ORIGINS=$QUOTA_WIDGET_EMBED_ORIGINS
 
 # `npm run build` (build-next-isolated → assembleStandalone) bundles ALL runtime
 # files into .build/next/standalone/ — .next, node_modules, migrations, scripts,

@@ -1590,6 +1590,29 @@ export function isRealWorkflowJob(job, runId) {
   return true;
 }
 
+/**
+ * The id of the workflow run a GitHub Actions check run belongs to, read from the check run's
+ * `html_url` (…/actions/runs/<run id>/job/<job id>, the URL form isRealWorkflowJob reads), or null
+ * for any other URL: a check run created through the Checks API (…/runs/<id>), another app's, a
+ * missing or unparsable one. A hint and no more: the run it names counts only once GitHub answers
+ * GET /actions/runs/{id} with it as the run the caller looks for (tick.pushRunsOf). Pure.
+ * @param {unknown} htmlUrl
+ * @returns {number|null}
+ */
+export function workflowRunIdOfJobUrl(htmlUrl) {
+  if (typeof htmlUrl !== "string" || !htmlUrl) return null;
+  let path;
+  try {
+    path = new URL(htmlUrl).pathname;
+  } catch {
+    return null;
+  }
+  const match = WORKFLOW_JOB_PATH_RE.exec(path);
+  if (!match) return null;
+  const runId = Number(match[1]);
+  return Number.isSafeInteger(runId) && runId > 0 ? runId : null;
+}
+
 // ───────────────────────────── paths ─────────────────────────────
 
 /**
