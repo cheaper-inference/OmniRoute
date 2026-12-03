@@ -34,7 +34,7 @@ async function greenBase(h) {
  * adaptive window starting at `window`, batch.maxWaitMinutes 10, the real selectBatch. `prs`:
  * [number, minute of its approval after 11:00] (the clock reads 12:00).
  */
-async function queue(prs, { window = 8, minSize = 1, stacked = 2 } = {}) {
+async function queue(prs, { window = 8, minSize = 1, stacked = 2, snapshot = "batch" } = {}) {
   const h = createHarness({ mode: "live" });
   h.config.batch = {
     ...h.config.batch,
@@ -46,7 +46,7 @@ async function queue(prs, { window = 8, minSize = 1, stacked = 2 } = {}) {
     maxWaitMinutes: 10,
   };
   h.config.parallel = { prefixes: 1, stacked };
-  h.config.inFlightSnapshot = "batch";
+  h.config.inFlightSnapshot = snapshot;
   h.modules.eligibility.selectBatch = selectBatch;
   await greenBase(h);
   for (const [n, minute] of prs) h.addPr(n, { minute });
@@ -157,4 +157,26 @@ test("promotion: the root lands, the link is promoted, and a new link takes a yo
   assert.deepEqual(nums(state.stack[0].prs), [5]);
   assert.equal(state.stack[0].baseSha, promoted.candidateSha);
   assert.equal(state.stack[0].compareSha, BASE0, "the chain rolls on: the tip it started from");
+});
+
+test('inFlightSnapshot "full": every tick reads every PR, so a link waits like a root batch and a later tick stacks it', async () => {
+  const h = await queue([...range(1, 8).map((n) => [n, n]), [9, 56], [10, 59]], {
+    snapshot: "full",
+  });
+  let { result, state } = await step(h, { ci: false });
+  assert.deepEqual(nums(state.inFlight.prs), range(1, 8));
+  assert.equal(state.stack, undefined, "no link this tick");
+  assert.ok(
+    result.decisions.some((line) =>
+      /^chain not extended: 2\/8 eligible; oldest approval waited/.test(line)
+    ),
+    result.decisions.join(" | ")
+  );
+  h.clock.advance(10);
+  ({ result, state } = await step(h, { ci: false }));
+  assert.deepEqual(nums(state.inFlight.prs), range(1, 8), "the root still under test");
+  assert.equal(state.stack?.length, 1, `past the wait: ${result.decisions.join(" | ")}`);
+  assert.deepEqual(nums(state.stack[0].prs), [9, 10]);
+  assert.equal(state.stack[0].baseSha, state.inFlight.candidateSha);
+  assert.equal(state.stack[0].compareSha, BASE0);
 });
