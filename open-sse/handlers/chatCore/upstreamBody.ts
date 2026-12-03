@@ -53,6 +53,8 @@ import {
 } from "../../services/gpt5SamplingGuard.ts";
 import { wireAdaptiveEffort } from "./adaptiveEffortWiring.ts";
 import { stripClientTierFields } from "./clientTierFieldStrip.ts";
+import { applyModelReasoningEffort, applyModelServiceTier } from "./serviceTier.ts";
+import type { ModelServiceTierSelection } from "../../utils/modelServiceTier.ts";
 
 type LoggerLike =
   | { debug?: (...args: unknown[]) => void; warn?: (tag: string, message: string) => void }
@@ -392,6 +394,7 @@ type PrepareUpstreamBodyOptions = {
   originModel?: string | null;
   resolvedThinkingEffort?: string | null;
   defaultThinkingEffort?: string | null;
+  modelServiceTier?: ModelServiceTierSelection;
   bypassDefaultToolLimit?: boolean;
   isOpencodeClient?: boolean;
   /** Raw (pre-translation) request body — turn-scoped signals for adaptive effort (#13448). */
@@ -460,7 +463,8 @@ function maybeApplyCheaperInferenceDefaultThinking(
 }
 
 function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
-  const { translatedBody, modelToCall, provider, targetFormat, log } = opts;
+  const { modelToCall, provider, targetFormat, log } = opts;
+  const translatedBody = applyAttemptModelModifiers(opts);
   // Capture intent before constraints remove unsupported fields. Removed explicit
   // choices must not turn into permission to inject automatic defaults.
   const templateKwargs =
@@ -503,10 +507,7 @@ function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
       isOriginModel ? opts.defaultThinkingEffort : undefined
     );
   }
-  // #13448: resolve an "auto" effort (X-OmniRoute-Effort header or ModelSpec default) to a
-  // concrete level. Runs per attempt, right after applyDefaultReasoningEffort — the same
-  // position it held inline in chatCore.ts before this chain moved here (#13720); it
-  // self-scopes to FORMATS.OPENAI and no-ops when the body carries explicit reasoning.
+  // Resolve automatic effort per attempt before provider/model effort clamping.
   if (!hasExplicitTemplateReasoning) {
     bodyToSend = wireAdaptiveEffort(bodyToSend, {
       rawBody: opts.rawBody as Parameters<typeof wireAdaptiveEffort>[1]["rawBody"],
@@ -514,6 +515,7 @@ function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
       targetFormat,
       provider,
       model: modelToCall,
+      codexThinking: opts.credentials?.providerSpecificData?._omnirouteCodexThinking,
     });
   }
   if (provider === "xiaomi-mimo") bodyToSend = normalizeMimoThinking(bodyToSend);
@@ -539,6 +541,18 @@ function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
   // serialization. Removing it here would disable native passthrough (#14496).
   stripInternalBodyFields(bodyToSend, { keepExecutorMarkers: true });
   return bodyToSend;
+}
+
+function applyAttemptModelModifiers(opts: PrepareUpstreamBodyOptions): Body {
+  const { translatedBody, modelServiceTier, credentials, targetFormat } = opts;
+  if (!modelServiceTier) return translatedBody;
+  const withTier = applyModelServiceTier(
+    translatedBody,
+    modelServiceTier,
+    credentials?.providerSpecificData
+  );
+  if (getForcedReasoningEffort(credentials)) return withTier;
+  return applyModelReasoningEffort(withTier, modelServiceTier.effort, targetFormat);
 }
 
 export async function prepareUpstreamBody(opts: PrepareUpstreamBodyOptions): Promise<Body> {

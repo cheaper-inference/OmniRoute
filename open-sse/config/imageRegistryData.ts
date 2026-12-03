@@ -22,6 +22,7 @@ import { MUSE_CODE_IMAGE_PROVIDER } from "./providers/registry/muse-code/imageMo
 import { RENDERHOUR_IMAGE_PROVIDER } from "./providers/registry/renderhour/mediaModels.ts";
 import { COPILOT_M365_IMAGE_PROVIDER } from "./providers/registry/copilot-m365-web/imageModels.ts";
 import { CODEX_IMAGE_PROVIDER } from "./providers/registry/codex/imageModels.ts";
+import { QODER_IMAGE_PROVIDER } from "./providers/registry/qoder/imageModels.ts";
 import { GROK_BUILD_PROXY_BASE_URL } from "./grokBuildEndpoints.ts";
 
 export interface ImageModelEntry {
@@ -185,6 +186,7 @@ export const IMAGE_MODEL_ALIASES: Record<string, ImageModelAliasEntry> = {
 };
 
 export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
+  qoder: QODER_IMAGE_PROVIDER,
   zenmux: ZENMUX_IMAGE_PROVIDER,
   "muse-code": MUSE_CODE_IMAGE_PROVIDER,
   "copilot-m365-web": COPILOT_M365_IMAGE_PROVIDER,

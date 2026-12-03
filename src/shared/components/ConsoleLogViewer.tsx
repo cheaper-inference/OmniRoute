@@ -189,11 +189,11 @@ function ConsoleStatus({
       {frozen && <span>{tv("paused")}</span>}
       {scanLimited && <span>{tv("scanLimited")}</span>}
       <span>{tv("entryCount", { count })}</span>
-      <span className="text-text-muted/50">•</span>
+      <span aria-hidden="true">•</span>
       <span>{rangeLabel(range, tv, tc, tl)}</span>
       {lastUpdated && (
         <>
-          <span className="text-text-muted/50">•</span>
+          <span aria-hidden="true">•</span>
           <span>
             {tv("updatedAt", { time: lastUpdated.toLocaleTimeString(locale, { timeZone }) })}
           </span>
@@ -590,7 +590,7 @@ export default function ConsoleLogViewer() {
           description={
             <>
               {error}
-              <span className="ml-2 text-xs opacity-70">— {tv("fileLoggingRequired")}</span>
+              <span className="ml-2 text-xs">— {tv("fileLoggingRequired")}</span>
             </>
           }
         />

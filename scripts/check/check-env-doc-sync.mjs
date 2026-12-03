@@ -155,6 +155,9 @@ const IGNORE_FROM_CODE = new Set([
   // Same class as BASE_REF: CI passes the PR base ref to the ts7 diagnostics ratchet
   // (scripts/check/check-ts7-diagnostics-ratchet.mjs) — a check signal, not runtime config (#9985).
   "TS7_BASE_REF",
+  // ci.yml / quality.yml set it on the CodeQL ratchet step: how long the PR scope waits for the
+  // head's CodeQL analysis (scripts/check/check-codeql-ratchet.mjs). A CI knob, not runtime config.
+  "CODEQL_RATCHET_WAIT_SECONDS",
   // CI passes BASE_REF=${{ github.base_ref }} to the OpenAPI breaking-change gate
   // (scripts/check/check-openapi-breaking.mjs) — a build/check signal, not OmniRoute runtime config.
   "BASE_REF",

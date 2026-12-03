@@ -23,6 +23,7 @@ import { getProviderServiceKinds, providerHasServiceKind } from "@/lib/providers
 import { providerLacksModelListing } from "@/lib/providers/modelListingCapability";
 import { compareTr, matchesAnyToken, matchesSearch } from "@/shared/utils/turkishText";
 import { fetchWithTimeout } from "@/shared/utils/fetchTimeout";
+import type { ProviderReferralLink } from "@/shared/validation/providerSchema";
 import {
   parseProviderDisplayModePreference,
   type ProviderDisplayMode,
@@ -612,41 +613,41 @@ export function buildCompactProviderEntries<TProvider>(
   return visibleEntries;
 }
 
-/**
- * Result of `resolveProviderHeaderLink` — decides whether the provider name
- * link on the detail page header (`ProviderPageHeader`) points at the
- * static catalog `website` or at a Radar referral link.
- */
-export interface ProviderHeaderLink {
-  /** Effective URL for the header link, or `undefined` for no link at all. */
-  website: string | undefined;
-  /** True when `website` came from a Radar default referral, not the static catalog. */
-  isReferralLink: boolean;
+interface ProviderHeaderRadarReferral {
+  kind: string;
+  isDefault: boolean;
+  disclosure: "referral" | "no-referral" | "legacy";
+  officialUrl?: string;
+  url: string;
+  termsUrl?: string;
 }
 
-/**
- * Pure decision function for the provider-name link (D28 — referral links).
- * Deliberately DB-free and Radar-module-free: it takes the already-resolved
- * referral URL (or `undefined`/`null` when none applies) as a plain string
- * so this file — and the providers dashboard that depends on it — never has
- * to import `@/lib/radar` (which pulls in `better-sqlite3`, Node-only) to
- * render. The caller (`ProviderDetailPageClient`) is the one place allowed
- * to fetch the referral, via the local `/api/radar/referrals` route — same
- * pattern the Radar dashboard page already uses for its own data.
- *
- * With `RADAR_ENABLED` off, or no cache, or no default referral for the
- * provider, `referralUrl` is `null`/`undefined` and this returns the exact
- * same `website` the catalog already provided — byte-identical to today's
- * behavior.
- */
-export function resolveProviderHeaderLink(
+interface ProviderHeaderLinks {
+  officialUrl: string | undefined;
+  referral: (Omit<ProviderReferralLink, "termsUrl"> & { termsUrl: string | null }) | null;
+}
+
+export function resolveProviderHeaderLinks(
   staticWebsite: string | null | undefined,
-  referralUrl: string | null | undefined
-): ProviderHeaderLink {
-  if (referralUrl) {
-    return { website: referralUrl, isReferralLink: true };
+  staticReferral: ProviderReferralLink | null | undefined,
+  radarReferral: ProviderHeaderRadarReferral | null
+): ProviderHeaderLinks {
+  if (
+    radarReferral?.kind === "fixo" &&
+    radarReferral.isDefault &&
+    radarReferral.disclosure === "referral" &&
+    radarReferral.officialUrl
+  ) {
+    return {
+      officialUrl: radarReferral.officialUrl,
+      referral: {
+        url: radarReferral.url,
+        userBenefitKey: null,
+        termsUrl: radarReferral.termsUrl ?? null,
+      },
+    };
   }
-  return { website: staticWebsite ?? undefined, isReferralLink: false };
+  return { officialUrl: staticWebsite ?? undefined, referral: staticReferral ?? null };
 }
 
 export function resolveDashboardProviderInfo(

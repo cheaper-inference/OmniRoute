@@ -49,6 +49,7 @@ import Notice from "@/shared/components/Notice";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { FieldLabelWithHelp, WeightTotalBar } from "./parts";
 import { ComboTargetOptions } from "./ComboQuotaOnlyFallbackToggle";
+import { ComboTargetScheduleEditor } from "./ComboTargetScheduleEditor";
 import { applyQuotaOnlyFallbackConfig, setQuotaOnlyFallback } from "./comboQuotaOnlyFallback";
 import { buildAgentFeaturePatch } from "./comboAgentFeatures";
 import { useComboProxyAssignments } from "./useComboProxyAssignments";
@@ -2823,14 +2824,6 @@ function ComboFormModal({
           modelPrefix: parseQualifiedModel(selectedBuilderModel.qualifiedModel)?.providerId,
         })
       : null;
-  const builderHasDuplicate =
-    builderCandidateStep && hasExactModelStepDuplicate(models, builderCandidateStep);
-  const manualModelStep = buildManualComboModelStep({
-    value: manualModelInput,
-    providers: manualEntryProviders,
-  });
-  const manualModelHasDuplicate =
-    manualModelStep && hasExactModelStepDuplicate(models, manualModelStep);
   const weightTotal = models.reduce((sum, modelEntry) => sum + (modelEntry.weight || 0), 0);
   const pricedModelCount = models.reduce(
     (count, modelEntry) => count + (hasPricingForModel(modelEntry.model) ? 1 : 0),
@@ -3169,17 +3162,6 @@ function ComboFormModal({
       modelPrefix: parseQualifiedModel(selectedBuilderModel.qualifiedModel)?.providerId,
     });
 
-    if (hasExactModelStepDuplicate(models, nextStep)) {
-      setBuilderError(
-        getI18nOrFallback(
-          t,
-          "builderDuplicateExact",
-          "This exact provider/model/account step is already in the combo."
-        )
-      );
-      return;
-    }
-
     const nextModels = [...models, nextStep];
     setModels(nextModels);
     setBuilderError("");
@@ -3222,17 +3204,6 @@ function ComboFormModal({
     if (!nextStep) {
       setManualModelError(
         getI18nOrFallback(t, "manualModelInvalid", "Enter a model as provider/model.")
-      );
-      return;
-    }
-
-    if (hasExactModelStepDuplicate(models, nextStep)) {
-      setManualModelError(
-        getI18nOrFallback(
-          t,
-          "builderDuplicateExact",
-          "This exact provider/model/account step is already in the combo."
-        )
       );
       return;
     }
@@ -4000,7 +3971,7 @@ function ComboFormModal({
                         {getI18nOrFallback(
                           t,
                           "builderStepsDescription",
-                          "Build each combo step in sequence: provider, model, then account. This allows repeating the same provider and model with different accounts."
+                          "Build each combo step in sequence: provider, model, then account. The same model can be added again, including on the same account."
                         )}
                       </p>
                     )}
@@ -4042,20 +4013,15 @@ function ComboFormModal({
                       <Button
                         onClick={handleAddManualModel}
                         size="sm"
-                        disabled={!manualModelInput.trim() || !!manualModelHasDuplicate}
+                        disabled={!manualModelInput.trim()}
                         data-testid="combo-manual-model-add"
                       >
                         {getI18nOrFallback(t, "addModel", "Add model")}
                       </Button>
                     </div>
-                    {(manualModelError || manualModelHasDuplicate) && (
+                    {manualModelError && (
                       <Notice variant="warning" className="mt-2">
-                        {manualModelError ||
-                          getI18nOrFallback(
-                            t,
-                            "builderDuplicateExact",
-                            "This exact provider/model/account step is already in the combo."
-                          )}
+                        {manualModelError}
                       </Notice>
                     )}
                   </div>
@@ -4096,20 +4062,11 @@ function ComboFormModal({
                         <Button
                           onClick={handleAddBuilderStep}
                           size="sm"
-                          disabled={!builderCandidateStep || !!builderHasDuplicate}
+                          disabled={!builderCandidateStep}
                           data-testid="combo-builder-add-step"
                         >
                           {getI18nOrFallback(t, "builderAddStep", "Add detailed step")}
                         </Button>
-                        {builderHasDuplicate && (
-                          <span className="text-xs text-warning">
-                            {getI18nOrFallback(
-                              t,
-                              "builderDuplicateExact",
-                              "This exact provider/model/account step is already in the combo."
-                            )}
-                          </span>
-                        )}
                       </div>
                     ) : (
                       <div className="mt-2 rounded-md border border-border bg-surface px-2.5 py-2">
@@ -4129,20 +4086,11 @@ function ComboFormModal({
                           <Button
                             onClick={handleAddBuilderStep}
                             size="sm"
-                            disabled={!builderCandidateStep || !!builderHasDuplicate}
+                            disabled={!builderCandidateStep}
                             data-testid="combo-builder-add-step"
                           >
                             {getI18nOrFallback(t, "builderAddStep", "Add detailed step")}
                           </Button>
-                          {builderHasDuplicate && (
-                            <span className="text-xs text-warning">
-                              {getI18nOrFallback(
-                                t,
-                                "builderDuplicateExact",
-                                "This exact provider/model/account step is already in the combo."
-                              )}
-                            </span>
-                          )}
                         </div>
                       </div>
                     )}
@@ -4246,6 +4194,19 @@ function ComboFormModal({
                         hasPricing={hasPricingForModel(entry.model)}
                         translate={(key, fallback) => getI18nOrFallback(t, key, fallback)}
                       />
+
+                      {entry.kind !== "provider-wildcard" && (
+                        <ComboTargetScheduleEditor
+                          schedule={entry.schedule}
+                          targetName={formatModelDisplay(entry)}
+                          translate={(key, fallback) => getI18nOrFallback(t, key, fallback)}
+                          onChange={(schedule) =>
+                            setModels((current) =>
+                              current.map((step, i) => (i === index ? { ...step, schedule } : step))
+                            )
+                          }
+                        />
+                      )}
 
                       {/* Weight input (weighted mode only) */}
                       {strategy === "weighted" && (
