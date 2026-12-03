@@ -190,6 +190,30 @@ These persist until credentials change or an operator resets them. Do not overwr
 
 **Lazy recovery:** when `rateLimitedUntil` is past, connection becomes eligible again. On successful use, `clearAccountError()` clears all error fields.
 
+### Per-connection cooling opt-out (`disableCooling`, #2997)
+
+`providerSpecificData.disableCooling === true` keeps a connection routable through
+every transient failure. The error is still recorded (`lastError`, `errorCode`), but:
+
+- persisted cooling never sticks: `buildMergedConnectionUpdate()` in
+  `src/lib/db/providers.ts` drops a future `rateLimitedUntil`, a transient
+  `testStatus` (`unavailable` / `rate_limited`) and `backoffLevel` through
+  `stripTransientCoolingForOptOut()` (`src/lib/db/providers/coolingOptOut.ts`),
+  whichever writer produced them; `setConnectionRateLimitUntil()` is a no-op;
+- enabling the flag clears what was already persisted, and
+  `clearCoolingForOptedOutConnections()` sweeps such rows at startup;
+- model lockouts (`lockModel`, `lockExactModel`, `recordModelLockoutFailure`,
+  `isModelLocked`), Codex child (codex/spark) cooldowns, the connection-scoped
+  circuit breaker, the combo per-connection cooldown tracker, the account
+  semaphore block and the rate-limit manager's upstream pauses all read
+  `isConnectionCoolingDisabled()` (`src/lib/db/providers/rateLimit.ts`, 2s cache).
+
+Terminal states (`banned`, `expired`, `credits_exhausted`, `deactivated`) still take
+the connection out, and so does the Claude "block extra usage" spend guard
+(`lastErrorSource: "extra_usage"`), which is operator policy rather than cooling.
+Provider-wide mechanisms (provider circuit breaker, provider cooldown window) are
+unaffected.
+
 ### Claude OAuth usage wall: lower-priority lane + session-limit reset
 
 **Scope:** one Claude subscription (OAuth) connection. Both features are **opt-in per
@@ -823,8 +847,8 @@ never `creditsExhausted` — a defense against a future rule pairing scope
   (`credits_exhausted`/`banned`/`expired`) — so the connection self-recovers
   once the cooldown lapses instead of requiring a manual credential reset.
   Skipped for connections with `disableCooling: true` (#2997): that opt-out
-  falls through to the per-model lockout instead (a documented trade-off —
-  see the code comment above the branch).
+  also skips the per-model lockout, so the connection stays routable (see
+  "Per-connection cooling opt-out" below).
 - **Same-request combo routing** (`applyComboTargetExhaustion()`,
   `open-sse/services/combo/targetExhaustion.ts`): the same guard marks the
   connection into the in-memory `exhaustedConnections` set, keyed

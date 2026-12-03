@@ -20,6 +20,7 @@ import {
   type CircuitBreakerStatus,
 } from "../../../src/shared/utils/circuitBreaker";
 import { connectionCircuitBreakerName } from "../connectionCircuitBreaker.ts";
+import { isConnectionCoolingDisabled } from "../coolingOptOut.ts";
 import { parseModel } from "../model.ts";
 import { canAffordRequest } from "../../../src/lib/quota/quotaScheduler.ts";
 import { getCachedProviderConnectionById } from "../../../src/lib/db/readCache.ts";
@@ -48,7 +49,8 @@ export function findOpenCircuitBreaker(
 ): { scope: "provider" | "connection"; status: CircuitBreakerStatus } | null {
   const providerStatus = getCircuitBreaker(provider).getStatus();
   if (providerStatus.state === "OPEN") return { scope: "provider", status: providerStatus };
-  if (!connectionId) return null;
+  // #2997: the connection-scoped breaker never parks an opted-out connection.
+  if (!connectionId || isConnectionCoolingDisabled(connectionId)) return null;
   const connectionStatus = getCircuitBreaker(
     connectionCircuitBreakerName(provider, connectionId)
   ).getStatus();

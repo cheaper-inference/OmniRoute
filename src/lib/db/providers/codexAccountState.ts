@@ -175,7 +175,14 @@ export async function updateCodexScopedQuotaState(
       }
     }
 
-    if (patch.rateLimitedUntil !== undefined) {
+    // #2997 follow-up: an opted-out connection keeps its quota telemetry but never
+    // persists a child (codex/spark) cooldown; a stale one is dropped on the next write.
+    const coolingDisabled = providerSpecificData.disableCooling === true;
+    if (coolingDisabled) {
+      delete nextProviderSpecificData.codexScopeRateLimitedUntil;
+      delete nextProviderSpecificData.codexScopeRateLimitSource;
+    }
+    if (patch.rateLimitedUntil !== undefined && !coolingDisabled) {
       const scopeCooldowns = { ...toRecord(providerSpecificData.codexScopeRateLimitedUntil) };
       const sourceByScope = { ...toRecord(providerSpecificData.codexScopeRateLimitSource) };
       if (patch.rateLimitedUntil) {
