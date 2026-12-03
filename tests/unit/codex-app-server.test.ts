@@ -365,6 +365,31 @@ test("CodexAppServerExecutor: streaming turn emits initialize â†’ thread/start â
   assert.deepEqual(turnParams.input, [{ type: "text", text: "hello there", text_elements: [] }]);
 });
 
+test("CodexAppServerExecutor: turn/start forwards input_image parts as image inputs (#21963)", async () => {
+  const dataUri = "data:image/png;base64,iVBORw0KGgo=";
+  const { sent } = await runStreamingTurn({
+    input: [
+      {
+        type: "message",
+        role: "user",
+        content: [
+          { type: "input_text", text: "Describe this screenshot" },
+          { type: "input_image", image_url: dataUri, detail: "low" },
+          { type: "input_image", image_url: { url: "https://example.com/a.png" } },
+          { type: "input_image", image_url: "https://example.com/b.png", detail: "bogus" },
+        ],
+      },
+    ],
+  });
+  const turnStart = sent.find((f) => f.method === "turn/start");
+  assert.deepEqual((turnStart!.params as Record<string, unknown>).input, [
+    { type: "text", text: "Describe this screenshot", text_elements: [] },
+    { type: "image", url: dataUri, detail: "low" },
+    { type: "image", url: "https://example.com/a.png" },
+    { type: "image", url: "https://example.com/b.png" },
+  ]);
+});
+
 test("CodexAppServerExecutor: streaming output is a valid Responses SSE stream", async () => {
   const { sseText } = await runStreamingTurn();
   assert.match(sseText, /event: response\.created/);
