@@ -7,6 +7,12 @@ import { Alert } from "@omniroute/ui-kit/alert";
 import CodePreview from "@/shared/components/CodePreview";
 import { ChoiceCard } from "@omniroute/ui-kit/onboarding-patterns";
 import { RadioGroup } from "@omniroute/ui-kit/radio-group";
+import {
+  FIRST_RUN_SIDEBAR_PRESET,
+  SIDEBAR_SETTINGS_UPDATED_EVENT,
+  buildSidebarPresetPatch,
+  isSidebarUncustomized,
+} from "@/shared/constants/sidebarVisibility";
 import Button from "@/shared/components/Button";
 import Card from "@/shared/components/Card";
 import Checkbox from "@/shared/components/Checkbox";
@@ -287,15 +293,30 @@ export default function OnboardingWizard() {
         if (!requireLoginRes.ok && handleBootstrapAuthFailure(requireLoginRes)) return;
       }
 
+      // A fresh install starts on the short Essentials sidebar instead of every entry. Only an
+      // untouched sidebar is switched; the footer toggle brings the full menu back in one click.
+      const currentSettings = await fetch("/api/settings")
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null);
+      const sidebarPatch = isSidebarUncustomized(currentSettings)
+        ? buildSidebarPresetPatch(FIRST_RUN_SIDEBAR_PRESET)
+        : null;
+
       const patchRes = await fetch("/api/settings", {
         method: "PATCH",
         headers: bootstrapHeaders({ "Content-Type": "application/json" }),
-        body: JSON.stringify({ setupComplete: true }),
+        body: JSON.stringify({ ...(sidebarPatch ?? {}), setupComplete: true }),
       });
       if (!patchRes.ok) {
         if (handleBootstrapAuthFailure(patchRes)) return;
         setErrorMessage(t("connectionError"));
         return;
+      }
+      // The sidebar stays mounted across this client navigation: tell it the layout changed.
+      if (sidebarPatch) {
+        window.dispatchEvent(
+          new CustomEvent(SIDEBAR_SETTINGS_UPDATED_EVENT, { detail: sidebarPatch })
+        );
       }
     } catch {
       setErrorMessage(t("connectionError"));

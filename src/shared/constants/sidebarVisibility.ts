@@ -12,6 +12,7 @@ import type {
   SidebarSectionChild,
   SidebarSectionDefinition,
   SidebarPresetDefinition,
+  SidebarPresetId,
 } from "./sidebarVisibility/types";
 
 /**
@@ -286,6 +287,62 @@ export const SIDEBAR_PRESETS: readonly SidebarPresetDefinition[] = [
   { id: "developer", icon: "code", hiddenItems: buildHiddenList(DEVELOPER_SHOWN) },
   { id: "admin", icon: "admin_panel_settings", hiddenItems: buildHiddenList(ADMIN_SHOWN) },
 ];
+
+/** Preset a fresh install lands on when it finishes the onboarding wizard. */
+export const FIRST_RUN_SIDEBAR_PRESET: SidebarPresetId = "essentials";
+
+/**
+ * The settings PATCH that switches the sidebar to `presetId`: its hidden items (protected
+ * items never hidden), and every other layout customization reset. Returns null for an
+ * unknown preset. Shared by Settings → Sidebar, the sidebar footer toggle and the wizard.
+ */
+export function buildSidebarPresetPatch(presetId: SidebarPresetId): Record<string, unknown> | null {
+  const preset = SIDEBAR_PRESETS.find((p) => p.id === presetId);
+  if (!preset) return null;
+  return {
+    [HIDDEN_SIDEBAR_ITEMS_SETTING_KEY]: preset.hiddenItems.filter(
+      (id) => !PROTECTED_SIDEBAR_ITEM_IDS.has(id)
+    ),
+    [HIDDEN_SIDEBAR_SECTIONS_SETTING_KEY]: [],
+    // Literal key: importing sidebarGroupVisibility here would add an import edge for one string.
+    hiddenSidebarGroupLabels: [],
+    [SIDEBAR_SECTION_ORDER_KEY]: [],
+    [SIDEBAR_ITEM_ORDER_KEY]: {},
+    [SIDEBAR_PRESET_KEY]: presetId,
+  };
+}
+
+/**
+ * True when the sidebar was never customized: no preset chosen and nothing hidden or reordered.
+ * Only then may the first-run wizard pick a preset, so an operator's own layout is never replaced.
+ */
+export function isSidebarUncustomized(
+  settings: Record<string, unknown> | null | undefined
+): boolean {
+  if (!settings) return false;
+  const isEmptyList = (value: unknown) =>
+    value == null || (Array.isArray(value) && value.length === 0);
+  const itemOrder = settings[SIDEBAR_ITEM_ORDER_KEY];
+  return (
+    settings[SIDEBAR_PRESET_KEY] == null &&
+    isEmptyList(settings[HIDDEN_SIDEBAR_ITEMS_SETTING_KEY]) &&
+    isEmptyList(settings[HIDDEN_SIDEBAR_SECTIONS_SETTING_KEY]) &&
+    isEmptyList(settings.hiddenSidebarGroupLabels) &&
+    isEmptyList(settings[SIDEBAR_SECTION_ORDER_KEY]) &&
+    (itemOrder == null ||
+      (typeof itemOrder === "object" && Object.keys(itemOrder as object).length === 0))
+  );
+}
+
+/**
+ * The preset the sidebar footer toggle switches to, or null when it should not show: only
+ * between Essentials and All, so a custom layout or another preset is never overwritten.
+ */
+export function getSidebarFooterTogglePreset(activePreset: unknown): SidebarPresetId | null {
+  if (activePreset === "essentials") return "all";
+  if (activePreset === "all") return "essentials";
+  return null;
+}
 
 // ─── Ordering utilities ───────────────────────────────────────────────────────
 
