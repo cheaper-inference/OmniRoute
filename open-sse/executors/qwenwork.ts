@@ -189,6 +189,13 @@ export class QwenworkExecutor extends BaseExecutor {
     return result && "accessToken" in result ? result : null;
   }
 
+  /**
+   * Run one chat request through the signed QwenWork transport.
+   *
+   * @executorRecovery custom
+   * @executorRecoveryReason Owns its own dispatch: the OpenAI chat body is rebuilt into the signed QwenWork chat payload for the model the account catalog resolves, and the SSE answer is translated back here. None of the three recovery kinds of the base loop applies to that payload (no reasoning enum, no field the base recovery repairs, no Gemini budget); sign-in, validation and catalog refusals keep their own status.
+   * @executorRecoveryTest tests/unit/qwenwork.test.ts
+   */
   async execute(input: ExecuteInput): Promise<ExecutorExecuteResult> {
     const { body, credentials, signal } = input;
     const origin = qwenworkOrigin(this.edition, credentials.providerSpecificData?.enterpriseHost);
