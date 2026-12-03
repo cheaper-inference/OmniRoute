@@ -89,7 +89,11 @@ test("fresh and reopened databases install the latest window lookup index", () =
   db.exec("DROP INDEX idx_quota_snapshots_conn_window_latest");
   db.prepare("DELETE FROM _omniroute_migrations WHERE version = ?").run("20261203131002");
   coreDb.resetDbInstance();
-  assert.deepEqual(coreDb.getDbInstance().prepare(columns).all(indexName), expected);
+  const reopened = coreDb.getDbInstance();
+  assert.deepEqual(reopened.prepare(columns).all(indexName), expected);
+  assert.ok(
+    reopened.prepare("SELECT 1 FROM _omniroute_migrations WHERE version = ?").get("20261203131002")
+  );
 });
 
 test("quotaSnapshots aggregates by provider or connection and rejects invalid buckets", () => {
