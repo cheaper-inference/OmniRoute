@@ -14,7 +14,7 @@ OmniRoute ialah pintu masuk dan papan pemuka penghalaan AI tempatan yang dibina 
 
 Keupayaan teras:
 
-- Permukaan API yang serasi OpenAI untuk CLI/tools (394 pembekal, 159 modul pelaksana)
+- Permukaan API yang serasi OpenAI untuk CLI/tools (395 pembekal, 159 modul pelaksana)
 - terjemahan Request/response merentas format pembekal
 - Sandaran kombo model (jujukan berbilang model)
 - Langkah kombo berstruktur (`provider + model + connection`) dengan pesanan masa jalan oleh `compositeTiers`

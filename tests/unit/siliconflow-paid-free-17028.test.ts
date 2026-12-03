@@ -40,15 +40,29 @@ describe("#17028 SiliconFlow pay-as-you-go model protection", () => {
     // and #18418 drops NVIDIA's retired openai/gpt-oss-120b endpoint.
     // 465 → 466: #18604 adds nvidia gpt-oss-20b (nvidia/openai/gpt-oss-20b, the sole delta).
     // 466 → 465: #19334 drops ollama-cloud/qwen3.5:397b when Ollama's free tier ended.
+    // 465 → 466: November re-audit adds the current OpenRouter free id
+    // (openrouter/google/gemma-4-31b-it:free); retired rows stay as discontinued. Live recurring
+    // pools 34 → 26: the retired pools (mistral, nara, navy, llm7, bluesminds, arcee-free,
+    // huggingface, huggingchat) no longer count.
+    // 466 → 507: E1a adds sourced recurring quotas for seven existing providers.
+    // Added identities: Zylo 10 + Requesty 5 + Routeway 7 + Twigpine 1 + Onomeo 4 + DGrid 1 + Naga 13.
+    // Seven new recurring pools: 25 → 32.
+    // 507 → 542: E1b adds eight MegaNova, ten Free.ai, two Aion and fifteen Kenari identities.
+    // Ungated recurring pools: 32 → 35. Aion's token quota requires a verified card.
+    // 542 → 530: E2 adds three Doubao IDs, renames one DeepSeek ID, and removes 15 stale IDs.
+    // Recurring pools: 35 → 35. E2 changes signup credits and unmetered access only.
+    // 530 → 573: E1c adds 14 BytePlus, nine OpenRouter and 20 xKiro identities.
+    // Ungated recurring pools: 35 → 35. Nara's restored pool requires Telegram.
     // Pin identities as well as the total so unrelated replacement is visible.
     const identities = FREE_MODEL_BUDGETS.map((row) => `${row.provider}/${row.modelId}`).sort();
-    assert.equal(new Set(identities).size, 465);
+    assert.equal(new Set(identities).size, 573);
     assert.equal(
       createHash("sha256").update(identities.join("\n")).digest("hex"),
-      "82a2df8ad0371647bd86e04ad4b67a9c579a47e469995ecc24f608f59d5d6382"
+      "d1e787056f36a396c98a3fef271988655d66582a13e7194201eb921b4b3f093e"
     );
-    assert.equal(totals.modelCount, 465);
-    assert.equal(totals.poolCount, 34);
+    assert.equal(totals.modelCount, 573);
+    // #19385 preserves UncloseAI's retired row for history and removes its live keyless pool.
+    assert.equal(totals.poolCount, 35);
     assert.equal(totals.uncappedProviders.includes("siliconflow"), false);
   });
 

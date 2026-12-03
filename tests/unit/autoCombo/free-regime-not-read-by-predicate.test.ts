@@ -81,17 +81,53 @@ test("hidePaidModels drops them from the auto/* candidate pool", () => {
   );
 });
 
-test("no provider loses its free status", () => {
+test("no provider loses its free status without a recorded decision", () => {
   const withFreeRegime = new Set(
     FREE_MODEL_BUDGETS.filter((m) => grantsFreeAccess(m.freeType)).map((m) => m.provider)
   );
   const lost = [...new Set(FREE_MODEL_BUDGETS.map((m) => m.provider))].filter(
     (p) => !withFreeRegime.has(p)
   );
+  // Decided deliberately in the November 2026 re-audit (sources reopened on 2026-11-23, owner
+  // decisions of 2026-11-21 and 2026-11-23): these offers ended, went paid-only or lost every
+  // evidence of a quota, so every row of each provider is discontinued. Any other provider losing
+  // its free status must be decided deliberately too.
   assert.deepEqual(
-    lost,
-    [],
-    "no catalogued provider is discontinued across the board today; if one ever is, decide deliberately"
+    lost.sort(),
+    [
+      "ainative",
+      "arcee-ai",
+      "bluesminds",
+      // Current billing and API pricing (2026-11-27).
+      // https://deepinfra.com/pricing and https://api-docs.deepseek.com/quick_start/pricing/
+      "deepinfra",
+      "deepseek",
+      // https://docs.fireworks.ai/faq-new/billing-pricing/how-does-billing-and-credit-usage-work (2026-11-27).
+      "fireworks",
+      // https://docs.bigmodel.cn/cn/coding-plan/overview.md (2026-11-27).
+      "glm-cn",
+      "huggingchat",
+      "huggingface",
+      // https://www.hyperbolic.ai/docs/inference/overview (2026-11-27).
+      "hyperbolic",
+      "llm7",
+      // https://longcat.chat/platform/docs/change-log (2026-11-27).
+      "longcat",
+      "mistral",
+      // https://router.bynara.id/api/plans (2026-11-27): Nara again has a live Free route.
+      "navy",
+      // https://docs.tokenfactory.nebius.com/other-capabilities/billing-new.md (2026-11-27).
+      "nebius",
+      // https://docs.nscale.com/docs/manage/credit.md (2026-11-27).
+      "nscale",
+      "predibase",
+      // routeway left this list in the plan 05 E1a wave: https://api.routeway.ai/v1/models lists seven
+      // current :free ids again and the rate-limit docs publish 200 requests/day (reopened 2026-11-27).
+      "stepfun",
+      // #19385: UncloseAI ended its public beta and now requires an API key.
+      "uncloseai",
+    ],
+    "only providers with a recorded decision are discontinued across the board"
   );
 });
 

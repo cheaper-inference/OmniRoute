@@ -507,7 +507,7 @@ mataimaka ne na kowane mai samarwa (tsare-tsaren kayan aiki, adaftocin fetch/TTS
 (mataimakin shaida da ake rabawa) da `index.ts` (rijista).
 
 > Lura: masu samarwa da ba a jera a nan ba `default.ts` ne ke yi musu hidima ta amfani da
-> mai aiwatarwa na OpenAI mai dacewa da kowa. Cikakken kundin masu samarwa (masu samarwa 394) yana cikin
+> mai aiwatarwa na OpenAI mai dacewa da kowa. Cikakken kundin masu samarwa (masu samarwa 395) yana cikin
 > `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
@@ -588,7 +588,7 @@ Mahimman abubuwan yawo da mataimakan masu samarwa: `stream.ts`, `streamHandler.t
 `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`,
 `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`,
 `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`,
-`cursorChecksum.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`,
+`cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`,
 `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`,
 `thinkTagParser.ts`, `urlSanitize.ts`, `usageTracking.ts`, `requestLogger.ts`,
 `progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`,
@@ -702,10 +702,10 @@ An tsara su zuwa manyan fayiloli 6 bisa ga manufarsu.
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
 - **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
   `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`, `i18n_autotranslate.py`,
+  `validate_translation.py`, `check_translations.py`,
   `untranslatable-keys.json`.
 - **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `migrate-env.mjs`, `dbsetup.js`.
+  `dbsetup.js`.
 
 ---
 

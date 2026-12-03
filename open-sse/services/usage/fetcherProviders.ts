@@ -42,6 +42,8 @@ export const USAGE_FETCHER_PROVIDERS = [
   "minimax",
   "minimax-cn",
   "crof",
+  // Mistral vibe/API budgets (GET api.mistral.ai/v1/billing/budget) + plan (console whoami)
+  "mistral",
   // ClinePass 5-hour / weekly / monthly limits (GET /api/v1/users/me/plan/usage-limits)
   "clinepass",
   "bailian-coding-plan",
@@ -104,6 +106,7 @@ export const USAGE_FETCHER_PROVIDERS = [
   "command-code",
   "conol-web",
   "cnl",
+  "synthetic",
   "syntx",
   "stx",
   // AgentRouter (New-API) console balance (GET /api/user/self)
@@ -128,6 +131,10 @@ export const USAGE_FETCHER_PROVIDERS = [
   "xkiro",
   // Zed Hosted Models USD credit from an optional Orb billing portal link
   "zed-hosted",
+  // Groq rate-limit headers on GET /openai/v1/models (requests per day, tokens per minute)
+  "groq",
+  // Vercel AI Gateway credit balance (GET /v1/credits)
+  "vercel-ai-gateway",
 ] as const;
 
 export type UsageFetcherProvider = (typeof USAGE_FETCHER_PROVIDERS)[number];

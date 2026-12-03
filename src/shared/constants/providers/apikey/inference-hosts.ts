@@ -59,9 +59,9 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     textIcon: "PS",
     passthroughModels: true,
     website: "https://poolside.ai",
-    hasFree: true,
+    hasFree: false,
     freeNote:
-      "Preview ending: direct Poolside Platform inference shuts down on 2026-10-31. Laguna S 2.1 and XS 2.1 are free during Preview; no public numeric quota is published.",
+      "Preview ended: direct Poolside Platform inference was announced to shut down on 2026-10-31, so there is no free API access here (checked 2026-11-23).",
     apiHint:
       "Direct Poolside Platform inference shuts down on 2026-10-31; see https://platform.poolside.ai/ for the announcement and self-hosting option. Existing keys use https://inference.poolside.ai/v1.",
   },
@@ -74,8 +74,10 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     color: "#7B2EF2",
     textIcon: "FW",
     website: "https://fireworks.ai",
-    hasFree: true,
-    freeNote: "$1 free starter credits on signup for API testing",
+    hasFree: false,
+    freeNote:
+      "Serverless inference draws from prepaid credits. No signup credit is published in the current billing guide (checked 2026-11-27).",
+    apiHint: "Add a payment method and prepaid credits for serverless inference.",
   },
   cerebras: {
     id: "cerebras",
@@ -115,8 +117,10 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     color: "#6C5CE7",
     textIcon: "NB",
     website: "https://nebius.com",
-    hasFree: true,
-    freeNote: "~$1 trial credits on signup for API testing",
+    hasFree: false,
+    freeNote:
+      "Token Factory billing requires a bank card. The Builder Program offers a separate $25 credit to members.",
+    apiHint: "Set up Token Factory billing with a bank card and create an API key.",
   },
   nube: {
     id: "nube",
@@ -155,8 +159,11 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     color: "#00D4FF",
     textIcon: "HY",
     website: "https://hyperbolic.xyz",
-    hasFree: true,
-    freeNote: "$1-5 trial credits on signup for serverless inference",
+    hasFree: false,
+    freeNote:
+      "Personal accounts need a $5 deposit to unlock inference. The $1 credit from phone verification can be used after upgrading.",
+    apiHint:
+      "Create an API key after upgrading your personal account to Pro or joining an organization.",
   },
   // ParalonCloud (https://paraloncloud.com) — OpenAI-compatible /v1 for chat + embeddings.
   paraloncloud: {
@@ -167,7 +174,11 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     icon: "cloud",
     color: "#2EE6A6",
     textIcon: "PC",
+    passthroughModels: true,
     website: "https://paraloncloud.com",
+    authHint: "Create an API key (prlc_…) in the ParalonCloud console, then paste it here.",
+    apiHint:
+      "OpenAI-compatible base URL: https://paraloncloud.com/v1. Prepaid credits, priced per token. The catalog follows the GPUs online on the network; check the live model list before selecting one.",
     notice: {
       apiKeyUrl: "https://paraloncloud.com/console",
     },
@@ -181,7 +192,9 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     color: "#58A6FF",
     textIcon: "OC",
     website: "https://ollama.com/settings/keys",
-    hasFree: true,
+    hasFree: false,
+    freeNote:
+      "No free plan: cloud models are pay per token or covered by paid plans (checked 2026-11-23).",
   },
   huggingface: {
     id: "huggingface",
@@ -192,8 +205,9 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     color: "#FFD21E",
     textIcon: "HF",
     website: "https://huggingface.co",
-    hasFree: true,
-    freeNote: "Free Inference API for thousands of models (Whisper, VITS, SDXL…)",
+    hasFree: false,
+    freeNote:
+      "Free accounts must buy credits or upgrade to PRO to use Inference Providers (checked 2026-11-23).",
   },
   deepinfra: {
     id: "deepinfra",
@@ -204,8 +218,9 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     color: "#2563EB",
     textIcon: "DI",
     website: "https://deepinfra.com",
-    hasFree: true,
-    freeNote: "Free signup credits for API testing and model exploration",
+    hasFree: false,
+    freeNote: "API inference requires a payment card or prepayment (checked 2026-11-27).",
+    apiHint: "Add a payment card or prepay in the DeepInfra console before calling the API.",
   },
   "lambda-ai": {
     id: "lambda-ai",
@@ -250,8 +265,9 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     color: "#0891B2",
     textIcon: "NS",
     website: "https://nscale.com",
-    hasFree: true,
-    freeNote: "$5 free credits on signup for inference testing",
+    hasFree: false,
+    freeNote: "Serverless inference requires prepaid credits (checked 2026-11-27).",
+    apiHint: "Purchase credits and create an API key in the Nscale console.",
   },
   baseten: {
     id: "baseten",
@@ -383,7 +399,8 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     textIcon: "PB",
     website: "https://predibase.com",
     hasFree: false,
-    freeNote: "$25 free trial credits (30-day validity)",
+    freeNote:
+      "Product discontinued; predibase.com now redirects to another product (checked 2026-11-23).",
     subscriptionRisk: true,
     riskNoticeVariant: "deprecated",
     deprecated: true,
@@ -445,8 +462,12 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     textIcon: "BP",
     website: "https://console.byteplus.com/ark",
     hasFree: true,
+    freeNote:
+      "New accounts get 500,000 tokens per model after identity verification. Enable Free Tokens Only mode to stop inference before any usage charges.",
+    apiHint:
+      "Create a ModelArk API key after verifying your account. Enable Free Tokens Only mode before calling a supported model.",
     notice: {
-      text: "Free credits for new accounts. Seed 2.0, Kimi K2 Thinking, GLM 4.7, GPT-OSS-120B available.",
+      text: "Verified new accounts can try supported models with 500,000 tokens each. Enable Free Tokens Only mode to avoid inference overages.",
       apiKeyUrl: "https://console.byteplus.com/ark/region:ark+ap-southeast-1/apiKey",
     },
     serviceKinds: ["llm"],
@@ -459,12 +480,12 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     color: "#0060FF",
     textIcon: "DO",
     passthroughModels: true,
-    website: "https://docs.digitalocean.com/products/ai-platform/",
+    website: "https://docs.digitalocean.com/products/inference/",
     hasFree: false,
     notice: {
-      text: "Use a DigitalOcean Personal Access Token (dop_v1_...) or a Model Access Key from the Inference console. OAuth tokens (doo_v1_...) may not have the required scopes.",
-      apiKeyUrl: "https://cloud.digitalocean.com/account/api/tokens",
+      text: "Use a Model Access Key from Model Studio > Manage keys. A DigitalOcean Personal Access Token (dop_v1_...) is also accepted.",
+      apiKeyUrl: "https://cloud.digitalocean.com/model-studio/manage-keys",
     },
-    serviceKinds: ["llm"],
+    serviceKinds: ["llm", "embedding", "image"],
   },
 };
