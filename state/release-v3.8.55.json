@@ -2,7 +2,41 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b192",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.55/b192-5c644c42442c",
+    "candidateSha": "5c644c42442c9bb20034fc74490433ea026f49dc",
+    "baseSha": "d151d1420844b53ab24876e0de5db41de73c11e2",
+    "treeSha": "95e822e6a495c3bf0f76076f56ab9fa7c69baede",
+    "prs": [
+      {
+        "n": 21988,
+        "head": "249799fe4d6eea8a43f7fad944a20415afa12f47",
+        "title": "fix(docker): retry the Bun image build once on Next's tsc --showConfig parse error",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T04:21:17Z"
+      },
+      {
+        "n": 21605,
+        "head": "634b2abc2f8aadaefeabdc363de0fc4a76e90c84",
+        "title": "feat(providers): add the TTOken gateway",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T04:21:25Z"
+      },
+      {
+        "n": 21679,
+        "head": "a2cf575f90feed82f0bb89fd30d155a51bff7e1b",
+        "title": "fix(updater): verify the Docker image exists before notifying",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T04:21:33Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-03T04:34:50.649Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "d151d1420844b53ab24876e0de5db41de73c11e2",
@@ -97,8 +131,8 @@
     }
   },
   "counters": {
-    "batchSeq": 191,
-    "ciRuns": 198,
+    "batchSeq": 192,
+    "ciRuns": 199,
     "landedPrs": 303,
     "landedBatches": 114,
     "redBatches": 40,
@@ -106,26 +140,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-11-30T10:36:52.955Z",
-      "type": "batch-started",
-      "batchId": "b143",
-      "prs": [
-        21653,
-        21689,
-        21201
-      ],
-      "sha": "405184a9a91c8fc2d19f71a945807043e9da4d0b",
-      "detail": "bisect of b127: 3 PR(s) on c31e16dca98f",
-      "labeledAt": {
-        "21201": "2026-11-30T03:28:22Z",
-        "21653": "2026-11-29T23:13:47Z",
-        "21689": "2026-11-30T02:17:09Z"
-      },
-      "kind": "segment",
-      "root": "b127",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46401521889"
-    },
     {
       "at": "2026-11-30T10:55:45.194Z",
       "type": "checks-green",
@@ -3059,8 +3073,28 @@
       ],
       "sha": "d151d1420844b53ab24876e0de5db41de73c11e2",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47016202696"
+    },
+    {
+      "at": "2026-12-03T04:34:54.512Z",
+      "type": "batch-started",
+      "batchId": "b192",
+      "prs": [
+        21988,
+        21605,
+        21679
+      ],
+      "sha": "5c644c42442c9bb20034fc74490433ea026f49dc",
+      "detail": "3 PR(s) on d151d1420844; window 8",
+      "labeledAt": {
+        "21605": "2026-12-03T04:21:25Z",
+        "21679": "2026-12-03T04:21:33Z",
+        "21988": "2026-12-03T04:21:17Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47036237946"
     }
   ],
-  "updatedAt": "2026-12-03T04:22:07.638Z",
+  "updatedAt": "2026-12-03T04:34:56.581Z",
   "batchWindow": 8
 }
