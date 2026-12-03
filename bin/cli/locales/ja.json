@@ -13,7 +13,8 @@
     "cancelled": "キャンセルしました。",
     "jsonOpt": "JSON形式で出力",
     "yesOpt": "確認をスキップ",
-    "positiveIntegerRequired": "制限は正の整数である必要があります。"
+    "positiveIntegerRequired": "制限は正の整数である必要があります。",
+    "starHint": "★ OmniRouteは無料です。役に立った場合は、スターを付けると他の人が見つけやすくなります: {url}"
   },
   "setup": {
     "title": "OmniRoute セットアップ",

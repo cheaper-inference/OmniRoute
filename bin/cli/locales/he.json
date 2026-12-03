@@ -13,7 +13,8 @@
     "cancelled": "בוטל.",
     "jsonOpt": "פלט בפורמט JSON",
     "yesOpt": "דילוג על בקשת האישור",
-    "positiveIntegerRequired": "הגבלה חייבת להיות מספר שלם חיובי."
+    "positiveIntegerRequired": "הגבלה חייבת להיות מספר שלם חיובי.",
+    "starHint": "★ OmniRoute הוא בחינם. אם זה עזר, כוכב עוזר לאחרים למצוא אותו: {url}"
   },
   "setup": {
     "title": "הגדרת OmniRoute",

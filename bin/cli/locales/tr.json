@@ -13,7 +13,8 @@
     "cancelled": "İptal edildi.",
     "jsonOpt": "JSON olarak çıktı",
     "yesOpt": "Onayı atla",
-    "positiveIntegerRequired": "Limit pozitif bir tam sayı olmalıdır."
+    "positiveIntegerRequired": "Limit pozitif bir tam sayı olmalıdır.",
+    "starHint": "★ OmniRoute ücretsizdir. Yardımcı olduysa, bir yıldız başkalarının onu bulmasına yardımcı olur: {url}"
   },
   "setup": {
     "title": "OmniRoute Kurulumu",

@@ -106,6 +106,8 @@ const ConfigSchema = z
     // optional: checks whose failure a re-run cannot change (classified without the re-run)
     deterministicChecks: z.array(z.string().trim().min(1)).refine(unique).default([]),
     confirmedRetryChecks: z.array(z.string().trim().min(1)).refine(unique).default([]),
+    // optional: a confirmed retry of those checks is also a proof (off when left out)
+    confirmedRetryProof: z.boolean().optional(),
     preferGreenPrChecks: z.boolean(),
     prGreenCheck: z.string().trim().min(1),
     // optional: PR-level checks that must be green on a PR's head before it enters a batch
@@ -117,6 +119,8 @@ const ConfigSchema = z
     dependsOn: z.boolean().optional(),
     protectedPaths: z.array(z.string().trim().min(1)).min(1).refine(unique),
     protectedSurfaceFromBase: z.boolean().optional(),
+    // optional: the landing-time protected check on the candidate's merge commits (M10-S2)
+    landingProtectedCheck: z.boolean().optional(),
     // optional: the hotfix lane and the base-repair lane, each selected by its own label;
     // maxConsecutive (optional): the most hotfix batches in a row
     lanes: z
@@ -143,6 +147,8 @@ const ConfigSchema = z
     snapshotConcurrency: z.number().int().min(1).max(10).optional(),
     // optional: with a candidate in flight, read every labeled PR or only the batch's
     inFlightSnapshot: z.enum(["full", "batch"]).optional(),
+    // optional: confirm a conflict GitHub reports with git merge-tree (merge-ff only)
+    localConflictCheck: z.boolean().optional(),
   })
   .refine((c) => c.label !== c.protectedApprovalLabel)
   .refine(
@@ -439,7 +445,7 @@ test("lanes: optional, default none; two label names distinct from the queue's o
   assert.deepEqual(raw.lanes, {
     hotfixLabel: "omni-queue-hotfix",
     baseRepairLabel: "omni-queue-base-repair",
-    maxConsecutive: 3,
+    maxConsecutive: 2,
   });
   assert.deepEqual(loadConfig().lanes, raw.lanes);
   const absent = clone();
@@ -546,8 +552,9 @@ test("acceptance mirrors the Mergify merge_conditions of .mergify.yml", () => {
     "i18n Validation (all languages)",
     "SonarQube",
     "PR Coverage Comment",
+    "Impacted unit tests (TIA shadow)",
   ]);
-  assert.equal(raw.checksTimeoutMinutes, 240);
+  assert.equal(raw.checksTimeoutMinutes, 120);
 });
 
 test("aggregate gates are the two always() gate jobs of ci.yml and quality.yml", () => {
@@ -626,6 +633,22 @@ test("the derived-refresh autoland guards are protected surfaces", () => {
     "config/quality/quality-baseline.json",
     "tests/unit/derived-refresh-autoland.test.ts",
     "scripts/release/nested/derived-refresh-x.mjs",
+  ]) {
+    assert.equal(isProtectedPath(path, protectedPaths), false, path);
+  }
+});
+
+test("the coverage gate's evidence scripts are protected surfaces", () => {
+  // The queue reads only the lag refusal of select-v8-coverage.mjs as infrastructure (no culprit):
+  // a PR that changed the selector or the shard packaging could print that marker on purpose and
+  // avoid blame while the queue retries and pauses. Owner decision 2026-12-02 ~23:15Z.
+  const { protectedPaths } = loadConfig();
+  for (const path of ["scripts/ci/select-v8-coverage.mjs", "scripts/ci/prepare-v8-coverage.mjs"]) {
+    assert.equal(isProtectedPath(path, protectedPaths), true, path);
+  }
+  for (const path of [
+    "scripts/ci/run-tests-with-retry.mjs",
+    "scripts/ci/release-green-suite-matrix.mjs",
   ]) {
     assert.equal(isProtectedPath(path, protectedPaths), false, path);
   }
@@ -801,7 +824,11 @@ const MUTATIONS = {
     c.landing.signing = "none";
     delete c.landing.identity;
   },
-  "valid: squash-api landing": (c) => (c.landing.mode = "squash-api"),
+  // localConflictCheck (shipped on) needs merge-ff: a squash-api landing goes without it.
+  "valid: squash-api landing": (c) => {
+    c.landing.mode = "squash-api";
+    c.localConflictCheck = false;
+  },
   "valid: app actor without identity": (c) => {
     c.landing.actor = "app";
     c.landing.signing = "none";

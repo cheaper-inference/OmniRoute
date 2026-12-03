@@ -35,10 +35,11 @@
     "Docs Lint (prose — advisory)",
     "i18n Validation (all languages)",
     "SonarQube",
-    "PR Coverage Comment"
+    "PR Coverage Comment",
+    "Impacted unit tests (TIA shadow)"
   ],
   "aggregateChecks": ["Gate / CI", "Gate / Quality"],
-  "checksTimeoutMinutes": 240,
+  "checksTimeoutMinutes": 120,
   "infraRetries": 1,
   "flakyReruns": 1,
   "deterministicChecks": [
@@ -47,10 +48,11 @@
     "Docs Sync (Strict)",
     "i18n UI Coverage",
     "i18n Glossary (zh-CN, ko)",
-    "No new ESLint warnings",
-    "Docs Gates (fast-path)"
+    "Docs Gates (fast-path)",
+    "Candidate Pre-flight (static)"
   ],
   "confirmedRetryChecks": ["Unit Tests"],
+  "confirmedRetryProof": false,
   "reuse": { "enabled": false, "maxAgeMinutes": 120 },
   "dependsOn": false,
   "preferGreenPrChecks": true,
@@ -59,14 +61,14 @@
   "lanes": {
     "hotfixLabel": "omni-queue-hotfix",
     "baseRepairLabel": "omni-queue-base-repair",
-    "maxConsecutive": 3
+    "maxConsecutive": 2
   },
   "parallel": {
     "prefixes": 3,
-    "stacked": 1,
-    "secondSignal": false,
-    "elimination": false,
-    "suspectFirst": false
+    "stacked": 2,
+    "secondSignal": true,
+    "elimination": true,
+    "suspectFirst": true
   },
   "protectedPaths": [
     "**/AGENTS.md",
@@ -90,11 +92,15 @@
     ".mergify.yml",
     "scripts/release/derived-refresh-*",
     "config/quality/derived-paths/**",
-    "scripts/check/check-pr-derived-paths.mjs"
+    "scripts/check/check-pr-derived-paths.mjs",
+    "scripts/ci/select-v8-coverage.mjs",
+    "scripts/ci/prepare-v8-coverage.mjs"
   ],
   "protectedSurfaceFromBase": true,
+  "landingProtectedCheck": true,
   "mode": "live",
   "voice": "owner",
   "snapshotConcurrency": 4,
-  "inFlightSnapshot": "batch"
+  "inFlightSnapshot": "batch",
+  "localConflictCheck": true
 }

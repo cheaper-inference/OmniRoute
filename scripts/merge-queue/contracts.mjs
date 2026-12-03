@@ -210,6 +210,9 @@ export const INELIGIBLE_REASONS = Object.freeze([
   "head-changed-after-label", // approval status exists for an older head only
   "protected-approval-missing",
   "conflicting",
+  // GitHub reports a conflict and the local check of it (config.localConflictCheck) could not
+  // run: no action, the PR waits for the next tick's check
+  "conflict-unconfirmed",
   // a gate of config.prChecksRequired is not green on the head: no action, the PR waits; never
   // stored in the state (only on the dashboard), so an older version has nothing to clean
   "pr-checks-not-green",
@@ -257,6 +260,12 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  * @property {number} size
  * @property {string} startedAt
  * @property {"testing"|"green"|"red"} status
+ * @property {RerunRecord} [rerun]   config.flakyReruns: a red prefix whose failures were all
+ *                                   config.confirmedRetryChecks without a `confirmed` retry
+ *                                   verdict had its failed jobs re-run once (tick probeRerun); it
+ *                                   stays `testing` until that re-run concludes. Absent otherwise
+ *                                   and in documents written before it existed; an older engine
+ *                                   ignores it (it reads the prefix's verdict as it is)
  */
 
 /**
@@ -319,6 +328,13 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  *                                  set since, each on the tip the one before left, `tip` = the tip
  *                                  the last one left. A PR of the set left alone on `tip` is a
  *                                  culprit without a run (bisect.eliminates); absent otherwise
+ * @property {string[]} [rootRedChecks] config.parallel and config.flakyReruns only: the jobs (full
+ *                                  names, shard suffix kept) of config.confirmedRetryChecks the root
+ *                                  batch failed after the re-run of its failed jobs, or with an M11
+ *                                  confirmed retry (which skipped that re-run); a round prefix
+ *                                  red on one of them is not re-run (tick probeRerunRefused).
+ *                                  Absent otherwise and in documents written before it existed; an
+ *                                  older engine carries it along unread
  */
 
 /**
@@ -541,6 +557,12 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  *                                       longer queued for base repair (closed, merged, a label
  *                                       removed) or its head changed; absent when empty (and in
  *                                       documents written before it existed)
+ * @property {Object<string, {head: string, tip: string, result: "clean"|"conflict"|"error", waited?: boolean}>} [conflictChecked]
+ *                                       PR number (string) → the local check of a conflict GitHub
+ *                                       reports (config.localConflictCheck, tick
+ *                                       confirmConflict) on that head and base tip; an entry goes
+ *                                       when the PR leaves the queue or its head changes; absent
+ *                                       when empty (and without the option)
  * @property {Object<string, {head: string, baseSha: string, drops: number}>} [repairInfraDrops]
  *                                       PR number (string) → infrastructure drops of that base
  *                                       repair head under a base-red pause, on base tip `baseSha`;
@@ -855,6 +877,11 @@ function nonEmptyName(name) {
   return typeof name === "string" && name.length > 0;
 }
 
+/** A non-empty list of check names (BisectState.rootRedChecks). */
+function isNameList(list) {
+  return Array.isArray(list) && list.length > 0 && list.every(nonEmptyName);
+}
+
 function isCandidateRecord(c) {
   return (
     isRecord(c) &&
@@ -888,6 +915,9 @@ function roundErrors(state) {
     if (r.bisect.redProof !== undefined && !isRedProof(r.bisect.redProof)) {
       errors.push("round.bisect.redProof");
     }
+    if (r.bisect.rootRedChecks !== undefined && !isNameList(r.bisect.rootRedChecks)) {
+      errors.push("round.bisect.rootRedChecks");
+    }
   }
   if (!Array.isArray(r.probes) || r.probes.length < 1) return [...errors, "round.probes"];
   const segment = Array.isArray(r.segment) ? r.segment : [];
@@ -913,6 +943,10 @@ function roundErrors(state) {
     }
     if ((p?.failedChecks === undefined) !== (p?.passedChecks === undefined)) {
       errors.push(`${at}.checks: failedChecks and passedChecks go together`);
+    }
+    // config.flakyReruns: the failed jobs of this prefix were re-run once (tick probeRerun).
+    if (p?.rerun !== undefined && !(isRerunRecord(p.rerun) && p.rerun.ref === p.candidateRef)) {
+      errors.push(`${at}.rerun`);
     }
     // config.parallel.elimination: the checks a red prefix failed deterministically.
     if (p?.deterministic !== undefined) {
@@ -1024,6 +1058,11 @@ export function dropStaleParallelFields(state) {
     f.bisect = { ...f.bisect };
     delete f.bisect.redProof;
     dropped.push("inFlight.bisect.redProof");
+  }
+  if (f?.bisect?.rootRedChecks !== undefined && !isNameList(f.bisect.rootRedChecks)) {
+    f.bisect = { ...f.bisect };
+    delete f.bisect.rootRedChecks;
+    dropped.push("inFlight.bisect.rootRedChecks");
   }
   if (f) copy.inFlight = f;
   return { state: copy, dropped };
@@ -1155,6 +1194,11 @@ export function validateState(state) {
   if (state.inFlight?.bisect?.redProof !== undefined) {
     if (!isRedProof(state.inFlight.bisect.redProof)) errors.push("inFlight.bisect.redProof");
   }
+  if (state.inFlight?.bisect?.rootRedChecks !== undefined) {
+    if (!isNameList(state.inFlight.bisect.rootRedChecks)) {
+      errors.push("inFlight.bisect.rootRedChecks");
+    }
+  }
   if (state.round !== undefined && state.round !== null) errors.push(...roundErrors(state));
   if (state.abandoned !== undefined) errors.push(...abandonedErrors(state.abandoned));
   if (state.stack !== undefined) errors.push(...stackErrors(state));
@@ -1201,6 +1245,9 @@ export function validateState(state) {
   if (state.parked !== undefined && !isParkedMap(state.parked)) errors.push("parked");
   if (state.repairTried !== undefined && !isRepairTried(state.repairTried)) {
     errors.push("repairTried");
+  }
+  if (state.conflictChecked !== undefined && !isConflictChecked(state.conflictChecked)) {
+    errors.push("conflictChecked");
   }
   if (state.repairInfraDrops !== undefined && !isRepairInfraDrops(state.repairInfraDrops)) {
     errors.push("repairInfraDrops");
@@ -1262,6 +1309,28 @@ function isRepairTried(map) {
   return (
     isRecord(map) &&
     Object.entries(map).every(([n, sha]) => /^[1-9][0-9]*$/.test(n) && SHA_RE.test(sha ?? ""))
+  );
+}
+
+/** The results state.conflictChecked records (tick confirmConflict). */
+const CONFLICT_CHECK_RESULTS = new Set(["clean", "conflict", "error"]);
+
+/**
+ * Optional state.conflictChecked: PR number (decimal, no leading zero) → {head: 40-hex, tip:
+ * 40-hex, result: clean | conflict | error, waited?: boolean}.
+ */
+function isConflictChecked(map) {
+  return (
+    isRecord(map) &&
+    Object.entries(map).every(
+      ([n, e]) =>
+        /^[1-9][0-9]*$/.test(n) &&
+        isRecord(e) &&
+        SHA_RE.test(e.head ?? "") &&
+        SHA_RE.test(e.tip ?? "") &&
+        CONFLICT_CHECK_RESULTS.has(e.result) &&
+        (e.waited === undefined || typeof e.waited === "boolean")
+    )
   );
 }
 
@@ -1554,6 +1623,29 @@ export function isRealWorkflowJob(job, runId) {
     return Number.isSafeInteger(job.runnerId) && job.runnerId > 0;
   }
   return true;
+}
+
+/**
+ * The id of the workflow run a GitHub Actions check run belongs to, read from the check run's
+ * `html_url` (…/actions/runs/<run id>/job/<job id>, the URL form isRealWorkflowJob reads), or null
+ * for any other URL: a check run created through the Checks API (…/runs/<id>), another app's, a
+ * missing or unparsable one. A hint and no more: the run it names counts only once GitHub answers
+ * GET /actions/runs/{id} with it as the run the caller looks for (tick.pushRunsOf). Pure.
+ * @param {unknown} htmlUrl
+ * @returns {number|null}
+ */
+export function workflowRunIdOfJobUrl(htmlUrl) {
+  if (typeof htmlUrl !== "string" || !htmlUrl) return null;
+  let path;
+  try {
+    path = new URL(htmlUrl).pathname;
+  } catch {
+    return null;
+  }
+  const match = WORKFLOW_JOB_PATH_RE.exec(path);
+  if (!match) return null;
+  const runId = Number(match[1]);
+  return Number.isSafeInteger(runId) && runId > 0 ? runId : null;
 }
 
 // ───────────────────────────── paths ─────────────────────────────
