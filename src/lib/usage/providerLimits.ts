@@ -98,8 +98,7 @@ const PROVIDER_LIMITS_APIKEY_PROVIDERS = new Set([
   "nan",
   "apmix",
   "deepseek",
-  // StepFun account balance (GET /v1/accounts; base-URL override selects
-  // China vs international platform — same override the chat path honors)
+  // StepFun account balance (GET /v1/accounts) uses the chat path's regional base URL override.
   "stepfun",
   "xiaomi-mimo",
   "vertex",
@@ -148,9 +147,7 @@ const PROVIDER_LIMITS_APIKEY_PROVIDERS = new Set([
   "llmgateway",
   // Lyceum API key (lk_…) → GET /api/v2/external/billing/credits balance
   "lyceum",
-  // Groq API key → rate-limit headers on the models list
   "groq",
-  // Vercel AI Gateway API key → GET /v1/credits balance
   "vercel-ai-gateway",
 ]);
 const DEFAULT_PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES = 70;
