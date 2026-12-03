@@ -1,1 +1,0 @@
-- Unlock live Radar updates from the terminal with `omniroute radar star`. Check access, verify a new star, or clear the saved GitHub authorization from the same command.
