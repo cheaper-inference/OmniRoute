@@ -507,10 +507,7 @@ function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
       isOriginModel ? opts.defaultThinkingEffort : undefined
     );
   }
-  // #13448: resolve an "auto" effort (X-OmniRoute-Effort header or ModelSpec default) to a
-  // concrete level. Runs per attempt, right after applyDefaultReasoningEffort — the same
-  // position it held inline in chatCore.ts before this chain moved here (#13720); it
-  // self-scopes to FORMATS.OPENAI and no-ops when the body carries explicit reasoning.
+  // Resolve automatic effort per attempt before provider/model effort clamping.
   if (!hasExplicitTemplateReasoning) {
     bodyToSend = wireAdaptiveEffort(bodyToSend, {
       rawBody: opts.rawBody as Parameters<typeof wireAdaptiveEffort>[1]["rawBody"],
@@ -518,6 +515,7 @@ function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
       targetFormat,
       provider,
       model: modelToCall,
+      codexThinking: opts.credentials?.providerSpecificData?._omnirouteCodexThinking,
     });
   }
   if (provider === "xiaomi-mimo") bodyToSend = normalizeMimoThinking(bodyToSend);
