@@ -32,10 +32,11 @@
         "labeledAt": "2026-12-03T16:12:13Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-03T16:22:22.676Z",
     "attempts": 0,
-    "bisect": null
+    "bisect": null,
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -140,34 +141,6 @@
     "culprits": 10
   },
   "history": [
-    {
-      "at": "2026-12-02T09:12:21.731Z",
-      "type": "checks-red",
-      "batchId": "b164",
-      "prs": [
-        21803,
-        21538,
-        21564,
-        21741,
-        21244,
-        21886,
-        21834
-      ],
-      "sha": "8c0100f806b25d83ce486165a5d3e5da67ffd385",
-      "detail": "Gate / CI, E2E Tests (5/9)",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "E2E Tests",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46848584952"
-    },
     {
       "at": "2026-12-02T09:12:21.731Z",
       "type": "flaky-rerun",
@@ -3299,8 +3272,24 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47149557255"
+    },
+    {
+      "at": "2026-12-03T16:46:48.475Z",
+      "type": "checks-green",
+      "batchId": "b214",
+      "prs": [
+        22024,
+        22029,
+        22030
+      ],
+      "sha": "4ee9ab65c787c6eecae2ede46e0954c05664638a",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47154566975"
     }
   ],
-  "updatedAt": "2026-12-03T16:22:29.663Z",
-  "batchWindow": 9
+  "updatedAt": "2026-12-03T16:47:08.127Z",
+  "batchWindow": 9,
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-03T16:47:08.127Z"
+  }
 }
