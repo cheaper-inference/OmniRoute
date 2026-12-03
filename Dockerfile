@@ -317,11 +317,12 @@ ENV HOSTNAME=0.0.0.0
 ENV OMNIROUTE_MEMORY_MB=1024
 ENV NODE_OPTIONS="--max-old-space-size=${OMNIROUTE_MEMORY_MB}"
 
-# Data directory inside Docker — must match the volume mount in docker-compose.yml
-ENV DATA_DIR=/app/data
-# New Compose named volumes inherit the ownership of their mount points in the image.
-RUN mkdir -p /app/data /run/codex-appserver /home/node/.codex \
-  && chown node:node /app /app/data /run/codex-appserver /home/node/.codex
+# Hostless/free read-only-root deployments: keep SQLite in writable ephemeral /tmp.
+# Data is intentionally non-persistent and will be lost when the container restarts.
+ENV DATA_DIR=/tmp/omniroute
+RUN mkdir -p /app/data /tmp/omniroute /run/codex-appserver /home/node/.codex \
+  && chown node:node /app /app/data /tmp/omniroute /run/codex-appserver /home/node/.codex \
+  && chmod 700 /tmp/omniroute
 
 # #13679: default the PUBLISHED image to requiring an API key. A bare
 # `docker run -p 20128:20128 … cheaperinference/omniroute` (README/QUICK-START
