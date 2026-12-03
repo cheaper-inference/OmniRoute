@@ -175,6 +175,9 @@ export default function CodexToolCard({
   // instead so no setState happens synchronously inside an effect body).
   const syncFormFromStatus = useCallback((status) => {
     setContextWindow(status?.contextWindow ?? null);
+    if (typeof status?.modelCatalogEnabled === "boolean") {
+      setWriteModelCatalog(status.modelCatalogEnabled);
+    }
     if (status && !status.config) {
       setWireApi("responses");
     }
@@ -261,14 +264,14 @@ export default function CodexToolCard({
           reasoningEffort,
           wireApi,
           modelMappings,
-          modelCatalog: writeModelCatalog,
+          modelCatalog: writeModelCatalog || contextWindow !== null,
           contextWindow,
         }),
       });
       const data = await res.json();
       if (res.ok) {
         setMessage(codexConfigNotice(t, data, t("settingsApplied")));
-        checkCodexStatus();
+        await checkCodexStatus();
       } else {
         setMessage({
           type: "error",
@@ -785,9 +788,12 @@ openai_base_url = "${getEffectiveBaseUrl()}"
                 </div>
 
                 <Checkbox
-                  checked={writeModelCatalog}
+                  checked={writeModelCatalog || contextWindow !== null}
+                  disabled={contextWindow !== null}
                   onChange={(e) => setWriteModelCatalog(e.target.checked)}
-                  title={t("codexModelCatalogHint")}
+                  title={t(
+                    contextWindow === null ? "codexModelCatalogHint" : "codexContextWindowHint"
+                  )}
                   className="pl-[8.5rem]"
                   label={<span className="text-xs text-text-main">{t("codexModelCatalog")}</span>}
                 />

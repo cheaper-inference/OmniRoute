@@ -90,6 +90,8 @@ export const codexContextWindowSchema = z.number().int().positive().max(100_000_
 /**
  * Codex variant of `cliModelConfigSchema`. `modelCatalog: true` also writes an
  * OmniRoute `model_catalog_json` so Codex's `/model` picker lists routable ids.
+ * `false` detaches OmniRoute's catalog when using the model's default context window.
+ * Omission keeps the current setting unless a context-window change needs a catalog update.
  * A custom context window also needs a catalog entry for the selected model.
  */
 export const codexSettingsConfigSchema = cliModelConfigSchema.extend({

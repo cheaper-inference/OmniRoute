@@ -74,7 +74,7 @@ afterEach(() => {
 
 const renderCard = async (
   applyResponse: Record<string, unknown>,
-  fixture: { contextWindow?: number; profiles?: unknown[] } = {}
+  fixture: { contextWindow?: number; modelCatalogEnabled?: boolean; profiles?: unknown[] } = {}
 ) => {
   const posts: Array<Record<string, unknown>> = [];
   const profileEdits: Array<Record<string, unknown>> = [];
@@ -92,6 +92,7 @@ const renderCard = async (
           runnable: true,
           config: 'model = "gpt-5.6-sol"\n',
           contextWindow: fixture.contextWindow ?? null,
+          modelCatalogEnabled: fixture.modelCatalogEnabled ?? false,
         });
       }
       if (url === "/api/models/alias") return jsonResponse({ aliases: {} });
@@ -131,6 +132,16 @@ const renderCard = async (
 };
 
 describe("CodexToolCard model catalog", () => {
+  it("starts checked when the saved configuration uses the OmniRoute catalog", async () => {
+    const { container, posts } = await renderCard({ success: true }, { modelCatalogEnabled: true });
+    const checkbox = catalogCheckbox(container)!;
+    expect(checkbox.checked).toBe(true);
+
+    await act(async () => checkbox.click());
+    await act(async () => applyButton(container)!.click());
+    expect(posts[0].modelCatalog).toBe(false);
+  });
+
   it("does not ask for the Codex model catalog by default and can opt in", async () => {
     const { container, posts } = await renderCard({ success: true });
     expect(catalogCheckbox(container)?.checked).toBe(false);
@@ -169,6 +180,8 @@ describe("CodexToolCard model catalog", () => {
 
   it("preserves a custom context window and sends the model default when cleared", async () => {
     const { container, posts } = await renderCard({ success: true }, { contextWindow: 950_000 });
+    expect(catalogCheckbox(container)?.checked).toBe(true);
+    expect(catalogCheckbox(container)?.disabled).toBe(true);
     const select = container.querySelector<HTMLSelectElement>(
       'select[aria-label="codexContextWindow"]'
     );

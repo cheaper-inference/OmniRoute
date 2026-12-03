@@ -86,7 +86,12 @@ async function applyCatalogSettings(
   contextChanged: boolean
 ) {
   const owned = usesOmniRouteCodexCatalog(doc, codexDir);
-  if (!modelCatalog && !(contextChanged && (owned || readCodexContextWindow(doc) !== null))) {
+  const contextWindow = readCodexContextWindow(doc);
+  if (modelCatalog === false && contextWindow === null) {
+    if (owned) delete doc.model_catalog_json;
+    return null;
+  }
+  if (!modelCatalog && !(contextChanged && (owned || contextWindow !== null))) {
     return null;
   }
   const result = await syncCodexConfigCatalog(request, codexDir, doc);
@@ -114,15 +119,20 @@ function mergeModelSettings(doc: TomlDoc, settings: z.infer<typeof codexSettings
   }
 
   const normalizedBaseUrl = normalizeCodexBaseUrl(baseUrl, wireApi);
+  const providers = asRecord(doc.model_providers);
+  const currentOmniRoute = asRecord(providers.omniroute);
+  const keepEnvironmentKey =
+    currentOmniRoute.base_url === normalizedBaseUrl &&
+    currentOmniRoute.env_key === "OMNIROUTE_API_KEY";
   deleteOwnedRootUrl(doc, normalizedBaseUrl);
   doc.model_provider = "omniroute";
   doc.model_providers = {
-    ...asRecord(doc.model_providers),
+    ...providers,
     omniroute: {
       name: "OmniRoute",
       base_url: normalizedBaseUrl,
       wire_api: wireApi,
-      env_key: "OPENAI_API_KEY",
+      env_key: keepEnvironmentKey ? "OMNIROUTE_API_KEY" : "OPENAI_API_KEY",
     },
   };
 
@@ -201,6 +211,7 @@ export async function GET(request: Request) {
     }
 
     const config = await readConfig();
+    const doc = tryParseCodexConfig(config);
 
     return NextResponse.json({
       installed: runtime.installed,
@@ -210,8 +221,9 @@ export async function GET(request: Request) {
       runtimeMode: runtime.runtimeMode,
       reason: runtime.reason,
       config,
-      contextWindow: readCodexContextWindow(tryParseCodexConfig(config)),
+      contextWindow: readCodexContextWindow(doc),
       hasOmniRoute: hasOmniRouteConfig(config),
+      modelCatalogEnabled: doc !== null && usesOmniRouteCodexCatalog(doc, getCodexDir()),
       configPath: getCodexConfigPath(),
     });
   } catch (error) {
