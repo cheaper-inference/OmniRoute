@@ -642,8 +642,10 @@ from the default branch, and a candidate runs the workflows of its own tree with
 secrets, so a PR that changes any of them could add an approver, switch `mode`, empty
 `requiredChecks` or read a secret. Such a PR needs `protected-approved` on top of the queue label.
 The list also protects the derived-refresh autoland guards in `scripts/release/derived-refresh-*`,
-`config/quality/derived-paths/**` and `scripts/check/check-pr-derived-paths.mjs`. These guards
-determine which changes the robot PR can queue without human approval. It also protects the
+`config/quality/derived-paths/**`, `scripts/check/check-pr-derived-paths.mjs` and
+`scripts/docs/freeTierProviderTable.mjs`, the renderer the guard compares the per-provider table
+against. These guards determine which changes the robot PR can queue without human approval. It
+also protects the
 coverage gate's evidence scripts, `scripts/ci/select-v8-coverage.mjs` and
 `scripts/ci/prepare-v8-coverage.mjs`: the queue reads the selector's lag refusal
 (`V8_EVIDENCE_INCOMPLETE:producer-step-unfinished`) as infrastructure, with no culprit, so a PR

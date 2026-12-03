@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import test, { type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -620,7 +619,9 @@ function runAutoland(
   } = {}
 ) {
   const root = fileURLToPath(new URL("../..", import.meta.url));
-  const dir = mkdtempSync(join(tmpdir(), "autoland-test-"));
+  const artifacts = join(root, "_artifacts");
+  mkdirSync(artifacts, { recursive: true });
+  const dir = mkdtempSync(join(artifacts, "autoland-test-"));
   t.after(() => rmSync(dir, { force: true, recursive: true }));
   const responses = {
     "pulls/1/files?per_page=100": [entries],
