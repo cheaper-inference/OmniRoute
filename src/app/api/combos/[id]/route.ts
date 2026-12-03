@@ -26,6 +26,7 @@ import {
   comboWithCapabilityRouteSteps,
   normalizeComboCapabilityRoutes,
 } from "@/lib/combos/capabilityRoutes";
+import { withHiddenComboMembers } from "@/lib/combos/hiddenComboMembers";
 
 // Minimal shape for the fields we read off a combo row in this route.
 // `getComboById` returns a structurally `JsonRecord`-typed object, so we
@@ -71,7 +72,8 @@ export async function GET(request, { params }) {
       console.warn("Failed to resolve combo connection labels:", error);
     }
 
-    return NextResponse.json({ ...combo, connectionLabels });
+    const [annotated] = await withHiddenComboMembers([combo]);
+    return NextResponse.json({ ...(annotated ?? combo), connectionLabels });
   } catch (error) {
     console.log("Error fetching combo:", error);
     return comboErrorResponse("INTERNAL_001", 500, undefined, request);
