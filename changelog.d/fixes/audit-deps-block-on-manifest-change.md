@@ -1,0 +1,1 @@
+- **fix(quality):** `audit:deps` blocks high and critical advisories only on pull requests that change a dependency manifest (and on every non-PR run, so the nightly Release-Green still opens base-red); other pull requests get a warning instead of a red Lint job when an advisory is published against the existing tree.

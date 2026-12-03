@@ -38,7 +38,7 @@ Porovnanie objektívnych funkcií a populárnych smerovačov AI s otvoreným zdr
 
 ## Kedy zvoliť OmniRoute
 
-- Ste self-hostiteľ a chcete** maximálne pokrytie poskytovateľa** (394 poskytovateľov, 155 záznamov v katalógu free/no-auth )
+- Ste self-hostiteľ a chcete** maximálne pokrytie poskytovateľa** (395 poskytovateľov, 155 záznamov v katalógu free/no-auth )
 - Potrebujete a** vstavaný server MCP** (nástroje LLM, pamäť, zručnosti vystavené ako nástroje)
 - Potrebujete** protokol A2A** pre pracovné toky agent-agent
 - chceš** tajnosť odtlačkov prstov** (JA3/JA4), aby sa predišlo detekcii protiprúdovým CAPTCHAs

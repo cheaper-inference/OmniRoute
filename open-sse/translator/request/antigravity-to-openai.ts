@@ -4,6 +4,7 @@ import { adjustMaxTokens } from "../helpers/maxTokensHelper.ts";
 import { createGeminiToolCallIdPairing } from "../helpers/geminiToolCallIds.ts";
 import { geminiFunctionParameters } from "../helpers/geminiFunctionParameters.ts";
 import { SCHEMA_SIZE_LIMIT_FIELDS } from "../helpers/schemaCoercion.ts";
+import { coerceContainsCount as coerceNonNegativeIntegerString } from "../helpers/schemaValueShapes.ts";
 import { fixToolPairs } from "../../services/contextManager.ts";
 import { normalizeEffort } from "@/shared/reasoning/effortStandardization";
 
@@ -158,11 +159,7 @@ const NESTED_SCHEMA_KEYS = [
 // be represented exactly as non-negative JavaScript integers.
 function normalizeProtoJsonLimits(schema: JsonRecord): void {
   for (const key of SCHEMA_SIZE_LIMIT_FIELDS) {
-    const value = schema[key];
-    if (typeof value !== "string" || !/^\d+$/.test(value.trim())) continue;
-
-    const limit = Number(value);
-    if (Number.isSafeInteger(limit)) schema[key] = limit;
+    if (key in schema) schema[key] = coerceNonNegativeIntegerString(schema[key]);
   }
 }
 

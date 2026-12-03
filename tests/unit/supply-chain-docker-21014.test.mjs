@@ -15,58 +15,30 @@ function stripHashComments(source) {
     .join("\n");
 }
 
-test("Dockerfile.bun copies package-lock.json and enforces --frozen-lockfile --ignore-scripts (#21014)", () => {
+test("Dockerfile.bun installs the committed npm lockfile in Node before handing it off", () => {
   const bunDocker = stripHashComments(read("Dockerfile.bun"));
-  assert.match(
-    bunDocker,
-    /^COPY\s+package\.json\s+package-lock\.json\b/m,
-    "Dockerfile.bun builder must copy package-lock.json so Bun has a lockfile to enforce"
-  );
-  assert.match(
-    bunDocker,
-    /^RUN\s+test\s+-f\s+package-lock\.json\b/m,
-    "Dockerfile.bun must fail closed if the lockfile is missing from build context"
-  );
-  assert.match(
-    bunDocker,
-    /^RUN\s+bun\s+install\s+--frozen-lockfile\s+--ignore-scripts\b/m,
-    "Dockerfile.bun must enforce --frozen-lockfile and --ignore-scripts"
-  );
-  assert.doesNotMatch(
-    bunDocker,
-    /^RUN\s+bun\s+install(?!.*--frozen-lockfile)/m,
-    "no unfrozen `bun install` may remain in Dockerfile.bun"
-  );
+  const stage = (name) =>
+    bunDocker.split(new RegExp(`^FROM [^\\n]+ AS ${name}$`, "m"))[1]?.split(/^FROM\s/m)[0];
+  const deps = stage("node-deps");
+  assert.ok(deps, "the npm install must be in its own Node stage");
+  assert.match(bunDocker, /^FROM node:[^ ]+ AS node-deps$/m);
+  assert.match(deps, /^COPY package\.json package-lock\.json \.npmrc \.\/$/m);
+  assert.match(deps, /^RUN npm ci .*--include=optional .*--ignore-scripts$/m);
+  assert.doesNotMatch(bunDocker, /^RUN bun install\b/m);
+
+  const builder = stage("builder");
+  assert.ok(builder, "the Bun build must have a builder stage");
+  const copy = builder.indexOf("COPY --from=node-deps /app/ ./");
+  const build = builder.search(/^RUN bun run (?:--quiet )?build\b/m);
+  assert.ok(copy >= 0 && copy < build, "the verified workspaces and tree must reach the Bun build");
+  assert.match(bunDocker, /^COPY --from=builder \/app\/\.build\/next\/standalone \.\/$/m);
 });
 
-test("Bun builder runs the pinned package install script before bun run build (#21014)", () => {
-  const builder = stripHashComments(read("Dockerfile.bun"))
-    .split(/^FROM[ \t]+\S+[ \t]+AS[ \t]+builder[ \t]*$/im)[1]
-    ?.split(/^FROM\s/im)[0];
-  assert.ok(builder, "Dockerfile.bun must have a builder stage");
-
-  const instructions = builder.replace(/\\\r?\n/g, " ");
-  const install = instructions.search(/^RUN bun install\b[^\n]*--ignore-scripts\b/m);
-  const bunInstall = instructions.search(
-    /(?:^RUN|&&)\s+\(cd node_modules\/bun\s+&&\s+bun install\.js\)/m
-  );
-  const build = instructions.search(/^RUN bun run (?:--quiet )?build\b/m);
-
-  assert.ok(
-    install >= 0 && install < bunInstall && bunInstall < build,
-    "Bun builder must run the pinned bun install.js after --ignore-scripts and before bun run build"
-  );
-
-  const verification = instructions.slice(bunInstall).split("\n", 1)[0];
+test("Node verifies the npm tree, prepares only the pinned Bun hook, then verifies Bun", () => {
+  const bunDocker = stripHashComments(read("Dockerfile.bun")).replace(/[ \t]*\\\r?\n[ \t]*/g, " ");
   assert.match(
-    verification,
-    /&&\s+expected_version="\$\(bun -e 'process\.stdout\.write\(require\("\.\/package\.json"\)\.devDependencies\.bun\)'\)"/,
-    "Bun builder must read the expected Bun version from package.json devDependencies.bun"
-  );
-  assert.match(
-    verification,
-    /&&\s+actual_version="\$\(node_modules\/\.bin\/bun --version\)"\s+&&\s+if \[ "\$actual_version" != "\$expected_version" \]; then .*\bexit 1;\s+fi\s*$/,
-    "Bun builder must compare the installed binary version with the pin and fail on mismatch"
+    bunDocker,
+    /^RUN --network=none node scripts\/ci\/verify-ci-install\.mjs && node scripts\/ci\/prepare-install-scripts\.mjs --profile ci-bun-gates && node scripts\/ci\/prepare-install-scripts\.mjs --profile ci-bun-gates --verify$/m
   );
 });
 
