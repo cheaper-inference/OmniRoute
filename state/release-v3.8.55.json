@@ -2,43 +2,15 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": {
-    "batchId": "b192",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b192-5c644c42442c",
-    "candidateSha": "5c644c42442c9bb20034fc74490433ea026f49dc",
-    "baseSha": "d151d1420844b53ab24876e0de5db41de73c11e2",
-    "treeSha": "95e822e6a495c3bf0f76076f56ab9fa7c69baede",
-    "prs": [
-      {
-        "n": 21988,
-        "head": "249799fe4d6eea8a43f7fad944a20415afa12f47",
-        "title": "fix(docker): retry the Bun image build once on Next's tsc --showConfig parse error",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-03T04:21:17Z"
-      },
-      {
-        "n": 21605,
-        "head": "634b2abc2f8aadaefeabdc363de0fc4a76e90c84",
-        "title": "feat(providers): add the TTOken gateway",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-03T04:21:25Z"
-      },
-      {
-        "n": 21679,
-        "head": "a2cf575f90feed82f0bb89fd30d155a51bff7e1b",
-        "title": "fix(updater): verify the Docker image exists before notifying",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-03T04:21:33Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-03T04:34:50.649Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "5c644c42442c9bb20034fc74490433ea026f49dc",
+      "ref": "omni-queue/release-v3.8.55/b192-5c644c42442c",
+      "status": "green",
+      "startedAt": "2026-12-03T04:34:50.649Z",
+      "signatures": []
+    },
     {
       "baseSha": "d151d1420844b53ab24876e0de5db41de73c11e2",
       "ref": "omni-queue/release-v3.8.55/b191-d151d1420844",
@@ -101,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-02T20:56:12.886Z",
       "signatures": []
-    },
-    {
-      "baseSha": "c2d14350abc4a31b853f815d83cb604834dbdcc6",
-      "ref": "omni-queue/release-v3.8.55/b179-c2d14350abc4",
-      "status": "green",
-      "startedAt": "2026-12-02T20:34:59.036Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -134,38 +99,13 @@
   "counters": {
     "batchSeq": 192,
     "ciRuns": 199,
-    "landedPrs": 303,
-    "landedBatches": 114,
+    "landedPrs": 306,
+    "landedBatches": 115,
     "redBatches": 40,
     "bisections": 12,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-11-30T10:56:06.354Z",
-      "type": "land-blessed",
-      "batchId": "b143",
-      "prs": [
-        21653,
-        21689,
-        21201
-      ],
-      "sha": "405184a9a91c8fc2d19f71a945807043e9da4d0b",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46404468859"
-    },
-    {
-      "at": "2026-11-30T10:56:09.681Z",
-      "type": "landed",
-      "batchId": "b143",
-      "prs": [
-        21653,
-        21689,
-        21201
-      ],
-      "sha": "405184a9a91c8fc2d19f71a945807043e9da4d0b",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46404468859"
-    },
     {
       "at": "2026-11-30T10:56:47.780Z",
       "type": "batch-started",
@@ -3094,12 +3034,33 @@
       ],
       "sha": "5c644c42442c9bb20034fc74490433ea026f49dc",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47038661831"
+    },
+    {
+      "at": "2026-12-03T04:55:05.364Z",
+      "type": "land-blessed",
+      "batchId": "b192",
+      "prs": [
+        21988,
+        21605,
+        21679
+      ],
+      "sha": "5c644c42442c9bb20034fc74490433ea026f49dc",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47038661831"
+    },
+    {
+      "at": "2026-12-03T04:55:08.028Z",
+      "type": "landed",
+      "batchId": "b192",
+      "prs": [
+        21988,
+        21605,
+        21679
+      ],
+      "sha": "5c644c42442c9bb20034fc74490433ea026f49dc",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47038661831"
     }
   ],
-  "updatedAt": "2026-12-03T04:55:01.745Z",
-  "batchWindow": 8,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-03T04:55:01.745Z"
-  }
+  "updatedAt": "2026-12-03T04:55:24.704Z",
+  "batchWindow": 8
 }
