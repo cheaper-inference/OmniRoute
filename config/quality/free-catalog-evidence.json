@@ -271,34 +271,6 @@
       "limitations": "The endpoint is governed by NVIDIA API Trial Terms; the trial notice prohibits personal/confidential submissions and says prompts are logged to improve products. The listed quota is request-based, not a token allowance. Account eligibility and current quota must be checked in NVIDIA's console; no billing hard stop is established here. This is for development/evaluation, not production traffic."
     },
     {
-      "provider": "api-airforce",
-      "modelId": "kimi-k2.7-code",
-      "catalogHash": "5ed601c713b9471cd8e0e7dc410303e1a06234acd4cec45e3b94fcb2b9fe8900",
-      "sourceType": "public-page",
-      "sourceUrl": "https://api.airforce/models/kimi-k2.7-code/",
-      "checkedAt": "2026-12-01",
-      "claim": "recurring-quota",
-      "quotaUnit": "requests",
-      "excerpt": "Free",
-      "verifiedBy": "maintainer public-source re-audit",
-      "summary": "The model is marked Free. The plan at https://api.airforce/pricing/ allows 1,000 requests a day (× 800 tokens × 30 = 24M/month across the shared pool).",
-      "limitations": "The allowance is published in requests. The provider also publishes a 1 RPM limit and documents a daily free-tier token cap without giving its value. Public-source review only."
-    },
-    {
-      "provider": "api-airforce",
-      "modelId": "mistral-large-4",
-      "catalogHash": "5ed601c713b9471cd8e0e7dc410303e1a06234acd4cec45e3b94fcb2b9fe8900",
-      "sourceType": "public-page",
-      "sourceUrl": "https://api.airforce/models/mistral-large-4/",
-      "checkedAt": "2026-12-01",
-      "claim": "recurring-quota",
-      "quotaUnit": "requests",
-      "excerpt": "Free",
-      "verifiedBy": "maintainer public-source re-audit",
-      "summary": "The model is marked Free. The plan at https://api.airforce/pricing/ allows 1,000 requests a day (× 800 tokens × 30 = 24M/month across the shared pool).",
-      "limitations": "The allowance is published in requests. The provider also publishes a 1 RPM limit and documents a daily free-tier token cap without giving its value. Public-source review only."
-    },
-    {
       "provider": "bazaarlink",
       "modelId": "auto:free",
       "catalogHash": "08c38e190e04bafd139b66453d45d4ff92b6a4cabbfa9cb6c741d96e911957c9",

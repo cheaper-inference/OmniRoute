@@ -25,7 +25,7 @@ import type { FreeModelBudget } from "./freeModelCatalog.ts";
  * rewrites file timestamps on every deploy, which would report a months-old
  * catalog as "updated today". Bump this whenever the entries below change.
  */
-export const FREE_CATALOG_CURATED_AT = "2026-12-01";
+export const FREE_CATALOG_CURATED_AT = "2026-12-03";
 
 export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // evidence: api-public https://agentrouter.org/api/status (2026-11-28), the JSON the signup page reads — FAQ
@@ -51,6 +51,7 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "ai21", modelId: "jamba-large-1.7", displayName: "jamba-large-1.7", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "ai21", tos: "avoid", gates: ["new-accounts-only"] },
   { provider: "ai21", modelId: "jamba-mini-2", displayName: "jamba-mini-2", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "ai21", tos: "avoid", gates: ["new-accounts-only"] },
   // evidence: public-page https://api.airforce/models/ (2026-12-01) lists five formerly free IDs as paid.
+  // A Free key returned HTTP 402 (paid_model_required) for both remaining advertised models on 2026-12-03.
   { provider: "api-airforce", modelId: "x-ai/grok-3", displayName: "Grok-3 (Free)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "api-airforce", tos: "caution" },
   { provider: "api-airforce", modelId: "x-ai/grok-2-1212", displayName: "Grok-2 1212 (Free)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "api-airforce", tos: "caution" },
   { provider: "api-airforce", modelId: "anthropic/claude-3.7-sonnet", displayName: "Claude 3.7 Sonnet (Free)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "api-airforce", tos: "caution" },
@@ -58,10 +59,6 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "api-airforce", modelId: "moonshot/kimi-k2.6", displayName: "Kimi K2.6 (Free)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "api-airforce", tos: "caution" },
   { provider: "api-airforce", modelId: "google/gemini-2.5-flash", displayName: "Gemini 2.5 Flash (Free)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "api-airforce", tos: "caution" },
   { provider: "api-airforce", modelId: "deepseek/deepseek-v3", displayName: "DeepSeek V3 (Free)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "api-airforce", tos: "caution" },
-  // evidence: public-page https://api.airforce/pricing/ (2026-12-01) — 1,000 req/day × 800 tokens × 30 = 24M, one pool.
-  // https://api.airforce/models/kimi-k2.7-code/ and https://api.airforce/models/mistral-large-4/ list Free access.
-  { provider: "api-airforce", modelId: "kimi-k2.7-code", displayName: "Kimi K2.7 Code", monthlyTokens: 24000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "api-airforce", tos: "caution" },
-  { provider: "api-airforce", modelId: "mistral-large-4", displayName: "Mistral Large 4", monthlyTokens: 24000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "api-airforce", tos: "caution" },
   // evidence: public-page https://docs.arcee.ai/get-started/pricing (2026-11-23) — paid prices only, no free,
   // trial or credit. Retired on 2026-11-23 (reason paid-only); last quota in freeModelCatalog.retired.data.ts.
   { provider: "arcee-ai", modelId: "arcee-ai/trinity-large-preview:free", displayName: "Arcee Trinity Large Preview (free)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "arcee-free", tos: "caution" },

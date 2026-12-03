@@ -46,8 +46,8 @@ describe("virtualFactory pool diagnosis wiring", () => {
     const { classifyStrictZeroCostCandidate, findBudgetEntry } =
       await import("../../open-sse/services/autoCombo/strictZeroCostFilter.ts");
     const candidate = {
-      provider: "api-airforce",
-      model: "kimi-k2.7-code",
+      provider: "cloudflare-ai",
+      model: "@cf/zai-org/glm-4.7-flash",
       connectionId: "c1",
       allowedConnectionIds: ["c1"],
     };
