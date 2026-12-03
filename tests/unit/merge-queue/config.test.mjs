@@ -638,6 +638,22 @@ test("the derived-refresh autoland guards are protected surfaces", () => {
   }
 });
 
+test("the coverage gate's evidence scripts are protected surfaces", () => {
+  // The queue reads only the lag refusal of select-v8-coverage.mjs as infrastructure (no culprit):
+  // a PR that changed the selector or the shard packaging could print that marker on purpose and
+  // avoid blame while the queue retries and pauses. Owner decision 2026-12-02 ~23:15Z.
+  const { protectedPaths } = loadConfig();
+  for (const path of ["scripts/ci/select-v8-coverage.mjs", "scripts/ci/prepare-v8-coverage.mjs"]) {
+    assert.equal(isProtectedPath(path, protectedPaths), true, path);
+  }
+  for (const path of [
+    "scripts/ci/run-tests-with-retry.mjs",
+    "scripts/ci/release-green-suite-matrix.mjs",
+  ]) {
+    assert.equal(isProtectedPath(path, protectedPaths), false, path);
+  }
+});
+
 test("the autoland guard imports only protected local modules or explicit exceptions", () => {
   const autoland = "scripts/release/derived-refresh-autoland.mjs";
   const source = readFileSync(autoland, "utf8");

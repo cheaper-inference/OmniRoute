@@ -23,8 +23,15 @@ export async function OPTIONS() {
 }
 
 function cacheStatus(
-  cache: { version?: string; generatedAt?: string | null; tier: string; fetchedAt: string } | null
+  readCache: () => {
+    version?: string;
+    generatedAt?: string | null;
+    tier: string;
+    fetchedAt: string;
+  } | null,
+  optIn: boolean
 ) {
+  const cache = optIn ? readCache() : null;
   if (!cache) return { available: false };
   return {
     available: true,
@@ -54,15 +61,15 @@ export async function GET(request: Request) {
     });
   }
   try {
-    const settings = getRadarSettings();
+    const { optIn } = getRadarSettings();
     return NextResponse.json(
       {
-        settings: { optIn: settings.optIn },
+        settings: { optIn },
         feeds: {
-          catalog: cacheStatus(getRadarCache()),
-          referrals: cacheStatus(getRadarReferralsCache()),
-          offers: cacheStatus(getRadarOffersCache()),
-          intel: cacheStatus(getRadarIntelCache()),
+          catalog: cacheStatus(getRadarCache, optIn),
+          referrals: cacheStatus(getRadarReferralsCache, optIn),
+          offers: cacheStatus(getRadarOffersCache, optIn),
+          intel: cacheStatus(getRadarIntelCache, optIn),
         },
       },
       { headers: { ...CORS_HEADERS, "Cache-Control": "no-store" } }

@@ -1917,9 +1917,8 @@ that should be able to run the docs translator.
 
 ## 27. Radar Feed (Self-Hosting)
 
-Optional add-on gated by the RADAR_ENABLED feature flag (default off — a feature
-flag toggled via Settings/DB, not an env var; see
-[docs/frameworks/RADAR.md](../frameworks/RADAR.md#flag-radar_enabled-default-off)).
+The RADAR_ENABLED feature flag shows the Radar screens by default. Sync requires
+a separate opt-in. See [Radar activation](../frameworks/RADAR.md#flag-radar_enabled-default-off).
 `RADAR_FEED_URL` and `RADAR_FEED_PUBKEY` configure a self-hosted or forked feed.
 `RADAR_ADMIN_URL` optionally links to the owner's private operations panel. See [docs/frameworks/RADAR.md](../frameworks/RADAR.md) for the full
 module doc and its
