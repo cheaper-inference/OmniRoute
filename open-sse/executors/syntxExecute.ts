@@ -312,9 +312,10 @@ async function resolveImageBytes(
     return decoded;
   }
   if (!bytes && source.url?.startsWith("https://")) {
-    // Caller input: public hosts only, every redirect re-checked, bounded size.
+    // Caller input: public hosts only, HTTPS on every hop, every redirect re-checked, bounded size.
     const fetched = await fetchUntrustedRemoteImage(source.url, {
       maxBytes: SYNTX_MAX_REMOTE_IMAGE_BYTES,
+      enforceHttps: true,
       signal: signal ?? undefined,
     });
     mime = fetched.contentType.split(";")[0]?.trim() || mime;

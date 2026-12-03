@@ -16,6 +16,7 @@ const SECRET = "INTERNAL-ONLY-SECRET-7f3a";
 const REDIRECTOR = "203.0.113.20";
 const PUBLIC_IMAGE = "203.0.113.21";
 const OVERSIZED_IMAGE = "203.0.113.22";
+const HTTP_DOWNGRADER = "203.0.113.23";
 const UPLOADED_URL = "https://r2.syntx.ai/user/uploaded/x.png";
 
 let internalServer: http.Server;
@@ -69,6 +70,13 @@ async function mockFetch(input: string | URL | Request, init: RequestInit = {}):
   }
   if (url.hostname === REDIRECTOR) {
     const location = `http://127.0.0.1:${internalPort}/latest/meta-data`;
+    if (init.redirect === "manual") {
+      return new Response(null, { status: 302, headers: { location } });
+    }
+    return mockFetch(location, init);
+  }
+  if (url.hostname === HTTP_DOWNGRADER) {
+    const location = `http://${PUBLIC_IMAGE}/cat.png`;
     if (init.redirect === "manual") {
       return new Response(null, { status: 302, headers: { location } });
     }
@@ -143,6 +151,12 @@ describe("SYNTX chat image_url download", () => {
     assert.equal(internalHits, 0);
     assert.equal(files.length, 0);
     assert.ok(!uploads.some((body) => body.includes(SECRET)));
+  });
+
+  it("refuses a redirect to a plain-http public URL", async () => {
+    const files = await chatWithImage(`https://${HTTP_DOWNGRADER}/cat.png`);
+    assert.equal(files.length, 0);
+    assert.equal(uploads.length, 0);
   });
 
   it("refuses an image over the size cap", async () => {
