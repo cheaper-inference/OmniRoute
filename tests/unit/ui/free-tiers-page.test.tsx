@@ -11,6 +11,29 @@ const optedIn = {
   feeds: { catalog: { available: true } },
 };
 
+it("replaces the headline invitation with the cutover notice and keeps the catalog visible", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      if (url === "/api/radar/status") {
+        return Response.json({
+          ...optedIn,
+          star: { state: "announced", enforceAfter: "2099-12-01T00:00:00Z" },
+        });
+      }
+      return Response.json(freeTierSummary);
+    })
+  );
+
+  await act(async () => {
+    render(<FreeTiersPage />);
+  });
+  expect(screen.getByRole("button", { name: "Unlock with GitHub" })).toBeTruthy();
+  expect(screen.getByText(/live Radar updates will ask for a GitHub star/)).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "Like it? Star us on GitHub" })).toBeNull();
+  expect(screen.getByText("Free-token budget")).toBeTruthy();
+});
+
 afterEach(() => {
   vi.unstubAllGlobals();
   localStorage.clear();

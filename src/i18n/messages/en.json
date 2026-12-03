@@ -16460,6 +16460,23 @@
     "reportChange": "Found a free tier that changed? Tell us",
     "dismiss": "Dismiss"
   },
+  "starUnlock": {
+    "title": "Unlock the live catalog with a GitHub star",
+    "body": "The live Radar catalog and the offers club are free. We ask one thing in return: a star on GitHub. We request no permissions and store nothing on our servers.",
+    "button": "Unlock with GitHub",
+    "announced": "From {date}, live Radar updates will ask for a GitHub star. Unlock now to keep them.",
+    "deviceCode": "Enter this code on GitHub:",
+    "openDevice": "Open github.com/login/device",
+    "notStarred": "We could not find your star yet. Star the repository, then check again.",
+    "starRepository": "Star the repository",
+    "checkAgain": "Check again",
+    "checking": "Checking your star…",
+    "starting": "Requesting a GitHub code…",
+    "unlocked": "Unlocked as @{login}. Thank you for the star.",
+    "expired": "The GitHub code expired. Request a new code to try again.",
+    "denied": "GitHub authorization was declined. Unlock again to retry.",
+    "unavailable": "GitHub did not answer. Try again in a few minutes."
+  },
   "radarCombosPage": {
     "title": "Radar guided combos",
     "subtitle": "Create priority fallbacks from equivalent free models curated by Radar.",
