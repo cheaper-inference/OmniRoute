@@ -1,0 +1,1 @@
+- **fix(dashboard):** The update check uses the installed CLI version and asks for a restart instead of re-offering the same update. (thanks @IlyaKhalafi)

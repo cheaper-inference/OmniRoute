@@ -19,6 +19,8 @@ import {
   maybeAppendSkillsBeta,
 } from "../config/anthropicHeaders.ts";
 import { isOfficialAnthropicBaseUrl } from "../utils/anthropicHost.ts";
+import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
+import { errorResponse } from "../utils/error.ts";
 import { applyProviderRequestDefaults } from "../services/providerRequestDefaults.ts";
 import { stripUnsupportedParams } from "../translator/paramSupport.ts";
 import { applyToolNameLengthAliases, resolveToolNameMaxLength } from "./toolNameLengthAlias.ts";
@@ -65,6 +67,7 @@ import { resolveZaiUrl } from "./default/zaiFormatOverride.ts";
 import { normalizePoolConfig, rejectStrictPool } from "./default/poolConfig.ts";
 import { isForceStreamProvider } from "./default/forceStreamBody.ts";
 import { acquireNvidiaConcurrencySlot } from "./default/nvidiaConcurrencyGate.ts";
+import { applyNvidiaNimChatContract } from "./default/nvidiaNimChatContract.ts";
 import { normalizeOpenAIToolCallIds } from "./default/openaiToolCallIds.ts";
 import { applyCustomHeaders } from "./default/customHeaders.ts";
 import { executeCustomJson } from "./customJson.ts";
@@ -232,6 +235,7 @@ export class DefaultExecutor extends BaseExecutor {
       }
       case "perplexity-agent":
         return this.config.baseUrl;
+      case "digitalocean":
       case "mistral":
       case "openai": {
         // Mistral opts in per model; a custom model arrives as the marker, see
@@ -252,7 +256,10 @@ export class DefaultExecutor extends BaseExecutor {
           credentials?.providerSpecificData?._omnirouteForceResponsesUpstream === true ||
           getModelTargetFormat(this.provider, model) === "openai-responses"
         ) {
-          return chatUrl.replace(/\/chat(?:\/completions)?\/?$/, "/responses");
+          return (
+            (this.provider === "digitalocean" && !customBaseUrl && this.config.responsesBaseUrl) ||
+            chatUrl.replace(/\/chat(?:\/completions)?\/?$/, "/responses")
+          );
         }
         return chatUrl;
       }
@@ -977,7 +984,9 @@ export class DefaultExecutor extends BaseExecutor {
       const outboundModel = typeof bodyRecord.model === "string" ? bodyRecord.model : model;
       withDefaults = mapNvidiaGlm52ReasoningParams(bodyRecord, this.provider, outboundModel);
       withDefaults = mapBasetenReasoningParams(withDefaults, this.provider, outboundModel);
-      stripUnsupportedParams(this.provider, outboundModel, withDefaults as Record<string, unknown>);
+      const outboundBody = withDefaults as Record<string, unknown>;
+      stripUnsupportedParams(this.provider, outboundModel, outboundBody);
+      applyNvidiaNimChatContract(this.provider, outboundModel, outboundBody);
     }
 
     // Apply modelIdPrefix from RegistryEntry (e.g. "accounts/fireworks/models/")
@@ -1130,6 +1139,19 @@ export class DefaultExecutor extends BaseExecutor {
   }
 
   async execute(input: ExecuteInput) {
+    if (this.provider === "openrouter") {
+      const body = input.body as Record<string, unknown>;
+      const preset =
+        body.preset === undefined
+          ? getOpenRouterConnectionPreset(input.credentials?.providerSpecificData)
+          : body.preset;
+      const routing = await applyOpenRouterRouting(
+        { ...body, model: body.model ?? input.model, ...(preset ? { preset } : {}) },
+        "completion"
+      );
+      if ("error" in routing) return { response: errorResponse(routing.status, routing.error) };
+      input = { ...input, body: routing.body };
+    }
     // Custom JSON API nodes keep their immutable openai-compatible id; the stored apiType
     // (copied from the node onto each connection) selects the business-endpoint executor.
     if (

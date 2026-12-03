@@ -20,6 +20,8 @@ import { CARD_TOGGLE_CLASS, cardToggleProps } from "./cardToggle";
 import Badge from "@/shared/components/Badge";
 import Notice from "@/shared/components/Notice";
 
+const DIRECT_SETTINGS_TOOLS = ["jcode", "qwen", "whycodes"];
+
 export default function DefaultToolCard({
   toolId,
   tool,
@@ -291,12 +293,9 @@ export default function DefaultToolCard({
       // (#523) Prefer keyId lookup so the backend writes the real key to disk.
       const selectedKeyId = selectedApiKeyId?.trim() || null;
 
-      const saveEndpoint =
-        toolId === "qwen"
-          ? "/api/cli-tools/qwen-settings"
-          : toolId === "whycodes"
-            ? "/api/cli-tools/whycodes-settings"
-            : `/api/cli-tools/guide-settings/${toolId}`;
+      const saveEndpoint = DIRECT_SETTINGS_TOOLS.includes(toolId)
+        ? `/api/cli-tools/${toolId}-settings`
+        : `/api/cli-tools/guide-settings/${toolId}`;
       const res = await fetch(saveEndpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -331,7 +330,7 @@ export default function DefaultToolCard({
   };
 
   // Check if this tool supports direct config file write
-  const supportsDirectSave = ["continue", "opencode", "qwen", "whycodes"].includes(toolId);
+  const supportsDirectSave = ["continue", "opencode", ...DIRECT_SETTINGS_TOOLS].includes(toolId);
 
   const renderApiKeySelector = () => {
     return (

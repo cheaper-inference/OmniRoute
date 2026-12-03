@@ -8,6 +8,7 @@ import {
 } from "../providerPageUtils";
 import { CategoryDot } from "./CategoryDot";
 import ProviderDisplayModeControl from "./ProviderDisplayModeControl";
+import ProviderBulkModelSync, { type ProviderBulkModelSyncProps } from "./ProviderBulkModelSync";
 import NewModelsButton from "./NewModelsButton";
 
 type ProviderMessageTranslator = ((key: string, values?: Record<string, unknown>) => string) & {
@@ -42,7 +43,7 @@ interface ProviderSummaryCardProps {
   connectionStatus: ProviderConnectionStatusFilter;
   onConnectionStatusChange(status: ProviderConnectionStatusFilter): void;
   onServiceKindChange(kind: string | null): void;
-  disabledConfigured: boolean;
+  catalogSync: ProviderBulkModelSyncProps;
   displayMode: ProviderDisplayMode;
   modelSearchQuery: string;
   onBatchTest(mode: string): void;
@@ -100,7 +101,7 @@ export default function ProviderSummaryCard({
   connectionStatus,
   onConnectionStatusChange,
   onServiceKindChange,
-  disabledConfigured,
+  catalogSync,
   displayMode,
   modelSearchQuery,
   onBatchTest,
@@ -238,7 +239,7 @@ export default function ProviderSummaryCard({
             <option value="no-connection">{t("noConnections")}</option>
           </Select>
           <ProviderDisplayModeControl
-            disabledConfigured={disabledConfigured}
+            disabledConfigured={catalogSync.connections.length === 0}
             mode={displayMode}
             onChange={onDisplayModeChange}
             t={t}
@@ -250,6 +251,7 @@ export default function ProviderSummaryCard({
             {providerText(t, "importFromFile", "Import from file")}
           </Button>
           <NewModelsButton />
+          <ProviderBulkModelSync {...catalogSync} />
           {onImportOAuthExport && (
             <Button size="sm" variant="secondary" icon="key_vertical" onClick={onImportOAuthExport}>
               {providerText(t, "importOAuthExport", "Import OAuth export")}

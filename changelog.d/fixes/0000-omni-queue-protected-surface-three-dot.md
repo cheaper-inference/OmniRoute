@@ -1,0 +1,1 @@
+- **fix(merge-queue):** With the new `protectedSurfaceFromBase` option (shipped off), judge the protected surface on the diff from the current base tip to the PR head, so a stacked PR no longer inherits the protected paths of a PR below it that already landed; a comparison GitHub cuts short, or a failed read, falls back to the PR's file list.
