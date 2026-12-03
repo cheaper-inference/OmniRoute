@@ -441,6 +441,17 @@ export function invalidateCallLogsColumnCache(): void {
 
 export { parseResilienceActions };
 
+/** #21831: the structured quota metadata of a rate-limited attempt, when one was recorded. */
+function mapQuotaMetadata(row: CallLogSummaryRow) {
+  if (!row.quota_id) return null;
+  return {
+    id: row.quota_id,
+    window: row.quota_window ?? "unknown",
+    retryDelayMs: row.retry_delay_ms != null ? toNumber(row.retry_delay_ms) : null,
+    resetAtMs: row.reset_at != null ? toNumber(row.reset_at) : null,
+  };
+}
+
 function mapSummaryRow(row: CallLogSummaryRow) {
   const detailState = normalizeDetailState(row.detail_state);
   const provider = row.provider;
@@ -518,14 +529,7 @@ function mapSummaryRow(row: CallLogSummaryRow) {
     clientSessionId: row.client_session_id || null,
     resilienceActions: parseResilienceActions(row.resilience_actions ?? null),
     // #21831: the structured quota metadata of a rate-limited attempt, when one was recorded.
-    quota: row.quota_id
-      ? {
-          id: row.quota_id,
-          window: row.quota_window ?? "unknown",
-          retryDelayMs: row.retry_delay_ms != null ? toNumber(row.retry_delay_ms) : null,
-          resetAtMs: row.reset_at != null ? toNumber(row.reset_at) : null,
-        }
-      : null,
+    quota: mapQuotaMetadata(row),
   };
 }
 

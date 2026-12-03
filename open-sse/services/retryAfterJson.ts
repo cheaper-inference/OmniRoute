@@ -257,32 +257,35 @@ function quotaWindowForId(quotaId: string): GoogleQuotaWindow {
   return "unknown";
 }
 
+function parseQuotaViolation(violation: unknown): GoogleQuotaViolation | null {
+  const quotaId = objectRecord(violation).quotaId;
+  if (typeof quotaId !== "string" || quotaId.length === 0) return null;
+  if (quotaId.length > MAX_QUOTA_ID_LENGTH) return null;
+  return { quotaId, window: quotaWindowForId(quotaId) };
+}
+
+function quotaViolationsFromDetail(detail: unknown): GoogleQuotaViolation[] {
+  const detailRecord = objectRecord(detail);
+  if (!QUOTA_FAILURE_TYPE_RE.test(String(detailRecord["@type"] ?? ""))) return [];
+  const violations = detailRecord.violations;
+  if (!Array.isArray(violations)) return [];
+  return violations
+    .map(parseQuotaViolation)
+    .filter((entry): entry is GoogleQuotaViolation => entry !== null);
+}
+
 function detailsQuotaViolations(details: unknown): GoogleQuotaViolation[] {
-  const violationsOut: GoogleQuotaViolation[] = [];
+  if (!Array.isArray(details)) return [];
+  const all = details.flatMap(quotaViolationsFromDetail);
+  const capped = all.slice(0, MAX_QUOTA_VIOLATIONS);
   // A per-day violation outlives its RetryInfo, so it must survive the output cap even when it
   // arrives after MAX_QUOTA_VIOLATIONS per-minute entries (#21831 review).
-  let overflowPerDay: GoogleQuotaViolation | null = null;
-  for (const detail of Array.isArray(details) ? details : []) {
-    const detailRecord = objectRecord(detail);
-    if (!QUOTA_FAILURE_TYPE_RE.test(String(detailRecord["@type"] ?? ""))) continue;
-    const violations = detailRecord.violations;
-    for (const violation of Array.isArray(violations) ? violations : []) {
-      const quotaId = objectRecord(violation).quotaId;
-      if (typeof quotaId !== "string" || quotaId.length === 0) continue;
-      if (quotaId.length > MAX_QUOTA_ID_LENGTH) continue;
-      const entry = { quotaId, window: quotaWindowForId(quotaId) };
-      if (violationsOut.length < MAX_QUOTA_VIOLATIONS) {
-        violationsOut.push(entry);
-        continue;
-      }
-      if (entry.window === "per_day" && overflowPerDay === null) overflowPerDay = entry;
-    }
-  }
-  if (overflowPerDay !== null && !violationsOut.some((entry) => entry.window === "per_day")) {
-    // Keep the bounded output: the daily violation takes the last capped slot.
-    violationsOut[violationsOut.length - 1] = overflowPerDay;
-  }
-  return violationsOut;
+  if (capped.some((entry) => entry.window === "per_day")) return capped;
+  const overflowPerDay = all
+    .slice(MAX_QUOTA_VIOLATIONS)
+    .find((entry) => entry.window === "per_day");
+  if (overflowPerDay) capped[capped.length - 1] = overflowPerDay;
+  return capped;
 }
 
 /**
