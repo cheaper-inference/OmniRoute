@@ -1,0 +1,1 @@
+- **fix(dashboard):** keyboard focus rings on provider cards, CLI tool cards, quota capsules, the request-log throughput link, skill cards and the compression chart use the kit focus colour at full opacity (`ring-focus` / `outline-focus`, #99562f in light), instead of the copper accent that measured 1.76:1 on the light canvas (KEA-10111)

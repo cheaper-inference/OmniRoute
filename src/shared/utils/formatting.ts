@@ -190,18 +190,28 @@ export function fmtFull(n: number | null | undefined) {
   return new Intl.NumberFormat().format(n || 0);
 }
 
-/**
- * Format a USD cost for display.
- * Sub-cent values show additional precision.
- * @param {number} usd - Cost in USD
- * @returns {string}
- */
-export function formatCost(usd: number | null | undefined): string {
-  const value = Number(usd || 0);
-  if (!Number.isFinite(value) || value === 0) return "$0.00";
-  if (value < 0.01) return `$${value.toFixed(6)}`;
-  if (value < 1) return `$${value.toFixed(4)}`;
-  return `$${value.toFixed(2)}`;
+// Fixed rate for approximate CNY display of USD usage costs.
+const USD_TO_CNY = 7.2;
+
+type CostPrecision = Pick<
+  Intl.NumberFormatOptions,
+  "minimumFractionDigits" | "maximumFractionDigits" | "useGrouping"
+>;
+
+/** Format a cost supplied in USD, with extra precision for small amounts by default. */
+export function formatCost(
+  usd: number | null | undefined,
+  locale?: string,
+  precision?: CostPrecision
+): string {
+  const useCny = locale === "zh-CN" || locale === "zh-TW";
+  const symbol = useCny ? "¥" : "$";
+  const value = Number(usd || 0) * (useCny ? USD_TO_CNY : 1);
+  if (precision) return `${symbol}${value.toLocaleString(undefined, precision)}`;
+  if (!Number.isFinite(value) || value === 0) return `${symbol}0.00`;
+  if (value < 0.01) return `${symbol}${value.toFixed(6)}`;
+  if (value < 1) return `${symbol}${value.toFixed(4)}`;
+  return `${symbol}${value.toFixed(2)}`;
 }
 
 export const fmtCost = formatCost;
