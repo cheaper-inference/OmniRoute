@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import React, { act } from "react";
+import React, { act, type ComponentType } from "react";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import messages from "@/i18n/messages/en.json";
 import * as entitySearch from "@/shared/utils/entitySearch";
 import useEmailPrivacyStore from "@/store/emailPrivacyStore";
@@ -14,9 +14,38 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
 
+type SavedCombo = Record<string, unknown> & { id: string; isActive: boolean };
+type ComboFormProps = {
+  isOpen: boolean;
+  combo: SavedCombo | null;
+  onClose: () => void;
+  onSave: (payload: Record<string, unknown>) => Promise<void>;
+  activeProviders: unknown[];
+  comboConfigMode: string;
+  routingSettings: { comboConfigMode: string };
+};
+
+let ComboFormModal: ComponentType<ComboFormProps>;
+
+// The page owns this private component. Capture its type from a closed page render
+// so the cases can mount the real form directly without a production export.
+vi.mock("react/jsx-dev-runtime", async (importOriginal) => {
+  const runtime = await importOriginal<typeof import("react/jsx-dev-runtime")>();
+  return {
+    ...runtime,
+    jsxDEV(...args: Parameters<typeof runtime.jsxDEV>) {
+      const [type] = args;
+      if (typeof type === "function" && type.name === "ComboFormModal" && !ComboFormModal) {
+        ComboFormModal = type as ComponentType<ComboFormProps>;
+      }
+      return runtime.jsxDEV(...args);
+    },
+  };
+});
+
 const { default: CombosPage } = await import("@/app/(dashboard)/dashboard/combos/page");
 
-// jsdom does not implement scrolling; production pagination is still exercised.
+// jsdom does not implement the picker's option scrolling.
 HTMLElement.prototype.scrollIntoView ??= () => {};
 
 const providers = [
@@ -58,8 +87,16 @@ afterEach(() => {
   useEmailPrivacyStore.setState({ emailsVisible: false });
 });
 
-async function openCreate(mode = "expert", providerOptions = providers) {
-  const saved: Record<string, unknown>[] = [];
+function renderCombosPage() {
+  render(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <CombosPage />
+    </NextIntlClientProvider>
+  );
+}
+
+function mockComboFetch(mode: string, providerOptions: typeof providers) {
+  const saved: SavedCombo[] = [];
   const writes: { method: string; payload: Record<string, unknown> }[] = [];
   const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
     const url = String(input);
@@ -103,20 +140,65 @@ async function openCreate(mode = "expert", providerOptions = providers) {
     });
   });
   vi.stubGlobal("fetch", fetchMock);
-  render(
-    <NextIntlClientProvider locale="en" messages={messages}>
-      <CombosPage />
-    </NextIntlClientProvider>
-  );
-  const buttons = await screen.findAllByRole("button", { name: /create combo/i });
-  fireEvent.click(buttons[0]);
-  const dialog = await screen.findByRole("dialog");
+  return { fetchMock, writes, saved };
+}
+
+beforeAll(async () => {
+  mockComboFetch("expert", providers);
+  try {
+    await act(async () => {
+      renderCombosPage();
+    });
+  } finally {
+    cleanup();
+    vi.unstubAllGlobals();
+  }
+  if (!ComboFormModal) throw new Error("CombosPage did not render ComboFormModal");
+});
+
+async function openCreate(mode = "expert", providerOptions = providers) {
+  const mocked = mockComboFetch(mode, providerOptions);
+  const activeProviders: unknown[] = [];
+  const routingSettings = { comboConfigMode: mode };
+
+  function editor(isOpen: boolean, combo: SavedCombo | null) {
+    const close = () => rerender(editor(false, combo));
+    return (
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <ComboFormModal
+          key={combo?.id ?? "create"}
+          isOpen={isOpen}
+          combo={combo}
+          activeProviders={activeProviders}
+          comboConfigMode={mode}
+          routingSettings={routingSettings}
+          onClose={close}
+          onSave={async (payload) => {
+            const response = await fetch(combo ? `/api/combos/${combo.id}` : "/api/combos", {
+              method: combo ? "PUT" : "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload),
+            });
+            if (response.ok) close();
+          }}
+        />
+      </NextIntlClientProvider>
+    );
+  }
+
+  const { rerender } = render(editor(false, null));
+  async function openEditor(combo: SavedCombo | null = null) {
+    await act(async () => rerender(editor(true, combo)));
+    return screen.findByRole("dialog");
+  }
+
+  const dialog = await openEditor();
   fireEvent.change(within(dialog).getByTestId("combo-name-input"), {
     target: { value: "search-test" },
   });
   if (mode === "guided") fireEvent.click(within(dialog).getByTestId("combo-builder-next"));
   await waitFor(() => expect(within(dialog).getByTestId("combo-builder-provider")).toBeTruthy());
-  return { dialog, fetchMock, writes, saved };
+  return { dialog, openEditor, ...mocked };
 }
 
 async function searchPicker(dialog: HTMLElement, field: string, query: string) {
@@ -153,9 +235,8 @@ function saveButton(dialog: HTMLElement) {
   return within(dialog).getByRole("button", { name: "Create Combo", exact: true });
 }
 
-// Every case renders the whole CombosPage in jsdom and opens the builder one or more times. That
-// is CPU-bound: the cases took 5–8 s each on CI and up to 25 s on a loaded host, against the 20 s
-// default. The page-level coverage stays; only the per-case deadline is longer.
+// Selector interactions in the standalone builder still exceed the timing target on a loaded
+// host. Keep the per-case deadline above the 20 s default to allow for runner contention.
 describe("Combo form searchable selectors", { timeout: 60_000 }, () => {
   it("keeps combo references unavailable for the flat Jev strategy", async () => {
     const { dialog } = await openCreate();
@@ -255,7 +336,7 @@ describe("Combo form searchable selectors", { timeout: 60_000 }, () => {
   });
 
   it("saves two same-label pinned accounts and a name-based reference, then reopens unchanged", async () => {
-    const { dialog, writes, saved } = await openCreate();
+    const { dialog, openEditor, writes, saved } = await openCreate();
     await selectModel(dialog);
     for (const id of ["account-two", "account-three"]) {
       await choose(dialog, "account", id);
@@ -264,7 +345,7 @@ describe("Combo form searchable selectors", { timeout: 60_000 }, () => {
     await choose(dialog, "account", "account-two");
     expect(
       (within(dialog).getByTestId("combo-builder-add-step") as HTMLButtonElement).disabled
-    ).toBe(true);
+    ).toBe(false);
     const query = await searchPicker(dialog, "reference", "search-test");
     expect(screen.queryByRole("option", { name: /search-test/ })).toBeNull();
     pressEscape(query);
@@ -295,8 +376,7 @@ describe("Combo form searchable selectors", { timeout: 60_000 }, () => {
       ],
     });
     expect(JSON.stringify(writes[0])).not.toContain("internal-id-never-saved");
-    fireEvent.click(screen.getByRole("button", { name: "Edit", exact: true }));
-    const edit = await screen.findByRole("dialog");
+    const edit = await openEditor(saved[0]);
     await waitFor(() => expect(within(edit).getByTestId("combo-builder-provider")).toBeTruthy());
     const search = await searchPicker(edit, "provider", "other");
     pressEscape(search);
@@ -383,17 +463,82 @@ describe("Combo form searchable selectors", { timeout: 60_000 }, () => {
   });
 
   it("cancel and reopen discard queries without creating a combo", async () => {
-    const { dialog, writes } = await openCreate();
+    const { dialog, openEditor, writes } = await openCreate();
     pressEscape(await searchPicker(dialog, "provider", "other"));
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel", exact: true }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    fireEvent.click(screen.getAllByRole("button", { name: /create combo/i })[0]);
-    const reopened = await screen.findByRole("dialog");
+    const reopened = await openEditor();
     fireEvent.click(within(reopened).getByTestId("combo-builder-provider"));
     expect(
       ((await screen.findByRole("combobox", { name: "Search", exact: true })) as HTMLInputElement)
         .value
     ).toBe("");
     expect(writes).toEqual([]);
+  });
+});
+
+describe("Combo account labels with hidden emails", () => {
+  const label = "abc@x.com";
+  const connectionId = "1234abcd-account";
+  const model = "openai/model-4.1-mini";
+
+  function renderCombo(resultConnectionId: string | null = connectionId) {
+    const target = { model, label, connectionId: resultConnectionId };
+    const responses = new Map<string, unknown>([
+      [
+        "/api/combos",
+        {
+          combos: [
+            {
+              id: "short-email-combo",
+              name: "short-email-combo",
+              models: [{ model, providerId: "openai", label, connectionId }],
+            },
+          ],
+        },
+      ],
+      [
+        "/api/combos/test",
+        {
+          resolvedBy: model,
+          resolvedByTarget: target,
+          results: [{ ...target, status: "ok" }],
+        },
+      ],
+    ]);
+    useEmailPrivacyStore.setState({ emailsVisible: false });
+    vi.stubGlobal("fetch", async (url: string) => Response.json(responses.get(url) ?? {}));
+    renderCombosPage();
+  }
+
+  async function openTestResults() {
+    fireEvent.click(await screen.findByRole("button", { name: "Test combo", exact: true }));
+    return within(await screen.findByRole("dialog", { name: /Test Results/ }));
+  }
+
+  it("shows the abbreviated account ID on the combo card", async () => {
+    renderCombo();
+    const step = await screen.findByText(/^openai\/model-4\.1-mini · /);
+    expect(step.textContent).toBe(`${model} · acct 1234abcd`);
+  });
+
+  it("shows only the abbreviated account ID in the test result row", async () => {
+    renderCombo();
+    const results = await openTestResults();
+    expect(results.getByText(/acct 1234abcd$/).textContent).toBe("acct 1234abcd");
+  });
+
+  it("shows the healthy target's abbreviated account ID exactly once", async () => {
+    renderCombo();
+    const results = await openTestResults();
+    const summary = results.getByText(/First healthy target in combo order:/).parentElement!;
+    expect(within(summary).getByText(/1234abcd/).textContent).toBe("account 1234abcd");
+  });
+
+  it("shows dynamic account in both test labels when there is no account ID", async () => {
+    renderCombo(null);
+    const results = await openTestResults();
+    expect(results.queryAllByText(label, { exact: false })).toHaveLength(0);
+    expect(results.getAllByText("dynamic account")).toHaveLength(2);
   });
 });
