@@ -122,15 +122,15 @@ test("name-only, id-only and argument fragments of one real call are all kept", 
   assert.equal(usage.completion_tokens, 4, "only the generated arguments are estimated");
   assert.ok(Number.isInteger(usage.prompt_tokens) && usage.prompt_tokens > 0);
   assert.equal(usage.total_tokens, usage.prompt_tokens + usage.completion_tokens);
-  assert.equal(usage.estimated, true);
-  assert.deepEqual(usage.usage_evidence.output, {
+  assert.equal(usage.estimated, undefined);
+  assert.equal(usage.usage_evidence, undefined);
+  assert.equal(completed.usage.completion_tokens, usage.completion_tokens);
+  assert.deepEqual(completed.usage.usage_evidence.output, {
     source: "estimated",
     method: "observed_characters",
   });
-  assert.equal(usage.usage_evidence.cacheRead.source, "unknown");
-  assert.equal(usage.usage_evidence.cacheCreation.source, "unknown");
-  assert.equal(completed.usage.completion_tokens, usage.completion_tokens);
-  assert.deepEqual(completed.usage.usage_evidence, usage.usage_evidence);
+  assert.equal(completed.usage.usage_evidence.cacheRead.source, "unknown");
+  assert.equal(completed.usage.usage_evidence.cacheCreation.source, "unknown");
   assert.equal(completionCount, 1);
   assert.equal(text.match(/^data: \[DONE\]$/gm)?.length, 1);
   assert.ok(text.trimEnd().endsWith("data: [DONE]"));

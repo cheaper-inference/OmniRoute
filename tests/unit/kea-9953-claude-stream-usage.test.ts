@@ -227,6 +227,8 @@ test("(B) message_start input 0 + message_delta input 38/output 1: recorded as r
     { input_tokens: 38, output_tokens: 1 }
   );
   assert.deepEqual(o.client.delta, { input_tokens: 38, output_tokens: 1 });
+  assert.equal(o.client.start?.estimated, undefined);
+  assert.equal(o.client.start?.usage_evidence, undefined);
   assert.equal(o.callLog.tokens.in, 38);
   assert.equal(o.callLog.tokens.out, 1);
   assert.equal(o.callLog.usageEvidence.input.source, "reported");
@@ -243,10 +245,9 @@ test("(C) no usage in the stream: estimated input/output, still priced", async (
   // Upstream sends no usage at all, so the client wire and the persisted rows carry estimates.
   const o = await scenario(t, "C", null, null);
   assert.equal(o.client.start, null);
-  assert.equal(o.client.delta?.estimated, true);
+  assert.equal(o.client.delta?.estimated, undefined);
   assert.equal(o.client.delta?.output_tokens, 1);
-  assert.equal(o.client.delta?.usage_evidence?.input?.source, "estimated");
-  assert.equal(o.client.delta?.usage_evidence?.output?.source, "estimated");
+  assert.equal(o.client.delta?.usage_evidence, undefined);
   assert.equal(o.callLog.estimated, true);
   assert.equal(o.callLog.usageEvidence.input.source, "estimated");
   assert.equal(o.callLog.usageEvidence.input.method, "request_body_heuristic");

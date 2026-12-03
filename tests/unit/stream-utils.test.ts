@@ -2611,12 +2611,8 @@ test("createSSEStream passthrough forwards OpenAI usage-only empty choices chunk
   assert.equal(usageFrame.usage.prompt_tokens, 7);
   assert.equal(usageFrame.usage.completion_tokens, 3);
   assert.equal(usageFrame.usage.total_tokens, 10);
-  assert.deepEqual(usageFrame.usage.usage_evidence, {
-    input: { source: "reported" },
-    output: { source: "reported" },
-    cacheRead: { source: "unknown" },
-    cacheCreation: { source: "unknown" },
-  });
+  assert.equal(usageFrame.usage.usage_evidence, undefined);
+  assert.equal(usageFrame.usage.estimated, undefined);
   assert.equal(onCompletePayload.status, 200);
   assert.equal(onCompletePayload.usage.prompt_tokens, 7);
   assert.equal(onCompletePayload.usage.completion_tokens, 3);

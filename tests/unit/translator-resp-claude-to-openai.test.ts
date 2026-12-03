@@ -156,31 +156,32 @@ test("usage filtering preserves Claude thinking details and OpenAI aliases", () 
     reasoning_tokens: 85,
     completion_tokens_details: { reasoning_tokens: 85 },
   };
+  const evidence = {
+    input: { source: "reported" },
+    output: { source: "reported" },
+    cacheRead: { source: "unknown" },
+    cacheCreation: { source: "unknown" },
+  };
 
-  assert.deepEqual(filterUsageForFormat(usage, FORMATS.CLAUDE), {
+  const claudeUsage = filterUsageForFormat(usage, FORMATS.CLAUDE) as Record<string, unknown>;
+  assert.deepEqual(claudeUsage, {
     input_tokens: 22,
     output_tokens: 267,
     output_tokens_details: { thinking_tokens: 85 },
-    usage_evidence: {
-      input: { source: "reported" },
-      output: { source: "reported" },
-      cacheRead: { source: "unknown" },
-      cacheCreation: { source: "unknown" },
-    },
   });
-  assert.deepEqual(filterUsageForFormat(usage, FORMATS.OPENAI), {
+  assert.deepEqual(claudeUsage.usage_evidence, evidence);
+  assert.equal(JSON.parse(JSON.stringify(claudeUsage)).usage_evidence, undefined);
+
+  const openaiUsage = filterUsageForFormat(usage, FORMATS.OPENAI) as Record<string, unknown>;
+  assert.deepEqual(openaiUsage, {
     prompt_tokens: 22,
     completion_tokens: 267,
     total_tokens: 289,
     reasoning_tokens: 85,
     completion_tokens_details: { reasoning_tokens: 85 },
-    usage_evidence: {
-      input: { source: "reported" },
-      output: { source: "reported" },
-      cacheRead: { source: "unknown" },
-      cacheCreation: { source: "unknown" },
-    },
   });
+  assert.deepEqual(openaiUsage.usage_evidence, evidence);
+  assert.equal(JSON.parse(JSON.stringify(openaiUsage)).usage_evidence, undefined);
 });
 
 test("Claude stream: message_start emits initial assistant role chunk", () => {
