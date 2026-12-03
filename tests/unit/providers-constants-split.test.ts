@@ -72,7 +72,8 @@ const P = await import("../../src/shared/constants/providers.ts");
 // TTOken adds one apikey/gateways entry — 265.
 // JembatanAI adds one apikey/gateways entry — 266.
 // CloudGPU adds one apikey/gateways entry — 267.
-const APIKEY_PROVIDER_COUNT = 267;
+// TrustedRouter adds one apikey entry in its own extract, apikey/trustedrouter.ts — 268.
+const APIKEY_PROVIDER_COUNT = 268;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
@@ -109,6 +110,7 @@ test(`APIKEY_PROVIDERS merges the 6 family files plus the beatapi extract into $
     ["gateways", "APIKEY_PROVIDERS_GATEWAYS"],
     ["beatapi", "APIKEY_PROVIDERS_BEATAPI"],
     ["empiriolabs", "APIKEY_PROVIDERS_EMPIRIOLABS"],
+    ["trustedrouter", "APIKEY_PROVIDERS_TRUSTEDROUTER"],
     ["frontier-labs", "APIKEY_PROVIDERS_FRONTIER"],
     ["inference-hosts", "APIKEY_PROVIDERS_INFERENCE"],
     ["enterprise-cloud", "APIKEY_PROVIDERS_ENTERPRISE"],
