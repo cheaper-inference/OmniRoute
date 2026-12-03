@@ -2,7 +2,41 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b214",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.55/b214-4ee9ab65c787",
+    "candidateSha": "4ee9ab65c787c6eecae2ede46e0954c05664638a",
+    "baseSha": "dc531b2a2326f98b0d1a0ce57855494dc5142865",
+    "treeSha": "ee44800008974b92bfabc40ead4df8cb453cc198",
+    "prs": [
+      {
+        "n": 22024,
+        "head": "fbefec4fe74470f34617ca9e9467ce84fdc6cfd0",
+        "title": "test(cli): make gateway fail-fast test deterministic",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T16:11:55Z"
+      },
+      {
+        "n": 22029,
+        "head": "9d087a959cab3e0971875e7d13e45369de1a4ad1",
+        "title": "test(sse): stabilize fallback billing quota assertions",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T16:12:03Z"
+      },
+      {
+        "n": 22030,
+        "head": "66030085d62fa49a60edcc0af525afb3217e0823",
+        "title": "test(api): isolate relay completion error mocks",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T16:12:13Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-03T16:22:22.676Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "dc531b2a2326f98b0d1a0ce57855494dc5142865",
@@ -97,8 +131,8 @@
     }
   },
   "counters": {
-    "batchSeq": 213,
-    "ciRuns": 220,
+    "batchSeq": 214,
+    "ciRuns": 221,
     "landedPrs": 358,
     "landedBatches": 128,
     "redBatches": 45,
@@ -106,34 +140,6 @@
     "culprits": 10
   },
   "history": [
-    {
-      "at": "2026-12-02T08:52:37.953Z",
-      "type": "batch-started",
-      "batchId": "b164",
-      "prs": [
-        21803,
-        21538,
-        21564,
-        21741,
-        21244,
-        21886,
-        21834
-      ],
-      "sha": "8c0100f806b25d83ce486165a5d3e5da67ffd385",
-      "detail": "7 PR(s) on c2129906c416; window 10",
-      "labeledAt": {
-        "21244": "2026-12-02T08:08:22Z",
-        "21538": "2026-12-02T08:07:53Z",
-        "21564": "2026-12-02T08:08:03Z",
-        "21741": "2026-12-02T08:08:13Z",
-        "21803": "2026-12-02T08:04:47Z",
-        "21834": "2026-12-02T08:10:52Z",
-        "21886": "2026-12-02T08:09:40Z"
-      },
-      "kind": "root",
-      "window": 10,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46845082265"
-    },
     {
       "at": "2026-12-02T09:12:21.731Z",
       "type": "checks-red",
@@ -3273,8 +3279,28 @@
       ],
       "sha": "dc531b2a2326f98b0d1a0ce57855494dc5142865",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47149290756"
+    },
+    {
+      "at": "2026-12-03T16:22:27.548Z",
+      "type": "batch-started",
+      "batchId": "b214",
+      "prs": [
+        22024,
+        22029,
+        22030
+      ],
+      "sha": "4ee9ab65c787c6eecae2ede46e0954c05664638a",
+      "detail": "3 PR(s) on dc531b2a2326; window 9",
+      "labeledAt": {
+        "22024": "2026-12-03T16:11:55Z",
+        "22029": "2026-12-03T16:12:03Z",
+        "22030": "2026-12-03T16:12:13Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47149557255"
     }
   ],
-  "updatedAt": "2026-12-03T16:21:32.788Z",
+  "updatedAt": "2026-12-03T16:22:29.663Z",
   "batchWindow": 9
 }
