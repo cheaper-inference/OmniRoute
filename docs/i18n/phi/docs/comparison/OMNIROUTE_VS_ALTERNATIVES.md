@@ -38,7 +38,7 @@ Paghahambing ng tampok na layunin kumpara sa mga sikat na open-source AI router.
 
 ## Kailan pipiliin ang OmniRoute
 
-- Self-host ka at gusto mo** maximum na saklaw ng provider** (394 provider, 155 free/no-auth catalog entries)
+- Self-host ka at gusto mo** maximum na saklaw ng provider** (395 provider, 155 free/no-auth catalog entries)
 - Kailangan mo ng isang** built-in na MCP server** (LLM tool, memorya, mga kasanayang nakalantad bilang mga tool)
 - kailangan mo**A2A protocol** para sa mga daloy ng trabaho ng ahente sa ahente
 - gusto mo** fingerprint stealth** (JA3/JA4) upang maiwasan ang pagtuklas ng upstream CAPTCHAs

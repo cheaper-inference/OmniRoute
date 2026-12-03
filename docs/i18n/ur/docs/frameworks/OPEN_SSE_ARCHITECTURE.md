@@ -490,7 +490,7 @@ createResponsesApiTransformStream(): TransformStream
 
 | فائل                          | مقصد                                      |
 | ----------------------------- | ----------------------------------------- |
-| `providerRegistry.ts`         | 394 فراہم کنندہ کیٹلاگ پر چیٹ ماڈل رجسٹری |
+| `providerRegistry.ts`         | 395 فراہم کنندہ کیٹلاگ پر چیٹ ماڈل رجسٹری |
 | `providerModels.ts`           | ماڈل عرفی نام، فارمیٹ میپنگ               |
 | `constants.ts`                | ٹائم آؤٹ، حدود، اسٹیٹس کوڈز               |
 | `defaultThinkingSignature.ts` | پہلے سے طے شدہ Claude سوچ کا دستخط        |

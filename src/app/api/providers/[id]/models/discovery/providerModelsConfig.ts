@@ -1,4 +1,6 @@
+import { z } from "zod";
 import { getAntigravityModelsDiscoveryUrls } from "@omniroute/open-sse/config/antigravityUpstream.ts";
+import { isCheaperInferenceBatchVariant } from "@omniroute/open-sse/config/providers/registry/cheaperinference/modelPolicy.ts";
 import {
   getGrokBuildModelsHeaders,
   GROK_BUILD_MODELS_URL,
@@ -31,6 +33,7 @@ import { buildOpencodeBackgroundHeaders } from "@omniroute/open-sse/utils/openco
 import { CODEBUDDY_CN_USER_AGENT } from "@omniroute/open-sse/config/providerHeaderProfiles.ts";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import { applyConnectionCustomHeaders } from "./connectionCustomHeaders";
+import { toNonEmptyString } from "./helpers";
 import {
   CLOUDFLARE_MODELS_SEARCH_URL,
   nextCloudflareModelsPageUrl,
@@ -165,6 +168,50 @@ export function parseEmpirioLabsChatModels(data: any): any[] {
         : {}),
     }));
 }
+
+export function parseRegistryModelsResponse(data: unknown): unknown[] {
+  const response = data as { data?: unknown; models?: unknown } | null;
+  return Array.isArray(data)
+    ? data
+    : Array.isArray(response?.data)
+      ? response.data
+      : Array.isArray(response?.models)
+        ? response.models
+        : [];
+}
+
+const CHEAPER_INFERENCE_SYNC_ENDPOINTS = new Set([
+  "/v1/chat/completions",
+  "/v1/responses",
+  "/v1/messages",
+]);
+const cheaperInferenceModelsRowSchema = z.looseObject({
+  supported_endpoints: z.array(z.unknown()).optional(),
+});
+
+export function parseCheaperInferenceModels(data: unknown): unknown[] {
+  return parseRegistryModelsResponse(data).flatMap((model) => {
+    const parsed = cheaperInferenceModelsRowSchema.safeParse(model);
+    if (!parsed.success) return [];
+    const row = parsed.data;
+    if (
+      row.supported_endpoints &&
+      !row.supported_endpoints.some(
+        (endpoint) =>
+          typeof endpoint === "string" &&
+          CHEAPER_INFERENCE_SYNC_ENDPOINTS.has(endpoint.trim().replace(/^[A-Za-z]+\s+/, ""))
+      )
+    ) {
+      return [];
+    }
+    const id =
+      toNonEmptyString(row.id) || toNonEmptyString(row.name) || toNonEmptyString(row.model);
+    return id && isCheaperInferenceBatchVariant("cheaperinference", id)
+      ? [{ ...row, supportedInApi: true }]
+      : [model];
+  });
+}
+
 export type ProviderModelsHeaderContext = {
   id?: string;
   authType?: string;

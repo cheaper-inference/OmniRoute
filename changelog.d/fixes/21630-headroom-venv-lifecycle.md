@@ -1,0 +1,1 @@
+- **fix(headroom):** Headroom finds Python in symlinked virtualenvs and starts/stops the proxy reliably. (thanks @CaoHoangPhuc)
