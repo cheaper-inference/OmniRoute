@@ -52,7 +52,7 @@ const providersDb = await import("../../src/lib/db/providers.ts");
 const { updateSettings } = await import("../../src/lib/db/settings.ts");
 const { getProviderCredentials } = await import("../../src/sse/services/auth.ts");
 const catalog = await import("../../src/app/api/v1/models/catalog.ts");
-const { buildInferenceEnvCredentials, isProviderEnvKeyFallbackEnabled } =
+const { buildInferenceEnvCredentials, isProviderEnvKeyFallbackEnabled, providerEnvApiKeyName } =
   await import("../../src/lib/providers/envApiKey.ts");
 
 function restoreTrackedEnv(): void {
@@ -146,6 +146,17 @@ test.after(async () => {
   core.resetDbInstance();
   restoreTrackedEnv();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+});
+
+test("provider env names preserve canonical normalization and reserved names", () => {
+  const separators = "_".repeat(4096);
+  assert.equal(
+    providerEnvApiKeyName(` \t${separators}deep${separators}seek-v2__ `),
+    "DEEP_SEEK_V2_API_KEY"
+  );
+  assert.equal(providerEnvApiKeyName(`ß${separators}v2`), "SS_V2_API_KEY");
+  assert.equal(providerEnvApiKeyName(separators), null);
+  assert.equal(providerEnvApiKeyName("__router__"), null);
 });
 
 test("the generic env key fallback is off unless OMNIROUTE_PROVIDER_ENV_KEYS is set", () => {

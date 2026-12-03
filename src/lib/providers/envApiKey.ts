@@ -69,13 +69,9 @@ export function isProviderEnvKeyFallbackEnabled(env: NodeJS.ProcessEnv = process
 }
 
 export function providerEnvApiKeyName(providerId: string): string | null {
-  const normalized = providerId
-    .trim()
-    .toUpperCase()
-    .replace(/[^A-Z0-9]+/g, "_")
-    .replace(/^_+|_+$/g, "");
-  if (!normalized) return null;
-  const name = `${normalized}_API_KEY`;
+  const segments = providerId.toUpperCase().match(/[A-Z0-9]+/g);
+  if (!segments) return null;
+  const name = `${segments.join("_")}_API_KEY`;
   if (RESERVED_PROVIDER_ENV_NAMES.has(name)) return null;
   return name;
 }
