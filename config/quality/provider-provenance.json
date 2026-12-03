@@ -472,7 +472,7 @@
       }
     }
   ],
-  "contributorPending": [],
+  "contributorPending": ["ttoken"],
   "factsByProvider": {
     "zylo-api": {
       "evidence": [
