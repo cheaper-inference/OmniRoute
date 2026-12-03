@@ -64,6 +64,7 @@ import {
   evaluatePeakHourProtection,
 } from "@/lib/providers/peakHourProtection";
 import { buildInferenceEnvCredentials } from "@/lib/providers/envApiKey";
+import { isTerminalConnectionStatus } from "@/lib/providerAvailability";
 import { isSystemApiKeySecret } from "@/lib/db/apiKeys/systemKey";
 import { timingSafeCompare } from "@/shared/utils/timingSafeCompare";
 import { toNumber } from "@/shared/utils/numeric";
@@ -110,7 +111,7 @@ import {
   persistAntigravityFamilyCooldownIfQuota,
 } from "@omniroute/open-sse/services/antigravityFamilyCooldown.ts";
 import { markQuotaPreflightAccountUnavailable } from "./quotaPreflightUnavailable.ts";
-import { buildNoAuthModelCooldown, pauseCooldownIfPaused } from "./noAuthModelCooldown.ts";
+import { buildSyntheticModelCooldown, pauseCooldownIfPaused } from "./noAuthModelCooldown.ts";
 import { isRequestShapeError } from "./requestShape.ts";
 import { getCreditsMode } from "@omniroute/open-sse/services/antigravityCredits.ts";
 import { preferAntigravityConnectionsWithStoredProject } from "@omniroute/open-sse/services/antigravityProjectPersistence.ts";
@@ -307,11 +308,6 @@ interface QuotaCacheView {
 function normalizeStatus(value: string | null): string {
   return (value || "").trim().toLowerCase();
 }
-function isTerminalConnectionStatus(connection: { testStatus?: string | null }): boolean {
-  const status = normalizeStatus(connection.testStatus ?? null);
-  return status === "credits_exhausted" || status === "banned" || status === "expired";
-}
-
 // OpenRouter's paid balance and catalogued free-access models are billed
 // separately — a paid-model 402 locks the connection as credits_exhausted,
 // but that lock must not block catalogued free-access requests, or combo
@@ -1096,7 +1092,7 @@ export async function getProviderCredentials(
           // Not-found style locks stay a plain "no credentials"; any other lock is a
           // temporary cooldown that the chat handler can wait out or answer with a 429.
           return isRetryableModelLockoutReason(modelLockout.reason)
-            ? buildNoAuthModelCooldown(
+            ? buildSyntheticModelCooldown(
                 resolvedId,
                 requestedModel!,
                 modelLockout,
@@ -1399,6 +1395,21 @@ export async function getProviderCredentials(
         excludedConnectionIds,
       });
       if (envCredentials) {
+        const modelLockout =
+          requestedModel && !allowSuppressedConnections
+            ? getModelLockoutInfo(resolvedId, envCredentials.connectionId, requestedModel)
+            : null;
+        if (requestedModel && modelLockout && modelLockout.remainingMs > 0) {
+          invalidateManagedLease(options, "MODEL_INELIGIBLE");
+          return isRetryableModelLockoutReason(modelLockout.reason)
+            ? buildSyntheticModelCooldown(
+                resolvedId,
+                requestedModel,
+                modelLockout,
+                envCredentials.connectionId
+              )
+            : null;
+        }
         log.info("AUTH", `${provider} | using ${envCredentials.connectionId} env fallback`);
         return envCredentials;
       }
