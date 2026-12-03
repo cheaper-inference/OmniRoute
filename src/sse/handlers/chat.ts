@@ -2096,7 +2096,10 @@ async function handleSingleModelChat(
       if (credentials && "leaseUnavailable" in credentials && credentials.leaseUnavailable) {
         excludedConnectionIds.add(agyLease.trackAntigravityLeaseBusy(agy, credentials));
         if (!hasForcedConnection) continue;
-        return agyLease.buildAntigravityPoolBusyResponse(agy.earliestRetryHintAtMs ?? Date.now());
+        return agyLease.buildAntigravityPoolBusyResponse(
+          agy.earliestRetryHintAtMs ?? Date.now(),
+          agy.saturatedWidth ?? undefined
+        );
       }
 
       if (runtimeOptions.managedLease && credentials) {
@@ -2116,7 +2119,10 @@ async function handleSingleModelChat(
         if (preferredTimeoutOriginal) return preferredTimeoutOriginal;
         if (earlyEofOriginal) return withRoutingTelemetry(earlyEofOriginal, null);
         if (!credentials?.allRateLimited && agy.earliestRetryHintAtMs !== null)
-          return agyLease.buildAntigravityPoolBusyResponse(agy.earliestRetryHintAtMs);
+          return agyLease.buildAntigravityPoolBusyResponse(
+            agy.earliestRetryHintAtMs,
+            agy.saturatedWidth ?? undefined
+          );
         if (credentials?.allRateLimited) {
           const retryDecision = getCooldownAwareRetryDecision({
             retryAfter: credentials.retryAfter,
