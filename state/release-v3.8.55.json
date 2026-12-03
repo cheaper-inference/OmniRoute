@@ -2,7 +2,34 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b215",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.55/b215-b070508dead7",
+    "candidateSha": "b070508dead7ae42ff7b323b32b52ec2008d8098",
+    "baseSha": "4ee9ab65c787c6eecae2ede46e0954c05664638a",
+    "treeSha": "6d94e632d4587674328ce9f0c61b620fc98f6036",
+    "prs": [
+      {
+        "n": 22048,
+        "head": "0717def47afdc1bee7760125765b802bf46876ff",
+        "title": "chore: narrow the code-graph index scope in .cbmignore",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T22:58:18Z"
+      },
+      {
+        "n": 21947,
+        "head": "e2317d4b09bb0d7182d4369cf2f4f7dee45c6519",
+        "title": "fix(free-tier): re-check api-airforce, cloudflare-ai, navy and bluesminds (plan 05 W03c)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T23:11:35Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-03T23:12:26.668Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "4ee9ab65c787c6eecae2ede46e0954c05664638a",
@@ -97,8 +124,8 @@
     }
   },
   "counters": {
-    "batchSeq": 214,
-    "ciRuns": 221,
+    "batchSeq": 215,
+    "ciRuns": 222,
     "landedPrs": 361,
     "landedBatches": 129,
     "redBatches": 45,
@@ -106,23 +133,6 @@
     "culprits": 10
   },
   "history": [
-    {
-      "at": "2026-12-02T09:16:31.634Z",
-      "type": "land-blessed",
-      "batchId": "b164",
-      "prs": [
-        21803,
-        21538,
-        21564,
-        21741,
-        21244,
-        21886,
-        21834
-      ],
-      "sha": "8c0100f806b25d83ce486165a5d3e5da67ffd385",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46849147294"
-    },
     {
       "at": "2026-12-02T09:16:35.747Z",
       "type": "landed",
@@ -3235,8 +3245,26 @@
       ],
       "sha": "4ee9ab65c787c6eecae2ede46e0954c05664638a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47154566975"
+    },
+    {
+      "at": "2026-12-03T23:12:30.435Z",
+      "type": "batch-started",
+      "batchId": "b215",
+      "prs": [
+        22048,
+        21947
+      ],
+      "sha": "b070508dead7ae42ff7b323b32b52ec2008d8098",
+      "detail": "2 PR(s) on 4ee9ab65c787; window 9",
+      "labeledAt": {
+        "21947": "2026-12-03T23:11:35Z",
+        "22048": "2026-12-03T22:58:18Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47224999914"
     }
   ],
-  "updatedAt": "2026-12-03T22:59:05.324Z",
+  "updatedAt": "2026-12-03T23:12:32.640Z",
   "batchWindow": 9
 }
