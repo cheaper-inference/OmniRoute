@@ -9,6 +9,8 @@
  */
 import { buildErrorBody, sanitizeErrorMessage } from "../utils/error.ts";
 import { isGeoBlockedError } from "../services/errorClassifier.ts";
+import { ANTIGRAVITY_REQUEST_REFUSAL_CODE } from "../services/antigravity429Guard.ts";
+import { parseDetailedRetryHintFromJsonBody } from "../services/retryAfterJson.ts";
 
 // The dashboard "Test Connection" for antigravity only probes the OAuth userinfo
 // endpoint (https://www.googleapis.com/oauth2/v1/userinfo), which is NOT
@@ -251,7 +253,65 @@ function extractUpstreamMessage(details: unknown): string | null {
   return msg && msg.trim() ? msg.trim() : null;
 }
 
-export function buildAntigravityUpstreamError(status: number, statusText: string, rawBody: string) {
+function hasQuotaDetail(detail: unknown): boolean {
+  const record = asRecord(detail);
+  const type = record?.["@type"];
+  const reason = record?.reason;
+  return (
+    (typeof type === "string" && /(?:^|\/)google\.rpc\.QuotaFailure$/.test(type)) ||
+    (typeof reason === "string" && /quota|rate_limit|capacity|credit/i.test(reason))
+  );
+}
+
+function hasQuotaHeader(headers: Headers | undefined): boolean {
+  return Boolean(
+    headers?.get("retry-after") ||
+    headers?.get("x-ratelimit-reset") ||
+    headers?.get("x-ratelimit-reset-after") ||
+    headers?.get("x-ratelimit-remaining") === "0"
+  );
+}
+
+function hasQuotaRetryHint(body: string): boolean {
+  try {
+    return Boolean(parseDetailedRetryHintFromJsonBody(body, Number.MAX_SAFE_INTEGER));
+  } catch {
+    // Keep the existing classification when malformed metadata cannot be interpreted.
+    return true;
+  }
+}
+
+function isDetailFreeRefusal(
+  status: number,
+  body: unknown,
+  rawBody: string,
+  headers?: Headers
+): boolean {
+  if (status !== 429 && status !== 409) return false;
+  const error = asRecord(asRecord(body)?.error);
+  // Match the specific Cloud Code boilerplate. Other 429s and ordinary 409
+  // conflicts can look similar but carry their own routing semantics.
+  if (
+    error?.status !== "RESOURCE_EXHAUSTED" ||
+    typeof error.message !== "string" ||
+    !/^Resource has been exhausted \(e\.g\. check quota\)\.?$/i.test(error.message.trim())
+  ) {
+    return false;
+  }
+  return (
+    !hasQuotaHeader(headers) &&
+    !hasQuotaDetail(error) &&
+    !(Array.isArray(error.details) && error.details.some(hasQuotaDetail)) &&
+    !hasQuotaRetryHint(rawBody)
+  );
+}
+
+export function buildAntigravityUpstreamError(
+  status: number,
+  statusText: string,
+  rawBody: string,
+  headers?: Headers
+) {
   let upstreamDetails: unknown;
   try {
     upstreamDetails = JSON.parse(rawBody);
@@ -270,7 +330,10 @@ export function buildAntigravityUpstreamError(status: number, statusText: string
   const message = upstreamMessage
     ? `Antigravity upstream error (${status}): ${upstreamMessage}`
     : `Antigravity upstream error (${status})${suffix}`;
-  return buildErrorBody(status, message, upstreamDetails);
+  const classification = isDetailFreeRefusal(status, upstreamDetails, rawBody, headers)
+    ? { code: ANTIGRAVITY_REQUEST_REFUSAL_CODE, type: "invalid_request_error" }
+    : undefined;
+  return buildErrorBody(status, message, upstreamDetails, classification);
 }
 
 /**

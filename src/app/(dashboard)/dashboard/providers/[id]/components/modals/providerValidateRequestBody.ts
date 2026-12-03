@@ -7,6 +7,7 @@ type ValidateFormFields = {
   customUserAgent: string;
   baseUrl: string;
   region: string;
+  vertexProjectId?: string;
   awsAccessKeyId: string;
   awsSessionToken: string;
   cx: string;
@@ -58,6 +59,10 @@ export function buildProviderValidateRequestBody(options: {
     customUserAgent: trimmedOrUndefined(formData.customUserAgent),
     baseUrl: trimmedOrUndefined(formData.baseUrl),
     region: validateRegion(formData, isAwsPolly, showsRegion, defaultRegion),
+    projectId:
+      provider === "vertex" || provider === "vertex-partner"
+        ? formData.vertexProjectId?.trim() || undefined
+        : undefined,
     accessKeyId: family.accessKeyId,
     sessionToken: family.sessionToken,
     cx: trimmedOrUndefined(formData.cx),

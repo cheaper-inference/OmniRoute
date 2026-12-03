@@ -7,6 +7,7 @@
 // alias-suffix priority are preserved. The translated body identifies the wire
 // field and the original messages supply turn-scoped signals when available.
 import { getRegistryThinkingEfforts } from "../../config/providerRegistry.ts";
+import { isHetznerQwen38Model } from "../../executors/base/reasoningEffort.ts";
 import {
   applyAdaptiveEffort,
   hasExplicitReasoningField,
@@ -30,8 +31,14 @@ export interface AdaptiveEffortContext {
   /** Resolved upstream dispatch format. Native Claude/Gemini controls stay with their translators. */
   targetFormat: string | undefined;
   model?: string | undefined;
+  /** Resolved target, used for provider-specific handling of auto. */
   provider?: string | null | undefined;
   codexThinking?: unknown;
+}
+
+/** K3.1 can reject literal auto; the Hetzner executor omits it so the endpoint chooses. */
+function upstreamOwnsAutoEffort(ctx: AdaptiveEffortContext): boolean {
+  return isKimiK31Model(ctx.model) || isHetznerQwen38Model(ctx.provider, ctx.model);
 }
 
 function codexCatalogEfforts(ctx: AdaptiveEffortContext): readonly string[] | undefined {
@@ -47,7 +54,7 @@ function preservesLiteralAuto(
   ctx: AdaptiveEffortContext,
   catalogEfforts?: readonly string[]
 ): boolean {
-  if (isKimiK31Model(ctx.model)) return true;
+  if (upstreamOwnsAutoEffort(ctx)) return true;
   if (catalogEfforts) return catalogEfforts.includes("auto");
   if (!ctx.provider || !ctx.model) return false;
   return getRegistryThinkingEfforts(ctx.provider, ctx.model)?.includes("auto") === true;
