@@ -90,6 +90,8 @@ async function assertHttpHeartbeat(count: number, keyCount: number, expectedCost
     const result = await analytics;
     assert.equal(result.totalCostUsd, expectedCost);
     assert.equal(result.rows.length, keyCount);
+    // Each API key must keep its own row, so no request vector is priced under another key.
+    assert.equal(new Set(result.rows.map((row) => row.apiKeyId)).size, keyCount);
     for (const row of result.rows) assert.equal(row.requests, count / keyCount);
     assert.ok(
       servedBeforeCompletion,
