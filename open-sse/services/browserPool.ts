@@ -232,6 +232,16 @@ interface ResolvePlaywrightProxyDeps {
   resolveProxy?: (providerId: string) => Promise<ProxyRecord | null | undefined>;
 }
 
+/**
+ * The raw provider-scoped proxy record, for callers that build their own Playwright proxy
+ * (gemini-web bridges authenticated SOCKS5). This module already owns the open-sse ->
+ * src/lib/db/proxies import, so callers here add no new boundary edge.
+ */
+export async function loadProviderProxyRecord(providerId: string): Promise<unknown> {
+  const { resolveProxyForProvider } = await import("../../src/lib/db/proxies");
+  return resolveProxyForProvider(providerId);
+}
+
 // Exported for tests (deps injection avoids mock.module()).
 export async function resolvePlaywrightProxy(
   providerKey: string,

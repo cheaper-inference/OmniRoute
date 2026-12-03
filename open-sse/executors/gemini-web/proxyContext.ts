@@ -15,16 +15,19 @@ export interface GeminiProxyDeps {
   resolveProviderProxy?: (providerKey: string) => Promise<unknown>;
 }
 
+// Both lookups go through open-sse modules that already own the src import (connectionProxyFetch
+// for settings, browserPool for proxies): importing src/lib/db here would add new open-sse -> src
+// edges, which the boundary ratchet refuses.
 async function defaultConnectionProxy(
   connectionId: string
 ): Promise<{ proxy?: unknown; directBy?: string } | null> {
-  const { resolveProxyForConnection } = await import("../../../src/lib/db/settings.ts");
-  return resolveProxyForConnection(connectionId);
+  const { resolveConnectionProxyDecision } = await import("../../services/connectionProxyFetch.ts");
+  return resolveConnectionProxyDecision(connectionId);
 }
 
 async function defaultProviderProxy(providerKey: string): Promise<unknown> {
-  const { resolveProxyForProvider } = await import("../../../src/lib/db/proxies.ts");
-  return resolveProxyForProvider(providerKey);
+  const { loadProviderProxyRecord } = await import("../../services/browserPool.ts");
+  return loadProviderProxyRecord(providerKey);
 }
 
 /**

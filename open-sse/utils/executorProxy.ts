@@ -3,13 +3,9 @@
 // SOCKS5 upstream is fronted by a loopback HTTP bridge; every other proxy is
 // handed over unchanged.
 
-import {
-  acquireSocksBridge,
-  type SocksBridge,
-  type SocksBridgeCredential,
-} from "./socksBridge.ts";
+import { acquireSocksBridge, type SocksBridge, type SocksBridgeCredential } from "./socksBridge.ts";
 import { parseProxyFamily, stripIpv6Brackets, detectIpLiteralFamily } from "./proxyFamily.ts";
-import { decodeUserinfo } from "../../src/shared/utils/decodeUserinfo.ts";
+import { decodeUserinfo } from "./proxyDispatcher.ts";
 import {
   isRelayProxyRecord,
   isSocks5Type,

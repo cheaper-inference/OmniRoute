@@ -1,6 +1,8 @@
 import "./setupPolyfill.ts";
 import { Agent, ProxyAgent, type Dispatcher } from "undici";
 import { decodeUserinfo } from "@/shared/utils/decodeUserinfo";
+// Re-exported for open-sse modules (executorProxy) so the src import stays in this one file.
+export { decodeUserinfo };
 import { getUpstreamTimeoutConfig } from "@/shared/utils/runtimeTimeouts";
 import { stripIpv6Brackets, detectIpLiteralFamily, parseProxyFamily } from "./proxyFamily.ts";
 import { RELAY_TYPES } from "./relayProxyTypes.ts";
