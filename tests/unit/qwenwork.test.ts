@@ -263,6 +263,31 @@ test("enterprise catalog falls back on 503 while other errors stay visible", asy
   assert.equal(await getQwenworkCatalog(provider, credentials, { force: true }), null);
 });
 
+test("catalog cache serves the same token and refetches after a token rotation", async (t) => {
+  let listCalls = 0;
+  mockGateway(t, async (url) => {
+    assert.equal(url.hostname, domain);
+    listCalls += 1;
+    return Response.json({ qwork: [{ key: "qwen4-max", display_name: "Qwen4-Max" }] });
+  });
+  const provider = "qwenwork-enterprise";
+  const account = {
+    connectionId: "conn-cache-rotation",
+    providerSpecificData: { enterpriseHost: domain, userId: "77", machineId: "device-77" },
+  };
+  const first = await getQwenworkCatalog(provider, { ...account, accessToken: "token-a" });
+  assert.deepEqual(
+    first?.configs.map((model) => model.key),
+    ["qwen4-max"]
+  );
+  await getQwenworkCatalog(provider, { ...account, accessToken: "token-a" });
+  assert.equal(listCalls, 1, "the same token is served from the cache");
+  await getQwenworkCatalog(provider, { ...account, accessToken: "token-b" });
+  assert.equal(listCalls, 2, "a rotated token never reads the previous token's entry");
+  await getQwenworkCatalog(provider, { ...account, accessToken: "token-b" });
+  assert.equal(listCalls, 2, "the rotated token's catalog is cached in turn");
+});
+
 test("enterprise QwenWork chat signs JSON and normalizes gateway SSE", async (t) => {
   const paths: string[] = [];
   mockGateway(t, async (url, init) => {

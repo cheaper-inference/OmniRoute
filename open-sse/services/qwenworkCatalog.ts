@@ -108,7 +108,9 @@ export class QwenworkCatalogAuthError extends Error {
   }
 }
 
-const cache = new Map<string, { expiresAt: number; catalog: Catalog }>();
+// Keyed by the account (no token in the key, hashed or not); an entry only serves the
+// access token it was fetched with, so a rotated token refetches as before.
+const cache = new Map<string, { expiresAt: number; catalog: Catalog; accessToken: string }>();
 
 function parseCatalog(rows: unknown[]) {
   const configs = new Map<string, ModelConfig>();
@@ -127,19 +129,22 @@ export async function getQwenworkCatalog(
 ): Promise<Catalog | null> {
   const origin = qwenworkOrigin(provider, credentials.providerSpecificData?.enterpriseHost);
   if (!origin || !credentials.accessToken) return null;
-  const key = createHash("sha256")
-    .update(
-      JSON.stringify([
-        provider,
-        origin,
-        credentials.connectionId,
-        credentials.providerSpecificData?.userId,
-        credentials.accessToken,
-      ])
-    )
-    .digest("hex");
+  const accessToken = credentials.accessToken;
+  const key = JSON.stringify([
+    provider,
+    origin,
+    credentials.connectionId ?? null,
+    credentials.providerSpecificData?.userId ?? null,
+  ]);
   const cached = cache.get(key);
-  if (!options.force && cached && cached.expiresAt > Date.now()) return cached.catalog;
+  if (
+    !options.force &&
+    cached &&
+    cached.accessToken === accessToken &&
+    cached.expiresAt > Date.now()
+  ) {
+    return cached.catalog;
+  }
 
   const url = new URL("/algo/api/v2/model/list", origin);
   const response = await fetchQwenwork(
@@ -158,7 +163,7 @@ export async function getQwenworkCatalog(
   if (catalog && catalog.configs.length > 0) {
     cache.delete(key);
     if (cache.size >= 256) cache.delete(cache.keys().next().value);
-    cache.set(key, { catalog, expiresAt: Date.now() + 60_000 });
+    cache.set(key, { catalog, accessToken, expiresAt: Date.now() + 60_000 });
   }
   return catalog;
 }
