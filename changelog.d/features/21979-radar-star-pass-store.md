@@ -1,0 +1,1 @@
+- **feat(radar):** Add GitHub device login and local star pass storage, with renewal before expiration and credential cleanup when Radar is turned off (#21979).
