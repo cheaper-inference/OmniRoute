@@ -1,5 +1,7 @@
 /**
  * GET  /api/system/version  — Returns current version and latest available on npm
+ *                             (`?operationId=<uuid>` with MANAGED_UPDATE_ROLLBACK_ENABLED on:
+ *                             the durable verdict of a managed update)
  * POST /api/system/version  — Triggers a deployment-aware background update
  *
  * Security: Requires admin authentication (same as other management routes).
@@ -26,10 +28,15 @@ import {
   resolveLatestVersionCached,
 } from "@/lib/system/versionCheck";
 import { describeReleaseChannels } from "@/lib/system/releaseChannel";
-import { resolveGlobalOmniroutePath } from "@/lib/system/globalPackagePath";
+import {
+  readInstalledOmnirouteVersion,
+  resolveGlobalOmniroutePath,
+} from "@/lib/system/globalPackagePath";
 import { restartRunningServer } from "@/lib/system/processManagerRestart";
 import { formatUpdateInstallError } from "@/lib/system/updateInstallError";
 import { APP_CONFIG } from "@/shared/constants/appConfig";
+import { isManagedUpdateRollbackEnabled } from "@/lib/system/managedUpdate";
+import { managedUpdateResponse, managedUpdateStateResponse } from "@/lib/system/managedUpdateHttp";
 // #5542 — On Windows npm is `npm.cmd`; Node ≥24 refuses to execFile a `.cmd` without
 // a shell (nodejs/node#52554 → "spawn npm ENOENT"). buildNpmExecOptions enables the
 // shell on win32 only; SERVICE_VERSION_PATTERN keeps the shell-joined version safe.
@@ -73,6 +80,12 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  // Managed update verdict, read by id after the server restarts. Flag off: ignored.
+  const operationIdParam = new URL(req.url).searchParams.get("operationId");
+  if (operationIdParam !== null && isManagedUpdateRollbackEnabled()) {
+    return managedUpdateStateResponse(operationIdParam);
+  }
+
   const current = getCurrentVersion();
   const config = getAutoUpdateConfig();
 
@@ -84,11 +97,12 @@ export async function GET(req: NextRequest) {
   // OMNIROUTE_NO_UPDATE_NOTIFIER: no npm/GitHub/news egress and no "update available" banner
   // (offline / air-gapped / pinned installs). POST still updates on an explicit request.
   const updateCheckDisabled = isUpdateCheckDisabled();
-  const [latest, distTags, news, validation] = await Promise.all([
+  const [latest, distTags, news, validation, installedVersion] = await Promise.all([
     updateCheckDisabled ? null : resolveLatestVersionCached(cacheOptions),
     updateCheckDisabled ? null : resolveDistTagsCached(cacheOptions),
     updateCheckDisabled ? null : getNews(),
     validateAutoUpdateRuntime(config),
+    config.mode === "npm" ? readInstalledOmnirouteVersion() : null,
   ]);
   // Additive (rail 3.8.54): `channel` keeps meaning the deployment mode
   // (npm / source / docker-compose) the dashboard updater relies on; the npm
@@ -97,8 +111,10 @@ export async function GET(req: NextRequest) {
 
   const body = {
     current,
+    installedVersion,
+    restartRequired: installedVersion !== null && installedVersion !== current,
     latest: latest ?? "unavailable",
-    updateAvailable: isNewer(latest, current),
+    updateAvailable: isNewer(latest, installedVersion ?? current),
     updateCheckDisabled,
     channel: config.mode,
     autoUpdateSupported: validation.supported,
@@ -162,6 +178,11 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     );
   }
+
+  // Managed update with automatic recovery (flag off, or any environment outside its cut:
+  // no response here, and everything below runs exactly as before).
+  const managedResponse = await managedUpdateResponse(config.mode, current, latest);
+  if (managedResponse) return managedResponse;
 
   // Socket-free Docker image update: drop a request file in DATA_DIR for the host watcher,
   // which pulls the image and recreates the container. The dashboard then polls GET.

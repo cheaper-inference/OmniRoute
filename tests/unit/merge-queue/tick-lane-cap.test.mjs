@@ -593,7 +593,7 @@ function reportJobs(h, f, jobs, { concluded = false } = {}) {
   h.clock.advance(1);
 }
 
-test("the shipped cap, deterministic list and window together: the FIFO batch held for runs its bisection before the hotfix", async () => {
+test("a cap of 2 with the shipped deterministic list and window: the FIFO batch held for runs its bisection before the hotfix", async () => {
   const shipped = loadConfig();
   assert.equal(shipped.lanes.maxConsecutive, 2);
   assert.equal(shipped.flakyReruns, 1);
@@ -603,8 +603,10 @@ test("the shipped cap, deterministic list and window together: the FIFO batch he
   assert.ok(shipped.deterministicChecks.includes("Lint"));
   const h = createHarness({ mode: "live", flakyReruns: shipped.flakyReruns });
   h.deps.modules = { ...h.modules, checks: realChecks };
-  // What the fixture pins for the older scenarios, as production has it.
-  h.config.lanes = shipped.lanes;
+  // What the fixture pins for the older scenarios, as production has it. The cap is pinned here
+  // too: the shipped cap goes to 3 on a merge-train night (docs/ops/OMNI_QUEUE.md, "The hotfix
+  // cap"), and this scenario needs the cap of 2.
+  h.config.lanes = { ...shipped.lanes, maxConsecutive: 2 };
   h.config.deterministicChecks = shipped.deterministicChecks;
   h.config.batch = shipped.batch;
   for (const n of [1, 2, 3]) hotfix(h, n);

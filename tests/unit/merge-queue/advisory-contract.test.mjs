@@ -104,7 +104,14 @@ function advisoryContract({ policy, workflows, advisoryChecks, keptDeciding = KE
       continue;
     }
     const [file, workflow] = owners[0];
-    for (const [id, rule] of Object.entries(profile.jobs)) {
+    // An independent advisory (#21061: SonarQube) is outside the gate's needs, so it is no entry
+    // of `jobs`, but its check run still lands on the commit: it is an advisory job of the policy
+    // all the same. Absent today, so this changes nothing until #21061 lands.
+    const independent = Object.keys(profile.independentAdvisories ?? {}).map((id) => [
+      id,
+      { disposition: "advisory" },
+    ]);
+    for (const [id, rule] of [...Object.entries(profile.jobs), ...independent]) {
       if (rule.disposition !== "advisory") continue;
       const job = workflow.jobs[id];
       if (!job) {
@@ -299,10 +306,10 @@ test("contract: a second job with the name of an advisory check is caught, insid
   // the comparison with the policy alone does not see it: the policy's job is still there
   assert.deepEqual([result.missing, result.unknown, result.problems], [[], [], []]);
   const other = clone(workflows);
-  other["quality.yml"].jobs["lint-guard"].name = "PR Coverage Comment";
+  other["quality.yml"].jobs["docs-gates"].name = "PR Coverage Comment";
   assert.deepEqual(
     advisoryContract({ policy, workflows: other, advisoryChecks: agreed() }).shared,
-    ["PR Coverage Comment: ci.yml coverage-pr-comment, quality.yml lint-guard"]
+    ["PR Coverage Comment: ci.yml coverage-pr-comment, quality.yml docs-gates"]
   );
 });
 
