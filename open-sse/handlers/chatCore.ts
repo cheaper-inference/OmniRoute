@@ -1712,6 +1712,7 @@ async function handleChatCoreInner({
             const outputStyleOptions = {
               autoClarity: config.cavemanOutputMode?.autoClarity,
               preserveCachePrefix: isCachingProvider || hasCacheControl,
+              sourceFormat,
             };
             const outputStyleLanguage = resolveOutputStyleLanguage(
               config.languageConfig,

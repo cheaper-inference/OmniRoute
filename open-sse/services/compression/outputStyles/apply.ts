@@ -1,13 +1,11 @@
 import {
-  placeSystemInstruction,
+  applyOutputStyleInstruction,
   SHARED_BOUNDARIES,
-  shouldBypassCavemanOutputMode,
-  systemFieldIncludesMarker,
   type OutputStyleCacheOptions,
 } from "../outputMode.ts";
 import { detectCompressionLanguage } from "../languageDetector.ts";
 import { hasMediaBlocks } from "../mediaDetect.ts";
-import { findHumanUserText } from "../messageContent.ts";
+import { findHumanUserText, getOutputStylePromptMessages } from "../messageContent.ts";
 import { OUTPUT_STYLE_IDS, outputStyleMeta, type OutputStyle } from "./catalog.ts";
 
 export type OutputStyleLevel = "lite" | "full" | "ultra";
@@ -55,8 +53,8 @@ export function resolveOutputStyleLanguage(
   { preserveCachePrefix }: OutputStyleCacheOptions = {}
 ): string {
   if (languageConfig?.enabled !== true) return "en";
-  if (languageConfig.autoDetect === true && Array.isArray(body.messages)) {
-    const text = findHumanUserText(body.messages, preserveCachePrefix);
+  if (languageConfig.autoDetect === true) {
+    const text = findHumanUserText(getOutputStylePromptMessages(body), preserveCachePrefix);
     if (text) return detectCompressionLanguage(text);
   }
   return languageConfig.defaultLanguage || "en";
@@ -182,48 +180,6 @@ export function applyOutputStyles(
   }
 
   const instruction = buildOutputStylesInstruction(resolved, language);
-
-  const messages = Array.isArray(body.messages) ? body.messages : null;
-  if (!messages || messages.length === 0) {
-    if (typeof body.instructions === "string") {
-      if (body.instructions.includes(OUTPUT_STYLE_MARKER)) {
-        return { body, applied: false, skippedReason: "already_applied" };
-      }
-      return {
-        body: { ...body, instructions: `${body.instructions.trim()}\n\n${instruction}` },
-        applied: true,
-        appliedStyles: resolved,
-      };
-    }
-    if (typeof body.input === "string" || Array.isArray(body.input)) {
-      return {
-        body: { ...body, instructions: instruction },
-        applied: true,
-        appliedStyles: resolved,
-      };
-    }
-    return { body, applied: false, skippedReason: "no_messages" };
-  }
-
-  // Check idempotency before deciding whether to apply the styles.
-  const alreadyApplied =
-    systemFieldIncludesMarker(body.system, OUTPUT_STYLE_MARKER) ||
-    messages.some(
-      (message) =>
-        message.role === "system" &&
-        typeof message.content === "string" &&
-        message.content.includes(OUTPUT_STYLE_MARKER)
-    );
-  if (alreadyApplied) return { body, applied: false, skippedReason: "already_applied" };
-
-  if (options.autoClarity !== false) {
-    const bypass = shouldBypassCavemanOutputMode(messages, options);
-    if (bypass) return { body, applied: false, skippedReason: bypass };
-  }
-
-  return {
-    body: { ...body, ...placeSystemInstruction(messages, body.system, instruction) },
-    applied: true,
-    appliedStyles: resolved,
-  };
+  const result = applyOutputStyleInstruction(body, instruction, OUTPUT_STYLE_MARKER, options);
+  return result.applied ? { ...result, appliedStyles: resolved } : result;
 }

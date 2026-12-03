@@ -129,6 +129,17 @@ describe("Caveman output mode", () => {
     assert.ok(!("messages" in result.body));
   });
 
+  it("checks a Responses string input for Auto-Clarity without changing the body", () => {
+    const body = { input: "Explain this security warning.", instructions: "Be accurate." };
+    const result = applyCavemanOutputMode(body, {
+      enabled: true,
+      intensity: "full",
+      autoClarity: true,
+    });
+    assert.equal(result.skippedReason, "security_warning");
+    assert.equal(result.body, body);
+  });
+
   it("bypasses security, destructive, clarification, and order-sensitive prompts", () => {
     const cases = [
       "Explain this security vulnerability in detail.",

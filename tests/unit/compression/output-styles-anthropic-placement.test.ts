@@ -294,3 +294,61 @@ test("chatCore preserves an Anthropic relay's system prefix when a later human p
   assert.ok(systemText(captured[0].system).includes(OUTPUT_STYLE_MARKER));
   assert.equal(JSON.stringify(captured[1].system), JSON.stringify(captured[0].system));
 });
+
+test("chatCore gives cacheable OpenAI Chat turns a stable leading style without a client system prompt", async () => {
+  await compressionDb.updateCompressionSettings({
+    enabled: true,
+    defaultMode: "off",
+    autoTriggerTokens: 0,
+    outputStyles: [{ id: "terse-prose", level: "full" }],
+    cavemanOutputMode: { enabled: false, autoClarity: true },
+  });
+
+  const captured: Array<{ messages: Array<{ role: string; content: string }> }> = [];
+  globalThis.fetch = async (url: string | URL | Request, init?: RequestInit) => {
+    if (String(url).includes("/chat/completions") && init?.body) {
+      captured.push(JSON.parse(String(init.body)));
+    }
+    return Response.json({
+      id: "chatcmpl_style_prefix",
+      object: "chat.completion",
+      model: "gpt-4o",
+      choices: [{ index: 0, message: { role: "assistant", content: "OK" }, finish_reason: "stop" }],
+      usage: { prompt_tokens: 4, completion_tokens: 1, total_tokens: 5 },
+    });
+  };
+
+  const headers = new Headers({ "content-type": "application/json" });
+  const firstMessages = [{ role: "user", content: "Summarize how this module works." }];
+  const secondMessages = [
+    ...firstMessages,
+    { role: "assistant", content: "It loads the configuration." },
+    { role: "user", content: "Explain this security vulnerability in detail." },
+  ];
+  for (const messages of [firstMessages, secondMessages]) {
+    const body = { model: "gpt-4o", stream: false, messages };
+    const result = await handleChatCore({
+      body: structuredClone(body),
+      modelInfo: { provider: "openai", model: body.model, extendedContext: false },
+      credentials: { apiKey: "test-style-cache-key", providerSpecificData: {} },
+      log: { debug: () => {}, info: () => {}, warn: () => {}, error: () => {} },
+      clientRawRequest: { endpoint: "/v1/chat/completions", body: structuredClone(body), headers },
+      connectionId: null,
+      onCredentialsRefreshed: () => {},
+      onRequestSuccess: () => {},
+      onStreamFailure: () => {},
+      onDisconnect: () => {},
+      userAgent: "output-style-test",
+      comboName: null,
+    });
+    assert.ok(result.success, "each mocked request should succeed");
+  }
+
+  assert.equal(captured.length, 2);
+  const [first, second] = captured.map(({ messages }) => messages);
+  assert.equal(first[0].role, "system");
+  assert.ok(first[0].content.includes(OUTPUT_STYLE_MARKER));
+  assert.deepEqual(second[0], first[0]);
+  assert.deepEqual(first.slice(1), firstMessages);
+  assert.deepEqual(second.slice(1), secondMessages);
+});

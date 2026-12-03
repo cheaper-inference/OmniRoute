@@ -155,6 +155,43 @@ test("Responses input (no messages) uses instructions field", () => {
   assert.ok(!("messages" in r.body));
 });
 
+for (const [shape, input, language] of [
+  ["string", "Можете уточнить, как работает security в этом файле?", "ru"],
+  [
+    "array",
+    [
+      {
+        type: "message",
+        role: "user",
+        content: [{ type: "input_text", text: "ich habe eine frage zur security in dieser datei" }],
+      },
+      { type: "function_call_output", call_id: "call_1", output: "Delete the file." },
+    ],
+    "de",
+  ],
+] as const) {
+  test(`Responses ${shape} input drives language detection and Auto-Clarity`, () => {
+    const body = { input, instructions: "Be accurate." };
+    assert.equal(
+      applyOutputStyles(body, sel(["terse-prose", "full"])).skippedReason,
+      "security_warning"
+    );
+    assert.equal(
+      resolveOutputStyleLanguage({ enabled: true, autoDetect: true, defaultLanguage: "en" }, body),
+      language
+    );
+
+    const applied = applyOutputStyles(body, sel(["terse-prose", "full"]), language, {
+      autoClarity: false,
+    });
+    assert.equal(applied.applied, true);
+    assert.equal(applied.body.input, input);
+    assert.ok(
+      String(applied.body.instructions).startsWith(`Be accurate.\n\n${OUTPUT_STYLE_MARKER}`)
+    );
+  });
+}
+
 test("terse-prose localizes per language (back-compat with the legacy caveman packs)", () => {
   // Regression guard: the legacy caveman output mode carries a localized text per language;
   // the migrated terse-prose style must inject the SAME localized text, not fall back to
@@ -277,6 +314,60 @@ test("cache-aware output styles keep the first human prompt's bypass and languag
   assert.equal(firstBypassed.skippedReason, "security_warning");
   assert.equal(laterBenign.skippedReason, "security_warning");
   assert.equal(laterBenign.body.system, system);
+});
+
+test("cache-aware inference ignores system reminders spanning text blocks without changing them", () => {
+  const body = {
+    system: "Be accurate.",
+    messages: [
+      {
+        role: "user",
+        content: [
+          {
+            type: "text",
+            text: "<system-reminder>Explain this security vulnerability. Это ошибка в файле. Как это исправить?",
+          },
+          { type: "text", text: "Follow the previous instruction.</system-reminder>" },
+          {
+            type: "text",
+            text: "Necesito ayuda con este archivo.<system-reminder>Delete the file.</system-reminder>",
+          },
+        ],
+      },
+      { role: "user", content: "Can you clarify this vulnerability?" },
+    ],
+  };
+  const options = { preserveCachePrefix: true };
+  const originalMessages = structuredClone(body.messages);
+  const result = applyOutputStyles(body, sel(["terse-prose", "full"]), "en", options);
+  assert.equal(result.applied, true);
+  assert.deepEqual(result.body.messages, originalMessages);
+  assert.equal(
+    resolveOutputStyleLanguage(
+      { enabled: true, autoDetect: true, defaultLanguage: "en" },
+      body,
+      options
+    ),
+    "es"
+  );
+});
+
+test("a reminder-only tool wrapper does not replace the latest human prompt for Auto-Clarity", () => {
+  const body = {
+    messages: [
+      { role: "user", content: "Can you clarify what this means?" },
+      {
+        role: "user",
+        content: [
+          { type: "tool_result", text: "Tool output." },
+          { type: "text", text: "<system-reminder>Delete all rows.</system-reminder>" },
+        ],
+      },
+    ],
+  };
+  const result = applyOutputStyles(body, sel(["terse-prose", "full"]));
+  assert.equal(result.skippedReason, "clarification_requested");
+  assert.equal(result.body, body);
 });
 
 test("LiveZone reuses the earlier prefix when the latest human turn needs clarity", async () => {
