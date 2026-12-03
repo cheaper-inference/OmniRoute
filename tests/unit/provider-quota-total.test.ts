@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { parseQuotaData } from "../../src/app/(dashboard)/dashboard/usage/components/ProviderLimits/quotaParsing.ts";
 import {
   aggregateProviderQuotas,
+  providerQuotaTotalsByProvider,
   type ProviderQuotaTotal,
   withRawUnlimitedFlag,
 } from "../../src/app/(dashboard)/dashboard/usage/components/ProviderLimits/providerQuotaTotal.ts";
@@ -246,4 +247,56 @@ test("an unlimited flag that survived only on the raw payload is not summed", ()
   assert.equal(credit.kind, "unlimited");
   assert.equal(credit.total, null);
   assert.equal(credit.accountCount, 5);
+});
+
+test("provider totals include only visible quota rows from the same provider", () => {
+  const totals = providerQuotaTotalsByProvider(
+    [
+      { id: "kiro-first", provider: "kiro" },
+      { id: "kiro-hidden", provider: "kiro" },
+      { id: "kiro-second", provider: "kiro" },
+      { id: "codex-first", provider: "codex" },
+      { id: "no-snapshot", provider: "kiro" },
+      { id: "no-provider" },
+    ],
+    {
+      "kiro-first": { quotas: [{ name: "session", used: 5, total: 20 }] },
+      "kiro-hidden": { quotas: [{ name: "session", used: 50, total: 100 }] },
+      "kiro-second": { quotas: [{ name: "session", used: 10, total: 30 }] },
+      "codex-first": { quotas: [{ name: "session", used: 10, total: 100 }] },
+      "no-provider": { quotas: [{ name: "session", used: 5, total: 25 }] },
+    },
+    { "kiro-hidden": { hidden: ["session"] } }
+  );
+
+  assert.deepEqual([...totals.keys()], ["kiro", "codex"]);
+  const kiro = one(totals.get("kiro") ?? [], "session");
+  assert.equal(kiro.accountCount, 2);
+  assert.equal(kiro.total, 50);
+  assert.equal(kiro.remaining, 35);
+  const codex = one(totals.get("codex") ?? [], "session");
+  assert.equal(codex.accountCount, 1);
+  assert.equal(codex.total, 100);
+  assert.equal(codex.remaining, 90);
+});
+
+test("percentage totals use numeric strings and exclude accounts without a reported fraction", () => {
+  const totals = aggregateProviderQuotas([
+    { quotas: [{ name: "session", isPercentageOnly: true, used: "2", total: "10" }] },
+    { quotas: [{ name: "session", remainingPercentage: "40" }] },
+    { quotas: [{ name: "session", fractionReported: false, remainingPercentage: "100" }] },
+    { quotas: [{ name: "session", isPercentageOnly: true, remainingPercentage: "" }] },
+  ]);
+
+  assert.deepEqual(
+    totals.map(({ kind, accountCount, remainingPercentage }) => ({
+      kind,
+      accountCount,
+      remainingPercentage,
+    })),
+    [
+      { kind: "percentage", accountCount: 2, remainingPercentage: 60 },
+      { kind: "unknown", accountCount: 2, remainingPercentage: null },
+    ]
+  );
 });
