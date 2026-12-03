@@ -81,8 +81,10 @@ ENV OMNIROUTE_WEBPACK_BUILD_CACHE=$OMNIROUTE_WEBPACK_BUILD_CACHE
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
 
-# Bun native Next.js build execution
-RUN bun run --quiet build
+# Bun native Next.js build execution. The wrapper retries once only for Next's
+# "Could not parse output from TypeScript's --showConfig." error, which Bun on arm64 hits now and
+# then; every other failure stops the build as before.
+RUN sh scripts/docker/bun-build-retry.sh bun run --quiet build
 
 # ── Runtime OS (Wolfi) ─────────────────────────────────────────────────────
 # Debian trixie accumulates CVEs awaiting fixes. Wolfi republishes patched packages.

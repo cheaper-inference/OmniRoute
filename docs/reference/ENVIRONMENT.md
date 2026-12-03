@@ -711,6 +711,7 @@ detection above).
 | `OMNIROUTE_ALLOW_BODY_PROJECT_OVERRIDE`         | `0`                                                 | `open-sse/executors/antigravity.ts`                         | Escape hatch: allow request body to override the Antigravity project field.                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `ANTIGRAVITY_CREDITS`                           | `off`                                               | `open-sse/services/antigravityCredits.ts`                   | Google One AI credits policy: `off` never injects credits, `retry` injects once after an eligible quota 429, and `always` injects on the first request.                                                                                                                                                                                                                                                                                                                                                                      |
 | `OMNIROUTE_ANTIGRAVITY_TIMING_TELEMETRY`        | `false`                                             | `open-sse/executors/antigravity/executeAttempt.ts`          | Opt-in sanitized per-physical-send timing: account idle, in-flight requests, time to headers and first meaningful SSE content. No prompts, credentials, or upstream URLs in logs.                                                                                                                                                                                                                                                                                                                                            |
+| `ANTIGRAVITY_EFFORT_TIER_SELECTION` | `false` | `open-sse/config/antigravityModelAliases.ts` | Opt-in: when set, a client `reasoning_effort` of high/medium/low picks that tier sibling if the requested Antigravity model resolves into a -high/-medium/-low family and the shared catalog lists the sibling; otherwise the fixed per-model default tier wins. |
 | `ANTIGRAVITY_MAX_429_ATTEMPTS`                  | `2`                                                 | `open-sse/services/antigravity429Guard.ts`                  | Upstream 429s tolerated per Antigravity (`agy`/`antigravity`) request across all hosts (1–12) before the 429 goes back to the caller. A body that spent it is answered locally on re-send (2 min, doubling to 30 min, or the upstream retry hint), and the chat handler does not restart the request after that 429.                                                                                                                                                                                                         |
 | `OMNIROUTE_PREFERRED_ACCOUNT_FAILOVER_ENABLED` | `false` | `src/sse/services/preferredConnectionFailover.ts` | Opt-in response-start timeout on API-key-preferred connections across all providers. Default 20 s; Antigravity/agy 5 s, Gemini 3.8 Flash 12 s. Only with eligible sibling; at most one hop, no shared-account cooldown. Disabled by default. |
 | `ANTIGRAVITY_ALLOW_SIGNATURE_BYPASS`            | `0`                                                 | `open-sse/translator/request/openai-to-gemini.ts`           | Allow the Antigravity request translator to skip its strict CLI request-signature validation when the upstream refuses real signatures (debug/antiquated-CLI mode). Non-zero enables the bypass.                                                                                                                                                                                                                                                                                                                             |
@@ -906,10 +907,10 @@ Recognized pattern: `{PROVIDER_ID}_API_KEY`
 | `GOOGLE_API_KEY`   | Gemini (alias for `GEMINI_API_KEY`)                  |
 
 > [!NOTE]
-> Static `${PROVIDER}_API_KEY` entries for Groq, xAI, Mistral, Perplexity, Together AI, Fireworks, Cerebras, Cohere, Nebius, and Qianfan were removed in v3.8.0 because the runtime no longer reads them — those providers rely exclusively on Dashboard / `data/provider-credentials.json` / the encrypted DB. See the _Audit: Removed / Dead Variables_ section at the bottom of this document for the migration path.
+> With `OMNIROUTE_PROVIDER_ENV_KEYS` set to `true` (off by default), every API-key provider also accepts its canonical `{CANONICAL_ID}_API_KEY` variable when no usable dashboard connection exists. The switch is off by default so keys exported on the host for other tools (for example an OpenAI key) are not used silently; the dedicated Gemini and Jina variables are not affected. The id is uppercased and non-alphanumerics become underscores. Aliases are not names: the DeepSeek alias ds does not read a DS_API_KEY variable. Examples: `GROQ_API_KEY`, `MISTRAL_API_KEY`, `XAI_API_KEY`, `TOGETHER_API_KEY`, `FIREWORKS_API_KEY`, `CEREBRAS_API_KEY`, `COHERE_API_KEY`, `PERPLEXITY_API_KEY`, `NEBIUS_API_KEY`, and `QIANFAN_API_KEY`. The selected connection id is `env:` plus that variable name. A value equal to `OMNIROUTE_API_KEY` or `ROUTER_API_KEY` is ignored. The secret is not written to SQLite or to the auth log line.
 
 > [!TIP]
-> Keys set via the Dashboard are stored encrypted in SQLite and take precedence over environment variables.
+> Keys set via the Dashboard are stored encrypted in SQLite and take precedence over environment variables. A cooling-down or banned dashboard account is not replaced by the environment key. An inactive, non-terminal row still leaves the environment key available.
 >
 > **Jina:** `jina-ai/…` embeddings, rerank, classify, segment, and `jina-search` do **not** bill a cluster env key when a dashboard `jina-ai` (or shared `jina-reader`) connection exists — `getProviderCredentials` is fill-first. `JINA_AI_API_KEY` / `JINA_API_KEY` are used only when no usable dashboard key exists. Call logs attribute the env fallback as `connection_id=env:JINA_AI_API_KEY`. The Reader card (`jina-reader`, `r.jina.ai`) never serves `/v1/embeddings` or `/v1/rerank`.
 >
@@ -1120,6 +1121,32 @@ The logging system writes to both stdout and rotated log files. All configuratio
 
 ---
 
+### Per-API-key usage metrics
+
+Set an OTLP endpoint to push usage metrics over HTTP/JSON. Enable `/metrics` and set a separate password for Prometheus scrapes. Scrape accepts Bearer or HTTP Basic authentication. Both outputs are off by default.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | _(unset)_ | Base HTTP(S) collector URL. The metrics exporter appends `/v1/metrics` to its path. |
+| `OTEL_EXPORTER_OTLP_PROTOCOL` | `http/json` for metrics | Fallback protocol. The metrics exporter supports `http/json`. |
+| `OTEL_EXPORTER_OTLP_HEADERS` | _(unset)_ | Fallback collector headers as comma-separated `name=value` pairs. Percent-encode values that contain commas or spaces. |
+| `OTEL_EXPORTER_OTLP_TIMEOUT` | _(unset)_ | Fallback HTTP timeout in milliseconds for OTLP metrics. |
+| `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT` | _(unset)_ | Exact HTTP(S) metrics URL. Overrides the base endpoint. |
+| `OTEL_EXPORTER_OTLP_METRICS_PROTOCOL` | _(unset)_ | Overrides the fallback protocol for metrics. |
+| `OTEL_EXPORTER_OTLP_METRICS_HEADERS` | _(unset)_ | Overrides the fallback collector headers for metrics. |
+| `OTEL_EXPORTER_OTLP_METRICS_TIMEOUT` | `30000` | HTTP export timeout in milliseconds, capped at the export interval. |
+| `OTEL_METRIC_EXPORT_TIMEOUT` | _(unset)_ | Timeout fallback when neither OTLP timeout variable is set. |
+| `OTEL_METRIC_EXPORT_INTERVAL` | `60000` | Interval between export attempts in milliseconds. |
+| `OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE` | `cumulative` | Set to `delta` to export changes since the last successful push. Scrapes always show cumulative totals. |
+| `OTEL_METRICS_EXPORTER` | _(unset)_ | Set to `none` to disable push. |
+| `OTEL_SERVICE_NAME` | `omniroute` | Service name attached to exported metrics. |
+| `OBSERVABILITY_METRICS_ENDPOINT_ENABLED` | `false` | Enable `GET /metrics`. |
+| `OBSERVABILITY_METRICS_ENDPOINT_PASSWORD` | _(unset)_ | Required scrape password. An enabled route without a password responds with HTTP 401. |
+
+The counters are `omniroute.requests`, `omniroute.tokens`, and `omniroute.cost.usd`. Their Prometheus names are `omniroute_requests_total`, `omniroute_tokens_total`, and `omniroute_cost_usd_total`. Labels include the operator-assigned API key name, provider, model, endpoint path, and status. Token samples also carry a token type. Counters are local to each process. Once the label-group limit is reached, new combinations are counted under the overflow label.
+
+---
+
 ## 17. Memory Optimization
 
 | Variable                      | Default                                                                                | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
@@ -1200,9 +1227,11 @@ then fully quit and relaunch the app.
 
 ### Compression
 
-| Variable                              | Default | Description                                                                                                   |
-| ------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_RTK_TRUST_PROJECT_FILTERS` | unset   | Trust project `.rtk/filters.json` without a `.rtk/trust.json` hash. Use only in controlled local development. |
+| Variable                              | Default                 | Description                                                                                                       |
+| ------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_RTK_TRUST_PROJECT_FILTERS`  | unset                   | Trust project `.rtk/filters.json` without a `.rtk/trust.json` hash. Use only in controlled local development.        |
+| `LEAN_CTX_BASE_URL`                    | `http://127.0.0.1:4444` | Base URL for the opt-in `lean-ctx` sidecar. The compression step's `baseUrl` takes precedence when set.              |
+| `LEAN_CTX_API_KEY`                     | unset                   | Optional Bearer token for the sidecar. An explicit `apiKey` on the step takes precedence. An empty value omits auth. |
 
 ### Memory Engine (plan 21)
 
@@ -1420,6 +1449,7 @@ These optional variables are read by `open-sse/executors/vertexAuth.ts` when a V
 uses the OmniRoute server's Application Default Credentials.
 
 - `OMNIROUTE_VERTEX_ADC` must be `true` (or `1`) before any connection may use ADC. It is off by default because ADC lends the OmniRoute host's own Google Cloud identity to dashboard connections.
+- `OMNIROUTE_VERTEX_ADC_PROJECTS` (optional, comma-separated) limits ADC to these Google Cloud projects: a connection whose resolved project is not listed is refused. Unset means any project the credential can reach. Each connection that uses ADC writes one info log line with its connection id and project (never the token).
 - `GOOGLE_APPLICATION_CREDENTIALS` points to a service account or authorized user JSON file.
 - `CLOUDSDK_CONFIG` overrides the directory of the local gcloud ADC file.
 - `GOOGLE_CLOUD_PROJECT` supplies the Vertex resource project when the connection omits it.
@@ -1950,10 +1980,8 @@ The following variables appeared in previous versions of `.env.example` but have
 | `CLI_ROO_BIN`                                                                                                                                                                   | Not registered in `src/shared/services/cliRuntime.ts`.                                                                                             |
 | `CLI_KIMI_CODING_BIN`                                                                                                                                                           | Not registered in `src/shared/services/cliRuntime.ts` (Kimi Coding uses OAuth, not a CLI binary).                                                  |
 | `IFLOW_OAUTH_CLIENT_ID` / `IFLOW_OAUTH_CLIENT_SECRET`                                                                                                                           | Not referenced anywhere in source code.                                                                                                            |
-| `CEREBRAS_API_KEY` / `COHERE_API_KEY` / `FIREWORKS_API_KEY` / `GROQ_API_KEY` / `MISTRAL_API_KEY` / `NEBIUS_API_KEY` / `PERPLEXITY_API_KEY` / `TOGETHER_API_KEY` / `XAI_API_KEY` | Removed in v3.8.0. The runtime no longer reads these env vars — credentials come from Dashboard / `data/provider-credentials.json` / encrypted DB. |
 | `CURSOR_PROTOBUF_DEBUG`                                                                                                                                                         | Removed in v3.8.0. Cursor executor uses `CURSOR_DEBUG` / `CURSOR_STREAM_DEBUG` (see §22).                                                          |
 | `CLI_COMPAT_KIRO`                                                                                                                                                               | Removed in v3.8.0. Kiro is in `CLI_COMPAT_OMITTED_PROVIDER_IDS` — its toggle has no effect.                                                        |
-| `QIANFAN_API_KEY`                                                                                                                                                               | Removed alongside other unused provider API key stubs in v3.8.0.                                                                                   |
 
 ### Default Value Corrections
 

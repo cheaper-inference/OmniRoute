@@ -1041,7 +1041,8 @@ function validateTokensFields(state: PolicyEditorFormState, tr: (key: string) =>
       errors.push(tr("templateInvalidResetTime"));
       break;
     }
-    if (!tl.tokenLimit || tl.tokenLimit < 1 || !Number.isInteger(Number(tl.tokenLimit))) {
+    const min = tl.metric === "input" || tl.metric === "output" ? 0 : 1;
+    if (tl.tokenLimit < min || !Number.isInteger(tl.tokenLimit)) {
       errors.push(tr("templateInvalidTokenLimit"));
       break;
     }
