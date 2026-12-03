@@ -2,36 +2,15 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": {
-    "batchId": "b190",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b190-1a3339e79c63",
-    "candidateSha": "1a3339e79c6382e789f8d562b06c7399948b51da",
-    "baseSha": "9b21908f0921610101fb2c29aebd00d13f0ea489",
-    "treeSha": "1fbe4f70a029fec23a6e8f50ae6ae4964d380632",
-    "prs": [
-      {
-        "n": 21973,
-        "head": "37a2bf613679e0ca663c193da4f84bd51addcca9",
-        "title": "chore(merge-queue): turn on landingProtectedCheck (M10-S2)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-03T00:26:27Z"
-      },
-      {
-        "n": 21984,
-        "head": "c1a954f631a30260514aca617b93b9231025a930",
-        "title": "chore(merge-queue): protect the coverage gate's evidence scripts",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-03T00:26:35Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-03T00:59:56.180Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "1a3339e79c6382e789f8d562b06c7399948b51da",
+      "ref": "omni-queue/release-v3.8.55/b190-1a3339e79c63",
+      "status": "green",
+      "startedAt": "2026-12-03T00:59:56.180Z",
+      "signatures": []
+    },
     {
       "baseSha": "9b21908f0921610101fb2c29aebd00d13f0ea489",
       "ref": "omni-queue/release-v3.8.55/b189-9b21908f0921",
@@ -94,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-02T18:45:07.446Z",
       "signatures": []
-    },
-    {
-      "baseSha": "7c39d1dc57428bfaccb58e8b98f0728f61e60c44",
-      "ref": "omni-queue/release-v3.8.55/b176-7c39d1dc5742",
-      "status": "green",
-      "startedAt": "2026-12-02T16:33:48.397Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -127,38 +99,13 @@
   "counters": {
     "batchSeq": 190,
     "ciRuns": 197,
-    "landedPrs": 299,
-    "landedBatches": 112,
+    "landedPrs": 301,
+    "landedBatches": 113,
     "redBatches": 40,
     "bisections": 12,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-11-30T10:16:12.531Z",
-      "type": "bisect-split",
-      "batchId": "b139",
-      "prs": [
-        21700,
-        21653,
-        21689,
-        21201
-      ],
-      "sha": "c31e16dca98f3b82f692d12930858c33566dac39",
-      "detail": "round of 3 prefixes of 4 PRs (1, 2, 3), all on c31e16dca98f",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46398207242"
-    },
-    {
-      "at": "2026-11-30T10:24:56.375Z",
-      "type": "checks-red",
-      "batchId": "b139",
-      "prs": [
-        21700
-      ],
-      "sha": "0e1e69382e3f23d27f1e170892cdbd467537b436",
-      "detail": "prefix 1 of 4 (parallel round); failed: Lint",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46399713862"
-    },
     {
       "at": "2026-11-30T10:24:56.376Z",
       "type": "bisect-split",
@@ -3104,12 +3051,31 @@
       ],
       "sha": "1a3339e79c6382e789f8d562b06c7399948b51da",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47010786162"
+    },
+    {
+      "at": "2026-12-03T01:21:33.296Z",
+      "type": "land-blessed",
+      "batchId": "b190",
+      "prs": [
+        21973,
+        21984
+      ],
+      "sha": "1a3339e79c6382e789f8d562b06c7399948b51da",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47010786162"
+    },
+    {
+      "at": "2026-12-03T01:21:37.700Z",
+      "type": "landed",
+      "batchId": "b190",
+      "prs": [
+        21973,
+        21984
+      ],
+      "sha": "1a3339e79c6382e789f8d562b06c7399948b51da",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47010786162"
     }
   ],
-  "updatedAt": "2026-12-03T01:21:30.100Z",
-  "batchWindow": 8,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-03T01:21:30.100Z"
-  }
+  "updatedAt": "2026-12-03T01:21:57.463Z",
+  "batchWindow": 8
 }
