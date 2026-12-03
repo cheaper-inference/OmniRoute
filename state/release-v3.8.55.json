@@ -3,13 +3,27 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b210",
+    "batchId": "b211",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b210-3d5b887d2708",
-    "candidateSha": "3d5b887d270817eb8c7dc2ee95016cc99039a53a",
-    "baseSha": "5b92ea51844f6958d7538b70e62c982f16e5c95d",
-    "treeSha": "58221bf40ae4623549334bc738a5b0be044b8d3b",
+    "candidateRef": "omni-queue/release-v3.8.55/b211-e7f03873404a",
+    "candidateSha": "e7f03873404ab0eeee17cd15349e1fde0a118712",
+    "baseSha": "3d5b887d270817eb8c7dc2ee95016cc99039a53a",
+    "treeSha": "37d7e65f4e3f33fb0b47d0d8aa0d3de749d8fcb2",
     "prs": [
+      {
+        "n": 21983,
+        "head": "bc3af9a3aef795472f32ba2e0c78d7a9c9adc5d0",
+        "title": "chore(ci): teach the Radar monitor about the star gate (K-O1)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T13:17:58Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-03T13:51:38.347Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "5b92ea51844f6958d7538b70e62c982f16e5c95d",
+    "chainPrs": [
       {
         "n": 22003,
         "head": "4ba0ad184fb9096d29b61a891a349b4cbcc7ead6",
@@ -66,14 +80,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-03T13:17:51Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-03T13:51:31.915Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "3d5b887d270817eb8c7dc2ee95016cc99039a53a",
+      "ref": "omni-queue/release-v3.8.55/b210-3d5b887d2708",
+      "status": "green",
+      "startedAt": "2026-12-03T13:51:31.915Z",
+      "signatures": []
+    },
     {
       "baseSha": "5b92ea51844f6958d7538b70e62c982f16e5c95d",
       "ref": "omni-queue/release-v3.8.55/b209-5b92ea51844f",
@@ -136,13 +152,6 @@
       "status": "green",
       "startedAt": "2026-12-03T05:35:46.156Z",
       "signatures": []
-    },
-    {
-      "baseSha": "5c644c42442c9bb20034fc74490433ea026f49dc",
-      "ref": "omni-queue/release-v3.8.55/b192-5c644c42442c",
-      "status": "green",
-      "startedAt": "2026-12-03T04:34:50.649Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -169,34 +178,13 @@
   "counters": {
     "batchSeq": 211,
     "ciRuns": 218,
-    "landedPrs": 343,
-    "landedBatches": 124,
+    "landedPrs": 351,
+    "landedBatches": 125,
     "redBatches": 44,
     "bisections": 14,
     "culprits": 10
   },
   "history": [
-    {
-      "at": "2026-12-02T01:17:05.223Z",
-      "type": "checks-green",
-      "batchId": "b160",
-      "prs": [
-        21913
-      ],
-      "sha": "b3a95db9e7a08f8275ee32cf7cbc8d71d3035560",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46785922527"
-    },
-    {
-      "at": "2026-12-02T01:17:21.130Z",
-      "type": "land-blessed",
-      "batchId": "b160",
-      "prs": [
-        21913
-      ],
-      "sha": "b3a95db9e7a08f8275ee32cf7cbc8d71d3035560",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46785922527"
-    },
     {
       "at": "2026-12-02T01:17:24.275Z",
       "type": "landed",
@@ -3371,91 +3359,43 @@
       ],
       "sha": "3d5b887d270817eb8c7dc2ee95016cc99039a53a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47124075753"
-    }
-  ],
-  "updatedAt": "2026-12-03T14:13:33.098Z",
-  "batchWindow": 8,
-  "stack": [
+    },
     {
-      "batchId": "b211",
-      "candidateRef": "omni-queue/release-v3.8.55/b211-e7f03873404a",
-      "candidateSha": "e7f03873404ab0eeee17cd15349e1fde0a118712",
-      "baseSha": "3d5b887d270817eb8c7dc2ee95016cc99039a53a",
-      "compareSha": "5b92ea51844f6958d7538b70e62c982f16e5c95d",
-      "treeSha": "37d7e65f4e3f33fb0b47d0d8aa0d3de749d8fcb2",
+      "at": "2026-12-03T14:13:36.556Z",
+      "type": "land-blessed",
+      "batchId": "b210",
       "prs": [
-        {
-          "n": 21983,
-          "head": "bc3af9a3aef795472f32ba2e0c78d7a9c9adc5d0",
-          "title": "chore(ci): teach the Radar monitor about the star gate (K-O1)",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-03T13:17:58Z"
-        }
+        22003,
+        21566,
+        21721,
+        21714,
+        21697,
+        21662,
+        20739,
+        21979
       ],
-      "chainPrs": [
-        {
-          "n": 22003,
-          "head": "4ba0ad184fb9096d29b61a891a349b4cbcc7ead6",
-          "title": "fix(ci): a stacked link never waits for batch.maxWaitMinutes",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-03T13:13:42Z"
-        },
-        {
-          "n": 21566,
-          "head": "bf1e071e3d4adc51ae9975dd58ce80c0e8ea2298",
-          "title": "feat(providers): add CloudGPU as an API-key gateway provider",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-03T13:13:47Z"
-        },
-        {
-          "n": 21721,
-          "head": "b3a231f23084531ece99446871ed62e50c3fa698",
-          "title": "feat(cli-tools): add OmniRoute to Codex Desktop as a separate provider",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-03T13:13:56Z"
-        },
-        {
-          "n": 21714,
-          "head": "c505648c95883938533a507b8ae00248a56d1c4f",
-          "title": "feat(connections): separate media pools from the LLM pool per connection",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-03T13:14:05Z"
-        },
-        {
-          "n": 21697,
-          "head": "a32c859386ce428c4ae0e0afc46965de38be82fd",
-          "title": "fix(codebuddy): support WorkBuddy ck_ API keys",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-03T13:14:14Z"
-        },
-        {
-          "n": 21662,
-          "head": "0167ead25f7000390b0d89b4661961e998e3261d",
-          "title": "feat(openai,codex): add GPT-6.2 Sol and Astra",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-03T13:14:23Z"
-        },
-        {
-          "n": 20739,
-          "head": "f8189461b2cb9b7ed17d43afd825529feabd06b5",
-          "title": "fix(gemini-web): honour the account's proxy on the browser egress path",
-          "author": "HouMinXi",
-          "labeledAt": "2026-12-03T13:14:32Z"
-        },
-        {
-          "n": 21979,
-          "head": "c6df40bb60fe8c395bc8e45d654159a889e48fc7",
-          "title": "feat(radar): store the star pass and sign in with GitHub device flow (K-O2)",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-03T13:17:51Z"
-        }
+      "sha": "3d5b887d270817eb8c7dc2ee95016cc99039a53a",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47124075753"
+    },
+    {
+      "at": "2026-12-03T14:13:39.811Z",
+      "type": "landed",
+      "batchId": "b210",
+      "prs": [
+        22003,
+        21566,
+        21721,
+        21714,
+        21697,
+        21662,
+        20739,
+        21979
       ],
-      "startedAt": "2026-12-03T13:51:38.347Z",
-      "status": "testing"
+      "sha": "3d5b887d270817eb8c7dc2ee95016cc99039a53a",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47124075753"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-03T14:13:33.098Z"
-  }
+  "updatedAt": "2026-12-03T14:14:20.684Z",
+  "batchWindow": 9
 }
