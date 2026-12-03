@@ -1,0 +1,1 @@
+- **feat(providers):** The provider name on the provider page always links to the official page. When Radar has a disclosed referral for that provider, a separate sign-up link with a short "Referral link" note sits beside it ([#21954](https://github.com/cheaper-inference/OmniRoute/pull/21954))

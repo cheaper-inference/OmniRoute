@@ -28,7 +28,7 @@ import type { FreeModelBudget } from "./freeModelCatalog.ts";
 export const FREE_CATALOG_CURATED_AT = "2026-11-27";
 
 export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
-  // evidence: api-public https://agentrouter.org/api/status (2026-11-23), the JSON the signup page reads — FAQ
+  // evidence: api-public https://agentrouter.org/api/status (2026-11-28), the JSON the signup page reads — FAQ
   // "Top-up": "Not supported. Earn: Daily $25 check-in, $50/invite, email bonus draws, official promos.";
   // quota_for_invitee 25000000 at quota_per_unit 500000 (= US$ 50 with an invite). The plain signup value is not
   // published. A dollar credit never becomes tokens here, so creditTokens stays 0 (owner decision 2026-11-21, D53:
@@ -46,8 +46,10 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "agy", modelId: "claude-opus-4-6-thinking", displayName: "Claude Opus 4.6 (Thinking)", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "agy", tos: "avoid" },
   { provider: "agy", modelId: "claude-sonnet-4-6", displayName: "Claude Sonnet 4.6 (Thinking)", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "agy", tos: "avoid" },
   { provider: "agy", modelId: "gpt-oss-120b-medium", displayName: "GPT-OSS 120B (Medium)", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "agy", tos: "avoid" },
-  { provider: "ai21", modelId: "jamba-large-1.7", displayName: "jamba-large-1.7", monthlyTokens: 0, creditTokens: 10000000, freeType: "one-time-initial", poolKey: "ai21", tos: "avoid" },
-  { provider: "ai21", modelId: "jamba-mini-2", displayName: "jamba-mini-2", monthlyTokens: 0, creditTokens: 10000000, freeType: "one-time-initial", poolKey: "ai21", tos: "avoid" },
+  // evidence: public-page https://www.ai21.com/pricing/ (2026-11-27)
+  // “$10 credits for 7 days.”
+  { provider: "ai21", modelId: "jamba-large-1.7", displayName: "jamba-large-1.7", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "ai21", tos: "avoid", gates: ["new-accounts-only"] },
+  { provider: "ai21", modelId: "jamba-mini-2", displayName: "jamba-mini-2", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "ai21", tos: "avoid", gates: ["new-accounts-only"] },
   // evidence: public-page https://api.airforce/pricing/ (2026-11-23) — "Free … $0.00 /month 1 request per minute
   // 1 000 requests per day"; api-public https://api.airforce/v1/models lists grok-3, qwen3-32b, kimi-k2.6,
   // gemini-2.5-flash and deepseek-v3 with access_tiers ["free"], and no longer lists grok-2-1212 or
@@ -132,6 +134,25 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "bluesminds", modelId: "gemini-2.5-pro", displayName: "Gemini 2.5 Pro (VIP)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "bluesminds", tos: "ambiguous" },
   { provider: "bluesminds", modelId: "grok-3", displayName: "Grok-3 (VIP)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "bluesminds", tos: "ambiguous" },
   { provider: "bluesminds", modelId: "qwen-max", displayName: "Qwen Max (VIP)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "bluesminds", tos: "ambiguous" },
+  // evidence: public-page https://ai.byteplus.com/ark/region:ap-southeast-1/docs/free-tokens-only-mode (2026-11-27).
+  // "In this mode, calls to the inference API consume only the 500k free tokens granted by the platform."
+  // https://ai.byteplus.com/ark/region:ap-southeast-1/docs/free-inference-quota:
+  // "Free inference quota is calculated separately for different models and shared under the primary account."
+  // Only verified new accounts qualify. Free Tokens Only mode is opt-in, so the catalog does not promise a hard stop.
+  { provider: "byteplus", modelId: "dola-seed-2-1-turbo-260628", displayName: "Dola Seed 2.1 Turbo", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: "byteplus", tos: "caution", gates: ["kyc", "new-accounts-only"] },
+  { provider: "byteplus", modelId: "seed-2-0-lite-260428", displayName: "Seed 2.0 Lite", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: "byteplus", tos: "caution", gates: ["kyc", "new-accounts-only"] },
+  { provider: "byteplus", modelId: "seed-2-0-mini-260428", displayName: "Seed 2.0 Mini", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: "byteplus", tos: "caution", gates: ["kyc", "new-accounts-only"] },
+  { provider: "byteplus", modelId: "seed-2-0-code-preview-260328", displayName: "Seed 2.0 Code Preview", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: "byteplus", tos: "caution", gates: ["kyc", "new-accounts-only"] },
+  { provider: "byteplus", modelId: "seed-2-0-pro-260328", displayName: "Seed 2.0 Pro", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: "byteplus", tos: "caution", gates: ["kyc", "new-accounts-only"] },
+  { provider: "byteplus", modelId: "deepseek-v4-1-flash-economy-261017", displayName: "DeepSeek V4.1 Flash Economy", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: "byteplus", tos: "caution", gates: ["kyc", "new-accounts-only"] },
+  { provider: "byteplus", modelId: "deepseek-v4-1-flash-261017", displayName: "DeepSeek V4.1 Flash", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: "byteplus", tos: "caution", gates: ["kyc", "new-accounts-only"] },
+  { provider: "byteplus", modelId: "deepseek-v4-1-flash-260910", displayName: "DeepSeek V4.1 Flash (260910)", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: "byteplus", tos: "caution", gates: ["kyc", "new-accounts-only"] },
+  { provider: "byteplus", modelId: "deepseek-v4-pro-ga-260813", displayName: "DeepSeek V4 Pro GA", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: "byteplus", tos: "caution", gates: ["kyc", "new-accounts-only"] },
+  { provider: "byteplus", modelId: "deepseek-v4-flash-ga-260731", displayName: "DeepSeek V4 Flash GA", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: "byteplus", tos: "caution", gates: ["kyc", "new-accounts-only"] },
+  { provider: "byteplus", modelId: "deepseek-v4-flash-260425", displayName: "DeepSeek V4 Flash", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: "byteplus", tos: "caution", gates: ["kyc", "new-accounts-only"] },
+  { provider: "byteplus", modelId: "deepseek-v4-pro-260425", displayName: "DeepSeek V4 Pro", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: "byteplus", tos: "caution", gates: ["kyc", "new-accounts-only"] },
+  { provider: "byteplus", modelId: "glm-5-3-flash-260828", displayName: "GLM 5.3 Flash", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: "byteplus", tos: "caution", gates: ["kyc", "new-accounts-only"] },
+  { provider: "byteplus", modelId: "glm-5-2-260617", displayName: "GLM 5.2", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: "byteplus", tos: "caution", gates: ["kyc", "new-accounts-only"] },
   // evidence: public-page https://docs.bytez.com/model-api/docs/billing (2026-10-15).
   // Free open models are limited to 7B; credits refresh every 4 weeks and bill per inference second.
   // Token allowance is unpublished: both token counters are 0 (unknown), not a claim of zero credits.
@@ -169,47 +190,58 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "cohere", modelId: "command-r-plus-08-2024", displayName: "Command R Plus (Aug 2024)", monthlyTokens: 800000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "cohere", tos: "caution" },
   { provider: "cohere", modelId: "command-r-08-2024", displayName: "Command R (Aug 2024)", monthlyTokens: 800000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "cohere", tos: "caution" },
   { provider: "coze", modelId: "claude-3-7-sonnet-20250514", displayName: "Claude 3.7 Sonnet", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-daily", poolKey: "coze", tos: "avoid" },
-  { provider: "deepinfra", modelId: "anthropic/claude-4-opus", displayName: "anthropic/claude-4-opus", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "deepinfra", tos: "caution" },
-  { provider: "deepinfra", modelId: "anthropic/claude-4-sonnet", displayName: "anthropic/claude-4-sonnet", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "deepinfra", tos: "caution" },
-  { provider: "deepinfra", modelId: "openai/gpt-oss-120b", displayName: "openai/gpt-oss-120b", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "deepinfra", tos: "caution" },
-  { provider: "deepinfra", modelId: "openai/gpt-oss-20b", displayName: "openai/gpt-oss-20b", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "deepinfra", tos: "caution" },
-  { provider: "deepinfra", modelId: "google/gemma-4-31B-it", displayName: "google/gemma-4-31B-it", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "deepinfra", tos: "caution" },
-  { provider: "deepinfra", modelId: "google/gemma-4-26B-A4B-it", displayName: "google/gemma-4-26B-A4B-it", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "deepinfra", tos: "caution" },
-  { provider: "deepinfra", modelId: "nvidia/NVIDIA-Nemotron-3-Super-120B-A12B", displayName: "nvidia/NVIDIA-Nemotron-3-Super-120B-A12B", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "deepinfra", tos: "caution" },
-  { provider: "deepinfra", modelId: "nvidia/Nemotron-3-Nano-Omni-30B-A3B-Reasoning", displayName: "nvidia/Nemotron-3-Nano-Omni-30B-A3B-Reasoning", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "deepinfra", tos: "caution" },
-  { provider: "deepinfra", modelId: "meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8", displayName: "meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "deepinfra", tos: "caution" },
-  { provider: "deepinfra", modelId: "meta-llama/Llama-4-Scout-17B-16E-Instruct", displayName: "meta-llama/Llama-4-Scout-17B-16E-Instruct", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "deepinfra", tos: "caution" },
-  { provider: "deepinfra", modelId: "meta-llama/Llama-3.3-70B-Instruct-Turbo", displayName: "meta-llama/Llama-3.3-70B-Instruct-Turbo", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "deepinfra", tos: "caution" },
-  { provider: "deepinfra", modelId: "NousResearch/Hermes-3-Llama-3.1-405B", displayName: "NousResearch/Hermes-3-Llama-3.1-405B", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "deepinfra", tos: "caution" },
-  { provider: "deepinfra", modelId: "deepseek-ai/DeepSeek-V4-Pro", displayName: "deepseek-ai/DeepSeek-V4-Pro", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "deepinfra", tos: "caution" },
-  { provider: "deepinfra", modelId: "deepseek-ai/DeepSeek-V4-Flash", displayName: "deepseek-ai/DeepSeek-V4-Flash", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "deepinfra", tos: "caution" },
-  { provider: "deepinfra", modelId: "zai-org/GLM-5.1", displayName: "zai-org/GLM-5.1", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "deepinfra", tos: "caution" },
-  { provider: "deepinfra", modelId: "moonshotai/Kimi-K2.6", displayName: "moonshotai/Kimi-K2.6", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "deepinfra", tos: "caution" },
-  { provider: "deepinfra", modelId: "MiniMaxAI/MiniMax-M2.5", displayName: "MiniMaxAI/MiniMax-M2.5", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "deepinfra", tos: "caution" },
-  { provider: "deepinfra", modelId: "Qwen/Qwen3.6-35B-A3B", displayName: "Qwen/Qwen3.6-35B-A3B", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "deepinfra", tos: "caution" },
-  { provider: "deepinfra", modelId: "Qwen/Qwen3.5-397B-A17B", displayName: "Qwen/Qwen3.5-397B-A17B", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "deepinfra", tos: "caution" },
-  { provider: "deepinfra", modelId: "Qwen/Qwen3.5-122B-A10B", displayName: "Qwen/Qwen3.5-122B-A10B", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "deepinfra", tos: "caution" },
-  { provider: "deepinfra", modelId: "XiaomiMiMo/MiMo-V2.5-Pro", displayName: "XiaomiMiMo/MiMo-V2.5-Pro", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "deepinfra", tos: "caution" },
-  { provider: "deepinfra", modelId: "XiaomiMiMo/MiMo-V2.5", displayName: "XiaomiMiMo/MiMo-V2.5", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "deepinfra", tos: "caution" },
-  { provider: "deepseek", modelId: "deepseek-v4-pro", displayName: "DeepSeek V4 Pro", monthlyTokens: 0, creditTokens: 5000000, freeType: "one-time-initial", poolKey: "deepseek", tos: "ok" },
-  { provider: "deepseek", modelId: "deepseek-v4-flash", displayName: "DeepSeek V4 Flash", monthlyTokens: 0, creditTokens: 5000000, freeType: "one-time-initial", poolKey: "deepseek", tos: "ok" },
-  { provider: "doubao", modelId: "doubao-pro-32k", displayName: "Doubao Pro 32K", monthlyTokens: 0, creditTokens: 15000000, freeType: "one-time-initial", poolKey: "doubao", tos: "ambiguous" },
+  // evidence: public-page https://deepinfra.com/pricing (2026-11-27)
+  // “To get started, add a card or pre-pay.”
+  { provider: "deepinfra", modelId: "anthropic/claude-4-opus", displayName: "anthropic/claude-4-opus", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "deepinfra", tos: "caution" },
+  { provider: "deepinfra", modelId: "anthropic/claude-4-sonnet", displayName: "anthropic/claude-4-sonnet", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "deepinfra", tos: "caution" },
+  { provider: "deepinfra", modelId: "openai/gpt-oss-120b", displayName: "openai/gpt-oss-120b", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "deepinfra", tos: "caution" },
+  { provider: "deepinfra", modelId: "openai/gpt-oss-20b", displayName: "openai/gpt-oss-20b", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "deepinfra", tos: "caution" },
+  { provider: "deepinfra", modelId: "google/gemma-4-31B-it", displayName: "google/gemma-4-31B-it", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "deepinfra", tos: "caution" },
+  { provider: "deepinfra", modelId: "google/gemma-4-26B-A4B-it", displayName: "google/gemma-4-26B-A4B-it", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "deepinfra", tos: "caution" },
+  { provider: "deepinfra", modelId: "nvidia/NVIDIA-Nemotron-3-Super-120B-A12B", displayName: "nvidia/NVIDIA-Nemotron-3-Super-120B-A12B", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "deepinfra", tos: "caution" },
+  { provider: "deepinfra", modelId: "nvidia/Nemotron-3-Nano-Omni-30B-A3B-Reasoning", displayName: "nvidia/Nemotron-3-Nano-Omni-30B-A3B-Reasoning", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "deepinfra", tos: "caution" },
+  { provider: "deepinfra", modelId: "meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8", displayName: "meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "deepinfra", tos: "caution" },
+  { provider: "deepinfra", modelId: "meta-llama/Llama-4-Scout-17B-16E-Instruct", displayName: "meta-llama/Llama-4-Scout-17B-16E-Instruct", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "deepinfra", tos: "caution" },
+  { provider: "deepinfra", modelId: "meta-llama/Llama-3.3-70B-Instruct-Turbo", displayName: "meta-llama/Llama-3.3-70B-Instruct-Turbo", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "deepinfra", tos: "caution" },
+  { provider: "deepinfra", modelId: "NousResearch/Hermes-3-Llama-3.1-405B", displayName: "NousResearch/Hermes-3-Llama-3.1-405B", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "deepinfra", tos: "caution" },
+  { provider: "deepinfra", modelId: "deepseek-ai/DeepSeek-V4-Pro", displayName: "deepseek-ai/DeepSeek-V4-Pro", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "deepinfra", tos: "caution" },
+  { provider: "deepinfra", modelId: "deepseek-ai/DeepSeek-V4-Flash", displayName: "deepseek-ai/DeepSeek-V4-Flash", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "deepinfra", tos: "caution" },
+  { provider: "deepinfra", modelId: "zai-org/GLM-5.1", displayName: "zai-org/GLM-5.1", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "deepinfra", tos: "caution" },
+  { provider: "deepinfra", modelId: "moonshotai/Kimi-K2.6", displayName: "moonshotai/Kimi-K2.6", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "deepinfra", tos: "caution" },
+  { provider: "deepinfra", modelId: "MiniMaxAI/MiniMax-M2.5", displayName: "MiniMaxAI/MiniMax-M2.5", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "deepinfra", tos: "caution" },
+  { provider: "deepinfra", modelId: "Qwen/Qwen3.6-35B-A3B", displayName: "Qwen/Qwen3.6-35B-A3B", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "deepinfra", tos: "caution" },
+  { provider: "deepinfra", modelId: "Qwen/Qwen3.5-397B-A17B", displayName: "Qwen/Qwen3.5-397B-A17B", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "deepinfra", tos: "caution" },
+  { provider: "deepinfra", modelId: "Qwen/Qwen3.5-122B-A10B", displayName: "Qwen/Qwen3.5-122B-A10B", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "deepinfra", tos: "caution" },
+  { provider: "deepinfra", modelId: "XiaomiMiMo/MiMo-V2.5-Pro", displayName: "XiaomiMiMo/MiMo-V2.5-Pro", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "deepinfra", tos: "caution" },
+  { provider: "deepinfra", modelId: "XiaomiMiMo/MiMo-V2.5", displayName: "XiaomiMiMo/MiMo-V2.5", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "deepinfra", tos: "caution" },
+  // evidence: public-page https://api-docs.deepseek.com/quick_start/pricing/ (2026-11-27)
+  // “The corresponding fees will be directly deducted from your topped-up balance or granted balance”
+  // Pricing lists deepseek-flash as the current API ID and does not promise a signup grant.
+  { provider: "deepseek", modelId: "deepseek-v4-pro", displayName: "DeepSeek V4 Pro", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "deepseek", tos: "ok" },
+  { provider: "deepseek", modelId: "deepseek-flash", displayName: "DeepSeek Flash", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "deepseek", tos: "ok" },
+  // evidence: public-page https://docs.volcengine.com/docs/ark/free-inference-quota?lang=zh (2026-11-27)
+  // “免费推理额度，不同模型分别计算，主账号下共享。”
+  { provider: "doubao", modelId: "doubao-seed-2-1-pro-260915", displayName: "Doubao Seed 2.1 Pro", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "doubao", tos: "ambiguous", gates: ["region"] },
+  { provider: "doubao", modelId: "doubao-seed-2-1-lite-260915", displayName: "Doubao Seed 2.1 Lite", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "doubao", tos: "ambiguous", gates: ["region"] },
+  { provider: "doubao", modelId: "doubao-seed-2-1-turbo-260628", displayName: "Doubao Seed 2.1 Turbo", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "doubao", tos: "ambiguous", gates: ["region"] },
   { provider: "duckduckgo-web", modelId: "gpt-5.4-mini", displayName: "GPT-5.4 Mini", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "duckduckgo-web", tos: "avoid" },
   { provider: "duckduckgo-web", modelId: "gpt-5.6-luna", displayName: "GPT-5.6 Luna", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "duckduckgo-web", tos: "avoid" },
   { provider: "duckduckgo-web", modelId: "claude-haiku-4-5", displayName: "Claude Haiku 4.5", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "duckduckgo-web", tos: "avoid" },
   { provider: "duckduckgo-web", modelId: "mistral-small-2603", displayName: "Mistral Small 4", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "duckduckgo-web", tos: "avoid" },
   { provider: "duckduckgo-web", modelId: "tinfoil/gpt-oss-120b", displayName: "gpt-oss 120B", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "duckduckgo-web", tos: "avoid" },
   { provider: "duckduckgo-web", modelId: "tinfoil/gemma4-31b", displayName: "Gemma 4 31B", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "duckduckgo-web", tos: "avoid" },
-  { provider: "fireworks", modelId: "deepseek-v4-flash", displayName: "DeepSeek V4 Flash", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "fireworks", tos: "avoid" },
-  { provider: "fireworks", modelId: "deepseek-v4-pro", displayName: "DeepSeek V4 Pro", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "fireworks", tos: "avoid" },
-  { provider: "fireworks", modelId: "glm-5p1", displayName: "GLM 5.1", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "fireworks", tos: "avoid" },
-  { provider: "fireworks", modelId: "gpt-oss-120b", displayName: "OpenAI gpt-oss-120b", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "fireworks", tos: "avoid" },
-  { provider: "fireworks", modelId: "gpt-oss-20b", displayName: "OpenAI gpt-oss-20b", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "fireworks", tos: "avoid" },
-  { provider: "fireworks", modelId: "kimi-k2p5", displayName: "Kimi K2.5", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "fireworks", tos: "avoid" },
-  { provider: "fireworks", modelId: "kimi-k2p6", displayName: "Kimi K2.6", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "fireworks", tos: "avoid" },
-  { provider: "fireworks", modelId: "minimax-m2p5", displayName: "MiniMax M2.5", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "fireworks", tos: "avoid" },
-  { provider: "fireworks", modelId: "minimax-m2p7", displayName: "MiniMax M2.7", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "fireworks", tos: "avoid" },
-  { provider: "fireworks", modelId: "qwen3p6-plus", displayName: "Qwen3.6 Plus", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "fireworks", tos: "avoid" },
+  // evidence: public-page https://docs.fireworks.ai/faq-new/billing-pricing/how-does-billing-and-credit-usage-work (2026-11-27)
+  // “Add a valid payment method and billing address, then purchase credits.”
+  { provider: "fireworks", modelId: "deepseek-v4-flash", displayName: "DeepSeek V4 Flash", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "fireworks", tos: "avoid" },
+  { provider: "fireworks", modelId: "deepseek-v4-pro", displayName: "DeepSeek V4 Pro", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "fireworks", tos: "avoid" },
+  { provider: "fireworks", modelId: "glm-5p1", displayName: "GLM 5.1", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "fireworks", tos: "avoid" },
+  { provider: "fireworks", modelId: "gpt-oss-120b", displayName: "OpenAI gpt-oss-120b", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "fireworks", tos: "avoid" },
+  { provider: "fireworks", modelId: "gpt-oss-20b", displayName: "OpenAI gpt-oss-20b", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "fireworks", tos: "avoid" },
+  { provider: "fireworks", modelId: "kimi-k2p5", displayName: "Kimi K2.5", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "fireworks", tos: "avoid" },
+  { provider: "fireworks", modelId: "kimi-k2p6", displayName: "Kimi K2.6", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "fireworks", tos: "avoid" },
+  { provider: "fireworks", modelId: "minimax-m2p5", displayName: "MiniMax M2.5", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "fireworks", tos: "avoid" },
+  { provider: "fireworks", modelId: "minimax-m2p7", displayName: "MiniMax M2.7", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "fireworks", tos: "avoid" },
+  { provider: "fireworks", modelId: "qwen3p6-plus", displayName: "Qwen3.6 Plus", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "fireworks", tos: "avoid" },
   { provider: "freemodel-dev", modelId: "gpt-5.5", displayName: "GPT-5.5", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "freemodel-dev", tos: "unknown" },
   { provider: "freemodel-dev", modelId: "gpt-5.4", displayName: "GPT-5.4", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "freemodel-dev", tos: "unknown" },
   { provider: "freemodel-dev", modelId: "gpt-5.4-mini", displayName: "GPT-5.4 Mini", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "freemodel-dev", tos: "unknown" },
@@ -224,10 +256,11 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "gemini", modelId: "gemini-2.5-flash-lite", displayName: "Gemini 2.5 Flash-Lite", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "gemini-free", tos: "caution" },
   { provider: "gemini", modelId: "gemini-3-flash-preview", displayName: "Gemini 3 Flash Preview", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "gemini-free", tos: "caution" },
   { provider: "gemini", modelId: "gemini-3.1-flash-lite", displayName: "Gemini 3.1 Flash-Lite", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "gemini-free", tos: "caution" },
-  { provider: "glm-cn", modelId: "glm-4-flash", displayName: "GLM-4-Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "zhipu-flash-free", tos: "ok" },
-  { provider: "glm-cn", modelId: "glm-4.5-flash", displayName: "GLM-4.5-Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "zhipu-flash-free", tos: "ok" },
-  { provider: "glm-cn", modelId: "glm-4.7-flash", displayName: "GLM-4.7-Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "zhipu-flash-free", tos: "ok" },
-  { provider: "glm-cn", modelId: "glm-signup-bonus", displayName: "Z.AI — 20M signup bonus", monthlyTokens: 0, creditTokens: 20000000, freeType: "one-time-initial", poolKey: "zhipu-signup", tos: "ok" },
+  // evidence: public-page https://docs.bigmodel.cn/cn/coding-plan/overview.md (2026-11-27)
+  // “所有套餐均支持 **GLM-5.4**、GLM-5.3、GLM-5.3-Flash。”
+  // Free Flash pricing applies to the standard API. Reconcile those routes under bigmodel in W12.
+  { provider: "glm-cn", modelId: "glm-4-flash", displayName: "GLM-4-Flash", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "glm-cn", tos: "ok" },
+  { provider: "glm-cn", modelId: "glm-4.7-flash", displayName: "GLM-4.7-Flash", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "glm-cn", tos: "ok" },
   // evidence: public-page https://console.groq.com/docs/rate-limits.md (2026-11-23) — "| openai/gpt-oss-120b | 30 |
   // 1K | 8K | 200K |" … "| qwen/qwen3.8-27b | 30 | 1K | 8K | 200K |": 200K TPD per model for the four live models
   // below. 200K × 30 = 6M per model; the cap is per model, so each row counts on its own (poolKey null).
@@ -276,14 +309,17 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "huggingface", modelId: "google/gemma-2-9b-it", displayName: "Gemma 2 9B", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "huggingface", tos: "caution" },
   { provider: "huggingface", modelId: "Qwen/Qwen2.5-7B-Instruct", displayName: "Qwen 2.5 7B", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "huggingface", tos: "caution" },
   { provider: "huggingface", modelId: "deepseek-ai/DeepSeek-V3", displayName: "DeepSeek V3", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "huggingface", tos: "caution" },
-  { provider: "hyperbolic", modelId: "Qwen/QwQ-32B", displayName: "QwQ 32B", monthlyTokens: 0, creditTokens: 5000000, freeType: "one-time-initial", poolKey: "hyperbolic", tos: "ok" },
-  { provider: "hyperbolic", modelId: "deepseek-ai/DeepSeek-R1", displayName: "DeepSeek R1", monthlyTokens: 0, creditTokens: 5000000, freeType: "one-time-initial", poolKey: "hyperbolic", tos: "ok" },
-  { provider: "hyperbolic", modelId: "deepseek-ai/DeepSeek-V3", displayName: "DeepSeek V3", monthlyTokens: 0, creditTokens: 5000000, freeType: "one-time-initial", poolKey: "hyperbolic", tos: "ok" },
-  { provider: "hyperbolic", modelId: "meta-llama/Llama-3.3-70B-Instruct", displayName: "Llama 3.3 70B", monthlyTokens: 0, creditTokens: 5000000, freeType: "one-time-initial", poolKey: "hyperbolic", tos: "ok" },
-  { provider: "hyperbolic", modelId: "meta-llama/Llama-3.2-3B-Instruct", displayName: "Llama 3.2 3B", monthlyTokens: 0, creditTokens: 5000000, freeType: "one-time-initial", poolKey: "hyperbolic", tos: "ok" },
-  { provider: "hyperbolic", modelId: "Qwen/Qwen2.5-72B-Instruct", displayName: "Qwen 2.5 72B", monthlyTokens: 0, creditTokens: 5000000, freeType: "one-time-initial", poolKey: "hyperbolic", tos: "ok" },
-  { provider: "hyperbolic", modelId: "Qwen/Qwen2.5-Coder-32B-Instruct", displayName: "Qwen 2.5 Coder 32B", monthlyTokens: 0, creditTokens: 5000000, freeType: "one-time-initial", poolKey: "hyperbolic", tos: "ok" },
-  { provider: "hyperbolic", modelId: "NousResearch/Hermes-3-Llama-3.1-70B", displayName: "Hermes 3 70B", monthlyTokens: 0, creditTokens: 5000000, freeType: "one-time-initial", poolKey: "hyperbolic", tos: "ok" },
+  // evidence: public-page https://www.hyperbolic.ai/docs/inference/overview (2026-11-27)
+  // “Personal accounts on the Free Tier can’t use inference. To upgrade, make a one-time deposit of $5 or more.”
+  // The phone-verification credit is usable only after upgrading a personal account to Pro.
+  { provider: "hyperbolic", modelId: "Qwen/QwQ-32B", displayName: "QwQ 32B", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "hyperbolic", tos: "ok" },
+  { provider: "hyperbolic", modelId: "deepseek-ai/DeepSeek-R1", displayName: "DeepSeek R1", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "hyperbolic", tos: "ok" },
+  { provider: "hyperbolic", modelId: "deepseek-ai/DeepSeek-V3", displayName: "DeepSeek V3", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "hyperbolic", tos: "ok" },
+  { provider: "hyperbolic", modelId: "meta-llama/Llama-3.3-70B-Instruct", displayName: "Llama 3.3 70B", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "hyperbolic", tos: "ok" },
+  { provider: "hyperbolic", modelId: "meta-llama/Llama-3.2-3B-Instruct", displayName: "Llama 3.2 3B", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "hyperbolic", tos: "ok" },
+  { provider: "hyperbolic", modelId: "Qwen/Qwen2.5-72B-Instruct", displayName: "Qwen 2.5 72B", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "hyperbolic", tos: "ok" },
+  { provider: "hyperbolic", modelId: "Qwen/Qwen2.5-Coder-32B-Instruct", displayName: "Qwen 2.5 Coder 32B", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "hyperbolic", tos: "ok" },
+  { provider: "hyperbolic", modelId: "NousResearch/Hermes-3-Llama-3.1-70B", displayName: "Hermes 3 70B", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "hyperbolic", tos: "ok" },
   { provider: "iflytek", modelId: "generalv3.5", displayName: "General V3.5", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "iflytek", tos: "avoid" },
   { provider: "inference-net", modelId: "meta-llama/Llama-3.3-70B-Instruct", displayName: "meta-llama/Llama-3.3-70B-Instruct", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-monthly", poolKey: "inference-net", tos: "caution" },
   { provider: "inference-net", modelId: "deepseek-ai/DeepSeek-R1", displayName: "deepseek-ai/DeepSeek-R1", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-monthly", poolKey: "inference-net", tos: "caution" },
@@ -322,7 +358,9 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "llm7", modelId: "gpt-4.1-nano-2025-04-14", displayName: "GPT-4.1 nano (LLM7)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "llm7-free", tos: "caution" },
   { provider: "llm7", modelId: "deepseek-r1-0528", displayName: "DeepSeek R1 (LLM7)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "llm7-free", tos: "caution" },
   { provider: "llm7", modelId: "qwen2.5-coder-32b-instruct", displayName: "Qwen2.5 Coder 32B (LLM7)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "llm7-free", tos: "caution" },
-  { provider: "longcat", modelId: "LongCat-2.0", displayName: "LongCat-2.0", monthlyTokens: 0, creditTokens: 10000000, freeType: "one-time-initial", poolKey: "longcat-free", tos: "caution" },
+  // evidence: public-page https://longcat.chat/platform/docs/change-log (2026-11-27)
+  // “API Pay-As-You-Go : Top up your balance and get charged based on actual Token consumption.”
+  { provider: "longcat", modelId: "LongCat-2.0", displayName: "LongCat-2.0", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "longcat-free", tos: "caution" },
   // evidence: public-page https://docs.mistral.ai/admin/billing-usage/usage-limits (2026-11-23) — "Free mode
   // includes a monthly usage budget for trying Vibe and Studio. It doesn't include API access. Creating API keys
   // and using the API require billing activation and pay-as-you-go." Retired on 2026-11-23 (owner decision
@@ -350,20 +388,23 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "muse-spark-web", modelId: "muse-spark", displayName: "Muse Spark", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "muse-spark-web", tos: "avoid" },
   { provider: "muse-spark-web", modelId: "muse-spark-thinking", displayName: "Muse Spark Thinking", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "muse-spark-web", tos: "avoid" },
   { provider: "muse-spark-web", modelId: "muse-spark-contemplating", displayName: "Muse Spark Contemplating", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "muse-spark-web", tos: "avoid" },
-  // evidence: public-page https://docs.tokenfactory.nebius.com/other-capabilities/billing-new.md (2026-11-23) —
-  // "Setting up a billing account requires a bank card." ⇒ gates: ["card"]. The page does not restate the signup
-  // credit (only "A promo code provides free Nebius Token Factory credits"), so the 1M stays as last curated.
-  { provider: "nebius", modelId: "meta-llama/Llama-3.3-70B-Instruct", displayName: "Llama 3.3 70B Instruct", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "nebius", tos: "caution", gates: ["card"] },
+  // evidence: public-page https://docs.tokenfactory.nebius.com/other-capabilities/billing-new.md (2026-11-27)
+  // “Setting up a billing account requires a bank card.”
+  { provider: "nebius", modelId: "meta-llama/Llama-3.3-70B-Instruct", displayName: "Llama 3.3 70B Instruct", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "nebius", tos: "caution" },
   { provider: "nlpcloud", modelId: "llama-3-8b-instruct", displayName: "Llama 3 8B", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-monthly", poolKey: "nlpcloud", tos: "avoid" },
   // evidence: public-page https://portal.nousresearch.com/ (2026-10-15): Free models only,
   // but no named Hermes-4 coverage; omit those unverified rows until evidence establishes access.
-  { provider: "novita", modelId: "ai-ai/llama-3.1-8b-instruct", displayName: "Llama 3.1 8B", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: "novita", tos: "caution" },
-  { provider: "nscale", modelId: "moonshotai/Kimi-K2.5", displayName: "moonshotai/Kimi-K2.5", monthlyTokens: 0, creditTokens: 5000000, freeType: "one-time-initial", poolKey: "nscale", tos: "caution" },
-  { provider: "nscale", modelId: "Qwen/Qwen3-235B-A22B-Instruct-2507", displayName: "Qwen/Qwen3-235B-A22B-Instruct-2507", monthlyTokens: 0, creditTokens: 5000000, freeType: "one-time-initial", poolKey: "nscale", tos: "caution" },
-  { provider: "nscale", modelId: "openai/gpt-oss-120b", displayName: "openai/gpt-oss-120b", monthlyTokens: 0, creditTokens: 5000000, freeType: "one-time-initial", poolKey: "nscale", tos: "caution" },
-  { provider: "nscale", modelId: "openai/gpt-oss-20b", displayName: "openai/gpt-oss-20b", monthlyTokens: 0, creditTokens: 5000000, freeType: "one-time-initial", poolKey: "nscale", tos: "caution" },
-  { provider: "nscale", modelId: "meta-llama/Llama-4-Scout-17B-16E-Instruct", displayName: "meta-llama/Llama-4-Scout-17B-16E-Instruct", monthlyTokens: 0, creditTokens: 5000000, freeType: "one-time-initial", poolKey: "nscale", tos: "caution" },
-  { provider: "nscale", modelId: "meta-llama/Llama-3.3-70B-Instruct", displayName: "meta-llama/Llama-3.3-70B-Instruct", monthlyTokens: 0, creditTokens: 5000000, freeType: "one-time-initial", poolKey: "nscale", tos: "caution" },
+  // evidence: public-page https://novita.ai/referral (2026-11-27)
+  // “Give $10, Earn $10 In LLM API credits”
+  // The referral credit is in USD; the former Llama model ID is absent from the public model list.
+  // evidence: public-page https://docs.nscale.com/docs/manage/credit.md (2026-11-27)
+  // “To use the Nscale services, you'll need to purchase credits.”
+  { provider: "nscale", modelId: "moonshotai/Kimi-K2.5", displayName: "moonshotai/Kimi-K2.5", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "nscale", tos: "caution" },
+  { provider: "nscale", modelId: "Qwen/Qwen3-235B-A22B-Instruct-2507", displayName: "Qwen/Qwen3-235B-A22B-Instruct-2507", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "nscale", tos: "caution" },
+  { provider: "nscale", modelId: "openai/gpt-oss-120b", displayName: "openai/gpt-oss-120b", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "nscale", tos: "caution" },
+  { provider: "nscale", modelId: "openai/gpt-oss-20b", displayName: "openai/gpt-oss-20b", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "nscale", tos: "caution" },
+  { provider: "nscale", modelId: "meta-llama/Llama-4-Scout-17B-16E-Instruct", displayName: "meta-llama/Llama-4-Scout-17B-16E-Instruct", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "nscale", tos: "caution" },
+  { provider: "nscale", modelId: "meta-llama/Llama-3.3-70B-Instruct", displayName: "meta-llama/Llama-3.3-70B-Instruct", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "nscale", tos: "caution" },
   // evidence: public-page 2026-10-30 https://docs.api.nvidia.com/nim/docs/product — free API endpoints for Developer Program prototyping.
   // https://build.nvidia.com/search publishes request-rate limits, not a token/credit allowance; model pages advertise free endpoints. Requires an API key; trial-use restrictions apply (#18499).
   { provider: "nvidia", modelId: "google/gemma-4-31b-it", displayName: "Gemma 4 31B", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "nvidia", tos: "caution" },
@@ -402,12 +443,20 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // https://opencode.ai/v2/docs/console/models/#endpoints
   // Public zero prices do not grant generic proxy eligibility. Keep the provider
   // available for manual/paid use, but do not count these offers as free access.
-  // evidence: public-page https://openrouter.ai/docs/api-reference/limits.md (2026-11-23) — free `:free` variants:
-  // "| Less than 10 | 20 | 50 |" requests/day ⇒ 50 × 800 × 30 = 1.2M, one pool. api-public
-  // https://openrouter.ai/api/v1/models (2026-11-23) lists google/gemma-4-31b-it:free at price 0; auto,
-  // stealth/ox-alpha and liquid/lfm-2.5-2.6b:free are gone ⇒ discontinued. The $10 lifetime top-up boost lives in
-  // FREE_TIER_BOOSTS["openrouter-free"].
+  // evidence: public-page https://openrouter.ai/docs/api_reference/limits.md (2026-11-27):
+  // "| Less than 10 | 20 | 50 |" ⇒ 50 requests/day × 800 × 30 = 1.2M per account, shared by all :free variants.
+  // api-public https://openrouter.ai/api/v1/models lists the :free chat IDs below with "pricing":{"prompt":"0","completion":"0"}.
+  // The optional top-up tier is tracked in FREE_TIER_BOOSTS["openrouter-free"].
   { provider: "openrouter", modelId: "google/gemma-4-31b-it:free", displayName: "Gemma 4 31B (free)", monthlyTokens: 1200000, creditTokens: 0, freeType: "recurring-daily", poolKey: "openrouter-free", tos: "caution" },
+  { provider: "openrouter", modelId: "baidu/ernie-5.5-flash-preview:free", displayName: "Baidu: ERNIE-5.5-Flash-Preview (free)", monthlyTokens: 1200000, creditTokens: 0, freeType: "recurring-daily", poolKey: "openrouter-free", tos: "caution" },
+  { provider: "openrouter", modelId: "google/gemma-4-26b-a4b-it:free", displayName: "Google: Gemma 4 26B A4B (free)", monthlyTokens: 1200000, creditTokens: 0, freeType: "recurring-daily", poolKey: "openrouter-free", tos: "caution" },
+  { provider: "openrouter", modelId: "liquid/lfm-3-1.7b:free", displayName: "LiquidAI: LFM3-1.7B (free)", monthlyTokens: 1200000, creditTokens: 0, freeType: "recurring-daily", poolKey: "openrouter-free", tos: "caution" },
+  { provider: "openrouter", modelId: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", displayName: "NVIDIA: Nemotron 3 Nano Omni (free)", monthlyTokens: 1200000, creditTokens: 0, freeType: "recurring-daily", poolKey: "openrouter-free", tos: "caution" },
+  { provider: "openrouter", modelId: "nvidia/nemotron-3-ultra-550b-a55b:free", displayName: "NVIDIA: Nemotron 3 Ultra (free)", monthlyTokens: 1200000, creditTokens: 0, freeType: "recurring-daily", poolKey: "openrouter-free", tos: "caution" },
+  { provider: "openrouter", modelId: "nvidia/nemotron-3.5-lightning:free", displayName: "NVIDIA: Nemotron 3.5 Lightning (free)", monthlyTokens: 1200000, creditTokens: 0, freeType: "recurring-daily", poolKey: "openrouter-free", tos: "caution" },
+  { provider: "openrouter", modelId: "nvidia/nemotron-3.5-super-vl:free", displayName: "NVIDIA: Nemotron 3.5 Super VL (free)", monthlyTokens: 1200000, creditTokens: 0, freeType: "recurring-daily", poolKey: "openrouter-free", tos: "caution" },
+  { provider: "openrouter", modelId: "particle-ai/particle-1:free", displayName: "Particle AI: Particle-1 (free)", monthlyTokens: 1200000, creditTokens: 0, freeType: "recurring-daily", poolKey: "openrouter-free", tos: "caution" },
+  { provider: "openrouter", modelId: "recursive/flint-v1.0:free", displayName: "Recursive: Flint (free)", monthlyTokens: 1200000, creditTokens: 0, freeType: "recurring-daily", poolKey: "openrouter-free", tos: "caution" },
   { provider: "openrouter", modelId: "auto", displayName: "Auto (Best Available)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "openrouter-free", tos: "caution" },
   { provider: "openrouter", modelId: "stealth/ox-alpha", displayName: "Stealth Ox Alpha (free)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "openrouter-free", tos: "caution" },
   { provider: "openrouter", modelId: "liquid/lfm-2.5-2.6b:free", displayName: "LiquidAI: LFM2.5-2.6B (free)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "openrouter-free", tos: "caution" },
@@ -448,15 +497,11 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "publicai", modelId: "swiss-ai/apertus-70b-instruct", displayName: "swiss-ai/apertus-70b-instruct", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "publicai", tos: "caution" },
   { provider: "publicai", modelId: "aisingapore/Qwen-SEA-LION-v4-32B-IT", displayName: "aisingapore/Qwen-SEA-LION-v4-32B-IT", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "publicai", tos: "caution" },
   { provider: "publicai", modelId: "allenai/Olmo-3-32B-Think", displayName: "allenai/Olmo-3-32B-Think", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "publicai", tos: "caution" },
-  { provider: "qoder", modelId: "qwen3.8-max-preview", displayName: "Qwen3.8-Max-Preview", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "qoder", tos: "caution" },
-  { provider: "qoder", modelId: "qwen3.7-max", displayName: "Qwen3.7-Max", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "qoder", tos: "caution" },
-  { provider: "qoder", modelId: "qwen3.7-plus", displayName: "Qwen3.7-Plus", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "qoder", tos: "caution" },
-  { provider: "qoder", modelId: "kimi-k3", displayName: "Kimi-K3", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "qoder", tos: "caution" },
-  { provider: "qoder", modelId: "kimi-k2.7-code", displayName: "Kimi-K2.7-Code", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "qoder", tos: "caution" },
-  { provider: "qoder", modelId: "glm-5.2", displayName: "GLM-5.2", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "qoder", tos: "caution" },
-  { provider: "qoder", modelId: "deepseek-v4-pro", displayName: "DeepSeek-V4-Pro", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "qoder", tos: "caution" },
-  { provider: "qoder", modelId: "deepseek-v4-flash", displayName: "DeepSeek-V4-Flash", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "qoder", tos: "caution" },
-  { provider: "qoder", modelId: "minimax-m3", displayName: "MiniMax-M3", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "qoder", tos: "caution" },
+  // evidence: public-page https://docs.qoder.com/account/pricing.md (2026-11-27)
+  // “Eligible new users can receive a free 14-day Pro Trial with 300 Credits.”
+  // The trial is for the Qoder client. Only the registered ID confirmed by the current model selector is kept.
+  // https://docs.qoder.com/qoder/model-selector.md
+  { provider: "qoder", modelId: "deepseek-v4-pro", displayName: "DeepSeek-V4-Pro", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "qoder", tos: "caution", gates: ["new-accounts-only"] },
   { provider: "reka", modelId: "reka-flash-3", displayName: "Reka Flash 3", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-monthly", poolKey: "reka", tos: "caution" },
   { provider: "reka", modelId: "reka-edge-2603", displayName: "Reka Edge 2603", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-monthly", poolKey: "reka", tos: "caution" },
   // evidence: public-page https://docs.sambanova.ai/docs/en/models/rate-limits (2026-11-23) — "Free Tier : Applied
@@ -471,12 +516,13 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "sambanova", modelId: "gpt-oss-120b", displayName: "gpt-oss-120b", monthlyTokens: 480000, creditTokens: 0, freeType: "recurring-daily", poolKey: "sambanova", tos: "caution" },
   { provider: "sambanova", modelId: "DeepSeek-V3.1", displayName: "DeepSeek-V3.1", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "sambanova", tos: "caution" },
   { provider: "sambanova", modelId: "gemma-4-31B-it", displayName: "gemma-4-31B-it", monthlyTokens: 480000, creditTokens: 0, freeType: "recurring-daily", poolKey: "sambanova", tos: "caution" },
-  { provider: "scaleway", modelId: "qwen3-235b-a22b-instruct-2507", displayName: "Qwen3 235B A22B (1M free tok 🆓)", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "scaleway", tos: "ok" },
-  { provider: "scaleway", modelId: "llama-3.1-70b-instruct", displayName: "Llama 3.1 70B (🆓 EU)", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "scaleway", tos: "ok" },
-  { provider: "scaleway", modelId: "llama-3.1-8b-instruct", displayName: "Llama 3.1 8B (🆓 EU)", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "scaleway", tos: "ok" },
-  { provider: "scaleway", modelId: "mistral-small-3.2-24b-instruct-2506", displayName: "Mistral Small 3.2 (🆓 EU)", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "scaleway", tos: "ok" },
-  { provider: "scaleway", modelId: "deepseek-v3-0324", displayName: "DeepSeek V3 (🆓 EU)", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "scaleway", tos: "ok" },
-  { provider: "scaleway", modelId: "gpt-oss-120b", displayName: "GPT-OSS 120B (🆓 EU)", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "scaleway", tos: "ok" },
+  // evidence: public-page https://www.scaleway.com/en/generative-apis-signup/ (2026-11-27)
+  // “Every new customer gets 1,000,000 free tokens—start paying only from the 1,000,001st token.”
+  // A payment method (card or SEPA) is required; the allowance is shared and usage above it is billed.
+  // https://www.scaleway.com/en/docs/billing/how-to/add-payment-method/
+  { provider: "scaleway", modelId: "qwen3-235b-a22b-instruct-2507", displayName: "Qwen3 235B A22B", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "scaleway", tos: "ok", gates: ["card"] },
+  { provider: "scaleway", modelId: "mistral-small-3.2-24b-instruct-2506", displayName: "Mistral Small 3.2", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "scaleway", tos: "ok", gates: ["card"] },
+  { provider: "scaleway", modelId: "gpt-oss-120b", displayName: "GPT-OSS 120B", monthlyTokens: 0, creditTokens: 1000000, freeType: "one-time-initial", poolKey: "scaleway", tos: "ok", gates: ["card"] },
   { provider: "sensenova", modelId: "sensechat", displayName: "SenseChat", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "sensenova", tos: "caution" },
   // #17028: Do not pre-label SiliconFlow paid flagship models as free. Evaluate only explicit
   // live provider evidence; a one-time signup credit does not mean a model is free.
@@ -511,26 +557,26 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // 2026-11-25 (#19385): uncloseai closed its public beta; upstream HTTP 401 "The public beta is
   // closed for now. This endpoint needs an API key, and key registration is closed".
   { provider: "uncloseai", modelId: "turboderp/Qwen3.8-27B-exl3", displayName: "Qwen3.8 27B exl3 (UncloseAI)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: null, tos: "caution" },
-  // evidence: public-page https://cloud.google.com/free/docs/free-cloud-features (2026-11-23) — "The Free Trial gets
-  // you a $300 Welcome credit to spend over 90 days" · "During the sign up, you must provide a credit card or other
-  // payment method that is valid for the period of the Free Trial." ⇒ gates: ["card"]: the credit stays listed but
-  // never counts in the first-month figure.
-  { provider: "vertex", modelId: "gemini-3.1-pro-preview", displayName: "Gemini 3.1 Pro Preview (Vertex)", monthlyTokens: 0, creditTokens: 300000000, freeType: "one-time-initial", poolKey: "vertex", tos: "caution", gates: ["card"] },
-  { provider: "vertex", modelId: "gemini-3.1-flash-lite", displayName: "Gemini 3.1 Flash Lite (Vertex)", monthlyTokens: 0, creditTokens: 300000000, freeType: "one-time-initial", poolKey: "vertex", tos: "caution", gates: ["card"] },
-  { provider: "vertex", modelId: "gemini-3-flash-preview", displayName: "Gemini 3 Flash Preview (Vertex)", monthlyTokens: 0, creditTokens: 300000000, freeType: "one-time-initial", poolKey: "vertex", tos: "caution", gates: ["card"] },
-  { provider: "vertex", modelId: "gemini-3.7-flash", displayName: "Gemini 3.7 Flash (Vertex)", monthlyTokens: 0, creditTokens: 300000000, freeType: "one-time-initial", poolKey: "vertex", tos: "caution", gates: ["card"] },
-  { provider: "vertex", modelId: "gemini-3.6-flash", displayName: "Gemini 3.6 Flash (Vertex)", monthlyTokens: 0, creditTokens: 300000000, freeType: "one-time-initial", poolKey: "vertex", tos: "caution", gates: ["card"] },
-  { provider: "vertex", modelId: "gemini-3.5-flash", displayName: "Gemini 3.5 Flash (Vertex)", monthlyTokens: 0, creditTokens: 300000000, freeType: "one-time-initial", poolKey: "vertex", tos: "caution", gates: ["card"] },
-  { provider: "vertex", modelId: "gemini-3.5-flash-lite", displayName: "Gemini 3.5 Flash-Lite (Vertex)", monthlyTokens: 0, creditTokens: 300000000, freeType: "one-time-initial", poolKey: "vertex", tos: "caution", gates: ["card"] },
-  { provider: "vertex", modelId: "gemini-2.5-pro", displayName: "Gemini 2.5 Pro (Vertex)", monthlyTokens: 0, creditTokens: 300000000, freeType: "one-time-initial", poolKey: "vertex", tos: "caution", gates: ["card"] },
-  { provider: "vertex", modelId: "gemini-2.5-flash", displayName: "Gemini 2.5 Flash (Vertex)", monthlyTokens: 0, creditTokens: 300000000, freeType: "one-time-initial", poolKey: "vertex", tos: "caution", gates: ["card"] },
-  { provider: "vertex", modelId: "gemini-2.5-flash-lite", displayName: "Gemini 2.5 Flash-Lite (Vertex)", monthlyTokens: 0, creditTokens: 300000000, freeType: "one-time-initial", poolKey: "vertex", tos: "caution", gates: ["card"] },
-  { provider: "vertex", modelId: "deepseek-ai/deepseek-v3.2-maas", displayName: "DeepSeek V3.2 (Vertex MaaS)", monthlyTokens: 0, creditTokens: 300000000, freeType: "one-time-initial", poolKey: "vertex", tos: "caution", gates: ["card"] },
-  { provider: "vertex", modelId: "deepseek-ai/deepseek-v3.1-maas", displayName: "DeepSeek V3.1 (Vertex MaaS)", monthlyTokens: 0, creditTokens: 300000000, freeType: "one-time-initial", poolKey: "vertex", tos: "caution", gates: ["card"] },
-  { provider: "vertex", modelId: "qwen/qwen3-next-80b-a3b-instruct-maas", displayName: "Qwen3 Next 80B Instruct (Vertex MaaS)", monthlyTokens: 0, creditTokens: 300000000, freeType: "one-time-initial", poolKey: "vertex", tos: "caution", gates: ["card"] },
-  { provider: "vertex", modelId: "zai-org/glm-5-maas", displayName: "GLM 5 (Vertex MaaS)", monthlyTokens: 0, creditTokens: 300000000, freeType: "one-time-initial", poolKey: "vertex", tos: "caution", gates: ["card"] },
-  { provider: "vertex", modelId: "claude-opus-4-7", displayName: "Claude Opus 4.7 (Vertex)", monthlyTokens: 0, creditTokens: 300000000, freeType: "one-time-initial", poolKey: "vertex", tos: "caution", gates: ["card"] },
-  { provider: "vertex", modelId: "claude-sonnet-4-6", displayName: "Claude Sonnet 4.6 (Vertex)", monthlyTokens: 0, creditTokens: 300000000, freeType: "one-time-initial", poolKey: "vertex", tos: "caution", gates: ["card"] },
+  // evidence: public-page https://cloud.google.com/vertex-ai/generative-ai/docs/start/express-mode/overview (2026-11-27)
+  // “You don't need to provide billing information to sign up in the free tier.”
+  // The separate Google Cloud $300 trial excludes Vertex for new signups or upgrades since 2026-11-16.
+  // https://docs.cloud.google.com/free/docs/free-cloud-features#during
+  { provider: "vertex", modelId: "gemini-3.1-pro-preview", displayName: "Gemini 3.1 Pro Preview (Vertex)", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "vertex", tos: "caution", gates: ["new-accounts-only"] },
+  { provider: "vertex", modelId: "gemini-3.1-flash-lite", displayName: "Gemini 3.1 Flash Lite (Vertex)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "vertex", tos: "caution" },
+  { provider: "vertex", modelId: "gemini-3-flash-preview", displayName: "Gemini 3 Flash Preview (Vertex)", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "vertex", tos: "caution", gates: ["new-accounts-only"] },
+  { provider: "vertex", modelId: "gemini-3.7-flash", displayName: "Gemini 3.7 Flash (Vertex)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "vertex", tos: "caution" },
+  { provider: "vertex", modelId: "gemini-3.6-flash", displayName: "Gemini 3.6 Flash (Vertex)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "vertex", tos: "caution" },
+  { provider: "vertex", modelId: "gemini-3.5-flash", displayName: "Gemini 3.5 Flash (Vertex)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "vertex", tos: "caution" },
+  { provider: "vertex", modelId: "gemini-3.5-flash-lite", displayName: "Gemini 3.5 Flash-Lite (Vertex)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "vertex", tos: "caution" },
+  { provider: "vertex", modelId: "gemini-2.5-pro", displayName: "Gemini 2.5 Pro (Vertex)", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "vertex", tos: "caution", gates: ["new-accounts-only"] },
+  { provider: "vertex", modelId: "gemini-2.5-flash", displayName: "Gemini 2.5 Flash (Vertex)", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "vertex", tos: "caution", gates: ["new-accounts-only"] },
+  { provider: "vertex", modelId: "gemini-2.5-flash-lite", displayName: "Gemini 2.5 Flash-Lite (Vertex)", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "vertex", tos: "caution", gates: ["new-accounts-only"] },
+  { provider: "vertex", modelId: "deepseek-ai/deepseek-v3.2-maas", displayName: "DeepSeek V3.2 (Vertex MaaS)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "vertex", tos: "caution" },
+  { provider: "vertex", modelId: "deepseek-ai/deepseek-v3.1-maas", displayName: "DeepSeek V3.1 (Vertex MaaS)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "vertex", tos: "caution" },
+  { provider: "vertex", modelId: "qwen/qwen3-next-80b-a3b-instruct-maas", displayName: "Qwen3 Next 80B Instruct (Vertex MaaS)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "vertex", tos: "caution" },
+  { provider: "vertex", modelId: "zai-org/glm-5-maas", displayName: "GLM 5 (Vertex MaaS)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "vertex", tos: "caution" },
+  { provider: "vertex", modelId: "claude-opus-4-7", displayName: "Claude Opus 4.7 (Vertex)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "vertex", tos: "caution" },
+  { provider: "vertex", modelId: "claude-sonnet-4-6", displayName: "Claude Sonnet 4.6 (Vertex)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "vertex", tos: "caution" },
   // evidence: public-page https://docs.requesty.ai/features/free-models.md (2026-11-27)
   // New organizations share 200 requests/day across free models; 200 × 800 × 30 = 4,800,000.
   // https://router.requesty.ai/v1/models lists these five at zero price and reports
@@ -583,17 +629,18 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "ainative", modelId: "llama3.1-8b-cerebras", displayName: "Llama 3.1 8B (Cerebras)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "ainative-free", tos: "caution" },
   // 2026-10-28: docs.ainative.studio/docs/api/models/ retires nous-coder; R1 requires Enterprise.
   { provider: "ainative", modelId: "gemini-flash", displayName: "Gemini Flash", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "ainative-free", tos: "caution" },
-  // evidence: api-public https://api.aionlabs.ai/v1/models (2026-11-23) — aion-labs/aion-2.5 is no longer listed
-  // ⇒ discontinued.
-  // gates: ["card"] — public-page https://www.aionlabs.ai/docs/rate-limits/ (2026-11-23): "Free-tier API keys are
-  // activated by verifying a payment card on the Billing page of your dashboard. The card is verified through Stripe
-  // and never charged; one card can activate one free account." The free limit stays published as "Daily Token
-  // Limit Free 20,000"; the rows stay uncapped (0) as curated.
-  { provider: "aion", modelId: "aion-labs/aion-3.0", displayName: "Aion 3.0", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "aion-free", tos: "ok", gates: ["card"] },
-  { provider: "aion", modelId: "aion-labs/aion-3.0-mini", displayName: "Aion 3.0 Mini", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "aion-free", tos: "ok", gates: ["card"] },
+  // evidence: public-page https://www.aionlabs.ai/docs/rate-limits/ (2026-11-27)
+  // Daily Token Limit, Free tier: "20,000". 20,000 × 30 = 600,000, shared across API models.
+  // "Free-tier API keys are activated by verifying a payment card on the Billing page of your dashboard."
+  // https://api.aionlabs.ai/terms/ §6: "We do not use your Input or Output to train models and we do not sell them."
+  // https://api.aionlabs.ai/v1/models lists the six live IDs. Aion 2.5 remains discontinued.
+  { provider: "aion", modelId: "aion-labs/aion-3.0", displayName: "Aion 3.0", monthlyTokens: 600_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "aion-free", tos: "ok", gates: ["card"], trainsOnPrompts: false },
+  { provider: "aion", modelId: "aion-labs/aion-3.0-mini", displayName: "Aion 3.0 Mini", monthlyTokens: 600_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "aion-free", tos: "ok", gates: ["card"], trainsOnPrompts: false },
   { provider: "aion", modelId: "aion-labs/aion-2.5", displayName: "Aion 2.5", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "aion-free", tos: "ok" },
-  { provider: "aion", modelId: "aion-labs/aion-2.0", displayName: "Aion 2.0", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "aion-free", tos: "ok", gates: ["card"] },
-  { provider: "aion", modelId: "aion-labs/aion-rp-llama-3.1-8b", displayName: "Aion RP Llama 3.1 8B", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "aion-free", tos: "ok", gates: ["card"] },
+  { provider: "aion", modelId: "aion-labs/aion-2.0", displayName: "Aion 2.0", monthlyTokens: 600_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "aion-free", tos: "ok", gates: ["card"], trainsOnPrompts: false },
+  { provider: "aion", modelId: "aion-labs/aion-rp-llama-3.1-8b", displayName: "Aion RP Llama 3.1 8B", monthlyTokens: 600_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "aion-free", tos: "ok", gates: ["card"], trainsOnPrompts: false },
+  { provider: "aion", modelId: "aion-labs/aion-3.5", displayName: "Aion 3.5", monthlyTokens: 600_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "aion-free", tos: "ok", gates: ["card"], trainsOnPrompts: false },
+  { provider: "aion", modelId: "aion-labs/aion-3.5-mini", displayName: "Aion 3.5 Mini", monthlyTokens: 600_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "aion-free", tos: "ok", gates: ["card"], trainsOnPrompts: false },
   { provider: "sealion", modelId: "aisingapore/Llama-SEA-LION-v3.5-70B-R", displayName: "Llama SEA-LION v3.5 70B R", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "sealion-free", tos: "ok" },
   { provider: "sealion", modelId: "aisingapore/Llama-SEA-LION-v3-70B-IT", displayName: "Llama SEA-LION v3 70B IT", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "sealion-free", tos: "ok" },
   { provider: "sealion", modelId: "aisingapore/Gemma-SEA-LION-v4-27B-IT", displayName: "Gemma SEA-LION v4 27B IT", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "sealion-free", tos: "ok" },
@@ -618,29 +665,24 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "routeway", modelId: "laguna-m.1:free", displayName: "Laguna M.1 (free)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "routeway-free", tos: "caution" },
   { provider: "routeway", modelId: "laguna-xs.2:free", displayName: "Laguna XS.2 (free)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "routeway-free", tos: "caution" },
   { provider: "routeway", modelId: "llama-3.2-3b-instruct:free", displayName: "Llama 3.2 3B Instruct (free)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "routeway-free", tos: "caution" },
-  // evidence: api-public https://router.bynara.id/api/plans (2026-11-23) — plan "free": "Start free, forever.",
-  // "token_cap_daily":7000000 … "models":[] — the free plan lists no model; https://router.bynara.id/v1/models has
-  // every model with "payg_enabled": true. Retired on 2026-11-23 (reason no-models); last quota (7M/day × 30 = 210M)
-  // in freeModelCatalog.retired.data.ts.
+  // evidence: api-public https://router.bynara.id/api/plans (2026-11-27) — active "free" plan:
+  // "token_cap_daily":7000000 and "models":["agnes-2.5-flash"] ⇒ 7M × 30 = 210M.
+  // https://router.bynara.id/docs — "Free accounts can still create API keys, but requests to /v1/* stay blocked until Telegram is linked."
   { provider: "nara", modelId: "agnes-2.0-flash", displayName: "Agnes 2.0 Flash", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "nara-free", tos: "caution" },
-  { provider: "nara", modelId: "agnes-2.5-flash", displayName: "Agnes 2.5 Flash", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "nara-free", tos: "caution" },
+  { provider: "nara", modelId: "agnes-2.5-flash", displayName: "Agnes 2.5 Flash", monthlyTokens: 210000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "nara-free", tos: "caution", gates: ["telegram"] },
   { provider: "nara", modelId: "laguna-s-2.1", displayName: "Laguna S 2.1", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "nara-free", tos: "caution" },
   { provider: "nara", modelId: "minimax-m3-free", displayName: "MiniMax M3 Free", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "nara-free", tos: "caution" },
   { provider: "nara", modelId: "mistral-large", displayName: "Mistral Large", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "nara-free", tos: "caution" },
   { provider: "nara", modelId: "mistral-medium-3-5", displayName: "Mistral Medium 3.5", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "nara-free", tos: "caution" },
   { provider: "nara", modelId: "qwen3.8-27b", displayName: "Qwen3.8 27B", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "nara-free", tos: "caution" },
   { provider: "nara", modelId: "stepfun-3.7-flash", displayName: "StepFun 3.7 Flash", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "nara-free", tos: "caution" },
-  // evidence: public-page https://xkiro.com (2026-11-23) — "Free … $0 /mo Not a trial … 26 free models No card
-  // needed 500K free-model tokens a day (1M after Telegram verification)". One allowance per account ⇒ single pool:
-  // 500K × 30 = 15M. api-public https://api.xkiro.com/v1/models (2026-11-23): 26 `access_tier: "free"` models; the 9
-  // live rows below are the catalog ids among them. The other 30 ids are gone from the endpoint ⇒ discontinued
-  // (deepseek/deepseek-v4-flash survives only as a premium variant, deepseek-v4-flash-0731, so it is paid-only).
-  // The Telegram bonus (+500K/day) is FREE_TIER_BOOSTS["xkiro-free"], outside the real figure.
-  // hardStopGuaranteed: https://docs.xkiro.com/api/rate-limits/ — "Past it, free-model requests are blocked with a
-  // 429 until the daily reset" + "No card needed" (Free plan card).
-  // tos: caution — ToS (2026-07-30) forbids reselling the service and violating the upstream providers' terms;
-  // personal proxy use is not addressed.
-  { provider: "xkiro", modelId: "qwen/qwen3-vl-plus:free", displayName: "Qwen3 VL Plus (xKiro)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  // evidence: public-page https://xkiro.com/ (2026-11-27) — "500K free-model tokens a day (1M after Telegram verification)".
+  // The account-wide allowance is 500K × 30 = 15M. Telegram adds another 15M in FREE_TIER_BOOSTS["xkiro-free"].
+  // api-public https://api.xkiro.com/v1/models (2026-11-27) lists 38 chat IDs with access_tier "free" and zero input/output prices.
+  // https://docs.xkiro.com/api/rate-limits/ — "Past it, free-model requests are blocked with a 429 until the daily reset".
+  // https://docs.xkiro.com/api/usage/ — "Exhausting the free-token allowance does not touch your wallet or your plan windows".
+  // https://xkiro.com/terms/ restricts reselling and violations of upstream terms.
+  { provider: "xkiro", modelId: "qwen/qwen3-vl-plus:free", displayName: "Qwen3 VL Plus (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
   { provider: "xkiro", modelId: "sensenova/sensenova-6.8-flash-lite", displayName: "SenseNova 6.8 Flash-Lite (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
   { provider: "xkiro", modelId: "minimax/minimax-m2.7:free", displayName: "MiniMax M2.7 (xKiro)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
   { provider: "xkiro", modelId: "minimax/minimax-m2.7-highspeed:free", displayName: "MiniMax M2.7 Highspeed (xKiro)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
@@ -650,35 +692,55 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "xkiro", modelId: "minimax/minimax-m2.5-highspeed:free", displayName: "MiniMax M2.5 Highspeed (xKiro)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
   { provider: "xkiro", modelId: "minimax/minimax-m2.1:free", displayName: "MiniMax M2.1 (xKiro)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
   { provider: "xkiro", modelId: "minimax/minimax-m2:free", displayName: "MiniMax M2 (xKiro)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
-  { provider: "xkiro", modelId: "qwen/qwen3.5-flash:free", displayName: "Qwen3.5 Flash (xKiro)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
-  { provider: "xkiro", modelId: "qwen/qwen3.6-plus:free", displayName: "Qwen3.6 Plus (xKiro)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
-  { provider: "xkiro", modelId: "qwen/qwen3.5-397b-a17b:free", displayName: "Qwen3.5 397B A17B (xKiro)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
-  { provider: "xkiro", modelId: "qwen/qwen3.5-omni-flash:free", displayName: "Qwen3.5 Omni Flash (xKiro)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
-  { provider: "xkiro", modelId: "mistralai/mistral-large-2512", displayName: "Mistral Large 3 (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
-  { provider: "xkiro", modelId: "mistralai/mistral-medium-3.5", displayName: "Mistral Medium 3.5 (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
-  { provider: "xkiro", modelId: "mistralai/mistral-small-2603", displayName: "Mistral Small 4 (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
-  { provider: "xkiro", modelId: "mistralai/codestral-2508", displayName: "Codestral (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
-  { provider: "xkiro", modelId: "mistralai/devstral-medium", displayName: "Devstral 2 (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
-  { provider: "xkiro", modelId: "mistralai/ministral-8b", displayName: "Ministral 3 8B (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
-  { provider: "xkiro", modelId: "mistralai/ministral-3b", displayName: "Ministral 3 3B (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "qwen/qwen3.5-flash:free", displayName: "Qwen3.5 Flash (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "qwen/qwen3.6-plus:free", displayName: "Qwen3.6 Plus (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "qwen/qwen3.5-397b-a17b:free", displayName: "Qwen3.5 397B A17B (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "qwen/qwen3.5-omni-flash:free", displayName: "Qwen3.5 Omni Flash (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "mistralai/mistral-large-2512", displayName: "Mistral Large 3 (xKiro)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "mistralai/mistral-medium-3.5", displayName: "Mistral Medium 3.5 (xKiro)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "mistralai/mistral-small-2603", displayName: "Mistral Small 4 (xKiro)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "mistralai/codestral-2508", displayName: "Codestral (xKiro)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "mistralai/devstral-medium", displayName: "Devstral 2 (xKiro)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "mistralai/ministral-8b", displayName: "Ministral 3 8B (xKiro)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "mistralai/ministral-3b", displayName: "Ministral 3 3B (xKiro)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
   { provider: "xkiro", modelId: "deepseek/deepseek-v4-pro", displayName: "DeepSeek V4 Pro (xKiro)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
   { provider: "xkiro", modelId: "deepseek/deepseek-v3.2", displayName: "DeepSeek V3.2 (xKiro)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
   { provider: "xkiro", modelId: "deepseek/deepseek-chat-v3.1", displayName: "DeepSeek V3.1 (xKiro)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
-  { provider: "xkiro", modelId: "qwen/qwen3.7-plus:free", displayName: "Qwen3.7 Plus (xKiro)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
-  { provider: "xkiro", modelId: "mistralai/ministral-14b", displayName: "Ministral 3 14B (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
-  { provider: "xkiro", modelId: "qwen/qwen3.6-max-preview:free", displayName: "Qwen3.6 Max Preview (xKiro)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
-  { provider: "xkiro", modelId: "qwen/qwen3.5-plus:free", displayName: "Qwen3.5 Plus (xKiro)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
-  { provider: "xkiro", modelId: "qwen/qwen3.5-omni-plus:free", displayName: "Qwen3.5 Omni Plus (xKiro)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "qwen/qwen3.7-plus:free", displayName: "Qwen3.7 Plus (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "mistralai/ministral-14b", displayName: "Ministral 3 14B (xKiro)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "qwen/qwen3.6-max-preview:free", displayName: "Qwen3.6 Max Preview (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "qwen/qwen3.5-plus:free", displayName: "Qwen3.5 Plus (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "qwen/qwen3.5-omni-plus:free", displayName: "Qwen3.5 Omni Plus (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
   { provider: "xkiro", modelId: "deepseek/deepseek-v4-flash", displayName: "DeepSeek V4 Flash (xKiro)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
   { provider: "xkiro", modelId: "sensenova/sensenova-6.7-flash-lite", displayName: "SenseNova 6.7 Flash-Lite (xKiro)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
-  { provider: "xkiro", modelId: "qwen/qwen3.8-max:free", displayName: "Qwen3.8 Max (xKiro)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
-  { provider: "xkiro", modelId: "qwen/qwen3.7-max:free", displayName: "Qwen3.7 Max (xKiro)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
-  { provider: "xkiro", modelId: "qwen/qwen3.6-27b:free", displayName: "Qwen3.6 27B (xKiro)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
-  { provider: "xkiro", modelId: "qwen/qwen3.6-35b-a3b:free", displayName: "Qwen3.6 35B A3B (xKiro)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
-  { provider: "xkiro", modelId: "qwen/qwen3-max:free", displayName: "Qwen3 Max (xKiro)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
-  { provider: "xkiro", modelId: "qwen/qwen3-coder-plus:free", displayName: "Qwen3 Coder Plus (xKiro)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
-  { provider: "xkiro", modelId: "qwen/qwen-plus-2025-07-28:free", displayName: "Qwen Plus 0728 (xKiro)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
-  { provider: "xkiro", modelId: "qwen/qwen3-omni-flash:free", displayName: "Qwen3 Omni Flash (xKiro)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "qwen/qwen3.8-max:free", displayName: "Qwen3.8 Max (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "qwen/qwen3.7-max:free", displayName: "Qwen3.7 Max (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "qwen/qwen3.6-27b:free", displayName: "Qwen3.6 27B (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "qwen/qwen3.6-35b-a3b:free", displayName: "Qwen3.6 35B A3B (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "qwen/qwen3-max:free", displayName: "Qwen3 Max (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "qwen/qwen3-coder-plus:free", displayName: "Qwen3 Coder Plus (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "qwen/qwen-plus-2025-07-28:free", displayName: "Qwen Plus 0728 (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "qwen/qwen3-omni-flash:free", displayName: "Qwen3 Omni Flash (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "cohere/aya-expanse-32b", displayName: "Aya Expanse 32B (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "cohere/aya-vision-32b", displayName: "Aya Vision 32B (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "cohere/command-a", displayName: "Command A (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "cohere/command-a-plus", displayName: "Command A+ (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "cohere/command-a-reasoning", displayName: "Command A Reasoning (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "cohere/command-a-translate", displayName: "Command A Translate (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "cohere/command-a-vision", displayName: "Command A Vision (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "cohere/command-r-08-2024", displayName: "Command R (08-2024) (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "cohere/command-r-plus-08-2024", displayName: "Command R+ (08-2024) (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "cohere/command-r7b-12-2024", displayName: "Command R7B (12-2024) (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "cohere/north-mini-code", displayName: "North Mini Code (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "cohere/north-small-translate", displayName: "North Small Translate (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "cohere/tiny-aya-earth", displayName: "Tiny Aya Earth (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "cohere/tiny-aya-fire", displayName: "Tiny Aya Fire (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "cohere/tiny-aya-global", displayName: "Tiny Aya Global (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "cohere/tiny-aya-water", displayName: "Tiny Aya Water (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "qwen/qwen3.7-flash:free", displayName: "Qwen3.7 Flash (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "qwen/qwen3.8-max-preview:free", displayName: "Qwen3.8 Max Preview (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "qwen/qwen3.8-omni-flash:free", displayName: "Qwen3.8 Omni Flash (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "xkiro", modelId: "stealth/big-pickle", displayName: "Big Pickle (xKiro)", monthlyTokens: 15000000, creditTokens: 0, freeType: "recurring-daily", poolKey: "xkiro-free", tos: "caution", hardStopGuaranteed: true },
 
   // evidence: public-page https://zyloai.net/pricing (2026-11-27)
   // Basic has 200,000 daily tokens (shared with Mini); 200,000 × 30 = 6,000,000.
@@ -722,4 +784,57 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "naga-ac", modelId: "google/gemma-4-26b-a4b-it:free", displayName: "Gemma 4 26B A4B  (Free)", monthlyTokens: 2_400_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "naga-free", tos: "caution" },
   { provider: "naga-ac", modelId: "google/gemma-4-31b-it:free", displayName: "Gemma 4 31B (Free)", monthlyTokens: 2_400_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "naga-free", tos: "caution" },
   { provider: "naga-ac", modelId: "google/gemini-2.5-flash:free", displayName: "Gemini 2.5 Flash (Free) (Free)", monthlyTokens: 2_400_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "naga-free", tos: "caution" },
+  // evidence: public-page https://docs.meganova.ai/tiers/tier-1.md (2026-11-27)
+  // "50 RPD (Requests Per Day)" for each of the eight Tier 1 chat IDs listed on https://api.meganova.ai/v1/models.
+  // https://docs.meganova.ai/free-model-quota: "Free quota is granted per account, not per request".
+  // 50 × 800 × 30 = 1,200,000 for the account's single catalog pool. Paid overage can be enabled.
+  // https://docs.meganova.ai/legal-docs/terms-of-service.md, Annex A: "High-throughput use of free modules is prohibited and may lead to suspension."
+  { provider: "meganova-ai", modelId: "mistralai/Mistral-Small-3.2-24B-Instruct-2506", displayName: "Mistral Small 3.2 24B Instruct", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "meganova-free", tos: "caution" },
+  { provider: "meganova-ai", modelId: "meganova-ai/manta-mini-1.0", displayName: "Manta Mini 1.0", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "meganova-free", tos: "caution" },
+  { provider: "meganova-ai", modelId: "meganova-ai/manta-flash-1.0", displayName: "Manta Flash 1.0", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "meganova-free", tos: "caution" },
+  { provider: "meganova-ai", modelId: "Steelskull/L3.3-MS-Nevoria-70b", displayName: "L3.3 MS Nevoria 70B", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "meganova-free", tos: "caution" },
+  { provider: "meganova-ai", modelId: "Sao10K/L3-70B-Euryale-v2.1", displayName: "L3 70B Euryale v2.1", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "meganova-free", tos: "caution" },
+  { provider: "meganova-ai", modelId: "Sao10K/L3-8B-Stheno-v3.2", displayName: "L3 8B Stheno v3.2", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "meganova-free", tos: "caution" },
+  { provider: "meganova-ai", modelId: "BruhzWater/Sapphira-L3.3-70b-0.1", displayName: "Sapphira L3.3 70B 0.1", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "meganova-free", tos: "caution" },
+  { provider: "meganova-ai", modelId: "FallenMerick/MN-Violet-Lotus-12B", displayName: "MN Violet Lotus 12B", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "meganova-free", tos: "caution" },
+
+  // evidence: public-page https://free.ai/api/ (2026-11-27)
+  // "Free 30,000 a day (free pool) 1,000 60 $0" under the API requests/month and requests/minute headings.
+  // The 1,000-call monthly ceiling gives 1,000 × 800 = 800,000, below 30,000 × 30. Email confirmation is required.
+  // https://api.free.ai/v1/models reports these self-hosted aliases. Display names follow the model served.
+  // The /models/qwen-coder/ and /models/qwen3-coder/ pages document both aliases on /v1/chat/.
+  // https://free.ai/terms/ §6: "We do not use your Input or Output to train our models without your explicit consent."
+  // The API docs describe HTTP 402 when out of tokens. Purchased tokens can be used after the daily allowance.
+  { provider: "free-ai", modelId: "qwen7b", displayName: "Qwen 3.6 35B", monthlyTokens: 800_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "free-ai", tos: "ok", trainsOnPrompts: false },
+  { provider: "free-ai", modelId: "qwen-coder", displayName: "Qwen 3.6 35B", monthlyTokens: 800_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "free-ai", tos: "ok", trainsOnPrompts: false },
+  { provider: "free-ai", modelId: "qwen3-coder", displayName: "Qwen 3.6 35B", monthlyTokens: 800_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "free-ai", tos: "ok", trainsOnPrompts: false },
+  { provider: "free-ai", modelId: "deepseek-r1", displayName: "Qwen 3.6 35B Thinking", monthlyTokens: 800_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "free-ai", tos: "ok", trainsOnPrompts: false },
+  { provider: "free-ai", modelId: "mistral", displayName: "Qwen 3.6 35B", monthlyTokens: 800_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "free-ai", tos: "ok", trainsOnPrompts: false },
+  { provider: "free-ai", modelId: "qwen3-8b", displayName: "Qwen 3.6 35B", monthlyTokens: 800_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "free-ai", tos: "ok", trainsOnPrompts: false },
+  { provider: "free-ai", modelId: "deepseek-r1-7b", displayName: "Qwen 3.6 35B Thinking", monthlyTokens: 800_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "free-ai", tos: "ok", trainsOnPrompts: false },
+  { provider: "free-ai", modelId: "qwen-vl", displayName: "Qwen 3.6 35B", monthlyTokens: 800_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "free-ai", tos: "ok", trainsOnPrompts: false },
+  { provider: "free-ai", modelId: "qwen25-vl", displayName: "Qwen 3.6 35B", monthlyTokens: 800_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "free-ai", tos: "ok", trainsOnPrompts: false },
+  { provider: "free-ai", modelId: "moondream2", displayName: "Moondream 2", monthlyTokens: 800_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "free-ai", tos: "ok", trainsOnPrompts: false },
+
+  // evidence: api-public https://kenari.id/api/public/pricing (2026-11-27)
+  // free_tier has "daily":50 and "rpm":5. 50 × 800 × 30 = 1,200,000 per account with zero balance.
+  // https://kenari.id/en/docs/free-models.md: "It is never charged."
+  // "A request over a free-model limit returns HTTP 429."
+  // https://kenari.id/en/terms §3 requires respecting upstream model policies and restricts resale.
+  // Include only chat IDs marked free in both the pricing feed and https://kenari.id/v1/models.
+  { provider: "kenari", modelId: "beam-1-0:free", displayName: "Beam 1.0", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "kenari-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "kenari", modelId: "ernie-5-5-flash-preview:free", displayName: "ERNIE 5.5 Flash Preview", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "kenari-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "kenari", modelId: "flint-v1-0:free", displayName: "Flint 1.0", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "kenari-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "kenari", modelId: "glm-4-6v-flash:free", displayName: "GLM-4.6V-Flash", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "kenari-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "kenari", modelId: "glm-4-7-flash:free", displayName: "GLM-4.7-Flash", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "kenari-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "kenari", modelId: "hy4-flash:free", displayName: "Hy4 Flash", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "kenari-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "kenari", modelId: "laguna-xs-2-1:free", displayName: "Laguna XS 2.1", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "kenari-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "kenari", modelId: "lfm-3-1-7b:free", displayName: "LFM3 1.7B", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "kenari-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "kenari", modelId: "longcat-2-5:free", displayName: "LongCat 2.5", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "kenari-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "kenari", modelId: "nemotron-3-5-lightning:free", displayName: "Nemotron 3.5 Lightning", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "kenari-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "kenari", modelId: "nemotron-3-5-super-vl:free", displayName: "Nemotron 3.5 Super VL", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "kenari-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "kenari", modelId: "nemotron-3-nano-omni-30b-a3b-reasoning:free", displayName: "Nemotron 3 Nano Omni 30B A3B Reasoning", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "kenari-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "kenari", modelId: "nemotron-3-ultra-550b-a55b:free", displayName: "Nemotron 3 Ultra 550B A55B", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "kenari-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "kenari", modelId: "particle-1:free", displayName: "Particle-1", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "kenari-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "kenari", modelId: "solar-mini4:free", displayName: "Solar Mini4", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "kenari-free", tos: "caution", hardStopGuaranteed: true },
 ];

@@ -13,7 +13,8 @@
     "cancelled": "បានបោះបង់។",
     "jsonOpt": "បញ្ចេញលទ្ធផលជា JSON",
     "yesOpt": "រំលងសារស្នើឱ្យបញ្ជាក់",
-    "positiveIntegerRequired": "ដែនកំណត់ត្រូវតែជាចំនួនគត់វិជ្ជមាន។"
+    "positiveIntegerRequired": "ដែនកំណត់ត្រូវតែជាចំនួនគត់វិជ្ជមាន។",
+    "starHint": "★ OmniRoute គឺឥតគិតថ្លៃ។ ប្រសិនបើវាជួយ ផ្កាយជួយអ្នកផ្សេងរកវា៖ {url}"
   },
   "setup": {
     "title": "ការដំឡើង OmniRoute",

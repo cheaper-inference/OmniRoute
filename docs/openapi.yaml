@@ -14060,6 +14060,22 @@ paths:
       responses:
         "200":
           description: OK
+  /api/radar/promotions:
+    get:
+      tags:
+        - Radar
+      summary: "GET radar › promotions"
+      responses:
+        "200":
+          description: OK
+  /api/radar/promotions/sync:
+    post:
+      tags:
+        - Radar
+      summary: "POST radar › promotions › sync"
+      responses:
+        "200":
+          description: OK
   /api/radar/referrals:
     get:
       tags:

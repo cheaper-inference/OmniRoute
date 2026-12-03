@@ -233,11 +233,19 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // two more (444 -> 446).
   // Replicate, Cerebrium, Hetzner and Grokified (#19206) add four distinct prefixes (+4: 446 -> 450).
   // Atlas Cloud reserves its id "atlascloud" and alias "ac" (450 -> 452).
-  // TrustedRouter registers id "trustedrouter" with the same alias (+1: 452 -> 453).
-  // Measured on the merged tree: RESERVED_PROVIDER_PREFIXES.size = 453.
-  assert.equal(RESERVED_PREFIX_COUNT, 453);
+  // TTOken registers id and alias "ttoken" (+1: 452 -> 453).
+  // JembatanAI registers its id and the alias "jai" (+2 distinct prefixes: 453 -> 455).
+  // CloudGPU adds its id "cloudgpu" and alias "cgpu" (455 -> 457).
+  // TrustedRouter registers id "trustedrouter" with the same alias (457 -> 458).
+  // Measured on the merged tree: RESERVED_PROVIDER_PREFIXES.size = 458.
+  assert.equal(RESERVED_PREFIX_COUNT, 458);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("atlascloud"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ac"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("ttoken"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("jembatanai"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("jai"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("cloudgpu"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("cgpu"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("opencode-server"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ocs"), true);
   for (const id of ["replicate", "cerebrium", "hetzner", "grokified"]) {

@@ -65,7 +65,9 @@ export function enforceFinalOutputTokenBudget({
   sourceFormat: string;
   targetFormat: string;
   log?: LoggerLike;
-}): { ok: false; message: string } | { ok: true; body: Record<string, unknown> } {
+}):
+  | { ok: false; message: string }
+  | { ok: true; body: Record<string, unknown>; availableOutputTokens: number } {
   const outputBudget = enforceOutputTokenBudget(
     body as Record<string, unknown>,
     finalEstimatedInputTokens,
@@ -98,5 +100,9 @@ export function enforceFinalOutputTokenBudget({
           : "")
     );
   }
-  return { ok: true, body: outputBudget.body };
+  return {
+    ok: true,
+    body: outputBudget.body,
+    availableOutputTokens: outputBudget.availableOutputTokens,
+  };
 }

@@ -208,10 +208,8 @@ test("sql.js round trip requires the forced-driver marker plus PATCH and GET per
 
 test("source guard: the gate polls the real health endpoint of the INSTALLED binary", () => {
   const src = readFileSync(SCRIPT_PATH, "utf8");
-  assert.ok(
-    src.includes('"install", "-g", "--prefix"'),
-    "must install the packed tarball into a clean prefix"
-  );
+  assert.match(src, /"install",\s*"-g",\s*"--prefix",\s*prefix/);
+  assert.match(src, /planGlobalInstall\(\{ workDir: tmp, prefix, spec: tarball, profile \}\)/);
   assert.ok(src.includes("/api/monitoring/health"), "must poll the health endpoint");
   assert.ok(src.includes("/api/settings"), "must verify a real application write and read");
   assert.ok(src.includes("/api/cli/whoami"), "must exercise the machine-token auth endpoint");
@@ -223,12 +221,16 @@ test("source guard: the gate polls the real health endpoint of the INSTALLED bin
   assert.ok(postinstall.includes('["sql.js", "node-machine-id"]'));
   assert.ok(postinstall.includes('join(ROOT, "dist", "node_modules", packageName)'));
   assert.ok(
-    src.includes('OMNIROUTE_PACK_BOOT_FORCE_SQLJS: "1"'),
-    "must force the packaged sql.js tier during this smoke"
+    src.includes('OMNIROUTE_PACK_BOOT_FORCE_SQLJS: driver === "sql.js" ? "1" : "0"'),
+    "must force sql.js in its profile and exercise the native driver in the native profile"
   );
   assert.ok(src.includes("MAX_SERVER_OUTPUT_CHARS"));
   assert.ok(!src.includes("while (tail.length > 80)"), "must not discard early startup proof");
-  assert.ok(src.indexOf("npm") < src.indexOf("spawn"), "pack+install must precede the boot spawn");
+  const installIndex = src.indexOf("const install = runSmokeNpm");
+  assert.ok(
+    installIndex >= 0 && installIndex < src.indexOf("= spawnServer"),
+    "pack+install must precede the boot spawn"
+  );
 });
 
 test("restart persistence requires the reboot value to match the boot #1 written value", () => {
@@ -260,7 +262,7 @@ test("source guard: the gate reboots on the SAME DATA_DIR and reads debugMode as
   for (const call of calls) {
     assert.equal(
       call[1],
-      "binPath, port, dataDir",
+      "prefix, port, dataDir, driver",
       "both boots must pass the same shared dataDir variable"
     );
   }

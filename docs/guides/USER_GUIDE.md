@@ -696,6 +696,35 @@ For the full environment variable reference, see the [README](../README.md).
 
 **Gemini (Google Cloud `gemini/`)**: Synced live per API key from Google — no static list. Connect a key in **Dashboard → Providers** then use **Available Models** to import the current catalog (e.g. `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
 
+#### Vertex AI with Application Default Credentials
+
+ADC is off by default. Set `OMNIROUTE_VERTEX_ADC=true` on the server first: it lets a keyless Vertex
+connection use the OmniRoute host's own Google Cloud identity.
+
+For a local OmniRoute server, run these commands as the user who runs the server:
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+Start OmniRoute with that environment. In **Dashboard → Providers**, add a **Vertex AI** or
+**Vertex AI Partners** connection. Leave the credential field blank, enter a Google Cloud project ID
+if you want to override the server's project, and choose a region. The default region is
+`us-central1`. Use **Check** to confirm the server can obtain a token before saving.
+
+A supplied API key or service account credential takes precedence. When the field is blank,
+OmniRoute checks `GOOGLE_APPLICATION_CREDENTIALS` for a service account or authorized user JSON
+file, then the local ADC file created by gcloud, then the attached service account on Google Cloud.
+Run gcloud where the OmniRoute process can read its ADC file. For a remote server or container,
+provide credentials in that environment.
+
+The connection project takes precedence over `GOOGLE_CLOUD_PROJECT` and `GCLOUD_PROJECT`. If
+none is set, a service account file or the Google Cloud runtime can supply its project. A gcloud
+user ADC file can set a quota project separately from the Vertex resource project. See
+[Google Cloud's ADC setup guide](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc)
+and [REST quota project requirements](https://docs.cloud.google.com/docs/authentication/rest).
+
 **Other compatible providers** (selected): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (via `aws-bedrock`), `azure-ai`, `openrouter` (passthrough catalog), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. Each maintains its own model list in `providerRegistry.ts` and can be auto-synced when the provider exposes a `/models` endpoint.
 
 **Note on model IDs:** OmniRoute uses provider-native IDs (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Some IDs include dotted versions because that is how the upstream API expects them. If a model is not listed above, run `omniroute models --search <term>` or hit `GET /api/models/catalog` to confirm availability.

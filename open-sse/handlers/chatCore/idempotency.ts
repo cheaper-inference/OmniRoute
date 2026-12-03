@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { getIdempotencyKey, checkIdempotency } from "@/lib/idempotencyLayer";
 import { calculateCost } from "@/lib/usage/costCalculator";
 import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
+import type { ModelServiceTierSelection } from "../../utils/modelServiceTier.ts";
 import type { EffectiveServiceTier } from "./serviceTier.ts";
 
 type HeadersLike = Headers | Record<string, unknown> | null | undefined;
@@ -99,12 +100,15 @@ export function composeIdempotencyKey({
   messages,
   body,
   apiKeyId,
+  modelServiceTier,
 }: {
   rawKey: string | null | undefined;
   provider: string;
   model: string;
   messages: unknown;
   body?: unknown;
+  /** A model suffix is resolved before translation and lives outside the client body. */
+  modelServiceTier?: ModelServiceTierSelection;
   /** The calling API key: keeps one caller's replay from being served to another caller. */
   apiKeyId?: string | null;
 }): string | null {
@@ -112,7 +116,7 @@ export function composeIdempotencyKey({
   let digest = "";
   try {
     digest = createHash("sha256")
-      .update(stableSerialize(semanticRequestBody(body, messages)))
+      .update(stableSerialize({ ...semanticRequestBody(body, messages), modelServiceTier }))
       .digest("hex")
       .slice(0, 16);
   } catch {
@@ -133,6 +137,7 @@ export async function checkIdempotencyCache({
   model,
   body,
   apiKeyId,
+  modelServiceTier,
   effectiveServiceTier,
   startTime,
   log,
@@ -140,6 +145,7 @@ export async function checkIdempotencyCache({
 }: IdempotencyReplayContext & {
   clientRawRequest: IdempotencyRequest;
   body?: unknown;
+  modelServiceTier?: ModelServiceTierSelection;
   /** The calling API key, so replays are never shared across callers. */
   apiKeyId?: string | null;
   videoTranscriptSensitive?: boolean;
@@ -156,6 +162,7 @@ export async function checkIdempotencyCache({
     messages: (body as { messages?: unknown } | undefined)?.messages,
     body,
     apiKeyId,
+    modelServiceTier,
   });
   const hit = idempotencyKey
     ? await readIdempotencyResponse(idempotencyKey, {

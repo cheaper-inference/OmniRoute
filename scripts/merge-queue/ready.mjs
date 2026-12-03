@@ -412,6 +412,19 @@ export function codeqlOf(checkRuns) {
 }
 
 /**
+ * Why the head's CodeQL check blocks a PR from the block, or null: a CodeQL check that failed,
+ * or one whose summary reports a new high or critical alert. A new alert lands as an open alert
+ * on the release and counts in the CodeQL ratchet, so the security session looks at it first.
+ */
+export function codeqlHold(codeql) {
+  if (!codeql) return null;
+  const severe = /\b(?:high|critical) severity\b/i.test(codeql.title ?? "");
+  if (codeql.state !== "failure" && !severe) return null;
+  const summary = codeql.title ? `${codeql.state}: ${codeql.title}` : codeql.state;
+  return `CodeQL: ${summary} — needs the SecNovos session`;
+}
+
+/**
  * Open SonarCloud issues of PR `n` (public API, no token): {open: number}, or {open: null, error}
  * when the API does not answer. Never throws: Sonar is a mark, not a gate.
  */
@@ -741,11 +754,18 @@ function itemFlags(item) {
   return flags;
 }
 
+/** "Read 763 of 763 open PRs of <base> at <time>: complete" (INCOMPLETE when it is not). */
+function readLine(list) {
+  const state = list.incomplete ? "INCOMPLETE" : "complete";
+  return `Read ${list.read} of ${list.total ?? "?"} open PRs of ${list.base} at ${list.readAt}: ${state}.`;
+}
+
 /** The numbered markdown the owner reads (one line per PR). */
 export function renderReadyMarkdown(list) {
   const lines = [
     `# omni-queue ready list: ${list.base} @ ${short(list.baseSha)}`,
     "",
+    `${readLine(list)}`,
     `Generated ${list.generatedAt} (scope: ${list.scope}).`,
   ];
   if (list.incomplete) lines.push("", `**Incomplete: ${list.incomplete}.**`);
@@ -958,7 +978,9 @@ async function deepPass(ctx, env, cache, triaged) {
       continue;
     }
     const res = await deepAssess(ctx, env, cache, lite);
+    const codeql = res.reasons.length ? null : codeqlHold(res.item.codeql);
     if (res.reasons.length) triaged.notReady.push(notReadyEntry(lite, res.reasons));
+    else if (codeql) triaged.held.push({ ...notReadyEntry(lite, []), heldBy: codeql });
     else passed.push({ lite, ...res });
   }
   return { passed, incomplete };
@@ -986,6 +1008,7 @@ export async function cmdReady(ctx) {
   const dir = resolve(flags.out ?? ctx.defaultOutDir);
   const cachePath = join(dir, "cache.json");
   const cache = loadCache(cachePath);
+  const readAt = now();
   const env = await baseEnv(ctx, base);
   if (env.batch.stopped && !env.batch.pulls.length) {
     err(`nothing read: ${env.batch.stopped}`);
@@ -1028,6 +1051,9 @@ export async function cmdReady(ctx) {
     base,
     baseSha: env.tipSha,
     scope: flags.external ? "external" : "own",
+    readAt,
+    read: env.batch.pulls.length,
+    total: env.batch.total,
     incomplete: env.batch.stopped ?? deep.incomplete,
     baseBlockers: env.blockers,
     items: ready,
@@ -1124,6 +1150,10 @@ function refusal(ctx, list, item, res) {
   }
   if (res.item.protected && !item.protected) {
     return "needs protected-approved now, and the list did not say so";
+  }
+  const codeql = codeqlHold(res.item.codeql);
+  if (codeql && !ctx.flags["allow-codeql-red"]) {
+    return `${codeql} (the owner's decision: --allow-codeql-red)`;
   }
   return null;
 }
@@ -1243,6 +1273,11 @@ export function loadHolds(path, { required = false } = {}) {
     return new Map();
   }
   return parseHolds(readFileSync(path, "utf8"));
+}
+
+/** The default directory of the lists, the cache and the central's holds.txt. */
+export function defaultReadyDir(home) {
+  return join(home, "_artifacts", "omni-queue", "ready");
 }
 
 /** Default directory of the review plans: _tasks/ next to the git common dir (main checkout). */

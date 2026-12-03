@@ -13,7 +13,8 @@
     "cancelled": "Abgebrochen.",
     "jsonOpt": "Ausgabe als JSON",
     "yesOpt": "Bestätigung überspringen",
-    "positiveIntegerRequired": "Der Grenzwert muss eine positive ganze Zahl sein."
+    "positiveIntegerRequired": "Der Grenzwert muss eine positive ganze Zahl sein.",
+    "starHint": "★ OmniRoute ist kostenlos. Wenn es geholfen hat, hilft ein Stern anderen, es zu finden: {url}"
   },
   "setup": {
     "title": "OmniRoute-Einrichtung",

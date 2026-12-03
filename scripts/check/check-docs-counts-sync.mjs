@@ -69,6 +69,7 @@ import {
   isDerivedWriterBranch,
   planRewritesForChecks,
 } from "./lib/derivedClaimsDiff.mjs";
+import { buildFreeTierProviderTableCheck } from "./lib/freeTierProviderTableCheck.mjs";
 import {
   describeGateMode,
   listChangedFiles,
@@ -1364,6 +1365,39 @@ function planFreeTokenEdits(content, totals) {
   return edits;
 }
 
+const isWordChar = (ch) => ch !== undefined && /\w/.test(ch);
+
+// The gated figure follows the formatter like the other free-token figures: once the catalog
+// rounds to another label, the plan rewrites the anchored figure. A "+"-prefixed figure also moves
+// every copy of itself on the same line, such as the summary cell of the row whose sentence
+// carries the anchor. A precision the formatter never prints was picked by hand and stays manual.
+function planGatedEdits(content, gatedTotal) {
+  if (!Number.isFinite(gatedTotal) || gatedTotal <= 0) return [];
+  const label = formatTokenHeadline(gatedTotal);
+  const byStart = new Map();
+  for (const claim of locateGatedClaims(content)) {
+    // The locator's span covers the digits. The unit follows them, and "~" may precede them.
+    const tilde = content[claim.start - 1] === "~";
+    const start = tilde ? claim.start - 1 : claim.start;
+    const literal = content.slice(start, claim.end + 1);
+    const to = tilde ? label : label.slice(1);
+    const printedByFormatter = formatTokenHeadline(claim.tokens).slice(tilde ? 0 : 1) === literal;
+    if (literal === to || !printedByFormatter) continue;
+    byStart.set(start, { start, end: start + literal.length, to });
+    if (!claim.text.startsWith("+")) continue;
+    const lineStart = content.lastIndexOf("\n", start) + 1;
+    const lineEnd = content.indexOf("\n", start);
+    const line = content.slice(lineStart, lineEnd === -1 ? content.length : lineEnd);
+    const prefix = claim.text.length - literal.length;
+    for (let at = line.indexOf(claim.text); at !== -1; at = line.indexOf(claim.text, at + 1)) {
+      if (isWordChar(line[at + claim.text.length])) continue;
+      const copy = lineStart + at + prefix;
+      byStart.set(copy, { start: copy, end: copy + literal.length, to });
+    }
+  }
+  return [...byStart.values()].sort((a, b) => a.start - b.start);
+}
+
 // The three documents that print the free-token figures. The README must state the real figure
 // and the gated one; the reference page must state the gated one; the guide carries no gated
 // line. Facts missing (pr mode builds with `code: {}`; the committed snapshot gains the
@@ -1401,7 +1435,10 @@ function freeTierHeadlineChecks(f) {
       validate,
       extract: (content) => [...locateFreeTokenClaims(content), ...locateGatedClaims(content)],
       plan: (content) => {
-        const edits = planFreeTokenEdits(content, totals);
+        const edits = [
+          ...planFreeTokenEdits(content, totals),
+          ...planGatedEdits(content, totals.g),
+        ];
         const v = validate(applyEdits(content, edits));
         return { edits, manual: v.ok ? [] : [v.detail] };
       },
@@ -1427,6 +1464,85 @@ const FREE_PROVIDER_COUNT_DOCS = [
   "docs/guides/FREE_PROVIDER_RANKINGS.md",
   "docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md",
 ];
+
+function isCatalogDate(value) {
+  if (typeof value !== "string" || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function freeCatalogDateChecks(expected) {
+  const [readme, reference] = FREE_COUNT_DOCS;
+  const anchors = [
+    [
+      "readme-budget-alt",
+      "README budget image alt text",
+      readme,
+      /^<img src="\.\/docs\/diagrams\/free-tier-budget\.svg" width="100%" alt="[^"\r\n]{0,1024}, catalog audited ([^."\r\n]{0,32})\./dgm,
+    ],
+    ["readme", "README", readme, /^> <sub>Catalog last audited on ([^.\r\n]{0,32})\./dgm],
+    [
+      "reference-heading",
+      "reference heading",
+      reference,
+      /^## Per-provider free-tier \(catalog audited ([^)\r\n]{0,32})\)$/dgm,
+    ],
+  ];
+  const validFact = isCatalogDate(expected);
+  return anchors.map(([id, surface, file, pattern]) => {
+    const label = `Free-tier catalog audit date (${surface})`;
+    const findClaim = (content) => {
+      const matches = [...content.matchAll(pattern)];
+      if (matches.length > 1)
+        return { error: `${label}: ambiguous claim (${matches.length} matches)` };
+      const match = matches[0];
+      if (!match || !isCatalogDate(match[1])) {
+        return { error: `${label}: missing or malformed audit date claim` };
+      }
+      const [start, end] = match.indices[1];
+      return { claim: { start, end, text: match[1], value: match[1] } };
+    };
+    const compare = (content) => {
+      if (expected == null) return { ok: true, detail: "no code.catalogDate fact — not judged" };
+      if (!validFact) {
+        return {
+          ok: false,
+          detail: "invalid code.catalogDate: expected a YYYY-MM-DD calendar date",
+        };
+      }
+      const { claim, error } = findClaim(content);
+      if (error) return { ok: false, detail: error };
+      if (claim.value === expected) return { ok: true, detail: `mentions "${expected}"` };
+      return {
+        ok: false,
+        detail: `${label}: found "${claim.text}", expected "${expected}"`,
+        edit: { start: claim.start, end: claim.end, to: expected },
+      };
+    };
+    return {
+      label,
+      claimId: `free-catalog-date-${id}`,
+      actual: validFact ? expected : "YYYY-MM-DD",
+      docKey: "free-tier catalog audit date",
+      files: [file],
+      scope: "derived",
+      strict: true,
+      requireClaim: true,
+      validate(content) {
+        const { ok, detail } = compare(content);
+        return { ok, detail };
+      },
+      extract(content) {
+        const { claim } = findClaim(content);
+        return claim ? [claim] : [];
+      },
+      plan(content) {
+        const { ok, detail, edit } = compare(content);
+        return { edits: edit ? [edit] : [], manual: ok || edit ? [] : [detail] };
+      },
+    };
+  });
+}
 
 /** The public free-catalog counts, one claim per published sentence. */
 function freeCatalogCountClaims(f, claim) {
@@ -1611,6 +1727,8 @@ function buildCodeFactChecks(facts) {
     // Derived, but the refresh does not rewrite them: the figures are ROUNDED, so a stale one goes
     // to `manual`. One entry per file, all under the same label.
     ...freeTierHeadlineChecks(f),
+    ...freeCatalogDateChecks(f.catalogDate),
+    buildFreeTierProviderTableCheck(f.freeTierProviderRows),
     claim(
       f.engines,
       "compression engines",
