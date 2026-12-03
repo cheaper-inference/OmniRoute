@@ -61,6 +61,7 @@ export async function POST(request) {
       customUserAgent,
       baseUrl: bodyBaseUrl,
       region,
+      projectId,
       accessKeyId,
       sessionToken,
       cx,
@@ -84,6 +85,7 @@ export async function POST(request) {
     if (region) {
       providerSpecificData.region = region;
     }
+    if (projectId) providerSpecificData.projectId = projectId;
     if (accessKeyId) {
       providerSpecificData.accessKeyId = accessKeyId;
     }

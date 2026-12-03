@@ -1,0 +1,1 @@
+- **fix(translator):** NVIDIA chat requests no longer carry a top-level `text` field the API rejects. (thanks @jinkun1998)

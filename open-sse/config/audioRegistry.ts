@@ -9,6 +9,7 @@
 
 import { getProviderAlias } from "@/shared/constants/providers";
 import { isLoopbackNodeHost } from "@/shared/network/loopbackNodeHost";
+import { isCustomSpeechModel } from "./customSpeechModel.ts";
 import { hasUnsafeModelIdSyntax } from "../utils/modelIdSafety.ts";
 import { RENDERHOUR_SPEECH_PROVIDER } from "./providers/registry/renderhour/mediaModels.ts";
 import {
@@ -49,6 +50,8 @@ export interface AudioProvider {
    * endpoint. Endpoint-adapter evidence (#16929) is then scoped per model.
    */
   modelScoped?: boolean;
+  /** False when the audio bridge must require an explicitly configured model. */
+  autoSelect?: boolean;
   models: AudioModel[];
 }
 
@@ -366,6 +369,16 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
     format: "minimax-asr",
     modelScoped: true,
     models: [{ id: "asr-1.0", name: "MiniMax ASR 1.0 (China)" }],
+  },
+  codex: {
+    id: "codex",
+    baseUrl: "https://chatgpt.com/backend-api/transcribe",
+    authType: "oauth",
+    authHeader: "bearer",
+    format: "codex-stt",
+    modelScoped: true,
+    autoSelect: false,
+    models: [{ id: "transcribe", name: "Codex Transcribe (OAuth)" }],
   },
 };
 
@@ -819,6 +832,12 @@ export function getSpeechProvider(providerId: string): AudioProvider | null {
   return AUDIO_SPEECH_PROVIDERS[providerId] || null;
 }
 
+export function getSpeechProviderForConnection(providerId: string): AudioProvider | undefined {
+  return Object.values(AUDIO_SPEECH_PROVIDERS).find(
+    (provider) => (provider.credentialProviderId ?? provider.id) === providerId
+  );
+}
+
 export interface ProviderNodeRow {
   /** provider_node row id — the key its connections (and credentials) are stored under. */
   id?: string;
@@ -999,16 +1018,42 @@ export function missingAudioProviderCredentialsMessage(
   return `${base}. The catalog also lists this model as ${alternateIds.join(", ")}`;
 }
 
+interface AudioCatalogModel {
+  id: string;
+  name: string;
+  provider: string;
+  subtype: "transcription" | "speech";
+  credentialProviderId?: string;
+  custom?: true;
+}
+
+function getRegisteredSpeechModels(config: AudioProvider, stored: unknown): AudioCatalogModel[] {
+  if (config.modelScoped || !Array.isArray(stored)) return [];
+  const prefix = `${config.id}/`;
+  const builtInIds = new Set(
+    config.models.map(({ id }) => (id.startsWith(prefix) ? id : prefix + id))
+  );
+  return stored.filter(isCustomSpeechModel).flatMap((model) => {
+    const id = prefix + model.id;
+    if (builtInIds.has(id) || hasUnsafeModelIdSyntax(id)) return [];
+    return [
+      {
+        id,
+        name: typeof model.name === "string" ? model.name : model.id,
+        provider: config.id,
+        subtype: "speech",
+        credentialProviderId: config.credentialProviderId,
+        custom: true,
+      },
+    ];
+  });
+}
+
 /**
  * Get all audio models as a flat list
  */
-export function getAllAudioModels() {
-  const models: Array<{
-    id: string;
-    name: string;
-    provider: string;
-    subtype: "transcription" | "speech";
-  }> = [];
+export function getAllAudioModels(customModelsByProvider: Record<string, unknown> = {}) {
+  const models: AudioCatalogModel[] = [];
 
   for (const [providerId, config] of Object.entries(AUDIO_TRANSCRIPTION_PROVIDERS)) {
     for (const model of config.models) {
@@ -1022,14 +1067,18 @@ export function getAllAudioModels() {
   }
 
   for (const [providerId, config] of Object.entries(AUDIO_SPEECH_PROVIDERS)) {
+    const credentialProviderId = config.credentialProviderId ?? providerId;
     for (const model of config.models) {
       models.push({
         id: model.id.startsWith(`${providerId}/`) ? model.id : `${providerId}/${model.id}`,
         name: model.name,
         provider: providerId,
         subtype: "speech",
+        ...(config.credentialProviderId ? { credentialProviderId } : {}),
       });
     }
+
+    models.push(...getRegisteredSpeechModels(config, customModelsByProvider[credentialProviderId]));
   }
 
   return models;
