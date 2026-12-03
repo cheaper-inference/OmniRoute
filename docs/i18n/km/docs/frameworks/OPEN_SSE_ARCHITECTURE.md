@@ -490,7 +490,7 @@ createResponsesApiTransformStream(): TransformStream
 
 | ឯកសារ                             | គោលបំណង                                         |
 | --------------------------------- | ----------------------------------------------- |
-| `providerRegistry.ts`             | ការចុះឈ្មោះម៉ូដែលជជែកលើកាតាឡុកអ្នកផ្តល់សេវា 394 |
+| `providerRegistry.ts`             | ការចុះឈ្មោះម៉ូដែលជជែកលើកាតាឡុកអ្នកផ្តល់សេវា 395 |
 | `providerModels.ts`               | ឈ្មោះហៅក្រៅគំរូ ការធ្វើផែនទីទម្រង់              |
 | `constants.ts`                    | អស់ពេលកំណត់ លេខកូដស្ថានភាព                      |
 | `defaultThinkingSignature.ts`     | ហត្ថលេខាការគិត Claude លំនាំដើម                  |
