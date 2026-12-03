@@ -20,15 +20,15 @@ describe("catalog decideHidePaid", () => {
     assert.equal(decideHidePaid(false, "openai", "gpt-4o", undefined, true), false);
   });
 
-  it("lists a catalog-free model that STRICT still excludes without hard-stop proof", async () => {
-    // bluesminds/gpt-4o was retired in the November 2026 re-audit; api-airforce is still
-    // catalog-free and publishes no hard-stop guarantee.
-    assert.equal(decideHidePaid(true, "api-airforce", "x-ai/grok-3"), false);
+  it("hides api-airforce models after the Free key returned paid_model_required", async () => {
+    assert.equal(decideHidePaid(true, "api-airforce", "kimi-k2.7-code"), true);
+    assert.equal(decideHidePaid(true, "af", "mistral-large-4", undefined, true), true);
+    assert.equal(decideHidePaid(true, "api-airforce", "x-ai/grok-3"), true);
     const { classifyStrictZeroCostCandidate, findBudgetEntry } =
       await import("../../open-sse/services/autoCombo/strictZeroCostFilter.ts");
     const candidate = {
       provider: "api-airforce",
-      model: "x-ai/grok-3",
+      model: "kimi-k2.7-code",
       connectionId: "c1",
       allowedConnectionIds: ["c1"],
     };
@@ -41,6 +41,6 @@ describe("catalog decideHidePaid", () => {
         maxStateAgeMs: 180_000,
       }
     );
-    assert.equal(verdict.outcome, "no-hard-stop");
+    assert.equal(verdict.outcome, "not-in-catalog");
   });
 });
