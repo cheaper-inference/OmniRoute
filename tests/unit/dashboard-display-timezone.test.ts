@@ -6,8 +6,9 @@ import test from "node:test";
 import { fromDisplayDateTime, toDisplayDateTime } from "../../src/shared/utils/displayTimeZone";
 import { formatLogTimestamp, formatLogTimestampTitle } from "../../src/shared/utils/formatting";
 
-assert.ok(process.env.DATA_DIR, "Run with an isolated DATA_DIR");
-const testDataDir = mkdtempSync(join(process.env.DATA_DIR, "display-time-zone-"));
+const dataDir = process.env.DATA_DIR;
+if (!dataDir) throw new Error("Run with an isolated DATA_DIR");
+const testDataDir = mkdtempSync(join(dataDir, "display-time-zone-"));
 process.env.DATA_DIR = testDataDir;
 const { getDbInstance, resetDbInstance } = await import("../../src/lib/db/core");
 const analytics = await import("../../src/app/api/usage/analytics/route");
