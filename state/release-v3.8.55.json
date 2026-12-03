@@ -2,7 +2,34 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b193",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.55/b193-deadd69b9e6e",
+    "candidateSha": "deadd69b9e6eec04ecb270aa8f09569a8aea53cb",
+    "baseSha": "5c644c42442c9bb20034fc74490433ea026f49dc",
+    "treeSha": "5fee19efe5db46f97e2d59928b90089beca86f3a",
+    "prs": [
+      {
+        "n": 21997,
+        "head": "ed8a5bdb5bfee2cc1bc107423c17938d22f3baf4",
+        "title": "fix(ci): re-run a round prefix red only on a flaky unit test before the round decides",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T05:18:33Z"
+      },
+      {
+        "n": 21604,
+        "head": "43730402ed37ab13afa30d9dbc9922b195bc9782",
+        "title": "fix(combos): show Command Code live models in the model picker",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T05:34:41Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-03T05:35:46.156Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "5c644c42442c9bb20034fc74490433ea026f49dc",
@@ -97,8 +124,8 @@
     }
   },
   "counters": {
-    "batchSeq": 192,
-    "ciRuns": 199,
+    "batchSeq": 193,
+    "ciRuns": 200,
     "landedPrs": 306,
     "landedBatches": 115,
     "redBatches": 40,
@@ -106,22 +133,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-11-30T10:56:47.780Z",
-      "type": "batch-started",
-      "batchId": "b144",
-      "prs": [
-        21777
-      ],
-      "sha": "88a57b77d1c34f54167482424f1a0e8e9d0e89b0",
-      "detail": "1 PR(s) on 405184a9a91c; lane hotfix",
-      "labeledAt": {
-        "21777": "2026-11-30T07:44:02Z"
-      },
-      "kind": "root",
-      "lane": "hotfix",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46404468859"
-    },
     {
       "at": "2026-11-30T11:04:42.980Z",
       "type": "checks-red",
@@ -3059,8 +3070,26 @@
       ],
       "sha": "5c644c42442c9bb20034fc74490433ea026f49dc",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47038661831"
+    },
+    {
+      "at": "2026-12-03T05:35:51.421Z",
+      "type": "batch-started",
+      "batchId": "b193",
+      "prs": [
+        21997,
+        21604
+      ],
+      "sha": "deadd69b9e6eec04ecb270aa8f09569a8aea53cb",
+      "detail": "2 PR(s) on 5c644c42442c; window 8",
+      "labeledAt": {
+        "21604": "2026-12-03T05:34:41Z",
+        "21997": "2026-12-03T05:18:33Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47043604593"
     }
   ],
-  "updatedAt": "2026-12-03T04:55:24.704Z",
+  "updatedAt": "2026-12-03T05:35:53.781Z",
   "batchWindow": 8
 }
