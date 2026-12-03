@@ -3,35 +3,83 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b194",
+    "batchId": "b195",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b194-ea80cd5e9b4a",
-    "candidateSha": "ea80cd5e9b4a51df09503c19120cdda63d218abc",
-    "baseSha": "deadd69b9e6eec04ecb270aa8f09569a8aea53cb",
-    "treeSha": "0f66ec02ccf3fe8dee8892777a4db244a4487513",
+    "candidateRef": "omni-queue/release-v3.8.55/b195-57e17b61ec6f",
+    "candidateSha": "57e17b61ec6f1399335d6ecea3aedd78be01287d",
+    "baseSha": "ea80cd5e9b4a51df09503c19120cdda63d218abc",
+    "treeSha": "cda695bedd91b0bf19051084a8c20f7e8487cfe4",
     "prs": [
       {
-        "n": 21739,
-        "head": "fea903e8319f9fe32dc5b4aa83ba7cf9bf085228",
-        "title": "feat(quota): show a combined quota per provider in the tracker",
+        "n": 21787,
+        "head": "b661a6f4aeba12503601321587dcc1781864d35a",
+        "title": "feat(providers): limit Vertex ADC to allowed projects and log each connection once",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-03T05:38:04Z"
+        "labeledAt": "2026-12-03T06:09:17Z"
       },
       {
-        "n": 21707,
-        "head": "47e531de707756460b7448f1a3a31fffdde0764c",
-        "title": "feat(metrics): per-key spend-limit usage gauge and refusal counter",
+        "n": 21647,
+        "head": "b1016702126610bfa585afdce4ace274d57be7d8",
+        "title": "fix(translator): resolve the auto thinking intent on OpenAI wires",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-03T05:38:14Z"
+        "labeledAt": "2026-12-03T06:09:33Z"
+      },
+      {
+        "n": 21591,
+        "head": "8e1e82d10a037d7637940c80fe4724bb32ac0d22",
+        "title": "fix(translator): preserve tool_choice through the Chat to Responses path",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T06:09:48Z"
+      },
+      {
+        "n": 21578,
+        "head": "f084380b9c77d0a93d7b9cac9795fb16b644c0c0",
+        "title": "fix(translator): coerce ProtoJSON string limits in Antigravity tool schemas",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T06:10:04Z"
+      },
+      {
+        "n": 21597,
+        "head": "673ad4500a02aa3998f6da7bd36e121e81a34788",
+        "title": "fix(codex): strip uniqueItems from tool schemas sent to Codex",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T06:10:19Z"
+      },
+      {
+        "n": 21635,
+        "head": "7950e3bfbb16cdf250a3f9b408de7f46bc878c87",
+        "title": "fix(proxyFetch): send FormData bodies as multipart through undici",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T06:10:33Z"
+      },
+      {
+        "n": 21618,
+        "head": "dfe53d733437e11d786855966594100260cd5dc5",
+        "title": "fix(responses): preserve Copilot context overflow errors",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T06:10:48Z"
+      },
+      {
+        "n": 21726,
+        "head": "296540d8a4633f8ab2d0303b51c8897dae5c33de",
+        "title": "feat(embeddings): serve Cloudflare Workers AI embedding models",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T06:11:01Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-03T05:56:26.154Z",
+    "stage": "testing",
+    "startedAt": "2026-12-03T06:18:23.144Z",
     "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "ea80cd5e9b4a51df09503c19120cdda63d218abc",
+      "ref": "omni-queue/release-v3.8.55/b194-ea80cd5e9b4a",
+      "status": "green",
+      "startedAt": "2026-12-03T05:56:26.154Z",
+      "signatures": []
+    },
     {
       "baseSha": "deadd69b9e6eec04ecb270aa8f09569a8aea53cb",
       "ref": "omni-queue/release-v3.8.55/b193-deadd69b9e6e",
@@ -94,13 +142,6 @@
       "status": "green",
       "startedAt": "2026-12-02T22:11:31.581Z",
       "signatures": []
-    },
-    {
-      "baseSha": "a71c7ccc10d929c82a07dd52d6bd74f7c6c15e1b",
-      "ref": "omni-queue/release-v3.8.55/b181-a71c7ccc10d9",
-      "status": "green",
-      "startedAt": "2026-12-02T21:47:12.701Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -125,54 +166,15 @@
     }
   },
   "counters": {
-    "batchSeq": 194,
-    "ciRuns": 201,
-    "landedPrs": 308,
-    "landedBatches": 116,
+    "batchSeq": 195,
+    "ciRuns": 202,
+    "landedPrs": 310,
+    "landedBatches": 117,
     "redBatches": 40,
     "bisections": 12,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-11-30T11:25:40.553Z",
-      "type": "landed",
-      "batchId": "b145",
-      "prs": [
-        21782
-      ],
-      "sha": "00c1d4fc85473a3995e329d7b5a8a38c3ccfe13b",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46409110102"
-    },
-    {
-      "at": "2026-11-30T11:26:08.704Z",
-      "type": "batch-started",
-      "batchId": "b146",
-      "prs": [
-        21748,
-        21610
-      ],
-      "sha": "0d2d0f0d9f501b248ba2036624d1926ef3e7cddf",
-      "detail": "2 PR(s) on 00c1d4fc8547; window 9",
-      "labeledAt": {
-        "21610": "2026-11-30T10:04:57Z",
-        "21748": "2026-11-30T03:28:57Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46409110102"
-    },
-    {
-      "at": "2026-11-30T11:47:40.958Z",
-      "type": "checks-green",
-      "batchId": "b146",
-      "prs": [
-        21748,
-        21610
-      ],
-      "sha": "0d2d0f0d9f501b248ba2036624d1926ef3e7cddf",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46412510765"
-    },
     {
       "at": "2026-11-30T11:47:59.963Z",
       "type": "land-blessed",
@@ -3086,12 +3088,61 @@
       ],
       "sha": "ea80cd5e9b4a51df09503c19120cdda63d218abc",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47048808753"
+    },
+    {
+      "at": "2026-12-03T06:17:34.827Z",
+      "type": "land-blessed",
+      "batchId": "b194",
+      "prs": [
+        21739,
+        21707
+      ],
+      "sha": "ea80cd5e9b4a51df09503c19120cdda63d218abc",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47048808753"
+    },
+    {
+      "at": "2026-12-03T06:17:38.891Z",
+      "type": "landed",
+      "batchId": "b194",
+      "prs": [
+        21739,
+        21707
+      ],
+      "sha": "ea80cd5e9b4a51df09503c19120cdda63d218abc",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47048808753"
+    },
+    {
+      "at": "2026-12-03T06:18:28.060Z",
+      "type": "batch-started",
+      "batchId": "b195",
+      "prs": [
+        21787,
+        21647,
+        21591,
+        21578,
+        21597,
+        21635,
+        21618,
+        21726
+      ],
+      "sha": "57e17b61ec6f1399335d6ecea3aedd78be01287d",
+      "detail": "8 PR(s) on ea80cd5e9b4a; window 8",
+      "labeledAt": {
+        "21578": "2026-12-03T06:10:04Z",
+        "21591": "2026-12-03T06:09:48Z",
+        "21597": "2026-12-03T06:10:19Z",
+        "21618": "2026-12-03T06:10:48Z",
+        "21635": "2026-12-03T06:10:33Z",
+        "21647": "2026-12-03T06:09:33Z",
+        "21726": "2026-12-03T06:11:01Z",
+        "21787": "2026-12-03T06:09:17Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47048808753"
     }
   ],
-  "updatedAt": "2026-12-03T06:17:31.241Z",
-  "batchWindow": 8,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-03T06:17:31.240Z"
-  }
+  "updatedAt": "2026-12-03T06:18:30.042Z",
+  "batchWindow": 8
 }
