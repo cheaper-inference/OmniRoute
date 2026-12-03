@@ -19,6 +19,7 @@ import {
   carryUsageEvidence,
   deriveUsageEvidence,
   hasEstimatedUsageEvidence,
+  hideUsageMetadataFromSerialization,
   usableTokenCounter,
   withoutInvalidCacheCounters,
   type UsageEvidence,
@@ -434,7 +435,9 @@ export function filterUsageForFormat(usage: UsageLike | null | undefined, target
     else convertedUsage.cost = reportedCostUsd;
   }
 
-  return carryUsageEvidence(usage, pickFields([...fields, "usage_evidence"]));
+  return hideUsageMetadataFromSerialization(
+    carryUsageEvidence(usage, pickFields([...fields, "usage_evidence"]))
+  );
 }
 
 // Provider usage is normally authoritative, but compatibility gateways can return
@@ -656,6 +659,7 @@ export function sanitizeProviderUsageForRequest(
   const repairedCacheEvidence = deriveUsageEvidence({ ...result, usage_evidence: undefined });
   result.usage_evidence.cacheRead = repairedCacheEvidence.cacheRead;
   result.usage_evidence.cacheCreation = repairedCacheEvidence.cacheCreation;
+  hideUsageMetadataFromSerialization(result);
 
   if (format === FORMATS.CLAUDE) {
     result.input_tokens = estimatedInput;

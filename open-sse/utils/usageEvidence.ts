@@ -118,6 +118,34 @@ export function carryUsageEvidence<T>(from: unknown, to: T): T {
   Object.assign(to, { usage_evidence: e }, hasEstimatedUsageEvidence(e) ? { estimated: true } : {});
   return to;
 }
+/**
+ * Keep OmniRoute's metering provenance readable in-process while excluding it from
+ * JSON/SSE serialization. Client-format usage filters return the same object identity
+ * the accounting pipeline uses, so the evidence stays available by property access but
+ * never becomes enumerable response data.
+ */
+export function hideUsageMetadataFromSerialization<T>(value: T): T {
+  if (!value || typeof value !== "object") return value;
+  const target = value as Record<string, unknown>;
+  const evidence = readUsageEvidence(target);
+  if (evidence) {
+    Object.defineProperty(target, "usage_evidence", {
+      value: evidence,
+      writable: true,
+      enumerable: false,
+      configurable: true,
+    });
+  }
+  if (Object.prototype.hasOwnProperty.call(target, "estimated")) {
+    Object.defineProperty(target, "estimated", {
+      value: target.estimated,
+      writable: true,
+      enumerable: false,
+      configurable: true,
+    });
+  }
+  return value;
+}
 /** Reject malformed cache counts without creating measured misses. */
 export function withoutInvalidCacheCounters<T extends Record<string, unknown>>(usage: T): T {
   let changed = false,
