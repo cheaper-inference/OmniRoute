@@ -71,7 +71,8 @@ const P = await import("../../src/shared/constants/providers.ts");
 // Atlas Cloud adds one apikey/gateways entry — 264.
 // TTOken adds one apikey/gateways entry — 265.
 // JembatanAI adds one apikey/gateways entry — 266.
-const APIKEY_PROVIDER_COUNT = 266;
+// CloudGPU adds one apikey/gateways entry — 267.
+const APIKEY_PROVIDER_COUNT = 267;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
