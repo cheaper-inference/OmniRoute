@@ -24,6 +24,7 @@ type FormData = QuotaScrapingFieldValues &
     ccCompatibleRedactThinking: boolean;
     ccCompatibleSummarizeThinking: boolean;
     commandCodeZdrEnabled?: boolean;
+    loggingEnabled?: boolean;
     consoleApiKey: string;
     customUserAgent: string;
     huggingfaceBillTo: string;
@@ -119,6 +120,8 @@ export function buildAddProviderSpecificData(options: {
   if (provider === "command-code" && formData.commandCodeZdrEnabled === true) {
     data.zdrEnabled = true;
   }
+  // Per-connection Logging toggle: only persist noLog when explicitly off.
+  assignConnectionLogging(formData, data, false);
   assignQuotaScrapingProviderData(provider, formData, data);
   if (isGooglePse && formData.cx.trim()) data.cx = formData.cx.trim();
   if (provider === "aws-polly") {
@@ -159,6 +162,16 @@ function assignCommandCodeZdrOnEdit(
   if (provider === "command-code") target.zdrEnabled = formData.commandCodeZdrEnabled === true;
 }
 
+/** Shared by the add and edit paths. `edit` writes an explicit boolean so the PUT merge can turn Logging back on. */
+function assignConnectionLogging(
+  formData: FormData,
+  target: ProviderSpecificData,
+  edit: boolean
+): void {
+  const off = formData.loggingEnabled === false;
+  if (edit || off) target.noLog = off;
+}
+
 export function assignEditApiKeyProviderSpecificData(options: {
   provider: string;
   formData: FormData;
@@ -186,9 +199,7 @@ export function assignEditApiKeyProviderSpecificData(options: {
     ...o.openRouterPreset.getPatch(),
     ...(o.formData.passthroughModels ? { passthroughModels: true } : {}),
   });
-  if (CONSOLE_API_KEY_PROVIDERS.has(o.provider)) {
-    o.target.consoleApiKey = o.formData.consoleApiKey.trim() || undefined;
-  }
+  assignEditConsoleKeyBranches(o);
   if (o.provider === "huggingface") {
     // Explicit `null`, not `undefined`: the PUT route merges
     // { ...existing, ...incoming } and JSON.stringify drops `undefined`, so
@@ -201,9 +212,43 @@ export function assignEditApiKeyProviderSpecificData(options: {
     o.target.newApiUserId = o.formData.newApiUserId.trim() || undefined;
   }
   assignCommandCodeZdrOnEdit(o.provider, o.formData, o.target);
+  assignConnectionLogging(o.formData, o.target, true);
   assignQuotaScrapingProviderData(o.provider, o.formData, o.target);
   if (o.formData.validationModelId) o.target.validationModelId = o.formData.validationModelId;
   if (o.isGooglePse) o.target.cx = o.formData.cx.trim() || undefined;
+  assignEditRegionBranches(o);
+  assignEditAggregatorBranches(o);
+  if (o.provider === "chatgpt-web-codex") {
+    o.target.tunnelId = o.formData.tunnelId.trim() || undefined;
+    o.target.connectorName = o.formData.connectorName.trim() || undefined;
+  }
+  assignM365RefreshToken(o.provider, o.formData, o.target);
+}
+
+function assignEditConsoleKeyBranches(o: {
+  provider: string;
+  formData: FormData;
+  target: ProviderSpecificData;
+}): void {
+  if (CONSOLE_API_KEY_PROVIDERS.has(o.provider)) {
+    o.target.consoleApiKey = o.formData.consoleApiKey.trim() || undefined;
+  }
+}
+
+function assignEditRegionBranches(o: {
+  provider: string;
+  formData: FormData;
+  target: ProviderSpecificData;
+  usesBaseUrl: boolean;
+  validatedBaseUrl: string | null;
+  showsRegion: boolean;
+  defaultRegion: string;
+  isGlm: boolean;
+  isCloudflare: boolean;
+  isAntigravityFamily: boolean;
+  trimmedCloudCodeProjectId: string;
+  isCcCompatible: boolean;
+}): void {
   if (o.provider === "aws-polly") {
     o.target.accessKeyId = o.formData.awsAccessKeyId.trim() || undefined;
     o.target.region = o.formData.region.trim() || "us-east-1";
@@ -224,6 +269,13 @@ export function assignEditApiKeyProviderSpecificData(options: {
       o.formData
     );
   }
+}
+
+function assignEditAggregatorBranches(o: {
+  provider: string;
+  formData: FormData;
+  target: ProviderSpecificData;
+}): void {
   // #9415 — New-API / One-API / Sub2API aggregator balance detection
   if (o.formData.newApiAggregatorBalance) {
     o.target.newApiAggregatorBalance = true;
@@ -243,5 +295,4 @@ export function assignEditApiKeyProviderSpecificData(options: {
     o.target.tunnelId = o.formData.tunnelId.trim() || undefined;
     o.target.connectorName = o.formData.connectorName.trim() || undefined;
   }
-  assignM365RefreshToken(o.provider, o.formData, o.target);
 }
