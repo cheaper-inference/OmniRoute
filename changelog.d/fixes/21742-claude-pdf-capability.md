@@ -1,0 +1,1 @@
+- **fix(models):** Modern Claude models now advertise PDF input in the model catalog. (thanks @localyost3000)

@@ -38,7 +38,7 @@ Perbandingan fitur obyektif vs router AI sumber terbuka yang populer.
 
 ## Kapan harus memilih OmniRoute
 
-- Anda menghosting sendiri dan menginginkannya** cakupan penyedia maksimum** (394 penyedia, 155 entri katalog free/no-auth )
+- Anda menghosting sendiri dan menginginkannya** cakupan penyedia maksimum** (395 penyedia, 155 entri katalog free/no-auth )
 - Anda membutuhkan sebuah** server MCP bawaan** (alat LLM, memori, keterampilan diekspos sebagai alat)
 - Anda membutuhkan** protokol A2A** untuk alur kerja agen-ke-agen
 - Anda ingin** siluman sidik jari** (JA3/JA4) untuk menghindari deteksi oleh CAPTCHAs hulu
