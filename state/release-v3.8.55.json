@@ -3,124 +3,69 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b202",
+    "batchId": "b203",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b202-73474694a020",
-    "candidateSha": "73474694a020ee7e1d922da5b0a0ac292960b75d",
-    "baseSha": "147321ccaf6eeeb6d87d92048a5eaed4bf2a1c89",
-    "treeSha": "36009519b0acf06f102c711075a4d173b4202f4f",
+    "candidateRef": "omni-queue/release-v3.8.55/b203-0525d0720856",
+    "candidateSha": "0525d0720856d6193c8635862a73417fee7600f2",
+    "baseSha": "73474694a020ee7e1d922da5b0a0ac292960b75d",
+    "treeSha": "d26095f6cd59f3be0f8952bcf0d90232a8faa005",
     "prs": [
       {
-        "n": 21271,
-        "head": "20bad1ea0bcaa5eec773e8bd373807bafd51958f",
-        "title": "fix(providers): recognize Krea K3 Edit and Nano Banana 2.1 for OpenRouter image edits",
-        "author": "tiangao88",
-        "labeledAt": "2026-12-03T10:16:05Z"
+        "n": 21764,
+        "head": "c6a3a06b73a81cac40556f0f9044237913de3215",
+        "title": "feat(dashboard): add a dashboard-wide display time zone",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T10:42:06Z"
       },
       {
-        "n": 21321,
-        "head": "b612d690463c888b35606f0bee6cc82583ea5f99",
-        "title": "fix(sse): refresh derived Gemini streaming token totals",
+        "n": 21422,
+        "head": "8ba38a1623f8b535b202dd8d62670ad357e3c6a4",
+        "title": "feat(antigravity): add unsuffixed models for Claude Code effort",
         "author": "KiaroSama",
-        "labeledAt": "2026-12-03T10:16:16Z"
+        "labeledAt": "2026-12-03T11:19:40Z"
       },
       {
-        "n": 21737,
-        "head": "5e8c954bb1e0911f7b8d381d2730a4abf5d0c19a",
-        "title": "feat(compression): add lean-ctx as an optional token saver sidecar",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-03T10:18:01Z"
+        "n": 21467,
+        "head": "880b1ad054895e39fe3cda83e196bc9fa0e050c1",
+        "title": "feat(sse): align antigravity catalog, output caps, and discovery with agy 1.5.18",
+        "author": "Junior-HJ",
+        "labeledAt": "2026-12-03T11:20:06Z"
       },
       {
-        "n": 21711,
-        "head": "27c04bda6f96cdf975f7ed76f82cc35a6cd2d35d",
-        "title": "feat(keys): per-API-key token limits by metric and window",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-03T10:20:42Z"
+        "n": 21530,
+        "head": "d2576d5aa13ad4863950171908adf6c1a0badc56",
+        "title": "fix(providers): prevent /v1beta models path from misdetecting antigravity endpoint format (#21472)",
+        "author": "rafacpti23",
+        "labeledAt": "2026-12-03T11:20:26Z"
+      },
+      {
+        "n": 21547,
+        "head": "a893db9fd63797246b36e4983cabf248675978c5",
+        "title": "fix(providers): keep Gemini 4 codename models in Vertex publisher discovery",
+        "author": "70nyIT",
+        "labeledAt": "2026-12-03T11:20:51Z"
+      },
+      {
+        "n": 21854,
+        "head": "bfc969b1a12342bc7d3ee3fd0001f35d465f471f",
+        "title": "feat(antigravity): make the per-model account lease width configurable",
+        "author": "HouMinXi",
+        "labeledAt": "2026-12-03T11:21:12Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-03T11:06:25.101Z",
+    "stage": "testing",
+    "startedAt": "2026-12-03T11:28:24.956Z",
     "attempts": 0,
-    "bisect": {
-      "rootBatchId": "b198",
-      "segments": [
-        [
-          {
-            "n": 21271,
-            "head": "20bad1ea0bcaa5eec773e8bd373807bafd51958f",
-            "title": "fix(providers): recognize Krea K3 Edit and Nano Banana 2.1 for OpenRouter image edits",
-            "author": "tiangao88",
-            "labeledAt": "2026-12-03T10:16:05Z"
-          },
-          {
-            "n": 21321,
-            "head": "b612d690463c888b35606f0bee6cc82583ea5f99",
-            "title": "fix(sse): refresh derived Gemini streaming token totals",
-            "author": "KiaroSama",
-            "labeledAt": "2026-12-03T10:16:16Z"
-          },
-          {
-            "n": 21737,
-            "head": "5e8c954bb1e0911f7b8d381d2730a4abf5d0c19a",
-            "title": "feat(compression): add lean-ctx as an optional token saver sidecar",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-03T10:18:01Z"
-          },
-          {
-            "n": 21711,
-            "head": "27c04bda6f96cdf975f7ed76f82cc35a6cd2d35d",
-            "title": "feat(keys): per-API-key token limits by metric and window",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-03T10:20:42Z"
-          }
-        ]
-      ],
-      "culprits": [],
-      "landed": [
-        21767,
-        21754,
-        21684,
-        19877,
-        20342
-      ],
-      "steps": 4,
-      "hang": false,
-      "redProof": {
-        "prs": [
-          21767,
-          21754,
-          21684,
-          19877,
-          20342,
-          20739,
-          21271,
-          21321
-        ],
-        "batchId": "b201",
-        "sha": "8c13b4dd37b032ed0b679550a08ffe48197a432b",
-        "baseSha": "a1c73bcb3df4d8ba1423afa2e3815d1cc571b3ae",
-        "checks": [
-          "Lint"
-        ],
-        "tip": "147321ccaf6eeeb6d87d92048a5eaed4bf2a1c89",
-        "greens": [
-          {
-            "batchId": "b200",
-            "prs": [
-              21767,
-              21754,
-              21684,
-              19877,
-              20342
-            ]
-          }
-        ]
-      }
-    },
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "73474694a020ee7e1d922da5b0a0ac292960b75d",
+      "ref": "omni-queue/release-v3.8.55/b202-73474694a020",
+      "status": "green",
+      "startedAt": "2026-12-03T11:06:25.101Z",
+      "signatures": []
+    },
     {
       "baseSha": "147321ccaf6eeeb6d87d92048a5eaed4bf2a1c89",
       "ref": "omni-queue/release-v3.8.55/b200-147321ccaf6e",
@@ -183,13 +128,6 @@
       "status": "green",
       "startedAt": "2026-12-03T00:59:56.180Z",
       "signatures": []
-    },
-    {
-      "baseSha": "9b21908f0921610101fb2c29aebd00d13f0ea489",
-      "ref": "omni-queue/release-v3.8.55/b189-9b21908f0921",
-      "status": "green",
-      "startedAt": "2026-12-03T00:35:53.323Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -214,46 +152,15 @@
     }
   },
   "counters": {
-    "batchSeq": 202,
-    "ciRuns": 209,
-    "landedPrs": 334,
-    "landedBatches": 121,
+    "batchSeq": 203,
+    "ciRuns": 210,
+    "landedPrs": 338,
+    "landedBatches": 122,
     "redBatches": 41,
     "bisections": 13,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-11-30T15:14:07.987Z",
-      "type": "checks-green",
-      "batchId": "b153",
-      "prs": [
-        21502
-      ],
-      "sha": "215a19cba78c8b0b833df2a14bc76dd3251180dd",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46447867998"
-    },
-    {
-      "at": "2026-11-30T15:14:24.871Z",
-      "type": "land-blessed",
-      "batchId": "b153",
-      "prs": [
-        21502
-      ],
-      "sha": "215a19cba78c8b0b833df2a14bc76dd3251180dd",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46447867998"
-    },
-    {
-      "at": "2026-11-30T15:14:27.772Z",
-      "type": "landed",
-      "batchId": "b153",
-      "prs": [
-        21502
-      ],
-      "sha": "215a19cba78c8b0b833df2a14bc76dd3251180dd",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46447867998"
-    },
     {
       "at": "2026-11-30T15:36:39.019Z",
       "type": "batch-started",
@@ -3333,12 +3240,61 @@
       ],
       "sha": "73474694a020ee7e1d922da5b0a0ac292960b75d",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47096024917"
+    },
+    {
+      "at": "2026-12-03T11:27:41.870Z",
+      "type": "land-blessed",
+      "batchId": "b202",
+      "prs": [
+        21271,
+        21321,
+        21737,
+        21711
+      ],
+      "sha": "73474694a020ee7e1d922da5b0a0ac292960b75d",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47096024917"
+    },
+    {
+      "at": "2026-12-03T11:27:45.440Z",
+      "type": "landed",
+      "batchId": "b202",
+      "prs": [
+        21271,
+        21321,
+        21737,
+        21711
+      ],
+      "sha": "73474694a020ee7e1d922da5b0a0ac292960b75d",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47096024917"
+    },
+    {
+      "at": "2026-12-03T11:28:29.922Z",
+      "type": "batch-started",
+      "batchId": "b203",
+      "prs": [
+        21764,
+        21422,
+        21467,
+        21530,
+        21547,
+        21854
+      ],
+      "sha": "0525d0720856d6193c8635862a73417fee7600f2",
+      "detail": "6 PR(s) on 73474694a020; window 9",
+      "labeledAt": {
+        "21422": "2026-12-03T11:19:40Z",
+        "21467": "2026-12-03T11:20:06Z",
+        "21530": "2026-12-03T11:20:26Z",
+        "21547": "2026-12-03T11:20:51Z",
+        "21764": "2026-12-03T10:42:06Z",
+        "21854": "2026-12-03T11:21:12Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47096024917"
     }
   ],
-  "updatedAt": "2026-12-03T11:27:38.719Z",
-  "batchWindow": 9,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-03T11:27:38.719Z"
-  }
+  "updatedAt": "2026-12-03T11:28:31.963Z",
+  "batchWindow": 9
 }
