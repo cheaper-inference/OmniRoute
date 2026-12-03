@@ -98,11 +98,16 @@ function RangeForm({
 }) {
   const t = useTranslations("analytics");
   const timeZone = useDisplayTimeZone();
-  const [localStart, setLocalStart] = useState(() => toLocalDatetime(start, timeZone));
-  const [localEnd, setLocalEnd] = useState(() => toLocalDatetime(end, timeZone));
+  const originalLocalStart = toLocalDatetime(start, timeZone);
+  const originalLocalEnd = toLocalDatetime(end, timeZone);
+  const [localStart, setLocalStart] = useState(originalLocalStart);
+  const [localEnd, setLocalEnd] = useState(originalLocalEnd);
 
-  const startInstant = fromDisplayDateTime(localStart, timeZone);
-  const endInstant = fromDisplayDateTime(localEnd, timeZone);
+  // The displayed minute can represent two instants during a fall-back overlap.
+  const startInstant =
+    localStart === originalLocalStart ? new Date(start) : fromDisplayDateTime(localStart, timeZone);
+  const endInstant =
+    localEnd === originalLocalEnd ? new Date(end) : fromDisplayDateTime(localEnd, timeZone);
   const isValid = startInstant <= endInstant;
   const handleApply = () => {
     if (isValid) onApply(startInstant.toISOString(), endInstant.toISOString());
