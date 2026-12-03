@@ -2,43 +2,15 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": {
-    "batchId": "b214",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b214-4ee9ab65c787",
-    "candidateSha": "4ee9ab65c787c6eecae2ede46e0954c05664638a",
-    "baseSha": "dc531b2a2326f98b0d1a0ce57855494dc5142865",
-    "treeSha": "ee44800008974b92bfabc40ead4df8cb453cc198",
-    "prs": [
-      {
-        "n": 22024,
-        "head": "fbefec4fe74470f34617ca9e9467ce84fdc6cfd0",
-        "title": "test(cli): make gateway fail-fast test deterministic",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-03T16:11:55Z"
-      },
-      {
-        "n": 22029,
-        "head": "9d087a959cab3e0971875e7d13e45369de1a4ad1",
-        "title": "test(sse): stabilize fallback billing quota assertions",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-03T16:12:03Z"
-      },
-      {
-        "n": 22030,
-        "head": "66030085d62fa49a60edcc0af525afb3217e0823",
-        "title": "test(api): isolate relay completion error mocks",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-03T16:12:13Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-03T16:22:22.676Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "4ee9ab65c787c6eecae2ede46e0954c05664638a",
+      "ref": "omni-queue/release-v3.8.55/b214-4ee9ab65c787",
+      "status": "green",
+      "startedAt": "2026-12-03T16:22:22.676Z",
+      "signatures": []
+    },
     {
       "baseSha": "dc531b2a2326f98b0d1a0ce57855494dc5142865",
       "ref": "omni-queue/release-v3.8.55/b213-dc531b2a2326",
@@ -101,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-03T10:06:19.804Z",
       "signatures": []
-    },
-    {
-      "baseSha": "f1e6855281badc66c4c33866aa025460e60d5469",
-      "ref": "omni-queue/release-v3.8.55/b196-f1e6855281ba",
-      "status": "green",
-      "startedAt": "2026-12-03T06:53:00.505Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -134,52 +99,13 @@
   "counters": {
     "batchSeq": 214,
     "ciRuns": 221,
-    "landedPrs": 358,
-    "landedBatches": 128,
+    "landedPrs": 361,
+    "landedBatches": 129,
     "redBatches": 45,
     "bisections": 14,
     "culprits": 10
   },
   "history": [
-    {
-      "at": "2026-12-02T09:12:21.731Z",
-      "type": "flaky-rerun",
-      "batchId": "b164",
-      "prs": [
-        21803,
-        21538,
-        21564,
-        21741,
-        21244,
-        21886,
-        21834
-      ],
-      "sha": "8c0100f806b25d83ce486165a5d3e5da67ffd385",
-      "detail": "re-running the failed jobs of b164 once (Gate / CI, E2E Tests (5/9)) before bisecting",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46848584952"
-    },
-    {
-      "at": "2026-12-02T09:15:53.696Z",
-      "type": "checks-green",
-      "batchId": "b164",
-      "prs": [
-        21803,
-        21538,
-        21564,
-        21741,
-        21244,
-        21886,
-        21834
-      ],
-      "sha": "8c0100f806b25d83ce486165a5d3e5da67ffd385",
-      "detail": "green after re-running Gate / CI, E2E Tests (5/9) (flaky)",
-      "afterRerun": true,
-      "rerunChecks": [
-        "Gate / CI",
-        "E2E Tests"
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46849147294"
-    },
     {
       "at": "2026-12-02T09:16:31.634Z",
       "type": "land-blessed",
@@ -3284,12 +3210,33 @@
       ],
       "sha": "4ee9ab65c787c6eecae2ede46e0954c05664638a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47154566975"
+    },
+    {
+      "at": "2026-12-03T16:47:12.289Z",
+      "type": "land-blessed",
+      "batchId": "b214",
+      "prs": [
+        22024,
+        22029,
+        22030
+      ],
+      "sha": "4ee9ab65c787c6eecae2ede46e0954c05664638a",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47154566975"
+    },
+    {
+      "at": "2026-12-03T16:47:15.990Z",
+      "type": "landed",
+      "batchId": "b214",
+      "prs": [
+        22024,
+        22029,
+        22030
+      ],
+      "sha": "4ee9ab65c787c6eecae2ede46e0954c05664638a",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47154566975"
     }
   ],
-  "updatedAt": "2026-12-03T16:47:08.127Z",
-  "batchWindow": 9,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-03T16:47:08.127Z"
-  }
+  "updatedAt": "2026-12-03T16:47:35.357Z",
+  "batchWindow": 9
 }
