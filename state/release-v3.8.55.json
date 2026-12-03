@@ -3,36 +3,27 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b207",
+    "batchId": "b208",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b207-bcb4f767acb6",
-    "candidateSha": "bcb4f767acb68c061511a9b25d559058bfb83c1b",
-    "baseSha": "73474694a020ee7e1d922da5b0a0ac292960b75d",
-    "treeSha": "e091f3ea5c00246e8e60aab96374d9ba7d7d9329",
+    "candidateRef": "omni-queue/release-v3.8.55/b208-b8cb7561baf5",
+    "candidateSha": "b8cb7561baf5b920cceaf94359f76988d7c323c1",
+    "baseSha": "bcb4f767acb68c061511a9b25d559058bfb83c1b",
+    "treeSha": "eb200f3083714379fe2b53263607179e7f56f4b6",
     "prs": [
       {
-        "n": 21764,
-        "head": "c6a3a06b73a81cac40556f0f9044237913de3215",
-        "title": "feat(dashboard): add a dashboard-wide display time zone",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-03T10:42:06Z"
+        "n": 21422,
+        "head": "8ba38a1623f8b535b202dd8d62670ad357e3c6a4",
+        "title": "feat(antigravity): add unsuffixed models for Claude Code effort",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-03T11:19:40Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-03T12:17:35.233Z",
+    "stage": "testing",
+    "startedAt": "2026-12-03T12:39:04.859Z",
     "attempts": 0,
     "bisect": {
       "rootBatchId": "b203",
       "segments": [
-        [
-          {
-            "n": 21764,
-            "head": "c6a3a06b73a81cac40556f0f9044237913de3215",
-            "title": "feat(dashboard): add a dashboard-wide display time zone",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-03T10:42:06Z"
-          }
-        ],
         [
           {
             "n": 21422,
@@ -74,13 +65,21 @@
         ]
       ],
       "culprits": [],
-      "landed": [],
-      "steps": 3,
+      "landed": [
+        21764
+      ],
+      "steps": 4,
       "hang": false
-    },
-    "landAttempts": 1
+    }
   },
   "baseChecks": [
+    {
+      "baseSha": "bcb4f767acb68c061511a9b25d559058bfb83c1b",
+      "ref": "omni-queue/release-v3.8.55/b207-bcb4f767acb6",
+      "status": "green",
+      "startedAt": "2026-12-03T12:17:35.233Z",
+      "signatures": []
+    },
     {
       "baseSha": "73474694a020ee7e1d922da5b0a0ac292960b75d",
       "ref": "omni-queue/release-v3.8.55/b202-73474694a020",
@@ -143,13 +142,6 @@
       "status": "green",
       "startedAt": "2026-12-03T01:40:23.295Z",
       "signatures": []
-    },
-    {
-      "baseSha": "1a3339e79c6382e789f8d562b06c7399948b51da",
-      "ref": "omni-queue/release-v3.8.55/b190-1a3339e79c63",
-      "status": "green",
-      "startedAt": "2026-12-03T00:59:56.180Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -174,59 +166,15 @@
     }
   },
   "counters": {
-    "batchSeq": 207,
-    "ciRuns": 214,
-    "landedPrs": 338,
-    "landedBatches": 122,
+    "batchSeq": 208,
+    "ciRuns": 215,
+    "landedPrs": 339,
+    "landedBatches": 123,
     "redBatches": 42,
     "bisections": 14,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-11-30T17:23:10.786Z",
-      "type": "infra-retry",
-      "batchId": "b156-r1",
-      "prs": [
-        20981,
-        21781,
-        21788,
-        21791,
-        21794
-      ],
-      "sha": "e4df69b4815ae97674f8b8193a626c439cf4f81b",
-      "detail": "retry 1/1: all 1 failure(s) are infrastructure (1 aggregate gate failure(s) ignored)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46472598845"
-    },
-    {
-      "at": "2026-11-30T17:44:28.570Z",
-      "type": "checks-green",
-      "batchId": "b156-r1",
-      "prs": [
-        20981,
-        21781,
-        21788,
-        21791,
-        21794
-      ],
-      "sha": "e4df69b4815ae97674f8b8193a626c439cf4f81b",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46476602223"
-    },
-    {
-      "at": "2026-11-30T17:44:58.161Z",
-      "type": "land-blessed",
-      "batchId": "b156-r1",
-      "prs": [
-        20981,
-        21781,
-        21788,
-        21791,
-        21794
-      ],
-      "sha": "e4df69b4815ae97674f8b8193a626c439cf4f81b",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46476602223"
-    },
     {
       "at": "2026-11-30T17:45:01.084Z",
       "type": "landed",
@@ -3306,12 +3254,45 @@
       ],
       "sha": "bcb4f767acb68c061511a9b25d559058bfb83c1b",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47107550569"
+    },
+    {
+      "at": "2026-12-03T12:38:42.485Z",
+      "type": "land-blessed",
+      "batchId": "b207",
+      "prs": [
+        21764
+      ],
+      "sha": "bcb4f767acb68c061511a9b25d559058bfb83c1b",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47107550569"
+    },
+    {
+      "at": "2026-12-03T12:38:45.989Z",
+      "type": "landed",
+      "batchId": "b207",
+      "prs": [
+        21764
+      ],
+      "sha": "bcb4f767acb68c061511a9b25d559058bfb83c1b",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47107550569"
+    },
+    {
+      "at": "2026-12-03T12:39:09.245Z",
+      "type": "batch-started",
+      "batchId": "b208",
+      "prs": [
+        21422
+      ],
+      "sha": "b8cb7561baf5b920cceaf94359f76988d7c323c1",
+      "detail": "bisect of b203: 1 PR(s) on bcb4f767acb6",
+      "labeledAt": {
+        "21422": "2026-12-03T11:19:40Z"
+      },
+      "kind": "segment",
+      "root": "b203",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47107550569"
     }
   ],
-  "updatedAt": "2026-12-03T12:38:39.297Z",
-  "batchWindow": 8,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-03T12:38:39.297Z"
-  }
+  "updatedAt": "2026-12-03T12:39:19.630Z",
+  "batchWindow": 8
 }
