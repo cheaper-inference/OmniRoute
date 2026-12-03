@@ -303,10 +303,13 @@ export async function resolveConnectionScopedProxy(
   connectionId: string,
   deps?: ConnectionProxyDeps
 ): Promise<ProxyRecord | null> {
+  // Through connectionProxyFetch, which already owns the open-sse -> settings import: a direct
+  // import of src/lib/db/settings from here would add a new open-sse -> src edge (boundary ratchet).
   const lookup: ConnectionProxyLookup =
     deps?.resolveProxyForConnection ??
-    ((await import("../../src/lib/db/settings"))
-      .resolveProxyForConnection as ConnectionProxyLookup);
+    (async (id: string) => ({
+      proxy: await (await import("./connectionProxyFetch")).resolveConnectionProxy(id),
+    }));
 
   const resolved = await lookup(connectionId);
   const proxy = toProxyRecord(resolved?.proxy);
@@ -316,7 +319,8 @@ export async function resolveConnectionScopedProxy(
   // would let a guard import failure break accounts that have a perfectly good proxy.
   const hasBlocking: (connectionId: string) => boolean =
     deps?.hasBlockingProxyAssignment ??
-    (await import("../../src/lib/db/proxies/guards")).hasBlockingProxyAssignment;
+    // src/lib/db/proxies re-exports the guard; this module already imports it for the provider proxy.
+    (await import("../../src/lib/db/proxies")).hasBlockingProxyAssignment;
 
   if (hasBlocking(connectionId)) {
     throw new Error(

@@ -70,10 +70,9 @@ async function compileRuntimeRequireModules(): Promise<string[]> {
       entry: entries,
       externals: [
         "../../src/lib/db/proxies",
-        // browserPool.ts resolves the account-scoped proxy and its blocking guard
-        // through dynamic imports; the isolated compile has no repo tree for them.
-        "../../src/lib/db/settings",
-        "../../src/lib/db/proxies/guards",
+        // browserPool.ts resolves the account-scoped proxy through connectionProxyFetch
+        // (a dynamic import); the isolated compile copies only the runtime modules.
+        "./connectionProxyFetch",
         "@/shared/utils/runtimeTimeouts",
         "better-sqlite3",
         "bun:sqlite",
