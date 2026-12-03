@@ -1398,6 +1398,37 @@ function planGatedEdits(content, gatedTotal) {
   return [...byStart.values()].sort((a, b) => a.start - b.start);
 }
 
+const FIRST_MONTH_ANCHOR = "counting each shared quota once. ";
+
+function locateReadmeBudgetAlt(content) {
+  for (const tag of content.matchAll(/^[ \t]*<img(?=[ \t])[^<>\r\n]{0,2048}>/gm)) {
+    const attrs = [
+      ...tag[0].matchAll(
+        /[ \t]([\w:-]{1,32})[ \t]{0,16}=[ \t]{0,16}(?:"([^"]{0,2048})"|'([^']{0,2048})')/dg
+      ),
+    ];
+    const src = attrs.find((attr) => attr[1] === "src");
+    const srcValue = src?.[2] ?? src?.[3];
+    if (srcValue !== FREE_COUNT_CARD && srcValue !== `./${FREE_COUNT_CARD}`) continue;
+    const alt = attrs.find((attr) => attr[1] === "alt");
+    if (!alt) continue;
+    const [start] = alt.indices[2] ?? alt.indices[3];
+    return { start: tag.index + start, text: alt[2] ?? alt[3] };
+  }
+  return null;
+}
+
+function locateFirstMonthSentence(alt) {
+  if (!alt) return null;
+  const match =
+    /\bUp to ~[0-9]{1,15}(?:\.[0-9]{1,3})?[MB] in your first month with one-time signup credits\. /.exec(
+      alt.text
+    );
+  if (!match) return null;
+  const start = alt.start + match.index;
+  return { start, end: start + match[0].length };
+}
+
 // The three documents that print the free-token figures. The README must state the real figure
 // and the gated one; the reference page must state the gated one; the guide carries no gated
 // line. Facts missing (pr mode builds with `code: {}`; the committed snapshot gains the
@@ -1413,12 +1444,20 @@ function freeTierHeadlineChecks(f) {
       t: finiteOrUndefined(f.rowSumTotal),
       r: finiteOrUndefined(f.rowSumRetiredShare),
     };
+    const readme = file === "README.md";
+    const comparable = totals.m !== undefined && totals.s !== undefined;
+    const addsCredits = comparable && totals.m > totals.s;
     const validate = (content) => {
-      const v = checkFreeTierHeadline(content, totals);
-      if (
-        !requireSteady ||
-        locateHeadlineClaims(content).some((c) => c.key === "headline:steady")
-      ) {
+      const sentence = readme ? locateFirstMonthSentence(locateReadmeBudgetAlt(content)) : null;
+      const judged =
+        sentence && !comparable ? applyEdits(content, [{ ...sentence, to: "" }]) : content;
+      let v = checkFreeTierHeadline(judged, totals);
+      if (sentence && comparable && !addsCredits) {
+        const redundant =
+          "redundant first-month sentence — the first-month figure does not exceed the real one";
+        v = { ok: false, detail: v.ok ? redundant : `${v.detail}; ${redundant}` };
+      }
+      if (!requireSteady || locateHeadlineClaims(judged).some((c) => c.key === "headline:steady")) {
         return v;
       }
       const missing = "no headline:steady claim — this file must state the real free-token figure";
@@ -1435,10 +1474,25 @@ function freeTierHeadlineChecks(f) {
       validate,
       extract: (content) => [...locateFreeTokenClaims(content), ...locateGatedClaims(content)],
       plan: (content) => {
-        const edits = [
-          ...planFreeTokenEdits(content, totals),
-          ...planGatedEdits(content, totals.g),
-        ];
+        let edits = [...planFreeTokenEdits(content, totals), ...planGatedEdits(content, totals.g)];
+        const alt = readme ? locateReadmeBudgetAlt(content) : null;
+        const sentence = locateFirstMonthSentence(alt);
+        if (sentence && !addsCredits) {
+          // The sentence owns its token figure when removed or left unjudged.
+          edits = edits.filter((edit) => edit.start < sentence.start || edit.end > sentence.end);
+          if (comparable) edits.push({ ...sentence, to: "" });
+        } else if (alt && !sentence && addsCredits) {
+          const anchor = alt.text.indexOf(FIRST_MONTH_ANCHOR);
+          if (anchor !== -1) {
+            const start = alt.start + anchor + FIRST_MONTH_ANCHOR.length;
+            const label = formatTokenHeadline(totals.m);
+            edits.push({
+              start,
+              end: start,
+              to: `Up to ${label} in your first month with one-time signup credits. `,
+            });
+          }
+        }
         const v = validate(applyEdits(content, edits));
         return { edits, manual: v.ok ? [] : [v.detail] };
       },
