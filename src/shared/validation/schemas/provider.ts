@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BYTEPLUS_ENDPOINT_MODES } from "@omniroute/open-sse/config/byteplus.ts";
 import {
   MODEL_SUPPORTED_ENDPOINT_VALUES,
   normalizeModelSupportedEndpoints,
@@ -895,6 +896,7 @@ export const validateProviderApiKeySchema = z
     provider: z.string().trim().min(1, "Provider and API key required"),
     apiKey: z.string().trim().optional(),
     validationModelId: z.string().trim().optional(),
+    endpointMode: z.enum(BYTEPLUS_ENDPOINT_MODES).optional(),
     customUserAgent: z.string().trim().max(500).optional(),
     baseUrl: z.string().trim().url().optional(),
     region: z.string().trim().max(64).optional(),
