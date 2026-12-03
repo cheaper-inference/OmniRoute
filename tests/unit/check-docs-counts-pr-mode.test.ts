@@ -199,6 +199,10 @@ test("every check declares its scope, and every derived check has a locator", ()
     "Manifest free-tier capability count (live code)": "release-only",
     "SVG canonical numbers (live code)": "derived",
     "Free-tier headline (live catalog)": "derived",
+    "Free-tier catalog audit date (README)": "derived",
+    "Free-tier catalog audit date (README budget image alt text)": "derived",
+    "Free-tier catalog audit date (reference heading)": "derived",
+    "Per-provider free-tier table (live catalog)": "derived",
     "compression engines (live code)": "derived",
     "MCP tools (live code)": "derived",
     "MCP scopes (live code)": "derived",
@@ -324,6 +328,12 @@ test("pr: removing a required claim fails (the refresh would lose its marker)", 
       mirrorRow("239"),
       "<p>no table any more</p>\n",
       "DB migrations count (README mirrors)",
+    ],
+    [
+      "README.md",
+      "> <sub>Catalog last audited on 2026-11-23.</sub>\n",
+      "> <sub>Catalog last audited recently.</sub>\n",
+      "Free-tier catalog audit date (README)",
     ],
   ];
   for (const [file, base, head, label] of cases) {

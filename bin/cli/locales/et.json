@@ -13,7 +13,8 @@
     "cancelled": "Tühistatud.",
     "jsonOpt": "Väljund JSON-formaadis",
     "yesOpt": "Jäta kinnitusküsimus vahele",
-    "positiveIntegerRequired": "Limiit peab olema positiivne täisarv."
+    "positiveIntegerRequired": "Limiit peab olema positiivne täisarv.",
+    "starHint": "★ OmniRoute on tasuta. Kui see aitas, aitab täht teistel seda leida: {url}"
   },
   "setup": {
     "title": "OmniRoute seadistus",

@@ -13,7 +13,8 @@
     "cancelled": "تم الإلغاء.",
     "jsonOpt": "إخراج بتنسيق JSON",
     "yesOpt": "تخطي رسالة التأكيد",
-    "positiveIntegerRequired": "يجب أن يكون الحد عددًا صحيحًا موجبًا."
+    "positiveIntegerRequired": "يجب أن يكون الحد عددًا صحيحًا موجبًا.",
+    "starHint": "★ OmniRoute مجاني. إذا كان ذلك مفيدًا، فإن النجم يساعد الآخرين في العثور عليه: {url}"
   },
   "setup": {
     "title": "إعداد OmniRoute",

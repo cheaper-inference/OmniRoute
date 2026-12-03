@@ -13,7 +13,8 @@
     "cancelled": "Ακυρώθηκε.",
     "jsonOpt": "Έξοδος ως JSON",
     "yesOpt": "Παράλειψη προτροπής επιβεβαίωσης",
-    "positiveIntegerRequired": "Το όριο πρέπει να είναι θετικός ακέραιος."
+    "positiveIntegerRequired": "Το όριο πρέπει να είναι θετικός ακέραιος.",
+    "starHint": "★ OmniRoute είναι δωρεάν. Αν βοήθησε, ένα αστέρι βοηθά τους άλλους να το βρουν: {url}"
   },
   "setup": {
     "title": "Εγκατάσταση OmniRoute",

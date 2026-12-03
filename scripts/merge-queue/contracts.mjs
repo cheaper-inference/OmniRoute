@@ -210,6 +210,9 @@ export const INELIGIBLE_REASONS = Object.freeze([
   "head-changed-after-label", // approval status exists for an older head only
   "protected-approval-missing",
   "conflicting",
+  // GitHub reports a conflict and the local check of it (config.localConflictCheck) could not
+  // run: no action, the PR waits for the next tick's check
+  "conflict-unconfirmed",
   // a gate of config.prChecksRequired is not green on the head: no action, the PR waits; never
   // stored in the state (only on the dashboard), so an older version has nothing to clean
   "pr-checks-not-green",
@@ -541,6 +544,12 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  *                                       longer queued for base repair (closed, merged, a label
  *                                       removed) or its head changed; absent when empty (and in
  *                                       documents written before it existed)
+ * @property {Object<string, {head: string, tip: string, result: "clean"|"conflict"|"error", waited?: boolean}>} [conflictChecked]
+ *                                       PR number (string) → the local check of a conflict GitHub
+ *                                       reports (config.localConflictCheck, tick
+ *                                       confirmConflict) on that head and base tip; an entry goes
+ *                                       when the PR leaves the queue or its head changes; absent
+ *                                       when empty (and without the option)
  * @property {Object<string, {head: string, baseSha: string, drops: number}>} [repairInfraDrops]
  *                                       PR number (string) → infrastructure drops of that base
  *                                       repair head under a base-red pause, on base tip `baseSha`;
@@ -1202,6 +1211,9 @@ export function validateState(state) {
   if (state.repairTried !== undefined && !isRepairTried(state.repairTried)) {
     errors.push("repairTried");
   }
+  if (state.conflictChecked !== undefined && !isConflictChecked(state.conflictChecked)) {
+    errors.push("conflictChecked");
+  }
   if (state.repairInfraDrops !== undefined && !isRepairInfraDrops(state.repairInfraDrops)) {
     errors.push("repairInfraDrops");
   }
@@ -1262,6 +1274,28 @@ function isRepairTried(map) {
   return (
     isRecord(map) &&
     Object.entries(map).every(([n, sha]) => /^[1-9][0-9]*$/.test(n) && SHA_RE.test(sha ?? ""))
+  );
+}
+
+/** The results state.conflictChecked records (tick confirmConflict). */
+const CONFLICT_CHECK_RESULTS = new Set(["clean", "conflict", "error"]);
+
+/**
+ * Optional state.conflictChecked: PR number (decimal, no leading zero) → {head: 40-hex, tip:
+ * 40-hex, result: clean | conflict | error, waited?: boolean}.
+ */
+function isConflictChecked(map) {
+  return (
+    isRecord(map) &&
+    Object.entries(map).every(
+      ([n, e]) =>
+        /^[1-9][0-9]*$/.test(n) &&
+        isRecord(e) &&
+        SHA_RE.test(e.head ?? "") &&
+        SHA_RE.test(e.tip ?? "") &&
+        CONFLICT_CHECK_RESULTS.has(e.result) &&
+        (e.waited === undefined || typeof e.waited === "boolean")
+    )
   );
 }
 
@@ -1554,6 +1588,29 @@ export function isRealWorkflowJob(job, runId) {
     return Number.isSafeInteger(job.runnerId) && job.runnerId > 0;
   }
   return true;
+}
+
+/**
+ * The id of the workflow run a GitHub Actions check run belongs to, read from the check run's
+ * `html_url` (…/actions/runs/<run id>/job/<job id>, the URL form isRealWorkflowJob reads), or null
+ * for any other URL: a check run created through the Checks API (…/runs/<id>), another app's, a
+ * missing or unparsable one. A hint and no more: the run it names counts only once GitHub answers
+ * GET /actions/runs/{id} with it as the run the caller looks for (tick.pushRunsOf). Pure.
+ * @param {unknown} htmlUrl
+ * @returns {number|null}
+ */
+export function workflowRunIdOfJobUrl(htmlUrl) {
+  if (typeof htmlUrl !== "string" || !htmlUrl) return null;
+  let path;
+  try {
+    path = new URL(htmlUrl).pathname;
+  } catch {
+    return null;
+  }
+  const match = WORKFLOW_JOB_PATH_RE.exec(path);
+  if (!match) return null;
+  const runId = Number(match[1]);
+  return Number.isSafeInteger(runId) && runId > 0 ? runId : null;
 }
 
 // ───────────────────────────── paths ─────────────────────────────

@@ -13,7 +13,8 @@
     "cancelled": "Atcelts.",
     "jsonOpt": "Izvade JSON formātā",
     "yesOpt": "Izlaist apstiprinājuma pieprasījumu",
-    "positiveIntegerRequired": "Ierobežojumam ir jābūt pozitīvam veselam skaitlim."
+    "positiveIntegerRequired": "Ierobežojumam ir jābūt pozitīvam veselam skaitlim.",
+    "starHint": "★ OmniRoute ir bezmaksas. Ja tas palīdzēja, zvaigzne palīdz citiem to atrast: {url}"
   },
   "setup": {
     "title": "OmniRoute iestatīšana",
