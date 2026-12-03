@@ -66,6 +66,7 @@ import {
   createTranslateCommentaryFilter,
 } from "./responsesCommentaryDrop.ts";
 import { buildErrorBody } from "./error.ts";
+import { isIncompleteFinishReason } from "./finishReason.ts";
 import { parseTextualToolCallCandidate, isValidToolCallHeaderPrefix } from "./textualToolCall.ts";
 import { pickResponsesTextPart, type ResponsesTextPart } from "./responsesTextPart.ts";
 import { stripObfuscationZeroWidth } from "./zeroWidth.ts";
@@ -128,7 +129,9 @@ import { trackStreamPartialUsage } from "./streamPartialUsage.ts";
 import { buildUsageOnlyChunk } from "./usageOnlyChunk.ts";
 import { createSSEOutputSink } from "./sseOutputSink.ts";
 import { normalizeArrayContentChunk } from "./arrayContentDelta.ts";
+import { createDeepSeekDsmlNormalizer } from "./deepseekDsmlStream.ts";
 import { drainTranslateFlushTail } from "./translateFlushTail.ts";
+import { isTerminalStreamPayload, markUpstreamDone } from "./streamTerminalHelpers.ts";
 import { restoreResponsesToolNames } from "../translator/helpers/responsesToolNameRestore.ts";
 import { withBuyerCostMicro, type StreamCompletePayload } from "./streamCompletePayload.ts";
 import { readBuyerCostMicro, registerStreamBuyerCost } from "./buyerCostMicro.ts";
@@ -231,6 +234,7 @@ type StreamOptions = {
    */
   requestToolIdentityMap?: Map<string, { namespace: string; name: string }> | null;
   pendingRequestId?: StreamPendingRequestIdentity | null;
+  dropUnrequestedUsageChunk?: boolean; // passthrough only: client sent no include_usage, send no usage-only chunk
 };
 
 type TranslateState = ReturnType<typeof initState> & {
@@ -267,32 +271,13 @@ type TranslateState = ReturnType<typeof initState> & {
     message: string;
     streamSnapshot?: import("./streamErrorFormat.ts").StreamFailureSnapshot;
   } | null;
+  doneMarkerSeen?: boolean; // see DoneMarkerState (streamTerminalHelpers.ts)
 };
 
 type UsageTokenRecord = Record<string, number>;
 
 function asRecord(value: unknown): JsonRecord {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
-}
-
-const TERMINAL_STREAM_EVENT_TYPES = new Set([
-  "message_stop",
-  "response.completed",
-  "response.incomplete",
-  "response.failed",
-  "response.done",
-  "response.cancelled",
-  "response.canceled",
-]);
-
-/** True for a parsed upstream payload that ends its turn: `[DONE]`, a finish reason or a terminal event. */
-function isTerminalStreamPayload(payload: unknown): boolean {
-  const record = asRecord(payload);
-  if (record.done === true) return true;
-  if (typeof record.type === "string" && TERMINAL_STREAM_EVENT_TYPES.has(record.type)) return true;
-  const finished = (list: unknown, key: string) =>
-    Array.isArray(list) && list.some((entry) => asRecord(entry)[key] != null);
-  return finished(record.choices, "finish_reason") || finished(record.candidates, "finishReason");
 }
 
 /** True for a `data:` line whose payload is neither `[DONE]` nor JSON. Empty `data:` is not counted. */
@@ -1167,7 +1152,8 @@ export function createSSEStream(options: StreamOptions = {}) {
     forwardEvent:
       clientResponseFormat === FORMATS.OPENAI_RESPONSES || clientResponseFormat === FORMATS.CLAUDE,
   });
-  const multilineSseDataLineNormalizer = createSSEDataLineNormalizer();
+  const normalizeDsml = createDeepSeekDsmlNormalizer(providerWireFormat, provider, model, body);
+  const multilineSseDataLineNormalizer = createSSEDataLineNormalizer(normalizeDsml);
 
   const clearIdleTimer = () => {
     // Every end-of-stream path (flush, cancel, idle timeout, failure abort) calls this, so the
@@ -1662,24 +1648,27 @@ export function createSSEStream(options: StreamOptions = {}) {
         }
       },
 
-      transform(chunk, controller) {
+      transform(chunk, controller, final = false) {
         if (streamTimedOut) return;
         const now = Date.now();
-        timing.markByte();
-        lastChunkTime = now;
+        if (!final) {
+          timing.markByte();
+          lastChunkTime = now;
+        }
         const nextPendingLineBytes = advancePendingLineBytes(pendingLineBytes, chunk);
         if (nextPendingLineBytes === null) return abortOversizePendingLine(controller);
         pendingLineBytes = nextPendingLineBytes;
-        const text = decoder.decode(chunk, { stream: true });
-        buffer += text;
-        reqLogger?.appendProviderChunk?.(text);
+        const text = final ? decoder.decode() : decoder.decode(chunk, { stream: true });
+        if (!final || text) reqLogger?.appendProviderChunk?.(text);
+        const framedText = final ? `${text}\n\n` : text;
+        buffer += framedText;
         // Scan only the new text: a line without a newline must not be re-walked per chunk.
-        const textNlIdx = text.lastIndexOf("\n");
-        const nlIdx = textNlIdx >= 0 ? buffer.length - text.length + textNlIdx : -1;
+        const textNlIdx = framedText.lastIndexOf("\n");
+        const nlIdx = textNlIdx >= 0 ? buffer.length - framedText.length + textNlIdx : -1;
         const lines = nlIdx >= 0 ? buffer.slice(0, nlIdx).split("\n") : [];
         if (nlIdx >= 0) buffer = buffer.slice(nlIdx + 1);
 
-        for (const line of multilineSseDataLineNormalizer.normalize(lines)) {
+        for (const line of multilineSseDataLineNormalizer.normalize(lines, final)) {
           const trimmed = line.trim();
 
           // Passthrough mode: normalize and forward
@@ -2310,6 +2299,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                       );
                       passthroughForwardedUsage = true;
                       passthroughForwardedUsageSummary = true;
+                      if (options.dropUnrequestedUsageChunk) continue;
                       parsed.usage = timing.withTps(
                         filterUsageForFormat(usage, sourceFormat || FORMATS.OPENAI)
                       );
@@ -2575,11 +2565,12 @@ export function createSSEStream(options: StreamOptions = {}) {
                     } catch {} // best-effort bookkeeping write — a miss just skips latency correlation
                   }
 
-                  // T18: Normalize finish_reason to 'tool_calls' if tool calls were used
+                  // T18: Normalize the finish for streamed tool calls unless the turn is incomplete.
                   if (
                     isFinishChunk &&
                     passthroughHasToolCalls &&
-                    parsed.choices[0].finish_reason !== "tool_calls"
+                    isFinishChunk !== "tool_calls" &&
+                    !isIncompleteFinishReason(isFinishChunk)
                   ) {
                     parsed.choices[0].finish_reason = "tool_calls";
                     // If we modify it, we must output the modified object. This used to
@@ -2712,9 +2703,7 @@ export function createSSEStream(options: StreamOptions = {}) {
 
           if (shouldDropResponsesCommentary && dropCommentary(parsed as JsonRecord)) continue;
           observeProviderPayload(parsed);
-          if (parsed && parsed.done) {
-            continue;
-          }
+          if (markUpstreamDone(parsed, state)) continue;
           sanitizeUsagePayloadForRequest(parsed, body, targetFormat, usageGuard.basis);
           if (parsed.choices?.[0]?.delta?.tool_calls) {
             lastToolCallChunkTime = now;
@@ -2958,18 +2947,15 @@ export function createSSEStream(options: StreamOptions = {}) {
       async flush(controller) {
         flushing = true;
         clearDeferredCompletionTimer();
-        // Clean up idle watchdog timer
-        if (idleTimer) {
-          clearIdleTimer();
-        }
-        if (streamTimedOut) {
-          return;
-        }
-        if (upstreamErrorForwarded) {
-          clearPendingRequestFromStream();
-          return;
-        }
+        if (idleTimer) clearIdleTimer();
+        if (streamTimedOut) return;
         try {
+          if (normalizeDsml && !upstreamErrorForwarded)
+            this.transform(new Uint8Array(), controller, true);
+          if (upstreamErrorForwarded) {
+            clearPendingRequestFromStream();
+            return;
+          }
           const remaining = decoder.decode();
           if (remaining) buffer += remaining;
           let normalizedTailLines: string[] = [];
@@ -3300,7 +3286,12 @@ export function createSSEStream(options: StreamOptions = {}) {
               // [DONE], so metered clients still see token counts. When the
               // upstream DID send usage (trailing or in-band), it was forwarded
               // already and passthroughForwardedUsage guards this off.
-              if (shouldEmitDoneTerminator && !passthroughForwardedUsage && hasValidUsage(usage)) {
+              if (
+                shouldEmitDoneTerminator &&
+                !passthroughForwardedUsage &&
+                !options.dropUnrequestedUsageChunk &&
+                hasValidUsage(usage)
+              ) {
                 const usageOnlyChunk = buildUsageOnlyChunk(
                   passthroughLastChatId ?? passthroughResponsesId,
                   model,
@@ -3531,7 +3522,7 @@ export function createSSEStream(options: StreamOptions = {}) {
             return;
           if (buffer.trim()) {
             const parsed = parseSSELine(buffer.trim());
-            if (parsed && !parsed.done) {
+            if (parsed && !markUpstreamDone(parsed, state)) {
               if (emitTranslatedFailureAndAbort(controller, parsed)) return;
               if (targetFormat === FORMATS.OPENAI) normalizeArrayContentChunk(parsed);
               observeProviderPayload(parsed);
@@ -3966,7 +3957,8 @@ export function createPassthroughStreamWithLogger(
   clientResponseFormat: string | null = null,
   requestToolIdentityMap: Map<string, { namespace: string; name: string }> | null = null,
   clientTools: unknown = null,
-  pendingRequestId: StreamPendingRequestIdentity | null = null
+  pendingRequestId: StreamPendingRequestIdentity | null = null,
+  dropUnrequestedUsageChunk = false
 ) {
   return createSSEStream({
     mode: STREAM_MODE.PASSTHROUGH,
@@ -3983,6 +3975,7 @@ export function createPassthroughStreamWithLogger(
     requestToolIdentityMap,
     clientTools,
     pendingRequestId,
+    dropUnrequestedUsageChunk,
   });
 }
 

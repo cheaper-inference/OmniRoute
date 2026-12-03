@@ -11,6 +11,7 @@ import {
 import { getClaudeCodeCompatibleRequestDefaults } from "@/lib/providers/requestDefaults";
 import { buildClinepassHeaders } from "@/shared/utils/clineAuth";
 import { usesCcWireImage } from "./ccWireImageBuiltins.ts";
+import { buildKiroIdentityHeaders } from "../shared/kiroIdentity.ts";
 
 const OPENAI_COMPATIBLE_PREFIX = "openai-compatible-";
 const OPENAI_COMPATIBLE_ID_TYPES = [
@@ -367,6 +368,7 @@ export function buildProviderHeaders(provider, credentials, stream = true, body 
   const headers = {
     "Content-Type": "application/json",
     ...config.headers,
+    ...(provider === "kiro" && buildKiroIdentityHeaders(credentials, "streaming")),
   };
 
   // Add auth header

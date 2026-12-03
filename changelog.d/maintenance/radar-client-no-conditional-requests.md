@@ -1,0 +1,1 @@
+- **test(radar):** The Radar feed client is pinned to send no conditional request header, with or without a cached feed, and never to take a 304 for a feed.
