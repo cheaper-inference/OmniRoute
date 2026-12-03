@@ -6648,6 +6648,34 @@
     "maxOutputTokenOverrideInvalid": "Max output tokens override must be a positive whole number of tokens",
     "visionCapableLabel": "Vision capable",
     "visionCapableHint": "Manually flag this model as vision-capable when the provider's discovery metadata doesn't report an image input modality (common for self-hosted/local backends).",
+    "compatDefaultsTitle": "Advanced request defaults",
+    "compatDefaultsHint": "Leave fields blank to inherit defaults. Explicit client settings take precedence.",
+    "compatDefaultsInherit": "Inherited",
+    "compatDefaultsUnavailable": "No request defaults are available for this model protocol.",
+    "compatDefaultsStopHint": "Enter up to four stop sequences, one per line.",
+    "compatDefaultsSave": "Save defaults",
+    "compatDefaultsFields": {
+      "temperature": "Temperature",
+      "topP": "Top P",
+      "topK": "Top K",
+      "maxTokens": "Max output tokens",
+      "seed": "Seed",
+      "stop": "Stop sequences",
+      "thinking": "Thinking mode"
+    },
+    "compatDefaultsThinking": {
+      "disabled": "Off",
+      "enabled": "Thinking",
+      "deep": "Deep Thinking"
+    },
+    "compatDefaultsStatus": {
+      "loading": "Loading defaults…",
+      "loadError": "Could not load defaults. Reopen the panel to retry.",
+      "saving": "Saving defaults…",
+      "saved": "Defaults saved.",
+      "invalid": "Check the values and try again.",
+      "error": "Could not save defaults. Try again."
+    },
     "compatParamFiltersLabel": "Param Filters",
     "compatBlockedParamsHint": "Blocked params (stripped from requests)",
     "compatAllowedParamsHint": "Allowed params (re-added after deny)",
