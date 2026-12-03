@@ -11,9 +11,8 @@
  * (it is a handler-bound closure).
  */
 
-import { saveRequestUsage } from "@/lib/usageDb";
+import { recordMissingUsageMetrics, saveRequestUsage } from "@/lib/usageDb";
 import { recordKeyQuotaUsage } from "@/domain/keyQuota";
-import { recordMissingUsageMetrics } from "@/lib/observability/usageMetrics";
 import { recordTokenUsage } from "../../services/tokenLimitCounter.ts";
 import { computeBillableTokens } from "./upstreamTimeouts.ts";
 import { type EffectiveServiceTier } from "./serviceTier.ts";

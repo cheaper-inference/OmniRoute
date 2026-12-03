@@ -10,10 +10,9 @@
  * unchanged.
  */
 
-import { saveRequestUsage } from "@/lib/usageDb";
+import { recordMissingUsageMetrics, saveRequestUsage } from "@/lib/usageDb";
 import { recordKeyQuotaUsage } from "@/domain/keyQuota";
 import { formatUsageLog } from "@/lib/usage/tokenAccounting";
-import { recordMissingUsageMetrics } from "@/lib/observability/usageMetrics";
 import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
 import { COLORS } from "../../utils/stream.ts";
 import { recordTokenUsage } from "../../services/tokenLimitCounter.ts";

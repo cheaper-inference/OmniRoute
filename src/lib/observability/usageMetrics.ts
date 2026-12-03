@@ -144,10 +144,11 @@ function recordCost(
     group.cost += cost;
     return;
   }
-  if (!hasTokens || !entry.provider || !entry.model) return;
+  const { provider, model } = entry;
+  if (!hasTokens || !provider || !model) return;
   void import("@/lib/usage/costCalculator")
     .then(({ calculateCost }) =>
-      calculateCost(entry.provider, entry.model, entry.tokens as Record<string, unknown>, {
+      calculateCost(provider, model, entry.tokens as Record<string, unknown>, {
         serviceTier,
       })
     )
