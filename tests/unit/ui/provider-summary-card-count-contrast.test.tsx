@@ -98,6 +98,8 @@ it("syncs the selected providers and shows which catalog failed", async () => {
     <ProviderSummaryCard
       activeCategory={null}
       activeServiceKind={null}
+      connectionStatus="all"
+      onConnectionStatusChange={() => {}}
       onServiceKindChange={() => {}}
       catalogSync={{
         connections: [{ provider: "groq" }, { provider: "openai" }, { provider: "openrouter" }],

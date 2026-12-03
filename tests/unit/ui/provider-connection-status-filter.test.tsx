@@ -62,7 +62,8 @@ beforeEach(() => {
     vi.fn(async (input: RequestInfo | URL) => {
       const path = String(input);
       if (path === "/api/providers") return Response.json({ connections });
-      if (path === "/api/provider-nodes") return Response.json({ nodes: [...nodes, systemOneNode] });
+      if (path === "/api/provider-nodes")
+        return Response.json({ nodes: [...nodes, systemOneNode] });
       return Response.json({});
     })
   );
@@ -130,26 +131,26 @@ it("restores a shared status filter in the compact catalog", async () => {
 
 it("includes System One in the compatible catalog's status filter", async () => {
   renderCatalog("?cat=compatible&search=System%20One%20Test&status=no-connection");
-  expect(await screen.findByText(systemOneNode.name)).toBeInTheDocument();
+  expect(await screen.findByText(systemOneNode.name)).toBeTruthy();
   const filter = screen.getByRole("combobox", { name: "Connection status" });
 
   fireEvent.change(filter, { target: { value: "active" } });
   expect(screen.queryByText(systemOneNode.name)).toBeNull();
-  expect(screen.getByText("No providers match these filters.")).toBeInTheDocument();
+  expect(screen.getByText("No providers match these filters.")).toBeTruthy();
 });
 
 it("shows the status-specific empty state in the compact catalog", async () => {
   renderCatalog("?mode=compact&cat=compatible&search=Catalog&status=inactive");
-  expect(await screen.findByText("Catalog Disabled")).toBeInTheDocument();
+  expect(await screen.findByText("Catalog Disabled")).toBeTruthy();
   const search = screen.getByRole("textbox", { name: "Search Providers" });
   const filter = screen.getByRole("combobox", { name: "Connection status" });
 
   fireEvent.change(search, { target: { value: "NothingMatchesThisCatalog" } });
-  expect(screen.getByTestId("provider-compact-empty")).toHaveTextContent(
+  expect(screen.getByTestId("provider-compact-empty").textContent).toContain(
     "No providers match these filters."
   );
   fireEvent.change(filter, { target: { value: "all" } });
-  expect(screen.getByTestId("provider-compact-empty")).toHaveTextContent(
+  expect(screen.getByTestId("provider-compact-empty").textContent).toContain(
     "No providers match your search."
   );
 });
