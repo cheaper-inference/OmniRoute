@@ -22,7 +22,6 @@ const UNIT = "Unit Tests (10/16)";
 const nums = (prs) => prs.map((p) => p.n);
 const ofType = (state, type) => state.history.filter((e) => e.type === type);
 const rerunCalls = (h) => h.writesOf("rerunFailedJobs").map((w) => w.args[0]);
-const logReads = (h) => h.gh.reads.filter((r) => r.method === "readJobLogTail");
 const pushRunIds = (h, sha) =>
   h.gh.workflowRuns.filter((r) => r.headSha === sha && r.event === "push").map((r) => r.id);
 const merged = (h) =>
@@ -104,7 +103,12 @@ async function tick(h) {
  * goes red (with flakyReruns 1 its failed jobs are re-run once first, red again) and the round of
  * prefixes 2, 4, 6 starts. Returns the harness and the three probes.
  */
-async function roundOf8({ flakyReruns = 1, culprit = 5, culpritCheck = null } = {}) {
+async function roundOf8({
+  flakyReruns = 1,
+  culprit = 5,
+  culpritCheck = null,
+  rootConfirmed = null,
+} = {}) {
   const h = createHarness({ mode: "live", flakyReruns });
   h.deps.modules = { ...h.modules, checks: realChecks };
   h.config.batch = { ...h.config.batch, startSize: 8, maxSize: 8 };
@@ -119,9 +123,16 @@ async function roundOf8({ flakyReruns = 1, culprit = 5, culpritCheck = null } = 
   let state = await tick(h); // b1 composed
   const root = state.inFlight;
   assert.deepEqual(nums(root.prs), [1, 2, 3, 4, 5, 6, 7, 8]);
-  h.runCi(root.candidateSha);
-  state = await tick(h); // b1 red
-  if (flakyReruns) {
+  if (rootConfirmed) {
+    // b1 red on job `rootConfirmed` with the M11 verdict confirmed: bisected, no re-run.
+    unitRedCi(h, root, { job: rootConfirmed, annotations: [twice], log: logOf(RESULT) });
+    state = await tick(h);
+    assert.deepEqual(rerunCalls(h), [], "a confirmed root red skips its re-run");
+  } else {
+    h.runCi(root.candidateSha);
+    state = await tick(h); // b1 red
+  }
+  if (flakyReruns && !rootConfirmed) {
     assert.deepEqual(rerunCalls(h), pushRunIds(h, root.candidateSha), "the root is re-run once");
     h.rerunCi(root.candidateSha, { pass: false });
     state = await tick(h); // b1 red again: the round
@@ -147,7 +158,13 @@ async function roundOf8({ flakyReruns = 1, culprit = 5, culpritCheck = null } = 
 function unitRedCi(
   h,
   probe,
-  { annotations = [passedOnRetry], log = PASSED_ON_RETRY_LOG, extra = [], running = false } = {}
+  {
+    job: jobName = UNIT,
+    annotations = [passedOnRetry],
+    log = PASSED_ON_RETRY_LOG,
+    extra = [],
+    running = false,
+  } = {}
 ) {
   h.clock.advance(1);
   const at = h.clock.now();
@@ -177,7 +194,7 @@ function unitRedCi(
     ...h.config.requiredChecks.map((name) =>
       job(name, name === "Gate / CI" ? "failure" : "success")
     ),
-    job(UNIT, "failure", annotations, log),
+    job(jobName, "failure", annotations, log),
     ...extra.map((name) => job(name, "failure")),
   ];
   h.gh.checkRuns.set(probe.candidateSha, [
@@ -334,25 +351,20 @@ test("a prefix red while its other jobs still run: the round waits for its run t
   assert.deepEqual(rerunCalls(h).slice(rootCalls), pushRunIds(h, p4.candidateSha));
 });
 
-test("a prefix waiting for its other jobs reads no job log; its retry verdict is read once its run concluded", async () => {
+test("a confirmed prefix whose other jobs still run decides the round at once: no wait, no re-run", async () => {
+  // As for a root batch (onRed, M11): the verdict is read before the wait for the other jobs.
   const { h, p2, p4, p6, rootCalls } = await roundOf8();
-  // "Test failed twice" on the shard, but the verdict is mixed: worth a read, no proof.
-  const mixed = logOf({ ...RESULT, verdict: "mixed" });
-  let state = await reportRound(
+  const state = await reportRound(
     h,
     { p2, p4, p6 },
-    { annotations: [twice], log: mixed, running: true }
+    { annotations: [twice], log: logOf(RESULT), running: true }
   );
-  const p4Jobs = new Set((h.gh.checkRuns.get(p4.candidateSha) ?? []).map((r) => r.id));
-  const p4Reads = () => logReads(h).filter((r) => p4Jobs.has(r.args[0]));
-  for (let i = 0; i < 3; i++) state = await tick(h);
-  assert.equal(state.round.probes[1].status, "testing", "the round waits for the run");
-  assert.deepEqual(p4Reads(), [], "no log read while the run goes on");
-  h.concludeRun(p4.candidateSha);
-  state = await tick(h);
-  assert.equal(p4Reads().length, 1, "the verdict is read once, when the re-run is decided");
-  assert.equal(state.round.probes[1].rerun.ref, p4.candidateRef, "mixed: re-run");
-  assert.deepEqual(rerunCalls(h).slice(rootCalls), pushRunIds(h, p4.candidateSha));
+  assert.equal(state.round, undefined, "decided in the same tick");
+  assert.equal(rerunCalls(h).length, rootCalls, "prefix 4 is not re-run");
+  assert.match(
+    ofType(state, "bisect-split").at(-1).detail,
+    /prefix of 2 green, lands first; the culprit is within #3, #4/
+  );
 });
 
 // ─────────────────────────────── the root batch's red after its re-run ───────────────────────────────
@@ -405,6 +417,29 @@ test("guard: the root batch red on another shard of the same check still lets th
     /prefix of 4 green, lands first; the culprit is within #5, #6/
   );
   assert.deepEqual(merged(h), [1, 2, 3, 4]);
+});
+
+test("guard: the root batch red on the same job with a confirmed verdict (b183 shape): the prefix is not re-run", async () => {
+  // b1 red on UNIT, confirmed by its job's retry (no re-run of its own); prefix 4 red on UNIT
+  // by passedOnRetry decides at once.
+  const { h, p2, p4, p6 } = await roundOf8({ rootConfirmed: UNIT });
+  assert.deepEqual((await h.state()).round.bisect.rootRedChecks, [UNIT]);
+  const state = await reportRound(h, { p2, p4, p6 });
+  assert.equal(state.round, undefined, "decided at once");
+  assert.deepEqual(rerunCalls(h), [], "no re-run anywhere");
+  assert.match(
+    ofType(state, "bisect-split").at(-1).detail,
+    /prefix of 2 green, lands first; the culprit is within #3, #4/
+  );
+});
+
+test("guard: the root batch confirmed red on another shard still lets the prefix be re-run", async () => {
+  const ONE = "Unit Tests (1/16)";
+  const { h, p2, p4, p6 } = await roundOf8({ rootConfirmed: ONE });
+  const state = await reportRound(h, { p2, p4, p6 });
+  assert.deepEqual(state.round.bisect.rootRedChecks, [ONE]);
+  assert.equal(state.round.probes[1].status, "testing");
+  assert.deepEqual(rerunCalls(h), pushRunIds(h, p4.candidateSha), "prefix 4 is re-run");
 });
 
 // ─────────────────────────────── the paths shared with the root batch ───────────────────────────────

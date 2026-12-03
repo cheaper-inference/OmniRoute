@@ -330,7 +330,8 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  *                                  culprit without a run (bisect.eliminates); absent otherwise
  * @property {string[]} [rootRedChecks] config.parallel and config.flakyReruns only: the jobs (full
  *                                  names, shard suffix kept) of config.confirmedRetryChecks the root
- *                                  batch failed after the re-run of its failed jobs; a round prefix
+ *                                  batch failed after the re-run of its failed jobs, or with an M11
+ *                                  confirmed retry (which skipped that re-run); a round prefix
  *                                  red on one of them is not re-run (tick probeRerunRefused).
  *                                  Absent otherwise and in documents written before it existed; an
  *                                  older engine carries it along unread
