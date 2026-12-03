@@ -643,7 +643,11 @@ secrets, so a PR that changes any of them could add an approver, switch `mode`, 
 `requiredChecks` or read a secret. Such a PR needs `protected-approved` on top of the queue label.
 The list also protects the derived-refresh autoland guards in `scripts/release/derived-refresh-*`,
 `config/quality/derived-paths/**` and `scripts/check/check-pr-derived-paths.mjs`. These guards
-determine which changes the robot PR can queue without human approval.
+determine which changes the robot PR can queue without human approval. It also protects the
+coverage gate's evidence scripts, `scripts/ci/select-v8-coverage.mjs` and
+`scripts/ci/prepare-v8-coverage.mjs`: the queue reads the selector's lag refusal
+(`V8_EVIDENCE_INCOMPLETE:producer-step-unfinished`) as infrastructure, with no culprit, so a PR
+that changed them could print that marker on purpose and avoid blame while the queue retries.
 
 **Label names live in two places.** `label`, `protectedApprovalLabel`, `blockLabels` and the two
 `lanes` labels are read from the config by the scripts, but the job filters of
@@ -1304,42 +1308,17 @@ check, not a segment of a hang bisection), when the verdict would be `needs-base
 An `infra` verdict keeps the infra path and a `base-red` verdict blames nobody: neither is re-run.
 `flakyReruns: 0` turns it off.
 
-**A deterministic failure is not re-run (`deterministicChecks`).** A job that lints, type-checks,
-or checks a ratchet, the docs or the translations gives the same verdict on the same commit:
-re-running it only delays the classification by the rest of the CI run plus the re-run.
-When a failure of the candidate belongs to a check listed in `deterministicChecks` and concluded
-`failure`, the tick classifies the candidate in that same tick: it does not wait for the other
-jobs, asks GitHub for no re-run and stores no `inFlight.rerun`. One such failure is enough,
-whatever else failed, because it alone makes the candidate red. The `checks-red` detail then ends
-with `; re-run skipped: deterministic failure in <checks>`, and the tick's log says the same. What
-follows is the usual classification (base check, base-red, bisection, culprit) on the failures
-known at that moment.
+#### A deterministic failure is not re-run (`deterministicChecks`)
 
-**A confirmed retry is not re-run (`confirmedRetryChecks`).** On a candidate, a unit shard runs
-the test files that failed once more in the same job (`scripts/ci/run-tests-with-retry.mjs`,
-"Test failed twice" and "Test passed on retry" annotations) and prints its verdict as one line of
-the job log: `[test-retry] result: {...}`. Only a candidate of two PRs or more that is not a lane
-batch: the second run used the same runner, so a fault of that runner (a port held by an orphan
-process, a slow or full disk, a shared `TMPDIR`) can fail the same tests again, and only the
-bisection of a larger batch runs them once more on new runners; a batch of one, or a lane batch,
-would be dequeued on that evidence alone. When a failure of such a candidate belongs to a check
-listed in `confirmedRetryChecks` (compared without the shard suffix), failed in a step of the
-job's own like a `deterministicChecks` failure, carries a "Test failed twice" annotation and no
-"Test passed on retry" one, the tick reads that job's log (at most 2 logs per red candidate, 60 s
-each). The result line counts only when it comes after the log line of every "Test failed
-twice" annotation of that job (`##[error]<file> › <test>`), its `failedTwice` names each of
-those tests, and the job has no "Test retry inconclusive" annotation: a mark printed earlier, by
-a test or by a script that could not finish, is never read as the verdict. When that line says `retried: true`, `verdict: "confirmed"`, exit code 1, at
-least one test in `failedTwice` and none in `passedOnRetry`, the failure is treated as
-deterministic: the same tick classifies the candidate, without waiting for its other jobs and
-without a re-run, the `checks-red` detail ends with `; re-run skipped: deterministic failure in
-<check>` and `rerun` is `skipped-deterministic`. The log line is `<batch>: every failed test of
-<job> failed twice in its job`. Any other verdict (`mixed`, `passedOnRetry`, `inconclusive`,
-`skipped`), a log that cannot be read (`<batch>: log of <job> unreadable, its retry verdict
-unknown: <why>`) or no result line keeps the path above: wait for the runs, re-run the failed
-jobs. The list is empty by default, and then the tick reads no log for this; the shipped config
-lists `Unit Tests`, the 16 unit shards (`Unit Tests (i/16)`, compared without the suffix).
-The suspects of the same red candidate read that log again.
+A job that lints, type-checks, or checks a ratchet, the docs or the translations gives the same
+verdict on the same commit: re-running it only delays the classification by the rest of the CI run
+plus the re-run. When a failure of the candidate belongs to a check listed in `deterministicChecks`
+and concluded `failure`, the tick classifies the candidate in that same tick: it does not wait for
+the other jobs, asks GitHub for no re-run and stores no `inFlight.rerun`. One such failure is
+enough, whatever else failed, because it alone makes the candidate red. The `checks-red` detail then
+ends with `; re-run skipped: deterministic failure in <checks>`, and the tick's log says the same.
+What follows is the usual classification (base check, base-red, bisection, culprit) on the failures
+known at that moment.
 
 The suffix is written only when a re-run was due and was skipped. A candidate that gets no re-run
 anyway does not carry it: an infra retry, a base check, a segment of a hang bisection, any
@@ -1391,7 +1370,57 @@ deterministic failure.
   `Impacted unit tests (TIA shadow)`, which runs on pull requests only and outside
   `Gate / Quality`, but `Fast Quality Gates` still reaches the network in its scanner steps.
 
-How it goes, tick by tick:
+#### A confirmed retry is not re-run (`confirmedRetryChecks`)
+
+On a candidate, a unit shard runs the test files that failed once more in the same job
+(`scripts/ci/run-tests-with-retry.mjs`, "Test failed twice" and "Test passed on retry" annotations)
+and prints its verdict as one line of the job log: `[test-retry] result: {...}`. Only a candidate of
+two PRs or more that is not a lane batch: the second run used the same runner, so a fault of that
+runner (a port held by an orphan process, a slow or full disk, a shared `TMPDIR`) can fail the same
+tests again, and only the bisection of a larger batch runs them once more on new runners; a batch of
+one, or a lane batch, would be dequeued on that evidence alone. When a failure of such a candidate
+belongs to a check listed in `confirmedRetryChecks` (compared without the shard suffix), failed in a
+step of the job's own like a `deterministicChecks` failure, carries a "Test failed twice" annotation
+and no "Test passed on retry" one, the tick reads that job's log (at most 2 logs per red candidate,
+60 s each). The result line counts only when it comes after the log line of every "Test failed
+twice" annotation of that job (`##[error]<file> › <test>`), its `failedTwice` names each of those
+tests, and the job has no "Test retry inconclusive" annotation: a mark printed earlier, by a test or
+by a script that could not finish, is never read as the verdict. When that line says `retried:
+true`, `verdict: "confirmed"`, exit code 1, at least one test in `failedTwice` and none in
+`passedOnRetry`, the failure is treated as deterministic: the same tick classifies the candidate,
+without waiting for its other jobs and without a re-run, the `checks-red` detail ends with `; re-run
+skipped: deterministic failure in <check>` and `rerun` is `skipped-deterministic`. The log line is
+`<batch>: every failed test of <job> failed twice in its job`. Any other verdict (`mixed`,
+`passedOnRetry`, `inconclusive`, `skipped`), a log that cannot be read (`<batch>: log of <job>
+unreadable, its retry verdict unknown: <why>`) or no result line keeps the path above: wait for the
+runs, re-run the failed jobs. The list is empty by default, and then the tick reads no log for this;
+the shipped config lists `Unit Tests`, the 16 unit shards (`Unit Tests (i/16)`, compared without the
+suffix). The suspects of the same red candidate read that log again.
+
+#### A confirmed retry as proof (`confirmedRetryProof`)
+
+Off by default (shipped `false`). With `"confirmedRetryProof": true` the same verdict counts for two
+more things. A candidate of one PR (a root batch of one, the last PR of a bisection; never a lane
+batch) has its log read too, and a `confirmed` verdict dequeues the PR at once: `checks-red` with
+`rerun: "skipped-deterministic"`, then `culprit-found`, with no re-run of its failed jobs. And under
+`parallel.elimination` the confirmed red is a proof like a `deterministicChecks` one, on a candidate
+and on a round prefix (see [Culprit by elimination](#culprit-by-elimination-parallelelimination)).
+Example (2026-12-02): b169 (#21825, #21463) was red on `Unit Tests (7/16)`, confirmed; #21825 alone
+landed green (b170), and #21463 still ran alone (b171), red, re-ran its failed jobs (~17.5 min) and
+was red again with the same verdict. With the option on, #21463 is blamed by elimination as soon as
+b170 lands. The cost: both runs of the verdict shared one runner, so a fault of that runner (a port
+held by an orphan process, a full disk) that fails the same tests twice blames an innocent PR
+without the run on a new runner that would have cleared it. Any other verdict, no result line, a
+check not listed in `confirmedRetryChecks` or the option off (or left out): the paths above, with no
+extra log read. On a round prefix the verdict is read on any red prefix (one counted red because it
+timed out included, when a unit shard of it failed with "Test failed twice"); on a candidate only
+when a re-run would be due, so never with `flakyReruns: 0`. It ships `false`. The measurement of
+2026-11-30 04:00Z to 2026-12-02 16:34Z found 3 confirmed verdicts (b169, b171 twice) and none
+contradicted by a later run, but all three are one real failure
+(`tests/unit/news-feed-contract.test.ts`, changed by #21463 itself): turning it on needs at least 20
+measured cases and the owner's OK.
+
+#### How a re-run goes, tick by tick
 
 1. A candidate turns red at its first failed job while the rest of its CI still runs, and GitHub
    re-runs the failed jobs of a finished workflow run only. So the tick first waits for every push
@@ -2084,8 +2113,10 @@ is waived only when the proof cannot be a flake and the tree is the one that was
   both runs shared one runner, and a fault of that runner (a port held by an orphan process, a
   full disk) fails them both. M11 skips the re-run only because the bisection still runs each PR
   on a new runner; elimination would skip exactly that run, so a red confirmed by M11 alone keeps
-  the PR's own run. A red that timed out, failed on infrastructure or only on other checks is no
-  proof either.
+  the PR's own run. Only `"confirmedRetryProof": true` (off by default, see [A confirmed retry as
+  proof](#a-confirmed-retry-as-proof-confirmedretryproof)) accepts that verdict as a proof,
+  with the same base and tip rules. A red that timed out, failed on infrastructure or only on
+  other checks is no proof either.
 - **Nothing else reached the tip.** The proof (`inFlight.bisect.redProof`) starts at the tip the
   red set was composed on. Each green landing of PRs of that set, composed on the tip the proof
   expects, moves it on; any other landing, a tip that moved for another reason, a newer red or a
@@ -2236,12 +2267,13 @@ differ.
 | `flakyReruns`              | `0` or `1`                                                   | `1`; shipped `1`                                                           | Re-runs of a red batch's failed jobs before it is bisected, tested against the base or dequeued (`flaky-rerun`); `0` turns them off.                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `deterministicChecks`      | distinct check names, none required, aggregate or advisory   | `[]`; shipped the lint, ratchet, docs and i18n jobs                        | Checks whose `failure` a re-run cannot change. A red batch with one is classified at once: no wait for its other jobs and no re-run (see [Re-running](#re-running-the-failed-jobs-before-blaming-flakyreruns)).                                                                                                                                                                                                                                                                                                                                                                                              |
 | `confirmedRetryChecks`     | same rules as `deterministicChecks`                          | `[]` (off); shipped `["Unit Tests"]`                                       | Test jobs that run their failed files once more in the job (`scripts/ci/run-tests-with-retry.mjs`, "Unit Tests"). A failure of one whose log ends with the verdict `confirmed` is classified like a `deterministicChecks` one (see [A confirmed retry](#a-confirmed-retry-is-not-re-run-confirmedretrychecks)).                                                                                                                                                                                                                                                                                              |
+| `confirmedRetryProof`      | boolean                                                      | `false`; shipped `false`                                                   | `true`: a `confirmed` failure of a `confirmedRetryChecks` check is also a proof: under `parallel.elimination` it blames a PR left alone in the red set like a `deterministicChecks` red, and a candidate of one PR (not a lane batch) is dequeued without the re-run of its failed jobs. Both runs of the verdict shared one runner, so a runner fault can blame an innocent PR; turning it on needs at least 20 measured cases and the owner's OK (see [A confirmed retry as proof](#a-confirmed-retry-as-proof-confirmedretryproof)).                                                                      |
 | `preferGreenPrChecks`      | boolean                                                      | none; shipped `true`                                                       | When choosing a batch, PRs whose `prGreenCheck` is green come first.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `prGreenCheck`             | check name                                                   | none; shipped `Gate / Quality`                                             | The PR-level check `preferGreenPrChecks` looks at.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `prChecksRequired`         | list of distinct check names                                 | `[]`; shipped `Gate / CI`, `Gate / Quality`, `API Route Typecheck`         | Green on a PR head to enter a batch: worst of the suites reporting it; if they disagree, a run superseded by a newer run of the same workflow and event drops ([Eligibility](#eligibility)).                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `protectedPaths`           | list of globs, at least one                                  | none; shipped agent instructions, queue control plane, and autoland guards | A PR that touches one also needs `protectedApprovalLabel` (see [Eligibility](#eligibility)).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `protectedSurfaceFromBase` | boolean                                                      | `false`; shipped `true`                                                    | `true` judges `protectedPaths` on what landing changes: the three-dot diff from the current base tip to the PR head, instead of the PR's file list; a comparison GitHub cut at 300 files is completed from git or, when its pinned base is the merge base, from the PR's file list (see [Eligibility](#eligibility)).                                                                                                                                                                                                                                                                                        |
-| `landingProtectedCheck`    | boolean                                                      | `false`; shipped `false`                                                   | `true`: right before a green candidate lands, each PR merge commit's own changes in it are listed with `git diff-tree`, and a PR that changes a `protectedPaths` file without `protected-approved` bound to the tested head is parked and the other PRs recomposed (see [Eligibility](#eligibility)).                                                                                                                                                                                                                                                                                                        |
+| `landingProtectedCheck`    | boolean                                                      | `false`; shipped `true`                                                    | `true`: right before a green candidate lands, each PR merge commit's own changes in it are listed with `git diff-tree`, and a PR that changes a `protectedPaths` file without `protected-approved` bound to the tested head is parked and the other PRs recomposed (see [Eligibility](#eligibility)).                                                                                                                                                                                                                                                                                                        |
 | `lanes.hotfixLabel`        | label name, distinct from every other label of the config    | no `lanes` = no lanes; shipped `omni-queue-hotfix`                         | Applied by an approver to an eligible PR: at the next batch start it is composed alone, ahead of the FIFO (unless `lanes.maxConsecutive` holds it for one FIFO batch). Never replaces what is in flight. Repeated in the tick's job filter.                                                                                                                                                                                                                                                                                                                                                                  |
 | `voice`                    | `app` or `owner`                                             | `app`; shipped `owner`                                                     | Whose token posts the queue's comments, removes its labels and writes its issues: the App's, or `OMNI_QUEUE_LAND_TOKEN`, with a fallback to the App's (see [Who speaks](#who-speaks-voice)).                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `lanes.baseRepairLabel`    | label name, distinct from every other label of the config    | no `lanes` = no lanes; shipped `omni-queue-base-repair`                    | Applied by an approver: composed alone (PR gates not required), the only work of a `base-red` pause; its landing lifts the pause. Never in a FIFO batch. Repeated in the tick's job filter. A repair that fails like the base is not composed again at that head (`repairTried`): push a fix (a new head is tried again), or remove this label (anyone who can label the PR can): the PR rejoins the FIFO.                                                                                                                                                                                                   |
@@ -3977,11 +4009,13 @@ next red root batch.
 The rule is general: `validateConfig` refuses every key it does not know, so code and
 configuration always go back together. The keys the latest series of pull requests added are
 `deterministicChecks`, `batch.windowFloor`, `lanes.maxConsecutive`, `batch.onRed`,
-`protectedSurfaceFromBase`, `confirmedRetryChecks`, `reuse`, `dependsOn`, `parallel`,
-`snapshotConcurrency`, `inFlightSnapshot`, `localConflictCheck` and `landingProtectedCheck`: the code
-from before the series refuses each of them. `snapshotConcurrency` is shipped at its default (4),
-`inFlightSnapshot` at `batch`, `localConflictCheck` at `true` and `landingProtectedCheck` at `false`: to
-go back to the code before them, delete the four from the config with the rollback.
+`protectedSurfaceFromBase`, `confirmedRetryChecks`, `confirmedRetryProof`, `reuse`, `dependsOn`,
+`parallel`, `snapshotConcurrency`, `inFlightSnapshot`, `localConflictCheck` and
+`landingProtectedCheck`: the code from before the series refuses each of them.
+`snapshotConcurrency` is shipped at its default (4), `inFlightSnapshot` at `batch`,
+`localConflictCheck` at `true`, `landingProtectedCheck` at `true` and `confirmedRetryProof` at
+`false`: to go back to the code before them, delete the five from the config with the rollback
+(for `confirmedRetryProof`, only after the wait described below).
 
 The state needs work only where the older code refuses it or would lose a blessing. Its
 `validateState` refuses a state document whose history holds an event type it does not know
@@ -4049,6 +4083,22 @@ red prefix; a stored `secondRed` mark is spent by its rules or ignored), `"elimi
 `"localConflictCheck": false` (a conflict GitHub reports drops the PR again; a stored
 `conflictChecked` is no longer read). The hotfix cap of the same day goes back with
 `"maxConsecutive": 3` in `lanes`, or the key deleted for no cap.
+
+`confirmedRetryProof` ships `false`. Once turned on, it goes back with one line too, with no code
+rollback: `"confirmedRetryProof": false` (a confirmed retry no longer proves anything: a PR left
+alone runs alone again, and a candidate of one PR gets its re-run). A stored proof that names a
+check outside `deterministicChecks` (only a confirmed retry gives one) is ignored from the next
+tick on (the note `#<n>: no culprit by elimination (... proven by a confirmed retry,
+confirmedRetryProof is off)`): the PR runs alone. It adds no state field, no event type and no
+structured field.
+
+A code rollback to a version without this option needs one more step, in this order. The older
+code trusts any stored proof: its `validateState` checks the shape of `redProof`, not where its
+checks came from, and its elimination would still blame a PR on a proof with `["Unit Tests"]`.
+So first set `"confirmedRetryProof": false` and wait until no bisection or round holds a proof
+that only a confirmed retry gave (`inFlight.bisect.redProof`, `round.bisect.redProof` or a
+`round.probes[].deterministic` naming a check outside `deterministicChecks`), or drop that stored
+proof from the state; only then roll the code back and delete the key from the config.
 
 The suspects of a red candidate (see [Suspects of a red candidate](#suspects-of-a-red-candidate-a-hint))
 need no step either, in either direction. They add no event type, no state field and no

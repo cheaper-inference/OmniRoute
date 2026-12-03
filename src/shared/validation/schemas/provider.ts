@@ -896,6 +896,11 @@ export const validateProviderApiKeySchema = z
     customUserAgent: z.string().trim().max(500).optional(),
     baseUrl: z.string().trim().url().optional(),
     region: z.string().trim().max(64).optional(),
+    projectId: z
+      .string()
+      .trim()
+      .regex(/^[a-z0-9][a-z0-9-]{0,62}$/i, "Invalid Google Cloud project ID")
+      .optional(),
     accessKeyId: z.string().trim().max(500).optional(),
     sessionToken: z.string().trim().max(5000).optional(),
     cx: z.string().trim().max(500).optional(),
