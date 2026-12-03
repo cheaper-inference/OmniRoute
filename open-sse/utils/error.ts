@@ -4,6 +4,7 @@ import { extractJsonErrorFields } from "./tencentEnvelope.ts";
 import { readDigitalOceanError } from "./digitaloceanError.ts";
 import { readDigitalOceanResetAt } from "../services/rateLimitManager/headers.ts";
 import { classifyProviderSafetyError } from "./providerSafety.ts";
+import { classifyCopilotContextError } from "../executors/github/contextError.ts";
 import {
   redactSensitiveErrorText,
   sanitizeErrorMessage,
@@ -663,15 +664,16 @@ export async function parseUpstreamError(
     responseBody = { _rawText: message };
   }
 
-  // Code-only Responses failures still belong to the request, not account health.
-  const safety = classifyProviderSafetyError({
-    status: response.status,
-    code: errorCode,
-    type: errorType,
-    message,
-  });
-  if (safety) {
-    errorCode = safety.code;
+  // Structured refusals belong to the request, independent of account health.
+  const requestFailure =
+    classifyProviderSafetyError({
+      status: response.status,
+      code: errorCode,
+      type: errorType,
+      message,
+    }) ?? classifyCopilotContextError(provider, response.status, errorCode, message);
+  if (requestFailure) {
+    errorCode = requestFailure.code;
     errorType = "invalid_request_error";
   }
   const messageStr = message;
