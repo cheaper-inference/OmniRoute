@@ -92,6 +92,17 @@ export function assignM365RefreshToken(
   if (token) target.refreshToken = token;
 }
 
+/** The provider-specific settings a new connection starts from (BytePlus surface, Azure pool). */
+function initialAddProviderSpecificData(
+  provider: string | undefined,
+  formData: FormData
+): ProviderSpecificData {
+  return {
+    ...getByteplusConnectionSettings(provider, formData),
+    ...azureDeploymentPoolPatch(provider, formData),
+  };
+}
+
 export function buildAddProviderSpecificData(options: {
   provider?: string;
   formData: FormData;
@@ -120,10 +131,7 @@ export function buildAddProviderSpecificData(options: {
     isCloudflare,
     isCcCompatible,
   } = options;
-  const data: ProviderSpecificData = {
-    ...getByteplusConnectionSettings(provider, formData),
-    ...azureDeploymentPoolPatch(provider, formData),
-  };
+  const data = initialAddProviderSpecificData(provider, formData);
   if (formData.customUserAgent.trim()) data.customUserAgent = formData.customUserAgent.trim();
   openRouterPreset.applyTo(data);
   if (formData.routingTags.trim()) data.tags = parseRoutingTagsInput(formData.routingTags);

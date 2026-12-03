@@ -548,6 +548,16 @@ export default function EditConnectionModal({
     );
   const needsNewCredentialForCheck =
     (!isCompatible && !apiKeyOptional) || (isVertex && Boolean(connection?.apiKey));
+  // Provider-specific feedback from /api/providers/validate: BytePlus reports a plan warning
+  // even on success, Vertex surfaces the failure reason next to the Save button.
+  const applyValidationFeedback = (data: {
+    valid?: boolean;
+    warning?: unknown;
+    error?: unknown;
+  }) => {
+    if (provider === "byteplus") setValidationWarning(validationErrorMessage(data.warning));
+    if (isVertex && !data.valid) setSaveError(validationErrorMessage(data.error));
+  };
   const handleValidate = async () => {
     if (
       !provider ||
@@ -569,8 +579,7 @@ export default function EditConnectionModal({
       });
       const data = await res.json();
       setValidationResult(data.valid ? "success" : "failed");
-      if (provider === "byteplus") setValidationWarning(validationErrorMessage(data.warning));
-      if (isVertex && !data.valid) setSaveError(validationErrorMessage(data.error));
+      applyValidationFeedback(data);
       if (
         data.valid &&
         data.providerSpecificData &&
