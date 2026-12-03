@@ -14099,6 +14099,109 @@ paths:
       responses:
         "200":
           description: OK
+  /api/radar/star:
+    delete:
+      tags:
+        - Radar
+      summary: Disconnect GitHub from Radar
+      operationId: deleteRadarStar
+      security:
+        - ManagementSessionAuth: []
+        - BearerAuth: []
+      responses:
+        "200":
+          description: The stored Radar pass and GitHub token were cleared.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok: { const: true }
+        "400": { description: Invalid request body }
+        "401": { description: Management authentication required }
+        "404": { description: Radar is disabled }
+        "413": { description: Request body too large }
+  /api/radar/star/start:
+    post:
+      tags:
+        - Radar
+      summary: Start GitHub device authorization for Radar
+      operationId: startRadarStar
+      security:
+        - ManagementSessionAuth: []
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Instructions for the user to authorize the device.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [flowId, userCode, verificationUri, expiresInSeconds, intervalSeconds]
+                properties:
+                  flowId: { type: string, format: uuid }
+                  userCode: { type: string }
+                  verificationUri: { type: string, format: uri }
+                  expiresInSeconds: { type: integer, minimum: 1 }
+                  intervalSeconds: { type: integer, minimum: 1 }
+        "400": { description: Invalid request body }
+        "401": { description: Management authentication required }
+        "404": { description: Radar is disabled }
+        "413": { description: Request body too large }
+        "502": { description: GitHub device authorization is temporarily unavailable }
+        "503": { description: GitHub device authorization is unconfigured (star_not_configured) }
+  /api/radar/star/poll:
+    post:
+      tags:
+        - Radar
+      summary: Poll GitHub device authorization and check the repository star
+      operationId: pollRadarStar
+      security:
+        - ManagementSessionAuth: []
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [flowId]
+              additionalProperties: false
+              properties:
+                flowId: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Current status of device authorization or the star check.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RadarStarCheck"
+        "400": { description: Invalid request body }
+        "401": { description: Management authentication required }
+        "404": { description: Radar is disabled or the flow ID is unknown or no longer active }
+        "413": { description: Request body too large }
+  /api/radar/star/recheck:
+    post:
+      tags:
+        - Radar
+      summary: Recheck the repository star with the stored GitHub authorization
+      operationId: recheckRadarStar
+      security:
+        - ManagementSessionAuth: []
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Result of the star check.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RadarStarCheck"
+        "400": { description: Invalid request body }
+        "401": { description: Management authentication required }
+        "404": { description: Radar is disabled }
+        "409": { description: GitHub device authorization is required (star_login_required) }
+        "413": { description: Request body too large }
   /api/radar/status:
     get:
       tags:
@@ -14106,7 +14209,23 @@ paths:
       summary: "GET radar › status"
       responses:
         "200":
-          description: OK
+          description: Local Radar settings, feed caches, and star access status.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [settings, feeds, star]
+                properties:
+                  settings: { type: object }
+                  feeds: { type: object }
+                  star:
+                    type: object
+                    required: [state, login, expiresAt, enforceAfter]
+                    properties:
+                      state: { enum: [unlocked, locked, announced, not_required] }
+                      login: { type: [string, "null"] }
+                      expiresAt: { type: [string, "null"], format: date-time }
+                      enforceAfter: { type: [string, "null"], format: date-time }
   /api/radar/sync:
     post:
       tags:
@@ -18540,6 +18659,38 @@ components:
             requestId: 0a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d
 
   schemas:
+    RadarStarCheck:
+      type: object
+      required: [state]
+      properties:
+        state:
+          enum:
+            [
+              pending,
+              slow_down,
+              expired,
+              denied,
+              not_starred,
+              unlocked,
+              token_invalid,
+              rate_limited,
+              unavailable,
+            ]
+        login:
+          type: string
+          description: GitHub login when unlocked.
+        expiresAt:
+          type: string
+          format: date-time
+          description: Expiration of access when unlocked.
+        retryAfterSeconds:
+          type: integer
+          minimum: 0
+          description: Delay before trying the rate-limited star check again.
+        intervalSeconds:
+          type: integer
+          minimum: 1
+          description: Updated polling interval when the state is slow_down.
     AgentSessionTokens:
       type: object
       description: >-
