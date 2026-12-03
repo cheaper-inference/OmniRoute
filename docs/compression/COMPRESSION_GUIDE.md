@@ -570,9 +570,11 @@ first matching location:
    added as a new text block to a content-block array.
 3. The first later system message with string content: the block is appended after its
    text.
-4. A cacheable Chat Completions request without a system prompt: a new leading system
+4. A cacheable Claude Messages request without a system prompt: the new top-level
+   `system` field keeps the block in the prompt prefix.
+5. A cacheable Chat Completions request without a system prompt: a new leading system
    message keeps the block at the same position as messages are added.
-5. Other chat requests without a system prompt: append a trailing system message. Anthropic
+6. Other chat requests without a system prompt: append a trailing system message. Anthropic
    forwarding puts the instruction in the top-level `system` field and keeps the first client turn.
 
 For a Responses body, Auto-Clarity checks the `input` string or the human user turns in an

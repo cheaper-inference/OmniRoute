@@ -215,7 +215,7 @@ for (const [shape, system] of [
   });
 }
 
-test("chatCore preserves an Anthropic relay's system prefix when a later human prompt triggers Auto-Clarity", async () => {
+async function assertAnthropicRelayStylePrefix(hasSystem: boolean) {
   await compressionDb.updateCompressionSettings({
     enabled: true,
     defaultMode: "off",
@@ -224,7 +224,7 @@ test("chatCore preserves an Anthropic relay's system prefix when a later human p
     cavemanOutputMode: { enabled: false, autoClarity: true },
   });
 
-  const captured: Array<{ system: unknown }> = [];
+  const captured: Array<{ system: unknown; messages: Array<{ role: string }> }> = [];
   globalThis.fetch = async (url: string | URL | Request, init?: RequestInit) => {
     if (String(url).includes("/v1/messages") && init?.body) {
       captured.push(JSON.parse(String(init.body)));
@@ -248,13 +248,17 @@ test("chatCore preserves an Anthropic relay's system prefix when a later human p
     model: "claude-opus-5",
     max_tokens: 64,
     stream: false,
-    system: [
-      {
-        type: "text",
-        text: "Write accurate answers.",
-        cache_control: { type: "ephemeral" },
-      },
-    ],
+    ...(hasSystem
+      ? {
+          system: [
+            {
+              type: "text",
+              text: "Write accurate answers.",
+              cache_control: { type: "ephemeral" },
+            },
+          ],
+        }
+      : {}),
     messages: [{ role: "user", content: "Summarize how this module works." }],
   };
   const second = {
@@ -275,7 +279,10 @@ test("chatCore preserves an Anthropic relay's system prefix when a later human p
       },
       credentials: {
         apiKey: "test-style-cache-key",
-        providerSpecificData: { baseUrl: "https://style-cache.example.test/v1" },
+        providerSpecificData: {
+          baseUrl: "https://style-cache.example.test/v1",
+          keepMidConversationSystem: !hasSystem,
+        },
       },
       log: { debug: () => {}, info: () => {}, warn: () => {}, error: () => {} },
       clientRawRequest: { endpoint: "/v1/messages", body: structuredClone(body), headers },
@@ -291,9 +298,20 @@ test("chatCore preserves an Anthropic relay's system prefix when a later human p
   }
 
   assert.equal(captured.length, 2, "each turn should reach the upstream");
+  assert.deepEqual(
+    captured.map((request) => request.messages.map((message) => message.role)),
+    [first, second].map((request) => request.messages.map((message) => message.role)),
+    "injecting a style should preserve the client's message roles and order"
+  );
   assert.ok(systemText(captured[0].system).includes(OUTPUT_STYLE_MARKER));
   assert.equal(JSON.stringify(captured[1].system), JSON.stringify(captured[0].system));
-});
+}
+
+test("chatCore preserves an Anthropic relay's system prefix when a later human prompt triggers Auto-Clarity", () =>
+  assertAnthropicRelayStylePrefix(true));
+
+test("chatCore gives a keep-mode Anthropic relay a stable system prefix without a client system prompt", () =>
+  assertAnthropicRelayStylePrefix(false));
 
 test("chatCore gives cacheable OpenAI Chat turns a stable leading style without a client system prompt", async () => {
   await compressionDb.updateCompressionSettings({

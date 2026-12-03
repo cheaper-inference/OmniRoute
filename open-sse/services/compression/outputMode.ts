@@ -228,9 +228,10 @@ interface InjectableMessage {
  * 1. Leading string-content system message: merge in place (legacy behavior).
  * 2. Top-level `system` string/array: merge there (Anthropic contract).
  * 3. Any later string-content system message: merge in place.
- * 4. For cacheable OpenAI Chat input, add a leading system message so it
+ * 4. For cacheable Claude input or an empty message list, use top-level `system`.
+ * 5. For cacheable OpenAI Chat input, add a leading system message so it
  *    stays in the same position as the conversation grows.
- * 5. Append a trailing system message on other chat bodies. Claude's
+ * 6. Append a trailing system message on other chat bodies. Claude's
  *    system-role extraction hoists it into the top-level system field.
  *
  * Returns a partial body patch (`messages` and/or `system`) to spread over
@@ -267,13 +268,14 @@ export function placeSystemInstruction<M extends InjectableMessage>(
     };
     return { messages: nextMessages };
   }
-  if (messages.length === 0) {
-    // #12584: an empty array has no non-zero index to append at; route through
-    // `system` instead of creating messages[0].
+  const cachedSourceFormat = preserveCachePrefix ? sourceFormat : undefined;
+  if (messages.length === 0 || cachedSourceFormat === FORMATS.CLAUDE) {
+    // #12584: Claude's initial prompt belongs in `system`. A trailing style
+    // would move as the conversation grows on routes that preserve system turns.
     return { system: instruction };
   }
   const injected = { role: "system", content: instruction };
-  if (preserveCachePrefix && sourceFormat === FORMATS.OPENAI) {
+  if (cachedSourceFormat === FORMATS.OPENAI) {
     return { messages: [injected, ...messages] };
   }
   return { messages: [...messages, injected] };
