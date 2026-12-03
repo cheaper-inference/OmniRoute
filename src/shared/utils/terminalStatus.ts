@@ -1,4 +1,10 @@
-import { updateProviderConnection } from "@/lib/db/providers";
+import {
+  isKimiAccountRestricted,
+  matchesSelectedKimiConnection,
+} from "@omniroute/open-sse/services/kimiAccountPolicy.ts";
+import { getCachedSettings } from "@/lib/db/readCache";
+import { shouldAutoDisableBannedConnection } from "./autoDisableBanned";
+import { getProviderConnectionById, updateProviderConnection } from "@/lib/db/providers";
 import { shouldIsolateProbeFailures } from "@/shared/utils/probeOrigin";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/errorSanitization.ts";
 
@@ -12,10 +18,29 @@ type Patch = {
 };
 const TERMINAL = new Set(["banned", "expired", "deactivated", "credits_exhausted"]);
 
+async function shouldDisableRestrictedKimiAccount(
+  provider: string | undefined,
+  connectionId: string
+) {
+  // Persist the upstream restriction even if the configuration store is unavailable.
+  const settings = await getCachedSettings().catch(() => null);
+  if (settings?.autoDisableBannedAccounts !== true) return false;
+  const connection = await getProviderConnectionById(connectionId).catch(() => null);
+  if (!connection || !matchesSelectedKimiConnection(provider, connectionId, connection))
+    return false;
+  return shouldAutoDisableBannedConnection({
+    enabled: true,
+    scope: settings.autoDisableBannedScope,
+    authType: connection.authType,
+    providerId: connection.provider,
+  });
+}
+
 export async function writeTerminalStatus(
   connectionId: string,
   patch: Patch,
-  origin: "probe" | "production"
+  origin: "probe" | "production",
+  provider?: string
 ): Promise<void> {
   const isTerminal = TERMINAL.has(patch.testStatus.toLowerCase());
   const persistedLastError =
@@ -46,6 +71,12 @@ export async function writeTerminalStatus(
     lastErrorType: patch.lastErrorType ?? null,
     errorCode: patch.errorCode ?? null,
   };
+  if (patch.isActive === false && isKimiAccountRestricted(provider, patch.testStatus)) {
+    const disable = await shouldDisableRestrictedKimiAccount(provider, connectionId);
+    if (disable) update.isActive = false;
+    await updateProviderConnection(connectionId, update, { permanentBan: disable });
+    return;
+  }
   if (typeof patch.isActive === "boolean") {
     update.isActive = patch.isActive;
   }

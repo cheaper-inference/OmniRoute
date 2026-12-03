@@ -58,6 +58,10 @@ export function canGuardDirectConnection(provider: string, url: string): boolean
 }
 
 type DispatchCredentials = { providerSpecificData?: { baseUrl?: unknown } } | null;
+export type PhysicalDispatch = (
+  send: () => Promise<Response>,
+  redirectHop: boolean
+) => Promise<Response>;
 
 /**
  * `fetch(url, init)` for provider dispatch, with a connect-time DNS-rebinding guard
@@ -81,11 +85,12 @@ export function dispatchGuarded(
   provider: string,
   url: string,
   init: RequestInit,
-  credentials?: DispatchCredentials
+  credentials?: DispatchCredentials,
+  physicalDispatch?: PhysicalDispatch
 ): Promise<Response> {
   // A caller that pinned a redirect mode (strict validation: "error") keeps it.
-  if (init.redirect) return dispatchOnce(provider, url, init, credentials, false);
-  return dispatchFollowingRedirects(provider, url, init, credentials);
+  if (init.redirect) return dispatchOnce(provider, url, init, credentials, false, physicalDispatch);
+  return dispatchFollowingRedirects(provider, url, init, credentials, physicalDispatch);
 }
 
 function dispatchOnce(
@@ -93,22 +98,26 @@ function dispatchOnce(
   url: string,
   init: RequestInit,
   credentials: DispatchCredentials | undefined,
-  isRedirectHop: boolean
+  isRedirectHop: boolean,
+  physicalDispatch?: PhysicalDispatch
 ): Promise<Response> {
   const override = credentials?.providerSpecificData?.baseUrl;
   const guard = getProviderValidationGuard();
-  if (
+  const useExistingTransport =
     guard === "none" ||
     // A redirect target is never a fixed registry host, so it is guarded like an override.
     (!isRedirectHop && (typeof override !== "string" || override.trim() === "")) ||
     isLocalProvider(provider) ||
     isSelfHostedChatProvider(provider) ||
-    !canGuardDirectConnection(provider, url)
-  ) {
-    return fetch(url, init);
-  }
-  const dispatcher = getGuardedDispatcher(guard, new URL(url).hostname);
-  return fetch(url, { ...init, dispatcher } as RequestInit);
+    !canGuardDirectConnection(provider, url);
+  const options: RequestInit = useExistingTransport
+    ? init
+    : ({
+        ...init,
+        dispatcher: getGuardedDispatcher(guard, new URL(url).hostname),
+      } as RequestInit);
+  const send = () => fetch(url, options);
+  return physicalDispatch ? physicalDispatch(send, isRedirectHop) : send();
 }
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
@@ -157,12 +166,20 @@ async function dispatchFollowingRedirects(
   provider: string,
   url: string,
   init: RequestInit,
-  credentials: DispatchCredentials | undefined
+  credentials: DispatchCredentials | undefined,
+  physicalDispatch?: PhysicalDispatch
 ): Promise<Response> {
   let currentUrl = url;
   let options: RequestInit = { ...init, redirect: "manual" };
   for (let hop = 0; ; hop++) {
-    const response = await dispatchOnce(provider, currentUrl, options, credentials, hop > 0);
+    const response = await dispatchOnce(
+      provider,
+      currentUrl,
+      options,
+      credentials,
+      hop > 0,
+      physicalDispatch
+    );
     // Status first: a non-redirect answer is returned as is, whatever its headers.
     if (!REDIRECT_STATUSES.has(response.status)) {
       if (hop > 0) redirectedResponses.add(response);

@@ -4,6 +4,7 @@
 
 import { v4 as uuidv4 } from "uuid";
 import * as codexFences from "./codexConnectionFences";
+import { isExclusiveConnectionActivelyLeased } from "./exclusiveConnectionLeases";
 import {
   mayWriteCodexConnection,
   isCodexConnectionFenceCurrent,
@@ -24,6 +25,13 @@ import { sanitizeMergedConnectionOverrides } from "./providers/connectionUpdateS
 import { normalizeConnectionProviderSpecificData } from "./providers/providerSpecificData";
 import { mergeConnectionProviderSpecificData } from "./providers/providerSpecificDataMerge";
 import { registerConnectionStore } from "@omniroute/open-sse/utils/registeredConnectionStore.ts";
+import { isKimiCodingProvider } from "@omniroute/open-sse/services/kimiAccountPolicy.ts";
+import {
+  KIMI_CAN_CLEAR_HEALTH_SQL,
+  assertKimiProbeCanCommit,
+  KimiProbeDeferredError,
+  retainKimiDisposition,
+} from "./providers/kimiRestriction";
 import { applyAutomaticDisableMarker } from "@/lib/providers/operatorDisable";
 import { isRetestAutoDisabledEnabled } from "@/lib/credentialHealth/retestAutoDisabledFlag";
 import { ensureProviderSpecificDataSecretsEncrypted } from "./providers/migrations";
@@ -680,6 +688,14 @@ export async function createProviderConnection(data: JsonRecord) {
           matchedExistingCodexByWorkspace: true,
         });
       }
+      // Re-authentication may update secrets while an upstream restriction or manual off persists.
+      if (isKimiCodingProvider(merged.provider)) {
+        const latest = toRecord(
+          rowToCamel(db.prepare("SELECT * FROM provider_connections WHERE id = ?").get(existingId))
+        );
+        retainKimiDisposition(latest, merged);
+        retainKimiDisposition(latest, persistence);
+      }
       _updateConnectionRow(db, existingId, encryptConnectionFields(persistence));
     })();
     backupDbFile("pre-write");
@@ -1012,6 +1028,11 @@ function _updateConnectionRow(db: DbLike, id: string, data: JsonRecord) {
 export type ProviderConnectionUpdateOpts = UpdateOpts & {
   /** #16190: this isActive:false write is the permanent-ban auto-disable (never retested). */
   permanentBan?: boolean;
+  /** Explicit operator edits made by the authenticated connection-management route. */
+  operatorSwitch?: boolean;
+  operatorHealthReset?: boolean;
+  /** Stored Kimi probe only. Revalidate inside the health-write transaction. */
+  kimiProbeProvider?: string;
   expectedCodexFence?: CodexConnectionFence;
   /** Internal token rotation: the exact version committed by this write, never a later reread. */
   onCodexFenceCommitted?: (fence: CodexConnectionFence) => void;
@@ -1095,6 +1116,7 @@ function buildMergedConnectionUpdate(
       }
     );
   }
+  retainKimiDisposition(existingCamel, merged, opts);
   return merged;
 }
 
@@ -1117,9 +1139,13 @@ export async function updateProviderConnection(
   // arrive during validation; it must survive even when a valid token rotates.
   const applied = db.transaction(() => {
     const existing = db.prepare("SELECT * FROM provider_connections WHERE id = ?").get(id);
-    if (!existing) return null;
+    if (!existing) {
+      if (opts?.kimiProbeProvider) throw new KimiProbeDeferredError("unavailable");
+      return null;
+    }
 
     const existingCamel = toRecord(rowToCamel(existing));
+    if (opts?.kimiProbeProvider) assertKimiProbeCanCommit(id, opts.kimiProbeProvider, existingCamel);
     const merged = buildMergedConnectionUpdate(data, existingCamel, opts);
     const existingRecord = toRecord(existing);
 
@@ -1189,6 +1215,7 @@ export { mergeConnectionProviderSpecificData } from "./providers/providerSpecifi
 // from this registration instead (open-sse/utils/registeredConnectionStore.ts).
 registerConnectionStore({
   getProviderConnectionById,
+  isExclusiveConnectionActivelyLeased,
   mergeConnectionProviderSpecificData,
   codexFences,
 });
@@ -1280,7 +1307,7 @@ export async function resetConnectionBackoff(id: string): Promise<void> {
       last_error_source = NULL,
       error_code = NULL,
       updated_at = @updatedAt
-    WHERE id = @id`
+    WHERE id = @id AND ${KIMI_CAN_CLEAR_HEALTH_SQL}`
   ).run({
     updatedAt: now,
     id,

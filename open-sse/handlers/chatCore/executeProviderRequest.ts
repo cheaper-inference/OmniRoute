@@ -12,7 +12,7 @@ import type {
 import { markEmptyTurnExecution, inheritEmptyTurnPolicy } from "../../utils/emptyTurnPolicy.ts";
 import { noteUpstreamDispatch } from "../../utils/proxyFetch.ts";
 
-import type { BaseExecutor } from "../../executors/base.ts";
+import type { BaseExecutor, ExecuteInput } from "../../executors/base.ts";
 import type { AgentGoalPolicy } from "../../utils/agentGoalPolicy.ts";
 import { prepareUpstreamBody } from "./upstreamBody.ts";
 import { getExecutionConnectionId } from "./executionCredentials.ts";
@@ -132,6 +132,7 @@ type ChatLog =
 export type ExecuteProviderRequestDeps = {
   agentGoalPolicy: AgentGoalPolicy;
   assertManagedLeaseFence: (attemptConnectionId: string | null | undefined) => void;
+  assertManagedLeaseAtSend?: ExecuteInput["assertManagedLeaseAtSend"];
   buildUpstreamHeadersForExecute: (modelToCall: string) => Record<string, string>;
   clientRawRequest: {
     headers?: Headers | Record<string, unknown> | null;
@@ -463,6 +464,7 @@ export async function executeProviderRequest(
                         body: bodyToSend,
                         stream: upstreamStream,
                         credentials: execCreds,
+                        assertManagedLeaseAtSend: deps.assertManagedLeaseAtSend,
                         signal,
                         log,
                         extendedContext,
@@ -687,6 +689,7 @@ export async function executeProviderRequest(
                           body,
                           stream: upstreamStream,
                           credentials: execCreds,
+                          assertManagedLeaseAtSend: deps.assertManagedLeaseAtSend,
                           signal,
                           log,
                           extendedContext,

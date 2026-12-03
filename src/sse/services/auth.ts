@@ -1,4 +1,8 @@
 import {
+  isKimiAccountRestricted,
+  isKimiOperatorPaused,
+} from "@omniroute/open-sse/services/kimiAccountPolicy.ts";
+import {
   MODEL_UNAVAILABLE_SELECTION,
   type CredentialSelectionOptions,
 } from "./credentialSelectionOptions";
@@ -307,9 +311,17 @@ interface QuotaCacheView {
 function normalizeStatus(value: string | null): string {
   return (value || "").trim().toLowerCase();
 }
-function isTerminalConnectionStatus(connection: { testStatus?: string | null }): boolean {
+function isTerminalConnectionStatus(connection: {
+  provider?: string | null;
+  testStatus?: string | null;
+}): boolean {
   const status = normalizeStatus(connection.testStatus ?? null);
-  return status === "credits_exhausted" || status === "banned" || status === "expired";
+  return (
+    status === "credits_exhausted" ||
+    status === "banned" ||
+    status === "expired" ||
+    isKimiAccountRestricted(connection.provider, status)
+  );
 }
 
 // OpenRouter's paid balance and catalogued free-access models are billed
@@ -1142,7 +1154,7 @@ export async function getProviderCredentials(
 
     let connections = (Array.isArray(connectionsRaw) ? connectionsRaw : [])
       .map(createLazyConnectionView)
-      .filter((conn) => conn.id.length > 0);
+      .filter((conn) => conn.id.length > 0 && !isKimiOperatorPaused(conn));
     if (isAlibabaModelStudioProvider(provider)) {
       for (const conn of connections) {
         rehydrateAlibabaFreeDrainedModelLocks(
@@ -3425,7 +3437,12 @@ export async function markAccountUnavailable(
       }
       return { shouldFallback: false, cooldownMs: suppressedCooldownMs };
     }
-    const providerErrorType = classifyProviderError(status, errorText, provider);
+    const providerErrorType = classifyProviderError(
+      status,
+      errorText,
+      provider,
+      options.upstreamErrorBody
+    );
 
     if (
       isAlibabaModelStudioProvider(provider) &&
