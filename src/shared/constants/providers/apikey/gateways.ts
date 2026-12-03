@@ -10,7 +10,7 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     id: "dothoosh",
     alias: "dh",
     name: "DotHoosh",
-    icon: "lightbulb",
+    icon: "tips_and_updates",
     color: "#F4600C",
     textIcon: "DH",
     website: "https://gateway.dothoosh.com",
