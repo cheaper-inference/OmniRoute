@@ -2258,6 +2258,11 @@ links are stored in `stack`, in order.
     `checks-red` event names it (`flake signal: <batch> above it ... is green (not landed on it)`).
     Nothing lands on that link; the red is bisected as usual.
 - A hotfix is the next link of the chain, never its head; a base repair waits for an idle queue.
+- With `inFlightSnapshot` `batch`, a link never waits for `batch.maxWaitMinutes`: it takes the
+  eligible PRs up to the window at once (`batch.minSize` still applies), because it can only form
+  on a tick that reads every labeled PR (the one that opens the root batch, or a promotion). With
+  `full`, it waits like a root batch, since every tick reads every PR. When the tick does not
+  extend the chain, its log says why (`chain not extended: …`).
 - A chain is never built on a bisection segment, a base check or a parallel round.
 
 Rollback to an engine without chains: it ignores `stack` (its cleanup deletes those refs) and
