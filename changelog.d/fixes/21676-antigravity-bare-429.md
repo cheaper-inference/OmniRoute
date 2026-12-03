@@ -1,0 +1,1 @@
+- **fix(antigravity):** A bare Antigravity 429 no longer puts the whole account on cooldown. (thanks @tmttimo5ratag)

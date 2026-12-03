@@ -19,7 +19,9 @@ import { sha, startFakeGitHub } from "./helpers/fake-github.mjs";
 const BASE = "release/v3.8.54";
 const BLESS_SHA = sha("hotfix-commit");
 const NOW = "2026-11-13T12:00:00Z";
-const config = loadConfig();
+// protectedSurfaceFromBase pinned to today's rule (the PR's file list): these fixtures build PR
+// snapshots without landingFiles; protected-surface-three-dot.test.mjs covers the shipped true.
+const config = { ...loadConfig(), protectedSurfaceFromBase: false };
 
 async function setup(t) {
   const fake = await startFakeGitHub({ token: "cli-token" });
@@ -214,6 +216,57 @@ test("status shows in-flight state and labeled PRs per discovered base", async (
   assert.ok(!text.includes("== main"), "unmanaged bases are skipped");
   assert.ok(!text.includes("#9 "));
   assert.equal(lines.err.length, 0);
+});
+
+test("status shows a parallel round and the links of a chain as in flight", async (t) => {
+  const { run, lines, fake } = await setup(t);
+  const at = "2026-11-13T09:00:00Z";
+  const ref = (n) => ({ n, head: sha(`h${n}`), title: `t${n}`, author: "a", labeledAt: at });
+  const probe = (id, size) => ({
+    batchId: id,
+    candidateRef: `omni-queue/release-v3.8.54/${id}-${sha(id).slice(0, 12)}`,
+    candidateSha: sha(id),
+    baseSha: sha("tip"),
+    treeSha: null,
+    prs: [ref(1), ref(2), ref(3)].slice(0, size),
+    size,
+    startedAt: at,
+    status: "testing",
+  });
+  const segment = [ref(1), ref(2), ref(3)];
+  writeState(fake, {
+    ...sampleState(),
+    inFlight: null,
+    round: {
+      rootBatchId: "b3",
+      segment,
+      bisect: { rootBatchId: "b3", segments: [segment], culprits: [], landed: [], steps: 1 },
+      onto: null,
+      startedAt: at,
+      probes: [probe("b4", 1), probe("b5", 2)],
+    },
+  });
+  assert.equal(await run(["status", "--base", BASE]), 0);
+  const text = lines.out.join("\n");
+  assert.match(text, /in flight: parallel round of b3 · 2 prefix\(es\) of 3 PRs/);
+  assert.match(text, /b5 prefix 2 · testing/);
+  assert.ok(!text.includes("in flight: nothing"), text);
+  lines.out.length = 0;
+  const state = sampleState();
+  writeState(fake, {
+    ...state,
+    stack: [
+      {
+        ...probe("b9", 1),
+        baseSha: state.inFlight.candidateSha,
+        compareSha: state.inFlight.baseSha,
+        prs: [ref(9)],
+        chainPrs: state.inFlight.prs,
+      },
+    ],
+  });
+  assert.equal(await run(["status", "--base", BASE]), 0);
+  assert.match(lines.out.join("\n"), /stacked b9 · testing · on [0-9a-f]{12} · #9/);
 });
 
 test("status counts the stored land-status withdrawals of each list when there are any", async (t) => {
@@ -813,6 +866,47 @@ test("why on an unmanaged base skips the state and reports eligibility", async (
   assert.equal(await run(["why", "999"], { eligibility }), 1, "missing PR → API error");
 });
 
+test("why shows quarantine until the base moves, then holds a retried head", async (t) => {
+  const { run, lines, fake } = await setup(t);
+  const pull = fake.addPull({ number: 53, labels: [config.label, config.parkedLabel] });
+  fake.timeline.set(53, [
+    {
+      event: "labeled",
+      actor: { login: "diegosouzapw" },
+      created_at: "2026-11-13T11:00:00Z",
+      label: { name: config.label },
+    },
+  ]);
+  fake.statuses.set(pull.head.sha, [
+    {
+      context: "omni-queue/approval",
+      state: "success",
+      creator: { login: "omni-queue[bot]" },
+      created_at: "2026-11-13T11:00:05Z",
+      description: "approved by diegosouzapw",
+    },
+  ]);
+  const state = initialState(BASE, NOW);
+  const baseSha = sha("quarantine-base");
+  state.parked = {
+    53: { head: pull.head.sha, baseSha, reason: "branch protection", at: NOW, retried: false },
+  };
+  writeState(fake, state);
+  fake.refs.set(`heads/${BASE}`, baseSha);
+  const why = async () => {
+    lines.out.length = 0;
+    assert.equal(await run(["why", "53"], { config: { ...config, prChecksRequired: [] } }), 0);
+    return lines.out.join("\n");
+  };
+
+  assert.match(await why(), /parked: branch protection; will retry once when the base moves/);
+  fake.refs.set(`heads/${BASE}`, sha("advanced-base"));
+  assert.match(await why(), /verdict: ELIGIBLE/);
+  state.parked[53].retried = true;
+  writeState(fake, state);
+  assert.match(await why(), /parked: until the head changes/);
+});
+
 test("G6 (T14-a): why judges the PR gates and the lane as the tick does (real eligibility)", async (t) => {
   const { run, lines, fake } = await setup(t);
   const labeled = (label, created_at = "2026-11-13T11:00:00Z") => ({
@@ -916,4 +1010,75 @@ test("without an injected client the CLI asks `gh` for the repository and token"
     await runCli(["status", "--repo", "not a repo"], { exec, config, out() {}, err() {} }),
     2
   );
+});
+
+test("status and why show the automatic pause probe and next check", async (t) => {
+  const { run, lines, fake } = await setup(t);
+  fake.addPull({ number: 50, labels: ["omni-queue"] });
+  writeState(fake, {
+    ...sampleState(),
+    paused: {
+      reason: "error",
+      since: "2026-11-13T10:00:00Z",
+      baseSha: null,
+      detail: "landing credential rejected",
+      issue: null,
+      auto: { probe: "land-credential", attempts: 1, nextProbeAt: "2026-11-13T12:10:00Z" },
+    },
+  });
+  for (const args of [
+    ["status", "--base", BASE],
+    ["why", "50"],
+  ]) {
+    lines.out.length = 0;
+    assert.equal(await run(args), 0);
+    assert.ok(
+      lines.out.includes("auto-resumes: land-credential; next check 2026-11-13 12:10Z"),
+      lines.out.join("\n")
+    );
+  }
+});
+
+test("why with protectedSurfaceFromBase judges the diff from the base tip it reads", async (t) => {
+  const { run, lines, fake } = await setup(t);
+  const pull = fake.addPull({ number: 54, labels: ["omni-queue"] });
+  const tip = sha("why-tip");
+  fake.refs.set(`heads/${pull.base.ref}`, tip);
+  // The PR below changed AGENTS.md and landed; GitHub still lists it for this stacked PR.
+  fake.files.set(54, [
+    { filename: "AGENTS.md", status: "modified" },
+    { filename: "src/a.ts", status: "modified" },
+  ]);
+  const path = `/compare/${tip}...${pull.head.sha}`;
+  const answer = (files) => ({ base_commit: { sha: tip }, files });
+  fake.inject({
+    method: "GET",
+    path,
+    status: 200,
+    body: answer([{ filename: "src/a.ts", status: "modified" }]),
+  });
+  const on = { ...config, protectedSurfaceFromBase: true };
+  assert.equal(await run(["why", "54"], { config: on }), 0);
+  let text = lines.out.join("\n");
+  assert.match(text, /protected surface: no/);
+  assert.match(text, /judged on the diff from the tip of .+ \(1 file\(s\)\)/);
+  // GitHub cuts the comparison short: the surface is incomplete, so protected.
+  const many = Array.from({ length: 300 }, (_, i) => ({ filename: `f/${i}`, status: "added" }));
+  fake.inject({ method: "GET", path, status: 200, body: answer(many) });
+  lines.out.length = 0;
+  assert.equal(await run(["why", "54"], { config: on }), 0);
+  text = lines.out.join("\n");
+  assert.match(text, /protected surface: yes/);
+  assert.match(text, /diff from the tip of .+ incomplete \(GitHub listed 300 files, its cap\)/);
+  // The comparison cannot be read: why fails instead of judging another list.
+  fake.inject({ method: "GET", path, status: 404, body: { message: "Not Found" } });
+  assert.equal(await run(["why", "54"], { config: on }), 1);
+  // Option off: no comparison read, no extra line.
+  const before = fake.requests.filter((r) => r.path.startsWith("/compare/")).length;
+  lines.out.length = 0;
+  assert.equal(await run(["why", "54"]), 0);
+  text = lines.out.join("\n");
+  assert.match(text, /protected surface: yes/);
+  assert.ok(!/judged on|incomplete/.test(text), text);
+  assert.equal(fake.requests.filter((r) => r.path.startsWith("/compare/")).length, before);
 });
