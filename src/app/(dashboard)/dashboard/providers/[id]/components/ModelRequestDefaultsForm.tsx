@@ -38,7 +38,7 @@ function toDefaults(draft: Draft, profile: ModelRequestDefaultsProfile) {
   ];
   return modelRequestDefaultsSchema.safeParse(
     Object.fromEntries(
-      keys.flatMap((key) => {
+      keys.flatMap((key): Array<[string, unknown]> => {
         const value = draft[key];
         if (value === undefined || value === "") return [];
         if (key === "thinking") return [[key, value]];
@@ -89,7 +89,7 @@ function ModelRequestFields({
       {profile.thinkingModes.length > 0 && (
         <Select
           label={t("compatDefaultsFields.thinking")}
-          size="xs"
+          nativeSize="xs"
           value={draft.thinking ?? ""}
           onChange={(event) => edit("thinking", event.target.value)}
           disabled={locked}
