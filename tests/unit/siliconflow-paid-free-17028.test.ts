@@ -56,16 +56,17 @@ describe("#17028 SiliconFlow pay-as-you-go model protection", () => {
     // 573 → 580: W03c adds seven identities and preserves the discontinued rows.
     // 580 → 638: W04 adds 47 Septor, six Gizmo, three Kiosapi and two Plugsky identities.
     // Ungated recurring pools: 35 → 38. Gizmo adds no independent numeric quota.
+    // 638 → 640: W05 adds three AI Horde worker IDs and removes one stale identity.
+    // Ungated recurring pools: 38 → 32 after the W05 retirements.
     // Pin identities as well as the total so unrelated replacement is visible.
     const identities = FREE_MODEL_BUDGETS.map((row) => `${row.provider}/${row.modelId}`).sort();
-    assert.equal(new Set(identities).size, 638);
+    assert.equal(new Set(identities).size, 640);
     assert.equal(
       createHash("sha256").update(identities.join("\n")).digest("hex"),
-      "924b3fc5bc3456d9ad0b55dfa2ca11fdf31e41eb105dcc6a400107d408ad5444"
+      "76a6d63404a426e6e08cb2fb6faacc8912e19bd126918ba233aeeea0c88f6779"
     );
-    assert.equal(totals.modelCount, 638);
-    // #19385 preserves UncloseAI's retired row for history and removes its live keyless pool.
-    assert.equal(totals.poolCount, 38);
+    assert.equal(totals.modelCount, 640);
+    assert.equal(totals.poolCount, 32);
     assert.equal(totals.uncappedProviders.includes("siliconflow"), false);
   });
 

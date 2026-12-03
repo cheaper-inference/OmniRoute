@@ -6,6 +6,7 @@ import {
   getProviderPluginManifestEntryFromRegistry,
 } from "../../open-sse/config/providerPluginManifest.ts";
 import type { RegistryEntry } from "../../open-sse/config/providers/shared.ts";
+import { pollinationsProvider } from "../../open-sse/config/providers/registry/pollinations/index.ts";
 import { USAGE_FETCHER_PROVIDERS } from "../../open-sse/services/usage/fetcherProviders.ts";
 import { USAGE_SUPPORTED_PROVIDERS } from "../../open-sse/services/usage/supportedProviders.ts";
 import { hasFreeTierProvider } from "../../open-sse/config/freeTierProviders.ts";
@@ -79,7 +80,7 @@ test("provider plugin manifest is JSON-safe and stable enough for sidecars", () 
   assert.equal(roundTripped.providers.length, 4);
   assert.deepEqual(
     roundTripped.providers.map((provider: { id: string }) => provider.id),
-    [...roundTripped.providers.map((provider: { id: string }) => provider.id)].sort(),
+    [...roundTripped.providers.map((provider: { id: string }) => provider.id)].sort()
   );
 });
 
@@ -358,24 +359,16 @@ test("manifest omits free-tier for a provider with no free models", () => {
   assert.equal(entry.capabilities.includes("free-tier"), false);
 });
 
-test("manifest emits free-tier for pollinations despite discontinued rows", () => {
+test("manifest omits free-tier for pollinations after its free offers ended", () => {
   const entry = getProviderPluginManifestEntryFromRegistry(
     {
       ...registryFixture,
-      pollinations: {
-        id: "pollinations",
-        format: "openai",
-        executor: "default",
-        baseUrl: "https://text.pollinations.ai/v1",
-        authType: "optional",
-        authHeader: "bearer",
-        models: [{ id: "openai", name: "OpenAI (free)" }],
-      },
+      pollinations: pollinationsProvider,
     },
     "pollinations"
   );
   assert.ok(entry);
-  assert.ok(entry.capabilities.includes("free-tier"));
+  assert.equal(entry.capabilities.includes("free-tier"), false);
 });
 
 test("free-tier capability keeps capabilities sorted", () => {

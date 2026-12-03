@@ -1,1 +1,1 @@
-The free-model catalog retires ended offers, refreshes the AI Horde worker models, and records that Pollinations generation requires an API key. The published token totals are unchanged.
+- **fix(sse):** Retire ended free offers, refresh the AI Horde worker models, and require an API key for Pollinations generation while preserving the published token totals. (#21981)
