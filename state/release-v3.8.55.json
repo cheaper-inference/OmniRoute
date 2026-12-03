@@ -2,7 +2,83 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b207",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.55/b207-bcb4f767acb6",
+    "candidateSha": "bcb4f767acb68c061511a9b25d559058bfb83c1b",
+    "baseSha": "73474694a020ee7e1d922da5b0a0ac292960b75d",
+    "treeSha": "e091f3ea5c00246e8e60aab96374d9ba7d7d9329",
+    "prs": [
+      {
+        "n": 21764,
+        "head": "c6a3a06b73a81cac40556f0f9044237913de3215",
+        "title": "feat(dashboard): add a dashboard-wide display time zone",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T10:42:06Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-03T12:17:35.233Z",
+    "attempts": 0,
+    "bisect": {
+      "rootBatchId": "b203",
+      "segments": [
+        [
+          {
+            "n": 21764,
+            "head": "c6a3a06b73a81cac40556f0f9044237913de3215",
+            "title": "feat(dashboard): add a dashboard-wide display time zone",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-03T10:42:06Z"
+          }
+        ],
+        [
+          {
+            "n": 21422,
+            "head": "8ba38a1623f8b535b202dd8d62670ad357e3c6a4",
+            "title": "feat(antigravity): add unsuffixed models for Claude Code effort",
+            "author": "KiaroSama",
+            "labeledAt": "2026-12-03T11:19:40Z"
+          }
+        ],
+        [
+          {
+            "n": 21467,
+            "head": "880b1ad054895e39fe3cda83e196bc9fa0e050c1",
+            "title": "feat(sse): align antigravity catalog, output caps, and discovery with agy 1.5.18",
+            "author": "Junior-HJ",
+            "labeledAt": "2026-12-03T11:20:06Z"
+          },
+          {
+            "n": 21530,
+            "head": "d2576d5aa13ad4863950171908adf6c1a0badc56",
+            "title": "fix(providers): prevent /v1beta models path from misdetecting antigravity endpoint format (#21472)",
+            "author": "rafacpti23",
+            "labeledAt": "2026-12-03T11:20:26Z"
+          },
+          {
+            "n": 21547,
+            "head": "a893db9fd63797246b36e4983cabf248675978c5",
+            "title": "fix(providers): keep Gemini 4 codename models in Vertex publisher discovery",
+            "author": "70nyIT",
+            "labeledAt": "2026-12-03T11:20:51Z"
+          },
+          {
+            "n": 21854,
+            "head": "bfc969b1a12342bc7d3ee3fd0001f35d465f471f",
+            "title": "feat(antigravity): make the per-model account lease width configurable",
+            "author": "HouMinXi",
+            "labeledAt": "2026-12-03T11:21:12Z"
+          }
+        ]
+      ],
+      "culprits": [],
+      "landed": [],
+      "steps": 3,
+      "hang": false
+    }
+  },
   "baseChecks": [
     {
       "baseSha": "73474694a020ee7e1d922da5b0a0ac292960b75d",
@@ -97,8 +173,8 @@
     }
   },
   "counters": {
-    "batchSeq": 206,
-    "ciRuns": 213,
+    "batchSeq": 207,
+    "ciRuns": 214,
     "landedPrs": 338,
     "landedBatches": 122,
     "redBatches": 42,
@@ -106,59 +182,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-11-30T16:41:14.232Z",
-      "type": "bisect-split",
-      "batchId": "b155",
-      "prs": [
-        20981,
-        21803,
-        21781,
-        21788,
-        21791,
-        21794
-      ],
-      "sha": "5d5000171a6d97d5dd9c25a92c94268e9de21949",
-      "detail": "batch of 6 red: #21803 withdrawn, testing #20981, #21781, #21788, #21791, #21794 first",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46464575516"
-    },
-    {
-      "at": "2026-11-30T16:41:14.232Z",
-      "type": "pr-dequeued",
-      "batchId": "b155",
-      "prs": [
-        21803
-      ],
-      "detail": "withdrawn: queue label removed",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46464575516"
-    },
-    {
-      "at": "2026-11-30T16:41:33.479Z",
-      "type": "batch-started",
-      "batchId": "b156",
-      "prs": [
-        20981,
-        21781,
-        21788,
-        21791,
-        21794
-      ],
-      "sha": "e4df69b4815ae97674f8b8193a626c439cf4f81b",
-      "detail": "bisect of b155: 5 PR(s) on 05cfc513a183; merged leftover: #21803 withdrawn",
-      "labeledAt": {
-        "20981": "2026-11-30T14:44:03Z",
-        "21781": "2026-11-30T15:55:14Z",
-        "21788": "2026-11-30T15:55:21Z",
-        "21791": "2026-11-30T15:55:29Z",
-        "21794": "2026-11-30T15:55:36Z"
-      },
-      "kind": "segment",
-      "root": "b155",
-      "mergedAfter": [
-        21803
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46464575516"
-    },
     {
       "at": "2026-11-30T17:22:59.317Z",
       "type": "checks-red",
@@ -3254,226 +3277,68 @@
       "sha": "73474694a020ee7e1d922da5b0a0ac292960b75d",
       "detail": "round of 3 prefixes of 6 PRs (2, 3, 5), all on 73474694a020",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47102402063"
-    }
-  ],
-  "updatedAt": "2026-12-03T12:08:51.950Z",
-  "batchWindow": 8,
-  "round": {
-    "rootBatchId": "b203",
-    "segment": [
-      {
-        "n": 21764,
-        "head": "c6a3a06b73a81cac40556f0f9044237913de3215",
-        "title": "feat(dashboard): add a dashboard-wide display time zone",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-03T10:42:06Z"
-      },
-      {
-        "n": 21422,
-        "head": "8ba38a1623f8b535b202dd8d62670ad357e3c6a4",
-        "title": "feat(antigravity): add unsuffixed models for Claude Code effort",
-        "author": "KiaroSama",
-        "labeledAt": "2026-12-03T11:19:40Z"
-      },
-      {
-        "n": 21467,
-        "head": "880b1ad054895e39fe3cda83e196bc9fa0e050c1",
-        "title": "feat(sse): align antigravity catalog, output caps, and discovery with agy 1.5.18",
-        "author": "Junior-HJ",
-        "labeledAt": "2026-12-03T11:20:06Z"
-      },
-      {
-        "n": 21530,
-        "head": "d2576d5aa13ad4863950171908adf6c1a0badc56",
-        "title": "fix(providers): prevent /v1beta models path from misdetecting antigravity endpoint format (#21472)",
-        "author": "rafacpti23",
-        "labeledAt": "2026-12-03T11:20:26Z"
-      },
-      {
-        "n": 21547,
-        "head": "a893db9fd63797246b36e4983cabf248675978c5",
-        "title": "fix(providers): keep Gemini 4 codename models in Vertex publisher discovery",
-        "author": "70nyIT",
-        "labeledAt": "2026-12-03T11:20:51Z"
-      },
-      {
-        "n": 21854,
-        "head": "bfc969b1a12342bc7d3ee3fd0001f35d465f471f",
-        "title": "feat(antigravity): make the per-model account lease width configurable",
-        "author": "HouMinXi",
-        "labeledAt": "2026-12-03T11:21:12Z"
-      }
-    ],
-    "bisect": {
-      "rootBatchId": "b203",
-      "segments": [
-        [
-          {
-            "n": 21764,
-            "head": "c6a3a06b73a81cac40556f0f9044237913de3215",
-            "title": "feat(dashboard): add a dashboard-wide display time zone",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-03T10:42:06Z"
-          },
-          {
-            "n": 21422,
-            "head": "8ba38a1623f8b535b202dd8d62670ad357e3c6a4",
-            "title": "feat(antigravity): add unsuffixed models for Claude Code effort",
-            "author": "KiaroSama",
-            "labeledAt": "2026-12-03T11:19:40Z"
-          },
-          {
-            "n": 21467,
-            "head": "880b1ad054895e39fe3cda83e196bc9fa0e050c1",
-            "title": "feat(sse): align antigravity catalog, output caps, and discovery with agy 1.5.18",
-            "author": "Junior-HJ",
-            "labeledAt": "2026-12-03T11:20:06Z"
-          },
-          {
-            "n": 21530,
-            "head": "d2576d5aa13ad4863950171908adf6c1a0badc56",
-            "title": "fix(providers): prevent /v1beta models path from misdetecting antigravity endpoint format (#21472)",
-            "author": "rafacpti23",
-            "labeledAt": "2026-12-03T11:20:26Z"
-          },
-          {
-            "n": 21547,
-            "head": "a893db9fd63797246b36e4983cabf248675978c5",
-            "title": "fix(providers): keep Gemini 4 codename models in Vertex publisher discovery",
-            "author": "70nyIT",
-            "labeledAt": "2026-12-03T11:20:51Z"
-          },
-          {
-            "n": 21854,
-            "head": "bfc969b1a12342bc7d3ee3fd0001f35d465f471f",
-            "title": "feat(antigravity): make the per-model account lease width configurable",
-            "author": "HouMinXi",
-            "labeledAt": "2026-12-03T11:21:12Z"
-          }
-        ]
+    },
+    {
+      "at": "2026-12-03T12:17:13.524Z",
+      "type": "checks-red",
+      "batchId": "b204",
+      "prs": [
+        21764,
+        21422
       ],
-      "culprits": [],
-      "landed": [],
-      "steps": 0,
-      "hang": false,
-      "knownRed": [
+      "sha": "b3ff2078ca02e18b4195374c793f1980411b6c6c",
+      "detail": "prefix 2 of 6 (parallel round); failed: Integration Tests",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47103943407"
+    },
+    {
+      "at": "2026-12-03T12:17:19.418Z",
+      "type": "bisect-split",
+      "batchId": "b204",
+      "prs": [
         21764,
         21422,
         21467,
         21530,
         21547,
         21854
-      ]
+      ],
+      "sha": "b3ff2078ca02e18b4195374c793f1980411b6c6c",
+      "detail": "no prefix green; the culprit is within #21764, #21422; abandoned b205, b206",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47103943407"
     },
-    "onto": null,
-    "startedAt": "2026-12-03T12:08:27.573Z",
-    "probes": [
-      {
-        "batchId": "b204",
-        "candidateRef": "omni-queue/release-v3.8.55/b204-b3ff2078ca02",
-        "candidateSha": "b3ff2078ca02e18b4195374c793f1980411b6c6c",
-        "baseSha": "73474694a020ee7e1d922da5b0a0ac292960b75d",
-        "treeSha": "eb200f3083714379fe2b53263607179e7f56f4b6",
-        "prs": [
-          {
-            "n": 21764,
-            "head": "c6a3a06b73a81cac40556f0f9044237913de3215",
-            "title": "feat(dashboard): add a dashboard-wide display time zone",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-03T10:42:06Z"
-          },
-          {
-            "n": 21422,
-            "head": "8ba38a1623f8b535b202dd8d62670ad357e3c6a4",
-            "title": "feat(antigravity): add unsuffixed models for Claude Code effort",
-            "author": "KiaroSama",
-            "labeledAt": "2026-12-03T11:19:40Z"
-          }
-        ],
-        "size": 2,
-        "startedAt": "2026-12-03T12:07:48.804Z",
-        "status": "testing"
+    {
+      "at": "2026-12-03T12:17:39.171Z",
+      "type": "batch-started",
+      "batchId": "b207",
+      "prs": [
+        21764
+      ],
+      "sha": "bcb4f767acb68c061511a9b25d559058bfb83c1b",
+      "detail": "bisect of b203: 1 PR(s) on 73474694a020",
+      "labeledAt": {
+        "21764": "2026-12-03T10:42:06Z"
       },
-      {
-        "batchId": "b205",
-        "candidateRef": "omni-queue/release-v3.8.55/b205-7e7a145d84f1",
-        "candidateSha": "7e7a145d84f1a473ff8248632d73258f9cc1407e",
-        "baseSha": "73474694a020ee7e1d922da5b0a0ac292960b75d",
-        "treeSha": "3c2b7be83141bdd495df72a8b2cfcfd2b37e4a71",
-        "prs": [
-          {
-            "n": 21764,
-            "head": "c6a3a06b73a81cac40556f0f9044237913de3215",
-            "title": "feat(dashboard): add a dashboard-wide display time zone",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-03T10:42:06Z"
-          },
-          {
-            "n": 21422,
-            "head": "8ba38a1623f8b535b202dd8d62670ad357e3c6a4",
-            "title": "feat(antigravity): add unsuffixed models for Claude Code effort",
-            "author": "KiaroSama",
-            "labeledAt": "2026-12-03T11:19:40Z"
-          },
-          {
-            "n": 21467,
-            "head": "880b1ad054895e39fe3cda83e196bc9fa0e050c1",
-            "title": "feat(sse): align antigravity catalog, output caps, and discovery with agy 1.5.18",
-            "author": "Junior-HJ",
-            "labeledAt": "2026-12-03T11:20:06Z"
-          }
-        ],
-        "size": 3,
-        "startedAt": "2026-12-03T12:08:05.878Z",
-        "status": "testing"
-      },
-      {
-        "batchId": "b206",
-        "candidateRef": "omni-queue/release-v3.8.55/b206-29be6c009191",
-        "candidateSha": "29be6c00919144d98fe3a0604abb04b45908af36",
-        "baseSha": "73474694a020ee7e1d922da5b0a0ac292960b75d",
-        "treeSha": "279367206cab67a7cb869c0a7eb7be00a10f355e",
-        "prs": [
-          {
-            "n": 21764,
-            "head": "c6a3a06b73a81cac40556f0f9044237913de3215",
-            "title": "feat(dashboard): add a dashboard-wide display time zone",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-03T10:42:06Z"
-          },
-          {
-            "n": 21422,
-            "head": "8ba38a1623f8b535b202dd8d62670ad357e3c6a4",
-            "title": "feat(antigravity): add unsuffixed models for Claude Code effort",
-            "author": "KiaroSama",
-            "labeledAt": "2026-12-03T11:19:40Z"
-          },
-          {
-            "n": 21467,
-            "head": "880b1ad054895e39fe3cda83e196bc9fa0e050c1",
-            "title": "feat(sse): align antigravity catalog, output caps, and discovery with agy 1.5.18",
-            "author": "Junior-HJ",
-            "labeledAt": "2026-12-03T11:20:06Z"
-          },
-          {
-            "n": 21530,
-            "head": "d2576d5aa13ad4863950171908adf6c1a0badc56",
-            "title": "fix(providers): prevent /v1beta models path from misdetecting antigravity endpoint format (#21472)",
-            "author": "rafacpti23",
-            "labeledAt": "2026-12-03T11:20:26Z"
-          },
-          {
-            "n": 21547,
-            "head": "a893db9fd63797246b36e4983cabf248675978c5",
-            "title": "fix(providers): keep Gemini 4 codename models in Vertex publisher discovery",
-            "author": "70nyIT",
-            "labeledAt": "2026-12-03T11:20:51Z"
-          }
-        ],
-        "size": 5,
-        "startedAt": "2026-12-03T12:08:23.169Z",
-        "status": "testing"
-      }
-    ]
-  }
+      "kind": "segment",
+      "root": "b203",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47103943407"
+    }
+  ],
+  "updatedAt": "2026-12-03T12:17:50.327Z",
+  "batchWindow": 8,
+  "abandoned": [
+    {
+      "batchId": "b205",
+      "candidateRef": "omni-queue/release-v3.8.55/b205-7e7a145d84f1",
+      "candidateSha": "7e7a145d84f1a473ff8248632d73258f9cc1407e",
+      "at": "2026-12-03T12:17:19.417Z",
+      "why": "round decided at prefix 2"
+    },
+    {
+      "batchId": "b206",
+      "candidateRef": "omni-queue/release-v3.8.55/b206-29be6c009191",
+      "candidateSha": "29be6c00919144d98fe3a0604abb04b45908af36",
+      "at": "2026-12-03T12:17:19.418Z",
+      "why": "round decided at prefix 2"
+    }
+  ]
 }
