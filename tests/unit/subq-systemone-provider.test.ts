@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { isSystemOneBuiltinPrefix } from "../../open-sse/config/systemOneRegistry.ts";
 import { useDecollidedMigrationsDir } from "./helpers/decollidedMigrationsDir.ts";
 
 useDecollidedMigrationsDir();
@@ -57,6 +58,10 @@ function decisionRequest(key: string) {
     body: JSON.stringify(BODY),
   });
 }
+
+test("SubQ has a reserved System One prefix", () => {
+  assert.equal(isSystemOneBuiltinPrefix("subq"), true);
+});
 
 test("SubQ forwards typed decisions to the scoped account and preserves the response", async (t) => {
   const otherAccount = await connect("Other SubQ account", "test-other-subq");

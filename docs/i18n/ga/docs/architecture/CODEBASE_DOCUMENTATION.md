@@ -508,7 +508,7 @@ go díreach nó trí `DefaultExecutor` nó trí fhorghníomhaitheoir eile; is c�
 `claudeIdentity.ts`
 (cúntóir céannachta comhroinnte) agus `index.ts` (clár).
 
-> Nóta: Freastalaíonn `default.ts` ar sholáthraithe nach bhfuil liostaithe anseo agus úsáideann sé an forghníomhaitheoir cineálach atá comhoiriúnach le OpenAI. Tá catalóg iomlán na soláthraithe (394 soláthraí) lonnaithe in
+> Nóta: Freastalaíonn `default.ts` ar sholáthraithe nach bhfuil liostaithe anseo agus úsáideann sé an forghníomhaitheoir cineálach atá comhoiriúnach le OpenAI. Tá catalóg iomlán na soláthraithe (395 soláthraí) lonnaithe in
 > `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`

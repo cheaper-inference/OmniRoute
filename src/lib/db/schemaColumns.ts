@@ -349,6 +349,11 @@ export function ensureCallLogsColumns(db: SqliteDatabase) {
       db.exec("ALTER TABLE call_logs ADD COLUMN buyer_cost_micro INTEGER DEFAULT NULL");
       console.log("[DB] Added call_logs.buyer_cost_micro column");
     }
+    // The call-log INSERT names this column on every write (categorized context tokens).
+    if (!columnNames.has("context_token_counts")) {
+      db.exec("ALTER TABLE call_logs ADD COLUMN context_token_counts TEXT");
+      console.log("[DB] Added call_logs.context_token_counts column");
+    }
     if (!columnNames.has("added_wait_cause")) {
       db.exec("ALTER TABLE call_logs ADD COLUMN added_wait_cause TEXT DEFAULT NULL");
       console.log("[DB] Added call_logs.added_wait_cause column");
