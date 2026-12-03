@@ -236,8 +236,9 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // TTOken registers id and alias "ttoken" (+1: 452 -> 453).
   // JembatanAI registers its id and the alias "jai" (+2 distinct prefixes: 453 -> 455).
   // CloudGPU adds its id "cloudgpu" and alias "cgpu" (455 -> 457).
-  // Measured on the merged tree: RESERVED_PROVIDER_PREFIXES.size = 457.
-  assert.equal(RESERVED_PREFIX_COUNT, 457);
+  // Obscurify.ai (#18463) registers id "obscurify" with the same alias (+1: 457 -> 458).
+  // Measured on the merged tree: RESERVED_PROVIDER_PREFIXES.size = 458.
+  assert.equal(RESERVED_PREFIX_COUNT, 458);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("atlascloud"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ac"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ttoken"), true);
@@ -247,7 +248,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("cgpu"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("opencode-server"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ocs"), true);
-  for (const id of ["replicate", "cerebrium", "hetzner", "grokified"]) {
+  for (const id of ["replicate", "cerebrium", "hetzner", "grokified", "obscurify"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true);
   }
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ainetcafe"), true);
@@ -260,6 +261,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("megabrain"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mb"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("chatgpt"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("obscurify"), true);
 });
 
 test("notrack-web registry id and alias stay reserved", () => {
