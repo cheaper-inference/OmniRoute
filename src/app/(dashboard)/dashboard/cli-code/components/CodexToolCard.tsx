@@ -21,6 +21,73 @@ import Notice from "@/shared/components/Notice";
 import CodePreview from "@/shared/components/CodePreview";
 import { CardSection } from "@/shared/components/Card";
 
+const CONTEXT_WINDOWS = [256_000, 400_000, 1_000_000];
+
+function ContextWindowSelect({
+  value,
+  onChange,
+  label,
+  disabled,
+  className,
+}: {
+  value: number | null;
+  onChange: (value: number | null) => void;
+  label: string;
+  disabled?: boolean;
+  className?: string;
+}) {
+  const t = useTranslations("cliTools");
+  const windows =
+    value !== null && !CONTEXT_WINDOWS.includes(value)
+      ? [...CONTEXT_WINDOWS, value]
+      : CONTEXT_WINDOWS;
+  return (
+    <Select
+      value={value ?? ""}
+      onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
+      aria-label={label}
+      title={t("codexContextWindowHint")}
+      disabled={disabled}
+      className={className}
+      nativeSize="xs"
+    >
+      <option value="">{t("codexContextWindowDefault")}</option>
+      {windows.map((tokens) => (
+        <option key={tokens} value={tokens}>
+          {tokens === 1_000_000 ? "1M" : `${tokens / 1_000}K`}
+        </option>
+      ))}
+    </Select>
+  );
+}
+
+function codexConfigNotice(
+  t: ReturnType<typeof useTranslations<"cliTools">>,
+  data: { catalogWarning?: string; daemonRestarted?: boolean },
+  message: string
+) {
+  if (data.catalogWarning) {
+    return { type: "warning", text: `${message} ${t("codexCatalogWarning")}` };
+  }
+  if (data.daemonRestarted === undefined) return { type: "success", text: message };
+  const detail = data.daemonRestarted ? t("codexDaemonRestarted") : t("codexRestartRequired");
+  return { type: "success", text: `${message} ${detail}` };
+}
+
+function readModelMappings(config: string): Record<string, string> {
+  const mappings: Record<string, string> = {};
+  const migrationsBlock = config.split("[notice.model_migrations]")[1];
+  if (!migrationsBlock) return mappings;
+
+  const nextSection = migrationsBlock.indexOf("[");
+  const section = nextSection === -1 ? migrationsBlock : migrationsBlock.slice(0, nextSection);
+  for (const line of section.split("\n")) {
+    const match = line.match(/^"([^"]+)"\s*=\s*"([^"]+)"/);
+    if (match) mappings[match[1]] = match[2];
+  }
+  return mappings;
+}
+
 export default function CodexToolCard({
   tool,
   isExpanded = false,
@@ -41,6 +108,7 @@ export default function CodexToolCard({
   const [showInstallGuide, setShowInstallGuide] = useState(false);
   const [selectedApiKey, setSelectedApiKey] = useState("");
   const [selectedModel, setSelectedModel] = useState("gpt-5.6-sol");
+  const [contextWindow, setContextWindow] = useState<number | null>(null);
   const [modelMappings, setModelMappings] = useState<Record<string, string>>({});
   const [reasoningEffort, setReasoningEffort] = useState("xhigh");
   const [wireApi, setWireApi] = useState<CodexWireApi>("responses");
@@ -57,6 +125,7 @@ export default function CodexToolCard({
   const [newProfileName, setNewProfileName] = useState("");
   const [savingProfile, setSavingProfile] = useState(false);
   const [activatingProfile, setActivatingProfile] = useState(null);
+  const [editingProfile, setEditingProfile] = useState<string | null>(null);
   // Backups state
   const [backups, setBackups] = useState([]);
   const [showBackups, setShowBackups] = useState(false);
@@ -105,6 +174,7 @@ export default function CodexToolCard({
   // status (was a separate codexStatus effect — runs right after each fetch
   // instead so no setState happens synchronously inside an effect body).
   const syncFormFromStatus = useCallback((status) => {
+    setContextWindow(status?.contextWindow ?? null);
     if (status && !status.config) {
       setWireApi("responses");
     }
@@ -119,19 +189,7 @@ export default function CodexToolCard({
       const wireMatch = status.config.match(/^wire_api\s*=\s*"([^"]+)"/im);
       setWireApi(wireMatch?.[1] === "chat" ? "chat" : "responses");
 
-      const newMappings: Record<string, string> = {};
-      const migrationsBlock = status.config.split("[notice.model_migrations]")[1];
-      if (migrationsBlock) {
-        const nextSectionIdx = migrationsBlock.indexOf("[");
-        const chunk =
-          nextSectionIdx === -1 ? migrationsBlock : migrationsBlock.substring(0, nextSectionIdx);
-        const lines = chunk.split("\n");
-        for (const line of lines) {
-          const match = line.match(/^"([^"]+)"\s*=\s*"([^"]+)"/);
-          if (match) newMappings[match[1]] = match[2];
-        }
-      }
-      setModelMappings(newMappings);
+      setModelMappings(readModelMappings(status.config));
     }
   }, []);
 
@@ -204,6 +262,7 @@ export default function CodexToolCard({
               wireApi,
               modelMappings,
               modelCatalog: writeModelCatalog,
+              contextWindow,
             };
       const res = await fetch("/api/cli-tools/codex-settings", {
         method: "POST",
@@ -212,14 +271,8 @@ export default function CodexToolCard({
       });
       const data = await res.json();
       if (res.ok) {
-        setMessage(
-          data.catalogWarning
-            ? { type: "warning", text: `${t("settingsApplied")} ${t("codexCatalogWarning")}` }
-            : {
-                type: "success",
-                text: t(mode === "desktop" ? "codexDesktopRegistered" : "settingsApplied"),
-              }
-        );
+        const message = t(mode === "desktop" ? "codexDesktopRegistered" : "settingsApplied");
+        setMessage(codexConfigNotice(t, data, message));
         checkCodexStatus();
       } else {
         setMessage({
@@ -243,8 +296,9 @@ export default function CodexToolCard({
       const res = await fetch("/api/cli-tools/codex-settings", { method: "DELETE" });
       const data = await res.json();
       if (res.ok) {
-        setMessage({ type: "success", text: t("settingsReset") });
+        setMessage(codexConfigNotice(t, data, t("settingsReset")));
         setSelectedModel("");
+        setContextWindow(null);
         checkCodexStatus();
       } else {
         setMessage({
@@ -261,13 +315,18 @@ export default function CodexToolCard({
     }
   };
 
+  const changeSelectedModel = (model: string) => {
+    if (model !== selectedModel) setContextWindow(null);
+    setSelectedModel(model);
+  };
+
   const handleModelSelect = (model) => {
     if (modalTarget) {
       // Writing to a model mapping alias
       setModelMappings({ ...modelMappings, [modalTarget]: model.value });
     } else {
       // Writing to the default model
-      setSelectedModel(model.value);
+      changeSelectedModel(model.value);
     }
     setModalOpen(false);
     setModalTarget(null);
@@ -303,6 +362,32 @@ export default function CodexToolCard({
     }
   };
 
+  const handleProfileContextWindow = async (profileId: string, value: number | null) => {
+    setEditingProfile(profileId);
+    setMessage(null);
+    try {
+      const res = await fetch("/api/cli-tools/codex-profiles", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ profileId, contextWindow: value }),
+      });
+      if (!res.ok) {
+        setMessage({ type: "error", text: t("failedSaveProfile") });
+        return;
+      }
+      setProfiles((saved) =>
+        saved.map((profile) =>
+          profile.id === profileId ? { ...profile, contextWindow: value } : profile
+        )
+      );
+      setMessage({ type: "success", text: t("codexProfileContextSaved") });
+    } catch {
+      setMessage({ type: "error", text: t("failedSaveProfile") });
+    } finally {
+      setEditingProfile(null);
+    }
+  };
+
   const handleActivateProfile = async (profileId) => {
     setActivatingProfile(profileId);
     setMessage(null);
@@ -314,7 +399,7 @@ export default function CodexToolCard({
       });
       const data = await res.json();
       if (res.ok) {
-        setMessage({ type: "success", text: data.message || t("profileActivated") });
+        setMessage(codexConfigNotice(t, data, data.message || t("profileActivated")));
         checkCodexStatus();
         fetchBackups();
       } else {
@@ -379,6 +464,8 @@ export default function CodexToolCard({
 
     let configContent = `# OmniRoute Configuration for Codex CLI
 model = "${selectedModel || CODEX_DEFAULT_MODELS[0]}"`;
+
+    if (contextWindow !== null) configContent += `\nmodel_context_window = ${contextWindow}`;
 
     if (reasoningEffort && reasoningEffort !== "none") {
       configContent += `\nmodel_reasoning_effort = "${reasoningEffort}"`;
@@ -624,7 +711,7 @@ openai_base_url = "${getEffectiveBaseUrl()}"
                   </Button>
                   <Input
                     value={selectedModel}
-                    onChange={(e) => setSelectedModel(e.target.value)}
+                    onChange={(e) => changeSelectedModel(e.target.value)}
                     placeholder="gpt-5.6-sol"
                     aria-label={t("model")}
                     className="min-w-0 w-auto flex-1"
@@ -634,7 +721,10 @@ openai_base_url = "${getEffectiveBaseUrl()}"
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      onClick={() => setSelectedModel("")}
+                      onClick={() => {
+                        setSelectedModel("");
+                        setContextWindow(null);
+                      }}
                       title={t("clear")}
                       aria-label={t("clear")}
                       className="text-text-muted hover:text-error"
@@ -642,6 +732,20 @@ openai_base_url = "${getEffectiveBaseUrl()}"
                       <Icon name="close" size={14} />
                     </Button>
                   )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right">
+                    {t("codexContextWindow")}
+                  </span>
+                  <Icon name="arrow_forward" size={14} className="text-text-muted" />
+                  <ContextWindowSelect
+                    value={contextWindow}
+                    onChange={setContextWindow}
+                    label={t("codexContextWindow")}
+                    disabled={!selectedModel}
+                    className="min-w-0 w-auto flex-1"
+                  />
                 </div>
 
                 {/* Reasoning Effort */}
@@ -871,11 +975,20 @@ openai_base_url = "${getEffectiveBaseUrl()}"
                           >
                             {p.authLabel}
                           </span>
+                          {p.model && (
+                            <ContextWindowSelect
+                              value={p.contextWindow ?? null}
+                              onChange={(value) => handleProfileContextWindow(p.id, value)}
+                              label={t("codexProfileContextWindow", { name: p.name })}
+                              disabled={!!editingProfile || !!activatingProfile}
+                              className="w-auto shrink-0"
+                            />
+                          )}
                           <Button
                             variant="secondary"
                             size="2xs"
                             onClick={() => handleActivateProfile(p.id)}
-                            disabled={activatingProfile === p.id}
+                            disabled={!!activatingProfile || !!editingProfile}
                           >
                             {activatingProfile === p.id ? "..." : t("activate")}
                           </Button>
@@ -885,6 +998,7 @@ openai_base_url = "${getEffectiveBaseUrl()}"
                             onClick={() => handleDeleteProfile(p.id)}
                             title={t("deleteProfile")}
                             aria-label={t("deleteProfile")}
+                            disabled={editingProfile === p.id}
                           >
                             <Icon name="delete" size={14} />
                           </Button>

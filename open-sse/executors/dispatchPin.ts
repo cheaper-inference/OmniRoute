@@ -107,7 +107,8 @@ function dispatchOnce(
   ) {
     return fetch(url, init);
   }
-  return fetch(url, { ...init, dispatcher: getGuardedDispatcher(guard) } as RequestInit);
+  const dispatcher = getGuardedDispatcher(guard, new URL(url).hostname);
+  return fetch(url, { ...init, dispatcher } as RequestInit);
 }
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);

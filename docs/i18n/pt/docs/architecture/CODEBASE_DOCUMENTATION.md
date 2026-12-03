@@ -508,7 +508,7 @@ processadores de particularidades). Os executores incluem:
 `claudeIdentity.ts` (auxiliar de identidade partilhado) e `index.ts` (registo).
 
 > Nota: os fornecedores não listados aqui são servidos por `default.ts`, utilizando o executor genérico
-> compatível com OpenAI. O catálogo completo de fornecedores (394 fornecedores) encontra-se em
+> compatível com OpenAI. O catálogo completo de fornecedores (395 fornecedores) encontra-se em
 > `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
