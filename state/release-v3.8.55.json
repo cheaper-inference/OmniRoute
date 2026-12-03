@@ -2,7 +2,34 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b191",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.55/b191-d151d1420844",
+    "candidateSha": "d151d1420844b53ab24876e0de5db41de73c11e2",
+    "baseSha": "1a3339e79c6382e789f8d562b06c7399948b51da",
+    "treeSha": "2d624fb8ce1158da109653b463d9ddfc850e0bcb",
+    "prs": [
+      {
+        "n": 21976,
+        "head": "3f0c5d15093e556267c2fd15be3c4fd02d7b0393",
+        "title": "fix(dashboard): draw focus rings in the kit focus colour, not the accent (KEA-10111)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T01:17:16Z"
+      },
+      {
+        "n": 21713,
+        "head": "f8375a1f6ad224249b3b6cd77e20421664a5f8bb",
+        "title": "feat(radar): show the Radar screens by default while keeping sync opt-in",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T01:19:35Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-03T01:40:23.295Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "1a3339e79c6382e789f8d562b06c7399948b51da",
@@ -97,8 +124,8 @@
     }
   },
   "counters": {
-    "batchSeq": 190,
-    "ciRuns": 197,
+    "batchSeq": 191,
+    "ciRuns": 198,
     "landedPrs": 301,
     "landedBatches": 113,
     "redBatches": 40,
@@ -106,20 +133,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-11-30T10:24:56.376Z",
-      "type": "bisect-split",
-      "batchId": "b139",
-      "prs": [
-        21700,
-        21653,
-        21689,
-        21201
-      ],
-      "sha": "0e1e69382e3f23d27f1e170892cdbd467537b436",
-      "detail": "no prefix green; the culprit is within #21700; abandoned b140, b141",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46399713862"
-    },
     {
       "at": "2026-11-30T10:25:14.279Z",
       "type": "batch-started",
@@ -3074,8 +3087,26 @@
       ],
       "sha": "1a3339e79c6382e789f8d562b06c7399948b51da",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47010786162"
+    },
+    {
+      "at": "2026-12-03T01:40:27.616Z",
+      "type": "batch-started",
+      "batchId": "b191",
+      "prs": [
+        21976,
+        21713
+      ],
+      "sha": "d151d1420844b53ab24876e0de5db41de73c11e2",
+      "detail": "2 PR(s) on 1a3339e79c63; window 8",
+      "labeledAt": {
+        "21713": "2026-12-03T01:19:35Z",
+        "21976": "2026-12-03T01:17:16Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47013423079"
     }
   ],
-  "updatedAt": "2026-12-03T01:21:57.463Z",
+  "updatedAt": "2026-12-03T01:40:30.335Z",
   "batchWindow": 8
 }
