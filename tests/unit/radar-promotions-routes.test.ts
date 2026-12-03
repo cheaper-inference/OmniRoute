@@ -135,7 +135,9 @@ test("POST sync-all includes promotions after offers, even if another feed fails
   const response = await syncAll(await request("/sync-all", "POST", true));
   assert.equal(response.status, 200);
   assert.deepEqual((await response.json()).promotions, { status: "updated", version });
+  // The catalog sync reads /health first to learn the star gate state (plan 10, task 10).
   assert.deepEqual(endpoints, [
+    "/health",
     "/v1/catalog/latest",
     "/v1/referrals/latest",
     "/v1/offers/latest",
