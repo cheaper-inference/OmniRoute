@@ -1,0 +1,1 @@
+- **fix(authz):** A refreshed dashboard session keeps its passkey binding, so deleting that passkey still ends the session after a refresh.

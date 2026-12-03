@@ -9,6 +9,7 @@ import { getApiKeyCodexServiceTier } from "../../src/lib/providers/codexApiKeySe
 import { resolveProviderUserAgentOverride } from "./providerUserAgentOverride.ts";
 import { getRegistryEntry, requireCompatibleBaseUrl } from "../config/providerRegistry.ts";
 import { resolveFetchStartTimeout } from "../utils/fetchStartTimeoutPolicy.ts";
+import { waitForRetry } from "../utils/sleep.ts";
 import {
   resolveAlternateFormat,
   type AlternateFormat,
@@ -19,6 +20,7 @@ import {
   mergeCcHeaders,
   mergeClientAnthropicBeta,
   normalizeAnthropicHeaderVariants,
+  stripClaudeCodeIdentityHeaders,
   maybeAppendSkillsBeta,
   syncSkillsBeta,
 } from "../config/anthropicHeaders.ts";
@@ -151,12 +153,17 @@ import { sanitizeReasoningEffortForProvider } from "./base/reasoningEffort.ts";
 // importers (mimoThinking service + tests) that import it from "./base.ts".
 export { sanitizeReasoningEffortForProvider } from "./base/reasoningEffort.ts";
 import { mergeAbortSignals } from "./base/mergeAbortSignals.ts";
+import {
+  isOfficialAnthropicApiKeyRequest,
+  stripClaudeCodeSystemIdentity,
+} from "./base/anthropicApiKeyIdentity.ts";
 export { mergeAbortSignals } from "./base/mergeAbortSignals.ts";
 import { assertValidationCredentials, validationFetch } from "./base/validationDispatch.ts";
 import type { ProviderCredentials, StrictValidationDispatch } from "./base/validationDispatch.ts";
 export type { ProviderCredentials, StrictValidationDispatch } from "./base/validationDispatch.ts";
 import { applyReasoningEffortRecovery } from "./base/reasoningEffortRecovery.ts";
 import { applyMaxTokensRecovery } from "./base/maxTokensRecovery.ts";
+import { createAzureTokenLimitRecovery } from "./base/azureTokenLimitRecovery.ts";
 import {
   clampTopLevelMaxTokens,
   getLearnedMaxTokensCap,
@@ -790,6 +797,7 @@ export class BaseExecutor {
       onCredentialsRefreshed,
       contextEditing,
     } = input;
+    signal?.throwIfAborted();
     assertValidationCredentials(input.validationDispatch, credentials);
     const fallbackCount = this.getFallbackCount();
     let lastError: unknown = null;
@@ -909,6 +917,7 @@ export class BaseExecutor {
     let thinkingBudgetClampedMax: number | null = null;
     let reasoningEffortClamped = false; // reasoning_effort 4xx clamp-and-retry below.
     let maxTokensCeilingRecovered = false; // max_tokens ceiling 400 clamp-and-retry below.
+    const azureTokenLimit = createAzureTokenLimitRecovery(this.provider, model, signal);
     let advisorResultsReplaced = false;
     const copilotIdentity = createCopilotIdentityFallback(this.provider, log);
 
@@ -926,6 +935,12 @@ export class BaseExecutor {
         model,
         undefined,
         body
+      );
+      const sanitizeAnthropicApiKeyIdentity = isOfficialAnthropicApiKeyRequest(
+        this.provider,
+        url,
+        headers["x-api-key"],
+        requestCredentials?.accessToken
       );
       applyConfiguredUserAgent(headers, requestCredentials?.providerSpecificData);
       if (this.provider === "huggingface") {
@@ -1028,6 +1043,7 @@ export class BaseExecutor {
       try {
         /** Bound connection startup while using the provider-specific wire transport. */
         const fetchWithStartTimeout = async (requestUrl: string, requestOptions: RequestInit) => {
+          signal?.throwIfAborted();
           // GHSA-4f49: guard here (not only next to the first buildUrl) so retries
           // and fallback URLs are validated too, before any bytes leave the host.
           this.assertOutboundUrlAllowed(requestUrl);
@@ -1541,7 +1557,9 @@ export class BaseExecutor {
           claudeOAuth: this.provider === "claude" && hasClaudeOAuthToken,
         });
         reapplyStrippedFields(transformedBody, strippedFields);
+        if (sanitizeAnthropicApiKeyIdentity) stripClaudeCodeSystemIdentity(transformedBody);
         stripInternalBodyFields(transformedBody);
+        const azureTokenLimitAttempt = azureTokenLimit?.prepare(url, transformedBody);
 
         const shouldFingerprint =
           isCliCompatEnabled(fingerprintProvider) ||
@@ -1564,6 +1582,7 @@ export class BaseExecutor {
         }
 
         mergeUpstreamExtraHeaders(finalHeaders, upstreamExtraHeaders);
+        if (sanitizeAnthropicApiKeyIdentity) stripClaudeCodeIdentityHeaders(finalHeaders);
         if (this.provider === "cline" || this.provider === "clinepass") {
           applyClineProtocolHeaders(finalHeaders, {
             taskId: headers["X-Task-ID"],
@@ -1579,7 +1598,7 @@ export class BaseExecutor {
         // content (and its _toolNameMap); a parse-back would only copy it per attempt.
         const wireIsLiveJson =
           !shouldFingerprint && !(usesClaudeCodeProtocol || this.provider === "claude");
-        const serializedBody = wireIsLiveJson ? transformedBody : parseSerializedBody(bodyString);
+        let serializedBody = wireIsLiveJson ? transformedBody : parseSerializedBody(bodyString);
         // #4307 — Preserve the non-enumerable tool-name cloak/remap reverse map
         // (`_toolNameMap`, set on the live `transformedBody` by
         // remapToolNamesInRequest / cloakThirdPartyToolNames) that the JSON
@@ -1783,6 +1802,19 @@ export class BaseExecutor {
           transformedBody = recovery.body;
         }
 
+        const tokenLimitRetry = await azureTokenLimitAttempt?.retry(
+          response,
+          (body) => fetchWithStartTimeout(url, { ...fetchOptions, body }),
+          serializeRetryBody
+        );
+        if (tokenLimitRetry) {
+          response = tokenLimitRetry.response;
+          transformedBody = tokenLimitRetry.body;
+          serializedBody = wireIsLiveJson
+            ? transformedBody
+            : parseSerializedBody(tokenLimitRetry.bodyString);
+        }
+
         // Generic reactive 400 field-downgrade; each field is stripped at most once.
         response = await applyFieldDowngradeRecovery({
           response,
@@ -1794,7 +1826,9 @@ export class BaseExecutor {
           fetchFn: fetchWithStartTimeout,
           serializeBody: serializeRetryBody,
           strippedFields,
-          protectedFields: forcedCodexTier ? ["service_tier"] : undefined,
+          protectedFields: forcedCodexTier
+            ? ["service_tier"]
+            : azureTokenLimitAttempt?.protectedFields,
           log,
         });
 
@@ -1852,7 +1886,7 @@ export class BaseExecutor {
               "WAF_RETRY",
               `400 content-blocked intra-retry ${wafAttempt}/${BaseExecutor.WAF_RETRY_CONFIG.maxAttempts} on ${url} — waiting ${wafBackoff}ms`
             );
-            await new Promise((resolve) => setTimeout(resolve, wafBackoff));
+            await waitForRetry(wafBackoff, signal);
             urlIndex--; // re-run this urlIndex on the next loop iteration
             continue;
           }
@@ -1883,7 +1917,7 @@ export class BaseExecutor {
             "RETRY",
             `429 intra-retry ${attempt}/${BaseExecutor.RETRY_CONFIG.maxAttempts} on ${url} — waiting ${waitMs}ms${hintMs !== null ? " (upstream hint)" : ""}`
           );
-          await new Promise((resolve) => setTimeout(resolve, waitMs));
+          await waitForRetry(waitMs, signal);
           urlIndex--; // re-run this urlIndex on the next loop iteration
           continue;
         }
@@ -1908,7 +1942,8 @@ export class BaseExecutor {
           model: (serializedBody as Record<string, unknown> | null)?.model,
         };
       } catch (error) {
-        // Distinguish timeout errors from other abort errors
+        // The request signal ends this execution. The per-attempt timeout can still fail over.
+        signal?.throwIfAborted();
         const err = error instanceof Error ? error : new Error(String(error));
         if (err.name === "TimeoutError") {
           log?.warn?.("TIMEOUT", `Fetch timeout after ${fetchStartTimeoutMs}ms on ${url}`);

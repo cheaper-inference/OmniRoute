@@ -18,6 +18,10 @@ import { retryProbeIfTransient } from "./probeUtils";
 import fs from "fs";
 import { resolveWritableDataDir, getLegacyDotDataDir } from "../dataPaths";
 import { isNextBuildPhase } from "../buildPhase";
+import {
+  getApiKeyImportColumns,
+  isReservedSystemApiKeyImport,
+} from "./jsonMigration/apiKeysImport";
 import { runMigrations } from "./migrationRunner";
 import { runDbHealthCheck, getPagerCorruption } from "./healthCheck";
 import { createManagedDbBackup as writeManagedDbBackup } from "./managedBackup";
@@ -968,6 +972,29 @@ function startDbHealthCheckScheduler(db: SqliteDatabase) {
 // (issue #13973). Runtime maintenance lives in ./walMaintenance (PASSIVE + busy warn +
 // retry).
 
+export class DbRestoreInProgressError extends Error {
+  constructor() {
+    super("Database backup restore is in progress. Retry after the restore completes.");
+    this.name = "DbRestoreInProgressError";
+  }
+}
+
+let dbSwapInProgress = false;
+
+export async function swapDbFileForRestore(swapFile: () => Promise<void>): Promise<SqliteDatabase> {
+  if (dbSwapInProgress) throw new DbRestoreInProgressError();
+  dbSwapInProgress = true;
+  try {
+    resetDbInstance();
+    await swapFile();
+  } finally {
+    dbSwapInProgress = false;
+  }
+
+  // Reopen synchronously after releasing the guard so startup can itself read the singleton.
+  return getDbInstance();
+}
+
 const healthShutdown = new AbortController();
 const managedHealth = createDbHealthCoordinator(async (autoRepair, skipIntegrity) => {
   const db = getDbInstance();
@@ -1002,6 +1029,7 @@ export function runManagedDbHealthCheck(options?: ManagedHealthCheckOptions) {
 }
 
 export function getDbInstance(): SqliteDatabase {
+  if (dbSwapInProgress) throw new DbRestoreInProgressError();
   const existing = getDb();
   if (existing) return existing;
 
@@ -1768,7 +1796,9 @@ function migrateFromJson(db: SqliteDatabase, jsonPath: string) {
         INSERT OR REPLACE INTO api_keys (id, name, key, machine_id, model_access_mode, allowed_models, no_log, created_at)
         VALUES (@id, @name, @key, @machineId, @modelAccessMode, @allowedModels, @noLog, @createdAt)
       `);
+      if (keyCount > 0) getApiKeyImportColumns(db);
       for (const apiKey of data.apiKeys || []) {
+        if (isReservedSystemApiKeyImport(db, apiKey)) continue;
         insertKey.run({
           id: apiKey.id,
           name: apiKey.name,
