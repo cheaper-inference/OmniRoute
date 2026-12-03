@@ -103,9 +103,21 @@ if (shouldProvisionStorageKey(process.argv)) {
 // `omniroute deploy k8s | kubectl apply -f -`. Env-loading notices and DB
 // warnings on stdout make that YAML unparseable ("control characters are not
 // allowed"), so they belong on stderr where a human still sees them. Same for
-// `launch`/`gateway` --json output.
+// `launch`/`gateway` and JSON output from `radar star`.
+const radarArg = process.argv.indexOf("radar", 2);
+const radarStarJson =
+  radarArg !== -1 &&
+  process.argv.includes("star", radarArg + 1) &&
+  process.argv.some(
+    (arg, index) =>
+      arg === "--json" ||
+      arg === "--output=json" ||
+      (arg === "--output" && process.argv[index + 1] === "json")
+  );
 const STDOUT_IS_DATA =
-  process.argv.includes("--mcp") || /^(deploy|launch|gateway)$/.test(process.argv[2]);
+  process.argv.includes("--mcp") ||
+  /^(deploy|launch|gateway)$/.test(process.argv[2]) ||
+  radarStarJson;
 
 if (STDOUT_IS_DATA) {
   const { Console } = await import("node:console");
