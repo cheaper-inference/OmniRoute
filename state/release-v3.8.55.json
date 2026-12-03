@@ -2,42 +2,15 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": {
-    "batchId": "b212",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b212-a50dc1bc90a8",
-    "candidateSha": "a50dc1bc90a893afbebf248b0d5bdbda31b0b2f2",
-    "baseSha": "e7f03873404ab0eeee17cd15349e1fde0a118712",
-    "treeSha": "7873ac9c4156b89b0ec96090585fd71692527255",
-    "prs": [
-      {
-        "n": 22023,
-        "head": "53832b0f6cbb366450de3ff1e99a89d48f4f147a",
-        "title": "fix(quality): add GHSA-9hmx and GHSA-xm6h to the dev-only tar exception",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-03T14:11:07Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-03T14:15:43.121Z",
-    "attempts": 0,
-    "bisect": null,
-    "lane": "base-repair",
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.55/b212-a50dc1bc90a8",
-      "requestedAt": "2026-12-03T14:36:35.932Z",
-      "afterMs": 1796308582000,
-      "runIds": [
-        47124668180
-      ],
-      "jobs": [
-        "Gate / CI",
-        "Vitest (MCP / autoCombo / UI components)"
-      ]
-    },
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "a50dc1bc90a893afbebf248b0d5bdbda31b0b2f2",
+      "ref": "omni-queue/release-v3.8.55/b212-a50dc1bc90a8",
+      "status": "green",
+      "startedAt": "2026-12-03T14:15:43.121Z",
+      "signatures": []
+    },
     {
       "baseSha": "e7f03873404ab0eeee17cd15349e1fde0a118712",
       "ref": "omni-queue/release-v3.8.55/b211-e7f03873404a",
@@ -100,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-03T06:18:23.144Z",
       "signatures": []
-    },
-    {
-      "baseSha": "ea80cd5e9b4a51df09503c19120cdda63d218abc",
-      "ref": "omni-queue/release-v3.8.55/b194-ea80cd5e9b4a",
-      "status": "green",
-      "startedAt": "2026-12-03T05:56:26.154Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -133,48 +99,13 @@
   "counters": {
     "batchSeq": 212,
     "ciRuns": 219,
-    "landedPrs": 352,
-    "landedBatches": 126,
+    "landedPrs": 353,
+    "landedBatches": 127,
     "redBatches": 45,
     "bisections": 14,
     "culprits": 10
   },
   "history": [
-    {
-      "at": "2026-12-02T08:27:43.340Z",
-      "type": "land-blessed",
-      "batchId": "b162",
-      "prs": [
-        21891,
-        21832,
-        21827,
-        21758,
-        21888,
-        21890,
-        21887,
-        21906
-      ],
-      "sha": "3cd866b79ed4ee3998951eb483e3c9c28e6de8c1",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46841320364"
-    },
-    {
-      "at": "2026-12-02T08:27:47.284Z",
-      "type": "landed",
-      "batchId": "b162",
-      "prs": [
-        21891,
-        21832,
-        21827,
-        21758,
-        21888,
-        21890,
-        21887,
-        21906
-      ],
-      "sha": "3cd866b79ed4ee3998951eb483e3c9c28e6de8c1",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46841320364"
-    },
     {
       "at": "2026-12-02T08:28:59.804Z",
       "type": "batch-started",
@@ -3341,12 +3272,29 @@
         "Vitest (MCP / autoCombo / UI components)"
       ],
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47130254257"
+    },
+    {
+      "at": "2026-12-03T14:45:48.335Z",
+      "type": "land-blessed",
+      "batchId": "b212",
+      "prs": [
+        22023
+      ],
+      "sha": "a50dc1bc90a893afbebf248b0d5bdbda31b0b2f2",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47130254257"
+    },
+    {
+      "at": "2026-12-03T14:45:51.715Z",
+      "type": "landed",
+      "batchId": "b212",
+      "prs": [
+        22023
+      ],
+      "sha": "a50dc1bc90a893afbebf248b0d5bdbda31b0b2f2",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47130254257"
     }
   ],
-  "updatedAt": "2026-12-03T14:45:44.777Z",
-  "batchWindow": 9,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-03T14:45:44.776Z"
-  }
+  "updatedAt": "2026-12-03T14:46:02.560Z",
+  "batchWindow": 9
 }
