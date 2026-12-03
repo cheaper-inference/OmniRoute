@@ -550,6 +550,8 @@ describe("refreshDerived with the real gate plan (README + mirrors + state)", ()
         rowSumTotal: 11_352_500_000,
         rowSumTotalLabel: "~11.4B",
         rowSumRetiredShare: 0.9761,
+        // The fixtures print "+~6M" behind the regional check; keep the catalog on that label.
+        freeGated: 6_000_000,
         // These one-line fixtures carry the token figures only. Without the rows the gate skips
         // the per-provider table, which the next test covers, instead of asking for a section
         // these fixtures never had.
