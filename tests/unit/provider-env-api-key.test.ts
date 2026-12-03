@@ -8,6 +8,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { installOfflineCatalogNetwork } from "../_helpers/offlineCatalogNetwork.ts";
+
+const network = installOfflineCatalogNetwork();
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-env-apikey-"));
 const TRACKED_ENV = [
@@ -54,6 +57,8 @@ const { getProviderCredentials } = await import("../../src/sse/services/auth.ts"
 const catalog = await import("../../src/app/api/v1/models/catalog.ts");
 const { buildInferenceEnvCredentials, isProviderEnvKeyFallbackEnabled, providerEnvApiKeyName } =
   await import("../../src/lib/providers/envApiKey.ts");
+
+network.activate();
 
 function restoreTrackedEnv(): void {
   for (const name of TRACKED_ENV) {
@@ -139,13 +144,18 @@ test.before(async () => {
 });
 
 test.after(async () => {
-  clearTrackedEnv();
-  await clearProvider("groq");
-  await clearProvider("deepseek");
-  await clearProvider("openai");
-  core.resetDbInstance();
-  restoreTrackedEnv();
-  fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  try {
+    await catalog.__flushCatalogBackgroundRefreshForTest();
+    clearTrackedEnv();
+    await clearProvider("groq");
+    await clearProvider("deepseek");
+    await clearProvider("openai");
+    core.resetDbInstance();
+    restoreTrackedEnv();
+    fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  } finally {
+    await network.restore();
+  }
 });
 
 test("provider env names preserve canonical normalization and reserved names", () => {
