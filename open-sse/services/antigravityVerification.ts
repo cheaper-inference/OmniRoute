@@ -14,6 +14,8 @@
  * must never log it or echo it into a client-facing error body.
  */
 
+import { isAntigravityQuotaProvider } from "./antigravityQuotaFamily.ts";
+
 type JsonRecord = Record<string, unknown>;
 
 const GOOGLE_ACCOUNTS_HOST = "accounts.google.com";
@@ -129,4 +131,20 @@ export function redactVerificationUrls(text: string): string {
 export function readStoredVerificationUrl(providerSpecificData: unknown): string | null {
   const url = asRecord(providerSpecificData)?.verificationUrl;
   return isGoogleVerificationUrl(url) ? url : null;
+}
+
+export function readVerificationCooldownUntil(providerSpecificData: unknown): string | null {
+  const until = asRecord(providerSpecificData)?.verificationCooldownUntil;
+  return typeof until === "string" && Number.isFinite(Date.parse(until)) ? until : null;
+}
+
+export function getActiveAntigravityVerificationCooldown(connection: {
+  provider?: unknown;
+  providerSpecificData?: unknown;
+}): string | null {
+  if (typeof connection.provider !== "string" || !isAntigravityQuotaProvider(connection.provider)) {
+    return null;
+  }
+  const until = readVerificationCooldownUntil(connection.providerSpecificData);
+  return until && Date.parse(until) > Date.now() ? until : null;
 }
