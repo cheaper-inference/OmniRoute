@@ -102,16 +102,20 @@ export const OAUTH_PROVIDERS = {
   },
   qoder: {
     id: "qoder",
-    serviceKinds: ["llm"],
+    serviceKinds: ["llm", "image"],
     alias: "if",
     name: "Qoder",
     authHint:
-      "PAT (pt-): requires local qodercli; plain chat only, no caller tools, buffered streaming and a 45-second chat limit. HTTP keys use DashScope; browser OAuth requires administrator configuration.",
+      "PAT (pt-): supports ImageGen via Qoder Cloud Agents. PAT chat requires local qodercli, with buffered streaming, no caller tools and a 45-second limit. HTTP keys use DashScope. Browser OAuth requires administrator configuration.",
     icon: "water_drop",
     color: "#6366F1",
     subscriptionRisk: true,
     riskNoticeVariant: "oauth",
     hasFree: true,
+    freeNote:
+      "Eligible Qoder client accounts get 300 tool credits for 14 days. Qoder verifies eligibility for each account.",
+    apiHint:
+      "A PAT (pt-) uses the local CLI for plain chat with buffered streaming and a 45-second limit. HTTP keys use DashScope. Browser OAuth requires administrator configuration. Trial credits apply to eligible Qoder client accounts.",
   },
   agy: {
     id: "agy",

@@ -27,13 +27,13 @@ export async function handleProjectRouteFailure(params: {
   console.warn(
     `[provider] Node ${connectionId} project routing error (${statusCode}) -- not banning`
   );
-  // Antigravity 403 VALIDATION_REQUIRED: keep Google's "verify your account"
-  // link on the connection so the dashboard can offer a Verify button.
+  // Pause Antigravity routing on a verification challenge and keep the operator link.
   await recordAntigravityVerificationUrl({
     provider,
     connectionId,
     upstreamErrorBody: params.upstreamErrorBody,
     message,
+    pauseRouting: statusCode === 403,
   });
   // #14313: free-tier refusal on the keyless path — record a short TTL
   // skip so auto-combo / noauth fallback stop re-picking it immediately.

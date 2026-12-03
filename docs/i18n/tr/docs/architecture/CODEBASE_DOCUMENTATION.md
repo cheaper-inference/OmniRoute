@@ -511,7 +511,7 @@ yardımcılardır (araç şemaları, fetch/TTS bağdaştırıcıları, tuhaflık
 `claudeIdentity.ts` (paylaşılan kimlik yardımcısı) ile `index.ts` (kayıt defteri).
 
 > Not: Burada listelenmeyen sağlayıcılar, genel OpenAI uyumlu yürütücüyü kullanan
-> `default.ts` tarafından sunulur. Tam sağlayıcı kataloğu (394 sağlayıcı)
+> `default.ts` tarafından sunulur. Tam sağlayıcı kataloğu (395 sağlayıcı)
 > `src/shared/constants/providers.ts` içinde bulunur.
 
 ### 4.3 `open-sse/translator/`
