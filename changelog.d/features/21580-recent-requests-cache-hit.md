@@ -1,0 +1,1 @@
+- **feat(dashboard):** Recent Requests shows cache-read tokens and the cache hit rate per request. (thanks @NFUChen)
