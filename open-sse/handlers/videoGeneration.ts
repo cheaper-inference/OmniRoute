@@ -1,3 +1,4 @@
+import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
 /**
  * Video Generation Handler
  *
@@ -229,6 +230,10 @@ async function handleVideoGeneration({
     };
   }
 
+  if (provider === "openrouter") {
+    const routing = await applyOpenRouterRouting(body, "video");
+    if ("error" in routing) return { success: false, ...routing };
+  }
   const providerConfig = getVideoProvider(provider);
   if (!providerConfig) {
     if (!resolvedProvider) {

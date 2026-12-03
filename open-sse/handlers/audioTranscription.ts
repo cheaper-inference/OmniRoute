@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { CORS_HEADERS } from "../utils/cors.ts";
 import { audioErrorResponse, upstreamErrorResponse } from "../utils/audioResponse.ts";
 import { Buffer } from "node:buffer";
@@ -49,6 +50,7 @@ import {
   resolveCloudflareAccountId,
 } from "./cloudflareWorkersAiTranscription.ts";
 import { handleGrokTranscription } from "./grokMedia.ts";
+import { handleCodexTranscription, type RunCodexTranscription } from "./codexTranscription.ts";
 import { handleSyntxTranscription } from "./syntxAudio.ts";
 import {
   hasTranscriptionInput,
@@ -60,6 +62,8 @@ type TranscriptionCredentials = {
   apiKey?: string;
   accessToken?: string;
   connectionId?: string;
+  refreshToken?: string;
+  expiresAt?: string | null;
   /** Account-scoped providers (Cloudflare Workers AI) read their account id here. */
   accountId?: string;
   providerSpecificData?: Record<string, unknown> | null;
@@ -131,6 +135,26 @@ function resolveAudioContentType(file: Blob & { name?: unknown }): string {
 function readFormString(formData: FormData | undefined, key: string): string {
   const value = formData?.get(key);
   return typeof value === "string" ? value.trim() : "";
+}
+
+const timestampGranularitySchema = z.enum(["word", "segment"]);
+
+function readOpenAiTimestampGranularities(formData: FormData): string[] {
+  if (formData.get("response_format") !== "verbose_json") return [];
+
+  const values = [
+    ...formData.getAll("timestamp_granularities[]"),
+    ...formData.getAll("timestamp_granularities"),
+  ];
+  const granularities = new Set<string>();
+  for (const value of values) {
+    if (typeof value !== "string") continue;
+    for (const part of value.split(",")) {
+      const parsed = timestampGranularitySchema.safeParse(part.trim().toLowerCase());
+      if (parsed.success) granularities.add(parsed.data);
+    }
+  }
+  return [...granularities];
 }
 
 /**
@@ -1100,6 +1124,7 @@ export async function handleAudioTranscription({
   resolvedModel = null,
   remoteMediaFetcher = null,
   signal = null,
+  runCodexAccounts,
 }: {
   formData: FormData;
   credentials?: TranscriptionCredentials | null;
@@ -1107,25 +1132,36 @@ export async function handleAudioTranscription({
   resolvedModel?: string | null;
   /** SSRF-hardened downloader for `url` input, injected by the API route. */
   remoteMediaFetcher?: RemoteMediaFetcher | null;
-  /** Client request abort signal; kills spawned helpers (Gemini Live ffmpeg) on disconnect. */
+  /** Client request abort signal; kills spawned helpers on disconnect. */
   signal?: AbortSignal | null;
+  runCodexAccounts?: RunCodexTranscription;
 }): Promise<Response> {
   const model = validateTranscriptionInput(formData);
   if (typeof model !== "string") return model;
 
   // Use pre-resolved provider/model from route handler if available (supports dynamic provider_nodes).
-  let providerConfig = resolvedProvider;
-  let modelId = resolvedModel;
-  if (!providerConfig) {
-    const parsed = parseTranscriptionModel(model);
-    providerConfig = parsed.provider ? getTranscriptionProvider(parsed.provider) : null;
-    modelId = parsed.model;
-  }
+  const [providerConfig, modelId] = resolveTranscriptionTarget(
+    model,
+    resolvedProvider,
+    resolvedModel
+  );
 
   if (!providerConfig) {
     return errorResponse(
       400,
       `No transcription provider found for model "${model}". Available: openai, openrouter, groq, deepgram, assemblyai, nvidia, huggingface, qwen, gladia, rev-ai, speechmatics, gemini`
+    );
+  }
+
+  if (providerConfig.format === "codex-stt") {
+    // The route's Codex account runner resolves the proxy separately for each attempt.
+    return handleCodexTranscription(
+      providerConfig,
+      formData,
+      modelId,
+      credentials ?? null,
+      signal,
+      runCodexAccounts
     );
   }
 
@@ -1274,13 +1310,7 @@ async function transcribeAudio(
 
   // Default: OpenAI/Groq/Qwen3-compatible multipart proxy
   const extraFields: Record<string, string> = {};
-  for (const key of [
-    "language",
-    "prompt",
-    "response_format",
-    "temperature",
-    "timestamp_granularities[]",
-  ]) {
+  for (const key of ["language", "prompt", "response_format", "temperature"]) {
     const val = formData.get(key);
     if (val !== null && val !== undefined) {
       extraFields[key] = String(val);
@@ -1290,6 +1320,7 @@ async function transcribeAudio(
   const { body: multipartBody, contentType: multipartCT } = await buildMultipartBody(file, {
     model: modelId,
     ...extraFields,
+    "timestamp_granularities[]": readOpenAiTimestampGranularities(formData),
   });
 
   try {
@@ -1314,4 +1345,14 @@ async function transcribeAudio(
     const error = err instanceof Error ? err : new Error(String(err));
     return audioErrorResponse(500, `Transcription request failed: ${error.message}`);
   }
+}
+
+function resolveTranscriptionTarget(
+  model: string,
+  provider: AudioProvider | null,
+  resolvedModel: string | null
+): [AudioProvider | null, string | null] {
+  if (provider) return [provider, resolvedModel];
+  const parsed = parseTranscriptionModel(model);
+  return [parsed.provider ? getTranscriptionProvider(parsed.provider) : null, parsed.model];
 }

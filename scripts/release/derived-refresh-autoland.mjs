@@ -2,16 +2,18 @@
 import { execFileSync } from "node:child_process";
 import { parseArgs } from "node:util";
 
-import { categoryOf, loadFamilies, matchesAny } from "../check/check-pr-derived-paths.mjs";
+import { categoryOf, loadFamilies } from "../check/check-pr-derived-paths.mjs";
 import { isMainModule } from "../lib/is-main-module.mjs";
 import { isManagedBase, loadConfig } from "../merge-queue/config.mjs";
 import { isProtectedPath, isSha } from "../merge-queue/contracts.mjs";
+import { DIGITS_ONLY_DOCS, DIGITS_ONLY_SVGS } from "./derived-refresh-digit-docs.mjs";
 
 const REPOSITORY = "cheaper-inference/OmniRoute";
 const HEAD_BRANCH = "chore/derived-refresh";
+export const BOT_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com";
 const RELEASE_BRANCH = /^release\/v\d+\.\d+\.\d+$/;
 const QUEUE_LABEL = "omni-queue";
-const DIGITS_ONLY_FILES = ["README.md"];
+const DIGITS_ONLY_PATHS = [...DIGITS_ONLY_DOCS, ...DIGITS_ONLY_SVGS];
 const GATES = [
   ["Gate / CI", "ci.yml"],
   ["Gate / Quality", "quality.yml"],
@@ -19,13 +21,27 @@ const GATES = [
 
 class AutolandError extends Error {}
 
+function documentReason(filename, readmeReason) {
+  return filename === "README.md"
+    ? readmeReason
+    : `${readmeReason.replace("readme", "doc")}:${filename}`;
+}
+
+function unavailableComparisonReason(files) {
+  if (files.includes("README.md")) return "readme-diff-base-unavailable";
+  return files.some((file) => DIGITS_ONLY_PATHS.includes(file))
+    ? "doc-diff-base-unavailable"
+    : "commit-shape-unavailable";
+}
+
 function isApprover(config, login) {
   return config.approvers.some((approver) => approver.toLowerCase() === login?.toLowerCase());
 }
 
 // Fail closed above the same bound used by the span patterns.
 const MAX_README_LINE_LENGTH = 4096;
-const MAX_README_BYTES = 2 * 1024 * 1024;
+const MAX_DOC_BYTES = 2 * 1024 * 1024;
+const SVG_BLOCKED_MARKERS = ["&#", "<script", "<style", "<![cdata[", "<!--", "-->"];
 const FROZEN_SPAN_START = new RegExp(
   [
     /(?<![\w:-])(?<attribute>href|src|srcset)[ \t]{0,4096}=[ \t]{0,4096}(?:"(?<double>[^"]{0,4096})"|'(?<single>[^']{0,4096})'|(?<bare>[^\s"'`<>]{1,4096}))/,
@@ -161,8 +177,148 @@ export function isReadmeDigitEdit(before, after) {
   );
 }
 
+function isSvgAriaLabel(line, tagStart, quoteStart) {
+  const isSpace = (character) => character === " " || character === "\t";
+  let equals = quoteStart - 1;
+  while (isSpace(line[equals])) equals--;
+  if (line[equals] !== "=") return false;
+
+  let nameEnd = equals;
+  while (isSpace(line[nameEnd - 1])) nameEnd--;
+  const name = "aria-label";
+  const nameStart = nameEnd - name.length;
+  return (
+    nameStart > tagStart + 1 &&
+    isSpace(line[nameStart - 1]) &&
+    line.slice(nameStart, nameEnd) === name
+  );
+}
+
+function maskSvgDigits(line) {
+  let masked = "";
+  let cursor = 0;
+  const isDigit = (character) => character >= "0" && character <= "9";
+  const mask = (start, end) => {
+    let index = start;
+    while (index < end) {
+      if (!isDigit(line[index])) {
+        index++;
+        continue;
+      }
+      masked += line.slice(cursor, index) + "\0";
+      do {
+        index++;
+      } while (index < end && isDigit(line[index]));
+      cursor = index;
+    }
+  };
+
+  let tagStart = line.indexOf("<");
+  while (tagStart !== -1) {
+    const marker = line[tagStart + 1];
+    if (marker === "!") break;
+
+    const labels = [];
+    let tagEnd = tagStart + 1;
+    if (marker === "?") {
+      const terminator = line.indexOf("?>", tagEnd);
+      if (terminator === -1) break;
+      tagEnd = terminator + 1;
+    } else {
+      while (tagEnd < line.length && line[tagEnd] !== ">") {
+        const quote = line[tagEnd];
+        if (quote === "<") return line;
+        if (quote === '"' || quote === "'") {
+          const quoteEnd = line.indexOf(quote, tagEnd + 1);
+          if (quoteEnd === -1) return masked + line.slice(cursor);
+          if (marker !== "/" && isSvgAriaLabel(line, tagStart, tagEnd)) {
+            labels.push([tagEnd + 1, quoteEnd]);
+          }
+          tagEnd = quoteEnd;
+        }
+        tagEnd++;
+      }
+    }
+    if (tagEnd === line.length) break;
+
+    // Only complete tags can provide editable attribute values.
+    for (const [start, end] of labels) mask(start, end);
+    const nextTag = line.indexOf("<", tagEnd + 1);
+    if (nextTag === -1) break;
+    mask(tagEnd + 1, nextTag);
+    tagStart = nextTag;
+  }
+
+  return masked + line.slice(cursor);
+}
+
+export function isSvgDigitEdit(before, after) {
+  if (before.length > MAX_README_LINE_LENGTH || after.length > MAX_README_LINE_LENGTH) return false;
+  for (const line of [before, after]) {
+    const lower = line.toLowerCase();
+    if (
+      line.includes("\n") ||
+      line.slice(0, -1).includes("\r") ||
+      SVG_BLOCKED_MARKERS.some((marker) => lower.includes(marker))
+    ) {
+      return false;
+    }
+  }
+  return isReadmeDigitEdit(before, after) && maskSvgDigits(before) === maskSvgDigits(after);
+}
+
+const SVG_FROZEN_BLOCKS = [
+  ["<!--", "-->"],
+  ["<![cdata[", "]]>"],
+  ["<script", "</script"],
+  ["<style", "</style"],
+];
+
+/**
+ * Lines the line check cannot judge on their own: everything inside a comment, a CDATA section,
+ * a script or a style block. Read from the base file. The PR cannot move those blocks, because a
+ * line that opens or closes one is never editable and no line can be added or removed.
+ */
+export function frozenSvgLines(svg) {
+  const text = svg.toLowerCase();
+  const frozen = new Set();
+  let line = 1;
+  let counted = 0;
+  // Only called with ascending indexes.
+  const lineOf = (index) => {
+    let at = text.indexOf("\n", counted);
+    while (at !== -1 && at < index) {
+      line++;
+      counted = at + 1;
+      at = text.indexOf("\n", counted);
+    }
+    return line;
+  };
+
+  // One cached search per opener keeps the scan linear in the file size.
+  const next = SVG_FROZEN_BLOCKS.map(([open]) => text.indexOf(open));
+  let cursor = 0;
+  for (;;) {
+    let pick = -1;
+    for (const [index, [open]] of SVG_FROZEN_BLOCKS.entries()) {
+      if (next[index] !== -1 && next[index] < cursor) next[index] = text.indexOf(open, cursor);
+      if (next[index] !== -1 && (pick === -1 || next[index] < next[pick])) pick = index;
+    }
+    if (pick === -1) return frozen;
+
+    const [open, close] = SVG_FROZEN_BLOCKS[pick];
+    const start = next[pick];
+    const closed = text.indexOf(close, start + open.length);
+    const stop = closed === -1 ? text.length : closed + close.length;
+    const first = lineOf(start);
+    const last = lineOf(stop - 1);
+    for (let number = first; number <= last; number++) frozen.add(number);
+    cursor = stop;
+  }
+}
+
 /** @param {Set<number>} [frozenLines] */
-export function isDigitsOnlyPatch(patch, evidence, frozenLines) {
+export function isDigitsOnlyPatch(patch, evidence, frozenLines, isDigitEdit = isReadmeDigitEdit) {
   const { status, additions, deletions } = evidence ?? {};
   if (!(frozenLines instanceof Set)) return false;
   if (status !== "modified" || additions !== deletions || !Number.isSafeInteger(additions)) {
@@ -208,7 +364,7 @@ export function isDigitsOnlyPatch(patch, evidence, frozenLines) {
       return false;
     } else if (kind === "+") {
       const before = removed[matched];
-      if (before === undefined || !isReadmeDigitEdit(before, line.slice(1))) return false;
+      if (before === undefined || !isDigitEdit(before, line.slice(1))) return false;
       changed ||= before !== line.slice(1);
       matched++;
       addedLines++;
@@ -250,6 +406,8 @@ export function decideAutoland({
   files,
   digitsOnlyFiles = [],
   headSha,
+  prCommitCount,
+  comparison,
   checksHeadSha,
   checks,
   releaseFreezeOpen,
@@ -273,15 +431,37 @@ export function decideAutoland({
     reasons.push("wrong-base");
   }
 
+  const commits = comparison?.commits;
+  const commit = Array.isArray(commits) && commits.length === 1 ? commits[0] : undefined;
+  const mergeBaseSha = comparison?.merge_base_commit?.sha;
+  if (!commit || comparison.ahead_by !== 1 || commit.sha !== headSha || prCommitCount !== 1) {
+    reasons.push("not-single-commit");
+  } else if (
+    typeof mergeBaseSha !== "string" ||
+    !isSha(mergeBaseSha) ||
+    !Array.isArray(commit.parents) ||
+    commit.parents.length !== 1 ||
+    commit.parents[0]?.sha !== mergeBaseSha
+  ) {
+    reasons.push("commit-not-on-base");
+  } else if (
+    commit.commit?.author?.email !== BOT_EMAIL ||
+    commit.commit?.committer?.email !== BOT_EMAIL
+  ) {
+    reasons.push("non-robot-commit");
+  }
+
   if (!files.length) reasons.push("empty-diff");
-  if (files.some((file) => DIGITS_ONLY_FILES.includes(file) && !digitsOnlyFiles.includes(file))) {
-    reasons.push("readme-not-digits-only");
+  for (const filename of DIGITS_ONLY_PATHS) {
+    if (files.includes(filename) && !digitsOnlyFiles.includes(filename)) {
+      reasons.push(documentReason(filename, "readme-not-digits-only"));
+    }
   }
   if (
     files.some(
       (file) =>
-        !DIGITS_ONLY_FILES.includes(file) &&
-        !families.some((family) => categoryOf(file, family) || matchesAny(file, family.companions))
+        !DIGITS_ONLY_PATHS.includes(file) &&
+        !families.some((family) => categoryOf(file, family) !== null)
     )
   ) {
     reasons.push("non-derived-file");
@@ -318,45 +498,45 @@ function gh(operation, args, env, encoding = "utf8") {
   }
 }
 
-function readReadmeAt(read, raw, sha) {
-  const endpoint = `contents/README.md?ref=${sha}`;
+function readDocumentAt(read, raw, filename, sha) {
+  const endpoint = `contents/${filename.split("/").map(encodeURIComponent).join("/")}?ref=${sha}`;
   let contents;
   try {
     contents = read(
-      "read the base README",
+      "read the base document",
       endpoint,
       "--header",
       "Accept: application/vnd.github.object+json"
     );
   } catch {
-    return { reason: "base-readme-unavailable" };
+    return { reason: "unavailable" };
   }
   if (contents?.type !== "file" || !Number.isSafeInteger(contents.size) || contents.size < 0) {
-    return { reason: "base-readme-unavailable" };
+    return { reason: "unavailable" };
   }
-  if (contents.size > MAX_README_BYTES) return { reason: "base-readme-too-large" };
-  if (contents.truncated) return { reason: "base-readme-incomplete" };
-  if (contents.size === 0) return { reason: "base-readme-empty" };
+  if (contents.size > MAX_DOC_BYTES) return { reason: "too-large" };
+  if (contents.truncated) return { reason: "incomplete" };
+  if (contents.size === 0) return { reason: "empty" };
 
   let bytes;
   if (contents.encoding === "base64" && typeof contents.content === "string") {
     const encoded = contents.content.replace(/[\r\n]/g, "");
     bytes = Buffer.from(encoded, "base64");
-    if (bytes.toString("base64") !== encoded) return { reason: "base-readme-incomplete" };
+    if (bytes.toString("base64") !== encoded) return { reason: "incomplete" };
   } else if (contents.encoding === "none") {
     // The Contents API provides metadata without base64 for larger files.
     try {
-      bytes = raw("read the raw base README", endpoint);
+      bytes = raw("read the raw base document", endpoint);
     } catch {
-      return { reason: "base-readme-unavailable" };
+      return { reason: "unavailable" };
     }
   }
-  if (bytes?.length !== contents.size) return { reason: "base-readme-incomplete" };
+  if (bytes?.length !== contents.size) return { reason: "incomplete" };
   try {
     const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
-    return text.trim() ? { text } : { reason: "base-readme-empty" };
+    return text.trim() ? { text } : { reason: "empty" };
   } catch {
-    return { reason: "base-readme-incomplete" };
+    return { reason: "incomplete" };
   }
 }
 
@@ -370,6 +550,7 @@ function pullFields(pr) {
     author: pr.user?.login,
     labels: pr.labels.map(({ name }) => name),
     headSha: pr.head?.sha,
+    prCommitCount: pr.commits,
   };
 }
 
@@ -423,44 +604,70 @@ function main() {
   const files = entries.flatMap(({ filename, previous_filename }) =>
     previous_filename ? [filename, previous_filename] : [filename]
   );
-  const readme = entries.find(
+  const modifiedDigitsOnlyFiles = entries.filter(
     (entry) =>
-      DIGITS_ONLY_FILES.includes(entry.filename) &&
+      DIGITS_ONLY_PATHS.includes(entry.filename) &&
       !entry.previous_filename &&
       entry.status === "modified"
   );
-  const digitsOnlyFiles = [];
-  if (readme) {
-    const baseSha = pr.base?.sha;
-    if (!isSha(baseSha))
-      return report(number, { apply: false, reasons: ["base-readme-unavailable"] });
-    const base = readReadmeAt(read, raw, baseSha);
-    if (base.reason) return report(number, { apply: false, reasons: [base.reason] });
-    if (isDigitsOnlyPatch(readme.patch, readme, frozenReadmeLines(base.text))) {
-      // PR hunks are relative to the merge base. Verify they address the same README on both bases.
-      let mergeBaseSha;
-      const headSha = pr.head?.sha;
-      if (isSha(headSha)) {
-        try {
-          mergeBaseSha = read(
-            "find the README patch merge base",
-            `compare/${baseSha}...${headSha}?per_page=1`
-          )?.merge_base_commit?.sha;
-        } catch {
-          // Without a merge base the hunk coordinates cannot be verified.
-        }
-      }
-      if (!isSha(mergeBaseSha)) {
-        return report(number, { apply: false, reasons: ["readme-diff-base-unavailable"] });
-      }
-      if (mergeBaseSha !== baseSha) {
-        const ancestor = readReadmeAt(read, raw, mergeBaseSha);
-        if (ancestor.reason || ancestor.text !== base.text) {
-          return report(number, { apply: false, reasons: ["readme-diff-base-mismatch"] });
-        }
-      }
-      digitsOnlyFiles.push(readme.filename);
+  const baseSha = pr.base?.sha;
+  const headSha = pr.head?.sha;
+  const hasBaseSha = typeof baseSha === "string" && isSha(baseSha);
+  if (modifiedDigitsOnlyFiles.length && !hasBaseSha) {
+    const entry =
+      modifiedDigitsOnlyFiles.find(({ filename }) => filename === "README.md") ??
+      modifiedDigitsOnlyFiles[0];
+    return report(number, {
+      apply: false,
+      reasons: [documentReason(entry.filename, "base-readme-unavailable")],
+    });
+  }
+  let comparison;
+  if (hasBaseSha && typeof headSha === "string" && isSha(headSha)) {
+    try {
+      // Two entries are enough to detect a non-singleton list, even on a paginated response.
+      comparison = read(
+        "compare the base and head commits",
+        `compare/${baseSha}...${headSha}?per_page=2`
+      );
+    } catch {
+      // The comparison provides both the commit shape and the merge base for digits-only hunks.
     }
+  }
+  if (!comparison || typeof comparison !== "object" || Array.isArray(comparison)) {
+    return report(number, { apply: false, reasons: [unavailableComparisonReason(files)] });
+  }
+
+  const digitsOnlyFiles = [];
+  const mergeBaseSha = comparison.merge_base_commit?.sha;
+  for (const entry of modifiedDigitsOnlyFiles) {
+    const { filename, patch } = entry;
+    const base = readDocumentAt(read, raw, filename, baseSha);
+    if (base.reason) {
+      return report(number, {
+        apply: false,
+        reasons: [documentReason(filename, `base-readme-${base.reason}`)],
+      });
+    }
+    const isSvg = DIGITS_ONLY_SVGS.includes(filename);
+    const frozenLines = isSvg ? frozenSvgLines(base.text) : frozenReadmeLines(base.text);
+    const isDigitEdit = isSvg ? isSvgDigitEdit : isReadmeDigitEdit;
+    if (!isDigitsOnlyPatch(patch, entry, frozenLines, isDigitEdit)) continue;
+
+    // PR hunks are relative to the merge base. Verify the document is identical on both bases.
+    if (typeof mergeBaseSha !== "string" || !isSha(mergeBaseSha)) {
+      return report(number, { apply: false, reasons: [unavailableComparisonReason(files)] });
+    }
+    if (mergeBaseSha !== baseSha) {
+      const ancestor = readDocumentAt(read, raw, filename, mergeBaseSha);
+      if (ancestor.reason || ancestor.text !== base.text) {
+        return report(number, {
+          apply: false,
+          reasons: [documentReason(filename, "readme-diff-base-mismatch")],
+        });
+      }
+    }
+    digitsOnlyFiles.push(filename);
   }
 
   const branches = api(
@@ -519,6 +726,7 @@ function main() {
     latestRelease,
     files,
     digitsOnlyFiles,
+    comparison,
     checksHeadSha: fields.headSha,
     checks,
     releaseFreezeOpen: issues.some((issue) => issue.labels.includes("release-freeze")),
@@ -553,6 +761,52 @@ function main() {
     ["pr", "edit", String(number), "--repo", REPOSITORY, "--add-label", QUEUE_LABEL],
     process.env
   );
+  // The label approves whatever head the pull request has now. Withdraw it unless that head is the
+  // examined one, including when the pull request cannot be read back.
+  const removeLabel = () => {
+    try {
+      gh(
+        "remove the queue label",
+        ["pr", "edit", String(number), "--repo", REPOSITORY, "--remove-label", QUEUE_LABEL],
+        process.env
+      );
+    } catch {
+      throw new AutolandError(
+        `The omni-queue label may remain on an unexamined head for PR #${number}.`
+      );
+    }
+  };
+  let labeled;
+  try {
+    labeled = read("verify the pull request after labeling", `pulls/${number}`);
+  } catch {
+    // Handled below as an unreadable pull request.
+  }
+  if (
+    typeof labeled?.head?.sha !== "string" ||
+    !isSha(labeled.head.sha) ||
+    !["open", "closed"].includes(labeled.state) ||
+    typeof labeled.base?.ref !== "string" ||
+    !labeled.base.ref
+  ) {
+    removeLabel();
+    throw new AutolandError(
+      `Could not verify PR #${number} after labeling. Removed the omni-queue label.`
+    );
+  }
+  if (
+    labeled.head.sha !== fields.headSha ||
+    labeled.state !== "open" ||
+    labeled.base.ref !== fields.baseBranch
+  ) {
+    removeLabel();
+    return report(
+      number,
+      { apply: false, reasons: ["head-changed-after-label"] },
+      `::warning::Removed the omni-queue label from PR #${number}. ` +
+        "The head or base branch changed, or the PR closed after labeling."
+    );
+  }
   return report(number, final, "Applied the omni-queue label.");
 }
 

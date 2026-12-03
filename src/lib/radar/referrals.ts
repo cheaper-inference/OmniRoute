@@ -13,6 +13,7 @@
  */
 
 import type { RadarReferral } from "./feedSchema";
+import type { RadarReferralWithDisclosure } from "./referralsFeedSchema";
 
 /**
  * Find the fixed, isDefault:true referral link for a provider.
@@ -23,7 +24,17 @@ import type { RadarReferral } from "./feedSchema";
  */
 export function findDefaultReferral(
   fixed: RadarReferral[],
-  provider: string,
+  provider: string
 ): RadarReferral | null {
   return fixed.find((r) => r.provider === provider && r.isDefault === true) ?? null;
+}
+
+export function filterLiveCampaigns(
+  campaigns: RadarReferralWithDisclosure[],
+  now: Date
+): RadarReferralWithDisclosure[] {
+  const nowMs = now.getTime();
+  return campaigns.filter(
+    ({ validUntil }) => validUntil === null || nowMs < Date.parse(validUntil)
+  );
 }

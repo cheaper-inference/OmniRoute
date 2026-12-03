@@ -1,3 +1,4 @@
+import { resolveAssignedConnectionProxy } from "../services/connectionProxyFetch.ts";
 import { proxyConfigToUrl } from "./proxyDispatcher.ts";
 import { runWithProxyContext } from "./proxyFetch.ts";
 
@@ -20,14 +21,8 @@ export async function runWithAssignedConnectionProxy<T, F>(
 
   let proxy: unknown;
   try {
-    const { resolveProxyForConnection } = await import("@/lib/db/settings");
-    ({ proxy } = await resolveProxyForConnection(connectionId));
-    if (!proxy) {
-      const { hasBlockingProxyAssignment } = await import("@/lib/db/proxies/guards");
-      if (hasBlockingProxyAssignment(connectionId)) return onUnavailable();
-    } else if (!proxyConfigToUrl(proxy)) {
-      return onUnavailable();
-    }
+    proxy = await resolveAssignedConnectionProxy(connectionId);
+    if (proxy && !proxyConfigToUrl(proxy)) return onUnavailable();
   } catch {
     return onUnavailable();
   }

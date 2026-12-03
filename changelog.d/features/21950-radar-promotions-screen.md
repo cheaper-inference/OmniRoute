@@ -1,0 +1,1 @@
+- **feat(radar):** The Promotions page shows current offers with a verified or not-verified badge, the date each was checked and the official link next to any referral link. The free-tier summary reports active promotions apart from the real number ([#21950](https://github.com/cheaper-inference/OmniRoute/pull/21950))

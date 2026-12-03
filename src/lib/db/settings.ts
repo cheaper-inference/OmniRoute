@@ -14,7 +14,11 @@ import {
 import { isProxySkipRecentlyFailedEnabled } from "@/shared/utils/featureFlags";
 import { invalidateDbCache } from "./readCache";
 import { encrypt, decrypt } from "./encryption";
-import { getProxyRegistryGeneration, resolveProxyForScopeFromRegistry } from "./proxies";
+import {
+  getProxyRegistryGeneration,
+  hasBlockingProxyAssignment,
+  resolveProxyForScopeFromRegistry,
+} from "./proxies";
 import { syncRotatingEgressExemptions } from "./proxies/rotatingEgress";
 import { isEgressBucketedLockScope } from "@omniroute/open-sse/config/providerErrorRules.ts";
 import { getComboModelProvider as getComboEntryProvider } from "@/lib/combos/steps";
@@ -228,6 +232,8 @@ export async function getSettings() {
     maxRetryIntervalSec: 30,
     antigravitySignatureCacheMode: "enabled",
     requireLogin: true,
+    // Passkey sign-in is opt-in. "off" leaves password login exactly as it is.
+    passkeyMode: "off",
     oidcEnabled: false,
     oidcDisablePasswordLogin: false,
     oidcIssuer: "",
@@ -338,6 +344,10 @@ export async function getSettings() {
     // Opt-in: the public /v1/models listing advertises only combos (user combos +
     // auto/*). Catalog-only — explicit provider/model ids still route.
     exposeCombosOnly: false,
+    // Opt-in "lean catalog" (#9418): one switch that applies hideAutoCombos +
+    // hideNoThinkVariants + no effort-suffix variants + canonical-only prefixes to
+    // /v1/models. Catalog-only — hidden ids still route when sent explicitly.
+    leanCatalog: false,
     // #11481: Opt-in explicit model exposure allow/deny list, mirrored into the
     // auto/* combo candidate pool (open-sse/services/autoCombo/modelExposureFilter.ts)
     // so a denied model can't sneak back in via combo routing — the same trap
@@ -353,6 +363,7 @@ export async function getSettings() {
     // connection on, since pinging burns a small amount of real quota (Hard Rule #20
     // spirit: never mutate/consume on the operator's behalf by default).
     codexAutoPing: { connections: {} },
+    antigravityAutoPing: { connections: {} },
     // Opt-in auto-apply of banked resets (Codex credits, Claude grants, Claude weekly
     // session reset). OFF and dry-run by default — never redeems on the operator's behalf
     // until enabled. Stored values are merged with these defaults by
@@ -681,6 +692,15 @@ function isCachedPoolMemberDue(
     result.rotationStrategy === "session" &&
     isEgressBucketedLockScope(provider)
   );
+}
+
+/** Resolve the connection's proxy and reject when an unavailable assignment blocks direct egress. */
+export async function resolveAssignedConnectionProxy(connectionId: string): Promise<ProxyValue> {
+  const { proxy } = await resolveProxyForConnection(connectionId);
+  if (!proxy && hasBlockingProxyAssignment(connectionId)) {
+    throw new Error("The assigned proxy is unavailable");
+  }
+  return proxy;
 }
 
 export async function resolveProxyForConnection(
