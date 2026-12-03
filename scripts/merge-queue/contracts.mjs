@@ -328,6 +328,12 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  *                                  set since, each on the tip the one before left, `tip` = the tip
  *                                  the last one left. A PR of the set left alone on `tip` is a
  *                                  culprit without a run (bisect.eliminates); absent otherwise
+ * @property {string[]} [rootRedChecks] config.parallel and config.flakyReruns only: the jobs (full
+ *                                  names, shard suffix kept) of config.confirmedRetryChecks the root
+ *                                  batch failed after the re-run of its failed jobs; a round prefix
+ *                                  red on one of them is not re-run (tick probeRerunRefused).
+ *                                  Absent otherwise and in documents written before it existed; an
+ *                                  older engine carries it along unread
  */
 
 /**
@@ -870,6 +876,11 @@ function nonEmptyName(name) {
   return typeof name === "string" && name.length > 0;
 }
 
+/** A non-empty list of check names (BisectState.rootRedChecks). */
+function isNameList(list) {
+  return Array.isArray(list) && list.length > 0 && list.every(nonEmptyName);
+}
+
 function isCandidateRecord(c) {
   return (
     isRecord(c) &&
@@ -902,6 +913,9 @@ function roundErrors(state) {
     }
     if (r.bisect.redProof !== undefined && !isRedProof(r.bisect.redProof)) {
       errors.push("round.bisect.redProof");
+    }
+    if (r.bisect.rootRedChecks !== undefined && !isNameList(r.bisect.rootRedChecks)) {
+      errors.push("round.bisect.rootRedChecks");
     }
   }
   if (!Array.isArray(r.probes) || r.probes.length < 1) return [...errors, "round.probes"];
@@ -1044,6 +1058,11 @@ export function dropStaleParallelFields(state) {
     delete f.bisect.redProof;
     dropped.push("inFlight.bisect.redProof");
   }
+  if (f?.bisect?.rootRedChecks !== undefined && !isNameList(f.bisect.rootRedChecks)) {
+    f.bisect = { ...f.bisect };
+    delete f.bisect.rootRedChecks;
+    dropped.push("inFlight.bisect.rootRedChecks");
+  }
   if (f) copy.inFlight = f;
   return { state: copy, dropped };
 }
@@ -1173,6 +1192,11 @@ export function validateState(state) {
   }
   if (state.inFlight?.bisect?.redProof !== undefined) {
     if (!isRedProof(state.inFlight.bisect.redProof)) errors.push("inFlight.bisect.redProof");
+  }
+  if (state.inFlight?.bisect?.rootRedChecks !== undefined) {
+    if (!isNameList(state.inFlight.bisect.rootRedChecks)) {
+      errors.push("inFlight.bisect.rootRedChecks");
+    }
   }
   if (state.round !== undefined && state.round !== null) errors.push(...roundErrors(state));
   if (state.abandoned !== undefined) errors.push(...abandonedErrors(state.abandoned));

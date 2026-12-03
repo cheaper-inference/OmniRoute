@@ -9,6 +9,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import * as realChecks from "../../../scripts/merge-queue/checks.mjs";
+import { RERUN_START_MINUTES } from "../../../scripts/merge-queue/tick.mjs";
 import {
   candidateRef,
   dropStaleParallelFields,
@@ -21,6 +22,7 @@ const UNIT = "Unit Tests (10/16)";
 const nums = (prs) => prs.map((p) => p.n);
 const ofType = (state, type) => state.history.filter((e) => e.type === type);
 const rerunCalls = (h) => h.writesOf("rerunFailedJobs").map((w) => w.args[0]);
+const logReads = (h) => h.gh.reads.filter((r) => r.method === "readJobLogTail");
 const pushRunIds = (h, sha) =>
   h.gh.workflowRuns.filter((r) => r.headSha === sha && r.event === "push").map((r) => r.id);
 const merged = (h) =>
@@ -102,7 +104,7 @@ async function tick(h) {
  * goes red (with flakyReruns 1 its failed jobs are re-run once first, red again) and the round of
  * prefixes 2, 4, 6 starts. Returns the harness and the three probes.
  */
-async function roundOf8({ flakyReruns = 1 } = {}) {
+async function roundOf8({ flakyReruns = 1, culprit = 5, culpritCheck = null } = {}) {
   const h = createHarness({ mode: "live", flakyReruns });
   h.deps.modules = { ...h.modules, checks: realChecks };
   h.config.batch = { ...h.config.batch, startSize: 8, maxSize: 8 };
@@ -110,7 +112,9 @@ async function roundOf8({ flakyReruns = 1 } = {}) {
   h.config.confirmedRetryChecks = ["Unit Tests"];
   h.config.deterministicChecks = ["Lint"];
   await greenBase(h);
-  h.world.culprits.add(5);
+  h.world.culprits.add(culprit);
+  // A culprit that also fails this job (besides the aggregate gate) in every run that holds it.
+  if (culpritCheck) h.world.culpritChecks.set(culprit, culpritCheck);
   for (let n = 1; n <= 8; n++) h.addPr(n);
   let state = await tick(h); // b1 composed
   const root = state.inFlight;
@@ -240,6 +244,7 @@ test("b185 shape: the middle prefix red only by passedOnRetry is re-run once, th
     ]
   );
   assert.deepEqual(rerunCalls(h).slice(rootCalls), pushRunIds(h, p4.candidateSha));
+  assert.equal(state.round.bisect.rootRedChecks, undefined, "the root was red on Gate / CI only");
   const held = state.round.probes[1];
   assert.equal(held.rerun.ref, p4.candidateRef);
   assert.deepEqual([...held.rerun.jobs].sort(), ["Gate / CI", UNIT], "the failed jobs re-run");
@@ -327,6 +332,129 @@ test("a prefix red while its other jobs still run: the round waits for its run t
   assert.ok(state.round, "still waiting, for the re-run now");
   assert.equal(state.round.probes[1].rerun.ref, p4.candidateRef);
   assert.deepEqual(rerunCalls(h).slice(rootCalls), pushRunIds(h, p4.candidateSha));
+});
+
+test("a prefix waiting for its other jobs reads no job log; its retry verdict is read once its run concluded", async () => {
+  const { h, p2, p4, p6, rootCalls } = await roundOf8();
+  // "Test failed twice" on the shard, but the verdict is mixed: worth a read, no proof.
+  const mixed = logOf({ ...RESULT, verdict: "mixed" });
+  let state = await reportRound(
+    h,
+    { p2, p4, p6 },
+    { annotations: [twice], log: mixed, running: true }
+  );
+  const p4Jobs = new Set((h.gh.checkRuns.get(p4.candidateSha) ?? []).map((r) => r.id));
+  const p4Reads = () => logReads(h).filter((r) => p4Jobs.has(r.args[0]));
+  for (let i = 0; i < 3; i++) state = await tick(h);
+  assert.equal(state.round.probes[1].status, "testing", "the round waits for the run");
+  assert.deepEqual(p4Reads(), [], "no log read while the run goes on");
+  h.concludeRun(p4.candidateSha);
+  state = await tick(h);
+  assert.equal(p4Reads().length, 1, "the verdict is read once, when the re-run is decided");
+  assert.equal(state.round.probes[1].rerun.ref, p4.candidateRef, "mixed: re-run");
+  assert.deepEqual(rerunCalls(h).slice(rootCalls), pushRunIds(h, p4.candidateSha));
+});
+
+// ─────────────────────────────── the root batch's red after its re-run ───────────────────────────────
+
+test("guard: a prefix red on the very job the root batch failed after its own re-run is not re-run", async () => {
+  // The root batch (culprit #5 breaks UNIT) is red on UNIT after the re-run of its failed jobs:
+  // a prefix red on UNIT again, even by passedOnRetry, decides at once (an intermittent culprit
+  // gets no second chance to land on a lucky green).
+  const { h, p2, p4, p6, rootCalls } = await roundOf8({ culpritCheck: UNIT });
+  assert.deepEqual((await h.state()).round.bisect.rootRedChecks, [UNIT]);
+  const state = await reportRound(h, { p2, p4, p6 });
+  assert.equal(state.round, undefined, "decided at once");
+  assert.equal(rerunCalls(h).length, rootCalls, "prefix 4 is not re-run");
+  assert.equal(ofType(state, "flaky-rerun").filter((e) => e.batchId === p4.batchId).length, 0);
+  assert.match(
+    ofType(state, "bisect-split").at(-1).detail,
+    /prefix of 2 green, lands first; the culprit is within #3, #4/
+  );
+});
+
+test("guard: the root batch red on another shard of the same check still lets the prefix be re-run", async () => {
+  // Root red after its re-run on Unit Tests (1/16); prefix 4 red on UNIT (10/16) by
+  // passedOnRetry: re-run. Prefix 6, red on Unit Tests (1/16) like the root, is not.
+  const ONE = "Unit Tests (1/16)";
+  const { h, p2, p4, p6, rootCalls } = await roundOf8({ culpritCheck: ONE });
+  let state = await reportRound(h, { p2, p4, p6 });
+  assert.deepEqual(
+    state.round.probes.map((p) => [p.size, p.status, Boolean(p.rerun)]),
+    [
+      [2, "green", false],
+      [4, "testing", true],
+      [6, "red", false],
+    ]
+  );
+  assert.deepEqual(state.round.bisect.rootRedChecks, [ONE]);
+  for (const bad of [[], [""], "Unit Tests (1/16)"]) {
+    const broken = {
+      ...state,
+      round: { ...state.round, bisect: { ...state.round.bisect, rootRedChecks: bad } },
+    };
+    assert.ok(validateState(broken).includes("round.bisect.rootRedChecks"), JSON.stringify(bad));
+    assert.deepEqual(dropStaleParallelFields(broken).dropped, ["round"]);
+  }
+  assert.deepEqual(rerunCalls(h).slice(rootCalls), pushRunIds(h, p4.candidateSha));
+  h.rerunCi(p4.candidateSha, { pass: true });
+  state = await tick(h);
+  assert.equal(state.round, undefined);
+  assert.match(
+    ofType(state, "bisect-split").at(-1).detail,
+    /prefix of 4 green, lands first; the culprit is within #5, #6/
+  );
+  assert.deepEqual(merged(h), [1, 2, 3, 4]);
+});
+
+// ─────────────────────────────── the paths shared with the root batch ───────────────────────────────
+
+test("a re-run that never starts is given up after the re-run start limit: the old red decides", async () => {
+  const { h, p2, p4, p6, rootCalls } = await roundOf8();
+  h.gh.rerunHidden = true; // GitHub accepts the call and never shows a second attempt
+  let state = await reportRound(h, { p2, p4, p6 });
+  assert.equal(state.round.probes[1].status, "testing");
+  assert.equal(rerunCalls(h).length, rootCalls + 1);
+  h.clock.advance(RERUN_START_MINUTES - 5);
+  state = await tick(h);
+  assert.ok(state.round, "still waiting before the limit");
+  h.clock.advance(10);
+  state = await tick(h);
+  assert.equal(state.round, undefined, "decided on the old red");
+  const red = ofType(state, "checks-red").find((e) => e.batchId === p4.batchId);
+  assert.equal(red.rerun, "gave-up");
+  assert.equal(red.afterRerun, undefined, "the red read is the one from before the re-run");
+  assert.match(red.detail, /re-run gave no verdict/);
+  assert.match(
+    ofType(state, "bisect-split").at(-1).detail,
+    /prefix of 2 green, lands first; the culprit is within #3, #4/
+  );
+  assert.equal(rerunCalls(h).length, rootCalls + 1, "never re-run again");
+});
+
+test("a prefix abandoned while its re-run is in flight: the re-run is cancelled with it", async () => {
+  // Culprit #2: prefix 2 reports last, red; prefix 4 is re-running by then.
+  const { h, p2, p4, p6 } = await roundOf8({ culprit: 2 });
+  unitRedCi(h, p4);
+  h.runCi(p6.candidateSha);
+  let state = await tick(h);
+  assert.equal(state.round.probes[1].status, "testing");
+  const [rerunRun] = state.round.probes[1].rerun.runIds;
+  assert.equal(h.gh.workflowRuns.find((r) => r.id === rerunRun).status, "queued");
+  h.runCi(p2.candidateSha);
+  state = await tick(h); // prefix 2 red decides: prefix 4 abandoned
+  assert.equal(state.round, undefined);
+  assert.deepEqual(
+    state.abandoned.map((a) => a.batchId),
+    [p4.batchId]
+  );
+  assert.deepEqual(h.writesOf("cancelWorkflowRun"), [], "nothing cancelled before the save");
+  state = await tick(h);
+  assert.ok(
+    h.writesOf("cancelWorkflowRun").some((w) => w.args[0] === rerunRun),
+    "the re-run attempt is cancelled"
+  );
+  assert.equal(h.gh.workflowRuns.find((r) => r.id === rerunRun).conclusion, "cancelled");
 });
 
 // ─────────────────────────────── decided at once ───────────────────────────────

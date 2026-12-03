@@ -1644,6 +1644,7 @@ it is needed:
 | `inFlight.bisect.knownRed`                | the PR numbers of a set known red on the current tip (a round narrows it instead of composing it again)                                                                                                                       | [Parallel bisection rounds](#parallel-bisection-rounds-parallelprefixes) |
 | `inFlight.bisect.secondRed`               | the PR numbers of the range a round's second signal marked: known red once it comes up whole, spent by a culprit, a merge of the pending segments or a segment holding part of it                                             | [Second culprit signal](#second-culprit-signal-parallelsecondsignal)     |
 | `inFlight.bisect.redProof`                | the last red of the bisection when it was deterministic (its PRs, base, SHA and checks), the green landings of PRs of that set since and the tip they left: a PR of the set left alone on that tip is a culprit without a run | [Culprit by elimination](#culprit-by-elimination-parallelelimination)    |
+| `inFlight.bisect.rootRedChecks`           | the `confirmedRetryChecks` jobs (full names) the bisection's root batch failed after the re-run of its failed jobs: a round prefix red on one of them is not re-run                                                           | [Parallel bisection rounds](#parallel-bisection-rounds-parallelprefixes) |
 | `stack`                                   | the links of the chain above the candidate in flight, each composed on the one below (`baseSha`), with the tip their trailers name (`compareSha`), the PRs below them (`chainPrs`) and their verdict (`status`)               | [Stacked batches](#stacked-batches-parallelstacked)                      |
 | `inFlight.stackBase`, `inFlight.chainPrs` | a link that became the candidate in flight: the tip its trailers name and the PRs of the links below it, checked again at its landing                                                                                         | [Stacked batches](#stacked-batches-parallelstacked)                      |
 
@@ -2054,13 +2055,18 @@ gets its failed jobs re-run once before the round decides on it, as a red root b
 
 - every failure but the aggregate gates (`aggregateChecks`, which fail with any job) concluded
   `failure` on a check of `confirmedRetryChecks` (compared without the shard suffix);
+- none of them is a job the bisection's root batch failed too after the re-run of its own failed
+  jobs (`bisect.rootRedChecks`, the same job name, shard suffix included): that red is the
+  bisection's strongest evidence against a PR of the set, and a re-run would only give an
+  intermittent culprit one more chance to land on a lucky green;
 - none of them is a `deterministicChecks` failure; and
 - no such job printed the retry verdict `confirmed` (every failed test failed twice). Any other
   verdict (`passedOnRetry`, `mixed`, `inconclusive`, `skipped`), no result line or a log that
   cannot be read gets the re-run.
 
 The tick waits for the prefix's runs to end (GitHub re-runs the failed jobs of a completed run
-only), asks for the re-run, stores it as `round.probes[].rerun` and records `flaky-rerun`
+only; it reads no annotation or job log meanwhile, so a `confirmed` prefix whose other jobs still
+run decides when its run ends), asks for the re-run, stores it as `round.probes[].rerun` and records `flaky-rerun`
 (`re-running the failed jobs of <batch> (prefix <k> of <m>, parallel round of <root>) once (<jobs>)
 before the round decides`). The prefix stays `testing` meanwhile: the round decides nothing on it
 and abandons no larger prefix because of it. Green after the re-run: the prefix is green
@@ -2084,7 +2090,10 @@ re-run (no code rollback). A code rollback needs nothing else: an older engine i
 `round.probes[].rerun` (its state check accepts the extra key), reads the prefix as it is (red while
 the re-run has not reported, so it decides as before) and abandons the round's other prefixes as
 usual; a re-run still running on an abandoned prefix is cancelled with its runs. Coming back, a
-round stored by the older engine has no `rerun` and goes on as above.
+round stored by the older engine has no `rerun` and goes on as above. The root batch's
+`bisect.rootRedChecks` (set only with `parallel.prefixes` above 1 and `flakyReruns: 1`, when its
+red was read after its re-run) is carried along unread by an older engine; a bisection started by
+it has none, so its prefixes get the re-run without that guard.
 
 Rollback to an engine without rounds: it ignores `round`, `abandoned` and `knownRed`, sees
 nothing in flight, starts a new root batch from the labelled PRs (the serial bisection then
