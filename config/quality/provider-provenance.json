@@ -398,7 +398,7 @@
     "zylo-api"
   ],
   "added": [],
-  "contributorPending": ["atlascloud", "ttoken"],
+  "contributorPending": ["atlascloud", "ttoken", "qwenwork", "qwenwork-enterprise"],
   "factsByProvider": {
     "zylo-api": {
       "evidence": [
