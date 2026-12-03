@@ -69,12 +69,6 @@ export const trustedrouterProvider: RegistryEntry = buildOpenAiCompatibleRegistr
       supportsVision: true,
     },
     {
-      id: "trustedrouter/free",
-      name: "TrustedRouter Free",
-      aliases: ["nyte/free"],
-      contextLength: 128000,
-    },
-    {
       id: "deepseek/deepseek-v4-flash",
       name: "DeepSeek V4 Flash",
       requiresProviderPrefix: true,

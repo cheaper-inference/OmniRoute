@@ -90,7 +90,6 @@ test("trustedrouter seeds routing presets and flagship fallback models without s
     "trustedrouter/e2e",
     "trustedrouter/trusted",
     "trustedrouter/confidential",
-    "trustedrouter/free",
     "deepseek/deepseek-v4-flash",
     "anthropic/claude-sonnet-4.6",
   ]) {
@@ -116,7 +115,7 @@ test("trustedrouter is wired through registry, metadata, endpoint, discovery, em
   assert.equal(APIKEY_PROVIDERS.trustedrouter?.name, "TrustedRouter");
   assert.equal(APIKEY_PROVIDERS.trustedrouter?.website, "https://trustedrouter.com");
   assert.equal(APIKEY_PROVIDERS.trustedrouter?.passthroughModels, true);
-  assert.equal(APIKEY_PROVIDERS.trustedrouter?.hasFree, true);
+  assert.equal(APIKEY_PROVIDERS.trustedrouter?.hasFree, undefined);
   assert.deepEqual(APIKEY_PROVIDERS.trustedrouter?.serviceKinds, ["llm", "embedding"]);
   assert.equal(AGGREGATOR_PROVIDER_IDS.has("trustedrouter"), true);
 

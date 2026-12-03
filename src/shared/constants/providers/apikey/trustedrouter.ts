@@ -15,8 +15,6 @@ export const APIKEY_PROVIDERS_TRUSTEDROUTER = {
     textIcon: "TR",
     passthroughModels: true,
     website: "https://trustedrouter.com",
-    hasFree: true,
-    freeNote: "Free routing tier available via trustedrouter/free",
     authHint:
       "Create an API key at https://trustedrouter.com/console/api-keys, then paste it here as a Bearer token.",
     apiHint:
