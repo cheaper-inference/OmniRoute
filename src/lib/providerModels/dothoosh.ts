@@ -12,6 +12,7 @@ import { getSyncedAvailableModelsForConnection } from "@/lib/db/models";
 import { toDiscoveryFailure, type DiscoveryFailure } from "@/shared/discovery/degradedCause";
 import { SAFE_OUTBOUND_FETCH_PRESETS, safeOutboundFetch } from "@/shared/network/safeOutboundFetch";
 import { getProviderOutboundGuard } from "@/shared/network/outboundUrlGuardPolicy";
+import { registerDotHooshModelResolver } from "@omniroute/open-sse/utils/registeredDotHooshModelResolver.ts";
 
 const POSITIVE_LIMIT = z.number().int().positive().optional().catch(undefined);
 const MODEL = z.object({
@@ -202,3 +203,6 @@ export async function resolveDotHooshRequestModel(model: string, connectionId: s
   const catalog = await getDotHooshPublicCatalog();
   return catalog.models.find((row) => row.id === model);
 }
+
+// chatCore (open-sse) reads DotHoosh model rows through this registration (boundary ratchet).
+registerDotHooshModelResolver(resolveDotHooshRequestModel);

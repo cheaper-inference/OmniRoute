@@ -108,7 +108,7 @@ import {
 import { checkResourcePressureGuard } from "../utils/resourcePressure.ts";
 import { normalizeHeaders } from "../utils/headers.ts";
 import { resolveChatCoreRequestFormat } from "./chatCore/requestFormat.ts";
-import { resolveDotHooshRequestModel } from "@/lib/providerModels/dothoosh";
+import { getRegisteredDotHooshModelResolver } from "../utils/registeredDotHooshModelResolver.ts";
 import { resolveChatCoreTargetFormat } from "./chatCore/targetFormat.ts";
 import { resolveOmniGlyphTransport } from "../services/compression/imageTransportPolicy.ts";
 import { usesClaudeBridge } from "./chatCore/agentRouterProtocol.ts";
@@ -892,7 +892,7 @@ async function handleChatCoreInner({
   // Wire target-format resolution extracted to chatCore/targetFormat.ts (#3501); `alias` is reused
   // downstream when stripping the alias/ prefix off the upstream model id.
   const dotHooshModel = provider === "dothoosh"
-    ? await resolveDotHooshRequestModel(effectiveModel, connectionId || credentials?.connectionId || null)
+    ? await getRegisteredDotHooshModelResolver()?.(effectiveModel, connectionId || credentials?.connectionId || null)
     : undefined;
   const { alias, targetFormat } = resolveChatCoreTargetFormat({
     provider,
