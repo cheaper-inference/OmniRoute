@@ -5481,7 +5481,10 @@ class Tick {
   /**
    * The PRs of the next link (extendStackOnce): the next lane batch, unless it is a base repair
    * (null: it waits for an idle queue) or a hotfix past config.lanes.maxConsecutive while a FIFO
-   * batch can go first, else the next FIFO batch.
+   * batch can go first, else the next FIFO batch. A FIFO link never waits for batch.maxWaitMinutes
+   * (selectBatch's noWait): a link forms only on a tick that reads every labeled PR (the one that
+   * opens the root batch, or a promotion; leanSnapshot), so a wait would last until the next
+   * landing. A link not composed for another reason than no candidate is noted.
    * @returns {{prs: PrRef[], lane: string|null}|null}
    */
   nextLink(candidates, ctx) {
@@ -5495,10 +5498,16 @@ class Tick {
     if (lane && !capped) return { prs: lane.batch, lane: lane.lane };
     const fifo = candidates.filter((c) => this.m.eligibility.laneOf(c.pr, ctx) === null);
     const selection = fifo.length
-      ? this.m.eligibility.selectBatch(fifo, { ...ctx, batchSize: this.batchWindow() })
+      ? this.m.eligibility.selectBatch(fifo, {
+          ...ctx,
+          batchSize: this.batchWindow(),
+          noWait: true,
+        })
       : null;
     if (selection?.batch?.length) return { prs: selection.batch, lane: null };
-    return lane ? { prs: lane.batch, lane: lane.lane } : null;
+    if (lane) return { prs: lane.batch, lane: lane.lane };
+    if (selection?.reason) this.note(`chain not extended: ${selection.reason}`);
+    return null;
   }
 
   // ─────────────────────────── composition ───────────────────────────
