@@ -107,22 +107,6 @@
   },
   "history": [
     {
-      "at": "2026-11-30T13:19:50.752Z",
-      "type": "batch-started",
-      "batchId": "b151",
-      "prs": [
-        21805
-      ],
-      "sha": "d0868de7904ed4d3c1195626cc3b8989a98e72da",
-      "detail": "1 PR(s) on 6c33de0907c1; lane hotfix",
-      "labeledAt": {
-        "21805": "2026-11-30T13:19:08Z"
-      },
-      "kind": "root",
-      "lane": "hotfix",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46427191938"
-    },
-    {
       "at": "2026-11-30T13:41:25.744Z",
       "type": "checks-green",
       "batchId": "b151",
@@ -3198,9 +3182,27 @@
       "sha": "a1c73bcb3df4d8ba1423afa2e3815d1cc571b3ae",
       "detail": "round of 3 prefixes of 10 PRs (3, 5, 8), all on a1c73bcb3df4",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47088673878"
+    },
+    {
+      "at": "2026-12-03T11:02:59.785Z",
+      "type": "checks-red",
+      "batchId": "b201",
+      "prs": [
+        21767,
+        21754,
+        21684,
+        19877,
+        20342,
+        20739,
+        21271,
+        21321
+      ],
+      "sha": "8c13b4dd37b032ed0b679550a08ffe48197a432b",
+      "detail": "prefix 8 of 10 (parallel round); failed: Lint",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47091954544"
     }
   ],
-  "updatedAt": "2026-12-03T10:44:49.878Z",
+  "updatedAt": "2026-12-03T11:03:23.984Z",
   "batchWindow": 9,
   "round": {
     "rootBatchId": "b198",
@@ -3540,7 +3542,63 @@
         ],
         "size": 8,
         "startedAt": "2026-12-03T10:44:14.688Z",
-        "status": "testing"
+        "status": "red",
+        "failedChecks": [
+          "Lint"
+        ],
+        "passedChecks": [
+          "Build",
+          "Bun SQLite Compatibility (ubuntu-latest)",
+          "Bun SQLite Compatibility (windows-latest)",
+          "Candidate Pre-flight (static)",
+          "Change Classification",
+          "Docs Gates (fast-path)",
+          "Docs Lint (prose — advisory)",
+          "Docs Sync (Strict)",
+          "E2E Tests (1/9)",
+          "E2E Tests (2/9)",
+          "E2E Tests (3/9)",
+          "E2E Tests (4/9)",
+          "E2E Tests (5/9)",
+          "E2E Tests (6/9)",
+          "E2E Tests (7/9)",
+          "E2E Tests (8/9)",
+          "E2E Tests (9/9)",
+          "Ecosystem E2E (live server)",
+          "Electron Package Smoke (ubuntu-latest)",
+          "Electron Package Smoke (windows-latest)",
+          "Fast Quality Gates",
+          "i18n Glossary (zh-CN, ko)",
+          "i18n UI Coverage",
+          "i18n Validation (all languages)",
+          "Integration Tests (1/2)",
+          "Integration Tests (2/2)",
+          "Merge integrity (changelog + generated skills)",
+          "Package Artifact",
+          "Protocol Clients E2E (live server, advisory)",
+          "Quality Gates (Extended)",
+          "Security Tests",
+          "Unit Tests (1/16)",
+          "Unit Tests (10/16)",
+          "Unit Tests (11/16)",
+          "Unit Tests (12/16)",
+          "Unit Tests (13/16)",
+          "Unit Tests (14/16)",
+          "Unit Tests (15/16)",
+          "Unit Tests (16/16)",
+          "Unit Tests (2/16)",
+          "Unit Tests (3/16)",
+          "Unit Tests (4/16)",
+          "Unit Tests (5/16)",
+          "Unit Tests (6/16)",
+          "Unit Tests (7/16)",
+          "Unit Tests (8/16)",
+          "Unit Tests (9/16)",
+          "Vitest (MCP / autoCombo / UI components)"
+        ],
+        "deterministic": [
+          "Lint"
+        ]
       }
     ]
   }
