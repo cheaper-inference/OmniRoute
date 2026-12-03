@@ -472,7 +472,7 @@
       }
     }
   ],
-  "contributorPending": ["ttoken"],
+  "contributorPending": ["jembatanai", "ttoken"],
   "factsByProvider": {
     "zylo-api": {
       "evidence": [

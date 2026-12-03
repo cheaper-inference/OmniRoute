@@ -1,3 +1,4 @@
+import { z } from "zod";
 import {
   getStaticProviderCatalogGroup,
   resolveProviderCatalogEntry,
@@ -23,6 +24,7 @@ import { getProviderServiceKinds, providerHasServiceKind } from "@/lib/providers
 import { providerLacksModelListing } from "@/lib/providers/modelListingCapability";
 import { compareTr, matchesAnyToken, matchesSearch } from "@/shared/utils/turkishText";
 import { fetchWithTimeout } from "@/shared/utils/fetchTimeout";
+import type { ProviderReferralLink } from "@/shared/validation/providerSchema";
 import {
   parseProviderDisplayModePreference,
   type ProviderDisplayMode,
@@ -31,6 +33,7 @@ import { getFeaturedProviderRank } from "./featuredProviders";
 
 export interface ProviderStatsSnapshot {
   total?: number;
+  allDisabled?: boolean;
   [key: string]: unknown;
 }
 
@@ -112,6 +115,13 @@ const PROVIDER_SERVICE_KIND_URL_VALUES = new Set([
   "embedding",
 ]);
 
+const providerConnectionStatusSchema = z.enum(["all", "active", "inactive", "no-connection"]);
+export type ProviderConnectionStatusFilter = z.infer<typeof providerConnectionStatusSchema>;
+
+export function parseProviderConnectionStatus(value: unknown): ProviderConnectionStatusFilter {
+  return providerConnectionStatusSchema.safeParse(value).data ?? "all";
+}
+
 export interface ProviderFilterUrlState {
   searchQuery?: string;
   modelSearchQuery?: string;
@@ -119,6 +129,7 @@ export interface ProviderFilterUrlState {
   category?: string | null;
   showFreeOnly?: boolean;
   mediaKind?: string | null;
+  connectionStatus?: ProviderConnectionStatusFilter;
 }
 
 /**
@@ -130,6 +141,7 @@ export interface ProviderFilterUrlState {
  *   ?mode=all|configured|compact  display mode (All / Configured / Compact)
  *   ?cat=<key>      active summary category (oauth, ide, free, no-auth, …)
  *   ?media=<key>    media/service-kind filter (image, video, music, …)
+ *   ?status=<key>   connection status (active, inactive, no-connection)
  *
  * "Free Tier" is encoded as `?cat=free` (showFreeOnly). Params carrying no
  * filter are removed so the URL stays canonical and shareable.
@@ -155,6 +167,7 @@ export function syncProviderFiltersToUrl(state: ProviderFilterUrlState): void {
   setOrRemove("mode", state.displayMode && state.displayMode !== "all" ? state.displayMode : null);
   setOrRemove("cat", state.showFreeOnly ? "free" : state.category || null);
   setOrRemove("media", state.mediaKind || null);
+  setOrRemove("status", state.connectionStatus === "all" ? null : state.connectionStatus);
 
   if (changed) {
     window.history.replaceState(window.history.state, "", url.toString());
@@ -189,6 +202,9 @@ export function readProviderFiltersFromUrl(params: URLSearchParams): ProviderFil
   if (media && PROVIDER_SERVICE_KIND_URL_VALUES.has(media)) {
     state.mediaKind = media;
   }
+
+  const connectionStatus = parseProviderConnectionStatus(params.get("status"));
+  if (connectionStatus !== "all") state.connectionStatus = connectionStatus;
 
   return state;
 }
@@ -500,6 +516,11 @@ function connectionSearchHaystacks(conn: ProviderSearchConnection): string[] {
   ];
 }
 
+function getProviderConnectionStatus(stats: ProviderStatsSnapshot): ProviderConnectionStatusFilter {
+  if (!stats?.total) return "no-connection";
+  return stats.allDisabled ? "inactive" : "active";
+}
+
 export function filterConfiguredProviderEntries<TProvider>(
   entries: ProviderEntry<TProvider>[],
   showConfiguredOnly: boolean,
@@ -508,9 +529,13 @@ export function filterConfiguredProviderEntries<TProvider>(
   modelSearchQuery?: string,
   serviceKindFilter?: string | null,
   liveModelsByProviderId?: LiveModelsByProviderId,
-  connections?: ProviderSearchConnection[]
+  connections?: ProviderSearchConnection[],
+  connectionStatus: ProviderConnectionStatusFilter = "all"
 ): ProviderEntry<TProvider>[] {
-  let filtered = entries;
+  let filtered =
+    connectionStatus === "all"
+      ? entries
+      : entries.filter((entry) => getProviderConnectionStatus(entry.stats) === connectionStatus);
 
   // #4240: category (serviceKind) filter — keep providers whose declared OR
   // registry-derived serviceKinds include the selected kind. Composes with the
@@ -612,41 +637,41 @@ export function buildCompactProviderEntries<TProvider>(
   return visibleEntries;
 }
 
-/**
- * Result of `resolveProviderHeaderLink` — decides whether the provider name
- * link on the detail page header (`ProviderPageHeader`) points at the
- * static catalog `website` or at a Radar referral link.
- */
-export interface ProviderHeaderLink {
-  /** Effective URL for the header link, or `undefined` for no link at all. */
-  website: string | undefined;
-  /** True when `website` came from a Radar default referral, not the static catalog. */
-  isReferralLink: boolean;
+interface ProviderHeaderRadarReferral {
+  kind: string;
+  isDefault: boolean;
+  disclosure: "referral" | "no-referral" | "legacy";
+  officialUrl?: string;
+  url: string;
+  termsUrl?: string;
 }
 
-/**
- * Pure decision function for the provider-name link (D28 — referral links).
- * Deliberately DB-free and Radar-module-free: it takes the already-resolved
- * referral URL (or `undefined`/`null` when none applies) as a plain string
- * so this file — and the providers dashboard that depends on it — never has
- * to import `@/lib/radar` (which pulls in `better-sqlite3`, Node-only) to
- * render. The caller (`ProviderDetailPageClient`) is the one place allowed
- * to fetch the referral, via the local `/api/radar/referrals` route — same
- * pattern the Radar dashboard page already uses for its own data.
- *
- * With `RADAR_ENABLED` off, or no cache, or no default referral for the
- * provider, `referralUrl` is `null`/`undefined` and this returns the exact
- * same `website` the catalog already provided — byte-identical to today's
- * behavior.
- */
-export function resolveProviderHeaderLink(
+interface ProviderHeaderLinks {
+  officialUrl: string | undefined;
+  referral: (Omit<ProviderReferralLink, "termsUrl"> & { termsUrl: string | null }) | null;
+}
+
+export function resolveProviderHeaderLinks(
   staticWebsite: string | null | undefined,
-  referralUrl: string | null | undefined
-): ProviderHeaderLink {
-  if (referralUrl) {
-    return { website: referralUrl, isReferralLink: true };
+  staticReferral: ProviderReferralLink | null | undefined,
+  radarReferral: ProviderHeaderRadarReferral | null
+): ProviderHeaderLinks {
+  if (
+    radarReferral?.kind === "fixo" &&
+    radarReferral.isDefault &&
+    radarReferral.disclosure === "referral" &&
+    radarReferral.officialUrl
+  ) {
+    return {
+      officialUrl: radarReferral.officialUrl,
+      referral: {
+        url: radarReferral.url,
+        userBenefitKey: null,
+        termsUrl: radarReferral.termsUrl ?? null,
+      },
+    };
   }
-  return { website: staticWebsite ?? undefined, isReferralLink: false };
+  return { officialUrl: staticWebsite ?? undefined, referral: staticReferral ?? null };
 }
 
 export function resolveDashboardProviderInfo(

@@ -10,7 +10,7 @@
  * unchanged.
  */
 
-import { saveRequestUsage } from "@/lib/usageDb";
+import { recordMissingUsageMetrics, saveRequestUsage } from "@/lib/usageDb";
 import { recordKeyQuotaUsage } from "@/domain/keyQuota";
 import { formatUsageLog } from "@/lib/usage/tokenAccounting";
 import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
@@ -105,7 +105,10 @@ export function recordNonStreamingUsageStats(
   usage: unknown,
   ctx: RecordNonStreamingUsageStatsContext
 ): void {
-  if (!usage || typeof usage !== "object") return;
+  if (!usage || typeof usage !== "object") {
+    recordMissingUsageMetrics(ctx, ctx.apiKeyInfo);
+    return;
+  }
 
   if (ctx.traceEnabled) logUsageTrace(usage, ctx.provider, ctx.connectionId);
   persistUsageRow(usage, ctx);

@@ -233,12 +233,16 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // two more (444 -> 446).
   // Replicate, Cerebrium, Hetzner and Grokified (#19206) add four distinct prefixes (+4: 446 -> 450).
   // Atlas Cloud reserves its id "atlascloud" and alias "ac" (450 -> 452).
-  // The five W04 providers have aliases matching their IDs (452 -> 457).
-  // TTOken registers id and alias "ttoken" (+1: 457 -> 458).
-  assert.equal(RESERVED_PREFIX_COUNT, 458);
+  // The five W04 providers have aliases matching their IDs (+5).
+  // TTOken registers id and alias "ttoken" (+1).
+  // JembatanAI registers its id and the alias "jai" (+2 distinct prefixes).
+  // Measured on the merged tree: RESERVED_PROVIDER_PREFIXES.size = 460.
+  assert.equal(RESERVED_PREFIX_COUNT, 460);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("atlascloud"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ac"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ttoken"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("jembatanai"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("jai"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("opencode-server"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ocs"), true);
   for (const id of ["replicate", "cerebrium", "hetzner", "grokified"]) {
