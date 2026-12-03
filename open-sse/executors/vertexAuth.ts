@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { SignJWT, importPKCS8 } from "jose";
 import { z } from "zod";
 import { opaqueTokenFingerprint } from "../utils/opaqueTokenFingerprint.ts";
+import { logger } from "../utils/logger.ts";
 import { runWithDirectFetchContext } from "../utils/proxyFetch.ts";
 
 interface ServiceAccount {
@@ -185,7 +186,41 @@ type FileCredential = z.infer<typeof fileCredentialSchema>;
 type VertexAdcOptions = {
   projectId?: string | null;
   providerSpecificData?: Record<string, unknown> | null;
+  /** Connection that borrows the server identity; only used for the one-time audit log. */
+  connectionId?: string | null;
 };
+
+const adcLog = logger("VERTEX_ADC");
+const loggedAdcConnections = new Set<string>();
+
+/** Projects ADC may target, from OMNIROUTE_VERTEX_ADC_PROJECTS (comma-separated); empty = any. */
+export function vertexAdcAllowedProjects(env: NodeJS.ProcessEnv = process.env): string[] {
+  return (env.OMNIROUTE_VERTEX_ADC_PROJECTS ?? "")
+    .split(",")
+    .map((project) => project.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+function assertAdcProjectAllowed(projectId: string): string {
+  const allowed = vertexAdcAllowedProjects();
+  if (allowed.length > 0 && !allowed.includes(projectId.toLowerCase())) {
+    throw new VertexAdcError(
+      `Vertex AI ADC is not allowed for project ${projectId}. Add it to OMNIROUTE_VERTEX_ADC_PROJECTS.`
+    );
+  }
+  return projectId;
+}
+
+/** One audit line per connection when it first borrows the server identity; never the token. */
+function logAdcUseOnce(connectionId: string | null | undefined, projectId: string): void {
+  const key = connectionId?.trim() || "(unsaved connection)";
+  if (loggedAdcConnections.has(key)) return;
+  loggedAdcConnections.add(key);
+  adcLog.info("Connection uses the server Application Default Credentials", {
+    connectionId: key,
+    projectId,
+  });
+}
 
 export class VertexAdcError extends Error {}
 
@@ -302,8 +337,11 @@ export async function resolveVertexAdcCredentials(options: VertexAdcOptions) {
   let projectId = configuredAdcProject(options);
   let accessToken: string;
   if (file) {
-    projectId = requiredAdcProject(
-      projectId || (file.type === "service_account" ? file.project_id : undefined)
+    // Refuse a non-listed project before asking Google for a token.
+    projectId = assertAdcProjectAllowed(
+      requiredAdcProject(
+        projectId || (file.type === "service_account" ? file.project_id : undefined)
+      )
     );
     try {
       accessToken = await fileAccessToken(file);
@@ -329,8 +367,10 @@ export async function resolveVertexAdcCredentials(options: VertexAdcOptions) {
       .then(asTrimmedString)
       .catch(() => undefined);
   }
+  const allowedProject = assertAdcProjectAllowed(requiredAdcProject(projectId));
+  logAdcUseOnce(options.connectionId, allowedProject);
   return {
-    projectId: requiredAdcProject(projectId),
+    projectId: allowedProject,
     region,
     accessToken,
     quotaProjectId: file?.type === "authorized_user" ? file.quota_project_id : undefined,

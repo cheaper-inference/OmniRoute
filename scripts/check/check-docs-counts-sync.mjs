@@ -1365,6 +1365,39 @@ function planFreeTokenEdits(content, totals) {
   return edits;
 }
 
+const isWordChar = (ch) => ch !== undefined && /\w/.test(ch);
+
+// The gated figure follows the formatter like the other free-token figures: once the catalog
+// rounds to another label, the plan rewrites the anchored figure. A "+"-prefixed figure also moves
+// every copy of itself on the same line, such as the summary cell of the row whose sentence
+// carries the anchor. A precision the formatter never prints was picked by hand and stays manual.
+function planGatedEdits(content, gatedTotal) {
+  if (!Number.isFinite(gatedTotal) || gatedTotal <= 0) return [];
+  const label = formatTokenHeadline(gatedTotal);
+  const byStart = new Map();
+  for (const claim of locateGatedClaims(content)) {
+    // The locator's span covers the digits. The unit follows them, and "~" may precede them.
+    const tilde = content[claim.start - 1] === "~";
+    const start = tilde ? claim.start - 1 : claim.start;
+    const literal = content.slice(start, claim.end + 1);
+    const to = tilde ? label : label.slice(1);
+    const printedByFormatter = formatTokenHeadline(claim.tokens).slice(tilde ? 0 : 1) === literal;
+    if (literal === to || !printedByFormatter) continue;
+    byStart.set(start, { start, end: start + literal.length, to });
+    if (!claim.text.startsWith("+")) continue;
+    const lineStart = content.lastIndexOf("\n", start) + 1;
+    const lineEnd = content.indexOf("\n", start);
+    const line = content.slice(lineStart, lineEnd === -1 ? content.length : lineEnd);
+    const prefix = claim.text.length - literal.length;
+    for (let at = line.indexOf(claim.text); at !== -1; at = line.indexOf(claim.text, at + 1)) {
+      if (isWordChar(line[at + claim.text.length])) continue;
+      const copy = lineStart + at + prefix;
+      byStart.set(copy, { start: copy, end: copy + literal.length, to });
+    }
+  }
+  return [...byStart.values()].sort((a, b) => a.start - b.start);
+}
+
 // The three documents that print the free-token figures. The README must state the real figure
 // and the gated one; the reference page must state the gated one; the guide carries no gated
 // line. Facts missing (pr mode builds with `code: {}`; the committed snapshot gains the
@@ -1402,7 +1435,10 @@ function freeTierHeadlineChecks(f) {
       validate,
       extract: (content) => [...locateFreeTokenClaims(content), ...locateGatedClaims(content)],
       plan: (content) => {
-        const edits = planFreeTokenEdits(content, totals);
+        const edits = [
+          ...planFreeTokenEdits(content, totals),
+          ...planGatedEdits(content, totals.g),
+        ];
         const v = validate(applyEdits(content, edits));
         return { edits, manual: v.ok ? [] : [v.detail] };
       },
