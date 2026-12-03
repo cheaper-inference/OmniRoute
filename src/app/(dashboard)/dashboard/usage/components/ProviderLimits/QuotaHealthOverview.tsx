@@ -86,7 +86,7 @@ function OverviewCapsules({
             // One card for every capsule: pointer rest or keyboard focus opens it (kit hook).
             {...card.getTriggerProps(capsuleValue(account.connection.id, account.poolId))}
             onClick={() => setSelected(expanded ? null : account.connection.id)}
-            className={`${CAPSULE_CLASS} cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary hover:brightness-110 ${visualKind === "empty" ? "border border-dashed border-text-muted" : ""}`}
+            className={`${CAPSULE_CLASS} cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus hover:brightness-110 ${visualKind === "empty" ? "border border-dashed border-text-muted" : ""}`}
             style={capsuleStyle(visualKind)}
           >
             <CapsuleWater kind={visualKind} fill={account.fill} partial={account.partial} />
