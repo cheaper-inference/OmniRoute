@@ -108,23 +108,28 @@ const airforcePaidIds = [
 ];
 
 export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
-  // https://api.airforce/pricing/ and https://api.airforce/models/ (2026-12-01).
+  // The Free key returned 402 paid_model_required for both advertised models on 2026-12-03.
   "api-airforce": {
-    ...daily(
-      24_000_000,
-      "requests",
-      "api-airforce",
-      ["kimi-k2.7-code", "mistral-large-4"],
-      "caution",
-      /1,000 free requests per day/,
-      { lastWave: "W03c" }
-    ),
+    live: [],
+    hasFree: false,
+    freeNote: /Free plan is still advertised.*402 paid_model_required.*Free key.*2026-12-03/,
+    absent: ["kimi-k2.7-code", "mistral-large-4"],
     discontinued: [...airforcePaidIds, "x-ai/grok-2-1212", "anthropic/claude-3.7-sonnet"],
     retired: airforcePaidIds.map((modelId) => ({
       modelId,
       lastListedMonthlyTokens: 24_000_000,
       reason: "paid-only",
     })),
+    contribution: {
+      real: 0,
+      firstMonth: 0,
+      gated: 0,
+      socialGated: 0,
+      boost: 0,
+      rowSumLive: 0,
+      publishedPools: 0,
+    },
+    lastWave: "W03c",
   },
   bluesminds: {
     live: [],

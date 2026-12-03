@@ -53,19 +53,20 @@ describe("#17028 SiliconFlow pay-as-you-go model protection", () => {
     // Recurring pools: 35 → 35. E2 changes signup credits and unmetered access only.
     // 530 → 573: E1c adds 14 BytePlus, nine OpenRouter and 20 xKiro identities.
     // Ungated recurring pools: 35 → 35. Nara's restored pool requires Telegram.
-    // 573 → 580: W03c adds seven identities and preserves the discontinued rows.
-    // 580 → 638: W04 adds 47 Septor, six Gizmo, three Kiosapi and two Plugsky identities.
-    // Ungated recurring pools: 35 → 38. Gizmo adds no independent numeric quota.
+    // 573 → 578: W03c adds one Cloudflare and four Navy identities.
+    // Ungated recurring pools: 35 → 34. Api.airforce now requires paid access; Navy requires Discord.
+    // 578 → 636: W04 adds 47 Septor, six Gizmo, three Kiosapi and two Plugsky identities.
+    // Ungated recurring pools: 34 → 37. Gizmo adds no independent numeric quota.
     // Pin identities as well as the total so unrelated replacement is visible.
     const identities = FREE_MODEL_BUDGETS.map((row) => `${row.provider}/${row.modelId}`).sort();
-    assert.equal(new Set(identities).size, 638);
+    assert.equal(new Set(identities).size, 636);
     assert.equal(
       createHash("sha256").update(identities.join("\n")).digest("hex"),
-      "924b3fc5bc3456d9ad0b55dfa2ca11fdf31e41eb105dcc6a400107d408ad5444"
+      "8d1268d68472c107c13470196c5e59c089d9fbe516e2e38e30a58dd412ef68f4"
     );
-    assert.equal(totals.modelCount, 638);
+    assert.equal(totals.modelCount, 636);
     // #19385 preserves UncloseAI's retired row for history and removes its live keyless pool.
-    assert.equal(totals.poolCount, 38);
+    assert.equal(totals.poolCount, 37);
     assert.equal(totals.uncappedProviders.includes("siliconflow"), false);
   });
 

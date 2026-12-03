@@ -711,9 +711,9 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     color: "#1E3A5F",
     textIcon: "AF",
     website: "https://api.airforce",
-    hasFree: true,
+    hasFree: false,
     freeNote:
-      "Kimi K2.7 Code and Mistral Large 4 share 1,000 free requests per day, at 1 request per minute (checked 2026-12-01).",
+      "The Free plan is still advertised. Both advertised free models returned HTTP 402 paid_model_required with a Free key (tested 2026-12-03).",
     apiHint:
       "Get your API key from https://panel.api.airforce — OpenAI-compatible endpoint at https://api.airforce/v1",
   },

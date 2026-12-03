@@ -20,7 +20,7 @@ test("W03c contributions keep Discord-gated tokens separate from public quotas",
   );
 });
 
-test("W03c free model IDs are routable and deprecated Workers AI IDs leave the registry", () => {
+test("W03c free and paid-only model IDs are routable and deprecated IDs leave the registry", () => {
   for (const id of WAVE) {
     const provider = REGISTRY[id];
     assert.ok(provider, id);
@@ -32,6 +32,14 @@ test("W03c free model IDs are routable and deprecated Workers AI IDs leave the r
       );
       assert.ok(isValidModel(provider.alias ?? id, modelId), `${id}/${modelId}`);
     }
+  }
+  const airforce = REGISTRY["api-airforce"];
+  for (const modelId of PROVIDER_EXPECTATIONS["api-airforce"].absent ?? []) {
+    assert.ok(
+      airforce.models.some((model) => model.id === modelId),
+      modelId
+    );
+    assert.ok(isValidModel(airforce.alias ?? airforce.id, modelId), modelId);
   }
   const cloudflare = REGISTRY["cloudflare-ai"];
   for (const modelId of PROVIDER_EXPECTATIONS["cloudflare-ai"].discontinued ?? []) {

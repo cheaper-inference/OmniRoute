@@ -20,7 +20,6 @@
 export type TosVerdict = "ok" | "caution" | "ambiguous" | "avoid" | "unknown";
 
 export const FREE_TIER_BUDGETS: Record<string, number> = {
-  "api-airforce": 24_000_000,
   groq: 24_000_000,
   "cloudflare-ai": 22_700_000,
   xkiro: 15_000_000,

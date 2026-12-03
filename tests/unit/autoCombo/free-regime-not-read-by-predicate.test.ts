@@ -96,6 +96,8 @@ test("no provider loses its free status without a recorded decision", () => {
     lost.sort(),
     [
       "ainative",
+      // On 2026-12-03, both advertised models returned 402 paid_model_required with a Free key.
+      "api-airforce",
       "arcee-ai",
       "bluesminds",
       // Current billing and API pricing (2026-11-27).
