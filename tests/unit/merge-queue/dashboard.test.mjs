@@ -39,6 +39,7 @@ const BASE = "release/v3.8.54";
 const NOW = "2026-11-13T10:42:00Z";
 const config = loadConfig();
 const live = { ...config, mode: "live" };
+const shadowConfig = { ...config, mode: "shadow" }; // pinned here, whatever the committed mode
 const pr = (n, title, author, labeledAt) => ({ n, head: sha(`h${n}`), title, author, labeledAt });
 const state = (patch = {}) => ({ ...initialState(BASE, "2026-11-13T10:00:00Z"), ...patch });
 
@@ -229,7 +230,7 @@ test("computeMetrics in shadow mode takes approval times from the labeled queue"
     base: BASE,
     state: shadow,
     queue: queue.map((q) => ({ ...q, title: "t", author: "a", eligible: true, reasons: [] })),
-    config,
+    config: shadowConfig,
     now: NOW,
     runUrl: null,
   });
@@ -244,7 +245,7 @@ test("renderDashboard snapshot: idle queue (shadow mode)", () => {
     base: BASE,
     state: state(),
     queue: [],
-    config,
+    config: shadowConfig,
     now: "2026-11-13T10:00:00Z",
     runUrl: null,
   });
@@ -255,7 +256,7 @@ test("renderDashboard snapshot: idle queue (shadow mode)", () => {
       "",
       "**Mode: shadow** — candidates are composed and tested, nothing lands (would-land only).",
       "",
-      "Landing `merge-ff` · batch window 6 (max 12) · label `omni-queue`",
+      "Landing `merge-ff` · batch window 6 (max 12), one less after a red root batch · label `omni-queue`",
       "",
       ...healthSection({ status: "idle", hour: "2026-11-13 10:00Z" }),
       "### In flight",
@@ -345,7 +346,7 @@ test("renderDashboard snapshot: candidate in flight (live mode, with links)", ()
       "",
       "**Mode: live** — green candidates land on the base.",
       "",
-      "Landing `merge-ff` · batch window 6 (max 12) · label `omni-queue`",
+      "Landing `merge-ff` · batch window 6 (max 12), one less after a red root batch · label `omni-queue`",
       "",
       ...healthSection({ status: "ok", hour: "2026-11-13 10:00Z" }),
       "### In flight",
@@ -412,15 +413,21 @@ test("the batch line shows batch window W (max M): the stored window, clamped; b
   assert.equal(config.batch.adaptive, true, "the shipped config adapts");
   assert.equal(
     line(config, state()),
-    "Landing `merge-ff` · batch window 6 (max 12) · label `omni-queue`"
+    "Landing `merge-ff` · batch window 6 (max 12), one less after a red root batch · label `omni-queue`"
   );
   assert.equal(
+    line(config, state({ batchWindow: 5 })),
+    "Landing `merge-ff` · batch window 5 (max 12), one less after a red root batch · label `omni-queue`"
+  );
+  assert.equal(config.batch.windowFloor, 4, "the shipped config has a floor");
+  assert.equal(
     line(config, state({ batchWindow: 3 })),
-    "Landing `merge-ff` · batch window 3 (max 12) · label `omni-queue`"
+    "Landing `merge-ff` · batch window 4 (max 12), one less after a red root batch · label `omni-queue`",
+    "a window stored below batch.windowFloor shows as the floor"
   );
   assert.equal(
     line(config, state({ batchWindow: 40 })),
-    "Landing `merge-ff` · batch window 12 (max 12) · label `omni-queue`",
+    "Landing `merge-ff` · batch window 12 (max 12), one less after a red root batch · label `omni-queue`",
     "a window above a lowered maxSize is clamped"
   );
   const fixed = { ...config, batch: { ...config.batch, adaptive: false } };
@@ -468,7 +475,7 @@ test("only the footer line and the hourly heartbeat line depend on the clock and
   assert.equal(stableBody(a), stableBody(sameHour), "within the hour only the footer moves");
   const later = renderDashboard({
     ...inFlightInput(),
-    now: "2026-11-13T13:07:00Z",
+    now: "2026-11-13T12:07:00Z",
     runUrl: "https://github.com/acme/widget/actions/runs/101",
   });
   assert.deepEqual(diffOf(a, later), [
@@ -921,7 +928,7 @@ const entry = (number, labeledAt, eligible = true) => ({
 });
 const pause = (reason, since = T0) => ({ reason, since, baseSha: null, detail: "x", issue: null });
 const errorAt = (minutes) => ({ at: at(minutes), type: "error", detail: `boom ${minutes}` });
-/** assessHealth `minutes` after T0 (the shipped config: checksTimeoutMinutes 240, maxWait 10). */
+/** assessHealth `minutes` after T0 (the shipped config: checksTimeoutMinutes 120, maxWait 10). */
 const health = (st, { queue = [], minutes, cfg = config } = {}) =>
   assessHealth({ state: st, queue, config: cfg, now: at(minutes) });
 
@@ -977,26 +984,26 @@ test("G6 (M4): a pause with reason error or tree-divergence is a stall from the 
 test("assessHealth: in flight for checksTimeoutMinutes + 60 minutes is not stalled, 1 more is", () => {
   assert.equal(STALL_INFLIGHT_GRACE_MINUTES, 60);
   const limit = config.checksTimeoutMinutes + STALL_INFLIGHT_GRACE_MINUTES;
-  assert.equal(limit, 300);
+  assert.equal(limit, 180);
   const st = state({ inFlight: inFlight() });
   assert.deepEqual(health(st, { minutes: limit }), { status: "ok", since: null, reasons: [] });
   assert.deepEqual(health(st, { minutes: limit + 1 }), {
     status: "stalled",
     since: T0,
     reasons: [
-      "batch `b7` in flight since 2026-11-13 08:00Z, for more than 300 min " +
+      "batch `b7` in flight since 2026-11-13 08:00Z, for more than 180 min " +
         "(checksTimeoutMinutes + 60)",
     ],
   });
   // A candidate waiting for the re-run of its failed jobs is in flight like any other.
-  const rerun = state({ inFlight: inFlight({ rerun: { at: at(250) } }) });
+  const rerun = state({ inFlight: inFlight({ rerun: { at: at(150) } }) });
   assert.equal(health(rerun, { minutes: limit }).status, "ok");
   const check = state({
     inFlight: inFlight({ kind: "base-check", batchId: "basecheck-0123456789ab" }),
   });
   assert.deepEqual(health(check, { minutes: limit + 1 }).reasons, [
     "base check `basecheck-0123456789ab` in flight since 2026-11-13 08:00Z, for more than " +
-      "300 min (checksTimeoutMinutes + 60)",
+      "180 min (checksTimeoutMinutes + 60)",
   ]);
   const slow = { ...config, checksTimeoutMinutes: 30 };
   assert.equal(health(st, { minutes: 90, cfg: slow }).status, "ok");
@@ -1092,7 +1099,7 @@ test("assessHealth: a batch held by a release freeze is waiting, and exempt from
     since: at(600),
     reasons: [
       "batch `b7` in flight since 2026-11-13 08:00Z, held by a release freeze until " +
-        "2026-11-13 18:00Z, then for more than 300 min (checksTimeoutMinutes + 60)",
+        "2026-11-13 18:00Z, then for more than 180 min (checksTimeoutMinutes + 60)",
     ],
   });
   // A hold that ended before the batch started (a copied record) does not move the clock back.
@@ -1171,11 +1178,11 @@ test("assessHealth: idle versus waiting, and what waits without being stalled", 
 });
 
 test("assessHealth: since is the oldest stall condition, stable across ticks", () => {
-  const st = state({ paused: pause("infra", at(60)), inFlight: inFlight() });
-  const pausedOnly = health(st, { minutes: 200 });
-  assert.equal(pausedOnly.since, at(60));
+  const st = state({ paused: pause("infra", at(30)), inFlight: inFlight() });
+  const pausedOnly = health(st, { minutes: 170 });
+  assert.equal(pausedOnly.since, at(30));
   assert.equal(pausedOnly.reasons.length, 1);
-  const both = health(st, { minutes: 301 });
+  const both = health(st, { minutes: 181 });
   assert.equal(both.since, T0, "the in-flight candidate started before the pause");
   assert.deepEqual(
     both.reasons.map((r) => r.split(" ")[0]),
@@ -1244,4 +1251,20 @@ test("stalledComment mentions the approvers and lists the reasons of the episode
   assert.ok(!body.includes("not a login"), "only valid logins are mentioned");
   assert.ok(body.includes("\n- first `reason`\n- second reason\n"), body);
   assert.match(body, /once per episode/);
+});
+
+test("the dashboard shows the automatic pause probe and next check", () => {
+  const input = inFlightInput();
+  input.state.paused = {
+    reason: "error",
+    since: NOW,
+    baseSha: null,
+    detail: "landing credential rejected",
+    issue: null,
+    auto: { probe: "land-credential", attempts: 1, nextProbeAt: "2026-11-13T10:52:00Z" },
+  };
+  const body = renderDashboard(input);
+  assert.match(body, /auto-resumes: .*land-credential.*; next check 2026-11-13 10:52Z/);
+  assert.match(body, /npm run queue -- resume/);
+  assert.doesNotMatch(body, /does not lift by itself/);
 });

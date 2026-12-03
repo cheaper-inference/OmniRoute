@@ -138,8 +138,9 @@ export const APIKEY_PROVIDERS_FRONTIER = {
     color: "#FF7000",
     textIcon: "MI",
     website: "https://mistral.ai",
-    hasFree: true,
-    freeNote: "Free Experiment tier: rate-limited access to all models, no credit card required",
+    hasFree: false,
+    freeNote:
+      "The free plan no longer includes API access; API keys need billing enabled (checked 2026-11-23).",
     serviceKinds: ["llm", "imageToText"],
   },
   perplexity: {
@@ -226,7 +227,9 @@ export const APIKEY_PROVIDERS_FRONTIER = {
     textIcon: "AI21",
     website: "https://www.ai21.com",
     hasFree: true,
-    freeNote: "$10 trial credits on signup (valid 3 months), no credit card required",
+    freeNote:
+      "Eligible new AI21 Studio accounts get $10 in trial credits for 7 days with no credit card. Review the AI21 model terms before routing trial traffic.",
+    apiHint: "Get an AI21 Studio API key. The $10 trial lasts 7 days and requires no credit card.",
   },
   venice: {
     id: "venice",
@@ -293,8 +296,8 @@ export const APIKEY_PROVIDERS_FRONTIER = {
     color: "#8B5CF6",
     textIcon: "AR",
     website: "https://arcee.ai",
-    hasFree: true,
-    freeNote: "Free Trinity Large Thinking model (262K context). No credit card required.",
+    hasFree: false,
+    freeNote: "Paid pricing only; no free model or trial is published (checked 2026-11-23).",
     passthroughModels: true,
     authHint: "Get API key at arcee.ai",
   },

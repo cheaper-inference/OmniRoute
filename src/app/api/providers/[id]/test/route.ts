@@ -36,6 +36,7 @@ import { testCodexAppServerConnection, makeDiagnosis } from "./codexAppServerHea
 import { persistConnectionTestHealth } from "./connectionTestHealth";
 import { lockModelIfPerModelQuota } from "@omniroute/open-sse/services/accountFallback.ts";
 import { clearTestedBreakers } from "@/lib/resilience/clearTestedBreakers";
+import { isCredentialProbeInconclusive } from "@/lib/credentialHealth/probePolicy";
 import { shouldClearErrorStateOnValidProbe } from "@/lib/usage/providerLimits";
 import { isConnectionUnavailableToAuxiliaryActivity } from "@/lib/exclusiveLeaseIsolation";
 import * as apiKeyTestResult from "./apiKeyTestResult";
@@ -944,6 +945,7 @@ async function testApiKeyConnection(connection: any, allowLocalSpawn = true) {
       allowLocalSpawn,
       credentials: {
         accessToken: connection.accessToken,
+        projectId: connection.projectId,
         refreshToken: connection.refreshToken,
         expiresAt: connection.expiresAt,
       },
@@ -1144,14 +1146,12 @@ export async function testSingleConnection(
   });
   // Once persisted, same gate as the error state: a valid probe also closes a DEGRADED breaker.
   if (clearErrorState) clearTestedBreakers(provider, connectionId);
-  // A passing probe means Google lifted the "verify your account" challenge: drop the stored
-  // link so the Verify button and the pending-verification filter clear without waiting for
-  // the next successful chat request.
-  if (result.valid) {
+  // Clear the verification link and routing pause once a conclusive probe passes.
+  if (result.valid && !isCredentialProbeInconclusive(result)) {
     await clearAntigravityVerificationUrl(
       provider,
       connectionId,
-      latest.providerSpecificData
+      connection.providerSpecificData
     ).catch(() => {
       console.warn("[ConnectionTest] Could not clear the antigravity verification link");
     });

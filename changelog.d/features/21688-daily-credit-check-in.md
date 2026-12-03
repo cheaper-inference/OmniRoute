@@ -1,0 +1,1 @@
+- **feat(checkin):** CodeBuddy CN and Qoder accounts can opt in to a daily credit check-in. (thanks @Y1X1n)
