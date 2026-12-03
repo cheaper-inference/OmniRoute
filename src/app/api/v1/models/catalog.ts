@@ -58,6 +58,7 @@ import {
   getCachedRawProviderConnections,
   getCachedProviderNodes,
 } from "@/lib/db/readCache";
+import { withEnvApiKeyCatalogConnections } from "@/lib/providers/envApiKey";
 import { getCompatibleFallbackModels } from "@/lib/providers/managedAvailableModels";
 import {
   isDiscoveryImportedCustomSource,
@@ -519,6 +520,7 @@ async function buildUnifiedModelsResponseCore(
       // If database not available, show no provider models (safe default)
       console.log("[catalog] Could not fetch providers:", e);
     }
+    connections = withEnvApiKeyCatalogConnections(connections);
 
     // Get provider nodes (for compatible providers with custom prefixes)
     let providerNodes = [];
