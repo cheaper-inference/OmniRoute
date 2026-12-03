@@ -1,0 +1,1 @@
+- **ci:** Changes to the derived-refresh autoland guards now require the merge queue's `protected-approved` label.

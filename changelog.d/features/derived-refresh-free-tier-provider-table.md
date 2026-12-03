@@ -1,0 +1,1 @@
+- **feat(docs):** The derived refresh generates the per-provider free-tier table and updates the audit date in the README budget image's alt text.

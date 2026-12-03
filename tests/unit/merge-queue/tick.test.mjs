@@ -4549,13 +4549,15 @@ test("culprit comment: check names from the PR's workflows cannot mention or aut
   h.world.culprits.add(1);
   const f = await startBatch(h, [1]);
   h.runCi(f.candidateSha);
+  const run = h.gh.workflowRuns.at(-1); // the push run whose job the failing check run is
   const failing = h.gh.checkRuns.get(f.candidateSha).find((r) => r.conclusion === "failure");
   failing.name = "pwn @acme/owners see https://evil.test `x`";
   await h.tick();
   const [comment] = commentsWithKey(h, 1, `culprit:${head12(f.prs[0].head)}`);
   assert.ok(
     comment.body.includes(
-      "[`pwn @acme/owners see https://evil.test 'x'`](https://github.com/acme/widgets/actions/runs/1/job/"
+      "[`pwn @acme/owners see https://evil.test 'x'`](https://github.com/acme/widgets/actions/runs/" +
+        `${run.id}/job/${failing.id})`
     ),
     comment.body
   );
@@ -5246,6 +5248,8 @@ test("main: the client counts only the App's own comment markers (botLogin)", as
   t.mock.method(console, "log", () => {});
   t.mock.method(console, "error", () => {});
   fake.addPull({ number: 7, labels: ["omni-queue"], base: { ref: "release/v3.8.54" } });
+  // The base branch exists: the snapshot reads its tip (protectedSurfaceFromBase, shipped on).
+  fake.refs.set("heads/release/v3.8.54", fakeSha("tip-3.8.54"));
   fake.timeline.set(7, [
     {
       id: 1,

@@ -19,6 +19,7 @@
 // waiting or stalled — with stable reason lines (absolute times, never a relative age). The tick
 // raises one queue-stalled event and one comment (stalledComment) per stalled episode.
 
+import { decideRound } from "./bisect.mjs";
 import {
   DASHBOARD_LABEL,
   QUEUE_LANES,
@@ -49,6 +50,17 @@ import { currentBatchWindow } from "./eligibility.mjs";
 
 export const RECENT_EVENTS = 20;
 export const MAX_BODY_CHARS = 60_000;
+/** Queue section of a dashboard written by main()'s failure path (queue null). */
+export const QUEUE_NOT_READ_TEXT =
+  "_The labeled PRs were not read: a tick that failed wrote this dashboard. The next tick that " +
+  "completes lists them._";
+/**
+ * Queue section of a tick that read only the PRs in flight (renderDashboard queueKept), when no
+ * dashboard issue holds a queue table to keep (upsertDashboard keepQueue).
+ */
+export const QUEUE_KEPT_TEXT =
+  "_Not read by this tick (a candidate is in flight): the next tick that composes a batch lists " +
+  "the labeled PRs._";
 /** The only line of the body that changes with the clock / run; ignored by upsertDashboard. */
 export const VOLATILE_LINE_RE = /^<sub>Last change: [^\n]*<\/sub>$/gm;
 const SERVER_URL = "https://github.com";
@@ -126,17 +138,148 @@ function median(sorted) {
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
+/**
+ * The candidate the dashboard and the health check read as in flight: state.inFlight, or, while
+ * a parallel bisection round runs (state.round), the round as one candidate (its smallest prefix,
+ * holding the round's whole segment and started when the round started).
+ * @param {QueueState|null} state
+ */
+export function flightOf(state) {
+  if (state?.inFlight) return state.inFlight;
+  const round = state?.round;
+  const first = round?.probes?.[0];
+  if (!first) return null;
+  return {
+    batchId: first.batchId,
+    kind: "batch",
+    candidateRef: first.candidateRef,
+    candidateSha: first.candidateSha,
+    baseSha: first.baseSha,
+    treeSha: first.treeSha ?? null,
+    prs: round.segment,
+    stage: "testing",
+    startedAt: round.startedAt,
+    attempts: 0,
+    bisect: round.bisect ?? null,
+  };
+}
+
+const PROBE_STATUSES = Object.freeze(["testing", "green", "red"]);
+
+/**
+ * What a parallel round (state.round), a chain of stacked candidates (state.stack) and the
+ * candidates abandoned but not cancelled yet (state.abandoned) look like to `status` and the
+ * dashboard. Read-only: nothing here changes what the tick does.
+ *  - round: null without one; otherwise its red batch of origin (the batch-started and
+ *    checks-red events of round.rootBatchId, when the history still holds them), each prefix
+ *    (status "abandoned" when state.abandoned names its candidate ref) and the decision
+ *    bisect.decideRound reads from the verdicts so far ({decided: false, waiting}: the prefixes
+ *    the decision still waits for, smallest first);
+ *  - stack: the links above state.inFlight, in order (position 1 = the link right above it);
+ *  - abandoned: state.abandoned as stored.
+ * @param {QueueState|null} state
+ */
+export function parallelView(state) {
+  const gone = new Set((state?.abandoned ?? []).map((a) => a?.candidateRef).filter(Boolean));
+  const statusOf = (c) => {
+    if (gone.has(c?.candidateRef)) return "abandoned";
+    return PROBE_STATUSES.includes(c?.status) ? c.status : "testing";
+  };
+  const history = Array.isArray(state?.history) ? state.history : [];
+  const round = state?.round;
+  let view = null;
+  if (round && Array.isArray(round.probes)) {
+    const rootId = round.rootBatchId;
+    const started = history.findLast((e) => e?.type === "batch-started" && e.batchId === rootId);
+    const red = history.findLast((e) => e?.type === "checks-red" && e.batchId === rootId);
+    const of = Array.isArray(round.segment) ? round.segment.length : 0;
+    const probes = [...round.probes]
+      .sort((a, b) => (Number(a?.size) || 0) - (Number(b?.size) || 0))
+      .map((p) => ({
+        batchId: p.batchId,
+        size: Number(p.size) || 0,
+        of,
+        prs: Array.isArray(p.prs) ? p.prs : [],
+        candidateRef: p.candidateRef,
+        candidateSha: p.candidateSha,
+        baseSha: p.baseSha,
+        startedAt: p.startedAt,
+        status: statusOf(p),
+      }));
+    // An abandoned prefix gives no verdict: decideRound would read it as green.
+    const verdicts = probes
+      .filter((p) => p.status !== "abandoned")
+      .map((p) => ({ size: p.size, status: p.status }));
+    const decided = decideRound(verdicts, of);
+    const firstRed = probes.find((p) => p.status === "red")?.size ?? Number.POSITIVE_INFINITY;
+    const decision = decided.decided
+      ? decided
+      : {
+          decided: false,
+          waiting: probes
+            .filter((p) => p.status === "testing" && p.size < firstRed)
+            .map((p) => p.batchId),
+        };
+    view = {
+      rootBatchId: rootId,
+      root: {
+        batchId: rootId,
+        prs: Array.isArray(started?.prs) ? started.prs : null,
+        candidateSha: red?.sha ?? started?.sha ?? null,
+        redAt: red?.at ?? null,
+        failed: (Array.isArray(red?.failedChecks) ? red.failedChecks : [])
+          .map((c) => c?.name)
+          .filter((name) => typeof name === "string" && name),
+      },
+      segment: Array.isArray(round.segment) ? round.segment : [],
+      bisect: round.bisect ?? null,
+      startedAt: round.startedAt,
+      probes,
+      decision,
+    };
+  }
+  const stack = (Array.isArray(state?.stack) ? state.stack : []).map((l, i) => ({
+    position: i + 1,
+    batchId: l.batchId,
+    prs: Array.isArray(l.prs) ? l.prs : [],
+    candidateRef: l.candidateRef,
+    candidateSha: l.candidateSha,
+    baseSha: l.baseSha,
+    startedAt: l.startedAt,
+    lane: l.lane ?? null,
+    status: statusOf(l),
+  }));
+  const abandoned = Array.isArray(state?.abandoned) ? state.abandoned : [];
+  return { round: view, stack, abandoned };
+}
+
+/**
+ * One line for the decision of round view `r` (parallelView): pending (and the prefixes it waits
+ * for), or the green prefix that lands first and the range that holds the culprit.
+ */
+export function roundDecisionText(r) {
+  const d = r.decision;
+  if (!d.decided) {
+    const waiting = d.waiting.length ? d.waiting.join(", ") : "the next tick";
+    return `pending, waiting for ${waiting}`;
+  }
+  const lands = d.green > 0 ? `prefix ${d.green} green, lands first` : "no prefix green";
+  const range = d.red - d.green === 1 ? `PR ${d.red}` : `PRs ${d.green + 1}-${d.red}`;
+  return `${lands}; the culprit is within ${range} of ${r.segment.length}`;
+}
+
 /** PR number → labeledAt known from the in-flight candidate (and its bisection / parked red). */
 function knownApprovals(state) {
   const map = new Map();
   const add = (prs) => {
     for (const pr of prs ?? []) if (pr?.labeledAt) map.set(pr.n, pr.labeledAt);
   };
-  const f = state?.inFlight;
+  const f = flightOf(state);
   if (f) {
     add(f.prs);
     for (const seg of f.bisect?.segments ?? []) add(seg);
     add(f.pendingRed?.prs);
+    for (const link of state?.stack ?? []) add(link.prs);
     for (const seg of f.pendingRed?.bisect?.segments ?? []) add(seg);
   }
   return map;
@@ -419,7 +562,7 @@ function healthVerdict({ state, queue, config, now }) {
     }
   }
 
-  const f = state?.inFlight ?? null;
+  const f = flightOf(state);
   const hold = f?.freezeHold ?? null;
   const held = Boolean(hold) && hold.endedAt === undefined;
   const heldText = held
@@ -756,6 +899,95 @@ function renderInFlight(f, link, history) {
   return lines;
 }
 
+const ROUND_HEADER = [
+  "| Prefix | Batch | PRs | Candidate | Status |",
+  "| --- | --- | --- | --- | --- |",
+];
+
+/** In-flight lines of parallel round view `r` (parallelView): its red batch, prefixes, decision. */
+function renderRound(r, link, history) {
+  const root = r.root;
+  const failed = root.failed.length
+    ? `, failed: ${root.failed.map((name) => escapeMarkdown(name, 80)).join(", ")}`
+    : "";
+  const redAt = root.redAt ? `, red at ${formatTime(root.redAt)}` : "";
+  const rootPrs = root.prs ? ` (${root.prs.length} PRs)` : "";
+  const lines = [
+    `- **Parallel round** of red batch ${code(r.rootBatchId)} — ${r.probes.length} prefix(es) ` +
+      `of ${r.segment.length} PRs tested at once, started ${formatTime(r.startedAt)}`,
+  ];
+  if (root.candidateSha) {
+    lines.push(
+      `- Red batch ${code(root.batchId)}${rootPrs}: candidate ${link.commit(root.candidateSha)}` +
+        `${link.checks(root.candidateSha)}${redAt}${failed}`
+    );
+  }
+  lines.push(
+    `- Set narrowed (${r.segment.length}): ${prList(r.segment, link)}`,
+    "",
+    ...ROUND_HEADER
+  );
+  for (const p of r.probes) {
+    const prs = p.prs.map((pr) => link.pr(pr.n)).join(", ") || "—";
+    lines.push(
+      `| ${p.size} of ${p.of} | ${code(p.batchId)} | ${prs} | ` +
+        `${link.commit(p.candidateSha)}${link.checks(p.candidateSha)} | ${code(p.status)} |`
+    );
+  }
+  lines.push("", `- Decision: ${roundDecisionText(r)}`);
+  const b = r.bisect;
+  if (b?.culprits?.length) {
+    lines.push(`- Culprits: ${b.culprits.map((pr) => link.pr(pr.n)).join(", ")}`);
+  }
+  if (b?.landed?.length)
+    lines.push(`- Landed so far: ${b.landed.map((n) => link.pr(n)).join(", ")}`);
+  const suspects = suspectsLine(b, history, link);
+  if (suspects) lines.push(suspects);
+  return lines;
+}
+
+/** Lines of the chain above the candidate in flight (parallelView stack), none without one. */
+function renderStack(stack, link) {
+  if (!stack.length) return [];
+  const lines = ["", `**Stacked above** — ${stack.length} link(s), each composed on the one below`];
+  for (const l of stack) {
+    const lane = l.lane === "hotfix" ? `lane ${code(l.lane)}, ` : "";
+    lines.push(
+      `${l.position}. Batch ${code(l.batchId)} — ${lane}${code(l.status)}, candidate ` +
+        `${link.commit(l.candidateSha)}${link.checks(l.candidateSha)} on ` +
+        `${link.commit(l.baseSha)}: ${prList(l.prs, link)}`
+    );
+  }
+  return lines;
+}
+
+/** Lines of the candidates abandoned whose runs a later tick cancels, none without one. */
+function renderAbandoned(abandoned, link) {
+  if (!abandoned.length) return [];
+  return [
+    "",
+    `**Abandoned**, runs cancelled by a later tick (${abandoned.length}):`,
+    ...abandoned.map(
+      (a) => `- ${code(a.batchId)} ${link.commit(a.candidateSha)}: ${escapeMarkdown(a.why, 120)}`
+    ),
+  ];
+}
+
+/**
+ * The In flight section: the candidate in flight (renderInFlight), or the parallel round when one
+ * runs instead, then the chain above it and the abandoned candidates. Without a round, a chain or
+ * an abandoned candidate, exactly renderInFlight(flightOf(state)).
+ */
+function renderInFlightSection(state, link) {
+  const view = parallelView(state);
+  const history = state?.history;
+  const main =
+    !state?.inFlight && view.round
+      ? renderRound(view.round, link, history)
+      : renderInFlight(flightOf(state), link, history);
+  return [...main, ...renderStack(view.stack, link), ...renderAbandoned(view.abandoned, link)];
+}
+
 /** Eligible first (FIFO by approval), then ineligible by PR number. */
 export function orderQueue(queue) {
   const t = (e) => {
@@ -905,6 +1137,10 @@ export function renderDashboard(input) {
   const link = links(repository);
   const shadow = config?.mode !== "live";
   const queueRead = queue !== null;
+  // A tick that completed without reading the labeled PRs (tick leanSnapshot): upsertDashboard
+  // puts the queue table of the current body back in place of QUEUE_KEPT_TEXT.
+  const queueKept = !queueRead && input.queueKept === true;
+  const unreadText = queueKept ? QUEUE_KEPT_TEXT : QUEUE_NOT_READ_TEXT;
   const entries = queue ?? [];
   const eligible = entries.filter((e) => e.eligible).length;
   const queueRows = renderQueueRows(entries, link);
@@ -912,7 +1148,11 @@ export function renderDashboard(input) {
   const metrics = renderMetrics(computeMetrics(state, now, { queue: entries }), shadow);
   // Rendered with the queue = by a tick that reached its end (the heartbeat line); without it,
   // by main()'s failure path.
-  const health = renderHealth(assessHealthDetail({ state, queue, config, now }), now, queueRead);
+  const health = renderHealth(
+    assessHealthDetail({ state, queue, config, now }),
+    now,
+    queueRead || queueKept
+  );
 
   const table = (header, rows, shown, empty, noun) => {
     if (!rows.length) return [empty];
@@ -938,7 +1178,7 @@ export function renderDashboard(input) {
     if (withdrawals) out.push(withdrawals, "");
     const stopped = stoppedRepairLines(state, config);
     if (stopped.length) out.push(...stopped, "");
-    out.push("### In flight", "", ...renderInFlight(state?.inFlight, link, state?.history), "");
+    out.push("### In flight", "", ...renderInFlightSection(state, link), "");
     out.push(
       ...(queueRead
         ? [
@@ -946,12 +1186,7 @@ export function renderDashboard(input) {
             "",
             ...table(QUEUE_HEADER, queueRows, nQueue, "_No PR carries the queue label._", "PR(s)"),
           ]
-        : [
-            "### Queue",
-            "",
-            "_The labeled PRs were not read: a tick that failed wrote this dashboard. The next " +
-              "tick that completes lists them._",
-          ]),
+        : ["### Queue", "", unreadText]),
       ""
     );
     out.push(
@@ -987,6 +1222,34 @@ export function renderDashboard(input) {
     body = `${body.slice(0, MAX_BODY_CHARS - 40)}\n\n_… dashboard truncated._\n`;
   }
   return body;
+}
+
+/**
+ * The `### Queue` section of `body` replaced by the one of `previous` (the current issue body),
+ * for a tick that did not read the labeled PRs (renderDashboard queueKept). `body` as it is when
+ * either has no such section, or when the result would not fit in MAX_BODY_CHARS.
+ * @param {string} body @param {string|null|undefined} previous
+ */
+export function keepQueueSection(body, previous) {
+  const next = String(body ?? "").split("\n");
+  const old = String(previous ?? "")
+    .replace(/\r\n/g, "\n")
+    .split("\n");
+  const bounds = (lines) => {
+    const start = lines.findIndex((line) => line.startsWith("### Queue"));
+    if (start < 0) return null;
+    const length = lines.slice(start + 1).findIndex((line) => line.startsWith("### "));
+    return length < 0 ? null : { start, end: start + 1 + length };
+  };
+  const into = bounds(next);
+  const from = bounds(old);
+  if (!into || !from) return body;
+  const merged = [
+    ...next.slice(0, into.start),
+    ...old.slice(from.start, from.end),
+    ...next.slice(into.end),
+  ].join("\n");
+  return merged.length > MAX_BODY_CHARS ? body : merged;
 }
 
 /** The body without its volatile footer line (what upsertDashboard compares). */
@@ -1040,9 +1303,11 @@ export async function createDashboard({ gh, base, body }) {
  * @returns {Promise<number>}
  */
 export async function upsertDashboard(input) {
-  const { gh, base, body } = input;
+  const { gh, base, keepQueue = false } = input;
   const match = await openDashboard(gh, base);
-  if (!match) return createDashboard({ gh, base, body });
+  if (!match) return createDashboard({ gh, base, body: input.body });
+  // keepQueue: the tick did not read the labeled PRs; the table they last gave stays.
+  const body = keepQueue ? keepQueueSection(input.body, match.body) : input.body;
   if (stableBody(match.body) !== stableBody(body)) {
     await gh.updateIssue(match.number, { body });
   }

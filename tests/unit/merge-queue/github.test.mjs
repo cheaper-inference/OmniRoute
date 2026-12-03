@@ -15,6 +15,7 @@ import {
   normalizeWorkflowJob,
   parseLinkHeader,
   retryDelayMs,
+  trimTrailingSlashes,
 } from "../../../scripts/merge-queue/github.mjs";
 import { sha, startFakeGitHub } from "./helpers/fake-github.mjs";
 
@@ -1621,4 +1622,71 @@ test("getFileContent and listTreeFiles refuse a path that would leave the reposi
   }
   await assert.rejects(gh.listTreeFiles("../orgs/app", sha("c")), /outside the repository/);
   assert.equal(fake.requests.length, before, "no request was made");
+});
+
+test("trimTrailingSlashes: drops every trailing slash and nothing else", () => {
+  assert.equal(trimTrailingSlashes("https://api.github.com///"), "https://api.github.com");
+  assert.equal(trimTrailingSlashes("/api/v3//"), "/api/v3");
+  assert.equal(trimTrailingSlashes("https://api.github.com"), "https://api.github.com");
+  assert.equal(trimTrailingSlashes("/a//b/"), "/a//b");
+  assert.equal(trimTrailingSlashes("///"), "");
+  assert.equal(trimTrailingSlashes(""), "");
+  const long = `${"/".repeat(50_000)}x`;
+  assert.equal(trimTrailingSlashes(long), long, "a run of slashes before the end stays");
+});
+
+test("createGitHubClient: an apiUrl with trailing slashes sends requests without them", async (t) => {
+  const fake = await startFakeGitHub({ token: TOKEN, actor: "omni-queue[bot]" });
+  t.after(() => fake.close());
+  const urls = [];
+  const gh = createGitHubClient({
+    token: TOKEN,
+    repository: fake.repository,
+    apiUrl: `${fake.url}///`,
+    sleep: async () => {},
+    fetchImpl: async (url, init) => {
+      urls.push(String(url));
+      return fetch(url, init);
+    },
+  });
+  assert.equal(await gh.getAuthenticatedLogin(), "omni-queue[bot]");
+  assert.deepEqual(urls, [`${fake.url}/user`]);
+});
+
+test("getWorkflowRun reads one run by id (GET /actions/runs/{id}): the current record, null when GitHub has none", async (t) => {
+  const { fake, gh } = await setup(t);
+  const run = fake.addWorkflowRun({
+    headSha: sha("cand"),
+    headBranch: "omni-queue/x",
+    event: "push",
+    checkSuiteId: 4242,
+    status: "in_progress",
+  });
+  const from = fake.requests.length;
+  assert.deepEqual(await gh.getWorkflowRun(run.id), {
+    id: run.id,
+    name: "CI",
+    status: "in_progress",
+    conclusion: null,
+    htmlUrl: run.html_url,
+    headSha: sha("cand"),
+    headBranch: "omni-queue/x",
+    event: "push",
+    workflowId: null,
+    checkSuiteId: 4242,
+    runAttempt: 1,
+  });
+  assert.deepEqual(
+    fake.requests.slice(from).map((r) => `${r.method} ${r.path}`),
+    [`GET /actions/runs/${run.id}`],
+    "one request, no filter: the run itself, not the filtered listing's index"
+  );
+  Object.assign(run, { status: "completed", conclusion: "success" });
+  assert.equal((await gh.getWorkflowRun(run.id)).conclusion, "success");
+  assert.equal(await gh.getWorkflowRun(987654), null, "404: no such run");
+  const before = fake.requests.length;
+  for (const bad of [0, -1, 1.5, "12", null, undefined, Number.MAX_SAFE_INTEGER + 1]) {
+    await assert.rejects(gh.getWorkflowRun(bad), /getWorkflowRun: invalid workflow run id/);
+  }
+  assert.equal(fake.requests.length, before, "a refused id never reaches the API");
 });
