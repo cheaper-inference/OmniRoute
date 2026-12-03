@@ -303,13 +303,23 @@ test("option on, a round prefix red on a confirmed unit shard is a proof too: #2
     assert.deepEqual(merged(h), [1, 3, 4, 5, 6]);
   }
   assert.ok(composed(runs.false.h).includes("2"), "off: #2 ran alone");
-  // off: the verdict is read for the root candidate only (M11), never at a round prefix
+  // off: the verdict is read for the root candidate (M11) and, at the probes, only for the red
+  // prefix b2 (#1, #2): a round prefix red only on confirmedRetryChecks reads it to choose between
+  // deciding at once (confirmed) and re-running its failed jobs first (flakyReruns). It proves
+  // nothing there: #2 still runs alone (below), no elimination.
   const root = rootJobs(runs.false.h);
   assert.ok(verdictReads(runs.false.h).length > 0, "the root candidate's verdict was read");
+  const b2 = new Set(
+    runs.false.h.world.pushes
+      .filter(({ sha }) => runs.false.h.world.compositions.get(sha).prs.join(",") === "1,2")
+      .flatMap(({ sha }) => (runs.false.h.gh.checkRuns.get(sha) ?? []).map((r) => r.id))
+  );
+  const atProbes = verdictReads(runs.false.h).filter((r) => !root.has(r.args[0]));
+  assert.ok(atProbes.length > 0, "off: the red prefix's verdict is read for its re-run rule");
   assert.deepEqual(
-    verdictReads(runs.false.h).filter((r) => !root.has(r.args[0])),
+    atProbes.filter((r) => !b2.has(r.args[0])),
     [],
-    "off: no log read at the probes"
+    "off: no log read at any other probe"
   );
   const rootOn = rootJobs(runs.true.h);
   assert.ok(
