@@ -1227,9 +1227,11 @@ then fully quit and relaunch the app.
 
 ### Compression
 
-| Variable                              | Default | Description                                                                                                   |
-| ------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_RTK_TRUST_PROJECT_FILTERS` | unset   | Trust project `.rtk/filters.json` without a `.rtk/trust.json` hash. Use only in controlled local development. |
+| Variable                              | Default                 | Description                                                                                                       |
+| ------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_RTK_TRUST_PROJECT_FILTERS`  | unset                   | Trust project `.rtk/filters.json` without a `.rtk/trust.json` hash. Use only in controlled local development.        |
+| `LEAN_CTX_BASE_URL`                    | `http://127.0.0.1:4444` | Base URL for the opt-in `lean-ctx` sidecar. The compression step's `baseUrl` takes precedence when set.              |
+| `LEAN_CTX_API_KEY`                     | unset                   | Optional Bearer token for the sidecar. An explicit `apiKey` on the step takes precedence. An empty value omits auth. |
 
 ### Memory Engine (plan 21)
 

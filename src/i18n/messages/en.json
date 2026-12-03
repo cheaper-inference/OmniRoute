@@ -9401,6 +9401,10 @@
         "label": "LLMLingua (SLM)",
         "description": "Semantic pruning (ONNX)."
       },
+      "lean-ctx": {
+        "label": "lean-ctx",
+        "description": "Optional local sidecar for tool output and history. Documents and tool blocks stay intact."
+      },
       "ultra": {
         "label": "Ultra",
         "description": "Heuristic token pruning with an optional SLM."
