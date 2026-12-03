@@ -1,4 +1,5 @@
 import type { ByteplusEndpointMode } from "@omniroute/open-sse/config/byteplus.ts";
+import { isAzureOpenAIProvider, normalizeAzureDeployments } from "@/domain/azureDeployments";
 import { parseExcludedModelsInput, parseRoutingTagsInput } from "../../providerInputParsers";
 import {
   assignCcCompatibleRequestDefaults,
@@ -30,6 +31,7 @@ type FormData = QuotaScrapingFieldValues &
     huggingfaceBillTo: string;
     cx: string;
     excludedModels: string;
+    azureDeploymentNames?: string;
     importFreeModelsOnly: boolean;
     m365Tier?: M365TierValue;
     m365RefreshToken?: string;
@@ -73,6 +75,11 @@ function assignValidationSettingsOnEdit(o: {
   Object.assign(o.target, getByteplusConnectionSettings(o.provider, o.formData));
 }
 
+function azureDeploymentPoolPatch(provider: string | undefined, formData: FormData) {
+  if (!isAzureOpenAIProvider(provider) || formData.azureDeploymentNames === undefined) return {};
+  return { azureDeployments: normalizeAzureDeployments(formData.azureDeploymentNames.split(",")) };
+}
+
 export function assignM365RefreshToken(
   provider: string | undefined,
   formData: Pick<FormData, "m365RefreshToken">,
@@ -113,7 +120,10 @@ export function buildAddProviderSpecificData(options: {
     isCloudflare,
     isCcCompatible,
   } = options;
-  const data = getByteplusConnectionSettings(provider, formData);
+  const data: ProviderSpecificData = {
+    ...getByteplusConnectionSettings(provider, formData),
+    ...azureDeploymentPoolPatch(provider, formData),
+  };
   if (formData.customUserAgent.trim()) data.customUserAgent = formData.customUserAgent.trim();
   openRouterPreset.applyTo(data);
   if (formData.routingTags.trim()) data.tags = parseRoutingTagsInput(formData.routingTags);
@@ -192,7 +202,7 @@ export function assignEditApiKeyProviderSpecificData(options: {
   isCcCompatible: boolean;
 }) {
   const o = options;
-  Object.assign(o.target, {
+  Object.assign(o.target, azureDeploymentPoolPatch(o.provider, o.formData), {
     extraApiKeys: o.extraApiKeys.filter((key) => key.trim().length > 0),
     tag: o.formData.tag.trim() || undefined,
     tags: parseRoutingTagsInput(o.formData.routingTags),

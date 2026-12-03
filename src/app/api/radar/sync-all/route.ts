@@ -6,6 +6,7 @@ import { buildErrorBody, sanitizeErrorMessage } from "@omniroute/open-sse/utils/
 
 import { syncRadarIntel } from "@/lib/radar/intelSync";
 import { syncRadarOffers } from "@/lib/radar/offersSync";
+import { syncRadarPromotions } from "@/lib/radar/promotionsSync";
 import { syncRadarReferrals } from "@/lib/radar/referralsSync";
 import { syncRadar } from "@/lib/radar/sync";
 import { isAuthenticated } from "@/shared/utils/apiAuth";
@@ -44,8 +45,12 @@ export async function POST(request: Request) {
     const catalog = await syncRadar();
     const referrals = await syncRadarReferrals();
     const offers = await syncRadarOffers();
+    const promotions = await syncRadarPromotions();
     const intel = await syncRadarIntel();
-    return NextResponse.json({ catalog, referrals, offers, intel }, { headers: CORS_HEADERS });
+    return NextResponse.json(
+      { catalog, referrals, offers, promotions, intel },
+      { headers: CORS_HEADERS }
+    );
   } catch (error: unknown) {
     return NextResponse.json(
       buildErrorBody(500, sanitizeErrorMessage(error) || "Radar aggregate sync failed"),

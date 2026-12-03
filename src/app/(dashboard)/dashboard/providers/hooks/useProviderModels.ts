@@ -13,6 +13,8 @@ export interface ProviderModel {
   type?: string;
   /** Audio subtype, e.g. "transcription" or "speech". */
   subtype?: string;
+  /** Provider-qualified id for speech requests. */
+  qualifiedId?: string;
 }
 
 interface UseProviderModelsResult {
@@ -31,7 +33,7 @@ interface UseProviderModelsResult {
  * The hook is stable for the lifetime of the component (only re-fetches if
  * `providerId` changes).
  */
-export function useProviderModels(providerId: string): UseProviderModelsResult {
+export function useProviderModels(providerId: string, subtype?: "speech"): UseProviderModelsResult {
   const t = useTranslations("providers");
   const [models, setModels] = useState<ProviderModel[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -43,11 +45,12 @@ export function useProviderModels(providerId: string): UseProviderModelsResult {
   const load = useCallback(() => {
     cleanupRef.current?.();
     let cancelled = false;
+    const catalogUrl = `/api/v1/providers/${encodeURIComponent(providerId)}/models${subtype ? "?subtype=speech" : ""}`;
     const run = async () => {
       setLoading(true);
       setError(null);
       try {
-        const res = await fetch(`/api/v1/providers/${encodeURIComponent(providerId)}/models`);
+        const res = await fetch(catalogUrl);
         if (!res.ok) {
           const body = (await res.json().catch(() => null)) as {
             error?: { message?: string };
@@ -62,7 +65,7 @@ export function useProviderModels(providerId: string): UseProviderModelsResult {
         let list = data.data ?? [];
 
         // Auto-sync from upstream if local catalog is empty
-        if (list.length === 0) {
+        if (!subtype && list.length === 0) {
           setTimeout(async () => {
             try {
               if (cancelled) return;
@@ -95,9 +98,7 @@ export function useProviderModels(providerId: string): UseProviderModelsResult {
                 );
 
                 if (syncRes.ok && !cancelled) {
-                  const refetchRes = await fetch(
-                    `/api/v1/providers/${encodeURIComponent(providerId)}/models`
-                  );
+                  const refetchRes = await fetch(catalogUrl);
                   if (refetchRes.ok && !cancelled) {
                     const refetchData = (await refetchRes.json()) as { data?: ProviderModel[] };
                     if (!cancelled) {
@@ -130,7 +131,7 @@ export function useProviderModels(providerId: string): UseProviderModelsResult {
     };
     cleanupRef.current = cleanup;
     return cleanup;
-  }, [providerId, t]);
+  }, [providerId, subtype, t]);
 
   useEffect(() => {
     if (!providerId) return;

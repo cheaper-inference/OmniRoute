@@ -32,7 +32,7 @@ import { CORS_HEADERS, handleCorsOptions } from "@/shared/utils/cors";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import { isAuthenticated } from "@/shared/utils/apiAuth";
 import { getRadarReferrals } from "@/lib/radar";
-import { getRadarReferralsCache } from "@/lib/db/radar";
+import { getRadarReferralsCache, getRadarSettings } from "@/lib/db/radar";
 import { syncRadarReferrals, shouldSyncReferralsOnRead } from "@/lib/radar/referralsSync";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error";
 
@@ -46,41 +46,39 @@ export async function OPTIONS() {
 export async function GET(request: Request) {
   // Flag gate — surface doesn't exist when disabled. MUST run before auth.
   if (!isFeatureFlagEnabled("RADAR_ENABLED")) {
-    return NextResponse.json(
-      buildErrorBody(404, "Not found"),
-      { status: 404, headers: CORS_HEADERS },
-    );
+    return NextResponse.json(buildErrorBody(404, "Not found"), {
+      status: 404,
+      headers: CORS_HEADERS,
+    });
   }
 
   if (!(await isAuthenticated(request))) {
-    return NextResponse.json(
-      buildErrorBody(401, "Unauthorized"),
-      { status: 401, headers: CORS_HEADERS },
-    );
+    return NextResponse.json(buildErrorBody(401, "Unauthorized"), {
+      status: 401,
+      headers: CORS_HEADERS,
+    });
   }
 
   try {
-    // Sync-on-read: refresh the cache inline when it is stale or missing.
-    // `syncRadarReferrals()` self-gates on flag/opt-in and never throws, so
-    // this is safe to await unconditionally — a disabled/opted-out operator
-    // just gets an instant no-op here and falls through to serving whatever
-    // (possibly empty) cache already exists.
-    const existingCache = getRadarReferralsCache();
-    if (shouldSyncReferralsOnRead(existingCache?.fetchedAt ?? null, Date.now())) {
-      await syncRadarReferrals();
+    // Refresh stale referrals only after consent. The sync also checks consent.
+    if (getRadarSettings().optIn) {
+      const existingCache = getRadarReferralsCache();
+      if (shouldSyncReferralsOnRead(existingCache?.fetchedAt ?? null, Date.now())) {
+        await syncRadarReferrals();
+      }
     }
 
     const { fixed, campaigns } = getRadarReferrals();
-    const cache = getRadarReferralsCache();
+    const cache = getRadarSettings().optIn ? getRadarReferralsCache() : null;
     return NextResponse.json(
       { fixed, campaigns, tier: cache?.tier ?? null },
-      { headers: { ...CORS_HEADERS, "Cache-Control": "no-store" } },
+      { headers: { ...CORS_HEADERS, "Cache-Control": "no-store" } }
     );
   } catch (err: unknown) {
     const { sanitizeErrorMessage } = await import("@omniroute/open-sse/utils/error");
     return NextResponse.json(
       buildErrorBody(500, sanitizeErrorMessage(err) || "Failed to load Radar referrals"),
-      { status: 500, headers: CORS_HEADERS },
+      { status: 500, headers: CORS_HEADERS }
     );
   }
 }
