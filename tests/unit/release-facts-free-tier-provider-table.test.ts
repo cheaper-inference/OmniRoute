@@ -240,7 +240,7 @@ test("provider table orders all six groups by exact balances and breaks ties by 
   );
 });
 
-test("the live catalog publishes 58 provider rows, 22 public pools and matching signup credits", async () => {
+test("the live catalog publishes 57 provider rows, 21 public pools and matching signup credits", async () => {
   const { fmtTokens } = await import("../../scripts/docs/gen-readme-free-tier-budget.mjs");
   for (const tokens of [
     500, 800_000, 999_499, 999_500, 1_440_000, 9_999_999, 22_700_000, 999_600_000, 1.62e9,
@@ -250,9 +250,9 @@ test("the live catalog publishes 58 provider rows, 22 public pools and matching 
   const { rows, budget, byId } = build();
   const poolIds = new Set(budget.pools.map(({ provider }: { provider: string }) => provider));
   const tildeRows = rows.filter(({ realTokensPerMonth }) => realTokensPerMonth.startsWith("~"));
-  assert.equal(rows.length, 58);
-  assert.equal(budget.pools.length, 22);
-  assert.equal(tildeRows.length, 22);
+  assert.equal(rows.length, 57);
+  assert.equal(budget.pools.length, 21);
+  assert.equal(tildeRows.length, 21);
   for (const id of ["zylo-api", "requesty", "routeway", "gitlawb", "onomeo", "dgrid", "naga-ac"]) {
     assert.ok(byId.get(id)?.realTokensPerMonth.startsWith("~"), id);
   }
@@ -304,31 +304,7 @@ test("the live table differs from the hand-maintained table only in the recorded
     })
   );
   assert.deepEqual(differences, {
-    // W05 records offer retirements and model-list changes checked on 2026-12-02.
-    agnes: { before: ["uncapped", "uncapped\\*", "—", "ok", "3"], after: undefined },
-    "agnes-cn": { before: ["uncapped", "uncapped\\*", "—", "ok", "3"], after: undefined },
-    agy: {
-      before: ["keyless", "—", "—", "avoid", "9"],
-      after: ["keyless", "—", "—", "avoid", "3"],
-    },
-    baidu: { before: ["uncapped", "uncapped\\*", "—", "caution", "1"], after: undefined },
-    blackbox: { before: ["keyless", "—", "—", "avoid", "6"], after: undefined },
-    coze: { before: ["recurring", "not counted (`avoid`)", "—", "avoid", "1"], after: undefined },
-    friendliai: { before: ["keyless", "—", "—", "avoid", "2"], after: undefined },
-    "inference-net": {
-      before: ["recurring", "not counted", "—", "caution", "3"],
-      after: undefined,
-    },
-    "kilo-gateway": {
-      before: ["uncapped", "uncapped\\*", "—", "caution", "12"],
-      after: ["uncapped", "uncapped\\*", "—", "caution", "4"],
-    },
-    pollinations: { before: ["keyless", "—", "—", "caution", "24"], after: undefined },
-    reka: { before: ["recurring", "not counted", "—", "caution", "2"], after: undefined },
-    "api-airforce": {
-      before: ["recurring", "~24M", "—", "caution", "5"],
-      after: ["recurring", "~24M", "—", "caution", "2"],
-    },
+    "api-airforce": { before: ["recurring", "~24M", "—", "caution", "5"], after: undefined },
     "cloudflare-ai": {
       before: ["recurring", "~23M", "—", "caution", "8"],
       after: ["recurring", "~23M", "—", "caution", "6"],
@@ -342,10 +318,23 @@ test("the live table differs from the hand-maintained table only in the recorded
       after: ["recurring", "~1.2M", "—", "caution", "10"],
     },
     "glm-cn": { before: ["uncapped", "uncapped\\*", "20M", "ok", "4"], after: undefined },
+    agnes: { before: ["uncapped", "uncapped\\*", "—", "ok", "3"], after: undefined },
+    "agnes-cn": { before: ["uncapped", "uncapped\\*", "—", "ok", "3"], after: undefined },
     aion: {
       before: ["uncapped", "behind a card check", "—", "ok", "4"],
       after: ["recurring", "behind a card check", "—", "ok", "6"],
     },
+    baidu: { before: ["uncapped", "uncapped\\*", "—", "caution", "1"], after: undefined },
+    "kilo-gateway": {
+      before: ["uncapped", "uncapped\\*", "—", "caution", "12"],
+      after: ["uncapped", "uncapped\\*", "—", "caution", "4"],
+    },
+    coze: { before: ["recurring", "not counted (`avoid`)", "—", "avoid", "1"], after: undefined },
+    "inference-net": {
+      before: ["recurring", "not counted", "—", "caution", "3"],
+      after: undefined,
+    },
+    reka: { before: ["recurring", "not counted", "—", "caution", "2"], after: undefined },
     doubao: {
       before: ["signup credit", "—", "15M", "ambiguous", "1"],
       after: ["signup credit", "—", "—", "ambiguous", "3"],
@@ -370,6 +359,13 @@ test("the live table differs from the hand-maintained table only in the recorded
       before: ["signup credit", "—", "—", "caution", "16"],
       after: ["signup credit", "—", "—", "caution", "5"],
     },
+    agy: {
+      before: ["keyless", "—", "—", "avoid", "9"],
+      after: ["keyless", "—", "—", "avoid", "3"],
+    },
+    blackbox: { before: ["keyless", "—", "—", "avoid", "6"], after: undefined },
+    friendliai: { before: ["keyless", "—", "—", "avoid", "2"], after: undefined },
+    pollinations: { before: ["keyless", "—", "—", "caution", "24"], after: undefined },
     plugsky: { before: undefined, after: ["recurring", "~7.5M", "—", "caution", "2"] },
     kenari: { before: undefined, after: ["recurring", "~1.2M", "—", "caution", "15"] },
     kiosapi: { before: undefined, after: ["recurring", "~1.2M", "—", "caution", "3"] },

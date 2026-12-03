@@ -102,6 +102,8 @@ test("no provider loses its free status without a recorded decision", () => {
       "agnes",
       "agnes-cn",
       "ainative",
+      // On 2026-12-03, both advertised models returned 402 paid_model_required with a Free key.
+      "api-airforce",
       "arcee-ai",
       "baidu",
       "blackbox",
