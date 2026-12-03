@@ -130,6 +130,7 @@ it("keeps the frozen text block when an older user message collapses to a string
   const replay = await applyLiveZoneCompression(after, options, compress);
 
   assert.equal(replay.stats?.liveZone?.cacheHit, true);
+  assert.equal(replay.compressed, true, "dispatch the frozen wire shape even at equal token cost");
   assert.equal(
     JSON.stringify(replay.body.messages),
     JSON.stringify([{ role: "user", content: [{ text, type: "text" }] }])
@@ -209,6 +210,135 @@ for (const { label, before, after } of [
 }
 
 const MINUTE = 60_000;
+
+for (const preserveRawPrefixOnMiss of [false, true]) {
+  it(`keeps the frozen prefix across oversized live tails with raw-prefix protection ${preserveRawPrefixOnMiss}`, async (t) => {
+    t.mock.timers.enable({ apis: ["Date"], now: 0 });
+    const mode = { ...options, preserveRawPrefixOnMiss, ttlMinutes: 5 };
+    const first = { system: "Original system", messages: [{ role: "user", content: "Start" }] };
+    const innerPatch = "x".repeat(4 * MIB + 256);
+    const oversizedTail = "y".repeat(4 * MIB + 256);
+    const tool = (id: string): Message => ({ role: "tool", tool_call_id: id, content: id });
+    const appendTool = (messages: Message[], id: string): Message[] => [
+      ...messages,
+      { role: "assistant", content: "Calling the tool" },
+      tool(id),
+    ];
+    const compress = async (input: Record<string, unknown>) =>
+      result({
+        ...input,
+        system: "Compressed system",
+        messages: (input.messages as Message[]).map((message) => {
+          if (message.role !== "tool") return message;
+          return {
+            ...message,
+            content: message.tool_call_id === "retained" ? innerPatch : oversizedTail,
+          };
+        }),
+      });
+
+    await applyLiveZoneCompression(first, mode, compress);
+    const warmMessages = appendTool(first.messages, "retained");
+    const warm = await applyLiveZoneCompression(
+      { ...first, messages: warmMessages, cache_control: delayedMarker },
+      mode,
+      compress
+    );
+    assert.ok((warm.body.messages as Message[]).at(-1)?.content === innerPatch);
+
+    const firstOverflow = appendTool(warmMessages, "overflow-one");
+    const firstFallback = await applyLiveZoneCompression(
+      { ...first, messages: firstOverflow },
+      mode,
+      compress
+    );
+    assert.equal(
+      messagePrefixHash(firstFallback, warmMessages.length),
+      messagePrefixHash(warm, warmMessages.length)
+    );
+    assert.equal(firstFallback.body.system, warm.body.system);
+    assert.ok(
+      (firstFallback.body.messages as Message[]).at(-1)?.content === "overflow-one",
+      "send the original tail when its transformation cannot fit"
+    );
+    assert.equal(
+      firstFallback.compressed,
+      true,
+      "dispatch the restored prefix even without savings"
+    );
+    assert.equal(firstFallback.stats?.savingsPercent, 0);
+    assert.ok(getLiveZoneCacheStats().bytes > 4 * MIB && getLiveZoneCacheStats().bytes < 8 * MIB);
+
+    t.mock.timers.tick(6 * MINUTE);
+    const secondOverflow = appendTool(firstOverflow, "overflow-two");
+    const secondFallback = await applyLiveZoneCompression(
+      { ...first, messages: secondOverflow },
+      mode,
+      compress
+    );
+    assert.equal(secondFallback.stats?.liveZone?.frozenItems, firstOverflow.length);
+    assert.equal(
+      messagePrefixHash(secondFallback, firstOverflow.length),
+      messagePrefixHash(firstFallback, firstOverflow.length)
+    );
+    assert.ok(
+      (secondFallback.body.messages as Message[]).at(-1)?.content === "overflow-two",
+      "keep the second rejected transformation out of the replay"
+    );
+    assert.equal(secondFallback.compressed, true);
+  });
+}
+
+it("keeps the newer retained entry when a slower request finishes out of order", async () => {
+  const first: Message[] = [{ role: "user", content: "Start" }];
+  const seed = { messages: first };
+  await applyLiveZoneCompression(seed, options, async (body) => result(body));
+  const slowBody = {
+    messages: [...first, { role: "tool", tool_call_id: "slow", content: "slow raw" }],
+  };
+  const fastBody = {
+    messages: [...first, { role: "tool", tool_call_id: "fast", content: "fast raw" }],
+  };
+  let markSlowStarted!: () => void;
+  const slowStarted = new Promise<void>((resolve) => {
+    markSlowStarted = resolve;
+  });
+  let finishSlow!: () => void;
+  const slowMayFinish = new Promise<void>((resolve) => {
+    finishSlow = resolve;
+  });
+  const slow = applyLiveZoneCompression(slowBody, options, async (body) => {
+    markSlowStarted();
+    await slowMayFinish;
+    return result({
+      ...body,
+      messages: (body.messages as Message[]).map((item) => ({
+        ...item,
+        content: "unretained transformation",
+      })),
+    });
+  });
+  try {
+    await slowStarted;
+    await applyLiveZoneCompression(fastBody, options, async (body) =>
+      result({
+        ...body,
+        messages: (body.messages as Message[]).map((item) => ({
+          ...item,
+          content: "retained transformation",
+        })),
+      })
+    );
+  } finally {
+    finishSlow();
+  }
+  assert.deepEqual((await slow).body.messages, slowBody.messages);
+  const replay = await applyLiveZoneCompression(fastBody, options, async () => {
+    throw new Error("the faster request must retain its prefix");
+  });
+  assert.equal((replay.body.messages as Message[]).at(-1)?.content, "retained transformation");
+});
+
 const hourlyRequests = [
   { label: "the request", fields: { cache_control: delayedMarker } },
   {
@@ -371,6 +501,28 @@ it("replays changed prefix content with current message, system, and tool marker
     tools: [{ ...next.tools[0], description: "Compressed tool" }, next.tools[1]],
   });
   assert.deepEqual(next, original);
+});
+
+it("does not copy a cache marker between different Chat Completions functions", async () => {
+  const tool = (name: string) => ({
+    type: "function",
+    function: { name, parameters: { type: "object", properties: {} } },
+  });
+  const first = {
+    messages: [{ role: "user", content: "Start" }],
+    tools: [tool("read"), tool("write")],
+  };
+  await applyLiveZoneCompression(first, options, async (body) =>
+    result({ ...body, tools: [first.tools[1], first.tools[0]] })
+  );
+  const next = {
+    ...first,
+    tools: [{ ...first.tools[0], cache_control: marker }, first.tools[1]],
+  };
+  const replay = await applyLiveZoneCompression(next, options, async (body) => result(body));
+
+  assert.deepEqual(replay.body.tools, next.tools);
+  assert.equal(replay.stats?.liveZone, undefined);
 });
 
 for (const change of [

@@ -104,6 +104,7 @@ function sameBlockSlot(target: JsonRecord | null, source: JsonRecord): boolean {
     target !== null &&
     target.type === source.type &&
     target.name === source.name &&
+    asRecord(target.function)?.name === asRecord(source.function)?.name &&
     target.id === source.id &&
     target.tool_use_id === source.tool_use_id
   );
