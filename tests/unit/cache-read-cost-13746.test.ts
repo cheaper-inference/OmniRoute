@@ -110,26 +110,46 @@ test("implausible usage repair clears nested cache-read details before normaliza
 test("Responses SSE metadata uses normalized nested cache-read usage", async () => {
   const previous = process.env.OMNIROUTE_SSE_COMMENTS;
   process.env.OMNIROUTE_SSE_COMMENTS = "on";
+  let completed: { usage?: Record<string, unknown> } | undefined;
   try {
-    const output = await readSse([
-      `event: response.completed\ndata: ${JSON.stringify({
-        type: "response.completed",
-        response: {
-          id: "resp-cache-read-13746",
-          output: [{ type: "message", content: [{ type: "output_text", text: "done" }] }],
-          usage: {
-            input_tokens: 100_000,
-            output_tokens: 0,
-            input_tokens_details: { cached_tokens: 99_000 },
+    const output = await readSse(
+      [
+        `event: response.completed\ndata: ${JSON.stringify({
+          type: "response.completed",
+          response: {
+            id: "resp-cache-read-13746",
+            output: [{ type: "message", content: [{ type: "output_text", text: "done" }] }],
+            usage: {
+              input_tokens: 100_000,
+              output_tokens: 0,
+              input_tokens_details: { cached_tokens: 99_000 },
+            },
           },
+        })}\n\n`,
+      ],
+      {
+        onComplete(payload: { usage?: Record<string, unknown> }) {
+          completed = payload;
         },
-      })}\n\n`,
-    ]);
+      }
+    );
 
     // Visible output makes the reported zero incomplete: 4 characters estimate 2 tokens.
     assert.match(output, /: x-omniroute-response-cost=0\.1091000000/);
     assert.match(output, /: x-omniroute-tokens-out=2/);
-    assert.match(output, /"output":\{"source":"estimated","method":"observed_characters"\}/);
+    const usageLine = output
+      .split("\n")
+      .find((line) => line.startsWith("data: ") && line.includes('"usage"'));
+    const clientUsage = JSON.parse(usageLine?.slice(6) ?? "{}") as {
+      usage?: Record<string, unknown>;
+    };
+    assert.equal(clientUsage.usage?.estimated, undefined);
+    assert.equal(clientUsage.usage?.usage_evidence, undefined);
+    const evidence = completed?.usage?.usage_evidence as
+      { output?: { source?: string; method?: string } } | undefined;
+    assert.equal(evidence?.output?.source, "estimated");
+    assert.equal(evidence?.output?.method, "observed_characters");
+    assert.equal(completed?.usage?.estimated, true);
   } finally {
     if (previous === undefined) delete process.env.OMNIROUTE_SSE_COMMENTS;
     else process.env.OMNIROUTE_SSE_COMMENTS = previous;
