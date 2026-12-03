@@ -2,57 +2,15 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": {
-    "batchId": "b213",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b213-dc531b2a2326",
-    "candidateSha": "dc531b2a2326f98b0d1a0ce57855494dc5142865",
-    "baseSha": "a50dc1bc90a893afbebf248b0d5bdbda31b0b2f2",
-    "treeSha": "638f58f065a99da6ca90b425fb824137144ee0b4",
-    "prs": [
-      {
-        "n": 21994,
-        "head": "369f1fc9946c7dc7662bfce7fd3ee4d6ebf245a3",
-        "title": "fix(ci): let the derived refresh rewrite the gated free-token figure",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-03T15:39:50Z"
-      },
-      {
-        "n": 22028,
-        "head": "171fcb0c8a39032c965ecf3a6d122ff5d78fd8b4",
-        "title": "feat(ci): let the derived-refresh autoland accept the generated provider table",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-03T15:43:45Z"
-      },
-      {
-        "n": 22026,
-        "head": "ccd591047ccdd907286cf70933f81e12c782ef69",
-        "title": "fix(providers): show the terms risk notice on the 11 avoid providers (Radar v2 09-W00)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-03T15:44:10Z"
-      },
-      {
-        "n": 21960,
-        "head": "e7a35115fffd3629996bf71733adda16fef90e18",
-        "title": "fix(providers): send gemini-3.8-flash-tiered to tiered-only Antigravity accounts",
-        "author": "ardaaltinors",
-        "labeledAt": "2026-12-03T15:44:22Z"
-      },
-      {
-        "n": 21692,
-        "head": "a0bbf9d8cdb1a655c04deb60d80f47c811101e9a",
-        "title": "feat(keys): per-key token saver engine controls",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-03T15:48:28Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-03T15:58:57.878Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "dc531b2a2326f98b0d1a0ce57855494dc5142865",
+      "ref": "omni-queue/release-v3.8.55/b213-dc531b2a2326",
+      "status": "green",
+      "startedAt": "2026-12-03T15:58:57.878Z",
+      "signatures": []
+    },
     {
       "baseSha": "a50dc1bc90a893afbebf248b0d5bdbda31b0b2f2",
       "ref": "omni-queue/release-v3.8.55/b212-a50dc1bc90a8",
@@ -115,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-03T06:53:00.505Z",
       "signatures": []
-    },
-    {
-      "baseSha": "57e17b61ec6f1399335d6ecea3aedd78be01287d",
-      "ref": "omni-queue/release-v3.8.55/b195-57e17b61ec6f",
-      "status": "green",
-      "startedAt": "2026-12-03T06:18:23.144Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -148,50 +99,13 @@
   "counters": {
     "batchSeq": 213,
     "ciRuns": 220,
-    "landedPrs": 353,
-    "landedBatches": 127,
+    "landedPrs": 358,
+    "landedBatches": 128,
     "redBatches": 45,
     "bisections": 14,
     "culprits": 10
   },
   "history": [
-    {
-      "at": "2026-12-02T08:51:34.608Z",
-      "type": "land-blessed",
-      "batchId": "b163",
-      "prs": [
-        21828,
-        21909,
-        21915,
-        21920,
-        21923,
-        21818,
-        21826,
-        21857,
-        21814
-      ],
-      "sha": "c2129906c416ca2f20ef0f171caa441ed649733d",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46845082265"
-    },
-    {
-      "at": "2026-12-02T08:51:39.305Z",
-      "type": "landed",
-      "batchId": "b163",
-      "prs": [
-        21828,
-        21909,
-        21915,
-        21920,
-        21923,
-        21818,
-        21826,
-        21857,
-        21814
-      ],
-      "sha": "c2129906c416ca2f20ef0f171caa441ed649733d",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46845082265"
-    },
     {
       "at": "2026-12-02T08:52:37.953Z",
       "type": "batch-started",
@@ -3330,12 +3244,37 @@
       ],
       "sha": "dc531b2a2326f98b0d1a0ce57855494dc5142865",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47149290756"
+    },
+    {
+      "at": "2026-12-03T16:20:52.728Z",
+      "type": "land-blessed",
+      "batchId": "b213",
+      "prs": [
+        21994,
+        22028,
+        22026,
+        21960,
+        21692
+      ],
+      "sha": "dc531b2a2326f98b0d1a0ce57855494dc5142865",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47149290756"
+    },
+    {
+      "at": "2026-12-03T16:20:56.361Z",
+      "type": "landed",
+      "batchId": "b213",
+      "prs": [
+        21994,
+        22028,
+        22026,
+        21960,
+        21692
+      ],
+      "sha": "dc531b2a2326f98b0d1a0ce57855494dc5142865",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47149290756"
     }
   ],
-  "updatedAt": "2026-12-03T16:20:48.642Z",
-  "batchWindow": 9,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-03T16:20:48.642Z"
-  }
+  "updatedAt": "2026-12-03T16:21:32.788Z",
+  "batchWindow": 9
 }
