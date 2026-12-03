@@ -1723,4 +1723,16 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     serviceKinds: ["llm"],
     passthroughModels: true,
   },
+  iteracompute: {
+    id: "iteracompute",
+    alias: "ic",
+    name: "IteraCompute",
+    icon: "hub",
+    color: "#087DFF",
+    textIcon: "IC",
+    website: "https://iteracompute.com",
+    apiKeyUrl: "https://iteracompute.com/",
+    serviceKinds: ["llm"],
+    passthroughModels: true,
+  },
 };

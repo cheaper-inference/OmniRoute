@@ -236,8 +236,10 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // TTOken registers id and alias "ttoken" (+1: 452 -> 453).
   // JembatanAI registers its id and the alias "jai" (+2 distinct prefixes: 453 -> 455).
   // CloudGPU adds its id "cloudgpu" and alias "cgpu" (455 -> 457).
-  // Measured on the merged tree: RESERVED_PROVIDER_PREFIXES.size = 457.
-  assert.equal(RESERVED_PREFIX_COUNT, 457);
+  // IteraCompute reserves its id "iteracompute" and alias "ic" (+2: 457 -> 459).
+  assert.equal(RESERVED_PREFIX_COUNT, 459);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("iteracompute"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("ic"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("atlascloud"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ac"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ttoken"), true);
