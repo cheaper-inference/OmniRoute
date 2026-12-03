@@ -8,10 +8,12 @@ import { SignJWT } from "jose";
 const TEST_HOME = path.join(os.tmpdir(), `omniroute-codex-wire-api-${process.pid}-${Date.now()}`);
 const CONFIG_PATH = path.join(TEST_HOME, ".codex", "config.toml");
 const originalHome = os.homedir;
+const originalCodexHome = process.env.CODEX_HOME;
 const originalJwtSecret = process.env.JWT_SECRET;
 const originalWriteFlag = process.env.CLI_ALLOW_CONFIG_WRITES;
 
 os.homedir = () => TEST_HOME;
+delete process.env.CODEX_HOME;
 process.env.CLI_ALLOW_CONFIG_WRITES = "true";
 
 const route = await import("../../src/app/api/cli-tools/codex-settings/route.ts");
@@ -44,6 +46,8 @@ const post = async (body: Record<string, unknown>) =>
 
 test.after(async () => {
   os.homedir = originalHome;
+  if (originalCodexHome === undefined) delete process.env.CODEX_HOME;
+  else process.env.CODEX_HOME = originalCodexHome;
   await fs.rm(TEST_HOME, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   if (originalJwtSecret === undefined) delete process.env.JWT_SECRET;
   else process.env.JWT_SECRET = originalJwtSecret;

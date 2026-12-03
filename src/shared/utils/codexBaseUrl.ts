@@ -30,3 +30,12 @@ export function normalizeCodexBaseUrl(baseUrl: string, wireApi: CodexWireApi = "
     return normalized.replace(/\/v1$/i, "").replace(/\/api$/i, "") + "/v1";
   }
 }
+
+export function isLocalCodexEndpoint(baseUrl: string) {
+  if (!URL.canParse(baseUrl)) return false;
+  const endpoint = new URL(baseUrl);
+  return (
+    ["http:", "https:"].includes(endpoint.protocol) &&
+    ["localhost", "127.0.0.1", "[::1]"].includes(endpoint.hostname)
+  );
+}

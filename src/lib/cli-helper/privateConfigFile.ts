@@ -26,8 +26,33 @@ export function readPrivateConfigFile(configPath: string): string {
   }
 }
 
-/** Atomically replace a CLI config without following a destination symlink. */
-export function writePrivateConfigFile(configPath: string, content: string): void {
+/** Read valid UTF-8 bytes from one regular descriptor, bounded even if the file grows. */
+export function readBoundedPrivateConfigFile(configPath: string, limit: number): string {
+  rejectConfigSymlink(configPath);
+  const fd = fs.openSync(
+    configPath,
+    fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK
+  );
+  try {
+    const stat = fs.fstatSync(fd);
+    if (!stat.isFile() || stat.size > limit) throw new RangeError("Invalid config file size");
+    const buffer = Buffer.alloc(stat.size + 1);
+    let offset = 0;
+    while (offset < buffer.length) {
+      const read = fs.readSync(fd, buffer, offset, buffer.length - offset, null);
+      if (!read) break;
+      offset += read;
+    }
+    if (offset > stat.size) throw new RangeError("Config file grew during read");
+    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
+      buffer.subarray(0, offset)
+    );
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+function assertConfigDestination(configPath: string) {
   try {
     const existing = fs.lstatSync(configPath);
     if (existing.isSymbolicLink())
@@ -36,6 +61,15 @@ export function writePrivateConfigFile(configPath: string, content: string): voi
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
   }
+}
+
+/** Atomically replace a CLI config without following a destination symlink. */
+export function writePrivateConfigFile(
+  configPath: string,
+  content: string,
+  checkBeforeReplace?: () => void
+): void {
+  assertConfigDestination(configPath);
   const directory = path.dirname(configPath);
   fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
   const temporary = path.join(
@@ -57,6 +91,7 @@ export function writePrivateConfigFile(configPath: string, content: string): voi
     fs.fsyncSync(descriptor);
     fs.closeSync(descriptor);
     descriptor = undefined;
+    checkBeforeReplace?.();
     fs.renameSync(temporary, configPath);
   } catch (error) {
     if (descriptor !== undefined) {
@@ -67,6 +102,39 @@ export function writePrivateConfigFile(configPath: string, content: string): voi
     try {
       fs.unlinkSync(temporary);
     } catch {}
+    throw error;
+  }
+}
+
+export class PrivateConfigRecoveryError extends Error {}
+
+/** Retain crash recovery data without advertising undo until the native change has committed. */
+export function writePrivateConfigWithBackup(
+  backup: string,
+  content: string,
+  replace: () => void,
+  recover: () => void
+): void {
+  const pending = `${backup}.pending-${randomBytes(8).toString("hex")}`;
+  writePrivateConfigFile(pending, content);
+  try {
+    replace();
+  } catch (error) {
+    fs.unlinkSync(pending);
+    throw error;
+  }
+  try {
+    assertConfigDestination(backup);
+    fs.renameSync(pending, backup);
+  } catch (error) {
+    try {
+      recover();
+    } catch (recoveryError) {
+      throw new PrivateConfigRecoveryError("Could not save backup or recover the prior config", {
+        cause: new AggregateError([error, recoveryError]),
+      });
+    }
+    fs.unlinkSync(pending);
     throw error;
   }
 }

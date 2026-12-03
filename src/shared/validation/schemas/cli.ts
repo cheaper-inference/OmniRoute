@@ -94,6 +94,7 @@ export const codexContextWindowSchema = z.number().int().positive().max(100_000_
  */
 export const codexSettingsConfigSchema = cliModelConfigSchema.extend({
   modelCatalog: z.boolean().optional(),
+  keepOfficialLogin: z.boolean().optional(),
   contextWindow: codexContextWindowSchema.optional(),
 });
 

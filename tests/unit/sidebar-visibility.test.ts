@@ -65,6 +65,7 @@ test("primary sidebar items place limits after cache", () => {
       "compression-studio",
       "compression-exclusions",
       "cli-code",
+      "ide-clients",
       "cli-agents",
       "acp-agents",
       "cloud-agents",

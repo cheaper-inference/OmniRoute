@@ -4,8 +4,13 @@ import { NextResponse } from "next/server";
 import fs from "fs/promises";
 import path from "path";
 import { requireCliToolsAuth } from "@/lib/api/requireCliToolsAuth";
-import { ensureCliConfigWriteAllowed, getCliConfigPaths } from "@/shared/services/cliRuntime";
+import {
+  ensureCliConfigWriteAllowed,
+  getCodexClientConfigHome,
+} from "@/shared/services/cliRuntime";
 import { resolveDataDir } from "@/lib/dataPaths";
+import { getCodexKeepOfficialLogin } from "@/lib/db/cliToolState";
+import { isLocalCodexEndpoint } from "@/shared/utils/codexBaseUrl";
 import { compareTr } from "@/shared/utils/turkishText";
 import {
   codexContextWindowSchema,
@@ -53,6 +58,11 @@ async function restoreProfileConfig(request: Request, configPath: string, config
   if (catalog?.warning && owned) delete doc.model_catalog_json;
   await fs.writeFile(configPath, catalog ? stringifyCodexConfig(doc) : configToml);
   return catalog;
+}
+
+function getCodexProfilePaths() {
+  const home = getCodexClientConfigHome();
+  return { config: path.join(home, "config.toml"), auth: path.join(home, "auth.json") };
 }
 
 /**
@@ -113,7 +123,7 @@ export async function GET(request: Request) {
 
     const profileFiles = entries.filter((e) => e.endsWith(".json"));
     const profiles = [];
-    const codexDir = path.dirname(getCliConfigPaths("codex").config);
+    const codexDir = getCodexClientConfigHome();
 
     for (const file of profileFiles) {
       try {
@@ -179,10 +189,7 @@ async function saveProfile(request: Request) {
     }
     const { name } = validation.data;
 
-    const paths = getCliConfigPaths("codex");
-    if (!paths) {
-      return NextResponse.json({ error: "Codex config paths not found" }, { status: 500 });
-    }
+    const paths = getCodexProfilePaths();
 
     // Read current files
     let configToml = null;
@@ -260,7 +267,7 @@ async function editProfileContextWindow(request: Request) {
     const profilePath = safeProfilePath(`${profileId}.json`);
     const profile = JSON.parse(await fs.readFile(profilePath, "utf8"));
     const doc = tryParseCodexConfig(profile.configToml);
-    const codexDir = path.dirname(getCliConfigPaths("codex").config);
+    const codexDir = getCodexClientConfigHome();
     if (!doc || !editableProfileModel(doc, codexDir)) {
       return NextResponse.json(buildErrorBody(400, "Profile has no editable OmniRoute model"), {
         status: 400,
@@ -282,7 +289,7 @@ async function editProfileContextWindow(request: Request) {
 
 // PUT - Activate a saved profile (restore its config + auth)
 export async function PUT(request) {
-  const authError = await requireCliToolsAuth(request);
+  const authError = await requireCliToolsAuth(request, { alwaysRequireAuth: true });
   if (authError) return authError;
   return withCodexConfigWrite(() => activateProfile(request));
 }
@@ -324,24 +331,67 @@ async function activateProfile(request: Request) {
       return NextResponse.json({ error: `Profile "${profileId}" not found` }, { status: 404 });
     }
 
-    const paths = getCliConfigPaths("codex");
-    if (!paths) {
-      return NextResponse.json({ error: "Codex config paths not found" }, { status: 500 });
+    const paths = getCodexProfilePaths();
+    const keepOfficialLogin = getCodexKeepOfficialLogin();
+    const targetGuard =
+      ensureCliConfigWriteAllowed(paths.config) ||
+      (!keepOfficialLogin && ensureCliConfigWriteAllowed(paths.auth));
+    if (targetGuard) return NextResponse.json({ error: targetGuard }, { status: 403 });
+
+    let configToml = profile.configToml;
+    if (configToml && keepOfficialLogin) {
+      const doc = tryParseCodexConfig(configToml);
+      if (!doc) {
+        return NextResponse.json(buildErrorBody(422, "Profile has invalid Codex config"), {
+          status: 422,
+        });
+      }
+      const providers = doc.model_providers;
+      const provider =
+        providers && typeof providers === "object" && "omniroute" in providers
+          ? providers.omniroute
+          : undefined;
+      if (doc.model_provider === "omniroute") {
+        if (
+          !provider ||
+          typeof provider !== "object" ||
+          !("base_url" in provider) ||
+          typeof provider.base_url !== "string" ||
+          !isLocalCodexEndpoint(provider.base_url)
+        ) {
+          return NextResponse.json(
+            buildErrorBody(
+              422,
+              "Keeping official Codex login requires a local OmniRoute endpoint."
+            ),
+            { status: 422 }
+          );
+        }
+        const route = provider as Record<string, unknown>;
+        if (route.env_key !== "OMNIROUTE_API_KEY") {
+          route.env_key = "OMNIROUTE_API_KEY";
+          configToml = stringifyCodexConfig(doc);
+        }
+      }
     }
 
     // Create backup of current config before switching
     const { createMultiBackup } = await import("@/shared/services/backupService");
-    await createMultiBackup("codex", [paths.config, paths.auth]);
+    await createMultiBackup(
+      "codex",
+      keepOfficialLogin ? [paths.config] : [paths.config, paths.auth]
+    );
 
     // Ensure codex dir exists
     await fs.mkdir(path.dirname(paths.config), { recursive: true });
 
     const currentConfig = await fs.readFile(paths.config, "utf8").catch(() => null);
     const previousContext = readCodexContextWindow(tryParseCodexConfig(currentConfig));
-    const catalog = profile.configToml
-      ? await restoreProfileConfig(request, paths.config, profile.configToml)
+    const catalog = configToml
+      ? await restoreProfileConfig(request, paths.config, configToml)
       : null;
-    if (profile.authJson) {
+    const restoredAuth = !keepOfficialLogin && !!profile.authJson;
+    if (restoredAuth) {
       await fs.writeFile(paths.auth, profile.authJson);
     }
 
@@ -355,7 +405,7 @@ async function activateProfile(request: Request) {
       message: `Profile "${profile.name}" activated`,
       profileId,
       restoredConfig: !!profile.configToml,
-      restoredAuth: !!profile.authJson,
+      restoredAuth,
       ...(catalog?.warning ? { catalogWarning: catalog.warning } : {}),
       ...daemonReload,
     });

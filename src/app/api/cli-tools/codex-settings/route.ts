@@ -1,21 +1,28 @@
 "use server";
 
 import { NextResponse } from "next/server";
+import { readFileSync, writeFileSync } from "fs";
 import fs from "fs/promises";
 import path from "path";
 import type { z } from "zod";
 import { requireCliToolsAuth } from "@/lib/api/requireCliToolsAuth";
 import {
   ensureCliConfigWriteAllowed,
-  getCliConfigPaths,
+  getCodexClientConfigHome,
   getCliRuntimeStatus,
 } from "@/shared/services/cliRuntime";
-import { createMultiBackup } from "@/shared/services/backupService";
-import { saveCliToolLastConfigured, deleteCliToolLastConfigured } from "@/lib/db/cliToolState";
+import { createBackup, createMultiBackup } from "@/shared/services/backupService";
+import { writePrivateConfigFile } from "@/lib/cli-helper/privateConfigFile";
+import {
+  saveCliToolLastConfigured,
+  deleteCliToolLastConfigured,
+  getCodexKeepOfficialLogin,
+  setCodexKeepOfficialLogin,
+} from "@/lib/db/cliToolState";
 import { codexSettingsConfigSchema } from "@/shared/validation/schemas";
-import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
+import { validateBody } from "@/shared/validation/helpers";
 import { resolveApiKey } from "@/shared/services/apiKeyResolver";
-import { normalizeCodexBaseUrl } from "@/shared/utils/codexBaseUrl";
+import { isLocalCodexEndpoint, normalizeCodexBaseUrl } from "@/shared/utils/codexBaseUrl";
 import { migrateCodexFeatureFlags } from "@/shared/utils/codexConfig";
 import { restartRunningCodexDaemon } from "@/lib/cliTools/codexModelCatalog";
 import {
@@ -28,6 +35,7 @@ import {
   type CodexConfigDocument as TomlDoc,
 } from "@/lib/cliTools/codexContextWindow";
 import {
+  getCodexCatalogPath,
   removeCodexModelCatalog,
   syncCodexConfigCatalog,
   usesOmniRouteCodexCatalog,
@@ -38,9 +46,39 @@ import {
   readExistingConfig,
 } from "../_lib/readExistingConfig";
 
-const getCodexConfigPath = () => getCliConfigPaths("codex").config;
-const getCodexAuthPath = () => getCliConfigPaths("codex").auth;
-const getCodexDir = () => path.dirname(getCodexConfigPath());
+const getCodexConfigPath = () => path.join(getCodexClientConfigHome(), "config.toml");
+const getCodexAuthPath = () => path.join(getCodexClientConfigHome(), "auth.json");
+const protectedReasoningSchema = codexSettingsConfigSchema
+  .pick({ reasoningEffort: true })
+  .required();
+
+const hasProtectedExternalRouting = (doc: TomlDoc, codexDir: string) =>
+  doc.model_provider === "openai" &&
+  typeof doc.openai_base_url === "string" &&
+  isLocalCodexEndpoint(doc.openai_base_url) &&
+  typeof doc.model_catalog_json === "string" &&
+  doc.model_catalog_json.trim() !== "" &&
+  !usesOmniRouteCodexCatalog(doc, codexDir);
+
+const readConfigSnapshot = (configPath: string) =>
+  readExistingConfig(configPath, (source) => ({ source, doc: parseCodexConfig(source) }));
+
+// Recheck immediately before the write in case another program edited the file.
+function configChangeConflict(configPath: string, originalSource: string | null) {
+  let currentSource: string | null = null;
+  try {
+    currentSource = readFileSync(configPath, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+  }
+  if (currentSource !== originalSource) {
+    return NextResponse.json(
+      { error: "The Codex config changed while saving. Apply again." },
+      { status: 409 }
+    );
+  }
+  return null;
+}
 
 const asRecord = (value: unknown): TomlDoc =>
   value && typeof value === "object" && !Array.isArray(value) ? (value as TomlDoc) : {};
@@ -93,7 +131,12 @@ async function applyCatalogSettings(
   return result;
 }
 
-function mergeModelSettings(doc: TomlDoc, settings: z.infer<typeof codexSettingsConfigSchema>) {
+function mergeModelSettings(
+  doc: TomlDoc,
+  settings: z.infer<typeof codexSettingsConfigSchema>,
+  keepOfficialLogin: boolean
+) {
+  migrateFeatureFlags(doc);
   const {
     baseUrl,
     model,
@@ -121,7 +164,7 @@ function mergeModelSettings(doc: TomlDoc, settings: z.infer<typeof codexSettings
       name: "OmniRoute",
       base_url: normalizedBaseUrl,
       wire_api: wireApi,
-      env_key: "OPENAI_API_KEY",
+      env_key: keepOfficialLogin ? "OMNIROUTE_API_KEY" : "OPENAI_API_KEY",
     },
   };
 
@@ -192,6 +235,7 @@ export async function GET(request: Request) {
         runtimeMode: runtime.runtimeMode,
         reason: runtime.reason,
         config: null,
+        externalRoutingProtected: false,
         message:
           runtime.installed && !runtime.runnable
             ? "Codex CLI is installed but not runnable"
@@ -200,6 +244,9 @@ export async function GET(request: Request) {
     }
 
     const config = await readConfig();
+    const doc = tryParseCodexConfig(config);
+    const codexDir = path.dirname(getCodexConfigPath());
+    const externalRoutingProtected = doc !== null && hasProtectedExternalRouting(doc, codexDir);
 
     return NextResponse.json({
       installed: runtime.installed,
@@ -209,8 +256,16 @@ export async function GET(request: Request) {
       runtimeMode: runtime.runtimeMode,
       reason: runtime.reason,
       config,
-      contextWindow: readCodexContextWindow(tryParseCodexConfig(config)),
+      contextWindow: readCodexContextWindow(doc),
       hasOmniRoute: hasOmniRouteConfig(config),
+      externalRoutingProtected,
+      ...(externalRoutingProtected
+        ? {
+            reasoningEffort:
+              typeof doc.model_reasoning_effort === "string" ? doc.model_reasoning_effort : null,
+          }
+        : {}),
+      keepOfficialLogin: externalRoutingProtected || getCodexKeepOfficialLogin(),
       configPath: getCodexConfigPath(),
     });
   } catch (error) {
@@ -221,8 +276,10 @@ export async function GET(request: Request) {
 
 // POST - Update OmniRoute settings (merge with existing config)
 export async function POST(request: Request) {
-  const authError = await requireCliToolsAuth(request);
+  const authError = await requireCliToolsAuth(request, { alwaysRequireAuth: true });
   if (authError) return authError;
+  const writeGuard = ensureCliConfigWriteAllowed();
+  if (writeGuard) return NextResponse.json({ error: writeGuard }, { status: 403 });
   return withCodexConfigWrite(() => applySettings(request));
 }
 
@@ -243,61 +300,104 @@ async function applySettings(request: Request) {
   }
 
   try {
-    const writeGuard = ensureCliConfigWriteAllowed();
-    if (writeGuard) {
-      return NextResponse.json({ error: writeGuard }, { status: 403 });
-    }
-
     // (#549) Extract keyId BEFORE validation — Zod strips unknown fields!
     // The dashboard sends masked key strings — resolving by ID guarantees
     // we always write the full key value to the config file.
     const keyId = typeof rawBody?.keyId === "string" ? rawBody.keyId.trim() : null;
 
-    const validation = validateBody(codexSettingsConfigSchema, rawBody);
-    if (isValidationFailure(validation)) {
+    const validation =
+      rawBody?.externalRoutingProtected === true
+        ? { ...validateBody(protectedReasoningSchema, rawBody), reasoningOnly: true as const }
+        : { ...validateBody(codexSettingsConfigSchema, rawBody), reasoningOnly: false as const };
+    if (validation.success === false) {
       return NextResponse.json({ error: validation.error }, { status: 400 });
     }
-    // Canonical key resolution (#13563): by keyId -> submitted apiKey -> sk_omniroute.
-    // Matches cline/forge/openclaw/grok-build/jcode-settings.
-    const apiKey = await resolveApiKey(keyId, validation.data.apiKey);
-
-    const codexDir = getCodexDir();
+    const { reasoningEffort } = validation.data;
     const configPath = getCodexConfigPath();
+    const codexDir = path.dirname(configPath);
+    const configGuard = ensureCliConfigWriteAllowed(configPath);
+    if (configGuard) return NextResponse.json({ error: configGuard }, { status: 403 });
+
+    const existing = await readConfigSnapshot(configPath);
+    const doc = existing?.doc ?? {};
+    if (existing && hasProtectedExternalRouting(doc, codexDir)) {
+      const requestedEffort = reasoningEffort === "none" ? undefined : reasoningEffort;
+      if (reasoningEffort !== undefined && requestedEffort !== doc.model_reasoning_effort) {
+        if (!(await createBackup("codex", configPath))) {
+          return NextResponse.json(
+            { error: "Could not back up the Codex config before saving." },
+            { status: 409 }
+          );
+        }
+        if (requestedEffort === undefined) delete doc.model_reasoning_effort;
+        else doc.model_reasoning_effort = requestedEffort;
+        const content = stringifyCodexConfig(doc);
+        const conflict = configChangeConflict(configPath, existing.source);
+        if (conflict) return conflict;
+        writePrivateConfigFile(configPath, content);
+      }
+      return NextResponse.json({ success: true, configPath, externalRoutingProtected: true });
+    }
+
+    if (validation.reasoningOnly === true) {
+      return NextResponse.json(
+        { error: "The active Codex profile changed. Refresh its settings and apply again." },
+        { status: 409 }
+      );
+    }
+    const settings = validation.data;
+    const { baseUrl, modelCatalog } = settings;
+    const keepOfficialLogin = settings.keepOfficialLogin ?? getCodexKeepOfficialLogin();
+    if (keepOfficialLogin && !isLocalCodexEndpoint(baseUrl)) {
+      return NextResponse.json(
+        { error: "Keeping official Codex login requires a local OmniRoute endpoint." },
+        { status: 400 }
+      );
+    }
     const authPath = getCodexAuthPath();
+    const targetGuard =
+      (!keepOfficialLogin && ensureCliConfigWriteAllowed(authPath)) ||
+      (modelCatalog === true && ensureCliConfigWriteAllowed(getCodexCatalogPath(codexDir)));
+    if (targetGuard) return NextResponse.json({ error: targetGuard }, { status: 403 });
+
+    // Canonical key resolution (#13563): by keyId -> submitted apiKey -> sk_omniroute.
+    const apiKey = keepOfficialLogin ? null : await resolveApiKey(keyId, settings.apiKey);
 
     // Ensure directory exists
     await fs.mkdir(codexDir, { recursive: true });
 
     // Backup current configs before modifying
-    await createMultiBackup("codex", [configPath, authPath]);
+    await createMultiBackup("codex", keepOfficialLogin ? [configPath] : [configPath, authPath]);
 
     // Read BOTH files before writing either one. A file that exists but cannot
     // be read or parsed is not an empty config: the merge below writes the result
     // back, which would replace every provider/MCP server in config.toml and the
     // ChatGPT OAuth tokens in auth.json. Only ENOENT means "start fresh".
-    const doc: TomlDoc = (await readExistingConfig(configPath, parseCodexConfig)) ?? {};
-    const authData: Record<string, any> =
-      (await readExistingConfig(authPath, parseJsonObject)) ?? {};
+    const authData = keepOfficialLogin
+      ? null
+      : ((await readExistingConfig(authPath, parseJsonObject)) ?? {});
 
-    // Carry the user's intent forward off the deprecated Codex feature flag (#1327).
-    migrateFeatureFlags(doc);
-
-    const contextChanged = mergeModelSettings(doc, validation.data);
+    const contextChanged = mergeModelSettings(doc, settings, keepOfficialLogin);
     const catalog = await applyCatalogSettings(
       request,
       codexDir,
       doc,
-      validation.data.modelCatalog,
+      modelCatalog,
       contextChanged
     );
 
     // Write merged config
     const configContent = stringifyCodexConfig(doc);
-    await fs.writeFile(configPath, configContent);
+    const conflict = configChangeConflict(configPath, existing?.source ?? null);
+    if (conflict) return conflict;
+    writeFileSync(configPath, configContent);
 
-    // Update auth.json with OPENAI_API_KEY (Codex reads this first)
-    authData.OPENAI_API_KEY = apiKey;
-    await fs.writeFile(authPath, JSON.stringify(authData, null, 2));
+    // Preserve the existing auth.json contract for profiles using a stored key.
+    if (authData) {
+      authData.OPENAI_API_KEY = apiKey;
+      await fs.writeFile(authPath, JSON.stringify(authData, null, 2));
+    }
+    if (settings.keepOfficialLogin !== undefined) setCodexKeepOfficialLogin(keepOfficialLogin);
 
     const daemonReload = contextChanged
       ? { daemonRestarted: await restartRunningCodexDaemon(codexDir) }
@@ -333,7 +433,7 @@ async function applySettings(request: Request) {
 
 // DELETE - Remove OmniRoute settings only (keep other settings)
 export async function DELETE(request: Request) {
-  const authError = await requireCliToolsAuth(request);
+  const authError = await requireCliToolsAuth(request, { alwaysRequireAuth: true });
   if (authError) return authError;
   return withCodexConfigWrite(resetSettings);
 }
@@ -346,18 +446,34 @@ async function resetSettings() {
     }
 
     const configPath = getCodexConfigPath();
-
-    // Backup current configs before resetting
-    await createMultiBackup("codex", [configPath, getCodexAuthPath()]);
+    const authPath = getCodexAuthPath();
+    const codexDir = path.dirname(configPath);
+    const configGuard = ensureCliConfigWriteAllowed(configPath);
+    if (configGuard) return NextResponse.json({ error: configGuard }, { status: 403 });
 
     // Read and parse existing config; a file that does not parse is refused, not rewritten.
-    const doc = await readExistingConfig(configPath, parseCodexConfig);
-    if (doc === null) {
+    const existing = await readConfigSnapshot(configPath);
+    if (existing === null) {
       return NextResponse.json({
         success: true,
         message: "No config file to reset",
       });
     }
+    const { doc } = existing;
+    if (hasProtectedExternalRouting(doc, codexDir)) {
+      return NextResponse.json(
+        { error: "Externally managed Codex routing cannot be reset here." },
+        { status: 409 }
+      );
+    }
+    const keepOfficialLogin = getCodexKeepOfficialLogin();
+    const targetGuard =
+      (!keepOfficialLogin && ensureCliConfigWriteAllowed(authPath)) ||
+      ensureCliConfigWriteAllowed(getCodexCatalogPath(codexDir));
+    if (targetGuard) return NextResponse.json({ error: targetGuard }, { status: 403 });
+
+    // Backup current configs before resetting
+    await createMultiBackup("codex", keepOfficialLogin ? [configPath] : [configPath, authPath]);
 
     // Carry the user's intent forward off the deprecated Codex feature flag (#1327).
     migrateFeatureFlags(doc);
@@ -381,16 +497,17 @@ async function resetSettings() {
     }
 
     // Remove the model catalog only when it is the one OmniRoute wrote
-    const codexDir = getCodexDir();
     if (usesOmniRouteCodexCatalog(doc, codexDir)) {
       delete doc.model_catalog_json;
     }
 
     // Write updated config
     const configContent = stringifyCodexConfig(doc);
-    await fs.writeFile(configPath, configContent);
+    const conflict = configChangeConflict(configPath, existing.source);
+    if (conflict) return conflict;
+    writeFileSync(configPath, configContent);
 
-    await removeCodexAuthKey(getCodexAuthPath());
+    if (!keepOfficialLogin) await removeCodexAuthKey(authPath);
     await removeCodexModelCatalog(codexDir);
 
     const daemonReload = removedContext

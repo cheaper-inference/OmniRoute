@@ -27,7 +27,7 @@ function getToolsGroup() {
   };
 }
 
-test("TOOLS_GROUP items follow plan 14 order: cli-code → cli-agents → acp-agents → cloud-agents → conductor → orchestration → agent-bridge → traffic-inspector → discovery", () => {
+test("TOOLS_GROUP items follow the sidebar order", () => {
   const toolsGroup = getToolsGroup();
   const itemIds = toolsGroup.items.map((item) => item.id);
   // cli-code/cli-agents/acp-agents/cloud-agents from plan 14 (#2839); agent-bridge/traffic-inspector from plans 11/12 (#2858); discovery from #5939; conductor from the Conductor panel (PRD RF3, #8221).
@@ -35,6 +35,7 @@ test("TOOLS_GROUP items follow plan 14 order: cli-code → cli-agents → acp-ag
     itemIds,
     [
       "cli-code",
+      "ide-clients",
       "cli-agents",
       "acp-agents",
       "cloud-agents",
@@ -44,7 +45,7 @@ test("TOOLS_GROUP items follow plan 14 order: cli-code → cli-agents → acp-ag
       "traffic-inspector",
       "discovery",
     ],
-    "TOOLS_GROUP items order must be cli-code, cli-agents, acp-agents, cloud-agents, conductor, orchestration, agent-bridge, traffic-inspector, discovery"
+    "IDE and CLI clients must appear directly below CLI Code"
   );
 });
 
@@ -54,6 +55,13 @@ test("TOOLS_GROUP cli-code item has correct href and i18nKey", () => {
   assert.ok(cliCode, "expected cli-code in TOOLS_GROUP");
   assert.equal(cliCode.href, "/dashboard/cli-code");
   assert.equal(cliCode.i18nKey, "cliCode");
+});
+
+test("TOOLS_GROUP IDE and CLI clients link opens the management page", () => {
+  const item = getToolsGroup().items.find((item) => item.id === "ide-clients");
+  assert.ok(item);
+  assert.equal(item.href, "/dashboard/cli-code/manage");
+  assert.equal(item.i18nKey, "ideClients");
 });
 
 test("TOOLS_GROUP cli-agents item has correct href and i18nKey", () => {
