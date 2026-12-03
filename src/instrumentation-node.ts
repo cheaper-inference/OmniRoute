@@ -739,6 +739,8 @@ export async function registerNodejs(): Promise<void> {
     const { startQuotaAutoPing } = await import("@/lib/services/quotaAutoPing");
     startQuotaAutoPing();
     console.log("[STARTUP] Quota auto-ping scheduler started (opt-in, no-op until enabled)");
+    const { startDailyCheckIn } = await import("@/lib/services/dailyCheckIn");
+    startDailyCheckIn();
     const { startBankedResetAutoApply } = await import("@/lib/services/bankedResetAutoApply");
     startBankedResetAutoApply();
     console.log(
@@ -1005,6 +1007,14 @@ export async function registerNodejs(): Promise<void> {
       startOptionalBootSubsystems(),
     ]);
   }
+
+  // Loading the dispatcher registers the open-sse refresh-failure alert (no open-sse -> src import).
+  await import("@/lib/webhookDispatcher").catch(() =>
+    console.warn("[STARTUP] Webhook dispatcher failed to load")
+  );
+  await import("@/lib/webhooks/webhookQueue")
+    .then(({ startWebhookDeliveryWorker }) => startWebhookDeliveryWorker())
+    .catch(() => console.warn("[STARTUP] Webhook delivery worker failed to start"));
 
   markServerReady();
 }

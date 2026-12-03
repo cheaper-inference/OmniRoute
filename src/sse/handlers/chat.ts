@@ -37,6 +37,7 @@ import { estimateTokens } from "@omniroute/open-sse/services/contextManager.ts";
 import { getCodexPlanType } from "@omniroute/open-sse/services/codexPlanEligibility.ts";
 import { getCombo, getModelInfo } from "../services/model";
 import { stripContextWindowSuffix } from "@omniroute/open-sse/services/model.ts";
+import { parseModelServiceTier } from "@omniroute/open-sse/utils/modelServiceTier.ts";
 import { resolveBareModelToConnectionDefault } from "@omniroute/open-sse/services/model.ts";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { trustedInternalTestMark } from "@omniroute/open-sse/utils/selfHop.ts";
@@ -105,6 +106,7 @@ import { expandChatPromptTemplates } from "@/lib/promptTemplateExpand";
 import { getCachedSettings, getCombosCacheVersion } from "@/lib/db/readCache";
 import { isManagedComboUnsupported } from "./chat/managedComboSupport.ts";
 import * as muse from "./chat/museOwnership.ts";
+import { upstreamErrorCodeOf } from "./chat/retryErrorCode.ts";
 import { comboCheckProvider, ghComboGate } from "./chat/githubLiveCatalogFilter.ts";
 import { markEmergencyFallback } from "./emergencyFallbackHeader.ts";
 import { resolveEmergencyFallbackDecision } from "./emergencyFallbackHeader.ts";
@@ -150,6 +152,7 @@ import {
 } from "./chatHelpers";
 import { buildModalityBridgeResponseHeaders } from "@/lib/guardrails/modalityBridge/bridgeResponseHeaders";
 import { type VideoBridgeLog, deriveVideoBridgeLog } from "./chat/videoBridgeLog.ts";
+import { discardServerOnlyBodyFields } from "./chat/serverOnlyBodyFields.ts";
 import {
   resolveClientSessionId,
   resolveConversationId,
@@ -221,6 +224,7 @@ import {
 import { RequestTelemetry, recordTelemetry } from "../../shared/utils/requestTelemetry";
 import { generateRequestId } from "../../shared/utils/requestId";
 import { logAuditEvent } from "../../lib/compliance/index";
+import { authorizeRequiredApiKeyStream } from "@/shared/utils/requiredApiKeyTransport";
 import { enforceApiKeyPolicy } from "../../shared/utils/apiKeyPolicy";
 import { rejectIfMeteredBudgetExceeded } from "@/lib/usage/meteredBudgetPolicy";
 import { hasProviderQuotaBypassScope } from "../../shared/constants/apiKeyPolicyScopes";
@@ -446,12 +450,7 @@ async function handleAdmittedChat(
   if ((body = rejectPayload(body, request, reqId)) instanceof Response) return body;
   // Only the server's policy resolver may attach execution directives or route traces.
   // Discard lookalike JSON fields supplied by callers before evaluating any rule.
-  if (body && typeof body === "object") {
-    body = { ...body };
-    delete body._omnirouteReasoningRule;
-    delete body._omnirouteReasoningRouteTrace;
-    delete body._omniroutePreviousResponseResumed;
-  }
+  body = discardServerOnlyBodyFields(body);
 
   const sourceFormat = detectFormatFromUrl(body, request.url);
 
@@ -757,7 +756,9 @@ async function handleAdmittedChat(
 
   // Pipeline: API key policy enforcement (model restrictions + budget limits)
   telemetry.startPhase("policy");
-  const policy = await enforceApiKeyPolicy(request, modelStr, DEFER_METERED_BUDGET);
+  const tierModifier = parseModelServiceTier(modelStr);
+  const policyModel = tierModifier && !(await getCombo(modelStr)) ? tierModifier.model : modelStr;
+  const policy = await enforceApiKeyPolicy(request, policyModel, DEFER_METERED_BUDGET);
   if (policy.rejection) {
     log.warn(
       "POLICY",
@@ -1914,6 +1915,7 @@ async function handleSingleModelChat(
   // 3. Credential retry loop
   let requestRetryAttempt = 0;
   let requestRetryLastError = null;
+  let requestRetryLastErrorCode: string | null = null; // see chat/retryErrorCode.ts
   let requestRetryLastStatus = null;
   let requestRetryLastCooldownMs = 0;
   // Bug #3758: per-request counter bounding the early-close (STREAM_EARLY_EOF)
@@ -2106,7 +2108,11 @@ async function handleSingleModelChat(
               `${provider}/${model} all connections cooling down (${retryDecision.retryAfterHuman || `retry in ${waitSec}s`}) — waiting ${waitSec}s before retry ${requestRetryAttempt + 1}/${retrySettings.maxRetries}`
             );
 
-            const completed = await waitForCooldownAwareRetry(retryDecision.waitMs, requestSignal);
+            const completed = await waitForCooldownAwareRetry(
+              retryDecision.waitMs,
+              requestSignal,
+              retryDecision.retryAfter
+            );
             if (!completed) {
               log.info(
                 "COOLDOWN_RETRY",
@@ -2171,7 +2177,8 @@ async function handleSingleModelChat(
           candidateAliases,
           isCombo,
           shadowedNode,
-          runtimeOptions?.correlationId ?? null
+          runtimeOptions?.correlationId ?? null,
+          requestRetryLastErrorCode
         );
         // #14360: log the synthesized quota-parking refusal (never for combo targets).
         const skip = { credentials, lastError, lastStatus, provider, model };
@@ -2211,6 +2218,10 @@ async function handleSingleModelChat(
       const releaseOAuthSession = credentials.releaseOAuthSession ?? (() => {});
       // Undefined whenever the lease flag is off, which makes every release/hold below a no-op.
       const leaseId: string | undefined = credentials.routing?.leaseId;
+      const releaseAttempt = () => {
+        releaseOAuthSession();
+        agyLease.release(leaseId);
+      };
       if (agy.on) agy.attempted.add(credentials.connectionId);
       // #10348: redact the account prefix by default. Gated on the narrow
       // AUTH_LOG_INCLUDE_ACCOUNT_ID flag (default off) rather than the broad
@@ -2263,8 +2274,7 @@ async function handleSingleModelChat(
           throw error;
         }
         if (connectionRouting.response) {
-          releaseOAuthSession();
-          agyLease.release(leaseId);
+          releaseAttempt();
           return connectionRouting.response;
         }
         requestBody = connectionRouting.body;
@@ -2279,8 +2289,7 @@ async function handleSingleModelChat(
         )
       );
       if (effectivePolicyRejection) {
-        releaseOAuthSession();
-        agyLease.release(leaseId);
+        releaseAttempt();
         return effectivePolicyRejection;
       }
       let injectedHandoff = null;
@@ -2320,10 +2329,7 @@ async function handleSingleModelChat(
       }
       const museBindFailure =
         museOwner &&
-        muse.bindMuseOwner(museOwner, credentials, refreshedCredentials, () => {
-          releaseOAuthSession();
-          agyLease.release(leaseId);
-        });
+        muse.bindMuseOwner(museOwner, credentials, refreshedCredentials, releaseAttempt);
       if (museBindFailure) return museBindFailure;
       const storeEnabled = isOpenAIResponsesStoreEnabled(
         refreshedCredentials?.providerSpecificData ?? credentials?.providerSpecificData
@@ -2397,6 +2403,8 @@ async function handleSingleModelChat(
           ? { ...preferredFailoverSettings, enabled: false }
           : preferredFailoverSettings
       );
+      const transportRejection = await authorizeRequiredApiKeyStream(requestSignal, releaseAttempt);
+      if (transportRejection) return transportRejection;
       // 4. Execute chat via core after breaker gate checks (with optional TLS tracking)
       if (telemetry) telemetry.startPhase("connect");
       let execution: Awaited<ReturnType<typeof dispatchChatWithAffinityEviction>>;
@@ -2455,8 +2463,7 @@ async function handleSingleModelChat(
           runtimeOptions
         );
       } catch (error) {
-        releaseOAuthSession();
-        agyLease.release(leaseId);
+        releaseAttempt();
         throw error;
       }
       if (telemetry) telemetry.endPhase();
@@ -2799,6 +2806,7 @@ async function handleSingleModelChat(
           lastError = classificationError;
           lastStatus = result.status;
           requestRetryLastError = classificationError;
+          requestRetryLastErrorCode = null;
           requestRetryLastStatus = result.status;
           continue;
         }
@@ -2849,6 +2857,7 @@ async function handleSingleModelChat(
           lastError = result.error;
           lastStatus = result.status;
           requestRetryLastError = result.error;
+          requestRetryLastErrorCode = null;
           requestRetryLastStatus = result.status;
           continue;
         }
@@ -2872,6 +2881,7 @@ async function handleSingleModelChat(
         lastError = result.error;
         lastStatus = result.status;
         requestRetryLastError = result.error;
+        requestRetryLastErrorCode = null;
         requestRetryLastStatus = result.status;
         continue;
       }
@@ -3176,6 +3186,7 @@ async function handleSingleModelChat(
         lastError = result.error;
         lastStatus = result.status;
         requestRetryLastError = result.error;
+        requestRetryLastErrorCode = upstreamErrorCodeOf(result);
         requestRetryLastStatus = result.status;
         continue;
       }

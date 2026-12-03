@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Alert } from "@omniroute/ui-kit/alert";
 import { Button } from "@omniroute/ui-kit/button";
@@ -12,6 +12,8 @@ import {
   TableHeader,
   TableRow,
 } from "@omniroute/ui-kit/table";
+import { formatTokenHeadline } from "@omniroute/open-sse/config/freeModelCatalog";
+import type { FreeTierSummary } from "@/shared/types/freeTierSummary";
 import { PROVIDER_COLORS as CHART_SERIES_COLORS } from "@/shared/components/analytics/chartColors";
 import Select from "@/shared/components/Select";
 import Input from "@/shared/components/Input";
@@ -19,13 +21,14 @@ import Checkbox from "@/shared/components/Checkbox";
 import Icon from "@/shared/components/Icon";
 import Badge from "@/shared/components/Badge";
 import Card from "@/shared/components/Card";
+import type { FreeTierSummaryRow } from "@/shared/types/freeTierSummary";
 import { matchesSearch } from "@/shared/utils/turkishText";
 
 // ────────────────────────────────────────────────────────────────────────────
 // Types
 // ────────────────────────────────────────────────────────────────────────────
 
-export interface FreeBudgetPerModel {
+export interface FreeBudgetPerModel extends Pick<FreeTierSummaryRow, "eligibilityGate" | "gates"> {
   provider: string;
   modelId: string;
   displayName: string;
@@ -34,14 +37,17 @@ export interface FreeBudgetPerModel {
   freeType: string;
   poolKey: string | null;
   tos: string;
+  routable?: boolean;
+  inRelease?: boolean;
 }
 
 export interface FreeBudgetData {
   steadyRecurringTokens: number;
   steadyWithRecurringCreditsTokens: number;
   firstMonthRealisticTokens: number;
-  usedThisMonth: number;
-  remaining: number;
+  realTokens?: number;
+  usedThisMonth: number | null;
+  remaining: number | null;
   modelCount: number;
   poolCount: number;
   perModel: FreeBudgetPerModel[];
@@ -49,9 +55,9 @@ export interface FreeBudgetData {
   boostMonthlyTokens?: number;
   /** Providers that are permanently free but publish no token cap (rate/concurrency-limited). */
   uncappedProviders?: string[];
-  /** Pool-deduped tokens/mo behind a regional identity check — real quota, never in the headline. */
+  /** Pool-deduped tokens/mo behind non-social access requirements. */
   gatedRecurringTokens?: number;
-  /** Providers behind that check. */
+  /** Providers contributing to the gated total. */
   gatedProviders?: string[];
   headline?: string;
   /** ISO release curation date or Radar feed generation timestamp. */
@@ -126,6 +132,8 @@ interface FreeBudgetLabels {
   keylessCount: (models: number, providers: number) => string;
   noMatches: string;
   tosColumn: string;
+  rowNotRoutable: string;
+  rowNotInRelease: string;
   updatedRelative: (age: string) => string;
   curatedOn: (date: string) => string;
 }
@@ -142,7 +150,7 @@ export function getFreeBudgetLabels(
     segmentHint: t("segmentHint"),
     boost: (tokens) => t("boost", { tokens }),
     uncapped: t("uncapped"),
-    gated: (tokens) => t("gated", { tokens }),
+    gated: (tokens) => t("gatedQuota", { tokens }),
     tosRestricted: (count) => t("tosRestricted", { count }),
     provider: t("provider"),
     model: t("model"),
@@ -153,6 +161,8 @@ export function getFreeBudgetLabels(
     keylessCount: (models, providers) => t("keylessCount", { models, providers }),
     noMatches: t("noMatches"),
     tosColumn: t("tosColumn"),
+    rowNotRoutable: t("live.rowNotRoutable"),
+    rowNotInRelease: t("live.rowNotInRelease"),
     updatedRelative: (age) => t("updatedRelative", { age }),
     curatedOn: (date) => t("curatedOn", { date }),
     freeTypes: {
@@ -187,7 +197,7 @@ interface BarSegment {
 /**
  * Build an ordered list of bar segments from per-model data.
  * Recurring models sharing a poolKey collapse to ONE segment (pool MAX); poolKey===null
- * models each get a segment. Segments therefore sum to `steadyRecurringTokens`.
+ * models each get a segment. The bar totals the recurring pools in the listed catalog.
  */
 function buildBarSegments(perModel: FreeBudgetPerModel[]): BarSegment[] {
   const providerColorCache = new Map<string, string>();
@@ -201,7 +211,10 @@ function buildBarSegments(perModel: FreeBudgetPerModel[]): BarSegment[] {
   const seenPools = new Map<string, BarSegment>();
   const looseSegments: BarSegment[] = [];
 
-  for (const m of perModel) {
+  const openModels = perModel.filter(
+    (model) => !model.eligibilityGate && !model.gates?.some((gate) => gate !== "new-accounts-only")
+  );
+  for (const m of openModels) {
     if (!RECURRING_TYPES.has(m.freeType)) continue;
     if (m.monthlyTokens <= 0) continue;
 
@@ -336,6 +349,51 @@ function FreeTypeBadge({ freeType, label }: { freeType: string; label: string })
   );
 }
 
+function getMonthlyHeadline(data: FreeBudgetData): string {
+  return data.realTokens === undefined
+    ? `~${fmt(data.steadyRecurringTokens)}`
+    : formatTokenHeadline(data.realTokens);
+}
+
+function BudgetRemaining({
+  data,
+  labels,
+  monthlyHeadline,
+}: {
+  data: FreeBudgetData;
+  labels: FreeBudgetLabels;
+  monthlyHeadline: string;
+}) {
+  const { usedThisMonth } = data;
+  if (usedThisMonth === null) return null;
+  const monthlyTokens = data.realTokens ?? data.steadyRecurringTokens;
+  const remaining = Math.max(0, monthlyTokens - usedThisMonth);
+  const percent = monthlyTokens > 0 ? Math.round((remaining / monthlyTokens) * 100) : 0;
+  return (
+    <span className="ml-auto text-2xs text-text-muted tabular-nums">
+      {labels.remaining(fmt(remaining), percent, monthlyHeadline.slice(1))}
+    </span>
+  );
+}
+
+function BudgetRowStatus({ row, labels }: { row: FreeBudgetPerModel; labels: FreeBudgetLabels }) {
+  if (row.routable === false) {
+    return (
+      <span className="block whitespace-normal text-xs text-text-muted">
+        {labels.rowNotRoutable}
+      </span>
+    );
+  }
+  if (row.routable && row.inRelease === false) {
+    return (
+      <span className="block whitespace-normal text-xs text-text-muted">
+        {labels.rowNotInRelease}
+      </span>
+    );
+  }
+  return null;
+}
+
 // ────────────────────────────────────────────────────────────────────────────
 // Pure view (SSR-testable — no hooks). Sort/filter are controlled via props.
 // ────────────────────────────────────────────────────────────────────────────
@@ -362,10 +420,8 @@ export function FreeBudgetView({
   locale?: string;
 }) {
   const {
-    steadyRecurringTokens,
     firstMonthRealisticTokens,
     usedThisMonth,
-    remaining,
     perModel,
     boostMonthlyTokens = 0,
     uncappedProviders = [],
@@ -376,7 +432,7 @@ export function FreeBudgetView({
     noCredentialProviders = [],
   } = data;
 
-  const pct = steadyRecurringTokens > 0 ? Math.round((remaining / steadyRecurringTokens) * 100) : 0;
+  const monthlyHeadline = getMonthlyHeadline(data);
   const avoidModels = perModel.filter((m) => m.tos === "avoid");
 
   const barSegments = buildBarSegments(perModel);
@@ -423,23 +479,25 @@ export function FreeBudgetView({
               : labels.curatedOn(formattedCatalogDate)}
           </span>
         )}
-        <span className="ml-auto text-2xs text-text-muted tabular-nums">
-          {labels.remaining(fmt(remaining), pct, fmt(steadyRecurringTokens))}
-        </span>
+        <BudgetRemaining data={data} labels={labels} monthlyHeadline={monthlyHeadline} />
       </div>
 
       {/* KPI tiles */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 px-3 pt-3">
-        <Kpi label={labels.steadyMonth} value={`~${fmt(steadyRecurringTokens)}`} />
+        <Kpi label={labels.steadyMonth} value={monthlyHeadline} />
         <Kpi
           label={labels.firstMonth}
           value={`~${fmt(firstMonthRealisticTokens)}`}
           valueClass="text-success"
         />
-        <Kpi label={labels.usedThisMonth} value={fmt(usedThisMonth)} valueClass="text-text-muted" />
+        <Kpi
+          label={labels.usedThisMonth}
+          value={usedThisMonth === null ? "—" : fmt(usedThisMonth)}
+          valueClass="text-text-muted"
+        />
       </div>
 
-      {/* Stacked bar — pool-deduped; segments sum to steadyRecurringTokens */}
+      {/* Stacked bar — sum of listed recurring pools, with one segment per pool */}
       {barSegments.length > 0 && (
         <div className="px-3 pt-3">
           <div
@@ -589,8 +647,11 @@ export function FreeBudgetView({
                       <span className="text-text-muted">{m.provider}</span>
                     </span>
                   </TableCell>
-                  <TableCell className="text-text-main truncate max-w-[180px]" title={m.modelId}>
-                    {m.displayName}
+                  <TableCell className="max-w-[180px] text-text-main">
+                    <span className="block truncate" title={m.modelId}>
+                      {m.displayName}
+                    </span>
+                    <BudgetRowStatus row={m} labels={labels} />
                   </TableCell>
                   <TableCell>
                     <FreeTypeBadge
@@ -655,45 +716,22 @@ export function FreeBudgetPlaceholder({
 }
 
 // ────────────────────────────────────────────────────────────────────────────
-// Fetch + interactivity wrapper (client component)
+// Interactivity wrapper (client component)
 // ────────────────────────────────────────────────────────────────────────────
 
-export default function FreeBudgetCard() {
+export default function FreeBudgetCard({ data, nowMs }: { data: FreeTierSummary; nowMs: number }) {
   const t = useTranslations("freeBudget");
   const locale = useLocale();
-  const [loaded, setData] = useState<{ data: FreeBudgetData; nowMs: number } | null>(null);
-  const [loadState, setLoadState] = useState<FreeBudgetLoadState>("loading");
   const [sort, setSort] = useState<FreeBudgetSort>("tokens");
   const [hideAvoid, setHideAvoid] = useState(false);
   const [search, setSearch] = useState("");
   const [providerFilter, setProviderFilter] = useState("all");
   const [keylessOnly, setKeylessOnly] = useState(false);
 
-  useEffect(() => {
-    fetch("/api/free-tier/summary")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((json) => {
-        if (json) setData({ data: json as FreeBudgetData, nowMs: Date.now() });
-        else setLoadState("error");
-      })
-      .catch(() => {
-        setLoadState("error");
-      });
-  }, []);
-
-  const providers = useMemo(() => {
-    if (!loaded) return [];
-    return Array.from(new Set(loaded.data.perModel.map((m) => m.provider))).sort();
-  }, [loaded]);
-
-  if (!loaded) {
-    return (
-      <FreeBudgetPlaceholder
-        state={loadState}
-        labels={{ loading: t("loading"), loadFailed: t("loadFailed"), retry: t("retry") }}
-      />
-    );
-  }
+  const providers = useMemo(
+    () => Array.from(new Set(data.perModel.map((model) => model.provider))).sort(),
+    [data.perModel]
+  );
 
   return (
     <div className="flex flex-col gap-2">
@@ -753,8 +791,8 @@ export default function FreeBudgetCard() {
         </span>
       </div>
       <FreeBudgetView
-        data={loaded.data}
-        nowMs={loaded.nowMs}
+        data={data}
+        nowMs={nowMs}
         locale={locale}
         sort={sort}
         hideAvoid={hideAvoid}

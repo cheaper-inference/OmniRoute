@@ -39,9 +39,9 @@ jobs:
             echo "DATA_DIR=$data_dir"
             echo "OMNIROUTE_PLUGINS_DIR=$data_dir/plugins"
           } >> "$GITHUB_ENV"
-      - run: npm ci
-        env:
-          ONNXRUNTIME_NODE_INSTALL: "skip"
+      - uses: ./.github/actions/npm-ci-retry
+        with:
+          cache: "false"
       - name: Build CLI bundle
         env:
           JWT_SECRET: ci-build-secret-with-sufficient-length-for-validation
@@ -127,9 +127,9 @@ jobs:
             echo "DATA_DIR=$data_dir"
             echo "OMNIROUTE_PLUGINS_DIR=$data_dir/plugins"
           } >> "$GITHUB_ENV"
-      - run: npm ci
-        env:
-          ONNXRUNTIME_NODE_INSTALL: "skip"
+      - uses: ./.github/actions/npm-ci-retry
+        with:
+          cache: "false"
         if: steps.gate.outputs.run == 'true'
       - name: Build CLI bundle
         if: steps.gate.outputs.run == 'true'
