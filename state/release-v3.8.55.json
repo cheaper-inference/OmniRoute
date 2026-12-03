@@ -2,7 +2,83 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b197",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.55/b197-a1c73bcb3df4",
+    "candidateSha": "a1c73bcb3df4d8ba1423afa2e3815d1cc571b3ae",
+    "baseSha": "f1e6855281badc66c4c33866aa025460e60d5469",
+    "treeSha": "8be6f6bedcc8cddbe46af1074dcfa8739dfc0a48",
+    "prs": [
+      {
+        "n": 21587,
+        "head": "6d55a54fc0aa269071527437b05949db1d161a31",
+        "title": "feat(providers): add JembatanAI as an OpenAI-compatible gateway",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T10:03:49Z"
+      },
+      {
+        "n": 21727,
+        "head": "7ac5a96fde071f590362a99a5c46a0b03d9f850c",
+        "title": "feat(providers): filter the providers dashboard by connection status",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T10:03:58Z"
+      },
+      {
+        "n": 21738,
+        "head": "a4234ffc7fa2c4e35aab68bf3b2085d32af3de7c",
+        "title": "feat(cli-tools): opt-in native image generation in Codex Desktop",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T10:04:08Z"
+      },
+      {
+        "n": 21753,
+        "head": "f343136bf6131bb06ba65d344f950ddda6e12cb2",
+        "title": "feat(providers): read provider API keys from environment variables",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T10:04:16Z"
+      },
+      {
+        "n": 21729,
+        "head": "994fddc562a97091f06678b06a212ae70279ec42",
+        "title": "feat(combos): client presets and bulk actions",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T10:04:25Z"
+      },
+      {
+        "n": 21706,
+        "head": "ad86473e4c713c09283b96e808ceeb3e6ebd60fe",
+        "title": "feat(observability): per-API-key usage and cost metrics via OpenTelemetry",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T10:04:35Z"
+      },
+      {
+        "n": 21752,
+        "head": "ef6076980ca3aedd4221a75457f7f29a415c758e",
+        "title": "fix(quota): track Groq and Vercel AI Gateway quotas",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T10:04:44Z"
+      },
+      {
+        "n": 21549,
+        "head": "8b85873074220e3845b67dea18dfc897b1713ea5",
+        "title": "feat(api-manager): show each API key's total tokens next to its cost",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T10:04:54Z"
+      },
+      {
+        "n": 21620,
+        "head": "a56c02489632608a9f564f80d505163ea0f93b90",
+        "title": "feat(logs): measure the stream output window and show output rate",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T10:05:03Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-03T10:06:19.804Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "f1e6855281badc66c4c33866aa025460e60d5469",
@@ -97,8 +173,8 @@
     }
   },
   "counters": {
-    "batchSeq": 196,
-    "ciRuns": 203,
+    "batchSeq": 197,
+    "ciRuns": 204,
     "landedPrs": 320,
     "landedBatches": 119,
     "redBatches": 40,
@@ -106,16 +182,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-11-30T12:30:26.352Z",
-      "type": "checks-green",
-      "batchId": "b148",
-      "prs": [
-        21799
-      ],
-      "sha": "47d2065d0cfeab5930f26403758fa1bbbed91751",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46419242642"
-    },
     {
       "at": "2026-11-30T12:30:39.424Z",
       "type": "land-blessed",
@@ -3090,8 +3156,40 @@
       ],
       "sha": "f1e6855281badc66c4c33866aa025460e60d5469",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47056516595"
+    },
+    {
+      "at": "2026-12-03T10:06:24.287Z",
+      "type": "batch-started",
+      "batchId": "b197",
+      "prs": [
+        21587,
+        21727,
+        21738,
+        21753,
+        21729,
+        21706,
+        21752,
+        21549,
+        21620
+      ],
+      "sha": "a1c73bcb3df4d8ba1423afa2e3815d1cc571b3ae",
+      "detail": "9 PR(s) on f1e6855281ba; window 9",
+      "labeledAt": {
+        "21549": "2026-12-03T10:04:54Z",
+        "21587": "2026-12-03T10:03:49Z",
+        "21620": "2026-12-03T10:05:03Z",
+        "21706": "2026-12-03T10:04:35Z",
+        "21727": "2026-12-03T10:03:58Z",
+        "21729": "2026-12-03T10:04:25Z",
+        "21738": "2026-12-03T10:04:08Z",
+        "21752": "2026-12-03T10:04:44Z",
+        "21753": "2026-12-03T10:04:16Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47082520804"
     }
   ],
-  "updatedAt": "2026-12-03T10:04:41.088Z",
+  "updatedAt": "2026-12-03T10:06:26.653Z",
   "batchWindow": 9
 }
