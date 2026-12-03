@@ -1,0 +1,1 @@
+- **fix(provider-nodes):** Validating an unreachable provider node now reports `valid: false` with the cause instead of a server error. (thanks @minhnhat166)
