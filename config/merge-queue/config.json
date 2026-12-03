@@ -95,7 +95,7 @@
     "scripts/check/check-pr-derived-paths.mjs"
   ],
   "protectedSurfaceFromBase": true,
-  "landingProtectedCheck": false,
+  "landingProtectedCheck": true,
   "mode": "live",
   "voice": "owner",
   "snapshotConcurrency": 4,
