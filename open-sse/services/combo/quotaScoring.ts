@@ -264,12 +264,19 @@ export function getQuotaWindowEntries(
   return entries;
 }
 
+function matchesResetWindowKey(key: string, windowName: ResetWindowName): boolean {
+  if (key === windowName || key.startsWith(`${windowName} `)) return true;
+  if (windowName === "session" && /^code_5h(?:_|$)/.test(key)) return true;
+  if (windowName === "weekly" && /^code_7d(?:_|$)/.test(key)) return true;
+  return false;
+}
+
 function getWindowsMapQuotaWindow(
   quota: unknown,
   windowName: ResetWindowName
 ): QuotaWindowSnapshot | null {
-  const candidates = getQuotaWindowEntries(quota).filter(
-    ({ key }) => key === windowName || key.startsWith(`${windowName} `)
+  const candidates = getQuotaWindowEntries(quota).filter(({ key }) =>
+    matchesResetWindowKey(key, windowName)
   );
 
   if (candidates.length === 0) return null;
@@ -473,7 +480,11 @@ function collectExpiryWindows(quota: Record<string, unknown>): ExpiryWindow[] {
     // "weekly sonnet (7d)" or a provider-specific limit (#18552).
     windows.length = 0;
     for (const { key, window } of getQuotaWindowEntries(quota)) {
-      windows.push({ key, window, session: key === "session" || key.startsWith("session ") });
+      windows.push({
+        key,
+        window,
+        session: key === "session" || key.startsWith("session ") || /^code_5h(?:_|$)/.test(key),
+      });
     }
   }
   return windows;
@@ -497,7 +508,9 @@ function msUntilWindowReset(window: QuotaWindowSnapshot, nowMs: number): number 
 /** Nominal length of a longer (non-session) window, read from its name; null when unknown. */
 function nominalLongerWindowMs(key: string): number | null {
   const name = key.toLowerCase();
-  if (name.startsWith("weekly") || name.includes("(7d)")) return RESET_AWARE_WEEKLY_WINDOW_MS;
+  if (name.startsWith("weekly") || name.includes("(7d)") || /^code_7d(?:_|$)/.test(name)) {
+    return RESET_AWARE_WEEKLY_WINDOW_MS;
+  }
   if (name.startsWith("monthly") || name.includes("(30d)")) return RESET_AWARE_MONTHLY_WINDOW_MS;
   return null;
 }

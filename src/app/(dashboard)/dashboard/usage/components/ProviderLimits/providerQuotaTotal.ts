@@ -1,4 +1,5 @@
 import { filterQuotasByVisibility, type QuotaVisibilityMap } from "./utils";
+import { canonicalQuotaProviderGroup } from "./constants";
 
 /**
  * One combined reading for a single provider. Callers pass accounts of that
@@ -265,8 +266,9 @@ export function providerQuotaTotalsByProvider(
 ): Map<string, ProviderQuotaTotal[]> {
   const grouped = new Map<string, QuotaTotalConnection[]>();
   for (const connection of connections) {
-    const provider = text(connection?.provider);
-    if (!provider) continue;
+    const rawProvider = text(connection?.provider);
+    if (!rawProvider) continue;
+    const provider = canonicalQuotaProviderGroup(rawProvider);
     const list = grouped.get(provider) ?? [];
     list.push(connection);
     grouped.set(provider, list);

@@ -1,0 +1,343 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omni-kimi-apikey-quota-"));
+process.env.DATA_DIR = TEST_DATA_DIR;
+
+const coreDb = await import("../../src/lib/db/core.ts");
+const providersDb = await import("../../src/lib/db/providers.ts");
+const quotaCache = await import("../../src/domain/quotaCache.ts");
+const quotaPreflightPolicy = await import("../../src/sse/services/quotaPreflightPolicy.ts");
+const quotaExhaustionCutoff =
+  await import("../../open-sse/services/combo/quotaExhaustionCutoff.ts");
+const quotaScoring = await import("../../open-sse/services/combo/quotaScoring.ts");
+const quotaSkipDiagnostics = await import("../../open-sse/services/combo/quotaSkipDiagnostics.ts");
+const genericQuotaFetcher = await import("../../open-sse/services/genericQuotaFetcher.ts");
+const constants =
+  await import("../../src/app/(dashboard)/dashboard/usage/components/ProviderLimits/constants.ts");
+const utils =
+  await import("../../src/app/(dashboard)/dashboard/usage/components/ProviderLimits/utils.tsx");
+const healthOverview =
+  await import("../../src/app/(dashboard)/dashboard/usage/components/ProviderLimits/healthOverview.ts");
+const providerQuotaTotal =
+  await import("../../src/app/(dashboard)/dashboard/usage/components/ProviderLimits/providerQuotaTotal.ts");
+const providerColumns =
+  await import("../../src/app/(dashboard)/dashboard/usage/components/ProviderLimits/providerColumns.ts");
+
+test.after(() => {
+  quotaCache.stopBackgroundRefresh();
+  quotaCache.__clearForTests();
+  coreDb.resetDbInstance();
+  fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+});
+
+test("quotaCache: refreshEntry refreshes active kimi-coding-apikey instead of evicting it", async () => {
+  quotaCache.__clearForTests();
+
+  const kimiConn = await providersDb.createProviderConnection({
+    provider: "kimi-coding-apikey",
+    authType: "apikey",
+    apiKey: "sk-kimi-test-refresh-key",
+    name: "Kimi API Key Test",
+    isActive: true,
+  });
+  const openaiConn = await providersDb.createProviderConnection({
+    provider: "openai",
+    authType: "apikey",
+    apiKey: "sk-openai-test-key",
+    name: "OpenAI Non-Quota Key",
+    isActive: true,
+  });
+
+  assert.equal(quotaCache.isQuotaRefreshableConnection(kimiConn), true);
+  assert.equal(quotaCache.isQuotaRefreshableConnection(openaiConn), false);
+  assert.equal(quotaCache.isQuotaRefreshableConnection({ ...kimiConn, isActive: false }), false);
+
+  quotaCache.setQuotaCache(kimiConn.id, "kimi-coding-apikey", {
+    code_5h: { used: 100, total: 100, remainingPercentage: 0, displayName: "Code · 5h" },
+  });
+  quotaCache.setQuotaCache(openaiConn.id, "openai", {
+    session: { used: 50, total: 100, remainingPercentage: 50 },
+  });
+
+  const originalFetch = globalThis.fetch;
+  let fetchCalls = 0;
+  globalThis.fetch = (async () => {
+    fetchCalls += 1;
+    return new Response(
+      JSON.stringify({
+        usage: {
+          limit: "100",
+          used: "15",
+          remaining: "85",
+          resetTime: "2099-01-08T00:00:00.000Z",
+        },
+        limits: [
+          {
+            window: { duration: 300, timeUnit: "TIME_UNIT_MINUTE" },
+            detail: {
+              limit: "100",
+              used: "10",
+              remaining: "90",
+              resetTime: "2099-01-01T05:00:00.000Z",
+            },
+          },
+        ],
+      }),
+      { status: 200, headers: { "content-type": "application/json" } }
+    );
+  }) as typeof fetch;
+
+  try {
+    await quotaCache.__refreshEntryForTests(kimiConn.id);
+    await quotaCache.__refreshEntryForTests(openaiConn.id);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+
+  assert.equal(fetchCalls, 1, "active kimi-coding-apikey should trigger live quota refresh");
+  const refreshed = quotaCache.getQuotaCache(kimiConn.id);
+  assert.ok(refreshed, "kimi-coding-apikey must remain cached after refresh");
+  assert.equal(refreshed.exhausted, false);
+  assert.equal(refreshed.quotas.code_5h?.remainingPercentage, 90);
+  assert.equal(refreshed.quotas.code_5h?.displayName, "Code · 5h");
+  assert.equal(refreshed.quotas.code_7d?.remainingPercentage, 85);
+  assert.equal(refreshed.quotas.code_7d?.displayName, "Code · 7d");
+  assert.equal(
+    quotaCache.getQuotaCache(openaiConn.id),
+    null,
+    "non-quota apikey providers should still be evicted from quotaCache"
+  );
+});
+
+test("quotaCache: snapshot persistence and hydration preserve displayName and windowSeconds", () => {
+  quotaCache.__clearForTests();
+  const connectionId = "conn-kimi-snapshot-meta";
+
+  quotaCache.setQuotaCache(connectionId, "kimi-coding-apikey", {
+    code_5h: {
+      used: 20,
+      total: 100,
+      remainingPercentage: 80,
+      resetAt: "2099-01-01T05:00:00.000Z",
+      displayName: "Code · 5h",
+      windowSeconds: 18_000,
+    },
+    code_7d: {
+      used: 100,
+      total: 100,
+      remainingPercentage: 0,
+      resetAt: "2099-01-08T00:00:00.000Z",
+      displayName: "Code · 7d",
+      windowSeconds: 604_800,
+    },
+  });
+
+  // Simulate process restart by dropping the in-memory cache and re-hydrating from SQLite.
+  quotaCache.__clearForTests();
+  const hydrated = quotaCache.getQuotaCacheOrSnapshot(connectionId);
+  assert.ok(hydrated, "persisted Kimi snapshots should hydrate into quotaCache");
+  assert.equal(hydrated.quotas.code_5h?.displayName, "Code · 5h");
+  assert.equal(hydrated.quotas.code_5h?.windowSeconds, 18_000);
+  assert.equal(hydrated.quotas.code_7d?.displayName, "Code · 7d");
+  assert.equal(hydrated.quotas.code_7d?.windowSeconds, 604_800);
+  const exclusions = quotaSkipDiagnostics.collectQuotaWindowExclusions([
+    {
+      provider: "kimi-coding-apikey",
+      modelStr: "kimi-for-coding",
+      connectionId,
+    },
+  ]);
+  assert.equal(exclusions.length, 1);
+  assert.match(exclusions[0].reason, /Code · 7d/);
+  assert.equal(exclusions[0].reason.includes("code_7d"), false);
+});
+
+test("quotaPreflightPolicy & combo cutoffs: kimi-coding-apikey inherits kimi-coding defaults", () => {
+  const policy = {
+    enabled: false,
+    defaultThresholdPercent: 2,
+    providerWindowDefaults: {
+      "kimi-coding": { code_5h: 15, code_7d: 10 },
+    },
+  };
+  const connection = { provider: "kimi-coding-apikey", quotaWindowThresholds: null };
+
+  assert.equal(
+    quotaPreflightPolicy.shouldApplyQuotaCutoff("kimi-coding-apikey", connection, policy),
+    true
+  );
+  assert.equal(
+    quotaPreflightPolicy.resolveMinRemainingPercent(
+      "kimi-coding-apikey",
+      connection,
+      policy,
+      "code_5h"
+    ),
+    15
+  );
+  assert.equal(
+    quotaPreflightPolicy.isConfiguredCutoff("kimi-coding-apikey", connection, policy, "code_7d"),
+    true
+  );
+
+  // Explicit kimi-coding-apikey defaults override family defaults when present.
+  const overriddenPolicy = {
+    ...policy,
+    providerWindowDefaults: {
+      "kimi-coding": { code_5h: 15, code_7d: 10 },
+      "kimi-coding-apikey": { code_5h: 25 },
+    },
+  };
+  assert.equal(
+    quotaPreflightPolicy.resolveMinRemainingPercent(
+      "kimi-coding-apikey",
+      connection,
+      overriddenPolicy,
+      "code_5h"
+    ),
+    25
+  );
+  assert.equal(
+    quotaPreflightPolicy.resolveMinRemainingPercent(
+      "kimi-coding-apikey",
+      connection,
+      overriddenPolicy,
+      "code_7d"
+    ),
+    10
+  );
+
+  const thresholds = quotaExhaustionCutoff.buildAutoQuotaThresholds("kimi-coding-apikey", {}, {
+    quotaPreflight: overriddenPolicy,
+  } as Parameters<typeof quotaExhaustionCutoff.buildAutoQuotaThresholds>[2]);
+  assert.equal(thresholds.resolveMinRemainingPercent("code_5h"), 25);
+  assert.equal(thresholds.resolveMinRemainingPercent("code_7d"), 10);
+});
+
+test("quotaScoring & genericQuotaFetcher: recognize code_5h and code_7d windows cleanly", () => {
+  const nowMs = Date.UTC(2099, 0, 10, 12, 0, 0);
+  const fiveHoursLater = new Date(nowMs + 5 * 3600_000).toISOString();
+  const pastWeeklyReset = new Date(nowMs - 60_000).toISOString();
+
+  const rawQuota = {
+    percentUsed: 0.4,
+    windows: {
+      code_5h: { percentUsed: 0.2, resetAt: fiveHoursLater },
+      code_7d: { percentUsed: 0.4, resetAt: pastWeeklyReset },
+    },
+  };
+
+  const sessionWindow = quotaScoring.resolveQuotaWindowByName(rawQuota, "session");
+  const weeklyWindow = quotaScoring.resolveQuotaWindowByName(rawQuota, "weekly");
+  assert.equal(sessionWindow?.percentUsed, 0.2);
+  assert.equal(weeklyWindow?.percentUsed, 0.4);
+
+  const deadline = quotaScoring.resolveExpiryFirstDeadline(
+    rawQuota,
+    quotaScoring.resolveExpiryFirstConfig({}),
+    nowMs
+  );
+  assert.ok(deadline, "expiry-first deadline should resolve for code_5h/code_7d snapshots");
+  // code_5h is treated as session, so a lapsed code_7d rolls forward by the 7d nominal
+  // longer window rather than falling back to the 5h session deadline.
+  assert.equal(deadline.msUntilDeadline, 7 * 24 * 3600_000 - 60_000);
+
+  // genericQuotaFetcher must not misclassify a standalone code_7d window as window5h.
+  const weeklyOnly = genericQuotaFetcher.convertUsageToQuotaInfo(
+    {
+      plan: "Kimi Coding",
+      quotas: {
+        code_7d: { used: 30, total: 100, remainingPercentage: 70, resetAt: fiveHoursLater },
+      },
+    },
+    { provider: "kimi-coding-apikey" }
+  );
+  assert.ok(weeklyOnly);
+  assert.equal(weeklyOnly.window7d?.percentUsed, 0.3);
+  assert.equal(weeklyOnly.window5h, undefined);
+});
+
+test("ProviderLimits UI helpers: unify kimi-coding-apikey under Kimi Coding", () => {
+  assert.equal(constants.PROVIDER_LABEL["kimi-coding-apikey"], "Kimi Coding");
+  assert.equal(
+    constants.PROVIDER_ORDER["kimi-coding-apikey"],
+    constants.PROVIDER_ORDER["kimi-coding"]
+  );
+  assert.equal(constants.canonicalQuotaProviderGroup("kimi-coding-apikey"), "kimi-coding");
+  assert.equal(utils.formatQuotaLabel("code_5h"), "Code · 5h");
+  assert.equal(utils.formatQuotaLabel("code_7d"), "Code · 7d");
+
+  const connections = [
+    { id: "kimi-oauth-1", provider: "kimi-coding", name: "Kimi OAuth" },
+    { id: "kimi-key-1", provider: "kimi-coding-apikey", name: "Kimi API Key" },
+    { id: "codex-1", provider: "codex", name: "Codex" },
+  ];
+
+  const options = utils.buildProviderOptions(connections, (a, b) =>
+    utils.compareProviderGroups(a, b, {
+      providerOrder: constants.PROVIDER_ORDER,
+      providerLabels: constants.PROVIDER_LABEL,
+    })
+  );
+  assert.deepEqual(options, ["codex", "kimi-coding"]);
+  assert.equal(
+    utils.matchesProviderFilter({ provider: "kimi-coding-apikey" }, "kimi-coding"),
+    true
+  );
+  assert.equal(
+    utils.matchesProviderFilter({ provider: "kimi-coding" }, "kimi-coding-apikey"),
+    true
+  );
+
+  const groupedCols = providerColumns.groupConnectionsByProvider(connections);
+  assert.deepEqual([...groupedCols.keys()], ["kimi-coding", "codex"]);
+  assert.deepEqual(
+    groupedCols.get("kimi-coding")?.map((c) => c.id),
+    ["kimi-oauth-1", "kimi-key-1"]
+  );
+
+  const schema = providerColumns.getProviderColumns("kimi-coding-apikey", [
+    { name: "code_5h", used: 10, total: 100, remainingPercentage: 90 },
+    { name: "code_7d", used: 25, total: 100, remainingPercentage: 75 },
+  ]);
+  assert.deepEqual(
+    schema.columns.map((col) => [col.key, col.label, col.quota?.name]),
+    [
+      ["code_5h", "Code · 5h", "code_5h"],
+      ["code_7d", "Code · 7d", "code_7d"],
+    ]
+  );
+
+  const legacySchema = providerColumns.getProviderColumns("kimi-coding", [
+    { name: "session", used: 5, total: 100, remainingPercentage: 95 },
+    { name: "weekly", used: 15, total: 100, remainingPercentage: 85 },
+  ]);
+  assert.equal(legacySchema.columns[0].quota?.name, "session");
+  assert.equal(legacySchema.columns[1].quota?.name, "weekly");
+
+  const healthAccounts = connections
+    .slice(0, 2)
+    .map((conn) =>
+      healthOverview.buildHealthAccount(
+        conn,
+        { quotas: [{ name: "code_5h", remainingPercentage: 80 }] },
+        {},
+        Date.now()
+      )
+    );
+  const healthGroups = healthOverview.buildHealthGroups(healthAccounts, constants.PROVIDER_ORDER);
+  assert.equal(healthGroups.length, 1);
+  assert.equal(healthGroups[0].provider, "kimi-coding");
+  assert.equal(healthGroups[0].total, 2);
+
+  const totals = providerQuotaTotal.providerQuotaTotalsByProvider(connections.slice(0, 2), {
+    "kimi-oauth-1": { quotas: [{ name: "code_5h", used: 10, total: 100 }] },
+    "kimi-key-1": { quotas: [{ name: "code_5h", used: 30, total: 100 }] },
+  });
+  assert.deepEqual([...totals.keys()], ["kimi-coding"]);
+  assert.equal(totals.get("kimi-coding")?.[0]?.accountCount, 2);
+});
