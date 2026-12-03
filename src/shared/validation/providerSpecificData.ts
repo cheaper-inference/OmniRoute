@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AZURE_DEPLOYMENT_NAME_PATTERN } from "@/domain/azureDeployments";
 import { CONNECTION_SCOPED_MEDIA_KINDS } from "@/shared/constants/serviceKinds";
 import {
   OPENROUTER_PRESET_MAX_LENGTH,
@@ -231,12 +232,28 @@ export function isValidGheUrl(raw: string): boolean {
   }
 }
 
+const azureDeploymentListSchema = z
+  .array(z.string().trim().min(1).max(200).regex(AZURE_DEPLOYMENT_NAME_PATTERN))
+  .max(100)
+  .optional();
+
+function validateAzureDeployments(value: unknown, ctx: z.RefinementCtx): void {
+  if (azureDeploymentListSchema.safeParse(value).success) return;
+  ctx.addIssue({
+    code: z.ZodIssueCode.custom,
+    message:
+      "Use up to 100 Azure deployment names containing letters, numbers, dots, underscores or hyphens",
+    path: ["azureDeployments"],
+  });
+}
+
 export function validateProviderSpecificData(
   data: Record<string, unknown> | undefined,
   ctx: z.RefinementCtx
 ): void {
   if (!data) return;
 
+  validateAzureDeployments(data.azureDeployments, ctx);
   validateQuotaEndpointField(data.quotaEndpoint, ctx);
   if (!disabledMediaKindsSchema.safeParse(data.disabledKinds).success) {
     ctx.addIssue({

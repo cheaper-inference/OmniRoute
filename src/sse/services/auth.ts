@@ -5,10 +5,14 @@ import {
 import { mayWriteCodexConnection } from "@/lib/db/codexConnectionFences";
 import { isMediaServiceEnabled, type ConnectionMediaKind } from "@/shared/constants/serviceKinds";
 export type { CredentialSelectionOptions } from "./credentialSelectionOptions";
-import { qoderSupportsCallerTools } from "@omniroute/open-sse/services/qoderCapabilities";
+import {
+  canUseQoderImageCredentials,
+  qoderSupportsCallerTools,
+} from "@omniroute/open-sse/services/qoderCapabilities";
 import { isCodexFreePlan } from "@omniroute/open-sse/executors/codex/tools.ts";
 import { randomUUID } from "crypto";
 import { getProviderSearchPool } from "@omniroute/open-sse/services/providerConnectionPool.ts";
+import { getActiveAntigravityVerificationCooldown } from "@omniroute/open-sse/services/antigravityVerification.ts";
 import { hydrateConnectionProviderSpecificData } from "./compatibleNodeBaseUrl.ts"; // #13452
 import { extractGoogApiKeyHeader } from "./googApiKeyAuth.ts";
 import {
@@ -20,6 +24,7 @@ import { isPerAccountCatalogProvider } from "./perAccountCatalogFilter.ts";
 import { describeUpstreamFailure } from "@/shared/utils/upstreamError";
 import { isRequestScopedMisalignmentRefusal } from "@omniroute/open-sse/utils/providerSafety.ts";
 import { isMusePolicyRefusal } from "@omniroute/open-sse/services/musePolicyRefusal.ts";
+import { isAntigravityRequestRefusal } from "@omniroute/open-sse/services/antigravity429Guard.ts";
 import { buildAllExpiredCredentials } from "./authExpiredCredentials.ts";
 import { echoableModelLockStatus } from "./modelLockUpstreamStatus.ts";
 import {
@@ -61,8 +66,9 @@ import {
 } from "@/lib/providers/peakHourProtection";
 import { buildJinaEnvCredentials } from "@/lib/providers/jina";
 import { buildGeminiEnvCredentials } from "@/lib/providers/gemini";
-import { toNumber } from "@/shared/utils/numeric";
+import { isSystemApiKeySecret } from "@/lib/db/apiKeys/systemKey";
 import { timingSafeCompare } from "@/shared/utils/timingSafeCompare";
+import { toNumber } from "@/shared/utils/numeric";
 import { isMicrosoftDesignerWebRetiredProviderId } from "@/shared/constants/designerWebRetirement";
 import { isRuntimeRetiredProviderId } from "@/shared/constants/providerRetirement";
 import { allowlistPermitsSyntheticNoAuth } from "./noAuthAllowlist";
@@ -157,6 +163,7 @@ import {
 import { syncHealthFromDB, type KeyHealth } from "@omniroute/open-sse/services/apiKeyRotator.ts";
 import {
   classifyProviderError,
+  isAntigravityAccountVerificationRequired,
   PROVIDER_ERROR_TYPES,
 } from "@omniroute/open-sse/services/errorClassifier.ts";
 import { resolveTerminalConnectionStatus, isPassiveCodex } from "./authTerminalStatus.ts";
@@ -302,8 +309,8 @@ interface QuotaCacheView {
 function normalizeStatus(value: string | null): string {
   return (value || "").trim().toLowerCase();
 }
-function isTerminalConnectionStatus(connection: ProviderConnectionView): boolean {
-  const status = normalizeStatus(connection.testStatus);
+function isTerminalConnectionStatus(connection: { testStatus?: string | null }): boolean {
+  const status = normalizeStatus(connection.testStatus ?? null);
   return status === "credits_exhausted" || status === "banned" || status === "expired";
 }
 
@@ -1024,6 +1031,17 @@ function filterConnectionsForServiceKind(
   return connections.filter((conn) => isMediaServiceEnabled(conn.providerSpecificData, kind));
 }
 
+function filterQoderCredentialCapabilities(
+  provider: string,
+  connections: ProviderConnectionView[],
+  options: CredentialSelectionOptions
+): ProviderConnectionView[] {
+  if (provider !== "qoder") return connections;
+  if (options.requireQoderImagePat) return connections.filter(canUseQoderImageCredentials);
+  if (options.requireToolCalling) return connections.filter(qoderSupportsCallerTools);
+  return connections;
+}
+
 /**
  * Get provider credentials from localDb
  * Filters out unavailable accounts and returns the selected account based on strategy
@@ -1170,10 +1188,12 @@ export async function getProviderCredentials(
     }
     // The active, key-scoped pool before any pin narrows it: per-account catalogs (antigravity/agy)
     // judge "does some account list the model" over the whole pool, not just the pinned account.
-    // Codex entitlement evidence covers all active accounts, even outside a key's allowlist.
-    // Restricting credentials must not turn a known missing entitlement into unknown evidence.
+    // Codex entitlements and Azure deployment ownership are known across all active accounts,
+    // even when a key's allowlist prevents selecting the account that advertises the model.
     const inventoryPoolConnections =
-      provider === "codex" ? activeInventoryConnections : connections;
+      provider === "codex" || resolvedId === "azure-openai"
+        ? activeInventoryConnections
+        : connections;
     let explicitProbeKind: "probe" | "suppressed" | "skip" = "skip";
     if (forcedConnectionId && !connections.some((c) => c.id === forcedConnectionId)) {
       const pinnedRaw = await getCachedProviderConnectionById(forcedConnectionId);
@@ -1236,7 +1256,15 @@ export async function getProviderCredentials(
           provider,
           requestedModel,
           excludedConnectionIds,
-          isTerminalConnectionStatus,
+          isTerminalConnectionStatus: (connection) =>
+            isTerminalConnectionStatus(connection) ||
+            (isAntigravityQuotaProvider(provider) &&
+              Boolean(
+                getActiveAntigravityVerificationCooldown({
+                  provider,
+                  providerSpecificData: connection.providerSpecificData,
+                })
+              )),
           isCodexScopeUnavailable,
           isQuotaPolicyBlocked: (c) =>
             !bypassQuotaPolicy &&
@@ -1281,9 +1309,7 @@ export async function getProviderCredentials(
     }
     // The provider's whole active pool, before a request-specific capability filter narrows it.
     const providerPool = options.serviceKind ? activeInventoryConnections : connections;
-    if (resolvedId === "qoder" && options.requireToolCalling) {
-      connections = connections.filter(qoderSupportsCallerTools);
-    }
+    connections = filterQoderCredentialCapabilities(resolvedId, connections, options);
     if (requestedModel && options.modelAvailability?.shouldFilter()) {
       const availability = await options.modelAvailability.filterConnections({
         connections,
@@ -1345,9 +1371,7 @@ export async function getProviderCredentials(
         allConnections = allConnections.filter((conn) => conn.id === forcedConnectionId);
       }
       allConnections = filterConnectionsForServiceKind(allConnections, options.serviceKind);
-      if (resolvedId === "qoder" && options.requireToolCalling) {
-        allConnections = allConnections.filter(qoderSupportsCallerTools);
-      }
+      allConnections = filterQoderCredentialCapabilities(resolvedId, allConnections, options);
       // An ineligible Codex plan cannot make a paid-only model appear rate-limited.
       allConnections = filterCodexPlanEligible(provider, allConnections, requestedModel);
       log.debug("AUTH", `${provider} | all connections (incl inactive): ${allConnections.length}`);
@@ -1510,6 +1534,10 @@ export async function getProviderCredentials(
         return false;
       }
       if (!allowSuppressedConnections && explicitProbeKind !== "probe") {
+        if (getActiveAntigravityVerificationCooldown(c)) {
+          connectionFilterStatus.set(c.id, "verificationRequired");
+          return false;
+        }
         if (!allowRateLimitedConnections && isAccountUnavailable(c.rateLimitedUntil)) {
           connectionFilterStatus.set(c.id, "rateLimited");
           return false;
@@ -1580,6 +1608,8 @@ export async function getProviderCredentials(
           "AUTH",
           `  → ${c.id?.slice(0, 8)} | ${excluded ? "excluded" : ""} ${rateLimited ? `rateLimited until ${c.rateLimitedUntil}` : ""}${allowSuppressedConnections && rateLimited ? " (retained for combo live test)" : ""}`
         );
+      } else if (status === "verificationRequired") {
+        log.debug("AUTH", `  → ${c.id?.slice(0, 8)} | account verification required`);
       } else if (modelExcluded) {
         log.debug(
           "AUTH",
@@ -1588,7 +1618,7 @@ export async function getProviderCredentials(
       } else if (modelNotAdvertised) {
         log.debug(
           "AUTH",
-          `  → ${c.id?.slice(0, 8)} | synced inventory does not advertise ${requestedModel}`
+          `  → ${c.id?.slice(0, 8)} | connection inventory does not advertise ${requestedModel}`
         );
       } else if (terminalStatus) {
         log.debug(
@@ -1620,7 +1650,11 @@ export async function getProviderCredentials(
       // Only plan-eligible accounts may contribute to this model's retry/cooldown hint.
       const planEligible = filterCodexPlanEligible(provider, connections, requestedModel);
       const cooldownStates: CooldownInspectionState[] = planEligible.map((connection) => {
-        const connectionCooldownMs = parseFutureDateMs(connection.rateLimitedUntil);
+        const connectionCooldownMs =
+          Math.max(
+            parseFutureDateMs(connection.rateLimitedUntil) ?? 0,
+            parseFutureDateMs(getActiveAntigravityVerificationCooldown(connection)) ?? 0
+          ) || null;
         const codexScopeCooldownMs =
           provider === "codex" &&
           !(
@@ -2756,6 +2790,8 @@ export async function markAccountUnavailable(
   // prevent healthy small requests from using the same connection afterward.
   if (isCIPayloadQuotaFailure(provider, status, options.structuredError?.code))
     return { shouldFallback: false, cooldownMs: 0 };
+  if (isAntigravityRequestRefusal(provider, status, options.structuredError?.code))
+    return { shouldFallback: false, cooldownMs: 0 };
 
   const currentMutex = markMutexes.get(connectionId) || Promise.resolve();
   let resolveMutex: (() => void) | undefined;
@@ -2819,6 +2855,24 @@ export async function markAccountUnavailable(
         "AUTH",
         `${connectionId.slice(0, 8)} terminal status=${conn.testStatus}, skipping cooldown overwrite`
       );
+      return { shouldFallback: true, cooldownMs: 0 };
+    }
+
+    if (
+      status === 403 &&
+      isAntigravityAccountVerificationRequired(provider, options.upstreamErrorBody, errorText)
+    ) {
+      const { handleProjectRouteFailure } =
+        await import("@omniroute/open-sse/handlers/chatCore/projectRouteFailure.ts");
+      await handleProjectRouteFailure({
+        provider,
+        connectionId,
+        statusCode: status,
+        persistentMessage: "Antigravity account verification required",
+        message: errorText,
+        upstreamErrorBody: options.upstreamErrorBody,
+        targetModel: model ?? "",
+      });
       return { shouldFallback: true, cooldownMs: 0 };
     }
 
@@ -3107,7 +3161,12 @@ export async function markAccountUnavailable(
     // ruleScope === "connection" alone — see isAgentrouterConnectionQuotaScope's
     // doc comment for why (a future permanent-state rule could pair scope
     // "connection" with a non-quota reason). That predicate is the actual guard.
+    const digitalOceanConnectionFailure =
+      provider === "digitalocean" && fallbackResult.ruleScope === "connection";
     const ruleScopeIsConnection = isAgentrouterConnectionQuotaScope(provider, fallbackResult);
+    if (digitalOceanConnectionFailure && disableCooling) {
+      return { shouldFallback: true, cooldownMs: 0 };
+    }
     // #2997's disableCooling opt-out is respected here (`!disableCooling` below):
     // a connection with disableCooling=true skips this branch entirely and falls
     // into the per-model-quota block further down, which locks the model for up
@@ -3127,17 +3186,19 @@ export async function markAccountUnavailable(
     // and opencode upstreams rarely send those headers on 429 (the observed
     // envelope is the headers-less "monthly usage limit" body, which keeps
     // flowing to the egress block with ruleScope undefined).
-    if (ruleScopeIsConnection && provider && !disableCooling) {
+    if ((ruleScopeIsConnection || digitalOceanConnectionFailure) && provider && !disableCooling) {
       const connectionCooldownMs =
         fallbackResult.cooldownMs > 0 ? fallbackResult.cooldownMs : COOLDOWN_MS.rateLimit;
       await updateProviderConnection(connectionId, {
         lastErrorType: fallbackResult.reason || RateLimitReason.QUOTA_EXHAUSTED,
-        lastError: `Account quota exhausted (${provider})`,
+        lastError: digitalOceanConnectionFailure
+          ? sanitizeErrorMessage(errorText)
+          : `Account quota exhausted (${provider})`,
         lastErrorAt: new Date().toISOString(),
         // #16305 (opt-in, COOLDOWN_RETRY_SKIP_REFUSALS_ENABLED): this branch only runs for a
         // renewing connection-scoped quota (ruleScopeIsConnection), so persist it as 429 —
         // with the flag on a persisted 403 would make the cooldown-aware retry skip the wait.
-        errorCode: isCooldownRetrySkipRefusalsEnabled() ? 429 : status,
+        errorCode: ruleScopeIsConnection && isCooldownRetrySkipRefusalsEnabled() ? 429 : status,
         backoffLevel: fallbackResult.newBackoffLevel ?? backoffLevel,
         rateLimitedUntil: getUnavailableUntil(connectionCooldownMs),
         testStatus: "unavailable",
@@ -3946,7 +4007,7 @@ export function extractApiKey(request: AuthRequestLike, opts?: { allowUrl?: bool
  * restarts and backup restores without DB dependency.
  */
 export async function isValidApiKey(apiKey: string, options?: ApiKeyLookupOptions) {
-  if (!apiKey) return false;
+  if (!apiKey || isSystemApiKeySecret(apiKey)) return false;
 
   // Persistent env-var key — always valid regardless of DB state (#1350)
   const envKey = process.env.OMNIROUTE_API_KEY || process.env.ROUTER_API_KEY;

@@ -14,7 +14,7 @@ OmniRoute הוא שער ניתוב ולוח מחוונים מקומי AI הבנ�
 
 יכולות ליבה:
 
-- משטח API תואם OpenAI עבור CLI/tools (394 ספקים, 159 מודולי executor)
+- משטח API תואם OpenAI עבור CLI/tools (395 ספקים, 159 מודולי executor)
 - תרגום Request/response בין פורמטים של ספקים
 - מודל חזרה משולבת (רצף מרובה דגמים)
 - שלבים משולבים מובנים (`provider + model + connection`) עם סידור זמן ריצה לפי `compositeTiers`

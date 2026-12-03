@@ -29,6 +29,7 @@ import {
   normalizeAntigravityClientProfileSetting,
 } from "@/shared/constants/antigravityClientProfile";
 import { parseExtraApiKeys } from "@/shared/utils/parseApiKeys";
+import { getAzureDeployments, isAzureOpenAIProvider } from "@/domain/azureDeployments";
 import { formatApiKeyLast4, looksLikeMaskedApiKey } from "@/shared/utils/apiKeyMask";
 import { freeOnlyImportHintKey, providerSupportsFreeOnlyImport } from "@/shared/utils/freeModels";
 import { useNotificationStore } from "@/store/notificationStore";
@@ -165,6 +166,7 @@ export default function EditConnectionModal({
     targetFormat: "",
     cx: "",
     region: "",
+    vertexProjectId: "",
     awsAccessKeyId: "",
     awsSessionToken: "",
     apiRegion: "international",
@@ -173,6 +175,7 @@ export default function EditConnectionModal({
     tag: "",
     routingTags: "",
     excludedModels: "",
+    azureDeploymentNames: "",
     customUserAgent: "",
     huggingfaceBillTo: "",
     accountId: "",
@@ -299,9 +302,11 @@ export default function EditConnectionModal({
   const apiCredentialPlaceholder = isWebSessionCredential
     ? webSessionCredential.placeholder
     : (vertexCopy?.placeholder ?? (maskedSavedKey || t("enterNewApiKey")));
+  const vertexCredentialHint =
+    vertexCopy && (maskedSavedKey ? t("leaveBlankKeepCurrentApiKey") : vertexCopy.hint);
   const apiCredentialHint = isWebSessionCredential
     ? getWebSessionCredentialHint(t, webSessionCredential, providerDisplayName, true)
-    : (vertexCopy?.hint ??
+    : (vertexCredentialHint ??
       (isLocalSelfHostedProvider
         ? t("localProviderApiKeyOptionalHint", {
             provider: localProviderMetadata?.name || provider || "",
@@ -398,6 +403,10 @@ export default function EditConnectionModal({
         region:
           existingRegion ||
           (effectiveProvider === "aws-polly" ? "us-east-1" : showsRegion ? defaultRegion : ""),
+        vertexProjectId:
+          stringField(connection.projectId) ||
+          stringField(connection.providerSpecificData?.projectId) ||
+          stringField(connection.providerSpecificData?.project),
         awsAccessKeyId: existingAwsAccessKeyId,
         awsSessionToken: "",
         apiRegion: (connection.providerSpecificData?.apiRegion as string) || "international",
@@ -405,6 +414,7 @@ export default function EditConnectionModal({
         defaultModel: (connection.defaultModel as string) || "",
         tag: (connection.providerSpecificData?.tag as string) || "",
         routingTags: formatRoutingTagsInput(connection.providerSpecificData?.tags),
+        azureDeploymentNames: getAzureDeployments(connection.providerSpecificData).join(", "),
         excludedModels: formatExcludedModelsInput(
           connection.providerSpecificData?.excludedModels ??
             connection.providerSpecificData?.excluded_models
@@ -529,15 +539,18 @@ export default function EditConnectionModal({
         isChatGptWebCodex,
       })
     );
+  const needsNewCredentialForCheck =
+    (!isCompatible && !apiKeyOptional) || (isVertex && Boolean(connection?.apiKey));
   const handleValidate = async () => {
     if (
       !provider ||
       isNoAuthWebSessionCredential ||
-      (!isCompatible && !apiKeyOptional && !formData.apiKey) ||
+      (needsNewCredentialForCheck && !formData.apiKey) ||
       (isAwsPolly && !formData.awsAccessKeyId.trim())
     ) {
       return;
     }
+    if (isVertex) setSaveError(null);
     setValidating(true);
     setValidationResult(null);
     try {
@@ -548,6 +561,7 @@ export default function EditConnectionModal({
       });
       const data = await res.json();
       setValidationResult(data.valid ? "success" : "failed");
+      if (isVertex && !data.valid) setSaveError(validationErrorMessage(data.error));
       if (
         data.valid &&
         data.providerSpecificData &&
@@ -682,6 +696,12 @@ export default function EditConnectionModal({
               }
             : {}),
         };
+        if (isVertex) {
+          const projectId = formData.vertexProjectId.trim() || null;
+          updates.projectId = projectId;
+          updates.providerSpecificData.projectId = projectId;
+          updates.providerSpecificData.project = null;
+        }
         assignEditApiKeyProviderSpecificData({
           provider,
           formData,
@@ -1083,7 +1103,7 @@ export default function EditConnectionModal({
                   <Button
                     onClick={handleValidate}
                     disabled={
-                      (!isCompatible && !apiKeyOptional && !formData.apiKey) ||
+                      (needsNewCredentialForCheck && !formData.apiKey) ||
                       (isAwsPolly && !formData.awsAccessKeyId.trim()) ||
                       (isGooglePse && !formData.cx.trim()) ||
                       validating ||
@@ -1469,6 +1489,14 @@ export default function EditConnectionModal({
             }
           />
         )}
+        {isAzureOpenAIProvider(provider) && (
+          <Input
+            label={t("azureDeploymentPoolLabel")}
+            hint={t("azureDeploymentPoolHint")}
+            value={formData.azureDeploymentNames}
+            onChange={(e) => setFormData({ ...formData, azureDeploymentNames: e.target.value })}
+          />
+        )}
         {showProtocolSelector && (
           <Select
             label={providerText(t, "apiProtocolLabel", "API protocol")}
@@ -1485,6 +1513,18 @@ export default function EditConnectionModal({
               t,
               "apiProtocolHint",
               "Some providers publish the same models over more than one protocol. Leave the default unless you need the alternative."
+            )}
+          />
+        )}
+        {isVertex && (
+          <Input
+            label={providerText(t, "vertexProjectIdLabel", "Google Cloud project ID")}
+            value={formData.vertexProjectId}
+            onChange={(e) => setFormData({ ...formData, vertexProjectId: e.target.value })}
+            hint={providerText(
+              t,
+              "vertexProjectIdHint",
+              "For ADC, leave blank to use the server's configured project or the project provided by Google Cloud."
             )}
           />
         )}

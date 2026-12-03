@@ -12,7 +12,7 @@
  *   cloudflare-ai/clef[-flash]   → Workers AI /ai/run/@cf/cloudflare/<model>
  *   ollama-local/<model>         → the ollama-local connection's /v1/systemone
  *
- * Anything else is not a decisions model → null (the route 400s with guidance).
+ * The route can also resolve a registered custom System One node.
  */
 
 export const TYPESAFE_SYSTEMONE_PROVIDER_ID = "typesafe";
@@ -49,11 +49,23 @@ const OLLAMA_LOCAL_SYSTEMONE_PREFIX = "ollama-local/";
 /** Plain Ollama model tags (`qwen3:8b`, `library/llama3.2:latest`); no whitespace or control chars. */
 const OLLAMA_LOCAL_MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$/;
 
-export type SystemOneBackend = "typesafe" | "openrouter" | "cloudflare" | "ollama-local";
+const BUILTIN_SYSTEM_ONE_PREFIXES = new Set([
+  TYPESAFE_SYSTEMONE_PROVIDER_ID,
+  OPENROUTER_DECISIONS_PROVIDER_ID,
+  OLLAMA_LOCAL_SYSTEMONE_PROVIDER_ID,
+  ...CLOUDFLARE_SYSTEMONE_PREFIXES.map((prefix) => prefix.slice(0, -1)),
+]);
+
+export function isSystemOneBuiltinPrefix(prefix: string): boolean {
+  const normalized = prefix.toLowerCase();
+  return BUILTIN_SYSTEM_ONE_PREFIXES.has(normalized) || /^jev(?:-|$)/.test(normalized);
+}
+
+export type SystemOneBackend = "typesafe" | "openrouter" | "cloudflare" | "ollama-local" | "custom";
 
 export interface SystemOneTarget {
   backend: SystemOneBackend;
-  /** Provider id used for credential lookup ("typesafe" | "openrouter"). */
+  /** Provider or custom node id used for credential lookup. */
   provider: string;
   /** Model id forwarded upstream (gateway prefix stripped). */
   upstreamModel: string;

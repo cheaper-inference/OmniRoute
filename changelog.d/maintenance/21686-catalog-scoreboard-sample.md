@@ -1,0 +1,1 @@
+- **chore(quality):** freeze the public, reproducible 40-provider sample for the monthly free-tier catalog scoreboard and drop the retired LLM7 pool from its model-list providers ([#21686](https://github.com/cheaper-inference/OmniRoute/pull/21686))
