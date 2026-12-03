@@ -221,7 +221,9 @@ test("CI invokes the event-aware AI gate instead of constructing a stale range",
   );
   assert.equal(steps.length, 1, "exactly one PR attribution step");
   const [step] = steps;
-  assert.equal(step.if, "github.event_name == 'pull_request'");
+  // Pull requests only; `!cancelled()` (C7): Lint is non-fail-fast, an earlier red step does not
+  // skip it.
+  assert.equal(step.if, "${{ !cancelled() && github.event_name == 'pull_request' }}");
   assert.equal(step.run, "npm run check:ai-attribution");
   assert.equal(step.env, undefined, "PR metadata comes from the verified event payload");
 });

@@ -1,0 +1,1 @@
+- **feat(models):** The model picker can probe and filter models by their measured capabilities. (thanks @Nickwang684)
