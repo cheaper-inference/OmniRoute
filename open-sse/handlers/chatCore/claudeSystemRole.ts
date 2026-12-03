@@ -206,13 +206,17 @@ export function hoistLeadingTextSystemMessages(
     }
     if (Array.isArray(m.content) && m.content.length > 0) {
       let hoisted = false;
+      const remainder: unknown[] = [];
       for (const block of m.content as Array<Record<string, unknown>>) {
         if (block?.type === "text" && typeof block.text === "string" && block.text.length > 0) {
           blocks.push(preserveBlockMetadata ? { ...block } : { type: "text", text: block.text });
           hoisted = true;
+        } else if (preserveBlockMetadata) {
+          remainder.push(block);
         }
       }
       if (!hoisted) kept.push(m);
+      else if (remainder.length > 0) kept.push({ ...m, content: remainder });
       continue;
     }
     kept.push(m);
@@ -249,30 +253,31 @@ function hasSystemContent(content: unknown): boolean {
 
 const RELAY_DIRECTIVE_FIELDS = ["output_config", "thinking"] as const;
 
-function normalizeBlankSystemTurn(
-  message: Record<string, unknown> | null
-): Array<Record<string, unknown> | null> {
-  if (!message || !isSystemTurn(message) || hasSystemContent(message.content)) return [message];
-  const hasDirective = RELAY_DIRECTIVE_FIELDS.some((field) => {
+function foldRelayDirectives(
+  payload: Record<string, unknown>,
+  message: Record<string, unknown>
+): void {
+  for (const field of RELAY_DIRECTIVE_FIELDS) {
     const value = message[field];
-    return value != null && typeof value === "object" && !Array.isArray(value);
-  });
-  return hasDirective ? [{ ...message, content: [] }] : [];
+    if (payload[field] == null && value && typeof value === "object" && !Array.isArray(value)) {
+      payload[field] = { ...value };
+    }
+  }
 }
 
 function demoteMidConversationSystemMessages(
   payload: Record<string, unknown>,
   messages: Array<Record<string, unknown> | null>
 ): void {
-  // Relocation recognises empty arrays. Normalize blank forms before the leading hoist
-  // so a directive written as whitespace cannot become a top-level prompt block.
-  payload.messages = messages.flatMap(normalizeBlankSystemTurn);
+  // Strict relays accept request-level directives but can reject an empty system turn.
+  payload.messages = messages.filter((message) => {
+    if (!message || !isSystemTurn(message) || hasSystemContent(message.content)) return true;
+    foldRelayDirectives(payload, message);
+    return false;
+  });
   hoistLeadingTextSystemMessages(payload, { preserveBlockMetadata: true });
-  relocateDirectiveOnlyMessages(payload, RELAY_DIRECTIVE_FIELDS);
-  payload.messages = (payload.messages as typeof messages).map((message, index) =>
-    index > 0 && message && isSystemTurn(message) && hasSystemContent(message.content)
-      ? { ...message, role: "user" }
-      : message
+  payload.messages = (payload.messages as typeof messages).map((message) =>
+    message && isSystemTurn(message) ? { ...message, role: "user" } : message
   );
 }
 
@@ -286,7 +291,7 @@ export type SystemRoleRoute = {
 
 /**
  * Apply the relay's system-role policy before a Claude-format dispatch.
- * Keep and demote modes preserve turn positions after the leading prompt is hoisted.
+ * Keep and demote modes preserve the order of visible turns after the leading prompt is hoisted.
  * OpenAI developer turns always use the full hoist.
  */
 export function liftSystemRoleMessages(

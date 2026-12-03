@@ -54,12 +54,12 @@ function isSystemRole(role: unknown): boolean {
   );
 }
 
-function isDirectiveObject(value: unknown): boolean {
-  return value != null && typeof value === "object" && !Array.isArray(value);
-}
-
 function hasOutputConfig(message: Record<string, unknown>): boolean {
-  return isDirectiveObject(message.output_config);
+  return (
+    message.output_config != null &&
+    typeof message.output_config === "object" &&
+    !Array.isArray(message.output_config)
+  );
 }
 
 function isEmptySystemMessage(message: unknown): message is Record<string, unknown> {
@@ -77,36 +77,32 @@ function isDirectiveOnlyMessage(message: unknown): boolean {
 }
 
 /**
- * Moves directive-only system messages off `messages[0]`, which Anthropic reserves for
- * the initial system prompt. Directives already later in the conversation stay in place.
+ * Moves a directive-only system message (empty content array + message-level
+ * `output_config`) off `messages[0]`, which Anthropic reserves for the initial
+ * system-prompt position. Legitimate directives already later in the conversation
+ * stay untouched.
  */
-export function relocateDirectiveOnlyMessages(
-  payload: Record<string, unknown>,
-  directiveFields: readonly ("output_config" | "thinking")[] = ["output_config"]
-): void {
+export function relocateDirectiveOnlyMessages(payload: Record<string, unknown>): void {
   if (!Array.isArray(payload.messages) || payload.messages.length === 0) return;
   const messages = payload.messages as Array<Record<string, unknown>>;
   if (!isEmptySystemMessage(messages[0])) return;
 
   let runEnd = 0;
   while (runEnd < messages.length && isEmptySystemMessage(messages[runEnd])) runEnd++;
-  const directives = messages
-    .slice(0, runEnd)
-    .filter((message) => directiveFields.some((field) => isDirectiveObject(message[field])));
+  const directives = messages.slice(0, runEnd).filter(isDirectiveOnlyMessage);
 
-  const insertAfter = messages.findIndex(
-    (candidate, index) =>
-      index >= runEnd &&
-      candidate != null &&
-      typeof candidate === "object" &&
-      !isSystemRole(candidate.role)
-  );
+  let insertAfter = -1;
+  for (let i = runEnd; i < messages.length; i++) {
+    const candidate = messages[i];
+    if (candidate != null && typeof candidate === "object" && !isSystemRole(candidate.role)) {
+      insertAfter = i;
+      break;
+    }
+  }
 
   if (insertAfter === -1) {
-    for (const field of directiveFields) {
-      if (payload[field] != null) continue;
-      const directive = directives.find((message) => isDirectiveObject(message[field]));
-      if (directive) payload[field] = directive[field];
+    if (payload.output_config == null && directives.length > 0) {
+      payload.output_config = directives[0].output_config;
     }
     payload.messages = messages.slice(runEnd);
     return;

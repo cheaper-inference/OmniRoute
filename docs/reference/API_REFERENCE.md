@@ -1486,11 +1486,12 @@ through the same connection update API. Use `demote` when the relay hoists or re
 system messages: leading system text goes in the top-level prompt, and later non-empty system
 messages are forwarded in place with user-role priority. Use `keep` only when the relay accepts
 system roles inside messages, or `hoist` to move system text into the top-level prompt.
-An explicit mode takes precedence over the dashboard's legacy keep toggle.
-Set the mode to `null` to restore the toggle's behavior. The legacy
+The dashboard's keep toggle reflects the connection's effective mode. Changing the toggle
+clears the explicit mode and saves the legacy setting. API clients can clear the explicit mode
+by setting it to `null`. The legacy
 `keepMidConversationSystem: true` opts into `keep`. Otherwise the default is `hoist`.
-Empty directive-only system messages still use the existing relocation rules. A request
-with a `developer` role always uses the full hoist.
+In `demote`, empty system turns supply `thinking` and `output_config` at the request level
+when those fields are unset. A request with a `developer` role always uses the full hoist.
 
 Claude Code auto-mode classifier requests default native thinking to disabled when they contain
 no explicit reasoning controls. Detection uses the classifier's system marker in Claude-format

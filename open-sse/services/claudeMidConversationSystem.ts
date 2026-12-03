@@ -14,7 +14,7 @@
  */
 
 import {
-  isClaudeMidConversationSystemMode,
+  resolveConfiguredClaudeMidConversationSystemMode,
   type ClaudeMidConversationSystemMode,
 } from "../config/claudeMidConversationSystemModes.ts";
 import { FORMATS } from "../translator/formats.ts";
@@ -43,12 +43,5 @@ export function resolveClaudeMidConversationSystemPolicy({
   ) {
     return "hoist";
   }
-  if (!providerSpecificData || typeof providerSpecificData !== "object") return "hoist";
-  const { midConversationSystemMode, keepMidConversationSystem } = providerSpecificData as Record<
-    string,
-    unknown
-  >;
-  if (isClaudeMidConversationSystemMode(midConversationSystemMode))
-    return midConversationSystemMode;
-  return keepMidConversationSystem === true ? "keep" : "hoist";
+  return resolveConfiguredClaudeMidConversationSystemMode(providerSpecificData);
 }

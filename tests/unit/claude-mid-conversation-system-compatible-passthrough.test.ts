@@ -255,8 +255,11 @@ test("demote mode keeps the final system prompt and message prefix stable across
   assert.ok(!betaTokens(next).includes(MID_SYSTEM_BETA));
 });
 
-test("demote mode relocates whitespace and empty directives without creating blank user turns", async () => {
+test("demote mode folds blank directives into the request and disables the mid-system beta", async () => {
   const body = buildBody(1);
+  const expectedRoles = roles(body.messages).map((role) => (role === "system" ? "user" : role));
+  delete body.output_config;
+  delete body.thinking;
   const leadingThinking = { role: "system", content: " \t", thinking: { type: "adaptive" } };
   const leadingConfig = { role: "system", content: [], output_config: { effort: "low" } };
   const midConfig = { role: "system", content: " ", output_config: { effort: "medium" } };
@@ -265,13 +268,48 @@ test("demote mode relocates whitespace and empty directives without creating bla
 
   const call = await send(body, { mode: "demote" });
   assert.deepEqual(call.body.system, body.system);
-  assert.equal(call.body.messages.length, body.messages.length);
-  assert.deepEqual(call.body.messages.slice(0, 3), [
-    body.messages[2],
-    { ...leadingThinking, content: [] },
-    leadingConfig,
+  assert.deepEqual(roles(call.body.messages), expectedRoles);
+  assert.deepEqual(call.body.output_config, leadingConfig.output_config);
+  assert.deepEqual(call.body.thinking, leadingThinking.thinking);
+  assert.ok(!betaTokens(call).includes(MID_SYSTEM_BETA));
+});
+
+test("demote mode preserves request-level directives over directive-only turns", async () => {
+  const body = buildBody(1);
+  body.messages.push({
+    role: "system",
+    content: [],
+    output_config: { effort: "low" },
+    thinking: { type: "disabled" },
+  });
+
+  const call = await send(body, { mode: "demote" });
+  assert.deepEqual(call.body.output_config, body.output_config);
+  assert.deepEqual(call.body.thinking, body.thinking);
+  assert.ok(call.body.messages.every((message) => message.role !== "system"));
+  assert.ok(!betaTokens(call).includes(MID_SYSTEM_BETA));
+});
+
+test("demote mode keeps leading media in valid user turns and hoists leading text", async () => {
+  const body = buildBody(1);
+  const image = {
+    type: "image",
+    source: { type: "base64", media_type: "image/png", data: "AA==" },
+  };
+  body.messages.unshift(
+    { role: "system", content: [image] },
+    { role: "system", content: [{ type: "text", text: "Leading prompt" }, image] }
+  );
+  const snapshot = structuredClone(body);
+
+  const call = await send(body, { mode: "demote" });
+  assert.deepEqual(call.body.messages.slice(0, 2), [
+    { role: "user", content: [image] },
+    { role: "user", content: [image] },
   ]);
-  assert.deepEqual(call.body.messages[4], { ...midConfig, content: [] });
+  assert.deepEqual(systemTexts(call.body.system), [...systemTexts(body.system), "Leading prompt"]);
+  assert.ok(!betaTokens(call).includes(MID_SYSTEM_BETA));
+  assert.deepEqual(body, snapshot);
 });
 
 test("demote mode discards blank system turns without directives", async () => {
