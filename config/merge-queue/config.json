@@ -52,6 +52,7 @@
     "Candidate Pre-flight (static)"
   ],
   "confirmedRetryChecks": ["Unit Tests"],
+  "confirmedRetryProof": false,
   "reuse": { "enabled": false, "maxAgeMinutes": 120 },
   "dependsOn": false,
   "preferGreenPrChecks": true,
@@ -64,7 +65,7 @@
   },
   "parallel": {
     "prefixes": 3,
-    "stacked": 1,
+    "stacked": 2,
     "secondSignal": true,
     "elimination": true,
     "suspectFirst": true

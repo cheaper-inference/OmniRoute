@@ -152,6 +152,12 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
     nonJobs: new Set(),
     /** test switch: false = listWorkflowRunJobs leaves gh.nonJobs out of the listing */
     nonJobsListed: true,
+    /**
+     * ids of workflow runs that GET /actions/runs with a filter (branch, head_sha, event) does not
+     * list yet: the delayed index those filters read (b176, 2026-12-02: 30+ min). GET
+     * /actions/runs/{id} (getWorkflowRun) answers them, as GitHub does.
+     */
+    laggingRuns: new Set(),
     /** ids of check runs listed as jobs (job URL form) but without a runner, whatever they report */
     runnerless: new Set(),
     /**
@@ -322,14 +328,25 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
     },
     async listWorkflowRuns({ branch, headSha, event } = {}) {
       read("listWorkflowRuns", [{ branch, headSha, event }]);
+      const filtered = Boolean(branch || headSha || event);
       return copy(
         gh.workflowRuns.filter(
           (run) =>
             (!branch || run.headBranch === branch) &&
             (!headSha || run.headSha === headSha) &&
-            (!event || run.event === event)
+            (!event || run.event === event) &&
+            !(filtered && gh.laggingRuns.has(run.id))
         )
       );
+    },
+    /** GET /actions/runs/{id} as github.getWorkflowRun answers it: the run, null when unknown. */
+    async getWorkflowRun(runId) {
+      read("getWorkflowRun", [runId]);
+      if (!Number.isSafeInteger(runId) || runId <= 0) {
+        throw new Error(`getWorkflowRun: invalid workflow run id: ${runId}`);
+      }
+      const run = gh.workflowRuns.find((r) => r.id === runId);
+      return run ? copy(run) : null;
     },
     /**
      * GET /actions/runs/{id}/jobs?filter=all as GitHub answers it (normalized like
@@ -1431,7 +1448,7 @@ export function createHarness({
           conclusion,
           startedAt: at,
           completedAt: at,
-          htmlUrl: `https://github.com/${REPOSITORY}/actions/runs/1/job/${id}`,
+          htmlUrl: `https://github.com/${REPOSITORY}/actions/runs/${workflowRun.id}/job/${id}`,
           appSlug: "github-actions",
           output: { title: null, summary: null, text: null },
           checkSuiteId,
@@ -1458,7 +1475,7 @@ export function createHarness({
           conclusion: failing ? (infra ? "startup_failure" : "failure") : "success",
           startedAt: at,
           completedAt: at,
-          htmlUrl: `https://github.com/${REPOSITORY}/actions/runs/1/job/${id}`,
+          htmlUrl: `https://github.com/${REPOSITORY}/actions/runs/${workflowRun.id}/job/${id}`,
           appSlug: "github-actions",
           output: { title: null, summary: null, text: null },
           checkSuiteId,
@@ -1481,7 +1498,7 @@ export function createHarness({
           conclusion: failing ? "failure" : "success",
           startedAt: at,
           completedAt: at,
-          htmlUrl: `https://github.com/${REPOSITORY}/actions/runs/1/job/${id}`,
+          htmlUrl: `https://github.com/${REPOSITORY}/actions/runs/${workflowRun.id}/job/${id}`,
           appSlug: "github-actions",
           output: { title: null, summary: null, text: null },
           checkSuiteId,

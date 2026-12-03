@@ -42,6 +42,10 @@ import {
 } from "../../utils/proxyFetch.ts";
 import { discardSessionTurnAttempt } from "./sessionTurnAttempts.ts";
 import { clientSessionIdFromRawRequest } from "./clientSessionId.ts";
+import {
+  measureContextTokenCounts,
+  type ContextTokenProvenance,
+} from "./contextTokenMeasurement.ts";
 
 const OMITTED_VIDEO_TRANSCRIPT_REQUEST = { _omniroute_omitted: "video-transcript" };
 
@@ -330,6 +334,7 @@ export type PersistAttemptLogsContext = {
    * explicitly present (never synthesized from skillRequestId) — persisted as call_logs.session_tag
    * for per-session cost attribution. */
   sessionTag?: string | null;
+  contextTokenProvenance?: ContextTokenProvenance;
   /**
    * #12150 P1b: video-bridge structured-redaction shadow (P1a's
    * `meta.videoBridgeLogRedaction`), threaded from chat.ts's
@@ -738,6 +743,10 @@ export function persistAttemptLogs(args: PersistAttemptLogsArgs, ctx: PersistAtt
     correlationId: correlationId || traceId,
     modelPinned: modelPinned || false,
     sessionTag: sessionTag || null,
+    contextTokenCounts:
+      status === 200 && cacheSource !== "semantic"
+        ? measureContextTokenCounts(providerRequest, ctx.contextTokenProvenance)
+        : undefined,
     clientSessionId: clientSessionIdFromRawRequest(clientRawRequest),
     responseId: extractResponsesId(sourceFormat, clientResponse),
     videoContentRemoved: videoContentRemoved || false,

@@ -945,6 +945,14 @@ export async function startFakeGitHub(options = {}) {
     ],
     [
       "GET",
+      /^\/actions\/runs\/(\d+)$/,
+      (_req, [id]) => {
+        const run = fake.workflowRuns.find((r) => r.id === Number(id));
+        return run ? json(200, run) : notFound();
+      },
+    ],
+    [
+      "GET",
       /^\/actions\/workflows\/([^/]+)\/runs$/,
       (req, [file]) => {
         const path = `.github/workflows/${decodeURIComponent(file)}`;

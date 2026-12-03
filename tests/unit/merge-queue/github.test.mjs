@@ -1652,3 +1652,41 @@ test("createGitHubClient: an apiUrl with trailing slashes sends requests without
   assert.equal(await gh.getAuthenticatedLogin(), "omni-queue[bot]");
   assert.deepEqual(urls, [`${fake.url}/user`]);
 });
+
+test("getWorkflowRun reads one run by id (GET /actions/runs/{id}): the current record, null when GitHub has none", async (t) => {
+  const { fake, gh } = await setup(t);
+  const run = fake.addWorkflowRun({
+    headSha: sha("cand"),
+    headBranch: "omni-queue/x",
+    event: "push",
+    checkSuiteId: 4242,
+    status: "in_progress",
+  });
+  const from = fake.requests.length;
+  assert.deepEqual(await gh.getWorkflowRun(run.id), {
+    id: run.id,
+    name: "CI",
+    status: "in_progress",
+    conclusion: null,
+    htmlUrl: run.html_url,
+    headSha: sha("cand"),
+    headBranch: "omni-queue/x",
+    event: "push",
+    workflowId: null,
+    checkSuiteId: 4242,
+    runAttempt: 1,
+  });
+  assert.deepEqual(
+    fake.requests.slice(from).map((r) => `${r.method} ${r.path}`),
+    [`GET /actions/runs/${run.id}`],
+    "one request, no filter: the run itself, not the filtered listing's index"
+  );
+  Object.assign(run, { status: "completed", conclusion: "success" });
+  assert.equal((await gh.getWorkflowRun(run.id)).conclusion, "success");
+  assert.equal(await gh.getWorkflowRun(987654), null, "404: no such run");
+  const before = fake.requests.length;
+  for (const bad of [0, -1, 1.5, "12", null, undefined, Number.MAX_SAFE_INTEGER + 1]) {
+    await assert.rejects(gh.getWorkflowRun(bad), /getWorkflowRun: invalid workflow run id/);
+  }
+  assert.equal(fake.requests.length, before, "a refused id never reaches the API");
+});
