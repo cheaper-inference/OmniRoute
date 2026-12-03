@@ -14,7 +14,7 @@ OmniRoute ist ein lokales AI Routing-Gateway und Dashboard, das auf Next.js basi
 
 Kernkompetenzen:
 
-- OpenAI-kompatible API Oberfläche für CLI/tools (394 Anbieter, 159 Executor-Module)
+- OpenAI-kompatible API Oberfläche für CLI/tools (395 Anbieter, 159 Executor-Module)
 - Request/response -Übersetzung über Anbieterformate hinweg
 - Modell-Combo-Fallback (Multi-Modell-Sequenz)
 - Strukturierte Kombinationsschritte (`provider + model + connection`) mit Laufzeitreihenfolge nach `compositeTiers`

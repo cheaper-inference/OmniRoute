@@ -255,6 +255,18 @@ export const EMBEDDING_PROVIDERS: Record<string, EmbeddingProvider> = {
     models: [{ id: "mistral-embed", name: "Mistral Embed", dimensions: 1024 }],
   },
 
+  "cloudflare-ai": {
+    id: "cloudflare-ai",
+    baseUrl: "https://api.cloudflare.com/client/v4/accounts/{accountId}/ai/v1/embeddings",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [
+      { id: "@cf/baai/bge-base-en-v1.5", name: "BGE Base EN v1.5", dimensions: 768 },
+      { id: "@cf/baai/bge-large-en-v1.5", name: "BGE Large EN v1.5", dimensions: 1024 },
+      { id: "@cf/baai/bge-m3", name: "BGE-M3", dimensions: 1024 },
+    ],
+  },
+
   deapi: {
     id: "deapi",
     baseUrl: "https://oai.deapi.ai/v1/embeddings",
@@ -606,6 +618,7 @@ export const EMBEDDING_PROVIDERS: Record<string, EmbeddingProvider> = {
 };
 
 const EMBEDDING_PROVIDER_ALIASES: Record<string, string> = {
+  cf: "cloudflare-ai",
   jina: "jina-ai",
   voyage: "voyage-ai",
   // The dashboard stores LM Studio connections under the hyphenated provider
@@ -686,6 +699,14 @@ function parsePrefixedEmbeddingModel(
   const dynamicExact = dynamicProviders?.find((provider) => provider.id === rawProvider);
   if (dynamicExact) {
     return { provider: rawProvider, model: modelStr.slice(slashIdx + 1) };
+  }
+
+  // The provider-scoped models endpoint exposes Workers AI's native model IDs.
+  if (
+    rawProvider === "@cf" &&
+    EMBEDDING_PROVIDERS["cloudflare-ai"].models.some((model) => model.id === modelStr)
+  ) {
+    return { provider: "cloudflare-ai", model: modelStr };
   }
 
   const resolvedProvider = resolveEmbeddingProviderId(rawProvider);

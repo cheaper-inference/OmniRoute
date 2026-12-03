@@ -10,7 +10,14 @@ import { notFound } from "next/navigation";
 import Icon from "@/shared/components/Icon";
 import { Card } from "@/shared/components";
 import Button from "@/shared/components/Button";
+import StarInviteCard from "@/shared/components/StarInviteCard";
+import { ReferralDisclosure } from "@/shared/components/referral/ReferralDisclosure";
 import { shouldAutoSyncOnOpen } from "@/lib/radar/autoSync";
+import {
+  officialUrlFromReferralAction,
+  referralDisclosureOf,
+  type RadarReferralWithDisclosure,
+} from "@/lib/radar/referralsFeedSchema";
 import { RadarAccessExplainer } from "./RadarAccessExplainer";
 import { RadarCatalogTable, type RadarMergedEntry } from "./RadarCatalogTable";
 
@@ -29,19 +36,9 @@ interface RadarStatusResponse {
 
 type PageState = "flag_off" | "optin_pending" | "empty" | "populated";
 
-/** D28 — referral links / free credits. Client-side mirror of RadarReferral. */
-interface RadarReferralItem {
-  provider: string;
-  url: string;
-  kind: "fixo" | "campanha";
-  validUntil: string | null;
-  requiredAction: string | null;
-  isDefault: boolean;
-}
-
 interface RadarReferralsState {
-  fixed: RadarReferralItem[];
-  campaigns: RadarReferralItem[];
+  fixed: RadarReferralWithDisclosure[];
+  campaigns: RadarReferralWithDisclosure[];
 }
 
 type RadarTabId = "catalog" | "referrals";
@@ -86,6 +83,58 @@ async function fetchIntelAvailability(): Promise<boolean> {
   if (response.status !== 200) return false;
   const status = (await response.json()) as RadarStatusResponse;
   return status.feeds?.intel?.available === true;
+}
+
+function ReferralCard({
+  item,
+  showExpiry = false,
+}: {
+  item: RadarReferralWithDisclosure;
+  showExpiry?: boolean;
+}) {
+  const t = useTranslations("radarPage");
+  const { provider, url, requiredAction, validUntil, userBenefit, termsUrl } = item;
+  const disclosure = referralDisclosureOf(requiredAction);
+  const officialUrl =
+    item.officialUrl ??
+    (disclosure === "referral" ? officialUrlFromReferralAction(requiredAction) : url);
+
+  return (
+    <Card padding="sm">
+      <div className="flex flex-col gap-2">
+        <span className="font-medium">{provider}</span>
+        {disclosure !== "referral" && requiredAction && (
+          <p className="text-xs text-text-muted">
+            {t("requiredActionLabel")} {requiredAction}
+          </p>
+        )}
+        {showExpiry && validUntil && (
+          <p className="text-xs text-warning">
+            {t("campaignsValidUntil", { date: new Date(validUntil).toLocaleDateString() })}
+          </p>
+        )}
+        {disclosure === "legacy" ? (
+          <a
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline w-fit"
+          >
+            {t("claimButton")}
+            <Icon name="open_in_new" size={14} />
+          </a>
+        ) : (
+          officialUrl && (
+            <ReferralDisclosure
+              officialUrl={officialUrl}
+              referral={disclosure === "referral" ? { url, termsUrl: termsUrl ?? null } : null}
+              primary={disclosure === "referral" && userBenefit ? "referral" : "official"}
+            />
+          )
+        )}
+      </div>
+    </Card>
+  );
 }
 
 export default function RadarPage() {
@@ -368,25 +417,7 @@ export default function RadarPage() {
               ) : (
                 <div className="grid gap-3 sm:grid-cols-2">
                   {referrals.fixed.map((referral) => (
-                    <Card key={`${referral.provider}:fixed`} padding="sm">
-                      <div className="flex flex-col gap-2">
-                        <span className="font-medium">{referral.provider}</span>
-                        {referral.requiredAction && (
-                          <p className="text-xs text-text-muted">
-                            {t("requiredActionLabel")} {referral.requiredAction}
-                          </p>
-                        )}
-                        <a
-                          href={referral.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline w-fit"
-                        >
-                          {t("claimButton")}
-                          <Icon name="open_in_new" size={14} />
-                        </a>
-                      </div>
-                    </Card>
+                    <ReferralCard key={`${referral.provider}:fixed`} item={referral} />
                   ))}
                 </div>
               )}
@@ -402,32 +433,11 @@ export default function RadarPage() {
                 ) : (
                   <div className="grid gap-3 sm:grid-cols-2">
                     {referrals.campaigns.map((referral, idx) => (
-                      <Card key={`${referral.provider}:campaign:${idx}`} padding="sm">
-                        <div className="flex flex-col gap-2">
-                          <span className="font-medium">{referral.provider}</span>
-                          {referral.requiredAction && (
-                            <p className="text-xs text-text-muted">
-                              {t("requiredActionLabel")} {referral.requiredAction}
-                            </p>
-                          )}
-                          {referral.validUntil && (
-                            <p className="text-xs text-warning">
-                              {t("campaignsValidUntil", {
-                                date: new Date(referral.validUntil).toLocaleDateString(),
-                              })}
-                            </p>
-                          )}
-                          <a
-                            href={referral.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline w-fit"
-                          >
-                            {t("claimButton")}
-                            <Icon name="open_in_new" size={14} />
-                          </a>
-                        </div>
-                      </Card>
+                      <ReferralCard
+                        key={`${referral.provider}:campaign:${idx}`}
+                        item={referral}
+                        showExpiry
+                      />
                     ))}
                   </div>
                 )}
@@ -455,6 +465,8 @@ export default function RadarPage() {
               onError={setError}
             />
           )}
+
+          {pageState === "populated" && <StarInviteCard />}
         </>
       )}
     </div>

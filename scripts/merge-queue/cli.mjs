@@ -61,6 +61,7 @@ import {
   stateFilePath,
   validateState,
 } from "./contracts.mjs";
+import { parallelView, roundDecisionText } from "./dashboard.mjs";
 import { createGit } from "./gitexec.mjs";
 import { createGitHubClient, readLandingFiles } from "./github.mjs";
 import {
@@ -77,6 +78,7 @@ import {
   graphqlVia,
   loadHolds,
   defaultPlansDir,
+  defaultReadyDir,
   readPrGates,
 } from "./ready.mjs";
 import { buildEntries, collectPulls, summarize } from "./approval-shadow.mjs";
@@ -138,6 +140,8 @@ export const USAGE = [
   "        [--dry-run]                        say what would be labeled, label nothing",
   "        [--include-agent-surface]          allow items that touch an agent surface (owner OK",
   "                                           by name, with --only)",
+  "        [--allow-codeql-red]               allow items whose CodeQL failed or reports a new",
+  "                                           high/critical alert (the owner's decision)",
   "  approval-shadow --since <YYYY-MM-DD> [--until <YYYY-MM-DD>] [--base <branch>] [--summary]",
   "                                           one JSON line per queue-label entry of those UTC",
   "                                           days: shadow approval tier L0 to L3 and what the",
@@ -180,6 +184,7 @@ const VALUE_FLAGS = [
 const BOOLEAN_FLAGS = [
   "--archive",
   "--bisections",
+  "--allow-codeql-red",
   "--dry-run",
   "--external",
   "--include-agent-surface",
@@ -203,7 +208,14 @@ const ALLOWED_FLAGS = {
     "--max-snapshots",
   ],
   ready: ["--base", "--out", "--external", "--plans", "--holds"],
-  approve: ["--list", "--only", "--dry-run", "--include-agent-surface", "--holds"],
+  approve: [
+    "--list",
+    "--only",
+    "--dry-run",
+    "--include-agent-surface",
+    "--allow-codeql-red",
+    "--holds",
+  ],
   "approval-shadow": ["--base", "--since", "--until", "--summary", "--max-snapshots"],
 };
 
@@ -250,6 +262,45 @@ const fmtTime = (iso) => {
   return Number.isNaN(t) ? "-" : `${new Date(t).toISOString().slice(0, 16).replace("T", " ")}Z`;
 };
 const short = (sha) => String(sha ?? "").slice(0, 12) || "-";
+
+const prNums = (prs) => (prs ?? []).map((pr) => "#" + pr.n).join(" ") || "-";
+
+/**
+ * `status` lines of parallel round view `r` (dashboard.parallelView): the round, its red batch
+ * of origin, each prefix (batch, size, status, candidate, PRs), the decision and the bisection.
+ */
+function printRound(out, r) {
+  out(
+    `in flight: parallel round of ${r.rootBatchId} · ${r.probes.length} prefix(es) ` +
+      `of ${r.segment.length} PRs · started ${fmtTime(r.startedAt)}`
+  );
+  const root = r.root;
+  if (root.candidateSha) {
+    const size = root.prs ? ` · ${root.prs.length} PRs` : "";
+    const redAt = root.redAt ? ` · red ${fmtTime(root.redAt)}` : "";
+    const failed = root.failed.length
+      ? ` · failed ${root.failed.map((name) => sanitizeTitle(name)).join(", ")}`
+      : "";
+    out(
+      `  red batch ${root.batchId}${size} · candidate ${short(root.candidateSha)}${redAt}${failed}`
+    );
+  }
+  for (const p of r.probes) {
+    out(
+      `  ${p.batchId} prefix ${p.size} · ${p.status} · candidate ${short(p.candidateSha)} · ` +
+        `${p.size} of ${p.of} · ${prNums(p.prs)}`
+    );
+  }
+  out(`  decision: ${roundDecisionText(r)}`);
+  const b = r.bisect;
+  if (b) {
+    const culprits = (b.culprits ?? []).map((pr) => "#" + pr.n).join(" ") || "-";
+    out(
+      `  bisecting ${b.rootBatchId}: ${(b.segments ?? []).length} segment(s) pending, ` +
+        `${Number(b.steps) || 0} step(s), culprits ${culprits}`
+    );
+  }
+}
 
 /** Whole minutes → "45 min", "2 h", "1 h 16 min". */
 const fmtAge = (minutes) => {
@@ -434,16 +485,9 @@ async function cmdStatus(ctx) {
         );
       }
       const f = state.inFlight;
-      const round = state.round;
-      if (!f && round) {
-        out(
-          `in flight: parallel round of ${round.rootBatchId} · ${round.probes.length} prefix(es) ` +
-            `of ${round.segment.length} PRs · started ${fmtTime(round.startedAt)}`
-        );
-        for (const p of round.probes) {
-          out(`  ${p.batchId} prefix ${p.size} · ${p.status} · candidate ${short(p.candidateSha)}`);
-        }
-      } else if (!f) out("in flight: nothing");
+      const view = parallelView(state);
+      if (!f && view.round) printRound(out, view.round);
+      else if (!f) out("in flight: nothing");
       else {
         out(
           `in flight: ${f.kind} ${f.batchId} · stage ${f.stage} · candidate ${short(f.candidateSha)} ` +
@@ -458,9 +502,19 @@ async function cmdStatus(ctx) {
           );
         }
       }
-      for (const link of state.stack ?? []) {
-        const prs = link.prs.map((pr) => `#${pr.n}`).join(" ");
-        out(`  stacked ${link.batchId} · ${link.status} · on ${short(link.baseSha)} · ${prs}`);
+      for (const link of view.stack) {
+        const lane = link.lane ? ` · lane ${link.lane}` : "";
+        out(
+          `  stacked ${link.batchId} · ${link.status} · on ${short(link.baseSha)} · ` +
+            `${prNums(link.prs)} · link ${link.position} · candidate ${short(link.candidateSha)}` +
+            `${lane} · started ${fmtTime(link.startedAt)}`
+        );
+      }
+      for (const gone of view.abandoned) {
+        out(
+          `  abandoned ${gone.batchId} · candidate ${short(gone.candidateSha)} · ` +
+            `${sanitizeTitle(gone.why)} · runs cancelled by a later tick`
+        );
       }
       const c = state.counters;
       out(
@@ -762,9 +816,15 @@ async function cmdWhy(ctx) {
     gh.listIssues({ labels: [FREEZE_LABEL], state: "open" }),
   ]);
   const state = isManagedBase(config, pull.baseRef) ? await loadState(gh, pull.baseRef) : null;
-  // As Tick.snapshotPull: the landing files only with protectedSurfaceFromBase.
+  // As Tick.snapshotPull: the landing files only with protectedSurfaceFromBase. No scratch
+  // repository here: a diff GitHub cut short is completed from the PR's own list only.
   const landing = config.protectedSurfaceFromBase
-    ? await readLandingFiles(gh, await gh.getBranchSha(pull.baseRef), pull.headSha)
+    ? await readLandingFiles(
+        gh,
+        await gh.getBranchSha(pull.baseRef),
+        pull.headSha,
+        pull.baseSha ? { pull } : null
+      )
     : null;
   const snapshot = {
     number: pull.number,
@@ -854,8 +914,10 @@ async function runReadyCommand(command, ctx, deps) {
   const eligibility = { ...(await import("./eligibility.mjs")), ...(ctx.eligibility ?? {}) };
   const common = await gitCommonDir(deps.exec ?? defaultExec);
   const home = common ? join(common, "..") : process.cwd();
-  const outDir = deps.outDir ?? join(home, "_artifacts", "omni-queue", "ready");
-  const holdsPath = ctx.flags.holds ? resolve(ctx.flags.holds) : join(outDir, "holds.txt");
+  // The central keeps the holds in the default directory of the lists, whatever --out says.
+  const readyDir = deps.readyDir ?? defaultReadyDir(home);
+  const outDir = deps.outDir ?? readyDir;
+  const holdsPath = ctx.flags.holds ? resolve(ctx.flags.holds) : join(readyDir, "holds.txt");
   const readyCtx = {
     ...ctx,
     eligibility,

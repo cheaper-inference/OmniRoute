@@ -49,6 +49,7 @@ import Notice from "@/shared/components/Notice";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { FieldLabelWithHelp, WeightTotalBar } from "./parts";
 import { ComboTargetOptions } from "./ComboQuotaOnlyFallbackToggle";
+import { ComboTargetScheduleEditor } from "./ComboTargetScheduleEditor";
 import { applyQuotaOnlyFallbackConfig, setQuotaOnlyFallback } from "./comboQuotaOnlyFallback";
 import { buildAgentFeaturePatch } from "./comboAgentFeatures";
 import { useComboProxyAssignments } from "./useComboProxyAssignments";
@@ -60,6 +61,8 @@ import {
 } from "./comboPagination";
 import { useComboPagination } from "./useComboPagination";
 import { ComboListToolbar, ComboPaginationNav } from "./ComboListControls";
+import ComboClientPresets from "./ComboClientPresets";
+import { useComboBulkActions } from "./useComboBulkActions";
 import { ResponseValidationEditor, type ResponseValidationValue } from "./ResponseValidationEditor";
 import ReasoningTokenBufferToggle from "./ReasoningTokenBufferToggle";
 import ComboTimeoutFields from "./ComboTimeoutFields";
@@ -1132,6 +1135,13 @@ function CombosPageContent() {
     }
   };
 
+  const bulk = useComboBulkActions(
+    filteredCombos,
+    (count) =>
+      requestConfirm({ message: t("bulkDeleteConfirm", { count }), confirmText: tc("delete") }),
+    fetchData
+  );
+
   // Mount load — placed after fetchData so the effect does not read the binding in its
   // TDZ (react-hooks/immutability); the call sits behind an async boundary
   // (react-hooks/set-state-in-effect).
@@ -1339,6 +1349,7 @@ function CombosPageContent() {
   };
 
   const handleFilterChange = (nextFilter) => {
+    bulk.clear();
     setComboPage(1);
     setReorderingAllCombos(false);
     resetComboDragState();
@@ -1381,6 +1392,7 @@ function CombosPageContent() {
   };
 
   const handleReorderAllToggle = () => {
+    bulk.clear();
     resetComboDragState();
     setReorderingAllCombos((enabled) => !enabled);
   };
@@ -1489,6 +1501,7 @@ function CombosPageContent() {
         creating={creatingKimiPreset}
         onCreate={handleCreateKimiPreset}
       />
+      <ComboClientPresets onApplied={fetchData} />
 
       {showUsageGuide && (
         <ComboUsageGuide
@@ -1586,6 +1599,13 @@ function CombosPageContent() {
           reordering={reorderingAllCombos}
           savingOrder={savingComboOrder}
           onToggleReorder={handleReorderAllToggle}
+          bulk={{
+            count: bulk.count,
+            busy: bulk.busy,
+            onToggleAll: bulk.toggleAll,
+            onApply: (strategy) => void bulk.run({ kind: "strategy", strategy }),
+            onDelete: () => void bulk.run({ kind: "delete" }),
+          }}
         />
       )}
 
@@ -1662,6 +1682,15 @@ function CombosPageContent() {
                 isDragged={comboDragIndex === index}
                 isDropTarget={comboDragOverIndex === index && comboDragIndex !== index}
                 isSelected={selectedIntelligentCombo?.id === combo.id}
+                bulkSelection={
+                  reorderingAllCombos
+                    ? null
+                    : {
+                        checked: bulk.selection.has(combo.id),
+                        disabled: bulk.busy !== null,
+                        toggle: () => bulk.toggle(combo.id),
+                      }
+                }
                 onDragStart={(e) => handleComboDragStart(e, index)}
                 onDragEnd={handleComboDragEnd}
               />
@@ -2042,6 +2071,7 @@ function ComboCardInner({
   isDragged,
   isDropTarget,
   isSelected,
+  bulkSelection,
   onDragStart,
   onDragEnd,
 }) {
@@ -2065,6 +2095,16 @@ function ComboCardInner({
     >
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 md:gap-0">
         <div className="flex items-center gap-2 md:gap-3 flex-1 min-w-0 w-full">
+          {bulkSelection && (
+            <Checkbox
+              aria-label={t("bulkSelectCombo", { name: combo.name })}
+              checked={bulkSelection.checked}
+              disabled={bulkSelection.disabled}
+              onChange={bulkSelection.toggle}
+              onClick={(event) => event.stopPropagation()}
+              className="shrink-0"
+            />
+          )}
           {showDragHandle && (
             <Button
               variant="ghost"
@@ -2823,14 +2863,6 @@ function ComboFormModal({
           modelPrefix: parseQualifiedModel(selectedBuilderModel.qualifiedModel)?.providerId,
         })
       : null;
-  const builderHasDuplicate =
-    builderCandidateStep && hasExactModelStepDuplicate(models, builderCandidateStep);
-  const manualModelStep = buildManualComboModelStep({
-    value: manualModelInput,
-    providers: manualEntryProviders,
-  });
-  const manualModelHasDuplicate =
-    manualModelStep && hasExactModelStepDuplicate(models, manualModelStep);
   const weightTotal = models.reduce((sum, modelEntry) => sum + (modelEntry.weight || 0), 0);
   const pricedModelCount = models.reduce(
     (count, modelEntry) => count + (hasPricingForModel(modelEntry.model) ? 1 : 0),
@@ -3169,17 +3201,6 @@ function ComboFormModal({
       modelPrefix: parseQualifiedModel(selectedBuilderModel.qualifiedModel)?.providerId,
     });
 
-    if (hasExactModelStepDuplicate(models, nextStep)) {
-      setBuilderError(
-        getI18nOrFallback(
-          t,
-          "builderDuplicateExact",
-          "This exact provider/model/account step is already in the combo."
-        )
-      );
-      return;
-    }
-
     const nextModels = [...models, nextStep];
     setModels(nextModels);
     setBuilderError("");
@@ -3222,17 +3243,6 @@ function ComboFormModal({
     if (!nextStep) {
       setManualModelError(
         getI18nOrFallback(t, "manualModelInvalid", "Enter a model as provider/model.")
-      );
-      return;
-    }
-
-    if (hasExactModelStepDuplicate(models, nextStep)) {
-      setManualModelError(
-        getI18nOrFallback(
-          t,
-          "builderDuplicateExact",
-          "This exact provider/model/account step is already in the combo."
-        )
       );
       return;
     }
@@ -4000,7 +4010,7 @@ function ComboFormModal({
                         {getI18nOrFallback(
                           t,
                           "builderStepsDescription",
-                          "Build each combo step in sequence: provider, model, then account. This allows repeating the same provider and model with different accounts."
+                          "Build each combo step in sequence: provider, model, then account. The same model can be added again, including on the same account."
                         )}
                       </p>
                     )}
@@ -4042,20 +4052,15 @@ function ComboFormModal({
                       <Button
                         onClick={handleAddManualModel}
                         size="sm"
-                        disabled={!manualModelInput.trim() || !!manualModelHasDuplicate}
+                        disabled={!manualModelInput.trim()}
                         data-testid="combo-manual-model-add"
                       >
                         {getI18nOrFallback(t, "addModel", "Add model")}
                       </Button>
                     </div>
-                    {(manualModelError || manualModelHasDuplicate) && (
+                    {manualModelError && (
                       <Notice variant="warning" className="mt-2">
-                        {manualModelError ||
-                          getI18nOrFallback(
-                            t,
-                            "builderDuplicateExact",
-                            "This exact provider/model/account step is already in the combo."
-                          )}
+                        {manualModelError}
                       </Notice>
                     )}
                   </div>
@@ -4096,20 +4101,11 @@ function ComboFormModal({
                         <Button
                           onClick={handleAddBuilderStep}
                           size="sm"
-                          disabled={!builderCandidateStep || !!builderHasDuplicate}
+                          disabled={!builderCandidateStep}
                           data-testid="combo-builder-add-step"
                         >
                           {getI18nOrFallback(t, "builderAddStep", "Add detailed step")}
                         </Button>
-                        {builderHasDuplicate && (
-                          <span className="text-xs text-warning">
-                            {getI18nOrFallback(
-                              t,
-                              "builderDuplicateExact",
-                              "This exact provider/model/account step is already in the combo."
-                            )}
-                          </span>
-                        )}
                       </div>
                     ) : (
                       <div className="mt-2 rounded-md border border-border bg-surface px-2.5 py-2">
@@ -4129,20 +4125,11 @@ function ComboFormModal({
                           <Button
                             onClick={handleAddBuilderStep}
                             size="sm"
-                            disabled={!builderCandidateStep || !!builderHasDuplicate}
+                            disabled={!builderCandidateStep}
                             data-testid="combo-builder-add-step"
                           >
                             {getI18nOrFallback(t, "builderAddStep", "Add detailed step")}
                           </Button>
-                          {builderHasDuplicate && (
-                            <span className="text-xs text-warning">
-                              {getI18nOrFallback(
-                                t,
-                                "builderDuplicateExact",
-                                "This exact provider/model/account step is already in the combo."
-                              )}
-                            </span>
-                          )}
                         </div>
                       </div>
                     )}
@@ -4246,6 +4233,19 @@ function ComboFormModal({
                         hasPricing={hasPricingForModel(entry.model)}
                         translate={(key, fallback) => getI18nOrFallback(t, key, fallback)}
                       />
+
+                      {entry.kind !== "provider-wildcard" && (
+                        <ComboTargetScheduleEditor
+                          schedule={entry.schedule}
+                          targetName={formatModelDisplay(entry)}
+                          translate={(key, fallback) => getI18nOrFallback(t, key, fallback)}
+                          onChange={(schedule) =>
+                            setModels((current) =>
+                              current.map((step, i) => (i === index ? { ...step, schedule } : step))
+                            )
+                          }
+                        />
+                      )}
 
                       {/* Weight input (weighted mode only) */}
                       {strategy === "weighted" && (

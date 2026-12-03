@@ -49,7 +49,7 @@ import {
   SYNCED_AVAILABLE_MODELS_MALFORMED,
   type SyncedAvailableModel,
   getAllCustomModels,
-  getModelAliases,
+  getSelectableModelAliases,
   getHiddenModelsByProvider,
 } from "@/lib/db/models";
 import { getAllActiveSyncedModels } from "@/lib/db/models/activeSyncedCatalog";
@@ -58,6 +58,7 @@ import {
   getCachedRawProviderConnections,
   getCachedProviderNodes,
 } from "@/lib/db/readCache";
+import { withEnvApiKeyCatalogConnections } from "@/lib/providers/envApiKey";
 import { getCompatibleFallbackModels } from "@/lib/providers/managedAvailableModels";
 import {
   isDiscoveryImportedCustomSource,
@@ -519,6 +520,7 @@ async function buildUnifiedModelsResponseCore(
       // If database not available, show no provider models (safe default)
       console.log("[catalog] Could not fetch providers:", e);
     }
+    connections = withEnvApiKeyCatalogConnections(connections);
 
     // Get provider nodes (for compatible providers with custom prefixes)
     let providerNodes = [];
@@ -2229,7 +2231,7 @@ async function buildUnifiedModelsResponseCore(
     // active (or noAuth+unblocked), model must not be hidden, and the canonical alias
     // entry must not already exist (so we don't shadow combo / synced / custom rows).
     try {
-      const modelAliases = await getModelAliases();
+      const modelAliases = await getSelectableModelAliases();
       const aliasBacked = extractAliasBackedModels(modelAliases);
       for (const { providerKey, modelId } of aliasBacked) {
         await maybeYieldCatalogBuild();

@@ -1,0 +1,1 @@
+- **feat(providers):** Add per-model request defaults for thinking modes and API parameters. (thanks @kunalhedaoodevops)
