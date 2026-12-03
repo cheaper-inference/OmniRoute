@@ -11574,6 +11574,17 @@
     "budgetAboveMonthlyLimit": "⚠ above {limit}/month",
     "budgetCostBreakdown30d": "Cost breakdown (30 days)",
     "budgetLimits": "Limits",
+    "keyTokenLimits": "API Key Token Limits",
+    "keyTokenMetric": "Token Type",
+    "tokenLimitMetrics": {
+      "total": "Total tokens",
+      "input": "Input tokens",
+      "output": "Output tokens"
+    },
+    "tokenLimitProgress": "{used} of {limit} used. Resets {resetAt} UTC.",
+    "tokenLimitLoadFailed": "Could not load token limits.",
+    "tokenLimitSaveFailed": "Could not update the token limit.",
+    "tokenLimitRemove": "Remove Limit",
     "budgetResetDaily": "Daily",
     "budgetResetWeekly": "Weekly",
     "budgetResetMonthly": "Monthly",
