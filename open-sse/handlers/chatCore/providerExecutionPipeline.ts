@@ -37,6 +37,7 @@ import {
   runWithCodexResponseFence,
   isCodexResponseCurrent,
 } from "../../services/codexAccount/fences.ts";
+import { normalizeKimiConcurrency } from "../../services/kimiConcurrency.ts";
 import { isTransientCodexCapacity429 } from "../../services/codexAccount/capacity429.ts";
 import {
   getMaxNonStreamingResponseBytes,
@@ -547,6 +548,16 @@ export async function runProviderExecutionPipeline(
     const status = attempt.response.status;
     if (status >= 200 && status < 300) {
       return toOutcome(attempt, wire.currentModel, currentConnectionId(connection), target);
+    }
+
+    const logicalResponse = await normalizeKimiConcurrency(target.provider, attempt.response);
+    if (logicalResponse !== attempt.response) {
+      return toOutcome(
+        { ...attempt, response: logicalResponse },
+        wire.currentModel,
+        currentConnectionId(connection),
+        target
+      );
     }
 
     // Teach the runtime limiter BEFORE any recovery branch rotates or retries:

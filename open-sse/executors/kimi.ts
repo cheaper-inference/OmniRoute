@@ -8,7 +8,8 @@ import { flattenOpenAIToolRootAnyOf } from "../services/toolSchemaSanitizer.ts";
 import { FORMATS } from "../translator/formats.ts";
 import { isKimiK31Model, mapK31EffortAlias } from "../utils/kimiK31.ts";
 import { DefaultExecutor } from "./default.ts";
-import type { ProviderCredentials } from "./base.ts";
+import { withKimiAccountSlot } from "./kimiAccountDispatch.ts";
+import type { ExecuteInput, ProviderCredentials } from "./base.ts";
 import { ensureToolMessageNames } from "./kimiToolNames.ts";
 
 type JsonRecord = Record<string, unknown>;
@@ -439,6 +440,15 @@ function deleteHeaders(headers: Record<string, string>, names: string[]): void {
 }
 
 export class KimiExecutor extends DefaultExecutor {
+  /**
+   * @executorRecovery native
+   * @executorRecoveryReason Wire-slot admission wrapper only: every attempt, payload, and retry delegates unchanged to BaseExecutor.execute via super.execute(input).
+   * @executorRecoveryTest tests/unit/kimi-account-queue.test.ts
+   */
+  async execute(input: ExecuteInput) {
+    return withKimiAccountSlot(input, () => super.execute(input), this.provider);
+  }
+
   constructor(provider = "kimi-coding") {
     super(provider);
   }
