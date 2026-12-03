@@ -6,9 +6,11 @@
  */
 import React from "react";
 import axe from "axe-core";
-import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import QuotaSelfClient from "@/app/quota/[provider]/QuotaSelfClient";
+import { useStoredApiKey } from "@/app/quota/[provider]/lib/useStoredApiKey";
 import type { SelfQuotaPool, SelfQuotaResponse } from "@/shared/schemas/selfQuota";
 import {
   KEY,
@@ -27,16 +29,14 @@ import {
 // inside the provider `renderQuota` mounts.
 vi.mock("next-intl", async (importOriginal) => await importOriginal());
 
-type ClientComponent = (props: { provider: string; providerName: string }) => React.ReactElement;
-
 const QUOTA = "/api/v1/me/quota/";
 const STORAGE_ENTRY = "omniroute:quota-self:api-key";
-let QuotaSelfClient: ClientComponent;
 
-// The key store is a module singleton: a fresh module per test starts with nothing held.
-beforeEach(async () => {
-  vi.resetModules();
-  QuotaSelfClient = (await import("@/app/quota/[provider]/QuotaSelfClient")).default;
+// Reset the real key store without reloading the page's module graph in each test.
+beforeEach(() => {
+  const { result, unmount } = renderHook(useStoredApiKey);
+  unmount();
+  result.current.forget();
 });
 
 afterEach(() => {
