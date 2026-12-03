@@ -242,7 +242,10 @@ function sh(cwd: string, cmd: string, args: string[], env: NodeJS.ProcessEnv = {
 function fakeGh(bin: string, body: string) {
   fs.mkdirSync(bin, { recursive: true });
   const gh = path.join(bin, "gh");
-  fs.writeFileSync(gh, `#!/usr/bin/env bash\necho "$*" >> "$GH_LOG"\n${body}\n`);
+  fs.writeFileSync(
+    gh,
+    `#!/usr/bin/env bash\nargs="$*"\nprintf "%s\\n" "\${args//$'\\n'/ }" >> "$GH_LOG"\n${body}\n`
+  );
   fs.chmodSync(gh, 0o755);
 }
 
@@ -347,7 +350,15 @@ function mockPublishGh(dir: string) {
     [
       'case "$1 $2" in',
       '  "auth setup-git"|"pr edit"|"pr close") exit 0 ;;',
-      '  "pr list") printf "%s" "${GH_OPEN_PR:-}" ;;',
+      '  "pr list")',
+      '    if [ "${GH_FAIL_PR_LIST:-}" = true ] && printf "%s\\n" "$@" | grep -q mergeable; then',
+      '      echo "PR queue metadata lookup failed" >&2; exit 17',
+      "    fi",
+      '    if [ "${@: -2:1}" = --jq ]; then',
+      '      jq -r "${!#}" <<< "${GH_OPEN_PR:-[]}"',
+      "    else",
+      '      printf "%s" "${GH_OPEN_PR:-[]}"',
+      "    fi ;;",
       '  "pr view")',
       '    case "${!#}" in',
       '      .headRefOid) printf "%s" "${GH_PR_HEAD:?}" ;;',
@@ -375,16 +386,31 @@ const publishEnv = {
   BOT_EMAIL,
 };
 
+const NOW_EPOCH = 1_800_000_000;
+const QUEUE_MAX_AGE_SECONDS = 72 * 60 * 60;
+
 function runPublish({
   tip,
   diff,
   branch = REFRESH_BRANCH,
   advanceBase = false,
+  label,
+  mergeable = "MERGEABLE",
+  prBase = "release/v0.9.0",
+  prHeadMatches = true,
+  tipAgeSeconds = 3600,
+  failPrList = false,
 }: {
   tip: "bot" | "amended";
   diff: boolean | "same";
   branch?: string;
   advanceBase?: boolean;
+  label?: string;
+  mergeable?: "MERGEABLE" | "UNKNOWN" | "CONFLICTING";
+  prBase?: string;
+  prHeadMatches?: boolean;
+  tipAgeSeconds?: number;
+  failPrList?: boolean;
 }) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "derived-refresh-publish-"));
   try {
@@ -393,15 +419,23 @@ function runPublish({
     git("switch", "-q", "-c", branch);
     fs.writeFileSync(facts, "providers: 2\n");
     git("add", "facts.md");
-    git(
-      "-c",
-      `user.name=${BOT_NAME}`,
-      "-c",
-      `user.email=${BOT_EMAIL}`,
-      "commit",
-      "-q",
-      "-m",
-      "chore(docs): refresh derived numbers"
+    sh(
+      work,
+      "git",
+      [
+        "-c",
+        `user.name=${BOT_NAME}`,
+        "-c",
+        `user.email=${BOT_EMAIL}`,
+        "commit",
+        "-q",
+        "-m",
+        "chore(docs): refresh derived numbers",
+      ],
+      {
+        GIT_AUTHOR_DATE: `@${NOW_EPOCH - 2 * QUEUE_MAX_AGE_SECONDS} +0000`,
+        GIT_COMMITTER_DATE: `@${NOW_EPOCH - tipAgeSeconds} +0000`,
+      }
     );
     if (tip === "amended") {
       fs.writeFileSync(facts, "providers: 2 (hand fix)\n");
@@ -431,9 +465,24 @@ function runPublish({
         ...publishEnv,
         BASE_SHA: baseSha,
         REFRESH_TREE: git("write-tree"),
-        GH_OPEN_PR: "7 release/v0.9.0",
+        GH_OPEN_PR: JSON.stringify([
+          {
+            number: 7,
+            baseRefName: prBase,
+            isCrossRepository: false,
+            headRefOid: prHeadMatches ? before : baseSha,
+            labels: [
+              { name: "docs" },
+              ...(label ? [{ name: label }] : []),
+              { name: "omni-queue-hotfix" },
+            ],
+            mergeable,
+          },
+        ]),
         GH_PR_HEAD: before,
         GH_PR_BASE: BASE,
+        GH_FAIL_PR_LIST: String(failPrList),
+        DERIVED_REFRESH_NOW_EPOCH: String(NOW_EPOCH),
       }
     );
     const after = remote("rev-parse", branch);
@@ -442,6 +491,9 @@ function runPublish({
       pushed: before !== after,
       parent: remote("rev-parse", `${after}^`),
       baseSha,
+      localHead: git("rev-parse", "HEAD"),
+      localBranch: git("rev-parse", "--abbrev-ref", "HEAD"),
+      renderedBody: fs.existsSync(`${body}.rendered`),
     };
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
@@ -503,6 +555,116 @@ test("nightly refresh: a stale refresh PR whose bot commit was amended by hand i
   assert.match(robot.gh, /^pr view 7 .* --json headRefOid --jq \.headRefOid\npr close 7 /m);
   assert.doesNotMatch(robot.gh, /--delete-branch/);
   assert.match(robot.summary, /Closed the stale refresh PR #7\./);
+});
+
+const queuedPublish = {
+  tip: "bot",
+  diff: "same",
+  advanceBase: true,
+  label: "omni-queue",
+  prBase: BASE,
+} as const;
+
+function assertPublishUntouched(result: ReturnType<typeof runPublish>) {
+  assert.equal(result.pushed, false, "the remote tip keeps its SHA");
+  assert.equal(result.localHead, result.baseSha, "no local commit");
+  assert.equal(result.localBranch, BASE, "no checkout or reset");
+  assert.equal(result.renderedBody, false);
+  assert.doesNotMatch(result.gh, /^pr (edit|create|close)\b/m);
+}
+
+for (const { name, options } of [
+  { name: "MERGEABLE and one hour old", options: {} },
+  {
+    name: "UNKNOWN on the protected branch",
+    options: { mergeable: "UNKNOWN", branch: PROTECTED_BRANCH },
+  },
+  { name: "exactly 72 hours old", options: { tipAgeSeconds: QUEUE_MAX_AGE_SECONDS } },
+  { name: "labeled Omni-Queue", options: { label: "Omni-Queue" } },
+] as const) {
+  test(`nightly refresh: leaves a queued PR untouched when ${name}`, () => {
+    const result = runPublish({ ...queuedPublish, ...options });
+    assert.equal(result.status, 0, result.stderr);
+    assertPublishUntouched(result);
+    assert.equal(result.gh.trim().split("\n").length, 1, "only the existing PR list call");
+    const branch = "branch" in options ? options.branch : REFRESH_BRANCH;
+    assert.ok(
+      result.summary.includes(
+        `PR #7 from \`${branch}\` is in the merge queue. Left its head as is`
+      ),
+      result.summary
+    );
+  });
+}
+
+for (const { name, options } of [
+  { name: "the queue label is missing", options: { label: undefined } },
+  { name: "GitHub reports CONFLICTING", options: { mergeable: "CONFLICTING" } },
+  { name: "the PR targets a different base", options: { prBase: "release/v0.9.0" } },
+  { name: "the PR head differs from the remote tip", options: { prHeadMatches: false } },
+  {
+    name: "the tip is 72 hours and one second old",
+    options: { tipAgeSeconds: QUEUE_MAX_AGE_SECONDS + 1 },
+  },
+] as const) {
+  test(`nightly refresh: rebuilds and edits the PR when ${name}`, () => {
+    const result = runPublish({ ...queuedPublish, ...options });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.pushed, true);
+    assert.equal(result.parent, result.baseSha);
+    assert.ok(result.gh.includes(`pr edit 7 --repo cheaper-inference/OmniRoute --base ${BASE} `));
+    if ("prBase" in options) {
+      assert.ok(
+        result.gh.includes(
+          "pr view 7 --repo cheaper-inference/OmniRoute --json baseRefName --jq .baseRefName\n"
+        )
+      );
+    }
+    assert.doesNotMatch(result.gh, /^pr (create|close)\b/m);
+  });
+}
+
+test("nightly refresh: a queued PR with a hand-pushed tip keeps the hand-pushed summary", () => {
+  const result = runPublish({ ...queuedPublish, tip: "amended" });
+  assert.equal(result.status, 0, result.stderr);
+  assertPublishUntouched(result);
+  assert.match(
+    result.summary,
+    /has a tip pushed by hand\. Left the branch and any open PR as is\./
+  );
+});
+
+test("nightly refresh: closes a queued PR when there are no refreshed files", () => {
+  const result = runPublish({ ...queuedPublish, diff: false });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.pushed, false);
+  assert.ok(
+    result.gh.includes(
+      "pr view 7 --repo cheaper-inference/OmniRoute --json headRefOid --jq .headRefOid\npr close 7 "
+    )
+  );
+  assert.doesNotMatch(result.gh, /^pr (edit|create)\b/m);
+  assert.ok(
+    result.summary.includes(
+      `No refreshed files for \`${REFRESH_BRANCH}\` on \`${BASE}\`.\nClosed the stale refresh PR #7.`
+    )
+  );
+});
+
+test("nightly refresh: a failed queue metadata lookup stops publication without a push", () => {
+  const result = runPublish({ ...queuedPublish, failPrList: true });
+  assert.equal(result.status, 17, result.stderr);
+  assert.match(result.stderr, /PR queue metadata lookup failed/);
+  assertPublishUntouched(result);
+});
+
+test("nightly refresh: the publisher queue label matches the merge queue config", () => {
+  const config = JSON.parse(
+    fs.readFileSync(path.join(ROOT, "config/merge-queue/config.json"), "utf8")
+  ) as { label: string };
+  const queueLabel = publishScript.match(/^QUEUE_LABEL="([^"\n]+)"$/m)?.[1];
+  assert.ok(queueLabel, "the publisher declares a queue label");
+  assert.equal(queueLabel, config.label);
 });
 
 test("nightly refresh: the split publishes only the assigned files to each robot branch", () => {
@@ -599,4 +761,25 @@ test("nightly refresh: the refresh step gets a translation engine, so it never w
       refresh.run.indexOf("release:refresh-derived"),
     "the engine is chosen before the refresh runs"
   );
+});
+
+test("nightly refresh: reads public reach metrics before refreshing derived numbers", () => {
+  const reachIndex = steps.findIndex((s) => s.name === "Read the reach metrics");
+  const refreshIndex = steps.findIndex((s) => s.name === "Refresh derived numbers");
+  assert.ok(reachIndex >= 0 && reachIndex < refreshIndex);
+  const reach = steps[reachIndex];
+  assert.equal(reach.if, "steps.base.outputs.skip == 'false'");
+  assert.equal(reach.if, steps[refreshIndex].if);
+  assert.match(reach.run ?? "", /^set -euo pipefail$/m);
+  assert.match(
+    reach.run ?? "",
+    /node scripts\/release\/reach-facts\.mjs \| tee -a "\$GITHUB_STEP_SUMMARY"/
+  );
+});
+
+test("nightly refresh: reads reach metrics without export settings in the workflow", () => {
+  const reach = steps.find((s) => s.name === "Read the reach metrics");
+  assert.ok(reach);
+  assert.equal(Object.hasOwn(reach, "env"), false);
+  assert.doesNotMatch(read(NIGHTLY), /TRACKER_EXPORT/);
 });

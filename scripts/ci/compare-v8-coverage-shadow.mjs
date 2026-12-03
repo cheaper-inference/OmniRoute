@@ -1,7 +1,8 @@
 // Shadow comparison of the two ways to merge the V8 coverage of a run: the reference
 // ("prepare", every raw input of every shard folded in one pass) and the per-shard merge
 // ("merge-shard" in each shard, "combine" on the consumer). Nothing reads this report to
-// decide a job: it is the evidence for switching the Coverage job to the per-shard merge.
+// decide a job: it was the evidence for switching the Coverage job to the per-shard merge,
+// which ci.yml no longer runs next to the full fold. It stays for local comparisons.
 //
 // The two folds cannot agree in every byte. The merge library joins adjacent ranges of equal
 // count at every step, so the nesting of ranges depends on the order in which samples meet,

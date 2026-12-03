@@ -134,7 +134,15 @@ function needsFor(profile, result = "success") {
   );
   needs.changes = {
     result: "success",
-    outputs: { code: "true", docs: "true", i18n: "true", workflow: "true", testsOnly: "false" },
+    outputs: {
+      code: "true",
+      docs: "true",
+      i18n: "true",
+      workflow: "true",
+      testsOnly: "false",
+      // Off the browser E2E surface; the ci profile's e2e-surface condition reads the flag.
+      e2eSurface: "false",
+    },
   };
   return needs;
 }
