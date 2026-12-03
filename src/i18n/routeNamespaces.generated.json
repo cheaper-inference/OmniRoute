@@ -1428,6 +1428,7 @@
       "proxyLog",
       "proxyLogger",
       "reasoningRouting",
+      "referralDisclosure",
       "requestLogger",
       "requestTimeline",
       "settings",

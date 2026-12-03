@@ -34,6 +34,10 @@ import {
   geminiLiveTranscribe,
 } from "../executors/geminiLiveTranscribe.ts";
 import { errorResponse } from "../utils/error.ts";
+import {
+  ASSIGNED_PROXY_UNAVAILABLE,
+  runWithAssignedConnectionProxy,
+} from "../utils/assignedConnectionProxy.ts";
 import { hasUnsafeModelIdSyntax } from "../utils/modelIdSafety.ts";
 import { isJsonObject } from "../utils/kieTask.ts";
 import { handleOpenRouterTranscription } from "./openrouterTranscription.ts";
@@ -1090,6 +1094,21 @@ function resolveTranscriptionToken(
   return credentials?.apiKey || credentials?.accessToken;
 }
 
+function validateTranscriptionInput(formData: FormData): string | Response {
+  const model = formData.get("model");
+  if (typeof model !== "string" || !model) {
+    return errorResponse(400, "model is required");
+  }
+  // Report unsafe syntax explicitly instead of treating it as an unknown provider.
+  if (hasUnsafeModelIdSyntax(model)) {
+    return errorResponse(400, "Invalid model ID");
+  }
+  if (!hasTranscriptionInput(formData)) {
+    return errorResponse(400, "file is required");
+  }
+  return model;
+}
+
 /**
  * Handle audio transcription request
  *
@@ -1117,20 +1136,8 @@ export async function handleAudioTranscription({
   signal?: AbortSignal | null;
   runCodexAccounts?: RunCodexTranscription;
 }): Promise<Response> {
-  const model = formData.get("model");
-  if (typeof model !== "string" || !model) {
-    return errorResponse(400, "model is required");
-  }
-  // #15067 made the registry parser refuse unsafe ids (dot segments, encoded
-  // delimiters); name the real reason instead of "No transcription provider found".
-  if (hasUnsafeModelIdSyntax(model)) {
-    return errorResponse(400, "Invalid model ID");
-  }
-
-  // Preserve file-only behavior; URL-only audio is resolved after credentials.
-  if (!hasTranscriptionInput(formData)) {
-    return errorResponse(400, "file is required");
-  }
+  const model = validateTranscriptionInput(formData);
+  if (typeof model !== "string") return model;
 
   // Use pre-resolved provider/model from route handler if available (supports dynamic provider_nodes).
   const [providerConfig, modelId] = resolveTranscriptionTarget(
@@ -1147,6 +1154,7 @@ export async function handleAudioTranscription({
   }
 
   if (providerConfig.format === "codex-stt") {
+    // The route's Codex account runner resolves the proxy separately for each attempt.
     return handleCodexTranscription(
       providerConfig,
       formData,
@@ -1170,8 +1178,32 @@ export async function handleAudioTranscription({
     remoteMediaFetcher ?? undefined
   );
   if ("response" in resolvedFile) return resolvedFile.response;
-  const file = resolvedFile.file;
 
+  return runWithAssignedConnectionProxy(
+    credentials?.connectionId,
+    () =>
+      transcribeAudio(
+        providerConfig,
+        modelId,
+        token,
+        resolvedFile.file,
+        formData,
+        credentials,
+        signal
+      ),
+    () => audioErrorResponse(ASSIGNED_PROXY_UNAVAILABLE.status, ASSIGNED_PROXY_UNAVAILABLE.error)
+  );
+}
+
+async function transcribeAudio(
+  providerConfig: AudioProvider,
+  modelId: string | null,
+  token: string | null | undefined,
+  file: Blob & { name?: unknown },
+  formData: FormData,
+  credentials: TranscriptionCredentials | null | undefined,
+  signal: AbortSignal | null
+): Promise<Response> {
   // Route to provider-specific handler
   if (providerConfig.format === "minimax-asr") {
     return handleMiniMaxTranscription(providerConfig, file, modelId, token, formData, signal);
