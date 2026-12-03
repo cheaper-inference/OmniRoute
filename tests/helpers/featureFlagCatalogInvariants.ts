@@ -112,12 +112,24 @@ export function unregisteredFlagProblems(
   return problems;
 }
 
-/** Imports every flag module of src/shared/constants (file name contains "featureFlag"). */
+/**
+ * Imports every flag module of src/shared/constants (file name contains "featureFlag") and every
+ * one-flag file of src/shared/constants/featureFlags/ (listed as "featureFlags/<KEY>.ts").
+ */
 export async function loadFlagModules(constantsDir = CONSTANTS_DIR): Promise<FlagModule[]> {
-  const files = fs
-    .readdirSync(constantsDir)
-    .filter((file) => /featureflag/i.test(file) && file.endsWith(".ts"))
-    .sort();
+  const flagsDir = path.join(constantsDir, "featureFlags");
+  const perFlagFiles = fs.existsSync(flagsDir)
+    ? fs
+        .readdirSync(flagsDir)
+        .filter((file) => file.endsWith(".ts"))
+        .map((file) => `featureFlags/${file}`)
+    : [];
+  const files = [
+    ...fs
+      .readdirSync(constantsDir)
+      .filter((file) => /featureflag/i.test(file) && file.endsWith(".ts")),
+    ...perFlagFiles,
+  ].sort();
   const modules: FlagModule[] = [];
   for (const file of files) {
     const exports = await import(pathToFileURL(path.join(constantsDir, file)).href);

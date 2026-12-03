@@ -94,6 +94,7 @@ test("no provider loses its free status without a recorded decision", () => {
   // decisions of 2026-11-21 and 2026-11-23): these offers ended, went paid-only or lost every
   // evidence of a quota, so every row of each provider is discontinued. Any other provider losing
   // its free status must be decided deliberately too.
+  // Nara and Navy have live pools again, per the W03c audit.
   assert.deepEqual(
     lost.sort(),
     [
