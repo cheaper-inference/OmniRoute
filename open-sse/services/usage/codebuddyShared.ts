@@ -103,7 +103,7 @@ async function fetchCodeBuddyKeyUsage(
 ): Promise<CodeBuddyUsageResult> {
   try {
     const result = await probeCodeBuddyApiKey(provider, key);
-    if (!result.valid) return { message: result.error };
+    if (!result.valid) return { message: result.error ?? undefined };
     return {
       plan: "API Key",
       quotas: {},
