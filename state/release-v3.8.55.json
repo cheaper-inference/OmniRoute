@@ -25,10 +25,11 @@
         "labeledAt": "2026-12-03T05:34:41Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-03T05:35:46.156Z",
     "attempts": 0,
-    "bisect": null
+    "bisect": null,
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -133,24 +134,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-11-30T11:04:42.980Z",
-      "type": "checks-red",
-      "batchId": "b144",
-      "prs": [
-        21777
-      ],
-      "sha": "88a57b77d1c34f54167482424f1a0e8e9d0e89b0",
-      "detail": "Lint; re-run skipped: deterministic failure in Lint",
-      "failedChecks": [
-        {
-          "name": "Lint",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "skipped-deterministic",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46405853319"
-    },
     {
       "at": "2026-11-30T11:04:46.611Z",
       "type": "culprit-found",
@@ -3088,8 +3071,23 @@
       "kind": "root",
       "window": 8,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47043604593"
+    },
+    {
+      "at": "2026-12-03T05:55:11.794Z",
+      "type": "checks-green",
+      "batchId": "b193",
+      "prs": [
+        21997,
+        21604
+      ],
+      "sha": "deadd69b9e6eec04ecb270aa8f09569a8aea53cb",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47046059197"
     }
   ],
-  "updatedAt": "2026-12-03T05:35:53.781Z",
-  "batchWindow": 8
+  "updatedAt": "2026-12-03T05:55:44.979Z",
+  "batchWindow": 8,
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-03T05:55:44.979Z"
+  }
 }
