@@ -1,1 +1,0 @@
-- **fix(claude):** serve the last discovered Claude Code version stale-while-revalidate across the 6h npm cache TTL (and transient refresh failures) instead of downgrading back to the old pin, and bump the default `CLAUDE_CODE_CLIENT_VERSION` pin to `2.1.335` so `claude-fable-5-2` clears Anthropic's `>= 2.1.290` gate on cold boot (closes #22000) — thanks @adevwithpurpose
