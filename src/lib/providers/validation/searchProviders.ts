@@ -48,7 +48,7 @@ export async function validateSearchProvider(
     // For provider setup we only need to confirm authentication passed.
     // Search providers may return non-auth statuses for exhausted credits,
     // rate limiting, or request-shape quirks while still accepting the key.
-    if (response.status < 500) {
+    if (response.status < 500 && providerId !== "aimlapi") {
       return { valid: true, error: null, unsupported: false };
     }
     return { valid: false, error: `Validation failed: ${response.status}`, unsupported: false };
@@ -61,6 +61,14 @@ export const SEARCH_VALIDATOR_CONFIGS: Record<
   string,
   (apiKey: string, providerSpecificData?: any) => { url: string; init: RequestInit }
 > = {
+  // This endpoint checks the connection's key without running a billable tool.
+  aimlapi: (apiKey) => ({
+    url: "https://api.aimlapi.com/v1/key",
+    init: {
+      method: "GET",
+      headers: { Accept: "application/json", Authorization: `Bearer ${apiKey}` },
+    },
+  }),
   "serper-search": (apiKey) => ({
     url: "https://google.serper.dev/search",
     init: {

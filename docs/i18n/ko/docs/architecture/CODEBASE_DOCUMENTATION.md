@@ -505,7 +505,7 @@ open-sse/
 `claudeIdentity.ts`(공유 ID 헬퍼) 및 `index.ts`(레지스트리)입니다.
 
 > 참고: 여기에 나열되지 않은 공급자는 일반적인
-> OpenAI 호환 실행기를 사용하는 `default.ts`에서 처리합니다. 전체 공급자 카탈로그(394개)는
+> OpenAI 호환 실행기를 사용하는 `default.ts`에서 처리합니다. 전체 공급자 카탈로그(395개)는
 > `src/shared/constants/providers.ts`에 있습니다.
 
 ### 4.3 `open-sse/translator/`
