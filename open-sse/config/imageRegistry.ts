@@ -120,7 +120,33 @@ export function getImageProvider(providerId: string): ImageProviderConfig | null
  * Parse image model string (format: "provider/model")
  * Returns { provider, model }
  */
-export function parseImageModel(modelStr: string | null | undefined): {
+export type ImageModelResolveOptions = {
+  /** Bare ids that this provider also serves resolve to it. Prefixed ids are unchanged. */
+  preferProvider?: string;
+};
+
+/** A bare id served by `preferProvider`, or null when that provider does not list it. */
+function resolvePreferredBareImageModel(
+  modelStr: string,
+  preferProvider: string | undefined
+): { provider: string; model: string } | null {
+  if (!preferProvider) return null;
+  const providers = visibleImageProviders();
+  const config =
+    providers[preferProvider] ??
+    Object.values(providers).find((entry) => entry.alias === preferProvider);
+  if (!config || config.authHeader === "cookie") return null;
+  const modelConfig = config.models.find(
+    (model) => model.id === modelStr || model.catalogId === modelStr
+  );
+  if (!modelConfig && !config.routingAliases?.includes(modelStr)) return null;
+  return { provider: config.id, model: modelConfig?.id || modelStr };
+}
+
+export function parseImageModel(
+  modelStr: string | null | undefined,
+  options?: ImageModelResolveOptions
+): {
   provider: string | null;
   model: string | null;
 } {
@@ -154,7 +180,12 @@ export function parseImageModel(modelStr: string | null | undefined): {
     }
   }
 
-  // No provider prefix — try to find the model in every provider, excluding cookie-auth (web) bridges
+  // No provider prefix — an explicit preference wins over the first scan hit.
+  // Prefixed ids already returned above, so `openai/gpt-image-2` stays on OpenAI.
+  const preferred = resolvePreferredBareImageModel(modelStr, options?.preferProvider);
+  if (preferred) return preferred;
+
+  // Try to find the model in every provider, excluding cookie-auth (web) bridges
   for (const [providerId, config] of Object.entries(visibleImageProviders())) {
     const modelConfig = config.models.find(
       (model) => model.id === modelStr || model.catalogId === modelStr

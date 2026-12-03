@@ -70,8 +70,9 @@ const P = await import("../../src/shared/constants/providers.ts");
 // apikey/inference-hosts entries — 262.
 // Atlas Cloud adds one apikey/gateways entry — 264.
 // TTOken adds one apikey/gateways entry — 265.
-// W04 adds five API-key providers in apikey/coverage-n1.ts — 270.
-const APIKEY_PROVIDER_COUNT = 270;
+// JembatanAI adds one apikey/gateways entry — 266.
+// W04 adds five API-key providers in apikey/coverage-n1.ts — 271.
+const APIKEY_PROVIDER_COUNT = 271;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
@@ -96,8 +97,8 @@ test("barrel still exports every catalog + key helpers", () => {
   }
 });
 
-test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} entries (no loss / no dup)`, async () => {
-  const keys = Object.keys((P as Record<string, object>).APIKEY_PROVIDERS);
+test(`APIKEY_PROVIDERS merges the 6 family files plus the beatapi and coverage-n1 extracts into ${APIKEY_PROVIDER_COUNT} entries (no loss / no dup)`, async () => {
+  const keys = Object.keys(P.APIKEY_PROVIDERS);
   assert.equal(keys.length, APIKEY_PROVIDER_COUNT);
   assert.equal(new Set(keys).size, APIKEY_PROVIDER_COUNT, "duplicate keys after spread-merge");
   assert.ok(keys.includes("ainetcafe"), "ainetcafe must be in APIKEY_PROVIDERS");
@@ -133,12 +134,12 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
 });
 
 test("AI_PROVIDERS Proxy aggregates all sections; lookups resolve", () => {
-  const ai = (P as Record<string, Record<string, unknown>>).AI_PROVIDERS;
+  const ai = P.AI_PROVIDERS;
   assert.ok(Object.keys(ai).length > 200);
-  assert.ok((P as Record<string, (id: string) => unknown>).getProviderById("openai"));
-  assert.ok((P as Record<string, (id: string) => unknown>).getProviderById("claude"));
+  assert.ok(P.getProviderById("openai"));
+  assert.ok(P.getProviderById("claude"));
   // a moved catalog is reachable through the barrel re-export
-  assert.ok((P as Record<string, Record<string, unknown>>).APIKEY_PROVIDERS["openai"]);
+  assert.ok(P.APIKEY_PROVIDERS.openai);
 });
 
 test("each extracted data module is importable on its own", async () => {
