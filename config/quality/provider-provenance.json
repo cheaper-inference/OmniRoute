@@ -398,7 +398,7 @@
     "zylo-api"
   ],
   "added": [],
-  "contributorPending": ["atlascloud", "llmtr"],
+  "contributorPending": ["atlascloud", "jembatanai", "ttoken", "cloudgpu", "llmtr"],
   "factsByProvider": {
     "zylo-api": {
       "evidence": [

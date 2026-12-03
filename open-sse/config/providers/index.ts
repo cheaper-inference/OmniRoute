@@ -295,6 +295,7 @@ import { logfareProvider } from "./registry/logfare/index.ts";
 import { seekaiProvider } from "./registry/seekai/index.ts";
 import { tokenmarketProvider } from "./registry/tokenmarket/index.ts";
 import { tokenharborProvider } from "./registry/tokenharbor/index.ts";
+import { jembatanaiProvider } from "./registry/jembatanai/index.ts";
 import { twinmindProvider } from "./registry/twinmind/index.ts";
 import { syntxProvider } from "./registry/syntx/index.ts";
 import { daoxeProvider } from "./registry/daoxe/index.ts";
@@ -304,6 +305,8 @@ import { demonrouteProvider } from "./registry/demonroute/index.ts";
 import { megabrainProvider } from "./registry/megabrain/index.ts";
 import { paraloncloudProvider } from "./registry/paraloncloud/index.ts";
 import { empiriolabsProvider } from "./registry/empiriolabs/index.ts";
+import { ttokenProvider } from "./registry/ttoken/index.ts";
+import { cloudgpuProvider } from "./registry/cloudgpu/index.ts";
 import { llmtrProvider } from "./registry/llmtr/index.ts";
 
 export const REGISTRY: Record<string, RegistryEntry> = {
@@ -604,6 +607,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   seekai: seekaiProvider,
   tokenmarket: tokenmarketProvider,
   tokenharbor: tokenharborProvider,
+  jembatanai: jembatanaiProvider,
   twinmind: twinmindProvider,
   syntx: syntxProvider,
   daoxe: daoxeProvider,
@@ -612,6 +616,8 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   paraloncloud: paraloncloudProvider,
   empiriolabs: empiriolabsProvider,
   atlascloud: atlascloudProvider,
+  ttoken: ttokenProvider,
+  cloudgpu: cloudgpuProvider,
   llmtr: llmtrProvider,
   // Last, so its bare upstream ids (anthropic/…, z-ai/…) never shadow another
   // provider's; address them as megabrain/<model>.

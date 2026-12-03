@@ -1444,6 +1444,29 @@
       "stream": "https://playground.ai.cloudflare.com"
     }
   },
+  "cloudgpu": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://cloudgpu.app/v1/chat/completions",
+      "stream": "https://cloudgpu.app/v1/chat/completions"
+    }
+  },
   "clova-studio": {
     "format": "clova",
     "headers": {
@@ -3577,6 +3600,29 @@
     "url": {
       "nonStream": "https://chat.intern-ai.org.cn/api/v1/chat/completions",
       "stream": "https://chat.intern-ai.org.cn/api/v1/chat/completions"
+    }
+  },
+  "jembatanai": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://freeai.jembatanai.com/v1/chat/completions",
+      "stream": "https://freeai.jembatanai.com/v1/chat/completions"
     }
   },
   "kenari": {
@@ -6467,6 +6513,29 @@
     "url": {
       "nonStream": "https://core-normal.trae.ai/api/remote/v1",
       "stream": "https://core-normal.trae.ai/api/remote/v1"
+    }
+  },
+  "ttoken": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.ttoken.dev/v1/chat/completions",
+      "stream": "https://api.ttoken.dev/v1/chat/completions"
     }
   },
   "twinmind": {

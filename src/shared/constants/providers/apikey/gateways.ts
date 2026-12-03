@@ -101,6 +101,21 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     website: "https://unorouter.ai",
     apiHint: "Create an API key at https://unorouter.ai, then paste it here as a Bearer token.",
   },
+  ttoken: {
+    id: "ttoken",
+    serviceKinds: ["llm"],
+    alias: "ttoken",
+    name: "TTOken",
+    icon: "toll",
+    color: "#FFB21A",
+    textIcon: "TT",
+    website: "https://ttoken.dev",
+    passthroughModels: true,
+    authHint: "Create an API key for the Gateway product in your TTOken dashboard.",
+    notice: {
+      apiKeyUrl: "https://ttoken.dev/dashboard/keys",
+    },
+  },
   "command-code": {
     id: "command-code",
     serviceKinds: ["llm"],
@@ -176,6 +191,16 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
       "Basic includes 200,000 tokens a day for free models. Basic and Mini share the limit. The terms restrict multi-account abuse.",
     apiHint:
       "Create a Zylo API key at https://zyloai.net and use https://api.zyloai.net/v1 with a free Basic model.",
+  },
+  cloudgpu: {
+    id: "cloudgpu",
+    serviceKinds: ["llm"],
+    alias: "cgpu",
+    name: "CloudGPU",
+    icon: "cloud",
+    color: "#2563EB",
+    textIcon: "CG",
+    website: "https://cloudgpu.app/api",
   },
   fastrouter: {
     id: "fastrouter",
@@ -1397,6 +1422,21 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
       "Token Harbor is OpenAI-compatible. Use the tokenharbor provider prefix with the exact model ID from its live /v1/models catalog; API base URL: https://tokenharbor.ai/v1.",
     freeNote:
       "Selected :free model IDs listed at https://tokenharbor.ai/models?category=free use a personal rolling 7-day list-price allowance and never charge the wallet; free routes have 60 RPM and 1,800 requests/hour per account. Enable free routes first; prompts and responses may be retained after opting in. Model availability can change.",
+  },
+  jembatanai: {
+    id: "jembatanai",
+    serviceKinds: ["llm"],
+    alias: "jai",
+    name: "JembatanAI",
+    icon: "hub",
+    color: "#047857",
+    textIcon: "JA",
+    website: "https://jembatanai.com",
+    passthroughModels: true,
+    authHint: "Get an API key from https://t.me/jembatanai_bot.",
+    apiHint:
+      "Use only Pay-per-use (PAYG), Token Plan, or Unlimited Reseller Gateway keys. " +
+      "Use the full vendor/model ID from your account's catalog at https://freeai.jembatanai.com/v1.",
   },
   navy: {
     id: "navy",
