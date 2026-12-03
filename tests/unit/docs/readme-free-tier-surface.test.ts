@@ -85,8 +85,9 @@ const LIVE = String(code.rowSumLiveLabel);
 
 const STAR_INVITE =
   "★ [Like it? Star us on GitHub](https://github.com/cheaper-inference/OmniRoute)";
+const STAR_REQUIREMENT = "Everything here is free. The live catalog asks for one GitHub star.";
 const PRICE_SENTENCE =
-  "Other catalogs charge from US$ 19 a year to US$ 49 for lifetime access to live data. Here everything is free.";
+  "Other catalogs charge from US$ 19 a year to US$ 49 for lifetime access to live data. Here it costs one GitHub star.";
 const GROWTH_SENTENCE =
   "New free offers and promotions are added every week. Watch the real number grow on the Radar.";
 
@@ -202,8 +203,9 @@ test("the starred title matches the card and its note below the card gives the r
     2,
     "method links in the footnote and caption"
   );
-  assert.ok(block.indexOf("Everything here is free. No paywall.") < image);
-  assert.ok(block.indexOf(STAR_INVITE) < image);
+  const requirement = block.indexOf(STAR_REQUIREMENT);
+  const invite = block.indexOf(STAR_INVITE);
+  assert.ok(requirement >= 0 && requirement < invite && invite < image);
   const card = buildFreeTierBudgetCopy() as Record<string, string[]>;
   assert.deepEqual(card.hero, [`${BIG}*`]);
   assert.ok(card.note[1].includes(`${REAL} a month today`));
@@ -280,7 +282,7 @@ test("the audit date is the catalog date", () => {
   assert.ok(README.includes(`Catalog last audited on ${code.catalogDate}`));
 });
 
-test("the star invite asks, never conditions", () => {
+test("the star invite remains a direct repository link alongside the live access requirement", () => {
   // Owner decision 2026-11-24: the invite is the bare line, without the note under it.
   const block = section("free-tokens");
   const quote = block
@@ -288,6 +290,7 @@ test("the star invite asks, never conditions", () => {
     .filter((l) => l.startsWith(">"))
     .join("\n");
   assert.ok(quote.includes(STAR_INVITE), "the invite is the fourth part of the block");
+  assert.ok(quote.includes(STAR_REQUIREMENT));
   assert.ok(!block.includes("Optional. Nothing in OmniRoute depends on it."));
   assert.doesNotMatch(quote, /unlock|in exchange|to get access|star to/i);
   assert.doesNotMatch(quote, /img\.shields\.io\/github\/stars/);

@@ -5,24 +5,25 @@ import en from "../../src/i18n/messages/en.json" with { type: "json" };
 
 const RADAR_COPY = {
   activateDescription:
-    "Radar downloads the signed free-tier catalog, offers and Intel about once a day, and referral links every few hours. It's free for everyone and sends nothing about you, your keys or your traffic.",
+    "The live Radar catalog and the offers club are free. We ask one thing in return: a star on GitHub. Radar checks for signed catalog, offers and Intel updates about once a day and checks for referral links every few hours.",
   accessScaleTitle: "What Radar gives you",
   accessScaleIntro:
-    "Radar makes no network calls until you turn it on. After that, every installation gets the same data.",
+    "Radar makes no network calls until you turn it on. A GitHub star unlocks live updates. The catalog shipped with your release remains available.",
   accessEveryoneRule:
-    "Everyone gets the live signed catalog, offers and Intel. No key, no paid tier, no delay.",
+    "A GitHub star unlocks the signed live catalog, promotions, offers and Intel. There is no charge or waiting period. Referral links remain open.",
   accessOffersRule:
     "A person checks each offer before it appears. Offers disappear when they expire.",
   privacyTitle: "What Radar exchanges",
   privacyDownloadsRule:
     "Downloads: signed catalog, referral, offer and Intel files. Your installation checks every signature before using them.",
-  privacySendsRule: "Sends: a plain HTTPS request, with no key, account or identifier.",
+  privacySendsRule:
+    "Radar receives your GitHub token when it verifies your star and a pass containing your GitHub user ID and username with each protected sync. The GitHub sign-in requests no permissions. Radar does not store the token or pass on its servers.",
   privacyNeverRule:
     "Never collected — prompts, responses, conversations, provider credentials, model traffic, uptime, latency, and local provider configuration are never sent to Radar.",
   activateButton: "Keep the catalog updated",
 };
 
-test("English Radar opt-in copy explains public access and the privacy boundary", () => {
+test("English Radar opt-in copy explains what the star unlocks and what Radar receives", () => {
   const copy: Record<string, unknown> = en.radarPage;
   for (const [key, expected] of Object.entries(RADAR_COPY)) {
     assert.equal(copy[key], expected, `radarPage.${key}`);

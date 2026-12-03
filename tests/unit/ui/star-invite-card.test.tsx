@@ -21,14 +21,19 @@ afterEach(() => localStorage.clear());
 
 it("links directly to the repository and remembers dismissal", async () => {
   const view = renderInvite();
-  const name = "Like it? Star us on GitHub";
+  const name = "Unlock with GitHub";
   const link = screen.getByRole("link", { name });
   expect(link.getAttribute("href")).toBe("https://github.com/cheaper-inference/OmniRoute");
   expect(link.getAttribute("target")).toBe("_blank");
   expect(link.getAttribute("rel")?.split(/\s+/)).toEqual(
     expect.arrayContaining(["noopener", "noreferrer"])
   );
-  expect(screen.getByText("Everything here is free. No paywall.")).toBeTruthy();
+  expect(screen.getByText("Unlock the live catalog with a GitHub star")).toBeTruthy();
+  expect(
+    screen.getByText(
+      "The live Radar catalog and the offers club are free. We ask one thing in return: a star on GitHub. We request no permissions and store nothing on our servers."
+    )
+  ).toBeTruthy();
   expect(screen.queryByText("Optional. Nothing in OmniRoute depends on it.")).toBeNull();
 
   await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));

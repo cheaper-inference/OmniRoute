@@ -20,10 +20,10 @@
 
 </div>
 
-> **Everything here is free. No paywall.**<br/>
+> **Everything here is free. The live catalog asks for one GitHub star.**<br/>
 > ★ [Like it? Star us on GitHub](https://github.com/cheaper-inference/OmniRoute)
 
-Other catalogs charge from US$ 19 a year to US$ 49 for lifetime access to live data. Here everything is free. <sub>Prices checked on 2026-11-18.</sub>
+Other catalogs charge from US$ 19 a year to US$ 49 for lifetime access to live data. Here it costs one GitHub star. <sub>Prices checked on 2026-11-18.</sub>
 
 > **Bring your own provider accounts.** These are third-party free tiers, not a token grant from OmniRoute. Sign up, get credentials where a provider asks for them, and connect the ones you can use. Each provider sets its own limits, availability and terms.
 >
@@ -487,7 +487,7 @@ Found a bug or have feedback? Open a [Discussion](https://github.com/cheaper-inf
 
 ## OmniRoute Radar
 
-Radar is the live, signed copy of the free-tier catalog above, and it is free for everyone. There is no paywall and no waiting period. It is opt-in and GET-only. The OmniRoute client sends nothing to Radar: no prompts, traffic, provider configuration or usage telemetry.
+Radar keeps the signed free-tier catalog current between releases. The live Radar catalog and the offers club are free. We ask one thing in return: a star on GitHub. Sync is opt-in. Radar receives your GitHub token to verify your star and a pass containing your GitHub user ID and username with each protected sync. Radar never receives your prompts, model traffic, provider configuration or usage telemetry.
 
 The numbers above come from the catalog shipped with this release. Radar can show newer data between releases. New free offers and promotions are added every week. Watch the real number grow on the Radar.
 

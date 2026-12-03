@@ -1,0 +1,1 @@
+- **Radar:** Clarified what a GitHub star unlocks and what Radar receives during verification and sync.
