@@ -2,7 +2,165 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b200",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.55/b200-147321ccaf6e",
+    "candidateSha": "147321ccaf6eeeb6d87d92048a5eaed4bf2a1c89",
+    "baseSha": "a1c73bcb3df4d8ba1423afa2e3815d1cc571b3ae",
+    "treeSha": "81bd4a01e17e5559118989455662b53c1a029732",
+    "prs": [
+      {
+        "n": 21767,
+        "head": "554d26d9bff3453c452fd67c766369150e5f4b06",
+        "title": "feat(providers): add per-model request defaults for thinking modes and API parameters",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T10:05:12Z"
+      },
+      {
+        "n": 21754,
+        "head": "a74fb38ca59b8261df3c562da99648ca416e3ce0",
+        "title": "feat(codex): support opaque Codex personal access tokens",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T10:05:21Z"
+      },
+      {
+        "n": 21684,
+        "head": "2371b001bb2784649ebb41046d08d0bc08056b09",
+        "title": "fix(byteplus): selectable ModelArk surface and correct plan-error reporting",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T10:05:32Z"
+      },
+      {
+        "n": 19877,
+        "head": "46614c11b2a9dbc81f38e3fff614ed87d88a1e16",
+        "title": "fix(antigravity): back off a failed client-version lookup instead of retrying per request",
+        "author": "adevwithpurpose",
+        "labeledAt": "2026-12-03T10:15:34Z"
+      },
+      {
+        "n": 20342,
+        "head": "4580fae6966f26a069ff1eaf9f29b413acd4740b",
+        "title": "feat(antigravity): opt-in reasoning_effort tier selection",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-03T10:15:44Z"
+      }
+    ],
+    "stage": "landing",
+    "startedAt": "2026-12-03T10:43:52.451Z",
+    "attempts": 0,
+    "bisect": {
+      "rootBatchId": "b198",
+      "segments": [
+        [
+          {
+            "n": 21767,
+            "head": "554d26d9bff3453c452fd67c766369150e5f4b06",
+            "title": "feat(providers): add per-model request defaults for thinking modes and API parameters",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-03T10:05:12Z"
+          },
+          {
+            "n": 21754,
+            "head": "a74fb38ca59b8261df3c562da99648ca416e3ce0",
+            "title": "feat(codex): support opaque Codex personal access tokens",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-03T10:05:21Z"
+          },
+          {
+            "n": 21684,
+            "head": "2371b001bb2784649ebb41046d08d0bc08056b09",
+            "title": "fix(byteplus): selectable ModelArk surface and correct plan-error reporting",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-03T10:05:32Z"
+          },
+          {
+            "n": 19877,
+            "head": "46614c11b2a9dbc81f38e3fff614ed87d88a1e16",
+            "title": "fix(antigravity): back off a failed client-version lookup instead of retrying per request",
+            "author": "adevwithpurpose",
+            "labeledAt": "2026-12-03T10:15:34Z"
+          },
+          {
+            "n": 20342,
+            "head": "4580fae6966f26a069ff1eaf9f29b413acd4740b",
+            "title": "feat(antigravity): opt-in reasoning_effort tier selection",
+            "author": "serenity-X",
+            "labeledAt": "2026-12-03T10:15:44Z"
+          }
+        ],
+        [
+          {
+            "n": 20739,
+            "head": "ce225f129566090341905e67b365e3d098406f77",
+            "title": "fix(gemini-web): honour the account's proxy on the browser egress path",
+            "author": "HouMinXi",
+            "labeledAt": "2026-12-03T10:15:54Z"
+          },
+          {
+            "n": 21271,
+            "head": "20bad1ea0bcaa5eec773e8bd373807bafd51958f",
+            "title": "fix(providers): recognize Krea K3 Edit and Nano Banana 2.1 for OpenRouter image edits",
+            "author": "tiangao88",
+            "labeledAt": "2026-12-03T10:16:05Z"
+          },
+          {
+            "n": 21321,
+            "head": "b612d690463c888b35606f0bee6cc82583ea5f99",
+            "title": "fix(sse): refresh derived Gemini streaming token totals",
+            "author": "KiaroSama",
+            "labeledAt": "2026-12-03T10:16:16Z"
+          }
+        ],
+        [
+          {
+            "n": 21737,
+            "head": "5e8c954bb1e0911f7b8d381d2730a4abf5d0c19a",
+            "title": "feat(compression): add lean-ctx as an optional token saver sidecar",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-03T10:18:01Z"
+          },
+          {
+            "n": 21711,
+            "head": "27c04bda6f96cdf975f7ed76f82cc35a6cd2d35d",
+            "title": "feat(keys): per-API-key token limits by metric and window",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-03T10:20:42Z"
+          }
+        ]
+      ],
+      "culprits": [],
+      "landed": [],
+      "steps": 3,
+      "hang": false,
+      "knownRed": [
+        20739,
+        21271,
+        21321
+      ],
+      "redProof": {
+        "prs": [
+          21767,
+          21754,
+          21684,
+          19877,
+          20342,
+          20739,
+          21271,
+          21321
+        ],
+        "batchId": "b201",
+        "sha": "8c13b4dd37b032ed0b679550a08ffe48197a432b",
+        "baseSha": "a1c73bcb3df4d8ba1423afa2e3815d1cc571b3ae",
+        "checks": [
+          "Lint"
+        ],
+        "tip": "a1c73bcb3df4d8ba1423afa2e3815d1cc571b3ae",
+        "greens": []
+      }
+    },
+    "landAttempts": 1
+  },
   "baseChecks": [
     {
       "baseSha": "a1c73bcb3df4d8ba1423afa2e3815d1cc571b3ae",
@@ -106,37 +264,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-11-30T13:41:25.744Z",
-      "type": "checks-green",
-      "batchId": "b151",
-      "prs": [
-        21805
-      ],
-      "sha": "d0868de7904ed4d3c1195626cc3b8989a98e72da",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46430870412"
-    },
-    {
-      "at": "2026-11-30T13:41:41.920Z",
-      "type": "land-blessed",
-      "batchId": "b151",
-      "prs": [
-        21805
-      ],
-      "sha": "d0868de7904ed4d3c1195626cc3b8989a98e72da",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46430870412"
-    },
-    {
-      "at": "2026-11-30T13:41:44.852Z",
-      "type": "landed",
-      "batchId": "b151",
-      "prs": [
-        21805
-      ],
-      "sha": "d0868de7904ed4d3c1195626cc3b8989a98e72da",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46430870412"
-    },
     {
       "at": "2026-11-30T13:42:17.083Z",
       "type": "batch-started",
@@ -3200,165 +3327,40 @@
       "sha": "8c13b4dd37b032ed0b679550a08ffe48197a432b",
       "detail": "prefix 8 of 10 (parallel round); failed: Lint",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47091954544"
-    }
-  ],
-  "updatedAt": "2026-12-03T11:03:23.984Z",
-  "batchWindow": 9,
-  "round": {
-    "rootBatchId": "b198",
-    "segment": [
-      {
-        "n": 21767,
-        "head": "554d26d9bff3453c452fd67c766369150e5f4b06",
-        "title": "feat(providers): add per-model request defaults for thinking modes and API parameters",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-03T10:05:12Z"
-      },
-      {
-        "n": 21754,
-        "head": "a74fb38ca59b8261df3c562da99648ca416e3ce0",
-        "title": "feat(codex): support opaque Codex personal access tokens",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-03T10:05:21Z"
-      },
-      {
-        "n": 21684,
-        "head": "2371b001bb2784649ebb41046d08d0bc08056b09",
-        "title": "fix(byteplus): selectable ModelArk surface and correct plan-error reporting",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-03T10:05:32Z"
-      },
-      {
-        "n": 19877,
-        "head": "46614c11b2a9dbc81f38e3fff614ed87d88a1e16",
-        "title": "fix(antigravity): back off a failed client-version lookup instead of retrying per request",
-        "author": "adevwithpurpose",
-        "labeledAt": "2026-12-03T10:15:34Z"
-      },
-      {
-        "n": 20342,
-        "head": "4580fae6966f26a069ff1eaf9f29b413acd4740b",
-        "title": "feat(antigravity): opt-in reasoning_effort tier selection",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-03T10:15:44Z"
-      },
-      {
-        "n": 20739,
-        "head": "ce225f129566090341905e67b365e3d098406f77",
-        "title": "fix(gemini-web): honour the account's proxy on the browser egress path",
-        "author": "HouMinXi",
-        "labeledAt": "2026-12-03T10:15:54Z"
-      },
-      {
-        "n": 21271,
-        "head": "20bad1ea0bcaa5eec773e8bd373807bafd51958f",
-        "title": "fix(providers): recognize Krea K3 Edit and Nano Banana 2.1 for OpenRouter image edits",
-        "author": "tiangao88",
-        "labeledAt": "2026-12-03T10:16:05Z"
-      },
-      {
-        "n": 21321,
-        "head": "b612d690463c888b35606f0bee6cc82583ea5f99",
-        "title": "fix(sse): refresh derived Gemini streaming token totals",
-        "author": "KiaroSama",
-        "labeledAt": "2026-12-03T10:16:16Z"
-      },
-      {
-        "n": 21737,
-        "head": "5e8c954bb1e0911f7b8d381d2730a4abf5d0c19a",
-        "title": "feat(compression): add lean-ctx as an optional token saver sidecar",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-03T10:18:01Z"
-      },
-      {
-        "n": 21711,
-        "head": "27c04bda6f96cdf975f7ed76f82cc35a6cd2d35d",
-        "title": "feat(keys): per-API-key token limits by metric and window",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-03T10:20:42Z"
-      }
-    ],
-    "bisect": {
-      "rootBatchId": "b198",
-      "segments": [
-        [
-          {
-            "n": 21767,
-            "head": "554d26d9bff3453c452fd67c766369150e5f4b06",
-            "title": "feat(providers): add per-model request defaults for thinking modes and API parameters",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-03T10:05:12Z"
-          },
-          {
-            "n": 21754,
-            "head": "a74fb38ca59b8261df3c562da99648ca416e3ce0",
-            "title": "feat(codex): support opaque Codex personal access tokens",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-03T10:05:21Z"
-          },
-          {
-            "n": 21684,
-            "head": "2371b001bb2784649ebb41046d08d0bc08056b09",
-            "title": "fix(byteplus): selectable ModelArk surface and correct plan-error reporting",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-03T10:05:32Z"
-          },
-          {
-            "n": 19877,
-            "head": "46614c11b2a9dbc81f38e3fff614ed87d88a1e16",
-            "title": "fix(antigravity): back off a failed client-version lookup instead of retrying per request",
-            "author": "adevwithpurpose",
-            "labeledAt": "2026-12-03T10:15:34Z"
-          },
-          {
-            "n": 20342,
-            "head": "4580fae6966f26a069ff1eaf9f29b413acd4740b",
-            "title": "feat(antigravity): opt-in reasoning_effort tier selection",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-03T10:15:44Z"
-          },
-          {
-            "n": 20739,
-            "head": "ce225f129566090341905e67b365e3d098406f77",
-            "title": "fix(gemini-web): honour the account's proxy on the browser egress path",
-            "author": "HouMinXi",
-            "labeledAt": "2026-12-03T10:15:54Z"
-          },
-          {
-            "n": 21271,
-            "head": "20bad1ea0bcaa5eec773e8bd373807bafd51958f",
-            "title": "fix(providers): recognize Krea K3 Edit and Nano Banana 2.1 for OpenRouter image edits",
-            "author": "tiangao88",
-            "labeledAt": "2026-12-03T10:16:05Z"
-          },
-          {
-            "n": 21321,
-            "head": "b612d690463c888b35606f0bee6cc82583ea5f99",
-            "title": "fix(sse): refresh derived Gemini streaming token totals",
-            "author": "KiaroSama",
-            "labeledAt": "2026-12-03T10:16:16Z"
-          },
-          {
-            "n": 21737,
-            "head": "5e8c954bb1e0911f7b8d381d2730a4abf5d0c19a",
-            "title": "feat(compression): add lean-ctx as an optional token saver sidecar",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-03T10:18:01Z"
-          },
-          {
-            "n": 21711,
-            "head": "27c04bda6f96cdf975f7ed76f82cc35a6cd2d35d",
-            "title": "feat(keys): per-API-key token limits by metric and window",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-03T10:20:42Z"
-          }
-        ]
+    },
+    {
+      "at": "2026-12-03T11:04:50.529Z",
+      "type": "checks-green",
+      "batchId": "b199",
+      "prs": [
+        21767,
+        21754,
+        21684
       ],
-      "culprits": [],
-      "landed": [],
-      "steps": 0,
-      "hang": false,
-      "knownRed": [
+      "sha": "1477cf9e311d52f99218b78a7dd891b40d8403f4",
+      "detail": "prefix 3 of 10 (parallel round)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47092326053"
+    },
+    {
+      "at": "2026-12-03T11:04:54.177Z",
+      "type": "checks-green",
+      "batchId": "b200",
+      "prs": [
+        21767,
+        21754,
+        21684,
+        19877,
+        20342
+      ],
+      "sha": "147321ccaf6eeeb6d87d92048a5eaed4bf2a1c89",
+      "detail": "prefix 5 of 10 (parallel round)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47092326053"
+    },
+    {
+      "at": "2026-12-03T11:04:54.177Z",
+      "type": "bisect-split",
+      "batchId": "b200",
+      "prs": [
         21767,
         21754,
         21684,
@@ -3370,236 +3372,15 @@
         21737,
         21711
       ],
-      "redProof": {
-        "prs": [
-          21767,
-          21754,
-          21684,
-          19877,
-          20342,
-          20739,
-          21271,
-          21321,
-          21737,
-          21711
-        ],
-        "batchId": "b198",
-        "sha": "eba55de80ce85265956a87fc00dcc0ba32469d73",
-        "baseSha": "a1c73bcb3df4d8ba1423afa2e3815d1cc571b3ae",
-        "checks": [
-          "Lint"
-        ],
-        "tip": "a1c73bcb3df4d8ba1423afa2e3815d1cc571b3ae",
-        "greens": []
-      }
-    },
-    "onto": null,
-    "startedAt": "2026-12-03T10:44:20.579Z",
-    "probes": [
-      {
-        "batchId": "b199",
-        "candidateRef": "omni-queue/release-v3.8.55/b199-1477cf9e311d",
-        "candidateSha": "1477cf9e311d52f99218b78a7dd891b40d8403f4",
-        "baseSha": "a1c73bcb3df4d8ba1423afa2e3815d1cc571b3ae",
-        "treeSha": "60c7c1340d7583d2524d2dcd093f743ec71e8158",
-        "prs": [
-          {
-            "n": 21767,
-            "head": "554d26d9bff3453c452fd67c766369150e5f4b06",
-            "title": "feat(providers): add per-model request defaults for thinking modes and API parameters",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-03T10:05:12Z"
-          },
-          {
-            "n": 21754,
-            "head": "a74fb38ca59b8261df3c562da99648ca416e3ce0",
-            "title": "feat(codex): support opaque Codex personal access tokens",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-03T10:05:21Z"
-          },
-          {
-            "n": 21684,
-            "head": "2371b001bb2784649ebb41046d08d0bc08056b09",
-            "title": "fix(byteplus): selectable ModelArk surface and correct plan-error reporting",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-03T10:05:32Z"
-          }
-        ],
-        "size": 3,
-        "startedAt": "2026-12-03T10:43:32.660Z",
-        "status": "testing"
-      },
-      {
-        "batchId": "b200",
-        "candidateRef": "omni-queue/release-v3.8.55/b200-147321ccaf6e",
-        "candidateSha": "147321ccaf6eeeb6d87d92048a5eaed4bf2a1c89",
-        "baseSha": "a1c73bcb3df4d8ba1423afa2e3815d1cc571b3ae",
-        "treeSha": "81bd4a01e17e5559118989455662b53c1a029732",
-        "prs": [
-          {
-            "n": 21767,
-            "head": "554d26d9bff3453c452fd67c766369150e5f4b06",
-            "title": "feat(providers): add per-model request defaults for thinking modes and API parameters",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-03T10:05:12Z"
-          },
-          {
-            "n": 21754,
-            "head": "a74fb38ca59b8261df3c562da99648ca416e3ce0",
-            "title": "feat(codex): support opaque Codex personal access tokens",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-03T10:05:21Z"
-          },
-          {
-            "n": 21684,
-            "head": "2371b001bb2784649ebb41046d08d0bc08056b09",
-            "title": "fix(byteplus): selectable ModelArk surface and correct plan-error reporting",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-03T10:05:32Z"
-          },
-          {
-            "n": 19877,
-            "head": "46614c11b2a9dbc81f38e3fff614ed87d88a1e16",
-            "title": "fix(antigravity): back off a failed client-version lookup instead of retrying per request",
-            "author": "adevwithpurpose",
-            "labeledAt": "2026-12-03T10:15:34Z"
-          },
-          {
-            "n": 20342,
-            "head": "4580fae6966f26a069ff1eaf9f29b413acd4740b",
-            "title": "feat(antigravity): opt-in reasoning_effort tier selection",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-03T10:15:44Z"
-          }
-        ],
-        "size": 5,
-        "startedAt": "2026-12-03T10:43:52.451Z",
-        "status": "testing"
-      },
-      {
-        "batchId": "b201",
-        "candidateRef": "omni-queue/release-v3.8.55/b201-8c13b4dd37b0",
-        "candidateSha": "8c13b4dd37b032ed0b679550a08ffe48197a432b",
-        "baseSha": "a1c73bcb3df4d8ba1423afa2e3815d1cc571b3ae",
-        "treeSha": "be027570d5882c2f1ebcb54a694af455ebc3b630",
-        "prs": [
-          {
-            "n": 21767,
-            "head": "554d26d9bff3453c452fd67c766369150e5f4b06",
-            "title": "feat(providers): add per-model request defaults for thinking modes and API parameters",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-03T10:05:12Z"
-          },
-          {
-            "n": 21754,
-            "head": "a74fb38ca59b8261df3c562da99648ca416e3ce0",
-            "title": "feat(codex): support opaque Codex personal access tokens",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-03T10:05:21Z"
-          },
-          {
-            "n": 21684,
-            "head": "2371b001bb2784649ebb41046d08d0bc08056b09",
-            "title": "fix(byteplus): selectable ModelArk surface and correct plan-error reporting",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-03T10:05:32Z"
-          },
-          {
-            "n": 19877,
-            "head": "46614c11b2a9dbc81f38e3fff614ed87d88a1e16",
-            "title": "fix(antigravity): back off a failed client-version lookup instead of retrying per request",
-            "author": "adevwithpurpose",
-            "labeledAt": "2026-12-03T10:15:34Z"
-          },
-          {
-            "n": 20342,
-            "head": "4580fae6966f26a069ff1eaf9f29b413acd4740b",
-            "title": "feat(antigravity): opt-in reasoning_effort tier selection",
-            "author": "serenity-X",
-            "labeledAt": "2026-12-03T10:15:44Z"
-          },
-          {
-            "n": 20739,
-            "head": "ce225f129566090341905e67b365e3d098406f77",
-            "title": "fix(gemini-web): honour the account's proxy on the browser egress path",
-            "author": "HouMinXi",
-            "labeledAt": "2026-12-03T10:15:54Z"
-          },
-          {
-            "n": 21271,
-            "head": "20bad1ea0bcaa5eec773e8bd373807bafd51958f",
-            "title": "fix(providers): recognize Krea K3 Edit and Nano Banana 2.1 for OpenRouter image edits",
-            "author": "tiangao88",
-            "labeledAt": "2026-12-03T10:16:05Z"
-          },
-          {
-            "n": 21321,
-            "head": "b612d690463c888b35606f0bee6cc82583ea5f99",
-            "title": "fix(sse): refresh derived Gemini streaming token totals",
-            "author": "KiaroSama",
-            "labeledAt": "2026-12-03T10:16:16Z"
-          }
-        ],
-        "size": 8,
-        "startedAt": "2026-12-03T10:44:14.688Z",
-        "status": "red",
-        "failedChecks": [
-          "Lint"
-        ],
-        "passedChecks": [
-          "Build",
-          "Bun SQLite Compatibility (ubuntu-latest)",
-          "Bun SQLite Compatibility (windows-latest)",
-          "Candidate Pre-flight (static)",
-          "Change Classification",
-          "Docs Gates (fast-path)",
-          "Docs Lint (prose — advisory)",
-          "Docs Sync (Strict)",
-          "E2E Tests (1/9)",
-          "E2E Tests (2/9)",
-          "E2E Tests (3/9)",
-          "E2E Tests (4/9)",
-          "E2E Tests (5/9)",
-          "E2E Tests (6/9)",
-          "E2E Tests (7/9)",
-          "E2E Tests (8/9)",
-          "E2E Tests (9/9)",
-          "Ecosystem E2E (live server)",
-          "Electron Package Smoke (ubuntu-latest)",
-          "Electron Package Smoke (windows-latest)",
-          "Fast Quality Gates",
-          "i18n Glossary (zh-CN, ko)",
-          "i18n UI Coverage",
-          "i18n Validation (all languages)",
-          "Integration Tests (1/2)",
-          "Integration Tests (2/2)",
-          "Merge integrity (changelog + generated skills)",
-          "Package Artifact",
-          "Protocol Clients E2E (live server, advisory)",
-          "Quality Gates (Extended)",
-          "Security Tests",
-          "Unit Tests (1/16)",
-          "Unit Tests (10/16)",
-          "Unit Tests (11/16)",
-          "Unit Tests (12/16)",
-          "Unit Tests (13/16)",
-          "Unit Tests (14/16)",
-          "Unit Tests (15/16)",
-          "Unit Tests (16/16)",
-          "Unit Tests (2/16)",
-          "Unit Tests (3/16)",
-          "Unit Tests (4/16)",
-          "Unit Tests (5/16)",
-          "Unit Tests (6/16)",
-          "Unit Tests (7/16)",
-          "Unit Tests (8/16)",
-          "Unit Tests (9/16)",
-          "Vitest (MCP / autoCombo / UI components)"
-        ],
-        "deterministic": [
-          "Lint"
-        ]
-      }
-    ]
+      "sha": "147321ccaf6eeeb6d87d92048a5eaed4bf2a1c89",
+      "detail": "prefix of 5 green, lands first; the culprit is within #20739, #21271, #21321",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47092326053"
+    }
+  ],
+  "updatedAt": "2026-12-03T11:05:24.994Z",
+  "batchWindow": 9,
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-03T11:05:24.994Z"
   }
 }
