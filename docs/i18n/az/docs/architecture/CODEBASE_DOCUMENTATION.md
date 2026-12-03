@@ -500,7 +500,7 @@ törəyir; qalan modullar isə təchizatçıya xas köməkçilərdir (alət sxem
 `claudeIdentity.ts` (paylaşılan identifikasiya köməkçisi) və `index.ts` (reyestr).
 
 > Qeyd: Burada sadalanmayan təchizatçılara ümumi
-> OpenAI-uyğun icraedicidən istifadə edən `default.ts` xidmət göstərir. Tam təchizatçı kataloqu (394 təchizatçı)
+> OpenAI-uyğun icraedicidən istifadə edən `default.ts` xidmət göstərir. Tam təchizatçı kataloqu (395 təchizatçı)
 > `src/shared/constants/providers.ts` daxilində yerləşir.
 
 ### 4.3 `open-sse/translator/`

@@ -38,7 +38,7 @@ Popüler açık kaynaklı AI yönlendiricileriyle objektif özellik karşılaşt
 
 ## OmniRoute ne zaman seçmelisiniz?
 
-- Kendini barındırıyorsun ve istiyorsun** maksimum sağlayıcı kapsamı** (394 sağlayıcı, 155 free/no-auth katalog girişi)
+- Kendini barındırıyorsun ve istiyorsun** maksimum sağlayıcı kapsamı** (395 sağlayıcı, 155 free/no-auth katalog girişi)
 - ihtiyacın var** yerleşik MCP sunucusu** (LLM araçları, hafıza, araç olarak ortaya çıkan beceriler)
 - ihtiyacın var**A2A protokolü** temsilciden temsilciye iş akışları için
 - Sen istiyorsun** parmak izi gizliliği** (JA3/JA4) yukarı akışlı CAPTCHAs tarafından tespit edilmekten kaçınmak için
