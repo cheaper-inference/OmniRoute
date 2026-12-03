@@ -29,6 +29,7 @@ import {
   normalizeAntigravityClientProfileSetting,
 } from "@/shared/constants/antigravityClientProfile";
 import { parseExtraApiKeys } from "@/shared/utils/parseApiKeys";
+import { getAzureDeployments, isAzureOpenAIProvider } from "@/domain/azureDeployments";
 import { formatApiKeyLast4, looksLikeMaskedApiKey } from "@/shared/utils/apiKeyMask";
 import { freeOnlyImportHintKey, providerSupportsFreeOnlyImport } from "@/shared/utils/freeModels";
 import { useNotificationStore } from "@/store/notificationStore";
@@ -174,6 +175,7 @@ export default function EditConnectionModal({
     tag: "",
     routingTags: "",
     excludedModels: "",
+    azureDeploymentNames: "",
     customUserAgent: "",
     huggingfaceBillTo: "",
     accountId: "",
@@ -412,6 +414,7 @@ export default function EditConnectionModal({
         defaultModel: (connection.defaultModel as string) || "",
         tag: (connection.providerSpecificData?.tag as string) || "",
         routingTags: formatRoutingTagsInput(connection.providerSpecificData?.tags),
+        azureDeploymentNames: getAzureDeployments(connection.providerSpecificData).join(", "),
         excludedModels: formatExcludedModelsInput(
           connection.providerSpecificData?.excludedModels ??
             connection.providerSpecificData?.excluded_models
@@ -1483,6 +1486,14 @@ export default function EditConnectionModal({
                   )
                 : undefined)
             }
+          />
+        )}
+        {isAzureOpenAIProvider(provider) && (
+          <Input
+            label={t("azureDeploymentPoolLabel")}
+            hint={t("azureDeploymentPoolHint")}
+            value={formData.azureDeploymentNames}
+            onChange={(e) => setFormData({ ...formData, azureDeploymentNames: e.target.value })}
           />
         )}
         {showProtocolSelector && (

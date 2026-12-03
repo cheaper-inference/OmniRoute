@@ -78,6 +78,8 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "src/app/api/v1/audio/speech/route.ts": 2,
     "src/app/api/v1/_shared/videoModelResolution.ts": 1,
     "src/app/api/v1/audio/transcriptions/route.ts": 3,
+    // Codex STT fallback stays on the transcription route's API-key connection scope.
+    "src/app/api/v1/audio/transcriptions/codexAccounts.ts": 1,
     "src/app/api/v1/audio/translations/route.ts": 2,
     "src/app/api/v1/classify/route.ts": 1,
     // v3.8.51 #11754: the second resolveImageRouteModel() call (a duplicate
@@ -257,6 +259,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // +1: creating a key on a compatible node reads its sibling rows to copy the
     // node's "Quota check" preset — a state read, not dispatch (class C).
     "src/app/api/providers/route.ts": 5,
+    // Bulk model sync lists the active connections of the selected providers to run the
+    // existing per-connection import on each — a state read, not dispatch (class C).
+    "src/app/api/providers/sync-models/route.ts": 1,
     "src/app/api/providers/test-batch/route.ts": 2,
     "src/app/api/rate-limits/route.ts": 1,
     "src/app/api/services/dario/admin/import-from-omniroute/route.ts": 2,
@@ -354,6 +359,8 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // codexResetCredits.ts, whose loadCodexConnection() carries the auxiliary-lease
     // fence (class B there). The listing itself never selects or dispatches (class C).
     "src/lib/services/codexResetCreditAutospend.ts": 1,
+    // The daily credit sweep rechecks the auxiliary lease before any provider call.
+    "src/lib/services/dailyCheckIn.ts": 1,
     "src/lib/sync/bundle.ts": 1,
     // #11495: verify-only sweep queries oauth + cookie connections
     // #13874: the health check re-reads the row inside the refresh lane to see whether
@@ -457,6 +464,7 @@ const CLASSIFICATION: Record<InventoryKind, Record<string, BypassClass>> = {
         "src/lib/modelValidation/runner.ts",
         "src/lib/providers/volcPlanAutoSyncBackfill.ts",
         "src/lib/providers/volcenginePlanBinding.ts",
+        "src/lib/services/dailyCheckIn.ts",
         "src/lib/services/quotaAutoPing.ts",
         "src/lib/usage/claudeResetCredits.ts",
         "src/lib/usage/codexResetCredits.ts",

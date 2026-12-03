@@ -13,6 +13,7 @@ import {
   type ChatMessageLike,
 } from "../../services/adaptiveEffort.ts";
 import { isKimiK31Model } from "../../utils/kimiK31.ts";
+import { isHetznerQwen38Model } from "../../executors/base/reasoningEffort.ts";
 import { FORMATS } from "../../translator/formats.ts";
 import { getHeaderValueCaseInsensitive } from "./headers.ts";
 
@@ -35,7 +36,8 @@ export interface AdaptiveEffortContext {
    * on a Claude/Gemini-targeted request would silently no-op or break the request.
    */
   targetFormat: string | undefined;
-  /** Resolved upstream model id, used to preserve K3.1's literal effort contract. */
+  /** Resolved target, used for provider-specific handling of auto. */
+  provider?: string | null;
   model?: string | undefined;
 }
 
@@ -46,6 +48,14 @@ export interface AdaptiveEffortContext {
  *
  * Scoped to `FORMATS.OPENAI` dispatch — see {@link AdaptiveEffortContext.targetFormat}.
  */
+/**
+ * Targets whose body-level "auto" effort is handed to the upstream untouched: K3.1 keeps its
+ * literal effort contract, and Hetzner Qwen 3.8 lets the endpoint choose the tier.
+ */
+function upstreamOwnsAutoEffort(ctx: AdaptiveEffortContext): boolean {
+  return isKimiK31Model(ctx.model) || isHetznerQwen38Model(ctx.provider, ctx.model);
+}
+
 export function wireAdaptiveEffort<T extends Record<string, unknown>>(
   body: T,
   ctx: AdaptiveEffortContext
@@ -56,7 +66,7 @@ export function wireAdaptiveEffort<T extends Record<string, unknown>>(
   // not a wire value, so it must NOT count as an explicit client field (it
   // would otherwise short-circuit the guard below and ship "auto" upstream).
   const modelDefaultAuto = isAdaptiveEffort(body.reasoning_effort);
-  if (modelDefaultAuto && isKimiK31Model(ctx.model)) return body;
+  if (modelDefaultAuto && upstreamOwnsAutoEffort(ctx)) return body;
   if (!modelDefaultAuto && hasExplicitReasoningField(body)) return body;
   const headerEffort =
     ctx.headerEffort !== undefined

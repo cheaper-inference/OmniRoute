@@ -1,7 +1,7 @@
 "use client";
 import { formatUsageCounter } from "@/shared/utils/usageDisplay";
 
-import { classifyHttpLog, parseUpstreamHttp } from "@/shared/utils/upstreamHttp";
+import { classifyHttpLog, isHttpLogError, parseUpstreamHttp } from "@/shared/utils/upstreamHttp";
 import { sortRelatedLogs } from "./requestLoggerGroups";
 
 import { useState, useEffect, useMemo, useRef, type ComponentProps } from "react";
@@ -10,7 +10,12 @@ import { Sheet, SheetContent, SheetTitle } from "@omniroute/ui-kit/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@omniroute/ui-kit/tabs";
 import JsonTree from "@/shared/components/JsonTree";
 import { PROVIDER_COLORS, getProtocolColor, neutralBadge } from "@/shared/constants/colors";
-import { formatDuration, formatApiKeyLabel, maskAccount } from "@/shared/utils/formatting";
+import {
+  formatDuration,
+  formatApiKeyLabel,
+  maskAccount,
+  stableAccountSuffix,
+} from "@/shared/utils/formatting";
 import { formatErrorForDisplay, formatReasoningStat } from "@/shared/utils/formatting";
 import { useTimestampTitles } from "@/shared/hooks/useTimestampTitles";
 import { JsonTreeExpandControls } from "@/shared/components/JsonTreeExpandControls";
@@ -367,6 +372,17 @@ function formatConnectionId(value) {
   return value.length > 8 ? `${value.slice(0, 8)}...` : value;
 }
 
+function formatLogAccount(
+  account: string | null | undefined,
+  connectionId: string | null | undefined,
+  emailsVisible: boolean
+) {
+  if (connectionId && (!account || account === connectionId)) {
+    return `#${stableAccountSuffix(connectionId)}`;
+  }
+  return maskAccount(account, emailsVisible);
+}
+
 function getRequestTimeRange(log: TimelineLog & { detailState?: string }) {
   return computeBarRange(
     {
@@ -376,6 +392,31 @@ function getRequestTimeRange(log: TimelineLog & { detailState?: string }) {
       completed: log.detailState ? log.detailState === "in-memory" : log.completed,
     },
     Date.now()
+  );
+}
+
+function RelatedAttemptAccount({
+  log,
+  endMs,
+  emailsVisible,
+}: {
+  log: TimelineLog & { connectionId?: string | null };
+  endMs: number;
+  emailsVisible: boolean;
+}) {
+  const locale = useLocale();
+  const t = useTranslations("requestLogger.detail");
+  const account = formatLogAccount(log.account, log.connectionId, emailsVisible);
+  const endedAt = new Date(endMs);
+  return (
+    <>
+      {account !== "-" && <span className="break-all">{account}</span>}
+      {isHttpLogError(log) && Number.isFinite(endedAt.getTime()) && (
+        <time className="text-text-muted text-3xs" dateTime={endedAt.toISOString()}>
+          {t("attemptFailedAt", { time: endedAt.toLocaleTimeString(locale, { hour12: false }) })}
+        </time>
+      )}
+    </>
   );
 }
 
@@ -562,7 +603,11 @@ export function RequestLoggerDetailPanel({
     log.resilienceActions || detail?.resilienceActions || null,
     (key, values) => t(key as never, values as never)
   );
-  const accountLabel = maskAccount(detail?.account || log.account, emailsVisible);
+  const accountLabel = formatLogAccount(
+    detail?.account || log.account,
+    detail?.connectionId ?? log.connectionId,
+    emailsVisible
+  );
   const codexAccountRotation = getCodexAccountRotation(detail);
   // A tab shows only when its section has something to show. While the next request loads its
   // sections are unknown, so the open tab stays put instead of jumping to the overview and back.
@@ -935,10 +980,7 @@ export function RequestLoggerDetailPanel({
               </div>
               <div className="text-sm font-medium">{accountLabel}</div>
               {codexAccountRotation && (
-                <div
-                  className="mt-1 text-3xs text-warning font-mono"
-                  title={`${codexAccountRotation.initialConnectionId} -> ${codexAccountRotation.finalConnectionId}`}
-                >
+                <div className="mt-1 text-3xs text-warning font-mono">
                   {t("rotated", {
                     initial: formatConnectionId(codexAccountRotation.initialConnectionId),
                     final: formatConnectionId(codexAccountRotation.finalConnectionId),
@@ -1056,7 +1098,7 @@ export function RequestLoggerDetailPanel({
             <div className="flex flex-col gap-1">
               {sortRelatedLogs(relatedLogs, (row) => getRequestTimeRange(row).startMs).map((r) => {
                 const isCurrent = r.id === log.id;
-                const { startMs } = getRequestTimeRange(r);
+                const { startMs, endMs } = getRequestTimeRange(r);
                 return (
                   <Button
                     key={r.id}
@@ -1089,6 +1131,7 @@ export function RequestLoggerDetailPanel({
                     </Badge>
                     <span className="break-all font-mono text-text-muted">{r.id}</span>
                     <span className="text-text-muted">{r.model}</span>
+                    <RelatedAttemptAccount log={r} endMs={endMs} emailsVisible={emailsVisible} />
                     <span className="text-text-muted text-3xs">
                       {Number.isFinite(startMs)
                         ? new Date(startMs).toLocaleTimeString(locale, { hour12: false })
