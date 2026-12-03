@@ -232,8 +232,11 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // opencode-server (#16995) registers id "opencode-server" plus the distinct alias "ocs" —
   // two more (444 -> 446).
   // Replicate, Cerebrium, Hetzner and Grokified (#19206) add four distinct prefixes (+4: 446 -> 450).
-  // LLMTR reserves its id and its short alias (+2: 450 -> 452).
-  assert.equal(RESERVED_PREFIX_COUNT, 452);
+  // Atlas Cloud reserves its id "atlascloud" and alias "ac" (450 -> 452).
+  // LLMTR reserves its id and its short alias (+2: 452 -> 454).
+  assert.equal(RESERVED_PREFIX_COUNT, 454);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("atlascloud"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("ac"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("llmtr"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("lt"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("opencode-server"), true);
