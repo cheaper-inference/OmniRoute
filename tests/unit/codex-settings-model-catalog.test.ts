@@ -84,6 +84,7 @@ const profiles = await import("../../src/app/api/cli-tools/codex-profiles/route.
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 const { createApiKey } = await import("../../src/lib/db/apiKeys.ts");
 const { createCombo } = await import("../../src/lib/db/combos.ts");
+const { isCodexNativeImagesEnabled } = await import("../../src/lib/db/codexNativeImages.ts");
 const { updateSettings } = await import("../../src/lib/db/settings.ts");
 
 const authCookie = async (): Promise<string> => {
@@ -243,6 +244,26 @@ test("Desktop registration preserves a user catalog and reports the conflict", a
   assert.match((await response.json()).error.message, /model_catalog_json/);
   assert.equal(await fs.readFile(CONFIG_PATH, "utf8"), config);
   assert.equal(await exists(SEEN_CODEX_HOME), false);
+});
+
+test("Reset removes native image settings alongside the OmniRoute provider", async () => {
+  await freshCodexDir();
+  await fs.mkdir(CODEX_DIR, { recursive: true });
+  const agentsPath = path.join(CODEX_DIR, "AGENTS.md");
+  const originalAgents = "# Existing Codex instructions\n";
+  const originalConfig = '[shell_environment_policy.set]\nKEEP_ME = "unchanged"\n';
+  await fs.writeFile(agentsPath, originalAgents);
+  await fs.writeFile(CONFIG_PATH, originalConfig);
+
+  assert.equal((await post({ nativeImages: true })).status, 200);
+  assert.equal(isCodexNativeImagesEnabled(), true);
+  assert.match(await fs.readFile(agentsPath, "utf8"), /omniroute:codex-native-images/);
+  assert.match(await fs.readFile(CONFIG_PATH, "utf8"), /OPENAI_BASE_URL/);
+
+  assert.equal((await reset()).status, 200);
+  assert.equal(isCodexNativeImagesEnabled(), false);
+  assert.equal(await fs.readFile(agentsPath, "utf8"), `${originalAgents}\n`);
+  assert.deepEqual(parseToml(await fs.readFile(CONFIG_PATH, "utf8")), parseToml(originalConfig));
 });
 
 test("Desktop catalog uses the requesting key's current model list, including combos", async () => {

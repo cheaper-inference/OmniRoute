@@ -35,6 +35,7 @@ import {
   syncCodexConfigCatalog,
   usesOmniRouteCodexCatalog,
 } from "@/lib/cliTools/codexModelCatalogWriter";
+import { syncCodexNativeImages } from "@/lib/cliTools/codexNativeImagesConfig";
 import {
   configClobberRefusalResponse,
   parseJsonObject,
@@ -202,7 +203,7 @@ function mergeModelSettings(doc: TomlDoc, settings: CodexCliSettings) {
     if (Object.keys(notice).length === 0) delete doc.notice;
   }
 
-  return contextChanged;
+  return { contextChanged, normalizedBaseUrl };
 }
 
 async function removeCodexAuthKey(authPath: string) {
@@ -351,7 +352,7 @@ async function applySettings(request: Request) {
     // Carry the user's intent forward off the deprecated Codex feature flag (#1327).
     migrateFeatureFlags(doc);
 
-    const contextChanged = mergeModelSettings(doc, validation.data);
+    const { contextChanged, normalizedBaseUrl } = mergeModelSettings(doc, validation.data);
     const catalog = await applyCatalogSettings(
       request,
       codexDir,
@@ -359,6 +360,13 @@ async function applySettings(request: Request) {
       validation.data.modelCatalog,
       contextChanged
     );
+
+    await syncCodexNativeImages(validation.data.nativeImages, {
+      doc,
+      codexDir,
+      baseUrl: normalizedBaseUrl,
+      apiKey,
+    });
 
     // Write merged config
     const configContent = stringifyCodexConfig(doc);
@@ -436,12 +444,19 @@ async function resetSettings() {
     }
 
     const configPath = getCodexConfigPath();
+    const codexDir = path.dirname(configPath);
 
     // Backup current configs before resetting
     await createMultiBackup("codex", [configPath, getCodexAuthPath()]);
 
     // Read and parse existing config; a file that does not parse is refused, not rewritten.
     const doc = await readExistingConfig(configPath, parseCodexConfig);
+    await syncCodexNativeImages(false, {
+      doc: doc ?? {},
+      codexDir,
+      baseUrl: "",
+      apiKey: "",
+    });
     if (doc === null) {
       return NextResponse.json({
         success: true,
@@ -449,7 +464,6 @@ async function resetSettings() {
       });
     }
 
-    const codexDir = getCodexDir();
     const { legacyAuth, removedContext } = removeOmniRouteConfig(doc, codexDir);
 
     // Write updated config
