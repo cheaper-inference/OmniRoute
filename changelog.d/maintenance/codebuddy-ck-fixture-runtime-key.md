@@ -1,0 +1,1 @@
+- **test(codebuddy):** Build the fake `ck_` key in the CodeBuddy API-key test at runtime, so the staged secret scan no longer blocks commits that merge the release tip.
