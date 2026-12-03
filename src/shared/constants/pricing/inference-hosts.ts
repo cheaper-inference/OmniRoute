@@ -2,6 +2,34 @@
  * Pricing data — inference-hosts family (serverless GPU / OSS-model hosts + aggregator gateways).
  * Pure data; merged by default-pricing.ts via spread (god-file decomposition; semantic split).
  */
+
+// Cheaper Inference Claude 5.5 resale rates, USD per 1M tokens. `reasoning` mirrors
+// `output`. The *-5.5 prices were supplied by the owner in 2026-12 (not captured from
+// GET /v1/models). A live measurement still depends on a test key.
+export const CHEAPER_INFERENCE_CLAUDE_5_5_PRICING = {
+  "claude-haiku-5.5": {
+    input: 0, // TODO(KEA-9953): owner-supplied price pending
+    output: 0, // TODO(KEA-9953): owner-supplied price pending
+    cached: 0, // TODO(KEA-9953): owner-supplied price pending
+    reasoning: 0, // TODO(KEA-9953): owner-supplied price pending
+    cache_creation: 0, // TODO(KEA-9953): owner-supplied price pending
+  },
+  "claude-opus-5.5": {
+    input: 0, // TODO(KEA-9953): owner-supplied price pending
+    output: 0, // TODO(KEA-9953): owner-supplied price pending
+    cached: 0, // TODO(KEA-9953): owner-supplied price pending
+    reasoning: 0, // TODO(KEA-9953): owner-supplied price pending
+    cache_creation: 0, // TODO(KEA-9953): owner-supplied price pending
+  },
+  "claude-sonnet-5.5": {
+    input: 0, // TODO(KEA-9953): owner-supplied price pending
+    output: 0, // TODO(KEA-9953): owner-supplied price pending
+    cached: 0, // TODO(KEA-9953): owner-supplied price pending
+    reasoning: 0, // TODO(KEA-9953): owner-supplied price pending
+    cache_creation: 0, // TODO(KEA-9953): owner-supplied price pending
+  },
+};
+
 export const DEFAULT_PRICING_INFERENCE = {
   typesafe: {
     "jev-latest": { input: 0.042, output: 0, cached: 0.042, reasoning: 0 },
@@ -47,6 +75,8 @@ export const DEFAULT_PRICING_INFERENCE = {
       reasoning: 5.0,
       cache_creation: 1.0,
     },
+    // claude-*-5.5: owner-supplied rates (2026-12), see CHEAPER_INFERENCE_CLAUDE_5_5_PRICING.
+    "claude-haiku-5.5": CHEAPER_INFERENCE_CLAUDE_5_5_PRICING["claude-haiku-5.5"],
     "claude-opus-4-7-fast": {
       input: 21.0,
       output: 105.0,
@@ -103,6 +133,7 @@ export const DEFAULT_PRICING_INFERENCE = {
       reasoning: 35.0,
       cache_creation: 8.75,
     },
+    "claude-opus-5.5": CHEAPER_INFERENCE_CLAUDE_5_5_PRICING["claude-opus-5.5"],
     "claude-sonnet-4.5": {
       input: 2.1,
       output: 10.5,
@@ -124,6 +155,7 @@ export const DEFAULT_PRICING_INFERENCE = {
       reasoning: 7.0,
       cache_creation: 1.75,
     },
+    "claude-sonnet-5.5": CHEAPER_INFERENCE_CLAUDE_5_5_PRICING["claude-sonnet-5.5"],
     "deepseek-v4-flash": {
       input: 0.098,
       output: 0.196,
