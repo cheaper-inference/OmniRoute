@@ -1,6 +1,6 @@
 import type { ProviderCredentials } from "./base.ts";
 import { CodeBuddyBaseExecutor } from "./codebuddy/shared.ts";
-import { withConversationHeaders } from "./codebuddy/conversationHeaders.ts";
+import { withConversationHeaders } from "./codebuddy-intl.ts";
 import { requiresReasoningReplay } from "../services/reasoningCache.ts";
 import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
 
