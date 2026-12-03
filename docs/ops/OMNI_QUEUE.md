@@ -643,7 +643,11 @@ secrets, so a PR that changes any of them could add an approver, switch `mode`, 
 `requiredChecks` or read a secret. Such a PR needs `protected-approved` on top of the queue label.
 The list also protects the derived-refresh autoland guards in `scripts/release/derived-refresh-*`,
 `config/quality/derived-paths/**` and `scripts/check/check-pr-derived-paths.mjs`. These guards
-determine which changes the robot PR can queue without human approval.
+determine which changes the robot PR can queue without human approval. It also protects the
+coverage gate's evidence scripts, `scripts/ci/select-v8-coverage.mjs` and
+`scripts/ci/prepare-v8-coverage.mjs`: the queue reads the selector's lag refusal
+(`V8_EVIDENCE_INCOMPLETE:producer-step-unfinished`) as infrastructure, with no culprit, so a PR
+that changed them could print that marker on purpose and avoid blame while the queue retries.
 
 **Label names live in two places.** `label`, `protectedApprovalLabel`, `blockLabels` and the two
 `lanes` labels are read from the config by the scripts, but the job filters of
