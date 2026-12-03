@@ -40,7 +40,7 @@ export default function RequestLogThroughput({ log }: { log: ThroughputLog }) {
       tabIndex={0}
       aria-label={description}
       title={description}
-      className="inline-flex flex-col gap-0.5 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+      className="inline-flex flex-col gap-0.5 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
     >
       <span className={color}>
         <span className="text-3xs text-text-muted">{generationLabel}: </span>
