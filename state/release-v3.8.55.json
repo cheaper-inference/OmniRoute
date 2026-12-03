@@ -3,84 +3,97 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b197",
+    "batchId": "b198",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b197-a1c73bcb3df4",
-    "candidateSha": "a1c73bcb3df4d8ba1423afa2e3815d1cc571b3ae",
-    "baseSha": "f1e6855281badc66c4c33866aa025460e60d5469",
-    "treeSha": "8be6f6bedcc8cddbe46af1074dcfa8739dfc0a48",
+    "candidateRef": "omni-queue/release-v3.8.55/b198-eba55de80ce8",
+    "candidateSha": "eba55de80ce85265956a87fc00dcc0ba32469d73",
+    "baseSha": "a1c73bcb3df4d8ba1423afa2e3815d1cc571b3ae",
+    "treeSha": "a06582df70c6a0a1b1cf6a59182b404f34819ba4",
     "prs": [
       {
-        "n": 21587,
-        "head": "6d55a54fc0aa269071527437b05949db1d161a31",
-        "title": "feat(providers): add JembatanAI as an OpenAI-compatible gateway",
+        "n": 21767,
+        "head": "554d26d9bff3453c452fd67c766369150e5f4b06",
+        "title": "feat(providers): add per-model request defaults for thinking modes and API parameters",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-03T10:03:49Z"
+        "labeledAt": "2026-12-03T10:05:12Z"
       },
       {
-        "n": 21727,
-        "head": "7ac5a96fde071f590362a99a5c46a0b03d9f850c",
-        "title": "feat(providers): filter the providers dashboard by connection status",
+        "n": 21754,
+        "head": "a74fb38ca59b8261df3c562da99648ca416e3ce0",
+        "title": "feat(codex): support opaque Codex personal access tokens",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-03T10:03:58Z"
+        "labeledAt": "2026-12-03T10:05:21Z"
       },
       {
-        "n": 21738,
-        "head": "a4234ffc7fa2c4e35aab68bf3b2085d32af3de7c",
-        "title": "feat(cli-tools): opt-in native image generation in Codex Desktop",
+        "n": 21684,
+        "head": "2371b001bb2784649ebb41046d08d0bc08056b09",
+        "title": "fix(byteplus): selectable ModelArk surface and correct plan-error reporting",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-03T10:04:08Z"
+        "labeledAt": "2026-12-03T10:05:32Z"
       },
       {
-        "n": 21753,
-        "head": "f343136bf6131bb06ba65d344f950ddda6e12cb2",
-        "title": "feat(providers): read provider API keys from environment variables",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-03T10:04:16Z"
+        "n": 19877,
+        "head": "46614c11b2a9dbc81f38e3fff614ed87d88a1e16",
+        "title": "fix(antigravity): back off a failed client-version lookup instead of retrying per request",
+        "author": "adevwithpurpose",
+        "labeledAt": "2026-12-03T10:15:34Z"
       },
       {
-        "n": 21729,
-        "head": "994fddc562a97091f06678b06a212ae70279ec42",
-        "title": "feat(combos): client presets and bulk actions",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-03T10:04:25Z"
+        "n": 20342,
+        "head": "4580fae6966f26a069ff1eaf9f29b413acd4740b",
+        "title": "feat(antigravity): opt-in reasoning_effort tier selection",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-03T10:15:44Z"
       },
       {
-        "n": 21706,
-        "head": "ad86473e4c713c09283b96e808ceeb3e6ebd60fe",
-        "title": "feat(observability): per-API-key usage and cost metrics via OpenTelemetry",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-03T10:04:35Z"
+        "n": 20739,
+        "head": "ce225f129566090341905e67b365e3d098406f77",
+        "title": "fix(gemini-web): honour the account's proxy on the browser egress path",
+        "author": "HouMinXi",
+        "labeledAt": "2026-12-03T10:15:54Z"
       },
       {
-        "n": 21752,
-        "head": "ef6076980ca3aedd4221a75457f7f29a415c758e",
-        "title": "fix(quota): track Groq and Vercel AI Gateway quotas",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-03T10:04:44Z"
+        "n": 21271,
+        "head": "20bad1ea0bcaa5eec773e8bd373807bafd51958f",
+        "title": "fix(providers): recognize Krea K3 Edit and Nano Banana 2.1 for OpenRouter image edits",
+        "author": "tiangao88",
+        "labeledAt": "2026-12-03T10:16:05Z"
       },
       {
-        "n": 21549,
-        "head": "8b85873074220e3845b67dea18dfc897b1713ea5",
-        "title": "feat(api-manager): show each API key's total tokens next to its cost",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-03T10:04:54Z"
+        "n": 21321,
+        "head": "b612d690463c888b35606f0bee6cc82583ea5f99",
+        "title": "fix(sse): refresh derived Gemini streaming token totals",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-03T10:16:16Z"
       },
       {
-        "n": 21620,
-        "head": "a56c02489632608a9f564f80d505163ea0f93b90",
-        "title": "feat(logs): measure the stream output window and show output rate",
+        "n": 21737,
+        "head": "5e8c954bb1e0911f7b8d381d2730a4abf5d0c19a",
+        "title": "feat(compression): add lean-ctx as an optional token saver sidecar",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-03T10:05:03Z"
+        "labeledAt": "2026-12-03T10:18:01Z"
+      },
+      {
+        "n": 21711,
+        "head": "27c04bda6f96cdf975f7ed76f82cc35a6cd2d35d",
+        "title": "feat(keys): per-API-key token limits by metric and window",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-03T10:20:42Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-03T10:06:19.804Z",
+    "stage": "testing",
+    "startedAt": "2026-12-03T10:27:55.153Z",
     "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "a1c73bcb3df4d8ba1423afa2e3815d1cc571b3ae",
+      "ref": "omni-queue/release-v3.8.55/b197-a1c73bcb3df4",
+      "status": "green",
+      "startedAt": "2026-12-03T10:06:19.804Z",
+      "signatures": []
+    },
     {
       "baseSha": "f1e6855281badc66c4c33866aa025460e60d5469",
       "ref": "omni-queue/release-v3.8.55/b196-f1e6855281ba",
@@ -143,13 +156,6 @@
       "status": "green",
       "startedAt": "2026-12-03T00:13:19.567Z",
       "signatures": []
-    },
-    {
-      "baseSha": "13b3ac50c1257edaf44e7e3014e6bbeb68d44bdf",
-      "ref": "omni-queue/release-v3.8.55/b187-13b3ac50c125",
-      "status": "green",
-      "startedAt": "2026-12-02T23:52:41.117Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -174,51 +180,15 @@
     }
   },
   "counters": {
-    "batchSeq": 197,
-    "ciRuns": 204,
-    "landedPrs": 320,
-    "landedBatches": 119,
+    "batchSeq": 198,
+    "ciRuns": 205,
+    "landedPrs": 329,
+    "landedBatches": 120,
     "redBatches": 40,
     "bisections": 12,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-11-30T12:30:43.609Z",
-      "type": "landed",
-      "batchId": "b148",
-      "prs": [
-        21799
-      ],
-      "sha": "47d2065d0cfeab5930f26403758fa1bbbed91751",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46419242642"
-    },
-    {
-      "at": "2026-11-30T12:31:12.391Z",
-      "type": "batch-started",
-      "batchId": "b149",
-      "prs": [
-        21800
-      ],
-      "sha": "5b49c8a8b706276a9b9101ec986512c9c8b5a4ec",
-      "detail": "1 PR(s) on 47d2065d0cfe; lane hotfix",
-      "labeledAt": {
-        "21800": "2026-11-30T12:10:30Z"
-      },
-      "kind": "root",
-      "lane": "hotfix",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46419242642"
-    },
-    {
-      "at": "2026-11-30T12:53:17.134Z",
-      "type": "checks-green",
-      "batchId": "b149",
-      "prs": [
-        21800
-      ],
-      "sha": "5b49c8a8b706276a9b9101ec986512c9c8b5a4ec",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46422878924"
-    },
     {
       "at": "2026-11-30T12:53:32.069Z",
       "type": "land-blessed",
@@ -3196,12 +3166,79 @@
       ],
       "sha": "a1c73bcb3df4d8ba1423afa2e3815d1cc571b3ae",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47085936056"
+    },
+    {
+      "at": "2026-12-03T10:26:45.239Z",
+      "type": "land-blessed",
+      "batchId": "b197",
+      "prs": [
+        21587,
+        21727,
+        21738,
+        21753,
+        21729,
+        21706,
+        21752,
+        21549,
+        21620
+      ],
+      "sha": "a1c73bcb3df4d8ba1423afa2e3815d1cc571b3ae",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47085936056"
+    },
+    {
+      "at": "2026-12-03T10:26:49.621Z",
+      "type": "landed",
+      "batchId": "b197",
+      "prs": [
+        21587,
+        21727,
+        21738,
+        21753,
+        21729,
+        21706,
+        21752,
+        21549,
+        21620
+      ],
+      "sha": "a1c73bcb3df4d8ba1423afa2e3815d1cc571b3ae",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47085936056"
+    },
+    {
+      "at": "2026-12-03T10:28:01.743Z",
+      "type": "batch-started",
+      "batchId": "b198",
+      "prs": [
+        21767,
+        21754,
+        21684,
+        19877,
+        20342,
+        20739,
+        21271,
+        21321,
+        21737,
+        21711
+      ],
+      "sha": "eba55de80ce85265956a87fc00dcc0ba32469d73",
+      "detail": "10 PR(s) on a1c73bcb3df4; window 10",
+      "labeledAt": {
+        "19877": "2026-12-03T10:15:34Z",
+        "20342": "2026-12-03T10:15:44Z",
+        "20739": "2026-12-03T10:15:54Z",
+        "21271": "2026-12-03T10:16:05Z",
+        "21321": "2026-12-03T10:16:16Z",
+        "21684": "2026-12-03T10:05:32Z",
+        "21711": "2026-12-03T10:20:42Z",
+        "21737": "2026-12-03T10:18:01Z",
+        "21754": "2026-12-03T10:05:21Z",
+        "21767": "2026-12-03T10:05:12Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47085936056"
     }
   ],
-  "updatedAt": "2026-12-03T10:26:41.037Z",
-  "batchWindow": 9,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-03T10:26:41.037Z"
-  }
+  "updatedAt": "2026-12-03T10:28:03.649Z",
+  "batchWindow": 10
 }
