@@ -19,6 +19,7 @@ import {
   Notice,
 } from "@/shared/components";
 import { CHATGPT_WEB_CODEX_CONNECTOR_NAME } from "@/shared/constants/chatgptWebCodex";
+import { useNotificationStore } from "@/store/notificationStore";
 import {
   providerAllowsOptionalApiKey,
   supportsBulkApiKey,
@@ -54,7 +55,9 @@ import CcCompatibleRequestDefaultsFields from "./CcCompatibleRequestDefaultsFiel
 import {
   assignM365RefreshToken,
   buildAddProviderSpecificData,
+  getByteplusConnectionSettings,
 } from "./connectionProviderSpecificData";
+import { ByteplusEndpointModeField } from "./ByteplusEndpointModeField";
 import CommandCodeZdrToggle from "./CommandCodeZdrToggle";
 import { buildProviderValidateRequestBody } from "./providerValidateRequestBody";
 import { getCommandCodeAuthPhaseLabel } from "./commandCodeAuthPhase";
@@ -108,6 +111,7 @@ export default function AddApiKeyModal({
   onClose,
 }: AddApiKeyModalProps) {
   const t = useTranslations("providers");
+  const notify = useNotificationStore();
   const showFreeModelsToggle = providerSupportsFreeOnlyImport(provider);
   const usesBaseUrl = isBaseUrlConfigurableProvider(provider);
   const defaultBaseUrl = getProviderBaseUrlDefault(provider);
@@ -149,6 +153,7 @@ export default function AddApiKeyModal({
   );
   const [validating, setValidating] = useState(false);
   const [validationResult, setValidationResult] = useState(null);
+  const [validationWarning, setValidationWarning] = useState<string | null>(null);
   const [validationCapabilities, setValidationCapabilities] = useState<Record<
     string,
     unknown
@@ -194,6 +199,7 @@ export default function AddApiKeyModal({
       })
     );
     setValidationResult(null);
+    setValidationWarning(null);
     setValidationCapabilities(null);
     setSaveError(null);
     setShowAdvanced(false);
@@ -299,6 +305,7 @@ export default function AddApiKeyModal({
   const handleValidate = async () => {
     setValidating(true);
     setSaveError(null);
+    setValidationWarning(null);
     try {
       const res = await fetch("/api/providers/validate", {
         method: "POST",
@@ -309,6 +316,7 @@ export default function AddApiKeyModal({
       const ok = !!data.valid;
       const unsupported = !!data.unsupported;
       setValidationResult(ok ? "success" : unsupported ? "unsupported" : "failed");
+      if (provider === "byteplus") setValidationWarning(validationErrorMessage(data.warning));
       setValidationCapabilities(
         ok && data.capabilities && typeof data.capabilities === "object" ? data.capabilities : null
       );
@@ -365,6 +373,7 @@ export default function AddApiKeyModal({
       let validationError: string | null = null;
       let isUnsupported = false; // #5565/#5567: no live validator → save anyway
       let validatedProviderSpecificData: Record<string, unknown> | undefined;
+      let warning: string | null = null;
       if (!isValid) {
         try {
           setValidating(true);
@@ -377,6 +386,7 @@ export default function AddApiKeyModal({
           const data = await res.json();
           isValid = !!data.valid;
           isUnsupported = !!data.unsupported;
+          warning = provider === "byteplus" ? validationErrorMessage(data.warning) : null;
           const submitReason = validationErrorMessage(data.error);
           if (!isValid && submitReason) {
             validationError = submitReason;
@@ -450,6 +460,8 @@ export default function AddApiKeyModal({
       const error = await onSave(payload);
       if (error) {
         setSaveError(typeof error === "string" ? error : t("failedSaveConnection"));
+      } else if (warning) {
+        notify.warning(warning);
       }
     } finally {
       setSaving(false);
@@ -467,7 +479,7 @@ export default function AddApiKeyModal({
     setSaveError(null);
 
     try {
-      const bulkProviderSpecificData: Record<string, unknown> = {};
+      const bulkProviderSpecificData = getByteplusConnectionSettings(provider, formData);
       if (usesBaseUrl) {
         const checked = normalizeAndValidateHttpBaseUrl(formData.baseUrl, defaultBaseUrl);
         if (checked.error) {
@@ -539,6 +551,16 @@ export default function AddApiKeyModal({
       description={t(freeOnlyImportHintKey(provider))}
     />
   ) : null;
+  const byteplusEndpointModeField = provider === "byteplus" && (
+    <ByteplusEndpointModeField
+      value={formData.endpointMode}
+      onChange={(endpointMode) => {
+        setFormData({ ...formData, endpointMode });
+        setValidationResult(null);
+        setValidationWarning(null);
+      }}
+    />
+  );
 
   return (
     <Modal isOpen={isOpen} title={modalTitle} onClose={onClose} size="lg" {...TALL_MODAL_PROPS}>
@@ -586,6 +608,7 @@ export default function AddApiKeyModal({
             </p>
             {openRouterPreset.input}
             {freeModelsToggle}
+            {byteplusEndpointModeField}
             <Textarea
               mono
               className="min-h-[140px] resize-y text-sm"
@@ -983,6 +1006,7 @@ export default function AddApiKeyModal({
               </Badge>
             )}
             {saveError && <Notice variant="critical">{saveError}</Notice>}
+            {validationWarning && <Notice variant="warning">{validationWarning}</Notice>}
             {(isCcCompatible || openRouterPreset.input) && (
               <Card.Section className="flex flex-col gap-4">
                 {isCcCompatible && (
@@ -1109,6 +1133,7 @@ export default function AddApiKeyModal({
                 />
               </div>
             )}
+            {byteplusEndpointModeField}
             <Input
               label={t("validationModelIdLabel")}
               placeholder={t("validationModelIdPlaceholder")}

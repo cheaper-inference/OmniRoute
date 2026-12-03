@@ -9,6 +9,7 @@ import { MAX_REQUEST_BODY_LIMIT_MB, MIN_REQUEST_BODY_LIMIT_MB } from "@/shared/c
 import { COMBO_CONFIG_MODES } from "@/shared/constants/comboConfigMode";
 import { providerAllowsOptionalApiKey } from "@/shared/constants/providers";
 import { HIDEABLE_SIDEBAR_ITEM_IDS } from "@/shared/constants/sidebarVisibility";
+import { TOKEN_LIMIT_METRICS } from "@/shared/constants/tokenLimitMetrics";
 import {
   isForbiddenUpstreamHeaderName,
   isForbiddenCustomHeaderName,
@@ -149,10 +150,10 @@ export const setTokenLimitSchema = z
     apiKeyId: z.string().trim().min(1, "apiKeyId is required"),
     scopeType: z.enum(["model", "provider", "global"]),
     scopeValue: z.string().trim().default(""),
-    tokenLimit: z.coerce
-      .number()
-      .int("tokenLimit must be an integer")
-      .positive("tokenLimit must be greater than zero"),
+    metric: z.enum(TOKEN_LIMIT_METRICS).optional(),
+    tokenLimit: z
+      .union([z.number(), z.string().trim().min(1).transform(Number)])
+      .pipe(z.number().int("tokenLimit must be an integer").nonnegative()),
     resetInterval: z.enum(["daily", "weekly", "monthly"]).default("monthly"),
     resetTime: z
       .string()
@@ -162,6 +163,13 @@ export const setTokenLimitSchema = z
     enabled: z.boolean().default(true),
   })
   .superRefine((value, ctx) => {
+    if (value.tokenLimit === 0 && value.metric !== "input" && value.metric !== "output") {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "A total token limit must be greater than zero",
+        path: ["tokenLimit"],
+      });
+    }
     if (value.scopeType !== "global" && (!value.scopeValue || value.scopeValue.length === 0)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

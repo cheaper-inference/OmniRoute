@@ -71,6 +71,13 @@
   regexes = ['''^sk-[a-z]{4}-secret-[A-Za-z0-9]{6}$''']
 
 [[allowlists]]
+  description = "Deliberately fake WorkBuddy ck_ key in the CodeBuddy API-key test (#21697); a merge that brings the file in scans it whole"
+  targetRules = ["generic-api-key"]
+  condition = "AND"
+  paths = ['''^tests[/\\]unit[/\\]codebuddy-ck-api-key\.test\.ts$''']
+  regexes = ['''^ck_fixture_12345678$''']
+
+[[allowlists]]
   description = "PEM containing only placeholder text in the GitHub collector's redaction test"
   targetRules = ["private-key"]
   condition = "AND"

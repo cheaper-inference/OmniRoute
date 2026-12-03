@@ -29,7 +29,7 @@
  */
 
 import { getDbInstance } from "./core";
-import { decrypt } from "./encryption";
+import { decrypt, encrypt } from "./encryption";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -49,6 +49,19 @@ export interface RadarSettings {
   optIn: boolean;
   supporterKey: string | null;
   updatedAt: string;
+}
+
+export interface RadarStarState {
+  login: string | null;
+  pass: string | null;
+  passExpiresAt: string | null;
+  githubToken: string | null;
+}
+
+export interface RadarStarGateState {
+  mode: "off" | "enforce" | null;
+  enforceAfter: string | null;
+  lastGateResult: "ok" | "star_required" | null;
 }
 
 export interface RadarReferralsCache {
@@ -193,7 +206,10 @@ export function setRadarOptIn(optIn: boolean): void {
     db.prepare(
       "UPDATE radar_settings SET opt_in = ?, updated_at = datetime('now') WHERE id = 1"
     ).run(optIn ? 1 : 0);
-    if (!optIn) clearRadarFeedCaches();
+    if (!optIn) {
+      clearRadarFeedCaches();
+      clearRadarStar();
+    }
   })();
 }
 
@@ -207,6 +223,133 @@ export function clearRadarFeedCaches(): void {
     db.prepare("DELETE FROM radar_promotions_cache WHERE id = 1").run();
     clearRadarIntelCache();
   })();
+}
+
+function readRadarStarRow() {
+  return getDbInstance()
+    .prepare<RadarStarState & { optIn: number }>(
+      `
+      SELECT opt_in AS optIn, star_login AS login, star_pass_encrypted AS pass,
+        star_pass_expires_at AS passExpiresAt, star_github_token_encrypted AS githubToken
+      FROM radar_settings WHERE id = 1
+    `
+    )
+    .get()!;
+}
+
+export function getRadarStarState(): RadarStarState {
+  const row = readRadarStarRow();
+  return {
+    login: row.login,
+    pass: decrypt(row.pass, { quiet: true }) ?? null,
+    passExpiresAt: row.passExpiresAt,
+    githubToken: decrypt(row.githubToken, { quiet: true }) ?? null,
+  };
+}
+
+let starClearGeneration = 0;
+
+/** Save a verification only while the credentials and opt-in still match its starting state. */
+export function beginRadarStarVerification(): (next: RadarStarState) => boolean {
+  const db = getDbInstance();
+  const initial = readRadarStarRow();
+  const generation = starClearGeneration;
+  return (next) => {
+    if (generation !== starClearGeneration) return false;
+
+    const result = db
+      .prepare(
+        `UPDATE radar_settings SET star_login = ?, star_pass_encrypted = ?,
+           star_pass_expires_at = ?, star_github_token_encrypted = ?
+         WHERE id = 1 AND opt_in = ? AND star_login IS ? AND star_pass_encrypted IS ?
+           AND star_pass_expires_at IS ? AND star_github_token_encrypted IS ?`
+      )
+      .run(
+        next.login,
+        encrypt(next.pass),
+        next.passExpiresAt,
+        encrypt(next.githubToken),
+        initial.optIn,
+        initial.login,
+        initial.pass,
+        initial.passExpiresAt,
+        initial.githubToken
+      );
+    return result.changes === 1;
+  };
+}
+
+export function setRadarStarGithubToken(githubToken: string): void {
+  getDbInstance()
+    .prepare("UPDATE radar_settings SET star_github_token_encrypted = ? WHERE id = 1")
+    .run(encrypt(githubToken));
+}
+
+export function setRadarStarUnlocked(input: {
+  login: string;
+  pass: string;
+  passExpiresAt: string;
+}): void {
+  getDbInstance()
+    .prepare(
+      `
+      UPDATE radar_settings SET star_login = ?, star_pass_encrypted = ?, star_pass_expires_at = ?
+      WHERE id = 1
+    `
+    )
+    .run(input.login, encrypt(input.pass), input.passExpiresAt);
+}
+
+export function clearRadarStarPass(): void {
+  getDbInstance()
+    .prepare(
+      `
+      UPDATE radar_settings SET star_login = NULL, star_pass_encrypted = NULL,
+        star_pass_expires_at = NULL WHERE id = 1
+    `
+    )
+    .run();
+}
+
+export function clearRadarStar(): void {
+  getDbInstance()
+    .prepare(
+      `
+      UPDATE radar_settings SET star_login = NULL, star_pass_encrypted = NULL,
+        star_pass_expires_at = NULL, star_github_token_encrypted = NULL WHERE id = 1
+    `
+    )
+    .run();
+  starClearGeneration++;
+}
+
+export function getRadarStarGateState(): RadarStarGateState {
+  return getDbInstance()
+    .prepare<RadarStarGateState>(
+      `
+      SELECT star_gate_mode AS mode, star_gate_enforce_after AS enforceAfter,
+        star_last_gate_result AS lastGateResult FROM radar_settings WHERE id = 1
+    `
+    )
+    .get()!;
+}
+
+export function setRadarStarGateFromHealth(
+  gate: { mode: "off" | "enforce"; enforceAfter: string | null } | null
+): void {
+  getDbInstance()
+    .prepare(
+      `
+      UPDATE radar_settings SET star_gate_mode = ?, star_gate_enforce_after = ? WHERE id = 1
+    `
+    )
+    .run(gate?.mode ?? null, gate?.enforceAfter ?? null);
+}
+
+export function setRadarStarLastGateResult(result: "ok" | "star_required"): void {
+  getDbInstance()
+    .prepare("UPDATE radar_settings SET star_last_gate_result = ? WHERE id = 1")
+    .run(result);
 }
 
 // ---------------------------------------------------------------------------
