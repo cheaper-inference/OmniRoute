@@ -1,6 +1,7 @@
 import { getDbInstance } from "./core";
 import { ensureApiKeyFallbackColumns } from "./apiKeyColumnFallbacks";
 import { parseApiKeyUsageLimitFields } from "./apiKeyUsageLimitFields";
+import { hasColumn } from "./schemaColumns";
 
 interface UsageCostRow {
   storedCost: number | null;
@@ -48,9 +49,14 @@ export function getApiKeySpendLimitMetadata(nowMs: number) {
   });
 }
 
-/** Cost snapshots take precedence over token repricing, without double charging. */
+/**
+ * Search and rerank use the ledger for key limits. Successful requests with no
+ * measured billing unit or cost can still be counted in usage analytics.
+ */
 export function getApiKeySpendRows(apiKeyId: string, sinceIso: string): UsageCostRow[] {
   const db = getDbInstance();
+  // Cloud bootstrap can omit the endpoint column added by filesystem migrations.
+  const endpoint = hasColumn(db, "usage_history", "endpoint") ? "endpoint" : "NULL";
   return db
     .prepare(
       `
@@ -70,6 +76,11 @@ export function getApiKeySpendRows(apiKeyId: string, sinceIso: string): UsageCos
       FROM usage_history
       WHERE api_key_id = @apiKeyId
         AND timestamp >= @sinceIso
+        AND COALESCE(${endpoint}, '') NOT IN ('/v1/search', '/v1/alpha/search', '/v1/rerank')
+        AND (
+          billing_unit IS NULL OR billing_unit != 'request'
+          OR COALESCE(provider_cost_usd, calculated_cost_usd) IS NOT NULL
+        )
         AND (success = 1 OR COALESCE(provider_cost_usd, calculated_cost_usd) IS NOT NULL)
       GROUP BY LOWER(provider), LOWER(model), serviceTier
     `

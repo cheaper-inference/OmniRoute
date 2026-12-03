@@ -21,6 +21,7 @@ import {
   classifyDomain,
   classifyDomains,
   classifyPaths,
+  touchesE2eSurface,
 } from "../../scripts/quality/classify-pr-changes.mjs";
 
 test("pure docs PR → docs only (no code unit/lint bag)", () => {
@@ -346,7 +347,8 @@ const LEGACY_STDOUT_CASES: Array<[string[], string, string]> = [
 for (const [files, legacy, domains] of LEGACY_STDOUT_CASES) {
   test(`classifier CLI emits the five workflow flags and domains for ${files.join(", ")}`, () => {
     const out = runCli(files);
-    assert.equal(out, `${legacy}domains=${domains}\n`);
+    // None of these diffs touches the browser E2E surface (asserted on its own below).
+    assert.equal(out, `${legacy}domains=${domains}\ne2eSurface=false\n`);
   });
 }
 
@@ -362,3 +364,284 @@ for (const wf of ["ci.yml", "quality.yml"]) {
     );
   });
 }
+
+// ── A rename must be classified by BOTH of its paths ──
+// `git diff --name-only` detects renames by default and lists only the destination, so
+// `git mv src/lib/foo.ts docs/foo.ts` read as a docs-only change: code=false, and the PR skipped
+// build, typecheck and every test suite. --no-renames lists the deleted source path too.
+test("a file renamed from code into docs classifies as code when the diff lists both paths", () => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "classify-rename-"));
+  const git = (...args: string[]) => {
+    const res = spawnSync(
+      "git",
+      ["-c", "user.name=t", "-c", "user.email=t@example.invalid", ...args],
+      {
+        cwd,
+        encoding: "utf8",
+      }
+    );
+    assert.equal(res.status, 0, res.stderr);
+    return res.stdout;
+  };
+  try {
+    git("init", "-q");
+    fs.mkdirSync(path.join(cwd, "src/lib"), { recursive: true });
+    fs.mkdirSync(path.join(cwd, "docs"), { recursive: true });
+    fs.writeFileSync(path.join(cwd, "src/lib/foo.ts"), "export const foo = 1;\n".repeat(20));
+    git("add", "-A");
+    git("commit", "-q", "-m", "base");
+    git("mv", "src/lib/foo.ts", "docs/foo.ts");
+    git("commit", "-q", "-m", "move");
+    const names = (...flags: string[]) =>
+      git("diff", "--name-only", ...flags, "HEAD~1", "HEAD")
+        .split("\n")
+        .filter(Boolean);
+    // The hole: with rename detection the diff names the destination only.
+    assert.deepEqual(names("-M"), ["docs/foo.ts"]);
+    assert.equal(classifyPaths(names("-M")).code, false);
+    // The fix: both paths, so the removed source file makes it a code change.
+    assert.deepEqual(names("--no-renames"), ["docs/foo.ts", "src/lib/foo.ts"]);
+    assert.deepEqual(classifyPaths(names("--no-renames")), {
+      code: true,
+      docs: true,
+      i18n: false,
+      workflow: false,
+      testsOnly: false,
+    });
+  } finally {
+    fs.rmSync(cwd, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+});
+
+test("every workflow diff that feeds classify-pr-changes lists both paths of a rename", () => {
+  const dir = path.join(REPO_ROOT, ".github", "workflows");
+  const callers: string[] = [];
+  for (const name of fs.readdirSync(dir).sort()) {
+    const lines = fs.readFileSync(path.join(dir, name), "utf8").split("\n");
+    lines.forEach((line, index) => {
+      if (!/node scripts\/quality\/classify-pr-changes\.mjs\b/.test(line)) return;
+      callers.push(name);
+      // The list the classifier reads is written by the diff right above its call.
+      const list = /classify-pr-changes\.mjs (\S+)/.exec(line)?.[1];
+      assert.ok(list, `${name}:${index + 1} must pass the changed-file list`);
+      const diff = lines
+        .slice(0, index)
+        .findLast((candidate) => candidate.includes("git diff") && candidate.includes(`> ${list}`));
+      assert.ok(diff, `${name}:${index + 1} has no diff writing ${list}`);
+      assert.match(diff, /git diff --name-only --no-renames /, `${name}: ${diff.trim()}`);
+    });
+  }
+  assert.deepEqual(callers, ["ci.yml", "quality.yml"]);
+});
+
+// ── The browser E2E surface: what makes an ordinary PR run the E2E matrix itself ──
+// 2026-11-29: #21442 changed the create-key modal, its own CI skipped the E2E matrix (a
+// full-matrix lane then) and tests/e2e/api-keys-flow.spec.ts failed in the omni-queue batch
+// b89, which cost a bisection. `e2eSurface` is true when the diff touches the interface (the
+// `ui` domain of classifyDomain(), the rest of src/app/ without src/app/api/ and the route
+// handlers, the vendored UI kit), an entry every page goes through (the request proxy and
+// authz, the Next and PostCSS configs, the lockfile, the i18n request config) or the E2E
+// suite's own files; ci.yml's test-e2e job and the admission condition `e2e-surface` both
+// read it.
+const PR_21442 = [
+  "changelog.d/fixes/kea-9789-api-key-name-validation.md",
+  "src/app/(dashboard)/dashboard/api-manager/ApiManagerPageClient.tsx",
+  "src/app/(dashboard)/dashboard/api-manager/keyTemplatePolicyUtils.ts",
+  "src/i18n/routeNamespaces.generated.json",
+  "tests/unit/ui/api-key-create-name-validation.test.tsx",
+];
+
+const E2E_SURFACE_CASES: Array<[string, string[], boolean]> = [
+  ["the real file list of #21442", PR_21442, true],
+  ["a dashboard page", ["src/app/(dashboard)/dashboard/combos/page.tsx"], true],
+  ["a shared component", ["src/shared/components/Modal.tsx"], true],
+  ["an E2E spec", ["tests/e2e/api-keys-flow.spec.ts"], true],
+  ["an E2E helper", ["tests/e2e/helpers/auth.ts"], true],
+  ["an E2E spec module that is not a spec", ["tests/e2e/responsiveSpecs.ts"], true],
+  ["a spec playwright.config.ts ignores", ["tests/e2e/analytics-tabs.spec.ts"], true],
+  // node:test suites of other jobs that live in tests/e2e/ but not in Playwright's testMatch.
+  ["the ecosystem suite", ["tests/e2e/ecosystem.test.ts"], false],
+  ["the protocol clients suite", ["tests/e2e/protocol-clients.test.ts"], false],
+  ["the system failover suite", ["tests/e2e/system-failover.test.ts"], false],
+  ["the Playwright config", ["playwright.config.ts"], true],
+  ["the shard balancer", ["scripts/quality/balance-e2e-shards.mjs"], true],
+  ["the shard timings", ["config/quality/e2e-timings.json"], true],
+  ["the server Playwright starts", ["scripts/dev/run-next-playwright.mjs"], true],
+  // Pages and the app shell outside the dashboard: the specs open /login, /landing, /terms,
+  // /status and the error pages, and every page renders inside the root layout.
+  ["a page outside the dashboard", ["src/app/login/page.tsx"], true],
+  ["the root layout", ["src/app/layout.tsx"], true],
+  ["the global stylesheet", ["src/app/globals.css"], true],
+  ["an error page", ["src/app/not-found.tsx"], true],
+  ["a UI kit component", ["packages/ui-kit/src/tooltip.tsx"], true],
+  ["a UI kit stylesheet", ["packages/ui-kit/src/variable-textarea.css"], true],
+  ["an API route", ["src/app/api/v1/chat/completions/route.ts"], false],
+  // A Next route handler is backend wherever it lives under src/app/, not only under api/.
+  ["a route handler outside api/", ["src/app/a2a/route.ts"], false],
+  ["a health route handler", ["src/app/healthz/route.ts"], false],
+  ["a .well-known route handler", ["src/app/.well-known/agent-card.json/route.ts"], false],
+  ["a route handler in another extension", ["src/app/authorize/route.mjs"], false],
+  ["a route handler beside a page", ["src/app/docs/api/search/route.ts"], false],
+  ["a page whose name only starts with route", ["src/app/status/routeMap.tsx"], true],
+  // Entries every page goes through: the request proxy and the authz pipeline it runs (the way
+  // to /login included), the Next and PostCSS configs, the lockfile (a bump of next, react or
+  // @playwright/test changes the app or the suite's runner) and the i18n request config with
+  // its generated route namespaces.
+  ["the request proxy", ["src/proxy.ts"], true],
+  ["the authz pipeline", ["src/server/authz/pipeline.ts"], true],
+  ["an authz policy", ["src/server/authz/policies/management.ts"], true],
+  ["the Next config", ["next.config.mjs"], true],
+  ["the PostCSS config", ["postcss.config.mjs"], true],
+  ["the lockfile", ["package-lock.json"], true],
+  ["the i18n request config", ["src/i18n/request.ts"], true],
+  ["the generated route namespaces", ["src/i18n/routeNamespaces.generated.json"], true],
+  ["an authz unit test", ["src/server/authz/__tests__/pipeline.test.ts"], false],
+  ["an authz document", ["src/server/authz/README.md"], false],
+  ["server code outside authz", ["src/server/cors/origins.ts"], false],
+  // Left out on purpose (QUALITY_GATES.md, "Left out on purpose").
+  ["package.json alone", ["package.json"], false],
+  ["a public asset", ["public/favicon.svg"], false],
+  ["another locale catalog", ["src/i18n/messages/pt-BR.json"], false],
+  ["a store", ["src/store/themeStore.ts"], false],
+  ["a shared hook", ["src/shared/hooks/useTheme.ts"], false],
+  // The ui domain keeps its own reading: a handler under the dashboard is still ui.
+  [
+    "a route handler under the dashboard",
+    ["src/app/(dashboard)/dashboard/providers/services/[name]/embed/[[...path]]/route.ts"],
+    true,
+  ],
+  ["a request handler", ["open-sse/handlers/chatCore.ts"], false],
+  ["a database module", ["src/lib/db/core.ts"], false],
+  // Tests and documents keep the classifier's own reading: domain tests, and docs (no code).
+  ["a unit test beside a page outside the dashboard", ["src/app/login/page.test.tsx"], false],
+  ["a test folder under src/app", ["src/app/landing/__tests__/hero.test.tsx"], false],
+  ["a document under src/app", ["src/app/login/README.md"], false],
+  ["a UI kit document", ["packages/ui-kit/PATCHES.md"], false],
+  ["a UI kit test", ["packages/ui-kit/src/__tests__/tooltip.test.tsx"], false],
+  ["another script under scripts/dev", ["scripts/dev/with-env.mjs"], false],
+  ["a shared hook outside those paths", ["src/shared/hooks/useThing.ts"], false],
+  ["a backslash path", ["src\\app\\(dashboard)\\dashboard\\page.tsx"], true],
+  [
+    "backend code with one shared component",
+    ["open-sse/handlers/chatCore.ts", "src/shared/components/Modal.tsx"],
+    true,
+  ],
+  [
+    "backend code only",
+    ["open-sse/handlers/chatCore.ts", "src/lib/db/core.ts", "src/app/api/v1/models/route.ts"],
+    false,
+  ],
+  ["unit tests only", ["tests/unit/foo.test.ts", "tests/integration/bar.test.ts"], false],
+  [
+    "a unit test that lives beside a dashboard page",
+    ["src/app/(dashboard)/dashboard/combos/__tests__/page.test.tsx"],
+    false,
+  ],
+  ["a document beside a shared component", ["src/shared/components/README.md"], false],
+  // classifyPaths() calls it docs, so the build the E2E job needs would not run for it.
+  ["a document under tests/e2e/", ["tests/e2e/README.md"], false],
+  ["documents only", ["docs/architecture/QUALITY_GATES.md", "README.md"], false],
+  ["message catalogs only", ["src/i18n/messages/en.json"], false],
+  ["a workflow", [".github/workflows/ci.yml"], false],
+  ["another script under scripts/quality", ["scripts/quality/admission-verdict.mjs"], false],
+  ["an empty diff", [], false],
+  ["blank lines only", ["", "  "], false],
+];
+
+for (const [name, files, expected] of E2E_SURFACE_CASES) {
+  test(`e2eSurface: ${name} → ${expected}`, () => {
+    assert.equal(touchesE2eSurface(files), expected);
+  });
+}
+
+// ci.yml's test-e2e needs the build job (code=true) and skips a tests-only diff, so a surface
+// that was not code, or was tests-only, could never run the job the gate would then demand.
+test("e2eSurface: every diff on the surface is code and is never tests-only", () => {
+  for (const [name, files, expected] of E2E_SURFACE_CASES) {
+    if (!expected) continue;
+    const flags = classifyPaths(files);
+    assert.equal(flags.code, true, name);
+    assert.equal(flags.testsOnly, false, name);
+  }
+});
+
+// Playwright's test-e2e job runs tests/e2e/**/*.spec.ts (playwright.config.ts testMatch) and the
+// modules they import. The *.test.ts files there belong to other jobs (ecosystem, protocol
+// clients, system failover): changing one does not change what the nine shards run.
+test("e2eSurface: in tests/e2e/ the specs and their modules count, other suites do not", () => {
+  const config = fs.readFileSync(path.join(REPO_ROOT, "playwright.config.ts"), "utf8");
+  assert.match(config, /testDir: "\.\/tests\/e2e"/);
+  assert.match(config, /testMatch: \["\*\*\/\*\.spec\.ts"\]/);
+  const dir = path.join(REPO_ROOT, "tests", "e2e");
+  const files = fs
+    .readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.relative(REPO_ROOT, path.join(entry.parentPath, entry.name)))
+    .map((file) => file.split(path.sep).join("/"));
+  const specs = files.filter((file) => file.endsWith(".spec.ts"));
+  const others = files.filter((file) => /\.test\.[cm]?[jt]sx?$/.test(file));
+  assert.ok(specs.length > 0 && others.length > 0, "tests/e2e/ holds both kinds");
+  for (const file of specs) assert.equal(touchesE2eSurface([file]), true, file);
+  for (const file of others) assert.equal(touchesE2eSurface([file]), false, file);
+});
+
+test("e2eSurface: every path of the ui domain of classifyDomain() is on the surface", () => {
+  const all = POSITIVE_CASES.flatMap(([, files]) => files);
+  const ui = all.filter((file) => classifyDomain(file) === "ui");
+  assert.ok(ui.length > 0, "the domain cases include ui paths");
+  for (const file of ui) assert.equal(touchesE2eSurface([file]), true, file);
+});
+
+test("e2eSurface: the classifier CLI prints it last, after the flags and the domains", () => {
+  assert.equal(
+    runCli(PR_21442),
+    "code=true\ndocs=true\ni18n=true\nworkflow=false\ntestsOnly=false\n" +
+      "domains=docs,i18n,tests,ui\ne2eSurface=true\n"
+  );
+  assert.ok(runCli(["tests/e2e/smoke.spec.ts"]).endsWith("domains=tests\ne2eSurface=true\n"));
+  assert.ok(runCli(["src/lib/db/core.ts"]).endsWith("domains=db\ne2eSurface=false\n"));
+});
+
+// --no-renames (ci.yml's diff) lists the old path too, so a page moved out of the dashboard
+// still counts; with rename detection the diff would name only the destination.
+test("e2eSurface: a page renamed out of the dashboard counts by its old path", () => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "classify-e2e-rename-"));
+  const git = (...args: string[]) => {
+    const res = spawnSync(
+      "git",
+      ["-c", "user.name=t", "-c", "user.email=t@example.invalid", ...args],
+      { cwd, encoding: "utf8" }
+    );
+    assert.equal(res.status, 0, res.stderr);
+    return res.stdout;
+  };
+  try {
+    git("init", "-q");
+    const page = "src/app/(dashboard)/dashboard/widgets/WidgetPanel.tsx";
+    fs.mkdirSync(path.join(cwd, path.dirname(page)), { recursive: true });
+    fs.mkdirSync(path.join(cwd, "src/lib/widgets"), { recursive: true });
+    fs.writeFileSync(path.join(cwd, page), "export const panel = 1;\n".repeat(20));
+    git("add", "-A");
+    git("commit", "-q", "-m", "base");
+    git("mv", page, "src/lib/widgets/WidgetPanel.tsx");
+    git("commit", "-q", "-m", "move");
+    const names = (...flags: string[]) =>
+      git("diff", "--name-only", ...flags, "HEAD~1", "HEAD")
+        .split("\n")
+        .filter(Boolean);
+    assert.deepEqual(names("-M"), ["src/lib/widgets/WidgetPanel.tsx"]);
+    assert.equal(touchesE2eSurface(names("-M")), false);
+    assert.deepEqual(names("--no-renames"), [page, "src/lib/widgets/WidgetPanel.tsx"]);
+    assert.equal(touchesE2eSurface(names("--no-renames")), true);
+  } finally {
+    fs.rmSync(cwd, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+});
+
+// Only ci.yml has the E2E job. quality.yml's classify step prints the line as well (same
+// script) and exposes no output for it: its admission profile has no condition that reads it.
+test("workflow ci.yml: changes job exposes outputs.e2eSurface and the push literal is true", () => {
+  const src = fs.readFileSync(path.join(REPO_ROOT, ".github", "workflows", "ci.yml"), "utf8");
+  assert.match(src, /^ {6}e2eSurface: \$\{\{ steps\.classify\.outputs\.e2eSurface \}\}$/m);
+  assert.ok(src.includes('echo "e2eSurface=true"'), "non-PR events run the whole matrix");
+});
