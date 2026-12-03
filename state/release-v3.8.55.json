@@ -2,36 +2,15 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": {
-    "batchId": "b191",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b191-d151d1420844",
-    "candidateSha": "d151d1420844b53ab24876e0de5db41de73c11e2",
-    "baseSha": "1a3339e79c6382e789f8d562b06c7399948b51da",
-    "treeSha": "2d624fb8ce1158da109653b463d9ddfc850e0bcb",
-    "prs": [
-      {
-        "n": 21976,
-        "head": "3f0c5d15093e556267c2fd15be3c4fd02d7b0393",
-        "title": "fix(dashboard): draw focus rings in the kit focus colour, not the accent (KEA-10111)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-03T01:17:16Z"
-      },
-      {
-        "n": 21713,
-        "head": "f8375a1f6ad224249b3b6cd77e20421664a5f8bb",
-        "title": "feat(radar): show the Radar screens by default while keeping sync opt-in",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-03T01:19:35Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-03T01:40:23.295Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "d151d1420844b53ab24876e0de5db41de73c11e2",
+      "ref": "omni-queue/release-v3.8.55/b191-d151d1420844",
+      "status": "green",
+      "startedAt": "2026-12-03T01:40:23.295Z",
+      "signatures": []
+    },
     {
       "baseSha": "1a3339e79c6382e789f8d562b06c7399948b51da",
       "ref": "omni-queue/release-v3.8.55/b190-1a3339e79c63",
@@ -94,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-02T20:34:59.036Z",
       "signatures": []
-    },
-    {
-      "baseSha": "5762b2cb8ef9357efcbc3f4a32863613f5670c36",
-      "ref": "omni-queue/release-v3.8.55/b177-5762b2cb8ef9",
-      "status": "green",
-      "startedAt": "2026-12-02T18:45:07.446Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -127,50 +99,13 @@
   "counters": {
     "batchSeq": 191,
     "ciRuns": 198,
-    "landedPrs": 301,
-    "landedBatches": 113,
+    "landedPrs": 303,
+    "landedBatches": 114,
     "redBatches": 40,
     "bisections": 12,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-11-30T10:36:25.397Z",
-      "type": "checks-red",
-      "batchId": "b142",
-      "prs": [
-        21700
-      ],
-      "sha": "211520dba518d9a3fc2ed4b0b828262d9cd43a5d",
-      "detail": "Gate / Quality, Lint, Fast Quality Gates; re-run skipped: deterministic failure in Lint",
-      "failedChecks": [
-        {
-          "name": "Gate / Quality",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Lint",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Fast Quality Gates",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "skipped-deterministic",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46401521889"
-    },
-    {
-      "at": "2026-11-30T10:36:29.125Z",
-      "type": "culprit-found",
-      "batchId": "b142",
-      "prs": [
-        21700
-      ],
-      "sha": "211520dba518d9a3fc2ed4b0b828262d9cd43a5d",
-      "detail": "Gate / Quality, Lint, Fast Quality Gates",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46401521889"
-    },
     {
       "at": "2026-11-30T10:36:52.955Z",
       "type": "batch-started",
@@ -3101,12 +3036,31 @@
       ],
       "sha": "d151d1420844b53ab24876e0de5db41de73c11e2",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47016202696"
+    },
+    {
+      "at": "2026-12-03T02:01:10.524Z",
+      "type": "land-blessed",
+      "batchId": "b191",
+      "prs": [
+        21976,
+        21713
+      ],
+      "sha": "d151d1420844b53ab24876e0de5db41de73c11e2",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47016202696"
+    },
+    {
+      "at": "2026-12-03T02:01:13.850Z",
+      "type": "landed",
+      "batchId": "b191",
+      "prs": [
+        21976,
+        21713
+      ],
+      "sha": "d151d1420844b53ab24876e0de5db41de73c11e2",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47016202696"
     }
   ],
-  "updatedAt": "2026-12-03T02:01:06.523Z",
-  "batchWindow": 8,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-03T02:01:06.523Z"
-  }
+  "updatedAt": "2026-12-03T02:01:28.113Z",
+  "batchWindow": 8
 }
