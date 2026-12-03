@@ -1,0 +1,1 @@
+- **feat(usage):** Request logs can be filtered by account and show totals for the filtered set. (thanks @nesteacold)
