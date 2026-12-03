@@ -86,6 +86,9 @@ import { isManagedBase } from "./config.mjs";
  *                                     or none, is ignored
  * @property {number} [batchSize]      selectBatch only: the batch size to fill and to wait for
  *                                     (currentBatchWindow); config.batch.maxSize when absent
+ * @property {boolean} [noWait]        selectBatch only: never wait for batch.maxWaitMinutes, take
+ *                                     the eligible PRs up to the batch size at once (a link of a
+ *                                     stacked chain); batch.minSize still applies
  */
 
 /**
@@ -999,8 +1002,8 @@ const GREEN_RANK = { success: 0, pending: 1, failure: 2 };
  * null/pending, then "failure" (FIFO inside each group). The batch size is ctx.batchSize (the
  * adaptive window, currentBatchWindow) or config.batch.maxSize when the context has none: it
  * takes at most that many, and waits (waiting=true, batch=[]) while fewer than that many are
- * eligible AND the oldest approval is younger than batch.maxWaitMinutes; never returns fewer than
- * batch.minSize.
+ * eligible AND the oldest approval is younger than batch.maxWaitMinutes (unless ctx.noWait: a link
+ * of a stacked chain takes them at once); never returns fewer than batch.minSize.
  * @param {{pr: PrSnapshot, eligibility: Eligibility}[]} candidates   eligible ones only
  * @param {EligibilityContext} ctx
  * @returns {{batch: PrRef[], waiting: boolean, reason: string}}
@@ -1032,7 +1035,7 @@ export function selectBatch(candidates, ctx) {
       reason: `${pool.length} eligible PR(s), below batch.minSize ${minSize}`,
     };
   }
-  if (pool.length < size) {
+  if (pool.length < size && !ctx.noWait) {
     const oldestMs = toMs(fifo[0].eligibility.approval.labeledAt);
     const nowMs = toMs(ctx.now);
     const waitedMinutes = nowMs === null ? Infinity : (nowMs - oldestMs) / 60000;

@@ -246,6 +246,9 @@ export function isSupportedUsageConnection(connection: ProviderConnectionLike | 
   if (connection.authType === "oauth") {
     return supportsProviderQuota(connection.provider, connection);
   }
+  if (connection.provider === "codex" && connection.authType === "access_token") {
+    return supportsProviderQuota(connection.provider, connection);
+  }
   if (connection.authType !== "apikey" && connection.authType !== "api_key") return false;
   if (PROVIDER_LIMITS_APIKEY_PROVIDERS.has(connection.provider)) return true;
   return supportsProviderQuota(connection.provider, connection);

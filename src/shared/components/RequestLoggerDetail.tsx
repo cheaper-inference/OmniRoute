@@ -6,6 +6,7 @@ import { sortRelatedLogs } from "./requestLoggerGroups";
 
 import { useState, useEffect, useMemo, useRef, type ComponentProps } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
 import { Sheet, SheetContent, SheetTitle } from "@omniroute/ui-kit/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@omniroute/ui-kit/tabs";
 import JsonTree from "@/shared/components/JsonTree";
@@ -474,6 +475,7 @@ export function RequestLoggerDetailPanel({
   const tColumns = useTranslations("requestLogger.columns");
   const tEvidence = useTranslations("common.usageEvidence");
   const locale = useLocale();
+  const timeZone = useDisplayTimeZone();
   const [selectedTab, setSelectedTab] = useState<DetailTab>(initialTab);
   const timingLog = { ...log, ...detail };
   const { startMs, endMs } = getRequestTimeRange(timingLog);
@@ -542,6 +544,7 @@ export function RequestLoggerDetailPanel({
       const d = new Date(iso);
       if (!Number.isFinite(d.getTime())) return "\u2014";
       return d.toLocaleString(locale, {
+        timeZone,
         dateStyle: "short",
         timeStyle: "medium",
         hour12: false,
@@ -1170,7 +1173,7 @@ export function RequestLoggerDetailPanel({
                     <RelatedAttemptAccount log={r} endMs={endMs} emailsVisible={emailsVisible} />
                     <span className="text-text-muted text-3xs">
                       {Number.isFinite(startMs)
-                        ? new Date(startMs).toLocaleTimeString(locale, { hour12: false })
+                        ? new Date(startMs).toLocaleTimeString(locale, { hour12: false, timeZone })
                         : "—"}
                     </span>
                     <span className="text-text-muted ml-auto">{formatDuration(r.duration)}</span>

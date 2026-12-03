@@ -311,6 +311,7 @@ import { megabrainProvider } from "./registry/megabrain/index.ts";
 import { paraloncloudProvider } from "./registry/paraloncloud/index.ts";
 import { empiriolabsProvider } from "./registry/empiriolabs/index.ts";
 import { ttokenProvider } from "./registry/ttoken/index.ts";
+import { cloudgpuProvider } from "./registry/cloudgpu/index.ts";
 
 export const REGISTRY: Record<string, RegistryEntry> = {
   aimlapi: aimlapiProvider,
@@ -625,6 +626,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   empiriolabs: empiriolabsProvider,
   atlascloud: atlascloudProvider,
   ttoken: ttokenProvider,
+  cloudgpu: cloudgpuProvider,
   // Last, so its bare upstream ids (anthropic/…, z-ai/…) never shadow another
   // provider's; address them as megabrain/<model>.
   megabrain: megabrainProvider,
