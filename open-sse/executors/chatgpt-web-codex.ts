@@ -114,12 +114,31 @@ function configuredString(data: Record<string, unknown>, ...keys: string[]): str
 // `chromium_headless_shell-*` is deliberately not consulted: the executor needs the full
 // browser (a headless shell lacks the features it drives), so a shell-only install reads as
 // "no browser" exactly as before.
+//
+// Paths follow playwright-core 1.62's EXECUTABLE_PATHS: Linux x64 and Windows use the
+// Chrome-for-Testing layouts, Linux arm64 the non-CfT build, and macOS the CfT
+// `chrome-mac-{arm64,x64}` app. The legacy `chrome-mac/Chromium.app` and `chrome-win`
+// layouts stay for caches installed by older Playwright releases.
 const PLAYWRIGHT_CHROMIUM_LAYOUTS: readonly (readonly string[])[] = [
-  ["chrome-linux", "chrome"],
   ["chrome-linux64", "chrome"],
+  ["chrome-linux", "chrome"],
+  [
+    "chrome-mac-arm64",
+    "Google Chrome for Testing.app",
+    "Contents",
+    "MacOS",
+    "Google Chrome for Testing",
+  ],
+  [
+    "chrome-mac-x64",
+    "Google Chrome for Testing.app",
+    "Contents",
+    "MacOS",
+    "Google Chrome for Testing",
+  ],
   ["chrome-mac", "Chromium.app", "Contents", "MacOS", "Chromium"],
-  ["chrome-win", "chrome.exe"],
   ["chrome-win64", "chrome.exe"],
+  ["chrome-win", "chrome.exe"],
 ];
 
 /**

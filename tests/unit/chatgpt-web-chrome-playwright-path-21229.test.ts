@@ -63,11 +63,25 @@ test("falls back to an older revision when the newest has no binary", () => {
 });
 
 test("supports the mac and windows layouts Playwright uses", () => {
-  const mac = fakeBrowsers({ [ROOT]: ["chromium-1200"] }, [
+  const macArm = fakeBrowsers({ [ROOT]: ["chromium-1200"] }, [
+    `${ROOT}/chromium-1200/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`,
+  ]);
+  assert.equal(
+    pickPlaywrightChromium(ROOT, macArm),
+    `${ROOT}/chromium-1200/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`
+  );
+  const macIntel = fakeBrowsers({ [ROOT]: ["chromium-1200"] }, [
+    `${ROOT}/chromium-1200/chrome-mac-x64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`,
+  ]);
+  assert.equal(
+    pickPlaywrightChromium(ROOT, macIntel),
+    `${ROOT}/chromium-1200/chrome-mac-x64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`
+  );
+  const legacyMac = fakeBrowsers({ [ROOT]: ["chromium-1200"] }, [
     `${ROOT}/chromium-1200/chrome-mac/Chromium.app/Contents/MacOS/Chromium`,
   ]);
   assert.equal(
-    pickPlaywrightChromium(ROOT, mac),
+    pickPlaywrightChromium(ROOT, legacyMac),
     `${ROOT}/chromium-1200/chrome-mac/Chromium.app/Contents/MacOS/Chromium`
   );
   const win = fakeBrowsers({ [ROOT]: ["chromium-1200"] }, [
