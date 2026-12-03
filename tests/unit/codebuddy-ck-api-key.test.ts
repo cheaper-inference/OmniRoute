@@ -6,6 +6,10 @@ import { CodeBuddyIntlExecutor } from "../../open-sse/executors/codebuddy-intl.t
 import { checkFallbackError, isModelLocked } from "../../open-sse/services/accountFallback.ts";
 import { shouldSkipConnDisable } from "../../open-sse/services/combo/comboPredicates.ts";
 import { parseUpstreamError } from "../../open-sse/utils/error.ts";
+import { settleConnectionFollowUpsAfterEachTest } from "../helpers/connectionFollowUps.ts";
+
+// The validate/create route tests below start connection follow-ups (auto-test, model sync).
+settleConnectionFollowUpsAfterEachTest();
 
 const KEY = "ck_fixture_12345678";
 const gateways = [
