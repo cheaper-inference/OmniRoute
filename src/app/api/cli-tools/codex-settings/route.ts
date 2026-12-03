@@ -18,7 +18,7 @@ import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { resolveApiKey } from "@/shared/services/apiKeyResolver";
 import { normalizeCodexBaseUrl } from "@/shared/utils/codexBaseUrl";
 import { migrateCodexFeatureFlags } from "@/shared/utils/codexConfig";
-import { restartRunningCodexDaemon } from "@/lib/cliTools/codexModelCatalog";
+import { restartRunningCodexDaemon } from "@/lib/cliTools/codexModelCatalogRuntime";
 import {
   parseCodexConfig,
   readCodexContextWindow,

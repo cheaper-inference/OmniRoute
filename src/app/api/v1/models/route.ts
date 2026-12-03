@@ -52,6 +52,6 @@ export async function GET(request: Request) {
 
   const response = await catalog;
   if (!response.ok) return response;
-  const { codexDesktopCatalogResponse } = await import("@/lib/cliTools/codexModelCatalogWriter");
+  const { codexDesktopCatalogResponse } = await import("@/lib/cliTools/codexDesktopCatalog");
   return codexDesktopCatalogResponse(response);
 }
