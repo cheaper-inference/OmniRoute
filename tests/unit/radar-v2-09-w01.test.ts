@@ -98,16 +98,22 @@ test("W01 counts recurring and signup offers according to their documented eligi
   assert.ok(!computePublicFreeHeadline().uncappedProviders.includes("siliconflow-cn"));
 });
 
+const FIRST_PARTY = new Set(["rewind", "siliconflow-cn", "netwrck"]);
+
 test("W01 records official terms and shows the required notices", () => {
   assertRiskNoticeWave(
     ids.map((id) => ({
       id,
       tos: "caution",
-      riskNotice: id === "rewind" ? undefined : "unofficial-service",
+      // First-party platforms (rewind, siliconflow-cn, netwrck) carry their terms in freeNote;
+      // only the gateways that resell other operators' models get the unofficial-service notice.
+      riskNotice: FIRST_PARTY.has(id) ? undefined : "unofficial-service",
     }))
   );
-  assert.equal(getProviderById("rewind")?.subscriptionRisk, undefined);
-  assert.equal(getProviderById("rewind")?.riskNoticeVariant, undefined);
+  for (const id of FIRST_PARTY) {
+    assert.equal(getProviderById(id)?.subscriptionRisk, undefined, id);
+    assert.equal(getProviderById(id)?.riskNoticeVariant, undefined, id);
+  }
 
   const provenance = parseProviderProvenance(
     JSON.parse(

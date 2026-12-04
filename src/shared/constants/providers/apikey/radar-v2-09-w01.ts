@@ -59,8 +59,6 @@ export const APIKEY_PROVIDERS_RADAR_V2_09_W01 = {
     serviceKinds: ["llm"],
     passthroughModels: true,
     hasFree: true,
-    subscriptionRisk: true,
-    riskNoticeVariant: "unofficial-service",
     freeNote:
       "Free models require identity verification. New accounts receive a one-time ¥16 credit. The platform agreement (§2.2.3) prohibits resale.",
     apiHint:
@@ -77,8 +75,6 @@ export const APIKEY_PROVIDERS_RADAR_V2_09_W01 = {
     serviceKinds: ["llm"],
     passthroughModels: true,
     hasFree: false,
-    subscriptionRisk: true,
-    riskNoticeVariant: "unofficial-service",
     freeNote:
       "Netwrck lists inclusionai/ling-3.0-flash at US$0 with no published quota. The API terms (§2(b)) prohibit redistributing the stand-alone API.",
     apiHint: "Create an API key in your Netwrck, L.L.C. account.",
