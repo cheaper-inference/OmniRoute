@@ -51,7 +51,8 @@ test("radar star shows the device prompt and respects pending and slow-down inte
   assert.equal(await runRadarStarCommand({}, deps), 0);
   assert.ok(
     output.some(
-      (line) => line.includes("WDJB-MJHT") && line.includes("https://github.com/login/device")
+      (line) =>
+        line.trim() === "Unlock with GitHub. Enter WDJB-MJHT at https://github.com/login/device."
     )
   );
   assert.equal(output.at(-1), "Unlocked as @octo. Thank you for the star.");
