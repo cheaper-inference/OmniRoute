@@ -18,12 +18,9 @@ catalog on top of the release baseline (`FREE_MODEL_BUDGETS` in
 faster than release cadence — providers add, shrink, or discontinue free quotas between
 releases, and the baseline catalog can only be refreshed when a new version ships.
 
-**Nothing that is free today stops being free because of the remote feed.** Radar never
-paywalls a baseline entry; it only refreshes limits/status fields at read time and can
-layer in newly-discovered free models between releases. An operator can still hide a
-model locally, and can restore it from the same dashboard. The baseline catalog itself
-is never mutated on disk — see
-[Read-time overlay merge rules](#read-time-overlay-merge-rules) below.
+The release catalog is available without a GitHub star. Radar refreshes limits and
+status at read time and can add newly discovered models between releases. Operators
+can hide and restore models locally. See [Read-time overlay merge rules](#read-time-overlay-merge-rules).
 
 ---
 
@@ -133,26 +130,28 @@ When the flag and opt-in are on, server-side sync downloads the published Radar 
 over HTTPS. The catalog request uses `x-omniroute-radar-schema: 2`. Self-hosters can
 publish a separately signed v1 artifact for clients that omit the schema header.
 
-Sync sends an ordinary GET request. The HTTPS service sees the source IP. OmniRoute
-sends no authorization credential, account identifier, prompts, responses,
-conversations, provider credentials, model traffic, uptime, latency, or local
-provider configuration. The client verifies each response before caching its
-payload. See [Security model](#security-model).
+The feed service sees the source IP. If you authorize [Star unlock](#star-unlock),
+OmniRoute sends the GitHub token to Radar only to verify the star. It sends the
+stored pass, which contains your GitHub user ID and login, with each catalog,
+promotions, offers, or Intel sync. The health and referrals requests carry no pass.
+
+Radar sync never sends prompts, responses, conversations, provider credentials,
+model traffic, uptime, latency, or local provider configuration. OmniRoute verifies
+each feed response before caching its payload. See [Security model](#security-model).
 
 The scheduler checks the catalog, legacy offers, and Intel about once a day. For these
 feeds, a matching version can renew `fetchedAt` without replacing the cached payload.
 Referrals and promotions have six-hour freshness windows. Referrals can also refresh on read.
-Turning sync off clears the signed feed caches and preserves local model overrides.
+Turning sync off clears the signed feed caches, the star pass, and the GitHub token.
+Local model overrides are preserved.
 
 ---
 
 ## Access and safety rules shown before opt-in
 
-The inactive dashboard renders `RadarAccessExplainer` before the opt-in button.
-The catalog, referrals, promotions, and Intel are free to every installation when
-published. Promotions with an end date expire at the time carried in the feed. The explainer identifies
-the signed downloads, ordinary HTTPS connection metadata, and local data that
-OmniRoute keeps private.
+The inactive dashboard shows the sync access and privacy rules before the opt-in
+button. See [Star unlock](#star-unlock) for the feed server's access rules.
+Promotions with an end date expire at the time carried in the feed.
 
 ---
 
@@ -283,42 +282,82 @@ following the same non-destructive pattern as every other sync failure
 
 ## Tiers: `community` and `live`
 
-The feed schema carries a `tier: "community" | "live"` field, decided **server-side**
-by the feed service based on the request (presence and validity of the supporter key)
-— the client never decides its own tier.
+The catalog schema accepts `community` and `live`. Older feeds can still serve a
+`community` snapshot. With star enforcement active, a request to the live feed
+needs a valid pass. If the service rejects the request for lack of a valid pass,
+sync can return `star_required` and keep the existing cache.
 
-- **`community`** — the free catalog delayed by roughly 30 days behind the freshest
-  data. This is what an unauthenticated or invalid-key request receives.
-- **`live`** — the freshest catalog, served to requests carrying a valid supporter
-  key.
+### How OmniRoute reads the served tier
 
-**An invalid or expired supporter key degrades to `community` — it is never an
-error.** The sync path only distinguishes signature/schema/version failures (all
-recoverable, all non-fatal to the cached state) from a successful `{ status:
-"updated", version, tier }`. There is no tier-specific error path a client needs to
-handle.
+`syncRadar()` accepts `community` or `live` from the `x-omniroute-feed-tier`
+response header. If the header is missing or invalid, it uses the signed body's
+`tier` field. OmniRoute caches the resolved value and shows it in the dashboard.
 
-### The served tier comes from a response header, not the signed body
+---
 
-The signed feed **body**'s `tier` field is always `"live"` — the feed service ships
-**two signed artifacts per version**: live includes current campaigns and community
-omits them. Each artifact is signed over its own exact bytes. The body still does not
-serve as the entitlement decision; the tier actually selected for a request is carried
-in the **`x-omniroute-feed-tier` response header**, decided server-side from the request's
-`Authorization` key.
+## Star unlock
 
-`syncRadar()` (`src/lib/radar/sync.ts::parseServedTierHeader()`) is the single place
-that resolves the tier a client should trust:
+The feed's `GET /health` reports `starGate` with `mode` (`off` or `enforce`) and
+`enforceAfter` (a timestamp or `null`). The gate is currently `off`. Access changes
+only when the feed server sets `mode` to `enforce` and any `enforceAfter` timestamp
+has been reached. With `enforceAfter` set to `null`, enforcement starts immediately.
 
-1. Parse `x-omniroute-feed-tier` with `RadarTierSchema` (Zod) — an absent header, or
-   a value that isn't exactly `"community"` or `"live"`, is treated as **not
-   present** (never trusted into the cache/UI as-is; this also covers older feed
-   servers that predate the header).
-2. Fall back to the signed body's `tier` field (always `"live"`) only when step 1
-   yields nothing.
-3. The resolved tier is what gets cached and returned as `{ status: "updated",
-version, tier }` — this is the value the dashboard shows, never the raw body
-   field.
+Once enforcement starts, live catalog updates, promotions, offers, and Intel
+require a star on the [OmniRoute GitHub repository](https://github.com/cheaper-inference/OmniRoute).
+The public pages, catalog totals and methodology, referrals, and feed health are
+open without a star. The release catalog also stays available. Routing,
+`/v1/models`, and `auto` use the release catalog.
+
+### Authorize and verify
+
+1. Select **Unlock with GitHub** on the Radar or Free Tiers dashboard when the
+   unlock card appears. In a terminal, run `omniroute radar star`.
+2. Enter the displayed code at [github.com/login/device](https://github.com/login/device)
+   and authorize the device. The GitHub device flow requests no OAuth scopes.
+3. OmniRoute sends the token to the Radar feed server. Radar checks your star and
+   returns a signed pass. The dashboard retries sync when the check succeeds and
+   sync is enabled. If Radar cannot find the star, star the repository and
+   select **Check again** or use `--recheck` to reuse the stored token.
+
+OmniRoute calls `POST https://github.com/login/device/code` to request the code and
+`POST https://github.com/login/oauth/access_token` to poll for the token. Radar
+handles the repository-star check on its feed server. During sync, OmniRoute
+tries to renew a pass near expiry or after the feed reports it expired.
+
+### Storage and removal
+
+OmniRoute stores the pass, GitHub token, login, and pass expiry in the local
+SQLite `radar_settings` table. It encrypts the pass and token at rest when
+`STORAGE_ENCRYPTION_KEY` is configured. Without that key, it stores them as
+plaintext. The feed server does not persist the token or pass.
+
+To remove the authorization from a signed-in dashboard session, enter
+`fetch("/api/radar/star", { method: "DELETE" })` in the browser console. In a
+terminal, run `omniroute radar star --forget`. Both clear the stored pass and
+token, along with the login and pass expiry.
+
+### CLI options
+
+| Option      | Behavior                                                    |
+| ----------- | ----------------------------------------------------------- |
+| `--status`  | Show the current unlock status.                             |
+| `--forget`  | Clear the local authorization.                              |
+| `--recheck` | Verify the star again with the stored token.                |
+| `--json`    | Write the result as JSON. Send the device prompt to stderr. |
+
+Use one of `--status`, `--forget`, or `--recheck` per invocation. `--json` can
+be combined with any of them.
+
+### Local dashboard routes
+
+These routes require authentication and an enabled `RADAR_ENABLED` flag.
+
+| Method   | Route                     | Behavior                                             |
+| -------- | ------------------------- | ---------------------------------------------------- |
+| `POST`   | `/api/radar/star/start`   | Start device authorization and return the user code. |
+| `POST`   | `/api/radar/star/poll`    | Poll for authorization and verify the star.          |
+| `POST`   | `/api/radar/star/recheck` | Verify the star using the saved token.               |
+| `DELETE` | `/api/radar/star`         | Clear the saved authorization.                       |
 
 ---
 
@@ -557,12 +596,8 @@ one `POST /api/radar/sync-all` and prints the result for each feed.
 
 ## Referral links (free credits)
 
-Referral links are served from a **standalone, always-current** feed —
-`GET /v1/referrals/latest` — separate from the catalog feed. This is deliberate: the
-catalog feed on the community tier is a snapshot that can be up to 30 days old, so a
-referral link extracted from it used to lag the server's real link list by the same
-amount (a newly-added referral wouldn't reach a free/community user for up to a month).
-The referrals feed removes that delay by syncing on its own, much shorter cadence.
+Radar syncs referral links from the standalone `GET /v1/referrals/latest` feed on
+its own schedule. The feed is open without a GitHub star.
 
 ```ts
 // GET /v1/referrals/latest response body (Ed25519-signed, same pinned key as

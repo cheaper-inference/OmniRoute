@@ -1964,6 +1964,7 @@ GET only; dismissal IDs remain in browser local storage.
 | ----------------------------- | -------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `RADAR_FEED_URL`              | `https://radar.omniroute.online`             | `src/lib/radar/{sync,referralsSync,offersSync,intelSync}.ts` | Base URL shared by the separately signed catalog, referrals, offers, and Intel feeds. Override to point at a self-hosted or forked service.   |
 | `RADAR_FEED_PUBKEY`           | _(pinned default key)_                       | `src/lib/radar/pinnedKeys.ts`                                | Ed25519 public key (base64-DER SPKI or PEM) used to verify feed signatures from a custom feed.                                                          |
+| `RADAR_STAR_GITHUB_CLIENT_ID` | _(built-in public client ID)_ | `src/lib/radar/starPass.ts` | Optional public client ID for the GitHub OAuth App used by [Radar star unlock](../frameworks/RADAR.md#star-unlock). Set it to use your own OAuth App with device flow enabled. An unset or blank value uses the built-in ID. |
 | `RADAR_ADMIN_URL`             | _(unset)_                                    | `src/lib/radar/links.ts`                                     | Owner-only private operations-panel link. HTTPS is required except for an HTTP loopback SSH forward; unset or invalid values create no navigation item. |
 
 ---
