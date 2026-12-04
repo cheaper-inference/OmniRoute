@@ -606,8 +606,9 @@ test("repository provider asset manifest covers the audited 146-file snapshot", 
   const { auditedCommit } = JSON.parse(readFileSync(manifestPath, "utf8").split("\n")[0]);
   if (!gitHasCommit(auditedCommit) && isShallowRepository()) {
     // The real manifest pins a historical commit. The unit shards check out with
-    // depth 1, so it is not fetched there; the gate itself still runs on both
-    // blocking rails with fetch-depth 0 (asserted by the test right below).
+    // depth 1, so it is not fetched there; the gate itself still runs in the blocking
+    // Lint job, after that job fetched the complete history of the tested commit
+    // (asserted by the test right below).
     t.skip(`shallow checkout without auditedCommit ${auditedCommit}`);
     return;
   }
@@ -627,7 +628,16 @@ test("provider asset provenance gate runs once, in the blocking ci.yml Lint job"
   const ci = readFileSync(join(REPO_ROOT, ".github/workflows/ci.yml"), "utf8");
   const ciLintJob = workflowJob(ci, "lint");
   assert.match(ciLintJob, /^\s*- run: npm run check:provider-asset-provenance\s*$/m);
-  assert.match(ciLintJob, /fetch-depth: 0/);
+  // The audited commit must be an ancestor of HEAD: the job fetches the complete history of the
+  // tested commit before the gate runs (tests/unit/build/ci-checkout-depth.test.mjs runs that step).
+  const historyFetch = ciLintJob.indexOf(
+    'retry git fetch --no-tags --unshallow origin "${refspecs[@]}" || exit 1'
+  );
+  assert.notEqual(historyFetch, -1, "Lint fetches the complete history");
+  assert.ok(
+    historyFetch < ciLintJob.indexOf("- run: npm run check:provider-asset-provenance"),
+    "before the provenance gate"
+  );
 
   // ci.yml runs on pull requests to release/** too (#14420), so the copy quality.yml's
   // fast-gates loop carried judged the same commit twice (C7): Lint, under Gate / CI, is its one

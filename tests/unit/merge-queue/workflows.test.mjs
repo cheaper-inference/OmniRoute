@@ -2142,8 +2142,9 @@ test("ci.yml: the candidate range is checked for AI attribution (merge-ff keeps 
     condition(step.if, pushContext("refs/pull/7/merge", { eventName: "pull_request" })),
     false
   );
-  // The checkout carries the full history the range needs.
-  assert.equal(lint.steps[0].with["fetch-depth"], 0);
+  // The range needs every commit of the batch: the step after the checkout fetches the complete
+  // history of the candidate (tests/unit/build/ci-checkout-depth.test.mjs runs that step).
+  assertCompleteHistory(lint, "lint");
 });
 
 // ───────────────────────────── candidate profile: base-relative gates ─────────────────────────────
@@ -2188,11 +2189,26 @@ function npmRuns(npmArgs) {
   return runs;
 }
 
-/** The job receives the candidate base and has it in its clone (full history, like a PR). */
+/**
+ * The job holds the complete history of the commit it tests: the full clone (fetch-depth: 0), or
+ * a depth-1 checkout followed at once by the fetch of that complete history (ci.yml Lint).
+ */
+function assertCompleteHistory(job, where) {
+  const at = job.steps.findIndex((s) => String(s.uses ?? "").startsWith("actions/checkout@"));
+  if (job.steps[at].with["fetch-depth"] === 0) return;
+  const fetch = job.steps[at + 1];
+  assert.equal(fetch.if, undefined, `${where}: the history fetch runs on every event`);
+  assert.match(
+    String(fetch.run),
+    /git fetch --no-tags --unshallow origin "\$\{refspecs\[@\]\}" \|\| exit 1/,
+    `${where}: the base must be in the clone`
+  );
+}
+
+/** The job receives the candidate base and has it in its clone (complete history, like a PR). */
 function assertBaseAvailable(job, where) {
   assert.ok([job.needs].flat().includes("changes"), `${where} receives the candidate base`);
-  const checkout = job.steps.find((s) => String(s.uses ?? "").startsWith("actions/checkout@"));
-  assert.equal(checkout.with["fetch-depth"], 0, `${where}: the base must be in the clone`);
+  assertCompleteHistory(job, where);
 }
 
 test("ci.yml: the boundary ratchet is base-relative on a candidate, absolute on main", (t) => {

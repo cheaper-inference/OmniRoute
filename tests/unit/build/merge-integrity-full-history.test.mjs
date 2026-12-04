@@ -69,7 +69,9 @@ test("a shallow checkout resolves no diff base for the generated-skills gate", (
 test("Merge integrity keeps the full clone on every event but an omni-queue candidate", () => {
   // Pull requests, pushes and dispatches keep fetch-depth 0, so the gate resolves its base there.
   // A candidate checks out at depth 1 and does not run the gate: ci.yml Lint runs the same
-  // command on every candidate push with the full clone, so the SKIP above never stands alone.
+  // command on every candidate push with the complete history of the candidate and of its base
+  // branch (the step right after its depth-1 checkout; tests/unit/build/ci-checkout-depth.test.mjs
+  // runs it), so the SKIP above never stands alone.
   const job = workflow("quality.yml").jobs["merge-integrity"];
   const checkout = job.steps.find((s) => String(s.uses ?? "").startsWith("actions/checkout@"));
   assert.equal(
@@ -79,11 +81,16 @@ test("Merge integrity keeps the full clone on every event but an omni-queue cand
   const skills = job.steps.find((s) => s.run === "npm run check:agent-skills-sync");
   assert.equal(skills.if, "${{ !startsWith(github.ref, 'refs/heads/omni-queue/') }}");
   const lint = workflow("ci.yml").jobs.lint;
-  const lintCheckout = lint.steps.find((s) => String(s.uses ?? "").startsWith("actions/checkout@"));
-  assert.equal(lintCheckout.with["fetch-depth"], 0);
-  const lintSkills = lint.steps.find((s) => s.run === "npm run check:agent-skills-sync");
-  assert.ok(lintSkills, "Lint runs the generated-skills gate");
-  assert.doesNotMatch(String(lintSkills.if ?? ""), /omni-queue/, "on candidates too");
+  const lintCheckout = lint.steps.findIndex((s) =>
+    String(s.uses ?? "").startsWith("actions/checkout@")
+  );
+  const lintFetch = lint.steps[lintCheckout + 1];
+  assert.equal(lintFetch.name, "Checkout history (tested commit and base branch)");
+  assert.equal(lintFetch.if, undefined, "on candidates too");
+  assert.match(lintFetch.run, /git fetch --no-tags --unshallow origin "\$\{refspecs\[@\]\}"/);
+  const lintSkills = lint.steps.findIndex((s) => s.run === "npm run check:agent-skills-sync");
+  assert.ok(lintSkills > lintCheckout + 1, "Lint runs the generated-skills gate, after the fetch");
+  assert.doesNotMatch(String(lint.steps[lintSkills].if ?? ""), /omni-queue/, "on candidates too");
 });
 
 test("Package Artifact's provenance ref cannot move, so it needs no history", () => {

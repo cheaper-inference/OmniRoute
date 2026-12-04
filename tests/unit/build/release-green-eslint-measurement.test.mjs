@@ -127,8 +127,17 @@ test("the lint job produces the ESLint artifact even after an earlier lint step 
   assert.ok(report > 0 && upload > report);
   // C7: the Lint gates are non-fail-fast, so every gate step before the report also runs after a
   // failed step; the report must still follow real gate steps (check:node-runtime, audit:deps),
-  // and the steps that can skip it are only the setup ones (checkout, setup-node, npm ci).
-  const gatesBefore = steps.slice(0, report).filter((step) => step.run);
+  // and the steps that can skip it are only the setup ones (checkout, the fetch that completes
+  // it, setup-node, npm ci). That fetch is the network half of the former full clone: it comes
+  // right after the checkout, before any tool is set up, and no gate can run without it.
+  const HISTORY_FETCH = "Checkout history (tested commit and base branch)";
+  assert.equal(
+    steps.findIndex((step) => step.name === HISTORY_FETCH),
+    steps.findIndex((step) => String(step.uses ?? "").startsWith("actions/checkout@")) + 1
+  );
+  const gatesBefore = steps
+    .slice(0, report)
+    .filter((step) => step.run && step.name !== HISTORY_FETCH);
   assert.ok(gatesBefore.length > 0, "the report really follows failable lint steps");
   assert.deepEqual(
     gatesBefore.filter((step) => !runsAfterFailure(step)).map((step) => step.run),

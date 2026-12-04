@@ -209,10 +209,84 @@ jobs:
       API_KEY_SECRET: ci-lint-api-key-secret-long
       DISABLE_SQLITE_AUTO_BACKUP: "true"
     steps:
+      # Depth 1, then one fetch (the next step), in place of the full clone (fetch-depth: 0). The
+      # full clone downloaded every branch and tag (718 and 320; 143-252 s in the 16 runs of
+      # 2026-12-04), and the gates of this job read the history of two refs: the tested commit
+      # and one base branch (tests/unit/build/ci-checkout-depth.test.mjs lists them).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          fetch-depth: 0
+          fetch-depth: 1
           persist-credentials: false
+      # The COMPLETE history of the tested commit and of the base branch the gates name: no depth
+      # window and no partial clone, so every object reachable from the two is here, as in the
+      # full clone. The base branch:
+      #   - pull request: origin/$GITHUB_BASE_REF;
+      #   - omni-queue candidate push and merge group (no pull request base): the branch
+      #     scripts/check/lib/gateMode.mjs falls back to, origin/release/v<package.json version>,
+      #     where check:agent-skills-sync and check:generated-artifacts take their merge base.
+      #     When origin has no such branch the full clone had none either: the step says so and
+      #     the two gates behave as they did;
+      #   - push to main, workflow_dispatch: no gate reads a base branch.
+      # The repository is public and the checkout keeps no credential, so the fetch is anonymous,
+      # like the fetches of the changes job. Each network call is tried 3 times (waits of 2 s,
+      # then 5 s). The step fails, and the job with it, when a call fails 3 times, when the
+      # repository is still shallow, or when a base the gates will ask for is missing: on a
+      # shallow history check:test-masking and check:agent-skills-sync judge nothing and pass.
+      # The name says "checkout" on purpose: the merge queue gives a job that failed in a
+      # preparation step a re-run instead of blaming the batch at once, and it tells those steps
+      # by name (scripts/merge-queue/classify.mjs, SETUP_STEP_PATTERNS). A network failure here
+      # must read as a failed actions/checkout did.
+      - name: Checkout history (tested commit and base branch)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || needs.changes.outputs.candidateBase }}
+        run: |
+          retry() {
+            for attempt in 1 2 3; do
+              if "$@"; then return 0; fi
+              if [ "$attempt" -eq 3 ]; then
+                echo "::error::$* failed after 3 attempts" >&2
+                return 1
+              fi
+              sleep "$((attempt * 3 - 1))"
+            done
+          }
+
+          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+            echo "::error::the checkout is not at the tested commit $GITHUB_SHA"
+            exit 1
+          fi
+
+          base="${GITHUB_BASE_REF:-}"
+          if [ -z "$base" ] && { [ "$GITHUB_EVENT_NAME" = merge_group ] || [[ "$GITHUB_EVENT_NAME $GITHUB_REF" == "push refs/heads/omni-queue/"* ]]; }; then
+            version="$(node -p 'require("./package.json").version')"
+            if [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              listed="$(retry git ls-remote origin "refs/heads/release/v$version")" || exit 1
+              if [ -n "$listed" ]; then
+                base="release/v$version"
+              else
+                echo "::warning::origin has no branch release/v$version: check:agent-skills-sync and check:generated-artifacts resolve no merge base, as in a full clone"
+              fi
+            fi
+          fi
+
+          refspecs=("$GITHUB_SHA")
+          if [ -n "$base" ]; then
+            refspecs+=("+refs/heads/$base:refs/remotes/origin/$base")
+          fi
+          retry git fetch --no-tags --unshallow origin "${refspecs[@]}" || exit 1
+
+          if [ "$(git rev-parse --is-shallow-repository)" != "false" ]; then
+            echo "::error::the repository is still shallow after the history fetch"
+            exit 1
+          fi
+          if [ -n "$base" ] && ! git merge-base HEAD "refs/remotes/origin/$base" > /dev/null; then
+            echo "::error::no merge base between the tested commit and origin/$base"
+            exit 1
+          fi
+          if [ -n "$BASE_SHA" ] && ! git cat-file -e "$BASE_SHA^{commit}"; then
+            echo "::error::base commit $BASE_SHA is not in the fetched history"
+            exit 1
+          fi
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           package-manager-cache: false
@@ -369,7 +443,7 @@ jobs:
       # Generated artifacts (plan 2026-11-13, owner decision 2026-11-14): release mode compares
       # every README SVG and e2e-timings.json with its generator; pr mode only the ones the PR
       # edited, and every one when the diff base does not resolve. Here because this job has
-      # the full history (fetch-depth: 0) the shallow test-unit checkout lacks. ~70 s.
+      # the history (the fetch step above) the shallow test-unit checkout lacks. ~70 s.
       - run: npm run check:generated-artifacts
         if: ${{ !cancelled() }}
       # One file per feature flag (src/shared/constants/featureFlags/<KEY>.ts): the committed
