@@ -2,7 +2,62 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b220",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.55/b220-b645443c85c0",
+    "candidateSha": "b645443c85c07f968fabaee8b020a11d11dfef57",
+    "baseSha": "91822567e3d4ac990d9fe926d2ac405c6b378b1a",
+    "treeSha": "dbc2f7264bfd6ea9ef00e94532a3cc7f55e75463",
+    "prs": [
+      {
+        "n": 20159,
+        "head": "ee2db66726e67ee349f1c0dda5aa90088a434d41",
+        "title": "fix(sse): pin new sessions to the account the strategy picks",
+        "author": "kambleakash0",
+        "labeledAt": "2026-12-04T12:45:29Z"
+      },
+      {
+        "n": 22081,
+        "head": "b6c2dd4ca1fc9e846d9a44877ec74d4793a5b221",
+        "title": "fix(readme): grow the free-tier budget card with the pool grid",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-04T12:45:32Z"
+      },
+      {
+        "n": 21981,
+        "head": "2e996850688965245d9f87944db0637f627318ca",
+        "title": "fix(sse): retire dead free rows from providers that stay listed (plan 05 W05)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-04T12:45:36Z"
+      },
+      {
+        "n": 22037,
+        "head": "7e1c0a2bef51cd2f6c25b96ee15bfd3329bf100a",
+        "title": "feat(cli): unlock live Radar data with omniroute radar star (K-O5)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-04T12:45:40Z"
+      },
+      {
+        "n": 22084,
+        "head": "6b894a5583f30d6e76113ccc237a75e5ee905622",
+        "title": "fix(ci): judge the protected surface of the ready list on the landing diff",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-04T12:50:41Z"
+      },
+      {
+        "n": 22085,
+        "head": "9a5e3170b582bd0dca5c09aeb82676f0b171a41b",
+        "title": "chore(ci): start an idle queue after 3 minutes instead of 10",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-04T12:50:52Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-04T12:58:45.128Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "91822567e3d4ac990d9fe926d2ac405c6b378b1a",
@@ -97,8 +152,8 @@
     }
   },
   "counters": {
-    "batchSeq": 219,
-    "ciRuns": 226,
+    "batchSeq": 220,
+    "ciRuns": 227,
     "landedPrs": 383,
     "landedBatches": 134,
     "redBatches": 45,
@@ -106,18 +161,6 @@
     "culprits": 10
   },
   "history": [
-    {
-      "at": "2026-12-02T13:10:58.964Z",
-      "type": "bisect-split",
-      "batchId": "b169",
-      "prs": [
-        21825,
-        21463
-      ],
-      "sha": "3f647fcbfb1fe2ad836aeb427124ab0f89f6989f",
-      "detail": "batch of 2 red: testing #21825 first",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46888645407"
-    },
     {
       "at": "2026-12-02T13:11:10.558Z",
       "type": "batch-started",
@@ -3268,8 +3311,34 @@
       ],
       "sha": "91822567e3d4ac990d9fe926d2ac405c6b378b1a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47273830287"
+    },
+    {
+      "at": "2026-12-04T12:58:49.615Z",
+      "type": "batch-started",
+      "batchId": "b220",
+      "prs": [
+        20159,
+        22081,
+        21981,
+        22037,
+        22084,
+        22085
+      ],
+      "sha": "b645443c85c07f968fabaee8b020a11d11dfef57",
+      "detail": "6 PR(s) on 91822567e3d4; window 9",
+      "labeledAt": {
+        "20159": "2026-12-04T12:45:29Z",
+        "21981": "2026-12-04T12:45:36Z",
+        "22037": "2026-12-04T12:45:40Z",
+        "22081": "2026-12-04T12:45:32Z",
+        "22084": "2026-12-04T12:50:41Z",
+        "22085": "2026-12-04T12:50:52Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47339176661"
     }
   ],
-  "updatedAt": "2026-12-04T12:46:15.677Z",
+  "updatedAt": "2026-12-04T12:58:51.932Z",
   "batchWindow": 9
 }
