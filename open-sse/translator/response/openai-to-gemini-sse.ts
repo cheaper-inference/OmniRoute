@@ -47,6 +47,8 @@ export const OPENAI_TO_GEMINI_FINISH_REASON: Record<string, string> = {
   length: "MAX_TOKENS",
   tool_calls: "STOP",
   content_filter: "SAFETY",
+  // The stream pipeline's own failure marker: a failed turn is not a clean STOP.
+  error: "OTHER",
 };
 
 interface OpenAIToolCallDelta {
@@ -72,6 +74,30 @@ interface OpenAIStreamChunk {
   choices?: OpenAIChoice[];
   usage?: OpenAIUsage | null;
   model?: string;
+  error?: { message?: unknown; code?: unknown } | null;
+}
+
+/** Google RPC status names for the HTTP codes an in-band error frame carries. */
+const RPC_STATUS_BY_CODE: Record<number, string> = {
+  400: "INVALID_ARGUMENT",
+  401: "UNAUTHENTICATED",
+  403: "PERMISSION_DENIED",
+  404: "NOT_FOUND",
+  429: "RESOURCE_EXHAUSTED",
+  503: "UNAVAILABLE",
+};
+
+/** An in-band OpenAI error frame as the Google RPC error body a Gemini SDK reads. */
+function openAIErrorToGeminiError(error: NonNullable<OpenAIStreamChunk["error"]>) {
+  const code = Number(error.code);
+  const httpCode = Number.isInteger(code) && code >= 400 && code <= 599 ? code : 502;
+  return {
+    error: {
+      code: httpCode,
+      message: sanitizeErrorMessage(error.message) || "Upstream failure",
+      status: RPC_STATUS_BY_CODE[httpCode] ?? (httpCode >= 500 ? "UNAVAILABLE" : "UNKNOWN"),
+    },
+  };
 }
 
 interface GeminiFunctionCall {
@@ -124,6 +150,8 @@ interface GeminiCandidate {
   finishReason?: string;
 }
 
+type GeminiErrorChunk = ReturnType<typeof openAIErrorToGeminiError> & { usageMetadata?: undefined };
+
 interface GeminiStreamChunk {
   candidates: GeminiCandidate[];
   usageMetadata?: GeminiUsageMetadata;
@@ -142,7 +170,9 @@ export function openAIChunkToGeminiChunk(
   parsed: OpenAIStreamChunk,
   fallbackModel: string,
   state?: GeminiToolCallState
-): GeminiStreamChunk | null {
+): GeminiStreamChunk | GeminiErrorChunk | null {
+  if (parsed.error && typeof parsed.error === "object")
+    return openAIErrorToGeminiError(parsed.error);
   const choice = parsed.choices?.[0];
   if (!choice) {
     // Transport heartbeat (`choices: []`, no usage): forward an empty Gemini chunk so a client
