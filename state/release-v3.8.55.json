@@ -3,35 +3,41 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b231",
+    "batchId": "b232",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b231-9071d2ca7be5",
-    "candidateSha": "9071d2ca7be5b3611e0d4856384d57c0597ce82d",
-    "baseSha": "1a9ed438ae2211e75021d4eca481fc5bcbbf3710",
-    "treeSha": "38d310e5b5bb8ae3b669a0483099c2a206f073e2",
+    "candidateRef": "omni-queue/release-v3.8.55/b232-eda2279388c9",
+    "candidateSha": "eda2279388c9cfc4843d9a962ee49424ff980a89",
+    "baseSha": "9071d2ca7be5b3611e0d4856384d57c0597ce82d",
+    "treeSha": "9bf441f1b9295009bdf4b88ed7f68aefc2a0d9e6",
     "prs": [
       {
-        "n": 22104,
-        "head": "b94a230a1a22fdfe17dcd0c56895fa6eee8fe4be",
-        "title": "docs: drop the stale signup-credit and api-airforce claims from FREE_TIERS.md",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-04T20:34:15Z"
+        "n": 19677,
+        "head": "f5ffadc3e2d416b2d8dc558948bd4d8f5cee1469",
+        "title": "feat(routing): separate fresh-session admission from sticky reuse capacity",
+        "author": "xiaoyaner0201",
+        "labeledAt": "2026-12-04T20:43:20Z"
       },
       {
-        "n": 22105,
-        "head": "d7de98369be2045078ca9e0f166e2c49053dad2c",
-        "title": "chore(ci): lint the tree with ESLint worker threads",
+        "n": 21691,
+        "head": "0523f5a36961668844cec7791765c2f66544206d",
+        "title": "feat(providers): add the DotHoosh provider",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-04T20:35:35Z"
+        "labeledAt": "2026-12-04T20:45:05Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-04T20:37:36.258Z",
+    "stage": "testing",
+    "startedAt": "2026-12-04T20:59:49.996Z",
     "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "9071d2ca7be5b3611e0d4856384d57c0597ce82d",
+      "ref": "omni-queue/release-v3.8.55/b231-9071d2ca7be5",
+      "status": "green",
+      "startedAt": "2026-12-04T20:37:36.258Z",
+      "signatures": []
+    },
     {
       "baseSha": "1a9ed438ae2211e75021d4eca481fc5bcbbf3710",
       "ref": "omni-queue/release-v3.8.55/b230-1a9ed438ae22",
@@ -94,13 +100,6 @@
       "status": "green",
       "startedAt": "2026-12-04T13:21:16.843Z",
       "signatures": []
-    },
-    {
-      "baseSha": "b645443c85c07f968fabaee8b020a11d11dfef57",
-      "ref": "omni-queue/release-v3.8.55/b220-b645443c85c0",
-      "status": "green",
-      "startedAt": "2026-12-04T12:58:45.128Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -124,58 +123,15 @@
     }
   },
   "counters": {
-    "batchSeq": 231,
-    "ciRuns": 238,
-    "landedPrs": 418,
-    "landedBatches": 144,
+    "batchSeq": 232,
+    "ciRuns": 239,
+    "landedPrs": 420,
+    "landedBatches": 145,
     "redBatches": 46,
     "bisections": 14,
     "culprits": 10
   },
   "history": [
-    {
-      "at": "2026-12-02T21:19:00.351Z",
-      "type": "land-blessed",
-      "batchId": "b180",
-      "prs": [
-        21961,
-        21950
-      ],
-      "sha": "dadaa94e0a75e3c5d53dd0f602f07f9fd3382f5c",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46972868508"
-    },
-    {
-      "at": "2026-12-02T21:19:03.285Z",
-      "type": "landed",
-      "batchId": "b180",
-      "prs": [
-        21961,
-        21950
-      ],
-      "sha": "dadaa94e0a75e3c5d53dd0f602f07f9fd3382f5c",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46972868508"
-    },
-    {
-      "at": "2026-12-02T21:47:17.088Z",
-      "type": "batch-started",
-      "batchId": "b181",
-      "prs": [
-        21957,
-        21769,
-        21763
-      ],
-      "sha": "a71c7ccc10d929c82a07dd52d6bd74f7c6c15e1b",
-      "detail": "3 PR(s) on dadaa94e0a75; window 9",
-      "labeledAt": {
-        "21763": "2026-12-02T21:33:44Z",
-        "21769": "2026-12-02T21:32:50Z",
-        "21957": "2026-12-02T21:32:36Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46977982697"
-    },
     {
       "at": "2026-12-02T22:10:28.215Z",
       "type": "checks-green",
@@ -3276,12 +3232,49 @@
       ],
       "sha": "9071d2ca7be5b3611e0d4856384d57c0597ce82d",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47423981520"
+    },
+    {
+      "at": "2026-12-04T20:59:18.429Z",
+      "type": "land-blessed",
+      "batchId": "b231",
+      "prs": [
+        22104,
+        22105
+      ],
+      "sha": "9071d2ca7be5b3611e0d4856384d57c0597ce82d",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47423981520"
+    },
+    {
+      "at": "2026-12-04T20:59:21.171Z",
+      "type": "landed",
+      "batchId": "b231",
+      "prs": [
+        22104,
+        22105
+      ],
+      "sha": "9071d2ca7be5b3611e0d4856384d57c0597ce82d",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47423981520"
+    },
+    {
+      "at": "2026-12-04T21:00:28.261Z",
+      "type": "batch-started",
+      "batchId": "b232",
+      "prs": [
+        19677,
+        21691
+      ],
+      "sha": "eda2279388c9cfc4843d9a962ee49424ff980a89",
+      "detail": "2 PR(s) on 9071d2ca7be5; window 10",
+      "labeledAt": {
+        "19677": "2026-12-04T20:43:20Z",
+        "21691": "2026-12-04T20:45:05Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47423981520"
     }
   ],
-  "updatedAt": "2026-12-04T20:59:15.174Z",
-  "batchWindow": 10,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-04T20:59:15.174Z"
-  }
+  "updatedAt": "2026-12-04T21:00:31.054Z",
+  "batchWindow": 10
 }
