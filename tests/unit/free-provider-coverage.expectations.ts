@@ -129,6 +129,69 @@ function w05(
 }
 
 export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
+  iflytek: {
+    ...w05([[["generalv3.5"], "id-retired"]], {
+      live: [
+        {
+          modelId: "lite",
+          freeType: "recurring-uncapped",
+          monthlyTokens: 0,
+          poolKey: "iflytek",
+          tos: "avoid",
+        },
+      ],
+      hasFree: true,
+      freeNote: /Spark Lite.*APIPassword/,
+    }),
+    lastWave: "W05b",
+  },
+  sparkdesk: {
+    ...e2({
+      live: [
+        {
+          modelId: "lite",
+          freeType: "recurring-uncapped",
+          monthlyTokens: 0,
+          poolKey: "sparkdesk",
+          tos: "caution",
+        },
+      ],
+      hasFree: true,
+      freeNote: /APIPassword.*phone verification/,
+    }),
+    lastWave: "W05b",
+  },
+  liquid: {
+    ...e2({ live: [], hasFree: true, absent: ["liquid-lfm-40b"], freeNote: /limited-time \$2/i }),
+    lastWave: "W05b",
+  },
+  nlpcloud: {
+    ...e2({
+      live: [
+        {
+          modelId: "chatdolphin",
+          freeType: "recurring-uncapped",
+          monthlyTokens: 0,
+          poolKey: "nlpcloud",
+          tos: "avoid",
+        },
+      ],
+      absent: ["llama-3-8b-instruct"],
+      hasFree: true,
+      freeNote: /waitlist.*\$15/,
+    }),
+    lastWave: "W05b",
+  },
+  nvidia: {
+    ...w05(
+      [
+        [["google/gemma-4-31b-it", "openai/gpt-oss-20b"], "id-retired"],
+        [["nvidia/nemotron-3.5-super-vl-120b-a12b"], "ended"],
+      ],
+      { hasFree: true, freeNote: /Developer Program.*prototyping/ }
+    ),
+    lastWave: "W05b",
+  },
   // The Free key returned 402 paid_model_required for both advertised models on 2026-12-03.
   "api-airforce": {
     live: [],

@@ -312,10 +312,9 @@ export const APIKEY_PROVIDERS_FRONTIER = {
     textIcon: "LQ",
     website: "https://liquid.ai",
     hasFree: true,
-    freeNote:
-      "Free LFM2.5-1.2B-Thinking and LFM2.5-1.2B-Instruct models. MIT spinoff, hybrid architecture.",
+    freeNote: "New organizations can receive a limited-time $2 API credit.",
     passthroughModels: true,
-    authHint: "Get API key at liquid.ai",
+    authHint: "Create an API key at console.liquid.ai.",
   },
   inception: {
     id: "inception",

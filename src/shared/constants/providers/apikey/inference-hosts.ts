@@ -91,12 +91,9 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     textIcon: "CB",
     website: "https://inference.cerebras.ai",
     hasFree: true,
-    // #11773: Cerebras retired the no-card 1M tokens/day trial. Live
-    // cerebras.ai/pricing (2026-09-03) is a one-time $5 signup credit that
-    // requires a payment method and expires after 30 days — LongCat-shaped
-    // (hasFree stays true; not a recurring grant).
+    // https://www.cerebras.ai/pricing (2026-12-04).
     freeNote:
-      "One-time $5 signup credit (30-day validity); a payment method is required. Not a recurring free tier.",
+      "A payment method unlocks a one-time $5 trial credit. Access pauses after 30 days or when the credit runs out.",
   },
   nvidia: {
     id: "nvidia",
@@ -108,7 +105,8 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     textIcon: "NV",
     website: "https://build.nvidia.com",
     hasFree: true,
-    freeNote: "Free dev access: ~40 RPM, 70+ models (Kimi K2.5, GLM 4.7, DeepSeek V3.2...)",
+    freeNote:
+      "The NVIDIA Developer Program provides access to hosted NIM endpoints for prototyping. Trial terms apply.",
   },
   nebius: {
     id: "nebius",
@@ -295,7 +293,8 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     // #3558: PublicAI requires an API key (registry authType:"apikey"); signup grants a
     // one-time credit, then it bills per-model. It is NOT a keyless/free tier.
     hasFree: false,
-    freeNote: "Requires an API key — one-time signup credit, then paid",
+    freeNote:
+      "New accounts receive $2 in starter credit. The Free API-key tier allows 100 requests per minute. Usage is billed against wallet credits.",
   },
   "featherless-ai": {
     id: "featherless-ai",

@@ -240,7 +240,7 @@ test("provider table orders all six groups by exact balances and breaks ties by 
   );
 });
 
-test("the live catalog publishes 57 provider rows, 21 public pools and matching signup credits", async () => {
+test("the live catalog publishes 55 provider rows, 21 public pools and matching signup credits", async () => {
   const { fmtTokens } = await import("../../scripts/docs/gen-readme-free-tier-budget.mjs");
   for (const tokens of [
     500, 800_000, 999_499, 999_500, 1_440_000, 9_999_999, 22_700_000, 999_600_000, 1.62e9,
@@ -250,13 +250,15 @@ test("the live catalog publishes 57 provider rows, 21 public pools and matching 
   const { rows, budget, byId } = build();
   const poolIds = new Set(budget.pools.map(({ provider }: { provider: string }) => provider));
   const tildeRows = rows.filter(({ realTokensPerMonth }) => realTokensPerMonth.startsWith("~"));
-  assert.equal(rows.length, 57);
+  // W05b: 57 → 55 provider rows after Liquid and NVIDIA leave the free-model table.
+  assert.equal(rows.length, 55);
   assert.equal(budget.pools.length, 21);
   assert.equal(tildeRows.length, 21);
   for (const id of ["zylo-api", "requesty", "routeway", "gitlawb", "onomeo", "dgrid", "naga-ac"]) {
     assert.ok(byId.get(id)?.realTokensPerMonth.startsWith("~"), id);
   }
   assert.equal(byId.has("uncloseai"), false);
+  assert.equal(byId.has("api-airforce"), false);
   assert.equal(byId.get("aion")?.realTokensPerMonth, "behind a card check");
   assert.ok(rows.length > budget.pools.length);
   assert.deepEqual(new Set(tildeRows.map(({ provider }) => provider)), poolIds);
@@ -304,7 +306,10 @@ test("the live table differs from the hand-maintained table only in the recorded
     })
   );
   assert.deepEqual(differences, {
-    "api-airforce": { before: ["recurring", "~24M", "—", "caution", "5"], after: undefined },
+    "api-airforce": {
+      before: ["recurring", "~24M", "—", "caution", "5"],
+      after: undefined,
+    },
     "cloudflare-ai": {
       before: ["recurring", "~23M", "—", "caution", "8"],
       after: ["recurring", "~23M", "—", "caution", "6"],
@@ -333,6 +338,29 @@ test("the live table differs from the hand-maintained table only in the recorded
     "inference-net": {
       before: ["recurring", "not counted", "—", "caution", "3"],
       after: undefined,
+    },
+    // W05b: retirement and free-access classifications measured on 2026-12-04.
+    nvidia: { before: ["uncapped", "uncapped\\*", "—", "caution", "3"], after: undefined },
+    nlpcloud: {
+      before: ["recurring", "not counted (`avoid`)", "—", "avoid", "1"],
+      after: ["uncapped", "uncapped\\*", "—", "avoid", "1"],
+    },
+    cerebras: {
+      before: ["signup credit", "—", "—", "caution", "2"],
+      after: ["signup credit", "—", "—", "caution", "1"],
+    },
+    publicai: {
+      before: ["signup credit", "—", "—", "caution", "3"],
+      after: ["signup credit", "—", "—", "caution", "2"],
+    },
+    iflytek: {
+      before: ["keyless", "—", "—", "avoid", "1"],
+      after: ["uncapped", "uncapped\\*", "—", "avoid", "1"],
+    },
+    liquid: { before: ["keyless", "—", "—", "unknown", "1"], after: undefined },
+    sparkdesk: {
+      before: ["keyless", "—", "—", "caution", "1"],
+      after: ["uncapped", "uncapped\\*", "—", "caution", "1"],
     },
     reka: { before: ["recurring", "not counted", "—", "caution", "2"], after: undefined },
     doubao: {

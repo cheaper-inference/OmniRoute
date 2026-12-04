@@ -7,6 +7,7 @@ import {
 } from "../../open-sse/config/providerPluginManifest.ts";
 import type { RegistryEntry } from "../../open-sse/config/providers/shared.ts";
 import { pollinationsProvider } from "../../open-sse/config/providers/registry/pollinations/index.ts";
+import { REGISTRY } from "../../open-sse/config/providerRegistry.ts";
 import { USAGE_FETCHER_PROVIDERS } from "../../open-sse/services/usage/fetcherProviders.ts";
 import { USAGE_SUPPORTED_PROVIDERS } from "../../open-sse/services/usage/supportedProviders.ts";
 import { hasFreeTierProvider } from "../../open-sse/config/freeTierProviders.ts";
@@ -342,6 +343,20 @@ test("manifest omits free-tier for pollinations after its free offers ended", ()
   );
   assert.ok(entry);
   assert.equal(entry.capabilities.includes("free-tier"), false);
+});
+
+test("W05b advertises the sourced Spark Lite and NLP Cloud rows without promoting trials", () => {
+  for (const [id, freeTier] of [
+    ["iflytek", true],
+    ["sparkdesk", true],
+    ["nlpcloud", true],
+    ["liquid", false],
+    ["nvidia", false],
+  ] as const) {
+    const entry = getProviderPluginManifestEntryFromRegistry(REGISTRY, id);
+    assert.ok(entry, id);
+    assert.equal(entry.capabilities.includes("free-tier"), freeTier, id);
+  }
 });
 
 test("free-tier capability keeps capabilities sorted", () => {

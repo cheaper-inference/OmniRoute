@@ -4,9 +4,7 @@
   "debt": [
     "sealion/aisingapore/Gemma-SEA-LION-v4-27B-IT",
     "sealion/aisingapore/Llama-SEA-LION-v3-70B-IT",
-    "sealion/aisingapore/Llama-SEA-LION-v3.5-70B-R",
-    "sealion/aisingapore/Qwen-SEA-LION-v4-32B-IT",
-    "sealion/aisingapore/Qwen-SEA-LION-v4.5-27B-IT"
+    "sealion/aisingapore/Qwen-SEA-LION-v4-32B-IT"
   ],
   "evidence": [
     {
@@ -104,42 +102,6 @@
       "verifiedBy": "OmniRoute maintainers",
       "summary": "Standard Gemini Developer API free-tier input and output prices are zero for this exact model.",
       "limitations": "Requires an eligible free-tier project and region; account rate limits apply. Paid-tier, batch, caching and tools have separate terms. Free-tier data may improve Google products. Not a Vertex or paid-project grant; no monthly total or hard-stop guarantee inferred."
-    },
-    {
-      "provider": "nvidia",
-      "modelId": "google/gemma-4-31b-it",
-      "catalogHash": "73f0faff52317136c7f3e7ef3bb07dbbd538437ad86e321b77c61a9f945187c6",
-      "sourceType": "public-page",
-      "sourceUrl": "https://build.nvidia.com/google/gemma-4-31b-it",
-      "checkedAt": "2026-10-30",
-      "claim": "recurring-free-access",
-      "verifiedBy": "alirezariahi",
-      "summary": "The model page advertises a free endpoint. NVIDIA NIM FAQ (https://docs.api.nvidia.com/nim/docs/product) grants Developer Program members free API access for prototyping. The catalog rate-limit notice (https://build.nvidia.com/search) publishes request limits rather than a numeric token allowance.",
-      "limitations": "Requires a registered NVIDIA account and API key. Prototyping/trial use only; no production entitlement, permanent availability, token allowance, guaranteed throughput or billing hard stop is established. Limits vary by model and traffic; trial terms may permit credits. Paid dedicated deployments are separate."
-    },
-    {
-      "provider": "nvidia",
-      "modelId": "nvidia/nemotron-3.5-super-vl-120b-a12b",
-      "catalogHash": "73f0faff52317136c7f3e7ef3bb07dbbd538437ad86e321b77c61a9f945187c6",
-      "sourceType": "public-page",
-      "sourceUrl": "https://build.nvidia.com/nvidia/nemotron-3.5-super-vl-120b-a12b",
-      "checkedAt": "2026-10-30",
-      "claim": "recurring-free-access",
-      "verifiedBy": "alirezariahi",
-      "summary": "The model page advertises a free endpoint. NVIDIA NIM FAQ (https://docs.api.nvidia.com/nim/docs/product) grants Developer Program members free API access for prototyping. The catalog rate-limit notice (https://build.nvidia.com/search) publishes request limits rather than a numeric token allowance.",
-      "limitations": "Requires a registered NVIDIA account and API key. Prototyping/trial use only; no production entitlement, permanent availability, token allowance, guaranteed throughput or billing hard stop is established. Limits vary by model and traffic; trial terms may permit credits. Paid dedicated deployments are separate."
-    },
-    {
-      "provider": "nvidia",
-      "modelId": "openai/gpt-oss-20b",
-      "catalogHash": "530f96440a244cc6b680997519e2d5e99383e7cd5012d1171842d5da9ca52454",
-      "sourceType": "public-page",
-      "sourceUrl": "https://build.nvidia.com/openai/gpt-oss-20b",
-      "checkedAt": "2026-11-10",
-      "claim": "recurring-free-access",
-      "verifiedBy": "KytranKatarn",
-      "summary": "NVIDIA's model page (https://build.nvidia.com/openai/gpt-oss-20b) hosts the endpoint under the NVIDIA API Trial Terms of Service and shows no deprecation or end-of-life notice. The community free-API list (https://github.com/mnfst/awesome-free-llm-apis) reports 40 RPM / 10,000 RPD per model under the NVIDIA Developer Program free tier.",
-      "limitations": "The endpoint is governed by NVIDIA API Trial Terms; the trial notice prohibits personal/confidential submissions and says prompts are logged to improve products. The listed quota is request-based, not a token allowance. Account eligibility and current quota must be checked in NVIDIA's console; no billing hard stop is established here. This is for development/evaluation, not production traffic."
     },
     {
       "provider": "bazaarlink",
@@ -3707,6 +3669,71 @@
       "excerpt": "\"id\":\"Qwen/Qwen3.8-Flash-Next\"",
       "summary": "The public OpenAI-compatible feed lists this text model. The OpenAPI reference at https://oai.aihorde.net/openapi.json documents anonymous access.",
       "limitations": "Worker availability changes. Anonymous requests have the lowest queue priority. No token quota is published."
+    },
+    {
+      "provider": "iflytek",
+      "modelId": "lite",
+      "catalogHash": "ef368a51870d86a022c7aec96d3b9e59045865d6fc36d0ecdb990b2d803547ff",
+      "sourceType": "public-page",
+      "sourceUrl": "https://www.xfyun.cn/doc/spark/HTTP%E8%B0%83%E7%94%A8%E6%96%87%E6%A1%A3.html",
+      "checkedAt": "2026-12-04",
+      "claim": "recurring-free-access",
+      "verifiedBy": "OmniRoute free catalog recheck",
+      "summary": "The HTTP reference maps lite to the Spark Lite edition and lists it as available free of charge.",
+      "limitations": "The HTTP API requires APIPassword. Platform and account eligibility restrictions apply. No monthly token allowance is used.",
+      "excerpt": "具有更高的响应速度,支持免费使用"
+    },
+    {
+      "provider": "sparkdesk",
+      "modelId": "lite",
+      "catalogHash": "76a88168c8a6c5c838b3085ce85c30a7709ee99d666ff72ebfb493ab7f5a99ec",
+      "sourceType": "public-page",
+      "sourceUrl": "https://www.xfyun.cn/doc/spark/HTTP%E8%B0%83%E7%94%A8%E6%96%87%E6%A1%A3.html",
+      "checkedAt": "2026-12-04",
+      "claim": "recurring-free-access",
+      "verifiedBy": "OmniRoute free catalog recheck",
+      "summary": "The HTTP reference maps lite to the Spark Lite edition and lists it as available free of charge.",
+      "limitations": "The HTTP API requires APIPassword. Platform registration requires phone verification. No monthly token allowance is used.",
+      "excerpt": "具有更高的响应速度,支持免费使用"
+    },
+    {
+      "provider": "nlpcloud",
+      "modelId": "chatdolphin",
+      "catalogHash": "76992fbdf82dd6612c13d6ac5df96f054b8d326268c287209f6a5603dc0f6f9b",
+      "sourceType": "public-page",
+      "sourceUrl": "https://nlpcloud.com/",
+      "checkedAt": "2026-12-04",
+      "claim": "recurring-free-access",
+      "verifiedBy": "OmniRoute free catalog recheck",
+      "summary": "The provider describes API access on its Free plan. https://docs.nlpcloud.com/#chatbot lists chatdolphin as a chatbot model.",
+      "limitations": "An API key is required. https://nlpcloud.com/home/register directs new users to a waitlist. The pay-as-you-go starter credit is separate.",
+      "excerpt": "the throughput on this plan is very limited"
+    },
+    {
+      "provider": "sealion",
+      "modelId": "aisingapore/Llama-SEA-LION-v3.5-70B-R",
+      "catalogHash": "51b4a02075f1e544e05bced7240b7ed0d5ab78c36707038174e4ae4121cec50d",
+      "sourceType": "public-page",
+      "sourceUrl": "https://docs.sea-lion.ai/guides/inferencing/api.md",
+      "checkedAt": "2026-12-04",
+      "claim": "recurring-free-access",
+      "verifiedBy": "OmniRoute free catalog recheck",
+      "summary": "The official HTTP chat guide uses the exact ID aisingapore/Llama-SEA-LION-v3.5-70B-R. https://sea-lion.ai/try-sea-lion/ describes the free API.",
+      "limitations": "Requires an API key. The shared request-rate limit does not establish a token allowance.",
+      "excerpt": "10 requests per minute per user"
+    },
+    {
+      "provider": "sealion",
+      "modelId": "aisingapore/Qwen-SEA-LION-v4.5-27B-IT",
+      "catalogHash": "51b4a02075f1e544e05bced7240b7ed0d5ab78c36707038174e4ae4121cec50d",
+      "sourceType": "public-page",
+      "sourceUrl": "https://docs.sea-lion.ai/guides/inferencing/api.md",
+      "checkedAt": "2026-12-04",
+      "claim": "recurring-free-access",
+      "verifiedBy": "OmniRoute free catalog recheck",
+      "summary": "The official HTTP chat guide uses the exact ID aisingapore/Qwen-SEA-LION-v4.5-27B-IT. https://sea-lion.ai/try-sea-lion/ describes the free API.",
+      "limitations": "Requires an API key. The shared request-rate limit does not establish a token allowance.",
+      "excerpt": "10 requests per minute per user"
     }
   ]
 }

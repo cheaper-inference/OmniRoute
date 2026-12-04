@@ -183,10 +183,8 @@ interface FreeRegimeTraits {
    * reached through the synthetic no-auth path? True only where the catalogue
    * says no credential exists at all, so no request against it can be billed.
    *
-   * This is NOT "this provider needs no API key". `providerCredentialRequirement.ts`
-   * answers that other question and documents (`:1-16`) the cost of confusing the
-   * two: iflytek and sparkdesk are catalogued `keyless` yet answer 401 without
-   * a credential. Keep the two questions apart.
+   * Provider credential requirements come from `providerCredentialRequirement.ts`.
+   * Web and OAuth integrations can have no token quota and still require a session.
    */
   allowsNoAuthShortcut: boolean;
 }

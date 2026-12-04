@@ -337,7 +337,8 @@ test("row-sum reading and retired ledger after the re-audit", () => {
   assert.equal(m.retiredShare, 11_099_000_000 / 11_731_100_000);
   assert.equal(Math.round(m.retiredShare * 1000) / 10, 94.6);
   // W05 records 61 retirements with no published quota, leaving the summed amounts unchanged.
-  assert.equal(RETIRED_FREE_ROWS.length, 210);
+  // 210 → 216: W05b records six free rows that had no published monthly quota.
+  assert.equal(RETIRED_FREE_ROWS.length, 216);
   assert.deepEqual(
     m.byProvider.filter((row) => row.provider === "llm7"),
     [{ provider: "llm7", liveRows: 0, retiredRows: 1, tokens: 3_000_000 }]
@@ -356,10 +357,12 @@ test("catalog counts after the re-audit", () => {
   // E1c adds two API-key offers. W03c adds Navy and removes api-airforce.
   // W04 adds four API-key offers: Plugsky, Kiosapi, Septor and Gizmo.
   // W05 removes five API-key offers and the Pollinations gateway’s keyless offer.
-  assert.equal(c.providersWithFreeOffer.total, 49);
+  // W05b: 49 → 47 offers. Liquid leaves and SparkDesk becomes an API-key offer,
+  // offsetting NVIDIA's departure (API-key 44 → 44, keyless 4 → 2).
+  assert.equal(c.providersWithFreeOffer.total, 47);
   assert.deepEqual(c.providersWithFreeOffer.byAccess, {
     "api-key": 44,
-    keyless: 4,
+    keyless: 2,
     "tool-account": 1,
     "web-chat": 0,
   });
@@ -368,8 +371,9 @@ test("catalog counts after the re-audit", () => {
   // W03c removes two access rows and two unique models on net.
   // W04 adds 58 access rows, including six model IDs already counted for another provider.
   // W05 removes a net 44 counted rows representing 38 unique model IDs.
-  assert.equal(c.accessRows, 287);
-  assert.equal(c.freeModels, 259);
+  // W05b: 287 → 281 counted access rows and 259 → 255 unique model IDs.
+  assert.equal(c.accessRows, 281);
+  assert.equal(c.freeModels, 255);
 });
 
 // --- Retired pools and their ledger --------------------------------------------------------
@@ -523,10 +527,10 @@ test("every free row with a quota carries dated evidence that matches its econom
   const policy = read("../../config/quality/free-catalog-evidence.json");
   const seed = read("../../config/quality/free-catalog-legacy-seed.json");
   const key = (m: { provider: string; modelId: string }) => `${m.provider}/${m.modelId}`;
-  // Require evidence for every live row reviewed by E1c, W03c and W04.
+  // Require evidence for every live row covered by these wave expectations.
   const added = new Set(
     Object.entries(PROVIDER_EXPECTATIONS).flatMap(([provider, { live, lastWave }]) =>
-      ["E1c", "W03c", "N1"].includes(lastWave)
+      ["E1c", "W03c", "N1", "W05b"].includes(lastWave)
         ? live.map(({ modelId }) => key({ provider, modelId }))
         : []
     )
@@ -607,7 +611,8 @@ test("the xKiro Telegram bonus is a social boost, never a deposit boost", () => 
 // --- Curation date, data-file rule and the legacy per-provider map --------------------------
 
 test("the catalog is curated as of the re-audit day and states where retired quotas go", () => {
-  assert.equal(FREE_CATALOG_CURATED_AT, "2026-12-03");
+  // 2026-12-03 → 2026-12-04: W05b reopens the sources for the stale rows.
+  assert.equal(FREE_CATALOG_CURATED_AT, "2026-12-04");
   const src = readFileSync(
     new URL("../../open-sse/config/freeModelCatalog.data.ts", import.meta.url),
     "utf8"

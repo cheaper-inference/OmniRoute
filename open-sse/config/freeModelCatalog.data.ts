@@ -25,7 +25,7 @@ import type { FreeModelBudget } from "./freeModelCatalog.ts";
  * rewrites file timestamps on every deploy, which would report a months-old
  * catalog as "updated today". Bump this whenever the entries below change.
  */
-export const FREE_CATALOG_CURATED_AT = "2026-12-03";
+export const FREE_CATALOG_CURATED_AT = "2026-12-04";
 
 export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // evidence: api-public https://agentrouter.org/api/status (2026-11-28), the JSON the signup page reads — FAQ
@@ -155,19 +155,18 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "byteplus", modelId: "deepseek-v4-pro-260425", displayName: "DeepSeek V4 Pro", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: "byteplus", tos: "caution", gates: ["kyc", "new-accounts-only"] },
   { provider: "byteplus", modelId: "glm-5-3-flash-260828", displayName: "GLM 5.3 Flash", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: "byteplus", tos: "caution", gates: ["kyc", "new-accounts-only"] },
   { provider: "byteplus", modelId: "glm-5-2-260617", displayName: "GLM 5.2", monthlyTokens: 0, creditTokens: 500000, freeType: "one-time-initial", poolKey: "byteplus", tos: "caution", gates: ["kyc", "new-accounts-only"] },
-  // evidence: public-page https://docs.bytez.com/model-api/docs/billing (2026-10-15).
-  // Free open models are limited to 7B; credits refresh every 4 weeks and bill per inference second.
-  // Token allowance is unpublished: both token counters are 0 (unknown), not a claim of zero credits.
-  // Larger 70B/72B tiers require purchased credits and are not cataloged as free.
+  // evidence: public-page https://docs.bytez.com/model-api/docs/billing.md (2026-12-04).
+  // The Free plan publishes $1 in credits and "Credits refresh every 4 weeks."
+  // This is a currency balance for inference by the second. The authenticated model list is required
+  // to verify Free-plan access for the exact Mistral ID; retain the existing unmetered row.
   { provider: "bytez", modelId: "mistralai/Mistral-7B-Instruct-v0.3", displayName: "mistralai/Mistral-7B-Instruct-v0.3", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-credit", poolKey: "bytez", tos: "ambiguous" },
-  // #11773: cerebras.ai/pricing (2026-09-03) is a one-time $5 signup credit
-  // gated on a payment method, 30-day expiry — not the old no-card 1M/day
-  // trial. creditTokens stays 0 because Cerebras publishes dollars, not a
-  // token grant. hardStopGuaranteed must stay unset: a stored card can bill.
-  // gates: ["card"] — https://www.cerebras.ai/pricing (2026-11-23): "Add a valid payment method to receive a one-time
-  // $5 promotional credit. The credit expires 30 days after activation."
-  { provider: "cerebras", modelId: "zai-glm-4.7", displayName: "GLM 4.7", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "cerebras", tos: "caution", gates: ["card"] },
-  { provider: "cerebras", modelId: "gpt-oss-120b", displayName: "GPT OSS 120B", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "cerebras", tos: "caution", gates: ["card"] },
+  // evidence: public-page https://inference-docs.cerebras.ai/support/deprecation (2026-12-04)
+  // lists zai-glm-4.7 as deprecated; the shared catalog still lists GPT OSS 120B.
+  // https://www.cerebras.ai/pricing: the $5 promotion requires a payment method and expires after
+  // 30 days. Access pauses on expiry or exhaustion, and paid usage is not activated automatically.
+  // Keep the existing signup row at zero tokens. Q7 excludes new rows for the promotion.
+  { provider: "cerebras", modelId: "zai-glm-4.7", displayName: "GLM 4.7", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "cerebras", tos: "caution" },
+  { provider: "cerebras", modelId: "gpt-oss-120b", displayName: "GPT OSS 120B", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "cerebras", tos: "caution", gates: ["card"], hardStopGuaranteed: true },
   // evidence: public-page https://developers.cloudflare.com/workers-ai/platform/pricing/ (2026-12-01) — "Our free
   // allocation allows anyone to use a total of 10,000 Neurons per day at no charge." The allocation is shared, so it
   // sits on one row: @cf/zai-org/glm-4.7-flash at "5500 neurons per M input tokens 36400 neurons per M output
@@ -327,7 +326,10 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "hyperbolic", modelId: "Qwen/Qwen2.5-72B-Instruct", displayName: "Qwen 2.5 72B", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "hyperbolic", tos: "ok" },
   { provider: "hyperbolic", modelId: "Qwen/Qwen2.5-Coder-32B-Instruct", displayName: "Qwen 2.5 Coder 32B", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "hyperbolic", tos: "ok" },
   { provider: "hyperbolic", modelId: "NousResearch/Hermes-3-Llama-3.1-70B", displayName: "Hermes 3 70B", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "hyperbolic", tos: "ok" },
-  { provider: "iflytek", modelId: "generalv3.5", displayName: "General V3.5", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "iflytek", tos: "avoid" },
+  // evidence: public-page https://www.xfyun.cn/doc/spark/HTTP%E8%B0%83%E7%94%A8%E6%96%87%E6%A1%A3.html (2026-12-04).
+  // The OpenAI-compatible API requires APIPassword. Model lite is free; generalv3.5 was the Max plan.
+  { provider: "iflytek", modelId: "generalv3.5", displayName: "General V3.5", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "iflytek", tos: "avoid" },
+  { provider: "iflytek", modelId: "lite", displayName: "Spark Lite", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "iflytek", tos: "avoid" },
   // evidence: api-public https://api.inference.net/v1/models (2026-12-02)
   // All 72 returned models list positive input and output prices. The former IDs are absent.
   { provider: "inference-net", modelId: "meta-llama/Llama-3.3-70B-Instruct", displayName: "meta-llama/Llama-3.3-70B-Instruct", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "inference-net", tos: "caution" },
@@ -356,7 +358,6 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "kiro", modelId: "minimax-m2.1", displayName: "MiniMax M2.1", monthlyTokens: 25000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "kiro", tos: "avoid" },
   { provider: "kiro", modelId: "glm-5", displayName: "GLM-5", monthlyTokens: 25000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "kiro", tos: "avoid" },
   { provider: "kiro", modelId: "qwen3-coder-next", displayName: "Qwen3 Coder Next", monthlyTokens: 25000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "kiro", tos: "avoid" },
-  { provider: "liquid", modelId: "liquid-lfm-40b", displayName: "Liquid LFM 40B", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "liquid", tos: "unknown" },
   // evidence: https://docs.llm7.io/limits (2026-11-23) answers 404 to get.mjs and curl, and the "Limits" page left
   // the official index https://docs.llm7.io/llms.txt; no other official page publishes a free quota.
   // api-public https://api.llm7.io/v1/models lists 91 models, every one with a price, and none of the ids below.
@@ -399,7 +400,9 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // evidence: public-page https://docs.tokenfactory.nebius.com/other-capabilities/billing-new.md (2026-11-27)
   // “Setting up a billing account requires a bank card.”
   { provider: "nebius", modelId: "meta-llama/Llama-3.3-70B-Instruct", displayName: "Llama 3.3 70B Instruct", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "nebius", tos: "caution" },
-  { provider: "nlpcloud", modelId: "llama-3-8b-instruct", displayName: "Llama 3 8B", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-monthly", poolKey: "nlpcloud", tos: "avoid" },
+  // evidence: public-page https://docs.nlpcloud.com/#chatbot (2026-12-04) lists chatdolphin.
+  // https://nlpcloud.com/ describes limited throughput on the Free plan; new signups are waitlisted.
+  { provider: "nlpcloud", modelId: "chatdolphin", displayName: "ChatDolphin", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "nlpcloud", tos: "avoid" },
   // evidence: public-page https://portal.nousresearch.com/ (2026-10-15): Free models only,
   // but no named Hermes-4 coverage; omit those unverified rows until evidence establishes access.
   // evidence: public-page https://novita.ai/referral (2026-11-27)
@@ -413,18 +416,13 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "nscale", modelId: "openai/gpt-oss-20b", displayName: "openai/gpt-oss-20b", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "nscale", tos: "caution" },
   { provider: "nscale", modelId: "meta-llama/Llama-4-Scout-17B-16E-Instruct", displayName: "meta-llama/Llama-4-Scout-17B-16E-Instruct", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "nscale", tos: "caution" },
   { provider: "nscale", modelId: "meta-llama/Llama-3.3-70B-Instruct", displayName: "meta-llama/Llama-3.3-70B-Instruct", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "nscale", tos: "caution" },
-  // evidence: public-page 2026-10-30 https://docs.api.nvidia.com/nim/docs/product — free API endpoints for Developer Program prototyping.
-  // https://build.nvidia.com/search publishes request-rate limits, not a token/credit allowance; model pages advertise free endpoints. Requires an API key; trial-use restrictions apply (#18499).
-  { provider: "nvidia", modelId: "google/gemma-4-31b-it", displayName: "Gemma 4 31B", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "nvidia", tos: "caution" },
-  { provider: "nvidia", modelId: "nvidia/nemotron-3.5-super-vl-120b-a12b", displayName: "Nemotron 3.5 Super VL 120B A12B", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "nvidia", tos: "caution" },
-  // evidence: public-page https://github.com/mnfst/awesome-free-llm-apis (2026-10-30)
-  // lists GPT OSS 20B on NVIDIA NIM's free Developer Program tier (40 RPM / 10,000 RPD).
-  // NVIDIA's model page https://build.nvidia.com/openai/gpt-oss-20b identifies this as an
-  // API Trial governed by NVIDIA API Trial Terms. The allowance is request-based, not a
-  // published token budget; keep it uncapped here rather than inventing a token estimate.
-  // NVIDIA's trial notice says prompts are logged to improve products; do not send secrets
-  // or confidential code through this free endpoint.
-  { provider: "nvidia", modelId: "openai/gpt-oss-20b", displayName: "GPT OSS 20B", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "nvidia", tos: "caution", trainsOnPrompts: true },
+  // evidence: api-public https://integrate.api.nvidia.com/v1/models (2026-12-04)
+  // omits Gemma 4 31B and GPT OSS 20B. The Gemma playground confirms the endpoint was deprecated.
+  // https://build.nvidia.com/nvidia/nemotron-3.5-super-vl-120b-a12b/modelcard applies the API Trial Terms
+  // to the still-listed Nemotron route. Q7 excludes trial access from the recurring catalog.
+  { provider: "nvidia", modelId: "google/gemma-4-31b-it", displayName: "Gemma 4 31B", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "nvidia", tos: "caution" },
+  { provider: "nvidia", modelId: "nvidia/nemotron-3.5-super-vl-120b-a12b", displayName: "Nemotron 3.5 Super VL 120B A12B", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "nvidia", tos: "caution", trainsOnPrompts: true },
+  { provider: "nvidia", modelId: "openai/gpt-oss-20b", displayName: "GPT OSS 20B", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "nvidia", tos: "caution", trainsOnPrompts: true },
   // evidence: https://ollama.com/pricing (2026-11-09) ended the free tier; all models moved to pay-as-you-go (#19334).
   // evidence: public-page https://onomeo.com/models (2026-11-27)
   // Q22 uses the per-account ceiling: 30 calls × (24/5) × 800 × 30 = 3,456,000.
@@ -504,9 +502,12 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // evidence: https://predibase.com/pricing (2026-11-23) redirects to rubrik.com/products/rubrik-agent-cloud — the
   // product is gone. Retired on 2026-11-23 (no recurring quota, so no ledger row).
   { provider: "predibase", modelId: "llama-3.3-70b", displayName: "llama-3.3-70b", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "predibase", tos: "caution" },
+  // evidence: public-page https://platform.publicai.co/models (2026-12-04) lists Apertus and
+  // Qwen SEA-LION below, with usage prices, and omits Olmo 3 32B Think.
+  // https://platform.publicai.co/plans lists $2 in starter credit and a 100 RPM cap per Free key.
   { provider: "publicai", modelId: "swiss-ai/apertus-70b-instruct", displayName: "swiss-ai/apertus-70b-instruct", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "publicai", tos: "caution" },
   { provider: "publicai", modelId: "aisingapore/Qwen-SEA-LION-v4-32B-IT", displayName: "aisingapore/Qwen-SEA-LION-v4-32B-IT", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "publicai", tos: "caution" },
-  { provider: "publicai", modelId: "allenai/Olmo-3-32B-Think", displayName: "allenai/Olmo-3-32B-Think", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "publicai", tos: "caution" },
+  { provider: "publicai", modelId: "allenai/Olmo-3-32B-Think", displayName: "allenai/Olmo-3-32B-Think", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "publicai", tos: "caution" },
   // evidence: public-page https://docs.qoder.com/account/pricing.md (2026-11-27)
   // “Eligible new users can receive a free 14-day Pro Trial with 300 Credits.”
   // The trial is for the Qoder client. Only the registered ID confirmed by the current model selector is kept.
@@ -538,7 +539,9 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "sensenova", modelId: "sensechat", displayName: "SenseChat", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "sensenova", tos: "caution" },
   // #17028: Do not pre-label SiliconFlow paid flagship models as free. Evaluate only explicit
   // live provider evidence; a one-time signup credit does not mean a model is free.
-  { provider: "sparkdesk", modelId: "lite", displayName: "Spark Lite", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "sparkdesk", tos: "caution" },
+  // evidence: public-page https://www.xfyun.cn/doc/spark/HTTP%E8%B0%83%E7%94%A8%E6%96%87%E6%A1%A3.html (2026-12-04).
+  // Spark Lite is a free model on the authenticated API. Both Spark integrations use the same endpoint.
+  { provider: "sparkdesk", modelId: "lite", displayName: "Spark Lite", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "sparkdesk", tos: "caution" },
   // evidence: public-page https://platform.stepfun.com/docs/zh/guides/pricing/details (2026-11-23) — pay-per-use
   // pricing only; step-1v is not on the price table. Retired on 2026-11-23 (no quota, so no ledger row).
   { provider: "stepfun", modelId: "step-1v", displayName: "Step 1V", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "stepfun", tos: "ok" },
@@ -664,6 +667,9 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "aion", modelId: "aion-labs/aion-rp-llama-3.1-8b", displayName: "Aion RP Llama 3.1 8B", monthlyTokens: 600_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "aion-free", tos: "ok", gates: ["card"], trainsOnPrompts: false },
   { provider: "aion", modelId: "aion-labs/aion-3.5", displayName: "Aion 3.5", monthlyTokens: 600_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "aion-free", tos: "ok", gates: ["card"], trainsOnPrompts: false },
   { provider: "aion", modelId: "aion-labs/aion-3.5-mini", displayName: "Aion 3.5 Mini", monthlyTokens: 600_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "aion-free", tos: "ok", gates: ["card"], trainsOnPrompts: false },
+  // evidence: public-page https://docs.sea-lion.ai/guides/inferencing/api.md (2026-12-04).
+  // "10 requests per minute per user." Current chat examples confirm Llama v3.5 70B R and Qwen v4.5 27B.
+  // The full /v1/models feed requires an API key; keep the other three existing rows pending a feed check.
   { provider: "sealion", modelId: "aisingapore/Llama-SEA-LION-v3.5-70B-R", displayName: "Llama SEA-LION v3.5 70B R", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "sealion-free", tos: "ok" },
   { provider: "sealion", modelId: "aisingapore/Llama-SEA-LION-v3-70B-IT", displayName: "Llama SEA-LION v3 70B IT", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "sealion-free", tos: "ok" },
   { provider: "sealion", modelId: "aisingapore/Gemma-SEA-LION-v4-27B-IT", displayName: "Gemma SEA-LION v4 27B IT", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "sealion-free", tos: "ok" },
