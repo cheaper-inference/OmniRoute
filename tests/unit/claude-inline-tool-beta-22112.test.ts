@@ -61,11 +61,21 @@ function request(tool?: Tool) {
   };
 }
 
-async function dispatch(t: TestContext, tool?: Tool, beta?: string, relay = false) {
+async function dispatch(
+  t: TestContext,
+  tool?: Tool,
+  beta?: string,
+  options: { compatibleBaseUrl?: string; configuredBeta?: string } = {}
+) {
+  const { compatibleBaseUrl, configuredBeta } = options;
   const body = request(tool);
   let wire: { beta: string[]; body: typeof body } | undefined;
   t.mock.method(globalThis, "fetch", async (url: string, init?: RequestInit) => {
-    assert.equal(new URL(url).hostname, relay ? "relay.example.test" : "api.anthropic.com");
+    assert.equal(
+      new URL(url).origin,
+      new URL(compatibleBaseUrl ?? "https://api.anthropic.com").origin
+    );
+    assert.equal(new URL(url).pathname, "/v1/messages");
     wire = {
       beta: (new Headers(init?.headers).get("anthropic-beta") ?? "").split(",").filter(Boolean),
       body: JSON.parse(String(init?.body)),
@@ -84,15 +94,18 @@ async function dispatch(t: TestContext, tool?: Tool, beta?: string, relay = fals
   const result = await handleChatCore({
     body: structuredClone(body),
     modelInfo: {
-      provider: relay ? "anthropic-compatible-inline-test" : "claude",
+      provider: compatibleBaseUrl ? "anthropic-compatible-inline-test" : "claude",
       model,
       extendedContext: false,
     },
     credentials: {
       apiKey: "test-api-key",
-      providerSpecificData: relay
-        ? { baseUrl: "https://relay.example.test/v1", keepMidConversationSystem: true }
-        : {},
+      providerSpecificData: {
+        ...(compatibleBaseUrl
+          ? { baseUrl: compatibleBaseUrl, keepMidConversationSystem: true }
+          : {}),
+        ...(configuredBeta ? { customHeaders: { "Anthropic-Beta": configuredBeta } } : {}),
+      },
     },
     log,
     onCredentialsRefreshed: null,
@@ -156,8 +169,27 @@ test("an already negotiated inline beta is not duplicated", async (t) => {
 
 test("an Anthropic-compatible relay does not inherit a beta it did not negotiate", async (t) => {
   const tool = { type: "tool_definition" as const, definition };
-  const wire = await dispatch(t, tool, BY_REFERENCE, true);
+  const wire = await dispatch(t, tool, BY_REFERENCE, {
+    compatibleBaseUrl: "https://relay.example.test/v1",
+  });
   assert.ok(JSON.stringify(wire.body.messages).includes("tool_definition"));
   assert.ok(wire.beta.includes(BY_REFERENCE));
   assert.ok(!wire.beta.includes(INLINE));
+});
+
+test("a compatible connection to the official Messages endpoint gets the required beta", async (t) => {
+  const wire = await dispatch(t, { type: "tool_definition", definition }, BY_REFERENCE, {
+    compatibleBaseUrl: "https://api.anthropic.com/v1",
+  });
+  assert.ok(JSON.stringify(wire.body.messages).includes("tool_definition"));
+  assert.equal(wire.beta.filter((flag) => flag === INLINE).length, 1);
+});
+
+test("a configured beta does not replace the beta required by the final official request", async (t) => {
+  const wire = await dispatch(t, { type: "tool_definition", definition }, undefined, {
+    configuredBeta: BY_REFERENCE,
+  });
+  assert.ok(JSON.stringify(wire.body.messages).includes("tool_definition"));
+  assert.ok(wire.beta.includes(BY_REFERENCE));
+  assert.equal(wire.beta.filter((flag) => flag === INLINE).length, 1);
 });
