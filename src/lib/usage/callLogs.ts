@@ -15,6 +15,12 @@ import {
 import type { RequestPipelinePayloads } from "@omniroute/open-sse/utils/requestLogger.ts";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/errorSanitization.ts";
 import { getDbInstance } from "../db/core";
+import {
+  buildCallLogFilterSql,
+  CALL_LOG_ACCOUNT_JOIN,
+  RESOLVED_ACCOUNT_SQL,
+  type CallLogFilter,
+} from "./callLogQuery";
 import { getPricingForModel } from "../db/settings/pricing";
 import {
   readCacheWriteUsage,
@@ -84,6 +90,10 @@ import {
   scheduleCallLogRotation,
 } from "./callLogRotation";
 
+function positiveInteger(value: number | undefined): number | undefined {
+  return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : undefined;
+}
+
 // Re-exported for existing importers (usageDb.ts, compliance/index.ts, purge-logs route,
 // and the call-log rotation/cap test suite) — the implementation now lives in
 // ./callLogRotation.ts (extracted to satisfy the file-size gate, #10125).
@@ -114,6 +124,8 @@ type CallLogSummaryRow = {
   connection_id: string | null;
   duration: number | null;
   ttft_ms: number | null;
+  generation_ms: number | null;
+  max_output_gap_ms: number | null;
   tokens_in: number | null;
   tokens_out: number | null;
   tokens_cache_read: number | null;
@@ -159,9 +171,6 @@ type CallLogSummaryRow = {
   buyer_cost_micro?: number | null;
 };
 
-export const RESOLVED_ACCOUNT_SQL =
-  "COALESCE(NULLIF(pc.name, ''), NULLIF(pc.email, ''), cl.account)";
-
 const CALL_LOG_ID_RETRY_LIMIT = 3;
 
 function generateLogId() {
@@ -177,11 +186,9 @@ function isCallLogIdCollision(error: unknown): boolean {
   return /UNIQUE constraint failed: call_logs\.id/i.test(msg);
 }
 
-// TTFT is only meaningful when measured and non-negative; normalize anything
-// else (undefined/NaN/negative) to the column's "not tracked" state.
-function toNullableTtftMs(value: unknown): number | null {
+function toNullableTimingMs(value: unknown): number | null {
   const n = Number(value);
-  return Number.isFinite(n) && n >= 0 ? Math.round(n) : null;
+  return value != null && Number.isFinite(n) && n >= 0 ? Math.round(n) : null;
 }
 
 async function resolveAccountName(connectionId: string | null | undefined) {
@@ -451,6 +458,8 @@ function mapSummaryRow(row: CallLogSummaryRow) {
     connectionId: row.connection_id,
     duration: toNumber(row.duration),
     ttft: row.ttft_ms != null ? toNumber(row.ttft_ms) : null,
+    generationMs: row.generation_ms ?? null,
+    maxOutputGapMs: row.max_output_gap_ms ?? null,
     tokens: {
       in: toNumber(row.tokens_in),
       out: toNumber(row.tokens_out),
@@ -736,11 +745,9 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
     account,
     connectionId,
     duration: entry.duration || 0,
-    // #13130: TTFT (ms to first forwarded stream chunk) when the streaming
-    // pipeline measured it; null for non-streaming rows. The dashboard TPS
-    // divides by duration - ttft so queueing/prefill wait does not drag the
-    // reported generation rate down.
-    ttftMs: toNullableTtftMs(entry.ttftMs ?? entry.ttft),
+    ttftMs: toNullableTimingMs(entry.ttftMs ?? entry.ttft),
+    generationMs: toNullableTimingMs(entry.generationMs),
+    maxOutputGapMs: toNullableTimingMs(entry.maxOutputGapMs),
     tokensIn: toNumber(getLoggedInputTokens(entry.tokens)),
     tokensOut: toNumber(getLoggedOutputTokens(entry.tokens)),
     tokensCacheRead: getPromptCacheReadTokensOrNull(entry.tokens),
@@ -829,6 +836,10 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
   const insertParams = {
     ...logEntry,
     usageEvidence: metadataOnly ? null : usageEvidence.serializeUsageEvidence(entry.tokens),
+    contextTokenCounts:
+      !metadataOnly && isSuccess && entry.contextTokenCounts
+        ? JSON.stringify(entry.contextTokenCounts)
+        : null,
     errorSummary: toStoredErrorSummary(protectedError),
     detailState,
     detailPendingUntil,
@@ -869,7 +880,8 @@ function insertCallLogRow(prepared: PreparedCallLogRow): void {
     `
       INSERT INTO call_logs (
         id, timestamp, method, path, status, model, requested_model, provider,
-        account, connection_id, duration, ttft_ms, tokens_in, tokens_out,
+        account, connection_id, duration, ttft_ms, generation_ms, max_output_gap_ms,
+        tokens_in, tokens_out,
         tokens_cache_read, tokens_cache_creation, tokens_reasoning, tokens_compressed,
         tokens_cache_creation_5m, tokens_cache_creation_1h, cache_creation_tier_status,
         cache_write_cost_usd, cache_write_priced_tokens,
@@ -882,11 +894,12 @@ function insertCallLogRow(prepared: PreparedCallLogRow): void {
         has_request_body, has_response_body, has_pipeline_details, request_summary,
         correlation_id, model_pinned, session_tag, client_session_id, response_id, error_type,
         video_content_removed, has_content, usage_provenance, usage_evidence,
-        added_wait_ms, added_wait_cause, queue_wait_ms, buyer_cost_micro${resilienceCol}
+        added_wait_ms, added_wait_cause, queue_wait_ms, buyer_cost_micro, context_token_counts${resilienceCol}
       )
       VALUES (
         @id, @timestamp, @method, @path, @status, @model, @requestedModel, @provider,
-        @account, @connectionId, @duration, @ttftMs, @tokensIn, @tokensOut,
+        @account, @connectionId, @duration, @ttftMs, @generationMs, @maxOutputGapMs,
+        @tokensIn, @tokensOut,
         @tokensCacheRead, @tokensCacheCreation, @tokensReasoning, @tokensCompressed,
         @tokensCacheCreation5m, @tokensCacheCreation1h, @cacheCreationTierStatus,
         @cacheWriteCostUsd, @cacheWritePricedTokens,
@@ -899,7 +912,7 @@ function insertCallLogRow(prepared: PreparedCallLogRow): void {
         @hasRequestBody, @hasResponseBody, @hasPipelineDetails, @requestSummary,
         @correlationId, @modelPinned, @sessionTag, @clientSessionId, @responseId, @errorType,
         @videoContentRemoved, @hasContent, @usageProvenance, @usageEvidence,
-        @addedWaitMs, @addedWaitCause, @queueWaitMs, @buyerCostMicro${resilienceParam}
+        @addedWaitMs, @addedWaitCause, @queueWaitMs, @buyerCostMicro, @contextTokenCounts${resilienceParam}
       )
     `
   );
@@ -943,6 +956,19 @@ async function publishCallLogDetail(prepared: PreparedCallLogRow): Promise<void>
   scheduleCallLogRotation();
 }
 
+function observeMediaCallLog(entry: { path?: string; status: number }, metadataOnly: boolean) {
+  const mediaWrites = getCallLogApiKeyContext()?.mediaWrites;
+  if (
+    mediaWrites &&
+    !metadataOnly &&
+    entry.path === mediaWrites.endpoint &&
+    entry.status >= 200 &&
+    entry.status < 300
+  ) {
+    mediaWrites.callLog = true;
+  }
+}
+
 export function saveCallLog(entry: any, metadataOnly = false): Promise<void> {
   // Usage is also needed by the live dashboard when disk history is disabled.
   if (!metadataOnly && entry?.tokens && typeof entry.tokens === "object") {
@@ -958,6 +984,7 @@ export function saveCallLog(entry: any, metadataOnly = false): Promise<void> {
   }
   if (!shouldPersistToDisk || callLogSavesClosing) return Promise.resolve();
 
+  observeMediaCallLog(entry, metadataOnly);
   const operation = saveCallLogOperation(entry, metadataOnly);
   pendingCallLogSaves.add(operation);
   void operation.then(
@@ -1025,113 +1052,23 @@ if (shouldPersistToDisk && process.env.NODE_ENV !== "test") {
   scheduleCallLogRotation();
 }
 
-/**
- * Pushes a `column LIKE %value%` condition (mirrors the correlationId/sessionTag substring-match
- * precedent). Extracted so getCallLogs stays under the max-lines-per-function ratchet — #8249.
- */
-function pushLikeFilter(
-  conditions: string[],
-  params: Record<string, unknown>,
-  column: string,
-  paramKey: string,
-  value: unknown
-) {
-  if (!value) return;
-  conditions.push(`cl.${column} LIKE @${paramKey}`);
-  params[paramKey] = `%${value}%`;
-}
-
-export async function getCallLogs(filter: any = {}) {
+export async function getCallLogs(filter: CallLogFilter = {}) {
   const db = getDbInstance();
-  let sql = `
+  const { where, params } = buildCallLogFilterSql(filter);
+  const limit = positiveInteger(filter.limit) ?? 200;
+  const offset = positiveInteger(filter.offset) ?? 0;
+  const sql = `
     SELECT cl.*,
       pn.name AS provider_node_name, pn.prefix AS provider_node_prefix,
       ${RESOLVED_ACCOUNT_SQL} AS resolved_account
     FROM call_logs cl
     LEFT JOIN provider_nodes pn ON pn.id = cl.provider
-    LEFT JOIN provider_connections pc ON pc.id = cl.connection_id
+    ${CALL_LOG_ACCOUNT_JOIN}
+    ${where}
+    ORDER BY cl.timestamp DESC LIMIT @limit OFFSET @offset
   `;
-  const conditions: string[] = [];
-  const params: Record<string, unknown> = {};
 
-  if (filter.status) {
-    if (filter.status === "error") {
-      conditions.push(
-        "(cl.status >= 400 OR (cl.error_summary IS NOT NULL AND (cl.request_type IS NULL OR cl.request_type <> 'upstream_http_attempt' OR cl.error_summary <> 'No HTTP response observed')) OR (cl.request_type = 'upstream_http_attempt' AND cl.status = 0 AND cl.error_summary IS NULL))"
-      );
-    } else if (filter.status === "ok") {
-      conditions.push("cl.status >= 200 AND cl.status < 300");
-    } else {
-      const statusCode = Number.parseInt(filter.status, 10);
-      if (!Number.isNaN(statusCode)) {
-        conditions.push("cl.status = @statusCode");
-        params.statusCode = statusCode;
-      }
-    }
-  }
-
-  if (filter.model) {
-    conditions.push("(cl.model LIKE @modelQ OR cl.requested_model LIKE @modelQ)");
-    params.modelQ = `%${filter.model}%`;
-  }
-  if (filter.provider) {
-    conditions.push("cl.provider LIKE @providerQ");
-    params.providerQ = `%${filter.provider}%`;
-  }
-  if (filter.account) {
-    conditions.push(`(cl.account LIKE @accountQ OR ${RESOLVED_ACCOUNT_SQL} LIKE @accountQ)`);
-    params.accountQ = `%${filter.account}%`;
-  }
-  if (filter.apiKey) {
-    conditions.push("(cl.api_key_name LIKE @apiKeyQ OR cl.api_key_id LIKE @apiKeyQ)");
-    params.apiKeyQ = `%${filter.apiKey}%`;
-  }
-  pushLikeFilter(conditions, params, "correlation_id", "correlationId", filter.correlationId);
-  pushLikeFilter(conditions, params, "session_tag", "sessionTag", filter.sessionTag);
-  if (filter.combo) {
-    conditions.push("cl.combo_name IS NOT NULL");
-  }
-  if (filter.excludeTests) {
-    // Home "Recent Requests" is an allowlist of real provider inference, not a
-    // blacklist of known backend log types. Persisted provider requests enter via
-    // the public gateway namespaces (/v1/* or /api/v1/*); internal management work
-    // (connection tests, model sync, and future /api/providers/* jobs) does not.
-    // Apply this before LIMIT so backend rows can never displace real traffic.
-    conditions.push(`(cl.path LIKE '/v1/%' OR cl.path LIKE '/api/v1/%')`);
-  }
-  if (filter.since) {
-    conditions.push("cl.timestamp >= @since");
-    params.since = filter.since instanceof Date ? filter.since.toISOString() : String(filter.since);
-  }
-  if (filter.until) {
-    conditions.push("cl.timestamp <= @until");
-    params.until = filter.until instanceof Date ? filter.until.toISOString() : String(filter.until);
-  }
-  if (filter.search) {
-    conditions.push(`(
-      cl.model LIKE @searchQ OR cl.path LIKE @searchQ OR cl.account LIKE @searchQ OR
-      ${RESOLVED_ACCOUNT_SQL} LIKE @searchQ OR
-      cl.requested_model LIKE @searchQ OR cl.provider LIKE @searchQ OR
-      cl.api_key_name LIKE @searchQ OR cl.api_key_id LIKE @searchQ OR
-      cl.combo_name LIKE @searchQ OR CAST(cl.status AS TEXT) LIKE @searchQ
-      OR cl.combo_step_id LIKE @searchQ OR cl.combo_execution_key LIKE @searchQ
-      OR cl.error_summary LIKE @searchQ
-      OR cl.correlation_id LIKE @searchQ
-    )`);
-    params.searchQ = `%${filter.search}%`;
-  }
-
-  if (conditions.length > 0) {
-    sql += " WHERE " + conditions.join(" AND ");
-  }
-
-  const limit = Number.isInteger(filter.limit) && filter.limit > 0 ? filter.limit : 200;
-  const offset = Number.isInteger(filter.offset) && filter.offset > 0 ? filter.offset : 0;
-  sql += ` ORDER BY cl.timestamp DESC LIMIT @__limit OFFSET @__offset`;
-  params.__limit = limit;
-  params.__offset = offset;
-
-  const rows = db.prepare(sql).all(params) as CallLogSummaryRow[];
+  const rows = db.prepare(sql).all({ ...params, limit, offset }) as CallLogSummaryRow[];
   return rows.map(mapSummaryRow);
 }
 

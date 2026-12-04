@@ -48,5 +48,5 @@ test("applyAntigravityArgonEligibilityToPsd: string-form operator exclusions are
   );
   assert.equal(changed, true);
   assert.equal(nextPsd.hasArgon, false);
-  assert.deepEqual(nextPsd.excludedModels, ["my-model", "other*", "gemini-4*", "*argon*"]);
+  assert.deepEqual(nextPsd.excludedModels, ["*argon*", "my-model", "other*"]);
 });

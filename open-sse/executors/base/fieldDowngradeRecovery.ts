@@ -11,6 +11,7 @@ import {
   addParamToBlocklist,
   isAutoLearnGloballyEnabled,
 } from "@/lib/db/paramFilters";
+import { hasOpenRouterRoutingConstraint } from "../../config/openRouterRouting.ts";
 import { HTTP_STATUS } from "../../config/constants.ts";
 import { isK31RejectionFinal } from "../../utils/kimiK31.ts";
 import {
@@ -45,6 +46,12 @@ export interface FieldDowngradeParams {
   log?: FieldDowngradeLog;
 }
 
+function isProtectedField(params: FieldDowngradeParams, field: string): boolean {
+  if (params.protectedFields?.includes(field)) return true;
+  if (params.provider !== "openrouter" || field !== "provider") return false;
+  return hasOpenRouterRoutingConstraint((params.body as { provider?: unknown }).provider);
+}
+
 /** Auto-learn "Unsupported parameter" errors; null when no retry was issued. */
 async function applyAutoLearnRecovery(
   params: FieldDowngradeParams,
@@ -57,7 +64,7 @@ async function applyAutoLearnRecovery(
   const autoLearned = detectUnsupportedParam(errText);
   if (
     autoLearned &&
-    !params.protectedFields?.includes(autoLearned) &&
+    !isProtectedField(params, autoLearned) &&
     !strippedFields.has(autoLearned) &&
     record[autoLearned] !== undefined
   ) {
@@ -186,7 +193,7 @@ export async function applyFieldDowngradeRecovery(params: FieldDowngradeParams):
   const offending = findOffendingField(errText);
   if (
     offending &&
-    !params.protectedFields?.includes(offending) &&
+    !isProtectedField(params, offending) &&
     !strippedFields.has(offending) &&
     record[offending] !== undefined
   ) {
