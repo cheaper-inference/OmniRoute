@@ -786,6 +786,7 @@ export default function EditConnectionModal({
         };
       }
       if (updates.providerSpecificData) {
+        delete updates.providerSpecificData.disabledKinds;
         updates.providerSpecificData.disableCooling = formData.disableCooling ? true : undefined;
         if (isPlainAnthropicCompatible) {
           updates.providerSpecificData.requireUserLastMessage = formData.requireUserLastMessage
