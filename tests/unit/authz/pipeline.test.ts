@@ -829,13 +829,64 @@ test("runAuthzPipeline does not echo Origin for an unvalidated credential on a k
   for (const headers of junkHeaders) {
     const response = await pipeline.runAuthzPipeline(
       request("http://localhost/v1/models", {
-        headers: { ...headers, origin: "https://evil.example" },
+        headers: { ...headers, origin: "http://localhost:3000" },
       }),
       { enforce: true }
     );
     assert.equal(response.headers.get("x-omniroute-route-class"), "CLIENT_API");
-    // Still served anonymously (#2257), but cross-origin pages must not read it.
+    // Still served anonymously (#2257) to a localhost page, but it must not read it
+    // unless its origin is in the CORS allowlist.
+    assert.equal(response.status, 200);
     assert.equal(response.headers.get("Access-Control-Allow-Origin"), null);
+  }
+});
+
+test("runAuthzPipeline refuses a keyless request from a foreign web page on a keyless install", async () => {
+  delete process.env.CORS_ALLOW_ALL;
+  delete process.env.CORS_ALLOWED_ORIGINS;
+  process.env.REQUIRE_API_KEY = "false";
+
+  const headerSets: Record<string, string>[] = [
+    { origin: "https://evil.example" },
+    { authorization: "Bearer junk", origin: "https://evil.example" },
+  ];
+  for (const headers of headerSets) {
+    const response = await pipeline.runAuthzPipeline(
+      request("http://localhost/v1/chat/completions", { method: "POST", headers }),
+      { enforce: true }
+    );
+    assert.equal(response.status, 403);
+    assert.equal(response.headers.get("x-omniroute-route-class"), "CLIENT_API");
+    // A fixed error envelope: no request data, no stack, only the code and correlation id.
+    const body = await response.json();
+    assert.equal(body.error.code, "INVALID_ORIGIN");
+    assert.match(body.error.message, /^Requests from a web page need an OmniRoute API key\./);
+    assert.equal(body.error.correlation_id, response.headers.get("x-request-id"));
+  }
+
+  // Without a credential header the foreign page cannot even read the 403.
+  const keyless = await pipeline.runAuthzPipeline(
+    request("http://localhost/v1/chat/completions", {
+      method: "POST",
+      headers: { origin: "https://evil.example" },
+    }),
+    { enforce: true }
+  );
+  assert.equal(keyless.headers.get("Access-Control-Allow-Origin"), null);
+});
+
+test("runAuthzPipeline keeps serving keyless CLI requests (no Origin) on a keyless install", async () => {
+  delete process.env.CORS_ALLOW_ALL;
+  delete process.env.CORS_ALLOWED_ORIGINS;
+  process.env.REQUIRE_API_KEY = "false";
+
+  for (const headers of [{}, { authorization: "Bearer stale-cli-key" }]) {
+    const response = await pipeline.runAuthzPipeline(
+      request("http://localhost/v1/chat/completions", { method: "POST", headers }),
+      { enforce: true }
+    );
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("x-omniroute-route-class"), "CLIENT_API");
   }
 });
 
@@ -896,7 +947,7 @@ test("runAuthzPipeline keeps Vary: Accept-Encoding on an anonymous CLIENT_API re
 
   const response = await pipeline.runAuthzPipeline(
     request("http://localhost/v1/models", {
-      headers: { authorization: "Bearer junk", origin: "https://evil.example" },
+      headers: { authorization: "Bearer junk", origin: "http://localhost:3000" },
     }),
     { enforce: true }
   );

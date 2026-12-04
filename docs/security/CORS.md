@@ -141,6 +141,20 @@ restart.
   `/api/v1/issues/report`)
   do not add the echo: with `REQUIRE_API_KEY=false` their 401/403 is not
   readable cross-origin.
+- **Keyless requests from a web page:** with `REQUIRE_API_KEY=false`, a request with
+  no valid key is served anonymously, and the upstream call runs on the operator's
+  provider connections even when the page cannot read the answer. CLI clients and
+  SDKs send no `Origin`, but a browser adds one to every cross-origin POST, including
+  `no-cors` ones that skip the preflight. So `clientApiPolicy` refuses an anonymous
+  request with `403 INVALID_ORIGIN` when its `Origin` is not an origin allowed here
+  (`CORS_ALLOWED_ORIGINS`, the runtime allowlist, `CORS_ORIGIN`, or
+  `CORS_ALLOW_ALL=true`), a localhost origin on any port, or OmniRoute's own public
+  origin (the same candidates the dashboard mutation check uses), or when it has no
+  `Origin` but `Sec-Fetch-Site: cross-site`. A browser client on another origin
+  (including a browser extension or a desktop app whose page sends `Origin: null`)
+  either sends a valid API key or has its origin added to `CORS_ALLOWED_ORIGINS`.
+  The localhost allowance only lets such a page send; reading the answer still needs
+  the allowlist above.
 - **Cookie session (the dashboard):** protected by the fail-closed default **and**
   by the absence of `Access-Control-Allow-Credentials` on the shared path. Keep
   management/dashboard origins out of any permissive config; they must stay exactly
@@ -206,6 +220,7 @@ Security tab), not in the proxy.
 | CORS Allowed Origins field                      | `src/app/(dashboard)/dashboard/settings/components/SecurityTab.tsx`  |
 | Cloud-Agent per-route CORS (the exception)      | `src/lib/cloudAgent/api.ts`                                          |
 | WebSocket handshake `Origin` check              | `src/server/origin/wsOrigin.ts`                                      |
+| Keyless `/v1` request `Origin` check            | `src/server/origin/anonymousClientOrigin.ts`                         |
 
 ## See also
 

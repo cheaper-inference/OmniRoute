@@ -68,7 +68,8 @@ export function isMcpOriginGuardedPath(pathname: string): boolean {
   return pathname.startsWith(MCP_PATH_PREFIX);
 }
 
-function isLocalhostOrigin(normalizedOrigin: string): boolean {
+/** True for a normalized `localhost`, `127.0.0.1` or `[::1]` origin on any port. */
+export function isLocalhostOrigin(normalizedOrigin: string): boolean {
   return LOCALHOST_ORIGIN_HOSTNAMES.has(new URL(normalizedOrigin).hostname);
 }
 
