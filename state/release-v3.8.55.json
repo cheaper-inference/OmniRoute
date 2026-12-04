@@ -2,7 +2,83 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b228",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.55/b228-1ad2d43e973d",
+    "candidateSha": "1ad2d43e973d120f819528d64da73c627ee3e6cb",
+    "baseSha": "d92b890ccf1e6cf390b4cb96a985038365e4f189",
+    "treeSha": "d2d47b1b24729892a21bd4cb440badf51764d5b6",
+    "prs": [
+      {
+        "n": 21626,
+        "head": "445dac85f2a4cda8aae6177991229e846297628e",
+        "title": "feat(providers): add HCNSec embeddings and TTS models",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-04T17:52:56Z"
+      },
+      {
+        "n": 18575,
+        "head": "56b53709d86f9c7db277dce2068f3f15cbdb02a7",
+        "title": "fix(translator): forward-port malformed tool argument classification",
+        "author": "ahmedgo17390",
+        "labeledAt": "2026-12-04T17:53:05Z"
+      },
+      {
+        "n": 22094,
+        "head": "316c9be05515e6c1ce0c4c0473f2d851f5d51cfe",
+        "title": "refactor(api): share one flag and auth gate across the Radar read routes",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-04T17:53:07Z"
+      },
+      {
+        "n": 19639,
+        "head": "8593bcdd24788ddc19c698a99b612f85d9579981",
+        "title": "fix(providers): probe the saved base URL when validating Google PSE",
+        "author": "Specstreamai",
+        "labeledAt": "2026-12-04T17:53:16Z"
+      },
+      {
+        "n": 20517,
+        "head": "f7b75420ae511db1d30521d95e432a7b919186c0",
+        "title": "fix(sse): size last-resort compaction to the live input cap",
+        "author": "RaviTharuma",
+        "labeledAt": "2026-12-04T17:53:28Z"
+      },
+      {
+        "n": 20857,
+        "head": "6b665e5e8b4b8d158bed932f215307d28138996b",
+        "title": "fix(providers): classify gemini-4-neon/hydrogen in Gemini quota family (#20832)",
+        "author": "zerafachris",
+        "labeledAt": "2026-12-04T17:53:37Z"
+      },
+      {
+        "n": 20888,
+        "head": "9d482edb3419b00d94a395af8ff3ef0797ef20cb",
+        "title": "fix(resilience): release the account semaphore gate when quota recovers",
+        "author": "xiaoyaner0201",
+        "labeledAt": "2026-12-04T17:53:50Z"
+      },
+      {
+        "n": 20977,
+        "head": "609061cc213bf3b6dfdcfd86647f30b062862750",
+        "title": "fix(catalog): apply the model exposure list to Codex native and OpenRouter live rows",
+        "author": "costajohnt",
+        "labeledAt": "2026-12-04T17:54:00Z"
+      },
+      {
+        "n": 20979,
+        "head": "c183899f0e62efb8b85f23f28157536e3cd40dc3",
+        "title": "fix(translator): end mixed Gemini tool-result turns on a functionResponse",
+        "author": "StealthNinja1O1",
+        "labeledAt": "2026-12-04T17:54:11Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-04T17:55:17.883Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "d92b890ccf1e6cf390b4cb96a985038365e4f189",
@@ -97,8 +173,8 @@
     }
   },
   "counters": {
-    "batchSeq": 227,
-    "ciRuns": 234,
+    "batchSeq": 229,
+    "ciRuns": 236,
     "landedPrs": 404,
     "landedBatches": 141,
     "redBatches": 46,
@@ -106,33 +182,6 @@
     "culprits": 10
   },
   "history": [
-    {
-      "at": "2026-12-02T19:34:56.501Z",
-      "type": "checks-green",
-      "batchId": "b177",
-      "prs": [
-        21463
-      ],
-      "sha": "5762b2cb8ef9357efcbc3f4a32863613f5670c36",
-      "detail": "green after re-running Gate / CI, Coverage (flaky)",
-      "afterRerun": true,
-      "rerunChecks": [
-        "Gate / CI",
-        "Coverage"
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46953421586"
-    },
-    {
-      "at": "2026-12-02T19:35:12.123Z",
-      "type": "land-blessed",
-      "batchId": "b177",
-      "prs": [
-        21463
-      ],
-      "sha": "5762b2cb8ef9357efcbc3f4a32863613f5670c36",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46953421586"
-    },
     {
       "at": "2026-12-02T19:35:15.234Z",
       "type": "landed",
@@ -3224,8 +3273,160 @@
       ],
       "sha": "d92b890ccf1e6cf390b4cb96a985038365e4f189",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47387893070"
+    },
+    {
+      "at": "2026-12-04T17:55:24.653Z",
+      "type": "batch-started",
+      "batchId": "b228",
+      "prs": [
+        21626,
+        18575,
+        22094,
+        19639,
+        20517,
+        20857,
+        20888,
+        20977,
+        20979
+      ],
+      "sha": "1ad2d43e973d120f819528d64da73c627ee3e6cb",
+      "detail": "9 PR(s) on d92b890ccf1e; window 9",
+      "labeledAt": {
+        "18575": "2026-12-04T17:53:05Z",
+        "19639": "2026-12-04T17:53:16Z",
+        "20517": "2026-12-04T17:53:28Z",
+        "20857": "2026-12-04T17:53:37Z",
+        "20888": "2026-12-04T17:53:50Z",
+        "20977": "2026-12-04T17:54:00Z",
+        "20979": "2026-12-04T17:54:11Z",
+        "21626": "2026-12-04T17:52:56Z",
+        "22094": "2026-12-04T17:53:07Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47391987538"
+    },
+    {
+      "at": "2026-12-04T17:55:31.096Z",
+      "type": "batch-started",
+      "batchId": "b229",
+      "prs": [
+        20985,
+        20990,
+        21051
+      ],
+      "sha": "7b9c1a39da1b41f1d4958a3af720378906394e57",
+      "detail": "3 PR(s) on 1ad2d43e973d; window 9; stacked on b228, compared with d92b890ccf1e",
+      "labeledAt": {
+        "20985": "2026-12-04T17:54:21Z",
+        "20990": "2026-12-04T17:54:33Z",
+        "21051": "2026-12-04T17:54:42Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47391987538"
     }
   ],
-  "updatedAt": "2026-12-04T17:32:43.974Z",
-  "batchWindow": 9
+  "updatedAt": "2026-12-04T17:55:33.190Z",
+  "batchWindow": 9,
+  "stack": [
+    {
+      "batchId": "b229",
+      "candidateRef": "omni-queue/release-v3.8.55/b229-7b9c1a39da1b",
+      "candidateSha": "7b9c1a39da1b41f1d4958a3af720378906394e57",
+      "baseSha": "1ad2d43e973d120f819528d64da73c627ee3e6cb",
+      "compareSha": "d92b890ccf1e6cf390b4cb96a985038365e4f189",
+      "treeSha": "336d8e2e4f8b86d8e6ce36a8f3a364a415e15bee",
+      "prs": [
+        {
+          "n": 20985,
+          "head": "df083086f71e10333d192308f8f59223d2d72686",
+          "title": "fix(auth): let a key-group allow on a provider node's public prefix admit its node-id resolution",
+          "author": "costajohnt",
+          "labeledAt": "2026-12-04T17:54:21Z"
+        },
+        {
+          "n": 20990,
+          "head": "6c645d439e942fe5f26cc934bd4f5c6c6880ee51",
+          "title": "fix(api): allow POST /api/keys/groups through http-method-guard (#20971)",
+          "author": "zerafachris",
+          "labeledAt": "2026-12-04T17:54:33Z"
+        },
+        {
+          "n": 21051,
+          "head": "aeba2b797f2f1ff01c3ca4b766d1d5605fe5f319",
+          "title": "fix(resilience): return a request-larger-than-limit 413 at once",
+          "author": "AyhamJo7",
+          "labeledAt": "2026-12-04T17:54:42Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 21626,
+          "head": "445dac85f2a4cda8aae6177991229e846297628e",
+          "title": "feat(providers): add HCNSec embeddings and TTS models",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-04T17:52:56Z"
+        },
+        {
+          "n": 18575,
+          "head": "56b53709d86f9c7db277dce2068f3f15cbdb02a7",
+          "title": "fix(translator): forward-port malformed tool argument classification",
+          "author": "ahmedgo17390",
+          "labeledAt": "2026-12-04T17:53:05Z"
+        },
+        {
+          "n": 22094,
+          "head": "316c9be05515e6c1ce0c4c0473f2d851f5d51cfe",
+          "title": "refactor(api): share one flag and auth gate across the Radar read routes",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-04T17:53:07Z"
+        },
+        {
+          "n": 19639,
+          "head": "8593bcdd24788ddc19c698a99b612f85d9579981",
+          "title": "fix(providers): probe the saved base URL when validating Google PSE",
+          "author": "Specstreamai",
+          "labeledAt": "2026-12-04T17:53:16Z"
+        },
+        {
+          "n": 20517,
+          "head": "f7b75420ae511db1d30521d95e432a7b919186c0",
+          "title": "fix(sse): size last-resort compaction to the live input cap",
+          "author": "RaviTharuma",
+          "labeledAt": "2026-12-04T17:53:28Z"
+        },
+        {
+          "n": 20857,
+          "head": "6b665e5e8b4b8d158bed932f215307d28138996b",
+          "title": "fix(providers): classify gemini-4-neon/hydrogen in Gemini quota family (#20832)",
+          "author": "zerafachris",
+          "labeledAt": "2026-12-04T17:53:37Z"
+        },
+        {
+          "n": 20888,
+          "head": "9d482edb3419b00d94a395af8ff3ef0797ef20cb",
+          "title": "fix(resilience): release the account semaphore gate when quota recovers",
+          "author": "xiaoyaner0201",
+          "labeledAt": "2026-12-04T17:53:50Z"
+        },
+        {
+          "n": 20977,
+          "head": "609061cc213bf3b6dfdcfd86647f30b062862750",
+          "title": "fix(catalog): apply the model exposure list to Codex native and OpenRouter live rows",
+          "author": "costajohnt",
+          "labeledAt": "2026-12-04T17:54:00Z"
+        },
+        {
+          "n": 20979,
+          "head": "c183899f0e62efb8b85f23f28157536e3cd40dc3",
+          "title": "fix(translator): end mixed Gemini tool-result turns on a functionResponse",
+          "author": "StealthNinja1O1",
+          "labeledAt": "2026-12-04T17:54:11Z"
+        }
+      ],
+      "startedAt": "2026-12-04T17:55:27.264Z",
+      "status": "testing"
+    }
+  ]
 }
