@@ -1571,14 +1571,6 @@ export class BaseExecutor {
         reapplyStrippedFields(transformedBody, strippedFields);
         if (sanitizeAnthropicApiKeyIdentity) stripClaudeCodeSystemIdentity(transformedBody);
         stripInternalBodyFields(transformedBody);
-        // Derive the body-required beta only for Anthropic's own Messages API.
-        // Relay implementations can opt in through the existing client allowlist.
-        if (
-          (this.provider === "claude" || this.provider === "anthropic") &&
-          new URL(url).hostname === "api.anthropic.com"
-        ) {
-          maybeAppendInlineToolDefinitionBeta(headers, transformedBody);
-        }
         const azureTokenLimitAttempt = azureTokenLimit?.prepare(url, transformedBody);
 
         const shouldFingerprint =
@@ -1619,6 +1611,15 @@ export class BaseExecutor {
         const wireIsLiveJson =
           !shouldFingerprint && !(usesClaudeCodeProtocol || this.provider === "claude");
         let serializedBody = wireIsLiveJson ? transformedBody : parseSerializedBody(bodyString);
+        // The actual wire body and endpoint determine the required beta, not
+        // the provider label. Do this after merging operator-configured headers.
+        const messagesEndpoint = URL.parse(url);
+        if (
+          messagesEndpoint?.origin === "https://api.anthropic.com" &&
+          messagesEndpoint.pathname === "/v1/messages"
+        ) {
+          maybeAppendInlineToolDefinitionBeta(finalHeaders, serializedBody);
+        }
         // #4307 — Preserve the non-enumerable tool-name cloak/remap reverse map
         // (`_toolNameMap`, set on the live `transformedBody` by
         // remapToolNamesInRequest / cloakThirdPartyToolNames) that the JSON
