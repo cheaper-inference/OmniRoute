@@ -14,6 +14,14 @@ import { getCanonicalModelMetadata } from "@/lib/modelMetadataRegistry";
 import { getSourcedTokenLimit } from "@omniroute/open-sse/services/contextManager";
 import { buildAliasMaps, getComboTargetModelId } from "@/app/api/v1/models/catalogProviderMaps";
 import type { AliasMaps } from "@/app/api/v1/models/catalogProviderMaps";
+import {
+  hasRoutableComboConnection,
+  selectComboLimitPool,
+  type ComboCatalogTarget,
+  type ComboTargetCatalogMetadata,
+} from "@/app/api/v1/models/catalogHelpers";
+import { isNoAuthProviderBlocked, isNoAuthProviderKey } from "@/shared/utils/noAuthProviders";
+import { PROVIDER_ID_TO_ALIAS } from "@/shared/constants/models";
 
 /* ─── helpers ───────────────────────────────────────────────── */
 
@@ -44,6 +52,21 @@ export type ComboContextResolution = {
   resolvedWindows: Map<string, number>;
 };
 
+/**
+ * Seats that must not bound a combo's window, so `/api/combos` reports the
+ * same number as `/v1/models`: the catalog drops hidden members
+ * (`getVisibleComboTargets`) and skips seats with no route when it takes the
+ * minimum (`selectComboLimitPool`).
+ */
+export type ComboContextExclusions = {
+  /** True for a member the operator hid (same visibility snapshot as combo dispatch). */
+  isHidden?: (target: ComboCatalogTarget) => boolean;
+  /** Routable provider connections (DB rows + env API-key stubs); a seat whose provider has none is never routed to. */
+  connections?: ReadonlyArray<{ id?: string; provider?: string }>;
+  /** `blockedProviders` setting: a blocked no-auth provider has no route either. */
+  blockedProviders?: ReadonlyArray<string> | ReadonlySet<string>;
+};
+
 export function createComboContextResolution(
   buildMaps: () => AliasMaps = buildAliasMaps
 ): ComboContextResolution {
@@ -68,6 +91,12 @@ export function createComboContextResolution(
  * When `resolution` is given, its alias tables are reused and each resolved
  * model's window is remembered for the life of the object. Without it the
  * tables are built for the single call, exactly as before.
+ *
+ * When `exclusions` is given, hidden members are dropped outright and a seat
+ * with no route is kept out of the minimum, mirroring the catalog's two
+ * stages (`getVisibleComboTargets`, then `selectComboLimitPool`, which falls
+ * back to its whole input when no seat is routable). Without it every member
+ * counts, exactly as before.
  */
 export function computeComboContextLength(
   combo: {
@@ -76,7 +105,8 @@ export function computeComboContextLength(
     name?: string;
   },
   allCombos: Array<{ models?: unknown[]; name?: string }>,
-  resolution?: ComboContextResolution
+  resolution?: ComboContextResolution,
+  exclusions?: ComboContextExclusions
 ): number | undefined {
   // 1. Explicit context_length wins (user can override with a manual value).
   if (isPositiveFiniteNumber(combo.context_length)) {
@@ -91,13 +121,21 @@ export function computeComboContextLength(
 
   if (!Array.isArray(targets) || targets.length === 0) return undefined;
 
-  // 3. Per-target context resolution from canonical metadata, matching the
-  //    catalog's `getComboTargetCatalogMetadata`.
-  const contextValues: number[] = [];
+  // 3. Per-target catalog metadata from canonical model metadata, matching the
+  //    catalog's `getComboTargetCatalogMetadata`: the window (when known) and
+  //    the `routable` flag `selectComboLimitPool` filters on.
+  const metadata: ComboTargetCatalogMetadata[] = [];
   const aliasMaps = resolution ? resolution.getAliasMaps() : buildAliasMaps();
+  // Routability is only checked when connections are supplied; a hidden-only
+  // exclusion must not turn every other seat into "no connection".
+  const connections = exclusions?.connections;
+  const blockedProviders = exclusions?.blockedProviders;
 
   for (const target of targets) {
-    // 3a. Strip the provider/alias prefix off `modelStr` BEFORE the canonical
+    // 3a. A hidden member never counts (catalog: getVisibleComboTargets).
+    if (exclusions?.isHidden?.(target as ComboCatalogTarget) === true) continue;
+
+    // 3b. Strip the provider/alias prefix off `modelStr` BEFORE the canonical
     //     lookup. resolveNestedComboTargets() returns modelStr in "provider/model"
     //     form (e.g. "glm/glm-5.2"), but getCanonicalModelMetadata()'s alias
     //     lookup is keyed by the BARE registry id — passing the qualified string
@@ -109,7 +147,7 @@ export function computeComboContextLength(
     const resolvedTarget = getComboTargetModelId(aliasMaps, target);
     if (!resolvedTarget) continue;
 
-    // 3b. Source check — only count models that exist in at least one
+    // 3c. Source check — only count models that exist in at least one
     //     known data source (provider registry, static spec, synced capability).
     //     This matches the catalog's filter that excludes unregistered models
     //     from combo calculations.
@@ -128,20 +166,46 @@ export function computeComboContextLength(
     const modelId = canonicalMeta.model || resolvedTarget.modelId;
 
     const cacheKey = `${providerId}\0${modelId}`;
-    const cached = resolution?.resolvedWindows.get(cacheKey);
-    if (cached !== undefined) {
-      contextValues.push(cached);
-      continue;
-    }
-
-    const targetCtx = getSourcedTokenLimit(providerId, modelId, canonicalMeta.limits.contextWindow);
+    const targetCtx =
+      resolution?.resolvedWindows.get(cacheKey) ??
+      getSourcedTokenLimit(providerId, modelId, canonicalMeta.limits.contextWindow);
 
     if (isPositiveFiniteNumber(targetCtx)) {
       resolution?.resolvedWindows.set(cacheKey, targetCtx);
-      contextValues.push(targetCtx);
     }
+
+    // 3d. Routability, mirroring the catalog's `routable` flag: a no-auth
+    //     provider has no DB row and is routable unless `blockedProviders`
+    //     disables it; every other provider needs one of its own active
+    //     connections (matched by id or alias) to be reachable.
+    let routable = true;
+    if (connections !== undefined) {
+      const providerAlias = aliasMaps.providerIdToAlias[providerId] || PROVIDER_ID_TO_ALIAS[providerId];
+      const providerKeys = new Set(
+        [providerId, providerAlias, resolvedTarget.providerId].filter((key): key is string =>
+          Boolean(key)
+        )
+      );
+      const providerConnections = connections.filter(
+        (connection) =>
+          providerKeys.has(connection.provider ?? "") ||
+          providerKeys.has(
+            aliasMaps.providerIdToAlias[connection.provider ?? ""] ?? connection.provider ?? ""
+          )
+      );
+      routable = isNoAuthProviderKey(providerId, providerAlias, resolvedTarget.providerId)
+        ? !isNoAuthProviderBlocked(blockedProviders, providerId, providerAlias, resolvedTarget.providerId)
+        : hasRoutableComboConnection(target as ComboCatalogTarget, providerConnections);
+    }
+
+    metadata.push({
+      ...(isPositiveFiniteNumber(targetCtx) ? { contextLength: targetCtx } : {}),
+      capabilities: {},
+      routable,
+    });
   }
 
-  // 4. Minimum of all known context values (matching minKnownNumber semantics).
-  return minKnownNumber(contextValues);
+  // 4. Minimum over the seats allowed to bound the window (#4627: skip
+  //    unroutable seats; when none is routable the pool is every seat).
+  return minKnownNumber(selectComboLimitPool(metadata).map((entry) => entry.contextLength));
 }
