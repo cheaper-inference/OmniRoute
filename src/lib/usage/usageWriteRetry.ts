@@ -119,7 +119,11 @@ export function attemptWrite(entry: UsageEntry, options: UsageWriteOptions = {})
   // (which would pull the executors/translator graph into the type-check surface).
   // Only emit when a row was actually inserted — not on dedup no-ops.
   if (inserted) {
-    emitUsageRecorded(entry.provider, entry.connectionId);
+    emitUsageRecorded(
+      entry.provider,
+      entry.connectionId,
+      prepared.tokensInput + prepared.tokensOutput
+    );
     recordPersistedUsageMetrics(entry, prepared.serviceTier);
   }
 }
