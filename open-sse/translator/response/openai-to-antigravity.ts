@@ -40,9 +40,10 @@ export function openaiToAntigravityResponse(chunk, state) {
 
   const parts = [];
 
-  // Thinking/reasoning → thought part
-  if (delta.reasoning_content) {
-    parts.push({ thought: true, text: delta.reasoning_content });
+  // Thinking/reasoning → thought part. OpenRouter and Groq name the field `reasoning`.
+  const reasoningText = delta.reasoning_content || delta.reasoning;
+  if (reasoningText) {
+    parts.push({ thought: true, text: reasoningText });
   }
 
   // Text content
