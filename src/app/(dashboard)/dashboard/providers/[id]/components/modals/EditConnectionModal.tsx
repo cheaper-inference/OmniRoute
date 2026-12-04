@@ -1095,15 +1095,16 @@ export default function EditConnectionModal({
             placeholder="0"
             hint={t("adaptiveConnectionConcurrencyHint")}
           />
-          <Input
+          <NumberInput
             label={t("newSessionMaxConcurrentLabel")}
             aria-label={t("newSessionMaxConcurrentLabel")}
-            type="number"
             min={0}
             max={10000}
             step={1}
-            value={formData.newSessionMaxConcurrent}
-            onChange={(e) => setFormData({ ...formData, newSessionMaxConcurrent: e.target.value })}
+            value={textToNumber(formData.newSessionMaxConcurrent)}
+            onValueChange={(value) =>
+              setFormData({ ...formData, newSessionMaxConcurrent: numberToText(value) })
+            }
             placeholder="0"
           />
         </div>
