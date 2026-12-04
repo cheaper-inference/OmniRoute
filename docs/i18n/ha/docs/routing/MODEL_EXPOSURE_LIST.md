@@ -48,3 +48,16 @@ Kamar lissafin da ke sama, kawai yana canza talla:
 - Har ila yau `provider/model` id bayyananne yana aikawa, kuma `GET /v1/models/{id}` yana warware shi;
 - katalogin dashboard (`GET /api/models/catalog`, wanda masu zaɓen ƙirar ke amfani da shi) ba a ƙunshe ba;
 - ba a misaltuwa cikin wuraren tafkunan ƴan takarar `auto/*`, don haka ƙungiyoyin `auto/*` suna kiyaye cikakken tafkinsu.
+
+## Lean catalog (`leanCatalog`)
+
+Zaɓuɓɓuka na uku na boolean, `false` ta tsohuwa, don abokan ciniki waɗanda suka shaƙe kan dogon jerin `/v1/models` cike da bambance-bambancen roba (#9418, #13562). Sauya ɗaya ya shafi, ga jerin jama'a kawai:
+
+- `hideAutoCombos` — ba a tallata abubuwan haɗin `auto/*` da aka gina a ciki;
+- `hideNoThinkVariants` — ba a tallata `no-think/*` ;
+- babu bambance-bambancen ƙoƙari-suffix (`-low` / `-medium` / `-high`), tasiri iri ɗaya kamar `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- Canonical prefixes kawai — kowane samfuri an jera su sau ɗaya a ƙarƙashin ainihin mai ba da id ɗin sa maimakon sau biyu (alias + canonical). Tambayar `?prefix=alias|canonical|dual` bayyananne har yanzu tana nasara.
+
+Naku combos zauna a cikin jerin. Juya shi a ciki** Saitunan → Rarraba → Model API jeri** , ko da `PATCH /api/settings {"leanCatalog": true}`.
+
+Kamar sauran jerin abubuwan da ke wannan shafin yana canza tallace-tallace kawai: kowane ɓoye id har yanzu yana kan hanya idan an aika shi a sarari, kuma kundin dashboard (`GET /api/models/catalog`) ba a taƙaita shi ba.

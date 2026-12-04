@@ -12,8 +12,8 @@ Az alapértelmezett szolgáltatók közötti házirend legfeljebb három szolgá
 
 ## Ahol ez vonatkozik
 
-- **Kombók** a kombó saját stratégiája és beállításai szerint átléphetnek a célpontjaik között.
-- **Egy csupasz modellazonosító** (nincs `provider/` előtag), amelyet több aktív szolgáltató is kiszolgál, anélkül, hogy ennek a pontos névnek a kombinációja lenne, először a szolgáltató következtetéseihez kell elküldeni. Ha ez a kísérlet olyan módon meghiúsul, hogy a házirend sikertelen, akkor ugyanaz a kérés elküldésre kerül a következő aktív szolgáltatónak, amely kiszolgálja az azonosítót. A válasz tartalmazza `x-omniroute-fallback-attempts` a válaszoló előtt próbált szolgáltatók számával.
+- **Kombók** a kombó saját stratégiája és beállításai szerint átlépnek a célpontjaik között.
+- **Egy csupasz modellazonosító** (nincs `provider/` előtag), amelyet több aktív szolgáltató is kiszolgál, ennek a pontos névnek a kombinációja nélkül, először elküldésre kerül a szolgáltatói következtetésválasztóknak. Ha ez a kísérlet olyan módon meghiúsul, hogy a házirend sikertelen, akkor ugyanaz a kérés elküldésre kerül a következő aktív szolgáltatónak, amely kiszolgálja az azonosítót. A válasz `x-omniroute-fallback-attempts` tartalmazza a válaszoló előtt próbálkozott szolgáltatók számával.
   - Minden helyettes pontosan úgy van feljogosítva, mintha a következtetés választotta volna ki. A API kulcs által blokkolt vagy nem elismert célpont felfelé irányuló hívás nélkül kimarad, és az ügyfél a valódi upstream hibát kapja, nem pedig egy olyan cél elutasítását, amelyet soha nem nevezett meg.
   - Csak a sikertelen válasz lép tovább: az első streamelt bájt után semmi sem sikerül.
   - A vészhelyzeti tartalék modellcsere csak akkor érvényes, ha a kért modell minden szolgáltatója meghiúsult.
@@ -21,3 +21,5 @@ Az alapértelmezett szolgáltatók közötti házirend legfeljebb három szolgá
   - Az előtaggal ellátott azonosító (`provider/model`) soha nem kerül átirányításra másik szolgáltatóhoz.
 
 Az áramkör állapotai a következők: `closed`, `open` és `half_open`. A lehűlés ütemez egy korlátozott szondát; a sikeres szonda lezárja az áramkört, a sikertelen szonda pedig újra kinyitja.
+
+A szolgáltató feladatátvétele az átjárón belül fut. Lásd: [Mikor maga OmniRoute nem érhető el](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) az ügyfél viselkedéséhez az átjáró kimaradása során.

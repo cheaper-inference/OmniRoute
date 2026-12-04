@@ -47,16 +47,16 @@ biasanya perlu ditargetkan ulang sebelum digabungkan.
 Ketika rilis sedang direkonsiliasi, masalah penanda berlabel `release-freeze` dibuka. Itu** tidak menghentikan pembangunan** :
 
 - `release/vX.Y.Z` yang dibekukan adalah milik kapten pelepas kapal itu.
-- `release/vX+1` siklus berikutnya dipotong dari ujung yang beku sehingga kontributor terus melakukan pekerjaan pendaratan.
+- `release/vX+1` siklus berikutnya dipotong dari ujung yang beku sehingga kontributor tetap melakukan pekerjaan pendaratan.
 - Buka PRs yang masih menargetkan cabang yang dibekukan** ditargetkan ulang** ke cabang `release/v*` aktif (tertinggi).
 
 Periksa apakah ada pembekuan terbuka sebelum mengasumsikan cabang yang Anda inginkan dapat digabungkan:
 
 ```bash
-gh issue list --repo diegosouzapw/OmniRoute --label release-freeze --state open
+gh issue list --repo cheaper-inference/OmniRoute --label release-freeze --state open
 ```
 
-Mekanisme penggabungan (pemilik `queue` label → Mergify) didokumentasikan dalam [MERGE_TRAIN.md](./MERGE_TRAIN.md).
+Mekanisme penggabungan (pemilik label `queue` → Mergify) didokumentasikan dalam [MERGE_TRAIN.md](./MERGE_TRAIN.md).
 
 > **19-11-2026: antrean penggabungan Mergify dihentikan** (keputusan pemilik). `.mergify.yml` tidak lagi mendefinisikan antrian dan menolak perintah Mergify yang menggabungkan atau menulis ulang permintaan tarik. Rilis PRs digabungkan secara manual di bawah aturan repositori "Memerlukan gerbang hijau pada rilis aktif" (`Gate / CI` + `Gate / Quality`) hingga omni-queue berjalan dalam mode langsung, dan melalui omni-queue setelah itu ( [OMNI_QUEUE.md](./OMNI_QUEUE.md) ). Label `queue` tidak lagi menggabungkan apa pun.
 

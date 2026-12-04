@@ -48,3 +48,16 @@ Dị ka ndepụta ndị dị n'elu, ọ na-agbanwe naanị mgbasa ozi:
 - `provider/model` id doro anya ka na-ezipụ, ma `GET /v1/models/{id}` ka na-edozi ya;
 - katalọgụ dashboard (`GET /api/models/catalog`, nke ndị na-ahọrọ ihe nlereanya na-eji) adịghị warara;
 - anaghị egosipụta ya n'ime ọdọ mmiri ndị chọrọ `auto/*`, yabụ `auto/*` combos na-edobe ọdọ mmiri ha zuru oke.
+
+## Katalọgụ siri ike (`leanCatalog`)
+
+Nhọrọ nke atọ nke boolean, `false` na ndabara, maka ndị ahịa na-akpagbu na ndepụta `/v1/models` dị ogologo juputara na ụdị sịntetik (#9418, #13562). Otu mgbanwe na-emetụta, naanị na ndepụta ọha:
+
+- `hideAutoCombos` — a naghị akpọsa combos ndị arụnyere n'ime `auto/*` ;
+- `hideNoThinkVariants` — a naghị akpọsa `no-think/*` ;
+- ọ dịghị mgbalị-suffix variants (`-low` / `-medium` / `-high`), otu mmetụta dị ka `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- prefixes canonical naanị — ụdị ọ bụla ka edepụtara otu ugboro n'okpuru ezigbo onye na-eweta ya kama ugboro abụọ (utu aha + canonical). Ajụjụ `?prefix=alias|canonical|dual` doro anya ka na-emeri.
+
+Ngwakọta nke gị na-anọ na ndepụta. Gbanwee ya n'ime ya** Ntọala → ụzọ → Model API ndepụta** , ma ọ bụ ya na `PATCH /api/settings {"leanCatalog": true}`.
+
+Dị ka ndepụta ndị ọzọ na ibe a ọ na-agbanwe naanị mgbasa ozi: id ọ bụla zoro ezo ka na-aga mgbe ezigara ya nke ọma, na katalọgụ dashboard (`GET /api/models/catalog`) adịghị ebelata.

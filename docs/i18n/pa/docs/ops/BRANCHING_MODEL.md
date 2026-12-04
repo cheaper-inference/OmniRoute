@@ -49,10 +49,10 @@ flowchart LR
 - ਅਗਲੇ ਚੱਕਰ ਦਾ `release/vX+1` ਜੰਮੇ ਹੋਏ ਟਿਪ ਤੋਂ ਕੱਟਿਆ ਜਾਂਦਾ ਹੈ ਤਾਂ ਜੋ ਯੋਗਦਾਨ ਪਾਉਣ ਵਾਲੇ ਲੈਂਡਿੰਗ ਕੰਮ ਕਰਦੇ ਰਹਿਣ।
 - ਓਪਨ PRs ਜੋ ਅਜੇ ਵੀ ਜੰਮੇ ਹੋਏ ਸ਼ਾਖਾ ਨੂੰ ਨਿਸ਼ਾਨਾ ਬਣਾਉਣਾ ਚਾਹੀਦਾ ਹੈ** ਮੁੜ ਨਿਸ਼ਾਨਾ ਬਣਾਇਆ** ਸਰਗਰਮ (ਉੱਚਤਮ) `release/v*` ਸ਼ਾਖਾ ਨੂੰ.
 
-ਇਹ ਮੰਨਣ ਤੋਂ ਪਹਿਲਾਂ ਕਿ ਤੁਸੀਂ ਜੋ ਬ੍ਰਾਂਚ ਚਾਹੁੰਦੇ ਹੋ ਉਹ ਮਿਲਾਨਯੋਗ ਹੈ, ਓਪਨ ਫ੍ਰੀਜ਼ ਦੀ ਜਾਂਚ ਕਰੋ:
+ਇਹ ਮੰਨਣ ਤੋਂ ਪਹਿਲਾਂ ਕਿ ਤੁਸੀਂ ਜੋ ਬ੍ਰਾਂਚ ਚਾਹੁੰਦੇ ਹੋ ਉਹ ਮਿਲਾਨਯੋਗ ਹੈ, ਇੱਕ ਖੁੱਲੇ ਫ੍ਰੀਜ਼ ਦੀ ਜਾਂਚ ਕਰੋ:
 
 ```bash
-gh issue list --repo diegosouzapw/OmniRoute --label release-freeze --state open
+gh issue list --repo cheaper-inference/OmniRoute --label release-freeze --state open
 ```
 
 ਮਰਜ ਮਕੈਨਿਕਸ (ਮਾਲਕ `queue` ਲੇਬਲ → Mergify) [MERGE_TRAIN.md](./MERGE_TRAIN.md) ਵਿੱਚ ਦਸਤਾਵੇਜ਼ੀ ਹਨ।

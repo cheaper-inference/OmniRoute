@@ -4,9 +4,9 @@
 
 ---
 
-> **Versio:** v3.8.44** Viimeksi päivitetty:** 28.10.2026** Yleisö:** Insinöörit, jotka lisäävät, ylläpitävät tai korjaavat sulautettuja palveluita (9Router, CLIProxyAPI, Mux, Bifrost, open-wa, LLMLingua, sing-box).
+> **Versio:** v3.8.44** Yleisö:** Insinöörit, jotka lisäävät, ylläpitävät tai korjaavat sulautettuja palveluita (9Router, CLIProxyAPI, Mux, Bifrost, open-wa, LLMLingua, sing-box).
 
-Sulautetut palvelut ovat paikallisesti asennettuja prosessin sivuvaunutyökaluja, jotka OmniRoute asentaa, valvoo ja paljastaa ensiluokkaisina reitityskohteina. Toisin kuin ulkoiset palveluntarjoajat (joihin päästään Internetin kautta API -näppäimien kautta), sulautetut palvelut toimivat samassa koneessa kuin OmniRoute ja kommunikoivat silmukan kautta.
+Sulautetut palvelut ovat paikallisesti asennettuja prosessin sivuvaunutyökaluja, jotka OmniRoute asentaa, valvoo ja paljastaa ensiluokkaisina reitityskohteina. Toisin kuin ulkoiset palveluntarjoajat (joihin päästään Internetin kautta API -näppäimillä), sulautetut palvelut toimivat samassa koneessa kuin OmniRoute ja kommunikoivat silmukan kautta.
 
 ---
 
@@ -45,18 +45,18 @@ Kaikki kahdeksan noudattavat samaa valvontamallia:
 - OmniRoute asentaa ne `DATA_DIR/services/{name}/` n alle (eristettynä OmniRoute:n omasta `package.json`)
 - OmniRoute synnyttää ja valvoo niitä lapsiprosesseina
 - OmniRoute ruiskuttaa lyhytaikaisen API -avaimen lapsen ympäristöön ja pyörittää sitä ilman seisokkeja (tarvittaessa)
-- Kaikki hallintareitit (`/api/services/*`) ovat**LOCAL_ONLY** — käytettävissä vain silmukan kautta (kova sääntö 17)
+- Kaikki hallintareitit (`/api/services/*`) ovat**LOCAL_ONLY** — käytettävissä vain silmukan kautta (kova sääntö #17)
 
 ### Keskeiset päätökset (suunnittelusuunnitelmasta)
 
 | Päätös                                       | Arvo                                                                                   |
 | -------------------------------------------- | -------------------------------------------------------------------------------------- |
 | Pääsy kojelautaan 9Routerin alkuperäiseen UI | Käänteinen välityspalvelin osoitteessa `/dashboard/providers/services/9router/embed/*` |
-| Asennusmekanismi                             | `npm install {package}` `execFile` kautta (ei shellin interpolointia)                  |
+| Asennusmekanismi                             | `npm install {package}` `execFile` kautta (ei kuoriinterpolointia)                     |
 | Kulutustila                                  | Palveluntarjoaja on rekisteröity reititysmoottoriin nimellä `9router/{sub}/{model}`    |
 | API avainten hallinta                        | OmniRoute luo, salaa lepotilassa (AES-256-GCM) ja ruiskuttaa env:n kautta              |
 | Kojelaudan sijainti                          | `/dashboard/providers/services` (kolme välilehteä)                                     |
-| Automaattinen käynnistys                     | Vaihda palvelukohtaisesti, oletus OFF                                                  |
+| Automaattinen käynnistys                     | Vaihda palvelukohtaisesti, oletusarvoinen OFF                                          |
 
 ---
 

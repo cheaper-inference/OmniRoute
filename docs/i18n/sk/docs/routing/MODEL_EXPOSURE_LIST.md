@@ -48,3 +48,16 @@ Rovnako ako vyššie uvedené zoznamy, mení iba reklamu:
 - stále sa odosiela explicitné id `provider/model` a `GET /v1/models/{id}` ho stále rieši;
 - katalóg prístrojovej dosky (`GET /api/models/catalog`, používaný výbercami modelov) nie je zúžený;
 - nezrkadlí sa to do skupín kandidátov `auto/*`, takže kombá `auto/*` si ponechajú celú skupinu.
+
+## Štíhly katalóg (`leanCatalog`)
+
+Tretia logická hodnota prihlásenia, štandardne `false`, pre klientov, ktorí sa dusia dlhým zoznamom `/v1/models` plným syntetických variantov (#9418, #13562). Jeden prepínač platí len pre verejný záznam:
+
+- `hideAutoCombos` — vstavané kombá `auto/*` nie sú inzerované;
+- `hideNoThinkVariants` — zrkadlá `no-think/*` nie sú inzerované;
+- žiadne varianty prípony úsilia (`-low` / `-medium` / `-high`), rovnaký účinok ako `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- iba kanonické predpony — každý model je uvedený raz pod svojím skutočným ID poskytovateľa namiesto dvakrát (alias + canonical). Explicitný dopyt `?prefix=alias|canonical|dual` stále vyhráva.
+
+Vaše vlastné kombá zostávajú v zozname. Zapnite to** Nastavenia → Smerovanie → Modely API výpis** , alebo s `PATCH /api/settings {"leanCatalog": true}`.
+
+Rovnako ako ostatné zoznamy na tejto stránke mení iba inzerciu: každé skryté id stále smeruje, keď je explicitne odoslané, a katalóg dashboardu (`GET /api/models/catalog`) nie je zúžený.

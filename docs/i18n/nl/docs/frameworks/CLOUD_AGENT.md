@@ -388,7 +388,7 @@ Er bestaan momenteel geen Cloud-Agent-specifieke omgevingsvariabelen — elk geh
 ## Zie ook
 
 - [A2A-SERVER.md](./A2A-SERVER.md)
-- [API_REFERENCE.md](../reference/API_REFERENCE.md)
+- [API_REFERENCE](../reference/API_REFERENCE.md)
 - [SKILLS.md](./SKILLS.md)
 - [MEMORY.md](./MEMORY.md)
 - Bron: `src/lib/cloudAgent/`

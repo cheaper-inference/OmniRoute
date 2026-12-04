@@ -18,78 +18,45 @@
 
 ---
 
-## Parte 1 — Veredicto e Classificação de Maturidade
+## Parte 1 Veredicto — e classificação de maturidade
 
-**Classificação global: A− / "Avançado". Entre os ~5–10% melhores projetos.** O sistema implementa de forma independente
-vários padrões que a indústria designa explicitamente — o que constitui o sinal mais forte
-de alinhamento (não copiámos uma lista de verificação; convergimos para as práticas corretas).
+**Nota geral: A − / “Avançado”. Principais ~ 5–10% dos projetos.** O sistema implementa de forma independente vários padrões que a indústria nomeia explicitamente como — que é o sinal de alinhamento mais forte (não copiámos uma lista de verificação; convergimos para as práticas corretas).
 
-| Quadro de referência                    | A nossa posição                                                                                                                                                                                                                                                               | Classificação              |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| **OWASP DSOMM** (5 níveis, 5 dimensões) | Nível 3 sólido, a chegar ao 4 em _Intensidade dos Testes_ e _Profundidade Estática_. A maioria das organizações encontra-se nos níveis 1–2.                                                                                                                                   | **L3→L4**                  |
-| **OpenSSF Scorecard** (18 verificações) | Passamos CI-Tests, Code-Review, Dependency-Update-Tool, Fuzzing, SAST, Signed-Releases (proveniência), Token-Permissions, Vulnerabilities e Dangerous-Workflow. **Lacunas:** Branch-Protection em `main` DESATIVADA; algumas actions não estão fixadas a versões específicas. | **~7–8/10**                |
-| **SLSA** (4 níveis)                     | `npm publish --provenance` + `id-token: write` + compilação alojada no GitHub = **L2**, a aproximar-se do L3. Falta um ambiente de compilação reforçado/hermético para L3+.                                                                                                   | **L2→L3**                  |
-| **SonarQube "Clean as You Code"**       | Filosofia idêntica: o ratchet impede a _regressão_ (o novo código não piora a métrica). **Divergência:** a Sonar recomenda **poucas** condições; temos ~46 portas (risco de fadiga).                                                                                          | **Alinhado, com ressalva** |
-| **Padrão Quality-Ratchet**              | Implementação de referência: ratchet + `dedicatedGate` + `tightenSlack` + `--require-tighten` + omissão controlada. Mais sofisticada do que a maioria dos exemplos públicos.                                                                                                  | **Exemplar**               |
-| **DORA 2024**                           | Muito forte no eixo da _estabilidade_. Risco: portas exigentes podem aumentar o _tempo de execução_ — mitigado pela separação das portas rápidas, mas com uma lacuna de cobertura (consulte a Parte 2).                                                                       | **Forte (estabilidade)**   |
-| **OWASP LLM Top 10 (2025)**             | Cobrimos o risco n.º 1 (injeção de prompts) com proteção em tempo de execução + promptfoo (avaliação) + garak (red team). Ferramentas padrão da indústria.                                                                                                                    | **Coberto**                |
-| **Testes de mutação**                   | Stryker executado todas as noites, com limiares de 70/50 e 8 módulos críticos. Consenso da indústria (60% para código existente / 80% para código novo, execução noturna) — **superamo-lo**. **Lacuna:** a pontuação ainda não funciona como ratchet.                         | **Quase concluído**        |
+| Quadro de referência                         | Onde estamos                                                                                                                                                                                                                                                                                    | Nível                      |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| **OWASP DSOMM** (5 níveis, 5 dimensões)      | Sólido Nível 3, atingindo 4 em _Intensidade de Teste_ e _Profundidade Estática_. A maioria das organizações fica-se pelo 1–2.                                                                                                                                                                   | **L3 → L4**                |
+| **Cartão de pontuação OpenSSF** (18 cheques) | Passámos em testes de CI, revisão de código, ferramenta de atualização de dependências, difusão, SAST, lançamentos assinados (proveniência), permissões de tokens, vulnerabilidades, fluxo de trabalho perigoso.** Lacunas:** Proteção de ramificação em `main` OFF; algumas ações não fixadas. | **~7–8/10**                |
+| **SLSA** (4 níveis)                          | `npm publish --provenance` + `id-token: write` + Compilação alojada no GitHub =** L2** , aproximando-se de L3. Construtor hardened/hermetic em falta para L3 +.                                                                                                                                 | **L2 → L3**                |
+| **SonarQube "Limpe enquanto codifica"**      | Filosofia idêntica: a catraca bloqueia a _não-regressão_ (o novo código não piora a métrica).** Divergência:** Sonar recomenda** menos** condições; temos portões ~ 46 (risco de fadiga).                                                                                                       | **Alinhado, com ressalva** |
+| **Padrão de roquete de qualidade**           | Implementação de referência: roquete + `dedicatedGate` + `tightenSlack` + `--require-tighten` + graceful-skip. Mais sofisticado do que a maioria dos exemplos públicos.                                                                                                                         | **Exemplar**               |
+| **DORA 2024**                                | Muito forte no eixo da _estabilidade_. Risco: portas pesadas podem custar _tempo de entrega_ — mitigado pela divisão de portas rápidas, mas com lacuna de cobertura (ver Parte 2).                                                                                                              | **Forte (estabilidade)**   |
+| **OWASP LLM Top 10 (2025)**                  | Cobrimos o risco #1 (injecção de prompt) com runtime guard + promptfoo (eval) + garak (red-team). Ferramentas standard da indústria.                                                                                                                                                            | **Abordado**               |
+| **Teste de mutação**                         | Stryker nocturno, limites 70/50, 8 módulos críticos. Consenso da indústria (60% existente / 80% novo, todas as noites) —** nós vencemos** .** Lacuna:** a pontuação ainda não é um torniquete.                                                                                                  | **Quase lá**               |
 
 ---
 
-## Parte 2 — Avaliação crítica (pontos fortes + fragilidades honestas)
+## Parte 2 Avaliação Crítica — (pontos fortes + pontos fracos honestos)
 
 ### Pontos fortes (o que está acima da média)
 
-1. **Motor de ratchet com múltiplas métricas.** O núcleo do sistema. 24 métricas em `quality-baseline.json`
-   - 4 baselines dedicadas, cada uma com direção (`up`/`down`), tolerância (`eps`), margem
-     (`tightenSlack`) e flag `dedicatedGate`. O que é corrigido **permanece** corrigido — é o
-     antídoto contra a entropia da base de código.
-2. **Defesa em profundidade para a cadeia de fornecimento.** SAST (CodeQL/Sonar) + segredos (gitleaks com
-   `useDefault`) + SCA (osv/npm-audit/Trivy/Dependabot) + licenças + lockfile + SBOM + proveniência
-   SLSA + Scorecard + reforço dos workflows (zizmor). Poucas bases de código têm uma stack tão completa.
-3. **Antídotos contra a Lei de Goodhart.** Usar a cobertura como objetivo é um antipadrão clássico
-   ("quando uma medida se torna um objetivo, deixa de ser uma boa medida"). Temos os
-   contrapesos: **testes de mutação** (medem se o teste deteta o erro, não apenas se
-   executa a linha), **`check-test-masking`** (impede o enfraquecimento de asserções para os testes passarem),
-   **limites mínimos de cobertura por módulo** (obrigam a testar código de risco ELEVADO, não apenas as partes fáceis) e
-   **`check-pr-evidence`** (Regra Rígida n.º 18).
-4. **Gates antialucinação/de consistência.** Uma categoria rara e valiosa: `check-known-symbols`,
-   `check-fetch-targets`, `check-openapi-routes`, `check-docs-symbols` garantem que a documentação, as especificações e
-   os despachos por strings apontam para símbolos existentes. Detetam a "degradação" que o lint/teste não deteta.
-5. **Ciclo de vida consultivo→bloqueante.** Os novos gates entram como consultivos (não bloqueiam merges enquanto
-   amadurecem) e tornam-se bloqueantes no final do ciclo. Reduz o atrito sem diminuir o nível de exigência.
-6. **Omissão controlada quando falta infraestrutura.** Os scanners (`--ratchet`) terminam com `exit 0` se o binário/rede
-   falhar — a ausência de infraestrutura nunca bloqueia um PR legítimo. Engenharia madura.
-7. **Cultura codificada.** Regras Rígidas + `trust-but-verify` + allowlist de exceções obsoletas + gate de evidências
-   transformam a disciplina em verificação automatizada.
+1. **Motor de roquete multimétrica.** O coração do sistema. 24 métricas em `quality-baseline.json`
+   - 4 linhas de base dedicadas, cada uma com direção (`up`/`down`), tolerância (`eps`), folga (`tightenSlack`) e flag `dedicatedGate`. Coisas que são reparadas** estadia** — fixo é o antídoto para a entropia da base de código.
+2. **Defesa profunda para a cadeia de abastecimento.** SAST (CodeQL/Sonar) segredos + (gitleaks com `useDefault`) + SCA (osv/npm-audit/Trivy/Dependabot) licenças + + lockfile + SBOM + SLSA proveniência + Scorecard + fortalecimento do fluxo de trabalho (zizmor). Poucas bases de código possuem esta pilha completa.
+3. **Antídotos contra a Lei de Goodhart.** A cobertura como meta é um antipadrão clássico (“quando a medida se torna a meta, deixa de ser uma boa medida”). Temos os contrapesos:** teste de mutação** (mede se o teste deteta o bug, e não se executa apenas a linha),**`check-test-masking`** (bloqueia as afirmações enfraquecidas para passar),** pavimentos de cobertura por módulo** (força o teste de código de ALTO risco, não apenas as partes fáceis) e**`check-pr-evidence`** (Regra rígida #18).
+4. **Portões anti-alucinação/consistência.** Uma categoria rara e valiosa: `check-known-symbols`, `check-fetch-targets`, `check-openapi-routes`, `check-docs-symbols` garantem que os documentos, especificações e despachos de cadeias apontam para símbolos vivos. Pega "apodrecer" que lint/test não pega.
+5. **Ciclo de vida de bloqueio → consultivo.** Novos portões entram como aviso (não bloqueiam as fusões durante o amadurecimento) e tornam-se bloqueadores no final do ciclo. Reduz o atrito sem perder o teto.
+6. **Salto gracioso quando falta infra.** Scanners (`--ratchet`) saem do `exit 0` se o binary/network falhar — falta infra nunca bloqueia um PR legítimo . Engenharia madura.
+7. **Cultura codificada.** Regras rígidas + `trust-but-verify` + stale-allowlist + evidencia-gate transformam a disciplina em verificação automatizada.
 
-### Fragilidades honestas (lacunas reais)
+### Pontos fracos honestos (lacunas reais)
 
-1. **🔴 A separação dos gates rápidos ainda deixa uma lacuna estrutural.** `quality.yml` (PR→`release/**`)
-   executa agora a verificação de tipos, testes determinísticos rápidos e uma compilação de produção consultiva para PRs de código,
-   mas ainda não executa toda a superfície de PRs de release de `ci.yml` (ratchets de cobertura,
-   artefacto de pacote, integração, E2E, SonarQube). A motivação (velocidade) é válida, mas o gate
-   deve estar onde o merge ocorre (shift-left). **Maior correção estrutural pendente.**
-2. **🟠 Risco de proliferação/fadiga de gates.** ~46 gates + 25 jobs é IMENSO. O próprio Sonar alerta:
-   demasiadas condições causam "fadiga de gates" e debates sobre prioridades, com o risco de um gate ser
-   ignorado. O DORA alerta que gates pesados aumentam o lead time. Mitigamos isto com níveis consultivos e
-   ratchets não absolutos, mas falta uma **revisão periódica do ROI de cada gate** (alguns microgates de
-   sincronização de documentação podem ser consolidados).
-3. **🟠 A pontuação de mutação ainda não é um ratchet.** O antídoto mais forte contra a manipulação da cobertura é
-   **consultivo**. É o item pendente de maior valor (e já está 90% concluído).
-4. **🟡 Avisos que deveriam bloquear (com o âmbito adequado).** `osv` (vulnCount) e `oasdiff` são
-   consultivos apesar das baselines congeladas. O estado consultivo de osv faz sentido (uma nova CVE numa dependência antiga bloquearia
-   um PR não relacionado) — mas existe um meio-termo (bloquear apenas CRITICAL+corrigível, como fizemos com
-   o Trivy). O estado consultivo de oasdiff significa que uma alteração incompatível do contrato pode passar.
-5. **🟡 A segurança em runtime é apenas noturna.** schemathesis/garak/promptfoo/chaos/k6 são executados à noite.
-   É a decisão correta (são lentos e precisam de um servidor ativo), mas um PR pode introduzir uma regressão na proteção
-   contra injeções que só é detetada na noite seguinte.
-6. **🟡 A proteção de branch em `main` está DESATIVADA.** `BRANCH_LOCK_TOKEN` protege os branches de _release_, mas
-   o próprio `main` não está protegido. Scorecard/DSOMM penalizam esta situação. É necessária uma ação do proprietário.
-7. **🟡 Configuração predefinida do CodeQL; semgrep não codificado.** A configuração predefinida funciona (0 alertas), mas um
-   `codeql.yml` incluído no repositório proporciona maior controlo; o semgrep é executado através de uma plataforma cloud externa, não
-   é versionado no repositório.
+1. **🔴 A divisão dos portões rápidos deixa ainda um buraco estrutural.** `quality.yml` (PR→ `release/**`) executa agora a verificação de tipo, testes determinísticos rápidos e uma construção de produção consultiva para o código PRs, mas ainda não executa a superfície PR de lançamento completa do `ci.yml` (roquetes de cobertura, artefacto de pacote, integração, E2E, SonarQube). A motivação (velocidade) é válida, mas o portão deve ser onde acontece a fusão (shift-left).** Maior correção estrutural pendente.**
+2. **Risco 🟠 Gate sprawl/fatigue.** ~ 46 portões + 25 empregos é A LOT. O próprio Sonar alerta: muitas condições provocam “fadiga do portão” e debates sobre prioridades, com o risco de um portão ser ignorado. DORA alerta que os portões pesados custam um prazo de entrega. Mitigamos com níveis de consultoria e torniquetes não absolutos, mas um** revisão periódica ROI por gate** está em falta (alguns micro-gates para sincronização de documentos são consolidáveis).
+3. **A pontuação de mutação 🟠 ainda não é um roquete.** O antídoto mais forte contra os jogos de cobertura é** consultivo** . É o item pendente de maior valor (e já está 90% construído).
+4. **Avisos 🟡 que devem bloquear (com o âmbito correto).** `osv` (vulnCount) e `oasdiff` são consultivos apesar das linhas de base congeladas. osv-advisory faz sentido (um novo CVE num dep antigo bloquearia um não relacionado PR) — mas há um meio-termo (bloquear apenas CRITICAL+ corrigível, como fizemos com Trivy). O aviso oasdiff significa que uma alteração que quebre o contrato pode ser aprovada.
+5. **A segurança 🟡 Runtime é apenas noturna.** schemathesis/garak/promptfoo/chaos/k6 executado à noite. Decisão correta (lenta, precisa de um servidor ativo), mas um PR pode introduzir uma regressão de proteção de injeção que só é detetada na noite seguinte.
+6. **🟡 proteção de ramificação em `main` é OFF.** `BRANCH_LOCK_TOKEN` bloqueia as ramificações _release_, mas o próprio `main` está desprotegido. Scorecard/DSOMM ding. Ação do proprietário necessária.
+7. **configuração padrão 🟡 CodeQL ; semgrep não codificado.** a configuração padrão funciona (0 alertas), mas um `codeql.yml` confirmado oferece mais controlo; O semgrep é executado através de uma plataforma de cloud externa, sem versão no repositório.
 
 ---
 

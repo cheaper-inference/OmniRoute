@@ -48,3 +48,16 @@ Yukarıdaki listeler gibi, yalnızca reklamı değiştirir:
 - açık bir `provider/model` kimliği yine de gönderilir ve `GET /v1/models/{id}` yine de bunu çözer;
 - gösterge tablosu kataloğu (model seçiciler tarafından kullanılan `GET /api/models/catalog`) daraltılmamış;
 - `auto/*` aday havuzlarına yansıtılmadığından `auto/*` kombinasyonları havuzlarının tamamını korur.
+
+## Yalın katalog (`leanCatalog`)
+
+Sentetik değişkenlerle (#9418, #13562) dolu uzun bir `/v1/models` listesinde boğulan istemciler için üçüncü bir katılım boole değeri, varsayılan olarak `false`. Yalnızca herkese açık listeleme için bir anahtar geçerlidir:
+
+- `hideAutoCombos` — yerleşik `auto/*` kombinasyonlarının reklamı yapılmaz;
+- `hideNoThinkVariants` — `no-think/*` aynalarının reklamı yapılmaz;
+- çaba son eki varyantları yok (`-low` / `-medium` / `-high`), `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS` ile aynı etki;
+- kanonik önekler yalnızca — her model, gerçek sağlayıcı kimliği altında iki kez değil ( + canonical takma adı) bir kez listelenir. Açık bir `?prefix=alias|canonical|dual` sorgusu hala kazanıyor.
+
+Kendi kombinasyonlarınız listede kalır. Aç/kapat** Ayarlar → Yönlendirme → Modeller API listesi** veya `PATCH /api/settings {"leanCatalog": true}` ile.
+
+Bu sayfadaki diğer listeler gibi yalnızca reklamı değiştirir: her gizli kimlik açıkça gönderildiğinde yine yönlendirilir ve kontrol paneli kataloğu (`GET /api/models/catalog`) daraltılmaz.

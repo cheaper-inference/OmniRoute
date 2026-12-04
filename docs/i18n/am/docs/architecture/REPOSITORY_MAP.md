@@ -4,9 +4,9 @@
 
 ---
 
-> **የት ነው የሚኖረው፡ እያንዳንዱ ክትትል የሚደረግበት ከፍተኛ ደረጃ ማውጫ እና ስርወ ፋይል፣ ባለ አንድ መስመር አላማ።** መጨረሻ የዘመነው፡ 2026-11-13 (OmniRoute v3.8.54)
+> **የት ነው የሚኖረው፡ እያንዳንዱ ክትትል የሚደረግበት ከፍተኛ ደረጃ ማውጫ እና ስርወ ፋይል፣ ባለ አንድ መስመር አላማ።**
 >
-> በኮድ ቤዝ ዙሪያ መንገድዎን ለማግኘት ይህንን ካርታ ይጠቀሙ፣ ከዚያ ወደ ተወሰኑ ሰነዶች አገናኞችን ይከተሉ። የፋይል ብዛት የሚለካው ከላይ ባለው ቀን በ `git ls-files` ነው። በእያንዳንዱ በሚለቀቁበት ጊዜ ይለወጣሉ፣ ስለዚህ እንደ ትልቅ ትዕዛዝ ይያዙዋቸው።
+> በኮድ ቤዝ ዙሪያ መንገድዎን ለማግኘት ይህንን ካርታ ይጠቀሙ፣ ከዚያ ወደ ተወሰኑ ሰነዶች አገናኞችን ይከተሉ። የፋይል ቆጠራዎች ከ `git ls-files` ይመጣሉ እና በእያንዳንዱ ልቀት ይቀየራሉ። እንደ ትልቅ ትዕዛዝ ያዙዋቸው።
 
 ## ከፍተኛ ደረጃ ያለው ዛፍ
 
@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-የአካባቢ፣ የመነጩ ወይም የግል ዱካዎች (ሁሉም የተደናቀፉ፣ ፈጽሞ ያልተፈጸሙ፣ ከዚህ በላይ ያልተገለጹ)፡
+የአካባቢ፣ የመነጩ ወይም የግል ዱካዎች (ሁሉም የተደናቀፉ፣ ፈጽሞ ያልፈጸሙት፣ ከዚህ በላይ ያልተገለጹ)፡
 
 ```
 node_modules/            # npm dependencies
@@ -219,11 +219,13 @@ src/
 | `app/api/tools/traffic-inspector/`                                  | የትራፊክ ኢንስፔክተር REST API — [TRAFFIC_INSPECTOR.md](../frameworks/TRAFFIC_INSPECTOR.md)                                                           |
 | `app/(dashboard)/dashboard/`                                        | በአንድ ዳሽቦርድ ክፍል አንድ አቃፊ (አቅራቢዎች፣ ጥንብሮች፣ ሎግዎች፣ አጠቃቀም፣ ወጪዎች፣ መሸጎጫ፣ መጭመቂያ፣ ማህደረ ትውስታ፣ የመጫወቻ ስፍራ፣ የፍለጋ መሳሪያዎች፣ ቅንብሮች፣ መሳሪያዎች፣…)                    |
 | `app/(dashboard)/home/`                                             | የመነሻ ማያ ገጽ እና መግብሮቹ                                                                                                                           |
-| `app/docs/`                                                         | የሰነዶች ተመልካች በ `source.config.ts` ውስጥ የተዘረዘሩትን የፉማዶክስ ክፍሎችን ያሳያል                                                                               |
-| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | የስር አቀማመጥ፣ ስርወ ግቤት (ማዞሪያዎች)፣ PWA መግለጫ፣ አለምአቀፍ CSS                                                                                             |
+| `app/docs/`                                                         | በ `source.config.ts` ውስጥ የተዘረዘሩትን የፉማዶክስ ክፍሎችን የሚያሳይ የሰነዶች ተመልካች                                                                              |
+| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | የስር አቀማመጥ፣ ስርወ ግቤት (ማዞሪያዎች)፣ PWA አንጸባራቂ፣ አለምአቀፍ CSS                                                                                           |
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | የስህተት ገደቦች እና ውድቀቶች                                                                                                                           |
 
 API መንገዶች `Route → CORS → Zod validation → optional auth → policy → handler` ይከተላሉ; [ARCHITECTURE.md](ARCHITECTURE.md) እና [API_REFERENCE ይመልከቱ .md](../reference/API_REFERENCE.md).
+
+የራዳር ስክሪኖች በነባሪነት ይታያሉ። የምግብ ማመሳሰል ከራዳር ወይም ከነጻ እርከኖች ስክሪን ፈቃድ በኋላ ይጀምራል። [የራዳር ማግበርን](../frameworks/RADAR.md#flag-radar_enabled-default-off) ይመልከቱ።
 
 ### `src/lib/` — አገልጋይ ቤተ-መጻሕፍት
 
@@ -253,7 +255,7 @@ API መንገዶች `Route → CORS → Zod validation → optional auth → pol
 | `cacheLayer.ts`, `idempotencyLayer.ts`, `semanticCache.ts`     | የምላሽ መሸጎጫ እና ስሜታዊነት                              |
 | `webhookDispatcher.ts`                                         | በHMAC የተፈረመ የድር መንጠቆ ማቅረቢያ                       |
 | `cloudflaredTunnel.ts`, `ngrokTunnel.ts`, `tailscaleTunnel.ts` | መሿለኪያ አስተዳዳሪዎች                                   |
-| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | የበስተጀርባ ምስክርነት የጤና ፍተሻ እና የማደስ ወረዳ               |
+| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | የበስተጀርባ ምስክርነት የጤና ፍተሻዎች እና ወረዳን ያድሳሉ            |
 | `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | የዥረት ምላሽ ሳኒታይዘር                                  |
 | `gracefulShutdown.ts`, `serverLifecycle.ts`                    | የሕይወት ዑደት ሂደት                                    |
 | `*.stub.ts`                                                    | ግንባታ-መገለጫ stubs በ `next.config.mjs` ውስጥ ተለዋጭ ስሞች |
@@ -451,25 +453,26 @@ scripts/
 
 በብዛት ጥቅም ላይ የዋሉ የመግቢያ ነጥቦች፡-
 
-| ስክሪፕት                                                               | ዓላማ                                                                            |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` ሯጭ                                                 |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (Next.js ራሱን የቻለ ግንባታ)                                         |
-| `build/prepublish.ts`                                               | `npm run build:cli`: npm `dist/` ይሰበስባል                                        |
-| `build/postinstall.mjs`                                             | npm `postinstall` መንጠቆ                                                         |
-| `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                   |
-| `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` ( PROVIDER_REFERENCE.md ያድሳል)                 |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` ( `src/app/docs/lib/openapi.generated.ts` ያመነጫል)               |
-| `i18n/run-translation.mjs`                                          | `npm run i18n:run` (የዶክመንቶች መስተዋቶች)                                            |
-| `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                      |
-| `release/aggregate-changelog.mjs`                                   | `changelog.d/` ቁርጥራጮችን ወደ `CHANGELOG.md` ያጠፋል                                  |
-| `check/check-fabricated-docs.mjs`                                   | `npm run check:fabricated-docs` (የሰነድ ትክክለኛነት በር)                              |
-| `check/check-tracked-artifacts.mjs`                                 | `npm run check:tracked-artifacts` (የክትትል ስርወ `_*` መንገዶችን ያግዳል)                 |
-| `quality/check-quality-ratchet.mjs`                                 | `npm run quality:ratchet` (ሜትሪክ ratchet ከ `config/quality/` ጋር)                |
-| `dev/run-playwright-tests.mjs`                                      | `npm run test:e2e`                                                             |
-| `dev/run-protocol-clients-tests.mjs`, `dev/run-ecosystem-tests.mjs` | `npm run test:protocols:e2e`, `npm run test:ecosystem`                         |
-| `dev/new-worktree.sh`                                               | የተናጠል ልማት ስራን ይፈጥራል — እዩ [WORKTREE_ISOLATION.md](../ops/WORKTREE_ISOLATION.md) |
-| `dev/sync-ui-kit.sh`                                                | `packages/ui-kit/src` ከተሰካ የላይ ዥረት ቁርጠኝነት ጋር ያመሳስለዋል።                          |
+| ስክሪፕት                                                               | ዓላማ                                                                                       |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` ሯጭ                                                            |
+| `build/build-next-isolated.mjs`                                     | Next.js የሚገነባው በ `npm run build` እና `npm run build:fast` ውስጥ ካለው የቤተኛ ጥገኝነት ማረጋገጫ በኋላ ነው። |
+| `build/colocate-standalone.mjs`                                     | Next.js በኋላ ራሳቸውን የቻሉ ሰራተኞችን በ `npm run build` ተሳክቶላቸዋል                                   |
+| `build/prepublish.ts`                                               | `npm run build:cli`: npm `dist/` ይሰበስባል                                                   |
+| `build/postinstall.mjs`                                             | npm `postinstall` መንጠቆ                                                                    |
+| `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                              |
+| `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` ( PROVIDER_REFERENCE.md ያድሳል)                            |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` ( `src/app/docs/lib/openapi.generated.ts` ይፈጥራል)                     |
+| `i18n/run-translation.mjs`                                          | `npm run i18n:run` (የዶክመንቶች መስተዋቶች)                                                       |
+| `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                 |
+| `release/aggregate-changelog.mjs`                                   | `changelog.d/` ቁርጥራጮችን ወደ `CHANGELOG.md` ያጠፋል                                             |
+| `check/check-fabricated-docs.mjs`                                   | `npm run check:fabricated-docs` (የሰነድ ትክክለኛነት በር)                                         |
+| `check/check-tracked-artifacts.mjs`                                 | `npm run check:tracked-artifacts` (የክትትል ስርወ `_*` መንገዶችን ያግዳል)                            |
+| `quality/check-quality-ratchet.mjs`                                 | `npm run quality:ratchet` (ሜትሪክ ratchet ከ `config/quality/` ጋር)                           |
+| `dev/run-playwright-tests.mjs`                                      | `npm run test:e2e`                                                                        |
+| `dev/run-protocol-clients-tests.mjs`, `dev/run-ecosystem-tests.mjs` | `npm run test:protocols:e2e`, `npm run test:ecosystem`                                    |
+| `dev/new-worktree.sh`                                               | የተናጠል ልማት ስራን ይፈጥራል — እዩ [WORKTREE_ISOLATION.md](../ops/WORKTREE_ISOLATION.md)            |
+| `dev/sync-ui-kit.sh`                                                | `packages/ui-kit/src` ከተሰካ የላይ ዥረት ቁርጠኝነት ጋር ያመሳስለዋል።                                     |
 
 የበር ቆጠራ እና ፖሊሲዎች [QUALITY_GATES.md](QUALITY_GATES.md).
 

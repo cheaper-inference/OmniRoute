@@ -4,9 +4,9 @@
 
 ---
 
-> **Vad bor var: varje spårad toppnivåkatalog och rotfil, med en rad syfte.** Senast uppdaterad: 2026-11-13 (OmniRoute v3.8.54)
+> **Vad bor var: varje spårad toppnivåkatalog och rotfil, med en rad syfte.**
 >
-> Använd den här kartan för att hitta rätt i kodbasen och följ sedan länkarna till de dedikerade dokumenten. Filantal mättes med `git ls-files` på datumet ovan. De förändras med nästan varje release, så behandla dem som storleksordningar.
+> Använd den här kartan för att hitta rätt i kodbasen och följ sedan länkarna till de dedikerade dokumenten. Filantal kommer från `git ls-files` och ändras med nästan varje utgåva. Behandla dem som storleksordningar.
 
 ## Träd på toppnivå
 
@@ -225,6 +225,8 @@ src/
 
 API rutter följer `Route → CORS → Zod validation → optional auth → policy → handler`; se [ARCHITECTURE.md](ARCHITECTURE.md) och [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
+Radarskärmarna är synliga som standard. Flödessynkronisering startar efter medgivande från skärmen Radar eller Free Tiers. Se [Radaraktivering](../frameworks/RADAR.md#flag-radar_enabled-default-off).
+
 ### `src/lib/` — -serverbibliotek
 
 Ungefär 90 undermappar plus cirka 90 toppnivåmoduler. Huvudgrupper:
@@ -248,15 +250,15 @@ Ungefär 90 undermappar plus cirka 90 toppnivåmoduler. Huvudgrupper:
 
 Moduler på toppnivå värda att veta:
 
-| Fil                                                            | Ändamål                                                      |
-| -------------------------------------------------------------- | ------------------------------------------------------------ |
-| `cacheLayer.ts`, `idempotencyLayer.ts`, `semanticCache.ts`     | Responscaching och idempotens                                |
-| `webhookDispatcher.ts`                                         | HMAC-signerad webhook leverans                               |
-| `cloudflaredTunnel.ts`, `ngrokTunnel.ts`, `tailscaleTunnel.ts` | Tunnelförvaltare                                             |
-| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | Hälsokontroller för bakgrundsuppgifter och uppdateringskrets |
-| `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | Strömmande desinficeringsmedel                               |
-| `gracefulShutdown.ts`, `serverLifecycle.ts`                    | Processens livscykel                                         |
-| `*.stub.ts`                                                    | Byggprofilstubbar byts in av alias i `next.config.mjs`       |
+| Fil                                                            | Ändamål                                                     |
+| -------------------------------------------------------------- | ----------------------------------------------------------- |
+| `cacheLayer.ts`, `idempotencyLayer.ts`, `semanticCache.ts`     | Responscaching och idempotens                               |
+| `webhookDispatcher.ts`                                         | HMAC-signerad webhook leverans                              |
+| `cloudflaredTunnel.ts`, `ngrokTunnel.ts`, `tailscaleTunnel.ts` | Tunnelförvaltare                                            |
+| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | Hälsokontroller av bakgrundsuppgifter och uppdateringskrets |
+| `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | Strömmande desinficeringsmedel                              |
+| `gracefulShutdown.ts`, `serverLifecycle.ts`                    | Processens livscykel                                        |
+| `*.stub.ts`                                                    | Byggprofilstubbar byts in av alias i `next.config.mjs`      |
 
 ### `src/lib/db/` — databas
 
@@ -283,7 +285,7 @@ Moduler på toppnivå värda att veta:
 | `shared/components/`                                           | Instrumentpanelskomponenter och adaptrar över `packages/ui-kit` — se [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                             |
 | `shared/constants/`                                            | Leverantörskatalog (`providers.ts`), routingstrategier, CLI verktyg, ikonkarta, uppströms header denylist, …                                          |
 | `shared/validation/`                                           | Zod -scheman och valideringshjälpmedel                                                                                                                |
-| `shared/utils/`                                                | Strömbrytare, API-nyckelauth, hämtningstidsgränser, funktionsflaggor, ...                                                                             |
+| `shared/utils/`                                                | Strömbrytare, API-nyckelauth, hämtningstidsgränser, funktionsflaggor, …                                                                               |
 | `shared/middleware/`, `network/`, `services/`, `hooks/`        | Mellanvara för chattbehörighet, nätverkshjälpare, klienttjänster, React -krokar                                                                       |
 
 ---
@@ -454,12 +456,13 @@ Ofta använda ingångspunkter:
 | Manus                                                               | Ändamål                                                                                              |
 | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` löpare                                                                   |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (Next.js fristående version)                                                         |
+| `build/build-next-isolated.mjs`                                     | Bygger Next.js efter den ursprungliga beroendekontrollen i `npm run build` och `npm run build:fast`  |
+| `build/colocate-standalone.mjs`                                     | Samlar fristående arbetare efter att Next.js lyckats med `npm run build`                             |
 | `build/prepublish.ts`                                               | `npm run build:cli`: sätter ihop npm `dist/`                                                         |
 | `build/postinstall.mjs`                                             | npm `postinstall` krok                                                                               |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                         |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (återskapar PROVIDER_REFERENCE.md)                                  |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (genererar `src/app/docs/lib/openapi.generated.ts`)                                  |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (genererar `src/app/docs/lib/openapi.generated.ts`)                             |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (docs speglar)                                                                    |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                            |
 | `release/aggregate-changelog.mjs`                                   | Viker `changelog.d/` -fragment till `CHANGELOG.md`                                                   |

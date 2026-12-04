@@ -42,7 +42,7 @@ flowchart LR
 `main` abụghị alaka njikọta a na-eji kwa ụbọchị. PR ndị e mepere megide `main`
 na-achọkarị ka a gbanwee alaka ha lekwasịrị anya tupu njikọta.
 
-## Hapụ ifriizi (usoro okirikiri yiri ya)
+## Hapụ ifriizi (usoro okirikiri)
 
 Mgbe a na-emekọrịta ntọhapụ, a na-emepe ihe nrịbama akpọrọ `release-freeze`. Nke ahụ** anaghị akwụsị mmepe** :
 
@@ -53,10 +53,10 @@ Mgbe a na-emekọrịta ntọhapụ, a na-emepe ihe nrịbama akpọrọ `releas
 Lelee maka friji mepere emepe tupu ị were na alaka ụlọ ọrụ ịchọrọ na-ejikọta:
 
 ```bash
-gh issue list --repo diegosouzapw/OmniRoute --label release-freeze --state open
+gh issue list --repo cheaper-inference/OmniRoute --label release-freeze --state open
 ```
 
-Ngwakọta igwe (onye nwe `queue` label → Mergify) ka edekọtara na [MERGE_TRAIN.md](./MERGE_TRAIN.md).
+Ejikọtara igwe (onye nwe `queue` label → Mergify) na [MERGE_TRAIN.md](./MERGE_TRAIN.md).
 
 > **2026-11-19: kwụ n'ahịrị Mergify agwụla** (mkpebi onye nwe). `.mergify.yml` anaghị akọwapụta kwụ n'ahịrị wee jụ iwu Mergify nke jikọtara ma ọ bụ degharịa arịrịọ ịdọrọ. A na-ejikọta ntọhapụ PRs na aka n'okpuru iwu nchekwa nchekwa "Chọọ ọnụ ụzọ ndụ akwụkwọ ndụ na ntọhapụ na-arụ ọrụ" (`Gate / CI` + `Gate / Quality`) ruo mgbe omni-queue na-agba ọsọ na ọnọdụ ndụ, na site na omni-queue mgbe nke ahụ gasịrị ( [OMNI_QUEUE.md](./OMNI_QUEUE.md) ). Ihe akara `queue` anaghị ejikọta ihe ọ bụla.
 

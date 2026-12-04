@@ -4,9 +4,9 @@
 
 ---
 
-> **مصدر الحقيقة:** مساحة عمل `electron/`** آخر تحديث:** 2026-06-28 — v3.8.40
+> **مصدر الحقيقة:** مساحة عمل `electron/`
 
-تشحن OmniRoute تطبيق سطح مكتب متعدد الأنظمة الأساسية (Windows / macOS / Linux) مبني عليه**Electron 41** +** منشئ الإلكترون 26.10** . يُنشئ تطبيق سطح المكتب خادم Next.js المستقل كعملية فرعية، ويشير إلى `BrowserWindow` ، ويضيف علبة النظام، والمُحدِّث التلقائي، وجسر IPC ، وأداة تمهيد سرية بدون تكوين.
+تشحن OmniRoute تطبيق سطح مكتب متعدد الأنظمة الأساسية (Windows / macOS / Linux) مبني عليه**Electron 41** +** منشئ الإلكترون 26.10** . يُنتج تطبيق سطح المكتب خادم Next.js المستقل كعملية فرعية، ويشير إلى `BrowserWindow` ، ويضيف علبة النظام، والمُحدِّث التلقائي، وجسر IPC ، وأداة تمهيد سرية بدون تكوين.
 
 ## بنيان
 
@@ -132,7 +132,7 @@ const VALID_CHANNELS = {
 
 ## دورة حياة الخادم
 
-`main.js` تنتج الحزمة المستقلة Next.js مباشرة مع وقت تشغيل Electron Node لتجنب عدم تطابق الوحدة الأصلية ABI مع عقدة النظام:
+`main.js` تنتج الحزمة المستقلة Next.js مباشرة مع وقت تشغيل العقدة Electron لتجنب عدم تطابق الوحدة الأصلية ABI مع عقدة النظام:
 
 ```js
 spawn(process.execPath, [serverScript], {
@@ -144,10 +144,20 @@ spawn(process.execPath, [serverScript], {
 
 أبرز النقاط:
 
-- يقوم `waitForServer()` باستقصاء URL لمدة تصل إلى 30 ثانية قبل إظهار النافذة (لا توجد شاشة فارغة في البداية الباردة).
+- يقوم `waitForServer()` باستقصاء URL لمدة تصل إلى 30 ثانية قبل إظهار النافذة (لا توجد شاشة فارغة عند التشغيل البارد).
 - `stdio: "pipe"` يلتقط stdout/stderr; العبارات الجاهزة (`Ready` / `listening`) تنبعث منها `server-status: running` على IPC.
 - ينتظر `before-quit` ما يصل إلى 5 ثوانٍ حتى يصل إلى SIGTERM (نقطة تفتيش WAL ) ثم يرسل SIGKILL.
-- يتوقف مبدل المنافذ الموجود في الدرج (`20128`، `3000`، `8080`) عن العمل ويعيد تشغيل الخادم، ثم يعيد تحميل BrowserWindow.
+- يتوقف مبدل المنافذ الموجود في الدرج (`20128` و `3000` و `8080`) ويعيد تشغيل الخادم، ثم يعيد تحميل BrowserWindow.
+
+### المنفذ المجاني التالي (الاشتراك)
+
+افتراضيًا، يطلب الخادم المضمن منفذ `20128` ويتوقف عند هذا الحد. باستخدام `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (علامة الميزة المطلوبة لإعادة التشغيل، إيقاف التشغيل الافتراضي)، يجعل `20128` المشغول التطبيق يحاول `20129` إلى `20133`، واحدًا تلو الآخر، ويستخدم أول ما يمكنه ربطه.
+
+- **حيث يتم قراءة العلم.** العملية الرئيسية Electron هي CommonJS وتقوم بتشغيل الخادم قبل وجود أي قاعدة بيانات أو لوحة معلومات، لذلك تقرأ العلامة من بيئتها: بيئة العملية، `<DATA_DIR>/.env`، أو `<DATA_DIR>/server.env`. لا تتم قراءة تجاوز لوحة المعلومات للعلامة بواسطة العملية الرئيسية؛ اضبط متغير البيئة وأعد تشغيل التطبيق. لا يحتوي التطبيق المعبأ على تبعية zod، لذلك يتم التحقق من صحة قيمة العلامة وأحداث IPC يدويًا في `electron/lib/localServerStartup.js` (النوع الصارم، ونطاق المنفذ، والرمز المحدود، والرمز المميز المطابق).
+- **يتم احتساب الارتباط المؤكد فقط.** يقوم غلاف الخادم (`server-ws.mjs`) بإبلاغ `listening` أو خطأ الاستماع إلى Shell عبر قناة IPC خاصة، مع وضع علامة عليها برمز مميز لكل محاولة يمررها Shell عبر البيئة (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). ينتقل الصدفة إلى المنفذ التالي فقط بعد الإبلاغ عن `EADDRINUSE` بواسطة الطفل النشط وخروج ذلك الطفل. برنامج آخر يجيب على `200` على `20128` لا يسمح أبدًا بأي شيء: النافذة URL و صينية و `port-changed` و `server-status` و `get-app-info` و `PORT`/`OMNIROUTE_PORT` الخاص بالخادم كلها تتبع المنفذ الذي أكده الطفل النشط (واجتاز فحص الصحة الخاص به).
+- **نِطَاق.** الوضع الرسومي المحلي مع المنفذ الافتراضي فقط. يحافظ كل من `PORT` أو `OMNIROUTE_PORT` الصريح و `API_PORT`/`DASHBOARD_PORT` المقسم والخادم البعيد ووضع dev والوضع بدون رأس على بدء التشغيل بمنفذ واحد. تتم إعادة التشغيل ويستمر مبدل منفذ الدرج في استخدام المنفذ المؤكد ولا يبحث مرة أخرى مطلقًا. لا يوجد احتياطي منفذ عشوائي.
+- **عندما يكون كل منفذ مشغولاً** (أو يفشل الربط لسبب آخر مثل `EACCES`) يعرض التطبيق مربع خطأ ويخرج بدلاً من فتح النافذة.
+- **الحزم القديمة.** لا يمكن للحزمة التي لا يُبلغ `server-ws.mjs` عن ربطها (الإصدارات الأقدم أو `server.js` العارية ) تأكيد المنفذ، لذلك يظل البحث متوقفًا ويكون بدء التشغيل هو الإصدار القديم.
 
 ## صفر التكوين السري Bootstrap
 
@@ -198,10 +208,10 @@ spawn(process.execPath, [serverScript], {
 
 ## التحديث التلقائي
 
-يستخدم `electron-updater` مع موفر GitHub (`diegosouzapw/OmniRoute`).
+يستخدم `electron-updater` مع موفر GitHub (`cheaper-inference/OmniRoute`).
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
-- تمت إعادة توجيه الأحداث إلى العارض عبر `update-status` IPC: `checking`, `available`, `not-available`, `downloading` (مع `percent`), `downloaded`, `error`
+- الأحداث المُعاد توجيهها إلى العارض عبر `update-status` IPC: `checking`, `available`, `not-available`, `downloading` (مع `percent`), `downloaded`, `error`
 - `installUpdate()` يقتل الخادم ثم يستدعي `autoUpdater.quitAndInstall()`
 - تم التخطي في وضع التطوير (`!app.isPackaged`)
 
@@ -210,6 +220,12 @@ spawn(process.execPath, [serverScript], {
 1. `npm run build` → Next.js مستقل في `.next/standalone`.
 2. يعيد `prepare-electron-standalone.mjs` → مراحله إلى `.next/electron-standalone` ويعيد كتابة المسارات المطلقة داخل `server.js` + `required-server-files.json` بحيث تكون الحزمة قابلة للنقل.
 3. حزم `electron-builder` `main.js` و `preload.js` و `node_modules` و `extraResources: { ../.next/electron-standalone → app }`.
+
+### التثبيت مع تعطيل البرامج النصية لدورة الحياة
+
+تشغيل `npm ci --ignore-scripts` في `electron/`. لا يحتوي ملف قفل سطح المكتب على خطافات تثبيت معتمدة. يستخدم سير عمل الإصدار نفس التثبيت الجذري الخالي من البرامج النصية للإصدار المستقل المشترك والاحتياطي لكل عداء، ثم يقوم بترطيب اختيارات النظام الأساسي قبل التعبئة.
+
+يتطلب `prepare:bundle` حزمة `better-sqlite3` المرحلية والإنشاء المسبق لـ Node-API للمضيف. بالنسبة للتغليف المشترك، قم بتعيين `ELECTRON_TARGET_PLATFORM` و `ELECTRON_TARGET_ARCHS` لمطابقة أهداف المثبت. يستخدم إصدار Linux `linux` و `x64,arm64` للتحقق من كل من عمليات الإنشاء المسبقة لـ glibc.
 
 ### بناء الأهداف
 
@@ -273,7 +289,7 @@ npm run electron:build:win
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-يتم نشر الإصدارات في GitHub Releases (`diegosouzapw/OmniRoute`)، وهو المكان الذي يتحقق فيه `electron-updater` أيضًا من الإصدارات الجديدة.
+يتم نشر الإصدارات في GitHub Releases (`cheaper-inference/OmniRoute`)، وهو المكان الذي يتحقق فيه `electron-updater` أيضًا من الإصدارات الجديدة.
 
 ## استكشاف الأخطاء وإصلاحها
 

@@ -41,12 +41,12 @@ flowchart LR
 
 - `release/vX.Y.Z` المجمدة مملوكة لقبطان تلك السفينة.
 - يتم قطع `release/vX+1` للدورة التالية من الطرف المتجمد حتى يواصل المساهمون أعمال الهبوط.
-- يجب فتح PRs الذي لا يزال يستهدف الفرع المجمد** إعادة استهداف** إلى فرع `release/v*` النشط (الأعلى).
+- يجب فتح PRs الذي لا يزال يستهدف الفرع المجمد** إعادة الاستهداف** إلى فرع `release/v*` النشط (الأعلى).
 
 تحقق من وجود تجميد مفتوح قبل افتراض أن الفرع الذي تريده قابل للدمج:
 
 ```bash
-gh issue list --repo diegosouzapw/OmniRoute --label release-freeze --state open
+gh issue list --repo cheaper-inference/OmniRoute --label release-freeze --state open
 ```
 
 تم توثيق آليات الدمج (علامة المالك `queue` → Mergify) في [MERGE_TRAIN.md](./MERGE_TRAIN.md).

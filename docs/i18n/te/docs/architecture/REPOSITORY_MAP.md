@@ -4,9 +4,9 @@
 
 ---
 
-> **ఏది ఎక్కడ నివసిస్తుంది: ట్రాక్ చేయబడిన ప్రతి టాప్-లెవల్ డైరెక్టరీ మరియు రూట్ ఫైల్, ఒక-లైన్ ప్రయోజనంతో.** చివరిగా నవీకరించబడింది: 2026-11-13 (OmniRoute v3.8.54)
+> **ఏది ఎక్కడ నివసిస్తుంది: ట్రాక్ చేయబడిన ప్రతి టాప్-లెవల్ డైరెక్టరీ మరియు రూట్ ఫైల్, ఒక-లైన్ ప్రయోజనంతో.**
 >
-> కోడ్బేస్ చుట్టూ మీ మార్గాన్ని కనుగొనడానికి ఈ మ్యాప్ని ఉపయోగించండి, ఆపై అంకితమైన డాక్స్కి లింక్లను అనుసరించండి. ఫైల్ గణనలు ఎగువ తేదీలో `git ls-files` తో కొలవబడ్డాయి. అవి దాదాపు ప్రతి విడుదలతో మారతాయి, కాబట్టి వాటిని పరిమాణం యొక్క ఆర్డర్లుగా పరిగణించండి.
+> కోడ్బేస్ చుట్టూ మీ మార్గాన్ని కనుగొనడానికి ఈ మ్యాప్ని ఉపయోగించండి, ఆపై అంకితమైన డాక్స్కి లింక్లను అనుసరించండి. ఫైల్ గణనలు `git ls-files` నుండి వస్తాయి మరియు దాదాపు ప్రతి విడుదలతో మారుతాయి. వాటిని మాగ్నిట్యూడ్ ఆర్డర్లుగా పరిగణించండి.
 
 ## ఉన్నత స్థాయి చెట్టు
 
@@ -224,6 +224,8 @@ src/
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | లోపం సరిహద్దులు మరియు ఫాల్బ్యాక్లు                                                                                                                                                          |
 
 API మార్గాలు `Route → CORS → Zod validation → optional auth → policy → handler` అనుసరిస్తాయి; [ARCHITECTURE.md](ARCHITECTURE.md) మరియు [API_REFERENCE చూడండి .md](../reference/API_REFERENCE.md).
+
+రాడార్ స్క్రీన్లు డిఫాల్ట్గా కనిపిస్తాయి. రాడార్ లేదా ఫ్రీ టైర్స్ స్క్రీన్ నుండి సమ్మతి పొందిన తర్వాత ఫీడ్ సింక్ ప్రారంభమవుతుంది. [రాడార్ యాక్టివేషన్](../frameworks/RADAR.md#flag-radar_enabled-default-off) చూడండి.
 
 ### `src/lib/` — సర్వర్ లైబ్రరీలు
 
@@ -454,13 +456,14 @@ scripts/
 | స్క్రిప్ట్                                                          | ప్రయోజనం                                                                                                   |
 | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` రన్నర్                                                                         |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (Next.js స్వతంత్ర నిర్మాణం)                                                                |
+| `build/build-next-isolated.mjs`                                     | `npm run build` మరియు `npm run build:fast` లో స్థానిక డిపెండెన్సీ తనిఖీ తర్వాత Next.js నిర్మిస్తుంది       |
+| `build/colocate-standalone.mjs`                                     | Next.js `npm run build` లో విజయం సాధించిన తర్వాత స్వతంత్ర కార్మికులను బండిల్ చేస్తుంది                     |
 | `build/prepublish.ts`                                               | `npm run build:cli`: npm `dist/` ని అసెంబుల్ చేస్తుంది                                                     |
 | `build/postinstall.mjs`                                             | npm `postinstall` హుక్                                                                                     |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                               |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` ( PROVIDER_REFERENCE.mdని పునరుత్పత్తి చేస్తుంది)                         |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` ( `src/app/docs/lib/openapi.generated.ts` ఉత్పత్తి చేస్తుంది)                              |
-| `i18n/run-translation.mjs`                                          | `npm run i18n:run` (డాక్స్ అద్దాలు)                                                                        |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` ( `src/app/docs/lib/openapi.generated.ts` ఉత్పత్తి చేస్తుంది)                         |
+| `i18n/run-translation.mjs`                                          | `npm run i18n:run` (డాక్స్ మిర్రర్స్)                                                                      |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                                  |
 | `release/aggregate-changelog.mjs`                                   | `changelog.d/` శకలాలను `CHANGELOG.md` లోకి మడవండి                                                          |
 | `check/check-fabricated-docs.mjs`                                   | `npm run check:fabricated-docs` (డాక్ ఖచ్చితత్వ ద్వారం)                                                    |

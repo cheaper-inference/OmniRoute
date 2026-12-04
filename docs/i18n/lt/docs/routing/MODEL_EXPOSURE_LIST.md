@@ -48,3 +48,16 @@ Kaip ir aukščiau pateiktuose sąrašuose, jis keičia tik reklamą:
 - aiškus `provider/model` ID vis tiek siunčiamas, o `GET /v1/models/{id}` vis tiek jį išsprendžia;
 - prietaisų skydelio katalogas (`GET /api/models/catalog`, naudojamas modelių rinkėjų) nėra siaurinamas;
 - jis neatsispindi `auto/*` kandidatų telkiniuose, todėl `auto/*` deriniai išlaiko visą savo fondą.
+
+## Lean katalogas (`leanCatalog`)
+
+Trečias pasirenkamas loginis parametras, pagal numatytuosius nustatymus `false`, skirtas klientams, kurie užspringsta ilgame `/v1/models` sąraše, pilname sintetinių variantų (#9418, #13562). Vienas jungiklis taikomas tik viešajam įrašui:
+
+- `hideAutoCombos` — įtaisytieji `auto/*` deriniai nėra reklamuojami;
+- `hideNoThinkVariants` — `no-think/*` veidrodžiai nėra reklamuojami;
+- be pastangų ir priesagos variantų (`-low` / `-medium` / `-high`), toks pat efektas kaip ir `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- kanoniniai priešdėliai tik — kiekvienas modelis pateikiamas vieną kartą pagal tikrąjį teikėjo ID, o ne du kartus (alias + canonical). Aiški `?prefix=alias|canonical|dual` užklausa vis tiek laimi.
+
+Jūsų pačių deriniai lieka sąraše. Įjunkite** Nustatymai → Maršrutas → Modeliai API sąrašas** , arba su `PATCH /api/settings {"leanCatalog": true}`.
+
+Kaip ir kiti šio puslapio sąrašai, jis keičia tik reklamą: kiekvienas paslėptas ID vis tiek nukreipiamas, kai jis yra aiškiai išsiųstas, o prietaisų skydelio katalogas (`GET /api/models/catalog`) nėra susiaurintas.

@@ -4,9 +4,9 @@
 
 ---
 
-> **ජීවත් වන්නේ කොහේද: සෑම ලුහුබැඳුණු ඉහළ මට්ටමේ නාමාවලියක් සහ මූල ගොනුවක්, එක් පේළි අරමුණක් ඇතුව.** අවසන් වරට යාවත්කාලීන කළේ: 2026-11-13 (OmniRoute v3.8.54)
+> **ජීවත් වන්නේ කොහේද: සෑම ලුහුබැඳුණු ඉහළ මට්ටමේ නාමාවලියක් සහ මූල ගොනුවක්, එක් පේළි අරමුණක් ඇතුව.**
 >
-> කේත පදනම වටා ඔබේ මාර්ගය සොයා ගැනීමට මෙම සිතියම භාවිතා කරන්න, පසුව කැප වූ ලේඛන වෙත සබැඳි අනුගමනය කරන්න. ගොනු ගණන ඉහත දිනයේ `git ls-files` මගින් මනිනු ලැබිණි. සෑම නිකුතුවකින්ම පාහේ ඒවා වෙනස් වේ, එබැවින් ඒවා විශාලත්වයේ ඇණවුම් ලෙස සලකන්න.
+> කේත පදනම වටා ඔබේ මාර්ගය සොයා ගැනීමට මෙම සිතියම භාවිතා කරන්න, පසුව කැප වූ ලේඛන වෙත සබැඳි අනුගමනය කරන්න. ගොනු ගණන `git ls-files` වෙතින් පැමිණෙන අතර සෑම නිකුතුවකින්ම පාහේ වෙනස් වේ. ඒවා විශාලත්වයේ නියෝග ලෙස සලකන්න.
 
 ## ඉහළ මට්ටමේ ගස
 
@@ -225,6 +225,8 @@ src/
 
 API මාර්ග `Route → CORS → Zod validation → optional auth → policy → handler` අනුගමනය කරයි; [ARCHITECTURE.md](ARCHITECTURE.md) සහ [API_REFERENCE බලන්න .md](../reference/API_REFERENCE.md).
 
+රේඩාර් තිර පෙරනිමියෙන් දිස්වේ. රේඩාර් හෝ ෆ්‍රී ටියර් තිරයෙන් කැමැත්ත ලැබීමෙන් පසුව සංග්‍රහ සමමුහුර්ත කිරීම ආරම්භ වේ. [රේඩාර් සක්රිය කිරීම](../frameworks/RADAR.md#flag-radar_enabled-default-off) බලන්න.
+
 ### `src/lib/` — සේවාදායක පුස්තකාල
 
 දළ වශයෙන් උප ෆෝල්ඩර 90 ක් සහ ඉහළ මට්ටමේ මොඩියුල 90 ක් පමණ. ප්රධාන කණ්ඩායම්:
@@ -267,24 +269,24 @@ API මාර්ග `Route → CORS → Zod validation → optional auth → pol
 | `db/migrationRunner/` | සංක්‍රමණ ධාවකයා                                                                                                 |
 | `db/adapters/`        | SQLite ධාවක ඇඩප්ටර (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                            |
 | `db/repositories/`    | SQLite නිධිය ක්‍රියාත්මක කිරීම් (combos, playground presets, routing config)                                    |
-| `db/<domain>.ts`      | වසම් මොඩියුල 175ක් පමණ (සැපයුම්කරුවන්, සංයෝජන, apiKeys, සැකසුම්, භාවිතය, ...) — සෑම විටම මේවා සෘජුවම ආයාත කරයි  |
+| `db/<domain>.ts`      | වසම් මොඩියුල 175 ක් පමණ (සැපයුම්කරුවන්, සංයෝජන, apiKeys, සැකසුම්, භාවිතය, ...) — සෑම විටම මේවා සෘජුවම ආයාත කරයි |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
-| මාර්ගය                                                         | අරමුණ                                                                                                                                               |
-| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `domain/policyEngine.ts`                                       | ප්රතිපත්ති එන්ජිම                                                                                                                                   |
-| `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | ආපසු හැරවීමේ තීරණ, අගුලු දැමීමේ ප්‍රතිපත්තිය, පිරිවැය නීති                                                                                          |
-| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | කෝටා හැඹිලිය සහ ස්නැප්ෂොට් නොනැසී පැවතීම                                                                                                            |
-| `domain/assessment/`                                           | ආදර්ශ තක්සේරුව (තක්සේරු කරන්නා, වර්ගීකරණය කරන්නා, ස්වයං-සුව කරන්නා)                                                                                 |
-| `server/authz/`                                                | අවසර නල මාර්ගය සහ මාර්ග ආරක්ෂක (`routeGuard.ts`) — බලන්න [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md), [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
-| `server/origin/`, `server/cors/`                               | Public/MCP/WS මූල විභේදනය සහ CORS — [CORS.md](../security/CORS.md) බලන්න                                                                            |
-| `server/ws/`                                                   | සජීවී උපකරණ පුවරුව WebSocket සේවාදායකය                                                                                                              |
-| `shared/components/`                                           | `packages/ui-kit` — හරහා උපකරණ පුවරු සංරචක සහ ඇඩප්ටර බලන්න [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                                     |
-| `shared/constants/`                                            | සපයන්නාගේ නාමාවලිය (`providers.ts`), මාර්ගගත කිරීමේ උපාය මාර්ග, CLI මෙවලම්, අයිකන සිතියම, උඩු ප්‍රවාහ ශීර්ෂ ප්‍රතික්ෂේප කරන්නා, ...                 |
-| `shared/validation/`                                           | Zod යෝජනා ක්‍රම සහ වලංගු කිරීමේ සහායකයන්                                                                                                            |
-| `shared/utils/`                                                | Circuit Breaker, API-key auth, ලබා ගැනීමේ කාල සීමාවන්, විශේෂාංග කොඩි, ...                                                                           |
-| `shared/middleware/`, `network/`, `services/`, `hooks/`        | කතාබස් ඇතුළත් මිඩ්ල්වෙයාර්, ජාල සහායකයින්, සේවාදායක සේවා, React කොකු                                                                                |
+| මාර්ගය                                                         | අරමුණ                                                                                                                                                      |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `domain/policyEngine.ts`                                       | ප්රතිපත්ති එන්ජිම                                                                                                                                          |
+| `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | ආපසු හැරවීමේ තීරණ, අගුලු දැමීමේ ප්‍රතිපත්තිය, පිරිවැය නීති                                                                                                 |
+| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | කෝටා හැඹිලිය සහ ස්නැප්ෂොට් නොනැසී පැවතීම                                                                                                                   |
+| `domain/assessment/`                                           | ආදර්ශ තක්සේරුව (තක්සේරු කරන්නා, වර්ගීකරණය කරන්නා, ස්වයං-සුව කරන්නා)                                                                                        |
+| `server/authz/`                                                | බලය පැවරීමේ නල මාර්ගය සහ මාර්ග ආරක්ෂක (`routeGuard.ts`) — බලන්න [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md), [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
+| `server/origin/`, `server/cors/`                               | Public/MCP/WS මූල විභේදනය සහ CORS — [CORS.md](../security/CORS.md) බලන්න                                                                                   |
+| `server/ws/`                                                   | සජීවී උපකරණ පුවරුව WebSocket සේවාදායකය                                                                                                                     |
+| `shared/components/`                                           | `packages/ui-kit` — හරහා උපකරණ පුවරු සංරචක සහ ඇඩප්ටර බලන්න [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                                            |
+| `shared/constants/`                                            | සපයන්නාගේ නාමාවලිය (`providers.ts`), මාර්ගගත කිරීමේ උපාය මාර්ග, CLI මෙවලම්, අයිකන සිතියම, උඩුගත ශීර්ෂ ප්‍රතික්ෂේප කරන්නා, ...                              |
+| `shared/validation/`                                           | Zod යෝජනා ක්‍රම සහ වලංගු කිරීමේ සහායකයන්                                                                                                                   |
+| `shared/utils/`                                                | Circuit Breaker, API-key auth, ලබා ගැනීමේ කාල සීමාවන්, විශේෂාංග කොඩි, ...                                                                                  |
+| `shared/middleware/`, `network/`, `services/`, `hooks/`        | කතාබස් ඇතුළත් කිරීමේ මිඩ්ල්වෙයාර්, ජාල සහායකයින්, සේවාදායක සේවා, React කොකු                                                                                |
 
 ---
 
@@ -454,12 +456,13 @@ scripts/
 | පිටපත                                                               | අරමුණ                                                                                               |
 | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` ධාවකය                                                                   |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (Next.js ස්වාධීන ගොඩනැගීම)                                                          |
+| `build/build-next-isolated.mjs`                                     | `npm run build` සහ `npm run build:fast` හි ස්වදේශික පරායත්තතා පරීක්ෂාවෙන් පසුව Next.js ගොඩනඟයි      |
+| `build/colocate-standalone.mjs`                                     | Next.js `npm run build` හි සාර්ථක වූ පසු ස්වාධීන කම්කරුවන් බණ්ඩල් කරයි                              |
 | `build/prepublish.ts`                                               | `npm run build:cli`: npm `dist/` එකලස් කරයි                                                         |
 | `build/postinstall.mjs`                                             | npm `postinstall` කොක්ක                                                                             |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                        |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` ( PROVIDER_REFERENCE.md නැවත උත්පාදනය කරයි)                        |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` ( `src/app/docs/lib/openapi.generated.ts` ජනනය කරයි)                                |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` ( `src/app/docs/lib/openapi.generated.ts` ජනනය කරයි)                           |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (ලේඛන දර්පණ)                                                                     |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                           |
 | `release/aggregate-changelog.mjs`                                   | `changelog.d/` කොටස් `CHANGELOG.md` බවට නැමෙයි                                                      |

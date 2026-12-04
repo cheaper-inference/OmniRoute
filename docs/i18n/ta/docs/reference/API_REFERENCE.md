@@ -48,7 +48,7 @@ OpenAI-உடன் இணக்கமான நெறிமுறை மற்�
 
 ---
 
-## Chat Completions
+## அரட்டை நிறைவுகள்
 
 ```bash
 POST /v1/chat/completions
@@ -64,33 +64,36 @@ Content-Type: application/json
 }
 ```
 
+மாதிரித் தெளிவுத்திறன் அறியப்படாத மாதிரியைப் புகாரளிக்கும் போது, OmniRoute HTTP `404` `error.code` உடன் `model_not_found` க்கு ஒரு அப்ஸ்ட்ரீம் வழங்குநரைத் தொடர்புகொள்வதற்கு முன் வழங்குகிறது. இது `/v1/messages` மற்றும் `/v1/responses` க்கும் பொருந்தும்.
+
 ### தனிப்பயன் தலைப்புகள்
 
-| Header                   | Direction | Description                                                                                                                                                                                                                                         |
-| ------------------------ | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-No-Cache`   | கோரிக்கை  | தற்காலிகச் சேமிப்பைப் புறக்கணிக்க `true` ஆக அமைக்கவும்                                                                                                                                                                                              |
-| `x-omniroute-no-memory`  | கோரிக்கை  | இந்தக் கோரிக்கைக்கான நினைவகம் + திறன்கள் உட்சேர்ப்பைத் தவிர்க்க `true` ஆக அமைக்கவும் (no-cache-ஐப் பிரதிபலிக்கிறது; ஒவ்வொரு அழைப்புக்குமான டோக்கன்/செலவு மேல்செலவைத் தவிர்க்கிறது)                                                                  |
-| `X-OmniRoute-Progress`   | கோரிக்கை  | முன்னேற்ற நிகழ்வுகளுக்கு `true` ஆக அமைக்கவும்                                                                                                                                                                                                       |
-| `X-Session-Id`           | கோரிக்கை  | வெளிப்புற அமர்வு ஒட்டுமைக்கான நிலையான அமர்வு விசை                                                                                                                                                                                                   |
-| `x_session_id`           | கோரிக்கை  | அடிக்கோடு மாறுபாடும் ஏற்கப்படுகிறது (நேரடி HTTP)                                                                                                                                                                                                    |
-| `X-OmniRoute-Session-Id` | கோரிக்கை  | அழைப்பாளர் வழங்கிய அமர்வு/உரையாடல் குறிச்சொல் (நினைவகத்திற்கும் வழங்கப்படுகிறது). இது இருந்தால், ஒவ்வொரு அமர்வுக்குமான செலவுப் பண்புக்கூறலுக்காக (#8249) `call_logs.session_tag`-இல் அப்படியே சேமிக்கப்படும் — இல்லாதபோது ஒருபோதும் உருவாக்கப்படாது |
-| `Idempotency-Key`        | கோரிக்கை  | நகல் நீக்கல் விசை (5 வினாடி காலவரம்பு)                                                                                                                                                                                                              |
-| `X-Request-Id`           | கோரிக்கை  | மாற்று நகல் நீக்கல் விசை                                                                                                                                                                                                                            |
-| `x-omniroute-connection` | கோரிக்கை  | ஒற்றை-மாதிரி கோரிக்கையை அதன் அடையாளத்தின் மூலம் ஒரு வழங்குநர் இணைப்பில் (கணக்கில்) நிலைநிறுத்தவும் — [ஒரு கோரிக்கைக்கான கணக்கு நிலைநிறுத்தல்](#account-pinning-per-request) என்பதைப் பார்க்கவும்                                                    |
-| `X-OmniRoute-Cache`      | பதில்     | `HIT` அல்லது `MISS` (ஸ்ட்ரீமிங் அல்லாதது)                                                                                                                                                                                                           |
-| `X-OmniRoute-Idempotent` | பதில்     | நகல் நீக்கம் செய்யப்பட்டிருந்தால் `true`                                                                                                                                                                                                            |
-| `X-OmniRoute-Progress`   | பதில்     | முன்னேற்றக் கண்காணிப்பு இயக்கப்பட்டிருந்தால் `enabled`                                                                                                                                                                                              |
-| `X-OmniRoute-Session-Id` | பதில்     | OmniRoute பயன்படுத்திய செயல்திறன் அமர்வு ID                                                                                                                                                                                                         |
-| `X-OmniRoute-Request-Id` | பதில்     | கோரிக்கை தொடர்பு ID (தெரிந்திருக்கும்போது)                                                                                                                                                                                                          |
-| `X-OmniRoute-Version`    | பதில்     | OmniRoute உருவாக்கப் பதிப்பு (எப்போதும் இருக்கும்)                                                                                                                                                                                                  |
-| `X-OmniRoute-Cost-Saved` | பதில்     | `HIT`-இல் தற்காலிகச் சேமிப்பால் தவிர்க்கப்பட்ட USD செலவு (தற்காலிகச் சேமிப்பு வெற்றிகளுக்கு மட்டும்)                                                                                                                                                |
-| `X-OmniRoute-Decision`   | பதில்     | வழிமாற்றுத் தடம்: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` என்பது கூட்டு உத்தி; கூட்டு அல்லாத கோரிக்கைக்கு `single`) — நிறைவு பதில்களில் எப்போதும் இருக்கும்                                                                   |
+| தலைப்பு                  | திசை     | விளக்கம்                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-No-Cache`   | கோரிக்கை | தற்காலிக சேமிப்பை புறக்கணிக்க `true` க்கு அமைக்கவும்                                                                                                                                                                                                                                                                                                                                                              |
+| `x-omniroute-no-memory`  | கோரிக்கை | இந்த கோரிக்கைக்கான நினைவக + திறன்கள் உட்செலுத்தலைத் தவிர்க்க `true` க்கு அமைக்கவும் (ஒவ்வொரு அழைப்பிற்கும் token/cost மேல்நிலையைத் தவிர்க்கிறது)                                                                                                                                                                                                                                                                  |
+| `x-omniroute-no-log`     | கோரிக்கை | இந்த அனுமானக் கோரிக்கைக்கான அழைப்புப் பதிவுகளிலிருந்து request/response பேலோடுகளைத் தவிர்க்க `true` க்கு அமைக்கவும் (அனைத்து அரட்டை-குடும்ப வழிகள்: அரட்டை நிறைவுகள், பதில்கள், செய்திகள், நிறைவுகள், Gemini). நேர முத்திரை, மாதிரி, நிலை, கால அளவு மற்றும் டோக்கன் எண்ணிக்கை இன்னும் பதிவு செய்யப்பட்டுள்ளது. முழு உள்ளடக்கம் விலகுவதற்கு `x-omniroute-no-memory` மற்றும் `x-omniroute-no-cache` உடன் இணைக்கவும் |
+| `X-OmniRoute-Progress`   | கோரிக்கை | முன்னேற்ற நிகழ்வுகளுக்கு `true` அமைக்கவும்                                                                                                                                                                                                                                                                                                                                                                        |
+| `X-Session-Id`           | கோரிக்கை | வெளிப்புற அமர்வு தொடர்புக்கான ஒட்டும் அமர்வு விசை                                                                                                                                                                                                                                                                                                                                                                 |
+| `x_session_id`           | கோரிக்கை | அடிக்கோடிட்டு மாறுபாடும் ஏற்றுக்கொள்ளப்பட்டது (நேரடி HTTP)                                                                                                                                                                                                                                                                                                                                                        |
+| `X-OmniRoute-Session-Id` | கோரிக்கை | Caller-supplied session/conversation tag (also feeds memory). When present, persisted verbatim to `call_logs.session_tag` for per-session cost attribution (#8249) — never synthesized when absent                                                                                                                                                                                                                |
+| `Idempotency-Key`        | கோரிக்கை | டெடப் விசை (5 வி சாளரம்)                                                                                                                                                                                                                                                                                                                                                                                          |
+| `X-Request-Id`           | கோரிக்கை | மாற்று டிடப் விசை                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `x-omniroute-connection` | கோரிக்கை | ஒரு ஒற்றை மாதிரி கோரிக்கையை அதன் ஐடி — மூலம் ஒரு வழங்குநர் இணைப்பில் (கணக்கு) பின் செய்யவும். [ஒவ்வொரு கோரிக்கைக்கும் கணக்கு பின்னிங்](#account-pinning-per-request) பார்க்கவும்                                                                                                                                                                                                                                  |
+| `X-OmniRoute-Cache`      | பதில்    | `HIT` அல்லது `MISS` (ஸ்ட்ரீமிங் அல்லாதது)                                                                                                                                                                                                                                                                                                                                                                         |
+| `X-OmniRoute-Idempotent` | பதில்    | நகல் என்றால்`true`                                                                                                                                                                                                                                                                                                                                                                                                |
+| `X-OmniRoute-Progress`   | பதில்    | `enabled` என்றால் முன்னேற்றம் கண்காணிப்பு                                                                                                                                                                                                                                                                                                                                                                         |
+| `X-OmniRoute-Session-Id` | பதில்    | OmniRoute ஆல் பயன்படுத்தப்படும் பயனுள்ள அமர்வு ID                                                                                                                                                                                                                                                                                                                                                                 |
+| `X-OmniRoute-Request-Id` | பதில்    | தொடர்பு ஐடியைக் கோரவும் (தெரிந்தால்)                                                                                                                                                                                                                                                                                                                                                                              |
+| `X-OmniRoute-Version`    | பதில்    | OmniRoute உருவாக்க பதிப்பு (எப்போதும் இருக்கும்)                                                                                                                                                                                                                                                                                                                                                                  |
+| `X-OmniRoute-Cost-Saved` | பதில்    | USD கேச் ஒரு HIT இல் தவிர்க்கப்பட்டது (கேச் ஹிட்ஸ் மட்டும்)                                                                                                                                                                                                                                                                                                                                                       |
+| `X-OmniRoute-Decision`   | பதில்    | ரூட்டிங் ட்ரேஸ்: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` என்பது காம்போ உத்தி, அல்லது `single` அல்லாத சேர்க்கை கோரிக்கை) — எப்போதும் நிறைவு பதில்களில் இருக்கும்                                                                                                                                                                                                                             |
 
-> Nginx குறிப்பு: அடிக்கோடு கொண்ட தலைப்புகளை (எடுத்துக்காட்டாக `x_session_id`) சார்ந்திருந்தால், `underscores_in_headers on;` என்பதை இயக்கவும்.
+> Nginx குறிப்பு: நீங்கள் அடிக்கோடிட்டு தலைப்புகளை நம்பினால் (உதாரணமாக `x_session_id`), `underscores_in_headers on;` இயக்கவும்.
 
-#### ஒரு கோரிக்கைக்கான கணக்கு நிலைநிறுத்தல்
+#### ஒரு கோரிக்கைக்கு கணக்கு பின்னிங்
 
-ஒரு வழங்குநரிடம் பல இணைப்புகள் (கணக்குகள் அல்லது விசைகள்) இருக்கும்போது, OmniRoute பொதுவாக அதன் கணக்குத் தேர்வு உத்தியின் மூலம் ஒன்றைத் தேர்ந்தெடுக்கும். அதற்குப் பதிலாக, ஒரு கோரிக்கை குறிப்பிட்ட இணைப்பொன்றை `x-omniroute-connection` தலைப்பின் மூலம் நிலைநிறுத்தலாம்:
+ஒரு வழங்குநருக்கு பல இணைப்புகள் (கணக்குகள் அல்லது விசைகள்) இருக்கும்போது, OmniRoute பொதுவாக அதன் கணக்கு-தேர்வு உத்தி மூலம் ஒன்றைத் தேர்ந்தெடுக்கும். ஒரு கோரிக்கையானது `x-omniroute-connection` தலைப்புடன் ஒரு குறிப்பிட்ட இணைப்பைப் பொருத்தலாம்:
 
 ```bash
 curl http://localhost:20128/v1/chat/completions \
@@ -100,28 +103,13 @@ curl http://localhost:20128/v1/chat/completions \
   -d '{"model": "codex/gpt-5.5", "messages": [{"role": "user", "content": "hi"}]}'
 ```
 
-- **id-ஐ எங்கே கண்டறிவது.** Dashboard-இல் provider பக்கத்தைத் திறந்து
-  (**Dashboard → Providers → <provider>**), connection வரிசையில் உள்ள `xxxxxxxx…` id chip-ஐக் கிளிக்
-  செய்யவும் — அது முழு connection id-ஐ நகலெடுக்கும்.
-- **எந்தக் கோரிக்கைகள் இதை மதிக்கும்.** `/v1/chat/completions`, `/v1/messages` மற்றும்
-  `/v1/responses` ஆகியவற்றில் உள்ள ஒற்றை-model கோரிக்கைகள் (`provider/model`). Combos இந்த
-  header-ஐப் புறக்கணிக்கும்: ஒவ்வொரு combo படிக்கும் அதன் சொந்த connection மூலம் account-ஐ pin
-  செய்யவும்.
-- **இந்த pin ஒரு கடுமையான கட்டுப்பாடு; விருப்பத்தேர்வு அல்ல.** Pin செய்யப்பட்ட connection மட்டுமே
-  பயன்படுத்தப்படும். கோரிக்கைக்குள் ஏற்படும் தோல்வி account-இன் cooldown-ஐப் பதிவு செய்யும்; ஆனால்
-  அதே provider-இன் sibling account-க்கு மாறாது.
-- **Cooldown மற்றும் quota ஆகியவை pin-ஐ விடுவிக்கும்.** Pin செய்யப்பட்ட connection cooldown-இல்
-  இருக்கும் போது, quota முடிந்திருந்தால் அல்லது quota policy காரணமாகத் தடுக்கப்பட்டிருந்தால், அடுத்த
-  கோரிக்கைகள் provider-இன் பிற connections-க்கு fallback ஆகும்; இது pin செய்யப்படாத traffic போலவே
-  செயல்படும்.
-- **அறியப்படாத அல்லது முடக்கப்பட்ட ids தோல்வியடையும்.** Provider-இன் active pool-இல் இல்லாத id
-  (நீக்கப்பட்டது, செயலிழக்கச் செய்யப்பட்டது அல்லது வேறு provider-க்கு சொந்தமானது) eligible account
-  எதுவும் இல்லாத நிலையை உருவாக்கும்; எனவே கோரிக்கை வேறு இடத்துக்கு அமைதியாக route ஆகாமல்
-  தோல்வியடையும்.
+- **ஐடியை எங்கே கண்டுபிடிப்பது.** டாஷ்போர்டில் வழங்குநர் பக்கத்தைத் திறக்கவும் (** டாஷ்போர்டு → வழங்குநர்கள் → <provider>** ) மற்றும் இணைப்பு வரிசையில் உள்ள `xxxxxxxx…` ஐடி சிப்பை க்ளிக் செய்தால் அது முழு இணைப்பு ஐடியையும் —.
+- **எந்த கோரிக்கைகள் அதை மதிக்கின்றன.** `/v1/chat/completions`, `/v1/messages` மற்றும் `/v1/responses` இல் ஒற்றை மாதிரி கோரிக்கைகள் (`provider/model`). காம்போஸ் தலைப்பைப் புறக்கணிக்கிறது: அதற்குப் பதிலாக படியின் சொந்த இணைப்பு மூலம் ஒரு காம்போ படிக்கு ஒரு கணக்கைப் பின் செய்யவும்.
+- **முள் கண்டிப்பானது, விருப்பம் அல்ல.** பின் செய்யப்பட்ட இணைப்பு பிரத்தியேகமாக பயன்படுத்தப்படுகிறது. கோரிக்கையின் உள்ளே ஒரு தோல்வி கணக்கின் கூல்டவுனைப் பதிவு செய்கிறது, ஆனால் அது செய்கிறது** இல்லை** அதே வழங்குநரின் உடன்பிறந்த கணக்கிற்குச் சுழற்றவும்.
+- **கூல்டவுன் மற்றும் கோட்டா பின்னை வெளியிடுகிறது.** பின் செய்யப்பட்ட இணைப்பு குளிர்ச்சியடையும் போது, ஒதுக்கீடு முடிந்துவிட்டது அல்லது ஒதுக்கீட்டுக் கொள்கையால் தடுக்கப்பட்டது, பின்னிணைக்கப்படாத ட்ராஃபிக்கைப் போலவே, பிற்கால கோரிக்கைகள் வழங்குநரின் பிற இணைப்புகளுக்குத் திரும்பும்.
+- **தெரியாத அல்லது முடக்கப்பட்ட ஐடிகள் தோல்வியடைந்தன.** வழங்குநரின் செயலில் இல்லாத ஒரு ஐடி (நீக்கப்பட்டது, செயலிழக்கப்பட்டது அல்லது வேறொரு வழங்குநருக்கு சொந்தமானது) தகுதியான கணக்கை விட்டுவிடாது, எனவே கோரிக்கையானது அமைதியாக வேறு இடத்திற்குச் செல்வதற்குப் பதிலாக தோல்வியடைகிறது.
 
-Claude Code தனிப்பயன் headers-ஐ `ANTHROPIC_CUSTOM_HEADERS` மூலம் அனுப்புகிறது. அதை
-`~/.claude/settings.json` இன் `env` block-இல் அமைக்கவும்; அல்லது ஒவ்வொரு project-க்கும் வேறு
-account-ஐ pin செய்ய project-level `.claude/settings.json` இல் அமைக்கவும்:
+Claude குறியீடு தனிப்பயன் தலைப்புகளை `ANTHROPIC_CUSTOM_HEADERS` மூலம் அனுப்புகிறது. `~/.claude/settings.json` இன் `env` தொகுதியிலோ அல்லது திட்ட நிலை `.claude/settings.json` யிலோ ஒரு திட்டத்திற்கு வேறு கணக்கைப் பின் செய்யவும்:
 
 ```jsonc
 {
@@ -133,12 +121,11 @@ account-ஐ pin செய்ய project-level `.claude/settings.json` இல் 
 }
 ```
 
-மூலம்: `src/sse/handlers/chat.ts` (header read), `src/sse/services/auth.ts` மற்றும்
-`src/sse/services/sessionAffinityPin.ts` (pin release மற்றும் pool-இல் இல்லாததற்கான சரிபார்ப்பு).
+ஆதாரம்: `src/sse/handlers/chat.ts` (தலைப்பு வாசிப்பு), `src/sse/services/auth.ts` மற்றும் `src/sse/services/sessionAffinityPin.ts` (முள் வெளியீடு மற்றும் குளத்திலிருந்து விடுபட்ட சரிபார்ப்பு).
 
-> **Cost telemetry headers:** streaming அல்லாத வெற்றிகரமான responses-களிலும் `X-OmniRoute-*` cost-telemetry தொகுப்பு இருக்கும் — `X-OmniRoute-Response-Cost` (USD, நிலையான 10 தசமங்கள்; இலவசம்/விலை நிர்ணயிக்கப்படாததற்கு `0.0000000000`), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, மற்றும் `X-OmniRoute-Fallback-Attempts` (`> 0` இருக்கும் போது மட்டும்), மேலும் `X-OmniRoute-Request-Id` மற்றும் `X-OmniRoute-Version`. இவை chat completions, `/v1/responses`, `/v1/messages`, **மற்றும் media endpoints** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations`, மற்றும் `/v1/moderations` — அனைத்திலும் வெளியிடப்படும் (`/v1/moderations` இல் எப்போதும் cost `0`). Pricing கிடைக்கும் போது media cost ஒவ்வொரு modality-க்கும் (ஒவ்வொரு image-க்கும், ஒவ்வொரு second-க்கும், ஒவ்வொரு character-க்கும், ஒவ்வொரு search-unit-க்கும்) கணக்கிடப்படும்; இல்லையெனில் `0` (fail-open).
+> **செலவு டெலிமெட்ரி தலைப்புகள்:** ஸ்ட்ரீமிங் அல்லாத வெற்றி பதில்கள் `X-OmniRoute-*` செலவு-டெலிமெட்ரி தொகுப்பு — `X-OmniRoute-Response-Cost` (USD, நிலையான 10 தசமங்கள்; free/unpriced க்கான `0.0000000000` ), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`(மற்றும் > `X-OmniRoute-Version` `X-OmniRoute-Fallback-Attempts` ), `X-OmniRoute-Request-Id` இவை அரட்டை நிறைவுகள், `/v1/responses`, `/v1/messages`,** மற்றும் ஊடக முடிவு புள்ளிகள்** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations`, மற்றும் `/v1/moderations` (எப்போதும் `0` விலை). விலை நிர்ணயம் கிடைக்கும் போது ஊடகச் செலவு ஒரு முறைக்கு (படத்திற்கு, வினாடிக்கு, ஒரு எழுத்துக்கு, ஒரு தேடல் அலகுக்கு) கணக்கிடப்படுகிறது, இல்லையெனில் `0` (தோல்வி-திறந்த).
 
-> **Cache-hit cost semantics:** semantic-cache HIT-இல் (`X-OmniRoute-Cache-Hit: true`) upstream call எதுவும் செய்யப்படாது; எனவே `X-OmniRoute-Response-Cost` என்பது `0.0000000000` (அந்த hit-ஐ வழங்குவதற்கான **incremental** cost). முதலில் இருந்த/இருந்திருக்கக்கூடிய cost தனியாக `X-OmniRoute-Cost-Saved` இல் தெரிவிக்கப்படும். Billing consumers `X-OmniRoute-Response-Cost`-ஐ கூட்ட வேண்டும் (hits-க்கு எந்தச் செலவும் இல்லை); cache analytics `X-OmniRoute-Cost-Saved`-ஐத் தொகுக்கலாம்.
+> **கேச்-ஹிட் காஸ்ட் செமாண்டிக்ஸ்:** செமாண்டிக்-கேச் HIT (`X-OmniRoute-Cache-Hit: true`) இல் அப்ஸ்ட்ரீம் அழைப்பு எதுவும் செய்யப்படவில்லை, எனவே `X-OmniRoute-Response-Cost` என்பது `0.0000000000` (தி** அதிகரிக்கும்** வெற்றிக்கு சேவை செய்வதற்கான செலவு). original/would-have-been செலவு தனித்தனியாக `X-OmniRoute-Cost-Saved` இல் தெரிவிக்கப்பட்டுள்ளது. பில்லிங் நுகர்வோர் `X-OmniRoute-Response-Cost` தொகையைச் செலுத்த வேண்டும் (வெற்றிகளுக்கு எந்த விலையும் இல்லை); கேச் அனலிட்டிக்ஸ் `X-OmniRoute-Cost-Saved` ஒருங்கிணைக்க முடியும்.
 
 ## பிரத்தியேக நிர்வகிக்கப்படும் அமர்வு குத்தகைகள்
 
@@ -336,6 +323,8 @@ Content-Type: application/json
 
 `n` `n` படங்களை `data[]` இல் வழங்குகிறது. ஒரு அழைப்புக்கு ஒரு படத்தை அப்ஸ்ட்ரீம் API வழங்கும் வழங்குநர்கள் (Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik, NVIDIA NIM, Cloudflare Workers AI) அதிகபட்சம் 4 விமானங்களில் `n` தனி அப்ஸ்ட்ரீம் அழைப்புகளைப் பெறுவார்கள். நிலையான `seed` ஆனது அழைப்பு குறியீட்டால் ஈடுசெய்யப்படுகிறது (`seed`, `seed + 1`, …), எனவே படங்கள் வேறுபடும் ஆனால் மீண்டும் உருவாக்கக்கூடியதாக இருக்கும். `n` 10 ஆக உள்ளது. ஏதேனும் அழைப்பு தோல்வியுற்றால் கோரிக்கை முழுவதுமாக தோல்வியடையும். ஃபேன்-அவுட் வடிவங்களின் பட்டியல் `open-sse/handlers/imageGeneration/fanOut.ts` இல் `SINGLE_IMAGE_FANOUT_FORMATS` ஆகும்.
 
+Codex GPT பட மாதிரிகள் (`codex/gpt-image-*`) PNG மட்டும் திரும்பும்: `jpeg` அல்லது `webp` கோரப்பட்டாலும் கூட அப்ஸ்ட்ரீம் `200` PNG பைட்டுகளுடன் பதிலளிக்கிறது. வேறு எந்த `output_format` (`webp`, `jpeg`, ...) உடனான கோரிக்கையும் அமைதியாகப் புறக்கணிக்கப்படுவதற்குப் பதிலாக HTTP 400 உடன் நிராகரிக்கப்படுகிறது; அதை தவிர்க்கவும் அல்லது `png` அனுப்பவும். `output_compression` அனுப்பப்படவில்லை.
+
 ZenMux ஏற்கனவே உள்ள API-விசை இணைப்பை மீண்டும் பயன்படுத்துகிறது மற்றும் `zenmux/` அல்லது `zm/` முன்னொட்டுகளை ஏற்கிறது:
 
 - `zenmux/openai/gpt-image-2` ZenMux இன் OpenAI படங்கள் API பயன்படுத்துகிறது. விருப்பங்களில் `size`, `quality`, `n`, `output_format`, `output_compression`, `background` மற்றும் `response_format` ஆகியவை அடங்கும்.
@@ -346,6 +335,8 @@ ZenMux ஏற்கனவே உள்ள API-விசை இணைப்பை
 
 ஒரு Microsoft 365 Copilot உள்நுழைவு இணைப்பு Copilot இன் உள்ளமைக்கப்பட்ட படக் கருவி மூலம் `copilot-m365-web/m365-copilot-image` உதவுகிறது: ஒரு படத்திற்கு ஒரு Copilot திருப்பம் (`n` 1–4), `size` திசையை மட்டும் திசை திருப்பும், மற்றும் படங்கள் இன்லைனில் திரும்பும் (`b64_json`, அல்லது `response_format: "url"` க்கு ஒரு தரவு URL ). [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation) ஐப் பார்க்கவும்.
 
+ஒரு Qoder PAT இணைப்பு, Qoder கிளவுட் ஏஜென்ட் மூலம் `qoder/imagegen` (`if/imagegen`) க்கு சேவை செய்கிறது, ஒவ்வொன்றும் 5 MiB கொண்ட 3 குறிப்புப் படங்கள். அழைப்பாளரின் ப்ராம்ட் அதன் அறிவுறுத்தலாக அந்த ஏஜெண்டிற்கு அனுப்பப்படுகிறது, மேலும் முகவர் ஆபரேட்டரின் Qoder PAT உடன் இயங்குகிறார். API விசை இந்த மாதிரியை அடையக்கூடிய எவரும் ஆபரேட்டரின் Qoder கணக்கில் (உடனடி ஊசி) ஒரு முகவரை வழிநடத்த முடியும். நம்பகமான விசைகளுக்கு மட்டுமே அதை வெளிப்படுத்தவும்: மற்ற விசைகளை `allowedConnections` உடன் கட்டுப்படுத்தவும், அதனால் அவை Qoder இணைப்பை அடைய முடியாது.
+
 ```bash
 # List all image models
 GET /v1/images/generations
@@ -353,7 +344,7 @@ GET /v1/images/generations
 
 ---
 
-## ஆவண OCR
+## ஆவணம் OCR
 
 ```bash
 POST /v1/ocr
@@ -369,17 +360,15 @@ Content-Type: application/json
 }
 ```
 
-`model`, `provider/model` முன்னொட்டு மூலம் OCR வழங்குநரைத் தேர்ந்தெடுக்கிறது; முன்னொட்டு இல்லாத மாதிரி id (எ.கா.
-`mistral-ocr-latest`), பதிவுசெய்யப்பட்ட அதன் வழங்குநருக்குத் தீர்மானிக்கப்படும்; `model` குறிப்பிடப்படாவிட்டால்,
-Mistral-க்கு (`mistral-ocr-latest`) இயல்புநிலையாகும். பதிவுசெய்யப்பட்ட வழங்குநர்கள் (`open-sse/config/ocrRegistry.ts`):
+`model` OCR வழங்குநரை `provider/model` முன்னொட்டு வழியாகத் தேர்ந்தெடுக்கிறது; ஒரு வெற்று மாதிரி ஐடி (எ.கா. `mistral-ocr-latest`) அதன் பதிவுசெய்யப்பட்ட வழங்குநருக்குத் தீர்க்கப்படும், மேலும் ஒரு தவிர்க்கப்பட்ட `model` இயல்புநிலையாக Mistral (`mistral-ocr-latest`) ஆக இருக்கும். பதிவுசெய்யப்பட்ட வழங்குநர்கள் (`open-sse/config/ocrRegistry.ts`):
 
-| Provider id                   | Model id             | `model` value                                               | Notes                                                                                                                         |
-| ----------------------------- | -------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `mistral`                     | `mistral-ocr-latest` | `mistral/mistral-ocr-latest` (or bare `mistral-ocr-latest`) | ஒத்திசைவு — ஒரே upstream அழைப்பிலிருந்து பதில் நேரடியாகத் திருப்பி வழங்கப்படும்.                                              |
-| `azure-document-intelligence` | `prebuilt-read`      | `azure-document-intelligence/prebuilt-read`                 | ஒத்திசைவற்ற upstream (`analyze` + poll) — கீழே காண்க.                                                                         |
-| `vertex-deepseek-ocr`         | `deepseek-ocr-maas`  | `vertex-deepseek-ocr/deepseek-ocr-maas`                     | ஒத்திசைவு, Vertex AI-ன் `openapi/chat/completions` partner endpoint வழியாக — அங்கீகாரம்/URL குறித்த விவரங்களுக்கு கீழே காண்க. |
+| வழங்குநர் ஐடி                 | மாதிரி ஐடி                                    | `model` மதிப்பு                                                   | குறிப்புகள்                                                                                                                                                                                                                                      |
+| ----------------------------- | --------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `mistral`                     | `mistral-ocr-latest`                          | `mistral/mistral-ocr-latest` (அல்லது வெற்று `mistral-ocr-latest`) | ஒத்திசைவான — ஒற்றை அப்ஸ்ட்ரீம் அழைப்பிலிருந்து நேரடியாக பதில் அளிக்கப்படும்.                                                                                                                                                                     |
+| `azure-document-intelligence` | `prebuilt-read`                               | `azure-document-intelligence/prebuilt-read`                       | ஒத்திசைவற்ற அப்ஸ்ட்ரீம் (`analyze` + கருத்துக்கணிப்பு) — கீழே பார்க்கவும்.                                                                                                                                                                       |
+| `vertex-deepseek-ocr`         | சுய-பணியாக்கம் (உள்ளமைக்கப்பட்ட மாதிரி இல்லை) | `vertex-deepseek-ocr/<your-deployed-model-id>`                    | ஒத்திசைவானது, உங்கள் சொந்த வெர்டெக்ஸ் AI மாடல் கார்டன் டீப்சீக்-OCR இறுதிப்புள்ளி (`openapi/chat/completions` வடிவம்) வழியாக; Google நிர்வகிக்கப்பட்ட `deepseek-ocr-maas` 2026-10-21 (#20423) அன்று ஓய்வு பெற்றது, இதனால் ஐடி 400 ஐ வழங்குகிறது. |
 
-மூன்று வழங்குநர்களும் ஒரே Mistral-வடிவிலான body-ஐத் திருப்பி வழங்குகின்றனர்:
+மூன்று வழங்குநர்களும் ஒரே மிஸ்ட்ரல் வடிவ உடலில் பதிலளிக்கின்றனர்:
 
 ```json
 {
@@ -389,25 +378,13 @@ Mistral-க்கு (`mistral-ocr-latest`) இயல்புநிலையா
 }
 ```
 
-### Azure Document Intelligence poll flow
+### Azure Document Intelligence கருத்துக்கணிப்பு ஓட்டம்
 
-Azure Document Intelligence-ன் `analyze` API ஒத்திசைவற்றதாகும்: தொடக்கக் கோரிக்கை body-க்குப் பதிலாக
-`Operation-Location` header-ஐத் திருப்பி வழங்கும்; மேலும், முடிவைப் பெற poll செய்ய வேண்டும். handler
-(`open-sse/handlers/ocr.ts`), அந்த URL-ஐ ஒவ்வொரு வினாடியும் அதிகபட்சம் 30 முயற்சிகளுக்கு poll செய்யும்; `ok` அல்லாத poll பதில் அல்லது `"failed"` status ஏற்பட்டால், உடனடியாகத் தோல்வியடையும் (poll செய்வதைத் தொடராது); மேலும், முயற்சி வரம்பு முடிந்த பிறகும் operation இயங்கிக்கொண்டிருந்தால் `504`-ஐத் திருப்பி வழங்கும். இறுதி Azure பதில்,
-caller-க்குத் திருப்பி வழங்கப்படுவதற்கு முன், Mistral பயன்படுத்தும் அதே `pages`/`markdown` வடிவத்திற்கு
-இயல்பாக்கப்படும்; ஆகவே client code-ல் வழங்குநருக்கேற்ப தனிப்பட்ட செயலாக்கம் தேவையில்லை.
+Azure Document Intelligence இன் `analyze` API ஒத்திசைவற்றது: ஆரம்பக் கோரிக்கையானது ஒரு பாடிக்கு பதிலாக `Operation-Location` ஹெடரை வழங்கும், அதன் முடிவு வாக்களிக்கப்பட வேண்டும். 30 முயற்சிகள் வரை ஒவ்வொரு நொடியும் URL செய்யும் ஹேண்ட்லர் (`open-sse/handlers/ocr.ts`) வாக்கெடுப்பு,`ok` அல்லாத வாக்கெடுப்பு பதில் அல்லது `"failed"` நிலை ஆகியவற்றில் வேகமாக தோல்வியடைந்து (வாக்கெடுப்பைத் தொடரவில்லை), மேலும் முயற்சியின் வரவு செலவுத் திட்டம் தீர்ந்த பிறகும் செயல்பாடு இயங்கினால் `504` திருப்பித் தரும். இறுதி Azure மறுமொழியானது, அழைப்பாளரிடம் திரும்புவதற்கு முன், Mistral ஆல் பயன்படுத்தப்பட்ட அதே `pages`/`markdown` வடிவத்தில் இயல்பாக்கப்படுகிறது, எனவே கிளையன்ட் குறியீடு வழங்குநருக்கு சிறப்புத் தேவை இல்லை.
 
-### Vertex AI DeepSeek OCR auth and endpoint resolution
+### வெர்டெக்ஸ் AI DeepSeek OCR அங்கீகாரம் மற்றும் இறுதிப்புள்ளி தீர்மானம்
 
-`vertex-deepseek-ocr`, chat/image traffic-க்காக OmniRoute ஏற்கனவே ஆதரிக்கும் அதே Vertex AI authentication-ஐ மீண்டும் பயன்படுத்துகிறது
-(`open-sse/executors/vertex.ts`): connection-ன் API key, Service Account JSON credential ஆக இருந்து JWT-bearer
-flow மூலம் குறுகிய கால OAuth access token-ஆக மாற்றப்படலாம், அல்லது ஏற்கனவே உருவாக்கப்பட்ட OAuth access token
-அப்படியே பயன்படுத்தப்படலாம். upstream endpoint URL, connection-ன் project மற்றும் region-இலிருந்து உருவாக்கப்படும் Vertex-ன்
-பொதுவான `openapi/chat/completions` partner endpoint ஆகும் — வெளிப்படையாக வழங்கப்படும்
-`providerSpecificData.project`/`providerSpecificData.region` எப்போதும் முன்னுரிமை பெறும்; இல்லையெனில் project,
-Service Account JSON-ன் `project_id`-இலிருந்து பெறப்படும்; region, `us-central1` ஆக இயல்புநிலைப்படும். இரண்டு தீர்மானங்களும்
-`open-sse/handlers/ocr.ts` (`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`) இல் நடைபெறும்; மேலும்
-`handleOcr`-க்கு dispatch செய்வதற்கு முன் `src/app/api/v1/ocr/route.ts` மூலம் பயன்படுத்தப்படும்.
+chat/image ட்ராஃபிக்கை OmniRoute ஏற்கனவே ஆதரிக்கும் அதே Vertex AI அங்கீகாரத்தை`vertex-deepseek-ocr` மீண்டும் பயன்படுத்துகிறது (`open-sse/executors/vertex.ts`): இணைப்பின் API விசை ஒரு சேவை கணக்கு JSON நற்சான்றிதழ் (JWT- தாங்கி பாய்ச்சல் வழியாக குறுகிய கால OAuth அணுகல் டோக்கனுக்காக மாற்றப்பட்டது) அல்லது ஏற்கனவே பயன்படுத்தப்பட்ட OAuth வடிவமைக்கப்பட்ட . அப்ஸ்ட்ரீம் எண்ட்பாயிண்ட் URL என்பது வெர்டெக்ஸின் ஜெனரிக் `openapi/chat/completions` பார்ட்னர் எண்ட்பாயிண்ட் ஆகும், இது இணைப்பின் ப்ராஜெக்ட் மற்றும் ரீஜியன் — இலிருந்து கட்டப்பட்டது ஒரு வெளிப்படையான `providerSpecificData.project`/`providerSpecificData.region` எப்போதும் வெற்றி பெறும்; இல்லையெனில் திட்டமானது சேவைக் கணக்கின் JSON இன் `project_id` இலிருந்து பெறப்பட்டது மற்றும் பிராந்தியமானது இயல்புநிலையாக `us-central1` ஆக இருக்கும். இரண்டு தீர்மானங்களும் `open-sse/handlers/ocr.ts` (`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`) இல் நிகழ்கின்றன, `handleOcr` க்கு அனுப்பும் முன் `src/app/api/v1/ocr/route.ts` ஆல் நுகரப்படும்.
 
 ---
 
@@ -643,43 +620,46 @@ Upstream contracts: [sound effects](https://elevenlabs.io/docs/api-reference/tex
 
 ---
 
-## இணக்கத்தன்மை முனைப்புள்ளிகள்
+## பொருந்தக்கூடிய இறுதிப்புள்ளிகள்
 
-| முறை | பாதை                                      | வடிவம்                                        |
-| ---- | ----------------------------------------- | --------------------------------------------- |
-| POST | `/v1/chat/completions`                    | OpenAI                                        |
-| POST | `/v1/messages`                            | Anthropic                                     |
-| POST | `/v1/responses`                           | OpenAI Responses                              |
-| POST | `/v1/embeddings`                          | OpenAI                                        |
-| POST | `/v1/images/generations`                  | OpenAI Images                                 |
-| POST | `/v1/images/edits`                        | OpenAI Images (திருத்தம்/inpaint)             |
-| POST | `/v1/videos/generations`                  | OpenAI-style வீடியோ உருவாக்கம்                |
-| POST | `/v1/music/generations`                   | OpenAI-style இசை உருவாக்கம்                   |
-| POST | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                            |
-| POST | `/v1/audio/speech`                        | OpenAI TTS (ஆடியோ body-ஐத் திருப்பியளிக்கும்) |
-| POST | `/v1/rerank`                              | Cohere/Voyage-style மறுவரிசைப்படுத்தல்        |
-| POST | `/v1/classify`                            | Jina classify (`api.jina.ai`)                 |
-| POST | `/v1/segment`                             | Jina segmenter (`segment.jina.ai`)            |
-| POST | `/v1/moderations`                         | OpenAI Moderations                            |
-| GET  | `/v1/models`                              | OpenAI                                        |
-| POST | `/v1/models/query`                        | வடிகட்டப்பட்ட மாதிரி குறும்பட்டியல்           |
-| POST | `/v1/messages/count_tokens`               | Anthropic                                     |
-| GET  | `/v1beta/models`                          | Gemini                                        |
-| POST | `/v1beta/models/{...path}`                | Gemini generateContent                        |
-| POST | `/v1/api/chat`                            | Ollama                                        |
-| GET  | `/api/v1/vscode/{token}/`                 | OpenAI catalog alias                          |
-| GET  | `/api/v1/vscode/{token}/models`           | OpenAI models alias                           |
-| POST | `/api/v1/vscode/{token}/chat/completions` | OpenAI tokenized alias                        |
-| POST | `/api/v1/vscode/{token}/responses`        | OpenAI Responses tokenized alias              |
-| POST | `/api/v1/vscode/{token}/api/chat`         | Ollama tokenized alias                        |
-| GET  | `/api/v1/vscode/{token}/api/tags`         | Ollama tags tokenized alias                   |
+| முறை | பாதை                                      | வடிவம்                                                   |
+| ---- | ----------------------------------------- | -------------------------------------------------------- |
+| POST | `/v1/chat/completions`                    | OpenAI                                                   |
+| POST | `/v1/messages`                            | Anthropic                                                |
+| POST | `/v1/responses`                           | OpenAI பதில்கள்                                          |
+| POST | `/v1/embeddings`                          | OpenAI                                                   |
+| POST | `/v1/images/generations`                  | OpenAI படங்கள்                                           |
+| POST | `/v1/images/edits`                        | OpenAI படங்கள் (edit/inpaint)                            |
+| POST | `/v1/videos/generations`                  | OpenAI பாணி வீடியோ உருவாக்கம்                            |
+| POST | `/v1/music/generations`                   | OpenAI பாணி இசை உருவாக்கம்                               |
+| POST | `/v1/audio/transcriptions`                | OpenAI ஆடியோ (STT)                                       |
+| POST | `/v1/audio/speech`                        | OpenAI TTS (ஆடியோ பாடியைத் திருப்பித் தருகிறது)          |
+| POST | `/v1/rerank`                              | Cohere/Voyage-style மறுவரிசை                             |
+| POST | `/v1/classify`                            | ஜினா வகைப்படுத்து (`api.jina.ai`)                        |
+| POST | `/v1/segment`                             | ஜினா பிரிவு (`segment.jina.ai`)                          |
+| POST | `/v1/moderations`                         | OpenAI மதிப்பாய்வுகள்                                    |
+| POST | `/v1/systemone`                           | சிஸ்டம் ஒன் டைப் செய்யப்பட்ட முடிவுகள்                   |
+| POST | `/v1/decisions`                           | OpenAI முடிவுகள் (சொந்த)                                 |
+| GET  | `/v1/systemone/models`                    | முடிவு மாதிரி பட்டியல்                                   |
+| GET  | `/v1/models`                              | OpenAI                                                   |
+| POST | `/v1/models/query`                        | வடிகட்டப்பட்ட மாதிரி ஷார்ட்லிஸ்ட்                        |
+| POST | `/v1/messages/count_tokens`               | Anthropic                                                |
+| GET  | `/v1beta/models`                          | Gemini                                                   |
+| POST | `/v1beta/models/{...path}`                | Gemini generateContent                                   |
+| POST | `/v1/api/chat`                            | Ollama                                                   |
+| GET  | `/api/v1/vscode/{token}/`                 | OpenAI அட்டவணை மாற்றுப்பெயர்                             |
+| GET  | `/api/v1/vscode/{token}/models`           | OpenAI மாதிரிகள் மாற்றுப்பெயர்                           |
+| POST | `/api/v1/vscode/{token}/chat/completions` | OpenAI டோக்கனைஸ் செய்யப்பட்ட மாற்றுப்பெயர்               |
+| POST | `/api/v1/vscode/{token}/responses`        | OpenAI பதில்கள் அடையாளப்படுத்தப்பட்ட மாற்றுப்பெயர்       |
+| POST | `/api/v1/vscode/{token}/api/chat`         | Ollama டோக்கனைஸ் செய்யப்பட்ட மாற்றுப்பெயர்               |
+| GET  | `/api/v1/vscode/{token}/api/tags`         | Ollama குறிச்சொற்கள் டோக்கனைஸ் செய்யப்பட்ட மாற்றுப்பெயர் |
 
-அனைத்து POST பாதைகளும் ஒரே வடிவத்தைப் பின்பற்றுகின்றன: `Bearer your-api-key` + Zod மூலம் சரிபார்க்கப்பட்ட JSON body (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema` போன்றவை; `src/shared/validation/schemas.ts`-ஐப் பார்க்கவும்). Schema சரிபார்ப்பு தோல்வியுற்றால் 4xx திருப்பியளிக்கப்படும்.
+அனைத்து POST வழிகளும் ஒரே வடிவத்தைப் பின்பற்றுகின்றன: `Bearer your-api-key` + Zod-சரிசெய்யப்பட்ட JSON உடல் (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema`, முதலியன, `src/shared/validation/schemas.ts` ஐப் பார்க்கவும்). ஸ்கீமா தோல்வியில் 4xx திரும்பப் பெறப்பட்டது.
 
-`Authorization: Bearer ...`-ஐ இணைக்க முடியாத clients-க்காக, கீழே ஆவணப்படுத்தப்பட்டுள்ள query-string இணக்கத்தன்மை (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) வழியாகவோ அல்லது பிரத்யேக `/api/v1/vscode/{token}/...` endpoints வழியாகவோ URL-ல் API keys-ஐ OmniRoute ஏற்றுக்கொள்கிறது.
+`Authorization: Bearer ...` இணைக்க முடியாத வாடிக்கையாளர்களுக்கு, வினவல்-சரம் இணக்கத்தன்மை (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) அல்லது கீழே ஆவணப்படுத்தப்பட்ட பிரத்யேக `/api/v1/vscode/{token}/...` இறுதிப்புள்ளிகள் வழியாக URL இல் API விசைகளையும் OmniRoute ஏற்றுக்கொள்கிறது.
 
 ```bash
-# மறுவரிசைப்படுத்தல் (cloud registry provider அல்லது "<prefix>/<model>" ஆக உள்ள OpenAI-compatible provider node)
+# Rerank (cloud registry provider, or an OpenAI-compatible provider node as "<prefix>/<model>")
 POST /v1/rerank      { "model": "jina-ai/jina-reranker-v3.5", "query": "...", "documents": ["..."] }
 
 # Jina classify (Foundation API credentials)
@@ -694,28 +674,50 @@ POST /v1/search      { "query": "...", "provider": "jina-search" }
 # Moderations
 POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 
-# TTS — audio/mpeg (அல்லது கோரப்பட்ட வடிவம்) body-ஐத் திருப்பியளிக்கும்
+# TTS — returns audio/mpeg (or requested format) body
 POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
 
-# Soniox TTS-க்கு மொழியும் குரலும் தேவை: `language` இயல்பாக "en" ஆகும்; voice இல்லாவிட்டால்
-# அல்லது OpenAI-ன் இயல்புநிலை voice பெயர் (alloy, nova, …) வழங்கப்பட்டால் "Adrian" ஆகும்
+# Soniox TTS requires a language and a voice: `language` defaults to "en"; a missing
+# voice or an OpenAI stock voice name (alloy, nova, …) becomes "Adrian"
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
-# படத் திருத்தம் (multipart)
+# Image edit (multipart)
 POST /v1/images/edits  -F image=@input.png -F prompt="..." -F mask=@mask.png
 
-# வீடியோ / இசை உருவாக்கம் (provider-prefixed model id)
+# Video / music generation (provider-prefixed model id)
 POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **மறுவரிசைப்படுத்தல் வழங்குநர் முனைகள்:** `POST /v1/rerank` ஆனது `<node-prefix>/<model>` எனக் குறிப்பிடப்படும் OpenAI-இணக்கமான வழங்குநர் முனைகளுக்கும் (oMLX, vLLM, Infinity, ஒரு gateway-க்குப் பின்னால் உள்ள TEI, …) வழியிடுகிறது. Loopback முனைகள் (`localhost`, `127.0.0.1`, `172.16.0.0/12`) எப்போதும் தகுதியுடையவை; மேலும் `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS`-ல் இயக்குநர் பட்டியலிடும் ஹோஸ்ட் பெயர்களும் தகுதியுடையவை (எ.கா., `http://reranker:8080/v1` போன்ற Docker/Compose சேவைப் பெயர்; இவை நேரடியாக அழைக்கப்படுகின்றன, `HTTP(S)_PROXY` அல்லது இணைப்பில் பொருத்தப்பட்ட proxy வழியாக ஒருபோதும் செல்லாது). வேறு எந்த host-லும் உள்ள முனைகள் — LAN பெட்டி அல்லது Tailscale peer — இயக்குநர் `RERANK_REMOTE_PROVIDER_NODES` feature flag-ஐ இயக்கி, முனையின் base URL வழங்குநர் outbound URL கொள்கையை (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`) கடந்து சென்றால் மட்டுமே தகுதியுடையவை. நினைவக இயந்திரத்தின் மறுவரிசைப்படுத்தல் படி இந்த வழித்தடத்தை loopback வழியாக அழைக்கிறது; எனவே Memory அமைப்புகளில் உள்ள `rerankProviderModel`-க்கும் இதே விதி பொருந்தும்.
+> **மறுவரிசை வழங்குநர் முனைகள்:** `POST /v1/rerank` ஆனது OpenAI-இணக்கமான வழங்குநர் முனைகளுக்கு (oMLX, vLLM, Infinity, TEI பின் ஒரு நுழைவாயில், …) `<node-prefix>/<model>` என குறிப்பிடப்படும். லூப்பேக் முனைகள் (`localhost`, `127.0.0.1`, `172.16.0.0/12`) எப்போதும் தகுதியானவை, மேலும் `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` இல் ஆபரேட்டர் பட்டியலிடப்பட்ட ஹோஸ்ட்பெயர்களும் (எ.கா. `http://reranker:8080/v1` போன்ற Docker/Compose சேவை பெயர்; இவை நேரடியாக அழைக்கப்படும், `HTTP(S)_PROXY` அல்லது இணைப்பின் ப்ராக்ஸி மூலம் அல்ல). ஆபரேட்டர் `RERANK_REMOTE_PROVIDER_NODES` அம்சக் கொடியை இயக்கும் போது மட்டுமே மற்ற ஹோஸ்ட் — a LAN பெட்டி அல்லது Tailscale peer — இல் உள்ள முனைகள் தகுதிபெறும்** மற்றும்** முனையின் அடிப்படை URL வழங்குநரின் வெளிச்செல்லும் URL கொள்கையை (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`) கடந்து செல்கிறது. நினைவக இயந்திரத்தின் மறுவரிசைப் படி இந்த வழியை லூப்பேக் மூலம் அழைக்கிறது, எனவே அதே விதி நினைவக அமைப்புகளில் `rerankProviderModel` நிர்வகிக்கிறது.
 >
-> **உள்ளக சேவையக வடிவங்கள்:** முனை `<base>/v1/rerank` வழியாகவும், 404 ஏற்பட்டால் `<base>/rerank` வழியாகவும் (Infinity, TEI) அழைக்கப்படுகிறது. upstream body-யில் Cohere/OpenAI எழுத்துவடிவம் (`documents`, `return_documents`) மற்றும் TEI எழுத்துவடிவம் (`texts`, `return_text`) இரண்டும் உள்ளன; upstream response ஆனது Cohere envelope-ஆக இயல்பாக்கப்படுகிறது: TEI-யின் bare `[{index, score, text}]`, மெல்லிய gateway-களிலிருந்து வரும் `{results: [{index, score}]}`, மற்றும் Voyage-பாணி `{data: [...]}` ஆகிய அனைத்தும் client-க்கு `{results: [{index, relevance_score, document?}]}` எனத் திரும்புகின்றன; இவை score அடிப்படையில் வரிசைப்படுத்தப்பட்டு `top_n` அளவில் கட்டுப்படுத்தப்படுகின்றன.
+> **உள்ளூர் சேவையக வடிவங்கள்:** முனை `<base>/v1/rerank` என்றும், 404 இல், `<base>/rerank` (இன்ஃபினிட்டி, TEI) என்றும் அழைக்கப்படுகிறது. அப்ஸ்ட்ரீம் உடல் Cohere/OpenAI எழுத்துப்பிழை (`documents`, `return_documents`) மற்றும் TEI எழுத்துப்பிழை (`texts`, `return_text`) ஆகிய இரண்டையும் கொண்டு செல்கிறது, மேலும் அப்ஸ்ட்ரீம் பதில் Cohere உறைக்கு இயல்பாக்கப்படுகிறது: TEI இன் வெற்று `[{index, score, text}]`, `{results: [{index, score}]}` மெல்லிய நுழைவாயில்களில் இருந்து வாடிக்கையாளருக்கு திரும்பவும், மற்றும் `{results: [{index, relevance_score, document?}]}` ஆகவும் , மதிப்பெண் மூலம் வரிசைப்படுத்தப்பட்டு `{data: [...]}` `top_n` மூடப்பட்டுள்ளது.
 
-> **வழங்குநர்-முனை கண்டறிதல்:** OpenAI-இணக்கமான வழங்குநர் முனையில் உள்ள மாதிரிகள் `GET /v1/models`-ல் முனை prefix-ன் கீழ் தோன்றும். endpoint metadata எதையும் கொண்டிருக்காத வரிசைகள் (உள்ளக `/v1/models` பட்டியல்களில் வழக்கமானவை) முனையின் `apiType`-ஐப் பெறுகின்றன; ஆகவே `embeddings` முனையின் மாதிரிகள் `type: "embedding"` ஆகவும், `rerank` முனையின் மாதிரிகள் `type: "rerank"` ஆகவும் இருக்கும்; இவை இயல்பாக chat ஆக மாறாது. ஒத்திசைக்கப்பட்ட அல்லது கைமுறையாகச் சேர்க்கப்பட்ட வரிசையில் வெளிப்படையான `supportedEndpoints` இருந்தால் அதற்கே முன்னுரிமை வழங்கப்படும்.
+> **வழங்குநர் முனை கண்டுபிடிப்பு:** OpenAI-இணக்கமான வழங்குநர் முனையில் உள்ள மாதிரிகள் முனை முன்னொட்டின் கீழ் `GET /v1/models` இல் தோன்றும். எண்ட்பாயிண்ட் மெட்டாடேட்டா இல்லாத வரிசைகள் (உள்ளூர் `/v1/models` பட்டியல்களுக்கு பொதுவானது) முனையின் `apiType` பெறுகிறது, எனவே `embeddings` முனையின் மாதிரிகள் `type: "embedding"` மற்றும் ஒரு `rerank` முனையின் மாதிரிகள் அரட்டைக்கு பதிலாக `type: "rerank"` ஆகும்; ஒத்திசைக்கப்பட்ட அல்லது கைமுறையாக சேர்க்கப்பட்ட வரிசையில் வெளிப்படையான `supportedEndpoints` இன்னும் முன்னுரிமை பெறுகிறது.
 
-### பிரத்யேக வழங்குநர் வழித்தடங்கள்
+### தட்டச்சு செய்யப்பட்ட முடிவுகள்
+
+டெசிஷன் மாடல்கள் டைப் செய்யப்பட்ட கேள்விகளுக்கு உரையை உருவாக்குவதற்கு பதிலாக அளவீடு செய்யப்பட்ட நிகழ்தகவுகளுடன் பதிலளிக்கின்றன. அவை ஒருபோதும் அரட்டை மாதிரிகள் அல்ல, மேலும் இரண்டு கம்பி வடிவங்களும் ஒன்றுக்கொன்று மொழிபெயர்க்கப்படுவதில்லை:
+
+- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, OpenRouter முடிவுகள், Cloudflare தொழிலாளர்கள் AI, உள்ளூர் Ollama).
+- `POST /v1/decisions` — நேட்டிவ் OpenAI முடிவுகள் `{ model, input, questions: [...] }`, `openai` இணைப்பு மூலம் வழங்கப்படுகிறது. மாதிரி `openai/gpt-6-luna` (பேர் `gpt-6-luna` கூட வேலை செய்கிறது). பதில்கள் கேள்வி வரிசையில் மீண்டும் வரும், தொடாமல்.
+- `GET /v1/systemone/models` — இரண்டு வகையான ஒரு பட்டியல்; ஒவ்வொரு வரிசையும் அதன் `api_format` (`systemone` அல்லது `decisions`) என்று பெயரிடுகிறது. `limit` / `after` பக்கம் இறுதி பட்டியல். `X-OmniRoute-Catalog-Status` தலைப்பு `complete`, `partial` அல்லது `unavailable` (503) என்று படிக்கிறது.
+
+```bash
+POST /v1/decisions {
+  "model": "openai/gpt-6-luna",
+  "input": "My order arrived broken, I want my money back",
+  "questions": [
+    { "type": "predicate", "name": "refund", "instructions": "Does the user ask for a refund?" },
+    { "type": "choice", "name": "team", "instructions": "Which team handles it?",
+      "choices": [{ "value": "billing" }, { "value": "shipping" }] }
+  ]
+}
+```
+
+`/v1/decisions` இல் API விசையின் மாதிரி அனுமதிப்பட்டியல், `decisions` எண்ட்பாயிண்ட் வகை, பட்ஜெட் மற்றும் இணைப்பு நோக்கம் ஆகியவை எந்த நற்சான்றிதழையும் படிக்கும் முன் சரிபார்க்கப்படும். நற்சான்றிதழ் என்பது விசையின் நோக்கத்திற்குள் சேமிக்கப்பட்ட `openai` இணைப்பு ஆகும் (ஒருபோதும் சுற்றுச்சூழல் விசை அல்ல); இந்த OmniRoute இல் சுட்டிக்காட்டப்படாத நற்சான்றிதழ்கள், வினவல் அல்லது துண்டுகள் இல்லாத `http(s)` URL ஆக இருக்கும் போது மட்டுமே இணைப்பு அடிப்படை URL மதிக்கப்படுகிறது. `decision` ஆட்டோ-ரௌட்டர் ( [AUTO-COMBO](../routing/AUTO-COMBO.md) ) போன்ற அதே பாதுகாக்கப்பட்ட போக்குவரத்து மூலம் அழைப்பு செல்கிறது: வழங்குநர் வெளிச்செல்லும் காவலர், மறுமுயற்சிகள் இல்லை, வழிமாற்றுகள் இல்லை, 5 வி நேரம் முடிந்தது மற்றும் 64 KB பதில் தொப்பி (ஒரு பெரிய பதில் 502). கோரிக்கை உடல்கள் 4 MiB மட்டுமே. ஒவ்வொரு அழைப்பும் ஒரு புதிய `Idempotency-Key` அனுப்புகிறது. பிழைகள் அப்ஸ்ட்ரீம் நிலையை மட்டுமே கொண்டு செல்லும், அதன் உடல், URL, விசை அல்லது ப்ராம்ட் ஆகியவற்றில் இல்லை.
+
+### அர்ப்பணிக்கப்பட்ட வழங்குநர் வழிகள்
 
 ```bash
 POST /v1/providers/{provider}/chat/completions
@@ -723,7 +725,7 @@ POST /v1/providers/{provider}/embeddings
 POST /v1/providers/{provider}/images/generations
 ```
 
-வழங்குநர் prefix விடுபட்டிருந்தால் அது தானாகச் சேர்க்கப்படும். பொருந்தாத மாதிரிகள் `400`-ஐத் திருப்பும்.
+வழங்குநர் முன்னொட்டு விடுபட்டால் தானாகச் சேர்க்கப்படும். பொருந்தாத மாதிரிகள் `400` திரும்பும்.
 
 ---
 
@@ -1253,9 +1255,9 @@ synced/imported மாதிரிகளுக்கு, `PUT /api/provider-mode
 
 இணக்கமான வழங்குநர் முனையில், எழுதும் பாதைகள் (`POST`, `PUT`, `PATCH`, `DELETE` மற்றும் `/api/provider-models/validate-and-add`) மாதிரி ஐடியை வெற்று அப்ஸ்ட்ரீம் ஐடியாகச் சேமிக்கிறது: முன்னொட்டு பட்டியலிலிருந்து ஒட்டப்பட்ட ஒரு ஐடியில் முனையின் சொந்த முன்னொட்டுச் சரிந்து, சேமிக்கப்பட்ட பதில்கள் ஐடி எதிரொலிக்கும். நியமன வழங்குநர்களின் slashed idகள் (எ.கா. `nvidia/nemotron-…`) வார்த்தையில் சேமிக்கப்படும். `/v1/models` ஒருபோதும் அடுக்கப்பட்ட `<prefix>/<prefix>/<model>` ஐடியை வெளியிடாது.
 
-பிரத்தியேக அரட்டை நிறைவு முனைகள் வெளிப்படையான பகுத்தறிவு விலகல்களை அப்ஸ்ட்ரீம் பின்தளத்தில் மாற்றியமைக்கிறது. ஒரு வெற்றிகரமான இணைப்புச் சோதனையானது, ஒவ்வொரு சரியான மாதிரியான ID க்கான அரட்டை-வார்ப்புருக் கட்டுப்பாடுகளைத் தானாகவே தேர்ந்தெடுக்கும், அதன் `/models` உள்ளீடு அங்கீகரிக்கப்பட்ட `owned_by` மதிப்பை நிரூபிக்கிறது: `vllm`, `sglang`, அல்லது `llamacpp`. வெளிப்படையான OpenAI-இணக்கமான ரேப்பர்கள், உள்ளமைக்கப்பட்ட `openai` பொருளின் உள்ளே அசல் மாதிரி உள்ளீட்டைப் பாதுகாக்கலாம்; கண்டறிதல் மூன்று அத்தகைய உறைகளைப் பின்தொடர்கிறது. காணாமல் போன, தெரியாத அல்லது முரண்பட்ட உரிமையுடன் கூடிய மாதிரிகள் சாதாரண OpenAI நடத்தையை வைத்திருக்கின்றன. கண்டறிதல் ஏற்கனவே உள்ள அட்டவணை கோரிக்கையை மீண்டும் பயன்படுத்துகிறது, நிறைவு டோக்கன்களை உருவாக்காது, மேலும் இணைப்பு எண்ட்பாயிண்ட் மாறும்போது செல்லாததாகிவிடும்.
+பிரத்தியேக அரட்டை நிறைவு முனைகள் வெளிப்படையான பகுத்தறிவு விலகல்களை அப்ஸ்ட்ரீம் பின்தளத்திற்கு மாற்றியமைக்கிறது. ஒரு வெற்றிகரமான இணைப்புச் சோதனையானது, ஒவ்வொரு சரியான மாதிரியான ID க்கான அரட்டை-வார்ப்புருக் கட்டுப்பாடுகளைத் தானாகவே தேர்ந்தெடுக்கும், அதன் `/models` உள்ளீடு அங்கீகரிக்கப்பட்ட `owned_by` மதிப்பை நிரூபிக்கிறது: `vllm`, `sglang`, அல்லது `llamacpp`. வெளிப்படையான OpenAI-இணக்கமான ரேப்பர்கள், உள்ளமைக்கப்பட்ட `openai` பொருளின் உள்ளே அசல் மாதிரி உள்ளீட்டைப் பாதுகாக்கலாம்; கண்டறிதல் மூன்று அத்தகைய உறைகளைப் பின்தொடர்கிறது. காணாமல் போன, தெரியாத அல்லது முரண்பட்ட உரிமையுடன் கூடிய மாதிரிகள் சாதாரண OpenAI நடத்தையை வைத்திருக்கின்றன. கண்டறிதல் ஏற்கனவே உள்ள அட்டவணை கோரிக்கையை மீண்டும் பயன்படுத்துகிறது, நிறைவு டோக்கன்களை உருவாக்காது, மேலும் இணைப்பு முடிவுப்புள்ளி மாறும்போது அது செல்லாததாகிவிடும்.
 
-அந்த மெட்டாடேட்டாவை அம்பலப்படுத்தாத பின்தளத்தின் நடத்தையைப் பின் செய்ய, தற்போதுள்ள பகுதி வழங்குநர் புதுப்பிப்பு API பயன்படுத்தவும்:
+அந்த மெட்டாடேட்டாவை அம்பலப்படுத்தாத பின்தளத்தில் நடத்தையைப் பின் செய்ய, தற்போதுள்ள பகுதி வழங்குநர் புதுப்பிப்பு API பயன்படுத்தவும்:
 
 ```json
 {
@@ -1267,7 +1269,7 @@ synced/imported மாதிரிகளுக்கு, `PUT /api/provider-mode
 
 அந்த உடலை `PUT /api/providers/<connection-id>` உடன் அனுப்புங்கள். அந்த இணைப்பில், `none` இன் வெளிப்படையான பகுத்தறிவு முயற்சி `chat_template_kwargs.thinking=false` மற்றும் `chat_template_kwargs.enable_thinking=false` என அனுப்பப்படுகிறது. ஒரு சர்வர் பக்க பகுத்தறிவு விதி முயற்சியை கட்டாயப்படுத்தாத வரை வெளிப்படையான சொந்த டெம்ப்ளேட் மதிப்புகள் அதிகாரப்பூர்வமாக இருக்கும். தனிப்பயன் OpenAI-இணக்கமான இணைப்பு அரட்டை நிறைவுகளின் அமைப்பை அனுப்பும்போது மட்டுமே இந்த அமைப்பு பொருந்தும்; பதில்கள் கோரிக்கைகள் மற்றும் சாதாரண வழங்குநர்கள் தங்கள் சொந்த கோரிக்கை வடிவத்தை வைத்திருக்கிறார்கள். சாதாரண OpenAI `reasoning_effort` பாஸ்த்ரூவை கட்டாயப்படுத்த `reasoningControl` `openai` ஆக அமைக்கவும் அல்லது தானியங்கி கண்டறிதலைப் பயன்படுத்த it/set ஐ `null` ஆக தவிர்க்கவும்.
 
-Claude குறியீடு தானியங்கு முறை வகைப்படுத்தி, வெளிப்படையான காரணக் கட்டுப்பாடுகள் இல்லாதபோது, இயல்புநிலை நேட்டிவ் சிந்தனையை முடக்குமாறு கோருகிறது. கண்டறிதல் கிளாட்-வடிவ கோரிக்கைகளில் வகைப்படுத்தியின் கணினி மார்க்கரைப் பயன்படுத்துகிறது, மாதிரி பெயர்கள் அல்லது நிறைவு வரம்புகள் அல்ல. வெளிப்படையான உடல் கட்டுப்பாடுகள், ஆதரிக்கப்படும் effort/thinking தலைப்புகள், ரூட்டிங் விதிகள் மற்றும் தீர்க்கப்பட்ட மாதிரி முயற்சி ஆகியவை அவற்றின் தற்போதைய முன்னுரிமையை வைத்திருக்கின்றன. இரண்டு வகைப்படுத்தி நிலைகளும் அவற்றின் தூண்டுதல்கள், நிறைவு வரம்புகள், நிறுத்தத் தொடர்கள் மற்றும் உண்மையான அப்ஸ்ட்ரீம் அனுமதி தீர்ப்புகளைத் தக்கவைத்துக்கொள்கின்றன; இரண்டாவது நிலையானது அதன் கோரப்பட்ட புலப்படும் பகுத்தறிவை இன்னும் சாதாரண உரையாக உருவாக்க முடியும்.
+Claude குறியீடு தானியங்கு முறை வகைப்படுத்தி, வெளிப்படையான காரணக் கட்டுப்பாடுகள் இல்லாதபோது, இயல்புநிலை நேட்டிவ் சிந்தனையை முடக்குமாறு கோருகிறது. கண்டறிதல் கிளாட்-வடிவ கோரிக்கைகளில் வகைப்படுத்தியின் கணினி மார்க்கரைப் பயன்படுத்துகிறது, மாதிரி பெயர்கள் அல்லது நிறைவு வரம்புகள் அல்ல. வெளிப்படையான உடல் கட்டுப்பாடுகள், ஆதரிக்கப்படும் effort/thinking தலைப்புகள், ரூட்டிங் விதிகள் மற்றும் தீர்க்கப்பட்ட மாதிரி முயற்சி ஆகியவை அவற்றின் தற்போதைய முன்னுரிமையை வைத்திருக்கின்றன. இரண்டு வகைப்படுத்தி நிலைகளும் அவற்றின் தூண்டுதல்கள், நிறைவு வரம்புகள், நிறுத்த வரிசைகள் மற்றும் உண்மையான அப்ஸ்ட்ரீம் அனுமதி தீர்ப்புகள் ஆகியவற்றைத் தக்கவைத்துக்கொள்கின்றன; இரண்டாவது நிலையானது அதன் கோரப்பட்ட புலப்படும் பகுத்தறிவை இன்னும் சாதாரண உரையாக உருவாக்க முடியும்.
 
 ### OAuth பாய்கிறது
 
@@ -1319,37 +1321,37 @@ Claude குறியீடு தானியங்கு முறை வக�
 
 `PATCH /api/keys/{id}` ஏற்கனவே உள்ள விசையின் அனுமதிகளைப் புதுப்பிக்கிறது. ஒவ்வொரு `/api/keys*` வழியையும் போலவே இதற்கு நிர்வாக அங்கீகாரம் தேவை ( [மேலாண்மை அங்கீகாரத்தைப்](../guides/MANAGEMENT-AUTH.md) பார்க்கவும்), அனுமான விசை அல்ல. நீங்கள் மாற்ற விரும்பும் புலங்களை மட்டும் அனுப்பவும்; அவற்றில் எதுவுமில்லாத கோரிக்கை `No valid fields to update` உடன் நிராகரிக்கப்படுகிறது. ஏற்றுக்கொள்ளப்பட்ட புலங்கள் `src/shared/validation/schemas/keys.ts` இல் `updateKeyPermissionsSchema` ஆல் வரையறுக்கப்படுகின்றன.
 
-| களம்                                        | வகை                                                                   | குறிப்புகள்                                                                                                                                                                                                                                               |
-| ------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`                                      | சரம், 1-200 எழுத்துகள்                                                |                                                                                                                                                                                                                                                           |
-| `isActive`                                  | பூலியன்                                                               |                                                                                                                                                                                                                                                           |
-| `isBanned`                                  | பூலியன்                                                               |                                                                                                                                                                                                                                                           |
-| `expiresAt`                                 | ISO 8601 தேதிநேரம் அல்லது `null`                                      | `null` காலாவதியை அழிக்கிறது                                                                                                                                                                                                                               |
-| `modelAccessMode`                           | `all` \| `restricted`                                                 | பயன்முறை `all` ஆக இருக்கும் போது`allowedModels` காலியாக இருக்க வேண்டும்                                                                                                                                                                                   |
-| `allowedModels`, `blockedModels`            | சரங்களின் வரிசை, 1000 வரை                                             |                                                                                                                                                                                                                                                           |
-| `allowedCombos`                             | சரங்களின் வரிசை, 500 வரை                                              | விசையை இணைக்கும் வாயில்கள் அழைக்கலாம்; நேரடி மாதிரிகள் `modelAccessMode` / `allowedModels` ஆல் நிர்வகிக்கப்படுகின்றன                                                                                                                                      |
-| `connectionAccessMode`                      | `all` \| `restricted`                                                 | `restricted` ஆக இருக்கும் போது`allowedConnections` காலியாக இல்லாமல் இருக்க வேண்டும் மற்றும் `all` ஆக இருக்கும் போது காலியாக இருக்க வேண்டும்                                                                                                               |
-| `allowedConnections`                        | UUIDs வரிசை, 100 வரை                                                  |                                                                                                                                                                                                                                                           |
-| `allowAutoCombos`                           | பூலியன்                                                               | இந்த விசையுடன் `auto/*` மாதிரிகளுக்கான கோரிக்கைகளை`false` நிராகரிக்கிறது; ஒருபோதும் அமைக்காத விசைகள் அனுமதிக்கப்படும்                                                                                                                                     |
-| `catalogScope`                              | `all` \| `combos` \| `models`                                         | இந்த விசைக்கு `GET /v1/models` என்ன பட்டியலிடுகிறது (காம்போஸ் மட்டும், மாடல்கள் மட்டும் அல்லது இரண்டும்); விசை என்ன அழைக்கலாம் என்பதை இது மாற்றாது                                                                                                        |
-| `forcedModel`                               | 300 எழுத்துகள் அல்லது `null` வரையிலான சரம்                            | `X-Route-Model` மற்றும் `body.model` வழியாக இந்த model/combo க்கு அரட்டை கோரிக்கைகளை வழிகள் ; விசையின் வரம்புகள் இன்னும் பொருந்தும்                                                                                                                       |
-| `noLog`, `autoResolve`                      | பூலியன்                                                               |                                                                                                                                                                                                                                                           |
-| `throttleDelayMs`                           | முழு எண், 0-300000                                                    |                                                                                                                                                                                                                                                           |
-| `maxSessions`                               | முழு எண், 0-10000                                                     |                                                                                                                                                                                                                                                           |
-| `rateLimits`                                | `{ limit, window }` (நேர்மறை முழு எண்கள், 50 வரை) அல்லது `null` வரிசை | `null` வரம்புகளை அழிக்கிறது                                                                                                                                                                                                                               |
-| `accessSchedule`                            | அட்டவணை பொருள் அல்லது `null`                                          | `null` அட்டவணையை அழிக்கிறது                                                                                                                                                                                                                               |
-| `scopes`                                    | சரங்களின் வரிசை, 32 வரை                                               |                                                                                                                                                                                                                                                           |
-| `allowedEndpoints`                          | சரங்களின் வரிசை, 20 வரை                                               |                                                                                                                                                                                                                                                           |
-| `streamDefaultMode`                         | `legacy` \| `json`                                                    |                                                                                                                                                                                                                                                           |
-| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                  | [ஒவ்வொரு விசை கேச் பைபாஸைப்](#per-key-cache-bypass) பார்க்கவும்                                                                                                                                                                                           |
-| `compressionEnabled`                        | பூலியன்                                                               |                                                                                                                                                                                                                                                           |
-| `codexServiceMode`                          | Codex சேவை முறைகளில் ஒன்று                                            |                                                                                                                                                                                                                                                           |
-| `disableNonPublicModels`                    | பூலியன்                                                               |                                                                                                                                                                                                                                                           |
-| `allowUsageCommand`                         | பூலியன்                                                               |                                                                                                                                                                                                                                                           |
-| `usageLimitEnabled`                         | பூலியன்                                                               |                                                                                                                                                                                                                                                           |
-| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | எண் >= 0 அல்லது `null`                                                |                                                                                                                                                                                                                                                           |
-| `fiveHourUsageLimitUsd`                     | எண் >= 0 அல்லது `null`                                                | தினசரி மற்றும் வாராந்திர வரம்புகள் (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`) போன்று செயல்படுத்தப்படும் 5 மணிநேர USD பட்ஜெட். `retry-after` என்பது சாளரத்தில் பழமையான செலவினங்கள் வயதாகும்போது, அதன் வரம்பை விட ஒரு விசையை இன்னும் தடுக்கலாம். |
-| `chaosModeEnabled`                          | பூலியன்                                                               |                                                                                                                                                                                                                                                           |
+| களம்                                        | வகை                                                                   | குறிப்புகள்                                                                                                                                                                                                                                                   |
+| ------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                      | சரம், 1-200 எழுத்துகள்                                                |                                                                                                                                                                                                                                                               |
+| `isActive`                                  | பூலியன்                                                               |                                                                                                                                                                                                                                                               |
+| `isBanned`                                  | பூலியன்                                                               |                                                                                                                                                                                                                                                               |
+| `expiresAt`                                 | ISO 8601 தேதிநேரம் அல்லது `null`                                      | `null` காலாவதியை அழிக்கிறது                                                                                                                                                                                                                                   |
+| `modelAccessMode`                           | `all` \| `restricted`                                                 | பயன்முறை `all` ஆக இருக்கும் போது`allowedModels` காலியாக இருக்க வேண்டும்                                                                                                                                                                                       |
+| `allowedModels`, `blockedModels`            | சரங்களின் வரிசை, 1000 வரை                                             |                                                                                                                                                                                                                                                               |
+| `allowedCombos`                             | சரங்களின் வரிசை, 500 வரை                                              | விசையை இணைக்கும் வாயில்கள் அழைக்கலாம்; நேரடி மாதிரிகள் `modelAccessMode` / `allowedModels` ஆல் நிர்வகிக்கப்படுகின்றன                                                                                                                                          |
+| `connectionAccessMode`                      | `all` \| `restricted`                                                 | `restricted` ஆக இருக்கும் போது`allowedConnections` காலியாக இல்லாமல் இருக்க வேண்டும் மற்றும் `all` ஆக இருக்கும் போது காலியாக இருக்க வேண்டும்                                                                                                                   |
+| `allowedConnections`                        | UUIDs வரிசை, 100 வரை                                                  |                                                                                                                                                                                                                                                               |
+| `allowAutoCombos`                           | பூலியன்                                                               | இந்த விசையுடன் `auto/*` மாதிரிகளுக்கான கோரிக்கைகளை`false` நிராகரிக்கிறது; ஒருபோதும் அமைக்காத விசைகள் அனுமதிக்கப்படும்                                                                                                                                         |
+| `catalogScope`                              | `all` \| `combos` \| `models`                                         | இந்த விசைக்கு `GET /v1/models` என்ன பட்டியலிடுகிறது (காம்போஸ் மட்டும், மாடல்கள் மட்டும் அல்லது இரண்டும்); விசை என்ன அழைக்கலாம் என்பதை இது மாற்றாது                                                                                                            |
+| `forcedModel`                               | 300 எழுத்துகள் அல்லது `null` வரையிலான சரம்                            | `X-Route-Model` மற்றும் `body.model` வழியாக இந்த model/combo க்கு அரட்டை கோரிக்கைகளை வழிகள் ; விசையின் வரம்புகள் இன்னும் பொருந்தும்                                                                                                                           |
+| `noLog`, `autoResolve`                      | பூலியன்                                                               |                                                                                                                                                                                                                                                               |
+| `throttleDelayMs`                           | முழு எண், 0-300000                                                    |                                                                                                                                                                                                                                                               |
+| `maxSessions`                               | முழு எண், 0-10000                                                     |                                                                                                                                                                                                                                                               |
+| `rateLimits`                                | `{ limit, window }` (நேர்மறை முழு எண்கள், 50 வரை) அல்லது `null` வரிசை | `null` வரம்புகளை அழிக்கிறது                                                                                                                                                                                                                                   |
+| `accessSchedule`                            | அட்டவணை பொருள் அல்லது `null`                                          | `null` அட்டவணையை அழிக்கிறது                                                                                                                                                                                                                                   |
+| `scopes`                                    | சரங்களின் வரிசை, 32 வரை                                               |                                                                                                                                                                                                                                                               |
+| `allowedEndpoints`                          | சரங்களின் வரிசை, 20 வரை                                               |                                                                                                                                                                                                                                                               |
+| `streamDefaultMode`                         | `legacy` \| `json`                                                    |                                                                                                                                                                                                                                                               |
+| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                  | [ஒவ்வொரு முக்கிய கேச் பைபாஸைப்](#per-key-cache-bypass) பார்க்கவும்                                                                                                                                                                                            |
+| `compressionEnabled`                        | பூலியன்                                                               |                                                                                                                                                                                                                                                               |
+| `codexServiceMode`                          | Codex சேவை முறைகளில் ஒன்று                                            |                                                                                                                                                                                                                                                               |
+| `disableNonPublicModels`                    | பூலியன்                                                               |                                                                                                                                                                                                                                                               |
+| `allowUsageCommand`                         | பூலியன்                                                               |                                                                                                                                                                                                                                                               |
+| `usageLimitEnabled`                         | பூலியன்                                                               |                                                                                                                                                                                                                                                               |
+| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | எண் >= 0 அல்லது `null`                                                |                                                                                                                                                                                                                                                               |
+| `fiveHourUsageLimitUsd`                     | எண் >= 0 அல்லது `null`                                                | தினசரி மற்றும் வாராந்திர வரம்புகள் (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`) போன்று செயல்படுத்தப்படும் 5 மணிநேர USD பட்ஜெட். `retry-after` என்பது சாளரத்தில் பழமையான செலவினங்கள் வயதாகிவிட்டன, இது அதன் வரம்பை விட ஒரு விசையை இன்னும் தடுக்கலாம். |
+| `chaosModeEnabled`                          | பூலியன்                                                               |                                                                                                                                                                                                                                                               |
 
 ```bash
 curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
@@ -1366,7 +1368,7 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 | `/api/settings/proxy`                 | GET/PUT       | நெட்வொர்க் ப்ராக்ஸி கட்டமைப்பு                                                                                                                                                                                                                                                                             |
 | `/api/settings/proxy/test`            | POST          | ப்ராக்ஸி இணைப்பைச் சோதிக்கவும்                                                                                                                                                                                                                                                                             |
 | `/api/settings/ip-filter`             | GET/PUT       | IP allowlist/blocklist                                                                                                                                                                                                                                                                                     |
-| `/api/settings/thinking-budget`       | GET/PUT       | Thinking/reasoning** கோரிக்கை** மீண்டும் எழுதும் முறை (பாஸ்த்ரூ / ஆட்டோ ஸ்ட்ரிப் / தனிப்பயன் / தழுவல்). சுருக்கத்திலிருந்து சுயாதீனமானது. [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md) ஐப் பார்க்கவும்.                                                                                              |
+| `/api/settings/thinking-budget`       | GET/PUT       | Thinking/reasoning** கோரிக்கை** மீண்டும் எழுதும் முறை (பாஸ்த்ரூ / ஆட்டோ-ஸ்டிரிப் / தனிப்பயன் / தழுவல்). சுருக்கத்திலிருந்து சுயாதீனமானது. [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md) ஐப் பார்க்கவும்.                                                                                              |
 | `/api/settings/system-prompt`         | GET/PUT       | உலகளாவிய அமைப்பு ப்ராம்ட்                                                                                                                                                                                                                                                                                  |
 | `/api/settings/compression`           | GET/PUT       | உலகளாவிய சுருக்க கட்டமைப்பு                                                                                                                                                                                                                                                                                |
 | `/api/settings/purge-request-history` | POST          | கோரிக்கை பதிவு வரிசைகள் மற்றும் உள்ளூர் அழைப்பு பதிவு கலைப்பொருட்களை அழிக்கவும்                                                                                                                                                                                                                            |
@@ -1402,11 +1404,11 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 
 ### வீடியோ பிரேம் டிரில்-டவுன்
 
-`GET /api/v1/video-bridge/drilldown` வெளிப்படையாக ஒப்புக்கொள்ளப்பட்ட வீடியோ பிரிட்ஜ் கோரிக்கைக்குப் பிறகு, `x-omniroute-video-drilldown` ல் திரும்பிய வாடகைதாரருக்குக் கட்டுப்பட்ட ஒளிபுகா கைப்பிடியைப் படிக்கிறது. ரீட் மற்றும் `DELETE` ஆகிய இரண்டிற்கும் எப்போதும் செல்லுபடியாகும் API விசையும் ஆபரேட்டரின் சுயாதீனமான `modalityBridgeVideoDrilldownRemoteEnabled` அனுமதியும் தேவைப்படும். உற்பத்தித் தக்கவைப்புக்கு கூடுதலாக `modalityBridgeVideoDrilldownEnabled` மற்றும் கண்டிப்பான ஒவ்வொரு பகுதி `drilldown: true` தேவைப்படுகிறது. விசையானது காலியாகாத இறுதிப்புள்ளி அனுமதிப்பட்டியலைக் கொண்டிருந்தால், அழைப்பாளர் `/v1` அல்லது `/api/v1` பயன்படுத்தினாலும், GET மற்றும் DELETE இரண்டிற்கும் `video` உள்ளடக்கியிருக்க வேண்டும்.
+`GET /api/v1/video-bridge/drilldown` வெளிப்படையாக ஒப்புக்கொள்ளப்பட்ட வீடியோ பிரிட்ஜ் கோரிக்கைக்குப் பிறகு, `x-omniroute-video-drilldown` ல் திரும்பிய வாடகைதாரருக்குக் கட்டுப்பட்ட ஒளிபுகா கைப்பிடியைப் படிக்கிறது. வாசிப்பு மற்றும் `DELETE` ஆகிய இரண்டிற்கும் எப்போதும் செல்லுபடியாகும் API விசையும் ஆபரேட்டரின் சுயாதீனமான `modalityBridgeVideoDrilldownRemoteEnabled` அனுமதியும் தேவைப்படும். உற்பத்தித் தக்கவைப்புக்கு கூடுதலாக `modalityBridgeVideoDrilldownEnabled` மற்றும் கண்டிப்பான ஒவ்வொரு பகுதி `drilldown: true` தேவைப்படுகிறது. விசையானது காலியாகாத இறுதிப்புள்ளி அனுமதிப்பட்டியலைக் கொண்டிருந்தால், அழைப்பாளர் `/v1` அல்லது `/api/v1` பயன்படுத்தினாலும், GET மற்றும் DELETE இரண்டிற்கும் `video` உள்ளடக்கியிருக்க வேண்டும்.
 
 GET வினவல்: தேவையான `handle`; விருப்பமான `variant` (`preview`, `standard`, `detail`), `limit` (1–8; மரபு `frames` ஏற்றுக்கொள்ளப்பட்டது ஆனால் `limit` உடன் இணைக்க முடியாது), பூஜ்ஜிய அடிப்படையிலான `page` மற்றும் `start`/`end` வினாடிகள். இரண்டு ஃபோகஸ் வரம்புகளும் வழங்கப்படும் போது, `end` `start` விட அதிகமாக இருக்க வேண்டும். Duplicate/unknown வினவல் விசைகள் நிராகரிக்கப்பட்டன. வெற்றிகரமான பதில்களில் `derivation`, `durationSeconds`, `frames`, `hasMore`, `page`, `variant` மற்றும் விருப்பமான `focusWindow` ஆகியவை உள்ளன; ஸ்டோர் இல்லாத JSON ஆனது Base64 உட்பட 32 MiB ஆக மூடப்பட்டுள்ளது. மிகைப்படுத்தப்பட்ட வெளியீடு 413 வருமானம்; குறைவான பிரேம்களைக் கோருங்கள்.
 
-`DELETE /api/v1/video-bridge/drilldown?handle=...` `{ "removed": 0|1 }` ஐ வழங்குகிறது. தெரியாத, காலாவதியான மற்றும் குறுக்கு-விசை GETs ஆகியவை பிரித்தறிய முடியாத 404 பதில்கள்; குறுக்கு விசை DELETE உரிமையாளரின் உள்ளீட்டை அகற்ற முடியாது. முடக்கப்பட்ட அணுகல் 403, missing/invalid அங்கீகாரம் 401, தவறான வினவல்கள் 400, ரத்துசெய்தல் 499 மற்றும் தற்காலிகப் பிழைகள் 503. கைப்பிடிகள் செயல்முறை-உள்ளூர், பத்து நிமிடங்களுக்குப் பிறகு காலாவதியாகும் மற்றும் மறுதொடக்கம் செய்யப்படாது. புதிய கைப்பிடிகள் `v1.` மற்றும் 32-பைட் சீரற்ற Base64URL டோக்கனைப் பயன்படுத்துகின்றன; டோக்கன் ஹாஷ்கள் மட்டுமே தக்கவைக்கப்படுகின்றன. லெகசி 64-ஹெக்ஸ் டோக்கன்கள் இணக்கத்தன்மைக்காக தொடரியல் ரீதியாக படிக்கக்கூடியதாக இருக்கும். ஒப்புதல், ஒதுக்கீடுகள் மற்றும் மாறுபட்ட வழித்தோன்றல் விவரங்களுக்கு [வீடியோ பிரிட்ஜ் காவலர்களைப்](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets) பார்க்கவும்.
+`DELETE /api/v1/video-bridge/drilldown?handle=...` `{ "removed": 0|1 }` ஐ வழங்குகிறது. தெரியாத, காலாவதியான மற்றும் குறுக்கு-விசை GETs ஆகியவை பிரித்தறிய முடியாத 404 பதில்கள்; குறுக்கு விசை DELETE உரிமையாளரின் உள்ளீட்டை அகற்ற முடியாது. முடக்கப்பட்ட அணுகல் 403, missing/invalid அங்கீகாரம் 401, தவறான வினவல்கள் 400, ரத்துசெய்தல் 499 மற்றும் தற்காலிகப் பிழைகள் 503. கைப்பிடிகள் செயல்முறை-உள்ளூர், பத்து நிமிடங்களுக்குப் பிறகு காலாவதியாகும் மற்றும் மறுதொடக்கம் செய்யப்படாது. புதிய கைப்பிடிகள் `v1.` மற்றும் 32-பைட் சீரற்ற Base64URL டோக்கனைப் பயன்படுத்துகின்றன; டோக்கன் ஹாஷ்கள் மட்டுமே தக்கவைக்கப்படுகின்றன. லெகசி 64-ஹெக்ஸ் டோக்கன்கள் இணக்கத்தன்மைக்காக தொடரியல் முறையில் படிக்கக்கூடியதாக இருக்கும். ஒப்புதல், ஒதுக்கீடுகள் மற்றும் மாறுபட்ட வழித்தோன்றல் விவரங்களுக்கு [வீடியோ பிரிட்ஜ் காவலர்களைப்](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets) பார்க்கவும்.
 
 ### காப்புப்பிரதி & Export/Import
 
@@ -1421,7 +1423,9 @@ GET வினவல்: தேவையான `handle`; விருப்பம
 | `/api/db-backups/import`    | POST   | தரவுத்தளத்தை மாற்ற .sqlite கோப்பைப் பதிவேற்றவும் (`?dryRun=true` மதிப்பாய்வு மட்டும்)          |
 | `/api/db-backups/exportAll` | GET    | முழு காப்புப்பிரதியையும் .tar.gz காப்பகமாகப் பதிவிறக்கவும்                                     |
 
-`/api/db-backups/export`, `/api/db-backups/exportAll` மற்றும் `/api/settings/export-json` சேமிக்கப்பட்ட ஒவ்வொரு நற்சான்றிதழையும் வழங்குகின்றன, எனவே அவர்களுக்கு டாஷ்போர்டு அமர்வு அல்லது உள்ளூர் CLI (அல்லது உள்நுழைவு முடக்கப்பட்டுள்ளது) தேவைப்படுகிறது. எந்த நோக்கத்தின் API விசைகள் மற்றும் `oma_` அணுகல் டோக்கன்கள் `403` பெறுகின்றன. மறுசீரமைப்புகள் அதே எல்லையைக் கொண்டுள்ளன: `POST /api/db-backups/import` (`dryRun=true` சேர்க்கப்பட்டுள்ளது), `POST /api/db-backups` (ஐடி மூலம் மீட்டமைத்தல்) மற்றும் `POST /api/settings/import-json` ஆகியவை நேரடி தரவுத்தளம் அல்லது அமைப்புகளை மாற்றுகின்றன, எனவே ஒரு இயந்திர நற்சான்றிதழ் `403` ஐப் பெறுகிறது; `omniroute sync import` உள்ளூர் CLI நற்சான்றிதழை அனுப்புகிறது. எனவே `DELETE /api/db-backups` (சேமிக்கப்பட்ட காப்புப்பிரதிகளை கத்தரிக்கவும்) மற்றும் `PATCH /api/db-backups` (தக்கவைப்பு அமைப்புகள்: ஒவ்வொரு காப்புப்பிரதிக்குப் பிறகும் தொடர்ந்து இருக்கும் மதிப்புகள் தானியங்கு கத்தரிப்பை இயக்குகின்றன). பட்டியலிடுதல் (`GET`) மற்றும் கையேடு காப்புப்பிரதியை உருவாக்குதல் (`PUT`) சாதாரண நிர்வாக அங்கீகாரத்தை வைத்திருக்கவும்.
+`/api/db-backups/export`, `/api/db-backups/exportAll` மற்றும் `/api/settings/export-json` சேமிக்கப்பட்ட ஒவ்வொரு நற்சான்றிதழையும் வழங்குகின்றன, எனவே அவர்களுக்கு டாஷ்போர்டு அமர்வு அல்லது உள்ளூர் CLI (அல்லது உள்நுழைவு முடக்கப்பட்டுள்ளது) தேவைப்படுகிறது. எந்த நோக்கத்தின் API விசைகள் மற்றும் `oma_` அணுகல் டோக்கன்கள் `403` பெறுகின்றன. மறுசீரமைப்புகள் அதே எல்லையைக் கொண்டுள்ளன: `POST /api/db-backups/import` (`dryRun=true` சேர்க்கப்பட்டுள்ளது), `POST /api/db-backups` (ஐடி மூலம் மீட்டமைத்தல்) மற்றும் `POST /api/settings/import-json` ஆகியவை நேரடி தரவுத்தளம் அல்லது அமைப்புகளை மாற்றுகின்றன, எனவே ஒரு இயந்திர நற்சான்றிதழ் `403` ஐப் பெறுகிறது; `omniroute sync import` உள்ளூர் CLI நற்சான்றிதழை அனுப்புகிறது. எனவே `DELETE /api/db-backups` (சேமிக்கப்பட்ட காப்புப்பிரதிகளை கத்தரிக்கவும்) மற்றும் `PATCH /api/db-backups` (தக்கவைப்பு அமைப்புகள்: ஒவ்வொரு காப்புப்பிரதிக்குப் பிறகும் தொடர்ந்து இருக்கும் மதிப்புகள் தானாகவே கத்தரிக்கப்படுவதை இயக்குகின்றன). பட்டியலிடுதல் (`GET`) மற்றும் கையேடு காப்புப்பிரதியை உருவாக்குதல் (`PUT`) சாதாரண நிர்வாக அங்கீகாரத்தை வைத்திருக்கவும்.
+
+"ஒவ்வொரு சேமிக்கப்பட்ட நற்சான்றிதழ்க்கும்" ஒரு விதிவிலக்கு, கணினிக்கு சொந்தமான API விசையின் (`source = "system"`) ரகசியம்: இரண்டு தரவுத்தள பதிவிறக்கங்களும் அதை ரகசியமற்ற மார்க்கருடன் மாற்றுகின்றன, மேலும் JSON ஏற்றுமதி அமைப்புகளின் முக்கிய அம்சத்தை விட்டுவிடும். பதிவிறக்கம் செய்யப்பட்ட கோப்பை மீட்டமைப்பதால், கணினி விசைகள் பயன்படுத்த முடியாததாகிவிடும்; ஐடி (`POST /api/db-backups`) மூலம் சேவையக காப்புப்பிரதியை மீட்டமைப்பது அவற்றை வைத்திருக்கும்.
 
 ### கிளவுட் ஒத்திசைவு
 
@@ -1464,14 +1468,14 @@ GET பதிலில் `agents[]` (ஐடி, பெயர், பைனர�
 
 ### மீள்தன்மை மற்றும் விகித வரம்புகள்
 
-| இறுதிப்புள்ளி                     | முறை      | விளக்கம்                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| --------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/resilience`                 | GET/PATCH | Get/update கோரிக்கை வரிசை, இணைப்பு கூல்டவுன், வழங்குநர் பிரேக்கர் மற்றும் காத்திருப்பு அமைப்புகள்                                                                                                                                                                                                                                                                                                                                                     |
-| `/api/resilience/reset`           | POST      | வழங்குநர் சர்க்யூட் பிரேக்கர்களை மீட்டமைக்கவும்                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `/api/resilience/model-cooldowns` | GET       | மீதமுள்ள நேரத்தின்படி வரிசைப்படுத்தப்பட்ட, செயலில் உள்ள ஒவ்வொருவருக்கும் (வழங்குபவர், இணைப்பு, மாதிரி) லாக்அவுட்களை பட்டியலிடுங்கள்                                                                                                                                                                                                                                                                                                                   |
-| `/api/resilience/model-cooldowns` | DELETE    | எல்லாவற்றையும் துடைக்க ஒரு மாதிரி லாக்அவுட் — உடல் `{provider, model}` அல்லது `{all: true}` அழிக்கவும்                                                                                                                                                                                                                                                                                                                                                |
-| `/api/rate-limits`                | GET/POST  | ஒவ்வொரு கணக்கு வீத வரம்பு நிலை (GET) அல்லது இணைப்புக்கான வீத வரம்பு பாதுகாப்பை மாற்றவும் (POST `{connectionId, enabled}`). `rateLimitProtection` க்கான ஆதரவு எழுதும் பாதை ( `PUT /api/providers/[id]` வழியாக மாற்றியமைக்கப்படவில்லை). குறிப்பு: `enabled: false` வெளிப்படையான பாதுகாப்பை முடக்குகிறது ஆனால் உலகளாவிய தன்னியக்க-செயல்படுத்தும் பாதுகாப்பு வலையிலிருந்து (`autoEnableApiKeyProviders`) செயலில் உள்ள API-விசை இணைப்பைத் தேர்வு செய்யாது. |
-| `/api/rate-limit`                 | GET       | உலகளாவிய விகித வரம்பு உள்ளமைவு (நிறுத்தப்பட்டது; மாற்றுப்பெயர் `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                                                                    |
+| இறுதிப்புள்ளி                     | முறை      | விளக்கம்                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| --------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/resilience`                 | GET/PATCH | Get/update கோரிக்கை வரிசை, இணைப்பு கூல்டவுன், வழங்குநர் பிரேக்கர் மற்றும் காத்திருப்பு அமைப்புகள்                                                                                                                                                                                                                                                                                                                                                               |
+| `/api/resilience/reset`           | POST      | வழங்குநர் சர்க்யூட் பிரேக்கர்களை மீட்டமைக்கவும்                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `/api/resilience/model-cooldowns` | GET       | மீதமுள்ள நேரத்தின்படி வரிசைப்படுத்தப்பட்ட, செயலில் உள்ள ஒவ்வொருவருக்கும் (வழங்குபவர், இணைப்பு, மாதிரி) லாக்அவுட்களை பட்டியலிடுங்கள்                                                                                                                                                                                                                                                                                                                             |
+| `/api/resilience/model-cooldowns` | DELETE    | எல்லாவற்றையும் துடைக்க ஒரு மாதிரி லாக்அவுட் — உடல் `{provider, model}` அல்லது `{all: true}` அழிக்கவும்                                                                                                                                                                                                                                                                                                                                                          |
+| `/api/rate-limits`                | GET/POST  | ஒவ்வொரு கணக்கு வீத வரம்பு நிலை (GET) அல்லது இணைப்புக்கான வீத வரம்பு பாதுகாப்பை மாற்றவும் (POST `{connectionId, enabled}`). `rateLimitProtection` க்கான ஆதரவு எழுதும் பாதை ( `PUT /api/providers/[id]` வழியாக ஒருபோதும் மாற்றியமைக்கப்படவில்லை). குறிப்பு: `enabled: false` வெளிப்படையான பாதுகாப்பை முடக்குகிறது ஆனால் உலகளாவிய தன்னியக்க-செயல்படுத்தும் பாதுகாப்பு வலையிலிருந்து (`autoEnableApiKeyProviders`) செயலில் உள்ள API-விசை இணைப்பைத் தேர்வு செய்யாது. |
+| `/api/rate-limit`                 | GET       | உலகளாவிய விகித வரம்பு உள்ளமைவு (நிறுத்தப்பட்டது; மாற்றுப்பெயர் `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                                                                              |
 
 > நான்கு `/api/resilience/*` வழிகளும் தேவை** மேலாண்மை அங்கீகாரம்** (`requireManagementAuth`) வழங்குநர் பிரேக்கர் vs இணைப்பு கூல்டவுன் vs மாடல் லாக் அவுட்டின் முழு முறிவுக்கு [ரெசிலைன்ஸ் (நீட்டிக்கப்பட்டவை)](#resilience-extended) பார்க்கவும்.
 
@@ -1562,11 +1566,13 @@ GET /api/system/version
 - இயங்கும் கட்டமைப்பின்`releaseChannel` — npm சேனல்: `-nightly.*` பதிப்புகளுக்கான `nightly`, பிற முன் வெளியீடுகளுக்கு `next` (`-rc.*`, `-beta.*`, `-alpha.*`), `channels.latest` விட பழைய மேஜரின் நிலையான பதிப்பிற்கு `lts`, இல்லையெனில் `latest`. வெளியீட்டு நேரத்தில் npm dist-tagஐத் தேர்ந்தெடுக்கும் `scripts/release/dist-tag.mjs` போன்ற அதே விதிகள்.
 - `channels` —, `npm view omniroute dist-tags` (ரிஜிஸ்ட்ரி HTTP ஃபால்பேக்) இலிருந்து ஒவ்வொரு டிஸ்ட்-டேக்கின் தலையையும் வெளியிட்டது, `latest` போன்ற அதே 10 நிமிட TTL உடன் கேச் செய்யப்பட்டது. `latest` எப்போதும் இருக்கும் ( `latest` புலத்திற்குத் திரும்புகிறது, பின்னர் `"unavailable"`); `next`, `nightly` மற்றும் `lts` அந்த dist-tag இருக்கும் போது மட்டுமே தோன்றும். ஒரு `Cache-Control: no-cache` கோரிக்கை இரண்டு தேடல்களையும் புதுப்பிக்கிறது.
 
+`MANAGED_UPDATE_ROLLBACK_ENABLED` இயக்கத்தில், `GET /api/system/version?operationId=<uuid>` ஆனது நிர்வகிக்கப்பட்ட புதுப்பிப்பின் நீடித்த தீர்ப்பை வழங்கும் (மேலாண்மை அங்கீகாரம், `Cache-Control: no-store`; தவறான ஐடிக்கு 400, தெரியாத ஒன்றிற்கு 404). `status` என்பது `running`, `updated`, `rolled-back`, `manual-recovery` அல்லது `unsupported`, `phase` உடன் இரண்டு பதிப்புகள், `runningVersion`, மற்றும், `manual-recovery`, `snapshotPath` மற்றும் `recovery.steps` க்கு. புரவலன் ஸ்கோப்பில் இருக்கும் போது பொருந்தக்கூடிய `POST` அந்த `operationId` உடன் `202` க்கு பதிலளிக்கிறது (CLI-நிர்வகிக்கப்பட்ட சேவையின் கீழ் Linux இல் உலகளாவிய npm நிறுவல்); இல்லையெனில் அது முன்பு போல் நடந்து கொள்கிறது. ஓட்டம் மற்றும் அதன் வரம்புகளுக்கு `docs/guides/CLI-INTEGRATIONS.md` பார்க்கவும்.
+
 சேனல் மாதிரி (`latest` = v3 வரை 4.0 GA, `next` = rc, `nightly` = `develop` பில்ட்ஸ், 4.0 GA க்குப் பிறகு `lts` = v3 இணைப்புகள்) `docs/ops/RELEASE_STRATEGY.md` இல் விவரிக்கப்பட்டுள்ளது.
 
 ---
 
-## ஆடியோ உரைமாற்றம்
+## ஆடியோ டிரான்ஸ்கிரிப்ஷன்
 
 ```bash
 POST /v1/audio/transcriptions
@@ -1574,10 +1580,13 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-உள்ளமைக்கப்பட்ட எந்த STT வழங்குநரையும் பயன்படுத்தி ஆடியோ கோப்புகளை உரையாக மாற்றவும். முதல் பாதை
-பகுதி நேட்டிவ் வழங்குநரைத் தேர்ந்தெடுக்கிறது (`openai/…`, `deepgram/…`). மற்றொரு விற்பனையாளரின்
-மாதிரியை மறுவெளியிடும் கேட்வேகள் தகுதிப்படுத்தப்பட்ட id-ஐப் பயன்படுத்துகின்றன
-(`openrouter/deepgram/nova-3`).
+உள்ளமைக்கப்பட்ட STT வழங்குநரைப் பயன்படுத்தி ஆடியோ கோப்புகளைப் படியெடுக்கவும். முதல் பாதை பிரிவு சொந்த வழங்குநரைத் தேர்ந்தெடுக்கிறது (`openai/…`, `deepgram/…`). மற்றொரு விற்பனையாளரின் மாதிரியை மீண்டும் ஏற்றுமதி செய்யும் நுழைவாயில்கள் ஒரு தகுதிவாய்ந்த ஐடியைப் பயன்படுத்துகின்றன (`openrouter/deepgram/nova-3`).
+
+தேர்ந்தெடு**Codex படியெடுத்தல் (OAuth)** இல்** உரைக்கு பேச்சு** tab, அல்லது `model=cx/transcribe` அனுப்பவும் (`codex/transcribe` கூட வேலை செய்கிறது). OmniRoute ஏற்கனவே உள்ள Codex OAuth இணைப்பை மீண்டும் பயன்படுத்துகிறது மற்றும் பதிவை ChatGPT இன் உள் டிரான்ஸ்கிரிப்ஷன் இறுதிப்புள்ளிக்கு அனுப்புகிறது.
+
+> **அதிகாரப்பூர்வமற்ற இறுதிப்புள்ளி.** இது ஆவணப்படுத்தப்பட்ட OpenAI API அல்ல. ஆடியோ Codex OAuth கணக்கின் கீழ் OpenAI க்கு அனுப்பப்படுகிறது (இணைப்பின் உள்ளமைக்கப்பட்ட ப்ராக்ஸி மூலம்), மேலும் அறிவிப்பு இல்லாமல் இறுதிப்புள்ளி மாறலாம் அல்லது வேலை செய்வதை நிறுத்தலாம். இது மாதிரியால் மட்டுமே தேர்ந்தெடுக்கப்படுகிறது: `cx/transcribe` ஒருபோதும் தானாக தேர்ந்தெடுக்கப்படாது. OpenAI க்கு அனுப்ப நீங்கள் அங்கீகரிக்கப்பட்ட ஆடியோவிற்கு மட்டும் இதைப் பயன்படுத்தவும்.
+
+இந்த மாடல் 25 MiB மற்றும் 120 வினாடிகள் வரை மல்டிபார்ட் `file` ஏற்றுக்கொள்கிறது. விருப்பமான `response_format` என்பது `json` (இயல்புநிலை, `text` புலத்துடன்) அல்லது `text`. மொழி, அறிவுறுத்தல்கள், நேர முத்திரைகள் மற்றும் வசன வடிவங்கள் ஆதரிக்கப்படவில்லை. FFmpeg ஒலியை உள்நாட்டில் மோனோ 16 kHz PCM16 WAV ஆக மாற்றுகிறது. FFmpeg `PATH` இல் இருக்க வேண்டும்: இயல்புநிலை Docker படத்தில் அதைச் சேர்க்கவில்லை, எனவே `--build-arg OMNIROUTE_INSTALL_FFMPEG=1` உடன் உருவாக்கவும். FFmpeg இல்லாமல் கோரிக்கை 503 இல் தோல்வியடையும்.
 
 **கோரிக்கை:**
 
@@ -1599,22 +1608,11 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 }
 ```
 
-**மாதிரி id-களின் எடுத்துக்காட்டுகள்:** `openai/whisper-1` (OpenAI விசை தேவை),
-`openrouter/deepgram/nova-3` (OpenRouter விசை தேவை),
-`deepgram/nova-3` (நேட்டிவ் Deepgram விசை தேவை). வெறும்
-`deepgram/nova-3` கோரிக்கை OpenRouter-ஐப் **பயன்படுத்தாது**.
+**எடுத்துக்காட்டு மாதிரி ஐடிகள்:** `openai/whisper-1` (ஒரு OpenAI விசை தேவை), `openrouter/deepgram/nova-3` (ஒரு OpenRouter விசை தேவை), `deepgram/nova-3` (ஒரு சொந்த டீப்கிராம் விசை தேவை). ஒரு வெற்று `deepgram/nova-3` கோரிக்கை செய்கிறது** இல்லை** OpenRouter பயன்படுத்தவும்.
 
 **ஆதரிக்கப்படும் வடிவங்கள்:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** Gemini Live
-WebSocket வழியாக கோப்பு-முறை உரைமாற்றம் செய்யப்படுகிறது (Gemini API விசை தேவை). பதிவேற்றம்
-`ffmpeg` மூலம் 16 kHz mono PCM ஆக மாற்றப்படுகிறது
-(கோப்பு ஏற்கனவே 16 kHz mono PCM WAV ஆக இல்லாவிட்டால், `PATH`-இல் இருக்க வேண்டும்), பின்னர் அமர்வுக்கு
-ஸ்ட்ரீம் செய்யப்பட்டு, இறுதி செய்யப்பட்ட உரை `{ "text": "..." }` ஆகத் திருப்பி அனுப்பப்படுகிறது. விருப்பமான
-`language` மற்றும் `prompt` படிவப் புலங்கள் முன்னோக்கி அனுப்பப்படுகின்றன. வரம்புகள்: 25 MiB-ஐ விட அதிகமான
-பதிவேற்றங்கள் அல்லது 10 நிமிடங்களுக்கும் அதிகமான நீளம் கொண்ட டிகோட் செய்யப்பட்ட ஆடியோ
-`413` பதிலைப் பெறும்; 60 s-ஐ விட நீண்ட நேரம் இயங்கும் மாற்றம் நிறுத்தப்பட்டு `504` பதிலை அளிக்கும். API விசை
-`x-goog-api-key` தலைப்பில் மட்டுமே அனுப்பப்படுகிறது; WebSocket URL-இல் ஒருபோதும் அனுப்பப்படாது.
+**Gemini லைவ் (`gemini/gemini-3.5-transcribe-live`):** Gemini Live WebSocket மீது கோப்பு முறை டிரான்ஸ்கிரிப்ஷன் (ஒரு Gemini API விசை தேவை). பதிவேற்றமானது `ffmpeg` உடன் 16 kHz mono PCM ஆக மாற்றப்படுகிறது (கோப்பு ஏற்கனவே 16 kHz மோனோ PCM WAV ஆக இருந்தால் தவிர, `PATH` இல் இருக்க வேண்டும்), அமர்வுக்கு ஸ்ட்ரீம் செய்யப்பட்டு இறுதி செய்யப்பட்ட உரை `{ "text": "..." }` ஆக வழங்கப்படும். விருப்பமான `language` மற்றும் `prompt` படிவ புலங்கள் அனுப்பப்படும். வரம்புகள்: 25 MiB க்கு மேல் பதிவேற்றங்கள் அல்லது 10 நிமிடங்களுக்கு மேல் உள்ள டிகோட் செய்யப்பட்ட ஆடியோ பதில் `413`; 60 வினாடிகளுக்கு மேல் இயங்கும் மாற்றம் அழிக்கப்பட்டு `504` பதிலளிக்கிறது. API விசை `x-goog-api-key` தலைப்பில் மட்டுமே அனுப்பப்படும், WebSocket URL இல் இல்லை.
 
 ---
 

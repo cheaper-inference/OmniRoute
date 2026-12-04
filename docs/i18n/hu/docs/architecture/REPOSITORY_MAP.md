@@ -4,9 +4,9 @@
 
 ---
 
-> **Mi hol él: minden nyomon követett legfelső szintű könyvtár és gyökérfájl, egysoros céllal.** Utolsó frissítés: 2026-11-13 (OmniRoute v3.8.54)
+> **Mi hol él: minden nyomon követett legfelső szintű könyvtár és gyökérfájl, egysoros céllal.**
 >
-> Használja ezt a térképet a kódbázisban való eligazodáshoz, majd kövesse a dedikált dokumentumokra mutató hivatkozásokat. A fájlszámokat `git ls-files` mértük a fenti napon. Szinte minden kiadásnál változnak, ezért kezeld őket nagyságrendekként.
+> Használja ezt a térképet a kódbázisban való eligazodáshoz, majd kövesse a dedikált dokumentumokra mutató hivatkozásokat. A fájlok száma `git ls-files` tól származik, és szinte minden kiadással változik. Kezelje őket nagyságrendekként.
 
 ## Legfelső szintű fa
 
@@ -225,6 +225,8 @@ src/
 
 API útvonalak követik `Route → CORS → Zod validation → optional auth → policy → handler`; lásd [ARCHITECTURE.md](ARCHITECTURE.md) és [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
+A radarképernyők alapértelmezés szerint láthatók. A hírcsatorna szinkronizálása a Radar vagy a Free Tiers képernyőn történő jóváhagyást követően indul el. Lásd: [Radar aktiválása](../frameworks/RADAR.md#flag-radar_enabled-default-off).
+
 ### `src/lib/` — szerver könyvtárak
 
 Körülbelül 90 almappa plusz körülbelül 90 legfelső szintű modul. Főbb csoportok:
@@ -275,7 +277,7 @@ Felső szintű modulok, amelyeket érdemes tudni:
 | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `domain/policyEngine.ts`                                       | Politikai motor                                                                                                                                            |
 | `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | Tartalék döntések, kizárási politika, költségszabályok                                                                                                     |
-| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | A kvóta gyorsítótár és a pillanatfelvételek megmaradása                                                                                                    |
+| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | Kvóta-gyorsítótár és pillanatkép fennmaradása                                                                                                              |
 | `domain/assessment/`                                           | Modellértékelés (értékelő, kategorizáló, öngyógyító)                                                                                                       |
 | `server/authz/`                                                | Engedélyezési csővezeték és útvonal őr (`routeGuard.ts`) — lásd [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md), [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
 | `server/origin/`, `server/cors/`                               | Public/MCP/WS eredetfelbontás és CORS — lásd [CORS.md](../security/CORS.md)                                                                                |
@@ -454,12 +456,13 @@ Gyakran használt belépési pontok:
 | Forgatókönyv                                                        | Cél                                                                                                     |
 | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` futó                                                                        |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (Next.js önálló build)                                                                  |
+| `build/build-next-isolated.mjs`                                     | Next.js a natív függőségi ellenőrzés után építi fel `npm run build` és `npm run build:fast` ben         |
+| `build/colocate-standalone.mjs`                                     | Önálló dolgozókat köt össze, miután Next.js sikeres volt `npm run build` ben                            |
 | `build/prepublish.ts`                                               | `npm run build:cli`: összeállítja az npm `dist/`                                                        |
 | `build/postinstall.mjs`                                             | npm `postinstall` horog                                                                                 |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                            |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (regenerálja PROVIDER_REFERENCE.md fájlt)                              |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` ( `src/app/docs/lib/openapi.generated.ts` t generál)                                    |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` ( `src/app/docs/lib/openapi.generated.ts` t generál)                               |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (dokumentumtükrök)                                                                   |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                               |
 | `release/aggregate-changelog.mjs`                                   | A `changelog.d/` töredékeket `CHANGELOG.md`-vé hajtja                                                   |

@@ -4,8 +4,6 @@
 
 ---
 
-Letzte Aktualisierung: 23.08.2026
-
 OmniRoute lässt sich in drei Kategorien von CLI -Tools integrieren, die auf drei spezielle Dashboard-Seiten verteilt sind:
 
 | Seite           | Route                   | Konzept                                                                                | Zählen         |
@@ -14,7 +12,7 @@ OmniRoute lässt sich in drei Kategorien von CLI -Tools integrieren, die auf dre
 | **CLI Agenten** | `/dashboard/cli-agents` | Autonome Agenten, auf die Sie OmniRoute verweisen (gleicher Ablauf, größerer Umfang)   | 11             |
 | **ACP Agenten** | `/dashboard/acp-agents` | CLIs, dass OmniRoute über stdio/ACP als Backend spawnt (Reverse Flow)                  | siehe Registry |
 
-Ältere Routen leiten über 308 weiter: `/dashboard/cli-tools` → `/dashboard/cli-code`, `/dashboard/agents` → `/dashboard/acp-agents`.
+Ältere Routen leiten über 308 um: `/dashboard/cli-tools` → `/dashboard/cli-code`, `/dashboard/agents` → `/dashboard/acp-agents`.
 
 ---
 
@@ -235,7 +233,7 @@ Neue Tools mit `configType: "custom"` verfügen über spezielle Einstellungen AP
 | `POST /api/cli-tools/grok-build-settings`   | Grok Build (~/.grok/config.toml, `[model.omniroute]`)                        |
 | `POST /api/cli-tools/qwen-settings`         | Qwen Code (`~/.qwen/settings.json` + dedizierter `.env` Schlüssel)           |
 
-Alle Routen verwenden `sanitizeErrorMessage()` für Fehlerantworten (harte Regel Nr. 12).
+Alle Routen verwenden `sanitizeErrorMessage()` für Fehlerantworten (harte Regel #12).
 
 ---
 

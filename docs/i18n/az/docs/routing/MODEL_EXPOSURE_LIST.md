@@ -48,3 +48,16 @@ Yuxarıdakı siyahılar kimi, yalnız reklamı dəyişir:
 - açıq `provider/model` id hələ də göndərir və `GET /v1/models/{id}` hələ də onu həll edir;
 - tablosunun kataloqu (`GET /api/models/catalog`, model seçənlər tərəfindən istifadə olunur) daralmamışdır;
 - o `auto/*` namizəd hovuzlarına əks olunmur, buna görə də `auto/*` kombinləri tam hovuzunu saxlayır.
+
+## Arıq kataloq (`leanCatalog`)
+
+Sintetik variantlarla (#9418, #13562) dolu uzun `/v1/models` siyahısında boğulan müştərilər üçün üçüncü boolean, defolt olaraq `false`. Bir keçid yalnız ictimai siyahıya aiddir:
+
+- `hideAutoCombos` — daxili `auto/*` kombinləri reklam edilmir;
+- `hideNoThinkVariants` — `no-think/*` güzgüləri reklam olunmur;
+- səy-şəkilçi variantları yoxdur (`-low` / `-medium` / `-high`), `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS` ilə eyni təsir;
+- kanonik prefikslər yalnız — hər model iki dəfə əvəzinə real provayder identifikatoru altında bir dəfə qeyd olunur (ləqəb + canonical). Açıq `?prefix=alias|canonical|dual` sorğusu hələ də qalib gəlir.
+
+Öz kombinləriniz siyahıda qalır. Onu daxil edin** Parametrlər → Routing → Modellər API siyahısı** və ya `PATCH /api/settings {"leanCatalog": true}` ilə.
+
+Bu səhifədəki digər siyahılar kimi, o, yalnız reklamı dəyişir: hər bir gizli id açıq şəkildə göndərildikdə yenə də marşrutlar gedir və tablosunun kataloqu (`GET /api/models/catalog`) daralmır.

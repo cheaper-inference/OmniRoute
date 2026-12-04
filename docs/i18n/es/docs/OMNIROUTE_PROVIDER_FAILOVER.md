@@ -12,7 +12,7 @@ La política predeterminada entre proveedores permite hasta tres intentos de pro
 
 ## donde se aplica
 
-- **combos** conmutación por error entre sus objetivos de acuerdo con la propia estrategia y configuración del combo.
+- **combos** falla entre sus objetivos de acuerdo con la propia estrategia y configuración del combo.
 - **Una identificación de modelo simple** (sin prefijo `provider/` ) que ofrecen varios proveedores activos, sin una combinación de ese nombre exacto, se envía primero a las selecciones de inferencia del proveedor. Si ese intento falla de la manera en que la política falla, la misma solicitud se envía al siguiente proveedor activo que proporciona la identificación. La respuesta lleva `x-omniroute-fallback-attempts` con el número de proveedores probados antes del que respondió.
   - Cada suplente se autoriza exactamente como si la inferencia lo hubiera elegido. Un objetivo que la clave API bloquea o no admite se omite sin una llamada ascendente, y el cliente obtiene el error ascendente real, no un rechazo de política para un objetivo al que nunca nombró.
   - Sólo una respuesta fallida continúa: nada falla después del primer byte transmitido.
@@ -21,3 +21,5 @@ La política predeterminada entre proveedores permite hasta tres intentos de pro
   - Una identificación con prefijo (`provider/model`) nunca se redirige a otro proveedor.
 
 Los estados del circuito son `closed`, `open` y `half_open`. Un tiempo de reutilización programa una sonda limitada; una sonda exitosa cierra el circuito y una sonda fallida lo vuelve a abrir.
+
+La conmutación por error del proveedor se ejecuta dentro de la puerta de enlace. Consulte [Cuando no se puede acceder al propio OmniRoute](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) para conocer el comportamiento del cliente durante una interrupción de la puerta de enlace.

@@ -18,78 +18,45 @@
 
 ---
 
-## Del 1 — Konklusion og modenhedsklassifikation
+## Del 1 — Dom og modenhedsklassificering
 
-**Samlet karakter: A− / "Avanceret". Blandt de bedste ~5–10 % af projekter.** Systemet implementerer uafhængigt
-flere mønstre, som branchen udtrykkeligt navngiver — hvilket er det stærkeste tegn på
-overensstemmelse (vi kopierede ikke en tjekliste; vi nåede frem til den rette praksis).
+**Samlet karakter: A − / "Avanceret". Top ~ 5–10 % af projekterne.** Systemet implementerer uafhængigt adskillige mønstre, som industrien udtrykkeligt navngiver —, hvilket er det stærkeste justeringsignal (vi kopierede ikke en tjekliste; vi konvergerede om den rigtige praksis).
 
-| Referenceramme                              | Hvor vi står                                                                                                                                                                                                                                                                  | Karakter                    |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| **OWASP DSOMM** (5 niveauer, 5 dimensioner) | Solidt niveau 3 med fremskridt mod 4 inden for _testintensitet_ og _statisk dybde_. De fleste organisationer befinder sig på niveau 1–2.                                                                                                                                      | **L3→L4**                   |
-| **OpenSSF Scorecard** (18 kontroller)       | Vi består CI-Tests, Code-Review, Dependency-Update-Tool, Fuzzing, SAST, Signed-Releases (proveniens), Token-Permissions, Vulnerabilities og Dangerous-Workflow. **Mangler:** Branch-Protection på `main` er slået FRA; nogle actions er ikke fastlåst til bestemte versioner. | **~7–8/10**                 |
-| **SLSA** (4 niveauer)                       | `npm publish --provenance` + `id-token: write` + GitHub-hostet build = **L2** med fremskridt mod L3. Mangler en hærdet/hermetisk builder til L3+.                                                                                                                             | **L2→L3**                   |
-| **SonarQube "Clean as You Code"**           | Identisk filosofi: ratchet-gates sikrer _ingen regression_ (ny kode forværrer ikke målingen). **Afvigelse:** Sonar anbefaler **få** betingelser; vi har ~46 gates (risiko for træthed).                                                                                       | **På linje, med forbehold** |
-| **Quality-Ratchet-mønsteret**               | Referenceimplementering: ratchet + `dedicatedGate` + `tightenSlack` + `--require-tighten` + kontrolleret overspringning. Mere avanceret end de fleste offentlige eksempler.                                                                                                   | **Eksemplarisk**            |
-| **DORA 2024**                               | Meget stærk på _stabilitetsaksen_. Risiko: omfattende gates kan koste _gennemløbstid_ — afbødet af opdelingen med hurtige gates, men med et hul i dækningen (se Del 2).                                                                                                       | **Stærk (stabilitet)**      |
-| **OWASP LLM Top 10 (2025)**                 | Vi dækker risiko nr. 1 (prompt-injektion) med runtime guard + promptfoo (evaluering) + garak (red team-test). Standardværktøjer i branchen.                                                                                                                                   | **Dækket**                  |
-| **Mutationstest**                           | Stryker køres hver nat med tærsklerne 70/50 på 8 kritiske moduler. Branchens konsensus (60 % for eksisterende kode / 80 % for ny kode, natlig kørsel) — **vi overgår den**. **Mangel:** Scoren er endnu ikke underlagt en ratchet.                                            | **Næsten i mål**            |
+| Referenceramme                              | Hvor vi står                                                                                                                                                                                                                                          | Grad                        |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| **OWASP DSOMM** (5 niveauer, 5 dimensioner) | Solid niveau 3, når 4 i _Test Intensity_ og _Static Depth_. De fleste organisationer sidder på 1-2.                                                                                                                                                   | **L3 → L4**                 |
+| **OpenSSF Scorekort** (18 checks)           | Vi består CI-tests, kodegennemgang, afhængighedsopdateringsværktøj, fuzzing, SAST, signerede udgivelser (herkomst), token-tilladelser, sårbarheder, farlig arbejdsgang.** Huller:** Branch-Protection på `main` OFF; nogle handlinger ikke fastgjort. | **~7–8/10**                 |
+| **SLSA** (4 niveauer)                       | `npm publish --provenance` + `id-token: write` + GitHub-hostet build =** L2** , nærmer sig L3. Mangler hardened/hermetic builder til L3 +.                                                                                                            | **L2 → L3**                 |
+| **SonarQube "Clean as You Code"**           | Identisk filosofi: skraldeportene _ikke-regression_ (ny kode forværrer ikke metrikken).** Divergens:** Sonar anbefaler** få** forhold; vi har ~ 46 porte (træthedsrisiko).                                                                            | **Justeret, med forbehold** |
+| **Kvalitet-Ratchet mønster**                | Referenceimplementering: ratchet + `dedicatedGate` + `tightenSlack` + `--require-tighten` + graceful-skip. Mere sofistikeret end de fleste offentlige eksempler.                                                                                      | **Eksemplarisk**            |
+| **DORA 2024**                               | Meget stærk på _stabilitet_ aksen. Risiko: tunge porte kan koste _lead time_ — mindsket af fast-gates split, men med dækningsgab (se del 2).                                                                                                          | **Stærk (stabilitet)**      |
+| **OWASP LLM Top 10 (2025)**                 | Vi dækker risk #1 (prompt-injection) med runtime guard + promptfoo (eval) + garak (red-team). Standard industriværktøjer.                                                                                                                             | **Overdækket**              |
+| **Mutationstest**                           | Stryker natlig, tærskler 70/50, 8 kritiske moduler. Branchekonsensus (60 % eksisterende / 80 % nye, natlige) —** vi slog det** .** Gab:** score er endnu ikke en skralde.                                                                             | **Næsten der**              |
 
 ---
 
-## Del 2 — Kritisk vurdering (styrker + ærlige svagheder)
+## Del 2 — Critical Assessment (styrker + ærlige svagheder)
 
-### Styrker (det, der er over gennemsnittet)
+### Styrker (hvad er over gennemsnittet)
 
-1. **Ratchet-motor med flere målepunkter.** Systemets kerne. 24 målepunkter i `quality-baseline.json`
-   - 4 dedikerede baselines, hver med retning (`up`/`down`), tolerance (`eps`), spillerum
-     (`tightenSlack`) og et `dedicatedGate`-flag. Ting, der bliver rettet, **forbliver** rettet — det er
-     modgiften mod entropi i kodebasen.
-2. **Forsvar i dybden af forsyningskæden.** SAST (CodeQL/Sonar) + hemmeligheder (gitleaks med
-   `useDefault`) + SCA (osv/npm-audit/Trivy/Dependabot) + licenser + lockfile + SBOM + SLSA-
-   proveniens + Scorecard + hærdning af workflows (zizmor). Få kodebaser har en så komplet stak.
-3. **Modtræk mod Goodharts lov.** Dækning som mål er et klassisk antimønster
-   ("når målingen bliver målet, ophører den med at være en god måling"). Vi har
-   modvægtene: **mutationstest** (måler, om testen finder fejlen, ikke blot om den
-   eksekverer linjen), **`check-test-masking`** (forhindrer svækkelse af assertions for at bestå),
-   **minimumskrav til dækning pr. modul** (tvinger test af kode med HØJ risiko, ikke kun de nemme dele) og
-   **`check-pr-evidence`** (Hård regel nr. 18).
-4. **Gates mod hallucinationer og inkonsistens.** En sjælden og værdifuld kategori: `check-known-symbols`,
-   `check-fetch-targets`, `check-openapi-routes`, `check-docs-symbols` sikrer, at dokumentation, specifikationer og
-   dispatch via strenge peger på eksisterende symboler. Finder "forfald", som lint/test ikke opdager.
-5. **Livscyklus fra rådgivende til blokerende.** Nye gates indføres som rådgivende (de blokerer ikke merges, mens
-   de modnes) og bliver derefter blokerende ved cyklussens afslutning. Reducerer friktion uden at sænke barren.
-6. **Elegant overspringning, når infrastrukturen mangler.** Scannere (`--ratchet`) afslutter med `exit 0`, hvis binærfilen/netværket
-   svigter — manglende infrastruktur blokerer aldrig en legitim PR. Moden ingeniørpraksis.
-7. **Kodificeret kultur.** Hårde regler + `trust-but-verify` + liste over forældede undtagelser + evidens-gate
-   omsætter disciplin til automatiseret verificering.
+1. **Multimetrisk skraldemotor.** Hjertet i systemet. 24 målinger i `quality-baseline.json`
+   - 4 dedikerede basislinjer, hver med retning (`up`/`down`), tolerance (`eps`), slack (`tightenSlack`) og `dedicatedGate` flag. Ting der bliver ordnet** ophold** fikseret — det er modgiften til kodebase-entropi.
+2. **Dybdeforsvar for forsyningskæden.** SAST (CodeQL/Sonar) + hemmeligheder (gitleaks med `useDefault`) + SCA (osv/npm-audit/Trivy/Dependabot) + -licenser + lockfile + SBOM + SLSA herkomst + Scorecard + arbejdsganghærdning (zizmor). Få kodebaser har denne komplette stak.
+3. **Modgift mod Goodharts lov.** Dækning som mål er et klassisk antimønster ("når målingen bliver mål, holder den op med at være et godt mål"). Vi har modvægtene:** mutationstest** (måler om testen fanger fejlen, ikke kun om den udfører linjen),**`check-test-masking`** (blokerer svækkende hævder at bestå),** moduldækkende etager** (tvinger test af HØJ-risiko kode, ikke kun de nemme dele) og**`check-pr-evidence`** (Hård regel #18).
+4. **Anti-hallucinations-/konsistensporte.** En sjælden og værdifuld kategori: `check-known-symbols`, `check-fetch-targets`, `check-openapi-routes`, `check-docs-symbols` sikrer, at dokumenter, specifikationer og strengudsendelser peger på levende symboler. Fanger "rådner", som lint/test ikke gør.
+5. **Rådgivende → blokerende livscyklus.** Nye porte kommer ind som rådgivende (bloker ikke sammenlægninger under modning), og bliver derefter blokerende ved cyklusslut. Reducerer friktionen uden at miste loftet.
+6. **Yndefuldt spring over, når infra mangler.** Scannere (`--ratchet`) afslutter `exit 0`, hvis binary/network fejler — missing infra blokerer aldrig en legitim PR. Moden teknik.
+7. **Kodificeret kultur.** Hårde regler + `trust-but-verify` + stale-allowlist + evidens-gate gør disciplin til automatiseret verifikation.
 
-### Ærlige svagheder (reelle mangler)
+### Ærlige svagheder (rigtige huller)
 
-1. **🔴 Opdelingen af hurtige gates efterlader stadig et strukturelt hul.** `quality.yml` (PR→`release/**`)
-   kører nu typekontrol, hurtige deterministiske tests og et rådgivende produktions-build for kode-PR'er,
-   men den kører stadig ikke hele overfladen for release-PR'er fra `ci.yml` (coverage-ratchets,
-   pakkeartifakt, integration, E2E, SonarQube). Motivationen (hastighed) er gyldig, men gaten
-   bør være dér, hvor merge sker (shift-left). **Største udestående strukturelle rettelse.**
-2. **🟠 Risiko for for mange gates og gate-træthed.** ~46 gates + 25 jobs er MEGET. Sonar advarer selv:
-   For mange betingelser skaber "gate-træthed" og diskussioner om prioritering med risiko for, at en gate bliver
-   ignoreret. DORA advarer om, at tunge gates øger gennemløbstiden. Vi afbøder dette med rådgivende niveauer og
-   ikke-absolutte ratchets, men der mangler en **periodisk ROI-gennemgang pr. gate** (nogle mikro-gates til
-   dokumentsynkronisering kan konsolideres).
-3. **🟠 Mutationsscoren er endnu ikke en ratchet.** Den stærkeste modgift mod manipulation af dækningsgraden er
-   **rådgivende**. Det er det udestående element med størst værdi (og det er allerede 90 % færdigt).
-4. **🟡 Rådgivende kontroller, der bør blokere (med den rette afgrænsning).** `osv` (vulnCount) og `oasdiff` er
-   rådgivende trods fastlåste baselines. Det giver mening, at osv er rådgivende (en ny CVE i en gammel afhængighed ville blokere
-   en ikke-relateret PR) — men der findes en mellemvej (blokér kun CRITICAL + rettelser tilgængelige, som vi gjorde med
-   Trivy). At oasdiff er rådgivende betyder, at en kontraktbrydende ændring kan passere.
-5. **🟡 Runtime-sikkerhed køres kun om natten.** schemathesis/garak/promptfoo/chaos/k6 køres om natten.
-   Korrekt beslutning (de er langsomme og kræver en aktiv server), men en PR kan introducere en regression i beskyttelsen mod injection,
-   som først opdages den følgende nat.
-6. **🟡 Branch protection på `main` er DEAKTIVERET.** `BRANCH_LOCK_TOKEN` låser _release_-branches, men
-   selve `main` er ubeskyttet. Det trækker ned i Scorecard/DSOMM. Kræver handling fra ejeren.
-7. **🟡 CodeQL bruger standardopsætning; semgrep er ikke kodificeret.** Standardopsætningen fungerer (0 advarsler), men en
-   committed `codeql.yml` giver mere kontrol; semgrep køres via en ekstern cloudplatform og er ikke
-   versionsstyret i repoet.
+1. **🔴 De hurtige porte splittet efterlader stadig et strukturelt hul.** `quality.yml` (PR→ `release/**`) kører nu typecheck, hurtige deterministiske tests og en rådgivende produktionsbuild til kode PRs, men den kører stadig ikke hele release-PR-overfladen fra `ci.yml` (dækningsskralde, pakkeartefakt, integration, E2E, SonarQube). Motivationen (hastigheden) er gyldig, men porten skal være der, hvor sammenfletningen sker (skift til venstre).** Største afventende strukturelle rettelse.**
+2. **🟠 Gate sprawl/fatigue risiko.** ~ 46 gates + 25 jobs er A LOT. Sonar selv advarer: For mange forhold forårsager "gatetræthed" og prioriteringsdebatter med risiko for, at en port ignoreres. DORA advarer om, at tunge porte koster leveringstid. Vi afbøder med rådgivende niveauer og ikke-absolutte skralder, men en** periodisk ROI gennemgang pr. gate** mangler (nogle mikro-gates til doc-synkronisering kan konsolideres).
+3. **🟠 Mutationsscore er endnu ikke en skralde.** Den stærkeste modgift mod coverage-gaming er** rådgivende** . Det er den afventende vare af højeste værdi (og allerede 90 % bygget).
+4. **🟡 Advisories, der bør blokere (med det rigtige omfang).** `osv` (vulnCount) og `oasdiff` er vejledende på trods af frosne basislinjer. osv-advisory giver mening (en ny CVE på en gammel dep ville blokere en ikke-relateret PR) — men der er en mellemvej (blokerer kun CRITICAL+ der kan fikses, som vi gjorde med Trivy). oasdiff-rådgivning betyder, at en kontraktbrudsændring kan passere.
+5. **🟡 Runtime-sikkerhed er kun om natten.** schemathesis/garak/promptfoo/chaos/k6 køre om natten. Korrekt beslutning (langsom, har brug for en live server), men en PR kan introducere en injection-guard regression, der først bliver fanget den følgende nat.
+6. **🟡 Branch-beskyttelse på `main` er OFF.** `BRANCH_LOCK_TOKEN` låser _release_ grene, men `main` selv er ubeskyttet. Scorecard/DSOMM ding. Ejerhandling påkrævet.
+7. **🟡 CodeQL standardopsætning; semgrep ikke kodificeret.** standardopsætning virker (0 alarmer), men en forpligtet `codeql.yml` giver mere kontrol; semgrep kører via en ekstern cloud-platform, der ikke er versioneret i repoen.
 
 ---
 

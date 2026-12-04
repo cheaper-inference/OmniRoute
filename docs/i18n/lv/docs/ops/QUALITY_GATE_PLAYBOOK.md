@@ -18,78 +18,45 @@
 
 ---
 
-## 1. daļa — spriedums un brieduma klasifikācija
+## 1. daļa — spriedums un termiņu klasifikācija
 
-**Kopējais vērtējums: A− / "Augsts līmenis". Starp ~5–10% labāko projektu.** Sistēma neatkarīgi
-īsteno vairākus modeļus, kurus nozare ir skaidri definējusi — un tas ir visspēcīgākais
-atbilstības signāls (mēs nekopējām kontrolsarakstu; mēs neatkarīgi nonācām pie pareizās prakses).
+**Kopējā atzīme: A − / "Advanced". Top ~ 5–10% projektu.** Sistēma neatkarīgi ievieš vairākus modeļus, kurus nozare skaidri nosauc par —, kas ir spēcīgākais pielīdzināšanas signāls (mēs nekopējām kontrolsarakstu; mēs vienojāmies par pareizo praksi).
 
-| Atsauces ietvars                         | Mūsu pašreizējais stāvoklis                                                                                                                                                                                                                                                   | Vērtējums                 |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| **OWASP DSOMM** (5 līmeņi, 5 dimensijas) | Stabils 3. līmenis, sasniedzot 4. līmeni kategorijās _Testu intensitāte_ un _Statiskās analīzes dziļums_. Lielākā daļa organizāciju atrodas 1.–2. līmenī.                                                                                                                     | **L3→L4**                 |
-| **OpenSSF Scorecard** (18 pārbaudes)     | Mēs izturam CI-Tests, Code-Review, Dependency-Update-Tool, Fuzzing, SAST, Signed-Releases (izcelsmes apliecinājums), Token-Permissions, Vulnerabilities, Dangerous-Workflow. **Trūkumi:** Branch-Protection atzaram `main` ir IZSLĒGTA; dažām darbībām nav fiksētas versijas. | **~7–8/10**               |
-| **SLSA** (4 līmeņi)                      | `npm publish --provenance` + `id-token: write` + GitHub mitināta būvēšana = **L2**, tuvojas L3. L3+ sasniegšanai trūkst nostiprinātas/hermētiskas būvēšanas vides.                                                                                                            | **L2→L3**                 |
-| **SonarQube "Clean as You Code"**        | Identiska filozofija: slieksnis nodrošina _nepasliktināšanos_ (jaunais kods nepasliktina metriku). **Atšķirība:** Sonar iesaka **nelielu** nosacījumu skaitu; mums ir ~46 kvalitātes vārti (pārslogotības risks).                                                             | **Atbilst, ar atrunu**    |
-| **Quality-Ratchet modelis**              | Paraugimplementācija: slieksnis + `dedicatedGate` + `tightenSlack` + `--require-tighten` + korekta izlaišana. Sarežģītāka nekā lielākā daļa publisko piemēru.                                                                                                                 | **Priekšzīmīgi**          |
-| **DORA 2024**                            | Ļoti spēcīgs sniegums _stabilitātes_ dimensijā. Risks: apjomīgi kvalitātes vārti var palielināt _izpildes laiku_ — to mazina ātro vārtu nodalīšana, taču pastāv pārklājuma nepilnība (skatiet 2. daļu).                                                                       | **Spēcīgs (stabilitāte)** |
-| **OWASP LLM Top 10 (2025)**              | Mēs aptveram risku Nr. 1 (uzvedņu injekcija) ar izpildlaika aizsardzību + promptfoo (novērtēšana) + garak (uzbrukumu simulācija). Standarta nozares rīki.                                                                                                                     | **Aptverts**              |
-| **Mutāciju testēšana**                   | Stryker tiek palaists katru nakti; sliekšņi 70/50; 8 kritiski moduļi. Nozares vienprātība (60% esošajam / 80% jaunajam kodam, katru nakti) — **mēs to pārspējam**. **Trūkums:** rezultāts vēl netiek kontrolēts ar slieksni.                                                  | **Gandrīz sasniegts**     |
+| Atsauces sistēma                      | Kur mēs stāvam                                                                                                                                                                                                                                                        | Novērtējums                   |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| **OWASP DSOMM** (5 līmeņi, 5 izmēri)  | Vienmērīgs 3. līmenis, sasniedzot 4 pārbaudes intensitātē_ un _statiskajā dziļumā_. Lielākā daļa organizāciju sēž 1–2.                                                                                                                                                | **L3 → L4**                   |
+| **OpenSSF rezultātu karte** (18 čeki) | Mēs izturam CI testus, koda pārskatīšanu, atkarības atjaunināšanas rīku, izplūšanu, SAST, parakstītus izlaidumus (izcelsme), pilnvaras atļaujas, ievainojamības, bīstamo darbplūsmu.** Nepilnības:** Zaru aizsardzība uz `main` OFF; dažas darbības nav piespraustas. | **~7–8/10**                   |
+| **SLSA** (4 līmeņi)                   | `npm publish --provenance` + `id-token: write` + GitHub mitināta būve =** L2** , tuvojas L3. Trūkst hardened/hermetic veidotāja L3 +.                                                                                                                                 | **L2 → L3**                   |
+| **SonarQube "Clean as You Code"**     | Identiska filozofija: sprūdrata vārti _non-regression_ (jaunais kods nepasliktina metriku).** Atšķirība:** Sonārs iesaka** maz** nosacījumi; mums ir ~ 46 vārti (noguruma risks).                                                                                     | **Saskaņots, ar brīdinājumu** |
+| **Kvalitāte-Ratchet raksts**          | Atsauces ieviešana: sprūdrata + `dedicatedGate` + `tightenSlack` + `--require-tighten` + graceful-skip. Sarežģītāks nekā vairums publisko piemēru.                                                                                                                    | **Priekšzīmīga**              |
+| **DORA 2024**                         | Ļoti spēcīgs uz _stabilitātes_ ass. Risks: smagie vārti var maksāt _izvadīšanas laiku_ — ko mazina ātro vārtu sadalījums, bet ar pārklājuma atstarpi (skatiet 2. daļu).                                                                                               | **Spēcīgs (stabilitāte)**     |
+| **OWASP LLM Top 10 (2025)**           | Mēs sedzam risku #1 (prompt-injection) ar izpildlaika aizsargu + promptfoo (eval) + garak (sarkanā komanda). Standarta nozares instrumenti.                                                                                                                           | **Pārklāts**                  |
+| **Mutāciju pārbaude**                 | Stryker katru nakti, sliekšņi 70/50, 8 kritiskie moduļi. Nozares vienprātība (60% esošo / 80% jaunu, katru nakti) —** mēs to pārspējām** .** Atstarpe:** rezultāts vēl nav sprūdrata.                                                                                 | **Gandrīz klāt**              |
 
 ---
 
-## 2. daļa — Kritiskais novērtējums (stiprās puses + godīgi atzīti trūkumi)
+## 2. daļa — kritiskais novērtējums (stiprās puses + godīgās vājās puses)
 
-### Stiprās puses (kas pārsniedz vidējo līmeni)
+### Stiprās puses (kas ir virs vidējā līmeņa)
 
-1. **Vairāku metriku sprūdrata mehānisms.** Sistēmas kodols. 24 metrikas failā `quality-baseline.json`
-   - 4 atsevišķas bāzes līnijas, katrai norādot virzienu (`up`/`down`), pielaidi (`eps`), rezervi
-     (`tightenSlack`) un karogu `dedicatedGate`. Novērstās problēmas **paliek** novērstas — tas ir
-     pretlīdzeklis kodu bāzes entropijai.
-2. **Daudzslāņu aizsardzība piegādes ķēdei.** SAST (CodeQL/Sonar) + noslēpumi (gitleaks ar
-   `useDefault`) + SCA (osv/npm-audit/Trivy/Dependabot) + licences + slēgšanas fails + SBOM + SLSA
-   izcelsmes apliecinājums + Scorecard + darbplūsmu nostiprināšana (zizmor). Tikai dažām kodu bāzēm ir tik pilnīgs risinājumu kopums.
-3. **Pretlīdzekļi Gudhārta likumam.** Pārklājuma izmantošana par mērķi ir klasisks antimodelis
-   („kad mērs kļūst par mērķi, tas pārstāj būt labs mērs”). Mums ir šādi atsvari:
-   **mutāciju testēšana** (mēra, vai tests atklāj kļūdu, nevis tikai to, vai tas izpilda attiecīgo
-   rindu), **`check-test-masking`** (neļauj vājināt pārbaudes, lai tests izpildītos),
-   **katra moduļa pārklājuma minimumi** (liek testēt AUGSTA riska kodu, ne tikai vienkāršākās daļas) un
-   **`check-pr-evidence`** (stingrais noteikums Nr. 18).
-4. **Pret halucinācijām vērstas / konsekvences pārbaudes.** Reta un vērtīga kategorija: `check-known-symbols`,
-   `check-fetch-targets`, `check-openapi-routes`, `check-docs-symbols` nodrošina, ka dokumentācija, specifikācijas un
-   virkņu dispečerizācija norāda uz pastāvošiem simboliem. Atklāj „degradāciju”, ko neatrod lintēšana/testēšana.
-5. **Dzīves cikls no konsultatīva līdz bloķējošam.** Jaunas pārbaudes sākotnēji ir konsultatīvas (nebloķē sapludināšanu, kamēr
-   tās tiek pilnveidotas), bet cikla beigās kļūst bloķējošas. Mazina berzi, nezaudējot kvalitātes griestus.
-6. **Korekta izlaišana, ja trūkst infrastruktūras.** Skeneri (`--ratchet`) beidz darbu ar `exit 0`, ja binārais fails/tīkls
-   nav pieejams — trūkstoša infrastruktūra nekad nebloķē leģitīmu PR. Nobriedusi inženiertehniskā pieeja.
-7. **Kodificēta kultūra.** Stingrie noteikumi + `trust-but-verify` + novecojušo atļauju sarakstu pārbaude + pierādījumu pārbaude
-   pārvērš disciplīnu automatizētā verifikācijā.
+1. **Daudzmetrisks sprūdrata dzinējs.** Sistēmas sirds. 24 metrika `quality-baseline.json`
+   - 4 īpašas bāzes līnijas, katra ar virzienu (`up`/`down`), pielaidi (`eps`), atslābumu (`tightenSlack`) un `dedicatedGate` karogu. Lietas, kas tiek labotas** palikt** fiksēts — tas ir pretlīdzeklis koda bāzes entropijai.
+2. **Padziļināta aizsardzība piegādes ķēdei.** SAST (CodeQL/Sonar) + noslēpumi (gitleaks ar `useDefault`) + SCA (osv/npm-audit/Trivy/Dependabot) + licences + lockfile + SBOM + SLSA izcelsme + Scorecard + darbplūsmas nostiprināšana (zizmor). Dažām kodu bāzēm ir šī pilnā kaudze.
+3. **Pretlīdzekļi pret Gudhārta likumu.** Aptvērums kā mērķis ir klasisks pretmodelis ("kad pasākums kļūst par mērķi, tas pārstāj būt labs pasākums"). Mums ir pretsvari:** mutāciju pārbaude** (mēra, vai pārbaude uztver kļūdu, nevis tikai to, vai tā izpilda līniju),**`check-test-masking`** (bloķē vājinošus apgalvojumus, lai tie tiktu nodoti),** katra moduļa pārklājuma grīdas** (piespiež pārbaudīt AUGSTA riska kodu, nevis tikai vienkāršas daļas) un**`check-pr-evidence`** (Cietais noteikums #18).
+4. **Prethalucinācijas / konsekvences vārti.** Reta un vērtīga kategorija: `check-known-symbols`, `check-fetch-targets`, `check-openapi-routes`, `check-docs-symbols` nodrošina, ka dokumenti, specifikācijas un virkņu sūtījumi norāda uz dzīviem simboliem. Noķer "puves", kas lint/test nav.
+5. **Konsultatīvs → bloķēšanas dzīves cikls.** Jauni vārti tiek ievadīti kā padomdevēji (nebloķēt saplūšanu nobriešanas laikā), pēc tam cikla beigās kļūst bloķējoši. Samazina berzi, nezaudējot griestus.
+6. **Gracioza izlaišana, ja trūkst infrastruktūru.** Skeneri (`--ratchet`) iziet `exit 0`, ja binary/network neizdodas — trūkstošā infrastruktūrā nekad nebloķē likumīgu PR. Nobriedusi inženierija.
+7. **Kodificēta kultūra.** Grūti noteikumi + `trust-but-verify` + novecojušo atļauju saraksts + pierādījumu vārti pārvērš disciplīnu automātiskā verifikācijā.
 
-### Godīgi atzīti trūkumi (reāli robi)
+### Godīgas nepilnības (reālas nepilnības)
 
-1. **🔴 Ātro pārbaužu nodalījums joprojām rada strukturālu robu.** `quality.yml` (PR→`release/**`)
-   tagad koda PR gadījumā izpilda tipu pārbaudi, ātros deterministiskos testus un konsultatīvu produkcijas būvējumu,
-   taču tas joprojām neizpilda visu laidiena PR pārbaužu kopumu no `ci.yml` (pārklājuma sprūdratus,
-   pakotnes artefaktu, integrācijas testus, E2E, SonarQube). Pamatojums (ātrums) ir pamatots, taču pārbaudei
-   jāatrodas tur, kur notiek sapludināšana (pārbaudes jāpārceļ agrāk). **Lielākais vēl neatrisinātais strukturālais labojums.**
-2. **🟠 Pārbaužu pārmērīgas izplešanās/noguruma risks.** ~46 pārbaudes + 25 uzdevumi ir ĻOTI DAUDZ. Pats Sonar brīdina:
-   pārāk daudz nosacījumu izraisa „pārbaužu nogurumu” un diskusijas par prioritātēm, radot risku, ka kāda pārbaude tiks
-   ignorēta. DORA brīdina, ka apjomīgas pārbaudes paildzina izpildes laiku. Mēs to mazinām ar konsultatīviem līmeņiem un
-   neabsolūtiem sprūdratiem, taču trūkst **periodiskas katras pārbaudes ieguldījumu atdeves izvērtēšanas** (dažas nelielās
-   dokumentācijas sinhronizācijas pārbaudes var apvienot).
-3. **🟠 Mutāciju rezultāts vēl nav sprūdrats.** Spēcīgākais pretlīdzeklis pārklājuma rādītāju mākslīgai uzlabošanai ir
-   **konsultatīvs**. Tas ir visvērtīgākais vēl nepabeigtais uzdevums (un jau par 90% izstrādāts).
-4. **🟡 Konsultatīvās pārbaudes, kurām vajadzētu bloķēt (ar pareizo tvērumu).** `osv` (vulnCount) un `oasdiff` ir
-   konsultatīvas, neskatoties uz fiksētām bāzes līnijām. `osv` konsultatīvais režīms ir saprotams (jauna CVE vecā atkarībā bloķētu
-   nesaistītu PR), taču iespējams vidusceļš (bloķēt tikai KRITISKAS un labojamas ievainojamības, kā to darījām ar
-   Trivy). `oasdiff` konsultatīvais režīms nozīmē, ka līgumu lauzošas izmaiņas var tikt apstiprinātas.
-5. **🟡 Izpildlaika drošības pārbaudes notiek tikai naktī.** schemathesis/garak/promptfoo/chaos/k6 tiek palaisti naktī.
-   Pareizs lēmums (lēni, nepieciešams darbojošs serveris), taču PR var ieviest injekciju aizsardzības regresiju,
-   kas tiek atklāta tikai nākamajā naktī.
-6. **🟡 Zaru aizsardzība `main` zaram ir IZSLĒGTA.** `BRANCH_LOCK_TOKEN` bloķē _laidiena_ zarus, bet
-   pats `main` nav aizsargāts. Scorecard/DSOMM par to samazina vērtējumu. Nepieciešama īpašnieka rīcība.
-7. **🟡 CodeQL noklusējuma konfigurācija; semgrep nav kodificēts.** Noklusējuma konfigurācija darbojas (0 brīdinājumu), taču
-   repozitorijā saglabāts `codeql.yml` nodrošinātu lielāku kontroli; semgrep darbojas ārējā mākoņplatformā un
-   tā konfigurācija repozitorijā netiek versēta.
+1. **🔴 Ātro vārtu sadalījums joprojām atstāj strukturālu caurumu.** `quality.yml` (PR→ `release/**`) tagad palaiž tipa pārbaudi, ātrus deterministiskus testus un konsultatīvu ražošanas būvējumu kodam PRs, taču tas joprojām nepalaiž pilnu `ci.yml` izlaiduma PR virsmu (pārklājuma sprūdrati, pakotnes artefakts, integrācija, E2E, SonarQube). Motivācija (ātrums) ir derīga, bet vārtiem jābūt tur, kur notiek saplūšana (shift-pa kreisi).** Lielākais gaidošais konstrukcijas labojums.**
+2. **🟠 Gate sprawl/fatigue risks.** ~ 46 vārti + 25 darbi ir A LOT. Sonar pats brīdina: pārāk daudz apstākļu izraisa "vārtu nogurumu" un prioritāras debates, radot risku, ka vārti tiks ignorēti. DORA brīdina, ka smagie vārti maksā izpildes laiku. Mēs samazinām, izmantojot ieteikumu līmeņus un neabsolūtus sprūdratus, bet a** periodisks ROI pārskats par katru vārtu** trūkst (daži doc-sinhronizācijas mikrovārti ir konsolidējami).
+3. **🟠 Mutācijas rezultāts vēl nav sprūdrata.** Spēcīgākais pretlīdzeklis pret pārklājuma spēlēm ir** padomdevēja** . Tas ir visvērtīgākais neapstiprinātais vienums (un 90% jau ir izveidots).
+4. **🟡 Padomi, kas jābloķē (ar pareizo tvērumu).** `osv` (vulnCount) un `oasdiff` ir ieteikumi, neskatoties uz iesaldētajām bāzes līnijām. osv-advisory ir jēga (jauns CVE uz vecā dep bloķētu nesaistītu PR) —, bet ir vidusceļš (bloķēt tikai CRITICAL+ var labot, kā mēs to darījām ar Trivy). oasdiff advisory nozīmē, ka var tikt veiktas izmaiņas, kas pārkāpj līgumu.
+5. **🟡 izpildlaika drošība ir paredzēta tikai naktī.** schemathesis/garak/promptfoo/chaos/k6 skrien pa nakti. Pareizs lēmums (lēns, nepieciešams tiešraides serveris), taču PR var ieviest injekcijas aizsardzības regresiju, kas tiek uztverta tikai nākamajā naktī.
+6. **🟡 Zaru aizsardzība uz `main` ir OFF.** `BRANCH_LOCK_TOKEN` bloķē _atbrīvošanas_ zarus, bet pats `main` ir neaizsargāts. Scorecard/DSOMM ding. Nepieciešama īpašnieka darbība.
+7. **🟡 CodeQL noklusējuma iestatīšana; semgrep nav kodificēts.** noklusējuma iestatīšana darbojas (0 brīdinājumus), bet veikts `codeql.yml` nodrošina lielāku kontroli; semgrep darbojas, izmantojot ārēju mākoņa platformu, kuras versija nav iekļauta repo.
 
 ---
 

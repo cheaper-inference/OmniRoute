@@ -18,77 +18,45 @@
 
 ---
 
-## 1 dalis — verdiktas ir brandos klasifikacija
+## 1 dalis — Verdiktas ir brandos klasifikacija
 
-**Bendras įvertinimas: A− / „Pažangus“. Tarp ~5–10 % geriausių projektų.** Sistema savarankiškai
-įgyvendina kelis modelius, kuriuos pramonė aiškiai įvardija — tai yra stipriausias
-atitikties signalas (mes nenukopijavome kontrolinio sąrašo; nepriklausomai priėjome prie tinkamų praktikų).
+**Bendras įvertinimas: A − / "Advanced". Top ~ 5–10% projektų.** Sistema savarankiškai įgyvendina kelis modelius, kuriuos pramonė aiškiai įvardija — kuris yra stipriausias derinimo signalas (nekopijavome kontrolinio sąrašo; mes suartėjome ties teisinga praktika).
 
-| Etaloninė sistema                        | Mūsų padėtis                                                                                                                                                                                                                                                                    | Įvertinimas             |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| **OWASP DSOMM** (5 lygiai, 5 dimensijos) | Tvirtas 3 lygis, siekiantis 4 lygio _testavimo intensyvumo_ ir _statinės analizės gylio_ srityse. Dauguma organizacijų yra 1–2 lygiuose.                                                                                                                                        | **L3→L4**               |
-| **OpenSSF Scorecard** (18 patikrų)       | Atitinkame CI-Tests, Code-Review, Dependency-Update-Tool, Fuzzing, SAST, Signed-Releases (kilmės patvirtinimas), Token-Permissions, Vulnerabilities, Dangerous-Workflow patikras. **Spragos:** `main` šakos Branch-Protection IŠJUNGTA; kai kurių veiksmų versijos neprisegtos. | **~7–8/10**             |
-| **SLSA** (4 lygiai)                      | `npm publish --provenance` + `id-token: write` + GitHub priegloboje vykdomas komponavimas = **L2**, artėjama prie L3. L3+ lygiui trūksta sustiprintos / hermetiškos komponavimo aplinkos.                                                                                       | **L2→L3**               |
-| **SonarQube „Clean as You Code“**        | Filosofija identiška: kartelės kėlimo vartai užtikrina _neprastėjimą_ (naujas kodas nepablogina rodiklio). **Skirtumas:** „Sonar“ rekomenduoja **nedaug** sąlygų; mes turime ~46 vartus (nuovargio rizika).                                                                     | **Atitinka, su išlyga** |
-| **„Quality-Ratchet“ modelis**            | Etaloninis įgyvendinimas: kartelės kėlimas + `dedicatedGate` + `tightenSlack` + `--require-tighten` + korektiškas praleidimas. Pažangesnis nei dauguma viešai prieinamų pavyzdžių.                                                                                              | **Pavyzdinis**          |
-| **DORA 2024**                            | Labai stipru _stabilumo_ srityje. Rizika: sudėtingi vartai gali ilginti _pristatymo trukmę_ — tai sušvelnina greitųjų vartų atskyrimas, tačiau išlieka aprėpties spraga (žr. 2 dalį).                                                                                           | **Stipru (stabilumas)** |
-| **OWASP LLM Top 10 (2025)**              | Riziką Nr. 1 (raginimo injekciją) valdome vykdymo metu veikiančia apsauga + promptfoo (vertinimu) + garak (priešišku testavimu). Standartiniai pramonės įrankiai.                                                                                                               | **Padengta**            |
-| **Mutacinis testavimas**                 | „Stryker“ vykdomas kasnakt, slenksčiai 70/50, 8 kritiniai moduliai. Pramonės konsensusas (60 % esamam / 80 % naujam kodui, kasnakt) — **mes jį pranokstame**. **Spraga:** rezultatas dar nėra naudojamas kartelės kėlimui.                                                      | **Beveik pasiekta**     |
+| Atskaitos sistema                        | Kur mes stovime                                                                                                                                                                                                                                         | Įvertinimas                |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| **OWASP DSOMM** (5 lygiai, 5 matmenys)   | Tvirtas 3 lygis, pasiekiantis 4 pagal _testo intensyvumą_ ir _statinį gylį_. Dauguma organų sėdi 1–2.                                                                                                                                                   | **L3 → L4**                |
+| **OpenSSF rezultatų kortelė** (18 čekių) | Išlaikome CI testus, kodo peržiūrą, priklausomybės naujinimo įrankį, apibendrinimą, SAST, pasirašytus leidimus (kilmė), žetonų leidimus, pažeidžiamumą, pavojingą darbo eigą.** Tarpai:** Atšakų apsauga ant `main` OFF; kai kurie veiksmai neprisegti. | **~7–8/10**                |
+| **SLSA** (4 lygiai)                      | `npm publish --provenance` + `id-token: write` + GitHub priglobtas kūrinys =** L2** , artėja prie L3. Trūksta L3 +hardened/hermetic kūrimo priemonės.                                                                                                   | **L2 → L3**                |
+| **SonarQube „Švarus kaip tu“**           | Identiška filosofija: reketas užkerta kelią _regresijai_ (naujas kodas nepablogina metrikos).** Skirtumas:** Sonar rekomenduoja** mažai** sąlygos; turime ~ 46 vartus (nuovargio rizika).                                                               | **Sulyginta, su įspėjimu** |
+| **Kokybiškas reketo raštas**             | Nuorodos įgyvendinimas: reketas + `dedicatedGate` + `tightenSlack` + `--require-tighten` + graceful-skip. Sudėtingesnis nei dauguma viešų pavyzdžių.                                                                                                    | **Pavyzdingas**            |
+| **DORA 2024**                            | Labai stiprus _stabilumo_ ašyje. Rizika: sunkūs vartai gali kainuoti _pristatymo laiką_ — kurį sumažina greitųjų vartų padalijimas, bet su aprėpties tarpu (žr. 2 dalį).                                                                                | **Stiprus (stabilumas)**   |
+| **OWASP LLM 10 geriausių (2025 m.)**     | Mes padengiame rizikos #1 (prompt-injection) su runtime guard + promptfoo (eval) + garak (raudonoji komanda). Standartiniai pramonės įrankiai.                                                                                                          | **Uždengtas**              |
+| **Mutacijų testavimas**                  | Stryker naktinis, slenksčiai 70/50, 8 kritiniai moduliai. Pramonės sutarimas (60% esamų / 80% naujų, naktinis) —** mes jį įveikėme** .** Tarpas:** rezultatas dar nėra reketas.                                                                         | **Beveik ten**             |
 
 ---
 
-## 2 dalis — Kritinis vertinimas (stiprybės + atvirai įvardytos silpnybės)
+## 2 dalis — kritinis vertinimas (stipriosios pusės + sąžiningos silpnybės)
 
 ### Stiprybės (kas viršija vidurkį)
 
-1. **Kelių metrikų reketo mechanizmas.** Sistemos pagrindas. 24 metrikos faile `quality-baseline.json`
-   - 4 specializuoti baziniai lygiai, kiekvienas su kryptimi (`up`/`down`), tolerancija (`eps`), atsarga
-     (`tightenSlack`) ir `dedicatedGate` požymiu. Ištaisyti dalykai **išlieka** ištaisyti — tai
-     priešnuodis kodo bazės entropijai.
-2. **Daugiasluoksnė tiekimo grandinės apsauga.** SAST (CodeQL/Sonar) + paslaptys (gitleaks su
-   `useDefault`) + SCA (osv/npm-audit/Trivy/Dependabot) + licencijos + užrakto failas + SBOM + SLSA
-   kilmės patvirtinimas + Scorecard + darbo eigų sustiprinimas (zizmor). Nedaugelis kodo bazių turi tokį išsamų priemonių rinkinį.
-3. **Priešnuodžiai Goodharto dėsniui.** Testų aprėptis kaip tikslas yra klasikinis antimodelis
-   („kai matas tampa tikslu, jis nustoja būti geru matu“). Turime atsvaras: **mutacinį testavimą** (matuoja, ar testas aptinka klaidą, o ne tik
-   ar vykdo eilutę), **`check-test-masking`** (neleidžia susilpninti patikrų, kad testai būtų išlaikyti),
-   **kiekvieno modulio minimalius aprėpties slenksčius** (priverčia testuoti DIDELĖS rizikos kodą, o ne tik lengviausias dalis) ir
-   **`check-pr-evidence`** (griežtoji taisyklė Nr. 18).
-4. **Apsaugos nuo haliucinacijų / nuoseklumo patikros.** Reta ir vertinga kategorija: `check-known-symbols`,
-   `check-fetch-targets`, `check-openapi-routes`, `check-docs-symbols` užtikrina, kad dokumentacija, specifikacijos ir
-   eilučių pagrindu atliekamas nukreipimas nurodytų egzistuojančius simbolius. Aptinka „puvimą“, kurio neaptinka lintas ar testai.
-5. **Patariamojo→blokuojančio režimo gyvavimo ciklas.** Naujos patikros iš pradžių veikia patariamuoju režimu (neblokuoja sujungimų, kol
-   tobulinamos), o ciklo pabaigoje tampa blokuojančios. Sumažina trintį neprarandant kokybės kartelės.
-6. **Korektiškas praleidimas, kai trūksta infrastruktūros.** Skaitytuvai (`--ratchet`) baigiami su `exit 0`, jei nevykdomas dvejetainis failas arba nėra tinklo —
-   infrastruktūros trūkumas niekada neblokuoja teisėto PR. Brandus inžinerinis sprendimas.
-7. **Formalizuota kultūra.** Griežtosios taisyklės + `trust-but-verify` + pasenusių leidimų sąrašas + įrodymų patikra
-   discipliną paverčia automatizuotu tikrinimu.
+1. **Daugiametrinis reketinis variklis.** Sistemos širdis. 24 metrikos `quality-baseline.json`
+   - 4 specialios bazinės linijos, kiekviena su kryptimi (`up`/`down`), tolerancija (`eps`), atsipalaidavimu (`tightenSlack`) ir `dedicatedGate` vėliava. Taisomi dalykai** pasilikti** fiksuotas — tai priešnuodis kodų bazės entropijai.
+2. **Nuodugni tiekimo grandinės gynyba.** SAST (CodeQL/Sonar) + paslaptys (gitleaks su `useDefault`) + SCA (osv/npm-audit/Trivy/Dependabot) + licencijos + lockfile + SBOM + SLSA kilmė + Scorecard + darbo eigos grūdinimas (zizmor). Nedaug kodų bazių turi šį pilną krūvą.
+3. **Priešnuodžiai prieš Goodharto dėsnį.** Aprėptis kaip tikslas yra klasikinis antimodelis („kai priemonė tampa taikiniu, ji nustoja būti gera priemonė“). Turime atsvarus:** mutacijų tyrimas** (matuoja, ar testas aptinka klaidą, o ne tik tai, ar jis vykdo eilutę),**`check-test-masking`** (blokuoja silpnėjančius tvirtinimus, kad jie praeitų),** kiekvieno modulio aprėpties grindys** (priverčia išbandyti DIDĖS rizikos kodą, o ne tik paprastas dalis) ir**`check-pr-evidence`** (Kieta taisyklė #18).
+4. **Antihaliucinacijos / konsistencijos vartai.** Reta ir vertinga kategorija: `check-known-symbols`, `check-fetch-targets`, `check-openapi-routes`, `check-docs-symbols` užtikrina, kad dokumentai, specifikacijos ir eilučių siuntimai nukreiptų į gyvus simbolius. Sugauna "puvimo", kad lint/test ne.
+5. **Patariamasis → blokavimo gyvavimo ciklas.** Nauji vartai įeina kaip įspėjamieji (neužblokuokite susiliejimo bręstant), tada tampa blokuojami ciklo pabaigoje. Sumažina trintį neprarandant lubų.
+6. **Grakštus praleidimas, kai trūksta infrastruktūros.** Skaitytuvai (`--ratchet`) išeina iš `exit 0` jei binary/network nepavyksta — trūkstama infrastruktūra niekada neblokuoja teisėto PR. Subrendusi inžinerija.
+7. **Kodifikuota kultūra.** Griežtos taisyklės + `trust-but-verify` + pasenęs leidimų sąrašas + įrodymų vartai paverčia drausmę automatiniu patikrinimu.
 
-### Atvirai įvardytos silpnybės (realios spragos)
+### Sąžiningi trūkumai (tikros spragos)
 
-1. **🔴 Greitųjų patikrų atskyrimas vis dar palieka struktūrinę spragą.** `quality.yml` (PR→`release/**`)
-   dabar vykdo tipų patikrą, greitus deterministinius testus ir patariamąjį produkcinės versijos kūrimą kodo PR atvejais,
-   tačiau vis dar nevykdo viso leidimo PR patikrų rinkinio iš `ci.yml` (aprėpties reketų,
-   paketo artefakto, integracinių, E2E testų, SonarQube). Motyvacija (greitis) pagrįsta, tačiau patikra
-   turėtų vykti ten, kur atliekamas sujungimas (kuo anksčiau). **Didžiausias dar neįgyvendintas struktūrinis pataisymas.**
-2. **🟠 Patikrų gausos / nuovargio rizika.** ~46 patikros + 25 užduotys yra LABAI DAUG. Pats Sonar įspėja:
-   per daug sąlygų sukelia „patikrų nuovargį“ ir diskusijas dėl prioritetų, todėl kyla rizika, kad kuri nors patikra bus
-   ignoruojama. DORA įspėja, kad sudėtingos patikros ilgina įgyvendinimo laiką. Riziką mažiname patariamaisiais lygiais ir
-   neabsoliučiais reketais, tačiau trūksta **periodinės kiekvienos patikros investicijų grąžos peržiūros** (kai kurias dokumentacijos
-   sinchronizavimo mikropatikras galima sujungti).
-3. **🟠 Mutacijų įvertis dar nėra reketas.** Stipriausias priešnuodis manipuliavimui aprėptimi yra
-   **patariamasis**. Tai vertingiausias dar neįgyvendintas elementas (ir jis jau 90 % parengtas).
-4. **🟡 Patariamosios patikros, kurios turėtų blokuoti (tinkama apimtimi).** `osv` (vulnCount) ir `oasdiff` yra
-   patariamosios, nors baziniai lygiai užfiksuoti. Patariamasis osv režimas logiškas (naujas CVE senoje priklausomybėje blokuotų
-   nesusijusį PR), tačiau yra tarpinis variantas (blokuoti tik CRITICAL+taisomas spragas, kaip padarėme su
-   Trivy). Patariamasis oasdiff režimas reiškia, kad sutartį pažeidžiantis pakeitimas gali būti priimtas.
-5. **🟡 Vykdymo laiko saugumas tikrinamas tik kasnakt.** schemathesis/garak/promptfoo/chaos/k6 vykdomi naktį.
-   Sprendimas teisingas (vykdoma lėtai, reikia veikiančio serverio), tačiau PR gali sukelti apsaugos nuo injekcijų regresiją,
-   kuri bus aptikta tik kitą naktį.
-6. **🟡 `main` šakos apsauga IŠJUNGTA.** `BRANCH_LOCK_TOKEN` užrakina _release_ šakas, tačiau
-   pati `main` nėra apsaugota. Scorecard/DSOMM dėl to mažina įvertinimą. Reikalingi savininko veiksmai.
-7. **🟡 CodeQL numatytoji sąranka; semgrep nėra formalizuotas.** Numatytoji sąranka veikia (0 įspėjimų), tačiau
-   repozitorijoje įtrauktas `codeql.yml` suteiktų daugiau kontrolės; semgrep vykdomas išorinėje debesijos platformoje ir jo
-   versija repozitorijoje nefiksuojama.
+1. **🔴 Greitųjų vartų padalijimas vis dar palieka konstrukcinę skylę.** `quality.yml` (PR→ `release/**`) dabar vykdo tipo patikrą, greitus deterministinius testus ir patariamąjį kodo PRs gamybos versiją, bet vis tiek nevykdo viso leidimo PR paviršiaus iš `ci.yml` (aprėpties reketai, paketo artefaktas, integracija, E2E, SonarQube). Motyvacija (greitis) galioja, bet vartai turi būti ten, kur vyksta susiliejimas (pamainas-kairėn).** Didžiausias laukiantis konstrukcinis pataisymas.**
+2. **🟠 Gate sprawl/fatigue rizika.** ~ 46 vartai + 25 darbai yra A LOT. Pats sonaras įspėja: per daug sąlygų sukelia „vartų nuovargį“ ir prioritetines diskusijas, kyla pavojus, kad vartai bus ignoruojami. DORA įspėja, kad sunkūs vartai kainuoja pristatymo laiką. Sušvelniname taikydami patariamuosius lygius ir neabsoliučiuosius reketus, bet a** periodinė ROI peržiūra už vartus** trūksta (kai kurie doc-sinchronizavimo mikrovartai yra konsoliduojami).
+3. **🟠 Mutacijos rezultatas dar nėra reketas.** Stipriausias priešnuodis prieš žaidimų aprėptį yra** patariamoji** . Tai didžiausios vertės laukiantis elementas (ir jau 90 % pastatytas).
+4. **🟡 Patarimai, kurie turėtų būti blokuojami (su tinkama apimtimi).** `osv` (vulnCount) ir `oasdiff` yra patariamieji, nepaisant fiksuotų bazinių linijų. osv-advisory yra prasminga (naujas CVE sename dep blokuotų nesusijusį PR) —, bet yra viduriukas (blokuoti tik CRITICAL+, galima pataisyti, kaip tai padarėme su Trivy). oasdiff patarimas reiškia, kad sutartį sulaužantis pakeitimas gali praeiti.
+5. **🟡 Runtime“ sauga veikia tik naktį.** schemathesis/garak/promptfoo/chaos/k6 bėgioti naktį. Teisingas sprendimas (lėtas, reikia tiesioginio serverio), tačiau PR gali įvesti injekcijos apsaugos regresiją, kuri užfiksuojama tik kitą naktį.
+6. **🟡 Šakų apsauga `main` yra OFF.** `BRANCH_LOCK_TOKEN` užrakina _išleidžia_ šakas, bet pats `main` yra neapsaugotas. Scorecard/DSOMM ding. Reikalingi savininko veiksmai.
+7. **🟡 CodeQL numatytoji sąranka; semgrep nėra kodifikuotas.** numatytoji sąranka veikia (0 įspėjimų), tačiau nustatytas `codeql.yml` suteikia daugiau kontrolės; semgrep veikia per išorinę debesies platformą, o ne versijos atpirkimo sandoryje.
 
 ---
 

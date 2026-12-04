@@ -49,7 +49,7 @@ OpenAI-ਅਨੁਕੂਲ ਪ੍ਰੋਟੋਕੋਲ ਅਤੇ ਪ੍ਰਦਾ�
 
 ---
 
-## ਚੈਟ ਕੰਪਲੀਸ਼ਨ
+## ਚੈਟ ਸੰਪੂਰਨਤਾਵਾਂ
 
 ```bash
 POST /v1/chat/completions
@@ -65,33 +65,36 @@ Content-Type: application/json
 }
 ```
 
-### ਕਸਟਮ ਹੈਡਰ
+ਜਦੋਂ ਮਾਡਲ ਰੈਜ਼ੋਲਿਊਸ਼ਨ ਕਿਸੇ ਅਣਜਾਣ ਮਾਡਲ ਦੀ ਰਿਪੋਰਟ ਕਰਦਾ ਹੈ, OmniRoute ਕਿਸੇ ਅੱਪਸਟ੍ਰੀਮ ਪ੍ਰਦਾਤਾ ਨਾਲ ਸੰਪਰਕ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ `error.code` ਸੈੱਟ `model_not_found` ਨਾਲ HTTP `404` ਵਾਪਸ ਕਰਦਾ ਹੈ। ਇਹ `/v1/messages` ਅਤੇ `/v1/responses`'ਤੇ ਵੀ ਲਾਗੂ ਹੁੰਦਾ ਹੈ।
 
-| Header                   | ਦਿਸ਼ਾ | ਵੇਰਵਾ                                                                                                                                                                                                                              |
-| ------------------------ | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-No-Cache`   | ਬੇਨਤੀ | ਕੈਸ਼ ਨੂੰ ਬਾਈਪਾਸ ਕਰਨ ਲਈ `true` ਸੈੱਟ ਕਰੋ                                                                                                                                                                                             |
-| `x-omniroute-no-memory`  | ਬੇਨਤੀ | ਇਸ ਬੇਨਤੀ ਲਈ ਮੈਮੋਰੀ + ਸਕਿਲਜ਼ ਇੰਜੈਕਸ਼ਨ ਛੱਡਣ ਲਈ `true` ਸੈੱਟ ਕਰੋ (no-cache ਵਰਗਾ; ਹਰ ਕਾਲ ਦੇ ਟੋਕਨ/ਲਾਗਤ ਓਵਰਹੈੱਡ ਤੋਂ ਬਚਦਾ ਹੈ)                                                                                                              |
-| `X-OmniRoute-Progress`   | ਬੇਨਤੀ | ਪ੍ਰਗਤੀ ਇਵੈਂਟਾਂ ਲਈ `true` ਸੈੱਟ ਕਰੋ                                                                                                                                                                                                  |
-| `X-Session-Id`           | ਬੇਨਤੀ | ਬਾਹਰੀ ਸੈਸ਼ਨ ਅਫ਼ਿਨਿਟੀ ਲਈ ਸਟਿੱਕੀ ਸੈਸ਼ਨ ਕੁੰਜੀ                                                                                                                                                                                         |
-| `x_session_id`           | ਬੇਨਤੀ | ਅੰਡਰਸਕੋਰ ਵਾਲਾ ਰੂਪ ਵੀ ਸਵੀਕਾਰਿਆ ਜਾਂਦਾ ਹੈ (ਸਿੱਧਾ HTTP)                                                                                                                                                                                |
-| `X-OmniRoute-Session-Id` | ਬੇਨਤੀ | ਕਾਲਰ ਵੱਲੋਂ ਦਿੱਤਾ ਸੈਸ਼ਨ/ਗੱਲਬਾਤ ਟੈਗ (ਮੈਮੋਰੀ ਵਿੱਚ ਵੀ ਜਾਂਦਾ ਹੈ)। ਮੌਜੂਦ ਹੋਣ 'ਤੇ, ਪ੍ਰਤੀ-ਸੈਸ਼ਨ ਲਾਗਤ ਐਟ੍ਰਿਬਿਊਸ਼ਨ ਲਈ `call_logs.session_tag` ਵਿੱਚ ਜਿਵੇਂ ਦਾ ਤਿਵੇਂ ਸਥਾਈ ਕੀਤਾ ਜਾਂਦਾ ਹੈ (#8249) — ਗੈਰ-ਮੌਜੂਦ ਹੋਣ 'ਤੇ ਕਦੇ ਵੀ ਖੁਦ ਨਹੀਂ ਬਣਾਇਆ ਜਾਂਦਾ |
-| `Idempotency-Key`        | ਬੇਨਤੀ | ਡੀਡੱਪ ਕੁੰਜੀ (5s ਵਿੰਡੋ)                                                                                                                                                                                                             |
-| `X-Request-Id`           | ਬੇਨਤੀ | ਵਿਕਲਪਿਕ ਡੀਡੱਪ ਕੁੰਜੀ                                                                                                                                                                                                                |
-| `x-omniroute-connection` | ਬੇਨਤੀ | ਇੱਕਲ-ਮਾਡਲ ਬੇਨਤੀ ਨੂੰ ਇੱਕ ਪ੍ਰੋਵਾਈਡਰ ਕਨੈਕਸ਼ਨ (ਖਾਤੇ) ਨਾਲ ਉਸ ਦੀ id ਰਾਹੀਂ ਪਿੰਨ ਕਰੋ — [ਪ੍ਰਤੀ ਬੇਨਤੀ ਖਾਤਾ ਪਿੰਨਿੰਗ](#account-pinning-per-request) ਵੇਖੋ                                                                                       |
-| `X-OmniRoute-Cache`      | ਜਵਾਬ  | `HIT` ਜਾਂ `MISS` (ਨਾਨ-ਸਟ੍ਰੀਮਿੰਗ)                                                                                                                                                                                                   |
-| `X-OmniRoute-Idempotent` | ਜਵਾਬ  | ਡੀਡੱਪਲੀਕੇਟ ਕੀਤੇ ਜਾਣ 'ਤੇ `true`                                                                                                                                                                                                     |
-| `X-OmniRoute-Progress`   | ਜਵਾਬ  | ਪ੍ਰਗਤੀ ਟ੍ਰੈਕਿੰਗ ਚਾਲੂ ਹੋਣ 'ਤੇ `enabled`                                                                                                                                                                                             |
-| `X-OmniRoute-Session-Id` | ਜਵਾਬ  | OmniRoute ਵੱਲੋਂ ਵਰਤੀ ਗਈ ਪ੍ਰਭਾਵੀ ਸੈਸ਼ਨ ID                                                                                                                                                                                           |
-| `X-OmniRoute-Request-Id` | ਜਵਾਬ  | ਬੇਨਤੀ ਕੋਰਿਲੇਸ਼ਨ id (ਜਦੋਂ ਪਤਾ ਹੋਵੇ)                                                                                                                                                                                                 |
-| `X-OmniRoute-Version`    | ਜਵਾਬ  | OmniRoute ਬਿਲਡ ਵਰਜਨ (ਹਮੇਸ਼ਾ ਮੌਜੂਦ)                                                                                                                                                                                                 |
-| `X-OmniRoute-Cost-Saved` | ਜਵਾਬ  | HIT 'ਤੇ ਕੈਸ਼ ਵੱਲੋਂ ਬਚਾਏ ਗਏ USD (ਸਿਰਫ਼ ਕੈਸ਼ ਹਿੱਟ)                                                                                                                                                                                   |
-| `X-OmniRoute-Decision`   | ਜਵਾਬ  | ਰੂਟਿੰਗ ਟ੍ਰੇਸ: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` ਕੰਬੋ ਰਣਨੀਤੀ ਹੈ, ਜਾਂ ਗੈਰ-ਕੰਬੋ ਬੇਨਤੀ ਲਈ `single`) — ਪੂਰਨਤਾ ਵਾਲੇ ਜਵਾਬਾਂ 'ਤੇ ਹਮੇਸ਼ਾ ਮੌਜੂਦ                                                                  |
+### ਕਸਟਮ ਸਿਰਲੇਖ
 
-> Nginx ਨੋਟ: ਜੇ ਤੁਸੀਂ ਅੰਡਰਸਕੋਰ ਵਾਲੇ ਹੈਡਰਾਂ 'ਤੇ ਨਿਰਭਰ ਕਰਦੇ ਹੋ (ਉਦਾਹਰਨ ਲਈ `x_session_id`), ਤਾਂ `underscores_in_headers on;` ਚਾਲੂ ਕਰੋ।
+| ਸਿਰਲੇਖ                   | ਦਿਸ਼ਾ | ਵਰਣਨ                                                                                                                                                                                                                                                                                                                         |
+| ------------------------ | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-No-Cache`   | ਬੇਨਤੀ | ਕੈਸ਼ ਨੂੰ ਬਾਈਪਾਸ ਕਰਨ ਲਈ `true` ਤੇ ਸੈੱਟ ਕਰੋ                                                                                                                                                                                                                                                                                    |
+| `x-omniroute-no-memory`  | ਬੇਨਤੀ | ਇਸ ਬੇਨਤੀ ਲਈ ਮੈਮੋਰੀ + ਹੁਨਰ ਇੰਜੈਕਸ਼ਨ ਨੂੰ ਛੱਡਣ ਲਈ `true` 'ਤੇ ਸੈੱਟ ਕਰੋ (ਮਿਰਰ ਨੋ-ਕੈਸ਼; ਪ੍ਰਤੀ-ਕਾਲ token/cost ਓਵਰਹੈੱਡ ਤੋਂ ਬਚਦਾ ਹੈ)                                                                                                                                                                                                  |
+| `x-omniroute-no-log`     | ਬੇਨਤੀ | ਇਸ ਅਨੁਮਾਨ ਬੇਨਤੀ ਲਈ ਕਾਲ ਲੌਗਸ ਤੋਂ request/response ਪੇਲੋਡਾਂ ਨੂੰ ਛੱਡਣ ਲਈ `true` 'ਤੇ ਸੈੱਟ ਕਰੋ (ਸਾਰੇ ਚੈਟ-ਫੈਮਿਲੀ ਰੂਟ: ਚੈਟ ਸੰਪੂਰਨਤਾ, ਜਵਾਬ, ਸੰਦੇਸ਼, ਸੰਪੂਰਨਤਾ, Gemini)। ਟਾਈਮਸਟੈਂਪ, ਮਾਡਲ, ਸਥਿਤੀ, ਮਿਆਦ ਅਤੇ ਟੋਕਨ ਗਿਣਤੀ ਅਜੇ ਵੀ ਰਿਕਾਰਡ ਕੀਤੀ ਜਾਂਦੀ ਹੈ। ਪੂਰੀ ਸਮੱਗਰੀ ਦੀ ਚੋਣ ਕਰਨ ਲਈ `x-omniroute-no-memory` ਅਤੇ `x-omniroute-no-cache` ਨਾਲ ਜੋੜੋ |
+| `X-OmniRoute-Progress`   | ਬੇਨਤੀ | ਤਰੱਕੀ ਦੀਆਂ ਘਟਨਾਵਾਂ ਲਈ `true` ਤੇ ਸੈੱਟ ਕਰੋ                                                                                                                                                                                                                                                                                     |
+| `X-Session-Id`           | ਬੇਨਤੀ | ਬਾਹਰੀ ਸੈਸ਼ਨ ਸਬੰਧਾਂ ਲਈ ਸਟਿੱਕੀ ਸੈਸ਼ਨ ਕੁੰਜੀ                                                                                                                                                                                                                                                                                     |
+| `x_session_id`           | ਬੇਨਤੀ | ਅੰਡਰਸਕੋਰ ਵੇਰੀਐਂਟ ਵੀ ਸਵੀਕਾਰ ਕੀਤਾ ਗਿਆ (ਸਿੱਧਾ HTTP)                                                                                                                                                                                                                                                                             |
+| `X-OmniRoute-Session-Id` | ਬੇਨਤੀ | ਕਾਲਰ ਦੁਆਰਾ ਸਪਲਾਈ ਕੀਤਾ session/conversation ਟੈਗ (ਮੈਮੋਰੀ ਨੂੰ ਵੀ ਫੀਡ ਕਰਦਾ ਹੈ)। ਮੌਜੂਦ ਹੋਣ 'ਤੇ, ਪ੍ਰਤੀ-ਸੈਸ਼ਨ ਲਾਗਤ ਵਿਸ਼ੇਸ਼ਤਾ (#8249) — ਲਈ `call_logs.session_tag` ਨੂੰ ਨਿਰੰਤਰ ਸ਼ਬਦਾਵਲੀ ਕਦੇ ਵੀ ਗੈਰਹਾਜ਼ਰ ਹੋਣ 'ਤੇ ਸੰਸ਼ਲੇਸ਼ਿਤ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ ਹੈ                                                                                         |
+| `Idempotency-Key`        | ਬੇਨਤੀ | Dedup ਕੁੰਜੀ (5s ਵਿੰਡੋ)                                                                                                                                                                                                                                                                                                       |
+| `X-Request-Id`           | ਬੇਨਤੀ | ਵਿਕਲਪਕ ਡੀਡਅੱਪ ਕੁੰਜੀ                                                                                                                                                                                                                                                                                                          |
+| `x-omniroute-connection` | ਬੇਨਤੀ | ਇੱਕ ਸਿੰਗਲ-ਮਾਡਲ ਬੇਨਤੀ ਨੂੰ ਇੱਕ ਪ੍ਰਦਾਤਾ ਕਨੈਕਸ਼ਨ (ਖਾਤਾ) ਨੂੰ ਇਸਦੇ ਆਈਡੀ — ਦੁਆਰਾ ਪਿੰਨ ਕਰੋ [ਪ੍ਰਤੀ ਬੇਨਤੀ ਖਾਤਾ ਪਿੰਨਿੰਗ](#account-pinning-per-request) ਵੇਖੋ                                                                                                                                                                             |
+| `X-OmniRoute-Cache`      | ਜਵਾਬ  | `HIT` ਜਾਂ `MISS` (ਗੈਰ-ਸਟ੍ਰੀਮਿੰਗ)                                                                                                                                                                                                                                                                                             |
+| `X-OmniRoute-Idempotent` | ਜਵਾਬ  | `true` ਜੇਕਰ ਡੁਪਲੀਕੇਟ ਕੀਤਾ ਗਿਆ ਹੈ                                                                                                                                                                                                                                                                                             |
+| `X-OmniRoute-Progress`   | ਜਵਾਬ  | `enabled` ਜੇਕਰ ਤਰੱਕੀ ਟਰੈਕਿੰਗ ਚਾਲੂ ਹੈ                                                                                                                                                                                                                                                                                         |
+| `X-OmniRoute-Session-Id` | ਜਵਾਬ  | OmniRoute ਦੁਆਰਾ ਵਰਤਿਆ ਗਿਆ ਪ੍ਰਭਾਵੀ ਸੈਸ਼ਨ ID                                                                                                                                                                                                                                                                                   |
+| `X-OmniRoute-Request-Id` | ਜਵਾਬ  | ਅਨੁਰੋਧ ਸਬੰਧ ਆਈਡੀ (ਜਦੋਂ ਜਾਣਿਆ ਜਾਂਦਾ ਹੈ)                                                                                                                                                                                                                                                                                       |
+| `X-OmniRoute-Version`    | ਜਵਾਬ  | OmniRoute ਬਿਲਡ ਸੰਸਕਰਣ (ਹਮੇਸ਼ਾ ਮੌਜੂਦ)                                                                                                                                                                                                                                                                                         |
+| `X-OmniRoute-Cost-Saved` | ਜਵਾਬ  | USD ਕੈਸ਼ ਨੂੰ ਇੱਕ HIT 'ਤੇ ਬਚਾਇਆ ਗਿਆ (ਸਿਰਫ਼ ਕੈਸ਼ ਹਿੱਟ)                                                                                                                                                                                                                                                                         |
+| `X-OmniRoute-Decision`   | ਜਵਾਬ  | ਰਾਊਟਿੰਗ ਟਰੇਸ: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` ਕੰਬੋ ਰਣਨੀਤੀ ਹੈ, ਜਾਂ ਗੈਰ-ਕੰਬੋ ਬੇਨਤੀ ਲਈ `single` ) — ਹਮੇਸ਼ਾ ਮੁਕੰਮਲ ਹੋਣ ਵਾਲੇ ਜਵਾਬਾਂ 'ਤੇ ਮੌਜੂਦ ਹੁੰਦਾ ਹੈ                                                                                                                                              |
 
-#### ਪ੍ਰਤੀ ਬੇਨਤੀ ਖਾਤਾ ਪਿੰਨਿੰਗ
+> Nginx ਨੋਟ: ਜੇਕਰ ਤੁਸੀਂ ਅੰਡਰਸਕੋਰ ਸਿਰਲੇਖਾਂ 'ਤੇ ਭਰੋਸਾ ਕਰਦੇ ਹੋ (ਉਦਾਹਰਨ ਲਈ `x_session_id`), `underscores_in_headers on;` ਸਮਰੱਥ ਕਰੋ।
 
-ਜਦੋਂ ਕਿਸੇ ਪ੍ਰੋਵਾਈਡਰ ਕੋਲ ਕਈ ਕਨੈਕਸ਼ਨ (ਖਾਤੇ ਜਾਂ ਕੁੰਜੀਆਂ) ਹੁੰਦੇ ਹਨ, ਤਾਂ OmniRoute ਆਮ ਤੌਰ 'ਤੇ ਆਪਣੀ ਖਾਤਾ-ਚੋਣ ਰਣਨੀਤੀ ਰਾਹੀਂ ਇੱਕ ਚੁਣਦਾ ਹੈ। ਇਸ ਦੀ ਬਜਾਏ, ਬੇਨਤੀ `x-omniroute-connection` ਹੈਡਰ ਨਾਲ ਇੱਕ ਖਾਸ ਕਨੈਕਸ਼ਨ ਨੂੰ ਪਿੰਨ ਕਰ ਸਕਦੀ ਹੈ:
+#### ਪ੍ਰਤੀ ਬੇਨਤੀ ਖਾਤਾ ਪਿੰਨ ਕਰਨਾ
+
+ਜਦੋਂ ਇੱਕ ਪ੍ਰਦਾਤਾ ਦੇ ਕਈ ਕੁਨੈਕਸ਼ਨ (ਖਾਤੇ ਜਾਂ ਕੁੰਜੀਆਂ) ਹੁੰਦੇ ਹਨ, ਤਾਂ OmniRoute ਆਮ ਤੌਰ 'ਤੇ ਆਪਣੀ ਖਾਤਾ-ਚੋਣ ਰਣਨੀਤੀ ਰਾਹੀਂ ਇੱਕ ਨੂੰ ਚੁਣਦਾ ਹੈ। ਇੱਕ ਬੇਨਤੀ `x-omniroute-connection` ਸਿਰਲੇਖ ਨਾਲ ਇੱਕ ਖਾਸ ਕਨੈਕਸ਼ਨ ਨੂੰ ਪਿੰਨ ਕਰ ਸਕਦੀ ਹੈ:
 
 ```bash
 curl http://localhost:20128/v1/chat/completions \
@@ -101,26 +104,13 @@ curl http://localhost:20128/v1/chat/completions \
   -d '{"model": "codex/gpt-5.5", "messages": [{"role": "user", "content": "hi"}]}'
 ```
 
-- **id ਕਿੱਥੇ ਲੱਭਣਾ ਹੈ।** ਡੈਸ਼ਬੋਰਡ ਵਿੱਚ provider ਪੰਨਾ ਖੋਲ੍ਹੋ
-  (**Dashboard → Providers → <provider>**) ਅਤੇ connection
-  row ਉੱਤੇ `xxxxxxxx…` id chip 'ਤੇ ਕਲਿੱਕ ਕਰੋ — ਇਸ ਨਾਲ ਪੂਰਾ connection id ਕਾਪੀ ਹੋ ਜਾਂਦਾ ਹੈ।
-- **ਕਿਹੜੀਆਂ requests ਇਸਨੂੰ ਮੰਨਦੀਆਂ ਹਨ।** `/v1/chat/completions`, `/v1/messages` ਅਤੇ
-  `/v1/responses` ਉੱਤੇ single-model requests (`provider/model`)। Combos ਇਸ header ਨੂੰ
-  ਅਣਡਿੱਠਾ ਕਰਦੇ ਹਨ: ਇਸ ਦੀ ਬਜਾਏ combo ਦੇ ਹਰ step ਲਈ ਉਸਦੇ ਆਪਣੇ connection ਰਾਹੀਂ account
-  pin ਕਰੋ।
-- **ਇਹ pin ਸਖ਼ਤ ਹੈ, ਸਿਰਫ਼ ਤਰਜੀਹ ਨਹੀਂ।** Pinned connection ਨੂੰ ਹੀ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ। Request
-  ਦੇ ਅੰਦਰ ਹੋਈ failure account ਦਾ cooldown ਦਰਜ ਕਰਦੀ ਹੈ, ਪਰ ਉਸੇ provider ਦੇ sibling account
-  ਵੱਲ rotate ਨਹੀਂ ਕਰਦੀ।
-- **Cooldown ਅਤੇ quota pin ਜਾਰੀ ਕਰਦੇ ਹਨ।** ਜਦੋਂ pinned connection cooldown ਵਿੱਚ ਹੋਵੇ,
-  quota ਖ਼ਤਮ ਹੋ ਚੁੱਕੀ ਹੋਵੇ ਜਾਂ quota policy ਵੱਲੋਂ block ਕੀਤਾ ਗਿਆ ਹੋਵੇ, ਤਾਂ ਬਾਅਦ ਦੀਆਂ requests
-  provider ਦੇ ਹੋਰ connections ਵੱਲ fallback ਕਰਦੀਆਂ ਹਨ, ਬਿਲਕੁਲ unpinned traffic ਵਾਂਗ।
-- **ਅਣਜਾਣ ਜਾਂ disabled ids fail ਹੁੰਦੇ ਹਨ।** ਉਹ id ਜੋ provider ਦੇ active pool ਵਿੱਚ ਨਹੀਂ ਹੈ
-  (deleted, deactivated, ਜਾਂ ਕਿਸੇ ਹੋਰ provider ਨਾਲ ਸੰਬੰਧਿਤ) ਕੋਈ eligible account ਨਹੀਂ ਛੱਡਦਾ,
-  ਇਸ ਲਈ request ਚੁੱਪਚਾਪ ਹੋਰ ਥਾਂ route ਹੋਣ ਦੀ ਬਜਾਏ fail ਹੋ ਜਾਂਦੀ ਹੈ।
+- **ਆਈਡੀ ਕਿੱਥੇ ਲੱਭਣੀ ਹੈ।** ਡੈਸ਼ਬੋਰਡ ਵਿੱਚ ਪ੍ਰਦਾਤਾ ਪੰਨਾ ਖੋਲ੍ਹੋ (** ਡੈਸ਼ਬੋਰਡ → ਪ੍ਰਦਾਤਾ → <provider>** ) ਅਤੇ ਕਨੈਕਸ਼ਨ ਕਤਾਰ 'ਤੇ `xxxxxxxx…` id ਚਿੱਪ 'ਤੇ ਕਲਿੱਕ ਕਰੋ — ਇਹ ਪੂਰੀ ਕਨੈਕਸ਼ਨ ਆਈਡੀ ਦੀ ਨਕਲ ਕਰਦਾ ਹੈ।
+- **ਜੋ ਇਸ ਦਾ ਸਤਿਕਾਰ ਕਰਨ ਦੀ ਬੇਨਤੀ ਕਰਦਾ ਹੈ।** `/v1/chat/completions`, `/v1/messages` ਅਤੇ `/v1/responses` ਤੇ ਸਿੰਗਲ-ਮਾਡਲ ਬੇਨਤੀਆਂ (`provider/model`)। ਕੰਬੋਜ਼ ਸਿਰਲੇਖ ਨੂੰ ਅਣਡਿੱਠ ਕਰਦੇ ਹਨ: ਇਸਦੀ ਬਜਾਏ ਸਟੈਪ ਦੇ ਆਪਣੇ ਕੁਨੈਕਸ਼ਨ ਦੁਆਰਾ ਪ੍ਰਤੀ ਕੰਬੋ ਸਟੈਪ ਇੱਕ ਖਾਤੇ ਨੂੰ ਪਿੰਨ ਕਰੋ।
+- **ਪਿੰਨ ਸਖਤ ਹੈ, ਤਰਜੀਹ ਨਹੀਂ।** ਪਿੰਨ ਕੀਤਾ ਕੁਨੈਕਸ਼ਨ ਵਿਸ਼ੇਸ਼ ਤੌਰ 'ਤੇ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ। ਬੇਨਤੀ ਦੇ ਅੰਦਰ ਇੱਕ ਅਸਫਲਤਾ ਖਾਤੇ ਦੇ ਕੂਲਡਾਊਨ ਨੂੰ ਰਿਕਾਰਡ ਕਰਦੀ ਹੈ ਪਰ ਕਰਦੀ ਹੈ** ਨਹੀਂ** ਉਸੇ ਪ੍ਰਦਾਤਾ ਦੇ ਭੈਣ-ਭਰਾ ਖਾਤੇ ਵਿੱਚ ਘੁੰਮਾਓ।
+- **ਕੂਲਡਾਉਨ ਅਤੇ ਕੋਟਾ ਪਿੰਨ ਨੂੰ ਜਾਰੀ ਕਰਦਾ ਹੈ।** ਜਦੋਂ ਪਿੰਨ ਕੀਤਾ ਕਨੈਕਸ਼ਨ ਠੰਢਾ ਹੋ ਰਿਹਾ ਹੁੰਦਾ ਹੈ, ਕੋਟਾ-ਖਤਮ ਹੋ ਜਾਂਦਾ ਹੈ ਜਾਂ ਕੋਟਾ ਨੀਤੀ ਦੁਆਰਾ ਬਲੌਕ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਬਾਅਦ ਵਿੱਚ ਬੇਨਤੀਆਂ ਪ੍ਰਦਾਤਾ ਦੇ ਦੂਜੇ ਕਨੈਕਸ਼ਨਾਂ 'ਤੇ ਵਾਪਸ ਆ ਜਾਂਦੀਆਂ ਹਨ, ਬਿਲਕੁਲ ਅਨਪਿੰਨ ਕੀਤੇ ਟ੍ਰੈਫਿਕ ਵਾਂਗ।
+- **ਅਣਜਾਣ ਜਾਂ ਅਯੋਗ ਆਈਡੀ ਫੇਲ ਹੋ ਜਾਂਦੀ ਹੈ।** ਇੱਕ ਆਈਡੀ ਜੋ ਪ੍ਰਦਾਤਾ ਦੇ ਕਿਰਿਆਸ਼ੀਲ ਪੂਲ ਵਿੱਚ ਨਹੀਂ ਹੈ (ਮਿਟਾਇਆ ਗਿਆ, ਅਯੋਗ ਕੀਤਾ ਗਿਆ, ਜਾਂ ਕਿਸੇ ਹੋਰ ਪ੍ਰਦਾਤਾ ਨਾਲ ਸਬੰਧਤ) ਕੋਈ ਯੋਗ ਖਾਤਾ ਨਹੀਂ ਛੱਡਦਾ, ਇਸਲਈ ਬੇਨਤੀ ਚੁੱਪਚਾਪ ਕਿਤੇ ਹੋਰ ਰੂਟ ਕਰਨ ਦੀ ਬਜਾਏ ਅਸਫਲ ਹੋ ਜਾਂਦੀ ਹੈ।
 
-Claude Code custom headers ਨੂੰ `ANTHROPIC_CUSTOM_HEADERS` ਰਾਹੀਂ ਭੇਜਦਾ ਹੈ। ਇਸਨੂੰ
-`~/.claude/settings.json` ਦੇ `env` block ਵਿੱਚ ਰੱਖੋ, ਜਾਂ ਹਰੇਕ project ਲਈ ਵੱਖਰਾ account pin
-ਕਰਨ ਵਾਸਤੇ project-level `.claude/settings.json` ਵਿੱਚ ਰੱਖੋ:
+Claude ਕੋਡ `ANTHROPIC_CUSTOM_HEADERS` ਰਾਹੀਂ ਕਸਟਮ ਸਿਰਲੇਖ ਭੇਜਦਾ ਹੈ। ਇਸਨੂੰ `~/.claude/settings.json` ਦੇ `env` ਬਲਾਕ ਵਿੱਚ ਰੱਖੋ, ਜਾਂ ਇੱਕ ਪ੍ਰੋਜੈਕਟ-ਪੱਧਰ ਦੇ `.claude/settings.json` ਵਿੱਚ ਪ੍ਰਤੀ ਪ੍ਰੋਜੈਕਟ ਇੱਕ ਵੱਖਰੇ ਖਾਤੇ ਨੂੰ ਪਿੰਨ ਕਰਨ ਲਈ:
 
 ```jsonc
 {
@@ -132,12 +122,11 @@ Claude Code custom headers ਨੂੰ `ANTHROPIC_CUSTOM_HEADERS` ਰਾਹੀਂ 
 }
 ```
 
-ਸਰੋਤ: `src/sse/handlers/chat.ts` (header read), `src/sse/services/auth.ts` ਅਤੇ
-`src/sse/services/sessionAffinityPin.ts` (pin release ਅਤੇ pool ਵਿੱਚੋਂ ਗੁੰਮ ਹੋਣ ਦੀ ਜਾਂਚ)।
+ਸਰੋਤ: `src/sse/handlers/chat.ts` (ਸਿਰਲੇਖ ਪੜ੍ਹਨਾ), `src/sse/services/auth.ts` ਅਤੇ `src/sse/services/sessionAffinityPin.ts` (ਪਿੰਨ ਰਿਲੀਜ਼ ਅਤੇ ਗੁੰਮ-ਤੋਂ-ਪੂਲ ਜਾਂਚ)।
 
-> **Cost telemetry headers:** non-streaming success responses ਵਿੱਚ `X-OmniRoute-*` cost-telemetry set ਵੀ ਹੁੰਦਾ ਹੈ — `X-OmniRoute-Response-Cost` (USD, fixed 10 decimals; ਮੁਫ਼ਤ/ਬਿਨਾਂ ਕੀਮਤ ਵਾਲੇ ਲਈ `0.0000000000`), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, ਅਤੇ `X-OmniRoute-Fallback-Attempts` (ਸਿਰਫ਼ ਜਦੋਂ > 0 ਹੋਵੇ), ਨਾਲ ਹੀ `X-OmniRoute-Request-Id` ਅਤੇ `X-OmniRoute-Version`। ਇਹ chat completions, `/v1/responses`, `/v1/messages`, **ਅਤੇ media endpoints** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations`, ਅਤੇ `/v1/moderations` (ਹਮੇਸ਼ਾ cost `0`) — ਵੱਲੋਂ ਜਾਰੀ ਕੀਤੇ ਜਾਂਦੇ ਹਨ। Media cost ਦੀ ਗਣਨਾ ਹਰ modality (ਹਰੇਕ image, ਹਰੇਕ second, ਹਰੇਕ character, ਹਰੇਕ search-unit) ਅਨੁਸਾਰ ਕੀਤੀ ਜਾਂਦੀ ਹੈ ਜਦੋਂ pricing ਉਪਲਬਧ ਹੋਵੇ; ਨਹੀਂ ਤਾਂ ਇਹ `0` ਹੁੰਦੀ ਹੈ (fail-open)।
+> **ਲਾਗਤ ਟੈਲੀਮੈਟਰੀ ਸਿਰਲੇਖ:** ਗੈਰ-ਸਟ੍ਰੀਮਿੰਗ ਸਫਲਤਾ ਜਵਾਬਾਂ ਵਿੱਚ `X-OmniRoute-*` ਲਾਗਤ-ਟੈਲੀਮੈਟਰੀ ਸੈੱਟ — `X-OmniRoute-Response-Cost` (USD, ਫਿਕਸਡ 10 ਦਸ਼ਮਲਵ; `0.0000000000` ਲਈ free/unpriced), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, ਅਤੇ `X-OmniRoute-Fallback-Attempts` ( > Plus) ਅਤੇ `X-OmniRoute-Version` `X-OmniRoute-Request-Id` ਇਹ ਚੈਟ ਸੰਪੂਰਨਤਾਵਾਂ, `/v1/responses`, `/v1/messages`, ਦੁਆਰਾ ਛੱਡੇ ਜਾਂਦੇ ਹਨ** ਅਤੇ ਮੀਡੀਆ ਦੇ ਅੰਤ ਬਿੰਦੂ** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations`, ਅਤੇ `/v1/moderations` (ਹਮੇਸ਼ਾ ਕੀਮਤ `0`)। ਜਦੋਂ ਕੀਮਤ ਉਪਲਬਧ ਹੁੰਦੀ ਹੈ ਤਾਂ ਮੀਡੀਆ ਦੀ ਲਾਗਤ ਪ੍ਰਤੀ ਮਾਡਲ (ਪ੍ਰਤੀ-ਚਿੱਤਰ, ਪ੍ਰਤੀ-ਸਕਿੰਟ, ਪ੍ਰਤੀ-ਅੱਖਰ, ਪ੍ਰਤੀ ਖੋਜ-ਯੂਨਿਟ) ਦੀ ਗਣਨਾ ਕੀਤੀ ਜਾਂਦੀ ਹੈ, ਨਹੀਂ ਤਾਂ `0` (ਫੇਲ-ਓਪਨ)।
 
-> **Cache-hit cost semantics:** semantic-cache HIT (`X-OmniRoute-Cache-Hit: true`) ਹੋਣ 'ਤੇ ਕੋਈ upstream call ਨਹੀਂ ਕੀਤੀ ਜਾਂਦੀ, ਇਸ ਲਈ `X-OmniRoute-Response-Cost` `0.0000000000` ਹੁੰਦਾ ਹੈ (hit serve ਕਰਨ ਦੀ **incremental** cost)। Original/ਹੋਣ ਵਾਲੀ cost ਨੂੰ `X-OmniRoute-Cost-Saved` ਵਿੱਚ ਵੱਖਰੇ ਤੌਰ 'ਤੇ report ਕੀਤਾ ਜਾਂਦਾ ਹੈ। Billing consumers ਨੂੰ `X-OmniRoute-Response-Cost` ਦਾ ਜੋੜ ਕਰਨਾ ਚਾਹੀਦਾ ਹੈ (hits ਦੀ ਕੋਈ cost ਨਹੀਂ ਹੁੰਦੀ); cache analytics `X-OmniRoute-Cost-Saved` ਨੂੰ aggregate ਕਰ ਸਕਦੇ ਹਨ।
+> **ਕੈਸ਼-ਹਿੱਟ ਲਾਗਤ ਅਰਥ ਵਿਗਿਆਨ:** ਇੱਕ ਅਰਥ-ਕੈਸ਼ HIT (`X-OmniRoute-Cache-Hit: true`) ਉੱਤੇ ਕੋਈ ਅੱਪਸਟ੍ਰੀਮ ਕਾਲ ਨਹੀਂ ਕੀਤੀ ਜਾਂਦੀ, ਇਸਲਈ `X-OmniRoute-Response-Cost` `0.0000000000` ਹੈ (** ਵਾਧਾ** ਹਿੱਟ ਦੀ ਸੇਵਾ ਕਰਨ ਦੀ ਲਾਗਤ). original/would-have-been ਦੀ ਲਾਗਤ `X-OmniRoute-Cost-Saved` ਵਿੱਚ ਵੱਖਰੇ ਤੌਰ 'ਤੇ ਰਿਪੋਰਟ ਕੀਤੀ ਗਈ ਹੈ। ਬਿਲਿੰਗ ਖਪਤਕਾਰਾਂ ਨੂੰ `X-OmniRoute-Response-Cost` (ਹਿੱਟਾਂ ਦੀ ਕੋਈ ਕੀਮਤ ਨਹੀਂ) ਜੋੜਨਾ ਚਾਹੀਦਾ ਹੈ; ਕੈਸ਼ ਵਿਸ਼ਲੇਸ਼ਣ `X-OmniRoute-Cost-Saved` ਇਕੱਠਾ ਕਰ ਸਕਦਾ ਹੈ।
 
 ## ਵਿਸ਼ੇਸ਼ ਪ੍ਰਬੰਧਿਤ ਸੈਸ਼ਨ ਲੀਜ਼
 
@@ -377,6 +366,8 @@ Content-Type: application/json
 
 `n` `data[]` ਵਿੱਚ `n` ਚਿੱਤਰ ਵਾਪਸ ਕਰਦਾ ਹੈ। ਪ੍ਰਦਾਤਾ ਜਿਨ੍ਹਾਂ ਦੇ ਅੱਪਸਟ੍ਰੀਮ API ਪ੍ਰਤੀ ਕਾਲ ਇੱਕ ਚਿੱਤਰ ਵਾਪਸ ਕਰਦੇ ਹਨ (ਬਲੈਕ ਫੋਰੈਸਟ ਲੈਬਜ਼, ਸਥਿਰਤਾ AI, ਲਿਓਨਾਰਡੋ, ਆਈਡਿਓਗ੍ਰਾਮ, ਹੈਪਰ, ਹਾਈਪਰਬੋਲਿਕ, Magnific/Freepik, NVIDIA NIM, Cloudflare ਵਰਕਰਜ਼ AI) ਉਡਾਣ ਵਿੱਚ ਵੱਧ ਤੋਂ ਵੱਧ 4 `n` ਵੱਖਰੀ ਅੱਪਸਟ੍ਰੀਮ ਕਾਲਾਂ ਪ੍ਰਾਪਤ ਕਰਦੇ ਹਨ। ਇੱਕ ਸਥਿਰ `seed` ਕਾਲ ਸੂਚਕਾਂਕ (`seed`, `seed + 1`, …) ਦੁਆਰਾ ਆਫਸੈੱਟ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਇਸਲਈ ਚਿੱਤਰ ਵੱਖਰੇ ਹੁੰਦੇ ਹਨ ਪਰ ਦੁਬਾਰਾ ਪੈਦਾ ਕਰਨ ਯੋਗ ਰਹਿੰਦੇ ਹਨ। `n` ਨੂੰ 10 'ਤੇ ਕੈਪ ਕੀਤਾ ਗਿਆ ਹੈ। ਜੇਕਰ ਕੋਈ ਕਾਲ ਫੇਲ ਹੋ ਜਾਂਦੀ ਹੈ ਤਾਂ ਬੇਨਤੀ ਪੂਰੀ ਤਰ੍ਹਾਂ ਅਸਫਲ ਹੋ ਜਾਂਦੀ ਹੈ। ਫੈਨ-ਆਊਟ ਫਾਰਮੈਟਾਂ ਦੀ ਸੂਚੀ `open-sse/handlers/imageGeneration/fanOut.ts` ਵਿੱਚ `SINGLE_IMAGE_FANOUT_FORMATS` ਹੈ।
 
+Codex GPT ਚਿੱਤਰ ਮਾਡਲ (`codex/gpt-image-*`) ਸਿਰਫ਼ PNG ਵਾਪਸ ਕਰਦੇ ਹਨ: ਅੱਪਸਟ੍ਰੀਮ `200` PNG ਬਾਈਟਾਂ ਨਾਲ ਜਵਾਬ ਦਿੰਦਾ ਹੈ ਭਾਵੇਂ `jpeg` ਜਾਂ `webp` ਬੇਨਤੀ ਕੀਤੀ ਜਾਂਦੀ ਹੈ। ਕਿਸੇ ਹੋਰ `output_format` (`webp`, `jpeg`, ...) ਦੀ ਬੇਨਤੀ ਨੂੰ ਚੁੱਪਚਾਪ ਅਣਡਿੱਠ ਕਰਨ ਦੀ ਬਜਾਏ HTTP 400 ਨਾਲ ਰੱਦ ਕਰ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ; ਇਸਨੂੰ ਛੱਡ ਦਿਓ ਜਾਂ `png` ਭੇਜੋ। `output_compression` ਅੱਗੇ ਨਹੀਂ ਭੇਜਿਆ ਗਿਆ ਹੈ।
+
 ZenMux ਮੌਜੂਦਾ API-ਕੁੰਜੀ ਕੁਨੈਕਸ਼ਨ ਦੀ ਮੁੜ ਵਰਤੋਂ ਕਰਦਾ ਹੈ ਅਤੇ `zenmux/` ਜਾਂ `zm/` ਅਗੇਤਰ ਸਵੀਕਾਰ ਕਰਦਾ ਹੈ:
 
 - `zenmux/openai/gpt-image-2` ZenMux ਦੇ OpenAI ਚਿੱਤਰ API ਵਰਤੋਂ ਕਰਦਾ ਹੈ। ਵਿਕਲਪਾਂ ਵਿੱਚ `size`, `quality`, `n`, `output_format`, `output_compression`, `background`, ਅਤੇ `response_format` ਸ਼ਾਮਲ ਹਨ।
@@ -386,6 +377,8 @@ ZenMux ਮੌਜੂਦਾ API-ਕੁੰਜੀ ਕੁਨੈਕਸ਼ਨ ਦੀ �
 ਇਹ ਏਕੀਕਰਣ ਟੈਕਸਟ-ਤੋਂ-ਚਿੱਤਰ ਬਣਾਉਣ ਦਾ ਸਮਰਥਨ ਕਰਦਾ ਹੈ, ਹਵਾਲਾ-ਚਿੱਤਰ ਸੰਪਾਦਨ ਨਹੀਂ। ਵਰਟੇਕਸ ਆਉਟਪੁੱਟ ਨੂੰ `data[].b64_json` ਵਿੱਚ ਸਧਾਰਣ ਕੀਤਾ ਜਾਂਦਾ ਹੈ; `response_format: "url"` ਇੱਕ ਅੱਪਸਟਰੀਮ HTTPS URL ਜਾਂ ਬੇਸ64 ਡਾਟਾ URL ਵਾਪਸ ਕਰਦਾ ਹੈ ਜਦੋਂ ਸਿਰਫ਼ ਚਿੱਤਰ ਬਾਈਟ ਉਪਲਬਧ ਹੁੰਦੇ ਹਨ। Empty/filtered ਆਉਟਪੁੱਟ ਖਾਲੀ ਸਫਲਤਾ ਦੀ ਬਜਾਏ ਇੱਕ ਗਲਤੀ ਵਾਪਸ ਕਰਦੇ ਹਨ। ਮਾਡਲ ਦੀ ਪਹੁੰਚ ZenMux ਖਾਤੇ 'ਤੇ ਨਿਰਭਰ ਕਰਦੀ ਹੈ। [ZenMux ਦੇ Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) ਅਤੇ [OpenAI ਚਿੱਤਰ API](https://docs.zenmux.ai/api/openai/generate-an-image) ਦੇਖੋ।
 
 ਇੱਕ Microsoft 365 Copilot ਸਾਈਨ-ਇਨ ਕਨੈਕਸ਼ਨ Copilot ਦੇ ਬਿਲਟ-ਇਨ ਚਿੱਤਰ ਟੂਲ ਦੁਆਰਾ `copilot-m365-web/m365-copilot-image` ਸੇਵਾ ਕਰਦਾ ਹੈ: ਪ੍ਰਤੀ ਚਿੱਤਰ ਇੱਕ Copilot ਮੋੜ (`n` 1–4), `size` ਸਟੀਅਰਿੰਗ ਸਿਰਫ ਸਥਿਤੀ, ਅਤੇ ਚਿੱਤਰ ਵਾਪਸ ਇਨਲਾਈਨ (`b64_json`, ਜਾਂ `response_format: "url"` ਲਈ ਇੱਕ ਡੇਟਾ URL )। [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation) ਦੇਖੋ।
+
+ਇੱਕ Qoder PAT ਕਨੈਕਸ਼ਨ ਇੱਕ Qoder ਕਲਾਉਡ ਏਜੰਟ ਦੁਆਰਾ `qoder/imagegen` (`if/imagegen`) ਦੀ ਸੇਵਾ ਕਰਦਾ ਹੈ, ਹਰੇਕ ਵਿੱਚ 5 MiB ਦੇ 3 ਸੰਦਰਭ ਚਿੱਤਰਾਂ ਦੇ ਨਾਲ। ਕਾਲਰ ਦਾ ਪ੍ਰੋਂਪਟ ਉਸ ਏਜੰਟ ਨੂੰ ਇਸਦੀ ਹਦਾਇਤ ਦੇ ਤੌਰ 'ਤੇ ਭੇਜਿਆ ਜਾਂਦਾ ਹੈ, ਅਤੇ ਏਜੰਟ ਓਪਰੇਟਰ ਦੇ Qoder PAT ਨਾਲ ਚੱਲਦਾ ਹੈ। ਕੋਈ ਵੀ ਵਿਅਕਤੀ ਜਿਸਦੀ API ਕੁੰਜੀ ਇਸ ਮਾਡਲ ਤੱਕ ਪਹੁੰਚ ਸਕਦੀ ਹੈ, ਇਸ ਲਈ ਓਪਰੇਟਰ ਦੇ Qoder ਖਾਤੇ (ਪ੍ਰੋਂਪਟ ਇੰਜੈਕਸ਼ਨ) 'ਤੇ ਇੱਕ ਏਜੰਟ ਨੂੰ ਚਲਾ ਸਕਦਾ ਹੈ। ਇਸ ਨੂੰ ਸਿਰਫ਼ ਭਰੋਸੇਯੋਗ ਕੁੰਜੀਆਂ ਤੱਕ ਪਹੁੰਚਾਓ: `allowedConnections` ਨਾਲ ਹੋਰ ਕੁੰਜੀਆਂ ਨੂੰ ਸੀਮਤ ਕਰੋ ਤਾਂ ਜੋ ਉਹ Qoder ਕੁਨੈਕਸ਼ਨ ਤੱਕ ਨਾ ਪਹੁੰਚ ਸਕਣ।
 
 ```bash
 # List all image models
@@ -410,18 +403,15 @@ Content-Type: application/json
 }
 ```
 
-`model`, `provider/model` ਪ੍ਰੀਫਿਕਸ ਰਾਹੀਂ OCR ਪ੍ਰਦਾਤਾ ਚੁਣਦਾ ਹੈ; ਸਿਰਫ਼ ਮਾਡਲ id (ਜਿਵੇਂ
-`mistral-ocr-latest`) ਆਪਣੇ ਰਜਿਸਟਰ ਕੀਤੇ ਪ੍ਰਦਾਤਾ ਨਾਲ ਰਿਜ਼ੌਲਵ ਹੁੰਦੀ ਹੈ, ਅਤੇ ਜੇ `model` ਨਾ ਦਿੱਤਾ ਹੋਵੇ
-ਤਾਂ ਡਿਫੌਲਟ Mistral (`mistral-ocr-latest`) ਹੁੰਦਾ ਹੈ। ਰਜਿਸਟਰ ਕੀਤੇ ਪ੍ਰਦਾਤਾ
-(`open-sse/config/ocrRegistry.ts`):
+`model` ਇੱਕ `provider/model` ਪ੍ਰੀਫਿਕਸ ਦੁਆਰਾ OCR ਪ੍ਰਦਾਤਾ ਦੀ ਚੋਣ ਕਰਦਾ ਹੈ; ਇੱਕ ਬੇਅਰ ਮਾਡਲ ਆਈਡੀ (ਜਿਵੇਂ ਕਿ `mistral-ocr-latest`) ਇਸਦੇ ਰਜਿਸਟਰਡ ਪ੍ਰਦਾਤਾ ਨੂੰ ਹੱਲ ਕਰਦੀ ਹੈ, ਅਤੇ ਇੱਕ ਛੱਡਿਆ ਗਿਆ `model` ਡਿਫਾਲਟ Mistral (`mistral-ocr-latest`) ਵਿੱਚ ਬਦਲ ਜਾਂਦਾ ਹੈ। ਰਜਿਸਟਰਡ ਪ੍ਰਦਾਤਾ (`open-sse/config/ocrRegistry.ts`):
 
-| ਪ੍ਰਦਾਤਾ id                    | ਮਾਡਲ id              | `model` ਮੁੱਲ                                                 | ਨੋਟ                                                                                                   |
-| ----------------------------- | -------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| `mistral`                     | `mistral-ocr-latest` | `mistral/mistral-ocr-latest` (ਜਾਂ bare `mistral-ocr-latest`) | ਸਮਕਾਲੀ — ਜਵਾਬ ਇੱਕੋ upstream ਕਾਲ ਤੋਂ ਸਿੱਧਾ ਵਾਪਸ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।                                         |
-| `azure-document-intelligence` | `prebuilt-read`      | `azure-document-intelligence/prebuilt-read`                  | ਅਸਮਕਾਲੀ upstream (`analyze` + poll) — ਹੇਠਾਂ ਵੇਖੋ।                                                     |
-| `vertex-deepseek-ocr`         | `deepseek-ocr-maas`  | `vertex-deepseek-ocr/deepseek-ocr-maas`                      | ਸਮਕਾਲੀ, Vertex AI ਦੇ `openapi/chat/completions` ਪਾਰਟਨਰ ਐਂਡਪੌਇੰਟ ਰਾਹੀਂ — ਪ੍ਰਮਾਣੀਕਰਨ/URL ਲਈ ਹੇਠਾਂ ਵੇਖੋ। |
+| ਪ੍ਰਦਾਨਕ ਆਈ.ਡੀ                 | ਮਾਡਲ ਆਈ.ਡੀ                        | `model` ਮੁੱਲ                                                 | ਨੋਟਸ                                                                                                                                                                                                              |
+| ----------------------------- | --------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mistral`                     | `mistral-ocr-latest`              | `mistral/mistral-ocr-latest` (ਜਾਂ ਬੇਅਰ `mistral-ocr-latest`) | ਸਿੰਕ੍ਰੋਨਸ — ਜਵਾਬ ਸਿੱਧੇ ਸਿੰਗਲ ਅੱਪਸਟਰੀਮ ਕਾਲ ਤੋਂ ਵਾਪਸ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।                                                                                                                                                 |
+| `azure-document-intelligence` | `prebuilt-read`                   | `azure-document-intelligence/prebuilt-read`                  | ਅਸਿੰਕ੍ਰੋਨਸ ਅੱਪਸਟ੍ਰੀਮ (`analyze` + ਪੋਲ) — ਹੇਠਾਂ ਦੇਖੋ।                                                                                                                                                              |
+| `vertex-deepseek-ocr`         | ਸਵੈ-ਤੈਨਾਤ (ਕੋਈ ਬਿਲਟ-ਇਨ ਮਾਡਲ ਨਹੀਂ) | `vertex-deepseek-ocr/<your-deployed-model-id>`               | ਸਮਕਾਲੀ, ਤੁਹਾਡੇ ਆਪਣੇ Vertex AI ਮਾਡਲ ਗਾਰਡਨ DeepSeek-OCR ਐਂਡਪੁਆਇੰਟ (`openapi/chat/completions` ਆਕਾਰ) ਦੁਆਰਾ; Google 2026-10-21 (#20423) ਨੂੰ ਪ੍ਰਬੰਧਿਤ `deepseek-ocr-maas` ਨੂੰ ਰਿਟਾਇਰ ਕਰ ਦਿੱਤਾ, ਤਾਂ ਜੋ id 400 ਵਾਪਸ ਆਵੇ। |
 
-ਤਿੰਨੇ ਪ੍ਰਦਾਤਾ ਇੱਕੋ Mistral-ਆਕਾਰ ਵਾਲੇ ਬਾਡੀ ਵਿੱਚ ਜਵਾਬ ਦਿੰਦੇ ਹਨ:
+ਸਾਰੇ ਤਿੰਨ ਪ੍ਰਦਾਤਾ ਇੱਕੋ ਮਿਸਟ੍ਰਲ-ਆਕਾਰ ਦੇ ਸਰੀਰ ਵਿੱਚ ਜਵਾਬ ਦਿੰਦੇ ਹਨ:
 
 ```json
 {
@@ -431,30 +421,13 @@ Content-Type: application/json
 }
 ```
 
-### Azure Document Intelligence ਪੋਲ ਫਲੋ
+### Azure ਦਸਤਾਵੇਜ਼ ਇੰਟੈਲੀਜੈਂਸ ਪੋਲ ਫਲੋ
 
-Azure Document Intelligence ਦੀ `analyze` API ਅਸਮਕਾਲੀ ਹੈ: ਸ਼ੁਰੂਆਤੀ ਬੇਨਤੀ ਬਾਡੀ ਦੀ ਬਜਾਏ
-`Operation-Location` ਹੈਡਰ ਵਾਪਸ ਕਰਦੀ ਹੈ ਅਤੇ ਨਤੀਜੇ ਲਈ ਪੋਲ ਕਰਨਾ ਲਾਜ਼ਮੀ ਹੁੰਦਾ ਹੈ। ਹੈਂਡਲਰ
-(`open-sse/handlers/ocr.ts`) ਹਰ ਸਕਿੰਟ ਬਾਅਦ ਵੱਧ ਤੋਂ ਵੱਧ 30 ਕੋਸ਼ਿਸ਼ਾਂ ਤੱਕ ਉਸ URL ਨੂੰ ਪੋਲ ਕਰਦਾ ਹੈ,
-ਗੈਰ-`ok` ਪੋਲ ਜਵਾਬ ਜਾਂ `"failed"` ਸਥਿਤੀ ’ਤੇ ਤੁਰੰਤ ਅਸਫਲ ਹੋ ਜਾਂਦਾ ਹੈ (ਪੋਲਿੰਗ ਜਾਰੀ ਨਹੀਂ ਰੱਖਦਾ),
-ਅਤੇ ਜੇ ਕੋਸ਼ਿਸ਼ਾਂ ਦੀ ਸੀਮਾ ਖਤਮ ਹੋਣ ਤੋਂ ਬਾਅਦ ਵੀ ਓਪਰੇਸ਼ਨ ਚੱਲ ਰਿਹਾ ਹੋਵੇ ਤਾਂ `504` ਵਾਪਸ ਕਰਦਾ ਹੈ।
-ਅੰਤਿਮ Azure ਜਵਾਬ ਨੂੰ ਕਾਲਰ ਨੂੰ ਵਾਪਸ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ Mistral ਵੱਲੋਂ ਵਰਤੇ ਜਾਣ ਵਾਲੇ ਉਸੇ
-`pages`/`markdown` ਆਕਾਰ ਵਿੱਚ ਸਧਾਰਨ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਇਸ ਲਈ ਕਲਾਇੰਟ ਕੋਡ ਨੂੰ ਪ੍ਰਦਾਤਾ ਅਨੁਸਾਰ
-ਵੱਖਰਾ ਵਿਹਾਰ ਕਰਨ ਦੀ ਲੋੜ ਨਹੀਂ ਪੈਂਦੀ।
+Azure ਦਸਤਾਵੇਜ਼ ਇੰਟੈਲੀਜੈਂਸ ਦਾ `analyze` API ਅਸਿੰਕ੍ਰੋਨਸ ਹੈ: ਸ਼ੁਰੂਆਤੀ ਬੇਨਤੀ ਬਾਡੀ ਦੀ ਬਜਾਏ ਇੱਕ `Operation-Location` ਸਿਰਲੇਖ ਵਾਪਸ ਕਰਦੀ ਹੈ, ਅਤੇ ਨਤੀਜੇ ਲਈ ਪੋਲ ਕੀਤਾ ਜਾਣਾ ਚਾਹੀਦਾ ਹੈ। ਹੈਂਡਲਰ (`open-sse/handlers/ocr.ts`) ਪੋਲ ਜੋ 30 ਕੋਸ਼ਿਸ਼ਾਂ ਲਈ ਹਰ ਸਕਿੰਟ URL, ਗੈਰ-`ok` ਪੋਲ ਜਵਾਬ ਜਾਂ `"failed"` ਸਥਿਤੀ 'ਤੇ ਤੇਜ਼ੀ ਨਾਲ ਅਸਫਲ ਹੁੰਦਾ ਹੈ (ਪੋਲਿੰਗ ਨਹੀਂ ਰੱਖਦਾ) ਅਤੇ `504` ਵਾਪਸ ਕਰਦਾ ਹੈ ਜੇਕਰ ਕੋਸ਼ਿਸ਼ ਦਾ ਬਜਟ ਖਤਮ ਹੋਣ ਤੋਂ ਬਾਅਦ ਵੀ ਕਾਰਵਾਈ ਚੱਲ ਰਹੀ ਹੈ। ਅੰਤਮ Azure ਜਵਾਬ ਨੂੰ ਕਾਲਰ ਨੂੰ ਵਾਪਸ ਕੀਤੇ ਜਾਣ ਤੋਂ ਪਹਿਲਾਂ Mistral ਦੁਆਰਾ ਵਰਤੇ ਗਏ ਉਸੇ `pages`/`markdown` ਆਕਾਰ ਵਿੱਚ ਸਧਾਰਣ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਇਸਲਈ ਕਲਾਇੰਟ ਕੋਡ ਨੂੰ ਪ੍ਰਦਾਤਾ ਨੂੰ ਵਿਸ਼ੇਸ਼-ਕੇਸ ਕਰਨ ਦੀ ਲੋੜ ਨਹੀਂ ਹੁੰਦੀ ਹੈ।
 
-### Vertex AI DeepSeek OCR ਪ੍ਰਮਾਣੀਕਰਨ ਅਤੇ ਐਂਡਪੌਇੰਟ ਰਿਜ਼ੋਲੂਸ਼ਨ
+### Vertex AI DeepSeek OCR auth ਅਤੇ ਐਂਡਪੁਆਇੰਟ ਰੈਜ਼ੋਲਿਊਸ਼ਨ
 
-`vertex-deepseek-ocr`, ਉਹੀ Vertex AI ਪ੍ਰਮਾਣੀਕਰਨ ਦੁਬਾਰਾ ਵਰਤਦਾ ਹੈ ਜਿਸਨੂੰ OmniRoute ਪਹਿਲਾਂ ਹੀ
-ਚੈਟ/ਚਿੱਤਰ ਟ੍ਰੈਫਿਕ ਲਈ ਸਮਰਥਨ ਕਰਦਾ ਹੈ (`open-sse/executors/vertex.ts`): ਕਨੈਕਸ਼ਨ ਦੀ API key ਜਾਂ ਤਾਂ
-Service Account JSON ਕ੍ਰੈਡੈਂਸ਼ਲ ਹੁੰਦੀ ਹੈ (JWT-bearer ਫਲੋ ਰਾਹੀਂ ਥੋੜ੍ਹੇ ਸਮੇਂ ਲਈ OAuth access token
-ਵਿੱਚ ਬਦਲੀ ਜਾਂਦੀ ਹੈ) ਜਾਂ ਪਹਿਲਾਂ ਹੀ ਬਣਿਆ OAuth access token ਹੁੰਦਾ ਹੈ, ਜਿਸਨੂੰ ਜਿਵੇਂ ਦਾ ਤਿਵੇਂ ਵਰਤਿਆ
-ਜਾਂਦਾ ਹੈ। upstream ਐਂਡਪੌਇੰਟ URL Vertex ਦਾ ਆਮ `openapi/chat/completions` ਪਾਰਟਨਰ ਐਂਡਪੌਇੰਟ ਹੈ,
-ਜੋ ਕਨੈਕਸ਼ਨ ਦੇ ਪ੍ਰੋਜੈਕਟ ਅਤੇ ਰੀਜਨ ਤੋਂ ਬਣਾਇਆ ਜਾਂਦਾ ਹੈ — ਸਪਸ਼ਟ
-`providerSpecificData.project`/`providerSpecificData.region` ਹਮੇਸ਼ਾਂ ਤਰਜੀਹ ਲੈਂਦੇ ਹਨ; ਨਹੀਂ ਤਾਂ
-ਪ੍ਰੋਜੈਕਟ Service Account JSON ਦੇ `project_id` ਤੋਂ ਲਿਆ ਜਾਂਦਾ ਹੈ ਅਤੇ ਰੀਜਨ ਡਿਫੌਲਟ
-`us-central1` ਹੁੰਦਾ ਹੈ। ਦੋਵੇਂ ਰਿਜ਼ੋਲੂਸ਼ਨ `open-sse/handlers/ocr.ts`
-(`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`) ਵਿੱਚ ਹੁੰਦੇ ਹਨ, ਅਤੇ
-`src/app/api/v1/ocr/route.ts` ਵਿੱਚ `handleOcr` ਨੂੰ ਡਿਸਪੈਚ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਵਰਤੇ ਜਾਂਦੇ ਹਨ।
+`vertex-deepseek-ocr` ਉਸੇ ਵਰਟੇਕਸ AI ਪ੍ਰਮਾਣਿਕਤਾ ਦੀ ਮੁੜ ਵਰਤੋਂ ਕਰਦਾ ਹੈ OmniRoute ਪਹਿਲਾਂ ਹੀ chat/image ਟ੍ਰੈਫਿਕ (`open-sse/executors/vertex.ts`) ਲਈ ਸਮਰਥਨ ਕਰਦਾ ਹੈ: ਕਨੈਕਸ਼ਨ ਦੀ API ਕੁੰਜੀ ਜਾਂ ਤਾਂ ਇੱਕ ਸਰਵਿਸ ਖਾਤਾ JSON ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਹੈ (ਜੇਡਬਲਯੂਟੀ-ਬੇਅਰਰ ਪ੍ਰਵਾਹ ਦੁਆਰਾ ਇੱਕ ਥੋੜ੍ਹੇ ਸਮੇਂ ਲਈ OAuth ਐਕਸੈਸ ਟੋਕਨ ਲਈ ਵਟਾਂਦਰਾ ਕੀਤਾ ਗਿਆ ਹੈ) ਜਾਂ ਪਹਿਲਾਂ ਤੋਂ ਹੀ ਐਕਸੈਸ ਕਰਨ ਲਈ ਇੱਕ OAuth ਕੀ-ਵਰਤਿਆ ਗਿਆ ਹੈ। ਅੱਪਸਟ੍ਰੀਮ ਐਂਡਪੁਆਇੰਟ URL Vertex ਦਾ ਜੈਨਰਿਕ `openapi/chat/completions` ਪਾਰਟਨਰ ਐਂਡਪੁਆਇੰਟ ਹੈ, ਜੋ ਕਿ ਕਨੈਕਸ਼ਨ ਦੇ ਪ੍ਰੋਜੈਕਟ ਅਤੇ ਖੇਤਰ — ਤੋਂ ਬਣਾਇਆ ਗਿਆ ਹੈ ਇੱਕ ਸਪੱਸ਼ਟ `providerSpecificData.project`/`providerSpecificData.region` ਹਮੇਸ਼ਾ ਜਿੱਤਦਾ ਹੈ; ਨਹੀਂ ਤਾਂ ਪ੍ਰੋਜੈਕਟ ਸਰਵਿਸ ਖਾਤੇ JSON ਦੇ `project_id` ਤੋਂ ਲਿਆ ਜਾਂਦਾ ਹੈ ਅਤੇ ਖੇਤਰ `us-central1` ਲਈ ਡਿਫਾਲਟ ਹੁੰਦਾ ਹੈ। ਦੋਵੇਂ ਰੈਜ਼ੋਲੂਸ਼ਨ `open-sse/handlers/ocr.ts` (`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`) ਵਿੱਚ ਹੁੰਦੇ ਹਨ, `handleOcr` ਨੂੰ ਭੇਜਣ ਤੋਂ ਪਹਿਲਾਂ `src/app/api/v1/ocr/route.ts` ਦੁਆਰਾ ਖਪਤ ਕੀਤੇ ਜਾਂਦੇ ਹਨ।
 
 ---
 
@@ -678,104 +651,104 @@ Upstream contracts: [sound effects](https://elevenlabs.io/docs/api-reference/tex
 
 ---
 
-## ਅਨੁਕੂਲਤਾ ਐਂਡਪੌਇੰਟ
+## ਅਨੁਕੂਲਤਾ ਅੰਤ ਬਿੰਦੂ
 
-| ਵਿਧੀ | ਪਾਥ                                       | ਫਾਰਮੈਟ                              |
+| ਵਿਧੀ | ਮਾਰਗ                                      | ਫਾਰਮੈਟ                              |
 | ---- | ----------------------------------------- | ----------------------------------- |
 | POST | `/v1/chat/completions`                    | OpenAI                              |
 | POST | `/v1/messages`                            | Anthropic                           |
-| POST | `/v1/responses`                           | OpenAI Responses                    |
+| POST | `/v1/responses`                           | OpenAI ਜਵਾਬ                         |
 | POST | `/v1/embeddings`                          | OpenAI                              |
-| POST | `/v1/images/generations`                  | OpenAI Images                       |
-| POST | `/v1/images/edits`                        | OpenAI Images (ਸੰਪਾਦਨ/ਇਨਪੇਂਟ)       |
+| POST | `/v1/images/generations`                  | OpenAI ਚਿੱਤਰ                        |
+| POST | `/v1/images/edits`                        | OpenAI ਚਿੱਤਰ (edit/inpaint)         |
 | POST | `/v1/videos/generations`                  | OpenAI-ਸ਼ੈਲੀ ਵੀਡੀਓ ਜਨਰੇਸ਼ਨ          |
-| POST | `/v1/music/generations`                   | OpenAI-ਸ਼ੈਲੀ ਸੰਗੀਤ ਜਨਰੇਸ਼ਨ          |
-| POST | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                  |
+| POST | `/v1/music/generations`                   | ਓਪਨਏਆਈ-ਸ਼ੈਲੀ ਦੀ ਸੰਗੀਤ ਪੀੜ੍ਹੀ        |
+| POST | `/v1/audio/transcriptions`                | OpenAI ਆਡੀਓ (STT)                   |
 | POST | `/v1/audio/speech`                        | OpenAI TTS (ਆਡੀਓ ਬਾਡੀ ਵਾਪਸ ਕਰਦਾ ਹੈ) |
-| POST | `/v1/rerank`                              | Cohere/Voyage-ਸ਼ੈਲੀ ਰੀਰੈਂਕ          |
-| POST | `/v1/classify`                            | Jina ਵਰਗੀਕਰਨ (`api.jina.ai`)        |
-| POST | `/v1/segment`                             | Jina ਸੈਗਮੈਂਟਰ (`segment.jina.ai`)   |
-| POST | `/v1/moderations`                         | OpenAI Moderations                  |
+| POST | `/v1/rerank`                              | Cohere/Voyage-style ਮੁੜ ਦਰਜਾ        |
+| POST | `/v1/classify`                            | ਜਿਨਾ ਵਰਗੀਕਰਨ (`api.jina.ai`)        |
+| POST | `/v1/segment`                             | ਜੀਨਾ ਖੰਡ (`segment.jina.ai`)        |
+| POST | `/v1/moderations`                         | OpenAI ਸੰਚਾਲਨ                       |
+| POST | `/v1/systemone`                           | ਸਿਸਟਮ ਇੱਕ ਟਾਈਪ ਕੀਤੇ ਫੈਸਲੇ           |
+| POST | `/v1/decisions`                           | OpenAI ਫੈਸਲੇ (ਦੇਸੀ)                 |
+| GET  | `/v1/systemone/models`                    | ਫੈਸਲਾ-ਮਾਡਲ ਕੈਟਾਲਾਗ                  |
 | GET  | `/v1/models`                              | OpenAI                              |
-| POST | `/v1/models/query`                        | ਫਿਲਟਰ ਕੀਤੀ ਮਾਡਲ ਛੋਟੀ ਸੂਚੀ           |
+| POST | `/v1/models/query`                        | ਫਿਲਟਰ ਕੀਤੀ ਮਾਡਲ ਸ਼ਾਰਟਲਿਸਟ           |
 | POST | `/v1/messages/count_tokens`               | Anthropic                           |
 | GET  | `/v1beta/models`                          | Gemini                              |
 | POST | `/v1beta/models/{...path}`                | Gemini generateContent              |
 | POST | `/v1/api/chat`                            | Ollama                              |
-| GET  | `/api/v1/vscode/{token}/`                 | OpenAI ਕੈਟਾਲੌਗ ਉਪਨਾਮ                |
+| GET  | `/api/v1/vscode/{token}/`                 | OpenAI ਕੈਟਾਲਾਗ ਉਪਨਾਮ                |
 | GET  | `/api/v1/vscode/{token}/models`           | OpenAI ਮਾਡਲ ਉਪਨਾਮ                   |
 | POST | `/api/v1/vscode/{token}/chat/completions` | OpenAI ਟੋਕਨਾਈਜ਼ਡ ਉਪਨਾਮ              |
-| POST | `/api/v1/vscode/{token}/responses`        | OpenAI Responses ਟੋਕਨਾਈਜ਼ਡ ਉਪਨਾਮ    |
+| POST | `/api/v1/vscode/{token}/responses`        | OpenAI ਜਵਾਬ ਟੋਕਨਾਈਜ਼ਡ ਉਪਨਾਮ         |
 | POST | `/api/v1/vscode/{token}/api/chat`         | Ollama ਟੋਕਨਾਈਜ਼ਡ ਉਪਨਾਮ              |
-| GET  | `/api/v1/vscode/{token}/api/tags`         | Ollama ਟੈਗ ਟੋਕਨਾਈਜ਼ਡ ਉਪਨਾਮ          |
+| GET  | `/api/v1/vscode/{token}/api/tags`         | Ollama ਟੈਗਸ ਟੋਕਨਾਈਜ਼ਡ ਉਪਨਾਮ         |
 
-ਸਾਰੇ POST ਰੂਟ ਇੱਕੋ ਰੂਪ ਦੀ ਪਾਲਣਾ ਕਰਦੇ ਹਨ: `Bearer your-api-key` + Zod-ਵੈਲੀਡੇਟ ਕੀਤਾ JSON ਬਾਡੀ (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema` ਆਦਿ, `src/shared/validation/schemas.ts` ਵੇਖੋ)। ਸਕੀਮਾ ਅਸਫਲ ਹੋਣ ’ਤੇ 4xx ਵਾਪਸ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।
+ਸਾਰੇ POST ਰੂਟ ਇੱਕੋ ਆਕਾਰ ਦਾ ਪਾਲਣ ਕਰਦੇ ਹਨ: `Bearer your-api-key` + Zod-ਪ੍ਰਮਾਣਿਤ JSON ਬਾਡੀ (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema`, ਆਦਿ., `src/shared/validation/schemas.ts` ਦੇਖੋ)। ਸਕੀਮਾ ਅਸਫਲਤਾ 'ਤੇ 4xx ਵਾਪਸ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।
 
-ਜਿਹੜੇ ਕਲਾਇੰਟ `Authorization: Bearer ...` ਸ਼ਾਮਲ ਨਹੀਂ ਕਰ ਸਕਦੇ, ਉਨ੍ਹਾਂ ਲਈ OmniRoute URL ਵਿੱਚ API keys ਨੂੰ ਦੋ ਤਰੀਕਿਆਂ ਰਾਹੀਂ ਸਵੀਕਾਰ ਕਰਦਾ ਹੈ: ਕਵੈਰੀ-ਸਟ੍ਰਿੰਗ ਅਨੁਕੂਲਤਾ (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) ਜਾਂ ਹੇਠਾਂ ਦਸਤਾਵੇਜ਼ਬੱਧ ਸਮਰਪਿਤ `/api/v1/vscode/{token}/...` ਐਂਡਪੌਇੰਟ।
+ਉਹਨਾਂ ਗਾਹਕਾਂ ਲਈ ਜੋ `Authorization: Bearer ...` ਨੱਥੀ ਨਹੀਂ ਕਰ ਸਕਦੇ, OmniRoute URL ਵਿੱਚ API ਕੁੰਜੀਆਂ ਨੂੰ ਪੁੱਛਗਿੱਛ-ਸਤਰ ਅਨੁਕੂਲਤਾ (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) ਜਾਂ ਹੇਠਾਂ ਦਸਤਾਵੇਜ਼ੀ ਸਮਰਪਿਤ `/api/v1/vscode/{token}/...` ਅੰਤਮ ਬਿੰਦੂਆਂ ਦੁਆਰਾ ਵੀ ਸਵੀਕਾਰ ਕਰਦਾ ਹੈ।
 
 ```bash
-# ਰੀਰੈਂਕ (ਕਲਾਊਡ ਰਜਿਸਟਰੀ ਪ੍ਰੋਵਾਈਡਰ, ਜਾਂ "<prefix>/<model>" ਵਜੋਂ ਇੱਕ OpenAI-ਅਨੁਕੂਲ ਪ੍ਰੋਵਾਈਡਰ ਨੋਡ)
+# Rerank (cloud registry provider, or an OpenAI-compatible provider node as "<prefix>/<model>")
 POST /v1/rerank      { "model": "jina-ai/jina-reranker-v3.5", "query": "...", "documents": ["..."] }
 
-# Jina ਵਰਗੀਕਰਨ (Foundation API ਪ੍ਰਮਾਣ-ਪੱਤਰ)
+# Jina classify (Foundation API credentials)
 POST /v1/classify    { "model": "jina-embeddings-v5-text-small", "input": ["..."], "labels": ["a", "b"] }
 
-# Jina ਸੈਗਮੈਂਟਰ
+# Jina segmenter
 POST /v1/segment     { "content": "...", "return_chunks": true }
 
-# Jina ਖੋਜ (s.jina.ai; ਪ੍ਰੋਵਾਈਡਰ ਉਪਨਾਮ: jina-search, jina-ai, jina)
+# Jina search (s.jina.ai; provider aliases: jina-search, jina-ai, jina)
 POST /v1/search      { "query": "...", "provider": "jina-search" }
 
-# ਮੋਡਰੇਸ਼ਨ
+# Moderations
 POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 
-# TTS — audio/mpeg (ਜਾਂ ਮੰਗੇ ਗਏ ਫਾਰਮੈਟ) ਬਾਡੀ ਵਾਪਸ ਕਰਦਾ ਹੈ
+# TTS — returns audio/mpeg (or requested format) body
 POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
 
-# Soniox TTS ਲਈ ਭਾਸ਼ਾ ਅਤੇ ਵੌਇਸ ਲਾਜ਼ਮੀ ਹਨ: `language` ਦਾ ਡਿਫੌਲਟ "en" ਹੁੰਦਾ ਹੈ; ਗੈਰ-ਮੌਜੂਦ
-# ਵੌਇਸ ਜਾਂ OpenAI ਦੀ ਸਟਾਕ ਵੌਇਸ ਦਾ ਨਾਮ (alloy, nova, …) "Adrian" ਬਣ ਜਾਂਦਾ ਹੈ
+# Soniox TTS requires a language and a voice: `language` defaults to "en"; a missing
+# voice or an OpenAI stock voice name (alloy, nova, …) becomes "Adrian"
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
-# ਚਿੱਤਰ ਸੰਪਾਦਨ (ਮਲਟੀਪਾਰਟ)
+# Image edit (multipart)
 POST /v1/images/edits  -F image=@input.png -F prompt="..." -F mask=@mask.png
 
-# ਵੀਡੀਓ / ਸੰਗੀਤ ਜਨਰੇਸ਼ਨ (ਪ੍ਰੋਵਾਈਡਰ-ਪ੍ਰੀਫਿਕਸ ਵਾਲੀ ਮਾਡਲ ID)
+# Video / music generation (provider-prefixed model id)
 POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **ਰੀਰੈਂਕ ਪ੍ਰੋਵਾਈਡਰ ਨੋਡ:** `POST /v1/rerank` ਹੁਣ OpenAI-compatible ਪ੍ਰੋਵਾਈਡਰ ਨੋਡਾਂ
-> (oMLX, vLLM, Infinity, gateway ਦੇ ਪਿੱਛੇ TEI, …) ਨੂੰ ਵੀ ਰੂਟ ਕਰਦਾ ਹੈ, ਜਿਨ੍ਹਾਂ ਨੂੰ
-> `<node-prefix>/<model>` ਵਜੋਂ ਸੰਬੋਧਿਤ ਕੀਤਾ ਜਾਂਦਾ ਹੈ। ਲੂਪਬੈਕ ਨੋਡ
-> (`localhost`, `127.0.0.1`, `172.16.0.0/12`) ਹਮੇਸ਼ਾ ਯੋਗ ਹੁੰਦੇ ਹਨ, ਅਤੇ ਉਹ ਹੋਸਟਨਾਮ ਵੀ ਯੋਗ ਹੁੰਦੇ ਹਨ ਜਿਨ੍ਹਾਂ ਨੂੰ
-> ਓਪਰੇਟਰ `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` ਵਿੱਚ ਸੂਚੀਬੱਧ ਕਰਦਾ ਹੈ (ਉਦਾਹਰਨ ਵਜੋਂ,
-> `http://reranker:8080/v1` ਵਰਗਾ Docker/Compose ਸਰਵਿਸ ਨਾਮ; ਇਨ੍ਹਾਂ ਨੂੰ ਸਿੱਧਾ ਕਾਲ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, ਕਦੇ ਵੀ
-> `HTTP(S)_PROXY` ਜਾਂ ਕਿਸੇ ਕਨੈਕਸ਼ਨ ਦੇ ਪਿੰਨ ਕੀਤੇ ਪ੍ਰੌਕਸੀ ਰਾਹੀਂ ਨਹੀਂ)। ਕਿਸੇ ਹੋਰ
-> ਹੋਸਟ — LAN ਬਾਕਸ ਜਾਂ Tailscale ਪੀਅਰ — ਉੱਤੇ ਮੌਜੂਦ ਨੋਡ ਤਾਂ ਹੀ ਯੋਗ ਹੁੰਦੇ ਹਨ ਜਦੋਂ ਓਪਰੇਟਰ
-> `RERANK_REMOTE_PROVIDER_NODES` ਫੀਚਰ ਫਲੈਗ ਨੂੰ ਸਮਰੱਥ ਕਰੇ **ਅਤੇ** ਨੋਡ ਦਾ ਬੇਸ URL ਪ੍ਰੋਵਾਈਡਰ
-> ਆਊਟਬਾਊਂਡ URL ਨੀਤੀ (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`) ਪਾਸ ਕਰੇ।
-> ਮੈਮੋਰੀ ਇੰਜਣ ਦਾ ਰੀਰੈਂਕ ਕਦਮ ਇਸ ਰੂਟ ਨੂੰ
-> ਲੂਪਬੈਕ ਰਾਹੀਂ ਕਾਲ ਕਰਦਾ ਹੈ, ਇਸ ਲਈ ਇਹੀ ਨਿਯਮ ਮੈਮੋਰੀ ਸੈਟਿੰਗਾਂ ਵਿੱਚ
-> `rerankProviderModel` ਉੱਤੇ ਵੀ ਲਾਗੂ ਹੁੰਦਾ ਹੈ।
+> **ਪ੍ਰਦਾਤਾ ਨੋਡਾਂ ਨੂੰ ਮੁੜ ਦਰਜਾ ਦਿਓ:** `POST /v1/rerank` ਓਪਨਏਆਈ-ਅਨੁਕੂਲ ਪ੍ਰਦਾਤਾ ਨੋਡਸ (oMLX, vLLM, Infinity, TEI ਪਿੱਛੇ ਇੱਕ ਗੇਟਵੇ, …) ਨੂੰ `<node-prefix>/<model>` ਵਜੋਂ ਸੰਬੋਧਿਤ ਕਰਦਾ ਹੈ। ਲੂਪਬੈਕ ਨੋਡਸ (`localhost`, `127.0.0.1`, `172.16.0.0/12`) ਹਮੇਸ਼ਾ ਯੋਗ ਹੁੰਦੇ ਹਨ, ਅਤੇ ਇਸੇ ਤਰ੍ਹਾਂ ਹੋਸਟਨਾਮ ਵੀ `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` ਵਿੱਚ ਓਪਰੇਟਰ ਸੂਚੀਬੱਧ ਹੁੰਦੇ ਹਨ (ਜਿਵੇਂ ਕਿ ਇੱਕ Docker/Compose ਸੇਵਾ ਦਾ ਨਾਮ ਜਿਵੇਂ ਕਿ `http://reranker:8080/v1`; ਇਹਨਾਂ ਨੂੰ ਸਿੱਧੇ ਤੌਰ 'ਤੇ ਕਿਹਾ ਜਾਂਦਾ ਹੈ, ਕਦੇ ਵੀ `HTTP(S)_PROXY` ਜਾਂ ਕਨੈਕਸ਼ਨ ਦੀ ਪਿੰਨ ਕੀਤੀ ਪ੍ਰੌਕਸੀ ਰਾਹੀਂ ਨਹੀਂ)। ਕਿਸੇ ਹੋਰ ਹੋਸਟ — a LAN ਬਾਕਸ ਜਾਂ Tailscale ਪੀਅਰ — 'ਤੇ ਨੋਡ ਸਿਰਫ਼ ਉਦੋਂ ਹੀ ਯੋਗ ਹੁੰਦੇ ਹਨ ਜਦੋਂ ਓਪਰੇਟਰ `RERANK_REMOTE_PROVIDER_NODES` ਵਿਸ਼ੇਸ਼ਤਾ ਫਲੈਗ ਨੂੰ ਸਮਰੱਥ ਬਣਾਉਂਦਾ ਹੈ** ਅਤੇ** ਨੋਡ ਦਾ ਅਧਾਰ URL ਪ੍ਰਦਾਤਾ ਆਊਟਬਾਉਂਡ URL ਨੀਤੀ (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`) ਨੂੰ ਪਾਸ ਕਰਦਾ ਹੈ। ਮੈਮੋਰੀ ਇੰਜਣ ਦਾ ਰੀਰੈਂਕ ਸਟੈਪ ਇਸ ਰੂਟ ਨੂੰ ਲੂਪਬੈਕ ਉੱਤੇ ਕਾਲ ਕਰਦਾ ਹੈ, ਇਸਲਈ ਉਹੀ ਨਿਯਮ ਮੈਮੋਰੀ ਸੈਟਿੰਗਾਂ ਵਿੱਚ `rerankProviderModel` ਨਿਯੰਤ੍ਰਿਤ ਕਰਦਾ ਹੈ।
 >
-> **ਲੋਕਲ ਸਰਵਰ ਰੂਪ:** ਨੋਡ ਨੂੰ `<base>/v1/rerank` ਉੱਤੇ ਕਾਲ ਕੀਤਾ ਜਾਂਦਾ ਹੈ ਅਤੇ 404 ਮਿਲਣ ’ਤੇ `<base>/rerank`
-> (Infinity, TEI) ਉੱਤੇ। ਅੱਪਸਟ੍ਰੀਮ ਬਾਡੀ ਵਿੱਚ Cohere/OpenAI ਸਪੈਲਿੰਗ
-> (`documents`, `return_documents`) ਅਤੇ TEI ਸਪੈਲਿੰਗ (`texts`, `return_text`) ਦੋਵੇਂ ਸ਼ਾਮਲ ਹੁੰਦੇ ਹਨ,
-> ਅਤੇ ਅੱਪਸਟ੍ਰੀਮ ਜਵਾਬ ਨੂੰ Cohere ਐਨਵਲਪ ਵਿੱਚ ਸਧਾਰਨ ਕੀਤਾ ਜਾਂਦਾ ਹੈ: TEI ਦਾ ਸਿੱਧਾ
-> `[{index, score, text}]`, ਪਤਲੇ ਗੇਟਵੇਜ਼ ਤੋਂ ਆਉਣ ਵਾਲਾ `{results: [{index, score}]}`
-> ਅਤੇ Voyage-ਸ਼ੈਲੀ ਦਾ `{data: [...]}` — ਇਹ ਸਾਰੇ ਕਲਾਇੰਟ ਕੋਲ
-> `{results: [{index, relevance_score, document?}]}` ਵਜੋਂ ਵਾਪਸ ਆਉਂਦੇ ਹਨ, ਸਕੋਰ ਅਨੁਸਾਰ
-> ਕ੍ਰਮਬੱਧ ਅਤੇ `top_n` ਤੱਕ ਸੀਮਿਤ।
+> **ਸਥਾਨਕ ਸਰਵਰ ਆਕਾਰ:** ਨੋਡ ਨੂੰ `<base>/v1/rerank` ਤੇ ਅਤੇ 404 'ਤੇ, `<base>/rerank` (Infinity, TEI) 'ਤੇ ਕਿਹਾ ਜਾਂਦਾ ਹੈ। ਅੱਪਸਟ੍ਰੀਮ ਬਾਡੀ ਵਿੱਚ Cohere/OpenAI ਸਪੈਲਿੰਗ (`documents`, `return_documents`) ਅਤੇ TEI ਸਪੈਲਿੰਗ (`texts`, `return_text`), ਅਤੇ ਅੱਪਸਟ੍ਰੀਮ ਜਵਾਬ ਨੂੰ Cohere ਲਿਫ਼ਾਫ਼ੇ ਵਿੱਚ ਸਧਾਰਣ ਕੀਤਾ ਜਾਂਦਾ ਹੈ: TEI ਦਾ ਬੇਅਰ `[{index, score, text}]`, `{results: [{index, score}]}` ਪਤਲੇ ਗੇਟਵੇਜ਼ ਤੋਂ `{data: [...]}`, ਪਤਲੇ ਗੇਟਵੇਜ਼ ਦੇ ਤੌਰ 'ਤੇ `{results: [{index, relevance_score, document?}]}`-ਸਟਾਈਲ ਆਉਣਾ, , ਸਕੋਰ ਦੁਆਰਾ ਕ੍ਰਮਬੱਧ ਅਤੇ `top_n`'ਤੇ ਕੈਪ ਕੀਤਾ ਗਿਆ।
 
-> **ਪ੍ਰੋਵਾਈਡਰ-ਨੋਡ ਖੋਜ:** OpenAI-compatible ਪ੍ਰੋਵਾਈਡਰ ਨੋਡ ਉੱਤੇ ਮੌਜੂਦ ਮਾਡਲ
-> `GET /v1/models` ਵਿੱਚ ਨੋਡ ਪ੍ਰੀਫਿਕਸ ਦੇ ਹੇਠਾਂ ਦਿਖਾਈ ਦਿੰਦੇ ਹਨ।
-> ਜਿਨ੍ਹਾਂ ਰੋਜ਼ਾਂ ਵਿੱਚ ਕੋਈ ਐਂਡਪੋਇੰਟ ਮੈਟਾਡਾਟਾ ਨਹੀਂ ਹੁੰਦਾ (ਲੋਕਲ `/v1/models` ਸੂਚੀਆਂ ਲਈ ਆਮ ਗੱਲ),
-> ਉਹ ਨੋਡ ਦੇ `apiType` ਨੂੰ ਵਿਰਾਸਤ ਵਿੱਚ ਲੈਂਦੇ ਹਨ, ਇਸ ਲਈ ਕਿਸੇ `embeddings` ਨੋਡ ਦੇ ਮਾਡਲ
-> `type: "embedding"` ਅਤੇ ਕਿਸੇ `rerank` ਨੋਡ ਦੇ ਮਾਡਲ
-> `type: "rerank"` ਹੁੰਦੇ ਹਨ, ਚੈਟ ਲਈ ਡਿਫਾਲਟ ਨਹੀਂ ਹੁੰਦੇ; ਸਿੰਕ ਕੀਤੀ ਜਾਂ ਹੱਥੋਂ ਜੋੜੀ ਗਈ ਕਤਾਰ ਉੱਤੇ ਮੌਜੂਦ
-> ਸਪਸ਼ਟ `supportedEndpoints` ਫਿਰ ਵੀ ਪਹਿਲ ਦੇਂਦਾ ਹੈ।
+> **ਪ੍ਰਦਾਤਾ-ਨੋਡ ਖੋਜ:** ਓਪਨਏਆਈ-ਅਨੁਕੂਲ ਪ੍ਰਦਾਤਾ ਨੋਡ 'ਤੇ ਮਾਡਲ ਨੋਡ ਅਗੇਤਰ ਦੇ ਹੇਠਾਂ `GET /v1/models` ਵਿੱਚ ਦਿਖਾਈ ਦਿੰਦੇ ਹਨ। ਕਤਾਰਾਂ ਜੋ ਕੋਈ ਅੰਤਮ ਬਿੰਦੂ ਮੈਟਾਡੇਟਾ ਨਹੀਂ ਰੱਖਦੀਆਂ (ਸਥਾਨਕ `/v1/models` ਸੂਚੀਆਂ ਲਈ ਖਾਸ) ਨੋਡ ਦੇ `apiType` ਪ੍ਰਾਪਤ ਕਰਦੀਆਂ ਹਨ, ਇਸਲਈ ਇੱਕ `embeddings` ਨੋਡ ਦੇ ਮਾਡਲ `type: "embedding"` ਹਨ ਅਤੇ ਇੱਕ `rerank` ਨੋਡ ਦੇ ਮਾਡਲ ਚੈਟ ਲਈ ਡਿਫਾਲਟ ਹੋਣ ਦੀ ਬਜਾਏ `type: "rerank"` ਹਨ; ਇੱਕ ਸਿੰਕ ਕੀਤੀ ਜਾਂ ਹੱਥੀਂ ਜੋੜੀ ਗਈ ਕਤਾਰ 'ਤੇ ਇੱਕ ਸਪੱਸ਼ਟ `supportedEndpoints` ਅਜੇ ਵੀ ਤਰਜੀਹ ਲੈਂਦਾ ਹੈ।
 
-### ਸਮਰਪਿਤ ਪ੍ਰੋਵਾਈਡਰ ਰੂਟ
+### ਟਾਈਪ ਕੀਤੇ ਫੈਸਲੇ
+
+ਫੈਸਲਾ ਮਾਡਲ ਟੈਕਸਟ ਬਣਾਉਣ ਦੀ ਬਜਾਏ ਕੈਲੀਬਰੇਟਿਡ ਸੰਭਾਵਨਾਵਾਂ ਨਾਲ ਟਾਈਪ ਕੀਤੇ ਸਵਾਲਾਂ ਦੇ ਜਵਾਬ ਦਿੰਦੇ ਹਨ। ਉਹ ਕਦੇ ਵੀ ਚੈਟ ਮਾਡਲ ਨਹੀਂ ਹੁੰਦੇ, ਅਤੇ ਦੋ ਵਾਇਰ ਫਾਰਮੈਟ ਕਦੇ ਵੀ ਇੱਕ ਦੂਜੇ ਵਿੱਚ ਅਨੁਵਾਦ ਨਹੀਂ ਹੁੰਦੇ ਹਨ:
+
+- `POST /v1/systemone` — ਸਿਸਟਮ ਇੱਕ `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, OpenRouter ਫੈਸਲੇ, Cloudflare ਵਰਕਰ AI, ਸਥਾਨਕ Ollama)।
+- `POST /v1/decisions` — ਮੂਲ OpenAI ਫੈਸਲੇ `{ model, input, questions: [...] }`, ਇੱਕ `openai` ਕਨੈਕਸ਼ਨ ਦੁਆਰਾ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ। ਮਾਡਲ `openai/gpt-6-luna` ਹੈ (ਬੇਅਰ `gpt-6-luna` ਵੀ ਕੰਮ ਕਰਦਾ ਹੈ)। ਜਵਾਬ ਪ੍ਰਸ਼ਨ ਕ੍ਰਮ ਵਿੱਚ ਵਾਪਸ ਆਉਂਦੇ ਹਨ, ਅਛੂਤ।
+- `GET /v1/systemone/models` — ਦੋਵਾਂ ਕਿਸਮਾਂ ਦਾ ਇੱਕ ਕੈਟਾਲਾਗ; ਹਰ ਕਤਾਰ ਇਸ ਦੇ `api_format` (`systemone` ਜਾਂ `decisions`) ਨੂੰ ਨਾਮ ਦਿੰਦੀ ਹੈ। `limit` / `after` ਪੰਨਾ ਅੰਤਮ ਸੂਚੀ. `X-OmniRoute-Catalog-Status` ਹੈਡਰ `complete`, `partial` ਜਾਂ `unavailable` (503) ਪੜ੍ਹਦਾ ਹੈ।
+
+```bash
+POST /v1/decisions {
+  "model": "openai/gpt-6-luna",
+  "input": "My order arrived broken, I want my money back",
+  "questions": [
+    { "type": "predicate", "name": "refund", "instructions": "Does the user ask for a refund?" },
+    { "type": "choice", "name": "team", "instructions": "Which team handles it?",
+      "choices": [{ "value": "billing" }, { "value": "shipping" }] }
+  ]
+}
+```
+
+`/v1/decisions` ਤੇ API ਕੁੰਜੀ ਦੇ ਮਾਡਲ ਅਨੁਮਤੀ ਸੂਚੀ, `decisions` ਅੰਤਮ ਬਿੰਦੂ ਸ਼੍ਰੇਣੀ, ਬਜਟ ਅਤੇ ਕਨੈਕਸ਼ਨ ਸਕੋਪ ਦੀ ਜਾਂਚ ਕਿਸੇ ਵੀ ਪ੍ਰਮਾਣ ਪੱਤਰ ਨੂੰ ਪੜ੍ਹਨ ਤੋਂ ਪਹਿਲਾਂ ਕੀਤੀ ਜਾਂਦੀ ਹੈ। ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਕੁੰਜੀ ਦੇ ਦਾਇਰੇ ਦੇ ਅੰਦਰ ਸਟੋਰ ਕੀਤਾ `openai` ਕੁਨੈਕਸ਼ਨ ਹੈ (ਕਦੇ ਵੀ ਵਾਤਾਵਰਣ ਕੁੰਜੀ ਨਹੀਂ); ਇੱਕ ਕਨੈਕਸ਼ਨ ਅਧਾਰ URL ਨੂੰ ਸਿਰਫ਼ ਉਦੋਂ ਹੀ ਸਨਮਾਨਿਤ ਕੀਤਾ ਜਾਂਦਾ ਹੈ ਜਦੋਂ ਇਹ ਇੱਕ `http(s)` URL ਹੋਵੇ ਬਿਨਾਂ ਪ੍ਰਮਾਣ ਪੱਤਰਾਂ, ਪੁੱਛਗਿੱਛ ਜਾਂ ਟੁਕੜੇ ਜੋ ਕਿ ਇਸ OmniRoute ਵੱਲ ਇਸ਼ਾਰਾ ਨਹੀਂ ਕਰਦਾ। ਕਾਲ `decision` ਆਟੋ-ਰਾਊਟਰ ( [AUTO-COMBO](../routing/AUTO-COMBO.md) ): ਪ੍ਰਦਾਤਾ ਆਊਟਬਾਉਂਡ ਗਾਰਡ, ਕੋਈ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਨਹੀਂ, ਕੋਈ ਰੀਡਾਇਰੈਕਟਸ, ਇੱਕ 5 s ਟਾਈਮਆਊਟ ਅਤੇ ਇੱਕ 64 KB ਜਵਾਬ ਕੈਪ (ਇੱਕ ਵੱਡਾ ਜਵਾਬ ਇੱਕ 502 ਹੈ) ਦੇ ਰੂਪ ਵਿੱਚ ਉਸੇ ਸੁਰੱਖਿਆ ਵਾਲੇ ਟ੍ਰਾਂਸਪੋਰਟ ਰਾਹੀਂ ਨਿਕਲਦਾ ਹੈ। ਬੇਨਤੀ ਸੰਸਥਾਵਾਂ 4 MiB ਤੱਕ ਸੀਮਿਤ ਹਨ। ਹਰ ਕਾਲ ਇੱਕ ਤਾਜ਼ਾ `Idempotency-Key` ਭੇਜਦੀ ਹੈ। ਗਲਤੀਆਂ ਸਿਰਫ ਅੱਪਸਟਰੀਮ ਸਥਿਤੀ ਨੂੰ ਲੈ ਕੇ ਜਾਂਦੀਆਂ ਹਨ, ਕਦੇ ਵੀ ਇਸਦਾ ਮੁੱਖ ਭਾਗ, URL, ਕੁੰਜੀ ਜਾਂ ਪ੍ਰੋਂਪਟ ਨਹੀਂ।
+
+### ਸਮਰਪਿਤ ਪ੍ਰਦਾਤਾ ਰੂਟ
 
 ```bash
 POST /v1/providers/{provider}/chat/completions
@@ -783,7 +756,7 @@ POST /v1/providers/{provider}/embeddings
 POST /v1/providers/{provider}/images/generations
 ```
 
-ਜੇ ਪ੍ਰੋਵਾਈਡਰ ਪ੍ਰੀਫਿਕਸ ਮੌਜੂਦ ਨਾ ਹੋਵੇ ਤਾਂ ਇਹ ਆਪਣੇ ਆਪ ਜੋੜਿਆ ਜਾਂਦਾ ਹੈ। ਅਸੰਗਤ ਮਾਡਲ `400` ਵਾਪਸ ਕਰਦੇ ਹਨ।
+ਜੇਕਰ ਗੁੰਮ ਹੈ ਤਾਂ ਪ੍ਰਦਾਤਾ ਅਗੇਤਰ ਸਵੈ-ਜੋੜਿਆ ਜਾਂਦਾ ਹੈ। ਬੇਮੇਲ ਮਾਡਲ `400` ਵਾਪਸ ਕਰਦੇ ਹਨ।
 
 ---
 
@@ -1316,7 +1289,7 @@ synced/imported ਮਾਡਲਾਂ ਲਈ, `PUT /api/provider-models` `provider`
 
 ਇੱਕ ਅਨੁਕੂਲ ਪ੍ਰਦਾਤਾ ਨੋਡ 'ਤੇ, ਲਿਖਣ ਦੇ ਮਾਰਗ (`POST`, `PUT`, `PATCH`, `DELETE` ਅਤੇ `/api/provider-models/validate-and-add`) ਮਾਡਲ ਆਈਡੀ ਨੂੰ ਬੇਅਰ ਅੱਪਸਟ੍ਰੀਮ ਆਈਡੀ ਵਜੋਂ ਸਟੋਰ ਕਰਦੇ ਹਨ: ਇੱਕ ਅਗੇਤਰ ਸੂਚੀ ਤੋਂ ਪੇਸਟ ਕੀਤੀ ਆਈਡੀ ਵਿੱਚ ਨੋਡ ਦੇ ਆਪਣੇ ਅਗੇਤਰ ਦਾ ਕੋਈ ਮੋਹਰੀ ਸਟੈਕ ਸਮੇਟਿਆ ਗਿਆ ਹੈ, ਅਤੇ ਜਵਾਬ ਸਟੋਰ ਨੂੰ ਗੂੰਜਦੇ ਹਨ। ਕੈਨੋਨੀਕਲ ਪ੍ਰਦਾਤਾਵਾਂ ਦੀਆਂ ਸਲੈਸ਼ ਕੀਤੀਆਂ ਆਈਡੀਜ਼ (ਜਿਵੇਂ ਕਿ `nvidia/nemotron-…`) ਸ਼ਬਦ-ਜੋੜ ਵਿੱਚ ਸਟੋਰ ਕੀਤੀਆਂ ਜਾਂਦੀਆਂ ਹਨ। `/v1/models` ਕਦੇ ਵੀ ਇੱਕ ਸਟੈਕਡ `<prefix>/<prefix>/<model>` id ਨਹੀਂ ਛੱਡਦਾ ਹੈ।
 
-ਕਸਟਮ ਚੈਟ ਸੰਪੂਰਨਤਾ ਨੋਡ ਸਪੱਸ਼ਟ ਤਰਕ ਦੀ ਚੋਣ ਨੂੰ ਅੱਪਸਟ੍ਰੀਮ ਬੈਕਐਂਡ ਲਈ ਅਨੁਕੂਲ ਬਣਾਉਂਦੇ ਹਨ। ਇੱਕ ਸਫਲ ਕਨੈਕਸ਼ਨ ਟੈਸਟ ਹਰੇਕ ਸਟੀਕ ਮਾਡਲ ID ਲਈ ਸਵੈਚਲਿਤ ਤੌਰ 'ਤੇ ਚੈਟ-ਟੈਂਪਲੇਟ ਨਿਯੰਤਰਣ ਚੁਣਦਾ ਹੈ ਜਿਸਦੀ `/models` ਐਂਟਰੀ ਇੱਕ ਮਾਨਤਾ ਪ੍ਰਾਪਤ `owned_by` ਮੁੱਲ ਨੂੰ ਸਾਬਤ ਕਰਦੀ ਹੈ: `vllm`, `sglang`, ਜਾਂ `llamacpp`। ਪਾਰਦਰਸ਼ੀ ਓਪਨਏਆਈ-ਅਨੁਕੂਲ ਰੈਪਰ ਇੱਕ ਨੇਸਟਡ `openai` ਆਬਜੈਕਟ ਦੇ ਅੰਦਰ ਅਸਲ ਮਾਡਲ ਐਂਟਰੀ ਨੂੰ ਸੁਰੱਖਿਅਤ ਰੱਖ ਸਕਦੇ ਹਨ; ਖੋਜ ਤਿੰਨ ਅਜਿਹੇ ਲਿਫ਼ਾਫ਼ਿਆਂ ਤੱਕ ਦੀ ਪਾਲਣਾ ਕਰਦੀ ਹੈ। ਗੁੰਮ, ਅਣਜਾਣ, ਜਾਂ ਵਿਰੋਧੀ ਮਲਕੀਅਤ ਵਾਲੇ ਮਾਡਲ ਆਮ OpenAI ਵਿਵਹਾਰ ਰੱਖਦੇ ਹਨ। ਖੋਜ ਮੌਜੂਦਾ ਕੈਟਾਲਾਗ ਬੇਨਤੀ ਦੀ ਮੁੜ ਵਰਤੋਂ ਕਰਦੀ ਹੈ, ਕੋਈ ਪੂਰਤੀ ਟੋਕਨ ਨਹੀਂ ਬਣਾਉਂਦੀ, ਅਤੇ ਜਦੋਂ ਕਨੈਕਸ਼ਨ ਅੰਤਮ ਬਿੰਦੂ ਬਦਲਦਾ ਹੈ ਤਾਂ ਅਵੈਧ ਹੋ ਜਾਂਦਾ ਹੈ।
+ਕਸਟਮ ਚੈਟ ਸੰਪੂਰਨਤਾ ਨੋਡ ਸਪੱਸ਼ਟ ਤਰਕ ਦੀ ਚੋਣ ਨੂੰ ਅੱਪਸਟ੍ਰੀਮ ਬੈਕਐਂਡ ਲਈ ਅਨੁਕੂਲ ਬਣਾਉਂਦੇ ਹਨ। ਇੱਕ ਸਫਲ ਕਨੈਕਸ਼ਨ ਟੈਸਟ ਹਰੇਕ ਸਟੀਕ ਮਾਡਲ ID ਲਈ ਸਵੈਚਲਿਤ ਤੌਰ 'ਤੇ ਚੈਟ-ਟੈਂਪਲੇਟ ਨਿਯੰਤਰਣ ਚੁਣਦਾ ਹੈ ਜਿਸਦੀ `/models` ਐਂਟਰੀ ਇੱਕ ਮਾਨਤਾ ਪ੍ਰਾਪਤ `owned_by` ਮੁੱਲ ਨੂੰ ਸਾਬਤ ਕਰਦੀ ਹੈ: `vllm`, `sglang`, ਜਾਂ `llamacpp`। ਪਾਰਦਰਸ਼ੀ ਓਪਨਏਆਈ-ਅਨੁਕੂਲ ਰੈਪਰ ਇੱਕ ਨੇਸਟਡ `openai` ਆਬਜੈਕਟ ਦੇ ਅੰਦਰ ਅਸਲ ਮਾਡਲ ਐਂਟਰੀ ਨੂੰ ਸੁਰੱਖਿਅਤ ਰੱਖ ਸਕਦੇ ਹਨ; ਖੋਜ ਤਿੰਨ ਅਜਿਹੇ ਲਿਫ਼ਾਫ਼ਿਆਂ ਤੱਕ ਦੀ ਪਾਲਣਾ ਕਰਦੀ ਹੈ। ਗੁੰਮ, ਅਣਜਾਣ, ਜਾਂ ਵਿਰੋਧੀ ਮਲਕੀਅਤ ਵਾਲੇ ਮਾਡਲ ਆਮ OpenAI ਵਿਵਹਾਰ ਰੱਖਦੇ ਹਨ। ਖੋਜ ਮੌਜੂਦਾ ਕੈਟਾਲਾਗ ਬੇਨਤੀ ਦੀ ਮੁੜ ਵਰਤੋਂ ਕਰਦੀ ਹੈ, ਕੋਈ ਪੂਰਤੀ ਟੋਕਨ ਨਹੀਂ ਬਣਾਉਂਦੀ, ਅਤੇ ਜਦੋਂ ਕਨੈਕਸ਼ਨ ਅੰਤਮ ਬਿੰਦੂ ਬਦਲਦਾ ਹੈ ਤਾਂ ਅਯੋਗ ਹੋ ਜਾਂਦਾ ਹੈ।
 
 ਇੱਕ ਬੈਕਐਂਡ ਲਈ ਵਿਵਹਾਰ ਨੂੰ ਪਿੰਨ ਕਰਨ ਲਈ ਜੋ ਉਸ ਮੈਟਾਡੇਟਾ ਦਾ ਪਰਦਾਫਾਸ਼ ਨਹੀਂ ਕਰਦਾ, ਮੌਜੂਦਾ ਅੰਸ਼ਕ ਪ੍ਰਦਾਤਾ ਅਪਡੇਟ API ਵਰਤੋਂ ਕਰੋ:
 
@@ -1330,7 +1303,7 @@ synced/imported ਮਾਡਲਾਂ ਲਈ, `PUT /api/provider-models` `provider`
 
 ਉਸ ਸਰੀਰ ਨੂੰ `PUT /api/providers/<connection-id>` ਨਾਲ ਭੇਜੋ। ਉਸ ਕਨੈਕਸ਼ਨ 'ਤੇ, `none` ਦਾ ਇੱਕ ਸਪਸ਼ਟ ਤਰਕ ਯਤਨ `chat_template_kwargs.thinking=false` ਅਤੇ `chat_template_kwargs.enable_thinking=false` ਵਜੋਂ ਭੇਜਿਆ ਜਾਂਦਾ ਹੈ। ਸਪਸ਼ਟ ਮੂਲ ਟੈਮਪਲੇਟ ਮੁੱਲ ਅਧਿਕਾਰਤ ਰਹਿੰਦੇ ਹਨ ਜਦੋਂ ਤੱਕ ਸਰਵਰ-ਸਾਈਡ ਤਰਕ ਨਿਯਮ ਇੱਕ ਕੋਸ਼ਿਸ਼ ਨੂੰ ਮਜਬੂਰ ਨਹੀਂ ਕਰਦਾ। ਸੈਟਿੰਗ ਸਿਰਫ਼ ਉਦੋਂ ਲਾਗੂ ਹੁੰਦੀ ਹੈ ਜਦੋਂ ਇੱਕ ਕਸਟਮ OpenAI-ਅਨੁਕੂਲ ਕੁਨੈਕਸ਼ਨ ਇੱਕ ਚੈਟ ਸੰਪੂਰਨਤਾ ਬਾਡੀ ਨੂੰ ਭੇਜਦਾ ਹੈ; ਜਵਾਬ ਬੇਨਤੀਆਂ ਅਤੇ ਆਮ ਪ੍ਰਦਾਤਾ ਆਪਣੀ ਮੂਲ ਬੇਨਤੀ ਦੀ ਸ਼ਕਲ ਰੱਖਦੇ ਹਨ। ਆਮ OpenAI `reasoning_effort` ਪਾਸਥਰੂ ਨੂੰ ਮਜਬੂਰ ਕਰਨ ਲਈ `reasoningControl` ਨੂੰ `openai` ਤੇ ਸੈੱਟ ਕਰੋ, ਜਾਂ ਸਵੈਚਲਿਤ ਖੋਜ ਦੀ ਵਰਤੋਂ ਕਰਨ ਲਈ it/set ਨੂੰ `null` ਤੇ ਛੱਡ ਦਿਓ।
 
-Claude ਕੋਡ ਆਟੋ-ਮੋਡ ਵਰਗੀਫਾਇਰ ਡਿਫੌਲਟ ਮੂਲ ਸੋਚ ਨੂੰ ਅਯੋਗ ਕਰਨ ਲਈ ਬੇਨਤੀ ਕਰਦਾ ਹੈ ਜਦੋਂ ਉਹਨਾਂ ਵਿੱਚ ਕੋਈ ਸਪੱਸ਼ਟ ਤਰਕ ਨਿਯੰਤਰਣ ਨਹੀਂ ਹੁੰਦਾ ਹੈ। ਖੋਜ ਕਲਾਉਡ-ਫਾਰਮੈਟ ਬੇਨਤੀਆਂ ਵਿੱਚ ਕਲਾਸੀਫਾਇਰ ਦੇ ਸਿਸਟਮ ਮਾਰਕਰ ਦੀ ਵਰਤੋਂ ਕਰਦੀ ਹੈ, ਨਾ ਕਿ ਮਾਡਲ ਨਾਮ ਜਾਂ ਸੰਪੂਰਨਤਾ ਸੀਮਾਵਾਂ। ਸਪਸ਼ਟ ਸਰੀਰ ਨਿਯੰਤਰਣ, ਸਮਰਥਿਤ effort/thinking ਸਿਰਲੇਖ, ਰੂਟਿੰਗ ਨਿਯਮ, ਅਤੇ ਹੱਲ ਕੀਤੇ ਮਾਡਲ ਯਤਨ ਆਪਣੀ ਮੌਜੂਦਾ ਤਰਜੀਹ ਨੂੰ ਰੱਖਦੇ ਹਨ। ਦੋਵੇਂ ਵਰਗੀਕਰਣ ਪੜਾਅ ਆਪਣੇ ਪ੍ਰੋਂਪਟ, ਸੰਪੂਰਨਤਾ ਸੀਮਾਵਾਂ, ਸਟਾਪ ਕ੍ਰਮ, ਅਤੇ ਅਸਲ ਅੱਪਸਟ੍ਰੀਮ ਅਨੁਮਤੀ ਦੇ ਫੈਸਲੇ ਨੂੰ ਬਰਕਰਾਰ ਰੱਖਦੇ ਹਨ; ਦੂਸਰਾ ਪੜਾਅ ਅਜੇ ਵੀ ਆਮ ਪਾਠ ਦੇ ਰੂਪ ਵਿੱਚ ਇਸਦੇ ਬੇਨਤੀ ਕੀਤੇ ਦ੍ਰਿਸ਼ਮਾਨ ਤਰਕ ਨੂੰ ਪੈਦਾ ਕਰ ਸਕਦਾ ਹੈ।
+Claude ਕੋਡ ਆਟੋ-ਮੋਡ ਵਰਗੀਕਰਣ ਡਿਫੌਲਟ ਮੂਲ ਸੋਚ ਨੂੰ ਅਯੋਗ ਕਰਨ ਲਈ ਬੇਨਤੀ ਕਰਦਾ ਹੈ ਜਦੋਂ ਉਹਨਾਂ ਵਿੱਚ ਕੋਈ ਸਪੱਸ਼ਟ ਤਰਕ ਨਿਯੰਤਰਣ ਨਹੀਂ ਹੁੰਦੇ ਹਨ। ਖੋਜ ਕਲਾਉਡ-ਫਾਰਮੈਟ ਬੇਨਤੀਆਂ ਵਿੱਚ ਕਲਾਸੀਫਾਇਰ ਦੇ ਸਿਸਟਮ ਮਾਰਕਰ ਦੀ ਵਰਤੋਂ ਕਰਦੀ ਹੈ, ਨਾ ਕਿ ਮਾਡਲ ਨਾਮ ਜਾਂ ਸੰਪੂਰਨਤਾ ਸੀਮਾਵਾਂ। ਸਪਸ਼ਟ ਸਰੀਰ ਨਿਯੰਤਰਣ, ਸਮਰਥਿਤ effort/thinking ਸਿਰਲੇਖ, ਰੂਟਿੰਗ ਨਿਯਮ, ਅਤੇ ਹੱਲ ਕੀਤੇ ਮਾਡਲ ਯਤਨ ਆਪਣੀ ਮੌਜੂਦਾ ਤਰਜੀਹ ਨੂੰ ਰੱਖਦੇ ਹਨ। ਦੋਵੇਂ ਵਰਗੀਕਰਣ ਪੜਾਅ ਆਪਣੇ ਪ੍ਰੋਂਪਟ, ਸੰਪੂਰਨਤਾ ਸੀਮਾਵਾਂ, ਸਟਾਪ ਕ੍ਰਮ, ਅਤੇ ਅਸਲ ਅੱਪਸਟ੍ਰੀਮ ਅਨੁਮਤੀ ਦੇ ਫੈਸਲੇ ਨੂੰ ਬਰਕਰਾਰ ਰੱਖਦੇ ਹਨ; ਦੂਸਰਾ ਪੜਾਅ ਅਜੇ ਵੀ ਆਮ ਪਾਠ ਦੇ ਰੂਪ ਵਿੱਚ ਇਸਦੇ ਬੇਨਤੀ ਕੀਤੇ ਦ੍ਰਿਸ਼ਮਾਨ ਤਰਕ ਨੂੰ ਪੈਦਾ ਕਰ ਸਕਦਾ ਹੈ।
 
 ### OAuth ਵਹਿੰਦਾ ਹੈ
 
@@ -1391,11 +1364,11 @@ Claude ਕੋਡ ਆਟੋ-ਮੋਡ ਵਰਗੀਫਾਇਰ ਡਿਫੌਲਟ
 | `modelAccessMode`                           | `all` \| `restricted`                                             | ਜਦੋਂ ਮੋਡ `all` ਹੋਵੇ ਤਾਂ`allowedModels` ਖਾਲੀ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ                                                                                                                                                                                                                |
 | `allowedModels`, `blockedModels`            | ਤਾਰਾਂ ਦੀ ਲੜੀ, 1000 ਤੱਕ                                            |                                                                                                                                                                                                                                                                           |
 | `allowedCombos`                             | ਤਾਰਾਂ ਦੀ ਲੜੀ, 500 ਤੱਕ                                             | ਉਹ ਗੇਟ ਜੋ ਕੁੰਜੀ ਨੂੰ ਜੋੜਦੇ ਹਨ ਕਾਲ ਕਰ ਸਕਦੇ ਹਨ; ਸਿੱਧੇ ਮਾਡਲਾਂ ਨੂੰ `modelAccessMode` / `allowedModels` ਦੁਆਰਾ ਨਿਯੰਤਰਿਤ ਕੀਤਾ ਜਾਂਦਾ ਹੈ                                                                                                                                            |
-| `connectionAccessMode`                      | `all` \| `restricted`                                             | `allowedConnections` ਗੈਰ-ਖਾਲੀ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ ਜਦੋਂ `restricted` ਅਤੇ ਖਾਲੀ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ ਜਦੋਂ `all`                                                                                                                                                                         |
+| `connectionAccessMode`                      | `all` \| `restricted`                                             | `allowedConnections` ਗੈਰ-ਖਾਲੀ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ ਜਦੋਂ `restricted` ਅਤੇ ਖਾਲੀ ਜਦੋਂ `all`                                                                                                                                                                                        |
 | `allowedConnections`                        | UUIDs ਦੀ ਐਰੇ, 100 ਤੱਕ                                             |                                                                                                                                                                                                                                                                           |
 | `allowAutoCombos`                           | ਬੁਲੀਅਨ                                                            | `false` ਇਸ ਕੁੰਜੀ ਨਾਲ `auto/*` ਮਾਡਲਾਂ ਲਈ ਬੇਨਤੀਆਂ ਨੂੰ ਰੱਦ ਕਰਦਾ ਹੈ; ਕੁੰਜੀਆਂ ਜੋ ਇਸਨੂੰ ਕਦੇ ਵੀ ਸੈੱਟ ਨਹੀਂ ਕਰਦੀਆਂ ਹਨ ਦੀ ਇਜਾਜ਼ਤ ਹੈ                                                                                                                                                 |
 | `catalogScope`                              | `all` \| `combos` \| `models`                                     | ਇਸ ਕੁੰਜੀ ਲਈ ਕੀ `GET /v1/models` ਸੂਚੀਬੱਧ ਕਰਦਾ ਹੈ (ਸਿਰਫ਼ ਕੰਬੋਜ਼, ਸਿਰਫ਼ ਮਾਡਲ, ਜਾਂ ਦੋਵੇਂ); ਇਹ ਨਹੀਂ ਬਦਲਦਾ ਹੈ ਕਿ ਕੁੰਜੀ ਕੀ ਕਾਲ ਕਰ ਸਕਦੀ ਹੈ                                                                                                                                        |
-| `forcedModel`                               | 300 ਅੱਖਰਾਂ ਤੱਕ ਦੀ ਸਤਰ, ਜਾਂ `null`                                 | ਇਸ model/combo ਲਈ ਚੈਟ ਬੇਨਤੀਆਂ ਨੂੰ ਰੂਟ ਕਰਦਾ ਹੈ, `X-Route-Model` ਅਤੇ `body.model` ਤੋਂ ਵੱਧ; ਕੁੰਜੀ ਦੀਆਂ ਸੀਮਾਵਾਂ ਅਜੇ ਵੀ ਲਾਗੂ ਹੁੰਦੀਆਂ ਹਨ                                                                                                                                        |
+| `forcedModel`                               | 300 ਅੱਖਰਾਂ ਤੱਕ ਦੀ ਸਤਰ, ਜਾਂ `null`                                 | `X-Route-Model` ਅਤੇ `body.model` ਤੋਂ ਵੱਧ ਇਸ model/combo ਲਈ ਚੈਟ ਬੇਨਤੀਆਂ ਨੂੰ ਰੂਟ ਕਰਦਾ ਹੈ; ਕੁੰਜੀ ਦੀਆਂ ਸੀਮਾਵਾਂ ਅਜੇ ਵੀ ਲਾਗੂ ਹੁੰਦੀਆਂ ਹਨ                                                                                                                                         |
 | `noLog`, `autoResolve`                      | ਬੁਲੀਅਨ                                                            |                                                                                                                                                                                                                                                                           |
 | `throttleDelayMs`                           | ਪੂਰਨ ਅੰਕ, 0-300000                                                |                                                                                                                                                                                                                                                                           |
 | `maxSessions`                               | ਪੂਰਨ ਅੰਕ, 0-10000                                                 |                                                                                                                                                                                                                                                                           |
@@ -1473,18 +1446,20 @@ GET ਪੁੱਛਗਿੱਛ: ਲੋੜੀਂਦਾ `handle`; ਵਿਕਲਪਿ
 
 ### ਬੈਕਅੱਪ ਅਤੇ Export/Import
 
-| ਅੰਤ ਬਿੰਦੂ                   | ਵਿਧੀ   | ਵਰਣਨ                                                                               |
-| --------------------------- | ------ | ---------------------------------------------------------------------------------- |
-| `/api/db-backups`           | GET    | ਉਪਲਬਧ ਬੈਕਅੱਪਾਂ ਦੀ ਸੂਚੀ ਬਣਾਓ                                                        |
-| `/api/db-backups`           | PUT    | ਇੱਕ ਮੈਨੁਅਲ ਬੈਕਅੱਪ ਬਣਾਓ                                                             |
-| `/api/db-backups`           | POST   | ਕਿਸੇ ਖਾਸ ਬੈਕਅੱਪ ਤੋਂ ਰੀਸਟੋਰ ਕਰੋ                                                     |
-| `/api/db-backups`           | PATCH  | ਬੈਕਅੱਪ ਧਾਰਨ ਸੈਟਿੰਗਾਂ ਨੂੰ ਸੁਰੱਖਿਅਤ ਕਰੋ (ਸਿਰਫ਼-ਓਪਰੇਟਰ)                               |
-| `/api/db-backups`           | DELETE | ਸਟੋਰ ਕੀਤੇ ਬੈਕਅੱਪਾਂ ਨੂੰ ਰੀਟੈਨਸ਼ਨ ਸੈਟਿੰਗਾਂ (ਸਿਰਫ਼-ਓਪਰੇਟਰ) ਵਿੱਚ ਛਾਂਟੀ ਕਰੋ             |
-| `/api/db-backups/export`    | GET    | ਡਾਟਾਬੇਸ ਨੂੰ .sqlite ਫਾਈਲ ਵਜੋਂ ਡਾਊਨਲੋਡ ਕਰੋ                                          |
-| `/api/db-backups/import`    | POST   | ਡਾਟਾਬੇਸ ਨੂੰ ਬਦਲਣ ਲਈ .sqlite ਫਾਈਲ ਅੱਪਲੋਡ ਕਰੋ (ਸਿਰਫ `?dryRun=true` ਪ੍ਰਮਾਣਿਤ ਕਰਦਾ ਹੈ) |
-| `/api/db-backups/exportAll` | GET    | .tar.gz ਪੁਰਾਲੇਖ ਵਜੋਂ ਪੂਰਾ ਬੈਕਅੱਪ ਡਾਊਨਲੋਡ ਕਰੋ                                       |
+| ਅੰਤ ਬਿੰਦੂ                   | ਵਿਧੀ   | ਵਰਣਨ                                                                       |
+| --------------------------- | ------ | -------------------------------------------------------------------------- |
+| `/api/db-backups`           | GET    | ਉਪਲਬਧ ਬੈਕਅੱਪਾਂ ਦੀ ਸੂਚੀ ਬਣਾਓ                                                |
+| `/api/db-backups`           | PUT    | ਇੱਕ ਮੈਨੁਅਲ ਬੈਕਅੱਪ ਬਣਾਓ                                                     |
+| `/api/db-backups`           | POST   | ਕਿਸੇ ਖਾਸ ਬੈਕਅੱਪ ਤੋਂ ਰੀਸਟੋਰ ਕਰੋ                                             |
+| `/api/db-backups`           | PATCH  | ਬੈਕਅੱਪ ਧਾਰਨ ਸੈਟਿੰਗਾਂ ਨੂੰ ਸੁਰੱਖਿਅਤ ਕਰੋ (ਸਿਰਫ਼-ਓਪਰੇਟਰ)                       |
+| `/api/db-backups`           | DELETE | ਸਟੋਰ ਕੀਤੇ ਬੈਕਅੱਪਾਂ ਨੂੰ ਰੀਟੈਨਸ਼ਨ ਸੈਟਿੰਗਾਂ (ਸਿਰਫ਼-ਓਪਰੇਟਰ) ਵਿੱਚ ਛਾਂਟੀ ਕਰੋ     |
+| `/api/db-backups/export`    | GET    | ਡਾਟਾਬੇਸ ਨੂੰ .sqlite ਫਾਈਲ ਵਜੋਂ ਡਾਊਨਲੋਡ ਕਰੋ                                  |
+| `/api/db-backups/import`    | POST   | ਡਾਟਾਬੇਸ ਨੂੰ ਬਦਲਣ ਲਈ .sqlite ਫਾਈਲ ਅੱਪਲੋਡ ਕਰੋ (ਸਿਰਫ `?dryRun=true` ਪ੍ਰਮਾਣਿਤ) |
+| `/api/db-backups/exportAll` | GET    | .tar.gz ਪੁਰਾਲੇਖ ਵਜੋਂ ਪੂਰਾ ਬੈਕਅੱਪ ਡਾਊਨਲੋਡ ਕਰੋ                               |
 
 `/api/db-backups/export`, `/api/db-backups/exportAll` ਅਤੇ `/api/settings/export-json` ਹਰ ਸਟੋਰ ਕੀਤੇ ਪ੍ਰਮਾਣ ਪੱਤਰ ਨੂੰ ਸੌਂਪਦੇ ਹਨ, ਇਸਲਈ ਉਹਨਾਂ ਨੂੰ ਡੈਸ਼ਬੋਰਡ ਸੈਸ਼ਨ ਜਾਂ ਸਥਾਨਕ CLI (ਜਾਂ ਲੌਗਇਨ ਅਯੋਗ) ਦੀ ਲੋੜ ਹੁੰਦੀ ਹੈ। ਕਿਸੇ ਵੀ ਸਕੋਪ ਦੀਆਂ API ਕੁੰਜੀਆਂ ਅਤੇ `oma_` ਐਕਸੈਸ ਟੋਕਨਾਂ ਨੂੰ `403` ਮਿਲਦਾ ਹੈ। ਰੀਸਟੋਰਸ ਇੱਕੋ ਸੀਮਾ ਰੱਖਦੇ ਹਨ: `POST /api/db-backups/import` (`dryRun=true` ਸ਼ਾਮਲ), `POST /api/db-backups` (id ਦੁਆਰਾ ਰੀਸਟੋਰ) ਅਤੇ `POST /api/settings/import-json` ਲਾਈਵ ਡੇਟਾਬੇਸ ਜਾਂ ਸੈਟਿੰਗਾਂ ਨੂੰ ਬਦਲਦੇ ਹਨ, ਇਸਲਈ ਇੱਕ ਮਸ਼ੀਨ ਕ੍ਰੈਡੈਂਸ਼ੀਅਲ ਵੀ ਉੱਥੇ `403` ਪ੍ਰਾਪਤ ਕਰਦਾ ਹੈ; `omniroute sync import` ਸਥਾਨਕ CLI ਪ੍ਰਮਾਣ ਪੱਤਰ ਭੇਜਦਾ ਹੈ। ਇਸ ਲਈ `DELETE /api/db-backups` (ਸਟੋਰਡ ਬੈਕਅਪ ਨੂੰ ਛਾਂਟਣਾ) ਅਤੇ `PATCH /api/db-backups` (ਰਿਟੈਨਸ਼ਨ ਸੈਟਿੰਗਜ਼: ਸਥਿਰ ਮੁੱਲ ਹਰ ਬੈਕਅੱਪ ਤੋਂ ਬਾਅਦ ਆਟੋਮੈਟਿਕ ਪ੍ਰੂਨਿੰਗ ਨੂੰ ਚਲਾਉਂਦੇ ਹਨ) ਕਰੋ। ਸੂਚੀਬੱਧ ਕਰਨਾ (`GET`) ਅਤੇ ਇੱਕ ਮੈਨੂਅਲ ਬੈਕਅੱਪ (`PUT`) ਬਣਾਉਣਾ ਆਮ ਪ੍ਰਬੰਧਨ ਪ੍ਰਮਾਣਿਕਤਾ ਰੱਖਦਾ ਹੈ।
+
+"ਹਰੇਕ ਸਟੋਰ ਕੀਤੇ ਪ੍ਰਮਾਣ ਪੱਤਰ" ਦਾ ਇੱਕ ਅਪਵਾਦ ਸਿਸਟਮ ਦੀ ਮਲਕੀਅਤ ਵਾਲੀ API ਕੁੰਜੀ (`source = "system"`): ਦੋ ਡਾਟਾਬੇਸ ਡਾਉਨਲੋਡਸ ਇਸਨੂੰ ਇੱਕ ਗੈਰ-ਗੁਪਤ ਮਾਰਕਰ ਨਾਲ ਬਦਲਦੇ ਹਨ, ਅਤੇ ਸੈਟਿੰਗਾਂ JSON ਨਿਰਯਾਤ ਕੁੰਜੀ ਨੂੰ ਛੱਡ ਦਿੰਦੀਆਂ ਹਨ। ਡਾਉਨਲੋਡ ਕੀਤੀ ਫਾਈਲ ਨੂੰ ਰੀਸਟੋਰ ਕਰਨਾ ਇਸਲਈ ਸਿਸਟਮ ਕੁੰਜੀਆਂ ਨੂੰ ਬੇਕਾਰ ਛੱਡਦਾ ਹੈ; id (`POST /api/db-backups`) ਦੁਆਰਾ ਸਰਵਰ ਬੈਕਅੱਪ ਨੂੰ ਬਹਾਲ ਕਰਨਾ ਉਹਨਾਂ ਨੂੰ ਰੱਖਦਾ ਹੈ।
 
 ### ਕਲਾਊਡ ਸਿੰਕ
 
@@ -1531,7 +1506,7 @@ GET ਜਵਾਬ ਵਿੱਚ `agents[]` (id, ਨਾਮ, ਬਾਈਨਰੀ, ਸ
 | --------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/api/resilience`                 | GET/PATCH | Get/update ਬੇਨਤੀ ਕਤਾਰ, ਕਨੈਕਸ਼ਨ ਕੂਲਡਾਉਨ, ਪ੍ਰਦਾਤਾ ਬ੍ਰੇਕਰ, ਅਤੇ ਉਡੀਕ ਸੈਟਿੰਗਾਂ                                                                                                                                                                                                                                                                                                                      |
 | `/api/resilience/reset`           | POST      | ਪ੍ਰਦਾਤਾ ਸਰਕਟ ਬ੍ਰੇਕਰ ਰੀਸੈਟ ਕਰੋ                                                                                                                                                                                                                                                                                                                                                                  |
-| `/api/resilience/model-cooldowns` | GET       | ਸੂਚੀਬੱਧ ਸਰਗਰਮ ਪ੍ਰਤੀ-(ਪ੍ਰਦਾਤਾ, ਕੁਨੈਕਸ਼ਨ, ਮਾਡਲ) ਤਾਲਾਬੰਦ, ਬਾਕੀ ਸਮੇਂ ਅਨੁਸਾਰ ਕ੍ਰਮਬੱਧ                                                                                                                                                                                                                                                                                                                |
+| `/api/resilience/model-cooldowns` | GET       | ਕਿਰਿਆਸ਼ੀਲ ਪ੍ਰਤੀ-(ਪ੍ਰਦਾਤਾ, ਕੁਨੈਕਸ਼ਨ, ਮਾਡਲ) ਤਾਲਾਬੰਦੀਆਂ ਦੀ ਸੂਚੀ ਬਣਾਓ, ਬਾਕੀ ਸਮੇਂ ਅਨੁਸਾਰ ਕ੍ਰਮਬੱਧ ਕਰੋ                                                                                                                                                                                                                                                                                                |
 | `/api/resilience/model-cooldowns` | DELETE    | ਸਭ ਕੁਝ ਪੂੰਝਣ ਲਈ ਇੱਕ ਮਾਡਲ ਲਾਕਆਊਟ — body `{provider, model}` ਜਾਂ `{all: true}` ਸਾਫ਼ ਕਰੋ                                                                                                                                                                                                                                                                                                          |
 | `/api/rate-limits`                | GET/POST  | ਪ੍ਰਤੀ-ਖਾਤਾ ਦਰ ਸੀਮਾ ਸਥਿਤੀ (GET) ਜਾਂ ਕਨੈਕਸ਼ਨ ਲਈ ਦਰ-ਸੀਮਾ ਸੁਰੱਖਿਆ ਨੂੰ ਟੌਗਲ ਕਰੋ (POST `{connectionId, enabled}`)। `rateLimitProtection` ( `PUT /api/providers/[id]` ਦੁਆਰਾ ਕਦੇ ਵੀ ਸੋਧਿਆ ਨਹੀਂ ਗਿਆ) ਲਈ ਸਹਾਇਕ ਲਿਖਣ ਦਾ ਮਾਰਗ। ਨੋਟ: `enabled: false` ਸਪਸ਼ਟ ਸੁਰੱਖਿਆ ਨੂੰ ਅਸਮਰੱਥ ਬਣਾਉਂਦਾ ਹੈ ਪਰ ਗਲੋਬਲ ਆਟੋ-ਸਮਰੱਥ ਸੁਰੱਖਿਆ ਜਾਲ (`autoEnableApiKeyProviders`) ਤੋਂ ਇੱਕ ਸਰਗਰਮ API-ਕੁੰਜੀ ਕਨੈਕਸ਼ਨ ਦੀ ਚੋਣ ਨਹੀਂ ਕਰਦਾ ਹੈ। |
 | `/api/rate-limit`                 | GET       | ਗਲੋਬਲ ਰੇਟ ਸੀਮਾ ਸੰਰਚਨਾ (ਨਾਪਸੰਦ; ਉਪਨਾਮ ਨੂੰ `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                                   |
@@ -1625,11 +1600,13 @@ GET /api/system/version
 - ਚੱਲ ਰਹੇ ਬਿਲਡ ਦਾ`releaseChannel` — npm ਚੈਨਲ: `-nightly.*` ਸੰਸਕਰਣਾਂ ਲਈ `nightly`, ਹੋਰ ਪ੍ਰੀ-ਰੀਲੀਜ਼ਾਂ ਲਈ `next` (`-rc.*`, `-beta.*`, `-alpha.*`), `channels.latest` ਤੋਂ ਪੁਰਾਣੇ ਮੇਜਰ ਦੇ ਸਥਿਰ ਸੰਸਕਰਣ ਲਈ `lts`, ਨਹੀਂ ਤਾਂ `latest`। `scripts/release/dist-tag.mjs` ਦੇ ਸਮਾਨ ਨਿਯਮ, ਜੋ ਪ੍ਰਕਾਸ਼ਿਤ ਸਮੇਂ 'ਤੇ npm ਡਿਸਟ-ਟੈਗ ਚੁਣਦਾ ਹੈ।
 - `channels` — `npm view omniroute dist-tags` (ਰਜਿਸਟਰੀ HTTP ਫਾਲਬੈਕ) ਤੋਂ ਹਰੇਕ ਡਿਸਟ-ਟੈਗ ਦੇ ਸਿਰਲੇਖ ਨੂੰ ਪ੍ਰਕਾਸ਼ਿਤ ਕੀਤਾ, `latest` ਦੇ ਸਮਾਨ 10-ਮਿੰਟ TTL ਨਾਲ ਕੈਸ਼ ਕੀਤਾ ਗਿਆ। `latest` ਹਮੇਸ਼ਾ ਮੌਜੂਦ ਹੁੰਦਾ ਹੈ ( `latest` ਖੇਤਰ ਵਿੱਚ ਵਾਪਸ ਆਉਂਦਾ ਹੈ, ਫਿਰ `"unavailable"`); `next`, `nightly` ਅਤੇ `lts` ਉਦੋਂ ਹੀ ਦਿਖਾਈ ਦਿੰਦੇ ਹਨ ਜਦੋਂ ਉਹ ਡਿਸਟ-ਟੈਗ ਮੌਜੂਦ ਹੁੰਦਾ ਹੈ। ਇੱਕ `Cache-Control: no-cache` ਬੇਨਤੀ ਦੋਵਾਂ ਲੁੱਕਅੱਪ ਨੂੰ ਤਾਜ਼ਾ ਕਰਦੀ ਹੈ।
 
+`MANAGED_UPDATE_ROLLBACK_ENABLED` ਚਾਲੂ ਹੋਣ ਦੇ ਨਾਲ, `GET /api/system/version?operationId=<uuid>` ਇਸਦੀ ਬਜਾਏ ਇੱਕ ਪ੍ਰਬੰਧਿਤ ਅੱਪਡੇਟ ਦੇ ਟਿਕਾਊ ਫੈਸਲੇ ਨੂੰ ਵਾਪਸ ਕਰਦਾ ਹੈ (ਪ੍ਰਬੰਧਨ ਪ੍ਰਮਾਣੀਕਰਣ, `Cache-Control: no-store`; ਇੱਕ ਖਰਾਬ ਆਈਡੀ ਲਈ 400, ਇੱਕ ਅਣਜਾਣ ਲਈ 404)। `status` `running`, `updated`, `rolled-back`, `manual-recovery` ਜਾਂ `unsupported` ਹੈ, `phase` ਦੇ ਨਾਲ, ਦੋ ਸੰਸਕਰਣ, `runningVersion`, ਅਤੇ, `manual-recovery`, `snapshotPath` ਅਤੇ `recovery.steps` ਲਈ। ਮੇਲ ਖਾਂਦਾ `POST` ਉਸ `operationId` ਨਾਲ `202` ਜਵਾਬ ਦਿੰਦਾ ਹੈ ਜਦੋਂ ਹੋਸਟ ਦਾਇਰੇ ਵਿੱਚ ਹੁੰਦਾ ਹੈ (CLI-ਪ੍ਰਬੰਧਿਤ ਸੇਵਾ ਦੇ ਅਧੀਨ Linux 'ਤੇ ਗਲੋਬਲ npm ਇੰਸਟਾਲ); ਨਹੀਂ ਤਾਂ ਇਹ ਪਹਿਲਾਂ ਵਾਂਗ ਵਿਵਹਾਰ ਕਰਦਾ ਹੈ। ਵਹਾਅ ਅਤੇ ਇਸ ਦੀਆਂ ਸੀਮਾਵਾਂ ਲਈ `docs/guides/CLI-INTEGRATIONS.md` ਦੇਖੋ।
+
 ਚੈਨਲ ਮਾਡਲ (`latest` = v3 ਜਦੋਂ ਤੱਕ 4.0 GA, `next` = rc, `nightly` = `develop` ਬਿਲਡਜ਼, 4.0 GA ਤੋਂ ਬਾਅਦ `lts` = v3 ਪੈਚ) `docs/ops/RELEASE_STRATEGY.md` ਵਿੱਚ ਵਰਣਨ ਕੀਤਾ ਗਿਆ ਹੈ।
 
 ---
 
-## ਆਡੀਓ ਟ੍ਰਾਂਸਕ੍ਰਿਪਸ਼ਨ
+## ਆਡੀਓ ਪ੍ਰਤੀਲਿਪੀ
 
 ```bash
 POST /v1/audio/transcriptions
@@ -1637,10 +1614,13 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-ਕਿਸੇ ਵੀ ਕਨਫਿਗਰ ਕੀਤੇ STT ਪ੍ਰਦਾਤਾ ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਆਡੀਓ ਫ਼ਾਈਲਾਂ ਨੂੰ ਟ੍ਰਾਂਸਕ੍ਰਾਈਬ ਕਰੋ। ਪਾਥ ਦਾ ਪਹਿਲਾ
-ਸੈਗਮੈਂਟ ਨੇਟਿਵ ਪ੍ਰਦਾਤਾ ਚੁਣਦਾ ਹੈ (`openai/…`, `deepgram/…`)। ਉਹ ਗੇਟਵੇ ਜੋ
-ਕਿਸੇ ਹੋਰ ਵਿਕਰੇਤਾ ਦੇ ਮਾਡਲ ਨੂੰ ਮੁੜ-ਐਕਸਪੋਰਟ ਕਰਦੇ ਹਨ, ਇੱਕ ਯੋਗ ਆਈਡੀ ਵਰਤਦੇ ਹਨ
-(`openrouter/deepgram/nova-3`)।
+ਕਿਸੇ ਵੀ ਕੌਂਫਿਗਰ ਕੀਤੇ STT ਪ੍ਰਦਾਤਾ ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਆਡੀਓ ਫਾਈਲਾਂ ਨੂੰ ਟ੍ਰਾਂਸਕ੍ਰਾਈਬ ਕਰੋ। ਪਹਿਲਾ ਮਾਰਗ ਖੰਡ ਮੂਲ ਪ੍ਰਦਾਤਾ (`openai/…`, `deepgram/…`) ਦੀ ਚੋਣ ਕਰਦਾ ਹੈ। ਗੇਟਵੇ ਜੋ ਕਿਸੇ ਹੋਰ ਵਿਕਰੇਤਾ ਦੇ ਮਾਡਲ ਨੂੰ ਮੁੜ-ਨਿਰਯਾਤ ਕਰਦੇ ਹਨ, ਇੱਕ ਯੋਗ ਆਈਡੀ (`openrouter/deepgram/nova-3`) ਦੀ ਵਰਤੋਂ ਕਰਦੇ ਹਨ।
+
+ਚੁਣੋ**Codex ਟ੍ਰਾਂਸਕ੍ਰਾਈਬ (OAuth)** ਵਿੱਚ** ਸਪੀਚ ਟੂ ਟੈਕਸਟ** ਟੈਬ, ਜਾਂ `model=cx/transcribe` ਭੇਜੋ (`codex/transcribe` ਵੀ ਕੰਮ ਕਰਦਾ ਹੈ)। OmniRoute ਮੌਜੂਦਾ Codex OAuth ਕਨੈਕਸ਼ਨ ਦੀ ਮੁੜ ਵਰਤੋਂ ਕਰਦਾ ਹੈ ਅਤੇ ਰਿਕਾਰਡਿੰਗ ਨੂੰ ChatGPT ਦੇ ਅੰਦਰੂਨੀ ਟ੍ਰਾਂਸਕ੍ਰਿਪਸ਼ਨ ਐਂਡਪੁਆਇੰਟ 'ਤੇ ਭੇਜਦਾ ਹੈ।
+
+> **ਅਣਅਧਿਕਾਰਤ ਅੰਤ ਬਿੰਦੂ।** ਇਹ ਇੱਕ ਦਸਤਾਵੇਜ਼ੀ OpenAI API ਨਹੀਂ ਹੈ। ਆਡੀਓ ਨੂੰ Codex OAuth ਖਾਤੇ ਦੇ ਅਧੀਨ OpenAI ਨੂੰ ਭੇਜਿਆ ਜਾਂਦਾ ਹੈ (ਕੁਨੈਕਸ਼ਨ ਦੀ ਕੌਂਫਿਗਰ ਕੀਤੀ ਪ੍ਰੌਕਸੀ ਰਾਹੀਂ), ਅਤੇ ਅੰਤ ਬਿੰਦੂ ਬਿਨਾਂ ਨੋਟਿਸ ਦੇ ਬਦਲ ਸਕਦਾ ਹੈ ਜਾਂ ਕੰਮ ਕਰਨਾ ਬੰਦ ਕਰ ਸਕਦਾ ਹੈ। ਇਹ ਸਿਰਫ ਮਾਡਲ ਦੁਆਰਾ ਚੁਣਿਆ ਜਾਂਦਾ ਹੈ: `cx/transcribe` ਕਦੇ ਵੀ ਸਵੈ-ਚੁਣਿਆ ਨਹੀਂ ਜਾਂਦਾ ਹੈ। ਇਸਦੀ ਵਰਤੋਂ ਸਿਰਫ਼ ਉਸ ਆਡੀਓ ਲਈ ਕਰੋ ਜੋ ਤੁਸੀਂ OpenAI ਨੂੰ ਭੇਜਣ ਲਈ ਅਧਿਕਾਰਤ ਹੋ।
+
+ਇਹ ਮਾਡਲ 25 MiB ਅਤੇ 120 ਸਕਿੰਟਾਂ ਤੱਕ ਮਲਟੀਪਾਰਟ `file` ਸਵੀਕਾਰ ਕਰਦਾ ਹੈ। ਵਿਕਲਪਿਕ `response_format` `json` (ਡਿਫਾਲਟ, ਇੱਕ `text` ਖੇਤਰ ਦੇ ਨਾਲ) ਜਾਂ `text` ਹੈ। ਭਾਸ਼ਾ, ਉਤਪ੍ਰੇਰਕ, ਟਾਈਮਸਟੈਂਪ, ਅਤੇ ਉਪਸਿਰਲੇਖ ਫਾਰਮੈਟ ਅਸਮਰਥਿਤ ਹਨ। FFmpeg ਆਡੀਓ ਨੂੰ ਸਥਾਨਕ ਤੌਰ 'ਤੇ ਮੋਨੋ 16 kHz PCM16 WAV ਵਿੱਚ ਬਦਲਦਾ ਹੈ। FFmpeg `PATH` ਤੇ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ: ਡਿਫਾਲਟ Docker ਚਿੱਤਰ ਇਸ ਨੂੰ ਸ਼ਾਮਲ ਨਹੀਂ ਕਰਦਾ, ਇਸ ਲਈ `--build-arg OMNIROUTE_INSTALL_FFMPEG=1` ਨਾਲ ਬਣਾਓ। FFmpeg ਤੋਂ ਬਿਨਾਂ ਬੇਨਤੀ 503 ਨਾਲ ਅਸਫਲ ਹੋ ਜਾਂਦੀ ਹੈ।
 
 **ਬੇਨਤੀ:**
 
@@ -1662,22 +1642,13 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 }
 ```
 
-**ਉਦਾਹਰਨ ਮਾਡਲ ਆਈਡੀਜ਼:** `openai/whisper-1` (OpenAI ਕੁੰਜੀ ਲੋੜੀਂਦੀ ਹੈ),
-`openrouter/deepgram/nova-3` (OpenRouter ਕੁੰਜੀ ਲੋੜੀਂਦੀ ਹੈ),
-`deepgram/nova-3` (ਨੇਟਿਵ Deepgram ਕੁੰਜੀ ਲੋੜੀਂਦੀ ਹੈ)। ਸਿਰਫ਼
-`deepgram/nova-3` ਵਾਲੀ ਬੇਨਤੀ OpenRouter ਦੀ ਵਰਤੋਂ **ਨਹੀਂ** ਕਰਦੀ।
+**ਉਦਾਹਰਨ ਮਾਡਲ ਆਈ.ਡੀ.** `openai/whisper-1` (ਇੱਕ OpenAI ਕੁੰਜੀ ਦੀ ਲੋੜ ਹੈ), `openrouter/deepgram/nova-3` (ਇੱਕ OpenRouter ਕੁੰਜੀ ਦੀ ਲੋੜ ਹੈ), `deepgram/nova-3` (ਇੱਕ ਮੂਲ ਦੀਪਗ੍ਰਾਮ ਕੁੰਜੀ ਦੀ ਲੋੜ ਹੈ)। ਇੱਕ ਬੇਅਰ `deepgram/nova-3` ਬੇਨਤੀ ਕਰਦਾ ਹੈ** ਨਹੀਂ** OpenRouter ਵਰਤੋਂ ਕਰੋ।
 
-**ਸਮਰਥਿਤ ਫ਼ਾਰਮੈਟ:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`।
+**ਸਮਰਥਿਤ ਫਾਰਮੈਟ:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** Gemini Live
-WebSocket ਰਾਹੀਂ ਫ਼ਾਈਲ-ਮੋਡ ਟ੍ਰਾਂਸਕ੍ਰਿਪਸ਼ਨ (Gemini API ਕੁੰਜੀ ਲੋੜੀਂਦੀ ਹੈ)। ਅੱਪਲੋਡ ਨੂੰ
-`ffmpeg` ਨਾਲ 16 kHz ਮੋਨੋ PCM ਵਿੱਚ ਬਦਲਿਆ ਜਾਂਦਾ ਹੈ
-(`PATH` ਵਿੱਚ ਮੌਜੂਦ ਹੋਣਾ ਲਾਜ਼ਮੀ ਹੈ, ਜਦੋਂ ਤੱਕ ਫ਼ਾਈਲ ਪਹਿਲਾਂ ਹੀ 16 kHz ਮੋਨੋ PCM WAV ਨਾ ਹੋਵੇ), ਸੈਸ਼ਨ ਵਿੱਚ
-ਸਟ੍ਰੀਮ ਕੀਤਾ ਜਾਂਦਾ ਹੈ ਅਤੇ ਅੰਤਿਮ ਟੈਕਸਟ `{ "text": "..." }` ਵਜੋਂ ਵਾਪਸ ਕੀਤਾ ਜਾਂਦਾ ਹੈ। ਵਿਕਲਪਿਕ
-`language` ਅਤੇ `prompt` ਫ਼ਾਰਮ ਫ਼ੀਲਡ ਅੱਗੇ ਭੇਜੇ ਜਾਂਦੇ ਹਨ। ਸੀਮਾਵਾਂ: 25 MiB ਤੋਂ ਵੱਧ ਅੱਪਲੋਡ ਜਾਂ
-10 ਮਿੰਟ ਤੋਂ ਲੰਬਾ ਡੀਕੋਡ ਕੀਤਾ ਆਡੀਓ `413` ਜਵਾਬ ਦਿੰਦਾ ਹੈ; 60 ਸੈਕਿੰਡ ਤੋਂ ਵੱਧ ਚੱਲਣ ਵਾਲਾ ਰੂਪਾਂਤਰਨ
-ਬੰਦ ਕਰ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ ਅਤੇ `504` ਜਵਾਬ ਦਿੰਦਾ ਹੈ। API ਕੁੰਜੀ ਸਿਰਫ਼
-`x-goog-api-key` ਹੈਡਰ ਵਿੱਚ ਭੇਜੀ ਜਾਂਦੀ ਹੈ, WebSocket URL ਵਿੱਚ ਕਦੇ ਨਹੀਂ।
+**Gemini ਲਾਈਵ (`gemini/gemini-3.5-transcribe-live`):** Gemini ਲਾਈਵ WebSocket ਉੱਤੇ ਫਾਈਲ-ਮੋਡ ਟ੍ਰਾਂਸਕ੍ਰਿਪਸ਼ਨ (ਇੱਕ Gemini API ਕੁੰਜੀ ਦੀ ਲੋੜ ਹੈ)। ਅੱਪਲੋਡ ਨੂੰ `ffmpeg` ਨਾਲ 16 kHz ਮੋਨੋ PCM ਵਿੱਚ ਬਦਲਿਆ ਜਾਂਦਾ ਹੈ (ਜ਼ਰੂਰੀ ਤੌਰ 'ਤੇ `PATH` ਤੇ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ, ਜਦੋਂ ਤੱਕ ਕਿ ਫ਼ਾਈਲ ਪਹਿਲਾਂ ਹੀ 16 kHz ਮੋਨੋ PCM WAV ਹੋਵੇ), ਸੈਸ਼ਨ ਵਿੱਚ ਸਟ੍ਰੀਮ ਕੀਤਾ ਜਾਂਦਾ ਹੈ ਅਤੇ ਅੰਤਿਮ ਲਿਖਤ ਨੂੰ `{ "text": "..." }` ਵਜੋਂ ਵਾਪਸ ਕਰ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ। ਵਿਕਲਪਿਕ `language` ਅਤੇ `prompt` ਫਾਰਮ ਖੇਤਰ ਅੱਗੇ ਭੇਜੇ ਜਾਂਦੇ ਹਨ। ਸੀਮਾਵਾਂ: 25 MiB ਤੋਂ ਉੱਪਰ ਅੱਪਲੋਡ ਜਾਂ 10 ਮਿੰਟਾਂ ਤੋਂ ਵੱਧ ਲੰਬੇ ਆਡੀਓ ਨੂੰ `413` ਜਵਾਬ ਦਿਓ; ਇੱਕ ਪਰਿਵਰਤਨ ਜੋ 60 ਸਕਿੰਟ ਤੋਂ ਵੱਧ ਚੱਲਦਾ ਹੈ, ਖਤਮ ਹੋ ਜਾਂਦਾ ਹੈ ਅਤੇ `504` ਜਵਾਬ ਦਿੰਦਾ ਹੈ। API ਕੁੰਜੀ ਸਿਰਫ਼ `x-goog-api-key` ਸਿਰਲੇਖ ਵਿੱਚ ਭੇਜੀ ਜਾਂਦੀ ਹੈ, ਕਦੇ ਵੀ WebSocket URL ਵਿੱਚ ਨਹੀਂ।
+
+---
 
 ## Ollama ਅਨੁਕੂਲਤਾ
 

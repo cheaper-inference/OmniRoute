@@ -48,3 +48,16 @@ Giống như các danh sách trên, nó chỉ thay đổi quảng cáo:
 - một id `provider/model` rõ ràng vẫn gửi đi và `GET /v1/models/{id}` vẫn giải quyết nó;
 - danh mục bảng điều khiển (`GET /api/models/catalog`, được người chọn mô hình sử dụng) không bị thu hẹp;
 - nó không được phản ánh vào nhóm ứng cử viên `auto/*`, vì vậy các combo `auto/*` sẽ giữ nguyên nhóm đầy đủ của chúng.
+
+## Danh mục tinh gọn (`leanCatalog`)
+
+Boolean chọn tham gia thứ ba, `false` theo mặc định, dành cho những khách hàng bị nghẹt thở trong danh sách `/v1/models` dài chứa đầy các biến thể tổng hợp (#9418, #13562). Một chuyển đổi chỉ áp dụng cho danh sách công khai:
+
+- `hideAutoCombos` — các combo `auto/*` tích hợp không được quảng cáo;
+- `hideNoThinkVariants` — gương `no-think/*` không được quảng cáo;
+- không có biến thể hậu tố nỗ lực (`-low` / `-medium` / `-high`), tác dụng tương tự như `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- tiền tố chuẩn chỉ có — mỗi mô hình được liệt kê một lần dưới id nhà cung cấp thực sự thay vì hai lần (bí danh + canonical). Truy vấn `?prefix=alias|canonical|dual` rõ ràng vẫn thắng.
+
+Combo của riêng bạn vẫn còn trong danh sách. Chuyển nó vào** Cài đặt → Định tuyến → Mô hình danh sách API** , hoặc với `PATCH /api/settings {"leanCatalog": true}`.
+
+Giống như các danh sách khác trên trang này, nó chỉ thay đổi quảng cáo: mọi id ẩn vẫn định tuyến khi được gửi rõ ràng và danh mục trang tổng quan (`GET /api/models/catalog`) không bị thu hẹp.

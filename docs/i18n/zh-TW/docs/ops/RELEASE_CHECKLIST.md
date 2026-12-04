@@ -4,12 +4,9 @@
 
 ---
 
-> **最後更新：** 2026-08-28 — v3.8.51
-> 運用 Claude Code 技能進行自動化的精簡發布流程。
+> 簡化的發布流程，利用Claude程式碼技能自動化。
 >
-> **在各次發布之間維持佇列／分支為綠燈狀態：**請參閱 [RELEASE_GREEN.md](./RELEASE_GREEN.md)
-> （`/green-prs` 系列 + `npm run check:release-green` + `/babysit` + 每夜執行）。定期執行
-> 此流程（尤其是在執行本檢查清單**之前**），可讓發布 PR 從綠燈狀態開始。
+> **在版本之間保持queue/branch綠色：**請參閱[RELEASE_GREEN.md](./RELEASE_GREEN.md) （`/green-prs`系列+ `npm run check:release-green` + `/babysit` +每晚）。定期運行—特別是**前**此清單—使發布PR開始綠色。
 
 ## 摘要
 
@@ -41,6 +38,8 @@ npm run test:e2e           # 選用，但建議執行
 
 **一次性設定（所有者）：** npmjs.com →套件`omniroute` →設定→ _Trusted Publisher_ → GitHub：擁有者`diegosouzapw`、儲存庫`OmniRoute`、工作流程`npm-publish.yml` （環境：無）。在此之前，自動步驟將失敗並顯示`ENEEDAUTH`：使用`publish_mode=staged` （如下）或`direct`重新調度。
 
+使用`dry_run=true`在候選引用上調度`npm-publish.yml`以驗證其 tarball 並安裝矩陣而不發布。運行摘要記錄SHA-256。
+
 ### 分階段發布（根據要求— `publish_mode=staged`）
 
 npm-publish 工作流程不再直接發布：它啟動打包的 tarball (`check:pack-boot`)，然後執行`npm stage publish` —確切的位元組停放在註冊表中，**無法安裝**直到業主同意為止。人類 2FA 門移至AFTER證明，而不是之前。
@@ -52,7 +51,7 @@ npm-publish 工作流程不再直接發布：它啟動打包的 tarball (`check:
 3. `npm stage approve <id>` — 2FA 提示IS發布。 `npm stage reject <id>`丟棄。
 4. 發布後網路：發布後驗證程式（v3.8.49 計畫的WS1.4）將公共註冊表中的發布版本安裝在乾淨的容器中並啟動它。
 
-**緊急後備：** `workflow_dispatch`和`publish_mode=direct`恢復舊版即時`npm publish` （僅在 staging 本身行為不當時使用；記錄原因）。
+**緊急後備：** `workflow_dispatch`和`publish_mode=direct`恢復遺留的即時`npm publish` （僅當 staging 本身行為不當時使用；記錄原因）。
 
 **一次性強化（所有者，npmjs.com）：**將`omniroute`的受信任發布者配置為僅階段模式，以便洩漏的長期令牌無法直接從— CI只能階段的任何地方`npm publish` ；僅所有者的 2FA 版本。
 
@@ -60,7 +59,9 @@ npm-publish 工作流程不再直接發布：它啟動打包的 tarball (`check:
 
 **Docker Hub `latest` （每個穩定的SemVer發布都需要）：** `docker-publish`工作流程必須標記**兩個都**`X.Y.Z`和，當`should-promote-latest.sh`同意時，這是最高穩定的SemVer， `:latest`與**相同的摘要**。作業完成後：Hub `latest`摘要等於新的SemVer摘要，且`last_updated`已移動。當發行說明談論僅存在於 git 上的修復時，不要將`:latest`保留在較舊的版本上。使用`:latest`編寫快速入門； GitOps應該繼續固定`X.Y.Z`。參見[Docker發布管道](../guides/DOCKER_GUIDE.md#release-channels)和#10317。
 
-**Docker Hub組織儲存庫（`cheaperinference/omniroute`）：** Docker Hub 無法在命名空間之間移動儲存庫，因此`diegosouzapw/omniroute`保留其拉取歷史記錄和每個版本，並且`docker-publish`的`mirror-org-dockerhub`作業將每個發布版本（以及升級時的`:latest` ）從`ghcr.io/cheaper-inference/omniroute`到組織儲存庫。它需要`DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN`秘密；如果沒有它們，作業將保持綠色，並顯示「Docker Hub org 鏡像已跳過」警告，並且其他註冊表正常發布。要稍後在那裡發布發布版本，請運行**操作→將Docker映像鏡像到Docker Hub org →運行工作流程**使用`version=X.Y.Z` （和`promote_latest`表示最高穩定版本）：它複製現有映像，無需重建。
+**Docker Hub組織儲存庫（`cheaperinference/omniroute`）：** Docker Hub 無法在命名空間之間移動儲存庫，因此`diegosouzapw/omniroute`保留其拉取歷史記錄和每個版本，並且`docker-publish`的`mirror-org-dockerhub`作業將每個發布版本（以及升級時的`:latest` ）從`ghcr.io/cheaper-inference/omniroute`到組織儲存庫。它需要`DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN`秘密；如果沒有它們，作業將保持綠色，並顯示「Docker Hub org 鏡像已跳過」警告，並且其他註冊表正常發布。要稍後在那裡發布發布版本，請運行**操作→將Docker映像鏡像到Docker Hub org →運行工作流程**使用`version=X.Y.Z` （和`promote_latest`為最高穩定版本）：它複製現有映像，無需重建。此儲存庫的Docker中心概述是手動設定的：編輯它的API拒絕組織存取權杖。
+
+相同的工作流程還將每個版本複製到舊版GHCR包`ghcr.io/diegosouzapw/omniroute`直到 2027 年 6 月 30 日，因此安裝仍然固定在它不斷更新；其索引帶有「移至`ghcr.io/cheaper-inference/omniroute`」的描述。它需要`GHCR_LEGACY_TOKEN`秘密（ `diegosouzapw`和`write:packages`的經典個人存取權杖）；如果沒有它，作業將跳過並顯示「Legacy GHCR 」警告。
 
 ## Hotfix 快速通道（標籤 `hotfix`）
 
@@ -134,7 +135,7 @@ Husky hooks 存在於`.husky/`中並在 git 操作上自動運行。
 
 - **預提交：** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
 - **預推：**快速確定性門— `npm run check:any-budget:t11 && npm run check:tracked-artifacts` （於 2026 年 6 月 13 日啟動）。有意排除`test:unit` （慢；由CI `test-unit`作業覆蓋）。
-  - 在推送發布分支之前手動運行`npm run test:unit` 。
+  - 在推送發布分支之前手動執行`npm run test:unit` 。
 
 如果掛鉤失敗：修復根本問題，不要使用`--no-verify`繞過。
 
@@ -151,7 +152,7 @@ Husky hooks 存在於`.husky/`中並在 git 操作上自動運行。
 ### 文件
 
 - [ ] `npm run check:docs-sync`通過（透過預先提交自動運行）
-- [ ] `npm run check:docs-all`透過（總括：docs-sync + docs-counts + env-doc-sync +棄用版本+ doc-links）
+- [ ] `npm run check:docs-all`通過。其諮詢`check:deprecated-versions`標記明確歸因於OmniRoute （3.6.x 及更早版本）並忽略日期。
 - [ ] `npm run check:env-doc-sync`退出 0 —代碼↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env 合約完好無損
 - [ ] `npm run check:doc-links`退出 0 —重組後沒有損壞的內部 Markdown 引用
 - [ ] `docs/architecture/ARCHITECTURE.md`審查了storage/runtime漂移
@@ -164,7 +165,7 @@ Husky hooks 存在於`.husky/`中並在 git 操作上自動運行。
 
 ### 國際化
 
-- [ ] `npm run i18n:check`退出 0 —翻譯狀態（`.i18n-state.json`），與來源文件同步（嚴格模式下沒有漂移來源；警告模式建議對於最後一刻的文件修飾是可以接受的，但在標記之前應該為 0）
+- [ ] `npm run i18n:check`退出 0 —翻譯狀態 (`.i18n-state.json`) 與來源文件同步（嚴格模式下沒有漂移來源；警告模式建議對於最後一刻的文件修飾是可以接受的，但在標記之前應該為 0）
 - [ ] `npm run i18n:check-ui-coverage`在每個UI區域設定等於或高於 80% 覆蓋下限時退出 0 —
 - [ ] `npm run i18n:sync-ui:dry`在所有 66 個目標語言環境中報告 0 個缺失鍵（除`en`來源之外的每個語言環境）
 - [ ] 如果來源英文文件發生更改，請在標記之前執行`npm run i18n:run` （需要`.env`中的`OMNIROUTE_TRANSLATION_API_KEY` ）
@@ -276,7 +277,7 @@ NOT執行`npm run build` ，然後執行一個單獨的`npm run build:cli`來部
 Radar 公告是有意與`active: false`共同承諾的。激活是在以下每一項都得到證實後進行的單獨更改：
 
 - [ ] 所有堆疊的雷達PRs均已合併，釋放尖端CI為綠色
-- [ ] 部署並煙霧OSS雷達路線， `RADAR_ENABLED`預設仍處於關閉狀態
+- [ ] 部署並確認雷達螢幕預設可見，且來源同步保持空閒狀態，直到選擇加入
 - [ ] 在指定的 Radar 主機上煙霧`GET /planos`、 `/termos`、 `/privacidade`和`/reembolso`
 - [ ] 私人服務中的記錄運營商identity/contact/address和所有者批准的法律審查
 - [ ] 僅在測試模式下練習 Stripe Checkout 和簽署的 Webhook
@@ -399,7 +400,7 @@ node scripts/release/dry-run-lts-cut.mjs --execute --rollback --remote rehearsal
 gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
 gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
 cd preview && sha256sum -c SHA256SUMS
-gh attestation verify omniroute-*.tgz --repo diegosouzapw/OmniRoute
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
@@ -418,7 +419,7 @@ npm install -g ./omniroute-*.tgz                          # preview install
 4. 在第一個PR登陸之前保護`stable/v3`和`develop` （規則集+合併佇列）。
 5. 休眠工作流程會根據分支存在而開啟： `forward-port.yml` （推送到`stable/v3`）、 `validate-stable-pr.yml` （PRs到`stable/v3`）和`nightly-v4-build.yml` （建構`develop`）。在上線之前，設定`secrets.FORWARD_PORT_TOKEN`儲存庫機密（以便CI在轉發連接埠PRs上運行）；每晚發布將保持關閉狀態，直到所有者將儲存庫變數`vars.NIGHTLY_PUBLISH`設定為`true`並且 npm Trusted Publishing 接受`nightly-v4-build.yml`。通道解析度為`scripts/release/dist-tag.mjs`，與`npm-publish.yml`使用的解析器相同。
 6. 驗證頻道： `npm view omniroute dist-tags --json`顯示`latest` = 3.9.0，且在 v4 發布之前沒有`next` / `nightly` 。
-7. 如果需要的話回滾： `git push origin --delete refs/heads/stable/v3 refs/heads/develop`和`npm dist-tag add omniroute@3.8.59 latest`。
+7. 如果需要，回滾： `git push origin --delete refs/heads/stable/v3 refs/heads/develop`和`npm dist-tag add omniroute@3.8.59 latest`。
 
 ---
 

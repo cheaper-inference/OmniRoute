@@ -4,9 +4,9 @@
 
 ---
 
-> **কোনটি কোথায় থাকে: প্রতিটি ট্র্যাক করা শীর্ষ-স্তরের ডিরেক্টরি এবং রুট ফাইল, একটি এক-লাইনের উদ্দেশ্য সহ।** সর্বশেষ আপডেট: 2026-11-13 (OmniRoute v3.8.54)
+> **কোনটি কোথায় থাকে: প্রতিটি ট্র্যাক করা শীর্ষ-স্তরের ডিরেক্টরি এবং রুট ফাইল, একটি এক-লাইনের উদ্দেশ্য সহ।**
 >
-> কোডবেসের চারপাশে আপনার পথ খুঁজে পেতে এই মানচিত্রটি ব্যবহার করুন, তারপর উত্সর্গীকৃত ডক্সের লিঙ্কগুলি অনুসরণ করুন৷ উপরের তারিখে `git ls-files` দিয়ে ফাইলের সংখ্যা পরিমাপ করা হয়েছে। তারা প্রায় প্রতিটি প্রকাশের সাথে পরিবর্তিত হয়, তাই তাদের মাত্রার আদেশ হিসাবে বিবেচনা করুন।
+> কোডবেসের চারপাশে আপনার পথ খুঁজে পেতে এই মানচিত্রটি ব্যবহার করুন, তারপরে উত্সর্গীকৃত ডক্সের লিঙ্কগুলি অনুসরণ করুন৷ ফাইলের সংখ্যা `git ls-files` থেকে আসে এবং প্রায় প্রতিটি প্রকাশের সাথে পরিবর্তিত হয়। তাদের কঠোরতার আদেশ হিসাবে বিবেচনা করুন।
 
 ## টপ লেভেল গাছ
 
@@ -225,6 +225,8 @@ src/
 
 API রুট `Route → CORS → Zod validation → optional auth → policy → handler` অনুসরণ করে; [ARCHITECTURE.md](ARCHITECTURE.md) এবং [API_REFERENCEদেখুন .md](../reference/API_REFERENCE.md).
 
+রাডার স্ক্রিনগুলি ডিফল্টরূপে দৃশ্যমান। রাডার বা ফ্রি টিয়ার স্ক্রীন থেকে সম্মতির পরে ফিড সিঙ্ক শুরু হয়। [রাডার অ্যাক্টিভেশন](../frameworks/RADAR.md#flag-radar_enabled-default-off) দেখুন।
+
 ### `src/lib/` — সার্ভার লাইব্রেরি
 
 মোটামুটি 90টি সাবফোল্ডার এবং প্রায় 90টি শীর্ষ-স্তরের মডিউল। প্রধান গ্রুপ:
@@ -266,7 +268,7 @@ API রুট `Route → CORS → Zod validation → optional auth → policy �
 | `db/migrations/`      | সংখ্যাযুক্ত, অদম্য `.sql` মাইগ্রেশন (লেখার সময় 236 ফাইল; `check-migration-numbering.mjs` গার্ড সংখ্যায়ন)  |
 | `db/migrationRunner/` | মাইগ্রেশন রানার                                                                                             |
 | `db/adapters/`        | SQLite ড্রাইভার অ্যাডাপ্টার (better-sqlite3, নোড: sqlite, বান: sqlite, sql.js)                              |
-| `db/repositories/`    | SQLite সংগ্রহস্থল বাস্তবায়ন (কম্বোস, খেলার মাঠের প্রিসেট, রাউটিং কনফিগ)                                    |
+| `db/repositories/`    | SQLite সংগ্রহস্থল বাস্তবায়ন (কম্বোস, খেলার মাঠ প্রিসেট, রাউটিং কনফিগ)                                      |
 | `db/<domain>.ts`      | প্রায় 175টি ডোমেন মডিউল (প্রোভাইডার, কম্বোস, apiKeys, সেটিংস, ব্যবহার, …) — সর্বদা এগুলি সরাসরি আমদানি করে |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
@@ -280,7 +282,7 @@ API রুট `Route → CORS → Zod validation → optional auth → policy �
 | `server/authz/`                                                | অনুমোদন পাইপলাইন এবং রুট গার্ড (`routeGuard.ts`) — দেখুন [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md), [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
 | `server/origin/`, `server/cors/`                               | Public/MCP/WS অরিজিন রেজোলিউশন এবং CORS — [CORS.md](../security/CORS.md) দেখুন                                                                      |
 | `server/ws/`                                                   | লাইভ ড্যাশবোর্ড WebSocket সার্ভার                                                                                                                   |
-| `shared/components/`                                           | `packages/ui-kit` — এর উপর ড্যাশবোর্ড উপাদান এবং অ্যাডাপ্টার [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) দেখুন                                             |
+| `shared/components/`                                           | `packages/ui-kit` — এর উপর ড্যাশবোর্ড উপাদান এবং অ্যাডাপ্টার দেখুন [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                             |
 | `shared/constants/`                                            | প্রোভাইডার ক্যাটালগ (`providers.ts`), রাউটিং কৌশল, CLI টুলস, আইকন ম্যাপ, আপস্ট্রিম হেডার ডিনালিস্ট, …                                               |
 | `shared/validation/`                                           | Zod স্কিমা এবং বৈধতা সহায়ক                                                                                                                         |
 | `shared/utils/`                                                | সার্কিট ব্রেকার, API-কী প্রমাণীকরণ, টাইমআউট নিয়ে আসা, বৈশিষ্ট্য পতাকা, …                                                                           |
@@ -413,7 +415,7 @@ open-sse/
 
 ## `scripts/` — বিল্ড, গেটস এবং টুলিং
 
-প্রায় 435টি ট্র্যাক করা ফাইল। নতুন স্ক্রিপ্ট `AGENTS.md` দ্বারা অনুমোদিত সাবফোল্ডারগুলির একটিতে যায়; এক-বন্ধ কোড `scripts/ad-hoc/` এ যায়।
+প্রায় 435 ট্র্যাক করা ফাইল। নতুন স্ক্রিপ্ট `AGENTS.md` দ্বারা অনুমোদিত সাবফোল্ডারগুলির একটিতে যায়; এক-বন্ধ কোড `scripts/ad-hoc/` এ যায়।
 
 ```
 scripts/
@@ -454,16 +456,17 @@ scripts/
 | স্ক্রিপ্ট                                                           | উদ্দেশ্য                                                                                                  |
 | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` রানার                                                                         |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (Next.js স্বতন্ত্র বিল্ড)                                                                 |
+| `build/build-next-isolated.mjs`                                     | `npm run build` এবং `npm run build:fast` এ নেটিভ নির্ভরতা চেক করার পরে Next.js তৈরি করে                   |
+| `build/colocate-standalone.mjs`                                     | Next.js `npm run build` এ সফল হওয়ার পর স্বতন্ত্র কর্মীদের বান্ডেল করে                                    |
 | `build/prepublish.ts`                                               | `npm run build:cli`: npm `dist/` একত্রিত করে                                                              |
 | `build/postinstall.mjs`                                             | npm `postinstall` হুক                                                                                     |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                              |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` ( PROVIDER_REFERENCE.md পুনরায় তৈরি করে)                                |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` ( `src/app/docs/lib/openapi.generated.ts` তৈরি করে)                                       |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` ( `src/app/docs/lib/openapi.generated.ts` তৈরি করে)                                  |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (ডক্স মিরর)                                                                            |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                                 |
 | `release/aggregate-changelog.mjs`                                   | `changelog.d/` টুকরা `CHANGELOG.md` এ ভাঁজ করে                                                            |
-| `check/check-fabricated-docs.mjs`                                   | `npm run check:fabricated-docs` (ডক নির্ভুলতা গেট)                                                        |
+| `check/check-fabricated-docs.mjs`                                   | `npm run check:fabricated-docs` (ডক সঠিকতা গেট)                                                           |
 | `check/check-tracked-artifacts.mjs`                                 | `npm run check:tracked-artifacts` ( ট্র্যাক করা রুট `_*` পথগুলি ব্লক করে)                                 |
 | `quality/check-quality-ratchet.mjs`                                 | `npm run quality:ratchet` ( `config/quality/` এর বিপরীতে মেট্রিক র্যাচেট)                                 |
 | `dev/run-playwright-tests.mjs`                                      | `npm run test:e2e`                                                                                        |

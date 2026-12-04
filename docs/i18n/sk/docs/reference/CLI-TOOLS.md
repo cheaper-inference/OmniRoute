@@ -4,15 +4,13 @@
 
 ---
 
-Posledná aktualizácia: 23.08.2026
-
 OmniRoute sa integruje s tromi kategóriami nástrojov CLI rozloženými na troch vyhradených stránkach dashboardu:
 
-| Stránka        | Trasa                   | koncepcia                                                                            | počítať        |
-| -------------- | ----------------------- | ------------------------------------------------------------------------------------ | -------------- |
-| **CLI kódy**   | `/dashboard/cli-code`   | Kódovacie nástroje, na ktoré ukazujete OmniRoute (poskytovateľ → CLI → OmniRoute → ) | 26             |
-| **CLI agenti** | `/dashboard/cli-agents` | Autonómni agenti, ktorých ukážete na OmniRoute (rovnaký tok, širší rozsah)           | 11             |
-| **ACP agenti** | `/dashboard/acp-agents` | CLIs ktorý sa OmniRoute vytvorí ako backend cez stdio/ACP (reverzný tok)             | pozri register |
+| Stránka        | Trasa                   | koncepcia                                                                          | počítať        |
+| -------------- | ----------------------- | ---------------------------------------------------------------------------------- | -------------- |
+| **CLI kódy**   | `/dashboard/cli-code`   | Kódovacie nástroje, na ktoré ukážete OmniRoute (poskytovateľ → CLI → OmniRoute → ) | 26             |
+| **CLI agenti** | `/dashboard/cli-agents` | Autonómni agenti, ktorých ukážete na OmniRoute (rovnaký tok, širší rozsah)         | 11             |
+| **ACP agenti** | `/dashboard/acp-agents` | CLIs ktorý sa OmniRoute vytvorí ako backend cez stdio/ACP (reverzný tok)           | pozri register |
 
 Presmerovanie starších trás cez 308: `/dashboard/cli-tools` → `/dashboard/cli-code`, `/dashboard/agents` → `/dashboard/acp-agents`.
 
@@ -235,7 +233,7 @@ Nové nástroje so `configType: "custom"` majú vyhradené nastavenia trás API 
 | `POST /api/cli-tools/grok-build-settings`   | zostava Grok (~/.grok/config.toml, `[model.omniroute]`)              |
 | `POST /api/cli-tools/qwen-settings`         | kód Qwen (vyhradený kľúč `.env` + `~/.qwen/settings.json`            |
 
-Všetky cesty používajú `sanitizeErrorMessage()` na chybové reakcie (tvrdé pravidlo č. 12).
+Všetky cesty používajú `sanitizeErrorMessage()` pre chybové reakcie (Hard Rule #12).
 
 ---
 

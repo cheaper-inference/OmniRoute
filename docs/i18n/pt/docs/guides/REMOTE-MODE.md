@@ -196,51 +196,36 @@ porta específica do fornecedor que seja necessário encaminhar.
 
 ---
 
-## Ligar o Codex / Grok numa instalação remota (fornecedores com loopback fixo)
+## Ligar Codex / Grok numa instalação remota (fornecedores de loopback fixo)
 
-O Codex, xAI (`xai-oauth`) e Grok CLI (`grok-cli`) registam um `redirect_uri`
-de loopback **fixo** na respetiva aplicação OAuth a montante. O OmniRoute não pode alterá-lo — o
-fornecedor redireciona sempre o navegador para o mesmo endereço predefinido:
+Codex, xAI (`xai-oauth`) e Grok CLI (`grok-cli`) registam um** fixado** loopback `redirect_uri` com a sua aplicação OAuth upstream. OmniRoute não pode alterá-lo — o fornecedor envia sempre o browser de volta para o mesmo endereço codificado:
 
-| Fornecedor  | Callback fixo para o qual o fornecedor redireciona |
-| ----------- | -------------------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`              |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`                  |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`                  |
+| Provedor    | Retorno de chamada corrigido para o qual o fornecedor redireciona |
+| ----------- | ----------------------------------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback`                             |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`                                 |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`                                 |
 
-Nesse caso, `localhost` significa **a máquina que executa o navegador**, enquanto o servidor
-de callback PKCE do OmniRoute escuta no loopback **do servidor**. Se abrir o painel num
-endereço LAN como `http://192.168.0.15:20128`, os dois nunca se encontram: o código de
-autorização é enviado para o `localhost:1455` do seu próprio portátil, onde nada está à escuta,
-e o fornecedor não consegue iniciar sessão sem apresentar qualquer erro.
+`localhost` significa** a máquina que executa o navegador** , enquanto o servidor de callback PKCE do OmniRoute escuta no** do servidor** loopback. Abra o painel num endereço LAN como `http://192.168.0.15:20128` e os dois nunca se encontrarão: o código de autorização é entregue ao `localhost:1455` do seu próprio portátil, onde nada está a escutar, e o fornecedor falha o login sem revelar um erro.
 
-O painel deteta esta situação antes de abrir a janela pop-up e apresenta o comando do túnel
-em vez de permitir que o início de sessão falhe silenciosamente (#8046).
+O painel deteta isto antes de abrir o pop-up e mostra o comando de túnel em vez de permitir que o login falhe silenciosamente (#8046).
 
-### Correção — encaminhar **ambas** as portas
+### Corrigir — para a frente** ambos** portos
 
 ```bash
-# Na máquina que executa o NAVEGADOR:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# depois, aceda a http://localhost:20128 e ligue o Codex a partir daí
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-São necessários dois encaminhamentos, e encaminhar apenas um continua a falhar:
+São necessários dois encaminhamentos e o encaminhamento de apenas um ainda falha:
 
-- **`20128`** (a porta do painel) faz com que a origem seja verdadeiramente localhost, o que
-  leva o OmniRoute a iniciar o servidor de callback PKCE — uma origem LAN nunca
-  chega a esse ramo.
-- **`1455`** (a porta de callback fixa do fornecedor) é o destino para o qual o navegador é
-  redirecionado; tem de atravessar o túnel até ao loopback do servidor.
+- **`20128`** (a porta do painel) torna a origem true-localhost, que é o que faz com OmniRoute inicie o servidor de callback PKCE — uma origem LAN nunca atinge essa ramificação.
+- **`1455`** (a porta fixa de callback do fornecedor) é para onde o browser é enviado de volta; precisa de fazer um túnel até ao loopback do servidor.
 
-Substitua `1455` por `56121`/`56122` ao ligar o xAI ou o Grok CLI, e `20128` pela
-porta real do seu painel. Mantenha o túnel aberto até a ligação ser apresentada como
-ativa.
+Troque `1455` por `56121`/`56122` ao ligar xAI ou Grok CLI e `20128` pela porta real do painel. Mantenha o túnel aberto até que a ligação apareça como ativa.
 
-> **Sem acesso SSH?** O Codex e o Grok CLI também aceitam um token colado — o separador **Paste API
-> Key** / **Import auth.json** na caixa de diálogo de ligação. Esse método não utiliza um callback
-> de loopback, pelo que funciona a partir de qualquer origem. O Codex também aceita um token de acesso
-> simples ou um blob de sessão `~/.codex/auth.json`.
+> **Sem acesso SSH ?** Codex e Grok CLI também aceitam um token colado — o** Colar chave API** /** Importar auth.json** separador na caixa de diálogo de ligação. Este caminho não tem um callback de loopback, pelo que funciona em qualquer origem. Codex também aceita um token de acesso simples ou um blob de sessão `~/.codex/auth.json`. Um token de acesso pessoal Codex opaco (`at-...`) vai para o** Token de acesso** guia. A conta é verificada antes de o token ser guardado. O token tem uma vida útil finita e deve ser rotacionado, mesmo quando o emissor não oferece maturidade. A eliminação da ligação local não revoga o token upstream. Revogá-lo em https://chatgpt.com/admin/access-tokens. Isto é compatibilidade com uma credencial oficial para uma implantação privada fiável, não um endosso. A página dedicada do token de acesso descreve atualmente os espaços de trabalho Business e Enterprise; os documentos genéricos de autenticação Codex ainda descrevem o Enterprise.
 
 ---
 

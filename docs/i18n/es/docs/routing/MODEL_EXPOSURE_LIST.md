@@ -48,3 +48,16 @@ Al igual que las listas anteriores, solo cambia la publicidad:
 - aún se envía una identificación `provider/model` explícita y `GET /v1/models/{id}` aún lo resuelve;
 - el catálogo del tablero (`GET /api/models/catalog`, utilizado por los seleccionadores de modelos) no está limitado;
 - no se refleja en los grupos de candidatos `auto/*`, por lo que los combos `auto/*` mantienen su grupo completo.
+
+## Catálogo ajustado (`leanCatalog`)
+
+Un tercer booleano de inclusión, `false` por defecto, para clientes que se ahogan con una larga lista de `/v1/models` llena de variantes sintéticas (#9418, #13562). Se aplica un cambio, solo al listado público:
+
+- `hideAutoCombos` — los combos `auto/*` integrados no se anuncian;
+- `hideNoThinkVariants` — los mirrors `no-think/*` no se anuncian;
+- sin variantes de sufijo de esfuerzo (`-low` / `-medium` / `-high`), el mismo efecto que `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- prefijos canónicos solo — cada modelo aparece una vez bajo su ID de proveedor real en lugar de dos veces (alias + canonical). Una consulta `?prefix=alias|canonical|dual` explícita aún gana.
+
+Tus propios combos permanecen en la lista. Activarlo** Configuraciones → Enrutamiento → Modelos listado API** , o con `PATCH /api/settings {"leanCatalog": true}`.
+
+Al igual que las otras listas en esta página, solo cambia la publicidad: cada identificación oculta aún se enruta cuando se envía explícitamente y el catálogo del panel (`GET /api/models/catalog`) no se reduce.

@@ -49,7 +49,7 @@ Ang bawat deployment ay naghahatid ng sarili nitong kopya ng spec sa `/openapi.y
 
 ---
 
-## Mga Chat Completion
+## Mga Pagkumpleto ng Chat
 
 ```bash
 POST /v1/chat/completions
@@ -65,35 +65,36 @@ Content-Type: application/json
 }
 ```
 
-### Mga Custom Header
+Kapag nag-ulat ang resolution ng modelo ng hindi kilalang modelo, ibinabalik ng OmniRoute HTTP `404` na may `error.code` na nakatakda sa `model_not_found` bago makipag-ugnayan sa isang upstream provider. Nalalapat din ito sa `/v1/messages` at `/v1/responses`.
 
-| Header                   | Direction  | Description                                                                                                                                                                                                                              |
-| ------------------------ | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-No-Cache`   | Kahilingan | Itakda sa `true` upang lampasan ang cache                                                                                                                                                                                                |
-| `x-omniroute-no-memory`  | Kahilingan | Itakda sa `true` upang laktawan ang pag-inject ng memory + skills para sa kahilingang ito (kapareho ng no-cache; iniiwasan ang overhead ng token/gastos sa bawat tawag)                                                                  |
-| `X-OmniRoute-Progress`   | Kahilingan | Itakda sa `true` para sa mga event ng progreso                                                                                                                                                                                           |
-| `X-Session-Id`           | Kahilingan | Sticky session key para sa external session affinity                                                                                                                                                                                     |
-| `x_session_id`           | Kahilingan | Tinatanggap din ang variant na may underscore (direct HTTP)                                                                                                                                                                              |
-| `X-OmniRoute-Session-Id` | Kahilingan | Tag ng session/conversation na ibinibigay ng caller (ipinapasa rin sa memory). Kapag mayroon, sine-save nang eksakto sa `call_logs.session_tag` para sa pagtatalaga ng gastos kada session (#8249) — hindi kailanman ginagawa kapag wala |
-| `Idempotency-Key`        | Kahilingan | Dedup key (5s na palugit)                                                                                                                                                                                                                |
-| `X-Request-Id`           | Kahilingan | Alternatibong dedup key                                                                                                                                                                                                                  |
-| `x-omniroute-connection` | Kahilingan | I-pin ang isang single-model na kahilingan sa isang koneksyon ng provider (account) ayon sa ID nito — tingnan ang [Pag-pin ng account kada kahilingan](#account-pinning-per-request)                                                     |
-| `X-OmniRoute-Cache`      | Tugon      | `HIT` o `MISS` (hindi streaming)                                                                                                                                                                                                         |
-| `X-OmniRoute-Idempotent` | Tugon      | `true` kung na-deduplicate                                                                                                                                                                                                               |
-| `X-OmniRoute-Progress`   | Tugon      | `enabled` kung naka-on ang pagsubaybay sa progreso                                                                                                                                                                                       |
-| `X-OmniRoute-Session-Id` | Tugon      | Aktuwal na session ID na ginamit ng OmniRoute                                                                                                                                                                                            |
-| `X-OmniRoute-Request-Id` | Tugon      | ID ng correlation ng kahilingan (kapag alam)                                                                                                                                                                                             |
-| `X-OmniRoute-Version`    | Tugon      | Bersyon ng build ng OmniRoute (laging naroroon)                                                                                                                                                                                          |
-| `X-OmniRoute-Cost-Saved` | Tugon      | USD na naiwasan ng cache sa isang `HIT` (mga cache hit lamang)                                                                                                                                                                           |
-| `X-OmniRoute-Decision`   | Tugon      | Trace ng pagruruta: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` ang combo strategy, o `single` para sa kahilingang hindi combo) — laging naroroon sa mga response kapag kumpleto na                                    |
+### Mga Custom na Header
 
-> Tala sa Nginx: kung umaasa ka sa mga header na may underscore (halimbawa, `x_session_id`), paganahin ang `underscores_in_headers on;`.
+| Header                   | Direksyon  | Paglalarawan                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------------ | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-No-Cache`   | Kahilingan | Itakda sa `true` upang i-bypass ang cache                                                                                                                                                                                                                                                                                                                                                                                           |
+| `x-omniroute-no-memory`  | Kahilingan | Itakda sa `true` para laktawan ang memory + skills injection para sa kahilingang ito (mirrors no-cache; iniiwasan ang per-call token/cost overhead)                                                                                                                                                                                                                                                                                 |
+| `x-omniroute-no-log`     | Kahilingan | Itakda sa `true` upang alisin ang mga request/response na payload mula sa mga log ng tawag para sa kahilingang ito sa inference (lahat ng mga ruta ng chat-family: Mga Pagkumpleto ng Chat, Mga Tugon, Mga Mensahe, Mga Pagkumpleto, Gemini). Ang timestamp, modelo, katayuan, tagal at mga bilang ng token ay naitala pa rin. Pagsamahin ang `x-omniroute-no-memory` at `x-omniroute-no-cache` para sa isang buong content opt-out |
+| `X-OmniRoute-Progress`   | Kahilingan | Itakda sa `true` para sa mga kaganapan sa pag-unlad                                                                                                                                                                                                                                                                                                                                                                                 |
+| `X-Session-Id`           | Kahilingan | Malagkit na session key para sa external na session affinity                                                                                                                                                                                                                                                                                                                                                                        |
+| `x_session_id`           | Kahilingan | Tinanggap din ang variant ng underscore (direktang HTTP)                                                                                                                                                                                                                                                                                                                                                                            |
+| `X-OmniRoute-Session-Id` | Kahilingan | session/conversation tag na ibinigay ng tumatawag (nagpapakain din ng memorya). Kapag naroroon, nanatili sa verbatim sa `call_logs.session_tag` para sa per-session cost attribution (#8249) — na hindi na-synthesize kapag wala                                                                                                                                                                                                    |
+| `Idempotency-Key`        | Kahilingan | Dedup key (5s window)                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `X-Request-Id`           | Kahilingan | Alternatibong susi sa pag-de-de-up                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `x-omniroute-connection` | Kahilingan | I-pin ang isang solong modelo na kahilingan sa isang koneksyon ng provider (account) sa pamamagitan ng id nito — tingnan [ang Pag-pin ng account sa bawat kahilingan](#account-pinning-per-request)                                                                                                                                                                                                                                 |
+| `X-OmniRoute-Cache`      | Tugon      | `HIT` o `MISS` (hindi nag-stream)                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `X-OmniRoute-Idempotent` | Tugon      | `true` kung i-deduplicate                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `X-OmniRoute-Progress`   | Tugon      | `enabled` kung naka-on ang pagsubaybay sa pag-unlad                                                                                                                                                                                                                                                                                                                                                                                 |
+| `X-OmniRoute-Session-Id` | Tugon      | Epektibong session ID na ginagamit ng OmniRoute                                                                                                                                                                                                                                                                                                                                                                                     |
+| `X-OmniRoute-Request-Id` | Tugon      | Humiling ng correlation id (kapag alam)                                                                                                                                                                                                                                                                                                                                                                                             |
+| `X-OmniRoute-Version`    | Tugon      | bersyon ng OmniRoute build (palaging naroroon)                                                                                                                                                                                                                                                                                                                                                                                      |
+| `X-OmniRoute-Cost-Saved` | Tugon      | USD ang cache na iniwasan sa isang HIT (cache hit lang)                                                                                                                                                                                                                                                                                                                                                                             |
+| `X-OmniRoute-Decision`   | Tugon      | Pagsubaybay sa pagruruta: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` ang combo na diskarte, o `single` para sa isang hindi combo na kahilingan) — palaging naroroon sa mga sagot sa pagkumpleto                                                                                                                                                                                                                  |
 
-#### Pag-pin ng account kada kahilingan
+> Nginx note: kung umaasa ka sa mga underscore na header (halimbawa `x_session_id`), paganahin ang `underscores_in_headers on;`.
 
-Kapag ang isang provider ay may ilang koneksyon (mga account o key), karaniwang pumipili ang OmniRoute ng isa
-gamit ang strategy nito sa pagpili ng account. Sa halip, maaaring i-pin ng isang kahilingan ang isang partikular na koneksyon
-gamit ang header na `x-omniroute-connection`:
+#### Pag-pin ng account sa bawat kahilingan
+
+Kapag ang isang provider ay may ilang koneksyon (mga account o key), karaniwang pumipili ng isa ang OmniRoute sa pamamagitan ng diskarte nito sa pagpili ng account. Sa halip, ang isang kahilingan ay maaaring mag-pin ng isang partikular na koneksyon sa `x-omniroute-connection` header:
 
 ```bash
 curl http://localhost:20128/v1/chat/completions \
@@ -103,24 +104,13 @@ curl http://localhost:20128/v1/chat/completions \
   -d '{"model": "codex/gpt-5.5", "messages": [{"role": "user", "content": "hi"}]}'
 ```
 
-- **Saan makikita ang id.** Buksan ang provider page sa dashboard
-  (**Dashboard → Providers → <provider>**) at i-click ang `xxxxxxxx…` id chip sa isang connection
-  row — kokopyahin nito ang buong connection id.
-- **Aling mga request ang kumikilala rito.** Mga single-model request (`provider/model`) sa
-  `/v1/chat/completions`, `/v1/messages` at `/v1/responses`. Hindi pinapansin ng mga combo ang header:
-  i-pin ang isang account para sa bawat combo step sa pamamagitan ng sariling connection ng step.
-- **Mahigpit ang pin, hindi ito preference.** Eksklusibong gagamitin ang naka-pin na connection. Kapag
-  nagkaroon ng failure sa loob ng request, itatala ang cooldown ng account ngunit **hindi** lilipat sa
-  sibling account ng parehong provider.
-- **Inaalis ng cooldown at quota ang pin.** Habang naka-cooldown ang naka-pin na connection,
-  naubusan ng quota o na-block ng quota policy, ang mga susunod na request ay gagamit ng ibang
-  connection ng provider, gaya mismo ng unpinned traffic.
-- **Nagdudulot ng failure ang hindi kilala o disabled na id.** Ang id na wala sa active pool ng provider
-  (na-delete, na-deactivate, o kabilang sa ibang provider) ay walang ineligible na account, kaya
-  magfa-fail ang request sa halip na tahimik na i-route sa ibang lugar.
+- **Saan mahahanap ang id.** Buksan ang pahina ng provider sa dashboard (** Dashboard → Mga Provider → <provider>** ) at i-click ang `xxxxxxxx…` id chip sa isang connection row — kinokopya nito ang buong connection id.
+- **Aling mga kahilingan parangalan ito.** Mga kahilingan sa solong modelo (`provider/model`) sa `/v1/chat/completions`, `/v1/messages` at `/v1/responses`. Binabalewala ng mga combo ang header: sa halip ay mag-pin ng account sa bawat combo step sa pamamagitan ng sariling koneksyon ng hakbang.
+- **Ang pin ay mahigpit, hindi isang kagustuhan.** Eksklusibong ginagamit ang naka-pin na koneksyon. Ang isang pagkabigo sa loob ng kahilingan ay nagtatala ng cooldown ng account ngunit ginagawa nito** hindi** i-rotate sa isang kapatid na account ng parehong provider.
+- **Cooldown at quota ilabas ang pin.** Habang ang naka-pin na koneksyon ay lumalamig, naubos ang quota o na-block ng isang patakaran sa quota, ang mga kahilingan sa ibang pagkakataon ay bumabalik sa iba pang mga koneksyon ng provider, eksakto tulad ng hindi naka-pin na trapiko.
+- **Hindi alam o hindi pinagana ang mga id.** Ang isang id na wala sa aktibong pool ng provider (tinanggal, na-deactivate, o pagmamay-ari ng ibang provider) ay hindi nag-iiwan ng karapat-dapat na account, kaya nabigo ang kahilingan sa halip na tahimik na mag-ruta sa ibang lugar.
 
-Nagpapadala ang Claude Code ng mga custom header sa pamamagitan ng `ANTHROPIC_CUSTOM_HEADERS`. Ilagay ito sa `env` block
-ng `~/.claude/settings.json`, o sa project-level na `.claude/settings.json` para mag-pin ng ibang account bawat project:
+Nagpapadala Claude Code ng mga custom na header sa pamamagitan ng `ANTHROPIC_CUSTOM_HEADERS`. Ilagay ito sa `env` block ng `~/.claude/settings.json`, o sa `.claude/settings.json` sa antas ng proyekto para mag-pin ng ibang account sa bawat proyekto:
 
 ```jsonc
 {
@@ -132,12 +122,11 @@ ng `~/.claude/settings.json`, o sa project-level na `.claude/settings.json` para
 }
 ```
 
-Source: `src/sse/handlers/chat.ts` (pagbasa ng header), `src/sse/services/auth.ts` at
-`src/sse/services/sessionAffinityPin.ts` (pag-release ng pin at pag-check kung nawawala sa pool).
+Source: `src/sse/handlers/chat.ts` (header read), `src/sse/services/auth.ts` at `src/sse/services/sessionAffinityPin.ts` (pin release at ang missing-from-pool check).
 
-> **Mga header ng cost telemetry:** ang mga non-streaming success response ay naglalaman din ng `X-OmniRoute-*` cost-telemetry set — `X-OmniRoute-Response-Cost` (USD, fixed na 10 decimal; `0.0000000000` para sa libre/walang presyo), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, at `X-OmniRoute-Fallback-Attempts` (kapag > 0 lamang), pati `X-OmniRoute-Request-Id` at `X-OmniRoute-Version`. Ipinapadala ang mga ito ng chat completions, `/v1/responses`, `/v1/messages`, **at ng mga media endpoint** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations`, at `/v1/moderations` (palaging cost na `0`). Kinakalkula ang media cost ayon sa modality (bawat larawan, bawat segundo, bawat character, bawat search-unit) kapag available ang pricing; kung hindi, `0` (fail-open).
+> **Mga header ng telemetry ng gastos:** Ang mga sagot sa tagumpay na hindi nag-stream ay nagdadala din ng `X-OmniRoute-*` cost-telemetry set — `X-OmniRoute-Response-Cost` (USD, fixed 10 decimal; `0.0000000000` for free/unpriced), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, at `X-OmniRoute-Fallback-Attempts` (lamang kapag > 0), plus `X-OmniRoute-Request-Id` at `X-OmniRoute-Version`. Ang mga ito ay ibinubuga ng mga pagkumpleto ng chat, `/v1/responses`, `/v1/messages`,** at ang mga endpoint ng media** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations`, at `/v1/moderations` (palaging nagkakahalaga `0`). Kinakalkula ang gastos ng media sa bawat modality (bawat larawan, bawat segundo, bawat karakter, bawat unit ng paghahanap) kapag available ang pagpepresyo, kung hindi man ay `0` (fail-open).
 
-> **Semantics ng cost kapag cache hit:** kapag may semantic-cache HIT (`X-OmniRoute-Cache-Hit: true`), walang upstream call na ginagawa, kaya ang `X-OmniRoute-Response-Cost` ay `0.0000000000` (ang **incremental** na cost ng pag-serve sa hit). Hiwalay na iniuulat ang orihinal/would-have-been cost sa `X-OmniRoute-Cost-Saved`. Dapat pagsamahin ng mga consumer ng billing ang `X-OmniRoute-Response-Cost` (walang cost ang mga hit); maaaring i-aggregate ng cache analytics ang `X-OmniRoute-Cost-Saved`.
+> **Semantics ng gastos sa cache-hit:** sa isang semantic-cache HIT (`X-OmniRoute-Cache-Hit: true`) walang upstream na tawag na ginawa, kaya `X-OmniRoute-Response-Cost` ay `0.0000000000` (ang** incremental** gastos ng paghahatid ng hit). Ang original/would-have-been cost ay iniulat nang hiwalay sa `X-OmniRoute-Cost-Saved`. Ang mga mamimili sa pagsingil ay dapat magsama `X-OmniRoute-Response-Cost` (walang halaga ang mga hit); Ang cache analytics ay maaaring pagsama-samahin ang `X-OmniRoute-Cost-Saved`.
 
 ## Eksklusibong Pinamamahalaang Lease ng Session
 
@@ -356,6 +345,8 @@ Kasama sa mga available na provider ang OpenAI (GPT Image 2), xAI (Grok Image), 
 
 ibinabalik `n` ang mga `n` na larawan sa `data[]`. Ang mga provider na ang upstream API ay nagbabalik ng isang larawan sa bawat tawag (Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik, NVIDIA NIM, Cloudflare Workers AI) ay nakakakuha ng `n` na magkakahiwalay na upstream na tawag, hindi hihigit sa 4 sa paglipad. Ang isang nakapirming `seed` ay na-offset ng call index (`seed`, `seed + 1`, …), kaya ang mga imahe ay naiiba ngunit nananatiling reproducible. `n` ay nililimitahan sa 10. Ang kahilingan ay nabigo sa kabuuan kung ang anumang tawag ay nabigo. Ang listahan ng mga fan-out na format ay `SINGLE_IMAGE_FANOUT_FORMATS` sa `open-sse/handlers/imageGeneration/fanOut.ts`.
 
+Codex GPT Ang mga modelo ng imahe (`codex/gpt-image-*`) ay nagbabalik PNG lamang: ang upstream ay sumasagot `200` gamit ang mga PNG byte kahit na `jpeg` o `webp` ay hiniling. Ang isang kahilingan sa anumang iba pang `output_format` (`webp`, `jpeg`, ...) ay tinanggihan ng HTTP 400 sa halip na tahimik na hindi pinansin; alisin ito o ipadala `png`. `output_compression` ay hindi naipapasa.
+
 Muling ginagamit ZenMux ang umiiral nang API-key na koneksyon at tumatanggap ng `zenmux/` o `zm/` prefix:
 
 - `zenmux/openai/gpt-image-2` ay gumagamit ng ZenMux's OpenAI Images API. Kasama sa mga opsyon ang `size`, `quality`, `n`, `output_format`, `output_compression`, `background`, at `response_format`.
@@ -366,6 +357,8 @@ Sinusuportahan ng pagsasamang ito ang pagbuo ng text-to-image, hindi ang pag-edi
 
 Ang Microsoft 365 Copilot sign-in connection ay nagsisilbi `copilot-m365-web/m365-copilot-image` sa pamamagitan ng built-in na tool ng imahe ng Copilot: isang Copilot turn sa bawat larawan (`n` 1–4), `size` steering lang ang orientation, at mga larawang ibinalik inline (`b64_json`, o isang data URL para sa `response_format: "url"`). Tingnan ang [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation).
 
+Nagsisilbi ang Qoder PAT na koneksyon `qoder/imagegen` (`if/imagegen`) sa pamamagitan ng Qoder cloud agent, na may hanggang 3 reference na larawan na 5 MiB bawat isa. Ang prompt ng tumatawag ay ipinapasa sa ahente na iyon bilang tagubilin nito, at tumatakbo ang ahente gamit ang Qoder PAT ng operator. Ang sinumang may API key ay maaaring maabot ang modelong ito ay maaaring magmaneho ng isang ahente sa Qoder account ng operator (prompt injection). Ilantad lang ito sa mga pinagkakatiwalaang key: higpitan ang iba pang mga key gamit ang `allowedConnections` para hindi nila maabot ang koneksyon Qoder.
+
 ```bash
 # List all image models
 GET /v1/images/generations
@@ -373,7 +366,7 @@ GET /v1/images/generations
 
 ---
 
-## OCR ng Dokumento
+## Dokumento OCR
 
 ```bash
 POST /v1/ocr
@@ -389,17 +382,15 @@ Content-Type: application/json
 }
 ```
 
-Pinipili ng `model` ang OCR provider sa pamamagitan ng prefix na `provider/model`; ang model id na walang prefix (hal.
-`mistral-ocr-latest`) ay nire-resolve sa nakarehistrong provider nito, at ang hindi pagtukoy ng `model` ay nagde-default sa
-Mistral (`mistral-ocr-latest`). Mga nakarehistrong provider (`open-sse/config/ocrRegistry.ts`):
+Pinipili `model` ang provider OCR sa pamamagitan ng prefix `provider/model` ; ang isang hubad na modelong id (hal. `mistral-ocr-latest`) ay lumulutas sa nakarehistrong provider nito, at ang isang tinanggal `model` ay nagde-default sa Mistral (`mistral-ocr-latest`). Mga rehistradong provider (`open-sse/config/ocrRegistry.ts`):
 
-| Provider id                   | Model id             | `model` value                                              | Mga Tala                                                                                                                     |
-| ----------------------------- | -------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `mistral`                     | `mistral-ocr-latest` | `mistral/mistral-ocr-latest` (o bare `mistral-ocr-latest`) | Synchronous — direktang ibinabalik ang response mula sa iisang upstream call.                                                |
-| `azure-document-intelligence` | `prebuilt-read`      | `azure-document-intelligence/prebuilt-read`                | Asynchronous ang upstream (`analyze` + poll) — tingnan sa ibaba.                                                             |
-| `vertex-deepseek-ocr`         | `deepseek-ocr-maas`  | `vertex-deepseek-ocr/deepseek-ocr-maas`                    | Synchronous, sa pamamagitan ng `openapi/chat/completions` partner endpoint ng Vertex AI — tingnan sa ibaba para sa auth/URL. |
+| Provider id                   | Model id                                  | halaga `model`                                                 | Mga Tala                                                                                                                                                                                                                                   |
+| ----------------------------- | ----------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `mistral`                     | `mistral-ocr-latest`                      | `mistral/mistral-ocr-latest` (o hubad na `mistral-ocr-latest`) | Kasabay na — ang tugon ay direktang ibinalik mula sa iisang upstream na tawag.                                                                                                                                                             |
+| `azure-document-intelligence` | `prebuilt-read`                           | `azure-document-intelligence/prebuilt-read`                    | Asynchronous upstream (`analyze` + poll) — tingnan sa ibaba.                                                                                                                                                                               |
+| `vertex-deepseek-ocr`         | self-deployed (walang built-in na modelo) | `vertex-deepseek-ocr/<your-deployed-model-id>`                 | Synchronous, sa pamamagitan ng sarili mong Vertex AI Model Garden DeepSeek-OCR endpoint (`openapi/chat/completions` shape); Itinigil Google ang pinamamahalaang `deepseek-ocr-maas` noong 2026-10-21 (#20423), para bumalik ang id ng 400. |
 
-Lahat ng tatlong provider ay tumutugon gamit ang iisang body na hugis-Mistral:
+Lahat ng tatlong provider ay tumutugon sa parehong hugis-Mistral na katawan:
 
 ```json
 {
@@ -409,28 +400,13 @@ Lahat ng tatlong provider ay tumutugon gamit ang iisang body na hugis-Mistral:
 }
 ```
 
-### Poll flow ng Azure Document Intelligence
+### Daloy ng poll ng Azure Document Intelligence
 
-Asynchronous ang `analyze` API ng Azure Document Intelligence: ang paunang request ay nagbabalik ng
-header na `Operation-Location` sa halip na body, at kailangang i-poll ang resulta. Ang handler
-(`open-sse/handlers/ocr.ts`) ay nagpo-poll sa URL na iyon bawat segundo nang hanggang 30 pagtatangka, mabilis na nabibigo (hindi
-nagpapatuloy sa pag-poll) kapag non-`ok` ang response ng poll o `"failed"` ang status, at nagbabalik ng `504` kung
-tumatakbo pa rin ang operation matapos maubos ang budget ng mga pagtatangka. Ang huling Azure response ay
-nino-normalize sa parehong hugis na `pages`/`markdown` na ginagamit ng Mistral bago ibalik sa caller, kaya hindi
-kailangang gumawa ng espesyal na paghawak ang client code para sa provider.
+`analyze` API ng Azure Document Intelligence ay asynchronous: ang paunang kahilingan ay nagbabalik ng isang `Operation-Location` header sa halip na isang katawan, at ang resulta ay dapat na polled para sa. Ang handler (`open-sse/handlers/ocr.ts`) poll na URL bawat segundo para sa hanggang 30 na pagtatangka, mabilis na nabigo (hindi nagpatuloy sa pagboto) sa isang hindi `ok` na tugon sa poll o isang `"failed"` na status, at nagbabalik ng `504` kung tumatakbo pa rin ang operasyon pagkatapos maubos ang badyet sa pagsubok. Ang panghuling tugon ng Azure ay na-normalize sa parehong `pages`/`markdown` na hugis na ginamit ng Mistral bago ibalik sa tumatawag, kaya hindi kailangan ng client code na i-espesyal ang provider.
 
-### Auth at pag-resolve ng endpoint para sa Vertex AI DeepSeek OCR
+### Vertex AI DeepSeek OCR auth at resolution ng endpoint
 
-Muling ginagamit ng `vertex-deepseek-ocr` ang parehong authentication ng Vertex AI na sinusuportahan na ng OmniRoute para sa
-chat/image traffic (`open-sse/executors/vertex.ts`): ang API key ng koneksyon ay maaaring isang kredensyal na
-Service Account JSON (ipinagpapalit para sa panandaliang OAuth access token sa pamamagitan ng JWT-bearer
-flow) o isang dati nang na-mint na OAuth access token na ginagamit ayon sa pagkakakuha. Ang upstream endpoint URL ay
-generic na `openapi/chat/completions` partner endpoint ng Vertex, na binubuo mula sa project at region ng koneksyon —
-palaging mananaig ang tahasang `providerSpecificData.project`/`providerSpecificData.region`; kung hindi,
-kinukuha ang project mula sa `project_id` ng Service Account JSON at nagde-default ang region sa `us-central1`. Parehong
-resolution ay nagaganap sa `open-sse/handlers/ocr.ts`
-(`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`), at ginagamit ng
-`src/app/api/v1/ocr/route.ts` bago ipadala sa `handleOcr`.
+Muling ginagamit `vertex-deepseek-ocr` ang parehong Vertex AI authentication na sinusuportahan na ng OmniRoute para sa chat/image traffic (`open-sse/executors/vertex.ts`): ang API key ng koneksyon ay alinman sa isang Service Account JSON credential (pinalitan para sa isang panandaliang OAuth access token sa pamamagitan ng JWT-bearer flow) o isang na-minted OAuth access token na ginamit bilang-is. Ang upstream na endpoint URL ay ang generic `openapi/chat/completions` partner endpoint ng Vertex, na binuo mula sa proyekto ng koneksyon at rehiyong — isang tahasang `providerSpecificData.project`/`providerSpecificData.region` ang palaging nananalo; kung hindi, ang proyekto ay nagmula sa `project_id` ng Service Account na JSON at ang rehiyon ay nagde-default sa `us-central1`. Ang parehong mga resolusyon ay nangyayari sa `open-sse/handlers/ocr.ts` (`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`), na ginagamit ng `src/app/api/v1/ocr/route.ts` bago ipadala sa `handleOcr`.
 
 ---
 
@@ -681,94 +657,102 @@ Mga upstream contract: [mga sound effect](https://elevenlabs.io/docs/api-referen
 
 ## Mga Endpoint ng Compatibility
 
-| Paraan | Path                                      | Format                                   |
-| ------ | ----------------------------------------- | ---------------------------------------- |
-| POST   | `/v1/chat/completions`                    | OpenAI                                   |
-| POST   | `/v1/messages`                            | Anthropic                                |
-| POST   | `/v1/responses`                           | Mga Response ng OpenAI                   |
-| POST   | `/v1/embeddings`                          | OpenAI                                   |
-| POST   | `/v1/images/generations`                  | Mga Larawan ng OpenAI                    |
-| POST   | `/v1/images/edits`                        | Mga Larawan ng OpenAI (edit/inpaint)     |
-| POST   | `/v1/videos/generations`                  | Pagbuo ng video na istilong OpenAI       |
-| POST   | `/v1/music/generations`                   | Pagbuo ng musika na istilong OpenAI      |
-| POST   | `/v1/audio/transcriptions`                | Audio ng OpenAI (STT)                    |
-| POST   | `/v1/audio/speech`                        | TTS ng OpenAI (nagbabalik ng audio body) |
-| POST   | `/v1/rerank`                              | Rerank na istilong Cohere/Voyage         |
-| POST   | `/v1/classify`                            | Jina classify (`api.jina.ai`)            |
-| POST   | `/v1/segment`                             | Jina segmenter (`segment.jina.ai`)       |
-| POST   | `/v1/moderations`                         | Mga Moderation ng OpenAI                 |
-| GET    | `/v1/models`                              | OpenAI                                   |
-| POST   | `/v1/models/query`                        | Piniling listahan ng model na na-filter  |
-| POST   | `/v1/messages/count_tokens`               | Anthropic                                |
-| GET    | `/v1beta/models`                          | Gemini                                   |
-| POST   | `/v1beta/models/{...path}`                | Gemini generateContent                   |
-| POST   | `/v1/api/chat`                            | Ollama                                   |
-| GET    | `/api/v1/vscode/{token}/`                 | Alias ng catalog ng OpenAI               |
-| GET    | `/api/v1/vscode/{token}/models`           | Alias ng mga model ng OpenAI             |
-| POST   | `/api/v1/vscode/{token}/chat/completions` | Alias ng OpenAI na may token             |
-| POST   | `/api/v1/vscode/{token}/responses`        | Alias ng OpenAI Responses na may token   |
-| POST   | `/api/v1/vscode/{token}/api/chat`         | Alias ng Ollama na may token             |
-| GET    | `/api/v1/vscode/{token}/api/tags`         | Alias ng mga tag ng Ollama na may token  |
+| Pamamaraan | Daan                                      | Format                                  |
+| ---------- | ----------------------------------------- | --------------------------------------- |
+| POST       | `/v1/chat/completions`                    | OpenAI                                  |
+| POST       | `/v1/messages`                            | Anthropic                               |
+| POST       | `/v1/responses`                           | OpenAI Mga Tugon                        |
+| POST       | `/v1/embeddings`                          | OpenAI                                  |
+| POST       | `/v1/images/generations`                  | OpenAI Mga imahe                        |
+| POST       | `/v1/images/edits`                        | OpenAI Mga Larawan (edit/inpaint)       |
+| POST       | `/v1/videos/generations`                  | OpenAI-style na pagbuo ng video         |
+| POST       | `/v1/music/generations`                   | OpenAI-style na henerasyon ng musika    |
+| POST       | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                      |
+| POST       | `/v1/audio/speech`                        | OpenAI TTS (ibinabalik ang audio body)  |
+| POST       | `/v1/rerank`                              | Cohere/Voyage-style rerank              |
+| POST       | `/v1/classify`                            | Jina classify (`api.jina.ai`)           |
+| POST       | `/v1/segment`                             | Jina segmenter (`segment.jina.ai`)      |
+| POST       | `/v1/moderations`                         | OpenAI Mga Moderation                   |
+| POST       | `/v1/systemone`                           | Nag-type ng mga desisyon ang System One |
+| POST       | `/v1/decisions`                           | OpenAI Desisyon (katutubo)              |
+| GET        | `/v1/systemone/models`                    | Katalogo ng modelo ng desisyon          |
+| GET        | `/v1/models`                              | OpenAI                                  |
+| POST       | `/v1/models/query`                        | Naka-filter na shortlist ng modelo      |
+| POST       | `/v1/messages/count_tokens`               | Anthropic                               |
+| GET        | `/v1beta/models`                          | Gemini                                  |
+| POST       | `/v1beta/models/{...path}`                | Gemini generateContent                  |
+| POST       | `/v1/api/chat`                            | Ollama                                  |
+| GET        | `/api/v1/vscode/{token}/`                 | OpenAI catalog alias                    |
+| GET        | `/api/v1/vscode/{token}/models`           | OpenAI models alias                     |
+| POST       | `/api/v1/vscode/{token}/chat/completions` | OpenAI tokenized alias                  |
+| POST       | `/api/v1/vscode/{token}/responses`        | OpenAI Responses tokenized alias        |
+| POST       | `/api/v1/vscode/{token}/api/chat`         | Ollama tokenized alias                  |
+| GET        | `/api/v1/vscode/{token}/api/tags`         | Ollama tags tokenized alias             |
 
-Pare-pareho ang hugis ng lahat ng POST route: `Bearer your-api-key` + JSON body na na-validate ng Zod (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema`, at iba pa; tingnan ang `src/shared/validation/schemas.ts`). Ibinabalik ang 4xx kapag nabigo ang schema.
+Ang lahat ng mga ruta POST ay sumusunod sa parehong hugis: `Bearer your-api-key` + Zod-validated JSON body (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema`, atbp., tingnan `src/shared/validation/schemas.ts`). Ibinalik ang 4xx sa pagkabigo ng schema.
 
-Para sa mga client na hindi makapagdagdag ng `Authorization: Bearer ...`, tumatanggap din ang OmniRoute ng mga API key sa URL sa pamamagitan ng query-string compatibility (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) o ng nakalaang mga endpoint na `/api/v1/vscode/{token}/...` na nakadokumento sa ibaba.
+Para sa mga kliyenteng hindi makakabit ng `Authorization: Bearer ...`, tumatanggap din ang OmniRoute ng mga API key sa URL sa pamamagitan ng compatibility ng query-string (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) o ang mga nakalaang `/api/v1/vscode/{token}/...` endpoint na nakadokumento sa ibaba.
 
 ```bash
-# Rerank (provider mula sa cloud registry, o isang node ng provider na compatible sa OpenAI bilang "<prefix>/<model>")
+# Rerank (cloud registry provider, or an OpenAI-compatible provider node as "<prefix>/<model>")
 POST /v1/rerank      { "model": "jina-ai/jina-reranker-v3.5", "query": "...", "documents": ["..."] }
 
-# Jina classify (mga kredensyal ng Foundation API)
+# Jina classify (Foundation API credentials)
 POST /v1/classify    { "model": "jina-embeddings-v5-text-small", "input": ["..."], "labels": ["a", "b"] }
 
 # Jina segmenter
 POST /v1/segment     { "content": "...", "return_chunks": true }
 
-# Jina search (s.jina.ai; mga alias ng provider: jina-search, jina-ai, jina)
+# Jina search (s.jina.ai; provider aliases: jina-search, jina-ai, jina)
 POST /v1/search      { "query": "...", "provider": "jina-search" }
 
-# Mga moderation
+# Moderations
 POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 
-# TTS — nagbabalik ng audio/mpeg (o ang hinihinging format) na body
+# TTS — returns audio/mpeg (or requested format) body
 POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
 
-# Nangangailangan ang Soniox TTS ng wika at boses: ang `language` ay default na "en"; ang nawawalang
-# boses o pangalan ng stock voice ng OpenAI (alloy, nova, …) ay nagiging "Adrian"
+# Soniox TTS requires a language and a voice: `language` defaults to "en"; a missing
+# voice or an OpenAI stock voice name (alloy, nova, …) becomes "Adrian"
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
-# Pag-edit ng larawan (multipart)
+# Image edit (multipart)
 POST /v1/images/edits  -F image=@input.png -F prompt="..." -F mask=@mask.png
 
-# Pagbuo ng video / musika (provider-prefixed na model id)
+# Video / music generation (provider-prefixed model id)
 POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **Mga node ng provider para sa rerank:** Ang `POST /v1/rerank` ay nagre-route din sa mga node ng provider na compatible sa OpenAI
-> (oMLX, vLLM, Infinity, TEI sa likod ng gateway, …) na tinutukoy bilang `<node-prefix>/<model>`. Palaging
-> kwalipikado ang mga loopback node (`localhost`, `127.0.0.1`, `172.16.0.0/12`), gayundin ang mga hostname na
-> inilista ng operator sa `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (hal., pangalan ng serbisyo sa Docker/Compose gaya ng
-> `http://reranker:8080/v1`; direktang tinatawagan ang mga ito, hindi kailanman sa pamamagitan ng `HTTP(S)_PROXY` o ng
-> naka-pin na proxy ng isang koneksyon). Ang mga node sa iba pang host — isang LAN box o Tailscale peer — ay
-> kwalipikado lamang kapag pinagana ng operator ang feature flag na `RERANK_REMOTE_PROVIDER_NODES` **at** pumapasa ang base URL ng node sa outbound URL policy ng provider (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`).
-> Tinatawagan ng memory engine ang rutang ito sa pamamagitan ng loopback sa hakbang na rerank, kaya ang parehong patakaran ang
-> namamahala sa `rerankProviderModel` sa mga setting ng Memory.
+> **I-rerank ang mga node ng provider:** `POST /v1/rerank` ay nagruruta din sa mga node ng provider na katugma sa OpenAI (oMLX, vLLM, Infinity, TEI sa likod ng isang gateway, …) na tinutugunan bilang `<node-prefix>/<model>`. Ang mga loopback node (`localhost`, `127.0.0.1`, `172.16.0.0/12`) ay palaging kwalipikado, at gayundin ang mga hostname na inilista ng operator sa `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (hal. isang Docker/Compose service name gaya ng `http://reranker:8080/v1`; ang mga ito ay direktang tinatawag, hindi kailanman sa pamamagitan ng `HTTP(S)_PROXY` o naka-pin na proxy ng koneksyon). Ang mga node sa anumang iba pang host — a LAN box o Tailscale peer — ay karapat-dapat lamang kapag pinagana ng operator ang `RERANK_REMOTE_PROVIDER_NODES` feature flag** at** ang base URL ng node ay pumasa sa patakaran ng provider outbound URL (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`). Tinatawag ng rerank step ng memory engine ang rutang ito sa loopback, kaya ang parehong panuntunan ay namamahala `rerankProviderModel` sa mga setting ng Memory.
 >
-> **Mga anyo ng lokal na server:** Tinatawagan ang node sa `<base>/v1/rerank` at, kapag 404, sa `<base>/rerank`
-> (Infinity, TEI). Parehong spelling ng Cohere/OpenAI (`documents`,
-> `return_documents`) at spelling ng TEI (`texts`, `return_text`) ang dala ng upstream body, at ang tugon mula sa upstream ay
-> ginagawang pare-pareho sa Cohere envelope: ang bare na `[{index, score, text}]` ng TEI, `{results: [{index, score}]}`
-> mula sa mga thin gateway, at ang Voyage-style na `{data: [...]}` ay ibinabalik sa client bilang
-> `{results: [{index, relevance_score, document?}]}`, inayos ayon sa score at nilimitahan sa `top_n`.
+> **Mga hugis ng lokal na server:** ang node ay tinatawag sa `<base>/v1/rerank` at, sa 404, sa `<base>/rerank` (Infinity, TEI). Dala ng upstream body ang Cohere/OpenAI spelling (`documents`, `return_documents`) at ang TEI spelling (`texts`, `return_text`), at ang upstream na tugon ay na-normalize sa Cohere envelope: TEI's bare `[{index, score, text}]`, `{results: [{index, score}]}` mula sa manipis na mga gateway, at Voyage-style `{data: [...]}` lahat ay bumalik sa client bilang `{results: [{index, relevance_score, document?}]}` at `top_n`
 
-> **Pagtuklas ng mga node ng provider:** Lumilitaw ang mga modelo sa isang provider node na compatible sa OpenAI sa `GET /v1/models`
-> sa ilalim ng prefix ng node. Ang mga row na walang metadata ng endpoint (karaniwan sa mga lokal na listing ng `/v1/models`)
-> ay nagmamana ng `apiType` ng node, kaya ang mga modelo ng node na `embeddings` ay nagiging `type: "embedding"` at ang
-> mga modelo ng node na `rerank` ay nagiging `type: "rerank"` sa halip na maging chat bilang default; mananaig pa rin ang isang tahasang
-> `supportedEndpoints` sa isang naka-sync o manu-manong idinagdag na row.
+> **Pagtuklas ng provider-node:** ang mga modelo sa isang OpenAI-compatible na provider node ay lilitaw sa `GET /v1/models` sa ilalim ng node prefix. Ang mga hilera na walang metadata ng endpoint (karaniwang para sa mga lokal na listahan `/v1/models` ) ay nagmamana ng `apiType` ng node, kaya ang mga modelo ng isang `embeddings` node ay `type: "embedding"` at ang mga modelo ng isang `rerank` node ay `type: "rerank"` sa halip na mag-default sa chat; inuuna pa rin ang tahasang `supportedEndpoints` sa isang naka-sync o manu-manong idinagdag na row.
 
-### Mga Dedicated na Ruta ng Provider
+### Mga Na-type na Desisyon
+
+Sinasagot ng mga modelo ng desisyon ang mga tanong na nai-type na may mga naka-calibrate na probabilidad sa halip na bumuo ng teksto. Ang mga ito ay hindi kailanman mga modelo ng chat, at ang dalawang wire format ay hindi kailanman isinasalin sa isa't isa:
+
+- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, OpenRouter decisions, Cloudflare Workers AI, local Ollama).
+- `POST /v1/decisions` — native OpenAI Mga Desisyon `{ model, input, questions: [...] }`, na inihahatid ng isang `openai` na koneksyon. Ang modelo ay `openai/gpt-6-luna` (ang hubad `gpt-6-luna` ay gumagana din). Ang mga sagot ay bumalik sa pagkakasunud-sunod ng tanong, hindi ginalaw.
+- `GET /v1/systemone/models` — isang catalog ng parehong uri; pinangalanan ng bawat hilera `api_format` nito (`systemone` o `decisions`). `limit` / `after` page ang huling listahan. Ang `X-OmniRoute-Catalog-Status` header ay nagbabasa ng `complete`, `partial` o `unavailable` (503).
+
+```bash
+POST /v1/decisions {
+  "model": "openai/gpt-6-luna",
+  "input": "My order arrived broken, I want my money back",
+  "questions": [
+    { "type": "predicate", "name": "refund", "instructions": "Does the user ask for a refund?" },
+    { "type": "choice", "name": "team", "instructions": "Which team handles it?",
+      "choices": [{ "value": "billing" }, { "value": "shipping" }] }
+  ]
+}
+```
+
+Sa `/v1/decisions` ang allowlist ng modelo ng API key, ang kategorya ng `decisions` endpoint, badyet at saklaw ng koneksyon ay sinusuri bago basahin ang anumang kredensyal. Ang kredensyal ay ang nakaimbak na `openai` na koneksyon sa loob ng saklaw ng key (hindi kailanman isang environment key); ang isang connection base URL ay pinarangalan lamang kapag ito ay isang `http(s)` URL na walang mga kredensyal, query o fragment na hindi tumuturo sa OmniRoute na ito. Aalis ang tawag sa parehong binabantayang transportasyon gaya ng `decision` auto-router ( [AUTO-COMBO](../routing/AUTO-COMBO.md) ): provider outbound guard, walang rettry, walang redirect, 5 s timeout at 64 KB answer cap (mas malaking sagot ay 502). Ang mga katawan ng kahilingan ay limitado sa 4 MiB. Nagpapadala ang bawat tawag ng bagong `Idempotency-Key`. Dala ng mga error ang upstream status lamang, hindi ang katawan nito, ang URL, ang key o ang prompt.
+
+### Nakalaang Mga Ruta ng Provider
 
 ```bash
 POST /v1/providers/{provider}/chat/completions
@@ -776,7 +760,7 @@ POST /v1/providers/{provider}/embeddings
 POST /v1/providers/{provider}/images/generations
 ```
 
-Awtomatikong idinadagdag ang prefix ng provider kapag wala ito. Nagbabalik ng `400` ang mga modelong hindi tugma.
+Ang prefix ng provider ay awtomatikong idinaragdag kung nawawala. Ang mga hindi tugmang modelo ay nagbabalik `400`.
 
 ---
 
@@ -1312,9 +1296,9 @@ Para sa mga modelong synced/imported, tinatanggap ng `PUT /api/provider-models` 
 
 Sa isang katugmang node ng provider, iniimbak ng mga write path (`POST`, `PUT`, `PATCH`, `DELETE` at `/api/provider-models/validate-and-add`) ang modelong id bilang hubad na upstream id: ang isang id na na-paste mula sa isang prefix na listahan ay may anumang nangungunang stack ng sariling prefix ng node na na-collapse, at ang mga tugon ay nag-echo sa nakaimbak na id. Ang mga naka-slash na id ng Canonical providers (hal. `nvidia/nemotron-…`) ay iniimbak ng verbatim. `/v1/models` ay hindi kailanman naglalabas ng nakasalansan na `<prefix>/<prefix>/<model>` id.
 
-Ang mga node ng Custom na Pagkumpleto ng Chat ay iniangkop ang mga tahasang pag-opt-out sa pangangatwiran sa upstream na backend. Awtomatikong pinipili ng matagumpay na pagsubok sa koneksyon ang mga kontrol sa chat-template para sa bawat eksaktong modelong ID na ang `/models` entry ay nagpapatunay ng kinikilalang halaga `owned_by` : `vllm`, `sglang`, o `llamacpp`. Maaaring mapanatili ng mga transparent na wrapper na tugma sa OpenAI ang orihinal na entry ng modelo sa loob ng isang nested `openai` object; ang pagtuklas ay sumusunod hanggang sa tatlong ganoong sobre. Ang mga modelong may nawawala, hindi alam, o sumasalungat na pagmamay-ari ay nagpapanatili ng ordinaryong OpenAI na gawi. Muling ginagamit ng Detection ang kasalukuyang kahilingan sa catalog, hindi bumubuo ng mga token sa pagkumpleto, at hindi wasto kapag nagbago ang endpoint ng koneksyon.
+Ang mga node ng Custom na Pagkumpleto ng Chat ay iniangkop ang mga tahasang pag-opt-out sa pangangatwiran sa upstream na backend. Awtomatikong pinipili ng matagumpay na pagsubok sa koneksyon ang mga kontrol ng chat-template para sa bawat eksaktong modelong ID na ang `/models` entry ay nagpapatunay ng kinikilalang halaga `owned_by` : `vllm`, `sglang`, o `llamacpp`. Maaaring mapanatili ng mga transparent na wrapper na tugma sa OpenAI ang orihinal na entry ng modelo sa loob ng isang nested `openai` object; ang pagtuklas ay sumusunod hanggang sa tatlong ganoong sobre. Ang mga modelong may nawawala, hindi alam, o sumasalungat na pagmamay-ari ay nagpapanatili ng ordinaryong OpenAI na gawi. Ginagamit muli ng Detection ang kasalukuyang kahilingan sa catalog, hindi bumubuo ng mga token sa pagkumpleto, at hindi wasto kapag nagbago ang endpoint ng koneksyon.
 
-Upang i-pin ang gawi para sa isang backend na hindi naglalantad sa metadata na iyon, gamitin ang kasalukuyang bahagyang update ng provider API:
+Upang i-pin ang gawi para sa isang backend na hindi naglalantad sa metadata na iyon, gamitin ang kasalukuyang bahagyang pag-update ng provider API:
 
 ```json
 {
@@ -1324,9 +1308,9 @@ Upang i-pin ang gawi para sa isang backend na hindi naglalantad sa metadata na i
 }
 ```
 
-Ipadala ang katawan na iyon gamit ang `PUT /api/providers/<connection-id>`. Sa koneksyon na iyon, ang isang tahasang pagsisikap sa pangangatwiran ng `none` ay ipinapadala bilang `chat_template_kwargs.thinking=false` at `chat_template_kwargs.enable_thinking=false`. Ang mga tahasang halaga ng native na template ay nananatiling may awtoridad maliban kung ang isang server-side na panuntunan sa pangangatwiran ay pumipilit ng pagsisikap. Nalalapat lang ang setting kapag ang isang custom na koneksyon na katugma sa OpenAI ay nagpapadala ng katawan ng Mga Pagkumpleto ng Chat; Pinapanatili ng mga kahilingan sa pagtugon at ordinaryong provider ang hugis ng kanilang katutubong kahilingan. Itakda `reasoningControl` sa `openai` upang pilitin ang ordinaryong OpenAI `reasoning_effort` passthrough, o alisin ang it/set sa `null` upang gumamit ng awtomatikong pag-detect.
+Ipadala ang katawan na iyon gamit ang `PUT /api/providers/<connection-id>`. Sa koneksyon na iyon, ang isang tahasang pagsisikap sa pangangatwiran ng `none` ay ipinadala bilang `chat_template_kwargs.thinking=false` at `chat_template_kwargs.enable_thinking=false`. Ang mga tahasang halaga ng native na template ay nananatiling may awtoridad maliban kung ang isang server-side na panuntunan sa pangangatwiran ay pumipilit ng pagsisikap. Nalalapat lang ang setting kapag ang isang custom na koneksyon na katugma sa OpenAI ay nagpapadala ng katawan ng Mga Pagkumpleto ng Chat; Ang mga kahilingan sa pagtugon at mga ordinaryong provider ay nagpapanatili ng hugis ng kanilang katutubong kahilingan. Itakda `reasoningControl` sa `openai` upang pilitin ang ordinaryong OpenAI `reasoning_effort` passthrough, o alisin ang it/set sa `null` upang gumamit ng awtomatikong pag-detect.
 
-Claude Code auto-mode classifier ay humihiling ng default na katutubong pag-iisip na i-disable kapag wala silang mga tahasang kontrol sa pangangatwiran. Ginagamit ng detection ang system marker ng classifier sa mga kahilingan sa format ng Claude, hindi sa mga pangalan ng modelo o mga limitasyon sa pagkumpleto. Ang mga tahasang kontrol sa katawan, suportadong effort/thinking header, mga panuntunan sa pagruruta, at nalutas na pagsusumikap sa modelo ay nagpapanatili sa kanilang kasalukuyang priyoridad. Ang parehong mga yugto ng classifier ay nagpapanatili ng kanilang mga senyas, mga limitasyon sa pagkumpleto, mga pagkakasunud-sunod ng paghinto, at mga tunay na hatol ng pahintulot sa upstream; ang ikalawang yugto ay maaari pa ring gumawa ng hinihiling nitong nakikitang pangangatwiran bilang ordinaryong teksto.
+Claude Code auto-mode classifier ay humihiling ng default na katutubong pag-iisip na i-disable kapag wala silang mga tahasang kontrol sa pangangatwiran. Ginagamit ng detection ang system marker ng classifier sa mga kahilingan sa format ng Claude, hindi sa mga pangalan ng modelo o mga limitasyon sa pagkumpleto. Ang mga tahasang kontrol sa katawan, suportadong effort/thinking header, mga panuntunan sa pagruruta, at nalutas na pagsusumikap sa modelo ay nagpapanatili ng kanilang kasalukuyang priyoridad. Ang parehong mga yugto ng classifier ay nagpapanatili ng kanilang mga senyas, mga limitasyon sa pagkumpleto, mga pagkakasunud-sunod ng paghinto, at mga tunay na hatol ng pahintulot sa upstream; ang ikalawang yugto ay maaari pa ring gumawa ng hinihiling nitong nakikitang pangangatwiran bilang ordinaryong teksto.
 
 ### OAuth dumadaloy
 
@@ -1357,7 +1341,7 @@ Claude Code auto-mode classifier ay humihiling ng default na katutubong pag-iisi
 | `synced:<provider>/<model>`                  | models.dev synced capability row                                                 |
 | `registry:<provider>/<model>`                | Entry sa pagpapatala ng provider                                                 |
 | `spec:<model>`                               | Static modelo spec                                                               |
-| prefix `effort-base:`                        | Row na hiniram mula sa base na modelo ng isang effort-suffixed na variant        |
+| prefix `effort-base:`                        | Row na hiniram mula sa batayang modelo ng isang variant na may suffix na effort  |
 | `none`                                       | Walang pinagmulan ang nagpahayag ng limitasyon (ang halaga ay `null`)            |
 
 Pagpapatupad: `getResolvedModelCapabilitiesWithLimitSources()` sa `src/lib/modelCapabilities.ts` at ang mga precedence chain sa `src/lib/modelCapabilityLimits.ts`.
@@ -1378,37 +1362,37 @@ Pagpapatupad: `getResolvedModelCapabilitiesWithLimitSources()` sa `src/lib/model
 
 Ina-update `PATCH /api/keys/{id}` ang mga pahintulot ng umiiral nang key. Tulad ng bawat ruta `/api/keys*` kailangan nito ng pahintulot sa pamamahala (tingnan [ang Management Authentication](../guides/MANAGEMENT-AUTH.md) ), hindi isang inference key. Ipadala lamang ang mga field na gusto mong baguhin; ang isang kahilingan na wala sa kanila ay tinanggihan ng `No valid fields to update`. Ang mga tinanggap na field ay tinukoy ng `updateKeyPermissionsSchema` sa `src/shared/validation/schemas/keys.ts`.
 
-| Patlang                                     | Uri                                                                    | Mga Tala                                                                                                                                                                                                                                                                                                      |
-| ------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`                                      | string, 1-200 character                                                |                                                                                                                                                                                                                                                                                                               |
-| `isActive`                                  | boolean                                                                |                                                                                                                                                                                                                                                                                                               |
-| `isBanned`                                  | boolean                                                                |                                                                                                                                                                                                                                                                                                               |
-| `expiresAt`                                 | ISO 8601 datetime o `null`                                             | nililinis `null` ang pag-expire                                                                                                                                                                                                                                                                               |
-| `modelAccessMode`                           | `all` \| `restricted`                                                  | Dapat walang laman `allowedModels` kapag `all` ang mode                                                                                                                                                                                                                                                       |
-| `allowedModels`, `blockedModels`            | hanay ng mga string, hanggang 1000                                     |                                                                                                                                                                                                                                                                                                               |
-| `allowedCombos`                             | hanay ng mga string, hanggang 500                                      | Maaaring tumawag ang mga gate na nagsasama ng susi; Ang mga direktang modelo ay pinamamahalaan ng `modelAccessMode` / `allowedModels`                                                                                                                                                                         |
-| `connectionAccessMode`                      | `all` \| `restricted`                                                  | `allowedConnections` ay dapat na walang laman kapag `restricted` at walang laman kapag `all`                                                                                                                                                                                                                  |
-| `allowedConnections`                        | hanay ng UUIDs, hanggang 100                                           |                                                                                                                                                                                                                                                                                                               |
-| `allowAutoCombos`                           | boolean                                                                | tinatanggihan `false` ang mga kahilingan para sa mga modelong `auto/*` na may ganitong key; pinapayagan ang mga key na hindi kailanman nagtakda nito                                                                                                                                                          |
-| `catalogScope`                              | `all` \| `combos` \| `models`                                          | Ano ang inilista ng `GET /v1/models` para sa key na ito (mga combos lang, mga modelo lang, o pareho); hindi nito binabago kung ano ang maaaring tawagin ng susi                                                                                                                                               |
-| `forcedModel`                               | string hanggang 300 char, o `null`                                     | Iruta ang mga kahilingan sa chat sa model/combo na ito, sa `X-Route-Model` at `body.model`; nalalapat pa rin ang mga limitasyon ng susi                                                                                                                                                                       |
-| `noLog`, `autoResolve`                      | boolean                                                                |                                                                                                                                                                                                                                                                                                               |
-| `throttleDelayMs`                           | integer, 0-300000                                                      |                                                                                                                                                                                                                                                                                                               |
-| `maxSessions`                               | integer, 0-10000                                                       |                                                                                                                                                                                                                                                                                                               |
-| `rateLimits`                                | array ng `{ limit, window }` (positive integers, hanggang 50) o `null` | nililimas `null` ang mga limitasyon                                                                                                                                                                                                                                                                           |
-| `accessSchedule`                            | bagay sa iskedyul o `null`                                             | nililinis `null` ang iskedyul                                                                                                                                                                                                                                                                                 |
-| `scopes`                                    | hanay ng mga string, hanggang 32                                       |                                                                                                                                                                                                                                                                                                               |
-| `allowedEndpoints`                          | hanay ng mga string, hanggang 20                                       |                                                                                                                                                                                                                                                                                                               |
-| `streamDefaultMode`                         | `legacy` \| `json`                                                     |                                                                                                                                                                                                                                                                                                               |
-| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                   | Tingnan ang [Per-key cache bypass](#per-key-cache-bypass)                                                                                                                                                                                                                                                     |
-| `compressionEnabled`                        | boolean                                                                |                                                                                                                                                                                                                                                                                                               |
-| `codexServiceMode`                          | isa sa mga mode ng serbisyo Codex                                      |                                                                                                                                                                                                                                                                                                               |
-| `disableNonPublicModels`                    | boolean                                                                |                                                                                                                                                                                                                                                                                                               |
-| `allowUsageCommand`                         | boolean                                                                |                                                                                                                                                                                                                                                                                                               |
-| `usageLimitEnabled`                         | boolean                                                                |                                                                                                                                                                                                                                                                                                               |
-| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | numero >= 0 o `null`                                                   |                                                                                                                                                                                                                                                                                                               |
-| `fiveHourUsageLimitUsd`                     | numero >= 0 o `null`                                                   | Rolling 5-hour USD budget, na ipinapatupad tulad ng pang-araw-araw at lingguhang limitasyon (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). `retry-after` ay kapag ang pinakamatandang paggastos sa window ay lumampas, na maaaring mag-iwan ng key na lampas sa limitasyon nito na naka-block pa rin. |
-| `chaosModeEnabled`                          | boolean                                                                |                                                                                                                                                                                                                                                                                                               |
+| Patlang                                     | Uri                                                                    | Mga Tala                                                                                                                                                                                                                                                                                      |
+| ------------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                      | string, 1-200 character                                                |                                                                                                                                                                                                                                                                                               |
+| `isActive`                                  | boolean                                                                |                                                                                                                                                                                                                                                                                               |
+| `isBanned`                                  | boolean                                                                |                                                                                                                                                                                                                                                                                               |
+| `expiresAt`                                 | ISO 8601 datetime o `null`                                             | nililinis `null` ang pag-expire                                                                                                                                                                                                                                                               |
+| `modelAccessMode`                           | `all` \| `restricted`                                                  | Dapat walang laman `allowedModels` kapag `all` ang mode                                                                                                                                                                                                                                       |
+| `allowedModels`, `blockedModels`            | hanay ng mga string, hanggang 1000                                     |                                                                                                                                                                                                                                                                                               |
+| `allowedCombos`                             | hanay ng mga string, hanggang 500                                      | Maaaring tumawag ang mga gate na nagsasama ng susi; Ang mga direktang modelo ay pinamamahalaan ng `modelAccessMode` / `allowedModels`                                                                                                                                                         |
+| `connectionAccessMode`                      | `all` \| `restricted`                                                  | `allowedConnections` ay dapat na walang laman kapag `restricted` at walang laman kapag `all`                                                                                                                                                                                                  |
+| `allowedConnections`                        | hanay ng UUIDs, hanggang 100                                           |                                                                                                                                                                                                                                                                                               |
+| `allowAutoCombos`                           | boolean                                                                | tinatanggihan `false` ang mga kahilingan para sa mga modelong `auto/*` na may ganitong key; pinapayagan ang mga key na hindi kailanman nagtakda nito                                                                                                                                          |
+| `catalogScope`                              | `all` \| `combos` \| `models`                                          | Ano ang inilista ng `GET /v1/models` para sa key na ito (mga combos lang, mga modelo lang, o pareho); hindi nito binabago kung ano ang maaaring tawagin ng susi                                                                                                                               |
+| `forcedModel`                               | string hanggang 300 char, o `null`                                     | Iruta ang mga kahilingan sa chat sa model/combo na ito, sa `X-Route-Model` at `body.model`; nalalapat pa rin ang mga limitasyon ng susi                                                                                                                                                       |
+| `noLog`, `autoResolve`                      | boolean                                                                |                                                                                                                                                                                                                                                                                               |
+| `throttleDelayMs`                           | integer, 0-300000                                                      |                                                                                                                                                                                                                                                                                               |
+| `maxSessions`                               | integer, 0-10000                                                       |                                                                                                                                                                                                                                                                                               |
+| `rateLimits`                                | array ng `{ limit, window }` (positive integers, hanggang 50) o `null` | nililimas `null` ang mga limitasyon                                                                                                                                                                                                                                                           |
+| `accessSchedule`                            | bagay sa iskedyul o `null`                                             | nililinis `null` ang iskedyul                                                                                                                                                                                                                                                                 |
+| `scopes`                                    | hanay ng mga string, hanggang 32                                       |                                                                                                                                                                                                                                                                                               |
+| `allowedEndpoints`                          | hanay ng mga string, hanggang 20                                       |                                                                                                                                                                                                                                                                                               |
+| `streamDefaultMode`                         | `legacy` \| `json`                                                     |                                                                                                                                                                                                                                                                                               |
+| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                   | Tingnan ang [Per-key cache bypass](#per-key-cache-bypass)                                                                                                                                                                                                                                     |
+| `compressionEnabled`                        | boolean                                                                |                                                                                                                                                                                                                                                                                               |
+| `codexServiceMode`                          | isa sa mga mode ng serbisyo Codex                                      |                                                                                                                                                                                                                                                                                               |
+| `disableNonPublicModels`                    | boolean                                                                |                                                                                                                                                                                                                                                                                               |
+| `allowUsageCommand`                         | boolean                                                                |                                                                                                                                                                                                                                                                                               |
+| `usageLimitEnabled`                         | boolean                                                                |                                                                                                                                                                                                                                                                                               |
+| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | numero >= 0 o `null`                                                   |                                                                                                                                                                                                                                                                                               |
+| `fiveHourUsageLimitUsd`                     | numero >= 0 o `null`                                                   | Rolling 5-hour USD budget, na ipinapatupad tulad ng pang-araw-araw at lingguhang limitasyon (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). `retry-after` ay kapag lumampas ang pinakamatandang paggastos sa window, na maaaring mag-iwan ng susi na lampas pa rin sa limitasyon nito. |
+| `chaosModeEnabled`                          | boolean                                                                |                                                                                                                                                                                                                                                                                               |
 
 ```bash
 curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
@@ -1444,7 +1428,7 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 | `/api/context/rtk/raw-output/[id]`     | GET            | Basahin ang nananatiling na-redact na raw na output sa pamamagitan ng pointer id              |
 | `/api/context/combos`                  | GET/POST       | Compression combo list/create                                                                 |
 | `/api/context/combos/[id]`             | GET/PUT/DELETE | Compression combo detail/update/delete                                                        |
-| `/api/context/combos/[id]/assignments` | GET/PUT        | Magtalaga ng mga compression combo sa mga routing combo                                       |
+| `/api/context/combos/[id]/assignments` | GET/PUT        | Magtalaga ng mga combo ng compression sa mga combo sa pagruruta                               |
 | `/api/context/analytics`               | GET            | alias ng compression analytics                                                                |
 
 ### Pagsubaybay
@@ -1455,9 +1439,9 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 | `/api/rate-limits`                   | GET        | Mga limitasyon sa rate ng bawat account                                                                                                                                                                                                                                                                                                                                                                                    |
 | `/api/monitoring/health`             | GET        | Buod ng provider + sa pagsusuri sa kalusugan (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). Kasama sa view ng pamamahala ang `credentialHealth`: probe-cache scalars, `failedConnections` when `failed>0`, at `staleDbNonOkCount` (SQLite sticky `test_status`, hindi ang gauge). Tingnan ang [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
 | `/api/cache/stats`                   | GET/DELETE | Mga istatistika ng cache / malinaw                                                                                                                                                                                                                                                                                                                                                                                         |
-| `/api/modality-bridge/stats`         | GET        | In-memory `attempts`, mga tagumpay/`bridged`, mga pagkabigo, mga hit sa cache, `totalLatencyMs`, `latencySamples`, sample-denominated `averageLatencyMs`, at oras ng huling paggamit (i-reset sa pag-restart; pamamahala ng auth)                                                                                                                                                                                          |
+| `/api/modality-bridge/stats`         | GET        | In-memory `attempts`, mga tagumpay/`bridged`, mga pagkabigo, cache hit, `totalLatencyMs`, `latencySamples`, sample-denominated `averageLatencyMs`, at huling paggamit ng oras (i-reset sa pag-restart; pamamahala ng auth)                                                                                                                                                                                                 |
 | `/api/modality-bridge/video/runtime` | GET        | Mahigpit na pinagkakatiwalaang-loopback check bago pamamahala auth/probe; sanitized FFmpeg/ffprobe availability at mga bersyon (no-store)                                                                                                                                                                                                                                                                                  |
-| `/api/modality-bridge/video/extract` | POST       | Panloob na napatotohanan pinagkakatiwalaang-loopback byte broker; 50 MiB input, bounded queue/32 MiB output, `503` capacity, `499` disconnect, `504` deadline; hindi isang pampublikong pag-upload API                                                                                                                                                                                                                     |
+| `/api/modality-bridge/video/extract` | POST       | Panloob na napatunayang pinagkakatiwalaang-loopback byte broker; 50 MiB input, bounded queue/32 MiB output, `503` capacity, `499` disconnect, `504` deadline; hindi isang pampublikong pag-upload API                                                                                                                                                                                                                      |
 
 ### Pag-drill-down ng video frame
 
@@ -1481,6 +1465,8 @@ ibinabalik ng `DELETE /api/v1/video-bridge/drilldown?handle=...` `{ "removed": 0
 | `/api/db-backups/exportAll` | GET        | I-download ang buong backup bilang .tar.gz archive                                   |
 
 `/api/db-backups/export`, `/api/db-backups/exportAll` at `/api/settings/export-json` ibigay ang bawat naka-imbak na kredensyal, kaya kailangan nila ang session ng dashboard o ang lokal CLI (o hindi pinagana ang pag-login). API key ng anumang saklaw at `oma_` access token ay makakakuha ng `403`. Ang mga pagpapanumbalik ay may parehong hangganan: `POST /api/db-backups/import` (`dryRun=true` kasama), `POST /api/db-backups` (ibalik sa pamamagitan ng id) at `POST /api/settings/import-json` ay palitan ang live na database o mga setting, kaya ang isang kredensyal ng makina ay makakakuha din `403` doon; Ipinapadala ng `omniroute sync import` ang lokal na kredensyal CLI. Gayon din `DELETE /api/db-backups` (prune stored backups) at `PATCH /api/db-backups` (retention settings: ang mga persisted values ay nagtutulak ng awtomatikong pruning pagkatapos ng bawat backup). Ang listahan (`GET`) at paglikha ng manu-manong backup (`PUT`) ay nagpapanatili ng ordinaryong pamamahala ng auth.
+
+Ang isang pagbubukod sa "bawat nakaimbak na kredensyal" ay ang sikreto ng isang API key na pagmamay-ari ng system (`source = "system"`): pinapalitan ito ng dalawang pag-download ng database ng isang hindi lihim na marker, at ang mga setting JSON export ay nag-iiwan ng key out. Ang pagpapanumbalik ng na-download na file samakatuwid ay nag-iiwan ng mga susi ng system na hindi magagamit; ang pagpapanumbalik ng isang backup ng server sa pamamagitan ng id (`POST /api/db-backups`) ay nagpapanatili sa kanila.
 
 ### Cloud Sync
 
@@ -1529,7 +1515,7 @@ Kasama sa tugon ng GET ang `agents[]` (id, pangalan, binary, bersyon, naka-insta
 | `/api/resilience/reset`           | POST       | I-reset ang mga circuit breaker ng provider                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `/api/resilience/model-cooldowns` | GET        | Maglista ng mga aktibong lockout sa bawat (provider, koneksyon, modelo), pinagsunod-sunod ayon sa natitirang oras                                                                                                                                                                                                                                                                                                                                                     |
 | `/api/resilience/model-cooldowns` | DELETE     | I-clear ang isang model lockout — body `{provider, model}` o `{all: true}` para i-wipe ang lahat                                                                                                                                                                                                                                                                                                                                                                      |
-| `/api/rate-limits`                | GET/POST   | Per-account rate limit status (GET) o toggle rate-limit na proteksyon para sa isang koneksyon (POST `{connectionId, enabled}`). Sinusuportahang write path para sa `rateLimitProtection` (hindi kailanman binago sa pamamagitan `PUT /api/providers/[id]`). Tandaan: hindi pinapagana `enabled: false` ang tahasang proteksyon ngunit hindi nag-o-opt ng aktibong koneksyon sa API-key mula sa pandaigdigang auto-enable na safety net (`autoEnableApiKeyProviders`). |
+| `/api/rate-limits`                | GET/POST   | Per-account rate limit status (GET) o toggle rate-limit na proteksyon para sa isang koneksyon (POST `{connectionId, enabled}`). Sinusuportahang write path para sa `rateLimitProtection` (hindi kailanman binago sa pamamagitan `PUT /api/providers/[id]`). Tandaan: hindi pinapagana `enabled: false` ang tahasang proteksyon ngunit hindi nag-o-opt ng aktibong API-key na koneksyon mula sa pandaigdigang auto-enable na safety net (`autoEnableApiKeyProviders`). |
 | `/api/rate-limit`                 | GET        | Pangkalahatang pagsasaayos ng limitasyon sa rate (hindi na ginagamit; alias hanggang `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                                                              |
 
 > Lahat ng apat na ruta `/api/resilience/*` ay nangangailangan** pamamahala ng auth** (`requireManagementAuth`). Tingnan [ang Resilience (extended)](#resilience-extended) para sa kumpletong breakdown ng provider breaker vs connection cooldown vs model lockout.
@@ -1575,7 +1561,7 @@ Ang mga endpoint na ito ay sumasalamin Gemini's API na format para sa mga kliyen
 
 > **Tandaan:** Ang mga endpoint na ito ay panloob na ginagamit ng system o para sa Ollama client compatibility. Hindi sila karaniwang tinatawag ng mga end user.
 
-### OAuth Pag-aayos ng Kapaligiran _(v3.6.1 +)_
+### OAuth Environment Repair _(v3.6.1 +)_
 
 ```bash
 POST /api/system/env/repair
@@ -1621,11 +1607,13 @@ Loopback-only na ruta ng pamamahala (admin auth). Ibinabalik ang tumatakbong ber
 - `releaseChannel` — npm channel ng tumatakbong build: `nightly` para sa mga bersyon `-nightly.*`, `next` para sa iba pang mga pre-release (`-rc.*`, `-beta.*`, `-alpha.*`), `lts` para sa isang stable na bersyon ng isang mas lumang major kaysa sa `channels.latest`, kung hindi `latest`. Parehong mga panuntunan tulad ng `scripts/release/dist-tag.mjs`, na pumipili ng npm dist-tag sa oras ng pag-publish.
 - `channels` — na-publish na head ng bawat dist-tag, mula sa `npm view omniroute dist-tags` (registry HTTP fallback), naka-cache na may parehong 10 minutong TTL bilang `latest`. `latest` ay palaging naroroon (bumalik sa `latest` field, pagkatapos ay `"unavailable"`); `next`, `nightly` at `lts` ay lilitaw lamang kapag umiiral ang dist-tag na iyon. Ang isang `Cache-Control: no-cache` na kahilingan ay nagre-refresh ng parehong paghahanap.
 
+Kapag naka-on `MANAGED_UPDATE_ROLLBACK_ENABLED`, ibinabalik ng `GET /api/system/version?operationId=<uuid>` ang matibay na hatol ng isang pinamamahalaang update sa halip (management auth, `Cache-Control: no-store`; 400 para sa isang malformed id, 404 para sa isang hindi alam). `status` ay `running`, `updated`, `rolled-back`, `manual-recovery` o `unsupported`, na may `phase`, ang dalawang bersyon, `runningVersion`, at, para sa `manual-recovery`, `snapshotPath` at `recovery.steps`. Ang katugmang `POST` ay sumasagot `202` sa `operationId` na iyon kapag ang host ay nasa saklaw (global npm install sa Linux sa ilalim ng CLI-managed service); kung hindi, ito ay kumikilos tulad ng dati. Tingnan ang `docs/guides/CLI-INTEGRATIONS.md` para sa daloy at mga limitasyon nito.
+
 Ang modelo ng channel (`latest` = v3 hanggang sa 4.0 GA, `next` = rc, `nightly` = `develop` build, `lts` = v3 patch pagkatapos ng 4.0 GA) ay inilalarawan sa `docs/ops/RELEASE_STRATEGY.md`.
 
 ---
 
-## Transkripsiyon ng Audio
+## Transkripsyon ng Audio
 
 ```bash
 POST /v1/audio/transcriptions
@@ -1633,10 +1621,15 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Mag-transcribe ng mga audio file gamit ang anumang naka-configure na STT provider. Pinipili ng unang segment ng path ang native provider (`openai/…`, `deepgram/…`). Gumagamit ang mga gateway na muling nag-e-export ng modelo ng ibang vendor ng qualified id
-(`openrouter/deepgram/nova-3`).
+Mag-transcribe ng mga audio file gamit ang anumang naka-configure STT provider. Pinipili ng unang bahagi ng path ang katutubong provider (`openai/…`, `deepgram/…`). Ang mga gateway na muling nag-e-export ng modelo ng isa pang vendor ay gumagamit ng isang kwalipikadong id (`openrouter/deepgram/nova-3`).
 
-**Request:**
+Pumili**Codex Transcribe (OAuth)** sa** Speech to Text** tab, o magpadala ng `model=cx/transcribe` ( gumagana din ang `codex/transcribe` ). OmniRoute ay muling gumagamit ng isang umiiral Codex OAuth na koneksyon at ipinapadala ang pag-record sa panloob na transcription endpoint ng ChatGPT.
+
+> **Hindi opisyal na endpoint.** Ito ay hindi isang dokumentadong OpenAI API. Ang audio ay ipinapadala sa OpenAI sa ilalim ng Codex OAuth account (sa pamamagitan ng naka-configure na proxy ng koneksyon), at ang endpoint ay maaaring magbago o huminto sa paggana nang walang abiso. Ito ay opt-in sa pamamagitan ng modelo lamang: `cx/transcribe` ay hindi kailanman awtomatikong napili. Gamitin lamang ito para sa audio na awtorisado kang ipadala sa OpenAI.
+
+Tumatanggap ang modelong ito ng multipart `file` hanggang 25 MiB at 120 segundo. Ang opsyonal `response_format` ay `json` (default, na may `text` field) o `text`. Hindi sinusuportahan ang mga format ng wika, mga prompt, timestamp, at subtitle. lokal na kino-convert ng FFmpeg ang audio sa mono 16 kHz PCM16 WAV. FFmpeg ay dapat na nasa `PATH`: ang default Docker na imahe ay hindi kasama dito, kaya bumuo gamit ang `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`. Kung walang FFmpeg ang kahilingan ay nabigo sa 503.
+
+**Kahilingan:**
 
 ```bash
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
@@ -1645,7 +1638,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -F "model=openai/whisper-1"
 ```
 
-**Response:**
+**Tugon:**
 
 ```json
 {
@@ -1656,20 +1649,11 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 }
 ```
 
-**Mga halimbawa ng model id:** `openai/whisper-1` (nangangailangan ng OpenAI key),
-`openrouter/deepgram/nova-3` (nangangailangan ng OpenRouter key),
-`deepgram/nova-3` (nangangailangan ng native Deepgram key). Ang isang bare
-`deepgram/nova-3` request ay **hindi** gumagamit ng OpenRouter.
+**Mga halimbawang id ng modelo:** `openai/whisper-1` (nangangailangan ng OpenAI key), `openrouter/deepgram/nova-3` (nangangailangan ng OpenRouter key), `deepgram/nova-3` (nangangailangan ng native na Deepgram key). Ang isang hubad na kahilingan `deepgram/nova-3` ay nagagawa** hindi** gumamit OpenRouter.
 
 **Mga sinusuportahang format:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** transkripsiyon sa file mode sa pamamagitan ng Gemini Live
-WebSocket (nangangailangan ng Gemini API key). Kino-convert ang upload sa 16 kHz mono PCM gamit ang `ffmpeg`
-(na dapat nasa `PATH`, maliban kung ang file ay isa nang 16 kHz mono PCM WAV), ini-stream sa session, at
-ibinabalik ang pinal na text bilang `{ "text": "..." }`. Ipinapasa ang mga opsyonal na `language` at `prompt`
-form field. Mga limitasyon: ang mga upload na lampas sa 25 MiB o ang na-decode na audio na mas mahaba sa 10 minuto ay
-tumutugon ng `413`; kapag ang conversion ay tumakbo nang lampas sa 60 s, ihihinto ito at tutugon ng `504`. Ipinapadala ang API key
-sa `x-goog-api-key` header lamang, at hindi kailanman sa WebSocket URL.
+**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** transkripsyon ng file-mode sa Gemini Live WebSocket (nangangailangan ng Gemini API key). Ang pag-upload ay na-convert sa 16 kHz mono PCM na may `ffmpeg` (dapat ay nasa `PATH`, maliban kung ang file ay isa nang 16 kHz mono PCM WAV), na-stream sa session at ibinalik ang na-finalize na text bilang `{ "text": "..." }`. Ang mga opsyonal na field ng `language` at `prompt` form ay ipinapasa. Mga Limitasyon: mga pag-upload na higit sa 25 MiB o na-decode na audio na mas mahaba sa 10 minuto sagot `413`; ang isang conversion na tumatakbo nang mas mahaba sa 60 s ay pinapatay at sinasagot `504`. Ang API key ay ipinadala sa `x-goog-api-key` header lamang, hindi kailanman sa WebSocket URL.
 
 ---
 

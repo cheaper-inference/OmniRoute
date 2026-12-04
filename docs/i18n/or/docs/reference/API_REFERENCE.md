@@ -49,7 +49,7 @@ OpenAI-ସୁସଙ୍ଗତ ପ୍ରୋଟୋକଲ୍ ଏବଂ ପ୍ରଦ�
 
 ---
 
-## ଚାଟ୍ ସମ୍ପୂର୍ଣ୍ଣତା
+## ଚାଟ୍ ସମାପ୍ତି।
 
 ```bash
 POST /v1/chat/completions
@@ -65,33 +65,36 @@ Content-Type: application/json
 }
 ```
 
-### କଷ୍ଟମ୍ ହେଡର୍ଗୁଡ଼ିକ
+ଯେତେବେଳେ ମଡେଲ୍ ରିଜୋଲ୍ୟୁସନ୍ ଏକ ଅଜ୍ଞାତ ମଡେଲ୍ ରିପୋର୍ଟ କରେ, OmniRoute HTTP `404` `error.code` ସେଟ୍ ସହିତ `model_not_found` କୁ ଏକ ଅପଷ୍ଟ୍ରିମ୍ ପ୍ରଦାନକାରୀ ସହିତ ଯୋଗାଯୋଗ କରିବା ପୂର୍ବରୁ ଫେରାଇଥାଏ। ଏହା `/v1/messages` ଏବଂ `/v1/responses` ପାଇଁ ମଧ୍ୟ ପ୍ରଯୁଜ୍ୟ।
 
-| Header                   | ଦିଗ         | ବର୍ଣ୍ଣନା                                                                                                                                                                                                                     |
-| ------------------------ | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-No-Cache`   | ଅନୁରୋଧ      | କ୍ୟାଶ୍ ବାଇପାସ୍ କରିବା ପାଇଁ `true` ସେଟ୍ କରନ୍ତୁ                                                                                                                                                                                 |
-| `x-omniroute-no-memory`  | ଅନୁରୋଧ      | ଏହି ଅନୁରୋଧ ପାଇଁ ମେମୋରି + ସ୍କିଲ୍ସ୍ ଇଞ୍ଜେକ୍ସନ୍ ଛାଡ଼ିବା ପାଇଁ `true` ସେଟ୍ କରନ୍ତୁ (ନୋ-କ୍ୟାଶ୍ର ପ୍ରତିରୂପ; ପ୍ରତି-କଲ୍ ଟୋକେନ୍/ଖର୍ଚ୍ଚ ଓଭରହେଡ୍ ଏଡ଼ାଇଥାଏ)                                                                                 |
-| `X-OmniRoute-Progress`   | ଅନୁରୋଧ      | ପ୍ରଗତି ଇଭେଣ୍ଟ୍ ପାଇଁ `true` ସେଟ୍ କରନ୍ତୁ                                                                                                                                                                                       |
-| `X-Session-Id`           | ଅନୁରୋଧ      | ବାହ୍ୟ ସେସନ୍ ଆଫିନିଟି ପାଇଁ ଷ୍ଟିକି ସେସନ୍ କୀ                                                                                                                                                                                     |
-| `x_session_id`           | ଅନୁରୋଧ      | ଅଣ୍ଡରସ୍କୋର୍ ଭାରିଆଣ୍ଟ୍ ମଧ୍ୟ ଗ୍ରହଣ କରାଯାଏ (ସିଧାସଳଖ HTTP)                                                                                                                                                                       |
-| `X-OmniRoute-Session-Id` | ଅନୁରୋଧ      | କଲର୍ ପ୍ରଦତ୍ତ ସେସନ୍/କନଭର୍ସେସନ୍ ଟ୍ୟାଗ୍ (ମେମୋରିକୁ ମଧ୍ୟ ଯୋଗାଯାଏ)। ଉପସ୍ଥିତ ଥିଲେ, ପ୍ରତି-ସେସନ୍ ଖର୍ଚ୍ଚ ଆଟ୍ରିବ୍ୟୁସନ୍ ପାଇଁ `call_logs.session_tag` ରେ ଅବିକୃତ ଭାବେ ସ୍ଥାୟୀ କରାଯାଏ (#8249) — ଅନୁପସ୍ଥିତ ଥିଲେ କେବେ ମଧ୍ୟ ସୃଷ୍ଟି କରାଯାଏ ନାହିଁ |
-| `Idempotency-Key`        | ଅନୁରୋଧ      | ଡିଡପ୍ କୀ (5s ସମୟ-ସୀମା)                                                                                                                                                                                                       |
-| `X-Request-Id`           | ଅନୁରୋଧ      | ବିକଳ୍ପ ଡିଡପ୍ କୀ                                                                                                                                                                                                              |
-| `x-omniroute-connection` | ଅନୁରୋଧ      | ଏକକ-ମଡେଲ୍ ଅନୁରୋଧକୁ ଏହାର ID ଦ୍ୱାରା ଗୋଟିଏ ପ୍ରୋଭାଇଡର୍ କନେକ୍ସନ୍ (ଆକାଉଣ୍ଟ୍) ସହିତ ପିନ୍ କରନ୍ତୁ — [ପ୍ରତି ଅନୁରୋଧରେ ଆକାଉଣ୍ଟ୍ ପିନିଂ](#account-pinning-per-request) ଦେଖନ୍ତୁ                                                              |
-| `X-OmniRoute-Cache`      | ପ୍ରତିକ୍ରିୟା | ନନ୍-ଷ୍ଟ୍ରିମିଂ ପାଇଁ `HIT` କିମ୍ବା `MISS`                                                                                                                                                                                       |
-| `X-OmniRoute-Idempotent` | ପ୍ରତିକ୍ରିୟା | ଡିଡପ୍ଲିକେଟ୍ ହୋଇଥିଲେ `true`                                                                                                                                                                                                   |
-| `X-OmniRoute-Progress`   | ପ୍ରତିକ୍ରିୟା | ପ୍ରଗତି ଟ୍ରାକିଂ ଚାଲୁ ଥିଲେ `enabled`                                                                                                                                                                                           |
-| `X-OmniRoute-Session-Id` | ପ୍ରତିକ୍ରିୟା | OmniRoute ଦ୍ୱାରା ବ୍ୟବହୃତ ପ୍ରଭାବଶାଳୀ ସେସନ୍ ID                                                                                                                                                                                 |
-| `X-OmniRoute-Request-Id` | ପ୍ରତିକ୍ରିୟା | ଅନୁରୋଧ ସମ୍ପର୍କିତ ID (ଜଣାଥିଲେ)                                                                                                                                                                                                |
-| `X-OmniRoute-Version`    | ପ୍ରତିକ୍ରିୟା | OmniRoute ବିଲ୍ଡ୍ ଭର୍ସନ୍ (ସବୁବେଳେ ଉପସ୍ଥିତ)                                                                                                                                                                                    |
-| `X-OmniRoute-Cost-Saved` | ପ୍ରତିକ୍ରିୟା | HIT ସମୟରେ କ୍ୟାଶ୍ ଏଡ଼ାଇଥିବା USD (କେବଳ କ୍ୟାଶ୍ HIT)                                                                                                                                                                             |
-| `X-OmniRoute-Decision`   | ପ୍ରତିକ୍ରିୟା | ରାଉଟିଂ ଟ୍ରେସ୍: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` ହେଉଛି କମ୍ବୋ ଷ୍ଟ୍ରାଟେଜି, କିମ୍ବା ନନ୍-କମ୍ବୋ ଅନୁରୋଧ ପାଇଁ `single`) — ସମାପ୍ତି ପ୍ରତିକ୍ରିୟାରେ ସବୁବେଳେ ଉପସ୍ଥିତ                                          |
+### କଷ୍ଟମ୍ ହେଡର୍ସ।
 
-> Nginx ଟିପ୍ପଣୀ: ଯଦି ଆପଣ ଅଣ୍ଡରସ୍କୋର୍ ହେଡର୍ଗୁଡ଼ିକ ଉପରେ ନିର୍ଭର କରନ୍ତି (ଉଦାହରଣ ସ୍ୱରୂପ `x_session_id`), ତେବେ `underscores_in_headers on;` ସକ୍ରିୟ କରନ୍ତୁ।
+| ଶୀର୍ଷଲେଖ                 | ଦିଗ         | ବର୍ଣ୍ଣନା                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------------ | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-No-Cache`   | ଅନୁରୋଧ      | କ୍ୟାଚ୍ ବାଇପାସ୍ କରିବାକୁ `true` କୁ ସେଟ୍ କରନ୍ତୁ।                                                                                                                                                                                                                                                                                                                   |
+| `x-omniroute-no-memory`  | ଅନୁରୋଧ      | ଏହି ଅନୁରୋଧ ପାଇଁ ମେମୋରୀ + କ skills ଶଳ ଇଞ୍ଜେକ୍ସନ୍ ଛାଡିବାକୁ `true` କୁ ସେଟ୍ କରନ୍ତୁ (ଦର୍ପଣ ନୋ-କ୍ୟାଚ୍; ପ୍ରତି କଲ୍ token/cost ଓଭରହେଡ୍ କୁ ଏଡାଇଥାଏ)।                                                                                                                                                                                                                      |
+| `x-omniroute-no-log`     | ଅନୁରୋଧ      | ଏହି ଇନଫେରେନ୍ସ ଅନୁରୋଧ ପାଇଁ କଲ୍ ଲଗ୍ ରୁ request/response ପେଲୋଡ୍ କୁ ଛାଡି `true` କୁ ସେଟ୍ କରନ୍ତୁ (ସମସ୍ତ ଚାଟ୍-ପରିବାର ମାର୍ଗ: ଚାଟ୍ ସମାପ୍ତି, ପ୍ରତିକ୍ରିୟା, ବାର୍ତ୍ତା, ସମାପ୍ତି, Gemini)। ଟାଇମଷ୍ଟ୍ୟାମ୍ପ, ମଡେଲ, ସ୍ଥିତି, ଅବଧି ଏବଂ ଟୋକେନ୍ ଗଣନା ଏପର୍ଯ୍ୟନ୍ତ ରେକର୍ଡ କରାଯାଇଛି। ଏକ ପୂର୍ଣ୍ଣ ବିଷୟବସ୍ତୁ ଅପ୍ଟ-ଆଉଟ୍ ପାଇଁ `x-omniroute-no-memory` ଏବଂ `x-omniroute-no-cache` ସହିତ ମିଶାନ୍ତୁ। |
+| `X-OmniRoute-Progress`   | ଅନୁରୋଧ      | ପ୍ରଗତି ଇଭେଣ୍ଟ ପାଇଁ `true` କୁ ସେଟ୍ କରନ୍ତୁ।                                                                                                                                                                                                                                                                                                                       |
+| `X-Session-Id`           | ଅନୁରୋଧ      | ବାହ୍ୟ ଅଧିବେଶନ ସମ୍ବନ୍ଧ ପାଇଁ କଠିନ ଅଧିବେଶନ ଚାବି।                                                                                                                                                                                                                                                                                                                   |
+| `x_session_id`           | ଅନୁରୋଧ      | ଅଣ୍ଡରସ୍କୋର ପ୍ରକାର ମଧ୍ୟ ଗ୍ରହଣ କରାଯାଇଛି (ପ୍ରତ୍ୟକ୍ଷ HTTP)                                                                                                                                                                                                                                                                                                          |
+| `X-OmniRoute-Session-Id` | ଅନୁରୋଧ      | Caller-supplied session/conversation tag (also feeds memory). When present, persisted verbatim to `call_logs.session_tag` for per-session cost attribution (#8249) — never synthesized when absent                                                                                                                                                              |
+| `Idempotency-Key`        | ଅନୁରୋଧ      | ଡେଡଅପ୍ କୀ (5s ୱିଣ୍ଡୋ)                                                                                                                                                                                                                                                                                                                                           |
+| `X-Request-Id`           | ଅନୁରୋଧ      | ବ ded କଳ୍ପିକ dedup କି                                                                                                                                                                                                                                                                                                                                           |
+| `x-omniroute-connection` | ଅନୁରୋଧ      | ଏହାର id — ଦ୍ୱାରା ଗୋଟିଏ ପ୍ରଦାନକାରୀ ସଂଯୋଗ (ଆକାଉଣ୍ଟ) କୁ ଏକକ-ମଡେଲ୍ ଅନୁରୋଧକୁ ପିନ୍ କରନ୍ତୁ [।](#account-pinning-per-request)                                                                                                                                                                                                                                           |
+| `X-OmniRoute-Cache`      | ପ୍ରତିକ୍ରିୟା | `HIT` କିମ୍ବା `MISS` (ଅଣ-ଷ୍ଟ୍ରିମିଂ)                                                                                                                                                                                                                                                                                                                              |
+| `X-OmniRoute-Idempotent` | ପ୍ରତିକ୍ରିୟା | `true` ଯଦି ନକଲ।                                                                                                                                                                                                                                                                                                                                                 |
+| `X-OmniRoute-Progress`   | ପ୍ରତିକ୍ରିୟା | `enabled` ଯଦି ଅଗ୍ରଗତି ଟ୍ରାକିଂ ଉପରେ।                                                                                                                                                                                                                                                                                                                             |
+| `X-OmniRoute-Session-Id` | ପ୍ରତିକ୍ରିୟା | OmniRoute ଦ୍ୱାରା ବ୍ୟବହୃତ ପ୍ରଭାବଶାଳୀ ଅଧିବେଶନ ID                                                                                                                                                                                                                                                                                                                  |
+| `X-OmniRoute-Request-Id` | ପ୍ରତିକ୍ରିୟା | ସଂଶୋଧନ id ଅନୁରୋଧ (ଯେତେବେଳେ ଜଣା)                                                                                                                                                                                                                                                                                                                                 |
+| `X-OmniRoute-Version`    | ପ୍ରତିକ୍ରିୟା | OmniRoute ନିର୍ମାଣ ସଂସ୍କରଣ (ସର୍ବଦା ଉପସ୍ଥିତ)                                                                                                                                                                                                                                                                                                                      |
+| `X-OmniRoute-Cost-Saved` | ପ୍ରତିକ୍ରିୟା | USD କ୍ୟାଚ୍ ଏକ HIT ରେ ଏଡ଼ାଇଦିଆଗଲା (କେବଳ କ୍ୟାଚ୍ ହିଟ୍ ହୁଏ)                                                                                                                                                                                                                                                                                                         |
+| `X-OmniRoute-Decision`   | ପ୍ରତିକ୍ରିୟା | ରାଉଟିଙ୍ଗ୍ ଟ୍ରେସ୍: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` ହେଉଛି କମ୍ବୋ ରଣନୀତି, କିମ୍ବା ଅଣ-କମ୍ବୋ ଅନୁରୋଧ ପାଇଁ `single` ) — ସର୍ବଦା ସମାପ୍ତ ପ୍ରତିକ୍ରିୟାରେ ଉପସ୍ଥିତ।                                                                                                                                                                               |
 
-#### ପ୍ରତି ଅନୁରୋଧରେ ଆକାଉଣ୍ଟ୍ ପିନିଂ
+> Nginx ଟିପ୍ପଣୀ: ଯଦି ଆପଣ ଅଣ୍ଡରସ୍କୋର୍ ହେଡର୍ ଉପରେ ନିର୍ଭର କରନ୍ତି (ଉଦାହରଣ ସ୍ୱରୂପ `x_session_id`), `underscores_in_headers on;` ସକ୍ଷମ କରନ୍ତୁ।
 
-ଯେତେବେଳେ ଗୋଟିଏ ପ୍ରୋଭାଇଡର୍ର ଅନେକ କନେକ୍ସନ୍ (ଆକାଉଣ୍ଟ୍ କିମ୍ବା କୀ) ଥାଏ, OmniRoute ସାଧାରଣତଃ ଏହାର ଆକାଉଣ୍ଟ୍-ଚୟନ ଷ୍ଟ୍ରାଟେଜି ମାଧ୍ୟମରେ ଗୋଟିଏ ଚୟନ କରେ। ଏହା ପରିବର୍ତ୍ତେ, ଗୋଟିଏ ଅନୁରୋଧ `x-omniroute-connection` ହେଡର୍ ସହିତ ନିର୍ଦ୍ଦିଷ୍ଟ ଗୋଟିଏ କନେକ୍ସନ୍କୁ ପିନ୍ କରିପାରେ:
+#### ଅନୁରୋଧ ଅନୁଯାୟୀ ଆକାଉଣ୍ଟ୍ ପିନ୍ କରିବା।
+
+ଯେତେବେଳେ ଏକ ପ୍ରଦାନକାରୀଙ୍କର ଅନେକ ସଂଯୋଗ (ଆକାଉଣ୍ଟ୍ କିମ୍ବା କି) ଥାଏ, OmniRoute ସାଧାରଣତ its ଏହାର ଆକାଉଣ୍ଟ୍ ଚୟନ କ strategy ଶଳ ମାଧ୍ୟମରେ ଗୋଟିଏ ବାଛେ। ଏକ ଅନୁରୋଧ ଏହା ପରିବର୍ତ୍ତେ `x-omniroute-connection` ହେଡର୍ ସହିତ ଗୋଟିଏ ନିର୍ଦ୍ଦିଷ୍ଟ ସଂଯୋଗକୁ ପିନ୍ କରିପାରିବ:
 
 ```bash
 curl http://localhost:20128/v1/chat/completions \
@@ -101,15 +104,13 @@ curl http://localhost:20128/v1/chat/completions \
   -d '{"model": "codex/gpt-5.5", "messages": [{"role": "user", "content": "hi"}]}'
 ```
 
-- **id କେଉଁଠାରେ ମିଳିବ।** ଡ୍ୟାଶବୋର୍ଡରେ provider ପୃଷ୍ଠା ଖୋଲନ୍ତୁ
-  (**Dashboard → Providers → <provider>**) ଏବଂ ଏକ connection
-  row-ରେ ଥିବା `xxxxxxxx…` id chip-ରେ କ୍ଲିକ୍ କରନ୍ତୁ — ଏହା ସମ୍ପୂର୍ଣ୍ଣ connection id କପି କରିଦିଏ।
-- **କେଉଁ requests ଏହାକୁ ମାନନ୍ତି।** `/v1/chat/completions`, `/v1/messages` ଏବଂ `/v1/responses` ଉପରେ single-model requests (`provider/model`)। Combos ଏହି header-କୁ ଅଣଦେଖା କରେ: ପ୍ରତ୍ୟେକ combo step ପାଇଁ ସେହି step-ର ନିଜସ୍ୱ connection ମାଧ୍ୟମରେ ଏକ account pin କରନ୍ତୁ।
-- **ଏହି pin ଏକ କଠୋର ନିର୍ଦ୍ଦେଶ, ପସନ୍ଦ ନୁହେଁ।** Pinned connection-ଟିକୁ ଏକମାତ୍ର ଭାବେ ବ୍ୟବହାର କରାଯାଏ। Request ଭିତରେ କୌଣସି failure ହେଲେ account-ର cooldown ରେକର୍ଡ ହୁଏ, କିନ୍ତୁ ସେହି provider-ର sibling account-କୁ rotate ହୁଏ ନାହିଁ।
-- **Cooldown ଏବଂ quota pin-କୁ ମୁକ୍ତ କରନ୍ତି।** Pinned connection cooldown ରେ ଥିବାବେଳେ, quota ଶେଷ ହୋଇଯାଇଥିବା କିମ୍ବା quota policy ଦ୍ୱାରା blocked ହୋଇଥିବା ସମୟରେ, ପରବର୍ତ୍ତୀ requests provider-ର ଅନ୍ୟ connections-କୁ fallback କରେ, ଠିକ୍ unpinned traffic ଭଳି।
-- **ଅଜଣା କିମ୍ବା disabled ids ବିଫଳ ହୁଏ।** Provider-ର active pool-ରେ ନଥିବା ଏକ id (deleted, deactivated, କିମ୍ବା ଅନ୍ୟ provider-ର ହୋଇଥିବା) କୌଣସି eligible account ଛାଡ଼େ ନାହିଁ, ତେଣୁ request ନିରବରେ ଅନ୍ୟତ୍ର route ହେବା ପରିବର୍ତ୍ତେ ବିଫଳ ହୁଏ।
+- **Id କୁ କେଉଁଠାରେ ପାଇବେ।** ଡ୍ୟାସବୋର୍ଡରେ ପ୍ରଦାନକାରୀ ପୃଷ୍ଠା ଖୋଲନ୍ତୁ (** ଡ୍ୟାସବୋର୍ଡ → ପ୍ରଦାନକାରୀ → <provider>** ) ଏବଂ ଏକ ସଂଯୋଗ ଧାଡିରେ `xxxxxxxx…` id ଚିପ୍ କ୍ଲିକ୍ କରନ୍ତୁ — ଏହା ସମ୍ପୂର୍ଣ୍ଣ ସଂଯୋଗ id କୁ କପି କରେ।
+- **ଯାହା ଅନୁରୋଧ ଏହାକୁ ସମ୍ମାନ କରେ।** `/v1/chat/completions`, `/v1/messages` ଏବଂ `/v1/responses` ଉପରେ ଏକକ-ମଡେଲ୍ ଅନୁରୋଧ (`provider/model`)। କମ୍ବୋସ୍ ହେଡର୍ କୁ ଅଣଦେଖା କରେ: ଏହା ବଦଳରେ ଷ୍ଟେପ୍ ର ନିଜସ୍ୱ ସଂଯୋଗ ମାଧ୍ୟମରେ କମ୍ବୋ ଷ୍ଟେପ୍ ପାଇଁ ଏକ ଆକାଉଣ୍ଟ୍ ପିନ୍ କରନ୍ତୁ।
+- **ପିନ୍ କଠୋର, ପସନ୍ଦ ନୁହେଁ।** ପିନ୍ ହୋଇଥିବା ସଂଯୋଗକୁ ସ୍ୱତନ୍ତ୍ର ଭାବରେ ବ୍ୟବହାର କରାଯାଏ। ଅନୁରୋଧ ଭିତରେ ଏକ ବିଫଳତା ଖାତାର କୁଲଡାଉନ୍ ରେକର୍ଡ କରେ କିନ୍ତୁ କରେ।** ନୁହେଁ** ସମାନ ପ୍ରଦାନକାରୀଙ୍କ ଭାଇଭଉଣୀ ଆକାଉଣ୍ଟକୁ ଘୂର୍ଣ୍ଣନ କରନ୍ତୁ।
+- **କୁଲଡାଉନ୍ ଏବଂ କୋଟା ପିନ୍ ମୁକ୍ତ କରେ।** ଯେତେବେଳେ ପିନ୍ ହୋଇଥିବା ସଂଯୋଗ ଥଣ୍ଡା ହେଉଛି, କୋଟା-କ୍ଳାନ୍ତ କିମ୍ବା କୋଟା ନୀତି ଦ୍ blocked ାରା ଅବରୋଧିତ ହୋଇଛି, ପରବର୍ତ୍ତୀ ସମୟରେ ଅନୁରୋଧଗୁଡିକ ପ୍ରଦାନକାରୀଙ୍କ ଅନ୍ୟ ସଂଯୋଗକୁ ଫେରିଯାଏ, ଠିକ୍ ଅଣ-ଟ୍ରାଫିକ୍ ପରି।
+- **ଅଜ୍ଞାତ କିମ୍ବା ଅକ୍ଷମ ID ଗୁଡିକ ବିଫଳ ହୁଏ।** ଏକ id ଯାହାକି ପ୍ରଦାନକାରୀଙ୍କ ସକ୍ରିୟ ପୁଲରେ ନାହିଁ (ଡିଲିଟ୍, ନିଷ୍କ୍ରିୟ, କିମ୍ବା ଅନ୍ୟ ପ୍ରଦାନକାରୀଙ୍କର) କ no ଣସି ଯୋଗ୍ୟ ଖାତା ଛାଡି ନଥାଏ, ତେଣୁ ଚୁପଚାପ୍ ଅନ୍ୟତ୍ର ରାଉଟ୍ କରିବା ପରିବର୍ତ୍ତେ ଅନୁରୋଧ ବିଫଳ ହୁଏ।
 
-Claude Code `ANTHROPIC_CUSTOM_HEADERS` ମାଧ୍ୟମରେ custom headers ପଠାଏ। ଏହାକୁ `~/.claude/settings.json`-ର `env` block-ରେ ରଖନ୍ତୁ, କିମ୍ବା ପ୍ରତ୍ୟେକ project ପାଇଁ ଭିନ୍ନ account pin କରିବାକୁ project-level `.claude/settings.json`-ରେ ରଖନ୍ତୁ:
+Claude କୋଡ୍ `ANTHROPIC_CUSTOM_HEADERS` ମାଧ୍ୟମରେ କଷ୍ଟମ୍ ହେଡର୍ ପଠାଏ। ଏହାକୁ `~/.claude/settings.json` ର `env` ବ୍ଲକରେ ରଖନ୍ତୁ, କିମ୍ବା ଏକ ପ୍ରୋଜେକ୍ଟ ସ୍ତରୀୟ `.claude/settings.json` ରେ ପ୍ରତି ପ୍ରୋଜେକ୍ଟରେ ଏକ ଭିନ୍ନ ଆକାଉଣ୍ଟ୍ ପିନ୍ କରନ୍ତୁ:
 
 ```jsonc
 {
@@ -121,12 +122,11 @@ Claude Code `ANTHROPIC_CUSTOM_HEADERS` ମାଧ୍ୟମରେ custom headers �
 }
 ```
 
-ସ୍ରୋତ: `src/sse/handlers/chat.ts` (header read), `src/sse/services/auth.ts` ଏବଂ
-`src/sse/services/sessionAffinityPin.ts` (pin release ଏବଂ pool-ରୁ ଅନୁପସ୍ଥିତ ଥିବା ଯାଞ୍ଚ)।
+ଉତ୍ସ: `src/sse/handlers/chat.ts` (ହେଡର୍ ପ read ଼ିବା), `src/sse/services/auth.ts` ଏବଂ `src/sse/services/sessionAffinityPin.ts` (ପିନ୍ ରିଲିଜ୍ ଏବଂ ନିଖୋଜ-ପୁଲ୍ ଯାଞ୍ଚ)।
 
-> **Cost telemetry headers:** non-streaming success responses ମଧ୍ୟ `X-OmniRoute-*` cost-telemetry set ବହନ କରେ — `X-OmniRoute-Response-Cost` (USD, fixed 10 decimals; ମାଗଣା/ମୂଲ୍ୟ ନିର୍ଦ୍ଧାରିତ ନଥିଲେ `0.0000000000`), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, ଏବଂ `X-OmniRoute-Fallback-Attempts` (କେବଳ > 0 ହେଲେ), ସହିତ `X-OmniRoute-Request-Id` ଏବଂ `X-OmniRoute-Version`। ଏଗୁଡ଼ିକ chat completions, `/v1/responses`, `/v1/messages`, **ଏବଂ media endpoints** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations`, ଏବଂ `/v1/moderations` — ଦ୍ୱାରା ଜାରି ହୁଏ (`/v1/moderations`-ରେ ସଦା cost `0`)। Pricing ଉପଲବ୍ଧ ଥିଲେ media cost ପ୍ରତ୍ୟେକ modality ଅନୁସାରେ (ପ୍ରତି-image, ପ୍ରତି-second, ପ୍ରତି-character, ପ୍ରତି search-unit) ଗଣନା କରାଯାଏ, ନହେଲେ `0` (fail-open)।
+> **ମୂଲ୍ୟ ଟେଲିମେଟ୍ରି ହେଡର୍:** ଅଣ-ଷ୍ଟ୍ରିମିଂ ସଫଳତା ପ୍ରତିକ୍ରିୟାଗୁଡ଼ିକ ମଧ୍ୟ `X-OmniRoute-*` ମୂଲ୍ୟ-ଟେଲିମେଟ୍ରି ସେଟ୍ — `X-OmniRoute-Response-Cost` (USD, ସ୍ଥିର 10 ଦଶମିକ; `0.0000000000` ପାଇଁ free/unpriced), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, ଏବଂ `X-OmniRoute-Fallback-Attempts` (କେବଳ > 0), ଏବଂ `X-OmniRoute-Request-Id` ଏବଂ `X-OmniRoute-Version` ମଧ୍ୟ ବହନ କରିଥାଏ। ଚାଟ୍ ସମାପ୍ତି, `/v1/responses`, `/v1/messages`, ଏଗୁଡିକ ନିର୍ଗତ ହୁଏ।** ଏବଂ ମିଡିଆ ଶେଷ ପଏଣ୍ଟ।** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations`, ଏବଂ `/v1/moderations` (ସର୍ବଦା `0` ମୂଲ୍ୟ)। ମୂଲ୍ୟ ଉପଲବ୍ଧ ହେଲେ ମିଡିଆ ମୂଲ୍ୟ ପ୍ରତି ମୋଡାଲୀ (ପ୍ରତି ପ୍ରତିଛବି, ପ୍ରତି ସେକେଣ୍ଡ, ପ୍ରତି ଚରିତ୍ର, ସର୍ଚ୍ଚ-ୟୁନିଟ୍) ଗଣନା କରାଯାଏ, ଅନ୍ୟଥା `0` (ବିଫଳ-ଖୋଲା)।
 
-> **Cache-hit cost semantics:** semantic-cache HIT (`X-OmniRoute-Cache-Hit: true`) ହେଲେ upstream call କରାଯାଏ ନାହିଁ, ତେଣୁ `X-OmniRoute-Response-Cost` `0.0000000000` ହୁଏ (hit ପ୍ରଦାନ କରିବାର **incremental** cost)। ମୂଳ/ହୋଇଥାନ୍ତା cost ଅଲଗା ଭାବେ `X-OmniRoute-Cost-Saved`-ରେ ରିପୋର୍ଟ ହୁଏ। Billing consumers-ମାନେ `X-OmniRoute-Response-Cost` ଯୋଗ କରିବା ଉଚିତ (hits ପାଇଁ କୌଣସି cost ନାହିଁ); cache analytics `X-OmniRoute-Cost-Saved` aggregate କରିପାରେ।
+> **କ୍ୟାଚ୍-ହିଟ୍ ମୂଲ୍ୟର ଅର୍ଥ:** ଏକ ଅର୍ଥଗତ-କ୍ୟାଚ୍ HIT (`X-OmniRoute-Cache-Hit: true`) ରେ କ up ଣସି ଅପଷ୍ଟ୍ରିମ୍ କଲ୍ କରାଯାଏ ନାହିଁ, ତେଣୁ `X-OmniRoute-Response-Cost` ହେଉଛି `0.0000000000` (the** ବର୍ଦ୍ଧିତ** ହିଟ୍ ସେବା କରିବାର ମୂଲ୍ୟ) original/would-have-been ମୂଲ୍ୟ `X-OmniRoute-Cost-Saved` ରେ ପୃଥକ ଭାବରେ ରିପୋର୍ଟ କରାଯାଇଛି। ବିଲିଂ ଗ୍ରାହକମାନେ `X-OmniRoute-Response-Cost` ରାଶି ଦେବା ଉଚିତ୍ (ହିଟ୍ ମୂଲ୍ୟ କିଛି ନୁହେଁ); କ୍ୟାଚ୍ ଆନାଲିଟିକ୍ସ `X-OmniRoute-Cost-Saved` ଏକତ୍ର କରିପାରିବ।
 
 ## ଏକାଧିକାରୀ ପରିଚାଳିତ ସେସନ୍ ଲିଜ୍
 
@@ -363,6 +363,8 @@ Content-Type: application/json
 
 `n` `data[]` ରେ `n` ପ୍ରତିଛବିଗୁଡ଼ିକୁ ଫେରସ୍ତ କରେ। ପ୍ରଦାନକାରୀ ଯାହାର ଅପଷ୍ଟ୍ରିମ୍ API କଲ୍ ପ୍ରତି ଗୋଟିଏ ପ୍ରତିଛବି ଫେରାଇଥାଏ (ବ୍ଲାକ୍ ଫରେଷ୍ଟ ଲ୍ୟାବ, ସ୍ଥିରତା AI, ଲିଓନାର୍ଡୋ, ଆଇଡୋଗ୍ରାମ୍, ହାଇପର, ହାଇପରବୋଲିକ୍, Magnific/Freepik, NVIDIA NIM, Cloudflare ୱାର୍କର୍ସ AI) ଫ୍ଲାଇଟ୍ ସମୟରେ ସର୍ବାଧିକ 4 ଟି `n` ପୃଥକ ଅପଷ୍ଟ୍ରିମ୍ କଲ୍ ପାଇଥାଏ। ଏକ ସ୍ଥିର `seed` କଲ୍ ଇଣ୍ଡେକ୍ସ (`seed`, `seed + 1`,…) ଦ୍ୱାରା ଅଫସେଟ୍ ହୋଇଥାଏ, ତେଣୁ ପ୍ରତିଛବିଗୁଡ଼ିକ ଭିନ୍ନ କିନ୍ତୁ ପୁନ oduc ପ୍ରବୃତ୍ତିରେ ରୁହ। `n` 10 ରେ କ୍ୟାପ୍ ହୋଇଛି। ଯଦି କ call ଣସି କଲ୍ ବିଫଳ ହୁଏ ତେବେ ଅନୁରୋଧଟି ସମ୍ପୂର୍ଣ୍ଣ ଭାବରେ ବିଫଳ ହୁଏ। ଫ୍ୟାନ୍ ଆଉଟ୍ ଫର୍ମାଟଗୁଡିକର ତାଲିକା ହେଉଛି `open-sse/handlers/imageGeneration/fanOut.ts` ରେ `SINGLE_IMAGE_FANOUT_FORMATS`।
 
+Codex GPT ପ୍ରତିଛବି ମଡେଲଗୁଡିକ (`codex/gpt-image-*`) କେବଳ PNG ଫେରସ୍ତ କରେ: ଅପଷ୍ଟ୍ରିମ `200` PNG ବାଇଟ୍ ସହିତ `jpeg` କିମ୍ବା `webp` ଅନୁରୋଧ ହେଲେ ମଧ୍ୟ ଉତ୍ତର ଦେଇଥାଏ। ଅନ୍ୟ କ z ଣସି `output_format` (`webp`, `jpeg`, ...) ସହିତ ଏକ ଅନୁରୋଧ ଚୁପଚାପ୍ ଅଣଦେଖା ହେବା ପରିବର୍ତ୍ତେ HTTP 400 ସହିତ ପ୍ରତ୍ୟାଖ୍ୟାନ ହୋଇଛି; ଏହାକୁ ଛାଡିଦିଅ କିମ୍ବା `png` ପଠାନ୍ତୁ। `output_compression` ଅଗ୍ରଗାମୀ ନୁହେଁ।
+
 ZenMux ବିଦ୍ୟମାନ API- କି ସଂଯୋଗକୁ ପୁନ uses ବ୍ୟବହାର କରେ ଏବଂ `zenmux/` କିମ୍ବା `zm/` ଉପସର୍ଗଗୁଡ଼ିକୁ ଗ୍ରହଣ କରେ:
 
 - `zenmux/openai/gpt-image-2` ZenMux ର OpenAI ପ୍ରତିଛବି API ବ୍ୟବହାର କରେ। ବିକଳ୍ପଗୁଡ଼ିକରେ `size`, `quality`, `n`, `output_format`, `output_compression`, `background`, ଏବଂ `response_format` ଅନ୍ତର୍ଭୁକ୍ତ।
@@ -373,6 +375,8 @@ ZenMux ବିଦ୍ୟମାନ API- କି ସଂଯୋଗକୁ ପୁନ uses
 
 ଏକ Microsoft 365 Copilot ସାଇନ୍-ଇନ୍ ସଂଯୋଗ Copilot ର ବିଲ୍ଟ-ଇନ୍ ଇମେଜ୍ ଟୁଲ୍ ମାଧ୍ୟମରେ `copilot-m365-web/m365-copilot-image` ସେବା କରେ: ପ୍ରତି ପ୍ରତିଛବି ପ୍ରତି ଗୋଟିଏ Copilot ଟର୍ନ୍ (`n` 1–4), `size` କେବଳ ଆଭିମୁଖ୍ୟ ପରିଚାଳନା କରେ, ଏବଂ ଚିତ୍ରଗୁଡ଼ିକ ଇନଲାଇନରେ ଫେରି ଆସିଲା (`b64_json`, କିମ୍ବା `response_format: "url"` ପାଇଁ ଏକ ଡାଟା URL )। [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation) ଦେଖନ୍ତୁ।
 
+ଗୋଟିଏ Qoder PAT ସଂଯୋଗ `qoder/imagegen` (`if/imagegen`) କୁ Qoder କ୍ଲାଉଡ୍ ଏଜେଣ୍ଟ ମାଧ୍ୟମରେ ସେବା କରେ, ପ୍ରତ୍ୟେକରେ 5 MiB ର 3 ରେଫରେନ୍ସ ଚିତ୍ର ସହିତ। କଲରଙ୍କ ପ୍ରମ୍ପ୍ଟ ସେହି ନିର୍ଦ୍ଦେଶକୁ ଏହାର ନିର୍ଦ୍ଦେଶ ଭାବରେ ପଠାଯାଏ, ଏବଂ ଏଜେଣ୍ଟ ଅପରେଟର Qoder PAT ସହିତ ଚାଲିଥାଏ। ଯାହାର API ଚାବି ଏହି ମଡେଲରେ ପହଞ୍ଚିପାରିବ, ତେଣୁ ଅପରେଟରଙ୍କ Qoder ଆକାଉଣ୍ଟରେ (ପ୍ରମ୍ପ୍ଟ ଇଞ୍ଜେକ୍ସନ୍) ଏକ ଏଜେଣ୍ଟ ପରିଚାଳନା କରିପାରିବ। ଏହାକୁ କେବଳ ବିଶ୍ୱସ୍ତ କିଗୁଡ଼ିକରେ ପ୍ରକାଶ କରନ୍ତୁ: `allowedConnections` ସହିତ ଅନ୍ୟ କିଗୁଡ଼ିକୁ ସୀମିତ କରନ୍ତୁ ଯାହା ଦ୍ z ାରା ସେମାନେ Qoder ସଂଯୋଗରେ ପହଞ୍ଚି ପାରିବେ ନାହିଁ।
+
 ```bash
 # List all image models
 GET /v1/images/generations
@@ -380,7 +384,7 @@ GET /v1/images/generations
 
 ---
 
-## ଡକ୍ୟୁମେଣ୍ଟ OCR
+## ଡକ୍ୟୁମେଣ୍ଟ୍ OCR
 
 ```bash
 POST /v1/ocr
@@ -396,17 +400,15 @@ Content-Type: application/json
 }
 ```
 
-`model` ଏକ `provider/model` ପ୍ରିଫିକ୍ସ ମାଧ୍ୟମରେ OCR ପ୍ରଦାତା ଚୟନ କରେ; ଏକ ଖାଲି ମଡେଲ୍ ID (ଯଥା
-`mistral-ocr-latest`) ଏହାର ନିବନ୍ଧିତ ପ୍ରଦାତାକୁ ରିଜଲ୍ଭ୍ ହୁଏ, ଏବଂ `model` ନ ଦିଆଗଲେ
-Mistral (`mistral-ocr-latest`) ଡିଫଲ୍ଟ ହୁଏ। ନିବନ୍ଧିତ ପ୍ରଦାତାମାନେ (`open-sse/config/ocrRegistry.ts`) ହେଲେ:
+`model` `provider/model` ଉପସର୍ଗ ମାଧ୍ୟମରେ OCR ପ୍ରଦାନକାରୀ ଚୟନ କରେ; ଏକ ଖାଲି ମଡେଲ୍ id (ଉଦାହରଣ ସ୍ୱରୂପ `mistral-ocr-latest`) ଏହାର ପଞ୍ଜୀକୃତ ପ୍ରଦାନକାରୀଙ୍କୁ ସମାଧାନ କରେ, ଏବଂ Mistral (`mistral-ocr-latest`) କୁ ଏକ ବାଦ ଦିଆଯାଇଥିବା `model` ଡିଫଲ୍ଟ ଅଟେ। ପଞ୍ଜୀକୃତ ପ୍ରଦାନକାରୀ (`open-sse/config/ocrRegistry.ts`):
 
-| ପ୍ରଦାତା ID                    | ମଡେଲ୍ ID             | `model` ମୂଲ୍ୟ                                                   | ଟିପ୍ପଣୀ                                                                                                                |
-| ----------------------------- | -------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `mistral`                     | `mistral-ocr-latest` | `mistral/mistral-ocr-latest` (କିମ୍ବା ଖାଲି `mistral-ocr-latest`) | ସିଙ୍କ୍ରୋନସ୍ — ଏକମାତ୍ର upstream କଲ୍ରୁ ପ୍ରତିକ୍ରିୟା ସିଧାସଳଖ ଫେରାଯାଏ।                                                      |
-| `azure-document-intelligence` | `prebuilt-read`      | `azure-document-intelligence/prebuilt-read`                     | ଅସିଙ୍କ୍ରୋନସ୍ upstream (`analyze` + poll) — ନିମ୍ନରେ ଦେଖନ୍ତୁ।                                                            |
-| `vertex-deepseek-ocr`         | `deepseek-ocr-maas`  | `vertex-deepseek-ocr/deepseek-ocr-maas`                         | Vertex AIର `openapi/chat/completions` ପାର୍ଟନର୍ ଏଣ୍ଡପଏଣ୍ଟ ମାଧ୍ୟମରେ ସିଙ୍କ୍ରୋନସ୍ — ଅଥେଣ୍ଟିକେସନ୍/URL ପାଇଁ ନିମ୍ନରେ ଦେଖନ୍ତୁ। |
+| ପ୍ରଦାନକାରୀ id                 | ମଡେଲ୍ id                                        | `model` ମୂଲ୍ୟ                                                   | ଟିପ୍ପଣୀ।                                                                                                                                                                                                                         |
+| ----------------------------- | ----------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mistral`                     | `mistral-ocr-latest`                            | `mistral/mistral-ocr-latest` (କିମ୍ବା ଖାଲି `mistral-ocr-latest`) | ସିଙ୍କ୍ରୋନସ୍ — ପ୍ରତିକ୍ରିୟା ସିଙ୍ଗଲ୍ ଅପଷ୍ଟ୍ରିମ୍ କଲରୁ ସିଧାସଳଖ ଫେରି ଆସେ।                                                                                                                                                              |
+| `azure-document-intelligence` | `prebuilt-read`                                 | `azure-document-intelligence/prebuilt-read`                     | ଅସନ୍ତୁଳିତ ଅପଷ୍ଟ୍ରିମ୍ (`analyze` + ପୋଲ୍) — ନିମ୍ନରେ ଦେଖନ୍ତୁ।                                                                                                                                                                       |
+| `vertex-deepseek-ocr`         | ସ୍ୱ-ନିୟୋଜିତ (କ built ଣସି ବିଲ୍ଟ-ଇନ୍ ମଡେଲ୍ ନାହିଁ) | `vertex-deepseek-ocr/<your-deployed-model-id>`                  | ସିଙ୍କ୍ରୋନସ୍, ଆପଣଙ୍କର ନିଜ ଭର୍ଟେକ୍ସ AI ମଡେଲ୍ ଗାର୍ଡେନ୍ ଦୀପସେକ୍- OCR ଶେଷ ପଏଣ୍ଟ (`openapi/chat/completions` ଆକୃତି) ମାଧ୍ୟମରେ। Google 2026-10-21 (#20423) ରେ ପରିଚାଳିତ `deepseek-ocr-maas` ଅବସର ନେଇଛି, ଯାହା ଦ୍ id ାରା id 400 ଫେରସ୍ତ କରେ। |
 
-ତିନୋଟି ପ୍ରଦାତା ଏକେ Mistral-ଆକୃତିର ବଡିରେ ପ୍ରତିକ୍ରିୟା କରନ୍ତି:
+ସମସ୍ତ ତିନୋଟି ପ୍ରଦାନକାରୀ ସମାନ ମିଷ୍ଟ୍ରାଲ୍ ଆକୃତିର ଶରୀରରେ ପ୍ରତିକ୍ରିୟା କରନ୍ତି:
 
 ```json
 {
@@ -416,29 +418,13 @@ Mistral (`mistral-ocr-latest`) ଡିଫଲ୍ଟ ହୁଏ। ନିବନ୍�
 }
 ```
 
-### Azure Document Intelligence ପୋଲ୍ ପ୍ରବାହ
+### ଆଜୁର୍ ଡକ୍ୟୁମେଣ୍ଟ୍ ଇଣ୍ଟେଲିଜେନ୍ସ ପୋଲ୍ ପ୍ରବାହ।
 
-Azure Document Intelligenceର `analyze` API ଅସିଙ୍କ୍ରୋନସ୍: ପ୍ରାରମ୍ଭିକ ଅନୁରୋଧ ଏକ ବଡି ପରିବର୍ତ୍ତେ
-`Operation-Location` ହେଡର୍ ଫେରାଏ, ଏବଂ ଫଳାଫଳ ପାଇଁ ପୋଲ୍ କରିବା ଆବଶ୍ୟକ। ହ୍ୟାଣ୍ଡଲର୍
-(`open-sse/handlers/ocr.ts`) ପ୍ରତି ସେକେଣ୍ଡରେ ସର୍ବାଧିକ 30ଟି ପ୍ରୟାସ ପର୍ଯ୍ୟନ୍ତ ସେହି URLକୁ ପୋଲ୍ କରେ, ଏକ
-`ok` ନଥିବା ପୋଲ୍ ପ୍ରତିକ୍ରିୟା କିମ୍ବା `"failed"` ସ୍ଥିତି ମିଳିଲେ ତୁରନ୍ତ ବିଫଳ ହୁଏ (ପୋଲିଂ ଜାରି
-ରଖେ ନାହିଁ), ଏବଂ ପ୍ରୟାସ ସୀମା ଶେଷ ହେବା ପରେ ଅପରେସନ୍ ଚାଲୁ ଥିଲେ `504` ଫେରାଏ। ଫାଇନାଲ୍ Azure
-ପ୍ରତିକ୍ରିୟାକୁ କଲର୍ଙ୍କୁ ଫେରାଇବା ପୂର୍ବରୁ Mistralରେ ବ୍ୟବହୃତ ସମାନ `pages`/`markdown` ଆକୃତିରେ
-ସାଧାରଣୀକୃତ କରାଯାଏ, ତେଣୁ କ୍ଲାଏଣ୍ଟ୍ କୋଡ୍କୁ ପ୍ରଦାତା ଅନୁଯାୟୀ ବିଶେଷ ବ୍ୟବହାର କରିବାକୁ ପଡ଼େ ନାହିଁ।
+ଆଜୁର୍ ଡକ୍ୟୁମେଣ୍ଟ୍ ଇଣ୍ଟେଲିଜେନ୍ସର `analyze` API ଅସନ୍ତୁଳିତ: ପ୍ରାରମ୍ଭିକ ଅନୁରୋଧ ଏକ ଶରୀର ପରିବର୍ତ୍ତେ ଏକ `Operation-Location` ହେଡର୍ ଫେରସ୍ତ କରେ, ଏବଂ ଫଳାଫଳ ପାଇଁ ପୋଲ୍ ହେବା ଜରୁରୀ। ହ୍ୟାଣ୍ଡେଲର୍ (`open-sse/handlers/ocr.ts`) ପୋଲ୍ ଯାହା 30 ସେକେଣ୍ଡ ପର୍ଯ୍ୟନ୍ତ ପ୍ରତି ସେକେଣ୍ଡରେ URL, ଏକ `ok` ନଥିବା ପୋଲ୍ ପ୍ରତିକ୍ରିୟାରେ କିମ୍ବା `"failed"` ସ୍ଥିତିରେ ଶୀଘ୍ର ବିଫଳ ହୁଏ (ଏବଂ ମତଦାନ ଜାରି ରଖେ ନାହିଁ), ଏବଂ ପ୍ରୟାସ ବଜେଟ୍ ସରିଯିବା ପରେ ଅପରେସନ୍ ଚାଲୁ ରହିଲେ `504` ଫେରସ୍ତ କରେ। ଅନ୍ତିମ ଆଜୁର୍ ପ୍ରତିକ୍ରିୟା କଲର୍କୁ ଫେରିବା ପୂର୍ବରୁ Mistral ଦ୍ୱାରା ବ୍ୟବହୃତ ସମାନ `pages`/`markdown` ଆକାରରେ ସ୍ ized ାଭାବିକ ହୋଇଛି, ତେଣୁ ପ୍ରଦାନକାରୀକୁ ସ୍ୱତନ୍ତ୍ର କେସ୍ କରିବା ଆବଶ୍ୟକ ନାହିଁ।
 
-### Vertex AI DeepSeek OCR ଅଥେଣ୍ଟିକେସନ୍ ଏବଂ ଏଣ୍ଡପଏଣ୍ଟ ରିଜଲ୍ୟୁସନ୍
+### ଭର୍ଟେକ୍ସ AI DeepSeek OCR auth ଏବଂ ଶେଷ ପଏଣ୍ଟ ରେଜୋଲୁସନ।
 
-`vertex-deepseek-ocr` ଚାଟ୍/ଛବି ଟ୍ରାଫିକ୍ ପାଇଁ OmniRoute ପୂର୍ବରୁ ସମର୍ଥନ କରୁଥିବା ସମାନ Vertex AI
-ଅଥେଣ୍ଟିକେସନ୍ (`open-sse/executors/vertex.ts`) ପୁନଃବ୍ୟବହାର କରେ: ସଂଯୋଗର API key ହେଉଛି ଏକ
-Service Account JSON କ୍ରେଡେନ୍ସିଆଲ୍ (JWT-bearer ପ୍ରବାହ ମାଧ୍ୟମରେ ଏକ ସ୍ୱଳ୍ପକାଳୀନ OAuth ଆକ୍ସେସ୍
-ଟୋକେନ୍ରେ ବଦଳାଯାଇଥିବା) କିମ୍ବା ପୂର୍ବରୁ ମିଣ୍ଟ୍ କରାଯାଇଥିବା OAuth ଆକ୍ସେସ୍ ଟୋକେନ୍, ଯାହାକୁ
-ଯଥାତଥା ବ୍ୟବହାର କରାଯାଏ। upstream ଏଣ୍ଡପଏଣ୍ଟ URL ହେଉଛି Vertexର ସାଧାରଣ
-`openapi/chat/completions` ପାର୍ଟନର୍ ଏଣ୍ଡପଏଣ୍ଟ, ଯାହା ସଂଯୋଗର project ଏବଂ regionରୁ ନିର୍ମିତ ହୁଏ —
-ସ୍ପଷ୍ଟ `providerSpecificData.project`/`providerSpecificData.region` ସବୁବେଳେ ପ୍ରାଧାନ୍ୟ ପାଏ;
-ଅନ୍ୟଥା project Service Account JSONର `project_id`ରୁ ନିର୍ଦ୍ଧାରିତ ହୁଏ ଏବଂ regionର ଡିଫଲ୍ଟ
-`us-central1` ଅଟେ। ଉଭୟ ରିଜଲ୍ୟୁସନ୍ `open-sse/handlers/ocr.ts`ରେ
-(`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`) ହୁଏ, ଏବଂ `handleOcr`କୁ ଡିସ୍ପାଚ୍ କରିବା
-ପୂର୍ବରୁ `src/app/api/v1/ocr/route.ts` ଦ୍ୱାରା ବ୍ୟବହୃତ ହୁଏ।
+`vertex-deepseek-ocr` ସମାନ ଭର୍ଟେକ୍ସ AI ପ୍ରାମାଣିକିକରଣ OmniRoute ପୂର୍ବରୁ chat/image ଟ୍ରାଫିକ (`open-sse/executors/vertex.ts`) ପାଇଁ ସମର୍ଥନ କରେ: ସଂଯୋଗର API ଚାବି ହେଉଛି ଏକ ସର୍ଭିସ ଆକାଉଣ୍ଟ JSON ପ୍ରମାଣପତ୍ର (JWT- ଧାରକ ପ୍ରବାହ ମାଧ୍ୟମରେ ଏକ ସ୍ୱଳ୍ପ ସମୟର OAuth ପ୍ରବେଶ ଟୋକେନ୍ ପାଇଁ ବିନିମୟ) କିମ୍ବା ପୂର୍ବରୁ ବ୍ୟବହୃତ OAuth ପ୍ରବେଶ ଟୋକେନ୍। ଅପଷ୍ଟ୍ରିମ୍ ଏଣ୍ଡପଏଣ୍ଟ URL ହେଉଛି ଭର୍ଟେକ୍ସର ଜେନେରିକ୍ `openapi/chat/completions` ପାର୍ଟନର ଏଣ୍ଡପଏଣ୍ଟ, ସଂଯୋଗର ପ୍ରୋଜେକ୍ଟ ଏବଂ ଅଞ୍ଚଳ — ରୁ ନିର୍ମିତ ଏକ ସ୍ପଷ୍ଟ `providerSpecificData.project`/`providerSpecificData.region` ସର୍ବଦା ଜିତେ। ନଚେତ୍ ପ୍ରୋଜେକ୍ଟ ସର୍ଭିସ୍ ଆକାଉଣ୍ଟ୍ JSON ର `project_id` ରୁ ଉତ୍ପନ୍ନ ହୋଇଛି ଏବଂ ଅଞ୍ଚଳଟି `us-central1` କୁ ଡିଫଲ୍ଟ ଅଟେ। ଉଭୟ ରେଜୋଲୁସନ `open-sse/handlers/ocr.ts` (`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`) ରେ ଘଟିଥାଏ, `handleOcr` କୁ ପଠାଇବା ପୂର୍ବରୁ `src/app/api/v1/ocr/route.ts` ଦ୍ୱାରା ଖିଆଯାଏ।
 
 ---
 
@@ -680,98 +666,104 @@ Upstream contractଗୁଡ଼ିକ: [sound effects](https://elevenlabs.io/docs/
 
 ---
 
-## সামঞ্জস্যপূর্ণ এন্ডপয়েন্টসমূহ
+## ସୁସଙ୍ଗତତା ଶେଷ ପଏଣ୍ଟ।
 
-| পদ্ধতি | পথ                                        | ফরম্যাট                             |
-| ------ | ----------------------------------------- | ----------------------------------- |
-| POST   | `/v1/chat/completions`                    | OpenAI                              |
-| POST   | `/v1/messages`                            | Anthropic                           |
-| POST   | `/v1/responses`                           | OpenAI Responses                    |
-| POST   | `/v1/embeddings`                          | OpenAI                              |
-| POST   | `/v1/images/generations`                  | OpenAI Images                       |
-| POST   | `/v1/images/edits`                        | OpenAI Images (সম্পাদনা/inpaint)    |
-| POST   | `/v1/videos/generations`                  | OpenAI-শৈলীর ভিডিও জেনারেশন         |
-| POST   | `/v1/music/generations`                   | OpenAI-শৈলীর মিউজিক জেনারেশন        |
-| POST   | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                  |
-| POST   | `/v1/audio/speech`                        | OpenAI TTS (অডিও বডি ফেরত দেয়)     |
-| POST   | `/v1/rerank`                              | Cohere/Voyage-শৈলীর পুনঃর্যাঙ্ক     |
-| POST   | `/v1/classify`                            | Jina classify (`api.jina.ai`)       |
-| POST   | `/v1/segment`                             | Jina segmenter (`segment.jina.ai`)  |
-| POST   | `/v1/moderations`                         | OpenAI Moderations                  |
-| GET    | `/v1/models`                              | OpenAI                              |
-| POST   | `/v1/models/query`                        | ফিল্টার করা মডেলের সংক্ষিপ্ত তালিকা |
-| POST   | `/v1/messages/count_tokens`               | Anthropic                           |
-| GET    | `/v1beta/models`                          | Gemini                              |
-| POST   | `/v1beta/models/{...path}`                | Gemini generateContent              |
-| POST   | `/v1/api/chat`                            | Ollama                              |
-| GET    | `/api/v1/vscode/{token}/`                 | OpenAI ক্যাটালগের উপনাম             |
-| GET    | `/api/v1/vscode/{token}/models`           | OpenAI মডেলের উপনাম                 |
-| POST   | `/api/v1/vscode/{token}/chat/completions` | OpenAI টোকেনযুক্ত উপনাম             |
-| POST   | `/api/v1/vscode/{token}/responses`        | OpenAI Responses টোকেনযুক্ত উপনাম   |
-| POST   | `/api/v1/vscode/{token}/api/chat`         | Ollama টোকেনযুক্ত উপনাম             |
-| GET    | `/api/v1/vscode/{token}/api/tags`         | Ollama ট্যাগের টোকেনযুক্ত উপনাম     |
+| ପଦ୍ଧତି | ପଥ                                        | ଫର୍ମାଟ୍                                      |
+| ------ | ----------------------------------------- | -------------------------------------------- |
+| POST   | `/v1/chat/completions`                    | OpenAI                                       |
+| POST   | `/v1/messages`                            | Anthropic                                    |
+| POST   | `/v1/responses`                           | OpenAI ପ୍ରତିକ୍ରିୟା                           |
+| POST   | `/v1/embeddings`                          | OpenAI                                       |
+| POST   | `/v1/images/generations`                  | OpenAI ପ୍ରତିଛବିଗୁଡ଼ିକ।                       |
+| POST   | `/v1/images/edits`                        | OpenAI ପ୍ରତିଛବିଗୁଡିକ (edit/inpaint)          |
+| POST   | `/v1/videos/generations`                  | OpenAI- ଶ style ଳୀ ଭିଡିଓ ଉତ୍ପାଦନ।            |
+| POST   | `/v1/music/generations`                   | OpenAI ଶ style ଳୀ ସଂଗୀତ ଉତ୍ପାଦନ।             |
+| POST   | `/v1/audio/transcriptions`                | OpenAI ଅଡିଓ (STT)                            |
+| POST   | `/v1/audio/speech`                        | OpenAI TTS (ଅଡିଓ ବଡି ଫେରସ୍ତ କରେ)             |
+| POST   | `/v1/rerank`                              | Cohere/Voyage-style rerank                   |
+| POST   | `/v1/classify`                            | ଜିନା ଶ୍ରେଣୀଭୁକ୍ତ (`api.jina.ai`)             |
+| POST   | `/v1/segment`                             | ଜିନା ସେଗମେଣ୍ଟର୍ (`segment.jina.ai`)          |
+| POST   | `/v1/moderations`                         | OpenAI ମୋଡରେସନ                               |
+| POST   | `/v1/systemone`                           | ସିଷ୍ଟମ୍ ୱାନ୍ ଟାଇପ୍ ହୋଇଥିବା ନିଷ୍ପତ୍ତି।        |
+| POST   | `/v1/decisions`                           | OpenAI ନିଷ୍ପତ୍ତି (ଦେଶୀ)                      |
+| GET    | `/v1/systemone/models`                    | ନିଷ୍ପତ୍ତି-ମଡେଲ୍ କାଟାଲଗ୍।                     |
+| GET    | `/v1/models`                              | OpenAI                                       |
+| POST   | `/v1/models/query`                        | ଫିଲ୍ଟର୍ ମଡେଲ୍ ସର୍ଟଲିଷ୍ଟ୍।                    |
+| POST   | `/v1/messages/count_tokens`               | Anthropic                                    |
+| GET    | `/v1beta/models`                          | Gemini                                       |
+| POST   | `/v1beta/models/{...path}`                | Gemini generateContent                       |
+| POST   | `/v1/api/chat`                            | Ollama                                       |
+| GET    | `/api/v1/vscode/{token}/`                 | OpenAI କାଟାଲଗ୍ ଛଦ୍ମନାମ।                      |
+| GET    | `/api/v1/vscode/{token}/models`           | OpenAI ମଡେଲ ଛଦ୍ମନାମ।                         |
+| POST   | `/api/v1/vscode/{token}/chat/completions` | OpenAI ଟୋକେନାଇଜଡ୍ ଛଦ୍ମନାମ।                   |
+| POST   | `/api/v1/vscode/{token}/responses`        | OpenAI ଟୋକେନାଇଜଡ୍ ଛଦ୍ମନାମଗୁଡିକର ପ୍ରତିକ୍ରିୟା। |
+| POST   | `/api/v1/vscode/{token}/api/chat`         | Ollama ଟୋକେନାଇଜଡ୍ ଛଦ୍ମନାମ।                   |
+| GET    | `/api/v1/vscode/{token}/api/tags`         | Ollama ଟ୍ୟାଗ୍ ହୋଇଥିବା ଛଦ୍ମନାମ ଟ୍ୟାଗ୍।        |
 
-সমস্ত POST রুট একই কাঠামো অনুসরণ করে: `Bearer your-api-key` + Zod-দ্বারা যাচাইকৃত JSON বডি (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema` ইত্যাদি; `src/shared/validation/schemas.ts` দেখুন)। স্কিমা ব্যর্থ হলে 4xx ফেরত দেওয়া হয়।
+ସମସ୍ତ POST ମାର୍ଗଗୁଡ଼ିକ ସମାନ ଆକାର ଅନୁସରଣ କରନ୍ତି: `Bearer your-api-key` + Zod- ବ ated ଧ JSON ଶରୀର (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema`, ଇତ୍ୟାଦି, `src/shared/validation/schemas.ts` ଦେଖନ୍ତୁ)। ସ୍କିମା ବିଫଳତା ଉପରେ 4xx ଫେରସ୍ତ କରାଯାଇଛି।
 
-যেসব ক্লায়েন্ট `Authorization: Bearer ...` সংযুক্ত করতে পারে না, তাদের জন্য OmniRoute URL-এর মাধ্যমে API কী গ্রহণ করে—হয় কোয়েরি-স্ট্রিং সামঞ্জস্যতা (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`), অথবা নিচে নথিভুক্ত নির্দিষ্ট `/api/v1/vscode/{token}/...` এন্ডপয়েন্টগুলোর মাধ্যমে।
+ଗ୍ରାହକମାନଙ୍କ ପାଇଁ ଯାହା `Authorization: Bearer ...` ସଂଲଗ୍ନ କରିପାରିବ ନାହିଁ, OmniRoute ମଧ୍ୟ URL ରେ API କିଗୁଡ଼ିକୁ ଜିଜ୍ଞାସା-ଷ୍ଟ୍ରିଙ୍ଗ ସୁସଙ୍ଗତତା (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) କିମ୍ବା ନିମ୍ନରେ ଡକ୍ୟୁମେଣ୍ଟ୍ ହୋଇଥିବା ଉତ୍ସର୍ଗୀକୃତ `/api/v1/vscode/{token}/...` ଶେଷ ପଏଣ୍ଟ ମାଧ୍ୟମରେ ଗ୍ରହଣ କରେ।
 
 ```bash
-# পুনঃর্যাঙ্ক (ক্লাউড রেজিস্ট্রি প্রদানকারী, অথবা "<prefix>/<model>" হিসেবে একটি OpenAI-সামঞ্জস্যপূর্ণ প্রদানকারী নোড)
+# Rerank (cloud registry provider, or an OpenAI-compatible provider node as "<prefix>/<model>")
 POST /v1/rerank      { "model": "jina-ai/jina-reranker-v3.5", "query": "...", "documents": ["..."] }
 
-# Jina classify (Foundation API শংসাপত্র)
+# Jina classify (Foundation API credentials)
 POST /v1/classify    { "model": "jina-embeddings-v5-text-small", "input": ["..."], "labels": ["a", "b"] }
 
 # Jina segmenter
 POST /v1/segment     { "content": "...", "return_chunks": true }
 
-# Jina search (s.jina.ai; প্রদানকারীর উপনাম: jina-search, jina-ai, jina)
+# Jina search (s.jina.ai; provider aliases: jina-search, jina-ai, jina)
 POST /v1/search      { "query": "...", "provider": "jina-search" }
 
 # Moderations
 POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 
-# TTS — audio/mpeg (অথবা অনুরোধ করা ফরম্যাটের) বডি ফেরত দেয়
+# TTS — returns audio/mpeg (or requested format) body
 POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
 
-# Soniox TTS-এর জন্য একটি ভাষা এবং একটি ভয়েস প্রয়োজন: `language`-এর ডিফল্ট মান "en"; অনুপস্থিত
-# ভয়েস অথবা OpenAI-এর স্টক ভয়েসের নাম (alloy, nova, …) "Adrian" হয়ে যায়
+# Soniox TTS requires a language and a voice: `language` defaults to "en"; a missing
+# voice or an OpenAI stock voice name (alloy, nova, …) becomes "Adrian"
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
-# ইমেজ সম্পাদনা (multipart)
+# Image edit (multipart)
 POST /v1/images/edits  -F image=@input.png -F prompt="..." -F mask=@mask.png
 
-# ভিডিও / মিউজিক জেনারেশন (প্রদানকারী-উপসর্গযুক্ত মডেল আইডি)
+# Video / music generation (provider-prefixed model id)
 POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **Rerank ପ୍ରଦାତା ନୋଡ୍ଗୁଡ଼ିକ:** `POST /v1/rerank` ମଧ୍ୟ OpenAI-ସମର୍ଥିତ ପ୍ରଦାତା ନୋଡ୍ଗୁଡ଼ିକୁ
-> (oMLX, vLLM, Infinity, ଗେଟୱେ ପଛରେ ଥିବା TEI, …) `<node-prefix>/<model>` ଭାବେ ଠିକଣା
-> କରି ରାଉଟ୍ କରେ। ଲୁପ୍ବ୍ୟାକ୍ ନୋଡ୍ଗୁଡ଼ିକ (`localhost`, `127.0.0.1`, `172.16.0.0/12`) ସବୁବେଳେ
-> ଯୋଗ୍ୟ, ଏବଂ ଅପରେଟର୍ `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` ରେ ତାଲିକାଭୁକ୍ତ କରିଥିବା ହୋଷ୍ଟନାମଗୁଡ଼ିକ ମଧ୍ୟ
-> ଯୋଗ୍ୟ (ଉଦାହରଣସ୍ୱରୂପ, `http://reranker:8080/v1` ପରି ଏକ Docker/Compose ସେବା ନାମ; ଏଗୁଡ଼ିକୁ
-> ସିଧାସଳଖ କଲ୍ କରାଯାଏ, କେବେବି `HTTP(S)_PROXY` କିମ୍ବା କନେକ୍ସନ୍ର ପିନ୍ କରାଯାଇଥିବା ପ୍ରକ୍ସି ମାଧ୍ୟମରେ ନୁହେଁ)। ଅନ୍ୟ
-> କୌଣସି ହୋଷ୍ଟରେ ଥିବା ନୋଡ୍ଗୁଡ଼ିକ — LAN ବକ୍ସ କିମ୍ବା Tailscale ପିଅର୍ — କେବଳ ସେତେବେଳେ ଯୋଗ୍ୟ ହୁଅନ୍ତି ଯେତେବେଳେ ଅପରେଟର୍
-> `RERANK_REMOTE_PROVIDER_NODES` ଫିଚର୍ ଫ୍ଲାଗ୍ ସକ୍ରିୟ କରନ୍ତି **ଏବଂ** ନୋଡ୍ର ବେସ୍ URL ପ୍ରଦାତା
-> ଆଉଟ୍ବାଉଣ୍ଡ URL ନୀତି (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`) ପାସ୍ କରେ।
-> ମେମୋରି ଇଞ୍ଜିନ୍ର rerank ପଦକ୍ଷେପ ଏହି ରୁଟ୍କୁ ଲୁପ୍ବ୍ୟାକ୍ ମାଧ୍ୟମରେ କଲ୍ କରେ, ତେଣୁ Memory ସେଟିଂସ୍ରେ
-> `rerankProviderModel` ପାଇଁ ମଧ୍ୟ ସମାନ ନିୟମ ଲାଗୁ ହୁଏ।
+> **ରେରାନ୍କ ପ୍ରଦାନକାରୀ ନୋଡ୍:** `POST /v1/rerank` ମଧ୍ୟ OpenAI- ସୁସଙ୍ଗତ ପ୍ରଦାନକାରୀ ନୋଡଗୁଡିକ (oMLX, vLLM, ଅସୀମତା, ଏକ ଗେଟୱେ ପଛରେ TEI,…) କୁ `<node-prefix>/<model>` ଭାବରେ ସମ୍ବୋଧିତ କରିଥାଏ। ଲୁପବ୍ୟାକ୍ ନୋଡଗୁଡିକ (`localhost`, `127.0.0.1`, `172.16.0.0/12`) ସର୍ବଦା ଯୋଗ୍ୟ, ଏବଂ `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` ରେ ଅପରେଟର୍ ତାଲିକାଗୁଡ଼ିକର ହୋଷ୍ଟନାମ ମଧ୍ୟ ଅଛି (ଉଦାହରଣ ସ୍ୱରୂପ `http://reranker:8080/v1` ପରି Docker/Compose ସେବା ନାମ; ଏଗୁଡିକ ସିଧାସଳଖ କୁହାଯାଏ, `HTTP(S)_PROXY` କିମ୍ବା ସଂଯୋଗର ପିନ୍ ପ୍ରକ୍ସି ମାଧ୍ୟମରେ)। ଅନ୍ୟ କ host ଣସି ହୋଷ୍ଟ — a LAN ବାକ୍ସ କିମ୍ବା Tailscale ସାଥୀ — ଉପରେ ନୋଡଗୁଡ଼ିକ ଯୋଗ୍ୟ ହେବ ଯେତେବେଳେ ଅପରେଟର୍ `RERANK_REMOTE_PROVIDER_NODES` feature ଶିଷ୍ଟ୍ୟ ପତାକା ସକ୍ଷମ କରେ।** ଏବଂ** ନୋଡର ଆଧାର URL ପ୍ରଦାନକାରୀ ଆଉଟବାଉଣ୍ଡ URL ନୀତି (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`) ପାସ୍ କରେ। ମେମୋରୀ ଇଞ୍ଜିନ୍ ର ରେଙ୍କ୍ ଷ୍ଟେପ୍ ଏହି ମାର୍ଗକୁ ଲୁପ୍ ବ୍ୟାକ୍ ଉପରେ ଡାକେ, ତେଣୁ ସମାନ ନିୟମ ମେମୋରୀ ସେଟିଙ୍ଗରେ `rerankProviderModel` ନିୟନ୍ତ୍ରଣ କରେ।
 >
-> **ସ୍ଥାନୀୟ ସର୍ଭର୍ ଆକୃତିଗୁଡ଼ିକ:** ନୋଡ୍କୁ `<base>/v1/rerank` ରେ କଲ୍ କରାଯାଏ ଏବଂ 404 ହେଲେ `<base>/rerank` ରେ
-> କଲ୍ କରାଯାଏ (Infinity, TEI)। ଅପ୍ଷ୍ଟ୍ରିମ୍ ବଡିରେ Cohere/OpenAI ବର୍ଣ୍ଣନା (`documents`,
-> `return_documents`) ଏବଂ TEI ବର୍ଣ୍ଣନା (`texts`, `return_text`) ଉଭୟ ରହେ, ଏବଂ ଅପ୍ଷ୍ଟ୍ରିମ୍ ପ୍ରତିକ୍ରିୟାକୁ
-> Cohere ଏନ୍ଭେଲପ୍ରେ ସାଧାରଣୀକୃତ କରାଯାଏ: TEI ର ଖାଲି `[{index, score, text}]`, ପତଳା ଗେଟୱେଗୁଡ଼ିକର
-> `{results: [{index, score}]}`, ଏବଂ Voyage-ଶୈଳୀର `{data: [...]}` ସବୁ କ୍ଲାଏଣ୍ଟ୍କୁ
-> `{results: [{index, relevance_score, document?}]}` ଭାବେ ଫେରେ, ସ୍କୋର୍ ଅନୁସାରେ ସଜାଯାଇ ଏବଂ `top_n` ରେ ସୀମିତ ହୋଇ।
+> **ସ୍ଥାନୀୟ ସର୍ଭର ଆକୃତି:** ନୋଡକୁ `<base>/v1/rerank` ଏବଂ 404 ରେ, `<base>/rerank` (ଅସୀମତା, TEI) ରେ କୁହାଯାଏ। ଅପଷ୍ଟ୍ରିମ ଶରୀର ଉଭୟ Cohere/OpenAI ବନାନ (`documents`, `return_documents`) ଏବଂ TEI ବନାନ (`texts`, `return_text`) ବହନ କରିଥାଏ, ଏବଂ ଅପଷ୍ଟ୍ରିମ ପ୍ରତିକ୍ରିୟା Cohere ଏନଭଲପ୍ ରେ ସ୍ ized ାଭାବିକ ହୋଇଛି: TEI ର ଖାଲି `[{index, score, text}]`, ପତଳା ଗେଟୱେରୁ `{results: [{index, score}]}`, ଏବଂ ଭଏଜ୍ ଷ୍ଟାଇଲ୍ `{data: [...]}` ସମସ୍ତ `top_n` ଭାବରେ `{results: [{index, relevance_score, document?}]}` ଭାବରେ କ୍ଲାଏଣ୍ଟକୁ ଫେରିଛି।
 
-> **ପ୍ରଦାତା-ନୋଡ୍ ଆବିଷ୍କାର:** OpenAI-ସମର୍ଥିତ ପ୍ରଦାତା ନୋଡ୍ରେ ଥିବା ମଡେଲ୍ଗୁଡ଼ିକ `GET /v1/models` ରେ
-> ନୋଡ୍ ପ୍ରିଫିକ୍ସ ଅଧୀନରେ ଦେଖାଯାଆନ୍ତି। କୌଣସି ଏଣ୍ଡପଏଣ୍ଟ୍ ମେଟାଡାଟା ନଥିବା ରୋଗୁଡ଼ିକ (ସ୍ଥାନୀୟ `/v1/models` ତାଲିକାରେ ସାଧାରଣତଃ ଏପରି ହୁଏ)
-> ନୋଡ୍ର `apiType` ଉତ୍ତରାଧିକାରରେ ପାଆନ୍ତି, ତେଣୁ ଏକ `embeddings` ନୋଡ୍ର ମଡେଲ୍ଗୁଡ଼ିକ
-> `type: "embedding"` ଏବଂ ଏକ `rerank` ନୋଡ୍ର ମଡେଲ୍ଗୁଡ଼ିକ `type: "rerank"` ହୁଅନ୍ତି, ଡିଫଲ୍ଟ ଭାବେ chat ନୁହେଁ;
-> ସିଙ୍କ୍ କରାଯାଇଥିବା କିମ୍ବା ମାନୁଆଲ୍ ଭାବେ ଯୋଡ଼ାଯାଇଥିବା ରୋରେ ଥିବା ସ୍ପଷ୍ଟ `supportedEndpoints` ତଥାପି ପ୍ରାଧାନ୍ୟ ପାଏ।
+> **ପ୍ରଦାନକାରୀ-ନୋଡ୍ ଆବିଷ୍କାର:** ଏକ OpenAI- ସୁସଙ୍ଗତ ପ୍ରଦାନକାରୀ ନୋଡରେ ଥିବା ମଡେଲଗୁଡ଼ିକ ନୋଡ ଉପସର୍ଗ ତଳେ `GET /v1/models` ରେ ଦେଖାଯାଏ। ଧାଡିଗୁଡିକ ଯାହା କ end ଣସି ଏଣ୍ଡପଏଣ୍ଟ ମେଟାଡାଟା ବହନ କରେ ନାହିଁ (ସ୍ଥାନୀୟ `/v1/models` ତାଲିକାଗୁଡ଼ିକ ପାଇଁ ସାଧାରଣ) ନୋଡର `apiType` କୁ ଉତ୍ତରାଧିକାରୀ କରେ, ତେଣୁ ଏକ `embeddings` ନୋଡର ମଡେଲଗୁଡ଼ିକ `type: "embedding"` ଏବଂ ଚାଟ୍ ପାଇଁ ଡିଫଲ୍ଟ ହେବା ପରିବର୍ତ୍ତେ `rerank` ନୋଡର ମଡେଲଗୁଡ଼ିକ `type: "rerank"` ଅଟେ। ଏକ ସିଙ୍କ୍ ହୋଇଥିବା କିମ୍ବା ହସ୍ତକୃତ ଭାବରେ ଯୋଡି ହୋଇଥିବା ଧାଡିରେ ଏକ ସ୍ପଷ୍ଟ `supportedEndpoints` ତଥାପି ପ୍ରାଧାନ୍ୟ ଦେଇଥାଏ।
 
-### ଉତ୍ସର୍ଗୀକୃତ ପ୍ରଦାତା ରୁଟ୍ଗୁଡ଼ିକ
+### ଟାଇପ୍ ହୋଇଥିବା ନିଷ୍ପତ୍ତି।
+
+ନିଷ୍ପତ୍ତି ମଡେଲଗୁଡିକ ପାଠ୍ୟ ସୃଷ୍ଟି କରିବା ପରିବର୍ତ୍ତେ କାଲିବ୍ରେଟେଡ୍ ସମ୍ଭାବନା ସହିତ ଟାଇପ୍ ହୋଇଥିବା ପ୍ରଶ୍ନର ଉତ୍ତର ଦିଅନ୍ତି। ସେମାନେ କଦାପି ଚାଟ୍ ମଡେଲ୍ ନୁହଁନ୍ତି, ଏବଂ ଦୁଇଟି ତାର ଫର୍ମାଟ୍ ପରସ୍ପର ମଧ୍ୟରେ ଅନୁବାଦ ହୋଇନଥାଏ:
+
+- `POST /v1/systemone` — ସିଷ୍ଟମ୍ ଏକ `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, OpenRouter ନିଷ୍ପତ୍ତି, Cloudflare ଶ୍ରମିକ AI, ସ୍ଥାନୀୟ Ollama)।
+- `POST /v1/decisions` — ଦେଶୀ OpenAI ନିଷ୍ପତ୍ତି `{ model, input, questions: [...] }`, ଏକ `openai` ସଂଯୋଗ ଦ୍ୱାରା ପରିବେଷିତ। ମଡେଲ୍ ହେଉଛି `openai/gpt-6-luna` (ଖାଲି `gpt-6-luna` ମଧ୍ୟ କାମ କରେ)। ଉତ୍ତରଗୁଡିକ ପ୍ରଶ୍ନ କ୍ରମରେ ଫେରି ଆସେ, ଅସ୍ପୃଶ୍ୟ।
+- `GET /v1/systemone/models` — ଉଭୟ ପ୍ରକାରର ଗୋଟିଏ କାଟାଲଗ୍; ପ୍ରତ୍ୟେକ ଧାଡି ଏହାର `api_format` (`systemone` କିମ୍ବା `decisions`) ନାମ କରେ। `limit` / `after` ପୃଷ୍ଠା ଅନ୍ତିମ ତାଲିକା। `X-OmniRoute-Catalog-Status` ହେଡର୍ `complete`, `partial` କିମ୍ବା `unavailable` (503) ପ read େ।
+
+```bash
+POST /v1/decisions {
+  "model": "openai/gpt-6-luna",
+  "input": "My order arrived broken, I want my money back",
+  "questions": [
+    { "type": "predicate", "name": "refund", "instructions": "Does the user ask for a refund?" },
+    { "type": "choice", "name": "team", "instructions": "Which team handles it?",
+      "choices": [{ "value": "billing" }, { "value": "shipping" }] }
+  ]
+}
+```
+
+`/v1/decisions` ରେ API କି ର ମଡେଲ ଅନୁମତି ତାଲିକା, `decisions` ଶେଷ ପଏଣ୍ଟ ବର୍ଗ, ବଜେଟ୍ ଏବଂ ସଂଯୋଗ ପରିସର ଯେକ any ଣସି ପ୍ରମାଣପତ୍ର ପ read ିବା ପୂର୍ବରୁ ଯାଞ୍ଚ କରାଯାଇଥାଏ। ପରିଚୟପତ୍ର ହେଉଛି ଚାବିର ପରିସର ମଧ୍ୟରେ ସଂରକ୍ଷିତ `openai` ସଂଯୋଗ (କ an ଣସି ପରିବେଶ ଚାବି ନୁହେଁ); ଏକ ସଂଯୋଗ ଆଧାର URL କେବଳ ସମ୍ମାନିତ ହୁଏ ଯେତେବେଳେ ଏହା ଏକ `http(s)` URL ପ୍ରମାଣପତ୍ର, ଜିଜ୍ଞାସା କିମ୍ବା ଖଣ୍ଡ ବିନା ଏହି OmniRoute କୁ ସୂଚୀତ କରେ ନାହିଁ। `decision` ଅଟୋ-ରାଉଟର ( [AUTO-COMBO](../routing/AUTO-COMBO.md) ) ପରି ସମାନ ଜଗୁଆଳି ପରିବହନ ମାଧ୍ୟମରେ କଲ୍ ଛାଡିଥାଏ: ପ୍ରଦାନକାରୀ ଆଉଟବାଉଣ୍ଡ ଗାର୍ଡ, କ ret ଣସି ପୁନ ries ଚେଷ୍ଟା, ପୁନ ir ନିର୍ଦ୍ଦେଶ, 5 s ସମୟ ସମାପ୍ତି ଏବଂ 64 KB ଉତ୍ତର କ୍ୟାପ୍ (ଏକ ବଡ଼ ଉତ୍ତର ହେଉଛି 502)। ଅନୁରୋଧ ସଂସ୍ଥାଗୁଡ଼ିକ 4 MiB ରେ ସୀମିତ। ପ୍ରତ୍ୟେକ କଲ୍ ଏକ ତାଜା `Idempotency-Key` ପଠାଏ। ତ୍ରୁଟିଗୁଡ଼ିକ କେବଳ ଅପଷ୍ଟ୍ରିମ୍ ସ୍ଥିତିକୁ ବହନ କରେ, ଏହାର ଶରୀର, URL, ଚାବି କିମ୍ବା ପ୍ରମ୍ପ୍ଟ କେବେବି ନୁହେଁ।
+
+### ଉତ୍ସର୍ଗୀକୃତ ପ୍ରଦାନକାରୀ ମାର୍ଗ।
 
 ```bash
 POST /v1/providers/{provider}/chat/completions
@@ -779,7 +771,7 @@ POST /v1/providers/{provider}/embeddings
 POST /v1/providers/{provider}/images/generations
 ```
 
-ଅନୁପସ୍ଥିତ ଥିଲେ ପ୍ରଦାତା ପ୍ରିଫିକ୍ସ ସ୍ୱୟଂଚାଳିତ ଭାବେ ଯୋଡ଼ାଯାଏ। ମେଳ ନଥିବା ମଡେଲ୍ଗୁଡ଼ିକ `400` ଫେରାନ୍ତି।
+ଅନୁପସ୍ଥିତ ଥିଲେ ପ୍ରଦାନକାରୀ ଉପସର୍ଗ ସ୍ୱୟଂ-ଯୋଗ ହୋଇଥାଏ। ଅସନ୍ତୁଷ୍ଟ ମଡେଲଗୁଡିକ `400` ଫେରସ୍ତ କରେ।
 
 ---
 
@@ -1294,7 +1286,7 @@ synced/imported ମଡେଲଗୁଡିକ ପାଇଁ, `PUT /api/provider-mod
 
 ଏକ ସୁସଙ୍ଗତ ପ୍ରଦାନକାରୀ ନୋଡରେ, ଲେଖିବା ପଥଗୁଡିକ (`POST`, `PUT`, `PATCH`, `DELETE` ଏବଂ `/api/provider-models/validate-and-add`) ମଡେଲ୍ id କୁ ଖାଲି ଅପଷ୍ଟ୍ରିମ୍ id ଭାବରେ ଗଚ୍ଛିତ କରେ: ଏକ ଉପସର୍ଗ ତାଲିକାରୁ ଲେପନ ହୋଇଥିବା ଏକ id ନୋଡର ନିଜସ୍ୱ ଉପସର୍ଗର କ leading ଣସି ଅଗ୍ରଣୀ ଷ୍ଟାକ ନଷ୍ଟ ହୋଇଯାଏ, ଏବଂ ପ୍ରତିକ୍ରିୟାଗୁଡ଼ିକ ସଂରକ୍ଷିତ id କୁ ପ୍ରତିଧ୍ୱନିତ କରେ। କାନୋନିକାଲ୍ ପ୍ରଦାନକାରୀଙ୍କ ସ୍ଲାସ୍ ହୋଇଥିବା id (ଯଥା `nvidia/nemotron-…`) ଭର୍ବାଟିମ୍ ଗଚ୍ଛିତ। `/v1/models` କଦାପି ଏକ ଷ୍ଟାକ୍ ହୋଇଥିବା `<prefix>/<prefix>/<model>` id ନିର୍ଗତ କରେ ନାହିଁ।
 
-କଷ୍ଟମ୍ ଚାଟ୍ ସଂପୂର୍ଣ୍ଣ ନୋଡଗୁଡିକ ଅପଷ୍ଟ୍ରିମ୍ ବ୍ୟାକେଣ୍ଡ୍ ସହିତ ସ୍ପଷ୍ଟ ଯୁକ୍ତିଯୁକ୍ତ ଅପ୍ଟ-ଆଉଟ୍ ଆଡାପ୍ଟ୍ଟ୍ କରେ। ଏକ ସଫଳ ସଂଯୋଗ ପରୀକ୍ଷଣ ସ୍ୱୟଂଚାଳିତ ଭାବରେ ପ୍ରତ୍ୟେକ ସଠିକ୍ ମଡେଲ୍ ID ପାଇଁ ଚାଟ୍-ଟେମ୍ପଲେଟ୍ ନିୟନ୍ତ୍ରଣଗୁଡ଼ିକୁ ଚୟନ କରେ ଯାହାର `/models` ପ୍ରବେଶ ଏକ ସ୍ୱୀକୃତିପ୍ରାପ୍ତ `owned_by` ମୂଲ୍ୟ ପ୍ରମାଣ କରେ: `vllm`, `sglang`, କିମ୍ବା `llamacpp`। ସ୍ୱଚ୍ଛ OpenAI- ସୁସଙ୍ଗତ ରାପରଗୁଡ଼ିକ ଏକ ନଷ୍ଟ ହୋଇଥିବା `openai` ବସ୍ତୁ ଭିତରେ ମୂଳ ମଡେଲ ପ୍ରବେଶକୁ ସଂରକ୍ଷଣ କରିପାରେ। ଚିହ୍ନଟ ଏହିପରି ତିନୋଟି ଏନଭଲ୍ସ ପର୍ଯ୍ୟନ୍ତ ଅନୁସରଣ କରେ। ନିଖୋଜ, ଅଜ୍ଞାତ, କିମ୍ବା ବିବାଦୀୟ ମାଲିକାନା ସହିତ ମଡେଲଗୁଡିକ ସାଧାରଣ OpenAI ଆଚରଣ ରଖନ୍ତି। ଚିହ୍ନଟ ବିଦ୍ୟମାନ କାଟାଲଗ୍ ଅନୁରୋଧକୁ ପୁନ re ବ୍ୟବହାର କରେ, କ complete ଣସି ସମାପ୍ତି ଟୋକେନ୍ ସୃଷ୍ଟି କରେ ନାହିଁ, ଏବଂ ସଂଯୋଗ ଶେଷ ପଏଣ୍ଟ ପରିବର୍ତ୍ତନ ହେଲେ ଅବ alid ଧ ହୁଏ।
+କଷ୍ଟମ୍ ଚାଟ୍ ସମାପ୍ତି ନୋଡ୍ଗୁଡ଼ିକ ଅପଷ୍ଟ୍ରିମ୍ ବ୍ୟାକେଣ୍ଡ୍ ସହିତ ସ୍ପଷ୍ଟ ଯୁକ୍ତିଯୁକ୍ତ ଅପ୍ଟ-ଆଉଟ୍ ଆଡାପ୍ଟ୍ଟ୍ କରେ। ଏକ ସଫଳ ସଂଯୋଗ ପରୀକ୍ଷଣ ସ୍ୱୟଂଚାଳିତ ଭାବରେ ପ୍ରତ୍ୟେକ ସଠିକ୍ ମଡେଲ୍ ID ପାଇଁ ଚାଟ୍-ଟେମ୍ପଲେଟ୍ ନିୟନ୍ତ୍ରଣଗୁଡ଼ିକୁ ଚୟନ କରେ ଯାହାର `/models` ପ୍ରବେଶ ଏକ ସ୍ୱୀକୃତିପ୍ରାପ୍ତ `owned_by` ମୂଲ୍ୟ ପ୍ରମାଣ କରେ: `vllm`, `sglang`, କିମ୍ବା `llamacpp`। ସ୍ୱଚ୍ଛ OpenAI- ସୁସଙ୍ଗତ ରାପରଗୁଡ଼ିକ ଏକ ନଷ୍ଟ ହୋଇଥିବା `openai` ବସ୍ତୁ ଭିତରେ ମୂଳ ମଡେଲ ପ୍ରବେଶକୁ ସଂରକ୍ଷଣ କରିପାରେ। ଚିହ୍ନଟ ଏହିପରି ତିନୋଟି ଏନଭଲ୍ସ ପର୍ଯ୍ୟନ୍ତ ଅନୁସରଣ କରେ। ନିଖୋଜ, ଅଜ୍ଞାତ, କିମ୍ବା ବିବାଦୀୟ ମାଲିକାନା ସହିତ ମଡେଲଗୁଡିକ ସାଧାରଣ OpenAI ଆଚରଣ ରଖନ୍ତି। ଚିହ୍ନଟ ବିଦ୍ୟମାନ କାଟାଲଗ୍ ଅନୁରୋଧକୁ ପୁନ re ବ୍ୟବହାର କରେ, କ complete ଣସି ସମାପ୍ତି ଟୋକେନ୍ ସୃଷ୍ଟି କରେ ନାହିଁ, ଏବଂ ସଂଯୋଗ ଶେଷ ପଏଣ୍ଟ ପରିବର୍ତ୍ତନ ହେଲେ ଅବ alid ଧ ହୁଏ।
 
 ଏକ ବ୍ୟାକେଣ୍ଡ୍ ପାଇଁ ଆଚରଣକୁ ପିନ୍ କରିବାକୁ ଯାହା ସେହି ମେଟାଡାଟାକୁ ପ୍ରକାଶ କରେ ନାହିଁ, ବିଦ୍ୟମାନ ଆଂଶିକ ପ୍ରଦାନକାରୀ ଅଦ୍ୟତନ API ବ୍ୟବହାର କରନ୍ତୁ:
 
@@ -1329,7 +1321,7 @@ Claude କୋଡ୍ ଅଟୋ-ମୋଡ୍ କ୍ଲାସିଫାୟର୍ ଡ
 
 #### ମଡେଲ୍ ସୀମା ପ୍ରମାଣ।
 
-`GET /api/models?withLimits=1` ( `true`; `0`/`false` କିମ୍ବା ଏହାକୁ ଛାଡିଦେଲେ ଡିଫଲ୍ଟ ପେଲୋଡ୍ ଅପରିବର୍ତ୍ତିତ ରହିଥାଏ) ପ୍ରତ୍ୟେକ ମଡେଲ ଧାଡିରେ `contextWindow`, `maxInputTokens`, `maxOutputTokens` ଏବଂ `capsSource` ବସ୍ତୁ ଯୋଗ କରିଥାଏ। `capsSource` ନିୟମକୁ ନାମିତ କରେ ଯାହା ପ୍ରତ୍ୟେକ ସୀମା ଯୋଗାଇଥାଏ, ତେଣୁ ଏକ ଆଶ୍ଚର୍ଯ୍ୟଜନକ ସୀମା (ଉଦାହରଣ ସ୍ୱରୂପ 1 ମି ମଡେଲରେ 128k) ଏହାର ଉତ୍ପତ୍ତି ବିଷୟରେ ଜାଣିହେବ। ସମାଧାନ ହୋଇଥିବା ମୂଲ୍ୟଗୁଡ଼ିକ ହେଉଛି ସମାନ ମାର୍ଗ ବ୍ୟବହାର; ପତାକା କେବଳ କ୍ଷେତ୍ର ଯୋଗ କରେ ଏବଂ କ never ଣସି ମୂଲ୍ୟ ପରିବର୍ତ୍ତନ କରେ ନାହିଁ। ଅନ୍ୟ କ z ଣସି `withLimits` ମୂଲ୍ୟ `400` ସହିତ ପ୍ରତ୍ୟାଖ୍ୟାନ ହୋଇଛି।
+`GET /api/models?withLimits=1` ( `true`; `0`/`false` କିମ୍ବା ଏହାକୁ ଛାଡିଦେଲେ ଡିଫଲ୍ଟ ପେଲୋଡ୍ ଅପରିବର୍ତ୍ତିତ ରହିଥାଏ) ପ୍ରତ୍ୟେକ ମଡେଲ ଧାଡିରେ `contextWindow`, `maxInputTokens`, `maxOutputTokens` ଏବଂ `capsSource` ବସ୍ତୁ ଯୋଗ କରିଥାଏ। `capsSource` ନିୟମକୁ ନାମିତ କରେ ଯାହା ପ୍ରତ୍ୟେକ ସୀମା ଯୋଗାଇଥାଏ, ତେଣୁ ଏକ ଆଶ୍ଚର୍ଯ୍ୟଜନକ ସୀମା (ଉଦାହରଣ ସ୍ୱରୂପ 1 ମି ମଡେଲରେ 128k) ଏହାର ଉତ୍ପତ୍ତି ବିଷୟରେ ଜାଣିହେବ। ସମାଧାନ ହୋଇଥିବା ମୂଲ୍ୟଗୁଡ଼ିକ ହେଉଛି ସମାନ ମାର୍ଗ ବ୍ୟବହାର; ପତାକା କେବଳ କ୍ଷେତ୍ର ଯୋଗ କରେ ଏବଂ କ value ଣସି ମୂଲ୍ୟ ପରିବର୍ତ୍ତନ କରେ ନାହିଁ। ଅନ୍ୟ କ z ଣସି `withLimits` ମୂଲ୍ୟ `400` ସହିତ ପ୍ରତ୍ୟାଖ୍ୟାନ ହୋଇଛି।
 
 | `capsSource` ମୂଲ୍ୟ                           | ଉତ୍ପତ୍ତି                                                                  |
 | -------------------------------------------- | ------------------------------------------------------------------------- |
@@ -1379,7 +1371,7 @@ Claude କୋଡ୍ ଅଟୋ-ମୋଡ୍ କ୍ଲାସିଫାୟର୍ ଡ
 | `maxSessions`                               | ପୂର୍ଣ୍ଣ ସଂଖ୍ୟା, 0-10000                                                  |                                                                                                                                                                                                                              |
 | `rateLimits`                                | `{ limit, window }` ର ଆରେ (ପଜିଟିଭ୍ ଇଣ୍ଟିଜର୍, 50 ପର୍ଯ୍ୟନ୍ତ) କିମ୍ବା `null` | `null` ସୀମା ସଫା କରେ।                                                                                                                                                                                                         |
 | `accessSchedule`                            | କାର୍ଯ୍ୟସୂଚୀ କିମ୍ବା `null`                                                | `null` କାର୍ଯ୍ୟସୂଚୀ ସଫା କରେ।                                                                                                                                                                                                  |
-| `scopes`                                    | ଷ୍ଟ୍ରିଙ୍ଗ୍ ର ଆରେ, 32 ପର୍ଯ୍ୟନ୍ତ                                           |                                                                                                                                                                                                                              |
+| `scopes`                                    | ଷ୍ଟ୍ରିଙ୍ଗ୍ ର ଆରେ, 32 ପର୍ଯ୍ୟନ୍ତ।                                          |                                                                                                                                                                                                                              |
 | `allowedEndpoints`                          | ଷ୍ଟ୍ରିଙ୍ଗ୍ ର ଆରେ, 20 ପର୍ଯ୍ୟନ୍ତ                                           |                                                                                                                                                                                                                              |
 | `streamDefaultMode`                         | `legacy` \| `json`                                                       |                                                                                                                                                                                                                              |
 | `cacheDefaultMode`                          | `legacy` \| `bypass`                                                     | [ପର୍-କି କ୍ୟାଚ୍ ବାଇପାସ୍](#per-key-cache-bypass) ଦେଖନ୍ତୁ।                                                                                                                                                                      |
@@ -1422,7 +1414,7 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 | `/api/context/caveman/config`          | GET/PUT        | ଗୁମ୍ଫା-ନିର୍ଦ୍ଦିଷ୍ଟ ସେଟିଙ୍ଗ୍ ଛଦ୍ମନାମ।                                         |
 | `/api/context/rtk/config`              | GET/PUT        | କଷ୍ଟମ୍ ଫିଲ୍ଟର୍ ଏବଂ କଞ୍ଚା-ଆଉଟପୁଟ୍ ଧାରଣ ସହିତ RTK- ନିର୍ଦ୍ଦିଷ୍ଟ ସେଟିଂସମୂହ।       |
 | `/api/context/rtk/filters`             | GET            | RTK ଫିଲ୍ଟର କାଟାଲଗ୍ ଏବଂ କଷ୍ଟମ୍-ଫିଲ୍ଟର୍ ଡାଇଗ୍ନୋଷ୍ଟିକ୍।                         |
-| `/api/context/rtk/test`                | POST           | ଏକ ପାଠ୍ୟ ପେଲୋଡ୍ ବିରୁଦ୍ଧରେ RTK preview/test ଚଲାନ୍ତୁ।                          |
+| `/api/context/rtk/test`                | POST           | ଟେକ୍ସଟ୍ ପେଲୋଡ୍ ବିରୁଦ୍ଧରେ RTK preview/test ଚଲାନ୍ତୁ।                           |
 | `/api/context/rtk/raw-output/[id]`     | GET            | ସୂଚକ id ଦ୍ୱାରା ରଖାଯାଇଥିବା ରିଡାକ୍ଟ କଞ୍ଚା ଆଉଟପୁଟ୍ ପ Read ନ୍ତୁ।                 |
 | `/api/context/combos`                  | GET/POST       | ସଙ୍କୋଚନ କମ୍ବୋ list/create                                                    |
 | `/api/context/combos/[id]`             | GET/PUT/DELETE | ସଙ୍କୋଚନ କମ୍ବୋ detail/update/delete                                           |
@@ -1462,7 +1454,9 @@ GET ଜିଜ୍ଞାସା: ଆବଶ୍ୟକ `handle`; ବ al କଳ୍ପ�
 | `/api/db-backups/import`    | POST   | ଡାଟାବେସ୍ ବଦଳାଇବା ପାଇଁ .sqlite ଫାଇଲ୍ ଅପଲୋଡ୍ କରନ୍ତୁ (`?dryRun=true` କେବଳ ବ valid ଧ କରେ) |
 | `/api/db-backups/exportAll` | GET    | .Tar.gz ଅଭିଲେଖାଗାର ଭାବରେ ସମ୍ପୂର୍ଣ୍ଣ ବ୍ୟାକଅପ୍ ଡାଉନଲୋଡ୍ କରନ୍ତୁ।                         |
 
-`/api/db-backups/export`, `/api/db-backups/exportAll` ଏବଂ `/api/settings/export-json` ପ୍ରତ୍ୟେକ ଗଚ୍ଛିତ ପରିଚୟପତ୍ର ପ୍ରଦାନ କରନ୍ତି, ତେଣୁ ସେମାନେ ଡ୍ୟାସବୋର୍ଡ ଅଧିବେଶନ କିମ୍ବା ସ୍ଥାନୀୟ CLI (କିମ୍ବା ଲଗଇନ୍ ଅକ୍ଷମ) ଆବଶ୍ୟକ କରନ୍ତି। ଯେକ scope ଣସି ପରିସରର API କି ଏବଂ `oma_` ଆକ୍ସେସ୍ ଟୋକେନ୍ ଗୁଡିକ `403` ପାଇଥାଏ। ପୁନରୁଦ୍ଧାର ସମାନ ସୀମା ଧାରଣ କରେ: `POST /api/db-backups/import` (`dryRun=true` ଅନ୍ତର୍ଭୁକ୍ତ), `POST /api/db-backups` (id ଦ୍ୱାରା ପୁନ restore ସ୍ଥାପନ) ଏବଂ `POST /api/settings/import-json` ଲାଇଭ୍ ଡାଟାବେସ୍ କିମ୍ବା ସେଟିଂସମୂହକୁ ବଦଳାଇଥାଏ, ତେଣୁ ଏକ ମେସିନ୍ ପ୍ରମାଣପତ୍ର ମଧ୍ୟ ସେଠାରେ `403` ପାଇଥାଏ। `omniroute sync import` ସ୍ଥାନୀୟ CLI ପରିଚୟ ପତ୍ର ପଠାଏ। ତେଣୁ `DELETE /api/db-backups` (ଗଚ୍ଛିତ ବ୍ୟାକଅପ୍ ଛେଦନ) ଏବଂ `PATCH /api/db-backups` (ଧାରଣ ସେଟିଂସମୂହ: ସ୍ଥାୟୀ ମୂଲ୍ୟଗୁଡ଼ିକ ପ୍ରତ୍ୟେକ ବ୍ୟାକଅପ୍ ପରେ ସ୍ୱୟଂଚାଳିତ ଛେଦନକୁ ଚଲାଇଥାଏ)। ତାଲିକାଭୁକ୍ତ (`GET`) ଏବଂ ଏକ ମାନୁଆଲ୍ ବ୍ୟାକଅପ୍ (`PUT`) ସୃଷ୍ଟି କରିବା ସାଧାରଣ ପରିଚାଳନା auth ରଖେ।
+`/api/db-backups/export`, `/api/db-backups/exportAll` ଏବଂ `/api/settings/export-json` ପ୍ରତ୍ୟେକ ଗଚ୍ଛିତ ପରିଚୟପତ୍ର ହସ୍ତାନ୍ତର କରନ୍ତି, ତେଣୁ ସେମାନେ ଡ୍ୟାସବୋର୍ଡ ଅଧିବେଶନ କିମ୍ବା ସ୍ଥାନୀୟ CLI (କିମ୍ବା ଲଗଇନ୍ ଅକ୍ଷମ) ଆବଶ୍ୟକ କରନ୍ତି। ଯେକ scope ଣସି ପରିସରର API କି ଏବଂ `oma_` ଆକ୍ସେସ୍ ଟୋକେନ୍ ଗୁଡିକ `403` ପାଇଥାଏ। ପୁନରୁଦ୍ଧାର ସମାନ ସୀମା ଧାରଣ କରେ: `POST /api/db-backups/import` (`dryRun=true` ଅନ୍ତର୍ଭୁକ୍ତ), `POST /api/db-backups` (id ଦ୍ୱାରା ପୁନ restore ସ୍ଥାପନ) ଏବଂ `POST /api/settings/import-json` ଲାଇଭ୍ ଡାଟାବେସ୍ କିମ୍ବା ସେଟିଂସମୂହକୁ ବଦଳାଇଥାଏ, ତେଣୁ ଏକ ମେସିନ୍ ପ୍ରମାଣପତ୍ର ମଧ୍ୟ ସେଠାରେ `403` ପାଇଥାଏ। `omniroute sync import` ସ୍ଥାନୀୟ CLI ପରିଚୟ ପତ୍ର ପଠାଏ। ତେଣୁ `DELETE /api/db-backups` (ଗଚ୍ଛିତ ବ୍ୟାକଅପ୍ ଛେଦନ) ଏବଂ `PATCH /api/db-backups` (ଧାରଣ ସେଟିଂସମୂହ: ସ୍ଥାୟୀ ମୂଲ୍ୟଗୁଡ଼ିକ ପ୍ରତ୍ୟେକ ବ୍ୟାକଅପ୍ ପରେ ସ୍ୱୟଂଚାଳିତ ଛେଦନକୁ ଚଲାଇଥାଏ)। ତାଲିକାଭୁକ୍ତ (`GET`) ଏବଂ ଏକ ମାନୁଆଲ୍ ବ୍ୟାକଅପ୍ (`PUT`) ସୃଷ୍ଟି କରିବା ସାଧାରଣ ପରିଚାଳନାକୁ ରଖେ।
+
+"ପ୍ରତ୍ୟେକ ଗଚ୍ଛିତ ପରିଚୟପତ୍ର" ର ଗୋଟିଏ ବ୍ୟତିକ୍ରମ ହେଉଛି ଏକ ସିଷ୍ଟମ-ମାଲିକାନା API କି (`source = "system"`) ର ରହସ୍ୟ: ଦୁଇଟି ଡାଟାବେସ୍ ଡାଉନଲୋଡ୍ ଏହାକୁ ଏକ ଅଣ-ଗୁପ୍ତ ମାର୍କର ସହିତ ବଦଳାଇଥାଏ, ଏବଂ JSON ରପ୍ତାନି ସେଟିଂସମୂହ ଚାବିକୁ ଛାଡିଦିଏ। ଏକ ଡାଉନଲୋଡ୍ ହୋଇଥିବା ଫାଇଲକୁ ପୁନ oring ସ୍ଥାପନ କରିବା ତେଣୁ ସିଷ୍ଟମ କିଗୁଡ଼ିକୁ ବ୍ୟବହାର ଯୋଗ୍ୟ ନୁହେଁ; id (`POST /api/db-backups`) ଦ୍ୱାରା ଏକ ସର୍ଭର ବ୍ୟାକଅପ୍ ପୁନରୁଦ୍ଧାର କରିବା ସେମାନଙ୍କୁ ରଖେ।
 
 ### କ୍ଲାଉଡ୍ ସିଙ୍କ୍।
 
@@ -1495,11 +1489,11 @@ CLI ପ୍ରତିକ୍ରିୟା ଅନ୍ତର୍ଭୁକ୍ତ: `instal
 
 ### ACP ଏଜେଣ୍ଟ।
 
-| ଶେଷ ପଏଣ୍ଟ।        | ପଦ୍ଧତି | ବର୍ଣ୍ଣନା                                                                  |
-| ----------------- | ------ | ------------------------------------------------------------------------- |
-| `/api/acp/agents` | GET    | ସ୍ଥିତି ସହିତ ସମସ୍ତ ଚିହ୍ନଟ ଏଜେଣ୍ଟଗୁଡିକ (ବିଲ୍ଟ-ଇନ୍ + କଷ୍ଟମ୍) ତାଲିକାଭୁକ୍ତ କର। |
-| `/api/acp/agents` | POST   | କଷ୍ଟମ୍ ଏଜେଣ୍ଟ୍ ଯୋଡନ୍ତୁ କିମ୍ବା ଚିହ୍ନଟ କ୍ୟାଚ୍ ସତେଜ କରନ୍ତୁ।                  |
-| `/api/acp/agents` | DELETE | `id` ଜିଜ୍ଞାସା ପାରାମ ଦ୍ୱାରା ଏକ କଷ୍ଟମ୍ ଏଜେଣ୍ଟ ଅପସାରଣ କରନ୍ତୁ।                |
+| ଶେଷ ପଏଣ୍ଟ।        | ପଦ୍ଧତି | ବର୍ଣ୍ଣନା                                                                          |
+| ----------------- | ------ | --------------------------------------------------------------------------------- |
+| `/api/acp/agents` | GET    | ସ୍ଥିତି ସହିତ ସମସ୍ତ ଚିହ୍ନଟ ହୋଇଥିବା ଏଜେଣ୍ଟଗୁଡିକ (ବିଲ୍ଟ-ଇନ୍ + କଷ୍ଟମ୍) ତାଲିକାଭୁକ୍ତ କର। |
+| `/api/acp/agents` | POST   | କଷ୍ଟମ୍ ଏଜେଣ୍ଟ୍ ଯୋଡନ୍ତୁ କିମ୍ବା ଚିହ୍ନଟ କ୍ୟାଚ୍ ସତେଜ କରନ୍ତୁ।                          |
+| `/api/acp/agents` | DELETE | `id` ଜିଜ୍ଞାସା ପାରାମ ଦ୍ୱାରା ଏକ କଷ୍ଟମ୍ ଏଜେଣ୍ଟ ଅପସାରଣ କରନ୍ତୁ।                        |
 
 GET ପ୍ରତିକ୍ରିୟାରେ `agents[]` (id, ନାମ, ବାଇନାରୀ, ସଂସ୍କରଣ, ସଂସ୍ଥାପିତ, ପ୍ରୋଟୋକଲ୍, isCustom) ଏବଂ `summary` (ସମୁଦାୟ, ସଂସ୍ଥାପିତ, notFound, builtIn, କଷ୍ଟମ୍) ଅନ୍ତର୍ଭୁକ୍ତ।
 
@@ -1600,14 +1594,16 @@ GET /api/system/version
 }
 ```
 
-- ଚାଲୁଥିବା ବିଲ୍ଡର `releaseChannel` — npm ଚ୍ୟାନେଲ: `-nightly.*` ସଂସ୍କରଣ ପାଇଁ `nightly`, ଅନ୍ୟ ପ୍ରି-ରିଲିଜ୍ ପାଇଁ `next` (`-rc.*`, `-beta.*`, `-alpha.*`), `channels.latest` ଠାରୁ ପୁରୁଣା ମେଜରର ସ୍ଥିର ସଂସ୍କରଣ ପାଇଁ `lts`, ଅନ୍ୟଥା `latest`। `scripts/release/dist-tag.mjs` ପରି ସମାନ ନିୟମ, ଯାହା ପ୍ରକାଶନ ସମୟରେ npm dist-tag କୁ ବାଛିଥାଏ।
+- ଚାଲୁଥିବା ବିଲ୍ଡର `releaseChannel` — npm ଚ୍ୟାନେଲ: `-nightly.*` ସଂସ୍କରଣ ପାଇଁ `nightly`, ଅନ୍ୟ ପ୍ରି-ପ୍ରକାଶନ ପାଇଁ `next` (`-rc.*`, `-beta.*`, `-alpha.*`), `channels.latest` ଠାରୁ ପୁରୁଣା ମେଜରର ସ୍ଥିର ସଂସ୍କରଣ ପାଇଁ `lts`, ଅନ୍ୟଥା `latest`। `scripts/release/dist-tag.mjs` ପରି ସମାନ ନିୟମ, ଯାହା ପ୍ରକାଶନ ସମୟରେ npm dist-tag କୁ ବାଛିଥାଏ।
 - `channels` — ପ୍ରତ୍ୟେକ ଡିଷ୍ଟ-ଟ୍ୟାଗ୍ ର ପ୍ରକାଶିତ ହେଡ୍, `npm view omniroute dist-tags` ଠାରୁ (ରେଜିଷ୍ଟ୍ରି HTTP ଫଲବ୍ୟାକ୍), ସମାନ 10 ମିନିଟର TTL ସହିତ `latest` ସହିତ କ୍ୟାଚ୍ ହୋଇଛି। `latest` ସର୍ବଦା ଉପସ୍ଥିତ ଥାଏ ( `latest` କ୍ଷେତ୍ରକୁ ଫେରିଯାଏ, ତାପରେ `"unavailable"`); `next`, `nightly` ଏବଂ `lts` ଯେତେବେଳେ ସେହି dist-tag ବିଦ୍ୟମାନ ଥାଏ ସେତେବେଳେ ଦେଖାଯାଏ। ଏକ `Cache-Control: no-cache` ଅନୁରୋଧ ଉଭୟ ସନ୍ଧାନକୁ ସତେଜ କରେ।
+
+`MANAGED_UPDATE_ROLLBACK_ENABLED` ଅନ୍ ସହିତ, `GET /api/system/version?operationId=<uuid>` ଏହା ପରିବର୍ତ୍ତେ ଏକ ପରିଚାଳିତ ଅଦ୍ୟତନର ସ୍ଥାୟୀ ନିଷ୍ପତ୍ତିକୁ ଫେରସ୍ତ କରିଥାଏ (ପରିଚାଳନା auth, `Cache-Control: no-store`; ଏକ ବିକୃତ id ପାଇଁ 400, ଏକ ଅଜ୍ unknown ାତ ପାଇଁ 404)। `status` ହେଉଛି `running`, `updated`, `rolled-back`, `manual-recovery` କିମ୍ବା `unsupported`, `phase` ସହିତ, ଦୁଇଟି ସଂସ୍କରଣ, `runningVersion`, ଏବଂ, `manual-recovery`, `snapshotPath` ଏବଂ `recovery.steps` ପାଇଁ। ମେଳକ `POST` `202` ସେହି `operationId` ସହିତ ଉତ୍ତର ଦେଇଥାଏ ଯେତେବେଳେ ହୋଷ୍ଟ ପରିସର ମଧ୍ୟରେ ଥାଏ (CLI- ପରିଚାଳିତ ସେବା ଅଧୀନରେ Linux ଉପରେ ଗ୍ଲୋବାଲ୍ npm ସଂସ୍ଥାପନ); ନଚେତ୍ ଏହା ପୂର୍ବ ପରି ଆଚରଣ କରେ। ପ୍ରବାହ ଏବଂ ଏହାର ସୀମା ପାଇଁ `docs/guides/CLI-INTEGRATIONS.md` ଦେଖନ୍ତୁ।
 
 ଚ୍ୟାନେଲ ମଡେଲ (`latest` = v3 ପର୍ଯ୍ୟନ୍ତ 4.0 GA, `next` = rc, `nightly` = `develop` ନିର୍ମାଣ, 4.0 GA ପରେ `lts` = v3 ପ୍ୟାଚ୍) `docs/ops/RELEASE_STRATEGY.md` ରେ ବର୍ଣ୍ଣନା କରାଯାଇଛି।
 
 ---
 
-## ଅଡିଓ ଟ୍ରାନ୍ସକ୍ରିପ୍ସନ୍
+## ଅଡିଓ ଟ୍ରାନ୍ସକ୍ରିପସନ୍।
 
 ```bash
 POST /v1/audio/transcriptions
@@ -1615,10 +1611,13 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-କନଫିଗର୍ କରାଯାଇଥିବା ଯେକୌଣସି STT ପ୍ରୋଭାଇଡର୍ ବ୍ୟବହାର କରି ଅଡିଓ ଫାଇଲ୍ ଟ୍ରାନ୍ସକ୍ରାଇବ୍ କରନ୍ତୁ। ପଥର ପ୍ରଥମ
-ସେଗମେଣ୍ଟ୍ ନେଟିଭ୍ ପ୍ରୋଭାଇଡର୍କୁ ଚୟନ କରେ (`openai/…`, `deepgram/…`)। ଅନ୍ୟ
-ଭେଣ୍ଡର୍ର ମଡେଲ୍କୁ ପୁନଃ-ଏକ୍ସପୋର୍ଟ କରୁଥିବା ଗେଟୱେଗୁଡ଼ିକ ଏକ ଯୋଗ୍ୟ ID
-(`openrouter/deepgram/nova-3`) ବ୍ୟବହାର କରନ୍ତି।
+ଯେକ any ଣସି ବିନ୍ୟାସିତ STT ପ୍ରଦାନକାରୀ ବ୍ୟବହାର କରି ଅଡିଓ ଫାଇଲଗୁଡ଼ିକୁ ଟ୍ରାନ୍ସକ୍ରିପ୍ କରନ୍ତୁ। ପ୍ରଥମ ପଥ ବିଭାଗ ଦେଶୀ ପ୍ରଦାନକାରୀ (`openai/…`, `deepgram/…`) ଚୟନ କରେ। ଗେଟୱେ ଯାହା ଅନ୍ୟ ବିକ୍ରେତାଙ୍କ ମଡେଲକୁ ପୁନ export ରପ୍ତାନି କରେ ଏକ ଯୋଗ୍ୟ id (`openrouter/deepgram/nova-3`) ବ୍ୟବହାର କରେ।
+
+ଚୟନ କରନ୍ତୁ।**Codex ଟ୍ରାନ୍ସକ୍ରିପସନ୍ (OAuth)** ରେ** ପାଠ୍ୟକୁ ଭାଷଣ।** ଟ୍ୟାବ୍, କିମ୍ବା `model=cx/transcribe` ପଠାନ୍ତୁ (`codex/transcribe` ମଧ୍ୟ କାମ କରେ)। OmniRoute ଏକ ବିଦ୍ୟମାନ Codex OAuth ସଂଯୋଗକୁ ପୁନ uses ବ୍ୟବହାର କରେ ଏବଂ ChatGPT ର ଆଭ୍ୟନ୍ତରୀଣ ଟ୍ରାନ୍ସକ୍ରିପସନ୍ ଶେଷ ପଏଣ୍ଟକୁ ରେକର୍ଡିଂ ପଠାଏ।
+
+> **ଅନ of ପଚାରିକ ଶେଷ ପଏଣ୍ଟ।** ଏହା ଏକ ଡକ୍ୟୁମେଣ୍ଟ୍ ହୋଇଥିବା OpenAI API ନୁହେଁ। ଅଡିଓକୁ Codex OAuth ଖାତା (ସଂଯୋଗର ବିନ୍ୟାସିତ ପ୍ରକ୍ସି ମାଧ୍ୟମରେ) ଅଧୀନରେ OpenAI କୁ ପଠାଯାଏ, ଏବଂ ଶେଷ ପଏଣ୍ଟ ବିନା ବିଜ୍ଞପ୍ତିରେ ପରିବର୍ତ୍ତନ କିମ୍ବା କାର୍ଯ୍ୟ ବନ୍ଦ କରିପାରେ। ଏହା କେବଳ ମଡେଲ୍ ଦ୍ୱାରା ଅପ୍ଟ-ଇନ୍ ଅଟେ: `cx/transcribe` କଦାପି ଅଟୋ-ସିଲେକ୍ଟ ହୁଏ ନାହିଁ। ଏହାକୁ କେବଳ ଅଡିଓ ପାଇଁ ବ୍ୟବହାର କର ଯାହାକୁ ତୁମେ OpenAI କୁ ପଠାଇବାକୁ ଅନୁମତିପ୍ରାପ୍ତ।
+
+ଏହି ମଡେଲ୍ 25 MiB ଏବଂ 120 ସେକେଣ୍ଡ ପର୍ଯ୍ୟନ୍ତ ଏକ ମଲ୍ଟିପାର୍ଟ `file` ଗ୍ରହଣ କରେ। ବ z କଳ୍ପିକ `response_format` ହେଉଛି `json` (ଡିଫଲ୍ଟ, ଏକ `text` କ୍ଷେତ୍ର ସହିତ) କିମ୍ବା `text` ଭାଷା, ପ୍ରମ୍ପ୍ଟ, ଟାଇମଷ୍ଟ୍ୟାମ୍ପ, ଏବଂ ସବ୍ଟାଇଟ୍ ଫର୍ମାଟ୍ ଅସମର୍ଥିତ। FFmpeg ଅଡିଓକୁ ସ୍ଥାନୀୟ ଭାବରେ mono 16 kHz PCM16 WAV ରେ ରୂପାନ୍ତର କରେ। FFmpeg ନିଶ୍ଚିତ ଭାବରେ `PATH` ରେ ରହିବା ଉଚିତ: ଡିଫଲ୍ଟ Docker ପ୍ରତିଛବି ଏହାକୁ ଅନ୍ତର୍ଭୂକ୍ତ କରେ ନାହିଁ, ତେଣୁ `--build-arg OMNIROUTE_INSTALL_FFMPEG=1` ସହିତ ନିର୍ମାଣ କରନ୍ତୁ। FFmpeg ବିନା ଅନୁରୋଧ 503 ସହିତ ବିଫଳ ହୁଏ।
 
 **ଅନୁରୋଧ:**
 
@@ -1640,23 +1639,11 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 }
 ```
 
-**ଉଦାହରଣ ମଡେଲ୍ ID:** `openai/whisper-1` (ଏକ OpenAI କୀ ଆବଶ୍ୟକ),
-`openrouter/deepgram/nova-3` (ଏକ OpenRouter କୀ ଆବଶ୍ୟକ),
-`deepgram/nova-3` (ଏକ ନେଟିଭ୍ Deepgram କୀ ଆବଶ୍ୟକ)। ଏକ ସରଳ
-`deepgram/nova-3` ଅନୁରୋଧ OpenRouter ବ୍ୟବହାର କରେ ନାହିଁ।
+**ଉଦାହରଣ ମଡେଲ୍ id:** `openai/whisper-1` (ଏକ OpenAI କି ଆବଶ୍ୟକ କରେ), `openrouter/deepgram/nova-3` (ଏକ OpenRouter କି ଆବଶ୍ୟକ କରେ), `deepgram/nova-3` (ଏକ ଦେଶୀ ଦୀପଗ୍ରାମ ଚାବି ଆବଶ୍ୟକ କରେ)। ଏକ ଖାଲି `deepgram/nova-3` ଅନୁରୋଧ କରେ।** ନୁହେଁ** OpenRouter ବ୍ୟବହାର କରନ୍ତୁ।
 
-**ସମର୍ଥିତ ଫର୍ମାଟ୍:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`।
+**ସମର୍ଥିତ ଫର୍ମାଟ୍:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** Gemini Live
-WebSocket ମାଧ୍ୟମରେ ଫାଇଲ୍-ମୋଡ୍ ଟ୍ରାନ୍ସକ୍ରିପ୍ସନ୍ (ଏକ Gemini API କୀ ଆବଶ୍ୟକ)। ଅପଲୋଡ୍କୁ
-`ffmpeg` ସହିତ 16 kHz ମୋନୋ PCM ରେ ପରିବର୍ତ୍ତନ କରାଯାଏ
-(`PATH` ରେ ଥିବା ଆବଶ୍ୟକ, ଯଦି ଫାଇଲ୍ ପୂର୍ବରୁ 16 kHz ମୋନୋ PCM WAV ନୁହେଁ), ସେସନ୍କୁ
-ଷ୍ଟ୍ରିମ୍ କରାଯାଏ ଏବଂ ଅନ୍ତିମ ଟେକ୍ସଟ୍କୁ `{ "text": "..." }` ଭାବରେ ଫେରାଇ ଦିଆଯାଏ। ବୈକଳ୍ପିକ
-`language` ଏବଂ `prompt` ଫର୍ମ ଫିଲ୍ଡଗୁଡ଼ିକୁ ଫରୱାର୍ଡ କରାଯାଏ। ସୀମା: 25 MiB ଠାରୁ ଅଧିକ
-ଅପଲୋଡ୍ କିମ୍ବା 10 ମିନିଟ୍ଠାରୁ ଅଧିକ ସମୟର ଡିକୋଡ୍ କରାଯାଇଥିବା ଅଡିଓ ପାଇଁ
-`413` ଉତ୍ତର ମିଳେ; 60 s ଠାରୁ ଅଧିକ ସମୟ ଚାଲୁଥିବା ଏକ ପରିବର୍ତ୍ତନ ପ୍ରକ୍ରିୟାକୁ
-ବନ୍ଦ କରାଯାଏ ଏବଂ `504` ଉତ୍ତର ମିଳେ। API କୀ କେବଳ
-`x-goog-api-key` ହେଡର୍ରେ ପଠାଯାଏ, WebSocket URL ରେ କେବେ ନୁହେଁ।
+**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** Gemini Live WebSocket ଉପରେ ଫାଇଲ୍-ମୋଡ୍ ଟ୍ରାନ୍ସକ୍ରିପସନ୍ (ଏକ Gemini API କି ଆବଶ୍ୟକ କରେ)। ଅପଲୋଡ୍ 16 kHz mono PCM କୁ `ffmpeg` ସହିତ ରୂପାନ୍ତରିତ ହୋଇଛି (ନିଶ୍ଚିତ ଭାବରେ `PATH` ରେ ରହିବା ଆବଶ୍ୟକ, ଯଦି ଫାଇଲଟି ପୂର୍ବରୁ 16 kHz mono PCM WAV ନଥାଏ), ଅଧିବେଶନକୁ ଷ୍ଟ୍ରିମ୍ ହୋଇ ଚୂଡ଼ାନ୍ତ ପାଠ୍ୟ `{ "text": "..." }` ଭାବରେ ଫେରସ୍ତ କରାଯାଇଥାଏ। ବ z କଳ୍ପିକ `language` ଏବଂ `prompt` ଫର୍ମ କ୍ଷେତ୍ରଗୁଡିକ ଅଗ୍ରଗାମୀ। ସୀମା: 25 MiB ରୁ ଅଧିକ ଅପଲୋଡ୍ କିମ୍ବା 10 ମିନିଟରୁ ଅଧିକ ଡିକୋଡେଡ୍ ଅଡିଓ ଉତ୍ତର `413`; 60 s ରୁ ଅଧିକ ଚାଲୁଥିବା ଏକ ରୂପାନ୍ତରଣକୁ ହତ୍ୟା କରାଯାଇଥାଏ ଏବଂ `504` ଉତ୍ତର ଦେଇଥାଏ। API କି କେବଳ `x-goog-api-key` ହେଡର୍ ରେ ପଠାଯାଏ, କେବେବି WebSocket URL ରେ ନୁହେଁ।
 
 ---
 

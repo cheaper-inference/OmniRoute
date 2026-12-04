@@ -4,9 +4,9 @@
 
 ---
 
-> **Nima qaerda yashaydi: har bir kuzatilgan yuqori darajadagi katalog va ildiz fayl, bir qatorli maqsad bilan.** Oxirgi yangilangan: 2026-11-13 (OmniRoute v3.8.54)
+> **Nima qaerda yashaydi: har bir kuzatilgan yuqori darajadagi katalog va ildiz fayl, bir qatorli maqsad bilan.**
 >
-> Kodlar bazasi bo'ylab yo'lni topish uchun ushbu xaritadan foydalaning, so'ngra maxsus hujjatlarga havolalarni bajaring. Fayllar soni yuqoridagi sanada `git ls-files` bilan o'lchandi. Ular deyarli har bir nashr bilan o'zgaradi, shuning uchun ularga kattalik buyurtmalari sifatida munosabatda bo'ling.
+> Kodlar bazasi bo'ylab yo'lni topish uchun ushbu xaritadan foydalaning, so'ngra maxsus hujjatlarga havolalarni bajaring. Fayllar soni `git ls-files` dan keladi va deyarli har bir nashr bilan o'zgaradi. Ularni kattalik buyurtmalari sifatida ko'rib chiqing.
 
 ## Yuqori darajadagi daraxt
 
@@ -225,6 +225,8 @@ src/
 
 API marshrutlari `Route → CORS → Zod validation → optional auth → policy → handler` ergashadi; [ARCHITECTURE.md](ARCHITECTURE.md) [API_REFERENCE ga qarang .md](../reference/API_REFERENCE.md).
 
+Radar ekranlari sukut bo'yicha ko'rinadi. Tasmani sinxronlash Radar yoki Free Tiers ekranidan rozilik olgandan keyin boshlanadi. [Radarni faollashtirishga](../frameworks/RADAR.md#flag-radar_enabled-default-off) qarang.
+
 ### `src/lib/` — server kutubxonalari
 
 Taxminan 90 ta pastki papka va 90 ga yaqin yuqori darajadagi modullar. Asosiy guruhlar:
@@ -234,7 +236,7 @@ Taxminan 90 ta pastki papka va 90 ga yaqin yuqori darajadagi modullar. Asosiy gu
 | Ma'lumotlar bazasi             | `db/` — domen modullari, `migrations/`, `adapters/`, `repositories/`, `migrationRunner/`                            | [`src/lib/db/AGENTS.md`](../../src/lib/db/AGENTS.md), [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md)                                            |
 | Foydalanish, kvota va sarflash | `usage/`, `quota/`, `spend/`                                                                                        | [QUOTA_SHARE.md](../routing/QUOTA_SHARE.md), [COST_TRACKING.md](../guides/COST_TRACKING.md)                                                    |
 | Provayderlar va modellar       | `providers/`, `providerModels/`, `modelValidation/`, `catalog/`, `radar/`, `freeProxyProviders/`                    | [RADAR.md](../frameworks/RADAR.md), [MODEL-VALIDATION.md](../guides/MODEL-VALIDATION.md)                                                       |
-| OAuth va hisob ma'lumotlari    | `oauth/` (provayderlar/, xizmatlar/, utils/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`              | `resolvePublicCred()` (operator doc, ommaga taqdim etilmaydi)                                                                                  |
+| OAuth va hisob ma'lumotlari    | `oauth/` (provayderlar/, xizmatlar/, utils/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`              | `resolvePublicCred()` (operator hujjati, ommaga taqdim etilmaydi)                                                                              |
 | Xavfsizlik va boshqaruv        | `guardrails/`, `compliance/`, `pii/`, `security/`                                                                   | [GUARDRAILS.md](../security/GUARDRAILS.md), [COMPLIANCE.md](../security/COMPLIANCE.md)                                                         |
 | Agent xususiyatlari            | `a2a/`, `acp/`, `cloudAgent/`, `memory/`, `skills/`, `agentSkills/`                                                 | [AGENT_PROTOCOLS_GUIDE.md](../frameworks/AGENT_PROTOCOLS_GUIDE.md), [MEMORY.md](../frameworks/MEMORY.md), [SKILLS.md](../frameworks/SKILLS.md) |
 | Plaginlar va xizmatlar         | `plugins/`, `services/` (oʻrnatilgan xizmatni oʻrnatuvchilar va nazoratchi)                                         | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                             |
@@ -251,12 +253,12 @@ Bilishga arziydigan yuqori darajadagi modullar:
 | Fayl                                                           | Maqsad                                                                         |
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | `cacheLayer.ts`, `idempotencyLayer.ts`, `semanticCache.ts`     | Javob keshlash va idempotentlik                                                |
-| `webhookDispatcher.ts`                                         | HMAC imzosi bilan veb-huk yetkazib berish                                      |
+| `webhookDispatcher.ts`                                         | HMAC imzolangan veb-huk yetkazib berish                                        |
 | `cloudflaredTunnel.ts`, `ngrokTunnel.ts`, `tailscaleTunnel.ts` | Tunnel menejerlari                                                             |
 | `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | Hisob maʼlumotlari holatini tekshirish va yangilash sxemasi                    |
 | `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | Oqimli javob dezinfektsiyalash vositalari                                      |
 | `gracefulShutdown.ts`, `serverLifecycle.ts`                    | Jarayonning hayot aylanishi                                                    |
-| `*.stub.ts`                                                    | Qurilish profili stublari `next.config.mjs` da taxalluslar bilan almashtirildi |
+| `*.stub.ts`                                                    | Qurilish profili stublari `next.config.mjs`-da taxalluslar bilan almashtirildi |
 
 ### `src/lib/db/` — ma'lumotlar bazasi
 
@@ -454,12 +456,13 @@ Tez-tez ishlatiladigan kirish nuqtalari:
 | Skript                                                              | Maqsad                                                                                                     |
 | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` yuguruvchisi                                                                   |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (Next.js mustaqil qurish)                                                                  |
+| `build/build-next-isolated.mjs`                                     | `npm run build` va `npm run build:fast` da mahalliy qaramlikni tekshirgandan so'ng Next.js quradi          |
+| `build/colocate-standalone.mjs`                                     | Next.js `npm run build` muvaffaqiyatga erishgandan so'ng mustaqil ishchilarni to'plamlar                   |
 | `build/prepublish.ts`                                               | `npm run build:cli`: npm `dist/` ni yig'adi                                                                |
 | `build/postinstall.mjs`                                             | npm `postinstall` ilgagi                                                                                   |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                               |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` ( PROVIDER_REFERENCE.md ni qayta tiklaydi)                                |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` ( `src/app/docs/lib/openapi.generated.ts` hosil qiladi)                                    |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` ( `src/app/docs/lib/openapi.generated.ts` hosil qiladi)                               |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (hujjat oynalari)                                                                       |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                                  |
 | `release/aggregate-changelog.mjs`                                   | `changelog.d/` fragmentlarini `CHANGELOG.md` katlaydi                                                      |
@@ -471,7 +474,7 @@ Tez-tez ishlatiladigan kirish nuqtalari:
 | `dev/new-worktree.sh`                                               | Izolyatsiya qilingan ish daraxtini yaratadi — qarang [WORKTREE_ISOLATION.md](../ops/WORKTREE_ISOLATION.md) |
 | `dev/sync-ui-kit.sh`                                                | `packages/ui-kit/src` biriktirilgan yuqori oqimga sinxronlashtiradi                                        |
 
-Darvoza inventarlari va siyosatlari: [QUALITY_GATES.md](QUALITY_GATES.md).
+Darvoza inventarizatsiyasi va siyosatlari: [QUALITY_GATES.md](QUALITY_GATES.md).
 
 ## `config/` — versiyali konfiguratsiya va darvoza holati
 

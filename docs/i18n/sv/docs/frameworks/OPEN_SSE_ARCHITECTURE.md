@@ -230,25 +230,25 @@ Stöder** 22 routingstrategier** (se `src/shared/constants/routingStrategies.ts`
 
 | Strategi            | Beteende                                                                             |
 | ------------------- | ------------------------------------------------------------------------------------ |
-| `priority`          | Första mål beställd lista                                                            |
+| `priority`          | Första-mål beställd lista                                                            |
 | `weighted`          | Sannolikhet per målvikt                                                              |
 | `round-robin`       | Gå igenom målen i ordning                                                            |
 | `context-relay`     | Överlämna sammanhang över mål                                                        |
 | `fill-first`        | Fyll kvoten innan du går vidare till nästa                                           |
 | `p2c`               | Kraften i två val                                                                    |
-| `random`            | Uniform slumpmässig                                                                  |
-| `least-used`        | Välj den med minsta användningsområden                                               |
-| `cost-optimized`    | Billigaste hälsosamma mål först                                                      |
-| `reset-aware`       | Medveten om leverantörsåterställningsfönster                                         |
-| `reset-window`      | Återställ fönsterbaserad routing                                                     |
+| `random`            | Färsk shuffle per förfrågan                                                          |
+| `least-used`        | Välj den med minst registrerade förfrågningar                                        |
+| `cost-optimized`    | Lägsta kataloginsatspris först                                                       |
+| `reset-aware`       | Överbliven kvot + återställning brådskande                                           |
+| `reset-window`      | Kvotfönster som återställs snarast först                                             |
 | `expiry-first`      | Spendera det konto vars kvot skulle löpa ut oanvänt först                            |
 | `headroom`          | Mest återstående kvotutrymme först                                                   |
 | `quota-weighted`    | Hoppa över uttömda konton och dra sedan av överbliven kvot ÷ under flygning          |
-| `strict-random`     | Verkligen enhetlig (ingen kvalitetsviktning)                                         |
-| `auto`              | Använd 16-faktorspoäng (`autoCombo/`)                                                |
+| `strict-random`     | Blandat kortlek: varje mål en gång innan upprepas                                    |
+| `auto`              | Använd poäng med 16 faktorer (`autoCombo/`)                                          |
 | `lkgp`              | Senast kända bra leverantör först                                                    |
-| `context-optimized` | Bäst för förfrågningar med långa sammanhang                                          |
-| `cache-optimized`   | Fäst varje återanvändbart promptprefix till samma konto (prompt-cache-träffar)       |
+| `context-optimized` | Största kända sammanhangsfönstret först                                              |
+| `cache-optimized`   | Föredrar kontot som sannolikt kommer att ha promptprefixet i cachen                  |
 | `fusion`            | Fläkta ut till en panel parallellt och syntetisera sedan via en domare (`fusion.ts`) |
 | `pipeline`          | Kedjesteg — varje måls utdata matar nästa                                            |
 | `jev`               | Opt-in: TypeSafe Jev medger vilka rankade bidrag som körs; annars din beställning    |
@@ -258,7 +258,7 @@ Stöder** 22 routingstrategier** (se `src/shared/constants/routingStrategies.ts`
 De** abstrakt utförare** att varje executorklass sträcker sig (direkt eller genom `DefaultExecutor` och andra underklasser). Den innehåller:
 
 - `buildUrl()` — standard URL -konstruktion (underklasser åsidosätter för anpassade)
-- `buildHeaders()` — standardhuvuden (auth, innehållstyp)
+- `buildHeaders()` — standardrubriker (auth, innehållstyp)
 - `transformRequest()` — pass-through som standard
 - `execute()` — huvudslingan för HTTP med retry/backoff/breaker
 
@@ -335,7 +335,7 @@ Tjänster är** fokuserade moduler för enstaka ändamål** som hanterare kompon
 
 ## Exekutorer (150 moduler)
 
-Oftast en fil per leverantör. Exekutorklasserna utökar alla `BaseExecutor` och åsidosätter det som skiljer sig åt; de andra modulerna är hjälpare per leverantör (verktygsscheman, fetch/TTS adaptrar, quirk-hanterare).
+Oftast en fil per leverantör. Exekutörsklasserna utökar alla `BaseExecutor` och åsidosätter det som skiljer sig åt; de andra modulerna är hjälpare per leverantör (verktygsscheman, fetch/TTS adaptrar, quirk-hanterare).
 
 ### Vanliga mönster
 

@@ -48,3 +48,16 @@ Wie bei den obigen Listen ändert sich nur die Werbung:
 - Eine explizite `provider/model` ID wird weiterhin gesendet und `GET /v1/models/{id}` löst sie weiterhin auf.
 - Der Dashboard-Katalog (`GET /api/models/catalog`, der von den Modellwählern verwendet wird) wird nicht eingeschränkt.
 - Es wird nicht in den `auto/*` -Kandidatenpools gespiegelt, sodass `auto/*` Combos ihren vollen Pool behalten.
+
+## Lean-Katalog (`leanCatalog`)
+
+Ein dritter Opt-in-Boolescher Wert, standardmäßig `false`, für Clients, die an einer langen `/v1/models` Liste voller synthetischer Varianten (#9418, #13562) ersticken. Eine Änderung gilt nur für die öffentliche Auflistung:
+
+- `hideAutoCombos` — die integrierten `auto/*` Combos werden nicht angekündigt;
+- `hideNoThinkVariants` — die `no-think/*` Spiegel werden nicht angekündigt;
+- keine Effort-Suffix-Varianten (`-low` / `-medium` / `-high`), der gleiche Effekt wie `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- kanonische Präfixe nur — Jedes Modell wird einmal unter seiner echten Anbieter-ID statt zweimal aufgeführt (alias + canonical). Eine explizite `?prefix=alias|canonical|dual` Abfrage gewinnt immer noch.
+
+Ihre eigenen Combos bleiben in der Liste. Schalten Sie es ein** Einstellungen → Routing → Modelle API Auflistung** , oder mit `PATCH /api/settings {"leanCatalog": true}`.
+
+Wie die anderen Listen auf dieser Seite ändert es nur die Werbung: Jede versteckte ID wird weiterhin weitergeleitet, wenn sie explizit gesendet wird, und der Dashboard-Katalog (`GET /api/models/catalog`) wird nicht eingeschränkt.

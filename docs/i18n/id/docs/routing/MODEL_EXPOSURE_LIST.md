@@ -48,3 +48,16 @@ Seperti daftar di atas, hanya mengubah iklan:
 - id `provider/model` eksplisit masih dikirimkan, dan `GET /v1/models/{id}` masih menyelesaikannya;
 - katalog dasbor (`GET /api/models/catalog`, yang digunakan oleh pemetik model) tidak menyempit;
 - itu tidak dicerminkan ke dalam kumpulan kandidat `auto/*`, jadi kombo `auto/*` mempertahankan kumpulan penuhnya.
+
+## Katalog ramping (`leanCatalog`)
+
+Boolean keikutsertaan ketiga, `false` secara default, untuk klien yang tersedak daftar `/v1/models` panjang yang penuh dengan varian sintetis (#9418, #13562). Satu peralihan berlaku, hanya untuk listingan publik:
+
+- `hideAutoCombos` — kombo `auto/*` bawaan tidak diiklankan;
+- `hideNoThinkVariants` — mirror `no-think/*` tidak diiklankan;
+- tidak ada varian akhiran usaha (`-low` / `-medium` / `-high`), efek yang sama seperti `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- hanya awalan kanonik — setiap model dicantumkan satu kali di bawah id penyedia aslinya, bukan dua kali (alias + kanonik). Kueri `?prefix=alias|canonical|dual` eksplisit masih menang.
+
+Kombo Anda sendiri tetap ada dalam daftar. Aktifkan** Pengaturan → Perutean → Model daftar API** , atau dengan `PATCH /api/settings {"leanCatalog": true}`.
+
+Seperti daftar lain di halaman ini, ini hanya mengubah iklan: setiap id tersembunyi masih dirutekan ketika dikirim secara eksplisit, dan katalog dasbor (`GET /api/models/catalog`) tidak menyempit.
