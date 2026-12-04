@@ -257,6 +257,7 @@ test("the live catalog publishes 57 provider rows, 21 public pools and matching 
     assert.ok(byId.get(id)?.realTokensPerMonth.startsWith("~"), id);
   }
   assert.equal(byId.has("uncloseai"), false);
+  assert.equal(byId.has("api-airforce"), false);
   assert.equal(byId.get("aion")?.realTokensPerMonth, "behind a card check");
   assert.ok(rows.length > budget.pools.length);
   assert.deepEqual(new Set(tildeRows.map(({ provider }) => provider)), poolIds);
@@ -304,7 +305,10 @@ test("the live table differs from the hand-maintained table only in the recorded
     })
   );
   assert.deepEqual(differences, {
-    "api-airforce": { before: ["recurring", "~24M", "—", "caution", "5"], after: undefined },
+    "api-airforce": {
+      before: ["recurring", "~24M", "—", "caution", "5"],
+      after: undefined,
+    },
     "cloudflare-ai": {
       before: ["recurring", "~23M", "—", "caution", "8"],
       after: ["recurring", "~23M", "—", "caution", "6"],
