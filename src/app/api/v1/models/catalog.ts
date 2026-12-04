@@ -510,17 +510,20 @@ async function buildUnifiedModelsResponseCore(
 
     // Get active provider connections
     let connections = [];
+    let dashboardConnections: ReturnType<typeof createLazyConnectionView>[] = [];
     let totalConnectionCount = 0; // Track if DB has ANY connections (even disabled)
     try {
-      connections = (await getCachedRawProviderConnections()).map(createLazyConnectionView);
-      totalConnectionCount = connections.length;
+      dashboardConnections = (await getCachedRawProviderConnections()).map(
+        createLazyConnectionView
+      );
+      totalConnectionCount = dashboardConnections.length;
       // Filter to only active connections
-      connections = connections.filter((c) => c.isActive !== false);
+      connections = dashboardConnections.filter((c) => c.isActive !== false);
     } catch (e) {
       // If database not available, show no provider models (safe default)
       console.log("[catalog] Could not fetch providers:", e);
     }
-    connections = withEnvApiKeyCatalogConnections(connections);
+    connections = withEnvApiKeyCatalogConnections(connections, dashboardConnections);
 
     // Get provider nodes (for compatible providers with custom prefixes)
     let providerNodes = [];
