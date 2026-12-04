@@ -23,6 +23,34 @@ function isSchemaNode(value: unknown): value is SchemaNode {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+const NESTED_SCHEMA_KEYS = ["items", "anyOf", "oneOf", "allOf", "prefixItems"];
+const SCHEMA_DEFINITION_KEYS = ["$defs", "definitions"];
+
+function objectPropertiesOf(schema: SchemaNode): SchemaNode | undefined {
+  return isSchemaNode(schema.properties) ? schema.properties : undefined;
+}
+
+/** An object schema is strict-ready when it is closed and requires every property. */
+function isClosedObjectSchema(schema: SchemaNode): boolean {
+  const properties = objectPropertiesOf(schema);
+  if (schema.type !== "object" && !properties) return true;
+  if (schema.additionalProperties !== false) return false;
+  const required = Array.isArray(schema.required) ? schema.required : [];
+  return Object.keys(properties ?? {}).every((key) => required.includes(key));
+}
+
+function childSchemasOf(schema: SchemaNode): unknown[] {
+  const children: unknown[] = Object.values(objectPropertiesOf(schema) ?? {});
+  for (const key of NESTED_SCHEMA_KEYS) {
+    if (schema[key] !== undefined) children.push(schema[key]);
+  }
+  for (const key of SCHEMA_DEFINITION_KEYS) {
+    const defs = schema[key];
+    if (isSchemaNode(defs)) children.push(...Object.values(defs));
+  }
+  return children;
+}
+
 /**
  * Whether OpenAI strict structured outputs accept this schema: every object closes
  * `additionalProperties` and lists all of its properties in `required`. Anthropic
@@ -31,24 +59,10 @@ function isSchemaNode(value: unknown): value is SchemaNode {
  */
 export function isOpenAIStrictCompatibleSchema(schema: unknown, depth = 0): boolean {
   if (depth > 64) return false;
-  if (Array.isArray(schema))
-    return schema.every((s) => isOpenAIStrictCompatibleSchema(s, depth + 1));
+  if (Array.isArray(schema)) {
+    return schema.every((item) => isOpenAIStrictCompatibleSchema(item, depth + 1));
+  }
   if (!isSchemaNode(schema)) return true;
-  const properties = isSchemaNode(schema.properties) ? schema.properties : undefined;
-  if (schema.type === "object" || properties) {
-    if (schema.additionalProperties !== false) return false;
-    const required = Array.isArray(schema.required) ? schema.required : [];
-    if (properties && Object.keys(properties).some((key) => !required.includes(key))) {
-      return false;
-    }
-  }
-  const children: unknown[] = [];
-  if (properties) children.push(...Object.values(properties));
-  for (const key of ["items", "anyOf", "oneOf", "allOf", "prefixItems"]) {
-    if (schema[key] !== undefined) children.push(schema[key]);
-  }
-  for (const key of ["$defs", "definitions"]) {
-    if (isSchemaNode(schema[key])) children.push(...Object.values(schema[key] as SchemaNode));
-  }
-  return children.every((child) => isOpenAIStrictCompatibleSchema(child, depth + 1));
+  if (!isClosedObjectSchema(schema)) return false;
+  return childSchemasOf(schema).every((child) => isOpenAIStrictCompatibleSchema(child, depth + 1));
 }
