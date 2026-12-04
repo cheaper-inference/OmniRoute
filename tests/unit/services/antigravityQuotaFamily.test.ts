@@ -214,3 +214,41 @@ test("remainingPercentFromQuotaWindows stays unknown (null) for unreported windo
     null
   );
 });
+
+test("Gemini 4 Neon/Hydrogen stay in the Gemini family while Carbon/Argon stay Argon (#22060)", () => {
+  for (const id of [
+    "gemini-4-neon",
+    "gemini-4-neon-low",
+    "antigravity/gemini-4-neon-medium",
+    "agy/gemini-4-hydrogen-high",
+    "gemini-4-hydrogen",
+  ]) {
+    assert.equal(getAntigravityQuotaFamily(id), "gemini", id);
+  }
+  for (const id of [
+    "gemini-4-carbon",
+    "gemini-4-carbon-low",
+    "antigravity/gemini-4-carbon-high",
+    "gemini-4-argon",
+    "gemini-4-argon-high",
+  ]) {
+    assert.equal(getAntigravityQuotaFamily(id), "argon", id);
+  }
+});
+
+test("Gemini 4 Neon/Hydrogen select the Gemini quota windows, not the Argon pool (#22060)", () => {
+  const quotaNames = ["gemini_session", "gemini_weekly", "gemini_4_argon_weekly", "argon_weekly"];
+
+  assert.deepEqual(selectAntigravityQuotaWindowNames(quotaNames, "agy/gemini-4-neon-medium"), [
+    "gemini_session",
+    "gemini_weekly",
+  ]);
+  assert.deepEqual(
+    selectAntigravityQuotaWindowNames(quotaNames, "antigravity/gemini-4-hydrogen-high"),
+    ["gemini_session", "gemini_weekly"]
+  );
+  assert.deepEqual(selectAntigravityQuotaWindowNames(quotaNames, "gemini-4-carbon-high"), [
+    "gemini_4_argon_weekly",
+    "argon_weekly",
+  ]);
+});

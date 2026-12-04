@@ -1,0 +1,1 @@
+- **fix(antigravity):** Gemini 4 Neon and Hydrogen now stay in the Gemini quota family instead of being classified into the Argon pool; the Carbon and Argon ids keep the Argon scope, so Neon/Hydrogen are no longer skipped or cooled down against the wrong quota bucket ([#22060](https://github.com/cheaper-inference/OmniRoute/issues/22060)) — thanks @TuanNancy

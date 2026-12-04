@@ -22,11 +22,16 @@ export function getAntigravityQuotaFamily(
   const slashIndex = normalized.indexOf("/");
   const bare = slashIndex >= 0 ? normalized.slice(slashIndex + 1) : normalized;
 
+  const isGemini4Carbon = /(?:^|-)gemini-4-carbon(?:-|$)/.test(bare);
+
   if (
     bare === "argon_weekly" ||
     bare === "gemini_4_argon_weekly" ||
     bare.includes("argon") ||
-    bare.startsWith("gemini-4")
+    // Carbon was the first Gemini 4 family on the Argon quota pool. Neon and
+    // Hydrogen share the regular Gemini pool, so do not match every gemini-4*
+    // id here (#22060).
+    isGemini4Carbon
   ) {
     return "argon";
   }
