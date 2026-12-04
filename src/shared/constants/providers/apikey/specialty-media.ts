@@ -301,7 +301,7 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     textIcon: "JR",
     website: "https://jina.ai/reader",
     authHint:
-      "Bearer API key for r.jina.ai URL-to-markdown (/v1/web/fetch only). Does not serve /v1/embeddings or /v1/rerank. The same Jina token as Foundation API works; OmniRoute reuses a jina-ai dashboard key or JINA_AI_API_KEY when this card is empty.",
+      "Bearer API key for r.jina.ai URL-to-markdown (/v1/web/fetch only). Does not serve /v1/embeddings or /v1/rerank. The same Jina token as Foundation API works; OmniRoute reuses a jina-ai dashboard key or JINA_AI_API_KEY when this card is empty; with no key at all, an explicit jina-reader request runs on Jina's anonymous tier (lower per-IP rate limits).",
     hasFree: true,
     notice: {
       text: "Reader / r.jina.ai only — not embeddings or rerank. Free tier: 1M fetches/month.",

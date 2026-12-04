@@ -16,6 +16,7 @@ import {
   WEB_FETCH_PROVIDERS,
   EXPLICIT_ONLY_WEB_FETCH_PROVIDERS,
   ANONYMOUS_CAPABLE_WEB_FETCH_PROVIDERS,
+  KEYLESS_ONLY_WITHOUT_KEY_WEB_FETCH_PROVIDERS,
   type WebFetchProviderId,
 } from "@omniroute/open-sse/handlers/webFetch.ts";
 
@@ -89,18 +90,31 @@ export function normalizeWebFetchCredentials(value: unknown): WebFetchCredential
   };
 }
 
-async function resolveCredentials(
-  providerId: WebFetchProviderId
-): Promise<WebFetchCredentials | null> {
+/** Raw credential lookup: real credentials, a rate-limited/expired sentinel, or null. */
+async function lookupCredentials(providerId: WebFetchProviderId): Promise<unknown> {
   try {
-    return normalizeWebFetchCredentials(
-      await getProviderCredentialsWithQuotaPreflight(providerId, null, null, null, {
-        serviceKind: "webFetch",
-      })
-    );
+    return await getProviderCredentialsWithQuotaPreflight(providerId, null, null, null, {
+      serviceKind: "webFetch",
+    });
   } catch {
     return null;
   }
+}
+
+async function resolveCredentials(
+  providerId: WebFetchProviderId
+): Promise<WebFetchCredentials | null> {
+  return normalizeWebFetchCredentials(await lookupCredentials(providerId));
+}
+
+/**
+ * Whether a pinned anonymous-capable provider may run keyless. A configured but
+ * unusable key (rate-limited/expired) blocks the keyless tier for
+ * KEYLESS_ONLY_WITHOUT_KEY providers, which then fall back to auto-select.
+ */
+function mayRunKeyless(providerId: WebFetchProviderId, rawCredentials: unknown): boolean {
+  if (!ANONYMOUS_CAPABLE_PROVIDERS.has(providerId)) return false;
+  return !rawCredentials || !KEYLESS_ONLY_WITHOUT_KEY_WEB_FETCH_PROVIDERS.has(providerId);
 }
 
 async function autoSelectProvider(): Promise<{
@@ -119,14 +133,15 @@ async function resolveProviderAndCredentials(
   input: ExecuteWebFetchInput
 ): Promise<{ provider: WebFetchProviderId; credentials: WebFetchCredentials }> {
   const pinnedProvider = resolvePinnedBackend(input);
-  const pinnedCredentials = pinnedProvider ? await resolveCredentials(pinnedProvider) : null;
+  const pinnedRaw = pinnedProvider ? await lookupCredentials(pinnedProvider) : null;
+  const pinnedCredentials = normalizeWebFetchCredentials(pinnedRaw);
   if (pinnedProvider && pinnedCredentials) {
     return { provider: pinnedProvider, credentials: pinnedCredentials };
   }
-  if (pinnedProvider && ANONYMOUS_CAPABLE_PROVIDERS.has(pinnedProvider)) {
-    // Anonymous tier: no connection configured (or the credential resolution
-    // came back rate-limited — the anonymous tier does not consume key quota,
-    // so a rate-limited key must not block the anonymous attempt either).
+  if (pinnedProvider && mayRunKeyless(pinnedProvider, pinnedRaw)) {
+    // Anonymous tier: no connection configured (or, for context7/keenable, the
+    // credential resolution came back rate-limited — their anonymous tier does
+    // not consume key quota, so a rate-limited key must not block it either).
     return { provider: pinnedProvider, credentials: {} };
   }
 

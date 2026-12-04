@@ -657,6 +657,16 @@ const KEYLESS_CASES: KeylessCase[] = [
         })
       ),
   },
+  {
+    name: "POST /v1/web/fetch (anonymous jina-reader tier)",
+    call: (bearer) =>
+      webFetchRoute.POST(
+        jsonRequest("/v1/web/fetch", bearer, {
+          url: "https://example.com/page",
+          provider: "jina-reader",
+        })
+      ),
+  },
 ];
 
 for (const keylessCase of KEYLESS_CASES) {

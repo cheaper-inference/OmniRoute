@@ -23,6 +23,7 @@ import {
   WEB_FETCH_PROVIDERS as SHARED_WEB_FETCH_PROVIDERS,
   EXPLICIT_ONLY_WEB_FETCH_PROVIDERS,
   ANONYMOUS_CAPABLE_WEB_FETCH_PROVIDERS,
+  KEYLESS_ONLY_WITHOUT_KEY_WEB_FETCH_PROVIDERS,
   type WebFetchProviderId,
 } from "@omniroute/open-sse/handlers/webFetch.ts";
 import * as log from "@/sse/utils/logger";
@@ -195,12 +196,17 @@ async function resolveExplicitTarget(
   const creds = await resolveCredentials(providerId, allowedConnections);
   // Anonymous-capable providers never hard-fail on credential problems: the
   // anonymous tier does not consume key quota, so a rate-limited (or absent)
-  // key degrades to an anonymous attempt instead of a 429/400.
+  // key degrades to an anonymous attempt instead of a 429/400 — except for
+  // KEYLESS_ONLY_WITHOUT_KEY providers, whose rate-limited key keeps its 429.
   // GHSA-3w2r: the anonymous tier sends the URL to a party the key's
   // connection allowlist did not approve, so a connection-scoped key uses it
   // only when the allowlist names `noauth` (chat's #9057 rule).
+  const rateLimitedKeyBlocksKeyless =
+    isAllRateLimitedCredentials(creds) &&
+    KEYLESS_ONLY_WITHOUT_KEY_WEB_FETCH_PROVIDERS.has(providerId);
   if (
     ANONYMOUS_CAPABLE_PROVIDERS.has(providerId) &&
+    !rateLimitedKeyBlocksKeyless &&
     (keyAdmitsKeylessProviders(allowedConnections) ||
       (creds && !isAllRateLimitedCredentials(creds)))
   ) {
