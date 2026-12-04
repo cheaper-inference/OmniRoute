@@ -5,7 +5,7 @@
     "ci": {
       "checkName": "Gate / CI",
       "independentAdvisories": {
-        "sonarqube": "Optional external scan governed by SONARQUBE_ENABLED and service credentials. Its result is reported in CI Dashboard.",
+        "sonarqube": "Optional external scan governed by SONARQUBE_ENABLED and service credentials. It publishes its own check; CI Dashboard does not wait for it.",
         "coverage-pr-comment": "Presentation only, posted after Coverage; test-coverage is the required result. Its result is reported in CI Dashboard."
       },
       "jobs": {

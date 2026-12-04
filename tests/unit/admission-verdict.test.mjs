@@ -369,7 +369,7 @@ test("CI admission can finish while the SonarQube advisory is running", () => {
   const sonarDependents = Object.keys(jobs).filter((id) =>
     [jobs[id].needs].flat().includes("sonarqube")
   );
-  assert.deepEqual(sonarDependents, ["ci-summary"]);
+  assert.deepEqual(sonarDependents, []);
 
   const needs = needsFor("ci");
   const receipt = run(needs);

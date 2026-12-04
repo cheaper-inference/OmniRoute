@@ -2353,7 +2353,6 @@ jobs:
       - electron-package-smoke
       - test-unit
       - test-coverage
-      - sonarqube
       - coverage-pr-comment
       - test-e2e
       - test-integration
@@ -2421,7 +2420,9 @@ jobs:
             echo "| i18n UI Coverage | $(status '${{ needs.i18n-ui-coverage.result }}') |"
             echo "| i18n Glossary (zh-CN, ko) | $(status '${{ needs.i18n-glossary-zhcn.result }}') |"
             echo "| PR Test Policy | $(status '${{ needs.pr-test-policy.result }}') |"
-            echo "| SonarQube (opt-in; disabled without SONARQUBE_ENABLED=true) | $(status '${{ needs.sonarqube.result }}') |"
+            # SonarQube is not in `needs`: it starts after Coverage and runs for about 25 minutes,
+            # which held this job that long after Gate / CI had reported. It publishes its own check.
+            echo "| SonarQube (opt-in; disabled without SONARQUBE_ENABLED=true) | ℹ️ Not awaited here: see its own check |"
 
             echo ""
             echo "## 🏗️ Build"
