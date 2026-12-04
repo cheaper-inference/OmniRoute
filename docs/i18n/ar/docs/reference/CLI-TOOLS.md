@@ -4,8 +4,6 @@
 
 ---
 
-آخر تحديث: 2026-08-23
-
 تتكامل OmniRoute مع ثلاث فئات من أدوات CLI المنتشرة عبر ثلاث صفحات مخصصة للوحة المعلومات:
 
 | صفحة          | طريق                    | مفهوم                                                                     | عدد          |
@@ -222,7 +220,7 @@ interface ToolBatchStatus {
 
 ## 6. معالجات الإعدادات للأدوات الجديدة
 
-الأدوات الجديدة مع `configType: "custom"` لها إعدادات مخصصة لمسارات API :
+أدوات جديدة مع `configType: "custom"` لديها إعدادات مخصصة لمسارات API :
 
 | طريق                                        | أداة                                                             |
 | ------------------------------------------- | ---------------------------------------------------------------- |
@@ -235,7 +233,7 @@ interface ToolBatchStatus {
 | `POST /api/cli-tools/grok-build-settings`   | Grok Build (~/.grok/config.toml, `[model.omniroute]`)            |
 | `POST /api/cli-tools/qwen-settings`         | كود Qwen (`~/.qwen/settings.json` + مفتاح `.env` مخصص)           |
 
-تستخدم جميع المسارات `sanitizeErrorMessage()` للاستجابات للأخطاء (القاعدة الصعبة رقم 12).
+تستخدم كافة المسارات `sanitizeErrorMessage()` للاستجابات للأخطاء (Hard Rule #12).
 
 ---
 

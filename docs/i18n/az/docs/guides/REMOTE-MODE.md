@@ -163,54 +163,36 @@ Aşağıdakı sabit geridöngülü provayderlərdən fərqli olaraq, burada **bi
 
 ---
 
-## Codex / Grok-un uzaq quraşdırmaya qoşulması (sabit loopback provayderləri)
+## Uzaqdan quraşdırmada Codex / Grok qoşulması (sabit geri dönmə təminatçıları)
 
-Codex, xAI (`xai-oauth`) və Grok CLI (`grok-cli`) yuxarı səviyyəli OAuth tətbiqində
-**sabit** loopback `redirect_uri` qeydiyyatdan keçirir. OmniRoute bunu dəyişə bilmir —
-provayder brauzeri həmişə eyni sərt kodlaşdırılmış ünvana geri yönləndirir:
+Codex, xAI (`xai-oauth`) və Grok CLI (`grok-cli`) a qeydiyyatı** sabit** yuxarı OAuth tətbiqi ilə geri dönmə `redirect_uri`. OmniRoute onu dəyişə bilməz — provayder həmişə brauzeri eyni sərt kodlu ünvana göndərir:
 
-| Provayder   | Provayderin yönləndirdiyi sabit callback |
-| ----------- | ---------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`    |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`        |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`        |
+| Provayder   | Provayderin yönləndirdiyi sabit geri çağırış |
+| ----------- | -------------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback`        |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`            |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`            |
 
-Buradakı `localhost` **brauzerin işlədiyi maşını** bildirir, OmniRoute-un PKCE
-callback serveri isə **serverin** loopback interfeysində dinləyir. İdarəetmə panelini
-`http://192.168.0.15:20128` kimi LAN ünvanında açdıqda bu ikisi heç vaxt
-əlaqələnmir: avtorizasiya kodu heç nəyin dinləmədiyi şəxsi noutbukunuzun
-`localhost:1455` ünvanına çatdırılır və provayder heç bir xəta göstərmədən
-giriş prosesini uğursuz tamamlayır.
+orada `localhost` deməkdir** brauzerlə işləyən maşın** , OmniRoute-nin PKCE geri çağırış serveri isə dinləyir** serverin** geri dönmə. İdarə panelini `http://192.168.0.15:20128` kimi LAN ünvanında açın və ikisi heç vaxt görüşmür: avtorizasiya kodu heç bir şey dinləməyən öz laptopunuzun `localhost:1455` ə çatdırılır və provayder xəta ilə üzləşmədən daxil ola bilmir.
 
-İdarəetmə paneli popup pəncərəsini açmazdan əvvəl bunu aşkarlayır və girişin səssizcə
-uğursuz olmasına imkan vermək əvəzinə tunel əmrini göstərir (#8046).
+İdarə paneli bunu popup açılmazdan əvvəl aşkar edir və girişin səssizcə uğursuz olmasına imkan vermək əvəzinə tunel əmrini göstərir (#8046).
 
-### Həll — **hər iki** portu yönləndirin
+### — irəli düzəldin** hər ikisi** limanlar
 
 ```bash
-# BRAUZERİN işlədiyi maşında:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# sonra http://localhost:20128 ünvanını açın və Codex-i oradan qoşun
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-İki yönləndirmə tələb olunur və yalnız birinin yönləndirilməsi yenə də uğursuzluqla
-nəticələnir:
+İki forvard tələb olunur və yalnız birini yönləndirmə hələ də uğursuz olur:
 
-- **`20128`** (idarəetmə panelinin portu) mənbəni həqiqi localhost edir və bu,
-  OmniRoute-un PKCE callback serverini ümumiyyətlə işə salmasını təmin edir —
-  LAN mənbəyi heç vaxt həmin şaxəyə çatmır.
-- **`1455`** (provayderin sabit callback portu) brauzerin geri göndərildiyi yerdir;
-  bu trafik tunel vasitəsilə serverin loopback interfeysinə çatmalıdır.
+- **`20128`** (iş paneli portu) mənşəyi true-localhost edir ki, bu da OmniRoute PKCE geri çağırış serverini işə salır — LAN mənşəyi heç vaxt həmin filiala çatmır.
+- **`1455`** (provayderin sabit geri çağırış portu) brauzerin geri göndərildiyi yerdir; o, serverin geri döngəsinə keçməlidir.
 
-xAI və ya Grok CLI qoşarkən `1455` əvəzinə `56121`/`56122`, `20128` əvəzinə isə
-idarəetmə panelinizin faktiki portunu istifadə edin. Bağlantı aktiv kimi görünənədək
-tuneli açıq saxlayın.
+xAI və ya Grok CLI qoşduqda `1455` `56121`/`56122` ilə, faktiki idarə paneli portunuz üçün isə `20128` -ni dəyişdirin. Bağlantı aktiv olaraq görünənə qədər tuneli açıq saxlayın.
 
-> **SSH girişiniz yoxdur?** Codex və Grok CLI yapışdırılmış tokeni də qəbul edir —
-> qoşulma dialoqundakı **API açarını yapışdır** / **auth.json faylını idxal et**
-> vərəqi. Bu yolda loopback callback yoxdur, buna görə də istənilən mənbədən
-> işləyir. Codex əlavə olaraq sadə giriş tokenini və ya `~/.codex/auth.json`
-> sessiya məlumatını qəbul edir.
+> **SSH girişi yoxdur?** Codex və Grok CLI də yapışdırılmış işarəni qəbul edir — the** API düyməsini yapışdırın** /** Import auth.json** əlaqə dialoqunda nişan. Bu yolun geri çağırışı yoxdur, ona görə də istənilən mənbədən işləyir. Codex əlavə olaraq çılpaq giriş nişanını və ya `~/.codex/auth.json` sessiya blobunu qəbul edir. Qeyri-şəffaf Codex şəxsi giriş nişanı (`at-...`) daxil olur** Giriş nişanı** nişanı. Token saxlanmazdan əvvəl hesab yoxlanılır. Tokenin məhdud ömrü var və hətta emitent heç bir müddət təklif etməsə belə, çevrilməlidir. Yerli əlaqənin silinməsi yuxarı axın işarəsini ləğv etmir. Onu https://chatgpt.com/admin/access-tokens. -da ləğv et Bu, təsdiq deyil, etibarlı şəxsi yerləşdirmə üçün rəsmi etimadnaməsi ilə uyğunluqdur. Xüsusi giriş nişanı səhifəsi hazırda Biznes və Müəssisə iş sahələrini təsvir edir; ümumi Codex autentifikasiya sənədləri hələ də Enterprise-i təsvir edir.
 
 ---
 

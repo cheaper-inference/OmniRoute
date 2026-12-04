@@ -48,3 +48,16 @@ Ca și listele de mai sus, schimbă doar reclamele:
 - un id `provider/model` explicit încă trimite, iar `GET /v1/models/{id}` încă îl rezolvă;
 - catalogul tabloului de bord (`GET /api/models/catalog`, folosit de selecționarii de modele) nu este restrâns;
 - nu este reflectat în pool-urile de candidați `auto/*`, așa că combo-urile `auto/*` își păstrează întregul pool.
+
+## Catalog Lean (`leanCatalog`)
+
+Un al treilea opt-in boolean, `false` în mod implicit, pentru clienții care se sufocă cu o listă lungă `/v1/models` plină de variante sintetice (#9418, #13562). Se aplică un singur comutator, numai pentru înregistrarea publică:
+
+- `hideAutoCombos` — combo-urile `auto/*` încorporate nu sunt promovate;
+- `hideNoThinkVariants` — oglinzile `no-think/*` nu sunt reclame;
+- fără variante de efort-sufix (`-low` / `-medium` / `-high`), același efect ca și `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- prefixe canonice numai — fiecare model este listat o dată sub id-ul său de furnizor real în loc de două ori (alias + canonical). O interogare explicită `?prefix=alias|canonical|dual` încă câștigă.
+
+Combo-urile tale rămân în listă. Comutați-l** Setări → Rutare → Modele API listare** , sau cu `PATCH /api/settings {"leanCatalog": true}`.
+
+Asemenea celorlalte liste de pe această pagină, schimbă doar reclamele: fiecare ID ascuns încă se direcționează atunci când este trimis în mod explicit, iar catalogul tabloului de bord (`GET /api/models/catalog`) nu este restrâns.

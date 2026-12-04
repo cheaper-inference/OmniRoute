@@ -48,3 +48,16 @@ Seperti senarai di atas, ia hanya menukar iklan:
 - id `provider/model` yang jelas masih dihantar, dan `GET /v1/models/{id}` masih menyelesaikannya;
 - katalog papan pemuka (`GET /api/models/catalog`, digunakan oleh pemilih model) tidak disempitkan;
 - ia tidak dicerminkan ke dalam kumpulan calon `auto/*`, jadi gabungan `auto/*` mengekalkan kumpulan penuh mereka.
+
+## Katalog kurus (`leanCatalog`)
+
+Boolean ikut serta ketiga, `false` secara lalai, untuk pelanggan yang tercekik senarai `/v1/models` panjang yang penuh dengan varian sintetik (#9418, #13562). Satu suis digunakan, untuk penyenaraian awam sahaja:
+
+- `hideAutoCombos` — kombo `auto/*` terbina dalam tidak diiklankan;
+- `hideNoThinkVariants` — cermin `no-think/*` tidak diiklankan;
+- tiada varian usaha-akhiran (`-low` / `-medium` / `-high`), kesan yang sama seperti `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- awalan kanonik hanya — setiap model disenaraikan sekali di bawah id pembekal sebenar dan bukannya dua kali (alias + kanonik). Pertanyaan `?prefix=alias|canonical|dual` eksplisit masih menang.
+
+Kombo anda sendiri kekal dalam senarai. Togol masuk** Tetapan → Penghalaan → Model penyenaraian API** , atau dengan `PATCH /api/settings {"leanCatalog": true}`.
+
+Seperti senarai lain di halaman ini, ia hanya menukar iklan: setiap id tersembunyi masih dihalakan apabila dihantar secara eksplisit, dan katalog papan pemuka (`GET /api/models/catalog`) tidak dikecilkan.

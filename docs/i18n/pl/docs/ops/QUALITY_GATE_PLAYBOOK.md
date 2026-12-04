@@ -1,4 +1,9 @@
+# Quality-Gate System — Critical Assessment, Catalog and Replication Playbook (Polski)
+
+🌐 **Languages:** 🇺🇸 [English](../../../../ops/QUALITY_GATE_PLAYBOOK.md) · 🇪🇹 [am](../../../am/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇸🇦 [ar](../../../ar/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇦🇿 [az](../../../az/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇧🇬 [bg](../../../bg/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇧🇩 [bn](../../../bn/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇧🇦 [bs](../../../bs/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇨🇿 [cs](../../../cs/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇩🇰 [da](../../../da/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇩🇪 [de](../../../de/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇬🇷 [el](../../../el/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇪🇸 [es](../../../es/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇪🇪 [et](../../../et/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇷 [fa](../../../fa/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇫🇮 [fi](../../../fi/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇫🇷 [fr](../../../fr/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇪 [ga](../../../ga/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇳 [gu](../../../gu/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇳🇬 [ha](../../../ha/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇱 [he](../../../he/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇳 [hi](../../../hi/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇭🇷 [hr](../../../hr/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇭🇺 [hu](../../../hu/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇦🇲 [hy](../../../hy/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇩 [id](../../../id/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇳🇬 [ig](../../../ig/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇹 [it](../../../it/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇯🇵 [ja](../../../ja/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇬🇪 [ka](../../../ka/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇰🇭 [km](../../../km/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇳 [kn](../../../kn/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇰🇷 [ko](../../../ko/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇱🇹 [lt](../../../lt/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇱🇻 [lv](../../../lv/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇳 [ml](../../../ml/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇳 [mr](../../../mr/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇲🇾 [ms](../../../ms/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇲🇹 [mt](../../../mt/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇲🇲 [my](../../../my/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇳🇵 [ne](../../../ne/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇳🇱 [nl](../../../nl/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇳🇴 [no](../../../no/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇳 [or](../../../or/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇳 [pa](../../../pa/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇵🇭 [phi](../../../phi/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇵🇹 [pt](../../../pt/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇷🇴 [ro](../../../ro/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇷🇺 [ru](../../../ru/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇱🇰 [si](../../../si/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇸🇰 [sk](../../../sk/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇸🇮 [sl](../../../sl/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇷🇸 [sr](../../../sr/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇸🇪 [sv](../../../sv/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇰🇪 [sw](../../../sw/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇳 [ta](../../../ta/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇮🇳 [te](../../../te/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇹🇭 [th](../../../th/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇹🇷 [tr](../../../tr/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇵🇰 [ur](../../../ur/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇺🇿 [uz](../../../uz/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇻🇳 [vi](../../../vi/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇳🇬 [yo](../../../yo/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/ops/QUALITY_GATE_PLAYBOOK.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/ops/QUALITY_GATE_PLAYBOOK.md)
+
 ---
+
 title: "Playbook bramek jakości"
 ---
 
@@ -299,15 +304,15 @@ najgorszym momencie.
 
 ---
 
-## Źródła (najlepsze praktyki branżowe)
+## Źródła (dobre praktyki branżowe)
 
-- OWASP DevSecOps Maturity Model (DSOMM) — https://dsomm.owasp.org/about
-- OpenSSF Scorecard / SLSA — https://openssf.org · https://slsa.dev
-- SonarQube "Clean as You Code" — https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
-- Quality Ratchets (LeadDev) — https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
-- Continuous Code Improvement Using Ratcheting (Greiner) — https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
-- DORA 2024 State of DevOps — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
-- Mutation testing best practices (Stryker) — https://stryker-mutator.io
-- Coverage as anti-pattern (Goodhart) — https://www.industriallogic.com/blog/code-coverage-complications/
-- OWASP Top 10 for LLM Applications (2025) — https://owasp.org/www-project-top-10-for-large-language-model-applications/
-- Contract testing (oasdiff/schemathesis) — https://www.oasdiff.com · https://schemathesis.readthedocs.io
+- OWASP DevSecOps Model dojrzałości (DSOMM) — https://dsomm.owasp.org/about
+- OpenSSF Karta wyników / SLSA — https://openssf.org · https://slsa.dev
+- SonarQube „Wyczyść podczas kodowania” — https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code
+- Wysokiej jakości grzechotki (LeadDev) — https://leaddev.com/software-quality/introducing-quality-ratchets-tool-managing-complex-systems
+- Ciągłe doskonalenie kodu przy użyciu mechanizmu zapadkowego (Greiner) — https://robertgreiner.com/continuous-code-improvement-using-ratcheting/
+- DORA 2024 Stan DevOps — https://cloud.google.com/blog/products/devops-sre/announcing-the-2024-dora-report
+- Najlepsze praktyki w zakresie testowania mutacji (Stryker) — https://stryker-mutator.io
+- Pokrycie jako antywzorzec (Goodhart) — https://www.industriallogic.com/blog/code-coverage-complications/
+- OWASP Top 10 aplikacji LLM (2025) — https://owasp.org/www-project-top-10-for-large-language-model-applications/
+- Testowanie kontraktowe (oasdiff/schemathesis) — https://www.oasdiff.com · https://schemathesis.readthedocs.io

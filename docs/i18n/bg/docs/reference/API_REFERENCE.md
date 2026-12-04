@@ -65,35 +65,36 @@ Content-Type: application/json
 }
 ```
 
+Когато резолюцията на модела докладва неизвестен модел, OmniRoute връща HTTP `404` с `error.code`, зададен на `model_not_found` преди да се свърже с доставчик нагоре по веригата. Това се отнася и за `/v1/messages` и `/v1/responses`.
+
 ### Персонализирани заглавки
 
-| Header                   | Direction | Description                                                                                                                                                                                                                       |
-| ------------------------ | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-No-Cache`   | Заявка    | Задайте `true`, за да заобиколите кеша                                                                                                                                                                                            |
-| `x-omniroute-no-memory`  | Заявка    | Задайте `true`, за да пропуснете инжектирането на памет и умения за тази заявка (отразява no-cache; избягва разходите за токени/цена при всяко извикване)                                                                         |
-| `X-OmniRoute-Progress`   | Заявка    | Задайте `true` за събития за напредъка                                                                                                                                                                                            |
-| `X-Session-Id`           | Заявка    | Ключ за залепена сесия за афинитет към външна сесия                                                                                                                                                                               |
-| `x_session_id`           | Заявка    | Вариантът с долна черта също се приема (директен HTTP)                                                                                                                                                                            |
-| `X-OmniRoute-Session-Id` | Заявка    | Предоставен от извикващия маркер за сесия/разговор (също се подава към паметта). Когато е наличен, се записва дословно в `call_logs.session_tag` за отчитане на разходите по сесии (#8249) — никога не се генерира, когато липсва |
-| `Idempotency-Key`        | Заявка    | Ключ за премахване на дубликати (прозорец от 5 s)                                                                                                                                                                                 |
-| `X-Request-Id`           | Заявка    | Алтернативен ключ за премахване на дубликати                                                                                                                                                                                      |
-| `x-omniroute-connection` | Заявка    | Фиксира заявка към един модел към една връзка с доставчик (акаунт) чрез нейния идентификатор — вижте [Фиксиране на акаунт за заявка](#account-pinning-per-request)                                                                |
-| `X-OmniRoute-Cache`      | Отговор   | `HIT` или `MISS` (при непотоково предаване)                                                                                                                                                                                       |
-| `X-OmniRoute-Idempotent` | Отговор   | `true`, ако е премахнат дубликат                                                                                                                                                                                                  |
-| `X-OmniRoute-Progress`   | Отговор   | `enabled`, ако проследяването на напредъка е включено                                                                                                                                                                             |
-| `X-OmniRoute-Session-Id` | Отговор   | Ефективният идентификатор на сесията, използван от OmniRoute                                                                                                                                                                      |
-| `X-OmniRoute-Request-Id` | Отговор   | Идентификатор за съпоставяне на заявката (когато е известен)                                                                                                                                                                      |
-| `X-OmniRoute-Version`    | Отговор   | Версия на компилацията на OmniRoute (винаги присъства)                                                                                                                                                                            |
-| `X-OmniRoute-Cost-Saved` | Отговор   | Сумата в USD, спестена от кеша при HIT (само при попадения в кеша)                                                                                                                                                                |
-| `X-OmniRoute-Decision`   | Отговор   | Проследяване на маршрутизирането: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` е комбинираната стратегия или `single` за заявка без комбинация) — винаги присъства в отговорите при приключване                  |
+| Заглавка                 | Посока  | Описание                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-No-Cache`   | Заявка  | Задайте `true` за заобикаляне на кеша                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `x-omniroute-no-memory`  | Заявка  | Задайте `true`, за да пропуснете инжектирането + умения в паметта за тази заявка (отразява без кеш; избягва излишните разходи за token/cost на повикване)                                                                                                                                                                                                                                                                                    |
+| `x-omniroute-no-log`     | Заявка  | Задайте на `true`, за да пропуснете request/response полезните натоварвания от регистрационните файлове на повикванията за тази заявка за извод (всички маршрути за семейство чат: Завършвания на чат, Отговори, Съобщения, Завършвания, Gemini). Времето, моделът, състоянието, продължителността и броят на токените все още се записват. Комбинирайте с `x-omniroute-no-memory` и `x-omniroute-no-cache` за пълно отказване от съдържание |
+| `X-OmniRoute-Progress`   | Заявка  | Задайте `true` за събития за прогрес                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `X-Session-Id`           | Заявка  | Залепващ сесиен ключ за афинитет към външна сесия                                                                                                                                                                                                                                                                                                                                                                                            |
+| `x_session_id`           | Заявка  | Вариантът с долна черта също се приема (директен HTTP)                                                                                                                                                                                                                                                                                                                                                                                       |
+| `X-OmniRoute-Session-Id` | Заявка  | Осигурен от повикващия session/conversation таг (също захранва паметта). Когато присъства, продължава дословно до `call_logs.session_tag` за приписване на разходите за сесия (#8249) — никога не се синтезира, когато отсъства                                                                                                                                                                                                              |
+| `Idempotency-Key`        | Заявка  | Ключ за дедупиране (5 сек. прозорец)                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `X-Request-Id`           | Заявка  | Алтернативен ключ за дедупиране                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `x-omniroute-connection` | Заявка  | Закачете заявка с един модел към една връзка на доставчик (акаунт) по нейния идентификатор — вижте [Фиксиране на акаунт за заявка](#account-pinning-per-request)                                                                                                                                                                                                                                                                             |
+| `X-OmniRoute-Cache`      | Отговор | `HIT` или `MISS` (без стрийминг)                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `X-OmniRoute-Idempotent` | Отговор | `true` ако е дедупликиран                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `X-OmniRoute-Progress`   | Отговор | `enabled` ако проследяването на напредъка е включено                                                                                                                                                                                                                                                                                                                                                                                         |
+| `X-OmniRoute-Session-Id` | Отговор | Ефективна сесия ID използвана от OmniRoute                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `X-OmniRoute-Request-Id` | Отговор | Идентификационен номер на корелация на заявка (когато е известен)                                                                                                                                                                                                                                                                                                                                                                            |
+| `X-OmniRoute-Version`    | Отговор | OmniRoute build версия (винаги присъства)                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `X-OmniRoute-Cost-Saved` | Отговор | USD кешът, избегнат на HIT (само кеш удари)                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `X-OmniRoute-Decision`   | Отговор | Проследяване на маршрута: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` е комбинираната стратегия или `single` за некомбинирана заявка) — винаги присъства при отговорите за завършване                                                                                                                                                                                                                                      |
 
-> Бележка за Nginx: ако разчитате на заглавки с долна черта (например `x_session_id`), активирайте `underscores_in_headers on;`.
+> Забележка на Nginx: ако разчитате на заглавки с долна черта (например `x_session_id`), активирайте `underscores_in_headers on;`.
 
-#### Фиксиране на акаунт за заявка
+#### Фиксиране на акаунт на заявка
 
-Когато доставчикът има няколко връзки (акаунти или ключове), OmniRoute обикновено избира една
-чрез своята стратегия за избор на акаунт. Вместо това заявката може да фиксира конкретна връзка
-чрез заглавката `x-omniroute-connection`:
+Когато даден доставчик има няколко връзки (акаунти или ключове), OmniRoute обикновено избира една чрез своята стратегия за избор на акаунт. Вместо това една заявка може да закачи една конкретна връзка със заглавката `x-omniroute-connection` :
 
 ```bash
 curl http://localhost:20128/v1/chat/completions \
@@ -103,17 +104,13 @@ curl http://localhost:20128/v1/chat/completions \
   -d '{"model": "codex/gpt-5.5", "messages": [{"role": "user", "content": "hi"}]}'
 ```
 
-- **Къде да намерите id.** Отворете страницата на доставчика в таблото
-  (**Dashboard → Providers → <provider>**) и щракнете върху чипа с id `xxxxxxxx…` на реда за връзката — това копира пълния id на връзката.
-- **Кои заявки го използват.** Заявки към единичен модел (`provider/model`) към
-  `/v1/chat/completions`, `/v1/messages` и `/v1/responses`. Комбинациите игнорират заглавката: фиксирайте акаунт за всяка стъпка на комбинацията чрез собствената връзка на стъпката.
-- **Фиксирането е строго, а не предпочитание.** Фиксираната връзка се използва изключително. Неуспешна операция в рамките на заявката записва cooldown за акаунта, но **не** преминава към съседен акаунт на същия доставчик.
-- **Cooldown и квотата освобождават фиксирането.** Докато фиксираната връзка е в cooldown,
-  квотата е изчерпана или връзката е блокирана от политика за квоти, следващите заявки преминават към другите връзки на доставчика, точно както заявките без фиксиране.
-- **Непознати или деактивирани id водят до грешка.** Id, който не е в активния пул на доставчика (изтрит, деактивиран или принадлежащ към друг доставчик), не оставя допустим акаунт, така че заявката се проваля, вместо незабелязано да бъде насочена другаде.
+- **Къде да намеря id.** Отворете страницата на доставчика в таблото за управление (** Табло за управление → Доставчици → <provider>** ) и щракнете върху `xxxxxxxx…` id чипа на ред за връзка — той копира пълния идентификатор на връзката.
+- **Които искания го спазват.** Заявки с един модел (`provider/model`) на `/v1/chat/completions`, `/v1/messages` и `/v1/responses`. Комбинациите игнорират заглавката: вместо това фиксирайте акаунт на комбо стъпка през собствената връзка на стъпката.
+- **Щифтът е строг, а не предпочитание.** Закрепената връзка се използва изключително. Провал в заявката записва изчакването на акаунта, но го прави** не** завъртете към братски акаунт на същия доставчик.
+- **Освобождаване на щифта за охлаждане и квота.** Докато фиксираната връзка се охлажда, квотата е изчерпана или е блокирана от политика за квота, по-късните заявки се връщат към други връзки на доставчика, точно както незакрепения трафик.
+- **Неизвестни или деактивирани идентификатори са неуспешни.** Идентификатор, който не е в активния пул на доставчика (изтрит, деактивиран или принадлежащ на друг доставчик), не оставя отговарящ на условията акаунт, така че заявката е неуспешна, вместо безшумно да се маршрутизира другаде.
 
-Claude Code изпраща персонализирани заглавки чрез `ANTHROPIC_CUSTOM_HEADERS`. Поставете го в блока
-`env` на `~/.claude/settings.json` или във файл `.claude/settings.json` на ниво проект, за да фиксирате различен акаунт за всеки проект:
+Claude кодът изпраща персонализирани заглавки през `ANTHROPIC_CUSTOM_HEADERS`. Поставете го в `env` блока на `~/.claude/settings.json` или в `.claude/settings.json` на ниво проект, за да закачите различен акаунт за проект:
 
 ```jsonc
 {
@@ -125,12 +122,11 @@ Claude Code изпраща персонализирани заглавки чр�
 }
 ```
 
-Източник: `src/sse/handlers/chat.ts` (прочитане на заглавката), `src/sse/services/auth.ts` и
-`src/sse/services/sessionAffinityPin.ts` (освобождаване на фиксирането и проверка за липсващ елемент в пула).
+Източник: `src/sse/handlers/chat.ts` (четене на заглавка), `src/sse/services/auth.ts` и `src/sse/services/sessionAffinityPin.ts` (освобождаване на щифта и проверка за липсващи от пула).
 
-> **Заглавки за телеметрия на разходите:** отговорите за успешни заявки без streaming също съдържат набора `X-OmniRoute-*` за телеметрия на разходите — `X-OmniRoute-Response-Cost` (USD, фиксирани 10 десетични знака; `0.0000000000` за безплатни/без зададена цена), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit` и `X-OmniRoute-Fallback-Attempts` (само когато е > 0), както и `X-OmniRoute-Request-Id` и `X-OmniRoute-Version`. Те се генерират от chat completions, `/v1/responses`, `/v1/messages` **и крайните точки за медия** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations` и `/v1/moderations` (винаги с разход `0`). Разходът за медия се изчислява според типа медия (на изображение, на секунда, на символ, на единица за търсене), когато има налична информация за ценообразуването, в противен случай е `0` (fail-open).
+> **Заглавия за телеметрия на разходите:** отговорите за успех без поточно предаване също носят `X-OmniRoute-*` набора разходи-телеметрия — `X-OmniRoute-Response-Cost` (USD, фиксирани 10 десетични знака; `0.0000000000` за free/unpriced), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit` и `X-OmniRoute-Fallback-Attempts` (само когато > 0), плюс `X-OmniRoute-Request-Id` и `X-OmniRoute-Version`. Те се излъчват от завършвания на чат, `/v1/responses`, `/v1/messages`,** и крайните точки на медиите** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations` и `/v1/moderations` (винаги струва `0`). Медийните разходи се изчисляват за модалност (на изображение, на секунда, на знак, на единица за търсене), когато ценообразуването е налично, в противен случай `0` (отваряне при грешка).
 
-> **Семантика на разходите при попадение в кеша:** при HIT на семантичния кеш (`X-OmniRoute-Cache-Hit: true`) не се извършва upstream извикване, така че `X-OmniRoute-Response-Cost` е `0.0000000000` (това е **добавъчният** разход за обслужване на попадението). Оригиналният/предполагаемият разход се отчита отделно в `X-OmniRoute-Cost-Saved`. Потребителите на данни за таксуване трябва да сумират `X-OmniRoute-Response-Cost` (попаденията не струват нищо); анализите на кеша могат да агрегират `X-OmniRoute-Cost-Saved`.
+> **Семантика на разходите за кеширане:** на семантичен кеш HIT (`X-OmniRoute-Cache-Hit: true`) не се прави извикване нагоре по веригата, така че `X-OmniRoute-Response-Cost` е `0.0000000000` (** инкрементален** разходи за сервиране на попадението). Разходите original/would-have-been се отчитат отделно в `X-OmniRoute-Cost-Saved`. Потребителите на таксуване трябва да сумират `X-OmniRoute-Response-Cost` (посещенията не струват нищо); кеш анализите могат да агрегират `X-OmniRoute-Cost-Saved`.
 
 ## Ексклузивен лизинг на управлявани сесии
 
@@ -343,7 +339,9 @@ Content-Type: application/json
 
 Наличните доставчици включват OpenAI (GPT Изображение 2), xAI (Grok Изображение), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana,**OpenRouter** ,**ZenMux** , SD WebUI (локален), ComfyUI (локален).
 
-`n` връща `n` изображения в `data[]`. Доставчиците, чийто API нагоре връща едно изображение на повикване (Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik, NVIDIA NIM, Cloudflare Workers AI), получават `n` отделни повиквания нагоре, най-много 4 в полет. Фиксираният `seed` се компенсира от индекса на повикване (`seed`, `seed + 1`, …), така че изображенията се различават, но остават възпроизводими. `n` е ограничен до 10. Заявката е неуспешна като цяло, ако някое извикване е неуспешно. Списъкът с разклонени формати е `SINGLE_IMAGE_FANOUT_FORMATS` в `open-sse/handlers/imageGeneration/fanOut.ts`.
+`n` връща `n` изображения в `data[]`. Доставчици, чийто API нагоре връща едно изображение на повикване (Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik, NVIDIA NIM, Cloudflare Workers AI), получават `n` отделни повиквания нагоре, най-много 4 в полет. Фиксираният `seed` се компенсира от индекса на повикване (`seed`, `seed + 1`, …), така че изображенията се различават, но остават възпроизводими. `n` е ограничен до 10. Заявката е неуспешна като цяло, ако някое извикване е неуспешно. Списъкът с разклонени формати е `SINGLE_IMAGE_FANOUT_FORMATS` в `open-sse/handlers/imageGeneration/fanOut.ts`.
+
+Codex GPT Моделите на изображения (`codex/gpt-image-*`) връщат само PNG : нагоре отговаря `200` с PNG байтове, дори когато се иска `jpeg` или `webp`. Заявка с който и да е друг `output_format` (`webp`, `jpeg`, ...) се отхвърля с HTTP 400, вместо да бъде тихо игнорирана; пропуснете го или изпратете `png`. `output_compression` не се препраща.
 
 ZenMux използва повторно съществуващата връзка с API ключ и приема `zenmux/` или `zm/` префикси:
 
@@ -351,9 +349,11 @@ ZenMux използва повторно съществуващата връзк
 - Други издатели, като `zm/meta/muse-image-1.0`, използват крайната точка Vertex AI `:predict` на ZenMux. `n` се преобразува в `sampleCount`, `aspect_ratio` в `aspectRatio` и `image_size` (`1K`, `2K`, `4K`) в `sampleImageSize`. Пикселът `size` предоставя само съотношение на страните, а не гарантирани размери на пикселите. Поддържаните съотношения, разделителни способности и броя варират според модела.
 - `zm/inclusionai/ming-image-0.1-design` избира свои собствени размери. Пропуснете `size`, `aspect_ratio` и `image_size`; изричните стойности връщат HTTP 400. PNG, JPEG и WebP могат да бъдат поискани с `output_format`.
 
-Тази интеграция поддържа генериране на текст към изображение, а не редактиране на референтно изображение. Изходът на Vertex се нормализира към `data[].b64_json`; `response_format: "url"` връща upstream HTTPS URL или base64 данни URL когато са налични само байтове за изображение. Empty/filtered изходите връщат грешка, а не празен успех. Достъпът до модела зависи от ZenMux акаунта. Вижте [ZenMux's Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) и [OpenAI Изображения API](https://docs.zenmux.ai/api/openai/generate-an-image).
+Тази интеграция поддържа генериране на текст към изображение, а не редактиране на референтно изображение. Изходът на Vertex се нормализира към `data[].b64_json`; `response_format: "url"` връща upstream HTTPS URL или base64 данни URL когато са налични само байтове на изображението. Empty/filtered изходите връщат грешка, а не празен успех. Достъпът до модела зависи от ZenMux акаунта. Вижте [ZenMux's Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) и [OpenAI Изображения API](https://docs.zenmux.ai/api/openai/generate-an-image).
 
-Връзка за влизане Microsoft 365 Copilot обслужва `copilot-m365-web/m365-copilot-image` чрез вградения инструмент за изображения Copilot: едно Copilot завъртане на изображение (`n` 1–4), `size` управлява само ориентацията и изображенията се връщат вградени (`b64_json` или данни URL за `response_format: "url"`). Вижте [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation).
+Връзка за влизане Microsoft 365 Copilot обслужва `copilot-m365-web/m365-copilot-image` чрез вградения инструмент за изображения Copilot: едно Copilot завъртане на изображение (`n` 1–4), `size` управлява само ориентацията и изображенията се връщат в линия (`b64_json` или данни URL за `response_format: "url"`). Вижте [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation).
+
+Qoder PAT връзка обслужва `qoder/imagegen` (`if/imagegen`) чрез Qoder облачен агент с до 3 референтни изображения от 5 MiB всяко. Подканата на повикващия се предава на този агент като негова инструкция и агентът се изпълнява с Qoder PAT на оператора. Следователно всеки, чийто API ключ може да достигне до този модел, може да насочи агент към Qoder акаунта на оператора (бързо инжектиране). Изложете го само на надеждни ключове: ограничете другите ключове с `allowedConnections` така че да не могат да достигнат до Qoder връзката.
 
 ```bash
 # List all image models
@@ -362,7 +362,7 @@ GET /v1/images/generations
 
 ---
 
-## OCR на документи
+## Документ OCR
 
 ```bash
 POST /v1/ocr
@@ -378,17 +378,15 @@ Content-Type: application/json
 }
 ```
 
-`model` избира OCR доставчика чрез префикс `provider/model`; самостоятелен идентификатор на модел (напр.
-`mistral-ocr-latest`) се насочва към регистрирания му доставчик, а ако `model` е пропуснат, по подразбиране се използва
-Mistral (`mistral-ocr-latest`). Регистрирани доставчици (`open-sse/config/ocrRegistry.ts`):
+`model` избира доставчика OCR чрез префикс `provider/model` ; id на голи модел (напр. `mistral-ocr-latest`) се преобразува в своя регистриран доставчик, а пропуснат `model` по подразбиране е Mistral (`mistral-ocr-latest`). Регистрирани доставчици (`open-sse/config/ocrRegistry.ts`):
 
-| Идентификатор на доставчика   | Идентификатор на модела | Стойност на `model`                                                   | Бележки                                                                                                              |
-| ----------------------------- | ----------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `mistral`                     | `mistral-ocr-latest`    | `mistral/mistral-ocr-latest` (или самостоятелно `mistral-ocr-latest`) | Синхронен — отговорът се връща директно от единственото upstream извикване.                                          |
-| `azure-document-intelligence` | `prebuilt-read`         | `azure-document-intelligence/prebuilt-read`                           | Асинхронен upstream (`analyze` + poll) — вижте по-долу.                                                              |
-| `vertex-deepseek-ocr`         | `deepseek-ocr-maas`     | `vertex-deepseek-ocr/deepseek-ocr-maas`                               | Синхронен, чрез партньорския endpoint `openapi/chat/completions` на Vertex AI — вижте по-долу за удостоверяване/URL. |
+| ID на доставчика              | ID на модела                                 | `model` стойност                                            | Бележки                                                                                                                                                                                                           |
+| ----------------------------- | -------------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mistral`                     | `mistral-ocr-latest`                         | `mistral/mistral-ocr-latest` (или гол `mistral-ocr-latest`) | Синхронен — отговорът се връща директно от единично повикване нагоре.                                                                                                                                             |
+| `azure-document-intelligence` | `prebuilt-read`                              | `azure-document-intelligence/prebuilt-read`                 | Асинхронно нагоре (`analyze` + анкета) — вижте по-долу.                                                                                                                                                           |
+| `vertex-deepseek-ocr`         | самостоятелно разгръщане (без вграден модел) | `vertex-deepseek-ocr/<your-deployed-model-id>`              | Синхронно, чрез вашия собствен Vertex AI Model Garden DeepSeek-OCR крайна точка (`openapi/chat/completions` форма); Google оттегли управлявания `deepseek-ocr-maas` на 2026-10-21 (#20423), така че id връща 400. |
 
-И трите доставчика отговарят с тяло в същия формат като Mistral:
+И тримата доставчика отговарят в едно и също тяло с форма на Mistral:
 
 ```json
 {
@@ -398,28 +396,13 @@ Mistral (`mistral-ocr-latest`). Регистрирани доставчици (`
 }
 ```
 
-### Процес на изчакване при Azure Document Intelligence
+### Поток на анкета на Azure Document Intelligence
 
-API на Azure Document Intelligence за `analyze` е асинхронен: първоначалната заявка връща
-заглавка `Operation-Location` вместо тяло, а резултатът трябва да бъде извлечен чрез периодични заявки. Обработчикът
-(`open-sse/handlers/ocr.ts`) изпраща заявка към този URL всяка секунда за до 30 опита, прекратява незабавно (не
-продължава да изпраща заявки) при отговор от извикването за проверка, който не е `ok`, или при статус `"failed"`, и връща `504`, ако
-операцията все още се изпълнява след изчерпване на бюджета от опити. Крайният отговор от Azure се
-нормализира до същата форма с `pages`/`markdown`, използвана от Mistral, преди да бъде върнат на
-извикващия, така че клиентският код не трябва да обработва доставчика по специален начин.
+`analyze` API на Azure Document Intelligence е асинхронен: първоначалната заявка връща `Operation-Location` заглавка вместо тяло и резултатът трябва да бъде поискан. Манипулаторът (`open-sse/handlers/ocr.ts`) анкетира, че URL всяка секунда за до 30 опита, се проваля бързо (не продължава анкетирането) при отговор на анкета, различен от `ok` или състояние на `"failed"` и връща `504` ако операцията все още се изпълнява, след като бюджетът за опит е изчерпан. Окончателният отговор на Azure се нормализира в същата форма `pages`/`markdown`, използвана от Mistral, преди да бъде върнат на повикващия, така че клиентският код не трябва да поставя в специален случай доставчика.
 
-### Удостоверяване и разрешаване на endpoint за Vertex AI DeepSeek OCR
+### Vertex AI DeepSeek OCR auth и резолюция на крайна точка
 
-`vertex-deepseek-ocr` използва повторно същото удостоверяване на Vertex AI, което OmniRoute вече поддържа за
-трафик към чат/изображения (`open-sse/executors/vertex.ts`): API ключът на връзката е или
-идентификационни данни на Service Account във формат JSON (обменени за краткоживеещ OAuth access token чрез потока
-JWT-bearer), или вече издаден OAuth access token, който се използва както е. URL адресът на upstream endpoint-а е общият
-партньорски endpoint `openapi/chat/completions` на Vertex, изграден от проекта и региона на връзката — изричните
-`providerSpecificData.project`/`providerSpecificData.region` винаги имат предимство;
-в противен случай проектът се извлича от `project_id` в JSON данните на Service Account, а регионът по подразбиране е
-`us-central1`. И двете разрешавания се извършват в `open-sse/handlers/ocr.ts`
-(`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`), а резултатите им се използват от
-`src/app/api/v1/ocr/route.ts` преди изпращане към `handleOcr`.
+`vertex-deepseek-ocr` използва повторно същото Vertex AI удостоверяване, OmniRoute вече поддържа за chat/image трафик (`open-sse/executors/vertex.ts`): API ключът на връзката е или JSON идентификационен номер на акаунт за услуга (обменен за краткотраен OAuth токен за достъп чрез потока JWT-носител) или вече изсечен OAuth токен за достъп, използван такъв, какъвто е. Крайната точка нагоре по веригата URL е генеричната `openapi/chat/completions` партньорска крайна точка на Vertex, изградена от проекта на връзката и региона —, изрично `providerSpecificData.project`/`providerSpecificData.region` винаги печели; в противен случай проектът се извлича от `project_id` на сервизния акаунт на JSON и регионът по подразбиране е `us-central1`. И двете резолюции се случват в `open-sse/handlers/ocr.ts` (`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`), консумирани от `src/app/api/v1/ocr/route.ts` преди изпращане до `handleOcr`.
 
 ---
 
@@ -675,95 +658,102 @@ curl --fail-with-body "$OMNIROUTE_BASE_URL/v1/music/generations" \
 
 ## Крайни точки за съвместимост
 
-| Метод | Път                                       | Формат                                  |
-| ----- | ----------------------------------------- | --------------------------------------- |
-| POST  | `/v1/chat/completions`                    | OpenAI                                  |
-| POST  | `/v1/messages`                            | Anthropic                               |
-| POST  | `/v1/responses`                           | OpenAI Responses                        |
-| POST  | `/v1/embeddings`                          | OpenAI                                  |
-| POST  | `/v1/images/generations`                  | OpenAI Images                           |
-| POST  | `/v1/images/edits`                        | OpenAI Images (редактиране/inpaint)     |
-| POST  | `/v1/videos/generations`                  | Генериране на видео в стил OpenAI       |
-| POST  | `/v1/music/generations`                   | Генериране на музика в стил OpenAI      |
-| POST  | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                      |
-| POST  | `/v1/audio/speech`                        | OpenAI TTS (връща аудио тяло)           |
-| POST  | `/v1/rerank`                              | Повторно класиране в стил Cohere/Voyage |
-| POST  | `/v1/classify`                            | Класифициране с Jina (`api.jina.ai`)    |
-| POST  | `/v1/segment`                             | Сегментатор на Jina (`segment.jina.ai`) |
-| POST  | `/v1/moderations`                         | OpenAI Moderations                      |
-| GET   | `/v1/models`                              | OpenAI                                  |
-| POST  | `/v1/models/query`                        | Филтриран кратък списък с модели        |
-| POST  | `/v1/messages/count_tokens`               | Anthropic                               |
-| GET   | `/v1beta/models`                          | Gemini                                  |
-| POST  | `/v1beta/models/{...path}`                | Gemini generateContent                  |
-| POST  | `/v1/api/chat`                            | Ollama                                  |
-| GET   | `/api/v1/vscode/{token}/`                 | Псевдоним на каталога на OpenAI         |
-| GET   | `/api/v1/vscode/{token}/models`           | Псевдоним на моделите на OpenAI         |
-| POST  | `/api/v1/vscode/{token}/chat/completions` | Псевдоним на OpenAI с токен             |
-| POST  | `/api/v1/vscode/{token}/responses`        | Псевдоним на OpenAI Responses с токен   |
-| POST  | `/api/v1/vscode/{token}/api/chat`         | Псевдоним на Ollama с токен             |
-| GET   | `/api/v1/vscode/{token}/api/tags`         | Псевдоним на таговете на Ollama с токен |
+| Метод | Пътека                                    | формат                                |
+| ----- | ----------------------------------------- | ------------------------------------- |
+| POST  | `/v1/chat/completions`                    | OpenAI                                |
+| POST  | `/v1/messages`                            | Anthropic                             |
+| POST  | `/v1/responses`                           | OpenAI отговори                       |
+| POST  | `/v1/embeddings`                          | OpenAI                                |
+| POST  | `/v1/images/generations`                  | OpenAI изображения                    |
+| POST  | `/v1/images/edits`                        | OpenAI изображения (edit/inpaint)     |
+| POST  | `/v1/videos/generations`                  | Генериране на видео в стил OpenAI     |
+| POST  | `/v1/music/generations`                   | Генериране на музика в стил OpenAI    |
+| POST  | `/v1/audio/transcriptions`                | OpenAI аудио (STT)                    |
+| POST  | `/v1/audio/speech`                        | OpenAI TTS (връща аудио тяло)         |
+| POST  | `/v1/rerank`                              | Cohere/Voyage-style прекласиране      |
+| POST  | `/v1/classify`                            | Jina класифицира (`api.jina.ai`)      |
+| POST  | `/v1/segment`                             | Джина сегментатор (`segment.jina.ai`) |
+| POST  | `/v1/moderations`                         | OpenAI Модерации                      |
+| POST  | `/v1/systemone`                           | Типизирани решения на System One      |
+| POST  | `/v1/decisions`                           | OpenAI решения (роден)                |
+| GET   | `/v1/systemone/models`                    | Каталог решения-модели                |
+| GET   | `/v1/models`                              | OpenAI                                |
+| POST  | `/v1/models/query`                        | Списък с филтрирани модели            |
+| POST  | `/v1/messages/count_tokens`               | Anthropic                             |
+| GET   | `/v1beta/models`                          | Gemini                                |
+| POST  | `/v1beta/models/{...path}`                | Gemini generateContent                |
+| POST  | `/v1/api/chat`                            | Ollama                                |
+| GET   | `/api/v1/vscode/{token}/`                 | псевдоним на каталога OpenAI          |
+| GET   | `/api/v1/vscode/{token}/models`           | OpenAI модели псевдоним               |
+| POST  | `/api/v1/vscode/{token}/chat/completions` | OpenAI токенизиран псевдоним          |
+| POST  | `/api/v1/vscode/{token}/responses`        | OpenAI отговори токенизиран псевдоним |
+| POST  | `/api/v1/vscode/{token}/api/chat`         | Ollama токенизиран псевдоним          |
+| GET   | `/api/v1/vscode/{token}/api/tags`         | Ollama тагове токенизиран псевдоним   |
 
-Всички POST маршрути следват една и съща форма: `Bearer your-api-key` + JSON тяло, валидирано чрез Zod (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema` и др.; вижте `src/shared/validation/schemas.ts`). При неуспешна проверка на схемата се връща отговор 4xx.
+Всички POST маршрути следват една и съща форма: `Bearer your-api-key` + Zod-валидирано JSON тяло (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema` и т.н., вижте `src/shared/validation/schemas.ts`). 4xx се връща при повреда на схемата.
 
-За клиенти, които не могат да добавят `Authorization: Bearer ...`, OmniRoute приема API ключове и в URL чрез съвместимост с query string (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) или чрез специалните крайни точки `/api/v1/vscode/{token}/...`, описани по-долу.
+За клиенти, които не могат да прикачат `Authorization: Bearer ...`, OmniRoute също приема API ключове в URL чрез съвместимост на низове за заявки (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) или специалните `/api/v1/vscode/{token}/...` крайни точки, документирани по-долу.
 
 ```bash
-# Повторно класиране (доставчик от облачния регистър или възел на доставчик, съвместим с OpenAI, като "<prefix>/<model>")
+# Rerank (cloud registry provider, or an OpenAI-compatible provider node as "<prefix>/<model>")
 POST /v1/rerank      { "model": "jina-ai/jina-reranker-v3.5", "query": "...", "documents": ["..."] }
 
-# Класифициране с Jina (идентификационни данни за Foundation API)
+# Jina classify (Foundation API credentials)
 POST /v1/classify    { "model": "jina-embeddings-v5-text-small", "input": ["..."], "labels": ["a", "b"] }
 
-# Сегментатор на Jina
+# Jina segmenter
 POST /v1/segment     { "content": "...", "return_chunks": true }
 
-# Търсене с Jina (s.jina.ai; псевдоними на доставчика: jina-search, jina-ai, jina)
+# Jina search (s.jina.ai; provider aliases: jina-search, jina-ai, jina)
 POST /v1/search      { "query": "...", "provider": "jina-search" }
 
-# Модериране
+# Moderations
 POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 
-# TTS — връща тяло audio/mpeg (или заявения формат)
+# TTS — returns audio/mpeg (or requested format) body
 POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
 
-# Soniox TTS изисква език и глас: `language` по подразбиране е "en"; липсващ
-# глас или стандартно име на глас на OpenAI (alloy, nova, …) се преобразува в "Adrian"
+# Soniox TTS requires a language and a voice: `language` defaults to "en"; a missing
+# voice or an OpenAI stock voice name (alloy, nova, …) becomes "Adrian"
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
-# Редактиране на изображение (multipart)
+# Image edit (multipart)
 POST /v1/images/edits  -F image=@input.png -F prompt="..." -F mask=@mask.png
 
-# Генериране на видео / музика (идентификатор на модел с префикс на доставчика)
+# Video / music generation (provider-prefixed model id)
 POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **Пренасочване на възли на доставчици:** `POST /v1/rerank` също маршрутизира към съвместими с OpenAI възли на доставчици
-> (oMLX, vLLM, Infinity, TEI зад gateway, …), адресирани като `<node-prefix>/<model>`. Loopback
-> възлите (`localhost`, `127.0.0.1`, `172.16.0.0/12`) винаги са допустими, както и имената на хостове,
-> посочени от оператора в `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (например име на Docker/Compose услуга,
-> като `http://reranker:8080/v1`; те се извикват директно, никога чрез `HTTP(S)_PROXY` или чрез фиксирания proxy на дадена
-> връзка). Възли на всеки друг хост — LAN машина или Tailscale peer — са допустими само когато операторът активира
-> feature flag-а `RERANK_REMOTE_PROVIDER_NODES` **и** базовият URL на възела преминава политиката за изходящи URL адреси на доставчици
-> (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`).
-> Стъпката за rerank на memory engine извиква този маршрут чрез loopback, така че същото правило важи за
-> `rerankProviderModel` в настройките на Memory.
+> **Пренареждане на възлите на доставчика:** `POST /v1/rerank` също маршрутизира до възли на доставчик, съвместими с OpenAI (oMLX, vLLM, Infinity, TEI зад шлюз, …), адресирани като `<node-prefix>/<model>`. Възлите за обратна връзка (`localhost`, `127.0.0.1`, `172.16.0.0/12`) винаги отговарят на условията, както и имената на хостове, които операторът изброява в `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (напр. име на услуга Docker/Compose като `http://reranker:8080/v1`; те се извикват директно, никога чрез `HTTP(S)_PROXY` или фиксиран прокси на връзката). Възлите на всеки друг хост — LAN кутия или Tailscale peer — отговарят на условията само когато операторът активира флага на функцията `RERANK_REMOTE_PROVIDER_NODES`** и** базовият URL на възела предава изходящата URL политика на доставчика (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`). Стъпката за пренареждане на механизма на паметта извиква този маршрут през обратна връзка, така че същото правило управлява `rerankProviderModel` в настройките на паметта.
 >
-> **Форми на локалния сървър:** възелът се извиква на `<base>/v1/rerank`, а при 404 — на `<base>/rerank`
-> (Infinity, TEI). Тялото към upstream съдържа и двата варианта на изписване — Cohere/OpenAI (`documents`,
-> `return_documents`) и TEI (`texts`, `return_text`), а отговорът от upstream се нормализира до envelope-а на Cohere:
-> необработеният масив на TEI `[{index, score, text}]`, `{results: [{index, score}]}`
-> от опростени gateway-и и подобният на Voyage `{data: [...]}` се връщат към клиента като
-> `{results: [{index, relevance_score, document?}]}`, сортирани по score и ограничени до `top_n`.
+> **Форми на локален сървър:** възелът се извиква при `<base>/v1/rerank` и при 404 при `<base>/rerank` (Infinity, TEI). Тялото нагоре носи както Cohere/OpenAI изписването (`documents`, `return_documents`), така и TEI изписването (`texts`, `return_text`), а отговорът нагоре по веригата е нормализиран към обвивката Cohere : голият `[{index, score, text}]` на TEI, `{results: [{index, score}]}` от тънки шлюзове и `{data: [...]}` в стил Voyage се връщат на клиента като `{results: [{index, relevance_score, document?}]}`, сортирани по резултат и ограничени до `top_n`.
 
-> **Откриване на възли на доставчици:** моделите на съвместим с OpenAI възел на доставчик се показват в `GET /v1/models`
-> под префикса на възела. Редовете без метаданни за endpoint (типично за локални списъци `/v1/models`)
-> наследяват неговия `apiType`, така че моделите на възел `embeddings` са с
-> `type: "embedding"`, а моделите на възел `rerank` са с `type: "rerank"`, вместо по подразбиране да се считат за chat;
-> изрично зададеното `supportedEndpoints` в синхронизиран или ръчно добавен ред все пак има предимство.
+> **Откриване на възел на доставчик:** моделите на възел на доставчик, съвместим с OpenAI, се показват в `GET /v1/models` под префикса на възел. Редове, които не носят метаданни за крайна точка (типично за локални `/v1/models` списъци), наследяват `apiType` на възела, така че моделите на `embeddings` възел са `type: "embedding"`, а моделите на `rerank` възел са `type: "rerank"` вместо чат по подразбиране; изричен `supportedEndpoints` на синхронизиран или ръчно добавен ред все още има предимство.
 
-### Специализирани маршрути за доставчици
+### Типизирани решения
+
+Моделите за вземане на решения отговарят на въведени въпроси с калибрирани вероятности, вместо да генерират текст. Те никога не са модели за чат и двата кабелни формата никога не се превеждат един в друг:
+
+- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, OpenRouter решения, Cloudflare Работници AI, локален Ollama).
+- `POST /v1/decisions` — собствени OpenAI решения `{ model, input, questions: [...] }`, обслужвани от `openai` връзка. Модела е `openai/gpt-6-luna` (голото `gpt-6-luna` също става). Отговорите се връщат във въпросителен ред, недокоснати.
+- `GET /v1/systemone/models` — един каталог от двата вида; всеки ред наименува своя `api_format` (`systemone` или `decisions`). `limit` / `after` страница окончателния списък. Заглавката `X-OmniRoute-Catalog-Status` гласи `complete`, `partial` или `unavailable` (503).
+
+```bash
+POST /v1/decisions {
+  "model": "openai/gpt-6-luna",
+  "input": "My order arrived broken, I want my money back",
+  "questions": [
+    { "type": "predicate", "name": "refund", "instructions": "Does the user ask for a refund?" },
+    { "type": "choice", "name": "team", "instructions": "Which team handles it?",
+      "choices": [{ "value": "billing" }, { "value": "shipping" }] }
+  ]
+}
+```
+
+В `/v1/decisions` списъкът с разрешени модели на ключа API, категорията на крайната точка `decisions`, бюджетът и обхватът на връзката се проверяват, преди да бъдат прочетени идентификационни данни. Идентификационните данни са съхранената `openai` връзка в обхвата на ключа (никога ключ за среда); база за връзка URL се зачита само когато е `http(s)` URL без идентификационни данни, заявка или фрагмент, който не сочи към този OmniRoute. Обаждането тръгва през същия защитен транспорт като `decision` автоматичния маршрутизатор ( [AUTO-COMBO](../routing/AUTO-COMBO.md) ): изходяща защита на доставчика, без повторни опити, без пренасочвания, 5 s таймаут и 64 KB таван за отговор (по-големият отговор е 502). Телата на заявката са ограничени до 4 MiB. Всяко повикване изпраща нов `Idempotency-Key`. Грешките носят само състоянието нагоре по веригата, никога тялото, URL, ключа или подканата.
+
+### Специализирани маршрути на доставчик
 
 ```bash
 POST /v1/providers/{provider}/chat/completions
@@ -1308,7 +1298,7 @@ https://api.anthropic.com/api/oauth/usage` и Codex `GET https://chatgpt.com/bac
 
 На съвместим възел на доставчик пътеките за запис (`POST`, `PUT`, `PATCH`, `DELETE` и `/api/provider-models/validate-and-add`) съхраняват идентификатора на модела като гол идентификатор нагоре по веригата: идентификатор, поставен от списък с префикс, има свит водещ стек от собствения префикс на възела и отговорите повтарят съхранения идентификатор. Наклонените идентификатори на каноничните доставчици (напр. `nvidia/nemotron-…`) се съхраняват дословно. `/v1/models` никога не излъчва подреден `<prefix>/<prefix>/<model>` id.
 
-Възлите за завършване на персонализирания чат адаптират изрични аргументи за отказване към бекенда нагоре по веригата. Успешен тест за свързване автоматично избира контроли на шаблон за чат за всеки точен модел ID чийто запис `/models` доказва разпозната стойност `owned_by` : `vllm`, `sglang` или `llamacpp`. Прозрачните OpenAI-съвместими обвивки могат да запазят оригиналния запис на модела вътре в вложен `openai` обект; откриването следва до три такива плика. Моделите с липсваща, неизвестна или конфликтна собственост запазват обичайното OpenAI поведение. Откриването използва повторно съществуващата заявка за каталог, не генерира токени за завършване и се анулира, когато крайната точка на връзката се промени.
+Възлите за завършване на персонализирани чатове адаптират изрични аргументи за отказване към бекенда нагоре по веригата. Успешен тест за свързване автоматично избира контроли на шаблон за чат за всеки точен модел ID чийто запис `/models` доказва разпозната стойност `owned_by` : `vllm`, `sglang` или `llamacpp`. Прозрачните OpenAI-съвместими обвивки могат да запазят оригиналния запис на модела вътре в вложен `openai` обект; откриването следва до три такива плика. Моделите с липсваща, неизвестна или конфликтна собственост запазват обичайното OpenAI поведение. Откриването използва повторно съществуващата заявка за каталог, не генерира токени за завършване и се анулира, когато крайната точка на връзката се промени.
 
 За да закачите поведението за бекенд, който не излага тези метаданни, използвайте съществуващата частична актуализация на доставчика API:
 
@@ -1320,9 +1310,9 @@ https://api.anthropic.com/api/oauth/usage` и Codex `GET https://chatgpt.com/bac
 }
 ```
 
-Изпратете това тяло с `PUT /api/providers/<connection-id>`. При тази връзка изрично усилие за разсъждение на `none` се изпраща като `chat_template_kwargs.thinking=false` и `chat_template_kwargs.enable_thinking=false`. Изричните стойности на естествения шаблон остават авторитетни, освен ако правило за мотивиране от страна на сървъра не изисква усилие. Настройката се прилага само когато персонализирана връзка, съвместима с OpenAI, изпраща тяло на завършвания на чат; Заявките за отговори и обикновените доставчици запазват естествената си форма на заявка. Задайте `reasoningControl` на `openai`, за да принудите обикновеното OpenAI `reasoning_effort` преминаване, или пропуснете it/set на `null` за да използвате автоматично откриване.
+Изпратете това тяло с `PUT /api/providers/<connection-id>`. При тази връзка изрично усилие за разсъждение на `none` се изпраща като `chat_template_kwargs.thinking=false` и `chat_template_kwargs.enable_thinking=false`. Изричните стойности на естествения шаблон остават авторитетни, освен ако правило за мотивиране от страна на сървъра не изисква усилие. Настройката се прилага само когато персонализирана връзка, съвместима с OpenAI, изпраща тяло на завършвания на чат; Заявките за отговори и обикновените доставчици запазват естествената си форма на заявка. Задайте `reasoningControl` на `openai`, за да принудите обикновено OpenAI `reasoning_effort` преминаване, или пропуснете it/set на `null` за да използвате автоматично откриване.
 
-Класификаторът за автоматичен режим на код Claude изисква деактивиране на естественото мислене по подразбиране, когато не съдържа изрични контроли за разсъждение. Откриването използва системния маркер на класификатора в заявки във формат Claude, а не имена на модели или ограничения за завършване. Изричните контроли на тялото, поддържаните effort/thinking заглавки, правилата за маршрутизиране и разрешеното усилие на модела запазват съществуващия си приоритет. И двата етапа на класификатора запазват своите подкани, ограничения за завършване, последователности за спиране и реални присъди за разрешения нагоре по веригата; вторият етап все още може да произведе исканото видимо разсъждение като обикновен текст.
+Класификаторът за автоматичен режим на код Claude изисква деактивиране на естественото мислене по подразбиране, когато не съдържа изрични контроли за разсъждение. Откриването използва системния маркер на класификатора в заявки във формат Claude, а не имена на модели или ограничения за завършване. Изричните контроли на тялото, поддържаните effort/thinking заглавки, правилата за маршрутизиране и разрешеното усилие на модела запазват съществуващия си приоритет. И двата етапа на класификатора запазват своите подкани, ограничения за завършване, последователности за спиране и реални решения за разрешения нагоре по веригата; вторият етап все още може да произведе исканото видимо разсъждение като обикновен текст.
 
 ### OAuth Потоци
 
@@ -1343,7 +1333,7 @@ https://api.anthropic.com/api/oauth/usage` и Codex `GET https://chatgpt.com/bac
 
 #### Граничен произход на модела
 
-`GET /api/models?withLimits=1` (също `true`; `0`/`false` или пропускането му запазва полезния товар по подразбиране непроменен) добавя `contextWindow`, `maxInputTokens`, `maxOutputTokens` и `capsSource` обект към всеки моделен ред. `capsSource` наименува правилото, което предоставя всяко ограничение, така че изненадващо ограничение (например 128k на 1M модел) може да бъде проследено до неговия произход. Разрешените стойности са същите, които използва маршрутизирането; флагът само добавя полета и никога не променя стойност. Всяка друга стойност `withLimits` се отхвърля с `400`.
+`GET /api/models?withLimits=1` (също `true`; `0`/`false` или пропускането му запазва полезния товар по подразбиране непроменен) добавя `contextWindow`, `maxInputTokens`, `maxOutputTokens` и `capsSource` обект към всеки моделен ред. `capsSource` назовава правилото, което предоставя всяко ограничение, така че изненадващо ограничение (например 128k на 1M модел) може да бъде проследено до неговия произход. Разрешените стойности са същите, които използва маршрутизирането; флагът само добавя полета и никога не променя стойност. Всяка друга стойност `withLimits` се отхвърля с `400`.
 
 | `capsSource` стойност                        | Произход                                                                      |
 | -------------------------------------------- | ----------------------------------------------------------------------------- |
@@ -1451,7 +1441,7 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 | `/api/rate-limits`                   | GET        | Лимити за лихви по сметка                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `/api/monitoring/health`             | GET        | Обобщение на доставчика на + проверка на здравето (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). Изгледът за управление включва `credentialHealth`: probe-cache скалари, `failedConnections` когато `failed>0`, и `staleDbNonOkCount` (SQLite sticky `test_status`, а не измервателния уред). Вижте [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
 | `/api/cache/stats`                   | GET/DELETE | Кеш статистики / изчистване                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `/api/modality-bridge/stats`         | GET        | В паметта `attempts`, успехи/`bridged`, неуспехи, посещения в кеша, `totalLatencyMs`, `latencySamples`, деноминиран в извадка `averageLatencyMs` и време на последно използване (нулиране при рестартиране; удостоверяване на управление)                                                                                                                                                                                        |
+| `/api/modality-bridge/stats`         | GET        | `attempts` в паметта, успехи/`bridged`, неуспехи, посещения в кеша, `totalLatencyMs`, `latencySamples`, деноминиран в извадка `averageLatencyMs` и време на последно използване (нулиране при рестартиране; удостоверяване на управление)                                                                                                                                                                                        |
 | `/api/modality-bridge/video/runtime` | GET        | Строга доверена проверка преди управление auth/probe; дезинфекцирана наличност и версии FFmpeg/ffprobe (без магазин)                                                                                                                                                                                                                                                                                                             |
 | `/api/modality-bridge/video/extract` | POST       | Вътрешен удостоверен посредник на байтове с надеждна обратна връзка; 50 MiB вход, ограничен queue/32 MiB изход, `503` капацитет, `499` прекъсване, `504` краен срок; не е публично качване API                                                                                                                                                                                                                                   |
 
@@ -1459,7 +1449,7 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 
 `GET /api/v1/video-bridge/drilldown` чете непрозрачен манипулатор, обвързан с клиента, върнат в `x-omniroute-video-drilldown` след изрично одобрена заявка за Video Bridge. И reads, и `DELETE` винаги изискват валиден API ключ и независимо `modalityBridgeVideoDrilldownRemoteEnabled` разрешение на оператора. Задържането на производството допълнително изисква `modalityBridgeVideoDrilldownEnabled` и строг `drilldown: true` за част. Ако ключът има непразен списък с разрешени крайни точки, той трябва да включва `video` както за GET, така и DELETE, независимо дали повикващият използва `/v1` или `/api/v1`.
 
-GET заявка: задължително `handle`; незадължителен `variant` (`preview`, `standard`, `detail`), `limit` (1–8; наследеният `frames` се приема, но не може да се комбинира с `limit`), `page` на база нула и `start`/`end` секунди. Когато са предоставени и двете граници на фокуса, `end` трябва да е по-голямо от `start`. Duplicate/unknown ключовете за заявка са отхвърлени. Успешните отговори съдържат `derivation`, `durationSeconds`, `frames`, `hasMore`, `page`, `variant` и незадължително `focusWindow`; no-store JSON е ограничен до 32 MiB, включително Base64. Прекомерният изход връща 413; поискайте по-малко кадри.
+GET заявка: изисква се `handle`; незадължителен `variant` (`preview`, `standard`, `detail`), `limit` (1–8; наследеният `frames` се приема, но не може да се комбинира с `limit`), `page` на база нула и `start`/`end` секунди. Когато са предоставени и двете граници на фокуса, `end` трябва да е по-голямо от `start`. Duplicate/unknown ключовете за заявка са отхвърлени. Успешните отговори съдържат `derivation`, `durationSeconds`, `frames`, `hasMore`, `page`, `variant` и незадължително `focusWindow`; no-store JSON е ограничен до 32 MiB, включително Base64. Прекомерният изход връща 413; поискайте по-малко кадри.
 
 `DELETE /api/v1/video-bridge/drilldown?handle=...` връща `{ "removed": 0|1 }`. Неизвестен, с изтекъл срок на годност и с кръстосан ключ GETs са неразличими 404 отговора; cross-key DELETE не може да премахне записа на собственика. Деактивираният достъп връща 403, missing/invalid удостоверяване 401, невалидни заявки 400, анулиране 499 и временни грешки 503. Дръжките са локални за процеса, изтичат след десет минути и не преживяват рестартиране. Новите манипулатори използват `v1.` плюс 32-байтов произволен Base64URL токен; запазват се само хешове на токени. Наследените 64-hex токени остават синтактично четими за съвместимост. Вижте [предпазните парапети на Video Bridge](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets) за подробности за съгласието, квотите и извличането на варианти.
 
@@ -1477,6 +1467,8 @@ GET заявка: задължително `handle`; незадължителе�
 | `/api/db-backups/exportAll` | GET    | Изтеглете пълното архивиране като .tar.gz архив                                          |
 
 `/api/db-backups/export`, `/api/db-backups/exportAll` и `/api/settings/export-json` раздават всички съхранени идентификационни данни, така че те изискват сесията на таблото за управление или локалния CLI (или влизането е деактивирано). API ключове от всякакъв обхват и `oma_` токени за достъп получават `403`. Възстановяванията поддържат една и съща граница: `POST /api/db-backups/import` (включен `dryRun=true` ), `POST /api/db-backups` (възстановяване по id) и `POST /api/settings/import-json` заместват живата база данни или настройки, така че идентификационните данни на машината получават `403` и там; `omniroute sync import` изпраща локалните идентификационни данни CLI. Също така `DELETE /api/db-backups` (изрязване на съхранени резервни копия) и `PATCH /api/db-backups` (настройки за задържане: постоянните стойности управляват автоматичното изрязване след всяко архивиране). Списъкът (`GET`) и създаването на ръчно архивиране (`PUT`) запазват обикновените права за управление.
+
+Единственото изключение от „всяко съхранено удостоверение“ е тайната на притежаван от системата API ключ (`source = "system"`): двете изтегляния на базата данни го заменят с несекретен маркер, а експортирането на настройките JSON оставя ключа извън него. Следователно възстановяването на изтеглен файл оставя системните ключове неизползваеми; възстановяването на резервно копие на сървъра чрез id (`POST /api/db-backups`) ги запазва.
 
 ### Облачно синхронизиране
 
@@ -1525,8 +1517,8 @@ CLI отговорите включват: `installed`, `runnable`, `command`, `
 | `/api/resilience/reset`           | POST      | Нулирайте прекъсвачите на доставчика                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `/api/resilience/model-cooldowns` | GET       | Избройте активните блокировки за (доставчик, връзка, модел), сортирани по оставащо време                                                                                                                                                                                                                                                                                                                                                            |
 | `/api/resilience/model-cooldowns` | DELETE    | Изчистете блокирането на модел — тяло `{provider, model}` или `{all: true}`, за да изтриете всичко                                                                                                                                                                                                                                                                                                                                                  |
-| `/api/rate-limits`                | GET/POST  | Състояние на ограничение на скоростта за акаунт (GET) или превключване на защитата на ограничение на скоростта за връзка (POST `{connectionId, enabled}`). Поддържан път за запис за `rateLimitProtection` (никога не се променя чрез `PUT /api/providers/[id]`). Забележка: `enabled: false` деактивира изричната защита, но не избира активна връзка с API ключ от глобалната автоматично активирана защитна мрежа (`autoEnableApiKeyProviders`). |
-| `/api/rate-limit`                 | GET       | Глобална конфигурация на ограничение на скоростта (отхвърлено; псевдоним на `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                                                     |
+| `/api/rate-limits`                | GET/POST  | Състояние на ограничение на скоростта на акаунт (GET) или превключване на защитата на ограничение на скоростта за връзка (POST `{connectionId, enabled}`). Поддържан път за запис за `rateLimitProtection` (никога не се променя чрез `PUT /api/providers/[id]`). Забележка: `enabled: false` деактивира изричната защита, но не избира активна връзка с API ключ от глобалната автоматично активирана защитна мрежа (`autoEnableApiKeyProviders`). |
+| `/api/rate-limit`                 | GET       | Конфигурация на глобално ограничение на скоростта (отхвърлено; псевдоним на `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                                                     |
 
 > И четирите `/api/resilience/*` маршрута изискват** авт** (`requireManagementAuth`). Вижте [Устойчивост (разширена)](#resilience-extended) за пълна разбивка на прекъсване на доставчика спрямо изчакване на връзката срещу блокиране на модела.
 
@@ -1617,11 +1609,13 @@ GET /api/system/version
 - `releaseChannel` — npm канал на текущата компилация: `nightly` за `-nightly.*` версии, `next` за други предварителни издания (`-rc.*`, `-beta.*`, `-alpha.*`), `lts` за стабилна версия на по-стара основна от `channels.latest`, в противен случай `latest`. Същите правила като `scripts/release/dist-tag.mjs`, който избира npm dist-tag по време на публикуване.
 - `channels` — публикува главата на всеки dist-tag, от `npm view omniroute dist-tags` (регистър HTTP резервен), кеширан със същия 10-минутен TTL като `latest`. `latest` винаги присъства (връща се към полето `latest`, след това `"unavailable"`); `next`, `nightly` и `lts` се появяват само когато този dist-tag съществува. `Cache-Control: no-cache` заявка опреснява и двете търсения.
 
+Когато `MANAGED_UPDATE_ROLLBACK_ENABLED` е включен, `GET /api/system/version?operationId=<uuid>` вместо това връща трайната присъда за управлявана актуализация (удостоверяване на управление, `Cache-Control: no-store`; 400 за неправилно образуван идентификатор, 404 за неизвестен). `status` е `running`, `updated`, `rolled-back`, `manual-recovery` или `unsupported`, с `phase`, двете версии, `runningVersion`, и за `manual-recovery`, `snapshotPath` и `recovery.steps`. Съвпадащият `POST` отговаря `202` с този `operationId`, когато хостът е в обхват (глобално инсталиране на npm на Linux под услугата, управлявана от CLI); иначе се държи както преди. Вижте `docs/guides/CLI-INTEGRATIONS.md` за потока и неговите граници.
+
 Моделът на канала (`latest` = v3 до 4.0 GA, `next` = rc, `nightly` = `develop` компилации, `lts` = v3 корекции след 4.0 GA) е описан в `docs/ops/RELEASE_STRATEGY.md`.
 
 ---
 
-## Транскрипция на аудио
+## Аудио транскрипция
 
 ```bash
 POST /v1/audio/transcriptions
@@ -1629,8 +1623,13 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Транскрибирайте аудиофайлове с помощта на всеки конфигуриран STT доставчик. Първият сегмент от пътя избира нативния доставчик (`openai/…`, `deepgram/…`). Шлюзовете, които преекспортират модел на друг доставчик, използват квалифициран идентификатор
-(`openrouter/deepgram/nova-3`).
+Транскрибирайте аудио файлове с помощта на всеки конфигуриран STT доставчик. Първият сегмент на пътя избира родния доставчик (`openai/…`, `deepgram/…`). Шлюзовете, които реекспортират модел на друг доставчик, използват квалифициран идентификатор (`openrouter/deepgram/nova-3`).
+
+Изберете**Codex транскрибиране (OAuth)** в** Реч към текст** или изпратете `model=cx/transcribe` (`codex/transcribe` също работи). OmniRoute използва повторно съществуваща Codex OAuth връзка и изпраща записа до вътрешната крайна точка на транскрипция на ChatGPT.
+
+> **Неофициална крайна точка.** Това не е документиран OpenAI API. Аудиото се изпраща до OpenAI под акаунта Codex OAuth (чрез конфигуриран прокси на връзката) и крайната точка може да се промени или да спре да работи без предупреждение. Включва се само по модел: `cx/transcribe` никога не се избира автоматично. Използвайте го само за аудио, което сте упълномощени да изпращате до OpenAI.
+
+Този модел приема многочастен `file` до 25 MiB и 120 секунди. Незадължителният `response_format` е `json` (по подразбиране, с поле `text` ) или `text`. Езикът, подканите, времевите клейма и форматите на субтитрите не се поддържат. FFmpeg преобразува аудиото локално в моно 16 kHz PCM16 WAV. FFmpeg трябва да е на `PATH`: Docker изображението по подразбиране не го включва, така че компилирайте с `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`. Без FFmpeg заявката е неуспешна с 503.
 
 **Заявка:**
 
@@ -1641,7 +1640,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -F "model=openai/whisper-1"
 ```
 
-**Отговор:**
+**отговор:**
 
 ```json
 {
@@ -1652,20 +1651,13 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 }
 ```
 
-**Примерни идентификатори на модели:** `openai/whisper-1` (изисква ключ за OpenAI),
-`openrouter/deepgram/nova-3` (изисква ключ за OpenRouter),
-`deepgram/nova-3` (изисква нативен ключ за Deepgram). Заявка с
-`deepgram/nova-3` без префикс не използва OpenRouter.
+**Примерни идентификатори на модели:** `openai/whisper-1` (изисква ключ OpenAI ), `openrouter/deepgram/nova-3` (изисква ключ OpenRouter ), `deepgram/nova-3` (изисква роден ключ на Deepgram). Гола `deepgram/nova-3` заявка го прави** не** използвайте OpenRouter.
 
 **Поддържани формати:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** транскрипция във файлов режим през Gemini Live
-WebSocket (изисква API ключ за Gemini). Каченият файл се преобразува в моно PCM с честота 16 kHz с помощта на `ffmpeg`
-(`ffmpeg` трябва да е в `PATH`, освен ако файлът вече не е WAV файл с моно PCM и честота 16 kHz), предава се към сесията и
-финализираният текст се връща като `{ "text": "..." }`. Незадължителните полета на формуляра `language` и `prompt`
-се препращат. Ограничения: качвания над 25 MiB или декодирано аудио с продължителност над 10 минути връщат
-`413`; преобразуване, което продължава повече от 60 s, се прекратява и връща `504`. API ключът се изпраща
-само в заглавката `x-goog-api-key`, никога в URL адреса на WebSocket.
+**Gemini на живо (`gemini/gemini-3.5-transcribe-live`):** транскрипция във файлов режим през Gemini Live WebSocket (изисква Gemini API ключ). Качването се преобразува в 16 kHz mono PCM с `ffmpeg` (трябва да е на `PATH`, освен ако файлът вече не е 16 kHz mono PCM WAV), предава се поточно към сесията и финализираният текст се връща като `{ "text": "..." }`. Препращат се незадължителни полета на формуляр `language` и `prompt`. Ограничения: качвания над 25 MiB или декодирано аудио по-дълго от 10 минути отговор `413`; преобразуване, което работи повече от 60 s, се убива и отговаря на `504`. Ключът API се изпраща само в заглавката на `x-goog-api-key`, никога в WebSocket URL.
+
+---
 
 ## Съвместимост с Ollama
 

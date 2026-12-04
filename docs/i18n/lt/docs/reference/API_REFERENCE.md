@@ -65,35 +65,36 @@ Content-Type: application/json
 }
 ```
 
+Kai modelio skiriamoji geba praneša apie nežinomą modelį, OmniRoute grąžina HTTP `404` o `error.code` nustatyta į `model_not_found` prieš susisiekdama su tiekėju. Tai taip pat taikoma `/v1/messages` ir `/v1/responses`.
+
 ### Pasirinktinės antraštės
 
-| Antraštė                 | Kryptis   | Aprašas                                                                                                                                                                                                                         |
-| ------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-No-Cache`   | Užklausa  | Nustatykite `true`, kad būtų apeita talpykla                                                                                                                                                                                    |
-| `x-omniroute-no-memory`  | Užklausa  | Nustatykite `true`, kad šiai užklausai būtų praleistas atminties ir įgūdžių įterpimas (atspindi no-cache veikimą; išvengiama kiekvieno iškvietimo žetonų ir sąnaudų papildomos naštos)                                          |
-| `X-OmniRoute-Progress`   | Užklausa  | Nustatykite `true`, kad būtų įjungti eigos įvykiai                                                                                                                                                                              |
-| `X-Session-Id`           | Užklausa  | Pastovus seanso raktas išorinei seanso sąsajai                                                                                                                                                                                  |
-| `x_session_id`           | Užklausa  | Taip pat priimamas variantas su pabraukimu (tiesioginiam HTTP)                                                                                                                                                                  |
-| `X-OmniRoute-Session-Id` | Užklausa  | Iškvietėjo pateikta seanso / pokalbio žyma (taip pat perduodama į atmintį). Jei yra, išsaugoma pažodžiui lauke `call_logs.session_tag`, kad būtų galima priskirti sąnaudas pagal seansą (#8249) — jei nėra, niekada nesukuriama |
-| `Idempotency-Key`        | Užklausa  | Dublikatų šalinimo raktas (5 s langas)                                                                                                                                                                                          |
-| `X-Request-Id`           | Užklausa  | Alternatyvus dublikatų šalinimo raktas                                                                                                                                                                                          |
-| `x-omniroute-connection` | Užklausa  | Prisega vieno modelio užklausą prie vieno teikėjo ryšio (paskyros) pagal jo ID — žr. [Paskyros prisegimas pagal užklausą](#account-pinning-per-request)                                                                         |
-| `X-OmniRoute-Cache`      | Atsakymas | `HIT` arba `MISS` (ne srautinio perdavimo atveju)                                                                                                                                                                               |
-| `X-OmniRoute-Idempotent` | Atsakymas | `true`, jei dublikatas pašalintas                                                                                                                                                                                               |
-| `X-OmniRoute-Progress`   | Atsakymas | `enabled`, jei įjungtas eigos stebėjimas                                                                                                                                                                                        |
-| `X-OmniRoute-Session-Id` | Atsakymas | „OmniRoute“ naudojamas faktinis seanso ID                                                                                                                                                                                       |
-| `X-OmniRoute-Request-Id` | Atsakymas | Užklausos susiejimo ID (kai žinomas)                                                                                                                                                                                            |
-| `X-OmniRoute-Version`    | Atsakymas | „OmniRoute“ komponavimo versija (visada pateikiama)                                                                                                                                                                             |
-| `X-OmniRoute-Cost-Saved` | Atsakymas | USD suma, kurios išvengta naudojant talpyklą įvykus `HIT` (tik talpyklos įvykiams)                                                                                                                                              |
-| `X-OmniRoute-Decision`   | Atsakymas | Maršrutizavimo sekimas: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` yra kombinuota strategija arba `single`, jei užklausa nėra kombinuota) — visada pateikiama užbaigimo atsakymuose                          |
+| Antraštė                 | Kryptis   | Aprašymas                                                                                                                                                                                                                                                                                                                                                                               |
+| ------------------------ | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-No-Cache`   | Prašymas  | Norėdami apeiti talpyklą, nustatykite į `true`                                                                                                                                                                                                                                                                                                                                          |
+| `x-omniroute-no-memory`  | Prašymas  | Nustatykite į `true` kad praleistumėte atminties + įgūdžių įvedimą šiai užklausai (atspindi be talpyklos; išvengiama token/cost per skambutį papildomų išlaidų)                                                                                                                                                                                                                         |
+| `x-omniroute-no-log`     | Prašymas  | Nustatykite į `true` kad šios išvados užklausos skambučių žurnaluose nebūtų request/response naudingų apkrovų (visi pokalbių šeimos maršrutai: pokalbių užbaigimai, atsakymai, pranešimai, užbaigimai, Gemini). Laiko žyma, modelis, būsena, trukmė ir žetonų skaičius vis dar įrašomi. Sujunkite su `x-omniroute-no-memory` ir `x-omniroute-no-cache`, kad atsisakytumėte viso turinio |
+| `X-OmniRoute-Progress`   | Prašymas  | Pažangos įvykiams nustatykite į `true`                                                                                                                                                                                                                                                                                                                                                  |
+| `X-Session-Id`           | Prašymas  | Lipnus seanso raktas, skirtas išoriniam seanso ryšiui                                                                                                                                                                                                                                                                                                                                   |
+| `x_session_id`           | Prašymas  | Taip pat priimtas pabraukimo variantas (tiesioginis HTTP)                                                                                                                                                                                                                                                                                                                               |
+| `X-OmniRoute-Session-Id` | Prašymas  | Skambintojo teikiama session/conversation žyma (taip pat maitina atmintį). Kai yra, išliko pažodžiui į `call_logs.session_tag` kad būtų priskirtas mokestis vienam seansui (#8249) — niekada nesintezuojamas, kai nėra                                                                                                                                                                  |
+| `Idempotency-Key`        | Prašymas  | Dedup raktas (5s langas)                                                                                                                                                                                                                                                                                                                                                                |
+| `X-Request-Id`           | Prašymas  | Alternatyvus dedup raktas                                                                                                                                                                                                                                                                                                                                                               |
+| `x-omniroute-connection` | Prašymas  | Prisekite vieno modelio užklausą prie vieno teikėjo ryšio (paskyros) pagal jo ID — žr. [Paskyros prisegimas pagal užklausą](#account-pinning-per-request)                                                                                                                                                                                                                               |
+| `X-OmniRoute-Cache`      | Atsakymas | `HIT` arba `MISS` (ne srautinis)                                                                                                                                                                                                                                                                                                                                                        |
+| `X-OmniRoute-Idempotent` | Atsakymas | `true` jei dedublikatas                                                                                                                                                                                                                                                                                                                                                                 |
+| `X-OmniRoute-Progress`   | Atsakymas | `enabled` jei pažangos stebėjimas įjungtas                                                                                                                                                                                                                                                                                                                                              |
+| `X-OmniRoute-Session-Id` | Atsakymas | Efektyvus seansas ID naudojamas OmniRoute                                                                                                                                                                                                                                                                                                                                               |
+| `X-OmniRoute-Request-Id` | Atsakymas | Prašyti koreliacijos ID (kai žinomas)                                                                                                                                                                                                                                                                                                                                                   |
+| `X-OmniRoute-Version`    | Atsakymas | OmniRoute build versija (visada yra)                                                                                                                                                                                                                                                                                                                                                    |
+| `X-OmniRoute-Cost-Saved` | Atsakymas | USD išvengta talpyklos HIT (tik talpyklos įvykiai)                                                                                                                                                                                                                                                                                                                                      |
+| `X-OmniRoute-Decision`   | Atsakymas | Maršruto sekimas: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` yra kombinuota strategija arba `single` ne kombinuotai užklausai) — visada pateikiamas užbaigus atsakymus                                                                                                                                                                                               |
 
-> „Nginx“ pastaba: jei naudojate antraštes su pabraukimais (pavyzdžiui, `x_session_id`), įjunkite `underscores_in_headers on;`.
+> Nginx pastaba: jei pasikliaujate pabraukimo antraštėmis (pvz. `x_session_id`), įjunkite `underscores_in_headers on;`.
 
 #### Paskyros prisegimas pagal užklausą
 
-Kai teikėjas turi kelis ryšius (paskyras arba raktus), „OmniRoute“ paprastai pasirenka vieną
-naudodamas savo paskyros pasirinkimo strategiją. Vietoj to užklausa gali būti prisegta prie vieno konkretaus ryšio
-naudojant antraštę `x-omniroute-connection`:
+Kai paslaugų teikėjas turi kelis ryšius (paskyras ar raktus), OmniRoute paprastai pasirenka vieną, naudodamasis paskyros pasirinkimo strategija. Užklausa gali prisegti vieną konkretų ryšį su `x-omniroute-connection` antrašte:
 
 ```bash
 curl http://localhost:20128/v1/chat/completions \
@@ -103,24 +104,13 @@ curl http://localhost:20128/v1/chat/completions \
   -d '{"model": "codex/gpt-5.5", "messages": [{"role": "user", "content": "hi"}]}'
 ```
 
-- **Kur rasti ID.** Atidarykite teikėjo puslapį valdymo skydelyje
-  (**Dashboard → Providers → <provider>**) ir spustelėkite `xxxxxxxx…` ID žymą ryšio
-  eilutėje — taip nukopijuojamas visas ryšio ID.
-- **Kurios užklausos jo paiso.** Vieno modelio užklausos (`provider/model`) į
-  `/v1/chat/completions`, `/v1/messages` ir `/v1/responses`. Kombinuotos užklausos antraštės nepaiso:
-  kiekvienam kombinacijos žingsniui paskirkite paskyrą per jo paties ryšį.
-- **Prisegimas yra griežtas, o ne pageidavimas.** Prisegtas ryšys naudojamas išskirtinai. Užklausos
-  metu įvykusi klaida užregistruoja paskyros atvėsimo laikotarpį, bet **neperjungia** į gretimą to paties teikėjo paskyrą.
-- **Atvėsimo laikotarpis ir kvota atšaukia prisegimą.** Kol prisegtas ryšys yra atvėsimo laikotarpyje,
-  išeikvota kvota arba užblokuotas kvotos strategijos, vėlesnės užklausos grįžta prie kitų teikėjo ryšių,
-  lygiai taip pat kaip srautas be prisegimo.
-- **Nežinomi arba išjungti ID sukelia klaidą.** ID, kurio nėra aktyviame teikėjo telkinyje (ištrintas,
-  deaktyvuotas arba priklausantis kitam teikėjui), nepalieka tinkamos paskyros, todėl užklausa nepavyksta,
-  užuot tyliai nukreipta kitur.
+- **Kur rasti ID.** Prietaisų skydelyje atidarykite teikėjo puslapį (** Prietaisų skydelis → Teikėjai → <provider>** ) ir spustelėkite `xxxxxxxx…` id lustą ryšio eilutėje — jis nukopijuos visą ryšio ID.
+- **Kurie prašymai jį gerbia.** Vieno modelio užklausos (`provider/model`) `/v1/chat/completions`, `/v1/messages` ir `/v1/responses`. Kombinacijos nepaiso antraštės: vietoj to prisekite paskyrą kiekvienam kombinuotam veiksmui per paties veiksmo ryšį.
+- **Smeigtukas griežtas, o ne pirmenybė.** Prisegta jungtis naudojama išskirtinai. Gedimas užklausoje įrašo paskyros atvėsimą, bet tai daroma** ne** pasukti į to paties teikėjo brolio paskyrą.
+- **Atvėsinimas ir kvota atlaisvinkite smeigtuką.** Kol prisegtas ryšys vėsta, išnaudotas arba blokuojamas dėl kvotos politikos, vėlesnės užklausos grįžta į kitus teikėjo ryšius, lygiai taip pat, kaip ir neprisegtas srautas.
+- **Nežinomi arba išjungti ID nepavyksta.** ID, kurio nėra aktyviame teikėjo telkinyje (ištrintas, išjungtas arba priklauso kitam teikėjui), nepalieka tinkamos paskyros, todėl užklausa nepavyksta, o ne tyliai nukreipiama kitur.
 
-Claude Code siunčia pasirinktines antraštes per `ANTHROPIC_CUSTOM_HEADERS`. Įrašykite ją į `env` bloką
-`~/.claude/settings.json` faile arba projekto lygio `.claude/settings.json` faile, kad kiekvienam projektui
-galėtumėte prisegti skirtingą paskyrą:
+Claude kodas siunčia pasirinktines antraštes per `ANTHROPIC_CUSTOM_HEADERS`. Įdėkite jį į `env` bloką `~/.claude/settings.json` arba į projekto lygio `.claude/settings.json`, kad kiekvienam projektui prisegtumėte kitą paskyrą:
 
 ```jsonc
 {
@@ -132,12 +122,11 @@ galėtumėte prisegti skirtingą paskyrą:
 }
 ```
 
-Šaltinis: `src/sse/handlers/chat.ts` (antraštės nuskaitymas), `src/sse/services/auth.ts` ir
-`src/sse/services/sessionAffinityPin.ts` (prisegimo atšaukimas ir patikra, ar nėra telkinyje).
+Šaltinis: `src/sse/handlers/chat.ts` (skaitoma antraštė), `src/sse/services/auth.ts` ir `src/sse/services/sessionAffinityPin.ts` (smeigtuko atlaisvinimas ir trūkumo iš baseino patikrinimas).
 
-> **Sąnaudų telemetrijos antraštės:** sėkminguose atsakymuose be srautinio perdavimo taip pat pateikiamas `X-OmniRoute-*` sąnaudų telemetrijos rinkinys — `X-OmniRoute-Response-Cost` (USD, tiksliai 10 skaitmenų po kablelio; `0.0000000000`, jei nemokama arba kaina nenustatyta), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit` ir `X-OmniRoute-Fallback-Attempts` (tik kai reikšmė > 0), taip pat `X-OmniRoute-Request-Id` ir `X-OmniRoute-Version`. Jie pateikiami pokalbių užbaigimo, `/v1/responses`, `/v1/messages` **ir medijos galinių punktų** atsakymuose — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations` ir `/v1/moderations` (visada su `0` sąnaudomis). Medijos sąnaudos apskaičiuojamos pagal modalumą (vienai nuotraukai, sekundei, simboliui, paieškos vienetui), kai kainodara pasiekiama; kitu atveju reikšmė yra `0` (fail-open).
+> **Kainų telemetrijos antraštės:** ne srautinio perdavimo sėkminguose atsakymuose taip pat yra `X-OmniRoute-*` mokesčių ir telemetrijos rinkinys — `X-OmniRoute-Response-Cost` (USD, fiksuota 10 dešimtųjų; `0.0000000000` free/unpriced), `X-OmniRoute-Tokens-In` > `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, `X-OmniRoute-Version` `X-OmniRoute-Request-Id` `X-OmniRoute-Fallback-Attempts` Juos skleidžia pokalbių užbaigimai, `/v1/responses`, `/v1/messages`,** ir žiniasklaidos galutiniai taškai** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations` ir `/v1/moderations` (visada kainuoja `0`). Medijos kaina skaičiuojama pagal modalumą (už vaizdą, sekundę, simbolį, paieškos vienetą), kai galima nustatyti kainodarą, kitu atveju `0` (neatsitikimas).
 
-> **Talpyklos pataikymo sąnaudų semantika:** semantinės talpyklos pataikymo atveju (`X-OmniRoute-Cache-Hit: true`) iškvietimas į aukštesnį lygį neatliekamas, todėl `X-OmniRoute-Response-Cost` yra `0.0000000000` (**prieauginės** pataikymo aptarnavimo sąnaudos). Pradinės / būtų buvusios sąnaudos atskirai pateikiamos `X-OmniRoute-Cost-Saved`. Atsiskaitymo vartotojai turėtų sumuoti `X-OmniRoute-Response-Cost` (pataikymai nieko nekainuoja); talpyklos analizė gali agreguoti `X-OmniRoute-Cost-Saved`.
+> **Talpyklos įvykių kainos semantika:** semantinėje talpykloje HIT (`X-OmniRoute-Cache-Hit: true`) nėra iškviečiamas prieš srovę, todėl `X-OmniRoute-Response-Cost` yra `0.0000000000` (** laipsniškas** smūgio pateikimo kaina). original/would-have-been kaina nurodoma atskirai `X-OmniRoute-Cost-Saved`. Atsiskaitantys vartotojai turėtų sumuoti `X-OmniRoute-Response-Cost` (hitai nieko nekainuoja); talpyklos analizė gali sukaupti `X-OmniRoute-Cost-Saved`.
 
 ## Išskirtinės valdomos sesijos nuomos
 
@@ -369,6 +358,8 @@ Galimi tiekėjai: OpenAI (GPT 2 vaizdas ), xAI (Grok vaizdas ), Together AI (FLU
 
 `n` grąžina `n` vaizdus `data[]`. Teikėjai, kurių API prieš srovę grąžina vieną vaizdą vienam skambučiui (Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik, NVIDIA NIM, Cloudflare Workers AI), gauna `n` atskirus skambučius prieš srovę, daugiausia 4 skrydžio metu. Fiksuotas `seed` yra kompensuojamas skambučio indeksu (`seed`, `seed + 1`, …), todėl vaizdai skiriasi, bet išlieka atkuriami. `n` yra 10. Jei nepavyksta skambučio, visa užklausa nepavyksta. Fan-out formatų sąrašas yra `SINGLE_IMAGE_FANOUT_FORMATS` `open-sse/handlers/imageGeneration/fanOut.ts`.
 
+Codex GPT Vaizdo modeliai (`codex/gpt-image-*`) pateikia tik PNG : prieš srovę atsako `200` su PNG baitais, net kai prašoma `jpeg` arba `webp`. Prašymas su bet kuriuo kitu `output_format` (`webp`, `jpeg`, ...) atmetamas naudojant HTTP 400, užuot tyliai ignoruojamas; praleisti arba išsiųsti `png`. `output_compression` nepersiunčiamas.
+
 ZenMux pakartotinai naudoja esamą API rakto ryšį ir priima `zenmux/` arba `zm/` priešdėlius:
 
 - `zenmux/openai/gpt-image-2` naudoja ZenMuxOpenAI vaizdus API. Parinktys apima `size`, `quality`, `n`, `output_format`, `output_compression`, `background` ir `response_format`.
@@ -379,6 +370,8 @@ ZenMux pakartotinai naudoja esamą API rakto ryšį ir priima `zenmux/` arba `zm
 
 Microsoft 365 Copilot prisijungimo jungtis aptarnauja `copilot-m365-web/m365-copilot-image` per Copilot integruotą vaizdo įrankį: vienas Copilot posūkis kiekvienam vaizdui (`n` 1–4), `size` valdo tik orientaciją ir vaizdai grąžinami į eilutę (`b64_json`, arba duomenų URL `response_format: "url"`). Žr. [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation).
 
+Qoder PAT ryšys aptarnauja `qoder/imagegen` (`if/imagegen`) per Qoder debesijos agentą su iki 3 etaloninių vaizdų po 5 MiB. Skambinančiojo raginimas perduodamas tam agentui kaip jo nurodymas, o agentas veikia su operatoriaus Qoder PAT. Kiekvienas, kurio API raktas gali pasiekti šį modelį, gali valdyti agentą operatoriaus Qoder paskyroje (greitas įpurškimas). Atskleiskite jį tik patikimiems raktams: apribokite kitus klavišus naudodami `allowedConnections`, kad jie negalėtų pasiekti Qoder ryšio.
+
 ```bash
 # List all image models
 GET /v1/images/generations
@@ -386,7 +379,7 @@ GET /v1/images/generations
 
 ---
 
-## Dokumentų OCR
+## Dokumentas OCR
 
 ```bash
 POST /v1/ocr
@@ -402,18 +395,15 @@ Content-Type: application/json
 }
 ```
 
-`model` pasirenka OCR teikėją naudodamas `provider/model` prefiksą; modelio ID be prefikso (pvz.,
-`mistral-ocr-latest`) susiejamas su registruotu teikėju, o nenurodžius `model`, pagal numatytuosius
-nustatymus naudojamas Mistral (`mistral-ocr-latest`). Registruoti teikėjai
-(`open-sse/config/ocrRegistry.ts`):
+`model` pasirenka OCR teikėją per `provider/model` priešdėlį; pliko modelio ID (pvz., `mistral-ocr-latest`) perduodamas registruotajam teikėjui, o praleistas `model` pagal nutylėjimą yra Mistral (`mistral-ocr-latest`). Registruoti tiekėjai (`open-sse/config/ocrRegistry.ts`):
 
-| Teikėjo ID                    | Modelio ID           | `model` reikšmė                                          | Pastabos                                                                                                                                 |
-| ----------------------------- | -------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `mistral`                     | `mistral-ocr-latest` | `mistral/mistral-ocr-latest` (arba `mistral-ocr-latest`) | Sinchroninis – atsakymas grąžinamas tiesiai iš vienintelio pirminės API iškvietimo.                                                      |
-| `azure-document-intelligence` | `prebuilt-read`      | `azure-document-intelligence/prebuilt-read`              | Asinchroninis pirminės API procesas (`analyze` + apklausa) – žr. toliau.                                                                 |
-| `vertex-deepseek-ocr`         | `deepseek-ocr-maas`  | `vertex-deepseek-ocr/deepseek-ocr-maas`                  | Sinchroninis, per Vertex AI `openapi/chat/completions` partnerio galinį tašką – informacija apie autentifikavimą ir URL pateikta toliau. |
+| Teikėjo ID                    | Modelio ID                                    | `model` vertė                                                   | Pastabos                                                                                                                                                                                           |
+| ----------------------------- | --------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mistral`                     | `mistral-ocr-latest`                          | `mistral/mistral-ocr-latest` (arba plikas `mistral-ocr-latest`) | Sinchroninis — atsakymas grąžinamas tiesiai iš vieno skambučio prieš srovę.                                                                                                                        |
+| `azure-document-intelligence` | `prebuilt-read`                               | `azure-document-intelligence/prebuilt-read`                     | Asinchroninis prieš srovę (`analyze` + apklausa) — žr. toliau.                                                                                                                                     |
+| `vertex-deepseek-ocr`         | savarankiškai įdiegtas (be įmontuoto modelio) | `vertex-deepseek-ocr/<your-deployed-model-id>`                  | Sinchroninis, per savo Vertex AI Model Garden DeepSeek-OCR galinį tašką (`openapi/chat/completions` forma); Google pašalino valdomą `deepseek-ocr-maas` 2026-10-21 (#20423), todėl ID grąžina 400. |
 
-Visi trys teikėjai atsako tuo pačiu į Mistral panašiu turiniu:
+Visi trys teikėjai atsako tame pačiame Mistral formos korpuse:
 
 ```json
 {
@@ -423,29 +413,13 @@ Visi trys teikėjai atsako tuo pačiu į Mistral panašiu turiniu:
 }
 ```
 
-### Azure Document Intelligence apklausos eiga
+### Azure Document Intelligence apklausos srautas
 
-Azure Document Intelligence `analyze` API yra asinchroninė: pradinė užklausa grąžina
-`Operation-Location` antraštę, o ne turinį, todėl rezultatą reikia apklausti. Apdorojimo programa
-(`open-sse/handlers/ocr.ts`) apklausia tą URL kas sekundę, atlikdama ne daugiau kaip 30 bandymų,
-nedelsdama nutraukia procesą (nebetęsia apklausos), jei apklausos atsakas nėra `ok` arba būsena yra
-`"failed"`, ir grąžina `504`, jei pasibaigus bandymams operacija vis dar vykdoma. Galutinis Azure
-atsakas normalizuojamas į tokią pačią `pages`/`markdown` struktūrą, kurią naudoja Mistral, prieš
-grąžinant jį iškvietėjui, todėl kliento kodui nereikia specialiai apdoroti teikėjo.
+Azure Document Intelligence `analyze` API yra asinchroninis: pradinė užklausa pateikia `Operation-Location` antraštę, o ne turinį, o rezultatas turi būti apklaustas. Valdiklis (`open-sse/handlers/ocr.ts`) apklausia, kad URL kas sekundę iki 30 bandymų, greitai nepavyksta (neatlieka apklausos) ne `ok` apklausos atsakymo arba `"failed"` būsenos atveju ir grąžina `504`, jei operacija vis dar vykdoma išnaudojus bandymo biudžetą. Galutinis „Azure“ atsakymas normalizuojamas į tą pačią `pages`/`markdown` formą, kurią naudoja Mistral, prieš grąžinant jį skambinančiajam, todėl kliento kodui nereikia skirti specialių teikėjo raidžių.
 
-### Vertex AI DeepSeek OCR autentifikavimas ir galinio taško nustatymas
+### Vertex AI DeepSeek OCR autentifikavimas ir galutinio taško skiriamoji geba
 
-`vertex-deepseek-ocr` pakartotinai naudoja tą patį Vertex AI autentifikavimą, kurį OmniRoute jau
-palaiko pokalbių ir vaizdų srautams (`open-sse/executors/vertex.ts`): ryšio API raktas yra
-arba Service Account JSON kredencialas (naudojant JWT nešėjo srautu iškeičiamas į trumpalaikį OAuth
-prieigos žetoną), arba jau sugeneruotas OAuth prieigos žetonas, naudojamas toks, koks yra. Pirminės
-API galinio taško URL yra bendrasis Vertex `openapi/chat/completions` partnerio galinis taškas,
-sukuriamas pagal ryšio projektą ir regioną – aiškiai nurodyti
-`providerSpecificData.project`/`providerSpecificData.region` visada turi pirmenybę;
-kitu atveju projektas nustatomas iš Service Account JSON `project_id`, o regionas pagal numatytuosius
-nustatymus yra `us-central1`. Abi reikšmės nustatomos faile `open-sse/handlers/ocr.ts`
-(`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`), o prieš perduodant apdorojimą
-`handleOcr`, jos naudojamos faile `src/app/api/v1/ocr/route.ts`.
+`vertex-deepseek-ocr` pakartotinai naudoja tą patį Vertex AI autentifikavimą. OmniRoute jau palaiko chat/image srautą (`open-sse/executors/vertex.ts`): ryšio API raktas yra arba Service Account JSON kredencialas (keičiamas į trumpalaikį OAuth prieigos raktą per JWT nešiklio srautą), arba jau sukurtas OAuth raktas, naudojamas as-is. Prieš srovę esantis galutinis taškas URL yra bendras Vertex `openapi/chat/completions` partnerio galinis taškas, sukurtas iš ryšio projekto ir regiono — aiškus `providerSpecificData.project`/`providerSpecificData.region` visada laimi; kitu atveju projektas gaunamas iš paslaugos paskyros JSON `project_id`, o regionas pagal nutylėjimą yra `us-central1`. Abi skiriamosios gebos yra `open-sse/handlers/ocr.ts` (`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`), sunaudojamos `src/app/api/v1/ocr/route.ts` prieš išsiunčiant į `handleOcr`.
 
 ---
 
@@ -687,98 +661,104 @@ Išorinės sistemos sutartys: [garso efektai](https://elevenlabs.io/docs/api-ref
 
 ---
 
-## Suderinamumo galiniai punktai
+## Suderinamumo galutiniai taškai
 
-| Metodas | Kelias                                    | Formatą                                       |
-| ------- | ----------------------------------------- | --------------------------------------------- |
-| POST    | `/v1/chat/completions`                    | OpenAI                                        |
-| POST    | `/v1/messages`                            | Anthropic                                     |
-| POST    | `/v1/responses`                           | OpenAI Responses                              |
-| POST    | `/v1/embeddings`                          | OpenAI                                        |
-| POST    | `/v1/images/generations`                  | OpenAI Images                                 |
-| POST    | `/v1/images/edits`                        | OpenAI Images (redagavimas / įterpimas)       |
-| POST    | `/v1/videos/generations`                  | OpenAI stiliaus vaizdo įrašų generavimas      |
-| POST    | `/v1/music/generations`                   | OpenAI stiliaus muzikos generavimas           |
-| POST    | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                            |
-| POST    | `/v1/audio/speech`                        | OpenAI TTS (grąžina garso turinį)             |
-| POST    | `/v1/rerank`                              | Cohere/Voyage stiliaus perrikiavimas          |
-| POST    | `/v1/classify`                            | Jina klasifikavimas (`api.jina.ai`)           |
-| POST    | `/v1/segment`                             | Jina segmentavimo įrankis (`segment.jina.ai`) |
-| POST    | `/v1/moderations`                         | OpenAI moderavimas                            |
-| GET     | `/v1/models`                              | OpenAI                                        |
-| POST    | `/v1/models/query`                        | Filtruotas trumpasis modelių sąrašas          |
-| POST    | `/v1/messages/count_tokens`               | Anthropic                                     |
-| GET     | `/v1beta/models`                          | Gemini                                        |
-| POST    | `/v1beta/models/{...path}`                | Gemini generateContent                        |
-| POST    | `/v1/api/chat`                            | Ollama                                        |
-| GET     | `/api/v1/vscode/{token}/`                 | OpenAI katalogo pseudonimas                   |
-| GET     | `/api/v1/vscode/{token}/models`           | OpenAI modelių pseudonimas                    |
-| POST    | `/api/v1/vscode/{token}/chat/completions` | OpenAI pseudonimas su žetonu                  |
-| POST    | `/api/v1/vscode/{token}/responses`        | OpenAI Responses pseudonimas su žetonu        |
-| POST    | `/api/v1/vscode/{token}/api/chat`         | Ollama pseudonimas su žetonu                  |
-| GET     | `/api/v1/vscode/{token}/api/tags`         | Ollama žymų pseudonimas su žetonu             |
+| Metodas | Kelias                                    | Formatas                                 |
+| ------- | ----------------------------------------- | ---------------------------------------- |
+| POST    | `/v1/chat/completions`                    | OpenAI                                   |
+| POST    | `/v1/messages`                            | Anthropic                                |
+| POST    | `/v1/responses`                           | OpenAI atsakymai                         |
+| POST    | `/v1/embeddings`                          | OpenAI                                   |
+| POST    | `/v1/images/generations`                  | OpenAI vaizdai                           |
+| POST    | `/v1/images/edits`                        | OpenAI vaizdai (edit/inpaint)            |
+| POST    | `/v1/videos/generations`                  | OpenAI stiliaus vaizdo įrašų generavimas |
+| POST    | `/v1/music/generations`                   | OpenAI stiliaus muzikos karta            |
+| POST    | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                       |
+| POST    | `/v1/audio/speech`                        | OpenAI TTS (grąžina garso korpusą)       |
+| POST    | `/v1/rerank`                              | Cohere/Voyage-style rerank               |
+| POST    | `/v1/classify`                            | Jina klasifikuoti (`api.jina.ai`)        |
+| POST    | `/v1/segment`                             | Jina segmentuotoja (`segment.jina.ai`)   |
+| POST    | `/v1/moderations`                         | OpenAI Moderacijos                       |
+| POST    | `/v1/systemone`                           | „System One“ tipo sprendimai             |
+| POST    | `/v1/decisions`                           | OpenAI sprendimai (gimtoji)              |
+| GET     | `/v1/systemone/models`                    | Sprendimų modelių katalogas              |
+| GET     | `/v1/models`                              | OpenAI                                   |
+| POST    | `/v1/models/query`                        | Filtruotų modelių sąrašas                |
+| POST    | `/v1/messages/count_tokens`               | Anthropic                                |
+| GET     | `/v1beta/models`                          | Gemini                                   |
+| POST    | `/v1beta/models/{...path}`                | Gemini generateContent                   |
+| POST    | `/v1/api/chat`                            | Ollama                                   |
+| GET     | `/api/v1/vscode/{token}/`                 | OpenAI katalogo slapyvardis              |
+| GET     | `/api/v1/vscode/{token}/models`           | OpenAI modelių slapyvardis               |
+| POST    | `/api/v1/vscode/{token}/chat/completions` | OpenAI tokenizuotas slapyvardis          |
+| POST    | `/api/v1/vscode/{token}/responses`        | OpenAI Atsakymų tokenizuotas slapyvardis |
+| POST    | `/api/v1/vscode/{token}/api/chat`         | Ollama tokenizuotas slapyvardis          |
+| GET     | `/api/v1/vscode/{token}/api/tags`         | Ollama žymės tokenizuotas slapyvardis    |
 
-Visi POST maršrutai naudoja tą pačią struktūrą: `Bearer your-api-key` + Zod patvirtintas JSON turinys (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema` ir kt.; žr. `src/shared/validation/schemas.ts`). Jei schema neatitinka, grąžinamas 4xx atsakas.
+Visi POST maršrutai yra vienodos formos: `Bearer your-api-key` + Zod patvirtintas JSON kūnas (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema` ir kt., žr. `src/shared/validation/schemas.ts`). 4xx grąžinamas sugedus schemai.
 
-Klientams, kurie negali pridėti `Authorization: Bearer ...`, OmniRoute taip pat priima API raktus URL adrese per užklausos eilutės suderinamumą (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) arba per specialius `/api/v1/vscode/{token}/...` galinius punktus, aprašytus toliau.
+Klientams, kurie negali pridėti `Authorization: Bearer ...`, OmniRoute taip pat priima API raktus URL per užklausos eilutės suderinamumą (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) arba toliau aprašytus specialius `/api/v1/vscode/{token}/...` galinius taškus.
 
 ```bash
-# Perrikiavimas (debesijos registro teikėjas arba su OpenAI suderinamas teikėjo mazgas kaip "<prefix>/<model>")
+# Rerank (cloud registry provider, or an OpenAI-compatible provider node as "<prefix>/<model>")
 POST /v1/rerank      { "model": "jina-ai/jina-reranker-v3.5", "query": "...", "documents": ["..."] }
 
-# Jina klasifikavimas (Foundation API kredencialai)
+# Jina classify (Foundation API credentials)
 POST /v1/classify    { "model": "jina-embeddings-v5-text-small", "input": ["..."], "labels": ["a", "b"] }
 
-# Jina segmentavimo įrankis
+# Jina segmenter
 POST /v1/segment     { "content": "...", "return_chunks": true }
 
-# Jina paieška (s.jina.ai; teikėjų pseudonimai: jina-search, jina-ai, jina)
+# Jina search (s.jina.ai; provider aliases: jina-search, jina-ai, jina)
 POST /v1/search      { "query": "...", "provider": "jina-search" }
 
-# Moderavimas
+# Moderations
 POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 
-# TTS — grąžina audio/mpeg (arba nurodyto formato) turinį
+# TTS — returns audio/mpeg (or requested format) body
 POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
 
-# Soniox TTS reikia kalbos ir balso: `language` numatytoji reikšmė yra "en"; jei nenurodytas
-# balsas arba naudojamas OpenAI standartinio balso pavadinimas (alloy, nova, …), pasirenkama "Adrian"
+# Soniox TTS requires a language and a voice: `language` defaults to "en"; a missing
+# voice or an OpenAI stock voice name (alloy, nova, …) becomes "Adrian"
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
-# Vaizdo redagavimas (multipart)
+# Image edit (multipart)
 POST /v1/images/edits  -F image=@input.png -F prompt="..." -F mask=@mask.png
 
-# Vaizdo įrašų / muzikos generavimas (su teikėjo prefiksu nurodytas modelio ID)
+# Video / music generation (provider-prefixed model id)
 POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **Perrikiavimo teikėjo mazgai:** `POST /v1/rerank` taip pat nukreipia į su OpenAI suderinamus teikėjo mazgus
-> (oMLX, vLLM, Infinity, TEI už šliuzo, …), nurodomus kaip `<node-prefix>/<model>`. Grįžtamojo ryšio
-> mazgai (`localhost`, `127.0.0.1`, `172.16.0.0/12`) visada tinkami, taip pat ir pagrindiniai kompiuteriai, kuriuos
-> operatorius nurodo `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (pvz., Docker/Compose paslaugos pavadinimas, toks
-> kaip `http://reranker:8080/v1`; į juos kreipiamasi tiesiogiai, niekada per `HTTP(S)_PROXY` ar
-> prisijungimo prisegtą tarpinį serverį). Mazgai bet kuriame kitame
-> pagrindiniame kompiuteryje — LAN kompiuteryje ar Tailscale lygiarūšio tinkle esančiame kompiuteryje — tinkami
-> tik tada, kai operatorius įjungia `RERANK_REMOTE_PROVIDER_NODES` funkcijos vėliavėlę **ir** mazgo bazinis URL
-> atitinka teikėjo išeinančių URL politiką (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` /
-> `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`). Atminties modulio perrikiavimo veiksmas iškviečia šį maršrutą per
-> grįžtamąjį ryšį, todėl ta pati taisyklė taikoma `rerankProviderModel` atminties nustatymuose.
+> **Pakeisti teikėjo mazgų reitingą:** `POST /v1/rerank` taip pat nukreipia į su OpenAI suderinamus teikėjo mazgus (oMLX, vLLM, Infinity , TEI už šliuzo ir kt.), adresuotus `<node-prefix>/<model>`. Atgaliniai mazgai (`localhost`, `127.0.0.1`, `172.16.0.0/12`) visada tinkami, taip pat prieglobos pavadinimai, kuriuos operatorius išvardija `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (pvz., Docker/Compose paslaugos pavadinimas, pvz. `http://reranker:8080/v1`; jie iškviečiami tiesiogiai, niekada per `HTTP(S)_PROXY` arba ryšio prisegtą tarpinį serverį). Bet kurio kito pagrindinio kompiuterio — a LAN dėžutė arba Tailscale peer — mazgai tinka tik tada, kai operatorius įgalina `RERANK_REMOTE_PROVIDER_NODES` funkcijos vėliavėlę** ir** mazgo bazinė URL perduoda teikėjo išeinančio URL politiką (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`). Atminties variklio pertvarkymo veiksmas iškviečia šį maršrutą per kilpą, todėl ta pati taisyklė taikoma `rerankProviderModel` atminties nustatymuose.
 >
-> **Vietinio serverio formos:** į mazgą kreipiamasi adresu `<base>/v1/rerank`, o gavus 404 — adresu `<base>/rerank`
-> (Infinity, TEI). Užklausos turinyje siunčiami ir Cohere/OpenAI pavadinimai (`documents`,
-> `return_documents`), ir TEI pavadinimai (`texts`, `return_text`), o teikėjo atsakymas
-> normalizuojamas į Cohere voką: TEI neapgaubtas `[{index, score, text}]`, `{results: [{index, score}]}`
-> iš plonų šliuzų ir Voyage formato `{data: [...]}` klientui grąžinami kaip
-> `{results: [{index, relevance_score, document?}]}`, surikiuoti pagal balą ir apriboti iki `top_n`.
+> **Vietinio serverio formos:** mazgas vadinamas `<base>/v1/rerank`, o 404 - `<base>/rerank` (begalybė, TEI). Prieš srovę esančiame korpuse yra ir Cohere/OpenAI rašyba (`documents`, `return_documents`), ir TEI rašyba (`texts`, `return_text`), o atsakas prieš srovę normalizuojamas pagal Cohere apvalkalą: TEI tuščias `[{index, score, text}]`, `{results: [{index, score}]}` iš plono kliento šliuzo ir grįžtamojo į kliento `{results: [{index, relevance_score, document?}]}` `{data: [...]}` surūšiuota pagal balą ir nustatyta `top_n`.
 
-> **Teikėjo mazgų aptikimas:** modeliai OpenAI suderinamame teikėjo mazge pateikiami `GET /v1/models`
-> atsakyme su mazgo prefiksu. Įrašai, kuriuose nėra galinio taško metaduomenų (tai būdinga vietiniams `/v1/models` sąrašams),
-> paveldi mazgo `apiType`, todėl `embeddings` mazgo modelių `type: "embedding"`, o
-> `rerank` mazgo modelių `type: "rerank"` reikšmė nenustatoma kaip numatytoji pokalbių reikšmė; aiškiai
-> nurodytas `supportedEndpoints` sinchronizuotoje arba rankiniu būdu pridėtoje eilutėje vis tiek turi pirmenybę.
+> **Tiekėjo mazgo atradimas:** modeliai su OpenAI suderinamame teikėjo mazge rodomi `GET /v1/models` po mazgo priešdėliu. Eilutės, kuriose nėra galutinio taško metaduomenų (būdinga vietiniams `/v1/models` sąrašams), paveldi mazgo `apiType`, todėl `embeddings` mazgo modeliai yra `type: "embedding"`, o `rerank` mazgo modeliai yra `type: "rerank"` o ne numatytuosius pokalbius; Aiškus `supportedEndpoints` sinchronizuotoje arba rankiniu būdu pridėtoje eilutėje vis tiek turi pirmenybę.
 
-### Dedikuoti teikėjų maršrutai
+### Įvesti sprendimai
+
+Sprendimų modeliai atsako į įvestus klausimus su kalibruotomis tikimybėmis, o ne generuoja tekstą. Jie niekada nėra pokalbių modeliai, o du laidų formatai niekada neverčiami vienas į kitą:
+
+- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, OpenRouter sprendimai, Cloudflare Darbuotojai AI, vietinis Ollama).
+- `POST /v1/decisions` — vietinis OpenAI Sprendimai `{ model, input, questions: [...] }`, aptarnaujamas `openai` ryšiu. Modelis yra `openai/gpt-6-luna` (veikia ir plikas `gpt-6-luna` ). Atsakymai grįžta klausiama tvarka, nepaliesti.
+- `GET /v1/systemone/models` — vienas abiejų tipų katalogas; kiekviena eilutė įvardija savo `api_format` (`systemone` arba `decisions`). `limit` / `after` puslapį galutiniame sąraše. `X-OmniRoute-Catalog-Status` antraštė skaito `complete`, `partial` arba `unavailable` (503).
+
+```bash
+POST /v1/decisions {
+  "model": "openai/gpt-6-luna",
+  "input": "My order arrived broken, I want my money back",
+  "questions": [
+    { "type": "predicate", "name": "refund", "instructions": "Does the user ask for a refund?" },
+    { "type": "choice", "name": "team", "instructions": "Which team handles it?",
+      "choices": [{ "value": "billing" }, { "value": "shipping" }] }
+  ]
+}
+```
+
+`/v1/decisions` API rakto modelio leidžiamajame sąraše prieš nuskaitant bet kokius kredencialus patikrinama `decisions` galutinio taško kategorija, biudžetas ir ryšio apimtis. Kredencialas yra saugomas `openai` ryšys rakto srityje (niekada nėra aplinkos raktas); ryšio bazė URL yra gerbiama tik tada, kai tai yra `http(s)` URL be kredencialų, užklausos ar fragmento, kuris nenurodo į šį OmniRoute. Skambutis išeina per tą patį apsaugotą transportą kaip ir `decision` automatinis maršruto parinktuvas ( [AUTO-COMBO](../routing/AUTO-COMBO.md) ): tiekėjo išeinančioji apsauga, jokių bandymų, jokių peradresavimų, 5 s skirtasis laikas ir 64 KB atsakymo riba (didesnis atsakymas yra 502). Užklausos organai yra apriboti iki 4 MiB. Kiekvienas skambutis siunčia naują `Idempotency-Key`. Klaidos nurodo tik būseną prieš srovę, o ne jos turinį, URL, raktą ar raginimą.
+
+### Dedikuotų paslaugų teikėjų maršrutai
 
 ```bash
 POST /v1/providers/{provider}/chat/completions
@@ -786,7 +766,7 @@ POST /v1/providers/{provider}/embeddings
 POST /v1/providers/{provider}/images/generations
 ```
 
-Jei teikėjo prefikso trūksta, jis pridedamas automatiškai. Jei modelis nesutampa, grąžinama `400`.
+Teikėjo priešdėlis pridedamas automatiškai, jei jo nėra. Neatitinkantys modeliai grąžina `400`.
 
 ---
 
@@ -1324,9 +1304,9 @@ synced/imported modeliuose `PUT /api/provider-models` priima `provider`, `modelI
 
 Suderinamame teikėjo mazge rašymo keliai (`POST`, `PUT`, `PATCH`, `DELETE` ir `/api/provider-models/validate-and-add`) išsaugo modelio ID kaip atvirą priešsrovės ID: ID, įklijuotas iš sąrašo su priešdėliu, sutraukta bet kokia pirmaujanti paties mazgo priešdėlio krūva, o atsakymai atkartoja saugomą ID. Kanoninių paslaugų teikėjų nubraukti ID (pvz., `nvidia/nemotron-…`) saugomi pažodžiui. `/v1/models` niekada neskleidžia sudėtinio `<prefix>/<prefix>/<model>` ID.
 
-Tinkintų pokalbių užbaigimo mazgai pritaiko aiškaus motyvavimo atsisakymą prieš srovę. Sėkmingas ryšio bandymas automatiškai parenka pokalbių šablonų valdiklius kiekvienam tiksliam modeliui ID kurio `/models` įrašas patvirtina atpažintą `owned_by` reikšmę: `vllm`, `sglang` arba `llamacpp`. Skaidrūs su OpenAI suderinami paketai gali išsaugoti pradinį modelio įrašą įdėtame `openai` objekte; aptikimas seka iki trijų tokių vokų. Modeliai, kurių nuosavybė trūksta, nežinoma arba prieštarauja, išlaiko įprastą OpenAI elgesį. Aptikimas pakartotinai naudoja esamą katalogo užklausą, negeneruoja užbaigimo prieigos raktų ir yra anuliuojamas, kai pasikeičia ryšio galutinis taškas.
+Tinkintų pokalbių užbaigimo mazgai pritaiko aiškų samprotavimo atsisakymą prieš srovę. Sėkmingas ryšio bandymas automatiškai parenka pokalbių šablonų valdiklius kiekvienam tiksliam modeliui ID kurio `/models` įrašas patvirtina atpažintą `owned_by` reikšmę: `vllm`, `sglang` arba `llamacpp`. Skaidrūs su OpenAI suderinami paketai gali išsaugoti originalų modelio įrašą įdėtame `openai` objekte; aptikimas seka iki trijų tokių vokų. Modeliai, kurių nuosavybė trūksta, nežinoma arba prieštarauja, išlaiko įprastą OpenAI elgesį. Aptikimas pakartotinai naudoja esamą katalogo užklausą, negeneruoja užbaigimo prieigos raktų ir yra anuliuojamas, kai pasikeičia ryšio galutinis taškas.
 
-Norėdami prisegti užpakalinės sistemos, kuri neatskleidžia tų metaduomenų, elgesį, naudokite esamą dalinį teikėjo naujinį API:
+Jei norite prisegti vidinės sistemos, kuri neatskleidžia tų metaduomenų, elgseną, naudokite esamą dalinį teikėjo naujinį API:
 
 ```json
 {
@@ -1336,7 +1316,7 @@ Norėdami prisegti užpakalinės sistemos, kuri neatskleidžia tų metaduomenų,
 }
 ```
 
-Atsiųsk tą kūną su `PUT /api/providers/<connection-id>`. Šiuo ryšiu aiškios `none` samprotavimo pastangos siunčiamos kaip `chat_template_kwargs.thinking=false` ir `chat_template_kwargs.enable_thinking=false`. Aiškios savųjų šablonų reikšmės išlieka autoritetingos, nebent serverio argumentavimo taisyklė priverstų pasistengti. Nustatymas taikomas tik tada, kai pasirinktinis su OpenAI suderinamas ryšys išsiunčia pokalbių užbaigimo turinį; Atsakymų užklausos ir įprasti paslaugų teikėjai išlaiko savo vietinę užklausų formą. Nustatykite `reasoningControl` į `openai`, kad priverstumėte įprastą OpenAI `reasoning_effort` praėjimą, arba praleiskite it/set į `null` kad būtų naudojamas automatinis aptikimas.
+Atsiųsk tą kūną su `PUT /api/providers/<connection-id>`. Šiuo ryšiu aiškios `none` samprotavimo pastangos siunčiamos kaip `chat_template_kwargs.thinking=false` ir `chat_template_kwargs.enable_thinking=false`. Aiškios savųjų šablonų reikšmės išlieka autoritetingos, nebent serverio samprotavimo taisyklė priverčia stengtis. Nustatymas taikomas tik tada, kai pasirinktinis su OpenAI suderinamas ryšys išsiunčia pokalbių užbaigimo turinį; Atsakymų užklausos ir įprasti paslaugų teikėjai išlaiko savo vietinę užklausų formą. Nustatykite `reasoningControl` į `openai`, kad priverstumėte įprastą OpenAI `reasoning_effort` praėjimą, arba praleiskite it/set į `null` kad būtų naudojamas automatinis aptikimas.
 
 Claude kodo automatinio režimo klasifikatorius prašo išjungti numatytąjį savąjį mąstymą, kai juose nėra aiškių samprotavimo valdiklių. Claude formato užklausose aptikimas naudoja klasifikatoriaus sistemos žymeklį, o ne modelių pavadinimus ar užbaigimo ribas. Aiškūs kūno valdikliai, palaikomos effort/thinking antraštės, maršruto parinkimo taisyklės ir išspręstos modelio pastangos išlaiko esamą prioritetą. Abi klasifikatoriaus etapai išlaiko savo raginimus, užbaigimo ribas, sustabdymo sekas ir tikrus prieš srovę leidžiamus sprendimus; antrasis etapas vis dar gali pateikti pageidaujamą matomą samprotavimą kaip įprastą tekstą.
 
@@ -1467,7 +1447,7 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 | `/api/rate-limits`                   | GET        | Sąskaitos kurso limitai                                                                                                                                                                                                                                                                                                                                                                                |
 | `/api/monitoring/health`             | GET        | Sveikatos patikrinimo + teikėjo santrauka (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). Valdymo rodinyje yra `credentialHealth`: zondo talpyklos skaliarai, `failedConnections` kai `failed>0` ir `staleDbNonOkCount` (SQLite lipnus `test_status`, o ne matuoklis). Žr. [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
 | `/api/cache/stats`                   | GET/DELETE | Talpyklos statistika / išvalyti                                                                                                                                                                                                                                                                                                                                                                        |
-| `/api/modality-bridge/stats`         | GET        | Atmintyje esantis `attempts`, sėkmės /`bridged`, nesėkmės, talpyklos įvykiai, `totalLatencyMs`, `latencySamples`, pavyzdyje nurodytas `averageLatencyMs` ir paskutinio naudojimo laikas (iš naujo paleidžiant; valdymo autentifikavimas)                                                                                                                                                               |
+| `/api/modality-bridge/stats`         | GET        | Atmintyje esantis `attempts`, sėkmės /`bridged`, nesėkmės, talpyklos įvykiai, `totalLatencyMs`, `latencySamples`, pavyzdžiu pažymėtas `averageLatencyMs` ir paskutinio naudojimo laikas (iš naujo paleidžiant; valdymo autentifikavimas)                                                                                                                                                               |
 | `/api/modality-bridge/video/runtime` | GET        | Griežtas patikimo ciklo patikrinimas prieš valdymą auth/probe; išvalytas FFmpeg/ffprobe prieinamumas ir versijos (neparduotuvėje)                                                                                                                                                                                                                                                                      |
 | `/api/modality-bridge/video/extract` | POST       | Vidinis autentifikuotas patikimo ciklo baitų tarpininkas; 50 MiB įvestis, ribotas queue/32 MiB išėjimas, `503` talpa, `499` atjungimas, `504` terminas; ne viešas įkėlimas API                                                                                                                                                                                                                         |
 
@@ -1493,6 +1473,8 @@ GET užklausa: reikalinga `handle`; pasirenkamas `variant` (`preview`, `standard
 | `/api/db-backups/exportAll` | GET     | Atsisiųskite visą atsarginę kopiją kaip .tar.gz archyvą                               |
 
 `/api/db-backups/export`, `/api/db-backups/exportAll` ir `/api/settings/export-json` išdalina visus saugomus kredencialus, todėl jiems reikia prietaisų skydelio seanso arba vietinio CLI (arba išjungti prisijungimą). bet kokios apimties API raktai ir `oma_` prieigos žetonai gauna `403`. Atkūrimas turi tą pačią ribą: `POST /api/db-backups/import` (įskaitant `dryRun=true` ), `POST /api/db-backups` (atkurti pagal ID) ir `POST /api/settings/import-json` pakeičia tiesioginę duomenų bazę arba nustatymus, todėl mašinos kredencialas taip pat gauna `403` ; `omniroute sync import` siunčia vietinį CLI kredencialą. Taip pat darykite `DELETE /api/db-backups` (genėti saugomas atsargines kopijas) ir `PATCH /api/db-backups` (išsaugojimo parametrai: išliktos reikšmės lemia automatinį genėjimą po kiekvienos atsarginės kopijos). Sąrašas (`GET`) ir rankinio atsarginės kopijos kūrimas (`PUT`) išlaiko įprastą valdymo autentifikavimą.
+
+Vienintelė „kiekvieno saugomo kredencialo“ išimtis yra sistemai priklausančio API rakto (`source = "system"`) paslaptis: du duomenų bazės atsisiuntimai pakeičia jį neslaptu žymekliu, o nustatymų JSON eksportavimas nepalieka rakto. Todėl atkūrus atsisiųstą failą sistemos raktai lieka nenaudojami; atkuriant serverio atsarginę kopiją pagal ID (`POST /api/db-backups`), jie išsaugomi.
 
 ### Debesų sinchronizavimas
 
@@ -1539,12 +1521,12 @@ GET atsakymas apima `agents[]` (id, pavadinimas, dvejetainis, versija, įdiegtas
 | --------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/api/resilience`                 | GET/PATCH | Get/update užklausų eilė, ryšio atvėsimas, teikėjo pertraukiklis ir laukimo nustatymai                                                                                                                                                                                                                                                                                                                     |
 | `/api/resilience/reset`           | POST      | Iš naujo nustatykite tiekėjo grandinės pertraukiklius                                                                                                                                                                                                                                                                                                                                                      |
-| `/api/resilience/model-cooldowns` | GET       | Išvardykite aktyvius blokavimus pagal (tiekėjas, ryšys, modelis), surūšiuoti pagal likusį laiką                                                                                                                                                                                                                                                                                                            |
-| `/api/resilience/model-cooldowns` | DELETE    | Išvalykite modelio blokavimą — korpusą `{provider, model}` arba `{all: true}`, kad viską nuvalytumėte                                                                                                                                                                                                                                                                                                      |
+| `/api/resilience/model-cooldowns` | GET       | Išvardykite aktyvius blokavimus pagal (tiekėjas, ryšys, modelis) surūšiuoti pagal likusį laiką                                                                                                                                                                                                                                                                                                             |
+| `/api/resilience/model-cooldowns` | DELETE    | Išvalykite modelio užraktą — body `{provider, model}` arba `{all: true}`, kad viską nuvalytumėte                                                                                                                                                                                                                                                                                                           |
 | `/api/rate-limits`                | GET/POST  | Sąskaitos kurso limito būsena (GET) arba perjunkite ryšio greičio ribojimo apsaugą (POST `{connectionId, enabled}`). Palaikomas `rateLimitProtection` rašymo kelias (niekada nekeičiamas naudojant `PUT /api/providers/[id]`). Pastaba: `enabled: false` išjungia aiškią apsaugą, bet nepasirenka aktyvaus API rakto ryšio iš visuotinio automatinio įjungimo saugos tinklo (`autoEnableApiKeyProviders`). |
 | `/api/rate-limit`                 | GET       | Visuotinės normos ribos konfigūracija (nebenaudojama; pseudonimas į `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                    |
 
-> Reikalingi visi keturi `/api/resilience/*` maršrutai** valdymo pažymėjimas** (`requireManagementAuth`). Žr. [Atsparumas (išplėstas)](#resilience-extended), kad sužinotumėte visą teikėjo pertraukiklio ir ryšio atšalimo ir modelio blokavimo analizę.
+> Reikalingi visi keturi `/api/resilience/*` maršrutai** valdymo autentifikavimas** (`requireManagementAuth`). Žr. [Atsparumas (išplėstinis)](#resilience-extended), kad sužinotumėte visą teikėjo pertraukiklio ir ryšio atšalimo ir modelio blokavimo analizę.
 
 ### Evalsas
 
@@ -1598,7 +1580,7 @@ Content-Type: application/json
 }
 ```
 
-Taiso trūkstamus arba sugadintus OAuth aplinkos kintamuosius konkrečiam teikėjui. Grąžinimai:
+Taiso trūkstamus arba sugadintus OAuth aplinkos kintamuosius konkrečiam teikėjui. Grąžina:
 
 ```json
 {
@@ -1633,11 +1615,13 @@ Tik grįžtamojo ryšio valdymo maršrutas (administratoriaus autentifikavimas).
 - `releaseChannel` — npm kanalas vykdomos versijos: `nightly` `-nightly.*` versijoms, `next` kitiems išankstiniams leidimams (`-rc.*`, `-beta.*`, `-alpha.*`), `lts` stabiliai senesnės pagrindinės nei `channels.latest` versijai, kitu atveju `latest`. Tos pačios taisyklės kaip ir `scripts/release/dist-tag.mjs`, kuri paskelbimo metu pasirenka npm dist-žymą.
 - `channels` — paskelbė kiekvienos dist-žymos antraštę iš `npm view omniroute dist-tags` (registro HTTP atsarginė dalis), talpykloje su ta pačia 10 minučių TTL kaip ir `latest`. `latest` visada yra (grįžta į `latest` lauką, tada `"unavailable"`); `next`, `nightly` ir `lts` rodomi tik tada, kai ta dist-žyma yra. `Cache-Control: no-cache` užklausa atnaujina abi paieškas.
 
+Įjungus `MANAGED_UPDATE_ROLLBACK_ENABLED`, `GET /api/system/version?operationId=<uuid>` grąžina patvarų valdomo naujinimo verdiktą (valdymo autentifikavimas, `Cache-Control: no-store`; 400 netinkamai suformuotam ID, 404 nežinomam). `status` yra `running`, `updated`, `rolled-back`, `manual-recovery` arba `unsupported`, su `phase`, dvi versijos: `runningVersion`, o `manual-recovery` atveju `snapshotPath` ir `recovery.steps`. Atitinkantis `POST` atsako `202` su tuo `operationId`, kai pagrindinis kompiuteris yra aprėptyje (pasaulinis npm diegimas Linux naudojant CLI valdomą paslaugą); kitaip elgiasi kaip anksčiau. Žr. `docs/guides/CLI-INTEGRATIONS.md` srautą ir jo ribas.
+
 Kanalo modelis (`latest` = v3 iki 4.0 GA, `next` = rc, `nightly` = `develop` statymų, `lts` = v3 pataisos po 4.0 GA) aprašytas `docs/ops/RELEASE_STRATEGY.md`.
 
 ---
 
-## Garso transkribavimas
+## Garso transkripcija
 
 ```bash
 POST /v1/audio/transcriptions
@@ -1645,12 +1629,15 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-Transkribuokite garso failus naudodami bet kurį sukonfigūruotą STT teikėją. Pirmasis kelio
-segmentas nurodo savąjį teikėją (`openai/…`, `deepgram/…`). Tarpiniai serveriai, kurie
-pakartotinai teikia kito tiekėjo modelį, naudoja kvalifikuotą identifikatorių
-(`openrouter/deepgram/nova-3`).
+Transkribuokite garso failus naudodami bet kurį sukonfigūruotą STT teikėją. Pirmasis kelio segmentas pasirenka vietinį teikėją (`openai/…`, `deepgram/…`). Šliuzai, pakartotinai eksportuojantys kito pardavėjo modelį, naudoja kvalifikuotą ID (`openrouter/deepgram/nova-3`).
 
-**Užklausa:**
+Pasirinkite**Codex transkribuoti (OAuth)** esančiame** Kalba į tekstą** skirtuką arba atsiųskite `model=cx/transcribe` (veikia ir `codex/transcribe` ). OmniRoute pakartotinai naudoja esamą Codex OAuth ryšį ir siunčia įrašą į vidinį ChatGPT transkripcijos tašką.
+
+> **Neoficialus galutinis taškas.** Tai nėra dokumentais patvirtintas OpenAI API. Garsas siunčiamas į OpenAI naudojant Codex OAuth paskyrą (per ryšio sukonfigūruotą tarpinį serverį), o galutinis taškas gali pasikeisti arba nustoti veikti be įspėjimo. Tai pasirenkama tik pagal modelį: `cx/transcribe` niekada nepasirenkamas automatiškai. Naudokite jį tik garsui, kurį turite teisę siųsti į OpenAI.
+
+Šis modelis priima kelių dalių `file` iki 25 MiB ir 120 sekundžių. Pasirenkamas `response_format` yra `json` (numatytasis, su `text` lauku) arba `text`. Kalba, raginimai, laiko žymos ir subtitrų formatai nepalaikomi. FFmpeg konvertuoja garsą vietoje į mono 16 kHz PCM16 WAV. FFmpeg turi būti `PATH`: numatytasis Docker vaizdas jo neįtrauktas, todėl kurkite naudodami `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`. Be FFmpeg užklausa nepavyksta naudojant 503.
+
+**Prašymas:**
 
 ```bash
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
@@ -1670,20 +1657,11 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 }
 ```
 
-**Modelių identifikatorių pavyzdžiai:** `openai/whisper-1` (reikalingas OpenAI raktas),
-`openrouter/deepgram/nova-3` (reikalingas OpenRouter raktas),
-`deepgram/nova-3` (reikalingas savasis Deepgram raktas). Užklausa su paprastu
-`deepgram/nova-3` **nenaudoja** OpenRouter.
+**Modelių ID pavyzdžiai:** `openai/whisper-1` (reikalingas OpenAI raktas), `openrouter/deepgram/nova-3` (reikalingas OpenRouter raktas), `deepgram/nova-3` (reikalingas vietinis Deepgram raktas). Paprasčiausias `deepgram/nova-3` prašymas tinka** ne** naudokite OpenRouter.
 
 **Palaikomi formatai:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** failų režimo transkribavimas per „Gemini Live“
-WebSocket (reikalingas Gemini API raktas). Įkeltas failas konvertuojamas į 16 kHz mono PCM naudojant `ffmpeg`
-(`ffmpeg` turi būti nurodytas `PATH`, nebent failas jau yra 16 kHz mono PCM WAV), perduodamas į seansą, o
-užbaigtas tekstas grąžinamas kaip `{ "text": "..." }`. Pasirinktiniai `language` ir `prompt` formų laukai
-persiunčiami toliau. Apribojimai: įkėlimams, didesniems nei 25 MiB, arba dekoduotam garsui, ilgesniam nei
-10 minučių, grąžinamas atsakymas `413`; jei konvertavimas trunka ilgiau nei 60 s, jis nutraukiamas ir
-grąžinamas atsakymas `504`. API raktas siunčiamas tik `x-goog-api-key` antraštėje, niekada ne WebSocket URL.
+**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** failo režimo transkripcija per Gemini Live WebSocket (reikia Gemini API rakto). Įkėlimas konvertuojamas į 16 kHz mono PCM su `ffmpeg` (turi būti įjungtas `PATH`, nebent failas jau yra 16 kHz mono PCM WAV), perduodamas srautu į sesiją ir baigtas tekstas grąžinamas kaip `{ "text": "..." }`. Persiunčiami pasirinktiniai `language` ir `prompt` formos laukai. Ribos: įkėlimai virš 25 MiB arba iššifruotas garsas, ilgesnis nei 10 minučių, atsakymas `413`; konversija, kuri trunka ilgiau nei 60 s, užmušama ir atsako `504`. Raktas API siunčiamas tik `x-goog-api-key` antraštėje, niekada WebSocket URL.
 
 ---
 

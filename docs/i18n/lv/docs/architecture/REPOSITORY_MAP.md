@@ -4,9 +4,9 @@
 
 ---
 
-> **Kas kur dzīvo: katrs izsekotais augstākā līmeņa direktorijs un saknes fails ar vienas rindiņas mērķi.** Pēdējo reizi atjaunināts: 2026-11-13 (OmniRoute v3.8.54)
+> **Kas kur dzīvo: katrs izsekotais augstākā līmeņa direktorijs un saknes fails ar vienas rindiņas mērķi.**
 >
-> Izmantojiet šo karti, lai orientētos kodu bāzē, pēc tam sekojiet saitēm uz īpašiem dokumentiem. Failu skaits tika mērīts ar `git ls-files` iepriekš minētajā datumā. Tie mainās gandrīz katrā izlaidumā, tāpēc uzskatiet tos par lielumiem.
+> Izmantojiet šo karti, lai orientētos kodu bāzē, pēc tam sekojiet saitēm uz īpašiem dokumentiem. Failu skaits nāk no `git ls-files` un mainās gandrīz katrā izlaidumā. Uztveriet tos kā lieluma kārtas.
 
 ## Augstākā līmeņa koks
 
@@ -225,6 +225,8 @@ src/
 
 API maršruti seko `Route → CORS → Zod validation → optional auth → policy → handler`; skatiet [ARCHITECTURE.md](ARCHITECTURE.md) un [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
+Radara ekrāni ir redzami pēc noklusējuma. Plūsmas sinhronizācija sākas pēc piekrišanas no radara vai bezmaksas līmeņu ekrāna. Skatiet [sadaļu Radara aktivizēšana](../frameworks/RADAR.md#flag-radar_enabled-default-off).
+
 ### `src/lib/` — serveru bibliotēkas
 
 Aptuveni 90 apakšmapes un aptuveni 90 augstākā līmeņa moduļi. Galvenās grupas:
@@ -275,7 +277,7 @@ Augstākā līmeņa moduļi, par kuriem ir vērts zināt:
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `domain/policyEngine.ts`                                       | Politikas dzinējs                                                                                                                                                   |
 | `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | Atkāpšanās lēmumi, lokauta politika, izmaksu noteikumi                                                                                                              |
-| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | Kvotas kešatmiņa un momentuzņēmumu noturība                                                                                                                         |
+| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | Kvotas kešatmiņa un momentuzņēmuma noturība                                                                                                                         |
 | `domain/assessment/`                                           | Modeļa novērtējums (vērtētājs, kategorizētājs, pašdziednieks)                                                                                                       |
 | `server/authz/`                                                | Autorizācijas cauruļvads un maršruta aizsargs (`routeGuard.ts`) — skatīt [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md), [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
 | `server/origin/`, `server/cors/`                               | Public/MCP/WS izcelsmes izšķirtspēja un CORS — skatiet [CORS.md](../security/CORS.md)                                                                               |
@@ -283,7 +285,7 @@ Augstākā līmeņa moduļi, par kuriem ir vērts zināt:
 | `shared/components/`                                           | Informācijas paneļa komponenti un adapteri, izmantojot `packages/ui-kit` — skatiet [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                             |
 | `shared/constants/`                                            | Pakalpojumu sniedzēju katalogs (`providers.ts`), maršrutēšanas stratēģijas, CLI rīki, ikonu karte, augšpuses galvenes aizliegumu saraksts,…                         |
 | `shared/validation/`                                           | Zod shēmas un validācijas palīgi                                                                                                                                    |
-| `shared/utils/`                                                | Strāvas slēdzis, API atslēgas autentifikācija, ieneses taimauta, funkciju karodziņi,…                                                                               |
+| `shared/utils/`                                                | Strāvas slēdzis, API atslēgas autentifikācija, ielādes taimauta, funkciju karodziņi,…                                                                               |
 | `shared/middleware/`, `network/`, `services/`, `hooks/`        | Tērzēšanas uzņemšanas starpprogrammatūra, tīkla palīgi, klientu pakalpojumi, React āķi                                                                              |
 
 ---
@@ -413,7 +415,7 @@ Skatiet [CLI-TOOLS.md](../reference/CLI-TOOLS.md) un [CLI-COMPANION.md](../guide
 
 ## `scripts/` — konstrukcija, vārti un instrumenti
 
-Apmēram 435 izsekotie faili. Jauni skripti nonāk vienā no `AGENTS.md` atļautajām apakšmapēm; vienreizējs kods tiek ievadīts `scripts/ad-hoc/`.
+Apmēram 435 izsekoti faili. Jauni skripti nonāk vienā no `AGENTS.md` atļautajām apakšmapēm; vienreizējs kods tiek ievadīts `scripts/ad-hoc/`.
 
 ```
 scripts/
@@ -454,12 +456,13 @@ Bieži izmantotie ieejas punkti:
 | Skripts                                                             | Mērķis                                                                                             |
 | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` skrējējs                                                               |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (Next.js atsevišķa būve)                                                           |
+| `build/build-next-isolated.mjs`                                     | Veido Next.js pēc sākotnējās atkarības pārbaudes `npm run build` un `npm run build:fast`           |
+| `build/colocate-standalone.mjs`                                     | Sagrupē atsevišķus darbiniekus pēc tam, kad Next.js gūst panākumus `npm run build`                 |
 | `build/prepublish.ts`                                               | `npm run build:cli`: saliek npm `dist/`                                                            |
 | `build/postinstall.mjs`                                             | npm `postinstall` āķis                                                                             |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                       |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (reģenerē PROVIDER_REFERENCE.md)                                  |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (ģenerē `src/app/docs/lib/openapi.generated.ts`)                                   |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (ģenerē `src/app/docs/lib/openapi.generated.ts`)                              |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (dokumentu spoguļi)                                                             |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                          |
 | `release/aggregate-changelog.mjs`                                   | Saloka `changelog.d/` fragmentus `CHANGELOG.md`                                                    |

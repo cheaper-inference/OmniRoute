@@ -18,78 +18,45 @@
 
 ---
 
-## Teil 1 — Fazit und Reifegradklassifizierung
+## Teil 1 — -Urteil und Reifeklassifizierung
 
-**Gesamtnote: A− / „Fortgeschritten“. Unter den besten ~5–10 % der Projekte.** Das System implementiert unabhängig
-mehrere Muster, die in der Branche ausdrücklich benannt werden — dies ist das stärkste
-Übereinstimmungssignal (wir haben keine Checkliste kopiert, sondern sind zu den richtigen Praktiken konvergiert).
+**Gesamtnote: A − / „Fortgeschritten“. Top ~ 5–10 % der Projekte.** Das System implementiert unabhängig voneinander mehrere Muster, die die Branche ausdrücklich — bezeichnet, was das stärkste Ausrichtungssignal darstellt (wir haben keine Checkliste kopiert; wir haben uns auf die richtigen Vorgehensweisen geeinigt).
 
-| Referenz-Framework                        | Unser Stand                                                                                                                                                                                                                                                                  | Bewertung                       |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| **OWASP DSOMM** (5 Stufen, 5 Dimensionen) | Solide auf Stufe 3, mit Annäherung an Stufe 4 bei _Testintensität_ und _statischer Analysetiefe_. Die meisten Organisationen befinden sich auf Stufe 1–2.                                                                                                                    | **L3→L4**                       |
-| **OpenSSF Scorecard** (18 Prüfungen)      | Wir bestehen CI-Tests, Code-Review, Dependency-Update-Tool, Fuzzing, SAST, Signed-Releases (Provenance), Token-Permissions, Vulnerabilities und Dangerous-Workflow. **Lücken:** Branch-Protection auf `main` ist AUS; einige Actions sind nicht auf feste Versionen gepinnt. | **~7–8/10**                     |
-| **SLSA** (4 Stufen)                       | `npm publish --provenance` + `id-token: write` + von GitHub gehosteter Build = **L2**, mit Annäherung an L3. Für L3+ fehlt ein gehärteter/hermetischer Builder.                                                                                                              | **L2→L3**                       |
-| **SonarQube „Clean as You Code“**         | Identische Philosophie: Das Ratchet verhindert _Regressionen_ (neuer Code verschlechtert die Metrik nicht). **Abweichung:** Sonar empfiehlt **wenige** Bedingungen; wir haben ~46 Gates (Risiko von Ermüdungserscheinungen).                                                 | **Ausgerichtet, mit Vorbehalt** |
-| **Quality-Ratchet-Muster**                | Referenzimplementierung: Ratchet + `dedicatedGate` + `tightenSlack` + `--require-tighten` + elegantes Überspringen. Ausgereifter als die meisten öffentlichen Beispiele.                                                                                                     | **Vorbildlich**                 |
-| **DORA 2024**                             | Sehr stark auf der Achse _Stabilität_. Risiko: Umfangreiche Gates können die _Durchlaufzeit_ erhöhen — gemildert durch die Aufteilung in schnelle Gates, jedoch mit einer Abdeckungslücke (siehe Teil 2).                                                                    | **Stark (Stabilität)**          |
-| **OWASP LLM Top 10 (2025)**               | Wir decken Risiko Nr. 1 (Prompt-Injection) mit Laufzeitschutz + promptfoo (Evaluierung) + garak (Red-Teaming) ab. Branchenübliche Standardtools.                                                                                                                             | **Abgedeckt**                   |
-| **Mutationstests**                        | Stryker nächtlich, Schwellenwerte 70/50, 8 kritische Module. Branchenkonsens (60 % für bestehenden / 80 % für neuen Code, nächtlich) — **wir übertreffen ihn**. **Lücke:** Der Score ist noch kein Ratchet.                                                                  | **Fast erreicht**               |
+| Referenzrahmen                               | Wo wir stehen                                                                                                                                                                                                                                      | Grad                            |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| **OWASP DSOMM** (5 Ebenen, 5 Dimensionen)    | Solide Stufe 3, erreicht 4 in _Testintensität_ und _Statischer Tiefe_. Die meisten Organisationen sitzen bei 1–2.                                                                                                                                  | **L3 → L4**                     |
+| **OpenSSF Scorecard** (18 Schecks)           | Wir bestehen CI-Tests, Code-Review, Dependency-Update-Tool, Fuzzing, SAST, Signed-Releases (Herkunft), Token-Berechtigungen, Schwachstellen, Dangerous-Workflow.** Lücken:** Branch-Schutz auf `main` OFF; Einige Aktionen wurden nicht angepinnt. | **~7–8/10**                     |
+| **SLSA** (4 Ebenen)                          | `npm publish --provenance` + `id-token: write` + GitHub-gehosteter Build =** L2** , nähert sich L3. Fehlender hardened/hermetic Builder für L3 +.                                                                                                  | **L2 → L3**                     |
+| **SonarQube „Sauber wie Sie programmieren“** | Identische Philosophie: Die Ratchet Gates _non-regression_ (neuer Code verschlechtert die Metrik nicht).** Divergenz:** Sonar empfiehlt** wenige** Bedingungen; Wir haben ~ 46 Tore (Ermüdungsrisiko).                                             | **Ausgerichtet, mit Vorbehalt** |
+| **Qualität – Ratschenmuster**                | Referenzimplementierung: Ratchet + `dedicatedGate` + `tightenSlack` + `--require-tighten` + -Skip. Anspruchsvoller als die meisten öffentlichen Beispiele.                                                                                         | **Exemplarisch**                |
+| **DORA 2024**                                | Sehr stark auf der Stabilitätsachse. Risiko: Schwere Gates können _Vorlaufzeit_ kosten — was durch die Aufteilung der Fast-Gates gemildert wird, jedoch mit einer Abdeckungslücke (siehe Teil 2).                                                  | **Stark (Stabilität)**          |
+| **OWASP LLM Top 10 (2025)**                  | Wir decken das Risiko #1 (prompt-injection) mit dem Laufzeitwächter + promptfoo (eval) + garak (red-team) ab. Standardwerkzeuge der Industrie.                                                                                                     | **Bedeckt**                     |
+| **Mutationstests**                           | Stryker nächtlich, Schwellenwerte 70/50, 8 kritische Module. Branchenkonsens (60 % bestehend / 80 % neu, nächtlich) —** wir haben es geschafft** .** Lücke:** Die Punktzahl ist noch keine Ratsche.                                                | **Fast da**                     |
 
 ---
 
-## Teil 2 — Kritische Bewertung (Stärken + ehrliche Schwächen)
+## Teil 2 — Kritische Bewertung (Stärken + Ehrliche Schwächen)
 
 ### Stärken (was überdurchschnittlich ist)
 
-1. **Multi-Metrik-Ratchet-Engine.** Das Herzstück des Systems. 24 Metriken in `quality-baseline.json`
-   - 4 dedizierte Baselines, jeweils mit Richtung (`up`/`down`), Toleranz (`eps`), Spielraum
-     (`tightenSlack`) und `dedicatedGate`-Flag. Dinge, die behoben werden, **bleiben** behoben — das ist das
-     Gegenmittel gegen die Entropie der Codebasis.
-2. **Mehrschichtige Absicherung der Lieferkette.** SAST (CodeQL/Sonar) + Secrets (gitleaks mit
-   `useDefault`) + SCA (osv/npm-audit/Trivy/Dependabot) + Lizenzen + Lockfile + SBOM + SLSA-
-   Provenienz + Scorecard + Workflow-Härtung (zizmor). Nur wenige Codebasen verfügen über einen derart vollständigen Stack.
-3. **Gegenmittel gegen Goodharts Gesetz.** Coverage als Zielvorgabe ist ein klassisches Anti-Pattern
-   („Wenn eine Messgröße zum Ziel wird, ist sie keine gute Messgröße mehr“). Wir haben die
-   Gegengewichte: **Mutationstests** (messen, ob ein Test den Fehler erkennt, nicht nur,
-   ob er die Zeile ausführt), **`check-test-masking`** (verhindert das Abschwächen von Assertions, nur um Tests zu bestehen),
-   **Coverage-Mindestwerte pro Modul** (erzwingen das Testen von Code mit HOHEM Risiko, nicht nur der einfachen Teile) und
-   **`check-pr-evidence`** (Feste Regel Nr. 18).
-4. **Anti-Halluzinations-/Konsistenz-Gates.** Eine seltene und wertvolle Kategorie: `check-known-symbols`,
-   `check-fetch-targets`, `check-openapi-routes`, `check-docs-symbols` stellen sicher, dass Dokumentation, Spezifikationen und
-   String-basierte Dispatches auf tatsächlich existierende Symbole verweisen. Erfasst „Verfall“, den Linting und Tests nicht erkennen.
-5. **Lebenszyklus von „informativ“ zu „blockierend“.** Neue Gates werden zunächst informativ eingeführt (sie blockieren keine Merges, während
-   sie ausreifen) und werden am Ende des Zyklus blockierend. Reduziert Reibungsverluste, ohne die Qualitätsobergrenze aufzugeben.
-6. **Sauberes Überspringen bei fehlender Infrastruktur.** Scanner (`--ratchet`) werden mit `exit 0` beendet, wenn Binärdatei oder Netzwerk
-   ausfallen — fehlende Infrastruktur blockiert niemals einen legitimen PR. Reifes Engineering.
-7. **Kodifizierte Kultur.** Feste Regeln + `trust-but-verify` + Stale-Allowlist + Evidence-Gate
-   machen aus Disziplin eine automatisierte Verifikation.
+1. **Multimetrischer Ratschenmotor.** Das Herzstück des Systems. 24 Metriken in `quality-baseline.json`
+   - 4 dedizierte Basislinien, jede mit Richtung (`up`/`down`), Toleranz (`eps`), Durchhang (`tightenSlack`) und `dedicatedGate` Flag. Dinge, die behoben werden** bleiben** behoben — es ist das Gegenmittel zur Codebasis-Entropie.
+2. **Tiefenverteidigung für die Lieferkette.** SAST (CodeQL/Sonar) + Geheimnisse (Gitleaks mit `useDefault`) + SCA (osv/npm-audit/Trivy/Dependabot) + Lizenzen + Lockfile + SBOM + SLSA Herkunft + Scorecard + Workflow Hardening (Zizmor). Nur wenige Codebasen verfügen über diesen vollständigen Stapel.
+3. **Gegenmittel gegen Goodharts Gesetz.** Abdeckung als Ziel ist ein klassisches Antimuster („Wenn die Maßnahme zum Ziel wird, hört sie auf, eine gute Maßnahme zu sein“). Wir haben die Gegengewichte:** Mutationstests** (misst, ob der Test den Fehler erkennt, nicht nur, ob er die Zeile ausführt),**`check-test-masking`** (blockiert schwächende Behauptungen zum Bestehen),** Abdeckungsgeschosse pro Modul** (erzwingt das Testen von Code mit hohem Risiko, nicht nur der einfachen Teile) und**`check-pr-evidence`** (Harte Regel #18).
+4. **Anti-Halluzinations-/Konsistenztore.** Eine seltene und wertvolle Kategorie: `check-known-symbols`, `check-fetch-targets`, `check-openapi-routes`, `check-docs-symbols` stellen sicher, dass Dokumente, Spezifikationen und String-Dispatches auf lebende Symbole verweisen. Fängt „Rot“ ein, was lint/test nicht tut.
+5. **Beratender → Blockierungslebenszyklus.** Neue Gates treten als beratende Gates ein (blockieren Sie Zusammenführungen während der Reifung nicht) und werden dann am Ende des Zyklus blockierend. Reduziert die Reibung, ohne die Decke zu verlieren.
+6. **Anmutiges Überspringen, wenn Infra fehlt.** Scanner (`--ratchet`) beenden `exit 0` wenn der binary/network fehlschlägt. — fehlende Infra blockiert niemals einen legitimen PR. Ausgereifte Technik.
+7. **Kodifizierte Kultur.** Harte Regeln + `trust-but-verify` + stale-allowlist + Beweise-Gate verwandeln Disziplin in automatisierte Überprüfung.
 
 ### Ehrliche Schwächen (echte Lücken)
 
-1. **🔴 Die Aufteilung der schnellen Gates hinterlässt weiterhin eine strukturelle Lücke.** `quality.yml` (PR→`release/**`)
-   führt nun Typechecking, schnelle deterministische Tests und für Code-PRs einen informativen Produktions-Build aus,
-   deckt aber weiterhin nicht die vollständige Release-PR-Prüfoberfläche aus `ci.yml` ab (Coverage-Ratchets,
-   Paketartefakt, Integration, E2E, SonarQube). Die Motivation (Geschwindigkeit) ist nachvollziehbar, aber das Gate
-   sollte dort liegen, wo der Merge stattfindet (Shift-left). **Größte noch ausstehende strukturelle Korrektur.**
-2. **🟠 Risiko von Gate-Wildwuchs und -Müdigkeit.** ~46 Gates + 25 Jobs sind SEHR VIEL. Sonar warnt selbst:
-   Zu viele Bedingungen führen zu „Gate-Müdigkeit“ und Priorisierungsdebatten, wodurch das Risiko besteht, dass ein Gate
-   ignoriert wird. DORA warnt davor, dass schwergewichtige Gates die Durchlaufzeit verlängern. Wir wirken dem mit informativen Stufen und
-   nicht absoluten Ratchets entgegen, aber eine **regelmäßige ROI-Prüfung pro Gate** fehlt (einige Mikro-Gates für
-   die Dokumentationssynchronisierung könnten zusammengeführt werden).
-3. **🟠 Der Mutationsscore ist noch kein Ratchet.** Das stärkste Gegenmittel gegen die Manipulation von Coverage ist
-   **informativ**. Es ist der wertvollste noch ausstehende Punkt (und bereits zu 90 % fertiggestellt).
-4. **🟡 Informative Prüfungen, die blockieren sollten (mit dem richtigen Umfang).** `osv` (vulnCount) und `oasdiff` sind
-   trotz eingefrorener Baselines informativ. Der informative Status von osv ist nachvollziehbar (eine neue CVE in einer alten Abhängigkeit würde
-   einen nicht damit zusammenhängenden PR blockieren) — es gibt jedoch einen Mittelweg (nur KRITISCHE und behebbare Schwachstellen blockieren, wie bei
-   Trivy). Der informative Status von oasdiff bedeutet, dass eine vertragsbrechende Änderung durchgelassen werden kann.
-5. **🟡 Laufzeitsicherheit wird nur nachts geprüft.** schemathesis/garak/promptfoo/chaos/k6 laufen nachts.
-   Eine richtige Entscheidung (langsam, benötigen einen laufenden Server), aber ein PR kann eine Regression beim Schutz vor Injections einführen,
-   die erst in der folgenden Nacht erkannt wird.
-6. **🟡 Der Branch-Schutz für `main` ist DEAKTIVIERT.** `BRANCH_LOCK_TOKEN` sperrt _Release_-Branches, aber
-   `main` selbst ist ungeschützt. Führt zu Abzügen bei Scorecard/DSOMM. Maßnahme durch den Owner erforderlich.
-7. **🟡 CodeQL-Standardkonfiguration; semgrep nicht kodifiziert.** Die Standardkonfiguration funktioniert (0 Alerts), aber eine
-   committete `codeql.yml` bietet mehr Kontrolle; semgrep läuft über eine externe Cloud-Plattform und ist nicht
-   im Repository versioniert.
+1. **🔴 Die Aufteilung der Fast-Gates hinterlässt immer noch ein strukturelles Loch.** `quality.yml` (PR→ `release/**`) führt jetzt eine Typprüfung, schnelle deterministische Tests und einen beratenden Produktions-Build für den Code PRs aus, führt jedoch immer noch nicht die vollständige Release-PR-Oberfläche von `ci.yml` aus (Coverage Ratchets, Paketartefakt, Integration, E2E, SonarQube). Die Motivation (Geschwindigkeit) ist gültig, aber das Gate sollte dort sein, wo die Zusammenführung stattfindet (Linksverschiebung).** Größte ausstehende strukturelle Reparatur.**
+2. **🟠 Gate sprawl/fatigue Risiko.** ~ 46 Tore + 25 Arbeitsplätze ist A LOT. Sonar selbst warnt: Zu viele Bedingungen führen zu „Gate-Müdigkeit“ und Prioritätsdebatten, wobei die Gefahr besteht, dass ein Gate ignoriert wird. DORA warnt davor, dass schwere Tore Vorlaufzeit kosten. Wir mildern mit Beratungsstufen und nicht-absoluten Ratschen, aber a** regelmäßige ROI -Überprüfung pro Gate** fehlt (einige Micro-Gates für die Dokumentsynchronisierung sind konsolidierbar).
+3. **🟠 Mutations-Score ist noch keine Ratsche.** Das stärkste Gegenmittel gegen Coverage-Gaming ist** beratend** . Es handelt sich um das hochwertigste noch ausstehende Objekt (und bereits zu 90 % gebaut).
+4. **🟡 -Hinweise, die blockieren sollten (mit dem richtigen Umfang).** `osv` (vulnCount) und `oasdiff` sind trotz eingefrorener Basislinien beratend. osv-advisory macht Sinn (ein neues CVE auf einem alten dep würde ein nicht verwandtes PR blockieren) — aber es gibt einen Mittelweg (blockiere nur CRITICAL+ reparierbar, wie wir es mit Trivy gemacht haben). oasdiff-Beratung bedeutet, dass eine vertragswidrige Änderung passieren kann.
+5. **🟡 -Laufzeitsicherheit gilt nur nachts.** schemathesis/garak/promptfoo/chaos/k6 läuft nachts. Richtige Entscheidung (langsam, benötigt einen Live-Server), aber ein PR kann eine Regression des Injektionsschutzes einleiten, die erst in der folgenden Nacht erkannt wird.
+6. **🟡 Branch-Schutz auf `main` ist OFF.** `BRANCH_LOCK_TOKEN` sperrt _release_-Zweige, aber `main` selbst ist ungeschützt. Scorecard/DSOMM ding. Aktion des Eigentümers erforderlich.
+7. **🟡 CodeQL default-setup; Semgrep nicht kodifiziert.** Das Standard-Setup funktioniert (0 Warnungen), aber ein festgeschriebener `codeql.yml` gibt mehr Kontrolle; Semgrep läuft über eine externe Cloud-Plattform, die im Repo nicht versioniert ist.
 
 ---
 

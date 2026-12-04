@@ -48,3 +48,16 @@ A fenti listákhoz hasonlóan ez is csak a hirdetést módosítja:
 - egy explicit `provider/model` id továbbra is elküldi, és `GET /v1/models/{id}` továbbra is feloldja;
 - a műszerfali katalógus (`GET /api/models/catalog`, a modellválasztók által használt) nincs szűkítve;
 - nem tükröződik a `auto/*` jelölt készletekben, így `auto/*` kombók megtartják a teljes készletüket.
+
+## Lean katalógus (`leanCatalog`)
+
+Egy harmadik opcionális logikai érték, alapértelmezés szerint `false` olyan ügyfelek számára, akik megfulladnak egy hosszú, szintetikus változatokkal (#9418, #13562) teli `/v1/models` listával. Egy kapcsoló érvényes, csak a nyilvános listára:
+
+- `hideAutoCombos` — a beépített `auto/*` kombókat nem hirdetik;
+- `hideNoThinkVariants` — a `no-think/*` tükröket nem hirdetik;
+- nincsenek erőfeszítés-utótag változatok (`-low` / `-medium` / `-high`), ugyanaz a hatás, mint `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- kanonikus előtagok csak — Minden modell kétszer szerepel a valódi szolgáltatói azonosítója alatt (alias + canonical). Az explicit `?prefix=alias|canonical|dual` lekérdezés továbbra is nyer.
+
+A saját kombóid a listán maradnak. Kapcsolja be** Beállítások → Útválasztás → Modellek API lista** , vagy `PATCH /api/settings {"leanCatalog": true}`-vel.
+
+Az ezen az oldalon található többi listához hasonlóan ez is csak a hirdetést változtatja meg: minden rejtett azonosító továbbra is továbbítódik, ha kifejezetten elküldik, és a műszerfali katalógus (`GET /api/models/catalog`) nincs szűkítve.

@@ -48,3 +48,16 @@ Yuqoridagi ro'yxatlar singari, u faqat reklamani o'zgartiradi:
 - aniq `provider/model` identifikatori hali ham jo'natadi va `GET /v1/models/{id}` hali ham uni hal qiladi;
 - asboblar paneli katalogi (`GET /api/models/catalog`, modelni tanlovchilar tomonidan qo'llaniladi) toraytirilmagan;
 - u `auto/*` nomzod hovuzlarida aks ettirilmaydi, shuning uchun `auto/*` kombinatsiyalari o'zlarining to'liq hovuzini saqlaydi.
+
+## Yalang'och katalog (`leanCatalog`)
+
+Sintetik variantlarga (#9418, #13562) toʻla uzun `/v1/models` roʻyxatida boʻgʻilib qolgan mijozlar uchun uchinchi boolean, sukut boʻyicha `false`. Bitta kalit faqat ochiq ro'yxatga qo'llaniladi:
+
+- `hideAutoCombos` — o'rnatilgan `auto/*` kombinatsiyalari reklama qilinmaydi;
+- `hideNoThinkVariants` — `no-think/*` oynalari reklama qilinmaydi;
+- harakat-qo'shimchasi variantlari yo'q (`-low` / `-medium` / `-high`), `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS` bilan bir xil ta'sir;
+- kanonik prefikslar faqat — har bir model o'zining haqiqiy provayder identifikatori ostida ikki marta o'rniga bir marta ro'yxatga olinadi (taxallus + kanonik). Aniq `?prefix=alias|canonical|dual` so'rovi hali ham g'alaba qozonadi.
+
+O'zingizning kombinatsiyalaringiz ro'yxatda qoladi. Uni yoqing** Sozlamalar → Routing → Modellar API ro'yxati** , yoki `PATCH /api/settings {"leanCatalog": true}` bilan.
+
+Bu sahifadagi boshqa roʻyxatlar singari u faqat reklamani oʻzgartiradi: har bir yashirin identifikator aniq yuborilganda yoʻnalishni davom ettiradi va asboblar paneli katalogi (`GET /api/models/catalog`) toraymaydi.

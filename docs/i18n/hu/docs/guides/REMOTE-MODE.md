@@ -170,51 +170,36 @@ Az alábbi, rögzített loopbacket használó szolgáltatóktól eltérően itt 
 
 ---
 
-## A Codex / Grok csatlakoztatása távoli telepítéshez (rögzített visszacsatolási címet használó szolgáltatók)
+## Codex / Grok csatlakoztatása távoli telepítéssel (fix hurok szolgáltatók)
 
-A Codex, az xAI (`xai-oauth`) és a Grok CLI (`grok-cli`) egy **rögzített** loopback
-`redirect_uri` címet regisztrál a külső OAuth-alkalmazásában. Az OmniRoute ezt nem tudja módosítani — a
-szolgáltató mindig ugyanarra a beégetett címre irányítja vissza a böngészőt:
+Codex, xAI (`xai-oauth`) és Grok CLI (`grok-cli`) regiszter a** rögzített** loopback `redirect_uri` az upstream OAuth alkalmazásukkal. OmniRoute nem tudja megváltoztatni — a szolgáltató mindig ugyanarra a kódolt címre küldi vissza a böngészőt:
 
-| Szolgáltató | Rögzített visszahívási cím, amelyre a szolgáltató átirányít |
-| ----------- | ----------------------------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`                       |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`                           |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`                           |
+| Szolgáltató | Javított visszahívás, amelyre a szolgáltató átirányít |
+| ----------- | ----------------------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback`                 |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`                     |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`                     |
 
-A `localhost` itt **a böngészőt futtató gépet** jelenti, miközben az OmniRoute PKCE
-visszahívási szervere a **szerver** loopback interfészén figyel. Ha az irányítópultot egy LAN-címen,
-például a `http://192.168.0.15:20128` címen nyitja meg, a kettő soha nem találkozik: az engedélyezési
-kód a saját laptopja `localhost:1455` címére érkezik, ahol semmi sem figyel,
-és a szolgáltató hiba megjelenítése nélkül megszakítja a bejelentkezést.
+`localhost` ott azt jelenti** a böngészőt futtató gép** , míg OmniRoutePKCE visszahívási kiszolgálója a** szerveré** loopback. Nyissa meg az irányítópultot egy LAN -címen, mint `http://192.168.0.15:20128`, és a kettő soha nem találkozik: az engedélyezési kód a saját laptopja `localhost:1455` jére érkezik, ahol semmi sem figyel, és a szolgáltató meghiúsítja a bejelentkezést anélkül, hogy hibát észlelne.
 
-Az irányítópult ezt még a felugró ablak megnyitása előtt észleli, és a bejelentkezés
-csendes meghiúsulása helyett megjeleníti az alagút létrehozására szolgáló parancsot (#8046).
+A műszerfal ezt észleli a felugró ablak megnyitása előtt, és a bejelentkezés csendes meghiúsulása helyett az tunnel parancsot jeleníti meg (#8046).
 
-### Javítás — **mindkét** port továbbítása
+### Javítsa ki — előre** mindkét** portok
 
 ```bash
-# A BÖNGÉSZŐT futtató gépen:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# ezután nyissa meg a http://localhost:20128 címet, és onnan csatlakoztassa a Codexet
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Két továbbítás szükséges; ha csak az egyiket továbbítja, a folyamat továbbra is sikertelen lesz:
+Két továbbítás szükséges, és csak az egyik továbbítása továbbra is sikertelen:
 
-- A **`20128`** (az irányítópult portja) valódi helyi localhost eredetet biztosít, ami
-  szükséges ahhoz, hogy az OmniRoute egyáltalán elindítsa a PKCE visszahívási szervert — LAN-eredet esetén
-  ez az ág soha nem érhető el.
-- A **`1455`** (a szolgáltató rögzített visszahívási portja) az a cím, ahová a böngészőt visszairányítják;
-  ezt alagúton keresztül továbbítani kell a szerver loopback interfészére.
+- **`20128`** (a műszerfal portja) az eredetet true-localhost-ra állítja, ami miatt OmniRoute egyáltalán elindítja a PKCE visszahívási kiszolgálót — a LAN origin soha nem éri el ezt az ágat.
+- **`1455`** (a szolgáltató fix visszahívási portja) az a hely, ahová a böngésző visszaküldésre kerül; át kell jutnia a szerver visszahurkolásához.
 
-xAI vagy Grok CLI csatlakoztatásakor cserélje le a `1455` értéket `56121`/`56122` értékre, a `20128` értéket pedig
-az irányítópult tényleges portjára. Tartsa nyitva az alagutat, amíg a kapcsolat aktívként
-nem jelenik meg.
+Cserélje le `1455` `56121`/`56122` -re xAI vagy Grok CLI csatlakoztatásakor, `20128` pedig a tényleges műszerfali portra. Tartsa nyitva az alagutat, amíg a kapcsolat aktívként nem jelenik meg.
 
-> **Nincs SSH-hozzáférése?** A Codex és a Grok CLI beillesztett tokent is elfogad — használja a csatlakozási
-> párbeszédpanel **Paste API Key** / **Import auth.json** lapját. Ez a módszer nem használ loopback
-> visszahívást, ezért bármilyen eredetről működik. A Codex emellett önálló hozzáférési
-> tokent vagy `~/.codex/auth.json` munkamenetadat-blokkot is elfogad.
+> **Nincs SSH hozzáférés?** Codex és Grok CLI is elfogad beillesztett tokent — the** Illessze be API kulcsot** /** auth.json importálása** fület a csatlakozási párbeszédpanelen. Ennek az elérési útnak nincs visszahívása, így bármilyen forrásból működik. Codex emellett elfogad egy csupasz hozzáférési jogkivonatot vagy egy `~/.codex/auth.json` munkamenet-blobot. Egy átlátszatlan Codex személyes hozzáférési jogkivonat (`at-...`) kerül be a** Hozzáférési token** lapon. A fiók ellenőrzése a token mentése előtt megtörténik. A token élettartama véges, és akkor is el kell forgatni, ha a kibocsátó nem kínál lejáratot. A helyi kapcsolat törlése nem vonja vissza az upstream tokent. Visszavonás https://chatgpt.com/admin/access-tokens. nél Ez a megbízható privát telepítés hivatalos hitelesítő adataival való kompatibilitás, nem pedig jóváhagyás. A dedikált hozzáférési token oldal jelenleg az üzleti és vállalati munkaterületeket írja le; az általános Codex hitelesítési dokumentumok továbbra is leírják az Enterprise-t.
 
 ---
 

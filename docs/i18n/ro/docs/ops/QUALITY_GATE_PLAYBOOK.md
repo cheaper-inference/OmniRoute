@@ -19,78 +19,45 @@
 
 ---
 
-## Partea 1 — Verdict și clasificarea maturității
+## Partea 1 — Verdict și Clasificarea Maturității
 
-**Calificativ general: A− / „Avansat”. În primele ~5–10% dintre proiecte.** Sistemul implementează
-independent mai multe modele pe care industria le denumește în mod explicit — acesta fiind cel mai puternic
-semnal de aliniere (nu am copiat o listă de verificare; am ajuns în mod independent la practicile corecte).
+**Nota generală: A − / „Avansat”. Top ~ 5–10% din proiecte.** Sistemul implementează în mod independent mai multe modele pe care industria le denumește în mod explicit — care este cel mai puternic semnal de aliniere (nu am copiat o listă de verificare; am converjat către practicile corecte).
 
-| Cadru de referință                         | Situația noastră                                                                                                                                                                                                                                                       | Calificativ               |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| **OWASP DSOMM** (5 niveluri, 5 dimensiuni) | Nivel 3 solid, apropiindu-ne de 4 la _Intensitatea testării_ și _Profunzimea analizei statice_. Majoritatea organizațiilor se află la 1–2.                                                                                                                             | **L3→L4**                 |
-| **OpenSSF Scorecard** (18 verificări)      | Trecem CI-Tests, Code-Review, Dependency-Update-Tool, Fuzzing, SAST, Signed-Releases (proveniență), Token-Permissions, Vulnerabilities, Dangerous-Workflow. **Lacune:** Branch-Protection pe `main` este DEZACTIVATĂ; unele acțiuni nu sunt fixate la versiuni exacte. | **~7–8/10**               |
-| **SLSA** (4 niveluri)                      | `npm publish --provenance` + `id-token: write` + compilare găzduită de GitHub = **L2**, apropiindu-ne de L3. Lipsește un mediu de compilare securizat/ermetic pentru L3+.                                                                                              | **L2→L3**                 |
-| **SonarQube „Clean as You Code”**          | Filosofie identică: mecanismul de tip clichet asigură _neregresia_ (codul nou nu înrăutățește metrica). **Diferență:** Sonar recomandă **puține** condiții; noi avem ~46 de porți (risc de suprasolicitare).                                                           | **Aliniat, cu o rezervă** |
-| **Modelul Quality-Ratchet**                | Implementare de referință: mecanism de tip clichet + `dedicatedGate` + `tightenSlack` + `--require-tighten` + omiterea controlată. Mai sofisticată decât majoritatea exemplelor publice.                                                                               | **Exemplar**              |
-| **DORA 2024**                              | Foarte solid pe axa _stabilității_. Risc: porțile numeroase pot afecta _timpul de livrare_ — aspect atenuat prin separarea porților rapide, dar cu o lacună de acoperire (consultați Partea 2).                                                                        | **Solid (stabilitate)**   |
-| **OWASP LLM Top 10 (2025)**                | Acoperim riscul nr. 1 (injectarea de prompturi) printr-un mecanism de protecție în timpul execuției + promptfoo (evaluare) + garak (testare ofensivă). Instrumente standard în industrie.                                                                              | **Acoperit**              |
-| **Testare prin mutații**                   | Stryker rulează în fiecare noapte, cu praguri 70/50, pe 8 module critice. Consensul industriei (60% pentru cod existent / 80% pentru cod nou, rulare nocturnă) — **îl depășim**. **Lacună:** scorul nu folosește încă un mecanism de tip clichet.                      | **Aproape finalizat**     |
+| Cadrul de referință                      | Unde stăm noi                                                                                                                                                                                                                         | Nota                        |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| **OWASP DSOMM** (5 nivele, 5 dimensiuni) | Solid Nivel 3, ajungând la 4 în _Intensitatea testului_ și _Adâncimea statică_. Majoritatea organizațiilor stau la 1–2.                                                                                                               | **L3 → L4**                 |
+| **OpenSSF Scorecard** (18 verificări)    | Trecem CI-Tests, Code-Review, Dependency-Update-Tool, Fuzzing, SAST, Signed-Releases (provenență), Token-Permissions, Vulnerabilities, Dangerous-Workflow.** Lacune:** Branch-Protection pe `main` OFF; unele acțiuni nu sunt fixate. | **~7–8/10**                 |
+| **SLSA** (4 nivele)                      | `npm publish --provenance` + `id-token: write` + build = găzduit de GitHub** L2** , apropiindu-se de L3. Lipsește generatorul hardened/hermetic pentru L3 +.                                                                          | **L2 → L3**                 |
+| **SonarQube „Curățați așa cum codați”**  | Filosofie identică: porțile cu clichet _non-regresiune_ (codul nou nu înrăutățește metrica).** Divergenţă:** Recomanda Sonarul** puţini** conditii; avem ~ 46 porti (risc de oboseala).                                               | **Aliniat, cu avertisment** |
+| **Model de calitate-clichet**            | Implementare de referință: clichet + `dedicatedGate` + `tightenSlack` + `--require-tighten` + graceful-skip. Mai sofisticat decât majoritatea exemplelor publice.                                                                     | **Exemplar**                |
+| **DORA 2024**                            | Foarte puternic pe axa _stabilitate_. Risc: porțile grele pot costa _lead time_ — atenuat de divizarea porților rapide, dar cu decalaj de acoperire (a se vedea partea 2).                                                            | **Puternic (stabilitate)**  |
+| **OWASP LLM Top 10 (2025)**              | Acoperim riscul #1 (prompt-injection) cu runtime guard + promptfoo (eval) + garak (red-team). Instrumente standard din industrie.                                                                                                     | **Acoperit**                |
+| **Testarea mutațiilor**                  | Stryker seara, praguri 70/50, 8 module critice. Consens în industrie (60% existent / 80% nou, seara) —** îl batem** .** Decalaj:** scorul nu este încă un clichet.                                                                    | **Aproape acolo**           |
 
 ---
 
-## Partea 2 — Evaluare critică (puncte forte + puncte slabe reale)
+## Partea 2 — Evaluare critică (puncte forte + puncte slabe sincere)
 
 ### Puncte forte (ce este peste medie)
 
-1. **Motor cu clichet pentru mai multe metrici.** Elementul central al sistemului. 24 de metrici în `quality-baseline.json`
-   - 4 linii de bază dedicate, fiecare cu direcție (`up`/`down`), toleranță (`eps`), marjă
-     (`tightenSlack`) și indicator `dedicatedGate`. Lucrurile care sunt remediate **rămân** remediate — este
-     antidotul împotriva entropiei bazei de cod.
-2. **Apărare în profunzime pentru lanțul de aprovizionare.** SAST (CodeQL/Sonar) + secrete (gitleaks cu
-   `useDefault`) + SCA (osv/npm-audit/Trivy/Dependabot) + licențe + fișier de blocare + SBOM + proveniență
-   SLSA + Scorecard + consolidarea securității fluxurilor de lucru (zizmor). Puține baze de cod au o stivă atât de completă.
-3. **Antidoturi împotriva legii lui Goodhart.** Acoperirea drept obiectiv este un antișablon clasic
-   („când măsura devine obiectiv, încetează să mai fie o măsură bună”). Avem
-   contragreutățile: **testarea prin mutații** (măsoară dacă testul detectează eroarea, nu doar
-   dacă execută linia), **`check-test-masking`** (blochează slăbirea aserțiunilor pentru ca testele să treacă),
-   **praguri minime de acoperire per modul** (impun testarea codului cu risc RIDICAT, nu doar a părților ușoare) și
-   **`check-pr-evidence`** (Regula strictă nr. 18).
-4. **Porți împotriva halucinațiilor / pentru consecvență.** O categorie rară și valoroasă: `check-known-symbols`,
-   `check-fetch-targets`, `check-openapi-routes`, `check-docs-symbols` garantează că documentația, specificațiile și
-   mecanismele de rutare bazate pe șiruri indică simboluri existente. Detectează „degradarea” pe care lint/test nu o detectează.
-5. **Ciclu de viață de la consultativ la blocant.** Porțile noi sunt introduse ca fiind consultative (nu blochează îmbinările în perioada
-   de maturizare), apoi devin blocante la finalul ciclului. Reduce impedimentele fără a pierde limita superioară.
-6. **Omitere elegantă când infrastructura lipsește.** Scanerele (`--ratchet`) se încheie cu `exit 0` dacă executabilul/rețeaua
-   eșuează — infrastructura lipsă nu blochează niciodată un PR legitim. Inginerie matură.
-7. **Cultură codificată.** Regulile stricte + `trust-but-verify` + lista de permisiuni expirată + poarta bazată pe dovezi
-   transformă disciplina în verificare automatizată.
+1. **Motor cu clichet multimetric.** Inima sistemului. 24 de metrici în `quality-baseline.json`
+   - 4 linii de bază dedicate, fiecare cu direcție (`up`/`down`), toleranță (`eps`), slack (`tightenSlack`) și `dedicatedGate` flag. Lucruri care se remediază** şedere** fix — este antidotul la entropia codului de bază.
+2. **Apărare în profunzime pentru lanțul de aprovizionare.** SAST (CodeQL/Sonar) secrete + (gitleaks cu `useDefault`) + SCA (osv/npm-audit/Trivy/Dependabot) licențe + + lockfile + SBOM + SLSA proveniență + Scorecard + workflow hardening (zizmor). Puține baze de cod au această stivă completă.
+3. **Antidoturi împotriva Legii lui Goodhart.** Acoperirea ca țintă este un anti-pattern clasic („când măsura devine țintă, nu mai este o măsură bună”). Avem contragreutățile:** testarea mutațiilor** (măsoară dacă testul prinde eroarea, nu doar dacă execută linia),**`check-test-masking`** (blochează afirmațiile de slăbire pentru a trece),** pardoseli de acoperire pe modul** (forțează testarea codului cu risc ridicat, nu doar a părților ușoare) și**`check-pr-evidence`** (Regula dură #18).
+4. **Porți anti-halucinații / consistență.** O categorie rară și valoroasă: `check-known-symbols`, `check-fetch-targets`, `check-openapi-routes`, `check-docs-symbols` se asigură că documentele, specificațiile și trimiterile de șir indică simboluri vii. Prinde "putrezeste" pe care lint/test nu.
+5. **Consiliere → care blochează ciclul de viață.** Noile porți intră ca consiliere (nu blocați fuziunile în timpul maturizării), apoi devin blocante la sfârșitul ciclului. Reduce frecarea fara a pierde plafonul.
+6. **Omitere grațioasă când lipsește infra.** Scanerele (`--ratchet`) ies din `exit 0` dacă binary/network eșuează — lipsa infracțiunii nu blochează niciodată un PR legitim . Inginerie matură.
+7. **Cultura codificată.** Reguli rigide + `trust-but-verify` + stale-allowlist + probe-gate transformă disciplina în verificare automată.
 
-### Puncte slabe reale (lacune efective)
+### Puncte slabe sincere (lacune reale)
 
-1. **🔴 Separarea porților rapide lasă în continuare o lacună structurală.** `quality.yml` (PR→`release/**`)
-   execută acum verificarea tipurilor, teste deterministe rapide și, în mod consultativ, un build de producție pentru PR-urile cu modificări de cod,
-   dar tot nu execută întreaga gamă de verificări pentru PR-urile de lansare din `ci.yml` (clichete pentru acoperire,
-   artefactul pachetului, integrare, E2E, SonarQube). Motivația (viteza) este validă, dar poarta
-   ar trebui să fie acolo unde are loc îmbinarea (shift-left). **Cea mai importantă remediere structurală în așteptare.**
-2. **🟠 Risc de proliferare/oboseală cauzat de porți.** ~46 de porți + 25 de joburi înseamnă FOARTE MULT. Sonar însuși avertizează:
-   prea multe condiții provoacă „oboseală cauzată de porți” și dezbateri despre priorități, cu riscul ca o poartă să fie
-   ignorată. DORA avertizează că porțile greoaie măresc timpul de livrare. Atenuăm acest lucru prin niveluri consultative și
-   clichete neabsolute, dar lipsește o **evaluare periodică a randamentului investiției pentru fiecare poartă** (unele microporți pentru
-   sincronizarea documentației pot fi consolidate).
-3. **🟠 Scorul mutațiilor nu este încă gestionat prin clichet.** Cel mai puternic antidot împotriva manipulării acoperirii este
-   **consultativ**. Este elementul în așteptare cu cea mai mare valoare (și este deja realizat în proporție de 90%).
-4. **🟡 Verificări consultative care ar trebui să blocheze (cu domeniul de aplicare potrivit).** `osv` (vulnCount) și `oasdiff` sunt
-   consultative, în ciuda liniilor de bază înghețate. Caracterul consultativ al osv are sens (un CVE nou într-o dependență veche ar bloca
-   un PR fără legătură) — dar există o cale de mijloc (blocarea doar pentru vulnerabilități CRITICAL și remediabile, așa cum am procedat cu
-   Trivy). Caracterul consultativ al oasdiff înseamnă că o modificare care încalcă contractul poate trece.
-5. **🟡 Securitatea la rulare este verificată doar noaptea.** schemathesis/garak/promptfoo/chaos/k6 rulează noaptea.
-   Este o decizie corectă (sunt lente și necesită un server activ), dar un PR poate introduce o regresie în protecția împotriva injectării,
-   care să fie detectată abia în noaptea următoare.
-6. **🟡 Protecția ramurii pentru `main` este DEZACTIVATĂ.** `BRANCH_LOCK_TOKEN` blochează ramurile de _lansare_, dar
-   `main` în sine este neprotejată. Scorecard/DSOMM penalizează acest lucru. Este necesară intervenția proprietarului.
-7. **🟡 Configurație implicită CodeQL; semgrep nu este codificat.** Configurația implicită funcționează (0 alerte), dar un
-   `codeql.yml` inclus în depozit oferă mai mult control; semgrep rulează prin intermediul unei platforme cloud externe, fără
-   ca versiunea configurației sale să fie gestionată în depozit.
+1. **🔴 Porțile rapide despicate lasă încă o gaură structurală.** `quality.yml` (PR→ `release/**`) rulează acum verificări de tip, teste deterministe rapide și o versiune de producție consultativă pentru codul PRs, dar încă nu rulează întreaga suprafață PR de la `ci.yml` (clichet de acoperire, artefact pachet, integrare, E2E, SonarQube). Motivația (viteza) este valabilă, dar poarta ar trebui să fie acolo unde are loc fuziunea (shift-stânga).** Cea mai mare reparație structurală în așteptare.**
+2. **🟠 Gate sprawl/fatigue risc.** ~ 46 porți + 25 locuri de muncă este A LOT. Sonarul însuși avertizează: prea multe condiții provoacă „oboseală de poartă” și dezbateri prioritare, cu riscul ca o poartă să fie ignorată. DORA avertizează că porțile grele costă termenul de livrare. Atenuăm cu niveluri de consiliere și clichete non-absolute, dar a** revizuire periodică ROI pe poartă** lipsește (unele micro-porți pentru doc-sync sunt consolidabile).
+3. **Scorul de mutație 🟠 nu este încă un clichet.** Cel mai puternic antidot împotriva jocurilor de acoperire este** consultativ** . Este articolul în așteptare cu cea mai mare valoare (și deja construit în proporție de 90%).
+4. **🟡 Avizele care ar trebui să le blocheze (cu domeniul potrivit).** `osv` (vulnCount) și `oasdiff` sunt consultative în ciuda liniilor de bază înghețate. osv-advisory are sens (un nou CVE pe un dep vechi ar bloca un PR care nu are legătură) —, dar există o cale de mijloc (blochează doar CRITICAL+ reparabil, așa cum am făcut cu Trivy). avizul oasdiff înseamnă că poate trece o schimbare de încălcare a contractului.
+5. **Securitatea 🟡 Runtime este doar pentru noapte.** schemathesis/garak/promptfoo/chaos/k6 alerga noaptea. Decizie corectă (lent, nevoie de un server live), dar un PR poate introduce o regresie injectare-garda care este prinsă abia în noaptea următoare.
+6. **🟡 Protecția ramurilor pe `main` este OFF.** `BRANCH_LOCK_TOKEN` blochează ramurile _release_, dar `main` în sine este neprotejat. Scorecard/DSOMM ding. Este necesară acțiunea proprietarului.
+7. **🟡 CodeQL default-setup; semgrep necodificat.** default-setup funcționează (0 alerte), dar un `codeql.yml` comis oferă mai mult control; semgrep rulează printr-o platformă cloud externă, neversiune în repo.
 
 ---
 

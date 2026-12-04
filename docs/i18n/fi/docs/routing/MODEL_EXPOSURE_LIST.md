@@ -48,3 +48,16 @@ Kuten yllä olevat luettelot, se muuttaa vain mainoksia:
 - eksplisiittinen `provider/model` -tunnus lähettää edelleen, ja `GET /v1/models/{id}` ratkaisee sen edelleen;
 - kojelaudan luetteloa (`GET /api/models/catalog`, mallivalitsijoiden käyttämä) ei kavenneta;
 - sitä ei peilata `auto/*` ehdokaspooleihin, joten `auto/*` -yhdistelmät säilyttävät täyden altaan.
+
+## Kevyt luettelo (`leanCatalog`)
+
+Kolmas opt-in boolean, oletuksena `false` asiakkaille, jotka tukehtuvat pitkälle `/v1/models` listalle, joka on täynnä synteettisiä muunnelmia (#9418, #13562). Yksi kytkin koskee vain julkista listausta:
+
+- `hideAutoCombos` — sisäänrakennettuja `auto/*` -komboja ei mainosteta;
+- `hideNoThinkVariants` — `no-think/*` peilejä ei mainosteta;
+- ei ponnistelu-liitemuunnelmia (`-low` / `-medium` / `-high`), sama vaikutus kuin `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- kanoniset etuliitteet vain — kukin malli luetellaan kerran sen todellisen toimittajatunnuksen alla kahden sijaan (alias + canonical). Eksplisiittinen `?prefix=alias|canonical|dual` -kysely voittaa silti.
+
+Omat kombosi pysyvät luettelossa. Ota se käyttöön** Asetukset → Reititys → Mallit API listaus** , tai `PATCH /api/settings {"leanCatalog": true}` llä.
+
+Kuten muut tämän sivun luettelot, se muuttaa vain mainoksia: jokainen piilotettu tunnus reititetään edelleen, kun se lähetetään eksplisiittisesti, eikä kojelaudan luetteloa (`GET /api/models/catalog`) kavenneta.

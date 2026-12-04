@@ -48,3 +48,16 @@ Podobnie jak powyższe listy, zmienia tylko reklamę:
 - jawny identyfikator `provider/model` nadal jest wysyłany, a `GET /v1/models/{id}` nadal go rozwiązuje;
 - katalog deski rozdzielczej (`GET /api/models/catalog`, używany przez osoby poszukujące modeli) nie jest zawężony;
 - nie jest ona odzwierciedlana w pulach kandydatów `auto/*`, więc kombinacje `auto/*` zachowują pełną pulę.
+
+## Katalog Lean (`leanCatalog`)
+
+Trzecia wartość logiczna opt-in, domyślnie `false`, dla klientów, którzy dławią się długą listą `/v1/models` pełną syntetycznych wariantów (#9418, #13562). Obowiązuje jedna zmiana, tylko w przypadku notowań publicznych:
+
+- `hideAutoCombos` — wbudowane kombinacje `auto/*` nie są reklamowane;
+- `hideNoThinkVariants` — lustra `no-think/*` nie są reklamowane;
+- brak wariantów przyrostka wysiłku (`-low` / `-medium` / `-high`), taki sam efekt jak `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- tylko przedrostki kanoniczne — każdy model jest wymieniony raz pod swoim prawdziwym identyfikatorem dostawcy zamiast dwa razy (alias + canonical). Wyraźne zapytanie `?prefix=alias|canonical|dual` nadal wygrywa.
+
+Twoje własne kombinacje pozostają na liście. Włącz to** Ustawienia → Routing → Modele API Lista** lub z `PATCH /api/settings {"leanCatalog": true}`.
+
+Podobnie jak inne listy na tej stronie, zmienia tylko reklamę: każdy ukryty identyfikator nadal jest trasowany, gdy zostanie wysłany jawnie, a katalog panelu kontrolnego (`GET /api/models/catalog`) nie jest zawężony.

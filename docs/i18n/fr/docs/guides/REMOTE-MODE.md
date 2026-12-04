@@ -204,51 +204,36 @@ il n’est donc pas nécessaire de créer un second tunnel pour un port propre a
 
 ---
 
-## Connexion de Codex / Grok sur une installation distante (fournisseurs à boucle locale fixe)
+## Connexion de Codex / Grok sur une installation à distance (fournisseurs de bouclage fixe)
 
-Codex, xAI (`xai-oauth`) et Grok CLI (`grok-cli`) enregistrent un
-`redirect_uri` de boucle locale **fixe** auprès de leur application OAuth en amont. OmniRoute ne peut pas le modifier — le
-fournisseur renvoie toujours le navigateur vers la même adresse codée en dur :
+Codex, xAI (`xai-oauth`) et Grok CLI (`grok-cli`) enregistrent un** fixé** bouclage `redirect_uri` avec leur application OAuth en amont. OmniRoute ne peut pas le changer — le fournisseur renvoie toujours le navigateur à la même adresse codée en dur :
 
-| Fournisseur | Callback fixe vers lequel le fournisseur redirige |
-| ----------- | ------------------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`             |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`                 |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`                 |
+| Fournisseur | Correction du rappel vers lequel le fournisseur redirige |
+| ----------- | -------------------------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback`                    |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`                        |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`                        |
 
-Ici, `localhost` désigne **la machine exécutant le navigateur**, tandis que le serveur
-de callback PKCE d’OmniRoute écoute sur la boucle locale du **serveur**. Si vous ouvrez le tableau de bord à une adresse du réseau local
-comme `http://192.168.0.15:20128`, les deux ne se rencontrent jamais : le code
-d’autorisation est envoyé au `localhost:1455` de votre propre ordinateur portable, où rien n’écoute,
-et le fournisseur fait échouer la connexion sans afficher d’erreur.
+`localhost` ça veut dire** la machine exécutant le navigateur** , tandis que le serveur de rappel PKCE de OmniRoute écoute sur le** du serveur** bouclage. Ouvrez le tableau de bord à une adresse LAN comme `http://192.168.0.15:20128` et les deux ne se rencontrent jamais : le code d'autorisation est transmis au `localhost:1455` de votre propre ordinateur portable, où rien n'écoute, et le fournisseur échoue à la connexion sans faire apparaître d'erreur.
 
-Le tableau de bord détecte cette situation avant d’ouvrir la fenêtre contextuelle et affiche la commande de tunnel
-au lieu de laisser la connexion échouer silencieusement (#8046).
+Le tableau de bord le détecte avant d'ouvrir la fenêtre contextuelle et affiche la commande tunnel au lieu de laisser la connexion échouer silencieusement (#8046).
 
-### Correctif — transférer **les deux** ports
+### Réparer — en avant** les deux** ports
 
 ```bash
-# Sur la machine exécutant le NAVIGATEUR :
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# puis accédez à http://localhost:20128 et connectez Codex depuis cette adresse
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Deux transferts sont nécessaires, et n’en effectuer qu’un seul échoue également :
+Deux transferts sont nécessaires, et le transfert d'un seul échoue toujours :
 
-- **`20128`** (le port du tableau de bord) fait de l’origine un véritable localhost, ce qui
-  permet à OmniRoute de démarrer le serveur de callback PKCE — une origine du réseau local
-  n’atteint jamais cette branche.
-- **`1455`** (le port de callback fixe du fournisseur) est l’adresse vers laquelle le navigateur est renvoyé ;
-  il doit être transféré par le tunnel vers la boucle locale du serveur.
+- **`20128`** (le port du tableau de bord) rend l'origine true-localhost, ce qui fait que OmniRoute démarre le serveur de rappel PKCE du tout — une origine LAN n'atteint jamais cette branche.
+- **`1455`** (le port de rappel fixe du fournisseur) est l'endroit vers lequel le navigateur est renvoyé ; il doit passer par le bouclage du serveur.
 
-Remplacez `1455` par `56121`/`56122` lors de la connexion à xAI ou Grok CLI, et `20128` par
-le port réel de votre tableau de bord. Gardez le tunnel ouvert jusqu’à ce que la connexion apparaisse comme
-active.
+Remplacez `1455` par `56121`/`56122` lors de la connexion xAI ou Grok CLI, et `20128` par le port actuel de votre tableau de bord. Gardez le tunnel ouvert jusqu'à ce que la connexion s'affiche comme active.
 
-> **Pas d’accès SSH ?** Codex et Grok CLI acceptent également un jeton collé — l’onglet **Coller la clé API
-> ** / **Importer auth.json** de la boîte de dialogue de connexion. Cette méthode n’utilise aucun callback de boucle locale
-> et fonctionne donc depuis n’importe quelle origine. Codex accepte en outre un simple jeton d’accès
-> ou un blob de session `~/.codex/auth.json`.
+> **Pas d'accès SSH ?** Codex et Grok CLI acceptent également un jeton collé — le** Coller la clé API** /** Importer auth.json** dans la boîte de dialogue de connexion. Ce chemin n'a pas de rappel de bouclage, il fonctionne donc depuis n'importe quelle origine. Codex accepte en outre un jeton d'accès nu ou un blob de session `~/.codex/auth.json`. Un jeton d'accès personnel Codex opaque (`at-...`) va dans le** Jeton d'accès** languette. Le compte est vérifié avant que le jeton ne soit enregistré. Le jeton a une durée de vie limitée et doit faire l'objet d'une rotation, même si l'émetteur ne propose aucune expiration. La suppression de la connexion locale ne révoque pas le jeton en amont. Révoquez-le sur https://chatgpt.com/admin/access-tokens. Il s'agit d'une compatibilité avec un identifiant officiel pour un déploiement privé de confiance, et non d'une approbation. La page dédiée au jeton d'accès décrit actuellement les espaces de travail Business et Enterprise ; les documents génériques d'authentification Codex décrivent toujours Enterprise.
 
 ---
 

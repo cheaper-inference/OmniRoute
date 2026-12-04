@@ -49,7 +49,7 @@
 
 ---
 
-## تکمیلهای گفتوگو
+## تکمیل چت
 
 ```bash
 POST /v1/chat/completions
@@ -65,35 +65,36 @@ Content-Type: application/json
 }
 ```
 
+وقتی وضوح مدل یک مدل ناشناخته را گزارش میکند، OmniRoute قبل از تماس با ارائهدهنده بالادست، HTTP `404` را با `error.code` تنظیم شده بر روی `model_not_found` برمیگرداند. این همچنین در مورد `/v1/messages` و `/v1/responses` صدق می کند.
+
 ### هدرهای سفارشی
 
-| Header                   | Direction | Description                                                                                                                                                                                                    |
-| ------------------------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-No-Cache`   | درخواست   | برای دور زدن کش روی `true` تنظیم کنید                                                                                                                                                                          |
-| `x-omniroute-no-memory`  | درخواست   | برای رد کردن تزریق حافظه + مهارتها برای این درخواست روی `true` تنظیم کنید (مشابه no-cache؛ از سربار توکن/هزینه در هر فراخوانی جلوگیری میکند)                                                                   |
-| `X-OmniRoute-Progress`   | درخواست   | برای رویدادهای پیشرفت روی `true` تنظیم کنید                                                                                                                                                                    |
-| `X-Session-Id`           | درخواست   | کلید نشست چسبنده برای وابستگی خارجی نشست                                                                                                                                                                       |
-| `x_session_id`           | درخواست   | گونهٔ دارای زیرخط نیز پذیرفته میشود (HTTP مستقیم)                                                                                                                                                              |
-| `X-OmniRoute-Session-Id` | درخواست   | برچسب نشست/مکالمهٔ ارائهشده توسط فراخواننده (همچنین به حافظه ارسال میشود). در صورت وجود، بدون تغییر در `call_logs.session_tag` برای تخصیص هزینهٔ هر نشست ذخیره میشود (#8249) — در صورت نبود، هرگز ایجاد نمیشود |
-| `Idempotency-Key`        | درخواست   | کلید حذف موارد تکراری (پنجرهٔ ۵ ثانیهای)                                                                                                                                                                       |
-| `X-Request-Id`           | درخواست   | کلید جایگزین حذف موارد تکراری                                                                                                                                                                                  |
-| `x-omniroute-connection` | درخواست   | یک درخواست تکمدلی را بر اساس شناسهٔ آن، به یک اتصال ارائهدهندهٔ واحد (حساب) متصل میکند — به [اتصال حساب برای هر درخواست](#account-pinning-per-request) مراجعه کنید                                             |
-| `X-OmniRoute-Cache`      | پاسخ      | `HIT` یا `MISS` (غیرجریانی)                                                                                                                                                                                    |
-| `X-OmniRoute-Idempotent` | پاسخ      | اگر موارد تکراری حذف شده باشند، `true`                                                                                                                                                                         |
-| `X-OmniRoute-Progress`   | پاسخ      | اگر رهگیری پیشرفت فعال باشد، `enabled`                                                                                                                                                                         |
-| `X-OmniRoute-Session-Id` | پاسخ      | شناسهٔ نشست مؤثر استفادهشده توسط OmniRoute                                                                                                                                                                     |
-| `X-OmniRoute-Request-Id` | پاسخ      | شناسهٔ همبستگی درخواست (در صورت معلوم بودن)                                                                                                                                                                    |
-| `X-OmniRoute-Version`    | پاسخ      | نسخهٔ ساخت OmniRoute (همیشه وجود دارد)                                                                                                                                                                         |
-| `X-OmniRoute-Cost-Saved` | پاسخ      | مقدار USD که کش در یک `HIT` صرفهجویی کرده است (فقط برای اصابتهای کش)                                                                                                                                           |
-| `X-OmniRoute-Decision`   | پاسخ      | ردگیری مسیریابی: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` راهبرد ترکیبی است، یا برای درخواست غیرترکیبی `single` است) — همیشه در پاسخهای تکمیل وجود دارد                                   |
+| سربرگ                    | جهت          | توضیحات                                                                                                                                                                                                                                                                                                                                  |
+| ------------------------ | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-No-Cache`   | درخواست کنید | برای دور زدن حافظه پنهان روی `true` تنظیم کنید                                                                                                                                                                                                                                                                                           |
+| `x-omniroute-no-memory`  | درخواست کنید | روی `true` تنظیم کنید تا از تزریق مهارت های + حافظه برای این درخواست صرفنظر کنید (آینه بدون حافظه پنهان، اجتناب از سربار token/cost هر تماس)                                                                                                                                                                                             |
+| `x-omniroute-no-log`     | درخواست کنید | روی `true` تنظیم کنید تا بارهای request/response را از گزارش تماس برای این درخواست استنتاج حذف کنید (همه مسیرهای چت-خانواده: تکمیلهای چت، پاسخها، پیامها، تکمیلها، Gemini). مهر زمانی، مدل، وضعیت، مدت زمان و تعداد نشانه ها هنوز ثبت می شود. برای انصراف از محتوای کامل، با `x-omniroute-no-memory` و `x-omniroute-no-cache` ترکیب کنید |
+| `X-OmniRoute-Progress`   | درخواست کنید | برای رویدادهای پیشرفت روی `true` تنظیم کنید                                                                                                                                                                                                                                                                                              |
+| `X-Session-Id`           | درخواست کنید | کلید جلسه چسبنده برای میل به جلسه خارجی                                                                                                                                                                                                                                                                                                  |
+| `x_session_id`           | درخواست کنید | نوع زیر خط نیز پذیرفته شد ( HTTPمستقیم)                                                                                                                                                                                                                                                                                                  |
+| `X-OmniRoute-Session-Id` | درخواست کنید | تگ session/conversation ارائه شده توسط تماس گیرنده (همچنین حافظه را تغذیه می کند). در صورت وجود، کلمه به `call_logs.session_tag` برای انتساب هزینه هر جلسه (#8249) ادامه یافت — هرگز در صورت عدم وجود ترکیب نشد                                                                                                                          |
+| `Idempotency-Key`        | درخواست کنید | کلید Dedup (پنجره 5s)                                                                                                                                                                                                                                                                                                                    |
+| `X-Request-Id`           | درخواست کنید | کلید حذف جایگزین                                                                                                                                                                                                                                                                                                                         |
+| `x-omniroute-connection` | درخواست کنید | پین کردن درخواست تک مدلی به یک اتصال ارائه دهنده (حساب) توسط شناسه — آن به [پین کردن حساب در هر درخواست](#account-pinning-per-request) مراجعه کنید                                                                                                                                                                                       |
+| `X-OmniRoute-Cache`      | پاسخ         | `HIT` یا `MISS` (غیر استریم)                                                                                                                                                                                                                                                                                                             |
+| `X-OmniRoute-Idempotent` | پاسخ         | `true` اگر کپی شده باشد                                                                                                                                                                                                                                                                                                                  |
+| `X-OmniRoute-Progress`   | پاسخ         | `enabled` اگر ردیابی پیشرفت فعال است                                                                                                                                                                                                                                                                                                     |
+| `X-OmniRoute-Session-Id` | پاسخ         | جلسه موثر ID استفاده شده توسط OmniRoute                                                                                                                                                                                                                                                                                                  |
+| `X-OmniRoute-Request-Id` | پاسخ         | درخواست شناسه همبستگی (در صورت شناخته شدن)                                                                                                                                                                                                                                                                                               |
+| `X-OmniRoute-Version`    | پاسخ         | نسخه ساخت OmniRoute (همیشه موجود)                                                                                                                                                                                                                                                                                                        |
+| `X-OmniRoute-Cost-Saved` | پاسخ         | USD از حافظه پنهان در HIT اجتناب شده است (فقط بازدید از حافظه پنهان)                                                                                                                                                                                                                                                                     |
+| `X-OmniRoute-Decision`   | پاسخ         | ردیابی مسیریابی: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` استراتژی ترکیبی یا `single` برای درخواست غیر ترکیبی است) — همیشه در پاسخهای تکمیل وجود دارد                                                                                                                                                               |
 
-> نکتهٔ Nginx: اگر به هدرهای دارای زیرخط (برای مثال `x_session_id`) متکی هستید، `underscores_in_headers on;` را فعال کنید.
+> نکته Nginx: اگر به هدرهای زیرخط (مثلا `x_session_id`) تکیه می کنید، `underscores_in_headers on;` را فعال کنید.
 
-#### اتصال حساب برای هر درخواست
+#### پین کردن حساب در هر درخواست
 
-وقتی یک ارائهدهنده چندین اتصال (حساب یا کلید) دارد، OmniRoute معمولاً یکی از آنها را
-با استفاده از راهبرد انتخاب حساب خود برمیگزیند. در عوض، یک درخواست میتواند با هدر
-`x-omniroute-connection` به یک اتصال مشخص متصل شود:
+هنگامی که یک ارائه دهنده چندین اتصال (حساب یا کلید) دارد، OmniRoute معمولاً یکی را از طریق استراتژی انتخاب حساب خود انتخاب می کند. در عوض یک درخواست می تواند یک اتصال خاص را با هدر `x-omniroute-connection` پین کند:
 
 ```bash
 curl http://localhost:20128/v1/chat/completions \
@@ -103,16 +104,13 @@ curl http://localhost:20128/v1/chat/completions \
   -d '{"model": "codex/gpt-5.5", "messages": [{"role": "user", "content": "hi"}]}'
 ```
 
-- **محل یافتن id.** صفحهٔ provider را در داشبورد باز کنید
-  (**Dashboard → Providers → <provider>**) و روی چیپ id یعنی `xxxxxxxx…` در یک ردیف اتصال کلیک کنید — این کار id کامل اتصال را کپی میکند.
-- **کدام درخواستها به آن احترام میگذارند.** درخواستهای تکمدلی (`provider/model`) در
-  `/v1/chat/completions`، `/v1/messages` و `/v1/responses`. ترکیبها header را نادیده میگیرند: برای هر مرحلهٔ ترکیب، حسابی را از طریق اتصال اختصاصی همان مرحله مشخص کنید.
-- **این pin سختگیرانه است، نه یک ترجیح.** اتصال pinشده بهصورت انحصاری استفاده میشود. خطایی که درون درخواست رخ دهد cooldown حساب را ثبت میکند، اما به حساب همنوع دیگری از همان provider چرخش نمیکند.
-- **Cooldown و quota، pin را آزاد میکنند.** تا زمانی که اتصال pinشده در حالت cooldown است، quota آن تمام شده یا بهدلیل سیاست quota مسدود شده است، درخواستهای بعدی به سایر اتصالهای provider بازمیگردند؛ دقیقاً مانند ترافیک بدون pin.
-- **idهای ناشناخته یا غیرفعال باعث خطا میشوند.** idای که در pool فعال provider وجود نداشته باشد (حذفشده، غیرفعالشده یا متعلق به provider دیگری باشد) هیچ حساب واجدی باقی نمیگذارد؛ بنابراین درخواست شکست میخورد و بدون اطلاعرسانی به مسیر دیگری هدایت نمیشود.
+- **شناسه را از کجا پیدا کنیم** صفحه ارائه دهنده را در داشبورد باز کنید (** ارائه دهندگان داشبورد → → <provider>** ) و روی تراشه `xxxxxxxx…` id در ردیف اتصال کلیک کنید — شناسه کامل اتصال کپی می شود.
+- **چه درخواست هایی به آن احترام می گذارد.** درخواست های تک مدل (`provider/model`) در `/v1/chat/completions`، `/v1/messages` و `/v1/responses`. ترکیبها هدر را نادیده میگیرند: به جای آن یک حساب در هر مرحله ترکیبی از طریق اتصال خود مرحله پین کنید.
+- **پین سخت است، نه یک اولویت.** اتصال پین شده به طور انحصاری استفاده می شود. خرابی در درخواست، سرد شدن حساب را ثبت میکند اما این کار را انجام میدهد** نه** چرخش به یک حساب خواهر و برادر از همان ارائه دهنده.
+- **Cooldown و quota پین را آزاد کنید.** در حالی که اتصال پین شده در حال خنک شدن است، سهمیه تمام شده یا توسط یک خط مشی سهمیه مسدود شده است، درخواستهای بعدی دقیقاً مانند ترافیک بدون پین به سایر اتصالات ارائهدهنده بازمیگردند.
+- **شناسههای ناشناخته یا غیرفعال نمیشوند.** شناسهای که در مجموعه فعال ارائهدهنده نیست (حذف شده، غیرفعال شده یا متعلق به ارائهدهنده دیگری است) هیچ حساب واجد شرایطی باقی نمیگذارد، بنابراین درخواست به جای مسیریابی بیصدا در جای دیگر با شکست مواجه میشود.
 
-Claude Code headerهای سفارشی را از طریق `ANTHROPIC_CUSTOM_HEADERS` ارسال میکند. آن را در بلوک
-`env` فایل `~/.claude/settings.json` قرار دهید، یا برای pin کردن حسابی متفاوت برای هر پروژه، در `.claude/settings.json` سطح پروژه قرار دهید:
+کد Claude هدرهای سفارشی را از طریق `ANTHROPIC_CUSTOM_HEADERS` ارسال می کند. آن را در بلوک `env` `~/.claude/settings.json` یا در یک `.claude/settings.json` در سطح پروژه قرار دهید تا یک حساب متفاوت در هر پروژه پین کنید:
 
 ```jsonc
 {
@@ -124,12 +122,11 @@ Claude Code headerهای سفارشی را از طریق `ANTHROPIC_CUSTOM_HEADE
 }
 ```
 
-منبع: `src/sse/handlers/chat.ts` (خواندن header)، `src/sse/services/auth.ts` و
-`src/sse/services/sessionAffinityPin.ts` (آزادسازی pin و بررسی وجود نداشتن در pool).
+منبع: `src/sse/handlers/chat.ts` (خواندن سرصفحه)، `src/sse/services/auth.ts` و `src/sse/services/sessionAffinityPin.ts` (انتشار پین و بررسی گمشده از استخر).
 
-> **Headerهای تلهمتری هزینه:** پاسخهای موفقِ غیرجریانی همچنین مجموعهٔ هزینه-تلهمتری `X-OmniRoute-*` را شامل میشوند — `X-OmniRoute-Response-Cost` (برحسب USD، با ۱۰ رقم اعشار ثابت؛ برای موارد رایگان/بدون قیمتگذاری `0.0000000000`)، `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`، `X-OmniRoute-Model`، `X-OmniRoute-Provider`، `X-OmniRoute-Latency-Ms`، `X-OmniRoute-Cache-Hit` و `X-OmniRoute-Fallback-Attempts` (فقط وقتی بزرگتر از ۰ باشد)، بهعلاوهٔ `X-OmniRoute-Request-Id` و `X-OmniRoute-Version`. این موارد توسط تکمیلهای chat، `/v1/responses`، `/v1/messages`، **و endpointهای رسانهای** ارسال میشوند — `/v1/embeddings`، `/v1/images/generations`، `/v1/audio/speech`، `/v1/audio/transcriptions`، `/v1/rerank`، `/v1/videos/generations`، `/v1/music/generations` و `/v1/moderations` (همیشه با هزینهٔ `0`). هزینهٔ رسانه بر اساس modality (بهازای هر تصویر، هر ثانیه، هر نویسه و هر واحد جستوجو) محاسبه میشود، در صورتی که قیمتگذاری در دسترس باشد؛ در غیر این صورت `0` خواهد بود (fail-open).
+> **هدرهای تله متری هزینه:** پاسخهای موفقیتآمیز غیر جریانی همچنین مجموعه هزینه-دورسنجی `X-OmniRoute-*` — `X-OmniRoute-Response-Cost` (USD، ثابت 10 اعشاری؛ `0.0000000000` برای free/unpriced)، `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`، `X-OmniRoute-Model`، `X-OmniRoute-Provider`، `X-OmniRoute-Latency-Ms`، `X-OmniRoute-Cache-Hit` و `X-OmniRoute-Fallback-Attempts` (فقط زمانی که > 0)، به علاوه `X-OmniRoute-Request-Id` و `X-OmniRoute-Version`. اینها توسط تکمیلهای چت، `/v1/responses`، `/v1/messages`، منتشر میشوند.** و نقطه پایانی رسانه ها** — `/v1/embeddings`، `/v1/images/generations`، `/v1/audio/speech`، `/v1/audio/transcriptions`، `/v1/rerank`، `/v1/videos/generations`، `/v1/music/generations`، و `/v1/moderations` (همیشه هزینه `0` است). وقتی قیمتگذاری در دسترس باشد، هزینه رسانه به ازای هر روش (در هر تصویر، در ثانیه، هر کاراکتر، به ازای هر واحد جستجو) محاسبه میشود، در غیر این صورت `0` (باز کردن شکست)
 
-> **معنای هزینه در cache-hit:** در یک HIT کش معنایی (`X-OmniRoute-Cache-Hit: true`) هیچ فراخوانی upstreamای انجام نمیشود؛ بنابراین `X-OmniRoute-Response-Cost` برابر با `0.0000000000` است (هزینهٔ **افزایشی** ارائهٔ hit). هزینهٔ اصلی/هزینهای که در صورت انجام درخواست ایجاد میشد، جداگانه در `X-OmniRoute-Cost-Saved` گزارش میشود. مصرفکنندگان صورتحساب باید `X-OmniRoute-Response-Cost` را جمع بزنند (hitها هزینهای ندارند)؛ تحلیلهای cache میتوانند `X-OmniRoute-Cost-Saved` را تجمیع کنند.
+> **معناشناسی هزینه ضربه به حافظه پنهان:** در حافظه پنهان معنایی HIT (`X-OmniRoute-Cache-Hit: true`) هیچ فراخوانی بالادستی انجام نمی شود، بنابراین `X-OmniRoute-Response-Cost` `0.0000000000` است (** افزایشی** هزینه سرویس ضربه). هزینه original/would-have-been به صورت جداگانه در `X-OmniRoute-Cost-Saved` گزارش می شود. مصرف کنندگان صورتحساب باید `X-OmniRoute-Response-Cost` را جمع کنند (هزینه بازدیدها هیچ هزینه ای ندارد). تجزیه و تحلیل کش می تواند `X-OmniRoute-Cost-Saved` را جمع کند.
 
 ## اجارههای انحصاری نشست مدیریتشده
 
@@ -357,15 +354,19 @@ Content-Type: application/json
 
 `n` تصاویر `n` را در `data[]` برمیگرداند. ارائهدهندگانی که API بالادست آنها یک تصویر در هر تماس برمیگرداند (آزمایشگاههای جنگل سیاه، پایداری AI، لئوناردو، ایدهگرام، هایپر، هایپربولیک، Magnific/Freepik، NVIDIA NIM، Cloudflare کارگران AI) `n` تماسهای بالادستی جداگانه، حداکثر 4 مورد در پرواز دریافت میکنند. یک `seed` ثابت با شاخص فراخوانی (`seed`، `seed + 1`، …) جبران میشود، بنابراین تصاویر متفاوت هستند اما قابل تکرار میمانند. `n` روی 10 محدود شده است. اگر هر تماسی ناموفق باشد، درخواست به طور کلی ناموفق است. فهرست فرمتهای فنآوت `SINGLE_IMAGE_FANOUT_FORMATS` در `open-sse/handlers/imageGeneration/fanOut.ts` است.
 
+مدلهای تصویر Codex GPT (`codex/gpt-image-*`) فقط PNG را برمیگردانند: بالادست `200` با بایت PNG پاسخ میدهد حتی زمانی که `jpeg` یا `webp` درخواست شود. درخواست با هر `output_format` دیگر (`webp`، `jpeg`، ...) با HTTP 400 به جای نادیده گرفتن بیصدا رد میشود. حذف یا ارسال `png`. `output_compression` ارسال نمی شود.
+
 ZenMux از اتصال کلید API موجود مجددا استفاده می کند و پیشوندهای `zenmux/` یا `zm/` را می پذیرد:
 
 - `zenmux/openai/gpt-image-2` از ZenMux's OpenAI Images API استفاده می کند. گزینه ها عبارتند از `size`, `quality`, `n`, `output_format`, `output_compression`, `background`, `response_format`.
 - ناشران دیگر، مانند `zm/meta/muse-image-1.0`، از نقطه پایانی ZenMux's Vertex AI `:predict` استفاده می کنند. `n` به `sampleCount` `aspect_ratio` به `aspectRatio` و `image_size` (`1K` و `2K` و `4K`) به `sampleImageSize` نقشه می دهد. یک پیکسل `size` فقط یک نسبت تصویر را ارائه می دهد، نه ابعاد پیکسل تضمین شده را. نسبتها، وضوحها و تعداد پشتیبانیشده براساس مدل متفاوت است.
 - `zm/inclusionai/ming-image-0.1-design` ابعاد خود را انتخاب می کند. حذف `size` و `aspect_ratio` و `image_size`; مقادیر صریح HTTP 400 را برمی گرداند. PNG، JPEG و WebP را می توان با `output_format` درخواست کرد.
 
-این ادغام از تولید متن به تصویر پشتیبانی می کند، نه ویرایش تصویر مرجع. خروجی راس به `data[].b64_json` نرمال شده است. `response_format: "url"` یک HTTPS URL بالادستی یا URL داده base64 را زمانی که فقط بایت های تصویر در دسترس باشد برمی گرداند. خروجی های Empty/filtered یک خطا را به جای موفقیت خالی برمی گرداند. دسترسی مدل به حساب ZenMux بستگی دارد. [ZenMux's Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) و [OpenAI Images API](https://docs.zenmux.ai/api/openai/generate-an-image) ببینید.
+این ادغام از تولید متن به تصویر پشتیبانی می کند، نه ویرایش تصویر مرجع. خروجی راس به `data[].b64_json` نرمال شده است. `response_format: "url"` یک HTTPS URL بالادست یا URL داده base64 را زمانی که فقط بایت های تصویر در دسترس باشد برمی گرداند. خروجی های Empty/filtered به جای موفقیت خالی، یک خطا برمی گرداند. دسترسی مدل به حساب ZenMux بستگی دارد. [ZenMux's Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) و [OpenAI Images API](https://docs.zenmux.ai/api/openai/generate-an-image) ببینید.
 
-یک اتصال ورود به سیستم Microsoft 365 Copilot `copilot-m365-web/m365-copilot-image` از طریق ابزار تصویر داخلی Copilot ارائه میکند: یک چرخش Copilot در هر تصویر (`n` 1-4)، `size` فقط جهتگیری را هدایت میکند، و تصاویری که به صورت درون خطی برگردانده میشوند (`b64_json` یا یک داده URL برای `response_format: "url"`). [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation) را ببینید.
+یک اتصال ورود به سیستم Microsoft 365 Copilot `copilot-m365-web/m365-copilot-image` از طریق ابزار تصویر داخلی Copilot ارائه میکند: یک چرخش Copilot در هر تصویر (`n` 1-4)، `size` فقط جهتگیری را هدایت میکند، و تصاویری که به صورت درون خطی برگردانده میشوند (`b64_json` یا یک داده URL برای `response_format: "url"`). به [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation) مراجعه کنید.
+
+یک اتصال Qoder PAT `qoder/imagegen` (`if/imagegen`) را از طریق یک عامل ابری Qoder ، با حداکثر 3 تصویر مرجع هر کدام 5 MiB ارائه میکند. دستور تماس گیرنده به عنوان دستورالعمل به آن نماینده ارسال می شود و عامل با Qoder PAT اپراتور اجرا می شود. بنابراین، هرکسی که کلید API بتواند به این مدل برسد، میتواند عاملی را در حساب Qoder اپراتور هدایت کند (تزریق سریع). آن را فقط در معرض کلیدهای مورد اعتماد قرار دهید: کلیدهای دیگر را با `allowedConnections` محدود کنید تا نتوانند به اتصال Qoder برسند.
 
 ```bash
 # List all image models
@@ -374,7 +375,7 @@ GET /v1/images/generations
 
 ---
 
-## OCR سند
+## سند OCR
 
 ```bash
 POST /v1/ocr
@@ -390,17 +391,15 @@ Content-Type: application/json
 }
 ```
 
-`model` ارائهدهنده OCR را از طریق پیشوند `provider/model` انتخاب میکند؛ یک شناسه مدل بدون پیشوند (برای مثال
-`mistral-ocr-latest`) به ارائهدهنده ثبتشده آن resolve میشود و اگر `model` حذف شود، مقدار پیشفرض
-Mistral (`mistral-ocr-latest`) خواهد بود. ارائهدهندگان ثبتشده (`open-sse/config/ocrRegistry.ts`):
+`model` ارائه دهنده OCR را از طریق پیشوند `provider/model` انتخاب می کند. یک شناسه مدل خالی (مثلا `mistral-ocr-latest`) به ارائهدهنده ثبتشده خود حل میشود، و `model` حذفشده روی Mistral (`mistral-ocr-latest`) پیشفرض میشود. ارائه دهندگان ثبت شده (`open-sse/config/ocrRegistry.ts`):
 
-| شناسه ارائهدهنده              | شناسه مدل            | مقدار `model`                                                      | توضیحات                                                                                                              |
-| ----------------------------- | -------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `mistral`                     | `mistral-ocr-latest` | `mistral/mistral-ocr-latest` (یا `mistral-ocr-latest` بدون پیشوند) | همزمان — پاسخ مستقیماً از همان فراخوانی بالادستی برگردانده میشود.                                                    |
-| `azure-document-intelligence` | `prebuilt-read`      | `azure-document-intelligence/prebuilt-read`                        | بالادستی ناهمزمان (`analyze` + poll) — در ادامه ببینید.                                                              |
-| `vertex-deepseek-ocr`         | `deepseek-ocr-maas`  | `vertex-deepseek-ocr/deepseek-ocr-maas`                            | همزمان، از طریق نقطه پایانی شریک `openapi/chat/completions` در Vertex AI — برای احراز هویت/URL به ادامه مراجعه کنید. |
+| شناسه ارائه دهنده             | شناسه مدل                  | ارزش `model`                                                 | یادداشت ها                                                                                                                                                                                                         |
+| ----------------------------- | -------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `mistral`                     | `mistral-ocr-latest`       | `mistral/mistral-ocr-latest` (یا `mistral-ocr-latest` برهنه) | — همزمان پاسخ مستقیماً از تماس بالادستی برگردانده می شود.                                                                                                                                                          |
+| `azure-document-intelligence` | `prebuilt-read`            | `azure-document-intelligence/prebuilt-read`                  | بالادست ناهمزمان (نظرسنجی `analyze` + ) — زیر را ببینید.                                                                                                                                                           |
+| `vertex-deepseek-ocr`         | خود مستقر (بدون مدل داخلی) | `vertex-deepseek-ocr/<your-deployed-model-id>`               | همزمان، از طریق نقطه پایانی Vertex AI Model Garden DeepSeek-OCR (شکل `openapi/chat/completions` ). Google `deepseek-ocr-maas` مدیریت شده را در 21-10-2026 (#20423) بازنشسته کرد، به طوری که id 400 را برمی گرداند. |
 
-هر سه ارائهدهنده بدنهای با شکل یکسان Mistral برمیگردانند:
+هر سه ارائه دهنده در یک بدنه میسترال شکل پاسخ می دهند:
 
 ```json
 {
@@ -410,18 +409,13 @@ Mistral (`mistral-ocr-latest`) خواهد بود. ارائهدهندگان ثب�
 }
 ```
 
-### جریان polling در Azure Document Intelligence
+### جریان نظرسنجی Azure Document Intelligence
 
-API `analyze` در Azure Document Intelligence ناهمزمان است: درخواست اولیه بهجای بدنه، یک هدر
-`Operation-Location` برمیگرداند و نتیجه باید با polling دریافت شود. handler
-(`open-sse/handlers/ocr.ts`) هر ثانیه و حداکثر تا 30 تلاش، آن URL را polling میکند؛ در صورت دریافت پاسخ polling غیر `ok` یا وضعیت `"failed"`، بلافاصله خطا میدهد (و polling را ادامه نمیدهد) و اگر پس از تمام شدن سهمیه تلاش، عملیات همچنان در حال اجرا باشد، `504` برمیگرداند. پاسخ نهایی Azure پیش از بازگردانده شدن به فراخواننده، به همان شکل `pages`/`markdown` مورد استفاده Mistral نرمالسازی میشود؛ بنابراین کد کلاینت نیازی به مدیریت ویژه ارائهدهنده ندارد.
+`analyze` API Azure Document Intelligence ناهمزمان است: درخواست اولیه به جای بدنه یک سرصفحه `Operation-Location` را برمیگرداند و نتیجه باید برای آن نظرسنجی شود. کنترل کننده (`open-sse/handlers/ocr.ts`) در هر ثانیه URL تا 30 تلاش رای گیری می کند، در پاسخ نظرسنجی غیر `ok` یا وضعیت `"failed"` سریع شکست می خورد (نظرسنجی را ادامه نمی دهد)، و اگر پس از اتمام بودجه تلاش، عملیات همچنان ادامه دارد، `504` را برمی گرداند. پاسخ نهایی Azure به همان شکل `pages`/`markdown` استفاده شده توسط Mistral قبل از بازگرداندن به تماسگیرنده عادی میشود، بنابراین کد مشتری نیازی به مورد خاص ارائهدهنده ندارد.
 
-### احراز هویت و تعیین نقطه پایانی Vertex AI DeepSeek OCR
+### Vertex AI DeepSeek OCR auth و وضوح نقطه پایانی
 
-`vertex-deepseek-ocr` از همان احراز هویت Vertex AI که OmniRoute پیشتر برای ترافیک chat/image پشتیبانی میکند استفاده مجدد میکند
-(`open-sse/executors/vertex.ts`): کلید API اتصال یا یک اعتبارنامه JSON مربوط به Service Account است (که از طریق جریان JWT-bearer با یک توکن دسترسی کوتاهمدت OAuth مبادله میشود) یا یک توکن دسترسی OAuth است که از قبل صادر شده و بدون تغییر استفاده میشود. URL نقطه پایانی بالادستی، نقطه پایانی عمومی شریک Vertex با نام `openapi/chat/completions` است که از project و region اتصال ساخته میشود — مقدار صریح `providerSpecificData.project`/`providerSpecificData.region` همیشه اولویت دارد؛ در غیر این صورت project از `project_id` موجود در JSON مربوط به Service Account استخراج میشود و region بهطور پیشفرض `us-central1` است. هر دو resolution در `open-sse/handlers/ocr.ts`
-(`resolveVertexOcrAccessToken`، `resolveVertexOcrBaseUrl`) انجام میشوند و
-`src/app/api/v1/ocr/route.ts` پیش از ارسال به `handleOcr` از آنها استفاده میکند.
+`vertex-deepseek-ocr` از همان احراز هویت Vertex AI استفاده میکند OmniRoute قبلاً برای ترافیک chat/image پشتیبانی میکند (`open-sse/executors/vertex.ts`): کلید API اتصال یا اعتبار JSON حساب سرویس است (با یک نشانه دسترسی کوتاه مدت OAuth از طریق جریان حامل JWT مبادله میشود) یا یک توکن دسترسی OAuth که قبلاً ساخته شده است. نقطه پایانی بالادست URL نقطه پایانی شریک `openapi/chat/completions` عمومی Vertex است که از پروژه اتصال و منطقه — ساخته شده است و `providerSpecificData.project`/`providerSpecificData.region` آشکار همیشه برنده است. در غیر این صورت پروژه از `project_id` حساب سرویس JSON مشتق شده است و منطقه پیش فرض `us-central1` است. هر دو وضوح در `open-sse/handlers/ocr.ts` اتفاق میافتند (`resolveVertexOcrAccessToken`، `resolveVertexOcrBaseUrl`)، قبل از ارسال به `handleOcr` توسط `src/app/api/v1/ocr/route.ts` مصرف میشوند.
 
 ---
 
@@ -659,98 +653,102 @@ endpoint یکپارچه کدهای وضعیت خطا را در پوشش خطای
 
 ## نقاط پایانی سازگاری
 
-| روش  | مسیر                                      | قالب                                    |
-| ---- | ----------------------------------------- | --------------------------------------- |
-| POST | `/v1/chat/completions`                    | OpenAI                                  |
-| POST | `/v1/messages`                            | Anthropic                               |
-| POST | `/v1/responses`                           | OpenAI Responses                        |
-| POST | `/v1/embeddings`                          | OpenAI                                  |
-| POST | `/v1/images/generations`                  | OpenAI Images                           |
-| POST | `/v1/images/edits`                        | OpenAI Images (ویرایش/نقاشی داخلی)      |
-| POST | `/v1/videos/generations`                  | تولید ویدئوی سبک OpenAI                 |
-| POST | `/v1/music/generations`                   | تولید موسیقی سبک OpenAI                 |
-| POST | `/v1/audio/transcriptions`                | OpenAI Audio (تبدیل گفتار به متن)       |
-| POST | `/v1/audio/speech`                        | OpenAI TTS (بدنهٔ صوتی برمیگرداند)      |
-| POST | `/v1/rerank`                              | مرتبسازی مجدد به سبک Cohere/Voyage      |
-| POST | `/v1/classify`                            | Jina classify (`api.jina.ai`)           |
-| POST | `/v1/segment`                             | بخشبندیکنندهٔ Jina (`segment.jina.ai`)  |
-| POST | `/v1/moderations`                         | OpenAI Moderations                      |
-| GET  | `/v1/models`                              | OpenAI                                  |
-| POST | `/v1/models/query`                        | فهرست کوتاه مدلهای فیلترشده             |
-| POST | `/v1/messages/count_tokens`               | Anthropic                               |
-| GET  | `/v1beta/models`                          | Gemini                                  |
-| POST | `/v1beta/models/{...path}`                | Gemini generateContent                  |
-| POST | `/v1/api/chat`                            | Ollama                                  |
-| GET  | `/api/v1/vscode/{token}/`                 | نام مستعار کاتالوگ OpenAI               |
-| GET  | `/api/v1/vscode/{token}/models`           | نام مستعار مدلهای OpenAI                |
-| POST | `/api/v1/vscode/{token}/chat/completions` | نام مستعار توکنیزهشدهٔ OpenAI           |
-| POST | `/api/v1/vscode/{token}/responses`        | نام مستعار توکنیزهشدهٔ OpenAI Responses |
-| POST | `/api/v1/vscode/{token}/api/chat`         | نام مستعار توکنیزهشدهٔ Ollama           |
-| GET  | `/api/v1/vscode/{token}/api/tags`         | نام مستعار توکنیزهشدهٔ برچسبهای Ollama  |
+| روش  | مسیر                                      | قالب                                          |
+| ---- | ----------------------------------------- | --------------------------------------------- |
+| POST | `/v1/chat/completions`                    | OpenAI                                        |
+| POST | `/v1/messages`                            | Anthropic                                     |
+| POST | `/v1/responses`                           | پاسخ های OpenAI                               |
+| POST | `/v1/embeddings`                          | OpenAI                                        |
+| POST | `/v1/images/generations`                  | تصاویر OpenAI                                 |
+| POST | `/v1/images/edits`                        | تصاویر OpenAI (edit/inpaint)                  |
+| POST | `/v1/videos/generations`                  | تولید ویدئو به سبک OpenAI                     |
+| POST | `/v1/music/generations`                   | نسل موسیقی به سبک OpenAI                      |
+| POST | `/v1/audio/transcriptions`                | صوتی OpenAI (STT)                             |
+| POST | `/v1/audio/speech`                        | OpenAI TTS (بدنه صوتی را برمیگرداند)          |
+| POST | `/v1/rerank`                              | رنک Cohere/Voyage-style                       |
+| POST | `/v1/classify`                            | طبقه بندی جینا (`api.jina.ai`)                |
+| POST | `/v1/segment`                             | جینا قطعه ساز (`segment.jina.ai`)             |
+| POST | `/v1/moderations`                         | اعتدال OpenAI                                 |
+| POST | `/v1/systemone`                           | سیستم یک تایپ تصمیمات                         |
+| POST | `/v1/decisions`                           | تصمیمات OpenAI (بومی)                         |
+| GET  | `/v1/systemone/models`                    | کاتالوگ تصمیم-مدل                             |
+| GET  | `/v1/models`                              | OpenAI                                        |
+| POST | `/v1/models/query`                        | لیست کوتاه مدل فیلتر شده                      |
+| POST | `/v1/messages/count_tokens`               | Anthropic                                     |
+| GET  | `/v1beta/models`                          | Gemini                                        |
+| POST | `/v1beta/models/{...path}`                | Gemini generateContent                        |
+| POST | `/v1/api/chat`                            | Ollama                                        |
+| GET  | `/api/v1/vscode/{token}/`                 | نام مستعار کاتالوگ OpenAI                     |
+| GET  | `/api/v1/vscode/{token}/models`           | نام مستعار مدل های OpenAI                     |
+| POST | `/api/v1/vscode/{token}/chat/completions` | نام مستعار رمزگذاری شده OpenAI                |
+| POST | `/api/v1/vscode/{token}/responses`        | پاسخ های OpenAI با نام مستعار نشانه گذاری شده |
+| POST | `/api/v1/vscode/{token}/api/chat`         | نام مستعار رمزگذاری شده Ollama                |
+| GET  | `/api/v1/vscode/{token}/api/tags`         | تگ های Ollama با نام مستعار نشانه گذاری شده   |
 
-تمام مسیرهای POST از شکل یکسانی پیروی میکنند: `Bearer your-api-key` بههمراه بدنهٔ JSON اعتبارسنجیشده با Zod (`v1RerankSchema`، `v1ModerationSchema`، `v1AudioSpeechSchema` و غیره؛ به `src/shared/validation/schemas.ts` مراجعه کنید). در صورت شکست طرحواره، پاسخ 4xx برگردانده میشود.
+All POST routes follow the same shape: `Bearer your-api-key` + Zod-validated JSON body (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema`, etc., see `src/shared/validation/schemas.ts`). 4xx is returned on schema failure.
 
-برای کلاینتهایی که نمیتوانند `Authorization: Bearer ...` را ضمیمه کنند، OmniRoute کلیدهای API را در URL نیز از طریق سازگاری query-string (`?token=...`، `?apiKey=...`، `?api_key=...`، `?key=...`) یا نقاط پایانی اختصاصی `/api/v1/vscode/{token}/...` که در ادامه مستند شدهاند، میپذیرد.
+برای کلاینتهایی که نمیتوانند `Authorization: Bearer ...` متصل کنند، OmniRoute کلیدهای API را در URL از طریق سازگاری با رشته جستجو (`?token=...`، `?apiKey=...`، `?api_key=...`، `?key=...`) یا نقاط پایانی اختصاصی `/api/v1/vscode/{token}/...` که در زیر مستند شدهاند، میپذیرد.
 
 ```bash
-# مرتبسازی مجدد (ارائهدهندهٔ رجیستری ابری، یا یک گرهٔ ارائهدهندهٔ سازگار با OpenAI بهصورت "<prefix>/<model>")
+# Rerank (cloud registry provider, or an OpenAI-compatible provider node as "<prefix>/<model>")
 POST /v1/rerank      { "model": "jina-ai/jina-reranker-v3.5", "query": "...", "documents": ["..."] }
 
-# طبقهبندی Jina (اعتبارنامههای Foundation API)
+# Jina classify (Foundation API credentials)
 POST /v1/classify    { "model": "jina-embeddings-v5-text-small", "input": ["..."], "labels": ["a", "b"] }
 
-# بخشبندیکنندهٔ Jina
+# Jina segmenter
 POST /v1/segment     { "content": "...", "return_chunks": true }
 
-# جستوجوی Jina (s.jina.ai؛ نامهای مستعار ارائهدهنده: jina-search، jina-ai، jina)
+# Jina search (s.jina.ai; provider aliases: jina-search, jina-ai, jina)
 POST /v1/search      { "query": "...", "provider": "jina-search" }
 
-# نظارتها
+# Moderations
 POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 
-# TTS — بدنهٔ audio/mpeg (یا قالب درخواستشده) را برمیگرداند
+# TTS — returns audio/mpeg (or requested format) body
 POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
 
-# TTS سرویس Soniox به زبان و صدا نیاز دارد: `language` بهطور پیشفرض "en" است؛ صدای مفقود
-# یا نام صدای پیشفرض OpenAI (alloy، nova، …) به "Adrian" تبدیل میشود
+# Soniox TTS requires a language and a voice: `language` defaults to "en"; a missing
+# voice or an OpenAI stock voice name (alloy, nova, …) becomes "Adrian"
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
-# ویرایش تصویر (multipart)
+# Image edit (multipart)
 POST /v1/images/edits  -F image=@input.png -F prompt="..." -F mask=@mask.png
 
-# تولید ویدئو / موسیقی (شناسهٔ مدل با پیشوند ارائهدهنده)
+# Video / music generation (provider-prefixed model id)
 POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **گرههای ارائهدهنده رتبهبندی مجدد:** `POST /v1/rerank` همچنین به گرههای ارائهدهنده سازگار با OpenAI
-> (oMLX، vLLM، Infinity، TEI پشت یک درگاه، …) با نشانی `<node-prefix>/<model>` مسیریابی میشود. گرههای
-> حلقهبازگشت (`localhost`، `127.0.0.1`، `172.16.0.0/12`) همیشه واجد شرایط هستند؛ همچنین نامهای میزبانی که
-> اپراتور در `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` فهرست میکند (برای نمونه، نام سرویسی در Docker/Compose مانند
-> `http://reranker:8080/v1`) نیز واجد شرایطاند؛ این گرهها مستقیماً فراخوانی میشوند و هرگز از طریق
-> `HTTP(S)_PROXY` یا پروکسی پینشده یک اتصال عبور نمیکنند. گرههای روی هر میزبان دیگری — یک رایانه در شبکه
-> محلی یا همتای Tailscale — فقط زمانی واجد شرایطاند که اپراتور پرچم قابلیت
-> `RERANK_REMOTE_PROVIDER_NODES` را فعال کند **و** URL پایه گره از سیاست URL خروجی ارائهدهنده
-> (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`) عبور کند.
-> موتور حافظه مرحله رتبهبندی مجدد را از طریق حلقهبازگشت به این مسیر فراخوانی میکند؛ بنابراین همین قاعده
-> برای `rerankProviderModel` در تنظیمات Memory نیز اعمال میشود.
+> **رتبه بندی مجدد گره های ارائه دهنده:** `POST /v1/rerank` همچنین به گرههای ارائهدهنده سازگار با OpenAI (oMLX، vLLM، infinity، TEI پشت دروازه، …) که با عنوان `<node-prefix>/<model>` خطاب میشوند، مسیر میکند. گرههای Loopback (`localhost`، `127.0.0.1`، `172.16.0.0/12`) همیشه واجد شرایط هستند، و همچنین نامهای میزبانی که اپراتور در `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` فهرست میکند نیز واجد شرایط هستند (مثلاً نام سرویس Docker/Compose مانند `http://reranker:8080/v1`؛ این نامها مستقیماً نامیده میشوند، هرگز از طریق `HTTP(S)_PROXY` یا پروکسی پین شده اتصال). گره ها در هر میزبان — دیگری LAN box یا Tailscale peer — فقط زمانی واجد شرایط هستند که اپراتور پرچم ویژگی `RERANK_REMOTE_PROVIDER_NODES` را فعال کند.** و** URL پایه گره خط مشی URL خروجی ارائه دهنده (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`) را ارسال می کند. مرحله رتبه بندی مجدد موتور حافظه این مسیر را بر روی حلقه بک فراخوانی می کند، بنابراین همان قانون `rerankProviderModel` را در تنظیمات حافظه حاکم می کند.
 >
-> **شکلهای سرور محلی:** گره در `<base>/v1/rerank` فراخوانی میشود و در صورت دریافت 404، در `<base>/rerank`
-> (Infinity، TEI) فراخوانی میشود. بدنه بالادستی هر دو نگارش Cohere/OpenAI (`documents`,
-> `return_documents`) و نگارش TEI (`texts`, `return_text`) را شامل میشود و پاسخ بالادستی به قالب Cohere
-> نرمالسازی میشود: آرایه مستقل TEI یعنی `[{index, score, text}]`، مقدار `{results: [{index, score}]}`
-> از درگاههای نازک، و مقدار سبک Voyage یعنی `{data: [...]}` همگی برای مشتری به شکل
-> `{results: [{index, relevance_score, document?}]}` بازمیگردند، بر اساس امتیاز مرتب میشوند و به `top_n`
-> محدود میشوند.
+> **Local server shapes:** the node is called at `<base>/v1/rerank` and, on 404, at `<base>/rerank` (Infinity, TEI). The upstream body carries both the Cohere/OpenAI spelling (`documents`, `return_documents`) and the TEI spelling (`texts`, `return_text`), and the upstream response is normalized to the Cohere envelope: TEI's bare `[{index, score, text}]`, `{results: [{index, score}]}` from thin gateways, and Voyage-style `{data: [...]}` all come back to the client as `{results: [{index, relevance_score, document?}]}`, sorted by score and capped at `top_n`.
 
-> **کشف گرههای ارائهدهنده:** مدلهای یک گره ارائهدهنده سازگار با OpenAI در `GET /v1/models`
-> زیر پیشوند گره نمایش داده میشوند. ردیفهایی که هیچ فراداده نقطه پایانی ندارند (که برای فهرستهای محلی
-> معمول `/v1/models` رایج است)، `apiType` گره را به ارث میبرند؛ بنابراین مدلهای یک گره `embeddings`
-> دارای `type: "embedding"` و مدلهای یک گره `rerank` دارای `type: "rerank"` هستند، نه اینکه بهطور پیشفرض
-> از نوع chat باشند؛ وجود صریح `supportedEndpoints` در یک ردیف همگامسازیشده یا بهصورت دستی افزودهشده
-> همچنان اولویت دارد.
+> **کشف گره ارائه دهنده:** مدلهای یک گره ارائهدهنده سازگار با OpenAI در `GET /v1/models` در زیر پیشوند گره ظاهر میشوند. ردیفهایی که فاقد ابرداده نقطه پایانی هستند (معمولی برای فهرستهای `/v1/models` محلی) `apiType` گره را به ارث میبرند، بنابراین مدلهای گره `embeddings` `type: "embedding"` و مدلهای گره `rerank` به جای پیشفرض چت، `type: "rerank"` هستند. یک `supportedEndpoints` صریح در یک ردیف همگامسازی یا اضافه شده دستی همچنان اولویت دارد.
 
-### مسیرهای اختصاصی ارائهدهنده
+### تصمیمات تایپ شده
+
+مدلهای تصمیمگیری به جای تولید متن، به سؤالات تایپشده با احتمالات کالیبره شده پاسخ میدهند. آنها هرگز مدل های چت نیستند و دو قالب سیمی هرگز به یکدیگر ترجمه نمی شوند:
+
+- `POST /v1/systemone` — سیستم یک `{ model, state, questions: { <id>: … } }` (TypeSafe Jev، OpenRouter تصمیمات، Cloudflare کارگران AI، Ollama محلی).
+- `POST /v1/decisions` — بومی OpenAI تصمیمات `{ model, input, questions: [...] }`، توسط یک اتصال `openai` ارائه می شود. مدل `openai/gpt-6-luna` است ( `gpt-6-luna` برهنه هم کار می کند). پاسخ ها به ترتیب سوال، دست نخورده برمی گردند.
+- `GET /v1/systemone/models` — یک کاتالوگ از هر دو نوع; هر ردیف `api_format` خود را نامگذاری می کند (`systemone` یا `decisions`). `limit` / `after` صفحه فهرست نهایی. سرصفحه `X-OmniRoute-Catalog-Status` ، `complete`، `partial` یا `unavailable` را می خواند (503).
+
+```bash
+POST /v1/decisions {
+  "model": "openai/gpt-6-luna",
+  "input": "My order arrived broken, I want my money back",
+  "questions": [
+    { "type": "predicate", "name": "refund", "instructions": "Does the user ask for a refund?" },
+    { "type": "choice", "name": "team", "instructions": "Which team handles it?",
+      "choices": [{ "value": "billing" }, { "value": "shipping" }] }
+  ]
+}
+```
+
+در فهرست مجاز مدل `/v1/decisions` کلید API ، دسته نقطه پایانی `decisions` ، بودجه و محدوده اتصال قبل از خواندن هر گونه اعتبار بررسی می شود. اعتبار، اتصال `openai` ذخیره شده در محدوده کلید (هرگز یک کلید محیطی) است. یک پایه اتصال URL تنها زمانی مورد احترام قرار می گیرد که یک `http(s)` URL بدون اعتبار، پرس و جو یا قطعه ای باشد که به این OmniRoute اشاره نمی کند. تماس از طریق حمل و نقل محافظت شده مشابه روتر خودکار `decision` ( [AUTO-COMBO](../routing/AUTO-COMBO.md) ) انجام میشود: محافظ خروجی ارائهدهنده، بدون تلاش مجدد، بدون تغییر مسیر، مهلت زمانی 5 ثانیه و سقف پاسخ 64 KB (پاسخ بزرگتر 502 است). بدنه های درخواستی به 4 MiB محدود می شوند. هر تماس یک `Idempotency-Key` جدید ارسال می کند. خطاها فقط وضعیت بالادستی را دارند، نه بدنه آن، URL، کلید یا اعلان را.
+
+### مسیرهای ارائه دهنده اختصاصی
 
 ```bash
 POST /v1/providers/{provider}/chat/completions
@@ -758,7 +756,7 @@ POST /v1/providers/{provider}/embeddings
 POST /v1/providers/{provider}/images/generations
 ```
 
-پیشوند ارائهدهنده در صورت نبود، بهطور خودکار افزوده میشود. مدلهای نامنطبق پاسخ `400` برمیگردانند.
+در صورت عدم وجود پیشوند ارائه دهنده به صورت خودکار اضافه می شود. مدل های نامتناسب `400` را برمی گرداند.
 
 ---
 
@@ -1264,13 +1262,13 @@ https://chatgpt.com/backend-api/wham/usage`، `GET .../wham/rate-limit-reset-cre
 | `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | مدلهای سفارشی و لغو هر مدل (افزودن، بهروزرسانی، hide/show، حذف)                                                                  |
 | `/api/provider-models/validate-and-add` | POST                      | تأیید اعتبار مدیریت، تأیید صحت اتصال سختگیرانه و ثبت مدل سفارشی اتمی؛ [اعتبار سنجی مدل را](../guides/MODEL-VALIDATION.md) ببینید |
 
-برای مدلهای synced/imported ، `PUT /api/provider-models` `provider`، `modelId` و `maxOutputTokenOverride` را میپذیرد: یک عدد صحیح مثبت سرپوش خروجی-توکن دستی را تنظیم میکند و `null` آن را برای بازیابی پیشفرض پاک میکند. `GET /api/provider-models?provider=<provider>` این مقادیر را به `modelOutputOverrides` برمیگرداند، از جمله مدلهای بدون ردیف مدل سفارشی. لغو از قابلیت `max_output_tokens` زمان اجرا استفاده می کند و از همگام سازی مجدد مدل جان سالم به در می برد. صفحه ارائهدهنده سازگار با OpenAI همان کنترلهای edit/clear و مدلهای علامتگذاری را با پشتیبانی از دید صریح ارائه میدهد.
+برای مدلهای synced/imported ، `PUT /api/provider-models` `provider`، `modelId` و `maxOutputTokenOverride` را میپذیرد: یک عدد صحیح مثبت سرپوش خروجی-توکن دستی را تنظیم میکند و `null` آن را برای بازیابی پیشفرض پاک میکند. `GET /api/provider-models?provider=<provider>` این مقادیر را به `modelOutputOverrides` برمیگرداند، از جمله مدلهای بدون ردیف مدل سفارشی. لغو از قابلیت `max_output_tokens` زمان اجرا استفاده می کند و از همگام سازی مجدد مدل جان سالم به در می برد. صفحه ارائه دهنده سازگار با OpenAI همان کنترل های edit/clear و مدل های علامت گذاری را با پشتیبانی از دید صریح ارائه می دهد.
 
 در یک گره ارائهدهنده سازگار، مسیرهای نوشتن (`POST`، `PUT`، `PATCH`، `DELETE` و `/api/provider-models/validate-and-add`) شناسه مدل را بهعنوان شناسه بالادستی خالی ذخیره میکنند: شناسهای که از فهرست پیشوندی چسبانده شده است، هر پشته اصلی پیشوند خود گره را جمع میکند، و پاسخها، شناسه ذخیرهشده را بازتاب میدهند. شناسههای بریدهشده ارائهدهندگان متعارف (مثلا `nvidia/nemotron-…`) کلمه به کلمه ذخیره میشوند. `/v1/models` هرگز شناسه `<prefix>/<prefix>/<model>` انباشته شده را منتشر نمی کند.
 
 گرههای تکمیل چت سفارشی، انصرافهای استدلال صریح را به باطن بالادست تطبیق میدهند. یک آزمایش اتصال موفقیت آمیز به طور خودکار کنترل های الگوی چت را برای هر مدل دقیق ID که ورودی `/models` آن مقدار `owned_by` شناخته شده را ثابت می کند، انتخاب می کند: `vllm`، `sglang`، یا `llamacpp`. بستهبندیهای شفاف سازگار با OpenAI ممکن است ورودی مدل اصلی را در داخل یک شی `openai` تو در تو حفظ کنند. شناسایی تا سه پاکت از این قبیل را دنبال می کند. مدلهای دارای مالکیت مفقود، ناشناخته یا متضاد، رفتار OpenAI معمولی را حفظ میکنند. Detection از درخواست کاتالوگ موجود مجددا استفاده می کند، هیچ نشانه تکمیلی ایجاد نمی کند، و زمانی که نقطه پایانی اتصال تغییر می کند، باطل می شود.
 
-برای پین کردن رفتار یک باطن که آن ابرداده را نشان نمیدهد، از بهروزرسانی جزئی ارائهدهنده موجود API استفاده کنید:
+برای پین کردن رفتار برای backend که آن ابرداده را نشان نمی دهد، از به روز رسانی ارائه دهنده جزئی موجود API استفاده کنید:
 
 ```json
 {
@@ -1280,9 +1278,9 @@ https://chatgpt.com/backend-api/wham/usage`، `GET .../wham/rate-limit-reset-cre
 }
 ```
 
-آن بدن را با `PUT /api/providers/<connection-id>` بفرست . در این ارتباط، تلاش استدلالی صریح `none` به صورت `chat_template_kwargs.thinking=false` و `chat_template_kwargs.enable_thinking=false` ارسال میشود. مقادیر الگوی بومی صریح معتبر باقی میمانند مگر اینکه یک قانون استدلال سمت سرور تلاشی را مجبور کند. این تنظیم فقط زمانی اعمال میشود که یک اتصال سفارشی سازگار با OpenAI یک متن کاملکننده چت را ارسال کند. درخواست های پاسخ و ارائه دهندگان عادی شکل درخواست بومی خود را حفظ می کنند. `reasoningControl` روی `openai` تنظیم کنید تا گذرگاه OpenAI `reasoning_effort` معمولی را مجبور کنید، یا برای استفاده از تشخیص خودکار، it/set را روی `null` حذف کنید.
+آن بدن را با `PUT /api/providers/<connection-id>` بفرست . در این ارتباط، تلاش استدلالی صریح `none` به صورت `chat_template_kwargs.thinking=false` و `chat_template_kwargs.enable_thinking=false` ارسال میشود. مقادیر الگوی بومی صریح معتبر باقی میمانند مگر اینکه یک قانون استدلال سمت سرور تلاشی را مجبور کند. این تنظیم فقط زمانی اعمال میشود که یک اتصال سفارشی سازگار با OpenAI یک بدنه تکمیلهای چت را ارسال کند. درخواست های پاسخ و ارائه دهندگان عادی شکل درخواست بومی خود را حفظ می کنند. `reasoningControl` روی `openai` تنظیم کنید تا گذرگاه OpenAI `reasoning_effort` معمولی را مجبور کنید، یا برای استفاده از تشخیص خودکار، it/set را روی `null` حذف کنید.
 
-طبقهبندیکننده حالت خودکار کد Claude زمانی که فاقد کنترل استدلال صریح باشد، تفکر بومی پیشفرض را غیرفعال میکند. تشخیص از نشانگر سیستم طبقهبندی کننده در درخواستهای فرمت کلود استفاده میکند، نه از نام مدل یا محدودیتهای تکمیل. کنترلهای بدنه صریح، هدرهای effort/thinking پشتیبانی شده، قوانین مسیریابی و تلاش مدل حلشده، اولویت موجود خود را حفظ میکنند. هر دو مرحله طبقهبندیکننده دستورات، محدودیتهای تکمیل، توالی توقف و احکام مجوز واقعی بالادست خود را حفظ میکنند. مرحله دوم همچنان می تواند استدلال قابل مشاهده درخواستی خود را به عنوان متن معمولی تولید کند.
+طبقهبندیکننده حالت خودکار کد Claude زمانی که فاقد کنترل استدلال صریح باشد، تفکر بومی پیشفرض را غیرفعال میکند. تشخیص از نشانگر سیستم طبقهبندی کننده در درخواستهای فرمت کلود استفاده میکند، نه از نام مدل یا محدودیتهای تکمیل. کنترلهای بدنه صریح، هدرهای effort/thinking پشتیبانی شده، قوانین مسیریابی، و تلاش مدل حلشده، اولویت موجود خود را حفظ میکنند. هر دو مرحله طبقهبندیکننده دستورات، محدودیتهای تکمیل، توالی توقف و احکام مجوز واقعی بالادست خود را حفظ میکنند. مرحله دوم همچنان می تواند استدلال قابل مشاهده درخواستی خود را به عنوان متن معمولی تولید کند.
 
 ### جریان OAuth
 
@@ -1436,7 +1434,9 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 | `/api/db-backups/import`    | POST   | آپلود فایل .sqlite برای جایگزینی پایگاه داده (فقط اعتبار `?dryRun=true` ) |
 | `/api/db-backups/exportAll` | GET    | دانلود نسخه پشتیبان کامل به عنوان بایگانی tar.gz                          |
 
-`/api/db-backups/export`، `/api/db-backups/exportAll` و `/api/settings/export-json` هر اعتبار ذخیره شده را ارائه می دهند، بنابراین به جلسه داشبورد یا CLI محلی نیاز دارند (یا ورود غیرفعال است). کلیدهای API با هر دامنه و رمزهای دسترسی `oma_` `403` دریافت می کنند. بازیابیها همان مرز را دارند: `POST /api/db-backups/import` (`dryRun=true` شامل)، `POST /api/db-backups` (بازیابی با شناسه) و `POST /api/settings/import-json` جایگزین پایگاه داده یا تنظیمات زنده میشوند، بنابراین یک اعتبار ماشین نیز `403` در آنجا دریافت میکند. `omniroute sync import` اعتبار CLI محلی را ارسال می کند. بنابراین `DELETE /api/db-backups` (هرس کردن پشتیبانهای ذخیره شده) و `PATCH /api/db-backups` (تنظیمات حفظ: مقادیر تداوم یافته هرس خودکار را پس از هر نسخه پشتیبان انجام میدهند). فهرست (`GET`) و ایجاد یک نسخه پشتیبان دستی (`PUT`) اعتبار مدیریت عادی را حفظ می کند.
+`/api/db-backups/export`، `/api/db-backups/exportAll` و `/api/settings/export-json` هر اعتبار ذخیره شده را تحویل می دهند، بنابراین به جلسه داشبورد یا CLI محلی نیاز دارند (یا ورود غیرفعال است). کلیدهای API با هر دامنه و رمزهای دسترسی `oma_` `403` دریافت می کنند. بازیابیها همان مرز را دارند: `POST /api/db-backups/import` (`dryRun=true` شامل)، `POST /api/db-backups` (بازیابی با شناسه) و `POST /api/settings/import-json` جایگزین پایگاه داده یا تنظیمات زنده میشوند، بنابراین یک اعتبار ماشین نیز `403` در آنجا دریافت میکند. `omniroute sync import` اعتبار CLI محلی را ارسال می کند. بنابراین `DELETE /api/db-backups` (هرس کردن پشتیبانهای ذخیره شده) و `PATCH /api/db-backups` (تنظیمات حفظ: مقادیر تداوم یافته هرس خودکار را پس از هر نسخه پشتیبان انجام میدهند). فهرست (`GET`) و ایجاد یک نسخه پشتیبان دستی (`PUT`) اعتبار مدیریت عادی را حفظ می کند.
+
+تنها استثنا برای "هر اعتبار ذخیره شده" راز یک کلید API متعلق به سیستم (`source = "system"`) است: دو بارگیری پایگاه داده آن را با یک نشانگر غیر مخفی جایگزین می کنند و تنظیمات صادرات JSON کلید را کنار می گذارد. بنابراین بازیابی یک فایل دانلود شده کلیدهای سیستم را غیرقابل استفاده می کند. بازیابی یک نسخه پشتیبان از سرور توسط id (`POST /api/db-backups`) آنها را نگه می دارد.
 
 ### همگام سازی ابری
 
@@ -1575,7 +1575,9 @@ GET /api/system/version
 ```
 
 - کانال `releaseChannel` — npm بیلد در حال اجرا: `nightly` برای نسخههای `-nightly.*` ، `next` برای سایر نسخههای پیش از انتشار (`-rc.*`، `-beta.*`، `-alpha.*`)، `lts` برای نسخه پایدار اصلیهای قدیمیتر از `channels.latest`، در غیر این صورت `latest`. همان قوانین `scripts/release/dist-tag.mjs` است که در زمان انتشار تگ npm dist را انتخاب می کند.
-- `channels` — سر هر برچسب دور را از `npm view omniroute dist-tags` (رجیستری HTTP بازگشتی) منتشر کرد که با همان TTL 10 دقیقهای `latest` ذخیره شده بود. `latest` همیشه وجود دارد (به میدان `latest` برمیگردد، سپس `"unavailable"`)؛ `next`، `nightly` و `lts` فقط زمانی ظاهر میشوند که آن تگ دور وجود داشته باشد. درخواست `Cache-Control: no-cache` هر دو جستجو را تازه می کند.
+- `channels` — سر هر برچسب دور را از `npm view omniroute dist-tags` (رجیستری HTTP بازگشتی) منتشر کرد که با همان TTL 10 دقیقهای `latest` ذخیره شده بود. `latest` همیشه وجود دارد (به میدان `latest` برمیگردد، سپس `"unavailable"`)؛ `next`، `nightly` و `lts` فقط زمانی ظاهر میشوند که آن تگ dist وجود داشته باشد. درخواست `Cache-Control: no-cache` هر دو جستجو را تازه می کند.
+
+با روشن بودن `MANAGED_UPDATE_ROLLBACK_ENABLED` ، `GET /api/system/version?operationId=<uuid>` حکم بادوام یک بهروزرسانی مدیریتشده را به جای آن برمیگرداند (مدیریت auth، `Cache-Control: no-store`؛ 400 برای شناسه ناقص، 404 برای یک شناسه ناشناخته). `status` است `running`، `updated`، `rolled-back`، `manual-recovery` یا `unsupported`، با `phase`، دو نسخه `runningVersion`، و برای `manual-recovery`، `snapshotPath` و `recovery.steps`. زمانی که میزبان در محدوده باشد، `POST` منطبق به `202` با آن `operationId` پاسخ می دهد (نصب جهانی npm در Linux تحت سرویس مدیریت شده توسط CLI). در غیر این صورت مثل قبل رفتار می کند. برای جریان و محدودیت های آن به `docs/guides/CLI-INTEGRATIONS.md` مراجعه کنید.
 
 مدل کانال (`latest` = v3 تا 4.0 GA، `next` = rc، `nightly` = `develop` builds، `lts` = v3 وصلههای بعد از 4.0 GA) در `docs/ops/RELEASE_STRATEGY.md` توضیح داده شده است.
 
@@ -1589,8 +1591,13 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-با استفاده از هر ارائهدهندهٔ پیکربندیشدهٔ STT، فایلهای صوتی را رونویسی کنید. نخستین بخش مسیر، ارائهدهندهٔ بومی را انتخاب میکند (`openai/…`، `deepgram/…`). درگاههایی که مدل فروشندهٔ دیگری را بازصادر میکنند، از یک شناسهٔ واجدشرایط استفاده میکنند
-(`openrouter/deepgram/nova-3`).
+فایل های صوتی را با استفاده از هر ارائه دهنده STT پیکربندی شده رونویسی کنید. اولین بخش مسیر، ارائه دهنده بومی (`openai/…`، `deepgram/…`) را انتخاب می کند. دروازههایی که مدل فروشنده دیگری را دوباره صادر میکنند از یک شناسه واجد شرایط (`openrouter/deepgram/nova-3`) استفاده میکنند.
+
+انتخاب کنید** رونویسی Codex (OAuth)** در** گفتار به متن** تب، یا `model=cx/transcribe` را ارسال کنید (`codex/transcribe` نیز کار می کند). OmniRoute یک اتصال Codex OAuth موجود را دوباره استفاده میکند و ضبط را به نقطه پایانی رونویسی داخلی ChatGPT ارسال میکند.
+
+> **نقطه پایانی غیر رسمی** این یک OpenAI API مستند نیست . صدا تحت حساب Codex OAuth (از طریق پراکسی پیکربندی شده اتصال) به OpenAI ارسال میشود و نقطه پایانی میتواند بدون اطلاع قبلی تغییر کند یا کار را متوقف کند. این فقط بر اساس مدل انتخاب می شود: `cx/transcribe` هرگز به طور خودکار انتخاب نمی شود. از آن فقط برای صوتی استفاده کنید که مجاز به ارسال به OpenAI هستید.
+
+این مدل یک `file` چند قسمتی تا 25 MiB و 120 ثانیه را می پذیرد. `response_format` اختیاری `json` (پیشفرض، با فیلد `text` ) یا `text` است. زبان، درخواستها، مُهرهای زمانی و قالبهای زیرنویس پشتیبانی نمیشوند. FFmpeg صدا را به صورت محلی به مونو 16 kHz PCM16 WAV تبدیل می کند. FFmpeg باید روی `PATH` باشد: تصویر Docker پیشفرض شامل آن نمیشود، بنابراین با `--build-arg OMNIROUTE_INSTALL_FFMPEG=1` بسازید. بدون FFmpeg درخواست با 503 ناموفق است.
 
 **درخواست:**
 
@@ -1612,19 +1619,11 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 }
 ```
 
-**نمونه شناسههای مدل:** `openai/whisper-1` (به یک کلید OpenAI نیاز دارد)،
-`openrouter/deepgram/nova-3` (به یک کلید OpenRouter نیاز دارد)،
-`deepgram/nova-3` (به یک کلید بومی Deepgram نیاز دارد). یک درخواست سادهٔ
-`deepgram/nova-3` از OpenRouter استفاده **نمیکند**.
+**نمونه شناسه های مدل:** `openai/whisper-1` (به یک کلید OpenAI نیاز دارد)، `openrouter/deepgram/nova-3` (به یک کلید OpenRouter نیاز دارد)، `deepgram/nova-3` (نیاز به یک کلید اصلی Deepgram است). درخواست `deepgram/nova-3` برهنه انجام می دهد** نه** از OpenRouter استفاده کنید
 
-**قالبهای پشتیبانیشده:** `mp3`، `wav`، `m4a`، `flac`، `ogg`، `webm`.
+**فرمت های پشتیبانی شده:** `mp3`، `wav`، `m4a`، `flac`، `ogg`، `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** رونویسی در حالت فایل از طریق
-WebSocket مربوط به Gemini Live (به یک کلید API جمنای نیاز دارد). فایل بارگذاریشده با استفاده از
-`ffmpeg` به PCM مونو با نرخ 16 kHz تبدیل میشود (`ffmpeg` باید در `PATH` باشد، مگر اینکه فایل از قبل
-یک WAV با فرمت PCM مونو و نرخ 16 kHz باشد)، به نشست ارسال میشود و متن نهاییشده بهصورت `{ "text": "..." }` بازگردانده میشود. فیلدهای فرم اختیاری `language` و `prompt` ارسال میشوند. محدودیتها: بارگذاریهای بزرگتر از 25 MiB یا صدای رمزگشاییشدهٔ طولانیتر از 10 دقیقه با پاسخ
-`413` مواجه میشوند؛ اگر تبدیل بیشتر از 60 ثانیه طول بکشد، متوقف میشود و پاسخ
-`504` برگردانده میشود. کلید API فقط در هدر `x-goog-api-key` ارسال میشود و هرگز در نشانی وبسوکت قرار نمیگیرد.
+**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** رونویسی حالت فایل روی Gemini Live WebSocket (نیاز به کلید Gemini API دارد). آپلود با `ffmpeg` به 16 kHz mono PCM تبدیل می شود (باید روی `PATH` باشد، مگر اینکه فایل قبلاً یک PCM mono WAV 16 kHz باشد)، به جلسه پخش می شود و متن نهایی به عنوان `{ "text": "..." }` برگردانده می شود. فیلدهای فرم اختیاری `language` و `prompt` فوروارد می شوند. محدودیت ها: آپلودهای بالای 25 MiB یا صدای رمزگشایی شده بیش از 10 دقیقه پاسخ `413`. تبدیلی که بیش از 60 ثانیه اجرا می شود، کشته می شود و به `504` پاسخ می دهد. کلید API فقط در هدر `x-goog-api-key` ارسال می شود، هرگز در WebSocket URL.
 
 ---
 

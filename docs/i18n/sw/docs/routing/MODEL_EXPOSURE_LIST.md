@@ -48,3 +48,16 @@ Kama orodha zilizo hapo juu, inabadilisha tu tangazo:
 - kitambulisho cha wazi `provider/model` bado kinatuma, na `GET /v1/models/{id}` bado inasuluhisha;
 - orodha ya dashibodi (`GET /api/models/catalog`, inayotumiwa na wachukuaji wa mfano) haijapunguzwa;
 - haijaakisiwa katika madimbwi ya wagombea wa `auto/*`, kwa hivyo mchanganyiko wa `auto/*` huweka kundi lao kamili.
+
+## Katalogi konda (`leanCatalog`)
+
+Boolean ya tatu ya kuchagua, `false` kwa chaguomsingi, kwa wateja wanaosonga kwenye orodha ndefu ya `/v1/models` iliyojaa vibadala vya sintetiki (#9418, #13562). Swichi moja inatumika, kwa uorodheshaji wa umma pekee:
+
+- `hideAutoCombos` — michanganyiko ya `auto/*` iliyojengewa ndani haijatangazwa;
+- `hideNoThinkVariants` — vioo vya `no-think/*` havitangazwi;
+- hakuna viambishi vya kiambishi cha juhudi (`-low` / `-medium` / `-high`), athari sawa na `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- viambishi awali vya kisheria tu — kila modeli imeorodheshwa mara moja chini ya kitambulisho chake halisi cha mtoa huduma badala ya mara mbili (pak + kisheria). Hoja ya wazi `?prefix=alias|canonical|dual` bado itashinda.
+
+Mchanganyiko wako mwenyewe hubaki kwenye orodha. Igeuze** Mipangilio → Uelekezaji wa Miundo ya → API uorodheshaji** , au na `PATCH /api/settings {"leanCatalog": true}`.
+
+Kama orodha zingine kwenye ukurasa huu inabadilisha tangazo pekee: kila kitambulisho kilichofichwa bado kinapitia kinapotumwa kwa uwazi, na katalogi ya dashibodi (`GET /api/models/catalog`) haijapunguzwa.

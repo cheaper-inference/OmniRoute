@@ -48,3 +48,16 @@ Tako kot zgornji seznami spreminja samo oglas:
 - eksplicitni `provider/model` se še vedno pošilja in `GET /v1/models/{id}` ga še vedno razreši;
 - katalog armaturne plošče (`GET /api/models/catalog`, ki ga uporabljajo izbirniki modelov) ni zožen;
 - ni zrcaljen v skupine kandidatov `auto/*`, zato kombinacije `auto/*` ohranijo svoj polni bazen.
+
+## Lean katalog (`leanCatalog`)
+
+Tretja logična vrednost za izbiro, privzeto `false`, za stranke, ki se zadušijo na dolgem seznamu `/v1/models` polnem sintetičnih različic (#9418, #13562). Velja eno stikalo, samo za javno kotacijo:
+
+- `hideAutoCombos` — vgrajene kombinacije `auto/*` se ne oglašujejo;
+- `hideNoThinkVariants` — ogledala `no-think/*` se ne oglašujejo;
+- brez različic pripone napora (`-low` / `-medium` / `-high`), enak učinek kot `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- samo kanonične predpone — vsak model je naveden enkrat pod svojim pravim ID-jem ponudnika namesto dvakrat (alias + canonical). Eksplicitna poizvedba `?prefix=alias|canonical|dual` še vedno zmaga.
+
+Vaše lastne kombinacije ostanejo na seznamu. Vklopite ga** Nastavitve → Usmerjanje → Modeli API seznam** , ali z `PATCH /api/settings {"leanCatalog": true}`.
+
+Tako kot drugi seznami na tej strani spreminja samo oglaševanje: vsak skriti ID še vedno usmerja, ko je izrecno poslan, in katalog nadzorne plošče (`GET /api/models/catalog`) ni zožen.

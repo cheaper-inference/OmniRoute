@@ -49,7 +49,7 @@
 
 ---
 
-## ការបំពេញការជជែក
+## ការបញ្ចប់ការជជែក
 
 ```bash
 POST /v1/chat/completions
@@ -65,33 +65,36 @@ Content-Type: application/json
 }
 ```
 
+នៅពេលដែលដំណោះស្រាយគំរូរាយការណ៍អំពីគំរូមិនស្គាល់ OmniRoute ត្រឡប់ HTTP `404` ជាមួយ `error.code` កំណត់ទៅ `model_not_found` មុនពេលទាក់ទងអ្នកផ្តល់សេវាចរន្ត។ នេះក៏អនុវត្តចំពោះ `/v1/messages` និង `/v1/responses` ផងដែរ។
+
 ### បឋមកថាផ្ទាល់ខ្លួន
 
-| Header                   | Direction | Description                                                                                                                                                                                                            |
-| ------------------------ | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-No-Cache`   | Request   | កំណត់ជា `true` ដើម្បីរំលងឃ្លាំងសម្ងាត់                                                                                                                                                                                 |
-| `x-omniroute-no-memory`  | Request   | កំណត់ជា `true` ដើម្បីរំលងការបញ្ចូល memory + skills សម្រាប់សំណើនេះ (ដំណើរការដូច no-cache; ជៀសវាងការចំណាយ token/cost ក្នុងមួយការហៅ)                                                                                      |
-| `X-OmniRoute-Progress`   | Request   | កំណត់ជា `true` សម្រាប់ព្រឹត្តិការណ៍វឌ្ឍនភាព                                                                                                                                                                            |
-| `X-Session-Id`           | Request   | គន្លឹះសម័យជាប់លាប់សម្រាប់ការកំណត់ភាពស្អិតនៃសម័យខាងក្រៅ                                                                                                                                                                 |
-| `x_session_id`           | Request   | វ៉ារ្យ៉ង់ដែលប្រើសញ្ញាគូសក្រោមក៏ត្រូវបានទទួលយកដែរ (HTTP ដោយផ្ទាល់)                                                                                                                                                      |
-| `X-OmniRoute-Session-Id` | Request   | ស្លាកសម័យ/ការសន្ទនាដែលអ្នកហៅផ្តល់ជូន (ក៏បញ្ចូលទៅក្នុង memory ផងដែរ)។ នៅពេលមាន វាត្រូវបានរក្សាទុកដូចដើមទៅ `call_logs.session_tag` សម្រាប់ការបែងចែកថ្លៃដើមតាមសម័យ (#8249) — មិនដែលបង្កើតឡើងដោយស្វ័យប្រវត្តិពេលអវត្តមានទេ |
-| `Idempotency-Key`        | Request   | គន្លឹះលុបស្ទួន (បង្អួច 5s)                                                                                                                                                                                             |
-| `X-Request-Id`           | Request   | គន្លឹះលុបស្ទួនជំនួស                                                                                                                                                                                                    |
-| `x-omniroute-connection` | Request   | ភ្ជាប់សំណើដែលប្រើម៉ូដែលតែមួយទៅកាន់ការតភ្ជាប់ provider មួយ (គណនី) តាម id របស់វា — សូមមើល [ការភ្ជាប់គណនីតាមសំណើ](#account-pinning-per-request)                                                                           |
-| `X-OmniRoute-Cache`      | Response  | `HIT` ឬ `MISS` (មិនមែនការបញ្ជូនជាបន្តបន្ទាប់)                                                                                                                                                                          |
-| `X-OmniRoute-Idempotent` | Response  | `true` ប្រសិនបើបានលុបសំណើស្ទួន                                                                                                                                                                                         |
-| `X-OmniRoute-Progress`   | Response  | `enabled` ប្រសិនបើបានបើកការតាមដានវឌ្ឍនភាព                                                                                                                                                                              |
-| `X-OmniRoute-Session-Id` | Response  | លេខសម្គាល់សម័យមានប្រសិទ្ធភាពដែល OmniRoute បានប្រើ                                                                                                                                                                      |
-| `X-OmniRoute-Request-Id` | Response  | លេខសម្គាល់សម្រាប់ភ្ជាប់ទំនាក់ទំនងសំណើ (នៅពេលស្គាល់)                                                                                                                                                                    |
-| `X-OmniRoute-Version`    | Response  | កំណែ build របស់ OmniRoute (មានជានិច្ច)                                                                                                                                                                                 |
-| `X-OmniRoute-Cost-Saved` | Response  | ចំនួន USD ដែលឃ្លាំងសម្ងាត់បានជៀសវាងនៅពេល HIT (មានតែ cache hits ប៉ុណ្ណោះ)                                                                                                                                               |
-| `X-OmniRoute-Decision`   | Response  | ដានការកំណត់ផ្លូវ៖ `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` គឺជាយុទ្ធសាស្ត្ររួម ឬ `single` សម្រាប់សំណើដែលមិនមែនជាសំណើរួម) — មានជានិច្ចនៅក្នុងការឆ្លើយតបពេលបញ្ចប់                                   |
+| បឋមកថា                   | ទិសដៅ      | ការពិពណ៌នា                                                                                                                                                                                                                                                                                                                                               |
+| ------------------------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-No-Cache`   | ស្នើសុំ    | កំណត់ទៅ `true` ដើម្បីរំលងឃ្លាំងសម្ងាត់                                                                                                                                                                                                                                                                                                                   |
+| `x-omniroute-no-memory`  | ស្នើសុំ    | កំណត់ទៅ `true` ដើម្បីរំលងការបញ្ចូលជំនាញ + សម្រាប់សំណើនេះ (កញ្ចក់គ្មានឃ្លាំងសម្ងាត់ ជៀសវាងការហៅ token/cost ម្តងមួយៗ)                                                                                                                                                                                                                                      |
+| `x-omniroute-no-log`     | ស្នើសុំ    | កំណត់ទៅ `true` ដើម្បីលុបបន្ទុក request/response ចេញពីកំណត់ហេតុការហៅទូរសព្ទសម្រាប់សំណើការសន្និដ្ឋាននេះ (ផ្លូវគ្រួសារជជែកទាំងអស់៖ ការបញ្ចប់ការជជែក ការឆ្លើយតប សារ ការបំពេញ Gemini)។ ត្រាពេលវេលា គំរូ ស្ថានភាព រយៈពេល និងចំនួនសញ្ញាសម្ងាត់នៅតែត្រូវបានកត់ត្រាទុក។ ផ្សំជាមួយ `x-omniroute-no-memory` និង `x-omniroute-no-cache` សម្រាប់ការបដិសេធមាតិកាពេញលេញ |
+| `X-OmniRoute-Progress`   | ស្នើសុំ    | កំណត់ទៅ `true` សម្រាប់ព្រឹត្តិការណ៍វឌ្ឍនភាព                                                                                                                                                                                                                                                                                                              |
+| `X-Session-Id`           | ស្នើសុំ    | គន្លឹះសម័យស្អិតសម្រាប់ភាពស្និទ្ធស្នាលសម័យខាងក្រៅ                                                                                                                                                                                                                                                                                                         |
+| `x_session_id`           | ស្នើសុំ    | វ៉ារ្យ៉ង់ដាក់ពិន្ទុត្រូវបានទទួលយកផងដែរ ( HTTP ផ្ទាល់)                                                                                                                                                                                                                                                                                                    |
+| `X-OmniRoute-Session-Id` | ស្នើសុំ    | ស្លាក session/conversation ដែលផ្តល់ដោយអ្នកហៅចូល (ក៏ផ្តល់ចំណីដល់អង្គចងចាំផងដែរ) ។ នៅពេលមានវត្តមាន បន្តបន្ទាប់បន្សំទៅ `call_logs.session_tag` សម្រាប់ការកំណត់តម្លៃក្នុងមួយវគ្គ (#8249) — មិនដែលសំយោគនៅពេលអវត្តមាន                                                                                                                                          |
+| `Idempotency-Key`        | ស្នើសុំ    | គ្រាប់ចុច Dedup (បង្អួច 5s)                                                                                                                                                                                                                                                                                                                              |
+| `X-Request-Id`           | ស្នើសុំ    | សោជំនួសជំនួស                                                                                                                                                                                                                                                                                                                                             |
+| `x-omniroute-connection` | ស្នើសុំ    | ខ្ទាស់សំណើគំរូតែមួយទៅនឹងការតភ្ជាប់អ្នកផ្តល់សេវាមួយ (គណនី) ដោយលេខសម្គាល់របស់វា — សូមមើល [ការខ្ទាស់គណនីក្នុងមួយសំណើ](#account-pinning-per-request)                                                                                                                                                                                                         |
+| `X-OmniRoute-Cache`      | ការឆ្លើយតប | `HIT` ឬ `MISS` (មិនផ្សាយ)                                                                                                                                                                                                                                                                                                                                |
+| `X-OmniRoute-Idempotent` | ការឆ្លើយតប | `true` ប្រសិនបើចម្លង                                                                                                                                                                                                                                                                                                                                     |
+| `X-OmniRoute-Progress`   | ការឆ្លើយតប | `enabled` ប្រសិនបើការតាមដានវឌ្ឍនភាពនៅលើ                                                                                                                                                                                                                                                                                                                  |
+| `X-OmniRoute-Session-Id` | ការឆ្លើយតប | ID សម័យដែលមានប្រសិទ្ធភាពប្រើដោយ OmniRoute                                                                                                                                                                                                                                                                                                                |
+| `X-OmniRoute-Request-Id` | ការឆ្លើយតប | ស្នើសុំលេខសម្គាល់ទំនាក់ទំនង (នៅពេលដឹង)                                                                                                                                                                                                                                                                                                                   |
+| `X-OmniRoute-Version`    | ការឆ្លើយតប | កំណែស្ថាបនាOmniRoute (តែងតែមានវត្តមាន)                                                                                                                                                                                                                                                                                                                   |
+| `X-OmniRoute-Cost-Saved` | ការឆ្លើយតប | USD ឃ្លាំងសម្ងាត់ជៀសវាងនៅលើ HIT (ឃ្លាំងសម្ងាត់ចូលតែប៉ុណ្ណោះ)                                                                                                                                                                                                                                                                                             |
+| `X-OmniRoute-Decision`   | ការឆ្លើយតប | ដានផ្លូវ៖ `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` គឺជាយុទ្ធសាស្ត្របន្សំ ឬ `single` សម្រាប់សំណើដែលមិនមែនជាបន្សំ) — តែងតែមានវត្តមាននៅលើការឆ្លើយតបការបញ្ចប់                                                                                                                                                                           |
 
-> ចំណាំអំពី Nginx៖ ប្រសិនបើអ្នកពឹងផ្អែកលើ header ដែលមានសញ្ញាគូសក្រោម (ឧទាហរណ៍ `x_session_id`) សូមបើក `underscores_in_headers on;`។
+> ចំណាំ Nginx៖ ប្រសិនបើអ្នកពឹងផ្អែកលើបឋមកថាក្រោម (ឧទាហរណ៍ `x_session_id`) បើក `underscores_in_headers on;`។
 
-#### ការភ្ជាប់គណនីតាមសំណើ
+#### ការខ្ទាស់គណនីតាមសំណើ
 
-នៅពេល provider មួយមានការតភ្ជាប់ជាច្រើន (គណនី ឬ key) ជាទូទៅ OmniRoute ជ្រើសរើសមួយតាមរយៈយុទ្ធសាស្ត្រជ្រើសរើសគណនីរបស់វា។ ជំនួសវិញ សំណើមួយអាចភ្ជាប់ទៅកាន់ការតភ្ជាប់ជាក់លាក់មួយដោយប្រើ header `x-omniroute-connection`៖
+នៅពេលដែលអ្នកផ្តល់សេវាមានការតភ្ជាប់ជាច្រើន (គណនី ឬកូនសោ) ជាធម្មតា OmniRoute ជ្រើសរើសមួយតាមរយៈយុទ្ធសាស្រ្តជ្រើសរើសគណនីរបស់ខ្លួន។ សំណើអាចជំនួសការភ្ជាប់ជាក់លាក់មួយជាមួយបឋមកថា `x-omniroute-connection` ៖
 
 ```bash
 curl http://localhost:20128/v1/chat/completions \
@@ -101,25 +104,13 @@ curl http://localhost:20128/v1/chat/completions \
   -d '{"model": "codex/gpt-5.5", "messages": [{"role": "user", "content": "hi"}]}'
 ```
 
-- **កន្លែងស្វែងរក id។** បើកទំព័រ provider នៅក្នុង dashboard
-  (**Dashboard → Providers → <provider>**) ហើយចុចលើបន្ទះ id `xxxxxxxx…` នៅជួរ connection
-  — វានឹងចម្លង connection id ពេញលេញ។
-- **សំណើណាខ្លះគោរពវា។** សំណើ single-model (`provider/model`) នៅលើ
-  `/v1/chat/completions`, `/v1/messages` និង `/v1/responses`។ Combos មិនអើពើចំពោះ header នេះទេ៖
-  pin account មួយសម្រាប់ជំហាននីមួយៗក្នុង combo តាមរយៈ connection ផ្ទាល់របស់ជំហាននោះ។
-- **Pin នេះមានភាពតឹងរ៉ឹង មិនមែនជាចំណូលចិត្តទេ។** ប្រព័ន្ធប្រើ pinned connection ផ្តាច់មុខ។ ប្រសិនបើមាន
-  failure នៅក្នុងសំណើ វានឹងកត់ត្រា cooldown របស់ account ប៉ុន្តែ **មិន** ប្ដូរទៅ sibling account
-  របស់ provider ដូចគ្នាទេ។
-- **Cooldown និង quota នឹងដោះលែង pin។** ខណៈពេល pinned connection កំពុងស្ថិតក្នុង cooldown,
-  quota អស់ ឬត្រូវបាន block ដោយ quota policy សំណើបន្ទាប់នឹងត្រឡប់ទៅប្រើ connections ផ្សេងទៀត
-  របស់ provider ដូចគ្នានឹង traffic ដែលមិនបាន pin។
-- **id ដែលមិនស្គាល់ ឬត្រូវបានបិទនឹងបរាជ័យ។** id ដែលមិនស្ថិតក្នុង active pool របស់ provider (ត្រូវបានលុប,
-  បិទដំណើរការ ឬជាកម្មសិទ្ធិរបស់ provider ផ្សេង) នឹងមិនមាន account ដែលអាចប្រើបានទេ ដូច្នេះសំណើនឹង
-  បរាជ័យ ជំនួសឱ្យការបញ្ជូនទៅកន្លែងផ្សេងដោយស្ងាត់ៗ។
+- **កន្លែងដែលត្រូវរកលេខសម្គាល់។** បើកទំព័រអ្នកផ្តល់សេវានៅក្នុងផ្ទាំងគ្រប់គ្រង (** ផ្ទាំងគ្រប់គ្រង → អ្នកផ្តល់ → <provider>** ) ហើយចុចលើបន្ទះឈីប `xxxxxxxx…` id នៅលើជួរដេកតភ្ជាប់ — វាចម្លងលេខសម្គាល់ការតភ្ជាប់ពេញលេញ។
+- **ដែលស្នើសុំកិត្តិយស។** សំណើគំរូតែមួយ (`provider/model`) នៅលើ `/v1/chat/completions`, `/v1/messages` និង `/v1/responses`។ Combos មិនអើពើនឹងបឋមកថា៖ ខ្ទាស់គណនីក្នុងមួយជំហានបន្សំតាមរយៈការភ្ជាប់ផ្ទាល់ខ្លួនរបស់ជំហានជំនួសវិញ។
+- **ម្ជុលគឺតឹងរឹង មិនមែនជាចំណូលចិត្តទេ។** ការតភ្ជាប់ដែលបានខ្ទាស់ត្រូវបានប្រើទាំងស្រុង។ ការបរាជ័យនៅក្នុងសំណើកត់ត្រាការចុះត្រជាក់របស់គណនី ប៉ុន្តែធ្វើបាន។** ទេ។** បង្វិលទៅគណនីបងប្អូនរបស់អ្នកផ្តល់សេវាដូចគ្នា។
+- **Cooldown និងកូតាបញ្ចេញម្ជុល។** ខណៈពេលដែលការតភ្ជាប់ដែលបានខ្ទាស់កំពុងត្រជាក់ចុះ កាត់បន្ថយកូតា ឬត្រូវបានរារាំងដោយគោលការណ៍កូតា សំណើនៅពេលក្រោយនឹងត្រលប់ទៅការតភ្ជាប់ផ្សេងទៀតរបស់អ្នកផ្តល់សេវា ដូចទៅនឹងចរាចរណ៍ដែលមិនបានខ្ទាស់។
+- **លេខសម្គាល់មិនស្គាល់ ឬបិទដំណើរការបរាជ័យ។** លេខសម្គាល់ដែលមិនមាននៅក្នុងក្រុមសកម្មរបស់អ្នកផ្តល់សេវា (លុប បិទដំណើរការ ឬជាកម្មសិទ្ធិរបស់អ្នកផ្តល់សេវាផ្សេងទៀត) មិនទុកគណនីដែលមានសិទ្ធិទេ ដូច្នេះសំណើនឹងបរាជ័យ ជំនួសឱ្យការបញ្ជូនបន្តទៅកន្លែងផ្សេងដោយស្ងៀមស្ងាត់។
 
-Claude Code ផ្ញើ custom headers តាមរយៈ `ANTHROPIC_CUSTOM_HEADERS`។ ដាក់វានៅក្នុងប្លុក `env`
-នៃ `~/.claude/settings.json` ឬក្នុង `.claude/settings.json` កម្រិត project ដើម្បី pin account
-ផ្សេងគ្នាសម្រាប់ project នីមួយៗ៖
+Claude Code ផ្ញើបឋមកថាផ្ទាល់ខ្លួនតាមរយៈ `ANTHROPIC_CUSTOM_HEADERS`។ ដាក់វានៅក្នុងប្លុក `env` នៃ `~/.claude/settings.json` ឬក្នុង `.claude/settings.json` កម្រិតគម្រោង ដើម្បីខ្ទាស់គណនីផ្សេងគ្នាក្នុងមួយគម្រោង៖
 
 ```jsonc
 {
@@ -131,12 +122,11 @@ Claude Code ផ្ញើ custom headers តាមរយៈ `ANTHROPIC_CUSTOM_HEA
 }
 ```
 
-ប្រភព៖ `src/sse/handlers/chat.ts` (ការអាន header), `src/sse/services/auth.ts` និង
-`src/sse/services/sessionAffinityPin.ts` (ការដោះលែង pin និងការត្រួតពិនិត្យថាបាត់ពី pool)។
+ប្រភព៖ `src/sse/handlers/chat.ts` (បឋមកថាអាន) `src/sse/services/auth.ts` និង `src/sse/services/sessionAffinityPin.ts` (ការចេញផ្សាយលេខសម្ងាត់ និងការពិនិត្យដែលបាត់ពីអាង)។
 
-> **Cost telemetry headers:** ចម្លើយជោគជ័យដែលមិនមែនជា streaming ក៏មានសំណុំ cost-telemetry `X-OmniRoute-*` ផងដែរ — `X-OmniRoute-Response-Cost` (USD, ថេរ 10 ខ្ទង់ទសភាគ; `0.0000000000` សម្រាប់ free/unpriced), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit` និង `X-OmniRoute-Fallback-Attempts` (មានតែនៅពេល > 0) ព្រមទាំង `X-OmniRoute-Request-Id` និង `X-OmniRoute-Version`។ វាត្រូវបានបញ្ចេញដោយ chat completions, `/v1/responses`, `/v1/messages`, **និង media endpoints** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations` និង `/v1/moderations` (តម្លៃតែងតែ `0`)។ Media cost ត្រូវបានគណនាតាម modality (ក្នុងមួយរូបភាព ក្នុងមួយវិនាទី ក្នុងមួយតួអក្សរ ក្នុងមួយ search-unit) នៅពេលមាន pricing បើមិនដូច្នោះទេ វានឹងជា `0` (fail-open)។
+> **ថ្លៃដើមតេឡេម៉ែត្រ៖** ការឆ្លើយតបជោគជ័យដែលមិនស្ទ្រីមក៏មានសំណុំ `X-OmniRoute-*` cost-telemetry — `X-OmniRoute-Response-Cost` (USD, ថេរ 10 ទសភាគ; `0.0000000000` សម្រាប់ free/unpriced), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, និង `X-OmniRoute-Fallback-Attempts` (តែនៅពេល > 0) បូក `X-OmniRoute-Request-Id` `X-OmniRoute-Version` ទាំងនេះត្រូវបានបញ្ចេញដោយការបញ្ចប់ការជជែក, `/v1/responses`, `/v1/messages`,** និងចំណុចបញ្ចប់នៃប្រព័ន្ធផ្សព្វផ្សាយ** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations`, និង `/v1/moderations` (តែងតែមានតម្លៃ `0`). តម្លៃប្រព័ន្ធផ្សព្វផ្សាយត្រូវបានគណនាតាមគំរូ (ក្នុងមួយរូបភាព ក្នុងមួយវិនាទី ក្នុងមួយតួអក្សរ ក្នុងមួយឯកតាស្វែងរក) នៅពេលដែលតម្លៃអាចរកបាន បើមិនដូច្នោះទេ `0` (fail-open)។
 
-> **Cache-hit cost semantics:** នៅពេល semantic-cache HIT (`X-OmniRoute-Cache-Hit: true`) មិនមានការហៅទៅ upstream ទេ ដូច្នេះ `X-OmniRoute-Response-Cost` គឺ `0.0000000000` (ជា **incremental** cost នៃការផ្តល់ hit)។ តម្លៃដើម/តម្លៃដែលនឹងកើតឡើង ត្រូវបានរាយការណ៍ដោយឡែកក្នុង `X-OmniRoute-Cost-Saved`។ អ្នកប្រើប្រាស់ billing គួរបូកសរុប `X-OmniRoute-Response-Cost` (hits មិនមានតម្លៃទេ); cache analytics អាចប្រមូលផ្តុំ `X-OmniRoute-Cost-Saved`។
+> **សមីការតម្លៃដែលបុកឃ្លាំងសម្ងាត់៖** នៅលើ semantic-cache HIT (`X-OmniRoute-Cache-Hit: true`) គ្មានការហៅតាមចរន្តទេ ដូច្នេះ `X-OmniRoute-Response-Cost` គឺ `0.0000000000` (the** បន្ថែម** តម្លៃនៃការបម្រើបុក) ។ តម្លៃ original/would-have-been ត្រូវបានរាយការណ៍ដោយឡែកពីគ្នានៅក្នុង `X-OmniRoute-Cost-Saved`។ អ្នកប្រើប្រាស់ចេញវិក្កយបត្រគួរតែបូក `X-OmniRoute-Response-Cost` (មិនគិតថ្លៃអ្វីទាំងអស់); ការវិភាគឃ្លាំងសម្ងាត់អាចប្រមូលផ្តុំ `X-OmniRoute-Cost-Saved`។
 
 ## ការជួលសម័យ Managed ផ្តាច់មុខ
 
@@ -339,37 +329,32 @@ Content-Type: application/json
 }
 ```
 
-អ្នកផ្តល់សេវាដែលមានរួមមាន OpenAI (GPT Image 2), xAI (Grok Image), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana, **OpenRouter**, **ZenMux**, SD WebUI (local), ComfyUI (local)។
+អ្នកផ្តល់សេវាដែលមានរួមមាន OpenAI (GPT Image 2), xAI (Grok Image ), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana,**OpenRouter** ,**ZenMux** , SD WebUI (ក្នុងស្រុក), ComfyUI (ក្នុងស្រុក).
 
-`n` ត្រឡប់រូបភាព `n` នៅក្នុង `data[]`។ អ្នកផ្តល់សេវាដែល API ខាងលើរបស់ពួកគេត្រឡប់រូបភាពមួយក្នុងមួយការហៅ
-(Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik,
-NVIDIA NIM, Cloudflare Workers AI) នឹងធ្វើការហៅ API ខាងលើដាច់ដោយឡែកចំនួន `n` ដង ដោយមានការហៅកំពុងដំណើរការជាអតិបរមា 4 ក្នុងពេលតែមួយ។ `seed` ដែលកំណត់ជាក់លាក់នឹងត្រូវបន្ថែមតាមលំដាប់សន្ទស្សន៍នៃការហៅ (`seed`, `seed + 1`, …) ដូច្នេះរូបភាពនឹងខុសគ្នា ប៉ុន្តែនៅតែអាចបង្កើតឡើងវិញបានដដែល។ `n` មានកម្រិតអតិបរមា 10។ សំណើទាំងមូលនឹងបរាជ័យ ប្រសិនបើការហៅណាមួយបរាជ័យ។ បញ្ជីទម្រង់ fan-out គឺ `SINGLE_IMAGE_FANOUT_FORMATS` នៅក្នុង
-`open-sse/handlers/imageGeneration/fanOut.ts`។
+`n` ត្រឡប់រូបភាព `n` ក្នុង `data[]`។ អ្នកផ្តល់សេវាដែល API ខាងលើត្រឡប់រូបភាពមួយក្នុងមួយការហៅទូរសព្ទ (Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik, NVIDIA NIM, Cloudflare Workers AI) ទទួលបានការហៅទូរសព្ទខាងលើដាច់ដោយឡែកពីគ្នា `n` យ៉ាងហោចណាស់ 4 ដងក្នុងជើងហោះហើរ។ `seed` ថេរត្រូវបានទូទាត់ដោយសន្ទស្សន៍ហៅ (`seed`, `seed + 1`, … ) ដូច្នេះរូបភាពមានភាពខុសគ្នា ប៉ុន្តែនៅតែបន្តផលិតឡើងវិញ។ `n` ត្រូវបានបិទនៅត្រឹម 10។ សំណើបរាជ័យទាំងមូល ប្រសិនបើការហៅទូរសព្ទណាមួយបរាជ័យ។ បញ្ជីទម្រង់អ្នកគាំទ្រគឺ `SINGLE_IMAGE_FANOUT_FORMATS` ក្នុង `open-sse/handlers/imageGeneration/fanOut.ts`។
 
-ZenMux ប្រើការតភ្ជាប់ API-key ដែលមានស្រាប់ឡើងវិញ និងទទួលយកបុព្វបទ `zenmux/` ឬ `zm/`៖
+Codex GPT គំរូរូបភាព (`codex/gpt-image-*`) ត្រឡប់តែ PNG ប៉ុណ្ណោះ៖ ចម្លើយខាងលើ `200` ជាមួយ PNG bytes ទោះបីនៅពេលដែល `jpeg` ឬ `webp` ត្រូវបានស្នើសុំក៏ដោយ។ សំណើជាមួយ `output_format` ផ្សេងទៀត (`webp`, `jpeg`, ... ) ត្រូវបានច្រានចោលជាមួយ HTTP 400 ជំនួសឱ្យការមិនអើពើដោយស្ងៀមស្ងាត់។ លុបវា ឬផ្ញើ `png`។ `output_compression` មិនត្រូវបានបញ្ជូនបន្តទេ។
 
-- `zenmux/openai/gpt-image-2` ប្រើ OpenAI Images API របស់ ZenMux។ ជម្រើសរួមមាន `size`,
-  `quality`, `n`, `output_format`, `output_compression`, `background`, និង `response_format`។
-- អ្នកបោះពុម្ពផ្សាយផ្សេងទៀត ដូចជា `zm/meta/muse-image-1.0` ប្រើ endpoint `:predict` របស់ ZenMux Vertex AI។ `n` ត្រូវបានផ្គូផ្គងទៅ `sampleCount`, `aspect_ratio` ទៅ `aspectRatio`, និង `image_size`
-  (`1K`, `2K`, `4K`) ទៅ `sampleImageSize`។ `size` ជា pixel ផ្តល់តែសមាមាត្ររូបភាពប៉ុណ្ណោះ មិនធានាទំហំជា pixel ទេ។ សមាមាត្រ គុណភាពបង្ហាញ និងចំនួនដែលគាំទ្រ អាចខុសគ្នាតាមម៉ូដែល។
-- `zm/inclusionai/ming-image-0.1-design` ជ្រើសរើសទំហំដោយខ្លួនឯង។ កុំដាក់ `size`,
-  `aspect_ratio`, និង `image_size`; ការដាក់តម្លៃជាក់លាក់នឹងត្រឡប់ HTTP 400។ អាចស្នើសុំ PNG, JPEG និង WebP ដោយប្រើ `output_format`។
+ZenMux ប្រើការភ្ជាប់ API-key ដែលមានស្រាប់ឡើងវិញ ហើយទទួលយកបុព្វបទ `zenmux/` ឬ `zm/` ៖
 
-ការរួមបញ្ចូលនេះគាំទ្រការបង្កើតរូបភាពពីអត្ថបទ មិនមែនការកែសម្រួលរូបភាពយោងទេ។ លទ្ធផល Vertex ត្រូវបានធ្វើឱ្យមានទម្រង់ស្តង់ដារទៅជា `data[].b64_json`; `response_format: "url"` នឹងត្រឡប់ URL HTTPS ពី upstream ឬ data URL ដែលមាន base64 នៅពេលមានតែ bytes រូបភាពប៉ុណ្ណោះ។ លទ្ធផលទទេ/ត្រូវបានត្រង នឹងត្រឡប់កំហុស ជំនួសឱ្យជោគជ័យដែលគ្មានទិន្នន័យ។ ការចូលប្រើម៉ូដែលអាស្រ័យលើគណនី ZenMux។ សូមមើល [Vertex API របស់ ZenMux](https://docs.zenmux.ai/api/vertexai/generate-images) និង
-[OpenAI Images API](https://docs.zenmux.ai/api/openai/generate-an-image)។
+- `zenmux/openai/gpt-image-2` ប្រើ ZenMux រូបភាព OpenAI API។ ជម្រើសរួមមាន `size`, `quality`, `n`, `output_format`, `output_compression`, `background` និង `response_format`។
+- អ្នកបោះពុម្ពផ្សាយផ្សេងទៀតដូចជា `zm/meta/muse-image-1.0` ប្រើចំណុចបញ្ចប់ Vertex AI `:predict` របស់ ZenMux។ `n` ផែនទីទៅ `sampleCount`, `aspect_ratio` ទៅ `aspectRatio`, និង `image_size` (`1K`, `2K`, `4K`) ទៅ `sampleImageSize` ភីកសែល `size` ផ្គត់ផ្គង់តែសមាមាត្រមួយប៉ុណ្ណោះ មិនត្រូវបានធានាទំហំភីកសែលទេ។ សមាមាត្រ ដំណោះស្រាយ និងចំនួនដែលគាំទ្រ ប្រែប្រួលតាមគំរូ។
+- `zm/inclusionai/ming-image-0.1-design` ជ្រើសរើសវិមាត្រផ្ទាល់ខ្លួនរបស់វា។ លុប `size`, `aspect_ratio`, និង `image_size`; តម្លៃជាក់លាក់ត្រឡប់ HTTP 400. PNG, JPEG, និង WebP អាចត្រូវបានស្នើសុំជាមួយ `output_format`។
 
-ការតភ្ជាប់ចូល Microsoft 365 Copilot បម្រើ `copilot-m365-web/m365-copilot-image`
-តាមរយៈឧបករណ៍រូបភាពដែលមានស្រាប់របស់ Copilot៖ ការបង្វិល Copilot មួយដងក្នុងមួយរូបភាព (`n` 1–4), `size` កំណត់ទិសដៅតែប៉ុណ្ណោះ ហើយរូបភាពត្រូវបានត្រឡប់មកជាបញ្ចូលក្នុងលទ្ធផល (`b64_json` ឬ data URL សម្រាប់
-`response_format: "url"` )។ សូមមើល [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation)។
+This integration supports text-to-image generation, not reference-image editing. Vertex output is normalized to `data[].b64_json`; `response_format: "url"` returns an upstream HTTPS URL or a base64 data URL when only image bytes are available. Empty/filtered outputs return an error rather than an empty success. Model access depends on the ZenMux account. See [ZenMux's Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) and [OpenAI Images API](https://docs.zenmux.ai/api/openai/generate-an-image).
+
+ការតភ្ជាប់ចូល Microsoft 365 Copilot បម្រើ `copilot-m365-web/m365-copilot-image` តាមរយៈឧបករណ៍រូបភាពដែលភ្ជាប់មកជាមួយរបស់ Copilot៖ មួយ Copilot វេនក្នុងមួយរូបភាព (`n` 1–4) `size` ដឹកនាំតែការតំរង់ទិស ហើយរូបភាពត្រឡប់ក្នុងជួរ (`b64_json` ឬទិន្នន័យ URL សម្រាប់ `response_format: "url"`)។ សូមមើល [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation) ។
+
+ការភ្ជាប់ Qoder PAT បម្រើ `qoder/imagegen` (`if/imagegen`) តាមរយៈភ្នាក់ងារ Qoder cloud ជាមួយនឹងរូបភាពយោងរហូតដល់ 3 នៃ 5 MiB នីមួយៗ។ ប្រអប់បញ្ចូលរបស់អ្នកហៅចូលត្រូវបានបញ្ជូនទៅភ្នាក់ងារនោះតាមការណែនាំរបស់វា ហើយភ្នាក់ងារដំណើរការជាមួយ Qoder PAT របស់ប្រតិបត្តិករ។ អ្នកណាម្នាក់ដែលលេខកូដ API អាចឈានដល់ម៉ូដែលនេះអាចដឹកនាំភ្នាក់ងារទៅលើគណនី Qoder របស់ប្រតិបត្តិករ (បញ្ចូលភ្លាមៗ)។ បង្ហាញវាទៅតែគ្រាប់ចុចដែលអាចទុកចិត្តបាន៖ ដាក់កម្រិតគ្រាប់ចុចផ្សេងទៀតដោយប្រើ `allowedConnections` ដូច្នេះពួកគេមិនអាចទៅដល់ការភ្ជាប់ Qoder ទេ។
 
 ```bash
-# រាយម៉ូដែលរូបភាពទាំងអស់
+# List all image models
 GET /v1/images/generations
 ```
 
 ---
 
-## OCR ឯកសារ
+## ឯកសារ OCR
 
 ```bash
 POST /v1/ocr
@@ -385,17 +370,15 @@ Content-Type: application/json
 }
 ```
 
-`model` ជ្រើសរើសអ្នកផ្តល់សេវា OCR តាមរយៈបុព្វបទ `provider/model`; លេខសម្គាល់ម៉ូដែលដែលគ្មានបុព្វបទ (ឧ.
-`mistral-ocr-latest`) នឹងត្រូវផ្គូផ្គងទៅអ្នកផ្តល់សេវាដែលបានចុះបញ្ជីរបស់វា ហើយប្រសិនបើមិនបញ្ចូល `model` នោះលំនាំដើមគឺ
-Mistral (`mistral-ocr-latest`)។ អ្នកផ្តល់សេវាដែលបានចុះបញ្ជី (`open-sse/config/ocrRegistry.ts`)៖
+`model` ជ្រើសរើសអ្នកផ្តល់សេវា OCR តាមរយៈបុព្វបទ `provider/model` ; លេខសម្គាល់គំរូទទេ (ឧ. `mistral-ocr-latest`) ដោះស្រាយចំពោះអ្នកផ្តល់សេវាដែលបានចុះឈ្មោះរបស់ខ្លួន ហើយ `model` ដែលបានលុបចោលលំនាំដើមទៅ Mistral (`mistral-ocr-latest`) ។ អ្នកផ្តល់សេវាដែលបានចុះឈ្មោះ (`open-sse/config/ocrRegistry.ts`):
 
-| Provider id                   | Model id             | `model` value                                               | Notes                                                                                                                    |
-| ----------------------------- | -------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `mistral`                     | `mistral-ocr-latest` | `mistral/mistral-ocr-latest` (or bare `mistral-ocr-latest`) | សមកាលកម្ម — ការឆ្លើយតបត្រូវបានត្រឡប់ដោយផ្ទាល់ពីការហៅទៅ API ខាងលើតែមួយ។                                                   |
-| `azure-document-intelligence` | `prebuilt-read`      | `azure-document-intelligence/prebuilt-read`                 | API ខាងលើអសមកាលកម្ម (`analyze` + poll) — សូមមើលខាងក្រោម។                                                                 |
-| `vertex-deepseek-ocr`         | `deepseek-ocr-maas`  | `vertex-deepseek-ocr/deepseek-ocr-maas`                     | សមកាលកម្ម តាមរយៈចំណុចបញ្ចប់ដៃគូ `openapi/chat/completions` របស់ Vertex AI — សូមមើលខាងក្រោមសម្រាប់ការផ្ទៀងផ្ទាត់ និង URL។ |
+| លេខសម្គាល់អ្នកផ្តល់សេវា       | លេខសម្គាល់ម៉ូដែល                                    | តម្លៃ`model`                                              | កំណត់ចំណាំ                                                                                                                                                                                                                            |
+| ----------------------------- | --------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mistral`                     | `mistral-ocr-latest`                                | `mistral/mistral-ocr-latest` (ឬ `mistral-ocr-latest` ទទេ) | ធ្វើសមកាលកម្ម — ការឆ្លើយតបត្រូវបានត្រឡប់ដោយផ្ទាល់ពីការហៅឡើងលើតែមួយ។                                                                                                                                                                   |
+| `azure-document-intelligence` | `prebuilt-read`                                     | `azure-document-intelligence/prebuilt-read`               | ចរន្តអសមកាល (`analyze` + poll) — សូមមើលខាងក្រោម។                                                                                                                                                                                      |
+| `vertex-deepseek-ocr`         | ការដាក់ពង្រាយដោយខ្លួនឯង (មិនមានម៉ូដែលភ្ជាប់មកជាមួយ) | `vertex-deepseek-ocr/<your-deployed-model-id>`            | ធ្វើសមកាលកម្មតាមរយៈ Vertex AI Model Garden DeepSeek-OCR ផ្ទាល់ខ្លួនរបស់អ្នក (រាង `openapi/chat/completions` ); Google បានចូលនិវត្តន៍ `deepseek-ocr-maas` ដែលបានគ្រប់គ្រងនៅថ្ងៃទី 2026-10-21 (#20423) ដូច្នេះលេខសម្គាល់នោះត្រឡប់ 400 ។ |
 
-អ្នកផ្តល់សេវាទាំងបីឆ្លើយតបជាតួខ្លឹមសារដែលមានទម្រង់ដូច Mistral ដូចគ្នា៖
+អ្នកផ្តល់សេវាទាំងបីឆ្លើយតបក្នុងទម្រង់ Mistral ដូចគ្នា៖
 
 ```json
 {
@@ -405,26 +388,13 @@ Mistral (`mistral-ocr-latest`)។ អ្នកផ្តល់សេវាដែ�
 }
 ```
 
-### លំហូរ poll របស់ Azure Document Intelligence
+### Azure Document Intelligence ដំណើរការស្ទង់មតិ
 
-API `analyze` របស់ Azure Document Intelligence គឺអសមកាលកម្ម៖ សំណើដំបូងនឹងត្រឡប់ header
-`Operation-Location` ជំនួសឱ្យ body ហើយលទ្ធផលត្រូវតែធ្វើ poll។ Handler
-(`open-sse/handlers/ocr.ts`) ធ្វើ poll ទៅ URL នោះរៀងរាល់មួយវិនាទី រហូតដល់ 30 ដង បរាជ័យភ្លាមៗ (មិន
-បន្តធ្វើ poll ទៀត) នៅពេលការឆ្លើយតប poll មិនមែន `ok` ឬស្ថានភាពជា `"failed"` ហើយត្រឡប់ `504` ប្រសិនបើប្រតិបត្តិការនៅតែកំពុងដំណើរការ បន្ទាប់ពីអស់ចំនួនដងដែលបានកំណត់។ ការឆ្លើយតបចុងក្រោយរបស់ Azure ត្រូវបាន
-ធ្វើឱ្យមានទម្រង់ស្តង់ដារទៅជារចនាសម្ព័ន្ធ `pages`/`markdown` ដូចគ្នាដែល Mistral ប្រើ មុនពេលត្រឡប់ទៅអ្នក
-ហៅ ដូច្នេះកូដ client មិនចាំបាច់ដោះស្រាយករណីពិសេសសម្រាប់អ្នកផ្តល់សេវានោះទេ។
+`analyze` API របស់ Azure Document Intelligence គឺអសមកាល៖ សំណើដំបូងត្រឡប់បឋមកថា `Operation-Location` ជំនួសឱ្យតួ ហើយលទ្ធផលត្រូវតែត្រូវបានស្ទង់មតិ។ អ្នកដោះស្រាយ (`open-sse/handlers/ocr.ts`) ធ្វើការស្ទង់មតិដែល URL រាល់វិនាទីសម្រាប់ការប៉ុនប៉ងរហូតដល់ 30 ដង បរាជ័យយ៉ាងឆាប់រហ័ស (មិនបន្តការស្ទង់មតិ) លើការឆ្លើយតបមិន `ok` ឬស្ថានភាព `"failed"` ហើយត្រឡប់ `504` ប្រសិនបើប្រតិបត្តិការនៅតែដំណើរការបន្ទាប់ពីអស់ថវិកាព្យាយាម។ ការឆ្លើយតប Azure ចុងក្រោយត្រូវបានធ្វើឱ្យមានលក្ខណៈធម្មតាទៅជារូបរាង `pages`/`markdown` ដូចគ្នាដែលប្រើដោយ Mistral មុនពេលត្រូវបានបញ្ជូនត្រឡប់ទៅអ្នកហៅចូល ដូច្នេះលេខកូដអតិថិជនមិនចាំបាច់ជាករណីពិសេសសម្រាប់អ្នកផ្តល់សេវានោះទេ។
 
-### ការផ្ទៀងផ្ទាត់ និងការដោះស្រាយចំណុចបញ្ចប់របស់ Vertex AI DeepSeek OCR
+### Vertex AI DeepSeek OCR auth and endpoint resolution
 
-`vertex-deepseek-ocr` ប្រើការផ្ទៀងផ្ទាត់ Vertex AI ដូចគ្នាដែល OmniRoute គាំទ្ររួចហើយសម្រាប់
-ចរាចរណ៍ chat/image (`open-sse/executors/vertex.ts`)៖ API key របស់ការតភ្ជាប់គឺជា
-ព័ត៌មានសម្គាល់ Service Account JSON (ប្តូរទៅជាសញ្ញាសម្ងាត់ OAuth ដែលមានអាយុខ្លី តាមរយៈលំហូរ JWT-bearer)
-ឬជាសញ្ញាសម្ងាត់ OAuth ដែលបានបង្កើតរួច ហើយប្រើតាមដែលមាន។ URL ចំណុចបញ្ចប់ API ខាងលើគឺជាចំណុចបញ្ចប់ដៃគូទូទៅ
-`openapi/chat/completions` របស់ Vertex ដែលបង្កើតឡើងពី project និង region របស់ការតភ្ជាប់ — `providerSpecificData.project`/`providerSpecificData.region` ដែលបានកំណត់ជាក់លាក់ តែងតែមានអាទិភាព;
-បើមិនដូច្នោះទេ project ត្រូវបានរកមកពី `project_id` របស់ Service Account JSON ហើយ region មានលំនាំដើមជា
-`us-central1`។ ការដោះស្រាយទាំងពីរនេះកើតឡើងនៅក្នុង `open-sse/handlers/ocr.ts`
-(`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`) ហើយត្រូវបានប្រើដោយ
-`src/app/api/v1/ocr/route.ts` មុនពេលបញ្ជូនទៅ `handleOcr`។
+`vertex-deepseek-ocr` ប្រើឡើងវិញនូវ Vertex AI authentication OmniRoute រួចហើយសម្រាប់ chat/image traffic (`open-sse/executors/vertex.ts`): API key នៃការតភ្ជាប់គឺជាគណនីសេវាកម្ម JSON credential (ផ្លាស់ប្តូរសម្រាប់លេខសម្ងាត់ចូលប្រើ OAuth រយៈពេលខ្លីតាមរយៈ JWT-bearer flow) ឬ token ចូលប្រើ OAuth ដែលបានបញ្ចូលរួចហើយដែលប្រើ as-is. URL ចុងខាងលើគឺជាចំណុចបញ្ចប់ដៃគូ `openapi/chat/completions` ទូទៅរបស់ Vertex ដែលបង្កើតឡើងពីគម្រោងនៃការតភ្ជាប់ និងតំបន់ — `providerSpecificData.project`/`providerSpecificData.region` ច្បាស់លាស់តែងតែឈ្នះ។ បើមិនដូច្នេះទេ គម្រោងនេះគឺបានមកពីគណនីសេវាកម្ម JSON របស់ `project_id` ហើយតំបន់កំណត់លំនាំដើមទៅ `us-central1`។ ដំណោះស្រាយទាំងពីរកើតឡើងនៅក្នុង `open-sse/handlers/ocr.ts` (`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`) ដែលប្រើប្រាស់ដោយ `src/app/api/v1/ocr/route.ts` មុនពេលបញ្ជូនទៅកាន់ `handleOcr`។
 
 ---
 
@@ -667,97 +637,104 @@ Endpoint បង្រួបបង្រួមរក្សាទុក status cod
 
 ---
 
-## ចំណុចបញ្ចប់សម្រាប់ភាពឆបគ្នា
+## ចំណុចបញ្ចប់នៃភាពឆបគ្នា។
 
-| វិធីសាស្ត្រ | ផ្លូវ                                     | ទ្រង់ទ្រាយ                                    |
-| ----------- | ----------------------------------------- | --------------------------------------------- |
-| POST        | `/v1/chat/completions`                    | OpenAI                                        |
-| POST        | `/v1/messages`                            | Anthropic                                     |
-| POST        | `/v1/responses`                           | OpenAI Responses                              |
-| POST        | `/v1/embeddings`                          | OpenAI                                        |
-| POST        | `/v1/images/generations`                  | OpenAI Images                                 |
-| POST        | `/v1/images/edits`                        | OpenAI Images (កែសម្រួល/បំពេញក្នុងរូបភាព)     |
-| POST        | `/v1/videos/generations`                  | ការបង្កើតវីដេអូតាមរចនាប័ទ្ម OpenAI            |
-| POST        | `/v1/music/generations`                   | ការបង្កើតតន្ត្រីតាមរចនាប័ទ្ម OpenAI           |
-| POST        | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                            |
-| POST        | `/v1/audio/speech`                        | OpenAI TTS (បញ្ជូនតួខ្លឹមសារសំឡេងត្រឡប់)      |
-| POST        | `/v1/rerank`                              | រៀបចំលំដាប់ឡើងវិញតាមរចនាប័ទ្ម Cohere/Voyage   |
-| POST        | `/v1/classify`                            | Jina classify (`api.jina.ai`)                 |
-| POST        | `/v1/segment`                             | Jina segmenter (`segment.jina.ai`)            |
-| POST        | `/v1/moderations`                         | OpenAI Moderations                            |
-| GET         | `/v1/models`                              | OpenAI                                        |
-| POST        | `/v1/models/query`                        | បញ្ជីម៉ូដែលខ្លីដែលបានចម្រោះ                   |
-| POST        | `/v1/messages/count_tokens`               | Anthropic                                     |
-| GET         | `/v1beta/models`                          | Gemini                                        |
-| POST        | `/v1beta/models/{...path}`                | Gemini generateContent                        |
-| POST        | `/v1/api/chat`                            | Ollama                                        |
-| GET         | `/api/v1/vscode/{token}/`                 | ឈ្មោះកាត់កាតាឡុក OpenAI                       |
-| GET         | `/api/v1/vscode/{token}/models`           | ឈ្មោះកាត់ម៉ូដែល OpenAI                        |
-| POST        | `/api/v1/vscode/{token}/chat/completions` | ឈ្មោះកាត់ដែលមានសញ្ញាសម្គាល់ OpenAI            |
-| POST        | `/api/v1/vscode/{token}/responses`        | ឈ្មោះកាត់ Responses ដែលមានសញ្ញាសម្គាល់ OpenAI |
-| POST        | `/api/v1/vscode/{token}/api/chat`         | ឈ្មោះកាត់ Ollama ដែលមានសញ្ញាសម្គាល់           |
-| GET         | `/api/v1/vscode/{token}/api/tags`         | ឈ្មោះកាត់ស្លាក Ollama ដែលមានសញ្ញាសម្គាល់      |
+| វិធីសាស្រ្ត | ផ្លូវ                                     | ទម្រង់                              |
+| ----------- | ----------------------------------------- | ----------------------------------- |
+| POST        | `/v1/chat/completions`                    | OpenAI                              |
+| POST        | `/v1/messages`                            | Anthropic                           |
+| POST        | `/v1/responses`                           | OpenAI ការឆ្លើយតប                   |
+| POST        | `/v1/embeddings`                          | OpenAI                              |
+| POST        | `/v1/images/generations`                  | រូបភាព OpenAI                       |
+| POST        | `/v1/images/edits`                        | រូបភាព OpenAI (edit/inpaint)        |
+| POST        | `/v1/videos/generations`                  | ការបង្កើតវីដេអូរចនាប័ទ្ម OpenAI     |
+| POST        | `/v1/music/generations`                   | ការបង្កើតតន្ត្រីបែប OpenAI          |
+| POST        | `/v1/audio/transcriptions`                | OpenAI អូឌីយ៉ូ (STT)                |
+| POST        | `/v1/audio/speech`                        | OpenAI TTS (ត្រឡប់តួសំឡេង)          |
+| POST        | `/v1/rerank`                              | ចំណាត់ថ្នាក់Cohere/Voyage-style     |
+| POST        | `/v1/classify`                            | Jina ចាត់ថ្នាក់ (`api.jina.ai`)     |
+| POST        | `/v1/segment`                             | ផ្នែក Jina (`segment.jina.ai`)      |
+| POST        | `/v1/moderations`                         | OpenAI ការសម្របសម្រួល               |
+| POST        | `/v1/systemone`                           | ការសម្រេចចិត្តវាយបញ្ចូលប្រព័ន្ធ One |
+| POST        | `/v1/decisions`                           | OpenAI ការសម្រេចចិត្ត (ដើម)         |
+| GET         | `/v1/systemone/models`                    | កាតាឡុកគំរូនៃការសម្រេចចិត្ត         |
+| GET         | `/v1/models`                              | OpenAI                              |
+| POST        | `/v1/models/query`                        | បញ្ជីសម្រាំងគំរូដែលបានត្រង          |
+| POST        | `/v1/messages/count_tokens`               | Anthropic                           |
+| GET         | `/v1beta/models`                          | Gemini                              |
+| POST        | `/v1beta/models/{...path}`                | Gemini generateContent              |
+| POST        | `/v1/api/chat`                            | Ollama                              |
+| GET         | `/api/v1/vscode/{token}/`                 | ឈ្មោះក្លែងក្លាយកាតាឡុក OpenAI       |
+| GET         | `/api/v1/vscode/{token}/models`           | ម៉ូដែល OpenAI ឈ្មោះក្លែងក្លាយ       |
+| POST        | `/api/v1/vscode/{token}/chat/completions` | OpenAI ឈ្មោះក្លែងក្លាយ              |
+| POST        | `/api/v1/vscode/{token}/responses`        | OpenAI ឆ្លើយតបឈ្មោះក្លែងក្លាយ       |
+| POST        | `/api/v1/vscode/{token}/api/chat`         | Ollama ឈ្មោះក្លែងក្លាយ              |
+| GET         | `/api/v1/vscode/{token}/api/tags`         | Ollama tags tokenized alias         |
 
-ផ្លូវ POST ទាំងអស់ប្រើទម្រង់ដូចគ្នា៖ `Bearer your-api-key` + តួ JSON ដែលបានផ្ទៀងផ្ទាត់ដោយ Zod (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema` ជាដើម សូមមើល `src/shared/validation/schemas.ts`)។ ករណីបរាជ័យក្នុងការផ្ទៀងផ្ទាត់ schema នឹងបញ្ជូន 4xx ត្រឡប់មកវិញ។
+ផ្លូវ POST ទាំងអស់ធ្វើតាមរូបរាងដូចគ្នា៖ `Bearer your-api-key` + Zod-validated JSON body (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema`, etc. សូមមើល `src/shared/validation/schemas.ts`) ។ 4xx ត្រូវបានត្រឡប់ដោយបរាជ័យគ្រោងការណ៍។
 
-សម្រាប់ client ដែលមិនអាចភ្ជាប់ `Authorization: Bearer ...` បាន OmniRoute ក៏ទទួល API keys នៅក្នុង URL តាមរយៈ query-string compatibility (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) ឬតាមរយៈចំណុចបញ្ចប់ `/api/v1/vscode/{token}/...` ជាក់លាក់ដែលបានចងក្រងជាឯកសារខាងក្រោម។
+សម្រាប់អតិថិជនដែលមិនអាចភ្ជាប់ `Authorization: Bearer ...` OmniRoute ក៏ទទួលយកគ្រាប់ចុច API ក្នុង URL តាមរយៈភាពឆបគ្នានៃខ្សែអក្សរសំណួរ (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) ឬចំណុចបញ្ចប់ `/api/v1/vscode/{token}/...` ដែលបានចងក្រងជាឯកសារខាងក្រោម។
 
 ```bash
-# រៀបចំលំដាប់ឡើងវិញ (អ្នកផ្តល់សេវាក្នុង cloud registry ឬ node របស់អ្នកផ្តល់សេវាដែលឆបគ្នាជាមួយ OpenAI ជា "<prefix>/<model>")
+# Rerank (cloud registry provider, or an OpenAI-compatible provider node as "<prefix>/<model>")
 POST /v1/rerank      { "model": "jina-ai/jina-reranker-v3.5", "query": "...", "documents": ["..."] }
 
-# Jina classify (ព័ត៌មានសម្ងាត់សម្រាប់ Foundation API)
+# Jina classify (Foundation API credentials)
 POST /v1/classify    { "model": "jina-embeddings-v5-text-small", "input": ["..."], "labels": ["a", "b"] }
 
 # Jina segmenter
 POST /v1/segment     { "content": "...", "return_chunks": true }
 
-# Jina search (s.jina.ai; ឈ្មោះកាត់អ្នកផ្តល់សេវា៖ jina-search, jina-ai, jina)
+# Jina search (s.jina.ai; provider aliases: jina-search, jina-ai, jina)
 POST /v1/search      { "query": "...", "provider": "jina-search" }
 
 # Moderations
 POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 
-# TTS — បញ្ជូនតួខ្លឹមសារ audio/mpeg (ឬទ្រង់ទ្រាយដែលបានស្នើសុំ) ត្រឡប់មកវិញ
+# TTS — returns audio/mpeg (or requested format) body
 POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
 
-# Soniox TTS តម្រូវឱ្យមានភាសា និងសំឡេង៖ `language` មានតម្លៃលំនាំដើមជា "en"; ប្រសិនបើខ្វះ
-# សំឡេង ឬឈ្មោះសំឡេងស្តង់ដារ OpenAI (alloy, nova, …) នោះនឹងក្លាយជា "Adrian"
+# Soniox TTS requires a language and a voice: `language` defaults to "en"; a missing
+# voice or an OpenAI stock voice name (alloy, nova, …) becomes "Adrian"
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
-# កែសម្រួលរូបភាព (multipart)
+# Image edit (multipart)
 POST /v1/images/edits  -F image=@input.png -F prompt="..." -F mask=@mask.png
 
-# ការបង្កើតវីដេអូ / តន្ត្រី (លេខសម្គាល់ម៉ូដែលដែលមានបុព្វបទអ្នកផ្តល់សេវា)
+# Video / music generation (provider-prefixed model id)
 POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **ថ្នាំងផ្តល់សេវា Rerank៖** `POST /v1/rerank` ក៏បញ្ជូនទៅកាន់ថ្នាំងផ្តល់សេវាដែលអនុលោមតាម OpenAI
-> (oMLX, vLLM, Infinity, TEI នៅពីក្រោយ gateway, …) ដែលកំណត់អាសយដ្ឋានជា `<node-prefix>/<model>`។ ថ្នាំង
-> loopback (`localhost`, `127.0.0.1`, `172.16.0.0/12`) តែងតែមានសិទ្ធិប្រើ ហើយដូចគ្នានេះក៏អនុវត្តចំពោះ hostname ដែល
-> អ្នកប្រតិបត្តិបានរាយក្នុង `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` ផងដែរ (ឧ. ឈ្មោះសេវា Docker/Compose
-> ដូចជា `http://reranker:8080/v1`។ ថ្នាំងទាំងនេះត្រូវបានហៅដោយផ្ទាល់ មិនឆ្លងកាត់ `HTTP(S)_PROXY` ឬ proxy
-> ដែលបានកំណត់ជាប់នឹង connection ឡើយ)។ ថ្នាំងនៅលើ
-> host ផ្សេងទៀត — ប្រអប់ក្នុង LAN ឬ peer របស់ Tailscale — មានសិទ្ធិប្រើបាន លុះត្រាតែអ្នកប្រតិបត្តិបើក
-> feature flag `RERANK_REMOTE_PROVIDER_NODES` **និង** base URL របស់ថ្នាំងឆ្លងកាត់គោលការណ៍ URL outbound របស់ provider
-> (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`)។ ជំហាន rerank របស់ memory engine ហៅ
-> route នេះតាម loopback ដូច្នេះច្បាប់ដូចគ្នានេះគ្រប់គ្រង `rerankProviderModel` នៅក្នុងការកំណត់ Memory ផងដែរ។
+> **ចាត់ថ្នាក់ថ្នាំងអ្នកផ្តល់សេវាឡើងវិញ៖** `POST /v1/rerank` ក៏បញ្ជូនទៅកាន់ថ្នាំងអ្នកផ្តល់សេវាដែលត្រូវគ្នានឹង OpenAI (oMLX, vLLM, Infinity , TEI នៅខាងក្រោយច្រកចេញចូលមួយ ... ) ដែលត្រូវបានដោះស្រាយជា `<node-prefix>/<model>`។ ថ្នាំងរង្វិលជុំ (`localhost`, `127.0.0.1`, `172.16.0.0/12`) តែងតែមានសិទ្ធិ ហើយដូច្នេះឈ្មោះម៉ាស៊ីនដែលរាយបញ្ជីប្រតិបត្តិករនៅក្នុង `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (ឧទាហរណ៍ ឈ្មោះសេវា Docker/Compose ដូចជា `http://reranker:8080/v1` ទាំងនេះត្រូវបានហៅដោយផ្ទាល់ មិនដែលតាមរយៈ `HTTP(S)_PROXY` ឬប្រូកស៊ីដែលបានខ្ទាស់នៃការតភ្ជាប់)។ ថ្នាំងនៅលើម៉ាស៊ីនផ្សេងទៀត — a LAN box ឬ Tailscale peer — មានសិទ្ធិបានតែនៅពេលដែលប្រតិបត្តិករបើកទង់មុខងារ `RERANK_REMOTE_PROVIDER_NODES` ប៉ុណ្ណោះ** និង** URL មូលដ្ឋានរបស់ថ្នាំងឆ្លងកាត់គោលការណ៍ URL ក្រៅប្រទេសរបស់អ្នកផ្តល់សេវា (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`) ។ ជំហានឡើងវិញនៃម៉ាស៊ីនអង្គចងចាំហៅផ្លូវនេះលើរង្វិលជុំវិញ ដូច្នេះក្បួនដូចគ្នាគ្រប់គ្រង `rerankProviderModel` នៅក្នុងការកំណត់អង្គចងចាំ។
 >
-> **ទម្រង់ server មូលដ្ឋាន៖** ថ្នាំងត្រូវបានហៅនៅ `<base>/v1/rerank` ហើយ ប្រសិនបើទទួលបាន 404 នឹងហៅនៅ `<base>/rerank`
-> (Infinity, TEI)។ body របស់ upstream ផ្ទុកទាំងរបៀបសរសេររបស់ Cohere/OpenAI (`documents`,
-> `return_documents`) និងរបៀបសរសេររបស់ TEI (`texts`, `return_text`) ហើយ response ពី upstream
-> ត្រូវបានធ្វើឱ្យមានទម្រង់ស្តង់ដារជា envelope របស់ Cohere៖ TEI ដែលមានទម្រង់ទទេជា `[{index, score, text}]`, `{results: [{index, score}]}`
-> ពី gateway ស្តើងៗ និង `{data: [...]}` តាមរចនាប័ទ្ម Voyage សុទ្ធតែត្រឡប់ទៅ client ជា
-> `{results: [{index, relevance_score, document?}]}` ដោយតម្រៀបតាមពិន្ទុ និងកំណត់ចំនួនអតិបរមាត្រឹម `top_n`។
+> **ទម្រង់ម៉ាស៊ីនមេក្នុងស្រុក៖** ថ្នាំងត្រូវបានហៅនៅ `<base>/v1/rerank` និងនៅលើ 404 នៅ `<base>/rerank` (Infinity, TEI) ។ តួខាងលើអនុវត្តទាំងអក្ខរាវិរុទ្ធ Cohere/OpenAI (`documents`, `return_documents`) និងអក្ខរាវិរុទ្ធ TEI (`texts`, `return_text`) ហើយការឆ្លើយតបខាងលើត្រូវបានធ្វើឱ្យមានលក្ខណៈធម្មតាចំពោះស្រោមសំបុត្រ Cohere ៖ TEI's bare `[{index, score, text}]`, `{results: [{index, score}]}` ពីច្រកចេញចូលស្តើង និង `{data: [...]}` រចនាប័ទ្មការធ្វើដំណើរ ទាំងអស់ត្រលប់មកវិញដោយ `{results: [{index, relevance_score, document?}]}` `top_n`
 
-> **ការស្វែងរកថ្នាំងផ្តល់សេវា៖** ម៉ូដែលនៅលើថ្នាំងផ្តល់សេវាដែលអនុលោមតាម OpenAI បង្ហាញនៅក្នុង `GET /v1/models`
-> ក្រោម node prefix។ ជួរដែលមិនមាន metadata អំពី endpoint (ជាទូទៅសម្រាប់បញ្ជី `/v1/models` មូលដ្ឋាន)
-> នឹងទទួល `apiType` របស់ថ្នាំង ដូច្នេះម៉ូដែលរបស់ថ្នាំង `embeddings` នឹងមាន `type: "embedding"` ហើយ
-> ម៉ូដែលរបស់ថ្នាំង `rerank` នឹងមាន `type: "rerank"` ជំនួសឱ្យការកំណត់លំនាំដើមជា chat។ ទោះយ៉ាងណា
-> `supportedEndpoints` ជាក់លាក់នៅលើជួរដែលបានធ្វើសមកាលកម្ម ឬបានបន្ថែមដោយដៃ នៅតែមានអាទិភាព។
+> **ការរកឃើញថ្នាំងអ្នកផ្តល់សេវា៖** ម៉ូដែលនៅលើថ្នាំងអ្នកផ្តល់សេវាដែលត្រូវគ្នានឹង OpenAI បង្ហាញនៅក្នុង `GET /v1/models` ក្រោមបុព្វបទថ្នាំង។ ជួរដេកដែលមិនមានទិន្នន័យមេតាចំណុចបញ្ចប់ (ធម្មតាសម្រាប់ការចុះបញ្ជី `/v1/models` ក្នុងតំបន់) ទទួលមរតក `apiType` របស់ថ្នាំង ដូច្នេះគំរូរបស់ថ្នាំង `embeddings` គឺ `type: "embedding"` ហើយគំរូរបស់ថ្នាំង `rerank` គឺ `type: "rerank"` ជំនួសឱ្យការជជែកតាមលំនាំដើម។ `supportedEndpoints` ច្បាស់លាស់នៅលើជួរដេកដែលបានធ្វើសមកាលកម្ម ឬបន្ថែមដោយដៃនៅតែនាំមុខ។
 
-### Route របស់ Provider ជាក់លាក់
+### សេចក្តីសម្រេចដែលបានវាយបញ្ចូល
+
+គំរូការសម្រេចចិត្តឆ្លើយសំណួរដែលបានវាយបញ្ចូលជាមួយនឹងប្រូបាប៊ីលីតេដែលបានក្រិតតាមខ្នាតជំនួសឱ្យការបង្កើតអត្ថបទ។ ពួកវាមិនមែនជាគំរូជជែកទេ ហើយទម្រង់ខ្សែទាំងពីរមិនដែលត្រូវបានបកប្រែទៅគ្នាទៅវិញទៅមកទេ៖
+
+- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, OpenRouter decisions, Cloudflare Workers AI, local Ollama).
+- `POST /v1/decisions` — ដើមកំណើត OpenAI ការសម្រេចចិត្ត `{ model, input, questions: [...] }` បម្រើដោយការតភ្ជាប់ `openai` ។ ម៉ូដែលគឺ `openai/gpt-6-luna` ( `gpt-6-luna` ទទេក៏ដំណើរការផងដែរ) ។ ចម្លើយត្រឡប់មកវិញតាមលំដាប់សំណួរ ដោយមិនបានប៉ះ។
+- `GET /v1/systemone/models` — កាតាឡុកមួយនៃប្រភេទទាំងពីរ; ជួរនីមួយៗដាក់ឈ្មោះ `api_format` របស់វា (`systemone` ឬ `decisions`) ។ `limit` / `after` ទំព័របញ្ជីចុងក្រោយ។ បឋមកថា `X-OmniRoute-Catalog-Status` អាន `complete`, `partial` ឬ `unavailable` (503) ។
+
+```bash
+POST /v1/decisions {
+  "model": "openai/gpt-6-luna",
+  "input": "My order arrived broken, I want my money back",
+  "questions": [
+    { "type": "predicate", "name": "refund", "instructions": "Does the user ask for a refund?" },
+    { "type": "choice", "name": "team", "instructions": "Which team handles it?",
+      "choices": [{ "value": "billing" }, { "value": "shipping" }] }
+  ]
+}
+```
+
+នៅលើ `/v1/decisions` បញ្ជីអនុញ្ញាតគំរូរបស់កូនសោ API ប្រភេទចំណុចបញ្ចប់ `decisions` ថវិកា និងវិសាលភាពនៃការតភ្ជាប់ត្រូវបានពិនិត្យ មុនពេលដែលលិខិតសម្គាល់ណាមួយត្រូវបានអាន។ លិខិតសម្គាល់គឺជាការតភ្ជាប់ `openai` ដែលបានរក្សាទុកនៅក្នុងវិសាលភាពរបស់សោ (មិនដែលសោបរិស្ថាន); URL មូលដ្ឋាននៃការតភ្ជាប់ត្រូវបានផ្តល់កិត្តិយសតែនៅពេលដែលវាជា `http(s)` URL ដោយគ្មានលិខិតបញ្ជាក់ សំណួរ ឬបំណែកដែលមិនចង្អុលបង្ហាញ OmniRoute នេះ។ ការហៅចេញឆ្លងកាត់ការដឹកជញ្ជូនដែលមានការយាមដូចគ្នានឹង `decision` រ៉ោតទ័រស្វ័យប្រវត្តិ ( [AUTO-COMBO](../routing/AUTO-COMBO.md) ): អ្នកផ្តល់សេវាយាមនៅក្រៅប្រទេស គ្មានការព្យាយាមឡើងវិញ គ្មានការបញ្ជូនបន្ត ការអស់ពេល 5 វិនាទី និងមួកចម្លើយ 64 KB (ចម្លើយធំជាងគឺ 502) ។ សាកសពសំណើត្រូវបានកំណត់ត្រឹម 4 MiB។ ការហៅនីមួយៗផ្ញើ `Idempotency-Key` ស្រស់។ កំហុសអនុវត្តតែស្ថានភាពខាងលើប៉ុណ្ណោះ មិនដែលតួរបស់វា URL សោ ឬប្រអប់បញ្ចូលនោះទេ។
+
+### ផ្លូវអ្នកផ្តល់សេវាពិសេស
 
 ```bash
 POST /v1/providers/{provider}/chat/completions
@@ -765,7 +742,7 @@ POST /v1/providers/{provider}/embeddings
 POST /v1/providers/{provider}/images/generations
 ```
 
-បុព្វបទ provider នឹងត្រូវបានបន្ថែមដោយស្វ័យប្រវត្តិ ប្រសិនបើបាត់។ ម៉ូដែលមិនត្រូវគ្នានឹងត្រឡប់ `400`។
+បុព្វបទអ្នកផ្តល់សេវាត្រូវបានបន្ថែមដោយស្វ័យប្រវត្តិប្រសិនបើបាត់។ ម៉ូដែលមិនត្រូវគ្នាត្រឡប់ `400`។
 
 ---
 
@@ -1267,7 +1244,7 @@ https://chatgpt.com/backend-api/wham/usage`, `GET .../wham/rate-limit-reset-cred
 | `/api/providers/[id]`                   | GET/PUT/DELETE            | គ្រប់គ្រងអ្នកផ្តល់សេវា                                                                                                                                              |
 | `/api/providers/[id]/test`              | POST                      | សាកល្បងការតភ្ជាប់អ្នកផ្តល់សេវា                                                                                                                                      |
 | `/api/providers/[id]/models`            | GET                       | រាយម៉ូដែលអ្នកផ្តល់សេវា                                                                                                                                              |
-| `/api/providers/validate`               | POST                      | ធ្វើឱ្យមានសុពលភាពការកំណត់អ្នកផ្តល់សេវា                                                                                                                              |
+| `/api/providers/validate`               | POST                      | កំណត់រចនាសម្ព័ន្ធអ្នកផ្តល់អោយមានសុពលភាព                                                                                                                             |
 | `/api/providers/bulk`                   | POST                      | បន្ថែមគ្រាប់ចុច API យ៉ាងច្រើនសម្រាប់អ្នកផ្តល់សេវា ONE                                                                                                               |
 | `/api/providers/import`                 | POST                      | នាំចូល LIST អ្នកផ្តល់សេវាខុសគ្នាពីឯកសារ CSV/JSON ដែលបានញែក (#6836); លទ្ធផលបរាជ័យដោយផ្នែកក្នុងមួយជួរ                                                                 |
 | `/api/provider-nodes*`                  | ផ្សេងៗ                    | ការគ្រប់គ្រងថ្នាំងអ្នកផ្តល់សេវា                                                                                                                                     |
@@ -1292,7 +1269,7 @@ https://chatgpt.com/backend-api/wham/usage`, `GET .../wham/rate-limit-reset-cred
 
 ផ្ញើរូបកាយនោះជាមួយ `PUT /api/providers/<connection-id>`។ នៅលើការតភ្ជាប់នោះ ការខិតខំប្រឹងប្រែងដោយហេតុផលច្បាស់លាស់នៃ `none` ត្រូវបានផ្ញើជា `chat_template_kwargs.thinking=false` និង `chat_template_kwargs.enable_thinking=false`។ តម្លៃគំរូដើមច្បាស់លាស់នៅតែអនុញ្ញាត លុះត្រាតែច្បាប់ហេតុផលខាងម៉ាស៊ីនមេបង្ខំឱ្យមានការប្រឹងប្រែង។ ការកំណត់នេះអនុវត្តតែនៅពេលដែលការតភ្ជាប់ដែលត្រូវគ្នានឹង OpenAI ផ្ទាល់ខ្លួនបញ្ជូនតួការបញ្ចប់ការជជែក; សំណើឆ្លើយតប និងអ្នកផ្តល់សេវាធម្មតារក្សាទម្រង់សំណើដើមរបស់ពួកគេ។ កំណត់ `reasoningControl` ទៅ `openai` ដើម្បីបង្ខំ OpenAI `reasoning_effort` ធម្មតាឆ្លងកាត់ ឬលុប it/set វាទៅ `null` ដើម្បីប្រើការរកឃើញដោយស្វ័យប្រវត្តិ។
 
-Claude Code auto-mode classifier ស្នើសុំការគិតដើមលំនាំដើមដើម្បីបិទនៅពេលដែលពួកគេមិនមានការគ្រប់គ្រងហេតុផលច្បាស់លាស់។ ការរកឃើញប្រើសញ្ញាសម្គាល់ប្រព័ន្ធរបស់អ្នកចាត់ថ្នាក់នៅក្នុងសំណើទម្រង់ Claude មិនមែនឈ្មោះគំរូ ឬដែនកំណត់នៃការបំពេញនោះទេ។ ការគ្រប់គ្រងរាងកាយច្បាស់លាស់ បឋមកថា effort/thinking ដែលគាំទ្រ ច្បាប់កំណត់ផ្លូវ និងការខិតខំប្រឹងប្រែងគំរូដែលបានដោះស្រាយរក្សាអាទិភាពដែលមានស្រាប់របស់ពួកគេ។ ដំណាក់កាលអ្នកចាត់ថ្នាក់ទាំងពីររក្សាការជម្រុញរបស់ពួកគេ ដែនកំណត់នៃការបញ្ចប់ បញ្ឈប់លំដាប់ និងសាលក្រមការអនុញ្ញាតខាងលើពិតប្រាកដ។ ដំណាក់កាលទីពីរនៅតែអាចបង្កើតហេតុផលដែលមើលឃើញដែលបានស្នើសុំរបស់វាជាអត្ថបទធម្មតា។
+Claude Code auto-mode classifier ស្នើសុំការគិតដើមលំនាំដើមដើម្បីបិទនៅពេលដែលពួកគេមិនមានការគ្រប់គ្រងហេតុផលច្បាស់លាស់។ ការរកឃើញប្រើសញ្ញាសម្គាល់ប្រព័ន្ធរបស់អ្នកចាត់ថ្នាក់នៅក្នុងសំណើទម្រង់ Claude មិនមែនឈ្មោះគំរូ ឬដែនកំណត់នៃការបំពេញនោះទេ។ ការគ្រប់គ្រងរាងកាយច្បាស់លាស់ បឋមកថា effort/thinking ដែលគាំទ្រ ច្បាប់កំណត់ផ្លូវ និងការខិតខំប្រឹងប្រែងគំរូដែលបានដោះស្រាយរក្សាអាទិភាពដែលមានស្រាប់របស់ពួកគេ។ ដំណាក់កាលអ្នកចាត់ថ្នាក់ទាំងពីររក្សាការជម្រុញរបស់ពួកគេ ដែនកំណត់នៃការបញ្ចប់ បញ្ឈប់លំដាប់ និងសាលក្រមការអនុញ្ញាតពិតប្រាកដ។ ដំណាក់កាលទីពីរនៅតែអាចបង្កើតហេតុផលដែលមើលឃើញដែលបានស្នើសុំរបស់វាជាអត្ថបទធម្មតា។
 
 ### OAuth លំហូរ
 
@@ -1323,7 +1300,7 @@ Claude Code auto-mode classifier ស្នើសុំការគិតដើ�
 | `synced:<provider>/<model>`                  | ជួរដេកសមត្ថភាពធ្វើសមកាលកម្ម model.dev                           |
 | `registry:<provider>/<model>`                | បញ្ជីឈ្មោះអ្នកផ្តល់សេវា                                         |
 | `spec:<model>`                               | គំរូគំរូឋិតិវន្ត                                                |
-| បុព្វបទ `effort-base:`                       | ជួរដេកបានខ្ចីពីគំរូមូលដ្ឋាននៃវ៉ារ្យ៉ង់ដែលមានបច្ច័យ              |
+| បុព្វបទ `effort-base:`                       | ជួរដេកបានខ្ចីពីគំរូមូលដ្ឋាននៃវ៉ារ្យ៉ង់ដែលត្រូវបានបច្ច័យ         |
 | `none`                                       | គ្មានប្រភពប្រកាសដែនកំណត់ទេ (តម្លៃគឺ `null`)                     |
 
 ការអនុវត្ត៖ `getResolvedModelCapabilitiesWithLimitSources()` ក្នុង `src/lib/modelCapabilities.ts` និងខ្សែសង្វាក់នាំមុខក្នុង `src/lib/modelCapabilityLimits.ts`។
@@ -1344,37 +1321,37 @@ Claude Code auto-mode classifier ស្នើសុំការគិតដើ�
 
 `PATCH /api/keys/{id}` ធ្វើបច្ចុប្បន្នភាពការអនុញ្ញាតរបស់សោដែលមានស្រាប់។ ដូចរាល់ផ្លូវ `/api/keys*` វាត្រូវការការអនុញ្ញាតការគ្រប់គ្រង (សូមមើល [ការគ្រប់គ្រងការផ្ទៀងផ្ទាត់ភាពត្រឹមត្រូវ](../guides/MANAGEMENT-AUTH.md) ) មិនមែនជាគន្លឹះសន្និដ្ឋានទេ។ ផ្ញើតែវាលដែលអ្នកចង់ផ្លាស់ប្តូរ។ សំណើដោយគ្មានពួកវាណាមួយត្រូវបានបដិសេធជាមួយ `No valid fields to update`។ វាលដែលទទួលយកត្រូវបានកំណត់ដោយ `updateKeyPermissionsSchema` ក្នុង `src/shared/validation/schemas/keys.ts`។
 
-| វាល                                         | ប្រភេទ                                                           | កំណត់ចំណាំ                                                                                                                                                                                                                                                        |
-| ------------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`                                      | ខ្សែអក្សរ 1-200 តួអក្សរ                                          |                                                                                                                                                                                                                                                                   |
-| `isActive`                                  | ប៊ូលីន                                                           |                                                                                                                                                                                                                                                                   |
-| `isBanned`                                  | ប៊ូលីន                                                           |                                                                                                                                                                                                                                                                   |
-| `expiresAt`                                 | ISO 8601 កាលបរិច្ឆេត ឬ `null`                                    | `null` ជម្រះការផុតកំណត់                                                                                                                                                                                                                                           |
-| `modelAccessMode`                           | `all` \| `restricted`                                            | `allowedModels` ត្រូវតែទទេនៅពេលដែលរបៀបគឺ `all`                                                                                                                                                                                                                    |
-| `allowedModels`, `blockedModels`            | អារេនៃខ្សែរហូតដល់ 1000                                           |                                                                                                                                                                                                                                                                   |
-| `allowedCombos`                             | អារេនៃខ្សែរហូតដល់ 500                                            | ច្រកទ្វារដែលបន្សំគ្រាប់ចុចអាចហៅបាន។ ម៉ូដែលផ្ទាល់ត្រូវបានគ្រប់គ្រងដោយ `modelAccessMode` / `allowedModels`                                                                                                                                                          |
-| `connectionAccessMode`                      | `all` \| `restricted`                                            | `allowedConnections` ត្រូវតែមិនទទេនៅពេល `restricted` និងទទេនៅពេល `all`                                                                                                                                                                                            |
-| `allowedConnections`                        | អារេនៃ UUIDs រហូតដល់ 100                                         |                                                                                                                                                                                                                                                                   |
-| `allowAutoCombos`                           | ប៊ូលីន                                                           | `false` បដិសេធសំណើសម្រាប់ម៉ូដែល `auto/*` ជាមួយនឹងគន្លឹះនេះ; គ្រាប់ចុចដែលមិនកំណត់វាត្រូវបានអនុញ្ញាត                                                                                                                                                                |
-| `catalogScope`                              | `all` \| `combos` \| `models`                                    | អ្វីដែល `GET /v1/models` រាយបញ្ជីសម្រាប់គន្លឹះនេះ (បន្សំតែម៉ូដែលប៉ុណ្ណោះ ឬទាំងពីរ); វាមិនផ្លាស់ប្តូរអ្វីដែលសោអាចហៅបានទេ។                                                                                                                                          |
-| `forcedModel`                               | ខ្សែអក្សររហូតដល់ 300 ឬ `null`                                    | ផ្លូវជជែកស្នើសុំទៅ model/combo នេះ ជាង `X-Route-Model` និង `body.model`; ដែនកំណត់របស់សោនៅតែអនុវត្ត                                                                                                                                                                |
-| `noLog`, `autoResolve`                      | ប៊ូលីន                                                           |                                                                                                                                                                                                                                                                   |
-| `throttleDelayMs`                           | ចំនួនគត់ 0-300000                                                |                                                                                                                                                                                                                                                                   |
-| `maxSessions`                               | ចំនួនគត់ 0-10000                                                 |                                                                                                                                                                                                                                                                   |
-| `rateLimits`                                | អារេនៃ `{ limit, window }` (ចំនួនគត់វិជ្ជមានរហូតដល់ 50) ឬ `null` | `null` ជម្រះដែនកំណត់                                                                                                                                                                                                                                              |
-| `accessSchedule`                            | កាលវិភាគវត្ថុ ឬ `null`                                           | `null` ជម្រះកាលវិភាគ                                                                                                                                                                                                                                              |
-| `scopes`                                    | អារេនៃខ្សែរហូតដល់ 32                                             |                                                                                                                                                                                                                                                                   |
-| `allowedEndpoints`                          | អារេនៃខ្សែរហូតដល់ 20                                             |                                                                                                                                                                                                                                                                   |
-| `streamDefaultMode`                         | `legacy` \| `json`                                               |                                                                                                                                                                                                                                                                   |
-| `cacheDefaultMode`                          | `legacy` \| `bypass`                                             | សូមមើល [Per-key cache bypass](#per-key-cache-bypass)                                                                                                                                                                                                              |
-| `compressionEnabled`                        | ប៊ូលីន                                                           |                                                                                                                                                                                                                                                                   |
-| `codexServiceMode`                          | មួយនៃរបៀបសេវា Codex                                              |                                                                                                                                                                                                                                                                   |
-| `disableNonPublicModels`                    | ប៊ូលីន                                                           |                                                                                                                                                                                                                                                                   |
-| `allowUsageCommand`                         | ប៊ូលីន                                                           |                                                                                                                                                                                                                                                                   |
-| `usageLimitEnabled`                         | ប៊ូលីន                                                           |                                                                                                                                                                                                                                                                   |
-| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | លេខ >= 0 ឬ `null`                                                |                                                                                                                                                                                                                                                                   |
-| `fiveHourUsageLimitUsd`                     | លេខ >= 0 ឬ `null`                                                | ការរំកិលថវិកា USD រយៈពេល 5 ម៉ោង ដែលត្រូវបានអនុវត្តដូចជាដែនកំណត់ប្រចាំថ្ងៃ និងប្រចាំសប្តាហ៍ (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`) ។ `retry-after` គឺជាពេលដែលការចំណាយចាស់បំផុតនៅក្នុងបង្អួចអស់ ដែលអាចទុកសោឱ្យលើសពីដែនកំណត់របស់វានៅតែត្រូវបានរារាំង។ |
-| `chaosModeEnabled`                          | ប៊ូលីន                                                           |                                                                                                                                                                                                                                                                   |
+| វាល                                         | ប្រភេទ                                                           | កំណត់ចំណាំ                                                                                                                                                                                                                                                      |
+| ------------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                      | ខ្សែអក្សរ 1-200 តួអក្សរ                                          |                                                                                                                                                                                                                                                                 |
+| `isActive`                                  | ប៊ូលីន                                                           |                                                                                                                                                                                                                                                                 |
+| `isBanned`                                  | ប៊ូលីន                                                           |                                                                                                                                                                                                                                                                 |
+| `expiresAt`                                 | ISO 8601 កាលបរិច្ឆេត ឬ `null`                                    | `null` ជម្រះការផុតកំណត់                                                                                                                                                                                                                                         |
+| `modelAccessMode`                           | `all` \| `restricted`                                            | `allowedModels` ត្រូវតែទទេនៅពេលដែលរបៀបគឺ `all`                                                                                                                                                                                                                  |
+| `allowedModels`, `blockedModels`            | អារេនៃខ្សែរហូតដល់ 1000                                           |                                                                                                                                                                                                                                                                 |
+| `allowedCombos`                             | អារេនៃខ្សែរហូតដល់ 500                                            | ច្រកទ្វារដែលបន្សំគ្រាប់ចុចអាចហៅបាន។ ម៉ូដែលផ្ទាល់ត្រូវបានគ្រប់គ្រងដោយ `modelAccessMode` / `allowedModels`                                                                                                                                                        |
+| `connectionAccessMode`                      | `all` \| `restricted`                                            | `allowedConnections` ត្រូវតែមិនទទេនៅពេល `restricted` និងទទេនៅពេល `all`                                                                                                                                                                                          |
+| `allowedConnections`                        | អារេនៃ UUIDs រហូតដល់ 100                                         |                                                                                                                                                                                                                                                                 |
+| `allowAutoCombos`                           | ប៊ូលីន                                                           | `false` បដិសេធសំណើសម្រាប់ម៉ូដែល `auto/*` ជាមួយនឹងគន្លឹះនេះ; គ្រាប់ចុចដែលមិនកំណត់វាត្រូវបានអនុញ្ញាត                                                                                                                                                              |
+| `catalogScope`                              | `all` \| `combos` \| `models`                                    | អ្វីដែល `GET /v1/models` រាយបញ្ជីសម្រាប់គន្លឹះនេះ (បន្សំតែម៉ូដែលប៉ុណ្ណោះ ឬទាំងពីរ); វាមិនផ្លាស់ប្តូរអ្វីដែលសោអាចហៅបានទេ។                                                                                                                                        |
+| `forcedModel`                               | ខ្សែអក្សររហូតដល់ 300 ឬ `null`                                    | ផ្លូវជជែកស្នើសុំទៅ model/combo នេះ ជាង `X-Route-Model` និង `body.model`; ដែនកំណត់របស់សោនៅតែអនុវត្ត                                                                                                                                                              |
+| `noLog`, `autoResolve`                      | ប៊ូលីន                                                           |                                                                                                                                                                                                                                                                 |
+| `throttleDelayMs`                           | ចំនួនគត់ 0-300000                                                |                                                                                                                                                                                                                                                                 |
+| `maxSessions`                               | ចំនួនគត់ 0-10000                                                 |                                                                                                                                                                                                                                                                 |
+| `rateLimits`                                | អារេនៃ `{ limit, window }` (ចំនួនគត់វិជ្ជមានរហូតដល់ 50) ឬ `null` | `null` ជម្រះដែនកំណត់                                                                                                                                                                                                                                            |
+| `accessSchedule`                            | កាលវិភាគវត្ថុ ឬ `null`                                           | `null` ជម្រះកាលវិភាគ                                                                                                                                                                                                                                            |
+| `scopes`                                    | អារេនៃខ្សែរហូតដល់ 32                                             |                                                                                                                                                                                                                                                                 |
+| `allowedEndpoints`                          | អារេនៃខ្សែរហូតដល់ 20                                             |                                                                                                                                                                                                                                                                 |
+| `streamDefaultMode`                         | `legacy` \| `json`                                               |                                                                                                                                                                                                                                                                 |
+| `cacheDefaultMode`                          | `legacy` \| `bypass`                                             | សូមមើល [Per-key cache bypass](#per-key-cache-bypass)                                                                                                                                                                                                            |
+| `compressionEnabled`                        | ប៊ូលីន                                                           |                                                                                                                                                                                                                                                                 |
+| `codexServiceMode`                          | មួយនៃរបៀបសេវា Codex                                              |                                                                                                                                                                                                                                                                 |
+| `disableNonPublicModels`                    | ប៊ូលីន                                                           |                                                                                                                                                                                                                                                                 |
+| `allowUsageCommand`                         | ប៊ូលីន                                                           |                                                                                                                                                                                                                                                                 |
+| `usageLimitEnabled`                         | ប៊ូលីន                                                           |                                                                                                                                                                                                                                                                 |
+| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | លេខ >= 0 ឬ `null`                                                |                                                                                                                                                                                                                                                                 |
+| `fiveHourUsageLimitUsd`                     | លេខ >= 0 ឬ `null`                                                | ការរំកិលថវិកា USD រយៈពេល 5 ម៉ោង ដែលត្រូវបានអនុវត្តដូចជាដែនកំណត់ប្រចាំថ្ងៃ និងប្រចាំសប្តាហ៍ (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`) ។ `retry-after` គឺជាពេលដែលការចំណាយចាស់បំផុតនៅក្នុងបង្អួចអស់ ដែលអាចទុកសោរលើសពីដែនកំណត់របស់វានៅតែត្រូវបានរារាំង។ |
+| `chaosModeEnabled`                          | ប៊ូលីន                                                           |                                                                                                                                                                                                                                                                 |
 
 ```bash
 curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
@@ -1401,7 +1378,7 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 | ចំណុចបញ្ចប់                            | វិធីសាស្រ្ត    | ការពិពណ៌នា                                                           |
 | -------------------------------------- | -------------- | -------------------------------------------------------------------- |
 | `/api/compression/preview`             | POST           | មើលការបង្ហាប់ off/lite/standard/aggressive/ultra/RTK/stacked         |
-| `/api/compression/language-packs`      | GET            | រាយបញ្ជីកញ្ចប់ភាសា Caveman ដែលមាន                                    |
+| `/api/compression/language-packs`      | GET            | រាយកញ្ចប់ភាសា Caveman ដែលមាន                                         |
 | `/api/compression/rules`               | GET            | រាយបញ្ជីទិន្នន័យមេតានៃច្បាប់ Caveman                                 |
 | `/api/context/caveman/config`          | GET/PUT        | ឈ្មោះហៅក្រៅការកំណត់ជាក់លាក់របស់ Caveman                              |
 | `/api/context/rtk/config`              | GET/PUT        | ការកំណត់ជាក់លាក់ RTK រួមទាំងតម្រងផ្ទាល់ខ្លួន និងការរក្សាទុកទិន្នផលឆៅ |
@@ -1419,11 +1396,11 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 | ------------------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/api/sessions`                      | GET         | ការតាមដានសម័យសកម្ម                                                                                                                                                                                                                                                                                                                                                                                      |
 | `/api/rate-limits`                   | GET         | ដែនកំណត់អត្រាការប្រាក់ក្នុងមួយគណនី                                                                                                                                                                                                                                                                                                                                                                      |
-| `/api/monitoring/health`             | GET         | ពិនិត្យសុខភាពអ្នកផ្តល់សេវា + សង្ខេប (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`) ។ ទិដ្ឋភាពនៃការគ្រប់គ្រងរួមមាន `credentialHealth`: probe-cache scalar, `failedConnections` when `failed>0`, and `staleDbNonOkCount` (SQLite sticky `test_status`, not the gauge)។ សូមមើល [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
+| `/api/monitoring/health`             | GET         | ពិនិត្យសុខភាពអ្នកផ្តល់សេវា + សង្ខេប (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`) ។ ទិដ្ឋភាពនៃការគ្រប់គ្រងរួមមាន `credentialHealth`: probe-cache scalar, `failedConnections` when `failed>0`, និង `staleDbNonOkCount` (SQLite sticky `test_status`, not the gauge)។ សូមមើល [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
 | `/api/cache/stats`                   | GET/DELETE  | ស្ថិតិឃ្លាំងសម្ងាត់ / ជម្រះ                                                                                                                                                                                                                                                                                                                                                                             |
 | `/api/modality-bridge/stats`         | GET         | នៅក្នុងអង្គចងចាំ `attempts`, ជោគជ័យ/`bridged`, ការបរាជ័យ, ការចូលប្រើឃ្លាំងសម្ងាត់, `totalLatencyMs`, `latencySamples`, `averageLatencyMs` ដែលកំណត់ដោយគំរូ និងពេលវេលាប្រើប្រាស់ចុងក្រោយ (កំណត់ឡើងវិញនៅពេលចាប់ផ្តើមឡើងវិញ ការគ្រប់គ្រងការផ្ទៀងផ្ទាត់)                                                                                                                                                     |
-| `/api/modality-bridge/video/runtime` | GET         | ការត្រួតពិនិត្យយ៉ាងតឹងរឹង Trusted-loopback មុនពេលគ្រប់គ្រង auth/probe; ភាពអាចរកបាន និងកំណែរបស់ FFmpeg/ffprobe អនាម័យ (គ្មានហាង)                                                                                                                                                                                                                                                                         |
-| `/api/modality-bridge/video/extract` | POST        | ឈ្មួញកណ្តាល byte ដែលជឿទុកចិត្តបានផ្ទៀងផ្ទាត់ផ្ទៃក្នុង; 50 MiB input, bounded queue/32 MiB output, `503` capacity, `499` disconnect, `504` deadline; មិនមែនជាការបង្ហោះជាសាធារណៈ API ទេ។                                                                                                                                                                                                                  |
+| `/api/modality-bridge/video/runtime` | GET         | ការត្រួតពិនិត្យយ៉ាងតឹងរ៉ឹង Trusted-loopback មុនពេលគ្រប់គ្រង auth/probe; ភាពអាចរកបាន និងកំណែរបស់ FFmpeg/ffprobe អនាម័យ (គ្មានហាង)                                                                                                                                                                                                                                                                        |
+| `/api/modality-bridge/video/extract` | POST        | ឈ្មួញកណ្តាល byte ដែលជឿទុកចិត្តបានផ្ទៀងផ្ទាត់ផ្ទៃក្នុង; 50 MiB input, bounded queue/32 MiB output, `503` capacity, `499` disconnect, `504` deadline; មិនមែនជា API បង្ហោះជាសាធារណៈទេ។                                                                                                                                                                                                                     |
 
 ### ការខួងស៊ុមវីដេអូ
 
@@ -1446,7 +1423,9 @@ GET សំណួរ៖ ទាមទារ `handle`; `variant` ជាជម្រ
 | `/api/db-backups/import`    | POST        | ផ្ទុកឡើងឯកសារ .sqlite ដើម្បីជំនួសមូលដ្ឋានទិន្នន័យ (`?dryRun=true` ត្រឹមត្រូវតែប៉ុណ្ណោះ) |
 | `/api/db-backups/exportAll` | GET         | ទាញយកការបម្រុងទុកពេញលេញជាបណ្ណសារ .tar.gz                                                |
 
-`/api/db-backups/export`, `/api/db-backups/exportAll` និង `/api/settings/export-json` ប្រគល់រាល់លិខិតសម្គាល់ដែលបានរក្សាទុក ដូច្នេះពួកគេទាមទារសម័យគ្រប់គ្រង ឬ CLI មូលដ្ឋាន (ឬបិទការចូល)។ គ្រាប់ចុច API នៃវិសាលភាពណាមួយ និងសញ្ញាសម្ងាត់ចូលប្រើ `oma_` ទទួលបាន `403`។ ការស្ដារឡើងវិញមានព្រំដែនដូចគ្នា៖ `POST /api/db-backups/import` (`dryRun=true` រួមបញ្ចូល) `POST /api/db-backups` (ស្ដារដោយលេខសម្គាល់) និង `POST /api/settings/import-json` ជំនួសមូលដ្ឋានទិន្នន័យផ្ទាល់ ឬការកំណត់ ដូច្នេះព័ត៌មានសម្គាល់ម៉ាស៊ីនក៏ទទួលបាន `403` នៅទីនោះផងដែរ។ `omniroute sync import` ផ្ញើលិខិតសម្គាល់ CLI មូលដ្ឋាន។ ដូច្នេះធ្វើ `DELETE /api/db-backups` (prune stored backups) និង `PATCH /api/db-backups` (retention settings: the persisted values drive the auto pruning after every backup) ។ ការចុះបញ្ជី (`GET`) និងការបង្កើតការបម្រុងទុកដោយដៃ (`PUT`) រក្សាការផ្ទៀងផ្ទាត់ការគ្រប់គ្រងធម្មតា។
+`/api/db-backups/export`, `/api/db-backups/exportAll` និង `/api/settings/export-json` ប្រគល់រាល់លិខិតសម្គាល់ដែលបានរក្សាទុក ដូច្នេះពួកគេតម្រូវឱ្យសម័យផ្ទាំងគ្រប់គ្រង ឬ CLI មូលដ្ឋាន (ឬបិទការចូល)។ គ្រាប់ចុច API នៃវិសាលភាពណាមួយ និងសញ្ញាសម្ងាត់ចូលប្រើ `oma_` ទទួលបាន `403`។ ការស្ដារឡើងវិញមានព្រំដែនដូចគ្នា៖ `POST /api/db-backups/import` (`dryRun=true` រួមបញ្ចូល) `POST /api/db-backups` (ស្ដារដោយលេខសម្គាល់) និង `POST /api/settings/import-json` ជំនួសមូលដ្ឋានទិន្នន័យផ្ទាល់ ឬការកំណត់ ដូច្នេះព័ត៌មានសម្គាល់ម៉ាស៊ីនក៏ទទួលបាន `403` នៅទីនោះផងដែរ។ `omniroute sync import` ផ្ញើលិខិតសម្គាល់ CLI មូលដ្ឋាន។ ដូច្នេះធ្វើ `DELETE /api/db-backups` (prune stored backups) និង `PATCH /api/db-backups` (retention settings: the persisted values drive the auto pruning after every backup) ។ ការចុះបញ្ជី (`GET`) និងការបង្កើតការបម្រុងទុកដោយដៃ (`PUT`) រក្សាការផ្ទៀងផ្ទាត់ការគ្រប់គ្រងធម្មតា។
+
+ករណីលើកលែងមួយចំពោះ "រាល់ព័ត៌មានសម្ងាត់ដែលបានរក្សាទុក" គឺជាការសម្ងាត់នៃសោ API ដែលគ្រប់គ្រងដោយប្រព័ន្ធ (`source = "system"`): ការទាញយកមូលដ្ឋានទិន្នន័យទាំងពីរជំនួសវាដោយសញ្ញាសម្គាល់មិនសម្ងាត់ ហើយការកំណត់ JSON នាំចេញទុកសោ។ ការស្ដារឯកសារដែលបានទាញយក ដូច្នេះទុកសោប្រព័ន្ធមិនអាចប្រើបាន។ ការស្ដារការបម្រុងទុកម៉ាស៊ីនមេដោយលេខសម្គាល់ (`POST /api/db-backups`) រក្សាពួកគេ។
 
 ### Cloud សមកាលកម្ម
 
@@ -1489,14 +1468,14 @@ GET សំណួរ៖ ទាមទារ `handle`; `variant` ជាជម្រ
 
 ### ភាពធន់ និងដែនកំណត់អត្រា
 
-| ចំណុចបញ្ចប់                       | វិធីសាស្រ្ត | ការពិពណ៌នា                                                                                                                                                                                                                                                                                                                                                                                               |
-| --------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/resilience`                 | GET/PATCH   | Get/update ស្នើសុំជួរ, ការបន្ថយការតភ្ជាប់, ឧបករណ៍បំបែកអ្នកផ្តល់សេវា, និងការកំណត់រង់ចាំ                                                                                                                                                                                                                                                                                                                   |
-| `/api/resilience/reset`           | POST        | កំណត់ឧបករណ៍បំបែកសៀគ្វីរបស់អ្នកផ្តល់សេវាឡើងវិញ                                                                                                                                                                                                                                                                                                                                                            |
-| `/api/resilience/model-cooldowns` | GET         | រាយបញ្ជីការចាក់សោរសកម្មក្នុងមួយ (អ្នកផ្តល់សេវា ការតភ្ជាប់ ម៉ូដែល) តម្រៀបតាមពេលវេលាដែលនៅសល់                                                                                                                                                                                                                                                                                                               |
-| `/api/resilience/model-cooldowns` | DELETE      | សម្អាតការចាក់សោរគំរូ — body `{provider, model}` ឬ `{all: true}` ដើម្បីលុបអ្វីៗទាំងអស់។                                                                                                                                                                                                                                                                                                                   |
-| `/api/rate-limits`                | GET/POST    | ស្ថានភាពដែនកំណត់អត្រាក្នុងមួយគណនី (GET) ឬបិទបើកការការពារដែនកំណត់អត្រាសម្រាប់ការតភ្ជាប់ (POST `{connectionId, enabled}`) ។ ផ្លូវសរសេរដែលគាំទ្រសម្រាប់ `rateLimitProtection` (មិនដែលបានកែប្រែតាមរយៈ `PUT /api/providers/[id]`) ។ ចំណាំ៖ `enabled: false` បិទការការពារជាក់ស្តែង ប៉ុន្តែមិនជ្រើសរើសការភ្ជាប់ API-key សកម្មចេញពីបណ្តាញសុវត្ថិភាពដែលបើកដោយស្វ័យប្រវត្តិជាសកល (`autoEnableApiKeyProviders`) ទេ។ |
-| `/api/rate-limit`                 | GET         | ការកំណត់រចនាសម្ព័ន្ធកម្រិតអត្រាសកល (មិនបានគាំទ្រ; ឈ្មោះក្លែងក្លាយទៅជា `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                |
+| ចំណុចបញ្ចប់                       | វិធីសាស្រ្ត | ការពិពណ៌នា                                                                                                                                                                                                                                                                                                                                                                                                |
+| --------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/resilience`                 | GET/PATCH   | Get/update ស្នើសុំជួរ, ការបន្ថយការតភ្ជាប់, ឧបករណ៍បំបែកអ្នកផ្តល់សេវា និងការកំណត់រង់ចាំ                                                                                                                                                                                                                                                                                                                     |
+| `/api/resilience/reset`           | POST        | កំណត់ឧបករណ៍បំបែកសៀគ្វីរបស់អ្នកផ្តល់សេវាឡើងវិញ                                                                                                                                                                                                                                                                                                                                                             |
+| `/api/resilience/model-cooldowns` | GET         | រាយបញ្ជីការចាក់សោរសកម្មក្នុងមួយ (អ្នកផ្តល់សេវា ការតភ្ជាប់ ម៉ូដែល) តម្រៀបតាមពេលវេលាដែលនៅសល់                                                                                                                                                                                                                                                                                                                |
+| `/api/resilience/model-cooldowns` | DELETE      | សម្អាតការចាក់សោរគំរូ — body `{provider, model}` ឬ `{all: true}` ដើម្បីលុបអ្វីៗទាំងអស់។                                                                                                                                                                                                                                                                                                                    |
+| `/api/rate-limits`                | GET/POST    | ស្ថានភាពដែនកំណត់អត្រាក្នុងមួយគណនី (GET) ឬបិទបើកការការពារដែនកំណត់អត្រាសម្រាប់ការតភ្ជាប់ (POST `{connectionId, enabled}`) ។ ផ្លូវសរសេរដែលគាំទ្រសម្រាប់ `rateLimitProtection` (មិនដែលបានកែប្រែតាមរយៈ `PUT /api/providers/[id]`) ។ ចំណាំ៖ `enabled: false` បិទការការពារច្បាស់លាស់ ប៉ុន្តែមិនជ្រើសរើសការភ្ជាប់ API-key សកម្មចេញពីបណ្តាញសុវត្ថិភាពដែលបើកដោយស្វ័យប្រវត្តិជាសកល (`autoEnableApiKeyProviders`) ទេ។ |
+| `/api/rate-limit`                 | GET         | ការកំណត់រចនាសម្ព័ន្ធកម្រិតអត្រាសកល (បានបដិសេធ; ឈ្មោះក្លែងក្លាយទៅ `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                      |
 
 > ផ្លូវ `/api/resilience/*` ទាំងបួនទាមទារ** សិទ្ធិគ្រប់គ្រង** (`requireManagementAuth`) ។ សូមមើល [Resilience (បន្ថែម)](#resilience-extended) សម្រាប់ការវិភាគពេញលេញនៃអ្នកផ្តល់សេវា breaker vs connection cooldown vs model lockout។
 
@@ -1520,24 +1499,24 @@ GET សំណួរ៖ ទាមទារ `handle`; `variant` ជាជម្រ
 
 ### v1beta (Gemini-Compatible)
 
-| ចំណុចបញ្ចប់                | វិធីសាស្រ្ត | ការពិពណ៌នា                           |
-| -------------------------- | ----------- | ------------------------------------ |
-| `/v1beta/models`           | GET         | រាយម៉ូដែលក្នុងទម្រង់ Gemini          |
-| `/v1beta/models/{...path}` | POST        | Gemini `generateContent` ចំណុចបញ្ចប់ |
+| ចំណុចបញ្ចប់                | វិធីសាស្រ្ត | ការពិពណ៌នា                          |
+| -------------------------- | ----------- | ----------------------------------- |
+| `/v1beta/models`           | GET         | រាយម៉ូដែលក្នុងទម្រង់ Gemini         |
+| `/v1beta/models/{...path}` | POST        | ចំណុចបញ្ចប់Gemini `generateContent` |
 
 ចំណុចបញ្ចប់ទាំងនេះឆ្លុះបញ្ចាំងពីទម្រង់ API របស់ Gemini សម្រាប់អតិថិជនដែលរំពឹងថាមានភាពឆបគ្នា Gemini SDK ដើម។
 
 ### ផ្ទៃក្នុង / ប្រព័ន្ធ APIs
 
-| ចំណុចបញ្ចប់              | វិធីសាស្រ្ត | ការពិពណ៌នា                                                              |
-| ------------------------ | ----------- | ----------------------------------------------------------------------- |
-| `/api/init`              | GET         | ចាប់ផ្តើមសេវាកម្មធ្វើសមកាលកម្មផ្ទៃខាងក្រោយ (ការផ្ទៀងផ្ទាត់ការគ្រប់គ្រង) |
-| `/api/tags`              | GET         | ស្លាកគំរូដែលឆបគ្នាជាមួយ Ollama (សម្រាប់អតិថិជន Ollama )                 |
-| `/api/restart`           | POST        | បើកដំណើរការម៉ាស៊ីនមេឡើងវិញយ៉ាងប្រណិត                                    |
-| `/api/shutdown`          | POST        | បើកដំណើរការបិទម៉ាស៊ីនមេដ៏ប្រណិត                                         |
-| `/api/system/env/repair` | POST        | ជួសជុលអថេរបរិស្ថានអ្នកផ្តល់សេវា OAuth                                   |
-| `/api/system/version`    | GET         | កំណែCurrent/latest, ស្ថានភាពអាប់ដេត, ឆានែលចេញផ្សាយ                      |
-| `/api/system/version`    | POST        | ចាប់ផ្តើមការអាប់ដេតការយល់ដឹងអំពីការដាក់ពង្រាយទៅកំណែចុងក្រោយបំផុត។       |
+| ចំណុចបញ្ចប់              | វិធីសាស្រ្ត | ការពិពណ៌នា                                                                   |
+| ------------------------ | ----------- | ---------------------------------------------------------------------------- |
+| `/api/init`              | GET         | ចាប់ផ្តើមសេវាកម្មធ្វើសមកាលកម្មផ្ទៃខាងក្រោយ (ការផ្ទៀងផ្ទាត់ការគ្រប់គ្រង)      |
+| `/api/tags`              | GET         | ស្លាកគំរូដែលឆបគ្នាជាមួយ Ollama (សម្រាប់អតិថិជន Ollama )                      |
+| `/api/restart`           | POST        | បើកដំណើរការម៉ាស៊ីនមេឡើងវិញយ៉ាងប្រណិត                                         |
+| `/api/shutdown`          | POST        | បើកដំណើរការបិទម៉ាស៊ីនមេដ៏ប្រណិត                                              |
+| `/api/system/env/repair` | POST        | ជួសជុលអថេរបរិស្ថានអ្នកផ្តល់សេវា OAuth                                        |
+| `/api/system/version`    | GET         | កំណែCurrent/latest, ស្ថានភាពអាប់ដេត, ឆានែលចេញផ្សាយ                           |
+| `/api/system/version`    | POST        | ចាប់ផ្តើមការអាប់ដេតការយល់ដឹងអំពីការដាក់ឱ្យប្រើប្រាស់ទៅកាន់កំណែចុងក្រោយបំផុត។ |
 
 > **ចំណាំ៖** ចំណុចបញ្ចប់ទាំងនេះត្រូវបានប្រើប្រាស់ខាងក្នុងដោយប្រព័ន្ធ ឬសម្រាប់ភាពឆបគ្នារបស់អតិថិជន Ollama ។ ពួកគេមិនត្រូវបានហៅជាធម្មតាដោយអ្នកប្រើប្រាស់ចុងក្រោយទេ។
 
@@ -1587,11 +1566,13 @@ GET /api/system/version
 - ឆានែល `releaseChannel` — npm នៃការបង្កើតដែលកំពុងដំណើរការ៖ `nightly` សម្រាប់កំណែ `-nightly.*` `next` សម្រាប់ការចេញផ្សាយមុនផ្សេងទៀត (`-rc.*`, `-beta.*`, `-alpha.*`), `lts` សម្រាប់កំណែដែលមានស្ថេរភាពនៃមេចាស់ជាង `channels.latest` បើមិនដូច្នេះទេ `latest`។ ច្បាប់ដូចគ្នានឹង `scripts/release/dist-tag.mjs` ដែលជ្រើសរើស npm dist-tag នៅពេលបោះពុម្ពផ្សាយ។
 - `channels` — បោះពុម្ពក្បាលនៃ dist-tag នីមួយៗពី `npm view omniroute dist-tags` (registry HTTP fallback) ដែលទុកក្នុងឃ្លាំងសម្ងាត់ជាមួយ TTL 10 នាទីដូចជា `latest`។ `latest` តែងតែមានវត្តមាន (ធ្លាក់ត្រលប់ទៅវាល `latest` បន្ទាប់មក `"unavailable"`); `next`, `nightly` និង `lts` លេចឡើងតែនៅពេលដែលមាន dist-tag នោះ។ សំណើ `Cache-Control: no-cache` ធ្វើឱ្យការរកមើលទាំងពីរឡើងវិញ។
 
+ជាមួយនឹងការបើក `MANAGED_UPDATE_ROLLBACK_ENABLED` `GET /api/system/version?operationId=<uuid>` ត្រឡប់សាលក្រមយូរអង្វែងនៃការធ្វើបច្ចុប្បន្នភាពដែលបានគ្រប់គ្រងជំនួសវិញ (ការគ្រប់គ្រងការផ្ទៀងផ្ទាត់ភាពត្រឹមត្រូវ `Cache-Control: no-store`; 400 សម្រាប់លេខសម្គាល់មិនត្រឹមត្រូវ 404 សម្រាប់មិនស្គាល់មួយ)។ `status` គឺ `running`, `updated`, `rolled-back`, `manual-recovery` ឬ `unsupported` ដោយមាន `phase` កំណែទាំងពីរ `runningVersion` និងសម្រាប់ `manual-recovery` `snapshotPath` និង `recovery.steps`។ `POST` ដែលផ្គូផ្គងឆ្លើយ `202` ជាមួយ `operationId` នោះនៅពេលដែលម៉ាស៊ីនស្ថិតនៅក្នុងវិសាលភាព (ដំឡើង npm សកលនៅលើ Linux ក្រោមសេវាកម្មដែលគ្រប់គ្រងដោយ CLI); បើមិនដូច្នោះទេវាមានឥរិយាបទដូចមុន។ សូមមើល `docs/guides/CLI-INTEGRATIONS.md` សម្រាប់លំហូរ និងដែនកំណត់របស់វា។
+
 គំរូឆានែល (`latest` = v3 រហូតដល់ 4.0 GA, `next` = rc, `nightly` = `develop` builds, `lts` = v3 បំណះបន្ទាប់ពី 4.0 GA) ត្រូវបានពិពណ៌នានៅក្នុង `docs/ops/RELEASE_STRATEGY.md`។
 
 ---
 
-## ការបម្លែងសំឡេងជាអត្ថបទ
+## ប្រតិចារិកសំឡេង
 
 ```bash
 POST /v1/audio/transcriptions
@@ -1599,7 +1580,13 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-បម្លែងឯកសារអូឌីយ៉ូជាអត្ថបទ ដោយប្រើអ្នកផ្តល់សេវា STT ដែលបានកំណត់រចនាសម្ព័ន្ធណាមួយ។ ផ្នែកផ្លូវដំបូងជ្រើសរើសអ្នកផ្តល់សេវាដើម (`openai/…`, `deepgram/…`)។ Gateway ដែលបញ្ចេញម៉ូដែលរបស់អ្នកលក់ផ្សេងទៀតឡើងវិញ ប្រើ ID ដែលមានការបញ្ជាក់ (`openrouter/deepgram/nova-3`)។
+ចម្លងឯកសារអូឌីយ៉ូដោយប្រើអ្នកផ្តល់សេវា STT ដែលបានកំណត់រចនាសម្ព័ន្ធណាមួយ។ ផ្នែកផ្លូវទីមួយជ្រើសរើសអ្នកផ្តល់សេវាដើម (`openai/…`, `deepgram/…`) ។ ច្រកផ្លូវដែលនាំចេញគំរូរបស់អ្នកលក់ផ្សេងទៀតឡើងវិញប្រើលេខសម្គាល់ដែលមានលក្ខណៈសម្បត្តិគ្រប់គ្រាន់ (`openrouter/deepgram/nova-3`) ។
+
+ជ្រើសរើស**Codex ប្រតិចារឹក (OAuth)** នៅក្នុង** ការនិយាយទៅកាន់អត្ថបទ** ផ្ទាំង ឬផ្ញើ `model=cx/transcribe` (`codex/transcribe` ក៏ដំណើរការផងដែរ) ។ OmniRoute ប្រើឡើងវិញនូវការតភ្ជាប់ Codex OAuth ដែលមានស្រាប់ ហើយផ្ញើការថតទៅកាន់ចំណុចបញ្ចប់ប្រតិចារិកខាងក្នុងរបស់ ChatGPT។
+
+> **ចំណុចបញ្ចប់ក្រៅផ្លូវការ។** នេះមិនមែនជាឯកសារ OpenAI API ទេ។ អូឌីយ៉ូត្រូវបានផ្ញើទៅ OpenAI នៅក្រោមគណនី Codex OAuth (តាមរយៈប្រូកស៊ីដែលបានកំណត់រចនាសម្ព័ន្ធនៃការតភ្ជាប់) ហើយចំនុចបញ្ចប់អាចផ្លាស់ប្តូរ ឬឈប់ដំណើរការដោយគ្មានការជូនដំណឹងជាមុន។ វាត្រូវបានជ្រើសរើសដោយម៉ូដែលតែប៉ុណ្ណោះ៖ `cx/transcribe` មិនត្រូវបានជ្រើសរើសដោយស្វ័យប្រវត្តិទេ។ ប្រើវាសម្រាប់តែសំឡេងដែលអ្នកត្រូវបានអនុញ្ញាតឱ្យផ្ញើទៅ OpenAI។
+
+ម៉ូដែលនេះទទួលយកពហុផ្នែក `file` រហូតដល់ 25 MiB និង 120 វិនាទី។ `response_format` ជាជម្រើសគឺ `json` (លំនាំដើម ជាមួយវាល `text` ) ឬ `text`។ ភាសា ប្រអប់បញ្ចូល ពេលវេលា និងទម្រង់ចំណងជើងរងមិនត្រូវបានគាំទ្រទេ។ FFmpeg បំប្លែងអូឌីយ៉ូក្នុងមូលដ្ឋានទៅជា mono 16 kHz PCM16 WAV។ FFmpeg ត្រូវតែនៅលើ `PATH`៖ រូបភាព Docker លំនាំដើមមិនរួមបញ្ចូលវាទេ ដូច្នេះបង្កើតជាមួយ `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`។ បើគ្មាន FFmpeg សំណើនឹងបរាជ័យជាមួយ 503 ។
 
 **សំណើ៖**
 
@@ -1621,17 +1608,13 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 }
 ```
 
-**ឧទាហរណ៍ model ids៖** `openai/whisper-1` (ត្រូវការកូនសោ OpenAI),
-`openrouter/deepgram/nova-3` (ត្រូវការកូនសោ OpenRouter),
-`deepgram/nova-3` (ត្រូវការកូនសោ Deepgram ដើម)។ សំណើ
-`deepgram/nova-3` ដែលគ្មានបុព្វបទ នឹង **មិន** ប្រើ OpenRouter ទេ។
+**ឧទាហរណ៍លេខសម្គាល់គំរូ៖** `openai/whisper-1` (ទាមទារគ្រាប់ចុច OpenAI ), `openrouter/deepgram/nova-3` (ទាមទារគ្រាប់ចុច OpenRouter ), `deepgram/nova-3` (ទាមទារសោ Deepgram ដើម)។ សំណើ `deepgram/nova-3` ទទេអាចធ្វើបាន** ទេ។** ប្រើ OpenRouter។
 
-**ទម្រង់ដែលគាំទ្រ៖** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`។
+**ទម្រង់ដែលបានគាំទ្រ៖** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`។
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`)៖** ការបម្លែងឯកសារជាអត្ថបទតាមរយៈ
-WebSocket របស់ Gemini Live (ត្រូវការកូនសោ Gemini API)។ ឯកសារដែលបានផ្ទុកឡើងនឹងត្រូវបម្លែងទៅជា PCM mono កម្រិត 16 kHz ដោយប្រើ `ffmpeg`
-(ត្រូវតែមាននៅលើ `PATH` លើកលែងតែឯកសារនោះជាឯកសារ WAV PCM mono កម្រិត 16 kHz រួចហើយ) បន្ទាប់មកត្រូវបានបញ្ជូនជាស្ទ្រីមទៅកាន់សម័យ ហើយអត្ថបទដែលបានបញ្ចប់នឹងត្រូវបានត្រឡប់ជា `{ "text": "..." }`។ វាលទម្រង់ `language` និង `prompt` ជាជម្រើស ហើយនឹងត្រូវបញ្ជូនបន្ត។ ដែនកំណត់៖ ការផ្ទុកឡើងដែលមានទំហំលើស 25 MiB ឬសំឡេងដែលបានឌិកូដមានរយៈពេលលើស 10 នាទី នឹងឆ្លើយតបជា
-`413`; ការបម្លែងដែលដំណើរការលើស 60 វិនាទី នឹងត្រូវបញ្ឈប់ ហើយឆ្លើយតបជា `504`។ កូនសោ API នឹងត្រូវផ្ញើតែក្នុង header `x-goog-api-key` ប៉ុណ្ណោះ មិនដែលផ្ញើនៅក្នុង URL របស់ WebSocket ទេ។
+**Gemini ផ្ទាល់ (`gemini/gemini-3.5-transcribe-live`):** ប្រតិចារិករបៀបឯកសារនៅលើ Gemini Live WebSocket (ទាមទារសោ Gemini API ) ។ ការអាប់ឡូតត្រូវបានបំប្លែងទៅជា 16 kHz mono PCM ជាមួយ `ffmpeg` (ត្រូវតែនៅលើ `PATH` លុះត្រាតែឯកសារនោះជា 16 kHz mono PCM WAV រួចហើយ) ត្រូវបានចាក់ផ្សាយទៅកាន់វគ្គ ហើយអត្ថបទចុងក្រោយត្រូវបានត្រឡប់ជា `{ "text": "..." }`. វាលទម្រង់ `language` និង `prompt` ជាជម្រើសត្រូវបានបញ្ជូនបន្ត។ ដែនកំណត់៖ ផ្ទុកឡើងលើសពី 25 MiB ឬឌិកូដអូឌីយ៉ូយូរជាង 10 នាទីឆ្លើយ `413`; ការបម្លែងដែលដំណើរការយូរជាង 60 s ត្រូវបានសម្លាប់ ហើយឆ្លើយតប `504`។ គ្រាប់ចុច API ត្រូវបានផ្ញើនៅក្នុងបឋមកថា `x-goog-api-key` ប៉ុណ្ណោះ មិនដែលនៅក្នុង WebSocket URL ទេ។
+
+---
 
 ## ភាពឆបគ្នាជាមួយ Ollama
 

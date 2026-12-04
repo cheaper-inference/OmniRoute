@@ -4,19 +4,36 @@
 
 ---
 
-OmniRoute 發布 npm + Docker 構件。這些關卡提供溯源、庫存（SBOM）和 CVE 掃描，全部都是開源軟體（OSS），並整合到發布工作流程中。**建議優先**的姿態 — 它們現在會報告，在第一次綠色發布後才會升級為阻擋。
+OmniRoute發布 npm + Docker工件。這些門提供出處、庫存 (SBOM) 和CVE掃描，所有OSS都插入到發布工作流程中。**諮詢第一**姿勢—他們現在報告，在第一個綠色版本發布後升級為阻塞。
 
-| 關卡                  | 工具                                           | 位置                          | 阻擋？         | 輸出                                        |
-| --------------------- | ---------------------------------------------- | ----------------------------- | -------------- | ------------------------------------------- |
-| SLSA provenance (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | 僅在發布失敗時 | npmjs 徽章 / `npm audit signatures`         |
-| SBOM npm              | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | 僅在生成失敗時 | 發布資產 + 構件                             |
-| SBOM image            | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | 建議           | CycloneDX 構件                              |
-| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | 建議           | SARIF (高+嚴重) → 安全性分頁                |
-| Trivy CRITICAL gate   | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **阻擋**       | 在可修復的嚴重問題上 `exit-code: '1'`       |
-| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **阻擋**       | 棘輪式調整 `metrics.vulnCount` (方向：向下) |
-| OpenSSF Scorecard     | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | 建議           | SARIF → 安全性 + 徽章                       |
+| 門                | 工具                                                                             | 在哪裡                                       | 塊？           | 輸出                                   |
+| ----------------- | -------------------------------------------------------------------------------- | -------------------------------------------- | -------------- | -------------------------------------- |
+| SLSA出處 (npm)    | `npm --provenance` (OIDC)                                                        | `npm-publish.yml`                            | 僅當發布失敗時 | 徽章 npmjs / `npm audit signatures`    |
+| SBOM npm          | `@cyclonedx/cyclonedx-npm`                                                       | `npm-publish.yml`                            | 僅當生成失敗時 | 發布資產+神器                          |
+| SBOM影像          | `anchore/sbom-action` (syft)                                                     | `docker-publish.yml` （合併）                | 諮詢           | CycloneDX神器                          |
+| SBOM影像認證      | BuildKit透過`docker/build-push-action` （`sbom: generator=…`，固定 syft 掃描器） | `docker-publish.yml` （構建，所有 4 個變體） | 僅當建置失敗時 | SPDX SBOM附加到註冊表中的圖片索引      |
+| 來源圖像證明      | BuildKit透過`docker/build-push-action` (`provenance: mode=max`)                  | `docker-publish.yml` （構建，所有 4 個變體） | 僅當建置失敗時 | SLSA出處附加到註冊表中的圖片索引       |
+| Trivy CVE (SARIF) | `aquasecurity/trivy-action`                                                      | `docker-publish.yml` （合併）                | 諮詢           | SARIF (HIGH+CRITICAL) →安全性選項卡    |
+| Trivy CRITICAL門  | `aquasecurity/trivy-action`                                                      | `docker-publish.yml` （合併）                | **阻塞**       | 可修復CRITICAL上的`exit-code: '1'`     |
+| osv vulnCount     | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                   | `ci.yml` (`quality-extended`)                | **阻塞**       | 棘輪`metrics.vulnCount` （方向：向下） |
+| OpenSSF記分卡     | `ossf/scorecard-action`                                                          | `scorecard.yml` （cron）                     | 諮詢           | SARIF →安全+徽章                       |
 
-映像檔 CVE 棘輪式調整在 `docker-publish.yml` 中使用**兩個步驟**：SARIF 步驟（`HIGH,CRITICAL`，`exit-code: 0`）讓高風險和嚴重風險在安全性分頁中可見，但不阻擋發布；而 _嚴重關卡_ 步驟（`severity: CRITICAL`，`ignore-unfixed: true`，`exit-code: 1`）會在存在**可用修復程式**的嚴重 CVE 時使發布失敗。`ignore-unfixed` 可防止因基礎映像檔 CVE 缺乏上游修補程式而阻擋發布。
+`audit:deps`和`check:vuln-ratchet`都會跳過`config/quality/dependency-audit-exceptions.json`中經過審查的過期條目所涵蓋的建議（僅限開發路徑，僅列出和非關鍵建議）。請參閱`docs/architecture/QUALITY_GATES.md` → 《依賴建議異常》。
+
+CVE棘輪所使用的影像**兩步**在`docker-publish.yml`： SARIF步驟（`HIGH,CRITICAL`、 `exit-code: 0`）使HIGH+CRITICAL在「安全性」標籤中可見而不被阻止；_CRITICAL gateway_ 步驟（`severity: CRITICAL`、 `ignore-unfixed: true`、 `exit-code: 1`）在CRITICAL CVE上釋放失敗**有可用的修復**。 `ignore-unfixed`可防止在沒有上游補丁的情況下阻止基礎映像CVE的發布。
+
+## 驗證影像證明
+
+經過證明的SPDX SBOM涵蓋了最終影像階段，這是BuildKit預設值。 `merge`作業仍使用`anchore/sbom-action`發布補充的CycloneDX SBOM作為`main`以外版本的工作流程來執行工件。
+
+將`<version>`替換為包含證明的已發布版本並執行這些命令。
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+相同的指令適用於`-web`、 `-bun`和`-web-bun`標籤字尾以及Docker Hub 上的`diegosouzapw/omniroute`映像。
 
 ## ⚠️ CVE 變異（阻擋 osv/Trivy 關卡）
 

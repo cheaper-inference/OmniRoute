@@ -4,9 +4,9 @@
 
 ---
 
-> **Ինչն է ապրում, որտեղ. յուրաքանչյուր հետևված վերին մակարդակի գրացուցակ և արմատային ֆայլ՝ մեկ տողով:** Վերջին թարմացումը՝ 2026-11-13 (OmniRoute v3.8.54)
+> **Ինչն է ապրում, որտեղ. յուրաքանչյուր հետագծված վերին մակարդակի գրացուցակ և արմատային ֆայլ՝ մեկ տողով:**
 >
-> Օգտագործեք այս քարտեզը՝ ձեր ճանապարհը գտնելու կոդերի բազայի շուրջ, այնուհետև հետևեք հատուկ փաստաթղթերի հղումներին: Ֆայլերի քանակը չափվել է `git ls-files` ով վերը նշված ամսաթվին: Նրանք փոխվում են գրեթե յուրաքանչյուր թողարկման հետ, այնպես որ նրանց վերաբերվեք որպես մեծության կարգերի:
+> Օգտագործեք այս քարտեզը՝ ձեր ճանապարհը գտնելու կոդերի բազայի շուրջ, այնուհետև հետևեք հատուկ փաստաթղթերի հղումներին: Ֆայլերի քանակը գալիս է `git ls-files` ից և փոխվում է գրեթե յուրաքանչյուր թողարկման հետ: Վերաբերվեք նրանց որպես մեծության կարգերի:
 
 ## Վերին մակարդակի ծառ
 
@@ -225,6 +225,8 @@ src/
 
 API երթուղիները հետևում են `Route → CORS → Zod validation → optional auth → policy → handler`; տես [ARCHITECTURE.md](ARCHITECTURE.md) և [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
+Ռադարի էկրանները տեսանելի են լռելյայն: Հոսքի համաժամացումը սկսվում է Ռադարի կամ Ազատ մակարդակների էկրանից համաձայնությունից հետո: Տես [Ռադարի ակտիվացում](../frameworks/RADAR.md#flag-radar_enabled-default-off) :
+
 ### `src/lib/` — սերվերի գրադարաններ
 
 Մոտ 90 ենթաթղթապանակ և մոտ 90 վերին մակարդակի մոդուլ: Հիմնական խմբեր.
@@ -238,7 +240,7 @@ API երթուղիները հետևում են `Route → CORS → Zod validatio
 | Անվտանգություն և կառավարում      | `guardrails/`, `compliance/`, `pii/`, `security/`                                                                   | [GUARDRAILS.md](../security/GUARDRAILS.md), [COMPLIANCE.md](../security/COMPLIANCE.md)                                                         |
 | Գործակալի առանձնահատկությունները | `a2a/`, `acp/`, `cloudAgent/`, `memory/`, `skills/`, `agentSkills/`                                                 | [AGENT_PROTOCOLS_GUIDE.md](../frameworks/AGENT_PROTOCOLS_GUIDE.md), [MEMORY.md](../frameworks/MEMORY.md), [SKILLS.md](../frameworks/SKILLS.md) |
 | Փլագիններ և ծառայություններ      | `plugins/`, `services/` (ներկառուցված ծառայության տեղադրողներ և վերահսկիչ)                                          | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                             |
-| Երթուղիավորում և ճկունություն    | `combos/`, `routing/`, `resilience/`, `reasoningRouting/`, `promptCache/`                                           | [RESILIENCE_GUIDE.md](RESILIENCE_GUIDE.md)                                                                                                     |
+| Ուղղորդում և ճկունություն        | `combos/`, `routing/`, `resilience/`, `reasoningRouting/`, `promptCache/`                                           | [RESILIENCE_GUIDE.md](RESILIENCE_GUIDE.md)                                                                                                     |
 | Վստահված անձինք և ցանցային կապը  | `proxyHealth/`, `proxySubscription/`, `proxyRelay/`, `proxyEvents/`, թունելային մոդուլներ                           | [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md), [TUNNELS_GUIDE.md](../ops/TUNNELS_GUIDE.md)                                                           |
 | Աշխատանքներ և ժամանակացույց      | `jobs/`, `jobRegistry/`, `warmupScheduler/`                                                                         |                                                                                                                                                |
 | Դիտորդականություն և արտահանում   | `monitoring/`, `logExport/`, `webhooks/`, `audit/`, `events/`                                                       | [LOG-EXPORT.md](../frameworks/LOG-EXPORT.md), [WEBHOOKS.md](../frameworks/WEBHOOKS.md)                                                         |
@@ -454,12 +456,13 @@ scripts/
 | Սցենար                                                              | Նպատակը                                                                                                       |
 | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` վազող                                                                             |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (Next.js ինքնուրույն կառուցում)                                                               |
+| `build/build-next-isolated.mjs`                                     | Կառուցում է Next.js `npm run build` ում և `npm run build:fast` ում բնիկ կախվածության ստուգումից հետո          |
+| `build/colocate-standalone.mjs`                                     | Փաթեթավորում է ինքնուրույն աշխատողներին այն բանից հետո, երբ Next.js հաջողության է հասնում `npm run build` ում |
 | `build/prepublish.ts`                                               | `npm run build:cli`: հավաքում է npm `dist/` ը                                                                 |
 | `build/postinstall.mjs`                                             | npm `postinstall` կեռիկ                                                                                       |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                                  |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (վերականգնում է PROVIDER_REFERENCE.md)                                       |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (առաջացնում է `src/app/docs/lib/openapi.generated.ts`)                                        |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (առաջացնում է `src/app/docs/lib/openapi.generated.ts`)                                   |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (փաստաթղթերի հայելիներ)                                                                    |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                                     |
 | `release/aggregate-changelog.mjs`                                   | Ծալում է `changelog.d/` բեկորները `CHANGELOG.md`                                                              |

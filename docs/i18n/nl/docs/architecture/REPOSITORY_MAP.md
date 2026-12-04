@@ -4,9 +4,9 @@
 
 ---
 
-> **Wat leeft waar: elke bijgehouden map op het hoogste niveau en rootbestand, met een doel van één regel.** Laatst bijgewerkt: 13-11-2026 (OmniRoute v3.8.54)
+> **Wat leeft waar: elke bijgehouden map op het hoogste niveau en rootbestand, met een doel van één regel.**
 >
-> Gebruik deze kaart om uw weg te vinden in de codebase en volg vervolgens de links naar de speciale documenten. Op bovenstaande datum zijn de dossieraantallen gemeten met `git ls-files`. Ze veranderen bij bijna elke release, dus behandel ze als ordes van grootte.
+> Gebruik deze kaart om uw weg te vinden in de codebase en volg vervolgens de links naar de speciale documenten. Bestandsaantallen zijn afkomstig van `git ls-files` en veranderen bij vrijwel elke release. Behandel ze als ordes van grootte.
 
 ## Boom op het hoogste niveau
 
@@ -175,7 +175,7 @@ Er bestaan ook geneste hulplijnen naast de code die ze beschrijven: `open-sse/se
 
 ---
 
-## `src/` — Next.js toepassing
+## `src/` — Next.js -applicatie
 
 Ongeveer 4.550 bijgehouden bestanden. Padalias `@/*` → `src/*`.
 
@@ -224,6 +224,8 @@ src/
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Foutgrenzen en fallbacks                                                                                                                                                                                    |
 
 API -routes volgen `Route → CORS → Zod validation → optional auth → policy → handler`; zie [ARCHITECTURE.md](ARCHITECTURE.md) en [API_REFERENCE.md](../reference/API_REFERENCE.md).
+
+De radarschermen zijn standaard zichtbaar. Feedsynchronisatie start na toestemming vanuit het Radar- of Gratis Tiers-scherm. Zie [Radaractivering](../frameworks/RADAR.md#flag-radar_enabled-default-off).
 
 ### `src/lib/` — -serverbibliotheken
 
@@ -275,7 +277,7 @@ Modules op het hoogste niveau die de moeite waard zijn om te weten:
 | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `domain/policyEngine.ts`                                       | Beleidsmotor                                                                                                                                               |
 | `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | Fallback-beslissingen, lock-outbeleid, kostenregels                                                                                                        |
-| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | Quotumcache en persistentie van momentopnamen                                                                                                              |
+| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | Quotacache en persistentie van momentopnamen                                                                                                               |
 | `domain/assessment/`                                           | Modelbeoordeling (beoordelaar, categoriseerder, zelfgenezer)                                                                                               |
 | `server/authz/`                                                | Autorisatie pijpleiding en routebewaker (`routeGuard.ts`) — zie [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md), [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
 | `server/origin/`, `server/cors/`                               | Public/MCP/WS oorsprongresolutie en CORS — zie [CORS.md](../security/CORS.md)                                                                              |
@@ -454,12 +456,13 @@ Veelgebruikte toegangspunten:
 | Script                                                              | Doel                                                                                                      |
 | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` loper                                                                         |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (zelfstandige Next.js -build)                                                             |
+| `build/build-next-isolated.mjs`                                     | Bouwt Next.js na de native afhankelijkheidscontrole in `npm run build` en `npm run build:fast`            |
+| `build/colocate-standalone.mjs`                                     | Bundelt zelfstandige werkers nadat Next.js slaagt in `npm run build`                                      |
 | `build/prepublish.ts`                                               | `npm run build:cli`: assembleert de npm `dist/`                                                           |
 | `build/postinstall.mjs`                                             | npm `postinstall` haak                                                                                    |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                              |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (regenereert PROVIDER_REFERENCE.md)                                      |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (genereert `src/app/docs/lib/openapi.generated.ts`)                                       |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (genereert `src/app/docs/lib/openapi.generated.ts`)                                  |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (docs-spiegels)                                                                        |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                                 |
 | `release/aggregate-changelog.mjs`                                   | Vouwt `changelog.d/` fragmenten tot `CHANGELOG.md`                                                        |

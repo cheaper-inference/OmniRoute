@@ -4,12 +4,9 @@
 
 ---
 
-> **Останнє оновлення:** 2026-08-28 — v3.8.51
-> Оптимізований процес випуску, що використовує навички Claude Code для автоматизації.
+> Спрощений потік випусків, який використовує навички коду Claude для автоматизації.
 >
-> **Підтримуйте чергу/гілку в зеленому стані між випусками:** див. [RELEASE_GREEN.md](./RELEASE_GREEN.md)
-> (сімейство `/green-prs` + `npm run check:release-green` + `/babysit` + нічний запуск). Періодичний запуск
-> цього процесу — і особливо **перед** виконанням цього контрольного списку — дає змогу почати PR випуску із зеленим статусом.
+> **Зберігайте queue/branch зеленим між випусками:** див. [RELEASE_GREEN.md](./RELEASE_GREEN.md) (сімейство `/green-prs` + `npm run check:release-green` + `/babysit` + щовечора). Запуск цього періодично — і особливо** раніше** цей контрольний список — робить випуск PR зеленим.
 
 ## Коротко
 
@@ -41,6 +38,8 @@ npm run test:e2e           # необов’язково, але рекомен�
 
 **Одноразове налаштування (власник):** npmjs.com → package `omniroute` → Settings → _Trusted Publisher_ → GitHub: власник `diegosouzapw`, repo `OmniRoute`, workflow `npm-publish.yml` (середовище: немає). Поки це не існує, автоматичний крок не виконується за допомогою `ENEEDAUTH`: повторна відправка за допомогою `publish_mode=staged` (нижче) або `direct`.
 
+Надішліть `npm-publish.yml` на посилання кандидата за допомогою `dry_run=true`, щоб перевірити його архів і встановити матрицю без публікації. Підсумок виконання записує SHA-256.
+
 ### Поетапна публікація (за запитом — `publish_mode=staged`)
 
 Робочий процес npm-publish більше не публікує безпосередньо: він завантажує упакований архів (`check:pack-boot`), а потім запускає `npm stage publish` — точні байти зберігаються в реєстрі,** не встановлюється** до погодження власника. Ворота 2FA для людини перемістилися до AFTER доказу, а не до нього.
@@ -54,13 +53,15 @@ npm run test:e2e           # необов’язково, але рекомен�
 
 **Екстрений резерв:** `workflow_dispatch` з `publish_mode=direct` відновлює застарілий негайний `npm publish` (використовуйте, лише якщо сама постановка працює неправильно; запишіть, чому).
 
-**Одноразове загартування (власник, npmjs.com):** налаштуйте Trusted Publisher для `omniroute` лише в режимі етапу, щоб витік довгоживучого токена не міг `npm publish` безпосередньо з будь-якого місця, де — CI може лише етап; лише випуски 2FA власника.
+**Одноразове загартування (власник, npmjs.com):** налаштуйте Trusted Publisher для `omniroute` лише в режимі етапу, щоб витік довгоживучого маркера не міг `npm publish` безпосередньо з будь-якого місця, звідки — CI може лише етап; лише випуски 2FA власника.
 
-**Посібник зламаних артефактів (без змін):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` як рефлекс за замовчуванням (хвилини, оборотний); `npm unpublish` лише у вікні 72h/no-dependents і ніколи як перший хід. Docker: ніколи не переписуйте тег версії — rollback — це перевказування `latest` на останній хороший дайджест.
+**Посібник зламаних артефактів (без змін):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` як рефлекс за замовчуванням (хвилини, оборотний); `npm unpublish` лише у вікні 72h/no-dependents і ніколи як перший хід. Docker: ніколи не переписуйте тег версії — rollback — це перевказування `latest` на останній якісний дайджест.
 
-**Docker Hub `latest` (обов’язковий для кожної стабільної публікації SemVer ):** робочий процес `docker-publish` повинен мати теги** обидва** `X.Y.Z` і, коли `should-promote-latest.sh` погоджується, це найвищий стабільний SemVer, `:latest` з** той самий дайджест** . Після роботи: Дайджест концентратора `latest` дорівнює новому дайджесту SemVer і переміщеному `last_updated`. Не залишайте `:latest` у старішій збірці, поки в примітках до випуску йдеться про виправлення, які існують лише в git. Створення коротких інструкцій use `:latest`; GitOps має продовжувати закріплювати `X.Y.Z`. Перегляньте [канали випуску Docker](../guides/DOCKER_GUIDE.md#release-channels) і #10317.
+**Docker Hub `latest` (обов’язковий для кожної стабільної публікації SemVer ):** робочий процес `docker-publish` повинен мати теги** обидва** `X.Y.Z` і, коли `should-promote-latest.sh` погоджується, це найвищий стабільний SemVer, `:latest` з** той самий дайджест** . Після роботи: дайджест Hub `latest` дорівнює новому дайджесту SemVer і переміщеному `last_updated`. Не залишайте `:latest` у старішій збірці, поки в примітках до випуску йдеться про виправлення, які існують лише в git. Створення коротких інструкцій use `:latest`; GitOps має продовжувати закріплювати `X.Y.Z`. Перегляньте [канали випуску Docker](../guides/DOCKER_GUIDE.md#release-channels) і #10317.
 
-**Організаційний репозиторій Docker Hub (`cheaperinference/omniroute`):** Docker Hub не може переміщувати репозиторій між просторами імен, тому `diegosouzapw/omniroute` зберігає свою історію залучення та кожен випуск, а завдання `mirror-org-dockerhub` `docker-publish` копіює кожну випущену версію (і `:latest` якщо вона підвищена) із `ghcr.io/cheaper-inference/omniroute` до репозиторію організації. Для цього потрібні секрети `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; без них завдання залишається зеленим із попередженням «Docker Hub org дзеркало пропущено», а інші реєстри публікуються нормально. Щоб пізніше опублікувати там випущену версію, запустіть** Дії → Дзеркало зображення Docker у Docker Hub org → Виконати робочий процес** з `version=X.Y.Z` (і `promote_latest` для найвищої стабільної версії): він копіює існуючі зображення, без перебудови.
+**Організаційний репозиторій Docker Hub (`cheaperinference/omniroute`):** Docker Hub не може переміщувати репозиторій між просторами імен, тому `diegosouzapw/omniroute` зберігає свою історію залучення та кожен випуск, а завдання `mirror-org-dockerhub` `docker-publish` копіює кожну випущену версію (і `:latest` якщо вона підвищена) із `ghcr.io/cheaper-inference/omniroute` до репозиторію організації. Для цього потрібні секрети `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; без них завдання залишається зеленим із попередженням «Docker Hub org дзеркало пропущено», а інші реєстри публікуються нормально. Щоб пізніше опублікувати там випущену версію, запустіть** Дії → Дзеркало зображення Docker у Docker Hub org → Виконати робочий процес** з `version=X.Y.Z` (і `promote_latest` для найвищої стабільної версії): він копіює існуючі зображення, без перебудови. Огляд Docker Hub цього сховища встановлюється вручну: API, який його редагує, відхиляє маркери доступу організації.
+
+Той самий робочий процес також копіює кожен випуск до застарілого пакета GHCR `ghcr.io/diegosouzapw/omniroute` до 2027-06-30, тому встановлення, які все ще закріплені на ньому, продовжують оновлюватися; його індекс містить опис "переміщено до `ghcr.io/cheaper-inference/omniroute`". Йому потрібен секрет `GHCR_LEGACY_TOKEN` (класичний особистий маркер доступу `diegosouzapw` із `write:packages`); без нього це завдання пропускається з попередженням «Застаріле дзеркало GHCR пропущено».
 
 ## Швидкий шлях для термінових виправлень (мітка `hotfix`)
 
@@ -120,7 +121,7 @@ quality-gate, quality-extended) і зберігає швидкі та висок
 - [ ] `npm run test:unit` — пас
 - [ ] `npm run test:vitest` — pass (сервер MCP, autoCombo, кеш)
 - [ ] `npm run test:coverage` — гейт 60/60/60/60 задоволений (statements/lines/functions/branches)
-- [ ] `npm run test:integration` — pass (якщо зміни торкаються DB / обробники)
+- [ ] `npm run test:integration` — pass (якщо зміни торкаються DB / обробників)
 - [ ] `npm run test:combo:matrix` — pass (матриця комбінованої стратегії: детерміновано підтверджує рішення щодо вибору всіх 22 загальнодоступних стратегій маршрутизації; запускається, коли торкається комбінованої маршрутизації, вирішення стратегії або резервної логіки)
 - [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` —**optional/manual** (закритий реальний висхідний дим; створює знімок DB лише для читання з VPS `root@192.168.0.15`; звертається до реальних постачальників, коштує кредитів; ніколи не запускається в CI; пропускає чисто без шлюзу)
 - [ ] `npm run test:combo:live:vps` —**optional/manual** (Phase-3 VPS live smoke: 7 сценаріїв HTTP проти живого сервера `.15` через звичайний вузол ESM; потрібен `ssh root@192.168.0.15`; creates/deletes лише комбінації `__live_test__*` ; вражає реальних постачальників; ніколи не працює в CI)
@@ -133,7 +134,7 @@ quality-gate, quality-extended) і зберігає швидкі та висок
 Хуки Husky живуть у `.husky/` та запускаються автоматично під час операцій git.
 
 - **попередньо здійснити:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
-- **попередній натискання:** швидкі детерміновані ворота — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (активовано 2026-06-13). Навмисно виключає `test:unit` (повільний; покривається завданням CI `test-unit` ).
+- **попередній натискання:** швидкі детерміновані ворота — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (активовано 2026-06-13). Навмисно виключає `test:unit` (повільний; охоплюється завданням CI `test-unit` ).
   - Запустіть `npm run test:unit` вручну, перш ніж натискати випускні гілки.
 
 Якщо підхоплення не вдається: виправте основну проблему, не обходьте її за допомогою `--no-verify`.
@@ -151,8 +152,8 @@ quality-gate, quality-extended) і зберігає швидкі та висок
 ### Документація
 
 - [ ] `npm run check:docs-sync` проходить (автоматичний запуск шляхом попередньої фіксації)
-- [ ] `npm run check:docs-all` пропускає (парасолька: docs-sync + docs-counts + env-doc-sync + deprecated-versions + doc-links)
-- [ ] `npm run check:env-doc-sync` виходить 0 — код ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env контракт незмінний
+- [ ] `npm run check:docs-all` проходить. Його консультативний `check:deprecated-versions` позначає версії, явно пов’язані з OmniRoute (3.6.x і раніше), і ігнорує дати.
+- [ ] `npm run check:env-doc-sync` виходить 0 — код ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env контракт недоторканий
 - [ ] `npm run check:doc-links` виходить 0 — немає зламаних внутрішніх посилань на розцінку після реструктуризації
 - [ ] `docs/architecture/ARCHITECTURE.md` перевірено на дрейф storage/runtime
 - [ ] `docs/guides/TROUBLESHOOTING.md` перевірено на змінну env та операційний дрейф
@@ -276,7 +277,7 @@ npm run build:release
 Оголошення Radar навмисно фіксується за допомогою `active: false`. Активація є окремою зміною після підтвердження кожного пункту нижче:
 
 - [ ] Усі складені Radar PRs об’єднані, а наконечник звільнення CI зелений
-- [ ] Розгортайте та димуйте маршрути OSS Radar, але `RADAR_ENABLED` усе ще вимкнено за замовчуванням
+- [ ] Розгорніть і підтвердьте, що екрани Radar видимі за замовчуванням, а синхронізація стрічки неактивна, доки не буде згода
 - [ ] Дим `GET /planos`, `/termos`, `/privacidade` і `/reembolso` на вказаному хості Radar
 - [ ] Запис оператора identity/contact/address та схвалений власником юридичний огляд у приватній службі
 - [ ] Виконуйте Stripe Checkout і підписаний вебхук лише в тестовому режимі
@@ -399,7 +400,7 @@ Commit bump для розробки створено за допомогою git
 gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
 gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
 cd preview && sha256sum -c SHA256SUMS
-gh attestation verify omniroute-*.tgz --repo diegosouzapw/OmniRoute
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 

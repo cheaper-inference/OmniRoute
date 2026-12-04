@@ -48,3 +48,16 @@ Kao i gore navedene liste, mijenja samo reklamu:
 - eksplicitni `provider/model` id se i dalje šalje, a `GET /v1/models/{id}` ga i dalje rješava;
 - katalog kontrolne table (`GET /api/models/catalog`, koji koriste birači modela) nije sužen;
 - nije preslikan u `auto/*` skupove kandidata, tako da `auto/*` kombinacije zadržavaju svoj puni skup.
+
+## Lean katalog (`leanCatalog`)
+
+Treći logički unos, `false` po defaultu, za klijente koji se guše na dugačkoj `/v1/models` listi punoj sintetičkih varijanti (#9418, #13562). Primjenjuje se jedan prekidač, samo za javnu listu:
+
+- `hideAutoCombos` — ugrađene `auto/*` kombinacije se ne oglašavaju;
+- `hideNoThinkVariants` — `no-think/*` ogledala se ne reklamiraju;
+- bez varijanti sufiksa napora (`-low` / `-medium` / `-high`), isti efekat kao `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- kanonski prefiksi samo — svaki model je naveden jednom pod svojim stvarnim provajderskim ID-om umjesto dvaput (alias + canonical). Eksplicitni `?prefix=alias|canonical|dual` upit i dalje pobjeđuje.
+
+Vaše vlastite kombinacije ostaju na listi. Uključite ga** Postavke → Routing → Modeli API listing** , ili sa `PATCH /api/settings {"leanCatalog": true}`.
+
+Kao i druge liste na ovoj stranici, samo mijenja reklamu: svaki skriveni id i dalje usmjerava kada se eksplicitno pošalje, a katalog nadzorne ploče (`GET /api/models/catalog`) nije sužen.

@@ -48,3 +48,16 @@ Assim como as listas acima, apenas altera a propaganda:
 - um `provider/model` id explícito ainda é despachado e `GET /v1/models/{id}` ainda o resolve;
 - o catálogo do painel (`GET /api/models/catalog`, usado pelos selecionadores de modelos) não é restrito;
 - ele não é espelhado nos pools de candidatos `auto/*`, portanto, os combos `auto/*` mantêm seu pool completo.
+
+## Catálogo enxuto (`leanCatalog`)
+
+Um terceiro booleano opcional, `false` por padrão, para clientes que se engasgam com uma longa lista `/v1/models` cheia de variantes sintéticas (#9418, #13562). Uma opção se aplica apenas à listagem pública:
+
+- `hideAutoCombos` — os combos `auto/*` integrados não são anunciados;
+- `hideNoThinkVariants` — os espelhos `no-think/*` não são anunciados;
+- sem variantes de sufixo de esforço (`-low` / `-medium` / `-high`), o mesmo efeito que `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- prefixos canônicos apenas — cada modelo é listado uma vez sob seu ID de provedor real em vez de duas vezes (também conhecido como + canonical). Uma consulta `?prefix=alias|canonical|dual` explícita ainda vence.
+
+Seus próprios combos permanecem na lista. Ative-o** Configurações Roteamento → Modelos → listagem API** , ou com `PATCH /api/settings {"leanCatalog": true}`.
+
+Como as outras listas nesta página, ela apenas altera o anúncio: todo ID oculto ainda é roteado quando enviado explicitamente e o catálogo do painel (`GET /api/models/catalog`) não é restrito.

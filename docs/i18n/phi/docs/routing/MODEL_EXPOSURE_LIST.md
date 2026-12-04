@@ -48,3 +48,16 @@ Tulad ng mga listahan sa itaas, binabago lang nito ang advertisement:
 - ang isang tahasang `provider/model` id ay nagpapadala pa rin, at nireresolba pa rin ito `GET /v1/models/{id}` ;
 - ang catalog ng dashboard (`GET /api/models/catalog`, na ginagamit ng mga tagapili ng modelo) ay hindi pinaliit;
 - hindi ito naka-mirror sa mga pool ng kandidato `auto/*`, kaya pinapanatili `auto/*` combo ang kanilang buong pool.
+
+## Lean catalog (`leanCatalog`)
+
+Ang pangatlong opt-in na boolean, `false` bilang default, para sa mga kliyenteng nasasakal sa mahabang listahan `/v1/models` na puno ng mga synthetic na variant (#9418, #13562). Nalalapat ang isang switch, sa pampublikong listahan lamang:
+
+- `hideAutoCombos` — ang built-in `auto/*` combos ay hindi ina-advertise;
+- `hideNoThinkVariants` — ang mga salamin `no-think/*` ay hindi ina-advertise;
+- walang mga variant ng effort-suffix (`-low` / `-medium` / `-high`), ang parehong epekto bilang `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- mga canonical prefix — lang ang bawat modelo ay nakalista nang isang beses sa ilalim ng tunay na provider id nito sa halip na dalawang beses (alias + canonical). Panalo pa rin ang isang tahasang query `?prefix=alias|canonical|dual`.
+
+Ang iyong sariling mga combo ay mananatili sa listahan. I-toggle ito** Mga Setting → Pagruruta → Mga modelo API listing** , o may `PATCH /api/settings {"leanCatalog": true}`.
+
+Tulad ng iba pang mga listahan sa page na ito, binabago lang nito ang advertisement: ang bawat nakatagong id ay nagruruta pa rin kapag ipinadala nang tahasan, at ang catalog ng dashboard (`GET /api/models/catalog`) ay hindi pinaliit.

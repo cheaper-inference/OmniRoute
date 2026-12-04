@@ -198,40 +198,36 @@ panela, takže nie je potrebné tunelovať druhý port špecifický pre poskytov
 
 ---
 
-## Pripojenie Codex / Grok k vzdialenej inštalácii (poskytovatelia s pevnou loopback adresou)
+## Pripojenie Codex / Grok na vzdialenú inštaláciu (poskytovatelia s pevnou slučkou)
 
-Codex, xAI (`xai-oauth`) a Grok CLI (`grok-cli`) registrujú vo svojej nadradenej aplikácii OAuth **pevnú** loopback adresu
-`redirect_uri`. OmniRoute ju nemôže zmeniť — poskytovateľ vždy presmeruje prehliadač späť na rovnakú pevne zakódovanú adresu:
+Codex, xAI (`xai-oauth`) a Grok CLI (`grok-cli`) registrujú a** pevné** loopback `redirect_uri` s ich upstream aplikáciou OAuth. OmniRoute to nemôže zmeniť — poskytovateľ vždy pošle prehliadač späť na rovnakú pevne zakódovanú adresu:
 
-| Poskytovateľ | Pevná adresa spätného volania, na ktorú poskytovateľ presmeruje |
-| ------------ | --------------------------------------------------------------- |
-| `codex`      | `http://localhost:1455/auth/callback`                           |
-| `xai-oauth`  | `http://127.0.0.1:56121/callback`                               |
-| `grok-cli`   | `http://127.0.0.1:56122/callback`                               |
+| Poskytovateľ | Opravené spätné volanie, na ktoré sa poskytovateľ presmeruje |
+| ------------ | ------------------------------------------------------------ |
+| `codex`      | `http://localhost:1455/auth/callback`                        |
+| `xai-oauth`  | `http://127.0.0.1:56121/callback`                            |
+| `grok-cli`   | `http://127.0.0.1:56122/callback`                            |
 
-`localhost` tu znamená **počítač, na ktorom beží prehliadač**, zatiaľ čo server spätného volania PKCE služby OmniRoute počúva na loopback rozhraní **servera**. Ak otvoríte ovládací panel na adrese v sieti LAN, napríklad `http://192.168.0.15:20128`, tieto dve strany sa nikdy nespoja: autorizačný kód sa doručí na `localhost:1455` vášho notebooku, kde nič nepočúva, a poskytovateľ prihlásenie neúspešne ukončí bez zobrazenia chyby.
+`localhost` tam znamená** stroj, na ktorom je spustený prehliadač** , zatiaľ čo server spätného volania OmniRoutePKCE počúva na** serverov** spätná slučka. Otvorte palubnú dosku na adrese LAN ako je `http://192.168.0.15:20128`, a nikdy sa nestretnú: autorizačný kód sa doručí do `localhost:1455` vášho vlastného notebooku, kde nič nepočúva a poskytovateľ zlyhá pri prihlásení bez toho, aby sa objavila chyba.
 
-Ovládací panel to zistí pred otvorením vyskakovacieho okna a namiesto tichého zlyhania prihlásenia zobrazí príkaz na vytvorenie tunela (#8046).
+Prístrojová doska to zistí pred otvorením kontextového okna a zobrazí príkaz tunela namiesto tichého zlyhania prihlásenia (#8046).
 
-### Riešenie — presmerujte **oba** porty
+### Opravte — dopredu** oboje** prístavov
 
 ```bash
-# Na počítači, na ktorom beží PREHLIADAČ:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# potom prejdite na http://localhost:20128 a odtiaľ pripojte Codex
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Vyžadujú sa dve presmerovania a presmerovanie iba jedného portu bude stále zlyhávať:
+Vyžadujú sa dva preposielania a preposielanie len jedného stále zlyháva:
 
-- **`20128`** (port ovládacieho panela) nastaví pôvod skutočne na localhost, čo je podmienka, aby OmniRoute vôbec spustil server spätného volania PKCE — pôvod v sieti LAN sa do tejto vetvy nikdy nedostane.
-- **`1455`** (pevný port spätného volania poskytovateľa) je miesto, na ktoré sa prehliadač presmeruje späť; musí byť tunelovaný na loopback rozhranie servera.
+- **`20128`** (port dashboardu) robí pôvod true-localhost, čo spôsobuje, že OmniRoute vôbec spúšťa server spätného volania PKCE — pôvod LAN nikdy nedosiahne túto vetvu.
+- **`1455`** (pevný port spätného volania poskytovateľa) je miesto, kam je prehliadač odoslaný späť; musí tunelovať do slučky servera.
 
-Pri pripájaní xAI alebo Grok CLI nahraďte `1455` hodnotou `56121`/`56122` a `20128` skutočným portom vášho ovládacieho panela. Tunel nechajte otvorený, kým sa pripojenie nezobrazí ako aktívne.
+Vymeňte `1455` za `56121`/`56122` pri pripájaní xAI alebo Grok CLI a `20128` za skutočný port palubnej dosky. Ponechajte tunel otvorený, kým sa pripojenie nezobrazí ako aktívne.
 
-> **Nemáte prístup cez SSH?** Codex a Grok CLI podporujú aj vloženie tokenu — karta **Vložiť kľúč API
-> Key** / **Importovať auth.json** v dialógovom okne pripojenia. Táto cesta nepoužíva loopback
-> spätné volanie, takže funguje z ľubovoľného pôvodu. Codex navyše podporuje samotný prístupový
-> token alebo blob relácie `~/.codex/auth.json`.
+> **Nemáte SSH prístup?** Codex a Grok CLI tiež akceptujú prilepený token — the** Prilepte kľúč API** /** Importovať auth.json** v dialógovom okne pripojenia. Táto cesta nemá spätné volanie, takže funguje z akéhokoľvek pôvodu. Codex navyše akceptuje holý prístupový token alebo blob relácie `~/.codex/auth.json`. Nepriehľadný osobný prístupový token Codex (`at-...`) sa dostane do** Prístupový token** tab. Účet je skontrolovaný pred uložením tokenu. Token má obmedzenú životnosť a mal by sa otáčať, aj keď vydavateľ neponúka žiadne uplynutie platnosti. Odstránením lokálneho pripojenia sa neodvolá token upstream. Odvolať ho na https://chatgpt.com/admin/access-tokens. Ide o kompatibilitu s oficiálnym poverením pre dôveryhodné súkromné nasadenie, nie o potvrdenie. Vyhradená stránka prístupového tokenu v súčasnosti popisuje pracovné priestory Business a Enterprise; všeobecné overovacie dokumenty Codex stále popisujú Enterprise.
 
 ---
 

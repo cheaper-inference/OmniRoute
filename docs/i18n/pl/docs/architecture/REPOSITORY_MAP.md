@@ -4,9 +4,9 @@
 
 ---
 
-> **Co gdzie mieszka: każdy śledzony katalog najwyższego poziomu i plik główny, z przeznaczeniem jednowierszowym.** Ostatnia aktualizacja: 2026-11-13 (OmniRoute v3.8.54)
+> **Co gdzie mieszka: każdy śledzony katalog najwyższego poziomu i plik główny, z przeznaczeniem jednowierszowym.**
 >
-> Skorzystaj z tej mapy, aby odnaleźć drogę w bazie kodu, a następnie skorzystaj z łączy do dedykowanych dokumentów. Liczbę plików zmierzono za pomocą `git ls-files` w dniu podanym powyżej. Zmieniają się niemal przy każdym wydaniu, więc traktuj je jak rzędy wielkości.
+> Użyj tej mapy, aby odnaleźć drogę w bazie kodu, a następnie skorzystaj z łączy do dedykowanych dokumentów. Liczba plików pochodzi z `git ls-files` i zmienia się z prawie każdym wydaniem. Traktuj je jako rzędy wielkości.
 
 ## Drzewo najwyższego poziomu
 
@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-Ścieżki lokalne, wygenerowane lub prywatne (wszystkie gitignorowane, nigdy nie zatwierdzane, nie opisane dalej):
+Ścieżki lokalne, wygenerowane lub prywatne (wszystkie gitiggnorowane, nigdy nie zatwierdzane, nie opisane dalej):
 
 ```
 node_modules/            # npm dependencies
@@ -224,6 +224,8 @@ src/
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Granice błędów i rezerwy                                                                                                                                                                            |
 
 trasy API podążają za `Route → CORS → Zod validation → optional auth → policy → handler`; zobacz [ARCHITECTURE.md](ARCHITECTURE.md) i [API_REFERENCE.md](../reference/API_REFERENCE.md).
+
+Domyślnie widoczne są ekrany radarów. Synchronizacja kanałów rozpoczyna się po wyrażeniu zgody na ekranie Radar lub Bezpłatne poziomy. Zobacz [Aktywacja radaru](../frameworks/RADAR.md#flag-radar_enabled-default-off).
 
 ### biblioteki serwera `src/lib/` —
 
@@ -454,12 +456,13 @@ Często używane punkty wejścia:
 | Scenariusz                                                          | Zamiar                                                                                        |
 | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | biegacz `npm run dev` / `npm start`                                                           |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (samodzielna kompilacja Next.js )                                             |
+| `build/build-next-isolated.mjs`                                     | Kompiluje Next.js po natywnym sprawdzeniu zależności w `npm run build` i `npm run build:fast` |
+| `build/colocate-standalone.mjs`                                     | Łączy samodzielnych pracowników po pomyślnym wykonaniu Next.js w `npm run build`              |
 | `build/prepublish.ts`                                               | `npm run build:cli`: montuje npm `dist/`                                                      |
 | `build/postinstall.mjs`                                             | hak npm `postinstall`                                                                         |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                  |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (regeneruje PROVIDER_REFERENCE.md)                           |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (generuje `src/app/docs/lib/openapi.generated.ts`)                            |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (generuje `src/app/docs/lib/openapi.generated.ts`)                       |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (dokumenty lustrzane)                                                      |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                     |
 | `release/aggregate-changelog.mjs`                                   | Składa fragmenty `changelog.d/` w `CHANGELOG.md`                                              |

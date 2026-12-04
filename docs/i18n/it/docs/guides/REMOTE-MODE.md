@@ -202,54 +202,36 @@ porta specifica del provider.
 
 ---
 
-## Connessione di Codex / Grok su un'installazione remota (provider con loopback fisso)
+## Connessione Codex / Grok su un'installazione remota (provider di loopback fisso)
 
-Codex, xAI (`xai-oauth`) e Grok CLI (`grok-cli`) registrano un `redirect_uri` di
-loopback **fisso** con la propria app OAuth upstream. OmniRoute non può modificarlo:
-il provider rimanda sempre il browser allo stesso indirizzo predefinito:
+Codex, xAI (`xai-oauth`) e Grok CLI (`grok-cli`) registrano a** fisso** loopback `redirect_uri` con la loro app OAuth upstream. OmniRoute non può cambiarlo — il provider rimanda sempre il browser allo stesso indirizzo hardcoded:
 
-| Provider    | Callback fisso a cui il provider reindirizza |
-| ----------- | -------------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`        |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`            |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`            |
+| Fornitore   | Risolto il problema con la richiamata a cui il provider reindirizza |
+| ----------- | ------------------------------------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback`                               |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`                                   |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`                                   |
 
-In questo caso, `localhost` indica **la macchina su cui è in esecuzione il browser**,
-mentre il server di callback PKCE di OmniRoute resta in ascolto sul loopback del
-**server**. Se apri la dashboard da un indirizzo LAN come
-`http://192.168.0.15:20128`, i due non si incontrano mai: il codice di autorizzazione
-viene recapitato a `localhost:1455` del tuo laptop, dove nulla è in ascolto, e il
-provider non riesce a completare l'accesso senza mostrare alcun errore.
+`localhost` lì significa** la macchina su cui è in esecuzione il browser** , mentre il server di callback PKCE di OmniRoute è in ascolto su** server** loopback. Apri la dashboard a un indirizzo LAN come `http://192.168.0.15:20128` e i due non si incontrano mai: il codice di autorizzazione viene consegnato allo `localhost:1455` del tuo laptop, dove nulla è in ascolto, e il provider non riesce ad accedere senza che si verifichi un errore.
 
-La dashboard rileva questa situazione prima di aprire il popup e mostra il comando
-per il tunnel anziché lasciare che l'accesso fallisca senza alcuna segnalazione
-(#8046).
+La dashboard lo rileva prima di aprire il popup e mostra il comando tunnel invece di lasciare che l'accesso fallisca silenziosamente (#8046).
 
-### Soluzione — inoltra **entrambe** le porte
+### Correggi — in avanti** Entrambi** porti
 
 ```bash
-# Sulla macchina su cui è in esecuzione il BROWSER:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# quindi visita http://localhost:20128 e connetti Codex da lì
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Sono necessari due inoltri; inoltrarne soltanto uno causa comunque un errore:
+Sono necessari due inoltri e l'inoltro solo di uno continua a fallire:
 
-- **`20128`** (la porta della dashboard) fa sì che l'origine sia effettivamente
-  localhost, condizione necessaria affinché OmniRoute avvii il server di callback
-  PKCE — un'origine LAN non raggiunge mai quel ramo.
-- **`1455`** (la porta di callback fissa del provider) è la porta a cui viene
-  rimandato il browser; deve essere inoltrata tramite tunnel al loopback del server.
+- **`20128`** (la porta del dashboard) rende l'origine true-localhost, che è ciò che fa sì che OmniRoute avvii il server di callback PKCE — e un'origine LAN non raggiunga mai quel ramo.
+- **`1455`** (la porta di callback fissa del provider) è dove viene rimandato il browser; deve passare attraverso il loopback del server.
 
-Sostituisci `1455` con `56121`/`56122` quando connetti xAI o Grok CLI e `20128` con
-la porta effettiva della tua dashboard. Mantieni aperto il tunnel finché la
-connessione non risulta attiva.
+Scambia `1455` con `56121`/`56122` quando colleghi xAI o Grok CLI e `20128` con la porta effettiva del dashboard. Mantieni il tunnel aperto finché la connessione non risulta attiva.
 
-> **Non hai accesso SSH?** Codex e Grok CLI accettano anche un token incollato,
-> tramite la scheda **Incolla chiave API** / **Importa auth.json** nella finestra di
-> connessione. Questo metodo non prevede alcun callback di loopback, quindi funziona
-> da qualsiasi origine. Codex accetta inoltre un semplice token di accesso o un blob
-> di sessione `~/.codex/auth.json`.
+> **Nessun accesso SSH ?** Codex e Grok CLI accettano anche un token incollato — the** Incolla la chiave API** /** Importa auth.json** scheda nella finestra di dialogo di connessione. Quel percorso non ha callback di loopback, quindi funziona da qualsiasi origine. Codex accetta inoltre un token di accesso semplice o un BLOB di sessione `~/.codex/auth.json`. Un token di accesso personale Codex opaco (`at-...`) va nel file** Token di accesso** scheda. L'account viene controllato prima che il token venga salvato. Il token ha una durata limitata e dovrebbe essere ruotato, anche quando l'emittente non offre alcuna scadenza. L'eliminazione della connessione locale non revoca il token upstream. Revocarlo su https://chatgpt.com/admin/access-tokens. Si tratta di compatibilità con una credenziale ufficiale per una distribuzione privata attendibile, non di un'approvazione. La pagina dedicata ai token di accesso attualmente descrive gli spazi di lavoro Business ed Enterprise; i documenti generici di autenticazione Codex descrivono ancora Enterprise.
 
 ---
 

@@ -48,3 +48,16 @@ I likhet med listene ovenfor, endrer den bare annonse:
 - en eksplisitt `provider/model` -id sendes fortsatt, og `GET /v1/models/{id}` løser den fortsatt;
 - dashbordkatalogen (`GET /api/models/catalog`, brukt av modellvelgerne) er ikke begrenset;
 - den speiles ikke inn i `auto/*` kandidatpoolene, så `auto/*` kombinasjoner beholder sin fulle pool.
+
+## Lean katalog (`leanCatalog`)
+
+En tredje opt-in boolean, `false` som standard, for klienter som kveles på en lang `/v1/models` liste full av syntetiske varianter (#9418, #13562). Én bryter gjelder kun for den offentlige oppføringen:
+
+- `hideAutoCombos` — de innebygde `auto/*` kombinasjonene annonseres ikke;
+- `hideNoThinkVariants` — `no-think/*` -speilene er ikke annonsert;
+- ingen innsats-suffiksvarianter (`-low` / `-medium` / `-high`), samme effekt som `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- kanoniske prefikser bare — hver modell er oppført én gang under sin virkelige leverandør-ID i stedet for to ganger (alias + canonical). En eksplisitt `?prefix=alias|canonical|dual` -spørring vinner fortsatt.
+
+Dine egne kombinasjoner forblir på listen. Slå den inn** Innstillinger → Ruting → Modeller API -oppføring** , eller med `PATCH /api/settings {"leanCatalog": true}`.
+
+I likhet med de andre listene på denne siden endrer den bare reklame: hver skjulte id rutes fortsatt når den sendes eksplisitt, og dashbordkatalogen (`GET /api/models/catalog`) er ikke begrenset.

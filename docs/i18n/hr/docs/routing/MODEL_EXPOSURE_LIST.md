@@ -48,3 +48,16 @@ Kao i gornji popisi, mijenja samo oglas:
 - eksplicitni `provider/model` id i dalje se šalje, a `GET /v1/models/{id}` ga i dalje rješava;
 - katalog nadzorne ploče (`GET /api/models/catalog`, koji koriste birači modela) nije sužen;
 - ne zrcali se u skupove `auto/*` kandidata, tako da `auto/*` kombinacije zadržavaju svoj puni skup.
+
+## Lean katalog (`leanCatalog`)
+
+Treći booleov izbor, `false` prema zadanim postavkama, za klijente koji se guše na dugačkom `/v1/models` popisu punom sintetičkih varijanti (#9418, #13562). Jedna se promjena primjenjuje, samo na javni popis:
+
+- `hideAutoCombos` — ugrađene `auto/*` kombinacije se ne reklamiraju;
+- `hideNoThinkVariants` — `no-think/*` ogledala se ne reklamiraju;
+- nema varijanti sufiksa napora (`-low` / `-medium` / `-high`), isti učinak kao `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- samo kanonski prefiksi — svaki model je naveden jednom pod svojim stvarnim ID-om pružatelja umjesto dva puta (alias + canonical). Eksplicitni `?prefix=alias|canonical|dual` upit i dalje pobjeđuje.
+
+Vaše vlastite kombinacije ostaju na popisu. Uključite ga** Postavke → Usmjeravanje → Modeli API popis** , ili sa `PATCH /api/settings {"leanCatalog": true}`.
+
+Kao i ostali popisi na ovoj stranici, mijenja samo oglas: svaki skriveni ID i dalje usmjerava kada se izričito pošalje, a katalog nadzorne ploče (`GET /api/models/catalog`) nije sužen.
