@@ -28,7 +28,11 @@ import { svgOpen, gridDefs, esc, roleWidth } from "./readme-diagram-theme.mjs";
 import { README_FACTS, RF, readmeFact } from "./readmeFacts.mjs";
 
 const W = 1200;
+// The canvas with up to BASE_POOL_ROWS rows in the pool grid. Each row beyond that pushes what
+// sits below the grid down by one row and makes the canvas one row taller.
 const H = 914;
+const BASE_POOL_ROWS = 5;
+const POOL_ROW_PITCH = 30;
 const SIGNUP_SECTION_HEIGHT = 68;
 const NUMBER_WORDS = [
   "zero",
@@ -131,7 +135,7 @@ export function buildFreeTierBudgetModel() {
 
   // Layout rows derived from the data.
   const gridRows = Math.ceil(pools.length / 4);
-  const lastRowY = 452 + (gridRows - 1) * 30;
+  const lastRowY = 452 + (gridRows - 1) * POOL_ROW_PITCH;
   const creditChips = fitChips(
     hasFirstMonthCredits ? oneTime.map((r) => `${r.provider} ${fmtTokens(r.v)}`) : [],
     60,
@@ -240,7 +244,7 @@ export async function renderReadmeFreeTierBudget() {
   const base = M.lastRowY; // 572 with five grid rows
   const omittedHeight = M.hasFirstMonthCredits ? 0 : SIGNUP_SECTION_HEIGHT;
   const lowerBase = base - omittedHeight;
-  const height = H - omittedHeight;
+  const height = H + Math.max(0, M.gridRows - BASE_POOL_ROWS) * POOL_ROW_PITCH - omittedHeight;
   const Y = {
     credits: base + 50,
     chips: base + 60,
@@ -251,11 +255,6 @@ export async function renderReadmeFreeTierBudget() {
     sep: lowerBase + 174,
     foot: lowerBase + 198,
   };
-  if (Y.foot + footerH > height - 16) {
-    throw new Error(
-      `free-tier-budget: ${M.pools.length} pools need ${M.gridRows} grid rows and the footer no longer fits the ${height}px canvas — grow the viewBox deliberately`
-    );
-  }
 
   // Budget bar segments: 7px floor each, 1px gaps, the rest proportional to the pool budget.
   const BAR_X = 60;
@@ -273,7 +272,7 @@ export async function renderReadmeFreeTierBudget() {
 
   const grid = M.pools.map((p, i) => {
     const cx = 66 + (i % 4) * 280;
-    const cy = 452 + Math.floor(i / 4) * 30;
+    const cy = 452 + Math.floor(i / 4) * POOL_ROW_PITCH;
     return (
       `    <circle cx="${cx}" cy="${cy}" r="5" class="${dotClass(i)}"${i === 0 ? ' stroke-width="1"' : ""}/>` +
       `<text x="${cx + 12}" y="${cy + 4}" class="label">${esc(C.poolNames[i])}<tspan style="fill:var(--muted)">${esc(C.poolValues[i])}</tspan></text>`
