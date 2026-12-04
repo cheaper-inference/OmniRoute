@@ -1,3 +1,5 @@
+import { getCodeBuddyApiKey } from "@omniroute/open-sse/executors/codebuddy/credentials.ts";
+import { probeCodeBuddyApiKey } from "@omniroute/open-sse/services/usage/codebuddyConfig.ts";
 import { getEmbeddingProvider } from "@omniroute/open-sse/config/embeddingRegistry.ts";
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
 import {
@@ -121,7 +123,9 @@ import { validateInceptionProvider } from "./validation/inception";
 import { validateClineProvider } from "./validation/cline";
 import { validateKilocodeProvider } from "./validation/kilocode";
 import { validateMegabrainProvider } from "./validation/megabrain";
+import { validateCloudgpuProvider } from "./validation/cloudgpu";
 import { validateAdobeFireflyProvider } from "./validation/adobeFirefly";
+import { validateByteplusProvider } from "./validation/byteplus";
 import {
   validateV0VercelProvider,
   validateAuggieProvider,
@@ -211,6 +215,15 @@ export async function validateProviderApiKey({
     return { valid: false, error: "Provider and API key required", unsupported: false };
   }
 
+  const codeBuddyKey = getCodeBuddyApiKey(apiKey);
+  if (codeBuddyKey && (provider === "codebuddy-cn" || provider === "codebuddy-intl")) {
+    try {
+      return await probeCodeBuddyApiKey(provider, codeBuddyKey);
+    } catch (error) {
+      return toValidationErrorResult(error);
+    }
+  }
+
   if (isOpenAICompatibleProvider(provider) && isCustomJsonProviderData(providerSpecificData)) {
     return validateCustomJsonConnection(providerSpecificData);
   }
@@ -276,6 +289,7 @@ export async function validateProviderApiKey({
     // #5422: auth-only probe — Bytez 404s on every chat model until the account adds it to
     // its catalog, so the generic chat probe can't validate a fresh key.
     bytez: validateBytezProvider,
+    byteplus: validateByteplusProvider,
     // #13828: Zylo serves GET /v1/models WITHOUT authentication — 200 with no Authorization
     // header, and 200 for a bogus key. The generic OpenAI-like probe returns on the first 2xx
     // from that route, so the setup dialog greened any string and the user only discovered the
@@ -303,6 +317,7 @@ export async function validateProviderApiKey({
     // MegaBrain's /api/openrouter/models is public too; its validator probes the
     // authenticated /api/profile/limits instead.
     megabrain: validateMegabrainProvider,
+    cloudgpu: validateCloudgpuProvider,
     deepgram: validateDeepgramProvider,
     assemblyai: validateAssemblyAIProvider,
     "rev-ai": validateRevAiProvider,

@@ -13,14 +13,13 @@
  *
  * 2026-11-23 re-audit: each value is the pool-deduped recurring quota of the provider's
  * ungated rows in the per-model catalog (`freeModelCatalog.data.ts`), so the two catalogs
- * agree. Ended offers (mistral, navy, llm7, bluesminds, arcee-ai, huggingchat,
+ * agree. Ended offers (mistral, llm7, bluesminds, arcee-ai, huggingchat,
  * huggingface) and doubao (no recurring quota in the per-model catalog) left this map.
- * Nara's restored free quota needs Telegram verification and stays outside this map.
+ * The restored Nara and Navy quotas require Telegram and Discord, respectively, and stay outside this map.
  */
 export type TosVerdict = "ok" | "caution" | "ambiguous" | "avoid" | "unknown";
 
 export const FREE_TIER_BUDGETS: Record<string, number> = {
-  "api-airforce": 24_000_000,
   groq: 24_000_000,
   "cloudflare-ai": 22_700_000,
   xkiro: 15_000_000,
@@ -40,6 +39,9 @@ export const FREE_TIER_BUDGETS: Record<string, number> = {
   "meganova-ai": 1_200_000,
   "free-ai": 800_000,
   kenari: 1_200_000,
+  kiosapi: 1_200_000,
+  plugsky: 7_500_000,
+  septor: 1_200_000,
 };
 
 /**
@@ -47,6 +49,8 @@ export const FREE_TIER_BUDGETS: Record<string, number> = {
  * non-personal use. Source: ToS attention table in docs/reference/FREE_TIERS.md.
  */
 export const FREE_TIER_TOS: Record<string, TosVerdict> = {
+  // https://cheapllm.shop/terms (2026-11-27): free inference cannot be shared through a router.
+  "cheapllm-shop": "avoid",
   "duckduckgo-web": "avoid",
   agy: "avoid",
   antigravity: "avoid", // Both registered IDs use the same Antigravity integration.

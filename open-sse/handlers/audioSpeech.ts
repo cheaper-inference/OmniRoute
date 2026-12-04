@@ -29,6 +29,10 @@ import { GttsUpstreamError, normalizeGttsLang, synthesizeGtts } from "../executo
 import { handleFishAudioSpeech } from "../executors/fishAudioTts.ts";
 import { handleDashscopeTtsSpeech } from "../executors/dashscopeTts.ts";
 import { errorResponse } from "../utils/error.ts";
+import {
+  ASSIGNED_PROXY_UNAVAILABLE,
+  runWithAssignedConnectionProxy,
+} from "../utils/assignedConnectionProxy.ts";
 import { handleGrokSpeech } from "./grokMedia.ts";
 import { resolveElevenLabsVoiceId } from "./elevenLabsVoiceMap.ts";
 import {
@@ -907,6 +911,23 @@ function googleSpeechStyleOptions(body: Record<string, unknown>): {
   };
 }
 
+async function handleAudioSpeechWithProxy(options: Parameters<typeof handleAudioSpeech>[0]) {
+  return runWithAssignedConnectionProxy(
+    options.credentials?.connectionId,
+    () => handleAudioSpeech(options),
+    () => audioErrorResponse(ASSIGNED_PROXY_UNAVAILABLE.status, ASSIGNED_PROXY_UNAVAILABLE.error)
+  );
+}
+
+export { handleAudioSpeechWithProxy as handleAudioSpeech };
+
+function isOpenRouterSpeech(config: { id: string; baseUrl: string }): boolean {
+  return (
+    config.id === "openrouter" ||
+    URL.parse(config.baseUrl)?.href === "https://openrouter.ai/api/v1/audio/speech"
+  );
+}
+
 /**
  * Handle audio speech (TTS) request
  *
@@ -916,14 +937,7 @@ function googleSpeechStyleOptions(body: Record<string, unknown>): {
  * @returns {Response}
  */
 /** @returns {Promise<unknown>} */
-function isOpenRouterSpeech(config: { id: string; baseUrl: string }): boolean {
-  return (
-    config.id === "openrouter" ||
-    URL.parse(config.baseUrl)?.href === "https://openrouter.ai/api/v1/audio/speech"
-  );
-}
-
-export async function handleAudioSpeech({
+async function handleAudioSpeech({
   body,
   credentials,
   resolvedProvider = null,

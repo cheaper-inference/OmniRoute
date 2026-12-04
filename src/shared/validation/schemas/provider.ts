@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BYTEPLUS_ENDPOINT_MODES } from "@omniroute/open-sse/config/byteplus.ts";
 import {
   MODEL_SUPPORTED_ENDPOINT_VALUES,
   normalizeModelSupportedEndpoints,
@@ -6,6 +7,7 @@ import {
 import { providerAllowsOptionalApiKey, resolveProviderId } from "@/shared/constants/providers";
 import {
   compatibleQuotaPathSchema,
+  connectionMediaKindSchema,
   validateProviderSpecificData,
 } from "@/shared/validation/providerSpecificData";
 import {
@@ -24,6 +26,7 @@ import {
 import { isValidProviderIconUrl } from "@/shared/validation/iconUrl";
 import { customJsonConfigSchema } from "@omniroute/open-sse/utils/customJson.ts";
 import { THINKING_REPLAY_MODES } from "@/shared/constants/modelCompat";
+import { modelRequestDefaultsSchema } from "@omniroute/open-sse/config/modelRequestDefaults";
 import { SYSTEM_ONE_NODE_ALIAS, SYSTEM_ONE_NODE_TYPE } from "@/shared/constants/systemOneProvider";
 import { isSystemOneBuiltinPrefix } from "@omniroute/open-sse/config/systemOneRegistry.ts";
 import {
@@ -329,6 +332,7 @@ export const providerModelMutationSchema = z.object({
   // entry (see open-sse/translator/helpers/thinkingReplayMode.ts). `null` unsets it
   // back to the default provider-derived handling.
   thinkingReplay: z.enum(THINKING_REPLAY_MODES).nullable().optional(),
+  requestDefaults: modelRequestDefaultsSchema.nullable().optional(),
   dimensions: z.number().int().positive().nullable().optional(),
   supportedInputTypes: z.array(z.string()).optional(),
   modelType: z.enum(["chat", "embedding", "image", "rerank"]).optional(),
@@ -689,6 +693,9 @@ function rateLimitOverridePositiveInt(max: number) {
 
 export const updateProviderConnectionSchema = z
   .object({
+    mediaService: z
+      .strictObject({ kind: connectionMediaKindSchema, enabled: z.boolean() })
+      .optional(),
     name: z.string().max(200).optional(),
     // #6562: `priority` is auto-incremented on connection creation
     // (src/lib/db/providers.ts::createProviderConnection — `MAX(priority)+1` per
@@ -893,6 +900,7 @@ export const validateProviderApiKeySchema = z
     provider: z.string().trim().min(1, "Provider and API key required"),
     apiKey: z.string().trim().optional(),
     validationModelId: z.string().trim().optional(),
+    endpointMode: z.enum(BYTEPLUS_ENDPOINT_MODES).optional(),
     customUserAgent: z.string().trim().max(500).optional(),
     baseUrl: z.string().trim().url().optional(),
     region: z.string().trim().max(64).optional(),

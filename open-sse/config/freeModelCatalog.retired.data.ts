@@ -101,7 +101,8 @@ export const RETIRED_FREE_ROWS: RetiredFreeRow[] = [
     ["shared-pool"],
     4_500_000,
     "unverifiable",
-    "https://api.navy/ (2026-11-23) — HTTP 403 (Cloudflare challenge) to get.mjs, curl and WebFetch; https://api.navy/v1/models publishes no free quota"
+    "https://api.navy/ (2026-11-23) — HTTP 403 (Cloudflare challenge) to get.mjs, curl and WebFetch; https://api.navy/v1/models publishes no free quota",
+    "2026-12-01"
   ),
   // Keep the last quota LLM7 published. The catalog's former 150M had no supporting evidence.
   ...block(
@@ -330,6 +331,21 @@ export const RETIRED_FREE_ROWS: RetiredFreeRow[] = [
     "id-retired",
     "api-public https://api.airforce/v1/models (2026-11-23) — grok-2-1212 and claude-3.7-sonnet are no longer listed"
   ),
+  ...[
+    "x-ai/grok-3",
+    "qwen/qwen3-32b",
+    "moonshot/kimi-k2.6",
+    "google/gemini-2.5-flash",
+    "deepseek/deepseek-v3",
+  ].map((modelId): RetiredFreeRow => ({
+    provider: "api-airforce",
+    modelId,
+    poolKey: "api-airforce",
+    lastListedMonthlyTokens: 24_000_000,
+    retiredAt: "2026-12-01",
+    reason: "paid-only",
+    evidence: "https://api.airforce/models/",
+  })),
   ...block(
     "openrouter",
     "openrouter-free",

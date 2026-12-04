@@ -79,7 +79,7 @@ test("provider plugin manifest is JSON-safe and stable enough for sidecars", () 
   assert.equal(roundTripped.providers.length, 4);
   assert.deepEqual(
     roundTripped.providers.map((provider: { id: string }) => provider.id),
-    [...roundTripped.providers.map((provider: { id: string }) => provider.id)].sort(),
+    [...roundTripped.providers.map((provider: { id: string }) => provider.id)].sort()
   );
 });
 
@@ -265,7 +265,7 @@ test("usage-supported matches only on id, not alias (#10078)", () => {
   assert.ok(entry.capabilities.includes("usage-fetch"));
 });
 
-test("manifest emits free-tier for a provider with documented free models", () => {
+test("manifest omits free-tier for api-airforce after its models went paid-only", () => {
   const entry = getProviderPluginManifestEntryFromRegistry(
     {
       ...registryFixture,
@@ -280,50 +280,22 @@ test("manifest emits free-tier for a provider with documented free models", () =
         defaultContextLength: 128000,
         models: [{ id: "x-ai/grok-3", name: "Grok-3 (Free)" }],
       },
-      "legacy-free": {
-        id: "legacy-free",
-        alias: "api-airforce",
-        format: "openai",
-        executor: "default",
-        baseUrl: "https://legacy.example/v1",
-        authType: "apikey",
-        authHeader: "bearer",
-        models: [{ id: "legacy-model", name: "Legacy" }],
-      },
-      "definitely-not-a-provider-xyz": {
-        id: "definitely-not-a-provider-xyz",
-        format: "openai",
-        executor: "default",
-        baseUrl: "https://xyz.example/v1",
-        authType: "apikey",
-        authHeader: "bearer",
-        models: [{ id: "xyz-model", name: "Xyz" }],
-      },
-      pollinations: {
-        id: "pollinations",
-        format: "openai",
-        executor: "default",
-        baseUrl: "https://text.pollinations.ai/v1",
-        authType: "optional",
-        authHeader: "bearer",
-        models: [{ id: "openai", name: "OpenAI (free)" }],
-      },
     },
     "api-airforce"
   );
   assert.ok(entry);
-  assert.ok(entry.capabilities.includes("free-tier"));
+  assert.equal(entry.capabilities.includes("free-tier"), false);
 });
 
 test("manifest emits free-tier via alias-only branch (id outside set, alias inside)", () => {
   assert.equal(hasFreeTierProvider("legacy-free"), false);
-  assert.equal(hasFreeTierProvider("api-airforce"), true);
+  assert.equal(hasFreeTierProvider("pollinations"), true);
   const entry = getProviderPluginManifestEntryFromRegistry(
     {
       ...registryFixture,
       "legacy-free": {
         id: "legacy-free",
-        alias: "api-airforce",
+        alias: "pollinations",
         format: "openai",
         executor: "default",
         baseUrl: "https://legacy.example/v1",
@@ -382,20 +354,19 @@ test("free-tier capability keeps capabilities sorted", () => {
   const entry = getProviderPluginManifestEntryFromRegistry(
     {
       ...registryFixture,
-      "api-airforce": {
-        id: "api-airforce",
-        alias: "af",
+      pollinations: {
+        id: "pollinations",
         format: "openai",
         executor: "default",
-        baseUrl: "https://api.airforce/v1/chat/completions",
-        authType: "apikey",
+        baseUrl: "https://text.pollinations.ai/v1",
+        authType: "optional",
         authHeader: "bearer",
-        defaultContextLength: 128000,
-        models: [{ id: "x-ai/grok-3", name: "Grok-3 (Free)" }],
+        models: [{ id: "openai", name: "OpenAI (free)" }],
       },
     },
-    "api-airforce"
+    "pollinations"
   );
   assert.ok(entry);
+  assert.ok(entry.capabilities.includes("free-tier"));
   assert.deepEqual(entry.capabilities, [...entry.capabilities].sort());
 });

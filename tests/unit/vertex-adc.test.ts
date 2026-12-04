@@ -9,7 +9,11 @@ import { createProviderSchema } from "../../src/shared/validation/schemas/provid
 import { validateProviderApiKey } from "../../src/lib/providers/validation.ts";
 import { vertexTranscribe } from "../../open-sse/executors/vertexMedia.ts";
 import { VertexExecutor } from "../../open-sse/executors/vertex.ts";
-import { isVertexAdcEnabled } from "../../open-sse/executors/vertexAuth.ts";
+import {
+  isVertexAdcEnabled,
+  resolveVertexAdcCredentials,
+  vertexAdcAllowedProjects,
+} from "../../open-sse/executors/vertexAuth.ts";
 
 // ADC is opt-in on the server; these tests exercise it enabled.
 process.env.OMNIROUTE_VERTEX_ADC = "true";
@@ -157,6 +161,76 @@ test("Vertex uses the attached runtime identity and metadata project when ADC fi
   });
   const result = await invokeVertex({ providerSpecificData: { region: "global" } });
   assert.equal(result.response.status, 200);
+});
+
+test("Vertex ADC honours the project allowlist and logs each connection once, never the token", async (t) => {
+  await adcDirectory(t);
+  const previous = process.env.OMNIROUTE_VERTEX_ADC_PROJECTS;
+  process.env.OMNIROUTE_VERTEX_ADC_PROJECTS = " allowed-project , second-project ";
+  t.after(() => {
+    if (previous === undefined) delete process.env.OMNIROUTE_VERTEX_ADC_PROJECTS;
+    else process.env.OMNIROUTE_VERTEX_ADC_PROJECTS = previous;
+  });
+  assert.deepEqual(vertexAdcAllowedProjects(), ["allowed-project", "second-project"]);
+  assert.deepEqual(vertexAdcAllowedProjects({ OMNIROUTE_VERTEX_ADC_PROJECTS: "My-Project" }), [
+    "my-project",
+  ]);
+  assert.deepEqual(vertexAdcAllowedProjects({}), []);
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json(
+      { access_token: "runtime-token", expires_in: 3600 },
+      { headers: { "Metadata-Flavor": "Google" } }
+    )
+  );
+  const lines: string[] = [];
+  for (const method of ["log", "info"] as const) {
+    t.mock.method(console, method, (...args: unknown[]) => lines.push(args.join(" ")));
+  }
+
+  await assert.rejects(
+    resolveVertexAdcCredentials({ projectId: "other-project", connectionId: "conn-a" }),
+    /OMNIROUTE_VERTEX_ADC_PROJECTS/
+  );
+  for (let i = 0; i < 2; i++) {
+    const adc = await resolveVertexAdcCredentials({
+      // Spelling differences do not matter: project ids are compared case-insensitively.
+      projectId: i === 0 ? "allowed-project" : "Allowed-Project",
+      connectionId: "conn-allowlist-log",
+    });
+    assert.equal(adc.projectId.toLowerCase(), "allowed-project");
+  }
+  const adcLines = lines.filter((line) => line.includes("VERTEX_ADC"));
+  assert.equal(adcLines.length, 1);
+  assert.match(adcLines[0], /conn-allowlist-log/);
+  assert.match(adcLines[0], /allowed-project/);
+  assert.doesNotMatch(adcLines.join("\n"), /runtime-token/);
+});
+
+test("Vertex ADC refuses a non-listed file project before any token request", async (t) => {
+  const directory = await adcDirectory(t);
+  const path = join(directory, "service-account.json");
+  process.env.GOOGLE_APPLICATION_CREDENTIALS = path;
+  await writeFile(
+    path,
+    JSON.stringify({
+      type: "service_account",
+      project_id: "file-project",
+      private_key: "not-a-real-key",
+      client_email: "test@example.iam.gserviceaccount.com",
+    })
+  );
+  const previous = process.env.OMNIROUTE_VERTEX_ADC_PROJECTS;
+  process.env.OMNIROUTE_VERTEX_ADC_PROJECTS = "other-project";
+  t.after(() => {
+    if (previous === undefined) delete process.env.OMNIROUTE_VERTEX_ADC_PROJECTS;
+    else process.env.OMNIROUTE_VERTEX_ADC_PROJECTS = previous;
+  });
+  const fetchMock = t.mock.method(globalThis, "fetch", async () => Response.json({}));
+  await assert.rejects(
+    resolveVertexAdcCredentials({ connectionId: "conn-file-order" }),
+    /OMNIROUTE_VERTEX_ADC_PROJECTS/
+  );
+  assert.equal(fetchMock.mock.callCount(), 0);
 });
 
 test("Vertex keeps explicit API-key precedence over a broken ADC configuration", async (t) => {
