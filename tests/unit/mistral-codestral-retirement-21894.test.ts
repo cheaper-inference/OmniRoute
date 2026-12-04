@@ -20,6 +20,7 @@ const ON_SHUTDOWN = new Date("2026-12-31T00:00:00.000Z");
 
 const CODESTRAL_ROUTES = [
   ["mistral", "codestral-latest"],
+  ["mistral", "codestral-2508"],
   ["codestral", "codestral-2508"],
   ["codestral", "codestral-latest"],
 ] as const;

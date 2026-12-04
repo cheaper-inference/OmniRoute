@@ -127,6 +127,7 @@ export const MODEL_LIFECYCLE_RECORDS: readonly ModelLifecycleRecord[] = Object.f
   // 2026-12-31 with no replacement ("Deprecated & retired models" table, verified
   // 2026-12-01). Requests warn until then and are rejected with 410 from that date.
   mistralRecord("mistral", "codestral-latest", "2026-12-31", null, "text"),
+  mistralRecord("mistral", "codestral-2508", "2026-12-31", null, "text"),
   mistralRecord("codestral", "codestral-2508", "2026-12-31", null, "text"),
   mistralRecord("codestral", "codestral-latest", "2026-12-31", null, "text"),
 ]);
