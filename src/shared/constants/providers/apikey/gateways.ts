@@ -240,10 +240,12 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     passthroughModels: true,
     website: "https://anyapi.ai",
     hasFree: true,
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
     freeNote:
-      "Free plan: 100,000 ANY Tokens/day and 100 RPM for eligible Free/Basic models; no credit card required.",
+      "Select models cost zero anyTokens, with no card required. API calls are limited, and prompts go to undisclosed inference providers.",
     apiHint:
-      "Create and verify an AnyAPI account, then use https://api.anyapi.ai/v1 as the OpenAI-compatible base URL.",
+      "Create an AnyAPI key and use https://api.anyapi.ai/v1. Check the model's price and use one account per person or organization.",
   },
   electronhub: {
     id: "electronhub",
@@ -303,10 +305,12 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     passthroughModels: true,
     website: "https://llm.kiwi",
     hasFree: true,
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
     freeNote:
-      "Free plan exposes auto and hrLLM; the published 40 requests/hour limit applies to hrLLM.",
+      "The auto route is free without a card and subject to rate limits. LLM.Kiwi does not name its legal operator in its terms.",
     apiHint:
-      "Create a free LLM.Kiwi key, then use https://api.llm.kiwi/v1 as the OpenAI-compatible base URL.",
+      "Create a free LLM.Kiwi key and use https://api.llm.kiwi/v1 with model auto. Respect the limits returned by the API.",
   },
   literouter: {
     id: "literouter",
@@ -318,11 +322,13 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "LR",
     passthroughModels: true,
     website: "https://literouter.com",
-    hasFree: true,
+    hasFree: false,
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
     freeNote:
-      "Free model variants use the :free suffix; daily credit limits vary by model and free input is capped at 5,000 tokens.",
+      "LiteRouter reserves free and credit-based models for interactive personal use. Eqlyx may limit accounts to pay-as-you-go models if they run scripted pipelines or share access.",
     apiHint:
-      "Create a LiteRouter API key, then use https://api.literouter.com/v1 as the OpenAI-compatible base URL.",
+      "Create a LiteRouter API key and use https://api.literouter.com/v1. The terms restrict scripted workloads to pay-as-you-go models.",
   },
   greenpt: {
     id: "greenpt",
@@ -434,9 +440,9 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     website: "https://www.mixlayer.com",
     hasFree: true,
     freeNote:
-      "The qwen/qwen3.5-4b-free model is free for prototyping and rate-limited; no fixed public RPM or daily quota is confirmed.",
+      "Qwen 3.5 4B Free requires no prepaid credit. Rate limits vary by organization and model.",
     apiHint:
-      "Create a Mixlayer API key, then use https://models.mixlayer.ai/v1 as the OpenAI-compatible base URL.",
+      "Create a Mixlayer API key and use https://models.mixlayer.ai/v1. Select qwen/qwen3.5-4b-free for free inference.",
   },
   speka: {
     id: "speka",
@@ -591,11 +597,11 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "AU",
     passthroughModels: true,
     website: "https://www.auriko.ai",
-    hasFree: true,
+    hasFree: false,
     freeNote:
-      "Free plan publishes 1,000 Platform RPM and 10,000 BYOK RPM. Platform inference still passes through provider cost; this is not a free-token pool or unlimited free inference.",
+      "The Free plan waives the platform fee. Hosted inference requires prepaid credits, and BYOK uses your own upstream account.",
     apiHint:
-      "Create an Auriko key with the ak_ prefix, then use https://api.auriko.ai/v1 as the OpenAI-compatible base URL. BYOK and platform credits have different cost semantics.",
+      "Create an Auriko key with the ak_ prefix and use https://api.auriko.ai/v1. Buy credits for hosted inference or connect your own upstream key.",
   },
   "poixe-ai": {
     id: "poixe-ai",
