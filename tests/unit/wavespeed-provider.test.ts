@@ -4,8 +4,13 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const TEST_DATA_DIR = mkdtempSync(join(tmpdir(), "omniroute-wavespeed-"));
-process.env.DATA_DIR = TEST_DATA_DIR;
+// The suite preloads a DATA_DIR (tests/_setup/isolateDataDir.ts) that the DB module caches at
+// import and that later files in a shared process reuse, so keep it and never delete it. A
+// private directory is created, and removed afterwards, only when no preload set one.
+const OWN_DATA_DIR = process.env.DATA_DIR
+  ? null
+  : mkdtempSync(join(tmpdir(), "omniroute-wavespeed-"));
+if (OWN_DATA_DIR) process.env.DATA_DIR = OWN_DATA_DIR;
 
 const { handleImageGeneration } = await import("../../open-sse/handlers/imageGeneration.ts");
 const { buildWavespeedImageInput } =
@@ -32,7 +37,9 @@ const dbCore = await import("../../src/lib/db/core.ts");
 // Image requests write call logs through the DB singleton; release it so the runner can exit.
 test.after(() => {
   dbCore.resetDbInstance();
-  rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  if (OWN_DATA_DIR) {
+    rmSync(OWN_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
 });
 
 const API = "https://api.wavespeed.ai";
