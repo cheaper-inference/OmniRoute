@@ -128,6 +128,10 @@ function sourceFromPart(part: JsonRecord): GeminiWebAttachmentSource {
     if (!ref) throw new GeminiWebAttachmentError("Video attachment is missing its URL or data");
     return { ref };
   }
+  return sourceFromFilePart(part);
+}
+
+function sourceFromFilePart(part: JsonRecord): GeminiWebAttachmentSource {
   const file = isRecord(part.file) ? part.file : part;
   const mimeType = str(file.mime_type ?? part.mime_type)?.toLowerCase();
   const data = str(file.file_data ?? part.file_data);
@@ -163,8 +167,7 @@ export function extractGeminiWebAttachments(
   return sources;
 }
 
-/** Identify the real format from magic bytes; declared types are only a fallback. */
-export function sniffMimeType(bytes: Buffer): string | undefined {
+function sniffImageOrPdfMimeType(bytes: Buffer): string | undefined {
   const ascii = (start: number, end: number) => bytes.toString("latin1", start, end);
   if (bytes.length >= 8 && bytes.readUInt32BE(0) === 0x89504e47) return "image/png";
   if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff)
@@ -172,6 +175,24 @@ export function sniffMimeType(bytes: Buffer): string | undefined {
   if (ascii(0, 4) === "GIF8") return "image/gif";
   if (ascii(0, 4) === "%PDF") return "application/pdf";
   if (ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP") return "image/webp";
+  return undefined;
+}
+
+function sniffIsoBmffMimeType(brand: string): string {
+  if (["heic", "heix", "hevc", "heim", "heis"].includes(brand)) return "image/heic";
+  if (["mif1", "msf1", "heif"].includes(brand)) return "image/heif";
+  if (brand === "avif") return "image/avif";
+  if (brand.startsWith("M4A")) return "audio/mp4";
+  if (brand === "qt  ") return "video/quicktime";
+  if (brand.startsWith("3g")) return "video/3gpp";
+  return "video/mp4";
+}
+
+/** Identify the real format from magic bytes; declared types are only a fallback. */
+export function sniffMimeType(bytes: Buffer): string | undefined {
+  const imageOrPdfMimeType = sniffImageOrPdfMimeType(bytes);
+  if (imageOrPdfMimeType) return imageOrPdfMimeType;
+  const ascii = (start: number, end: number) => bytes.toString("latin1", start, end);
   if (ascii(0, 4) === "RIFF" && ascii(8, 11) === "AVI") return "video/x-msvideo";
   if (bytes.length >= 4 && bytes.readUInt32BE(0) === 0x1a45dfa3) return "video/webm";
   if (ascii(0, 3) === "FLV") return "video/x-flv";
@@ -180,16 +201,7 @@ export function sniffMimeType(bytes: Buffer): string | undefined {
     (bytes.readUInt32BE(0) === 0x000001ba || bytes.readUInt32BE(0) === 0x000001b3)
   )
     return "video/mpeg";
-  if (ascii(4, 8) === "ftyp") {
-    const brand = ascii(8, 12);
-    if (["heic", "heix", "hevc", "heim", "heis"].includes(brand)) return "image/heic";
-    if (["mif1", "msf1", "heif"].includes(brand)) return "image/heif";
-    if (brand === "avif") return "image/avif";
-    if (brand.startsWith("M4A")) return "audio/mp4";
-    if (brand === "qt  ") return "video/quicktime";
-    if (brand.startsWith("3g")) return "video/3gpp";
-    return "video/mp4";
-  }
+  if (ascii(4, 8) === "ftyp") return sniffIsoBmffMimeType(ascii(8, 12));
   return undefined;
 }
 
@@ -300,6 +312,58 @@ function sanitizeFilename(name: string | undefined, fallback: string): string {
   return (leaf && leaf !== "." && leaf !== ".." ? leaf : fallback).slice(0, MAX_FILENAME_CHARS);
 }
 
+function resolveAttachmentType(
+  source: GeminiWebAttachmentSource,
+  loaded: { bytes: Buffer; mimeType: string }
+): { mimeType: string; extension: string } {
+  const declared = source.mimeType || loaded.mimeType;
+  const fromExtension = MIME_BY_EXTENSION[extensionOf(source.name ?? source.ref) ?? ""];
+  const sniffed = sniffMimeType(loaded.bytes);
+  const claimed = declared && declared !== "application/octet-stream" ? declared : fromExtension;
+  // An image or video always carries a signature; without one the declared type is a lie.
+  if (!sniffed && /^(image|video)\//.test(claimed ?? "")) {
+    throw new GeminiWebAttachmentError(
+      `Attachment content does not match its declared type "${claimed}"`,
+      415
+    );
+  }
+  const mimeType = sniffed ?? claimed ?? declared;
+  const extension = SUPPORTED_MIME_TYPES[mimeType];
+  if (!extension) {
+    throw new GeminiWebAttachmentError(
+      `Unsupported attachment type "${mimeType || "unknown"}" for Gemini Web`,
+      415
+    );
+  }
+  return { mimeType, extension };
+}
+
+function validateAttachmentVideoDuration(
+  mimeType: string,
+  bytes: Buffer,
+  totalVideoSeconds: number,
+  maxVideoSeconds: number
+): { durationSeconds?: number; totalVideoSeconds: number } {
+  // ponytail: duration is only measured for ISO-BMFF (mp4/mov/3gp); WebM/AVI/FLV/MPEG/WMV
+  // rely on Gemini's own limit. Add an EBML/RIFF duration reader if those become common.
+  if (!["video/mp4", "video/quicktime", "video/3gpp"].includes(mimeType)) {
+    return { totalVideoSeconds };
+  }
+  const durationSeconds = readIsoBmffDurationSeconds(bytes);
+  if (durationSeconds === null) {
+    throw new GeminiWebAttachmentError("Video attachment is unreadable (no duration found)");
+  }
+  const nextTotalVideoSeconds = totalVideoSeconds + durationSeconds;
+  if (nextTotalVideoSeconds > maxVideoSeconds) {
+    throw new GeminiWebAttachmentError(
+      `Total video length ${Math.round(nextTotalVideoSeconds)}s exceeds the Gemini Web limit ` +
+        `of ${maxVideoSeconds}s`,
+      413
+    );
+  }
+  return { durationSeconds, totalVideoSeconds: nextTotalVideoSeconds };
+}
+
 /**
  * Load, type-check and size-check every attachment. Throws GeminiWebAttachmentError (4xx)
  * on the first one that cannot be sent; nothing is uploaded until all of them pass.
@@ -322,26 +386,7 @@ export async function resolveGeminiWebAttachments(
       : await fetchRemote(source.ref, deps.fetchRemoteMedia ?? fetchRemoteMedia, deps.signal);
     if (!loaded.bytes.length) throw new GeminiWebAttachmentError("Attachment is empty");
 
-    const declared = source.mimeType || loaded.mimeType;
-    const fromExtension = MIME_BY_EXTENSION[extensionOf(source.name ?? source.ref) ?? ""];
-    const sniffed = sniffMimeType(loaded.bytes);
-    const claimed = declared && declared !== "application/octet-stream" ? declared : fromExtension;
-    // An image or video always carries a signature; without one the declared type is a lie.
-    if (!sniffed && /^(image|video)\//.test(claimed ?? "")) {
-      throw new GeminiWebAttachmentError(
-        `Attachment content does not match its declared type "${claimed}"`,
-        415
-      );
-    }
-    const mimeType = sniffed ?? claimed ?? declared;
-    const extension = SUPPORTED_MIME_TYPES[mimeType];
-    if (!extension) {
-      throw new GeminiWebAttachmentError(
-        `Unsupported attachment type "${mimeType || "unknown"}" for Gemini Web`,
-        415
-      );
-    }
-
+    const { mimeType, extension } = resolveAttachmentType(source, loaded);
     const isVideo = mimeType.startsWith("video/");
     const cap = isVideo ? MAX_GEMINI_WEB_VIDEO_BYTES : MAX_GEMINI_WEB_FILE_BYTES;
     if (loaded.bytes.length > cap) {
@@ -351,24 +396,9 @@ export async function resolveGeminiWebAttachments(
       );
     }
 
-    let durationSeconds: number | undefined;
-    if (["video/mp4", "video/quicktime", "video/3gpp"].includes(mimeType)) {
-      const duration = readIsoBmffDurationSeconds(loaded.bytes);
-      if (duration === null) {
-        throw new GeminiWebAttachmentError("Video attachment is unreadable (no duration found)");
-      }
-      durationSeconds = duration;
-      totalVideoSeconds += duration;
-      if (totalVideoSeconds > maxVideoSeconds) {
-        throw new GeminiWebAttachmentError(
-          `Total video length ${Math.round(totalVideoSeconds)}s exceeds the Gemini Web limit ` +
-            `of ${maxVideoSeconds}s`,
-          413
-        );
-      }
-    }
-    // ponytail: duration is only measured for ISO-BMFF (mp4/mov/3gp); WebM/AVI/FLV/MPEG/WMV
-    // rely on Gemini's own limit. Add an EBML/RIFF duration reader if those become common.
+    const { durationSeconds, totalVideoSeconds: nextTotalVideoSeconds } =
+      validateAttachmentVideoDuration(mimeType, loaded.bytes, totalVideoSeconds, maxVideoSeconds);
+    totalVideoSeconds = nextTotalVideoSeconds;
 
     resolved.push({
       name: sanitizeFilename(source.name, `attachment-${index + 1}.${extension}`),
