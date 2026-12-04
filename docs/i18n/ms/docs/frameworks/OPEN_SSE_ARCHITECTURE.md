@@ -490,7 +490,7 @@ Ini mengendalikan:
 
 | Fail                                 | Tujuan                                                 |
 | ------------------------------------ | ------------------------------------------------------ |
-| `providerRegistry.ts`                | Pendaftaran model sembang melalui katalog 395 penyedia |
+| `providerRegistry.ts`                | Pendaftaran model sembang melalui katalog 403 penyedia |
 | `providerModels.ts`                  | Alias model, pemetaan format                           |
 | `constants.ts`                       | Tamat masa, had, kod status                            |
 | `defaultThinkingSignature.ts`        | Tanda tangan pemikiran Claude lalai                    |
