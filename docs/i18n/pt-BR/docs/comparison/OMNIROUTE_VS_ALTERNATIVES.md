@@ -38,7 +38,7 @@ Comparação objetiva de recursos com roteadores AI de código aberto populares.
 
 ## Quando escolher OmniRoute
 
-- Você se auto-hospeda e quer** cobertura máxima do provedor** (394 fornecedores, 155 entradas de catálogo free/no-auth )
+- Você se auto-hospeda e quer** cobertura máxima do provedor** (395 fornecedores, 155 entradas de catálogo free/no-auth )
 - Você precisa de um** servidor MCP integrado** (ferramentas LLM, memória, habilidades expostas como ferramentas)
 - Você precisa** protocolo A2A** para fluxos de trabalho entre agentes
 - Você quer** furtividade de impressão digital** (JA3/JA4) para evitar a detecção pelo CAPTCHAs upstream

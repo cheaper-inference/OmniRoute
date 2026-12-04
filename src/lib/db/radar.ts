@@ -6,7 +6,7 @@
  *
  * Tables (migration 136):
  *   - radar_feed_cache: single-row signed feed cache
- *   - radar_settings:   opt-in + encrypted supporter key
+ *   - radar_settings:   opt-in and the legacy encrypted key column
  *
  * Tables (migration 142):
  *   - radar_referrals_cache: single-row signed referrals feed cache
@@ -21,8 +21,7 @@
  *   - radar_offers_cache: single-row signed live offers feed cache.
  *
  * Tables (migration 145):
- *   - radar_intel_cache: single-row signed live Intel feed cache plus a
- *     one-way supporter identity used for local recognition.
+ *   - radar_intel_cache: single-row signed Intel feed cache with a legacy identity column.
  *
  * The supporter key is encrypted at rest with AES-256-GCM using the same
  * `encrypt()`/`decrypt()` helpers from `./encryption.ts` that protect
@@ -30,7 +29,7 @@
  */
 
 import { getDbInstance } from "./core";
-import { encrypt, decrypt } from "./encryption";
+import { decrypt, encrypt } from "./encryption";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -52,6 +51,19 @@ export interface RadarSettings {
   updatedAt: string;
 }
 
+export interface RadarStarState {
+  login: string | null;
+  pass: string | null;
+  passExpiresAt: string | null;
+  githubToken: string | null;
+}
+
+export interface RadarStarGateState {
+  mode: "off" | "enforce" | null;
+  enforceAfter: string | null;
+  lastGateResult: "ok" | "star_required" | null;
+}
+
 export interface RadarReferralsCache {
   generatedAt: string;
   tier: string;
@@ -62,7 +74,7 @@ export interface RadarReferralsCache {
 
 export interface RadarOffersCache {
   version: string;
-  tier: "live";
+  tier: string;
   payload: string;
   signature: string;
   fetchedAt: string;
@@ -70,7 +82,7 @@ export interface RadarOffersCache {
 
 export interface RadarIntelCache {
   version: string;
-  tier: "live";
+  tier: string;
   payload: string;
   signature: string;
   supporterIdentity: string;
@@ -159,12 +171,17 @@ export function setRadarCache(entry: {
   );
 }
 
+/** Record a successful check of the cached catalog version. */
+export function touchRadarCacheFetchedAt(fetchedAt: string): void {
+  getDbInstance().prepare("UPDATE radar_feed_cache SET fetched_at = ? WHERE id = 1").run(fetchedAt);
+}
+
 // ---------------------------------------------------------------------------
 // radar_settings
 // ---------------------------------------------------------------------------
 
 /**
- * Read the Radar settings. The supporter key is decrypted on read.
+ * Read the Radar settings, including the legacy supporter key column.
  * The settings row is seeded by migration 134, so this always returns a row.
  */
 export function getRadarSettings(): RadarSettings {
@@ -185,37 +202,154 @@ export function getRadarSettings(): RadarSettings {
  */
 export function setRadarOptIn(optIn: boolean): void {
   const db = getDbInstance();
-  db.prepare("UPDATE radar_settings SET opt_in = ?, updated_at = datetime('now') WHERE id = 1").run(
-    optIn ? 1 : 0
-  );
+  db.transaction(() => {
+    db.prepare(
+      "UPDATE radar_settings SET opt_in = ?, updated_at = datetime('now') WHERE id = 1"
+    ).run(optIn ? 1 : 0);
+    if (!optIn) {
+      clearRadarFeedCaches();
+      clearRadarStar();
+    }
+  })();
 }
 
-/**
- * Set (or clear) the Radar supporter key.  The key is encrypted at rest
- * using the same AES-256-GCM mechanism as provider credentials.
- * Pass `null` to clear.
- */
-export function setRadarKey(key: string | null): void {
+/** Clear the signed feeds while preserving local Radar model state. */
+export function clearRadarFeedCaches(): void {
   const db = getDbInstance();
-  const encrypted = key !== null ? encrypt(key) : null;
-  const updateKey = db.prepare(
-    "UPDATE radar_settings SET supporter_key_encrypted = ?, updated_at = datetime('now') WHERE id = 1"
-  );
-  const clearCatalogCache = db.prepare("DELETE FROM radar_feed_cache WHERE id = 1");
-  const clearReferralsCache = db.prepare("DELETE FROM radar_referrals_cache WHERE id = 1");
-  const clearOffersCache = db.prepare("DELETE FROM radar_offers_cache WHERE id = 1");
-  const clearIntelCache = db.prepare("DELETE FROM radar_intel_cache WHERE id = 1");
-
   db.transaction(() => {
-    updateKey.run(encrypted);
-    // All signed feeds are entitlement-sensitive. Clearing their cached
-    // variants forces the next sync/read to resolve the new key server-side
-    // instead of serving data fetched under the previous entitlement.
-    clearCatalogCache.run();
-    clearReferralsCache.run();
-    clearOffersCache.run();
-    clearIntelCache.run();
+    db.prepare("DELETE FROM radar_feed_cache WHERE id = 1").run();
+    db.prepare("DELETE FROM radar_referrals_cache WHERE id = 1").run();
+    db.prepare("DELETE FROM radar_offers_cache WHERE id = 1").run();
+    db.prepare("DELETE FROM radar_promotions_cache WHERE id = 1").run();
+    clearRadarIntelCache();
   })();
+}
+
+function readRadarStarRow() {
+  return getDbInstance()
+    .prepare<RadarStarState & { optIn: number }>(
+      `
+      SELECT opt_in AS optIn, star_login AS login, star_pass_encrypted AS pass,
+        star_pass_expires_at AS passExpiresAt, star_github_token_encrypted AS githubToken
+      FROM radar_settings WHERE id = 1
+    `
+    )
+    .get()!;
+}
+
+export function getRadarStarState(): RadarStarState {
+  const row = readRadarStarRow();
+  return {
+    login: row.login,
+    pass: decrypt(row.pass, { quiet: true }) ?? null,
+    passExpiresAt: row.passExpiresAt,
+    githubToken: decrypt(row.githubToken, { quiet: true }) ?? null,
+  };
+}
+
+let starClearGeneration = 0;
+
+/** Save a verification only while the credentials and opt-in still match its starting state. */
+export function beginRadarStarVerification(): (next: RadarStarState) => boolean {
+  const db = getDbInstance();
+  const initial = readRadarStarRow();
+  const generation = starClearGeneration;
+  return (next) => {
+    if (generation !== starClearGeneration) return false;
+
+    const result = db
+      .prepare(
+        `UPDATE radar_settings SET star_login = ?, star_pass_encrypted = ?,
+           star_pass_expires_at = ?, star_github_token_encrypted = ?
+         WHERE id = 1 AND opt_in = ? AND star_login IS ? AND star_pass_encrypted IS ?
+           AND star_pass_expires_at IS ? AND star_github_token_encrypted IS ?`
+      )
+      .run(
+        next.login,
+        encrypt(next.pass),
+        next.passExpiresAt,
+        encrypt(next.githubToken),
+        initial.optIn,
+        initial.login,
+        initial.pass,
+        initial.passExpiresAt,
+        initial.githubToken
+      );
+    return result.changes === 1;
+  };
+}
+
+export function setRadarStarGithubToken(githubToken: string): void {
+  getDbInstance()
+    .prepare("UPDATE radar_settings SET star_github_token_encrypted = ? WHERE id = 1")
+    .run(encrypt(githubToken));
+}
+
+export function setRadarStarUnlocked(input: {
+  login: string;
+  pass: string;
+  passExpiresAt: string;
+}): void {
+  getDbInstance()
+    .prepare(
+      `
+      UPDATE radar_settings SET star_login = ?, star_pass_encrypted = ?, star_pass_expires_at = ?
+      WHERE id = 1
+    `
+    )
+    .run(input.login, encrypt(input.pass), input.passExpiresAt);
+}
+
+export function clearRadarStarPass(): void {
+  getDbInstance()
+    .prepare(
+      `
+      UPDATE radar_settings SET star_login = NULL, star_pass_encrypted = NULL,
+        star_pass_expires_at = NULL WHERE id = 1
+    `
+    )
+    .run();
+}
+
+export function clearRadarStar(): void {
+  getDbInstance()
+    .prepare(
+      `
+      UPDATE radar_settings SET star_login = NULL, star_pass_encrypted = NULL,
+        star_pass_expires_at = NULL, star_github_token_encrypted = NULL WHERE id = 1
+    `
+    )
+    .run();
+  starClearGeneration++;
+}
+
+export function getRadarStarGateState(): RadarStarGateState {
+  return getDbInstance()
+    .prepare<RadarStarGateState>(
+      `
+      SELECT star_gate_mode AS mode, star_gate_enforce_after AS enforceAfter,
+        star_last_gate_result AS lastGateResult FROM radar_settings WHERE id = 1
+    `
+    )
+    .get()!;
+}
+
+export function setRadarStarGateFromHealth(
+  gate: { mode: "off" | "enforce"; enforceAfter: string | null } | null
+): void {
+  getDbInstance()
+    .prepare(
+      `
+      UPDATE radar_settings SET star_gate_mode = ?, star_gate_enforce_after = ? WHERE id = 1
+    `
+    )
+    .run(gate?.mode ?? null, gate?.enforceAfter ?? null);
+}
+
+export function setRadarStarLastGateResult(result: "ok" | "star_required"): void {
+  getDbInstance()
+    .prepare("UPDATE radar_settings SET star_last_gate_result = ? WHERE id = 1")
+    .run(result);
 }
 
 // ---------------------------------------------------------------------------
@@ -302,6 +436,13 @@ export function setRadarOffersCache(entry: {
     .run(entry.version, entry.tier, entry.payload, entry.signature, fetchedAt);
 }
 
+/** Record a successful check of the cached Offers version. */
+export function touchRadarOffersCacheFetchedAt(fetchedAt: string): void {
+  getDbInstance()
+    .prepare("UPDATE radar_offers_cache SET fetched_at = ? WHERE id = 1")
+    .run(fetchedAt);
+}
+
 // ---------------------------------------------------------------------------
 // radar_intel_cache
 // ---------------------------------------------------------------------------
@@ -346,6 +487,18 @@ export function setRadarIntelCache(entry: {
       entry.supporterIdentity,
       fetchedAt
     );
+}
+
+/** Drop the local Intel copy when the upstream feed is unpublished. */
+export function clearRadarIntelCache(): void {
+  getDbInstance().prepare("DELETE FROM radar_intel_cache WHERE id = 1").run();
+}
+
+/** Record a successful check of the cached Intel version. */
+export function touchRadarIntelCacheFetchedAt(fetchedAt: string): void {
+  getDbInstance()
+    .prepare("UPDATE radar_intel_cache SET fetched_at = ? WHERE id = 1")
+    .run(fetchedAt);
 }
 
 // ---------------------------------------------------------------------------

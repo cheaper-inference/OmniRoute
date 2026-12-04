@@ -1,0 +1,1 @@
+- **fix(images):** Image quota locks follow the provider's reset time and leave chat usable. (thanks @anndev-69)
