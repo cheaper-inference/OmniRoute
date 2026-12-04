@@ -946,4 +946,28 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "septor", modelId: "tiny-aya-fire-free", displayName: "Tiny Aya Fire (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
   { provider: "septor", modelId: "tiny-aya-global-free", displayName: "Tiny Aya Global (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
   { provider: "septor", modelId: "tiny-aya-water-free", displayName: "Tiny Aya Water (Free)", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "septor-free", tos: "caution" },
+
+  // evidence: public-page https://meldport.com/free-models (2026-12-04)
+  // All six published :free aliases share 3M tokens per verified account per calendar month.
+  // "Fallback disabled on either" account or key setting, any wallet balance: "The free request stops."
+  { provider: "meldport", modelId: "deepseek-v4.1-flash-1017:free", displayName: "DeepSeek V4.1 Flash 1017 (Free)", monthlyTokens: 3_000_000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "meldport-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "meldport", modelId: "deepseek-v4.1-flash:free", displayName: "DeepSeek V4.1 Flash (Free)", monthlyTokens: 3_000_000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "meldport-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "meldport", modelId: "glm-5.3-flash:free", displayName: "GLM 5.3 Flash (Free)", monthlyTokens: 3_000_000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "meldport-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "meldport", modelId: "gpt-5.6-luna:free", displayName: "GPT 5.6 Luna (Free)", monthlyTokens: 3_000_000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "meldport-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "meldport", modelId: "gpt-6-luna:free", displayName: "GPT 6 Luna (Free)", monthlyTokens: 3_000_000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "meldport-free", tos: "caution", hardStopGuaranteed: true },
+  { provider: "meldport", modelId: "mistral-medium-3.5:free", displayName: "Mistral Medium 3.5 (Free)", monthlyTokens: 3_000_000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "meldport-free", tos: "caution", hardStopGuaranteed: true },
+
+  // evidence: public-page https://composite.lucidity.sh/docs/features.html (2026-12-04)
+  // The public listing https://composite.lucidity.sh/v1/models marks these aliases with multiplier 1.
+  // 80 shared requests/day × 800 tokens × 30 = 1.92M estimated monthly tokens per account.
+  // https://lucidity.sh/privacy.html §6: "Composite collects request messages and generated responses by default to improve and train models."
+  { provider: "lucidity", modelId: "baidu/ernie-5.5-flash-preview:free", displayName: "ERNIE 5.5 Flash Preview (Free)", monthlyTokens: 1_920_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "lucidity-daily-free", tos: "caution", trainsOnPrompts: true },
+  { provider: "lucidity", modelId: "google/gemma-4-26b-a4b-it:free", displayName: "Gemma 4 26B A4B IT (Free)", monthlyTokens: 1_920_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "lucidity-daily-free", tos: "caution", trainsOnPrompts: true },
+  { provider: "lucidity", modelId: "liquid/lfm-3-1.7b:free", displayName: "LFM 3 1.7B (Free)", monthlyTokens: 1_920_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "lucidity-daily-free", tos: "caution", trainsOnPrompts: true },
+  { provider: "lucidity", modelId: "nvidia/nemotron-3-ultra-550b-a55b:free", displayName: "Nemotron 3 Ultra 550B A55B (Free)", monthlyTokens: 1_920_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "lucidity-daily-free", tos: "caution", trainsOnPrompts: true },
+  { provider: "lucidity", modelId: "nvidia/nemotron-3.5-lightning:free", displayName: "Nemotron 3.5 Lightning (Free)", monthlyTokens: 1_920_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "lucidity-daily-free", tos: "caution", trainsOnPrompts: true },
+  { provider: "lucidity", modelId: "nvidia/nemotron-3.5-super-vl:free", displayName: "Nemotron 3.5 Super VL (Free)", monthlyTokens: 1_920_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "lucidity-daily-free", tos: "caution", trainsOnPrompts: true },
+  { provider: "lucidity", modelId: "particle-ai/particle-1:free", displayName: "Particle 1 (Free)", monthlyTokens: 1_920_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "lucidity-daily-free", tos: "caution", trainsOnPrompts: true },
+  // The Synth route has no daily cap and is limited to five free/BYOK requests a minute per account.
+  { provider: "lucidity", modelId: "lucidityai/synth-2.5-flash", displayName: "Synth 2.5 Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "lucidity-synth", tos: "caution", trainsOnPrompts: true },
 ];

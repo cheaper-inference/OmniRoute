@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { getExecutor } from "@omniroute/open-sse/executors/index.ts";
+import { resetDbInstance } from "@/lib/db/core.ts";
 import { getEligibleFreeOnboardingProviders } from "@/lib/providers/freeOnboarding.ts";
 import { isValidModel } from "@/shared/constants/models.ts";
 import { NOAUTH_PROVIDERS } from "@/shared/constants/providers.ts";
@@ -25,6 +26,8 @@ const PROVIDERS = [
   { id: "shengsuanyun", base: "https://router.shengsuanyun.com/api/v1", aggregator: true },
 ];
 const WAVE = PROVIDERS.map(({ id }) => id);
+
+test.after(resetDbInstance);
 
 test("C1 registers OpenAI-compatible endpoints and routes the sourced models", () => {
   assertRegistryWave(

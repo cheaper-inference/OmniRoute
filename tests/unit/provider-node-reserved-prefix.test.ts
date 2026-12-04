@@ -237,8 +237,9 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // JembatanAI registers its id and the alias "jai" (+2 distinct prefixes: 453 -> 455).
   // CloudGPU adds its id "cloudgpu" and alias "cgpu" (455 -> 457).
   // The five W04 providers have aliases matching their IDs (+5: 457 -> 462).
-  // Measured on the merged tree: RESERVED_PROVIDER_PREFIXES.size = 462.
-  assert.equal(RESERVED_PREFIX_COUNT, 462);
+  // The six W06 providers also use their IDs as aliases (+6: 462 -> 468).
+  // Measured on the W06 tree: RESERVED_PROVIDER_PREFIXES.size = 468.
+  assert.equal(RESERVED_PREFIX_COUNT, 468);
   for (const id of ["gizmo", "kiosapi", "plugsky", "septor"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }

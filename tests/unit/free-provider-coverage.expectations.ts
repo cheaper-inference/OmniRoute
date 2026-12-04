@@ -128,7 +128,94 @@ function w05(
   };
 }
 
+const lucidity = daily(
+  1_920_000,
+  "requests",
+  "lucidity-daily-free",
+  [
+    "baidu/ernie-5.5-flash-preview:free",
+    "google/gemma-4-26b-a4b-it:free",
+    "liquid/lfm-3-1.7b:free",
+    "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "nvidia/nemotron-3.5-lightning:free",
+    "nvidia/nemotron-3.5-super-vl:free",
+    "particle-ai/particle-1:free",
+  ],
+  "caution",
+  /80 requests per day.*Synth has no daily cap.*training by default/i,
+  { trainsOnPrompts: true, lastWave: "C1" }
+);
+
 export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
+  // https://meldport.com/free-models (2026-12-04)
+  meldport: {
+    live: [
+      "deepseek-v4.1-flash-1017:free",
+      "deepseek-v4.1-flash:free",
+      "glm-5.3-flash:free",
+      "gpt-5.6-luna:free",
+      "gpt-6-luna:free",
+      "mistral-medium-3.5:free",
+    ].map((modelId) => ({
+      modelId,
+      monthlyTokens: 3_000_000,
+      creditTokens: 0,
+      freeType: "recurring-monthly",
+      poolKey: "meldport-free",
+      tos: "caution",
+      hardStopGuaranteed: true,
+    })),
+    unit: "tokens",
+    hasFree: true,
+    freeNote: /3,000,000 tokens per month.*undisclosed upstreams/i,
+    contribution: {
+      real: 3_000_000,
+      firstMonth: 3_000_000,
+      gated: 0,
+      socialGated: 0,
+      boost: 0,
+      rowSumLive: 18_000_000,
+      publishedPools: 1,
+    },
+    lastWave: "C1",
+  },
+  // https://composite.lucidity.sh/docs/features.html and /v1/models (2026-12-04)
+  lucidity: {
+    ...lucidity,
+    live: [
+      ...lucidity.live,
+      {
+        modelId: "lucidityai/synth-2.5-flash",
+        monthlyTokens: 0,
+        creditTokens: 0,
+        freeType: "recurring-uncapped",
+        poolKey: "lucidity-synth",
+        tos: "caution",
+        trainsOnPrompts: true,
+      },
+    ],
+    absent: ["z-ai/glm-5.3-flash:free", "lucidityai/synth-2.5-pro:free"],
+  },
+  cherryin: {
+    ...e2({ live: [], hasFree: false, freeNote: /paying users after their first payment/i }),
+    lastWave: "C1",
+  },
+  neosantara: {
+    ...e2({ live: [], hasFree: false, freeNote: /prohibit automated access/i }),
+    lastWave: "C1",
+  },
+  "amazon-nova": {
+    ...e2({
+      live: [],
+      hasFree: true,
+      freeNote: /free developer access.*unsuitable for production/i,
+    }),
+    lastWave: "C1",
+  },
+  shengsuanyun: {
+    ...e2({ live: [], hasFree: false, freeNote: /available account balance/i }),
+    lastWave: "C1",
+  },
   iflytek: {
     ...w05([[["generalv3.5"], "id-retired"]], {
       live: [

@@ -359,6 +359,21 @@ test("W05b advertises the sourced Spark Lite, NLP Cloud and NVIDIA prototyping o
   }
 });
 
+test("C1 only advertises free-tier capability for the two providers with catalog rows", () => {
+  for (const [id, freeTier] of [
+    ["meldport", true],
+    ["lucidity", true],
+    ["cherryin", false],
+    ["neosantara", false],
+    ["amazon-nova", false],
+    ["shengsuanyun", false],
+  ] as const) {
+    const entry = getProviderPluginManifestEntryFromRegistry(REGISTRY, id);
+    assert.ok(entry, id);
+    assert.equal(entry.capabilities.includes("free-tier"), freeTier, id);
+  }
+});
+
 test("free-tier capability keeps capabilities sorted", () => {
   const entry = getProviderPluginManifestEntryFromRegistry(
     {
