@@ -25,10 +25,11 @@
         "labeledAt": "2026-12-04T22:24:39Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-04T22:33:24.861Z",
     "attempts": 0,
-    "bisect": null
+    "bisect": null,
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -132,38 +133,6 @@
     "culprits": 10
   },
   "history": [
-    {
-      "at": "2026-12-02T23:31:43.678Z",
-      "type": "checks-red",
-      "batchId": "b183",
-      "prs": [
-        21974,
-        21977,
-        21751,
-        21688,
-        21713
-      ],
-      "sha": "bc3ed8c906e9132731e8622f1781275992cc482c",
-      "detail": "Unit Tests (1/16); re-run skipped: deterministic failure in Unit Tests",
-      "failedChecks": [
-        {
-          "name": "Unit Tests",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "skipped-deterministic",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46995385927",
-      "suspects": [
-        {
-          "job": "Unit Tests (1/16)",
-          "rule": "R3s",
-          "prs": [
-            21713
-          ],
-          "evidence": "tests/unit/radar-referrals-disclosure.test.ts names src/lib/radar/index.ts"
-        }
-      ]
-    },
     {
       "at": "2026-12-02T23:31:57.938Z",
       "type": "bisect-split",
@@ -3269,8 +3238,23 @@
       "kind": "root",
       "window": 10,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47439024225"
+    },
+    {
+      "at": "2026-12-04T22:54:03.074Z",
+      "type": "checks-green",
+      "batchId": "b234",
+      "prs": [
+        22111,
+        22110
+      ],
+      "sha": "e5853e435d2c3f613ef20f7d983e14bf0c318ac8",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47442170828"
     }
   ],
-  "updatedAt": "2026-12-04T22:33:30.054Z",
-  "batchWindow": 10
+  "updatedAt": "2026-12-04T22:54:16.587Z",
+  "batchWindow": 10,
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-04T22:54:16.587Z"
+  }
 }
