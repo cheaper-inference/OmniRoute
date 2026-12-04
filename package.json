@@ -395,7 +395,7 @@
     "commander": "^15.0.0",
     "cron-parser": "^5.10.0",
     "csv-stringify": "^6.8.3",
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.0",
     "express": "^5.2.1",
     "fflate": "^0.8.3",
     "fumadocs-core": "^16.15.4",
