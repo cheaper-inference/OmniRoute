@@ -31,6 +31,21 @@ const STRICT_ENDPOINT_ERRORS: Record<string, string> = {
   "google-pse-search": "Google PSE validation failed. Check the base URL.",
 };
 
+// Fixed message for a status the provider's strict policy rejects (400 bad request, 404 wrong
+// endpoint), or undefined when the lenient policy below applies.
+function strictStatusError(status: number, providerId?: string): string | undefined {
+  if (!providerId) return undefined;
+  if (status === 400) return STRICT_BAD_REQUEST_ERRORS[providerId];
+  if (status === 404) return STRICT_ENDPOINT_ERRORS[providerId];
+  return undefined;
+}
+
+// Base URL saved on the connection (trimmed, no trailing slashes), or the default.
+function savedBaseUrlOr(providerSpecificData: any, fallback: string): string {
+  const saved = providerSpecificData?.baseUrl;
+  return typeof saved === "string" && saved.trim() ? saved.trim().replace(/\/+$/, "") : fallback;
+}
+
 export async function validateSearchProvider(
   url: string,
   init: RequestInit,
@@ -48,14 +63,8 @@ export async function validateSearchProvider(
     if (response.status === 401 || response.status === 403) {
       return { valid: false, error: "Invalid API key", unsupported: false };
     }
-    const strictBadRequestError = providerId ? STRICT_BAD_REQUEST_ERRORS[providerId] : undefined;
-    if (response.status === 400 && strictBadRequestError) {
-      return { valid: false, error: strictBadRequestError, unsupported: false };
-    }
-    const strictEndpointError = providerId ? STRICT_ENDPOINT_ERRORS[providerId] : undefined;
-    if (response.status === 404 && strictEndpointError) {
-      return { valid: false, error: strictEndpointError, unsupported: false };
-    }
+    const strictError = strictStatusError(response.status, providerId);
+    if (strictError) return { valid: false, error: strictError, unsupported: false };
     // For provider setup we only need to confirm authentication passed.
     // Search providers may return non-auth statuses for exhausted credits,
     // rate limiting, or request-shape quirks while still accepting the key.
@@ -141,10 +150,10 @@ export const SEARCH_VALIDATOR_CONFIGS: Record<
     }
     // Probe the address the search handler calls: a base URL saved on the connection
     // (providerSpecificData.baseUrl) replaces the default, as resolveSearchBaseUrl does at runtime.
-    const baseUrl =
-      typeof providerSpecificData?.baseUrl === "string" && providerSpecificData.baseUrl.trim()
-        ? providerSpecificData.baseUrl.trim().replace(/\/+$/, "")
-        : "https://www.googleapis.com/customsearch/v1";
+    const baseUrl = savedBaseUrlOr(
+      providerSpecificData,
+      "https://www.googleapis.com/customsearch/v1"
+    );
     return {
       url: `${baseUrl}?key=${encodeURIComponent(apiKey)}&cx=${encodeURIComponent(cx)}&q=test&num=1`,
       init: {
