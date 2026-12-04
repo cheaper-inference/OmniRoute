@@ -2647,6 +2647,7 @@ async function handleChatCoreInner({
       model,
       provider,
       apiKeyInfo,
+      headers: clientRawRequest?.headers,
       log,
     });
   }

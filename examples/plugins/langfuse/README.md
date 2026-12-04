@@ -29,25 +29,23 @@ Get keys at [cloud.langfuse.com](https://cloud.langfuse.com) → Settings → AP
 
 Each LLM completion emits one Langfuse `generation` observation inside a per-request trace:
 
-- **Trace:** `omniroute:<model>` with `userId`, `provider`, `requestId` metadata
+- **Trace:** `omniroute:<model>` with `userId`
 - **Generation:** `chat.completion` with:
-  - `model` — full model ID
-  - `modelParameters` — `temperature`, `max_tokens`, `top_p`
-  - `input` — messages array (redacted if `redactBody: true`)
-  - `output` — assistant message (redacted if `redactBody: true`)
-  - `usage.promptTokens`, `usage.completionTokens`, `usage.totalTokens`
-  - `startTime`, `endTime` — for latency
+  - model — full model ID
+  - model parameters — `temperature`, `max_tokens`, `top_p`
+  - input — messages array (redacted if `redactBody: true`)
+  - output — assistant message (redacted if `redactBody: true`)
+  - usage — `input`, `output`, `total` tokens
+  - metadata — `provider`, `requestId`, `omnirouteVersion`
+  - start and end time — for latency
 
 A streaming request is traced when the stream ends, with prompt, usage and status but without the completion text. Request translation errors and streams that end in an error emit a generation with `level: "ERROR"` and `statusMessage`; other failed requests are not traced.
 
-## Runtime dependency
+## Transport
 
-The plugin lazy-loads the [`langfuse`](https://www.npmjs.com/package/langfuse) npm SDK on first request. Install it in the plugin's own directory so a broken SDK cannot crash the gateway:
+Spans are posted as OTLP/HTTP JSON to `<host>/api/public/otel/v1/traces`, so there is nothing to `npm install`. Each batch logs one line with the span count and the HTTP status. A batch that fails to send is dropped.
 
-```bash
-cd examples/plugins/langfuse
-npm install langfuse
-```
+A self-hosted Langfuse needs version 3.22.0 or later.
 
 ## Privacy
 
@@ -59,5 +57,5 @@ npm install langfuse
 ## Related
 
 - [Langfuse docs](https://langfuse.com/docs)
-- [Langfuse OpenTelemetry endpoint](https://langfuse.com/docs/opentelemetry/get-started) (alternative path — this plugin uses the native SDK)
+- [Langfuse OpenTelemetry endpoint](https://langfuse.com/integrations/native/opentelemetry)
 - OmniRoute plugin SDK: `docs/frameworks/PLUGIN_SDK.md`
