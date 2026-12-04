@@ -68,7 +68,7 @@ test("NVIDIA reviewed snapshot matches the registry and deprecated rows are not 
   }
 });
 
-test("emergency budget fallback targets the registered NVIDIA trial endpoint (#18418)", () => {
+test("emergency budget fallback targets a live NVIDIA free-catalog model (#18418)", () => {
   assert.equal(EMERGENCY_FALLBACK_CONFIG.provider, "nvidia");
   const model = EMERGENCY_FALLBACK_CONFIG.model;
   assert.ok(
@@ -78,7 +78,10 @@ test("emergency budget fallback targets the registered NVIDIA trial endpoint (#1
   assert.ok(registryIds.has(model), `emergency fallback default ${model} must be in the registry`);
   // https://build.nvidia.com/nvidia/nemotron-3.5-super-vl-120b-a12b/modelcard (2026-12-04).
   assert.equal(model, "nvidia/nemotron-3.5-super-vl-120b-a12b");
-  assert.ok(!documentedFreeIds.has(model), "a limited trial does not establish recurring access");
+  assert.ok(
+    documentedFreeIds.has(model),
+    `emergency fallback default ${model} must be listed as free for nvidia`
+  );
 });
 
 test("emergency budget fallback default has a zero-price NVIDIA pricing row (#18418, #12341)", async () => {

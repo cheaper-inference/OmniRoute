@@ -130,9 +130,6 @@ test("no provider loses its free status without a recorded decision", () => {
       "nebius",
       // https://docs.nscale.com/docs/manage/credit.md (2026-11-27).
       "nscale",
-      // W05b, 2026-12-04: https://integrate.api.nvidia.com/v1/models dropped two IDs.
-      // The remaining endpoint is subject to the NVIDIA API Trial Terms (Q7).
-      "nvidia",
       "pollinations",
       "predibase",
       "reka",

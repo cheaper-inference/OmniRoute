@@ -337,8 +337,8 @@ test("row-sum reading and retired ledger after the re-audit", () => {
   assert.equal(m.retiredShare, 11_099_000_000 / 11_731_100_000);
   assert.equal(Math.round(m.retiredShare * 1000) / 10, 94.6);
   // W05 records 61 retirements with no published quota, leaving the summed amounts unchanged.
-  // 210 → 216: W05b records six free rows that had no published monthly quota.
-  assert.equal(RETIRED_FREE_ROWS.length, 216);
+  // 210 → 215: W05b records five free rows that had no published monthly quota.
+  assert.equal(RETIRED_FREE_ROWS.length, 215);
   assert.deepEqual(
     m.byProvider.filter((row) => row.provider === "llm7"),
     [{ provider: "llm7", liveRows: 0, retiredRows: 1, tokens: 3_000_000 }]
@@ -357,11 +357,11 @@ test("catalog counts after the re-audit", () => {
   // E1c adds two API-key offers. W03c adds Navy and removes api-airforce.
   // W04 adds four API-key offers: Plugsky, Kiosapi, Septor and Gizmo.
   // W05 removes five API-key offers and the Pollinations gateway’s keyless offer.
-  // W05b: 49 → 47 offers. Liquid leaves and SparkDesk becomes an API-key offer,
-  // offsetting NVIDIA's departure (API-key 44 → 44, keyless 4 → 2).
-  assert.equal(c.providersWithFreeOffer.total, 47);
+  // W05b: 49 → 48 offers. Liquid leaves and SparkDesk becomes an API-key offer
+  // (API-key 44 → 45, keyless 4 → 2).
+  assert.equal(c.providersWithFreeOffer.total, 48);
   assert.deepEqual(c.providersWithFreeOffer.byAccess, {
-    "api-key": 44,
+    "api-key": 45,
     keyless: 2,
     "tool-account": 1,
     "web-chat": 0,
@@ -371,9 +371,9 @@ test("catalog counts after the re-audit", () => {
   // W03c removes two access rows and two unique models on net.
   // W04 adds 58 access rows, including six model IDs already counted for another provider.
   // W05 removes a net 44 counted rows representing 38 unique model IDs.
-  // W05b: 287 → 281 counted access rows and 259 → 255 unique model IDs.
-  assert.equal(c.accessRows, 281);
-  assert.equal(c.freeModels, 255);
+  // W05b: 287 → 282 counted access rows and 259 → 256 unique model IDs.
+  assert.equal(c.accessRows, 282);
+  assert.equal(c.freeModels, 256);
 });
 
 // --- Retired pools and their ledger --------------------------------------------------------

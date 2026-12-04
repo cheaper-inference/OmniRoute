@@ -41,7 +41,14 @@ test("keyless rows route anonymously or belong to a web or OAuth integration", (
   }
   const eligible = getEligibleFreeOnboardingProviders().map(({ id }) => id);
   assert.ok(eligible.includes("duckduckgo-web"));
-  for (const provider of ["iflytek", "sparkdesk", "liquid", "nlpcloud", "muse-spark-web"]) {
+  for (const provider of [
+    "iflytek",
+    "sparkdesk",
+    "liquid",
+    "nlpcloud",
+    "muse-spark-web",
+    "nvidia",
+  ]) {
     assert.ok(!eligible.includes(provider), provider);
   }
 });
@@ -55,7 +62,6 @@ test("W05b keeps verified retirements in the ledger with their last published qu
       ["iflytek", "generalv3.5", "id-retired"],
       ["nvidia", "google/gemma-4-31b-it", "id-retired"],
       ["nvidia", "openai/gpt-oss-20b", "id-retired"],
-      ["nvidia", "nvidia/nemotron-3.5-super-vl-120b-a12b", "ended"],
       ["publicai", "allenai/Olmo-3-32B-Think", "id-retired"],
     ]
   );

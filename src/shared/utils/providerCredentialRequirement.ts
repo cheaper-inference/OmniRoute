@@ -3,8 +3,19 @@
  *
  * Two different questions had been collapsed into the word "keyless":
  *
- * A catalog `keyless` row can describe free access through a web or OAuth
- * session. Use the actual credential requirement for connection setup.
+ *   1. **Is the free access quantifiable in tokens?** That is what
+ *      `FreeModelBudget.freeType === "keyless"` means — it sits next to `oauth`
+ *      in the docs as "not token-quantifiable", which is why those rows never
+ *      reach the headline. It says nothing about credentials.
+ *   2. **Can the user call it with nothing configured?** That is this module.
+ *
+ * Reading (1) as (2) is not academic: probing the endpoints on 2026-07-20 showed
+ * blackbox, friendliai, iflytek and sparkdesk answering 401, and
+ * muse-spark-web 403, with no credential — yet all were `freeType: "keyless"` then.
+ * A UI section built on (1) would invite users to call providers that reject
+ * them. So anything user-facing about API keys must come from here.
+ * On 2026-12-04, iflytek and sparkdesk moved from `keyless` to
+ * `recurring-uncapped` because Spark Lite requires APIPassword.
  *
  * The answer is derived from the two registries that describe real behaviour —
  * `NOAUTH_PROVIDERS` (does the connect form ask for a key?) and `RegistryEntry`

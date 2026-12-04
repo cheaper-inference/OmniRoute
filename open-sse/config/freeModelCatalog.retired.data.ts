@@ -565,14 +565,6 @@ export const RETIRED_FREE_ROWS: RetiredFreeRow[] = [
     "2026-12-04"
   ),
   ...retireUnmetered(
-    "nvidia",
-    "nvidia",
-    ["nvidia/nemotron-3.5-super-vl-120b-a12b"],
-    "ended",
-    "public-page https://build.nvidia.com/nvidia/nemotron-3.5-super-vl-120b-a12b/modelcard (2026-12-04) — The hosted endpoint is governed by the API Trial Terms",
-    "2026-12-04"
-  ),
-  ...retireUnmetered(
     "publicai",
     "publicai",
     ["allenai/Olmo-3-32B-Think"],

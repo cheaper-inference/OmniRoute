@@ -417,11 +417,12 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "nscale", modelId: "meta-llama/Llama-4-Scout-17B-16E-Instruct", displayName: "meta-llama/Llama-4-Scout-17B-16E-Instruct", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "nscale", tos: "caution" },
   { provider: "nscale", modelId: "meta-llama/Llama-3.3-70B-Instruct", displayName: "meta-llama/Llama-3.3-70B-Instruct", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "nscale", tos: "caution" },
   // evidence: api-public https://integrate.api.nvidia.com/v1/models (2026-12-04)
-  // omits Gemma 4 31B and GPT OSS 20B. The Gemma playground confirms the endpoint was deprecated.
-  // https://build.nvidia.com/nvidia/nemotron-3.5-super-vl-120b-a12b/modelcard applies the API Trial Terms
-  // to the still-listed Nemotron route. Q7 excludes trial access from the recurring catalog.
+  // lists Nemotron and omits Gemma 4 31B and GPT OSS 20B. The Gemma model page confirms deprecation.
+  // https://docs.api.nvidia.com/nim/docs/product documents free Developer Program prototyping access.
+  // https://build.nvidia.com/nvidia/nemotron-3.5-super-vl-120b-a12b/modelcard links the API Trial Terms.
+  // The hosted Nemotron offer has no published expiry or token allowance. Section 3.3 permits model improvement.
   { provider: "nvidia", modelId: "google/gemma-4-31b-it", displayName: "Gemma 4 31B", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "nvidia", tos: "caution" },
-  { provider: "nvidia", modelId: "nvidia/nemotron-3.5-super-vl-120b-a12b", displayName: "Nemotron 3.5 Super VL 120B A12B", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "nvidia", tos: "caution", trainsOnPrompts: true },
+  { provider: "nvidia", modelId: "nvidia/nemotron-3.5-super-vl-120b-a12b", displayName: "Nemotron 3.5 Super VL 120B A12B", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "nvidia", tos: "caution", trainsOnPrompts: true },
   { provider: "nvidia", modelId: "openai/gpt-oss-20b", displayName: "GPT OSS 20B", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "nvidia", tos: "caution", trainsOnPrompts: true },
   // evidence: https://ollama.com/pricing (2026-11-09) ended the free tier; all models moved to pay-as-you-go (#19334).
   // evidence: public-page https://onomeo.com/models (2026-11-27)

@@ -183,13 +183,20 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     lastWave: "W05b",
   },
   nvidia: {
-    ...w05(
-      [
-        [["google/gemma-4-31b-it", "openai/gpt-oss-20b"], "id-retired"],
-        [["nvidia/nemotron-3.5-super-vl-120b-a12b"], "ended"],
+    ...w05([[["google/gemma-4-31b-it", "openai/gpt-oss-20b"], "id-retired"]], {
+      live: [
+        {
+          modelId: "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          freeType: "recurring-uncapped",
+          monthlyTokens: 0,
+          poolKey: "nvidia",
+          tos: "caution",
+          trainsOnPrompts: true,
+        },
       ],
-      { hasFree: true, freeNote: /Developer Program.*prototyping/ }
-    ),
+      hasFree: true,
+      freeNote: /Developer Program.*prototyping/,
+    }),
     lastWave: "W05b",
   },
   // The Free key returned 402 paid_model_required for both advertised models on 2026-12-03.

@@ -345,13 +345,13 @@ test("manifest omits free-tier for pollinations after its free offers ended", ()
   assert.equal(entry.capabilities.includes("free-tier"), false);
 });
 
-test("W05b advertises the sourced Spark Lite and NLP Cloud rows without promoting trials", () => {
+test("W05b advertises the sourced Spark Lite, NLP Cloud and NVIDIA prototyping offers", () => {
   for (const [id, freeTier] of [
     ["iflytek", true],
     ["sparkdesk", true],
     ["nlpcloud", true],
     ["liquid", false],
-    ["nvidia", false],
+    ["nvidia", true],
   ] as const) {
     const entry = getProviderPluginManifestEntryFromRegistry(REGISTRY, id);
     assert.ok(entry, id);

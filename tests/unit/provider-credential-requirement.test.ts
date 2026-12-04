@@ -60,13 +60,13 @@ test("free catalog's keyless label matches real routing behaviour", () => {
   assert.deepEqual(
     report.stale,
     [],
-    `These now work without a credential — remove them from the recorded list: ${report.stale.join(", ")}`
+    `These no longer have a keyless row that requires a credential — remove them from the recorded list: ${report.stale.join(", ")}`
   );
 });
 
 test("providers that reject anonymous calls are never advertised as key-free", () => {
   // Probed live 2026-07-20 — each returned 401/403 with no credential. They are
-  // freeType: "keyless" in the catalog (meaning "not token-quantifiable"), so a
+  // freeType: "keyless" in the catalog at the time (meaning "not token-quantifiable"), so a
   // UI section built on that field would invite users to call providers that
   // reject them. This is the regression guard for that bug.
   for (const id of [

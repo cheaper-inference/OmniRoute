@@ -104,6 +104,19 @@
       "limitations": "Requires an eligible free-tier project and region; account rate limits apply. Paid-tier, batch, caching and tools have separate terms. Free-tier data may improve Google products. Not a Vertex or paid-project grant; no monthly total or hard-stop guarantee inferred."
     },
     {
+      "provider": "nvidia",
+      "modelId": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "catalogHash": "530f96440a244cc6b680997519e2d5e99383e7cd5012d1171842d5da9ca52454",
+      "sourceType": "api-public",
+      "sourceUrl": "https://integrate.api.nvidia.com/v1/models",
+      "checkedAt": "2026-12-04",
+      "claim": "recurring-free-access",
+      "verifiedBy": "OmniRoute free catalog recheck",
+      "excerpt": "\"id\":\"nvidia/nemotron-3.5-super-vl-120b-a12b\"",
+      "summary": "The public feed lists the exact hosted ID. The model card (https://build.nvidia.com/nvidia/nemotron-3.5-super-vl-120b-a12b/modelcard) links the API Trial Terms. The NVIDIA NIM FAQ (https://docs.api.nvidia.com/nim/docs/product) documents free Developer Program API access for prototyping, with no published expiration for this endpoint.",
+      "limitations": "Requires Developer Program membership and an API key. The hosted trial is for prototyping. Section 1.4 allows NVIDIA to impose usage or duration limits, and no numeric token allowance is published. Section 3.3 allows NVIDIA to use submitted and generated content to improve AI models."
+    },
+    {
       "provider": "bazaarlink",
       "modelId": "auto:free",
       "catalogHash": "08c38e190e04bafd139b66453d45d4ff92b6a4cabbfa9cb6c741d96e911957c9",
