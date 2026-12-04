@@ -152,9 +152,11 @@ direct OpenAI API.
 If a `cx/` entry in your gateway's `GET /v1/models` lists only `text` and `image`
 in `input_modalities`, the plugin does not advertise PDF input for that entry.
 An image attachment flag does not imply PDF support. If the gateway already lists
-`pdf` but OpenCode does not, let the plugin refresh its cached catalog. If the
-gateway does not list it, refreshing the plugin will not add it. Use a route that
-explicitly advertises PDF input when you need PDF attachments in OpenCode.
+`pdf` but OpenCode does not, allow the plugin to refresh its cached catalog and then
+restart OpenCode if the picker is still stale. A change to input modalities alone
+can update the cached catalog without triggering a reload in the running host.
+If the gateway does not list `pdf`, neither a refresh nor a restart will add it.
+Use a route that explicitly advertises PDF input when you need PDF attachments.
 
 ## See also
 
