@@ -14,6 +14,7 @@ import { runCli } from "../../../scripts/merge-queue/cli.mjs";
 import { createGit } from "../../../scripts/merge-queue/gitexec.mjs";
 import { createGitHubClient } from "../../../scripts/merge-queue/github.mjs";
 import {
+  CACHE_SCHEMA,
   RATE_FLOOR,
   READY_SCHEMA,
   checkChain,
@@ -1034,6 +1035,28 @@ test("approve: an item with protected false gets only the queue label", async (t
   );
 });
 
+test("approve: a list written before the fix (protected true) gets only the queue label when the landing diff is unprotected", async (t) => {
+  const ctx = await setup(t, { config: landingConfig });
+  readyPull(ctx.fake, 10, { files: ["README.md"] });
+  readyPull(ctx.fake, 11, { files: [".github/workflows/ci.yml"] });
+  const listPath = await readyList(ctx);
+  // Before the fix ready wrote every item as protected, with no landingUnread.
+  const list = readList(ctx.outDir);
+  assert.deepEqual(
+    list.items.map((i) => i.protected),
+    [false, true]
+  );
+  const preFix = { ...list, items: list.items.map((i) => ({ ...i, protected: true })) };
+  writeFileSync(listPath, `${JSON.stringify(preFix, null, 2)}\n`);
+  assert.equal(await ctx.run(["approve", "--list", listPath]), 0, ctx.lines.err.join("\n"));
+  assert.deepEqual(labelsAppliedTo(ctx.fake, 10), [config.label]);
+  assert.deepEqual(labelsAppliedTo(ctx.fake, 11), [config.protectedApprovalLabel, config.label]);
+  assert.ok(
+    ctx.lines.out.some((l) => /^#10 @ [0-9a-f]{12}: applied omni-queue$/.test(l)),
+    ctx.lines.out.join("\n")
+  );
+});
+
 test("approve: a landing diff it cannot read, or one that turned protected, stops the item (fail closed)", async (t) => {
   const ctx = await setup(t, { config: landingConfig });
   readyPull(ctx.fake, 10, { files: ["README.md"] });
@@ -1247,6 +1270,31 @@ test("ready reads one landing diff per PR past the cheap rules, kept per head an
   t.diagnostic(
     `REST requests per run, 3 PRs past the cheap rules: ${first.rest} cold, ${second.rest} cached`
   );
+});
+
+test("ready: a cache.json written before the landing diff was read is reused and gains the diff", async (t) => {
+  const { fake, run, lines, outDir } = await setup(t, { config: landingConfig });
+  readyPull(fake, 10, { files: ["README.md"] });
+  // What the release before this one wrote: the schema and the file lists, no `landing` key.
+  const cachePath = join(outDir, "cache.json");
+  const old = {
+    schema: CACHE_SCHEMA,
+    files: { 10: { head: sha("head-10"), files: ["README.md"], listed: 1 } },
+  };
+  writeFileSync(cachePath, `${JSON.stringify(old)}\n`);
+  assert.equal(await run(["ready", "--base", BASE]), 0, lines.err.join("\n"));
+  const list = readList(outDir);
+  assert.deepEqual(
+    list.items.map((i) => [i.number, i.protected]),
+    [[10, false]]
+  );
+  assert.equal(Object.hasOwn(list.items[0], "landingUnread"), false);
+  assert.deepEqual(fileReads(fake), [], "the file list of the old cache is still used");
+  assert.deepEqual(landingReads(fake), [landingPath(10)], "the landing diff is read");
+  assert.deepEqual(JSON.parse(readFileSync(cachePath, "utf8")), {
+    ...old,
+    landing: { 10: { head: sha("head-10"), tip: TIP, files: ["README.md"] } },
+  });
 });
 
 // ───────────────────────────── helpers ─────────────────────────────

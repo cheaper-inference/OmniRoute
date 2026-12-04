@@ -2553,11 +2553,13 @@ session`): a new alert lands as an open alert on the release and counts in the C
    `npm run queue -- approve --list <file.json>`, or `--only 1,3,5` for some items. For each
    item, in order, it reads the PR again over REST and labels it only when the head is still the
    listed SHA and every rule of step 1 still holds, with the PRs labeled earlier in the same run
-   counted in the chain. It reads the landing diff again too (one request per item, never from
-   `cache.json`) and applies `protected-approved` first when the PR needs it now, then the queue
-   label: a PR whose landing diff touches no protected path gets the queue label only. It refuses
-   an item that needs `protected-approved` now when the list did not say so (a landing diff it
-   cannot read counts as needing it, and the refusal says so), or a PR retargeted to another base. It reads the head again just before the first label and
+   counted in the chain. With `protectedSurfaceFromBase` it reads the landing diff again too (one
+   request per item, never from `cache.json`); without the option it judges the PR's own file
+   list, as `ready` does. It applies `protected-approved` first when the PR needs it now, then the
+   queue label: a PR whose judged files touch no protected path gets the queue label only, whatever
+   the list said. It refuses an item that needs `protected-approved` now when the list did not say
+   so (a landing diff it cannot read counts as needing it, and the refusal says so), or a PR
+   retargeted to another base. It reads the head again just before the first label and
    after the last one: a head that moved gets the labels this run applied removed again (the
    `approval` job binds the approval to the head of the label event). It stops at the first
    problem and prints the PRs it labeled, the labels left on a PR when a label failed
