@@ -112,6 +112,13 @@ export function gitRefsBackend(sb) {
  *   [options]  landToken: OMNI_QUEUE_LAND_TOKEN of the ticks (null = not set); the fake GitHub
  *   accepts it as the owner (APPROVER). `config.flakyReruns` is 0 unless a scenario sets it (the
  *   shipped config says 1): the scenarios written before the re-run test what follows it.
+ *   `config.parallel` is one prefix and one candidate (the shipped config tests 3 prefixes per
+ *   round): the bisection scenarios here follow the serial halves; tick-parallel-round.test.mjs
+ *   covers the rounds. `config.localConflictCheck` is false (the shipped config turns it on): a
+ *   conflict GitHub reports drops the PR, as the scenarios written before it expect;
+ *   tick-local-conflict.test.mjs covers the option. `config.landingProtectedCheck` is false (the
+ *   shipped config turns it on): the scenarios here land without listing the candidate's merge
+ *   commits; tick-landing-protected.test.mjs and land-protected-paths.test.mjs cover the option.
  */
 export async function createQueueWorld(t, options = {}) {
   const {
@@ -146,7 +153,20 @@ export async function createQueueWorld(t, options = {}) {
   fake.externalRefs = gitRefsBackend(sb);
   fake.tokenActors.set(LAND_TOKEN, APPROVER);
 
-  const config = { ...loadConfig(), mode, flakyReruns: 0, ...overrides };
+  const shipped = loadConfig();
+  // This fixture defaults to the App's voice and unsigned merge commits.
+  // config.test.mjs and tick-voice.test.mjs cover the shipped settings.
+  const config = {
+    ...shipped,
+    mode,
+    voice: "app",
+    landing: { ...shipped.landing, signing: "none" },
+    flakyReruns: 0,
+    parallel: { prefixes: 1, stacked: 1 },
+    localConflictCheck: false,
+    landingProtectedCheck: false,
+    ...overrides,
+  };
   const configPath = join(sb.root, "omni-queue.config.json");
   writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`);
 
@@ -615,6 +635,32 @@ export async function createQueueWorld(t, options = {}) {
         Object.assign(run, { status: "completed", conclusion: pass ? "success" : "failure" });
       }
       clock.advance(1);
+    },
+
+    /**
+     * A check run created through POST /check-runs with a workflow token (any workflow's
+     * GITHUB_TOKEN with checks: write), named `name`, concluding `conclusion`, on `sha`, after
+     * every job there. GitHub files it in the check suite of a push run of `ref` on `sha` (the
+     * newest one) and lists it among that run's jobs, as measured on 2026-11-19: html_url
+     * …/runs/<id>, no runner, no labels, no steps (fake.addCheckRun `job: false`). Returns the raw
+     * check run.
+     */
+    forgeCheckRun(sha, ref, { name = "Gate / CI", conclusion }) {
+      const run = fake.workflowRuns.findLast(
+        (r) => r.head_sha === sha && r.head_branch === ref && r.event === "push"
+      );
+      if (!run) throw new Error(`forgeCheckRun: no push run of ${ref} on ${sha}`);
+      clock.advance(1);
+      const forged = fake.addCheckRun(sha, {
+        name,
+        conclusion,
+        headBranch: ref,
+        suiteId: run.check_suite_id,
+        output: { title: "posted by a workflow token", summary: null, text: null },
+        job: false,
+      });
+      clock.advance(1);
+      return forged;
     },
 
     /** PR numbers whose head makes a candidate red (CI fails when the candidate contains it). */

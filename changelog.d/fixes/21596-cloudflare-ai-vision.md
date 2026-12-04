@@ -1,0 +1,1 @@
+- **fix(providers):** Cloudflare Workers AI Kimi K2.6 and Mistral Small 3.1 now receive image inputs. (thanks @mrbeandev)

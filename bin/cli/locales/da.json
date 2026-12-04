@@ -12,7 +12,9 @@
     "dryRun": "[simulering] ville: {action}",
     "cancelled": "Annulleret.",
     "jsonOpt": "Output som JSON",
-    "yesOpt": "Spring bekræftelse over"
+    "yesOpt": "Spring bekræftelse over",
+    "positiveIntegerRequired": "Grænse skal være et positivt heltal.",
+    "starHint": "★ OmniRoute er gratis. Hvis det hjalp, hjælper en stjerne andre med at finde den: {url}"
   },
   "setup": {
     "title": "Opsætning af OmniRoute",
@@ -286,6 +288,7 @@
     "retentionOpt": "Behold kun de seneste N sikkerhedskopier",
     "passphrasePrompt": "Krypteringsadgangskode:",
     "noPassphrase": "Der kræves en adgangskode til en krypteret sikkerhedskopi.",
+    "restoreDecryptFailed": "Backup {name} kunne ikke dekrypteres (forkert adgangssætning eller beskadiget fil); intet blev ændret.",
     "cloudFailed": "Advarsel: Upload til cloudlager mislykkedes. Den lokale sikkerhedskopi blev gemt.",
     "cloudUploaded": "Sikkerhedskopi uploadet til cloudlager: {url}",
     "auto": {
@@ -938,7 +941,31 @@
   "radar": {
     "description": "Inspicér og synkroniser de lokale Radar-katalogfeeds",
     "status": "Vis lokale Radar-indstillinger og status for feedcachen",
-    "sync": "Synkroniser katalog, henvisninger, tilbud og Intel via den lokale server"
+    "sync": "Synkroniser katalog, henvisninger, tilbud og Intel via den lokale server",
+    "star": {
+      "description": "Lås op med GitHub",
+      "statusOption": "Vis lokal Radar-stjernestatus",
+      "forgetOption": "Ryd gemt radarstjernegodkendelse",
+      "recheckOption": "Tjek efter stjernen ved hjælp af det gemte GitHub login",
+      "jsonOption": "Udskriv resultatet som JSON",
+      "prompt": "Lås op med GitHub. Indtast {userCode} ved {verificationUri}.",
+      "unlocked": "Låst op som @{login}. Tak for stjernen.",
+      "unlockedStatus": "Radaren er låst op.",
+      "locked": "Radaren er låst. Kør omniroute radarstjerne for at låse den op.",
+      "announced": "Radar vil kræve en GitHub stjerne fra {enforceAfter}.",
+      "notRequired": "Radar kræver i øjeblikket ikke en GitHub stjerne.",
+      "forgotten": "Radarstjernegodkendelse ryddet.",
+      "not_starred": "Vi kunne ikke finde din stjerne endnu. Stjerne til lageret, og tjek derefter igen.",
+      "recheckHint": "Besøg https://github.com/cheaper-inference/OmniRoute, og kør derefter omniroute radar star --recheck.",
+      "expired": "GitHub autorisation er udløbet. Kør kommandoen igen.",
+      "denied": "GitHub -autorisation blev nægtet.",
+      "tryLater": "Radarstjernebekræftelse er midlertidigt utilgængelig. Prøv igen senere.",
+      "tokenInvalid": "Godkend GitHub igen med omniroute radarstjerne.",
+      "notConfigured": "GitHub login er ikke konfigureret på den lokale server.",
+      "loginRequired": "Kør omniroute radarstjerne for at godkende GitHub.",
+      "conflictingOptions": "Vælg kun én af --status, --forget eller --recheck.",
+      "error": "Kunne ikke fuldføre oplåsning af Radar-stjerne."
+    }
   },
   "resilience": {
     "description": "Inspicér og administrer robusthedsmekanismer",
@@ -972,7 +999,8 @@
       "description": "Administrer robusthedskonfiguration",
       "threshold": "Fejltærskel",
       "resetTimeout": "Timeout for nulstilling i ms",
-      "baseCooldown": "Grundlæggende nedkølingsperiode i ms"
+      "baseCooldown": "Grundlæggende nedkølingsperiode i ms",
+      "p2cLatencyWeight": "p2c latensvægt, 0 (fra) til 20"
     }
   },
   "nodes": {
@@ -1282,7 +1310,9 @@
     "description": "Start Claude Code med forbindelse til OmniRoute (lokalt eller eksternt, med --profile)",
     "token": "Token, som Claude-klienten skal sende (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute kan ikke nås på {port}. Start den med 'omniroute serve'.",
-    "notFound": "'claude'-CLI'en blev ikke fundet i PATH."
+    "notFound": "'claude'-CLI'en blev ikke fundet i PATH.",
+    "toolsHelp": "Start et kodningsværktøj (starter automatisk gatewayen, modelliste fra dine tilsluttede udbydere): omniroute launch <tool> [options] [-- toolArgs...] omniroute launch --list list launchable tools omniroute launch <tool> --help muligheder for en værktøjsstart (--model, --all-models, ...) Uden et værktøjskode med lanceringen starter ovenstående (Claudedeprec).",
+    "gatewayDescription": "Undersøg eller kontroller den gateway, som omniroute-lanceringen startede"
   },
   "run": {
     "description": "Start et understøttet CLI-mål via OmniRoute"

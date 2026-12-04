@@ -1,5 +1,6 @@
 import { hasUnsafeModelIdSyntax } from "../utils/modelIdSafety.ts";
 import { PROVIDER_ID_TO_ALIAS, PROVIDER_MODELS } from "../config/providerModels.ts";
+import { GPT_6_2_MODEL_IDS, splitGpt62ReasoningSelector } from "../config/gpt62Models.ts";
 import { ALIAS_TO_PROVIDER_ID, resolveProviderAlias } from "./providerAlias.ts";
 import { resolveWildcardAlias } from "./wildcardRouter.ts";
 import { getRegisteredProviderEffortBaseModelId } from "../utils/registeredEffortVariants.ts";
@@ -97,6 +98,7 @@ export function isKnownCatalogModelId(modelId: string | null | undefined): boole
 // `openai/gpt-5.6-sol`) — the prefix path always wins.
 export const CODEX_NATIVE_UNPREFIXED_MODELS = new Set([
   "codex-auto-review",
+  ...GPT_6_2_MODEL_IDS,
   "gpt-6-astra",
   "gpt-6-astra-ultra",
   "gpt-6-astra-max",
@@ -111,6 +113,13 @@ export const CODEX_NATIVE_UNPREFIXED_MODELS = new Set([
   "gpt-6.1-sol-high",
   "gpt-6.1-sol-medium",
   "gpt-6.1-sol-low",
+  "gpt-6.1-terra",
+  "gpt-6.1-terra-ultra",
+  "gpt-6.1-terra-max",
+  "gpt-6.1-terra-xhigh",
+  "gpt-6.1-terra-high",
+  "gpt-6.1-terra-medium",
+  "gpt-6.1-terra-low",
   "gpt-5.6-sol",
   "gpt-5.6-sol-ultra",
   "gpt-5.6-sol-max",
@@ -278,6 +287,35 @@ function getInferredProvidersForModel(modelId: string, dynamicProviders: string[
   return Array.from(new Set([...(MODEL_TO_PROVIDERS.get(modelId) || []), ...dynamicProviders]));
 }
 
+/** Claude Code's hyphenated version (claude-opus-5-5) in the dotted form other catalogs use (claude-opus-5.5). */
+function dottedClaudeVersionId(modelId: string): string | null {
+  const match = /^(claude-[a-z]+-\d+)-(\d+)$/i.exec(modelId);
+  return match ? `${match[1]}.${match[2]}` : null;
+}
+
+/**
+ * KEA-9951: a bare hyphenated Claude id with no active static candidate resolves to the one
+ * active connection that serves the same model under its dotted id. Zero or several such
+ * connections return null, so the caller keeps the "ambiguous" answer.
+ */
+async function resolveSingleActiveDottedClaudeModel(
+  modelId: string,
+  activeProviders: Set<string> | null
+): Promise<{ provider: string; model: string } | null> {
+  const dotted = dottedClaudeVersionId(modelId);
+  if (!dotted || !activeProviders || activeProviders.size === 0) return null;
+  const candidates = getInferredProvidersForModel(
+    dotted,
+    await getActiveSyncedProvidersForModel(dotted)
+  );
+  const active = new Set(
+    candidates
+      .map((p) => resolveProviderAlias(p))
+      .filter((p): p is string => typeof p === "string" && activeProviders.has(p))
+  );
+  return active.size === 1 ? { provider: [...active][0], model: dotted } : null;
+}
+
 function isProviderConnectionActive(connection: ProviderConnectionLike) {
   if (connection.isActive !== undefined) {
     return connection.isActive !== false && connection.isActive !== 0;
@@ -309,13 +347,35 @@ async function getActiveProviderSet() {
   }
 }
 
+// The lookup scans every connection's model catalog with json_each, so a repeat of the same
+// bare id must not reach the database. Entries are valid for one model-catalog version: every
+// connection or catalog write bumps it. Model ids come from clients, so the map is bounded.
+const SYNCED_PROVIDERS_CACHE_MAX = 1000;
+let syncedProvidersCacheVersion = -1;
+const syncedProvidersCache = new Map<string, string[]>();
+
 async function getActiveSyncedProvidersForModel(modelId: string) {
   try {
+    const { getModelCatalogCacheVersion } = await import("@/lib/db/readCache");
+    const version = getModelCatalogCacheVersion();
+    if (version !== syncedProvidersCacheVersion) {
+      syncedProvidersCache.clear();
+      syncedProvidersCacheVersion = version;
+    }
+    const cached = syncedProvidersCache.get(modelId);
+    if (cached) return cached;
+
     const { getActiveProvidersWithSyncedModel } = await import("@/lib/db/models");
-    const providers = await getActiveProvidersWithSyncedModel(modelId);
-    return providers
+    const providers = (await getActiveProvidersWithSyncedModel(modelId))
       .map(resolveProviderAlias)
       .filter((provider): provider is string => typeof provider === "string");
+    // A write can land while this lookup awaits the query; a concurrent lookup may then already
+    // have moved the map to the new version. Only cache a result read under the current version.
+    if (getModelCatalogCacheVersion() === version) {
+      if (syncedProvidersCache.size >= SYNCED_PROVIDERS_CACHE_MAX) syncedProvidersCache.clear();
+      syncedProvidersCache.set(modelId, providers);
+    }
+    return providers;
   } catch {
     return [];
   }
@@ -603,6 +663,7 @@ function parseAliasTarget(target: string): ResolvedModelTarget | null {
 }
 
 async function resolveModelByProviderInference(modelId: string, extendedContext: boolean) {
+  const inferenceModelId = splitGpt62ReasoningSelector(modelId)?.baseModel ?? modelId;
   const [activeProviders, activeSyncedProviders, preferClaudeCodeForUnprefixedClaudeModels] =
     await Promise.all([
       getActiveProviderSet(),
@@ -621,8 +682,8 @@ async function resolveModelByProviderInference(modelId: string, extendedContext:
   // connection at all — there is no alternative to preempt, and "no codex credentials"
   // is the honest error. With codex active the preference still beats OpenAI, and an
   // explicit `openai/…` prefix remains the per-request override either way.
-  if (CODEX_NATIVE_UNPREFIXED_MODELS.has(modelId)) {
-    const codexNativeAlternatives = (MODEL_TO_PROVIDERS.get(modelId) || []).filter(
+  if (CODEX_NATIVE_UNPREFIXED_MODELS.has(inferenceModelId)) {
+    const codexNativeAlternatives = (MODEL_TO_PROVIDERS.get(inferenceModelId) || []).filter(
       (p) => p !== "codex"
     );
     if (codexNativeAlternatives.length === 0 || activeProviders?.has("codex")) {
@@ -647,10 +708,10 @@ async function resolveModelByProviderInference(modelId: string, extendedContext:
     }
   }
 
-  const candidateProviders = getInferredProvidersForModel(modelId, activeSyncedProviders);
+  const candidateProviders = getInferredProvidersForModel(inferenceModelId, activeSyncedProviders);
   const { providers, excludedProviders } = await reconcileInferredProvidersWithActiveCatalog(
     candidateProviders,
-    modelId
+    inferenceModelId
   );
 
   if (providers.length === 0 && excludedProviders.length > 0) {
@@ -782,6 +843,8 @@ async function resolveModelByProviderInference(modelId: string, extendedContext:
   }
 
   if (candidatesToUse.length > 1) {
+    const dottedMatch = await resolveSingleActiveDottedClaudeModel(modelId, activeProviders);
+    if (dottedMatch) return { ...dottedMatch, extendedContext };
     const aliasesForHint = candidatesToUse.map((p) => PROVIDER_ID_TO_ALIAS[p] || p);
     const hints = aliasesForHint.slice(0, 2).map((alias) => `${alias}/${modelId}`);
     const message = `Ambiguous model '${modelId}'. Use provider/model prefix (ex: ${hints.join(" or ")}).`;

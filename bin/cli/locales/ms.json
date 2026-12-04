@@ -12,7 +12,9 @@
     "dryRun": "[dry-run] akan {action}",
     "cancelled": "Dibatalkan.",
     "jsonOpt": "Output sebagai JSON",
-    "yesOpt": "Langkau gesaan pengesahan"
+    "yesOpt": "Langkau gesaan pengesahan",
+    "positiveIntegerRequired": "Had mestilah integer positif.",
+    "starHint": "★ OmniRoute adalah percuma. Jika ia membantu, bintang membantu orang lain mencarinya: {url}"
   },
   "setup": {
     "title": "Persediaan OmniRoute",
@@ -286,6 +288,7 @@
     "retentionOpt": "Kekalkan hanya N sandaran terakhir",
     "passphrasePrompt": "Frasa laluan penyulitan:",
     "noPassphrase": "Frasa laluan diperlukan untuk sandaran yang disulitkan.",
+    "restoreDecryptFailed": "{name} sandaran tidak dapat dinyahsulit (frasa laluan yang salah atau fail rosak); tiada apa yang diubah.",
     "cloudFailed": "Amaran: muat naik ke awan gagal. Sandaran setempat telah disimpan.",
     "cloudUploaded": "Sandaran awan dimuat naik: {url}",
     "auto": {
@@ -938,7 +941,31 @@
   "radar": {
     "description": "Periksa dan segerakkan suapan katalog Radar setempat",
     "status": "Tunjukkan tetapan Radar setempat dan status cache suapan",
-    "sync": "Segerakkan katalog, rujukan, tawaran dan Intel melalui pelayan setempat"
+    "sync": "Segerakkan katalog, rujukan, tawaran dan Intel melalui pelayan setempat",
+    "star": {
+      "description": "Buka kunci dengan GitHub",
+      "statusOption": "Tunjukkan status bintang Radar tempatan",
+      "forgetOption": "Kosongkan kebenaran bintang Radar yang disimpan",
+      "recheckOption": "Semak bintang menggunakan log masuk GitHub yang disimpan",
+      "jsonOption": "Cetak hasilnya sebagai JSON",
+      "prompt": "Buka kunci dengan GitHub. Masukkan {userCode} pada {verificationUri}.",
+      "unlocked": "Dibuka kunci sebagai @{login}. Terima kasih atas bintang itu.",
+      "unlockedStatus": "Radar tidak berkunci.",
+      "locked": "Radar dikunci. Jalankan bintang radar omniroute untuk membuka kuncinya.",
+      "announced": "Radar akan memerlukan bintang GitHub daripada {enforceAfter}.",
+      "notRequired": "Radar pada masa ini tidak memerlukan bintang GitHub.",
+      "forgotten": "Keizinan bintang radar dibersihkan.",
+      "not_starred": "Kami belum dapat mencari bintang anda. Bintangkan repositori, kemudian semak semula.",
+      "recheckHint": "Lawati https://github.com/cheaper-inference/OmniRoute, kemudian jalankan omniroute radar star --recheck.",
+      "expired": "kebenaran GitHub tamat tempoh. Jalankan arahan sekali lagi.",
+      "denied": "kebenaran GitHub telah dinafikan.",
+      "tryLater": "Pengesahan bintang radar tidak tersedia buat sementara waktu. Cuba lagi nanti.",
+      "tokenInvalid": "Benarkan GitHub sekali lagi dengan bintang radar omniroute.",
+      "notConfigured": "log masuk GitHub tidak dikonfigurasikan pada pelayan tempatan.",
+      "loginRequired": "Jalankan bintang radar omniroute untuk membenarkan GitHub.",
+      "conflictingOptions": "Pilih satu sahaja daripada --status, --forget atau --recheck.",
+      "error": "Tidak dapat menyelesaikan buka kunci bintang Radar."
+    }
   },
   "resilience": {
     "description": "Periksa dan urus mekanisme daya tahan",
@@ -972,7 +999,8 @@
       "description": "Urus konfigurasi daya tahan",
       "threshold": "Ambang kegagalan",
       "resetTimeout": "Tamat masa penetapan semula dalam ms",
-      "baseCooldown": "Tempoh bertenang asas dalam ms"
+      "baseCooldown": "Tempoh bertenang asas dalam ms",
+      "p2cLatencyWeight": "berat kependaman p2c, 0 (mati) hingga 20"
     }
   },
   "nodes": {
@@ -1282,7 +1310,9 @@
     "description": "Lancarkan Claude Code yang diarahkan ke OmniRoute (setempat atau jauh, dengan --profile)",
     "token": "Token yang perlu dihantar oleh klien Claude (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute tidak dapat dicapai pada {port}. Mulakannya dengan 'omniroute serve'.",
-    "notFound": "CLI 'claude' tidak ditemukan dalam PATH."
+    "notFound": "CLI 'claude' tidak ditemukan dalam PATH.",
+    "toolsHelp": "Lancarkan alat pengekodan (auto-mulakan get laluan, senarai model daripada pembekal anda yang disambungkan): omniroute launch <tool> [options] [-- toolArgs...] omniroute launch --list list launch tools omniroute launch <tool> --help options for a tool launch (--model, --all-models, ...) Tanpa nama alat, pelancaran bermula dengan pilihan Claudeprene.",
+    "gatewayDescription": "Periksa atau kawal pintu masuk yang pelancaran omniroute bermula"
   },
   "run": {
     "description": "Lancarkan sasaran CLI yang disokong melalui OmniRoute"

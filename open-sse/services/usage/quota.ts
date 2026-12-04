@@ -42,6 +42,7 @@ export type UsageQuota = {
     // authority as `retrieveUserQuota`, a different source of truth.
     | "agyUsage";
   displayName?: string;
+  unit?: "neurons";
   isPercentageOnly?: boolean;
   details?: Array<{
     name: string;

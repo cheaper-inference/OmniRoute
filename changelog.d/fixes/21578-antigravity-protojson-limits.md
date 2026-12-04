@@ -1,0 +1,1 @@
+- **fix(translator):** string limits in Antigravity tool schemas are sent as integers. (thanks @gebclogic)

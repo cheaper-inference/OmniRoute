@@ -12,7 +12,9 @@
     "dryRun": "[شبیه‌سازی] اقدام می‌شد: {action}",
     "cancelled": "لغو شد.",
     "jsonOpt": "خروجی به صورت JSON",
-    "yesOpt": "رد کردن تأیید"
+    "yesOpt": "رد کردن تأیید",
+    "positiveIntegerRequired": "حد باید یک عدد صحیح مثبت باشد.",
+    "starHint": "★ OmniRoute رایگان است. اگر کمک کرد، یک ستاره به دیگران کمک می کند آن را پیدا کنند: {url}"
   },
   "setup": {
     "title": "راهاندازی OmniRoute",
@@ -286,6 +288,7 @@
     "retentionOpt": "فقط N نسخهٔ پشتیبان آخر نگه داشته شود",
     "passphrasePrompt": "عبارت عبور:",
     "noPassphrase": "برای نسخهٔ پشتیبان رمزگذاریشده، عبارت عبور الزامی است.",
+    "restoreDecryptFailed": "نسخه پشتیبان {name} نمی توان رمزگشایی کرد (عبارت عبور اشتباه یا فایل آسیب دیده). چیزی تغییر نکرد",
     "cloudFailed": "هشدار: بارگذاری در فضای ابری ناموفق بود. نسخهٔ پشتیبان محلی ذخیره شد.",
     "cloudUploaded": "نسخهٔ پشتیبان ابری بارگذاری شد: {url}",
     "auto": {
@@ -938,7 +941,31 @@
   "radar": {
     "description": "بررسی و همگامسازی فیدهای کاتالوگ محلی Radar",
     "status": "نمایش تنظیمات محلی Radar و وضعیت کش فید",
-    "sync": "همگامسازی کاتالوگ، ارجاعها، پیشنهادها و Intel از طریق سرور محلی"
+    "sync": "همگامسازی کاتالوگ، ارجاعها، پیشنهادها و Intel از طریق سرور محلی",
+    "star": {
+      "description": "با GitHub قفل را باز کنید",
+      "statusOption": "نمایش وضعیت ستاره محلی رادار",
+      "forgetOption": "مجوز ستاره رادار ذخیره شده را پاک کنید",
+      "recheckOption": "با استفاده از ورود به سیستم GitHub ذخیره شده، ستاره را بررسی کنید",
+      "jsonOption": "نتیجه را به صورت JSON چاپ کنید",
+      "prompt": "با GitHub قفل را باز کنید. {userCode} در {verificationUri} وارد کنید.",
+      "unlocked": "به عنوان @{login} باز شده است. ممنون از ستاره",
+      "unlockedStatus": "رادار باز است",
+      "locked": "رادار قفل است ستاره رادار omniroute را اجرا کنید تا قفل آن باز شود.",
+      "announced": "رادار به یک ستاره GitHub از {enforceAfter} نیاز دارد.",
+      "notRequired": "رادار در حال حاضر به ستاره GitHub نیاز ندارد.",
+      "forgotten": "مجوز ستاره رادار پاک شد.",
+      "not_starred": "ما هنوز نتوانستیم ستاره شما را پیدا کنیم. مخزن را ستاره دار کنید، سپس دوباره بررسی کنید.",
+      "recheckHint": "از https://github.com/cheaper-inference/OmniRoute, دیدن کنید سپس ستاره --recheck رادار omniroute را اجرا کنید.",
+      "expired": "مجوز GitHub منقضی شده است. دوباره دستور را اجرا کنید.",
+      "denied": "مجوز GitHub رد شد.",
+      "tryLater": "تأیید ستاره رادار به طور موقت در دسترس نیست. بعداً دوباره امتحان کنید.",
+      "tokenInvalid": "دوباره GitHub با ستاره رادار omniroute مجاز کنید.",
+      "notConfigured": "ورود به سیستم GitHub در سرور محلی پیکربندی نشده است.",
+      "loginRequired": "برای تأیید GitHub ستاره رادار omniroute را اجرا کنید.",
+      "conflictingOptions": "فقط یکی از --status، --forget یا --recheck را انتخاب کنید.",
+      "error": "باز کردن قفل ستاره رادار کامل نشد."
+    }
   },
   "resilience": {
     "description": "بررسی و مدیریت سازوکارهای تابآوری",
@@ -972,7 +999,8 @@
       "description": "مدیریت پیکربندی تابآوری",
       "threshold": "آستانه خرابی",
       "resetTimeout": "مهلت بازنشانی بر حسب میلیثانیه",
-      "baseCooldown": "دوره انتظار پایه بر حسب میلیثانیه"
+      "baseCooldown": "دوره انتظار پایه بر حسب میلیثانیه",
+      "p2cLatencyWeight": "وزن تأخیر p2c، 0 (خاموش) تا 20"
     }
   },
   "nodes": {
@@ -1282,7 +1310,9 @@
     "description": "اجرای Claude Code با اتصال به OmniRoute (محلی یا راه دور، با --profile)",
     "token": "توکنی که کلاینت Claude باید ارسال کند (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute در {port} در دسترس نیست. آن را با 'omniroute serve' راهاندازی کنید.",
-    "notFound": "CLI مربوط به 'claude' در PATH یافت نشد."
+    "notFound": "CLI مربوط به 'claude' در PATH یافت نشد.",
+    "toolsHelp": "یک ابزار کدنویسی را راه اندازی کنید (درگاه را به طور خودکار راه اندازی می کند، لیست مدل ها را از ارائه دهندگان متصل خود): راه اندازی omniroute <tool> [گزینه ها] [-- toolArgs...] راه اندازی omniroute فهرست --list ابزار راه اندازی راه اندازی omniroute راه اندازی <tool> گزینه های --help برای راه اندازی ابزار (--model، --all-models، ...) بدون نام ابزار راه اندازی شده (گزینه های راه اندازی شده در بالا، Claudeprecat).",
+    "gatewayDescription": "دروازه ای را که راه اندازی omniroute شروع کرده است، بازرسی یا کنترل کنید"
   },
   "run": {
     "description": "اجرای یک مقصد CLI پشتیبانیشده از طریق OmniRoute"

@@ -12,7 +12,9 @@
     "dryRun": "[dry-run] za a {action}",
     "cancelled": "An soke.",
     "jsonOpt": "Fitar da sakamako a matsayin JSON",
-    "yesOpt": "Tsallake tambayar tabbatarwa"
+    "yesOpt": "Tsallake tambayar tabbatarwa",
+    "positiveIntegerRequired": "Dole ne iyakar ta zama cikakkiyar lamba wadda ta fi sifili.",
+    "starHint": "★ OmniRoute kyauta ne. Idan ya taimaka, tauraro yana taimaka wa wasu su same shi: {url}"
   },
   "setup": {
     "title": "Saitin OmniRoute",
@@ -286,6 +288,7 @@
     "retentionOpt": "Ajiye ajiyoyin madadin N na ƙarshe kawai",
     "passphrasePrompt": "Kalmar sirrin ɓoyewa:",
     "noPassphrase": "Ana buƙatar kalmar sirri don ajiyar madadin mai rufaffiyar ɓoyewa.",
+    "restoreDecryptFailed": "Ba za a iya ɓarɓare maajiyar {name} ba (ɓataccen kalmar wucewa ko fayil ɗin da ya lalace); babu abin da ya canza.",
     "cloudFailed": "Gargaɗi: lodawa zuwa girgije ya gaza. An adana ajiyar madadin a na'urar.",
     "cloudUploaded": "An loda ajiyar madadin zuwa girgije: {url}",
     "auto": {
@@ -938,7 +941,31 @@
   "radar": {
     "description": "Bincika kuma daidaita feeds na katalogin Radar na cikin gida",
     "status": "Nuna saitunan Radar na cikin gida da matsayin cache na feed",
-    "sync": "Daidaita katalogi, referrals, offers, da Intel ta hanyar sabar cikin gida"
+    "sync": "Daidaita katalogi, referrals, offers, da Intel ta hanyar sabar cikin gida",
+    "star": {
+      "description": "Buɗe da GitHub",
+      "statusOption": "Nuna matsayin tauraron Radar na gida",
+      "forgetOption": "Share iznin tauraruwar Radar da aka ajiye",
+      "recheckOption": "Bincika tauraro ta amfani da ajiyar GitHub shiga",
+      "jsonOption": "Buga sakamakon a matsayin JSON",
+      "prompt": "Buɗe da GitHub. Shigar da {userCode} a {verificationUri}.",
+      "unlocked": "An buɗe azaman @{login}. Na gode da tauraron.",
+      "unlockedStatus": "Radar yana buɗewa.",
+      "locked": "Radar yana kulle. Guda tauraro na radar omniroute don buɗe shi.",
+      "announced": "Radar zai buƙaci tauraruwar GitHub daga {enforceAfter}.",
+      "notRequired": "Radar a halin yanzu baya buƙatar tauraruwar GitHub.",
+      "forgotten": "An share izinin tauraruwar Radar.",
+      "not_starred": "Har yanzu ba mu sami tauraruwar ku ba. Tauraro wurin ajiya, sannan a sake dubawa.",
+      "recheckHint": "Ziyarci https://github.com/cheaper-inference/OmniRoute, sa'an nan kuma gudanar da omniroute radar star --recheck.",
+      "expired": "izinin GitHub ya ƙare. sake gudanar da umurnin.",
+      "denied": "an hana izinin GitHub.",
+      "tryLater": "Babu tabbacin tauraruwar Radar na ɗan lokaci. A sake gwadawa daga baya.",
+      "tokenInvalid": "Bada izinin GitHub kuma tare da tauraruwar radar ko'ina.",
+      "notConfigured": "ba a saita shigar GitHub akan uwar garken gida ba.",
+      "loginRequired": "Guda tauraruwar radar ko'ina don ba da izini GitHub.",
+      "conflictingOptions": "Zaɓi ɗaya kawai na --status, --forget, ko --recheck.",
+      "error": "An kasa kammala buše tauraruwar Radar."
+    }
   },
   "resilience": {
     "description": "Bincika kuma sarrafa hanyoyin jure matsala",
@@ -972,7 +999,8 @@
       "description": "Sarrafa daidaitawar juriya",
       "threshold": "Iyakar gazawa",
       "resetTimeout": "Lokacin jira kafin sake saiti a ms",
-      "baseCooldown": "Asalin lokacin hucewa a ms"
+      "baseCooldown": "Asalin lokacin hucewa a ms",
+      "p2cLatencyWeight": "p2c nauyi latency, 0 (kashe) zuwa 20"
     }
   },
   "nodes": {
@@ -1282,7 +1310,9 @@
     "description": "Ƙaddamar da Claude Code da aka nuna masa OmniRoute (na gida ko na nesa, tare da --profile)",
     "token": "Token da ya kamata abokin cinikin Claude ya aika (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "Ba a iya isa ga OmniRoute a {port}. Fara shi da 'omniroute serve'.",
-    "notFound": "Ba a sami CLI na 'claude' a PATH ba."
+    "notFound": "Ba a sami CLI na 'claude' a PATH ba.",
+    "toolsHelp": "Kaddamar da kayan aikin coding (atomatik yana farawa ƙofar, jeri na samfuri daga masu samar da ku da aka haɗa): omniroute ƙaddamar <tool> [zaɓuɓɓuka] [- toolArgs...] omniroute ƙaddamar da jerin kayan aikin ƙaddamar da --list omniroute ƙaddamar da zaɓukan <tool> --help don ƙaddamar da kayan aiki (--model, --all-models, ...) Ba tare da sunan kayan aiki ba, ƙaddamar da zaɓuɓɓukan Clade a sama.",
+    "gatewayDescription": "Bincika ko sarrafa ƙofa wanda ƙaddamarwar ko'ina ta fara"
   },
   "run": {
     "description": "Ƙaddamar da manufa ta CLI mai goyan baya ta hanyar OmniRoute"

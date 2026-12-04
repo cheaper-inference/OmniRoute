@@ -35,7 +35,11 @@ async function transform(model: string, body: Record<string, unknown>): Promise<
 // line (COMPETITIVE_AGENT_PROMPT_PATTERNS, #10420) before cloak runs, and its
 // own suite pins that removal. Either way the wording never reaches upstream.
 const NEW_SIGNATURES: Array<[string, RegExp]> = [
-  ["You are Hermes Agent, built by Nous Research.", /You're Hermes Agent/],
+  // The Nous Research attribution is neutralized by rewriteHermesIdentity (the
+  // release-side port) before cloak's own `outgoing()` gets to it, so the
+  // systemInstruction reads as a plain assistant instead of a reworded Hermes.
+  // cloak's own Hermes rewording is pinned directly in antigravity-prompt-cloak.test.ts.
+  ["You are Hermes Agent, built by Nous Research.", /You are an AI assistant/],
   ["You are OpenCode, an interactive CLI tool.", /You're OpenCode/],
   [
     "You are a coding agent running in the Codex CLI.",

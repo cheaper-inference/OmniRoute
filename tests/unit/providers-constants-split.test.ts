@@ -68,7 +68,12 @@ const P = await import("../../src/shared/constants/providers.ts");
 // ParalonCloud adds one apikey/inference-hosts entry — 258.
 // Replicate, Cerebrium, Hetzner Inference and Grokified (#19206) add four
 // apikey/inference-hosts entries — 262.
-const APIKEY_PROVIDER_COUNT = 262;
+// Atlas Cloud adds one apikey/gateways entry — 264.
+// TTOken adds one apikey/gateways entry — 265.
+// JembatanAI adds one apikey/gateways entry — 266.
+// CloudGPU adds one apikey/gateways entry — 267.
+// W04 adds five API-key providers in apikey/coverage-n1.ts — 272.
+const APIKEY_PROVIDER_COUNT = 272;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
@@ -93,14 +98,12 @@ test("barrel still exports every catalog + key helpers", () => {
   }
 });
 
-test(`APIKEY_PROVIDERS merges the 6 family files plus the beatapi extract into ${APIKEY_PROVIDER_COUNT} entries (no loss / no dup)`, async () => {
-  const keys = Object.keys((P as Record<string, object>).APIKEY_PROVIDERS);
+test(`APIKEY_PROVIDERS merges the 6 family files plus the beatapi and coverage-n1 extracts into ${APIKEY_PROVIDER_COUNT} entries (no loss / no dup)`, async () => {
+  const keys = Object.keys(P.APIKEY_PROVIDERS);
   assert.equal(keys.length, APIKEY_PROVIDER_COUNT);
   assert.equal(new Set(keys).size, APIKEY_PROVIDER_COUNT, "duplicate keys after spread-merge");
   assert.ok(keys.includes("ainetcafe"), "ainetcafe must be in APIKEY_PROVIDERS");
-  // the merged object's entry-count equals the sum of the 6 semantic family files plus the
-  // beatapi overflow extract; they are a strict partition (every provider in exactly one),
-  // so the sum must be exactly APIKEY_PROVIDER_COUNT.
+  // The family files are a strict partition, so every provider must appear exactly once.
   const families: [string, string][] = [
     ["gateways", "APIKEY_PROVIDERS_GATEWAYS"],
     ["beatapi", "APIKEY_PROVIDERS_BEATAPI"],
@@ -110,6 +113,7 @@ test(`APIKEY_PROVIDERS merges the 6 family files plus the beatapi extract into $
     ["enterprise-cloud", "APIKEY_PROVIDERS_ENTERPRISE"],
     ["regional", "APIKEY_PROVIDERS_REGIONAL"],
     ["specialty-media", "APIKEY_PROVIDERS_SPECIALTY"],
+    ["coverage-n1", "APIKEY_PROVIDERS_COVERAGE_N1"],
   ];
   let famTotal = 0;
   const seen = new Set<string>();
@@ -131,12 +135,12 @@ test(`APIKEY_PROVIDERS merges the 6 family files plus the beatapi extract into $
 });
 
 test("AI_PROVIDERS Proxy aggregates all sections; lookups resolve", () => {
-  const ai = (P as Record<string, Record<string, unknown>>).AI_PROVIDERS;
+  const ai = P.AI_PROVIDERS;
   assert.ok(Object.keys(ai).length > 200);
-  assert.ok((P as Record<string, (id: string) => unknown>).getProviderById("openai"));
-  assert.ok((P as Record<string, (id: string) => unknown>).getProviderById("claude"));
+  assert.ok(P.getProviderById("openai"));
+  assert.ok(P.getProviderById("claude"));
   // a moved catalog is reachable through the barrel re-export
-  assert.ok((P as Record<string, Record<string, unknown>>).APIKEY_PROVIDERS["openai"]);
+  assert.ok(P.APIKEY_PROVIDERS.openai);
 });
 
 test("each extracted data module is importable on its own", async () => {

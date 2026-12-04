@@ -10,6 +10,8 @@
 import { buildErrorBody, sanitizeErrorMessage } from "../utils/error.ts";
 import { isGeoBlockedError } from "../services/errorClassifier.ts";
 import { hint, turnsAway } from "../services/antigravityPromptCloak.ts";
+import { ANTIGRAVITY_REQUEST_REFUSAL_CODE } from "../services/antigravity429Guard.ts";
+import { parseDetailedRetryHintFromJsonBody } from "../services/retryAfterJson.ts";
 
 // The dashboard "Test Connection" for antigravity only probes the OAuth userinfo
 // endpoint (https://www.googleapis.com/oauth2/v1/userinfo), which is NOT
@@ -252,13 +254,88 @@ function extractUpstreamMessage(details: unknown): string | null {
   return msg && msg.trim() ? msg.trim() : null;
 }
 
+function hasQuotaDetail(detail: unknown): boolean {
+  const record = asRecord(detail);
+  const type = record?.["@type"];
+  const reason = record?.reason;
+  return (
+    (typeof type === "string" && /(?:^|\/)google\.rpc\.QuotaFailure$/.test(type)) ||
+    (typeof reason === "string" && /quota|rate_limit|capacity|credit/i.test(reason))
+  );
+}
+
+function hasQuotaHeader(headers: Headers | undefined): boolean {
+  return Boolean(
+    headers?.get("retry-after") ||
+    headers?.get("x-ratelimit-reset") ||
+    headers?.get("x-ratelimit-reset-after") ||
+    headers?.get("x-ratelimit-remaining") === "0"
+  );
+}
+
+function hasQuotaRetryHint(body: string): boolean {
+  try {
+    return Boolean(parseDetailedRetryHintFromJsonBody(body, Number.MAX_SAFE_INTEGER));
+  } catch {
+    // Keep the existing classification when malformed metadata cannot be interpreted.
+    return true;
+  }
+}
+
+function isDetailFreeRefusal(
+  status: number,
+  body: unknown,
+  rawBody: string,
+  headers?: Headers
+): boolean {
+  if (status !== 429 && status !== 409) return false;
+  const error = asRecord(asRecord(body)?.error);
+  // Match the specific Cloud Code boilerplate. Other 429s and ordinary 409
+  // conflicts can look similar but carry their own routing semantics.
+  if (
+    error?.status !== "RESOURCE_EXHAUSTED" ||
+    typeof error.message !== "string" ||
+    !/^Resource has been exhausted \(e\.g\. check quota\)\.?$/i.test(error.message.trim())
+  ) {
+    return false;
+  }
+  return (
+    !hasQuotaHeader(headers) &&
+    !hasQuotaDetail(error) &&
+    !(Array.isArray(error.details) && error.details.some(hasQuotaDetail)) &&
+    !hasQuotaRetryHint(rawBody)
+  );
+}
+
+/** What a caller may hand this builder about the request/response it came from. */
+export type AntigravityUpstreamErrorContext = {
+  headers?: Headers;
+  systemPrompt?: string;
+};
+
+/**
+ * Normalize the fourth argument.
+ *
+ * Both callers exist in the wild: the HTTP path hands the response `Headers`
+ * (for the quota-hint classification) and the prompt-cloak path hands the raw
+ * system prompt string (for the turned-away hint). Accepting one object that
+ * carries both keeps a single signature.
+ */
+function upstreamErrorContext(
+  context: AntigravityUpstreamErrorContext | Headers | string
+): AntigravityUpstreamErrorContext {
+  if (typeof context === "string") return { systemPrompt: context };
+  if (context instanceof Headers) return { headers: context };
+  return context ?? {};
+}
+
 export function buildAntigravityUpstreamError(
   status: number,
   statusText: string,
   rawBody: string,
-  /** The system prompt as the client wrote it, for the turned-away-prompt hint. */
-  systemPrompt?: string
+  context: AntigravityUpstreamErrorContext | Headers | string = {}
 ) {
+  const { headers, systemPrompt } = upstreamErrorContext(context);
   let upstreamDetails: unknown;
   try {
     upstreamDetails = JSON.parse(rawBody);
@@ -281,7 +358,12 @@ export function buildAntigravityUpstreamError(
   const message = upstreamMessage
     ? `Antigravity upstream error (${status}): ${upstreamMessage}${refusedHint}`
     : `Antigravity upstream error (${status})${suffix}${refusedHint}`;
-  return buildErrorBody(status, message, upstreamDetails);
+  // A detail-free refusal is request-scoped, not a quota: the classification
+  // must not displace the refused-prompt hint above, so both are applied.
+  const classification = isDetailFreeRefusal(status, upstreamDetails, rawBody, headers)
+    ? { code: ANTIGRAVITY_REQUEST_REFUSAL_CODE, type: "invalid_request_error" }
+    : undefined;
+  return buildErrorBody(status, message, upstreamDetails, classification);
 }
 
 /**

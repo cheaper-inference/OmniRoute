@@ -12,7 +12,9 @@
     "dryRun": "[dry-run] a ga-eme {action}",
     "cancelled": "Akagbuola.",
     "jsonOpt": "Wepụta dị ka JSON",
-    "yesOpt": "Mafee ajụjụ nkwenye"
+    "yesOpt": "Mafee ajụjụ nkwenye",
+    "positiveIntegerRequired": "Oke ga-abụrịrị ọnụọgụ zuru ezu karịrị efu.",
+    "starHint": "★ OmniRoute bụ n'efu. Ọ bụrụ na o nyere aka, kpakpando na-enyere ndị ọzọ aka ịchọta ya: {url}"
   },
   "setup": {
     "title": "Ntọala OmniRoute",
@@ -286,6 +288,7 @@
     "retentionOpt": "Debe naanị ndabere N ikpeazụ",
     "passphrasePrompt": "Okwuntughe izochi data:",
     "noPassphrase": "A chọrọ okwuntughe maka ndabere ezoro ezo.",
+    "restoreDecryptFailed": "Enweghị ike ibelata {name} ndabere (passphrase na-ezighi ezi ma ọ bụ faịlụ mebiri emebi); ọ dịghị ihe gbanwere.",
     "cloudFailed": "Ịdọ aka ná ntị: nbulite na igwe ojii dara. Echekwara ndabere mpaghara.",
     "cloudUploaded": "Ebulitela ndabere igwe ojii: {url}",
     "auto": {
@@ -938,7 +941,31 @@
   "radar": {
     "description": "Nyochaa ma mekọrịta ndepụta feed Radar mpaghara",
     "status": "Gosi ntọala Radar mpaghara na ọnọdụ cache feed",
-    "sync": "Mekọrịta catalog, referrals, offers, na Intel site na sava mpaghara"
+    "sync": "Mekọrịta catalog, referrals, offers, na Intel site na sava mpaghara",
+    "star": {
+      "description": "Jiri GitHub meghee",
+      "statusOption": "Gosi ọkwa kpakpando Rada mpaghara",
+      "forgetOption": "Kpochapụ ikike kpakpando Rada echekwara",
+      "recheckOption": "Lelee kpakpando site na iji nbanye GitHub echekwara",
+      "jsonOption": "Bipụta nsonaazụ dị ka JSON",
+      "prompt": "Jiri GitHub meghee. Tinye {userCode} na {verificationUri}.",
+      "unlocked": "Akpọchiri dị ka @{login}. Daalụ maka kpakpando.",
+      "unlockedStatus": "A kpọchiri radar.",
+      "locked": "Akpọchiri radar. Gbaa kpakpando radar omniroute ka imeghe ya.",
+      "announced": "Rada ga-achọ kpakpando GitHub si {enforceAfter}.",
+      "notRequired": "Rada ugbu a anaghị achọ kpakpando GitHub.",
+      "forgotten": "A kpochapụrụ ikike kpakpando radar.",
+      "not_starred": "Anyị enweghị ike ịhụ kpakpando gị. Kpatụ ebe nchekwa ahụ, wee lelee ọzọ.",
+      "recheckHint": "Gaa na https://github.com/cheaper-inference/OmniRoute, wee mee omniroute radar star --recheck.",
+      "expired": "ikike GitHub kubiela. Gbaa iwu ahụ ọzọ.",
+      "denied": "ajụrụ ikike GitHub.",
+      "tryLater": "Nnwale kpakpando radar adịghị nwa oge. Gbalịa ọzọ ma emechaa.",
+      "tokenInvalid": "Jiri kpakpando radar niile nye ikike GitHub ọzọ.",
+      "notConfigured": "ahazighị nbanye GitHub na sava mpaghara.",
+      "loginRequired": "Gbaa kpakpando radar niile ka ịnye ikike GitHub.",
+      "conflictingOptions": "Họrọ naanị otu n'ime --status, --forget, ma ọ bụ --recheck.",
+      "error": "Enweghị ike ịmecha mkpọghe kpakpando Rada."
+    }
   },
   "resilience": {
     "description": "Nyochaa ma jikwaa usoro nkwụsi ike",
@@ -972,7 +999,8 @@
       "description": "Jikwaa nhazi nkwụsi ike",
       "threshold": "Oke ọdịda",
       "resetTimeout": "Oge nchere tupu nrụgharị na ms",
-      "baseCooldown": "Oge izu ike ndabere na ms"
+      "baseCooldown": "Oge izu ike ndabere na ms",
+      "p2cLatencyWeight": "Ibu p2c dị arọ, 0 (gbanyụọ) ruo 20"
     }
   },
   "nodes": {
@@ -1282,7 +1310,9 @@
     "description": "Bido Claude Code ka ọ rụtụ aka na OmniRoute (mpaghara ma ọ bụ ime, site na --profile)",
     "token": "Token onye ahịa Claude kwesịrị iziga (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "Enweghị ike iru OmniRoute na {port}. Jiri 'omniroute serve' bido ya.",
-    "notFound": "Ahụghị CLI 'claude' na PATH."
+    "notFound": "Ahụghị CLI 'claude' na PATH.",
+    "toolsHelp": "Ẹkedori ngwá ọrụ nzuzo (na-akpaghị aka na-amalite ọnụ ụzọ ámá, ndepụta ihe nlereanya sitere na ndị na-enye gị ejikọrọ): omniroute launch <tool> [nhọrọ] [-- toolArgs...] omniroute launch --list list launchable tools omniroute launch <tool> --help options for a tool launch (--model, --all-models, ...) Enweghị aha ngwá ọrụ, malite na nhọrọ dị n'elu claude).",
+    "gatewayDescription": "Nyochaa ma ọ bụ jikwaa ọnụ ụzọ ámá nke mmalite ihe niile malitere"
   },
   "run": {
     "description": "Jiri OmniRoute malite ebumnuche CLI a na-akwado"

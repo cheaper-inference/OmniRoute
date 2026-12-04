@@ -20,11 +20,15 @@ process.env.API_KEY_SECRET = process.env.API_KEY_SECRET || "codex-images-test-ap
 const core = await import("../../src/lib/db/core.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
 const apiKeysDb = await import("../../src/lib/db/apiKeys.ts");
+const { closeCallLogSaves, waitForCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
 const imageRoute = await import("../../src/app/api/v1/images/generations/route.ts");
 const imageEditRoute = await import("../../src/app/api/v1/images/edits/route.ts");
 const v1ModelsCatalog = await import("../../src/app/api/v1/models/catalog.ts");
 const { handleImageGeneration } = await import("../../open-sse/handlers/imageGeneration.ts");
 const { getAllImageModels } = await import("../../open-sse/config/imageRegistry.ts");
+const { getModelLockoutInfo, clearAllModelLockouts } =
+  await import("../../open-sse/services/accountFallback.ts");
+const { getProviderCredentialsWithQuotaPreflight } = await import("../../src/sse/services/auth.ts");
 
 const originalFetch = globalThis.fetch;
 const IMAGES_BASE = "https://chatgpt.com/backend-api/codex/images";
@@ -53,6 +57,13 @@ function imagesResponse(b64: string, outputTokens = 472) {
   );
 }
 
+function imageQuotaError(reset: Record<string, unknown>, type = "usage_limit_reached") {
+  return Response.json(
+    { error: { type, message: "Image limit reached", ...reset } },
+    { status: 429 }
+  );
+}
+
 function captureFetch(calls: Captured[], respond = () => imagesResponse("ZmxhcmU=")) {
   globalThis.fetch = async (url, options: RequestInit = {}) => {
     calls.push({
@@ -65,7 +76,9 @@ function captureFetch(calls: Captured[], respond = () => imagesResponse("ZmxhcmU
 }
 
 async function resetStorage() {
+  await waitForCallLogSaves(15_000);
   globalThis.fetch = originalFetch;
+  clearAllModelLockouts();
   apiKeysDb.resetApiKeyState();
   core.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
@@ -74,8 +87,10 @@ async function resetStorage() {
 }
 
 test.beforeEach(resetStorage);
-test.after(() => {
+test.after(async () => {
+  await closeCallLogSaves();
   globalThis.fetch = originalFetch;
+  clearAllModelLockouts();
   apiKeysDb.resetApiKeyState();
   core.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
@@ -283,6 +298,121 @@ test("v1 image generation route serves codex/gpt-image-2.5-flare from the Images
   assert.equal(calls[0].headers.Authorization, "Bearer codex-oauth-token");
   assert.equal(body.data[0].b64_json, "ZmxhcmU=");
   assert.equal(body.data[0].url, undefined);
+});
+
+test("Codex image quota 429 skips only the exhausted account's images until its reset", async (t) => {
+  const createAccount = async (name: string, priority: number) => {
+    const account = await providersDb.createProviderConnection({
+      provider: "codex",
+      authType: "apikey",
+      name,
+      apiKey: name,
+      priority,
+      isActive: true,
+      testStatus: "active",
+      providerSpecificData: {},
+    });
+    assert.ok(typeof account?.id === "string");
+    return account.id;
+  };
+  const firstId = await createAccount("first-image-account", 1);
+  const secondId = await createAccount("second-image-account", 2);
+  const both = await apiKeysDb.createApiKey("image-pool", "image-test", [], {
+    allowedConnections: [firstId, secondId],
+  });
+  const firstOnly = await apiKeysDb.createApiKey("image-single", "image-test", [], {
+    allowedConnections: [firstId],
+  });
+
+  let now = Math.floor(Date.now() / 1000) * 1000;
+  const reset = now + 15 * 60 * 60 * 1000;
+  t.mock.method(Date, "now", () => now);
+  const attempts: Array<string | null> = [];
+  globalThis.fetch = async (_url, options) => {
+    const authorization = new Headers(options?.headers).get("authorization");
+    attempts.push(authorization);
+    if (authorization === "Bearer first-image-account" && now < reset) {
+      return imageQuotaError({ resets_at: reset / 1000, resets_in_seconds: 30 });
+    }
+    return imagesResponse("aW1hZ2U=");
+  };
+  const generate = (key: string, model = "gpt-image-2.5-flare") =>
+    imageRoute.POST(
+      new Request("http://localhost/api/v1/images/generations", {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
+        body: JSON.stringify({ model: `codex/${model}`, prompt: "a ceramic teacup" }),
+      })
+    );
+
+  assert.equal((await generate(both.key)).status, 200);
+  assert.deepEqual(attempts, ["Bearer first-image-account", "Bearer second-image-account"]);
+
+  now = reset - 1000;
+  const blocked = await generate(firstOnly.key, "gpt-image-2.5-sunburst");
+  assert.equal(blocked.status, 429);
+  assert.equal(blocked.headers.get("retry-after"), "1");
+  assert.equal(attempts.length, 2, "a key scoped to the exhausted account cannot use its sibling");
+
+  assert.equal((await generate(both.key, "gpt-image-2.5-sunburst")).status, 200);
+  assert.equal(attempts.at(-1), "Bearer second-image-account");
+  const chatCredentials = await getProviderCredentialsWithQuotaPreflight(
+    "codex",
+    null,
+    [firstId],
+    "gpt-5.6-sol"
+  );
+  assert.ok(chatCredentials && "connectionId" in chatCredentials);
+  assert.equal(chatCredentials.connectionId, firstId);
+
+  now = reset + 1; // model lockouts end once their reset has passed
+  assert.equal((await generate(firstOnly.key)).status, 200);
+  assert.equal(attempts.at(-1), "Bearer first-image-account");
+});
+
+test("Codex Images records a relative reset while avoiding retries of partially successful batches", async (t) => {
+  const now = Date.now();
+  t.mock.method(Date, "now", () => now);
+  const calls: Captured[] = [];
+  captureFetch(calls, () =>
+    calls.length === 1
+      ? imagesResponse("aW1hZ2U=")
+      : imageQuotaError({ resets_at: (now - 1000) / 1000, resets_in_seconds: 600 })
+  );
+  const credentials = { accessToken: "codex-token", connectionId: "codex-batch" };
+  const result = await handleImageGeneration({
+    body: { model: "codex/gpt-image-2", prompt: "kitten", n: 2 },
+    credentials,
+    log: null,
+  });
+
+  assert.equal(result.status, 429);
+  assert.equal(result.retryable, undefined);
+  assert.equal(calls.length, 2);
+  assert.equal(
+    getModelLockoutInfo("codex", credentials.connectionId, "gpt-image-2")?.remainingMs,
+    600_000
+  );
+});
+
+test("Codex Images leaves 429s without an explicit quota reset on the existing error path", async () => {
+  const credentials = { accessToken: "codex-token", connectionId: "codex-no-reset" };
+  for (const response of [
+    imageQuotaError({}),
+    imageQuotaError({ resets_at: 0, resets_in_seconds: -10 }),
+    imageQuotaError({ resets_in_seconds: 600 }, "rate_limit_exceeded"),
+    new Response("Too many requests", { status: 429 }),
+  ]) {
+    globalThis.fetch = async () => response;
+    const result = await handleImageGeneration({
+      body: { model: "codex/gpt-image-2", prompt: "kitten" },
+      credentials,
+      log: null,
+    });
+    assert.equal(result.status, 429);
+    assert.equal(result.retryable, undefined);
+    assert.equal(getModelLockoutInfo("codex", credentials.connectionId, "gpt-image-2"), null);
+  }
 });
 
 test("v1 image edit route sends Codex GPT Image references to the Images edits route", async () => {
