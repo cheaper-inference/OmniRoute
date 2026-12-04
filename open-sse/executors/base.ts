@@ -22,6 +22,7 @@ import {
   normalizeAnthropicHeaderVariants,
   stripClaudeCodeIdentityHeaders,
   maybeAppendSkillsBeta,
+  maybeAppendInlineToolDefinitionBeta,
   syncSkillsBeta,
 } from "../config/anthropicHeaders.ts";
 import { applyContextEditingToBody } from "../config/contextEditing.ts";
@@ -1570,6 +1571,14 @@ export class BaseExecutor {
         reapplyStrippedFields(transformedBody, strippedFields);
         if (sanitizeAnthropicApiKeyIdentity) stripClaudeCodeSystemIdentity(transformedBody);
         stripInternalBodyFields(transformedBody);
+        // Derive the body-required beta only for Anthropic's own Messages API.
+        // Relay implementations can opt in through the existing client allowlist.
+        if (
+          (this.provider === "claude" || this.provider === "anthropic") &&
+          new URL(url).hostname === "api.anthropic.com"
+        ) {
+          maybeAppendInlineToolDefinitionBeta(headers, transformedBody);
+        }
         const azureTokenLimitAttempt = azureTokenLimit?.prepare(url, transformedBody);
 
         const shouldFingerprint =
