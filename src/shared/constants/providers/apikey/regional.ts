@@ -333,7 +333,7 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     riskNoticeVariant: "unofficial-service",
     hasFree: true,
     freeNote:
-      "Spark Lite is free with an APIPassword. Review the platform terms and real-name verification requirements.",
+      "Spark Lite is free with an APIPassword. Use caution with automation. iFlytek's API terms prohibit automated extraction of data or outputs. Check the platform's real-name verification requirements.",
     passthroughModels: true,
     authHint: "Get API key at console.xfyun.cn",
     apiHint: "Use the APIPassword from the HTTP service credentials at console.xfyun.cn.",
