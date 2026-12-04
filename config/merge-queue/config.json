@@ -68,7 +68,8 @@
     "stacked": 2,
     "secondSignal": true,
     "elimination": true,
-    "suspectFirst": true
+    "suspectFirst": true,
+    "stackReadMinutes": 5
   },
   "protectedPaths": [
     "**/AGENTS.md",
