@@ -2507,7 +2507,7 @@ refs/pull/<N>/head`, no destination, `--no-write-fetch-head`), and a head counts
 session`): a new alert lands as an open alert on the release and counts in the CodeQL ratchet. `approve` reads the same file and
    refuses an item held since the list.
 4. Each ready line is numbered and says: own or external; `needs protected-approved`
-   (`protectedPaths`); `AGENT SURFACE` (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `llm.txt`,
+   (below); `AGENT SURFACE` (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `llm.txt`,
    `skills/**/SKILL.md`, or a file list GitHub cut short); the CodeQL check when it is not green;
    the open SonarCloud issues of the PR (public `api/issues/search`, `unknown` when it does not
    answer); and the other ready PRs that touch the same files. The held PRs and the PRs that are
@@ -2515,6 +2515,19 @@ session`): a new alert lands as an open alert on the release and counts in the C
    markdown under `_artifacts/omni-queue/ready/` of the main checkout (`--out` elsewhere).
    The markdown starts with `Read <n> of <total> open PRs of <base> at <time>: complete`
    (`INCOMPLETE` when the reading stopped early). `ready` writes nothing on GitHub.
+
+   `needs protected-approved` (`protected: true` in the JSON) comes from the files the protected
+   rule judges against `protectedPaths`. With `protectedSurfaceFromBase` (shipped `true`) they
+   are the landing diff, as for the tick and `why` (see [Eligibility](#eligibility)): the
+   three-dot diff from the base tip the pages reported to the PR head
+   (`GET /compare/<tip>...<head>`), so a stacked PR does not carry the protected paths of a PR
+   below it that already landed. A landing diff that could not be read keeps the PR protected, and
+   the line says why: `needs protected-approved (landing diff not read: <reason>)`, with the
+   reason in `landingUnread` in the JSON. That covers a request that failed, a comparison made
+   against another tip, and a comparison GitHub cut at 300 files, which `ready` and `approve` do
+   not complete (the tick does). Without the option, the PR's own file list is judged and no
+   comparison is read.
+
 5. API budget. The `gh` token is the owner's, and its hourly REST quota also lands the queue.
    `ready` reads the open PRs of the base in GraphQL pages of 25: state, head, base, 20 labels,
    mergeable, author, 100 file paths, and the head's check-run rollup (name, status, conclusion of
@@ -2529,7 +2542,9 @@ session`): a new alert lands as an open alert on the release and counts in the C
    apart (GitHub starts computing when asked). The cheap rules run on the pages, and REST is used only
    for the PRs that pass them: the head's check runs in full (the rollup names neither the suite
    nor the App), the file list, read once per head and kept in `cache.json` next to the lists,
-   and the workflow runs when a gate is ambiguous. It reads `/rate_limit` first and refuses to
+   the landing diff with `protectedSurfaceFromBase` (one `GET /compare` request per PR, kept in
+   `cache.json` per head and base tip, so it is read again when either moves; a diff that could
+   not be read is not kept), and the workflow runs when a gate is ambiguous. It reads `/rate_limit` first and refuses to
    run with fewer than 2,000 requests left (core or GraphQL), checks again every 10 PRs it reads
    over REST, stops there when the quota fell (the list is marked `Incomplete`), and prints
    `API spent: <n> REST requests, <n> GraphQL requests (<n> points)`. `approve` labels nothing
@@ -2538,9 +2553,13 @@ session`): a new alert lands as an open alert on the release and counts in the C
    `npm run queue -- approve --list <file.json>`, or `--only 1,3,5` for some items. For each
    item, in order, it reads the PR again over REST and labels it only when the head is still the
    listed SHA and every rule of step 1 still holds, with the PRs labeled earlier in the same run
-   counted in the chain. It applies `protected-approved` first when the PR needs it, then the
-   queue label, and refuses an item that needs `protected-approved` now when the list did not say
-   so, or a PR retargeted to another base. It reads the head again just before the first label and
+   counted in the chain. With `protectedSurfaceFromBase` it reads the landing diff again too (one
+   request per item, never from `cache.json`); without the option it judges the PR's own file
+   list, as `ready` does. It applies `protected-approved` first when the PR needs it now, then the
+   queue label: a PR whose judged files touch no protected path gets the queue label only, whatever
+   the list said. It refuses an item that needs `protected-approved` now when the list did not say
+   so (a landing diff it cannot read counts as needing it, and the refusal says so), or a PR
+   retargeted to another base. It reads the head again just before the first label and
    after the last one: a head that moved gets the labels this run applied removed again (the
    `approval` job binds the approval to the head of the label event). It stops at the first
    problem and prints the PRs it labeled, the labels left on a PR when a label failed
