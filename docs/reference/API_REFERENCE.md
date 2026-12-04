@@ -1075,9 +1075,12 @@ Keenable Fetch (`keenable-search`) also returns Markdown only (any other `format
 only when a key is configured.
 
 Jina Reader (`jina-reader`) also works without a key: an explicit
-`provider: "jina-reader"` request with no connection (and no `JINA_AI_API_KEY`) calls
-`r.jina.ai` with no `Authorization` header, on Jina's anonymous tier (lower per-IP rate
-limits). Auto-select uses Jina Reader only when a key is configured. Jina answers HTTP 200
+`provider: "jina-reader"` request with no Jina key configured (no `jina-reader` or `jina-ai`
+connection, no `JINA_AI_API_KEY` / `JINA_API_KEY`) calls `r.jina.ai` with no `Authorization`
+header, on Jina's anonymous tier (lower per-IP rate limits). A configured Jina key that is
+rate-limited still returns `429` with `Retry-After`; it never falls back to the anonymous
+tier. A connection-scoped API key reaches the anonymous tier only when its allowlist names
+`noauth`. Auto-select uses Jina Reader only when a key is configured. Jina answers HTTP 200
 even when the target site blocked it; OmniRoute surfaces a target-side HTTP error
 (`data.httpStatus` 400 or above) or a CAPTCHA / anti-bot challenge page as a `422` with a
 fixed message instead of returning the block page as content.
