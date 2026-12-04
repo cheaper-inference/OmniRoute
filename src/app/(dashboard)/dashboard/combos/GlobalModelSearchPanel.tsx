@@ -188,14 +188,13 @@ export default function GlobalModelSearchPanel({
                     </div>
                     <Button
                       size="sm"
-                      variant={isAdded ? "ghost" : "secondary"}
+                      variant="secondary"
                       onClick={() => onAddOne(item.step)}
-                      disabled={isAdded}
-                      icon={isAdded ? "check" : "add"}
-                      className={isAdded ? "shrink-0 text-success" : "shrink-0"}
+                      icon="add"
+                      className="shrink-0"
                     >
                       {isAdded
-                        ? getI18nOrFallback(t, "builderGlobalAdded", "Added")
+                        ? getI18nOrFallback(t, "builderGlobalAddAgain", "Add again")
                         : getI18nOrFallback(t, "builderGlobalAdd", "Add")}
                     </Button>
                   </div>

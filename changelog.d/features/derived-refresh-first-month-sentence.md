@@ -1,0 +1,1 @@
+- **feat(ci):** The derived refresh drops the README budget card’s first-month sentence when signup credits add nothing to the recurring total and restores it when credits return.

@@ -34,6 +34,7 @@ import {
 } from "../helpers/geminiHelper.ts";
 import { buildGeminiTools, sanitizeGeminiToolName } from "../helpers/geminiToolsSanitizer.ts";
 import { createSchemaBudget } from "../helpers/schemaBudget.ts";
+import { isAntigravityEffortTierSelectionEnabled } from "../../config/antigravityModelAliases.ts";
 import {
   isGeminiTrailingModelTurnRejectingModel,
   stripTrailingGeminiModelTurns,
@@ -58,6 +59,7 @@ import {
   type GeminiPart,
   type GeminiContent,
   mergeConsecutiveSameRoleContents,
+  moveFunctionResponsesLast,
   ensureHistoryDoesNotOpenWithFunctionCall,
   sanitizeFunctionResponseData,
 } from "./openai-to-gemini/helpers.ts";
@@ -758,6 +760,24 @@ function openaiToGeminiBase(
 
   // Collapse any consecutive same-role contents Gemini would reject (9router#2191).
   result.contents = mergeConsecutiveSameRoleContents(result.contents ?? [], model);
+  // A tool-result turn can mix native functionResponse parts with signature-less
+  // text contexts (partial thought-signature resolution on a parallel tool-call
+  // batch). Gemini rejects such a turn unless it ends on a functionResponse: the
+  // same rule the merge above enforces across turns (9router#4802). Claude models served
+  // through Antigravity need the opposite order (tool results first, #17256), which the
+  // merge above already applies, so they are left as merged.
+  const claudeModel = String(model || "")
+    .toLowerCase()
+    .includes("claude");
+  result.contents = result.contents.map((content) => {
+    if (claudeModel || content.role !== "user") return content;
+    if (
+      !content.parts.some((part) => part && typeof part === "object" && "functionResponse" in part)
+    ) {
+      return content;
+    }
+    return { ...content, parts: moveFunctionResponsesLast(content.parts) };
+  });
   // Guard the one alternation violation the merge above cannot reach: history
   // that opens with a functionCall-bearing turn instead of a user turn.
   result.contents = ensureHistoryDoesNotOpenWithFunctionCall(result.contents);
@@ -1100,6 +1120,12 @@ export function openaiToAntigravityRequest(model, body, stream, credentials = nu
     delete envelope.request.generationConfig.thinkingConfig;
   }
 
+  // The executor's opt-in tier selector (ANTIGRAVITY_EFFORT_TIER_SELECTION) reads the client
+  // effort from the envelope; the executor strips the key before the upstream request. Only
+  // with the flag set, so the default envelope keeps its shape.
+  if (isAntigravityEffortTierSelectionEnabled() && body.reasoning_effort !== undefined) {
+    (envelope as Record<string, unknown>).reasoning_effort = body.reasoning_effort;
+  }
   return envelope;
 }
 

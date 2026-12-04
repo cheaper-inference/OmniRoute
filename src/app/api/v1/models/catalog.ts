@@ -21,10 +21,18 @@ import {
 } from "@omniroute/open-sse/config/imageRegistry";
 import { aiHordeImageCatalog } from "@omniroute/open-sse/services/aihordeImageCatalog";
 import { getAllRerankModels } from "@omniroute/open-sse/config/rerankRegistry";
-import { getAllAudioModels } from "@omniroute/open-sse/config/audioRegistry";
+import {
+  getAllAudioModels,
+  getSpeechProviderForConnection,
+} from "@omniroute/open-sse/config/audioRegistry";
+import { isCustomSpeechModel, SPEECH_ENDPOINT } from "@omniroute/open-sse/config/customSpeechModel";
 import { getAllModerationModels } from "@omniroute/open-sse/config/moderationRegistry";
 import { getAllVideoModels } from "@omniroute/open-sse/config/videoRegistry";
 import { getAllMusicModels } from "@omniroute/open-sse/config/musicRegistry";
+import {
+  SUBQ_SYSTEMONE_MODEL,
+  SUBQ_SYSTEMONE_PROVIDER_ID,
+} from "@omniroute/open-sse/config/providers/registry/subq/index.ts";
 import {
   getRegistryModelThinkingEfforts,
   getRegistryThinkingEfforts,
@@ -45,7 +53,7 @@ import {
   SYNCED_AVAILABLE_MODELS_MALFORMED,
   type SyncedAvailableModel,
   getAllCustomModels,
-  getModelAliases,
+  getSelectableModelAliases,
   getHiddenModelsByProvider,
 } from "@/lib/db/models";
 import { getAllActiveSyncedModels } from "@/lib/db/models/activeSyncedCatalog";
@@ -54,6 +62,7 @@ import {
   getCachedRawProviderConnections,
   getCachedProviderNodes,
 } from "@/lib/db/readCache";
+import { withEnvApiKeyCatalogConnections } from "@/lib/providers/envApiKey";
 import { getCompatibleFallbackModels } from "@/lib/providers/managedAvailableModels";
 import {
   isDiscoveryImportedCustomSource,
@@ -65,6 +74,7 @@ import { ensureCursorAutoCatalogEntry } from "@/lib/providerModels/cursorAutoCat
 import { mergeCustomModelMetadata } from "@/lib/providers/modelMetadataPrecedence";
 import { getOpenRouterCatalog } from "@/lib/catalog/openrouterCatalog";
 import { hasEligibleConnectionForModel } from "@/domain/connectionModelRules";
+import { canUseQoderImageCredentials } from "@omniroute/open-sse/services/qoderCapabilities.ts";
 import {
   INTERNAL_PROXY_ERROR,
   getCanonicalModelMetadata,
@@ -128,6 +138,7 @@ import {
   hasRoutableComboConnection,
   selectComboLimitPool,
   visionDerivedModalities,
+  fallbackCatalogInputModalities,
   getConnectionScopedEffortTiers,
   type ConnectionScopedReasoningCatalog,
   memoizeTargetMetadata,
@@ -503,16 +514,20 @@ async function buildUnifiedModelsResponseCore(
 
     // Get active provider connections
     let connections = [];
+    let dashboardConnections: ReturnType<typeof createLazyConnectionView>[] = [];
     let totalConnectionCount = 0; // Track if DB has ANY connections (even disabled)
     try {
-      connections = (await getCachedRawProviderConnections()).map(createLazyConnectionView);
-      totalConnectionCount = connections.length;
+      dashboardConnections = (await getCachedRawProviderConnections()).map(
+        createLazyConnectionView
+      );
+      totalConnectionCount = dashboardConnections.length;
       // Filter to only active connections
-      connections = connections.filter((c) => c.isActive !== false);
+      connections = dashboardConnections.filter((c) => c.isActive !== false);
     } catch (e) {
       // If database not available, show no provider models (safe default)
       console.log("[catalog] Could not fetch providers:", e);
     }
+    connections = withEnvApiKeyCatalogConnections(connections, dashboardConnections);
 
     // Get provider nodes (for compatible providers with custom prefixes)
     let providerNodes = [];
@@ -850,12 +865,11 @@ async function buildUnifiedModelsResponseCore(
         typeof spec?.supportsVision === "boolean" ? spec.supportsVision : undefined;
       const knownVision = syncedVision ?? registryVision ?? specVision;
 
-      const inputModalities =
-        syncedInputModalities.length > 0
-          ? syncedInputModalities
-          : knownVision === true
-            ? ["text", "image"]
-            : undefined;
+      const inputModalities = fallbackCatalogInputModalities(
+        syncedInputModalities,
+        canonical.modalities.input,
+        knownVision
+      );
       const outputModalities =
         syncedOutputModalities.length > 0
           ? syncedOutputModalities
@@ -1229,7 +1243,9 @@ async function buildUnifiedModelsResponseCore(
     let syncedModelsByProvider: Record<string, SyncedAvailableModel[]> = {};
     try {
       await yieldCatalogBuildTurn();
-      syncedModelsByProvider = await getAllActiveSyncedModels();
+      syncedModelsByProvider = await getAllActiveSyncedModels({
+        includeAntigravityClientEffortModels: true,
+      });
       await yieldCatalogBuildTurn();
     } catch (e) {
       // DB unavailable — log and fall through; static models remain as defaults.
@@ -1402,6 +1418,9 @@ async function buildUnifiedModelsResponseCore(
       // or via the `cx` alias — check all three so a hide from any of them
       // suppresses the bare model id here.
       if (isModelHiddenBulk("codex", modelId) || isModelHiddenBulk("openai", modelId)) continue;
+      // #20970: same (provider, model) pair the auto/* pool checks via
+      // modelExposureFilter.ts, so an exact allowlist restricts these rows too.
+      if (shouldHideByExposure("codex", modelId)) continue;
 
       const alias = providerIdToAlias.codex || "cx";
       const aliasId = `${alias}/${modelId}`;
@@ -1674,6 +1693,9 @@ async function buildUnifiedModelsResponseCore(
           // #9293: respect per-model hidden flags (e.g. operator hid google/chirp-3
           // from the OpenRouter provider, so it should not appear in the live catalog).
           if (isModelHiddenBulk("openrouter", openRouterModel.id)) continue;
+          // #20970: the auto/* pool checks ("openrouter", <vendor/model>) — use the
+          // raw OpenRouter id, not the `openrouter/`-qualified listing id.
+          if (shouldHideByExposure("openrouter", openRouterModel.id)) continue;
           const supportedParameters = Array.isArray(openRouterModel.supported_parameters)
             ? openRouterModel.supported_parameters
             : [];
@@ -1824,6 +1846,10 @@ async function buildUnifiedModelsResponseCore(
         // Keep the last good snapshot (or none) if Horde is unreachable.
       }
     }
+    const qoderImageConnections = getConnectionsForProvider(
+      "qoder",
+      providerIdToAlias.qoder
+    ).filter(canUseQoderImageCredentials);
     for (const imgModel of getAllImageModels()) {
       await maybeYieldCatalogBuild();
       if (!isProviderActive(imgModel.provider)) continue;
@@ -1833,6 +1859,11 @@ async function buildUnifiedModelsResponseCore(
           ? parsedImageModel.model
           : getSpecialtyModelRelativeId(imgModel.id, imgModel.provider);
       if (!providerSupportsModel(imgModel.provider, rawModelId)) continue;
+      if (
+        imgModel.provider === "qoder" &&
+        !hasEligibleConnectionForModel(qoderImageConnections, rawModelId)
+      )
+        continue;
       if (isModelHiddenBulk(imgModel.provider, rawModelId, null, "images")) continue;
       models.push({
         id: imgModel.id,
@@ -1868,13 +1899,21 @@ async function buildUnifiedModelsResponseCore(
       });
     }
 
-    // Add audio models (filtered by active providers)
-    for (const audioModel of getAllAudioModels()) {
+    const customModelsMap = await getAllCustomModels().catch(() => {
+      console.log("Could not fetch custom models");
+      return {};
+    });
+
+    // Add built-in and custom audio models using the audio routing prefix.
+    for (const audioModel of getAllAudioModels(customModelsMap)) {
       await maybeYieldCatalogBuild();
-      if (!isProviderActive(audioModel.provider)) continue;
+      const connectionProvider = audioModel.credentialProviderId ?? audioModel.provider;
+      if (!isProviderActive(connectionProvider) || blockedProviders.has(audioModel.provider))
+        continue;
       const rawModelId = getSpecialtyModelRelativeId(audioModel.id, audioModel.provider);
-      if (!providerSupportsModel(audioModel.provider, rawModelId)) continue;
-      if (isModelHiddenBulk(audioModel.provider, rawModelId, null, "audio")) continue;
+      if (!providerSupportsModel(connectionProvider, rawModelId)) continue;
+      if (isModelHiddenBulk(audioModel.provider, rawModelId, connectionProvider, "audio")) continue;
+      if (audioModel.custom && shouldHideByExposure(connectionProvider, rawModelId)) continue;
       models.push({
         id: audioModel.id,
         object: "model",
@@ -1882,6 +1921,15 @@ async function buildUnifiedModelsResponseCore(
         owned_by: audioModel.provider,
         type: "audio",
         subtype: audioModel.subtype,
+        ...(audioModel.custom
+          ? {
+              name: audioModel.name,
+              root: rawModelId,
+              custom: true,
+              api_format: SPEECH_ENDPOINT,
+              supported_endpoints: [SPEECH_ENDPOINT],
+            }
+          : {}),
       });
     }
 
@@ -1939,15 +1987,37 @@ async function buildUnifiedModelsResponseCore(
       });
     }
 
+    const { id: subqModel, name: subqModelName } = SUBQ_SYSTEMONE_MODEL;
+    const subqProvider = SUBQ_SYSTEMONE_PROVIDER_ID;
+    if (
+      isProviderActive(subqProvider) &&
+      providerSupportsModel(subqProvider, subqModel) &&
+      !isModelHiddenBulk(subqProvider, subqModel, null, "decisions") &&
+      !shouldHidePaid(subqProvider, subqModel) &&
+      !shouldHideByExposure(subqProvider, subqModel)
+    ) {
+      models.push({
+        id: `${subqProvider}/${subqModel}`,
+        object: "model",
+        created: timestamp,
+        owned_by: subqProvider,
+        root: subqModel,
+        name: subqModelName,
+        type: "decisions",
+        api_format: "systemone",
+        supported_endpoints: ["decisions"],
+      });
+    }
+
     // Add custom models (user-defined)
     try {
-      const customModelsMap = (await getAllCustomModels()) as Record<string, unknown>;
       for (const [providerId, rawProviderCustomModels] of Object.entries(customModelsMap)) {
         await maybeYieldCatalogBuild();
         // Curated providers publish no upstream catalog, but an operator-added id is a
         // local decision: it must reach /v1/models or it is unusable for routing (#18018).
         // Rows a discovery sync imported are stale on those providers and stay out (#8451).
         const curatedProvider = providerUsesCuratedModelsOnly(providerId);
+        const speechProvider = getSpeechProviderForConnection(providerId);
         // Skip Gemini — handled by syncedAvailableModels above
         if (providerId === "gemini") continue;
         if (providerId === "reka") continue;
@@ -1977,6 +2047,7 @@ async function buildUnifiedModelsResponseCore(
 
         for (const model of providerCustomModels) {
           await maybeYieldCatalogBuild();
+          if (speechProvider && isCustomSpeechModel(model)) continue;
           const modelId = typeof model.id === "string" ? model.id : null;
           if (!modelId) continue;
           // A stored row can carry a stacked copy of this node's own prefix
@@ -2197,7 +2268,7 @@ async function buildUnifiedModelsResponseCore(
     // active (or noAuth+unblocked), model must not be hidden, and the canonical alias
     // entry must not already exist (so we don't shadow combo / synced / custom rows).
     try {
-      const modelAliases = await getModelAliases();
+      const modelAliases = await getSelectableModelAliases();
       const aliasBacked = extractAliasBackedModels(modelAliases);
       for (const { providerKey, modelId } of aliasBacked) {
         await maybeYieldCatalogBuild();
@@ -2406,6 +2477,18 @@ async function buildUnifiedModelsResponseCore(
           apiKeyPermissions,
           maybeYieldCatalogBuild
         );
+        const allowedIds = keyMeta.allowedConnections;
+        if (allowedIds?.length) {
+          const scopedQoderPatConnections = qoderImageConnections.filter((conn) =>
+            allowedIds.includes(conn.id)
+          );
+          finalModels = finalModels.filter(
+            (model) =>
+              model.owned_by !== "qoder" ||
+              model.type !== "image" ||
+              hasEligibleConnectionForModel(scopedQoderPatConnections, model.id)
+          );
+        }
       }
     }
     // ?configuredOnly — hide models that have no eligible DB connection.

@@ -3,6 +3,7 @@ import { BaseExecutor, type ExecuteInput, type ProviderCredentials } from "./bas
 import { mapNvidiaGlm52ReasoningParams } from "./base/reasoningEffort.ts";
 import { mapBasetenReasoningParams } from "./base/basetenReasoning.ts";
 import { PROVIDERS, OAUTH_ENDPOINTS } from "../config/constants.ts";
+import { getByteplusBaseUrl } from "../config/byteplus.ts";
 import { getAccessToken, NO_REFRESH_NEEDED } from "../services/tokenRefresh.ts";
 
 import {
@@ -19,6 +20,8 @@ import {
   maybeAppendSkillsBeta,
 } from "../config/anthropicHeaders.ts";
 import { isOfficialAnthropicBaseUrl } from "../utils/anthropicHost.ts";
+import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
+import { errorResponse } from "../utils/error.ts";
 import { applyProviderRequestDefaults } from "../services/providerRequestDefaults.ts";
 import { stripUnsupportedParams } from "../translator/paramSupport.ts";
 import { applyToolNameLengthAliases, resolveToolNameMaxLength } from "./toolNameLengthAlias.ts";
@@ -428,6 +431,9 @@ export class DefaultExecutor extends BaseExecutor {
         const isOpenAIFormat = !this.config.format || this.config.format === "openai";
         if (customBaseUrl && isOpenAIFormat) {
           return normalizeOpenAIChatUrl(customBaseUrl);
+        }
+        if (this.provider === "byteplus") {
+          return `${getByteplusBaseUrl(credentials?.providerSpecificData?.endpointMode)}/chat/completions`;
         }
         const url = this.config.baseUrl;
         const entry = getRegistryEntry(this.provider);
@@ -1137,6 +1143,19 @@ export class DefaultExecutor extends BaseExecutor {
   }
 
   async execute(input: ExecuteInput) {
+    if (this.provider === "openrouter") {
+      const body = input.body as Record<string, unknown>;
+      const preset =
+        body.preset === undefined
+          ? getOpenRouterConnectionPreset(input.credentials?.providerSpecificData)
+          : body.preset;
+      const routing = await applyOpenRouterRouting(
+        { ...body, model: body.model ?? input.model, ...(preset ? { preset } : {}) },
+        "completion"
+      );
+      if ("error" in routing) return { response: errorResponse(routing.status, routing.error) };
+      input = { ...input, body: routing.body };
+    }
     // Custom JSON API nodes keep their immutable openai-compatible id; the stored apiType
     // (copied from the node onto each connection) selects the business-endpoint executor.
     if (

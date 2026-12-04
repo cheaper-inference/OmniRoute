@@ -11,6 +11,7 @@ import { CORS_HEADERS, handleCorsOptions } from "@/shared/utils/cors";
 import type { ApiKeyPolicyResult } from "@/shared/utils/apiKeyPolicy";
 import { enforceApiKeyPolicyWithScope } from "./keyScopedRoute";
 import { recordUnpricedSpecialtyRequest } from "@/lib/usage/specialtyRequestAccounting";
+import type { ConnectionMediaKind } from "@/shared/constants/serviceKinds";
 import {
   isKeyScopeBlockedCredentials,
   keyScopeBlockedResponse,
@@ -53,6 +54,7 @@ function proxyResponseHeaders(upstream: Response): Headers {
 type ElevenLabsProxyOptions = {
   model?: string;
   contentType?: string;
+  serviceKind?: ConnectionMediaKind;
   /** Internal combo dispatch already performed policy + connection-scope checks. */
   preauthorizedConnections?: string[] | null;
   apiKeyInfo?: ApiKeyPolicyResult["apiKeyInfo"];
@@ -83,7 +85,9 @@ export async function proxyElevenLabsRequest(
   const selection = await getProviderCredentialsWithQuotaPreflight(
     "elevenlabs",
     null,
-    allowedConnections
+    allowedConnections,
+    null,
+    { serviceKind: options.serviceKind }
   );
   if (isKeyScopeBlockedCredentials(selection)) {
     return keyScopeBlockedResponse("elevenlabs", selection);

@@ -1,0 +1,1 @@
+- **fix(rtk):** RTK compression now covers tool results in Gemini and Antigravity requests. (thanks @erdemovali)

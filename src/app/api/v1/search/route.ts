@@ -1,4 +1,4 @@
-import { handleSearch } from "@omniroute/open-sse/handlers/search.ts";
+import { handleSearch, SearchBaseUrlOverrideError } from "@omniroute/open-sse/handlers/search.ts";
 import {
   getProviderCredentialsWithQuotaPreflight,
   extractApiKey,
@@ -104,9 +104,9 @@ async function resolveSearchCredentials(
   allowedConnections: string[] | null
 ): Promise<SearchCredentialLookup> {
   const credentials = withoutKeyScopeBlocked(
-    await getProviderCredentialsWithQuotaPreflight(providerId, null, allowedConnections).catch(
-      () => null
-    )
+    await getProviderCredentialsWithQuotaPreflight(providerId, null, allowedConnections, null, {
+      serviceKind: "webSearch",
+    }).catch(() => null)
   );
   if (credentials && !isAllRateLimitedCredentials(credentials)) {
     if (
@@ -123,7 +123,8 @@ async function resolveSearchCredentials(
         fallbackId,
         null,
         allowedConnections,
-        searchKeyLockModel(providerId)
+        searchKeyLockModel(providerId),
+        { serviceKind: "webSearch" }
       ).catch(() => null)
     );
     if (fallbackCredentials && !isAllRateLimitedCredentials(fallbackCredentials)) {
@@ -260,6 +261,7 @@ async function executeSearchBody(
     const unblockedCandidate = Object.values(SEARCH_PROVIDERS)
       .filter(
         (p) =>
+          !p.explicitOnly &&
           !p.fallbackOnly &&
           supportsSearchType(p, body.search_type) &&
           !isProviderBlockedByIdOrAlias(p.id, blockedProviders)
@@ -533,6 +535,9 @@ async function executeSearchBody(
       headers: { "Content-Type": "application/json", ...CORS_HEADERS },
     });
   } catch (err: any) {
+    if (providerConfig.fixedBaseUrl && err instanceof SearchBaseUrlOverrideError) {
+      return errorResponse(HTTP_STATUS.BAD_REQUEST, err.message);
+    }
     if (err instanceof SearchError) {
       const errorPayload = toJsonErrorPayload(err.message, "Search provider error");
       return new Response(JSON.stringify(errorPayload), {

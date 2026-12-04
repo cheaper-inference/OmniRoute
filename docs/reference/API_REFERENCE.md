@@ -419,6 +419,13 @@ through Copilot's built-in image tool: one Copilot turn per image (`n` 1–4), `
 only the orientation, and images returned inline (`b64_json`, or a data URL for
 `response_format: "url"`). See [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation).
 
+A Qoder PAT connection serves `qoder/imagegen` (`if/imagegen`) through a Qoder cloud agent, with
+up to 3 reference images of 5 MiB each. The caller's prompt is passed to that agent as its
+instruction, and the agent runs with the operator's Qoder PAT. Anyone whose API key can reach this
+model can therefore steer an agent on the operator's Qoder account (prompt injection). Expose it only
+to trusted keys: restrict the other keys with `allowedConnections` so they cannot reach the Qoder
+connection.
+
 ```bash
 # List all image models
 GET /v1/images/generations
@@ -1669,6 +1676,11 @@ credential gets `403` there too; `omniroute sync import` sends the local CLI cre
 the persisted values drive the automatic pruning after every backup). Listing (`GET`) and creating
 a manual backup (`PUT`) keep ordinary management auth.
 
+The one exception to "every stored credential" is the secret of a system-owned API key
+(`source = "system"`): the two database downloads replace it with a non-secret marker, and the
+settings JSON export leaves the key out. Restoring a downloaded file therefore leaves system keys
+unusable; restoring a server backup by id (`POST /api/db-backups`) keeps them.
+
 ### Cloud Sync
 
 | Endpoint               | Method  | Description           |
@@ -1842,6 +1854,24 @@ Transcribe audio files using any configured STT provider. The first path
 segment selects the native provider (`openai/…`, `deepgram/…`). Gateways that
 re-export another vendor's model use a qualified id
 (`openrouter/deepgram/nova-3`).
+
+Select **Codex Transcribe (OAuth)** in the **Speech to Text** tab, or send
+`model=cx/transcribe` (`codex/transcribe` also works). OmniRoute reuses an
+existing Codex OAuth connection and sends the recording to ChatGPT's internal
+transcription endpoint.
+
+> **Unofficial endpoint.** This is not a documented OpenAI API. The audio is sent to
+> OpenAI under the Codex OAuth account (through the connection's configured proxy), and
+> the endpoint can change or stop working without notice. It is opt-in by model only:
+> `cx/transcribe` is never auto-selected. Use it only for audio you are authorized to
+> send to OpenAI.
+
+This model accepts a multipart `file` up to 25 MiB and 120 seconds. The optional
+`response_format` is `json` (default, with a `text` field) or `text`. Language,
+prompts, timestamps, and subtitle formats are unsupported. FFmpeg converts the
+audio locally to mono 16 kHz PCM16 WAV. FFmpeg must be on `PATH`: the default Docker
+image does not include it, so build with `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`.
+Without FFmpeg the request fails with 503.
 
 **Request:**
 
