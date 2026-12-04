@@ -2,36 +2,15 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": {
-    "batchId": "b221",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b221-1ed988198aaf",
-    "candidateSha": "1ed988198aafd939fd3e3123b2c66766e463f9b3",
-    "baseSha": "b645443c85c07f968fabaee8b020a11d11dfef57",
-    "treeSha": "1d27d1d31b734eeed6d288ee252072d8e74304e1",
-    "prs": [
-      {
-        "n": 22075,
-        "head": "ee595e2688a95c829d53082bac7d344b2316532e",
-        "title": "feat(dashboard): unlock live Radar data with a GitHub star (K-O4)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-04T13:07:43Z"
-      },
-      {
-        "n": 22077,
-        "head": "07144d1d98500a4c627f086965e3e89b54180477",
-        "title": "fix(sse): re-check stale free rows of providers that stay listed (plan 05 W05b)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-04T13:16:47Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-04T13:21:16.843Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "1ed988198aafd939fd3e3123b2c66766e463f9b3",
+      "ref": "omni-queue/release-v3.8.55/b221-1ed988198aaf",
+      "status": "green",
+      "startedAt": "2026-12-04T13:21:16.843Z",
+      "signatures": []
+    },
     {
       "baseSha": "b645443c85c07f968fabaee8b020a11d11dfef57",
       "ref": "omni-queue/release-v3.8.55/b220-b645443c85c0",
@@ -94,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-03T14:15:43.121Z",
       "signatures": []
-    },
-    {
-      "baseSha": "e7f03873404ab0eeee17cd15349e1fde0a118712",
-      "ref": "omni-queue/release-v3.8.55/b211-e7f03873404a",
-      "status": "green",
-      "startedAt": "2026-12-03T13:51:38.347Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -127,46 +99,13 @@
   "counters": {
     "batchSeq": 221,
     "ciRuns": 228,
-    "landedPrs": 389,
-    "landedBatches": 135,
+    "landedPrs": 391,
+    "landedBatches": 136,
     "redBatches": 45,
     "bisections": 14,
     "culprits": 10
   },
   "history": [
-    {
-      "at": "2026-12-02T13:50:32.424Z",
-      "type": "checks-red",
-      "batchId": "b171",
-      "prs": [
-        21463
-      ],
-      "sha": "ccd17e4b991a90296609c49b6545f1d1bfa91ad4",
-      "detail": "Gate / CI, Unit Tests (7/16)",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Unit Tests",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46895762382"
-    },
-    {
-      "at": "2026-12-02T13:50:32.424Z",
-      "type": "flaky-rerun",
-      "batchId": "b171",
-      "prs": [
-        21463
-      ],
-      "sha": "ccd17e4b991a90296609c49b6545f1d1bfa91ad4",
-      "detail": "re-running the failed jobs of b171 once (Gate / CI, Unit Tests (7/16)) before dequeuing #21463",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46895762382"
-    },
     {
       "at": "2026-12-02T14:08:01.403Z",
       "type": "checks-red",
@@ -3322,12 +3261,31 @@
       ],
       "sha": "1ed988198aafd939fd3e3123b2c66766e463f9b3",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47346275116"
+    },
+    {
+      "at": "2026-12-04T13:42:29.032Z",
+      "type": "land-blessed",
+      "batchId": "b221",
+      "prs": [
+        22075,
+        22077
+      ],
+      "sha": "1ed988198aafd939fd3e3123b2c66766e463f9b3",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47346275116"
+    },
+    {
+      "at": "2026-12-04T13:42:32.781Z",
+      "type": "landed",
+      "batchId": "b221",
+      "prs": [
+        22075,
+        22077
+      ],
+      "sha": "1ed988198aafd939fd3e3123b2c66766e463f9b3",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47346275116"
     }
   ],
-  "updatedAt": "2026-12-04T13:42:25.148Z",
-  "batchWindow": 9,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-04T13:42:25.148Z"
-  }
+  "updatedAt": "2026-12-04T13:42:49.864Z",
+  "batchWindow": 9
 }
