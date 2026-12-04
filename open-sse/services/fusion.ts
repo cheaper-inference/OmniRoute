@@ -110,6 +110,13 @@ export function appendUserTurn(body: Body, text: string): Body {
     next.input = [...(body.input as unknown[]), { role: "user", content: text }];
   } else if (Array.isArray(body.contents)) {
     next.contents = [...(body.contents as unknown[]), { role: "user", parts: [{ text }] }];
+  } else if (typeof body.input === "string") {
+    // Responses string input: the translator rebuilds messages from `input`, so the judge turn
+    // must live there, after the original prompt.
+    next.input = [
+      { role: "user", content: body.input },
+      { role: "user", content: text },
+    ];
   } else {
     next.messages = [{ role: "user", content: text }];
   }
