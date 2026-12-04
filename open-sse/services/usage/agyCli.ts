@@ -84,7 +84,7 @@ function binaryStamp(binary: string): string {
   }
 }
 
-function compareVersions(left: string, right: string): number {
+export function compareVersions(left: string, right: string): number {
   const parse = (value: string): number[] =>
     value
       .split(/[.-]/)
