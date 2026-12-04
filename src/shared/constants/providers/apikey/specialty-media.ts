@@ -12,6 +12,8 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     color: "#2196F3",
     textIcon: "NLPC",
     website: "https://docs.nlpcloud.com",
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
     authHint:
       "Use your NLP Cloud API key in Authorization: Token <key>. OmniRoute targets the chatbot endpoint on https://api.nlpcloud.io/v1/gpu/<model>/chatbot by default.",
     apiHint:

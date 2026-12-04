@@ -23,6 +23,7 @@ import {
 } from "@omniroute/open-sse/services/model.ts";
 import { getLearnedReasoningEffortForModel } from "@omniroute/open-sse/services/learnedReasoningEffortCaps.ts";
 import { REGISTRY } from "@omniroute/open-sse/config/providerRegistry.ts";
+import { splitGpt62ReasoningSelector } from "@omniroute/open-sse/config/gpt62Models.ts";
 import { isUnverifiedCheaperInferenceBatchVariant } from "@omniroute/open-sse/config/providers/registry/cheaperinference/modelPolicy.ts";
 import { ANTIGRAVITY_MODEL_ALIASES } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
 import {
@@ -172,9 +173,12 @@ function resolveRegistryModelIdAndEffort(
     return { modelId, effort: null };
   }
 
+  const selector =
+    providerId === "openai" || providerId === "codex" ? splitGpt62ReasoningSelector(modelId) : null;
+  const lookupId = selector ? `${selector.baseModel}-${selector.effort}` : modelId;
   for (const candidate of registryModels) {
-    if (typeof candidate?.id !== "string" || !modelId.startsWith(candidate.id)) continue;
-    const attempt = splitSyncedEffortSuffix(modelId, effectiveKnownEfforts(candidate));
+    if (typeof candidate?.id !== "string" || !lookupId.startsWith(candidate.id)) continue;
+    const attempt = splitSyncedEffortSuffix(lookupId, effectiveKnownEfforts(candidate));
     if (attempt.effort && attempt.baseModel === candidate.id) {
       return { modelId: attempt.baseModel, effort: attempt.effort };
     }

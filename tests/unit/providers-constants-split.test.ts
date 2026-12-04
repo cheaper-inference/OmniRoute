@@ -70,8 +70,10 @@ const P = await import("../../src/shared/constants/providers.ts");
 // apikey/inference-hosts entries — 262.
 // Atlas Cloud adds one apikey/gateways entry — 264.
 // TTOken adds one apikey/gateways entry — 265.
-// SubQ Decisions adds one apikey/specialty-media entry — 266.
-const APIKEY_PROVIDER_COUNT = 266;
+// JembatanAI adds one apikey/gateways entry — 266.
+// CloudGPU adds one apikey/gateways entry — 267.
+// SubQ Decisions adds one apikey/specialty-media entry — 268.
+const APIKEY_PROVIDER_COUNT = 268;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [

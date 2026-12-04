@@ -91,7 +91,9 @@ async function resolveCredentials(
 ): Promise<CredentialsLookup> {
   try {
     const creds = withoutKeyScopeBlocked(
-      await getProviderCredentialsWithQuotaPreflight(providerId, null, allowedConnections)
+      await getProviderCredentialsWithQuotaPreflight(providerId, null, allowedConnections, null, {
+        serviceKind: "webFetch",
+      })
     );
     return (creds as CredentialsLookup) ?? null;
   } catch {

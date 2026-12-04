@@ -16,24 +16,22 @@ import { AI_PROVIDERS } from "@/shared/constants/providers.ts";
 
 const byProvider = (id: string) => FREE_MODEL_BUDGETS.filter((m) => m.provider === id);
 
-test("navy is registered as ONE shared pool, never per-model", () => {
+test("navy registers exactly one quota for all five rows", () => {
   const rows = byProvider("navy");
-  assert.equal(rows.length, 1, "navy must stay a single pooled row");
-
-  const [pool] = rows;
-  // Upstream free plan: 150K tokens/day => 4.5M/month, drained by a per-model
-  // token_multiplier. Summing the ~149 free models would inflate this ~149x —
-  // exactly the overcounting we refuse to copy.
-  // Re-audit 2026-11-23: api.navy answered 403 to three methods and its public /v1/models
-  // publishes no quota, so the pool is retired as unverifiable (owner decision 2026-11-21, PN)
-  // and the 4.5M lives in the ledger, still as ONE row.
-  assert.equal(pool.monthlyTokens, 0);
-  assert.equal(pool.freeType, "discontinued");
-  assert.equal(pool.poolKey, "navy-free");
+  assert.equal(rows.length, 5);
+  assert.deepEqual(
+    rows.filter((r) => r.monthlyTokens > 0).map((r) => [r.modelId, r.monthlyTokens]),
+    [["shared-pool", 4_500_000]]
+  );
+  for (const row of rows) {
+    assert.equal(row.freeType, "recurring-daily");
+    assert.equal(row.poolKey, "navy-free");
+    assert.deepEqual(row.gates, ["discord"]);
+  }
   const ledger = RETIRED_FREE_ROWS.filter((r) => r.provider === "navy");
   assert.deepEqual(
-    ledger.map((r) => [r.modelId, r.poolKey, r.lastListedMonthlyTokens, r.reason]),
-    [["shared-pool", "navy-free", 4_500_000, "unverifiable"]]
+    ledger.map((r) => [r.modelId, r.poolKey, r.lastListedMonthlyTokens, r.reason, r.revivedAt]),
+    [["shared-pool", "navy-free", 4_500_000, "unverifiable", "2026-12-01"]]
   );
 });
 

@@ -1,0 +1,1 @@
+- **feat(antigravity):** allow a configurable per-model lease width (default 1, capped at 4) through `providerSpecificData.antigravityLeaseWidth`, and report the saturated width when a widened pool returns `antigravity_pool_busy` ([#21854](https://github.com/cheaper-inference/OmniRoute/pull/21854)) — thanks @HouMinXi

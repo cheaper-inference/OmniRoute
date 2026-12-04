@@ -93,6 +93,7 @@
     "scripts/release/derived-refresh-*",
     "config/quality/derived-paths/**",
     "scripts/check/check-pr-derived-paths.mjs",
+    "scripts/docs/freeTierProviderTable.mjs",
     "scripts/ci/select-v8-coverage.mjs",
     "scripts/ci/prepare-v8-coverage.mjs"
   ],
