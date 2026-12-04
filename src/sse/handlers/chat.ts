@@ -51,6 +51,11 @@ import {
 import { applyNoThinkingAlias } from "@omniroute/open-sse/utils/noThinkingAlias.ts";
 import { resolveCcDiscoveryAliasStrip } from "@/lib/ccDiscoveryAliasResolve";
 import { handleComboChat, shouldSkipConnDisable } from "@omniroute/open-sse/services/combo.ts";
+import {
+  getTrustedLocalRateLimitResponse,
+  RATE_LIMIT_BUDGET_EXHAUSTED_CODE,
+} from "@omniroute/open-sse/services/rateLimitManager/errors.ts";
+import { markConnectionBudgetSpent } from "../services/connectionBudgetCooldown.ts";
 import "./chat/syncedModelsReader";
 import type { ComboLike, SingleModelTarget } from "@omniroute/open-sse/services/combo/types.ts";
 import { mergeAbortSignals } from "@omniroute/open-sse/executors/base.ts";
@@ -3120,8 +3125,17 @@ async function handleSingleModelChat(
             })
           : null;
 
+      // The connection's own RPD/TPM/TPD override is spent (OmniRoute's local 429,
+      // never sent upstream; skipConnectionDisable is true for it): park it until
+      // the window frees up so selection skips it, and move this request to a
+      // sibling account. No backoff level, no breaker hit.
+      const spentBudget = getSpentConnectionBudget(result.response);
+      if (spentBudget) {
+        await markConnectionBudgetSpent(credentials.connectionId, spentBudget.retryAfterMs);
+      }
+
       const { shouldFallback, cooldownMs } = skipConnectionDisable
-        ? { shouldFallback: false, cooldownMs: 0 }
+        ? { shouldFallback: spentBudget !== null, cooldownMs: 0 }
         : await runWithCodexResponseFence(result.response, () =>
             markAccountUnavailable(
               credentials.connectionId,
@@ -3210,4 +3224,10 @@ async function handleSingleModelChat(
       return withRoutingTelemetry(result.response, credentials?.connectionId);
     }
   }
+}
+
+/** The trusted local failure when a connection's own RPD/TPM/TPD override is spent. */
+function getSpentConnectionBudget(response: Response | null | undefined) {
+  const failure = response ? getTrustedLocalRateLimitResponse(response) : null;
+  return failure?.code === RATE_LIMIT_BUDGET_EXHAUSTED_CODE ? failure : null;
 }

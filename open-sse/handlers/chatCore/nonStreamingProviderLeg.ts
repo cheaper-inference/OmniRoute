@@ -36,6 +36,10 @@ import { sanitizeUsagePayloadForRequest } from "../../utils/usageTracking.ts";
 import { readBuyerCostMicro } from "../../utils/buyerCostMicro.ts";
 import { createErrorResult, formatProviderError, readErrorBodyText } from "../../utils/error.ts";
 import { readCappedUpstreamRetryAfterMs } from "../../services/upstreamRetryAfter.ts";
+import {
+  getClientSafeLocalRateLimitError,
+  markTrustedLocalRateLimitResponse,
+} from "../../services/rateLimitManager/errors.ts";
 import { isLocalStreamLifecycleError } from "@/shared/utils/circuitBreaker";
 import {
   ANTIGRAVITY_PRE_RESPONSE_TIMEOUT_CODE,
@@ -600,6 +604,41 @@ export async function runNonStreamingProviderLeg(
     }
   } catch (error) {
     rethrowIfOwnedByCaller(error);
+    // OmniRoute's own limiter (queue full, spent connection budget, …) keeps its
+    // trusted status, code and Retry-After, exactly like the streaming path.
+    const localRateLimitFailure = getClientSafeLocalRateLimitError(error);
+    if (localRateLimitFailure) {
+      const localError = legError(
+        localRateLimitFailure.status,
+        formatProviderError(
+          localRateLimitFailure,
+          provider,
+          currentModel,
+          localRateLimitFailure.status
+        ),
+        error,
+        localRateLimitFailure.retryAfterMs ?? null,
+        localRateLimitFailure.code
+      );
+      markTrustedLocalRateLimitResponse(localError.response, error);
+      return {
+        kind: "error",
+        upstreamHttpSelection: rejection.selection,
+        result: localError,
+        receipt: buildReceipt(input, {
+          httpStatus: localRateLimitFailure.status,
+          errorType: null,
+          usage: null,
+          termination: "provider_error",
+          latencyMs: Date.now() - startMs,
+          startedAt,
+          endedAt: new Date().toISOString(),
+          connectionId,
+          model: currentModel,
+        }),
+        usage: null,
+      };
+    }
     // `abort(reason)` can reject with a raw string that has no `name`/`status`, so
     // `error.name === "AbortError"` is too narrow — that shape fell through to the 502
     // provider-failure default (#7907). chatCore classified this through
