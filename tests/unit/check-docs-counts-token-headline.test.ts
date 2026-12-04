@@ -547,6 +547,106 @@ test("the headline plan skips claims without a finite catalog value", () => {
   );
 });
 
+const FIRST_MONTH_ANCHOR = "counting each shared quota once. ";
+const firstMonthSentence = (label: string) =>
+  `Up to ${label} in your first month with one-time signup credits. `;
+const budgetCard = (sentence = "") =>
+  '<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="' +
+  `~11.4B free tokens a month adding up every catalog row, ended offers included; ~90M a month ${FIRST_MONTH_ANCHOR}${sentence}19 pools with a published quota."/>`;
+
+for (const [headlineFirst, printed, scenario] of [
+  [89_780_000, "~90M", "the totals are equal"],
+  [89_780_000, "~156M", "the totals are equal and the printed figure is stale"],
+  [80_000_000, "~80M", "the first-month total is lower"],
+] as const) {
+  test(`the README plan removes the first-month sentence when ${scenario}`, () => {
+    const { plan, validate } = headlineCheck("README.md", { ...UPDATED_TOTALS, headlineFirst });
+    const sentence = firstMonthSentence(printed);
+    const before = budgetCard(sentence);
+    const verdict = validate(before);
+    assert.equal(verdict.ok, false);
+    assert.match(verdict.detail, /redundant first-month sentence/);
+    const { edits, manual } = plan(before);
+    assert.deepEqual(manual, []);
+    const start = before.indexOf(sentence);
+    assert.deepEqual(edits, [{ start, end: start + sentence.length, to: "" }]);
+    const after = claimsLib.applyEdits(before, edits);
+    assert.equal(after, budgetCard());
+    assert.equal(validate(after).ok, true);
+    assert.deepEqual(plan(after), { edits: [], manual: [] });
+  });
+}
+
+test("the README plan updates the first-month figure when credits add to the real total", () => {
+  const { plan, validate } = headlineCheck("README.md", {
+    ...UPDATED_TOTALS,
+    headlineFirst: 153_280_000,
+  });
+  const before = budgetCard(firstMonthSentence("~156M"));
+  const { edits, manual } = plan(before);
+  assert.deepEqual(manual, []);
+  assert.deepEqual(
+    edits.map(({ start, end, to }) => [before.slice(start, end), to]),
+    [["~156M", "~153M"]]
+  );
+  const after = claimsLib.applyEdits(before, edits);
+  assert.equal(after, budgetCard(firstMonthSentence("~153M")));
+  assert.equal(validate(after).ok, true);
+  assert.deepEqual(plan(after), { edits: [], manual: [] });
+});
+
+test("the README plan inserts the first-month sentence when credits add to the real total", () => {
+  const { plan, validate } = headlineCheck("README.md", {
+    ...UPDATED_TOTALS,
+    headlineFirst: 1_153_280_000,
+  });
+  const before = budgetCard();
+  assert.equal(validate(before).ok, true);
+  const { edits, manual } = plan(before);
+  assert.deepEqual(manual, []);
+  const start = before.indexOf(FIRST_MONTH_ANCHOR) + FIRST_MONTH_ANCHOR.length;
+  const sentence = firstMonthSentence("~1.2B");
+  assert.deepEqual(edits, [{ start, end: start, to: sentence }]);
+  const after = claimsLib.applyEdits(before, edits);
+  assert.equal(after, budgetCard(sentence));
+  assert.equal(validate(after).ok, true);
+  assert.deepEqual(plan(after), { edits: [], manual: [] });
+});
+
+test("the README keeps the card sentence unjudged when either headline fact is unavailable", () => {
+  for (const code of [
+    {},
+    { headlineSteady: 89_780_000, headlineFirst: NaN },
+    { headlineSteady: Infinity, headlineFirst: 89_780_000 },
+  ]) {
+    const { plan, validate } = headlineCheck("README.md", code);
+    for (const content of [budgetCard(firstMonthSentence("~156M")), budgetCard()]) {
+      assert.equal(validate(content).ok, true);
+      assert.deepEqual(plan(content), { edits: [], manual: [] });
+    }
+  }
+});
+
+test("the first-month sentence rule applies only to the budget card alt in the README", () => {
+  const { plan, validate } = headlineCheck("README.md", {
+    ...UPDATED_TOTALS,
+    headlineFirst: 89_780_000,
+  });
+  const sentence = firstMonthSentence("~90M");
+  const otherImage = budgetCard(sentence).replace("free-tier-budget.svg", "provider-numbers.svg");
+  const otherElement = `${budgetCard()}\n<p>${sentence}</p>`;
+  for (const content of [otherImage, otherElement]) {
+    assert.equal(validate(content).ok, true);
+    assert.deepEqual(plan(content), { edits: [], manual: [] });
+  }
+  for (const file of ["docs/reference/FREE_TIERS.md", "docs/getting-started/FREE-TIERS-GUIDE.md"]) {
+    const other = headlineCheck(file, { ...UPDATED_TOTALS, headlineFirst: 89_780_000 });
+    const content = budgetCard(sentence);
+    assert.equal(other.validate(content).ok, true);
+    assert.deepEqual(other.plan(content), { edits: [], manual: [] });
+  }
+});
+
 test("the method page refreshes the other token kinds and retired share at their anchors", () => {
   const { plan, validate } = headlineCheck("docs/reference/FREE_TIERS.md", {
     headlineFirst: 153_280_000,
