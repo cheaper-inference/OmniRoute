@@ -102,3 +102,38 @@ test("a 401 with extra keys keeps the existing key-level rotation path", () => {
     true
   );
 });
+
+test("explicit request-scoped codes keep their meaning behind a 401 wrapper (#20814 review)", () => {
+  for (const code of [
+    "context_length_exceeded",
+    "context_window_exceeded",
+    "rate_limit_queue_full",
+    "semaphore_timeout",
+  ]) {
+    assert.equal(
+      isRequestScopedUpstreamFailure({ status: 401, code, type: "invalid_request_error" }),
+      true,
+      code
+    );
+  }
+  assert.equal(
+    isRequestScopedUpstreamFailure({ status: 401, type: "context_length_exceeded" }),
+    true,
+    "the explicit type also wins over the 401 fallback"
+  );
+  assert.equal(
+    shouldSkipConnDisable(
+      {
+        status: 401,
+        errorCode: "context_length_exceeded",
+        errorType: "invalid_request_error",
+        error: "prompt is too long",
+      },
+      false,
+      false,
+      "codex"
+    ),
+    true,
+    "a request-size failure must not disable the connection"
+  );
+});

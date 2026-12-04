@@ -448,6 +448,22 @@ export function isRequestScopedUpstreamFailure(error?: {
   const code = typeof error?.code === "string" ? error.code.toLowerCase() : "";
   const type = typeof error?.type === "string" ? error.type.toLowerCase() : "";
 
+  // Explicit request-scoped codes/types keep their meaning even when a provider
+  // wraps them in an HTTP 401. The 401 fallback below is for credential failures
+  // only; a 401 carrying a context-length/queue-capacity code is still a
+  // request-shape problem, not a dead account (#20814 review).
+  const explicitRequestScoped =
+    REQUEST_SCOPED_UPSTREAM_ERROR_CODES[code] === true ||
+    isContentPolicyRefusal(error) ||
+    type === "context_length_exceeded" ||
+    type === "local_queue_capacity" ||
+    type === "account_semaphore_capacity" ||
+    // #14313: OpenCode free-tier refusal (FreeTierError) — same verdict on every
+    // account for the same request; never a connection/model health signal.
+    type === "freetiererror" ||
+    code === "freetiererror";
+  if (explicitRequestScoped) return true;
+
   // A 401 is a credential failure even when OpenAI/Codex wraps it in the generic
   // `invalid_request_error` type. Treating it as request-scoped stops account
   // rotation and leaves the revoked connection in the pool (#20814).
@@ -460,18 +476,7 @@ export function isRequestScopedUpstreamFailure(error?: {
   // stops rotation after the first such account and leaks its 401 to the client.
   if (CREDENTIAL_AUTH_ERROR_CODES.has(code)) return false;
 
-  return (
-    REQUEST_SCOPED_UPSTREAM_ERROR_CODES[code] === true ||
-    isContentPolicyRefusal(error) ||
-    type === "invalid_request_error" ||
-    type === "context_length_exceeded" ||
-    type === "local_queue_capacity" ||
-    type === "account_semaphore_capacity" ||
-    // #14313: OpenCode free-tier refusal (FreeTierError) — same verdict on every
-    // account for the same request; never a connection/model health signal.
-    type === "freetiererror" ||
-    code === "freetiererror"
-  );
+  return type === "invalid_request_error";
 }
 
 /**
