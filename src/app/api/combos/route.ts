@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCombos, getCombosCount, createCombo, getComboByName } from "@/lib/db/combos";
-import { isCloudEnabled } from "@/lib/db/settings";
+import { getSettings, isCloudEnabled } from "@/lib/db/settings";
 import { getConsistentMachineId } from "@/shared/utils/machineId";
 import { syncToCloud } from "@/lib/cloudSync";
 import { validateCompositeTiersConfig } from "@/lib/combos/compositeTiers";
@@ -10,7 +10,11 @@ import { createComboSchema, paginationSchema } from "@/shared/validation/schemas
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { comboErrorResponse } from "@/lib/api/comboErrorResponse";
-import { computeComboContextLength, createComboContextResolution } from "@/lib/combos/comboContext";
+import {
+  computeComboContextLength,
+  createComboContextResolution,
+  type ComboContextExclusions,
+} from "@/lib/combos/comboContext";
 import { ComboInvariantError } from "@/lib/combos/invariants";
 import { buildComboNameCollisionWarning } from "@/lib/combos/modelNameCollision";
 import { stripDeadComboConfigKeys } from "@/lib/combos/deadConfigKeys";
@@ -19,6 +23,11 @@ import {
   normalizeComboCapabilityRoutes,
 } from "@/lib/combos/capabilityRoutes";
 import { withHiddenComboMembers } from "@/lib/combos/hiddenComboMembers";
+import { getProviderConnections } from "@/lib/db/providers";
+import { getHiddenChatModels } from "@/lib/hiddenChatModels";
+import { withEnvApiKeyCatalogConnections } from "@/lib/providers/envApiKey";
+import { isComboModelVisible } from "@omniroute/open-sse/services/combo/comboVisibility.ts";
+import { normalizeBlockedProviderSet } from "@/shared/utils/noAuthProviders";
 
 // GET /api/combos - Get all combos
 export async function GET(request: Request) {
@@ -40,10 +49,45 @@ export async function GET(request: Request) {
     const total = getCombosCount();
     const rawCombos = await getCombos(range.limit, range.offset);
     const annotated = await withHiddenComboMembers(rawCombos);
+    // Hidden members and seats with no route must not bound the computed
+    // window, exactly as in /v1/models. Same visibility snapshot as
+    // hiddenComboMembers.ts (getHiddenChatModels + isComboModelVisible, with
+    // the providerId-or-provider fallback combo dispatch uses). Routable
+    // connections mirror the catalog: active DB rows plus the env API-key
+    // stubs of withEnvApiKeyCatalogConnections, so a provider configured only
+    // through OPENAI_API_KEY and friends is not reported as "no route".
+    const [hidden, activeConnections, settings] = await Promise.all([
+      getHiddenChatModels(),
+      getProviderConnections({ isActive: true }),
+      getSettings(),
+    ]);
+    const routableConnections = withEnvApiKeyCatalogConnections(
+      activeConnections.flatMap((connection) =>
+        typeof connection.id === "string"
+          ? [
+              {
+                id: connection.id,
+                provider: typeof connection.provider === "string" ? connection.provider : undefined,
+              },
+            ]
+          : []
+      )
+    );
+    const exclusions: ComboContextExclusions = {
+      isHidden: (target) =>
+        !isComboModelVisible(target.modelStr ?? "", target.providerId || target.provider, hidden),
+      connections: routableConnections,
+      blockedProviders: normalizeBlockedProviderSet(settings.blockedProviders),
+    };
     const resolution = createComboContextResolution();
     const combos = annotated.map((combo, index) => ({
       ...combo,
-      computed_context_length: computeComboContextLength(rawCombos[index], rawCombos, resolution),
+      computed_context_length: computeComboContextLength(
+        rawCombos[index],
+        rawCombos,
+        resolution,
+        exclusions
+      ),
     }));
     return NextResponse.json({ combos, total });
   } catch (error) {
