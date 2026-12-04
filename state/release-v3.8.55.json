@@ -2,78 +2,15 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": {
-    "batchId": "b219",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b219-91822567e3d4",
-    "candidateSha": "91822567e3d4ac990d9fe926d2ac405c6b378b1a",
-    "baseSha": "2330f596071abee0ed8316390037e924f7aac233",
-    "treeSha": "02d92aa59202a4bbcf1b1be34742b34c41149142",
-    "prs": [
-      {
-        "n": 22054,
-        "head": "bc192010caf866be1c2f84750d2976150bab9e18",
-        "title": "test: build the remaining credential-shaped fixtures at runtime so tip merges pass the staged secret scan",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-04T04:23:47Z"
-      },
-      {
-        "n": 22056,
-        "head": "8b50be65416a96ce37ba5963cc313a2dedd48a6a",
-        "title": "test(qoder): wait for call-log saves before removing the test data dir",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-04T04:23:52Z"
-      },
-      {
-        "n": 22058,
-        "head": "1cbcf7c0c885c6707181a3478944c0c86c5200d4",
-        "title": "test(ui): wait for each round trip of the 401 lending refusal",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-04T04:23:57Z"
-      },
-      {
-        "n": 22059,
-        "head": "0c527afb13b32039b242d3186226d055fc01f566",
-        "title": "test: give the catalog cold build room in the test preload",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-04T04:24:03Z"
-      },
-      {
-        "n": 19664,
-        "head": "0cde62326572fbdce96b2267ec9b618b2074c63d",
-        "title": "fix(dashboard): use fresh quota observations and mark reset-window fill unknown",
-        "author": "xiaoyaner0201",
-        "labeledAt": "2026-12-04T04:24:14Z"
-      },
-      {
-        "n": 19691,
-        "head": "3b635d904bb8ba8616184d6a67e95a844e523073",
-        "title": "fix(usage): separate provider-window API value from key budget accounting",
-        "author": "xiaoyaner0201",
-        "labeledAt": "2026-12-04T04:24:21Z"
-      },
-      {
-        "n": 22035,
-        "head": "f19c1ccb655b26a64bbeb7bcd9c32033f0bd5770",
-        "title": "feat(radar): star unlock routes, and syncs that send the pass (K-O3)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-04T04:24:28Z"
-      },
-      {
-        "n": 22076,
-        "head": "7caf631344df6d9ebf10c48fe43a0f7540bfc7ae",
-        "title": "fix(deps): bump dompurify to 3.5.0 and mongoose to 9.13.2",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-04T04:51:12Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-04T04:55:42.145Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "91822567e3d4ac990d9fe926d2ac405c6b378b1a",
+      "ref": "omni-queue/release-v3.8.55/b219-91822567e3d4",
+      "status": "green",
+      "startedAt": "2026-12-04T04:55:42.145Z",
+      "signatures": []
+    },
     {
       "baseSha": "2330f596071abee0ed8316390037e924f7aac233",
       "ref": "omni-queue/release-v3.8.55/b218-2330f596071a",
@@ -136,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-03T13:51:31.915Z",
       "signatures": []
-    },
-    {
-      "baseSha": "5b92ea51844f6958d7538b70e62c982f16e5c95d",
-      "ref": "omni-queue/release-v3.8.55/b209-5b92ea51844f",
-      "status": "green",
-      "startedAt": "2026-12-03T13:10:18.799Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -169,64 +99,13 @@
   "counters": {
     "batchSeq": 219,
     "ciRuns": 226,
-    "landedPrs": 375,
-    "landedBatches": 133,
+    "landedPrs": 383,
+    "landedBatches": 134,
     "redBatches": 45,
     "bisections": 14,
     "culprits": 10
   },
   "history": [
-    {
-      "at": "2026-12-02T12:52:31.118Z",
-      "type": "batch-started",
-      "batchId": "b169",
-      "prs": [
-        21825,
-        21463
-      ],
-      "sha": "3f647fcbfb1fe2ad836aeb427124ab0f89f6989f",
-      "detail": "2 PR(s) on fbeedfab0f37; window 10",
-      "labeledAt": {
-        "21463": "2026-12-02T12:38:03Z",
-        "21825": "2026-12-02T12:30:17Z"
-      },
-      "kind": "root",
-      "window": 10,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46885375479"
-    },
-    {
-      "at": "2026-12-02T13:10:51.706Z",
-      "type": "checks-red",
-      "batchId": "b169",
-      "prs": [
-        21825,
-        21463
-      ],
-      "sha": "3f647fcbfb1fe2ad836aeb427124ab0f89f6989f",
-      "detail": "Gate / CI, Unit Tests (7/16); re-run skipped: deterministic failure in Unit Tests",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Unit Tests",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "skipped-deterministic",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46888645407",
-      "suspects": [
-        {
-          "job": "Unit Tests (7/16)",
-          "rule": "R2",
-          "prs": [
-            21463
-          ],
-          "evidence": "changes the test: tests/unit/news-feed-contract.test.ts"
-        }
-      ]
-    },
     {
       "at": "2026-12-02T13:10:58.964Z",
       "type": "bisect-split",
@@ -3354,12 +3233,43 @@
       ],
       "sha": "91822567e3d4ac990d9fe926d2ac405c6b378b1a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47273830287"
+    },
+    {
+      "at": "2026-12-04T05:26:53.520Z",
+      "type": "land-blessed",
+      "batchId": "b219",
+      "prs": [
+        22054,
+        22056,
+        22058,
+        22059,
+        19664,
+        19691,
+        22035,
+        22076
+      ],
+      "sha": "91822567e3d4ac990d9fe926d2ac405c6b378b1a",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47273830287"
+    },
+    {
+      "at": "2026-12-04T05:26:56.318Z",
+      "type": "landed",
+      "batchId": "b219",
+      "prs": [
+        22054,
+        22056,
+        22058,
+        22059,
+        19664,
+        19691,
+        22035,
+        22076
+      ],
+      "sha": "91822567e3d4ac990d9fe926d2ac405c6b378b1a",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47273830287"
     }
   ],
-  "updatedAt": "2026-12-04T05:26:49.979Z",
-  "batchWindow": 9,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-04T05:26:49.979Z"
-  }
+  "updatedAt": "2026-12-04T05:27:34.244Z",
+  "batchWindow": 9
 }
