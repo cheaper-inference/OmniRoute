@@ -1,1 +1,0 @@
-- **fix(dashboard):** the Combo Builder's cost-optimized pricing check now finds prices stored under a built-in provider's short alias (`kg` for `kilo-gateway`) and vice versa, like the server's pricing lookup, so the combo can be saved ([#22049](https://github.com/cheaper-inference/OmniRoute/issues/22049))
