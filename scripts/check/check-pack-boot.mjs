@@ -13,12 +13,13 @@
  * package-artifact job or `check:release-green --with-build`). Exit codes:
  * 0 = boots and reports the right version · 1 = boot failed · 2 = missing build.
  */
-import { execFileSync, spawn } from "node:child_process";
-import { createHmac } from "node:crypto";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { createHash, createHmac } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { resolveNpmCliEntry } from "../ci/npm-cli-entry.mjs";
 
 const POLL_INTERVAL_MS = 2_000;
 const BOOT_DEADLINE_MS = 240_000;
@@ -49,6 +50,183 @@ export const REQUIRED_MACHINE_TOKEN_RUNTIME_FILES = Object.freeze([
 // dist/docs/i18n tree in the installed package means the mirrors came back into the tarball.
 export const REQUIRED_DOCS_RUNTIME_FILES = Object.freeze(["node_modules/jsdom/package.json"]);
 export const FORBIDDEN_DOCS_RUNTIME_PATHS = Object.freeze(["dist/docs/i18n"]);
+
+const INSTALL_PROFILES = new Map([
+  ["default", []],
+  ["legacy-active", ["--ignore-scripts=false", "--foreground-scripts"]],
+  ["ignore-scripts", ["--ignore-scripts"]],
+  ["keytar-compatibility", ["--allow-scripts=keytar@7.9.0"]],
+]);
+
+export function planGlobalInstall({ workDir, prefix, spec, profile, env = process.env }) {
+  const flags = INSTALL_PROFILES.get(profile);
+  if (!flags) throw new Error(`unknown global install profile: ${profile}`);
+  // Use an empty cwd and explicit config paths, since npm run exports config
+  // inherited from the caller's checkout, user and global .npmrc files.
+  const isolated = Object.fromEntries(
+    Object.entries(env).filter(([name]) => !/^npm_config_/i.test(name))
+  );
+  return {
+    args: [
+      "install",
+      "-g",
+      "--prefix",
+      prefix,
+      "--include=optional",
+      "--no-audit",
+      "--no-fund",
+      ...flags,
+      spec,
+    ],
+    cwd: workDir,
+    env: {
+      ...isolated,
+      NPM_CONFIG_USERCONFIG: path.join(workDir, "smoke-user.npmrc"),
+      NPM_CONFIG_GLOBALCONFIG: path.join(workDir, "smoke-global.npmrc"),
+      DATA_DIR: path.join(workDir, "install-data"),
+      // With npm 11.15 the lifecycle is active. Its upstream switch suppresses
+      // the CUDA download and keeps the optional graph available for the CPU test.
+      ONNXRUNTIME_NODE_INSTALL: "skip",
+    },
+  };
+}
+
+export function readSmokeOption(argv, flag) {
+  const index = argv.indexOf(flag);
+  if (index === -1) return undefined;
+  const value = argv[index + 1];
+  if (!value || value.startsWith("--")) throw new Error(`${flag} requires a value`);
+  return value;
+}
+
+export function runSmokeNpm(args, { npmCli, ...options }) {
+  const entry = npmCli ?? (process.platform === "win32" ? resolveNpmCliEntry("npm-cli.js") : null);
+  if (!entry && process.platform === "win32") throw new Error("npm-cli.js could not be resolved");
+  return spawnSync(entry ? process.execPath : "npm", entry ? [entry, ...args] : args, options);
+}
+
+export function packageRootFor(prefix) {
+  const modules = process.platform === "win32" ? ["node_modules"] : ["lib", "node_modules"];
+  return path.join(prefix, ...modules, "omniroute");
+}
+
+export function installedCliArgs(prefix, args, name = "omniroute") {
+  const binDir = process.platform === "win32" ? prefix : path.join(prefix, "bin");
+  if (process.platform !== "win32") return [path.join(binDir, name), args];
+  const shim = path.join(binDir, `${name}.cmd`);
+  if (!fs.existsSync(shim)) throw new Error(`npm did not create ${shim}`);
+  // Avoid cmd.exe parsing paths with spaces or shell metacharacters.
+  const module = name === "omniroute" ? "omniroute.mjs" : "reset-password.mjs";
+  return [process.execPath, [path.join(packageRootFor(prefix), "bin", module), ...args]];
+}
+
+function sqliteStartupMarker(driver) {
+  return driver === "sql.js" ? SQLJS_STARTUP_MARKER : "[DB] Driver: better-sqlite3 | file:";
+}
+
+export function sqliteBootFailure(startupOutput, driver) {
+  return startupOutput.includes(sqliteStartupMarker(driver))
+    ? null
+    : `server output did not confirm ${driver} startup`;
+}
+
+/**
+ * Watches the whole server output for the driver's startup line. A bounded error tail is not
+ * enough: the line is printed early in the boot and later output pushes it out of the tail.
+ */
+export function createStartupEvidence(driver) {
+  const marker = sqliteStartupMarker(driver);
+  let carry = "";
+  let seen = false;
+  return {
+    push(chunk) {
+      if (seen) return;
+      const text = carry + String(chunk);
+      if (text.includes(marker)) {
+        seen = true;
+        carry = "";
+        return;
+      }
+      carry = text.slice(-(marker.length - 1));
+    },
+    failure() {
+      return seen ? null : `server output did not confirm ${driver} startup`;
+    },
+  };
+}
+
+export async function verifyTarballDigest(tarball, expected) {
+  if (!expected) return;
+  const hash = createHash("sha256");
+  for await (const chunk of fs.createReadStream(tarball)) hash.update(chunk);
+  const actual = hash.digest("hex");
+  if (actual !== expected) throw new Error(`tarball SHA-256 mismatch: ${actual} != ${expected}`);
+  log(`tarball SHA-256 verified: ${actual}`);
+}
+
+// ONNX 1.30.0 publishes CPU binaries for these targets. Darwin x64 has no
+// binding, and the Linux binaries target glibc (the release runners use glibc).
+const ONNX_CPU_TARGETS = new Set([
+  "linux-x64",
+  "linux-arm64",
+  "darwin-arm64",
+  "win32-x64",
+  "win32-arm64",
+]);
+
+export function verifyOptionalCpuRuntime(packageRoot, profile) {
+  const appDir = path.join(packageRoot, "dist");
+  const target = `${process.platform}-${process.arch}`;
+  const glibc =
+    process.platform !== "linux" || process.report.getReport().header.glibcVersionRuntime;
+  const cpuSupported = ONNX_CPU_TARGETS.has(target) && Boolean(glibc);
+  const checks = [
+    `import assert from "node:assert/strict";
+    import { createServer } from "node:http";
+    import { fetch as wreqFetch } from "wreq-js";
+    const server = createServer((_req, res) => res.end("wreq-ok"));
+    await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+    try {
+      const response = await wreqFetch("http://127.0.0.1:" + server.address().port, {
+        signal: AbortSignal.timeout(10_000),
+      });
+      assert.equal(await response.text(), "wreq-ok");
+      console.log("wreq loopback request passed");
+    } finally { await new Promise(resolve => server.close(resolve)); }`,
+  ];
+  if (cpuSupported) {
+    checks.push(`const { InferenceSession, Tensor } = await import("onnxruntime-node");
+      assert.ok((await import("@huggingface/transformers")).env);
+      const { LLMLingua2 } = await import("@atjsh/llmlingua-2");
+      assert.equal(typeof LLMLingua2.WithBERTMultilingual, "function");
+      assert.equal(typeof (await import("js-tiktoken/lite")).Tiktoken, "function");
+      // ONNX IR 8, opset 13, one float32 Identity node (x -> y).
+      const model = Buffer.from("CAg6PgoQCgF4EgF5IghJZGVudGl0eRIIaWRlbnRpdHlaDwoBeBIKCggIARIECgIIAWIPCgF5EgoKCAgBEgQKAggBQgIQDQ==", "base64");
+      const session = await InferenceSession.create(model, {
+        executionProviders: ["cpu"], intraOpNumThreads: 1, interOpNumThreads: 1,
+      });
+      try {
+        const result = await session.run({ x: new Tensor("float32", Float32Array.of(42), [1]) });
+        assert.deepEqual(Array.from(result.y.data), [42]);
+        console.log("ONNX CPU inference and Transformers/LLMLingua imports passed");
+      } finally { await session.release(); }`);
+  } else {
+    log(
+      `ONNX CPU skipped on ${target}${glibc ? "" : "-musl"} (onnxruntime-node has no published CPU binary)`
+    );
+  }
+  if (profile === "keytar-compatibility") {
+    checks.push(`const keytar = await import("keytar");
+      assert.equal(typeof keytar.default.getPassword, "function");
+      console.log("keytar compatibility binding loaded");`);
+  }
+  const output = execFileSync(process.execPath, ["--input-type=module", "-e", checks.join("\n")], {
+    cwd: appDir,
+    encoding: "utf8",
+    timeout: 60_000,
+  });
+  log(output.trim());
+}
 
 /** Parse `npm pack --json` output into the generated tarball filename. */
 export function pickTarball(packJsonOutput) {
@@ -94,7 +272,11 @@ export function resolvePrebuiltTarballOption(argv = process.argv.slice(2), env =
 export function readTarballManifest(tarballPath, run = execFileSync) {
   let raw;
   try {
-    raw = run("tar", ["-xzOf", tarballPath, "package/package.json"], {
+    const tar =
+      process.platform === "win32"
+        ? path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe")
+        : "tar";
+    raw = run(tar, ["-xzOf", tarballPath, "package/package.json"], {
       encoding: "utf8",
       maxBuffer: 16 * 1024 * 1024,
       stdio: ["ignore", "pipe", "pipe"],
@@ -155,7 +337,7 @@ export function obtainTarball({
   expectedName,
   expectedVersion,
   pack = (cwd, dest) =>
-    execFileSync("npm", ["pack", "--json", "--pack-destination", dest], {
+    execFileSync("npm", ["pack", "--ignore-scripts", "--json", "--pack-destination", dest], {
       cwd,
       encoding: "utf8",
       maxBuffer: 128 * 1024 * 1024,
@@ -251,11 +433,16 @@ export function evaluateSqlJsRoundTrip({
   beforeValue,
   patchedValue,
   readBackValue,
+  driver = "sql.js",
 }) {
   const failures = [];
-  if (!startupOutput.includes(SQLJS_STARTUP_MARKER)) {
-    failures.push("server output did not confirm the forced sql.js startup path");
-  }
+  const driverFailure = sqliteBootFailure(startupOutput, driver);
+  if (driverFailure)
+    failures.push(
+      driver === "sql.js"
+        ? "server output did not confirm the forced sql.js startup path"
+        : driverFailure
+    );
   if (patchedValue !== !beforeValue) {
     failures.push(
       `PATCH debugMode returned ${String(patchedValue)} (expected ${String(!beforeValue)})`
@@ -290,7 +477,7 @@ async function readJsonResponse(url, options) {
   return { response, body };
 }
 
-async function verifySettingsRoundTrip(baseUrl, startupOutput, cliToken) {
+async function verifySettingsRoundTrip(baseUrl, startupOutput, cliToken, driver) {
   const authHeaders = { "x-omniroute-cli-token": cliToken };
   const initial = await readJsonResponse(`${baseUrl}/api/settings`, { headers: authHeaders });
   if (initial.response.status !== 200 || !initial.body || typeof initial.body !== "object") {
@@ -328,6 +515,7 @@ async function verifySettingsRoundTrip(baseUrl, startupOutput, cliToken) {
       beforeValue,
       patchedValue: patched.body.debugMode,
       readBackValue: readBack.body.debugMode,
+      driver,
     }),
     // The exact value boot #2 must read back from disk to prove persistence.
     expectedValue,
@@ -388,14 +576,21 @@ export async function stopChild(child, graceMs = 30_000) {
     if (hasExited(child)) return;
 
     try {
-      process.kill(-child.pid, "SIGTERM");
+      if (process.platform === "win32") {
+        // Native SQLite commits the setting to disk before this smoke ends the
+        // process tree. The forced WASM profile uses POSIX graceful shutdown.
+        spawnSync("taskkill.exe", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+      } else {
+        process.kill(-child.pid, "SIGTERM");
+      }
     } catch {
       /* group already gone */
     }
     if (await waitForExit(graceMs)) return;
 
     try {
-      process.kill(-child.pid, "SIGKILL");
+      if (process.platform === "win32") child.kill("SIGKILL");
+      else process.kill(-child.pid, "SIGKILL");
     } catch {
       /* group already gone */
     }
@@ -416,24 +611,35 @@ export async function stopChild(child, graceMs = 30_000) {
  * so it leads its own process group — stopChild() relies on that to SIGTERM the whole tree.
  * The caller owns shutdown so the graceful DB flush lands before teardown.
  */
-function spawnServer(binPath, port, dataDir) {
-  const child = spawn(binPath, ["serve", "--port", String(port), "--log", "--no-open"], {
+function spawnServer(prefix, port, dataDir, driver) {
+  const [command, args] = installedCliArgs(prefix, [
+    "serve",
+    "--port",
+    String(port),
+    "--log",
+    "--no-open",
+  ]);
+  const child = spawn(command, args, {
     env: {
       ...process.env,
       PORT: String(port),
+      OMNIROUTE_SERVER_HOST: "127.0.0.1",
       DATA_DIR: dataDir,
-      JWT_SECRET: "pack-boot-smoke-secret-with-sufficient-length-000",
-      API_KEY_SECRET: "pack-boot-smoke-api-key-secret-long",
+      JWT_SECRET: "",
+      API_KEY_SECRET: "",
+      OMNIROUTE_CLI_SKIP_DEFAULT_DATA_ENV: "1",
+      OMNIROUTE_CLI_SKIP_REPO_ENV: "1",
       DISABLE_SQLITE_AUTO_BACKUP: "true",
       OMNIROUTE_SKIP_SYSTEM_TRUST: "1",
       OMNIROUTE_PACK_BOOT_SMOKE: "1",
-      OMNIROUTE_PACK_BOOT_FORCE_SQLJS: "1",
+      OMNIROUTE_PACK_BOOT_FORCE_SQLJS: driver === "sql.js" ? "1" : "0",
       INITIAL_PASSWORD: "pack-boot-machine-token-auth-required",
     },
     stdio: ["ignore", "pipe", "pipe"],
     detached: true,
   });
   const tail = [];
+  child.on("error", (error) => tail.push(error.message));
   let retainedChars = 0;
   const keepTail = (chunk) => {
     const text = String(chunk);
@@ -545,19 +751,30 @@ async function readSettingsDebugMode(baseUrl, cliToken) {
   return body.debugMode;
 }
 
+/**
+ * The probe lives in the CLI runtime module, which resolves DATA_DIR when it loads. Load it
+ * after this check gets its own data directory, as the other app-loading checks do
+ * (tests/unit/repo-checks-isolate-datadir.test.ts).
+ */
+async function loadConsumerSqliteProbe() {
+  if (process.env.OMNIROUTE_ALLOW_DEFAULT_DATA_DIR !== "1") {
+    await import("../../tests/_setup/isolateDataDir.ts");
+  }
+  return (await import("../../bin/cli/runtime/nativeDeps.mjs")).probeBetterSqlite;
+}
+
 async function main() {
   const ROOT = process.cwd();
-  if (!fs.existsSync(path.join(ROOT, "dist", "server.js"))) {
-    console.error(
-      "[pack-boot] dist/server.js missing — run `npm run build:cli` first (this is a --with-build gate)"
-    );
-    process.exit(2);
-  }
+  const argv = process.argv.slice(2);
   const rootManifest = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
-  const expectedVersion = rootManifest.version;
+  const expectedVersion = readSmokeOption(argv, "--expected-version") ?? rootManifest.version;
   let prebuilt;
   try {
     prebuilt = resolvePrebuiltTarballOption();
+    if (!prebuilt && !fs.existsSync(path.join(ROOT, "dist", "server.js"))) {
+      console.error("[pack-boot] dist/server.js missing — run `npm run build:cli` first");
+      process.exit(2);
+    }
     // Validate before creating any workspace: a bad --tarball fails fast, packs nothing.
     if (prebuilt) {
       prebuilt = verifyPrebuiltTarball(prebuilt, {
@@ -588,13 +805,45 @@ async function main() {
       expectedName: rootManifest.name,
       expectedVersion,
     });
-    log(`installing ${path.basename(tarball)} into a clean prefix (postinstall runs for real)…`);
+    await verifyTarballDigest(tarball, readSmokeOption(argv, "--tarball-sha256"));
+    const profile = readSmokeOption(argv, "--install-profile") ?? "ignore-scripts";
+    const driver = readSmokeOption(argv, "--sqlite-driver") ?? "sql.js";
+    if (!["sql.js", "better-sqlite3"].includes(driver))
+      throw new Error(`unknown SQLite profile: ${driver}`);
+    if (driver === "sql.js" && process.platform === "win32") {
+      throw new Error("The forced sql.js smoke requires POSIX graceful shutdown");
+    }
+    log(`installing ${path.basename(tarball)} into a clean prefix (profile=${profile})`);
     const prefix = path.join(tmp, "prefix");
-    execFileSync("npm", ["install", "-g", "--prefix", prefix, tarball], {
+    const plan = planGlobalInstall({ workDir: tmp, prefix, spec: tarball, profile });
+    const install = runSmokeNpm(plan.args, {
+      npmCli: readSmokeOption(argv, "--npm-cli"),
+      cwd: plan.cwd,
+      env: plan.env,
       encoding: "utf8",
       maxBuffer: 64 * 1024 * 1024,
     });
-    const packageRoot = path.join(prefix, "lib", "node_modules", "omniroute");
+    if (install.stdout) process.stdout.write(install.stdout);
+    if (install.stderr) process.stderr.write(install.stderr);
+    if (install.error) throw install.error;
+    if (install.status !== 0 || /ENOSPC|no space left on device/i.test(install.stderr)) {
+      throw new Error(`npm install failed or exhausted disk space (exit ${install.status})`);
+    }
+    if (
+      profile === "legacy-active" &&
+      !install.stdout.includes(`omniroute@${expectedVersion} postinstall`)
+    ) {
+      throw new Error("legacy-active install did not execute the package postinstall");
+    }
+    const packageRoot = packageRootFor(prefix);
+    if (driver === "better-sqlite3") {
+      const probeBetterSqlite = await loadConsumerSqliteProbe();
+      if (!probeBetterSqlite(path.join(packageRoot, "dist"))) {
+        throw new Error("consumer better-sqlite3 failed SELECT 42 in :memory:");
+      }
+      log("consumer better-sqlite3 passed SELECT 42 in :memory:");
+      verifyOptionalCpuRuntime(packageRoot, profile);
+    }
     const missingSqlJsFiles = findMissingSqlJsRuntimeFiles(packageRoot);
     if (missingSqlJsFiles.length > 0) {
       throw new Error(
@@ -626,14 +875,18 @@ async function main() {
     const port = pickPort();
     const dataDir = path.join(tmp, "data");
     fs.mkdirSync(dataDir, { recursive: true });
-    const binPath = path.join(prefix, "bin", "omniroute");
     const packagedCliToken = derivePackagedCliToken(packageRoot, dataDir);
+    const [helpCommand, helpArgs] = installedCliArgs(prefix, ["--help"]);
+    execFileSync(helpCommand, helpArgs, {
+      env: { ...process.env, DATA_DIR: dataDir },
+      timeout: 30_000,
+    });
 
     // BOOT #1 — boot, prove the forced sql.js tier, PATCH a setting, then shut down cleanly
     // so the sql.js adapter's graceful persist actually lands on disk. The in-flow stopChild
     // THROWS on failure; that lands in catch as primaryError and boot #2 never starts.
     log(`boot #1: installed CLI on :${port} (DATA_DIR isolated)…`);
-    ({ child, tail } = spawnServer(binPath, port, dataDir));
+    ({ child, tail } = spawnServer(prefix, port, dataDir, driver));
     let verdict = await waitForHealthy(port, child, expectedVersion, packagedCliToken);
     if (verdict.ok) {
       log(`healthy: HTTP 200, version ${expectedVersion}`);
@@ -645,16 +898,16 @@ async function main() {
         log("machine-token auth passed with no/invalid/valid contrast controls");
       }
       const roundTrip = verdict.ok
-        ? await verifySettingsRoundTrip(baseUrl, tail.join(""), packagedCliToken)
+        ? await verifySettingsRoundTrip(baseUrl, tail.join(""), packagedCliToken, driver)
         : { ok: false, failures: verdict.failures };
       if (roundTrip.ok) {
-        log("settings write/read succeeded through the forced sql.js driver");
+        log(`settings write/read succeeded through ${driver}`);
         await stopChild(child); // throws here → primaryError; boot #2 is skipped
         child = null;
 
         // BOOT #2 — same DATA_DIR, fresh process: the value must be read back FROM DISK.
         log("boot #2: rebooting on the same DATA_DIR to prove disk persistence…");
-        ({ child, tail } = spawnServer(binPath, port, dataDir));
+        ({ child, tail } = spawnServer(prefix, port, dataDir, driver));
         verdict = await waitForHealthy(port, child, expectedVersion, packagedCliToken);
         if (verdict.ok) {
           log(`healthy: HTTP 200, version ${expectedVersion}`);
@@ -666,13 +919,26 @@ async function main() {
             expectedValue: roundTrip.expectedValue,
             restartValue,
           });
-          if (persistence.ok) {
+          const driverFailure = sqliteBootFailure(tail.join(""), driver);
+          if (driverFailure) persistence.failures.push(driverFailure);
+          if (persistence.ok && !driverFailure) {
             log("value survived a clean shutdown + restart — disk persistence proven");
             await stopChild(child); // throws here → primaryError
             child = null;
+            const [resetCommand, resetArgs] = installedCliArgs(
+              prefix,
+              ["--password-stdin"],
+              "omniroute-reset-password"
+            );
+            execFileSync(resetCommand, resetArgs, {
+              input: "pack-boot-reset-test-only",
+              env: { ...process.env, DATA_DIR: dataDir },
+              timeout: 30_000,
+            });
+            log("both installed CLI entry points ran successfully");
             exitCode = 0;
           } else {
-            verdict = persistence;
+            verdict = { ...persistence, ok: false };
           }
         }
       } else {

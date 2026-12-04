@@ -1,0 +1,238 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  applyExceptionsToNpmAudit,
+  applyExceptionsToOsv,
+  checkDevOnlyPaths,
+  compareVersions,
+  exceptionStatus,
+  loadDependencyExceptions,
+  resolveApplicableExceptions,
+  validateException,
+} from "../../../scripts/lib/dependency-audit-exceptions.mjs";
+
+const LISTED = "GHSA-gvrf-jx37-rjv5";
+const UNLISTED = "GHSA-2222-3333-4444";
+const WITHIN = { now: new Date("2026-12-02T12:00:00Z") };
+const EXPIRED = { now: new Date("2027-01-01T00:00:00Z") };
+
+const exception = (over = {}) => ({
+  id: "tar-below-8-dev-tooling",
+  package: "tar",
+  below: "8.0.0",
+  advisories: [LISTED],
+  devParents: ["node-gyp", "pacote"],
+  retireWhenLatest: ["node-gyp", "pacote"],
+  expiresAt: "2027-01-01T00:00:00Z",
+  issue: "https://github.com/cheaper-inference/OmniRoute/issues/21921",
+  reason: "test",
+  ...over,
+});
+
+const devLock = () => ({
+  "": { name: "root", devDependencies: { "node-gyp": "^12.0.0" } },
+  "node_modules/node-gyp": { version: "12.4.0", dev: true, dependencies: { tar: "^7.5.4" } },
+  "node_modules/node-gyp/node_modules/tar": { version: "7.5.21", dev: true },
+});
+
+const advisory = (id, severity = "high") => ({
+  source: 1,
+  name: "tar",
+  dependency: "tar",
+  title: id,
+  url: `https://github.com/advisories/${id}`,
+  severity,
+  range: "<8.0.0",
+});
+
+const npmAuditReport = ({ ids = [LISTED], severity = "high" } = {}) => ({
+  auditReportVersion: 2,
+  vulnerabilities: {
+    tar: {
+      name: "tar",
+      severity,
+      isDirect: false,
+      via: ids.map((id) => advisory(id, severity)),
+      effects: ["node-gyp"],
+      range: "<8.0.0",
+      nodes: ["node_modules/node-gyp/node_modules/tar"],
+    },
+    "node-gyp": {
+      name: "node-gyp",
+      severity,
+      isDirect: true,
+      via: ["tar"],
+      effects: [],
+      range: "*",
+      nodes: ["node_modules/node-gyp"],
+    },
+  },
+  metadata: {
+    vulnerabilities: {
+      info: 0,
+      low: 0,
+      moderate: 0,
+      high: severity === "high" ? 2 : 0,
+      critical: severity === "critical" ? 2 : 0,
+      total: 2,
+    },
+  },
+});
+
+const applicableFor = (lock = devLock(), options = WITHIN, entry = exception()) =>
+  resolveApplicableExceptions([entry], lock, options);
+
+test("the committed exceptions file is valid and every entry links a tracking issue", () => {
+  const { exceptions, errors } = loadDependencyExceptions();
+  assert.deepEqual(errors, []);
+  assert.ok(exceptions.length > 0);
+  for (const entry of exceptions) assert.deepEqual(validateException(entry), []);
+});
+
+test("an entry without an issue link, an expiry or GHSA ids is rejected", () => {
+  const problems = validateException(
+    exception({ issue: "", expiresAt: "soon", advisories: ["CVE-2026-1"] })
+  );
+  assert.equal(problems.length, 3);
+});
+
+test("versions compare numerically", () => {
+  assert.equal(compareVersions("7.5.21", "8.0.0"), -1);
+  assert.equal(compareVersions("8.0.0", "8.0.0"), 0);
+  assert.equal(compareVersions("10.0.0", "8.0.0"), 1);
+});
+
+test("an exception is active within its validity and expired from expiresAt on", () => {
+  assert.equal(exceptionStatus(exception(), WITHIN).state, "active");
+  assert.equal(exceptionStatus(exception(), EXPIRED).state, "expired");
+});
+
+test("an exception retires once the latest node-gyp and pacote both need tar 8", () => {
+  const latest = (ranges) => ({ ...WITHIN, latestDependencyRange: (pkg) => ranges[pkg] });
+  assert.equal(
+    exceptionStatus(exception(), latest({ "node-gyp": "^8.0.0", pacote: "^8.0.1" })).state,
+    "retired"
+  );
+  assert.equal(
+    exceptionStatus(exception(), latest({ "node-gyp": "^8.0.0", pacote: "^7.4.3" })).state,
+    "active"
+  );
+  // A registry lookup that fails never retires (nor blocks) by itself.
+  assert.equal(exceptionStatus(exception(), latest({})).state, "active");
+});
+
+test("dev-only copies under listed parents pass the path check", () => {
+  assert.deepEqual(checkDevOnlyPaths(devLock(), exception()), {
+    covered: ["node_modules/node-gyp/node_modules/tar"],
+    violations: [],
+  });
+});
+
+test("a tar copy on a production path or under an unlisted parent is a violation", () => {
+  const prod = devLock();
+  prod["node_modules/node-gyp/node_modules/tar"].dev = false;
+  assert.match(checkDevOnlyPaths(prod, exception()).violations[0], /not dev-only/);
+
+  const unlisted = devLock();
+  unlisted["node_modules/some-runtime-lib"] = {
+    version: "1.0.0",
+    dev: true,
+    dependencies: { tar: "^7.0.0" },
+  };
+  unlisted["node_modules/tar"] = { version: "7.5.21", dev: true };
+  assert.match(
+    checkDevOnlyPaths(unlisted, exception()).violations.join(),
+    /required by some-runtime-lib/
+  );
+});
+
+test("within validity the listed advisory and its dependents are excepted", () => {
+  const { applicable } = applicableFor();
+  const { counts, excepted } = applyExceptionsToNpmAudit(npmAuditReport(), applicable);
+  assert.deepEqual(excepted, ["node-gyp", "tar"]);
+  assert.equal(counts.high, 0);
+  assert.equal(counts.total, 0);
+});
+
+test("dependency cycles between dependents are excepted together", () => {
+  const report = npmAuditReport();
+  report.vulnerabilities["app-builder-lib"] = {
+    name: "app-builder-lib",
+    severity: "high",
+    via: ["dmg-builder", "tar"],
+    nodes: [],
+  };
+  report.vulnerabilities["dmg-builder"] = {
+    name: "dmg-builder",
+    severity: "high",
+    via: ["app-builder-lib"],
+    nodes: [],
+  };
+  report.metadata.vulnerabilities.high = 4;
+  report.metadata.vulnerabilities.total = 4;
+  const { counts } = applyExceptionsToNpmAudit(report, applicableFor().applicable);
+  assert.equal(counts.high, 0);
+});
+
+test("an advisory that is not listed keeps failing, and so do its dependents", () => {
+  const { counts, excepted } = applyExceptionsToNpmAudit(
+    npmAuditReport({ ids: [LISTED, UNLISTED] }),
+    applicableFor().applicable
+  );
+  assert.deepEqual(excepted, []);
+  assert.equal(counts.high, 2);
+});
+
+test("a critical advisory is never excepted, even when listed", () => {
+  const { counts } = applyExceptionsToNpmAudit(
+    npmAuditReport({ severity: "critical" }),
+    applicableFor().applicable
+  );
+  assert.equal(counts.critical, 2);
+});
+
+test("an expired exception or a production path is reported and not applied", () => {
+  const expired = applicableFor(devLock(), EXPIRED);
+  assert.deepEqual(expired.applicable, []);
+  assert.equal(expired.notes[0].state, "expired");
+
+  const prod = devLock();
+  prod["node_modules/node-gyp/node_modules/tar"].dev = false;
+  const onProd = applicableFor(prod);
+  assert.deepEqual(onProd.applicable, []);
+  assert.equal(onProd.notes[0].state, "production-path");
+});
+
+test("osv findings: listed non-critical ids (or aliases) are removed, the rest stay", () => {
+  const osv = {
+    results: [
+      {
+        packages: [
+          {
+            package: { name: "tar", version: "7.5.21", ecosystem: "npm" },
+            vulnerabilities: [
+              { id: LISTED, database_specific: { severity: "HIGH" } },
+              {
+                id: "GHSA-5555-6666-7777",
+                aliases: ["CVE-2026-9"],
+                database_specific: { severity: "CRITICAL" },
+              },
+              { id: UNLISTED, database_specific: { severity: "HIGH" } },
+            ],
+            groups: [{ ids: [LISTED] }, { ids: ["GHSA-5555-6666-7777"] }, { ids: [UNLISTED] }],
+          },
+        ],
+      },
+    ],
+  };
+  const entry = exception({ advisories: [LISTED, "GHSA-5555-6666-7777"] });
+  const { applicable } = applicableFor(devLock(), WITHIN, entry);
+  const { report, removed } = applyExceptionsToOsv(osv, applicable);
+  assert.deepEqual(removed, [LISTED]);
+  const pkg = report.results[0].packages[0];
+  assert.deepEqual(
+    pkg.vulnerabilities.map((v) => v.id),
+    ["GHSA-5555-6666-7777", UNLISTED]
+  );
+  assert.equal(pkg.groups.length, 2);
+});

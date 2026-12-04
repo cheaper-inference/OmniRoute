@@ -88,6 +88,7 @@ describe("syncProviderFiltersToUrl", () => {
       category: "oauth",
       showFreeOnly: false,
       mediaKind: "image",
+      connectionStatus: "active",
     });
     assert.equal(calls.length, 1);
     const url = new URL(calls[0]);
@@ -96,6 +97,7 @@ describe("syncProviderFiltersToUrl", () => {
     assert.equal(url.searchParams.get("mode"), "compact");
     assert.equal(url.searchParams.get("cat"), "oauth");
     assert.equal(url.searchParams.get("media"), "image");
+    assert.equal(url.searchParams.get("status"), "active");
   });
 
   it("encodes the free-tier filter as cat=free", () => {
@@ -112,6 +114,15 @@ describe("syncProviderFiltersToUrl", () => {
     syncProviderFiltersToUrl({ displayMode: "all" });
     assert.equal(calls.length, 1);
     assert.equal(new URL(calls[0]).searchParams.has("mode"), false);
+  });
+
+  it("drops the connection-status param when set back to All", () => {
+    const calls = mockWindow("http://localhost/dashboard/providers?status=inactive&cat=oauth");
+    syncProviderFiltersToUrl({ connectionStatus: "all", category: "oauth" });
+    assert.equal(calls.length, 1);
+    const url = new URL(calls[0]);
+    assert.equal(url.searchParams.has("status"), false);
+    assert.equal(url.searchParams.get("cat"), "oauth");
   });
 
   it("removes params whose filters have been cleared", () => {
