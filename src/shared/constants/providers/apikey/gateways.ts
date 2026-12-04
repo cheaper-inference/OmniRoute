@@ -123,7 +123,7 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     passthroughModels: true,
     hasFree: true,
     freeNote:
-      "Free-account ids carry a :free suffix; the public /api/pricing feed marks which bill at zero (31 of 38 today) and the shelf rotates. No card at signup. Per-account RPM/RPD is unpublished — 429 on cap.",
+      "Free-account ids carry a :free suffix; the public /api/pricing feed marks which of them bill at zero (most do, and the shelf rotates). No card at signup. Per-account RPM/RPD is unpublished — a 429 is account-level.",
     website: "https://crowllm.com",
     apiHint:
       "Create an API key at https://crowllm.com/sign-up, then paste it here as a Bearer token.",
