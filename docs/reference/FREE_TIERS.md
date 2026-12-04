@@ -19,13 +19,13 @@ These figures describe separate third-party accounts and eligibility conditions 
 
 | Metric                                   | Tokens / month    | Meaning                                                                                                                                                                                                                                                    |
 | ---------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Documented recurring grant (steady)**  | **~106M**          | Free-tier **pools** (per-model catalog), each shared pool counted **once**. The live source behind `/api/free-tier/summary` and the dashboard's Free-Tier Budget page. **Use this number.**                                                                |
-| **+ first month with signup credits**    | **~106M**         | Steady + one-time signup credits (Z.AI 20M, DeepSeek 5M, …), deduped per account. **First month only** — does not recur.                                                                                                                                   |
+| **Documented recurring grant (steady)**  | **~106M**         | Free-tier **pools** (per-model catalog), each shared pool counted **once**. The live source behind `/api/free-tier/summary` and the dashboard's Free-Tier Budget page. **Use this number.**                                                                |
+| **+ first month with signup credits**    | **~106M**         | Steady + one-time signup credits, deduped per account. **First month only** — does not recur. **Today it equals the steady figure:** no signup credit in the catalog has a public token amount, so none is added.                                          |
 | **+ permanently free, no published cap** | _un-quantifiable_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — real recurring access, rate/concurrency-limited, **no token cap to count**. Listed, never summed (counting them at `RPM×24/7` is the inflation we reject).          |
 | **+ deposit-unlock boost**               | **+~24M**         | A one-time **$10** OpenRouter top-up raises its free pool from 50 → 1000 req/day. Reported separately so it never inflates the steady number.                                                                                                              |
 | **+ behind a regional identity check**   | **+~7M**          | `modelscope` (Alibaba Cloud binding + mainland-China real-name verification). Real recurring quota, exposed as `gatedRecurringTokens` / `gatedProviders` and on the dashboard. Never summed into the headline: +~7M behind regional identity verification. |
 
-**Honest headline:** _OmniRoute catalogs **~106M free tokens** a month that you can actually use (up to ~106M in your first month with signup credits), from 24 pools with a published quota, plus a long tail of permanently-free, no-cap providers. RTK + Caveman compression (15–95% token savings) stretches that further._
+**Honest headline:** _OmniRoute catalogs **~106M free tokens** a month that you can actually use, from 24 pools with a published quota, plus a long tail of permanently-free, no-cap providers. RTK + Caveman compression (15–95% token savings) stretches that further._
 
 > _Historical notes. The figures below describe the catalog at the time; they are not today's numbers._
 >
@@ -43,7 +43,7 @@ These figures describe separate third-party accounts and eligibility conditions 
 >
 > **Plus xKiro (2026-09-03):** the new `xkiro-free` pool (150M/mo) adds a 35th recurring pool key. Felo Web stays excluded while its GPL-derived provenance/licensing remains on HOLD. At the time the source reported 34 pool keys and 1.62 billion tokens a month (steady).
 
-Biggest **documented** contributors to the real figure today: `groq` 24M (4 per-model caps), `api-airforce` 24M, `cloudflare-ai` 23M, `xkiro` 15M. (`longcat` is excluded — its 10M LongCat-2.0 grant is a one-time, KYC-gated signup credit, not a recurring monthly budget.)
+Biggest **documented** contributors to the real figure today: `groq` 24M (4 per-model caps), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7.5M. `api-airforce` no longer counts: its listed free models were retired from the catalog. `longcat` no longer counts either: its LongCat-2.0 offer is marked discontinued.
 
 ## Correction, November 2026
 
@@ -88,7 +88,7 @@ Every count is catalogued, not tested per call: it says what the catalog lists, 
 
 Three figures come from the same catalog, audited on 2026-11-23:
 
-- **The real figure, ~106M free tokens a month.** Each shared quota is counted once, so five models behind one daily allowance are one allowance. This is what one account at each provider can actually use. With one-time signup credits, ~106M in your first month.
+- **The real figure, ~106M free tokens a month.** Each shared quota is counted once, so five models behind one daily allowance are one allowance. This is what one account at each provider can actually use. Signup credits add nothing to it today.
 - **The big figure, ~11.7B summed row by row**, ended offers included. This is the way other catalogs count. Almost all of it is history: 94.6% from offers that no longer exist. The README marks this figure with an asterisk. Its footnote gives the row-sum label, the real figure and a link to this section.
 - **The live catalog, ~632M summed per live row**: the same row-by-row sum without the ended offers.
 
