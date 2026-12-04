@@ -485,6 +485,7 @@ where you saw the offer in the details.
 
 Add the end date if you know it, where you saw the offer, and a separate source link if you
 have one. Complete both confirmations. The reward checkbox is optional.
+The referral link and referral program terms fields are both optional and public.
 
 A person checks each lead before any offer is published.
 
@@ -493,10 +494,11 @@ A person checks each lead before any offer is published.
 1. A post is a lead, not proof. We check every offer before it goes on the list. If we find it on the provider's own site, it gets a "Verified" badge and the date we checked. If we can't find it there, it can still go on the list, marked as not verified.
 2. What gets in: sign-up credits, recurring credits, time-limited promotions, models that are free for a limited time, bonuses from a provider's official referral program, and deals we negotiated ourselves.
 3. What never gets in: third-party codes, shared keys, shortened links, links outside the provider's domain, multi-account tricks, billing loopholes, "connect your wallet" offers, and anything that needs third-party software. Real offers only. No tricks.
-4. Some links are referral links. Most of them are ours. For a few promotions we keep the link of the person who brought the offer to us. Every referral link says "Referral link" next to the button, and the plain official link sits right beside it. We only list referral programs whose terms allow public posting.
+4. Some links are referral links. Most are ours. If you suggest an offer we approve and send your own referral link with it, we show your link on that offer for 7 days, as long as the program's terms allow public posting. After that, the offer goes back to our link or to the official page. Every referral link says "Referral link" next to the button, with the official link beside it. We only list referral programs whose terms allow public posting.
 5. Promotions don't change our free-token numbers. While a promotion is active, it shows up as a labeled extra on top of the official number, and it goes away when the promotion ends. Only promotions the provider states in tokens count toward that extra. Dollar credits stay in dollars.
 6. Bots only find offers. A person approves each one, one at a time. A bot only takes an offer down when it expires or when the page we checked is down twice in a row.
-7. By default we don't keep the name, handle or text of whoever sent a lead. Want a shot at a reward? Tick the box in the lead form. The first person to send an offer that turns out to be valid gets a reward once the offer goes live.
+7. By default we don't keep the name, handle or text of whoever sent a lead. Want a reward? Tick the box in the lead form, add your referral link, or both. The first person to send an offer that turns out to be valid gets a reward once the offer goes live. A referral link you send stays on the offer for 7 days (see point 4), and whatever the program pays for sign-ups through it goes to you. Both referral fields are public, like the rest of the issue.
+8. Anyone can mark an offer "Works" or "Ended". The counts appear on the card and start over each time we check the offer again. Three or more "Ended" votes, outnumbering "Works", move the offer to the front of our checks and add a "We're checking" note. Votes never take an offer down. We don't store who voted. A vote keeps only a scrambled ID, and the anti-abuse limit holds a scrambled form of your IP address for 10 minutes.
 
 ---
 
