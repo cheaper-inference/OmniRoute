@@ -2,7 +2,34 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b231",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.55/b231-9071d2ca7be5",
+    "candidateSha": "9071d2ca7be5b3611e0d4856384d57c0597ce82d",
+    "baseSha": "1a9ed438ae2211e75021d4eca481fc5bcbbf3710",
+    "treeSha": "38d310e5b5bb8ae3b669a0483099c2a206f073e2",
+    "prs": [
+      {
+        "n": 22104,
+        "head": "b94a230a1a22fdfe17dcd0c56895fa6eee8fe4be",
+        "title": "docs: drop the stale signup-credit and api-airforce claims from FREE_TIERS.md",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-04T20:34:15Z"
+      },
+      {
+        "n": 22105,
+        "head": "d7de98369be2045078ca9e0f166e2c49053dad2c",
+        "title": "chore(ci): lint the tree with ESLint worker threads",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-04T20:35:35Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-04T20:37:36.258Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "1a9ed438ae2211e75021d4eca481fc5bcbbf3710",
@@ -96,8 +123,8 @@
     }
   },
   "counters": {
-    "batchSeq": 230,
-    "ciRuns": 237,
+    "batchSeq": 231,
+    "ciRuns": 238,
     "landedPrs": 418,
     "landedBatches": 144,
     "redBatches": 46,
@@ -105,24 +132,6 @@
     "culprits": 10
   },
   "history": [
-    {
-      "at": "2026-12-02T20:56:16.723Z",
-      "type": "batch-started",
-      "batchId": "b180",
-      "prs": [
-        21961,
-        21950
-      ],
-      "sha": "dadaa94e0a75e3c5d53dd0f602f07f9fd3382f5c",
-      "detail": "2 PR(s) on c2d14350abc4; window 9",
-      "labeledAt": {
-        "21950": "2026-12-02T20:44:40Z",
-        "21961": "2026-12-02T20:38:26Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46968592721"
-    },
     {
       "at": "2026-12-02T21:18:40.185Z",
       "type": "checks-green",
@@ -3248,8 +3257,26 @@
       ],
       "sha": "1a9ed438ae2211e75021d4eca481fc5bcbbf3710",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47399957873"
+    },
+    {
+      "at": "2026-12-04T20:37:39.868Z",
+      "type": "batch-started",
+      "batchId": "b231",
+      "prs": [
+        22104,
+        22105
+      ],
+      "sha": "9071d2ca7be5b3611e0d4856384d57c0597ce82d",
+      "detail": "2 PR(s) on 1a9ed438ae22; window 10",
+      "labeledAt": {
+        "22104": "2026-12-04T20:34:15Z",
+        "22105": "2026-12-04T20:35:35Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47420395130"
     }
   ],
-  "updatedAt": "2026-12-04T20:34:58.230Z",
+  "updatedAt": "2026-12-04T20:37:41.583Z",
   "batchWindow": 10
 }
