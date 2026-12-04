@@ -457,6 +457,17 @@ export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
     ],
   },
 
+  hcnsec: {
+    id: "hcnsec",
+    baseUrl: "https://api.hcnsec.cn/v1/audio/speech",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openai",
+    supportedFormats: ["mp3"],
+    defaultVoice: "cixingnansheng",
+    models: [{ id: "stepaudio-2.5-tts", name: "StepAudio 2.5 TTS" }],
+  },
+
   // Mistral is deliberately absent. Its /v1/audio/speech takes `voice_id` and answers
   // JSON `{ "audio_data": "<base64>" }`, while the default path below sends `voice` and
   // streams the body back as audio. Listing it needs a dedicated format handler.
