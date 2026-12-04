@@ -1,0 +1,1 @@
+- **test(ci):** the fast-gates time-limit test no longer reports a terminated gate as a hung child when the container reaps the orphaned process late: `alive()` treats a zombie (state `Z` in `/proc/<pid>/stat`) as gone
