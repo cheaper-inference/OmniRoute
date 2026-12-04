@@ -3,40 +3,69 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b226",
+    "batchId": "b227",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b226-270ee971b44f",
-    "candidateSha": "270ee971b44fd78f9f7c4a416b6e6b384bf81cbc",
-    "baseSha": "bacce96f586325dcfd8a0b0b4b44f97c9ee83795",
-    "treeSha": "95c50fdc4a2a8da5ccf8c2b04d6113d02e06d2e9",
+    "candidateRef": "omni-queue/release-v3.8.55/b227-d92b890ccf1e",
+    "candidateSha": "d92b890ccf1e6cf390b4cb96a985038365e4f189",
+    "baseSha": "270ee971b44fd78f9f7c4a416b6e6b384bf81cbc",
+    "treeSha": "306e26756cba864c6f6c3a23c85528201a59e66c",
     "prs": [
       {
-        "n": 22067,
-        "head": "94a7c2c01e5681b87aa2bbffd172e863bd8aa673",
-        "title": "fix(ci): kill a stuck test file after 10 min of runner silence",
+        "n": 21609,
+        "head": "09467ec1b216040c323542c6fa6651f6378514b0",
+        "title": "feat(providers): add the SubQ decisions provider",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-04T16:15:09Z"
+        "labeledAt": "2026-12-04T16:28:18Z"
+      },
+      {
+        "n": 20414,
+        "head": "11ed8faf6bf02fe379734f42012478c47c89156f",
+        "title": "fix(sse): do not enforce placeholder context limit for uncataloged passthrough models",
+        "author": "stanleytejakusuma",
+        "labeledAt": "2026-12-04T16:37:27Z"
+      },
+      {
+        "n": 20651,
+        "head": "ac34411b99853e1cd57e677d94bc5a3daab0d21c",
+        "title": "fix(codex): keep a translated system prompt in input so GPT-6.2 can cache it",
+        "author": "fidelix",
+        "labeledAt": "2026-12-04T16:37:37Z"
+      },
+      {
+        "n": 20801,
+        "head": "73f4c5d37586f0d272b07ff3859233cf3d922b61",
+        "title": "fix(dashboard): explain Antigravity IDE model availability",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-04T16:37:47Z"
+      },
+      {
+        "n": 21134,
+        "head": "4b7bd1081c57d0ffe4979e24002a6e71278fc22d",
+        "title": "fix(logging): attribute failed empty-content retries to the fallback",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-04T16:37:55Z"
+      },
+      {
+        "n": 22090,
+        "head": "c37a55f27bc94e0c40d8401a25308fc5087edd52",
+        "title": "docs(radar): document the star unlock (K-O6)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-04T16:39:46Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-04T16:24:05.270Z",
+    "stage": "testing",
+    "startedAt": "2026-12-04T17:03:53.765Z",
     "attempts": 0,
-    "bisect": null,
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.55/b226-270ee971b44f",
-      "requestedAt": "2026-12-04T16:43:06.528Z",
-      "afterMs": 1796402557000,
-      "runIds": [
-        47375525118
-      ],
-      "jobs": [
-        "Gate / CI",
-        "Unit Tests (2/16)"
-      ]
-    },
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "270ee971b44fd78f9f7c4a416b6e6b384bf81cbc",
+      "ref": "omni-queue/release-v3.8.55/b226-270ee971b44f",
+      "status": "green",
+      "startedAt": "2026-12-04T16:24:05.270Z",
+      "signatures": []
+    },
     {
       "baseSha": "bacce96f586325dcfd8a0b0b4b44f97c9ee83795",
       "ref": "omni-queue/release-v3.8.55/b225-bacce96f5863",
@@ -99,13 +128,6 @@
       "status": "green",
       "startedAt": "2026-12-04T02:21:27.558Z",
       "signatures": []
-    },
-    {
-      "baseSha": "b070508dead7ae42ff7b323b32b52ec2008d8098",
-      "ref": "omni-queue/release-v3.8.55/b215-b070508dead7",
-      "status": "green",
-      "startedAt": "2026-12-03T23:12:26.668Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -130,46 +152,15 @@
     }
   },
   "counters": {
-    "batchSeq": 226,
-    "ciRuns": 233,
-    "landedPrs": 397,
-    "landedBatches": 139,
+    "batchSeq": 227,
+    "ciRuns": 234,
+    "landedPrs": 398,
+    "landedBatches": 140,
     "redBatches": 46,
     "bisections": 14,
     "culprits": 10
   },
   "history": [
-    {
-      "at": "2026-12-02T17:15:55.553Z",
-      "type": "checks-green",
-      "batchId": "b176",
-      "prs": [
-        21955
-      ],
-      "sha": "7c39d1dc57428bfaccb58e8b98f0728f61e60c44",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46932593939"
-    },
-    {
-      "at": "2026-12-02T17:16:12.268Z",
-      "type": "land-blessed",
-      "batchId": "b176",
-      "prs": [
-        21955
-      ],
-      "sha": "7c39d1dc57428bfaccb58e8b98f0728f61e60c44",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46932593939"
-    },
-    {
-      "at": "2026-12-02T17:16:15.505Z",
-      "type": "landed",
-      "batchId": "b176",
-      "prs": [
-        21955
-      ],
-      "sha": "7c39d1dc57428bfaccb58e8b98f0728f61e60c44",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46932593939"
-    },
     {
       "at": "2026-12-02T18:45:11.178Z",
       "type": "batch-started",
@@ -3244,12 +3235,55 @@
         "Unit Tests"
       ],
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47382618421"
+    },
+    {
+      "at": "2026-12-04T17:03:17.376Z",
+      "type": "land-blessed",
+      "batchId": "b226",
+      "prs": [
+        22067
+      ],
+      "sha": "270ee971b44fd78f9f7c4a416b6e6b384bf81cbc",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47382618421"
+    },
+    {
+      "at": "2026-12-04T17:03:20.679Z",
+      "type": "landed",
+      "batchId": "b226",
+      "prs": [
+        22067
+      ],
+      "sha": "270ee971b44fd78f9f7c4a416b6e6b384bf81cbc",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47382618421"
+    },
+    {
+      "at": "2026-12-04T17:03:58.951Z",
+      "type": "batch-started",
+      "batchId": "b227",
+      "prs": [
+        21609,
+        20414,
+        20651,
+        20801,
+        21134,
+        22090
+      ],
+      "sha": "d92b890ccf1e6cf390b4cb96a985038365e4f189",
+      "detail": "6 PR(s) on 270ee971b44f; window 9",
+      "labeledAt": {
+        "20414": "2026-12-04T16:37:27Z",
+        "20651": "2026-12-04T16:37:37Z",
+        "20801": "2026-12-04T16:37:47Z",
+        "21134": "2026-12-04T16:37:55Z",
+        "21609": "2026-12-04T16:28:18Z",
+        "22090": "2026-12-04T16:39:46Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47382618421"
     }
   ],
-  "updatedAt": "2026-12-04T17:03:13.578Z",
-  "batchWindow": 9,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-04T17:03:13.578Z"
-  }
+  "updatedAt": "2026-12-04T17:04:00.783Z",
+  "batchWindow": 9
 }
