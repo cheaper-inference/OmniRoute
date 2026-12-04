@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "exceptions": [
+    {
+      "id": "tar-below-8-dev-tooling",
+      "package": "tar",
+      "below": "8.0.0",
+      "advisories": [
+        "GHSA-3wwj-8j6r-q339",
+        "GHSA-4pf9-5fpx-xmr6",
+        "GHSA-7c32-79xj-j3jp",
+        "GHSA-9hmx-4f52-v64x",
+        "GHSA-ffhw-4r4q-5cwv",
+        "GHSA-gvrf-jx37-rjv5",
+        "GHSA-hqgx-p3r3-2cfg",
+        "GHSA-jmj2-9c5q-vw73",
+        "GHSA-mhqm-9wj8-w7r4",
+        "GHSA-mpg7-vg3p-wc3m",
+        "GHSA-p96f-8xj2-g85p",
+        "GHSA-ph3c-p786-j4rp",
+        "GHSA-qv2w-fc3h-pm27",
+        "GHSA-rgjp-p5j7-w36x",
+        "GHSA-wpwg-r92p-fjjh",
+        "GHSA-xm6h-2993-3ch9"
+      ],
+      "devParents": ["node-gyp", "pacote", "cacache", "libxmljs2", "app-builder-lib"],
+      "retireWhenLatest": ["node-gyp", "pacote"],
+      "expiresAt": "2027-01-01T00:00:00Z",
+      "issue": "https://github.com/cheaper-inference/OmniRoute/issues/21921",
+      "reason": "Owner decision 2026-12-02. tar 8 breaks node-gyp (header extraction) and pacote (tar.x stream API), and their latest releases still need tar ^7. tar is reached only through build and packaging tooling. Review on every new tar advisory."
+    }
+  ]
+}

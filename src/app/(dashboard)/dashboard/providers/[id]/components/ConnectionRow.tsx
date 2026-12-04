@@ -15,8 +15,9 @@ import ConnectionTestButton from "@/shared/components/ConnectionTestButton";
 // getStatusPresentation) moved out of ProviderDetailPageClient.tsx.
 
 import { readCookieExpiresAt } from "@/shared/utils/webCookieExpiry";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
 import {
   Badge,
   Button,
@@ -99,6 +100,35 @@ function CooldownTimer({ until }: CooldownTimerProps) {
   return <span className="text-xs text-warning font-mono">⏱ {remaining}</span>;
 }
 
+function nativeShiftKey(event: { nativeEvent: Event }): boolean {
+  return (event.nativeEvent as { shiftKey?: boolean }).shiftKey === true;
+}
+
+function ConnectionSelectBox({
+  checked,
+  onToggleSelect,
+}: {
+  checked?: boolean;
+  onToggleSelect: (action: { checked: boolean; shiftKey: boolean }) => void;
+}) {
+  const shiftKeyRef = useRef(false);
+  return (
+    <Checkbox
+      checked={checked}
+      className="shrink-0"
+      onMouseDown={(event) => {
+        shiftKeyRef.current = event.shiftKey;
+      }}
+      onChange={(event) =>
+        onToggleSelect({
+          checked: event.target.checked,
+          shiftKey: nativeShiftKey(event) || shiftKeyRef.current,
+        })
+      }
+    />
+  );
+}
+
 // ---------------------------------------------------------------------------
 // ConnectionRow
 // ---------------------------------------------------------------------------
@@ -163,6 +193,7 @@ export default function ConnectionRow({
   const isChatGpt = connection.provider === "chatgpt";
   const chatGptRenewsAutomatically = isChatGpt && connection.testStatus === "active";
   const locale = useLocale();
+  const timeZone = useDisplayTimeZone();
   const emailsVisible = useEmailPrivacyStore((s) => s.emailsVisible);
   const displayName = isOAuth
     ? pickDisplayValue(
@@ -311,7 +342,9 @@ export default function ConnectionRow({
   const discoveryCause = discoveryFailed && discoveryState?.cause ? discoveryState.cause : null;
   const discoveryTitle = discoveryFailed
     ? [
-        discoveryState?.at ? new Date(discoveryState.at).toLocaleString(locale) : null,
+        discoveryState?.at
+          ? new Date(discoveryState.at).toLocaleString(locale, { timeZone })
+          : null,
         discoveryCause,
       ]
         .filter(Boolean)
@@ -329,7 +362,7 @@ export default function ConnectionRow({
         className={`flex items-center gap-2 sm:gap-3 flex-1 min-w-0 ${isCodex ? "" : "basis-64"}`}
       >
         {onToggleSelect && (
-          <Checkbox checked={isSelected} onChange={onToggleSelect} className="shrink-0" />
+          <ConnectionSelectBox checked={isSelected} onToggleSelect={onToggleSelect} />
         )}
         <ReorderControl
           onMoveUp={onMoveUp}
@@ -450,6 +483,11 @@ export default function ConnectionRow({
                 {t("autoPriority", { priority: connection.globalPriority })}
               </span>
             )}
+            {connection.maxConcurrent === -1 && (
+              <Badge variant="default" size="sm" icon={<Icon name="dynamic_feed" size={11} />}>
+                -1 (429 ↓ / 2xx ↑)
+              </Badge>
+            )}
             {connection.maxConcurrent != null && connection.maxConcurrent > 0 && (
               <Badge
                 variant="default"
@@ -512,7 +550,9 @@ export default function ConnectionRow({
                 <span
                   className="text-xs text-text-muted"
                   title={
-                    validSync ? new Date(lastSync).toLocaleString(locale) : t("autoSyncNeverSynced")
+                    validSync
+                      ? new Date(lastSync).toLocaleString(locale, { timeZone })
+                      : t("autoSyncNeverSynced")
                   }
                   data-testid="connection-last-model-sync"
                 >

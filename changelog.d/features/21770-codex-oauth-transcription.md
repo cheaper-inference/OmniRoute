@@ -1,0 +1,1 @@
+- **feat(audio):** Support audio transcription through a Codex OAuth connection. (thanks @emi-ran)
