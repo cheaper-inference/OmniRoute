@@ -14,7 +14,7 @@ import { listSyncedAvailableModelVision } from "@/lib/db/models/syncedAvailableM
 export const DEFAULT_VISION_DESCRIBE_CONCURRENCY = 2;
 
 const CIRCUIT_OR_RATE_LIMIT_RE =
-  /\b(?:(?:vision api|http|upstream)\s+error\s+|status(?:\s+code)?[:=\s]+)?(?:429|503)\b|circuit\s*breaker|rate[\s-]?limit|too many requests|quota exceeded|no vision-capable provider connected/i;
+  /(?:^(?:429|503)\b|\b(?:(?:vision\s+api|http|upstream|api|provider)\s+error|http(?:\/\d(?:\.\d)?)?|status(?:\s+code|code)?|error\s+code)\s*[:=\s]\s*(?:429|503)\b|circuit\s*breaker|rate[\s-]?limit|too many requests|quota exceeded|no vision-capable provider connected)/i;
 
 function extractNumericStatus(error: unknown): number | null {
   if (!error || typeof error !== "object") return null;
@@ -36,14 +36,21 @@ export function isVisionBridgeCircuitOrRateLimitError(error: unknown): boolean {
   return CIRCUIT_OR_RATE_LIMIT_RE.test(message);
 }
 
+type BareVisionVerdict = "true" | "false" | "conflict" | "none";
+
+export interface BareModelVisionResolution {
+  supportsVision: boolean | null;
+  resolvedModel: string | null;
+}
+
 function findUnanimousBareVisionVerdict(
   byProvider: ReadonlyMap<string, ReadonlyMap<string, boolean>>,
   bareModel: string
-): boolean | null {
+): BareVisionVerdict {
   const target = bareModel.trim().toLowerCase();
-  if (!target) return null;
+  if (!target) return "none";
   let found = false;
-  let unanimous: boolean | null = null;
+  let unanimous = false;
   for (const byModel of byProvider.values()) {
     for (const [modelId, supportsVision] of byModel.entries()) {
       if (modelId.trim().toLowerCase() !== target) continue;
@@ -51,25 +58,31 @@ function findUnanimousBareVisionVerdict(
         found = true;
         unanimous = supportsVision;
       } else if (unanimous !== supportsVision) {
-        return null;
+        return "conflict";
       }
     }
   }
-  return unanimous;
+  if (!found) return "none";
+  return unanimous ? "true" : "false";
 }
 
 /**
- * Resolve vision capability for a bare model ID (`!model.includes("/")`) whose
- * unprefixed lookup returned `null`:
+ * Resolve vision capability (and resolved `provider/model` target when known) for a
+ * bare model ID (`!model.includes("/")`) whose unprefixed lookup returned `null`:
  * 1. Follow `getModelInfo(bareModel)` (aliases, wildcard aliases, unique catalog provider)
  *    and evaluate `getResolvedModelCapabilities({ provider, model })`.
  * 2. If still unknown, consult unanimous exact-ID matches in `customModels` and
  *    `syncedAvailableModels` (positive-only so an ambiguous cross-provider row never
- *    downgrades a bare model into whole-request rerouting — #14003).
+ *    downgrades a bare model into whole-request rerouting — #14003). A conflicting
+ *    `customModels` declaration stops immediately without falling through to synced rows.
  */
-export async function resolveBareModelVisionCapability(bareModel: string): Promise<boolean | null> {
+export async function resolveBareModelVisionTarget(
+  bareModel: string
+): Promise<BareModelVisionResolution> {
   const trimmed = bareModel.trim();
-  if (!trimmed || trimmed.includes("/")) return null;
+  if (!trimmed || trimmed.includes("/")) {
+    return { supportsVision: null, resolvedModel: null };
+  }
 
   try {
     const { getModelInfo } = await import("@/sse/services/model");
@@ -85,7 +98,10 @@ export async function resolveBareModelVisionCapability(bareModel: string): Promi
     if (provider && provider !== "unknown") {
       const caps = getResolvedModelCapabilities({ provider, model: resolvedModel });
       if (typeof caps?.supportsVision === "boolean") {
-        return caps.supportsVision;
+        return {
+          supportsVision: caps.supportsVision,
+          resolvedModel: `${provider}/${resolvedModel}`,
+        };
       }
     }
   } catch {
@@ -93,13 +109,23 @@ export async function resolveBareModelVisionCapability(bareModel: string): Promi
   }
 
   const customVerdict = findUnanimousBareVisionVerdict(listCustomModelVisionOverrides(), trimmed);
-  if (customVerdict === true) return true;
-  if (customVerdict === false) return null;
+  if (customVerdict === "true") {
+    return { supportsVision: true, resolvedModel: null };
+  }
+  if (customVerdict === "false" || customVerdict === "conflict") {
+    return { supportsVision: null, resolvedModel: null };
+  }
 
   const syncedVerdict = findUnanimousBareVisionVerdict(listSyncedAvailableModelVision(), trimmed);
-  if (syncedVerdict === true) return true;
+  if (syncedVerdict === "true") {
+    return { supportsVision: true, resolvedModel: null };
+  }
 
-  return null;
+  return { supportsVision: null, resolvedModel: null };
+}
+
+export async function resolveBareModelVisionCapability(bareModel: string): Promise<boolean | null> {
+  return (await resolveBareModelVisionTarget(bareModel)).supportsVision;
 }
 
 export interface BoundedVisionDescribeItem {

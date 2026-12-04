@@ -44,8 +44,9 @@ import { MAX_COMBO_DEPTH } from "@omniroute/open-sse/services/combo/comboPredica
 import { combineCredentialChecks, resolveVisionBridgeKeyScope } from "./visionBridgeKeyScope";
 import {
   DEFAULT_VISION_DESCRIBE_CONCURRENCY,
-  resolveBareModelVisionCapability,
+  resolveBareModelVisionTarget,
   runBoundedVisionDescriptions,
+  type BareModelVisionResolution,
 } from "./visionBridgeDescribePool";
 
 export { isProviderConnectionUsable, hasUsableCredentialsForModel };
@@ -327,7 +328,7 @@ export interface VisionBridgeDependencies {
    * Optional override for resolving a bare model's target vision capability
    * (used when `!model.includes("/")` and unprefixed lookup returns `null`).
    */
-  resolveBareModelVision?: (model: string) => Promise<boolean | null>;
+  resolveBareModelVision?: (model: string) => Promise<boolean | null | BareModelVisionResolution>;
   /** Cap concurrent uncached image describe calls per turn (default 2). */
   describeConcurrency?: number;
 }
@@ -377,6 +378,7 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
     // `null` means UNKNOWN (no spec / registry / synced verdict), which is a
     // different fact from `false` (proven text-only) and must not be conflated.
     let requestedModelVision: boolean | null = null;
+    let bareResolvedTargetModel: string | null = null;
 
     if (!isAuto) {
       forceVisionBridge = isVisionBridgeForcedModel(model);
@@ -411,8 +413,19 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
         !forceVisionBridge &&
         comboVisionBridgeDecision === "not-combo"
       ) {
-        const resolveBare = this.deps.resolveBareModelVision ?? resolveBareModelVisionCapability;
-        requestedModelVision = await resolveBare(model);
+        if (this.deps.resolveBareModelVision) {
+          const customResolution = await this.deps.resolveBareModelVision(model);
+          if (typeof customResolution === "object" && customResolution !== null) {
+            requestedModelVision = customResolution.supportsVision;
+            bareResolvedTargetModel = customResolution.resolvedModel ?? null;
+          } else {
+            requestedModelVision = customResolution;
+          }
+        } else {
+          const bareResolution = await resolveBareModelVisionTarget(model);
+          requestedModelVision = bareResolution.supportsVision;
+          bareResolvedTargetModel = bareResolution.resolvedModel;
+        }
       }
 
       if (requestedModelVision === true && !forceVisionBridge) {
@@ -570,7 +583,9 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
     //   blocked below instead of described (raw images must never reach a
     //   text-only backend — #8430).
     if (rerouteEligible && runtime.mode !== "describe") {
-      const originalUsable = runtime.mode === "reroute" ? false : await checkCreds(model);
+      const originalCredentialTarget = bareResolvedTargetModel ?? model;
+      const originalUsable =
+        runtime.mode === "reroute" ? false : await checkCreds(originalCredentialTarget);
 
       if (originalUsable === true && !isAuto && !rerouteTextOnly) {
         // Keep the credentialed model; describe images below if needed.
