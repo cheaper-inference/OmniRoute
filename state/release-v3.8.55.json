@@ -3,13 +3,41 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b228",
+    "batchId": "b229",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b228-1ad2d43e973d",
-    "candidateSha": "1ad2d43e973d120f819528d64da73c627ee3e6cb",
-    "baseSha": "d92b890ccf1e6cf390b4cb96a985038365e4f189",
-    "treeSha": "d2d47b1b24729892a21bd4cb440badf51764d5b6",
+    "candidateRef": "omni-queue/release-v3.8.55/b229-7b9c1a39da1b",
+    "candidateSha": "7b9c1a39da1b41f1d4958a3af720378906394e57",
+    "baseSha": "1ad2d43e973d120f819528d64da73c627ee3e6cb",
+    "treeSha": "336d8e2e4f8b86d8e6ce36a8f3a364a415e15bee",
     "prs": [
+      {
+        "n": 20985,
+        "head": "df083086f71e10333d192308f8f59223d2d72686",
+        "title": "fix(auth): let a key-group allow on a provider node's public prefix admit its node-id resolution",
+        "author": "costajohnt",
+        "labeledAt": "2026-12-04T17:54:21Z"
+      },
+      {
+        "n": 20990,
+        "head": "6c645d439e942fe5f26cc934bd4f5c6c6880ee51",
+        "title": "fix(api): allow POST /api/keys/groups through http-method-guard (#20971)",
+        "author": "zerafachris",
+        "labeledAt": "2026-12-04T17:54:33Z"
+      },
+      {
+        "n": 21051,
+        "head": "aeba2b797f2f1ff01c3ca4b766d1d5605fe5f319",
+        "title": "fix(resilience): return a request-larger-than-limit 413 at once",
+        "author": "AyhamJo7",
+        "labeledAt": "2026-12-04T17:54:42Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-04T17:55:27.264Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "d92b890ccf1e6cf390b4cb96a985038365e4f189",
+    "chainPrs": [
       {
         "n": 21626,
         "head": "445dac85f2a4cda8aae6177991229e846297628e",
@@ -73,14 +101,16 @@
         "author": "StealthNinja1O1",
         "labeledAt": "2026-12-04T17:54:11Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-04T17:55:17.883Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "1ad2d43e973d120f819528d64da73c627ee3e6cb",
+      "ref": "omni-queue/release-v3.8.55/b228-1ad2d43e973d",
+      "status": "green",
+      "startedAt": "2026-12-04T17:55:17.883Z",
+      "signatures": []
+    },
     {
       "baseSha": "d92b890ccf1e6cf390b4cb96a985038365e4f189",
       "ref": "omni-queue/release-v3.8.55/b227-d92b890ccf1e",
@@ -143,13 +173,6 @@
       "status": "green",
       "startedAt": "2026-12-04T04:13:57.523Z",
       "signatures": []
-    },
-    {
-      "baseSha": "212c43a2cf6eb3f8ac54ef33d7fa9362d594963b",
-      "ref": "omni-queue/release-v3.8.55/b217-212c43a2cf6e",
-      "status": "green",
-      "startedAt": "2026-12-04T02:54:32.018Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -159,7 +182,6 @@
       "18122": "8ef72f69f96896be79f2213d41609bc54af17a93",
       "18142": "a62a6abf6c29aea7e3c1b2f4a3f95947a1791d11",
       "18551": "be28b2f4df97483112595236e4cdc4d24f9cded1",
-      "18575": "56b53709d86f9c7db277dce2068f3f15cbdb02a7",
       "18587": "ce43a725ca9e43375f7bd44dcd5fa9568cf58e9c",
       "18591": "5d23f3635bb810b7375582baf8c394e26d8ef462",
       "18631": "b4c81c43ab34e725d9473882f72c0195a57f858b",
@@ -174,64 +196,15 @@
     }
   },
   "counters": {
-    "batchSeq": 229,
-    "ciRuns": 236,
-    "landedPrs": 404,
-    "landedBatches": 141,
+    "batchSeq": 230,
+    "ciRuns": 237,
+    "landedPrs": 413,
+    "landedBatches": 142,
     "redBatches": 46,
     "bisections": 14,
     "culprits": 10
   },
   "history": [
-    {
-      "at": "2026-12-02T19:52:04.146Z",
-      "type": "batch-started",
-      "batchId": "b178",
-      "prs": [
-        21959
-      ],
-      "sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
-      "detail": "1 PR(s) on 5762b2cb8ef9; window 10",
-      "labeledAt": {
-        "21959": "2026-12-02T19:34:39Z"
-      },
-      "kind": "root",
-      "window": 10,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46956713305"
-    },
-    {
-      "at": "2026-12-02T20:13:08.728Z",
-      "type": "checks-red",
-      "batchId": "b178",
-      "prs": [
-        21959
-      ],
-      "sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
-      "detail": "Gate / CI, Coverage",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Coverage",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46960738612"
-    },
-    {
-      "at": "2026-12-02T20:13:08.728Z",
-      "type": "flaky-rerun",
-      "batchId": "b178",
-      "prs": [
-        21959
-      ],
-      "sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
-      "detail": "re-running the failed jobs of b178 once (Gate / CI, Coverage) before dequeuing #21959",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46960738612"
-    },
     {
       "at": "2026-12-02T20:16:05.087Z",
       "type": "checks-red",
@@ -3334,39 +3307,87 @@
       ],
       "sha": "1ad2d43e973d120f819528d64da73c627ee3e6cb",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47395773900"
+    },
+    {
+      "at": "2026-12-04T18:16:27.551Z",
+      "type": "land-blessed",
+      "batchId": "b228",
+      "prs": [
+        21626,
+        18575,
+        22094,
+        19639,
+        20517,
+        20857,
+        20888,
+        20977,
+        20979
+      ],
+      "sha": "1ad2d43e973d120f819528d64da73c627ee3e6cb",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47395773900"
+    },
+    {
+      "at": "2026-12-04T18:16:30.224Z",
+      "type": "landed",
+      "batchId": "b228",
+      "prs": [
+        21626,
+        18575,
+        22094,
+        19639,
+        20517,
+        20857,
+        20888,
+        20977,
+        20979
+      ],
+      "sha": "1ad2d43e973d120f819528d64da73c627ee3e6cb",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47395773900"
+    },
+    {
+      "at": "2026-12-04T18:17:35.646Z",
+      "type": "batch-started",
+      "batchId": "b230",
+      "prs": [
+        22078,
+        22080
+      ],
+      "sha": "1a9ed438ae2211e75021d4eca481fc5bcbbf3710",
+      "detail": "2 PR(s) on 7b9c1a39da1b; window 10; stacked on b229, compared with d92b890ccf1e",
+      "labeledAt": {
+        "22078": "2026-12-04T18:11:04Z",
+        "22080": "2026-12-04T18:11:50Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47395773900"
     }
   ],
-  "updatedAt": "2026-12-04T18:16:23.986Z",
-  "batchWindow": 9,
+  "updatedAt": "2026-12-04T18:17:37.417Z",
+  "batchWindow": 10,
   "stack": [
     {
-      "batchId": "b229",
-      "candidateRef": "omni-queue/release-v3.8.55/b229-7b9c1a39da1b",
-      "candidateSha": "7b9c1a39da1b41f1d4958a3af720378906394e57",
-      "baseSha": "1ad2d43e973d120f819528d64da73c627ee3e6cb",
+      "batchId": "b230",
+      "candidateRef": "omni-queue/release-v3.8.55/b230-1a9ed438ae22",
+      "candidateSha": "1a9ed438ae2211e75021d4eca481fc5bcbbf3710",
+      "baseSha": "7b9c1a39da1b41f1d4958a3af720378906394e57",
       "compareSha": "d92b890ccf1e6cf390b4cb96a985038365e4f189",
-      "treeSha": "336d8e2e4f8b86d8e6ce36a8f3a364a415e15bee",
+      "treeSha": "3833c44538f102174cfe0c7a4f4096807586b74d",
       "prs": [
         {
-          "n": 20985,
-          "head": "df083086f71e10333d192308f8f59223d2d72686",
-          "title": "fix(auth): let a key-group allow on a provider node's public prefix admit its node-id resolution",
-          "author": "costajohnt",
-          "labeledAt": "2026-12-04T17:54:21Z"
+          "n": 22078,
+          "head": "59da6d371c6a46d8d11fccb389b1806a1cbff3f8",
+          "title": "docs(readme): show the dashboard screenshot in the reader's theme",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-04T18:11:04Z"
         },
         {
-          "n": 20990,
-          "head": "6c645d439e942fe5f26cc934bd4f5c6c6880ee51",
-          "title": "fix(api): allow POST /api/keys/groups through http-method-guard (#20971)",
-          "author": "zerafachris",
-          "labeledAt": "2026-12-04T17:54:33Z"
-        },
-        {
-          "n": 21051,
-          "head": "aeba2b797f2f1ff01c3ca4b766d1d5605fe5f319",
-          "title": "fix(resilience): return a request-larger-than-limit 413 at once",
-          "author": "AyhamJo7",
-          "labeledAt": "2026-12-04T17:54:42Z"
+          "n": 22080,
+          "head": "96afa7b077906eb83fedcb1bb87607930eb14fdb",
+          "title": "feat(radar): vote on promotions from the dashboard",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-04T18:11:50Z"
         }
       ],
       "chainPrs": [
@@ -3432,14 +3453,31 @@
           "title": "fix(translator): end mixed Gemini tool-result turns on a functionResponse",
           "author": "StealthNinja1O1",
           "labeledAt": "2026-12-04T17:54:11Z"
+        },
+        {
+          "n": 20985,
+          "head": "df083086f71e10333d192308f8f59223d2d72686",
+          "title": "fix(auth): let a key-group allow on a provider node's public prefix admit its node-id resolution",
+          "author": "costajohnt",
+          "labeledAt": "2026-12-04T17:54:21Z"
+        },
+        {
+          "n": 20990,
+          "head": "6c645d439e942fe5f26cc934bd4f5c6c6880ee51",
+          "title": "fix(api): allow POST /api/keys/groups through http-method-guard (#20971)",
+          "author": "zerafachris",
+          "labeledAt": "2026-12-04T17:54:33Z"
+        },
+        {
+          "n": 21051,
+          "head": "aeba2b797f2f1ff01c3ca4b766d1d5605fe5f319",
+          "title": "fix(resilience): return a request-larger-than-limit 413 at once",
+          "author": "AyhamJo7",
+          "labeledAt": "2026-12-04T17:54:42Z"
         }
       ],
-      "startedAt": "2026-12-04T17:55:27.264Z",
+      "startedAt": "2026-12-04T18:17:31.991Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-04T18:16:23.986Z"
-  }
+  ]
 }
