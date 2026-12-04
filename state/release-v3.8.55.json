@@ -32,7 +32,7 @@
         "labeledAt": "2026-12-04T17:54:42Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-04T17:55:27.264Z",
     "attempts": 0,
     "bisect": null,
@@ -101,7 +101,8 @@
         "author": "StealthNinja1O1",
         "labeledAt": "2026-12-04T17:54:11Z"
       }
-    ]
+    ],
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -205,33 +206,6 @@
     "culprits": 10
   },
   "history": [
-    {
-      "at": "2026-12-02T20:16:05.087Z",
-      "type": "checks-red",
-      "batchId": "b178",
-      "prs": [
-        21959
-      ],
-      "sha": "3fa8f22af112450dd2d363c4c090716d18f8bd7d",
-      "detail": "Gate / CI, Coverage",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Coverage",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "none",
-      "afterRerun": true,
-      "rerunChecks": [
-        "Gate / CI",
-        "Coverage"
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46961261185"
-    },
     {
       "at": "2026-12-02T20:16:09.650Z",
       "type": "culprit-found",
@@ -3362,9 +3336,21 @@
       "kind": "root",
       "window": 10,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47395773900"
+    },
+    {
+      "at": "2026-12-04T18:18:02.960Z",
+      "type": "checks-green",
+      "batchId": "b229",
+      "prs": [
+        20985,
+        20990,
+        21051
+      ],
+      "sha": "7b9c1a39da1b41f1d4958a3af720378906394e57",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47396044279"
     }
   ],
-  "updatedAt": "2026-12-04T18:17:37.417Z",
+  "updatedAt": "2026-12-04T18:18:25.663Z",
   "batchWindow": 10,
   "stack": [
     {
@@ -3479,5 +3465,9 @@
       "startedAt": "2026-12-04T18:17:31.991Z",
       "status": "testing"
     }
-  ]
+  ],
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-04T18:18:25.663Z"
+  }
 }
