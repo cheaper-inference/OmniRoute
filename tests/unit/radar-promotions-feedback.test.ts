@@ -1,10 +1,16 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { SignJWT } from "jose";
 
 import { resetDbInstance } from "../../src/lib/db/core.ts";
-import { getRadarSettings, setRadarOptIn } from "../../src/lib/db/radar.ts";
+import {
+  clearRadarStar,
+  getRadarSettings,
+  setRadarOptIn,
+  setRadarStarUnlocked,
+} from "../../src/lib/db/radar.ts";
 import { resolveReferralPresentation } from "../../src/lib/radar/promotionsCompute.ts";
 import { parseRadarPromotionsFeed } from "../../src/lib/radar/promotionsSchema.ts";
 
@@ -92,6 +98,7 @@ test("opt-out clears the voter id even when the remote delete fails", async (t) 
   setRadarOptIn(false);
   assert.equal(getRadarSettings().optIn, false);
   assert.notEqual(getRadarVoterId(), voterId);
+  await new Promise((resolve) => setImmediate(resolve));
   assert.equal(fetch.mock.callCount(), 1);
   const [, init] = fetch.mock.calls[0].arguments;
   assert.equal(init.method, "DELETE");
@@ -144,6 +151,79 @@ test("sendPromotionFeedback maps server statuses", async (t) => {
   });
 });
 
+function storeFeedbackStarPass() {
+  const pass = `osp1.${randomUUID()}.test`;
+  setRadarStarUnlocked({
+    login: "octo",
+    pass,
+    passExpiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+  });
+  return pass;
+}
+
+test("feedback POST sends the star pass when one is stored", async (t) => {
+  const { clearRadarVoterId } = await import("../../src/lib/db/radarVoterId.ts");
+  const { sendPromotionFeedback } = await import("../../src/lib/radar/promotionsFeedback.ts");
+  t.after(() => {
+    clearRadarStar();
+    clearRadarVoterId();
+  });
+  const pass = storeFeedbackStarPass();
+  const fetch = t.mock.method(globalThis, "fetch", async (_url: string, _init: RequestInit) =>
+    Response.json({ ok: true })
+  );
+
+  assert.deepEqual(await sendPromotionFeedback(promotion.id, "works"), { status: "ok" });
+  assert.equal(fetch.mock.callCount(), 1);
+  const [, init] = fetch.mock.calls[0].arguments;
+  assert.equal(init.method, "POST");
+  assert.ok(new Headers(init.headers).get("authorization") === `Bearer ${pass}`);
+});
+
+test("feedback DELETE sends the star pass", async (t) => {
+  const { getRadarVoterId, readRadarVoterId } = await import("../../src/lib/db/radarVoterId.ts");
+  setRadarOptIn(true);
+  const pass = storeFeedbackStarPass();
+  const voterId = getRadarVoterId();
+  const fetch = t.mock.method(globalThis, "fetch", async (_url: string, _init: RequestInit) =>
+    Response.json({ removed: 1 })
+  );
+
+  setRadarOptIn(false);
+  assert.equal(readRadarVoterId(), null);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(fetch.mock.callCount(), 1);
+  const [, init] = fetch.mock.calls[0].arguments;
+  assert.equal(init.method, "DELETE");
+  assert.ok(new Headers(init.headers).get("authorization") === `Bearer ${pass}`);
+  assert.deepEqual(JSON.parse(String(init.body)), { voterId });
+});
+
+test("feedback without a star pass sends no Authorization", async (t) => {
+  const { clearRadarVoterId } = await import("../../src/lib/db/radarVoterId.ts");
+  const { sendPromotionFeedback } = await import("../../src/lib/radar/promotionsFeedback.ts");
+  t.after(clearRadarVoterId);
+  clearRadarStar();
+  const fetch = t.mock.method(globalThis, "fetch", async (_url: string, _init: RequestInit) =>
+    Response.json({ ok: true })
+  );
+
+  assert.deepEqual(await sendPromotionFeedback(promotion.id, "works"), { status: "ok" });
+  assert.equal(fetch.mock.callCount(), 1);
+  const [, init] = fetch.mock.calls[0].arguments;
+  assert.equal(new Headers(init.headers).has("authorization"), false);
+});
+
+test("a 403 from the Radar becomes unavailable", async (t) => {
+  const { clearRadarVoterId } = await import("../../src/lib/db/radarVoterId.ts");
+  const { sendPromotionFeedback } = await import("../../src/lib/radar/promotionsFeedback.ts");
+  t.after(clearRadarVoterId);
+  const fetch = t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 403 }));
+
+  assert.deepEqual(await sendPromotionFeedback(promotion.id, "works"), { status: "unavailable" });
+  assert.equal(fetch.mock.callCount(), 1);
+});
+
 test("opt-out deletes remote feedback after an in-flight vote settles", async (t) => {
   const { readRadarVoterId } = await import("../../src/lib/db/radarVoterId.ts");
   const { sendPromotionFeedback } = await import("../../src/lib/radar/promotionsFeedback.ts");
@@ -153,11 +233,13 @@ test("opt-out deletes remote feedback after an in-flight vote settles", async (t
     return Promise.resolve(Response.json({ removed: 1 }));
   });
   setRadarOptIn(true);
+  const pass = storeFeedbackStarPass();
   const submission = sendPromotionFeedback(promotion.id, "works");
   const voterId = readRadarVoterId();
   assert.ok(voterId);
   setRadarOptIn(false);
   assert.equal(readRadarVoterId(), null);
+  await new Promise((resolve) => setImmediate(resolve));
   assert.equal(fetch.mock.callCount(), 1);
   vote.resolve(Response.json({ ok: true }));
   await submission;
@@ -165,6 +247,7 @@ test("opt-out deletes remote feedback after an in-flight vote settles", async (t
   assert.equal(fetch.mock.callCount(), 2);
   const [, init] = fetch.mock.calls[1].arguments;
   assert.equal(init.method, "DELETE");
+  assert.ok(new Headers(init.headers).get("authorization") === `Bearer ${pass}`);
   assert.deepEqual(JSON.parse(String(init.body)), { voterId });
 });
 

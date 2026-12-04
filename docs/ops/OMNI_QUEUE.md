@@ -2273,11 +2273,12 @@ links are stored in `stack`, in order.
 
 ### A PR labeled during the flight (`parallel.stackReadMinutes`)
 
-With `inFlightSnapshot` `batch`, the ticks between the one that opens a root batch and the next
-promotion or landing read only the PRs of the chain. A PR labeled in between is not read, so the
-chain does not take it even when it has room: it waits for that promotion or landing.
+With `inFlightSnapshot` `batch` and without this key, the ticks between the one that opens a root
+batch and the next promotion or landing read only the PRs of the chain. A PR labeled in between is
+not read, so the chain does not take it even when it has room: it waits for that promotion or
+landing.
 
-`parallel.stackReadMinutes` N (an integer of at least 1; not in the shipped config) adds a
+`parallel.stackReadMinutes` N (an integer of at least 1; shipped at 5) adds a
 periodic full read. A tick whose chain can take one more link reads every labeled PR once N
 minutes have passed since the last tick that read them all, and stacks a link at once when a PR
 is eligible.
@@ -2396,7 +2397,7 @@ differ.
 | `parallel.secondSignal`     | boolean                                                      | `false`; shipped `true`                                                    | With rounds (`parallel.prefixes` above 1): a decided round also reads its larger red prefixes, and a check one of them failed that the first red prefix passed marks the range between them as a second culprit's (see [Second culprit signal](#second-culprit-signal-parallelsecondsignal)). `false` reads only the first red prefix.                                                                                                                                                                                                                                                                                                                                        |
 | `parallel.elimination`      | boolean                                                      | `false`; shipped `true`                                                    | A PR left alone in a red set whose red was deterministic (`deterministicChecks`, or M11) and whose other PRs all landed green since, each on the tip the one before left, is dequeued without a run of its own (see [Culprit by elimination](#culprit-by-elimination-parallelelimination)). `false` runs it alone first.                                                                                                                                                                                                                                                                                                                                                      |
 | `parallel.suspectFirst`     | boolean                                                      | `false`; shipped `true`                                                    | With rounds (`parallel.prefixes` above 1): a known-red range of 2 or 3 PRs with one PR named by the suspects tests the other PRs first, the suspect last (see [Suspect-first order](#suspect-first-order-parallelsuspectfirst)). `false` keeps the order of the batch.                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `parallel.stackReadMinutes` | integer, at least 1                                          | none (no periodic full read); not shipped                                  | With `parallel.stacked` above 1 and `inFlightSnapshot` `batch`: a tick whose chain can take one more link reads every labeled PR once this many minutes have passed since the last full read, so a PR labeled during the flight is stacked without waiting for a promotion or a landing (see [A PR labeled during the flight](#a-pr-labeled-during-the-flight-parallelstackreadminutes)). A tick that met a rate limit stays lean. Left out: the chain grows only on the tick that opens the root batch or on a promotion.                                                                                                                                                    |
+| `parallel.stackReadMinutes` | integer, at least 1                                          | none (no periodic full read); shipped `5`                                  | With `parallel.stacked` above 1 and `inFlightSnapshot` `batch`: a tick whose chain can take one more link reads every labeled PR once this many minutes have passed since the last full read, so a PR labeled during the flight is stacked without waiting for a promotion or a landing (see [A PR labeled during the flight](#a-pr-labeled-during-the-flight-parallelstackreadminutes)). A tick that met a rate limit stays lean. Left out: the chain grows only on the tick that opens the root batch or on a promotion.                                                                                                                                                    |
 
 ## CLI
 
@@ -4205,9 +4206,9 @@ a round in flight finishes as stored, the next red set is halved) and `"inFlight
 "full"` (read every labeled PR on every tick). `parallel.stacked` is shipped at 2 (a chain of two
 candidates, see [Stacked batches](#stacked-batches-parallelstacked)); `"stacked": 1` in `parallel`
 goes back to one candidate in flight, with no code rollback: a chain in flight finishes as stored
-and no new link is composed. `parallel.stackReadMinutes` is not shipped; once set, deleting the
-key goes back to a chain that grows only on the tick that opens the root batch or on a promotion,
-with no code rollback (see
+and no new link is composed. `parallel.stackReadMinutes` is shipped at 5 (a full read every 5
+minutes while a chain can grow); deleting the key from `parallel` goes back to a chain that grows
+only on the tick that opens the root batch or on a promotion, with no code rollback (see
 [A PR labeled during the flight](#a-pr-labeled-during-the-flight-parallelstackreadminutes)).
 
 The four options the owner turned on on 2026-11-30 (`parallel.secondSignal`,
