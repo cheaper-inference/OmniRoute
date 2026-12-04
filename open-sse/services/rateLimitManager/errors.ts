@@ -17,6 +17,8 @@ export type TrustedLocalRateLimitErrorCode =
 export interface TrustedLocalRateLimitFailure {
   code: TrustedLocalRateLimitErrorCode;
   status: 429 | 503 | 504;
+  /** When the local limit frees up, if known (sent to the client as Retry-After). */
+  retryAfterMs?: number;
 }
 
 const localRateLimitErrors = new WeakMap<object, TrustedLocalRateLimitFailure>();
@@ -41,9 +43,16 @@ function getStatusForCode(code: TrustedLocalRateLimitErrorCode): 429 | 503 | 504
  */
 export function markLocalRateLimitError<T extends Error>(
   error: T,
-  code: TrustedLocalRateLimitErrorCode
+  code: TrustedLocalRateLimitErrorCode,
+  retryAfterMs?: number
 ): T & { code: TrustedLocalRateLimitErrorCode; status: 429 | 503 | 504 } {
-  const failure = Object.freeze({ code, status: getStatusForCode(code) });
+  const failure: TrustedLocalRateLimitFailure = Object.freeze({
+    code,
+    status: getStatusForCode(code),
+    ...(typeof retryAfterMs === "number" && Number.isFinite(retryAfterMs) && retryAfterMs > 0
+      ? { retryAfterMs }
+      : {}),
+  });
   localRateLimitErrors.set(error, failure);
   const branded = error as T & {
     code: TrustedLocalRateLimitErrorCode;

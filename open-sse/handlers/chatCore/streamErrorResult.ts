@@ -69,9 +69,14 @@ export function createStreamingErrorResult(
   statusCode: number,
   message: string,
   code?: string,
-  type?: string
+  type?: string,
+  retryAfterMs?: number
 ) {
   const errorBody = buildErrorBody(statusCode, message, undefined, { code, type });
+  const retryAfterHeader: Record<string, string> =
+    typeof retryAfterMs === "number" && Number.isFinite(retryAfterMs) && retryAfterMs > 0
+      ? { "Retry-After": String(Math.ceil(retryAfterMs / 1000)) }
+      : {};
 
   const body = `data: ${JSON.stringify(errorBody)}\n\ndata: [DONE]\n\n`;
 
@@ -86,6 +91,7 @@ export function createStreamingErrorResult(
         "Cache-Control": "no-cache, no-transform",
         Connection: "keep-alive",
         "X-Accel-Buffering": "no",
+        ...retryAfterHeader,
       },
     }),
   };

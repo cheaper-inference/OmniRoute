@@ -677,10 +677,12 @@ export async function withRateLimit(
     | undefined = undefined
 ) {
   // RPD/TPM/TPD overrides are explicit operator caps, so they apply whether or
-  // not limiter-based rate-limit protection is on for the connection.
-  admitWithinConnectionBudget(connectionId);
+  // not limiter-based rate-limit protection is on for the connection. Fail
+  // fast here; the request is only charged to RPD once it is dispatched.
+  rejectIfConnectionBudgetSpent(provider, connectionId, model);
 
   if (!enabledConnections.has(connectionId)) {
+    chargeConnectionBudgetAtDispatch(provider, connectionId, model);
     return fn();
   }
 
@@ -805,6 +807,14 @@ export async function withRateLimit(
       clearTimeout(delayId);
       delayId = null;
     }
+    // Charged here, after every local admission step: aborted, queue-full and
+    // queue-timeout requests never reach this point, so they never use RPD.
+    // Re-checked too, since queued requests were admitted against the same budget.
+    try {
+      chargeConnectionBudgetAtDispatch(provider, connectionId, model);
+    } catch (err) {
+      return Promise.reject(err);
+    }
     return (fn as unknown as (s?: AbortSignal) => Promise<unknown>)(signal ?? undefined);
   };
   // A queued job must run in the async context of the caller that scheduled
@@ -922,20 +932,36 @@ export async function withRateLimit(
 }
 
 /**
- * Reject a request when the connection's RPD/TPM/TPD override is spent;
- * otherwise count it against the daily request budget.
+ * Throw OmniRoute's own 429 when the connection's RPD/TPM/TPD override is
+ * spent. Read-only: it does not count the request.
  */
-function admitWithinConnectionBudget(connectionId: string | null | undefined): void {
+function rejectIfConnectionBudgetSpent(
+  provider: string | null | undefined,
+  connectionId: string | null | undefined,
+  model: string | null | undefined
+): void {
   if (!connectionId) return;
   const overrides = connectionRateLimitOverrides.get(connectionId);
   if (!hasConnectionBudgets(overrides)) return;
-  const exhausted = checkConnectionBudget(connectionId, overrides);
-  if (exhausted) {
-    logRateLimit(
-      `🧮 [RATE-LIMIT] ${connectionId} — ${exhausted.metric.toUpperCase()} override spent ` +
-        `(${exhausted.used}/${exhausted.limit}), rejecting`
-    );
-    throw exhausted;
+  const scopeLabel = provider ? (model ? `${provider}/${model}` : provider) : undefined;
+  const exhausted = checkConnectionBudget(connectionId, overrides, Date.now(), scopeLabel);
+  if (!exhausted) return;
+  logRateLimit(
+    `🧮 [RATE-LIMIT] ${connectionId} — ${exhausted.metric.toUpperCase()} override spent ` +
+      `(${exhausted.used}/${exhausted.limit}), rejecting`
+  );
+  throw exhausted;
+}
+
+/** Re-check the budget, then count the request that is about to be dispatched toward RPD. */
+function chargeConnectionBudgetAtDispatch(
+  provider: string | null | undefined,
+  connectionId: string | null | undefined,
+  model: string | null | undefined
+): void {
+  rejectIfConnectionBudgetSpent(provider, connectionId, model);
+  if (!connectionId || !hasConnectionBudgets(connectionRateLimitOverrides.get(connectionId))) {
+    return;
   }
   recordConnectionRequest(connectionId);
 }

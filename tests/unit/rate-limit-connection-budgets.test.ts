@@ -14,10 +14,13 @@ import {
   checkConnectionBudget,
   clearConnectionBudgetUsage,
   getConnectionBudgetUsage,
+  getTrackedConnectionBudgetCount,
   hasConnectionBudgets,
   recordConnectionRequest,
   recordConnectionTokens,
+  sweepIdleConnectionBudgets,
 } from "../../open-sse/services/rateLimitManager/connectionBudgets.ts";
+import { createStreamingErrorResult } from "../../open-sse/handlers/chatCore/streamErrorResult.ts";
 import {
   getTrustedLocalRateLimitError,
   RATE_LIMIT_BUDGET_EXHAUSTED_CODE,
@@ -60,6 +63,7 @@ describe("connectionBudgets (pure)", () => {
     assert.deepEqual(getTrustedLocalRateLimitError(err), {
       code: RATE_LIMIT_BUDGET_EXHAUSTED_CODE,
       status: 429,
+      retryAfterMs: err.retryAfterMs,
     });
 
     assert.equal(checkConnectionBudget("c1", limits, T0 + 24 * HOUR + MINUTE), null);
@@ -96,6 +100,24 @@ describe("connectionBudgets (pure)", () => {
     recordConnectionTokens("c1", 2000, T0);
     assert.ok(checkConnectionBudget("c1", { tpm: 1000 }, T0));
     assert.equal(checkConnectionBudget("c2", { tpm: 1000 }, T0), null);
+  });
+
+  it("keeps the connection id out of the client-facing message", () => {
+    recordConnectionRequest("conn-secret-id", T0);
+    const err = checkConnectionBudget("conn-secret-id", { rpd: 1 }, T0, "openai/gpt-x");
+    assert.ok(err);
+    assert.doesNotMatch(err.message, /conn-secret-id/);
+    assert.match(err.message, /openai\/gpt-x/);
+  });
+
+  it("drops connections whose windows have emptied", () => {
+    recordConnectionRequest("idle", T0);
+    recordConnectionTokens("busy", 10, T0 + 23 * HOUR);
+    assert.equal(getTrackedConnectionBudgetCount(), 2);
+
+    sweepIdleConnectionBudgets(T0 + 24 * HOUR + 2 * MINUTE, true);
+    assert.equal(getTrackedConnectionBudgetCount(), 1);
+    assert.equal(getConnectionBudgetUsage("busy", T0 + 24 * HOUR + 2 * MINUTE).tokensDay, 10);
   });
 
   it("ignores empty, negative and non-finite token counts", () => {
@@ -175,5 +197,67 @@ describe("withRateLimit enforces RPD/TPM/TPD overrides", () => {
       await rateLimitManager.withRateLimit("openai", "budget-conn", "gpt-x", async () => "ok"),
       "ok"
     );
+  });
+});
+
+describe("RPD is charged only when a request is dispatched", () => {
+  beforeEach(async () => {
+    await rateLimitManager.__resetRateLimitManagerForTests();
+  });
+  afterEach(async () => {
+    rateLimitManager.refreshConnectionRateLimits("budget-conn", null);
+    rateLimitManager.disableRateLimitProtection("budget-conn");
+    await rateLimitManager.__resetRateLimitManagerForTests();
+  });
+
+  it("does not charge an aborted request", async () => {
+    rateLimitManager.refreshConnectionRateLimits("budget-conn", { rpd: 5 });
+    rateLimitManager.enableRateLimitProtection("budget-conn");
+    const controller = new AbortController();
+    controller.abort();
+    await assert.rejects(
+      rateLimitManager.withRateLimit(
+        "openai",
+        "budget-conn",
+        "gpt-x",
+        async () => "ok",
+        controller.signal
+      )
+    );
+    assert.equal(getConnectionBudgetUsage("budget-conn").requestsDay, 0);
+  });
+
+  it("does not charge a request whose queue budget is already spent", async () => {
+    rateLimitManager.refreshConnectionRateLimits("budget-conn", { rpd: 5 });
+    rateLimitManager.enableRateLimitProtection("budget-conn");
+    await assert.rejects(
+      rateLimitManager.withRateLimit("openai", "budget-conn", "gpt-x", async () => "ok", null, 0)
+    );
+    assert.equal(getConnectionBudgetUsage("budget-conn").requestsDay, 0);
+  });
+
+  it("charges a request dispatched through the limiter", async () => {
+    rateLimitManager.refreshConnectionRateLimits("budget-conn", { rpd: 5 });
+    rateLimitManager.enableRateLimitProtection("budget-conn");
+    assert.equal(
+      await rateLimitManager.withRateLimit("openai", "budget-conn", "gpt-x", async () => "ok"),
+      "ok"
+    );
+    assert.equal(getConnectionBudgetUsage("budget-conn").requestsDay, 1);
+  });
+});
+
+describe("spent-budget 429 carries Retry-After", () => {
+  it("adds Retry-After to the streaming error result", () => {
+    const result = createStreamingErrorResult(
+      429,
+      "spent",
+      RATE_LIMIT_BUDGET_EXHAUSTED_CODE,
+      undefined,
+      90_500
+    );
+    assert.equal(result.response.headers.get("Retry-After"), "91");
+    const without = createStreamingErrorResult(429, "spent", RATE_LIMIT_BUDGET_EXHAUSTED_CODE);
+    assert.equal(without.response.headers.get("Retry-After"), null);
   });
 });

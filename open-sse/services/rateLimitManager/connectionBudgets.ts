@@ -5,18 +5,22 @@
  * `tpd`), but Bottleneck can only express the request-per-minute one (as a
  * reservoir). This module enforces the other three:
  *
- *   - `rpd` — requests admitted in the trailing 24 hours.
+ *   - `rpd` — requests dispatched in the trailing 24 hours.
  *   - `tpm` — tokens (input + output) reported in the trailing 60 seconds.
  *   - `tpd` — tokens reported in the trailing 24 hours.
  *
- * Requests are counted when they are admitted; tokens are counted when the
+ * A request counts toward RPD when it is dispatched (after every local
+ * admission step), so requests OmniRoute rejects itself — aborted, queue
+ * full, queue timeout — never use up the budget. Tokens are counted when the
  * finished request's usage is recorded. Token budgets therefore stop new
  * requests once the window is spent; they cannot cut off a request that is
  * already running, because its size is only known when it finishes.
  *
  * Windows are kept as fixed-size time buckets (1 s buckets for the minute
  * window, 1 min buckets for the day window), so memory per connection is
- * bounded regardless of traffic. State is in-process, like the limiters.
+ * bounded regardless of traffic. A connection whose windows are all empty is
+ * dropped by an idle sweep, so state for deleted or disabled connections does
+ * not outlive their last day of usage. State is in-process, like the limiters.
  * All functions take an injectable `nowMs` so tests drive the clock.
  *
  * @module services/rateLimitManager/connectionBudgets
@@ -27,6 +31,8 @@ import { markLocalRateLimitError, RATE_LIMIT_BUDGET_EXHAUSTED_CODE } from "./err
 const SECOND_MS = 1000;
 const MINUTE_MS = 60 * SECOND_MS;
 const DAY_MS = 24 * 60 * MINUTE_MS;
+/** Minimum gap between two idle sweeps of the per-connection usage map. */
+const IDLE_SWEEP_INTERVAL_MS = MINUTE_MS;
 
 export interface ConnectionBudgetLimits {
   rpd?: number;
@@ -54,6 +60,7 @@ interface ConnectionUsage {
 }
 
 const usageByConnection = new Map<string, ConnectionUsage>();
+let lastIdleSweepMs = 0;
 
 export interface BudgetExhaustedError extends Error {
   code: typeof RATE_LIMIT_BUDGET_EXHAUSTED_CODE;
@@ -137,19 +144,21 @@ const METRIC_LABELS: Record<BudgetMetric, string> = {
 };
 
 function buildExhaustedError(
-  connectionId: string,
   metric: BudgetMetric,
   limit: number,
   used: number,
-  retryAfterMs: number
+  retryAfterMs: number,
+  scopeLabel: string | undefined
 ): BudgetExhaustedError {
+  // Never name the connection id here: this message reaches the client.
+  const scope = scopeLabel ? ` for ${scopeLabel}` : "";
   const err = new Error(
-    `Request rejected: connection ${connectionId} has used ${used} of its ${limit} ` +
+    `Request rejected: the selected connection${scope} has used ${used} of its ${limit} ` +
       `${METRIC_LABELS[metric]} limit. This is the connection's own rate-limit override in ` +
       `OmniRoute, not an upstream rejection; it frees up in about ` +
       `${Math.ceil(retryAfterMs / SECOND_MS)}s.`
   );
-  const branded = markLocalRateLimitError(err, RATE_LIMIT_BUDGET_EXHAUSTED_CODE);
+  const branded = markLocalRateLimitError(err, RATE_LIMIT_BUDGET_EXHAUSTED_CODE, retryAfterMs);
   return Object.assign(branded, { metric, limit, used, retryAfterMs }) as BudgetExhaustedError;
 }
 
@@ -160,7 +169,8 @@ function buildExhaustedError(
 export function checkConnectionBudget(
   connectionId: string,
   limits: ConnectionBudgetLimits | null | undefined,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
+  scopeLabel?: string
 ): BudgetExhaustedError | null {
   if (!connectionId || !limits || !hasConnectionBudgets(limits)) return null;
   const usage = usageByConnection.get(connectionId);
@@ -175,17 +185,22 @@ export function checkConnectionBudget(
     if (!isPositiveLimit(limit)) continue;
     const used = sumWindow(buckets, spec, nowMs);
     if (used >= limit) {
-      const retryAfterMs = msUntilBelowLimit(buckets, spec, limit, used, nowMs);
-      return buildExhaustedError(connectionId, metric, limit, used, retryAfterMs);
+      // At least 1 s, so the client never gets a "retry now" for a spent budget.
+      const retryAfterMs = Math.max(
+        SECOND_MS,
+        msUntilBelowLimit(buckets, spec, limit, used, nowMs)
+      );
+      return buildExhaustedError(metric, limit, used, retryAfterMs, scopeLabel);
     }
   }
   return null;
 }
 
-/** Count one admitted request against the connection's daily request budget. */
+/** Count one dispatched request against the connection's daily request budget. */
 export function recordConnectionRequest(connectionId: string, nowMs: number = Date.now()): void {
   if (!connectionId) return;
   addToWindow(getUsage(connectionId).requestsDay, DAY_WINDOW, 1, nowMs);
+  sweepIdleConnectionBudgets(nowMs);
 }
 
 /** Count a finished request's tokens against the connection's token budgets. */
@@ -198,6 +213,28 @@ export function recordConnectionTokens(
   const usage = getUsage(connectionId);
   addToWindow(usage.tokensMinute, MINUTE_WINDOW, tokens, nowMs);
   addToWindow(usage.tokensDay, DAY_WINDOW, tokens, nowMs);
+  sweepIdleConnectionBudgets(nowMs);
+}
+
+/**
+ * Drop connections whose windows have all emptied (no request or token left
+ * in the last day). Runs at most once per minute unless `force` is set.
+ */
+export function sweepIdleConnectionBudgets(nowMs: number = Date.now(), force = false): void {
+  if (!force && nowMs - lastIdleSweepMs < IDLE_SWEEP_INTERVAL_MS) return;
+  lastIdleSweepMs = nowMs;
+  for (const [connectionId, usage] of usageByConnection) {
+    const idle =
+      sumWindow(usage.requestsDay, DAY_WINDOW, nowMs) === 0 &&
+      sumWindow(usage.tokensMinute, MINUTE_WINDOW, nowMs) === 0 &&
+      sumWindow(usage.tokensDay, DAY_WINDOW, nowMs) === 0;
+    if (idle) usageByConnection.delete(connectionId);
+  }
+}
+
+/** Number of connections with budget state, for tests. */
+export function getTrackedConnectionBudgetCount(): number {
+  return usageByConnection.size;
 }
 
 /** Current usage in each window, for diagnostics and tests. */
@@ -216,6 +253,8 @@ export function getConnectionBudgetUsage(
 
 /** Forget recorded usage for one connection, or for all when omitted. */
 export function clearConnectionBudgetUsage(connectionId?: string): void {
-  if (connectionId === undefined) usageByConnection.clear();
-  else usageByConnection.delete(connectionId);
+  if (connectionId === undefined) {
+    usageByConnection.clear();
+    lastIdleSweepMs = 0;
+  } else usageByConnection.delete(connectionId);
 }
