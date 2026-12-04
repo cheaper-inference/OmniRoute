@@ -238,14 +238,16 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // CloudGPU adds its id "cloudgpu" and alias "cgpu" (455 -> 457).
   // The five W04 providers have aliases matching their IDs (+5: 457 -> 462).
   // SubQ Decisions adds one shared provider id and alias (462 -> 463).
-  // Measured on the merged tree: RESERVED_PROVIDER_PREFIXES.size = 463.
-  assert.equal(RESERVED_PREFIX_COUNT, 463);
+  // DotHoosh reserves its id and the distinct alias "dh" (+2: 463 -> 465).
+  assert.equal(RESERVED_PREFIX_COUNT, 465);
   for (const id of ["gizmo", "kiosapi", "plugsky", "septor"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("atlascloud"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ac"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ttoken"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("dothoosh"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("dh"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("jembatanai"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("jai"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("cloudgpu"), true);
