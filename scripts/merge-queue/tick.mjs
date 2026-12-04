@@ -6421,7 +6421,13 @@ class Tick {
     // config.parallel.stackReadMinutes (stackReadDue). Any other tick reads the PRs of the chain,
     // and the PRs that are in no link wait for the next of those reads or the next landing.
     if (this.promoted && this.chainCanGrow()) return null;
-    if (this.stackReadDue()) return null;
+    if (this.stackReadDue()) {
+      const minutes = this.config.parallel.stackReadMinutes;
+      this.note(
+        `periodic full read: the chain can take one more link (parallel.stackReadMinutes ${minutes})`
+      );
+      return null;
+    }
     return new Set([
       ...prNumbers(f.prs ?? []),
       ...(this.s.stack ?? []).flatMap((link) => prNumbers(link.prs)),
@@ -6449,7 +6455,8 @@ class Tick {
    * last full read is state.lastFullReadAt, or the start of the candidate in flight while no tick
    * read every PR since: a root batch and a link are composed by a tick that read them all (a
    * batch composed again in flight, by a lean tick, waits the full interval from its new start).
-   * A time that cannot be read is never due.
+   * A time that cannot be read is never due. The tick that makes the read says so in its log
+   * (leanSnapshot's note), which a lean tick and the read of a promotion do not.
    */
   stackReadDue() {
     const every = this.stackReadEveryMs();

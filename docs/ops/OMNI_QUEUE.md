@@ -1645,7 +1645,7 @@ it is needed:
 | `repairInfraDrops`                        | infrastructure drops of a base-repair head under a base-red pause (PR number → `head`, `baseSha`, `drops`)                                                                                                                    | [The two lanes](#the-two-lanes-lanes)                                    |
 | `failedTicks`, `failedSince`, `stalled`   | the count of failed ticks in a row, and the open stalled episode (with `stalled.quietTicks` while an episode of failed ticks is held)                                                                                         | [Health](#health)                                                        |
 | `landingsWithoutVerdict`                  | the base's run of landings that ended without a verdict (`count`, `since`)                                                                                                                                                    | [Health](#health)                                                        |
-| `lastFullReadAt`                          | the time of the last tick that read every labeled PR with a candidate in flight, for `parallel.stackReadMinutes` (absent without the key and when nothing is in flight)                                                       | [Stacked batches](#stacked-batches-parallelstacked)                      |
+| `lastFullReadAt`                          | the time of the last tick that read every labeled PR with a candidate in flight and saved its state, for `parallel.stackReadMinutes` (written only with the key; removed by the first tick with nothing in flight)            | [Stacked batches](#stacked-batches-parallelstacked)                      |
 | `round`                                   | a parallel bisection round: its known-red `segment`, the bisection and its prefixes in flight (`probes`); never with `inFlight`                                                                                               | [Parallel bisection rounds](#parallel-bisection-rounds-parallelprefixes) |
 | `round.probes[].rerun`                    | the re-run of a red prefix's failed jobs (only failures of `confirmedRetryChecks`, no `confirmed` retry verdict): the prefix stays `testing` until it concludes                                                               | [Parallel bisection rounds](#parallel-bisection-rounds-parallelprefixes) |
 | `abandoned`                               | candidates taken out of the state whose runs the next tick cancels (`batchId`, `candidateRef`, `candidateSha`, `at`, `why`)                                                                                                   | [Parallel bisection rounds](#parallel-bisection-rounds-parallelprefixes) |
@@ -2285,14 +2285,29 @@ is eligible.
 - Only while the chain can grow: a root batch under test (no bisection segment, no base check, no
   parallel round, no base repair, no pause) and fewer links than `parallel.stacked` allows, none
   of them red. Every other tick with a candidate in flight stays lean.
-- A tick whose client has received a rate-limited response in its run stays lean. The next run
-  starts a new count and reads.
+- A chain that can grow makes the read even when the tick then stacks nothing: no eligible PR
+  outside the chain, a link that would take the chain past its limit of 4 × `batch.maxSize` PRs,
+  a base repair that waits for an idle queue, or eligible PRs below `batch.minSize`. For the
+  last three the tick log says why (`chain not extended: …`).
+- The tick that makes the read logs
+  `periodic full read: the chain can take one more link (parallel.stackReadMinutes N)`. A lean
+  tick does not log it, and neither does a promotion that reads every labeled PR.
+- A tick whose client has received a rate-limited response in its run stays lean. One client
+  serves every base a run visits, so a response another base's tick received earlier in the run
+  counts too. The next run starts a new count and reads.
 - The time of the last full read is the state field `lastFullReadAt`. It is written only with
   this key, by a tick that read every labeled PR with a candidate in flight (a promotion that can
   grow the chain, or a periodic read), and removed once nothing is in flight. Until one is
   written, the minutes count from the start of the candidate in flight (`inFlight.startedAt`):
   the tick that composes a root batch or a link reads every labeled PR, and a batch composed
   again in flight (a retry, a recomposition) waits N minutes from its new start.
+- The time changes with each such read, so that tick saves the state (one commit on
+  `omni-queue-state`), where a lean tick that changed nothing saves nothing.
+- The time is stored by the tick's state save, at its end. A tick that fails after the read
+  stores nothing, and the read is due again on the next run; a tick redone on a state conflict
+  (in the same run, up to 3 attempts) reads again when it is redone. At worst every tick reads
+  every labeled PR, as with `inFlightSnapshot` `full`; a run that met a rate limit still stays
+  lean.
 - A full read does for the PRs outside the chain what the tick that opens a batch does: their
   eligibility comments and label removals, the dashboard's queue table and the approver-wait
   notice. It costs the reads of every labeled PR outside the chain, as one tick with

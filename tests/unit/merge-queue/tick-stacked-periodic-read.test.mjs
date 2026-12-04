@@ -19,6 +19,11 @@ const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 /** How many times the ticks read PR #n (a PR outside the chain is read by a full read only). */
 const readsOf = (h, n) =>
   h.gh.reads.filter((r) => r.method === "getPull" && r.args[0] === n).length;
+/** The line of a tick that makes the periodic full read (tick leanSnapshot), with the key at 5. */
+const PERIODIC =
+  "periodic full read: the chain can take one more link (parallel.stackReadMinutes 5)";
+/** The lines of a tick's log about a periodic full read: [PERIODIC] when it made one, else []. */
+const periodic = (result) => result.decisions.filter((line) => /periodic full read/.test(line));
 
 async function greenBase(h) {
   const { state, version } = await h.store.load(BASE);
@@ -110,21 +115,25 @@ test("a PR labeled during the flight is stacked once stackReadMinutes passed", a
   assert.equal(state.stack[0].baseSha, state.inFlight.candidateSha, "on the root's commit");
   assert.equal(state.stack[0].compareSha, BASE0, "naming the landed tip");
   assert.equal(state.lastFullReadAt, h.clock.now(), "the full read is timed");
+  assert.deepEqual(periodic(result), [PERIODIC], "the tick log names the periodic read");
 });
 
 test("before stackReadMinutes the tick stays lean and stacks nothing", async () => {
   const h = await rootInFlight({ stackReadMinutes: 5 });
   approveLate(h, 2);
-  let { state } = await step(h);
+  let { result, state } = await step(h);
   assert.equal(state.stack, undefined);
   assert.equal(readsOf(h, LATE), 0, "the PR outside the chain is not read");
+  assert.deepEqual(periodic(result), [], "a lean tick logs no periodic read");
   h.clock.advance(2); // 4 min after the tick that opened the root batch
-  ({ state } = await step(h));
+  ({ result, state } = await step(h));
   assert.equal(state.stack, undefined);
   assert.equal(readsOf(h, LATE), 0);
+  assert.deepEqual(periodic(result), []);
   h.clock.advance(1); // 5 min: due
-  ({ state } = await step(h));
+  ({ result, state } = await step(h));
   assert.deepEqual(nums(state.stack[0].prs), [LATE]);
+  assert.deepEqual(periodic(result), [PERIODIC]);
 });
 
 test("the next periodic read counts from the last full read, not from the root batch", async () => {
@@ -151,17 +160,19 @@ async function promoted(options) {
   assert.deepEqual(nums(state.stack[0].prs), [9, 10]);
   const link = state.stack[0];
   h.runCi(state.inFlight.candidateSha);
-  ({ state } = await step(h));
+  let result;
+  ({ result, state } = await step(h));
   assert.equal(h.gh.pulls.get(1).merged, true, "the root landed");
   assert.equal(state.inFlight.batchId, link.batchId, "the link is promoted, still under test");
   assert.equal(state.stack, undefined);
-  return { h, state };
+  return { h, state, result };
 }
 
 test("a promotion that reads every labeled PR is a full read: the next periodic one counts from it", async () => {
-  const { h, state: atPromotion } = await promoted({ stackReadMinutes: 5 });
+  const { h, state: atPromotion, result: promotion } = await promoted({ stackReadMinutes: 5 });
   const readAt = h.clock.now();
   assert.equal(atPromotion.lastFullReadAt, readAt);
+  assert.deepEqual(periodic(promotion), [], "the read of a promotion is not logged as periodic");
   approveLate(h, 4);
   let { state } = await step(h);
   assert.equal(state.stack, undefined, "4 min after the promotion: lean");
@@ -175,21 +186,24 @@ test("a promotion that reads every labeled PR is a full read: the next periodic 
 test("without the key the chain grows only on the opening tick or a promotion", async () => {
   const h = await rootInFlight();
   approveLate(h, 6);
-  let { state } = await step(h);
+  let { result, state } = await step(h);
   assert.equal(state.stack, undefined);
+  assert.deepEqual(periodic(result), [], "nothing is logged without the key");
   h.clock.advance(20);
-  ({ state } = await step(h));
+  ({ result, state } = await step(h));
   assert.equal(state.stack, undefined);
   assert.equal(readsOf(h, LATE), 0, "no request more than today");
   assert.equal("lastFullReadAt" in state, false, "no state field");
+  assert.deepEqual(periodic(result), []);
   // The PR was there to take: once the root batch lands it opens the next one.
   ({ state } = await step(h, { ci: true }));
   assert.equal(h.gh.pulls.get(1).merged, true, "the root landed");
   assert.deepEqual(nums(state.inFlight.prs), [LATE]);
   assert.equal("lastFullReadAt" in state, false);
   // A promotion reads every labeled PR as before, and times nothing.
-  const { state: atPromotion } = await promoted();
+  const { state: atPromotion, result: promotion } = await promoted();
   assert.equal("lastFullReadAt" in atPromotion, false);
+  assert.deepEqual(periodic(promotion), []);
 });
 
 test("no full read while the chain cannot grow (round, base check, chain full)", async (t) => {
@@ -259,14 +273,32 @@ test("a tick that hit the rate limit stays lean", async () => {
     return listOpenPulls(...args);
   };
   approveLate(h, 6);
-  let { state } = await step(h);
+  let { result, state } = await step(h);
   assert.equal(state.stack, undefined);
   assert.equal(readsOf(h, LATE), 0);
+  assert.deepEqual(periodic(result), []);
   // The next run starts a new client, whose count is 0 again.
   h.gh.listOpenPulls = listOpenPulls;
   h.hits = 0;
   ({ state } = await step(h));
   assert.deepEqual(nums(state.stack[0].prs), [LATE]);
+});
+
+test("a rate limit met earlier in the run, in another base's tick, keeps this tick lean", async () => {
+  const h = await rootInFlight({ stackReadMinutes: 5 });
+  // One client serves every base a run visits, and its count (github.rateLimitHits) is the
+  // run's: the hit came before this tick was built, and the tick itself meets none.
+  h.gh.rateLimitHits = () => 1;
+  approveLate(h, 6);
+  let { result, state } = await step(h);
+  assert.equal(state.stack, undefined, "due and able to grow, but the run was rate-limited");
+  assert.equal(readsOf(h, LATE), 0);
+  assert.deepEqual(periodic(result), []);
+  // The next run starts a new client, whose count is 0 again.
+  h.gh.rateLimitHits = () => 0;
+  ({ result, state } = await step(h));
+  assert.deepEqual(nums(state.stack[0].prs), [LATE]);
+  assert.deepEqual(periodic(result), [PERIODIC]);
 });
 
 test('inFlightSnapshot "full" reads every PR on every tick: the key writes no state', async () => {
