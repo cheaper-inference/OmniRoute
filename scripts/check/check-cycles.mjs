@@ -140,6 +140,12 @@ function dropTrailingCommas(text) {
  * Parse JSONC (tsconfig.json's dialect: comments and trailing commas) without
  * touching the contents of string literals.
  *
+ * Hand-rolled instead of `ts.parseConfigFileTextToJson` (the approach
+ * scripts/check/ratchet.mjs takes) because this gate is built to run without
+ * the `typescript` package (see the regex fallback in getTypeScript()), and the
+ * alias table must not depend on it. A unit test pins the output to
+ * TypeScript's parser on every root tsconfig*.json.
+ *
  * @param {string} text
  * @returns {any} whatever JSON.parse returns for the cleaned text
  */

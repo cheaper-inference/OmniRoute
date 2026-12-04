@@ -289,6 +289,40 @@ test("blind spot 4: an unreadable tsconfig.json is reported, not silently ignore
   });
 });
 
+type JsoncParser = { parseJsonc: (text: string) => unknown };
+
+test("blind spot 4: parseJsonc keeps a comma before ] or } when it sits inside a string", async () => {
+  const mod = (await import(pathToFileURL(SCRIPT).href)) as JsoncParser;
+
+  const parsed = mod.parseJsonc('{ "a": ["x,]", "y,}",], "b": "z, }", }');
+
+  assert.deepEqual(parsed, { a: ["x,]", "y,}"], b: "z, }" });
+});
+
+test("blind spot 4: parseJsonc does not end a string at an escaped quote", async () => {
+  const mod = (await import(pathToFileURL(SCRIPT).href)) as JsoncParser;
+
+  // `\"` must not close the string: if it did, the `/*` after it would open a
+  // block comment and swallow the rest of the document.
+  const parsed = mod.parseJsonc('{ "a": "x\\"/*", "b": "y\\\\", "c": "// z", }');
+
+  assert.deepEqual(parsed, { a: 'x"/*', b: "y\\", c: "// z" });
+});
+
+test("blind spot 4: parseJsonc matches TypeScript's parser on every root tsconfig*.json", async () => {
+  const mod = (await import(pathToFileURL(SCRIPT).href)) as JsoncParser;
+  const ts = (await import("typescript")).default;
+  const files = fs.readdirSync(process.cwd()).filter((name) => /^tsconfig.*\.json$/.test(name));
+  assert.ok(files.includes("tsconfig.json"), "the repo root must have a tsconfig.json");
+
+  for (const file of files) {
+    const text = readFileSync(join(process.cwd(), file), "utf8");
+    const expected = ts.parseConfigFileTextToJson(file, text);
+    assert.equal(expected.error, undefined, `TypeScript must parse ${file}`);
+    assert.deepEqual(mod.parseJsonc(text), expected.config, `${file} parses differently`);
+  }
+});
+
 // ---------------------------------------------------------------------------
 // Blind spot 1 — defaultRoots covers five directories, not the repo
 // ---------------------------------------------------------------------------
