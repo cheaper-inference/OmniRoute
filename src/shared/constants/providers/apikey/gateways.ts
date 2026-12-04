@@ -786,6 +786,11 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "KG",
     website: "https://kilo.ai",
     passthroughModels: true,
+    hasFree: true,
+    freeNote:
+      "Free routes share a limit of 200 requests per hour per IP. Availability changes with the live catalog.",
+    apiHint:
+      "Use a Kilo Gateway API key for paid routes. Free routes share a rate limit of 200 requests per hour per IP.",
   },
   wafer: {
     id: "wafer",

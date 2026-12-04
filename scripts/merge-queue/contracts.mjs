@@ -589,6 +589,14 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  *                                       dashboard.assessHealth rule 6. Absent otherwise (and in
  *                                       documents written before it existed; older code ignores
  *                                       it and carries it along)
+ * @property {string} [lastFullReadAt]  config.parallel.stackReadMinutes only (with
+ *                                       config.inFlightSnapshot "batch"): ISO time of the last
+ *                                       tick that read every labeled PR with a candidate in
+ *                                       flight (tick trackFullRead); the next periodic full read
+ *                                       counts from it (tick stackReadDue). Absent until such a
+ *                                       tick, when nothing is in flight, and in documents written
+ *                                       before it existed (older code ignores it and carries it
+ *                                       along)
  * @property {StalledEpisode} [stalled]  the queue has stalled (dashboard.assessHealth): the
  *                                       episode the queue-stalled event and the dashboard comment
  *                                       were raised for. Present while it lasts, removed when the
@@ -1269,6 +1277,9 @@ export function validateState(state) {
     errors.push("failedTicks");
   }
   if (state.failedSince !== undefined && !isIso(state.failedSince)) errors.push("failedSince");
+  if (state.lastFullReadAt !== undefined && !isIso(state.lastFullReadAt)) {
+    errors.push("lastFullReadAt");
+  }
   if (state.stalled !== undefined && !isStalledEpisode(state.stalled)) errors.push("stalled");
   if (state.landingsWithoutVerdict !== undefined && !isLandingRun(state.landingsWithoutVerdict)) {
     errors.push("landingsWithoutVerdict");
