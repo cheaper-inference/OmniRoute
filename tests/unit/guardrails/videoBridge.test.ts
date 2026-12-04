@@ -88,6 +88,14 @@ test("converts Chat video to timestamped text and emits telemetry/header metadat
   assert.ok(getBridgeStats().video.bridged >= before.bridged + 1);
 });
 
+test("preserves original video when the request has an eligible native combo route", async () => {
+  const input = payload();
+  const bridge = guardrail({ capability: false, fail: true });
+  const result = await bridge.preCall(input, { hasNativeVideoRoute: async () => true });
+  assert.deepEqual(result, { block: false });
+  assert.equal(input.messages[0].content[0].type, "input_video");
+});
+
 test("preserves scene-aware sampler metadata in guardrail meta and the transparency header", async () => {
   const bridge = new VideoBridgeGuardrail({
     deps: {
