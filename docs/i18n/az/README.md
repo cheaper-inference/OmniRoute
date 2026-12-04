@@ -27,7 +27,7 @@
 
 > **Öz provayder hesablarınızı gətirin.** Bu, ayrıca uyğunluq şərtlərinə malik üçüncü tərəf pulsuz tarifləri üzrə təxmini ümumi göstəricidir, OmniRoute tərəfindən verilən token hədiyyəsi deyil. Qeydiyyatdan keçin, tələb olunduqda giriş məlumatlarını əldə edin və istifadə edə bildiyiniz provayderləri qoşun; hər bir provayder limitlərinə, əlçatanlığına və şərtlərinə özü nəzarət edir.
 >
-> Pulsuz tarifləri əl ilə birləşdirmək çətindir — onlarla SDK, onlarla sürət limiti və əlinizdə əslində nə qədər resursun olduğu barədə heç bir məlumat yoxdur. OmniRoute **34 təkrarlanan hovuz açarı üzrə 465 pulsuz tarif girişini** kataloqlaşdırır və token göstəricisini **dərc edilmiş müsbət aylıq büdcəsi olan 17 hovuz və model üzrə beş Groq limiti** əsasında, ortaq hovuzları təkrarlamadan hesablayır. Yalnız regional şəxsiyyət yoxlamasından sonra aktivləşən kvotalar (hazırda: ModelScope) ayrıca göstərilir, regional şəxsiyyət təsdiqinin arxasında +~6M olaraq qeyd edilir və əsas göstəriciyə heç vaxt əlavə olunmur. Nəticə idarə panelində (`/dashboard/free-tiers`) görünməyə davam edir.
+> Pulsuz tarifləri əl ilə birləşdirmək çətindir — onlarla SDK, onlarla sürət limiti və əlinizdə əslində nə qədər resursun olduğu barədə heç bir məlumat yoxdur. OmniRoute **34 təkrarlanan hovuz açarı üzrə 465 pulsuz tarif girişini** kataloqlaşdırır və token göstəricisini **dərc edilmiş müsbət aylıq büdcəsi olan 17 hovuz və model üzrə beş Groq limiti** əsasında, ortaq hovuzları təkrarlamadan hesablayır. Yalnız regional şəxsiyyət yoxlamasından sonra aktivləşən kvotalar (hazırda: ModelScope) ayrıca göstərilir, regional şəxsiyyət təsdiqinin arxasında +~7M olaraq qeyd edilir və əsas göstəriciyə heç vaxt əlavə olunmur. Nəticə idarə panelində (`/dashboard/free-tiers`) görünməyə davam edir.
 
 <img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute pulsuz tarif büdcəsi kartı: ayda sabit ~1,62B pulsuz token, qeydiyyat kreditləri ilə ilk ayda ~2,22B-ə qədər; bir endpoint arxasında 465 kataloqlaşdırılmış pulsuz tarif girişini əhatə edən 34 sənədləşdirilmiş təkrarlanan hovuz açarı. Dürüst, hovuzların təkrarlanmasını nəzərə alan hesablamalar — 17 təkrarlanan hovuz, dərc edilmiş müsbət aylıq token büdcəsi olan hovuzlar və model üzrə beş Groq limiti daxil olmaqla hər bir ortaq hovuz yalnız bir dəfə hesablanır; şərt-risk kataloqunda 12 provayderdən istifadə edilməməsi tövsiyə olunur, qərarı siz verirsiniz. Büdcə zolağına Mistral 1B, Nara 210M, LLM7 150M, xKiro 150M, Groq 30M (model üzrə beş limit) və daha kiçik hovuzlar, həmçinin ilk ay qeydiyyat kreditləri və daimi pulsuz, token limiti olmayan provayderlər daxildir; onlar ayrıca göstərilir ki, əsas göstəricini heç vaxt şişirtməsin. /dashboard/free-tiers ünvanında canlı istifadə edilmiş/qalan göstəricilər."/>
 
@@ -250,7 +250,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 </div>
 
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="Vəd — Bir endpoint və 394 provayder. Başqa bir sağlam hədəf mövcud olduğu müddətdə avtomatik geri dönüş yönləndirməni davam etdirir. Altı sütun: 394 provayder arasında dayanıqlı geri dönüş · uyğun iş yüklərində tokenlərə görə 95%-dək qənaət · 150-dən çox pulsuz paket və təkrarlanan/açarsız, həmişəlik pulsuz 51 provayderlə başlamaq üçün $0 · bir konfiqurasiya vasitəsilə 39 CLI/agent inteqrasiyası · /v1 ünvanında OpenAI, Claude, Gemini və Responses API uyğunluğu · circuit breaker-lər, TLS stealth, MCP 110 aləti, A2A, yaddaş, guardrails, evals və 7 800-dən çox izlənən test faylında 56 000-dən çox statik test deklarasiyası daxil olmaqla istehsal nəzarətləri."/>
+<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="Vəd — Bir endpoint və 394 provayder. Başqa bir sağlam hədəf mövcud olduğu müddətdə avtomatik geri dönüş yönləndirməni davam etdirir. Altı sütun: 394 provayder arasında dayanıqlı geri dönüş · uyğun iş yüklərində tokenlərə görə 95%-dək qənaət · 150-dən çox pulsuz paket və təkrarlanan/açarsız, həmişəlik pulsuz 40 provayderlə başlamaq üçün $0 · bir konfiqurasiya vasitəsilə 39 CLI/agent inteqrasiyası · /v1 ünvanında OpenAI, Claude, Gemini və Responses API uyğunluğu · circuit breaker-lər, TLS stealth, MCP 110 aləti, A2A, yaddaş, guardrails, evals və 7 800-dən çox izlənən test faylında 56 000-dən çox statik test deklarasiyası daxil olmaqla istehsal nəzarətləri."/>
 
 <br/>
 <br/>
@@ -703,7 +703,7 @@ shell tarixçənizdən kənarda saxlayır. → [CLI İnteqrasiyaları](docs/guid
 
 </div>
 
-> **394 qeydiyyatdan keçmiş provayder** əsas çat, media, axtarış, lokal, bulud-agent və sistem kolleksiyalarında yer alır; bunlara kəşf metadatasında **`hasFree: true` daşıyan 153 provayder** daxildir. Çat model reyestrində **239 provayder / 3 059 fərqli provayder-model cütü / 1 475 xam model ID-si** var; ayrıca pulsuz büdcə kataloqunda **model başına 465 sətir**, **34 təkrarlanan hovuz** və **51 təkrarlanan/açarsız əbədi pulsuz provayder** mövcuddur. Bunlar qəsdən fərqli məxrəclərdir; təriflər və hovuzların təkrarsızlaşdırılması əsasında hesablamalar [Provayder arayışı](docs/reference/PROVIDER_REFERENCE.md) və [Pulsuz tariflər](docs/reference/FREE_TIERS.md) bölmələrində təqdim olunur.
+> **394 qeydiyyatdan keçmiş provayder** əsas çat, media, axtarış, lokal, bulud-agent və sistem kolleksiyalarında yer alır; bunlara kəşf metadatasında **`hasFree: true` daşıyan 153 provayder** daxildir. Çat model reyestrində **239 provayder / 3 059 fərqli provayder-model cütü / 1 475 xam model ID-si** var; ayrıca pulsuz büdcə kataloqunda **model başına 465 sətir**, **34 təkrarlanan hovuz** və **40 təkrarlanan/açarsız əbədi pulsuz provayder** mövcuddur. Bunlar qəsdən fərqli məxrəclərdir; təriflər və hovuzların təkrarsızlaşdırılması əsasında hesablamalar [Provayder arayışı](docs/reference/PROVIDER_REFERENCE.md) və [Pulsuz tariflər](docs/reference/FREE_TIERS.md) bölmələrində təqdim olunur.
 
 <div align="center">
 
@@ -1318,7 +1318,7 @@ bir port üzərindən təqdim olunur, buna görə hazırda yalnız CLI üçün a
   <tr><td nowrap><b>İşləmə mühiti</b></td><td>Node.js 22.x / 24.x LTS — <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code></td></tr>
   <tr><td nowrap><b>Dil</b></td><td>TypeScript 6.0 — <code>src/</code> və <code>open-sse/</code> üzrə <b>100% TypeScript</b> (v2.0-dan etibarən nüvədə sıfır <code>any</code>)</td></tr>
   <tr><td nowrap><b>Freymvork</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4</td></tr>
-  <tr><td nowrap><b>Verilənlər bazası</b></td><td>better-sqlite3 (SQLite, WAL jurnallaşdırması) + LowDB (JSON legacy) — 147 domen modulu, 244 miqrasiya</td></tr>
+  <tr><td nowrap><b>Verilənlər bazası</b></td><td>better-sqlite3 (SQLite, WAL jurnallaşdırması) + LowDB (JSON legacy) — 147 domen modulu, 267 miqrasiya</td></tr>
   <tr><td nowrap><b>Yaddaş</b></td><td>SQLite FTS5 tam mətn axtarışı + int8-kəmiyyətləşdirilmiş vektor embedding-ləri, tipləşdirilmiş azalma</td></tr>
   <tr><td nowrap><b>Sxemlər</b></td><td>Zod 4 — MCP alətləri üçün giriş/çıxış yoxlaması + API müqavilələri</td></tr>
   <tr><td nowrap><b>Protokollar</b></td><td>MCP (stdio / HTTP / SSE) + A2A v0.3 (JSON-RPC 2.0 + SSE)</td></tr>

@@ -53,7 +53,10 @@ test("a matching prebuilt tarball is installed as-is: no npm pack, and it surviv
     assert.match(run.stdout, /prebuilt tarball verified/);
     assert.doesNotMatch(run.stdout, /packing v|packed in/);
     assert.equal(run.npmCalls.length, 1, run.npmCalls.join("\n"));
-    assert.match(run.npmCalls[0], /^install -g --prefix \S+ --no-audit --no-fund /);
+    assert.match(
+      run.npmCalls[0],
+      /^install -g --prefix \S+ --include=optional --no-audit --no-fund --ignore-scripts /
+    );
     assert.ok(run.npmCalls[0].endsWith(` ${tarball}`), run.npmCalls[0]);
     assert.ok(!run.npmCalls.some((c) => c.startsWith("pack")), "must not run npm pack");
     assert.match(run.stderr, /clean: bin not found/);
@@ -124,6 +127,6 @@ test("without a prebuilt tarball the gate still packs the tree itself (local beh
     // The shim prints no `npm pack --json` output, so the gate stops right after asking.
     assert.equal(run.status, 1, run.stdout + run.stderr);
     assert.match(run.stdout, /packing v3\.8\.55/);
-    assert.match(run.npmCalls[0] ?? "", /^pack --json --pack-destination /);
+    assert.match(run.npmCalls[0] ?? "", /^pack --ignore-scripts --json --pack-destination /);
   });
 });

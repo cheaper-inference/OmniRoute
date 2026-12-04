@@ -12,7 +12,7 @@
  *     filtered out by default so the Api Explorer focuses on the public
  *     OpenAI-compatible surface. Override with --include-management.
  *
- * Wired into `prebuild:docs` so `next build` always sees a fresh module.
+ * Run explicitly with `npm run build:docs` to regenerate the checked-in module.
  */
 
 import { promises as fs } from "node:fs";

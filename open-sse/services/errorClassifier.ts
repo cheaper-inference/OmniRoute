@@ -1,3 +1,4 @@
+import { isDigitalOceanPausedKey } from "../utils/digitaloceanError.ts";
 import {
   ACCOUNT_DEACTIVATED_SIGNALS,
   CREDITS_EXHAUSTED_SIGNALS,
@@ -5,11 +6,12 @@ import {
   isDailyQuotaExhausted,
   isOAuthInvalidToken,
 } from "./accountFallback.ts";
-import { isSubscriptionQuotaText } from "./quotaTextCooldowns.ts";
+import { isSubscriptionQuotaForStatus } from "./quotaTextCooldowns.ts";
 import { isCreditsExhaustedForStatus } from "./accountFallback/creditsExhaustedForStatus.ts";
 import { isProviderSafetyRefusalBody } from "../utils/providerSafety.ts";
 import { isModelScopedAccessDenial } from "./accountFallback/modelScopedAccessDenial.ts";
 import { getProviderCategory, getRegistryEntry } from "../config/providerRegistry.ts";
+import { isAntigravityQuotaProvider } from "./antigravityQuotaFamily.ts";
 
 // Terminal stop signals where an empty content payload is still a legitimate,
 // successful completion (truncated at the token limit, or a tool-call turn) —
@@ -185,6 +187,19 @@ export const ACCOUNT_VERIFICATION_REQUIRED_SIGNALS = ["verify your account to co
 export function isAccountVerificationRequired(errorText: string): boolean {
   const lower = String(errorText || "").toLowerCase();
   return ACCOUNT_VERIFICATION_REQUIRED_SIGNALS.some((sig) => lower.includes(sig));
+}
+
+export function isAntigravityAccountVerificationRequired(
+  provider: string | null | undefined,
+  body: unknown,
+  message = ""
+): boolean {
+  if (!isAntigravityQuotaProvider(provider)) return false;
+  const text = `${responseBodyToString(body)}\n${message}`;
+  return (
+    (/\bvalidation_required\b/i.test(text) || isAccountVerificationRequired(text)) &&
+    !isAccountDeactivated(text)
+  );
 }
 
 // Matches phrasing like `Model minimax-m3-free is not supported` or
@@ -448,13 +463,15 @@ function shouldPreserveQuotaSignalsFor429(provider?: string | null): boolean {
 export function classifyProviderError(
   statusCode: number,
   responseBody: unknown,
-  provider?: string | null
+  provider?: string | null,
+  upstreamErrorBody?: unknown
 ): ProviderErrorType | null {
   const bodyStr = responseBodyToString(responseBody);
   const creditsExhausted = isCreditsExhaustedForStatus(statusCode, provider, bodyStr);
   // Claude's native weekly 429 wording is provider-scoped; omitting provider
-  // silently classified the long-window quota as a short RPM rate limit.
-  const subscriptionQuotaExhausted = isSubscriptionQuotaText(bodyStr.toLowerCase(), provider);
+  // silently classified the long-window quota as a short RPM rate limit. On 400 the
+  // phrase needs a structured code (same contract as the credit signal above).
+  const subscriptionQuotaExhausted = isSubscriptionQuotaForStatus(statusCode, provider, bodyStr);
   const accountDeactivated = isAccountDeactivated(bodyStr);
   const oauthInvalid = isOAuthInvalidToken(bodyStr);
   const preserveQuota429 = shouldPreserveQuotaSignalsFor429(provider);
@@ -500,7 +517,7 @@ export function classifyProviderError(
     return PROVIDER_ERROR_TYPES.MODEL_NOT_FOUND;
   }
 
-  if (isModelScopedAccessDenial(provider, statusCode, responseBody)) {
+  if (isModelScopedAccessDenial(provider, statusCode, responseBody, null, upstreamErrorBody)) {
     return PROVIDER_ERROR_TYPES.MODEL_NOT_FOUND;
   }
 
@@ -523,6 +540,9 @@ export function classifyProviderError(
       : PROVIDER_ERROR_TYPES.UNAUTHORIZED;
   }
 
+  if (isDigitalOceanPausedKey(provider, statusCode, bodyStr)) {
+    return PROVIDER_ERROR_TYPES.UNAUTHORIZED;
+  }
   if (statusCode === 402) return PROVIDER_ERROR_TYPES.QUOTA_EXHAUSTED;
 
   // Google regional-availability refusal (400 FAILED_PRECONDITION "... location
@@ -555,7 +575,11 @@ export function classifyProviderError(
   if (statusCode === 403 && accountDeactivated) {
     return PROVIDER_ERROR_TYPES.ACCOUNT_DEACTIVATED;
   }
-  if (statusCode === 403 && isAccountVerificationRequired(bodyStr)) {
+  if (
+    statusCode === 403 &&
+    (isAccountVerificationRequired(bodyStr) ||
+      isAntigravityAccountVerificationRequired(provider, upstreamErrorBody, bodyStr))
+  ) {
     // Google Cloud Code / Antigravity answer `403 VALIDATION_REQUIRED` with
     // "Verify your account to continue". This is a TRANSIENT, operator-actionable
     // account-state prompt — not a permanent ban. Measured on a live deployment
@@ -670,7 +694,9 @@ export function classifyProviderError(
     }
     return PROVIDER_ERROR_TYPES.FORBIDDEN;
   }
-  if (statusCode >= 500) return PROVIDER_ERROR_TYPES.SERVER_ERROR;
+  if (statusCode >= 500 || (provider === "digitalocean" && statusCode === 424)) {
+    return PROVIDER_ERROR_TYPES.SERVER_ERROR;
+  }
 
   // Antigravity BYOP fast-fail (executor emits 422 with code
   // gcp_project_required when the Google account must Bring Its Own GCP

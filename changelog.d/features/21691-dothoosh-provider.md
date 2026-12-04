@@ -1,0 +1,1 @@
+- **feat(providers):** Add the DotHoosh provider. (thanks @Alirezajalilii)

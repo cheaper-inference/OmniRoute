@@ -13,6 +13,7 @@ import {
   handleFalAIImageEdit,
   isFalImageEditModel,
 } from "@omniroute/open-sse/handlers/imageGeneration/providers/fal.ts";
+import { handleLeonardoImageGeneration } from "@omniroute/open-sse/handlers/imageGeneration/providers/leonardo.ts";
 import { GEMINI_IMAGE_MAX_REFERENCES } from "@omniroute/open-sse/handlers/imageGeneration/providers/geminiInline.ts";
 import { createInjectionGuard } from "@/middleware/promptInjectionGuard";
 import {
@@ -133,7 +134,8 @@ async function syntxEditPreflight(
     provider,
     null,
     allowedConnections,
-    resolvedModel
+    resolvedModel,
+    { serviceKind: "image" }
   );
   if (!credentials) {
     return errorResponse(HTTP_STATUS.UNAUTHORIZED, `No credentials for provider: ${provider}`);
@@ -247,8 +249,8 @@ interface EditComboTarget {
 /**
  * Decide whether a prefix-resolved combo target can service an image edit, and
  * return the credential key to resolve it with. Mirrors postHandler's provider
- * branches: codex-responses, fal-ai edit models, adobe-firefly, built-in
- * openrouter, and custom OpenAI-compatible nodes are edit-capable; every other
+ * branches: codex-responses, fal-ai edit models, adobe-firefly, syntx, leonardo,
+ * built-in openrouter, and custom OpenAI-compatible nodes are edit-capable; every other
  * built-in provider is not (it exposes no OpenAI-compatible edit endpoint).
  */
 function classifyImageEditTarget(
@@ -261,6 +263,7 @@ function classifyImageEditTarget(
       providerConfig.format === "codex-responses" ||
       providerConfig.format === "adobe-firefly-image" ||
       providerConfig.format === "syntx-image" ||
+      providerConfig.format === "leonardo-image" ||
       (providerConfig.format === "fal-ai" &&
         isFalImageEditModel(parsed.model, getFalCompatibilityPreparer() !== null)) ||
       providerConfig.id === "openrouter"
@@ -429,12 +432,35 @@ async function dispatchImageEditTarget(
     })) as ImageComboDispatchResult;
   }
 
+  // #18671: Leonardo uploads the reference as an init image and runs image-to-image.
+  if (providerConfig?.format === "leonardo-image") {
+    // One init image per generation: reject extra references as the single-model path does,
+    // rather than editing with the first and dropping the rest.
+    if (images.length > 1) {
+      return {
+        success: false,
+        status: HTTP_STATUS.BAD_REQUEST,
+        error: "This image edit provider currently supports only one reference image",
+      };
+    }
+    return (await handleLeonardoImageGeneration({
+      provider: parsed.provider,
+      model: parsed.model,
+      providerConfig,
+      body: { prompt, size: size ?? undefined },
+      credentials: credentials as never,
+      log,
+      initImage: images[0] ?? null,
+    })) as ImageComboDispatchResult;
+  }
+
   if (providerConfig?.id === "openrouter") {
     return (await handleOpenRouterImageEdit({
       provider: parsed.provider,
       model: parsed.model,
       baseUrl: providerConfig.baseUrl,
       credentials: credentials as never,
+      preferences: ctx.options?.provider,
       prompt,
       imageBytes,
       imageMime,
@@ -764,7 +790,7 @@ async function postHandler(request: Request, _context?: unknown) {
     // them still gets the explicit paid-plan answer instead of "no credentials".
     if (
       !credentials &&
-      (await isCodexPoolPlanIneligibleForModel(resolvedModel, allowedConnections))
+      (await isCodexPoolPlanIneligibleForModel(resolvedModel, allowedConnections, "image"))
     ) {
       return errorResponse(
         HTTP_STATUS.BAD_REQUEST,
@@ -862,7 +888,8 @@ async function postHandler(request: Request, _context?: unknown) {
       parsed.provider,
       null,
       allowedConnections,
-      resolvedModel
+      resolvedModel,
+      { serviceKind: "image" }
     );
     if (!credentials) {
       return errorResponse(
@@ -951,6 +978,33 @@ async function postHandler(request: Request, _context?: unknown) {
     });
   }
 
+  // #18671: Leonardo uploads the reference as an init image and runs image-to-image.
+  if (providerConfig?.format === "leonardo-image") {
+    const preflight = await syntxEditPreflight(parsed.provider, allowedConnections, resolvedModel);
+    if (preflight instanceof Response) return preflight;
+    const result = await runImageRequestWithAccounting(
+      editAccounting(accounting, parsed.provider, parsed.model, preflight.credentials),
+      () =>
+        handleLeonardoImageGeneration({
+          provider: parsed.provider,
+          model: parsed.model,
+          providerConfig,
+          body: { prompt, size: size ?? undefined },
+          credentials: preflight.credentials as never,
+          log,
+          initImage: images[0] ?? null,
+        })
+    );
+    if (result.success) {
+      await clearRecoveredProviderState(preflight.credentials);
+      return jsonResponse(result.data);
+    }
+    return jsonResponse(
+      toJsonErrorPayload(result.error, "Image edit provider error"),
+      result.status ?? HTTP_STATUS.BAD_GATEWAY
+    );
+  }
+
   // Built-in OpenRouter uses its unified Image API for reference-image
   // edits: POST /api/v1/images with input_references. Forward through the
   // provider-specific adapter (#10197), rather than the multipart
@@ -960,7 +1014,8 @@ async function postHandler(request: Request, _context?: unknown) {
       parsed.provider,
       null,
       allowedConnections,
-      resolvedModel
+      resolvedModel,
+      { serviceKind: "image" }
     );
     if (!credentials) {
       return errorResponse(
@@ -992,6 +1047,7 @@ async function postHandler(request: Request, _context?: unknown) {
           model: parsed.model,
           baseUrl: providerConfig.baseUrl,
           credentials: credentials as { apiKey?: string; accessToken?: string },
+          preferences: input.options?.provider,
           prompt,
           imageBytes,
           imageMime,
@@ -1018,7 +1074,8 @@ async function postHandler(request: Request, _context?: unknown) {
       parsed.provider,
       null,
       allowedConnections,
-      resolvedModel
+      resolvedModel,
+      { serviceKind: "image" }
     );
     if (!credentials) {
       return errorResponse(
@@ -1083,7 +1140,7 @@ async function postHandler(request: Request, _context?: unknown) {
     return errorResponse(
       HTTP_STATUS.BAD_REQUEST,
       `Image edit is not supported for built-in provider "${parsed.provider}". ` +
-        `Use adobe-firefly, syntx, codex, or a custom OpenAI-compatible image provider.`
+        `Use adobe-firefly, syntx, codex, leonardo, or a custom OpenAI-compatible image provider.`
     );
   }
 
@@ -1103,7 +1160,8 @@ async function postHandler(request: Request, _context?: unknown) {
     customProviderId,
     null,
     allowedConnections,
-    resolvedModel
+    resolvedModel,
+    { serviceKind: "image" }
   );
   if (!credentials) {
     return errorResponse(
