@@ -209,6 +209,7 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "daoxe",
   "gisoo",
   "atlascloud",
+  "martllm",
 ]);
 
 export const ENTERPRISE_CLOUD_PROVIDER_IDS = new Set([
