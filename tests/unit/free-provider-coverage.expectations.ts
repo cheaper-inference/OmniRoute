@@ -99,7 +99,227 @@ const requesty = daily(
   { trains: requestyTraining }
 );
 
+const airforcePaidIds = [
+  "x-ai/grok-3",
+  "qwen/qwen3-32b",
+  "moonshot/kimi-k2.6",
+  "google/gemini-2.5-flash",
+  "deepseek/deepseek-v3",
+];
+
 export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
+  // The Free key returned 402 paid_model_required for both advertised models on 2026-12-03.
+  "api-airforce": {
+    live: [],
+    hasFree: false,
+    freeNote: /Free plan is still advertised.*402 paid_model_required.*Free key.*2026-12-03/,
+    absent: ["kimi-k2.7-code", "mistral-large-4"],
+    discontinued: [...airforcePaidIds, "x-ai/grok-2-1212", "anthropic/claude-3.7-sonnet"],
+    retired: airforcePaidIds.map((modelId) => ({
+      modelId,
+      lastListedMonthlyTokens: 24_000_000,
+      reason: "paid-only",
+    })),
+    contribution: {
+      real: 0,
+      firstMonth: 0,
+      gated: 0,
+      socialGated: 0,
+      boost: 0,
+      rowSumLive: 0,
+      publishedPools: 0,
+    },
+    lastWave: "W03c",
+  },
+  bluesminds: {
+    live: [],
+    hasFree: false,
+    contribution: {
+      real: 0,
+      firstMonth: 0,
+      gated: 0,
+      socialGated: 0,
+      boost: 0,
+      rowSumLive: 0,
+      publishedPools: 0,
+    },
+    lastWave: "W03c",
+  },
+  // https://developers.cloudflare.com/workers-ai/platform/pricing/ (2026-12-01).
+  "cloudflare-ai": {
+    live: [
+      "@cf/zai-org/glm-4.7-flash",
+      "@cf/mistral/mistral-7b-instruct-v0.2-lora",
+      "@cf/qwen/qwen2.5-coder-32b-instruct",
+      "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "@cf/google/gemma-4-26b-a4b-it",
+      "@cf/mistralai/mistral-small-3.1-24b-instruct",
+    ].map((modelId) => ({
+      modelId,
+      freeType: "recurring-daily",
+      monthlyTokens: modelId === "@cf/zai-org/glm-4.7-flash" ? 22_700_000 : 0,
+      poolKey: "cloudflare-ai",
+      tos: "caution",
+      hardStopGuaranteed:
+        modelId === "@cf/mistralai/mistral-small-3.1-24b-instruct" ? true : undefined,
+    })),
+    discontinued: [
+      "@cf/deepseek-ai/deepseek-r1-distill-qwen-32b",
+      "@cf/qwen/qwq-32b",
+      "@cf/meta/llama-3.2-3b-instruct",
+      "@cf/moonshotai/kimi-k2.6",
+    ],
+    unit: "neurons",
+    hasFree: true,
+    freeNote: /10K Neurons\/day/,
+    contribution: {
+      real: 22_700_000,
+      firstMonth: 22_700_000,
+      gated: 0,
+      socialGated: 0,
+      boost: 0,
+      rowSumLive: 0,
+      publishedPools: 1,
+    },
+    lastWave: "W03c",
+  },
+  // https://api.navy/#pricing, https://api.navy/docs/authentication and /v1/models (2026-12-01).
+  navy: {
+    live: [
+      "shared-pool",
+      "gemma-4-31b-it",
+      "deepseek-v4-flash",
+      "deepseek-chat",
+      "mistral-small-latest",
+    ].map((modelId) => ({
+      modelId,
+      freeType: "recurring-daily",
+      monthlyTokens: modelId === "shared-pool" ? 4_500_000 : 0,
+      poolKey: "navy-free",
+      tos: "caution",
+      gates: ["discord"],
+    })),
+    unit: "tokens",
+    hasFree: true,
+    freeNote: /150,000 shared tokens per day.*Discord/,
+    contribution: {
+      real: 0,
+      firstMonth: 0,
+      gated: 0,
+      socialGated: 4_500_000,
+      boost: 0,
+      rowSumLive: 4_500_000,
+      publishedPools: 0,
+    },
+    lastWave: "W03c",
+  },
+  // https://cheapllm.shop/terms (2026-11-27)
+  "cheapllm-shop": {
+    ...e2({ live: [], hasFree: false, freeNote: /bars sharing free access/i }),
+    lastWave: "N1",
+  },
+  // https://gizmoplatforms.com/developers#billing (2026-11-27)
+  gizmo: {
+    ...e2({
+      live: [
+        "baidu/ernie-5.5-flash-preview:free",
+        "liquid/lfm-3-1.7b:free",
+        "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "nvidia/nemotron-3.5-lightning:free",
+        "particle-ai/particle-1:free",
+        "recursive/flint-v1.0:free",
+      ].map((modelId) => ({
+        modelId,
+        monthlyTokens: 0,
+        creditTokens: 0,
+        freeType: "recurring-uncapped",
+        poolKey: "gizmo-free",
+        tos: "caution",
+        gates: ["region"],
+      })),
+      hasFree: true,
+      freeNote: /1,000.*per calendar month/i,
+    }),
+    lastWave: "N1",
+  },
+  // https://kiosapi.id/docs (2026-11-27)
+  kiosapi: daily(
+    1_200_000,
+    "requests",
+    "kiosapi-free",
+    ["aisingapore/sea-lion-27b", "google/gemma-4-26b", "zai/glm-4.7-flash"],
+    "caution",
+    /50 requests a day.*verified email/i,
+    { lastWave: "N1" }
+  ),
+  // https://plugsky.com/docs (2026-11-27)
+  plugsky: daily(
+    7_500_000,
+    "tokens",
+    "plugsky-free",
+    ["plugsky-lite", "plugsky-micro"],
+    "caution",
+    /five-hour.*250,000 tokens a day/i,
+    { hardStopGuaranteed: true, lastWave: "N1" }
+  ),
+  // https://septorlabs.com/pricing.md and https://septorlabs.com/models (2026-11-27)
+  septor: daily(
+    1_200_000,
+    "requests",
+    "septor-free",
+    [
+      "aya-expanse-32b-free",
+      "aya-vision-32b-free",
+      "codestral-2508-free",
+      "command-a-free",
+      "command-a-plus-free",
+      "command-a-reasoning-free",
+      "command-a-translate-free",
+      "command-a-vision-free",
+      "command-r-08-2024-free",
+      "command-r-plus-08-2024-free",
+      "command-r7b-12-2024-free",
+      "deepseek-v4-flash-free",
+      "deepseek-v4.1-flash-free",
+      "dolphin-mistral-24b-venice-edition-free",
+      "gemma-4-31b-it-free",
+      "glm-5.3-flash-free",
+      "gpt-oss-120b-free",
+      "hermes-3-llama-3.1-405b-free",
+      "kimi-k2.5-free",
+      "laguna-s-2.1-free",
+      "llama-3.2-1b-instruct-free",
+      "mimo-v2.6-flash-free",
+      "minimax-m2-free",
+      "minimax-m2.5-free",
+      "minimax-m3-free",
+      "ministral-14b-2512-free",
+      "ministral-3b-2512-free",
+      "ministral-8b-2512-free",
+      "mistral-large-2512-free",
+      "mistral-medium-3-5-free",
+      "mistral-small-2603-free",
+      "north-mini-code-free",
+      "north-small-translate-free",
+      "qwen3-coder-free",
+      "qwen3-next-80b-a3b-instruct-free",
+      "qwen3.7-max-free",
+      "qwen3.7-plus-free",
+      "qwen3.8-27b-free",
+      "qwen3.8-flash-free",
+      "qwen3.8-max-free",
+      "qwen3.8-omni-flash-free",
+      "sensenova-6.8-flash-lite-free",
+      "step-3.5-flash-free",
+      "tiny-aya-earth-free",
+      "tiny-aya-fire-free",
+      "tiny-aya-global-free",
+      "tiny-aya-water-free",
+    ],
+    "caution",
+    /50 requests.*250,000 tokens.*independent upstreams/i,
+    { boost: 4_800_000, lastWave: "N1" }
+  ),
   // https://ai.byteplus.com/ark/region:ap-southeast-1/docs/free-tokens-only-mode (2026-11-27)
   byteplus: {
     live: signup(

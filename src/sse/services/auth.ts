@@ -3,6 +3,7 @@ import {
   type CredentialSelectionOptions,
 } from "./credentialSelectionOptions";
 import { mayWriteCodexConnection } from "@/lib/db/codexConnectionFences";
+import { isMediaServiceEnabled, type ConnectionMediaKind } from "@/shared/constants/serviceKinds";
 export type { CredentialSelectionOptions } from "./credentialSelectionOptions";
 import {
   canUseQoderImageCredentials,
@@ -63,8 +64,8 @@ import {
   describePeakHourWindow,
   evaluatePeakHourProtection,
 } from "@/lib/providers/peakHourProtection";
-import { buildJinaEnvCredentials } from "@/lib/providers/jina";
-import { buildGeminiEnvCredentials } from "@/lib/providers/gemini";
+import { buildInferenceEnvCredentials } from "@/lib/providers/envApiKey";
+import { isTerminalConnectionStatus } from "@/lib/providerAvailability";
 import { isSystemApiKeySecret } from "@/lib/db/apiKeys/systemKey";
 import { timingSafeCompare } from "@/shared/utils/timingSafeCompare";
 import { toNumber } from "@/shared/utils/numeric";
@@ -111,7 +112,7 @@ import {
   persistAntigravityFamilyCooldownIfQuota,
 } from "@omniroute/open-sse/services/antigravityFamilyCooldown.ts";
 import { markQuotaPreflightAccountUnavailable } from "./quotaPreflightUnavailable.ts";
-import { buildNoAuthModelCooldown, pauseCooldownIfPaused } from "./noAuthModelCooldown.ts";
+import { buildSyntheticModelCooldown, pauseCooldownIfPaused } from "./noAuthModelCooldown.ts";
 import { isRequestShapeError } from "./requestShape.ts";
 import { getCreditsMode } from "@omniroute/open-sse/services/antigravityCredits.ts";
 import { preferAntigravityConnectionsWithStoredProject } from "@omniroute/open-sse/services/antigravityProjectPersistence.ts";
@@ -309,11 +310,6 @@ interface QuotaCacheView {
 function normalizeStatus(value: string | null): string {
   return (value || "").trim().toLowerCase();
 }
-function isTerminalConnectionStatus(connection: { testStatus?: string | null }): boolean {
-  const status = normalizeStatus(connection.testStatus ?? null);
-  return status === "credits_exhausted" || status === "banned" || status === "expired";
-}
-
 // OpenRouter's paid balance and catalogued free-access models are billed
 // separately — a paid-model 402 locks the connection as credits_exhausted,
 // but that lock must not block catalogued free-access requests, or combo
@@ -622,7 +618,10 @@ function mergeNoAuthProviderSpecificData(
  * credentials are hydrated for an apikey-gateway id that shares its public
  * endpoint.
  */
-async function loadNoAuthProviderSpecificData(providerId: string): Promise<JsonRecord> {
+async function loadNoAuthProviderSpecificData(
+  providerId: string,
+  serviceKind?: ConnectionMediaKind
+): Promise<JsonRecord> {
   try {
     const providerIdsToQuery = getNoAuthHydrationProviderIds(providerId);
     const hydrated: JsonRecord = {};
@@ -631,7 +630,9 @@ async function loadNoAuthProviderSpecificData(providerId: string): Promise<JsonR
       const connections = (Array.isArray(connectionsRaw) ? connectionsRaw : []).map(
         toProviderConnection
       );
-      for (const conn of connections) mergeNoAuthProviderSpecificData(hydrated, conn);
+      for (const conn of filterConnectionsForServiceKind(connections, serviceKind)) {
+        mergeNoAuthProviderSpecificData(hydrated, conn);
+      }
     }
     if (Array.isArray(hydrated.accountProxies)) {
       hydrated.accountProxies = await resolveAccountProxiesFromRegistry(hydrated.accountProxies);
@@ -686,7 +687,8 @@ async function maybeSyntheticNoAuthFallback(
   allowedConnections: string[] | null = null,
   pauseAsCooldown = false,
   requestedModelForPause?: string | null,
-  restrictionSources?: readonly ConnectionRestrictionSource[]
+  restrictionSources?: readonly ConnectionRestrictionSource[],
+  serviceKind?: ConnectionMediaKind
 ) {
   if (!providerCanUseSyntheticNoAuthFallback(providerId)) return null;
   const refuse = createNoAuthRefusalLogger(providerId, allowedConnections, restrictionSources);
@@ -714,7 +716,7 @@ async function maybeSyntheticNoAuthFallback(
   }
   // #4954: hydrate per-account proxy/rotation config off the connection row so
   // no-auth executors actually honor configured proxies.
-  const providerSpecificData = await loadNoAuthProviderSpecificData(providerId);
+  const providerSpecificData = await loadNoAuthProviderSpecificData(providerId, serviceKind);
   return buildSyntheticNoAuthCredentials(providerSpecificData);
 }
 function normalizeExcludedConnectionIds(
@@ -987,11 +989,15 @@ function isWholeProviderRateLimited(
  */
 export async function isCodexPoolPlanIneligibleForModel(
   requestedModel: string | null | undefined,
-  allowedConnections: string[] | null = null
+  allowedConnections: string[] | null = null,
+  serviceKind?: ConnectionMediaKind
 ): Promise<boolean> {
   if (!isCodexPaidOnlyModel(requestedModel)) return false;
   const rows = await getCachedRawProviderConnections({ provider: "codex", isActive: true });
-  const active = (Array.isArray(rows) ? rows : []).map(createLazyConnectionView);
+  const active = filterConnectionsForServiceKind(
+    (Array.isArray(rows) ? rows : []).map(createLazyConnectionView),
+    serviceKind
+  );
   const pool = allowedConnections?.length
     ? active.filter((connection) => allowedConnections.includes(connection.id))
     : active;
@@ -1011,6 +1017,14 @@ function skipFullAccounts<T extends { id: string; maxConcurrent?: number | null 
     (c) => !(c.maxConcurrent && isAccountSemaphoreFull(provider, c.id, c.maxConcurrent))
   );
   return open.length > 0 ? open : connections;
+}
+
+function filterConnectionsForServiceKind(
+  connections: ProviderConnectionView[],
+  kind?: ConnectionMediaKind
+): ProviderConnectionView[] {
+  if (!kind) return connections;
+  return connections.filter((conn) => isMediaServiceEnabled(conn.providerSpecificData, kind));
 }
 
 function filterQoderCredentialCapabilities(
@@ -1080,7 +1094,11 @@ export async function getProviderCredentials(
         excludeConnectionId,
         options.excludeConnectionIds
       );
-      const optionalKey = await loadOptionalNoAuthApiKeyCredentials(resolvedId, excludedForNoAuth);
+      const optionalKey = await loadOptionalNoAuthApiKeyCredentials(
+        resolvedId,
+        excludedForNoAuth,
+        options.serviceKind
+      );
       if (
         optionalKey &&
         (!allowedConnections ||
@@ -1103,7 +1121,7 @@ export async function getProviderCredentials(
           // Not-found style locks stay a plain "no credentials"; any other lock is a
           // temporary cooldown that the chat handler can wait out or answer with a 429.
           return isRetryableModelLockoutReason(modelLockout.reason)
-            ? buildNoAuthModelCooldown(
+            ? buildSyntheticModelCooldown(
                 resolvedId,
                 requestedModel!,
                 modelLockout,
@@ -1117,7 +1135,8 @@ export async function getProviderCredentials(
           allowedConnections,
           true,
           requestedModel,
-          options.connectionRestrictionSources
+          options.connectionRestrictionSources,
+          options.serviceKind
         );
       }
     }
@@ -1147,9 +1166,13 @@ export async function getProviderCredentials(
     );
     const connectionsRaw = connectionResults.filter(Array.isArray).flat();
 
-    let connections = (Array.isArray(connectionsRaw) ? connectionsRaw : [])
+    const activeInventoryConnections = (Array.isArray(connectionsRaw) ? connectionsRaw : [])
       .map(createLazyConnectionView)
       .filter((conn) => conn.id.length > 0);
+    let connections = filterConnectionsForServiceKind(
+      activeInventoryConnections,
+      options.serviceKind
+    );
     if (isAlibabaModelStudioProvider(provider)) {
       for (const conn of connections) {
         rehydrateAlibabaFreeDrainedModelLocks(
@@ -1160,7 +1183,6 @@ export async function getProviderCredentials(
       }
     }
     rehydrateAntigravityFamilyLocksForConnections(provider, connections);
-    const activeInventoryConnections = connections;
     // allowedConnections: restrict to specific connection IDs (from API key policy, #363)
     if (allowedConnections && allowedConnections.length > 0) {
       connections = connections.filter((conn) => allowedConnections.includes(conn.id));
@@ -1176,7 +1198,12 @@ export async function getProviderCredentials(
     let explicitProbeKind: "probe" | "suppressed" | "skip" = "skip";
     if (forcedConnectionId && !connections.some((c) => c.id === forcedConnectionId)) {
       const pinnedRaw = await getCachedProviderConnectionById(forcedConnectionId);
-      const pinnedRow = pinnedRaw ? toProviderConnection(pinnedRaw) : null;
+      const candidate = pinnedRaw ? toProviderConnection(pinnedRaw) : null;
+      const pinnedRow =
+        !options.serviceKind ||
+        isMediaServiceEnabled(candidate?.providerSpecificData, options.serviceKind)
+          ? candidate
+          : null;
       const nowMs = Date.now();
       const decision = selectExplicitInactiveProbe({
         forcedConnectionId,
@@ -1282,7 +1309,7 @@ export async function getProviderCredentials(
       }
     }
     // The provider's whole active pool, before a request-specific capability filter narrows it.
-    const providerPool = connections;
+    const providerPool = options.serviceKind ? activeInventoryConnections : connections;
     connections = filterQoderCredentialCapabilities(resolvedId, connections, options);
     if (requestedModel && options.modelAvailability?.shouldFilter()) {
       const availability = await options.modelAvailability.filterConnections({
@@ -1344,6 +1371,7 @@ export async function getProviderCredentials(
       if (forcedConnectionId) {
         allConnections = allConnections.filter((conn) => conn.id === forcedConnectionId);
       }
+      allConnections = filterConnectionsForServiceKind(allConnections, options.serviceKind);
       allConnections = filterQoderCredentialCapabilities(resolvedId, allConnections, options);
       // An ineligible Codex plan cannot make a paid-only model appear rate-limited.
       allConnections = filterCodexPlanEligible(provider, allConnections, requestedModel);
@@ -1385,7 +1413,8 @@ export async function getProviderCredentials(
             allowedConnections,
             false,
             requestedModel,
-            options.connectionRestrictionSources
+            options.connectionRestrictionSources,
+            options.serviceKind
           );
           if (syntheticFallback) return syntheticFallback;
           return buildAllExpiredCredentials(terminalConnections);
@@ -1397,26 +1426,33 @@ export async function getProviderCredentials(
         allowedConnections,
         false,
         requestedModel,
-        options.connectionRestrictionSources
+        options.connectionRestrictionSources,
+        options.serviceKind
       );
       if (syntheticFallback) return syntheticFallback;
-      const jinaEnvCredentials = buildJinaEnvCredentials(resolvedId, {
+      const envCredentials = buildInferenceEnvCredentials(resolvedId, {
         forcedConnectionId,
         allowedConnections,
         excludedConnectionIds,
       });
-      if (jinaEnvCredentials) {
-        log.info("AUTH", `${provider} | using ${jinaEnvCredentials.connectionId} env fallback`);
-        return jinaEnvCredentials;
-      }
-      const geminiEnvCredentials = buildGeminiEnvCredentials(resolvedId, {
-        forcedConnectionId,
-        allowedConnections,
-        excludedConnectionIds,
-      });
-      if (geminiEnvCredentials) {
-        log.info("AUTH", `${provider} | using ${geminiEnvCredentials.connectionId} env fallback`);
-        return geminiEnvCredentials;
+      if (envCredentials) {
+        const modelLockout =
+          requestedModel && !allowSuppressedConnections
+            ? getModelLockoutInfo(resolvedId, envCredentials.connectionId, requestedModel)
+            : null;
+        if (requestedModel && modelLockout && modelLockout.remainingMs > 0) {
+          invalidateManagedLease(options, "MODEL_INELIGIBLE");
+          return isRetryableModelLockoutReason(modelLockout.reason)
+            ? buildSyntheticModelCooldown(
+                resolvedId,
+                requestedModel,
+                modelLockout,
+                envCredentials.connectionId
+              )
+            : null;
+        }
+        log.info("AUTH", `${provider} | using ${envCredentials.connectionId} env fallback`);
+        return envCredentials;
       }
       invalidateManagedLease(options, "CONNECTION_INELIGIBLE");
       if (blockedByKeyPolicyCount > 0 && keyPolicyDeniesTarget) {
@@ -1739,7 +1775,8 @@ export async function getProviderCredentials(
         allowedConnections,
         false,
         requestedModel,
-        options.connectionRestrictionSources
+        options.connectionRestrictionSources,
+        options.serviceKind
       );
       if (syntheticFallback) return syntheticFallback;
 
@@ -2969,7 +3006,7 @@ export async function markAccountUnavailable(
     // "does not have permission to access this model"), which can be an ACCOUNT-scoped
     // entitlement gap (PRO vs free tier) rather than a provider-wide unsupported model — those
     // must keep rotating to other accounts normally.
-    if (isProviderModelUnsupported400(status, errorText)) {
+    if (isProviderModelUnsupported400(status, errorText, provider, options.structuredError?.code)) {
       lockCopilotModelNotSupported(provider, connectionId, model, errorText);
       log.info(
         "AUTH",

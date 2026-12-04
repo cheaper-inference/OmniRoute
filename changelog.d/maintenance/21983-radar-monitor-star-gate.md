@@ -1,0 +1,1 @@
+- **chore(ci):** Teach the Radar monitor to recognize the active star gate and check the signature and freshness of the public referrals feed (#21983).

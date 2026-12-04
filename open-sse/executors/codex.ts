@@ -44,6 +44,11 @@ import {
   withCodexFingerprintCredentials,
 } from "../config/codexIdentity.ts";
 import { getAccessToken } from "../services/tokenRefresh.ts";
+import {
+  applyCodexAccountHeaders,
+  CODEX_PAT_REPLACEMENT_MESSAGE,
+  isCodexPatCredentials,
+} from "../services/codexAccountHeaders.ts";
 import { isUnrecoverableRefreshError } from "../services/tokenRefresh/shared.ts";
 import { sanitizeCodexResponsesInput } from "../services/responsesInputSanitizer.ts";
 import { applyReasoningInputPolicy } from "../services/reasoningInputPolicy.ts";
@@ -1266,11 +1271,14 @@ export class CodexExecutor extends BaseExecutor {
     headers.Version = clientVersion;
     setUserAgentHeader(headers, getCodexUserAgent(clientVersion));
 
-    // Add workspace binding header if workspaceId is persisted
+    // Add workspace binding header if workspaceId is persisted.
+    // A personal access token stores the account id under chatgptAccountId;
+    // the helper fills that gap and adds the FedRAMP header when required.
     const workspaceId = credentials?.providerSpecificData?.workspaceId;
     if (typeof workspaceId === "string" && workspaceId) {
       headers["chatgpt-account-id"] = workspaceId;
     }
+    applyCodexAccountHeaders(headers, credentials?.providerSpecificData);
     const clientIdentity = credentials?.providerSpecificData?.codexClientIdentity as
       CodexClientIdentity | null | undefined;
     const originalIdentityHeaders = credentials?.providerSpecificData
@@ -1333,6 +1341,11 @@ export class CodexExecutor extends BaseExecutor {
     return resolveCodexPromptCacheKey(credentials, body);
   }
 
+  needsRefresh(credentials?: ProviderCredentials | null) {
+    if (isCodexPatCredentials(credentials)) return false;
+    return super.needsRefresh(credentials);
+  }
+
   /**
    * Refresh Codex OAuth credentials when a 401 is received.
    * OpenAI uses rotating (one-time-use) refresh tokens — if the token was already
@@ -1341,8 +1354,13 @@ export class CodexExecutor extends BaseExecutor {
    * Fixes #251: After a server restart/upgrade, previously cached access tokens may
    * have expired or become invalid. chatCore.ts calls this on 401; previously the
    * base class returned null causing the request to fail instead of refreshing.
+   * A stored personal access token never enters this exchange.
    */
   async refreshCredentials(credentials: ProviderCredentials, log?: ExecutorLog | null) {
+    if (isCodexPatCredentials(credentials)) {
+      log?.warn?.("TOKEN_REFRESH", CODEX_PAT_REPLACEMENT_MESSAGE);
+      return null;
+    }
     if (!credentials?.refreshToken) {
       log?.warn?.("TOKEN_REFRESH", "Codex: no refresh token available, re-authentication required");
       return null;
