@@ -507,6 +507,10 @@ export const FREE_QUOTA_UNIT: Record<string, FreeQuotaUnit> = {
   kiosapi: "requests",
   plugsky: "tokens",
   septor: "requests",
+  crazyrouter: "credits",
+  dreamprompting: "tokens",
+  rewind: "tokens",
+  "siliconflow-cn": "credits",
 };
 
 /** Per-pool override of `FREE_QUOTA_UNIT`, for a pool published in a different unit. */

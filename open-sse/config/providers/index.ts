@@ -8,6 +8,13 @@ import { gizmoProvider } from "./registry/gizmo/index.ts";
 import { kiosapiProvider } from "./registry/kiosapi/index.ts";
 import { plugskyProvider } from "./registry/plugsky/index.ts";
 import { septorProvider } from "./registry/septor/index.ts";
+import { crazyrouterProvider } from "./registry/crazyrouter/index.ts";
+import { dreampromptingProvider } from "./registry/dreamprompting/index.ts";
+import { rewindProvider } from "./registry/rewind/index.ts";
+import { siliconflowCnProvider } from "./registry/siliconflow-cn/index.ts";
+import { netwrckProvider } from "./registry/netwrck/index.ts";
+import { amuxProvider } from "./registry/amux/index.ts";
+import { apimartProvider } from "./registry/apimart/index.ts";
 import { mlxGemmaProvider } from "./registry/mlx/index.ts";
 import { mlxQwenProvider } from "./registry/mlx/index.ts";
 import { ollama_cloudProvider } from "./registry/ollama-cloud/index.ts";
@@ -547,6 +554,13 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   kiosapi: kiosapiProvider,
   plugsky: plugskyProvider,
   septor: septorProvider,
+  crazyrouter: crazyrouterProvider,
+  dreamprompting: dreampromptingProvider,
+  rewind: rewindProvider,
+  "siliconflow-cn": siliconflowCnProvider,
+  netwrck: netwrckProvider,
+  amux: amuxProvider,
+  apimart: apimartProvider,
   wafer: waferProvider,
   openadapter: openadapterProvider,
   dit: ditProvider,

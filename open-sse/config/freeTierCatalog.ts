@@ -42,6 +42,8 @@ export const FREE_TIER_BUDGETS: Record<string, number> = {
   kiosapi: 1_200_000,
   plugsky: 7_500_000,
   septor: 1_200_000,
+  dreamprompting: 15_000_000,
+  rewind: 150_000,
 };
 
 /**

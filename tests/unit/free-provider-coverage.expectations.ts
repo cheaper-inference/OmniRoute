@@ -129,6 +129,79 @@ function w05(
 }
 
 export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
+  crazyrouter: {
+    ...e2({
+      live: signup("crazyrouter-signup", ["gpt-4o-mini"], "caution", 0, ["new-accounts-only"]),
+      unit: "credits",
+      hasFree: true,
+      freeNote: /one-time US\$0\.20 signup credit/,
+    }),
+    lastWave: "Radar v2 09 W01",
+  },
+  dreamprompting: daily(
+    15_000_000,
+    "tokens",
+    "dreamprompting-free",
+    ["auto"],
+    "caution",
+    /5,000 requests and 500,000 input and output tokens combined.*No credit card/,
+    { lastWave: "Radar v2 09 W01" }
+  ),
+  rewind: daily(
+    150_000,
+    "tokens",
+    "rewind-free",
+    ["qwen/qwen3.5-9b"],
+    "caution",
+    /5,000 tokens daily at 00:00 UTC and a one-time 10,000-token signup bonus/,
+    { lastWave: "Radar v2 09 W01" }
+  ),
+  "siliconflow-cn": {
+    ...e2({
+      live: [
+        {
+          modelId: "Qwen/Qwen3.5-4B",
+          freeType: "recurring-uncapped",
+          monthlyTokens: 0,
+          poolKey: "siliconflow-cn-free",
+          tos: "caution",
+          gates: ["kyc"],
+        },
+        ...signup("siliconflow-cn-signup", ["Qwen/Qwen3.5-9B"], "caution", 0, [
+          "kyc",
+          "new-accounts-only",
+        ]),
+      ],
+      unit: "credits",
+      hasFree: true,
+      freeNote: /identity verification.*one-time ¥16 credit.*§2\.2\.3.*prohibits resale/,
+    }),
+    lastWave: "Radar v2 09 W01",
+  },
+  netwrck: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /inclusionai\/ling-3\.0-flash at US\$0 with no published quota.*§2\(b\)/,
+    }),
+    lastWave: "Radar v2 09 W01",
+  },
+  amux: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /amux-free.*deepseek\/deepseek-v4\.1-flash-free.*no published quota.*§6/,
+    }),
+    lastWave: "Radar v2 09 W01",
+  },
+  apimart: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /paid API.*§4.*without explicit authorization/,
+    }),
+    lastWave: "Radar v2 09 W01",
+  },
   iflytek: {
     ...w05([[["generalv3.5"], "id-retired"]], {
       live: [

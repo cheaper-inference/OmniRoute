@@ -309,9 +309,10 @@ test("public free-token figures after the re-audit", () => {
   // Aion's 0.6M is card-gated (https://www.aionlabs.ai/docs/rate-limits/, 2026-11-27).
   // W03c removes api-airforce's 24M request-based estimate after the Free-key test.
   // W04 adds 7.5M Plugsky, 1.2M Kiosapi and 1.2M Septor (2026-11-27).
-  assert.equal(pub.steadyRecurringTokens, 106_336_000);
+  // Radar v2 plan 09 W01 adds DreamPrompting (15M) and Rewind (150K).
+  assert.equal(pub.steadyRecurringTokens, 121_486_000);
   // E2 removes 63.5M from first-month signup pools; Scaleway moves behind a payment method.
-  assert.equal(pub.firstMonthRealisticTokens, 106_336_000);
+  assert.equal(pub.firstMonthRealisticTokens, 121_486_000);
   assert.equal(pub.gatedRecurringTokens, 6_600_000);
   // Nara and the Telegram boost total 225M. Navy adds a Discord-gated 4.5M.
   assert.equal(pub.socialGatedRecurringTokens, 229_500_000);
@@ -329,13 +330,14 @@ test("row-sum reading and retired ledger after the re-audit", () => {
   // LLM7 keeps its last 3M quota in the ledger (largest-quota rule, #21465 and #21425).
   // Navy's public 150K/day plan revives its 4.5M historical quota with the same amount.
   // W04 adds two 7.5M token rows from Plugsky.
-  assert.equal(m.liveTokens, 632_100_000);
+  // Radar v2 plan 09 W01 adds 15.15M across its two daily quota rows.
+  assert.equal(m.liveTokens, 647_250_000);
   assert.equal(m.retiredTokens, 11_099_000_000);
-  assert.equal(m.totalTokens, 11_731_100_000);
-  assert.equal(m.realSteadyTokens, 106_336_000);
+  assert.equal(m.totalTokens, 11_746_250_000);
+  assert.equal(m.realSteadyTokens, 121_486_000);
   assert.equal(formatTokenHeadline(m.totalTokens), "~11.7B");
-  assert.equal(m.retiredShare, 11_099_000_000 / 11_731_100_000);
-  assert.equal(Math.round(m.retiredShare * 1000) / 10, 94.6);
+  assert.equal(m.retiredShare, 11_099_000_000 / 11_746_250_000);
+  assert.equal(Math.round(m.retiredShare * 1000) / 10, 94.5);
   // W05 records 61 retirements with no published quota, leaving the summed amounts unchanged.
   // 210 → 215: W05b records five free rows that had no published monthly quota.
   assert.equal(RETIRED_FREE_ROWS.length, 215);
@@ -352,16 +354,18 @@ test("catalog counts after the re-audit", () => {
   // E1b adds three ungated quota pools and API-key offers. Aion's offer already counted.
   // W03c removes api-airforce's published quota pool.
   // W04 adds the Plugsky, Kiosapi and Septor ungated quota pools.
-  assert.equal(c.publishedQuotaPools, 24);
+  // Radar v2 plan 09 W01 adds two ungated quota pools.
+  assert.equal(c.publishedQuotaPools, 26);
   // E2 removes eight API-key offers after rechecking their routes or eligibility.
   // E1c adds two API-key offers. W03c adds Navy and removes api-airforce.
   // W04 adds four API-key offers: Plugsky, Kiosapi, Septor and Gizmo.
   // W05 removes five API-key offers and the Pollinations gateway’s keyless offer.
   // W05b: 49 → 48 offers. Liquid leaves and SparkDesk becomes an API-key offer
   // (API-key 44 → 45, keyless 4 → 2).
-  assert.equal(c.providersWithFreeOffer.total, 48);
+  // Radar v2 plan 09 W01 adds four API-key providers with catalog offers.
+  assert.equal(c.providersWithFreeOffer.total, 52);
   assert.deepEqual(c.providersWithFreeOffer.byAccess, {
-    "api-key": 45,
+    "api-key": 49,
     keyless: 2,
     "tool-account": 1,
     "web-chat": 0,
@@ -372,8 +376,9 @@ test("catalog counts after the re-audit", () => {
   // W04 adds 58 access rows, including six model IDs already counted for another provider.
   // W05 removes a net 44 counted rows representing 38 unique model IDs.
   // W05b: 287 → 282 counted access rows and 259 → 256 unique model IDs.
-  assert.equal(c.accessRows, 282);
-  assert.equal(c.freeModels, 256);
+  // Radar v2 plan 09 W01 adds five access rows across four new model IDs.
+  assert.equal(c.accessRows, 287);
+  assert.equal(c.freeModels, 260);
 });
 
 // --- Retired pools and their ledger --------------------------------------------------------
@@ -530,7 +535,7 @@ test("every free row with a quota carries dated evidence that matches its econom
   // Require evidence for every live row covered by these wave expectations.
   const added = new Set(
     Object.entries(PROVIDER_EXPECTATIONS).flatMap(([provider, { live, lastWave }]) =>
-      ["E1c", "W03c", "N1", "W05b"].includes(lastWave)
+      ["E1c", "W03c", "N1", "W05b", "Radar v2 09 W01"].includes(lastWave)
         ? live.map(({ modelId }) => key({ provider, modelId }))
         : []
     )
@@ -553,7 +558,8 @@ test("every free row with a quota carries dated evidence that matches its econom
   // E1c adds 39 net recurring quota records (29 xKiro, nine OpenRouter, one Nara).
   // W03c drops five api-airforce request-quota records and adds one for Navy.
   // W04 adds 52 quota records: 47 Septor, three Kiosapi and two Plugsky.
-  assert.equal(quota.length, 209);
+  // Radar v2 plan 09 W01 adds two recurring token-quota records.
+  assert.equal(quota.length, 211);
   assert.ok(!quota.some((e: { provider: string }) => e.provider === "api-airforce"));
   const dateByWave: Record<string, string> = {
     E1a: "2026-11-27",
@@ -561,6 +567,7 @@ test("every free row with a quota carries dated evidence that matches its econom
     E1c: "2026-11-27",
     W03c: "2026-12-01",
     N1: "2026-11-27",
+    "Radar v2 09 W01": "2026-12-04",
   };
   for (const e of quota) {
     const sourceDate = dateByWave[PROVIDER_EXPECTATIONS[e.provider]?.lastWave] ?? "2026-11-23";

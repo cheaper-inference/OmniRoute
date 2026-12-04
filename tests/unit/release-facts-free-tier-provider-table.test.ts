@@ -240,7 +240,7 @@ test("provider table orders all six groups by exact balances and breaks ties by 
   );
 });
 
-test("the live catalog publishes 56 provider rows, 21 public pools and matching signup credits", async () => {
+test("the live catalog publishes the expected provider rows, public pools and signup credits", async () => {
   const { fmtTokens } = await import("../../scripts/docs/gen-readme-free-tier-budget.mjs");
   for (const tokens of [
     500, 800_000, 999_499, 999_500, 1_440_000, 9_999_999, 22_700_000, 999_600_000, 1.62e9,
@@ -251,9 +251,10 @@ test("the live catalog publishes 56 provider rows, 21 public pools and matching 
   const poolIds = new Set(budget.pools.map(({ provider }: { provider: string }) => provider));
   const tildeRows = rows.filter(({ realTokensPerMonth }) => realTokensPerMonth.startsWith("~"));
   // W05b: 57 → 56 provider rows after Liquid leaves the free-model table.
-  assert.equal(rows.length, 56);
-  assert.equal(budget.pools.length, 21);
-  assert.equal(tildeRows.length, 21);
+  // Radar v2 plan 09 W01 adds four providers, including two with recurring quotas.
+  assert.equal(rows.length, 60);
+  assert.equal(budget.pools.length, 23);
+  assert.equal(tildeRows.length, 23);
   for (const id of ["zylo-api", "requesty", "routeway", "gitlawb", "onomeo", "dgrid", "naga-ac"]) {
     assert.ok(byId.get(id)?.realTokensPerMonth.startsWith("~"), id);
   }
@@ -413,6 +414,13 @@ test("the live table differs from the hand-maintained table only in the recorded
       after: ["recurring", "behind a Discord check", "—", "caution", "5"],
     },
     byteplus: { before: undefined, after: ["signup credit", "—", "—", "caution", "14"] },
+    crazyrouter: { before: undefined, after: ["signup credit", "—", "—", "caution", "1"] },
+    dreamprompting: { before: undefined, after: ["recurring", "~15M", "—", "caution", "1"] },
+    rewind: { before: undefined, after: ["recurring", "~150K", "—", "caution", "1"] },
+    "siliconflow-cn": {
+      before: undefined,
+      after: ["uncapped", "behind a KYC check", "—", "caution", "2"],
+    },
   });
   // Rows that are identical in both tables keep their relative order.
   assert.deepEqual(

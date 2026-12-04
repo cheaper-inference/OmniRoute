@@ -3747,6 +3747,73 @@
       "summary": "The official HTTP chat guide uses the exact ID aisingapore/Qwen-SEA-LION-v4.5-27B-IT. https://sea-lion.ai/try-sea-lion/ describes the free API.",
       "limitations": "Requires an API key. The shared request-rate limit does not establish a token allowance.",
       "excerpt": "10 requests per minute per user"
+    },
+    {
+      "provider": "crazyrouter",
+      "modelId": "gpt-4o-mini",
+      "catalogHash": "ff7fa16349b6ea69c751946b2d2e70907f4b2ba6f14e860787a2bc3f2548aed0",
+      "sourceType": "public-page",
+      "sourceUrl": "https://apidocs.crazyrouter.com/en/api-quick-start-guide-7892814m0",
+      "checkedAt": "2026-12-04",
+      "claim": "signup-credit",
+      "verifiedBy": "Radar v2 plan 09 W01 public-source audit",
+      "summary": "Crazyrouter offers a one-time US$0.20 registration credit. Its model page lists gpt-4o-mini as a chat model.",
+      "limitations": "The credit is in USD, with no fixed token equivalent. The amount of inference depends on model pricing and usage. Authenticated inference was not tested.",
+      "excerpt": "New users receive $0.2 free credit upon registration"
+    },
+    {
+      "provider": "dreamprompting",
+      "modelId": "auto",
+      "catalogHash": "bfba83cad1e05fdffd8e96f8022db141dc525127835525a21c6d11bb45fea4e7",
+      "sourceType": "public-page",
+      "sourceUrl": "https://dreamprompting.com/pricing",
+      "checkedAt": "2026-12-04",
+      "claim": "recurring-quota",
+      "quotaUnit": "tokens",
+      "verifiedBy": "Radar v2 plan 09 W01 public-source audit",
+      "summary": "The account shares 500,000 combined input and output tokens and 5,000 requests in a rolling 24-hour window. The API docs show auto as a routable chat model.",
+      "limitations": "No card is required. The shared cap is subject to the request and burst limits. Authenticated inference was not tested.",
+      "excerpt": "500,000/day\n\nPer account, rolling. Prompt and completion together."
+    },
+    {
+      "provider": "rewind",
+      "modelId": "qwen/qwen3.5-9b",
+      "catalogHash": "3b0a6e9104f5faeaaa94907ece58571810eaa61b552062a4542c384c3fd3363b",
+      "sourceType": "public-page",
+      "sourceUrl": "https://rewind.ai/pricing/",
+      "checkedAt": "2026-12-04",
+      "claim": "recurring-quota",
+      "quotaUnit": "tokens",
+      "verifiedBy": "Radar v2 plan 09 W01 public-source audit",
+      "summary": "Free accounts receive 5,000 tokens per day. Rewind.ai documents qwen/qwen3.5-9b as a free self-hosted chat model.",
+      "limitations": "The allowance resets at 00:00 UTC. A separate one-time 10,000-token account bonus does not recur. Authenticated inference was not tested.",
+      "excerpt": "5,000 free tokens/day"
+    },
+    {
+      "provider": "siliconflow-cn",
+      "modelId": "Qwen/Qwen3.5-4B",
+      "catalogHash": "e2206e34d65ce9a33d90bb2f31a618b9c1fcf3fcfb4d2867fd7235bef81ed337",
+      "sourceType": "public-page",
+      "sourceUrl": "https://www.siliconflow.cn/models/Qwen%2FQwen3.5-4B",
+      "checkedAt": "2026-12-04",
+      "claim": "recurring-free-access",
+      "verifiedBy": "Radar v2 plan 09 W01 public-source audit",
+      "summary": "The China model page lists both input and output at zero cost. The official rate-limit guide requires identity verification to use the free model lineup.",
+      "limitations": "The published model rate limits do not grant a monthly token allowance. Authenticated inference was not tested.",
+      "excerpt": "输入 tokens 免费 / M Tokens"
+    },
+    {
+      "provider": "siliconflow-cn",
+      "modelId": "Qwen/Qwen3.5-9B",
+      "catalogHash": "c23017eabee7333a35341a889932ddb14deb32517827e8fea69ddac019c744f0",
+      "sourceType": "public-page",
+      "sourceUrl": "https://www.siliconflow.cn/news/aa52fbe4-3577-4929-8934-b4f3d4981e91",
+      "checkedAt": "2026-12-04",
+      "claim": "signup-credit",
+      "verifiedBy": "Radar v2 plan 09 W01 public-source audit",
+      "summary": "The China site offers a one-time ¥16 signup credit to try its models. Its pricing page lists Qwen/Qwen3.5-9B as a metered chat model.",
+      "limitations": "The currency balance is separate from the identity-gated free models and has no fixed token equivalent. Platform access requires identity verification. Authenticated inference was not tested.",
+      "excerpt": "新用户可获得 16 元 / 1 美元赠金体验平台所有模型。"
     }
   ]
 }

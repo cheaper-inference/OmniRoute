@@ -14,7 +14,8 @@ test("FREE_TIER_BUDGETS holds positive integer monthly-token budgets", () => {
   // E1b adds MegaNova, Free.ai and Kenari: 17 → 20.
   // W03c removes api-airforce after its Free key returned 402 paid_model_required.
   // W04 adds Plugsky, Kiosapi and Septor: 19 → 22.
-  assert.equal(Object.keys(FREE_TIER_BUDGETS).length, 22);
+  // Radar v2 plan 09 W01 adds DreamPrompting and Rewind: 22 → 24.
+  assert.equal(Object.keys(FREE_TIER_BUDGETS).length, 24);
   for (const [id, tokens] of Object.entries(FREE_TIER_BUDGETS)) {
     assert.ok(Number.isInteger(tokens) && tokens > 0, `${id} must be a positive integer`);
   }
@@ -27,6 +28,10 @@ test("FREE_TIER_BUDGETS holds positive integer monthly-token budgets", () => {
   assert.equal(FREE_TIER_BUDGETS.cerebras, undefined);
   // LongCat documents paid API billing: https://longcat.chat/platform/docs/change-log (2026-11-27).
   assert.equal(FREE_TIER_BUDGETS.longcat, undefined);
+  assert.equal(FREE_TIER_BUDGETS.dreamprompting, 15_000_000);
+  assert.equal(FREE_TIER_BUDGETS.rewind, 150_000);
+  assert.equal(FREE_TIER_BUDGETS.crazyrouter, undefined);
+  assert.equal(FREE_TIER_BUDGETS["siliconflow-cn"], undefined);
 });
 
 test("FREE_TIER_TOS marks proxy-prohibited providers as avoid", () => {
@@ -43,17 +48,18 @@ test("computeFreeTierTotals sums the documented budgets", () => {
   // E1b adds MegaNova (1.2M), Free.ai (0.8M), and Kenari (1.2M).
   // W03c removes api-airforce's 24M request-based estimate.
   // W04 adds 9.9M across three provider budgets.
-  assert.equal(t.providerCount, 22);
-  assert.equal(t.documentedMonthlyTokens, 106_361_000);
+  // Radar v2 plan 09 W01 adds 15.15M across two provider budgets.
+  assert.equal(t.providerCount, 24);
+  assert.equal(t.documentedMonthlyTokens, 121_511_000);
   assert.equal(typeof t.headline, "string");
-  assert.match(t.headline, /over 106M /);
+  assert.match(t.headline, /over 122M /);
 });
 
 test("computeFreeTierTotals can exclude ToS-avoid providers", () => {
   const all = computeFreeTierTotals();
   const clean = computeFreeTierTotals({ excludeTosAvoid: true });
   assert.equal(all.documentedMonthlyTokens - clean.documentedMonthlyTokens, 25_000);
-  assert.equal(clean.documentedMonthlyTokens, 106_336_000);
-  // W04: 22 legacy provider budgets, minus one ToS-avoid provider.
-  assert.equal(clean.providerCount, 21);
+  assert.equal(clean.documentedMonthlyTokens, 121_486_000);
+  // 24 legacy provider budgets, minus one ToS-avoid provider.
+  assert.equal(clean.providerCount, 23);
 });
