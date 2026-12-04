@@ -22,7 +22,9 @@ export function getAntigravityQuotaFamily(
   const slashIndex = normalized.indexOf("/");
   const bare = slashIndex >= 0 ? normalized.slice(slashIndex + 1) : normalized;
 
-  if (bare === "argon_weekly" || bare === "gemini_4_argon_weekly" || bare.includes("argon")) {
+  // Argon and Carbon draw from the Gemini 4 Argon pool; other gemini-4-* ids (Neon, Hydrogen)
+  // use the regular Gemini family (#20832).
+  if (bare.includes("argon") || bare.startsWith("gemini-4-carbon")) {
     return "argon";
   }
   if (bare.startsWith("gemini-") || bare.includes("/gemini-") || bare.includes("gemini")) {
