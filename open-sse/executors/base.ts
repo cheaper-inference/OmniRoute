@@ -1226,6 +1226,10 @@ export class BaseExecutor {
             // Generic OpenAI-compatible clients that route through native Claude OAuth
             // must opt in with x-omniroute-thinking; force-injecting adaptive thinking
             // leaks non-standard reasoning replay fields back into those clients.
+            const outputFormat =
+              this.provider === "claude"
+                ? (tb.output_config as Record<string, unknown> | undefined)?.format
+                : undefined;
             const isHaiku = typeof tb.model === "string" && tb.model.includes("haiku");
             // #5312 RC-B: honor the operator's proxy-level Thinking-Budget mode.
             // `auto` means "strip — let the provider decide", so suppress the default
@@ -1260,6 +1264,13 @@ export class BaseExecutor {
                 effort: b <= 1024 ? "low" : b <= 10240 ? "medium" : b >= 131072 ? "max" : "high",
               };
               tb.context_management = { edits: [{ type: "clear_thinking_20251015", keep: "all" }] };
+            }
+            // Thinking defaults can replace output_config, so restore the independent format.
+            if (outputFormat !== undefined) {
+              tb.output_config = {
+                ...(tb.output_config as Record<string, unknown> | undefined),
+                format: outputFormat,
+              };
             }
           }
 
