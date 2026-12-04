@@ -2,7 +2,7 @@
  * radar.ts — Radar client local DB module
  *
  * Provides local cache + settings storage for the OmniRoute Radar client.
- * Nothing here talks to the network (that's the sync layer).
+ * Opt-out delegates removal of remote votes to the Radar feedback client.
  *
  * Tables (migration 136):
  *   - radar_feed_cache: single-row signed feed cache
@@ -28,8 +28,10 @@
  * provider connection credentials.
  */
 
+import { clearPromotionFeedback } from "@/lib/radar/promotionsFeedback";
 import { getDbInstance } from "./core";
 import { decrypt, encrypt } from "./encryption";
+import { clearRadarVoterId, readRadarVoterId } from "./radarVoterId";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -213,7 +215,7 @@ export function setRadarOptIn(optIn: boolean): void {
   })();
 }
 
-/** Clear the signed feeds while preserving local Radar model state. */
+/** Clear the signed feeds and voter ID while preserving local Radar model state. */
 export function clearRadarFeedCaches(): void {
   const db = getDbInstance();
   db.transaction(() => {
@@ -222,6 +224,11 @@ export function clearRadarFeedCaches(): void {
     db.prepare("DELETE FROM radar_offers_cache WHERE id = 1").run();
     db.prepare("DELETE FROM radar_promotions_cache WHERE id = 1").run();
     clearRadarIntelCache();
+    const voterId = readRadarVoterId();
+    if (voterId) {
+      void clearPromotionFeedback(voterId).catch(() => {});
+      clearRadarVoterId();
+    }
   })();
 }
 

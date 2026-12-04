@@ -14076,6 +14076,63 @@ paths:
       responses:
         "200":
           description: OK
+  /api/radar/promotions/{id}/feedback:
+    post:
+      tags:
+        - Radar
+      summary: Submit anonymous feedback on a promotion
+      description: Requires management authentication, Radar enabled, and opt-in to Radar sync.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Promotion ID from the Radar feed.
+          schema:
+            type: string
+            pattern: "^[a-z0-9][a-z0-9._-]{0,119}$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [kind]
+              properties:
+                kind:
+                  type: string
+                  enum: [works, ended]
+      responses:
+        "200":
+          description: Vote accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, kind]
+                properties:
+                  ok:
+                    type: boolean
+                    const: true
+                  kind:
+                    type: string
+                    enum: [works, ended]
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Radar is disabled or the promotion does not exist
+        "409":
+          description: Radar sync opt-in is required (radar_sync_opt_in_required)
+        "413":
+          description: Request body exceeds the size limit
+        "429":
+          description: Radar is rate limiting promotion feedback
+        "500":
+          description: Local error while submitting feedback
+        "503":
+          description: Radar feedback is temporarily unavailable
   /api/radar/referrals:
     get:
       tags:

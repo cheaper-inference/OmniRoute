@@ -409,25 +409,26 @@ Every merged entry carries an `origin` field the UI renders as a badge:
 
 The local Radar route families below back the UI under `src/app/api/radar/`:
 
-| Route                          | Method | Purpose                                                                                                               |
-| ------------------------------ | ------ | --------------------------------------------------------------------------------------------------------------------- |
-| `/api/radar/catalog`           | GET    | Returns the merged catalog (`getRadarCatalog()`) from the local cache.                                                |
-| `/api/radar/sync`              | POST   | Triggers `syncRadar()` server-side; returns the resulting status.                                                     |
-| `/api/radar/settings`          | GET    | Returns `{ optIn }`.                                                                                                  |
-| `/api/radar/settings`          | POST   | Sets opt-in from `{ optIn: boolean }`.                                                                                |
-| `/api/radar/referrals`         | GET    | Returns `{ fixed, campaigns, tier }` from the local cache — see [Referral links](#referral-links-free-credits) below. |
-| `/api/radar/promotions`        | GET    | Returns `{ promotions, meta }` from the local promotions cache.                                                       |
-| `/api/radar/promotions/sync`   | POST   | Runs `syncRadarPromotions()` server-side when opted in.                                                               |
-| `/api/radar/offers`            | GET    | Returns active entries from the legacy offers cache.                                                                  |
-| `/api/radar/offers/sync`       | POST   | Runs `syncRadarOffers()` server-side when opted in.                                                                   |
-| `/api/radar/intel`             | GET    | Returns verified local Intel and its cache metadata.                                                                  |
-| `/api/radar/intel/sync`        | POST   | Triggers `syncRadarIntel()` server-side when opted in.                                                                |
-| `/api/radar/status`            | GET    | Returns read-only local settings/cache status for catalog, referrals, offers, and Intel, without secrets.             |
-| `/api/radar/sync-all`          | POST   | Runs server-side sync for catalog, referrals, legacy offers, promotions, and Intel. Returns a status for each feed.   |
-| `/api/radar/local-model-state` | GET    | Lists persisted overrides and tombstones for edit/restore controls.                                                   |
-| `/api/radar/local-model-state` | PATCH  | Sets or clears the validated `displayName`/`enabled` override fields.                                                 |
-| `/api/radar/local-model-state` | PUT    | Creates or removes a tombstone with `{ provider, modelId, tombstoned }`.                                              |
-| `/api/radar/local-model-state` | DELETE | Clears editable override fields while preserving any tombstone.                                                       |
+| Route                                 | Method | Purpose                                                                                                               |
+| ------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------- |
+| `/api/radar/catalog`                  | GET    | Returns the merged catalog (`getRadarCatalog()`) from the local cache.                                                |
+| `/api/radar/sync`                     | POST   | Triggers `syncRadar()` server-side; returns the resulting status.                                                     |
+| `/api/radar/settings`                 | GET    | Returns `{ optIn }`.                                                                                                  |
+| `/api/radar/settings`                 | POST   | Sets opt-in from `{ optIn: boolean }`.                                                                                |
+| `/api/radar/referrals`                | GET    | Returns `{ fixed, campaigns, tier }` from the local cache — see [Referral links](#referral-links-free-credits) below. |
+| `/api/radar/promotions`               | GET    | Returns `{ promotions, meta }` from the local promotions cache.                                                       |
+| `/api/radar/promotions/sync`          | POST   | Runs `syncRadarPromotions()` server-side when opted in.                                                               |
+| `/api/radar/promotions/{id}/feedback` | POST   | Submits an anonymous `works` or `ended` vote when opted in to Radar sync.                                             |
+| `/api/radar/offers`                   | GET    | Returns active entries from the legacy offers cache.                                                                  |
+| `/api/radar/offers/sync`              | POST   | Runs `syncRadarOffers()` server-side when opted in.                                                                   |
+| `/api/radar/intel`                    | GET    | Returns verified local Intel and its cache metadata.                                                                  |
+| `/api/radar/intel/sync`               | POST   | Triggers `syncRadarIntel()` server-side when opted in.                                                                |
+| `/api/radar/status`                   | GET    | Returns read-only local settings/cache status for catalog, referrals, offers, and Intel, without secrets.             |
+| `/api/radar/sync-all`                 | POST   | Runs server-side sync for catalog, referrals, legacy offers, promotions, and Intel. Returns a status for each feed.   |
+| `/api/radar/local-model-state`        | GET    | Lists persisted overrides and tombstones for edit/restore controls.                                                   |
+| `/api/radar/local-model-state`        | PATCH  | Sets or clears the validated `displayName`/`enabled` override fields.                                                 |
+| `/api/radar/local-model-state`        | PUT    | Creates or removes a tombstone with `{ provider, modelId, tombstoned }`.                                              |
+| `/api/radar/local-model-state`        | DELETE | Clears editable override fields while preserving any tombstone.                                                       |
 
 The browser talks to the local OmniRoute server. Feed downloads run server-side in
 `src/lib/radar/sync.ts`, `referralsSync.ts`, `offersSync.ts`, `promotionsSync.ts`, and

@@ -237,6 +237,7 @@ const SAFE_PUBLIC_ERROR_IDENTIFIERS = new Set([
   "quota_not_allocated",
   "quota_only",
   "quota_share_blocked",
+  "radar_sync_opt_in_required",
   "rate_limit_error",
   "rate_limit_exceeded",
   "rate_limit_execution_timeout",

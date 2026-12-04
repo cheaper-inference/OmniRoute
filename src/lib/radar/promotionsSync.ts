@@ -7,12 +7,12 @@ import {
   type RadarPromotionsCache,
 } from "@/lib/db/radarPromotions";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
+import { getRadarFeedBaseUrl } from "./feedBaseUrl";
 import { parseRadarPromotionsFeed } from "./promotionsSchema";
 import { readBoundedBytes } from "./readBoundedBytes";
 import { compareVersions, type RadarSettingsSnapshot } from "./sync";
 import { verifyFeedBytes } from "./verify";
 
-const DEFAULT_FEED_BASE_URL = "https://radar.omniroute.online";
 const SYNC_TIMEOUT_MS = 30_000;
 export const PROMOTIONS_STALE_MS = 6 * 60 * 60 * 1000;
 
@@ -65,7 +65,7 @@ function decodePromotions(bytes: Uint8Array): { payload: string; parsed: ParsedP
 async function fetchSignedPromotions(
   fetchFeed: typeof globalThis.fetch
 ): Promise<FetchedPromotions> {
-  const baseUrl = (process.env.RADAR_FEED_URL || DEFAULT_FEED_BASE_URL).replace(/\/+$/, "");
+  const baseUrl = getRadarFeedBaseUrl();
   const response = await fetchFeed(`${baseUrl}/v1/promotions/latest`, {
     method: "GET",
     signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
