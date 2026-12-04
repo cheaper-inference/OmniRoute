@@ -69,12 +69,15 @@ test("offers sync runs without a key and sends no Authorization", async () => {
 });
 
 test("a legacy stored key is never sent by any feed sync", async () => {
-  const authorizations: (string | null)[] = [];
+  const requests: { path: string; authorization: string | null }[] = [];
   const deps = {
     getFlag: () => true,
     getSettings: () => legacySettings,
-    fetch: (async (_url, init) => {
-      authorizations.push(new Headers(init?.headers).get("authorization"));
+    fetch: (async (url, init) => {
+      requests.push({
+        path: new URL(String(url)).pathname,
+        authorization: new Headers(init?.headers).get("authorization"),
+      });
       return new Response(null, { status: 503 });
     }) satisfies typeof fetch,
   };
@@ -82,7 +85,21 @@ test("a legacy stored key is never sent by any feed sync", async () => {
   await syncRadarReferrals(deps);
   await syncRadarOffers(deps);
   await syncRadarIntel(deps);
-  assert.deepEqual(authorizations, [null, null, null, null]);
+  // The catalog sync reads /health first to learn the star gate state (plan 10, task 10).
+  assert.deepEqual(
+    requests.map(({ path }) => path),
+    [
+      "/health",
+      "/v1/catalog/latest",
+      "/v1/referrals/latest",
+      "/v1/offers/latest",
+      "/v1/intel/latest",
+    ]
+  );
+  assert.deepEqual(
+    requests.map(({ authorization }) => authorization),
+    [null, null, null, null, null]
+  );
 });
 
 test("Intel sync caches an empty supporter identity", async () => {
