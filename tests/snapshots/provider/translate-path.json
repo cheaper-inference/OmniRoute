@@ -520,6 +520,29 @@
       "stream": "https://api.arcee.ai/api/v1/chat/completions"
     }
   },
+  "atlascloud": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.atlascloud.ai/v1/chat/completions",
+      "stream": "https://api.atlascloud.ai/v1/chat/completions"
+    }
+  },
   "auggie": {
     "format": "openai",
     "headers": {
@@ -1118,6 +1141,29 @@
       "stream": "https://api.cheaperinference.com/v1/chat/completions"
     }
   },
+  "cheapllm-shop": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://cheapllm.shop/v1/chat/completions",
+      "stream": "https://cheapllm.shop/v1/chat/completions"
+    }
+  },
   "chenzk": {
     "format": "openai",
     "headers": {
@@ -1421,6 +1467,29 @@
       "stream": "https://playground.ai.cloudflare.com"
     }
   },
+  "cloudgpu": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://cloudgpu.app/v1/chat/completions",
+      "stream": "https://cloudgpu.app/v1/chat/completions"
+    }
+  },
   "clova-studio": {
     "format": "clova",
     "headers": {
@@ -1492,9 +1561,10 @@
         "Accept": "text/event-stream",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
-        "User-Agent": "IDE/2.108.1 CodeBuddy/2.108.1",
-        "X-IDE-Name": "IDE",
-        "X-IDE-Type": "IDE",
+        "User-Agent": "CLI/2.175.0 CodeBuddy/2.175.0",
+        "X-IDE-Name": "CLI",
+        "X-IDE-Type": "CLI",
+        "X-IDE-Version": "2.175.0",
         "X-Product": "SaaS",
         "x-codebuddy-request": "1",
         "x-requested-with": "XMLHttpRequest"
@@ -1502,9 +1572,10 @@
       "nonStream": {
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
-        "User-Agent": "IDE/2.108.1 CodeBuddy/2.108.1",
-        "X-IDE-Name": "IDE",
-        "X-IDE-Type": "IDE",
+        "User-Agent": "CLI/2.175.0 CodeBuddy/2.175.0",
+        "X-IDE-Name": "CLI",
+        "X-IDE-Type": "CLI",
+        "X-IDE-Version": "2.175.0",
         "X-Product": "SaaS",
         "x-codebuddy-request": "1",
         "x-requested-with": "XMLHttpRequest"
@@ -1513,9 +1584,10 @@
         "Accept": "text/event-stream",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
-        "User-Agent": "IDE/2.108.1 CodeBuddy/2.108.1",
-        "X-IDE-Name": "IDE",
-        "X-IDE-Type": "IDE",
+        "User-Agent": "CLI/2.175.0 CodeBuddy/2.175.0",
+        "X-IDE-Name": "CLI",
+        "X-IDE-Type": "CLI",
+        "X-IDE-Version": "2.175.0",
         "X-Product": "SaaS",
         "x-codebuddy-request": "1",
         "x-requested-with": "XMLHttpRequest"
@@ -2952,30 +3024,21 @@
       "apiKey": {
         "Accept": "text/event-stream",
         "Authorization": "Bearer <TOK>",
-        "Content-Type": "application/json",
-        "HTTP-Referer": "https://github.com/Gitlawb/openclaude",
-        "User-Agent": "OpenClaude/1.0 (<OS>; <ARCH>)",
-        "X-Title": "OpenClaude CLI"
+        "Content-Type": "application/json"
       },
       "nonStream": {
         "Authorization": "Bearer <TOK>",
-        "Content-Type": "application/json",
-        "HTTP-Referer": "https://github.com/Gitlawb/openclaude",
-        "User-Agent": "OpenClaude/1.0 (<OS>; <ARCH>)",
-        "X-Title": "OpenClaude CLI"
+        "Content-Type": "application/json"
       },
       "oauth": {
         "Accept": "text/event-stream",
         "Authorization": "Bearer <TOK>",
-        "Content-Type": "application/json",
-        "HTTP-Referer": "https://github.com/Gitlawb/openclaude",
-        "User-Agent": "OpenClaude/1.0 (<OS>; <ARCH>)",
-        "X-Title": "OpenClaude CLI"
+        "Content-Type": "application/json"
       }
     },
     "url": {
-      "nonStream": "https://opengateway.gitlawb.com/v1/xiaomi-mimo",
-      "stream": "https://opengateway.gitlawb.com/v1/xiaomi-mimo"
+      "nonStream": "https://api.twigpine.com/v1/chat/completions",
+      "stream": "https://api.twigpine.com/v1/chat/completions"
     }
   },
   "gitlawb-gmi": {
@@ -3008,6 +3071,29 @@
     "url": {
       "nonStream": "https://opengateway.gitlawb.com/v1/gmi-cloud",
       "stream": "https://opengateway.gitlawb.com/v1/gmi-cloud"
+    }
+  },
+  "gizmo": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.gizmoplatforms.com/api/v1/chat/completions",
+      "stream": "https://api.gizmoplatforms.com/api/v1/chat/completions"
     }
   },
   "glm": {
@@ -3562,6 +3648,29 @@
       "stream": "https://chat.intern-ai.org.cn/api/v1/chat/completions"
     }
   },
+  "jembatanai": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://freeai.jembatanai.com/v1/chat/completions",
+      "stream": "https://freeai.jembatanai.com/v1/chat/completions"
+    }
+  },
   "kenari": {
     "format": "openai",
     "headers": {
@@ -3755,6 +3864,29 @@
       "stream": "https://www.kimi.ai"
     }
   },
+  "kiosapi": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.kiosapi.id/v1/chat/completions",
+      "stream": "https://api.kiosapi.id/v1/chat/completions"
+    }
+  },
   "kiro": {
     "format": "kiro",
     "headers": {
@@ -3762,25 +3894,25 @@
         "Accept": "text/event-stream",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
-        "User-Agent": "AWS-SDK-JS/3.0.0 kiro-ide/1.0.0",
+        "User-Agent": "aws-sdk-js/1.0.0 ua/2.1 os/windows#10.0.26200 lang/js md/nodejs#22.21.1 api/codewhispererstreaming#1.0.0 m/E KiroIDE-1.4.154-0bcb4e815458f5c39b1f8c7d635ca53fd12083ccc4cd729aa08fbf5e452190a6",
         "X-Amz-Target": "AmazonCodeWhispererStreamingService.GenerateAssistantResponse",
-        "X-Amz-User-Agent": "aws-sdk-js/3.0.0 kiro-ide/1.0.0"
+        "x-amz-user-agent": "aws-sdk-js/1.0.0 KiroIDE-1.4.154-0bcb4e815458f5c39b1f8c7d635ca53fd12083ccc4cd729aa08fbf5e452190a6"
       },
       "nonStream": {
         "Accept": "application/vnd.amazon.eventstream",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
-        "User-Agent": "AWS-SDK-JS/3.0.0 kiro-ide/1.0.0",
+        "User-Agent": "aws-sdk-js/1.0.0 ua/2.1 os/windows#10.0.26200 lang/js md/nodejs#22.21.1 api/codewhispererstreaming#1.0.0 m/E KiroIDE-1.4.154-0bcb4e815458f5c39b1f8c7d635ca53fd12083ccc4cd729aa08fbf5e452190a6",
         "X-Amz-Target": "AmazonCodeWhispererStreamingService.GenerateAssistantResponse",
-        "X-Amz-User-Agent": "aws-sdk-js/3.0.0 kiro-ide/1.0.0"
+        "x-amz-user-agent": "aws-sdk-js/1.0.0 KiroIDE-1.4.154-0bcb4e815458f5c39b1f8c7d635ca53fd12083ccc4cd729aa08fbf5e452190a6"
       },
       "oauth": {
         "Accept": "text/event-stream",
         "Authorization": "Bearer <TOK>",
         "Content-Type": "application/json",
-        "User-Agent": "AWS-SDK-JS/3.0.0 kiro-ide/1.0.0",
+        "User-Agent": "aws-sdk-js/1.0.0 ua/2.1 os/windows#10.0.26200 lang/js md/nodejs#22.21.1 api/codewhispererstreaming#1.0.0 m/E KiroIDE-1.4.154-9492c3444a7194d6c115c44435212ce339168ef58c44ae540a0485287185d088",
         "X-Amz-Target": "AmazonCodeWhispererStreamingService.GenerateAssistantResponse",
-        "X-Amz-User-Agent": "aws-sdk-js/3.0.0 kiro-ide/1.0.0"
+        "x-amz-user-agent": "aws-sdk-js/1.0.0 KiroIDE-1.4.154-9492c3444a7194d6c115c44435212ce339168ef58c44ae540a0485287185d088"
       }
     },
     "url": {
@@ -5408,6 +5540,29 @@
       "stream": "https://api.platform.preferredai.jp/v1/chat/completions"
     }
   },
+  "plugsky": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.plugsky.com/v1/chat/completions",
+      "stream": "https://api.plugsky.com/v1/chat/completions"
+    }
+  },
   "poe": {
     "format": "openai",
     "headers": {
@@ -5966,6 +6121,29 @@
       "stream": "https://token.sensenova.cn/v1/chat/completions"
     }
   },
+  "septor": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.septorlabs.com/v1/chat/completions",
+      "stream": "https://api.septorlabs.com/v1/chat/completions"
+    }
+  },
   "siliconflow": {
     "format": "openai",
     "headers": {
@@ -6427,6 +6605,29 @@
     "url": {
       "nonStream": "https://core-normal.trae.ai/api/remote/v1",
       "stream": "https://core-normal.trae.ai/api/remote/v1"
+    }
+  },
+  "ttoken": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.ttoken.dev/v1/chat/completions",
+      "stream": "https://api.ttoken.dev/v1/chat/completions"
     }
   },
   "twinmind": {

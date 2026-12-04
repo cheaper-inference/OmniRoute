@@ -3,6 +3,11 @@ import { unorouterProvider } from "./registry/unorouter/index.ts";
 
 import { aimlapiProvider } from "./registry/aimlapi/index.ts";
 import { byteplusProvider } from "./registry/byteplus/index.ts";
+import { cheapllmShopProvider } from "./registry/cheapllm-shop/index.ts";
+import { gizmoProvider } from "./registry/gizmo/index.ts";
+import { kiosapiProvider } from "./registry/kiosapi/index.ts";
+import { plugskyProvider } from "./registry/plugsky/index.ts";
+import { septorProvider } from "./registry/septor/index.ts";
 import { mlxGemmaProvider } from "./registry/mlx/index.ts";
 import { mlxQwenProvider } from "./registry/mlx/index.ts";
 import { ollama_cloudProvider } from "./registry/ollama-cloud/index.ts";
@@ -295,14 +300,18 @@ import { logfareProvider } from "./registry/logfare/index.ts";
 import { seekaiProvider } from "./registry/seekai/index.ts";
 import { tokenmarketProvider } from "./registry/tokenmarket/index.ts";
 import { tokenharborProvider } from "./registry/tokenharbor/index.ts";
+import { jembatanaiProvider } from "./registry/jembatanai/index.ts";
 import { twinmindProvider } from "./registry/twinmind/index.ts";
 import { syntxProvider } from "./registry/syntx/index.ts";
 import { daoxeProvider } from "./registry/daoxe/index.ts";
 import { gisooProvider } from "./registry/gisoo/index.ts";
+import { atlascloudProvider } from "./registry/atlascloud/index.ts";
 import { demonrouteProvider } from "./registry/demonroute/index.ts";
 import { megabrainProvider } from "./registry/megabrain/index.ts";
 import { paraloncloudProvider } from "./registry/paraloncloud/index.ts";
 import { empiriolabsProvider } from "./registry/empiriolabs/index.ts";
+import { ttokenProvider } from "./registry/ttoken/index.ts";
+import { cloudgpuProvider } from "./registry/cloudgpu/index.ts";
 
 export const REGISTRY: Record<string, RegistryEntry> = {
   aimlapi: aimlapiProvider,
@@ -533,6 +542,11 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   venice: veniceProvider,
   kiro: kiroProvider,
   byteplus: byteplusProvider,
+  "cheapllm-shop": cheapllmShopProvider,
+  gizmo: gizmoProvider,
+  kiosapi: kiosapiProvider,
+  plugsky: plugskyProvider,
+  septor: septorProvider,
   wafer: waferProvider,
   openadapter: openadapterProvider,
   dit: ditProvider,
@@ -602,6 +616,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   seekai: seekaiProvider,
   tokenmarket: tokenmarketProvider,
   tokenharbor: tokenharborProvider,
+  jembatanai: jembatanaiProvider,
   twinmind: twinmindProvider,
   syntx: syntxProvider,
   daoxe: daoxeProvider,
@@ -609,6 +624,9 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   demonroute: demonrouteProvider,
   paraloncloud: paraloncloudProvider,
   empiriolabs: empiriolabsProvider,
+  atlascloud: atlascloudProvider,
+  ttoken: ttokenProvider,
+  cloudgpu: cloudgpuProvider,
   // Last, so its bare upstream ids (anthropic/…, z-ai/…) never shadow another
   // provider's; address them as megabrain/<model>.
   megabrain: megabrainProvider,

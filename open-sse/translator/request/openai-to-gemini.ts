@@ -34,6 +34,7 @@ import {
 } from "../helpers/geminiHelper.ts";
 import { buildGeminiTools, sanitizeGeminiToolName } from "../helpers/geminiToolsSanitizer.ts";
 import { createSchemaBudget } from "../helpers/schemaBudget.ts";
+import { isAntigravityEffortTierSelectionEnabled } from "../../config/antigravityModelAliases.ts";
 import {
   isGeminiTrailingModelTurnRejectingModel,
   stripTrailingGeminiModelTurns,
@@ -197,6 +198,17 @@ type GeminiToolNameOptions = {
   supportsSignatureBypass?: boolean;
 };
 
+const TIERED_GEMINI_FLASH_MODEL = /(?:^|\/)gemini-3\.[678]-flash(?:-(?:tiered|low|medium|high))?$/i;
+
+function floorGeminiFlashThinkingLevel(model: string, level: string): string {
+  // These Flash families accept low, medium and high as thinking levels.
+  return typeof level === "string" &&
+    level.toLowerCase() === "minimal" &&
+    TIERED_GEMINI_FLASH_MODEL.test(model)
+    ? "low"
+    : level;
+}
+
 // Gemini 3.x replaced the numeric `thinkingBudget` with the string enum
 // `thinkingConfig.thinkingLevel` (low|medium|high). Extract an explicit level
 // from the incoming OpenAI-format body, honoring both the camelCase and
@@ -219,10 +231,10 @@ function extractExplicitThinkingLevel(body: Record<string, unknown>, model: stri
     if (typeof candidate !== "string") continue;
     const trimmed = candidate.trim();
     if (!trimmed) continue;
-    if (!validatesNativeLevel) return trimmed;
+    if (!validatesNativeLevel) return floorGeminiFlashThinkingLevel(model, trimmed);
     const level = trimmed.toLowerCase();
     if (level === "minimal" || level === "low" || level === "medium" || level === "high") {
-      return level;
+      return floorGeminiFlashThinkingLevel(model, level);
     }
   }
   return null;
@@ -344,9 +356,9 @@ function openaiToGeminiBase(
         max: highBudget,
         xhigh: highBudget,
       };
+      const effort = floorGeminiFlashThinkingLevel(model, body.reasoning_effort as string);
       const budget =
-        budgetMap[body.reasoning_effort as string] ??
-        capThinkingBudget(model, getDefaultThinkingBudget(model) ?? 8192);
+        budgetMap[effort] ?? capThinkingBudget(model, getDefaultThinkingBudget(model) ?? 8192);
       // Always send thinkingConfig on this path — including for models with
       // thinkingBudgetCap:0 (e.g. gemini-3-flash), where the cap collapses the
       // requested budget down to 0. Omitting thinkingConfig entirely here regressed
@@ -1103,6 +1115,12 @@ export function openaiToAntigravityRequest(model, body, stream, credentials = nu
     delete envelope.request.generationConfig.thinkingConfig;
   }
 
+  // The executor's opt-in tier selector (ANTIGRAVITY_EFFORT_TIER_SELECTION) reads the client
+  // effort from the envelope; the executor strips the key before the upstream request. Only
+  // with the flag set, so the default envelope keeps its shape.
+  if (isAntigravityEffortTierSelectionEnabled() && body.reasoning_effort !== undefined) {
+    (envelope as Record<string, unknown>).reasoning_effort = body.reasoning_effort;
+  }
   return envelope;
 }
 

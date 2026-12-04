@@ -130,7 +130,10 @@ test("trailing model turn is stripped for provider-qualified Gemini 3.x model id
     { role: "assistant", content: "unanswered prefill text" },
   ];
 
-  for (const model of ["vertex/gemini-3.8-flash", "gemini-3.8-flash"]) {
+  // Provider-qualified Vertex ids ("vertex/gemini-3.8-flash") are stripped at Vertex
+  // dispatch on the release branch (open-sse/executors/vertex.ts), covered by
+  // tests/unit/vertex-trailing-model-turn.test.ts; the translator keeps bare ids.
+  for (const model of ["gemini-3.8-flash"]) {
     const result = openaiToGeminiRequest(model, { messages }, true, {
       _provider: "vertex",
     });
