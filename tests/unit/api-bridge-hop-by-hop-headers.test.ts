@@ -251,3 +251,130 @@ test("#21884: chunked POST bodies still stream cleanly after stripping transfer-
     }
   );
 });
+
+test("#21884 review: chunked DELETE request reconstructs outbound chunked framing without socket errors", async () => {
+  const clientErrors: string[] = [];
+  let seenDeleteBody = "";
+  let seenTransferEncoding: string | undefined;
+
+  await withBridge(
+    (req, res) => {
+      if (req.method === "DELETE") {
+        seenTransferEncoding = req.headers["transfer-encoding"];
+        const chunks: Buffer[] = [];
+        req.on("data", (c: Buffer) => chunks.push(c));
+        req.on("end", () => {
+          seenDeleteBody = Buffer.concat(chunks).toString("utf8");
+          res.writeHead(200, { "content-type": "application/json" });
+          res.end(JSON.stringify({ deleted: seenDeleteBody }));
+        });
+        return;
+      }
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ ok: true }));
+    },
+    async (apiPort, dashboard) => {
+      dashboard.on("clientError", (err, socket) => {
+        clientErrors.push(`${(err as NodeJS.ErrnoException).code || "ERR"}:${err.message}`);
+        if (socket.writable) socket.end("HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n");
+      });
+
+      const deleteRes = await new Promise<{ statusCode: number; body: string }>(
+        (resolve, reject) => {
+          const req = http.request(
+            {
+              host: "127.0.0.1",
+              port: apiPort,
+              method: "DELETE",
+              path: "/v1/files/example",
+              headers: {
+                "content-type": "application/json",
+                "transfer-encoding": "chunked",
+              },
+            },
+            (res) => {
+              const chunks: Buffer[] = [];
+              res.on("data", (c: Buffer) => chunks.push(c));
+              res.on("end", () =>
+                resolve({
+                  statusCode: res.statusCode || 0,
+                  body: Buffer.concat(chunks).toString("utf8"),
+                })
+              );
+            }
+          );
+          req.on("error", reject);
+          req.write('{"reason":');
+          req.end('"cleanup"}');
+        }
+      );
+
+      assert.equal(deleteRes.statusCode, 200);
+      assert.equal(seenDeleteBody, '{"reason":"cleanup"}');
+      assert.equal(seenTransferEncoding, "chunked");
+
+      // Follow-up request must succeed on a clean pooled socket.
+      const nextRes = await sendHttpRequest({
+        port: apiPort,
+        method: "GET",
+        path: "/v1/models",
+      });
+      assert.equal(nextRes.statusCode, 200);
+      assert.deepEqual(clientErrors, []);
+    }
+  );
+});
+
+test("#21884 review: loopback peers retain client forwarding headers even when Connection nominates them", () => {
+  const relayed = bridge.buildBridgeRequestHeaders(
+    {
+      host: "api.example",
+      connection: "close, x-forwarded-for, x-real-ip, cf-connecting-ip, x-custom-hop",
+      "x-forwarded-for": "198.51.100.7",
+      "x-real-ip": "198.51.100.7",
+      "cf-connecting-ip": "198.51.100.7",
+      "x-custom-hop": "drop-me",
+      "content-length": "12",
+    },
+    "127.0.0.1",
+    20128
+  );
+
+  assert.equal(relayed.connection, undefined);
+  assert.equal(relayed["x-custom-hop"], undefined);
+  assert.equal(relayed["x-forwarded-for"], "198.51.100.7");
+  assert.equal(relayed["x-real-ip"], "198.51.100.7");
+  assert.equal(relayed["cf-connecting-ip"], "198.51.100.7");
+  assert.equal(relayed["content-length"], "12");
+  assert.equal(relayed.host, "127.0.0.1:20128");
+});
+
+test("#21884 review: trusted-proxy builds x-forwarded-for chain from filtered headers", () => {
+  const prevTrustProxy = process.env.OMNIROUTE_TRUST_PROXY;
+  process.env.OMNIROUTE_TRUST_PROXY = "private";
+  try {
+    const nominated = bridge.buildBridgeRequestHeaders(
+      {
+        host: "api.example",
+        connection: "x-forwarded-for",
+        "x-forwarded-for": "198.51.100.99",
+      },
+      "10.0.0.2",
+      20128
+    );
+    assert.equal(nominated["x-forwarded-for"], "10.0.0.2");
+
+    const ordinary = bridge.buildBridgeRequestHeaders(
+      {
+        host: "api.example",
+        "x-forwarded-for": "198.51.100.99",
+      },
+      "10.0.0.2",
+      20128
+    );
+    assert.equal(ordinary["x-forwarded-for"], "198.51.100.99, 10.0.0.2");
+  } finally {
+    if (prevTrustProxy === undefined) delete process.env.OMNIROUTE_TRUST_PROXY;
+    else process.env.OMNIROUTE_TRUST_PROXY = prevTrustProxy;
+  }
+});
