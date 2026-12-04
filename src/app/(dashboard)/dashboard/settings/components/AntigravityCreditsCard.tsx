@@ -10,6 +10,7 @@ import {
 } from "@omniroute/open-sse/config/antigravityCreditsMode.ts";
 import { Button, Card } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
+import IconChip from "@/shared/components/IconChip";
 import { useNotificationStore } from "@/store/notificationStore";
 
 const optionMessages = {
@@ -116,11 +117,13 @@ export default function AntigravityCreditsCard({
   return (
     <Card>
       <div className="flex items-center gap-3 mb-4">
-        <div className="p-2 rounded-lg bg-bg-subtle text-text-muted">
+        <IconChip>
           <Icon name="toll" size={20} />
-        </div>
+        </IconChip>
         <div>
-          <h3 className="text-lg">{t("routingAntigravityCreditsTitle")}</h3>
+          <h3 className="ci-heading" data-size="lg">
+            {t("routingAntigravityCreditsTitle")}
+          </h3>
           <p className="text-sm text-text-muted">{t("routingAntigravityCreditsDesc")}</p>
         </div>
       </div>
