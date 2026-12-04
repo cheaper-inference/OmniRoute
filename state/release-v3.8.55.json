@@ -3,28 +3,34 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b222",
+    "batchId": "b223",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b222-28434c89508d",
-    "candidateSha": "28434c89508d92a3828065e64882e2ecdea46c0f",
-    "baseSha": "1ed988198aafd939fd3e3123b2c66766e463f9b3",
-    "treeSha": "e31e6be66496b19e954c0585e11ecfa2e5cc9316",
+    "candidateRef": "omni-queue/release-v3.8.55/b223-40edda8d52c9",
+    "candidateSha": "40edda8d52c9f48e5685bebfb1f3038677137fdc",
+    "baseSha": "28434c89508d92a3828065e64882e2ecdea46c0f",
+    "treeSha": "251fed51c8699971478a1c1e059b5de68b88d2c4",
     "prs": [
       {
-        "n": 22086,
-        "head": "b4442a8b2955e34994a6439ee27f6afa542f1556",
-        "title": "feat(ci): let a stacked chain grow on a periodic full read",
+        "n": 22090,
+        "head": "4dd59487d939c09c88652bfdf629720b7bc16f99",
+        "title": "docs(radar): document the star unlock (K-O6)",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-04T14:13:12Z"
+        "labeledAt": "2026-12-04T14:40:01Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-04T14:26:17.314Z",
+    "stage": "testing",
+    "startedAt": "2026-12-04T14:47:07.439Z",
     "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "28434c89508d92a3828065e64882e2ecdea46c0f",
+      "ref": "omni-queue/release-v3.8.55/b222-28434c89508d",
+      "status": "green",
+      "startedAt": "2026-12-04T14:26:17.314Z",
+      "signatures": []
+    },
     {
       "baseSha": "1ed988198aafd939fd3e3123b2c66766e463f9b3",
       "ref": "omni-queue/release-v3.8.55/b221-1ed988198aaf",
@@ -87,13 +93,6 @@
       "status": "green",
       "startedAt": "2026-12-03T15:58:57.878Z",
       "signatures": []
-    },
-    {
-      "baseSha": "a50dc1bc90a893afbebf248b0d5bdbda31b0b2f2",
-      "ref": "omni-queue/release-v3.8.55/b212-a50dc1bc90a8",
-      "status": "green",
-      "startedAt": "2026-12-03T14:15:43.121Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -118,52 +117,15 @@
     }
   },
   "counters": {
-    "batchSeq": 222,
-    "ciRuns": 229,
-    "landedPrs": 391,
-    "landedBatches": 136,
+    "batchSeq": 223,
+    "ciRuns": 230,
+    "landedPrs": 392,
+    "landedBatches": 137,
     "redBatches": 45,
     "bisections": 14,
     "culprits": 10
   },
   "history": [
-    {
-      "at": "2026-12-02T14:19:59.405Z",
-      "type": "batch-started",
-      "batchId": "b172",
-      "prs": [
-        21948
-      ],
-      "sha": "87423b7d31561ba255b833ba9e71881f959d387b",
-      "detail": "1 PR(s) on f89a025ffb0b; window 9",
-      "labeledAt": {
-        "21948": "2026-12-02T13:59:11Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46901208720"
-    },
-    {
-      "at": "2026-12-02T14:41:32.489Z",
-      "type": "checks-green",
-      "batchId": "b172",
-      "prs": [
-        21948
-      ],
-      "sha": "87423b7d31561ba255b833ba9e71881f959d387b",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46905478111"
-    },
-    {
-      "at": "2026-12-02T14:41:48.771Z",
-      "type": "land-blessed",
-      "batchId": "b172",
-      "prs": [
-        21948
-      ],
-      "sha": "87423b7d31561ba255b833ba9e71881f959d387b",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46905478111"
-    },
     {
       "at": "2026-12-02T14:41:52.741Z",
       "type": "landed",
@@ -3293,12 +3255,45 @@
       ],
       "sha": "28434c89508d92a3828065e64882e2ecdea46c0f",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47357429872"
+    },
+    {
+      "at": "2026-12-04T14:46:38.989Z",
+      "type": "land-blessed",
+      "batchId": "b222",
+      "prs": [
+        22086
+      ],
+      "sha": "28434c89508d92a3828065e64882e2ecdea46c0f",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47357429872"
+    },
+    {
+      "at": "2026-12-04T14:46:42.156Z",
+      "type": "landed",
+      "batchId": "b222",
+      "prs": [
+        22086
+      ],
+      "sha": "28434c89508d92a3828065e64882e2ecdea46c0f",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47357429872"
+    },
+    {
+      "at": "2026-12-04T14:47:10.821Z",
+      "type": "batch-started",
+      "batchId": "b223",
+      "prs": [
+        22090
+      ],
+      "sha": "40edda8d52c9f48e5685bebfb1f3038677137fdc",
+      "detail": "1 PR(s) on 28434c89508d; window 9",
+      "labeledAt": {
+        "22090": "2026-12-04T14:40:01Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47357429872"
     }
   ],
-  "updatedAt": "2026-12-04T14:46:35.260Z",
-  "batchWindow": 9,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-04T14:46:35.260Z"
-  }
+  "updatedAt": "2026-12-04T14:47:12.731Z",
+  "batchWindow": 9
 }
