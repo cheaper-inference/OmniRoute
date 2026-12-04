@@ -167,13 +167,17 @@ test("the card highlights the starred row sum and puts the applicable headline f
   assert.doesNotMatch(meta, /recurring pools|catalog entries/);
 });
 
+const documentFrom = (svg: string) =>
+  new JSDOM(svg, { contentType: "image/svg+xml" }).window.document;
+const heightOf = (doc: Document) =>
+  Number(doc.documentElement.getAttribute("viewBox")?.split(" ")[3]);
+// The pool grid holds four pools to a row. The canvas is 914 px tall with up to five rows and
+// 30 px taller for each row beyond that.
+const extraRowsHeight = (pools: number) => Math.max(0, Math.ceil(pools / 4) - 5) * 30;
+
 describe("the signup section follows the facts snapshot", () => {
   const credits = [{ provider: "test-credit", v: 1_000 }];
   const higherFirst = code.headlineSteady + credits[0].v;
-  const documentFrom = (svg: string) =>
-    new JSDOM(svg, { contentType: "image/svg+xml" }).window.document;
-  const heightOf = (doc: Document) =>
-    Number(doc.documentElement.getAttribute("viewBox")?.split(" ")[3]);
   const textStartingWith = (doc: Document, prefix: string) => {
     const node = Array.from(doc.querySelectorAll("text")).find((el) =>
       el.textContent?.startsWith(prefix)
@@ -197,7 +201,7 @@ describe("the signup section follows the facts snapshot", () => {
   test("the card shows signup credits when the numeric totals differ but their labels round equally", () => {
     textStartingWith(withCredits, "+ FIRST MONTH · ONE-TIME SIGNUP CREDITS ");
     assert.equal(withCredits.querySelectorAll("rect.ok-bg.stroke-ok").length, 1);
-    assert.equal(heightOf(withCredits), 914);
+    assert.equal(heightOf(withCredits), 914 + extraRowsHeight(budget.pools.length));
     assert.equal(
       textStartingWith(withCredits, notePrefix).textContent,
       `${steadyNote}, up to ${code.headlineSteadyLabel} in your first month with signup credits.`
@@ -236,6 +240,54 @@ describe("the signup section follows the facts snapshot", () => {
           ?.match(/translate\([^,\s)]+[,\s]+([^ )]+)/);
         if (translateY) assert.ok(Number(translateY[1]) <= height, group.getAttribute("transform"));
       }
+    });
+  }
+});
+
+// The card was drawn for five pool rows. On 2026-12-04 the catalog reached 21 pools, the generator
+// refused the sixth row and the derived refresh failed.
+describe("the canvas grows with the pool grid", () => {
+  const withPools = (count: number) => {
+    const pools = Array.from(
+      { length: count },
+      (_, i) => budget.pools[i] ?? { ...budget.pools.at(-1), provider: `extra-pool-${i}` }
+    );
+    const { result, svg } = generateWithCode({
+      ...code,
+      publicFreeTierBudget: { ...budget, pools },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    return documentFrom(svg);
+  };
+  const footerBottom = (doc: Document) => {
+    const footer = doc.querySelector('rect[rx="12"]');
+    assert.ok(footer, "missing footer strip");
+    return Number(footer.getAttribute("y")) + Number(footer.getAttribute("height"));
+  };
+  let fiveRows: Document;
+
+  before(() => {
+    fiveRows = withPools(20);
+  });
+
+  test("up to five rows keep the canvas the card was drawn for", () => {
+    assert.equal(heightOf(fiveRows), hasSignupCredits ? 914 : 846);
+    assert.equal(heightOf(withPools(13)), heightOf(fiveRows));
+  });
+
+  for (const [count, rows] of [
+    [21, 6],
+    [29, 8],
+  ] as const) {
+    test(`${count} pools draw ${rows} rows and the canvas grows by ${rows - 5} row(s)`, () => {
+      const doc = withPools(count);
+      assert.equal(doc.querySelectorAll('circle[r="5"]').length, count);
+      assert.equal(heightOf(doc) - heightOf(fiveRows), (rows - 5) * 30);
+      assert.equal(
+        heightOf(doc) - footerBottom(doc),
+        heightOf(fiveRows) - footerBottom(fiveRows),
+        "the margin under the footer strip must not change"
+      );
     });
   }
 });

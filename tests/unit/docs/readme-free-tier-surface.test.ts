@@ -38,7 +38,8 @@ const FREE_EXAMPLE_IDS: Record<string, string> = {
   Cloudflare: "cloudflare-ai",
   Kiro: "kiro",
   Qoder: "qoder",
-  Pollinations: "pollinations",
+  // https://oai.aihorde.net/openapi.json (2026-12-02): anonymous access uses the default key.
+  "AI Horde": "aihorde",
 };
 
 function pillarFreeExamples(): string[] {

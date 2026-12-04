@@ -39,9 +39,12 @@ test("ovhcloud and aihorde are keyless (no API key required)", () => {
   for (const id of ["ovhcloud", "aihorde"]) {
     const rows = byProvider(id);
     assert.ok(rows.length > 0, `${id} must be in the free catalog`);
+    // https://oai.aihorde.net/v1/models (2026-12-02): the worker feed dropped the old IDs.
+    const live = rows.filter(({ freeType }) => freeType !== "discontinued");
+    assert.ok(live.length > 0, `${id} has live offers`);
     assert.ok(
-      rows.every((m) => m.freeType === "keyless"),
-      `${id} free access needs no API key, so every row must be keyless`
+      live.every((m) => m.freeType === "keyless"),
+      `${id} uses keyless access`
     );
   }
 });
@@ -60,8 +63,10 @@ test("providers without a published TOKEN quota never inflate the headline", () 
       rows.every((m) => m.freeType === "recurring-uncapped" || m.freeType === "discontinued")
     );
     assert.ok(
-      rows.some((m) => m.freeType === "recurring-uncapped"),
-      `${id} keeps a live row`
+      id === "agnes"
+        ? rows.every((m) => m.freeType === "discontinued")
+        : rows.some((m) => m.freeType === "recurring-uncapped"),
+      `${id} recurring access agrees with the published pricing`
     );
   }
 
@@ -80,18 +85,16 @@ test("providers without a published TOKEN quota never inflate the headline", () 
     !totals.uncappedProviders.includes("requesty"),
     "Requesty has a recurring request quota"
   );
-  for (const id of ["agnes", "glm"]) {
-    assert.ok(
-      totals.uncappedProviders.includes(id),
-      `${id} must still be surfaced as an uncapped provider`
-    );
-  }
+  // https://wiki.agnes-ai.com/en/docs/pricing.md (2026-12-02): free pricing is for trials.
+  assert.equal(totals.uncappedProviders.includes("agnes"), false);
+  assert.equal(totals.uncappedProviders.includes("glm"), true);
 });
 
 test("kilo free models carry the train-on-prompts warning", () => {
   const rows = byProvider("kilo-gateway");
-  // 12 since #17028 dropped openrouter/auto-beta, which Kilo prices as variable (-1), not free.
-  assert.ok(rows.length >= 12, "kilo catalog should track the live free list");
+  // https://api.kilo.ai/api/gateway/models (2026-12-02): four of the twelve IDs still list at zero cost.
+  assert.equal(rows.length, 12, "Kilo keeps historical rows for the retired routes");
+  assert.equal(rows.filter(({ freeType }) => freeType !== "discontinued").length, 4);
   // Kilo's public catalog reports mayTrainOnYourPrompts: true on every free
   // model. The privacy cost belongs next to the quota, not hidden.
   assert.ok(

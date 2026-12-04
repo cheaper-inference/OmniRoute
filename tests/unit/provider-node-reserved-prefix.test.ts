@@ -239,6 +239,9 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // The five W04 providers have aliases matching their IDs (+5: 457 -> 462).
   // Measured on the merged tree: RESERVED_PROVIDER_PREFIXES.size = 462.
   assert.equal(RESERVED_PREFIX_COUNT, 462);
+  for (const id of ["gizmo", "kiosapi", "plugsky", "septor"]) {
+    assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
+  }
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("atlascloud"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ac"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ttoken"), true);
