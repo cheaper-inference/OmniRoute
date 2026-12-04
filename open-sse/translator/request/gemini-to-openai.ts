@@ -5,8 +5,6 @@ import { adjustMaxTokens } from "../helpers/maxTokensHelper.ts";
 import { createGeminiToolCallIdPairing } from "../helpers/geminiToolCallIds.ts";
 import { geminiFunctionParameters } from "../helpers/geminiFunctionParameters.ts";
 
-const newCallId = () => `call_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-
 // Convert Gemini request to OpenAI format
 export function geminiToOpenAIRequest(model, body, stream) {
   const result: {
@@ -51,7 +49,10 @@ export function geminiToOpenAIRequest(model, body, stream) {
 
   // Convert contents to messages
   if (body.contents && Array.isArray(body.contents)) {
-    const toolCallIds = createGeminiToolCallIdPairing(newCallId);
+    // Ids for id-less calls come from the call's position, so the same history always
+    // translates to the same bytes (a random id breaks the upstream prompt cache).
+    let callSeq = 0;
+    const toolCallIds = createGeminiToolCallIdPairing(() => `call_gemini_${callSeq++}`);
     for (const content of splitCoLocatedFunctionResponses(body.contents)) {
       toolCallIds.beginContent(content);
       const converted = convertGeminiContentWithReasoning(content, toolCallIds);
