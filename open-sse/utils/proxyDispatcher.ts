@@ -6,16 +6,9 @@ import { stripIpv6Brackets, detectIpLiteralFamily, parseProxyFamily } from "./pr
 import { createSocksDispatcherWithFamily } from "./socksConnectorWithFamily.ts";
 import {
   createRoundRobinDispatcher,
-  getDefaultCachedDispatcher,
   getDispatcherCache,
-  getLocalDefaultCachedDispatcher,
-  getLocalRetryCachedDispatcher,
-  getRetryCachedDispatcher,
-  setDefaultCachedDispatcher,
+  getOrCreateDirectDispatcher,
   setDispatcherCacheEntry,
-  setLocalDefaultCachedDispatcher,
-  setLocalRetryCachedDispatcher,
-  setRetryCachedDispatcher,
 } from "./proxyDispatcherCache.ts";
 
 export { __cacheProxyDispatcherForTest, clearDispatcherCache } from "./proxyDispatcherCache.ts";
@@ -48,6 +41,7 @@ export function isLocalEgressHostname(hostname: string | null | undefined): bool
 }
 const DEFAULT_PROXY_DISPATCHER_CONNECTIONS = 32;
 const MAX_PROXY_DISPATCHER_CONNECTIONS = 256;
+const DEFAULT_HTTP2_DISABLED_HOSTS = "amr-link.open-design.ai";
 
 type SocksDispatcherOptions = {
   type: number;
@@ -72,11 +66,27 @@ export function isUpstreamHttp2Enabled(
   return !["false", "0", "no", "off"].includes(raw);
 }
 
+export function isUpstreamHttp1Only(
+  hostname: string | undefined,
+  env: Record<string, string | undefined> = process.env
+): boolean {
+  if (!hostname) return false;
+  const entries = (env.OMNIROUTE_UPSTREAM_HTTP2_DISABLED_HOSTS ?? DEFAULT_HTTP2_DISABLED_HOSTS)
+    .split(",")
+    .map((entry) => entry.trim().toLowerCase().replace(/\.$/, ""))
+    .filter(Boolean);
+  if (entries.includes("none")) return false;
+  if (entries.includes("*")) return true;
+  const host = hostname.toLowerCase().replace(/\.$/, "");
+  return entries.some((entry) => host === entry || host.endsWith(`.${entry}`));
+}
+
 export function getDispatcherOptions(
   hostname?: string,
-  env: Record<string, string | undefined> = process.env
+  env: Record<string, string | undefined> = process.env,
+  http1Only = isUpstreamHttp1Only(hostname, env)
 ) {
-  const allowH2 = isUpstreamHttp2Enabled(env);
+  const allowH2 = !http1Only && isUpstreamHttp2Enabled(env);
   const timeouts = getUpstreamTimeoutConfig(env, (message) => {
     console.warn(`[ProxyDispatcher] ${message}`);
   });
@@ -210,23 +220,10 @@ function createRoundRobinDirectDispatcher(connectionLimit: number, hostname?: st
 }
 
 export function getDefaultDispatcher(hostname?: string): Dispatcher {
-  if (isLocalEgressHostname(hostname)) {
-    let dispatcher = getLocalDefaultCachedDispatcher();
-    if (!dispatcher) {
-      dispatcher = createRoundRobinDirectDispatcher(
-        getDefaultDispatcherConnectionLimit(),
-        hostname
-      );
-      setLocalDefaultCachedDispatcher(dispatcher);
-    }
-    return dispatcher;
-  }
-  let dispatcher = getDefaultCachedDispatcher();
-  if (!dispatcher) {
-    dispatcher = createRoundRobinDirectDispatcher(getDefaultDispatcherConnectionLimit());
-    setDefaultCachedDispatcher(dispatcher);
-  }
-  return dispatcher;
+  const scope = isLocalEgressHostname(hostname) ? "local" : "cloud";
+  return getOrCreateDirectDispatcher(scope, "default", isUpstreamHttp1Only(hostname), () =>
+    createRoundRobinDirectDispatcher(getDefaultDispatcherConnectionLimit(), hostname)
+  );
 }
 
 /**
@@ -247,30 +244,19 @@ export function getDefaultDispatcher(hostname?: string): Dispatcher {
  * socket from the cloud-upstream pool.
  */
 export function getRetryDispatcher(hostname?: string): Dispatcher {
-  if (isLocalEgressHostname(hostname)) {
-    let dispatcher = getLocalRetryCachedDispatcher();
-    if (!dispatcher) {
-      dispatcher = new Agent({
+  const scope = isLocalEgressHostname(hostname) ? "local" : "cloud";
+  return getOrCreateDirectDispatcher(
+    scope,
+    "retry",
+    isUpstreamHttp1Only(hostname),
+    () =>
+      new Agent({
         ...getDispatcherOptions(hostname),
         keepAliveTimeout: 1,
         keepAliveMaxTimeout: 1,
         pipelining: 0,
-      });
-      setLocalRetryCachedDispatcher(dispatcher);
-    }
-    return dispatcher;
-  }
-  let dispatcher = getRetryCachedDispatcher();
-  if (!dispatcher) {
-    dispatcher = new Agent({
-      ...getDispatcherOptions(),
-      keepAliveTimeout: 1,
-      keepAliveMaxTimeout: 1,
-      pipelining: 0,
-    });
-    setRetryCachedDispatcher(dispatcher);
-  }
-  return dispatcher;
+      })
+  );
 }
 
 /**

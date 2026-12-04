@@ -506,7 +506,7 @@ ajutoare per furnizor (scheme pentru instrumente, adaptoare fetch/TTS, gestionar
 (ajutor partajat pentru identitate) și `index.ts` (registru).
 
 > Notă: furnizorii care nu sunt enumerați aici sunt deserviți de `default.ts`, folosind executatorul generic compatibil cu
-> OpenAI. Catalogul complet al furnizorilor (394 de furnizori) se află în
+> OpenAI. Catalogul complet al furnizorilor (395 de furnizori) se află în
 > `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`

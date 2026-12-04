@@ -93,14 +93,18 @@ export function prunePreferredConnections(
 
 export function validateKeyName(
   name: string,
-  t: (key: string, values?: Record<string, unknown>) => string
+  t: (key: string, values?: Record<string, unknown>) => string,
+  formatLengthError?: (max: number, count: number) => string
 ): { valid: boolean; error?: string } {
   const max = 200;
   if (!name || !name.trim()) {
     return { valid: false, error: t("keyNameRequired") };
   }
   if (name.length > max) {
-    return { valid: false, error: t("keyNameTooLong", { max }) };
+    return {
+      valid: false,
+      error: formatLengthError?.(max, name.length) ?? t("keyNameTooLong", { max }),
+    };
   }
   if (!/^[\p{L}\p{N}_\-\s]+$/u.test(name)) {
     return { valid: false, error: t("keyNameInvalid") };
@@ -1037,7 +1041,8 @@ function validateTokensFields(state: PolicyEditorFormState, tr: (key: string) =>
       errors.push(tr("templateInvalidResetTime"));
       break;
     }
-    if (!tl.tokenLimit || tl.tokenLimit < 1 || !Number.isInteger(Number(tl.tokenLimit))) {
+    const min = tl.metric === "input" || tl.metric === "output" ? 0 : 1;
+    if (tl.tokenLimit < min || !Number.isInteger(tl.tokenLimit)) {
       errors.push(tr("templateInvalidTokenLimit"));
       break;
     }

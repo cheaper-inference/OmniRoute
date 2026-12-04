@@ -12,6 +12,8 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     color: "#2196F3",
     textIcon: "NLPC",
     website: "https://docs.nlpcloud.com",
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
     authHint:
       "Use your NLP Cloud API key in Authorization: Token <key>. OmniRoute targets the chatbot endpoint on https://api.nlpcloud.io/v1/gpu/<model>/chatbot by default.",
     apiHint:
@@ -52,12 +54,11 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     color: "#4CAF50",
     textIcon: "PO",
     website: "https://pollinations.ai",
-    hasFree: true,
-    anonymousFallback: true,
-    authHint:
-      "Anonymous/keyless access to the documented free models is best-effort. Local v3.8.50 verification (2026-07-31) returned 401 via OmniRoute and Cloudflare 1010 on direct upstream probes from the same network. Premium models still require a Pollinations API key from enter.pollinations.ai.",
-    freeNote:
-      "Free keyless tier: openai, openai-fast, openai-large, qwen-coder, mistral, deepseek, grok, gemini-flash-lite-3.1, perplexity-fast, perplexity-reasoning. Premium models (claude, gemini, midijourney) require a Pollinations API key from enter.pollinations.ai.",
+    hasFree: false,
+    anonymousFallback: false,
+    authHint: "Create a secret API key at enter.pollinations.ai to generate content.",
+    freeNote: "Generation on the Pollinations gateway requires a secret API key.",
+    apiHint: "Create a secret API key at enter.pollinations.ai to generate content.",
   },
   haiper: {
     id: "haiper",
