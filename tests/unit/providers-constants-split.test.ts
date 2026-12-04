@@ -73,7 +73,8 @@ const P = await import("../../src/shared/constants/providers.ts");
 // JembatanAI adds one apikey/gateways entry — 266.
 // CloudGPU adds one apikey/gateways entry — 267.
 // W04 adds five API-key providers in apikey/coverage-n1.ts — 272.
-const APIKEY_PROVIDER_COUNT = 272;
+// SubQ Decisions adds one apikey/specialty-media entry — 273.
+const APIKEY_PROVIDER_COUNT = 273;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [

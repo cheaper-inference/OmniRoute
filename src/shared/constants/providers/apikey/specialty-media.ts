@@ -185,6 +185,17 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     apiHint:
       "TypeSafe System One answers typed questions (noul / choice / score) against a state. OmniRoute does not expose TypeSafe models in chat pickers or combos.",
   },
+  subq: {
+    id: "subq",
+    serviceKinds: [],
+    alias: "subq",
+    name: "SubQ (Decisions API)",
+    icon: "psychology",
+    color: "#0834BC",
+    textIcon: "SQ",
+    website: "https://subq.ai",
+    notice: { apiKeyUrl: "https://console.subq.ai" },
+  },
   "fal-ai": {
     id: "fal-ai",
     serviceKinds: [],
