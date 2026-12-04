@@ -3,6 +3,7 @@ import crypto, { randomUUID } from "crypto";
 import { isAntigravityPreResponseTimeout } from "../services/antigravityTimeout.ts";
 import { cloakUser, outgoing } from "../services/antigravityPromptCloak.ts";
 import { executeViaAgyCli, resolveAgyTransport } from "./agyCliExecutor.ts";
+import { isAgyAcpConnection } from "../services/agyTransport.ts";
 import {
   BaseExecutor,
   mergeUpstreamExtraHeaders,
@@ -1092,6 +1093,24 @@ export class AntigravityExecutor extends BaseExecutor {
     credentials: AntigravityCredentials,
     log?: ExecutorLog | null
   ): Promise<AntigravityCredentials | null> {
+    // The ACP transport has no credential of ours to refresh: the agy CLI signs
+    // its own calls. A converted connection may still carry the refresh token it
+    // had on HTTP, and this path used to spend it — plus a project bootstrap —
+    // against Google for an account that is served by the CLI.
+    if (
+      isAgyAcpConnection({
+        provider: this.provider,
+        providerSpecificData: credentials.providerSpecificData,
+      })
+    ) {
+      log?.info?.("TOKEN", "Antigravity runs on the ACP transport — the agy CLI owns this sign-in");
+      return {
+        error: "unrecoverable_refresh_error",
+        code: "agy_acp_owns_sign_in",
+        reason: "this connection is served by the agy CLI; OmniRoute holds no token to refresh",
+      } as unknown as AntigravityCredentials;
+    }
+
     if (!credentials.refreshToken) return null;
 
     try {

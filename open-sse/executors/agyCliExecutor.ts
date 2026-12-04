@@ -19,40 +19,36 @@
  * as they do for HTTP. Nothing about this transport leaks into the caller.
  */
 
+import os from "node:os";
+
 import { buildErrorBody } from "../utils/error.ts";
 import { ANTIGRAVITY_DEFAULT_SYSTEM } from "../config/constants.ts";
-import { AgyTurnError, runAgyPrompt, type AgyToolCall } from "../services/agyCliAcp.ts";
+import {
+  AgyTurnError,
+  runAgyPrompt,
+  type AgyAccountTier,
+  type AgyToolCall,
+} from "../services/agyCliAcp.ts";
+import { inAccount, agyHomeOf, findAgyBinary } from "../services/agyCliPlatform.ts";
 import { antigravityBodyToMessages } from "../services/agyPromptRender.ts";
 import { classify429, decide429, SHORT_COOLDOWN_MS } from "../services/antigravity429Engine.ts";
 import { markConnectionQuotaExhausted } from "./antigravity.ts";
+import { mergeConnectionProviderSpecificData } from "@/lib/db/providers";
 import type { ProviderCredentials } from "./base.ts";
 
-export type AgyTransport = "http" | "acp";
-
-/**
- * Which transport this request should take.
- *
- * HTTP is the default and the answer for anything unclear: a typo in the env
- * var must not silently move an operator's traffic onto a path that needs a CLI
- * installed and signed in. Only an explicit `acp` opts in.
- *
- * The connection's own `providerSpecificData` wins over the environment, so a
- * single account can be moved onto ACP (or off it) without restating the
- * deployment-wide default.
- */
-export function resolveAgyTransport(
-  credentials: ProviderCredentials,
-  env: NodeJS.ProcessEnv = process.env
-): AgyTransport {
-  const settings = credentials?.providerSpecificData;
-  const record =
-    settings && typeof settings === "object" ? (settings as Record<string, unknown>) : null;
-  const perConnection = record?.transport;
-  if (typeof perConnection === "string") {
-    return perConnection.trim().toLowerCase() === "acp" ? "acp" : "http";
-  }
-  return /^acp$/i.test((env.AGY_CLI_TRANSPORT || "").trim()) ? "acp" : "http";
-}
+// The question lives in `services/agyTransport.ts` so every layer — this
+// executor, the usage readers, the provider-limits cache and the model
+// discovery route — asks it in one place. Re-exported here because callers and
+// tests already import it from this file.
+export {
+  resolveAgyTransport,
+  isAgyAcpConnection,
+  assertAgyDirectApiAllowed,
+  agyDirectApiBlocked,
+  transportOf,
+  AgyDirectApiBlocked,
+  type AgyTransport,
+} from "../services/agyTransport.ts";
 
 /** The tools the client declared, from the translated Antigravity envelope. */
 export function declaredTools(body: unknown): Array<Record<string, unknown> & { name: string }> {
@@ -211,6 +207,42 @@ export function agyErrorResponse(error: unknown): Response {
   });
 }
 
+// ── The plan agy reported ───────────────────────────────────────────────────
+
+/** The last tier written per connection, so a turn does not rewrite the row. */
+const persistedTier = new Map<string, string>();
+
+/**
+ * Keep the plan agy reports on the connection.
+ *
+ * The badge is display state, not routing state: the write is best-effort and
+ * must never fail a turn. It is skipped when the value already matches what
+ * this process last wrote, because the credentials snapshot a turn runs with
+ * does not refresh between turns — without the guard every turn would rewrite
+ * `provider_specific_data` with the same two keys.
+ */
+function persistAgyTier(
+  credentials: ProviderCredentials,
+  tier: AgyAccountTier | null | undefined
+): void {
+  if (!tier?.name) return;
+  const connectionId = credentials.connectionId;
+  if (!connectionId) return;
+  const settings = isRecord(credentials.providerSpecificData)
+    ? credentials.providerSpecificData
+    : {};
+  const known = persistedTier.get(connectionId) ?? settings.agyTier;
+  if (typeof known === "string" && known === tier.name) return;
+  persistedTier.set(connectionId, tier.name);
+  void mergeConnectionProviderSpecificData(connectionId, {
+    agyTier: tier.name,
+    ...(tier.id ? { agyTierId: tier.id } : {}),
+  }).catch(() => {
+    // A failed badge write is not a failed turn; allow the next one to retry.
+    persistedTier.delete(connectionId);
+  });
+}
+
 // ── Running one request ─────────────────────────────────────────────────────
 
 export type AgyCliRequest = {
@@ -264,18 +296,28 @@ export async function executeViaAgyCli(
   const modelId = agyModelId(model);
 
   try {
-    const result = await runAgyPrompt({
-      connectionId: credentials.connectionId || "default",
-      conversationId: conversationKey(credentials, body),
-      workDir: typeof inner.cwd === "string" ? inner.cwd : process.cwd(),
-      model: modelId,
-      messages: parsed.messages,
-      parts: parsed.messages.at(-1)?.parts ?? [],
-      instructions: clientInstructions(parsed.system),
-      tools,
-      signal: signal ?? undefined,
-    });
+    // The account this connection is signed into, if it has one of its own.
+    // `null` is the first account: agy's own home, exactly as before account
+    // homes existed, so an upgraded install keeps its history.
+    const home = agyHomeOf(credentials);
+    // A CLI installed inside the account's home must be found there.
+    const agyPath = findAgyBinary(process.env, home ?? os.homedir());
+    const result = await inAccount(home, () =>
+      runAgyPrompt({
+        connectionId: credentials.connectionId || "default",
+        conversationId: conversationKey(credentials, body),
+        workDir: typeof inner.cwd === "string" ? inner.cwd : process.cwd(),
+        model: modelId,
+        messages: parsed.messages,
+        parts: parsed.messages.at(-1)?.parts ?? [],
+        instructions: clientInstructions(parsed.system),
+        tools,
+        signal: signal ?? undefined,
+        agyPath,
+      })
+    );
     const reply = replyParts(result);
+    persistAgyTier(credentials, result.tier);
     const url = `agy-cli://${modelId}`;
 
     if (stream) {

@@ -33,6 +33,7 @@ import {
 import { providerAllowsOptionalApiKey } from "@/shared/constants/providers";
 import { shouldUseApiKeyConnectionTest } from "./webSessionTestDispatch";
 import { testCodexAppServerConnection, makeDiagnosis } from "./codexAppServerHealth";
+import { testAgyAcpConnection } from "./agyAcpHealth";
 import { persistConnectionTestHealth } from "./connectionTestHealth";
 import { lockModelIfPerModelQuota } from "@omniroute/open-sse/services/accountFallback.ts";
 import { clearTestedBreakers } from "@/lib/resilience/clearTestedBreakers";
@@ -1033,6 +1034,15 @@ export async function testSingleConnection(
   // connection down. Returns null for non-app-server connections (fall through).
   const appServerResult = await testCodexAppServerConnection(connection);
 
+  // An ACP connection carries no token of ours to validate (the agy CLI owns
+  // its sign-in), so the OAuth test below would refresh and probe Google on an
+  // identity the transport exists to keep out of OmniRoute. Ask the CLI instead.
+  // The probe spawns a local process, so it obeys the same spawn gate as the
+  // API-key path (S-01): a remote caller cannot make the host run the CLI.
+  const acpResult = await testAgyAcpConnection(connection, {
+    allowLocalSpawn: options.allowLocalSpawn ?? true,
+  });
+
   if ((runtime as any)?.diagnosis) {
     result = {
       valid: false,
@@ -1040,6 +1050,11 @@ export async function testSingleConnection(
       refreshed: false,
       diagnosis: (runtime as any).diagnosis,
     };
+  } else if (acpResult) {
+    // Deliberately outside runWithProxyContext: the probe is a local CLI
+    // process, and the connection's proxy belongs to OmniRoute's own egress —
+    // the CLI has its own.
+    result = acpResult;
   } else if (appServerResult) {
     result = await runWithProxyContext(proxyInfo?.proxy || null, () =>
       Promise.resolve(appServerResult)

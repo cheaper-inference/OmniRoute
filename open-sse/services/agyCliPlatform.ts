@@ -51,9 +51,28 @@ export function homeOf(id: unknown, env: NodeJS.ProcessEnv = process.env): strin
 
 /** The home a saved sign-in names, "" for agy's own (the first account). */
 export function homeIdOfAuth(auth: unknown): string {
-  const metadata = (auth as { metadata?: { agyHome?: unknown } } | null)?.metadata;
-  const id = metadata?.agyHome;
+  const source = auth as
+    | { metadata?: { agyHome?: unknown }; providerSpecificData?: { agyHome?: unknown } }
+    | null
+    | undefined;
+  // The connection row keeps it in `providerSpecificData`; `metadata` is what a
+  // sign-in record carries. Both are read so the caller does not have to know
+  // which shape it holds — an id that is not one of ours is "" either way.
+  const id = source?.providerSpecificData?.agyHome ?? source?.metadata?.agyHome;
   return typeof id === "string" && HOME_ID.test(id) ? id : "";
+}
+
+/**
+ * The home folder of the account a connection is signed into, or null for
+ * agy's own (the first account). Null is the retro-compatible answer: a
+ * connection created before account homes existed keeps using the home agy
+ * itself resolves, so its history is not orphaned by an upgrade.
+ */
+export function agyHomeOf(
+  connection: { providerSpecificData?: unknown; metadata?: unknown } | null | undefined,
+  env: NodeJS.ProcessEnv = process.env
+): string | null {
+  return homeOf(homeIdOfAuth(connection), env);
 }
 
 /** The home of the account the current work is for, null for agy's own. */

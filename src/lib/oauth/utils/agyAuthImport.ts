@@ -9,6 +9,7 @@ import {
   getAntigravityLoadCodeAssistMetadata,
 } from "@omniroute/open-sse/services/antigravityHeaders.ts";
 import { extractCodeAssistOnboardTierId } from "@omniroute/open-sse/services/codeAssistSubscription.ts";
+import { isAgyAcpConnection } from "@omniroute/open-sse/services/agyTransport.ts";
 import {
   antigravityDegradedProjectState,
   antigravityPersistStatus,
@@ -199,6 +200,24 @@ export async function createConnectionFromAgyToken(
   if (resolvedEmail) {
     const existing = await findExistingAgyConnection(resolvedEmail);
     if (existing) {
+      // An ACP connection is signed in by the agy CLI, not by OmniRoute. The
+      // merge below spreads `existing.providerSpecificData`, so the transport
+      // marker would survive and the row would hold a token nobody uses while
+      // still routing through the CLI — an import that looks like it worked and
+      // changed nothing. Refuse instead of guessing; moving the connection back
+      // to HTTP is the operator's explicit step (services/agyTransport.ts).
+      if (
+        isAgyAcpConnection({
+          provider: "agy",
+          providerSpecificData: toRecord(existing.providerSpecificData),
+        })
+      ) {
+        throw new AgyAuthFileError(
+          "This connection runs on the ACP transport: the agy CLI owns its sign-in. Switch it to HTTP before importing a token.",
+          409,
+          "agy_acp_uses_cli_signin"
+        );
+      }
       if (!options.overwriteExisting) {
         throw new AgyAuthFileError(
           "An Antigravity CLI connection for this account already exists. Pass overwriteExisting: true to replace it.",

@@ -41,6 +41,7 @@ import { supportsProviderQuota } from "@/shared/utils/providerQuotaVisibility";
 import { mergeProviderLimitsCacheEntry, toProviderLimitsCacheEntry } from "./providerLimitsCache";
 import { getCredentialRefreshExecutor } from "@omniroute/open-sse/executors/credential.ts";
 import { getUsageForProvider } from "@omniroute/open-sse/services/usage.ts";
+import { isAgyAcpConnection } from "@omniroute/open-sse/services/agyTransport.ts";
 import {
   fetchAndSeedClaudeResetCreditUsage,
   withClaudeResetCreditCount,
@@ -197,7 +198,10 @@ function hasRetrieveUserQuotaSource(
   if (!cache?.quotas) return false;
   return Object.values(cache.quotas).some((quota) => {
     if (!isRecord(quota)) return false;
-    return quota.quotaSource === "retrieveUserQuota";
+    // `agyUsage` is the ACP transport's source: the CLI's own reading of the
+    // same buckets, which is as authoritative as `retrieveUserQuota` and has to
+    // satisfy this gate or every ACP poll would be forced to re-read.
+    return quota.quotaSource === "retrieveUserQuota" || quota.quotaSource === "agyUsage";
   });
 }
 
@@ -1034,6 +1038,32 @@ async function fetchLiveProviderLimitsWithOptions(
 
   if (!isSupportedUsageConnection(connection)) {
     throw withStatus(new Error("Usage not available for this connection"), 400);
+  }
+
+  // The ACP transport owns no token: the agy CLI is signed in itself, so there
+  // is nothing to refresh, no proxy of ours to apply and no Google endpoint to
+  // call. Reading through the CLI is the whole point of the transport, and a
+  // token refresh here would spend exactly the credential an operator moved
+  // away from (see open-sse/services/agyTransport.ts).
+  if (isAgyAcpConnection(connection)) {
+    const usage = sanitizeUsageQuotasForProvider(
+      connection.provider,
+      (await getUsageForProvider(connection as unknown as JsonRecord, {
+        ...options,
+        includePlan: true,
+      })) as JsonRecord
+    );
+    if (isRecord(usage.quotas)) {
+      setQuotaCache(
+        connectionId,
+        connection.provider,
+        usage.quotas,
+        isRecord(usage.modelQuotas) ? usage.modelQuotas : {},
+        { complete: isCompleteUsageReading(usage) }
+      );
+    }
+    connection = await maybeClearRecoveredQuotaState(connection, usage);
+    return { connection, usage };
   }
 
   if (connection.authType !== "oauth") {

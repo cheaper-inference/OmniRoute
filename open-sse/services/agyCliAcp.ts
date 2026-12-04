@@ -139,6 +139,25 @@ function chunkText(update: JsonRecord): string {
 
 // ── One agy process ─────────────────────────────────────────────────────────
 
+/** The plan agy reports for the signed-in account. */
+export type AgyAccountTier = {
+  name: string;
+  id?: string;
+  upgradeUri?: string;
+};
+
+function readAgyAccountTier(value: unknown): AgyAccountTier | null {
+  const tier = isRecord(value) ? value : null;
+  if (!tier || typeof tier.name !== "string" || !tier.name.trim()) return null;
+  return {
+    name: tier.name.trim(),
+    ...(typeof tier.id === "string" && tier.id ? { id: tier.id } : {}),
+    ...(typeof tier.upgradeUri === "string" && tier.upgradeUri
+      ? { upgradeUri: tier.upgradeUri }
+      : {}),
+  };
+}
+
 export type AgyTurnResult = {
   /** The reply text the caller should see. */
   text: string;
@@ -146,6 +165,8 @@ export type AgyTurnResult = {
   thinking: string;
   /** The reason agy gave for stopping. */
   stopReason: string;
+  /** The plan agy reports for the account, when it reported one. */
+  tier?: AgyAccountTier | null;
   /** The session this turn ran in, so the caller may resume it. */
   sessionId: string | null;
   /** The model agy actually ran. */
@@ -241,6 +262,8 @@ export class AgyAcpProcess implements BridgePeer {
   private configOptions: unknown[] = [];
   private configMethodUnsupported = false;
   private agentVersion: string | null = null;
+  /** The plan agy reports for this account, from `initialize`'s `_meta`. */
+  private accountTier: AgyAccountTier | null = null;
   private supportsImages = false;
   private instructionsInSession = false;
   private systemAppendSupported = false;
@@ -554,6 +577,9 @@ export class AgyAcpProcess implements BridgePeer {
 
     const meta = isRecord(capabilities._meta) ? capabilities._meta : {};
     const antigravity = isRecord(meta.antigravity) ? meta.antigravity : {};
+    // The plan badge only ever comes from what agy says about the account: the
+    // ACP transport holds no token to ask Google with.
+    this.accountTier = readAgyAccountTier(antigravity.tier);
     const systemPrompt = isRecord(antigravity.systemPrompt) ? antigravity.systemPrompt : {};
     this.systemAppendSupported = systemPrompt.append === true;
     // agy only resumes a session when it says it can; asking one that cannot is
@@ -990,6 +1016,7 @@ export class AgyAcpProcess implements BridgePeer {
       text,
       thinking: turn.thinking,
       stopReason,
+      tier: this.accountTier,
       sessionId: this.sessionId,
       model: this.currentModel,
       toolCalls: turn.toolCalls,
