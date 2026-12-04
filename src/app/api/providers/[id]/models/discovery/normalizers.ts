@@ -130,6 +130,13 @@ export function filterUserCallableAntigravityModels(
   );
 }
 
+/**
+ * Antigravity serves Gemini through Cloud Code generateContent, which accepts
+ * inline image/audio/video/PDF parts. Discovery carries no modality fields, so
+ * without this declaration media combos dropped every Antigravity Gemini target.
+ */
+const ANTIGRAVITY_GEMINI_INPUT_TYPES = ["text", "image", "audio", "video", "pdf"];
+
 export function mapAntigravityModelForClient(
   model: { id: string; name: string; inputTokenLimit?: number; outputTokenLimit?: number },
   provider: "antigravity" | "agy" = "antigravity"
@@ -138,9 +145,13 @@ export function mapAntigravityModelForClient(
   name: string;
   inputTokenLimit?: number;
   outputTokenLimit?: number;
+  supportedInputTypes?: string[];
 } {
   const clientId = toClientAntigravityModelId(model.id);
   return {
+    ...(/^gemini-/i.test(clientId)
+      ? { supportedInputTypes: [...ANTIGRAVITY_GEMINI_INPUT_TYPES] }
+      : {}),
     id: clientId,
     name:
       provider === "agy"
@@ -162,7 +173,13 @@ export async function fetchAntigravityDiscoveryModelsCached(
   providerSpecificData?: unknown,
   provider: "antigravity" | "agy" = "antigravity"
 ): Promise<{
-  models: Array<{ id: string; name: string; inputTokenLimit?: number; outputTokenLimit?: number }>;
+  models: Array<{
+    id: string;
+    name: string;
+    inputTokenLimit?: number;
+    outputTokenLimit?: number;
+    supportedInputTypes?: string[];
+  }>;
   failure?: DiscoveryFailure;
 }> {
   const profile = normalizeAntigravityClientProfile(asRecord(providerSpecificData).clientProfile);
