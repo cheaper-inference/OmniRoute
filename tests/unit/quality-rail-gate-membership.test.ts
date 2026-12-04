@@ -189,11 +189,12 @@ test("lint-guard's ESLint verdict and ratchet engine run once, in ci.yml Lint an
   assert.doesNotMatch(quality, /^ {2}lint-guard:\s*$/m, "quality.yml has no second ESLint job");
   assert.doesNotMatch(quality, /lint:json|eslint \./, "quality.yml runs no ESLint walk");
   // The no-new-warnings verdict: one ESLint walk with --max-warnings 0 and the 8 GB heap the
-  // cold full lint needs (2026-08-30: killed without output on a 7 GB runner).
+  // cold full lint needs (2026-08-30: killed without output on a 7 GB runner), on four worker
+  // threads (one per vCPU of the hosted runner).
   const lint = jobBlock(ci, "lint", "ci.yml");
   assert.match(
     lint,
-    /run: npm run lint:json -- --max-warnings 0\n\s+env:\n\s+NODE_OPTIONS: --max-old-space-size=8192/
+    /run: npm run lint:json -- --max-warnings 0 --concurrency 4\n\s+env:\n\s+NODE_OPTIONS: --max-old-space-size=8192/
   );
   // collect → ratchet → require-tighten → codeql on that same report.
   const gate = jobBlock(ci, "quality-gate", "ci.yml");
