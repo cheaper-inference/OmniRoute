@@ -237,8 +237,9 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // JembatanAI registers its id and the alias "jai" (+2 distinct prefixes: 453 -> 455).
   // CloudGPU adds its id "cloudgpu" and alias "cgpu" (455 -> 457).
   // The five W04 providers have aliases matching their IDs (+5: 457 -> 462).
-  // DotHoosh reserves its id and the distinct alias "dh" (+2: 462 -> 464).
-  assert.equal(RESERVED_PREFIX_COUNT, 464);
+  // SubQ Decisions adds one shared provider id and alias (462 -> 463).
+  // DotHoosh reserves its id and the distinct alias "dh" (+2: 463 -> 465).
+  assert.equal(RESERVED_PREFIX_COUNT, 465);
   for (const id of ["gizmo", "kiosapi", "plugsky", "septor"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
@@ -251,6 +252,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("jai"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("cloudgpu"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("cgpu"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("subq"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("opencode-server"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ocs"), true);
   for (const id of ["replicate", "cerebrium", "hetzner", "grokified"]) {

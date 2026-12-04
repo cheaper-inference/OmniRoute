@@ -327,9 +327,10 @@ import { computeRequestHash, shouldDeduplicate } from "../services/requestDedup.
 import {
   compressContext,
   estimateTokens,
-  getTokenLimit,
+  resolveTokenLimit,
   getComboTargetTokenLimit,
   resolveComboContextLimit,
+  type TokenLimitResolution,
 } from "../services/contextManager.ts";
 import { resolveBackgroundTaskRedirect } from "./chatCore/backgroundRedirect.ts";
 import { resolveCopilotAuto } from "./chatCore/copilotAutoModel.ts";
@@ -1444,15 +1445,27 @@ async function handleChatCoreInner({
   // combo-resolved override survives to the final enforceOutputTokenBudget() call
   // further down — see #8378 (context limit resolved by the combo was silently
   // discarded because it only existed inside this `if` block).
-  let contextLimit = dotHooshModel?.contextWindow ?? getTokenLimit(provider, effectiveModel);
+  // DotHoosh reports each model's own window in its catalog: a sourced number, so it is enforced.
+  const ownTokenLimit: TokenLimitResolution =
+    typeof dotHooshModel?.contextWindow === "number"
+      ? { limit: dotHooshModel.contextWindow, specific: true }
+      : resolveTokenLimit(provider, effectiveModel);
+  let contextLimit = ownTokenLimit.limit;
+  // False when `contextLimit` is only a passthrough provider's unsourced default for a model it
+  // has no data for (resolveTokenLimit().placeholder): the upstream may serve a far larger window,
+  // so the number must neither reject the request nor trigger compaction. An explicit
+  // max_input_tokens cap (effectiveInputCap) and a combo's own context_length stay enforced.
+  let contextLimitEnforced = !ownTokenLimit.placeholder;
   const contextWindowChecksDisabled = areContextWindowChecksDisabled();
   const effectiveInputCap = contextWindowChecksDisabled
     ? null
     : toPositiveInteger(
         resolveInputTokenCapForGate({ provider, model: effectiveModel }, { isCombo })
       );
-  const getEffectiveCompactionCeiling = (limit: number) =>
-    effectiveInputCap != null ? Math.min(limit, effectiveInputCap) : limit;
+  const getEffectiveCompactionCeiling = (limit: number) => {
+    const windowCeiling = contextLimitEnforced ? limit : Number.POSITIVE_INFINITY;
+    return effectiveInputCap != null ? Math.min(windowCeiling, effectiveInputCap) : windowCeiling;
+  };
   // Strict model proofs cannot invoke auxiliary compression providers or prewarmers.
   // This trusted in-process fence is never accepted from a client header/body.
   if (!validationExecutorFence && body && Array.isArray(allMessages) && allMessages.length > 0) {
@@ -1764,9 +1777,10 @@ async function handleChatCoreInner({
       }
       const compressionInputBody = body as Record<string, unknown>;
       // Adaptive context-budget (Sub-project C): model context window + request max_tokens drive
-      // the budget target. getTokenLimit is already imported; provider/effectiveModel resolved above.
+      // the budget target. Reuse the same resolution that set contextLimitEnforced, so a
+      // CONTEXT_LENGTH_* env change mid-request cannot swap in the placeholder window.
       const adaptiveModelContextLimit =
-        provider && effectiveModel ? getTokenLimit(provider, effectiveModel) : null;
+        provider && effectiveModel && contextLimitEnforced ? ownTokenLimit.limit : null;
       const requestMaxTokens =
         typeof (compressionInputBody as Record<string, unknown>)?.max_tokens === "number"
           ? ((compressionInputBody as Record<string, unknown>).max_tokens as number)
@@ -2109,6 +2123,7 @@ async function handleChatCoreInner({
           comboContextLength,
         });
         contextLimit = resolved.limit;
+        contextLimitEnforced = !resolved.placeholder;
         log?.info?.(
           "CONTEXT",
           `Combo context limit: ${resolved.limit} (source=${resolved.source})`
@@ -2285,7 +2300,7 @@ async function handleChatCoreInner({
   const outputBudget = enforceFinalOutputTokenBudget({
     body: body as Record<string, unknown>,
     finalEstimatedInputTokens,
-    finalContextLimit,
+    finalContextLimit: contextLimitEnforced ? finalContextLimit : null,
     contextWindowChecksDisabled,
     modelOutputCap,
     effectiveInputCap,
