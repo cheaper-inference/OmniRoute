@@ -8,8 +8,8 @@ export const ANTIGRAVITY_SHARED_MODELS = Object.freeze([
   // liveCatalogIds (#15659): a tiered-only account's live catalog lists `gemini-<ver>-flash-tiered`
   // and none of the -high/-medium/-low ids, so without this the authoritative live-catalog check
   // refuses every tier display id. The tier ids stay routable through the `-tiered` upstream id.
-  // Gemini 3.8 Flash tiers. Served directly at these ids by the live upstream — no
-  // shared "-tiered" endpoint exists for 3.8 (unlike 3.7).
+  // Gemini 3.8 Flash tiers. Accounts that list only `gemini-3.8-flash-tiered` receive that id
+  // on the wire, with the tier carried in thinkingConfig (#21958).
   {
     id: "gemini-3.8-flash-high",
     name: "Gemini 3.8 Flash (High)",

@@ -597,7 +597,7 @@ test("planDerivedRewrites + release mode clear every rewritable STRICT drift (re
   assert.deepEqual(gate.planDerivedRewrites({ facts: shifted, readFile: overlay }).files, []);
 });
 
-test("planDerivedRewrites keeps a mirror's own digits, refreshes the headline and reports gated drift", () => {
+test("planDerivedRewrites keeps a mirror's own digits and refreshes the headline and the gated figure", () => {
   const persian = mirrorRow("۲۳۹");
   const plan = gate.planDerivedRewrites({
     facts: { ...FACTS, migrations: 240 },
@@ -622,17 +622,18 @@ test("planDerivedRewrites keeps a mirror's own digits, refreshes the headline an
       ?.validate?.(fa.after).ok,
     true
   );
-  assert.ok(
-    plan.manual.some(
+  // The gated figure is printed the way the formatter prints it, so the plan refreshes it with
+  // the headline instead of leaving a manual item. FACTS carries 6M behind the regional check.
+  assert.deepEqual(
+    plan.manual.filter(
       (m) =>
-        m.path === "docs/reference/FREE_TIERS.md" &&
-        m.label === "Free-tier headline (live catalog)" &&
-        /stale gated figure/.test(m.detail)
-    )
+        m.path === "docs/reference/FREE_TIERS.md" && m.label === "Free-tier headline (live catalog)"
+    ),
+    []
   );
   assert.equal(
     plan.files.find((f) => f.path === "docs/reference/FREE_TIERS.md")?.after,
-    "About ~1.4B free tokens a month, +~7M behind regional identity verification.\n"
+    "About ~1.4B free tokens a month, +~6M behind regional identity verification.\n"
   );
 });
 
