@@ -2143,14 +2143,24 @@ async function buildUnifiedModelsResponseCore(
           // Preserve catalog identity and discovered metadata, but let every field
           // explicitly stored on the custom row determine the effective metadata.
           const aliasId = `${alias}/${bareModelId}`;
-          // In canonical mode (incl. lean) the alias row may be suppressed, so the surviving
-          // row is the canonical one; look it up too so the overlay is not skipped.
+          // In dual mode both rows represent the same model. Update the canonical
+          // mirror in place too, without creating it when catalog policy did not emit it.
           const canonicalRowId = `${canonicalProviderId}/${bareModelId}`;
-          let existingIndex = models.findIndex((m) => m.id === aliasId);
-          if (existingIndex === -1 && !includeAlias && canonicalRowId !== aliasId) {
-            existingIndex = models.findIndex((m) => m.id === canonicalRowId);
-          }
-          if (existingIndex !== -1) {
+          const aliasIndex = models.findIndex((m) => m.id === aliasId);
+          const canonicalOnlyFallback = !includeAlias && aliasIndex === -1;
+          const canOverlayDualMirror =
+            includeAlias && includeCanonical && !prefix && !isNoAuthProvider;
+          const canonicalIndex =
+            canonicalRowId !== aliasId && (canonicalOnlyFallback || canOverlayDualMirror)
+              ? models.findIndex(
+                  (m) =>
+                    m.id === canonicalRowId &&
+                    (canonicalOnlyFallback ||
+                      m.owned_by === resolvePublicOwnerId(providerId, canonicalProviderId))
+                )
+              : -1;
+          for (const existingIndex of [aliasIndex, canonicalIndex]) {
+            if (existingIndex === -1) continue;
             const existing = models[existingIndex] as Record<string, unknown> & { id: string };
             const { endpoints, apiFormat } = customOverlayEndpointFields(model, existing);
             const visionFields =
@@ -2180,8 +2190,10 @@ async function buildUnifiedModelsResponseCore(
               ...(visionFields || {}),
               custom: true,
             });
-            continue;
           }
+          // When requested, a missing alias still follows the existing custom-row
+          // emission path; finding its canonical counterpart does not suppress it.
+          if (aliasIndex !== -1 || (!includeAlias && canonicalIndex !== -1)) continue;
 
           const endpoints = nodeModelEndpoints(model.supportedEndpoints, nodeApiTypes[providerId]);
           const apiFormat =
