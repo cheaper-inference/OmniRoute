@@ -19,7 +19,8 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     apiHint:
       "NLP Cloud uses a proprietary chatbot API instead of OpenAI chat/completions. OmniRoute adapts OpenAI messages to input/context/history and exposes a local catalog of supported chatbot models.",
     hasFree: true,
-    freeNote: "Trial credits for new accounts",
+    freeNote:
+      "The Free plan has limited throughput and new accounts are on a waitlist. Pay-as-you-go includes $15 in starter credit and requires a card.",
   },
   runwayml: {
     id: "runwayml",

@@ -55,20 +55,21 @@ function block(
   }));
 }
 
-// W05 removed free-access claims that carried no published monthly quota.
+// W05 and later waves record retired offers that carried no published monthly quota.
 function retireUnmetered(
   provider: string,
   poolKey: string | null,
   modelIds: readonly string[],
   reason: RetiredFreeRow["reason"],
-  evidence: string
+  evidence: string,
+  retiredAt = "2026-12-02"
 ): RetiredFreeRow[] {
   return modelIds.map((modelId) => ({
     provider,
     modelId,
     poolKey,
     lastListedMonthlyTokens: 0,
-    retiredAt: "2026-12-02",
+    retiredAt,
     reason,
     evidence,
   }));
@@ -538,5 +539,37 @@ export const RETIRED_FREE_ROWS: RetiredFreeRow[] = [
     ],
     "id-retired",
     "api-public https://oai.aihorde.net/v1/models (2026-12-02) — The public worker feed no longer lists the three previous model IDs"
+  ),
+  ...retireUnmetered(
+    "cerebras",
+    "cerebras",
+    ["zai-glm-4.7"],
+    "id-retired",
+    "public-page https://inference-docs.cerebras.ai/support/deprecation (2026-12-04) — Deprecated zai-glm-4.7",
+    "2026-12-04"
+  ),
+  ...retireUnmetered(
+    "iflytek",
+    "iflytek",
+    ["generalv3.5"],
+    "id-retired",
+    "public-page https://www.xfyun.cn/doc/spark/HTTP%E8%B0%83%E7%94%A8%E6%96%87%E6%A1%A3.html (2026-12-04) — Max was retired and upgraded to Ultra; lite is the free model ID",
+    "2026-12-04"
+  ),
+  ...retireUnmetered(
+    "nvidia",
+    "nvidia",
+    ["google/gemma-4-31b-it", "openai/gpt-oss-20b"],
+    "id-retired",
+    "api-public https://integrate.api.nvidia.com/v1/models (2026-12-04) — Neither model ID appears in the public hosted-model feed",
+    "2026-12-04"
+  ),
+  ...retireUnmetered(
+    "publicai",
+    "publicai",
+    ["allenai/Olmo-3-32B-Think"],
+    "id-retired",
+    "public-page https://platform.publicai.co/models (2026-12-04) — The model ID is absent from the gateway catalog",
+    "2026-12-04"
   ),
 ];

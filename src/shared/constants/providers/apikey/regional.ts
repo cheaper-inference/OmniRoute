@@ -333,9 +333,10 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     riskNoticeVariant: "unofficial-service",
     hasFree: true,
     freeNote:
-      "Spark Lite is free (2 QPS rate-limited), but iFlytek ToS §2.4(3) prohibits programmatic extraction and requires Chinese real-name auth — use with caution.",
+      "Spark Lite is free with an APIPassword. Use caution with automation. iFlytek's API terms prohibit automated extraction of data or outputs. Check the platform's real-name verification requirements.",
     passthroughModels: true,
     authHint: "Get API key at console.xfyun.cn",
+    apiHint: "Use the APIPassword from the HTTP service credentials at console.xfyun.cn.",
   },
   baichuan: {
     id: "baichuan",
@@ -471,9 +472,10 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     website: "https://xinghuo.xfyun.cn",
     hasFree: true,
     freeNote:
-      "Spark Lite free (alias for iflytek), but ToS restricts to personal/non-commercial use and prohibits relaying access to third parties — use with caution.",
+      "Spark Lite is free with an APIPassword. New platform accounts require phone verification.",
     passthroughModels: true,
     authHint: "Get API key at console.xfyun.cn",
+    apiHint: "Use the APIPassword from the HTTP service credentials at console.xfyun.cn.",
   },
   hcnsec: {
     id: "hcnsec",
