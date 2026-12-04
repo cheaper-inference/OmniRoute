@@ -19,7 +19,7 @@ interface ImportAgyAuthModalProps {
   onSuccess: () => void;
 }
 
-type AgyImportTopTab = "local" | "single" | "bulk";
+type AgyImportTopTab = "acp" | "local" | "single" | "bulk";
 type AgyInputMode = "upload" | "paste";
 
 interface AgyBulkEntry {
@@ -363,6 +363,154 @@ function LocalTab({ onClose, onSuccess }: ImportAgyAuthModalProps) {
   );
 }
 
+/**
+ * The ACP tab: the CLI signs in and keeps the token, so "adding an account" is
+ * two steps — open the link, then paste the code Google shows. The link lives
+ * as long as the server keeps that sign-in alive (15 minutes); once it is gone,
+ * the only honest answer is to start again.
+ */
+function AcpLoginTab({ onClose, onSuccess }: ImportAgyAuthModalProps) {
+  const t = useTranslations("providers");
+  const notify = useNotificationStore();
+  const [step, setStep] = useState<"idle" | "starting" | "waiting" | "completing">("idle");
+  const [loginId, setLoginId] = useState("");
+  const [url, setUrl] = useState("");
+  const [code, setCode] = useState("");
+  const [error, setError] = useState("");
+
+  const start = async () => {
+    if (step === "starting") return;
+    setStep("starting");
+    setError("");
+    setCode("");
+    try {
+      const { ok, data } = await postJson("/api/providers/agy-auth/acp-login/start", {});
+      if (!ok || typeof data.url !== "string" || typeof data.loginId !== "string") {
+        notify.error(errorText(data, t("agyImportAcpStartFailed")));
+        setStep("idle");
+        return;
+      }
+      setUrl(data.url);
+      setLoginId(data.loginId);
+      setStep("waiting");
+    } catch {
+      notify.error(t("agyImportAcpStartFailed"));
+      setStep("idle");
+    }
+  };
+
+  const finish = async () => {
+    if (step === "completing" || !code.trim()) return;
+    setStep("completing");
+    setError("");
+    try {
+      const { ok, data } = await postJson("/api/providers/agy-auth/acp-login/complete", {
+        loginId,
+        code: code.trim(),
+      });
+      if (!ok) {
+        // The sign-in the link belonged to is gone: a retry cannot succeed.
+        const expired = data.code === "login_expired";
+        if (expired) {
+          setLoginId("");
+          setUrl("");
+          setStep("idle");
+        } else {
+          setStep("waiting");
+        }
+        setError(
+          expired ? t("agyImportAcpExpired") : errorText(data, t("agyImportAcpFinishFailed"))
+        );
+        return;
+      }
+      notify.success(t("agyImportAcpCreated"));
+      onSuccess();
+    } catch {
+      setStep("waiting");
+      setError(t("agyImportAcpFinishFailed"));
+    }
+  };
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      // Clipboard access can be refused; the link is on screen either way.
+    }
+  };
+
+  return (
+    <div className="space-y-4 pt-1">
+      <div className="rounded-lg border border-primary/20 bg-primary/5 p-4 text-sm space-y-2">
+        <p className="font-semibold text-primary">{t("agyImportAcpHeading")}</p>
+        <p className="text-xs text-text-muted leading-relaxed">{t("agyImportAcpIntro")}</p>
+      </div>
+
+      {step === "waiting" || step === "completing" ? (
+        <>
+          <div className="rounded-lg border border-border/60 bg-bg-subtle/40 p-3 space-y-2">
+            <p className="text-xs text-text-muted">{t("agyImportAcpLinkReady")}</p>
+            <a
+              href={url}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="block break-all text-xs text-primary underline"
+            >
+              {url}
+            </a>
+            <Button variant="secondary" size="sm" onClick={copyLink}>
+              {t("agyImportAcpCopyLink")}
+            </Button>
+          </div>
+          <Input
+            label={t("agyImportAcpCodeLabel")}
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            placeholder={t("agyImportAcpCodePlaceholder")}
+            autoComplete="off"
+            mono
+          />
+        </>
+      ) : null}
+
+      {error ? (
+        <div className="rounded p-2 bg-danger/10 border border-danger/20 text-xs text-danger">
+          {error}
+        </div>
+      ) : null}
+
+      <div className="flex justify-end gap-2 pt-4 border-t border-border/50">
+        <Button
+          variant="secondary"
+          onClick={onClose}
+          disabled={step !== "idle" && step !== "waiting"}
+        >
+          {t("cancel")}
+        </Button>
+        {step === "waiting" || step === "completing" ? (
+          <>
+            <Button variant="secondary" onClick={start} disabled={step === "completing"}>
+              {t("agyImportAcpRestart")}
+            </Button>
+            <Button
+              variant="primary"
+              onClick={finish}
+              loading={step === "completing"}
+              disabled={step === "completing" || !code.trim()}
+            >
+              {t("agyImportAcpFinish")}
+            </Button>
+          </>
+        ) : (
+          <Button variant="primary" onClick={start} loading={step === "starting"}>
+            {t("agyImportAcpOpen")}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function InputModeToggle({ uploadLabel, pasteLabel }: { uploadLabel: string; pasteLabel: string }) {
   return (
     <SegmentedControl
@@ -560,7 +708,7 @@ function BulkTab({ onClose, onSuccess }: ImportAgyAuthModalProps) {
 
 export function ImportAgyAuthModal({ onClose, onSuccess }: ImportAgyAuthModalProps) {
   const t = useTranslations("providers");
-  const [topTab, setTopTab] = useState<AgyImportTopTab>("local");
+  const [topTab, setTopTab] = useState<AgyImportTopTab>("acp");
 
   return (
     <Modal isOpen onClose={onClose} title={t("agyImportTitle")} size="lg">
@@ -574,11 +722,15 @@ export function ImportAgyAuthModal({ onClose, onSuccess }: ImportAgyAuthModalPro
             semantics="tabs"
             size="sm"
             options={[
+              { value: "acp", label: t("agyImportTabAcp") },
               { value: "local", label: t("agyImportTabLocal") },
               { value: "single", label: t("agyImportTabSingle") },
               { value: "bulk", label: t("agyImportTabBulk") },
             ]}
           />
+          <SegmentedPanel value="acp">
+            <AcpLoginTab onClose={onClose} onSuccess={onSuccess} />
+          </SegmentedPanel>
           <SegmentedPanel value="local">
             <LocalTab onClose={onClose} onSuccess={onSuccess} />
           </SegmentedPanel>

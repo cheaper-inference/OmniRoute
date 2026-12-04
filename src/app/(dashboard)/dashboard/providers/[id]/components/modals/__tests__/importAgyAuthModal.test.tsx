@@ -90,6 +90,32 @@ function sentBody(fetchMock: ReturnType<typeof stubFetch>) {
   return JSON.parse(String(init?.body));
 }
 
+/** Answers each call in order, so `start` and `complete` can differ in one flow. */
+function stubFetchSteps(steps: Array<{ ok: boolean; body: Record<string, unknown> }>) {
+  let call = 0;
+  const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => {
+    const step = steps[call++] ?? { ok: false, body: {} };
+    return { ok: step.ok, json: async () => step.body };
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
+const SIGN_IN_URL = "https://accounts.google.com/o/oauth2/auth?client_id=x&code_challenge=y";
+
+/** The code field is the only one on the ACP tab; its placeholder is the i18n key. */
+function codeInput(): HTMLInputElement {
+  const el = document.body.querySelector<HTMLInputElement>(
+    'input[placeholder="agyImportAcpCodePlaceholder"]'
+  );
+  if (!el) throw new Error("no code input on screen");
+  return el;
+}
+
+function signInLink(): HTMLAnchorElement | null {
+  return document.body.querySelector<HTMLAnchorElement>('a[href^="https://accounts.google.com"]');
+}
+
 describe("ImportAgyAuthModal", () => {
   beforeEach(() => {
     (
@@ -215,5 +241,52 @@ describe("ImportAgyAuthModal", () => {
     await click("agyImportSubmitSingle");
 
     expect(sentBody(fetchMock).email).toBe("typed@example.com");
+  });
+
+  // ── Add Account (CLI sign-in) ──────────────────────────────────────────────
+  // The token never passes through the dashboard: the tab opens the CLI's own
+  // sign-in and only carries the code back, so these tests pin the wire calls.
+
+  it("opens the CLI sign-in, shows the link, and posts the code with its login id", async () => {
+    const fetchMock = stubFetchSteps([
+      { ok: true, body: { loginId: "3f6c1d2e-0000-4000-8000-000000000000", url: SIGN_IN_URL } },
+      { ok: true, body: { connection: { id: "conn-1" }, created: true } },
+    ]);
+    const onSuccess = renderModal();
+    await click("agyImportTabAcp");
+    await click("agyImportAcpOpen");
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/providers/agy-auth/acp-login/start");
+    expect(signInLink()?.href).toBe(SIGN_IN_URL);
+
+    await typeInto(codeInput(), "4/0AbCdEf");
+    await click("agyImportAcpFinish");
+
+    expect(fetchMock.mock.calls[1]?.[0]).toBe("/api/providers/agy-auth/acp-login/complete");
+    expect(JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body))).toEqual({
+      loginId: "3f6c1d2e-0000-4000-8000-000000000000",
+      code: "4/0AbCdEf",
+    });
+    expect(notify.success).toHaveBeenCalledWith("agyImportAcpCreated");
+    expect(onSuccess).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks for a fresh link when the sign-in it belonged to is gone", async () => {
+    stubFetchSteps([
+      { ok: true, body: { loginId: "3f6c1d2e-0000-4000-8000-000000000000", url: SIGN_IN_URL } },
+      { ok: false, body: { error: "This sign-in is over.", code: "login_expired" } },
+    ]);
+    const onSuccess = renderModal();
+    await click("agyImportAcpOpen");
+    await typeInto(codeInput(), "4/0AbCdEf");
+    await click("agyImportAcpFinish");
+
+    expect(document.body.textContent).toContain("agyImportAcpExpired");
+    // A dead link is not left on screen pretending it still works.
+    expect(signInLink()).toBeNull();
+    expect(notify.success).not.toHaveBeenCalled();
+    expect(onSuccess).not.toHaveBeenCalled();
+    // ...and the first step is reachable again.
+    expect(() => buttonNamed("agyImportAcpOpen")).not.toThrow();
   });
 });
