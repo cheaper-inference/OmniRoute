@@ -399,14 +399,6 @@
   ],
   "added": [
     {
-      "providerId": "atlascloud",
-      "addedOn": "2026-11-30",
-      "discoveredVia": "contributor-pr",
-      "sourceUrl": "https://github.com/cheaper-inference/OmniRoute/pull/21550",
-      "checkedAt": "2026-12-02",
-      "checkedExcerpt": "Atlas Cloud is available as an API-key gateway provider."
-    },
-    {
       "providerId": "cheapllm-shop",
       "addedOn": "2026-11-27",
       "discoveredVia": "provider-page",
@@ -472,7 +464,7 @@
       }
     }
   ],
-  "contributorPending": ["jembatanai", "ttoken"],
+  "contributorPending": ["atlascloud", "jembatanai", "ttoken", "cloudgpu"],
   "factsByProvider": {
     "zylo-api": {
       "evidence": [

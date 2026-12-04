@@ -134,6 +134,7 @@
   },
   "common": {
     "usageEvidence": {
+      "utcRollupDates": "Older usage summaries are grouped by UTC date.",
       "compressedTokens": "{count} tokens compressed",
       "reported": "reported",
       "estimated": "estimated",
@@ -6648,6 +6649,34 @@
     "maxOutputTokenOverrideInvalid": "Max output tokens override must be a positive whole number of tokens",
     "visionCapableLabel": "Vision capable",
     "visionCapableHint": "Manually flag this model as vision-capable when the provider's discovery metadata doesn't report an image input modality (common for self-hosted/local backends).",
+    "compatDefaultsTitle": "Advanced request defaults",
+    "compatDefaultsHint": "Leave fields blank to inherit defaults. Explicit client settings take precedence.",
+    "compatDefaultsInherit": "Inherited",
+    "compatDefaultsUnavailable": "No request defaults are available for this model protocol.",
+    "compatDefaultsStopHint": "Enter up to four stop sequences, one per line.",
+    "compatDefaultsSave": "Save defaults",
+    "compatDefaultsFields": {
+      "temperature": "Temperature",
+      "topP": "Top P",
+      "topK": "Top K",
+      "maxTokens": "Max output tokens",
+      "seed": "Seed",
+      "stop": "Stop sequences",
+      "thinking": "Thinking mode"
+    },
+    "compatDefaultsThinking": {
+      "disabled": "Off",
+      "enabled": "Thinking",
+      "deep": "Deep Thinking"
+    },
+    "compatDefaultsStatus": {
+      "loading": "Loading defaults…",
+      "loadError": "Could not load defaults. Reopen the panel to retry.",
+      "saving": "Saving defaults…",
+      "saved": "Defaults saved.",
+      "invalid": "Check the values and try again.",
+      "error": "Could not save defaults. Try again."
+    },
     "compatParamFiltersLabel": "Param Filters",
     "compatBlockedParamsHint": "Blocked params (stripped from requests)",
     "compatAllowedParamsHint": "Allowed params (re-added after deny)",
@@ -6989,6 +7018,10 @@
     "audioShortLabel": "Audio Short Label",
     "azureOpenAiBaseUrlHint": "Azure Open Ai Base Url Hint",
     "bailianBaseUrlHint": "Bailian Base Url Hint",
+    "byteplusEndpointModeLabel": "ModelArk endpoint",
+    "byteplusEndpointModeHint": "Choose the endpoint for your API key's plan.",
+    "byteplusEndpointModeStandard": "Standard (pay as you go)",
+    "byteplusEndpointModeCoding": "Coding Plan",
     "claudeWebCookieHint": "Open claude.ai → DevTools → Application → Cookies → claude.ai, copy the 'sessionKey' value. Also need cf_clearance, __cf_bm, _cfuvid for Cloudflare.",
     "claudeWebCookiePlaceholder": "sessionKey=sk-ant-...",
     "blackboxWebCookieHint": "Blackbox Web Cookie Hint",
@@ -8160,6 +8193,10 @@
     "themeLight": "Light",
     "themeDark": "Dark",
     "themeSystem": "System",
+    "displayTimeZone": "Display time zone",
+    "displayTimeZoneAutomatic": "Automatic (browser)",
+    "displayTimeZoneDescription": "Enter an IANA time zone for usage charts and timestamps. Leave blank to use your browser's time zone.",
+    "displayTimeZoneInvalid": "Enter a valid IANA time zone, such as America/New_York or UTC.",
     "paletteTitle": "Color palette",
     "paletteDesc": "Editions is the default look. Classic brings back the previous lime accent.",
     "paletteSelectionAria": "Color palette selection",
@@ -9368,6 +9405,10 @@
       "llmlingua": {
         "label": "LLMLingua (SLM)",
         "description": "Semantic pruning (ONNX)."
+      },
+      "lean-ctx": {
+        "label": "lean-ctx",
+        "description": "Optional local sidecar for tool output and history. Documents and tool blocks stay intact."
       },
       "ultra": {
         "label": "Ultra",
@@ -11538,6 +11579,17 @@
     "budgetAboveMonthlyLimit": "⚠ above {limit}/month",
     "budgetCostBreakdown30d": "Cost breakdown (30 days)",
     "budgetLimits": "Limits",
+    "keyTokenLimits": "API Key Token Limits",
+    "keyTokenMetric": "Token Type",
+    "tokenLimitMetrics": {
+      "total": "Total tokens",
+      "input": "Input tokens",
+      "output": "Output tokens"
+    },
+    "tokenLimitProgress": "{used} of {limit} used. Resets {resetAt} UTC.",
+    "tokenLimitLoadFailed": "Could not load token limits.",
+    "tokenLimitSaveFailed": "Could not update the token limit.",
+    "tokenLimitRemove": "Remove Limit",
     "budgetResetDaily": "Daily",
     "budgetResetWeekly": "Weekly",
     "budgetResetMonthly": "Monthly",
@@ -12709,6 +12761,10 @@
     "errorBrowserUnavailable": "Browser OAuth is unavailable for this provider in the current environment. Use the supported auth method instead.",
     "errorStateMismatch": "OAuth state mismatch. Restart the connection and try again.",
     "errorImportAccessToken": "Failed to import access token",
+    "tabPasteCodexPat": "Access token",
+    "codexPatPasteDescription": "Paste an opaque Codex personal access token that starts with at-. The account is checked before the token is saved. Prefer a token that expires and rotate it regularly, even when the issuer offers no expiration. Deleting this connection does not revoke the upstream token. Revoke it at https://chatgpt.com/admin/access-tokens. This is compatibility with an official OpenAI credential for a trusted private deployment, not an endorsement. Eligibility differs: the dedicated access-token page currently describes Business and Enterprise workspaces, while the generic Codex authentication docs still describe Enterprise.",
+    "codexPatPlaceholder": "at-...",
+    "codexPatTokenLabel": "Codex access token",
     "errorSessionNotInitialized": "OAuth session not initialized. Restart the connection flow and try again.",
     "errorNoAuthorizationCode": "No authorization code found. Paste the callback URL or the Authentication Code.",
     "tabDeviceCode": "Device Code",
