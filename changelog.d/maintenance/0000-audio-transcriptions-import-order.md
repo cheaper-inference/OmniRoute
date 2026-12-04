@@ -1,0 +1,1 @@
+- **test(audio):** import `updateSettings` before its first use in the transcription combo test, so its first case no longer fails with a ReferenceError.
