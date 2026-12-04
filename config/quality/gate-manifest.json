@@ -580,7 +580,7 @@
     },
     {
       "name": "test:bun:db",
-      "command": "bun test tests/unit/db-adapters/bunSqliteAdapter.test.ts tests/unit/db-adapters/driverFactory.test.ts tests/unit/db-adapters/cliSqlite.test.mjs",
+      "command": "bun test tests/unit/db-adapters/bunSqliteAdapter.test.ts tests/unit/db-adapters/driverFactory.test.ts tests/unit/db-adapters/cliSqlite.test.mjs tests/unit/db-adapters/usageAnalyticsDisplayDate.test.ts",
       "disposition": "separately-invoked"
     },
     {

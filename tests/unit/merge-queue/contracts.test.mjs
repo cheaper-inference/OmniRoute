@@ -251,11 +251,13 @@ test("protected-surface globs match the derived-refresh autoland guards", () => 
     "scripts/release/derived-refresh-autoland.mjs",
     "config/quality/derived-paths/new-family.json",
     "scripts/check/check-pr-derived-paths.mjs",
+    "scripts/docs/freeTierProviderTable.mjs",
   ]) {
     assert.equal(isProtectedPath(path, protectedPaths), true, path);
   }
   for (const path of [
     "scripts/release/nested/derived-refresh-x.mjs",
+    "scripts/docs/freeTierProviderTableOther.mjs",
     "config/quality/quality-baseline.json",
   ]) {
     assert.equal(isProtectedPath(path, protectedPaths), false, path);
