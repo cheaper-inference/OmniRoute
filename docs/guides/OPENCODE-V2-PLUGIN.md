@@ -142,6 +142,20 @@ Environment variables must reach the opencode server process: when the host
 runs as a service, the shell that runs `opencode models` and the server
 environment are different, so export the key where the server reads it.
 
+### PDF attachments on Codex OAuth models
+
+OpenCode v2 uses the input modalities advertised by your OmniRoute gateway. A direct
+OpenAI connection has its own catalog, so the same model name can show different
+capabilities. The `cx/` prefix selects OmniRoute's Codex OAuth provider, not the
+direct OpenAI API.
+
+If a `cx/` entry in your gateway's `GET /v1/models` lists only `text` and `image`
+in `input_modalities`, the plugin does not advertise PDF input for that entry.
+An image attachment flag does not imply PDF support. If the gateway already lists
+`pdf` but OpenCode does not, let the plugin refresh its cached catalog. If the
+gateway does not list it, refreshing the plugin will not add it. Use a route that
+explicitly advertises PDF input when you need PDF attachments in OpenCode.
+
 ## See also
 
 - [CLI-INTEGRATIONS.md](CLI-INTEGRATIONS.md) — every `setup-*` CLI integration, including the
