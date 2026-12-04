@@ -450,3 +450,28 @@ test("resolveComboContextLimit uses generic fallback when nothing else is known"
   assert.equal(result.limit, 128000, "generic default fallback");
   assert.equal(result.source, "fallback");
 });
+
+test("#21930 output == context is unusable below and exactly at the ceiling", () => {
+  assert.equal(
+    virtualFactory.computeAdvertisedLimits([
+      {
+        provider: "catalog-provider",
+        model: "catalog-model",
+        resolvedContextLength: 131_072,
+        resolvedMaxOutputTokens: 131_072,
+      },
+    ]).maxOutputTokens,
+    8192
+  );
+  assert.equal(
+    virtualFactory.computeAdvertisedLimits([
+      {
+        provider: "catalog-provider",
+        model: "catalog-model",
+        resolvedContextLength: 262_144,
+        resolvedMaxOutputTokens: 262_144,
+      },
+    ]).maxOutputTokens,
+    8192
+  );
+});

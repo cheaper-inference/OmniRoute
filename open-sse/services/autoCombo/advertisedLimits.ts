@@ -93,11 +93,7 @@ function foldIntoMax(runningMax: number | null, resolved: unknown): number | nul
  */
 function clampAdvertisedOutput(output: unknown, context: unknown): number | null {
   if (!isPositiveFiniteNumber(output)) return null;
-  if (
-    isPositiveFiniteNumber(context) &&
-    output === context &&
-    output > MAX_ADVERTISED_OUTPUT_TOKENS
-  ) {
+  if (isPositiveFiniteNumber(context) && output === context) {
     return null;
   }
   return Math.min(output, MAX_ADVERTISED_OUTPUT_TOKENS);
