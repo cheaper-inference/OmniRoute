@@ -1,0 +1,1 @@
+- **fix(sse):** per-connection RPD, TPM and TPD rate-limit overrides are now enforced; previously only RPM was, and the other three were saved but ignored. A request on a connection whose override is spent gets OmniRoute's own HTTP 429 (`RATE_LIMIT_BUDGET_EXHAUSTED`) without reaching the provider
