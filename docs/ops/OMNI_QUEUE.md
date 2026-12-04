@@ -642,8 +642,10 @@ from the default branch, and a candidate runs the workflows of its own tree with
 secrets, so a PR that changes any of them could add an approver, switch `mode`, empty
 `requiredChecks` or read a secret. Such a PR needs `protected-approved` on top of the queue label.
 The list also protects the derived-refresh autoland guards in `scripts/release/derived-refresh-*`,
-`config/quality/derived-paths/**` and `scripts/check/check-pr-derived-paths.mjs`. These guards
-determine which changes the robot PR can queue without human approval. It also protects the
+`config/quality/derived-paths/**`, `scripts/check/check-pr-derived-paths.mjs` and
+`scripts/docs/freeTierProviderTable.mjs`, the renderer the guard compares the per-provider table
+against. These guards determine which changes the robot PR can queue without human approval. It
+also protects the
 coverage gate's evidence scripts, `scripts/ci/select-v8-coverage.mjs` and
 `scripts/ci/prepare-v8-coverage.mjs`: the queue reads the selector's lag refusal
 (`V8_EVIDENCE_INCOMPLETE:producer-step-unfinished`) as infrastructure, with no culprit, so a PR
@@ -693,6 +695,7 @@ The rule applies to `README.md` and the other English documents listed in
 Changes to those documents may update only digits.
 Link and image targets (except same-document anchors), inline code, fenced code blocks, version
 numbers, and mixed alphanumeric tokens of at least 16 characters must stay intact.
+In `docs/reference/FREE_TIERS.md`, the per-provider table is also accepted when it is exactly the table generated from the `code.freeTierProviderRows` of the pull request's own `docs/reference/derived-facts.json`, every cell is one the generator can print, and the rest of the file changes only digits.
 The hand-drawn SVGs `public/images/tier-flow-dark.svg` and `public/images/tier-flow-light.svg`
 permit digit changes only inside single-line text nodes and quoted `aria-label` values.
 Lines inside a comment, a CDATA section, a script or a style block of those images are never editable.
@@ -2258,6 +2261,11 @@ links are stored in `stack`, in order.
     `checks-red` event names it (`flake signal: <batch> above it ... is green (not landed on it)`).
     Nothing lands on that link; the red is bisected as usual.
 - A hotfix is the next link of the chain, never its head; a base repair waits for an idle queue.
+- With `inFlightSnapshot` `batch`, a link never waits for `batch.maxWaitMinutes`: it takes the
+  eligible PRs up to the window at once (`batch.minSize` still applies), because it can only form
+  on a tick that reads every labeled PR (the one that opens the root batch, or a promotion). With
+  `full`, it waits like a root batch, since every tick reads every PR. When the tick does not
+  extend the chain, its log says why (`chain not extended: …`).
 - A chain is never built on a bisection segment, a base check or a parallel round.
 
 Rollback to an engine without chains: it ignores `stack` (its cleanup deletes those refs) and

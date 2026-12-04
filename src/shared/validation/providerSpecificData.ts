@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { BYTEPLUS_ENDPOINT_MODES } from "@omniroute/open-sse/config/byteplus.ts";
 import { AZURE_DEPLOYMENT_NAME_PATTERN } from "@/domain/azureDeployments";
+import { CONNECTION_SCOPED_MEDIA_KINDS } from "@/shared/constants/serviceKinds";
 import {
   OPENROUTER_PRESET_MAX_LENGTH,
   isOpenRouterPresetValue,
@@ -32,6 +33,21 @@ const PEAK_HOUR_PROTECTION_MODES = new Set(["block", "avoid"]);
 const PEAK_HOUR_PROTECTION_DAYS = new Set(["mon", "tue", "wed", "thu", "fri", "sat", "sun"]);
 const endpointModeSchema = z.enum(BYTEPLUS_ENDPOINT_MODES).optional();
 export const MAX_PROVIDER_SPECIFIC_TIMEOUT_MS = 86_400_000; // 24h — operator cap, anti-DoS
+
+export const connectionMediaKindSchema = z.enum(CONNECTION_SCOPED_MEDIA_KINDS);
+const disabledMediaKindsSchema = z
+  .array(connectionMediaKindSchema)
+  .max(CONNECTION_SCOPED_MEDIA_KINDS.length)
+  .optional();
+
+function validateDisabledMediaKinds(value: unknown, ctx: z.RefinementCtx): void {
+  if (disabledMediaKindsSchema.safeParse(value).success) return;
+  ctx.addIssue({
+    code: z.ZodIssueCode.custom,
+    message: "disabledKinds must be an array of supported media service kinds",
+    path: ["disabledKinds"],
+  });
+}
 
 /** Shared guard for optional positive-number providerSpecificData knobs. */
 function validatePositiveNumberField(value: unknown, key: string, ctx: z.RefinementCtx): void {
@@ -250,6 +266,7 @@ export function validateProviderSpecificData(
 
   validateAzureDeployments(data.azureDeployments, ctx);
   validateQuotaEndpointField(data.quotaEndpoint, ctx);
+  validateDisabledMediaKinds(data.disabledKinds, ctx);
   if (!endpointModeSchema.safeParse(data.endpointMode).success) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,

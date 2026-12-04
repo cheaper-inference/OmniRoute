@@ -1,3 +1,5 @@
+import { getCodeBuddyApiKey } from "@omniroute/open-sse/executors/codebuddy/credentials.ts";
+import { probeCodeBuddyApiKey } from "@omniroute/open-sse/services/usage/codebuddyConfig.ts";
 import { getEmbeddingProvider } from "@omniroute/open-sse/config/embeddingRegistry.ts";
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
 import {
@@ -121,6 +123,7 @@ import { validateInceptionProvider } from "./validation/inception";
 import { validateClineProvider } from "./validation/cline";
 import { validateKilocodeProvider } from "./validation/kilocode";
 import { validateMegabrainProvider } from "./validation/megabrain";
+import { validateCloudgpuProvider } from "./validation/cloudgpu";
 import { validateAdobeFireflyProvider } from "./validation/adobeFirefly";
 import { validateByteplusProvider } from "./validation/byteplus";
 import {
@@ -210,6 +213,15 @@ export async function validateProviderApiKey({
 
   if (!provider || (requiresApiKey && !apiKey)) {
     return { valid: false, error: "Provider and API key required", unsupported: false };
+  }
+
+  const codeBuddyKey = getCodeBuddyApiKey(apiKey);
+  if (codeBuddyKey && (provider === "codebuddy-cn" || provider === "codebuddy-intl")) {
+    try {
+      return await probeCodeBuddyApiKey(provider, codeBuddyKey);
+    } catch (error) {
+      return toValidationErrorResult(error);
+    }
   }
 
   if (isOpenAICompatibleProvider(provider) && isCustomJsonProviderData(providerSpecificData)) {
@@ -305,6 +317,7 @@ export async function validateProviderApiKey({
     // MegaBrain's /api/openrouter/models is public too; its validator probes the
     // authenticated /api/profile/limits instead.
     megabrain: validateMegabrainProvider,
+    cloudgpu: validateCloudgpuProvider,
     deepgram: validateDeepgramProvider,
     assemblyai: validateAssemblyAIProvider,
     "rev-ai": validateRevAiProvider,

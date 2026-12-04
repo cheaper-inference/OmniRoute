@@ -384,7 +384,14 @@ test("today's numbers keep today's docs and the #20421 README green", () => {
   const snapshot = factsLib.loadFactsSnapshot() as Facts;
   const facts = {
     ...snapshot,
-    code: { ...snapshot.code, headlineSteady: today.s, headlineFirst: today.m },
+    // The fixtures are frozen documents: every figure they print comes from `today`, the gated
+    // one included, whatever the committed snapshot carries.
+    code: {
+      ...snapshot.code,
+      headlineSteady: today.s,
+      headlineFirst: today.m,
+      freeGated: today.g,
+    },
   };
   const fixtureOf: Record<string, string[]> = {
     "README.md": [README_TODAY, README_20421],
@@ -560,18 +567,78 @@ test("the method page refreshes the other token kinds and retired share at their
   assert.equal(validate(after).ok, true);
 });
 
-test("the headline plan keeps missing steady and unresolved gated claims manual", () => {
+test("the headline plan keeps a missing steady figure and a hand-rounded gated figure manual", () => {
   const { plan } = headlineCheck("README.md", { ...UPDATED_TOTALS, freeGated: 6_000_000 });
   const missing = plan("~12.0B as others count");
   assert.equal(missing.edits.length, 1);
   assert.match(missing.manual.join(" "), /missing gated figure.*no headline:steady/);
   assert.doesNotMatch(missing.manual.join(" "), /stale free-token figure/);
 
-  const stale = plan(
-    `${SHORT_PAIR.replace("~11.4B", "~11.3B")} +~7M behind regional identity verification`
+  // A precision the formatter never prints was chosen by hand: the plan leaves it to its author.
+  const handRounded = plan(
+    `${SHORT_PAIR.replace("~11.4B", "~11.3B")} +~7.5M behind regional identity verification`
   );
-  assert.equal(stale.edits.length, 2);
-  assert.match(stale.manual.join(" "), /stale gated figure/);
+  assert.equal(handRounded.edits.length, 2);
+  assert.match(handRounded.manual.join(" "), /stale gated figure \+~7\.5M/);
+});
+
+const GATED_SENTENCE = "+~6M behind regional identity verification";
+
+test("the README plan refreshes a stale gated figure in place", () => {
+  const { plan, validate } = headlineCheck("README.md", {
+    ...UPDATED_TOTALS,
+    freeGated: 6_600_000,
+  });
+  const content = `${CURRENT_SHORT_PAIR} ${GATED_SENTENCE}, never added to the total.`;
+  assert.equal(validate(content).ok, false);
+  assert.match(validate(content).detail, /stale gated figure \+~6M/);
+  const { edits, manual } = plan(content);
+  assert.deepEqual(manual, []);
+  assert.deepEqual(
+    edits.map(({ start, end, to }) => [content.slice(start, end), to]),
+    [["~6M", "~7M"]]
+  );
+  const after = claimsLib.applyEdits(content, edits);
+  assert.equal(after, content.replace("+~6M", "+~7M"));
+  assert.equal(validate(after).ok, true);
+  assert.deepEqual(plan(after), { edits: [], manual: [] });
+});
+
+test("the gated figure keeps its label while the catalog still rounds to it", () => {
+  const content = `${CURRENT_SHORT_PAIR} ${GATED_SENTENCE}.`;
+  for (const freeGated of [6_000_000, 6_400_000, 5_600_000]) {
+    const { plan, validate } = headlineCheck("README.md", { ...UPDATED_TOTALS, freeGated });
+    assert.equal(validate(content).ok, true, String(freeGated));
+    assert.deepEqual(plan(content), { edits: [], manual: [] }, String(freeGated));
+  }
+  // Without the fact (pr mode, an old snapshot) the gated figure is neither judged nor rewritten.
+  const { plan } = headlineCheck("README.md", UPDATED_TOTALS);
+  assert.deepEqual(plan(content), { edits: [], manual: [] });
+});
+
+test("the method page plan moves the gated figure in its sentence, its summary cell and its quote", () => {
+  const { plan } = headlineCheck("docs/reference/FREE_TIERS.md", { freeGated: 6_600_000 });
+  const quote = `- Shown apart (\`${GATED_SENTENCE}\`), because most readers cannot use them.`;
+  const providerRow = "| `zylo-api` | recurring | ~6M | — | caution | 10 |";
+  const content = [FREE_TIERS_26, quote, providerRow].join("\n");
+  const { edits, manual } = plan(content);
+  assert.deepEqual(manual, []);
+  assert.deepEqual(
+    edits.map(({ start, end, to }) => [content.slice(start, end), to]),
+    [
+      ["~6M", "~7M"],
+      ["~6M", "~7M"],
+      ["~6M", "~7M"],
+    ]
+  );
+  const after = claimsLib.applyEdits(content, edits);
+  assert.equal(
+    after,
+    [FREE_TIERS_26.replaceAll("+~6M", "+~7M"), quote.replace("+~6M", "+~7M"), providerRow].join(
+      "\n"
+    )
+  );
+  assert.deepEqual(plan(after), { edits: [], manual: [] });
 });
 
 test("the big figure never travels without its label and the real one", () => {

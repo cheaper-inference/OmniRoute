@@ -7,7 +7,10 @@ import {
 
 describe("freeTierProviders leaf", () => {
   it("contains a known free provider", () => {
-    assert.equal(hasFreeTierProvider("api-airforce"), true);
+    assert.equal(hasFreeTierProvider("navy"), true);
+  });
+  it("excludes api-airforce after its free models went paid-only", () => {
+    assert.equal(hasFreeTierProvider("api-airforce"), false);
   });
   it("contains the documented alias target lookup (af is resolved by caller via entry.alias)", () => {
     // The leaf stores canonical ids; alias resolution happens in capabilitiesFor

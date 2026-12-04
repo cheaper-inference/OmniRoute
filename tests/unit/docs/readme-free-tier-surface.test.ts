@@ -15,7 +15,10 @@ import {
   locateFreeTokenClaims,
   locateGatedClaims,
 } from "../../../scripts/check/lib/derivedClaims.mjs";
-import { checkRowSumPlacement } from "../../../scripts/check/check-docs-counts-sync.mjs";
+import {
+  checkRowSumPlacement,
+  formatTokenHeadline,
+} from "../../../scripts/check/check-docs-counts-sync.mjs";
 import { loadFactsSnapshot } from "../../../scripts/release/facts.mjs";
 import { PROMISE_PILLARS_COPY } from "../../../scripts/docs/gen-readme-promise-pillars.mjs";
 import { TIER_CASCADE_TIERS } from "../../../scripts/docs/gen-readme-tier-cascade.mjs";
@@ -81,7 +84,12 @@ const snapshot = loadFactsSnapshot() as { code: Record<string, unknown> };
 const code = snapshot.code;
 const BIG = String(code.rowSumTotalLabel);
 const REAL = String(code.headlineSteadyLabel);
+const FIRST = String(code.headlineFirstLabel);
 const LIVE = String(code.rowSumLiveLabel);
+// The figure behind a regional identity check, as the refresh prints it today.
+const GATED = Number.isFinite(code.freeGated)
+  ? `+${formatTokenHeadline(Number(code.freeGated))}`
+  : "+~6M";
 
 const STAR_INVITE =
   "★ [Like it? Star us on GitHub](https://github.com/cheaper-inference/OmniRoute)";
@@ -142,7 +150,7 @@ const section = (name: string) => {
 // Figures that are legitimately not claims, with the reason. A new one needs an entry here.
 const NOT_A_CLAIM: Record<string, string> = {
   "+~24M": "the one-time deposit boost (OpenRouter $10), reported apart from every headline",
-  "+~6M":
+  [GATED]:
     "the TL;DR cell of the regional-identity row; the gate reads the same figure in that row's sentence",
 };
 
@@ -170,7 +178,10 @@ test("every ~N token figure in the free-tier sections is classified", () => {
     assertEveryFigureClassified(text, `README ${name}`);
     for (const c of locateFreeTokenClaims(text) as Claim[]) {
       if (c.text === BIG) assert.equal(c.key, "rowSum:total", `${name}: ${c.text}`);
-      if (c.text === REAL) assert.equal(c.key, "headline:steady", `${name}: ${c.text}`);
+      // The first-month figure prints the same label when no signup credit adds to the real one.
+      const realKinds =
+        FIRST === REAL ? ["headline:steady", "headline:first"] : ["headline:steady"];
+      if (c.text === REAL) assert.ok(realKinds.includes(c.key), `${name}: ${c.text} is ${c.key}`);
     }
   }
   assert.ok(!README.includes(LIVE), "the live row sum stays on the method page");
