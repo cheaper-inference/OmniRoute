@@ -8,6 +8,12 @@ import { gizmoProvider } from "./registry/gizmo/index.ts";
 import { kiosapiProvider } from "./registry/kiosapi/index.ts";
 import { plugskyProvider } from "./registry/plugsky/index.ts";
 import { septorProvider } from "./registry/septor/index.ts";
+import { meldportProvider } from "./registry/meldport/index.ts";
+import { lucidityProvider } from "./registry/lucidity/index.ts";
+import { cherryinProvider } from "./registry/cherryin/index.ts";
+import { neosantaraProvider } from "./registry/neosantara/index.ts";
+import { amazonNovaProvider } from "./registry/amazon-nova/index.ts";
+import { shengsuanyunProvider } from "./registry/shengsuanyun/index.ts";
 import { mlxGemmaProvider } from "./registry/mlx/index.ts";
 import { mlxQwenProvider } from "./registry/mlx/index.ts";
 import { ollama_cloudProvider } from "./registry/ollama-cloud/index.ts";
@@ -550,6 +556,12 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   kiosapi: kiosapiProvider,
   plugsky: plugskyProvider,
   septor: septorProvider,
+  meldport: meldportProvider,
+  lucidity: lucidityProvider,
+  cherryin: cherryinProvider,
+  neosantara: neosantaraProvider,
+  "amazon-nova": amazonNovaProvider,
+  shengsuanyun: shengsuanyunProvider,
   wafer: waferProvider,
   openadapter: openadapterProvider,
   dit: ditProvider,
