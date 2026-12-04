@@ -48,6 +48,8 @@ const {
   OAUTH_TIMEOUT,
   PROVIDERS: OAUTH_PROVIDER_IDS,
   QODER_CONFIG,
+  QWENWORK_CONFIG,
+  QWENWORK_ENTERPRISE_CONFIG,
   TRAE_CONFIG,
   XAI_OAUTH_CONFIG,
   OPENFERENCE_CONFIG,
@@ -71,6 +73,8 @@ const EXPECTED_PROVIDER_KEYS = [
   "antigravity",
   "agy",
   "qoder",
+  "qwenwork",
+  "qwenwork-enterprise",
   "kimi-coding",
   "github",
   "ghe-copilot",
@@ -113,6 +117,8 @@ const EXPECTED_CONFIG_BY_PROVIDER = {
   antigravity: ANTIGRAVITY_CONFIG,
   agy: AGY_CONFIG,
   qoder: QODER_CONFIG,
+  qwenwork: QWENWORK_CONFIG,
+  "qwenwork-enterprise": QWENWORK_ENTERPRISE_CONFIG,
   "kimi-coding": KIMI_CODING_CONFIG,
   github: GITHUB_CONFIG,
   "ghe-copilot": GHE_COPILOT_CONFIG,
@@ -288,7 +294,7 @@ test("OAuth constants include all provider ids and use a sane timeout", () => {
 });
 
 /** Providers whose token mapper validates the token response and fails closed on bad input. */
-const FAIL_CLOSED_TOKEN_MAPPERS = new Set(["copilot-m365-web"]);
+const FAIL_CLOSED_TOKEN_MAPPERS = new Set(["copilot-m365-web", "qwenwork", "qwenwork-enterprise"]);
 
 test("every registered OAuth provider has a valid config object, flow type and token mapper", () => {
   const allowedFlowTypes = new Set([
@@ -550,6 +556,8 @@ test("Qoder remains a safe special case when browser OAuth is disabled", () => {
 
   const authUrl = PROVIDERS.qoder.buildAuthUrl(
     QODER_CONFIG,
+    QWENWORK_CONFIG,
+    QWENWORK_ENTERPRISE_CONFIG,
     "http://localhost/callback",
     "state-123"
   );
