@@ -2,50 +2,15 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": {
-    "batchId": "b217",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b217-212c43a2cf6e",
-    "candidateSha": "212c43a2cf6eb3f8ac54ef33d7fa9362d594963b",
-    "baseSha": "144e839edda5f9ab04bba7968313220700ec8006",
-    "treeSha": "5ef7b20439a18f23a68ff76e93dd7a8fc1db86d9",
-    "prs": [
-      {
-        "n": 22051,
-        "head": "58cc71dd2269c8b0992a6870d0d0d3b117414cdf",
-        "title": "fix(ci): link counted README sections through stable anchors",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-04T02:22:34Z"
-      },
-      {
-        "n": 22053,
-        "head": "01d89d79eebf6335eb36fb8a81c8bac723f7c4b3",
-        "title": "fix(sse): drop client thinking block on no-think alias for chat completions",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-04T02:29:54Z"
-      },
-      {
-        "n": 22055,
-        "head": "569be2606f5fc11147410a8b22c2ec30e7d7e75f",
-        "title": "fix(api): honor output_config.format structured output on /v1/messages",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-04T02:30:00Z"
-      },
-      {
-        "n": 22052,
-        "head": "fad65e03b0b10e97240ef0d3b5054be29545ce0d",
-        "title": "feat(ci): drop the README first-month sentence when signup credits add nothing",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-04T02:43:19Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-04T02:54:32.018Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "212c43a2cf6eb3f8ac54ef33d7fa9362d594963b",
+      "ref": "omni-queue/release-v3.8.55/b217-212c43a2cf6e",
+      "status": "green",
+      "startedAt": "2026-12-04T02:54:32.018Z",
+      "signatures": []
+    },
     {
       "baseSha": "144e839edda5f9ab04bba7968313220700ec8006",
       "ref": "omni-queue/release-v3.8.55/b216-144e839edda5",
@@ -108,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-03T12:17:35.233Z",
       "signatures": []
-    },
-    {
-      "baseSha": "73474694a020ee7e1d922da5b0a0ac292960b75d",
-      "ref": "omni-queue/release-v3.8.55/b202-73474694a020",
-      "status": "green",
-      "startedAt": "2026-12-03T11:06:25.101Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -141,45 +99,13 @@
   "counters": {
     "batchSeq": 217,
     "ciRuns": 224,
-    "landedPrs": 370,
-    "landedBatches": 131,
+    "landedPrs": 374,
+    "landedBatches": 132,
     "redBatches": 45,
     "bisections": 14,
     "culprits": 10
   },
   "history": [
-    {
-      "at": "2026-12-02T10:58:16.069Z",
-      "type": "batch-started",
-      "batchId": "b167",
-      "prs": [
-        21709,
-        21822,
-        21784
-      ],
-      "sha": "94020a021b79ebcef1b55f1e6c5f7263a2f5a518",
-      "detail": "3 PR(s) on 29536bc288a9; window 10",
-      "labeledAt": {
-        "21709": "2026-12-02T10:37:44Z",
-        "21784": "2026-12-02T10:40:26Z",
-        "21822": "2026-12-02T10:40:18Z"
-      },
-      "kind": "root",
-      "window": 10,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46866344425"
-    },
-    {
-      "at": "2026-12-02T11:18:42.562Z",
-      "type": "checks-green",
-      "batchId": "b167",
-      "prs": [
-        21709,
-        21822,
-        21784
-      ],
-      "sha": "94020a021b79ebcef1b55f1e6c5f7263a2f5a518",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46869875738"
-    },
     {
       "at": "2026-12-02T11:19:04.589Z",
       "type": "land-blessed",
@@ -3314,12 +3240,35 @@
       ],
       "sha": "212c43a2cf6eb3f8ac54ef33d7fa9362d594963b",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47258647432"
+    },
+    {
+      "at": "2026-12-04T03:22:51.365Z",
+      "type": "land-blessed",
+      "batchId": "b217",
+      "prs": [
+        22051,
+        22053,
+        22055,
+        22052
+      ],
+      "sha": "212c43a2cf6eb3f8ac54ef33d7fa9362d594963b",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47258647432"
+    },
+    {
+      "at": "2026-12-04T03:22:54.622Z",
+      "type": "landed",
+      "batchId": "b217",
+      "prs": [
+        22051,
+        22053,
+        22055,
+        22052
+      ],
+      "sha": "212c43a2cf6eb3f8ac54ef33d7fa9362d594963b",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47258647432"
     }
   ],
-  "updatedAt": "2026-12-04T03:22:48.176Z",
-  "batchWindow": 9,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-04T03:22:48.176Z"
-  }
+  "updatedAt": "2026-12-04T03:23:12.743Z",
+  "batchWindow": 9
 }
