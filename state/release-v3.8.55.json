@@ -2,7 +2,69 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b216",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.55/b216-144e839edda5",
+    "candidateSha": "144e839edda5f9ab04bba7968313220700ec8006",
+    "baseSha": "b070508dead7ae42ff7b323b32b52ec2008d8098",
+    "treeSha": "60600ded385446b26b2a2e90698dba1c9ec9a735",
+    "prs": [
+      {
+        "n": 22033,
+        "head": "962399ba8606aed1449a3304bc39582e701e203f",
+        "title": "test: build secret-looking fixtures at runtime (CodeBuddy ck_ key, RFC 6455 WebSocket nonce) so the staged secret scan stays quiet",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-04T02:05:15Z"
+      },
+      {
+        "n": 22025,
+        "head": "94d9bba917c79bc37cb462cb49ccf81f2179059b",
+        "title": "test(systemone): isolate listing from cold catalog builds",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-04T02:05:19Z"
+      },
+      {
+        "n": 22031,
+        "head": "ef32d60f4f0ca9abfcf524e3778a12f16ae4e088",
+        "title": "test(sse): stabilize refused reply quota assertions",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-04T02:05:23Z"
+      },
+      {
+        "n": 22036,
+        "head": "c62180df98b037a90c0d92d6efffff83463bdd55",
+        "title": "test(a2a): disable keep-alive for the mock Conductor hub",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-04T02:05:28Z"
+      },
+      {
+        "n": 22032,
+        "head": "7e6d6de7ff823e51007a922ec4e0b852b731f1c1",
+        "title": "fix(providers): honor dashboard health and model locks for env keys",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-04T02:05:31Z"
+      },
+      {
+        "n": 22034,
+        "head": "4101244b197b207f4f244f5ebd7e928d7cc37eec",
+        "title": "fix(dashboard): address the display time zone review follow-ups",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-04T02:05:35Z"
+      },
+      {
+        "n": 21422,
+        "head": "9c8332ea7b630479f9e113a6c6dac99f75cdf8a2",
+        "title": "feat(antigravity): add unsuffixed models for Claude Code effort",
+        "author": "KiaroSama",
+        "labeledAt": "2026-12-04T02:05:39Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-04T02:21:27.558Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "b070508dead7ae42ff7b323b32b52ec2008d8098",
@@ -97,8 +159,8 @@
     }
   },
   "counters": {
-    "batchSeq": 215,
-    "ciRuns": 222,
+    "batchSeq": 216,
+    "ciRuns": 223,
     "landedPrs": 363,
     "landedBatches": 130,
     "redBatches": 45,
@@ -106,17 +168,6 @@
     "culprits": 10
   },
   "history": [
-    {
-      "at": "2026-12-02T09:43:04.101Z",
-      "type": "land-blessed",
-      "batchId": "b165",
-      "prs": [
-        21815
-      ],
-      "sha": "0a46d53bdb1b5316e824081bb8627922b324a2ab",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46853678950"
-    },
     {
       "at": "2026-12-02T09:43:07.895Z",
       "type": "landed",
@@ -3228,8 +3279,36 @@
       ],
       "sha": "b070508dead7ae42ff7b323b32b52ec2008d8098",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47228315607"
+    },
+    {
+      "at": "2026-12-04T02:21:31.262Z",
+      "type": "batch-started",
+      "batchId": "b216",
+      "prs": [
+        22033,
+        22025,
+        22031,
+        22036,
+        22032,
+        22034,
+        21422
+      ],
+      "sha": "144e839edda5f9ab04bba7968313220700ec8006",
+      "detail": "7 PR(s) on b070508dead7; window 9",
+      "labeledAt": {
+        "21422": "2026-12-04T02:05:39Z",
+        "22025": "2026-12-04T02:05:19Z",
+        "22031": "2026-12-04T02:05:23Z",
+        "22032": "2026-12-04T02:05:31Z",
+        "22033": "2026-12-04T02:05:15Z",
+        "22034": "2026-12-04T02:05:35Z",
+        "22036": "2026-12-04T02:05:28Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47250851559"
     }
   ],
-  "updatedAt": "2026-12-04T02:06:11.085Z",
+  "updatedAt": "2026-12-04T02:21:33.380Z",
   "batchWindow": 9
 }
