@@ -50,6 +50,8 @@ export interface AudioProvider {
    * endpoint. Endpoint-adapter evidence (#16929) is then scoped per model.
    */
   modelScoped?: boolean;
+  /** False when the audio bridge must require an explicitly configured model. */
+  autoSelect?: boolean;
   models: AudioModel[];
 }
 
@@ -368,6 +370,16 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
     modelScoped: true,
     models: [{ id: "asr-1.0", name: "MiniMax ASR 1.0 (China)" }],
   },
+  codex: {
+    id: "codex",
+    baseUrl: "https://chatgpt.com/backend-api/transcribe",
+    authType: "oauth",
+    authHeader: "bearer",
+    format: "codex-stt",
+    modelScoped: true,
+    autoSelect: false,
+    models: [{ id: "transcribe", name: "Codex Transcribe (OAuth)" }],
+  },
 };
 
 /**
@@ -443,6 +455,17 @@ export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
       { id: "tts-1", name: "TTS 1" },
       { id: "gpt-4o-mini-tts", name: "GPT-4o Mini TTS" },
     ],
+  },
+
+  hcnsec: {
+    id: "hcnsec",
+    baseUrl: "https://api.hcnsec.cn/v1/audio/speech",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openai",
+    supportedFormats: ["mp3"],
+    defaultVoice: "cixingnansheng",
+    models: [{ id: "stepaudio-2.5-tts", name: "StepAudio 2.5 TTS" }],
   },
 
   // Mistral is deliberately absent. Its /v1/audio/speech takes `voice_id` and answers
