@@ -69,34 +69,6 @@ const evidence = {
 };
 const sourced = () => ({ schemaVersion: 1, debt: [], evidence: [{ ...evidence }] });
 
-test("currency-denominated signup credit requires an excerpt without inventing tokens", () => {
-  const creditRow = { ...row, freeType: "one-time-initial" };
-  const creditEvidence = {
-    ...evidence,
-    catalogHash: catalogFingerprint(creditRow),
-    claim: "signup-credit",
-    excerpt: "New accounts receive a one-time $1 credit.",
-  };
-  const review = (entry) => ({ schemaVersion: 1, debt: [], evidence: [entry] });
-  assert.deepEqual(validateCatalogEvidence([creditRow], review(creditEvidence), options), []);
-  assert.match(
-    validateCatalogEvidence(
-      [creditRow],
-      review({ ...creditEvidence, excerpt: "" }),
-      options
-    ).join(),
-    /missing excerpt/
-  );
-  assert.match(
-    validateCatalogEvidence(
-      [row],
-      review({ ...creditEvidence, catalogHash: catalogFingerprint(row) }),
-      options
-    ).join(),
-    /wrong evidence claim/
-  );
-});
-
 test("valid per-model source metadata satisfies a new entry and retired debt is removed", () => {
   assert.deepEqual(validateCatalogEvidence([row], sourced(), { ...options, previousDebt: [] }), []);
 });

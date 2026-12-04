@@ -70,14 +70,7 @@ function evidenceErrors(entry, row, today, unitOf) {
     date > today
   )
     errors.push(`${key}: invalid verification date`);
-  // A currency signup balance has no fixed token equivalent and leaves creditTokens at zero.
-  // Its evidence may use the more specific claim, which requires a source excerpt.
-  const monetarySignupCredit =
-    row.freeType === "one-time-initial" &&
-    row.monthlyTokens === 0 &&
-    row.creditTokens === 0 &&
-    entry.claim === "signup-credit";
-  const claim = monetarySignupCredit ? "signup-credit" : requiredClaim(row);
+  const claim = requiredClaim(row);
   if (entry.claim !== claim) errors.push(`${key}: wrong evidence claim`);
   if (claim !== "recurring-free-access") {
     if (typeof entry.excerpt !== "string" || !entry.excerpt.trim())
