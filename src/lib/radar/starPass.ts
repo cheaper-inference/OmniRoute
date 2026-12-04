@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { decodePublicCred, resolvePublicCred } from "@omniroute/open-sse/utils/publicCreds.ts";
 import { readResponseTextWithinCap } from "@omniroute/open-sse/utils/responseBodyCap.ts";
-import { beginRadarStarVerification, getRadarStarState } from "@/lib/db/radar";
+import { beginRadarStarVerification, getRadarStarState } from "@/lib/db/radarStar";
 
 export const GITHUB_DEVICE_CODE_URL = "https://github.com/login/device/code";
 export const GITHUB_DEVICE_TOKEN_URL = "https://github.com/login/oauth/access_token";

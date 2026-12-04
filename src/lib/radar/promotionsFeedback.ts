@@ -2,12 +2,14 @@ import { getRadarVoterId } from "@/lib/db/radarVoterId";
 import { APP_CONFIG } from "@/shared/constants/appConfig";
 import { getRadarFeedBaseUrl } from "./feedBaseUrl";
 import type { PromotionFeedbackKind } from "./promotionsSchema";
+import { ensureFreshStarPass, starAuthHeader } from "./starPass";
 
 type FeedbackStatus = "ok" | "not_found" | "rate_limited" | "unavailable" | "invalid";
 
 const statusByCode: Partial<Record<number, FeedbackStatus>> = {
   200: "ok",
   400: "invalid",
+  403: "unavailable",
   404: "not_found",
   413: "invalid",
   429: "rate_limited",
@@ -17,13 +19,26 @@ const pendingVotes = new Map<string, Set<Promise<number>>>();
 
 async function requestFeedback(
   method: "POST" | "DELETE",
-  body: { voterId: string; promotionId?: string; kind?: PromotionFeedbackKind }
+  body: { voterId: string; promotionId?: string; kind?: PromotionFeedbackKind },
+  authorizationBeforeOptOut: Record<string, string> = {}
 ): Promise<number> {
+  let authorization: Record<string, string> = {};
+  try {
+    const renewal = await ensureFreshStarPass({ fetchImpl: fetch, now: () => new Date() });
+    authorization = {
+      ...(renewal === "locked" ? {} : authorizationBeforeOptOut),
+      ...starAuthHeader(),
+    };
+  } catch {
+    // Let Radar decide whether to accept the request without a pass.
+  }
+
   const response = await fetch(`${getRadarFeedBaseUrl()}/v1/promotions/feedback`, {
     method,
     headers: {
       "Content-Type": "application/json",
       "User-Agent": `${APP_CONFIG.name}/${APP_CONFIG.version}`,
+      ...authorization,
     },
     body: JSON.stringify(body),
     redirect: "error",
@@ -56,10 +71,12 @@ export async function sendPromotionFeedback(
 
 export async function clearPromotionFeedback(voterId: string): Promise<void> {
   try {
-    // Let already-dispatched votes settle so a successful POST can't follow the DELETE.
+    // Opt-out clears the stored pass synchronously, before the remote deletion.
+    const authorizationBeforeOptOut = starAuthHeader();
+    // Let local opt-out and pending votes settle before sending the DELETE.
     const pending = pendingVotes.get(voterId);
-    if (pending) await Promise.allSettled(pending);
-    await requestFeedback("DELETE", { voterId });
+    await Promise.allSettled(pending ?? []);
+    await requestFeedback("DELETE", { voterId }, authorizationBeforeOptOut);
   } catch {
     // Remote deletion is best-effort. Opt-out always removes the local ID.
   }
