@@ -763,9 +763,14 @@ function openaiToGeminiBase(
   // A tool-result turn can mix native functionResponse parts with signature-less
   // text contexts (partial thought-signature resolution on a parallel tool-call
   // batch). Gemini rejects such a turn unless it ends on a functionResponse: the
-  // same rule the merge above enforces across turns (9router#4802).
+  // same rule the merge above enforces across turns (9router#4802). Claude models served
+  // through Antigravity need the opposite order (tool results first, #17256), which the
+  // merge above already applies, so they are left as merged.
+  const claudeModel = String(model || "")
+    .toLowerCase()
+    .includes("claude");
   result.contents = result.contents.map((content) => {
-    if (content.role !== "user") return content;
+    if (claudeModel || content.role !== "user") return content;
     if (
       !content.parts.some((part) => part && typeof part === "object" && "functionResponse" in part)
     ) {
