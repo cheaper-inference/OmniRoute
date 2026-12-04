@@ -11,6 +11,10 @@ import {
   nonPageRoutePrefixes,
   resolveDashboardEmbedMode,
 } from "./scripts/build/dashboardEmbed.mjs";
+import {
+  applyQuotaWidgetEmbedHeaders,
+  configuredQuotaWidgetEmbedOrigins,
+} from "./scripts/build/quotaWidgetEmbed.mjs";
 import { shouldBuildStandalone } from "./scripts/build/backendOnlyPages.mjs";
 import {
   filterKnownInfrastructureWarnings,
@@ -24,7 +28,7 @@ const projectRoot = dirname(fileURLToPath(import.meta.url));
 const scriptSrc =
   process.env.NODE_ENV === "development"
     ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://static.cloudflareinsights.com"
-    : "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://static.cloudflareinsights.com";
+    : "script-src 'self' 'unsafe-inline' blob: https://static.cloudflareinsights.com";
 const contentSecurityPolicy = [
   "default-src 'self'",
   "base-uri 'self'",
@@ -82,6 +86,9 @@ const isMinimalBuild = process.env.OMNIROUTE_BUILD_PROFILE === "minimal";
 // time like every other knob in this file (OMNIROUTE_BASE_PATH, OMNIROUTE_BUILD_PROFILE, …),
 // so changing it requires a rebuild. See scripts/build/dashboardEmbed.mjs.
 const dashboardEmbedMode = resolveDashboardEmbedMode(process.env);
+// Quota-tracker embed. Empty unless QUOTA_WIDGET_EMBED_ORIGINS names explicit
+// http(s) origins. Read when this config loads, same as DASHBOARD_ALLOW_EMBED.
+const quotaWidgetEmbedOrigins = configuredQuotaWidgetEmbedOrigins(process.env);
 
 const minimalBuildAliases = isMinimalBuild
   ? {
@@ -273,6 +280,9 @@ const nextConfig = {
     // and break standalone copies when broad NFT tracing pulls the whole repository into memory.
     // Using "**/*" ensures the exclusion applies across all app and API routes, not just "/".
     "**/*": [
+      // The env repair route bundles its helpers. npm packaging copies the template separately.
+      "./.env.example",
+      "./scripts/dev/sync-env.mjs",
       "**/.git/**",
       "**/.eslintcache",
       "**/_tasks/**",
@@ -521,8 +531,15 @@ const nextConfig = {
       securityHeaders,
       prefixes: dashboardEmbedMode ? nonPageRoutePrefixes(await nextConfig.rewrites()) : [],
     });
+    // The quota widget path is the only extra framing exception. Dashboard and API
+    // rules stay strict; this rewrites the catch-all so X-Frame-Options: DENY does
+    // not also apply to /embed/quota when an origin allowlist is configured.
+    const securedRules = applyQuotaWidgetEmbedHeaders(embedRules, {
+      allowedOrigins: quotaWidgetEmbedOrigins,
+      securityHeaders,
+    });
     return [
-      ...embedRules,
+      ...securedRules,
       // G-10: allow OmniRoute's own dashboard to embed the 9Router UI via our reverse proxy.
       // `frame-ancestors 'self'` overrides the global `frame-ancestors 'none'` only for this
       // path. The route is already LOCAL_ONLY (routeGuard.ts) so remote origins cannot reach it.

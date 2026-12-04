@@ -24,7 +24,7 @@
 | **+進行區域身份檢查**           | **+~ 6M**   | `modelscope` （Alibaba雲綁定+中國大陸實名驗證）。實際經常性配額，以`gatedRecurringTokens` / `gatedProviders`形式公開並顯示在儀表板上。從來沒有總結成標題： +~ 6M背後的區域身份驗證。                                  |
 | 理論上限（所有速率限制， 24/7） | ~ 10B       | 每個提供者速率限制的總和推斷為不間斷使用。**不是保證**—不以此為標題。                                                                                                                                                 |
 
-**誠實的標題：** _OmniRoute 聚合**~ 1.62B 記錄每月免費代幣**（第一個月最多~ 2.22B，擁有註冊積分）跨越 34 個免費池—加上一長串永久免費、無上限的提供者—和RTK + Caveman 壓縮（節省 15–95% 代幣）進一步擴展了這一點。 _
+**誠實的標題：** _OmniRoute 聚合**~ 1.62B 記錄每月免費代幣**（第一個月最多~ 2.22B，擁有註冊積分）跨越 26 個免費池—加上一長串永久免費、無上限的提供者—和RTK + Caveman 壓縮（節省 15–95% 代幣）進一步擴展了這一點。 _
 
 > **為什麼這個從之前的~ 1.94B 下降了。** 2026 年 6 月 17 日的刷新是一次誠實的修正，而不是損失： `gemini`現在已進行池重複數據刪除（通過單獨計算每個 Flash 變體而膨脹，462M → 60M）， `cloudflare-ai`更正為其真實的10k-Neurons/day （122M → `kluster` `doubao` `chutes` `phind`。部分被`llm7` （正確的5M/day → 150M）和新的免費提供者（Kilo、 OpenCode Zen、AI GLM-Flash）抵消。
 >
@@ -38,7 +38,7 @@
 >
 > **於 2026-09-03 (#11773) 更正：** `cerebras`從30M/mo經常性補助金（舊的無卡 1M tokens/day試用）重新分類為需要付款方式的一次性 5 美元註冊信用。與LongCat相同的誠實規則。
 >
-> **加xKiro （2026-09-03）：**新的`xkiro-free`池 (150M/mo) 新增了第 35 個循環池密鑰。 Felo Web 仍被排除在外，而其源自 GPL 的provenance/licensing仍保留在HOLD上。消息來源現在報道**34 個循環池密鑰**和**~ 1.62B 穩定**—即時的 CI 閘控編號（如果與`computeFreeModelTotals()`偏離，則`check:docs-counts`會導致建置失敗）。
+> **加xKiro （2026-09-03）：**新的`xkiro-free`池 (150M/mo) 新增了第 35 個循環池密鑰。 Felo Web 仍被排除在外，而其源自 GPL 的provenance/licensing仍保留在HOLD上。消息來源現在報道**26 個循環池密鑰**和**~ 1.62B 穩定**—即時的 CI 閘控編號（如果與`computeFreeModelTotals()`偏離，則`check:docs-counts`會導致建置失敗）。
 
 最大**有記錄的**貢獻者： `mistral` 1.00B、 `nara` 210M、 `llm7` 150M、 `xkiro` 150M、 `groq` 30M（每個模型五個上限）、 `cloudflare-ai` 30M、 `api-airforce` 24M。 （`longcat`不包括—其 1000 萬LongCat-2.0 贈款是一次性的、經過 KYC 控制的註冊信用，而不是經常性的每月預算。）
 
@@ -100,7 +100,7 @@ OmniRoute 透過兩種刻意讀取
 ## 方法論和注意事項
 
 - 數字是**上限估計**從每個提供者記錄的免費套餐限制開始**2026-06-17** ，由網路研究收集。免費等級不斷變化， —在依賴數字之前重新驗證。
-- **條目實際上證明了什麼。**沒有條目帶有每行的置信度評級，且API不服務—將上面的每個數字視為對相同的未聲明品質的估計。有兩個事實是不同的，因為它們是手工策劃的而不是推斷的：44 個條目帶有獨立記錄的硬停止（其中 39 個是xKiro行，它們共享一份每日津貼），22 個條目帶有提示培訓披露。僅當提供者自己的條款規定超過免費限額會拒絕請求而不是默默地開始向您收費時才設置`hardStopGuaranteed` ，來源位於條目旁邊的評論中；它永遠不會預設為`true`，並且沒有人驗證的條目保持未設定狀態。因此，缺少硬停止標誌意味著“未建立”，而不是“已知會向您收費”。**STRICT模式**（選擇加入的`freeAccessPolicy=strict`路由防護）僅信任帶有該標誌的條目；所有其他免費套餐均被排除為`no-hard-stop` （請參閱`open-sse/services/autoCombo/strictZeroCostFilter.ts`）。當防護過濾池時，操作員可見的日誌會報告排除計數及其`no-hard-stop`份額。
+- **條目實際上證明了什麼。**沒有條目帶有每行的置信度評級，且API不服務—將上面的每個數字視為對相同的未聲明品質的估計。有兩個事實是不同的，因為它們是手工策劃的而不是推斷的：83 個條目帶有獨立記錄的硬停止（其中 39 個是xKiro行，它們共享一份每日津貼），22 個條目帶有提示培訓披露。僅當提供者自己的條款規定超過免費限額會拒絕請求而不是默默地開始向您收費時才設置`hardStopGuaranteed` ，來源位於條目旁邊的評論中；它永遠不會預設為`true`，並且沒有人驗證的條目保持未設定狀態。因此，缺少硬停止標誌意味著“未建立”，而不是“已知會向您收費”。**STRICT模式**（選擇加入的`freeAccessPolicy=strict`路由防護）僅信任帶有該標誌的條目；所有其他免費套餐均被排除為`no-hard-stop` （請參閱`open-sse/services/autoCombo/strictZeroCostFilter.ts`）。當防護過濾池時，操作員可見的日誌會報告排除計數及其`no-hard-stop`份額。
 - `estMonthlyFreeTokens` =僅每月循環代幣。**一次性註冊積分不會重複出現**計為 0。停產的等級也是 0。
 - 每日代幣上限→ `monthly = daily × 30`。只有RPD記錄了→ `RPD × ~800 output tokens × 30`。僅限RPM/TPM （無每日上限） →**不封頂的**（見下文）。
 - **免費訪問，但沒有公佈代幣上限**(`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`)：這些是rate/concurrency-limited.我們將它們分類為`recurring-uncapped`和**永遠不要對它們求和**—乘以`RPM × 24/7 × 30d`將產生幻想上限（我們拒絕的通貨膨脹）。 NVIDIA的API僅供試用；請參閱下面的ToS警告。

@@ -1,0 +1,1 @@
+- **fix(proxy-pool):** Media and web-fetch requests use the connection's assigned proxy. (thanks @RectorDev)

@@ -12,16 +12,21 @@ import {
 } from "./codexConnectionFences";
 
 import { isCommonChatGptWebRetiredProviderId } from "@/shared/constants/chatgptWebRetirement";
+import type { ConnectionMediaKind } from "@/shared/constants/serviceKinds";
 import { getDbInstance, rowToCamel, cleanNulls } from "./core";
 import { backupDbFile } from "./backup";
 import { encryptConnectionFields, decryptConnectionFields } from "./encryption";
-import { createLazyRowProxy } from "./providers/lazyConnectionView";
+import { createLazyRowProxy, modelAvailabilityRevision } from "./providers/lazyConnectionView";
 import { invalidateDbCache, getCachedRawProviderConnections } from "./readCache";
 import { invalidateConnectionUpdate, type UpdateOpts } from "./readCache";
 import { reorderConnections } from "./providers/deletion";
 import { findChatGptConnectionByRegistration } from "./chatgpt";
 import { sanitizeMergedConnectionOverrides } from "./providers/connectionUpdateSanitize";
-import { normalizeConnectionProviderSpecificData } from "./providers/providerSpecificData";
+import {
+  applyConnectionMediaSettings,
+  normalizeConnectionProviderSpecificData,
+  type MediaServiceChange,
+} from "./providers/providerSpecificData";
 import { mergeConnectionProviderSpecificData } from "./providers/providerSpecificDataMerge";
 import { registerConnectionStore } from "@omniroute/open-sse/utils/registeredConnectionStore.ts";
 import { applyAutomaticDisableMarker } from "@/lib/providers/operatorDisable";
@@ -281,13 +286,17 @@ export async function getRawProviderConnections(
   const rows = db.prepare(sql).all(params);
   return rows.map((r) => {
     const camelRow = rowToCamel(r);
-    return withNullableRateLimitOverrides(
+    const connection = withNullableRateLimitOverrides(
       withNullableQuotaWindowThresholds(
         withNullableMaxConcurrent(cleanNulls(camelRow), camelRow),
         camelRow
       ),
       camelRow
     );
+    Object.defineProperty(connection, modelAvailabilityRevision, {
+      value: (r as JsonRecord).model_availability_revision,
+    });
+    return connection;
   });
 }
 
@@ -325,7 +334,7 @@ export async function getProviderConnectionById(id: string) {
   if (!row) return null;
 
   const camelRow = rowToCamel(row);
-  return decryptConnectionFields(
+  const connection = decryptConnectionFields(
     withNullableRateLimitOverrides(
       withNullableQuotaWindowThresholds(
         withNullableMaxConcurrent(cleanNulls(camelRow), camelRow),
@@ -334,6 +343,11 @@ export async function getProviderConnectionById(id: string) {
       camelRow
     )
   );
+
+  Object.defineProperty(connection, modelAvailabilityRevision, {
+    value: (row as JsonRecord).model_availability_revision,
+  });
+  return connection;
 }
 
 export interface ProviderConnectionDisplayMetadata {
@@ -755,6 +769,7 @@ export async function createProviderConnection(data: JsonRecord) {
     "lastErrorAt",
     "lastErrorType",
     "lastErrorSource",
+    "backoffLevel",
     "rateLimitedUntil",
     "expiresIn",
     "errorCode",
@@ -1000,6 +1015,8 @@ function _updateConnectionRow(db: DbLike, id: string, data: JsonRecord) {
 }
 
 export type ProviderConnectionUpdateOpts = UpdateOpts & {
+  disabledMediaKinds?: ConnectionMediaKind[];
+  mediaServiceChange?: MediaServiceChange;
   /** #16190: this isActive:false write is the permanent-ban auto-disable (never retested). */
   permanentBan?: boolean;
   expectedCodexFence?: CodexConnectionFence;
@@ -1085,6 +1102,12 @@ function buildMergedConnectionUpdate(
       }
     );
   }
+  applyConnectionMediaSettings(
+    toRecord(merged.providerSpecificData),
+    existingCamel.providerSpecificData,
+    opts?.disabledMediaKinds,
+    opts?.mediaServiceChange
+  );
   return merged;
 }
 

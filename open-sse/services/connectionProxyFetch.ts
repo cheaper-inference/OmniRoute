@@ -15,6 +15,8 @@
 // (not statically at the top level) so that bundling this module (e.g. the
 // MCP server bundle) does not initialize the proxy transport at load time.
 
+const loadProxySettings = () => import("@/lib/db/settings");
+
 type ProxyValue = unknown;
 
 export interface ProxyResolver {
@@ -24,6 +26,8 @@ export interface ProxyResolver {
 interface ConnectionProxyFetchDeps {
   resolveProxyForConnection?: ProxyResolver["resolveProxyForConnection"];
   fetchFn?: typeof globalThis.fetch;
+  /** Optional async gate run immediately before the fetch is dispatched. */
+  beforeFetch?: () => Promise<void>;
 }
 
 async function defaultResolveProxyForConnection(
@@ -31,7 +35,7 @@ async function defaultResolveProxyForConnection(
 ): Promise<{ proxy?: ProxyValue } | null> {
   const override = connectionProxyTestOverride.resolveProxyForConnection;
   if (override) return override(connectionId);
-  const { resolveProxyForConnection } = await import("@/lib/db/settings");
+  const { resolveProxyForConnection } = await loadProxySettings();
   return resolveProxyForConnection(connectionId);
 }
 
@@ -55,6 +59,12 @@ export async function resolveConnectionProxy(
   const resolve = deps.resolveProxyForConnection ?? defaultResolveProxyForConnection;
   const resolved = await resolve(connectionId);
   return resolved?.proxy ?? null;
+}
+
+/** Resolve the proxy for a provider request that must fail closed on a dead assignment. */
+export async function resolveAssignedConnectionProxy(connectionId: string): Promise<ProxyValue> {
+  const settings = await loadProxySettings();
+  return settings.resolveAssignedConnectionProxy(connectionId);
 }
 
 /**
@@ -98,11 +108,20 @@ export async function fetchWithConnectionProxy(
     );
     return null;
   }
-  const task = () => fetchFn(url, init);
+  let requestActive = true;
+  const task = async (): Promise<Response | null> => {
+    // Keep the active check adjacent to fetchFn: runWithProxyContext may report
+    // an unreachable proxy while this gate is pending, and that settled failure
+    // must invalidate the task before it can dispatch later.
+    if (deps.beforeFetch) await deps.beforeFetch();
+    if (!requestActive) return null;
+    return fetchFn(url, init);
+  };
   if (!proxy) return task();
   try {
     return await runWithProxyContext(proxy, task);
   } catch (error) {
+    requestActive = false;
     console.warn(
       `[ConnectionProxyFetch] Proxied quota fetch failed for ${connectionId}: ${sanitizeErrorMessage(
         error instanceof Error ? error.message : String(error)
