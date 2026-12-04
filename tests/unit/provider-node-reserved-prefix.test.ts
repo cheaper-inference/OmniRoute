@@ -240,6 +240,9 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // SubQ Decisions adds one shared provider id and alias (462 -> 463).
   // Measured on the merged tree: RESERVED_PROVIDER_PREFIXES.size = 463.
   assert.equal(RESERVED_PREFIX_COUNT, 463);
+  for (const id of ["gizmo", "kiosapi", "plugsky", "septor"]) {
+    assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
+  }
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("atlascloud"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ac"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ttoken"), true);

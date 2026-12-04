@@ -53,20 +53,23 @@ describe("#17028 SiliconFlow pay-as-you-go model protection", () => {
     // Recurring pools: 35 → 35. E2 changes signup credits and unmetered access only.
     // 530 → 573: E1c adds 14 BytePlus, nine OpenRouter and 20 xKiro identities.
     // Ungated recurring pools: 35 → 35. Nara's restored pool requires Telegram.
-    // 573 → 578: W03c adds one Cloudflare and four Navy identities.
-    // Ungated recurring pools: 35 → 34. Api.airforce now requires paid access; Navy requires Discord.
+    // 573 → 578: W03c adds one Cloudflare and four Navy identities; api-airforce has no free models.
     // 578 → 636: W04 adds 47 Septor, six Gizmo, three Kiosapi and two Plugsky identities.
-    // Ungated recurring pools: 34 → 37. Gizmo adds no independent numeric quota.
+    // Ungated recurring pools: 35 → 38. Gizmo adds no independent numeric quota.
+    // 636 → 638: W05 adds three AI Horde worker IDs and removes one stale identity.
+    // Ungated recurring pools: 37 → 31 after the W05 retirements.
+    // W05b: 638 → 638 identities. Spark Lite takes the place of Liquid's invalid ID
+    // in the count; NLP Cloud replaces its invalid ID with ChatDolphin.
+    // Hash c0e720012c63 → 2eb482505a0b. Ungated recurring pools: 31 → 27.
     // Pin identities as well as the total so unrelated replacement is visible.
     const identities = FREE_MODEL_BUDGETS.map((row) => `${row.provider}/${row.modelId}`).sort();
-    assert.equal(new Set(identities).size, 636);
+    assert.equal(new Set(identities).size, 638);
     assert.equal(
       createHash("sha256").update(identities.join("\n")).digest("hex"),
-      "8d1268d68472c107c13470196c5e59c089d9fbe516e2e38e30a58dd412ef68f4"
+      "2eb482505a0bc135c10a145a25af0b72a4fbf1e8442a53ea2a4cf505aa163cd0"
     );
-    assert.equal(totals.modelCount, 636);
-    // #19385 preserves UncloseAI's retired row for history and removes its live keyless pool.
-    assert.equal(totals.poolCount, 37);
+    assert.equal(totals.modelCount, 638);
+    assert.equal(totals.poolCount, 27);
     assert.equal(totals.uncappedProviders.includes("siliconflow"), false);
   });
 

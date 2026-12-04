@@ -138,6 +138,8 @@ const ConfigSchema = z
         secondSignal: z.boolean().optional(),
         elimination: z.boolean().optional(),
         suspectFirst: z.boolean().optional(),
+        // optional: minutes between the full reads that let a stacked chain grow (none: no such read)
+        stackReadMinutes: z.number().int().min(1).optional(),
       })
       .optional(),
     mode: z.enum(["shadow", "live"]),
@@ -404,7 +406,7 @@ test("owner decisions D-Q1..D-Q3 and the live mode are pinned", () => {
   assert.deepEqual(raw.batch, {
     maxSize: 12,
     minSize: 1,
-    maxWaitMinutes: 10,
+    maxWaitMinutes: 3,
     adaptive: true,
     startSize: 6,
     windowFloor: 4,
@@ -911,6 +913,14 @@ const MUTATIONS = {
   "valid: parallel suspectFirst on": (c) => (c.parallel = { prefixes: 3, suspectFirst: true }),
   "parallel elimination not a boolean": (c) => (c.parallel = { prefixes: 3, elimination: 1 }),
   "parallel suspectFirst not a boolean": (c) => (c.parallel = { prefixes: 3, suspectFirst: "on" }),
+  "valid: parallel stackReadMinutes 1": (c) => (c.parallel = { prefixes: 3, stackReadMinutes: 1 }),
+  "valid: parallel stackReadMinutes 5": (c) =>
+    (c.parallel = { prefixes: 3, stacked: 2, stackReadMinutes: 5 }),
+  "parallel stackReadMinutes 0": (c) => (c.parallel = { prefixes: 3, stackReadMinutes: 0 }),
+  "parallel stackReadMinutes fractional": (c) =>
+    (c.parallel = { prefixes: 3, stackReadMinutes: 2.5 }),
+  "parallel stackReadMinutes not a number": (c) =>
+    (c.parallel = { prefixes: 3, stackReadMinutes: "5" }),
   "valid: zero wait and zero retries": (c) => {
     c.batch.maxWaitMinutes = 0;
     c.infraRetries = 0;
