@@ -331,10 +331,10 @@ SQLite `radar_settings` table. It encrypts the pass and token at rest when
 `STORAGE_ENCRYPTION_KEY` is configured. Without that key, it stores them as
 plaintext. The feed server does not persist the token or pass.
 
-To remove the authorization from a signed-in dashboard session, enter
-`fetch("/api/radar/star", { method: "DELETE" })` in the browser console. In a
-terminal, run `omniroute radar star --forget`. Both clear the stored pass and
-token, along with the login and pass expiry.
+To remove the authorization, run `omniroute radar star --forget`, or send an
+authenticated `DELETE /api/radar/star` to the dashboard. Both clear the stored
+pass and token, along with the login and pass expiry. Turning Radar sync off
+clears them too.
 
 ### CLI options
 
