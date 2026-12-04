@@ -14,6 +14,20 @@ test("emitUsageRecorded delivers provider + connectionId to subscribers", () => 
   }
 });
 
+test("emitUsageRecorded passes the token count, defaulting bad values to 0", () => {
+  const seen: number[] = [];
+  const off = onUsageRecorded((_provider, _connectionId, tokens) => seen.push(tokens));
+  try {
+    emitUsageRecorded("openai", "conn-1", 1234);
+    emitUsageRecorded("openai", "conn-1");
+    emitUsageRecorded("openai", "conn-1", -5);
+    emitUsageRecorded("openai", "conn-1", Number.NaN);
+    assert.deepEqual(seen, [1234, 0, 0, 0]);
+  } finally {
+    off();
+  }
+});
+
 test("emitUsageRecorded no-ops when provider or connectionId is missing", () => {
   let calls = 0;
   const off = onUsageRecorded(() => {

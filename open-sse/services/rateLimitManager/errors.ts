@@ -2,11 +2,14 @@ export const RATE_LIMIT_EXECUTION_TIMEOUT_CODE = "RATE_LIMIT_EXECUTION_TIMEOUT";
 export const RATE_LIMIT_QUEUE_FULL_CODE = "RATE_LIMIT_QUEUE_FULL";
 export const RATE_LIMIT_QUEUE_WEDGED_CODE = "RATE_LIMIT_QUEUE_WEDGED";
 export const LEGACY_RATE_LIMIT_QUEUE_TIMEOUT_CODE = "RATE_LIMIT_QUEUE_TIMEOUT";
+/** A connection's own RPD/TPM/TPD override is spent (see connectionBudgets.ts). */
+export const RATE_LIMIT_BUDGET_EXHAUSTED_CODE = "RATE_LIMIT_BUDGET_EXHAUSTED";
 
 export type LocalRateLimitErrorCode =
   | typeof RATE_LIMIT_EXECUTION_TIMEOUT_CODE
   | typeof RATE_LIMIT_QUEUE_FULL_CODE
-  | typeof RATE_LIMIT_QUEUE_WEDGED_CODE;
+  | typeof RATE_LIMIT_QUEUE_WEDGED_CODE
+  | typeof RATE_LIMIT_BUDGET_EXHAUSTED_CODE;
 
 export type TrustedLocalRateLimitErrorCode =
   LocalRateLimitErrorCode | typeof LEGACY_RATE_LIMIT_QUEUE_TIMEOUT_CODE;
@@ -14,6 +17,8 @@ export type TrustedLocalRateLimitErrorCode =
 export interface TrustedLocalRateLimitFailure {
   code: TrustedLocalRateLimitErrorCode;
   status: 429 | 503 | 504;
+  /** When the local limit frees up, if known (sent to the client as Retry-After). */
+  retryAfterMs?: number;
 }
 
 const localRateLimitErrors = new WeakMap<object, TrustedLocalRateLimitFailure>();
@@ -22,6 +27,7 @@ const localRateLimitResponses = new WeakMap<Response, TrustedLocalRateLimitFailu
 function getStatusForCode(code: TrustedLocalRateLimitErrorCode): 429 | 503 | 504 {
   switch (code) {
     case RATE_LIMIT_QUEUE_FULL_CODE:
+    case RATE_LIMIT_BUDGET_EXHAUSTED_CODE:
       return 429;
     case RATE_LIMIT_EXECUTION_TIMEOUT_CODE:
       return 504;
@@ -37,9 +43,16 @@ function getStatusForCode(code: TrustedLocalRateLimitErrorCode): 429 | 503 | 504
  */
 export function markLocalRateLimitError<T extends Error>(
   error: T,
-  code: TrustedLocalRateLimitErrorCode
+  code: TrustedLocalRateLimitErrorCode,
+  retryAfterMs?: number
 ): T & { code: TrustedLocalRateLimitErrorCode; status: 429 | 503 | 504 } {
-  const failure = Object.freeze({ code, status: getStatusForCode(code) });
+  const failure: TrustedLocalRateLimitFailure = Object.freeze({
+    code,
+    status: getStatusForCode(code),
+    ...(typeof retryAfterMs === "number" && Number.isFinite(retryAfterMs) && retryAfterMs > 0
+      ? { retryAfterMs }
+      : {}),
+  });
   localRateLimitErrors.set(error, failure);
   const branded = error as T & {
     code: TrustedLocalRateLimitErrorCode;

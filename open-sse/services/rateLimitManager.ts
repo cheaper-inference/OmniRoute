@@ -46,6 +46,13 @@ import {
 } from "./rateLimitManager/errors";
 import { LimiterWedgeWatchdog, WATCHDOG_INTERVAL_MS } from "./rateLimitManager/wedgeWatchdog";
 import { createCancellableJob } from "./rateLimitManager/queuedJobCancel";
+import {
+  checkConnectionBudget,
+  clearConnectionBudgetUsage,
+  hasConnectionBudgets,
+  recordConnectionRequest,
+  recordConnectionTokens,
+} from "./rateLimitManager/connectionBudgets";
 import * as bodyRetryPause from "./rateLimitManager/bodyRetryPause";
 import { errorRateLimit, logRateLimit, warnRateLimit } from "./rateLimitManager/log";
 import { toNumber } from "../utils/numeric.ts";
@@ -55,6 +62,7 @@ import {
   resolveConnectionTimeoutMs,
 } from "../handlers/chatCore/upstreamTimeouts.ts";
 import { boundedMap } from "../../src/lib/quota/boundedMap.ts";
+import { onUsageRecorded } from "../../src/lib/usage/usageEvents.ts";
 
 interface LearnedLimitEntry {
   provider: string;
@@ -90,8 +98,10 @@ const limiters = new Map<string, Bottleneck>();
 // Store connections that have rate limit protection enabled
 const enabledConnections = new Set<string>();
 
-// Store per-connection rate limit overrides (RPM, TPM, TPD, minTime, maxConcurrent)
+// Store per-connection rate limit overrides (RPM, RPD, TPM, TPD, minTime, maxConcurrent)
 // Populated from provider_connections.rateLimitOverrides on startup and refresh.
+// RPM/minTime/maxConcurrent shape the Bottleneck limiter; RPD/TPM/TPD are
+// enforced by rateLimitManager/connectionBudgets.
 const connectionRateLimitOverrides = new Map<string, ConnectionRateLimitOverrides>();
 
 // Store learned limits for persistence (debounced)
@@ -525,6 +535,9 @@ export function refreshConnectionRateLimits(connectionId, overrides) {
   } else {
     connectionRateLimitOverrides.set(connectionId, overrides);
   }
+  // Usage already counted stays counted when a budget is edited; it is only
+  // dropped once the connection no longer has any RPD/TPM/TPD override.
+  if (!hasConnectionBudgets(overrides)) clearConnectionBudgetUsage(connectionId);
   clearPreservedReplacementSettings(connectionId);
   // The operator just restated this connection's limits: forget any cap
   // learned from a 429 body so a bad or stale one cannot outlive the change.
@@ -594,7 +607,8 @@ function getLimiter(provider, connectionId, model = null) {
       const defaults = buildLimiterDefaults();
       const overrides = connectionRateLimitOverrides.get(connectionId);
       // 0/missing overrides fall through to defaults (an rpm of 0 would set
-      // reservoir=0 = depleted forever). TODO: TPM/TPD need own buckets.
+      // reservoir=0 = depleted forever). RPD/TPM/TPD are not limiter settings:
+      // withRateLimit enforces them through connectionBudgets.
       if (overrides) Object.assign(defaults, buildOverrideUpdates(overrides));
       const learned = learnedLimits.get(key);
       if (learned?.capRequests && learned.capWindowMs && !hasRpmOverride(connectionId)) {
@@ -662,7 +676,13 @@ export async function withRateLimit(
     | { executor?: { getTimeoutMs?: () => unknown }; providerSpecificData?: unknown }
     | undefined = undefined
 ) {
+  // RPD/TPM/TPD overrides are explicit operator caps, so they apply whether or
+  // not limiter-based rate-limit protection is on for the connection. Fail
+  // fast here; the request is only charged to RPD once it is dispatched.
+  rejectIfConnectionBudgetSpent(provider, connectionId, model);
+
   if (!enabledConnections.has(connectionId)) {
+    chargeConnectionBudgetAtDispatch(provider, connectionId, model);
     return fn();
   }
 
@@ -787,6 +807,14 @@ export async function withRateLimit(
       clearTimeout(delayId);
       delayId = null;
     }
+    // Charged here, after every local admission step: aborted, queue-full and
+    // queue-timeout requests never reach this point, so they never use RPD.
+    // Re-checked too, since queued requests were admitted against the same budget.
+    try {
+      chargeConnectionBudgetAtDispatch(provider, connectionId, model);
+    } catch (err) {
+      return Promise.reject(err);
+    }
     return (fn as unknown as (s?: AbortSignal) => Promise<unknown>)(signal ?? undefined);
   };
   // A queued job must run in the async context of the caller that scheduled
@@ -902,6 +930,66 @@ export async function withRateLimit(
     throw err;
   }
 }
+
+/**
+ * Throw OmniRoute's own 429 when the connection's RPD/TPM/TPD override is
+ * spent. Read-only: it does not count the request.
+ */
+function rejectIfConnectionBudgetSpent(
+  provider: string | null | undefined,
+  connectionId: string | null | undefined,
+  model: string | null | undefined
+): void {
+  if (!connectionId) return;
+  const overrides = connectionRateLimitOverrides.get(connectionId);
+  if (!hasConnectionBudgets(overrides)) return;
+  const scopeLabel = provider ? (model ? `${provider}/${model}` : provider) : undefined;
+  const exhausted = checkConnectionBudget(connectionId, overrides, Date.now(), scopeLabel);
+  if (!exhausted) return;
+  logRateLimit(
+    `🧮 [RATE-LIMIT] ${connectionId} — ${exhausted.metric.toUpperCase()} override spent ` +
+      `(${exhausted.used}/${exhausted.limit}), rejecting`
+  );
+  throw exhausted;
+}
+
+/** Re-check the budget, then count the request that is about to be dispatched toward RPD. */
+function chargeConnectionBudgetAtDispatch(
+  provider: string | null | undefined,
+  connectionId: string | null | undefined,
+  model: string | null | undefined
+): void {
+  rejectIfConnectionBudgetSpent(provider, connectionId, model);
+  if (!connectionId || !hasConnectionBudgets(connectionRateLimitOverrides.get(connectionId))) {
+    return;
+  }
+  recordConnectionRequest(connectionId);
+}
+
+/**
+ * Count a finished request's tokens toward its connection's TPM/TPD override.
+ * Called by the usage writer once per recorded usage row; a connection
+ * without a token override is ignored so no state is kept for it.
+ */
+export function recordConnectionTokenUsage(
+  connectionId: string | null | undefined,
+  tokens: number
+): void {
+  if (!connectionId) return;
+  const overrides = connectionRateLimitOverrides.get(connectionId);
+  if (!overrides) return;
+  const hasTokenLimit =
+    (typeof overrides.tpm === "number" && overrides.tpm > 0) ||
+    (typeof overrides.tpd === "number" && overrides.tpd > 0);
+  if (!hasTokenLimit) return;
+  recordConnectionTokens(connectionId, tokens);
+}
+
+// The usage writer emits once per inserted usage row (dedup no-ops excluded),
+// so each finished request's tokens are counted exactly once.
+onUsageRecorded((_provider, connectionId, tokens) => {
+  recordConnectionTokenUsage(connectionId, tokens);
+});
 
 /**
  * Update rate limiter based on API response headers.
@@ -1138,6 +1226,7 @@ export async function __resetRateLimitManagerForTests() {
   }
   limiters.clear();
   enabledConnections.clear();
+  clearConnectionBudgetUsage();
   initialized = false;
   limiterLastUsed.clear();
   preservedReplacementSettings.clear();

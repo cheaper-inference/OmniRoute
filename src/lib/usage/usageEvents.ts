@@ -11,7 +11,15 @@
  * @module lib/usage/usageEvents
  */
 
-export type UsageRecordedListener = (provider: string, connectionId: string) => void;
+/**
+ * `tokens` is the recorded row's input + output token count (0 when the row
+ * carries no token usage). Listeners that only need the event may ignore it.
+ */
+export type UsageRecordedListener = (
+  provider: string,
+  connectionId: string,
+  tokens: number
+) => void;
 
 const listeners = new Set<UsageRecordedListener>();
 
@@ -26,12 +34,14 @@ export function onUsageRecorded(listener: UsageRecordedListener): () => void {
 /** Emit a usage-recorded event. No-ops when provider/connectionId is missing. */
 export function emitUsageRecorded(
   provider: string | null | undefined,
-  connectionId: string | null | undefined
+  connectionId: string | null | undefined,
+  tokens = 0
 ): void {
   if (!provider || !connectionId) return;
+  const tokenCount = Number.isFinite(tokens) && tokens > 0 ? tokens : 0;
   for (const listener of listeners) {
     try {
-      listener(provider, connectionId);
+      listener(provider, connectionId, tokenCount);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       console.warn(`[usageEvents] usage-recorded listener failed: ${message}`);

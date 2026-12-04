@@ -661,7 +661,8 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
         failureStatus,
         failureMessage,
         upstreamErrorCode,
-        upstreamErrorType
+        upstreamErrorType,
+        localRateLimitFailure?.retryAfterMs
       );
       localLimiterErrors.markTrustedLocalRateLimitResponse(result.response, error);
       return {
@@ -686,7 +687,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     const result = createErrorResult(
       failureStatus,
       failureMessage,
-      null,
+      localRateLimitFailure?.retryAfterMs ?? null,
       upstreamErrorCode,
       upstreamErrorType
     );
