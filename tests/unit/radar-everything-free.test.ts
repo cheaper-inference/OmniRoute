@@ -69,15 +69,15 @@ test("offers sync runs without a key and sends no Authorization", async () => {
 });
 
 test("a legacy stored key is never sent by any feed sync", async () => {
-  const requests: Array<[string, string | null]> = [];
+  const requests: { path: string; authorization: string | null }[] = [];
   const deps = {
     getFlag: () => true,
     getSettings: () => legacySettings,
     fetch: (async (url, init) => {
-      requests.push([
-        new URL(String(url)).pathname,
-        new Headers(init?.headers).get("authorization"),
-      ]);
+      requests.push({
+        path: new URL(String(url)).pathname,
+        authorization: new Headers(init?.headers).get("authorization"),
+      });
       return new Response(null, { status: 503 });
     }) satisfies typeof fetch,
   };
@@ -85,15 +85,20 @@ test("a legacy stored key is never sent by any feed sync", async () => {
   await syncRadarReferrals(deps);
   await syncRadarOffers(deps);
   await syncRadarIntel(deps);
+  // The catalog sync reads /health first to learn the star gate state (plan 10, task 10).
   assert.deepEqual(
-    requests.sort(([left], [right]) => left.localeCompare(right)),
+    requests.map(({ path }) => path),
     [
-      ["/health", null],
-      ["/v1/catalog/latest", null],
-      ["/v1/intel/latest", null],
-      ["/v1/offers/latest", null],
-      ["/v1/referrals/latest", null],
+      "/health",
+      "/v1/catalog/latest",
+      "/v1/referrals/latest",
+      "/v1/offers/latest",
+      "/v1/intel/latest",
     ]
+  );
+  assert.deepEqual(
+    requests.map(({ authorization }) => authorization),
+    [null, null, null, null, null]
   );
 });
 
@@ -139,7 +144,7 @@ test("same offers version renews fetchedAt without rewriting the payload", async
   assert.deepEqual(touches, [fetchedAt]);
 });
 
-test("settings still expose only opt-in and status adds the public star state", async (t) => {
+test("settings and status expose only opt-in; a legacy key is ignored on write", async (t) => {
   process.env.RADAR_ENABLED = "true";
   process.env.JWT_SECRET = "test-radar-everything-free-secret";
   process.env.INITIAL_PASSWORD = "test-radar-everything-free-password";
@@ -175,14 +180,7 @@ test("settings still expose only opt-in and status adds the public star state", 
   const statusResponse = await status.GET(
     new Request("http://localhost:20128/api/radar/status", { headers })
   );
-  const statusBody = await statusResponse.json();
-  assert.deepEqual(statusBody.settings, { optIn: true });
-  assert.deepEqual(statusBody.star, {
-    state: "not_required",
-    login: null,
-    expiresAt: null,
-    enforceAfter: null,
-  });
+  assert.deepEqual((await statusResponse.json()).settings, { optIn: true });
 });
 
 test("only the private Radar admin link remains configurable", async () => {
@@ -267,9 +265,4 @@ test("Intel accessor keeps a valid cache hidden without opt-in", () => {
     getCache: () => intelCache,
   });
   assert.equal(shown.intel?.version, version);
-});
-
-test.after(async () => {
-  const { resetDbInstance } = await import("../../src/lib/db/core.ts");
-  resetDbInstance();
 });

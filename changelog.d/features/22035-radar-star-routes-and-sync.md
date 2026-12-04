@@ -1,0 +1,1 @@
+- **feat(radar):** Unlock live Radar feeds with a GitHub star: new star routes, and the catalog, promotions, offers and Intel syncs send the Radar pass and keep the last verified feed when access is required (#22035).

@@ -1,1 +1,0 @@
-- Added Radar API support for unlocking live feeds with a GitHub star. Catalog, promotions, offers, and Intel use the Radar pass and keep the last verified feed when access is required.

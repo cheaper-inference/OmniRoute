@@ -1,0 +1,1 @@
+- The derived refresh rewrites the free-token figure shown behind a regional identity check when the catalog rounds to another label, in `README.md` and `docs/reference/FREE_TIERS.md`.
