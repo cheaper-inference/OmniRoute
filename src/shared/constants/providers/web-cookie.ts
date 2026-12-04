@@ -105,6 +105,8 @@ export const WEB_COOKIE_PROVIDERS = {
     color: "#0866FF",
     textIcon: "MS",
     website: "https://www.meta.ai",
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
     hasFree: true,
     freeNote: "Free with login — Meta AI platform with Llama models.",
     authHint:
@@ -182,6 +184,8 @@ export const WEB_COOKIE_PROVIDERS = {
     color: "#7C3AED",
     textIcon: "T3",
     website: "https://t3.chat",
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
     hasFree: true,
     freeNote: "Free tier gives limited model access. Pro ($8/month) unlocks 50+ models.",
     authHint:

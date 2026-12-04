@@ -3,6 +3,8 @@
  * Pure data; merged by default-pricing.ts via spread (god-file decomposition; semantic split).
  */
 import {
+  GPT_6_2_ASTRA_PRICING,
+  GPT_6_2_SOL_PRICING,
   GPT_6_ASTRA_PRICING,
   GPT_6_SOL_PRICING,
   GPT_6_TERRA_PRICING,
@@ -30,6 +32,8 @@ import {
 
 export const DEFAULT_PRICING_FRONTIER = {
   openai: {
+    "gpt-6.2-sol": withOpenAiLongContextTier(GPT_6_2_SOL_PRICING),
+    "gpt-6.2-astra": withOpenAiLongContextTier(GPT_6_2_ASTRA_PRICING),
     // Rows below that OpenAI prices with a >272K long-context tier carry it via
     // withOpenAiLongContextTier (see shared-tiers.ts for the source).
     "gpt-6-astra": withOpenAiLongContextTier(GPT_6_ASTRA_PRICING),

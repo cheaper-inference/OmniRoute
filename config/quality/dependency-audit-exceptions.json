@@ -9,6 +9,7 @@
         "GHSA-3wwj-8j6r-q339",
         "GHSA-4pf9-5fpx-xmr6",
         "GHSA-7c32-79xj-j3jp",
+        "GHSA-9hmx-4f52-v64x",
         "GHSA-ffhw-4r4q-5cwv",
         "GHSA-gvrf-jx37-rjv5",
         "GHSA-hqgx-p3r3-2cfg",
@@ -19,7 +20,8 @@
         "GHSA-ph3c-p786-j4rp",
         "GHSA-qv2w-fc3h-pm27",
         "GHSA-rgjp-p5j7-w36x",
-        "GHSA-wpwg-r92p-fjjh"
+        "GHSA-wpwg-r92p-fjjh",
+        "GHSA-xm6h-2993-3ch9"
       ],
       "devParents": ["node-gyp", "pacote", "cacache", "libxmljs2", "app-builder-lib"],
       "retireWhenLatest": ["node-gyp", "pacote"],

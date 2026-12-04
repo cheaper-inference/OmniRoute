@@ -329,6 +329,8 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#0066FF",
     textIcon: "IF",
     website: "https://xinghuo.xfyun.cn",
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
     hasFree: true,
     freeNote:
       "Spark Lite is free (2 QPS rate-limited), but iFlytek ToS §2.4(3) prohibits programmatic extraction and requires Chinese real-name auth — use with caution.",
@@ -398,6 +400,8 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#3B82F6",
     textIcon: "CZ",
     website: "https://coze.com",
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
     hasFree: false,
     freeNote: "Coze documents APIs for agents and workflows. The model chat route is unavailable.",
     passthroughModels: true,
