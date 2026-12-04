@@ -1141,6 +1141,29 @@
       "stream": "https://api.cheaperinference.com/v1/chat/completions"
     }
   },
+  "cheapllm-shop": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://cheapllm.shop/v1/chat/completions",
+      "stream": "https://cheapllm.shop/v1/chat/completions"
+    }
+  },
   "chenzk": {
     "format": "openai",
     "headers": {
@@ -3050,6 +3073,29 @@
       "stream": "https://opengateway.gitlawb.com/v1/gmi-cloud"
     }
   },
+  "gizmo": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.gizmoplatforms.com/api/v1/chat/completions",
+      "stream": "https://api.gizmoplatforms.com/api/v1/chat/completions"
+    }
+  },
   "glm": {
     "format": "openai",
     "headers": {
@@ -3816,6 +3862,29 @@
     "url": {
       "nonStream": "https://www.kimi.ai",
       "stream": "https://www.kimi.ai"
+    }
+  },
+  "kiosapi": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.kiosapi.id/v1/chat/completions",
+      "stream": "https://api.kiosapi.id/v1/chat/completions"
     }
   },
   "kiro": {
@@ -5471,6 +5540,29 @@
       "stream": "https://api.platform.preferredai.jp/v1/chat/completions"
     }
   },
+  "plugsky": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.plugsky.com/v1/chat/completions",
+      "stream": "https://api.plugsky.com/v1/chat/completions"
+    }
+  },
   "poe": {
     "format": "openai",
     "headers": {
@@ -6027,6 +6119,29 @@
     "url": {
       "nonStream": "https://token.sensenova.cn/v1/chat/completions",
       "stream": "https://token.sensenova.cn/v1/chat/completions"
+    }
+  },
+  "septor": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.septorlabs.com/v1/chat/completions",
+      "stream": "https://api.septorlabs.com/v1/chat/completions"
     }
   },
   "siliconflow": {
