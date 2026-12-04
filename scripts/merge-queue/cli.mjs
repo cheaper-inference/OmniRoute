@@ -78,6 +78,7 @@ import {
   graphqlVia,
   loadHolds,
   defaultPlansDir,
+  defaultReadyDir,
   readPrGates,
 } from "./ready.mjs";
 import { buildEntries, collectPulls, summarize } from "./approval-shadow.mjs";
@@ -139,6 +140,8 @@ export const USAGE = [
   "        [--dry-run]                        say what would be labeled, label nothing",
   "        [--include-agent-surface]          allow items that touch an agent surface (owner OK",
   "                                           by name, with --only)",
+  "        [--allow-codeql-red]               allow items whose CodeQL failed or reports a new",
+  "                                           high/critical alert (the owner's decision)",
   "  approval-shadow --since <YYYY-MM-DD> [--until <YYYY-MM-DD>] [--base <branch>] [--summary]",
   "                                           one JSON line per queue-label entry of those UTC",
   "                                           days: shadow approval tier L0 to L3 and what the",
@@ -181,6 +184,7 @@ const VALUE_FLAGS = [
 const BOOLEAN_FLAGS = [
   "--archive",
   "--bisections",
+  "--allow-codeql-red",
   "--dry-run",
   "--external",
   "--include-agent-surface",
@@ -204,7 +208,14 @@ const ALLOWED_FLAGS = {
     "--max-snapshots",
   ],
   ready: ["--base", "--out", "--external", "--plans", "--holds"],
-  approve: ["--list", "--only", "--dry-run", "--include-agent-surface", "--holds"],
+  approve: [
+    "--list",
+    "--only",
+    "--dry-run",
+    "--include-agent-surface",
+    "--allow-codeql-red",
+    "--holds",
+  ],
   "approval-shadow": ["--base", "--since", "--until", "--summary", "--max-snapshots"],
 };
 
@@ -805,9 +816,15 @@ async function cmdWhy(ctx) {
     gh.listIssues({ labels: [FREEZE_LABEL], state: "open" }),
   ]);
   const state = isManagedBase(config, pull.baseRef) ? await loadState(gh, pull.baseRef) : null;
-  // As Tick.snapshotPull: the landing files only with protectedSurfaceFromBase.
+  // As Tick.snapshotPull: the landing files only with protectedSurfaceFromBase. No scratch
+  // repository here: a diff GitHub cut short is completed from the PR's own list only.
   const landing = config.protectedSurfaceFromBase
-    ? await readLandingFiles(gh, await gh.getBranchSha(pull.baseRef), pull.headSha)
+    ? await readLandingFiles(
+        gh,
+        await gh.getBranchSha(pull.baseRef),
+        pull.headSha,
+        pull.baseSha ? { pull } : null
+      )
     : null;
   const snapshot = {
     number: pull.number,
@@ -897,8 +914,10 @@ async function runReadyCommand(command, ctx, deps) {
   const eligibility = { ...(await import("./eligibility.mjs")), ...(ctx.eligibility ?? {}) };
   const common = await gitCommonDir(deps.exec ?? defaultExec);
   const home = common ? join(common, "..") : process.cwd();
-  const outDir = deps.outDir ?? join(home, "_artifacts", "omni-queue", "ready");
-  const holdsPath = ctx.flags.holds ? resolve(ctx.flags.holds) : join(outDir, "holds.txt");
+  // The central keeps the holds in the default directory of the lists, whatever --out says.
+  const readyDir = deps.readyDir ?? defaultReadyDir(home);
+  const outDir = deps.outDir ?? readyDir;
+  const holdsPath = ctx.flags.holds ? resolve(ctx.flags.holds) : join(readyDir, "holds.txt");
   const readyCtx = {
     ...ctx,
     eligibility,

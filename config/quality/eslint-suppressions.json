@@ -550,7 +550,7 @@
   },
   "open-sse/translator/request/claude-to-gemini.ts": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 3
+      "count": 2
     }
   },
   "open-sse/translator/request/openai-to-claude.ts": {
@@ -2118,11 +2118,6 @@
   "tests/unit/api/sync-models-readiness.test.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1
-    }
-  },
-  "tests/unit/api/v1/relay-completions-errors.test.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 3
     }
   },
   "tests/unit/api/webhooks/webhook-url-ssrf-guard.test.ts": {

@@ -124,6 +124,8 @@ type CallLogSummaryRow = {
   connection_id: string | null;
   duration: number | null;
   ttft_ms: number | null;
+  generation_ms: number | null;
+  max_output_gap_ms: number | null;
   tokens_in: number | null;
   tokens_out: number | null;
   tokens_cache_read: number | null;
@@ -184,11 +186,9 @@ function isCallLogIdCollision(error: unknown): boolean {
   return /UNIQUE constraint failed: call_logs\.id/i.test(msg);
 }
 
-// TTFT is only meaningful when measured and non-negative; normalize anything
-// else (undefined/NaN/negative) to the column's "not tracked" state.
-function toNullableTtftMs(value: unknown): number | null {
+function toNullableTimingMs(value: unknown): number | null {
   const n = Number(value);
-  return Number.isFinite(n) && n >= 0 ? Math.round(n) : null;
+  return value != null && Number.isFinite(n) && n >= 0 ? Math.round(n) : null;
 }
 
 async function resolveAccountName(connectionId: string | null | undefined) {
@@ -458,6 +458,8 @@ function mapSummaryRow(row: CallLogSummaryRow) {
     connectionId: row.connection_id,
     duration: toNumber(row.duration),
     ttft: row.ttft_ms != null ? toNumber(row.ttft_ms) : null,
+    generationMs: row.generation_ms ?? null,
+    maxOutputGapMs: row.max_output_gap_ms ?? null,
     tokens: {
       in: toNumber(row.tokens_in),
       out: toNumber(row.tokens_out),
@@ -743,11 +745,9 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
     account,
     connectionId,
     duration: entry.duration || 0,
-    // #13130: TTFT (ms to first forwarded stream chunk) when the streaming
-    // pipeline measured it; null for non-streaming rows. The dashboard TPS
-    // divides by duration - ttft so queueing/prefill wait does not drag the
-    // reported generation rate down.
-    ttftMs: toNullableTtftMs(entry.ttftMs ?? entry.ttft),
+    ttftMs: toNullableTimingMs(entry.ttftMs ?? entry.ttft),
+    generationMs: toNullableTimingMs(entry.generationMs),
+    maxOutputGapMs: toNullableTimingMs(entry.maxOutputGapMs),
     tokensIn: toNumber(getLoggedInputTokens(entry.tokens)),
     tokensOut: toNumber(getLoggedOutputTokens(entry.tokens)),
     tokensCacheRead: getPromptCacheReadTokensOrNull(entry.tokens),
@@ -836,6 +836,10 @@ async function buildCallLogRow(entry: any, metadataOnly = false): Promise<Prepar
   const insertParams = {
     ...logEntry,
     usageEvidence: metadataOnly ? null : usageEvidence.serializeUsageEvidence(entry.tokens),
+    contextTokenCounts:
+      !metadataOnly && isSuccess && entry.contextTokenCounts
+        ? JSON.stringify(entry.contextTokenCounts)
+        : null,
     errorSummary: toStoredErrorSummary(protectedError),
     detailState,
     detailPendingUntil,
@@ -876,7 +880,8 @@ function insertCallLogRow(prepared: PreparedCallLogRow): void {
     `
       INSERT INTO call_logs (
         id, timestamp, method, path, status, model, requested_model, provider,
-        account, connection_id, duration, ttft_ms, tokens_in, tokens_out,
+        account, connection_id, duration, ttft_ms, generation_ms, max_output_gap_ms,
+        tokens_in, tokens_out,
         tokens_cache_read, tokens_cache_creation, tokens_reasoning, tokens_compressed,
         tokens_cache_creation_5m, tokens_cache_creation_1h, cache_creation_tier_status,
         cache_write_cost_usd, cache_write_priced_tokens,
@@ -889,11 +894,12 @@ function insertCallLogRow(prepared: PreparedCallLogRow): void {
         has_request_body, has_response_body, has_pipeline_details, request_summary,
         correlation_id, model_pinned, session_tag, client_session_id, response_id, error_type,
         video_content_removed, has_content, usage_provenance, usage_evidence,
-        added_wait_ms, added_wait_cause, queue_wait_ms, buyer_cost_micro${resilienceCol}
+        added_wait_ms, added_wait_cause, queue_wait_ms, buyer_cost_micro, context_token_counts${resilienceCol}
       )
       VALUES (
         @id, @timestamp, @method, @path, @status, @model, @requestedModel, @provider,
-        @account, @connectionId, @duration, @ttftMs, @tokensIn, @tokensOut,
+        @account, @connectionId, @duration, @ttftMs, @generationMs, @maxOutputGapMs,
+        @tokensIn, @tokensOut,
         @tokensCacheRead, @tokensCacheCreation, @tokensReasoning, @tokensCompressed,
         @tokensCacheCreation5m, @tokensCacheCreation1h, @cacheCreationTierStatus,
         @cacheWriteCostUsd, @cacheWritePricedTokens,
@@ -906,7 +912,7 @@ function insertCallLogRow(prepared: PreparedCallLogRow): void {
         @hasRequestBody, @hasResponseBody, @hasPipelineDetails, @requestSummary,
         @correlationId, @modelPinned, @sessionTag, @clientSessionId, @responseId, @errorType,
         @videoContentRemoved, @hasContent, @usageProvenance, @usageEvidence,
-        @addedWaitMs, @addedWaitCause, @queueWaitMs, @buyerCostMicro${resilienceParam}
+        @addedWaitMs, @addedWaitCause, @queueWaitMs, @buyerCostMicro, @contextTokenCounts${resilienceParam}
       )
     `
   );

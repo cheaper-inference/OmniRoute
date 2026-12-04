@@ -29,6 +29,7 @@ import {
   sanitizeTitle,
   stateFilePath,
   validateState,
+  workflowRunIdOfJobUrl,
 } from "../../../scripts/merge-queue/contracts.mjs";
 import { authEnv, createGit, GitError } from "../../../scripts/merge-queue/gitexec.mjs";
 import { loadConfig } from "../../../scripts/merge-queue/config.mjs";
@@ -250,11 +251,13 @@ test("protected-surface globs match the derived-refresh autoland guards", () => 
     "scripts/release/derived-refresh-autoland.mjs",
     "config/quality/derived-paths/new-family.json",
     "scripts/check/check-pr-derived-paths.mjs",
+    "scripts/docs/freeTierProviderTable.mjs",
   ]) {
     assert.equal(isProtectedPath(path, protectedPaths), true, path);
   }
   for (const path of [
     "scripts/release/nested/derived-refresh-x.mjs",
+    "scripts/docs/freeTierProviderTableOther.mjs",
     "config/quality/quality-baseline.json",
   ]) {
     assert.equal(isProtectedPath(path, protectedPaths), false, path);
@@ -402,4 +405,27 @@ test("validateState accepts legacy pauses and validates automatic probes and the
   }
   state.paused = { ...state.paused, reason: "manual", auto };
   assert.ok(validateState(state).includes("paused.auto"), "a manual pause must stay manual");
+});
+
+test("workflowRunIdOfJobUrl reads the run id of a job's html_url, and nothing else", () => {
+  const repo = "https://github.com/cheaper-inference/OmniRoute";
+  assert.equal(
+    workflowRunIdOfJobUrl(`${repo}/actions/runs/46926653953/job/143648698430`),
+    46926653953
+  );
+  // A check run created through the Checks API, the run page itself, a foreign shape: none.
+  for (const url of [
+    `${repo}/runs/143648698430`,
+    `${repo}/actions/runs/46926653953`,
+    `${repo}/actions/runs/46926653953/job/`,
+    `${repo}/actions/runs/0x1/job/2`,
+    `${repo}/actions/runs/99999999999999999999/job/2`,
+    "not a url",
+    "",
+    null,
+    undefined,
+    42,
+  ]) {
+    assert.equal(workflowRunIdOfJobUrl(url), null, String(url));
+  }
 });

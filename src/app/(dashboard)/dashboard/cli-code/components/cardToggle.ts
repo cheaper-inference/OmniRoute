@@ -26,4 +26,4 @@ export function cardToggleProps(expanded: boolean, onToggle?: () => void) {
 
 /** Focus ring for the header row (the kit ring colour on a rounded row). */
 export const CARD_TOGGLE_CLASS =
-  "rounded-control outline-none focus-visible:ring-2 focus-visible:ring-primary/60";
+  "rounded-control outline-none focus-visible:ring-2 focus-visible:ring-focus";
