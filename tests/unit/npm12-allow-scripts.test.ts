@@ -15,17 +15,31 @@ test("npm 12 allowScripts entries are name-only, never version pins", () => {
   assert.deepEqual(pinned, [], `pinned allowScripts keys must be name-only: ${pinned.join(", ")}`);
 });
 
-test("npm 12 allowScripts covers native dependencies by name and denies onnxruntime-node", () => {
-  const allow = pkg.allowScripts ?? {};
-  for (const name of [
-    "better-sqlite3",
-    "bun",
-    "opencode-ai",
-    "@playwright/browser-chromium",
-    "@huggingface/transformers",
-    "sharp",
-  ]) {
-    assert.equal(allow[name], true, `${name} must be explicitly allowed by name`);
-  }
-  assert.equal(allow["onnxruntime-node"], false, "onnxruntime-node must be explicitly denied");
+test("npm 12 compatibility allows only root dependency names with reviewed profiles", () => {
+  const policy = JSON.parse(
+    fs.readFileSync(path.join(root, "config/quality/npm-install-scripts.json"), "utf8")
+  );
+  const rootEntries = policy.lockfiles["package-lock.json"] as {
+    name: string;
+    path: string;
+    decision: string;
+  }[];
+  const expected = Object.fromEntries(
+    rootEntries
+      .filter((entry) => entry.path)
+      .map((entry) => [entry.name, entry.decision === "allow"])
+  );
+  assert.deepEqual(pkg.allowScripts, expected);
+  assert.equal(pkg.allowScripts?.["onnxruntime-node"], false);
+  assert.deepEqual(
+    Object.keys(expected)
+      .filter((name) => expected[name])
+      .sort(),
+    ["bun", "keytar", "opencode-ai"]
+  );
+});
+
+test("the repository npm project defaults to lifecycle scripts blocked", () => {
+  const config = fs.readFileSync(path.join(root, ".npmrc"), "utf8");
+  assert.match(config, /^ignore-scripts=true$/m);
 });

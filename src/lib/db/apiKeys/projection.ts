@@ -1,3 +1,4 @@
+import type { CompressionEngineId } from "@omniroute/open-sse/services/compression/types.ts";
 import {
   parseApiKeyCodexServiceMode,
   type ApiKeyCodexServiceMode,
@@ -6,6 +7,7 @@ import {
 import { setNoLog } from "../../compliance/noLog";
 import { rowToCamel } from "../caseMapping";
 import { parseApiKeyUsageLimitFields } from "../apiKeyUsageLimitFields";
+import { parseCompressionEngines } from "./compressionEngines";
 import type { ModelAccessMode } from "./modelAccessMode";
 import {
   parseAccessSchedule,
@@ -66,6 +68,7 @@ interface ApiKeyView extends Record<string, unknown> {
   fiveHourUsageLimitUsd?: number | null;
   chaosModeEnabled?: boolean;
   compressionEnabled: boolean;
+  compressionEngines: CompressionEngineId[] | null;
   allowAutoCombos: boolean;
   allowCcDiscoveryAliases: boolean;
   catalogScope: "all" | "combos" | "models";
@@ -104,6 +107,7 @@ export function projectApiKey(row: Record<string, unknown>): ApiKeyView {
   camelRow.allowUsageCommand = parseAllowUsageCommand(camelRow.allowUsageCommand);
   camelRow.chaosModeEnabled = parseChaosModeEnabled(camelRow.chaosModeEnabled);
   camelRow.compressionEnabled = parseCompressionEnabled(camelRow.compressionEnabled);
+  camelRow.compressionEngines = parseCompressionEngines(camelRow.compressionEngines);
   camelRow.allowAutoCombos = parseAllowAutoCombos(camelRow.allowAutoCombos);
   camelRow.allowCcDiscoveryAliases = parseAllowCcDiscoveryAliases(camelRow.allowCcDiscoveryAliases);
   camelRow.catalogScope = parseCatalogScope(camelRow.catalogScope);

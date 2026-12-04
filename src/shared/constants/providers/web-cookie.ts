@@ -105,8 +105,11 @@ export const WEB_COOKIE_PROVIDERS = {
     color: "#0866FF",
     textIcon: "MS",
     website: "https://www.meta.ai",
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
     hasFree: true,
-    freeNote: "Free with login — Meta AI platform with Llama models.",
+    freeNote:
+      "Meta AI uses Muse Spark. A signed-in web session is required. Usage limits are unpublished.",
     authHint:
       "Paste your ecto_1_sess cookie AND the ecto1:... WS auth token from meta.ai. " +
       "Capture the ecto1: token in DevTools → Network → WS → the clippy request's Authorization query param. " +
@@ -182,6 +185,8 @@ export const WEB_COOKIE_PROVIDERS = {
     color: "#7C3AED",
     textIcon: "T3",
     website: "https://t3.chat",
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
     hasFree: true,
     freeNote: "Free tier gives limited model access. Pro ($8/month) unlocks 50+ models.",
     authHint:
