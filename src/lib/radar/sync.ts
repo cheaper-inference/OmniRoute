@@ -147,7 +147,10 @@ async function observeRadarStarGate(fetchImpl: typeof fetch) {
   const gate = await fetchRadarStarGateFromHealth({ fetchImpl });
   if (gate !== undefined) {
     const { setRadarStarGateFromHealth } = await import("@/lib/db/radar");
-    setRadarStarGateFromHealth(gate);
+    // Without strictNullChecks, z.infer marks nullable fields as optional.
+    setRadarStarGateFromHealth(
+      gate && { mode: gate.mode, enforceAfter: gate.enforceAfter ?? null }
+    );
   }
 }
 

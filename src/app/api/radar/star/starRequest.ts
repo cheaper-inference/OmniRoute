@@ -17,10 +17,8 @@ export function starJson(body: object, status = 200) {
 type StarErrorCode = "star_not_configured" | "star_login_required";
 
 export function starError(status: number, message: string, code?: StarErrorCode) {
-  const body = buildErrorBody(status, message);
   // Only the locally defined Radar API codes can replace the default code.
-  if (code) body.error.code = code;
-  return starJson(body, status);
+  return starJson(buildErrorBody(status, message, undefined, code ? { code } : undefined), status);
 }
 
 export async function handleStarRequest(request: Request, action: () => Promise<Response>) {
