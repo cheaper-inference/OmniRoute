@@ -133,11 +133,12 @@ When the flag and opt-in are on, server-side sync downloads the published Radar 
 over HTTPS. The catalog request uses `x-omniroute-radar-schema: 2`. Self-hosters can
 publish a separately signed v1 artifact for clients that omit the schema header.
 
-Sync sends an ordinary GET request. The HTTPS service sees the source IP. OmniRoute
-sends no authorization credential, account identifier, prompts, responses,
-conversations, provider credentials, model traffic, uptime, latency, or local
-provider configuration. The client verifies each response before caching its
-payload. See [Security model](#security-model).
+The HTTPS service sees the source IP. OmniRoute sends your GitHub token to Radar when it verifies
+your star. Each protected sync sends a signed Radar pass containing your GitHub user ID and username.
+The GitHub sign-in requests no permissions, and Radar does not store the token or pass on its
+servers. OmniRoute never sends prompts, responses, conversations, provider credentials, model
+traffic, uptime, latency, or local provider configuration to Radar. The client verifies each response
+before caching its payload. See [Security model](#security-model).
 
 The scheduler checks the catalog, legacy offers, and Intel about once a day. For these
 feeds, a matching version can renew `fetchedAt` without replacing the cached payload.
@@ -149,10 +150,10 @@ Turning sync off clears the signed feed caches and preserves local model overrid
 ## Access and safety rules shown before opt-in
 
 The inactive dashboard renders `RadarAccessExplainer` before the opt-in button.
-The catalog, referrals, promotions, and Intel are free to every installation when
-published. Promotions with an end date expire at the time carried in the feed. The explainer identifies
-the signed downloads, ordinary HTTPS connection metadata, and local data that
-OmniRoute keeps private.
+A GitHub star unlocks the signed live catalog, promotions, offers and Intel. The release catalog and
+the referral feed remain available without a pass. Offers expire on the date carried in the feed.
+The explainer describes the signed downloads, the information Radar receives to verify access, and
+the local data OmniRoute keeps private.
 
 ---
 
@@ -283,29 +284,17 @@ following the same non-destructive pattern as every other sync failure
 
 ## Tiers: `community` and `live`
 
-The feed schema carries a `tier: "community" | "live"` field, decided **server-side**
-by the feed service based on the request (presence and validity of the supporter key)
-— the client never decides its own tier.
-
-- **`community`** — the free catalog delayed by roughly 30 days behind the freshest
-  data. This is what an unauthenticated or invalid-key request receives.
-- **`live`** — the freshest catalog, served to requests carrying a valid supporter
-  key.
-
-**An invalid or expired supporter key degrades to `community` — it is never an
-error.** The sync path only distinguishes signature/schema/version failures (all
-recoverable, all non-fatal to the cached state) from a successful `{ status:
-"updated", version, tier }`. There is no tier-specific error path a client needs to
-handle.
+The cutoff is {date}, 30 days after the OmniRoute release that introduces the unlock screen. Starting
+on that date, `/v1/catalog/latest`, `/v1/promotions/latest`, `/v1/offers/latest` and `/v1/intel/latest`
+require a valid Radar pass, as do `/feeds/catalog.json`, `/feeds/promotions.json`, `/feeds/offers.json`
+and `/feeds/intel.json`. Requests without a valid pass receive HTTP 401. The catalog shipped with
+the release, the public provider summary and the published counting method remain available.
+`/v1/referrals/latest` and `/feeds/referrals.json` remain open.
 
 ### The served tier comes from a response header, not the signed body
 
-The signed feed **body**'s `tier` field is always `"live"` — the feed service ships
-**two signed artifacts per version**: live includes current campaigns and community
-omits them. Each artifact is signed over its own exact bytes. The body still does not
-serve as the entitlement decision; the tier actually selected for a request is carried
-in the **`x-omniroute-feed-tier` response header**, decided server-side from the request's
-`Authorization` key.
+Radar checks the pass in the `Authorization` header before serving a protected feed. Unlocking access
+does not change the feed bytes or the signature.
 
 `syncRadar()` (`src/lib/radar/sync.ts::parseServedTierHeader()`) is the single place
 that resolves the tier a client should trust:
@@ -530,6 +519,10 @@ no gates. The sum accepts daily, monthly, and one-time token amounts. Daily amou
 states can qualify. The recurring figure, `rowSum`, and `socialGatedTokens` are calculated
 from the free-tier catalog.
 
+Offers use their own signed artifact, `GET /v1/offers/latest`, and a separate cache.
+`syncRadarOffers()` downloads the feed when the feature flag is enabled and the operator has opted
+in. After the cutoff, the feed also requires a valid Radar pass.
+
 ---
 
 ## Radar Intel, supporter badge, and CLI
@@ -540,9 +533,9 @@ catalog age/count deltas derived from signed catalog snapshots. The methodology 
 rating 1000 and K=32. An empty ranking is valid when no comparison has been confirmed; the client
 never synthesizes one.
 
-`syncRadarIntel()` downloads the public feed after opt-in and verifies the exact
-response bytes with Ed25519 before schema validation. A newer version replaces
-the local snapshot, and an equal version updates only its fetch time. An upstream
+`syncRadarIntel()` downloads the feed after opt-in and verifies the exact response bytes with Ed25519
+before schema validation. After the cutoff, the feed also requires a valid Radar pass. A newer
+version replaces the local snapshot, and an equal version updates only its fetch time. An upstream
 `404` returns `{ status: "unpublished" }` and clears the Intel cache. Other HTTP errors
 preserve the cache. The main Radar page shows the Intel link when local status
 reports an available cache. Opening `/dashboard/radar/intel` directly shows the
@@ -598,16 +591,15 @@ no longer reads it — see [Accessor](#accessor) below.
 
 ### Sync
 
-`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) is the ONLY module that
-touches the network for referrals, mirroring `syncRadar()`'s contract exactly: flag off
-→ `disabled`; opt-in false → `opt_out`; downloads `${RADAR_FEED_URL}/v1/referrals/latest`
-(same `RADAR_FEED_URL`/`RADAR_FEED_PUBKEY` fork overrides as the catalog), verifies the
-Ed25519 signature over the exact response bytes (`verifyFeedBytes`), validates against
-`RadarReferralsFeedSchema`, and caches into the `radar_referrals_cache` table
-(migration `142_radar_referrals_cache.sql`) — a table entirely separate from the
-catalog's `radar_feed_cache`. A 10 MB response cap and a `generatedAt` floor reject an
-incoming feed older than the cached one, guarding against replay of an older signed
-artifact. An equal timestamp is accepted: the server intentionally gives the community
+`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) handles network requests for referrals. It
+returns `disabled` when the flag is off and `opt_out` when sync is off. It downloads
+`${RADAR_FEED_URL}/v1/referrals/latest` using the same `RADAR_FEED_URL` and `RADAR_FEED_PUBKEY` fork
+overrides as the catalog. The referrals feed remains open without a Radar pass. The client verifies
+the Ed25519 signature over the exact response bytes (`verifyFeedBytes`), validates the feed against
+`RadarReferralsFeedSchema`, and caches it in the `radar_referrals_cache` table (migration
+`142_radar_referrals_cache.sql`), separate from `radar_feed_cache`. A 10 MB response cap and a
+`generatedAt` floor reject an incoming feed older than the cached one, guarding against replay of an
+older signed artifact. An equal timestamp is accepted: the server intentionally gives the community
 and live referral variants the same deterministic `generatedAt`, so the signed payload
 and served tier can change without the underlying link set changing. Never throws — always returns a status object; errors never carry a stack trace
 in `reason`.

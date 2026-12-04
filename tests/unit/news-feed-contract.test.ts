@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const root = new URL("../../", import.meta.url);
+const RADAR_UNLOCK_TITLE = "Unlock the live catalog with a GitHub star";
+const RADAR_UNLOCK_MESSAGE =
+  "Radar keeps the free-tier catalog current between releases. The live Radar catalog and the offers club are free. We ask one thing in return: a star on GitHub. Sync is opt-in. GitHub sign-in requests no permissions. Radar never receives your prompts, model traffic, provider settings or usage telemetry.";
 
 test("news.json ships Radar inactive in the localized v2 feed without commercial details", async () => {
   const source = await readFile(new URL("news.json", root), "utf8");
@@ -18,7 +21,7 @@ test("news.json ships Radar inactive in the localized v2 feed without commercial
   assert.doesNotMatch(source, /R\$|US\$|coupon|cupom|discount|desconto/i);
 });
 
-test("news.json ships the free-Radar item active, linking the Radar home", async () => {
+test("news.json ships the active Radar unlock announcement linking the Radar home", async () => {
   const source = await readFile(new URL("news.json", root), "utf8");
   const payload = JSON.parse(source);
   const item = payload.items.find((entry: { id?: string }) => entry.id === "radar-free-2026-11");
@@ -27,13 +30,10 @@ test("news.json ships the free-Radar item active, linking the Radar home", async
   assert.equal(item.active, true);
   assert.equal(item.icon, "radar");
   assert.equal(item.link, "https://radar.omniroute.online/");
-  assert.ok(item.text["pt-BR"], "the item ships a pt-BR copy");
-
-  const en = item.text.en;
-  assert.match(en.message, /free/i);
-  assert.match(en.message, /opt-in/i);
-  assert.match(en.message, /GET-only/i);
-  assert.match(en.message, /no telemetry/i);
+  for (const locale of ["en", "pt-BR"]) {
+    assert.equal(item.text[locale]?.title, RADAR_UNLOCK_TITLE, `${locale} title`);
+    assert.equal(item.text[locale]?.message, RADAR_UNLOCK_MESSAGE, `${locale} message`);
+  }
   // The feed is read from `main` by every client since 3.8.50: the copy must hold for versions
   // that do not have the in-app switch.
   assert.doesNotMatch(JSON.stringify(item.text), /one click|Free Tiers page|turn it on from/i);
@@ -43,15 +43,15 @@ test("news.json ships the free-Radar item active, linking the Radar home", async
   assert.doesNotMatch(copy, /\d/);
   assert.doesNotMatch(copy, /R\$|US\$|coupon|cupom|discount|desconto|10[.,]1/i);
 
-  // No third-party name: every capitalized word that does not open a sentence is our own.
-  const ownNames = new Set(["OmniRoute", "Radar", "GET"]);
+  // The approved named references are OmniRoute, Radar, and GitHub.
+  const allowedNames = new Set(["OmniRoute", "Radar", "GitHub"]);
   for (const locale of Object.values(item.text) as Array<Record<string, string>>) {
     for (const field of Object.values(locale)) {
       for (const sentence of field.split(/[.!?]\s+/)) {
         const words = sentence.match(/[\p{L}]+/gu) ?? [];
         for (const word of words.slice(1)) {
           if (/^\p{Lu}/u.test(word)) {
-            assert.ok(ownNames.has(word), `unexpected proper noun "${word}" in "${field}"`);
+            assert.ok(allowedNames.has(word), `unexpected proper noun "${word}" in "${field}"`);
           }
         }
       }
@@ -73,7 +73,7 @@ test("the generic banner is ID-dismissable and independent from the Radar featur
   assert.doesNotMatch(source, /method:\s*["']POST["']/);
 });
 
-test("public/announcements/v3.json mirrors the v2 ids and activation state, free Radar item active", async () => {
+test("public/announcements/v3.json mirrors the v2 ids, activation state, and Radar unlock copy", async () => {
   const releaseNotes = await import("../../src/shared/utils/releaseNotes.ts");
   const v2 = JSON.parse(await readFile(new URL("news.json", root), "utf8"));
   const source = await readFile(new URL("public/announcements/v3.json", root), "utf8");
@@ -88,10 +88,10 @@ test("public/announcements/v3.json mirrors the v2 ids and activation state, free
     assert.equal(item.severity, "info");
     assert.equal(item.expiresAt, undefined);
   }
-  assert.equal(
-    v3.items.find((item: { id: string }) => item.id === "radar-free-2026-11")?.active,
-    true
-  );
+  const isRadarUnlock = (item: { id: string }) => item.id === "radar-free-2026-11";
+  const radarUnlock = v3.items.find(isRadarUnlock);
+  assert.equal(radarUnlock?.active, true);
+  assert.deepEqual(radarUnlock.text, v2.items.find(isRadarUnlock)?.text);
   assert.equal(
     v3.items.find((item: { id: string }) => item.id === "radar-launch-2026-08")?.active,
     false
