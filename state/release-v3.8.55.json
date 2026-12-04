@@ -3,63 +3,41 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b220",
+    "batchId": "b221",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b220-b645443c85c0",
-    "candidateSha": "b645443c85c07f968fabaee8b020a11d11dfef57",
-    "baseSha": "91822567e3d4ac990d9fe926d2ac405c6b378b1a",
-    "treeSha": "dbc2f7264bfd6ea9ef00e94532a3cc7f55e75463",
+    "candidateRef": "omni-queue/release-v3.8.55/b221-1ed988198aaf",
+    "candidateSha": "1ed988198aafd939fd3e3123b2c66766e463f9b3",
+    "baseSha": "b645443c85c07f968fabaee8b020a11d11dfef57",
+    "treeSha": "1d27d1d31b734eeed6d288ee252072d8e74304e1",
     "prs": [
       {
-        "n": 20159,
-        "head": "ee2db66726e67ee349f1c0dda5aa90088a434d41",
-        "title": "fix(sse): pin new sessions to the account the strategy picks",
-        "author": "kambleakash0",
-        "labeledAt": "2026-12-04T12:45:29Z"
+        "n": 22075,
+        "head": "ee595e2688a95c829d53082bac7d344b2316532e",
+        "title": "feat(dashboard): unlock live Radar data with a GitHub star (K-O4)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-04T13:07:43Z"
       },
       {
-        "n": 22081,
-        "head": "b6c2dd4ca1fc9e846d9a44877ec74d4793a5b221",
-        "title": "fix(readme): grow the free-tier budget card with the pool grid",
+        "n": 22077,
+        "head": "07144d1d98500a4c627f086965e3e89b54180477",
+        "title": "fix(sse): re-check stale free rows of providers that stay listed (plan 05 W05b)",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-04T12:45:32Z"
-      },
-      {
-        "n": 21981,
-        "head": "2e996850688965245d9f87944db0637f627318ca",
-        "title": "fix(sse): retire dead free rows from providers that stay listed (plan 05 W05)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-04T12:45:36Z"
-      },
-      {
-        "n": 22037,
-        "head": "7e1c0a2bef51cd2f6c25b96ee15bfd3329bf100a",
-        "title": "feat(cli): unlock live Radar data with omniroute radar star (K-O5)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-04T12:45:40Z"
-      },
-      {
-        "n": 22084,
-        "head": "6b894a5583f30d6e76113ccc237a75e5ee905622",
-        "title": "fix(ci): judge the protected surface of the ready list on the landing diff",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-04T12:50:41Z"
-      },
-      {
-        "n": 22085,
-        "head": "9a5e3170b582bd0dca5c09aeb82676f0b171a41b",
-        "title": "chore(ci): start an idle queue after 3 minutes instead of 10",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-04T12:50:52Z"
+        "labeledAt": "2026-12-04T13:16:47Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-04T12:58:45.128Z",
+    "stage": "testing",
+    "startedAt": "2026-12-04T13:21:16.843Z",
     "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "b645443c85c07f968fabaee8b020a11d11dfef57",
+      "ref": "omni-queue/release-v3.8.55/b220-b645443c85c0",
+      "status": "green",
+      "startedAt": "2026-12-04T12:58:45.128Z",
+      "signatures": []
+    },
     {
       "baseSha": "91822567e3d4ac990d9fe926d2ac405c6b378b1a",
       "ref": "omni-queue/release-v3.8.55/b219-91822567e3d4",
@@ -122,13 +100,6 @@
       "status": "green",
       "startedAt": "2026-12-03T13:51:38.347Z",
       "signatures": []
-    },
-    {
-      "baseSha": "3d5b887d270817eb8c7dc2ee95016cc99039a53a",
-      "ref": "omni-queue/release-v3.8.55/b210-3d5b887d2708",
-      "status": "green",
-      "startedAt": "2026-12-03T13:51:31.915Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -153,46 +124,15 @@
     }
   },
   "counters": {
-    "batchSeq": 220,
-    "ciRuns": 227,
-    "landedPrs": 383,
-    "landedBatches": 134,
+    "batchSeq": 221,
+    "ciRuns": 228,
+    "landedPrs": 389,
+    "landedBatches": 135,
     "redBatches": 45,
     "bisections": 14,
     "culprits": 10
   },
   "history": [
-    {
-      "at": "2026-12-02T13:31:27.516Z",
-      "type": "checks-green",
-      "batchId": "b170",
-      "prs": [
-        21825
-      ],
-      "sha": "f89a025ffb0b1713b3120412e12829fcadd38dfc",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46892331388"
-    },
-    {
-      "at": "2026-12-02T13:31:42.850Z",
-      "type": "land-blessed",
-      "batchId": "b170",
-      "prs": [
-        21825
-      ],
-      "sha": "f89a025ffb0b1713b3120412e12829fcadd38dfc",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46892331388"
-    },
-    {
-      "at": "2026-12-02T13:31:46.773Z",
-      "type": "landed",
-      "batchId": "b170",
-      "prs": [
-        21825
-      ],
-      "sha": "f89a025ffb0b1713b3120412e12829fcadd38dfc",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46892331388"
-    },
     {
       "at": "2026-12-02T13:32:04.665Z",
       "type": "batch-started",
@@ -3337,12 +3277,57 @@
       ],
       "sha": "b645443c85c07f968fabaee8b020a11d11dfef57",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47342649313"
+    },
+    {
+      "at": "2026-12-04T13:20:29.392Z",
+      "type": "land-blessed",
+      "batchId": "b220",
+      "prs": [
+        20159,
+        22081,
+        21981,
+        22037,
+        22084,
+        22085
+      ],
+      "sha": "b645443c85c07f968fabaee8b020a11d11dfef57",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47342649313"
+    },
+    {
+      "at": "2026-12-04T13:20:32.893Z",
+      "type": "landed",
+      "batchId": "b220",
+      "prs": [
+        20159,
+        22081,
+        21981,
+        22037,
+        22084,
+        22085
+      ],
+      "sha": "b645443c85c07f968fabaee8b020a11d11dfef57",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47342649313"
+    },
+    {
+      "at": "2026-12-04T13:21:20.290Z",
+      "type": "batch-started",
+      "batchId": "b221",
+      "prs": [
+        22075,
+        22077
+      ],
+      "sha": "1ed988198aafd939fd3e3123b2c66766e463f9b3",
+      "detail": "2 PR(s) on b645443c85c0; window 9",
+      "labeledAt": {
+        "22075": "2026-12-04T13:07:43Z",
+        "22077": "2026-12-04T13:16:47Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47342649313"
     }
   ],
-  "updatedAt": "2026-12-04T13:20:25.708Z",
-  "batchWindow": 9,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-04T13:20:25.708Z"
-  }
+  "updatedAt": "2026-12-04T13:21:22.305Z",
+  "batchWindow": 9
 }
