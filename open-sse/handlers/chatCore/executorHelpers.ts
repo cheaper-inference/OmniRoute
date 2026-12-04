@@ -46,6 +46,7 @@ export function resolveAccountSemaphoreMaxConcurrency(
   rateLimitProtectionEnabled = true
 ): number | null {
   const rateLimitOverride = toFiniteNumberOrNull(credentials?.rateLimitMaxConcurrent);
+  if (toFiniteNumberOrNull(credentials?.maxConcurrent) === -1) return -1;
   if (rateLimitProtectionEnabled && rateLimitOverride !== null && rateLimitOverride > 0) {
     return rateLimitOverride;
   }
@@ -63,6 +64,19 @@ export function resolveTrackedAccountSemaphoreMaxConcurrency(
   return typeof fresh === "number" && Number.isInteger(fresh) && fresh > 0 && fresh <= 10_000
     ? Number.MAX_SAFE_INTEGER
     : hard;
+}
+
+/**
+ * Apply fresh-session tracking after the configured, adaptive or provider-default cap is
+ * resolved: a real cap always wins, and only an uncapped account falls back to tracking.
+ */
+export function resolveCappedTrackedAccountConcurrency(
+  cap: number | null | undefined,
+  credentials: Record<string, unknown> | null | undefined,
+  rateLimitProtectionEnabled = true
+): number | null {
+  if (typeof cap === "number" && cap > 0) return cap;
+  return resolveTrackedAccountSemaphoreMaxConcurrency(credentials, rateLimitProtectionEnabled);
 }
 
 /**

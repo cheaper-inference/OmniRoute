@@ -1,0 +1,1 @@
+- **feat(observability):** Per-API-key usage and cost metrics can be exported over OpenTelemetry or scraped from `/metrics`. (thanks @omar-nahhas)

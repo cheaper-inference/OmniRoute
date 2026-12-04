@@ -6,7 +6,13 @@ import type { HttpAttemptSelection } from "../../utils/providerHttpAttempts.ts";
  */
 
 import { isUnpricedMeteredCost, meteredBudgetCost } from "@/lib/usage/meteredBudgetPolicy";
-import { readCpaAuthIndex } from "../chatCore/failureUsage.ts";
+import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
+import { readCpaAuthIndex, toFailureUsageAggregate } from "./failureUsage.ts";
+import { recordNonStreamingKeyUsage } from "./nonStreamingUsageStats.ts";
+import {
+  emitFamilyFallbackFailureEvent,
+  resolveFamilyFallbackBillingModel,
+} from "./familyFallbackBilling.ts";
 
 import { createRoutingEvent, emitRoutingEvent } from "../../services/routing/index.ts";
 
@@ -33,6 +39,7 @@ import {
 
 import { maybeSyncClaudeExtraUsageState } from "../chatCore/telemetryHelpers.ts";
 import { recordFinalInputCalibration } from "./contextEstimation.ts";
+import { isEmptyUsage, isEstimatedUsage } from "../../utils/usageTracking.ts";
 
 export {
   shouldUseNativeCodexPassthrough,
@@ -47,11 +54,13 @@ import { HTTP_STATUS } from "../../config/constants.ts";
 import { buildMalformedResponseDiagnostic } from "../../utils/responseShapeDiagnostic.ts";
 
 import { lockModel } from "../../services/accountFallback.ts";
+import { getSourcedTokenLimit } from "../../services/contextManager.ts";
 
 import { buildPostCallGuardrailContext } from "../chatCore/postCallGuardrailContext.ts";
 import { buildNonStreamingResponseHeaders } from "../chatCore/nonStreamingResponseHeaders.ts";
 import { maybeWrapForcedNonStreamingResponsesJson } from "../chatCore/responsesJsonToSse.ts";
 import { runProviderExecutionPipeline } from "../chatCore/providerExecutionPipeline.ts";
+import { admitQuotaShareRotation } from "../chatCore/quotaSharePreHook.ts";
 import {
   createRequestFamilyFallback,
   modelAfterFamilyFallback,
@@ -74,6 +83,7 @@ import {
   toAntigravityDiagnosticPayload,
 } from "../../executors/antigravityUpstreamError.ts";
 import { routingFinishReason } from "../chatCore/routingFinishReason.ts";
+import { resolveSessionTurn } from "./agentContext.ts";
 import { hasTrustedEmptyTurn, inheritEmptyTurnPolicy } from "../../utils/emptyTurnPolicy.ts";
 import {
   getProviderCredentials,
@@ -208,7 +218,9 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     isResponsesEndpoint,
     preserveCacheControl,
     reasoningCacheScope,
+    antigravitySessionKey,
     requestToolIdentityMap,
+    retryAfterHeaderMaxMs,
     stream,
     toolNameMap,
     tokensCompressed,
@@ -256,9 +268,11 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       return runProviderExecutionPipeline({
         upstreamHttpRejection,
         getNextFamilyFallback: familyFallback.getNext,
+        getContextOverflowFallback: familyFallback.getForContextOverflow,
         policy,
         target: {
           provider,
+          retryAfterHeaderMaxMs,
           requestedModel: pipelineModel,
           sourceFormat,
           targetFormat,
@@ -279,6 +293,13 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
           getProviderCredentials,
           getProviderCredentialsWithQuotaPreflight,
           allowedConnections: deps.allowedConnections ?? null,
+          admitRotation: (nextConnectionId) =>
+            admitQuotaShareRotation({
+              apiKeyInfo,
+              connectionId: nextConnectionId,
+              provider,
+              model,
+            }),
         },
         wire: {
           body: translatedBody as Record<string, unknown>,
@@ -377,6 +398,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       targetFormat,
       clientResponseFormat,
       provider,
+      retryAfterHeaderMaxMs,
       model: effectiveModel,
       connectionId: String(getCurrentConnectionId() || connectionId || ""),
       getCurrentConnectionId: () => getCurrentConnectionId() || undefined,
@@ -409,7 +431,11 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
             message: errMessage,
             headers: errHeaders,
             upstreamErrorBody: errUpstreamBody,
-            retryAfterMs: err.retryAfterMs ?? null,
+            // B12: an internal wait that is null (header discarded under a ceiling) stays null.
+            retryAfterMs:
+              err.internalRetryAfterMs !== undefined
+                ? err.internalRetryAfterMs
+                : (err.retryAfterMs ?? null),
             targetModel: currentModel,
           })
         );
@@ -417,6 +443,10 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
 
       const captured = providerRequestCapture.latest?.() ?? null;
       finalBody = captured?.body ?? finalBody ?? translatedBody;
+      const billingModel = resolveFamilyFallbackBillingModel(
+        model,
+        modelAfterFamilyFallback(model, currentModel, effectiveModel, finalBody)
+      );
       if (captured) {
         reqLogger.logTargetRequest(captured.url, captured.headers, captured.body);
       }
@@ -442,14 +472,16 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         );
       }
       appendRequestLog({
-        model,
+        model: billingModel,
         provider,
         connectionId,
         status: `FAILED ${err.status}`,
       }).catch(() => {});
       persistAttemptLogs({
+        servedModel: billingModel,
         upstreamHttpSelection,
         status: err.status,
+        buyerCostMicro: legResult.buyerCostMicro,
         error: err.error || "Provider request failed",
         providerRequest: finalBody || translatedBody,
         providerResponse: persistedProviderErrorBody,
@@ -463,7 +495,63 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
           : buildErrorBody(err.status, err.error || "Provider request failed"),
         cacheSource: "upstream",
       });
-      persistFailureUsage(err.status, err.errorCode || `upstream_${err.status}`);
+      // The execution pipeline can return an HTTP error before the leg extracts usage.
+      const failureUsage = isRegisteredFeatureFlagEnabled(
+        "NONSTREAM_UPSTREAM_FAILURE_BILLED_USAGE_ENABLED"
+      )
+        ? (legResult.usage ?? extractUsageFromResponse(errUpstreamBody, provider))
+        : null;
+      persistFailureUsage(
+        err.status,
+        err.errorCode || `upstream_${err.status}`,
+        failureUsage ? toFailureUsageAggregate(failureUsage) : undefined,
+        billingModel
+      );
+      const billedUsage =
+        billingModel !== model && failureUsage ? normalizeUsage(failureUsage) : null;
+      const failureCost = billedUsage
+        ? await calculateCostDetailed(provider, billingModel, billedUsage, {
+            serviceTier: effectiveServiceTier,
+          })
+        : null;
+      if (billedUsage) {
+        recordNonStreamingKeyUsage(billedUsage, {
+          apiKeyInfo,
+          provider,
+          model: billingModel,
+          startTime,
+        });
+        const estimatedCost = failureCost?.costUsd ?? 0;
+        recordChatCallCost(
+          apiKeyInfo,
+          meteredBudgetCost(provider, estimatedCost),
+          buildCostCtx(provider, billingModel, billedUsage, effectiveServiceTier, traceId),
+          false,
+          isUnpricedMeteredCost(provider, failureCost)
+        );
+        void scheduleQuotaShareConsumption({
+          apiKeyId: apiKeyInfo?.id,
+          connectionId: getCurrentConnectionId(),
+          provider,
+          model: billingModel,
+          usage: billedUsage,
+          estimatedCost,
+          log,
+        });
+      }
+      emitFamilyFallbackFailureEvent(model, {
+        requestId: traceId || pendingRequestId || "unknown",
+        provider,
+        model: billingModel,
+        strategy: isCombo ? (comboStrategy ?? "combo") : "direct",
+        latencyMs: Date.now() - startTime,
+        inputTokens: billedUsage?.prompt_tokens,
+        outputTokens: billedUsage?.completion_tokens,
+        cost: failureCost?.costUsd,
+        status: err.status,
+        connectionId: getCurrentConnectionId(),
+        apiKeyId: apiKeyInfo?.id,
+      });
       trackPendingRequest(
         model,
         provider,
@@ -566,6 +654,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
             signatureNamespace: connectionId,
             copilotClient: copilotCompatibleReasoning,
             reasoningCacheScope,
+            antigravitySessionKey,
             onReasoningReplayHistory: (messages) => {
               reasoningReplayHistory = messages;
             },
@@ -594,6 +683,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
               targetFormat,
               clientResponseFormat,
               provider,
+              retryAfterHeaderMaxMs,
               model: effectiveModel,
               connectionId: String(getCurrentConnectionId() || connectionId || ""),
               getCurrentConnectionId: () => getCurrentConnectionId() || undefined,
@@ -625,6 +715,10 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
           provider,
           connectionId: pendingConnId,
           providerRequest: loopApply.loop.finalProviderRequest || finalBody || translatedBody,
+          servedModel: resolveFamilyFallbackBillingModel(
+            model,
+            modelAfterFamilyFallback(model, currentModel, effectiveModel, finalBody)
+          ),
           persistFailureUsage,
           persistAttemptLogs,
           trackPendingRequest,
@@ -698,16 +792,29 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       looksLikeSSE ? { _streamed: true, _format: "sse-json", summary: responseBody } : responseBody
     );
     effectiveServiceTier = resolveReportedServiceTier(responseBody) ?? effectiveServiceTier;
-    if (onRequestSuccess) {
+    const accountRefusedReplyAsFailure = isRegisteredFeatureFlagEnabled(
+      "NONSTREAM_REFUSED_REPLY_FAILURE_ACCOUNTING_ENABLED"
+    );
+    if (!accountRefusedReplyAsFailure && onRequestSuccess) {
       await runWithCodexResponseFence(providerResponse, () => onRequestSuccess(), true);
     }
     const successConnectionId = getCurrentConnectionId();
-    await maybeSyncClaudeExtraUsageState({
+    const responseModel = modelAfterFamilyFallback(model, currentModel, effectiveModel, finalBody);
+    const billingModel = resolveFamilyFallbackBillingModel(model, responseModel);
+    const extraUsageSync = maybeSyncClaudeExtraUsageState({
       provider,
       connectionId: successConnectionId,
       providerSpecificData: credentials?.providerSpecificData,
       log,
     });
+    if (
+      provider === "claude" &&
+      isRegisteredFeatureFlagEnabled("CLAUDE_NONSTREAM_EXTRA_USAGE_BACKGROUND_SYNC_ENABLED")
+    ) {
+      void extraUsageSync;
+    } else {
+      await extraUsageSync;
+    }
     // Bill the provider leg's own usage: it was extracted from the body BEFORE
     // translateNonStreamingClientResponse mutated it (applyClientUsageBuffer adds
     // the #8331 client context buffer and can replace usage with an estimate).
@@ -716,7 +823,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     // cost/credit fields. After a server-owned tool loop the initial leg's value is
     // stale, so only the loop's cumulative usage or a re-extraction applies there.
     const legBillingUsage = toolLoopRan ? null : okLeg.billingUsage;
-    const usage =
+    let usage =
       toolLoopUsage ?? legBillingUsage ?? extractUsageFromResponse(responseBody, provider);
     recordFinalInputCalibration(
       body,
@@ -742,8 +849,14 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
           typeof (usage as Record<string, unknown>).prompt_tokens === "number"
             ? ((usage as Record<string, unknown>).prompt_tokens as number)
             : 0;
-        if (promptTokens > 0) incrementTokenUsage(model, promptTokens);
+        if (promptTokens > 0) incrementTokenUsage(billingModel, promptTokens);
       }
+    }
+    // A 2xx with no usable usage gets an estimate on the client body
+    // (applyClientUsageBuffer). Bill and log that same estimate, as the stream path does,
+    // so usage_history, per-key limits and the call log agree with what the client saw.
+    if (isEmptyUsage(usage) && isEstimatedUsage(translatedResponse?.usage)) {
+      usage = translatedResponse.usage;
     }
     recordContextEditingTelemetryHook({
       contextEditingEnabled,
@@ -752,45 +865,37 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       skillRequestId,
       log,
     });
-    appendRequestLog({
-      model,
-      provider,
-      connectionId: successConnectionId,
-      tokens: usage,
-      status: "200 OK",
-    }).catch(() => {});
-    recordNonStreamingUsageStats(usage, {
-      traceEnabled,
-      provider,
-      connectionId: successConnectionId,
-      model,
-      startTime,
-      apiKeyInfo,
-      effectiveServiceTier,
-      isCombo,
-      comboStrategy,
-      endpoint: endpointPath,
-      cpaAuthIndex: readCpaAuthIndex(providerResponse),
-      agentContext,
-    });
-
-    // #12150 P1b surface 3 (fix round 1): a video-bridge-observed request's
-    // request- AND response-derived text both carry the full transcript (the
-    // flattened description on the request side, the model's own reply on
-    // the response side) — neither may populate durable Memory. See
-    // runMemoryExtractionGate for the shared gate + extraction wiring, unit
-    // tested directly in tests/unit/video-bridge-memory-suppression.test.ts.
-    runMemoryExtractionGate({
-      memoryOwnerId,
-      memorySettings,
-      videoBridgeObserved,
-      piiTokensMinted,
-      pipelineSessionId,
-      requestBody: body as Record<string, unknown>,
-      responseBody: memoryExtractionResponse as Record<string, unknown> | null,
-      extractFacts,
-      log,
-    });
+    const recordSuccessUsage = () => {
+      appendRequestLog({
+        model: billingModel,
+        provider,
+        connectionId: successConnectionId,
+        tokens: usage,
+        status: "200 OK",
+      }).catch(() => {});
+      recordNonStreamingUsageStats(usage, {
+        traceEnabled,
+        provider,
+        connectionId: successConnectionId,
+        model: billingModel,
+        startTime,
+        apiKeyInfo,
+        effectiveServiceTier,
+        isCombo,
+        comboStrategy,
+        endpoint: endpointPath,
+        cpaAuthIndex: readCpaAuthIndex(providerResponse),
+        agentContext,
+        sessionTurn: resolveSessionTurn({
+          clientRawRequest,
+          body,
+          responses: [okLeg.response],
+          agentContext,
+          apiKeyInfo,
+        }),
+      });
+    };
+    if (!accountRefusedReplyAsFailure) recordSuccessUsage();
 
     const customSkillExecutionEnabled =
       Boolean(memoryOwnerId) && memorySettings?.skillsEnabled === true;
@@ -840,21 +945,36 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         : null;
     const costUsage = normalizeUsage(responseUsage);
     const costResult = costUsage
-      ? await calculateCostDetailed(provider, model, costUsage, {
+      ? await calculateCostDetailed(provider, billingModel, costUsage, {
           serviceTier: effectiveServiceTier,
         })
       : null;
     const estimatedCost = costResult?.costUsd ?? 0;
     // A metered model with no price must not pass the dollar budget as $0.
     const unpricedBudgetCost = isUnpricedMeteredCost(provider, costResult);
-    const chatCostCtx = buildCostCtx(provider, model, usage, effectiveServiceTier, traceId);
+    const chatCostCtx = buildCostCtx(provider, billingModel, usage, effectiveServiceTier, traceId);
+    const recordRefusedReplyUsage = (status: number, errorCode: string) => {
+      persistFailureUsage(status, errorCode, toFailureUsageAggregate(usage), billingModel);
+      recordNonStreamingKeyUsage(usage, { apiKeyInfo, provider, model: billingModel, startTime });
+    };
+    const quotaShareConsumption = {
+      apiKeyId: apiKeyInfo?.id,
+      connectionId: credentials?.connectionId,
+      provider,
+      model: billingModel,
+      usage,
+      estimatedCost,
+      log,
+    };
 
     if (postCallGuardrails.blocked) {
       const guardrailMessage = postCallGuardrails.message || "Response blocked by guardrail";
       persistAttemptLogs({
+        servedModel: billingModel,
         upstreamHttpSelection,
         status: HTTP_STATUS.BAD_REQUEST,
         tokens: usage,
+        buyerCostMicro: okLeg.buyerCostMicro,
         responseBody,
         providerRequest: finalBody || translatedBody,
         providerResponse: looksLikeSSE
@@ -870,6 +990,9 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         geminiPromptCache: cacheUsageLogMeta?.geminiPromptCache,
         cacheSource: "upstream",
       });
+      if (accountRefusedReplyAsFailure) {
+        recordRefusedReplyUsage(HTTP_STATUS.BAD_REQUEST, "guardrail_blocked");
+      }
       recordChatCallCost(
         apiKeyInfo,
         meteredBudgetCost(provider, estimatedCost),
@@ -877,6 +1000,23 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         false,
         unpricedBudgetCost
       );
+      if (billingModel !== model) {
+        void scheduleQuotaShareConsumption(quotaShareConsumption);
+        emitFamilyFallbackFailureEvent(model, {
+          requestId: traceId || pendingRequestId || "unknown",
+          provider,
+          model: billingModel,
+          strategy: isCombo ? (comboStrategy ?? "combo") : "direct",
+          latencyMs: Date.now() - startTime,
+          inputTokens: costUsage?.prompt_tokens,
+          outputTokens: costUsage?.completion_tokens,
+          cost: costResult?.costUsd,
+          outcome: "guardrail_blocked",
+          status: HTTP_STATUS.BAD_REQUEST,
+          connectionId: successConnectionId,
+          apiKeyId: apiKeyInfo?.id,
+        });
+      }
       log?.warn?.(
         "GUARDRAIL",
         `Response blocked by ${postCallGuardrails.guardrail || "guardrail"}: ${guardrailMessage}`
@@ -939,7 +1079,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         elapsedMs: totalLatency,
       });
       appendRequestLog({
-        model,
+        model: billingModel,
         provider,
         connectionId,
         status: `FAILED ${HTTP_STATUS.BAD_GATEWAY}`,
@@ -959,8 +1099,10 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       persistAttemptLogs({
         status: HTTP_STATUS.BAD_GATEWAY,
         error: malformedDiagnostic,
+        servedModel: billingModel,
         upstreamHttpSelection,
         tokens: usage,
+        buyerCostMicro: okLeg.buyerCostMicro,
         responseBody: sanitizedMalformedResponse,
         providerRequest: finalBody || translatedBody,
         providerResponse: sanitizedMalformedProviderResponse,
@@ -970,7 +1112,26 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         geminiPromptCache: cacheUsageLogMeta?.geminiPromptCache,
         cacheSource: "upstream",
       });
-      persistFailureUsage(HTTP_STATUS.BAD_GATEWAY, "malformed_translated_response");
+      if (accountRefusedReplyAsFailure) {
+        recordRefusedReplyUsage(HTTP_STATUS.BAD_GATEWAY, "malformed_translated_response");
+      } else {
+        persistFailureUsage(
+          HTTP_STATUS.BAD_GATEWAY,
+          "malformed_translated_response",
+          undefined,
+          billingModel
+        );
+      }
+      if (billingModel !== model) {
+        recordChatCallCost(
+          apiKeyInfo,
+          meteredBudgetCost(provider, estimatedCost),
+          chatCostCtx,
+          false,
+          unpricedBudgetCost
+        );
+        void scheduleQuotaShareConsumption(quotaShareConsumption);
+      }
       trackPendingRequest(
         model,
         provider,
@@ -985,13 +1146,13 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         createRoutingEvent({
           requestId: traceId || pendingRequestId || "unknown",
           provider: provider || "unknown",
-          model: model || "unknown",
+          model: billingModel || "unknown",
           strategy: isCombo ? (comboStrategy ?? "combo") : "direct",
           latencyMs: Date.now() - startTime,
           ttftMs: null,
-          inputTokens: null,
-          outputTokens: null,
-          cost: null,
+          inputTokens: billingModel !== model ? costUsage?.prompt_tokens : null,
+          outputTokens: billingModel !== model ? costUsage?.completion_tokens : null,
+          cost: billingModel !== model ? costResult?.costUsd : null,
           retries: 0,
           fallbackUsed: false, // combo-level fallback tracked by decisionTrace
           outcome: "malformed",
@@ -1023,6 +1184,33 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       };
     }
 
+    if (accountRefusedReplyAsFailure) {
+      if (onRequestSuccess) {
+        await runWithCodexResponseFence(providerResponse, () => onRequestSuccess(), true);
+      }
+      recordSuccessUsage();
+    }
+
+    // Durable Memory only learns from a reply the client receives: a guardrail-blocked (400) or
+    // malformed (502) reply returned above never reaches this point.
+    // #12150 P1b surface 3 (fix round 1): a video-bridge-observed request's
+    // request- AND response-derived text both carry the full transcript (the
+    // flattened description on the request side, the model's own reply on
+    // the response side) — neither may populate durable Memory. See
+    // runMemoryExtractionGate for the shared gate + extraction wiring, unit
+    // tested directly in tests/unit/video-bridge-memory-suppression.test.ts.
+    runMemoryExtractionGate({
+      memoryOwnerId,
+      memorySettings,
+      videoBridgeObserved,
+      piiTokensMinted,
+      pipelineSessionId,
+      requestBody: body as Record<string, unknown>,
+      responseBody: memoryExtractionResponse as Record<string, unknown> | null,
+      extractFacts,
+      log,
+    });
+
     // ── Phase 9.1: Cache store (non-streaming, temp=0) ──
     storeSemanticCacheResponse({
       enabled: semanticCacheEnabled,
@@ -1035,6 +1223,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       provider,
       apiKeyId: apiKeyInfo?.id ?? undefined,
       usage,
+      originalCostUsd: estimatedCost,
       log,
       videoTranscriptSensitive: videoBridgeObserved,
       piiTokensMinted,
@@ -1047,9 +1236,11 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     if (!piiTokensMinted) await saveIdempotency(idempotencyKey, translatedResponse, 200);
     reqLogger.logConvertedResponse(translatedResponse);
     persistAttemptLogs({
+      servedModel: billingModel,
       upstreamHttpSelection,
       status: 200,
       tokens: usage,
+      buyerCostMicro: okLeg.buyerCostMicro,
       responseBody,
       providerRequest: finalBody || translatedBody,
       providerResponse: looksLikeSSE
@@ -1074,15 +1265,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     );
 
     // === Quota Share POST-hook (B/F7) — fire-and-forget, fail-open ===
-    await scheduleQuotaShareConsumption({
-      apiKeyId: apiKeyInfo?.id,
-      connectionId: credentials?.connectionId,
-      provider,
-      model,
-      usage,
-      estimatedCost,
-      log,
-    });
+    await scheduleQuotaShareConsumption(quotaShareConsumption);
     // === /Quota Share POST-hook ===
 
     // ── Gamification event (fire-and-forget) ──
@@ -1092,10 +1275,10 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       providerResponse: responseBody,
       clientResponse: translatedResponse,
     });
-    const responseModel = modelAfterFamilyFallback(model, currentModel, effectiveModel, finalBody);
     const responseHeaders = buildNonStreamingResponseHeaders({
       provider,
       model: responseModel,
+      contextWindow: getSourcedTokenLimit(provider, currentModel),
       startTime,
       responseUsage,
       estimatedCost,
@@ -1133,7 +1316,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       createRoutingEvent({
         requestId: traceId || pendingRequestId || "unknown",
         provider: provider || "unknown",
-        model: model || "unknown",
+        model: billingModel || "unknown",
         strategy: isCombo ? (comboStrategy ?? "combo") : "direct",
         latencyMs: Date.now() - startTime,
         ttftMs: null,

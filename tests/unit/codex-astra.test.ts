@@ -36,9 +36,15 @@ test("Codex exposes Astra and its effort variants with live OAuth limits", () =>
       assert.equal(model.supportsVision, true);
       assert.equal(model.supportsXHighEffort, true);
     }
+    // GPT-6.2 Sol (the default) and GPT-6.2 Astra lead the list (#21662); the Astra block
+    // follows them, still contiguous and in effort order.
+    const gpt62Ids = models
+      .filter((model) => model.id.startsWith("gpt-6.2-"))
+      .map((model) => model.id);
+    assert.deepEqual(gpt62Ids, ["gpt-6.2-sol", "gpt-6.2-astra"]);
     assert.deepEqual(
-      models.slice(0, ids.length).map((model) => model.id),
-      ids
+      models.slice(0, gpt62Ids.length + ids.length).map((model) => model.id),
+      [...gpt62Ids, ...ids]
     );
   }
 });
