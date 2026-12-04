@@ -2,6 +2,17 @@ export { APP_CONFIG, THEME_CONFIG } from "./appConfig";
 
 // Provider API endpoints (for display only)
 export const PROVIDER_ENDPOINTS = {
+  "cheapllm-shop": "https://cheapllm.shop/v1/chat/completions",
+  gizmo: "https://api.gizmoplatforms.com/api/v1/chat/completions",
+  kiosapi: "https://api.kiosapi.id/v1/chat/completions",
+  plugsky: "https://api.plugsky.com/v1/chat/completions",
+  septor: "https://api.septorlabs.com/v1/chat/completions",
+  meldport: "https://api.meldport.com/v1/chat/completions",
+  lucidity: "https://composite.lucidity.sh/v1/chat/completions",
+  cherryin: "https://open.cherryin.net/v1/chat/completions",
+  neosantara: "https://api.neosantara.xyz/v1/chat/completions",
+  "amazon-nova": "https://api.nova.amazon.com/v1/chat/completions",
+  shengsuanyun: "https://router.shengsuanyun.com/api/v1/chat/completions",
   seekai: "https://seekai.cc/v1/chat/completions",
   agentrouter: "https://agentrouter.org/v1/chat/completions",
   openrouter: "https://openrouter.ai/api/v1/chat/completions",

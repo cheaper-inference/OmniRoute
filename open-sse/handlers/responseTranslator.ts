@@ -4,7 +4,9 @@ import {
   hasToolCallShim,
 } from "../translator/helpers/toolCallShim.ts";
 import { FORMATS } from "../translator/formats.ts";
+import { MalformedToolCallArgumentsError } from "./chatCore/malformedToolCallArguments.ts";
 import { cacheCreationFields } from "../utils/cacheWriteUsage.ts";
+import { usableTokenCounter } from "../utils/usageEvidence.ts";
 import {
   buildGeminiThoughtSignatureKey,
   storeGeminiThoughtSignature,
@@ -35,10 +37,12 @@ import {
   geminiCandidatesTokenCount,
   geminiExtraUsageCounts,
 } from "../translator/response/geminiUsageMetadata.ts";
+import { firstReportedCounter } from "../utils/reportedCounter.ts";
 import {
   extractThinkingFromContent,
   shouldParseTextualReasoningTags,
 } from "./responseSanitizer/reasoning.ts";
+import { isTruncatedStreamBody } from "./sseParser/truncation.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -361,6 +365,11 @@ export function translateNonStreamingResponse(
       );
       // `cache_write_tokens` is the alias emitted by the codex-chatgpt-web bridge
       // (input_tokens_details) and by OpenRouter/Devin Desktop (top level).
+      const reportedCachedInputTokens = firstReportedCounter(
+        inputTokensDetails.cached_tokens,
+        promptTokensDetails.cached_tokens,
+        usage.cache_read_input_tokens
+      );
       const cacheCreationInputTokens = firstPositiveNumber(
         inputTokensDetails.cache_creation_tokens,
         promptTokensDetails.cache_creation_tokens,
@@ -394,10 +403,14 @@ export function translateNonStreamingResponse(
           reasoning_tokens: reasoningTokens,
         };
       }
-      if (cachedInputTokens > 0 || cacheCreationInputTokens > 0) {
+      if (
+        reportedCachedInputTokens !== undefined ||
+        cachedInputTokens > 0 ||
+        cacheCreationInputTokens > 0
+      ) {
         (result.usage as JsonRecord).prompt_tokens_details = {};
         const promptDetails = (result.usage as JsonRecord).prompt_tokens_details as JsonRecord;
-        if (cachedInputTokens > 0) {
+        if (cachedInputTokens > 0 || reportedCachedInputTokens !== undefined) {
           promptDetails.cached_tokens = cachedInputTokens;
         }
         if (cacheCreationInputTokens > 0) {
@@ -684,7 +697,13 @@ export function translateNonStreamingResponse(
       // refusal -> content_filter, max_tokens and model_context_window_exceeded ->
       // length, stop_sequence and pause_turn -> stop. A raw spelling here reached
       // non-OpenAI clients unmapped (a Gemini client saw a refusal as STOP).
-      const finishReason = normalizeOpenAICompatibleFinishReasonString(root.stop_reason, "stop");
+      const hasRecoveredToolCalls =
+        (sourceFormat === FORMATS.OPENAI || sourceFormat === FORMATS.OPENAI_RESPONSES) &&
+        toolCalls.length > 0 &&
+        isTruncatedStreamBody(root);
+      const finishReason = hasRecoveredToolCalls
+        ? "tool_calls"
+        : normalizeOpenAICompatibleFinishReasonString(root.stop_reason, "stop");
 
       const result: JsonRecord = {
         id: `chatcmpl-${toString(root.id, String(Date.now()))}`,
@@ -797,11 +816,11 @@ function parseToolCallArguments(rawArguments: unknown): Record<string, unknown> 
     try {
       parsed = JSON.parse(rawArguments);
     } catch (cause) {
-      throw new SyntaxError("Tool-call arguments must be a JSON object", { cause });
+      throw new MalformedToolCallArgumentsError({ cause });
     }
   }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
-    throw new SyntaxError("Tool-call arguments must be a JSON object");
+    throw new MalformedToolCallArgumentsError();
   return parsed as Record<string, unknown>;
 }
 
@@ -817,6 +836,12 @@ function parseToolUseInput(
   const parsed = parseToolCallArguments(rawArguments);
   if (!schema || !hasToolCallShim(name, schema)) return parsed;
   return JSON.parse(applyToolCallShimToBuffer(name, JSON.stringify(parsed), schema));
+}
+
+// Keep accepting positive numeric strings from the legacy Chat cache fields,
+// but don't treat a numeric string zero as an explicitly reported counter.
+function legacyPositiveCacheRead(value: unknown): unknown {
+  return typeof value === "string" ? toFiniteNumber(value) || undefined : value;
 }
 
 /**
@@ -934,14 +959,15 @@ function convertOpenAINonStreamingToClaude(
   const promptTokens = toFiniteNumber(usageSrc.prompt_tokens, 0);
   const outputTokens = toFiniteNumber(usageSrc.completion_tokens, 0);
 
-  // Extract cache tokens from prompt_tokens_details (mirrors the streaming
-  // translator in open-sse/translator/response/openai-to-claude.ts lines 119-148).
   const promptDetails = toRecord(usageSrc.prompt_tokens_details);
-  const flatCachedTokens = toFiniteNumber(usageSrc.cached_tokens, 0);
-  const cachedTokens = Math.max(
-    0,
-    Math.min(promptTokens, toFiniteNumber(promptDetails.cached_tokens, flatCachedTokens))
-  );
+  const inputDetails = toRecord(usageSrc.input_tokens_details);
+  const reportedCacheReadTokens = [
+    legacyPositiveCacheRead(promptDetails.cached_tokens),
+    legacyPositiveCacheRead(usageSrc.cached_tokens),
+    inputDetails.cached_tokens,
+    usageSrc.cache_read_input_tokens,
+  ].find(usableTokenCounter);
+  const cachedTokens = Math.max(0, Math.min(promptTokens, reportedCacheReadTokens ?? 0));
   // Same rule as openai-to-claude.ts trackUsageFromChunk: a cache write reported outside the
   // prompt (cache_creation_in_prompt === false) is not part of prompt_tokens, so it is neither
   // bounded by it nor subtracted from it. A write inside the prompt cannot exceed the uncached part.
@@ -964,8 +990,8 @@ function convertOpenAINonStreamingToClaude(
     output_tokens: outputTokens,
   };
 
-  // Add cache_read_input_tokens if present
-  if (cachedTokens > 0) {
+  // A reported zero is evidence of no cached input, not an unknown count.
+  if (reportedCacheReadTokens === 0 || cachedTokens > 0) {
     usage.cache_read_input_tokens = cachedTokens;
   }
 

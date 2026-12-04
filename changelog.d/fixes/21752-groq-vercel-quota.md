@@ -1,0 +1,1 @@
+- **fix(quota):** Groq and Vercel AI Gateway quotas are now tracked. (thanks @nitsuah)

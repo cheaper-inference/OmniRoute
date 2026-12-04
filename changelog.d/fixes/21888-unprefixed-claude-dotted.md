@@ -1,0 +1,1 @@
+- **fix(routing):** A bare hyphenated Claude id (as Claude Code sends it, e.g. `claude-opus-5-5`) now resolves to the single active connection that serves the dotted id (`claude-opus-5.5`) instead of failing as ambiguous.
