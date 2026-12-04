@@ -620,7 +620,8 @@ async function handleAdmittedChat(
   // No-thinking gateway alias (Fase 8.1): `no-think/<provider>/<model>`
   // resolves back to the real model with reasoning suppressed in place, before any
   // model resolution / combo routing sees it. Claude/Messages path forces
-  // `thinking:{type:"disabled"}`; OpenAI path drops the reasoning fields.
+  // `thinking:{type:"disabled"}`. The OpenAI path sets `reasoning_effort:"none"`
+  // and removes the client `thinking` and `reasoning` fields.
   const noThinking = applyNoThinkingAlias(body, {
     claudeFormat: url.pathname.includes("/messages"),
   });

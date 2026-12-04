@@ -18,6 +18,7 @@ test("free onboarding candidates come from the no-auth registry and exclude loca
     ids,
     [...ids].sort((a, b) => a.localeCompare(b))
   );
+  // https://hermes.ai.unturf.com/v1/models (2026-12-02): HTTP 401, public beta is closed.
   assert.ok(!ids.includes("uncloseai"), "the closed beta is no longer offered");
   assert.ok(!ids.includes("opencode"), "the removed keyless OpenCode provider is not offered");
   assert.ok(ids.includes("duckduckgo-web"));

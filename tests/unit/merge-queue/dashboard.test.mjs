@@ -1013,7 +1013,7 @@ test("assessHealth: in flight for checksTimeoutMinutes + 60 minutes is not stall
 test("assessHealth: eligible PRs and nothing started for maxWaitMinutes + 30 minutes is not stalled, 1 more is", () => {
   assert.equal(STALL_WAITING_GRACE_MINUTES, 30);
   const limit = config.batch.maxWaitMinutes + STALL_WAITING_GRACE_MINUTES;
-  assert.equal(limit, 40);
+  assert.equal(limit, 33);
   const queue = [entry(5, T0), entry(6, at(5)), entry(7, at(-300), false)];
   assert.deepEqual(health(state(), { queue, minutes: limit }), {
     status: "waiting",
@@ -1025,14 +1025,14 @@ test("assessHealth: eligible PRs and nothing started for maxWaitMinutes + 30 min
     since: T0,
     reasons: [
       "eligible PRs waiting with nothing in flight since 2026-11-13 08:00Z, for more than " +
-        "40 min (batch.maxWaitMinutes + 30)",
+        "33 min (batch.maxWaitMinutes + 30)",
     ],
   });
   // The wait counts from the queue's last activity when that is later than the oldest approval
   // (a batch that just ended); an error or a queue-stalled event is not activity.
   const active = state({ history: [{ at: at(30), type: "would-land", batchId: "b1", prs: [4] }] });
-  assert.equal(health(active, { queue, minutes: 70 }).status, "waiting");
-  assert.equal(health(active, { queue, minutes: 71 }).since, at(30));
+  assert.equal(health(active, { queue, minutes: 30 + limit }).status, "waiting");
+  assert.equal(health(active, { queue, minutes: 30 + limit + 1 }).since, at(30));
   const noisy = state({
     history: [errorAt(30), { at: at(31), type: "queue-stalled", detail: "x" }],
   });

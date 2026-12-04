@@ -92,6 +92,20 @@ test("Radar inertia with and without access to the screens", async (t) => {
       "POST /api/radar/promotions/sync must 404 when disabled"
     );
 
+    const { POST: starStart } = await import("../../src/app/api/radar/star/start/route.ts");
+    const { POST: starPoll } = await import("../../src/app/api/radar/star/poll/route.ts");
+    const { POST: starRecheck } = await import("../../src/app/api/radar/star/recheck/route.ts");
+    const { DELETE: starDelete } = await import("../../src/app/api/radar/star/route.ts");
+    const starUrl = "http://localhost:20128/api/radar/star";
+    for (const [handler, request] of [
+      [starStart, mockPostRequest(starUrl + "/start")],
+      [starPoll, mockPostRequest(starUrl + "/poll")],
+      [starRecheck, mockPostRequest(starUrl + "/recheck")],
+      [starDelete, new Request(starUrl, { method: "DELETE" })],
+    ] as const) {
+      assert.equal((await handler(request)).status, 404, request.url);
+    }
+
     // Paste-key activation UI: the new page.tsx form submits optIn+supporterKey
     // together in one POST. Same 404-before-anything-else gate must apply to
     // that combined shape — pasting a key with the flag off must be a no-op,
