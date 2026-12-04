@@ -1,0 +1,1 @@
+- **fix(claude):** Keep native mid-conversation tool definitions and their required inline-tools beta together, while preserving client-negotiated tool-change betas for compatible endpoints.
