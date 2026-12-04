@@ -2650,7 +2650,7 @@ export function createSSEStream(options: StreamOptions = {}) {
             }
 
             const clientOutputs =
-              sourceFormat === FORMATS.CLAUDE && clientPayload
+              clientExpectsClaudeStream && clientPayload
                 ? claudeTextCleanup.push(clientPayload as JsonRecord, output)
                 : [output];
             for (const clientOutput of clientOutputs) {
@@ -2997,10 +2997,9 @@ export function createSSEStream(options: StreamOptions = {}) {
                 forward(controller, encoder.encode(output));
               },
               emitClientPayloadOutput: (payload: JsonRecord, output: string) => {
-                const outputs =
-                  sourceFormat === FORMATS.CLAUDE
-                    ? claudeTextCleanup.push(payload, output)
-                    : [output];
+                const outputs = clientExpectsClaudeStream
+                  ? claudeTextCleanup.push(payload, output)
+                  : [output];
                 for (const clientOutput of outputs) {
                   reqLogger?.appendConvertedChunk?.(clientOutput);
                   forward(controller, encoder.encode(clientOutput));
@@ -3182,7 +3181,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                 output = output.endsWith("\n") ? `${output}\n` : `${output}\n\n`;
               }
               const tailOutputs =
-                sourceFormat === FORMATS.CLAUDE && bufferedPayload
+                clientExpectsClaudeStream && bufferedPayload
                   ? claudeTextCleanup.push(bufferedPayload as JsonRecord, output)
                   : [output];
               for (const tailOutput of tailOutputs) {

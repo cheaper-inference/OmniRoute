@@ -58,7 +58,8 @@ async function run(
   }).pipeThrough(
     createSSEStream({
       mode: "passthrough",
-      sourceFormat: FORMATS.CLAUDE,
+      // Production shape: createPassthroughStreamWithLogger passes only clientResponseFormat.
+      clientResponseFormat: FORMATS.CLAUDE,
       provider: "claude",
       model: "claude-test",
       body: { messages: [{ role: "user", content: "hello" }] },
@@ -132,6 +133,9 @@ for (const chunks of [
   ["o", "\u200D", "pencode"],
   ["o\u200D", "pencode"],
   ["o", "\u200Dpencode"],
+  ["o", "\u200D", "\u200D", "pencode"],
+  ["o", "\u200D", "\u200Bpencode"],
+  ["o", "\u200D", "\uFEFF", "pencode"],
 ]) {
   test(`native Claude passthrough removes obfuscation across ${JSON.stringify(chunks)}`, async () => {
     const events = await run([start(), ...chunks.map((chunk) => textDelta(chunk)), stop()]);
@@ -144,6 +148,14 @@ for (const chunks of [
     );
   });
 }
+
+test("native Claude passthrough keeps a joiner run that ends next to an emoji", async () => {
+  const chunks = ["👨", "\u200D", "\u200D", "👩"];
+  assert.equal(
+    text(await run([start(), ...chunks.map((chunk) => textDelta(chunk)), stop()])),
+    "👨\u200D\u200D👩"
+  );
+});
 
 test("native Claude passthrough preserves split emoji and Persian joiners", async () => {
   const chunks = ["👨", "\u200D", "👩", "\u200D", "👧 ارائه", "\u200C", "دهنده"];

@@ -5,6 +5,7 @@ const ASCII_WORD = /[A-Za-z0-9_]/;
 const ZERO_WIDTH_SPACE_OR_BOM = /[\u200B\uFEFF]/g;
 const JOINER_BETWEEN_ASCII = /(?<=[A-Za-z0-9_])[\u200C\u200D]+(?=[A-Za-z0-9_])/g;
 const TRAILING_JOINER = /[\u200C\u200D]+$/;
+const LEADING_JOINER = /^[\u200C\u200D]+/;
 
 function textFrame(payload: Payload, wire: string): TextFrame | null {
   const field = payload.type === "content_block_start" ? payload.content_block : payload.delta;
@@ -69,10 +70,15 @@ export function createClaudeStreamTextCleanup() {
     return output;
   }
 
-  /** A held-back joiner is dropped when the next text continues an ASCII word, kept otherwise. */
+  /**
+   * A held-back joiner run is dropped when the next visible character continues an
+   * ASCII word, kept otherwise. Until a visible character arrives the run keeps growing.
+   */
   function resolvePending(next: string): string[] {
     if (!pending) return [];
-    const obfuscation = ASCII_WORD.test(previous) && ASCII_WORD.test([...next][0]);
+    const visible = next.replace(ZERO_WIDTH_SPACE_OR_BOM, "").replace(LEADING_JOINER, "");
+    if (!visible) return [];
+    const obfuscation = ASCII_WORD.test(previous) && ASCII_WORD.test([...visible][0]);
     const output = obfuscation ? [] : [pending.wire];
     pending = null;
     return output;
@@ -87,6 +93,12 @@ export function createClaudeStreamTextCleanup() {
     index = frame.index;
     if (!frame.text) return [...output, frame.wire];
     output.push(...resolvePending(frame.text));
+    if (pending) {
+      // Still unresolved: fold this frame's joiners into the run, emit nothing for it.
+      const run = frame.text.replace(ZERO_WIDTH_SPACE_OR_BOM, "");
+      pending = pendingFrame(frame.index, pending.text + run);
+      return output;
+    }
     const { cleaned, trailing } = cleanText(previous, frame.text);
     if (trailing) pending = pendingFrame(frame.index, trailing);
     if (cleaned) previous = [...cleaned].at(-1) ?? previous;
