@@ -13,6 +13,7 @@ import { usesCcWireImage } from "../services/ccWireImageBuiltins.ts";
 
 export const ANTHROPIC_VERSION_HEADER = "2023-06-01";
 const CLAUDE_CODE_BETA = "claude-code-20250219";
+const INLINE_TOOLS_BETA = "inline-tools-2026-09-15";
 
 const ANTHROPIC_BETA_BASE = Object.freeze([
   CLAUDE_CODE_BETA,
@@ -76,6 +77,30 @@ export function appendAnthropicBetaHeader(
   if (!existingValues.includes(betaHeader)) {
     headers[existingKey] = [...existingValues, betaHeader].join(",");
   }
+}
+
+/**
+ * The public Messages API requires inline-tools for by-value tool additions.
+ * Call after request normalization, and only for native Anthropic Messages.
+ * By-reference changes can use the client's separately negotiated beta.
+ */
+export function maybeAppendInlineToolDefinitionBeta(
+  headers: Record<string, string>,
+  body: unknown
+): void {
+  if (!body || typeof body !== "object") return;
+  const messages = (body as { messages?: unknown }).messages;
+  if (!Array.isArray(messages)) return;
+  const toolDefinition = messages.some(
+    (message) =>
+      message?.role === "system" &&
+      Array.isArray(message.content) &&
+      message.content.some(
+        (block: { type?: unknown; tool?: { type?: unknown } } | null) =>
+          block?.type === "tool_addition" && block.tool?.type === "tool_definition"
+      )
+  );
+  if (toolDefinition) appendAnthropicBetaHeader(headers, INLINE_TOOLS_BETA);
 }
 
 /**
@@ -309,7 +334,8 @@ export const FORWARDABLE_CLIENT_BETAS = Object.freeze([
   "dangerous-tool-use-2026-09-03",
   "afk-mode-2026-01-31",
   "timing-2026-09-09",
-  "inline-tools-2026-09-15",
+  INLINE_TOOLS_BETA,
+  "mid-conversation-tool-changes-2026-07-01",
   // Top-level `thread` {type:create|continue,previous_message_id} (#15705), captured from
   // @anthropic-ai/claude-code@2.1.291 (`v("message_threads","message-threads-2026-08-12")`).
   // The body field passes through; without this beta upstream 400s "thread: Extra inputs".
