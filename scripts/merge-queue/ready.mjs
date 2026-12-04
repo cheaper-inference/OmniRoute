@@ -11,11 +11,14 @@
 // the PR's head merges onto the base tip plus, in order, every labeled PR whose files cross its
 // own (git merge-tree --write-tree, then commit-tree, at each step; exit 1 with a tree written is
 // a conflict, anything else an error, and an error never reads as a conflict). Each line also
-// says whether the PR needs protected-approved (config.protectedPaths), whether it touches an
-// agent-instruction surface (AGENT_SURFACE_GLOBS: the owner's explicit OK per PR, left out of the
-// block by default), the CodeQL check and the open SonarCloud issues of the PR, and its title. It
-// writes a JSON file with the head SHAs and a numbered markdown file for the owner to read; it
-// changes nothing on GitHub and writes no ref in the local repository.
+// says whether the PR needs protected-approved (config.protectedPaths; with
+// config.protectedSurfaceFromBase, judged on the landing diff: what merging the head into the
+// base tip changes, as the tick and `why` judge it, and a diff that could not be read keeps the
+// PR protected), whether it touches an agent-instruction surface (AGENT_SURFACE_GLOBS: the
+// owner's explicit OK per PR, left out of the block by default), the CodeQL check and the open
+// SonarCloud issues of the PR, and its title. It writes a JSON file with the head SHAs and a
+// numbered markdown file for the owner to read; it changes nothing on GitHub and writes no ref in
+// the local repository.
 //
 // SCOPE. By default only our own PRs: author in config.approvers, or a head branch in this
 // repository (not a fork). --external lists the others, and only those with a review plan in
@@ -28,20 +31,23 @@
 // API BUDGET. The token is the owner's, whose hourly REST quota also lands the queue. One run:
 // GraphQL pages of 25 PRs (15, then 10, after a 502/504: state, head, base, labels, mergeable,
 // author, files, and the check-run rollup of the head); the cheap rules first; REST only for the PRs that pass them (the
-// file list, read once per head and kept in cache.json next to the lists); then the git chain and
-// Sonar. It refuses to start, and stops, below RATE_FLOOR remaining (core or graphql) and prints
-// what it spent.
+// file list, read once per head and kept in cache.json next to the lists, and, with
+// config.protectedSurfaceFromBase, the landing diff: one compare request, kept there per head
+// and base tip); then the git chain and Sonar. It refuses to start, and stops, below RATE_FLOOR
+// remaining (core or graphql) and prints what it spent.
 //
 // "approve" takes that JSON after the owner's OK: for each chosen item it reads the PR again and
 // labels it only when the head is still the SHA of the list, the base is the list's and the PR is
-// still ready, applying protected-approved first when the item needs it, then the queue label.
-// It stops at the first problem and prints what it did. The labels are applied with the caller's
-// own token (gh), so the approval job of omni-queue.yml records the approval for the labeler, as
-// for a label put by hand.
+// still ready (the landing diff is read again too), applying protected-approved first when the
+// PR needs it now, then the queue label: a PR whose landing diff touches no protected path gets
+// the queue label only. It stops at the first problem and prints what it did. The labels are
+// applied with the caller's own token (gh), so the approval job of omni-queue.yml records the
+// approval for the labeler, as for a label put by hand.
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { isManagedBase } from "./config.mjs";
+import { readLandingFiles } from "./github.mjs";
 import {
   BASE_RED_LABEL,
   FREEZE_LABEL,
@@ -350,16 +356,19 @@ export function holdReason(config, holds, pull) {
   return parts.length ? parts.join("; ") : null;
 }
 
+/** The cache of ready: `files` (headFiles) and `landing` (landingOf), both keyed by PR number. */
 function loadCache(path) {
+  const isMap = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
   try {
     const cache = JSON.parse(readFileSync(path, "utf8"));
-    if (cache?.schema === CACHE_SCHEMA && cache.files && typeof cache.files === "object") {
-      return cache;
+    if (cache?.schema === CACHE_SCHEMA && isMap(cache.files)) {
+      // `landing` is absent from a cache written before the landing diff was read.
+      return { ...cache, landing: isMap(cache.landing) ? cache.landing : {} };
     }
   } catch {
     // no cache yet, or an unreadable one: start empty
   }
-  return { schema: CACHE_SCHEMA, files: {} };
+  return { schema: CACHE_SCHEMA, files: {}, landing: {} };
 }
 
 /** The REST file list of `lite`'s head: from the cache when the head is the same. */
@@ -375,6 +384,39 @@ async function headFiles(ctx, cache, lite) {
     listed: manifest.listed,
   };
   return manifest;
+}
+
+/**
+ * The landing diff of `pull`, read only with config.protectedSurfaceFromBase (null without it):
+ * the files merging its head into the base tip changes (github.readLandingFiles, against the tip
+ * the GraphQL pages reported), which is what the protected rule judges, here as in the tick and
+ * in `why`. {files} when the whole diff was read; {files: null, why} when it was not: the read
+ * failed, the tip is unknown, the comparison was made against another tip, or GitHub cut the
+ * list short (not completed here: the tick completes it from git, `why` from the PR's list). The
+ * PR then stays protected (eligibility.protectedSurfaceFiles), so this never throws. With
+ * `cache` (ready), a whole diff is kept per head and base tip; approve passes none and always
+ * reads.
+ * @returns {Promise<{files: string[]|null, why: string|null}|null>}
+ */
+async function landingOf(ctx, env, pull, cache = null) {
+  if (ctx.config.protectedSurfaceFromBase !== true) return null;
+  const tip = env.batch.tipSha;
+  const key = String(pull.number);
+  const hit = cache?.landing[key];
+  const kept = hit?.head === pull.headSha && isSha(tip) && hit.tip === tip;
+  if (kept && Array.isArray(hit.files) && hit.files.every((f) => typeof f === "string")) {
+    return { files: hit.files, why: null };
+  }
+  let landing;
+  try {
+    landing = await readLandingFiles(ctx.gh, tip, pull.headSha);
+  } catch (error) {
+    const message = String(error?.message ?? error).replace(/^landing files: /, "");
+    return { files: null, why: sanitizeTitle(message) };
+  }
+  if (!landing.files) return { files: null, why: landing.why };
+  if (cache) cache.landing[key] = { head: pull.headSha, tip, files: landing.files };
+  return { files: landing.files, why: null };
 }
 
 /**
@@ -611,8 +653,12 @@ function chainReason(ctx, env, pull, files) {
   }
 }
 
-/** The eligibility snapshot of a PR (REST pull or GraphQL lite pull). */
-function snapshotOf(pull, files, listed, prChecks) {
+/**
+ * The eligibility snapshot of a PR (REST pull or GraphQL lite pull). `landing` (landingOf) gives
+ * it landingFiles when the landing diff was read whole; without them the protected rule fails
+ * closed under config.protectedSurfaceFromBase.
+ */
+function snapshotOf(pull, files, listed, prChecks, landing = null) {
   return {
     number: pull.number,
     state: pull.state ?? "open",
@@ -627,6 +673,7 @@ function snapshotOf(pull, files, listed, prChecks) {
     mergeableState: pull.mergeableState,
     files,
     filesComplete: Number.isSafeInteger(pull.changedFiles) && listed >= pull.changedFiles,
+    ...(landing?.files ? { landingFiles: landing.files } : {}),
     timeline: [],
     headStatuses: [],
     ...(prChecks ? { prChecks } : {}),
@@ -657,7 +704,11 @@ function judgeSnapshot(ctx, env, snapshot) {
   return { reasons, protectedSurface: Boolean(verdict.protectedSurface) };
 }
 
-function itemOf(ctx, pull, snapshot, judged, checkRuns) {
+/**
+ * One line of the list. `landingUnread` is there only when the landing diff could not be read
+ * (landingOf): why the item is protected without a protected path having been seen.
+ */
+function itemOf(ctx, pull, snapshot, judged, checkRuns, landing) {
   return {
     number: pull.number,
     headSha: pull.headSha,
@@ -665,6 +716,7 @@ function itemOf(ctx, pull, snapshot, judged, checkRuns) {
     author: pull.author,
     external: !isOwnPull(ctx.config, pull),
     protected: judged.protectedSurface,
+    ...(landing && !landing.files ? { landingUnread: landing.why } : {}),
     agentSurface: !snapshot.filesComplete || touchesAgentSurface(snapshot.files),
     codeql: codeqlOf(checkRuns),
     sonar: null,
@@ -674,7 +726,8 @@ function itemOf(ctx, pull, snapshot, judged, checkRuns) {
 
 /**
  * Whether one open PR is ready for the queue label now, read fresh over REST (approve): the pull,
- * its file list and its check runs. `ctx.chain` decides the chain (null skips it).
+ * its file list, its check runs and its landing diff (landingOf). `ctx.chain` decides the chain
+ * (null skips it).
  * @returns {Promise<{ready: boolean, reasons: {code: string, detail: string}[], item: object,
  *   files: string[], pull: object}>}
  */
@@ -682,17 +735,18 @@ export async function assessPull(ctx, n, env) {
   const { gh, config, eligibility } = ctx;
   const raw = await gh.getPull(n);
   const pull = { ...raw, crossRepo: raw.headRepoFullName !== `${gh.owner}/${gh.repo}` };
-  const [manifest, checkRuns] = await Promise.all([
+  const [manifest, checkRuns, landing] = await Promise.all([
     gh.listPullFileManifest(n),
     gh.listCheckRuns(pull.headSha),
+    landingOf(ctx, env, pull),
   ]);
   const prChecks = await readPrGates(gh, eligibility, config, pull, checkRuns);
-  const snapshot = snapshotOf(pull, manifest.files, manifest.listed, prChecks);
+  const snapshot = snapshotOf(pull, manifest.files, manifest.listed, prChecks, landing);
   const judged = judgeSnapshot(ctx, env, snapshot);
   const reasons = [...judged.reasons];
   const held = holdReason(config, ctx.holds, pull);
   if (held) reasons.push({ code: "held", detail: held });
-  const item = itemOf(ctx, pull, snapshot, judged, checkRuns);
+  const item = itemOf(ctx, pull, snapshot, judged, checkRuns, landing);
   if (!reasons.length && ctx.chain) {
     const chain = chainReason(ctx, env, pull, manifest.files);
     if (chain) reasons.push(chain);
@@ -713,18 +767,22 @@ function cheapReasons(ctx, env, lite) {
   return judgeSnapshot(ctx, env, snapshotOf(lite, lite.files, lite.listed, prChecks)).reasons;
 }
 
-/** The full rules over a lite pull that passed the cheap ones: REST file list (cached), gates. */
+/**
+ * The full rules over a lite pull that passed the cheap ones: REST file list (cached), gates, and
+ * the landing diff (cached; landingOf).
+ */
 async function deepAssess(ctx, env, cache, lite) {
   const { gh, config, eligibility } = ctx;
   const manifest = await headFiles(ctx, cache, lite);
   // The head's check runs in full (suites, Apps, titles): the rollup only sorted the PRs out.
   const checkRuns = await gh.listCheckRuns(lite.headSha);
   const prChecks = await readPrGates(gh, eligibility, config, lite, checkRuns);
-  const snapshot = snapshotOf(lite, manifest.files, manifest.listed, prChecks);
+  const landing = await landingOf(ctx, env, lite, cache);
+  const snapshot = snapshotOf(lite, manifest.files, manifest.listed, prChecks, landing);
   const judged = judgeSnapshot(ctx, env, snapshot);
   return {
     reasons: judged.reasons,
-    item: itemOf(ctx, lite, snapshot, judged, checkRuns),
+    item: itemOf(ctx, lite, snapshot, judged, checkRuns, landing),
     files: manifest.files,
   };
 }
@@ -740,7 +798,10 @@ function reviewFlag(item) {
 
 function itemFlags(item) {
   const flags = [item.external ? "external" : "own"];
-  if (item.protected) flags.push("needs protected-approved");
+  if (item.protected) {
+    const unread = item.landingUnread ? ` (landing diff not read: ${item.landingUnread})` : "";
+    flags.push(`needs protected-approved${unread}`);
+  }
   if (item.agentSurface) flags.push("AGENT SURFACE: owner OK by name");
   if (item.codeql && item.codeql.state !== "success") {
     const title = item.codeql.title ? `: ${item.codeql.title}` : "";
@@ -1043,7 +1104,9 @@ export async function cmdReady(ctx) {
   }
   markCrossings(ready, filesOf);
   const live = new Set(env.batch.pulls.map((p) => String(p.number)));
-  cache.files = Object.fromEntries(Object.entries(cache.files).filter(([n]) => live.has(n)));
+  const onlyLive = (map) => Object.fromEntries(Object.entries(map).filter(([n]) => live.has(n)));
+  cache.files = onlyLive(cache.files);
+  cache.landing = onlyLive(cache.landing);
   const list = {
     schema: READY_SCHEMA,
     generatedAt: now(),
@@ -1149,7 +1212,10 @@ function refusal(ctx, list, item, res) {
     return "touches an agent surface now: needs --include-agent-surface";
   }
   if (res.item.protected && !item.protected) {
-    return "needs protected-approved now, and the list did not say so";
+    const unread = res.item.landingUnread;
+    return `needs protected-approved now, and the list did not say so${
+      unread ? ` (landing diff not read: ${unread})` : ""
+    }`;
   }
   const codeql = codeqlHold(res.item.codeql);
   if (codeql && !ctx.flags["allow-codeql-red"]) {
