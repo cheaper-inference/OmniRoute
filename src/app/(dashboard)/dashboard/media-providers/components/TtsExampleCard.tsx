@@ -35,6 +35,43 @@ function getSpeechModels(
   return [discovered, registered, models].find((options) => options?.length) ?? [{ id: "tts-1" }];
 }
 
+type SpeechProvider = ReturnType<typeof getSpeechProvider>;
+
+function resolveSpeechModel(
+  speechProvider: SpeechProvider,
+  models: ProviderModel[],
+  selected: string
+) {
+  const speechModels = speechProvider ? getSpeechModels(models, speechProvider.models) : models;
+  const modelOptions = speechModels.map((item) => ({
+    value: item.qualifiedId ?? item.id,
+    label: item.id,
+  }));
+  const effectiveModel =
+    modelOptions.find((option) => option.value === selected)?.value ?? modelOptions[0]?.value ?? "";
+  const modelPrefix = speechProvider ? `${speechProvider.id}/` : "";
+  const requestModel = effectiveModel.startsWith(modelPrefix)
+    ? effectiveModel
+    : `${modelPrefix}${effectiveModel}`;
+  return { modelOptions, effectiveModel, requestModel };
+}
+
+function resolveSpeechVoice(
+  providerId: string,
+  speechProvider: SpeechProvider,
+  selected: string | undefined
+) {
+  const defaultVoice = speechProvider?.defaultVoice;
+  const providerVoices =
+    providerId === "gemini" || providerId === "vertex" ? GEMINI_VOICES : VOICES;
+  const voices = defaultVoice ? [defaultVoice] : providerVoices;
+  const effectiveVoice =
+    selected !== undefined && (selected === "" || voices.includes(selected))
+      ? selected
+      : (defaultVoice ?? "");
+  return { voices, effectiveVoice };
+}
+
 function extractError(data: unknown): string | null {
   if (!data || typeof data !== "object") return null;
   const d = data as Record<string, unknown>;
@@ -69,11 +106,6 @@ export function TtsExampleCard({ providerId }: Props) {
   const { models, retry } = useProviderModels(providerId, "speech");
 
   const speechProvider = getSpeechProvider(providerId);
-  const speechModels = speechProvider ? getSpeechModels(models, speechProvider.models) : models;
-  const modelOptions = speechModels.map((item) => ({
-    value: item.qualifiedId ?? item.id,
-    label: item.id,
-  }));
   const [model, setModel] = useState<string>("");
   const [voice, setVoice] = useState<string>();
   const [speed, setSpeed] = useState<string>("1.0");
@@ -85,19 +117,14 @@ export function TtsExampleCard({ providerId }: Props) {
   const [error, setError] = useState<string | null>(null);
   const audioBlobRef = useRef<Blob | null>(null);
 
-  const effectiveModel =
-    modelOptions.find((option) => option.value === model)?.value ?? modelOptions[0]?.value ?? "";
-  const modelPrefix = speechProvider ? `${speechProvider.id}/` : "";
-  const defaultVoice = speechProvider?.defaultVoice;
-  const providerVoices =
-    providerId === "gemini" || providerId === "vertex" ? GEMINI_VOICES : VOICES;
-  const voices = defaultVoice ? [defaultVoice] : providerVoices;
-  const effectiveVoice =
-    voice !== undefined && (voice === "" || voices.includes(voice)) ? voice : (defaultVoice ?? "");
+  const { modelOptions, effectiveModel, requestModel } = resolveSpeechModel(
+    speechProvider,
+    models,
+    model
+  );
+  const { voices, effectiveVoice } = resolveSpeechVoice(providerId, speechProvider, voice);
   const buildBody = () => ({
-    model: effectiveModel.startsWith(modelPrefix)
-      ? effectiveModel
-      : `${modelPrefix}${effectiveModel}`,
+    model: requestModel,
     ...(effectiveVoice ? { voice: effectiveVoice } : {}),
     input: inputText,
     speed: parseFloat(speed) || 1.0,
