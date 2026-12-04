@@ -85,9 +85,9 @@ test("providers that reject anonymous calls are never advertised as key-free", (
   }
 });
 
-test("pollinations is genuinely key-free", () => {
-  // Probed live 2026-07-20: HTTP 200 with real choices and no credential.
-  assert.equal(worksWithoutCredential(getCredentialRequirement("pollinations")), true);
+test("pollinations requires a secret API key", () => {
+  // https://gen.pollinations.ai/docs (2026-12-02): generation requires a secret API key.
+  assert.equal(worksWithoutCredential(getCredentialRequirement("pollinations")), false);
 });
 
 test("the credentialed-but-unquantifiable list only shrinks", () => {

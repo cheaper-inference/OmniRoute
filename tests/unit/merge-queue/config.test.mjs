@@ -406,7 +406,7 @@ test("owner decisions D-Q1..D-Q3 and the live mode are pinned", () => {
   assert.deepEqual(raw.batch, {
     maxSize: 12,
     minSize: 1,
-    maxWaitMinutes: 10,
+    maxWaitMinutes: 3,
     adaptive: true,
     startSize: 6,
     windowFloor: 4,
