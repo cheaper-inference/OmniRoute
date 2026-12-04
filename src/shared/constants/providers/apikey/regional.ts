@@ -34,6 +34,10 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#DC2626",
     textIcon: "GC",
     website: "https://open.bigmodel.cn",
+    hasFree: false,
+    freeNote:
+      "The China Coding Plan requires a subscription. Free Flash models are on the standard BigModel API.",
+    apiHint: "Connect a China Coding Plan subscription with its API key.",
   },
   bigmodel: {
     id: "bigmodel",
@@ -149,8 +153,10 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#4D6BFE",
     textIcon: "DS",
     website: "https://platform.deepseek.com",
-    hasFree: true,
-    freeNote: "5M free tokens on signup - no credit card required",
+    hasFree: false,
+    freeNote:
+      "API usage is billed on your account balance. DeepSeek has no published signup grant (checked 2026-11-27).",
+    apiHint: "Create a DeepSeek API key and check your balance before making requests.",
   },
   zai: {
     id: "zai",
@@ -196,9 +202,10 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#FF6B9D",
     textIcon: "LC",
     website: "https://longcat.chat/platform/docs",
-    hasFree: true,
+    hasFree: false,
     freeNote:
-      "Free: one-time 10M-token grant after account signup + KYC verification (LongCat-2.0). One-time only — not a recurring daily/monthly allowance.",
+      "API usage is paid through balance top-ups or prepaid token packs (checked 2026-11-27).",
+    apiHint: "Get an API key from the LongCat console and fund the account for inference.",
   },
   moonshot: {
     id: "moonshot",
@@ -293,10 +300,11 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#2932E1",
     textIcon: "BD",
     website: "https://ernie.baidu.com/",
-    hasFree: true,
-    freeNote: "Free ERNIE Speed/Lite models. China's #2 LLM.",
+    hasFree: false,
+    freeNote: "Qianfan bills online inference by usage.",
     passthroughModels: true,
     authHint: "Get API key at console.bce.baidu.com",
+    apiHint: "Create a Qianfan API key in the Baidu Cloud console.",
   },
   tencent: {
     id: "tencent",
@@ -321,11 +329,14 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#0066FF",
     textIcon: "IF",
     website: "https://xinghuo.xfyun.cn",
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
     hasFree: true,
     freeNote:
-      "Spark Lite is free (2 QPS rate-limited), but iFlytek ToS §2.4(3) prohibits programmatic extraction and requires Chinese real-name auth — use with caution.",
+      "Spark Lite is free with an APIPassword. Use caution with automation. iFlytek's API terms prohibit automated extraction of data or outputs. Check the platform's real-name verification requirements.",
     passthroughModels: true,
     authHint: "Get API key at console.xfyun.cn",
+    apiHint: "Use the APIPassword from the HTTP service credentials at console.xfyun.cn.",
   },
   baichuan: {
     id: "baichuan",
@@ -365,8 +376,8 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#8B5CF6",
     textIcon: "SF",
     website: "https://stepfun.com",
-    hasFree: true,
-    freeNote: "Free Step-2 models. Chinese AI company.",
+    hasFree: false,
+    freeNote: "Pay-per-use pricing only; no free API models (checked 2026-11-23).",
     passthroughModels: true,
     authHint: "Get API key at platform.stepfun.com",
     // #5462 — this integration calls StepFun's China platform (api.stepfun.com),
@@ -390,10 +401,14 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#3B82F6",
     textIcon: "CZ",
     website: "https://coze.com",
-    hasFree: true,
-    freeNote: "Free ByteDance agent platform. Bot building + LLM access.",
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
+    hasFree: false,
+    freeNote: "Coze documents APIs for agents and workflows. The model chat route is unavailable.",
     passthroughModels: true,
     authHint: "Get API key at coze.com/open/api",
+    apiHint:
+      "Coze offers agent and workflow APIs. Its OpenAI-compatible chat route is unavailable.",
   },
   "360ai": {
     id: "360ai",
@@ -418,10 +433,12 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#FE2C55",
     textIcon: "DB",
     website: "https://doubao.com",
-    hasFree: true,
-    freeNote: "Free Doubao models. ByteDance's chatbot.",
     passthroughModels: true,
     authHint: "Get API key at console.volcengine.com",
+    hasFree: true,
+    freeNote:
+      "Volcengine Ark offers new accounts a free inference trial per model. Check your quota in the console. Real-name verification is required to continue after the trial.",
+    apiHint: "Get an API key and check model trial quotas in the Volcengine Ark console.",
   },
   sensenova: {
     id: "sensenova",
@@ -455,9 +472,10 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     website: "https://xinghuo.xfyun.cn",
     hasFree: true,
     freeNote:
-      "Spark Lite free (alias for iflytek), but ToS restricts to personal/non-commercial use and prohibits relaying access to third parties — use with caution.",
+      "Spark Lite is free with an APIPassword. New platform accounts require phone verification.",
     passthroughModels: true,
     authHint: "Get API key at console.xfyun.cn",
+    apiHint: "Use the APIPassword from the HTTP service credentials at console.xfyun.cn.",
   },
   hcnsec: {
     id: "hcnsec",
@@ -483,9 +501,12 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#10B981",
     textIcon: "AG",
     website: "https://agnes-ai.com",
-    hasFree: true,
-    freeNote: "Permanently free API - no credit card required.",
+    hasFree: false,
+    freeNote:
+      "Agnes 3.0 Flash has a trial price for default accounts. Agnes may use prompts for training unless you opt out where available.",
     authHint: "Get API key at agnes-ai.com",
+    apiHint:
+      "Use an API key issued for apihub.agnes-ai.com. Trial pricing depends on your account.",
   },
   "agnes-cn": {
     id: "agnes-cn",
@@ -496,9 +517,11 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#047857",
     textIcon: "AC",
     website: "https://api.agnes-ai.cn",
-    hasFree: true,
-    freeNote: "Permanently free, no API credit card required.",
+    hasFree: false,
+    freeNote:
+      "Agnes 3.0 Flash has a trial price for default accounts. Agnes may use prompts for training unless you opt out where available.",
     authHint: "Get API key from the Agnes CN site.",
+    apiHint: "Use an API key issued for api.agnes-ai.cn. Trial pricing depends on your account.",
   },
   sealion: {
     id: "sealion",

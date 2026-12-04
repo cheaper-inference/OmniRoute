@@ -490,7 +490,7 @@ createResponsesApiTransformStream(): TransformStream
 
 | ملف                           | غاية                                          |
 | ----------------------------- | --------------------------------------------- |
-| `providerRegistry.ts`         | تسجيل نموذج الدردشة عبر كتالوج الموفر 394     |
+| `providerRegistry.ts`         | تسجيل نموذج الدردشة عبر كتالوج الموفر 395     |
 | `providerModels.ts`           | الأسماء المستعارة للنموذج، ورسم الخرائط الشكل |
 | `constants.ts`                | المهلات والحدود ورموز الحالة                  |
 | `defaultThinkingSignature.ts` | توقيع التفكير Claude الافتراضي                |

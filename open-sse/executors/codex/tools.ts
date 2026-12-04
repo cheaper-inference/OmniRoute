@@ -39,6 +39,8 @@ export function isCodexFreePlan(providerSpecificData: unknown): boolean {
 
 type JsonRecord = Record<string, unknown>;
 
+const CODEX_SCHEMA_VALUE_OPTIONS = { coerceContainsCounts: true, stripUniqueItems: true };
+
 const REDUNDANT_ONEOF_OBJECT_MAP_FIELDS = [
   "properties",
   "patternProperties",
@@ -145,6 +147,25 @@ function isPlainObject(value: unknown): value is JsonRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function normalizeAdditionalToolSchemas(tool: unknown): unknown {
+  if (!isPlainObject(tool)) return tool;
+  if (tool.type === "namespace" && Array.isArray(tool.tools)) {
+    return { ...tool, tools: tool.tools.map(normalizeAdditionalToolSchemas) };
+  }
+  if (tool.type !== "function" || !isPlainObject(tool.parameters)) return tool;
+  const parameters = coerceSchemaValueShapes(tool.parameters, CODEX_SCHEMA_VALUE_OPTIONS);
+  return parameters === tool.parameters ? tool : { ...tool, parameters };
+}
+
+function normalizeAdditionalTools(input: unknown): void {
+  if (!Array.isArray(input)) return;
+  for (const item of input) {
+    if (isPlainObject(item) && item.type === "additional_tools" && Array.isArray(item.tools)) {
+      item.tools = item.tools.map(normalizeAdditionalToolSchemas);
+    }
+  }
+}
+
 export function normalizeCodexTools(
   body: Record<string, unknown>,
   options?: {
@@ -154,6 +175,7 @@ export function normalizeCodexTools(
     preserveWebSearchPreviewVersion?: boolean;
   }
 ): void {
+  normalizeAdditionalTools(body.input);
   if (!Array.isArray(body.tools)) return;
 
   const hostedToolTypes = new Set(CODEX_HOSTED_TOOL_TYPES);
@@ -178,7 +200,10 @@ export function normalizeCodexTools(
             const name = typeof subTool.name === "string" ? subTool.name.trim().slice(0, 128) : "";
             if (name) validToolNames.add(name);
             if (isPlainObject(subTool.parameters)) {
-              subTool.parameters = coerceSchemaValueShapes(subTool.parameters);
+              subTool.parameters = coerceSchemaValueShapes(
+                subTool.parameters,
+                CODEX_SCHEMA_VALUE_OPTIONS
+              );
             }
           }
         }
@@ -276,7 +301,7 @@ export function normalizeCodexTools(
     // Bare type names / tuple `items` fail the Responses validator for every
     // account ("'object' is not of type 'object', 'boolean'"), so coerce first.
     const sanitizedParameters = stripRedundantOneOfConstEnum(
-      stripUnsupportedRegexPatterns(coerceSchemaValueShapes(parameters))
+      stripUnsupportedRegexPatterns(coerceSchemaValueShapes(parameters, CODEX_SCHEMA_VALUE_OPTIONS))
     );
 
     // Rewrite in-place to Responses format
