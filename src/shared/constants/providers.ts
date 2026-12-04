@@ -137,6 +137,10 @@ export const IMAGE_ONLY_PROVIDER_IDS = new Set([
 ]);
 
 export const AGGREGATOR_PROVIDER_IDS = new Set([
+  "gizmo",
+  "kiosapi",
+  "plugsky",
+  "septor",
   "openrouter",
   "synthetic",
   "kilo-gateway",
@@ -200,6 +204,7 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "seekai",
   "tokenmarket",
   "tokenharbor",
+  "jembatanai",
   "demonroute",
   "daoxe",
   "gisoo",

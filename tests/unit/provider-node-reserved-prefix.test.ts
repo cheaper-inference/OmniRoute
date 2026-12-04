@@ -234,11 +234,19 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // Replicate, Cerebrium, Hetzner and Grokified (#19206) add four distinct prefixes (+4: 446 -> 450).
   // Atlas Cloud reserves its id "atlascloud" and alias "ac" (450 -> 452).
   // TTOken registers id and alias "ttoken" (+1: 452 -> 453).
-  // MartLLM adds its canonical id and the mll alias (453 -> 455).
-  assert.equal(RESERVED_PREFIX_COUNT, 455);
+  // JembatanAI registers its id and the alias "jai" (+2 distinct prefixes: 453 -> 455).
+  // CloudGPU adds its id "cloudgpu" and alias "cgpu" (455 -> 457).
+  // The five W04 providers have aliases matching their IDs (+5: 457 -> 462).
+  // MartLLM adds its canonical id and the mll alias (462 -> 464).
+  // Measured on the merged tree: RESERVED_PROVIDER_PREFIXES.size = 464.
+  assert.equal(RESERVED_PREFIX_COUNT, 464);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("atlascloud"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ac"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ttoken"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("jembatanai"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("jai"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("cloudgpu"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("cgpu"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("martllm"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mll"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("opencode-server"), true);

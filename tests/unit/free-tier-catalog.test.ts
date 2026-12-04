@@ -12,12 +12,15 @@ test("FREE_TIER_BUDGETS holds positive integer monthly-token budgets", () => {
   // mirrors the per-model catalog; ended offers and doubao (no recurring quota) left → 10 keys.
   // E1a adds seven provider budgets: 10 → 17.
   // E1b adds MegaNova, Free.ai and Kenari: 17 → 20.
-  assert.equal(Object.keys(FREE_TIER_BUDGETS).length, 20);
+  // W03c removes api-airforce after its Free key returned 402 paid_model_required.
+  // W04 adds Plugsky, Kiosapi and Septor: 19 → 22.
+  assert.equal(Object.keys(FREE_TIER_BUDGETS).length, 22);
   for (const [id, tokens] of Object.entries(FREE_TIER_BUDGETS)) {
     assert.ok(Number.isInteger(tokens) && tokens > 0, `${id} must be a positive integer`);
   }
   // docs.mistral.ai usage-limits (2026-11-23): the free mode has no API access.
   assert.equal(FREE_TIER_BUDGETS.mistral, undefined);
+  assert.equal(FREE_TIER_BUDGETS["api-airforce"], undefined);
   // 10,000 Neurons/day priced on glm-4.7-flash (Workers AI pricing page, 2026-11-23).
   assert.equal(FREE_TIER_BUDGETS["cloudflare-ai"], 22_700_000);
   // #11773: Cerebras is a one-time $5 signup credit, not a recurring monthly grant.
@@ -38,17 +41,19 @@ test("computeFreeTierTotals sums the documented budgets", () => {
   // 0.025 = 89,805,000 (the legacy map now mirrors the per-model catalog, ToS-avoid kiro included).
   // E1a adds 27,456,000 to the old 89,805,000 total.
   // E1b adds MegaNova (1.2M), Free.ai (0.8M), and Kenari (1.2M).
-  assert.equal(t.providerCount, 20);
-  assert.equal(t.documentedMonthlyTokens, 120_461_000);
+  // W03c removes api-airforce's 24M request-based estimate.
+  // W04 adds 9.9M across three provider budgets.
+  assert.equal(t.providerCount, 22);
+  assert.equal(t.documentedMonthlyTokens, 106_361_000);
   assert.equal(typeof t.headline, "string");
-  assert.match(t.headline, /over 120M /);
+  assert.match(t.headline, /over 106M /);
 });
 
 test("computeFreeTierTotals can exclude ToS-avoid providers", () => {
   const all = computeFreeTierTotals();
   const clean = computeFreeTierTotals({ excludeTosAvoid: true });
   assert.equal(all.documentedMonthlyTokens - clean.documentedMonthlyTokens, 25_000);
-  assert.equal(clean.documentedMonthlyTokens, 120_436_000);
-  // E1b: 20 legacy provider budgets, minus one ToS-avoid provider.
-  assert.equal(clean.providerCount, 19);
+  assert.equal(clean.documentedMonthlyTokens, 106_336_000);
+  // W04: 22 legacy provider budgets, minus one ToS-avoid provider.
+  assert.equal(clean.providerCount, 21);
 });
