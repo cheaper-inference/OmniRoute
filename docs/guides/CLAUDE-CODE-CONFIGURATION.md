@@ -312,7 +312,9 @@ extra flags needed. Override per-invocation with `--remote` / `--api-key`.
 
 A mid-conversation `tool_addition` that carries a full tool definition requires
 Anthropic's `inline-tools-2026-09-15` beta. When OmniRoute sends that block to the
-native Anthropic Messages API, it adds the required beta if the client omitted it.
+official Anthropic Messages endpoint, it keeps the required beta on the final request even when
+an operator configures other beta tokens. This also applies to compatible connections that
+point directly at Anthropic's official endpoint.
 A reference to a tool already declared in the request can instead keep the
 client-negotiated `mid-conversation-tool-changes-2026-07-01` beta.
 
