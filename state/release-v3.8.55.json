@@ -2,36 +2,15 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": {
-    "batchId": "b234",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b234-e5853e435d2c",
-    "candidateSha": "e5853e435d2c3f613ef20f7d983e14bf0c318ac8",
-    "baseSha": "e1e4c8a8b21d80c5a7528bd1d9949f8d137ea703",
-    "treeSha": "9e42718713397be35158a6409e00f43e21a6de45",
-    "prs": [
-      {
-        "n": 22111,
-        "head": "35ed7cc569ad926538faa97774d588538947f802",
-        "title": "chore(ci): read the queue every 5 minutes while a stacked chain can grow",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-04T22:18:45Z"
-      },
-      {
-        "n": 22110,
-        "head": "b99264079cc73e97dd3bb7200cd4dba9b370b0c2",
-        "title": "chore(ci): scan without the Sonar taint sensor for now",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-04T22:24:39Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-04T22:33:24.861Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "e5853e435d2c3f613ef20f7d983e14bf0c318ac8",
+      "ref": "omni-queue/release-v3.8.55/b234-e5853e435d2c",
+      "status": "green",
+      "startedAt": "2026-12-04T22:33:24.861Z",
+      "signatures": []
+    },
     {
       "baseSha": "e1e4c8a8b21d80c5a7528bd1d9949f8d137ea703",
       "ref": "omni-queue/release-v3.8.55/b233-e1e4c8a8b21d",
@@ -94,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-04T16:02:19.924Z",
       "signatures": []
-    },
-    {
-      "baseSha": "d3f77e322f2901ec2988209633c64ff4fbd0f0cc",
-      "ref": "omni-queue/release-v3.8.55/b224-d3f77e322f29",
-      "status": "green",
-      "startedAt": "2026-12-04T15:07:41.143Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -126,44 +98,13 @@
   "counters": {
     "batchSeq": 234,
     "ciRuns": 241,
-    "landedPrs": 424,
-    "landedBatches": 147,
+    "landedPrs": 426,
+    "landedBatches": 148,
     "redBatches": 46,
     "bisections": 14,
     "culprits": 10
   },
   "history": [
-    {
-      "at": "2026-12-02T23:31:57.938Z",
-      "type": "bisect-split",
-      "batchId": "b183",
-      "prs": [
-        21974,
-        21977,
-        21751,
-        21688,
-        21713
-      ],
-      "sha": "bc3ed8c906e9132731e8622f1781275992cc482c",
-      "detail": "batch of 5 red: a round of its prefixes next",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46995385927"
-    },
-    {
-      "at": "2026-12-02T23:32:11.010Z",
-      "type": "batch-started",
-      "batchId": "b184",
-      "prs": [
-        21974
-      ],
-      "sha": "7601ae45f288af71c111081b1d741b8de00de30d",
-      "detail": "bisect of b183: 1 PR(s) on bc96ebf6891f; prefix 1 of 5 (parallel round)",
-      "labeledAt": {
-        "21974": "2026-12-02T23:04:35Z"
-      },
-      "kind": "segment",
-      "root": "b183",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46995385927"
-    },
     {
       "at": "2026-12-02T23:32:27.025Z",
       "type": "batch-started",
@@ -3249,12 +3190,31 @@
       ],
       "sha": "e5853e435d2c3f613ef20f7d983e14bf0c318ac8",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47442170828"
+    },
+    {
+      "at": "2026-12-04T22:54:20.200Z",
+      "type": "land-blessed",
+      "batchId": "b234",
+      "prs": [
+        22111,
+        22110
+      ],
+      "sha": "e5853e435d2c3f613ef20f7d983e14bf0c318ac8",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47442170828"
+    },
+    {
+      "at": "2026-12-04T22:54:23.888Z",
+      "type": "landed",
+      "batchId": "b234",
+      "prs": [
+        22111,
+        22110
+      ],
+      "sha": "e5853e435d2c3f613ef20f7d983e14bf0c318ac8",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47442170828"
     }
   ],
-  "updatedAt": "2026-12-04T22:54:16.587Z",
-  "batchWindow": 10,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-04T22:54:16.587Z"
-  }
+  "updatedAt": "2026-12-04T22:54:38.920Z",
+  "batchWindow": 10
 }
