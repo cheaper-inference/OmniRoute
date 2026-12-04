@@ -17233,6 +17233,13 @@
     "title": "Promotions",
     "subtitle": "Limited-time offers from AI providers. A person checks each one before it shows up here.",
     "weeklyUpdates": "New free offers and promotions are added every week. Watch the real number grow on the Radar.",
+    "feedback": {
+      "works": "Works ({count})",
+      "ended": "Ended ({count})",
+      "reviewPending": "People reported this may have ended. We're checking.",
+      "needsSync": "Turn on Radar sync to vote.",
+      "failed": "Your vote didn't go through. Try again later."
+    },
     "backToRadar": "Back to Radar",
     "loading": "Loading promotions...",
     "refresh": "Refresh promotions",
