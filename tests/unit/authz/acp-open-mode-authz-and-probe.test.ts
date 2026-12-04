@@ -273,6 +273,11 @@ test("#21010: custom probe resolution enforces a static binary allowlist, reject
     null
   );
 
+  // Padded binary names would be stored untrimmed and fail spawn with ENOENT.
+  assert.equal(registry.resolveVersionProbe(" codex ", "codex --version", true), null);
+  assert.equal(registry.resolveVersionProbe("codex ", "codex --version", true), null);
+  assert.equal(registry.resolveVersionProbe(" codex", "codex --version", true), null);
+
   // Even allowlisted binaries require an explicit version flag (never 0-arg execution).
   assert.equal(registry.resolveVersionProbe("codex", "codex", true), null);
 

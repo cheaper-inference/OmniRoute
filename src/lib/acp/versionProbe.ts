@@ -142,11 +142,14 @@ export function resolveVersionProbe(
       return null;
     }
     // #21010: Untrusted custom agents must name a bare allowlisted CLI agent binary
-    // with no path separators, drive prefixes, or basename aliasing.
+    // with no surrounding whitespace, path separators, drive prefixes, or basename aliasing.
+    if (binary !== binary.trim()) {
+      return null;
+    }
     if (!isAllowedCustomProbeBinary(binary) || !isAllowedCustomProbeBinary(command)) {
       return null;
     }
-    if (normalizeCommandToken(command) !== normalizeCommandToken(binary.trim())) {
+    if (normalizeCommandToken(command) !== normalizeCommandToken(binary)) {
       return null;
     }
 
