@@ -185,6 +185,145 @@ test("blind spot 3: alias resolution honours the .ts extension and index files",
 });
 
 // ---------------------------------------------------------------------------
+// Blind spot 4 — glob strings in tsconfig.json erase the alias table
+// ---------------------------------------------------------------------------
+//
+// The fixture TSCONFIG above is plain JSON with no `*/` anywhere, so it always
+// parsed. The repo's real tsconfig.json pairs `"@/*"` in `paths` with
+// `"**/*.ts"` in `include`. A comment stripper that does not know about strings
+// reads `/*"` inside `"@/*"` as the start of a block comment and `*/` inside
+// `"**/*.ts"` as its end, deletes everything between them, JSON.parse throws,
+// and the tolerant fallback returns an empty alias table. Every `@/` and
+// `@omniroute/open-sse/` edge then disappears from the scan, which is blind
+// spot 3 again on the real repo while the fixture tests above stay green.
+
+/** The shape of the repo's tsconfig.json: JSONC, alias globs, include globs. */
+const REAL_SHAPED_TSCONFIG = `{
+  // compiler options for the app
+  "compilerOptions": {
+    "baseUrl": ".",
+    /* path aliases */
+    "paths": {
+      "@/*": ["./src/*"],
+      "@omniroute/open-sse": ["./open-sse"],
+      "@omniroute/open-sse/*": ["./open-sse/*"],
+    },
+  },
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx"],
+  "exclude": ["node_modules", "http://example.invalid/*"],
+}
+`;
+
+type AliasLoader = {
+  loadTsconfigAliases: (cwd: string) => { baseUrl: string; paths: Record<string, string[]> };
+};
+
+test("blind spot 4: loadTsconfigAliases keeps paths when include globs contain */", async () => {
+  const mod = (await import(pathToFileURL(SCRIPT).href)) as AliasLoader;
+  withTree((root) => {
+    writeFile(root, "tsconfig.json", REAL_SHAPED_TSCONFIG);
+
+    const aliases = mod.loadTsconfigAliases(root);
+
+    assert.deepEqual(aliases.paths["@/*"], ["./src/*"]);
+    assert.deepEqual(aliases.paths["@omniroute/open-sse/*"], ["./open-sse/*"]);
+    assert.equal(aliases.baseUrl, resolve(root));
+  });
+});
+
+test("blind spot 4: a tsconfig.json saved with a BOM keeps its paths", async () => {
+  const mod = (await import(pathToFileURL(SCRIPT).href)) as AliasLoader;
+  withTree((root) => {
+    writeFile(root, "tsconfig.json", `\uFEFF${REAL_SHAPED_TSCONFIG}`);
+
+    assert.deepEqual(mod.loadTsconfigAliases(root).paths["@/*"], ["./src/*"]);
+  });
+});
+
+test("blind spot 4: an @/ cycle is detected under a real-shaped tsconfig", () => {
+  withTree((root) => {
+    writeFile(root, "tsconfig.json", REAL_SHAPED_TSCONFIG);
+    writeFile(root, "src/a.ts", 'import { b } from "@/b";\nexport const a = () => b;\n');
+    writeFile(root, "src/b.ts", 'import { a } from "@/a";\nexport const b = () => a;\n');
+
+    const result = runGate(root, ["src"]);
+
+    assert.equal(
+      result.status,
+      1,
+      `the alias table must survive the repo's tsconfig shape; got status=${result.status} out=${result.stdout}`
+    );
+  });
+});
+
+test("blind spot 4: the repo's own tsconfig.json yields its @/ alias", async () => {
+  const mod = (await import(pathToFileURL(SCRIPT).href)) as AliasLoader;
+
+  const aliases = mod.loadTsconfigAliases(process.cwd());
+
+  assert.ok(
+    Array.isArray(aliases.paths["@/*"]),
+    `tsconfig.json must parse with its "@/*" alias intact; got paths=${JSON.stringify(aliases.paths)}`
+  );
+});
+
+test("blind spot 4: an unreadable tsconfig.json is reported, not silently ignored", async () => {
+  const mod = (await import(pathToFileURL(SCRIPT).href)) as AliasLoader;
+  withTree((root) => {
+    writeFile(root, "tsconfig.json", '{ "compilerOptions": { "paths": { "@/*": [ }');
+    const warnings: string[] = [];
+    const originalError = console.error;
+    console.error = (...args: unknown[]) => {
+      warnings.push(args.join(" "));
+    };
+    try {
+      const aliases = mod.loadTsconfigAliases(root);
+      assert.deepEqual(aliases.paths, {}, "a broken tsconfig still degrades to relative-only");
+    } finally {
+      console.error = originalError;
+    }
+    assert.ok(
+      warnings.some((line) => /tsconfig\.json/.test(line) && /alias/i.test(line)),
+      `the gate must say it is running without aliases; got: ${JSON.stringify(warnings)}`
+    );
+  });
+});
+
+type JsoncParser = { parseJsonc: (text: string) => unknown };
+
+test("blind spot 4: parseJsonc keeps a comma before ] or } when it sits inside a string", async () => {
+  const mod = (await import(pathToFileURL(SCRIPT).href)) as JsoncParser;
+
+  const parsed = mod.parseJsonc('{ "a": ["x,]", "y,}",], "b": "z, }", }');
+
+  assert.deepEqual(parsed, { a: ["x,]", "y,}"], b: "z, }" });
+});
+
+test("blind spot 4: parseJsonc does not end a string at an escaped quote", async () => {
+  const mod = (await import(pathToFileURL(SCRIPT).href)) as JsoncParser;
+
+  // `\"` must not close the string: if it did, the `/*` after it would open a
+  // block comment and swallow the rest of the document.
+  const parsed = mod.parseJsonc('{ "a": "x\\"/*", "b": "y\\\\", "c": "// z", }');
+
+  assert.deepEqual(parsed, { a: 'x"/*', b: "y\\", c: "// z" });
+});
+
+test("blind spot 4: parseJsonc matches TypeScript's parser on every root tsconfig*.json", async () => {
+  const mod = (await import(pathToFileURL(SCRIPT).href)) as JsoncParser;
+  const ts = (await import("typescript")).default;
+  const files = fs.readdirSync(process.cwd()).filter((name) => /^tsconfig.*\.json$/.test(name));
+  assert.ok(files.includes("tsconfig.json"), "the repo root must have a tsconfig.json");
+
+  for (const file of files) {
+    const text = readFileSync(join(process.cwd(), file), "utf8");
+    const expected = ts.parseConfigFileTextToJson(file, text);
+    assert.equal(expected.error, undefined, `TypeScript must parse ${file}`);
+    assert.deepEqual(mod.parseJsonc(text), expected.config, `${file} parses differently`);
+  }
+});
+
+// ---------------------------------------------------------------------------
 // Blind spot 1 — defaultRoots covers five directories, not the repo
 // ---------------------------------------------------------------------------
 

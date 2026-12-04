@@ -61,9 +61,106 @@ const IGNORED_DIRS = new Set([
 // ---------------------------------------------------------------------------
 
 /**
+ * Index just past the JSON string literal that opens at `start` (a `"`).
+ * Backslash escapes are skipped as a pair, so `\"` never ends the string.
+ *
+ * @param {string} text
+ * @param {number} start
+ * @returns {number}
+ */
+function skipJsonString(text, start) {
+  let i = start + 1;
+  while (i < text.length && text[i] !== '"') i += text[i] === "\\" ? 2 : 1;
+  return i + 1;
+}
+
+/**
+ * Remove `//` and `/* … *\/` comments that sit outside string literals.
+ * A regex cannot do this: tsconfig.json's `"@/*"` alias and `"**\/*.ts"` include
+ * glob read as a block comment's open and close, and the paths between vanish.
+ *
+ * @param {string} text
+ * @returns {string}
+ */
+function dropJsoncComments(text) {
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    if (text[i] === '"') {
+      const end = skipJsonString(text, i);
+      out += text.slice(i, end);
+      i = end;
+    } else if (text.startsWith("//", i)) {
+      const newline = text.indexOf("\n", i);
+      i = newline === -1 ? text.length : newline;
+    } else if (text.startsWith("/*", i)) {
+      const close = text.indexOf("*/", i + 2);
+      out += " ";
+      i = close === -1 ? text.length : close + 2;
+    } else {
+      out += text[i];
+      i += 1;
+    }
+  }
+  return out;
+}
+
+/**
+ * Remove commas that directly precede `}` or `]` outside string literals.
+ * Run after {@link dropJsoncComments}, so only whitespace can sit in between.
+ *
+ * @param {string} text
+ * @returns {string}
+ */
+function dropTrailingCommas(text) {
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    if (text[i] === '"') {
+      const end = skipJsonString(text, i);
+      out += text.slice(i, end);
+      i = end;
+      continue;
+    }
+    if (text[i] === ",") {
+      let next = i + 1;
+      while (next < text.length && /\s/.test(text[next])) next += 1;
+      if (text[next] === "}" || text[next] === "]") {
+        i += 1;
+        continue;
+      }
+    }
+    out += text[i];
+    i += 1;
+  }
+  return out;
+}
+
+/**
+ * Parse JSONC (tsconfig.json's dialect: comments and trailing commas) without
+ * touching the contents of string literals.
+ *
+ * Hand-rolled instead of `ts.parseConfigFileTextToJson` (the approach
+ * scripts/check/ratchet.mjs takes) because this gate is built to run without
+ * the `typescript` package (see the regex fallback in getTypeScript()), and the
+ * alias table must not depend on it. A unit test pins the output to
+ * TypeScript's parser on every root tsconfig*.json.
+ *
+ * @param {string} text
+ * @returns {any} whatever JSON.parse returns for the cleaned text
+ */
+export function parseJsonc(text) {
+  // Editors on Windows may save tsconfig.json with a BOM; JSON.parse rejects it.
+  const withoutBom = text.startsWith("\uFEFF") ? text.slice(1) : text;
+  return JSON.parse(dropTrailingCommas(dropJsoncComments(withoutBom)));
+}
+
+/**
  * Read `compilerOptions.baseUrl` + `compilerOptions.paths` from tsconfig.json.
  * Tolerant by design: a missing/invalid tsconfig yields an empty alias table and
- * the gate still walks relative edges rather than crashing.
+ * the gate still walks relative edges rather than crashing. An invalid one is
+ * reported on stderr, because an empty alias table silently drops every `@/`
+ * and `@omniroute/open-sse/` edge and the scan then under-counts cycles.
  *
  * @param {string} cwd
  * @returns {{ baseUrl: string, paths: Record<string, string[]> }}
@@ -76,19 +173,17 @@ export function loadTsconfigAliases(cwd) {
   if (!fs.existsSync(tsconfigPath)) return empty;
 
   try {
-    // tsconfig.json allows comments and trailing commas; JSON.parse does not.
-    const raw = fs
-      .readFileSync(tsconfigPath, "utf8")
-      .replace(/^\s*\/\/.*$/gm, "")
-      .replace(/\/\*[\s\S]*?\*\//g, "")
-      .replace(/,(\s*[}\]])/g, "$1");
-    const parsed = JSON.parse(raw);
+    const parsed = parseJsonc(fs.readFileSync(tsconfigPath, "utf8"));
     const options = parsed?.compilerOptions ?? {};
     return {
       baseUrl: path.resolve(cwd, options.baseUrl ?? "."),
       paths: options.paths ?? {},
     };
-  } catch {
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    console.error(
+      `[cycles] WARN: could not parse ${tsconfigPath} (${reason}); scanning without path aliases, so @/ and @omniroute/open-sse/ edges are not followed`
+    );
     return empty;
   }
 }
