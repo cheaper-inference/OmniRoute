@@ -239,6 +239,9 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // The five W04 providers have aliases matching their IDs (+5: 457 -> 462).
   // DotHoosh reserves its id and the distinct alias "dh" (+2: 462 -> 464).
   assert.equal(RESERVED_PREFIX_COUNT, 464);
+  for (const id of ["gizmo", "kiosapi", "plugsky", "septor"]) {
+    assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
+  }
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("atlascloud"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ac"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ttoken"), true);

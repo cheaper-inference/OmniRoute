@@ -14,6 +14,7 @@ import { runCli } from "../../../scripts/merge-queue/cli.mjs";
 import { createGit } from "../../../scripts/merge-queue/gitexec.mjs";
 import { createGitHubClient } from "../../../scripts/merge-queue/github.mjs";
 import {
+  CACHE_SCHEMA,
   RATE_FLOOR,
   READY_SCHEMA,
   checkChain,
@@ -30,9 +31,10 @@ import { sha, startFakeGitHub } from "./helpers/fake-github.mjs";
 const BASE = "release/v3.8.55";
 const TIP = sha("tip");
 const NOW = "2026-11-29T18:00:00.000Z";
-// protectedSurfaceFromBase pinned to today's rule (the PR's file list): these fixtures build PR
-// snapshots without landingFiles; protected-surface-three-dot.test.mjs covers the shipped true.
+// protectedSurfaceFromBase pinned off (protectedPaths judged on the PR's own file list) for the
+// tests that are not about it; the landing-diff tests turn it on (landingConfig, the shipped rule).
 const config = { ...loadConfig(), protectedSurfaceFromBase: false };
+const landingConfig = { ...config, protectedSurfaceFromBase: true };
 const GATES = config.prChecksRequired;
 const MERGEABLE = { true: "MERGEABLE", false: "CONFLICTING" };
 
@@ -42,8 +44,11 @@ function tempDir(t, prefix) {
   return dir;
 }
 
-/** GraphQL answers for the ready query, read from the fake's raw pulls, files and check runs. */
-function graphqlFrom(fake) {
+/**
+ * GraphQL answers for the ready query, read from the fake's raw pulls, files and check runs;
+ * `tipOf()` is the base tip the pages report.
+ */
+function graphqlFrom(fake, tipOf = () => TIP) {
   return ({ query, variables: v }) => {
     if (query.includes("OmniQueueMergeable")) return mergeableFrom(fake, query);
     const open = [...fake.pulls.values()]
@@ -91,7 +96,7 @@ function graphqlFrom(fake) {
       data: {
         rateLimit: { cost: 3, remaining: 4900 },
         repository: {
-          ref: { target: { oid: TIP } },
+          ref: { target: { oid: tipOf() } },
           pullRequests: {
             totalCount: open.length,
             pageInfo: { hasNextPage: end < open.length, endCursor: String(end) },
@@ -142,10 +147,11 @@ function fakeChain(fake, verdict = () => ({ clean: true, skipped: [] })) {
   };
 }
 
-async function setup(t, { sonar = {} } = {}) {
+async function setup(t, { sonar = {}, config: cliConfig = config } = {}) {
   const fake = await startFakeGitHub({ token: "ready-token" });
   t.after(() => fake.close());
-  const resolver = graphqlFrom(fake);
+  let tip = TIP;
+  const resolver = graphqlFrom(fake, () => tip);
   // Answers of GET /rate_limit, in order (the last one repeats).
   const rates = [{ core: 5000, graphql: 5000 }];
   // Statuses of the next GraphQL answers (null or nothing = answered normally), and the page sizes.
@@ -190,7 +196,7 @@ async function setup(t, { sonar = {} } = {}) {
     lines.err.length = 0;
     return runCli(argv, {
       gh,
-      config,
+      config: cliConfig,
       now: () => NOW,
       out: (l) => lines.out.push(l),
       err: (l) => lines.err.push(l),
@@ -218,6 +224,10 @@ async function setup(t, { sonar = {} } = {}) {
     chain,
     counter,
     setRates,
+    /** The base tip the next GraphQL pages report. */
+    setTip: (next) => {
+      tip = next;
+    },
     rateCalls: () => rateCalls,
     graphqlFailures,
     pageSizes,
@@ -258,6 +268,31 @@ const labelPosts = (fake) =>
     .map((r) => `${r.path.split("/")[2]}:${r.body.labels.join(",")}`);
 const fileReads = (fake) =>
   fake.requests.filter((r) => /^\/pulls\/\d+\/files$/.test(r.path)).map((r) => r.path);
+/** The landing diffs read so far (GET /compare/<tip>...<head>), in order. */
+const landingReads = (fake) =>
+  fake.requests.filter((r) => r.path.startsWith("/compare/")).map((r) => r.path);
+const landingPath = (n, tip = TIP) => `/compare/${tip}...${sha(`head-${n}`)}`;
+/**
+ * Answer the next read of PR `n`'s landing diff with `files` instead of the PR's own file list
+ * (what the fake answers by default), compared against `baseSha`.
+ */
+function landingDiff(fake, n, files, { baseSha = TIP } = {}) {
+  fake.inject({
+    method: "GET",
+    path: landingPath(n),
+    status: 200,
+    body: {
+      base_commit: { sha: baseSha },
+      merge_base_commit: { sha: baseSha },
+      files: files.map((filename) => ({ filename, status: "modified" })),
+    },
+  });
+}
+/** The labels approve applied to PR `n`, in order. */
+const labelsAppliedTo = (fake, n) =>
+  labelPosts(fake)
+    .filter((post) => post.startsWith(`${n}:`))
+    .map((post) => post.slice(`${n}:`.length));
 
 // ───────────────────────────── ready ─────────────────────────────
 
@@ -973,6 +1008,293 @@ test("approve counts the PRs it just labeled in the chain of the next items", as
   assert.equal(await ctx.run(["approve", "--list", list]), 0);
   const second = ctx.chain.calls.check.find((c) => c.candidate === sha("head-11"));
   assert.deepEqual(second.steps, [{ n: 10, head: sha("head-10") }]);
+});
+
+test("approve: an item with protected false gets only the queue label", async (t) => {
+  const ctx = await setup(t, { config: landingConfig });
+  readyPull(ctx.fake, 22078, { files: ["README.md"] });
+  readyPull(ctx.fake, 22079, { files: [".github/workflows/ci.yml"] });
+  // Stacked on a landed PR: its own list still holds the queue's config, landing it does not.
+  readyPull(ctx.fake, 22080, { files: ["config/merge-queue/config.json", "src/a.ts"] });
+  landingDiff(ctx.fake, 22080, ["src/a.ts"]);
+  const list = await readyList(ctx);
+  assert.deepEqual(
+    readList(ctx.outDir).items.map((i) => i.protected),
+    [false, true, false]
+  );
+  const read = landingReads(ctx.fake).length;
+  landingDiff(ctx.fake, 22080, ["src/a.ts"]);
+  assert.equal(await ctx.run(["approve", "--list", list]), 0, ctx.lines.err.join("\n"));
+  assert.deepEqual(labelsAppliedTo(ctx.fake, 22078), ["omni-queue"]);
+  assert.deepEqual(labelsAppliedTo(ctx.fake, 22079), ["protected-approved", "omni-queue"]);
+  assert.deepEqual(labelsAppliedTo(ctx.fake, 22080), ["omni-queue"]);
+  // approve reads each landing diff again, never from the cache of the list.
+  assert.deepEqual(
+    landingReads(ctx.fake).slice(read),
+    [22078, 22079, 22080].map((n) => landingPath(n))
+  );
+});
+
+test("approve: a list written before the fix (protected true) gets only the queue label when the landing diff is unprotected", async (t) => {
+  const ctx = await setup(t, { config: landingConfig });
+  readyPull(ctx.fake, 10, { files: ["README.md"] });
+  readyPull(ctx.fake, 11, { files: [".github/workflows/ci.yml"] });
+  const listPath = await readyList(ctx);
+  // Before the fix ready wrote every item as protected, with no landingUnread.
+  const list = readList(ctx.outDir);
+  assert.deepEqual(
+    list.items.map((i) => i.protected),
+    [false, true]
+  );
+  const preFix = { ...list, items: list.items.map((i) => ({ ...i, protected: true })) };
+  writeFileSync(listPath, `${JSON.stringify(preFix, null, 2)}\n`);
+  assert.equal(await ctx.run(["approve", "--list", listPath]), 0, ctx.lines.err.join("\n"));
+  assert.deepEqual(labelsAppliedTo(ctx.fake, 10), [config.label]);
+  assert.deepEqual(labelsAppliedTo(ctx.fake, 11), [config.protectedApprovalLabel, config.label]);
+  assert.ok(
+    ctx.lines.out.some((l) => /^#10 @ [0-9a-f]{12}: applied omni-queue$/.test(l)),
+    ctx.lines.out.join("\n")
+  );
+});
+
+test("approve: a landing diff it cannot read, or one that turned protected, stops the item (fail closed)", async (t) => {
+  const ctx = await setup(t, { config: landingConfig });
+  readyPull(ctx.fake, 10, { files: ["README.md"] });
+  readyPull(ctx.fake, 11, { files: ["README.md"] });
+  const list = await readyList(ctx);
+  assert.deepEqual(
+    readList(ctx.outDir).items.map((i) => i.protected),
+    [false, false]
+  );
+  ctx.fake.inject({
+    method: "GET",
+    path: landingPath(10),
+    status: 404,
+    body: { message: "Not Found" },
+  });
+  assert.equal(await ctx.run(["approve", "--list", list, "--only", "1"]), 1);
+  assert.match(
+    ctx.lines.err[0],
+    /stopped at #10: needs protected-approved now, and the list did not say so \(landing diff not read: .*404/
+  );
+  // The base moved since the list: landing #11 now changes a protected file.
+  landingDiff(ctx.fake, 11, ["README.md", "scripts/merge-queue/ready.mjs"]);
+  assert.equal(await ctx.run(["approve", "--list", list, "--only", "2"]), 1);
+  assert.match(
+    ctx.lines.err[0],
+    /stopped at #11: needs protected-approved now, and the list did not say so$/
+  );
+  assert.deepEqual(labelPosts(ctx.fake), []);
+});
+
+// ───────────────────────────── protected surface: the landing diff ─────────────────────────────
+
+test("ready: a PR that changes only README.md is not protected", async (t) => {
+  const { fake, run, lines, outDir } = await setup(t, { config: landingConfig });
+  readyPull(fake, 22078, { files: ["README.md"] });
+  assert.equal(await run(["ready", "--base", BASE]), 0, lines.err.join("\n"));
+  const list = readList(outDir);
+  assert.deepEqual(
+    list.items.map((i) => i.number),
+    [22078]
+  );
+  assert.equal(list.items[0].protected, false);
+  assert.equal(Object.hasOwn(list.items[0], "landingUnread"), false);
+  assert.doesNotMatch(readMd(outDir), /needs protected-approved/);
+  assert.deepEqual(landingReads(fake), [landingPath(22078)], "judged on the diff from the tip");
+});
+
+test("ready: a PR whose landing diff touches scripts/merge-queue is protected", async (t) => {
+  const { fake, run, lines, outDir } = await setup(t, { config: landingConfig });
+  readyPull(fake, 10, { files: ["scripts/merge-queue/tick.mjs"] });
+  // Stacked on a PR that landed: its own list holds only src/a.ts, yet landing it changes the
+  // protected file back.
+  readyPull(fake, 11, { files: ["src/a.ts"] });
+  landingDiff(fake, 11, ["config/merge-queue/config.json", "src/a.ts"]);
+  assert.equal(await run(["ready", "--base", BASE]), 0, lines.err.join("\n"));
+  const list = readList(outDir);
+  assert.deepEqual(
+    list.items.map((i) => [i.number, i.protected]),
+    [
+      [10, true],
+      [11, true],
+    ]
+  );
+  assert.deepEqual(landingReads(fake), [landingPath(10), landingPath(11)]);
+  const md = readMd(outDir);
+  assert.match(md, /^1\. #10 .*: own; needs protected-approved$/m);
+  assert.match(md, /^2\. #11 .*: own; needs protected-approved$/m);
+});
+
+test("ready: a stacked PR is judged on what landing changes, not on its own file list", async (t) => {
+  const { fake, run, lines, outDir } = await setup(t, { config: landingConfig });
+  // The PR below changed the workflow and landed; GitHub still lists that file for this PR.
+  readyPull(fake, 10, { files: [".github/workflows/ci.yml", "src/a.ts"] });
+  landingDiff(fake, 10, ["src/a.ts"]);
+  assert.equal(await run(["ready", "--base", BASE]), 0, lines.err.join("\n"));
+  assert.equal(readList(outDir).items[0].protected, false);
+  assert.doesNotMatch(readMd(outDir), /needs protected-approved/);
+});
+
+test("ready: an unreadable landing diff keeps the PR protected (fail closed)", async (t) => {
+  const { fake, run, lines, outDir } = await setup(t, { config: landingConfig });
+  // The read fails.
+  readyPull(fake, 31, { files: ["docs/a.md"] });
+  fake.inject({
+    method: "GET",
+    path: landingPath(31),
+    status: 404,
+    body: { message: "Not Found" },
+  });
+  // GitHub cuts the comparison short at its cap of 300 files.
+  readyPull(fake, 32, { files: Array.from({ length: 300 }, (_, i) => `docs/page-${i}.md`) });
+  // The comparison was made against another tip than the one the pages reported.
+  readyPull(fake, 33, { files: ["docs/b.md"] });
+  landingDiff(fake, 33, ["docs/b.md"], { baseSha: sha("tip-that-moved") });
+  // A diff that was read: the only PR the list calls unprotected.
+  readyPull(fake, 34, { files: ["README.md"] });
+  assert.equal(await run(["ready", "--base", BASE]), 0, lines.err.join("\n"));
+  const list = readList(outDir);
+  assert.deepEqual(
+    list.items.map((i) => [i.number, i.protected]),
+    [
+      [31, true],
+      [32, true],
+      [33, true],
+      [34, false],
+    ]
+  );
+  const unread = Object.fromEntries(list.items.map((i) => [i.number, i.landingUnread]));
+  assert.match(unread[31], /404/);
+  assert.equal(unread[32], "GitHub listed 300 files, its cap");
+  assert.match(unread[33], /^compared against [0-9a-f]{12}, not the tip [0-9a-f]{12}$/);
+  assert.equal(unread[34], undefined);
+  const md = readMd(outDir);
+  assert.match(
+    md,
+    /^2\. #32 .*needs protected-approved \(landing diff not read: GitHub listed 300 files, its cap\)/m
+  );
+  assert.match(md, /^3\. #33 .*needs protected-approved \(landing diff not read: /m);
+  assert.match(md, /^4\. #34 @ [0-9a-f]{12} feat: change 34 \(diegosouzapw\): own$/m);
+  // A diff that was not read is not kept: the next run asks again.
+  const cache = JSON.parse(readFileSync(join(outDir, "cache.json"), "utf8"));
+  assert.deepEqual(Object.keys(cache.landing), ["34"]);
+});
+
+test("ready: without the base tip no landing diff is read, and the PR is not listed", async (t) => {
+  const { fake, run, lines, outDir, setTip } = await setup(t, { config: landingConfig });
+  readyPull(fake, 10, { files: ["README.md"] });
+  setTip(null);
+  assert.equal(await run(["ready", "--base", BASE]), 0, lines.err.join("\n"));
+  // Nothing is compared against a guessed tip, and without a tip the chain cannot be checked.
+  assert.deepEqual(landingReads(fake), []);
+  const list = readList(outDir);
+  assert.deepEqual(list.items, []);
+  assert.deepEqual(
+    list.notReady.map((p) => [p.number, p.reasons.map((r) => r.code)]),
+    [[10, ["chain-error"]]]
+  );
+});
+
+for (const [name, offConfig] of [
+  ["false", config],
+  ["left out", (({ protectedSurfaceFromBase: _dropped, ...rest }) => rest)(config)],
+]) {
+  test(`ready and approve with protectedSurfaceFromBase ${name}: the PR's own file list, no landing diff`, async (t) => {
+    const ctx = await setup(t, { config: offConfig });
+    readyPull(ctx.fake, 10, { files: ["README.md"] });
+    readyPull(ctx.fake, 11, { files: ["scripts/merge-queue/tick.mjs"] });
+    const listPath = await readyList(ctx);
+    const list = readList(ctx.outDir);
+    assert.deepEqual(
+      list.items.map((i) => [i.number, i.protected]),
+      [
+        [10, false],
+        [11, true],
+      ]
+    );
+    const cache = JSON.parse(readFileSync(join(ctx.outDir, "cache.json"), "utf8"));
+    assert.deepEqual(cache.landing ?? {}, {}, "no landing diff is kept either");
+    assert.equal(await ctx.run(["approve", "--list", listPath]), 0, ctx.lines.err.join("\n"));
+    assert.deepEqual(labelsAppliedTo(ctx.fake, 10), [config.label]);
+    assert.deepEqual(labelsAppliedTo(ctx.fake, 11), [config.protectedApprovalLabel, config.label]);
+    assert.deepEqual(landingReads(ctx.fake), [], "no comparison is read with the option off");
+  });
+}
+
+test("ready reads one landing diff per PR past the cheap rules, kept per head and base tip", async (t) => {
+  const { fake, run, lines, outDir, counter, setTip } = await setup(t, { config: landingConfig });
+  for (const n of [10, 11, 12]) readyPull(fake, n);
+  readyPull(fake, 20, { gates: "failure" });
+  readyPull(fake, 21, { labels: ["hold"] });
+  readyPull(fake, 22, { mergeable: false, mergeable_state: "dirty" });
+  readyPull(fake, 30, { labels: [config.label] });
+  readyPull(fake, 31, { draft: true });
+  const runReady = async () => {
+    const before = { rest: counter.counts.rest, landing: landingReads(fake).length };
+    assert.equal(await run(["ready", "--base", BASE]), 0, lines.err.join("\n"));
+    assert.equal(readList(outDir).items.length, 3);
+    return {
+      rest: counter.counts.rest - before.rest,
+      landing: landingReads(fake).slice(before.landing),
+    };
+  };
+  const first = await runReady();
+  assert.deepEqual(
+    first.landing,
+    [10, 11, 12].map((n) => landingPath(n))
+  );
+  const cache = JSON.parse(readFileSync(join(outDir, "cache.json"), "utf8"));
+  assert.deepEqual(cache.landing["10"], { head: sha("head-10"), tip: TIP, files: ["src/f10.ts"] });
+
+  const second = await runReady();
+  assert.deepEqual(second.landing, [], "same heads on the same tip: nothing compared again");
+  assert.equal(first.rest - second.rest, 6, "3 file lists and 3 landing diffs came from the cache");
+
+  // A push to one PR: only its diff is read again.
+  const pushed = sha("head-10-pushed");
+  fake.pulls.get(10).head.sha = pushed;
+  for (const name of GATES) fake.addCheckRun(pushed, { name, conclusion: "success" });
+  const third = await runReady();
+  assert.deepEqual(third.landing, [`/compare/${TIP}...${pushed}`]);
+
+  // The base moved (a landing): every diff is read again, against the new tip.
+  const moved = sha("tip-after-a-landing");
+  setTip(moved);
+  const fourth = await runReady();
+  assert.deepEqual(fourth.landing, [
+    `/compare/${moved}...${pushed}`,
+    landingPath(11, moved),
+    landingPath(12, moved),
+  ]);
+  t.diagnostic(
+    `REST requests per run, 3 PRs past the cheap rules: ${first.rest} cold, ${second.rest} cached`
+  );
+});
+
+test("ready: a cache.json written before the landing diff was read is reused and gains the diff", async (t) => {
+  const { fake, run, lines, outDir } = await setup(t, { config: landingConfig });
+  readyPull(fake, 10, { files: ["README.md"] });
+  // What the release before this one wrote: the schema and the file lists, no `landing` key.
+  const cachePath = join(outDir, "cache.json");
+  const old = {
+    schema: CACHE_SCHEMA,
+    files: { 10: { head: sha("head-10"), files: ["README.md"], listed: 1 } },
+  };
+  writeFileSync(cachePath, `${JSON.stringify(old)}\n`);
+  assert.equal(await run(["ready", "--base", BASE]), 0, lines.err.join("\n"));
+  const list = readList(outDir);
+  assert.deepEqual(
+    list.items.map((i) => [i.number, i.protected]),
+    [[10, false]]
+  );
+  assert.equal(Object.hasOwn(list.items[0], "landingUnread"), false);
+  assert.deepEqual(fileReads(fake), [], "the file list of the old cache is still used");
+  assert.deepEqual(landingReads(fake), [landingPath(10)], "the landing diff is read");
+  assert.deepEqual(JSON.parse(readFileSync(cachePath, "utf8")), {
+    ...old,
+    landing: { 10: { head: sha("head-10"), tip: TIP, files: ["README.md"] } },
+  });
 });
 
 // ───────────────────────────── helpers ─────────────────────────────

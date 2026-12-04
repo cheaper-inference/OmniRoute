@@ -297,6 +297,8 @@ export const PACK_ARTIFACT_REQUIRED_PATHS: string[] = [
   "bin/cli/utils/formatCliError.mjs",
   "bin/cli/utils/parseEnvValue.mjs",
   "bin/cli/utils/storageKeyProvision.mjs",
+  // `isStdoutData` — decides the stderr console redirect on every CLI boot.
+  "bin/cli/utils/stdoutIsData.mjs",
   // The allowlist of keys a working-directory .env may set; read on every CLI boot.
   "bin/cli/utils/untrustedCwdEnv.mjs",
   "bin/cli/utils/versionFastPath.mjs",
