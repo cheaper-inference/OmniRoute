@@ -1,3 +1,4 @@
+import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
 import { randomUUID } from "crypto";
 import { falSelectionEndpoint, isLegacyFalEndpoint } from "../config/falEndpoint.ts";
 /** Image generation handler for POST /v1/images/generations (OpenAI-compatible). */
@@ -11,6 +12,8 @@ import {
   isMicrosoftDesignerWebRetiredProviderId,
   MICROSOFT_DESIGNER_WEB_RETIRED_MESSAGE,
 } from "@/shared/constants/designerWebRetirement";
+
+import { markAccountUnavailable } from "@/sse/services/auth.ts";
 
 import { getImageProvider, parseImageModel } from "../config/imageRegistry.ts";
 import { handleGrokImageGeneration } from "./grokMedia.ts";
@@ -48,6 +51,7 @@ import {
   getConfiguredTimeout,
 } from "@/shared/utils/fetchTimeout";
 import { sanitizeErrorMessage, sanitizeUpstreamDetails } from "../utils/error.ts";
+import { isCodexImagesApiModel } from "../config/codexQuotaScopes.ts";
 
 import { hasRequestedOutputFormat, normalizeImageOutput } from "./imageGeneration/outputFormat.ts";
 import { prepareFalPreservedOutputOptions } from "./imageGeneration/providerOutputOptions.ts";
@@ -73,13 +77,14 @@ import { handleSyntxImageGeneration } from "./imageGeneration/providers/syntx.ts
 import * as geminiInline from "./imageGeneration/providers/geminiInline.ts";
 import { handleAlibabaImageGeneration } from "./imageGeneration/providers/alibabaImage.ts";
 import { handleAiHordeImageGeneration } from "./imageGeneration/providers/aihorde.ts";
-import * as codexImages from "./imageGeneration/providers/codexImages.ts";
+import { handleCodexImagesApi } from "./imageGeneration/providers/codexImages.ts";
 import { handleZenmuxImageGeneration } from "./imageGeneration/providers/zenmux.ts";
 import { handleMuseImageGeneration } from "./imageGeneration/providers/museImage.ts";
 import { handleM365ImageGeneration } from "./imageGeneration/providers/m365Image.ts";
 import { handleGeminiAiImageGeneration } from "./imageGeneration/providers/geminiAiStudio.ts";
 import { handleBlackForestLabsImageGeneration } from "./imageGeneration/providers/blackForestLabs.ts";
 import { handleRenderhourImageGeneration } from "./imageGeneration/providers/renderhour.ts";
+import { handleQoderImageGeneration } from "./imageGeneration/providers/qoder.ts";
 import {
   fanOutSingleImageCalls,
   IMAGE_FANOUT_MAX_N,
@@ -475,6 +480,10 @@ export async function handleImageGeneration({
     };
   }
 
+  if (provider === "openrouter") {
+    const routing = await applyOpenRouterRouting(body, "image");
+    if ("error" in routing) return { success: false, ...routing };
+  }
   const providerConfig = getImageProvider(provider);
 
   // For custom models without a built-in provider config, use OpenAI-compatible handler
@@ -526,6 +535,10 @@ export async function handleImageGeneration({
       signal,
       longJobs,
     });
+  }
+
+  if (providerConfig.format === "qoder-image") {
+    return handleQoderImageGeneration({ model, body, credentials, signal, log });
   }
 
   const requestedCount = resolveRequestedImageCount(body.n);
@@ -1365,9 +1378,19 @@ async function handleGeminiImageGeneration({ model, providerConfig, body, creden
   }
 }
 
-/**
- * Handle OpenAI-compatible image generation (standard providers + Nebius fallback)
- */
+function normalizeOpenAIJpegAlias(provider: string, body: Record<string, unknown>) {
+  const format = body.output_format;
+  if (
+    provider !== "openai" ||
+    typeof format !== "string" ||
+    format.trim().toLowerCase() !== "jpg"
+  ) {
+    return body;
+  }
+
+  return { ...body, output_format: "jpeg" };
+}
+
 function buildAgnesImageRequestBody(model, body) {
   const upstreamBody: Record<string, unknown> = {
     model,
@@ -1406,6 +1429,7 @@ async function handleOpenAIImageGeneration({
   longJobs,
 }) {
   const startTime = Date.now();
+  body = normalizeOpenAIJpegAlias(provider, body);
 
   // Summarized request for call log
   const logRequestBody = {
@@ -1423,10 +1447,7 @@ async function handleOpenAIImageGeneration({
   const upstreamBody: Record<string, unknown> =
     providerConfig.format === "agnes-image"
       ? buildAgnesImageRequestBody(model, body)
-      : {
-          model,
-          prompt: body.prompt,
-        };
+      : { model, prompt: body.prompt };
 
   if (providerConfig.format === "xai-image") {
     const request = buildXaiImageRequest(model, body);
@@ -1437,15 +1458,17 @@ async function handleOpenAIImageGeneration({
     const output = prepareImageGenerationOptions(provider, body);
     if ("error" in output) return { success: false, status: 400, error: output.error };
     Object.assign(upstreamBody, output.options);
-    if (body.n !== undefined) upstreamBody.n = body.n;
-    if (body.size !== undefined) upstreamBody.size = body.size;
-    if (body.quality !== undefined) upstreamBody.quality = body.quality;
-    if (body.response_format !== undefined) upstreamBody.response_format = body.response_format;
-    if (body.style !== undefined) upstreamBody.style = body.style;
+    if (provider !== "digitalocean") {
+      if (body.n !== undefined) upstreamBody.n = body.n;
+      if (body.size !== undefined) upstreamBody.size = body.size;
+      if (body.quality !== undefined) upstreamBody.quality = body.quality;
+      if (body.response_format !== undefined) upstreamBody.response_format = body.response_format;
+      if (body.style !== undefined) upstreamBody.style = body.style;
 
-    const { imageUrl } = extractImageInputs(body);
-    if (imageUrl && OPENAI_IMAGE_TO_IMAGE_MODELS.has(model)) {
-      upstreamBody.image_url = imageUrl;
+      const { imageUrl } = extractImageInputs(body);
+      if (imageUrl && OPENAI_IMAGE_TO_IMAGE_MODELS.has(model)) {
+        upstreamBody.image_url = imageUrl;
+      }
     }
   }
 
@@ -1529,6 +1552,25 @@ async function handleOpenAIImageGeneration({
 
   if (pollinationsAnonSession) {
     reportPollinationsAnonOutcome(pollinationsAnonSession, result.status);
+  }
+
+  if (
+    provider === "digitalocean" &&
+    result.success === false &&
+    (result.status === 429 || result.retryable) &&
+    typeof credentials.connectionId === "string"
+  ) {
+    await markAccountUnavailable(
+      credentials.connectionId,
+      result.status,
+      result.error,
+      provider,
+      model,
+      null,
+      { headers: result.upstreamHeaders }
+    ).catch(() => {
+      log?.warn?.("IMAGE", "Unable to persist DigitalOcean image connection cooldown");
+    });
   }
 
   // Save call log after result is determined
@@ -1689,6 +1731,7 @@ export async function handleOpenRouterImageEdit({
   imageMime,
   size,
   n = 1,
+  preferences,
   log,
 }: {
   model: string;
@@ -1706,8 +1749,11 @@ export async function handleOpenRouterImageEdit({
   imageMime?: string | null;
   size?: string | null;
   n?: number;
+  preferences?: unknown;
   log?: { info: (tag: string, message: string) => void } | null;
 }) {
+  const routing = await applyOpenRouterRouting({ provider: preferences }, "image");
+  if ("error" in routing) return { success: false as const, ...routing };
   const startTime = Date.now();
   let url = baseUrl.trim();
   while (url.endsWith("/")) url = url.slice(0, -1);
@@ -2615,9 +2661,9 @@ async function handleCodexImageGeneration({
     !Array.isArray(credentials.providerSpecificData)
       ? (credentials.providerSpecificData as Record<string, unknown>).workspaceId
       : undefined;
-  if (codexImages.isCodexImagesApiModel(model)) {
+  if (isCodexImagesApiModel(model)) {
     // prettier-ignore
-    return codexImages.handleCodexImagesApi({ model, provider, baseUrl: providerConfig.baseUrl, body, token, workspaceId, requestedCount, referenceImages, startTime, log, signal, logPath });
+    return handleCodexImagesApi({ model, provider, baseUrl: providerConfig.baseUrl, body, token, workspaceId, connectionId: credentials?.connectionId, requestedCount, referenceImages, startTime, log, signal, logPath });
   }
   const toolConfig: Record<string, unknown> = { type: "image_generation", output_format: "png" };
   if (referenceImages.length > 0) toolConfig.action = "edit";

@@ -93,6 +93,7 @@ import { getVolcenginePlanUsage } from "./usage/volcenginePlan.ts";
 import { getCommandCodeUsage } from "./usage/command-code.ts";
 import { getQwenTokenPlanUsage } from "./usage/qwen-token-plan.ts";
 import { getConolUsage } from "./conolUsage.ts";
+import { getSyntheticUsage } from "./usage/synthetic.ts";
 import { getSyntxUsage } from "./usage/syntx.ts";
 import { getAgentrouterUsage } from "./usage/agentrouter.ts";
 import { getKilocodeUsage } from "./usage/kilocode.ts";
@@ -100,6 +101,8 @@ import { getMegabrainUsage } from "./usage/megabrain.ts";
 import { getChatPlaygroundUsage } from "./usage/chatplayground.ts";
 import { getTokenRouterUsage } from "./usage/tokenrouter.ts";
 import { getCloudflareAiUsage } from "./usage/cloudflareAi.ts";
+import { getGroqUsage } from "./usage/groq.ts";
+import { getVercelAiGatewayUsage } from "./usage/vercelAiGateway.ts";
 import { getXkiroUsage } from "./usage/xkiro.ts";
 import { getZedHostedUsage } from "./usage/zedHosted.ts";
 import { getMuseUsage } from "./usage/museCode.ts";
@@ -292,6 +295,8 @@ export async function getUsageForProvider(
     case "conol-web":
     case "cnl":
       return await getConolUsage(apiKey || accessToken, providerSpecificData, id || "");
+    case "synthetic":
+      return await getSyntheticUsage(apiKey, id);
     case "syntx":
     case "stx":
       return await getSyntxUsage(apiKey, accessToken, providerSpecificData, id || "");
@@ -316,6 +321,12 @@ export async function getUsageForProvider(
     case "cloudflare-ai":
       // Daily neurons from GraphQL Analytics (needs Account Analytics: Read on the token).
       return await getCloudflareAiUsage(apiKey || "", providerSpecificData);
+    case "groq":
+      // Rate-limit headers on the models list. A missing header is not remaining 0.
+      return await getGroqUsage(apiKey || "");
+    case "vercel-ai-gateway":
+      // Credit balance. 401 is an auth failure; a zero balance is unfunded.
+      return await getVercelAiGatewayUsage(apiKey || "");
     case "xkiro":
       // Daily free tokens only; the paid wallet never counts as free allowance.
       return await getXkiroUsage(id || "", apiKey || "");

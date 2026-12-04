@@ -23,6 +23,8 @@ import {
 } from "@omniroute/open-sse/services/model.ts";
 import { getLearnedReasoningEffortForModel } from "@omniroute/open-sse/services/learnedReasoningEffortCaps.ts";
 import { REGISTRY } from "@omniroute/open-sse/config/providerRegistry.ts";
+import { splitGpt62ReasoningSelector } from "@omniroute/open-sse/config/gpt62Models.ts";
+import { isUnverifiedCheaperInferenceBatchVariant } from "@omniroute/open-sse/config/providers/registry/cheaperinference/modelPolicy.ts";
 import { ANTIGRAVITY_MODEL_ALIASES } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
 import {
   claudeEffortLevelsFor,
@@ -171,9 +173,12 @@ function resolveRegistryModelIdAndEffort(
     return { modelId, effort: null };
   }
 
+  const selector =
+    providerId === "openai" || providerId === "codex" ? splitGpt62ReasoningSelector(modelId) : null;
+  const lookupId = selector ? `${selector.baseModel}-${selector.effort}` : modelId;
   for (const candidate of registryModels) {
-    if (typeof candidate?.id !== "string" || !modelId.startsWith(candidate.id)) continue;
-    const attempt = splitSyncedEffortSuffix(modelId, effectiveKnownEfforts(candidate));
+    if (typeof candidate?.id !== "string" || !lookupId.startsWith(candidate.id)) continue;
+    const attempt = splitSyncedEffortSuffix(lookupId, effectiveKnownEfforts(candidate));
     if (attempt.effort && attempt.baseModel === candidate.id) {
       return { modelId: attempt.baseModel, effort: attempt.effort };
     }
@@ -549,10 +554,27 @@ async function lookupModelMeta(
     if (effort) metadata.resolvedThinkingEffort = effort;
     applyInferredTargetFormat(metadata, syncedMatch, registryMatch, providerId, resolvedModelId);
 
-    return { modelId: resolvedModelId, metadata, available };
+    const chatAvailable = isChatAvailable(available, providerId, resolvedModelId, syncedMatch);
+    return { modelId: resolvedModelId, metadata, available: chatAvailable };
   } catch {
-    return { modelId, metadata: {}, available: true };
+    return { modelId, metadata: {}, available: isChatAvailable(true, providerId, modelId) };
   }
+}
+
+/** A batch-only Cheaper Inference id is not routable for chat (KEA-9952). */
+function isChatAvailable(
+  available: boolean,
+  providerId: string,
+  modelId: string,
+  syncedMatch?: { supportedInApi?: boolean } | null
+): boolean {
+  return (
+    available &&
+    !isUnverifiedCheaperInferenceBatchVariant(providerId, {
+      id: modelId,
+      supportedInApi: syncedMatch?.supportedInApi,
+    })
+  );
 }
 
 /**

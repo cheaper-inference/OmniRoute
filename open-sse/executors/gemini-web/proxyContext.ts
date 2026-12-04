@@ -13,6 +13,7 @@ export interface GeminiProxyDeps {
     connectionId: string
   ) => Promise<{ proxy?: unknown; directBy?: string } | null | undefined>;
   resolveProviderProxy?: (providerKey: string) => Promise<unknown>;
+  hasBlockingProxyAssignment?: (connectionId: string) => Promise<boolean> | boolean;
 }
 
 // Both lookups go through open-sse modules that already own the src import (connectionProxyFetch
@@ -52,6 +53,16 @@ export async function resolveGeminiWebProxy(
   const assigned = await (deps.resolveConnectionProxy ?? defaultConnectionProxy)(connectionId);
   const scoped = await resolveExecutorProxy(assigned?.proxy ?? null);
   if (scoped.proxy || assigned?.directBy) return scoped;
+  // An account whose assigned proxies are all dead must not fall back to the provider proxy
+  // or a direct connection: fail closed, as the non-browser path does (#6246, #13470).
+  const isBlocking =
+    deps.hasBlockingProxyAssignment ??
+    (await import("../../services/browserPool.ts")).hasBlockingConnectionProxy;
+  if (await isBlocking(connectionId)) {
+    throw new Error(
+      "PROXY_ASSIGNED_UNAVAILABLE: assigned proxy is inactive/unreachable; refusing to egress on a direct connection"
+    );
+  }
   return loadProvider();
 }
 

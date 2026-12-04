@@ -4,11 +4,13 @@ import type {
 } from "../utils/providerHttpAttempts.ts";
 import { finalizeTranslatedRequest } from "./chatCore/translatedRequestFinalize.ts";
 import { isPassiveCodex, adoptPassiveCodex } from "../services/tokenRefresh/passiveCodex.ts";
+import { isAntigravityRequestRefusal } from "../services/antigravity429Guard.ts";
 import { enforceResponsesToolHistory } from "../translator/helpers/responsesToolHistory.ts";
 import {
   injectMemoryAndSkills,
   mergeInjectedFallbackOwnerNames,
 } from "./chatCore/memorySkillsInjection.ts";
+import type { ContextTokenProvenance } from "./chatCore/contextTokenMeasurement.ts";
 import { resolveChatCoreRequestSetup, resolveClientEchoModel } from "./chatCore/requestSetup.ts";
 import { shouldSkipNativeCodexReactiveCompaction } from "./chatCore/nativeCodexCompaction.ts";
 import {
@@ -31,7 +33,7 @@ export {
   hoistLeadingTextSystemMessages,
   relocateDirectiveOnlyMessages,
 } from "./chatCore/claudeSystemRole.ts";
-import { checkIdempotencyCache } from "./chatCore/idempotency.ts";
+import { checkIdempotencyCache, readIdempotencyResponse } from "./chatCore/idempotency.ts";
 import {
   acquireTurnExecutionWithWait,
   createTurnInProgressResult,
@@ -111,6 +113,7 @@ import { resolveOmniGlyphTransport } from "../services/compression/imageTranspor
 import { usesClaudeBridge } from "./chatCore/agentRouterProtocol.ts";
 import { normalizeUpstreamRequestParams } from "./chatCore/upstreamRequestParams.ts";
 import { injectSystemPromptPreTranslation } from "../services/systemPrompt.ts";
+import { takeUpstreamOnlyMarker } from "../services/combo/requestPersistence.ts";
 import { applyCustomSystemPrompt } from "./chatCore/customSystemPrompt.ts";
 import { applyProviderSystemTransforms } from "../services/systemTransforms.ts";
 import { translateRequest } from "../translator/index.ts";
@@ -223,6 +226,7 @@ import {
   finalizePendingScope,
   initialPendingBody,
   updatePendingScope,
+  upstreamOnlyPendingPayload,
 } from "@/lib/usage/pendingRequestScope";
 import { recordChatCallCost, buildCostCtx } from "@/domain/costRules";
 import { attachOmniRouteMetaToResponse as attachRouteMeta } from "@/domain/omnirouteResponseMeta";
@@ -230,6 +234,7 @@ import { calculateCostDetailed } from "@/lib/usage/costCalculator";
 import {
   createDisabledCompressionConfig,
   resolveCompressionSettings,
+  resolveKeyCompressionPlan,
 } from "./chatCore/compressionSettings.ts";
 import { isCompressionExcluded } from "../services/compression/exclusions.ts";
 import {
@@ -260,7 +265,11 @@ import {
   resolveLaunchSessionTag,
   resolveUsageAgentContext,
 } from "./chatCore/agentContext.ts";
-import { getModelNormalizeToolCallId, getModelPreserveOpenAIDeveloperRole } from "@/lib/db/models";
+import {
+  getModelCompatOverrides,
+  getModelNormalizeToolCallId,
+  getModelPreserveOpenAIDeveloperRole,
+} from "@/lib/db/models";
 import { extractSessionAffinityKey } from "@/sse/services/auth";
 import { createManagedLeaseFence } from "./chatCore/managedLeaseFence.ts";
 
@@ -277,6 +286,7 @@ import {
   resolveConnectionCacheOverride,
 } from "../utils/cacheControlPolicy.ts";
 import { getCachedSettings } from "@/lib/db/readCache";
+import { indexModelRequestDefaults } from "../config/modelRequestDefaults.ts";
 import { resolveToolDisclosureConfig } from "../utils/toolDisclosure.ts";
 import {
   applyApiKeyCodexServiceMode,
@@ -285,10 +295,14 @@ import {
 import { applyCodexGlobalFastServiceTier } from "@/lib/providers/codexFastTier";
 import { buildUpstreamHeadersForExecute as buildUpstreamHeadersForExecuteFor } from "./chatCore/upstreamExecuteHeaders.ts";
 import {
+  applyModelReasoningEffort,
+  applyModelServiceTier,
   resolveEffectiveServiceTier as resolveEffectiveServiceTierFor,
   resolveReportedServiceTier as resolveReportedServiceTierFor,
+  selectModelServiceTier,
   type EffectiveServiceTier,
 } from "./chatCore/serviceTier.ts";
+import type { ModelServiceTierSelection } from "../utils/modelServiceTier.ts";
 import { isCompactResponsesEndpoint } from "../executors/codex.ts";
 import { extractUsageFromResponse } from "./usageExtractor.ts";
 import {
@@ -298,11 +312,13 @@ import {
 } from "../services/rateLimitManager.ts";
 import { markBlocked as markAccountSemaphoreBlocked } from "../services/accountSemaphore.ts";
 import {
+  getCanonicalLockProvider,
   lockModel,
   lockModelIfPerModelQuota,
   recordCoreOwnedAntigravityQuotaState,
   shouldDeferAntigravityQuotaStateToCaller,
 } from "../services/accountFallback.ts";
+import { resolveRetryAfterHeaderMaxMs } from "../services/upstreamRetryAfter.ts";
 import { saveIdempotencyWithConfiguredWindow } from "@/lib/idempotencyLayer";
 import { hasMintedPiiTokens } from "../utils/piiTokenVault.ts";
 
@@ -508,19 +524,18 @@ async function handleChatCoreInner({
   previousResponseResumed = undefined, // rehydrated-continuation flag from chat.ts; noted below, no semantics.
 }) {
   delete (body as Record<string, unknown>)._omniroutePreviousResponseResumed;
+  // A combo-forwarded reasoning draft reaches the upstream only: handled like a no-log request.
+  const upstreamOnlyBody = takeUpstreamOnlyMarker(body);
   const {
     model: originModel,
     resolvedThinkingEffort,
     defaultThinkingEffort,
+    modelServiceTier: requestedModelServiceTier,
   } = modelInfo as typeof modelInfo & {
     resolvedThinkingEffort?: string | null;
     defaultThinkingEffort?: string | null;
+    modelServiceTier?: ModelServiceTierSelection;
   };
-  const trustedEffortContext = Object.freeze({
-    originModel,
-    resolvedThinkingEffort,
-    defaultThinkingEffort,
-  });
   let { provider, model, extendedContext } = modelInfo;
   const getExecutorClientHeaders = () =>
     buildExecutorClientHeaders(clientRawRequest?.headers, userAgent, { provider, body });
@@ -540,6 +555,11 @@ async function handleChatCoreInner({
   // resume flag from chat.ts, noted under the attempt store opened above.
   notePreviousResponseResumed(previousResponseResumed);
   const resilienceSettings = resolveResilienceSettings(cachedSettings);
+  // B12: per-provider internal ceiling on a wait taken from the upstream Retry-After header.
+  const retryAfterHeaderMaxMs = resolveRetryAfterHeaderMaxMs(
+    getCanonicalLockProvider(String(provider)),
+    resilienceSettings
+  );
   if (!skipResourcePressureGuard) {
     try {
       const pressureGuard = checkResourcePressureGuard();
@@ -633,7 +653,8 @@ async function handleChatCoreInner({
   // Per-key no-log flag OR the per-request `x-omniroute-no-log` header. Resolved
   // before agent-context extraction so a header-only no-log request also drops
   // prompt-derived project/branch fields from usage attribution.
-  const noLogEnabled = resolveNoLogEnabled(apiKeyInfo, clientRawRequest?.headers ?? null);
+  const noLogEnabled =
+    upstreamOnlyBody || resolveNoLogEnabled(apiKeyInfo, clientRawRequest?.headers ?? null);
   const agentContext = resolveUsageAgentContext(
     body,
     clientRawRequest?.headers,
@@ -643,17 +664,17 @@ async function handleChatCoreInner({
   // `omniroute launch` session tag (olx_ bearer) unless an explicit x-omniroute-session-id
   // header is present; null for every other request, so their session_tag is unchanged.
   const launchSessionTag = resolveLaunchSessionTag(clientRawRequest?.headers, apiKeyInfo);
-  // Failure usage record building extracted to chatCore/failureUsage.ts (#3501); the handler keeps
-  // the fire-and-forget save + computes latencyMs, so the call sites stay byte-identical.
+  // The usage builder is pure. This closure reads the active connection and writes the row.
   const persistFailureUsage = (
     statusCode: number,
     errorCode?: string | null,
-    aggregate?: FailureUsageAggregate | null
+    aggregate?: FailureUsageAggregate | null,
+    servedModel?: string
   ) => {
     saveRequestUsage(
       buildFailureUsageRecord({
         provider,
-        model,
+        model: servedModel || model,
         connectionId: getCurrentConnectionId(),
         apiKeyInfo,
         effectiveServiceTier,
@@ -694,19 +715,21 @@ async function handleChatCoreInner({
   // ── Phase 9.2: Idempotency check ──
   // Resolve the idempotency key once here and reuse it at the Phase 9.2 save site below,
   // rather than re-deriving it. (#3821-review LEDGER-6)
-  const { hit: idempotencyHit, idempotencyKey } = await checkIdempotencyCache({
+  const idempotencyContext = {
     clientRawRequest,
     provider,
     model,
     // NEXA fusion-idempotency fix: body.messages feeds the key digest so combo-internal sub-requests
     // (fusion panel + judge share the client's headers) never collide on the raw header key.
     body,
+    modelServiceTier: requestedModelServiceTier,
     apiKeyId: apiKeyInfo?.id ?? null,
     effectiveServiceTier,
     startTime,
     log,
     videoTranscriptSensitive: videoBridgeObserved,
-  });
+  };
+  const { hit: idempotencyHit, idempotencyKey } = await checkIdempotencyCache(idempotencyContext);
   if (idempotencyHit) {
     return idempotencyHit;
   }
@@ -731,7 +754,13 @@ async function handleChatCoreInner({
   // Preserve chatCore's canonical formatting while the guarded body remains byte-stable.
   // prettier-ignore
   try {
-    // T07: Inject connectionId into credentials so executors can rotate API keys
+  // A previous turn may have cached its response while this request waited for the slot.
+  if (idempotencyKey) {
+    const replay = await readIdempotencyResponse(idempotencyKey, idempotencyContext);
+    if (replay) return replay;
+  }
+
+  // T07: Inject connectionId into credentials so executors can rotate API keys
   // using providerSpecificData.extraApiKeys (API Key Round-Robin feature)
   if (connectionId && credentials && !credentials.connectionId) {
     credentials.connectionId = connectionId;
@@ -881,7 +910,11 @@ async function handleChatCoreInner({
     nativeCodexPassthrough ||
     nativeXaiResponsesPassthrough ||
     nativeOpenAICompatibleResponsesPassthrough;
-
+  const modelServiceTier = selectModelServiceTier(
+    requestedModelServiceTier,
+    provider,
+    targetFormat
+  );
   // Track pending requests before slower optional enrichment (settings, logging,
   // compression) so internal usage/runtime counters stay accurate even when
   // upstream never returns response headers.
@@ -891,8 +924,10 @@ async function handleChatCoreInner({
   const pendingRequestId =
     trackPendingRequest(model, provider, pendingConnId, true, {
       clientEndpoint: clientRawRequest?.endpoint || "/v1/chat/completions",
-      clientRequest: redactPendingBody(clientRawRequest?.body ?? body, videoBridgeObserved),
-      providerRequest: initialPendingBody(body, effectiveModel, videoBridgeObserved),
+      clientRequest: upstreamOnlyBody
+        ? upstreamOnlyPendingPayload()
+        : redactPendingBody(clientRawRequest?.body ?? body, videoBridgeObserved),
+      providerRequest: initialPendingBody(body, effectiveModel, videoBridgeObserved, upstreamOnlyBody),
       stage: "registered",
       correlationId,
       sessionTag: resolveCallLogSessionTag(launchSessionTag, conversationId, null),
@@ -1051,6 +1086,7 @@ async function handleChatCoreInner({
   // `input`, not `messages`, so the replay-cache write side would otherwise digest
   // an empty history and never match the read side for plain assistant turns.
   let reasoningReplayHistory: unknown[] | null = null;
+  let contextTokenProvenance: ContextTokenProvenance | undefined;
   // persistAttemptLogs extracted to chatCore/attemptLogging.ts (#3501); bind the per-request context
   // once so the 16 call sites keep passing only the per-attempt args (byte-identical).
   const persistAttemptLogs = (args: PersistAttemptLogsArgs) => {
@@ -1089,6 +1125,7 @@ async function handleChatCoreInner({
       noLogEnabled,
       correlationId,
       modelPinned,
+      contextTokenProvenance,
       // Resolved conversationId (open-sse/services/conversationTracker.ts) wins when
       // present — it's populated for every request now, not just ones where the
       // client explicitly sent x-omniroute-session-id. The raw header remains a
@@ -1197,6 +1234,9 @@ async function handleChatCoreInner({
   // (the "fetch once, reuse" const). A second `const settings` here was a
   // duplicate same-scope declaration that broke the esbuild/tsx transform
   // ("settings has already been declared") and the production build. Reuse it.
+  // Absorb request-selected overrides before default selection and cache lookup.
+  body = applyModelServiceTier(body, modelServiceTier, credentials?.providerSpecificData);
+  body = applyModelReasoningEffort(body, modelServiceTier?.effort, sourceFormat);
   credentials = applyCodexGlobalFastServiceTier(provider, credentials, settings, {
     model: requestedModel,
     body: body && typeof body === "object" ? (body as Record<string, unknown>) : null,
@@ -1206,7 +1246,11 @@ async function handleChatCoreInner({
   body = applyApiKeyCodexServiceMode(provider, body, apiKeyCodexServiceMode);
   effectiveServiceTier = resolveEffectiveServiceTier(body);
   setGeminiThoughtSignatureMode(settings.antigravitySignatureCacheMode);
-  const semanticCacheEnabled = isSemanticCacheEnabled(settings, apiKeyInfo);
+  const modelRequestDefaultsById = indexModelRequestDefaults(getModelCompatOverrides(provider));
+  // A fallback can have its own defaults, and the existing cache keys do not cover
+  // all of these parameters. Keep requests for this provider out of response reuse.
+  const semanticCacheEnabled =
+    modelRequestDefaultsById.size === 0 && isSemanticCacheEnabled(settings, apiKeyInfo);
 
   const reqLogger = await createRequestLogger(sourceFormat, targetFormat, model, {
     enabled: detailedLoggingEnabled && !videoBridgeObserved,
@@ -1224,6 +1268,7 @@ async function handleChatCoreInner({
     provider,
     connectionId: pendingConnId,
     videoTranscriptSensitive: videoBridgeObserved,
+    upstreamOnly: upstreamOnlyBody,
   };
   const providerRequestCapture = createPreparedRequestLogger(reqLogger, pendingScope);
   drainUnpersistedHttpAttempts = drainUpstreamHttpAttempts.bind(null, {
@@ -1339,6 +1384,11 @@ async function handleChatCoreInner({
   });
   body = injectionResult.body;
   const memorySettings = injectionResult.memorySettings;
+  contextTokenProvenance = {
+    memoryText: injectionResult.memoryText,
+    memoryToolNames: injectionResult.builtinToolNames,
+    skillToolNames: injectionResult.injectedCustomSkillNames,
+  };
 
   // Merge web-search/web-fetch fallback tool names into the builtin owner set.
   // injectMemoryAndSkills only tracks memory tools; the fallback names were
@@ -1597,10 +1647,15 @@ async function handleChatCoreInner({
       if (compressionHeader) {
         log?.debug?.("COMPRESSION", `x-omniroute-compression header: ${compressionHeader}`);
       }
+      const keyCompressionPlan = resolveKeyCompressionPlan(
+        config,
+        apiKeyInfo?.compressionEngines,
+        compressionHeader
+      );
       const connectionCacheOverride = resolveConnectionCacheOverride(
         credentials?.providerSpecificData
       );
-      const modeBeforeOutputTransform = selectCompressionStrategy(
+      const modeBeforeOutputTransform = keyCompressionPlan?.mode ?? selectCompressionStrategy(
         config,
         compressionComboKey,
         estimatedTokens,
@@ -1616,6 +1671,7 @@ async function handleChatCoreInner({
         compressionHeader
       );
       if (
+        !keyCompressionPlan &&
         modeBeforeOutputTransform === "stacked" &&
         !compressionComboApplied &&
         !config.compressionComboId &&
@@ -1713,7 +1769,7 @@ async function handleChatCoreInner({
       let adaptiveTelemetry:
         import("../services/compression/adaptiveCompression/types.ts").AdaptiveTelemetry | null =
         null;
-      const compressionPlan = selectCompressionPlan(
+      const compressionPlan = keyCompressionPlan ?? selectCompressionPlan(
         config,
         compressionComboKey,
         estimatedTokens,
@@ -1752,16 +1808,17 @@ async function handleChatCoreInner({
       if (
         mode === "stacked" &&
         compressionPlan.stackedPipeline.length > 0 &&
-        shouldRunResolvedPipeline({
+        (keyCompressionPlan || shouldRunResolvedPipeline({
           comboApplied: compressionComboApplied,
           comboIsDefault: defaultCompressionComboApplied,
           comboIdConfigured: Boolean(config.compressionComboId),
           adaptiveStagesApplied:
             (adaptiveTelemetry as { stagesApplied: string[] } | null)?.stagesApplied.length ?? 0,
-        })
+        }))
       ) {
         config = {
           ...config,
+          ...(keyCompressionPlan && { compressionComboId: null }),
           stackedPipeline: compressionPlan.stackedPipeline as CompressionConfig["stackedPipeline"],
         };
       }
@@ -2244,6 +2301,17 @@ async function handleChatCoreInner({
     );
   }
   body = outputBudget.body;
+  const trustedEffortContext = Object.freeze({
+    originModel,
+    resolvedThinkingEffort,
+    defaultThinkingEffort,
+    modelServiceTier,
+    modelRequestDefaultsById,
+    modelRequestDefaultsOutputLimit: Math.min(
+      modelOutputCap ?? Infinity,
+      outputBudget.availableOutputTokens
+    ),
+  });
 
   let translatedBody = body;
 
@@ -2711,11 +2779,24 @@ async function handleChatCoreInner({
     allowCompletedToolHandoffGrace: isCodexResponsesEcho,
   });
 
-  const dedupRequestBody = { ...translatedBody, model: `${provider}/${model}`, stream };
+  const dedupRequestBody: Record<string, unknown> = {
+    ...translatedBody,
+    model: `${provider}/${model}`,
+    stream,
+  };
+  if (provider === "cheaperinference" && targetFormat === FORMATS.CLAUDE) {
+    // Translation can consume an explicit opt-out. Attempt defaults still consult the raw body,
+    // so a request that opts out must not join one that receives an inferred effort.
+    for (const field of ["reasoning_effort", "reasoning", "thinking", "output_config"] as const) {
+      if (dedupRequestBody[field] === undefined) dedupRequestBody[field] = body[field];
+    }
+  }
   // A request-scoped deadline changes the executor contract; never let it
   // join, or be joined by, an ordinary request through in-flight deduplication.
   const dedupEnabled =
-    requestUpstreamStartTimeoutMs === undefined && shouldDeduplicate(dedupRequestBody);
+    modelRequestDefaultsById.size === 0 &&
+    requestUpstreamStartTimeoutMs === undefined &&
+    shouldDeduplicate(dedupRequestBody);
   // Namespace ordinary dedup by both API key and selected provider connection:
   // cross-key reuse leaks principal responses, while cross-connection reuse can
   // silently serve a pinned request using another account. Keyless requests
@@ -2761,6 +2842,7 @@ async function handleChatCoreInner({
     recordKeyHealthStatus,
     requestedModel,
     resilienceSettings,
+    retryAfterHeaderMaxMs,
     settings,
     skipUpstreamRetry,
     nonReplayableRequest,
@@ -3010,6 +3092,9 @@ async function handleChatCoreInner({
     retryAfterMs?: number | null;
     targetModel: string;
   }) => {
+    const code = (upstreamErrorBody as { error?: { code?: unknown } } | null)?.error?.code;
+    if (isAntigravityRequestRefusal(provider, statusCode, code)) return;
+
     let errorType = classifyProviderError(statusCode, message, provider, upstreamErrorBody);
     if (statusCode === 429 && isModelScope()) {
       const decision = classifyModelScope429(message, normalizeHeaders(headers));
@@ -3422,9 +3507,12 @@ async function handleChatCoreInner({
       providerRequestCapture,
       reqLogger,
       resilienceSettings,
+      retryAfterHeaderMaxMs,
       sessionAffinityKey,
       skillRequestId,
       sourceFormat,
+      startTime,
+      traceId,
       stream,
       streamController,
       syncExecuteTranslatedBody,
@@ -3560,6 +3648,7 @@ async function handleChatCoreInner({
       reportMalformed200,
       reqLogger,
       requestToolIdentityMap,
+      retryAfterHeaderMaxMs,
       resolveReportedServiceTier,
       piiTokensMinted,
       runMemoryExtractionGate,

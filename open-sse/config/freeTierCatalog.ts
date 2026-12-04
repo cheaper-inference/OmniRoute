@@ -13,13 +13,13 @@
  *
  * 2026-11-23 re-audit: each value is the pool-deduped recurring quota of the provider's
  * ungated rows in the per-model catalog (`freeModelCatalog.data.ts`), so the two catalogs
- * agree. Ended offers (mistral, nara, navy, llm7, bluesminds, arcee-ai, huggingchat,
+ * agree. Ended offers (mistral, llm7, bluesminds, arcee-ai, huggingchat,
  * huggingface) and doubao (no recurring quota in the per-model catalog) left this map.
+ * The restored Nara and Navy quotas require Telegram and Discord, respectively, and stay outside this map.
  */
 export type TosVerdict = "ok" | "caution" | "ambiguous" | "avoid" | "unknown";
 
 export const FREE_TIER_BUDGETS: Record<string, number> = {
-  "api-airforce": 24_000_000,
   groq: 24_000_000,
   "cloudflare-ai": 22_700_000,
   xkiro: 15_000_000,
@@ -29,6 +29,16 @@ export const FREE_TIER_BUDGETS: Record<string, number> = {
   sambanova: 480_000,
   morph: 160_000,
   kiro: 25_000,
+  "zylo-api": 6_000_000,
+  requesty: 4_800_000,
+  routeway: 4_800_000,
+  gitlawb: 3_600_000,
+  onomeo: 3_456_000,
+  dgrid: 2_400_000,
+  "naga-ac": 2_400_000,
+  "meganova-ai": 1_200_000,
+  "free-ai": 800_000,
+  kenari: 1_200_000,
 };
 
 /**

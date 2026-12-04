@@ -1,17 +1,9 @@
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
-import type { ProviderModelsConfigEntry } from "./discovery/providerModelsConfig";
-
-function parseRegistryModelsResponse(data: unknown): unknown[] {
-  const response = data as { data?: unknown; models?: unknown } | null;
-  const models = Array.isArray(data)
-    ? data
-    : Array.isArray(response?.data)
-      ? response.data
-      : Array.isArray(response?.models)
-        ? response.models
-        : [];
-  return models;
-}
+import {
+  parseCheaperInferenceModels,
+  parseRegistryModelsResponse,
+  type ProviderModelsConfigEntry,
+} from "./discovery/providerModelsConfig";
 
 /**
  * Derive a models-discovery config from the provider's registry `modelsUrl`
@@ -32,7 +24,8 @@ export function deriveConfigFromRegistryModelsUrl(
       authHeader: "Authorization",
       authPrefix: "Bearer ",
       headers: { "Content-Type": "application/json" },
-      parseResponse: parseRegistryModelsResponse,
+      parseResponse:
+        entry.id === "cheaperinference" ? parseCheaperInferenceModels : parseRegistryModelsResponse,
     };
   }
   return undefined;

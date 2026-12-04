@@ -90,8 +90,25 @@ describe("resolveGeminiWebProxy", () => {
     const resolved = await resolveGeminiWebProxy("conn-2", {
       resolveConnectionProxy: async () => ({ proxy: null }),
       resolveProviderProxy: async () => HTTP_PROXY,
+      hasBlockingProxyAssignment: () => false,
     });
     assert.equal(resolved.proxy?.server, "http://10.0.0.10:3128");
+  });
+
+  it("fails closed when the account's assigned proxies are all dead", async () => {
+    let providerCalls = 0;
+    await assert.rejects(
+      resolveGeminiWebProxy("conn-dead", {
+        resolveConnectionProxy: async () => ({ proxy: null }),
+        resolveProviderProxy: async () => {
+          providerCalls += 1;
+          return HTTP_PROXY;
+        },
+        hasBlockingProxyAssignment: (id) => id === "conn-dead",
+      }),
+      /PROXY_ASSIGNED_UNAVAILABLE/
+    );
+    assert.equal(providerCalls, 0, "a dead assignment must not borrow the provider proxy");
   });
 
   it("keeps a connection that turned proxying off direct", async () => {

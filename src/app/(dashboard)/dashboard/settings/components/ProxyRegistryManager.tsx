@@ -16,12 +16,12 @@ import {
   TableHeader,
   TableRow,
 } from "@omniroute/ui-kit/table";
-import { Checkbox as KitCheckbox } from "@omniroute/ui-kit/checkbox";
 import { Field } from "@omniroute/ui-kit/field";
 import {
   Badge,
   Button,
   Card,
+  Checkbox,
   EmptyState,
   Input,
   Modal,
@@ -31,7 +31,7 @@ import {
 import Icon from "@/shared/components/Icon";
 import SearchableSelectField from "@/shared/components/SearchableSelectField";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
-import { useProxyBatchOperations } from "./useProxyBatchOperations";
+import { useProxyBatchOperations, type ProxyBatchAction } from "./useProxyBatchOperations";
 import { ProxyStatusBadge } from "./ProxyStatusBadge";
 import { ProxyHealthCell } from "./ProxyHealthCell";
 import { ProxyBatchActions } from "./ProxyBatchActions";
@@ -49,6 +49,7 @@ import type { ProxyItem } from "./proxyRegistryTypes";
 import {
   BULK_IMPORT_PLACEHOLDER,
   EMPTY_FORM,
+  isInactiveProxyStatus,
   type HealthInfo,
   type ProxyRegistryManagerProps,
   type TestResult,
@@ -76,6 +77,7 @@ export default function ProxyRegistryManager({
   const { requestConfirm, confirmDialog } = useConfirmDialog();
   const settingsT = useTranslations("settings");
   const [items, setItems] = useState<ProxyItem[]>([]);
+  const [statusFilter, setStatusFilter] = useState("all");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -165,24 +167,38 @@ export default function ProxyRegistryManager({
     }
   }, [loadHealth, loadAllUsage, t]);
 
+  const visibleItems = useMemo(
+    () =>
+      statusFilter === "all"
+        ? items
+        : items.filter(
+            ({ status }) => isInactiveProxyStatus(status) === (statusFilter === "inactive")
+          ),
+    [items, statusFilter]
+  );
+  const visibleIds = useMemo(() => visibleItems.map(({ id }) => id), [visibleItems]);
+
   // MUST stay after the `load` const — earlier use TDZ-crashes SSR (#5918 guard).
   const {
     selectedIds,
     setSelectedIds,
-    batchDeleting,
     autoTesting,
-    batchActivating,
-    toggleSelectAll: hookToggleSelectAll,
+    batchAction,
+    clearSelection,
+    toggleSelectAll,
     toggleSelect,
-    handleBatchDelete: hookHandleBatchDelete,
-    handleBatchActivate: hookHandleBatchActivate,
+    handleBatchAction: runBatchAction,
     handleAutoTestAll: hookHandleAutoTestAll,
-  } = useProxyBatchOperations(load);
+  } = useProxyBatchOperations(load, visibleIds);
 
-  const allSelected = items.length > 0 && items.every((item) => selectedIds.has(item.id));
+  const allSelected = visibleIds.length > 0 && selectedIds.size === visibleIds.length;
 
-  const handleBatchDelete = () => hookHandleBatchDelete(setError);
-  const handleBatchActivate = () => hookHandleBatchActivate(setError, "active");
+  const handleBatchAction = (action: ProxyBatchAction) =>
+    runBatchAction(
+      action,
+      setError,
+      t(action === "delete" ? "batchDeleteFailed" : "batchStatusFailed")
+    );
   const handleAutoTestAll = () => hookHandleAutoTestAll(setError, setTestById);
 
   useEffect(() => {
@@ -646,13 +662,26 @@ export default function ProxyRegistryManager({
           </div>
           <div className="w-full border-t border-border" aria-hidden="true" />
           <div className="flex w-full flex-wrap items-center justify-end gap-2">
+            <Select
+              compact
+              className="mr-auto"
+              label={t("labelStatus")}
+              aria-label={t("filterByStatus")}
+              value={statusFilter}
+              onChange={(event) => {
+                setStatusFilter(event.target.value);
+                clearSelection();
+              }}
+            >
+              <option value="all">{t("allStatuses")}</option>
+              <option value="active">{t("statusActive")}</option>
+              <option value="inactive">{t("statusInactive")}</option>
+            </Select>
             <ProxyBatchActions
-              selectedCount={selectedIds.size}
-              batchDeleting={batchDeleting}
+              selectedCount={loading ? 0 : selectedIds.size}
               autoTesting={autoTesting}
-              batchActivating={batchActivating}
-              onBatchDelete={handleBatchDelete}
-              onBatchActivate={handleBatchActivate}
+              batchAction={batchAction}
+              onBatchAction={handleBatchAction}
               onAutoTestAll={handleAutoTestAll}
             />
             <Button
@@ -766,18 +795,17 @@ export default function ProxyRegistryManager({
           <div className="text-sm text-text-muted" role="status">
             {t("loading")}
           </div>
-        ) : items.length === 0 ? (
-          <EmptyState icon="dns" title={t("noProxies")} />
+        ) : visibleItems.length === 0 ? (
+          <EmptyState icon="dns" title={t(items.length ? "noProxiesMatchStatus" : "noProxies")} />
         ) : (
           <Table scrollbarLabel={t("title")} scrollLabel={t("title")} variant="plain">
             <TableHeader>
               <TableRow>
                 <TableHead className="w-8">
-                  {/* Kit Checkbox directly: the adapter does not expose the mixed state. */}
-                  <KitCheckbox
+                  <Checkbox
                     checked={allSelected}
-                    indeterminate={!allSelected && items.some((item) => selectedIds.has(item.id))}
-                    onChange={() => hookToggleSelectAll(allSelected, items)}
+                    indeterminate={!allSelected && selectedIds.size > 0}
+                    onChange={() => toggleSelectAll(allSelected)}
                     aria-label={t("selectAllProxies")}
                   />
                 </TableHead>
@@ -790,13 +818,13 @@ export default function ProxyRegistryManager({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {items.map((item) => {
+              {visibleItems.map((item) => {
                 const health = healthById[item.id];
                 return (
                   <TableRow key={item.id}>
                     <ProxyCheckboxCell
                       checked={selectedIds.has(item.id)}
-                      onChange={() => toggleSelect(item.id)}
+                      onChange={(checked, extend) => toggleSelect(item.id, checked, extend)}
                       label={t("selectProxy", { name: item.name })}
                     />
                     <TableCell>

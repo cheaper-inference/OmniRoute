@@ -1,4 +1,3 @@
-import { createRequire } from "module";
 import { scopeCodexServiceTierDefault } from "../config/codexServiceTierModels.ts";
 import { getCodexRequestDefaults } from "@/lib/providers/requestDefaults";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
@@ -45,6 +44,11 @@ import {
   withCodexFingerprintCredentials,
 } from "../config/codexIdentity.ts";
 import { getAccessToken } from "../services/tokenRefresh.ts";
+import {
+  applyCodexAccountHeaders,
+  CODEX_PAT_REPLACEMENT_MESSAGE,
+  isCodexPatCredentials,
+} from "../services/codexAccountHeaders.ts";
 import { isUnrecoverableRefreshError } from "../services/tokenRefresh/shared.ts";
 import { sanitizeCodexResponsesInput } from "../services/responsesInputSanitizer.ts";
 import { applyReasoningInputPolicy } from "../services/reasoningInputPolicy.ts";
@@ -62,7 +66,7 @@ import {
 import { inspectCodexSsePeek } from "./codex/ssePeekFailure.ts";
 import { normalizeCodexResponsesInput } from "../utils/responsesInputNormalization.ts";
 import * as prl from "../utils/providerRequestLogging.ts";
-import { loadDynamicModule } from "./codex/wreqLoader.ts";
+import { loadCodexWreqModule } from "./codex/wreqLoader.ts";
 // Quota parsing/scheduling extracted to a pure leaf; re-exported for the
 // Codex account module and tests.
 export {
@@ -85,6 +89,7 @@ import { repairMissingCodexToolCallOutputs } from "./codex/toolCallRepair.ts";
 import { recoverCodexReasoningReplayRejection } from "./codex/reasoningReplayRejection.ts";
 import { resolveAppServerConfig } from "./codex/appServerConfig.ts";
 import { getResponsesSubpath } from "./codex/responsesSubpath.ts";
+import { inlineCodexRemoteImages } from "./codex/remoteImages.ts";
 import { CodexAppServerExecutor } from "./codex-app-server.ts";
 // Re-exported for external importers (tests + provider services).
 export { isCodexFreePlan, normalizeCodexTools } from "./codex/tools.ts";
@@ -94,8 +99,6 @@ export { isCodexFreePlan, normalizeCodexTools } from "./codex/tools.ts";
 // Loading it eagerly crashes the server when the binary is missing (pnpm, Docker
 // Alpine, unsupported architectures). We lazy-load with try/catch to gracefully
 // fall back to HTTP transport when the WebSocket transport is unavailable.
-const _wreqRequire = createRequire(import.meta.url);
-
 type WreqWebSocket = {
   send: (data: string) => void;
   close: (code?: number, reason?: string) => void;
@@ -115,7 +118,7 @@ function getCodexWebSocketTransport(): WebsocketFn | null {
   if (_wreqChecked) return _websocketFn;
   _wreqChecked = true;
   try {
-    const mod = loadDynamicModule(_wreqRequire, "wreq-js") as { websocket?: WebsocketFn };
+    const mod = loadCodexWreqModule() as { websocket?: WebsocketFn };
     _websocketFn = typeof mod.websocket === "function" ? mod.websocket : null;
   } catch {
     console.warn("[codex] wreq-js import failed, websocket disabled");
@@ -906,6 +909,21 @@ export class CodexExecutor extends BaseExecutor {
       return this.appServer.execute(nextInput);
     }
 
+    try {
+      nextInput.body = await inlineCodexRemoteImages(nextInput.body, nextInput.signal);
+    } catch (error) {
+      if (nextInput.signal?.aborted) throw error;
+      return {
+        response: errorResponse(
+          HTTP_STATUS.BAD_REQUEST,
+          "Could not fetch the public image URL in a Codex input_image."
+        ),
+        url: "",
+        headers: {},
+        transformedBody: null,
+      };
+    }
+
     if (!isCodexResponsesWebSocketRequired(nextInput.model, nextInput.credentials)) {
       const replay = await recoverCodexReasoningReplayRejection(
         await super.execute(nextInput),
@@ -1253,11 +1271,14 @@ export class CodexExecutor extends BaseExecutor {
     headers.Version = clientVersion;
     setUserAgentHeader(headers, getCodexUserAgent(clientVersion));
 
-    // Add workspace binding header if workspaceId is persisted
+    // Add workspace binding header if workspaceId is persisted.
+    // A personal access token stores the account id under chatgptAccountId;
+    // the helper fills that gap and adds the FedRAMP header when required.
     const workspaceId = credentials?.providerSpecificData?.workspaceId;
     if (typeof workspaceId === "string" && workspaceId) {
       headers["chatgpt-account-id"] = workspaceId;
     }
+    applyCodexAccountHeaders(headers, credentials?.providerSpecificData);
     const clientIdentity = credentials?.providerSpecificData?.codexClientIdentity as
       CodexClientIdentity | null | undefined;
     const originalIdentityHeaders = credentials?.providerSpecificData
@@ -1320,6 +1341,11 @@ export class CodexExecutor extends BaseExecutor {
     return resolveCodexPromptCacheKey(credentials, body);
   }
 
+  needsRefresh(credentials?: ProviderCredentials | null) {
+    if (isCodexPatCredentials(credentials)) return false;
+    return super.needsRefresh(credentials);
+  }
+
   /**
    * Refresh Codex OAuth credentials when a 401 is received.
    * OpenAI uses rotating (one-time-use) refresh tokens — if the token was already
@@ -1328,8 +1354,13 @@ export class CodexExecutor extends BaseExecutor {
    * Fixes #251: After a server restart/upgrade, previously cached access tokens may
    * have expired or become invalid. chatCore.ts calls this on 401; previously the
    * base class returned null causing the request to fail instead of refreshing.
+   * A stored personal access token never enters this exchange.
    */
   async refreshCredentials(credentials: ProviderCredentials, log?: ExecutorLog | null) {
+    if (isCodexPatCredentials(credentials)) {
+      log?.warn?.("TOKEN_REFRESH", CODEX_PAT_REPLACEMENT_MESSAGE);
+      return null;
+    }
     if (!credentials?.refreshToken) {
       log?.warn?.("TOKEN_REFRESH", "Codex: no refresh token available, re-authentication required");
       return null;
