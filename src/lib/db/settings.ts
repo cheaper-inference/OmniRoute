@@ -231,6 +231,8 @@ export async function getSettings() {
     requestRetry: 3,
     maxRetryIntervalSec: 30,
     antigravitySignatureCacheMode: "enabled",
+    // Null means inherit ANTIGRAVITY_CREDITS. Keep it distinct from a saved "off".
+    antigravityCreditsMode: null,
     requireLogin: true,
     // Passkey sign-in is opt-in. "off" leaves password login exactly as it is.
     passkeyMode: "off",
