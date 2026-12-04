@@ -3,7 +3,8 @@
  *
  * An explicit `provider: "jina-reader"` request with no connection runs on
  * Jina's anonymous tier (no Authorization header). Auto-select never picks the
- * keyless tier. A page the TARGET site blocked comes back as a 422, not as a
+ * keyless tier, and a configured Jina key that is rate-limited still surfaces
+ * its own 429 instead of quietly downgrading to the keyless tier. A page the TARGET site blocked comes back as a 422, not as a
  * successful fetch of the block page. Every upstream call is a stubbed fetch.
  *
  * Run with:
@@ -24,7 +25,10 @@ delete process.env.JINA_API_KEY;
 const { ANONYMOUS_CAPABLE_WEB_FETCH_PROVIDERS, EXPLICIT_ONLY_WEB_FETCH_PROVIDERS } =
   await import("../../open-sse/handlers/webFetch.ts");
 const core = await import("../../src/lib/db/core.ts");
+const providersDb = await import("../../src/lib/db/providers.ts");
 const webFetchRoute = await import("../../src/app/api/v1/web/fetch/route.ts");
+const { executeWebFetch, WebFetchExecutionError } =
+  await import("../../src/lib/skills/webFetchExecution.ts");
 
 const PAGE_URL = "https://example.com/page";
 
@@ -55,6 +59,21 @@ function postFetch(body: unknown): Promise<Response> {
       body: JSON.stringify(body),
     })
   );
+}
+
+const FUTURE_ISO = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+
+function seedConnection(provider: string, rateLimitedUntil: string | null = null) {
+  return providersDb.createProviderConnection({
+    provider,
+    authType: "apikey",
+    name: `${provider}-${Math.random().toString(16).slice(2, 8)}`,
+    apiKey: `${provider}-key`,
+    isActive: true,
+    testStatus: "active",
+    rateLimitedUntil,
+    providerSpecificData: {},
+  });
 }
 
 function resetStorage() {
@@ -126,4 +145,76 @@ test("POST /v1/web/fetch surfaces a page the target site blocked as 422", async 
 
   assert.equal(response.status, 422);
   assert.match(body.error?.message ?? "", /target page returned HTTP 403/);
+});
+
+test("POST /v1/web/fetch keeps 429 when the configured Jina key is rate-limited", async () => {
+  resetStorage();
+  await seedConnection("jina-reader", FUTURE_ISO);
+  const calls: string[] = [];
+  const response = await withFetch(
+    async (url) => {
+      calls.push(String(url));
+      return jsonResponse({ data: { content: "keyless body" } });
+    },
+    () => postFetch({ url: PAGE_URL, provider: "jina-reader" })
+  );
+
+  assert.equal(response.status, 429);
+  assert.ok(response.headers.get("Retry-After"), "should include a Retry-After header");
+  assert.deepEqual(calls, [], "a rate-limited key never downgrades to the keyless tier");
+});
+
+test("web_fetch skill pinned to jina-reader runs keyless when no Jina key exists", async () => {
+  resetStorage();
+  const calls: Array<{ url: string; headers: Record<string, string> }> = [];
+  const result = await withFetch(
+    async (url, init) => {
+      calls.push({ url: String(url), headers: (init?.headers ?? {}) as Record<string, string> });
+      return jsonResponse({ data: { content: "# Keyless body" } });
+    },
+    () => executeWebFetch({ url: PAGE_URL, provider: "jina-reader" })
+  );
+
+  assert.equal(result.provider, "jina-reader");
+  assert.equal(calls.length, 1);
+  assert.equal("Authorization" in calls[0].headers, false);
+});
+
+test("web_fetch skill pinned to jina-reader with a rate-limited key falls back, not keyless", async () => {
+  resetStorage();
+  await seedConnection("jina-reader", FUTURE_ISO);
+  await seedConnection("firecrawl");
+  const calls: string[] = [];
+  const result = await withFetch(
+    async (url) => {
+      calls.push(String(url));
+      return jsonResponse({ success: true, data: { markdown: "# Firecrawl body" } });
+    },
+    () => executeWebFetch({ url: PAGE_URL, provider: "jina-reader" })
+  );
+
+  assert.equal(result.provider, "firecrawl");
+  assert.equal(
+    calls.some((url) => url.startsWith("https://r.jina.ai/")),
+    false,
+    "the rate-limited Jina key is not bypassed by a keyless call"
+  );
+});
+
+test("web_fetch skill pinned to jina-reader with a rate-limited key and no fallback fails", async () => {
+  resetStorage();
+  await seedConnection("jina-reader", FUTURE_ISO);
+  const calls: string[] = [];
+  await withFetch(
+    async (url) => {
+      calls.push(String(url));
+      return jsonResponse({ data: { content: "keyless body" } });
+    },
+    () =>
+      assert.rejects(
+        () => executeWebFetch({ url: PAGE_URL, provider: "jina-reader" }),
+        (err: unknown) => err instanceof WebFetchExecutionError && err.statusCode === 400
+      )
+  );
+  assert.deepEqual(calls, []);
 });

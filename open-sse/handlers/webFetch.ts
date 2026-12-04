@@ -89,6 +89,18 @@ export const EXPLICIT_ONLY_WEB_FETCH_PROVIDERS: ReadonlySet<WebFetchProviderId> 
 export const ANONYMOUS_CAPABLE_WEB_FETCH_PROVIDERS: ReadonlySet<WebFetchProviderId> =
   new Set<WebFetchProviderId>(["context7", "keenable-search", "jina-reader"]);
 
+/**
+ * Anonymous-capable providers whose anonymous tier only stands in for a missing
+ * key. A configured key that is rate-limited keeps surfacing its own 429 (with
+ * Retry-After) instead of quietly downgrading to the keyless tier: operators
+ * usually configure a Jina key on purpose, and the explicit-provider contract is
+ * that a rate-limited provider reports its own error.
+ *
+ * Compile-time protection only (see the note above on ReadonlySet).
+ */
+export const KEYLESS_ONLY_WITHOUT_KEY_WEB_FETCH_PROVIDERS: ReadonlySet<WebFetchProviderId> =
+  new Set<WebFetchProviderId>(["jina-reader"]);
+
 async function handleWebFetchWithProxy(
   req: WebFetchRequest,
   credentials: WebFetchCredentials,

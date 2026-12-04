@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const { jinaReaderFetch } = await import("../../open-sse/executors/jina-reader-fetch.ts");
+const { jinaReaderFetch, describeBlockedJinaPage } =
+  await import("../../open-sse/executors/jina-reader-fetch.ts");
 
 // ── jinaReaderFetch tests ─────────────────────────────────────────────────────
 
@@ -198,7 +199,11 @@ test("jinaReaderFetch sets X-Return-Format header to html for html format", asyn
 // `data.httpStatus`, a CAPTCHA wall reports `data.warning`. Detection approach
 // adapted from Agent Reach (github.com/Panniantong/Agent-Reach, MIT).
 
-async function fetchWithStub(body: unknown, contentType = "application/json") {
+async function fetchWithStub(
+  body: unknown,
+  contentType = "application/json",
+  options: { format?: "markdown" | "html"; includeMetadata?: boolean } = {}
+) {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () =>
     new Response(typeof body === "string" ? body : JSON.stringify(body), {
@@ -208,8 +213,8 @@ async function fetchWithStub(body: unknown, contentType = "application/json") {
   try {
     return await jinaReaderFetch({
       url: "https://blocked.example/page",
-      format: "markdown",
-      includeMetadata: false,
+      format: options.format ?? "markdown",
+      includeMetadata: options.includeMetadata ?? false,
       credentials: { apiKey: "jina-key" },
     });
   } finally {
@@ -302,4 +307,82 @@ test("jinaReaderFetch maps a Cloudflare block page in text mode to 422", async (
 
   assert.equal(result.success, false);
   assert.equal(result.status, 422);
+});
+
+// ── html format, text-mode metadata, the detection helper ───────────────────
+
+const CAPTCHA_WARNING =
+  "This page maybe requiring CAPTCHA, please make sure you are authorized to access this page.";
+
+test("jinaReaderFetch reads data.html for the html format", async () => {
+  // Live r.jina.ai with X-Return-Format: html puts the page in `data.html`, not `data.content`.
+  const result = await fetchWithStub(
+    {
+      code: 200,
+      data: { title: "Example", html: "<html><body>Hi</body></html>", httpStatus: 200 },
+    },
+    "application/json",
+    { format: "html" }
+  );
+
+  assert.equal(result.success, true);
+  assert.equal(result.data?.content, "<html><body>Hi</body></html>");
+});
+
+test("jinaReaderFetch keeps an html-format page that carries the CAPTCHA warning", async () => {
+  const result = await fetchWithStub(
+    {
+      code: 200,
+      data: {
+        title: "Example",
+        html: "<html><body><h1>Release notes</h1><p>Version 2.0</p></body></html>",
+        httpStatus: 200,
+        warning: CAPTCHA_WARNING,
+      },
+    },
+    "application/json",
+    { format: "html" }
+  );
+
+  assert.equal(result.success, true, "real html is not mistaken for an empty CAPTCHA wall");
+  assert.ok(result.data?.content.includes("Release notes"));
+});
+
+test("jinaReaderFetch still maps an empty html-format CAPTCHA wall to 422", async () => {
+  const result = await fetchWithStub(
+    {
+      code: 200,
+      data: { title: "shop.example", html: "", httpStatus: 200, warning: CAPTCHA_WARNING },
+    },
+    "application/json",
+    { format: "html" }
+  );
+
+  assert.equal(result.success, false);
+  assert.equal(result.status, 422);
+});
+
+test("jinaReaderFetch returns null metadata for a text response, as before", async () => {
+  const result = await fetchWithStub(
+    "Title: Release notes\n\nURL Source: https://blocked.example/page\n\nMarkdown Content:\n# Release notes",
+    "text/plain; charset=utf-8",
+    { includeMetadata: true }
+  );
+
+  assert.equal(result.success, true);
+  assert.equal(result.data?.metadata, null);
+});
+
+test("describeBlockedJinaPage explains blocked pages and passes real ones", () => {
+  const real = { content: "# Docs", title: "Docs", httpStatus: 200, warning: "" };
+  assert.equal(describeBlockedJinaPage(real), null);
+  assert.match(
+    describeBlockedJinaPage({ ...real, httpStatus: 451 }) ?? "",
+    /target page returned HTTP 451/
+  );
+  assert.match(
+    describeBlockedJinaPage({ ...real, content: "", warning: CAPTCHA_WARNING }) ?? "",
+    /CAPTCHA or anti-bot challenge/
+  );
+  assert.equal(describeBlockedJinaPage({ ...real, warning: CAPTCHA_WARNING }), null);
 });

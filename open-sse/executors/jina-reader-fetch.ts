@@ -63,6 +63,8 @@ export interface JinaPageSignals {
 interface JinaPage extends JinaPageSignals {
   description: string | null;
   links: string[];
+  /** Only the JSON answer carries title/description metadata; text mode reports none. */
+  hasMetadata: boolean;
 }
 
 function fail(status: number, message: string): WebFetchResult {
@@ -95,10 +97,7 @@ function isChallengePage(signals: JinaPageSignals): boolean {
   return signals.content.trim() === "" || CHALLENGE_MARKERS.some((m) => sample.includes(m));
 }
 
-/**
- * Why the target page cannot be used as fetched content, or null for a real page.
- * Exported for tests.
- */
+/** Why the target page cannot be used as fetched content, or null for a real page. */
 export function describeBlockedJinaPage(signals: JinaPageSignals): string | null {
   const status = targetErrorStatus(signals);
   if (status !== null) {
@@ -126,16 +125,23 @@ function buildHeaders(
   return headers;
 }
 
-function parseJsonPage(json: Record<string, unknown>): JinaPage {
+/** With `X-Return-Format: html` Jina puts the page in `data.html`, not `data.content`. */
+function jsonPageContent(data: Record<string, unknown>, format: WebFetchFormat): string {
+  const htmlContent = format === "html" ? data.html : undefined;
+  return String(htmlContent ?? data.content ?? data.text ?? "");
+}
+
+function parseJsonPage(json: Record<string, unknown>, format: WebFetchFormat): JinaPage {
   const data = (json.data as Record<string, unknown> | null) ?? {};
   const rawLinks = data.links;
   return {
-    content: String(data.content ?? data.text ?? ""),
+    content: jsonPageContent(data, format),
     title: nullableString(data.title),
     description: nullableString(data.description),
     links: Array.isArray(rawLinks) ? rawLinks.map((l) => String(l)) : [],
     httpStatus: typeof data.httpStatus === "number" ? data.httpStatus : null,
     warning: typeof data.warning === "string" ? data.warning : "",
+    hasMetadata: true,
   };
 }
 
@@ -155,6 +161,7 @@ function parseTextPage(text: string): JinaPage {
     links: [],
     httpStatus: null,
     warning,
+    hasMetadata: false,
   };
 }
 
@@ -169,16 +176,19 @@ function toFetchResponse(
     url,
     content: page.content,
     links: format === "links" ? page.links : [],
-    metadata: includeMetadata ? { title: page.title, description: page.description } : null,
+    metadata:
+      includeMetadata && page.hasMetadata
+        ? { title: page.title, description: page.description }
+        : null,
     screenshot_url: null,
   };
 }
 
-async function readPage(response: Response): Promise<JinaPage> {
-  // Jina Reader returns JSON with data.content or plain text
+async function readPage(response: Response, format: WebFetchFormat): Promise<JinaPage> {
+  // Jina Reader returns JSON (data.content, or data.html for the html format) or plain text
   const contentType = response.headers.get("content-type") ?? "";
   if (contentType.includes("application/json")) {
-    return parseJsonPage((await response.json()) as Record<string, unknown>);
+    return parseJsonPage((await response.json()) as Record<string, unknown>, format);
   }
   return parseTextPage(await response.text());
 }
@@ -217,7 +227,7 @@ export async function jinaReaderFetch(opts: JinaReaderFetchOptions): Promise<Web
       return fail(response.status, msg);
     }
 
-    const page = await readPage(response);
+    const page = await readPage(response, format);
     const blocked = describeBlockedJinaPage(page);
     if (blocked) return fail(422, blocked);
 
