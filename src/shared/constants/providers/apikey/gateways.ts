@@ -6,6 +6,17 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
   ...ainetcafeGateway,
   ...onomeoGateway,
   ...unificallyGateway,
+  dothoosh: {
+    id: "dothoosh",
+    alias: "dh",
+    name: "DotHoosh",
+    icon: "tips_and_updates",
+    color: "#F4600C",
+    textIcon: "DH",
+    website: "https://gateway.dothoosh.com",
+    serviceKinds: ["llm"],
+    passthroughModels: true,
+  },
   uncloseai: {
     id: "uncloseai",
     alias: "unc",

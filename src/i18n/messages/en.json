@@ -6059,6 +6059,8 @@
     "stepProgress": "Setup progress"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "New-session routing threshold (0 = off)",
+    "newSessionMaxConcurrentInvalid": "New-session routing threshold must be a whole number from 0 to {max}.",
     "openRouterRouting": {
       "title": "OpenRouter routing policy",
       "description": "The precision filter applies to chat, embeddings, and System One. Models with undisclosed precision are exempt from the saved filter. Zero Data Retention (ZDR) restricts upstream routing and blocks dedicated image and video requests unless you allow an exception.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Optional override for Antigravity Cloud Code requests. Leave blank to use the project discovered during Google OAuth.",
     "antigravityClientProfileLabel": "Client profile",
     "antigravityClientProfileHint": "Choose which Antigravity client identity OmniRoute presents to the API.",
+    "antigravityIdeModelAvailabilityHint": "If Gemini 4 Argon, Carbon, or Neon is missing or returns a 404, switch the client profile to CLI. Model availability also depends on your account.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "CLI",
     "codexFastTierActiveChip": "Codex Fast tier is active",
@@ -17232,6 +17235,13 @@
     "title": "Promotions",
     "subtitle": "Limited-time offers from AI providers. A person checks each one before it shows up here.",
     "weeklyUpdates": "New free offers and promotions are added every week. Watch the real number grow on the Radar.",
+    "feedback": {
+      "works": "Works ({count})",
+      "ended": "Ended ({count})",
+      "reviewPending": "People reported this may have ended. We're checking.",
+      "needsSync": "Turn on Radar sync to vote.",
+      "failed": "Your vote didn't go through. Try again later."
+    },
     "backToRadar": "Back to Radar",
     "loading": "Loading promotions...",
     "refresh": "Refresh promotions",
