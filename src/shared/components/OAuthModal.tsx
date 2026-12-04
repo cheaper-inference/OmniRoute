@@ -2,7 +2,11 @@
 
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import Icon from "./Icon";
-import { isCallbackStateAcceptable } from "./oauthCallbackState";
+import {
+  acceptsRelayedCallback,
+  isCallbackStateAcceptable,
+  MANUAL_CALLBACK_ONLY_PROVIDERS,
+} from "./oauthCallbackState";
 import { useTranslations } from "next-intl";
 import { Tabs, TabsList, TabsTrigger } from "@omniroute/ui-kit/tabs";
 
@@ -28,6 +32,7 @@ import OAuthErrorStep from "@/shared/components/oauthModal/OAuthErrorStep";
 import OAuthWaitingStep from "@/shared/components/oauthModal/OAuthWaitingStep";
 import CopilotPolicyStep from "@/shared/components/oauthModal/CopilotPolicyStep";
 import { getPasteTokenCopyKeys } from "@/shared/components/oauthModal/pasteTokenCopy";
+import { isCodexPersonalAccessToken } from "@omniroute/open-sse/services/codexAccountHeaders.ts";
 import { parseGrokCliPasteToken } from "@/lib/oauth/utils/grokCliAuthJson";
 import { buildGoogleLoopbackHint } from "@/lib/oauth/utils/googleLoopbackHint";
 import { errorMessageFromBody } from "@/shared/utils/fetchError";
@@ -81,10 +86,32 @@ const TOKEN_PASTE_PROVIDERS = new Set([
   "claude",
   "antigravity",
   "agy",
+  "codex",
 ]);
 const IMPORT_TOKEN_ONLY_PROVIDERS = new Set(["devin-cli"]);
 // Devin Desktop opens on the key import (its long-standing default); browser sign-in is a tab.
 const PASTE_FIRST_PROVIDERS = new Set([...IMPORT_TOKEN_ONLY_PROVIDERS, "devin-desktop", "claude"]);
+
+// Manual-only providers open without an opener: the /callback page then keeps the URL on
+// screen for the operator to copy instead of relaying it and closing (#20576).
+function openManualAuthTab(provider: string, authUrl: string): void {
+  if (MANUAL_CALLBACK_ONLY_PROVIDERS.has(provider)) {
+    window.open(authUrl, "oauth_auth", "noopener");
+  } else {
+    window.open(authUrl, "oauth_auth");
+  }
+}
+
+// A manual-only attempt ignores relays, but /callback still left its code in localStorage:
+// drop it so a modal opened later does not read it as its own relayed callback.
+function discardUnusedRelayedCallback(provider: string): void {
+  if (!MANUAL_CALLBACK_ONLY_PROVIDERS.has(provider)) return;
+  try {
+    localStorage.removeItem("oauth_callback");
+  } catch {
+    // localStorage may be unavailable
+  }
+}
 
 // POST a bare Codex access token to the access-token-only import endpoint
 // (#1290); shared by the bare-JWT and session-JSON paste branches (#6636).
@@ -341,6 +368,16 @@ function LegacyOAuthModal({
           return;
         }
         token = parsed.token;
+      }
+      if (provider === "codex") {
+        await submitCodexAccessToken(
+          raw,
+          undefined,
+          setStep,
+          onSuccess,
+          t("errorImportAccessToken")
+        );
+        return;
       }
       // POST to /import-token. Grok accepts full auth.json; Devin accepts bare keys.
       const res = await fetch(`/api/oauth/${provider}/import-token`, {
@@ -676,7 +713,7 @@ function LegacyOAuthModal({
         // For non-true-localhost (LAN IPs, remote) or manual fallback: use manual input mode (user pastes callback URL)
         if (!isTrueLocalhost || forceManual) {
           setStep("input");
-          window.open(data.authUrl, "oauth_auth");
+          openManualAuthTab(provider, data.authUrl);
         } else {
           // Localhost: Open popup and wait for message
           setStep("waiting");
@@ -803,7 +840,9 @@ function LegacyOAuthModal({
 
   // Listen for OAuth callback via multiple methods
   useEffect(() => {
-    if (!authData) return;
+    // A provider with no per-attempt binding (no state, no attempt key) never completes from a
+    // relayed callback: the operator pastes the callback URL instead (#20576, #15688).
+    if (!authData || !acceptsRelayedCallback(provider)) return;
     callbackProcessedRef.current = false; // Reset when authData changes
 
     // Handler for callback data - only process once
@@ -967,9 +1006,13 @@ function LegacyOAuthModal({
       // directly instead of a callback URL/code — mirrors the grok-cli
       // raw-token paste pattern. Routed through the access-token-only import
       // endpoint (#1290) instead of the authorization-code exchange below.
-      if (provider === "codex" && /^eyJ/.test(callbackUrl.trim())) {
+      const pastedCodexToken = callbackUrl.trim();
+      if (
+        provider === "codex" &&
+        (/^eyJ/.test(pastedCodexToken) || isCodexPersonalAccessToken(pastedCodexToken))
+      ) {
         await submitCodexAccessToken(
-          callbackUrl.trim(),
+          pastedCodexToken,
           undefined,
           setStep,
           onSuccess,
@@ -1033,6 +1076,8 @@ function LegacyOAuthModal({
       if (errorParam) {
         throw new Error(errorDescription || errorParam);
       }
+
+      discardUnusedRelayedCallback(provider);
 
       if (!code) {
         throw new Error(t("errorNoAuthorizationCode"));
@@ -1132,7 +1177,7 @@ function LegacyOAuthModal({
                 onChange={(e) => setPasteToken(e.target.value)}
                 placeholder={t(pasteCopyKeys.placeholder)}
                 type="password"
-                label={t("apiKeyTokenLabel")}
+                label={t(provider === "codex" ? "codexPatTokenLabel" : "apiKeyTokenLabel")}
               />
             )}
             {error && <p className="text-sm text-error">{error}</p>}
@@ -1229,7 +1274,7 @@ function LegacyOAuthModal({
             <div className="size-16 mx-auto mb-4 rounded-full bg-success/10 flex items-center justify-center">
               <Icon name="check_circle" size={30} className="text-success" />
             </div>
-            <h3 className="text-lg font-semibold mb-2">{t("success")}</h3>
+            <h3 className="text-lg mb-2">{t("success")}</h3>
             <p className="text-sm text-text-muted mb-4">
               {t("successMessage", { providerName: providerInfo.name })}
             </p>

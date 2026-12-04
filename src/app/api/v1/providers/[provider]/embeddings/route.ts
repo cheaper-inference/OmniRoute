@@ -85,7 +85,9 @@ export async function POST(request, { params }) {
   const credentials = await getProviderCredentialsWithQuotaPreflight(
     providerEntry.id,
     null,
-    scope.allowedConnections
+    scope.allowedConnections,
+    null,
+    { serviceKind: "embedding" }
   );
   if (!credentials) {
     return errorResponse(HTTP_STATUS.BAD_REQUEST, `No credentials for provider: ${rawProvider}`);

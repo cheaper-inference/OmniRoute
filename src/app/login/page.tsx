@@ -16,6 +16,8 @@ import { Spinner } from "@/shared/components/Loading";
 import { Alert } from "@omniroute/ui-kit/alert";
 import { useRouter } from "next/navigation";
 import { withBasePath } from "@/shared/utils/basePath";
+import { readLoginError, signInWithPasskey } from "./passkeyLogin";
+import { PasskeySignIn } from "./PasskeySignIn";
 
 export default function LoginPage() {
   const t = useTranslations("auth");
@@ -26,6 +28,9 @@ export default function LoginPage() {
   const [setupComplete, setSetupComplete] = useState<boolean | null>(null);
   const [oidcEnabled, setOidcEnabled] = useState<boolean | null>(null);
   const [oidcDisablePasswordLogin, setOidcDisablePasswordLogin] = useState<boolean | null>(null);
+  // Missing flags keep today's password form. The passkey button waits for an explicit true.
+  const [passwordLoginAllowed, setPasswordLoginAllowed] = useState(true);
+  const [passkeyAvailable, setPasskeyAvailable] = useState(false);
   const [mounted, setMounted] = useState(false);
   // Opt-in TOTP: set when the password step answers `mfaRequired`.
   const [mfaStep, setMfaStep] = useState(false);
@@ -58,6 +63,8 @@ export default function LoginPage() {
           setSetupComplete(!!data.setupComplete);
           setOidcEnabled(!!data.oidcEnabled);
           setOidcDisablePasswordLogin(!!data.oidcDisablePasswordLogin);
+          setPasswordLoginAllowed(data.passwordLoginAllowed !== false);
+          setPasskeyAvailable(data.passkeyAvailable === true);
         } else {
           setHasPassword(true);
           setSetupComplete(true);
@@ -103,7 +110,7 @@ export default function LoginPage() {
           window.location.href = withBasePath("/dashboard/onboarding");
           return;
         }
-        setError(data.error || t("invalidPassword"));
+        setError(readLoginError(data, t("invalidPassword")));
       }
     } catch (err) {
       setError(t("errorOccurredRetry"));
@@ -111,6 +118,21 @@ export default function LoginPage() {
       setLoading(false);
     }
   };
+
+  const handlePasskeyLogin = () =>
+    void signInWithPasskey({
+      text: { unavailable: t("passkeyUnavailable"), cancelled: t("passkeyCancelled") },
+      setLoading,
+      setError,
+      onMfa: () => {
+        setMfaCode("");
+        setMfaStep(true);
+      },
+      onSuccess: () => {
+        sessionStorage.setItem("omniroute_login_time", String(Date.now()));
+        window.location.href = withBasePath("/dashboard");
+      },
+    });
 
   const handleMfaVerify = async (e) => {
     e.preventDefault();
@@ -214,7 +236,7 @@ export default function LoginPage() {
               <p className="text-text-muted leading-relaxed mb-6">{t("runOnboardingWizard")}</p>
               <Button
                 variant="primary"
-                className="w-full h-11 text-sm font-medium"
+                className="w-full h-11 text-sm"
                 onClick={() => router.push("/dashboard/onboarding")}
               >
                 {t("startOnboarding")}
@@ -251,7 +273,7 @@ export default function LoginPage() {
               <p className="text-text-muted leading-relaxed mb-6">{t("setPasswordDescription")}</p>
               <Button
                 variant="primary"
-                className="w-full h-11 text-sm font-medium"
+                className="w-full h-11 text-sm"
                 onClick={() => router.push("/dashboard/onboarding")}
               >
                 {t("configurePassword")}
@@ -311,7 +333,7 @@ export default function LoginPage() {
                   <Button
                     type="submit"
                     variant="primary"
-                    className="w-full h-11 text-sm font-medium"
+                    className="w-full h-11 text-sm"
                     loading={loading}
                   >
                     {t("continue")}
@@ -319,7 +341,7 @@ export default function LoginPage() {
                   <Button
                     type="button"
                     variant="ghost"
-                    className="w-full h-11 text-sm font-medium"
+                    className="w-full h-11 text-sm"
                     onClick={() => {
                       setMfaStep(false);
                       setMfaCode("");
@@ -335,7 +357,7 @@ export default function LoginPage() {
                     type="button"
                     variant="primary"
                     icon="login"
-                    className="w-full h-11 text-sm font-medium"
+                    className="w-full h-11 text-sm"
                     onClick={() => (window.location.href = withBasePath("/api/auth/oidc/login"))}
                   >
                     {t("continueWithOidc")}
@@ -343,28 +365,40 @@ export default function LoginPage() {
                 </div>
               ) : (
                 <>
-                  <form onSubmit={handleLogin} className="space-y-5 w-full">
-                    <Input
-                      type="password"
-                      label={t("password")}
-                      placeholder={t("enterPassword")}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      required
-                      autoFocus
-                      error={error || undefined}
-                      hint={t("defaultPasswordHint")}
-                    />
+                  {passwordLoginAllowed ? (
+                    <form onSubmit={handleLogin} className="space-y-5 w-full">
+                      <Input
+                        type="password"
+                        label={t("password")}
+                        placeholder={t("enterPassword")}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        required
+                        autoFocus
+                        error={error || undefined}
+                        hint={t("defaultPasswordHint")}
+                      />
 
-                    <Button
-                      type="submit"
-                      variant="primary"
-                      className="w-full h-11 text-sm font-medium"
-                      loading={loading}
-                    >
-                      {t("continue")}
-                    </Button>
-                  </form>
+                      <Button
+                        type="submit"
+                        variant="primary"
+                        className="w-full h-11 text-sm"
+                        loading={loading}
+                      >
+                        {t("continue")}
+                      </Button>
+                    </form>
+                  ) : (
+                    <p className="text-sm text-text-muted">{t("passwordLoginDisabledRemote")}</p>
+                  )}
+
+                  <PasskeySignIn
+                    available={passkeyAvailable}
+                    passwordAllowed={passwordLoginAllowed}
+                    loading={loading}
+                    onSignIn={handlePasskeyLogin}
+                    t={t}
+                  />
 
                   {oidcEnabled && (
                     <div className="mt-4">
@@ -372,7 +406,7 @@ export default function LoginPage() {
                         type="button"
                         variant="secondary"
                         icon="login"
-                        className="w-full h-11 text-sm font-medium"
+                        className="w-full h-11 text-sm"
                         onClick={() =>
                           (window.location.href = withBasePath("/api/auth/oidc/login"))
                         }
@@ -434,7 +468,7 @@ export default function LoginPage() {
                       <Icon name={item.icon} size={20} className="text-text-muted" />
                     </div>
                     <div>
-                      <h3 className="font-medium text-text-main">{item.title}</h3>
+                      <h3 className="text-text-main">{item.title}</h3>
                       <p className="text-sm text-text-muted">{item.desc}</p>
                     </div>
                   </div>

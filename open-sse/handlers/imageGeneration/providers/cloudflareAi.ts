@@ -64,7 +64,12 @@ function resolveCloudflareAccountId(credentials: CloudflareAiImageGenArgs["crede
   );
 }
 
-function parseCloudflareDimensions(size: unknown): { width?: number; height?: number } {
+function parseCloudflareDimensions(
+  model: string,
+  size: unknown
+): { width?: number; height?: number } {
+  // Workers AI rejects width and height for FLUX.1 Schnell.
+  if (model === "@cf/black-forest-labs/flux-1-schnell") return {};
   if (typeof size !== "string" || !size || size === "auto") return {};
   const match = /^(\d+)x(\d+)$/.exec(size);
   if (!match) return {};
@@ -102,7 +107,7 @@ export async function handleCloudflareAiImageGeneration({
 
   const token = credentials?.apiKey || credentials?.accessToken || "";
   const prompt = typeof body.prompt === "string" ? body.prompt : String(body.prompt ?? "");
-  const { width, height } = parseCloudflareDimensions(body.size);
+  const { width, height } = parseCloudflareDimensions(model, body.size);
   const upstreamBody: Record<string, unknown> = { prompt };
   if (width) upstreamBody.width = width;
   if (height) upstreamBody.height = height;

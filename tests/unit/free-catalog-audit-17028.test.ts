@@ -38,7 +38,7 @@ for (const id of pricedCloudIds) {
   });
 }
 
-test("#17028 seven exact free offers have evidence while regional and account gaps remain debt", () => {
+test("#17028 exact free offers have evidence while regional and account gaps remain debt", () => {
   const policy = JSON.parse(
     readFileSync(
       new URL("../../config/quality/free-catalog-evidence.json", import.meta.url),
@@ -55,14 +55,27 @@ test("#17028 seven exact free offers have evidence while regional and account ga
     "agnes/agnes-3.0-flash",
     "gemini/gemini-2.5-flash",
     "gemini/gemini-2.5-flash-lite",
-    "glm-cn/glm-4.5-flash",
-    "requesty/mistral/leanstral-1-5",
-    "requesty/nvidia/nemotron-3-nano-30b-a3b",
+    // https://router.requesty.ai/v1/models (2026-11-27): the two prior ids are retired.
+    "requesty/google/gemma-4-31b-it",
+    "requesty/nvidia/nemotron-3.5-lightning-30b-a3b",
+    // November 2026 re-audit: the Aion free key now needs a verified card (gates ["card"]), so
+    // the changed economics left debt for a dated record.
+    "aion/aion-labs/aion-3.0",
   ]) {
     assert.ok(evidence.has(key), key);
     assert.equal(policy.debt.includes(key), false, key);
   }
-  for (const key of ["agnes-cn/agnes-2.5-flash", "aion/aion-labs/aion-3.0"]) {
+  // https://docs.bigmodel.cn/cn/coding-plan/overview.md (2026-11-27): glm-4.5-flash left the
+  // GLM China free offer (plan 05, W03), so its row and evidence record are gone.
+  for (const key of [
+    "requesty/mistral/leanstral-1-5",
+    "requesty/nvidia/nemotron-3-nano-30b-a3b",
+    "glm-cn/glm-4.5-flash",
+  ]) {
+    assert.equal(evidence.has(key), false, key);
+    assert.equal(policy.debt.includes(key), false, key);
+  }
+  for (const key of ["agnes-cn/agnes-2.5-flash"]) {
     assert.equal(evidence.has(key), false, key);
     assert.ok(policy.debt.includes(key), key);
   }
@@ -73,7 +86,8 @@ test("#17028 seven exact free offers have evidence while regional and account ga
 
 test("#17028 Requesty NVIDIA trial retains its published training and use restrictions", () => {
   const row = FREE_MODEL_BUDGETS.find(
-    (model) => model.provider === "requesty" && model.modelId === "nvidia/nemotron-3-nano-30b-a3b"
+    (model) =>
+      model.provider === "requesty" && model.modelId === "nvidia/nemotron-3.5-lightning-30b-a3b"
   );
   assert.ok(row);
   assert.equal(row.trainsOnPrompts, true);

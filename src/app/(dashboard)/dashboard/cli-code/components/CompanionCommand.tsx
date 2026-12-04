@@ -28,14 +28,16 @@ export default function CompanionCommand({
   return (
     <li className="min-w-0 space-y-2 border-t border-border py-3 first:border-t-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-medium text-text-main">{title}</h3>
+        <h3 className="ci-heading text-text-main" data-size="sm">
+          {title}
+        </h3>
         <Button
           variant="secondary"
           icon="content_copy"
           disabled={copying}
           onClick={handleCopy}
           aria-label={`${common("copy")}: ${title}`}
-          className="focus-visible:outline-2 focus-visible:outline-primary motion-reduce:transition-none"
+          className="focus-visible:outline-2 focus-visible:outline-focus motion-reduce:transition-none"
         >
           {common("copy")}
         </Button>
