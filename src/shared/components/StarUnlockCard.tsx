@@ -4,9 +4,11 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { z } from "zod";
 import { Alert } from "@omniroute/ui-kit/alert";
-import { Button, buttonVariants } from "@omniroute/ui-kit/button";
+import { buttonVariants } from "@omniroute/ui-kit/button";
 
 import { OMNIROUTE_REPO_URL } from "@/shared/constants/projectLinks";
+
+import Button from "./Button";
 
 export interface RadarStarStatus {
   state: StarUnlockCardProps["state"] | "not_required";
