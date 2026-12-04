@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "collectedOn": "2026-12-02",
+  "metrics": {
+    "creators": {
+      "value": 2087,
+      "collectedAt": "2026-12-02T08:55:41Z"
+    },
+    "dockerPulls": {
+      "value": 2233195,
+      "collectedAt": "2026-12-02T09:12:16Z"
+    },
+    "facebookPosts": {
+      "value": 151,
+      "collectedAt": "2026-12-02T08:30:05Z"
+    },
+    "facebookViews": {
+      "value": 7260226,
+      "collectedAt": "2026-12-02T08:30:05Z"
+    },
+    "instagramVideos": {
+      "value": 605,
+      "collectedAt": "2026-12-02T09:09:08Z"
+    },
+    "instagramViews": {
+      "value": 19147324,
+      "collectedAt": "2026-12-02T09:09:08Z"
+    },
+    "linkedinPosts": {
+      "value": 52,
+      "collectedAt": "2026-12-02T08:30:05Z"
+    },
+    "mentions": {
+      "value": 2193,
+      "collectedAt": "2026-12-02T08:30:05Z"
+    },
+    "npmDownloads30d": {
+      "value": 313119,
+      "collectedAt": "2026-12-02T09:12:16Z"
+    },
+    "redditPosts": {
+      "value": 904,
+      "collectedAt": "2026-12-02T09:11:52Z"
+    },
+    "releaseDownloads": {
+      "value": 654771,
+      "collectedAt": "2026-12-02T09:12:16Z"
+    },
+    "repoClones14d": {
+      "value": 429606,
+      "collectedAt": "2026-12-02T09:12:16Z"
+    },
+    "repoViews14d": {
+      "value": 311676,
+      "collectedAt": "2026-12-02T09:12:16Z"
+    },
+    "threadsPosts": {
+      "value": 5,
+      "collectedAt": "2026-12-02T08:30:05Z"
+    },
+    "tiktokVideos": {
+      "value": 670,
+      "collectedAt": "2026-12-02T09:09:08Z"
+    },
+    "tiktokViews": {
+      "value": 11309098,
+      "collectedAt": "2026-12-02T09:09:08Z"
+    },
+    "videoViews": {
+      "value": 45899610,
+      "collectedAt": "2026-12-02T08:55:41Z"
+    },
+    "videos": {
+      "value": 3457,
+      "collectedAt": "2026-12-02T08:55:41Z"
+    },
+    "webPages": {
+      "value": 103,
+      "collectedAt": "2026-12-02T08:30:05Z"
+    },
+    "xPosts": {
+      "value": 978,
+      "collectedAt": "2026-12-02T09:11:52Z"
+    },
+    "xViews": {
+      "value": 24235599,
+      "collectedAt": "2026-12-02T09:11:52Z"
+    },
+    "youtubeVideos": {
+      "value": 2182,
+      "collectedAt": "2026-12-02T08:55:41Z"
+    },
+    "youtubeViews": {
+      "value": 15443188,
+      "collectedAt": "2026-12-02T08:55:41Z"
+    }
+  }
+}
