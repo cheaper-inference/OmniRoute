@@ -107,7 +107,185 @@ const airforcePaidIds = [
   "deepseek/deepseek-v3",
 ];
 
+function w05(
+  retiredGroups: ReadonlyArray<
+    [string[], NonNullable<ProviderExpectation["retired"]>[number]["reason"]]
+  >,
+  options: Partial<Pick<ProviderExpectation, "live" | "hasFree" | "freeNote" | "absent">> = {}
+): ProviderExpectation {
+  const retired = retiredGroups.flatMap(([ids, reason]) =>
+    ids.map((modelId) => ({ modelId, lastListedMonthlyTokens: 0, reason }))
+  );
+  return {
+    ...e2({
+      live: [],
+      hasFree: false,
+      discontinued: retired.map((row) => row.modelId),
+      retired,
+      ...options,
+    }),
+    lastWave: "W05",
+  };
+}
+
+const lucidity = daily(
+  1_920_000,
+  "requests",
+  "lucidity-daily-free",
+  [
+    "baidu/ernie-5.5-flash-preview:free",
+    "google/gemma-4-26b-a4b-it:free",
+    "liquid/lfm-3-1.7b:free",
+    "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "nvidia/nemotron-3.5-lightning:free",
+    "nvidia/nemotron-3.5-super-vl:free",
+    "particle-ai/particle-1:free",
+  ],
+  "caution",
+  /80 requests per day.*Synth has no daily cap.*training by default/i,
+  { trainsOnPrompts: true, lastWave: "C1" }
+);
+
 export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
+  // https://meldport.com/free-models (2026-12-04)
+  meldport: {
+    live: [
+      "deepseek-v4.1-flash-1017:free",
+      "deepseek-v4.1-flash:free",
+      "glm-5.3-flash:free",
+      "gpt-5.6-luna:free",
+      "gpt-6-luna:free",
+      "mistral-medium-3.5:free",
+    ].map((modelId) => ({
+      modelId,
+      monthlyTokens: 3_000_000,
+      creditTokens: 0,
+      freeType: "recurring-monthly",
+      poolKey: "meldport-free",
+      tos: "caution",
+      hardStopGuaranteed: true,
+    })),
+    unit: "tokens",
+    hasFree: true,
+    freeNote: /3,000,000 tokens per month.*undisclosed upstreams/i,
+    contribution: {
+      real: 3_000_000,
+      firstMonth: 3_000_000,
+      gated: 0,
+      socialGated: 0,
+      boost: 0,
+      rowSumLive: 18_000_000,
+      publishedPools: 1,
+    },
+    lastWave: "C1",
+  },
+  // https://composite.lucidity.sh/docs/features.html and /v1/models (2026-12-04)
+  lucidity: {
+    ...lucidity,
+    live: [
+      ...lucidity.live,
+      {
+        modelId: "lucidityai/synth-2.5-flash",
+        monthlyTokens: 0,
+        creditTokens: 0,
+        freeType: "recurring-uncapped",
+        poolKey: "lucidity-synth",
+        tos: "caution",
+        trainsOnPrompts: true,
+      },
+    ],
+    absent: ["z-ai/glm-5.3-flash:free", "lucidityai/synth-2.5-pro:free"],
+  },
+  cherryin: {
+    ...e2({ live: [], hasFree: false, freeNote: /paying users after their first payment/i }),
+    lastWave: "C1",
+  },
+  neosantara: {
+    ...e2({ live: [], hasFree: false, freeNote: /prohibit automated access/i }),
+    lastWave: "C1",
+  },
+  "amazon-nova": {
+    ...e2({
+      live: [],
+      hasFree: true,
+      freeNote: /free developer access.*unsuitable for production/i,
+    }),
+    lastWave: "C1",
+  },
+  shengsuanyun: {
+    ...e2({ live: [], hasFree: false, freeNote: /available account balance/i }),
+    lastWave: "C1",
+  },
+  iflytek: {
+    ...w05([[["generalv3.5"], "id-retired"]], {
+      live: [
+        {
+          modelId: "lite",
+          freeType: "recurring-uncapped",
+          monthlyTokens: 0,
+          poolKey: "iflytek",
+          tos: "avoid",
+        },
+      ],
+      hasFree: true,
+      freeNote: /Spark Lite.*APIPassword/,
+    }),
+    lastWave: "W05b",
+  },
+  sparkdesk: {
+    ...e2({
+      live: [
+        {
+          modelId: "lite",
+          freeType: "recurring-uncapped",
+          monthlyTokens: 0,
+          poolKey: "sparkdesk",
+          tos: "caution",
+        },
+      ],
+      hasFree: true,
+      freeNote: /APIPassword.*phone verification/,
+    }),
+    lastWave: "W05b",
+  },
+  liquid: {
+    ...e2({ live: [], hasFree: true, absent: ["liquid-lfm-40b"], freeNote: /limited-time \$2/i }),
+    lastWave: "W05b",
+  },
+  nlpcloud: {
+    ...e2({
+      live: [
+        {
+          modelId: "chatdolphin",
+          freeType: "recurring-uncapped",
+          monthlyTokens: 0,
+          poolKey: "nlpcloud",
+          tos: "avoid",
+        },
+      ],
+      absent: ["llama-3-8b-instruct"],
+      hasFree: true,
+      freeNote: /waitlist.*\$15/,
+    }),
+    lastWave: "W05b",
+  },
+  nvidia: {
+    ...w05([[["google/gemma-4-31b-it", "openai/gpt-oss-20b"], "id-retired"]], {
+      live: [
+        {
+          modelId: "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          freeType: "recurring-uncapped",
+          monthlyTokens: 0,
+          poolKey: "nvidia",
+          tos: "caution",
+          trainsOnPrompts: true,
+        },
+      ],
+      hasFree: true,
+      freeNote: /Developer Program.*prototyping/,
+    }),
+    lastWave: "W05b",
+  },
   // The Free key returned 402 paid_model_required for both advertised models on 2026-12-03.
   "api-airforce": {
     live: [],
@@ -924,4 +1102,127 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     hasFree: false,
     freeNote: /bank card.*Builder Program/i,
   }),
+
+  baidu: w05([[["ernie-4.0-8k"], "paid-only"]]),
+  blackbox: w05([
+    [
+      [
+        "gpt-4o",
+        "gemini-2.5-flash",
+        "claude-sonnet-4",
+        "deepseek-v3",
+        "blackboxai",
+        "blackboxai-pro",
+      ],
+      "ended",
+    ],
+  ]),
+  friendliai: w05([[["meta-llama-3.1-70b-instruct", "meta-llama-3.1-8b-instruct"], "paid-only"]]),
+  "inference-net": w05([
+    [
+      ["meta-llama/Llama-3.3-70B-Instruct", "deepseek-ai/DeepSeek-R1", "Qwen/Qwen2.5-72B-Instruct"],
+      "no-models",
+    ],
+  ]),
+  reka: w05([[["reka-flash-3", "reka-edge-2603"], "paid-only"]]),
+  coze: w05([], { absent: ["claude-3-7-sonnet-20250514"] }),
+  antigravity: w05([], { freeNote: /^Same Antigravity integration as agy$/ }),
+  pollinations: w05([
+    [
+      [
+        "openai",
+        "openai-fast",
+        "openai-large",
+        "qwen-coder",
+        "mistral",
+        "gemini-flash-lite-3.1",
+        "deepseek",
+        "grok",
+        "grok-large",
+        "gemini-search",
+        "perplexity-fast",
+        "perplexity-reasoning",
+        "kimi",
+        "gemini-large",
+        "nova-fast",
+        "nova",
+        "glm",
+        "minimax",
+        "mistral-large",
+        "polly",
+        "qwen-coder-large",
+        "qwen-large",
+        "qwen-vision",
+        "qwen-safety",
+      ],
+      "ended",
+    ],
+  ]),
+  "kilo-gateway": w05(
+    [
+      [
+        [
+          "tencent/hy3:free",
+          "stepfun/step-3.7-flash:free",
+          "poolside/laguna-xs-2.1:free",
+          "poolside/laguna-m.1:free",
+          "cohere/north-mini-code:free",
+          "nvidia/nemotron-3-super-120b-a12b:free",
+          "nvidia/nemotron-3.5-content-safety:free",
+          "kwaipilot/kat-coder-pro-v2.5:free",
+        ],
+        "id-retired",
+      ],
+    ],
+    {
+      hasFree: true,
+      live: [
+        "kilo-auto/free",
+        "openrouter/free",
+        "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      ].map((modelId) => ({
+        modelId,
+        monthlyTokens: 0,
+        poolKey: "kilo-gateway-free",
+        freeType: "recurring-uncapped",
+        tos: "caution",
+        trainsOnPrompts: true,
+      })),
+    }
+  ),
+  aihorde: w05(
+    [
+      [
+        [
+          "aphrodite/TheDrummer/Cydonia-24B-v4.3",
+          "aphrodite/TheDrummer/Skyfall-31B-v4.2",
+          "google/gemma-4-31b",
+        ],
+        "id-retired",
+      ],
+    ],
+    {
+      hasFree: true,
+      live: [
+        "koboldcpp/Apertus-v1.5-8B",
+        "koboldcpp/Llama-3.2-3B-Instruct-Q4_K_M",
+        "Qwen/Qwen3.8-Flash-Next",
+      ].map((modelId) => ({
+        modelId,
+        monthlyTokens: 0,
+        poolKey: "aihorde-anon",
+        freeType: "keyless",
+        tos: "ok",
+      })),
+    }
+  ),
+  agnes: w05([
+    [["agnes-2.0-flash", "agnes-2.5-flash"], "id-retired"],
+    [["agnes-3.0-flash"], "ended"],
+  ]),
+  "agnes-cn": w05([
+    [["agnes-2.0-flash", "agnes-2.5-flash"], "id-retired"],
+    [["agnes-3.0-flash"], "ended"],
+  ]),
 };

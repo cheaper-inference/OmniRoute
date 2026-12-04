@@ -10,7 +10,10 @@ import {
   getRadarOffersCache,
   getRadarReferralsCache,
   getRadarSettings,
+  getRadarStarGateState,
+  getRadarStarState,
 } from "@/lib/db/radar";
+import { starStatusFor } from "@/lib/radar/starGateStatus";
 import { isAuthenticated } from "@/shared/utils/apiAuth";
 import { CORS_HEADERS, handleCorsOptions } from "@/shared/utils/cors";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
@@ -62,9 +65,21 @@ export async function GET(request: Request) {
   }
   try {
     const { optIn } = getRadarSettings();
+    const { pass, login, passExpiresAt } = getRadarStarState();
+    const now = new Date();
+    const star = starStatusFor(
+      {
+        ...getRadarStarGateState(),
+        pass: Boolean(pass && passExpiresAt && Date.parse(passExpiresAt) > now.getTime()),
+        login,
+        expiresAt: passExpiresAt,
+      },
+      now
+    );
     return NextResponse.json(
       {
         settings: { optIn },
+        star,
         feeds: {
           catalog: cacheStatus(getRadarCache, optIn),
           referrals: cacheStatus(getRadarReferralsCache, optIn),

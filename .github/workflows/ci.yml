@@ -261,7 +261,7 @@ jobs:
       # job used for a cold full lint (2026-08-30: killed without output on a 7 GB runner).
       - name: ESLint (JSON report)
         if: ${{ !cancelled() }}
-        run: npm run lint:json -- --max-warnings 0
+        run: npm run lint:json -- --max-warnings 0 --concurrency 4
         env:
           NODE_OPTIONS: --max-old-space-size=8192
       - name: Upload ESLint results
