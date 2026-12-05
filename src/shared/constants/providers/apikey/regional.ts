@@ -559,8 +559,10 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#4F46E5",
     textIcon: "IL",
     website: "https://internlm.intern-ai.org.cn/",
-    hasFree: true,
-    freeNote: "Free monthly quota ~1M input / 3M output tokens (~10 RPM)",
+    hasFree: false,
+    freeNote:
+      "The legacy InternLM API routes requests to Intern-S2 and retires on 2027-01-26. The replacement service handles its testing quota separately.",
+    apiHint: "Use a legacy InternLM API key for this endpoint before it retires on 2027-01-26.",
   },
   "ant-ling": {
     id: "ant-ling",

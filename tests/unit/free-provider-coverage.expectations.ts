@@ -146,7 +146,55 @@ const lucidity = daily(
   { trainsOnPrompts: true, lastWave: "C1" }
 );
 
+function e4a(
+  models: string[],
+  poolKey: string,
+  tos: WaveRowExpectation["tos"],
+  freeNote: RegExp
+): ProviderExpectation {
+  return {
+    ...e2({
+      live: models.map((modelId) => ({
+        modelId,
+        monthlyTokens: 0,
+        freeType: "recurring-uncapped",
+        poolKey,
+        tos,
+      })),
+      hasFree: models.length > 0,
+      freeNote,
+    }),
+    lastWave: "E4a",
+  };
+}
+
 export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
+  anyapi: e4a(
+    [
+      "qwen/qwen3.8-27b:free",
+      "inclusionai/ling-3.0-flash-fin:free",
+      "inclusionai/ling-3.0-flash-sante:free",
+    ],
+    "anyapi-free",
+    "caution",
+    /no card required.*undisclosed inference providers/i
+  ),
+  auriko: { ...e2({ live: [], hasFree: false, freeNote: /prepaid credits/i }), lastWave: "E4a" },
+  empiriolabs: e4a(
+    ["glm-4-7-flash", "glm-4-5-flash", "glm-4-6v-flash"],
+    "empiriolabs-free",
+    "caution",
+    /free base tokens.*web search costs/i
+  ),
+  hetzner: { ...e2({ live: [], hasFree: false, freeNote: /bills by token/i }), lastWave: "E4a" },
+  internlm: { ...e2({ live: [], hasFree: false, freeNote: /2027-01-26/i }), lastWave: "E4a" },
+  literouter: {
+    ...e2({ live: [], hasFree: false, freeNote: /interactive personal use.*scripted pipelines/i }),
+    lastWave: "E4a",
+  },
+  "llm-kiwi": e4a(["auto"], "llmkiwi-free", "caution", /free without a card.*legal operator/i),
+  mixlayer: e4a(["qwen/qwen3.5-4b-free"], "mixlayer-free", "ok", /no prepaid credit/i),
+
   // https://meldport.com/free-models (2026-12-04)
   meldport: {
     live: [

@@ -1307,7 +1307,7 @@
     "scaffold": "नवीन प्लगइनचा मूलभूत आराखडा तयार करा"
   },
   "launch": {
-    "description": "OmniRoute कडे निर्देशित केलेले Claude Code सुरू करा (स्थानिक किंवा दूरस्थ, --profile सह)",
+    "description": "OmniRoute कडे निर्देशित केलेले AI कोडिंग साधन सुरू करा: omniroute launch <tool> (कोणतेही साधन नमूद केले नसल्यास Claude Code)",
     "token": "Claude क्लायंटने पाठवायचे टोकन (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "{port} वर OmniRoute उपलब्ध नाही. ते 'omniroute serve' वापरून सुरू करा.",
     "notFound": "PATH मध्ये 'claude' CLI आढळले नाही.",

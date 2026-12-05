@@ -1307,7 +1307,7 @@
     "scaffold": "Ստեղծել նոր փլագինի սկզբնական ձևանմուշ"
   },
   "launch": {
-    "description": "Գործարկել Claude Code-ը՝ ուղղված OmniRoute-ին (տեղային կամ հեռակա՝ --profile-ով)",
+    "description": "Գործարկեք OmniRoute-ին միացված AI կոդավորման գործիք՝ omniroute launch <tool> (եթե գործիք նշված չէ՝ Claude Code)",
     "token": "Թոքենը, որը Claude հաճախորդը պետք է ուղարկի (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute-ը հասանելի չէ {port} պորտում։ Գործարկեք այն 'omniroute serve' հրամանով։",
     "notFound": "'claude' CLI-ն չի գտնվել PATH-ում։",

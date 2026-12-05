@@ -1307,7 +1307,7 @@
     "scaffold": "Yeni plagin üçün başlanğıc şablonu yaradın"
   },
   "launch": {
-    "description": "OmniRoute-a yönləndirilmiş Claude Code-u işə salın (lokal və ya uzaqdan, --profile ilə)",
+    "description": "OmniRoute-a yönəldilmiş süni intellekt kodlaşdırma alətini işə salın: omniroute launch <tool> (alət adı göstərilmədikdə Claude Code)",
     "token": "Claude klientinin göndərməli olduğu token (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute {port} portunda əlçatan deyil. Onu 'omniroute serve' ilə başladın.",
     "notFound": "'claude' CLI PATH-də tapılmadı.",

@@ -1307,7 +1307,7 @@
     "scaffold": "ਨਵੇਂ ਪਲੱਗਇਨ ਲਈ ਬੌਇਲਰਪਲੇਟ ਢਾਂਚਾ ਬਣਾਓ"
   },
   "launch": {
-    "description": "OmniRoute ਵੱਲ ਨਿਰਦੇਸ਼ਿਤ Claude Code ਲਾਂਚ ਕਰੋ (ਲੋਕਲ ਜਾਂ ਰਿਮੋਟ, --profile ਨਾਲ)",
+    "description": "OmniRoute ਵੱਲ ਨਿਰਦੇਸ਼ਿਤ AI ਕੋਡਿੰਗ ਟੂਲ ਲਾਂਚ ਕਰੋ: omniroute launch <tool> (ਜੇ ਕੋਈ ਟੂਲ ਨਾ ਦਿੱਤਾ ਗਿਆ ਹੋਵੇ ਤਾਂ Claude Code)",
     "token": "ਉਹ ਟੋਕਨ ਜੋ Claude ਕਲਾਇੰਟ ਨੂੰ ਭੇਜਣਾ ਚਾਹੀਦਾ ਹੈ (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute {port} 'ਤੇ ਪਹੁੰਚਯੋਗ ਨਹੀਂ ਹੈ। ਇਸਨੂੰ 'omniroute serve' ਨਾਲ ਸ਼ੁਰੂ ਕਰੋ।",
     "notFound": "'claude' CLI PATH ਵਿੱਚ ਨਹੀਂ ਮਿਲਿਆ।",

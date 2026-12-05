@@ -970,4 +970,26 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "lucidity", modelId: "particle-ai/particle-1:free", displayName: "Particle 1 (Free)", monthlyTokens: 1_920_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "lucidity-daily-free", tos: "caution", trainsOnPrompts: true },
   // The Synth route has no daily cap and is limited to five free/BYOK requests a minute per account.
   { provider: "lucidity", modelId: "lucidityai/synth-2.5-flash", displayName: "Synth 2.5 Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "lucidity-synth", tos: "caution", trainsOnPrompts: true },
+
+  // evidence: public-page https://anyapi.ai/pricing (2026-12-04)
+  // Free accounts get these zero-price models without a card. API calls are limited.
+  // The daily allowance is in proprietary anyTokens, so it adds no model-token quota.
+  { provider: "anyapi", modelId: "qwen/qwen3.8-27b:free", displayName: "Qwen3.8 27B (Free)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "anyapi-free", tos: "caution" },
+  { provider: "anyapi", modelId: "inclusionai/ling-3.0-flash-fin:free", displayName: "Ling 3.0 Flash Fin (Free)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "anyapi-free", tos: "caution" },
+  { provider: "anyapi", modelId: "inclusionai/ling-3.0-flash-sante:free", displayName: "Ling 3.0 Flash Sante (Free)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "anyapi-free", tos: "caution" },
+
+  // evidence: api-public https://api.empiriolabs.ai/v1/models and public-page https://empiriolabs.ai/pricing (2026-12-04)
+  // Pay-as-you-go accounts start at $0. Base inference is free on these three models.
+  // The proxy restriction in section 21 of the terms applies to paid subscription allowances.
+  { provider: "empiriolabs", modelId: "glm-4-7-flash", displayName: "GLM-4.7 Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "empiriolabs-free", tos: "caution" },
+  { provider: "empiriolabs", modelId: "glm-4-5-flash", displayName: "GLM-4.5 Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "empiriolabs-free", tos: "caution" },
+  { provider: "empiriolabs", modelId: "glm-4-6v-flash", displayName: "GLM-4.6V Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "empiriolabs-free", tos: "caution" },
+
+  // evidence: public-page https://docs.llm.kiwi/limits and api-public https://api.llm.kiwi/v1/models (2026-12-04)
+  // The limits guide documents card-free API access. The live model list confirms auto.
+  { provider: "llm-kiwi", modelId: "auto", displayName: "LLM.Kiwi Auto", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "llmkiwi-free", tos: "caution" },
+
+  // evidence: public-page https://www.mixlayer.com/pricing and https://docs.mixlayer.com/credits-and-limits (2026-12-04)
+  // Mixlayer prices this model at $0 in both directions and requires no prepaid credit.
+  { provider: "mixlayer", modelId: "qwen/qwen3.5-4b-free", displayName: "Qwen 3.5 4B (Free)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "mixlayer-free", tos: "ok" },
 ];
