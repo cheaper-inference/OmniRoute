@@ -27,7 +27,7 @@
 
 > **Tabhair do chuntais soláthraithe féin leat.** Is comhiomlán measta é seo ar fud sraitheanna saor in aisce tríú páirtithe atá incháilithe ar leithligh, ní deontas comharthaí ó OmniRoute. Cláraigh, faigh dintiúir nuair is gá, agus ceangail na soláthraithe is féidir leat a úsáid; is é gach soláthraí a rialaíonn a theorainneacha, a infhaighteacht agus a théarmaí.
 >
-> Is pianmhar sraitheanna saor in aisce a chruachadh de láimh — mórán SDKanna, mórán teorainneacha ráta, agus gan aon tuairim cé mhéad atá agat i ndáiríre. Déanann OmniRoute catalógú ar **465 iontráil saor in aisce thar 34 eochair linn athfhillteach** agus ríomhann sé an ceannlíne comharthaí ó na **17 linn a bhfuil buiséad míosúil dearfach foilsithe acu, móide cúig chaip Groq in aghaidh na samhla**, agus déantar iad a dhúbailt de réir na linne comhroinnte. Taispeántar leithligh na cuótaí nach n-osclaítear ach tar éis seiceáil aitheantais réigiúnaí (ModelScope inniu), +~6M taobh thiar de fhíorú aitheantais réigiúnaí, agus ní chuirtear san áireamh sa cheannlíne iad choíche. Fanann an toradh le feiceáil ar an deais (`/dashboard/free-tiers`).
+> Is pianmhar sraitheanna saor in aisce a chruachadh de láimh — mórán SDKanna, mórán teorainneacha ráta, agus gan aon tuairim cé mhéad atá agat i ndáiríre. Déanann OmniRoute catalógú ar **465 iontráil saor in aisce thar 34 eochair linn athfhillteach** agus ríomhann sé an ceannlíne comharthaí ó na **17 linn a bhfuil buiséad míosúil dearfach foilsithe acu, móide cúig chaip Groq in aghaidh na samhla**, agus déantar iad a dhúbailt de réir na linne comhroinnte. Taispeántar leithligh na cuótaí nach n-osclaítear ach tar éis seiceáil aitheantais réigiúnaí (ModelScope inniu), +~7M taobh thiar de fhíorú aitheantais réigiúnaí, agus ní chuirtear san áireamh sa cheannlíne iad choíche. Fanann an toradh le feiceáil ar an deais (`/dashboard/free-tiers`).
 
 <img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="Cárta buiséid sraithe saor in aisce OmniRoute: ~1.62B comhartha saor in aisce in aghaidh na míosa go seasta, suas le ~2.22B sa chéad mhí le creidmheasanna clárúcháin, ó 34 eochair linn athfhillteach doiciméadaithe a chlúdaíonn 465 iontráil saor in aisce sa chatalóg taobh thiar d’fhoirceann amháin. Matamaitic ionraic arna dúbailt de réir na linne — gach linn chomhroinnte san áireamh uair amháin, lena n-áirítear 17 linn athfhillteach a bhfuil buiséad míosúil comharthaí dearfach foilsithe acu, móide cúig chaip Groq in aghaidh na samhla; tá 12 soláthraí marcáilte mar sheachaint sa chatalóg riosca téarmaí ionas gur féidir leatsa an cinneadh a dhéanamh. Áirítear sa bharra buiséid Mistral 1B, Nara 210M, LLM7 150M, xKiro 150M, Groq 30M (cúig chaip in aghaidh na samhla) agus linnte níos lú, móide creidmheasanna clárúcháin na chéad mhíosa agus soláthraithe atá saor in aisce go buan gan chaip comharthaí, a thaispeántar ar leithligh ionas nach méadóidh siad an ceannlíne choíche. Úsáidte/fágtha beo ar /dashboard/free-tiers."/>
 
@@ -1232,7 +1232,7 @@ ar phort amháin, mar sin níl aon phacáiste ar leith don CLI amháin ann faoi 
 
 <div align="center">
 
-<sub>Léargas den phainéal ar 2026-10-18 · Catalóg amh: YT 1.352 | TT 334 | IG 290 · Úire (laethanta): YT 5 | TT 48 | IG 49</sub>
+<sub>Léargas den phainéal ar 2026-10-18 · Catalóg amh: YT 1.352 | TT 334 | IG 290 · Úire (laethanta): YT 5 | TT 50 | IG 49</sub>
 
 <table>
   <tr>
@@ -1329,7 +1329,7 @@ Méadrachtaí canónacha ar 2026-10-18: **1.976 físeán uathúil** · **20.220.
   <tr><td nowrap><b>Am rite</b></td><td>Node.js 22.x / 24.x LTS — <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code></td></tr>
   <tr><td nowrap><b>Teanga</b></td><td>TypeScript 6.0 — <b>100% TypeScript</b> ar fud <code>src/</code> agus <code>open-sse/</code> (<code>any</code> nialasach sa chroílár ó v2.0)</td></tr>
   <tr><td nowrap><b>Creat</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4</td></tr>
-  <tr><td nowrap><b>Bunachar sonraí</b></td><td>better-sqlite3 (SQLite, iriseoireacht WAL) + LowDB (JSON oidhreachtúil) — 147 modúl fearainn, 260 imirce</td></tr>
+  <tr><td nowrap><b>Bunachar sonraí</b></td><td>better-sqlite3 (SQLite, iriseoireacht WAL) + LowDB (JSON oidhreachtúil) — 147 modúl fearainn, 268 imirce</td></tr>
   <tr><td nowrap><b>Cuimhne</b></td><td>Téacs iomlán SQLite FTS5 + leabuithe veicteora cainníochtaithe int8, meath clóscríofa</td></tr>
   <tr><td nowrap><b>Scéimeanna</b></td><td>Zod 4 — bailíochtú I/O uirlisí MCP + conarthaí API</td></tr>
   <tr><td nowrap><b>Prótacail</b></td><td>MCP (stdio / HTTP / SSE) + A2A v0.3 (JSON-RPC 2.0 + SSE)</td></tr>
@@ -1450,7 +1450,7 @@ Méadrachtaí canónacha ar 2026-10-18: **1.976 físeán uathúil** · **20.220.
   <tr><td align="center">14</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiaoyaner0201</b></a></td><td align="center">59</td><td align="right">126,220</td></tr>
   <tr><td align="center">15</td><td align="left"><a href="https://github.com/chirag127"><b>chirag127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
   <tr><td align="center">16</td><td align="left"><a href="https://github.com/xz-dev"><b>xz-dev</b></a></td><td align="center">50</td><td align="right">245,976</td></tr>
-  <tr><td align="center">17</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">48</td><td align="right">811,771</td></tr>
+  <tr><td align="center">17</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">50</td><td align="right">811,771</td></tr>
   <tr><td align="center">18</td><td align="left"><a href="https://github.com/rqzbeh"><b>rqzbeh</b></a></td><td align="center">46</td><td align="right">151,229</td></tr>
   <tr><td align="center">19</td><td align="left"><a href="https://github.com/MumuTW"><b>MumuTW</b></a></td><td align="center">43</td><td align="right">28,166</td></tr>
   <tr><td align="center">19</td><td align="left"><a href="https://github.com/QuangBlue"><b>QuangBlue</b></a></td><td align="center">43</td><td align="right">13,112</td></tr>

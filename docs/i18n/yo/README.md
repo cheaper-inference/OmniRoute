@@ -27,7 +27,7 @@
 
 > **Mú àkọọlẹ̀ olupese tirẹ wá.** Èyí jẹ́ àkótán àfojúsùn kan kọja àwọn free tier ẹgbẹ́ kẹta tí ọkọọkan ní ẹ̀tọ́ lọ́tọ̀, kì í ṣe ìpín token láti ọ̀dọ̀ OmniRoute. Forúkọsílẹ̀, gba àwọn ẹ̀rí ìwọlé níbi tí ó bá jẹ́ dandan, kí o sì so àwọn olupese tí o lè lò pọ̀; olupese kọ̀ọ̀kan ló ń ṣàkóso àwọn ààlà, ìwàásù, àti àwọn àdéhùn rẹ̀.
 >
-> Ṣíṣàkójọpọ̀ free tier pẹ̀lú ọwọ́ ń fa ìṣòro — ọ̀pọ̀ SDK, ọ̀pọ̀ ààlà ìwọ̀n ìbéèrè, àti àìmọ̀ iye tí o ní ní tòótọ́. OmniRoute ṣe àkójọ **465 free-tier entries kọjá 34 recurring pool keys** ó sì ṣe iṣirò àkọlé token náà láti inú **17 pools pẹ̀lú isuna oṣù rere tí a tẹ̀jáde àti àwọn ààlà Groq márùn-ún fún model kọ̀ọ̀kan**, tí a sì yọ ìkànsí àtúnṣe kúrò nípasẹ̀ pool tí a pín. Àwọn quota tí ń ṣí lẹ́yìn ìjẹ́rìí ìdánimọ̀ agbègbè (lónìí: ModelScope) ni a fihan lọ́tọ̀, +~6M lẹ́yìn ìjẹ́rìí ìdánimọ̀ agbègbè, a kò sì kà wọ́n sínú àkọlé náà rí. Abajade náà máa ń hàn lórí dashboard (`/dashboard/free-tiers`).
+> Ṣíṣàkójọpọ̀ free tier pẹ̀lú ọwọ́ ń fa ìṣòro — ọ̀pọ̀ SDK, ọ̀pọ̀ ààlà ìwọ̀n ìbéèrè, àti àìmọ̀ iye tí o ní ní tòótọ́. OmniRoute ṣe àkójọ **465 free-tier entries kọjá 34 recurring pool keys** ó sì ṣe iṣirò àkọlé token náà láti inú **17 pools pẹ̀lú isuna oṣù rere tí a tẹ̀jáde àti àwọn ààlà Groq márùn-ún fún model kọ̀ọ̀kan**, tí a sì yọ ìkànsí àtúnṣe kúrò nípasẹ̀ pool tí a pín. Àwọn quota tí ń ṣí lẹ́yìn ìjẹ́rìí ìdánimọ̀ agbègbè (lónìí: ModelScope) ni a fihan lọ́tọ̀, +~7M lẹ́yìn ìjẹ́rìí ìdánimọ̀ agbègbè, a kò sì kà wọ́n sínú àkọlé náà rí. Abajade náà máa ń hàn lórí dashboard (`/dashboard/free-tiers`).
 
 <img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="Káàdì isuna free-tier OmniRoute: ~1.62B free tokens fún oṣù kan ní ìdúróṣinṣin, títí dé ~2.22B ní oṣù àkọ́kọ́ pẹ̀lú àwọn credit ìforúkọsílẹ̀, láti inú 34 documented recurring pool keys tí ó bo 465 cataloged free-tier entries lẹ́yìn endpoint kan. Ìṣirò òtítọ́ tí a yọ pool tó jọ kúrò — a ka pool tí a pín lẹ́ẹ̀kan ṣoṣo, pẹ̀lú 17 recurring pools tí ó ní isuna token oṣù rere tí a tẹ̀jáde àti àwọn ààlà Groq márùn-ún fún model kọ̀ọ̀kan; a samisi providers 12 gẹ́gẹ́ bí avoid nínú catalog ewu àwọn àdéhùn kí ìwọ lè pinnu. Ọ̀pá isuna náà ní Mistral 1B, Nara 210M, LLM7 150M, xKiro 150M, Groq 30M (àwọn ààlà márùn-ún fún model kọ̀ọ̀kan) àti àwọn pool kékeré, pẹ̀lú àwọn credit ìforúkọsílẹ̀ oṣù àkọ́kọ́ àti àwọn olupese tí ó jẹ́ ọ̀fẹ́ títí láé láìsí ààlà token tí a fi hàn lọ́tọ̀ kí wọn má bàa jẹ́ kí àkọlé náà ga ju bó ṣe yẹ lọ. Live used/remaining lórí /dashboard/free-tiers."/>
 
@@ -1228,7 +1228,7 @@ Fún runtime headless tí kò ní dashboard, lo profaili Docker `base` (lókè) 
 
 <div align="center">
 
-<sub>Àwòrán àkópọ̀ pánẹ́lì ní 2026-10-18 · Kátálógì aise: YT 1.352 | TT 334 | IG 290 · Àìpẹ́ (ọjọ́): YT 5 | TT 48 | IG 49</sub>
+<sub>Àwòrán àkópọ̀ pánẹ́lì ní 2026-10-18 · Kátálógì aise: YT 1.352 | TT 334 | IG 290 · Àìpẹ́ (ọjọ́): YT 5 | TT 50 | IG 49</sub>
 
 <table>
   <tr>
@@ -1325,7 +1325,7 @@ Fún runtime headless tí kò ní dashboard, lo profaili Docker `base` (lókè) 
   <tr><td nowrap><b>Àkókò ìṣiṣẹ́</b></td><td>Node.js 22.x / 24.x LTS — <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code></td></tr>
   <tr><td nowrap><b>Èdè</b></td><td>TypeScript 6.0 — <b>TypeScript 100%</b> káàkiri <code>src/</code> àti <code>open-sse/</code> (kò sí <code>any</code> nínú mojútò láti ìgbà v2.0)</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4</td></tr>
-  <tr><td nowrap><b>Àkójọpọ̀ dátà</b></td><td>better-sqlite3 (SQLite, ìwé-àkọsílẹ̀ WAL) + LowDB (JSON àjọṣe àtijọ́) — àwọn modúlù àgbègbè 147, àwọn ìṣípadà 260</td></tr>
+  <tr><td nowrap><b>Àkójọpọ̀ dátà</b></td><td>better-sqlite3 (SQLite, ìwé-àkọsílẹ̀ WAL) + LowDB (JSON àjọṣe àtijọ́) — àwọn modúlù àgbègbè 147, àwọn ìṣípadà 268</td></tr>
   <tr><td nowrap><b>Ìrántí</b></td><td>SQLite FTS5 fún wíwá nínú gbogbo ọ̀rọ̀ + àwọn ìṣàpẹẹrẹ fekito tí a ṣe ìwọ̀n sí int8, ìdíndínà tí a tẹ̀wé</td></tr>
   <tr><td nowrap><b>Àwọn ètò àgbékalẹ̀</b></td><td>Zod 4 — ìmúdájú I/O irinṣẹ́ MCP + àwọn àdéhùn API</td></tr>
   <tr><td nowrap><b>Àwọn ìlànà</b></td><td>MCP (stdio / HTTP / SSE) + A2A v0.3 (JSON-RPC 2.0 + SSE)</td></tr>
@@ -1446,7 +1446,7 @@ Fún runtime headless tí kò ní dashboard, lo profaili Docker `base` (lókè) 
   <tr><td align="center">14</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiaoyaner0201</b></a></td><td align="center">59</td><td align="right">126,220</td></tr>
   <tr><td align="center">15</td><td align="left"><a href="https://github.com/chirag127"><b>chirag127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
   <tr><td align="center">16</td><td align="left"><a href="https://github.com/xz-dev"><b>xz-dev</b></a></td><td align="center">50</td><td align="right">245,976</td></tr>
-  <tr><td align="center">17</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">48</td><td align="right">811,771</td></tr>
+  <tr><td align="center">17</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">50</td><td align="right">811,771</td></tr>
   <tr><td align="center">18</td><td align="left"><a href="https://github.com/rqzbeh"><b>rqzbeh</b></a></td><td align="center">46</td><td align="right">151,229</td></tr>
   <tr><td align="center">19</td><td align="left"><a href="https://github.com/MumuTW"><b>MumuTW</b></a></td><td align="center">43</td><td align="right">28,166</td></tr>
   <tr><td align="center">19</td><td align="left"><a href="https://github.com/QuangBlue"><b>QuangBlue</b></a></td><td align="center">43</td><td align="right">13,112</td></tr>

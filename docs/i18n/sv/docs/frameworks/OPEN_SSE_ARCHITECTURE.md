@@ -490,7 +490,7 @@ Detta hanterar:
 
 | Fil                           | Ändamål                                            |
 | ----------------------------- | -------------------------------------------------- |
-| `providerRegistry.ts`         | Chattmodellregistret över 395-leverantörskatalogen |
+| `providerRegistry.ts`         | Chattmodellregistret över 411-leverantörskatalogen |
 | `providerModels.ts`           | Modellalias, formatmappning                        |
 | `constants.ts`                | Timeouts, gränser, statuskoder                     |
 | `defaultThinkingSignature.ts` | Standard Claude tänkande signatur                  |

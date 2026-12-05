@@ -27,7 +27,7 @@
 
 > **तुमची provider खाती स्वतः आणा.** हा स्वतंत्रपणे पात्र असलेल्या तृतीय-पक्षाच्या मोफत स्तरांचा अंदाजित एकत्रित आकडा आहे; हा OmniRoute कडून मिळणारा token grant नाही. साइन अप करा, आवश्यक असल्यास credentials मिळवा आणि तुम्ही वापरू शकता असे providers कनेक्ट करा; प्रत्येक provider त्याच्या मर्यादा, उपलब्धता आणि अटी नियंत्रित करतो.
 >
-> मोफत स्तर हाताने एकत्र करणे त्रासदायक आहे — डझनभर SDKs, डझनभर rate limits आणि प्रत्यक्षात तुमच्याकडे किती उपलब्ध आहे याची कल्पना नाही. OmniRoute **34 recurring pool keys मध्ये 465 free-tier entries** सूचीबद्ध करते आणि **प्रकाशित सकारात्मक मासिक बजेट असलेल्या 17 pools तसेच प्रति-model Groq caps पैकी पाच** pools मधून token headline मोजते; shared pool नुसार deduplicate केले जाते. केवळ प्रादेशिक identity check नंतर उपलब्ध होणारे quotas (आज: ModelScope) वेगळे दाखवले जातात, regional identity verification मागे +~6M दाखवले जातात आणि headline मध्ये कधीही समाविष्ट केले जात नाहीत. हा परिणाम dashboard वर (`/dashboard/free-tiers`) दृश्यमान राहतो.
+> मोफत स्तर हाताने एकत्र करणे त्रासदायक आहे — डझनभर SDKs, डझनभर rate limits आणि प्रत्यक्षात तुमच्याकडे किती उपलब्ध आहे याची कल्पना नाही. OmniRoute **34 recurring pool keys मध्ये 465 free-tier entries** सूचीबद्ध करते आणि **प्रकाशित सकारात्मक मासिक बजेट असलेल्या 17 pools तसेच प्रति-model Groq caps पैकी पाच** pools मधून token headline मोजते; shared pool नुसार deduplicate केले जाते. केवळ प्रादेशिक identity check नंतर उपलब्ध होणारे quotas (आज: ModelScope) वेगळे दाखवले जातात, regional identity verification मागे +~7M दाखवले जातात आणि headline मध्ये कधीही समाविष्ट केले जात नाहीत. हा परिणाम dashboard वर (`/dashboard/free-tiers`) दृश्यमान राहतो.
 
 <img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute free-tier budget card: दरमहा स्थिरपणे ~1.62B मोफत tokens, signup credits सह पहिल्या महिन्यात ~2.22B पर्यंत, एका endpoint मागे 465 cataloged free-tier entries समाविष्ट करणाऱ्या 34 documented recurring pool keys मधून. प्रामाणिक pool-deduped गणित — प्रत्येक shared pool एकदाच मोजला जातो; यात प्रकाशित सकारात्मक मासिक token budget असलेले 17 recurring pools तसेच प्रति-model Groq caps पैकी पाच समाविष्ट आहेत; terms-risk catalog मध्ये 12 providers avoid म्हणून चिन्हांकित आहेत, त्यामुळे निर्णय तुमचा. Budget bar मध्ये Mistral 1B, Nara 210M, LLM7 150M, xKiro 150M, Groq 30M (पाच per-model caps) आणि लहान pools, तसेच पहिल्या महिन्याचे signup credits आणि कायमस्वरूपी मोफत, token-cap नसलेले providers स्वतंत्रपणे दाखवले आहेत, त्यामुळे ते headline वाढवत नाहीत. /dashboard/free-tiers वर live used/remaining. "/>
 
@@ -1220,7 +1220,7 @@ process द्वारे एका port वर उपलब्ध करून
 
 <div align="center">
 
-<sub>2026-10-18 रोजीच्या डॅशबोर्डचा स्नॅपशॉट · कच्चा कॅटलॉग: YT 1.352 | TT 334 | IG 290 · अद्ययावतपणा (दिवस): YT 5 | TT 48 | IG 49</sub>
+<sub>2026-10-18 रोजीच्या डॅशबोर्डचा स्नॅपशॉट · कच्चा कॅटलॉग: YT 1.352 | TT 334 | IG 290 · अद्ययावतपणा (दिवस): YT 5 | TT 50 | IG 49</sub>
 
 <table>
   <tr>
@@ -1317,7 +1317,7 @@ process द्वारे एका port वर उपलब्ध करून
   <tr><td nowrap><b>रनटाइम</b></td><td>Node.js 22.x / 24.x LTS — <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code></td></tr>
   <tr><td nowrap><b>भाषा</b></td><td>TypeScript 6.0 — <code>src/</code> आणि <code>open-sse/</code> मध्ये <b>100% TypeScript</b> (v2.0 पासून कोअरमध्ये शून्य <code>any</code>)</td></tr>
   <tr><td nowrap><b>फ्रेमवर्क</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4</td></tr>
-  <tr><td nowrap><b>डेटाबेस</b></td><td>better-sqlite3 (SQLite, WAL जर्नलिंग) + LowDB (JSON लेगसी) — 147 डोमेन मॉड्यूल्स, 260 माइग्रेशन्स</td></tr>
+  <tr><td nowrap><b>डेटाबेस</b></td><td>better-sqlite3 (SQLite, WAL जर्नलिंग) + LowDB (JSON लेगसी) — 147 डोमेन मॉड्यूल्स, 268 माइग्रेशन्स</td></tr>
   <tr><td nowrap><b>मेमरी</b></td><td>SQLite FTS5 पूर्ण-मजकूर + int8-क्वांटाइझ्ड व्हेक्टर एम्बेडिंग्ज, टाइपयुक्त क्षय</td></tr>
   <tr><td nowrap><b>स्कीमा</b></td><td>Zod 4 — MCP टूल I/O प्रमाणीकरण + API करार</td></tr>
   <tr><td nowrap><b>प्रोटोकॉल्स</b></td><td>MCP (stdio / HTTP / SSE) + A2A v0.3 (JSON-RPC 2.0 + SSE)</td></tr>
@@ -1438,7 +1438,7 @@ process द्वारे एका port वर उपलब्ध करून
   <tr><td align="center">14</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiaoyaner0201</b></a></td><td align="center">59</td><td align="right">126,220</td></tr>
   <tr><td align="center">15</td><td align="left"><a href="https://github.com/chirag127"><b>chirag127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
   <tr><td align="center">16</td><td align="left"><a href="https://github.com/xz-dev"><b>xz-dev</b></a></td><td align="center">50</td><td align="right">245,976</td></tr>
-  <tr><td align="center">17</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">48</td><td align="right">811,771</td></tr>
+  <tr><td align="center">17</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">50</td><td align="right">811,771</td></tr>
   <tr><td align="center">18</td><td align="left"><a href="https://github.com/rqzbeh"><b>rqzbeh</b></a></td><td align="center">46</td><td align="right">151,229</td></tr>
   <tr><td align="center">19</td><td align="left"><a href="https://github.com/MumuTW"><b>MumuTW</b></a></td><td align="center">43</td><td align="right">28,166</td></tr>
   <tr><td align="center">19</td><td align="left"><a href="https://github.com/QuangBlue"><b>QuangBlue</b></a></td><td align="center">43</td><td align="right">13,112</td></tr>

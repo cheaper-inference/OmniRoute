@@ -285,6 +285,12 @@ async function postHandler(request, context) {
   // Check provider config for auth bypass
   const providerConfig = getImageProvider(provider);
   const imageModelEntry = getImageModelEntry(body.model);
+  if (imageModelEntry?.editOnly) {
+    return errorResponse(
+      HTTP_STATUS.BAD_REQUEST,
+      `Model ${body.model} only supports image edits with a reference image`
+    );
+  }
   const inputModalities = imageModelEntry?.inputModalities || ["text"];
   const requiresPrompt = inputModalities.includes("text");
   // imageRequired is an explicit registry override for models that list "text" among
@@ -345,7 +351,8 @@ async function postHandler(request, context) {
       provider,
       null,
       narrowConnectionScope(allowedConnections, syncedEndpointRoute?.connectionIds ?? null),
-      requestedModel
+      requestedModel,
+      { serviceKind: "image" }
     );
     if (!credentials) {
       return errorResponse(
@@ -375,7 +382,8 @@ async function postHandler(request, context) {
       provider,
       null,
       allowedConnections,
-      requestedModel
+      requestedModel,
+      { serviceKind: "image" }
     );
     const keylessRejection = await keylessProviderRejection(
       provider,

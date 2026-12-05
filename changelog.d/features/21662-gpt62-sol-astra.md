@@ -1,0 +1,1 @@
+- **feat(openai,codex):** Add GPT-6.2 Sol and Astra for the OpenAI API and Codex. (thanks @cristianob, @raflyazf)

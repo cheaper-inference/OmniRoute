@@ -300,10 +300,11 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#2932E1",
     textIcon: "BD",
     website: "https://ernie.baidu.com/",
-    hasFree: true,
-    freeNote: "Free ERNIE Speed/Lite models. China's #2 LLM.",
+    hasFree: false,
+    freeNote: "Qianfan bills online inference by usage.",
     passthroughModels: true,
     authHint: "Get API key at console.bce.baidu.com",
+    apiHint: "Create a Qianfan API key in the Baidu Cloud console.",
   },
   tencent: {
     id: "tencent",
@@ -328,11 +329,14 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#0066FF",
     textIcon: "IF",
     website: "https://xinghuo.xfyun.cn",
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
     hasFree: true,
     freeNote:
-      "Spark Lite is free (2 QPS rate-limited), but iFlytek ToS §2.4(3) prohibits programmatic extraction and requires Chinese real-name auth — use with caution.",
+      "Spark Lite is free with an APIPassword. Use caution with automation. iFlytek's API terms prohibit automated extraction of data or outputs. Check the platform's real-name verification requirements.",
     passthroughModels: true,
     authHint: "Get API key at console.xfyun.cn",
+    apiHint: "Use the APIPassword from the HTTP service credentials at console.xfyun.cn.",
   },
   baichuan: {
     id: "baichuan",
@@ -397,10 +401,14 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#3B82F6",
     textIcon: "CZ",
     website: "https://coze.com",
-    hasFree: true,
-    freeNote: "Free ByteDance agent platform. Bot building + LLM access.",
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
+    hasFree: false,
+    freeNote: "Coze documents APIs for agents and workflows. The model chat route is unavailable.",
     passthroughModels: true,
     authHint: "Get API key at coze.com/open/api",
+    apiHint:
+      "Coze offers agent and workflow APIs. Its OpenAI-compatible chat route is unavailable.",
   },
   "360ai": {
     id: "360ai",
@@ -464,13 +472,14 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     website: "https://xinghuo.xfyun.cn",
     hasFree: true,
     freeNote:
-      "Spark Lite free (alias for iflytek), but ToS restricts to personal/non-commercial use and prohibits relaying access to third parties — use with caution.",
+      "Spark Lite is free with an APIPassword. New platform accounts require phone verification.",
     passthroughModels: true,
     authHint: "Get API key at console.xfyun.cn",
+    apiHint: "Use the APIPassword from the HTTP service credentials at console.xfyun.cn.",
   },
   hcnsec: {
     id: "hcnsec",
-    serviceKinds: ["llm"],
+    serviceKinds: ["llm", "embedding", "tts"],
     alias: "hcnsec",
     name: "Huancheng Public API",
     icon: "security",
@@ -492,9 +501,12 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#10B981",
     textIcon: "AG",
     website: "https://agnes-ai.com",
-    hasFree: true,
-    freeNote: "Permanently free API - no credit card required.",
+    hasFree: false,
+    freeNote:
+      "Agnes 3.0 Flash has a trial price for default accounts. Agnes may use prompts for training unless you opt out where available.",
     authHint: "Get API key at agnes-ai.com",
+    apiHint:
+      "Use an API key issued for apihub.agnes-ai.com. Trial pricing depends on your account.",
   },
   "agnes-cn": {
     id: "agnes-cn",
@@ -505,9 +517,11 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#047857",
     textIcon: "AC",
     website: "https://api.agnes-ai.cn",
-    hasFree: true,
-    freeNote: "Permanently free, no API credit card required.",
+    hasFree: false,
+    freeNote:
+      "Agnes 3.0 Flash has a trial price for default accounts. Agnes may use prompts for training unless you opt out where available.",
     authHint: "Get API key from the Agnes CN site.",
+    apiHint: "Use an API key issued for api.agnes-ai.cn. Trial pricing depends on your account.",
   },
   sealion: {
     id: "sealion",

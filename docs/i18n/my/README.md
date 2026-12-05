@@ -27,7 +27,7 @@
 
 > **သင့်ကိုယ်ပိုင် provider အကောင့်များကို အသုံးပြုပါ။** ဤပမာဏသည် သီးခြားအသုံးပြုခွင့်ရှိသော third-party အခမဲ့ tier များကို စုစည်းခန့်မှန်းထားခြင်းဖြစ်ပြီး OmniRoute မှ token ထောက်ပံ့ပေးခြင်း မဟုတ်ပါ။ လိုအပ်ပါက စာရင်းသွင်းပြီး credential များရယူကာ သင်အသုံးပြုနိုင်သည့် provider များကို ချိတ်ဆက်ပါ။ Provider တစ်ခုချင်းစီသည် ၎င်း၏ limit၊ ရရှိနိုင်မှုနှင့် သတ်မှတ်ချက်များကို ကိုယ်တိုင်ထိန်းချုပ်ပါသည်။
 >
-> အခမဲ့ tier များကို ကိုယ်တိုင်ပေါင်းစည်းအသုံးပြုရခြင်းမှာ ခက်ခဲပါသည် — SDK များ ဒါဇင်နှင့်ချီ၊ rate limit များ ဒါဇင်နှင့်ချီရှိပြီး သင့်တွင် အမှန်တကယ် မည်မျှရှိသည်ကိုလည်း မသိနိုင်ပါ။ OmniRoute သည် **recurring pool key 34 ခုအတွင်း အခမဲ့ tier entry 465 ခုကို စုစည်းမှတ်တမ်းတင်ထားပြီး** ထုတ်ပြန်ထားသော အပြုသဘောဆောင်သည့် လစဉ် budget ရှိသော **pool 17 ခုနှင့် model တစ်ခုချင်းစီအလိုက် Groq cap ငါးခု** မှ token စုစုပေါင်းကို တွက်ချက်ပေးပါသည်။ Shared pool တစ်ခုချင်းစီကို တစ်ကြိမ်သာ ရေတွက်ထားပါသည်။ ဒေသဆိုင်ရာ identity စစ်ဆေးပြီးမှသာ ဖွင့်ပေးသည့် quota များ (ယနေ့တွင် ModelScope) ကို သီးခြားဖော်ပြထားပြီး၊ ဒေသဆိုင်ရာ identity အတည်ပြုချက်နောက်တွင် +~6M ရှိသော်လည်း headline ထဲတွင် မပေါင်းထည့်ထားပါ။ ရလဒ်ကို dashboard (`/dashboard/free-tiers`) တွင် ဆက်လက်ကြည့်ရှုနိုင်ပါသည်။
+> အခမဲ့ tier များကို ကိုယ်တိုင်ပေါင်းစည်းအသုံးပြုရခြင်းမှာ ခက်ခဲပါသည် — SDK များ ဒါဇင်နှင့်ချီ၊ rate limit များ ဒါဇင်နှင့်ချီရှိပြီး သင့်တွင် အမှန်တကယ် မည်မျှရှိသည်ကိုလည်း မသိနိုင်ပါ။ OmniRoute သည် **recurring pool key 34 ခုအတွင်း အခမဲ့ tier entry 465 ခုကို စုစည်းမှတ်တမ်းတင်ထားပြီး** ထုတ်ပြန်ထားသော အပြုသဘောဆောင်သည့် လစဉ် budget ရှိသော **pool 17 ခုနှင့် model တစ်ခုချင်းစီအလိုက် Groq cap ငါးခု** မှ token စုစုပေါင်းကို တွက်ချက်ပေးပါသည်။ Shared pool တစ်ခုချင်းစီကို တစ်ကြိမ်သာ ရေတွက်ထားပါသည်။ ဒေသဆိုင်ရာ identity စစ်ဆေးပြီးမှသာ ဖွင့်ပေးသည့် quota များ (ယနေ့တွင် ModelScope) ကို သီးခြားဖော်ပြထားပြီး၊ ဒေသဆိုင်ရာ identity အတည်ပြုချက်နောက်တွင် +~7M ရှိသော်လည်း headline ထဲတွင် မပေါင်းထည့်ထားပါ။ ရလဒ်ကို dashboard (`/dashboard/free-tiers`) တွင် ဆက်လက်ကြည့်ရှုနိုင်ပါသည်။
 
 <img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute အခမဲ့ tier budget ကတ် - တစ်လလျှင် ပုံမှန်အခမဲ့ token ~1.62B၊ signup credit များပါဝင်သည့် ပထမလတွင် ~2.22B အထိ၊ endpoint တစ်ခုအောက်တွင် catalog ပြုလုပ်ထားသော အခမဲ့ tier entry 465 ခုကို လွှမ်းခြုံထားသည့် မှတ်တမ်းတင်ထားသော recurring pool key 34 ခုမှ ရရှိသည်။ Pool တစ်ခုကို တစ်ကြိမ်သာ ရေတွက်ထားသည့် ရိုးသားသော pool-deduped တွက်ချက်မှုဖြစ်ပြီး၊ ထုတ်ပြန်ထားသော အပြုသဘောဆောင်သည့် လစဉ် token budget ရှိသော recurring pool 17 ခုနှင့် model တစ်ခုချင်းစီအလိုက် Groq cap ငါးခုလည်း ပါဝင်သည်။ Provider 12 ခုကို terms-risk catalog တွင် ရှောင်ရန်အဖြစ် သတ်မှတ်ထားသောကြောင့် သင်ကိုယ်တိုင် ဆုံးဖြတ်နိုင်သည်။ Budget bar တွင် Mistral 1B၊ Nara 210M၊ LLM7 150M၊ xKiro 150M၊ Groq 30M (model တစ်ခုချင်းစီအလိုက် cap ငါးခု) နှင့် ပိုမိုသေးငယ်သော pool များ၊ ထို့အပြင် ပထမလ signup credit များနှင့် အမြဲတမ်းအခမဲ့ဖြစ်ပြီး token cap မရှိသော provider များကို သီးခြားဖော်ပြထားသည်။ ထို့ကြောင့် headline ကို မတိုးစေပါ။ /dashboard/free-tiers တွင် လက်ရှိအသုံးပြုပြီး/ကျန်ရှိသည့် ပမာဏကို ပြသထားသည်။"/>
 
@@ -1228,7 +1228,7 @@ CLI-only package သီးခြားမရှိပါ။
 
 <div align="center">
 
-<sub>2026-10-18 ရက်နေ့ရှိ ဒက်ရှ်ဘုတ်မှတ်တမ်း · မူရင်းကတ်တလောက်: YT 1.352 | TT 334 | IG 290 · လတ်ဆတ်မှု (ရက်): YT 5 | TT 48 | IG 49</sub>
+<sub>2026-10-18 ရက်နေ့ရှိ ဒက်ရှ်ဘုတ်မှတ်တမ်း · မူရင်းကတ်တလောက်: YT 1.352 | TT 334 | IG 290 · လတ်ဆတ်မှု (ရက်): YT 5 | TT 50 | IG 49</sub>
 
 <table>
   <tr>
@@ -1325,7 +1325,7 @@ CLI-only package သီးခြားမရှိပါ။
   <tr><td nowrap><b>Runtime</b></td><td>Node.js 22.x / 24.x LTS — <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code></td></tr>
   <tr><td nowrap><b>ဘာသာစကား</b></td><td>TypeScript 6.0 — <code>src/</code> နှင့် <code>open-sse/</code> တစ်လျှောက် <b>100% TypeScript</b> (v2.0 မှစ၍ core တွင် <code>any</code> လုံးဝမရှိ)</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4</td></tr>
-  <tr><td nowrap><b>ဒေတာဘေ့စ်</b></td><td>better-sqlite3 (SQLite, WAL journaling) + LowDB (JSON legacy) — domain module 147 ခု၊ migration 260 ခု</td></tr>
+  <tr><td nowrap><b>ဒေတာဘေ့စ်</b></td><td>better-sqlite3 (SQLite, WAL journaling) + LowDB (JSON legacy) — domain module 147 ခု၊ migration 268 ခု</td></tr>
   <tr><td nowrap><b>မှတ်ဉာဏ်</b></td><td>SQLite FTS5 full-text + int8-quantized vector embeddings၊ typed decay</td></tr>
   <tr><td nowrap><b>Schemas</b></td><td>Zod 4 — MCP tool I/O validation + API contracts</td></tr>
   <tr><td nowrap><b>Protocols</b></td><td>MCP (stdio / HTTP / SSE) + A2A v0.3 (JSON-RPC 2.0 + SSE)</td></tr>
@@ -1446,7 +1446,7 @@ CLI-only package သီးခြားမရှိပါ။
   <tr><td align="center">14</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiaoyaner0201</b></a></td><td align="center">59</td><td align="right">126,220</td></tr>
   <tr><td align="center">15</td><td align="left"><a href="https://github.com/chirag127"><b>chirag127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
   <tr><td align="center">16</td><td align="left"><a href="https://github.com/xz-dev"><b>xz-dev</b></a></td><td align="center">50</td><td align="right">245,976</td></tr>
-  <tr><td align="center">17</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">48</td><td align="right">811,771</td></tr>
+  <tr><td align="center">17</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">50</td><td align="right">811,771</td></tr>
   <tr><td align="center">18</td><td align="left"><a href="https://github.com/rqzbeh"><b>rqzbeh</b></a></td><td align="center">46</td><td align="right">151,229</td></tr>
   <tr><td align="center">19</td><td align="left"><a href="https://github.com/MumuTW"><b>MumuTW</b></a></td><td align="center">43</td><td align="right">28,166</td></tr>
   <tr><td align="center">19</td><td align="left"><a href="https://github.com/QuangBlue"><b>QuangBlue</b></a></td><td align="center">43</td><td align="right">13,112</td></tr>

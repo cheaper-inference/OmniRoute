@@ -11,6 +11,7 @@ import {
   sanitizeUpstreamDetails,
 } from "./errorSanitization.ts";
 import { getDefaultErrorMessage, getErrorInfo } from "../config/errorConfig.ts";
+import { normalizeCodeBuddyErrorCode } from "../config/providerErrorRules.ts";
 import { normalizePayloadForLog } from "@/lib/logPayloads";
 import type { ModelCooldownErrorPayload } from "@/types";
 import { buildPassthroughErrorResponse } from "./upstreamErrorPassthrough.ts";
@@ -649,7 +650,7 @@ export async function parseUpstreamError(
       const json = (Array.isArray(parsed) && parsed.length > 0 ? parsed[0] : parsed) || {};
       const fields = readJsonUpstreamErrorFields(json, response, provider);
       message = fields.message;
-      errorCode = fields.errorCode;
+      errorCode = normalizeCodeBuddyErrorCode(provider, fields.errorCode);
       errorType = fields.errorType;
     } catch {
       message = text;

@@ -28,6 +28,9 @@ const ready = {
   "needs.changes.outputs.docs": "true",
   "needs.changes.outputs.i18n": "true",
   "needs.changes.outputs.testsOnly": "false",
+  // Empty off an omni-queue ref; 'true' only on a push of a preflight ref, where Gate / CI does
+  // not run (tests/unit/merge-queue/workflows.test.mjs).
+  "needs.changes.outputs.preflight": "",
 };
 const draft = { ...ready, "github.event.pull_request.draft": true };
 const queue = {

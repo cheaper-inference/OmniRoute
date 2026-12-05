@@ -27,7 +27,7 @@
 
 > **Ku kawo asusun masu bayar da sabis naku.** Wannan ƙiyasin jimilla ne a faɗin matakan kyauta na masu bayar da sabis na ɓangare na uku waɗanda suka cancanta daban-daban, ba kyautar tokens daga OmniRoute ba. Ku yi rajista, ku samo bayanan shiga idan ana buƙata, sannan ku haɗa masu bayar da sabis ɗin da za ku iya amfani da su; kowane mai bayar da sabis ne ke sarrafa iyakokinsa, samuwarsa, da sharuɗɗansa.
 >
-> Tara matakan kyauta da hannu yana da wahala — SDK da dama, iyakokin saurin amfani da dama, kuma babu masaniya kan adadin da kuke da shi a zahiri. OmniRoute yana tattara **shigarwar matakan kyauta 465 a faɗin maɓallan pool masu maimaituwa 34** kuma yana lissafa babban adadin tokens daga **pool 17 da aka wallafa musu kasafin wata mai kyau, tare da iyakokin Groq guda biyar na kowane model**, bayan cire maimaitawa ta hanyar pool ɗin da aka raba. Ƙididdigar da ba sa buɗewa sai bayan tantance shaidar zama ta yanki (a yau: ModelScope) ana nuna su dabam, +~6M bayan tantancewar shaidar zama ta yanki, kuma ba a haɗa su cikin babban adadin ba. Ana ci gaba da nuna sakamakon a dashboard (`/dashboard/free-tiers`).
+> Tara matakan kyauta da hannu yana da wahala — SDK da dama, iyakokin saurin amfani da dama, kuma babu masaniya kan adadin da kuke da shi a zahiri. OmniRoute yana tattara **shigarwar matakan kyauta 465 a faɗin maɓallan pool masu maimaituwa 34** kuma yana lissafa babban adadin tokens daga **pool 17 da aka wallafa musu kasafin wata mai kyau, tare da iyakokin Groq guda biyar na kowane model**, bayan cire maimaitawa ta hanyar pool ɗin da aka raba. Ƙididdigar da ba sa buɗewa sai bayan tantance shaidar zama ta yanki (a yau: ModelScope) ana nuna su dabam, +~7M bayan tantancewar shaidar zama ta yanki, kuma ba a haɗa su cikin babban adadin ba. Ana ci gaba da nuna sakamakon a dashboard (`/dashboard/free-tiers`).
 
 <img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="Katin kasafin matakin kyauta na OmniRoute: ~1.62B tokens kyauta a kowane wata ba tare da sauyawa ba, har zuwa ~2.22B a watan farko tare da kuɗaɗen rajista, daga maɓallan pool masu maimaituwa 34 da aka rubuta waɗanda suka ƙunshi shigarwar matakan kyauta 465 a bayan endpoint guda. Ƙididdigar gaskiya da aka cire maimaitawar pool — ana ƙirga kowane pool da aka raba sau ɗaya kawai, ciki har da pool 17 masu maimaituwa waɗanda aka wallafa musu kasafin tokens na wata mai kyau, tare da iyakokin Groq guda biyar na kowane model; an yi wa masu bayar da sabis 12 alamar kaucewa a cikin kundin haɗarin sharuɗɗa domin ku yanke shawara. Sandar kasafi ta ƙunshi Mistral 1B, Nara 210M, LLM7 150M, xKiro 150M, Groq 30M (iyakoki guda biyar na kowane model) da ƙananan pool, tare da kuɗaɗen rajista na watan farko da masu bayar da sabis marasa kuɗi na dindindin waɗanda ba su da iyakar tokens, waɗanda ake nuna su dabam domin kada su ƙara babban adadin. Adadin da aka yi amfani da shi/ya rage a yanzu yana kan /dashboard/free-tiers."/>
 
@@ -1222,7 +1222,7 @@ tsari guda a kan port guda, saboda haka a yanzu babu kunshin CLI-kaɗai dabam.
 
 <div align="center">
 
-<sub>Hoton dashboard a 2026-10-18 · Kundin bayanai na asali: YT 1.352 | TT 334 | IG 290 · Sabunta bayanai (kwanaki): YT 5 | TT 48 | IG 49</sub>
+<sub>Hoton dashboard a 2026-10-18 · Kundin bayanai na asali: YT 1.352 | TT 334 | IG 290 · Sabunta bayanai (kwanaki): YT 5 | TT 50 | IG 49</sub>
 
 <table>
   <tr>
@@ -1319,7 +1319,7 @@ Ma'aunai na asali a 2026-10-18: **bidiyoyi na musamman 1.976** · **sanannun kal
   <tr><td nowrap><b>Lokacin gudu</b></td><td>Node.js 22.x / 24.x LTS — <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code></td></tr>
   <tr><td nowrap><b>Harshe</b></td><td>TypeScript 6.0 — <b>100% TypeScript</b> a cikin <code>src/</code> da <code>open-sse/</code> (babu <code>any</code> ko ɗaya a cikin ainihin tsarin tun daga v2.0)</td></tr>
   <tr><td nowrap><b>Tsarin aiki</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4</td></tr>
-  <tr><td nowrap><b>Ma’ajin bayanai</b></td><td>better-sqlite3 (SQLite, rajistar WAL) + LowDB (JSON na gado) — modules na yankin aiki 147, ƙaura 260</td></tr>
+  <tr><td nowrap><b>Ma’ajin bayanai</b></td><td>better-sqlite3 (SQLite, rajistar WAL) + LowDB (JSON na gado) — modules na yankin aiki 147, ƙaura 268</td></tr>
   <tr><td nowrap><b>Ƙwaƙwalwa</b></td><td>Cikakken rubutu na SQLite FTS5 + vector embeddings da aka ƙididdige su da int8, tare da raguwar da aka tsara</td></tr>
   <tr><td nowrap><b>Tsare-tsare</b></td><td>Zod 4 — tantancewar MCP tool I/O + yarjejeniyoyin API</td></tr>
   <tr><td nowrap><b>Ka’idoji</b></td><td>MCP (stdio / HTTP / SSE) + A2A v0.3 (JSON-RPC 2.0 + SSE)</td></tr>
@@ -1440,7 +1440,7 @@ Ma'aunai na asali a 2026-10-18: **bidiyoyi na musamman 1.976** · **sanannun kal
   <tr><td align="center">14</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiaoyaner0201</b></a></td><td align="center">59</td><td align="right">126,220</td></tr>
   <tr><td align="center">15</td><td align="left"><a href="https://github.com/chirag127"><b>chirag127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
   <tr><td align="center">16</td><td align="left"><a href="https://github.com/xz-dev"><b>xz-dev</b></a></td><td align="center">50</td><td align="right">245,976</td></tr>
-  <tr><td align="center">17</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">48</td><td align="right">811,771</td></tr>
+  <tr><td align="center">17</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">50</td><td align="right">811,771</td></tr>
   <tr><td align="center">18</td><td align="left"><a href="https://github.com/rqzbeh"><b>rqzbeh</b></a></td><td align="center">46</td><td align="right">151,229</td></tr>
   <tr><td align="center">19</td><td align="left"><a href="https://github.com/MumuTW"><b>MumuTW</b></a></td><td align="center">43</td><td align="right">28,166</td></tr>
   <tr><td align="center">19</td><td align="left"><a href="https://github.com/QuangBlue"><b>QuangBlue</b></a></td><td align="center">43</td><td align="right">13,112</td></tr>

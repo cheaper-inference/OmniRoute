@@ -25,7 +25,7 @@ test("providers with a quota unit are exactly the providers with quota in the ca
       .filter((entry) => entry.claim === "signup-credit")
       .map((entry) => entry.provider),
     ...FREE_MODEL_BUDGETS.filter((m) => m.monthlyTokens > 0).map((m) => m.provider),
-    ...RETIRED_FREE_ROWS.map((r) => r.provider),
+    ...RETIRED_FREE_ROWS.filter((r) => r.lastListedMonthlyTokens > 0).map((r) => r.provider),
   ]);
   assert.deepEqual(new Set(Object.keys(FREE_QUOTA_UNIT)), withQuota);
 });
