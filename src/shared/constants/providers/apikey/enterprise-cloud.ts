@@ -101,6 +101,8 @@ export const APIKEY_PROVIDERS_ENTERPRISE = {
     color: "#7C3AED",
     textIcon: "MDL",
     website: "https://modal.com/docs",
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
     authHint:
       "Use the bearer token that protects your Modal deployment, if enabled. Base URL should point to your OpenAI-compatible Modal app, for example https://<workspace>--<app>.modal.run/v1.",
     apiHint:

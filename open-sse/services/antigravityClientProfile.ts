@@ -67,6 +67,21 @@ function getProjectHeaderValue(body: unknown): string | null {
   return project;
 }
 
+/** Set a header, dropping every other case variant of its name so the new value wins. */
+function setHeaderCaseInsensitive(
+  headers: Record<string, string>,
+  name: string,
+  value: string
+): void {
+  const lowerName = name.toLowerCase();
+  for (const key of Object.keys(headers)) {
+    if (key !== name && key.toLowerCase() === lowerName) {
+      delete headers[key];
+    }
+  }
+  headers[name] = value;
+}
+
 /** Apply the selected official client identity to a Cloud Code content request. */
 export function applyAntigravityClientProfileHeaders(
   headers: Record<string, string>,
@@ -76,10 +91,14 @@ export function applyAntigravityClientProfileHeaders(
   const profile = getAntigravityClientProfile(credentials);
   const identityHeaders = getAntigravityContentHeaders(profile);
 
-  removeHeaderCaseInsensitive(headers, "User-Agent");
-  headers["User-Agent"] = identityHeaders["User-Agent"];
+  setHeaderCaseInsensitive(headers, "User-Agent", identityHeaders["User-Agent"]);
   for (const name of ABSENT_CONTENT_IDENTITY_HEADERS) {
     removeHeaderCaseInsensitive(headers, name);
+  }
+  // agy 1.5.18 sends no Accept header and only gzip on content requests.
+  if (profile === "cli") {
+    removeHeaderCaseInsensitive(headers, "Accept");
+    setHeaderCaseInsensitive(headers, "Accept-Encoding", "gzip");
   }
 
   const project = getProjectHeaderValue(body);

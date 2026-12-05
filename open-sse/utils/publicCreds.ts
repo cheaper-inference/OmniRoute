@@ -164,6 +164,10 @@ const EMBEDDED_DEFAULTS = {
   ],
   // GitHub Copilot CLI — github oauth app id (public, device flow)
   github_copilot_id: [38, 27, 95, 71, 16, 90, 69, 67, 4, 29, 72, 22, 90, 91, 12, 0, 75, 19, 8, 87],
+  // Radar star verification — public GitHub OAuth app id for device login.
+  radar_star_github_id: [
+    32, 27, 92, 90, 30, 6, 37, 38, 20, 64, 73, 5, 24, 29, 28, 33, 92, 30, 87, 1,
+  ],
   // Grok Build CLI (xAI) — public oauth client id (import-token flow)
   grok_id: [
     13, 92, 15, 89, 66, 91, 76, 70, 72, 29, 71, 70, 3, 65, 93, 84, 72, 23, 28, 87, 92, 88, 15, 95,

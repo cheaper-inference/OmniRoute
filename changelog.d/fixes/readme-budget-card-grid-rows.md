@@ -1,0 +1,1 @@
+- **fix(readme):** the free-tier budget card in the README grows one row at a time once the catalog has more than twenty pools. The derived refresh stopped with "grow the viewBox deliberately" when the pool grid needed a sixth row, which kept the README numbers and `docs/reference/FREE_TIERS.md` on the old catalog.

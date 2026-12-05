@@ -7,6 +7,7 @@ import {
 import { providerAllowsOptionalApiKey, resolveProviderId } from "@/shared/constants/providers";
 import {
   compatibleQuotaPathSchema,
+  connectionMediaKindSchema,
   validateProviderSpecificData,
 } from "@/shared/validation/providerSpecificData";
 import {
@@ -692,6 +693,9 @@ function rateLimitOverridePositiveInt(max: number) {
 
 export const updateProviderConnectionSchema = z
   .object({
+    mediaService: z
+      .strictObject({ kind: connectionMediaKindSchema, enabled: z.boolean() })
+      .optional(),
     name: z.string().max(200).optional(),
     // #6562: `priority` is auto-incremented on connection creation
     // (src/lib/db/providers.ts::createProviderConnection — `MAX(priority)+1` per
@@ -753,6 +757,7 @@ export const updateProviderConnectionSchema = z
         tpd: rateLimitOverrideNumber(10_000_000_000).optional(),
         minTime: rateLimitOverrideNumber(60_000).optional(),
         maxConcurrent: rateLimitOverrideNumber(10_000).optional(),
+        newSessionMaxConcurrent: rateLimitOverrideNumber(10_000).optional(),
         maxWaitMs: rateLimitOverrideNumber(120_000).optional(),
         executionMaxWaitMs: rateLimitOverrideNumber(600_000).optional(),
         modelConcurrency: modelConcurrencyMap(),
