@@ -11,6 +11,7 @@
  */
 
 import type { ConnectionRowConnection } from "../components/ConnectionRow";
+import { omitMediaServiceSettings } from "@/shared/constants/serviceKinds";
 import { providerText, type ProviderMessageTranslator } from "../providerCredentialText";
 
 /** Minimal surface of the notification store this hook needs. */
@@ -53,7 +54,10 @@ export function useCodexPaidCreditsToggle({
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          providerSpecificData: { ...providerSpecificData, allowPaidCredits: enabled },
+          providerSpecificData: {
+            ...omitMediaServiceSettings(providerSpecificData),
+            allowPaidCredits: enabled,
+          },
         }),
       });
 
