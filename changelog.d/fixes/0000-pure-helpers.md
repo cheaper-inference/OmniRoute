@@ -1,0 +1,1 @@
+- **fix(translator):** A Responses `web_search_call` with batched `queries` now reaches a Claude client with those queries joined as its query, and an `open_page` action is no longer shown as a web search with an empty query.
