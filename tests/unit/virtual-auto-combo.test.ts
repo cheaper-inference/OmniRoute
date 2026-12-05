@@ -12,6 +12,7 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 const core = await import("../../src/lib/db/core.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
 const settingsDb = await import("../../src/lib/db/settings.ts");
+const modelsDb = await import("../../src/lib/db/models.ts");
 const virtualFactory = await import("../../open-sse/services/autoCombo/virtualFactory.ts");
 const noAuthReadiness = await import("../../open-sse/services/autoCombo/noAuthReadiness.ts");
 
@@ -411,4 +412,35 @@ test("auto combo reuses unchanged catalog decoding and observes writes on the ne
   assert.equal(calls(updatedSynced), 3);
   db.prepare("DELETE FROM key_value WHERE namespace = ? AND key = ?").run("customModels", "openai");
   assert.deepEqual(await pool(), ["openai/source-updated"]);
+});
+
+test("cached auto inventory rows cannot be mutated through another reader", async () => {
+  const db = core.getDbInstance();
+  const write = db.prepare("INSERT INTO key_value (namespace, key, value) VALUES (?, ?, ?)");
+  write.run(
+    "customModels",
+    "openai",
+    JSON.stringify([{ id: "custom", supportedEndpoints: ["chat"] }])
+  );
+  write.run(
+    "syncedAvailableModels",
+    "openai:fixture",
+    JSON.stringify([{ id: "synced", supportedEndpoints: ["chat"] }])
+  );
+
+  const inventory = modelsDb.readAutoComboModelCatalog("openai");
+  assert.ok(Array.isArray(inventory.rawCustomModels));
+  const custom = inventory.rawCustomModels[0] as { supportedEndpoints: string[] };
+  const synced = inventory.storedByConnection.fixture[0];
+  assert.equal(Object.isFrozen(custom.supportedEndpoints), true);
+  assert.equal(Object.isFrozen(synced.supportedEndpoints), true);
+  assert.equal(Reflect.set(synced, "name", "mutated"), false);
+
+  const mutable = await modelsDb.getSyncedAvailableModelsByConnection("openai");
+  assert.equal(Object.isFrozen(mutable.fixture[0]), false);
+  mutable.fixture[0].name = "independent";
+  assert.equal(
+    modelsDb.readAutoComboModelCatalog("openai").storedByConnection.fixture[0].name,
+    "synced"
+  );
 });
