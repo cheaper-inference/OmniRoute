@@ -769,7 +769,115 @@ test("ready --external lists only external PRs that have a review plan, and coun
   });
   const md = readMd(outDir);
   assert.match(md, /#11 .*external; review merge-ready, 4 stars$/m);
-  assert.match(md, /^Without a review plan \(left out\): 1$/m);
+  assert.match(md, /^Without a review \(no plan, or a plan not analyzed yet; left out\): 1$/m);
+});
+
+/** A review plan of PR `n` in `dir` with these front matter lines. */
+function writePlan(dir, n, front) {
+  writeFileSync(
+    join(dir, `${n}-some-change.plan.md`),
+    ["---", ...front, "---", "# body"].join("\n")
+  );
+}
+
+/** The REST requests that name PR `n` or its head. */
+const restReadsOf = (fake, n) =>
+  fake.requests
+    .filter(
+      (r) =>
+        r.path.startsWith(`/pulls/${n}/`) ||
+        r.path === `/pulls/${n}` ||
+        r.path.includes(sha(`head-${n}`))
+    )
+    .map((r) => r.path);
+
+test("ready --external puts in the block only the PRs whose review plan says merge-ready", async (t) => {
+  const { fake, run, lines, outDir } = await setup(t);
+  const plans = tempDir(t, "omni-queue-plans-");
+  for (const n of [11, 12, 13]) readyPull(fake, n, { fork: true });
+  writePlan(plans, 11, ["kind: pr", "verdict: merge-ready", "stars: 4"]);
+  writePlan(plans, 12, ["kind: pr", "verdict: close-recommended", "stars: 2"]);
+  writePlan(plans, 13, ["kind: pr", "verdict: fix-in-place", "stars: 3"]);
+
+  assert.equal(
+    await run(["ready", "--base", BASE, "--external", "--plans", plans]),
+    0,
+    lines.err.join("\n")
+  );
+  const list = readList(outDir);
+  assert.deepEqual(
+    list.items.map((i) => [i.number, i.review.verdict]),
+    [[11, "merge-ready"]]
+  );
+  assert.equal(list.withoutReview, 0);
+  assert.deepEqual(list.held, []);
+  assert.deepEqual(
+    list.notReady.map((p) => [p.number, p.headSha, p.reasons]),
+    [
+      [12, sha("head-12"), [{ code: "review-verdict", detail: "review close-recommended" }]],
+      [13, sha("head-13"), [{ code: "review-verdict", detail: "review fix-in-place" }]],
+    ]
+  );
+  const md = readMd(outDir);
+  assert.match(md, /^## Ready \(1\)$/m);
+  assert.match(md, /^1\. #11 .*external; review merge-ready, 4 stars, older head$/m);
+  assert.match(md, /^## Not ready \(2\)$/m);
+  assert.match(
+    md,
+    /^- #12 @ [0-9a-f]{12} feat: change 12: review-verdict: review close-recommended$/m
+  );
+  assert.match(md, /^- #13 @ [0-9a-f]{12} feat: change 13: review-verdict: review fix-in-place$/m);
+  // The verdict turns the PR away in the triage: no REST request names it or its head.
+  assert.ok(restReadsOf(fake, 11).includes("/pulls/11/files"), "the merge-ready PR is read");
+  assert.deepEqual(restReadsOf(fake, 12), []);
+  assert.deepEqual(restReadsOf(fake, 13), []);
+});
+
+test("ready --external counts a plan that is unanalyzed, or has no verdict, as no review", async (t) => {
+  const { fake, run, lines, outDir } = await setup(t);
+  const plans = tempDir(t, "omni-queue-plans-");
+  for (const n of [11, 14, 15, 16]) readyPull(fake, n, { fork: true });
+  writePlan(plans, 11, ["kind: pr", "verdict: merge-ready", `head: "${sha("head-11")}"`]);
+  writePlan(plans, 14, ["kind: pr", "verdict: unanalyzed"]);
+  writePlan(plans, 15, ["kind: pr", "stars: 5"]);
+
+  assert.equal(
+    await run(["ready", "--base", BASE, "--external", "--plans", plans]),
+    0,
+    lines.err.join("\n")
+  );
+  const list = readList(outDir);
+  assert.deepEqual(
+    list.items.map((i) => i.number),
+    [11]
+  );
+  assert.equal(list.withoutReview, 3, "#14 (unanalyzed), #15 (no verdict) and #16 (no plan)");
+  assert.deepEqual(list.notReady, []);
+  assert.deepEqual(list.held, []);
+  for (const n of [14, 15, 16]) assert.deepEqual(restReadsOf(fake, n), []);
+  const md = readMd(outDir);
+  assert.match(md, /^1\. #11 .*external; review merge-ready$/m);
+  assert.match(md, /^Without a review \(no plan, or a plan not analyzed yet; left out\): 3$/m);
+});
+
+test("ready without --external does not read the review plans of our own PRs", async (t) => {
+  const { fake, run, lines, outDir } = await setup(t);
+  const plans = tempDir(t, "omni-queue-plans-");
+  readyPull(fake, 10);
+  readyPull(fake, 11, { fork: true });
+  writePlan(plans, 10, ["kind: pr", "verdict: close-recommended", "stars: 1"]);
+  writePlan(plans, 11, ["kind: pr", "verdict: merge-ready", "stars: 5"]);
+
+  assert.equal(await run(["ready", "--base", BASE, "--plans", plans]), 0, lines.err.join("\n"));
+  const list = readList(outDir);
+  assert.equal(list.scope, "own");
+  assert.deepEqual(
+    list.items.map((i) => [i.number, "review" in i]),
+    [[10, false]]
+  );
+  assert.equal(list.withoutReview, 0);
+  assert.deepEqual(list.notReady, []);
+  assert.match(readMd(outDir), /^1\. #10 @ [0-9a-f]{12} feat: change 10 \(diegosouzapw\): own$/m);
 });
 
 test("ready holds the PRs of the holds file, with the reason, out of the block", async (t) => {

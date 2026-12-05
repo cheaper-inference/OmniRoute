@@ -73,7 +73,11 @@ const P = await import("../../src/shared/constants/providers.ts");
 // JembatanAI adds one apikey/gateways entry — 266.
 // CloudGPU adds one apikey/gateways entry — 267.
 // W04 adds five API-key providers in apikey/coverage-n1.ts — 272.
-const APIKEY_PROVIDER_COUNT = 272;
+// SubQ Decisions adds one apikey/specialty-media entry — 273.
+// DotHoosh adds one gateway entry — 274.
+// W06 adds six API-key providers in apikey/coverage-c1.ts (+6: 274 -> 280).
+// LLMTR adds one API-key provider in the gateways family (+1: 280 -> 281).
+const APIKEY_PROVIDER_COUNT = 281;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
@@ -98,7 +102,7 @@ test("barrel still exports every catalog + key helpers", () => {
   }
 });
 
-test(`APIKEY_PROVIDERS merges the 6 family files plus the beatapi and coverage-n1 extracts into ${APIKEY_PROVIDER_COUNT} entries (no loss / no dup)`, async () => {
+test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} entries (no loss / no dup)`, async () => {
   const keys = Object.keys(P.APIKEY_PROVIDERS);
   assert.equal(keys.length, APIKEY_PROVIDER_COUNT);
   assert.equal(new Set(keys).size, APIKEY_PROVIDER_COUNT, "duplicate keys after spread-merge");
@@ -114,6 +118,7 @@ test(`APIKEY_PROVIDERS merges the 6 family files plus the beatapi and coverage-n
     ["regional", "APIKEY_PROVIDERS_REGIONAL"],
     ["specialty-media", "APIKEY_PROVIDERS_SPECIALTY"],
     ["coverage-n1", "APIKEY_PROVIDERS_COVERAGE_N1"],
+    ["coverage-c1", "APIKEY_PROVIDERS_COVERAGE_C1"],
   ];
   let famTotal = 0;
   const seen = new Set<string>();

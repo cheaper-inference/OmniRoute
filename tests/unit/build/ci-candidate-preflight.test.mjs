@@ -35,7 +35,15 @@ test("the pre-flight job runs on the full matrix only, shallow and short", () =>
   assert.equal(job.name, "Candidate Pre-flight (static)");
   assert.deepEqual([job.needs].flat(), ["changes"]);
   // full-code: the same condition as Package Artifact, so a skip is never "required skipped".
-  assert.equal(job.if, ci.jobs["package-artifact"].if);
+  // Package Artifact also stays off an omni-queue preflight ref; this job is one of the three
+  // that run there (tests/unit/merge-queue/workflows.test.mjs).
+  const fullCode =
+    "github.event_name != 'pull_request' || needs.changes.outputs.queueCandidate == 'true'";
+  assert.equal(job.if, `\${{ ${fullCode} }}`);
+  assert.equal(
+    ci.jobs["package-artifact"].if,
+    `\${{ needs.changes.outputs.preflight != 'true' && (${fullCode}) }}`
+  );
   assert.equal(job["runs-on"], "ubuntu-latest", "candidates contain fork code: hosted only");
   assert.ok(job["timeout-minutes"] <= 15, "a short limit");
   const checkout = job.steps.find((s) => String(s.uses ?? "").startsWith("actions/checkout@"));

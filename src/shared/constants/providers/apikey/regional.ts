@@ -479,7 +479,7 @@ export const APIKEY_PROVIDERS_REGIONAL = {
   },
   hcnsec: {
     id: "hcnsec",
-    serviceKinds: ["llm"],
+    serviceKinds: ["llm", "embedding", "tts"],
     alias: "hcnsec",
     name: "Huancheng Public API",
     icon: "security",

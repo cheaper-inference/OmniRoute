@@ -462,9 +462,95 @@
         "url": "https://septorlabs.com/terms-of-service",
         "checkedAt": "2026-11-27"
       }
+    },
+    {
+      "providerId": "meldport",
+      "addedOn": "2026-12-04",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://meldport.com/free-models",
+      "checkedAt": "2026-12-04",
+      "checkedExcerpt": "Eligible accounts get 3,000,000 free tokens per month, shared across eligible :free models.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://meldport.com/terms",
+        "checkedAt": "2026-12-04"
+      }
+    },
+    {
+      "providerId": "lucidity",
+      "addedOn": "2026-12-04",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://composite.lucidity.sh/docs/features.html",
+      "checkedAt": "2026-12-04",
+      "checkedExcerpt": "Every account shares 80 requests a day across all of them, separate from Synth's count, and the count resets at midnight UTC.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://lucidity.sh/terms.html",
+        "checkedAt": "2026-12-04"
+      }
+    },
+    {
+      "providerId": "cherryin",
+      "addedOn": "2026-12-04",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://docs.cherryin.ai/zh/docs/newapi/faq/",
+      "checkedAt": "2026-12-04",
+      "checkedExcerpt": "因此只针对付费用户提供免费模型，用户在没有付费前无法使用。",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://docs.cherryin.ai/zh/docs/about/terms-of-service/",
+        "checkedAt": "2026-12-04"
+      }
+    },
+    {
+      "providerId": "neosantara",
+      "addedOn": "2026-12-04",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.neosantara.xyz/en/terms",
+      "checkedAt": "2026-12-04",
+      "checkedExcerpt": "Use any robot, spider, or other automatic device, process, or means to access Service for any purpose, including monitoring or copying any of the material on Service.",
+      "tos": {
+        "verdict": "avoid",
+        "url": "https://www.neosantara.xyz/en/terms",
+        "checkedAt": "2026-12-04"
+      }
+    },
+    {
+      "providerId": "amazon-nova",
+      "addedOn": "2026-12-04",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://docs.aws.amazon.com/nova/latest/nova2-userguide/getting-started-api.html",
+      "checkedAt": "2026-12-04",
+      "checkedExcerpt": "Alternatively, you can start building for free with Amazon Nova at nova.amazon.com/dev.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://www.amazon.com/gp/help/customer/display.html?nodeId=Tsn7s47ytlgjRBHozK",
+        "checkedAt": "2026-12-04"
+      }
+    },
+    {
+      "providerId": "shengsuanyun",
+      "addedOn": "2026-12-04",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://lean.shengsuanyun.com/apidocs/guides/quick-start",
+      "checkedAt": "2026-12-04",
+      "checkedExcerpt": "开始使用前，请确认账户中有可用余额。",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://lean.shengsuanyun.com/apidocs/account/terms-of-use",
+        "checkedAt": "2026-12-04"
+      }
     }
   ],
-  "contributorPending": ["atlascloud", "jembatanai", "ttoken", "cloudgpu"],
+  "contributorPending": [
+    "atlascloud",
+    "jembatanai",
+    "ttoken",
+    "cloudgpu",
+    "subq",
+    "dothoosh",
+    "llmtr"
+  ],
   "factsByProvider": {
     "zylo-api": {
       "evidence": [
@@ -3524,6 +3610,596 @@
         }
       ],
       "historicalGaps": []
+    },
+    "meldport": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://meldport.com/terms",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://meldport.com/docs",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.meldport.com/v1/models",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://meldport.com/docs",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash-1017:free",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.meldport.com/v1/models",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash-1017:free",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://meldport.com/free-models",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash:free",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.meldport.com/v1/models",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash:free",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://meldport.com/free-models",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash:free",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.meldport.com/v1/models",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "glm-5.3-flash:free",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://meldport.com/free-models",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gpt-5.6-luna:free",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.meldport.com/v1/models",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gpt-5.6-luna:free",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://meldport.com/free-models",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gpt-6-luna:free",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.meldport.com/v1/models",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gpt-6-luna:free",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://meldport.com/free-models",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "mistral-medium-3.5:free",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.meldport.com/v1/models",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "mistral-medium-3.5:free",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://meldport.com/free-models",
+          "checkedAt": "2026-12-04"
+        }
+      ]
+    },
+    "lucidity": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://lucidity.sh/terms.html",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://composite.lucidity.sh/docs/",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://composite.lucidity.sh/v1/models",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://composite.lucidity.sh/docs/",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "baidu/ernie-5.5-flash-preview:free",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://composite.lucidity.sh/v1/models",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "baidu/ernie-5.5-flash-preview:free",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://composite.lucidity.sh/docs/features.html",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "baidu/ernie-5.5-flash-preview:free",
+            "field": "freeEligibility"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://composite.lucidity.sh/v1/models",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemma-4-26b-a4b-it:free",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://composite.lucidity.sh/v1/models",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemma-4-26b-a4b-it:free",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://composite.lucidity.sh/docs/features.html",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "google/gemma-4-26b-a4b-it:free",
+            "field": "freeEligibility"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://composite.lucidity.sh/v1/models",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "liquid/lfm-3-1.7b:free",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://composite.lucidity.sh/v1/models",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "liquid/lfm-3-1.7b:free",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://composite.lucidity.sh/docs/features.html",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "liquid/lfm-3-1.7b:free",
+            "field": "freeEligibility"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://composite.lucidity.sh/v1/models",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://composite.lucidity.sh/v1/models",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://composite.lucidity.sh/docs/features.html",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "field": "freeEligibility"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://composite.lucidity.sh/v1/models",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "nvidia/nemotron-3.5-lightning:free",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://composite.lucidity.sh/v1/models",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "nvidia/nemotron-3.5-lightning:free",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://composite.lucidity.sh/docs/features.html",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "nvidia/nemotron-3.5-lightning:free",
+            "field": "freeEligibility"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://composite.lucidity.sh/v1/models",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "nvidia/nemotron-3.5-super-vl:free",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://composite.lucidity.sh/v1/models",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "nvidia/nemotron-3.5-super-vl:free",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://composite.lucidity.sh/docs/features.html",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "nvidia/nemotron-3.5-super-vl:free",
+            "field": "freeEligibility"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://composite.lucidity.sh/v1/models",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "particle-ai/particle-1:free",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://composite.lucidity.sh/v1/models",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "particle-ai/particle-1:free",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://composite.lucidity.sh/docs/features.html",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "particle-ai/particle-1:free",
+            "field": "freeEligibility"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://composite.lucidity.sh/v1/models",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "lucidityai/synth-2.5-flash",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://composite.lucidity.sh/v1/models",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "lucidityai/synth-2.5-flash",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://composite.lucidity.sh/docs/features.html",
+          "checkedAt": "2026-12-04"
+        }
+      ]
+    },
+    "cherryin": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.cherryin.ai/zh/docs/about/terms-of-service/",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.cherryin.ai/zh/docs/newapi/demo-code-usage/",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.cherryin.ai/zh/docs/newapi/demo-code-usage/",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.cherryin.ai/zh/docs/newapi/demo-code-usage/",
+          "checkedAt": "2026-12-04"
+        }
+      ]
+    },
+    "neosantara": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.neosantara.xyz/en/terms",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.neosantara.xyz/id/index",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.neosantara.xyz/v1/models",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.neosantara.xyz/id/index",
+          "checkedAt": "2026-12-04"
+        }
+      ]
+    },
+    "amazon-nova": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.amazon.com/gp/help/customer/display.html?nodeId=Tsn7s47ytlgjRBHozK",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/amazon-nova-api/strands-nova",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/amazon-nova-api/strands-nova",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/amazon-nova-api/strands-nova",
+          "checkedAt": "2026-12-04"
+        }
+      ]
+    },
+    "shengsuanyun": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://lean.shengsuanyun.com/apidocs/account/terms-of-use",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://lean.shengsuanyun.com/apidocs/guides/quick-start",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://router.shengsuanyun.com/api/v1/models",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://lean.shengsuanyun.com/apidocs/guides/quick-start",
+          "checkedAt": "2026-12-04"
+        }
+      ]
     }
   }
 }
