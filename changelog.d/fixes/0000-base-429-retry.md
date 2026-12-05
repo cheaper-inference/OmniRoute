@@ -1,0 +1,1 @@
+- **fix(executors):** A 429 response that the executor discards before it retries the same URL now has its body cancelled, so the upstream connection is released during the wait.
