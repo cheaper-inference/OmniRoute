@@ -88,11 +88,19 @@ function configKeys() {
 
 /**
  * The keys validateConfig reads that config.json leaves out on purpose: an option with no "off"
- * value, which ships off by being absent. None today: parallel.stackReadMinutes (the periodic
- * full read that lets a stacked chain grow) was one until config.json came to write it. A key
- * that config.json comes to write leaves this list: the test below fails until it does.
+ * value, which ships off by being absent. parallel.stackReadMinutes (the periodic full read that
+ * lets a stacked chain grow) was one until config.json came to write it. Today: the `preflight`
+ * block (the pre-admission), validated before the tick reads it; it leaves this list with the
+ * change that writes the block, `enabled: false`, in config.json. A key that config.json comes to
+ * write leaves this list: the test below fails until it does.
  */
-const NOT_SHIPPED = [];
+const NOT_SHIPPED = [
+  "preflight.checks",
+  "preflight.concurrency",
+  "preflight.enabled",
+  "preflight.maxAgeMinutes",
+  "preflight.maxPendingMinutes",
+];
 
 test("the config-key probe records top-level, nested and optional keys", () => {
   const keys = configKeys();
