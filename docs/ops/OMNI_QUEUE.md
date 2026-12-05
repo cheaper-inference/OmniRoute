@@ -113,6 +113,16 @@ third-party install script runs next to the App token.
   new branch, so the queue **never force-pushes**. An infra retry of the same SHA gets a new batch
   id (`b42-r1`), a CI run on the bare base gets `omni-queue/<sanitized-base>/basecheck-<sha12>`,
   and its infra retry `basecheck-<sha12>-r1` (the SHA is named once).
+- **Preflight ref**: `omni-queue/<sanitized-base>/pf<PR number>-<sha12>`, and
+  `pf<PR number>-r1-<sha12>` for a repeat, is the name of a pre-admission run: one PR composed on
+  the base tip. The id comes from `preflightIdFor` and is recognised by `isPreflightId`
+  (`PREFLIGHT_ID_RE`) in `scripts/merge-queue/contracts.mjs`; no batch id (`b…`) and no base-check
+  id (`basecheck-…`) matches it. The ref has the shape of a batch ref, so `candidate-base.mjs`
+  holds it to the same rules (the SHA suffix names the pushed commit, the `Omni-Queue-Batch`
+  trailer names the same id, the base is proven) and then prints `PREFLIGHT=true`; for a batch
+  ref and a base-check ref it prints `PREFLIGHT=false`. **Nothing creates a preflight ref yet**:
+  the tick neither composes nor reads one. What CI does on such a ref is in [One check profile
+  for candidates and Release-Green](#one-check-profile-for-candidates-and-release-green).
 - **Merge commits**: one per PR, subject `Merge PR #N: <title> (@author)` (title flattened and
   truncated by `sanitizeTitle`), followed by machine-readable trailers: `Omni-Queue-PR`,
   `Omni-Queue-Head`, `Omni-Queue-Author`, `Omni-Queue-Base`, `Omni-Queue-Target`,
@@ -1125,6 +1135,36 @@ i18n completeness gates print `SKIP reason=pr-mode`). Release-Green runs them in
 (`Fast Quality Gates`) install the same pinned versions of gitleaks, osv-scanner and oasdiff, so a
 gate cannot give two verdicts on one candidate. Bump them in both files together;
 `tests/unit/merge-queue/workflows.test.mjs` fails when they differ.
+
+**A preflight ref runs three jobs of `ci.yml` and nothing of `quality.yml`.** On a push to a
+preflight ref ([Candidates](#candidates)) the `Change Classification` job sets its `preflight`
+output to `true`, from the `PREFLIGHT=` line of `candidate-base.mjs`. Then:
+
+- `Change Classification`, `Lint` and `Candidate Pre-flight (static)` run, with the candidate
+  base and on hosted runners, as on a batch candidate;
+- every other job a batch candidate runs is skipped: 20 jobs carry the term
+  `needs.changes.outputs.preflight != 'true'` in front of their condition, `Gate / CI` and
+  `CI Dashboard` among them, and `Coverage` and `SonarQube` wait for a job that term skips. No
+  `Gate / CI` check exists on that commit;
+- `quality.yml` does not start: its `push` trigger carries the negative pattern
+  `!omni-queue/*/pf*`.
+
+The first two points hold when `Change Classification` succeeds. If it fails at or before the
+step that resolves the candidate base, it gives no `preflight` output and the term is true:
+`Lint` and `Candidate Pre-flight (static)` are skipped, and the three jobs whose condition starts
+with a status function still run, as on any other ref: `Quality Ratchet`, `Gate / CI` and
+`CI Dashboard`. A red `Gate / CI` can then exist on a preflight commit. Nothing reads the result
+of those three jobs on a preflight ref.
+
+On every other ref the output is `false` (a batch ref, a base-check ref) or empty (the step that
+resolves the candidate base does not run), the term is true, and it changes no job. The output
+tests the ref alone, like the candidate base, so a `workflow_dispatch` on a preflight ref skips
+the same jobs. A job added to `ci.yml` takes the term unless it belongs on a preflight ref;
+`tests/unit/merge-queue/workflows.test.mjs` fails on a job that is in neither group.
+
+None of this has run on GitHub: no preflight ref exists yet, and only the App can push under
+`omni-queue/`. The skipped jobs and the trigger pattern are checked by tests that evaluate the
+two workflow files.
 
 ## Red candidates: classification, base check, bisection
 

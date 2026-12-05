@@ -9,6 +9,7 @@ import {
   CANDIDATE_PREFIX,
   EVENT_TYPES,
   HISTORY_LIMIT,
+  PREFLIGHT_ID_RE,
   STATE_BRANCH,
   TRAILERS,
   appendEvent,
@@ -21,10 +22,12 @@ import {
   commentMarker,
   dashboardTitle,
   initialState,
+  isPreflightId,
   isProtectedPath,
   matchesGlob,
   parseCandidateRef,
   parseQueueTrailers,
+  preflightIdFor,
   sanitizeBase,
   sanitizeTitle,
   stateFilePath,
@@ -77,6 +80,114 @@ test("ref naming is deterministic, unique per SHA and round-trips", () => {
   assert.equal(parseCandidateRef("omni-queue/a/b/c"), null);
   assert.equal(stateFilePath("release/v3.8.54"), "state/release-v3.8.54.json");
   assert.equal(dashboardTitle("release/v3.8.54"), "🚦 omni-queue: release/v3.8.54");
+});
+
+test("a preflight id is pf<PR number>, with -r<n> for a repeat, and nothing else", () => {
+  assert.equal(preflightIdFor(21345), "pf21345");
+  assert.equal(preflightIdFor(21345, 1), "pf21345");
+  // Attempt 2 is the one repeat after an infrastructure outcome.
+  assert.equal(preflightIdFor(21345, 2), "pf21345-r1");
+  assert.equal(preflightIdFor(1), "pf1");
+  assert.equal(preflightIdFor(9999999, 10), "pf9999999-r9");
+  for (const id of ["pf1", "pf21345", "pf21345-r1", "pf9999999", "pf9999999-r9"]) {
+    assert.equal(isPreflightId(id), true, id);
+    assert.match(id, PREFLIGHT_ID_RE);
+  }
+  for (const id of [
+    "",
+    "pf",
+    "pf0",
+    "pf021345",
+    "pf12345678",
+    "pf21345-r0",
+    "pf21345-r10",
+    "pf21345-r",
+    "pf21345-r1-r1",
+    "PF21345",
+    "xpf21345",
+    "pf21345x",
+    "pf-21345",
+    "pf2.5",
+    " pf21345",
+    "pf21345\n",
+    // The id is the part of the ref before the SHA suffix, never the whole last segment.
+    `pf21345-${"a".repeat(12)}`,
+    null,
+    undefined,
+    21345,
+    ["pf21345"],
+  ]) {
+    assert.equal(isPreflightId(id), false, JSON.stringify(id));
+  }
+  for (const [prNumber, attempt] of [
+    [0],
+    [-7],
+    [2.5],
+    ["21345"],
+    [null],
+    [undefined],
+    [10000000],
+    [21345, 0],
+    [21345, 11],
+    [21345, 1.5],
+    [21345, "2"],
+    [21345, null],
+  ]) {
+    assert.throws(
+      () => preflightIdFor(prNumber, attempt),
+      /invalid preflight id/,
+      JSON.stringify([prNumber, attempt])
+    );
+  }
+});
+
+test("a preflight ref has the shape of a candidate ref", () => {
+  const ref = candidateRef("release/v3.8.54", preflightIdFor(21345), SHA_A);
+  assert.equal(ref, `omni-queue/release-v3.8.54/pf21345-${"a".repeat(12)}`);
+  const repeat = candidateRef("release/v3.8.54", preflightIdFor(21345, 2), SHA_A);
+  assert.equal(repeat, `omni-queue/release-v3.8.54/pf21345-r1-${"a".repeat(12)}`);
+  for (const name of [ref, repeat]) {
+    // One segment for the base and one for the id, under the candidate prefix: the trigger glob
+    // of ci.yml and the ruleset of the queue's refs (omni-queue/**/*) cover it as they cover a
+    // batch candidate, and the state branch stays outside.
+    assert.equal(name.startsWith(CANDIDATE_PREFIX), true);
+    assert.equal(name.split("/").length, 3);
+    assert.equal(matchesGlob(name, "omni-queue/**"), true);
+    assert.equal(matchesGlob(name, "omni-queue/**/*"), true);
+    const parsed = parseCandidateRef(`refs/heads/${name}`);
+    assert.equal(parsed.sanitizedBase, "release-v3.8.54");
+    // The same kind as a batch candidate: candidate-base.mjs holds it to the rules of one.
+    assert.equal(parsed.kind, "batch");
+    // The id of the ref is the preflight id plus the SHA suffix every batch ref carries.
+    assert.equal(isPreflightId(parsed.id.replace(/-[0-9a-f]{12}$/, "")), true, parsed.id);
+  }
+  assert.notEqual(ref, candidateRef("release/v3.8.54", preflightIdFor(21345), SHA_B));
+});
+
+test("no batch id and no base-check id is a preflight id, and no preflight id is one of them", () => {
+  // Every batch id comes from batchIdFor and starts with "b"; a base check starts with
+  // "basecheck-". Neither can be taken for a preflight, whatever the sequence or the retry.
+  for (const seq of [0, 1, 9, 42, 21345, 9999999]) {
+    for (const retry of [0, 1, 9, 12]) {
+      const id = batchIdFor(seq, retry);
+      assert.equal(isPreflightId(id), false, id);
+      assert.equal(id.startsWith("b"), true, id);
+    }
+  }
+  for (const retry of [0, 1, 12]) {
+    const { id, kind } = parseCandidateRef(baseCheckRef("release/v3.8.54", SHA_B, retry));
+    assert.equal(kind, "base-check");
+    assert.equal(isPreflightId(id), false, id);
+  }
+  // The other way: a preflight id is never a batch id of batchIdFor nor a base-check id, so a
+  // preflight ref is never read as a base check (which resolves to itself, with no trailer).
+  for (const id of [preflightIdFor(1), preflightIdFor(21345), preflightIdFor(21345, 2)]) {
+    assert.equal(id.startsWith("b"), false, id);
+    assert.equal(baseCheckSha12(id), null, id);
+    assert.equal(baseCheckSha12(`${id}-${"a".repeat(12)}`), null, id);
+    const ref = candidateRef("release/v3.8.54", id, SHA_A);
+    assert.notEqual(parseCandidateRef(ref).kind, "base-check", ref);
+  }
 });
 
 test("unsafe names are refused", () => {
