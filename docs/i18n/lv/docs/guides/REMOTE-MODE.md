@@ -198,51 +198,36 @@ tunelēt otru, konkrētajam pakalpojumu sniedzējam paredzētu portu.
 
 ---
 
-## Codex / Grok savienošana attālā instalācijā (pakalpojumu sniedzēji ar fiksētu atgriezeniskās cilpas adresi)
+## Codex / Grok savienojuma izveide ar attālo instalēšanu (fiksētās cilpas nodrošinātāji)
 
-Codex, xAI (`xai-oauth`) un Grok CLI (`grok-cli`) savā augšupējā OAuth lietotnē reģistrē
-**fiksētu** atgriezeniskās cilpas `redirect_uri`. OmniRoute to nevar mainīt — pakalpojumu
-sniedzējs vienmēr novirza pārlūkprogrammu atpakaļ uz to pašu iepriekš definēto adresi:
+Codex, xAI (`xai-oauth`) un Grok CLI (`grok-cli`) reģistrē a** fiksēts** loopback `redirect_uri` ar to augšpus OAuth lietotni. OmniRoute nevar to mainīt — pakalpojumu sniedzējs vienmēr nosūta pārlūkprogrammu atpakaļ uz to pašu kodēto adresi:
 
-| Pakalpojumu sniedzējs | Fiksētais atzvanīšanas URL, uz kuru novirza pakalpojumu sniedzējs |
-| --------------------- | ----------------------------------------------------------------- |
-| `codex`               | `http://localhost:1455/auth/callback`                             |
-| `xai-oauth`           | `http://127.0.0.1:56121/callback`                                 |
-| `grok-cli`            | `http://127.0.0.1:56122/callback`                                 |
+| Pakalpojumu sniedzējs | Fiksēta atzvanīšana, uz kuru pakalpojumu sniedzējs novirza |
+| --------------------- | ---------------------------------------------------------- |
+| `codex`               | `http://localhost:1455/auth/callback`                      |
+| `xai-oauth`           | `http://127.0.0.1:56121/callback`                          |
+| `grok-cli`            | `http://127.0.0.1:56122/callback`                          |
 
-`localhost` šeit nozīmē **datoru, kurā darbojas pārlūkprogramma**, savukārt OmniRoute PKCE
-atzvanīšanas serveris klausās **servera** atgriezeniskās cilpas interfeisā. Atverot informācijas paneli
-LAN adresē, piemēram, `http://192.168.0.15:20128`, tie nekad nesavienojas: autorizācijas
-kods tiek piegādāts jūsu klēpjdatora adresei `localhost:1455`, kur nekas neklausās,
-un pakalpojumu sniedzējs nevar pabeigt pierakstīšanos, neparādot kļūdu.
+`localhost` tur nozīmē** iekārta, kurā darbojas pārlūkprogramma** , kamēr OmniRoutePKCE atzvanīšanas serveris klausās** servera** cilpa. Atveriet informācijas paneli LAN adresē, piemēram `http://192.168.0.15:20128`, un abi nekad nesatiekas: autorizācijas kods tiek piegādāts jūsu klēpjdatora `localhost:1455`, kur nekas neklausās, un pakalpojumu sniedzējs neizdodas pierakstīties, neatklājot kļūdu.
 
-Informācijas panelis to nosaka pirms uznirstošā loga atvēršanas un parāda tuneļa komandu,
-nevis ļauj pieteikšanās procesam nemanāmi izgāzties (#8046).
+Informācijas panelis to konstatē pirms uznirstošā loga atvēršanas un parāda tuneļa komandu, nevis ļauj klusai pieteikšanās kļūmei (#8046).
 
-### Risinājums — pārsūtiet **abas** pieslēgvietas
+### Fix — uz priekšu** gan** ostas
 
 ```bash
-# Datorā, kurā darbojas PĀRLŪKPROGRAMMA:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# pēc tam atveriet http://localhost:20128 un no turienes savienojiet Codex
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Ir nepieciešamas divas pārsūtīšanas; arī tikai vienas pieslēgvietas pārsūtīšana nedarbosies:
+Ir nepieciešami divi pārsūtīšanas gadījumi, un tikai viena pārsūtīšana joprojām neizdodas:
 
-- **`20128`** (informācijas paneļa pieslēgvieta) padara izcelsmi par īstu lokālo `localhost`, kas
-  vispār ļauj OmniRoute palaist PKCE atzvanīšanas serveri — LAN izcelsme nekad
-  nesasniedz šo atzaru.
-- **`1455`** (pakalpojumu sniedzēja fiksētā atzvanīšanas pieslēgvieta) ir vieta, uz kuru pārlūkprogramma tiek novirzīta
-  atpakaļ; tai pa tuneli jāsasniedz servera atgriezeniskās cilpas interfeiss.
+- **`20128`** (informācijas paneļa ports) padara oriģinālu true-localhost, kas liek OmniRoute startēt PKCE atzvanīšanas serveri vispār — LAN oriģināls nekad nesasniedz šo atzaru.
+- **`1455`** (pakalpojumu sniedzēja fiksētais atzvanīšanas ports) ir vieta, uz kuru pārlūkprogramma tiek nosūtīta atpakaļ; tai ir jāpāriet uz servera atgriezenisko saiti.
 
-Savienojot xAI vai Grok CLI, aizstājiet `1455` ar `56121`/`56122`, bet `20128` — ar
-savu faktisko informācijas paneļa pieslēgvietu. Turiet tuneli atvērtu, līdz savienojums tiek parādīts kā
-aktīvs.
+Nomainiet `1455` pret `56121`/`56122`, kad pievienojat xAI vai Grok CLI, un `20128` pret savu faktisko informācijas paneļa portu. Turiet tuneli atvērtu, līdz savienojums tiek parādīts kā aktīvs.
 
-> **Nav SSH piekļuves?** Codex un Grok CLI pieņem arī ielīmētu pilnvaru — savienošanas dialoglodziņa cilnē **Ielīmēt API
-> atslēgu** / **Importēt auth.json**. Šajā ceļā netiek izmantota atgriezeniskās cilpas
-> atzvanīšana, tāpēc tas darbojas no jebkuras izcelsmes. Codex papildus pieņem vienkāršu piekļuves
-> pilnvaru vai `~/.codex/auth.json` sesijas bloku.
+> **Nav SSH piekļuves?** Codex un Grok CLI pieņem arī ielīmētu marķieri — the** Ielīmējiet API atslēgu** /** Importēt auth.json** cilne savienojuma dialoglodziņā. Šim ceļam nav atpakaļzvana, tāpēc tas darbojas no jebkura sākuma. Codex papildus pieņem tukšas piekļuves pilnvaru vai `~/.codex/auth.json` sesijas blobu. Tiek ievadīts necaurspīdīgs Codex personiskās piekļuves pilnvaras (`at-...`).** Piekļuves pilnvara** cilne. Konts tiek pārbaudīts pirms marķiera saglabāšanas. Tokenam ir ierobežots darbības laiks, un tas ir jāmaina pat tad, ja izdevējs nepiedāvā derīguma termiņu. Dzēšot lokālo savienojumu, augšupējais marķieris netiek atsaukts. Atsaukt to vietnē https://chatgpt.com/admin/access-tokens. Šī ir saderība ar oficiālu akreditācijas datu uzticamai privātai izvietošanai, nevis apstiprinājumu. Īpašajā piekļuves pilnvaru lapā pašlaik ir aprakstītas Business un Enterprise darbvietas; vispārīgie Codex autentifikācijas dokumenti joprojām apraksta uzņēmumu.
 
 ---
 

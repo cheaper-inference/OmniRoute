@@ -36,6 +36,8 @@ const SAFE_KEYS = new Set([
   "XDG_DATA_HOME",
   "XDG_RUNTIME_DIR",
   "NODE_EXTRA_CA_CERTS",
+  // Boolean switch read by the Codex launch adapter. Not a credential.
+  "OMNIROUTE_CODEX_NATIVE_IMAGES",
 ]);
 
 function safeKey(key) {

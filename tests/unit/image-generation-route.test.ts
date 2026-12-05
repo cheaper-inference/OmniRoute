@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import dns from "node:dns";
+import { seedDataDirFromTemplate } from "../_setup/dbTemplate.ts";
 import { getSettledModelCatalogRouteResponse } from "../_setup/modelCatalogFixture.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-image-route-"));
@@ -81,6 +82,7 @@ async function resetStorage() {
   core.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
+  seedDataDirFromTemplate(core, TEST_DATA_DIR);
   // #6303 moved this route onto the shared unified catalog (getUnifiedModelsResponse),
   // which #6408 wrapped in a 1.5s TTL response cache keyed only by (prefix, isCodex
   // client, apiKey) — NOT by DB state. Without clearing it between test cases, a test
@@ -525,6 +527,54 @@ test("v1 image edit POST defaults Codex results to b64_json when response_format
   assert.equal(body.data[0].url, undefined);
 });
 
+test("v1 image edit POST forwards 128 hosted Codex references without truncation", async () => {
+  await seedConnection("codex", { apiKey: "codex-oauth-token" });
+  let forwardedReferences = -1;
+
+  globalThis.fetch = async (url, options: RequestInit = {}) => {
+    assert.equal(String(url), "https://chatgpt.com/backend-api/codex/responses");
+    const upstream = JSON.parse(String(options.body || "{}")) as CapturedResponsesBody;
+    forwardedReferences = upstream.input[0].content.filter(
+      (item) => item.type === "input_image"
+    ).length;
+    assert.deepEqual(upstream.tools, [
+      { type: "image_generation", output_format: "png", action: "edit" },
+    ]);
+    const event = {
+      type: "response.output_item.done",
+      item: {
+        type: "image_generation_call",
+        id: "ig_128_refs",
+        status: "completed",
+        result: "ZWRpdGVkLTEyOA==",
+      },
+    };
+    return new Response(`data: ${JSON.stringify(event)}\n\ndata: [DONE]\n\n`, {
+      status: 200,
+      headers: { "content-type": "text/event-stream" },
+    });
+  };
+
+  const formData = createCodexEditForm("combine all 128 references");
+  for (let index = 2; index <= 128; index += 1) {
+    formData.append(
+      "image[]",
+      new File([VALID_PNG_BYTES], `reference-${index}.png`, { type: "image/png" })
+    );
+  }
+
+  const response = await imageEditRoute.POST(
+    new Request("http://localhost/api/v1/images/edits", {
+      method: "POST",
+      body: formData,
+    })
+  );
+  const body = (await response.json()) as ImageResponseBody;
+  assert.equal(response.status, 200);
+  assert.equal(forwardedReferences, 128);
+  assert.equal(body.data[0].b64_json, "ZWRpdGVkLTEyOA==");
+});
+
 test("v1 image edit POST rejects excessive or malformed Codex reference sets", async () => {
   await seedConnection("codex", { apiKey: "codex-oauth-token" });
   globalThis.fetch = async () => {
@@ -532,7 +582,7 @@ test("v1 image edit POST rejects excessive or malformed Codex reference sets", a
   };
 
   const formData = createCodexEditForm("combine these references");
-  for (let index = 2; index <= 9; index += 1) {
+  for (let index = 2; index <= 129; index += 1) {
     formData.append(
       "image[]",
       new File([VALID_PNG_BYTES], `reference-${index}.png`, { type: "image/png" })
@@ -548,7 +598,7 @@ test("v1 image edit POST rejects excessive or malformed Codex reference sets", a
   const body = (await response.json()) as ErrorResponseBody;
 
   assert.equal(response.status, 400);
-  assert.match(body.error.message, /at most 8 reference images/i);
+  assert.match(body.error.message, /at most 128 reference images/i);
 
   const jsonResponse = await imageEditRoute.POST(
     new Request("http://localhost/api/v1/images/edits", {

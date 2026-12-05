@@ -95,6 +95,10 @@ const FACTS = {
     entries: 120,
     freeFirst: 1.6e9,
     freeGated: 6e6,
+    // The free-tier headline checks judge the real figure (computePublicFreeHeadline), published
+    // as headlineSteady/headlineFirst; freeSteady/freeFirst keep feeding the other checks.
+    headlineSteady: 1.4e9,
+    headlineFirst: 1.6e9,
     freePools: 30,
     engines: 5,
     cliTotal: 33,
@@ -123,6 +127,11 @@ const FACTS = {
   },
 };
 
+// Every README carries the big free-token figure with its label and the real one (D47/D48; the
+// "Row-sum figure required" invariant runs in both modes). Fixture READMEs carry the short pair so
+// the tests keep judging what they are about; ~1.4B matches FACTS.code.headlineSteady.
+const PAIR = "~9.9B as others count · ~1.4B real\n";
+
 const mem =
   (files: Record<string, string | null>): Reader =>
   (file) =>
@@ -149,9 +158,35 @@ const mirrorRow = (count: string) =>
 test("every check declares its scope, and every derived check has a locator", () => {
   const expected: Record<string, Check["scope"]> = {
     "DB migrations count (README mirrors)": "derived",
+    // Reach figures (docs/reference/reach-facts.json). These fixture facts carry no snapshot, so
+    // the checks judge the shape of the two README blocks only, in both modes.
+    "README reach Collected on (distributionCollectedOn)": "invariant",
+    "README reach npmDownloads30d": "invariant",
+    "README reach dockerPulls": "invariant",
+    "README reach releaseDownloads": "invariant",
+    "README reach youtubeVideos": "invariant",
+    "README reach youtubeViews": "invariant",
+    "README reach instagramVideos": "invariant",
+    "README reach instagramViews": "invariant",
+    "README reach tiktokVideos": "invariant",
+    "README reach tiktokViews": "invariant",
+    "README reach videos": "invariant",
+    "README reach videoViews": "invariant",
+    "README reach snapshotCollectedOn": "invariant",
+    "README reach snapshotVideos": "invariant",
+    "README reach snapshotYouTube": "invariant",
+    "README reach snapshotTikTok": "invariant",
+    "README reach snapshotInstagram": "invariant",
+    "README reach snapshotViews": "invariant",
+    "README reach snapshotCreators": "invariant",
     "Provider count": "derived",
     "Provider count (secondary docs and skills)": "derived",
     "No exact provider count (package.json description)": "invariant",
+    "Row-sum figure placement (free-tier docs)": "invariant",
+    "Row-sum figure placement (method page)": "invariant",
+    "Row-sum figure kept out (package.json, llm.txt, MCP/A2A outputs)": "invariant",
+    "No free-token figure (package.json, llm.txt)": "invariant",
+    "Row-sum figure required (headline block files)": "invariant",
     "DB migrations count": "derived",
     "Package version (docs prose)": "derived",
     "Coverage floor (docs vs blocking ratchet)": "derived",
@@ -164,6 +199,10 @@ test("every check declares its scope, and every derived check has a locator", ()
     "Manifest free-tier capability count (live code)": "release-only",
     "SVG canonical numbers (live code)": "derived",
     "Free-tier headline (live catalog)": "derived",
+    "Free-tier catalog audit date (README)": "derived",
+    "Free-tier catalog audit date (README budget image alt text)": "derived",
+    "Free-tier catalog audit date (reference heading)": "derived",
+    "Per-provider free-tier table (live catalog)": "derived",
     "compression engines (live code)": "derived",
     "MCP tools (live code)": "derived",
     "MCP scopes (live code)": "derived",
@@ -171,6 +210,14 @@ test("every check declares its scope, and every derived check has a locator", ()
     "free-forever providers (live code)": "derived",
     "free-tier catalog entries (live code)": "derived",
     "recurring pools (live code)": "derived",
+    "providers with free access (live code)": "derived",
+    "free providers with an API key (live code)": "derived",
+    "free providers without a key (live code)": "derived",
+    "free providers through a tool account (live code)": "derived",
+    "free providers through a web chat (live code)": "derived",
+    "pools with a published quota (live code)": "derived",
+    "catalog rows with free access (live code)": "derived",
+    "distinct free models (live code)": "derived",
     "hard-stop-guaranteed entries (live code)": "derived",
     "training-disclosure entries (live code)": "derived",
     "Free provider rankings sortBy (live code)": "invariant",
@@ -282,6 +329,12 @@ test("pr: removing a required claim fails (the refresh would lose its marker)", 
       "<p>no table any more</p>\n",
       "DB migrations count (README mirrors)",
     ],
+    [
+      "README.md",
+      "> <sub>Catalog last audited on 2026-11-23.</sub>\n",
+      "> <sub>Catalog last audited recently.</sub>\n",
+      "Free-tier catalog audit date (README)",
+    ],
   ];
   for (const [file, base, head, label] of cases) {
     const { violations } = gate.evaluatePrDiff({
@@ -310,8 +363,8 @@ test("pr: a deleted file and an unchanged file are not judged", () => {
 
 test("pr: writer branches may write managed numbers", () => {
   const files = {
-    readBase: mem({ "README.md": "OmniRoute routes 392 providers.\n" }),
-    readHead: mem({ "README.md": "OmniRoute routes 393 providers.\n" }),
+    readBase: mem({ "README.md": "OmniRoute routes 392 providers.\n" + PAIR }),
+    readHead: mem({ "README.md": "OmniRoute routes 393 providers.\n" + PAIR }),
     changedFiles: ["README.md"],
   };
   for (const branch of [
@@ -330,6 +383,53 @@ test("pr: writer branches may write managed numbers", () => {
   assert.equal(feature.violations.length, 1);
   assert.match(feature.footer.map((f) => f.text).join("\n"), /managed-value edit/);
 });
+
+test("pr mode accepts moving the same figures to a starred heading and note", () => {
+  const [big, real] = PAIR.match(/~[\d.]+[BM]/g) ?? [];
+  assert.ok(big && real);
+  const heading = `## ${big}\\* Free Tokens / Month`;
+  const label = "* Sum of every row in the catalog, ended offers included.";
+  const steady = `Counting each shared quota once, one account per provider reaches about ${real} a month today.`;
+  const link = "[How we count →](docs/reference/FREE_TIERS.md#how-we-count)";
+  const run = (content: string) =>
+    gate.runCountsGate({
+      mode: "pr",
+      branch: "docs/free-token-footnote",
+      readBase: mem({ "README.md": PAIR }),
+      readHead: mem({ "README.md": content }),
+      changedFiles: ["README.md"],
+    });
+  const result = run(`${heading}\n\n<sub>${label} ${steady} ${link}</sub>`);
+  assert.equal(result.exitCode, 0, result.lines.join("\n"));
+  assert.deepEqual(result.violations, []);
+});
+
+for (const [name, note] of [
+  ["the footnote", ""],
+  ["the ended offers", "* Sum of every row in the catalog. REAL LINK"],
+  ["the real figure", "* Sum of every row in the catalog, ended offers included. LINK"],
+  ["the method link", "* Sum of every row in the catalog, ended offers included. REAL"],
+] as const) {
+  test(`pr mode rejects a starred figure missing ${name}`, () => {
+    const [big, real] = PAIR.match(/~[\d.]+[BM]/g) ?? [];
+    assert.ok(big && real);
+    const footnote = note
+      .replace("REAL", `${real} counting each shared quota once.`)
+      .replace("LINK", "[How we count →](docs/reference/FREE_TIERS.md#how-we-count)");
+    const result = gate.runCountsGate({
+      mode: "pr",
+      branch: "docs/free-token-footnote",
+      readBase: mem({ "README.md": PAIR }),
+      readHead: mem({ "README.md": `${PAIR}\n## Another claim: ${big}*\n\n${footnote}` }),
+      changedFiles: ["README.md"],
+    });
+    assert.equal(result.exitCode, 1, result.lines.join("\n"));
+    assert.ok(
+      result.lines.some((l) => /README.md.*footnote/.test(l)),
+      result.lines.join("\n")
+    );
+  });
+}
 
 test("an invariant that breaks fails in both modes", () => {
   const broken = mem({
@@ -411,7 +511,7 @@ test("release: code facts that cannot be collected exit 2 as infrastructure, not
     mode: "release",
     facts: { ...FACTS, code: null },
     factsError: { kind: "exit", detail: "probe exited 1" },
-    readHead: mem({ ...locales, "README.md": "OmniRoute routes 392 providers.\n" }),
+    readHead: mem({ ...locales, "README.md": "OmniRoute routes 392 providers.\n" + PAIR }),
   });
   assert.equal(both.exitCode, 1);
   assert.equal(both.strict, 1);
@@ -497,14 +597,14 @@ test("planDerivedRewrites + release mode clear every rewritable STRICT drift (re
   assert.deepEqual(gate.planDerivedRewrites({ facts: shifted, readFile: overlay }).files, []);
 });
 
-test("planDerivedRewrites keeps a mirror's own digits and leaves the rounded headline to a human", () => {
+test("planDerivedRewrites keeps a mirror's own digits and refreshes the headline and the gated figure", () => {
   const persian = mirrorRow("۲۳۹");
   const plan = gate.planDerivedRewrites({
     facts: { ...FACTS, migrations: 240 },
     readFile: mem({
       "docs/i18n/fa/README.md": persian,
       "docs/reference/FREE_TIERS.md":
-        "About ~9.9B free tokens a month, +~6M behind regional identity verification.\n",
+        "About ~9.9B free tokens a month, +~7M behind regional identity verification.\n",
     }),
   });
   const fa = plan.files.find((f) => f.path === "docs/i18n/fa/README.md");
@@ -522,13 +622,19 @@ test("planDerivedRewrites keeps a mirror's own digits and leaves the rounded hea
       ?.validate?.(fa.after).ok,
     true
   );
-  assert.ok(
-    plan.manual.some(
+  // The gated figure is printed the way the formatter prints it, so the plan refreshes it with
+  // the headline instead of leaving a manual item. FACTS carries 6M behind the regional check.
+  assert.deepEqual(
+    plan.manual.filter(
       (m) =>
         m.path === "docs/reference/FREE_TIERS.md" && m.label === "Free-tier headline (live catalog)"
-    )
+    ),
+    []
   );
-  assert.ok(!plan.files.some((f) => f.path === "docs/reference/FREE_TIERS.md"));
+  assert.equal(
+    plan.files.find((f) => f.path === "docs/reference/FREE_TIERS.md")?.after,
+    "About ~1.4B free tokens a month, +~6M behind regional identity verification.\n"
+  );
 });
 
 // --- shared locators ---------------------------------------------------------------------
@@ -585,7 +691,7 @@ function prRepo(
   const origin = path.join(dir, "origin");
   fs.mkdirSync(origin);
   git(origin, "init", "-q");
-  commitFile(origin, "README.md", "OmniRoute routes 392 providers.\n", "c1");
+  commitFile(origin, "README.md", "OmniRoute routes 392 providers.\n" + PAIR, "c1");
   const eventBase = commitFile(origin, "notes.txt", "base\n", "c2");
   git(origin, "switch", "-q", "-c", "feat/x");
   commitFile(origin, feature.file, feature.content, "feature");
@@ -621,7 +727,7 @@ const prEnv = (baseSha: string) => ({
 });
 
 test("fetch-depth 2 + BASE_SHA: the base resolves on GitHub's PR merge commit", () => {
-  const repo = prRepo({ file: "README.md", content: "OmniRoute routes 393 providers.\n" });
+  const repo = prRepo({ file: "README.md", content: "OmniRoute routes 393 providers.\n" + PAIR });
   try {
     const ci = ciCheckout(repo, 2);
     assert.equal(
@@ -649,7 +755,7 @@ test("a base that moved after the event: the merge commit's first parent is the 
   // The release refresh rewrote README.md on main after the PR event; the PR touched notes only.
   const repo = prRepo(
     { file: "notes.txt", content: "feature\n" },
-    { file: "README.md", content: "OmniRoute routes 395 providers.\n" }
+    { file: "README.md", content: "OmniRoute routes 395 providers.\n" + PAIR }
   );
   try {
     for (const depth of [2, null]) {
@@ -668,7 +774,7 @@ test("pr base: unresolvable in CI is exit 2; local, no-PR and queue runs skip th
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "docs-counts-nobase-"));
   try {
     git(dir, "init", "-q");
-    commitFile(dir, "README.md", "OmniRoute routes 392 providers.\n", "only");
+    commitFile(dir, "README.md", "OmniRoute routes 392 providers.\n" + PAIR, "only");
 
     const ci = gate.runCountsGate({ mode: "pr", root: dir, env: prEnv("0".repeat(40)) });
     assert.equal(ci.exitCode, 2, ci.lines.join("\n"));
@@ -707,11 +813,15 @@ test("pr base: unresolvable in CI is exit 2; local, no-PR and queue runs skip th
 });
 
 test("planDerivedRewrites moves every strategy-count claim #15159 pins (real tree)", () => {
-  // The tree states the strategy count of the last refresh (the snapshot), not the fixture's.
-  const treeCount = JSON.parse(readReal("docs/reference/derived-facts.json") as string)
-    .routingStrategies as number;
+  // The tree states the strategy count and the version of the last refresh (the snapshot), not
+  // the fixture's. With the fixture's version the plan would also rewrite the version prose of
+  // llm.txt after a bump (v3.8.55 cut, 2026-11-16: "3.8.55" -> "3.8.54"), and the llm.txt check
+  // below would fail for a reason that has nothing to do with strategy counts.
+  const snapshot = JSON.parse(readReal("docs/reference/derived-facts.json") as string);
+  const treeCount = snapshot.routingStrategies as number;
   assert.ok(Number.isInteger(treeCount) && treeCount >= 20, `snapshot count ${treeCount}`);
-  const treeFacts = { ...FACTS, routingStrategies: treeCount };
+  assert.match(String(snapshot.version), /^\d+\.\d+\.\d+$/, "snapshot version");
+  const treeFacts = { ...FACTS, routingStrategies: treeCount, version: String(snapshot.version) };
   const live = gate.planDerivedRewrites({ facts: treeFacts, readFile: readReal });
   const next = treeCount + 1;
   const plan = gate.planDerivedRewrites({
@@ -781,9 +891,9 @@ test("pr: a declared batch (the merge train) skips the managed-value diff", () =
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "docs-counts-batch-"));
   try {
     git(dir, "init", "-q");
-    commitFile(dir, "README.md", "OmniRoute routes 392 providers.\n", "base");
+    commitFile(dir, "README.md", "OmniRoute routes 392 providers.\n" + PAIR, "base");
     const baseSha = git(dir, "rev-parse", "HEAD");
-    commitFile(dir, "README.md", "OmniRoute routes 395 providers.\n", "nightly refresh");
+    commitFile(dir, "README.md", "OmniRoute routes 395 providers.\n" + PAIR, "nightly refresh");
     // Detached, as the train's worktree is: no branch name tells a writer from a feature.
     git(dir, "checkout", "-q", "--detach");
 

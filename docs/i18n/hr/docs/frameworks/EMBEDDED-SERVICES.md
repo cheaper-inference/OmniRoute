@@ -4,7 +4,7 @@
 
 ---
 
-> **Verzija:** v3.8.44** Zadnje ažuriranje:** 2026-10-28** Publika:** Inženjeri koji dodaju, održavaju ili otklanjaju pogreške ugrađenih usluga (9Router, CLIProxyAPI, Mux, Bifrost, open-wa, LLMLingua, sing-box).
+> **Verzija:** v3.8.44** Publika:** Inženjeri koji dodaju, održavaju ili otklanjaju pogreške ugrađenih usluga (9Router, CLIProxyAPI, Mux, Bifrost, open-wa, LLMLingua, sing-box).
 
 Ugrađene usluge su lokalno instalirani alati za pomoć procesima koje OmniRoute instalira, nadzire i izlaže kao prvoklasne ciljeve usmjeravanja. Za razliku od vanjskih pružatelja usluga (do kojih se dolazi putem interneta putem ključeva API ), ugrađene usluge rade na istom računalu kao i OmniRoute i komuniciraju preko povratne petlje.
 
@@ -556,6 +556,8 @@ Ovaj proxy:
 - Prepisuje HTML odgovore da ubaci `<base href>` i normalizira apsolutne putanje (`/foo` → `/dashboard/.../embed/foo`)
 
 WebSocket nadogradnjama za ugrađenu nadzornu ploču upravlja prateći poslužitelj na namjenskom priključku (pogledajte `src/lib/services/embedWsProxy.ts`).
+
+Svaka nadogradnja je autorizirana prije otvaranja tunela, s istim pravilima kao i ruta za ugradnju HTTP : peer mora biti u povratnoj petlji bez zaglavlja prosljeđivanja obrnutog proxyja, `Origin` preglednika mora biti izvor nadzorne ploče (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` proširuju zadane postavke povratne petlje), a pozivatelj treba sesiju nadzorne ploče ili API ključ za opseg upravljanja osim ako je prijava na nadzornu ploču onemogućena.
 
 **Sigurnost:** Ugrađene proxy rute klasificirane su pod `LOCAL_ONLY_API_PREFIXES` i do njih se može doći samo iz povratne petlje. Napadač koji dobije JWT preko Cloudflare/Ngrok tunela ne može proxy u ugrađene usluge.
 

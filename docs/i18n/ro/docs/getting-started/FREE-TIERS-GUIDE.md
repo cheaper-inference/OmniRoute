@@ -21,40 +21,40 @@ OmniRoute **agregă** conexiunile configurate într-un singur endpoint. Trebuie 
 
 ## Furnizori reprezentativi cu acces gratuit
 
-### Acces recurent, fără cheie sau fără plafon
+### Acces recurent, fără cheie sau nelimitat
 
-Acești furnizori oferă, în catalogul auditat, o modalitate de acces gratuit recurent, fără cheie sau fără plafon. „Fără plafon” înseamnă că nu există o limită publicată de tokenuri; se pot aplica în continuare limite privind rata, concurența, contul, regiunea și politicile:
+Acești furnizori au o cale de acces gratuit recurentă, fără cheie sau nelimitată în catalogul auditat. „Nelimitat” înseamnă nicio limită de simbol publicată; limitele de rată, concurență, cont, regional și politici se pot aplica în continuare:
 
-| Furnizor          | Modele                                                                                        | Cotă                                                                                                                                                        | Cum vă conectați                                                                                               |
-| ----------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 și altele                                         | Catalogul auditat estimează un fond lunar comun de 25K de tokenuri                                                                                          | Flux OAuth/de cont; termenii și condițiile sunt marcați cu `avoid` în catalog                                  |
-| **Pollinations**  | Setul actual de modele fără cheie; unele modele anterioare au fost retrase sau necesită cheie | Fără cheie; nicio limită publicată de tokenuri                                                                                                              | Nu sunt necesare credențiale de furnizor pentru modelele fără cheie                                            |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 și altele                         | Cheie API gratuită (fără limite de rată, fără card); **fiecare solicitare este înregistrată** în scopuri de cercetare (puteți refuza la logfare.ai/consent) | Cheie instantanee la logfare.ai/register; termeni și confidențialitate la logfare.ai/tos și logfare.ai/privacy |
-| **Cloudflare AI** | Catalogul Workers AI                                                                          | Fondul auditat este estimat la ~30M de tokenuri/lună pe baza unităților de utilizare publicate                                                              | Cont Cloudflare și credențiale API                                                                             |
-| **Gemini**        | Familia Gemini Flash                                                                          | Limite de rată variabile în funcție de proiect/model; oferta principală nu include o alocare lunară fixă de tokenuri                                        | Cheie API Google AI Studio; verificați limitele active ale proiectului                                         |
-| **Groq**          | Modele Llama, GPT-OSS și Qwen                                                                 | Fondul auditat este estimat la ~15M de tokenuri/lună                                                                                                        | Cheie API Groq; se aplică limite de rată                                                                       |
+| Furnizor          | Modele                                                                                           | Cotă                                                                                                                                          | Cum să te conectezi                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 și altele                                            | Catalogul auditat estimează un pool lunar partajat de 25.000 de jetoane                                                                       | flux OAuth/account ; ToS a marcat `avoid` în catalog                                          |
+| **Polenizări**    | Set actual de modele fără cheie; unele modele anterioare sunt întrerupte sau sunt necesare cheie | fără cheie; nici un token cap publicat                                                                                                        | Nu există acreditări de furnizor pentru modelele fără cheie                                   |
+| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 și multe altele                      | Cheie API gratuită (fără limite de tarif, fără card);** fiecare cerere este înregistrată** pentru cercetare (renunțați la logfare.ai/consent) | Cheie instantanee la logfare.ai/register; ToS/privacy la logfare.ai/tos și logfare.ai/privacy |
+| **Cloudflare AI** | Catalogul muncitorilor AI                                                                        | Estimările grupului auditat ~ 23M tokens/month din unitățile de utilizare publicate (catalog auditat 2026-11-23)                              | contul Cloudflare și acreditările API                                                         |
+| **Gemini**        | Familia Flash Gemini                                                                             | Limite variabile ale ratei project/model ; nu este inclusă nicio subvenție lunară fixă de simboluri în titlu                                  | Google AI Studio API key; verifica limitele active ale proiectului                            |
+| **Groq**          | Modelele Llama, GPT-OSS și Qwen                                                                  | Estimările grupului auditat ~ 24M tokens/month (4 limite per model, catalog auditat 23-11-2026)                                               | Groq API ; se aplică limite de rată                                                           |
 
-### Bonusuri la înregistrare și credite specifice furnizorilor
+### Granturi de înscriere și credite specifice furnizorului
 
-Acești furnizori oferă bonusuri la înregistrare sau credite promoționale, în funcție de regulile lor de eligibilitate. Conform verificării din 2026-10-08, [tarifele Cerebras](https://www.cerebras.ai/pricing) necesită o metodă de plată pentru un credit unic de $5, care expiră după 30 de zile; acesta nu reprezintă o cotă recurentă de tokenuri. [Limitele de rată Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) variază în funcție de proiect, model și nivel, astfel încât nu sunt convertite într-o alocare lunară garantată de tokenuri.
+Acești furnizori oferă granturi de înscriere sau credite promoționale, în funcție de regulile lor de eligibilitate. După cum a fost verificat în 2026-10-08, [prețul Cerebras](https://www.cerebras.ai/pricing) necesită o metodă de plată pentru un credit unic de 5 USD care expiră după 30 de zile; nu este o cotă de token recurentă. [Limitele ratei Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) variază în funcție de proiect, model și nivel, așa că nu sunt convertite într-un grant lunar garantat.
 
-| Furnizor      | Credite gratuite                                                                     | Modele                        | Cum se obțin                                                             |
-| ------------- | ------------------------------------------------------------------------------------ | ----------------------------- | ------------------------------------------------------------------------ |
-| **Cerebras**  | Credit promoțional unic de $5; expiră după 30 de zile                                | Catalogul actual de inferență | Cont și metodă de plată validă                                           |
-| **DeepSeek**  | 5M de tokenuri gratuite                                                              | DeepSeek V4                   | Înregistrați-vă la platform.deepseek.com                                 |
-| **LongCat**   | Bonus unic de 10M de tokenuri                                                        | LongCat 2.0                   | Cheie API + KYC; plată în funcție de utilizare după epuizarea bonusului  |
-| **Vertex AI** | Credit de înregistrare de $300, reprezentat ca ~300M de tokenuri în modelul de buget | Gemini și modele partenere    | Cont Google Cloud; se aplică reguli privind facturarea și eligibilitatea |
+| Furnizor      | Credite gratuite                                                                              | Modele                      | Cum să obțineți                                                     |
+| ------------- | --------------------------------------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------- |
+| **Cerebras**  | Credit promoțional unic de 5 USD; expiră după 30 de zile                                      | Catalog de inferență curent | Cont și metodă de plată validă                                      |
+| **DeepSeek**  | 5 milioane de jetoane gratuite                                                                | DeepSeek V4                 | Înscrieți-vă la platform.deepseek.com                               |
+| **LongCat**   | Grant unic de 10 milioane de token                                                            | LongCat 2.0                 | API key + KYC; pay-as-you-go after the grant                        |
+| **Vertex AI** | Credit de înscriere de 300 USD reprezentat ca jetoane ~ de 300 de milioane în modelul bugetar | Gemini și modele partenere  | cont Google Cloud; se aplică regulile de facturare și eligibilitate |
 
-### Alte forme de acces limitat
+### Alte acces limitat
 
-Acești furnizori au **niveluri gratuite** cu limite specifice:
+Acești furnizori au** niveluri gratuite** cu limite specifice:
 
-| Furnizor                   | Limită gratuită                                                                                      | Modele                              | Recomandat pentru |
-| -------------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------- | ----------------- |
-| **GitHub Models**          | Fondul comun auditat este estimat la ~18M de tokenuri/lună                                           | Evaluarea unei game largi de modele |
-| **Hugging Face**           | Fond lunar recurent de mici dimensiuni                                                               | Experimente și varietate de modele  |
-| **OpenRouter free models** | Fond comun cu număr limitat de solicitări; o suplimentare unică opțională mărește alocarea recurentă | Catalog amplu de rezervă            |
-| **AI Horde**               | Capacitate comunitară fără cheie; disponibilitatea variază                                           | Inferență distribuită oportunistă   |
+| Furnizor                       | Limită gratuită                                                                           | Modele                             | Cel mai bun pentru |
+| ------------------------------ | ----------------------------------------------------------------------------------------- | ---------------------------------- | ------------------ |
+| **Modele GitHub**              | Estimările grupului comun auditat ~ 18M tokens/month                                      | Evaluare amplă a modelului         |
+| **Față îmbrățișată**           | Mic bazin lunar recurent                                                                  | Experimente și varietate de modele |
+| **OpenRouter modele gratuite** | Piscina comună limitată la cerere; reîncărcarea opțională unică crește alocația recurentă | Catalog alternativ larg            |
+| **AI Hoarda**                  | Capacitatea comunității fără cheie; disponibilitatea variază                              | Inferență distribuită oportunistă  |
 
 ---
 
@@ -82,7 +82,7 @@ Apoi utilizați `model: "auto"`, iar OmniRoute va:
 
 ---
 
-## Cum să conectați furnizori gratuiți
+## Cum să conectați furnizorii gratuiti
 
 ### Pasul 1: Deschideți tabloul de bord
 
@@ -90,25 +90,45 @@ Accesați `http://localhost:20128` în browser.
 
 ### Pasul 2: Accesați Furnizori
 
-Faceți clic pe **Furnizori** în bara laterală.
+Clic** Furnizorii** în bara laterală.
 
-### Pasul 3: Faceți clic pe Adăugați un furnizor
+### Pasul 3: faceți clic pe Adăugați furnizor
 
-Faceți clic pe butonul **+ Adăugați un furnizor**.
+Faceți clic pe**+ Adăugați furnizorul** buton.
 
 ### Pasul 4: Selectați un furnizor gratuit
 
-Răsfoiți catalogul și verificați metadatele actuale `hasFree`, de autentificare, cotă, confidențialitate și ToS ale fiecărui furnizor. Cardul furnizorului și
-[Referința nivelurilor gratuite](../reference/FREE_TIERS.md) fac distincția între resursele recurente,
-accesul nelimitat/fără cheie, creditele de înregistrare, intrările întrerupte și sursele cu risc mai ridicat.
+Răsfoiți catalogul și inspectați metadatele actuale `hasFree`, auth, quota, confidențialitate și ToS ale fiecărui furnizor. Cardul furnizorului și [Free Tiers Reference](../reference/FREE_TIERS.md) disting pool-urile recurente, accesul uncapped/keyless, creditele de înscriere, intrările întrerupte și sursele cu risc mai mare.
 
 ### Pasul 5: Faceți clic pe Conectare
 
-Pentru un furnizor `NOAUTH`, OmniRoute nu solicită o acreditare pentru serviciul din amonte. Acest lucru nu garantează că serviciul din amonte acceptă clienți terți sau că dispune de capacitate. Furnizorii OAuth și cei care utilizează chei API trebuie conectați prin fluxul de cont documentat. Clientul dvs. utilizează în continuare cheia API OmniRoute afișată în **Tablou de bord → Puncte finale** atunci când autentificarea routerului este activată.
+Pentru un furnizor `NOAUTH`, OmniRoute nu solicită o autentificare în amonte. Acest lucru nu garantează că în amonte acceptă clienți terți sau are capacitate disponibilă. Furnizorii de chei OAuth și API trebuie să fie conectați prin fluxul de cont documentat. Clientul dvs. folosește în continuare o cheie OmniRoute API creată în** Tabloul de bord → API Chei** (afișat o singură dată, la creare) când autentificarea routerului este activată.
 
 ### Pasul 6: Repetați
 
-Conectați mai mulți furnizori ale căror condiții și al căror model de confidențialitate se potrivesc cazului dvs. de utilizare.
+Conectați mai mulți furnizori ai căror termeni și model de confidențialitate se potrivesc cazului dvs. de utilizare.
+
+---
+
+## De la dsh „Modelul nostru gratuit”
+
+Pluginul [dsh-our-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model) pentru gazda agentului dsh ajunge la două niveluri în amonte. OmniRoute are deja un furnizor pentru fiecare, dar numai unul dintre ei este o cale liberă în OmniRoute:
+
+| Bandă pentru pluginuri | în amonte                                   | furnizorul OmniRoute        | Gratuit în OmniRoute? | Cum să te conectezi                                                                  |
+| ---------------------- | ------------------------------------------- | --------------------------- | --------------------- | ------------------------------------------------------------------------------------ |
+| Canalul Kilo           | Gateway Kilo AI (`api.kilo.ai/api/gateway`) | `kilo-gateway` (alias `kg`) | Da                    | Cheia API opțională: lăsați-o goală pentru a utiliza pool-ul gratuit al gateway-ului |
+| Banda liberă           | OpenCode Zen (`opencode.ai`)                | `opencode-zen`              | Nu                    | Your own OpenCode API key from [opencode.ai/zen](https://opencode.ai/zen)            |
+
+**Kilogram.** Apelați pool-ul gratuit ca `kilo-gateway/<model>` sau `kg/<model>`, de exemplu `kg/kilo-auto/free` (ruterul automat gratuit al lui Kilo) sau unul dintre modelele `:free` ale gateway-ului. Setul liber se rotește; `kilo-gateway` trece prin ID-uri de model care nu sunt în lista încorporată a lui OmniRoute, astfel încât un model pe care îl listează astăzi gateway-ul poate fi apelat înainte ca catalogul să-l includă. Cardurile de modele gratuite ale Kilo spun că solicitările pot fi înregistrate de furnizorul din amonte și utilizate pentru a-și îmbunătăți serviciile, așa că nu trimiteți date sensibile.
+
+**OpenCode.** Banda gratuită a pluginului este oferta fără cheie a OpenCode. OmniRoute nu oferă această ofertă ca acces gratuit:
+
+- Furnizorul OpenCode fără cheie al lui OmniRoute a fost eliminat la cererea operatorului lui OpenCode(consultați [Furnizori eliminați](../reference/REMOVED_PROVIDERS.md) ).
+- [Documentația endpoint-](https://opencode.ai/v2/docs/console/models/#endpoints) ului lui OpenCode leagă ofertele sale de chat gratuit de propriul client al lui OpenCode, așa că OmniRoute nu le numără și nu le indică drept gratuite.
+
+ID-urile modelului pe care le arată pluginul, cum ar fi `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` și `nemotron-3.5-lightning-free`, sunt în catalogul `opencode-zen`. Conectați `opencode-zen` cu propria dvs. cheie OpenCode pentru a le folosi în condițiile contului dvs. OpenCode.
+
+**Portul local al pluginului.** Pluginul își poate expune modelele pe un port local compatibil cu OpenAI (implicit `18899`). Orice astfel de punct final poate fi adăugat ca [furnizor personalizat compatibil cu OpenAI](../guides/USER_GUIDE.md#custom-openai-compatible-providers), dar OmniRoute nu instalează, nu pornește sau actualizează pluginul, iar pluginul decide care amonte servește fiecare cerere. Restricțiile OpenCode de mai sus se aplică ofertei lui OpenCode, indiferent de client care trimite cererea.
 
 ---
 
@@ -155,18 +175,16 @@ cota sau politica de acces a unui furnizor.
 
 ---
 
-## Calculul nivelului gratuit
+## Matematică gratuită
 
-Catalogul activ, cu deduplicare la nivel de fonduri comune, raportează în prezent:
+Catalogul live, deduplicat în grup, raportează în prezent:
 
-| Indicator                          | Valoarea auditată actuală | Interpretare                                                                                |
-| ---------------------------------- | ------------------------: | ------------------------------------------------------------------------------------------- |
-| Alocare cuantificată recurentă     |  **~1.62B tokenuri/lună** | Fondurile comune sunt numărate o singură dată; furnizorii fără limită sunt excluși din sumă |
-| Prima lună cu alocări la înscriere |       **~2.22B tokenuri** | Totalul recurent plus creditele unice și recurente                                          |
+| Metric                              |       Valoarea curentă auditată | Interpretare                                                           |
+| ----------------------------------- | ------------------------------: | ---------------------------------------------------------------------- |
+| Grant cuantificat recurent          | **~ 111M gratuit tokens/month** | Piscine comune numărate o dată; exclude furnizorii nelimitați din sumă |
+| Prima lună cu granturi de înscriere |        **~ 111M în prima lună** | Total recurent plus credite unice și recurente                         |
 
-Acestea sunt estimări pentru întregul catalog, calculate pentru conturi eligibile separate, nu o alocare oferită de OmniRoute sau o predicție pentru o instalare nouă. Capacitatea pe care o puteți utiliza depinde de furnizorii pe care îi conectați și de condițiile lor actuale. Valorile sunt calculate din `open-sse/config/freeModelCatalog.ts`; consultați
-[Referința nivelurilor gratuite](../reference/FREE_TIERS.md) pentru deduplicarea fondurilor comune, marcajele privind termenii și condițiile,
-intrările întrerupte și metodologia creditelor acordate la înscriere.
+Acestea sunt estimări la nivelul întregului catalog în conturi eligibile separate, nu o alocație furnizată de OmniRoute sau o predicție pentru o nouă instalare. Capacitatea dvs. utilizabilă depinde de furnizorii pe care îi conectați și de condițiile lor actuale. Valorile sunt calculate din `open-sse/config/freeModelCatalog.ts`; consultați [Referința pentru nivelurile gratuite](../reference/FREE_TIERS.md) pentru deduplicarea pool-ului, semnalizatoarele ToS, intrările întrerupte și metodologia de înscriere-credit.
 
 ---
 
