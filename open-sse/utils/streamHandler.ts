@@ -12,6 +12,7 @@ import { createCompletedResponsesToolHandoffWatcher } from "./responsesToolHando
 import { createStreamContentWatcher, type StreamContentWatcher } from "./streamReadiness.ts";
 import { hasOpenReasoning } from "./emptyTurnRetry.ts";
 import { createStallWatchdog } from "./streamStallWatchdog.ts";
+import { LATE_STREAM_VERDICT } from "./streamFailureFinalization.ts";
 import {
   buildSyntheticResponsesFailureId,
   SYNTHETIC_RESPONSES_SEQUENCE_NUMBER,
@@ -908,7 +909,11 @@ export function createDisconnectAwareStream(
                 )}`
               );
               streamController.handleError(
-                Object.assign(new Error(silentClose.reason), { statusCode: 502 })
+                Object.assign(new Error(silentClose.reason), {
+                  statusCode: 502,
+                  // The flush already recorded a completion; see onPipelineStreamError.
+                  [LATE_STREAM_VERDICT]: silentClose.reason !== "Provider returned empty content",
+                })
               );
               try {
                 // Isolate generated failure from any unfinished provider data.
