@@ -12,6 +12,7 @@ import {
   GEMINI_4_ARGON_PROMO_PRICING,
   GEMINI_4_CARBON_PROMO_PRICING,
   GEMINI_4_HYDROGEN_PRICING,
+  GEMINI_4_NEON_PRICING,
   GPT_5_5_PRICING,
   GPT_5_6_LUNA_PRICING,
   GPT_5_6_SOL_PRICING,
@@ -275,6 +276,7 @@ export const DEFAULT_PRICING_FRONTIER = {
   gemini: {
     "gemini-4-argon": GEMINI_4_ARGON_PROMO_PRICING,
     "gemini-4-carbon": GEMINI_4_CARBON_PROMO_PRICING,
+    "gemini-4-neon": GEMINI_4_NEON_PRICING,
     "gemini-4-hydrogen": GEMINI_4_HYDROGEN_PRICING,
     "gemini-3.7-flash": GEMINI_3_7_FLASH_PROMO_PRICING,
     // Gemini 3.1 Pro — novo flagship Google (2026-03-17)

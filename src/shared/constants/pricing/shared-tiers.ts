@@ -118,6 +118,17 @@ export const GEMINI_4_CARBON_PROMO_PRICING = {
   cache_creation: 2.0,
 };
 
+// Gemini 4 Neon flat paid-tier pricing ($3/$15/$0.15 input/output/cached input).
+// Launched 2026-11-18 with no introductory discount.
+// https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-neon
+export const GEMINI_4_NEON_PRICING = {
+  input: 3.0,
+  output: 15.0,
+  cached: 0.15,
+  reasoning: 15.0,
+  cache_creation: 3.0,
+};
+
 // Gemini 4 Hydrogen flat paid-tier pricing ($1.50/$7.50/$0.075 input/output/cached input).
 // Successor to Gemini 3.8 Flash; no introductory discount.
 // https://aistudio.google.com/docs/whats-new-gemini-4-hydrogen

@@ -397,6 +397,17 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
     supportsVision: true,
   },
 
+  // ── Gemini 4 Neon ───────────────────────────────────────────────
+  "gemini-4-neon": {
+    maxOutputTokens: 65536,
+    contextWindow: 1048576,
+    supportsThinking: true,
+    supportsTools: true,
+    supportsVision: true,
+    geminiThinkingLevels: ["low", "medium", "high", "xhigh"],
+    defaultGeminiThinkingLevel: "high",
+  },
+
   // ── Gemini 4 Hydrogen ────────────────────────────────────────────
   "gemini-4-hydrogen": {
     maxOutputTokens: 65536,
