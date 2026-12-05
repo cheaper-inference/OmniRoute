@@ -1404,6 +1404,23 @@ export class AntigravityExecutor extends BaseExecutor {
    * exactly the same single call as before (zero extra upstream requests).
    */
   async execute(input: AntigravityExecuteInput) {
+    // The Cloud Code IDE catalog can omit Gemini 4 coding tiers even when the
+    // account offers them in the native app/CLI. Select the CLI transport for
+    // Hydrogen only, without mutating the stored account or probing another ID.
+    if (
+      /^(?:antigravity\/|agy\/)?gemini-4-hydrogen(?:-(?:low|medium|high|xhigh))?$/.test(input.model)
+    ) {
+      input = {
+        ...input,
+        credentials: {
+          ...input.credentials,
+          providerSpecificData: {
+            ...input.credentials.providerSpecificData,
+            clientProfile: "cli",
+          },
+        },
+      };
+    }
     const physicalSendCounter: AntigravityPhysicalSendCounter = { value: 0 };
     await resolveAntigravityClientVersion(getAntigravityClientProfile(input.credentials));
 
