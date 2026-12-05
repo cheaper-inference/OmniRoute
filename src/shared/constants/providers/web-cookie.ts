@@ -207,7 +207,7 @@ export const WEB_COOKIE_PROVIDERS = {
     subscriptionRisk: true,
     riskNoticeVariant: "webCookie",
     authHint:
-      "Paste your token cookie and email separated by a space: open DevTools → Application → Cookies → .innerai.com, copy the token value, then append a space and your Inner.ai login email. Example: eyJhbG... user@example.com",
+      "Paste your Inner.ai session token (JWT from DevTools → Network tab request header 'Authorization: Bearer eyJ...' or 'USER-TOKEN', or Cookies) and optional login email. Example: eyJhbG... user@example.com",
     toolCalling: "emulated",
   },
   "adapta-web": {
