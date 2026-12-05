@@ -1455,6 +1455,8 @@ async function buildUnifiedModelsResponseCore(
       }
     }
 
+    // Operator labels may decorate Gemini discovery rows, never create them.
+    const advertisedGeminiRows = new Map<string, { name?: string }>();
     try {
       for (const [providerId, syncedModels] of Object.entries(syncedModelsByProvider)) {
         await maybeYieldCatalogBuild();
@@ -1586,6 +1588,11 @@ async function buildUnifiedModelsResponseCore(
               : {}),
           };
 
+          const isGeminiDiscoveryRow =
+            providerId === "gemini" &&
+            syncedOwnedBy === "gemini" &&
+            sm.catalogOrigin !== "registry" &&
+            aliasId === `gemini/${sm.id}`;
           const existingAliasModel = models.find((model) => model.id === aliasId);
           if (existingAliasModel) {
             const mergedCapabilities = mergeSyncedCapabilities(
@@ -1611,17 +1618,19 @@ async function buildUnifiedModelsResponseCore(
             selfAliased ||
             noAuthAliasOnly(canonicalProviderId, alias, providerId)
           ) {
-            models.push({
+            const aliasRow = {
               id: aliasId,
               object: "model",
               created: timestamp,
-              owned_by: resolvePublicOwnerId(providerId, canonicalProviderId),
+              owned_by: syncedOwnedBy,
               permission: [],
               root: sm.id,
               parent: null,
               ...syncedFields,
               ...syncedNameField,
-            });
+            };
+            models.push(aliasRow);
+            if (isGeminiDiscoveryRow) advertisedGeminiRows.set(sm.id, aliasRow);
           }
           if ((includeAlias || Boolean(prefix)) && modelType === "audio") {
             models.push({
