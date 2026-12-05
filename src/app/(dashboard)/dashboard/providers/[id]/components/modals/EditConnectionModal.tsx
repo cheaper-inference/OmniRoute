@@ -158,6 +158,7 @@ export default function EditConnectionModal({
     rpd: "",
     rpdResetMode: "rolling" as "rolling" | "fixed",
     rpdResetTime: "00:00",
+    rpdWindowHours: "",
     tpm: "",
     tpd: "",
     minTime: "",
@@ -381,6 +382,10 @@ export default function EditConnectionModal({
             : "",
         rpdResetMode: connection.rateLimitOverrides?.rpdResetMode === "fixed" ? "fixed" : "rolling",
         rpdResetTime: connection.rateLimitOverrides?.rpdResetTime || "00:00",
+        rpdWindowHours:
+          connection.rateLimitOverrides?.rpdWindowHours != null
+            ? String(connection.rateLimitOverrides.rpdWindowHours)
+            : "",
         tpm:
           connection.rateLimitOverrides?.tpm != null
             ? String(connection.rateLimitOverrides.tpm)
@@ -1455,6 +1460,17 @@ export default function EditConnectionModal({
                             hint={t("rateLimitOverridesRpdResetTimeHint")}
                           />
                         )}
+                        <NumberInput
+                          label={t("rateLimitOverridesRpdWindowHoursLabel")}
+                          min={1}
+                          max={24}
+                          value={textToNumber(formData.rpdWindowHours)}
+                          onValueChange={(value) =>
+                            setFormData({ ...formData, rpdWindowHours: numberToText(value) })
+                          }
+                          placeholder="24"
+                          hint={t("rateLimitOverridesRpdWindowHoursHint")}
+                        />
                       </>
                     )}
                     <NumberInput

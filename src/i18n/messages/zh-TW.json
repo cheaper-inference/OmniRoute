@@ -7207,6 +7207,8 @@
     "rateLimitOverridesRpdResetModeRolling": "__MISSING__:Rolling 24 hours",
     "rateLimitOverridesRpdResetTimeHint": "__MISSING__:Daily UTC reset time in 24-hour HH:MM format (e.g. 00:00 or 08:30).",
     "rateLimitOverridesRpdResetTimeLabel": "__MISSING__:RPD Reset Time (UTC)",
+    "rateLimitOverridesRpdWindowHoursHint": "__MISSING__:Window duration in hours (1–24, default 24). Useful for 5-hour or 12-hour provider windows.",
+    "rateLimitOverridesRpdWindowHoursLabel": "__MISSING__:RPD Window (hours)",
     "rateLimitOverridesRpmHint": "此連線的每分鐘最大請求數。覆蓋提供者預設值。",
     "rateLimitOverridesRpmLabel": "RPM（請求/分鐘）",
     "rateLimitOverridesTpdHint": "此連線的每日最大權杖數。覆蓋提供者預設值。",

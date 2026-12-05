@@ -11,10 +11,15 @@
  */
 
 import type { ConnectionRateLimitOverrides, RpdResetMode } from "@/lib/db/providers/columns";
-import { RPD_RESET_TIME_REGEX } from "@/lib/db/providers/columns";
+import {
+  RPD_RESET_TIME_REGEX,
+  RPD_WINDOW_HOURS_MAX,
+  RPD_WINDOW_HOURS_MIN,
+} from "@/lib/db/providers/columns";
 import { SlidingWindowLimiter } from "../slidingWindowLimiter";
 
-export const RPD_WINDOW_MS = 24 * 60 * 60 * 1000;
+export const HOUR_MS = 60 * 60 * 1000;
+export const RPD_WINDOW_MS = 24 * HOUR_MS;
 
 export interface DailyUtcWindow {
   periodStartAt: number;
@@ -24,6 +29,7 @@ export interface DailyUtcWindow {
 export interface FixedRpdSnapshot {
   periodStartAt: number;
   resetTime: string;
+  windowHours?: number;
   count: number;
 }
 
@@ -78,6 +84,37 @@ export function normalizeRpdResetTime(resetTime: unknown): string {
   return RPD_RESET_TIME_REGEX.test(trimmed) ? trimmed : "00:00";
 }
 
+export function normalizeRpdWindowHours(windowHours: unknown): number {
+  if (
+    typeof windowHours === "number" &&
+    Number.isInteger(windowHours) &&
+    windowHours >= RPD_WINDOW_HOURS_MIN &&
+    windowHours <= RPD_WINDOW_HOURS_MAX
+  ) {
+    return windowHours;
+  }
+  return RPD_WINDOW_HOURS_MAX;
+}
+
+/**
+ * Compute the active UTC window `[periodStartAt, nextResetAt)` for a given
+ * `"HH:MM"` anchor time and `windowHours` (1..24, defaulting to 24).
+ */
+export function getFixedUtcWindow(
+  resetTime = "00:00",
+  windowHours = RPD_WINDOW_HOURS_MAX,
+  now = Date.now()
+): DailyUtcWindow {
+  const hours = normalizeRpdWindowHours(windowHours);
+  const daily = getDailyUtcWindow(resetTime, now);
+  if (hours === RPD_WINDOW_HOURS_MAX) return daily;
+
+  const windowMs = hours * HOUR_MS;
+  const slotIndex = Math.max(0, Math.floor((now - daily.periodStartAt) / windowMs));
+  const periodStartAt = daily.periodStartAt + slotIndex * windowMs;
+  return { periodStartAt, nextResetAt: periodStartAt + windowMs };
+}
+
 export class ConnectionRpdLimiter {
   private readonly now: () => number;
   private readonly rollingLimiter: SlidingWindowLimiter;
@@ -89,13 +126,17 @@ export class ConnectionRpdLimiter {
   }
 
   /**
-   * Check and consume one daily request slot for `connectionId` when
+   * Check and consume one window request slot for `connectionId` when
    * `overrides.rpd > 0`. Returns immediately without queueing.
    */
   tryConsume(
     connectionId: string,
     overrides:
-      Pick<ConnectionRateLimitOverrides, "rpd" | "rpdResetMode" | "rpdResetTime"> | undefined
+      | Pick<
+          ConnectionRateLimitOverrides,
+          "rpd" | "rpdResetMode" | "rpdResetTime" | "rpdWindowHours"
+        >
+      | undefined
   ): RpdConsumeResult | null {
     const limit = overrides?.rpd;
     if (typeof limit !== "number" || !Number.isFinite(limit) || limit <= 0) {
@@ -103,14 +144,21 @@ export class ConnectionRpdLimiter {
     }
 
     const mode: RpdResetMode = overrides?.rpdResetMode === "fixed" ? "fixed" : "rolling";
+    const windowHours = normalizeRpdWindowHours(overrides?.rpdWindowHours);
+    const windowMs = windowHours * HOUR_MS;
     const now = this.now();
 
     if (mode === "fixed") {
       const resetTime = normalizeRpdResetTime(overrides?.rpdResetTime);
-      const window = getDailyUtcWindow(resetTime, now);
+      const window = getFixedUtcWindow(resetTime, windowHours, now);
       let entry = this.fixedWindows.get(connectionId);
-      if (!entry || entry.periodStartAt !== window.periodStartAt || entry.resetTime !== resetTime) {
-        entry = { periodStartAt: window.periodStartAt, resetTime, count: 0 };
+      if (
+        !entry ||
+        entry.periodStartAt !== window.periodStartAt ||
+        entry.resetTime !== resetTime ||
+        normalizeRpdWindowHours(entry.windowHours) !== windowHours
+      ) {
+        entry = { periodStartAt: window.periodStartAt, resetTime, windowHours, count: 0 };
         this.fixedWindows.set(connectionId, entry);
       }
 
@@ -136,7 +184,7 @@ export class ConnectionRpdLimiter {
 
     const result = this.rollingLimiter.tryAcquire(connectionId, {
       requests: limit,
-      windowMs: RPD_WINDOW_MS,
+      windowMs,
     });
     if (!result.allowed) {
       const retryAfterMs = Math.max(1000, result.retryAfterMs);
@@ -173,9 +221,10 @@ export class ConnectionRpdLimiter {
     const now = this.now();
     const out: Record<string, FixedRpdSnapshot> = {};
     for (const [connectionId, entry] of this.fixedWindows) {
-      const current = getDailyUtcWindow(entry.resetTime, now);
+      const windowHours = normalizeRpdWindowHours(entry.windowHours);
+      const current = getFixedUtcWindow(entry.resetTime, windowHours, now);
       if (entry.periodStartAt === current.periodStartAt && entry.count > 0) {
-        out[connectionId] = { ...entry };
+        out[connectionId] = { ...entry, windowHours };
       }
     }
     return out;
@@ -188,13 +237,14 @@ export class ConnectionRpdLimiter {
       if (!raw || typeof raw !== "object") continue;
       const record = raw as Record<string, unknown>;
       const resetTime = normalizeRpdResetTime(record.resetTime);
+      const windowHours = normalizeRpdWindowHours(record.windowHours);
       const periodStartAt = typeof record.periodStartAt === "number" ? record.periodStartAt : -1;
       const count =
         typeof record.count === "number" && record.count > 0 ? Math.floor(record.count) : 0;
       if (count <= 0) continue;
-      const current = getDailyUtcWindow(resetTime, now);
+      const current = getFixedUtcWindow(resetTime, windowHours, now);
       if (periodStartAt === current.periodStartAt) {
-        this.fixedWindows.set(connectionId, { periodStartAt, resetTime, count });
+        this.fixedWindows.set(connectionId, { periodStartAt, resetTime, windowHours, count });
       }
     }
   }

@@ -1,5 +1,9 @@
 import type { ConnectionRateLimitOverrides, RpdResetMode } from "@/lib/db/providers/columns";
-import { RPD_RESET_TIME_REGEX } from "@/lib/db/providers/columns";
+import {
+  RPD_RESET_TIME_REGEX,
+  RPD_WINDOW_HOURS_MAX,
+  RPD_WINDOW_HOURS_MIN,
+} from "@/lib/db/providers/columns";
 import { MODEL_CONCURRENCY_MAX_CAP } from "@/shared/constants/modelConcurrency";
 import {
   formatModelConcurrencyInput,
@@ -11,6 +15,7 @@ export interface RateLimitOverridesFormFields {
   rpd: string;
   rpdResetMode?: RpdResetMode | "";
   rpdResetTime?: string;
+  rpdWindowHours?: string;
   tpm: string;
   tpd: string;
   minTime: string;
@@ -51,6 +56,17 @@ export function buildRateLimitOverridesFromForm(
       overrides.rpdResetTime = RPD_RESET_TIME_REGEX.test(trimmedTime) ? trimmedTime : "00:00";
     } else if (form.rpdResetMode === "rolling") {
       overrides.rpdResetMode = "rolling";
+    }
+    const rawHours = form.rpdWindowHours?.trim() ?? "";
+    if (rawHours) {
+      const parsedHours = Number(rawHours);
+      if (
+        Number.isInteger(parsedHours) &&
+        parsedHours >= RPD_WINDOW_HOURS_MIN &&
+        parsedHours <= RPD_WINDOW_HOURS_MAX
+      ) {
+        overrides.rpdWindowHours = parsedHours;
+      }
     }
   }
   if (form.rateLimitMaxConcurrent.trim())

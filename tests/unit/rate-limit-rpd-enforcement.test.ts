@@ -6,6 +6,7 @@ import { buildRateLimitOverridesFromForm } from "../../src/app/(dashboard)/dashb
 import {
   ConnectionRpdLimiter,
   getDailyUtcWindow,
+  getFixedUtcWindow,
 } from "../../open-sse/services/rateLimitManager/rpdLimiter.ts";
 import {
   getTrustedLocalRateLimitError,
@@ -63,6 +64,46 @@ describe("rateLimitOverrides RPD validation & form mapping", () => {
       rpd: 200,
       rpdResetMode: "fixed",
       rpdResetTime: "05:15",
+    });
+  });
+
+  it("validates and maps configurable rpdWindowHours (1..24)", () => {
+    const valid = sanitizeRateLimitOverrides({
+      rpd: 100,
+      rpdResetMode: "rolling",
+      rpdWindowHours: 5,
+    });
+    assert.deepEqual(valid.rejected, []);
+    assert.deepEqual(valid.sanitized, {
+      rpd: 100,
+      rpdResetMode: "rolling",
+      rpdWindowHours: 5,
+    });
+
+    const invalid = sanitizeRateLimitOverrides({
+      rpd: 100,
+      rpdWindowHours: 25,
+    });
+    assert.deepEqual(invalid.rejected, ["rpdWindowHours"]);
+
+    const { overrides } = buildRateLimitOverridesFromForm({
+      rpm: "",
+      rpd: "100",
+      rpdResetMode: "fixed",
+      rpdResetTime: "00:00",
+      rpdWindowHours: "12",
+      tpm: "",
+      tpd: "",
+      minTime: "",
+      maxWaitMs: "",
+      rateLimitMaxConcurrent: "",
+      modelConcurrency: "",
+    });
+    assert.deepEqual(overrides, {
+      rpd: 100,
+      rpdResetMode: "fixed",
+      rpdResetTime: "00:00",
+      rpdWindowHours: 12,
     });
   });
 });
@@ -140,6 +181,44 @@ describe("ConnectionRpdLimiter", () => {
     const r4 = limiterC.tryConsume("conn-persist", overrides);
     assert.equal(r4?.allowed, true);
     assert.equal(r4?.remaining, 1);
+  });
+
+  it("enforces configurable rolling window hours (e.g. 5h)", () => {
+    let now = Date.UTC(2026, 11, 5, 10, 0, 0);
+    const limiter = new ConnectionRpdLimiter({ now: () => now });
+    const overrides = { rpd: 1, rpdResetMode: "rolling" as const, rpdWindowHours: 5 };
+
+    assert.equal(limiter.tryConsume("conn-5h", overrides)?.allowed, true);
+    const blocked = limiter.tryConsume("conn-5h", overrides);
+    assert.equal(blocked?.allowed, false);
+    assert.equal(blocked?.untilMs, Date.UTC(2026, 11, 5, 15, 0, 0));
+
+    now = Date.UTC(2026, 11, 5, 15, 0, 1);
+    assert.equal(limiter.tryConsume("conn-5h", overrides)?.allowed, true);
+  });
+
+  it("enforces configurable fixed UTC window hours (e.g. 12h)", () => {
+    let now = Date.UTC(2026, 11, 5, 2, 0, 0);
+    const limiter = new ConnectionRpdLimiter({ now: () => now });
+    const overrides = {
+      rpd: 1,
+      rpdResetMode: "fixed" as const,
+      rpdResetTime: "00:00",
+      rpdWindowHours: 12,
+    };
+
+    assert.deepEqual(getFixedUtcWindow("00:00", 12, now), {
+      periodStartAt: Date.UTC(2026, 11, 5, 0, 0, 0),
+      nextResetAt: Date.UTC(2026, 11, 5, 12, 0, 0),
+    });
+
+    assert.equal(limiter.tryConsume("conn-12h", overrides)?.allowed, true);
+    const blocked = limiter.tryConsume("conn-12h", overrides);
+    assert.equal(blocked?.allowed, false);
+    assert.equal(blocked?.untilMs, Date.UTC(2026, 11, 5, 12, 0, 0));
+
+    now = Date.UTC(2026, 11, 5, 12, 0, 0);
+    assert.equal(limiter.tryConsume("conn-12h", overrides)?.allowed, true);
   });
 });
 

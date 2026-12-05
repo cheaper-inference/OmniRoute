@@ -7207,6 +7207,8 @@
     "rateLimitOverridesRpdResetModeRolling": "__MISSING__:Rolling 24 hours",
     "rateLimitOverridesRpdResetTimeHint": "__MISSING__:Daily UTC reset time in 24-hour HH:MM format (e.g. 00:00 or 08:30).",
     "rateLimitOverridesRpdResetTimeLabel": "__MISSING__:RPD Reset Time (UTC)",
+    "rateLimitOverridesRpdWindowHoursHint": "__MISSING__:Window duration in hours (1–24, default 24). Useful for 5-hour or 12-hour provider windows.",
+    "rateLimitOverridesRpdWindowHoursLabel": "__MISSING__:RPD Window (hours)",
     "rateLimitOverridesRpmHint": "Максимальное количество запросов в минуту для этого подключения. Переопределяет значение по умолчанию для провайдера.",
     "rateLimitOverridesRpmLabel": "RPM (запросов/мин)",
     "rateLimitOverridesTpdHint": "Максимальное количество токенов в день для этого подключения. Переопределяет значение по умолчанию для провайдера.",

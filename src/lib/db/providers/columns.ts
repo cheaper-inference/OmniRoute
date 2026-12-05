@@ -79,12 +79,15 @@ export function normalizeBooleanColumn(value: unknown, fallback: boolean): boole
 export type RpdResetMode = "rolling" | "fixed";
 
 export const RPD_RESET_TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
+export const RPD_WINDOW_HOURS_MIN = 1;
+export const RPD_WINDOW_HOURS_MAX = 24;
 
 export interface ConnectionRateLimitOverrides {
   rpm?: number;
   rpd?: number;
   rpdResetMode?: RpdResetMode;
   rpdResetTime?: string;
+  rpdWindowHours?: number;
   tpm?: number;
   tpd?: number;
   minTime?: number;
@@ -150,6 +153,19 @@ export function sanitizeRateLimitOverrides(value: unknown): SanitizeOverridesRes
     if (key === "rpdResetTime") {
       if (typeof v === "string" && RPD_RESET_TIME_REGEX.test(v.trim())) {
         map.rpdResetTime = v.trim();
+      } else {
+        rejected.push(key);
+      }
+      continue;
+    }
+    if (key === "rpdWindowHours") {
+      if (
+        typeof v === "number" &&
+        Number.isInteger(v) &&
+        v >= RPD_WINDOW_HOURS_MIN &&
+        v <= RPD_WINDOW_HOURS_MAX
+      ) {
+        map.rpdWindowHours = v;
       } else {
         rejected.push(key);
       }
