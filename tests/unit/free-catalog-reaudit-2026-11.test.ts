@@ -312,7 +312,8 @@ test("public free-token figures after the re-audit", () => {
   // W06 adds 3M from Meldport and an estimated 1.92M from Lucidity.
   assert.equal(pub.steadyRecurringTokens, 111_256_000);
   // E2 removes 63.5M from first-month signup pools; Scaleway moves behind a payment method.
-  assert.equal(pub.firstMonthRealisticTokens, 111_256_000);
+  // W08 adds 100M for Dahl and up to 30M for Regolo.
+  assert.equal(pub.firstMonthRealisticTokens, 241_256_000);
   assert.equal(pub.gatedRecurringTokens, 6_600_000);
   // Nara and the Telegram boost total 225M. Navy adds a Discord-gated 4.5M.
   assert.equal(pub.socialGatedRecurringTokens, 229_500_000);
@@ -364,9 +365,10 @@ test("catalog counts after the re-audit", () => {
   // (API-key 44 → 45, keyless 4 → 2).
   // W06 adds two API-key offers with catalog rows.
   // W07 adds four uncapped API-key offers.
-  assert.equal(c.providersWithFreeOffer.total, 54);
+  // W08 adds three uncapped and two signup-credit API-key offers.
+  assert.equal(c.providersWithFreeOffer.total, 59);
   assert.deepEqual(c.providersWithFreeOffer.byAccess, {
-    "api-key": 51,
+    "api-key": 56,
     keyless: 2,
     "tool-account": 1,
     "web-chat": 0,
@@ -379,8 +381,9 @@ test("catalog counts after the re-audit", () => {
   // W05b: 287 → 282 counted access rows and 259 → 256 unique model IDs.
   // W06 adds 14 counted access rows, including six previously uncounted model IDs.
   // W07 adds eight access rows and seven unique model IDs.
-  assert.equal(c.accessRows, 304);
-  assert.equal(c.freeModels, 269);
+  // W08 adds twelve access rows and nine unique model IDs.
+  assert.equal(c.accessRows, 316);
+  assert.equal(c.freeModels, 278);
 });
 
 // --- Retired pools and their ledger --------------------------------------------------------
@@ -537,7 +540,7 @@ test("every free row with a quota carries dated evidence that matches its econom
   // Require evidence for every live row covered by these wave expectations.
   const added = new Set(
     Object.entries(PROVIDER_EXPECTATIONS).flatMap(([provider, { live, lastWave }]) =>
-      ["E1c", "W03c", "N1", "W05b", "C1", "E4a"].includes(lastWave)
+      ["E1c", "W03c", "N1", "W05b", "C1", "E4a", "E4b"].includes(lastWave)
         ? live.map(({ modelId }) => key({ provider, modelId }))
         : []
     )
@@ -621,7 +624,7 @@ test("the xKiro Telegram bonus is a social boost, never a deposit boost", () => 
 
 test("the catalog is curated as of the re-audit day and states where retired quotas go", () => {
   // 2026-12-03 → 2026-12-04: W05b reopens the sources for the stale rows.
-  // W07 verifies the uncapped offers on the same day.
+  // W07 and W08 verify their offers on the same day.
   assert.equal(FREE_CATALOG_CURATED_AT, "2026-12-04");
   const src = readFileSync(
     new URL("../../open-sse/config/freeModelCatalog.data.ts", import.meta.url),

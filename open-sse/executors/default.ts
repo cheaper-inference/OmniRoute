@@ -64,7 +64,7 @@ import {
 import { forwardOpencodeClientHeaders } from "../utils/opencodeHeaders.ts";
 import { floorMuseOutputTokens } from "./default/museCode.ts";
 import { defaultPerplexityAgentMaxOutputTokens } from "./default/perplexityAgentDefaults.ts";
-import { resolveZaiUrl } from "./default/zaiFormatOverride.ts";
+import { resolveZaiUrl, usesZaiStandardApi } from "./default/zaiFormatOverride.ts";
 import { normalizePoolConfig, rejectStrictPool } from "./default/poolConfig.ts";
 import { isForceStreamProvider } from "./default/forceStreamBody.ts";
 import { acquireNvidiaConcurrencySlot } from "./default/nvidiaConcurrencyGate.ts";
@@ -374,7 +374,11 @@ export class DefaultExecutor extends BaseExecutor {
       case "zai":
       case "glm-coding-apikey":
         // #7364: format override extracted to zaiFormatOverride.ts (file-size ratchet).
-        return resolveZaiUrl(credentials, (fallback) => this.resolveBaseUrl(credentials, fallback));
+        return resolveZaiUrl(
+          credentials,
+          (fallback) => this.resolveBaseUrl(credentials, fallback),
+          usesZaiStandardApi(this.provider, model, credentials)
+        );
       case "poe": {
         // #8969: Poe API-key surfaces — Chat Completions, Responses, and
         // Claude-only Messages. Prefer the responses marker from
@@ -551,6 +555,12 @@ export class DefaultExecutor extends BaseExecutor {
       case "kimi-coding-apikey":
       case "zai":
       case "glm-coding-apikey":
+        if (usesZaiStandardApi(this.provider, model, credentials)) {
+          const token = effectiveKey || credentials.accessToken;
+          if (token) headers["Authorization"] = `Bearer ${token}`;
+          delete headers["Anthropic-Version"];
+          break;
+        }
         headers["x-api-key"] = effectiveKey || credentials.accessToken;
         break;
       case "clinepass": // dual-auth (OAuth or BYOK) — see applyClineAuthHeaders()

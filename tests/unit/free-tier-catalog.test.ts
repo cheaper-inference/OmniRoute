@@ -16,6 +16,7 @@ test("FREE_TIER_BUDGETS holds positive integer monthly-token budgets", () => {
   // W04 adds Plugsky, Kiosapi and Septor: 19 → 22.
   // W06 adds Meldport and Lucidity: 22 → 24.
   // W07 adds free access without a published token budget.
+  // W08 adds uncapped access and signup credits without adding a recurring budget.
   assert.equal(Object.keys(FREE_TIER_BUDGETS).length, 24);
   for (const [id, tokens] of Object.entries(FREE_TIER_BUDGETS)) {
     assert.ok(Number.isInteger(tokens) && tokens > 0, `${id} must be a positive integer`);
@@ -29,8 +30,18 @@ test("FREE_TIER_BUDGETS holds positive integer monthly-token budgets", () => {
   assert.equal(FREE_TIER_BUDGETS.cerebras, undefined);
   // LongCat documents paid API billing: https://longcat.chat/platform/docs/change-log (2026-11-27).
   assert.equal(FREE_TIER_BUDGETS.longcat, undefined);
-  for (const id of ["anyapi", "empiriolabs", "llm-kiwi", "mixlayer"]) {
-    assert.equal(FREE_TIER_BUDGETS[id], undefined, `${id} has no numeric token budget`);
+  for (const id of [
+    "anyapi",
+    "empiriolabs",
+    "llm-kiwi",
+    "mixlayer",
+    "opper",
+    "typhoon",
+    "zai",
+    "dahl",
+    "regolo",
+  ]) {
+    assert.equal(FREE_TIER_BUDGETS[id], undefined, `${id} has no recurring token budget`);
   }
 });
 

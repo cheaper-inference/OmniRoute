@@ -64,14 +64,15 @@ describe("#17028 SiliconFlow pay-as-you-go model protection", () => {
     // W06 adds six Meldport and eight Lucidity identities: 638 → 652.
     // Ungated recurring pools: 27 → 29. Synth is rate-limited without a daily cap.
     // W07 adds eight identities for four existing providers: 652 → 660. Pools stay at 29.
+    // W08 adds twelve uncapped and signup identities: 660 → 672. Recurring pools stay at 29.
     // Pin identities as well as the total so unrelated replacement is visible.
     const identities = FREE_MODEL_BUDGETS.map((row) => `${row.provider}/${row.modelId}`).sort();
-    assert.equal(new Set(identities).size, 660);
+    assert.equal(new Set(identities).size, 672);
     assert.equal(
       createHash("sha256").update(identities.join("\n")).digest("hex"),
-      "d9afb7d48b95cb8e3018e3e82529a26c460dd99a3ef4ee75945f28f862b385f2"
+      "cc950d2b1ed59c64754fbc3ddcfd6e2621c947ba1771ef03b980bbc34e7eccf9"
     );
-    assert.equal(totals.modelCount, 660);
+    assert.equal(totals.modelCount, 672);
     assert.equal(totals.poolCount, 29);
     assert.equal(totals.uncappedProviders.includes("siliconflow"), false);
   });

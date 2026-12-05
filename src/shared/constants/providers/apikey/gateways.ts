@@ -166,10 +166,10 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "OP",
     passthroughModels: true,
     website: "https://opper.ai",
+    hasFree: true,
+    freeNote: "Free API models work without a card. Choose a free route for Gemma 4 or Laguna 2.1.",
     apiHint:
-      "Create an API key at https://platform.opper.ai, then paste it here as a Bearer token. " +
-      "OpenAI-compatible endpoint at https://api.opper.ai/v3/compat, with a live /v3/compat/models catalog. " +
-      "Model ids use provider/model format, e.g. anthropic/claude-sonnet-4-6 or openai/gpt-5.",
+      "Create a card-free API key at https://platform.opper.ai and use the full provider/model ID, such as gemini/gemma-4-31b, on the OpenAI-compatible API.",
   },
   requesty: {
     id: "requesty",
@@ -848,9 +848,9 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     website: "https://inference.dahl.global",
     hasFree: true,
     freeNote:
-      "Free — MiniMax M2.7, Kimi K2.6. Click 'Add Account' to auto-generate a token, or add your own API key.",
+      "Dahl grants 100 million signup tokens per account, which expire after 7 days without a request on an unfunded account. Allocate them to your own API key.",
     authHint: "Click 'Add Account' to auto-generate a token, or add a manual API key.",
-    apiHint: "Auto-generate a token or paste your own API key.",
+    apiHint: "Generate a guest key or paste your own API key after allocating your signup tokens.",
     apiKeyUrl: "https://inference.dahl.global/tokens",
     passthroughModels: false,
     managedAccount: true,
@@ -1326,13 +1326,13 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     color: "#F59E0B",
     textIcon: "TK",
     website: "https://tokenrouter.com",
-    hasFree: true,
+    hasFree: false,
     freeNote:
-      "Free tier includes the MiniMax 3 model. Get your API key at https://tokenrouter.com.",
+      "TokenRouter lists zero-priced models, but its published API limits start at a positive balance. Access without a top-up is unconfirmed.",
     authHint:
       "Use your TokenRouter API key in Authorization: Bearer <key>. Fully OpenAI-compatible. API base URL: https://api.tokenrouter.com/v1.",
     apiHint:
-      "TokenRouter exposes an OpenAI-compatible chat completions endpoint at https://api.tokenrouter.com/v1/chat/completions, plus a working /v1/models catalog. OmniRoute uses the OpenAI protocol.",
+      "Use a TokenRouter API key at https://api.tokenrouter.com/v1. Check the wallet balance and live model pricing before sending requests.",
   },
   "token-kiosk": {
     id: "token-kiosk",
@@ -1575,9 +1575,12 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "RG",
     website: "https://regolo.ai",
     passthroughModels: true,
+    hasFree: true,
+    freeNote:
+      "The trial includes 1 million weighted tokens per day for 30 days and requires no card.",
     authHint: "Get your Regolo API key from regolo.ai, then paste it here as a Bearer token.",
     apiHint:
-      "OpenAI-compatible endpoint at https://api.regolo.ai/v1 with dynamic model discovery (19 models).",
+      "Create a trial API key without a card and use it at https://api.regolo.ai/v1. GPT OSS 120B uses one token of the daily allowance per token processed.",
   },
   "naga-ac": {
     id: "naga-ac",
