@@ -107,90 +107,55 @@ test("NVIDIA 410 Gone stays model-scoped and leaves the connection usable", asyn
   );
 });
 
-test("non-per-model provider keeps 410 connection-scoped", async () => {
-  assert.equal(
-    fallback.hasPerModelQuota("openai", DEAD_MODEL),
-    false,
-    "plain OpenAI API-key connections are not per-model quota providers"
-  );
+test("other providers with a retired model also keep 410 model-scoped (#21882)", async () => {
+  for (const provider of ["openai", "gemini"]) {
+    const connection = await providersDb.createProviderConnection({
+      provider,
+      authType: "apikey",
+      name: `${provider}-410-model-scope`,
+      apiKey: `sk-${provider}-410-model-scope`,
+      isActive: true,
+      testStatus: "active",
+      providerSpecificData: {},
+    });
 
+    const result = await auth.markAccountUnavailable(
+      connection.id,
+      410,
+      "Gone",
+      provider,
+      DEAD_MODEL
+    );
+
+    assert.equal(result.shouldFallback, true);
+
+    const after = await providersDb.getProviderConnectionById(connection.id);
+    assert.equal(
+      after?.rateLimitedUntil ?? null,
+      null,
+      `410 on one retired ${provider} model must not apply a connection-wide cooldown`
+    );
+    assert.equal(after?.testStatus, "active");
+    assert.equal(fallback.isModelLocked(provider, connection.id, DEAD_MODEL), true);
+    assert.equal(fallback.isModelLocked(provider, connection.id, HEALTHY_MODEL), false);
+  }
+});
+
+test("model-less 410 retains connection-scoped cooldown", async () => {
   const connection = await providersDb.createProviderConnection({
     provider: "openai",
     authType: "apikey",
-    name: "openai-410-connection-scope",
-    apiKey: "sk-openai-410-connection-scope",
+    name: "openai-410-no-model",
+    apiKey: "sk-openai-410-no-model",
     isActive: true,
     testStatus: "active",
     providerSpecificData: {},
   });
 
-  const result = await auth.markAccountUnavailable(
-    connection.id,
-    410,
-    "Gone",
-    "openai",
-    DEAD_MODEL
-  );
-
+  const result = await auth.markAccountUnavailable(connection.id, 410, "Gone", "openai", null);
   assert.equal(result.shouldFallback, true);
 
   const after = await providersDb.getProviderConnectionById(connection.id);
-
-  assert.ok(
-    after?.rateLimitedUntil,
-    "non-per-model providers should retain the existing connection-level 410 behavior"
-  );
-
-  assert.equal(
-    after?.testStatus,
-    "unavailable",
-    "410 model scoping must not be applied globally to every provider"
-  );
-});
-
-test("other per-model providers retain existing 410 connection scope", async () => {
-  assert.equal(
-    fallback.hasPerModelQuota("gemini", DEAD_MODEL),
-    true,
-    "Gemini provides a non-NVIDIA per-model control case"
-  );
-
-  const connection = await providersDb.createProviderConnection({
-    provider: "gemini",
-    authType: "apikey",
-    name: "gemini-410-control",
-    apiKey: "sk-gemini-410-control",
-    isActive: true,
-    testStatus: "active",
-    providerSpecificData: {},
-  });
-
-  const result = await auth.markAccountUnavailable(
-    connection.id,
-    410,
-    "Gone",
-    "gemini",
-    DEAD_MODEL
-  );
-
-  assert.equal(result.shouldFallback, true);
-
-  const after = await providersDb.getProviderConnectionById(connection.id);
-
-  assert.ok(
-    after?.rateLimitedUntil,
-    "410 must remain connection-scoped for per-model providers without an explicit 410 contract"
-  );
-
-  assert.equal(
-    after?.testStatus,
-    "unavailable",
-    "the NVIDIA-specific 410 fix must not change other provider semantics"
-  );
-
-  assert.equal(
-    fallback.isModelLocked("gemini", connection.id, DEAD_MODEL),
-    false,
-    "a generic per-model provider must not inherit NVIDIA's 410 model lock"
-  );
+  assert.ok(after?.rateLimitedUntil, "model-less 410 must retain connection-level cooldown");
+  assert.equal(after?.testStatus, "unavailable");
 });
