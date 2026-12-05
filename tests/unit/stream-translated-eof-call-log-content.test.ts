@@ -33,7 +33,25 @@ function responsesText(sequence_number: number, delta: string): string {
   });
 }
 
-async function translate(format: string, input: string) {
+const commentaryAdded = frame({
+  type: "response.output_item.added",
+  output_index: 1,
+  sequence_number: 2,
+  item: { id: "commentary_synthetic", type: "message", role: "assistant", phase: "commentary" },
+});
+
+function commentaryText(sequence_number: number): string {
+  return frame({
+    type: "response.output_text.delta",
+    item_id: "commentary_synthetic",
+    output_index: 1,
+    content_index: 0,
+    sequence_number,
+    delta: "Internal commentary",
+  });
+}
+
+async function translate(format: string, input: string, dropResponsesCommentary?: boolean) {
   const completions: StreamCompletePayload[] = [];
   const stream = createSSEStream({
     mode: "translate",
@@ -41,6 +59,7 @@ async function translate(format: string, input: string) {
     sourceFormat: "openai",
     provider: format,
     body,
+    dropResponsesCommentary,
     onComplete(value) {
       completions.push(value);
     },
@@ -92,7 +111,51 @@ for (const ending of endings) {
     };
     assert.equal(provider.summary.output[0].content[0].text, "Hello world");
   });
+
+  test(`Responses drops commentary at truncated EOF, ending=${JSON.stringify(ending)}`, async () => {
+    const input = [responsesText(1, "Visible answer"), commentaryAdded, commentaryText(3)].join(
+      "\n\n"
+    );
+    const { wire, completion } = await translate("openai-responses", input + ending, true);
+    assert.equal((wire.match(/"content":"Visible answer"/g) ?? []).length, 1);
+    assert.doesNotMatch(wire, /Internal commentary/);
+    assert.equal(completion.status, 502);
+    assert.equal(completion.errorCode, "stream_early_eof");
+    const snapshot = JSON.stringify(completion.providerPayload);
+    assert.match(snapshot, /Visible answer/);
+    assert.doesNotMatch(snapshot, /Internal commentary/);
+  });
 }
+
+test("Responses retains commentary at bare EOF when filtering is disabled", async () => {
+  const input = [responsesText(1, "Visible answer"), commentaryAdded, commentaryText(3)].join(
+    "\n\n"
+  );
+  const { wire, completion } = await translate("openai-responses", input, false);
+  assert.equal((wire.match(/"content":"Visible answer"/g) ?? []).length, 1);
+  assert.match(wire, /"content":"Internal commentary"/);
+  assert.equal(completion.status, 502);
+  assert.equal(completion.errorCode, "stream_early_eof");
+  assert.match(JSON.stringify(completion.providerPayload), /Internal commentary/);
+});
+
+test("Responses excludes bare commentary from the completed call log", async () => {
+  const final = frame({
+    type: "response.completed",
+    sequence_number: 3,
+    response: { id: "resp_synthetic", status: "completed", output: [] },
+  });
+  const input = [
+    responsesText(1, "Visible answer"),
+    commentaryAdded,
+    final,
+    commentaryText(4),
+  ].join("\n\n");
+  const { wire, completion } = await translate("openai-responses", input, true);
+  assert.equal((wire.match(/"content":"Visible answer"/g) ?? []).length, 1);
+  assert.doesNotMatch(wire, /Internal commentary/);
+  assertCallLogText(completion, "Visible answer");
+});
 
 test("Gemini text without a finish reason remains a failed completion", async () => {
   const { wire, completion } = await translate("gemini", geminiText("Partial"));

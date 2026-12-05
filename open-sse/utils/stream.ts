@@ -3447,7 +3447,8 @@ export function createSSEStream(options: StreamOptions = {}) {
               parsed &&
               !markUpstreamDone(parsed, state) &&
               (targetFormat !== FORMATS.OPENAI_RESPONSES ||
-                !isDuplicateResponsesSequence(parsed.sequence_number))
+                !isDuplicateResponsesSequence(parsed.sequence_number)) &&
+              !(shouldDropResponsesCommentary && dropCommentary(parsed))
             ) {
               if (targetFormat === FORMATS.OPENAI) normalizeArrayContentChunk(parsed);
               observeProviderPayload(parsed);

@@ -615,9 +615,10 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     textIcon: "TY",
     website: "https://docs.opentyphoon.ai",
     apiHint:
-      "Typhoon is OpenAI-compatible on /v1. Built by SCB 10X (Thailand); typhoon-v2.5-30b-a3b-instruct is a thai-first, multilingual model.",
+      "Create a free Typhoon API key and use typhoon-v2.5-30b-a3b-instruct. Typhoon uses API inputs to improve its models.",
     hasFree: true,
-    freeNote: "Free API key with a 5 req/s and 200 req/m rate limit.",
+    freeNote:
+      "The free research API allows 5 requests per second and 200 per minute. Typhoon uses inputs to improve the model.",
   },
   apmix: {
     id: "apmix",
