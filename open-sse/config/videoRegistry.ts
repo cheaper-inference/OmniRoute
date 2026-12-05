@@ -300,6 +300,22 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
     models: [{ id: "animatediff-webui", name: "AnimateDiff (WebUI)" }],
   },
 
+  // Local Remotion render server (packages/remotion-renderer). The operator
+  // installs and runs it; OmniRoute only posts template props to it. Model ids
+  // are the composition ids the render server registers.
+  remotion: {
+    id: "remotion",
+    baseUrl: "http://localhost:3123",
+    authType: "none",
+    authHeader: "none",
+    format: "remotion-video",
+    models: [
+      { id: "title-card", name: "Remotion Title Card" },
+      { id: "kinetic-text", name: "Remotion Kinetic Text" },
+      { id: "lower-third", name: "Remotion Lower Third" },
+    ],
+  },
+
   "veoaifree-web": {
     id: "veoaifree-web",
     alias: "veo-free",
