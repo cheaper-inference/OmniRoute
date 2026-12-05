@@ -1,0 +1,1 @@
+- **fix(cli):** Print, filter, and export each entry in an `omniroute logs` snapshot instead of treating the whole snapshot as one log line.
