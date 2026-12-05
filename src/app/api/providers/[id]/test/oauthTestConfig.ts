@@ -10,6 +10,7 @@ import {
   ensureAntigravityProjectAssigned,
   ANTIGRAVITY_REQUIRES_MANUAL_PROJECT,
 } from "@omniroute/open-sse/services/antigravityProjectBootstrap.ts";
+import { recordAntigravityVerificationUrl } from "@omniroute/open-sse/handlers/chatCore/antigravityVerificationState.ts";
 import { isGeoBlockedError } from "@omniroute/open-sse/services/errorClassifier.ts";
 
 // Real model-surface probe for antigravity/agy. The previous probe only hit the
@@ -23,7 +24,7 @@ import { isGeoBlockedError } from "@omniroute/open-sse/services/errorClassifier.
 // Mirrors AntigravityExecutor.buildUrl/buildHeaders so the probe exercises the
 // exact same surface as real requests.
 async function buildAntigravityProbe(
-  connection: { providerSpecificData?: unknown },
+  connection: { id?: string; provider?: string; providerSpecificData?: unknown },
   accessToken: string
 ) {
   const profile = getAntigravityClientProfile(connection as never);
@@ -47,7 +48,18 @@ async function buildAntigravityProbe(
         accessToken,
         fetch,
         profile,
-        AbortSignal.timeout(8000)
+        AbortSignal.timeout(8000),
+        async (upstreamErrorBody) => {
+          if (!connection.id) return;
+          await recordAntigravityVerificationUrl({
+            provider: connection.provider,
+            connectionId: connection.id,
+            upstreamErrorBody,
+            message: "",
+          }).catch(() => {
+            console.warn("[OAuthTest] Could not store the antigravity age verification link");
+          });
+        }
       );
       if (discoveredProjectId && discoveredProjectId !== ANTIGRAVITY_REQUIRES_MANUAL_PROJECT) {
         projectId = discoveredProjectId;

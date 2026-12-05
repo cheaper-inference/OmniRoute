@@ -1,0 +1,1 @@
+- **feat(cli-tools):** Codex Desktop can opt in to native image generation through OmniRoute. (thanks @bonnhatnguyen)

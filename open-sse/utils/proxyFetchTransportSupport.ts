@@ -1,4 +1,4 @@
-import { Agent } from "undici";
+import { Agent, FormData as UndiciFormData, fetch as undiciFetch } from "undici";
 import type { ConnectGuardMode } from "./connectGuardDispatcher.ts";
 import tlsClient, { type TlsFetchOptions } from "./tlsClient.ts";
 import { isUpstreamHttp2Enabled } from "./proxyDispatcher.ts";
@@ -18,6 +18,26 @@ export type FetchWithDispatcher = (
   input: RequestInfo | URL,
   init?: FetchWithDispatcherOptions
 ) => Promise<Response>;
+
+export function getUndiciFetch(
+  send: FetchWithDispatcher = undiciFetch as unknown as FetchWithDispatcher
+): FetchWithDispatcher {
+  return (input, options) => {
+    const body = options?.body;
+    if (
+      typeof FormData === "undefined" ||
+      !(body instanceof FormData) ||
+      body instanceof UndiciFormData
+    )
+      return send(input, options);
+
+    // Node's global FormData and the installed Undici use different brands.
+    const multipart = new UndiciFormData();
+    for (const [name, value] of body) multipart.append(name, value);
+    return send(input, { ...options, body: multipart as unknown as FormData });
+  };
+}
+
 // #9100: relay egress (Vercel / Deno / Cloudflare edge functions) used to go
 // through bare `originalFetch` — NO connection pooling, NO timeout, NO retry.
 // Every relay request opened a fresh TCP+TLS handshake and a throttled edge

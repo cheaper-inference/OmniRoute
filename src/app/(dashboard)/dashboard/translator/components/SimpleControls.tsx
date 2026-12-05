@@ -106,6 +106,11 @@ export default function SimpleControls({
     [examples, source, onInputChange, onOpenAdvanced]
   );
 
+  // The button names the action with its own verb; repeating the active Mode option's label
+  // made the filled segment and the button read as two copies of one action (KEA-9803).
+  const submitLabel =
+    mode === "preview" ? tr("simpleSubmitPreview", "Preview") : tr("send", "Send");
+
   const modeOptions = [
     { value: "preview", label: tr("simpleModePreview", "Preview translation only") },
     { value: "send", label: tr("simpleModeSend", "Send and see response") },
@@ -188,7 +193,7 @@ export default function SimpleControls({
       </div>
 
       {/* Row 3: mode segmented control */}
-      <div className="flex flex-col gap-1">
+      <div className="flex w-full min-w-0 flex-col gap-1">
         <span className="text-sm font-medium text-text-main">{tr("simpleModeLabel", "Mode")}</span>
         <SegmentedControl
           semantics="radio"
@@ -196,6 +201,7 @@ export default function SimpleControls({
           value={mode}
           onChange={(v) => onModeChange(v as TranslateMode)}
           aria-label={tr("simpleModeLabel", "Mode")}
+          className="min-w-0 max-sm:grid max-sm:grid-cols-1 max-sm:[&>button]:whitespace-normal max-sm:[&>button]:wrap-anywhere"
         />
       </div>
 
@@ -222,11 +228,9 @@ export default function SimpleControls({
           onClick={onSubmit}
           disabled={!inputText.trim() || isLoading}
           loading={isLoading}
-          aria-label={tr("simpleModeSend", "Send and see response")}
+          aria-label={submitLabel}
         >
-          {mode === "preview"
-            ? tr("simpleModePreview", "Preview translation only")
-            : tr("simpleModeSend", "Send and see response")}
+          {submitLabel}
         </Button>
 
         <Button
