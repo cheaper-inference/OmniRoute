@@ -24,10 +24,9 @@ export const APIKEY_PROVIDERS_FRONTIER = {
     website: "https://docs.reka.ai/chat/overview",
     authHint:
       "Use your Reka API key. OmniRoute supports the OpenAI-compatible base URL https://api.reka.ai/v1 and sends both Authorization and X-Api-Key headers for compatibility.",
-    apiHint:
-      "Reka Chat is OpenAI-compatible on /v1. OmniRoute probes /v1/models and routes chat traffic to /v1/chat/completions.",
-    hasFree: true,
-    freeNote: "$10/month recurring free API credits",
+    apiHint: "Create a Reka API key and add credits before making requests.",
+    hasFree: false,
+    freeNote: "Reka requires prepaid credits for API requests.",
   },
   pioneer: {
     id: "pioneer",
@@ -104,14 +103,14 @@ export const APIKEY_PROVIDERS_FRONTIER = {
     color: "#1A1A2E",
     textIcon: "BB",
     website: "https://blackbox.ai",
-    hasFree: true,
-    freeNote:
-      "Limited free access is available through Blackbox; model availability and account limits apply",
+    hasFree: false,
+    freeNote: "Enterprise API requests draw from shared organization credits.",
     subscriptionRisk: true,
     riskNoticeVariant: "deprecated",
     deprecated: true,
     deprecationReason:
       "api.blackbox.ai returns HTTP 404 on every path variant (sweep 2026-08-21); the public inference surface has moved to the gated enterprise.blackbox.ai/v1 endpoint.",
+    apiHint: "Blackbox Enterprise requires an organization API key and shared credits.",
   },
   xai: {
     id: "xai",
@@ -226,6 +225,8 @@ export const APIKEY_PROVIDERS_FRONTIER = {
     color: "#0284C7",
     textIcon: "AI21",
     website: "https://www.ai21.com",
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
     hasFree: true,
     freeNote:
       "Eligible new AI21 Studio accounts get $10 in trial credits for 7 days with no credit card. Review the AI21 model terms before routing trial traffic.",
@@ -311,10 +312,9 @@ export const APIKEY_PROVIDERS_FRONTIER = {
     textIcon: "LQ",
     website: "https://liquid.ai",
     hasFree: true,
-    freeNote:
-      "Free LFM2.5-1.2B-Thinking and LFM2.5-1.2B-Instruct models. MIT spinoff, hybrid architecture.",
+    freeNote: "New organizations can receive a limited-time $2 API credit.",
     passthroughModels: true,
-    authHint: "Get API key at liquid.ai",
+    authHint: "Create an API key at console.liquid.ai.",
   },
   inception: {
     id: "inception",

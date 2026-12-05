@@ -1,4 +1,4 @@
-/** Server-side sync for the signed, public Radar Intel feed. */
+/** Server-side sync for the signed Radar Intel feed. */
 
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 
@@ -8,13 +8,12 @@ import { RadarIntelFeedSchema, type RadarIntelFeed } from "./intelFeedSchema";
 import { compareVersions, type RadarSettingsSnapshot } from "./sync";
 import { verifyFeedBytes } from "./verify";
 import { readBoundedBytes } from "./readBoundedBytes";
-
-const DEFAULT_FEED_BASE_URL = "https://radar.omniroute.online";
-const SYNC_TIMEOUT_MS = 30_000;
+import { fetchStarGatedFeed } from "./starFeedRequest";
 
 export type IntelSyncStatus =
   | { status: "disabled" }
   | { status: "opt_out" }
+  | { status: "star_required" }
   | { status: "unpublished" }
   | { status: "invalid_signature" }
   | { status: "invalid_schema" }
@@ -62,11 +61,9 @@ export async function syncRadarIntel(deps: IntelSyncDeps = {}): Promise<IntelSyn
       : (await import("@/lib/db/radar")).getRadarSettings();
     if (!settings.optIn) return { status: "opt_out" };
 
-    const baseUrl = (process.env.RADAR_FEED_URL || DEFAULT_FEED_BASE_URL).replace(/\/+$/, "");
-    const response = await fetchFn(`${baseUrl}/v1/intel/latest`, {
-      method: "GET",
-      signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
-    });
+    const fetched = await fetchStarGatedFeed("intel", { fetchImpl: fetchFn, now });
+    if ("status" in fetched) return fetched;
+    const { response } = fetched;
     if (response.status === 404) {
       const clearCache = clearCacheFn ?? (await import("@/lib/db/radar")).clearRadarIntelCache;
       clearCache();
@@ -112,8 +109,8 @@ export async function syncRadarIntel(deps: IntelSyncDeps = {}): Promise<IntelSyn
       supporterIdentity: "",
       fetchedAt: now().toISOString(),
     };
-    if (setCacheFn) setCacheFn(cacheEntry);
-    else (await import("@/lib/db/radar")).setRadarIntelCache(cacheEntry);
+    const setCache = setCacheFn ?? (await import("@/lib/db/radar")).setRadarIntelCache;
+    setCache(cacheEntry);
 
     return { status: "updated", version: feed.version };
   } catch (error: unknown) {

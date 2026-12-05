@@ -80,7 +80,14 @@ const LANE_KEYS = ["hotfixLabel", "baseRepairLabel"];
 /** Optional key of `lanes`: the most hotfix batches in a row (left out: no cap). */
 const LANE_CAP_KEY = "maxConsecutive";
 /** Keys of the optional `parallel` block (left out: one candidate in flight, serial halves). */
-const PARALLEL_KEYS = ["prefixes", "stacked", "secondSignal", "elimination", "suspectFirst"];
+const PARALLEL_KEYS = [
+  "prefixes",
+  "stacked",
+  "secondSignal",
+  "elimination",
+  "suspectFirst",
+  "stackReadMinutes",
+];
 /** Most candidates one chain of stacked batches holds (tick MAX_STACK_DEPTH). */
 const MAX_STACKED = 4;
 /** Most prefixes a parallel bisection round may hold (bisect.MAX_PARALLEL_PREFIXES). */
@@ -327,7 +334,7 @@ function validateLanes(raw, errors) {
  *                                             (state.laneStreak) a FIFO batch that can start goes
  *                                             before the next hotfix (tick startBatch); a base
  *                                             repair is neither held nor promoted
- * @property {{prefixes: number, stacked?: number, secondSignal?: boolean, elimination?: boolean, suspectFirst?: boolean}} [parallel] optional, absent by default (= prefixes 1): how
+ * @property {{prefixes: number, stacked?: number, secondSignal?: boolean, elimination?: boolean, suspectFirst?: boolean, stackReadMinutes?: number}} [parallel] optional, absent by default (= prefixes 1): how
  *                                             many cumulative prefixes of a known-red segment
  *                                             one bisection round tests at the same time (tick
  *                                             startRound), 1 to 4; 1 = serial halves.
@@ -340,7 +347,12 @@ function validateLanes(raw, errors) {
  *                                             is dequeued without a run (M6c).
  *                                             suspectFirst (optional, default false): a known-red
  *                                             range of 2-3 PRs tests the PRs the suspects do not
- *                                             name first (M6c)
+ *                                             name first (M6c).
+ *                                             stackReadMinutes (optional, default none): with
+ *                                             inFlightSnapshot "batch", a tick whose chain can
+ *                                             take one more link reads every labeled PR once
+ *                                             that many minutes passed since the last full
+ *                                             read (tick leanSnapshot), at least 1
  * @property {"shadow"|"live"} mode
  * @property {number} [snapshotConcurrency]    optional, default 4 (pool.mjs), at most 10: labeled
  *                                             PRs the tick reads at once (1 = one at a time)
@@ -421,6 +433,9 @@ function validateReuse(raw, errors) {
  * deterministic and whose other PRs all landed green on that chain is dequeued without a run of
  * its own (bisect.eliminates). `suspectFirst` (optional boolean, default false) = a known-red
  * range of 2 or 3 PRs with one PR named by the suspects (M14) tests the other PRs first.
+ * `stackReadMinutes` (optional integer of at least 1, no default) = with inFlightSnapshot "batch",
+ * the minutes after a full read at which a tick whose chain can take one more link reads every
+ * labeled PR again (tick leanSnapshot). Left out, the key stays absent and no tick does.
  */
 function validateParallel(raw, errors) {
   const parallel = raw.parallel;
@@ -435,6 +450,9 @@ function validateParallel(raw, errors) {
   positiveInt(parallel.prefixes, "parallel.prefixes", errors, { max: MAX_PARALLEL_PREFIXES });
   if (parallel.stacked !== undefined) {
     positiveInt(parallel.stacked, "parallel.stacked", errors, { max: MAX_STACKED });
+  }
+  if (parallel.stackReadMinutes !== undefined) {
+    positiveInt(parallel.stackReadMinutes, "parallel.stackReadMinutes", errors);
   }
   for (const key of ["secondSignal", "elimination", "suspectFirst"]) {
     if (parallel[key] !== undefined && typeof parallel[key] !== "boolean") {

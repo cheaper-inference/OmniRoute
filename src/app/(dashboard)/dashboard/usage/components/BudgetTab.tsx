@@ -13,6 +13,7 @@ import { Button, GuardedAction, Input, EmptyState, Select, Checkbox } from "@/sh
 import Card from "@/shared/components/Card";
 import { useNotificationStore } from "@/store/notificationStore";
 import { compareTr, matchesSearch } from "@/shared/utils/turkishText";
+import KeyTokenLimits from "./KeyTokenLimits";
 // ────────────────────────────────────────────────────────────────────────────
 // Types
 // ────────────────────────────────────────────────────────────────────────────
@@ -1035,6 +1036,7 @@ function BudgetRowExpanded({
           <span className="text-xs text-text-muted">💡 {t("budgetHardCapComingSoon")}</span>
         </div>
       </Card.Section>
+      <KeyTokenLimits apiKeyId={row.id} />
     </div>
   );
 }
