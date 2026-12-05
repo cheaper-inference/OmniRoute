@@ -1,7 +1,5 @@
 import { z } from "zod";
 
-import { logger } from "../utils/logger.ts";
-
 const ANTIGRAVITY_IDE_RELEASE_FEED_URL =
   "https://antigravity-auto-updater-974169037036.us-central1.run.app/releases";
 const ANTIGRAVITY_CLI_RELEASE_URL =
@@ -58,7 +56,7 @@ function readVersionOverride(envName: string): string | null {
   if (parsed.success) return parsed.data;
   if (!rejectedOverrides.has(envName)) {
     rejectedOverrides.add(envName);
-    logger("ANTIGRAVITY_VERSION").warn("Ignoring a malformed Antigravity version override", {
+    console.warn(`${LOG_TAG} Ignoring a malformed Antigravity version override`, {
       env: envName,
       expected: "x.y.z",
     });
@@ -68,7 +66,9 @@ function readVersionOverride(envName: string): string | null {
 
 const ideState: ProductVersionState = { cache: null, inFlight: null, generation: 0 };
 const cliState: ProductVersionState = { cache: null, inFlight: null, generation: 0 };
-const log = logger("ANTIGRAVITY_VERSION");
+// This module reaches browser bundles (dashboard → provider registry → antigravityHeaders), so
+// it logs through console rather than the server logger, which pulls in fs.
+const LOG_TAG = "[ANTIGRAVITY_VERSION]";
 
 /**
  * A short, bounded reason for the outage log. The raw error message is never logged: it can
@@ -103,11 +103,14 @@ function settleLookup(
   state.failedAt = Date.now();
   if (state.warnedAt !== undefined) return;
   state.warnedAt = state.failedAt;
-  log.warn("Antigravity release lookup failed; reporting the fallback until it recovers", {
-    product,
-    version,
-    reason: describeLookupFailure(failure),
-  });
+  console.warn(
+    `${LOG_TAG} Antigravity release lookup failed; reporting the fallback until it recovers`,
+    {
+      product,
+      version,
+      reason: describeLookupFailure(failure),
+    }
+  );
 }
 
 function normalizeVersion(value: unknown): string | null {
