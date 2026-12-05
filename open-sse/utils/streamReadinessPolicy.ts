@@ -11,6 +11,12 @@ export type StreamReadinessPolicyInput = {
   sourceBody?: StreamReadinessBody;
   maxTimeoutMs?: number;
   cascadeTimeoutMs?: number;
+  /**
+   * The budget the target itself declared (the connection's `providerSpecificData.timeoutMs`).
+   * Acts as a floor for the adaptive budget: a declared 180s is honored, a declared value below
+   * the adaptive budget never lowers it. Undefined/<=0 leaves the adaptive budget untouched.
+   */
+  declaredTimeoutMs?: number;
 };
 
 export type StreamReadinessPolicyResult = {
@@ -143,10 +149,17 @@ export function resolveStreamReadinessTimeout(
     };
   }
 
+  const declaredTimeoutMs =
+    typeof input.declaredTimeoutMs === "number" &&
+    Number.isFinite(input.declaredTimeoutMs) &&
+    input.declaredTimeoutMs > 0
+      ? Math.floor(input.declaredTimeoutMs)
+      : 0;
   let maxTimeoutMs = Math.max(
     baseTimeoutMs,
     input.maxTimeoutMs ?? DEFAULT_MAX_TIMEOUT_MS,
-    input.cascadeTimeoutMs ?? 0
+    input.cascadeTimeoutMs ?? 0,
+    declaredTimeoutMs
   );
   const reasons: string[] = [];
   let timeoutMs = baseTimeoutMs;
@@ -243,6 +256,13 @@ export function resolveStreamReadinessTimeout(
   if (cursorSourceItems > LARGE_ITEM_THRESHOLD) {
     timeoutMs = maxTimeoutMs;
     reasons.push("cursor_long_history");
+  }
+
+  // A target that declares how long it may take (connection `timeoutMs`) must not be cut off by
+  // the adaptive budget, which only knows the request's size. Floor, never a replacement.
+  if (declaredTimeoutMs > timeoutMs) {
+    timeoutMs = declaredTimeoutMs;
+    reasons.push("declared_target_timeout");
   }
 
   timeoutMs = Math.min(timeoutMs, maxTimeoutMs);
