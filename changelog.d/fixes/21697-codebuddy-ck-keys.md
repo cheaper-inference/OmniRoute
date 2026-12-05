@@ -1,0 +1,1 @@
+- **fix(codebuddy):** CodeBuddy accepts WorkBuddy `ck_` API keys. (thanks @mingyangtech666)

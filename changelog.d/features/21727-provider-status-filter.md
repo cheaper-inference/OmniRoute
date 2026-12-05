@@ -1,0 +1,1 @@
+- **feat(providers):** The providers dashboard can be filtered by connection status. (thanks @nitsuah)

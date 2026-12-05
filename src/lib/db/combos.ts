@@ -6,7 +6,7 @@
  * remain here instead of becoming part of the portable repository surface.
  */
 
-import type { ComboRecord } from "@/domain/persistence/comboRepositories";
+import type { ComboDeleteOptions, ComboRecord } from "@/domain/persistence/comboRepositories";
 import { backupDbFile, backupDbFileAwaited } from "./backup";
 import { pruneDeletedComboConnectionRefs } from "./comboConnectionRefs";
 import { clearSessionModelHistoryForCombo } from "./contextHandoffs";
@@ -70,13 +70,13 @@ export async function reorderCombos(comboIds: string[]): Promise<ComboRecord[]> 
   return result.combos;
 }
 
-export async function deleteCombo(id: string): Promise<boolean> {
+export async function deleteCombo(id: string, options?: ComboDeleteOptions): Promise<boolean> {
   // Snapshot BEFORE the delete and wait for it: a snapshot taken after would not hold the
   // combo. A failed routine snapshot is logged and must not block the delete.
   await backupDbFileAwaited("pre-write").catch((error: unknown) => {
     console.error("[DB] Pre-write backup failed:", error instanceof Error ? error.message : error);
   });
-  const deleted = await repository.deleteById(id);
+  const deleted = await repository.deleteById(id, options);
   if (!deleted) return false;
 
   invalidateDbCache("combos");
