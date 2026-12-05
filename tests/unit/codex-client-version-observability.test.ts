@@ -38,7 +38,7 @@ test("a failed refresh is reported through the logger instead of being swallowed
   assert.equal(version, codexClient.DEFAULT_CODEX_CLIENT_VERSION);
   assert.equal(warnings.length, 1, "a failed refresh must emit exactly one warning");
   assert.match(warnings[0], /codex/i);
-  assert.match(warnings[0], /registry blocked/);
+  assert.match(warnings[0], /registry transport or body failure/);
   assert.ok(
     warnings[0].includes(codexClient.DEFAULT_CODEX_CLIENT_VERSION),
     "the warning must name the fallback version"
