@@ -1,0 +1,1 @@
+- **fix(sse):** payload rules ignore and reject a path with a `__proto__`, `constructor` or `prototype` segment, so a rule can no longer write to or delete from `Object.prototype`
