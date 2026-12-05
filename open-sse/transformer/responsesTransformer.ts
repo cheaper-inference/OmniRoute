@@ -208,10 +208,9 @@ function normalizeResponsesUsage(previous: unknown, raw: unknown): UsageRecord |
     usageNumber(outputDetails.reasoningTokens) ??
     usageNumber(beforeOutputDetails.reasoning_tokens) ??
     0;
+  const rawTotal = usageNumber(source.total_tokens) ?? usageNumber(source.totalTokens);
   const totalTokens =
-    usageNumber(source.total_tokens) ??
-    usageNumber(source.totalTokens) ??
-    inputTokens + outputTokens;
+    rawTotal !== undefined && rawTotal > 0 ? rawTotal : inputTokens + outputTokens;
   const cacheFields = mergeCacheCreationFields(previous, raw);
 
   return {
