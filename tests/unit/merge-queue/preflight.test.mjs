@@ -11,6 +11,7 @@ import {
   countPreflight,
   emptyPreflightStats,
   nextPreflights,
+  preflightError,
   preflightExpiry,
   preflightFailures,
   preflightStanding,
@@ -565,4 +566,50 @@ test("how an entry stands for a head and an approval label", () => {
     const bare = entry("red", { labeledAt: at, [field]: undefined });
     assert.equal(preflightStanding(bare, head, at), "unknown");
   }
+});
+
+test("the error of a red: the first failure annotation of the first failed check, one line, cut", () => {
+  const lint = run("Lint", "failure");
+  const fixed = run(STATIC, "failure");
+  const checkRuns = [lint, fixed];
+  const failedSteps = stepsOf([lint, [OWN_STEP]], [fixed, ["typecheck:core"]]);
+  const annotations = {
+    [lint.id]: [
+      { path: ".github", title: null, message: "a notice first", level: "notice" },
+      {
+        path: "a.ts",
+        title: "boundary",
+        message: "RATCHET FAIL\n  775 > 774\t(ceiling)",
+        level: "failure",
+      },
+      { path: "b.ts", title: null, message: "second failure", level: "failure" },
+    ],
+    [fixed.id]: [{ path: "c.ts", title: null, message: "of the other check", level: "failure" }],
+  };
+  const red = preflightVerdict({ checkRuns, checks: CHECKS, failedSteps, annotations });
+  assert.equal(red.status, "red");
+  const errorOf = (extra) =>
+    preflightError({
+      checkRuns,
+      checks: CHECKS,
+      failedChecks: red.failedChecks,
+      annotations,
+      ...extra,
+    });
+  assert.equal(errorOf(), "RATCHET FAIL 775 > 774 (ceiling)");
+  // No failure annotation: the first annotation. No message: its title. None at all: no error.
+  const noticeOnly = { ...annotations, [lint.id]: annotations[lint.id].slice(0, 1) };
+  assert.equal(errorOf({ annotations: noticeOnly }), "a notice first");
+  const titled = {
+    ...annotations,
+    [lint.id]: [{ path: null, title: "only a title", message: "" }],
+  };
+  assert.equal(errorOf({ annotations: titled }), "only a title");
+  assert.equal(errorOf({ annotations: { ...annotations, [lint.id]: [] } }), null);
+  assert.equal(errorOf({ annotations: null }), null);
+  assert.equal(errorOf({ failedChecks: [] }), null);
+  assert.equal(errorOf({ failedChecks: undefined }), null);
+  // At most 300 characters.
+  const long = { ...annotations, [lint.id]: [{ message: "x".repeat(900), level: "failure" }] };
+  assert.equal(errorOf({ annotations: long }).length, 300);
 });

@@ -166,6 +166,40 @@ function failedChecksOf(failures, names) {
   });
 }
 
+/** Most characters of PreflightEntry.error. */
+const ERROR_CHARS = 300;
+
+/**
+ * PreflightEntry.error of a red verdict: what the first failed check of `failedChecks` (the
+ * verdict's, preflightVerdict) said first. The message (else the title) of that run's first
+ * annotation of level "failure", else of its first annotation, on one line and cut to 300
+ * characters; null when its annotations hold no text. The text is printed by the PR's own code:
+ * whoever shows it shows it as untrusted text.
+ * @param {{checkRuns: CheckRun[]|null|undefined, checks: string[],
+ *          failedChecks: {name: string, htmlUrl: string}[]|null|undefined,
+ *          annotations?: Object<number, Annotation[]>|null}} input  as preflightVerdict takes them
+ * @returns {string|null}
+ */
+export function preflightError({ checkRuns, checks, failedChecks, annotations }) {
+  const first = failedChecks?.[0];
+  if (!first) return null;
+  const run = preflightFailures({ checkRuns, checks }).find(
+    (failure) =>
+      failure.conclusion === "failure" &&
+      normalizeCheckName(failure.name) === first.name &&
+      failure.htmlUrl === first.htmlUrl &&
+      wasRead(annotations, failure)
+  );
+  const list = run ? annotations[run.id] : [];
+  const annotation = list.find((a) => a?.level === "failure") ?? list[0];
+  const text = String(annotation?.message || annotation?.title || "")
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u001f\u007f]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return text ? text.slice(0, ERROR_CHARS) : null;
+}
+
 const toMs = (iso) => {
   const ms = Date.parse(String(iso ?? ""));
   return Number.isNaN(ms) ? null : ms;

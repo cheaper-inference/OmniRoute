@@ -171,7 +171,7 @@ import * as bisectModule from "./bisect.mjs";
 import * as checksModule from "./checks.mjs";
 import * as classifyModule from "./classify.mjs";
 import * as composeModule from "./compose.mjs";
-import { DEFAULT_CONFIG_PATH, isManagedBase, loadConfig } from "./config.mjs";
+import { DEFAULT_CONFIG_PATH, PREFLIGHT_DEFAULTS, isManagedBase, loadConfig } from "./config.mjs";
 import {
   ABANDONED_LIMIT,
   ALERTED_EPISODES_LIMIT,
@@ -190,6 +190,7 @@ import {
   botIdentity,
   candidateRef,
   hasQueueWork,
+  isPreflightId,
   isRealWorkflowJob,
   isSha,
   resumeBlockers,
@@ -197,6 +198,7 @@ import {
   sanitizeBase,
   storedWithdrawalCount,
   validEventFields,
+  validateState,
   workflowRunIdOfJobUrl,
 } from "./contracts.mjs";
 import * as dashboardModule from "./dashboard.mjs";
@@ -220,6 +222,13 @@ import {
 } from "./github.mjs";
 import * as landModule from "./land.mjs";
 import { SNAPSHOT_CONCURRENCY_DEFAULT, settleWithLimit } from "./pool.mjs";
+import {
+  countPreflight,
+  preflightError,
+  preflightExpiry,
+  preflightFailures,
+  preflightVerdict,
+} from "./preflight.mjs";
 import { readQueueRefsProtection } from "./refs-guard.mjs";
 import * as reuseModule from "./reuse.mjs";
 import { StateConflictError, createStateStore, updateStateWithRetry } from "./state.mjs";
@@ -909,6 +918,21 @@ class Tick {
      */
     this.rerunConcluded = new Set();
     /**
+     * Candidate refs with at least one push run, every one of them completed, as the tick listed
+     * them (pushCheckRuns): what lets a preflight whose listed job never got a check run end
+     * without a verdict instead of waiting (preflight.preflightVerdict, `runsCompleted`).
+     */
+    this.pushesCompleted = new Set();
+    /**
+     * True once a step of the pre-admission threw in this tick (preflightStep): the feature is
+     * off for the rest of the tick, the eligibility rule included (fail open).
+     */
+    this.preflightFailed = false;
+    /** PRs whose preflight this tick read as red: leanSnapshot reads them (their label goes). */
+    this.preflightReds = new Set();
+    /** The base tip readPreflights read for the expiry of a green verdict (once, when needed). */
+    this.preflightTipSha = undefined;
+    /**
      * Workflow run id → what this tick read of it by id (pushRunsOf): its event, branch and SHA,
      * which never change, or null when GitHub has no such run. A run already known to be no
      * push run of a given ref and SHA is not read again in the same tick.
@@ -1112,6 +1136,11 @@ class Tick {
     for (const probe of state?.round?.probes ?? []) refs.add(probe.candidateRef);
     for (const gone of state?.abandoned ?? []) refs.add(gone.candidateRef);
     for (const link of state?.stack ?? []) refs.add(link.candidateRef);
+    // The pre-admission: only an entry still `testing` has a run to read. The ref of a decided
+    // entry (it may still name one) is a stray for cleanupRefs.
+    for (const entry of Object.values(state?.preflight ?? {})) {
+      if (entry?.status === "testing" && this.isPreflightRun(entry)) refs.add(entry.candidateRef);
+    }
     return refs;
   }
 
@@ -1287,6 +1316,9 @@ class Tick {
     // The chain of stacked candidates (config.parallel.stacked) follows the verdict above.
     // Under a pause too: a pause that took the candidate in flight away (base-red) abandons it.
     if (this.s.stack?.length) await this.settleStack();
+    // The pre-admission (config.preflight): the verdicts read here decide eligibility in this
+    // same tick. Under a pause too: nothing new starts there, but what runs is still read.
+    await this.readPreflights();
     const queue = await this.snapshotQueue();
     await this.attachSuspects();
     const idle = !this.s.inFlight && !this.s.round;
@@ -1299,6 +1331,7 @@ class Tick {
     this.keepChainsConsistent();
     await this.withdrawAbandoned();
     await this.recordIfFull();
+    this.guardPreflightState();
     await this.cleanupRefs(loadedRefs);
     this.endFreezeHold();
     // A partial snapshot (leanSnapshot) lists only the batch: the dashboard keeps its queue table.
@@ -1679,6 +1712,9 @@ class Tick {
     const runs = await this.gh.listCheckRuns(sha);
     if (!runs.length) return [];
     const pushes = await this.pushRunsOf(sha, ref, runs);
+    if (pushes.length > 0 && pushes.every((run) => run.status === "completed")) {
+      this.pushesCompleted.add(ref);
+    }
     const suites = new Set();
     const jobs = new Set();
     for (const run of pushes) {
@@ -3191,6 +3227,7 @@ class Tick {
     });
     this.s.counters.landedPrs += f.prs.length;
     this.s.counters.landedBatches += 1;
+    this.countPreflightOutcome(f.prs, "falseRed");
     this.event("landed", { batchId: f.batchId, prs: prNumbers(f.prs), sha });
     this.note(`landed ${f.batchId} (${formatPrs(f.prs)}) at ${head12(sha)}`);
     this.growBatchWindow(f);
@@ -4428,6 +4465,7 @@ class Tick {
     const names = failures.map((run) => run.name).join(", ") || "red candidate";
     // config.parallel.elimination: the proof that blames the PR without a run of its own.
     const failed = elimination ? `${names}; ${elimination}` : names;
+    this.countPreflightOutcome([pr], "caught", failures);
     const current = await this.gh.getPull(pr.n);
     if (current.state === "open" && current.headSha !== pr.head) {
       // A newer head was pushed (and maybe re-approved) after this candidate: the label now
@@ -6244,6 +6282,7 @@ class Tick {
     this.pruneRepairInfraDrops(pulls);
     this.pruneConflictChecked(pulls);
     await this.pruneParked(pulls);
+    this.prunePreflights(pulls);
     const lean = this.leanSnapshot();
     this.trackFullRead(lean === null);
     const labeled = pulls.filter(
@@ -6257,7 +6296,15 @@ class Tick {
     const baseSha = Object.values(this.s.parked ?? {}).some((entry) => !entry.retried)
       ? await this.gh.getBranchSha(this.base)
       : null;
-    const ctx = { config: this.config, freezeIssues, state: this.s, baseSha, now: this.now() };
+    const ctx = {
+      config: this.eligibilityConfig(),
+      freezeIssues,
+      state: this.s,
+      baseSha,
+      now: this.now(),
+      // The preflight-red comment links the checks page of the preflight commit.
+      ...(this.preflightMode() === true ? { repoWeb: this.repoWeb } : {}),
+    };
     const entries = [];
     const candidates = [];
     const read = await this.readSnapshots(labeled);
@@ -6779,6 +6826,410 @@ class Tick {
     return true;
   }
 
+  // ─────────────────────────── the pre-admission (config.preflight) ───────────────────────────
+
+  /**
+   * config.preflight.enabled while the pre-admission runs in this tick: `true` or "shadow". Null
+   * when it is off (no block, or `enabled: false`), and for the rest of a tick in which one of its
+   * steps threw (preflightStep).
+   * @returns {true|"shadow"|null}
+   */
+  preflightMode() {
+    if (this.preflightFailed) return null;
+    const enabled = this.config.preflight?.enabled;
+    return enabled === true || enabled === "shadow" ? enabled : null;
+  }
+
+  /**
+   * The config the eligibility rules read in this tick: this.config, or, once a step of the
+   * pre-admission threw (preflightStep), the same with `preflight.enabled: false`, so that a PR
+   * is never held by a verdict this tick could not read or start.
+   */
+  eligibilityConfig() {
+    if (!this.preflightFailed || !this.config.preflight) return this.config;
+    return { ...this.config, preflight: { ...this.config.preflight, enabled: false } };
+  }
+
+  /**
+   * Run one step of the pre-admission. The pre-admission fails open: whatever `step` throws (a
+   * GitHub error, a stored entry it cannot use, a composition) is logged here and never reaches
+   * the tick, which goes on as if the feature were off for the rest of this tick.
+   */
+  async preflightStep(what, step) {
+    try {
+      return await step();
+    } catch (error) {
+      this.preflightFailed = true;
+      const why = String(error?.message ?? error).slice(0, 300);
+      this.note(`preflight: ${what} failed (${why}); the pre-admission is off for this tick`);
+      return null;
+    }
+  }
+
+  /**
+   * True when `entry` (a PreflightEntry) names a run of its own: a preflight id, a commit, and the
+   * ref contracts.candidateRef builds from them. The state validator checks the shape only, so
+   * nothing reads, keeps or cancels the runs of an entry that does not pass this.
+   */
+  isPreflightRun(entry) {
+    try {
+      return (
+        isPreflightId(entry?.batchId) &&
+        isSha(entry.candidateSha) &&
+        entry.candidateRef === candidateRef(this.base, entry.batchId, entry.candidateSha)
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  /** config.preflight's two time limits; a value that is no integer falls back to its default. */
+  preflightLimits() {
+    const limit = (key) =>
+      Number.isSafeInteger(this.config.preflight?.[key])
+        ? this.config.preflight[key]
+        : PREFLIGHT_DEFAULTS[key];
+    return {
+      maxAgeMinutes: limit("maxAgeMinutes"),
+      maxPendingMinutes: limit("maxPendingMinutes"),
+    };
+  }
+
+  /** One more of counter `key` in state.preflightStats (preflight.countPreflight). */
+  countPreflight(key) {
+    this.s.preflightStats = countPreflight(this.s.preflightStats, key, this.now());
+  }
+
+  /** Store `entry` as the pre-admission of PR `n`. */
+  storePreflight(n, entry) {
+    this.s.preflight = { ...(this.s.preflight ?? {}), [String(n)]: entry };
+  }
+
+  /** Drop the pre-admission entry of PR `n`; an empty map leaves the state. */
+  dropPreflight(n) {
+    if (!this.s.preflight) return;
+    delete this.s.preflight[String(n)];
+    if (!Object.keys(this.s.preflight).length) delete this.s.preflight;
+  }
+
+  /**
+   * The run of `entry` leaves the state without a verdict the queue uses: the next tick cancels
+   * what still runs of it (abandonCandidate, cancelAbandoned). An entry that names no run of its
+   * own (isPreflightRun) is not handed over.
+   */
+  abandonPreflight(n, entry, why) {
+    if (this.isPreflightRun(entry)) this.abandonCandidate(entry, `preflight of #${n}: ${why}`);
+  }
+
+  /**
+   * The queue's own outcome for `prs` against their pre-admission entries (state.preflightStats):
+   *  - `key` "falseRed" (afterLanded): a PR landed whose entry is red for the landed head;
+   *  - `key` "caught" (dequeueCulprit): the queue blamed a PR whose entry is red for that head.
+   *    When the entry is green for that head and one of `failures` is a job of
+   *    config.preflight.checks, the preflight missed it: counted as `missed`.
+   * Nothing while the pre-admission is off. It never throws: a counter must not fail a landing.
+   */
+  countPreflightOutcome(prs, key, failures = []) {
+    try {
+      if (this.preflightMode() === null || !this.s.preflight) return;
+      const normalize = classifyModule.normalizeCheckName;
+      const checks = (this.config.preflight.checks ?? []).map(normalize);
+      for (const pr of prs ?? []) {
+        const entry = this.s.preflight[String(pr.n)];
+        if (!entry || entry.head !== pr.head) continue;
+        if (entry.status === "red") this.countPreflight(key);
+        else if (key === "caught" && entry.status === "green") {
+          if (failures.some((run) => checks.includes(normalize(run?.name)))) {
+            this.countPreflight("missed");
+          }
+        }
+      }
+    } catch (error) {
+      this.note(`preflight: counters not updated (${error?.message ?? error})`);
+    }
+  }
+
+  /**
+   * First step of the pre-admission in a tick, before the snapshot, so that a verdict read here
+   * decides eligibility in this same tick:
+   *  - off: every `testing` entry is abandoned and state.preflight goes (the counters stay);
+   *    without stored entries this does nothing at all;
+   *  - each `testing` entry: its check runs are read and judged (readPreflight);
+   *  - then the clock (expirePreflights): a green on an older tip past maxAgeMinutes needs a new
+   *    run, and an entry that waited longer than maxPendingMinutes admits its PR.
+   */
+  async readPreflights() {
+    const enabled = this.config.preflight?.enabled;
+    if (enabled !== true && enabled !== "shadow") return this.turnPreflightsOff();
+    if (!this.s.preflight) return;
+    await this.preflightStep("reading the verdicts", async () => {
+      for (const n of Object.keys(this.s.preflight ?? {})) {
+        if (this.s.preflight?.[n]?.status === "testing") await this.readPreflight(n);
+      }
+      await this.expirePreflights();
+    });
+  }
+
+  /** The pre-admission is off: what a version with it on stored is abandoned and removed. */
+  turnPreflightsOff() {
+    const stored = this.s.preflight;
+    if (stored === undefined) return;
+    try {
+      for (const [n, entry] of Object.entries(stored ?? {})) {
+        if (entry?.status === "testing") this.abandonPreflight(n, entry, "preflight turned off");
+      }
+    } catch (error) {
+      this.note(`preflight off: stored runs not abandoned (${error?.message ?? error})`);
+    }
+    delete this.s.preflight;
+    this.note("preflight off: stored entries dropped");
+  }
+
+  /**
+   * The annotations of failed check runs `failures`, check run id → list. A read GitHub refuses
+   * leaves the run's key OUT (never an empty list): preflight.preflightVerdict takes a list as
+   * "read", and only read annotations can prove a red. annotationsFor is not used for this: it
+   * answers a failed read with an empty list.
+   */
+  async preflightAnnotations(failures) {
+    const byRun = {};
+    for (const run of failures) {
+      try {
+        const list = await this.gh.listCheckRunAnnotations(run.id);
+        if (Array.isArray(list)) byRun[run.id] = list;
+      } catch (error) {
+        this.note(`annotations of check run ${run.id} not read (${error.message})`);
+      }
+    }
+    return byRun;
+  }
+
+  /**
+   * Read and judge the run of `testing` entry `n` (preflight.preflightVerdict over the check
+   * runs of its ref, pushCheckRuns):
+   *  - green: stored; a head that was red before counts as a false red;
+   *  - red: kept only when the base it ran on has a green verdict (baseVerdict): the same jobs
+   *    passed on that base and fail on "base + this PR". The label goes through the eligibility
+   *    rule (preflight-red) at this tick's snapshot. On any other base the PR is admitted without
+   *    a verdict, with no repeat: a red base would otherwise empty the queue;
+   *  - ended without a verdict: the first time the run is abandoned and the head waits for one
+   *    repeat (attempt 2, "pf<N>-r1"); the second time the PR is admitted without a verdict;
+   *  - no verdict yet: the entry stays, and the reason, when there is one, goes to the log.
+   * A read GitHub refuses leaves the entry as it is: the next tick reads again, and
+   * maxPendingMinutes bounds the wait (expirePreflights).
+   */
+  async readPreflight(n) {
+    const entry = this.s.preflight[n];
+    const { checks } = this.config.preflight;
+    if (!this.isPreflightRun(entry) || !isSha(entry.baseSha)) {
+      this.dropPreflight(n);
+      return this.note(`preflight of #${n}: the stored entry names no run of its own; dropped`);
+    }
+    let checkRuns;
+    try {
+      checkRuns = await this.pushCheckRuns(entry.candidateSha, entry.candidateRef, entry.batchId);
+    } catch (error) {
+      return this.note(`${entry.batchId}: check runs not read (${error.message}); read next tick`);
+    }
+    // Only a `failure` can be a red: the annotations of a cancelled or timed-out job decide nothing.
+    const failed = preflightFailures({ checkRuns, checks }).filter(
+      (run) => run.conclusion === "failure"
+    );
+    const annotations = await this.preflightAnnotations(failed);
+    const verdict = preflightVerdict({
+      checkRuns,
+      checks,
+      failedSteps: this.failedSteps,
+      annotations,
+      runsCompleted: this.pushesCompleted.has(entry.candidateRef),
+    });
+    if (verdict.status === "pending") {
+      if (verdict.why) this.note(`${entry.batchId}: no verdict yet (${verdict.why})`);
+      return;
+    }
+    if (verdict.status === "green") return this.preflightGreen(n, entry);
+    if (verdict.status === "red") {
+      const error = preflightError({
+        checkRuns,
+        checks,
+        failedChecks: verdict.failedChecks,
+        annotations,
+      });
+      return this.preflightRed(n, entry, verdict.failedChecks, error);
+    }
+    if (entry.attempt >= 2) return this.admitWithoutVerdict(n, entry, verdict.why);
+    this.abandonPreflight(n, entry, `no verdict (${verdict.why}); one repeat`);
+    this.storePreflight(n, this.queuedPreflight(entry, { since: entry.since, attempt: 2 }));
+    this.note(`${entry.batchId}: no verdict (${verdict.why}); #${n} waits for one repeat`);
+  }
+
+  /**
+   * A new wait of the head of `entry`: no field of a run it had. `since` is the hold bound's
+   * clock: kept for the repeat after an infrastructure outcome (the PR waited since then), new
+   * for a new approval label. `afterRed` marks a head whose last verdict was red.
+   */
+  queuedPreflight(
+    entry,
+    { since, attempt, labeledAt = entry.labeledAt, afterRed = entry.afterRed }
+  ) {
+    return {
+      head: entry.head,
+      since,
+      status: "queued",
+      attempt,
+      ...(labeledAt === undefined ? {} : { labeledAt }),
+      ...(afterRed === true ? { afterRed: true } : {}),
+    };
+  }
+
+  /** `entry` with a decision: `fields` on top, and the marker of an earlier red gone. */
+  decidedPreflight(entry, fields) {
+    const decided = { ...entry, decidedAt: this.now(), ...fields };
+    delete decided.afterRed;
+    return decided;
+  }
+
+  preflightGreen(n, entry) {
+    this.storePreflight(n, this.decidedPreflight(entry, { status: "green" }));
+    this.countPreflight("green");
+    // An approver labeled a red head again and its new run passed: the red was wrong.
+    if (entry.afterRed === true) this.countPreflight("falseRed");
+    this.note(`${entry.batchId}: #${n} green on ${head12(entry.baseSha)}`);
+  }
+
+  preflightRed(n, entry, failedChecks, error) {
+    if (this.baseVerdict(entry.baseSha)?.status !== "green") {
+      const why = `base ${head12(entry.baseSha)} has no green verdict`;
+      return this.admitWithoutVerdict(n, entry, why);
+    }
+    this.storePreflight(
+      n,
+      this.decidedPreflight(entry, { status: "red", failedChecks, ...(error ? { error } : {}) })
+    );
+    this.countPreflight("red");
+    this.preflightReds.add(Number(n));
+    const names = failedChecks.map((check) => check.name).join(", ");
+    // The label stays in the pre-admission's own shadow setting and in the queue's shadow mode.
+    const kept = this.preflightMode() !== true || this.shadow;
+    this.event("preflight-red", {
+      batchId: entry.batchId,
+      prs: [Number(n)],
+      sha: entry.candidateSha,
+      failedChecks: failedChecks.map(({ name, conclusion }) => ({ name, conclusion })),
+      detail:
+        `${names}; base ${head12(entry.baseSha)}` +
+        (kept ? "; shadow: label kept, no comment" : ""),
+    });
+    this.note(`${entry.batchId}: #${n} red on ${head12(entry.baseSha)} (${names})`);
+  }
+
+  /**
+   * PR `n` is admitted without a verdict (`why`, one line): the entry becomes `infra` and stays
+   * until the head changes, a `preflight-infra` event says why. Never a reason to take a PR out.
+   */
+  admitWithoutVerdict(n, entry, why) {
+    const reason = String(why ?? "no verdict").slice(0, 300);
+    this.storePreflight(n, this.decidedPreflight(entry, { status: "infra", why: reason }));
+    this.countPreflight("infra");
+    this.event("preflight-infra", {
+      ...(isPreflightId(entry.batchId) ? { batchId: entry.batchId } : {}),
+      prs: [Number(n)],
+      detail: reason,
+    });
+    this.note(`preflight of #${n}: admitted without a verdict (${reason})`);
+  }
+
+  /** The base tip, read once per tick and only when the expiry of a green verdict needs it. */
+  async preflightTip() {
+    if (this.preflightTipSha === undefined) {
+      this.preflightTipSha = (await this.gh.getBranchSha(this.base)) ?? null;
+    }
+    return this.preflightTipSha;
+  }
+
+  /**
+   * What the clock does to the entries (preflight.preflightExpiry, with both limits always real
+   * numbers, preflightLimits: without one a wait would have no end):
+   *  - a `green` whose base is no longer the tip and that is older than maxAgeMinutes is
+   *    replaced by a new wait (the entry preflightExpiry returns). The tip is read only when a
+   *    green is old enough to expire, and never for a PR in flight: its candidate is the verdict;
+   *  - a `queued` or `testing` entry that waited longer than maxPendingMinutes admits its PR
+   *    without a verdict; the run of a `testing` one is abandoned first.
+   */
+  async expirePreflights() {
+    const limits = this.preflightLimits();
+    const now = this.now();
+    for (const [n, entry] of Object.entries(this.s.preflight ?? {})) {
+      if (entry?.status === "green") {
+        if (!preflightExpiry(entry, { tip: null, now, ...limits })) continue;
+        if (eligibilityModule.prInFlight(this.s, Number(n))) continue;
+        const tip = await this.preflightTip();
+        const decision = tip ? preflightExpiry(entry, { tip, now, ...limits }) : null;
+        if (!decision) continue;
+        this.storePreflight(n, decision.entry);
+        this.countPreflight("expired");
+        this.note(
+          `preflight of #${n}: green on ${head12(entry.baseSha)} is older than ` +
+            `${limits.maxAgeMinutes} min and the tip moved; a new run`
+        );
+        continue;
+      }
+      const decision = preflightExpiry(entry, { tip: null, now, ...limits });
+      if (decision?.to !== "infra") continue;
+      if (entry.status === "testing") this.abandonPreflight(n, entry, decision.why);
+      this.admitWithoutVerdict(n, decision.entry, decision.why);
+    }
+  }
+
+  /**
+   * The entries the list of open PRs no longer supports (snapshotQueue): the PR is closed or on
+   * another base, shows another head, or lost the queue label while its entry is not `red` (a
+   * red stays, so that the same label cannot queue the same head again). The run of a `testing`
+   * one is abandoned.
+   */
+  prunePreflights(pulls) {
+    if (!this.s.preflight || this.preflightMode() === null) return;
+    try {
+      const { label } = this.config;
+      const open = new Map(
+        pulls.filter((p) => p.baseRef === this.base).map((p) => [String(p.number), p])
+      );
+      for (const [n, entry] of Object.entries(this.s.preflight)) {
+        const pull = open.get(n);
+        let why = null;
+        if (!pull) why = "the PR is no longer open on this base";
+        else if (pull.headSha !== entry?.head) why = `head moved to ${head12(pull.headSha)}`;
+        else if (entry.status !== "red" && !(pull.labels ?? []).includes(label)) {
+          why = "queue label removed";
+        }
+        if (!why) continue;
+        if (entry?.status === "testing") {
+          this.abandonPreflight(n, entry, why);
+          this.countPreflight("abandoned");
+        }
+        this.dropPreflight(n);
+      }
+    } catch (error) {
+      this.preflightFailed = true;
+      this.note(`preflight: pruning the entries failed (${error?.message ?? error})`);
+    }
+  }
+
+  /**
+   * Last step before the refs are cleaned and the state is saved: the two fields of the
+   * pre-admission must pass the validator the save applies, or the save would fail the tick and
+   * stop every landing of the base. Fields it refuses are dropped, with an `error` event (the
+   * cost: verdicts are read again; cleanupRefs sweeps the refs). Nothing without the fields.
+   */
+  guardPreflightState() {
+    const { state, refused } = withoutInvalidPreflight(this.s);
+    if (!refused.length) return;
+    this.s = state;
+    const detail = `preflight state dropped: the validator refuses it (${refused.join(", ")})`;
+    this.event("error", { detail });
+    this.note(detail);
+  }
+
   // ─────────────────────────── housekeeping ───────────────────────────
 
   /**
@@ -6955,6 +7406,26 @@ export const STALL_CLEAR_COMPLETED_TICKS = 2;
  * (`kinds`; none for an episode written before it existed), whose own `since` is later than the
  * episode's opening (`openedAt`, else its `since`). An unchanged or reworded cause opens nothing.
  */
+/**
+ * `state` without the pre-admission fields (`preflight`, `preflightStats`) when validateState
+ * refuses one of them, and what it refused (at most three, for the event); the same state and
+ * no refusal otherwise, or without the fields. The pre-admission fails open: its fields never
+ * make a save fail.
+ * @param {QueueState} state
+ * @returns {{state: QueueState, refused: string[]}}
+ */
+export function withoutInvalidPreflight(state) {
+  if (state?.preflight === undefined && state?.preflightStats === undefined) {
+    return { state, refused: [] };
+  }
+  const refused = validateState(state).filter((error) => error.startsWith("preflight"));
+  if (!refused.length) return { state, refused };
+  const kept = { ...state };
+  delete kept.preflight;
+  delete kept.preflightStats;
+  return { state: kept, refused: refused.slice(0, 3) };
+}
+
 function newCauses(episode, causes) {
   const kinds = new Set(Array.isArray(episode.kinds) ? episode.kinds : []);
   const opened = Date.parse(episode.openedAt ?? episode.since ?? "");
