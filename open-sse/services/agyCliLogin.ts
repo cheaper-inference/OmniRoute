@@ -285,6 +285,22 @@ function launchLoginChild(launch: LoginLaunch, home: string): AgyLoginChild {
   }
 }
 
+/** The error reported when the child ends before printing a sign-in link. */
+function exitFailure(output: string, code: number | null): AgyLoginError {
+  if (NO_LOGIN.test(output)) {
+    return new AgyLoginError(
+      "This agy has no `acp --login`; update it and try again.",
+      409,
+      "agy_too_old"
+    );
+  }
+  return new AgyLoginError(
+    `agy exited before printing a sign-in link (exit ${code ?? "unknown"}).`,
+    502,
+    "no_sign_in_link"
+  );
+}
+
 /**
  * Read the child until the link appears. The process outlives this promise: the
  * record is already in `pending`, so the operator can paste the code into the
@@ -378,20 +394,7 @@ function waitForSignInLink(
     child.stderr?.on("data", onData);
 
     void exit.then((code) => {
-      if (done) return;
-      fail(
-        NO_LOGIN.test(output)
-          ? new AgyLoginError(
-              "This agy has no `acp --login`; update it and try again.",
-              409,
-              "agy_too_old"
-            )
-          : new AgyLoginError(
-              `agy exited before printing a sign-in link (exit ${code ?? "unknown"}).`,
-              502,
-              "no_sign_in_link"
-            )
-      );
+      if (!done) fail(exitFailure(output, code));
     });
   });
 }
