@@ -3,30 +3,23 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b241",
+    "batchId": "b242",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b241-593390b57445",
-    "candidateSha": "593390b574452f5bb2aa445c78b46b9113248e58",
-    "baseSha": "eb32cd9e896e4b1039381a32fca930b0b16f85d8",
-    "treeSha": "6f44862b1cca35e8b27ef77c0540998b5e59169b",
+    "candidateRef": "omni-queue/release-v3.8.55/b242-d9cee31cce82",
+    "candidateSha": "d9cee31cce82e971d8a57dab7cb411f58e4c52c3",
+    "baseSha": "593390b574452f5bb2aa445c78b46b9113248e58",
+    "treeSha": "acf2bcf3857e4d86e9ab724d168fedca1da2da77",
     "prs": [
       {
-        "n": 22156,
-        "head": "04fe68d01ae8d80e43ea4f06797bbb8c0ae4e829",
-        "title": "fix(translator): forward the reasoning alias to Gemini and Antigravity clients",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-05T09:25:13Z"
-      },
-      {
-        "n": 22159,
-        "head": "2665ee41d8c33635806742196db6f4d7ff784c7c",
-        "title": "fix(sse): forward stream failures to Gemini-native clients",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-05T09:25:21Z"
+        "n": 22180,
+        "head": "3ff0885bed0c2a4413b9df06fbd83f70181d33e0",
+        "title": "test(translator): pin the Claude tool-result order on Vertex",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-05T09:30:24Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-05T09:26:32.645Z",
+    "stage": "testing",
+    "startedAt": "2026-12-05T09:42:24.774Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "ee1917b640475ddd0e10591f09f9f1081c30df01",
@@ -100,11 +93,31 @@
         "title": "fix(providers): register Gemini 4 Neon tiers, pricing, alias and output cap",
         "author": "xiaoyaner0201",
         "labeledAt": "2026-12-05T09:19:14Z"
+      },
+      {
+        "n": 22156,
+        "head": "04fe68d01ae8d80e43ea4f06797bbb8c0ae4e829",
+        "title": "fix(translator): forward the reasoning alias to Gemini and Antigravity clients",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-05T09:25:13Z"
+      },
+      {
+        "n": 22159,
+        "head": "2665ee41d8c33635806742196db6f4d7ff784c7c",
+        "title": "fix(sse): forward stream failures to Gemini-native clients",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-05T09:25:21Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "593390b574452f5bb2aa445c78b46b9113248e58",
+      "ref": "omni-queue/release-v3.8.55/b241-593390b57445",
+      "status": "green",
+      "startedAt": "2026-12-05T09:26:32.645Z",
+      "signatures": []
+    },
     {
       "baseSha": "eb32cd9e896e4b1039381a32fca930b0b16f85d8",
       "ref": "omni-queue/release-v3.8.55/b240-eb32cd9e896e",
@@ -167,13 +180,6 @@
       "status": "green",
       "startedAt": "2026-12-04T20:59:49.996Z",
       "signatures": []
-    },
-    {
-      "baseSha": "9071d2ca7be5b3611e0d4856384d57c0597ce82d",
-      "ref": "omni-queue/release-v3.8.55/b231-9071d2ca7be5",
-      "status": "green",
-      "startedAt": "2026-12-04T20:37:36.258Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -197,60 +203,15 @@
     }
   },
   "counters": {
-    "batchSeq": 242,
-    "ciRuns": 249,
-    "landedPrs": 451,
-    "landedBatches": 154,
+    "batchSeq": 243,
+    "ciRuns": 250,
+    "landedPrs": 453,
+    "landedBatches": 155,
     "redBatches": 47,
     "bisections": 14,
     "culprits": 10
   },
   "history": [
-    {
-      "at": "2026-12-03T04:34:54.512Z",
-      "type": "batch-started",
-      "batchId": "b192",
-      "prs": [
-        21988,
-        21605,
-        21679
-      ],
-      "sha": "5c644c42442c9bb20034fc74490433ea026f49dc",
-      "detail": "3 PR(s) on d151d1420844; window 8",
-      "labeledAt": {
-        "21605": "2026-12-03T04:21:25Z",
-        "21679": "2026-12-03T04:21:33Z",
-        "21988": "2026-12-03T04:21:17Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47036237946"
-    },
-    {
-      "at": "2026-12-03T04:54:44.243Z",
-      "type": "checks-green",
-      "batchId": "b192",
-      "prs": [
-        21988,
-        21605,
-        21679
-      ],
-      "sha": "5c644c42442c9bb20034fc74490433ea026f49dc",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47038661831"
-    },
-    {
-      "at": "2026-12-03T04:55:05.364Z",
-      "type": "land-blessed",
-      "batchId": "b192",
-      "prs": [
-        21988,
-        21605,
-        21679
-      ],
-      "sha": "5c644c42442c9bb20034fc74490433ea026f49dc",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47038661831"
-    },
     {
       "at": "2026-12-03T04:55:08.028Z",
       "type": "landed",
@@ -3403,26 +3364,65 @@
       ],
       "sha": "593390b574452f5bb2aa445c78b46b9113248e58",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47506006429"
+    },
+    {
+      "at": "2026-12-05T09:47:41.972Z",
+      "type": "land-blessed",
+      "batchId": "b241",
+      "prs": [
+        22156,
+        22159
+      ],
+      "sha": "593390b574452f5bb2aa445c78b46b9113248e58",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47506006429"
+    },
+    {
+      "at": "2026-12-05T09:47:45.836Z",
+      "type": "landed",
+      "batchId": "b241",
+      "prs": [
+        22156,
+        22159
+      ],
+      "sha": "593390b574452f5bb2aa445c78b46b9113248e58",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47506006429"
+    },
+    {
+      "at": "2026-12-05T09:48:29.154Z",
+      "type": "batch-started",
+      "batchId": "b243",
+      "prs": [
+        22185
+      ],
+      "sha": "fa5f628b35edd71b362dce9ee64a903c49c381e1",
+      "detail": "1 PR(s) on d9cee31cce82; window 11; stacked on b242, compared with ee1917b64047",
+      "labeledAt": {
+        "22185": "2026-12-05T09:44:43Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47506006429"
     }
   ],
-  "updatedAt": "2026-12-05T09:47:38.886Z",
+  "updatedAt": "2026-12-05T09:48:30.983Z",
   "batchWindow": 11,
-  "lastFullReadAt": "2026-12-05T09:41:57.153Z",
+  "lastFullReadAt": "2026-12-05T09:47:56.847Z",
   "stack": [
     {
-      "batchId": "b242",
-      "candidateRef": "omni-queue/release-v3.8.55/b242-d9cee31cce82",
-      "candidateSha": "d9cee31cce82e971d8a57dab7cb411f58e4c52c3",
-      "baseSha": "593390b574452f5bb2aa445c78b46b9113248e58",
+      "batchId": "b243",
+      "candidateRef": "omni-queue/release-v3.8.55/b243-fa5f628b35ed",
+      "candidateSha": "fa5f628b35edd71b362dce9ee64a903c49c381e1",
+      "baseSha": "d9cee31cce82e971d8a57dab7cb411f58e4c52c3",
       "compareSha": "ee1917b640475ddd0e10591f09f9f1081c30df01",
-      "treeSha": "acf2bcf3857e4d86e9ab724d168fedca1da2da77",
+      "treeSha": "c2f8f34828ae796f54f09f328c64130532902f6a",
       "prs": [
         {
-          "n": 22180,
-          "head": "3ff0885bed0c2a4413b9df06fbd83f70181d33e0",
-          "title": "test(translator): pin the Claude tool-result order on Vertex",
+          "n": 22185,
+          "head": "d9dae73ed9a86dae4cda7cefd310449a42581e06",
+          "title": "fix(translator): stable Gemini call ids that never reuse a client id (carries #22141)",
           "author": "diegosouzapw",
-          "labeledAt": "2026-12-05T09:30:24Z"
+          "labeledAt": "2026-12-05T09:44:43Z"
         }
       ],
       "chainPrs": [
@@ -3509,14 +3509,17 @@
           "title": "fix(sse): forward stream failures to Gemini-native clients",
           "author": "serenity-X",
           "labeledAt": "2026-12-05T09:25:21Z"
+        },
+        {
+          "n": 22180,
+          "head": "3ff0885bed0c2a4413b9df06fbd83f70181d33e0",
+          "title": "test(translator): pin the Claude tool-result order on Vertex",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-05T09:30:24Z"
         }
       ],
-      "startedAt": "2026-12-05T09:42:24.774Z",
+      "startedAt": "2026-12-05T09:48:25.289Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-05T09:47:38.885Z"
-  }
+  ]
 }
