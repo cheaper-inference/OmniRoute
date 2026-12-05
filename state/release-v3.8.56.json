@@ -3,13 +3,27 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b1",
+    "batchId": "b2",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b1-019721c92173",
-    "candidateSha": "019721c92173d8fc6a966dcbeb84111d7c1bc52d",
-    "baseSha": "2d9b7742c976eb7e7d5e123271818cf02feafa86",
-    "treeSha": "503d9629850714bdc37d84031b8c970b5ead2f42",
+    "candidateRef": "omni-queue/release-v3.8.56/b2-ad34244758b0",
+    "candidateSha": "ad34244758b0f0234eadbb146393e7b709c1c44d",
+    "baseSha": "019721c92173d8fc6a966dcbeb84111d7c1bc52d",
+    "treeSha": "8600f4c30049f5841dbe825021dec996b980deb9",
     "prs": [
+      {
+        "n": 22233,
+        "head": "c5193bf39329d283c5dd6c9e3c38ca8b0890dbb6",
+        "title": "feat(docker): add the DigitalOcean Marketplace image kit and a manual rebuild workflow",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-05T17:36:19Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-05T17:37:18.982Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "2d9b7742c976eb7e7d5e123271818cf02feafa86",
+    "chainPrs": [
       {
         "n": 22231,
         "head": "156a97ab9e99a73c9c94905414039177f9411174",
@@ -17,22 +31,25 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-05T17:18:22Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-05T17:29:59.616Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
-  "baseChecks": [],
+  "baseChecks": [
+    {
+      "baseSha": "019721c92173d8fc6a966dcbeb84111d7c1bc52d",
+      "ref": "omni-queue/release-v3.8.56/b1-019721c92173",
+      "status": "green",
+      "startedAt": "2026-12-05T17:29:59.616Z",
+      "signatures": []
+    }
+  ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 2,
-    "ciRuns": 2,
-    "landedPrs": 0,
-    "landedBatches": 0,
+    "batchSeq": 3,
+    "ciRuns": 3,
+    "landedPrs": 1,
+    "landedBatches": 1,
     "redBatches": 0,
     "bisections": 0,
     "culprits": 0
@@ -79,25 +96,71 @@
       ],
       "sha": "019721c92173d8fc6a966dcbeb84111d7c1bc52d",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47550107717"
+    },
+    {
+      "at": "2026-12-05T17:50:28.511Z",
+      "type": "land-blessed",
+      "batchId": "b1",
+      "prs": [
+        22231
+      ],
+      "sha": "019721c92173d8fc6a966dcbeb84111d7c1bc52d",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47550107717"
+    },
+    {
+      "at": "2026-12-05T17:50:32.002Z",
+      "type": "landed",
+      "batchId": "b1",
+      "prs": [
+        22231
+      ],
+      "sha": "019721c92173d8fc6a966dcbeb84111d7c1bc52d",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47550107717"
+    },
+    {
+      "at": "2026-12-05T17:51:02.519Z",
+      "type": "batch-started",
+      "batchId": "b3",
+      "prs": [
+        22234,
+        22237
+      ],
+      "sha": "6e1d491d09884e8e2ab9ca851ae0824ba1ccdaad",
+      "detail": "2 PR(s) on ad34244758b0; window 6; stacked on b2, compared with 2d9b7742c976",
+      "labeledAt": {
+        "22234": "2026-12-05T17:40:31Z",
+        "22237": "2026-12-05T17:40:37Z"
+      },
+      "kind": "root",
+      "window": 6,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47550107717"
     }
   ],
-  "updatedAt": "2026-12-05T17:50:26.211Z",
-  "lastFullReadAt": "2026-12-05T17:36:52.971Z",
+  "updatedAt": "2026-12-05T17:51:03.670Z",
+  "lastFullReadAt": "2026-12-05T17:50:35.174Z",
   "stack": [
     {
-      "batchId": "b2",
-      "candidateRef": "omni-queue/release-v3.8.56/b2-ad34244758b0",
-      "candidateSha": "ad34244758b0f0234eadbb146393e7b709c1c44d",
-      "baseSha": "019721c92173d8fc6a966dcbeb84111d7c1bc52d",
+      "batchId": "b3",
+      "candidateRef": "omni-queue/release-v3.8.56/b3-6e1d491d0988",
+      "candidateSha": "6e1d491d09884e8e2ab9ca851ae0824ba1ccdaad",
+      "baseSha": "ad34244758b0f0234eadbb146393e7b709c1c44d",
       "compareSha": "2d9b7742c976eb7e7d5e123271818cf02feafa86",
-      "treeSha": "8600f4c30049f5841dbe825021dec996b980deb9",
+      "treeSha": "691d78468fb306fb5df24181d79061adebf5ecb5",
       "prs": [
         {
-          "n": 22233,
-          "head": "c5193bf39329d283c5dd6c9e3c38ca8b0890dbb6",
-          "title": "feat(docker): add the DigitalOcean Marketplace image kit and a manual rebuild workflow",
+          "n": 22234,
+          "head": "dd8440da5944f2b7c1956bc8329d0f2e1af7fcb6",
+          "title": "fix(ci): cap Vitest workers on CI and isolate batch UI tests (rest of #20858)",
           "author": "diegosouzapw",
-          "labeledAt": "2026-12-05T17:36:19Z"
+          "labeledAt": "2026-12-05T17:40:31Z"
+        },
+        {
+          "n": 22237,
+          "head": "63fc122003a5e85e6632ba41c0429459d43470ff",
+          "title": "fix(sse): raise the Antigravity CLI fallback version to 1.5.25",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-05T17:40:37Z"
         }
       ],
       "chainPrs": [
@@ -107,14 +170,17 @@
           "title": "test(providers): build the DigitalOcean error fixture key at runtime",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-05T17:18:22Z"
+        },
+        {
+          "n": 22233,
+          "head": "c5193bf39329d283c5dd6c9e3c38ca8b0890dbb6",
+          "title": "feat(docker): add the DigitalOcean Marketplace image kit and a manual rebuild workflow",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-05T17:36:19Z"
         }
       ],
-      "startedAt": "2026-12-05T17:37:18.982Z",
+      "startedAt": "2026-12-05T17:50:58.913Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-05T17:50:26.211Z"
-  }
+  ]
 }
