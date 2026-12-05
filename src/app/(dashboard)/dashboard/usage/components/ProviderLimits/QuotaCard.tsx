@@ -149,6 +149,7 @@ export default function QuotaCard({
   const canRedeemResetCredit = computeCanRedeemResetCredit(connection.provider, quotas, {
     raw: quota?.raw,
     authType: connection.authType,
+    codexTransport: connection.providerSpecificData?.codexTransport,
   });
 
   return (
@@ -180,7 +181,7 @@ export default function QuotaCard({
         <QuotaCardExpanded
           quotas={quotas}
           quotaGroups={quota?.raw?.quotaGroups}
-          paidCredits={connection.provider === "codex" ? quota?.raw?.paidCredits : undefined}
+          paidCredits={quota?.raw?.paidCredits}
           speed={quota?.raw?.speed}
           now={clockNow}
           cursorModelUsage={connection.provider === "cursor" ? quota?.raw?.modelUsage : undefined}
@@ -198,7 +199,7 @@ export default function QuotaCard({
           onRefresh={onRefresh}
           onOpenCutoff={onOpenCutoff}
           onOpenCost={() => setCostModalOpen(true)}
-          onOpenResetCredits={onOpenResetCredits}
+          onOpenResetCredits={canRedeemResetCredit ? onOpenResetCredits : undefined}
           hiddenQuotaRows={hiddenQuotaRows}
           onHideQuota={onHideQuota}
           onShowQuota={onShowQuota}

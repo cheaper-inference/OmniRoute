@@ -338,6 +338,7 @@ export function computeCanEditCutoff(quotas: any[]): boolean {
  */
 export const RESET_CREDIT_PROVIDERS = [
   "codex",
+  "codex-app-server",
   // grok-cli redeems through the same codex-reset-credit endpoint (tip of
   // release/v3.8.51); kept here so the generalized gate below covers it.
   "grok-cli",
@@ -350,7 +351,7 @@ export const RESET_CREDIT_PROVIDERS = [
 
 /** The redemption API backing a provider's reset credits, if supported. */
 export function getResetCreditEndpoint(provider: string): string | null {
-  if (provider === "codex" || provider === "grok-cli" || provider === "claude") {
+  if (["codex", "codex-app-server", "grok-cli", "claude"].includes(provider)) {
     return "/api/usage/codex-reset-credit";
   }
   if (["glm", "glm-cn", "glmt", "zai"].includes(provider)) {
@@ -367,6 +368,7 @@ export interface ResetCreditGateContext {
   /** The raw usage payload behind the card (carries `bankedResetCredits` when known). */
   raw?: unknown;
   authType?: string;
+  codexTransport?: string;
 }
 
 /**
@@ -392,6 +394,16 @@ export function computeCanRedeemResetCredit(
   context?: ResetCreditGateContext
 ): boolean {
   if (!canProviderRedeemResetCredit(provider)) return false;
+  const appServer =
+    provider === "codex-app-server" ||
+    (provider === "codex" && context?.codexTransport === "app-server");
+  if (
+    appServer &&
+    (context?.raw as { resetCreditRedemptionAvailable?: unknown } | undefined)
+      ?.resetCreditRedemptionAvailable !== true
+  ) {
+    return false;
+  }
   if (quotas.some((q: any) => q?.isResetCredits && Number(q.creditCount ?? q.remaining ?? 0) > 0)) {
     return true;
   }

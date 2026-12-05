@@ -4,6 +4,7 @@ import {
 } from "@/lib/db/providers/codexAccountRecovery";
 import { syncCodexWorkspaceInfoIfNeeded } from "@/lib/usage/codexWorkspaceSync";
 import { syncCodexPlanFromUsage } from "@/lib/usage/codexPlanSync";
+import { isCodexAppServerQuotaConnection } from "@omniroute/open-sse/services/usage/codexAppServer.ts";
 import { isCompleteUsageReading } from "@/lib/usage/usageReading";
 import {
   captureCodexConnectionFence,
@@ -1047,6 +1048,11 @@ async function fetchLiveProviderLimitsWithOptions(
 
   if (!isSupportedUsageConnection(connection)) {
     throw withStatus(new Error("Usage not available for this connection"), 400);
+  }
+
+  if (isCodexAppServerQuotaConnection(connection)) {
+    const usage = await getUsageForProvider(connection as unknown as JsonRecord, options);
+    return { connection, usage: usage as JsonRecord };
   }
 
   if (connection.authType !== "oauth") {

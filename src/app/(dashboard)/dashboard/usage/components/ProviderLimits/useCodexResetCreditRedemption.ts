@@ -177,6 +177,23 @@ function useOpenCodexResetCredits(
   );
 }
 
+function applyResetCreditUsage(
+  setQuotaData: SetQuotaData,
+  picker: ResetCreditPickerState,
+  usage: any
+) {
+  setQuotaData((prev) => ({
+    ...prev,
+    [picker.connectionId]: {
+      quotas: parseQuotaData(picker.provider, usage),
+      plan: usage.plan || null,
+      message: usage.message || null,
+      raw: usage,
+      stale: usage._stale ? { since: usage._staleSince, reason: usage._staleReason } : null,
+    },
+  }));
+}
+
 function useRedeemCodexResetCredit(state: ResetCreditRequestState) {
   const notify = useNotificationStore();
   return useCallback(
@@ -203,7 +220,15 @@ function useRedeemCodexResetCredit(state: ResetCreditRequestState) {
           }),
         });
         const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error || response.statusText);
+        if (!response.ok) {
+          if (data.usage && typeof data.usage === "object") {
+            applyResetCreditUsage(state.setQuotaData, picker, data.usage);
+            state.setResetCreditPicker(null);
+            notify.error(data.error || response.statusText);
+            return;
+          }
+          throw new Error(data.error || response.statusText);
+        }
         state.onConfirmedChange?.(picker.connectionId);
         const refreshPending = data.refreshPending === true && !data.usage;
         if (refreshPending) {
@@ -217,17 +242,7 @@ function useRedeemCodexResetCredit(state: ResetCreditRequestState) {
               : prev;
           });
         } else {
-          const usage = data.usage || {};
-          state.setQuotaData((prev) => ({
-            ...prev,
-            [picker.connectionId]: {
-              quotas: parseQuotaData(picker.provider, usage),
-              plan: usage.plan || null,
-              message: usage.message || null,
-              raw: usage,
-              stale: usage._stale ? { since: usage._staleSince, reason: usage._staleReason } : null,
-            },
-          }));
+          applyResetCreditUsage(state.setQuotaData, picker, data.usage || {});
         }
         state.setLastRefreshedAt((prev) => ({
           ...prev,

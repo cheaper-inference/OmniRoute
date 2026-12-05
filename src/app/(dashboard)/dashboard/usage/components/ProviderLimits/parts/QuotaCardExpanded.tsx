@@ -173,6 +173,24 @@ interface Props {
   cursorModelUsage?: unknown;
 }
 
+function CodexPaidCreditBalance({ paidCredits }: { paidCredits: CodexPaidCredits }) {
+  const t = useTranslations("usage");
+  return (
+    <div className="flex justify-between gap-2 border-t border-border/40 pt-2 text-2xs text-text-main">
+      <span>{t("codexPaidCreditsLabel")}</span>
+      <span className="font-semibold">
+        {paidCredits.overageLimitReached || !hasCodexPaidCredits(paidCredits)
+          ? t("codexPaidCreditsUnavailable")
+          : paidCredits.unlimited
+            ? t("codexPaidCreditsUnlimited")
+            : paidCredits.balance === null
+              ? t("codexPaidCreditsAvailable")
+              : paidCredits.balance.toLocaleString()}
+      </span>
+    </div>
+  );
+}
+
 function QuotaDetailRow({
   q,
   kiloPassRow = null,
@@ -438,18 +456,10 @@ export default function QuotaCardExpanded({
         <ProviderBillingDetails billing={billing} />
       )}
       {providerId === "codex" && paidCredits && (
-        <div className="flex justify-between gap-2 border-t border-border/40 pt-2 text-2xs text-text-main">
-          <span>{t("codexPaidCreditsLabel")}</span>
-          <span className="font-semibold">
-            {paidCredits.overageLimitReached || !hasCodexPaidCredits(paidCredits)
-              ? t("codexPaidCreditsUnavailable")
-              : paidCredits.unlimited
-                ? t("codexPaidCreditsUnlimited")
-                : paidCredits.balance === null
-                  ? t("codexPaidCreditsAvailable")
-                  : paidCredits.balance.toLocaleString()}
-          </span>
-        </div>
+        <CodexPaidCreditBalance paidCredits={paidCredits} />
+      )}
+      {providerId === "codex-app-server" && paidCredits && (
+        <CodexPaidCreditBalance paidCredits={paidCredits} />
       )}
 
       {providerId === "cursor" && !error && <CursorModelUsageTable rows={cursorModelUsage} />}
