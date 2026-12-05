@@ -210,6 +210,9 @@ export const INELIGIBLE_REASONS = Object.freeze([
   "head-changed-after-label", // approval status exists for an older head only
   "protected-approval-missing",
   "conflicting",
+  // GitHub reports a conflict and the local check of it (config.localConflictCheck) could not
+  // run: no action, the PR waits for the next tick's check
+  "conflict-unconfirmed",
   // a gate of config.prChecksRequired is not green on the head: no action, the PR waits; never
   // stored in the state (only on the dashboard), so an older version has nothing to clean
   "pr-checks-not-green",
@@ -257,6 +260,12 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  * @property {number} size
  * @property {string} startedAt
  * @property {"testing"|"green"|"red"} status
+ * @property {RerunRecord} [rerun]   config.flakyReruns: a red prefix whose failures were all
+ *                                   config.confirmedRetryChecks without a `confirmed` retry
+ *                                   verdict had its failed jobs re-run once (tick probeRerun); it
+ *                                   stays `testing` until that re-run concludes. Absent otherwise
+ *                                   and in documents written before it existed; an older engine
+ *                                   ignores it (it reads the prefix's verdict as it is)
  */
 
 /**
@@ -306,6 +315,26 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  *                                  composed on the current tip (a red segment, or the range a
  *                                  parallel round left between its green and its red prefix);
  *                                  absent otherwise and in documents written before it existed
+ * @property {number[]} [secondRed] config.parallel.secondSignal only: the PR numbers of the range
+ *                                  a round's second signal marked (a larger red prefix failed a
+ *                                  check its first red prefix passed); known red once it comes up
+ *                                  whole, spent by a culprit, a merge or a segment holding part of
+ *                                  it (bisect.secondSignal); absent otherwise
+ * @property {{prs: number[], batchId: string, sha: string, baseSha: string, checks: string[],
+ *             tip: string, greens: {batchId: string, prs: number[]}[]}} [redProof]
+ *                                  config.parallel.elimination only: the last red of this
+ *                                  bisection when it was deterministic (`checks`): its PRs were red
+ *                                  composed on `baseSha`; `greens` = the landings of PRs of that
+ *                                  set since, each on the tip the one before left, `tip` = the tip
+ *                                  the last one left. A PR of the set left alone on `tip` is a
+ *                                  culprit without a run (bisect.eliminates); absent otherwise
+ * @property {string[]} [rootRedChecks] config.parallel and config.flakyReruns only: the jobs (full
+ *                                  names, shard suffix kept) of config.confirmedRetryChecks the root
+ *                                  batch failed after the re-run of its failed jobs, or with an M11
+ *                                  confirmed retry (which skipped that re-run); a round prefix
+ *                                  red on one of them is not re-run (tick probeRerunRefused).
+ *                                  Absent otherwise and in documents written before it existed; an
+ *                                  older engine carries it along unread
  */
 
 /**
@@ -528,6 +557,12 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  *                                       longer queued for base repair (closed, merged, a label
  *                                       removed) or its head changed; absent when empty (and in
  *                                       documents written before it existed)
+ * @property {Object<string, {head: string, tip: string, result: "clean"|"conflict"|"error", waited?: boolean}>} [conflictChecked]
+ *                                       PR number (string) → the local check of a conflict GitHub
+ *                                       reports (config.localConflictCheck, tick
+ *                                       confirmConflict) on that head and base tip; an entry goes
+ *                                       when the PR leaves the queue or its head changes; absent
+ *                                       when empty (and without the option)
  * @property {Object<string, {head: string, baseSha: string, drops: number}>} [repairInfraDrops]
  *                                       PR number (string) → infrastructure drops of that base
  *                                       repair head under a base-red pause, on base tip `baseSha`;
@@ -554,6 +589,14 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  *                                       dashboard.assessHealth rule 6. Absent otherwise (and in
  *                                       documents written before it existed; older code ignores
  *                                       it and carries it along)
+ * @property {string} [lastFullReadAt]  config.parallel.stackReadMinutes only (with
+ *                                       config.inFlightSnapshot "batch"): ISO time of the last
+ *                                       tick that read every labeled PR with a candidate in
+ *                                       flight (tick trackFullRead); the next periodic full read
+ *                                       counts from it (tick stackReadDue). Absent until such a
+ *                                       tick, when nothing is in flight, and in documents written
+ *                                       before it existed (older code ignores it and carries it
+ *                                       along)
  * @property {StalledEpisode} [stalled]  the queue has stalled (dashboard.assessHealth): the
  *                                       episode the queue-stalled event and the dashboard comment
  *                                       were raised for. Present while it lasts, removed when the
@@ -810,8 +853,41 @@ function isValidEvent(e) {
 export const ABANDONED_LIMIT = 20;
 const PROBE_STATUSES = Object.freeze(["testing", "green", "red"]);
 
+/**
+ * A BisectState.redProof (config.parallel.elimination, bisect.redProofOf): the PRs, base and SHA
+ * of a red candidate, its deterministic checks, the tip its chain of green landings left and
+ * those landings.
+ */
+function isRedProof(proof) {
+  return (
+    isRecord(proof) &&
+    isPrNumberList(proof.prs) &&
+    proof.prs.length > 0 &&
+    typeof proof.batchId === "string" &&
+    proof.batchId.length > 0 &&
+    SHA_RE.test(proof.sha ?? "") &&
+    SHA_RE.test(proof.baseSha ?? "") &&
+    SHA_RE.test(proof.tip ?? "") &&
+    Array.isArray(proof.checks) &&
+    proof.checks.length > 0 &&
+    proof.checks.every(nonEmptyName) &&
+    Array.isArray(proof.greens) &&
+    proof.greens.every((g) => isRecord(g) && typeof g.batchId === "string" && isPrNumberList(g.prs))
+  );
+}
+
 function isPrNumberList(list) {
   return Array.isArray(list) && list.every((n) => Number.isSafeInteger(n) && n > 0);
+}
+
+/** A non-empty string (a check name). */
+function nonEmptyName(name) {
+  return typeof name === "string" && name.length > 0;
+}
+
+/** A non-empty list of check names (BisectState.rootRedChecks). */
+function isNameList(list) {
+  return Array.isArray(list) && list.length > 0 && list.every(nonEmptyName);
 }
 
 function isCandidateRecord(c) {
@@ -840,6 +916,17 @@ function roundErrors(state) {
   if (!Array.isArray(r.segment) || r.segment.length < 2) errors.push("round.segment");
   else r.segment.forEach((pr, i) => errors.push(...prRefErrors(pr, `round.segment[${i}]`)));
   if (!isRecord(r.bisect) || !Array.isArray(r.bisect.segments)) errors.push("round.bisect");
+  else {
+    if (r.bisect.secondRed !== undefined && !isPrNumberList(r.bisect.secondRed)) {
+      errors.push("round.bisect.secondRed");
+    }
+    if (r.bisect.redProof !== undefined && !isRedProof(r.bisect.redProof)) {
+      errors.push("round.bisect.redProof");
+    }
+    if (r.bisect.rootRedChecks !== undefined && !isNameList(r.bisect.rootRedChecks)) {
+      errors.push("round.bisect.rootRedChecks");
+    }
+  }
   if (!Array.isArray(r.probes) || r.probes.length < 1) return [...errors, "round.probes"];
   const segment = Array.isArray(r.segment) ? r.segment : [];
   let size = 0;
@@ -854,6 +941,27 @@ function roundErrors(state) {
     if (!Number.isSafeInteger(p?.size) || p.size <= size || p.size >= segment.length) {
       errors.push(`${at}.size`);
     } else size = p.size;
+    // config.parallel.secondSignal: the check names a red prefix's second signal is read from.
+    // Both or neither: a second signal compares what one prefix failed with what another passed.
+    for (const key of ["failedChecks", "passedChecks"]) {
+      const names = p?.[key];
+      if (names !== undefined && !(Array.isArray(names) && names.every(nonEmptyName))) {
+        errors.push(`${at}.${key}`);
+      }
+    }
+    if ((p?.failedChecks === undefined) !== (p?.passedChecks === undefined)) {
+      errors.push(`${at}.checks: failedChecks and passedChecks go together`);
+    }
+    // config.flakyReruns: the failed jobs of this prefix were re-run once (tick probeRerun).
+    if (p?.rerun !== undefined && !(isRerunRecord(p.rerun) && p.rerun.ref === p.candidateRef)) {
+      errors.push(`${at}.rerun`);
+    }
+    // config.parallel.elimination: the checks a red prefix failed deterministically.
+    if (p?.deterministic !== undefined) {
+      if (!(Array.isArray(p.deterministic) && p.deterministic.every(nonEmptyName))) {
+        errors.push(`${at}.deterministic`);
+      }
+    }
     const prefix = segment.slice(0, p?.size ?? 0);
     const prs = Array.isArray(p?.prs) ? p.prs : [];
     if (prs.length !== prefix.length || prs.some((pr, j) => pr?.n !== prefix[j]?.n)) {
@@ -947,10 +1055,22 @@ export function dropStaleParallelFields(state) {
       dropped.push(`inFlight.${key}`);
     }
   }
-  if (f?.bisect?.knownRed !== undefined && !isPrNumberList(f.bisect.knownRed)) {
+  for (const key of ["knownRed", "secondRed"]) {
+    if (f?.bisect?.[key] !== undefined && !isPrNumberList(f.bisect[key])) {
+      f.bisect = { ...f.bisect };
+      delete f.bisect[key];
+      dropped.push(`inFlight.bisect.${key}`);
+    }
+  }
+  if (f?.bisect?.redProof !== undefined && !isRedProof(f.bisect.redProof)) {
     f.bisect = { ...f.bisect };
-    delete f.bisect.knownRed;
-    dropped.push("inFlight.bisect.knownRed");
+    delete f.bisect.redProof;
+    dropped.push("inFlight.bisect.redProof");
+  }
+  if (f?.bisect?.rootRedChecks !== undefined && !isNameList(f.bisect.rootRedChecks)) {
+    f.bisect = { ...f.bisect };
+    delete f.bisect.rootRedChecks;
+    dropped.push("inFlight.bisect.rootRedChecks");
   }
   if (f) copy.inFlight = f;
   return { state: copy, dropped };
@@ -1076,6 +1196,17 @@ export function validateState(state) {
   if (state.inFlight?.bisect?.knownRed !== undefined) {
     if (!isPrNumberList(state.inFlight.bisect.knownRed)) errors.push("inFlight.bisect.knownRed");
   }
+  if (state.inFlight?.bisect?.secondRed !== undefined) {
+    if (!isPrNumberList(state.inFlight.bisect.secondRed)) errors.push("inFlight.bisect.secondRed");
+  }
+  if (state.inFlight?.bisect?.redProof !== undefined) {
+    if (!isRedProof(state.inFlight.bisect.redProof)) errors.push("inFlight.bisect.redProof");
+  }
+  if (state.inFlight?.bisect?.rootRedChecks !== undefined) {
+    if (!isNameList(state.inFlight.bisect.rootRedChecks)) {
+      errors.push("inFlight.bisect.rootRedChecks");
+    }
+  }
   if (state.round !== undefined && state.round !== null) errors.push(...roundErrors(state));
   if (state.abandoned !== undefined) errors.push(...abandonedErrors(state.abandoned));
   if (state.stack !== undefined) errors.push(...stackErrors(state));
@@ -1123,6 +1254,9 @@ export function validateState(state) {
   if (state.repairTried !== undefined && !isRepairTried(state.repairTried)) {
     errors.push("repairTried");
   }
+  if (state.conflictChecked !== undefined && !isConflictChecked(state.conflictChecked)) {
+    errors.push("conflictChecked");
+  }
   if (state.repairInfraDrops !== undefined && !isRepairInfraDrops(state.repairInfraDrops)) {
     errors.push("repairInfraDrops");
   }
@@ -1143,6 +1277,9 @@ export function validateState(state) {
     errors.push("failedTicks");
   }
   if (state.failedSince !== undefined && !isIso(state.failedSince)) errors.push("failedSince");
+  if (state.lastFullReadAt !== undefined && !isIso(state.lastFullReadAt)) {
+    errors.push("lastFullReadAt");
+  }
   if (state.stalled !== undefined && !isStalledEpisode(state.stalled)) errors.push("stalled");
   if (state.landingsWithoutVerdict !== undefined && !isLandingRun(state.landingsWithoutVerdict)) {
     errors.push("landingsWithoutVerdict");
@@ -1183,6 +1320,28 @@ function isRepairTried(map) {
   return (
     isRecord(map) &&
     Object.entries(map).every(([n, sha]) => /^[1-9][0-9]*$/.test(n) && SHA_RE.test(sha ?? ""))
+  );
+}
+
+/** The results state.conflictChecked records (tick confirmConflict). */
+const CONFLICT_CHECK_RESULTS = new Set(["clean", "conflict", "error"]);
+
+/**
+ * Optional state.conflictChecked: PR number (decimal, no leading zero) → {head: 40-hex, tip:
+ * 40-hex, result: clean | conflict | error, waited?: boolean}.
+ */
+function isConflictChecked(map) {
+  return (
+    isRecord(map) &&
+    Object.entries(map).every(
+      ([n, e]) =>
+        /^[1-9][0-9]*$/.test(n) &&
+        isRecord(e) &&
+        SHA_RE.test(e.head ?? "") &&
+        SHA_RE.test(e.tip ?? "") &&
+        CONFLICT_CHECK_RESULTS.has(e.result) &&
+        (e.waited === undefined || typeof e.waited === "boolean")
+    )
   );
 }
 
@@ -1292,6 +1451,27 @@ export const RESUME_EXPECT_PREFIX = "expect-pause:";
 export function batchIdFor(seq, retry = 0) {
   if (!isCount(seq)) throw new Error(`invalid batch sequence: ${seq}`);
   return retry > 0 ? `b${seq}-r${retry}` : `b${seq}`;
+}
+
+/**
+ * Batch id of a pre-admission run: one PR composed on the base tip, tested before it may enter a
+ * batch. "pf<PR number>", or "pf<PR number>-r<n>" for a repeat. It can never be a batch id
+ * (batchIdFor: "b…") nor a base-check id ("basecheck-…").
+ */
+export const PREFLIGHT_ID_RE = /^pf[1-9]\d{0,6}(?:-r[1-9])?$/;
+
+/** Preflight id of a PR: (21345) → "pf21345"; attempt 2, the repeat: (21345, 2) → "pf21345-r1". */
+export function preflightIdFor(prNumber, attempt = 1) {
+  const id = attempt === 1 ? `pf${prNumber}` : `pf${prNumber}-r${attempt - 1}`;
+  if (!isPrNumber(prNumber) || !Number.isSafeInteger(attempt) || !PREFLIGHT_ID_RE.test(id)) {
+    throw new Error(`invalid preflight id: PR ${prNumber}, attempt ${attempt}`);
+  }
+  return id;
+}
+
+/** Whether `batchId` is a preflight id (the id alone, without the SHA suffix of a ref). */
+export function isPreflightId(batchId) {
+  return typeof batchId === "string" && PREFLIGHT_ID_RE.test(batchId);
 }
 
 /**
@@ -1475,6 +1655,29 @@ export function isRealWorkflowJob(job, runId) {
     return Number.isSafeInteger(job.runnerId) && job.runnerId > 0;
   }
   return true;
+}
+
+/**
+ * The id of the workflow run a GitHub Actions check run belongs to, read from the check run's
+ * `html_url` (…/actions/runs/<run id>/job/<job id>, the URL form isRealWorkflowJob reads), or null
+ * for any other URL: a check run created through the Checks API (…/runs/<id>), another app's, a
+ * missing or unparsable one. A hint and no more: the run it names counts only once GitHub answers
+ * GET /actions/runs/{id} with it as the run the caller looks for (tick.pushRunsOf). Pure.
+ * @param {unknown} htmlUrl
+ * @returns {number|null}
+ */
+export function workflowRunIdOfJobUrl(htmlUrl) {
+  if (typeof htmlUrl !== "string" || !htmlUrl) return null;
+  let path;
+  try {
+    path = new URL(htmlUrl).pathname;
+  } catch {
+    return null;
+  }
+  const match = WORKFLOW_JOB_PATH_RE.exec(path);
+  if (!match) return null;
+  const runId = Number(match[1]);
+  return Number.isSafeInteger(runId) && runId > 0 ? runId : null;
 }
 
 // ───────────────────────────── paths ─────────────────────────────

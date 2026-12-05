@@ -212,3 +212,16 @@ test("every relative import of a shipped script is itself shipped (package.json 
     `add to package.json "files" and PACK_ARTIFACT_ROOT_ALLOWED_PATHS:\n${missing.join("\n")}`
   );
 });
+
+test("the packed consumer CLI includes its native probes, repair planner and Android patch", () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+  const entry = "bin/cli/runtime/nativeDeps.mjs";
+  const imported = relativeImports(path.join(ROOT, entry)).map((specifier) =>
+    path.posix.normalize(path.posix.join(path.posix.dirname(entry), specifier))
+  );
+  const paths = [entry, ...imported, "scripts/build/fixPlaywrightAndroid.mjs"];
+  for (const file of paths) {
+    assert.ok(isCoveredByFiles(file, manifest.files), `missing from package.json files: ${file}`);
+    assert.ok(PACK_ARTIFACT_REQUIRED_PATHS.includes(file), `missing from tarball gate: ${file}`);
+  }
+});
