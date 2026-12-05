@@ -21,7 +21,7 @@ async function routeFetch(
   const headers = buildSelfLoopHeaders(caller, OMNIROUTE_BASE_URL);
   const res = await fetch(url, {
     ...options,
-    headers,
+    headers: { ...headers, Accept: "application/json" },
     // Stop the upstream call when the task is cancelled (orsurf-20), not only after 30 s.
     signal: options.signal
       ? AbortSignal.any([AbortSignal.timeout(30000), options.signal])
