@@ -97,6 +97,41 @@ export function incrementInflight(
 }
 
 /**
+ * Reserve an in-flight slot and return the release for that slot. The release
+ * retires the lease this call created and nothing else: if the lease has
+ * already expired, the request is no longer counted and the release does
+ * nothing. Calling it again does nothing.
+ *
+ * Prefer this to an incrementInflight()/decrementInflight() pair:
+ * decrementInflight() has to guess which lease the caller held.
+ *
+ * @param connectionId  Opaque connection identifier (empty → no-op release).
+ * @param leaseMs       Lease before the slot auto-expires if never released.
+ * @param nowMs         Current epoch ms; defaults to Date.now() (off-path only).
+ */
+export function reserveInflight(
+  connectionId: string,
+  leaseMs: number = DEFAULT_LEASE_MS,
+  nowMs: number = Date.now()
+): () => void {
+  if (!connectionId) return () => {};
+  incrementInflight(connectionId, leaseMs, nowMs);
+  const expiresAtMs = nowMs + leaseMs;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    const slot = _inflightMap.get(connectionId);
+    if (!slot) return;
+    // Leases with the same expiry are interchangeable, so the first match will do.
+    const index = slot.leases.indexOf(expiresAtMs);
+    if (index < 0) return;
+    slot.leases.splice(index, 1);
+    if (slot.leases.length === 0) _inflightMap.delete(connectionId);
+  };
+}
+
+/**
  * Decrement the in-flight counter for a connection, flooring at 0. The entry is
  * removed once the count reaches 0 (or if the slot already expired).
  *
