@@ -4,7 +4,7 @@
 
 ---
 
-இந்த ஆவணம் [Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854)-க்கான செயலாக்கத் தீர்மானத்தைப் பதிவு செய்கிறது. பொதுப் பயன்பாட்டுத் தயாரிப்புகள் நான்கு வழங்குநர் குடும்பங்களாகக் குறிப்பிடப்படுகின்றன. பிராந்தியம் என்பது இணைப்புத் தரவு; அது ஒரு தனித் தயாரிப்பு அல்ல.
+இந்த ஆவணம் [#7854 வெளியீட்டிற்கான](https://github.com/cheaper-inference/OmniRoute/issues/7854) செயலாக்க முடிவை பதிவு செய்கிறது. பொது தயாரிப்புகள் நான்கு வழங்குநர் குடும்பங்களாக குறிப்பிடப்படுகின்றன. பிராந்தியம் என்பது இணைப்புத் தரவு, ஒரு தனி தயாரிப்பு அல்ல.
 
 ## தீர்மானம்
 
@@ -19,16 +19,16 @@
 
 Qwen Cloud-இன் பயன்பாட்டிற்கேற்பக் கட்டணத் திட்டமும் Alibaba Cloud Model Studio-வும் தற்போது DashScope-இணக்கமான இயக்கநேர ஹோஸ்ட்களைப் பகிர்ந்துகொள்கின்றன. ஆனால் பயனர்கள் வெவ்வேறு தயாரிப்பு இடைமுகங்கள் வழியாக விசைகளைப் பெற்று கணக்குகளை நிர்வகிப்பதால், அவை தனித்தனி வழங்குநர் அடையாளங்களாகவே தொடர்கின்றன. Alibaba மற்றும் Qwen Cloud Token Plan தயாரிப்புகள் வெவ்வேறு முனைப்புள்ளி குடும்பங்களைப் பயன்படுத்துகின்றன; எனவே நான்கு தயாரிப்புகளும் தனித்தனி வழங்குநர் ID-களாகவே தொடர்கின்றன.
 
-## முனைப்புள்ளி அணி
+## இறுதிப்புள்ளி அணி
 
-| வழங்குநர் குடும்பம்     | `global-sg`                                                              | `china-beijing`                                                      | பரிமாற்ற வடிவம் |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | --------------- |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI          |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic       |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI          |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI          |
+| வழங்குநர் குடும்பம்     | `global-sg`                                                              | `china-beijing`                                                      | கம்பி வடிவம் |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------------ |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI       |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic    |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI       |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI       |
 
-API விசையும் முனைப்புள்ளியும் ஒரே தயாரிப்பையும் பிராந்தியத்தையும் சேர்ந்தவையாக இருக்க வேண்டும். ஒரு பிராந்தியத்தைத் தேர்ந்தெடுப்பது, சரிபார்ப்பு மற்றும் வழக்கமான கோரிக்கைகள் பயன்படுத்தும் முன்னமைக்கப்பட்ட முனைப்புள்ளியை மாற்றுகிறது.
+API விசையும் இறுதிப்புள்ளியும் ஒரே தயாரிப்பு மற்றும் பிராந்தியத்தைச் சேர்ந்ததாக இருக்க வேண்டும். ஒரு பகுதியைத் தேர்ந்தெடுப்பது சரிபார்ப்பு மற்றும் சாதாரண கோரிக்கைகளால் பயன்படுத்தப்படும் முன்னமைக்கப்பட்ட இறுதிப்புள்ளியை மாற்றுகிறது.
 
 ## இணைப்பு ஒப்பந்தம்
 
