@@ -272,7 +272,7 @@ export function nextPreflights({ preflight, lanes, concurrency }) {
 
 /** A 32-bit mix of integer `n` (the finalizer of MurmurHash3): near values give far results. */
 function mix32(n) {
-  let h = n | 0;
+  let h = Math.trunc(n);
   h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
   return (h ^ (h >>> 16)) >>> 0;
