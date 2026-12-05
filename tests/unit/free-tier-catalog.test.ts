@@ -37,6 +37,7 @@ test("FREE_TIER_BUDGETS holds positive integer monthly-token budgets", () => {
     "mixlayer",
     "opper",
     "typhoon",
+    "zai",
     "dahl",
     "regolo",
   ]) {

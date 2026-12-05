@@ -1004,6 +1004,14 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // The research API is free. https://opentyphoon.ai/tac grants rights to use inputs for "developing and training the Company's Artificial Intelligence models".
   { provider: "typhoon", modelId: "typhoon-v2.5-30b-a3b-instruct", displayName: "Typhoon v2.5 30B A3B Instruct", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "typhoon", tos: "caution", trainsOnPrompts: true },
 
+  // evidence: public-page https://docs.z.ai/guides/overview/pricing.md (2026-12-05).
+  // Free input and output on the standard API, with no published monthly token allowance.
+  // https://docs.z.ai/legal-agreement/terms-of-use.md permits ML improvement using individual users'
+  // non-personal content and requires explicit consent to use API customers' content for improvement.
+  { provider: "zai", modelId: "glm-4.7-flash", displayName: "GLM 4.7 Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "zai-flash-free", tos: "caution", trainsOnPrompts: true },
+  { provider: "zai", modelId: "glm-4.5-flash", displayName: "GLM 4.5 Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "zai-flash-free", tos: "caution", trainsOnPrompts: true },
+  { provider: "zai", modelId: "glm-4.6v-flash", displayName: "GLM 4.6V Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "zai-flash-free", tos: "caution", trainsOnPrompts: true },
+
   // evidence: public-page https://inference.dahl.global/docs/tokens (2026-12-04).
   // A new account gets one 100M-token pool. Allocate tokens to a key before use.
   // Unfunded accounts lose unused free tokens after seven days without a request.
