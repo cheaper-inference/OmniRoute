@@ -1,1 +1,0 @@
-- **fix(audio):** `/v1/audio/speech` with a Fish Audio model now answers 502 when the upstream replies 200 with a JSON or text body, instead of relaying that body as a successful audio response.
