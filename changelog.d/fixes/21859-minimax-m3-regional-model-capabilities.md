@@ -1,0 +1,1 @@
+- **fix(providers):** Both MiniMax API-key regions report a 1,000,000-token context window and video input support for MiniMax-M3. ([#21859](https://github.com/cheaper-inference/OmniRoute/pull/21859)) — thanks @octo-patch
