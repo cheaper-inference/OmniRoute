@@ -70,6 +70,7 @@ import { getQoderUsage, parseQoderUserStatusUsage } from "./usage/qoder.ts";
 // Re-exported para o teste qoder-usage-quota (importa parseQoderUserStatusUsage de services/usage).
 export { parseQoderUserStatusUsage } from "./usage/qoder.ts";
 import { getOpencodeUsage } from "./usage/opencode.ts";
+import { getCheaperInferenceUsage } from "./usage/cheaperInference.ts";
 import { getDeepseekUsage } from "./usage/deepseek.ts";
 import { getStepfunUsage } from "./usage/stepfun.ts";
 import { getMoonshotOpenPlatformUsage } from "./moonshotQuotaFetcher.ts";
@@ -230,6 +231,8 @@ export async function getUsageForProvider(
       return await getNanUsage(apiKey || "");
     case "apmix":
       return await getApmixUsage(apiKey || "");
+    case "cheaperinference":
+      return await getCheaperInferenceUsage(apiKey || "");
     case "deepseek":
       return await getDeepseekUsage(id || "", apiKey || "");
     case "stepfun":
