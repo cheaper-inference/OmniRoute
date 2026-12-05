@@ -64,13 +64,13 @@ export function geminiCandidatesTokenCount(completionTokens: number, thoughtsTok
 
 export function buildGeminiUsageMetadata(usage: OpenAIUsage): GeminiUsageMetadata {
   const extra = geminiExtraUsageCounts(usage);
+  const promptTokenCount = usage.prompt_tokens || usage.input_tokens || 0;
+  const completionTokens = usage.completion_tokens || usage.output_tokens || 0;
   return {
-    promptTokenCount: usage.prompt_tokens || usage.input_tokens || 0,
-    candidatesTokenCount: geminiCandidatesTokenCount(
-      usage.completion_tokens || usage.output_tokens || 0,
-      extra.thoughtsTokenCount
-    ),
-    totalTokenCount: usage.total_tokens || 0,
+    promptTokenCount,
+    candidatesTokenCount: geminiCandidatesTokenCount(completionTokens, extra.thoughtsTokenCount),
+    // Some upstreams omit total_tokens; completion_tokens already includes the thought tokens.
+    totalTokenCount: usage.total_tokens || promptTokenCount + completionTokens,
     ...extra,
   };
 }
