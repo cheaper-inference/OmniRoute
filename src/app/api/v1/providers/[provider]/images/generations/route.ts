@@ -35,7 +35,7 @@ function providerImagePolicy(rawProvider: string, providerId: string) {
   }
   return {
     provider: rawProvider,
-    selection: undefined,
+    selection: { serviceKind: "image" as const },
     missingStatus: HTTP_STATUS.BAD_REQUEST,
     missingMessage: `No credentials for image provider: ${rawProvider}`,
     forwardSignal: false,

@@ -5481,7 +5481,13 @@ class Tick {
   /**
    * The PRs of the next link (extendStackOnce): the next lane batch, unless it is a base repair
    * (null: it waits for an idle queue) or a hotfix past config.lanes.maxConsecutive while a FIFO
-   * batch can go first, else the next FIFO batch.
+   * batch can go first, else the next FIFO batch. With config.inFlightSnapshot "batch" a FIFO link
+   * never waits for batch.maxWaitMinutes (selectBatch's noWait): a link forms only on a tick that
+   * reads every labeled PR (the one that opens the root batch, a promotion, or the periodic read
+   * of config.parallel.stackReadMinutes; leanSnapshot), so a wait would last until the next of
+   * those, or the next landing without that key. With "full" it waits like a root batch: every
+   * tick reads every PR, and a later one extends the chain. A link not composed for another
+   * reason than no candidate is noted.
    * @returns {{prs: PrRef[], lane: string|null}|null}
    */
   nextLink(candidates, ctx) {
@@ -5495,10 +5501,16 @@ class Tick {
     if (lane && !capped) return { prs: lane.batch, lane: lane.lane };
     const fifo = candidates.filter((c) => this.m.eligibility.laneOf(c.pr, ctx) === null);
     const selection = fifo.length
-      ? this.m.eligibility.selectBatch(fifo, { ...ctx, batchSize: this.batchWindow() })
+      ? this.m.eligibility.selectBatch(fifo, {
+          ...ctx,
+          batchSize: this.batchWindow(),
+          noWait: this.config.inFlightSnapshot === "batch",
+        })
       : null;
     if (selection?.batch?.length) return { prs: selection.batch, lane: null };
-    return lane ? { prs: lane.batch, lane: lane.lane } : null;
+    if (lane) return { prs: lane.batch, lane: lane.lane };
+    if (selection?.reason) this.note(`chain not extended: ${selection.reason}`);
+    return null;
   }
 
   // ─────────────────────────── composition ───────────────────────────
@@ -6233,6 +6245,7 @@ class Tick {
     this.pruneConflictChecked(pulls);
     await this.pruneParked(pulls);
     const lean = this.leanSnapshot();
+    this.trackFullRead(lean === null);
     const labeled = pulls.filter(
       (p) =>
         p.baseRef === this.base &&
@@ -6404,14 +6417,65 @@ class Tick {
     if (this.config.inFlightSnapshot !== "batch" || !f) return null;
     // A chain of stacked candidates (config.parallel.stacked) composes its next link out of the
     // labeled PRs no link holds (extendStack): the tick that promoted a candidate of the chain
-    // reads them all when it can grow the chain. Any other tick reads the PRs of the chain, and
-    // the PRs that are in no link wait for the next promotion or landing, as with one candidate.
+    // reads them all when it can grow the chain, and so does a periodic read of
+    // config.parallel.stackReadMinutes (stackReadDue). Any other tick reads the PRs of the chain,
+    // and the PRs that are in no link wait for the next of those reads or the next landing.
     if (this.promoted && this.chainCanGrow()) return null;
+    if (this.stackReadDue()) {
+      const minutes = this.config.parallel.stackReadMinutes;
+      this.note(
+        `periodic full read: the chain can take one more link (parallel.stackReadMinutes ${minutes})`
+      );
+      return null;
+    }
     return new Set([
       ...prNumbers(f.prs ?? []),
       ...(this.s.stack ?? []).flatMap((link) => prNumbers(link.prs)),
       ...(this.suspectRequest?.prs ?? []).map((pr) => pr.n),
     ]);
+  }
+
+  /**
+   * config.parallel.stackReadMinutes in milliseconds, or null when no periodic full read applies:
+   * the key is left out, or config.inFlightSnapshot is not "batch" (every tick reads every
+   * labeled PR already).
+   * @returns {number|null}
+   */
+  stackReadEveryMs() {
+    const minutes = this.config.parallel?.stackReadMinutes;
+    if (this.config.inFlightSnapshot !== "batch" || !Number.isSafeInteger(minutes)) return null;
+    return minutes * 60_000;
+  }
+
+  /**
+   * Whether this tick makes the periodic full read of config.parallel.stackReadMinutes
+   * (leanSnapshot): the chain can take one more link (chainCanGrow), that many minutes passed
+   * since the last full read, and the App's client met no rate limit in this run (a full read
+   * costs requests for every labeled PR: after a rate-limited response the tick stays lean). The
+   * last full read is state.lastFullReadAt, or the start of the candidate in flight while no tick
+   * read every PR since: a root batch and a link are composed by a tick that read them all (a
+   * batch composed again in flight, by a lean tick, waits the full interval from its new start).
+   * A time that cannot be read is never due. The tick that makes the read says so in its log
+   * (leanSnapshot's note), which a lean tick and the read of a promotion do not.
+   */
+  stackReadDue() {
+    const every = this.stackReadEveryMs();
+    if (every === null || !this.chainCanGrow() || this.rateLimitHits() !== 0) return false;
+    const last = Date.parse(this.s.lastFullReadAt ?? this.s.inFlight.startedAt);
+    return Date.parse(this.now()) - last >= every;
+  }
+
+  /**
+   * Keep state.lastFullReadAt (stackReadDue) for this tick's snapshot, `full` = it reads every
+   * labeled PR: with a candidate in flight and a periodic full read configured, the time of a
+   * full read is stored; a lean one leaves it as it is. With nothing in flight the field goes:
+   * the next candidate counts from its own start. Never written without
+   * config.parallel.stackReadMinutes, nor by the ticks of an idle queue (each is a full read), so
+   * neither makes a state save.
+   */
+  trackFullRead(full) {
+    if (!this.s.inFlight) delete this.s.lastFullReadAt;
+    else if (full && this.stackReadEveryMs() !== null) this.s.lastFullReadAt = this.now();
   }
 
   /**

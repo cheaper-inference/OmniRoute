@@ -2,13 +2,14 @@
 
 import { useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { getSpeechProvider } from "@omniroute/open-sse/config/audioRegistry.ts";
 import Button from "@/shared/components/Button";
 import { Slider } from "@omniroute/ui-kit/slider";
 import { Field } from "@omniroute/ui-kit/field";
 import Select from "@/shared/components/Select";
 import Textarea from "@/shared/components/Textarea";
 import { useApiKey } from "../../providers/hooks/useApiKey";
-import { useProviderModels } from "../../providers/hooks/useProviderModels";
+import { useProviderModels, type ProviderModel } from "../../providers/hooks/useProviderModels";
 import { buildCurl } from "../../providers/utils/buildCurl";
 import {
   PLAYGROUND_KEY_ID_HEADER,
@@ -26,6 +27,51 @@ const ENDPOINT_PATH = "/api/v1/audio/speech";
 const VOICES = ["alloy", "echo", "fable", "onyx", "nova", "shimmer", "rachel", "bella", "adam"];
 const GEMINI_VOICES = ["Kore", "Puck", "Charon", "Aoede", "Fenrir"];
 
+function getSpeechModels(
+  models: ProviderModel[],
+  registered?: Array<{ id: string }>
+): Pick<ProviderModel, "id" | "qualifiedId">[] {
+  const discovered = models.filter((model) => model.subtype === "speech");
+  return [discovered, registered, models].find((options) => options?.length) ?? [{ id: "tts-1" }];
+}
+
+type SpeechProvider = ReturnType<typeof getSpeechProvider>;
+
+function resolveSpeechModel(
+  speechProvider: SpeechProvider,
+  models: ProviderModel[],
+  selected: string
+) {
+  const speechModels = speechProvider ? getSpeechModels(models, speechProvider.models) : models;
+  const modelOptions = speechModels.map((item) => ({
+    value: item.qualifiedId ?? item.id,
+    label: item.id,
+  }));
+  const effectiveModel =
+    modelOptions.find((option) => option.value === selected)?.value ?? modelOptions[0]?.value ?? "";
+  const modelPrefix = speechProvider ? `${speechProvider.id}/` : "";
+  const requestModel = effectiveModel.startsWith(modelPrefix)
+    ? effectiveModel
+    : `${modelPrefix}${effectiveModel}`;
+  return { modelOptions, effectiveModel, requestModel };
+}
+
+function resolveSpeechVoice(
+  providerId: string,
+  speechProvider: SpeechProvider,
+  selected: string | undefined
+) {
+  const defaultVoice = speechProvider?.defaultVoice;
+  const providerVoices =
+    providerId === "gemini" || providerId === "vertex" ? GEMINI_VOICES : VOICES;
+  const voices = defaultVoice ? [defaultVoice] : providerVoices;
+  const effectiveVoice =
+    selected !== undefined && (selected === "" || voices.includes(selected))
+      ? selected
+      : (defaultVoice ?? "");
+  return { voices, effectiveVoice };
+}
+
 function extractError(data: unknown): string | null {
   if (!data || typeof data !== "object") return null;
   const d = data as Record<string, unknown>;
@@ -35,18 +81,33 @@ function extractError(data: unknown): string | null {
   return null;
 }
 
+async function requestSpeech(headers: HeadersInit, body: string) {
+  const startedAt = performance.now();
+  const response = await fetch(ENDPOINT_PATH, {
+    method: "POST",
+    credentials: "same-origin",
+    headers,
+    body,
+  });
+  return { response, elapsed: performance.now() - startedAt };
+}
+
+function downloadSpeech(blob: Blob) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = `tts-${Date.now()}.mp3`;
+  link.click();
+}
+
 export function TtsExampleCard({ providerId }: Props) {
   const t = useTranslations("miniPlayground");
   const textareaId = useId();
   const { apiKey, keys } = useApiKey();
   const { models, retry } = useProviderModels(providerId, "speech");
 
-  const modelOptions = models.map((item) => ({
-    value: item.qualifiedId ?? item.id,
-    label: item.id,
-  }));
+  const speechProvider = getSpeechProvider(providerId);
   const [model, setModel] = useState<string>("");
-  const [voice, setVoice] = useState<string>("");
+  const [voice, setVoice] = useState<string>();
   const [speed, setSpeed] = useState<string>("1.0");
   const [inputText, setInputText] = useState<string>(() => t("ttsSample"));
   const [running, setRunning] = useState<boolean>(false);
@@ -56,12 +117,15 @@ export function TtsExampleCard({ providerId }: Props) {
   const [error, setError] = useState<string | null>(null);
   const audioBlobRef = useRef<Blob | null>(null);
 
-  const effectiveModel =
-    modelOptions.find((option) => option.value === model)?.value ?? modelOptions[0]?.value ?? "";
-  const voices = providerId === "gemini" || providerId === "vertex" ? GEMINI_VOICES : VOICES;
+  const { modelOptions, effectiveModel, requestModel } = resolveSpeechModel(
+    speechProvider,
+    models,
+    model
+  );
+  const { voices, effectiveVoice } = resolveSpeechVoice(providerId, speechProvider, voice);
   const buildBody = () => ({
-    model: effectiveModel,
-    ...(voice ? { voice } : {}),
+    model: requestModel,
+    ...(effectiveVoice ? { voice: effectiveVoice } : {}),
     input: inputText,
     speed: parseFloat(speed) || 1.0,
   });
@@ -88,7 +152,6 @@ export function TtsExampleCard({ providerId }: Props) {
       URL.revokeObjectURL(audioUrl);
       setAudioUrl(null);
     }
-    const t0 = performance.now();
     try {
       // Authenticate via the dashboard session cookie — never send the masked
       // apiKey as a Bearer token (it is not a real credential; see #9935).
@@ -98,13 +161,7 @@ export function TtsExampleCard({ providerId }: Props) {
       };
       const playgroundKeyId = resolvePlaygroundKeyId(apiKey, keys);
       if (playgroundKeyId) headers[PLAYGROUND_KEY_ID_HEADER] = playgroundKeyId;
-      const res = await fetch(ENDPOINT_PATH, {
-        method: "POST",
-        credentials: "same-origin",
-        headers,
-        body: JSON.stringify(buildBody()),
-      });
-      const elapsed = performance.now() - t0;
+      const { response: res, elapsed } = await requestSpeech(headers, JSON.stringify(buildBody()));
 
       if (!res.ok) {
         const data: unknown = await res.json().catch(() => null);
@@ -125,11 +182,7 @@ export function TtsExampleCard({ providerId }: Props) {
   };
 
   const handleDownload = () => {
-    if (!audioBlobRef.current) return;
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(audioBlobRef.current);
-    a.download = `tts-${Date.now()}.mp3`;
-    a.click();
+    if (audioBlobRef.current) downloadSpeech(audioBlobRef.current);
   };
 
   const audioResult = audioUrl
@@ -169,13 +222,14 @@ export function TtsExampleCard({ providerId }: Props) {
         <div className="grid grid-cols-2 gap-2">
           <Select
             label={t("model")}
+            aria-label={t("model")}
             value={effectiveModel}
             onChange={(e) => setModel(e.target.value)}
             options={modelOptions}
           />
           <Select
             label={t("voice")}
-            value={voice}
+            value={effectiveVoice}
             onChange={(e) => setVoice(e.target.value)}
             options={[
               { value: "", label: t("defaultTtsVoice") },
