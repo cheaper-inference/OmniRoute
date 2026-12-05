@@ -89595,7 +89595,7 @@
       }
     },
     "docs/ops/TUNNELS_GUIDE.md": {
-      "source_hash": "74663d79665a1ad8ac2d8163f5ffcc6fb0eb932f659c0b3e370afa2a2841005b",
+      "source_hash": "8eff5b65494abdc5270d3844203660c5d6ce18f183836b72a604f7cde6b5f526",
       "locales": {
         "pl": {
           "source_hash": "74663d79665a1ad8ac2d8163f5ffcc6fb0eb932f659c0b3e370afa2a2841005b",
@@ -89813,9 +89813,21 @@
           "updated_at": "2026-10-17T14:56:46.694Z"
         },
         "pt": {
-          "source_hash": "74663d79665a1ad8ac2d8163f5ffcc6fb0eb932f659c0b3e370afa2a2841005b",
-          "target_hash": "72f26ec8ca6edb3bb94b11c53cbc5397d0b650a07ed3853e694124a8120afc2f",
-          "updated_at": "2026-10-17T14:56:46.694Z"
+          "source_hash": "8eff5b65494abdc5270d3844203660c5d6ce18f183836b72a604f7cde6b5f526",
+          "target_hash": "4b305adce22afd0c2856f92b309f49228b351548e827640abbe21c9b0d08b9d3",
+          "section_hashes": [
+            "76794f390c99",
+            "0b97fd275103",
+            "f2e676923f1e",
+            "e905531d571b",
+            "f4bcebec7a92",
+            "4149b05c62ee",
+            "b04b9e451307",
+            "b2ac36c194f3",
+            "5d44786488ac",
+            "d2d983469714"
+          ],
+          "updated_at": "2026-12-05T22:18:05.009Z"
         },
         "pa": {
           "source_hash": "74663d79665a1ad8ac2d8163f5ffcc6fb0eb932f659c0b3e370afa2a2841005b",
