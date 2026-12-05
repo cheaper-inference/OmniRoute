@@ -1307,7 +1307,7 @@
     "scaffold": "Új bővítmény sablonjának létrehozása"
   },
   "launch": {
-    "description": "A Claude Code indítása az OmniRoute használatával (helyileg vagy távolról, --profile kapcsolóval)",
+    "description": "Indítson el egy AI-kódolóeszközt az OmniRoute-tal: omniroute launch <tool> (ha nincs megadva eszköz, akkor Claude Code)",
     "token": "A Claude kliens által küldendő token (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "Az OmniRoute nem érhető el ezen a porton: {port}. Indítsa el az 'omniroute serve' paranccsal.",
     "notFound": "A 'claude' CLI nem található a PATH-ban.",

@@ -1307,7 +1307,7 @@
     "scaffold": "Bumuo ng boilerplate para sa bagong plugin"
   },
   "launch": {
-    "description": "Ilunsad ang Claude Code na nakaturo sa OmniRoute (lokal o remote, gamit ang --profile)",
+    "description": "Maglunsad ng AI coding tool na nakaturo sa OmniRoute: omniroute launch <tool> (Claude Code kapag walang tinukoy na tool)",
     "token": "Token na dapat ipadala ng Claude client (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "Hindi maabot ang OmniRoute sa {port}. Simulan ito gamit ang 'omniroute serve'.",
     "notFound": "Hindi natagpuan sa PATH ang 'claude' CLI.",

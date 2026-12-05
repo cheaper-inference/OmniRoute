@@ -1307,7 +1307,7 @@
     "scaffold": "搭建新的插件模板"
   },
   "launch": {
-    "description": "启动指向 OmniRoute 的 Claude Code（本地或远程，使用 --profile）",
+    "description": "启动一个指向 OmniRoute 的 AI 编码工具：omniroute launch <tool>（未指定工具时使用 Claude Code）",
     "token": "Claude 客户端应发送的令牌（ANTHROPIC_AUTH_TOKEN）",
     "notRunning": "无法在 {port} 访问 OmniRoute。请使用 “omniroute serve” 启动它。",
     "notFound": "在 PATH 中未找到 “claude” CLI。",
