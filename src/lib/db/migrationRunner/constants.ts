@@ -850,10 +850,18 @@ export const LEGACY_VERSION_SLOT_MIGRATIONS = [
   { version: "140", name: "ccr_blocks" },
   { version: "141", name: "api_key_cache_default_mode" },
   { version: "142", name: "connection_runtime_state" },
+  // Older downstream builds used 170/194 for preferred connections. Release the
+  // slots so the official export destination and proxy timing SQL can run.
+  { version: "170", name: "api_key_preferred_connections" },
   { version: "176", name: "provider_connection_synced_models_at" },
   { version: "177", name: "xp_action_counts" },
   { version: "178", name: "memory_fts_skip_access_updates" },
+  { version: "194", name: "api_key_preferred_connections" },
   { version: "197", name: "model_capabilities_reasoning_efforts" },
+  // Downstream timing used 223/224 before those slots became queue-wait and egress IPs.
+  // Rehome by exact name, then replay the canonical files (all additive).
+  { version: "223", name: "proxy_logs_attempt_timing" },
+  { version: "224", name: "proxy_logs_attempt_timing" },
 ] as const;
 
 export const SUPERSEDED_DUPLICATE_MIGRATIONS = [
