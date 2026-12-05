@@ -126,6 +126,9 @@ Cursor, Cline, and compatible MCP client setup.
 | `omniroute_web_search`          | `execute:search`      | Web search through the configured search providers. Not X/Twitter.                                                             |
 | `omniroute_x_search`            | `execute:search`      | Search X through xAI/SuperGrok, or choose `xquik-search` for Xquik API results. Requires credentials for the selected backend. |
 | `omniroute_web_fetch`           | `execute:search`      | Fetch web content through the configured fetch providers                                                                       |
+| `omniroute_generate_image`      | `generate:images`     | Generate image(s) through `/v1/images/generations`; returns MCP `image` content blocks (base64)                                |
+| `omniroute_edit_image`          | `generate:images`     | Edit/compose image(s) (data URLs or http(s) URLs) through `/v1/images/edits`; returns MCP `image` blocks                       |
+| `omniroute_list_image_models`   | `read:models`         | List image-capable models (`capability=image`) to choose a `model` for the two tools above                                     |
 
 ## Advanced Tools (11) — Phase 2
 
@@ -443,6 +446,7 @@ Each tool requires specific scopes:
 | `read:models`         | `list_models_catalog`                                                                                                                                                        |
 | `execute:completions` | `route_request`, `test_combo`                                                                                                                                                |
 | `execute:search`      | `web_search`, `x_search`, `web_fetch`                                                                                                                                        |
+| `generate:images`     | `generate_image`, `edit_image`                                                                                                                                               |
 | `write:budget`        | `set_budget_guard`                                                                                                                                                           |
 | `write:resilience`    | `set_resilience_profile`, `db_health_check`                                                                                                                                  |
 | `pricing:write`       | `sync_pricing`                                                                                                                                                               |
