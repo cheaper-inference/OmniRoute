@@ -125,6 +125,7 @@ import { validateClineProvider } from "./validation/cline";
 import { validateKilocodeProvider } from "./validation/kilocode";
 import { validateMegabrainProvider } from "./validation/megabrain";
 import { validateCloudgpuProvider } from "./validation/cloudgpu";
+import { validateGenmagicProvider } from "./validation/genmagic";
 import { validateAdobeFireflyProvider } from "./validation/adobeFirefly";
 import { validateByteplusProvider } from "./validation/byteplus";
 import {
@@ -320,6 +321,7 @@ export async function validateProviderApiKey({
     // authenticated /api/profile/limits instead.
     megabrain: validateMegabrainProvider,
     cloudgpu: validateCloudgpuProvider,
+    genmagic: validateGenmagicProvider,
     deepgram: validateDeepgramProvider,
     assemblyai: validateAssemblyAIProvider,
     "rev-ai": validateRevAiProvider,

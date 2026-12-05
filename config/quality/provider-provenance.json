@@ -542,7 +542,7 @@
       }
     }
   ],
-  "contributorPending": ["atlascloud", "jembatanai", "ttoken", "cloudgpu", "subq", "dothoosh"],
+  "contributorPending": ["atlascloud", "jembatanai", "ttoken", "cloudgpu", "subq", "dothoosh", "genmagic"],
   "factsByProvider": {
     "zylo-api": {
       "evidence": [
