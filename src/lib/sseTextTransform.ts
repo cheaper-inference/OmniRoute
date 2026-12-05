@@ -429,6 +429,7 @@ export function createSseTextTransform(
           isJsonStream = true;
 
           let matched = false;
+          let matchedContent = false;
 
           const isStopSignal = checkIfStopSignal(json);
           const isSnapshot = checkIfSnapshot(json);
@@ -444,7 +445,8 @@ export function createSseTextTransform(
             currentChoiceIdx = 0,
             currentToolIdx = 0,
             parentKey = "",
-            location: EnvelopeLocation = "root"
+            location: EnvelopeLocation = "root",
+            nestedSnapshot = false
           ) => {
             if (!obj || typeof obj !== "object") return;
             if (isOpaqueReasoningDetail(obj, parentKey)) return;
@@ -460,6 +462,29 @@ export function createSseTextTransform(
             const isArray = Array.isArray(obj);
 
             for (const key of Object.keys(obj)) {
+              const field =
+                key === "delta" && obj === json && isResponsesToolArgsDelta(json)
+                  ? "toolArgs"
+                  : classifyField(key, parentKey, location);
+              const nestedValue = obj[key];
+              // Metadata containers can hold evidence strings that resemble answer text.
+              // Keep real envelope telemetry out of the walk entirely; sanitize other
+              // metadata descendants as snapshots so they cannot consume answer buffers.
+              if (field === null) {
+                if (nestedValue !== null && typeof nestedValue === "object") {
+                  if (isMetadataSubtree(key, location)) continue;
+                  sanitizeObject(
+                    nestedValue,
+                    choiceIdx,
+                    toolIdx,
+                    isArray ? parentKey : key,
+                    nextEnvelopeLocation(location, key, isArray),
+                    true
+                  );
+                }
+                continue;
+              }
+
               if (typeof obj[key] === "string") {
                 const val = obj[key];
                 // Keep wire aliases distinct in Chat and generic text envelopes. Native
@@ -471,13 +496,6 @@ export function createSseTextTransform(
                     !String(json.type ?? "").startsWith("response."))
                     ? key
                     : undefined;
-                const field =
-                  key === "delta" && obj === json && isResponsesToolArgsDelta(json)
-                    ? "toolArgs"
-                    : classifyField(key, parentKey, location);
-                if (field === null) {
-                  continue;
-                }
                 if (field === "toolArgs" || field === "partialJson") {
                   if (opts?.processToolArgs === true) {
                     obj[key] = processor(
@@ -485,25 +503,35 @@ export function createSseTextTransform(
                       field,
                       isStopSignal,
                       compositeKey,
-                      isSnapshot,
+                      isSnapshot || nestedSnapshot,
                       fieldName
                     );
                   } else {
                     obj[key] = val;
                   }
                   matched = true;
+                  if (!nestedSnapshot) matchedContent = true;
                   continue;
                 }
-                obj[key] = processor(val, field, isStopSignal, compositeKey, isSnapshot, fieldName);
+                obj[key] = processor(
+                  val,
+                  field,
+                  isStopSignal,
+                  compositeKey,
+                  isSnapshot || nestedSnapshot,
+                  fieldName
+                );
                 matched = true;
-              } else if (typeof obj[key] === "object") {
+                if (!nestedSnapshot) matchedContent = true;
+              } else if (nestedValue !== null && typeof nestedValue === "object") {
                 if (isMetadataSubtree(key, location)) continue;
                 sanitizeObject(
-                  obj[key],
+                  nestedValue,
                   choiceIdx,
                   toolIdx,
                   isArray ? parentKey : key,
-                  nextEnvelopeLocation(location, key, isArray)
+                  nextEnvelopeLocation(location, key, isArray),
+                  nestedSnapshot
                 );
               }
             }
@@ -543,8 +571,10 @@ export function createSseTextTransform(
             responsesStream = true;
             emitResponses(responses.transform(json), controller);
             matched = true;
+            matchedContent = true;
           } else if (claudeEvent) {
             matched = sanitizeClaudeEvent();
+            matchedContent = matched;
           } else {
             sanitizeObject(json, 0, 0);
           }
@@ -556,7 +586,7 @@ export function createSseTextTransform(
               "[SSE-TRANSFORM] No string fields sanitized in SSE JSON chunk. Keys:",
               Object.keys(json).slice(0, 5).join(", ")
             );
-          } else {
+          } else if (matchedContent) {
             lastContentJson = json;
             // New content after an earlier stop-signal flush (e.g. a thinking block closed
             // before the text block starts): re-arm so the next stop signal drains it.
