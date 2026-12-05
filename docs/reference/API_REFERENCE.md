@@ -565,7 +565,10 @@ GET /v1/models?prefix=canonical    # only the full provider-id prefix
 | `canonical` | `claude/claude-sonnet-4-6`                                | One entry per model under the full provider-id prefix. Providers without a distinct alias (e.g. `antigravity/…`, `agy/…`) emit their single id here too, so nothing is lost. |
 
 A `dual`-mode mirror can also be recognised without the query parameter: it carries a `parent`
-field pointing at the primary id.
+field pointing at the primary id. Operator-defined metadata on an existing model (for example, its
+display name or token limits) applies to both rows when both forms are advertised. It does not
+change the published ids or the catalog's visibility rules. The response can still prefix duplicate
+display names to tell the rows apart.
 
 Clients that render a model picker should request `?prefix=alias` — this is what the
 [OmniCopilot VS Code extension](../guides/VSCODE-COPILOT.md) does.
