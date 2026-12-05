@@ -61,49 +61,66 @@ export function preflightFailures({ checkRuns, checks }) {
  * The verdict of one preflight run, from the check runs of its ref (tick.pushCheckRuns):
  *  - "red": classify.deterministicFailures over `checks` names at least one: a `failure` in a
  *    step of the job's own (`failedSteps`), not a setup step, not a step that hit its time limit,
- *    not an infrastructure signature (`annotations`). Read first, as the queue classifies a
- *    deterministic red at once: another job may still run. `failedChecks` names each such check
- *    once, as a PreflightEntry stores them;
+ *    not an infrastructure signature. The last two are visible only in the annotations, so a
+ *    failed run proves a red only when its annotations were READ: `annotations` holds a list
+ *    under the run's own id (an empty list is "read, nothing found"). And only when every run of
+ *    that check's name has ended: a newer attempt that still runs may pass. Read first, as the
+ *    queue classifies a deterministic red at once: a job of another name may still run.
+ *    `failedChecks` names each proven check once, as a PreflightEntry stores them;
  *  - "green": every name of `checks` has a check run and each one concluded `success`;
- *  - "pending": a check run of the ref has not ended, or the ref has no check run yet (GitHub
- *    lists the push run of a new ref a little after the push). The wait is bounded by the tick,
- *    with preflightExpiry;
- *  - "infra": everything else, all ended: a failure that is not deterministic, any other
- *    conclusion (cancelled, timed out, skipped…), a listed check with no check run (`missing`).
- *    `why` says it on one line. Never a reason to take a PR out.
+ *  - "pending": no verdict yet, and one may still come. A check run of the ref has not ended; or
+ *    the ref has no check run yet (GitHub lists the push run of a new ref a little after the
+ *    push), whatever `runsCompleted` says; or, everything listed having ended, a failure that
+ *    could be a red waits for its annotations (`why`: "<check>: annotations not read"); or a
+ *    listed check has no check run and `runsCompleted` is not `true` (`why`: "<check>: no check
+ *    run yet", and `missing`): a job that waits for another (`needs:`) is created only when that
+ *    one ends. The wait is bounded by the tick, with preflightExpiry;
+ *  - "infra": everything else, all ended: a failure that cannot be a red, any other conclusion
+ *    (cancelled, timed out, skipped…), and, once `runsCompleted` is `true`, a listed check with
+ *    no check run (`missing`). `why` says it on one line. Never a reason to take a PR out.
  * Two rules of the design are NOT applied here, because they need the state: a red counts only
  * on a base with a green verdict, and the first infra outcome of a head is repeated once.
- * `missing` lets the tick tell one infra from the others before it repeats a run: a job that
- * waits for another (`needs:`) may have no check run yet while the push run of the ref is still
- * in progress, and this function sees check runs, not workflow runs.
  * @param {{checkRuns: CheckRun[]|null|undefined, checks: string[],
  *          failedSteps?: Map<number, string[]>,
- *          annotations?: Object<number, Annotation[]>}} input
+ *          annotations?: Object<number, Annotation[]>|null,
+ *          runsCompleted?: boolean}} input  `annotations`: check run id → the annotations read
+ *          for it, for the runs of preflightFailures; a run whose read failed has NO key (never
+ *          an empty list). `runsCompleted`: `true` only when the ref has at least one push run
+ *          and every push run of the ref has completed; left out = not known
  * @returns {{status: "pending"|"green"|"red"|"infra",
  *            failedChecks?: {name: string, conclusion: string, htmlUrl: string}[],
  *            why?: string, missing?: string[]}}
  */
-export function preflightVerdict({ checkRuns, checks, failedSteps, annotations }) {
+export function preflightVerdict({ checkRuns, checks, failedSteps, annotations, runsCompleted }) {
   const names = uniqueNames(checks);
   if (!names.length) return { status: "infra", why: "no check to read", missing: [] };
-  const failures = preflightFailures({ checkRuns, checks });
-  const deterministic = deterministicFailures({
-    failures,
-    signatures: extractSignatures(failures, annotations),
-    checks: names,
-    failedSteps,
-    annotations,
-  });
-  if (deterministic.length) {
-    return { status: "red", failedChecks: failedChecksOf(failures, deterministic) };
-  }
   const runs = jobRuns(checkRuns);
   const runsOf = (name) => runs.filter((run) => normalizeCheckName(run.name) === name);
+  // A check can be red only when every run of its name has ended: a newer attempt that still
+  // runs may pass, whether or not its timestamps prove it a re-run (checks.latestByName).
+  const failures = preflightFailures({ checkRuns, checks }).filter((run) =>
+    runsOf(normalizeCheckName(run.name)).every(hasEnded)
+  );
+  const read = failures.filter((run) => wasRead(annotations, run));
+  const proven = deterministicNames(read, names, failedSteps, annotations);
+  if (proven.length) return { status: "red", failedChecks: failedChecksOf(read, proven) };
   if (names.every((name) => runsOf(name).length > 0 && runsOf(name).every(isSuccess))) {
     return { status: "green" };
   }
   if (!runs.length || runs.some((run) => !hasEnded(run))) return { status: "pending" };
+  // A failure that only its annotations could clear, and they were not read: no verdict yet.
+  const unread = failures.filter((run) => !wasRead(annotations, run));
+  const unproven = deterministicNames(unread, names, failedSteps, {});
+  if (unproven.length) {
+    const why = unproven.map((name) => `${name}: annotations not read`);
+    return { status: "pending", why: why.join("; ") };
+  }
   const missing = names.filter((name) => runsOf(name).length === 0);
+  // A job that waits for another (`needs:`) has no check run until that one ends.
+  if (missing.length && runsCompleted !== true) {
+    const why = missing.map((name) => `${name}: no check run yet`);
+    return { status: "pending", why: why.join("; "), missing };
+  }
   const ended = names.flatMap((name) =>
     runsOf(name)
       .filter((run) => !isSuccess(run))
@@ -112,6 +129,31 @@ export function preflightVerdict({ checkRuns, checks, failedSteps, annotations }
   );
   const why = [...new Set([...ended, ...missing.map((name) => `${name}: no check run`)])];
   return { status: "infra", why: why.join("; "), missing };
+}
+
+/**
+ * True when the annotations of failed run `run` were read: `annotations` holds a list under the
+ * run's own id. An empty list is "read, nothing found"; no key (the read failed, or was never
+ * made) is not.
+ */
+function wasRead(annotations, run) {
+  return (
+    annotations !== null &&
+    annotations !== undefined &&
+    Object.hasOwn(annotations, run.id) &&
+    Array.isArray(annotations[run.id])
+  );
+}
+
+/** classify.deterministicFailures over `names` for failed runs `failures` and their annotations. */
+function deterministicNames(failures, names, failedSteps, annotations) {
+  return deterministicFailures({
+    failures,
+    signatures: extractSignatures(failures, annotations),
+    checks: names,
+    failedSteps,
+    annotations,
+  });
 }
 
 /** One {name, conclusion, htmlUrl} per check of `names`, from its first run that failed. */
@@ -143,7 +185,8 @@ function laneRank(lane) {
  * than `concurrency` (config.preflight.concurrency) minus the entries that are `testing`.
  * @param {{preflight: Object<string, {status: string, since: string}>|null|undefined,
  *          lanes?: Object<string, string|null>|null,
- *          concurrency: number}} input  `preflight`: state.preflight; `lanes`: PR number → its
+ *          concurrency: number}} input  `preflight`: state.preflight; `lanes`: a plain object
+ *          (NOT a Map: a Map would give every PR no lane, without an error), PR number → its
  *          lane (eligibility.laneOf), a PR without one left out or null
  * @returns {number[]} PR numbers
  */
@@ -176,27 +219,39 @@ function olderThan(iso, now, minutes) {
 }
 
 /**
- * What the clock does to `entry` (a PreflightEntry), or null when it stays as it is:
- *  - `{to: "queued"}`: a `green` entry whose `baseSha` is not `tip` and whose `startedAt` (when
- *    that base was read) is more than `maxAgeMinutes` ago: the PR needs a new run on the tip. On
- *    its own `baseSha` a green holds without a time limit;
- *  - `{to: "infra", why}`: a `queued` or `testing` entry whose `since` is more than
- *    `maxPendingMinutes` ago: the PR is admitted without a verdict, `why` is the reason to record.
+ * What the clock does to `entry` (a PreflightEntry), or null when it stays as it is. A decision
+ * carries the entry to store in its place, a NEW object (`entry` is never changed):
+ *  - `{to: "queued", entry}`: a `green` entry whose `baseSha` is not `tip` and whose `startedAt`
+ *    (when that base was read) is more than `maxAgeMinutes` ago: the PR needs a new run on the
+ *    tip. The replacement is a new wait of the same head: `since` is `now`, `attempt` 1,
+ *    `labeledAt` kept, and no field of the old run. With the old `since` it would be older than
+ *    `maxPendingMinutes` at once, and be admitted without the run it was re-queued for. On its
+ *    own `baseSha` a green holds without a time limit;
+ *  - `{to: "infra", why, entry}`: a `queued` or `testing` entry whose `since` is more than
+ *    `maxPendingMinutes` ago: the PR is admitted without a verdict. The replacement is the same
+ *    entry with `status: "infra"`, `decidedAt: now` and `why`; a `testing` one keeps the fields
+ *    of its run, which the caller still has to abandon.
  * A `red` or `infra` entry never expires by the clock.
- * @param {{status: string, since?: string, baseSha?: string, startedAt?: string}} entry
+ * @param {import("./contracts.mjs").PreflightEntry} entry
  * @param {{tip: string, now: string, maxAgeMinutes: number, maxPendingMinutes: number}} context
  *        `tip`: the base tip; `now`: the tick's clock (ISO); the limits of config.preflight
- * @returns {null | {to: "queued"} | {to: "infra", why: string}}
+ * @returns {null | {to: "queued", entry: import("./contracts.mjs").PreflightEntry} |
+ *           {to: "infra", why: string, entry: import("./contracts.mjs").PreflightEntry}}
  */
 export function preflightExpiry(entry, { tip, now, maxAgeMinutes, maxPendingMinutes }) {
   if (entry?.status === "green") {
     const expired = entry.baseSha !== tip && olderThan(entry.startedAt, now, maxAgeMinutes);
-    return expired ? { to: "queued" } : null;
+    if (!expired) return null;
+    const labeledAt = entry.labeledAt === undefined ? {} : { labeledAt: entry.labeledAt };
+    return {
+      to: "queued",
+      entry: { head: entry.head, since: now, status: "queued", attempt: 1, ...labeledAt },
+    };
   }
   if (entry?.status === "queued" || entry?.status === "testing") {
-    return olderThan(entry.since, now, maxPendingMinutes)
-      ? { to: "infra", why: `no verdict within ${maxPendingMinutes} min` }
-      : null;
+    if (!olderThan(entry.since, now, maxPendingMinutes)) return null;
+    const why = `no verdict within ${maxPendingMinutes} min`;
+    return { to: "infra", why, entry: { ...entry, status: "infra", decidedAt: now, why } };
   }
   return null;
 }

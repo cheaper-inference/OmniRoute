@@ -2,7 +2,11 @@
 // one preflight run, the choice of the next entries for the free slots, expiry and the counters.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { PREFLIGHT_STAT_KEYS } from "../../../scripts/merge-queue/contracts.mjs";
+import {
+  PREFLIGHT_STAT_KEYS,
+  initialState,
+  validateState,
+} from "../../../scripts/merge-queue/contracts.mjs";
 import {
   countPreflight,
   emptyPreflightStats,
@@ -61,12 +65,14 @@ test("red only through a deterministic failure of a listed check", () => {
     failedChecks: [{ name: "Lint", conclusion: "failure", htmlUrl: lint.htmlUrl }],
   };
   const failedSteps = stepsOf([lint, [OWN_STEP]]);
+  // Its annotations were read and name no infrastructure and no step time limit.
+  const annotations = { [lint.id]: [] };
   assert.deepEqual(
-    verdict([run("Change Classification"), lint, run(STATIC)], { failedSteps }),
+    verdict([run("Change Classification"), lint, run(STATIC)], { failedSteps, annotations }),
     red
   );
   // At once, as the queue classifies a deterministic red: the other job may still run.
-  assert.deepEqual(verdict([lint, run(STATIC, null)], { failedSteps }), red);
+  assert.deepEqual(verdict([lint, run(STATIC, null)], { failedSteps, annotations }), red);
   // A failure of a job that is not listed proves nothing about the PR.
   const changes = run("Change Classification", "failure");
   const skipped = [run("Lint", "skipped"), run(STATIC, "skipped")];
@@ -85,6 +91,64 @@ test("red only through a deterministic failure of a listed check", () => {
     ],
   };
   assert.equal(verdict([lint, run(STATIC)], { failedSteps, annotations: lost }).status, "infra");
+});
+
+test("a failed job whose annotations were not read is not red: the verdict waits for the read", () => {
+  const lint = run("Lint", "failure");
+  const runs = [run("Change Classification"), lint, run(STATIC)];
+  const failedSteps = stepsOf([lint, [OWN_STEP]]);
+  const waits = { status: "pending", why: "Lint: annotations not read" };
+  // The infrastructure signature and the step time limit are visible only in the annotations:
+  // without the run's own key nothing proves the failure is the job's verdict.
+  for (const annotations of [
+    undefined,
+    null,
+    {},
+    { [lint.id + 1000]: [] },
+    { [lint.id]: undefined },
+    { [lint.id]: null },
+  ]) {
+    const result = verdict(runs, { failedSteps, annotations });
+    assert.deepEqual(result, waits, JSON.stringify(annotations) ?? "undefined");
+  }
+  // Read, nothing found: an empty list under the run's own key is the proof.
+  assert.equal(verdict(runs, { failedSteps, annotations: { [lint.id]: [] } }).status, "red");
+  // A failure that could not be red anyway does not wait for its annotations.
+  const setup = stepsOf([lint, ["npm ci"]]);
+  assert.equal(verdict(runs, { failedSteps: setup }).status, "infra");
+  assert.equal(verdict([run("Lint", "cancelled"), run(STATIC)]).status, "infra");
+  // One check proven red is a red, whatever the read of the other; only the proven one is named.
+  const fast = run(STATIC, "failure");
+  const both = stepsOf([lint, [OWN_STEP]], [fast, ["typecheck:core"]]);
+  assert.deepEqual(verdict([lint, fast], { failedSteps: both, annotations: { [fast.id]: [] } }), {
+    status: "red",
+    failedChecks: [{ name: STATIC, conclusion: "failure", htmlUrl: fast.htmlUrl }],
+  });
+});
+
+test("a failed run with a newer run of the same check that has not ended is pending, not red", () => {
+  const failed = run("Lint", "failure", { completedAt: "2026-12-08T08:00:00Z" });
+  const failedSteps = stepsOf([failed, [OWN_STEP]]);
+  const annotations = { [failed.id]: [] };
+  const extra = { failedSteps, annotations, runsCompleted: false };
+  assert.equal(verdict([failed, run(STATIC)], extra).status, "red");
+  // Somebody re-ran the job: whether or not the timestamps prove it a re-run of the failed
+  // one, a check is red only when every run of its name has ended.
+  for (const newer of [
+    { startedAt: "2026-12-08T08:01:00Z" },
+    { startedAt: null },
+    { status: "queued", startedAt: null },
+    { startedAt: "2026-12-08T07:59:00Z" },
+  ]) {
+    const again = run("Lint", null, newer);
+    const result = verdict([failed, again, run(STATIC)], extra);
+    assert.deepEqual(result, { status: "pending" }, JSON.stringify(newer));
+  }
+  // The re-run ended green and is a re-run by its timestamps: it supersedes the failure.
+  const passed = run("Lint", "success", { startedAt: "2026-12-08T08:01:00Z" });
+  assert.deepEqual(verdict([failed, passed, run(STATIC)], extra), { status: "green" });
+  // A run of the other listed check that has not ended still holds no proven red back.
+  assert.equal(verdict([failed, run(STATIC, null)], extra).status, "red");
 });
 
 test("a failed setup step, a cancelled run, a timed-out step and a missing check are infra, never red", () => {
@@ -123,16 +187,22 @@ test("a failed setup step, a cancelled run, a timed-out step and a missing check
     annotations,
   });
   infra(timedOut, "Lint: failure, not deterministic");
-  // A listed check with no check run once every check run of the ref completed.
-  assert.deepEqual(verdict(others), {
+  // A listed check with no check run once every push run of the ref completed.
+  assert.deepEqual(verdict(others, { runsCompleted: true }), {
     status: "infra",
     why: "Lint: no check run",
     missing: ["Lint"],
   });
-  assert.deepEqual(verdict([run("Change Classification")]), {
+  assert.deepEqual(verdict([run("Change Classification")], { runsCompleted: true }), {
     status: "infra",
     why: "Lint: no check run; Candidate Pre-flight (static): no check run",
     missing: CHECKS,
+  });
+  // The runs completed, one listed job ended without a verdict and the other never existed.
+  assert.deepEqual(verdict([run("Lint", "cancelled")], { runsCompleted: true }), {
+    status: "infra",
+    why: "Lint: cancelled; Candidate Pre-flight (static): no check run",
+    missing: [STATIC],
   });
   // A caller that names no check gets no green out of nothing.
   assert.equal(preflightVerdict({ checkRuns: others, checks: [] }).status, "infra");
@@ -153,20 +223,67 @@ test("pending while a run is queued or in progress", () => {
   // and the bound of maxPendingMinutes (preflightExpiry) ends the wait, not this function.
   assert.deepEqual(verdict([]), pending);
   assert.deepEqual(verdict(undefined), pending);
+  // Not even when the caller says the runs completed: no check run proves no run of the ref.
+  assert.deepEqual(verdict([], { runsCompleted: true }), pending);
+});
+
+test("a listed check with no check run is pending until every push run of the ref completed", () => {
+  // Both listed jobs need Change Classification: when it ends they do not exist yet, in every
+  // preflight. Only the caller knows whether the push runs of the ref are over (runsCompleted).
+  const early = [run("Change Classification")];
+  const notYet = {
+    status: "pending",
+    why: "Lint: no check run yet; Candidate Pre-flight (static): no check run yet",
+    missing: CHECKS,
+  };
+  // Without the input, or with anything but true, a missing check is never infra.
+  for (const runsCompleted of [undefined, false, null, "true", 1]) {
+    assert.deepEqual(verdict(early, { runsCompleted }), notYet, String(runsCompleted));
+  }
+  assert.deepEqual(verdict(early), notYet);
+  assert.deepEqual(verdict([...early, run(STATIC)]), {
+    status: "pending",
+    why: "Lint: no check run yet",
+    missing: ["Lint"],
+  });
+  // A listed job that ended without a verdict does not decide while the other may still come.
+  assert.deepEqual(verdict([...early, run("Lint", "cancelled")], { runsCompleted: false }), {
+    status: "pending",
+    why: "Candidate Pre-flight (static): no check run yet",
+    missing: [STATIC],
+  });
+  // With every listed check reported, the input changes nothing.
+  for (const runsCompleted of [undefined, false, true]) {
+    const all = [...early, run("Lint", "cancelled"), run(STATIC)];
+    assert.deepEqual(verdict(all, { runsCompleted }), {
+      status: "infra",
+      why: "Lint: cancelled",
+      missing: [],
+    });
+    assert.deepEqual(verdict([...early, run("Lint"), run(STATIC)], { runsCompleted }), {
+      status: "green",
+    });
+  }
 });
 
 test("a check run that is not from the github-actions app, or not a real job, does not count as green", () => {
   const others = [run("Change Classification"), run(STATIC)];
+  // The listed name counts as not reported: infra once the push runs of the ref completed.
+  const over = { runsCompleted: true };
   const missingLint = { status: "infra", why: "Lint: no check run", missing: ["Lint"] };
   // Another app reports the listed name.
   assert.deepEqual(
-    verdict([run("Lint", "success", { appSlug: "some-app" }), ...others]),
+    verdict([run("Lint", "success", { appSlug: "some-app" }), ...others], over),
     missingLint
   );
-  assert.deepEqual(verdict([run("Lint", "success", { appSlug: null }), ...others]), missingLint);
+  assert.deepEqual(
+    verdict([run("Lint", "success", { appSlug: null }), ...others], over),
+    missingLint
+  );
   // A check run created through the Checks API: its URL is not the URL of a job of a run.
   for (const htmlUrl of ["https://github.com/acme/widgets/runs/123", "not a url", null]) {
-    assert.deepEqual(verdict([run("Lint", "success", { htmlUrl }), ...others]), missingLint);
+    assert.deepEqual(verdict([run("Lint", "success", { htmlUrl }), ...others], over), missingLint);
+    assert.equal(verdict([run("Lint", "success", { htmlUrl }), ...others]).status, "pending");
   }
   // Such a check run is not read at all: it gives no red, holds nothing and supersedes nothing.
   const forged = run("Lint", "failure", { appSlug: "some-app" });
@@ -260,27 +377,78 @@ test("a green verdict holds on its own tip without a time limit; on an older tip
   // The tip moved: the verdict admits until startedAt + maxAgeMinutes, that minute included.
   assert.equal(expiry(green(OLD_TIP), at("08:59")), null);
   assert.equal(expiry(green(OLD_TIP), "2026-12-08T09:00:00.000Z"), null);
-  assert.deepEqual(expiry(green(OLD_TIP), "2026-12-08T09:00:00.001Z"), { to: "queued" });
-  assert.deepEqual(expiry(green(OLD_TIP), at("09:01")), { to: "queued" });
+  const requeued = (now) => ({ to: "queued", entry: entry("queued", now) });
+  const late = "2026-12-08T09:00:00.001Z";
+  assert.deepEqual(expiry(green(OLD_TIP), late), requeued(late));
+  assert.deepEqual(expiry(green(OLD_TIP), at("09:01")), requeued(at("09:01")));
   // The age is the age of the base it saw (startedAt), not of the wait (since).
   const waited = entry("green", at("05:00"), { baseSha: OLD_TIP, startedAt: at("08:30") });
   assert.equal(expiry(waited, at("09:00")), null);
   // A green whose age cannot be read vouches for nothing on another tip.
-  assert.deepEqual(expiry(entry("green", at("07:00"), { baseSha: OLD_TIP }), at("07:01")), {
+  assert.deepEqual(
+    expiry(entry("green", at("07:00"), { baseSha: OLD_TIP }), at("07:01")),
+    requeued(at("07:01"))
+  );
+});
+
+test("an expired green that is re-queued is not infra in the same pass", () => {
+  // The verdict of a run: the repeat of a head that waited since 06:00 under the label of 05:55.
+  const green = {
+    head: HEAD,
+    since: at("06:00"),
+    status: "green",
+    attempt: 2,
+    labeledAt: at("05:55"),
+    batchId: "pf21345-r1",
+    candidateRef: `omni-queue/release-v9.9.9/pf21345-r1-${"d".repeat(12)}`,
+    candidateSha: "d".repeat(40),
+    baseSha: OLD_TIP,
+    startedAt: at("06:10"),
+    decidedAt: at("06:20"),
+  };
+  const now = at("09:00");
+  const decision = expiry(green, now);
+  // The replacement is a new wait: its clock starts now, its attempt is the first again, and
+  // nothing of the old run stays. The label it belongs to is the same one.
+  assert.deepEqual(decision, {
     to: "queued",
+    entry: { head: HEAD, since: now, status: "queued", attempt: 1, labeledAt: at("05:55") },
   });
+  assert.notEqual(decision.entry, green);
+  assert.equal(green.status, "green", "the entry it was given is untouched");
+  // The hold bound of the same pass sees the new clock, not the old since (3 hours ago).
+  assert.equal(expiry(decision.entry, now), null);
+  assert.equal(expiry(decision.entry, at("09:30")), null);
+  assert.equal(expiry(decision.entry, at("09:31")).to, "infra");
+  // Kept as it was, it would have been admitted without the new run it needs.
+  assert.equal(expiry({ ...green, status: "queued" }, now).to, "infra");
+  // Both replacements are entries the state document accepts.
+  const timedOut = expiry({ ...green, status: "testing" }, now).entry;
+  assert.equal(timedOut.status, "infra");
+  for (const replacement of [decision.entry, timedOut]) {
+    const state = { ...initialState("release/v9.9.9", now), preflight: { 21345: replacement } };
+    assert.deepEqual(validateState(state), []);
+  }
 });
 
 test("a queued or testing entry older than maxPendingMinutes becomes infra: no verdict within <N> min", () => {
-  const infra = { to: "infra", why: "no verdict within 30 min" };
+  const why = "no verdict within 30 min";
   for (const status of ["queued", "testing"]) {
     const waiting = entry(status, at("08:00"), { baseSha: OLD_TIP, startedAt: at("08:20") });
+    // The entry to store: the same one (its run, if it had one, stays named), decided now.
+    const infra = (now) => ({
+      to: "infra",
+      why,
+      entry: { ...waiting, status: "infra", decidedAt: now, why },
+    });
+    const late = "2026-12-08T08:30:00.001Z";
     assert.equal(expiry(waiting, at("08:29")), null, status);
     assert.equal(expiry(waiting, "2026-12-08T08:30:00.000Z"), null, status);
-    assert.deepEqual(expiry(waiting, "2026-12-08T08:30:00.001Z"), infra, status);
-    assert.deepEqual(expiry(waiting, at("08:31")), infra, status);
+    assert.deepEqual(expiry(waiting, late), infra(late), status);
+    assert.deepEqual(expiry(waiting, at("08:31")), infra(at("08:31")), status);
+    assert.equal(waiting.status, status, "the entry it was given is untouched");
     // Counted from since, on whatever tip: the bound is on the hold of the PR.
-    assert.deepEqual(expiry(waiting, at("08:31"), OLD_TIP), infra, status);
+    assert.deepEqual(expiry(waiting, at("08:31"), OLD_TIP), infra(at("08:31")), status);
     // A tick whose clock is behind the one that wrote the entry ends no wait.
     assert.equal(expiry(waiting, at("07:59")), null, status);
   }
@@ -291,7 +459,16 @@ test("a queued or testing entry older than maxPendingMinutes becomes infra: no v
       maxAgeMinutes: 60,
       maxPendingMinutes: 10,
     }),
-    { to: "infra", why: "no verdict within 10 min" }
+    {
+      to: "infra",
+      why: "no verdict within 10 min",
+      entry: {
+        ...entry("queued", at("08:00")),
+        status: "infra",
+        decidedAt: at("08:11"),
+        why: "no verdict within 10 min",
+      },
+    }
   );
 });
 
