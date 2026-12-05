@@ -60,6 +60,22 @@ export function createGeminiToolCallIdPairing(newId: () => string) {
   };
 }
 
+function partsOf(content: unknown): unknown[] {
+  const parts = (content as { parts?: unknown } | null)?.parts;
+  return Array.isArray(parts) ? parts : [];
+}
+
+/** The ids the client set on a part's `functionCall` or `functionResponse`. */
+function partIds(part: unknown): string[] {
+  const record = part as {
+    functionCall?: { id?: unknown };
+    functionResponse?: { id?: unknown };
+  } | null;
+  return [record?.functionCall?.id, record?.functionResponse?.id].filter(
+    (id): id is string => typeof id === "string" && id.length > 0
+  );
+}
+
 /**
  * Id factory for the `functionCall` parts that carry no id: `call_gemini_0`, `call_gemini_1`, …
  * by position, so the same history always translates to the same bytes (a random id breaks the
@@ -67,19 +83,9 @@ export function createGeminiToolCallIdPairing(newId: () => string) {
  * `contents` is reserved first, so a generated id never collides with one already in the history.
  */
 export function createStableGeminiCallIdFactory(contents: unknown): () => string {
-  const reserved = new Set<string>();
-  if (Array.isArray(contents)) {
-    for (const content of contents) {
-      const parts = (content as { parts?: unknown } | null)?.parts;
-      if (!Array.isArray(parts)) continue;
-      for (const part of parts) {
-        for (const key of ["functionCall", "functionResponse"] as const) {
-          const id = (part as Record<string, { id?: unknown } | undefined> | null)?.[key]?.id;
-          if (typeof id === "string" && id) reserved.add(id);
-        }
-      }
-    }
-  }
+  const reserved = new Set(
+    Array.isArray(contents) ? contents.flatMap(partsOf).flatMap(partIds) : []
+  );
   let seq = 0;
   return () => {
     let id = `call_gemini_${seq++}`;
