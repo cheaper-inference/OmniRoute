@@ -5,7 +5,11 @@
 import { createHash, randomBytes } from "node:crypto";
 import { SYNTX_API_BASE, SYNTX_SSE_ORIGIN } from "../services/syntxAuth.ts";
 import type { SyntxCatalogModel } from "../services/syntxModels.ts";
-import { extractSyntxMessageText, type SyntxChatMessage } from "../services/syntxSessions.ts";
+import {
+  extractSyntxMessageText,
+  syntxMessageRole,
+  type SyntxChatMessage,
+} from "../services/syntxSessions.ts";
 
 export type JsonRecord = Record<string, unknown>;
 
@@ -156,7 +160,7 @@ export function normalizeSyntxRequestMessages(body: JsonRecord): SyntxChatMessag
   const out: SyntxChatMessage[] = [];
   if (top) {
     const already = raw.some((message) => {
-      const role = (message?.role || "").toLowerCase();
+      const role = syntxMessageRole(message);
       if (role !== "system" && role !== "developer") return false;
       const text = extractSyntxMessageText(message.content);
       const sample = top.slice(0, Math.min(80, top.length));
