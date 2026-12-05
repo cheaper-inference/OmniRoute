@@ -175,6 +175,63 @@ interface Props {
   cursorModelUsage?: unknown;
 }
 
+function QuotaCreditRow({
+  quota,
+}: {
+  quota: {
+    name: string;
+    remainingPercentage?: number | null;
+    currency?: string | null;
+    creditCount?: number | null;
+    remaining?: number | null;
+    monthlySpendReported?: boolean;
+  };
+}) {
+  const t = useTranslations("usage");
+  const colors = getBarColor(quota.remainingPercentage ?? 0);
+  const currency = quota.currency ?? "";
+  const symbol = CURRENCY_SYMBOLS[currency] ?? currency;
+  const amount = (quota.creditCount ?? quota.remaining ?? 0).toLocaleString(undefined, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  const label =
+    typeof quota.monthlySpendReported === "boolean"
+      ? translateUsageOrFallback(t, "claudeMonthlySpendRemaining", "Monthly spend remaining")
+      : formatQuotaLabel(quota.name) || t("creditsLabel");
+  const value =
+    quota.monthlySpendReported === false
+      ? {
+          text: translateUsageOrFallback(t, "claudeMonthlySpendUnavailable", "Not reported"),
+          title: translateUsageOrFallback(
+            t,
+            "claudeMonthlySpendUnavailableReason",
+            "Requires a reported monthly cap and amount used."
+          ),
+        }
+      : { text: `${symbol}${amount}`, style: { color: colors.text } };
+
+  return (
+    <div className="flex min-h-[34px] items-center justify-between gap-2 py-1">
+      <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[12px] font-medium leading-none text-text-main">
+        <span className="inline-flex size-6 shrink-0 items-center justify-center">
+          <span style={{ color: colors.text }}>
+            <Icon name="paid" size={15} />
+          </span>
+        </span>
+        <span className="truncate leading-none">{label}</span>
+      </span>
+      <span
+        className="inline-flex h-6 shrink-0 items-center text-[12px] font-semibold leading-none tabular-nums"
+        style={value.style}
+        title={value.title}
+      >
+        {value.text}
+      </span>
+    </div>
+  );
+}
+
 function QuotaDetailRow({
   q,
   kiloPassRow = null,
@@ -243,52 +300,7 @@ function QuotaDetailRow({
     );
   }
 
-  if (q.isCredits) {
-    const colors = getBarColor(q.remainingPercentage ?? 0);
-    const sym = CURRENCY_SYMBOLS[q.currency] ?? q.currency ?? "";
-    const isMonthlySpend = typeof q.monthlySpendReported === "boolean";
-    const amount = (q.creditCount ?? q.remaining ?? 0).toLocaleString(undefined, {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-    return (
-      <div className="flex min-h-[34px] items-center justify-between gap-2 py-1">
-        <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[12px] font-medium leading-none text-text-main">
-          <span className="inline-flex size-6 shrink-0 items-center justify-center">
-            <span style={{ color: colors.text }}>
-              <Icon name="paid" size={15} />
-            </span>
-          </span>
-          <span className="truncate leading-none">
-            {isMonthlySpend
-              ? translateUsageOrFallback(
-                  t,
-                  "claudeMonthlySpendRemaining",
-                  "Monthly spend remaining"
-                )
-              : formatQuotaLabel(q.name) || t("creditsLabel")}
-          </span>
-        </span>
-        <span
-          className="inline-flex h-6 shrink-0 items-center text-[12px] font-semibold leading-none tabular-nums"
-          style={q.monthlySpendReported === false ? undefined : { color: colors.text }}
-          title={
-            q.monthlySpendReported === false
-              ? translateUsageOrFallback(
-                  t,
-                  "claudeMonthlySpendUnavailableReason",
-                  "Requires a reported monthly cap and amount used."
-                )
-              : undefined
-          }
-        >
-          {q.monthlySpendReported === false
-            ? translateUsageOrFallback(t, "claudeMonthlySpendUnavailable", "Not reported")
-            : `${sym}${amount}`}
-        </span>
-      </div>
-    );
-  }
+  if (q.isCredits) return <QuotaCreditRow quota={q} />;
 
   const pctRaw = getQuotaRemainingPercentage(q);
   const pct = Math.round(pctRaw);
