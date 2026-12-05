@@ -649,6 +649,8 @@ The Auto Combo engine doesn't require pre-defined combos. Instead, `open-sse/ser
 
 This means **adding a new provider with `auto/*` enabled automatically expands the candidate pool** — no manual combo editing needed. The virtual combo is rebuilt per request, so newly-added or newly-healthy connections are picked up immediately.
 
+The candidate builder reuses decoded synced and custom catalog rows only when the current SQLite value is unchanged. It does not cache the candidate pool, so catalog edits and removals are reflected on the next build.
+
 ## Self-Healing
 
 - **Temporary exclusion**: Score < 0.2 → excluded for 5 min (progressive backoff, max 30 min)
