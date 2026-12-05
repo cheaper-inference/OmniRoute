@@ -10,6 +10,7 @@ import {
   initialState,
   validateState,
 } from "../../../scripts/merge-queue/contracts.mjs";
+import { preflightReport } from "../../../scripts/merge-queue/cli.mjs";
 import { rotatedByClock } from "../../../scripts/merge-queue/preflight.mjs";
 import { withoutInvalidPreflight } from "../../../scripts/merge-queue/tick.mjs";
 import {
@@ -1406,4 +1407,101 @@ test("a start that throws for one PR does not hold the others", async () => {
     assert.deepEqual(await inFlightPrs(h), [1], failing);
     assert.equal(queueLabelRemovals(h, 1).length, 0);
   }
+});
+
+// ───────────────────── a red and the queue's own outcome, in either order ─────────────────────
+
+/** The lines of the CLI report (cli.preflightReport) that name a red, for the stored state. */
+const redLines = async (h) =>
+  preflightReport({ base: BASE, state: await h.state(), config: h.config }).filter((line) =>
+    line.includes("→")
+  );
+/** The red line of PR #1's first run (event `event`), as the report prints it, ending with `outcome`. */
+const redLineOf = (entry, event, outcome) =>
+  `  ${event.at.slice(0, 16).replace("T", " ")}Z  #1 pf1  head ${short(entry.head)}  commit ${short(entry.candidateSha)}  ` +
+  `base ${short(BASE0)}  Lint  →  ${outcome}`;
+
+test("a red read in the tick of the landing counts as a false red, and the report says it landed", async () => {
+  const h = harness("shadow");
+  await greenBase(h);
+  h.addPr(1);
+  h.addPr(2);
+  await h.tick();
+  const flight = (await h.state()).inFlight;
+  assert.deepEqual(await inFlightPrs(h), [1, 2]);
+  const entry = await testingEntry(h, 1);
+  // The candidate's CI and the preflight of #1 both end before the next tick.
+  h.runCi(flight.candidateSha);
+  report(h, entry, LINT_RED);
+  await h.tick();
+  const state = await h.state();
+  assert.deepEqual(
+    state.history.filter((e) => ["landed", "preflight-red"].includes(e.type)).map((e) => e.type),
+    ["landed", "preflight-red"],
+    "the tick lands first and reads the preflight after"
+  );
+  const stats = await statsOf(h);
+  assert.deepEqual([stats.red, stats.falseRed, stats.caught], [1, 1, 0]);
+  const [event] = await eventsOf(h, "preflight-red");
+  assert.equal(event.head, entry.head);
+  assert.equal(event.outcome, "landed");
+  assert.deepEqual(await redLines(h), [redLineOf(entry, event, `landed in ${flight.batchId}`)]);
+  assert.deepEqual(validateState(state), []);
+  // The entry goes with the landed PR; the line does not need it.
+  await h.tick();
+  assert.equal(await entryOf(h, 1), undefined);
+  assert.deepEqual(await redLines(h), [redLineOf(entry, event, `landed in ${flight.batchId}`)]);
+  assert.equal((await statsOf(h)).falseRed, 1, "counted once");
+});
+
+test("a red read in the tick of the blame counts as caught, and the report names the batch", async () => {
+  const h = harness("shadow");
+  await greenBase(h);
+  h.addPr(1);
+  h.world.culprits.add(1);
+  await h.tick();
+  const flight = (await h.state()).inFlight;
+  assert.deepEqual(await inFlightPrs(h), [1]);
+  const entry = await testingEntry(h, 1);
+  report(h, entry, LINT_RED);
+  h.runCi(flight.candidateSha);
+  await h.tick();
+  const state = await h.state();
+  assert.deepEqual(
+    state.history
+      .filter((e) => ["culprit-found", "preflight-red"].includes(e.type))
+      .map((e) => e.type),
+    ["culprit-found", "preflight-red"]
+  );
+  const stats = await statsOf(h);
+  assert.deepEqual([stats.red, stats.falseRed, stats.caught], [1, 0, 1]);
+  const [event] = await eventsOf(h, "preflight-red");
+  assert.equal(event.head, entry.head);
+  assert.equal(event.outcome, "culprit-found");
+  assert.deepEqual(await redLines(h), [redLineOf(entry, event, `culprit in ${flight.batchId}`)]);
+  await h.tick();
+  assert.equal((await statsOf(h)).caught, 1, "counted once");
+});
+
+test("a red that lands one tick later is a false red, and its line keeps head and commit once the entry is gone", async () => {
+  const h = harness("shadow");
+  await greenBase(h);
+  h.addPr(1);
+  await h.tick();
+  const flight = (await h.state()).inFlight;
+  const entry = await testingEntry(h, 1);
+  report(h, entry, LINT_RED);
+  await h.tick();
+  const [event] = await eventsOf(h, "preflight-red");
+  assert.equal(event.head, entry.head);
+  assert.equal(event.outcome, undefined, "nothing was decided about the head in that tick");
+  assert.deepEqual([(await statsOf(h)).red, (await statsOf(h)).falseRed], [1, 0]);
+  assert.deepEqual(await redLines(h), [redLineOf(entry, event, "open")]);
+  h.runCi(flight.candidateSha);
+  await h.tick();
+  assert.equal((await statsOf(h)).falseRed, 1);
+  await h.tick();
+  assert.equal(await entryOf(h, 1), undefined, "the entry of a landed PR goes");
+  assert.deepEqual(await redLines(h), [redLineOf(entry, event, `landed in ${flight.batchId}`)]);
+  assert.equal((await statsOf(h)).falseRed, 1, "counted once");
 });

@@ -1031,31 +1031,48 @@ function preflightEntryLines(stored) {
   return lines;
 }
 
+/** The two events that say what the queue itself did with a PR, and the word the report prints. */
+const RED_OUTCOMES = Object.freeze({ landed: "landed", "culprit-found": "culprit" });
+
 /**
- * One line per preflight-red event of `history` (oldest first), with what became of the PR: the
- * first later event that names it, `landed` or `culprit-found`, else "open". The head and the
- * first error are printed while the stored entry is still the red of that run (`stored`:
- * state.preflight); the event itself carries neither.
+ * What became of the PR of preflight-red event `history[at]`: "landed in <batch>", "culprit in
+ * <batch>" or "open". When the tick had already landed or blamed that head before it read the red
+ * (the event's `outcome`), it is the event of that type that names the PR BEFORE the red;
+ * otherwise the first `landed` or `culprit-found` event that names the PR after it.
+ */
+function redOutcome(history, at) {
+  const event = history[at];
+  const [n] = event.prs ?? [];
+  const names = (e, type) => e.type === type && (e.prs ?? []).includes(n);
+  const found = Object.hasOwn(RED_OUTCOMES, event.outcome)
+    ? (history.slice(0, at).findLast((e) => names(e, event.outcome)) ?? { type: event.outcome })
+    : history.slice(at + 1).find((e) => Object.keys(RED_OUTCOMES).some((t) => names(e, t)));
+  return found ? `${RED_OUTCOMES[found.type]} in ${found.batchId ?? "?"}` : "open";
+}
+
+/**
+ * One line per preflight-red event of `history` (oldest first), all of it from the event, so the
+ * line is whole after the entry is gone: the PR, the preflight id, the head the run tested, the
+ * preflight commit (its checks page shows the failed step), the base, the failed checks, and
+ * what became of the PR (redOutcome). An event written without `head` gets it from the stored
+ * entry (`stored`: state.preflight) while that entry is still the red of the same run; the first
+ * error is printed from that entry too, and only then.
  */
 function preflightRedLines(history, stored) {
   const lines = [];
   history.forEach((event, at) => {
     if (event.type !== "preflight-red") return;
     const [n] = event.prs ?? [];
-    const later = history
-      .slice(at + 1)
-      .find((e) => ["landed", "culprit-found"].includes(e.type) && (e.prs ?? []).includes(n));
-    const outcome = later
-      ? `${later.type === "landed" ? "landed" : "culprit"} in ${later.batchId ?? "?"}`
-      : "open";
     const entry = stored?.[String(n)];
     const sameRun = entry?.status === "red" && isSha(event.sha) && entry.candidateSha === event.sha;
+    const head = isSha(event.head) ? event.head : sameRun ? entry.head : null;
     const checks = (event.failedChecks ?? []).map((check) => sanitizeTitle(check?.name));
     const base = /\bbase ([0-9a-f]{7,40})\b/.exec(String(event.detail ?? ""))?.[1] ?? "?";
     lines.push(
       `  ${fmtTime(event.at)}  #${n} ${event.batchId ?? "?"}  ` +
-        `${sameRun ? `head ${short(entry.head)}  ` : ""}base ${base}  ` +
-        `${checks.filter(Boolean).join(", ") || "?"}  →  ${outcome}`
+        `${head ? `head ${short(head)}  ` : ""}` +
+        `${isSha(event.sha) ? `commit ${short(event.sha)}  ` : ""}base ${base}  ` +
+        `${checks.filter(Boolean).join(", ") || "?"}  →  ${redOutcome(history, at)}`
     );
     if (sameRun && entry.error) lines.push(`      first error: ${sanitizeTitle(entry.error)}`);
   });
@@ -1074,36 +1091,42 @@ async function cmdPreflight(ctx) {
   if (!flags.base) throw new UsageError("preflight needs --base <branch>");
   const base = requireManagedBase(config, flags.base);
   const state = await loadState(gh, base);
-  out(`== ${base}`);
-  out(preflightConfigLine(config));
-  if (!state) {
-    out("state: none yet (the queue has not run on this base)");
-    return 0;
-  }
-  for (const line of preflightCounterLines(state.preflightStats)) out(line);
-  for (const line of preflightEntryLines(state.preflight)) out(line);
+  for (const line of preflightReport({ base, state, config })) out(line);
+  return 0;
+}
+
+/**
+ * The lines `preflight --base <branch>` prints for `state` (the state document of `base`, or
+ * null when the base has none) under `config`. Pure: it reads its arguments and nothing else.
+ * @param {{base: string, state: object|null, config: object}} input
+ * @returns {string[]}
+ */
+export function preflightReport({ base, state, config }) {
+  const lines = [`== ${base}`, preflightConfigLine(config)];
+  if (!state) return [...lines, "state: none yet (the queue has not run on this base)"];
+  lines.push(...preflightCounterLines(state.preflightStats));
+  lines.push(...preflightEntryLines(state.preflight));
   const history = state.history ?? [];
   const infra = history.filter((event) => event.type === "preflight-infra");
-  out(`preflight-infra events in the stored history: ${infra.length}`);
+  lines.push(`preflight-infra events in the stored history: ${infra.length}`);
   if (infra.length) {
     const causes = [...noVerdictCauses(infra.map((event) => event.detail))]
       .filter(([cause]) => cause !== NOT_COMPOSABLE)
       .map(([cause, count]) => `${cause} ${count}`);
-    out(`  by cause: ${causes.join(" · ")}`);
+    lines.push(`  by cause: ${causes.join(" · ")}`);
   }
   const reds = history.filter((event) => event.type === "preflight-red").length;
-  out(`preflight-red events in the stored history: ${reds}`);
-  if (!reds) return 0;
-  for (const line of preflightRedLines(history, state.preflight)) out(line);
-  out(
-    "  what became of a red: the first later event of the stored history that names its PR " +
-      "(landed, culprit-found); a landing at the red head is what false red counts"
-  );
-  out(
+  lines.push(`preflight-red events in the stored history: ${reds}`);
+  if (!reds) return lines;
+  lines.push(
+    ...preflightRedLines(history, state.preflight),
+    "  what became of a red: the event of the stored history that names its PR after the red, or " +
+      "before it in the same tick (landed, culprit-found); a landing at the head of the red is " +
+      "what false red counts",
     "the stored history holds the last 200 events; older ones: npm run queue -- history --archive " +
       `--since <YYYY-MM-DD> --base ${base}`
   );
-  return 0;
+  return lines;
 }
 
 /** The git common dir of the checkout the CLI runs in (null outside a repository). */

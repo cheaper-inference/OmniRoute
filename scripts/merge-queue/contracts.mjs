@@ -533,6 +533,14 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  *                              answered, the PR(s) it names and a short evidence; [] = computed,
  *                              nobody named; absent = not computed (another verdict, an error, the
  *                              budget). A hint: nothing in the queue acts on it
+ * @property {string} [head]    "preflight-red": the PR head the run tested (40 hex), so the event
+ *                              names it after the entry is gone
+ * @property {string} [outcome] "preflight-red": what the queue itself had decided about that head
+ *                              earlier in the SAME tick, while the run was still testing: "landed"
+ *                              or "culprit-found", the type of the event before this one that
+ *                              names the PR (counted then as a false red, or as caught). Absent
+ *                              when nothing was decided in that tick: a later landing or blame is
+ *                              a later event
  */
 
 /**
@@ -857,6 +865,8 @@ const EVENT_FIELD_CHECKS = Object.freeze({
   mergedAfter: (v) => Array.isArray(v) && v.every(isPrNumber),
   held: isFlag,
   suspects: (v) => Array.isArray(v) && v.every(isSuspect),
+  head: (v) => typeof v === "string" && SHA_RE.test(v),
+  outcome: isName,
 });
 
 /**

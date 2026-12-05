@@ -35,6 +35,7 @@ import {
   sanitizeBase,
   sanitizeTitle,
   stateFilePath,
+  validEventFields,
   validateState,
   workflowRunIdOfJobUrl,
 } from "../../../scripts/merge-queue/contracts.mjs";
@@ -350,6 +351,35 @@ test("preflight-red and preflight-infra are history events; preflight-pending an
     detail: `Lint; base ${SHA_B.slice(0, 12)}`,
   };
   assert.deepEqual(validateState(appendEvent(state, red)), []);
+  // It also names the PR head the run tested and, when the same tick had already landed or blamed
+  // that head, which of the two: both optional, each of one shape on every event type.
+  for (const extra of [
+    { head: SHA_B },
+    { head: SHA_B, outcome: "landed" },
+    { outcome: "culprit-found" },
+  ]) {
+    const event = { ...red, ...extra };
+    assert.deepEqual(validateState(appendEvent(state, event)), [], JSON.stringify(extra));
+    assert.deepEqual(validEventFields(event), event);
+  }
+  // A value this version does not write still loads (a rollback reads what a newer one wrote).
+  assert.deepEqual(validateState(appendEvent(state, { ...red, outcome: "something-later" })), []);
+  for (const extra of [
+    { head: "0123456789ab" },
+    { head: 1 },
+    { head: null },
+    { outcome: "" },
+    { outcome: true },
+  ]) {
+    const [field] = Object.keys(extra);
+    assert.deepEqual(
+      validateState({ ...state, history: [{ ...red, ...extra }] }),
+      ["history[]"],
+      JSON.stringify(extra)
+    );
+    // The tick leaves such a field out rather than write an event that fails the save.
+    assert.equal(field in validEventFields({ ...red, ...extra }), false, JSON.stringify(extra));
+  }
   for (const code of ["preflight-pending", "preflight-red"]) {
     assert.ok(INELIGIBLE_REASONS.includes(code), code);
   }

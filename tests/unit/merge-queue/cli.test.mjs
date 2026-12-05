@@ -1295,14 +1295,14 @@ function preflightReportState() {
   };
   state.preflightStats = {
     since: "2026-11-13T08:00:00.000Z",
-    started: 37,
+    started: 43,
     green: 33,
-    red: 3,
+    red: 6,
     infra: 4,
     expired: 2,
     abandoned: 5,
-    falseRed: 1,
-    caught: 1,
+    falseRed: 2,
+    caught: 2,
     missed: 0,
   };
   const red = (n, minute, extra = {}) => ({
@@ -1311,6 +1311,7 @@ function preflightReportState() {
     batchId: `pf${n}`,
     prs: [n],
     sha: sha(`pf${n}`),
+    head: sha(`h${n}`),
     failedChecks: [{ name: "Lint", conclusion: "failure" }],
     detail: `Lint; base ${base12}; shadow: label kept, no comment`,
     ...extra,
@@ -1332,7 +1333,16 @@ function preflightReportState() {
       ],
     }),
     red(21, "02"),
-    red(5, "03"),
+    // an event written without the head: the stored entry of the same run still names it
+    red(5, "03", { head: undefined }),
+    // the queue blamed an OLDER head of #22 before: that is not what became of this red
+    { at: "2026-11-13T08:40:00.000Z", type: "culprit-found", batchId: "b2", prs: [22] },
+    red(22, "04"),
+    // the tick blamed, and landed, the very head before it read the red: the event says so
+    { at: "2026-11-13T09:05:00.000Z", type: "culprit-found", batchId: "b6", prs: [23] },
+    red(23, "05", { outcome: "culprit-found" }),
+    { at: "2026-11-13T09:06:00.000Z", type: "landed", batchId: "b7", prs: [24, 31] },
+    red(24, "06", { outcome: "landed" }),
     {
       at: "2026-11-13T09:20:00.000Z",
       type: "culprit-found",
@@ -1362,11 +1372,11 @@ test("preflight --base prints the report: counters, entries, the causes of no ve
     "preflight: shadow · checks Lint, Candidate Pre-flight (static) · concurrency 4 · " +
       "maxAgeMinutes 60 · maxPendingMinutes 30",
     "counters since 2026-11-13 08:00Z:",
-    "  started 37 · abandoned 5 (dropped before a verdict: runs, and waits whose PR went into a candidate)",
-    "  verdicts: green 33 · red 3 · with a verdict 36",
+    "  started 43 · abandoned 5 (dropped before a verdict: runs, and waits whose PR went into a candidate)",
+    "  verdicts: green 33 · red 6 · with a verdict 39",
     "  admitted without a verdict, with a preflight-infra event: 4",
     "  greens re-run on a moved tip after maxAgeMinutes (expired): 2",
-    "  against the queue: false red 1 · caught 1 · missed 0",
+    "  against the queue: false red 2 · caught 2 · missed 0",
     "entries now: 1 testing · 2 queued · 1 green · 1 red · 6 without a verdict",
     "  without a verdict, by cause: could not start 1 · not composable on the tip 2 (no event, " +
       "not counted) · no verdict in time 1 · red on a base without a green verdict 1 · " +
@@ -1374,13 +1384,18 @@ test("preflight --base prints the report: counters, entries, the causes of no ve
     "preflight-infra events in the stored history: 5",
     "  by cause: could not start 1 · no verdict in time 2 · red on a base without a green verdict 1 · " +
       "run ended without a verdict 1",
-    "preflight-red events in the stored history: 3",
-    `  2026-11-13 09:01Z  #20 pf20  base ${base12}  Lint, Candidate Pre-flight (static)  →  culprit in b3-r1`,
-    `  2026-11-13 09:02Z  #21 pf21  base ${base12}  Lint  →  landed in b4`,
-    `  2026-11-13 09:03Z  #5 pf5  head ${sha("h5").slice(0, 12)}  base ${base12}  Lint  →  open`,
+    "preflight-red events in the stored history: 6",
+    `  2026-11-13 09:01Z  #20 pf20  head ${sha("h20").slice(0, 12)}  commit ${sha("pf20").slice(0, 12)}  base ${base12}  ` +
+      "Lint, Candidate Pre-flight (static)  →  culprit in b3-r1",
+    `  2026-11-13 09:02Z  #21 pf21  head ${sha("h21").slice(0, 12)}  commit ${sha("pf21").slice(0, 12)}  base ${base12}  Lint  →  landed in b4`,
+    `  2026-11-13 09:03Z  #5 pf5  head ${sha("h5").slice(0, 12)}  commit ${sha("pf5").slice(0, 12)}  base ${base12}  Lint  →  open`,
     "      first error: RATCHET [31m FAIL: 775 > 774",
-    "  what became of a red: the first later event of the stored history that names its PR " +
-      "(landed, culprit-found); a landing at the red head is what false red counts",
+    `  2026-11-13 09:04Z  #22 pf22  head ${sha("h22").slice(0, 12)}  commit ${sha("pf22").slice(0, 12)}  base ${base12}  Lint  →  open`,
+    `  2026-11-13 09:05Z  #23 pf23  head ${sha("h23").slice(0, 12)}  commit ${sha("pf23").slice(0, 12)}  base ${base12}  Lint  →  culprit in b6`,
+    `  2026-11-13 09:06Z  #24 pf24  head ${sha("h24").slice(0, 12)}  commit ${sha("pf24").slice(0, 12)}  base ${base12}  Lint  →  landed in b7`,
+    "  what became of a red: the event of the stored history that names its PR after the red, or " +
+      "before it in the same tick (landed, culprit-found); a landing at the head of the red is " +
+      "what false red counts",
     "the stored history holds the last 200 events; older ones: npm run queue -- history --archive " +
       `--since <YYYY-MM-DD> --base ${BASE}`,
   ]);

@@ -942,6 +942,13 @@ class Tick {
      */
     this.preflightSlotReads = null;
     this.preflightStarted = [];
+    /**
+     * What this tick itself decided about a PR head while the pre-admission was on: PR number →
+     * head, for the PRs it landed (afterLanded) and for the ones it blamed (dequeueCulprit). A red
+     * read later in the same tick is compared with these (preflightRed): at the landing or the
+     * blame its entry was still testing, so the hooks counted nothing.
+     */
+    this.preflightOutcomes = { falseRed: new Map(), caught: new Map() };
     /** The base tip readPreflights read for the expiry of a green verdict (once, when needed). */
     this.preflightTipSha = undefined;
     /**
@@ -6964,6 +6971,8 @@ class Tick {
    *  - `key` "caught" (dequeueCulprit): the queue blamed a PR whose entry is red for that head.
    *    When the entry is green for that head and one of `failures` is a job of
    *    config.preflight.checks, the preflight missed it: counted as `missed`.
+   * The head of each PR is also kept for this tick (preflightOutcomes): a red read after the
+   * landing or the blame, in the same tick, is counted by preflightRed.
    * Nothing while the pre-admission is off. It never throws: a counter must not fail a landing.
    */
   countPreflightOutcome(prs, key, failures = []) {
@@ -6972,6 +6981,8 @@ class Tick {
       const normalize = classifyModule.normalizeCheckName;
       const checks = (this.config.preflight.checks ?? []).map(normalize);
       for (const pr of prs ?? []) {
+        // For a red of this head that this same tick reads later (preflightRed).
+        this.preflightOutcomes[key]?.set(Number(pr.n), pr.head);
         const entry = this.s.preflight[String(pr.n)];
         if (!entry || entry.head !== pr.head) continue;
         if (entry.status === "red") this.countPreflight(key);
@@ -7149,6 +7160,10 @@ class Tick {
     );
     this.countPreflight("red");
     this.preflightReds.add(Number(n));
+    // The queue's own outcome for this head, when this tick reached it before the red was read.
+    const outcome = this.sameTickOutcome(n, entry.head);
+    if (outcome === "landed") this.countPreflight("falseRed");
+    else if (outcome === "culprit-found") this.countPreflight("caught");
     const names = failedChecks.map((check) => check.name).join(", ");
     // The label stays in the pre-admission's own shadow setting and in the queue's shadow mode.
     const kept = this.preflightMode() !== true || this.shadow;
@@ -7156,12 +7171,26 @@ class Tick {
       batchId: entry.batchId,
       prs: [Number(n)],
       sha: entry.candidateSha,
+      head: entry.head,
+      ...(outcome ? { outcome } : {}),
       failedChecks: failedChecks.map(({ name, conclusion }) => ({ name, conclusion })),
       detail:
         `${names}; base ${head12(entry.baseSha)}` +
         (kept ? "; shadow: label kept, no comment" : ""),
     });
     this.note(`${entry.batchId}: #${n} red on ${head12(entry.baseSha)} (${names})`);
+  }
+
+  /**
+   * What this tick already decided about head `head` of PR `n` before its red was read: "landed"
+   * (it landed that head: a false red), "culprit-found" (it blamed that head on its own: caught),
+   * or null. afterLanded and dequeueCulprit compare a landing or a blame with an entry that is
+   * already red; in the other order, within one tick, the entry was still testing then.
+   */
+  sameTickOutcome(n, head) {
+    if (this.preflightOutcomes.falseRed.get(Number(n)) === head) return "landed";
+    if (this.preflightOutcomes.caught.get(Number(n)) === head) return "culprit-found";
+    return null;
   }
 
   /**
