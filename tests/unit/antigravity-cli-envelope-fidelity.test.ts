@@ -92,6 +92,23 @@ test("CLI headers send Accept-Encoding: gzip and omit Accept / x-goog-user-proje
   ]);
 });
 
+test("CLI profile overwrites headers with duplicate case variants", () => {
+  seedAntigravityCliVersionCache("1.5.18");
+  const headers = {
+    "User-Agent": "first agent",
+    "user-agent": "second agent",
+    "Accept-Encoding": "br",
+    "accept-encoding": "deflate",
+  };
+
+  applyAntigravityClientProfileHeaders(headers, cliCreds, {});
+
+  assert.deepEqual(headers, {
+    "User-Agent": antigravityCliUserAgent("1.5.18"),
+    "Accept-Encoding": "gzip",
+  });
+});
+
 test("CLI envelope identity tracks per-conversation cascade/trajectory state and live labels", () => {
   assert.equal(
     resolveAntigravityModelEnum("antigravity/gemini-4-hydrogen-high"),

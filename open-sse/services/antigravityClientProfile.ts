@@ -73,13 +73,10 @@ function setHeaderCaseInsensitive(
   value: string
 ): void {
   const lowerName = name.toLowerCase();
-  const existingKey = Object.keys(headers).find((key) => key.toLowerCase() === lowerName);
-  if (existingKey === name) {
-    headers[name] = value;
-    return;
-  }
-  if (existingKey) {
-    removeHeaderCaseInsensitive(headers, name);
+  for (const key of Object.keys(headers)) {
+    if (key !== name && key.toLowerCase() === lowerName) {
+      delete headers[key];
+    }
   }
   headers[name] = value;
 }
