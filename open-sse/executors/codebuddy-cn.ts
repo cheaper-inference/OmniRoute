@@ -120,6 +120,22 @@ export class CodeBuddyCnExecutor extends CodeBuddyBaseExecutor {
     });
   }
 
+  // The official client sends the X-Conversation-* family on the CN gateway as well.
+  buildHeaders(
+    credentials: ProviderCredentials,
+    stream: boolean = true,
+    clientHeaders?: Record<string, string> | null,
+    model?: string | null,
+    _health?: unknown,
+    body?: unknown
+  ): Record<string, string> {
+    const headers = super.buildHeaders(credentials, stream, clientHeaders, model, _health, body);
+    return withConversationHeaders(headers, body, {
+      clientHeaders,
+      connectionId: credentials?.connectionId,
+    });
+  }
+
   transformRequest(
     model: string,
     body: unknown,
