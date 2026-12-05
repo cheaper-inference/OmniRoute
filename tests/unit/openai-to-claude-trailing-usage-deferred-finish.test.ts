@@ -51,6 +51,7 @@ test("usage-only choices-empty chunk updates Claude usage without emitting a con
 
   assert.equal(events, null);
   assert.deepEqual(state.usage, {
+    prompt_tokens: 6103,
     input_tokens: 3,
     output_tokens: 16,
     cache_read_input_tokens: 6000,
@@ -407,12 +408,15 @@ for (const [name, details, expected] of CACHE_READ_CASES) {
       state
     );
     const usage = {
+      prompt_tokens: 50000,
       input_tokens: 50000 - (expected ?? 0),
       output_tokens: 7,
       ...(expected === undefined ? {} : { cache_read_input_tokens: expected }),
     };
+    const clientUsage = { ...usage } as Record<string, unknown>;
+    delete clientUsage.prompt_tokens;
 
     assert.deepEqual(state.usage, usage);
-    assert.deepEqual(events.find((event) => event.type === "message_delta")?.usage, usage);
+    assert.deepEqual(events.find((event) => event.type === "message_delta")?.usage, clientUsage);
   });
 }
