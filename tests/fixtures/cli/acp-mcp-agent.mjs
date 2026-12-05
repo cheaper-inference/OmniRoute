@@ -83,7 +83,9 @@ for await (const line of input) {
         },
         "wrong-session"
       );
-      const text = servers.length ? await callProjectTool(servers[0]) : "No project tools granted";
+      let text = "No project tools granted";
+      if (prompt === "inspect-grants") text = JSON.stringify(servers);
+      else if (servers.length) text = await callProjectTool(servers[0]);
       update({ sessionUpdate: "agent_message_chunk", content: { type: "text", text } });
       send({ id, result: { stopReason: prompt === "limited" ? "max_turn_requests" : "end_turn" } });
     }

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { createServer } from "node:http";
@@ -9,6 +10,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { z } from "zod";
 import { AcpManager } from "../../src/lib/acp/manager.ts";
+import { NativeAcpClient } from "../../src/lib/acp/nativeClient.ts";
 import { setCustomAgents } from "../../src/lib/acp/registry.ts";
 
 type ToolUpdate = Extract<SessionUpdate, { sessionUpdate: "tool_call" | "tool_call_update" }>;
@@ -150,4 +152,77 @@ test("ACP prompt result keeps the stop reason and grants no MCP servers by defau
     stopReason: "max_turn_requests",
   });
   assert.equal(await manager.sendPrompt(session.id, "normal", 5000), "No project tools granted");
+});
+
+function fixtureGrant(name: string) {
+  return {
+    name,
+    url: `http://127.0.0.1:1/${name}`,
+    headers: [{ name: "X-Fixture", value: name, _meta: { label: { name } } }],
+  };
+}
+
+test("ACP launch keeps an empty grant when the caller appends during initialization", async (context) => {
+  const manager = managerFor(context);
+  const httpMcpServers: ReturnType<typeof fixtureGrant>[] = [];
+  const session = manager.spawn(
+    "native-mcp-fixture",
+    { env: { ACP_FIXTURE_NO_HTTP: "1" } },
+    { httpMcpServers }
+  );
+  httpMcpServers.push(fixtureGrant("late"));
+
+  assert.equal(await manager.sendPrompt(session.id, "inspect-grants", 5000), "[]");
+});
+
+test("ACP launch retains its nonempty grant when the caller clears the list", async (context) => {
+  const manager = managerFor(context);
+  const httpMcpServers = [fixtureGrant("approved")];
+  const session = manager.spawn("native-mcp-fixture", {}, { httpMcpServers });
+  httpMcpServers.length = 0;
+
+  const result = await manager.sendPrompt(session.id, "inspect-grants", 5000);
+  assert.deepEqual(JSON.parse(result), [{ type: "http", ...fixtureGrant("approved") }]);
+});
+
+test("parallel ACP launches keep distinct snapshots of reused descriptor and header objects", async (context) => {
+  const manager = managerFor(context);
+  const descriptor = fixtureGrant("first");
+  const httpMcpServers = [descriptor];
+  const first = manager.spawn("native-mcp-fixture", {}, { httpMcpServers });
+  descriptor.name = "second";
+  descriptor.url = "http://127.0.0.1:1/second";
+  descriptor.headers[0].value = "second";
+  descriptor.headers[0]._meta.label.name = "second";
+  const second = manager.spawn("native-mcp-fixture", {}, { httpMcpServers });
+  descriptor.headers[0].value = "late";
+
+  const [firstResult, secondResult] = await Promise.all([
+    manager.sendPrompt(first.id, "inspect-grants", 5000),
+    manager.sendPrompt(second.id, "inspect-grants", 5000),
+  ]);
+  assert.deepEqual(JSON.parse(firstResult), [{ type: "http", ...fixtureGrant("first") }]);
+  assert.deepEqual(JSON.parse(secondResult), [{ type: "http", ...fixtureGrant("second") }]);
+});
+
+test("direct ACP initialization retains descriptor and header values before the handshake", async (context) => {
+  const child = spawn(process.execPath, [worker], { stdio: ["pipe", "pipe", "pipe"] });
+  const closed = once(child, "close");
+  const chunks: string[] = [];
+  const client = new NativeAcpClient(child, (text) => chunks.push(text));
+  context.after(async () => {
+    client.close();
+    child.kill();
+    await closed;
+  });
+
+  const descriptor = fixtureGrant("approved");
+  const initializing = client.initialize(process.cwd(), [descriptor]);
+  descriptor.url = "http://127.0.0.1:1/late";
+  descriptor.headers[0].value = "late";
+  descriptor.headers[0]._meta.label.name = "late";
+  await initializing;
+  await client.prompt("inspect-grants");
+
+  assert.deepEqual(JSON.parse(chunks.join("")), [{ type: "http", ...fixtureGrant("approved") }]);
 });

@@ -64,7 +64,9 @@ registered definition and accepts `cwd` and `env` as its launch options.
 Trusted application code can pass a separate third argument with `httpMcpServers`
 and a tool update callback for a native session. The default grant is empty. The agent
 must advertise HTTP MCP support before it receives any server descriptors in
-`session/new`. Antigravity's launch uses `--process-per-session` for such a grant.
+`session/new`. The manager captures the grant at launch and uses the same values
+for session creation. Antigravity's launch uses `--process-per-session` for
+such a grant.
 
 The child inherits the same operating-system, terminal, locale, and certificate
 allowlist as the CLI launchers. Server/provider secrets are not copied from the
@@ -107,9 +109,10 @@ event is emitted only when it has a subscriber, so a missing binary cannot
 cause an unhandled EventEmitter error.
 
 The optional tool update callback observes `tool_call` and `tool_call_update`
-notifications for the current turn. Updates carry the agent's tool call ID and
-reported result. The worker performs the tool call and receives its result
-directly. Treat all observed payloads as untrusted data.
+notifications for the originating session's current turn. Each update carries
+the tool call ID and may include result or error data. The worker performs
+the tool call and receives its result directly. Treat all observed payloads as
+untrusted data.
 
 - `getSession(sessionId)` returns a managed session or `undefined`.
 - `getActiveSessions()` excludes stopped or stopping sessions.
@@ -124,8 +127,8 @@ permissions, cancellation, concurrent prompts, failed initialization, process
 exit, output limits, and secret isolation. Existing legacy buffer/listener
 regressions remain covered. A local HTTP MCP fixture verifies that a test worker
 gets real tool success and error results and reports both with matching IDs.
-Live sign-in and Claude Code task delegation require separate validation in
-the target environment.
+Live sign-in and tool round trips through OmniRoute's Claude Code endpoint
+require separate validation in the target environment.
 
 ## Related documentation
 

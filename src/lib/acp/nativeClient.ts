@@ -8,6 +8,17 @@ export type NativeAcpToolUpdate = Extract<
   { sessionUpdate: "tool_call" | "tool_call_update" }
 >;
 
+export function snapshotHttpMcpServers(
+  servers: readonly acp.McpServerHttp[] = []
+): (acp.McpServerHttp & { type: "http" })[] {
+  return servers.map(({ name, url, headers }) => ({
+    type: "http",
+    name,
+    url,
+    headers: structuredClone(headers),
+  }));
+}
+
 export class NativeAcpClient {
   readonly connection: acp.ClientConnection;
   private sessionId?: string;
@@ -36,21 +47,16 @@ export class NativeAcpClient {
     this.connection = app.connect(acp.ndJsonStream(output, input.pipeThrough(boundedFrames())));
   }
 
-  async initialize(cwd: string, httpMcpServers: readonly acp.McpServerHttp[] = []): Promise<void> {
+  async initialize(cwd: string, httpMcpServers?: readonly acp.McpServerHttp[]): Promise<void> {
+    const mcpServers = snapshotHttpMcpServers(httpMcpServers);
     const response = await this.connection.agent.request(acp.methods.agent.initialize, {
       protocolVersion: acp.PROTOCOL_VERSION,
       clientCapabilities: {},
     });
     if (response.protocolVersion !== acp.PROTOCOL_VERSION)
       throw new Error("ACP protocol version is unsupported");
-    if (httpMcpServers.length > 0 && response.agentCapabilities?.mcpCapabilities?.http !== true)
+    if (mcpServers.length > 0 && response.agentCapabilities?.mcpCapabilities?.http !== true)
       throw new Error("ACP agent does not support HTTP MCP servers");
-    const mcpServers: acp.McpServer[] = httpMcpServers.map(({ name, url, headers }) => ({
-      type: "http",
-      name,
-      url,
-      headers,
-    }));
     const session = await this.connection.agent.request(acp.methods.agent.session.new, {
       cwd,
       mcpServers,

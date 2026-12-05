@@ -7,7 +7,7 @@ import { getRegisteredAgentById } from "./registry";
 import { appendCapped } from "./buffers";
 import { withDeadline } from "./deadline";
 import { buildAcpChildEnv, parseSpawnOptions, type AcpSpawnOptions } from "./launchConfig";
-import { NativeAcpClient, type NativeAcpToolUpdate } from "./nativeClient";
+import { NativeAcpClient, snapshotHttpMcpServers, type NativeAcpToolUpdate } from "./nativeClient";
 
 export type { AcpSpawnOptions } from "./launchConfig";
 
@@ -52,11 +52,11 @@ export class AcpManager extends EventEmitter {
       throw new Error("Agent does not declare a stdio launch contract");
     if (nativeOptions && definition.backendMode !== "acp")
       throw new TypeError("Native ACP options require a native ACP agent");
+    const httpMcpServers = snapshotHttpMcpServers(nativeOptions?.httpMcpServers);
     const cwd = resolve(options.cwd || process.cwd());
     const args = [...definition.spawnArgs];
     // Antigravity requires per-session workers for HTTP MCP servers supplied by the client.
-    if (definition.id === "agy" && nativeOptions?.httpMcpServers?.length)
-      args.push("--process-per-session");
+    if (definition.id === "agy" && httpMcpServers.length) args.push("--process-per-session");
     const child = spawn(definition.binary, args, {
       stdio: ["pipe", "pipe", "pipe"],
       cwd,
@@ -75,7 +75,11 @@ export class AcpManager extends EventEmitter {
     };
     this.sessions.set(session.id, session);
     this.observeProcess(session);
-    if (session.backendMode === "acp") this.initializeNative(session, cwd, nativeOptions);
+    if (session.backendMode === "acp")
+      this.initializeNative(session, cwd, {
+        httpMcpServers,
+        onToolUpdate: nativeOptions?.onToolUpdate,
+      });
     else
       child.stdout?.on("data", (chunk: Buffer) =>
         this.collectOutput(session, "stdout", chunk.toString())
