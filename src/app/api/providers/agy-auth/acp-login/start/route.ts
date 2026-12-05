@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { AgyLoginError, startAgyLogin } from "@omniroute/open-sse/services/agyCliLogin.ts";
+import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { startAgyAcpLoginSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 
@@ -36,8 +37,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ loginId, url });
   } catch (error) {
     if (error instanceof AgyLoginError) {
+      // Round-tripped through the sanitizer even though this message is ours:
+      // the route is the last place that can guarantee it (Hard Rule 12).
       return NextResponse.json(
-        { error: error.message, code: error.code },
+        { error: sanitizeErrorMessage(error), code: error.code },
         { status: error.status }
       );
     }

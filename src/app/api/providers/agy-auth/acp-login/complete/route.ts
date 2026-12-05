@@ -84,8 +84,10 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     if (error instanceof AgyLoginError || error instanceof AgyAuthFileError) {
+      // Sanitized like the generic branch: the message is ours today, but this
+      // is the last place that can guarantee it (Hard Rule 12).
       return NextResponse.json(
-        { error: error.message, code: error.code },
+        { error: sanitizeErrorMessage(error), code: error.code },
         { status: error.status }
       );
     }
