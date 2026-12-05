@@ -225,8 +225,10 @@ import {
 import * as landModule from "./land.mjs";
 import { SNAPSHOT_CONCURRENCY_DEFAULT, settleWithLimit } from "./pool.mjs";
 import {
+  NOT_COMPOSABLE_CAUSES,
   countPreflight,
   nextPreflights,
+  noVerdictReason,
   preflightError,
   preflightExpiry,
   preflightFailures,
@@ -7151,7 +7153,7 @@ class Tick {
 
   preflightRed(n, entry, failedChecks, error) {
     if (this.baseVerdict(entry.baseSha)?.status !== "green") {
-      const why = `base ${head12(entry.baseSha)} has no green verdict`;
+      const why = noVerdictReason.baseNotGreen(head12(entry.baseSha));
       return this.admitWithoutVerdict(n, entry, why);
     }
     this.storePreflight(
@@ -7546,7 +7548,7 @@ class Tick {
         const cause = String(error?.message ?? error)
           .replace(/\s+/g, " ")
           .trim();
-        this.admitWithoutVerdict(key, entry, `could not start: ${cause}`.slice(0, 200));
+        this.admitWithoutVerdict(key, entry, noVerdictReason.couldNotStart(cause).slice(0, 200));
       }
     }
   }
@@ -7565,13 +7567,13 @@ class Tick {
     });
     if (!result.candidateSha || !(result.included ?? []).some((inc) => inc.n === pr.n)) {
       const cause = result.excludedBaseConflict?.length
-        ? "it conflicts with the tip"
+        ? NOT_COMPOSABLE_CAUSES.conflict
         : result.alreadyInBase?.length
-          ? "its head is already in the base"
+          ? NOT_COMPOSABLE_CAUSES.inBase
           : result.excludedHeadMoved?.length
-            ? "its head moved"
-            : "nothing was composed";
-      const why = `not composable on ${head12(tip)}: ${cause}`;
+            ? NOT_COMPOSABLE_CAUSES.headMoved
+            : NOT_COMPOSABLE_CAUSES.nothing;
+      const why = noVerdictReason.notComposable(head12(tip), cause);
       this.storePreflight(key, this.decidedPreflight(entry, { status: "infra", why }));
       return this.note(`${batchId}: #${pr.n} ${why}; no preflight, the existing rules decide`);
     }

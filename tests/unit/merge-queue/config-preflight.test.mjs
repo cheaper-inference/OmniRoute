@@ -105,19 +105,20 @@ test("preflight.checks: not empty, no empty name, no duplicate, every name in de
   for (const name of ["Gate / CI", "SonarQube", "Fast Quality Gates", "lint"]) {
     assert.deepEqual(
       errorsOf({ ...FULL, checks: ["Lint", name] }),
-      ["preflight.checks[1]: must be one of deterministicChecks"],
+      [`preflight.checks[1]: ${JSON.stringify(name)} must be one of deterministicChecks`],
       name
     );
   }
-  // The default list is held to the same rule.
+  // The default list is held to the same rule. The message names the check: with a block that
+  // leaves `checks` out, the index alone would point into a list the file does not have.
   assert.deepEqual(errorsOf({ enabled: false }, { deterministicChecks: ["Lint"] }), [
-    "preflight.checks[1]: must be one of deterministicChecks",
+    'preflight.checks[1]: "Candidate Pre-flight (static)" must be one of deterministicChecks',
   ]);
   const noList = { ...shipped };
   delete noList.deterministicChecks;
   assert.deepEqual(validateConfig({ ...noList, preflight: { enabled: false } }).errors, [
-    "preflight.checks[0]: must be one of deterministicChecks",
-    "preflight.checks[1]: must be one of deterministicChecks",
+    'preflight.checks[0]: "Lint" must be one of deterministicChecks',
+    'preflight.checks[1]: "Candidate Pre-flight (static)" must be one of deterministicChecks',
   ]);
 });
 

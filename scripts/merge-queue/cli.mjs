@@ -76,7 +76,7 @@ import {
   readArchive,
   summarizeBisections,
 } from "./history-archive.mjs";
-import { preflightStanding } from "./preflight.mjs";
+import { NO_VERDICT_CAUSES, noVerdictCause, preflightStanding } from "./preflight.mjs";
 import {
   cmdApproveList,
   cmdReady,
@@ -959,27 +959,28 @@ function preflightWhyLine({ config, state, pull, lane, labeledAt, now }) {
 }
 
 /**
- * Why a PR was admitted without a verdict, by how the reason the tick wrote starts
- * (PreflightEntry.why, and the detail of a preflight-infra event; tick admitWithoutVerdict,
- * composePreflight, preflight.preflightExpiry). The last one takes every other reason: the
- * outcome of a run that ended without a verdict for the second time.
+ * What the report calls each cause of a PR admitted without a verdict (preflight.NO_VERDICT_CAUSES).
+ * The cause of a reason (PreflightEntry.why, the detail of a preflight-infra event) is
+ * preflight.noVerdictCause, the table the tick builds those reasons with: nothing here knows how
+ * a reason is worded.
  */
-const NO_VERDICT_CAUSES = [
-  ["could not start", /^could not start\b/],
-  ["not composable on the tip", /^not composable on\b/],
-  ["no verdict in time", /^no verdict within\b/],
-  ["red on a base without a green verdict", /^base [0-9a-f]+ has no green verdict/],
-  ["run ended without a verdict", /(?:)/],
-];
+const NO_VERDICT_LABELS = Object.freeze({
+  "could-not-start": "could not start",
+  "not-composable": "not composable on the tip",
+  "in-time": "no verdict in time",
+  "base-not-green": "red on a base without a green verdict",
+  "run-outcome": "run ended without a verdict",
+});
 /** A composition that leaves the PR out: the one cause that writes no event and counts nothing. */
-const NOT_COMPOSABLE = NO_VERDICT_CAUSES[1][0];
+const NOT_COMPOSABLE = NO_VERDICT_LABELS["not-composable"];
 
-/** `reasons` counted by NO_VERDICT_CAUSES: cause → count, every cause present, in that order. */
+/** `reasons` counted by cause: label → count, every cause present, in the order of the causes. */
 function noVerdictCauses(reasons) {
-  const counts = new Map(NO_VERDICT_CAUSES.map(([cause]) => [cause, 0]));
+  const counts = new Map(NO_VERDICT_CAUSES.map((cause) => [NO_VERDICT_LABELS[cause] ?? cause, 0]));
   for (const reason of reasons) {
-    const [cause] = NO_VERDICT_CAUSES.find(([, start]) => start.test(String(reason ?? "")));
-    counts.set(cause, counts.get(cause) + 1);
+    const cause = noVerdictCause(reason);
+    const label = NO_VERDICT_LABELS[cause] ?? cause;
+    counts.set(label, counts.get(label) + 1);
   }
   return counts;
 }

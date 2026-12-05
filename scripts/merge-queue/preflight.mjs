@@ -299,6 +299,77 @@ export function rotatedByClock(numbers, now) {
   return [...sorted.slice(start), ...sorted.slice(0, start)];
 }
 
+// ───────────────────────────── admitted without a verdict ─────────────────────────────
+
+/**
+ * Why a PR is admitted without a verdict: the causes, in the order a report lists them.
+ *  - "could-not-start": the composition or the push of its run threw;
+ *  - "not-composable": the composition left the PR out (NOT_COMPOSABLE_CAUSES): no run, no
+ *    event, no counter, and the rule that owns the case decides;
+ *  - "in-time": no verdict within config.preflight.maxPendingMinutes (preflightExpiry);
+ *  - "base-not-green": a red on a base tip without a green verdict;
+ *  - "run-outcome": anything else, which is the outcome of a run that ended without a verdict
+ *    (preflightVerdict's `why`).
+ */
+export const NO_VERDICT_CAUSES = Object.freeze([
+  "could-not-start",
+  "not-composable",
+  "in-time",
+  "base-not-green",
+  "run-outcome",
+]);
+
+/** How the reason of each cause but the last starts and ends, around what the writer adds. */
+const NO_VERDICT_TEXT = Object.freeze({
+  "could-not-start": ["could not start: ", ""],
+  "not-composable": ["not composable on ", ""],
+  "in-time": ["no verdict within ", " min"],
+  "base-not-green": ["base ", " has no green verdict"],
+});
+const noVerdictText = (cause, middle) => {
+  const [start, end] = NO_VERDICT_TEXT[cause];
+  return `${start}${middle}${end}`;
+};
+
+/**
+ * The one-line reason of a PR admitted without a verdict, as it is stored (PreflightEntry.why)
+ * and written on a preflight-infra event. Every writer builds its reason here and every reader
+ * tells the causes apart with noVerdictCause, from the same table: a reason that is reworded
+ * cannot be counted under another cause.
+ */
+export const noVerdictReason = Object.freeze({
+  /** @param {string} cause  what was thrown, on one line */
+  couldNotStart: (cause) => noVerdictText("could-not-start", cause),
+  /** @param {string} tip12  the base tip (12 hex) @param {string} why  one of NOT_COMPOSABLE_CAUSES */
+  notComposable: (tip12, why) => noVerdictText("not-composable", `${tip12}: ${why}`),
+  /** @param {number} minutes  config.preflight.maxPendingMinutes */
+  inTime: (minutes) => noVerdictText("in-time", minutes),
+  /** @param {string} base12  the base tip the run was composed on (12 hex) */
+  baseNotGreen: (base12) => noVerdictText("base-not-green", base12),
+});
+
+/** What a composition that leaves the PR out says of it (noVerdictReason.notComposable). */
+export const NOT_COMPOSABLE_CAUSES = Object.freeze({
+  conflict: "it conflicts with the tip",
+  inBase: "its head is already in the base",
+  headMoved: "its head moved",
+  nothing: "nothing was composed",
+});
+
+/**
+ * The cause (one of NO_VERDICT_CAUSES) of `reason`, the reason of a PR admitted without a
+ * verdict. A reason no builder of noVerdictReason gives, or none at all, is "run-outcome".
+ * @param {string|null|undefined} reason
+ * @returns {string}
+ */
+export function noVerdictCause(reason) {
+  const text = String(reason ?? "");
+  const found = Object.entries(NO_VERDICT_TEXT).find(
+    ([, [start, end]]) => text.startsWith(start) && text.endsWith(end)
+  );
+  return found ? found[0] : "run-outcome";
+}
+
 // ───────────────────────────── expiry ─────────────────────────────
 
 /**
@@ -344,7 +415,7 @@ export function preflightExpiry(entry, { tip, now, maxAgeMinutes, maxPendingMinu
   }
   if (entry?.status === "queued" || entry?.status === "testing") {
     if (!olderThan(entry.since, now, maxPendingMinutes)) return null;
-    const why = `no verdict within ${maxPendingMinutes} min`;
+    const why = noVerdictReason.inTime(maxPendingMinutes);
     return { to: "infra", why, entry: { ...entry, status: "infra", decidedAt: now, why } };
   }
   return null;

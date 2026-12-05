@@ -11,7 +11,7 @@ import {
   validateState,
 } from "../../../scripts/merge-queue/contracts.mjs";
 import { preflightReport } from "../../../scripts/merge-queue/cli.mjs";
-import { rotatedByClock } from "../../../scripts/merge-queue/preflight.mjs";
+import { noVerdictCause, rotatedByClock } from "../../../scripts/merge-queue/preflight.mjs";
 import { withoutInvalidPreflight } from "../../../scripts/merge-queue/tick.mjs";
 import {
   BASE0,
@@ -1504,4 +1504,80 @@ test("a red that lands one tick later is a false red, and its line keeps head an
   assert.equal(await entryOf(h, 1), undefined, "the entry of a landed PR goes");
   assert.deepEqual(await redLines(h), [redLineOf(entry, event, `landed in ${flight.batchId}`)]);
   assert.equal((await statsOf(h)).falseRed, 1, "counted once");
+});
+
+// ───────────────────── admitted without a verdict: the tick's reasons and the report ─────────────────────
+
+test("every reason the tick writes for a PR admitted without a verdict is a cause the report counts as that cause", async () => {
+  /** The report's line of the stored entries by cause, for the state a tick left. */
+  const byCause = async (h) =>
+    preflightReport({ base: BASE, state: await h.state(), config: h.config }).find((line) =>
+      line.startsWith("  without a verdict, by cause: ")
+    );
+  const expected = (counts) =>
+    "  without a verdict, by cause: " +
+    [
+      ["could not start", ""],
+      ["not composable on the tip", " (no event, not counted)"],
+      ["no verdict in time", ""],
+      ["red on a base without a green verdict", ""],
+      ["run ended without a verdict", ""],
+    ]
+      .map(([label, note]) => `${label} ${counts[label] ?? 0}${note}`)
+      .join(" · ");
+  const whyOf = async (h, n) => (await entryOf(h, n)).why;
+
+  // The push of the run throws.
+  let h = harness(true);
+  h.addPr(1);
+  const { pushCandidate } = h.modules.compose;
+  h.modules.compose.pushCandidate = (input) => {
+    if (/\/pf1-/.test(input.ref)) throw new Error("push declined");
+    return pushCandidate(input);
+  };
+  await h.tick();
+  assert.equal(noVerdictCause(await whyOf(h, 1)), "could-not-start");
+  assert.equal(await byCause(h), expected({ "could not start": 1 }));
+
+  // The composition leaves the PR out: a conflict with the tip, a head already in the base.
+  h = harness(true);
+  h.addPr(1);
+  h.addPr(2);
+  h.world.baseConflicts.add(1);
+  h.world.alreadyInBase.add(2);
+  await h.tick();
+  for (const n of [1, 2]) assert.equal(noVerdictCause(await whyOf(h, n)), "not-composable");
+  assert.equal(await byCause(h), expected({ "not composable on the tip": 2 }));
+
+  // No verdict within maxPendingMinutes.
+  h = harness(true);
+  h.addPr(1);
+  await store(h, { 1: testing(h, 1) });
+  h.clock.advance(31);
+  await h.tick();
+  assert.equal(noVerdictCause(await whyOf(h, 1)), "in-time");
+  assert.equal(await byCause(h), expected({ "no verdict in time": 1 }));
+
+  // A red on a base that has no green verdict.
+  h = harness(true);
+  h.addPr(1);
+  let entry = testing(h, 1);
+  await store(h, { 1: entry });
+  report(h, entry, LINT_RED);
+  await h.tick();
+  assert.equal(noVerdictCause(await whyOf(h, 1)), "base-not-green");
+  assert.equal(await byCause(h), expected({ "red on a base without a green verdict": 1 }));
+
+  // A run that ends without a verdict, twice.
+  h = harness(true);
+  h.addPr(1);
+  await h.tick();
+  report(h, await entryOf(h, 1), { Lint: "cancelled", [STATIC]: "success" });
+  await h.tick();
+  entry = await entryOf(h, 1);
+  assert.equal(entry.attempt, 2);
+  report(h, entry, { Lint: "cancelled", [STATIC]: "success" });
+  await h.tick();
+  assert.equal(noVerdictCause(await whyOf(h, 1)), "run-outcome");
+  assert.equal(await byCause(h), expected({ "run ended without a verdict": 1 }));
 });

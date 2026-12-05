@@ -8,9 +8,13 @@ import {
   validateState,
 } from "../../../scripts/merge-queue/contracts.mjs";
 import {
+  NOT_COMPOSABLE_CAUSES,
+  NO_VERDICT_CAUSES,
   countPreflight,
   emptyPreflightStats,
   nextPreflights,
+  noVerdictCause,
+  noVerdictReason,
   preflightError,
   preflightExpiry,
   preflightFailures,
@@ -651,4 +655,66 @@ test("the order of the lean reads turns with the clock, and is the same for the 
     sorted
   );
   assert.deepEqual(rotatedByClock(numbers, "not a date"), rotatedByClock(numbers, null));
+});
+
+// ───────────────────────────── admitted without a verdict ─────────────────────────────
+
+test("the reasons of a PR admitted without a verdict are built and told apart by one table", () => {
+  assert.deepEqual(
+    [...NO_VERDICT_CAUSES],
+    ["could-not-start", "not-composable", "in-time", "base-not-green", "run-outcome"]
+  );
+  const tip = "0123456789ab";
+  // The texts as they are stored, printed and documented (docs/ops/OMNI_QUEUE.md, "Preflight").
+  assert.equal(noVerdictReason.couldNotStart("push declined"), "could not start: push declined");
+  assert.equal(noVerdictReason.inTime(30), "no verdict within 30 min");
+  assert.equal(noVerdictReason.baseNotGreen(tip), `base ${tip} has no green verdict`);
+  assert.deepEqual(Object.values(NOT_COMPOSABLE_CAUSES), [
+    "it conflicts with the tip",
+    "its head is already in the base",
+    "its head moved",
+    "nothing was composed",
+  ]);
+  assert.equal(
+    noVerdictReason.notComposable(tip, NOT_COMPOSABLE_CAUSES.conflict),
+    `not composable on ${tip}: it conflicts with the tip`
+  );
+  // Every reason a builder gives is recognized as its own cause, also cut short by its writer.
+  const built = {
+    "could-not-start": [
+      noVerdictReason.couldNotStart("git merge-tree failed (exit 128)"),
+      noVerdictReason.couldNotStart("x".repeat(400)).slice(0, 200),
+    ],
+    "not-composable": Object.values(NOT_COMPOSABLE_CAUSES).map((why) =>
+      noVerdictReason.notComposable(tip, why)
+    ),
+    "in-time": [noVerdictReason.inTime(10), noVerdictReason.inTime(240)],
+    "base-not-green": [noVerdictReason.baseNotGreen(tip)],
+  };
+  for (const [cause, reasons] of Object.entries(built)) {
+    for (const reason of reasons) assert.equal(noVerdictCause(reason), cause, reason);
+  }
+  // Anything else is the outcome of a run: what preflightVerdict says of one that ended without
+  // a verdict, and a reason that is missing.
+  const ended = preflightVerdict({
+    checkRuns: [run("Lint", "cancelled"), run(STATIC)],
+    checks: CHECKS,
+    annotations: {},
+    runsCompleted: true,
+  });
+  assert.equal(ended.status, "infra");
+  for (const reason of [ended.why, "Lint: failure, not deterministic", "Lint: no check run", ""]) {
+    assert.equal(noVerdictCause(reason), "run-outcome", JSON.stringify(reason));
+  }
+  for (const reason of [undefined, null]) assert.equal(noVerdictCause(reason), "run-outcome");
+  // A text that only looks like one of them is not taken for it.
+  assert.equal(noVerdictCause("base check: cancelled"), "run-outcome");
+  assert.equal(noVerdictCause("could not startle"), "run-outcome");
+  // The clock writes its reason with the same builder.
+  const waited = preflightExpiry(
+    { head: "1".repeat(40), since: "2026-12-08T08:00:00.000Z", status: "queued", attempt: 1 },
+    { tip: null, now: "2026-12-08T09:00:00.000Z", maxAgeMinutes: 60, maxPendingMinutes: 30 }
+  );
+  assert.equal(waited.why, noVerdictReason.inTime(30));
+  assert.equal(noVerdictCause(waited.entry.why), "in-time");
 });

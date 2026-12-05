@@ -499,7 +499,9 @@ function validatePreflight(raw, errors) {
       if (!nonEmptyString(name))
         errors.push(`preflight.checks[${i}]: expected a non-empty check name`);
       else if (!deterministic.includes(name))
-        errors.push(`preflight.checks[${i}]: must be one of deterministicChecks`);
+        errors.push(
+          `preflight.checks[${i}]: ${JSON.stringify(name)} must be one of deterministicChecks`
+        );
     });
     if (new Set(checks).size !== checks.length)
       errors.push("preflight.checks: duplicate check names");
