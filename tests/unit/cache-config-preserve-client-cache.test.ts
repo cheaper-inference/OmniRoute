@@ -77,9 +77,10 @@ test("alwaysPreserveClientCache set via cache-config reaches the runtime read pa
       const { getSettings } = await import("../../src/lib/db/settings.ts");
       const { detectCachingContext } =
         await import("../../open-sse/services/compression/cachingAware.ts");
-      const checkGeminiProtection = async (expected: boolean) => {
-        const { geminiPromptCacheMode } = await getSettings();
-        assert.equal(geminiPromptCacheMode, expected ? "implicit" : "off");
+      const checkGeminiProtection = (
+        geminiPromptCacheMode: "implicit" | "off",
+        expected: boolean
+      ) => {
         for (const provider of ["gemini", "vertex", "vertex-partner"]) {
           const ctx = detectCachingContext(
             { model: "gemini-4-neon" },
@@ -101,14 +102,20 @@ test("alwaysPreserveClientCache set via cache-config reaches the runtime read pa
           })
         );
       // Off by default: implicit Gemini caching is an operator opt-in.
-      await checkGeminiProtection(false);
+      const initialMode = (await getSettings()).geminiPromptCacheMode;
+      assert.equal(initialMode, "off");
+      checkGeminiProtection(initialMode, false);
       const valid = await patch("implicit");
       assert.notEqual(valid.status, 400);
       core.resetDbInstance();
-      await checkGeminiProtection(true);
+      const persistedMode = (await getSettings()).geminiPromptCacheMode;
+      assert.equal(persistedMode, "implicit");
+      checkGeminiProtection(persistedMode, true);
       const optedOut = await patch("off");
       assert.equal(optedOut.status, 200);
-      await checkGeminiProtection(false);
+      const revertedMode = (await getSettings()).geminiPromptCacheMode;
+      assert.equal(revertedMode, "off");
+      checkGeminiProtection(revertedMode, false);
       assert.equal((await patch("invalid")).status, 400);
     }
   );
