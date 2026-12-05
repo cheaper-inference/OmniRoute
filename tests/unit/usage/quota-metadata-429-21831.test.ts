@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { CALL_LOG_SETTLE_TIMEOUT_MS } from "../../helpers/callLogSettle.ts";
 
 // #21831 — a Gemini 429 carries structured quota metadata (QuotaFailure.quotaId, RetryInfo
 // delay, reset ETA) that OmniRoute already parses to drive cooldowns, but never persisted.
@@ -20,14 +21,17 @@ const {
   readResilienceActions,
   runWithResilienceActionsContext,
 } = await import("../../../src/lib/usage/resilienceActionsContext.ts");
-const { saveCallLog, getCallLogById } = await import("../../../src/lib/usage/callLogs.ts");
+const { saveCallLog, getCallLogs, getCallLogById, waitForCallLogSaves } =
+  await import("../../../src/lib/usage/callLogs.ts");
 const { resetDbInstance } = await import("../../../src/lib/db/core.ts");
+const { handleChatCore } = await import("../../../open-sse/handlers/chatCore.ts");
 const { noteQuotaMetadataFromError } =
   await import("../../../open-sse/services/accountFallback.ts");
 const { googleDailyQuotaCooldownMs } =
   await import("../../../open-sse/services/googleDailyQuota.ts");
 
-test.after(() => {
+test.after(async () => {
+  await waitForCallLogSaves(CALL_LOG_SETTLE_TIMEOUT_MS);
   resetDbInstance();
   fs.rmSync(dir, { recursive: true, force: true });
 });
@@ -51,6 +55,60 @@ function gemini429(quotaId: string, retryDelay: string): string {
 
 const PER_MINUTE = gemini429("GenerateRequestsPerMinutePerProjectPerModel-FreeTier", "12s");
 const PER_DAY = gemini429("GenerateRequestsPerDayPerProjectPerModel-FreeTier", "31719s");
+
+for (const stream of [false, true]) {
+  for (const [window, upstreamBody, retryDelayMs] of [
+    ["per_minute", PER_MINUTE, 12_000],
+    ["per_day", PER_DAY, 31_719_000],
+  ] as const) {
+    test(`chatCore writes Gemini ${window} quota metadata with stream=${stream}`, async (t) => {
+      const providerFetch = t.mock.method(
+        globalThis,
+        "fetch",
+        async () =>
+          new Response(upstreamBody, {
+            status: 429,
+            headers: { "content-type": "application/json" },
+          })
+      );
+      const model = "gemini-2.5-flash";
+      const body = { model, stream, messages: [{ role: "user", content: "hi" }] };
+      const previousRows = await getCallLogs({ provider: "gemini" });
+      const started = Date.now();
+      const result = await handleChatCore({
+        body: structuredClone(body),
+        modelInfo: { provider: "gemini", model, extendedContext: false },
+        credentials: { apiKey: "test-gemini-key", providerSpecificData: {} },
+        clientRawRequest: {
+          endpoint: "/v1/chat/completions",
+          body,
+          headers: new Headers({ accept: stream ? "text/event-stream" : "application/json" }),
+        },
+      });
+      const ended = Date.now();
+      assert.ok(providerFetch.mock.callCount() > 0, "the Gemini executor reached upstream");
+      assert.equal(result.status, 429);
+      assert.equal(await waitForCallLogSaves(CALL_LOG_SETTLE_TIMEOUT_MS), true);
+      const rows = await getCallLogs({ provider: "gemini" });
+      const newRows = rows.filter((row) => !previousRows.some(({ id }) => id === row.id));
+      assert.equal(newRows.length, 1);
+      const detail = await getCallLogById(newRows[0].id);
+      assert.equal(detail?.status, 429);
+      assert.equal(
+        detail?.quota?.id,
+        `GenerateRequestsPer${window === "per_day" ? "Day" : "Minute"}PerProjectPerModel-FreeTier`
+      );
+      assert.equal(detail?.quota?.window, window);
+      assert.equal(detail?.quota?.retryDelayMs, retryDelayMs);
+      const firstWait =
+        window === "per_day" ? googleDailyQuotaCooldownMs({ nowMs: started }) : retryDelayMs;
+      const lastWait =
+        window === "per_day" ? googleDailyQuotaCooldownMs({ nowMs: ended }) : retryDelayMs;
+      const resetAtMs = detail?.quota?.resetAtMs ?? 0;
+      assert.ok(resetAtMs >= started + firstWait && resetAtMs <= ended + lastWait);
+    });
+  }
+}
 
 test("a PerMinute 429 and a PerDay 429 report distinct quota windows", () => {
   assert.deepEqual(parseGoogleQuotaViolations(PER_MINUTE), [

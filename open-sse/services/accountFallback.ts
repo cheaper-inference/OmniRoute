@@ -1711,16 +1711,16 @@ function bodyHint(retryAfterMs: number | null): DetailedRetryHint | null {
  */
 export function noteQuotaMetadataFromError(
   status: number,
-  errorText: unknown,
+  body: unknown,
   dailyReset?: { timezone?: unknown; hour?: unknown; nowMs?: number } | null,
   nowMs: number = Date.now()
 ): void {
-  if (status !== HTTP_STATUS.RATE_LIMITED || typeof errorText !== "string") return;
-  const violations = parseGoogleQuotaViolations(errorText);
+  if (status !== HTTP_STATUS.RATE_LIMITED) return;
+  const violations = parseGoogleQuotaViolations(body);
   if (violations.length === 0) return;
   // A PerDay window outlives its RetryInfo, and it is the one that parks a key until reset.
   const primary = violations.find((violation) => violation.window === "per_day") ?? violations[0];
-  const hint = parseDetailedRetryHintFromJsonBody(errorText, MAX_PROVIDER_COOLDOWN_MS);
+  const hint = parseDetailedRetryHintFromJsonBody(body, MAX_PROVIDER_COOLDOWN_MS);
   // Only google.rpc.RetryInfo is a literal retry delay; body-level hints (retry_after_ms, an
   // ISO reset, ErrorInfo metadata) still give a usable ETA but must not be labelled as one.
   const retryDelayMs = hint?.provenance === "google_rpc_retry_info" ? hint.retryAfterMs : null;
@@ -2089,13 +2089,9 @@ export function checkFallbackError(
 
   const svc = serviceSupervisorCooldown(status, headers);
   if (svc) return svc;
-  const errorStr = (errorText || "").toString();
-  // #21831: persist the structured quota metadata of a 429 BEFORE the rotation gate can return,
-  // so a gate-handled 429 still carries its quotaId/window/ETA into the call-log row. The note
-  // is read-only with respect to the decision below.
-  noteQuotaMetadataFromError(status, errorStr, dailyReset);
   const rg = rot.gateFor(status, rotation?.account);
   if (rg) return rg;
+  const errorStr = (errorText || "").toString();
   const profile = profileOverride ?? (provider ? getProviderProfile(provider) : null);
   const maxBackoffSteps = profile?.maxBackoffSteps ?? BACKOFF_CONFIG.maxLevel;
   const retryableStatuses = new Set([

@@ -148,15 +148,17 @@ function errorInfoQuotaResetMs(details: unknown, maxMs: number): number | null {
  * Response headers and prose hints are handled by the callers (headers first, prose last).
  */
 export function parseDetailedRetryHintFromJsonBody(
-  body: string,
+  body: unknown,
   maxMs: number,
   options: { readDataEnvelope?: boolean } = {}
 ): DetailedJsonRetryHint | null {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(body);
-  } catch {
-    return null;
+  let parsed = body;
+  if (typeof body === "string") {
+    try {
+      parsed = JSON.parse(body);
+    } catch {
+      return null;
+    }
   }
 
   const root = objectRecord(parsed);
