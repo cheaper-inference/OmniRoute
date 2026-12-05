@@ -3,23 +3,37 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b243",
+    "batchId": "b244",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b243-fa5f628b35ed",
-    "candidateSha": "fa5f628b35edd71b362dce9ee64a903c49c381e1",
-    "baseSha": "d9cee31cce82e971d8a57dab7cb411f58e4c52c3",
-    "treeSha": "c2f8f34828ae796f54f09f328c64130532902f6a",
+    "candidateRef": "omni-queue/release-v3.8.55/b244-451e906e4b47",
+    "candidateSha": "451e906e4b479c6163dfe834a9666c8f90781e2d",
+    "baseSha": "fa5f628b35edd71b362dce9ee64a903c49c381e1",
+    "treeSha": "22dcb08aa63503728b35550311dcfdb6eec3a51f",
     "prs": [
       {
-        "n": 22185,
-        "head": "d9dae73ed9a86dae4cda7cefd310449a42581e06",
-        "title": "fix(translator): stable Gemini call ids that never reuse a client id (carries #22141)",
+        "n": 22187,
+        "head": "b29b3aa04c47a62cf2b83793098fc9336a2f3654",
+        "title": "fix(translator): fail a cut Gemini stream, honour [DONE] and keep usage across snapshots (carries #22143)",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-05T09:44:43Z"
+        "labeledAt": "2026-12-05T09:52:34Z"
+      },
+      {
+        "n": 22189,
+        "head": "5c85ecbaadb9ea3ad4452c36265967fd0d909b4a",
+        "title": "chore(deps): bump minimatch to 11.0.10 in the three lockfiles",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-05T09:56:12Z"
+      },
+      {
+        "n": 22190,
+        "head": "6b57b7264b4ad0d74562989a3afbed9041a80aeb",
+        "title": "fix(sse): persist a 429's quota metadata on the call-log row (repair of #21843)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-05T09:56:26Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-05T09:48:25.289Z",
+    "stage": "testing",
+    "startedAt": "2026-12-05T10:02:48.562Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "ee1917b640475ddd0e10591f09f9f1081c30df01",
@@ -114,11 +128,24 @@
         "title": "test(translator): pin the Claude tool-result order on Vertex",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-05T09:30:24Z"
+      },
+      {
+        "n": 22185,
+        "head": "d9dae73ed9a86dae4cda7cefd310449a42581e06",
+        "title": "fix(translator): stable Gemini call ids that never reuse a client id (carries #22141)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-05T09:44:43Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "fa5f628b35edd71b362dce9ee64a903c49c381e1",
+      "ref": "omni-queue/release-v3.8.55/b243-fa5f628b35ed",
+      "status": "green",
+      "startedAt": "2026-12-05T09:48:25.289Z",
+      "signatures": []
+    },
     {
       "baseSha": "d9cee31cce82e971d8a57dab7cb411f58e4c52c3",
       "ref": "omni-queue/release-v3.8.55/b242-d9cee31cce82",
@@ -181,13 +208,6 @@
       "status": "green",
       "startedAt": "2026-12-04T22:33:24.861Z",
       "signatures": []
-    },
-    {
-      "baseSha": "e1e4c8a8b21d80c5a7528bd1d9949f8d137ea703",
-      "ref": "omni-queue/release-v3.8.55/b233-e1e4c8a8b21d",
-      "status": "green",
-      "startedAt": "2026-12-04T22:11:31.254Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -211,56 +231,15 @@
     }
   },
   "counters": {
-    "batchSeq": 244,
-    "ciRuns": 251,
-    "landedPrs": 454,
-    "landedBatches": 156,
+    "batchSeq": 245,
+    "ciRuns": 252,
+    "landedPrs": 455,
+    "landedBatches": 157,
     "redBatches": 47,
     "bisections": 14,
     "culprits": 10
   },
   "history": [
-    {
-      "at": "2026-12-03T05:56:31.391Z",
-      "type": "batch-started",
-      "batchId": "b194",
-      "prs": [
-        21739,
-        21707
-      ],
-      "sha": "ea80cd5e9b4a51df09503c19120cdda63d218abc",
-      "detail": "2 PR(s) on deadd69b9e6e; window 8",
-      "labeledAt": {
-        "21707": "2026-12-03T05:38:14Z",
-        "21739": "2026-12-03T05:38:04Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47046059197"
-    },
-    {
-      "at": "2026-12-03T06:17:07.182Z",
-      "type": "checks-green",
-      "batchId": "b194",
-      "prs": [
-        21739,
-        21707
-      ],
-      "sha": "ea80cd5e9b4a51df09503c19120cdda63d218abc",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47048808753"
-    },
-    {
-      "at": "2026-12-03T06:17:34.827Z",
-      "type": "land-blessed",
-      "batchId": "b194",
-      "prs": [
-        21739,
-        21707
-      ],
-      "sha": "ea80cd5e9b4a51df09503c19120cdda63d218abc",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47048808753"
-    },
     {
       "at": "2026-12-03T06:17:38.891Z",
       "type": "landed",
@@ -3408,40 +3387,81 @@
       ],
       "sha": "fa5f628b35edd71b362dce9ee64a903c49c381e1",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47507782458"
+    },
+    {
+      "at": "2026-12-05T10:08:57.313Z",
+      "type": "land-blessed",
+      "batchId": "b243",
+      "prs": [
+        22185
+      ],
+      "sha": "fa5f628b35edd71b362dce9ee64a903c49c381e1",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47507782458"
+    },
+    {
+      "at": "2026-12-05T10:09:00.521Z",
+      "type": "landed",
+      "batchId": "b243",
+      "prs": [
+        22185
+      ],
+      "sha": "fa5f628b35edd71b362dce9ee64a903c49c381e1",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47507782458"
+    },
+    {
+      "at": "2026-12-05T10:09:43.826Z",
+      "type": "batch-started",
+      "batchId": "b245",
+      "prs": [
+        22193,
+        22184,
+        22188
+      ],
+      "sha": "d10f650063b1834d1a7afda5519170edbebef92f",
+      "detail": "3 PR(s) on 451e906e4b47; window 11; stacked on b244, compared with ee1917b64047",
+      "labeledAt": {
+        "22184": "2026-12-05T10:07:58Z",
+        "22188": "2026-12-05T10:08:08Z",
+        "22193": "2026-12-05T10:04:04Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47507782458"
     }
   ],
-  "updatedAt": "2026-12-05T10:08:54.390Z",
+  "updatedAt": "2026-12-05T10:09:45.586Z",
   "batchWindow": 11,
-  "lastFullReadAt": "2026-12-05T10:02:24.263Z",
+  "lastFullReadAt": "2026-12-05T10:09:08.325Z",
   "stack": [
     {
-      "batchId": "b244",
-      "candidateRef": "omni-queue/release-v3.8.55/b244-451e906e4b47",
-      "candidateSha": "451e906e4b479c6163dfe834a9666c8f90781e2d",
-      "baseSha": "fa5f628b35edd71b362dce9ee64a903c49c381e1",
+      "batchId": "b245",
+      "candidateRef": "omni-queue/release-v3.8.55/b245-d10f650063b1",
+      "candidateSha": "d10f650063b1834d1a7afda5519170edbebef92f",
+      "baseSha": "451e906e4b479c6163dfe834a9666c8f90781e2d",
       "compareSha": "ee1917b640475ddd0e10591f09f9f1081c30df01",
-      "treeSha": "22dcb08aa63503728b35550311dcfdb6eec3a51f",
+      "treeSha": "4b6fee17246b97b19242fed070015bdc668ec445",
       "prs": [
         {
-          "n": 22187,
-          "head": "b29b3aa04c47a62cf2b83793098fc9336a2f3654",
-          "title": "fix(translator): fail a cut Gemini stream, honour [DONE] and keep usage across snapshots (carries #22143)",
+          "n": 22193,
+          "head": "ef377caf849e70a51aa87bd24d9b4bc03a7f41b0",
+          "title": "fix(providers): resolve Antigravity aliases in per-account inventory routing (port of #19878)",
           "author": "diegosouzapw",
-          "labeledAt": "2026-12-05T09:52:34Z"
+          "labeledAt": "2026-12-05T10:04:04Z"
         },
         {
-          "n": 22189,
-          "head": "5c85ecbaadb9ea3ad4452c36265967fd0d909b4a",
-          "title": "chore(deps): bump minimatch to 11.0.10 in the three lockfiles",
+          "n": 22184,
+          "head": "a3bc683f200e4d1124500c36851706f2a478c774",
+          "title": "fix(sse): harden the Antigravity version resolver (harvest of #20306, #20151, #19742)",
           "author": "diegosouzapw",
-          "labeledAt": "2026-12-05T09:56:12Z"
+          "labeledAt": "2026-12-05T10:07:58Z"
         },
         {
-          "n": 22190,
-          "head": "6b57b7264b4ad0d74562989a3afbed9041a80aeb",
-          "title": "fix(sse): persist a 429's quota metadata on the call-log row (repair of #21843)",
+          "n": 22188,
+          "head": "14ced563fe9b65b79dddc15afd2660a2f1200dc9",
+          "title": "fix(oauth): surface Google RESTRICTED_AGE with a targeted verification button (port of #19621)",
           "author": "diegosouzapw",
-          "labeledAt": "2026-12-05T09:56:26Z"
+          "labeledAt": "2026-12-05T10:08:08Z"
         }
       ],
       "chainPrs": [
@@ -3542,14 +3562,31 @@
           "title": "fix(translator): stable Gemini call ids that never reuse a client id (carries #22141)",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-05T09:44:43Z"
+        },
+        {
+          "n": 22187,
+          "head": "b29b3aa04c47a62cf2b83793098fc9336a2f3654",
+          "title": "fix(translator): fail a cut Gemini stream, honour [DONE] and keep usage across snapshots (carries #22143)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-05T09:52:34Z"
+        },
+        {
+          "n": 22189,
+          "head": "5c85ecbaadb9ea3ad4452c36265967fd0d909b4a",
+          "title": "chore(deps): bump minimatch to 11.0.10 in the three lockfiles",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-05T09:56:12Z"
+        },
+        {
+          "n": 22190,
+          "head": "6b57b7264b4ad0d74562989a3afbed9041a80aeb",
+          "title": "fix(sse): persist a 429's quota metadata on the call-log row (repair of #21843)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-05T09:56:26Z"
         }
       ],
-      "startedAt": "2026-12-05T10:02:48.562Z",
+      "startedAt": "2026-12-05T10:09:40.169Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-05T10:08:54.389Z"
-  }
+  ]
 }
