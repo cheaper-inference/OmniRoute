@@ -365,10 +365,10 @@ test("catalog counts after the re-audit", () => {
   // (API-key 44 → 45, keyless 4 → 2).
   // W06 adds two API-key offers with catalog rows.
   // W07 adds four uncapped API-key offers.
-  // W08 adds three uncapped and two signup-credit API-key offers.
-  assert.equal(c.providersWithFreeOffer.total, 59);
+  // W08 adds two uncapped and two signup-credit API-key offers.
+  assert.equal(c.providersWithFreeOffer.total, 58);
   assert.deepEqual(c.providersWithFreeOffer.byAccess, {
-    "api-key": 56,
+    "api-key": 55,
     keyless: 2,
     "tool-account": 1,
     "web-chat": 0,
@@ -381,9 +381,9 @@ test("catalog counts after the re-audit", () => {
   // W05b: 287 → 282 counted access rows and 259 → 256 unique model IDs.
   // W06 adds 14 counted access rows, including six previously uncounted model IDs.
   // W07 adds eight access rows and seven unique model IDs.
-  // W08 adds twelve access rows and nine unique model IDs.
-  assert.equal(c.accessRows, 316);
-  assert.equal(c.freeModels, 278);
+  // W08 adds nine access rows and eight unique model IDs.
+  assert.equal(c.accessRows, 313);
+  assert.equal(c.freeModels, 277);
 });
 
 // --- Retired pools and their ledger --------------------------------------------------------

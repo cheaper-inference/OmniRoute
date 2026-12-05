@@ -49,10 +49,7 @@ test("BigModel.cn and Z.AI expose distinct platform links and localized descript
   assert.equal(bigmodel.website, "https://open.bigmodel.cn");
   assert.match(bigmodel.apiHint, /bigmodel\.cn\/usercenter\/proj-mgmt\/apikeys/);
   assert.equal(zai.website, "https://z.ai/model-api");
-  assert.equal(
-    zai.apiHint,
-    "Create a Standard API Key at https://z.ai/manage-apikey/apikey-list to use the free GLM 4.7 Flash, GLM 4.5 Flash and GLM 4.6V Flash models."
-  );
+  assert.equal(zai.apiHint, "Create an API key at https://z.ai/manage-apikey/apikey-list.");
 
   const en = JSON.parse(readFileSync("src/i18n/messages/en.json", "utf8"));
   const zhCN = JSON.parse(readFileSync("src/i18n/messages/zh-CN.json", "utf8"));

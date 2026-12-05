@@ -1,21 +1,8 @@
 import { GLM_DEFAULT_BASE_URLS } from "../../config/glmProvider.ts";
-import { ZAI_STANDARD_API_FLASH_MODELS } from "../../config/providers/registry/zai/index.ts";
 
 type ZaiCredentialsLike = {
   providerSpecificData?: { targetFormat?: unknown } | null;
 } | null;
-
-export function usesZaiStandardApi(
-  provider: string,
-  model: string | null | undefined,
-  credentials: ZaiCredentialsLike
-): boolean {
-  return (
-    provider === "zai" &&
-    credentials?.providerSpecificData?.targetFormat === "openai" &&
-    ZAI_STANDARD_API_FLASH_MODELS.some(({ id }) => id === model)
-  );
-}
 
 /**
  * #7364: "zai"/"glm-coding-apikey" default to the Anthropic Messages wire format
@@ -29,10 +16,8 @@ export function usesZaiStandardApi(
  */
 export function resolveZaiUrl(
   credentials: ZaiCredentialsLike,
-  resolveBaseUrl: (fallback?: string) => string,
-  useStandardApi: boolean
+  resolveBaseUrl: (fallback?: string) => string
 ): string {
-  if (useStandardApi) return resolveBaseUrl("https://api.z.ai/api/paas/v4/chat/completions");
   if (credentials?.providerSpecificData?.targetFormat === "openai") {
     return resolveBaseUrl(GLM_DEFAULT_BASE_URLS.international);
   }

@@ -167,11 +167,7 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#2563EB",
     textIcon: "ZA",
     website: "https://z.ai/model-api",
-    hasFree: true,
-    freeNote:
-      "GLM 4.7 Flash, GLM 4.5 Flash and GLM 4.6V Flash are free on the standard API. Z.AI may use individual users' prompts to improve its models.",
-    apiHint:
-      "Create a Standard API Key at https://z.ai/manage-apikey/apikey-list to use the free GLM 4.7 Flash, GLM 4.5 Flash and GLM 4.6V Flash models.",
+    apiHint: "Create an API key at https://z.ai/manage-apikey/apikey-list.",
   },
   alibaba: {
     id: "alibaba",

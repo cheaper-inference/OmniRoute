@@ -218,15 +218,6 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     uncapped(["typhoon-v2.5-30b-a3b-instruct"], "typhoon", "caution", true),
     /5 requests per second and 200 per minute.*improve the model/i
   ),
-  zai: e4b(
-    uncapped(
-      ["glm-4.7-flash", "glm-4.5-flash", "glm-4.6v-flash"],
-      "zai-flash-free",
-      "caution",
-      true
-    ),
-    /standard API.*may use.*prompts/i
-  ),
   dahl: e4b(
     signup(
       "dahl",
