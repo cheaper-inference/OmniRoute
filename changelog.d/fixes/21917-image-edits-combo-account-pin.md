@@ -1,0 +1,1 @@
+- **fix(images):** `/v1/images/edits` now honours a combo target's account pin (`connectionId` / `allowedConnectionIds`) the same way `/v1/images/generations` does, so an edit combo dispatches to the pinned connection instead of any account of the provider ([#22019](https://github.com/cheaper-inference/OmniRoute/pull/22019)) — thanks @TuanNancy

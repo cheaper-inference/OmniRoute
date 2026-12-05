@@ -39,6 +39,7 @@ import {
   runImageComboTargets,
   type ImageComboDispatchResult,
 } from "@omniroute/open-sse/services/imageCombo.ts";
+import { mediaTargetConnectionScope } from "@omniroute/open-sse/services/mediaComboFallback.ts";
 import { projectComboForEndpoint } from "@omniroute/open-sse/services/combo/endpointCapabilities.ts";
 import { orderCapabilityTargets } from "@omniroute/open-sse/services/combo/capabilityTargetOrder.ts";
 import { isAllRateLimitedCredentials } from "@/app/api/v1/_shared/rateLimit";
@@ -244,6 +245,9 @@ interface EditComboTarget {
   providerConfig: ReturnType<typeof getImageProvider> | null;
   /** Credential/connection lookup key (built-in provider id, or custom node id). */
   credKey: string;
+  /** Per-target account pin/allowlist preserved from the combo step (#21917). */
+  connectionId?: string | null;
+  allowedConnectionIds?: string[] | null;
 }
 
 /**
@@ -533,6 +537,8 @@ async function resolveEditComboTargets(
       parsed,
       providerConfig,
       credKey: capability.credKey,
+      connectionId: t.connectionId,
+      allowedConnectionIds: t.allowedConnectionIds,
     });
   }
   return editTargets;
@@ -570,7 +576,7 @@ async function executeImageEditCombo(comboName: string, ctx: ImageEditContext): 
       getProviderCredentialsWithQuotaPreflight(
         target.credKey,
         null,
-        ctx.allowedConnections,
+        mediaTargetConnectionScope(ctx.allowedConnections, target),
         target.modelStr,
         imageQuotaPreflightOptions(target.credKey)
       ),
