@@ -195,7 +195,9 @@ export function runUcTtsSocket(input: UcTtsSocketInput): Promise<UcTtsSocketResu
         });
         ws.send(JSON.stringify(frame));
       } catch (err) {
-        fail(`ws send failed: ${sanitizeErrorMessage(err instanceof Error ? err.message : String(err))}`);
+        fail(
+          `ws send failed: ${sanitizeErrorMessage(err instanceof Error ? err.message : String(err))}`
+        );
       }
     };
 
@@ -319,7 +321,9 @@ export async function handleUcTextToSpeech(
     signal: input.signal,
   });
 
-  if (result.error && result.audio.length === 0) {
+  // An error (socket error, timeout, abort) after some audio means the MP3 is cut off. onclose only
+  // sets an error when no audio arrived, so a clean close with audio is still a success.
+  if (result.error) {
     return { ok: false, status: 502, error: result.error };
   }
 
