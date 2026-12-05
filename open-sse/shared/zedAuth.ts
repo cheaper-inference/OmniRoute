@@ -193,7 +193,7 @@ export function parseZedCallbackPayload(input: unknown): ZedCallbackPayload {
 
   let data: Record<string, unknown> = {};
   try {
-    data = JSON.parse(raw);
+    data = JSON.parse(raw) ?? {};
   } catch {
     let url: URL;
     try {
@@ -387,10 +387,11 @@ export async function fetchZedLlmToken(
 }
 
 export function shouldRefreshZedLlmToken(response: Response | null | undefined): boolean {
+  if (!response || response.ok) return false;
   return (
-    response?.status === 401 ||
-    !!response?.headers?.has?.(ZED_HEADERS.expiredToken) ||
-    !!response?.headers?.has?.(ZED_HEADERS.outdatedToken)
+    response.status === 401 ||
+    !!response.headers?.has?.(ZED_HEADERS.expiredToken) ||
+    !!response.headers?.has?.(ZED_HEADERS.outdatedToken)
   );
 }
 
@@ -421,6 +422,7 @@ export async function zedLlmFetch(
 
   let response = await buildRequest(false);
   if (shouldRefreshZedLlmToken(response)) {
+    await response.body?.cancel().catch(() => {});
     response = await buildRequest(true);
   }
   return response;
