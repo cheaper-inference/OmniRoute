@@ -49,51 +49,61 @@ Molemmat palveluntarjoajat käyttävät **samaa Googlen taustajärjestelmää** 
 
 ## 2. Google One AI Pro: Kiintiöjärjestelmä
 
-> Katso viralliset kiintiötiedot sivulta [Antigravity-dokumentaatio: Sopimukset](https://antigravity.google/docs/plans) ja uusimmat hinnoittelumuutokset sivulta [Antigravity-sopimusten muutokset](https://antigravity.google/blog/changes-to-antigravity-plans).
+> Katso [Antigravity Docs: Suunnitelmat](https://antigravity.google/docs/plans) virallisten kiintiöiden tiedot ja [muutokset Antigravity Plans](https://antigravity.google/blog/changes-to-antigravity-plans) uusimmat hintapäivitykset.
 
-Google Antigravity käyttää viestimäärän sijaan **kaksitasoista kiintiötä**, joka perustuu tehtyyn työhön ("Work Done" eli laskennallinen kuormitus).
+Google Antigravity käyttää a** kaksikerroksinen kiintiö** perustuu "Work Done" (laskennallinen paino), ei viestien määrään.
 
-### Kaksi tasoa
+### Google One AI Credits
 
-| Taso                   | Kuvaus                             | Päivitysjakso                                                                                    |
-| ---------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------ |
-| **5 tunnin jakso**     | Välittömästi käytettävä työkiintiö | Nollautuu 5 tuntia istunnon ensimmäisen pyynnön jälkeen                                          |
-| **7 päivän perustaso** | Viikoittainen ehdoton yläraja      | Ohittaa 5 tunnin päivityksen, jos raja täyttyy; käyttö estetään seuraavaan 7 päivän jaksoon asti |
+sisään** Kojelauta → Asetukset → Reititys → Antigravity Google One AI Tekijät** , valitse milloin OmniRoute käyttää krediittejä Antigravity ja Antigravity CLI:
 
-**Tehdyn työn ("Work Done") laskeminen**: Paljon agenttitoimintoja edellyttävät tehtävät (esim. "Refaktoroi tämä koko tietovarasto") kuluttavat kiintiötä huomattavasti nopeammin kuin yksinkertaiset tehtävät (esim. "Korjaa tämä funktio"). Kulutusta näyttävää reaaliaikaista hallintapaneelia ei ole.
+- **Ei käytössä (oletus)** (`off`): älä käytä Google One AI -pisteitä.
+- **Yritä uudelleen kiintiön täyttymistä** (`retry`): kokeile ensin normaalia kiintiötä ja yritä sitten uudelleen hyvityksillä vasta, kun kelvollinen kiintiö on käytetty loppuun HTTP 429.
+- **Aina (pisteet ensin)** (`always`): pyydä krediittejä ensimmäisellä pyynnöstä. Tämä voi kuluttaa maksettuja luottoja välittömästi, myös luottosaldon tarkistuksen yhteydessä. Tarkista Google:n ehdot ja tilin täytäntöönpanon riski ennen kuin otat luoton käyttöön.
 
-### Sopimustasot
+Tallennettu valinta mm** Ei käytössä** , koskee ilman uudelleenkäynnistystä ja ohittaa `ANTIGRAVITY_CREDITS`. Ennen kuin tallennat valinnan, kojelauta näyttää kyseiseltä ympäristömuuttujalta perityn tehollisen arvon tai** Ei käytössä** jos muuttuja puuttuu tai on virheellinen.
 
-| Sopimus      | Hinta      | Kiintiö                                   | Viikoittainen raja                                |
-| ------------ | ---------- | ----------------------------------------- | ------------------------------------------------- |
-| Free         | $0         | Merkittävä kiintiö, päivittyy viikoittain | Kyllä                                             |
-| AI Pro       | $19.99/kk  | Suuri kiintiö, liukuva 5 tunnin päivitys  | Kyllä (ohittaa 5 tunnin päivityksen täyttyessään) |
-| AI Ultra 5x  | $99.99/kk  | 5x Pro-kiintiö                            | Ei viikoittaista rajaa                            |
-| AI Ultra 20x | $199.99/kk | 20x Pro-kiintiö                           | Ei viikoittaista rajaa                            |
+### Kaksi kerrosta
 
-### Gemini-mallit ja muut mallit
+| Kerros                 | Mikä se on                | Päivitä sykli                                                                      |
+| ---------------------- | ------------------------- | ---------------------------------------------------------------------------------- |
+| **5 tunnin sprintti**  | Välitön valikoima "töitä" | Nollautuu 5 tunnin kuluttua istunnon ensimmäisestä pyynnöstä                       |
+| **7 päivän perusarvo** | Viikoittainen kova lippis | Ohittaa 5 tunnin päivityksen, jos osuma; lukittuu seuraavaan 7 päivän jaksoon asti |
 
-- **Gemini-mallit** (Flash + Pro): Jakavat yhden nopeusrajoituksen, jota kulutetaan API-hinnoittelun mukaan. Jos Flash on 8x halvempi kuin Pro, saat 8x enemmän Flash-tunnisteita.
-- **Muut kuin Gemini-mallit** (Claude, GPT-OSS): Niillä on **erilliset** nopeusrajoitukset. Ne voivat olla edelleen käytettävissä, vaikka Geminin käyttö olisi estetty.
+**Miten "työ tehty" lasketaan** : Agenttiraskkaat tehtävät (esim. "Refaktoroi tämä koko arkisto") tyhjentävät kiintiön paljon nopeammin kuin yksinkertaiset tehtävät (esim. "Korjaa tämä toiminto"). Ei ole reaaliaikaista mittaristoa, joka näyttää kulutuksen.
 
-### AI-krediitit (ylikulutus)
+### Suunnittele tasot
 
-> Katso krediittien toimintaperiaate sivulta [Google One AI -krediitit](https://support.google.com/googleone/answer/14534406).
+| Suunnitelma  | Hinta      | Kiintiö                                     | Viikkoraja                          |
+| ------------ | ---------- | ------------------------------------------- | ----------------------------------- |
+| Ilmainen     | $0         | Merkittävä kiintiö, päivitetään viikoittain | Kyllä                               |
+| AI Pro       | $19.99/mo  | Suuri kiintiö, 5 tunnin rullaava virkistys  | Kyllä (ohittaa 5 tuntia, jos osuma) |
+| AI Ultra 5x  | $99.99/mo  | 5x Pro-kiintiö                              | Ei viikkorajaa                      |
+| AI Ultra 20x | $199.99/mo | 20x Pro-kiintiö                             | Ei viikkorajaa                      |
 
-Kun perustason kiintiö on käytetty loppuun:
+### Gemini vs ei-Gemini-mallit
 
-- **Ei koskaan**: Odota kiintiön päivittymistä; näyttää ilmoituksen "Baseline model quota reached"
-- **Aina**: Käytä AI-krediittejä automaattisesti; järjestelmä palaa perustasoon, kun sen kiintiö päivittyy
+- **Gemini mallit** (Flash + Pro): Jaa yksi hintaraja, joka on laskettu API -hinnoittelulla. Jos Flash on 8x halvempi kuin Pro, saat 8x enemmän Flash-tunnuksia.
+- **Ei-Gemini-mallit** (Claude, GPT-OSS): On** erillinen** hintarajoituksia. Saattaa pysyä saatavilla, vaikka Gemini on lukittu.
 
-Krediitit ostetaan erikseen, ja niitä vähennetään API:n vakiohinnoittelun mukaisesti.
+### AI Credits (yliaika)
 
-### Keskeiset tiedot
+> Katso [Google One AI -pisteet](https://support.google.com/googleone/answer/14534406), kuinka krediitit toimivat.
 
-- Kiintiö on **tilikohtainen ja jaettu** — sama Google-tili jakaa yhden kiintiön Antigravity IDE:n, CLI:n ja OmniRouten välillä
-- Jokaisella Google-tilillä on oma erillinen kiintiönsä — useita tilejä = useita kiintiöitä
-- AI Pro -käyttäjät ovat raportoineet **7 päivän käyttöestoista** 5 tunnin nollausten sijaan, kun viikoittainen perustason kiintiö täyttyy (Google on vahvistanut, että tämä on tarkoituksellista suuren kysynnän vuoksi)
+Kun peruskiintiö on käytetty loppuun:
 
-**Kun tilisi kiintiö on käytetty loppuun**: OmniRoute yrittää automaattisesti uudelleen yhdistelmäreitin seuraavalla käytettävissä olevalla tilillä. Manuaalisia toimenpiteitä ei tarvita.
+- **Ei koskaan** : Odota, että kiintiö päivittyy; näyttää "Perusmallikiintiö saavutettu"
+- **Aina** : Käytä AI -pisteitä automaattisesti; vaihtuu takaisin perustilaan, kun se päivittyy
+
+Krediitit ostetaan erikseen ja vähennetään tavallisella API -hinnoittelulla.
+
+### Tärkeimmät tiedot
+
+- Kiintiö on** jaettu tilitasolla** — sama Google -tili Antigravity :ssä IDE, CLI ja OmniRoute jakaa yhden kiintiöpoolin
+- Jokaisella Google -tilillä on oma itsenäinen kiintiö — useita tilejä = useita kiintiövarantoja
+- AI Pron käyttäjät ovat ilmoittaneet** 7 päivän työsulut** 5 tunnin nollausten sijaan, kun viikoittainen perusviiva saavutetaan (Google vahvisti, että tämä on suunniteltu suureen kysyntään)
+
+**Kun tilisi on käytetty loppuun** : OmniRoute yrittää automaattisesti uudelleen seuraavalla käytettävissä olevalla tilillä yhdistelmäreitillä. Manuaalista puuttumista ei tarvita.
 
 ---
 
@@ -263,14 +273,10 @@ Eikö tili toimi?
 
 ## Pikaopas
 
-| Tehtävä                   | Komento / URL                                                                           |
-| ------------------------- | --------------------------------------------------------------------------------------- |
-| Vaihda tilin alue         | [Google Country Association Form](https://policies.google.com/country-association-form) |
-| Kirjaudu agy CLI:hin      | `agy login`                                                                             |
-| Tarkista projectId DB:stä | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                |
-| Tarkista lokit            | `podman logs omniroute 2>&1 \| grep projectId`                                          |
-| Päivitä tunnus            | Hallintapaneeli → Palveluntarjoajat → agy → Napsauta päivityskuvaketta                  |
-
----
-
-_Päivitetty viimeksi: 2026-07-31. Perustuu OmniRoute v3.8.50 -versioon._
+| Tehtävä                   | Komento / URL                                                                    |
+| ------------------------- | -------------------------------------------------------------------------------- |
+| Vaihda tilin aluetta      | [Google maayhdistyslomake](https://policies.google.com/country-association-form) |
+| agy CLI kirjautuminen     | `agy login`                                                                      |
+| Tarkista projectId DB:stä | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`         |
+| Tarkista lokit            | `podman logs omniroute 2>&1 \| grep projectId`                                   |
+| Päivitä tunnus            | Dashboard → Providers → agy → Napsauta päivityskuvaketta                         |
