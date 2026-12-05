@@ -1,0 +1,1 @@
+- **fix(executors):** Meta AI (muse-spark-web) now answers HTTP 401 for an expired `ecto_1_sess` session instead of launching a browser and answering a client-error 400 "Missing Authorization"; the 401 lets the account be rotated. ([#22138](https://github.com/cheaper-inference/OmniRoute/pull/22138))
