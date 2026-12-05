@@ -63,8 +63,10 @@ The sidecar mints its WS capability token on first boot (into the shared
    browser and then writes `~/.codex/auth.json` into the shared volume via
    **Apply auth** (the same one login serves both the `codex` and
    `codex-app-server` providers).
-3. Once signed in, the health check goes green (it verifies both `/readyz` **and**
-   `account/read` — i.e. up _and_ authenticated) and turns work.
+3. Run the connection test after signing in. It requires `/readyz` to return
+   HTTP 200 and OmniRoute's WebSocket transport to be available. It probes
+   `account/read` and reports a sign-in requirement if the CLI is known to be
+   logged out. An inconclusive account probe can still leave the test green.
 
 The dashboard never clobbers a healthy existing `~/.codex/auth.json` — it writes
 only when the file is absent or its token is stale (a backup is always taken).
@@ -93,9 +95,11 @@ upstream requests.
 
 - **Shipped Compose sidecar:** from the Compose project directory, check the
   CLI installed in the sidecar:
+
   ```bash
   docker compose --profile base --profile codex-app-server exec -T codex-app-server codex --version
   ```
+
 - **Your own app-server:** run `codex --version` on its host under the same
   user and environment that launches the service. If its launch command uses
   an explicit executable path, run that executable with `--version` instead.
@@ -109,10 +113,10 @@ before recreating it. For a host installation, restart the app-server
 service after updating the executable. Recheck the version, test the same
 OmniRoute connection, and retry the same model.
 
-A healthy connection indicates the service is reachable and signed in, not
-that the account can use every model. If the same model still fails, check
-that it is available to that connection and account rather than treating
-every model error as evidence of an outdated CLI.
+A green connection test confirms readiness, not necessarily sign-in or model
+access. If the same model still fails, verify that the CLI is signed in and
+that the model is available to that connection and account before assuming
+the CLI is outdated.
 
 ## 5. Residential / UDP egress (operator extra, not shipped)
 
