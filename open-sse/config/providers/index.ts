@@ -3,6 +3,17 @@ import { unorouterProvider } from "./registry/unorouter/index.ts";
 
 import { aimlapiProvider } from "./registry/aimlapi/index.ts";
 import { byteplusProvider } from "./registry/byteplus/index.ts";
+import { cheapllmShopProvider } from "./registry/cheapllm-shop/index.ts";
+import { gizmoProvider } from "./registry/gizmo/index.ts";
+import { kiosapiProvider } from "./registry/kiosapi/index.ts";
+import { plugskyProvider } from "./registry/plugsky/index.ts";
+import { septorProvider } from "./registry/septor/index.ts";
+import { meldportProvider } from "./registry/meldport/index.ts";
+import { lucidityProvider } from "./registry/lucidity/index.ts";
+import { cherryinProvider } from "./registry/cherryin/index.ts";
+import { neosantaraProvider } from "./registry/neosantara/index.ts";
+import { amazonNovaProvider } from "./registry/amazon-nova/index.ts";
+import { shengsuanyunProvider } from "./registry/shengsuanyun/index.ts";
 import { mlxGemmaProvider } from "./registry/mlx/index.ts";
 import { mlxQwenProvider } from "./registry/mlx/index.ts";
 import { ollama_cloudProvider } from "./registry/ollama-cloud/index.ts";
@@ -45,6 +56,7 @@ import { wandbProvider } from "./registry/wandb/index.ts";
 import { predibaseProvider } from "./registry/predibase/index.ts";
 import { baichuanProvider } from "./registry/baichuan/index.ts";
 import { yiProvider } from "./registry/yi/index.ts";
+import { dothooshProvider } from "./registry/dothoosh/index.ts";
 import { deepseekProvider } from "./registry/deepseek/index.ts";
 import { deepseek_webProvider } from "./registry/deepseek/web/index.ts";
 import { dgridProvider } from "./registry/dgrid/index.ts";
@@ -295,6 +307,7 @@ import { logfareProvider } from "./registry/logfare/index.ts";
 import { seekaiProvider } from "./registry/seekai/index.ts";
 import { tokenmarketProvider } from "./registry/tokenmarket/index.ts";
 import { tokenharborProvider } from "./registry/tokenharbor/index.ts";
+import { jembatanaiProvider } from "./registry/jembatanai/index.ts";
 import { twinmindProvider } from "./registry/twinmind/index.ts";
 import { syntxProvider } from "./registry/syntx/index.ts";
 import { daoxeProvider } from "./registry/daoxe/index.ts";
@@ -304,6 +317,9 @@ import { demonrouteProvider } from "./registry/demonroute/index.ts";
 import { megabrainProvider } from "./registry/megabrain/index.ts";
 import { paraloncloudProvider } from "./registry/paraloncloud/index.ts";
 import { empiriolabsProvider } from "./registry/empiriolabs/index.ts";
+import { ttokenProvider } from "./registry/ttoken/index.ts";
+import { cloudgpuProvider } from "./registry/cloudgpu/index.ts";
+import { subqProvider } from "./registry/subq/index.ts";
 
 export const REGISTRY: Record<string, RegistryEntry> = {
   aimlapi: aimlapiProvider,
@@ -349,6 +365,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   baichuan: baichuanProvider,
   yi: yiProvider,
   deepseek: deepseekProvider,
+  dothoosh: dothooshProvider,
   "deepseek-web": deepseek_webProvider,
   dgrid: dgridProvider,
   bai: baiProvider,
@@ -534,6 +551,17 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   venice: veniceProvider,
   kiro: kiroProvider,
   byteplus: byteplusProvider,
+  "cheapllm-shop": cheapllmShopProvider,
+  gizmo: gizmoProvider,
+  kiosapi: kiosapiProvider,
+  plugsky: plugskyProvider,
+  septor: septorProvider,
+  meldport: meldportProvider,
+  lucidity: lucidityProvider,
+  cherryin: cherryinProvider,
+  neosantara: neosantaraProvider,
+  "amazon-nova": amazonNovaProvider,
+  shengsuanyun: shengsuanyunProvider,
   wafer: waferProvider,
   openadapter: openadapterProvider,
   dit: ditProvider,
@@ -603,6 +631,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   seekai: seekaiProvider,
   tokenmarket: tokenmarketProvider,
   tokenharbor: tokenharborProvider,
+  jembatanai: jembatanaiProvider,
   twinmind: twinmindProvider,
   syntx: syntxProvider,
   daoxe: daoxeProvider,
@@ -611,6 +640,9 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   paraloncloud: paraloncloudProvider,
   empiriolabs: empiriolabsProvider,
   atlascloud: atlascloudProvider,
+  ttoken: ttokenProvider,
+  cloudgpu: cloudgpuProvider,
+  subq: subqProvider,
   // Last, so its bare upstream ids (anthropic/…, z-ai/…) never shadow another
   // provider's; address them as megabrain/<model>.
   megabrain: megabrainProvider,

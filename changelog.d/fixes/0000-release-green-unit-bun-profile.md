@@ -1,0 +1,1 @@
+- **fix(ci):** the nightly Release-Green observer now prepares the lockfile-pinned Bun (`ci-bun-gates` install profile) for its unit shards in both matrices, so a clean runner no longer fails the data-dir check tests with "Bun's postinstall script was not run" (#21833)

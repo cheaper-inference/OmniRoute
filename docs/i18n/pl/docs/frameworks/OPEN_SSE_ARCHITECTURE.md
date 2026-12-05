@@ -497,7 +497,7 @@ Obsługuje:
 
 | Plik                          | Zamiar                                            |
 | ----------------------------- | ------------------------------------------------- |
-| `providerRegistry.ts`         | Rejestracja modelu czatu w katalogu 395 dostawców |
+| `providerRegistry.ts`         | Rejestracja modelu czatu w katalogu 403 dostawców |
 | `providerModels.ts`           | Aliasy modeli, mapowanie formatów                 |
 | `constants.ts`                | Limity czasu, limity, kody stanu                  |
 | `defaultThinkingSignature.ts` | Domyślny podpis myślenia Claude                   |

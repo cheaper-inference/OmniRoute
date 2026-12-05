@@ -86,13 +86,22 @@ function configKeys() {
   return keys.sort();
 }
 
+/**
+ * The keys validateConfig reads that config.json leaves out on purpose: an option with no "off"
+ * value, which ships off by being absent. None today: parallel.stackReadMinutes (the periodic
+ * full read that lets a stacked chain grow) was one until config.json came to write it. A key
+ * that config.json comes to write leaves this list: the test below fails until it does.
+ */
+const NOT_SHIPPED = [];
+
 test("the config-key probe records top-level, nested and optional keys", () => {
   const keys = configKeys();
   // Spot checks of the probe itself: one plain key, one nested, one optional nested.
   for (const key of ["mode", "batch.minSize", "landing.actor"]) assert.ok(keys.includes(key), key);
   assert.ok(!keys.includes("batch"), "a group is not a key");
   // The probe finds real keys, not stray reads: each one is written in the shipped config, which
-  // is valid (every config key, optional ones included, is written in config.json).
+  // is valid (every config key, optional ones included, is written in config.json, except the
+  // ones NOT_SHIPPED names).
   const shipped = JSON.parse(
     readFileSync(new URL("../../../config/merge-queue/config.json", import.meta.url), "utf8")
   );
@@ -106,8 +115,8 @@ test("the config-key probe records top-level, nested and optional keys", () => {
       ) !== undefined;
   assert.deepEqual(
     keys.filter((key) => !inShipped(key)),
-    [],
-    "keys the probe found that the shipped config does not write"
+    NOT_SHIPPED,
+    "keys the probe found that the shipped config does not write, against NOT_SHIPPED"
   );
 });
 

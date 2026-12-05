@@ -1,4 +1,7 @@
-import { syncCodexQuotaObservation } from "@/lib/db/providers/codexAccountRecovery";
+import {
+  releaseRecoveredAccountGate,
+  syncCodexQuotaObservation,
+} from "@/lib/db/providers/codexAccountRecovery";
 import { syncCodexWorkspaceInfoIfNeeded } from "@/lib/usage/codexWorkspaceSync";
 import { syncCodexPlanFromUsage } from "@/lib/usage/codexPlanSync";
 import { isCompleteUsageReading } from "@/lib/usage/usageReading";
@@ -59,6 +62,7 @@ import {
 } from "@omniroute/open-sse/services/antigravityProjectPersistence.ts";
 import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
 import { onUsageRecorded } from "./usageEvents";
+import { getProviderLimitsDisplayMap } from "./quotaDisplay";
 import {
   isRecord,
   isUsageQuotaKeyAllowed,
@@ -98,8 +102,7 @@ const PROVIDER_LIMITS_APIKEY_PROVIDERS = new Set([
   "nan",
   "apmix",
   "deepseek",
-  // StepFun account balance (GET /v1/accounts; base-URL override selects
-  // China vs international platform — same override the chat path honors)
+  // StepFun account balance (GET /v1/accounts) uses the chat path's regional base URL override.
   "stepfun",
   "xiaomi-mimo",
   "vertex",
@@ -148,6 +151,8 @@ const PROVIDER_LIMITS_APIKEY_PROVIDERS = new Set([
   "llmgateway",
   // Lyceum API key (lk_…) → GET /api/v2/external/billing/credits balance
   "lyceum",
+  "groq",
+  "vercel-ai-gateway",
 ]);
 const DEFAULT_PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES = 70;
 const PROVIDER_LIMITS_AUTO_SYNC_SETTING_KEY = "provider_limits_auto_sync_last_run";
@@ -243,6 +248,9 @@ export function isSupportedUsageConnection(connection: ProviderConnectionLike | 
   if (!connection?.provider) return false;
 
   if (connection.authType === "oauth") {
+    return supportsProviderQuota(connection.provider, connection);
+  }
+  if (connection.provider === "codex" && connection.authType === "access_token") {
     return supportsProviderQuota(connection.provider, connection);
   }
   if (connection.authType !== "apikey" && connection.authType !== "api_key") return false;
@@ -669,6 +677,9 @@ export async function maybeClearRecoveredQuotaState(
     return connection;
   }
 
+  // The quota 429 that wrote this state also blocked the in-memory account gate.
+  if (cleared) releaseRecoveredAccountGate(connection);
+
   if (cleared && verifiedResetRecovery) {
     // Only quota-family locks belong to this reset. Preserve auth, capacity,
     // missing-model, and generic RPM locks for their own recovery path.
@@ -958,11 +969,10 @@ async function setLastProviderLimitsAutoSyncTime(timestamp: string): Promise<voi
 export function getCachedProviderLimitsMap(): Record<string, ProviderLimitsCacheEntry> {
   return getAllProviderLimitsCache();
 }
-
 export async function getSanitizedCachedProviderLimitsMap(): Promise<
   Record<string, ProviderLimitsCacheEntry>
 > {
-  const caches = getAllProviderLimitsCache();
+  const caches = getProviderLimitsDisplayMap();
   // Sanitization only rewrites Antigravity/agy quota keys; every other provider's cache
   // entry is returned untouched (see sanitizeProviderLimitsCacheForConnection). The
   // dashboard polls this on an auto-refresh interval, so avoid the unconditional

@@ -8,8 +8,8 @@ export const ANTIGRAVITY_SHARED_MODELS = Object.freeze([
   // liveCatalogIds (#15659): a tiered-only account's live catalog lists `gemini-<ver>-flash-tiered`
   // and none of the -high/-medium/-low ids, so without this the authoritative live-catalog check
   // refuses every tier display id. The tier ids stay routable through the `-tiered` upstream id.
-  // Gemini 3.8 Flash tiers. Served directly at these ids by the live upstream — no
-  // shared "-tiered" endpoint exists for 3.8 (unlike 3.7).
+  // Gemini 3.8 Flash tiers. Accounts that list only `gemini-3.8-flash-tiered` receive that id
+  // on the wire, with the tier carried in thinkingConfig (#21958).
   {
     id: "gemini-3.8-flash-high",
     name: "Gemini 3.8 Flash (High)",
@@ -164,12 +164,12 @@ export const ANTIGRAVITY_SHARED_MODELS = Object.freeze([
     supportsVision: true,
     toolCalling: true,
   },
-  // Gemini 4 Hydrogen tiers (advertised by live `:fetchAvailableModels` on CLI 1.3.4+)
+  // Gemini 4 Hydrogen tiers (advertised by live `:fetchAvailableModels` on CLI 1.5.18+)
   {
     id: "gemini-4-hydrogen-xhigh",
     name: "Gemini 4 Hydrogen (XHigh)",
     contextLength: 1048576,
-    maxOutputTokens: 65535,
+    maxOutputTokens: 262144,
     supportsReasoning: true,
     supportsVision: true,
     toolCalling: true,
@@ -178,7 +178,7 @@ export const ANTIGRAVITY_SHARED_MODELS = Object.freeze([
     id: "gemini-4-hydrogen-high",
     name: "Gemini 4 Hydrogen (High)",
     contextLength: 1048576,
-    maxOutputTokens: 65535,
+    maxOutputTokens: 262144,
     supportsReasoning: true,
     supportsVision: true,
     toolCalling: true,
@@ -187,7 +187,7 @@ export const ANTIGRAVITY_SHARED_MODELS = Object.freeze([
     id: "gemini-4-hydrogen-medium",
     name: "Gemini 4 Hydrogen (Medium)",
     contextLength: 1048576,
-    maxOutputTokens: 65535,
+    maxOutputTokens: 262144,
     supportsReasoning: true,
     supportsVision: true,
     toolCalling: true,
@@ -196,7 +196,34 @@ export const ANTIGRAVITY_SHARED_MODELS = Object.freeze([
     id: "gemini-4-hydrogen-low",
     name: "Gemini 4 Hydrogen (Low)",
     contextLength: 1048576,
-    maxOutputTokens: 65535,
+    maxOutputTokens: 262144,
+    supportsReasoning: true,
+    supportsVision: true,
+    toolCalling: true,
+  },
+  {
+    id: "gemini-4-hydrogen-tiered-xhigh",
+    name: "Gemini 4 Hydrogen Tiered (XHigh)",
+    contextLength: 1048576,
+    maxOutputTokens: 262144,
+    supportsReasoning: true,
+    supportsVision: true,
+    toolCalling: true,
+  },
+  {
+    id: "gemini-4-hydrogen-tiered-high",
+    name: "Gemini 4 Hydrogen Tiered (High)",
+    contextLength: 1048576,
+    maxOutputTokens: 262144,
+    supportsReasoning: true,
+    supportsVision: true,
+    toolCalling: true,
+  },
+  {
+    id: "gemini-4-hydrogen-sonar",
+    name: "Gemini 4 Hydrogen (Sonar)",
+    contextLength: 1048576,
+    maxOutputTokens: 65536,
     supportsReasoning: true,
     supportsVision: true,
     toolCalling: true,
