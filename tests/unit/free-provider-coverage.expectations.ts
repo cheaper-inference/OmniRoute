@@ -168,7 +168,83 @@ function e4a(
   };
 }
 
+function e4b(live: WaveRowExpectation[], freeNote: RegExp, signupTokens = 0): ProviderExpectation {
+  const expectation = e2({
+    live,
+    hasFree: live.length > 0,
+    freeNote,
+    ...(signupTokens > 0 ? { unit: "tokens" } : {}),
+  });
+  return {
+    ...expectation,
+    contribution: { ...expectation.contribution, firstMonth: signupTokens },
+    lastWave: "E4b",
+  };
+}
+
+function uncapped(
+  modelIds: string[],
+  poolKey: string,
+  tos: WaveRowExpectation["tos"],
+  trainsOnPrompts?: true
+): WaveRowExpectation[] {
+  return modelIds.map((modelId) => ({
+    modelId,
+    monthlyTokens: 0,
+    freeType: "recurring-uncapped",
+    poolKey,
+    tos,
+    trainsOnPrompts,
+  }));
+}
+
 export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
+  "nous-research": e4b([], /zero-priced models.*without a payment method/i),
+  opper: e4b(
+    uncapped(
+      [
+        "gemini/gemma-4-26b-moe",
+        "gemini/gemma-4-31b",
+        "poolside/laguna-s-2.1",
+        "poolside/laguna-xs-2.1",
+      ],
+      "opper-free",
+      "ok"
+    ),
+    /free API models.*without a card/i
+  ),
+  tokenrouter: e4b([], /zero-priced models.*without a top-up/i),
+  typhoon: e4b(
+    uncapped(["typhoon-v2.5-30b-a3b-instruct"], "typhoon", "caution", true),
+    /5 requests per second and 200 per minute.*improve the model/i
+  ),
+  zai: e4b(
+    uncapped(
+      ["glm-4.7-flash", "glm-4.5-flash", "glm-4.6v-flash"],
+      "zai-flash-free",
+      "caution",
+      true
+    ),
+    /standard API.*may use.*prompts/i
+  ),
+  dahl: e4b(
+    signup(
+      "dahl",
+      ["MiniMaxAI/MiniMax-M2.7", "deepseek-ai/DeepSeek-V4-Flash-0731", "zai-org/GLM-5.3-Flash"],
+      "caution",
+      100_000_000,
+      ["new-accounts-only"]
+    ),
+    /100 million signup tokens.*7 days/i,
+    100_000_000
+  ),
+  regolo: e4b(
+    signup("regolo-trial", ["gpt-oss-120b"], "ok", 30_000_000, ["new-accounts-only"]),
+    /1 million weighted tokens per day for 30 days.*no card/i,
+    30_000_000
+  ),
+  maritalk: e4b([], /S5-free.*no longer listed/i),
+  beatapi: e4b([], /limited-time promotion/i),
   anyapi: e4a(
     [
       "qwen/qwen3.8-27b:free",
