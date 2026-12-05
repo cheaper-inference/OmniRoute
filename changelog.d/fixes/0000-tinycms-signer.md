@@ -1,0 +1,1 @@
+- **fix(providers):** The TinyCMS provider no longer prints the wasm-bindgen warning `using deprecated parameters for the initialization function` on its first request.
