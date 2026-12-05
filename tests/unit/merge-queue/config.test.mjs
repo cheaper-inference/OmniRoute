@@ -106,6 +106,8 @@ const ConfigSchema = z
     // optional: checks whose failure a re-run cannot change (classified without the re-run)
     deterministicChecks: z.array(z.string().trim().min(1)).refine(unique).default([]),
     confirmedRetryChecks: z.array(z.string().trim().min(1)).refine(unique).default([]),
+    // optional: a confirmed retry of those checks is also a proof (off when left out)
+    confirmedRetryProof: z.boolean().optional(),
     preferGreenPrChecks: z.boolean(),
     prGreenCheck: z.string().trim().min(1),
     // optional: PR-level checks that must be green on a PR's head before it enters a batch
@@ -136,6 +138,8 @@ const ConfigSchema = z
         secondSignal: z.boolean().optional(),
         elimination: z.boolean().optional(),
         suspectFirst: z.boolean().optional(),
+        // optional: minutes between the full reads that let a stacked chain grow (none: no such read)
+        stackReadMinutes: z.number().int().min(1).optional(),
       })
       .optional(),
     mode: z.enum(["shadow", "live"]),
@@ -402,7 +406,7 @@ test("owner decisions D-Q1..D-Q3 and the live mode are pinned", () => {
   assert.deepEqual(raw.batch, {
     maxSize: 12,
     minSize: 1,
-    maxWaitMinutes: 10,
+    maxWaitMinutes: 3,
     adaptive: true,
     startSize: 6,
     windowFloor: 4,
@@ -620,17 +624,36 @@ test("the derived-refresh autoland guards are protected surfaces", () => {
     "config/quality/derived-paths/new-family.json",
     "config/quality/derived-paths/nested/new-family.json",
     "scripts/check/check-pr-derived-paths.mjs",
+    // The renderer the guard compares the regenerated per-provider table against.
+    "scripts/docs/freeTierProviderTable.mjs",
   ]) {
     assert.equal(isProtectedPath(path, protectedPaths), true, path);
   }
   for (const path of [
     "scripts/release/refresh-derived.mjs",
+    "scripts/docs/readmeFactsFreeTier.mjs",
     "scripts/release/reach-facts.mjs",
     "scripts/release/reconcile-changelog.mjs",
     "scripts/check/check-docs-counts-sync.mjs",
     "config/quality/quality-baseline.json",
     "tests/unit/derived-refresh-autoland.test.ts",
     "scripts/release/nested/derived-refresh-x.mjs",
+  ]) {
+    assert.equal(isProtectedPath(path, protectedPaths), false, path);
+  }
+});
+
+test("the coverage gate's evidence scripts are protected surfaces", () => {
+  // The queue reads only the lag refusal of select-v8-coverage.mjs as infrastructure (no culprit):
+  // a PR that changed the selector or the shard packaging could print that marker on purpose and
+  // avoid blame while the queue retries and pauses. Owner decision 2026-12-02 ~23:15Z.
+  const { protectedPaths } = loadConfig();
+  for (const path of ["scripts/ci/select-v8-coverage.mjs", "scripts/ci/prepare-v8-coverage.mjs"]) {
+    assert.equal(isProtectedPath(path, protectedPaths), true, path);
+  }
+  for (const path of [
+    "scripts/ci/run-tests-with-retry.mjs",
+    "scripts/ci/release-green-suite-matrix.mjs",
   ]) {
     assert.equal(isProtectedPath(path, protectedPaths), false, path);
   }
@@ -651,6 +674,27 @@ test("the autoland guard imports only protected local modules or explicit except
     if (exceptions.has(path)) continue;
     assert.equal(isProtectedPath(path, protectedPaths), true, path);
   }
+});
+
+test("the derived-refresh guard modules import only protected local modules", () => {
+  // The guard's own modules decide what lands without a human. Whatever they import decides it
+  // too, so each of those files has to sit behind the second approval label as well.
+  const { protectedPaths } = loadConfig();
+  const guards = ["derived-refresh-digit-docs.mjs", "derived-refresh-provider-table.mjs"].map(
+    (name) => `scripts/release/${name}`
+  );
+  const imported = [];
+  for (const guard of guards) {
+    const source = readFileSync(guard, "utf8");
+    for (const [, specifier] of source.matchAll(/ from "(\.{1,2}\/[^"\n]{1,200})";/g)) {
+      imported.push(posix.join(posix.dirname(guard), specifier));
+    }
+  }
+  assert.ok(imported.includes("scripts/docs/freeTierProviderTable.mjs"), imported.join(", "));
+  for (const path of imported) {
+    assert.equal(isProtectedPath(path, protectedPaths), true, path);
+  }
+  assert.doesNotMatch(readFileSync("scripts/docs/freeTierProviderTable.mjs", "utf8"), /\bimport\b/);
 });
 
 test("bases only matches exact release branches", () => {
@@ -869,6 +913,14 @@ const MUTATIONS = {
   "valid: parallel suspectFirst on": (c) => (c.parallel = { prefixes: 3, suspectFirst: true }),
   "parallel elimination not a boolean": (c) => (c.parallel = { prefixes: 3, elimination: 1 }),
   "parallel suspectFirst not a boolean": (c) => (c.parallel = { prefixes: 3, suspectFirst: "on" }),
+  "valid: parallel stackReadMinutes 1": (c) => (c.parallel = { prefixes: 3, stackReadMinutes: 1 }),
+  "valid: parallel stackReadMinutes 5": (c) =>
+    (c.parallel = { prefixes: 3, stacked: 2, stackReadMinutes: 5 }),
+  "parallel stackReadMinutes 0": (c) => (c.parallel = { prefixes: 3, stackReadMinutes: 0 }),
+  "parallel stackReadMinutes fractional": (c) =>
+    (c.parallel = { prefixes: 3, stackReadMinutes: 2.5 }),
+  "parallel stackReadMinutes not a number": (c) =>
+    (c.parallel = { prefixes: 3, stackReadMinutes: "5" }),
   "valid: zero wait and zero retries": (c) => {
     c.batch.maxWaitMinutes = 0;
     c.infraRetries = 0;

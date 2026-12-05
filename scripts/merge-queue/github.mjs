@@ -162,7 +162,11 @@ export class GitHubError extends Error {
  *            contracts.CANDIDATE_PREFIX; 404/422 = already gone
  * @property {(q: {branch?: string, headSha?: string, event?: string})
  *            => Promise<WorkflowRun[]>} listWorkflowRuns   GET /actions/runs filtered by branch /
- *            head_sha / event (at most 10 pages)
+ *            head_sha / event (at most 10 pages). Any of those filters reads a delayed index: a run
+ *            can be missing from it for 30+ minutes (b176, 2026-12-02) while getWorkflowRun answers it
+ * @property {(runId: number) => Promise<WorkflowRun|null>} getWorkflowRun   GET
+ *            /actions/runs/{runId}: the run as GitHub holds it now (no index in between); null on
+ *            404. Throws on an id that is not a positive safe integer, before any request
  * @property {(runId: number) => Promise<WorkflowJob[]>} listWorkflowRunJobs   GET
  *            /actions/runs/{runId}/jobs?filter=all (every page): the jobs of every attempt of the
  *            run, each with the id of its check run (checkRunId, read from check_run_url), its
@@ -1436,6 +1440,14 @@ export function createGitHubClient(options) {
       };
       const runs = await paginate(r("/actions/runs"), query, { maxPages: 10 });
       return runs.map(normalizeWorkflowRun);
+    },
+
+    async getWorkflowRun(runId) {
+      if (!Number.isSafeInteger(runId) || runId <= 0) {
+        throw new Error(`getWorkflowRun: invalid workflow run id: ${runId}`);
+      }
+      const res = await request("GET", r(`/actions/runs/${runId}`), { allowStatuses: [404] });
+      return res.status === 404 ? null : normalizeWorkflowRun(res.data);
     },
 
     async listWorkflowRunJobs(runId) {

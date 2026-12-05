@@ -941,7 +941,31 @@
   "radar": {
     "description": "Inspektera och synkronisera de lokala Radar-katalogflödena",
     "status": "Visa lokala Radar-inställningar och status för flödescachen",
-    "sync": "Synkronisera katalog, hänvisningar, erbjudanden och Intel via den lokala servern"
+    "sync": "Synkronisera katalog, hänvisningar, erbjudanden och Intel via den lokala servern",
+    "star": {
+      "description": "Lås upp med GitHub",
+      "statusOption": "Visa lokal radarstjärnastatus",
+      "forgetOption": "Rensa sparad radarstjärna auktorisering",
+      "recheckOption": "Sök efter stjärnan med hjälp av den sparade GitHub -inloggningen",
+      "jsonOption": "Skriv ut resultatet som JSON",
+      "prompt": "Lås upp med GitHub. Ange {userCode} vid {verificationUri}.",
+      "unlocked": "Upplåst som @{login}. Tack för stjärnan.",
+      "unlockedStatus": "Radarn är upplåst.",
+      "locked": "Radarn är låst. Kör omniroute radarstjärna för att låsa upp den.",
+      "announced": "Radar kommer att kräva en GitHub stjärna från {enforceAfter}.",
+      "notRequired": "Radar kräver för närvarande ingen GitHub stjärna.",
+      "forgotten": "Radarstjärna auktorisering rensad.",
+      "not_starred": "Vi kunde inte hitta din stjärna ännu. Stjärnmärk arkivet och kontrollera sedan igen.",
+      "recheckHint": "Besök https://github.com/cheaper-inference/OmniRoute, och kör sedan omniroute radar star --recheck.",
+      "expired": "GitHub -auktorisering har löpt ut. Kör kommandot igen.",
+      "denied": "GitHub -tillstånd nekades.",
+      "tryLater": "Radarstjärneverifiering är för tillfället inte tillgänglig. Försök igen senare.",
+      "tokenInvalid": "Auktorisera GitHub igen med omniroute radarstjärna.",
+      "notConfigured": "GitHub inloggningen är inte konfigurerad på den lokala servern.",
+      "loginRequired": "Kör omniroute radar star för att auktorisera GitHub.",
+      "conflictingOptions": "Välj bara en av --status, --forget eller --recheck.",
+      "error": "Det gick inte att slutföra upplåsningen av radarstjärnan."
+    }
   },
   "resilience": {
     "description": "Inspektera och hantera resiliensmekanismer",
@@ -1283,7 +1307,7 @@
     "scaffold": "Skapa en grundstruktur för ett nytt insticksprogram"
   },
   "launch": {
-    "description": "Starta Claude Code ansluten till OmniRoute (lokalt eller på distans, med --profile)",
+    "description": "Starta ett AI-kodningsverktyg riktat mot OmniRoute: omniroute launch <tool> (Claude Code när inget verktyg anges)",
     "token": "Token som Claude-klienten ska skicka (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute kan inte nås på {port}. Starta det med 'omniroute serve'.",
     "notFound": "CLI-verktyget 'claude' hittades inte i PATH.",

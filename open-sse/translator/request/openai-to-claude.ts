@@ -618,6 +618,20 @@ export function openaiToClaudeRequest(
   return result;
 }
 
+/**
+ * KEA-6323: DigitalOcean's native Messages endpoint documents `cache_control` on content blocks,
+ * so a breakpoint the client put on a user text part travels with it. Other targets keep the
+ * long-standing behavior (OmniRoute re-derives the markers in prepareClaudeRequest).
+ */
+function userTextCacheMarker(
+  part: { cache_control?: unknown },
+  binding: { provider?: unknown }
+): { cache_control?: unknown } {
+  return binding.provider === "digitalocean" && part.cache_control
+    ? { cache_control: part.cache_control }
+    : {};
+}
+
 // Get content blocks from single message
 function getContentBlocksFromMessage(
   msg,
@@ -673,7 +687,11 @@ function getContentBlocksFromMessage(
     } else if (Array.isArray(userContent)) {
       for (const part of userContent) {
         if (part.type === "text" && part.text) {
-          blocks.push({ type: "text", text: part.text });
+          blocks.push({
+            type: "text",
+            text: part.text,
+            ...userTextCacheMarker(part, thinkingBinding),
+          });
         } else if (part.type === "tool_result") {
           // Pair an id-less tool_result with the oldest pending tool_use; skip it only
           // when nothing is pending (it would be useless and may cause errors).

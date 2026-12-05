@@ -1,0 +1,1 @@
+- **feat(connections):** A connection can be enabled or disabled per media service, separately from chat. (thanks @dinhkarate)

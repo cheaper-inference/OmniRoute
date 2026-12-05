@@ -941,7 +941,31 @@
   "radar": {
     "description": "ਸਥਾਨਕ Radar ਕੈਟਾਲਾਗ ਫੀਡਾਂ ਦੀ ਜਾਂਚ ਅਤੇ ਸਿੰਕ ਕਰੋ",
     "status": "ਸਥਾਨਕ Radar ਸੈਟਿੰਗਾਂ ਅਤੇ ਫੀਡ ਕੈਸ਼ ਦੀ ਸਥਿਤੀ ਦਿਖਾਓ",
-    "sync": "ਸਥਾਨਕ ਸਰਵਰ ਰਾਹੀਂ ਕੈਟਾਲਾਗ, ਰੈਫਰਲ, ਪੇਸ਼ਕਸ਼ਾਂ ਅਤੇ Intel ਨੂੰ ਸਿੰਕ ਕਰੋ"
+    "sync": "ਸਥਾਨਕ ਸਰਵਰ ਰਾਹੀਂ ਕੈਟਾਲਾਗ, ਰੈਫਰਲ, ਪੇਸ਼ਕਸ਼ਾਂ ਅਤੇ Intel ਨੂੰ ਸਿੰਕ ਕਰੋ",
+    "star": {
+      "description": "GitHub ਨਾਲ ਅਨਲੌਕ ਕਰੋ",
+      "statusOption": "ਸਥਾਨਕ ਰਾਡਾਰ ਸਟਾਰ ਸਥਿਤੀ ਦਿਖਾਓ",
+      "forgetOption": "ਸੁਰੱਖਿਅਤ ਕੀਤੇ ਰਾਡਾਰ ਸਟਾਰ ਪ੍ਰਮਾਣੀਕਰਨ ਨੂੰ ਸਾਫ਼ ਕਰੋ",
+      "recheckOption": "ਸੁਰੱਖਿਅਤ ਕੀਤੇ GitHub ਲੌਗਇਨ ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਤਾਰੇ ਦੀ ਜਾਂਚ ਕਰੋ",
+      "jsonOption": "ਨਤੀਜੇ ਨੂੰ JSON ਵਜੋਂ ਪ੍ਰਿੰਟ ਕਰੋ",
+      "prompt": "GitHub ਨਾਲ ਅਨਲੌਕ ਕਰੋ। {verificationUri} ਤੇ {userCode} ਦਾਖਲ ਕਰੋ।",
+      "unlocked": "{login} ਵਜੋਂ ਅਨਲੌਕ ਕੀਤਾ ਗਿਆ। ਸਟਾਰ ਲਈ ਤੁਹਾਡਾ ਧੰਨਵਾਦ।",
+      "unlockedStatus": "ਰਾਡਾਰ ਅਨਲੌਕ ਹੈ।",
+      "locked": "ਰਾਡਾਰ ਬੰਦ ਹੈ। ਇਸਨੂੰ ਅਨਲੌਕ ਕਰਨ ਲਈ omniroute ਰਾਡਾਰ ਸਟਾਰ ਚਲਾਓ।",
+      "announced": "ਰਾਡਾਰ ਨੂੰ {enforceAfter} ਤੋਂ GitHub ਸਟਾਰ ਦੀ ਲੋੜ ਹੋਵੇਗੀ।",
+      "notRequired": "ਰਾਡਾਰ ਨੂੰ ਵਰਤਮਾਨ ਵਿੱਚ GitHub ਸਟਾਰ ਦੀ ਲੋੜ ਨਹੀਂ ਹੈ।",
+      "forgotten": "ਰਾਡਾਰ ਸਟਾਰ ਪ੍ਰਮਾਣਿਕਤਾ ਕਲੀਅਰ ਕੀਤੀ ਗਈ।",
+      "not_starred": "ਅਸੀਂ ਅਜੇ ਤੱਕ ਤੁਹਾਡਾ ਤਾਰਾ ਨਹੀਂ ਲੱਭ ਸਕੇ। ਰਿਪੋਜ਼ਟਰੀ ਨੂੰ ਸਟਾਰ ਕਰੋ, ਫਿਰ ਦੁਬਾਰਾ ਜਾਂਚ ਕਰੋ।",
+      "recheckHint": "https://github.com/cheaper-inference/OmniRoute, ਤੇ ਜਾਓ ਫਿਰ ਓਮਨੀਰੂਟ ਰਾਡਾਰ ਸਟਾਰ --recheck ਚਲਾਓ।",
+      "expired": "GitHub ਅਧਿਕਾਰ ਦੀ ਮਿਆਦ ਪੁੱਗ ਗਈ। ਕਮਾਂਡ ਨੂੰ ਦੁਬਾਰਾ ਚਲਾਓ।",
+      "denied": "GitHub ਅਧਿਕਾਰ ਤੋਂ ਇਨਕਾਰ ਕੀਤਾ ਗਿਆ ਸੀ।",
+      "tryLater": "ਰਾਡਾਰ ਸਟਾਰ ਵੈਰੀਫਿਕੇਸ਼ਨ ਅਸਥਾਈ ਤੌਰ 'ਤੇ ਉਪਲਬਧ ਨਹੀਂ ਹੈ। ਬਾਅਦ ਵਿੱਚ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+      "tokenInvalid": "omniroute ਰਾਡਾਰ ਸਟਾਰ ਦੇ ਨਾਲ GitHub ਦੁਬਾਰਾ ਅਧਿਕਾਰਤ ਕਰੋ।",
+      "notConfigured": "GitHub ਲਾਗਇਨ ਸਥਾਨਕ ਸਰਵਰ 'ਤੇ ਕੌਂਫਿਗਰ ਨਹੀਂ ਕੀਤਾ ਗਿਆ ਹੈ।",
+      "loginRequired": "GitHub ਅਧਿਕਾਰਤ ਕਰਨ ਲਈ omniroute ਰਾਡਾਰ ਸਟਾਰ ਚਲਾਓ।",
+      "conflictingOptions": "--status, --forget, ਜਾਂ --recheck ਵਿੱਚੋਂ ਸਿਰਫ਼ ਇੱਕ ਚੁਣੋ।",
+      "error": "ਰਾਡਾਰ ਸਟਾਰ ਅਨਲਾਕ ਨੂੰ ਪੂਰਾ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਿਆ।"
+    }
   },
   "resilience": {
     "description": "ਲਚਕੀਲੇਪਣ ਦੀਆਂ ਵਿਧੀਆਂ ਦੀ ਜਾਂਚ ਅਤੇ ਪ੍ਰਬੰਧਨ ਕਰੋ",
@@ -1283,7 +1307,7 @@
     "scaffold": "ਨਵੇਂ ਪਲੱਗਇਨ ਲਈ ਬੌਇਲਰਪਲੇਟ ਢਾਂਚਾ ਬਣਾਓ"
   },
   "launch": {
-    "description": "OmniRoute ਵੱਲ ਨਿਰਦੇਸ਼ਿਤ Claude Code ਲਾਂਚ ਕਰੋ (ਲੋਕਲ ਜਾਂ ਰਿਮੋਟ, --profile ਨਾਲ)",
+    "description": "OmniRoute ਵੱਲ ਨਿਰਦੇਸ਼ਿਤ AI ਕੋਡਿੰਗ ਟੂਲ ਲਾਂਚ ਕਰੋ: omniroute launch <tool> (ਜੇ ਕੋਈ ਟੂਲ ਨਾ ਦਿੱਤਾ ਗਿਆ ਹੋਵੇ ਤਾਂ Claude Code)",
     "token": "ਉਹ ਟੋਕਨ ਜੋ Claude ਕਲਾਇੰਟ ਨੂੰ ਭੇਜਣਾ ਚਾਹੀਦਾ ਹੈ (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute {port} 'ਤੇ ਪਹੁੰਚਯੋਗ ਨਹੀਂ ਹੈ। ਇਸਨੂੰ 'omniroute serve' ਨਾਲ ਸ਼ੁਰੂ ਕਰੋ।",
     "notFound": "'claude' CLI PATH ਵਿੱਚ ਨਹੀਂ ਮਿਲਿਆ।",

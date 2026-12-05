@@ -10,7 +10,7 @@
   "batch": {
     "maxSize": 12,
     "minSize": 1,
-    "maxWaitMinutes": 10,
+    "maxWaitMinutes": 3,
     "adaptive": true,
     "startSize": 6,
     "windowFloor": 4,
@@ -52,6 +52,7 @@
     "Candidate Pre-flight (static)"
   ],
   "confirmedRetryChecks": ["Unit Tests"],
+  "confirmedRetryProof": false,
   "reuse": { "enabled": false, "maxAgeMinutes": 120 },
   "dependsOn": false,
   "preferGreenPrChecks": true,
@@ -67,7 +68,8 @@
     "stacked": 2,
     "secondSignal": true,
     "elimination": true,
-    "suspectFirst": true
+    "suspectFirst": true,
+    "stackReadMinutes": 5
   },
   "protectedPaths": [
     "**/AGENTS.md",
@@ -91,10 +93,13 @@
     ".mergify.yml",
     "scripts/release/derived-refresh-*",
     "config/quality/derived-paths/**",
-    "scripts/check/check-pr-derived-paths.mjs"
+    "scripts/check/check-pr-derived-paths.mjs",
+    "scripts/docs/freeTierProviderTable.mjs",
+    "scripts/ci/select-v8-coverage.mjs",
+    "scripts/ci/prepare-v8-coverage.mjs"
   ],
   "protectedSurfaceFromBase": true,
-  "landingProtectedCheck": false,
+  "landingProtectedCheck": true,
   "mode": "live",
   "voice": "owner",
   "snapshotConcurrency": 4,

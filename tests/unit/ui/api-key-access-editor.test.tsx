@@ -421,6 +421,21 @@ describe("ApiKeyAccessEditorClient", () => {
     otherPageHashLink.remove();
   });
 
+  it("saves a selected compression engine and can return the key to inheritance", async () => {
+    await renderLoaded();
+    fireEvent.click(screen.getByRole("tab", { name: /behaviour/i }));
+    const override = screen.getByRole("switch", { name: "Override compression engines" });
+    fireEvent.click(override);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Headroom" }));
+    fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
+    await waitFor(() => expect(patchCalls[0]?.body.compressionEngines).toEqual(["headroom"]));
+    await waitForSaveToSettle();
+
+    fireEvent.click(screen.getByRole("switch", { name: "Override compression engines" }));
+    fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
+    await waitFor(() => expect(patchCalls[1]?.body.compressionEngines).toBeNull());
+  });
+
   it("Save sends the full PATCH body", async () => {
     await renderLoaded();
     await makeDirty("New Patched Name");

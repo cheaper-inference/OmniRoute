@@ -152,6 +152,12 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
     nonJobs: new Set(),
     /** test switch: false = listWorkflowRunJobs leaves gh.nonJobs out of the listing */
     nonJobsListed: true,
+    /**
+     * ids of workflow runs that GET /actions/runs with a filter (branch, head_sha, event) does not
+     * list yet: the delayed index those filters read (b176, 2026-12-02: 30+ min). GET
+     * /actions/runs/{id} (getWorkflowRun) answers them, as GitHub does.
+     */
+    laggingRuns: new Set(),
     /** ids of check runs listed as jobs (job URL form) but without a runner, whatever they report */
     runnerless: new Set(),
     /**
@@ -322,14 +328,25 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
     },
     async listWorkflowRuns({ branch, headSha, event } = {}) {
       read("listWorkflowRuns", [{ branch, headSha, event }]);
+      const filtered = Boolean(branch || headSha || event);
       return copy(
         gh.workflowRuns.filter(
           (run) =>
             (!branch || run.headBranch === branch) &&
             (!headSha || run.headSha === headSha) &&
-            (!event || run.event === event)
+            (!event || run.event === event) &&
+            !(filtered && gh.laggingRuns.has(run.id))
         )
       );
+    },
+    /** GET /actions/runs/{id} as github.getWorkflowRun answers it: the run, null when unknown. */
+    async getWorkflowRun(runId) {
+      read("getWorkflowRun", [runId]);
+      if (!Number.isSafeInteger(runId) || runId <= 0) {
+        throw new Error(`getWorkflowRun: invalid workflow run id: ${runId}`);
+      }
+      const run = gh.workflowRuns.find((r) => r.id === runId);
+      return run ? copy(run) : null;
     },
     /**
      * GET /actions/runs/{id}/jobs?filter=all as GitHub answers it (normalized like
@@ -1076,13 +1093,14 @@ export const OWNER_IDENTITY = Object.freeze({
  * config.lanes has no maxConsecutive here (the shipped
  * config says 2), so the lane scenarios still start any number of hotfix batches in a row;
  * tick-lane-cap.test.mjs sets the cap it tests on `h.config`.
- * protectedSurfaceFromBase, confirmedRetryChecks, parallel, inFlightSnapshot and
- * localConflictCheck are today's defaults here (false, [], one prefix and one candidate with no
- * round option, "full", false; the shipped config turns each of them on), so the scenarios written
- * before them still read the PR's file list, re-run every red, bisect in halves, read every
- * labeled PR and drop a PR GitHub calls conflicting; protected-surface-three-dot,
- * tick-confirmed-retry, tick-parallel-round, tick-round-second-signal, tick-round-elimination,
- * tick-lean-inflight and tick-local-conflict set the value they test on `h.config`.
+ * protectedSurfaceFromBase, confirmedRetryChecks, parallel, inFlightSnapshot, localConflictCheck
+ * and landingProtectedCheck are today's defaults here (false, [], one prefix and one candidate with
+ * no round option, "full", false, false; the shipped config turns each of them on), so the scenarios
+ * written before them still read the PR's file list, re-run every red, bisect in halves, read every
+ * labeled PR, drop a PR GitHub calls conflicting and land without listing the candidate's merge
+ * commits; protected-surface-three-dot, tick-confirmed-retry, tick-parallel-round,
+ * tick-round-second-signal, tick-round-elimination, tick-lean-inflight, tick-local-conflict and
+ * tick-landing-protected set the value they test on `h.config`.
  * @param {{mode?: "shadow"|"live", landing?: "merge-ff"|"squash-api", readOnly?: boolean,
  *          infraRetries?: number, actor?: "app"|"owner", landToken?: boolean,
  *          flakyReruns?: number, voice?: "app"|"owner", signing?: "none"|"ssh"}} [options]
@@ -1130,6 +1148,7 @@ export function createHarness({
     parallel: { prefixes: 1, stacked: 1 },
     inFlightSnapshot: "full",
     localConflictCheck: false,
+    landingProtectedCheck: false,
   };
   /** A PR gate check run as github.listCheckRuns normalizes it. */
   const gateCheckRun = ({ id, name, state, suiteId, pull }) => {
@@ -1431,7 +1450,7 @@ export function createHarness({
           conclusion,
           startedAt: at,
           completedAt: at,
-          htmlUrl: `https://github.com/${REPOSITORY}/actions/runs/1/job/${id}`,
+          htmlUrl: `https://github.com/${REPOSITORY}/actions/runs/${workflowRun.id}/job/${id}`,
           appSlug: "github-actions",
           output: { title: null, summary: null, text: null },
           checkSuiteId,
@@ -1458,7 +1477,7 @@ export function createHarness({
           conclusion: failing ? (infra ? "startup_failure" : "failure") : "success",
           startedAt: at,
           completedAt: at,
-          htmlUrl: `https://github.com/${REPOSITORY}/actions/runs/1/job/${id}`,
+          htmlUrl: `https://github.com/${REPOSITORY}/actions/runs/${workflowRun.id}/job/${id}`,
           appSlug: "github-actions",
           output: { title: null, summary: null, text: null },
           checkSuiteId,
@@ -1481,7 +1500,7 @@ export function createHarness({
           conclusion: failing ? "failure" : "success",
           startedAt: at,
           completedAt: at,
-          htmlUrl: `https://github.com/${REPOSITORY}/actions/runs/1/job/${id}`,
+          htmlUrl: `https://github.com/${REPOSITORY}/actions/runs/${workflowRun.id}/job/${id}`,
           appSlug: "github-actions",
           output: { title: null, summary: null, text: null },
           checkSuiteId,

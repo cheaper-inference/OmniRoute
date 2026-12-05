@@ -8,6 +8,7 @@ import { localizePromotionText, type RadarPromotion } from "@/lib/radar/promotio
 import Badge from "@/shared/components/Badge";
 import Card from "@/shared/components/Card";
 import { ReferralDisclosure } from "@/shared/components/referral/ReferralDisclosure";
+import { PromotionFeedback } from "./PromotionFeedback";
 
 const PERIOD_LABEL = {
   daily: "daily",
@@ -99,6 +100,13 @@ export function PromotionCard({ promotion }: { promotion: RadarPromotion }) {
             : t("noExpiry")}
         </p>
       </div>
+      {promotion.feedback && (
+        <PromotionFeedback
+          key={promotion.id}
+          promotionId={promotion.id}
+          feedback={promotion.feedback}
+        />
+      )}
       <div className="mt-auto">
         <ReferralDisclosure
           officialUrl={officialUrl}
