@@ -240,11 +240,13 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // SubQ Decisions adds one shared provider id and alias (462 -> 463).
   // DotHoosh reserves its id and the distinct alias "dh" (+2: 463 -> 465).
   // The six W06 providers also use their IDs as aliases (+6: 465 -> 471).
-  // Measured on the merged tree: RESERVED_PROVIDER_PREFIXES.size = 471.
-  assert.equal(RESERVED_PREFIX_COUNT, 471);
+  // IteraCompute reserves its id "iteracompute" and alias "ic" (+2: 471 -> 473).
+  assert.equal(RESERVED_PREFIX_COUNT, 473);
   for (const id of ["gizmo", "kiosapi", "plugsky", "septor"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("iteracompute"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("ic"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("atlascloud"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ac"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ttoken"), true);
