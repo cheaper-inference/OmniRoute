@@ -1,1 +1,0 @@
-- **fix(chatgpt-web):** the ChatGPT Web browser session now uploads prompt attachments through the page's own image and file inputs and waits for every attachment chip before pressing Enter; when ChatGPT does not accept every chip (including one missing among duplicate file names) or the turn aborts, the turn fails before submit instead of silently sending a text-only prompt
